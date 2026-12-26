@@ -4,25 +4,13 @@
 
 ---
 
-> **સત્યનો સ્રોત:** `src/lib/memory/` અને `src/app/api/memory/`
-> **છેલ્લે અપડેટ કરેલું:** 2026-06-28 — v3.8.40 (ડિફૉલ્ટ રૂપે બંધ + int8 ક્વૉન્ટાઇઝેશન કૅચ-અપ)
+> **સત્યનો સ્ત્રોત:** `src/lib/memory/` અને `src/app/api/memory/`
 
-OmniRoute API કી (અને વૈકલ્પિક રીતે સેશન id) દ્વારા નિર્ધારિત સતત વાર્તાલાપ મેમરી પ્રદાન કરે છે. હળવા regex પૅટર્ન મૅચિંગ દ્વારા LLM પ્રતિસાદોમાંથી મેમરીઓ આપમેળે કાઢવામાં આવે છે અને અનુગામી વિનંતીઓમાં અગ્રણી સિસ્ટમ સંદેશ તરીકે (અથવા સિસ્ટમ ભૂમિકાને નકારતા પ્રદાતાઓ માટે પ્રથમ વપરાશકર્તા સંદેશ તરીકે) ફરીથી દાખલ કરવામાં આવે છે.
+OmniRoute API કી (અને વૈકલ્પિક રીતે સત્ર આઈડી) દ્વારા કી કરેલ સતત વાતચીત મેમરી પ્રદાન કરે છે. લાઇટવેઇટ રેજેક્સ પેટર્ન મેચિંગ દ્વારા LLM પ્રતિસાદોમાંથી યાદોને આપમેળે કાઢવામાં આવે છે અને અગ્રણી સિસ્ટમ સંદેશ (અથવા સિસ્ટમની ભૂમિકાને નકારતા પ્રદાતાઓ માટેનો પ્રથમ વપરાશકર્તા સંદેશ) તરીકે અનુગામી વિનંતીઓમાં ઇન્જેક્ટ કરવામાં આવે છે.
 
-> **મેમરી ડિફૉલ્ટ રૂપે બંધ છે (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled`
-> હવે `false` છે (`src/lib/memory/settings.ts`). મેમરી સક્ષમ કરવાથી મેળવેલા સંદર્ભના
-> `maxTokens` (~2k) સુધીનો ભાગ **દરેક** ચૅટ વિનંતીમાં દાખલ થાય છે, જેના માટે
-> શુલ્ક લાગે છે — નવા ઇન્સ્ટોલેશન અને પોતાનો સંદર્ભ સંચાલિત કરતા ક્લાયન્ટ માટે
-> આ એક અણધાર્યો ખર્ચ છે. **Settings → Memory** હેઠળ સ્પષ્ટ રીતે ઑપ્ટ ઇન કરો
-> (`MemorySkillsTab` મેમરી સક્ષમ હોય ત્યારે ટોકન-ખર્ચની ચેતવણી દર્શાવે છે).
-> ક્લાયન્ટ `x-omniroute-no-memory` વિનંતી હેડર (`true`/`1`/`yes`) વડે
-> કોઈ એક વિનંતીને ઑપ્ટ આઉટ કરી શકે છે — [API_REFERENCE.md](../reference/API_REFERENCE.md)
-> માં વિનંતી-હેડર કોષ્ટક જુઓ. મેમરી વિનાની વિનંતી
-> `memoryOwnerId = null` સેટ કરે છે, જે તે વિનંતી માટે મેમરી અને કૌશલ્ય
-> ઇન્જેક્શન **બંને** અક્ષમ કરે છે
-> (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **મેમરી મૂળભૂત રીતે OFF છે (v3.8.30 +).** `DEFAULT_MEMORY_SETTINGS.enabled` હવે `false` (`src/lib/memory/settings.ts`) છે. પુનઃપ્રાપ્ત સંદર્ભના `maxTokens` (~ 2k) સુધી મેમરીને સક્ષમ કરવું** દરેક** ચેટ રિક્વેસ્ટ, જેનું બિલ — નવા ઇન્સ્ટોલ માટે અને ક્લાયન્ટ્સ માટે આશ્ચર્યજનક ખર્ચ છે જે તેમના પોતાના સંદર્ભનું સંચાલન કરે છે. હેઠળ સ્પષ્ટપણે પસંદ કરો** સેટિંગ્સ → મેમરી** (જ્યારે મેમરી સક્ષમ હોય ત્યારે `MemorySkillsTab` ટોકન-કોસ્ટ ચેતવણી કૉલઆઉટ બતાવે છે). ક્લાયન્ટ `x-omniroute-no-memory` રિક્વેસ્ટ હેડર (`true`/`1`/`yes`) — સાથે સિંગલ રિક્વેસ્ટને પસંદ કરી શકે છે [API_REFERENCE.md](../reference/API_REFERENCE.md) માં રિક્વેસ્ટ-હેડર ટેબલ જુઓ. નો-મેમરી વિનંતી `memoryOwnerId = null` સેટ કરે છે, જે અક્ષમ કરે છે** બંને** તે વિનંતી માટે મેમરી અને કૌશલ્ય ઇન્જેક્શન (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-મેમરી **API કી દીઠ વ્યાપ્ત** છે, વપરાશકર્તા દીઠ નહીં — સમાન API કી વડે પ્રમાણિત થયેલી દરેક વિનંતી સમાન મેમરી પૂલ શેર કરે છે, જેમાં `sessionId` દ્વારા વધુ વૈકલ્પિક વ્યાપ નિર્ધારિત કરી શકાય છે.
+મેમરી છે** API કી દીઠ અવકાશ** , — વપરાશકર્તા દીઠ નહીં, સમાન API કી વડે પ્રમાણિત થયેલ દરેક વિનંતી સમાન મેમરી પૂલને શેર કરે છે, `sessionId` દ્વારા વૈકલ્પિક વધુ સ્કોપિંગ સાથે.
 
 ## આર્કિટેક્ચર
 
@@ -142,36 +130,38 @@ RRF(d) = Σ  1 / (k + rank_i(d))      જ્યાં k = 60 (MEMORY_RRF_K મ�
 
 ## સેટિંગ્સ એક્સ્ટેન્શન
 
-`MemorySettingsExtended`માં નવ embedding અને vector ફીલ્ડ ઉપલબ્ધ છે, જે
-`src/shared/schemas/memory.ts`માં છે અને `src/lib/db/settings.ts` દ્વારા કાયમી રીતે સંગ્રહિત થાય છે:
+`MemorySettingsExtended` માં નવ એમ્બેડિંગ અને વેક્ટર ફીલ્ડ ઉપલબ્ધ છે, જે
+`src/shared/schemas/memory.ts` માં છે અને `src/lib/db/settings.ts` દ્વારા સંગ્રહિત થાય છે:
 
-| ફીલ્ડ                    | પ્રકાર                                             | ડિફૉલ્ટ  | વર્ણન                                                        |
-| ------------------------ | -------------------------------------------------- | -------- | ------------------------------------------------------------ |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"` | કયા embedding સ્રોતનો ઉપયોગ કરવો                             |
-| `embeddingProviderModel` | `string \| null`                                   | `null`   | `provider/model` ફોર્મેટમાં provider/model                   |
-| `customBaseUrl`          | `string \| null`                                   | `null`   | માત્ર Memory માટેનો OpenAI-સુસંગત endpoint base URL          |
-| `customModelId`          | `string \| null`                                   | `null`   | કસ્ટમ endpointને મોકલવામાં આવતું model ID                    |
-| `transformersEnabled`    | `boolean`                                          | `false`  | Transformers.js માટે સ્વૈચ્છિક સક્રિયકરણ (MiniLM, ~400MB)    |
-| `staticEnabled`          | `boolean`                                          | `false`  | સ્થાનિક static potion-base-8M model માટે સ્વૈચ્છિક સક્રિયકરણ |
-| `rerankEnabled`          | `boolean`                                          | `false`  | reranking પગલું સક્રિય કરો (દર વિનંતીએ +200-500ms ઉમેરે છે)  |
-| `rerankProviderModel`    | `string \| null`                                   | `null`   | `provider/model` ફોર્મેટમાં rerank provider/model            |
+| ફીલ્ડ                    | પ્રકાર                                             | ડિફૉલ્ટ  | વર્ણન                                                       |
+| ------------------------ | -------------------------------------------------- | -------- | ----------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"` | કયા એમ્બેડિંગ સ્રોતનો ઉપયોગ કરવો                            |
+| `embeddingProviderModel` | `string \| null`                                   | `null`   | `provider/model` ફોર્મેટમાં પ્રોવાઇડર/મૉડલ                  |
+| `customBaseUrl`          | `string \| null`                                   | `null`   | માત્ર મેમરી માટેનો OpenAI-સુસંગત એન્ડપોઇન્ટ બેઝ URL         |
+| `customModelId`          | `string \| null`                                   | `null`   | કસ્ટમ એન્ડપોઇન્ટને મોકલવામાં આવતું મૉડલ ID                  |
+| `transformersEnabled`    | `boolean`                                          | `false`  | Transformers.js માટે ઑપ્ટ-ઇન (MiniLM, ~400MB)               |
+| `staticEnabled`          | `boolean`                                          | `false`  | સ્થિર potion-base-8M લોકલ મૉડલ માટે ઑપ્ટ-ઇન                 |
+| `rerankEnabled`          | `boolean`                                          | `false`  | રીરૅન્કિંગ પગલું સક્ષમ કરો (દર વિનંતીએ +200-500ms ઉમેરે છે) |
+| `rerankProviderModel`    | `string \| null`                                   | `null`   | `provider/model` ફોર્મેટમાં રીરૅન્ક પ્રોવાઇડર/મૉડલ          |
 
-`rerankProviderModel`નું નિરાકરણ `POST /v1/rerank` દ્વારા થાય છે (જેને loopback મારફતે કૉલ કરવામાં આવે છે), તેથી તે route સ્વીકારે તેવી કોઈપણ વસ્તુ સ્વીકારે છે: ક્યુરેટ કરેલું cloud rerank model (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) અથવા `<node-prefix>/<model>` તરીકે OpenAI-સુસંગત provider node (દા.ત. TEI/Infinity box માટે `skilled-mini/bge-reranker-v2-m3`). Loopback nodes હંમેશાં પાત્ર હોય છે; બીજા host (LAN, Tailscale) પરના node માટે વધુમાં `RERANK_REMOTE_PROVIDER_NODES` feature flag જરૂરી છે અને તેણે provider outbound URL policy પસાર કરવી આવશ્યક છે — [Feature Flags](../reference/FEATURE_FLAGS.md) જુઓ. Dashboard selector ક્યુરેટ કરેલા providers ઉપરાંત સ્થાનિક nodesની યાદી દર્શાવે છે; કોઈપણ માન્ય `provider/model` stringને `PUT /api/settings/memory` દ્વારા સીધી સેટ કરી શકાય છે.
-| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | કયા vector backendનો ઉપયોગ કરવો |
+`rerankProviderModel` ને `POST /v1/rerank` દ્વારા રિઝૉલ્વ કરવામાં આવે છે (લૂપબૅક પર કૉલ કરવામાં આવે છે), તેથી તે રૂટ જે કંઈ સ્વીકારે તે બધું આ પણ સ્વીકારે છે: ક્યુરેટેડ ક્લાઉડ રીરૅન્ક મૉડલ (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) અથવા `<node-prefix>/<model>` તરીકે OpenAI-સુસંગત પ્રોવાઇડર નોડ (દા.ત. TEI/Infinity બૉક્સ માટે `skilled-mini/bge-reranker-v2-m3`). લૂપબૅક નોડ્સ અને `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` માં સૂચિબદ્ધ હોસ્ટનામ્સ (દા.ત. Docker/Compose સર્વિસનું નામ) હંમેશાં પાત્ર હોય છે; બીજા હોસ્ટ (LAN, Tailscale) પરના નોડ માટે વધારામાં `RERANK_REMOTE_PROVIDER_NODES` ફીચર ફ્લૅગ જરૂરી છે અને તેણે પ્રોવાઇડર આઉટબાઉન્ડ URL નીતિ પાસ કરવી આવશ્યક છે — [ફીચર ફ્લૅગ્સ](../reference/FEATURE_FLAGS.md) જુઓ. ડૅશબોર્ડ સિલેક્ટર ક્યુરેટેડ પ્રોવાઇડર્સ ઉપરાંત લોકલ નોડ્સની સૂચિ દર્શાવે છે; કોઈપણ માન્ય `provider/model` સ્ટ્રિંગને `PUT /api/settings/memory` દ્વારા સીધું સેટ કરી શકાય છે.
+| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | કયા વેક્ટર બૅકએન્ડનો ઉપયોગ કરવો |
 
-આ `GET /PUT /api/settings/memory` (schema `MemorySettingsExtendedSchema`) દ્વારા ઉપલબ્ધ કરાવવામાં આવે છે.
+આ `GET /PUT /api/settings/memory` (સ્કીમા `MemorySettingsExtendedSchema`) દ્વારા ઉપલબ્ધ કરાવવામાં આવે છે.
 
 `remote` સ્રોત માટે, Memory વૈકલ્પિક `customBaseUrl` અને
-`customModelId` સેટિંગ્સ પણ સ્વીકારે છે. બંને સાથે મળીને વૈશ્વિક embedding registry બદલ્યા વિના OpenAI-સુસંગત `/embeddings`
-endpoint અને model પસંદ કરે છે. ઉપયોગ પહેલાં endpointને
-સામાન્યીકૃત કરવામાં આવે છે અને provider outbound URL policy દ્વારા તપાસવામાં આવે છે: HTTP(S)
-આવશ્યક છે, એમ્બેડ કરેલા credentials અને query strings નકારવામાં આવે છે, અને cloud-metadata
-addresses અવરોધિત જ રહે છે. ખાલી મૂલ્યો પસંદ કરેલા registry providerને જાળવી રાખે છે. Dashboardને
-પાછી મોકલાતી errorsને સુરક્ષિત બનાવવામાં આવે છે અને endpoint credentials ક્યારેય log કરવામાં આવતા નથી.
+`customModelId` સેટિંગ્સ પણ સ્વીકારે છે. વૈશ્વિક એમ્બેડિંગ રજિસ્ટ્રીને બદલ્યા વિના,
+આ બંને સાથે મળીને OpenAI-સુસંગત `/embeddings` એન્ડપોઇન્ટ અને મૉડલ પસંદ કરે છે.
+ઉપયોગ પહેલાં એન્ડપોઇન્ટને નૉર્મલાઇઝ કરવામાં આવે છે અને પ્રોવાઇડર આઉટબાઉન્ડ URL
+નીતિ દ્વારા તેની ચકાસણી કરવામાં આવે છે: HTTP(S) આવશ્યક છે, એમ્બેડ કરેલાં
+ક્રેડેન્શિયલ્સ અને ક્વેરી સ્ટ્રિંગ્સ નકારવામાં આવે છે, અને ક્લાઉડ-મેટાડેટા
+સરનામાં બ્લૉક જ રહે છે. ખાલી મૂલ્યો પસંદ કરેલા રજિસ્ટ્રી પ્રોવાઇડરને જાળવી રાખે છે.
+ડૅશબોર્ડને પરત કરવામાં આવતી ભૂલો સૅનિટાઇઝ કરવામાં આવે છે અને એન્ડપોઇન્ટ
+ક્રેડેન્શિયલ્સ ક્યારેય લૉગ કરવામાં આવતાં નથી.
 
-> **TODO (D20):** `global` scope (બધી API keys વચ્ચે memories શેર કરવી) આ
-> releaseમાં અમલમાં મૂકવામાં આવી નથી. તેના માટે schemaમાં ફેરફારો અને વૈશ્વિક retrieval
-> path જરૂરી છે. તેને અલગથી ટ્રૅક કરો.
+> **TODO (D20):** `global` સ્કોપ (તમામ API કી વચ્ચે મેમરીઓ શેર કરવી) આ
+> રિલીઝમાં અમલમાં મૂકાયો નથી. તેના માટે સ્કીમામાં ફેરફારો અને વૈશ્વિક રિટ્રીવલ
+> પાથ જરૂરી છે. તેને અલગથી ટ્રૅક કરો.
 
 ## સ્ટોરેજ સ્તરો
 
@@ -679,22 +669,22 @@ MEMORY_EMBEDDING_CACHE_TTL_MS=300000               # TTL (5 મિનિટ)
 
 ---
 
-## તથ્ય નિષ્કર્ષણ પેટર્ન (v3.8.16+)
+## હકીકત નિષ્કર્ષણ પેટર્ન (v3.8.16 +)
 
-`extraction.ts` મોડ્યુલ (`src/lib/memory/extraction.ts`) વાતચીતના સંદેશાઓમાંથી સંરચિત તથ્યો કાઢવા માટે **regex પેટર્ન મેચિંગ**નો ઉપયોગ કરે છે. આ પેટર્નને સમજવાથી તમારા ઉપયોગના કિસ્સા માટે નિષ્કર્ષણની ગુણવત્તા સુસંગત કરવામાં મદદ મળે છે.
+`extraction.ts` મોડ્યુલ (`src/lib/memory/extraction.ts`) વાપરે છે** regex પેટર્ન મેચિંગ** વાતચીત સંદેશાઓમાંથી સંરચિત તથ્યો કાઢવા માટે. આ પેટર્નને સમજવાથી તમને તમારા ઉપયોગના કેસ માટે નિષ્કર્ષણ ગુણવત્તાને ટ્યુન કરવામાં મદદ મળે છે.
 
 ### ડિફૉલ્ટ પેટર્ન શ્રેણીઓ
 
-| શ્રેણી              | ઉદાહરણ પેટર્ન                                                                       | શું કૅપ્ચર થાય છે               |
-| ------------------- | ----------------------------------------------------------------------------------- | ------------------------------- |
-| PREFERENCE_PATTERNS | `"હું <X> પસંદ કરું છું"`, `"મને <X> ગમે છે"`, `"મને <X>થી નફરત છે"`                | વપરાશકર્તાની પસંદગીઓ            |
-| DECISION_PATTERNS   | `"હું <X>નો ઉપયોગ કરીશ"`, `"મેં <X> કરવાનું નક્કી કર્યું"`, `"મેં <X> પસંદ કર્યું"` | વપરાશકર્તાના નિર્ણયો (એપિસોડિક) |
-| PATTERN_PATTERNS    | `"હું સામાન્ય રીતે <X>"`, `"હું હંમેશાં <X>"`, `"હું ક્યારેય <X> નહીં"`             | સતત વર્તણૂકીય પેટર્ન            |
+| શ્રેણી              | ઉદાહરણ પેટર્ન                                               | કબજે કરે છે                   |
+| ------------------- | ----------------------------------------------------------- | ----------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | વપરાશકર્તા પસંદગીઓ            |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | વપરાશકર્તા નિર્ણયો (એપિસોડિક) |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | સતત વર્તન પેટર્ન              |
 
-### ઉદાહરણ પેટર્ન (સરળીકૃત)
+### ઉદાહરણ પેટર્ન (સરળ)
 
 ```ts
-// src/lib/memory/extraction.ts માંથી
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -707,36 +697,28 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### શું નિષ્કર્ષિત થાય છે
+### શું કાઢવામાં આવે છે
 
 જ્યારે વપરાશકર્તા કહે છે:
 
-> "હું TypeScript પસંદ કરું છું. હું આ પ્રોજેક્ટ માટે Postgresનો ઉપયોગ કરીશ. હું push કરતાં પહેલાં હંમેશાં commit કરું છું. મને Python પસંદ નથી."
-> નિષ્કર્ષણથી 4 મેમરી બને છે:
+> "હું TypeScript પસંદ કરું છું. હું આ પ્રોજેક્ટ માટે Postgres ઉપયોગ કરીશ. દબાણ કરતા પહેલા હું હંમેશા પ્રતિબદ્ધ છું. મને પાયથોન પસંદ નથી." નિષ્કર્ષણ 4 સ્મૃતિઓ ઉત્પન્ન કરે છે:
 >
-> | કી                                   | શ્રેણી | પ્રકાર    | સામગ્રી                          |
-> | ------------------------------------ | ------ | --------- | -------------------------------- |
-> | `preference:typescript`              | પસંદગી | તથ્યાત્મક | "TypeScript"                     |
-> | `decision:postgres_for_this_project` | નિર્ણય | એપિસોડિક  | "આ પ્રોજેક્ટ માટે Postgres"      |
-> | `pattern:commit_before_pushing`      | પેટર્ન | તથ્યાત્મક | "push કરતાં પહેલાં commit કરવું" |
-> | `preference:python`                  | પસંદગી | તથ્યાત્મક | "Python"                         |
+> | કી | કેટેગરી | પ્રકાર | સામગ્રી | | ----------------------- | ---------- | -------- | --------------------------- | | `preference:typescript` | `decision:postgres_for_this_project` | | | "TypeScript"Postgres | | " આ પ્રોજેક્ટ માટે | | | | `pattern:commit_before_pushing` | પેટર્ન | હકીકતલક્ષી | "પુશ કરતા પહેલા પ્રતિબદ્ધ" | | `preference:python` | પસંદગી | વાસ્તવિક | "પાયથોન" |
 
-### નિષ્કર્ષણની મર્યાદાઓ
+### નિષ્કર્ષણ મર્યાદા
 
-અનિયંત્રિત નિષ્કર્ષણ અટકાવવા માટે નીચેની મર્યાદાઓ લાગુ પડે છે:
+ભાગેડુ નિષ્કર્ષણ અટકાવવા માટે, નીચેની મર્યાદાઓ લાગુ થાય છે:
 
-| સામગ્રીની ન્યૂનતમ લંબાઈ | 3 અક્ષરો |
-| સામગ્રીની મહત્તમ લંબાઈ | 500 અક્ષરો |
+| ન્યૂનતમ સામગ્રી લંબાઈ | 3 અક્ષરો |
+| મહત્તમ સામગ્રી લંબાઈ | 500 અક્ષરો |
 
-### નિષ્કર્ષણ ક્યારે અક્ષમ કરવું
+### નિષ્કર્ષણને ક્યારે અક્ષમ કરવું
 
-જ્યારે પણ મેમરી સક્ષમ હોય ત્યારે નિષ્કર્ષણ આપમેળે ચાલે છે; માત્ર નિષ્કર્ષણ માટે કોઈ અલગ
-ટૉગલ નથી. તેને બંધ કરવા માટે, મેમરીને સંપૂર્ણપણે અક્ષમ કરો (`enabled: false`
-ને `PUT /api/settings/memory` મારફતે). નીચેની પરિસ્થિતિઓમાં આમ કરવાનું વિચારો:
+જ્યારે પણ મેમરી સક્ષમ હોય ત્યારે નિષ્કર્ષણ આપમેળે ચાલે છે; ત્યાં કોઈ અલગ નિષ્કર્ષણ-માત્ર ટૉગલ નથી. તેને બંધ કરવા માટે, મેમરીને સંપૂર્ણપણે અક્ષમ કરો (`enabled: false` via `PUT /api/settings/memory`). આમ કરવાનું વિચારો જ્યારે:
 
-- તમારા સંદેશાઓનું પ્રમાણ ઊંચું હોય અને નિષ્કર્ષણનો ખર્ચ નોંધપાત્ર હોય
-- તમારી વાતચીત મોટાભાગે ક્ષણિક હોય (ચેટ, ડિબગિંગ) અને તેનું કોઈ લાંબા ગાળાનું મૂલ્ય ન હોય
-- તમે કસ્ટમ પ્લગઇન મારફતે પહેલેથી જ સંદર્ભ કૅપ્ચર કરી રહ્યા હો
+- તમારી પાસે ઉચ્ચ સંદેશ વોલ્યુમ છે અને નિષ્કર્ષણ ખર્ચ બિન-તુચ્છ છે
+- તમારી વાતચીતો મોટાભાગે ક્ષણિક હોય છે (ચેટ, ડીબગીંગ) કોઈ લાંબા ગાળાના મૂલ્ય વગર
+- તમે પહેલેથી જ કસ્ટમ પ્લગઈનો દ્વારા સંદર્ભને કેપ્ચર કરી રહ્યાં છો
 
 ---
 
@@ -873,9 +855,9 @@ curl -X POST http://localhost:20128/api/memory/summarize \
 ## MemoryBackend પ્રોવાઇડર પેટર્ન
 
 > **સત્યનો અધિકૃત સ્રોત:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
-> **પરીક્ષણો:** `src/lib/memory/__tests__/generic-backend.test.ts`
+> **ટેસ્ટ્સ:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-MemoryBackend પ્રોવાઇડર પેટર્ન હાલના મેમરી એન્જિન પર એક **પ્લગ કરી શકાય તેવું બેકએન્ડ એબ્સ્ટ્રૅક્શન સ્તર** રજૂ કરે છે. એક જ સ્ટોરેજ અમલીકરણ સાથે બંધાયેલું રહેવાને બદલે, મેમરી સિસ્ટમ હવે રૂપરેખાંકિત કરી શકાય તેવા પ્રાથમિક/ફૉલબૅક રાઉટિંગ સાથે બહુવિધ બેકએન્ડ (SQLite, Obsidian, Notion, કસ્ટમ HTTP બેકએન્ડ) ને સપોર્ટ કરે છે.
+MemoryBackend પ્રોવાઇડર પેટર્ન હાલના મેમરી એન્જિન પર એક **પ્લગ કરી શકાય તેવું બેકએન્ડ એબ્સ્ટ્રેક્શન લેયર** રજૂ કરે છે. એક જ સ્ટોરેજ અમલીકરણ સાથે બંધાયેલું રહેવાને બદલે, મેમરી સિસ્ટમ હવે રૂપરેખાંકિત કરી શકાય તેવા પ્રાથમિક/ફૉલબૅક રાઉટિંગ સાથે અનેક બેકએન્ડ્સ (SQLite, Obsidian, Notion, કસ્ટમ HTTP બેકએન્ડ્સ)ને સપોર્ટ કરે છે.
 
 ### આર્કિટેક્ચર
 
@@ -891,7 +873,7 @@ MemoryBackend પ્રોવાઇડર પેટર્ન હાલના મ
 │                                                          │
 │  પ્રાથમિક ──► બેકએન્ડ A  (દા.ત. SQLite)                  │
 │  ફૉલબૅક ───► બેકએન્ડ B  (દા.ત. Obsidian)                │
-│              બેકએન્ડ C  (દા.ત. GenericBackend મારફતે Notion)│
+│              બેકએન્ડ C  (દા.ત. GenericBackend દ્વારા Notion) │
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
@@ -904,7 +886,7 @@ MemoryBackend પ્રોવાઇડર પેટર્ન હાલના મ
 
 #### મુખ્ય ઇન્ટરફેસ (`backend.ts`)
 
-દરેક બેકએન્ડે `MemoryBackend` ઇન્ટરફેસ અમલમાં મૂકવું આવશ્યક છે:
+દરેક બેકએન્ડે `MemoryBackend` ઇન્ટરફેસ અમલમાં મૂકવો આવશ્યક છે:
 
 ```typescript
 interface MemoryBackend {
@@ -921,7 +903,7 @@ interface MemoryBackend {
   // શોધ
   search(config: SearchConfig): Promise<Memory[]>;
 
-  // આરોગ્ય
+  // સ્વાસ્થ્ય
   health(): Promise<HealthCheckResult>;
 
   // જીવનચક્ર (વૈકલ્પિક)
@@ -934,38 +916,38 @@ interface MemoryBackend {
 
 સિંગલટન ઑર્કેસ્ટ્રેટર, જે:
 
-- `register(backend)` મારફતે બેકએન્ડને **રજિસ્ટર કરે છે** — બૂટ સમયે `index.ts` માંથી કૉલ કરવામાં આવે છે
-- `configure(primary, fallbacks)` મારફતે પ્રાથમિક + ફૉલબૅકને **રૂપરેખાંકિત કરે છે**
-- નિષ્ફળતા આવે ત્યારે ફૉલબૅક શૃંખલા સાથે CRUD/શોધને પ્રાથમિક તરફ **રાઉટ કરે છે**
-- સમયાંતરે બધા બેકએન્ડની **આરોગ્ય ચકાસણી કરે છે**
+- `register(backend)` દ્વારા બેકએન્ડ્સને **રજિસ્ટર કરે છે** — બૂટ વખતે `index.ts`માંથી કૉલ કરવામાં આવે છે
+- `configure(primary, fallbacks)` દ્વારા પ્રાથમિક + ફૉલબૅકને **રૂપરેખાંકિત કરે છે**
+- નિષ્ફળતા વખતે ફૉલબૅક ચેઇન સાથે CRUD/શોધને પ્રાથમિક બેકએન્ડ તરફ **રાઉટ કરે છે**
+- સમયાંતરે બધા બેકએન્ડ્સની **હેલ્થ ચેક** કરે છે
 
-**ફૉલબૅક વર્તન:**
+**ફૉલબૅક વર્તણૂક:**
 
-| ઑપરેશન   | પ્રાથમિક                  | ફૉલબૅક                         |
-| -------- | ------------------------- | ------------------------------ |
-| `create` | ✅ ફક્ત પ્રાથમિક          | ❌                             |
-| `get`    | ✅ પહેલાં પ્રાથમિક અજમાવો | ✅ null હોય તો ફૉલબૅક          |
-| `update` | ✅ ફક્ત પ્રાથમિક          | ✅ પરિણામની રાહ જોયા વિના સિંક |
-| `delete` | ✅ ફક્ત પ્રાથમિક          | ✅ પરિણામની રાહ જોયા વિના સિંક |
-| `list`   | ✅ ફક્ત પ્રાથમિક          | ❌                             |
-| `search` | ✅ પહેલાં પ્રાથમિક        | ✅ ભૂલ આવે ત્યારે ફૉલબૅક       |
+| ઑપરેશન   | પ્રાથમિક                  | ફૉલબૅક્સ                  |
+| -------- | ------------------------- | ------------------------- |
+| `create` | ✅ માત્ર પ્રાથમિક         | ❌                        |
+| `get`    | ✅ પહેલાં પ્રાથમિક અજમાવો | ✅ null હોય તો ફૉલબૅક     |
+| `update` | ✅ માત્ર પ્રાથમિક         | ✅ ફાયર-એન્ડ-ફૉર્ગેટ સિંક |
+| `delete` | ✅ માત્ર પ્રાથમિક         | ✅ ફાયર-એન્ડ-ફૉર્ગેટ સિંક |
+| `list`   | ✅ માત્ર પ્રાથમિક         | ❌                        |
+| `search` | ✅ પહેલાં પ્રાથમિક        | ✅ ભૂલ થાય ત્યારે ફૉલબૅક  |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
-કોઈપણ REST API ને MemoryBackend માં અનુકૂલિત કરતું એક સામાન્ય HTTP કનેક્ટર. આ માટે ઉપયોગી:
+એક સામાન્ય HTTP કનેક્ટર, જે કોઈપણ REST APIને MemoryBackendમાં અનુકૂલિત કરે છે. આ માટે ઉપયોગી છે:
 
-- **Notion** — Notion API મારફતે કનેક્ટ કરો
-- **Obsidian** — Obsidian Local REST API મારફતે કનેક્ટ કરો
-- **કસ્ટમ બેકએન્ડ** — RESTful મેમરી API ઉપલબ્ધ કરાવતી કોઈપણ સેવા
+- **Notion** — Notion API દ્વારા કનેક્ટ કરો
+- **Obsidian** — Obsidian Local REST API દ્વારા કનેક્ટ કરો
+- **કસ્ટમ બેકએન્ડ્સ** — RESTful મેમરી API પ્રદાન કરતી કોઈપણ સર્વિસ
 
 **રૂપરેખાંકન:**
 
 ```typescript
 interface GenericBackendConfig {
   baseUrl: string;           // બેકએન્ડ APIનું મૂળ URL
-  apiKey?: string;           // પ્રમાણીકરણ માટેનું Bearer ટોકન
+  apiKey?: string;           // પ્રમાણીકરણ માટે Bearer ટોકન
   headers?: Record<string, string>;  // કસ્ટમ HTTP હેડર્સ
-  timeout?: number;          // વિનંતીની સમયમર્યાદા (ડિફૉલ્ટ: 30000ms)
+  timeout?: number;          // વિનંતી સમયસમાપ્તિ (ડિફૉલ્ટ: 30000ms)
   backendType?: string;      // લૉગિંગ માટે
 
   // એન્ડપોઇન્ટ ઓવરરાઇડ્સ (ડિફૉલ્ટ્સ REST પરંપરાઓનો ઉપયોગ કરે છે)
@@ -979,19 +961,19 @@ interface GenericBackendConfig {
     health?: string;   // ડિફૉલ્ટ: "/health"
   };
 
-  // ક્વેરી પેરામીટર નામ મેપિંગ્સ
+  // ક્વેરી પેરામીટરના નામનાં મેપિંગ્સ
   queryParams?: {
     query?/apiKeyId?/limit?/offset?/strategy?/maxTokens?/type?/sessionId?/orderBy?/orderDir?/options?
   };
 
-  // પાથ પેરામીટર નામ મેપિંગ્સ
+  // પાથ પેરામીટરના નામનાં મેપિંગ્સ
   pathParams?: {
     id?/memoryId?
   };
 }
 ```
 
-**જાણીતાં બેકએન્ડ્સ** `KNOWN_BACKENDS`માં પૂર્વ-રૂપરેખાંકિત છે:
+**જાણીતા બેકએન્ડ્સ** `KNOWN_BACKENDS`માં અગાઉથી રૂપરેખાંકિત છે:
 
 ```typescript
 createKnownBackend("obsidian"); // → localhost:27123 તરફ નિર્દેશ કરતું GenericMemoryBackend
@@ -1002,7 +984,7 @@ createKnownBackend("notion"); // → api.notion.com/v1 તરફ નિર્દ
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
-ડિફૉલ્ટ પ્રાથમિક બેકએન્ડ. `src/lib/memory/store.ts`નો ઉપયોગ કરીને હાલના SQLite-આધારિત મેમરી સ્ટોરને રૅપ કરે છે. બૂટ સમયે આપમેળે નોંધાય છે.
+ડિફૉલ્ટ પ્રાથમિક બેકએન્ડ. તે `src/lib/memory/store.ts`નો ઉપયોગ કરીને હાલના SQLite-આધારિત મેમરી સ્ટોરને આવરે છે. બૂટ વખતે આપમેળે રજિસ્ટર થાય છે.
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
@@ -1011,41 +993,100 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-હાલના Obsidian સંકલન (`src/lib/memory/obsidianBackend.ts`)ને રૅપ કરે છે. Obsidian Local REST API મારફતે Obsidian વૉલ્ટ સાથે જોડાય છે.
+હાલના Obsidian ઇન્ટિગ્રેશન (`src/lib/memory/obsidianBackend.ts`)ને આવરે છે. Obsidian Local REST API દ્વારા Obsidian વૉલ્ટ સાથે કનેક્ટ થાય છે.
 
-### સેટિંગ્સ
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
 
-મેમરી બેકએન્ડ સેટિંગ્સ ઍપ સેટિંગ્સ ટેબલમાં સંગ્રહિત થાય છે અને `src/lib/memory/settings.ts` મારફતે સંચાલિત થાય છે:
+સ્થાનિક [claude-mem](https://github.com/thedotmack/claude-mem) વર્કર માટેનું ઍડૅપ્ટર — કોડિંગ સેશન્સને "અવલોકનો" તરીકે કૅપ્ચર કરતું
+Claude Code / Codex / Cursor મેમરી પ્લગઇન.
+તે રજિસ્ટર થયેલું હોય ત્યારે, `/api/memory` REST રૂટ્સ અને A2A મેમરી શોધ એ જ સ્ટોરમાંથી વાંચી અને તેમાં લખી શકે છે,
+જેને claude-memના હુક્સ ભરે છે.
 
-| સેટિંગ              | Env/રૂપરેખાંકન કી        | ડિફૉલ્ટ    | વર્ણન                                    |
-| ------------------- | ------------------------ | ---------- | ---------------------------------------- |
-| પ્રાથમિક બેકએન્ડ    | `memoryPrimaryBackend`   | `"sqlite"` | પ્રાથમિક બેકએન્ડનું ID                   |
-| ફૉલબૅક બેકએન્ડ્સ    | `memoryFallbackBackends` | `[]`       | ક્રમબદ્ધ ફૉલબૅક બેકએન્ડ IDs              |
-| બેકએન્ડ રૂપરેખાંકનો | `memoryBackendConfigs`   | `{}`       | દરેક બેકએન્ડ માટેના રૂપરેખાંકન ઓવરરાઇડ્સ |
+વર્કર માત્ર લૂપબૅક સાથે બાઇન્ડ થાય છે, જેને `GenericMemoryBackend`નું SSRF ગાર્ડ હેતુપૂર્વક નકારે છે.
+આ ઍડૅપ્ટર તે ગાર્ડને ઢીલું કરતું નથી: હોસ્ટને `127.0.0.1` તરીકે હાર્ડ-કોડ કરવામાં આવ્યું છે અને રૂપરેખાંકન
+સ્કીમા (`ClaudeMemBackendConfigSchema`, `.strict()`) માત્ર આને સ્વીકારે છે:
 
-સેટિંગ્સને `normalizeMemorySettings()` મારફતે સામાન્યકૃત કરવામાં આવે છે અને `getMemorySettings()` પર કૅશ કરવામાં આવે છે.
+| કી          | પ્રકાર | ડિફૉલ્ટ | નોંધો                                                                                                                      |
+| ----------- | ------ | ------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | number | —       | આવશ્યક, 1024–65535. તેની settings ફાઇલમાંથી claude-mem worker પોર્ટ (ડિફૉલ્ટ `37700 + uid % 100`).                         |
+| `project`   | string | —       | ઉપયોગ કરવા માટેનો claude-mem project. સેટ ન હોય → દરેક OmniRoute API key તેના પોતાના project (`apiKeyId`) સાથે મેપ થાય છે. |
+| `timeoutMs` | number | `5000`  | દરેક વિનંતી માટેનો timeout, 100–30000.                                                                                     |
 
-### પ્રારંભિકીકરણ પ્રવાહ
+તેને `PUT /api/settings/memory` દ્વારા સક્ષમ કરો અને OmniRoute પુનઃપ્રારંભ કરો (backends માત્ર એકવાર,
+`initMemoryBackends()`માં નોંધાય છે):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+તેને REST API માટેનો store બનાવવા તેના બદલે `"primaryBackend": "claude-mem"` વાપરો. અમાન્ય
+config લૉગ થાય છે (`claude-mem.backend.invalid_config`) અને છોડી દેવાય છે, તેથી SQLite primary રહે છે.
+
+મેપિંગ અને મર્યાદાઓ:
+
+- IDs `claude-mem:<observationId>` સ્વરૂપમાં હોય છે; `get`/`delete` network call કર્યા વિના અન્ય backendsના IDsને અવગણે છે.
+- `create` → `POST /api/memory/save`; OmniRoute fields (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) claude-memના `metadata.omniroute`માં મોકલાય છે અને વાંચતી વખતે round-trip થાય છે.
+- `search` → `GET /api/search?format=json&type=observations`, `maxTokens`
+  (chars / 4) સુધી ઘટાડવામાં આવે છે. `list` → workerનું paginated observations endpoint (`total` નીચલી સીમા છે — worker
+  count નહીં પરંતુ `hasMore` પરત કરે છે).
+- Hook દ્વારા કૅપ્ચર કરાયેલા observationsમાં `discovery` → `factual`, `decision` → `procedural`, અને
+  `bugfix`/`feature`/`refactor`/`change` → `episodic` મેપ થાય છે.
+- **કોઈ updates નથી** (`update()` `false` પરત કરે છે; observations immutable છે) અને **કોઈ TTL નથી**
+  (`expiresAt` અવગણવામાં આવે છે). claude-mem `key` દ્વારા upsert કરવાને બદલે એકસરખા savesનું deduplication કરે છે.
+- Prompt injection (`retrieval.ts`) અને `omniroute_memory_*` MCP tools હજી પણ SQLiteમાંથી
+  સીધા વાંચે છે — તેઓ `memoryManager` મારફતે જતા નથી, તેથી આ backend તેમને ડેટા પૂરો પાડતું નથી.
+
+**claude-memના પોતાના LLM callsને OmniRoute મારફતે route કરવા.** claude-mem observationsને
+LLM દ્વારા compress કરે છે (ડિફૉલ્ટ: Claude Agent SDK). તેના `openai-compatible` providerને
+તેના બદલે OmniRoute તરફ નિર્દેશિત કરી શકાય છે, જેથી combo fallback અને cost trackingનો લાભ મળે. `~/.claude-mem/settings.json`માં:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<OmniRoute API key>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<OmniRoute model or combo>"
+}
+```
+
+### Settings
+
+Memory backend settings app settings tableમાં સંગ્રહિત થાય છે અને `src/lib/memory/settings.ts` દ્વારા સંચાલિત થાય છે:
+
+| Setting           | Env/Config કી            | ડિફૉલ્ટ    | વર્ણન                                |
+| ----------------- | ------------------------ | ---------- | ------------------------------------ |
+| Primary backend   | `memoryPrimaryBackend`   | `"sqlite"` | primary backendનું ID                |
+| Fallback backends | `memoryFallbackBackends` | `[]`       | ક્રમબદ્ધ fallback backend IDs        |
+| Backend configs   | `memoryBackendConfigs`   | `{}`       | દરેક backend માટેના config overrides |
+
+Settingsને `normalizeMemorySettings()` દ્વારા normalize કરવામાં આવે છે અને `getMemorySettings()` પર cache કરવામાં આવે છે.
+
+### Initialization પ્રવાહ
 
 ```
-ઍપ બુટસ્ટ્રૅપ
-  → index.ts આયાત કરે છે (આડઅસર): SQLiteBackend નોંધે છે
-  → ઍપ જીવનચક્રમાંથી initMemoryBackends() કૉલ થાય છે:
-      1. સેટિંગ્સ લોડ કરો (getMemorySettings)
-      2. પ્રાથમિક + ફૉલબૅક રૂપરેખાંકિત કરો
-      3. તમામ બેકએન્ડ્સ પ્રારંભ કરો (આરોગ્ય તપાસ)
+App bootstrap
+  → index.ts imports (આડઅસર): SQLiteBackend નોંધે છે
+  → app lifecycleમાંથી initMemoryBackends() કૉલ થાય છે:
+      1. settings લોડ કરો (getMemorySettings)
+      1b. backendConfigsમાં હાજર opt-in backends નોંધો (claude-mem)
+      2. primary + fallback configure કરો
+      3. બધા backends initialize કરો (health check)
       4. વિનંતીઓ માટે તૈયાર
 ```
 
-### નવું બેકએન્ડ ઉમેરવું
+### નવું Backend ઉમેરવું
 
 1. `src/lib/memory/<name>Backend.ts`માં **`MemoryBackend` અમલમાં મૂકો**
-2. `src/lib/memory/index.ts`માંથી **નિકાસ કરો**
-3. બૂટ સમયે `memoryManager.register(yourBackend)` વડે **નોંધણી કરો**
-4. સેટિંગ્સ મારફતે **રૂપરેખાંકિત કરો**: `memoryPrimaryBackend`ને તમારા બેકએન્ડ ID પર સેટ કરો
-5. સંદર્ભ તરીકે `src/lib/memory/__tests__/generic-backend.test.ts`નો ઉપયોગ કરીને **પરીક્ષણ કરો**
+2. `src/lib/memory/index.ts`માંથી **export કરો**
+3. boot વખતે `memoryManager.register(yourBackend)` વડે **નોંધણી કરો**
+4. settings દ્વારા **configure કરો**: `memoryPrimaryBackend`ને તમારા backend ID પર સેટ કરો
+5. સંદર્ભ તરીકે `src/lib/memory/__tests__/generic-backend.test.ts`નો ઉપયોગ કરીને **test કરો**
 
-#### ઉદાહરણ: Brain બેકએન્ડ
+#### ઉદાહરણ: Brain Backend
 
 ```typescript
 import { createGenericMemoryBackend } from "./genericBackend";
@@ -1065,30 +1106,30 @@ memoryManager.register(brainBackend);
 
 ### ચકાસણી
 
-#### યુનિટ પરીક્ષણો
+#### Unit tests
 
 ```bash
 npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbose
 ```
 
-અપેક્ષિત આઉટપુટ: નીચેના મુદ્દાઓ આવરી લેતાં **35 પરીક્ષણો, બધાં સફળ**:
+અપેક્ષિત output: નીચેની બાબતો આવરી લેતા **35 tests, બધા passing**:
 
-- કન્સ્ટ્રક્ટર (2)
-- આરોગ્ય તપાસ (4) — સફળતા, નિષ્ફળતા 500, નેટવર્ક ભૂલ, વિલંબ
-- પ્રારંભિકીકરણ (2) — સફળતા, નિષ્ફળતા
-- બનાવવું (2) — ડિફૉલ્ટ એન્ડપોઇન્ટ, કસ્ટમ એન્ડપોઇન્ટ
-- મેળવવું (4) — સફળતા, 404 → null, non-404 થ્રો, કસ્ટમ પાથ પેરામીટર્સ
-- અપડેટ કરવું (2) — સફળતા, 404 → false
-- કાઢી નાખવું (2) — સફળતા, 404 → false
-- યાદી (2) — ક્વેરી પેરામીટર્સ, કસ્ટમ પેરામીટર નામો
-- શોધ (3) — ક્વેરી પેરામીટર્સ, કસ્ટમ એન્ડપોઇન્ટ, વિકલ્પોનું સિરિયલાઇઝેશન
-- પ્રમાણીકરણ હેડર્સ (2) — Bearer ટોકન, કસ્ટમ હેડર્સ
-- ફૅક્ટરી (1)
+- Constructor (2)
+- Health check (4) — સફળતા, નિષ્ફળતા 500, network error, latency
+- Initialize (2) — સફળતા, નિષ્ફળતા
+- Create (2) — default endpoint, custom endpoint
+- Get (4) — સફળતા, 404 → null, non-404 throw, custom path params
+- Update (2) — સફળતા, 404 → false
+- Delete (2) — સફળતા, 404 → false
+- List (2) — query params, custom param names
+- Search (3) — query params, custom endpoint, options serialization
+- Auth headers (2) — Bearer token, custom headers
+- Factory (1)
 
-#### પ્રકાર તપાસ
+#### Type check
 
 ```bash
 npm run typecheck:core
 ```
 
-અપેક્ષિત: **0 ભૂલો**.
+અપેક્ષિત: **0 errors**.

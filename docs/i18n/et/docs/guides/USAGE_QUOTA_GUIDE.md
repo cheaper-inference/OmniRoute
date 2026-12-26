@@ -42,27 +42,27 @@ Päring ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 Teenus `usage.ts` salvestab iga päringu kohta **kasutussündmuse**:
 
-| Väli               | Tüüp    | Allikas                                                                   |
-| ------------------ | ------- | ------------------------------------------------------------------------- |
-| `id`               | string  | Salvestamisel loodud UUID                                                 |
-| `apiKeyId`         | string  | Päringu algatanud API-võti                                                |
-| `provider`         | string  | Teenusepakkuja ID (openai, anthropic jne)                                 |
-| `model`            | string  | Mudeli ID (gpt-5, claude-opus-4-6 jne)                                    |
-| `comboId`          | string? | Kombinatsiooni ID, kui marsruutimine toimus kombinatsiooni kaudu          |
-| `promptTokens`     | number  | Ülesvoolu vastusest                                                       |
-| `completionTokens` | number  | Ülesvoolu vastusest                                                       |
-| `cachedTokens`     | number  | Vahemälu tabamuse tokenid (Anthropicu viipade vahemällu salvestamine jne) |
-| `totalTokens`      | number  | viip + vastus                                                             |
-| `costUsd`          | number  | Arvutatud hinnaandmete põhjal                                             |
-| `latencyMs`        | number  | Päringu kogukestus                                                        |
-| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`                |
-| `errorClass`       | string? | Veaklass, kui olek != success                                             |
-| `timestamp`        | string  | ISO 8601 UTC                                                              |
-| `metadata`         | object  | Plugina lisatud kohandatud andmed                                         |
+| Väli               | Tüüp    | Allikas                                                                  |
+| ------------------ | ------- | ------------------------------------------------------------------------ |
+| `id`               | string  | Salvestamisel genereeritud UUID                                          |
+| `apiKeyId`         | string  | Päringu algatanud API-võti                                               |
+| `provider`         | string  | Teenusepakkuja ID (openai, anthropic jne)                                |
+| `model`            | string  | Mudeli ID (gpt-5, claude-opus-4-6 jne)                                   |
+| `comboId`          | string? | Kombinatsiooni ID, kui päring suunati läbi kombinatsiooni                |
+| `promptTokens`     | number  | Ülesvoolu teenuse vastusest                                              |
+| `completionTokens` | number  | Ülesvoolu teenuse vastusest                                              |
+| `cachedTokens`     | number  | Vahemälutabamuse tokenid (Anthropicu viipade vahemällu salvestamine jne) |
+| `totalTokens`      | number  | Viiba ja vastuse tokenite summa                                          |
+| `costUsd`          | number  | Arvutatud hinnastusandmete põhjal                                        |
+| `latencyMs`        | number  | Päringu kestus algusest lõpuni                                           |
+| `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled`               |
+| `errorClass`       | string? | Veaklass, kui olek ei ole success                                        |
+| `timestamp`        | string  | ISO 8601 UTC                                                             |
+| `metadata`         | object  | Plugina lisatud kohandatud andmed                                        |
 
 ### Kust tokenid pärinevad
 
-Tokenid eraldatakse ülesvoolu teenusepakkuja vastusest **vastusetöötlejas**:
+Tokenid eraldatakse ülesvoolu teenusepakkuja vastusest **vastusekäsitlejas**:
 
 ```ts
 // Failist open-sse/handlers/chatCore.ts
@@ -74,15 +74,45 @@ const usage = response.usage || {
 };
 ```
 
-Teenusepakkujate puhul, kes kasutusandmeid ei tagasta (mõned veebiküpsistepõhised teenusepakkujad), OmniRoute **hindab** tokenite arvu heuristilise reegli `~4 märki tokeni kohta` abil (vt `open-sse/services/autoCombo/pipelineRouter.ts`).
+Teenusepakkujate puhul, kes kasutusandmeid ei tagasta (mõned veebiküpsistel põhinevad teenusepakkujad), **hindab** OmniRoute tokenite arvu heuristiku `~4 chars per token` abil (vt `open-sse/services/autoCombo/pipelineRouter.ts`).
 
 ### Vahemällu salvestatud tokenid
 
-OmniRoute jälgib välja `cached_tokens` väljast `prompt_tokens` eraldi, sest:
+OmniRoute jälgib `cached_tokens` eraldi väärtusest `prompt_tokens`, sest:
 
-- Anthropicu viipade vahemällu salvestamisel rakendatakse vahemällu salvestatud tokenitele madalamat hinda (10% tavahinnast)
-- Mõned teenusepakkujad tagastavad välja `cache_read_input_tokens`, mille hinnastamine peaks olema erinev
-- Analüütika saab kuvada **vahemälu tabamusmäära** = `cached_tokens / prompt_tokens`
+- Anthropicu viipade vahemällu salvestamisel rakendatakse vahemällu salvestatud tokenitele soodushinda (10% tavahinnast)
+- Mõned teenusepakkujad tagastavad `cache_read_input_tokens`, millele tuleks rakendada teistsugust hinda
+- Analüütika saab näidata **vahemälutabamuste määra** = `cached_tokens / prompt_tokens`
+
+### Vahemälukirjutuse tasemete diagnostika
+
+Analüütika juhtpaneeli viibavahemälu seisundi paneel eristab teenusepakkuja teatatud
+5-minutilisi ja 1-tunniseid vahemälukirjutusi. Anthropicu
+`usage.cache_creation.ephemeral_5m_input_tokens` ja
+`usage.cache_creation.ephemeral_1h_input_tokens` säilitatakse nii voogedastusega kui ka
+voogedastuseta kasutusandmete teisendamisel ning salvestatakse koos kutselogi kokkuvõtetega. Vahemälukirjutuste
+koguarvu ei lisata neile kategooriatele teist korda.
+
+Kutsetel, millel on ainult kirjutuste koondloendur, sealhulgas vanematel kirjetel, on tundmatu
+tase. Osalise jaotuse korral jääb jaotamata jäägi tase tundmatuks; vigased või
+vastuolulised loendurid märgistatakse, mitte ei määrata neile vaikimisi TTL-i. Päringupoolsed
+TTL-märgised ei tõenda arveldatavat taset.
+
+Paneeli API-põhine võrdlushinnang kirjutuste maksumusele hõlmab ainult teatatud ja hinnastatud tasemeid, mitte
+kogu päringut. Claude'i/Anthropicu mudelite omapõhise hinnastuse puhul kasutatakse 5-minutiliste kirjutuste jaoks
+1,25-kordset sisendihinda ja 1-tunniste kirjutuste jaoks kahekordset sisendihinda. Puuduv
+hind ei ole saadaval, mitte null. Hinnad talletatakse iga uue kutse logimisel;
+ajalooliste kirjete hindu ümber ei arvutata. Seega võib tellimuspõhistel kontodel olla
+API-põhine võrdlushinnang, ilma et see summa tooks kaasa rahalise kulu või kulutaks tellimuse
+kvooti. Olemasolevad kvoodi-, eelarve- ja teenusepakkuja täpsel hinnastusel põhinevad kuluarvutused ei muutu.
+
+See diagnostika kasutab olemasolevat piiratud mahuga vahemälu seisundi kokkuvõtet ja kutselogi
+säilitusreegleid. See ei muuda päringute TTL-i vaikeväärtusi, marsruutimist ega konto valikut.
+Kliendi taotletud TTL-i ja tegeliku väljamineva TTL-i talletamine teenusepakkujale saatmise
+piiril on edasi lükatud; see paneel näitab teenusepakkuja kinnitatud tasemeid, mitte tegelikku väljaminevat TTL-i.
+
+Teostus: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts` ja `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -123,31 +153,31 @@ Hinnaandmeteta mudelite puhul kasutab OmniRoute varuvariandina **hinnangulist ku
 
 ## Kuupäevavahemiku koondamine
 
-Moodul `usageAnalytics.ts` arvutab töötlemata kasutusandmete põhjal töölaua vidinad. See toetab seitset ajavahemikku:
+Moodul `usageAnalytics.ts` arvutab armatuurlaua vidinad toorkasutusandmete põhjal. See toetab 7 ajavahemikku:
 
-| Vahemik  | Ajavahemik                         | Kasutusjuht                         |
-| -------- | ---------------------------------- | ----------------------------------- |
-| `1d`     | Viimased 24 tundi                  | Tunnipõhiste kuluhüpete tuvastamine |
-| `7d`     | Viimased 7 päeva                   | Nädalaülevaade                      |
-| `30d`    | Viimased 30 päeva                  | Kuupõhine arveldamine               |
-| `90d`    | Viimased 90 päeva                  | Kvartalianalüüs                     |
-| `ytd`    | Alates jooksva aasta 1. jaanuarist | Aastaeelarve jälgimine              |
-| `all`    | Kogu aeg                           | Kogu kasutusaja statistika          |
-| `custom` | Kasutaja määratud algus/lõpp       | Auditid, ühekordsed päringud        |
+| Vahemik  | Aken                                 | Kasutusjuhtum                    |
+| -------- | ------------------------------------ | -------------------------------- |
+| `1d`     | Viimased 24 tundi                    | Tunnihinna hüppeline tuvastamine |
+| `7d`     | Viimased 7 päeva                     | Nädala ülevaade                  |
+| `30d`    | Viimased 30 päeva                    | Igakuine arveldus                |
+| `90d`    | Viimased 90 päeva                    | Kvartalianalüüs                  |
+| `ytd`    | Alates käesoleva aasta 1. jaanuarist | Iga-aastane eelarve jälgimine    |
+| `all`    | Kogu aeg                             | Eluaegne statistika              |
+| `custom` | Kasutaja määratud start/end          | Auditid, ad-hoc päringud         |
 
-### Arvutatavad töölaua vidinad
+### Armatuurlaua vidinad arvutatud
 
-Analüüsikiht arvutab iga kuupäevavahemiku kohta järgmised näitajad:
+Mis tahes kuupäevavahemiku puhul arvutab analüüsikiht:
 
-| Vidin                             | Kirjeldus                                                   |
-| --------------------------------- | ----------------------------------------------------------- |
-| **Kokkuvõttekaardid**             | Päringute koguarv, kogukulu, sõnede koguarv, õnnestumismäär |
-| **Päevane trendigraafik**         | Kulu + sõned päeva kohta, mudelite kaupa virnastatuna       |
-| **Aktiivsuse soojuskaart**        | Kellaaeg × nädalapäev, värv = päringute arv                 |
-| **Jaotus mudelite järgi**         | Kulude sektordiagramm mudelite kaupa                        |
-| **Jaotus teenusepakkujate järgi** | Päringute tulpdiagramm teenusepakkujate kaupa               |
-| **Peamised API-võtmed**           | Tabel kümne suurimate kuludega võtme kohta                  |
-| **Vigade analüüs**                | Veamäär aja jooksul, peamised veaklassid                    |
+| Vidin                        | Kirjeldus                                                      |
+| ---------------------------- | -------------------------------------------------------------- |
+| **Kokkuvõtte kaardid**       | Taotluste kogusumma, kogukulu, žetoonide koguarv, edukuse määr |
+| **Igapäevane trendigraafik** | Maksab + žetoone päevas, laotuna mudeli järgi                  |
+| **Tegevuse soojuskaart**     | Päevatundide × nädalapäevade ruudustik, värvi = taotluste arv  |
+| **Mudeli jaotus**            | Kulude sektordiagramm mudelite kaupa                           |
+| **Pakkuja jaotus**           | Päringute tulpdiagramm teenusepakkuja järgi                    |
+| **Parimad API võtmed**       | 10 parima võtme tabel maksumuse järgi                          |
+| **Veaanalüüs**               | Veamäär aja jooksul, parimad veaklassid                        |
 
 ### Programmiline juurdepääs
 
@@ -155,73 +185,104 @@ Analüüsikiht arvutab iga kuupäevavahemiku kohta järgmised näitajad:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // kasutusajaloo kirjed
-  "7d",                 // ajavahemik: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // teenusepakkuja ühenduste kaart (connectionId → konto nimi)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // valikuline: vahemiku "custom" jaoks
-    endDate: "2025-06-01",   // valikuline: vahemiku "custom" jaoks
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (senti)
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
 console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Kvoodi jõustamine
+## Quota Enforcement
 
-API-võtmepõhist kvooti jõustatakse kahes kohas:
+Per-API-key quota is enforced in two places:
 
-1. **Pehme limiit** (`quotaWarnAt`): juhtpaneelil kuvatakse hoiatus, kui kasutus ületab lävendi
-2. **Kõva limiit** (`quotaLimit`): limiidi ületamisel lükatakse päring tagasi HTTP 429 vastusega
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Konfiguratsioon
+### Configuration
 
 ```ts
-// API-võtme kohta
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — kuva hoiatus
-  quotaLimit: 10_00,    // $10.00 — täielik peatamine
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Jõustamise voog
+### Jõustamisvoog
 
 ```
-Päring ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Limiidi piires?  ──▶ luba
+              ├── Within limit?  ──▶ allow
               │
-              └── Limiit ületatud?  ──▶ 429 Liiga palju päringuid
-                                        koos päisega Retry-After
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
 ### Kvoodi hetktõmmised
 
-Tabel `quotaSnapshots` talletab trendianalüüsiks **ajaloolise kvoodi oleku**:
+`quotaSnapshots`** ajalooline kvoodiriik** trendi analüüsi jaoks:
 
 | Väli | Kirjeldus |
-| ----------- | ------------------------------------ | ------ | ------- |
-| `apiKeyId` | Jälgitav võti |
-| `window` | "day" | "week" | "month" |
-| `used` | Selles perioodis kasutatud kulu (sentides) |
-| `limit` | Limiit (sentides) |
-| `resetAt` | Millal periood lähtestatakse |
-| `createdAt` | Millal hetktõmmis tehti |
+| ----------- | -------------------------------- | ------ | ------- |
+| `apiKeyId` | Võtit jälgitakse |
+| `window` | "päev" | "nädal" | "kuu" |
+| `used` | Selles aknas kasutatud kulu (sente) |
+| `limit` | Limiit (sente) |
+| `resetAt` | Kui aken lähtestatakse |
+| `createdAt` | Kui hetktõmmis tehti |
 
-Hetktõmmised tehakse **iga päringu korral**, mille kulu on > 0, ning neid kasutatakse järgmiseks:
+Tehakse hetkvõtteid** iga palve peale** mis kasutab > 0 kulu ja kasutas:
 
-- Kvoodi edenemisriba kuvamine juhtpaneelil
-- 30 päeva kvooditrendide graafikute kuvamine
-- Hoiatuste käivitamine, kui kasutus läheneb limiidile
+- Renderdage armatuurlaual kvoodi edenemisriba
+- Kuva 30 päeva kvooditrendi diagrammid
+- Käivitage hoiatused, kui kasutus läheneb piirile
+
+---
+
+## SenseNova Token Plan kvoot
+
+SenseNova Token Plan saldo kuvatakse ainult SenseNova konsoolis, mis lükkab tagasi API võtme. Selle lugemiseks vajab OmniRoute ühendusse salvestatud konsooli sisselogimise (`signin.sensecore.cn`) värskendusluba. Ilma selleta ühenduse kvooti ei kuvata.
+
+**Millised ühendused:** sisseehitatud `sensenova` pakkuja ja OpenAI- või Anthropic-ühilduvad kohandatud ühendused, mille `providerSpecificData.baseUrl` host on `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`).
+
+**Märgi salvestamine:** selle jaoks pole armatuurlaua väli. Kirjutage see läbi teenusepakkuja ühenduse API, mis nõuab haldusautimist ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) ja liidab `providerSpecificData` juba salvestatud võtmetega:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` ja `sensenovaAccessToken` on loetletud kaustas `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), seega krüpteeritakse need puhkeolekus ja eemaldatakse pakkuja API vastustest.
+
+**Mis edasi saab** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- Kvoodilugeja vahetab `https://signin.sensecore.cn/oauth2/token` värskendusloa konsooli juurdepääsuloa vastu (umbes 3 tundi või `expires_in`, mille konsool tagastab) ja kirjutab pööratud `sensenovaRefreshToken`, `sensenovaAccessToken` ja `sensenovaAccessTokenExpiresAt` tagasi ühendust.
+- Konsool pöörab värskendusluba igal vahetusel ja muudab eelmise kehtetuks, seega ärge salvestage sama luba kahele ühendusele või kahele OmniRoute eksemplarile.
+- Tasakaal tuleb `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage` st; konto vaikekogum on esitatud kahe aknana, `5h` ja `7d`.
+
+---
+
+## OpenAdapter plaani kvoot
+
+OpenAdapter ühendused näitavad nende plaani kvooti sisse** Kasutamise → pakkuja piirangud** , loe `https://api.openadapter.in/v1/usage` sama API -klahviga nagu vestlus (`open-sse/services/usage/openadapter.ts`). OpenAdapter teatab protsente, mitte taotluste arvu, nelja akna kohta: 5-tunnine, päevane, nädalane ja kuu. Igapäevane aken on ainult kuvatav ja ei võta kunagi marsruutimisest välja. Ühendus kohandatud baasi URL teises hostis ei näita kvooti, kuna selle võtit ei saadeta kunagi OpenAdapter.
 
 ---
 
 ## REST API
 
-### Kasutuskirjete loend
+### Loetlege kasutuskirjed
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -253,7 +314,7 @@ Vastus:
 }
 ```
 
-### Analüütika kokkuvõtte hankimine
+### Hankige Analyticsi kokkuvõte
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
@@ -272,12 +333,7 @@ Vastus:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,26 +342,26 @@ Vastus:
 }
 ```
 
-### Kasutusanalüütika pärimine
+### Päringu kasutusanalüüs
 
-Kasutusandmetele pääseb juurde juhtpaneeli või MCP-tööriistade kaudu, mitte REST-i otseste ekspordi lõpp-punktide kaudu. Saadaval on järgmine analüütika:
+Kasutusandmetele pääseb juurde armatuurlaua või MCP tööriistade kaudu, mitte otse REST ekspordi lõpp-punktide kaudu. Saadaval analüütika:
 
-- **`/api/usage/analytics`** — koondatud kasutusmõõdikud (rühmitamine mudeli, teenusepakkuja või võtme järgi)
-- **`/api/usage/quota`** — iga API-võtme praegune kvoodiolek
-- **`/api/usage/history`** — päringuajaloo logid
+- **`/api/usage/analytics`** — koondatud kasutusmõõdikud (rühmitus mudeli, pakkuja, võtme järgi)
+- **`/api/usage/quota`** — praegune kvoodi olek API võtme kohta
+- **`/api/usage/history`** — päringu ajaloo logid
 
 ---
 
-## MCP-tööriistad
+## MCP tööriistad
 
-Kaks MCP-tööriista võimaldavad agentidel kasutusandmetele juurde pääseda (vt `open-sse/mcp-server/tools/`):
+Kaks MCP tööriista avaldavad agentidele kasutusandmeid (vt `open-sse/mcp-server/tools/`):
 
-| Tööriist                | Kirjeldus                                                  |
-| ----------------------- | ---------------------------------------------------------- |
-| `omniroute_cost_report` | Genereerib määratud perioodi kohta võtmepõhise kuluaruande |
-| `omniroute_check_quota` | Tagastab API-võtme praeguse kvoodiolek                     |
+| Tööriist                | Kirjeldus                                         |
+| ----------------------- | ------------------------------------------------- |
+| `omniroute_cost_report` | Loob võtmepõhise kuluaruande antud perioodi kohta |
+| `omniroute_check_quota` | Tagastab API klahvi praeguse kvoodi oleku         |
 
-Agendi näidiskutse:
+Agendi kutsumise näide:
 
 ```json
 {
@@ -318,65 +374,68 @@ Agendi näidiskutse:
 
 ## Säilitamine ja puhastamine
 
-Kasutusandmete maht kasvab ligikaudu 1–10 KB päringu kohta. Suures mahus võib see olla märkimisväärne.
+Kasutusandmed kasvavad ~ päringu kohta 1–10 KB. Mastaabis võib see olla märkimisväärne.
 
-### Säilitamise seaded
+### Säilitusseaded
 
-Kasutusajaloo säilitamist saab seadistada kasutajaliidese andmebaasiseadetes või `/api/settings/database` kaudu.
+Kasutusajaloo säilitamine konfigureeritakse UI või `/api/settings/database` andmebaasi sätete kaudu.
 
-Vaikimisi säilitatakse kasutusajalugu **90 päeva**.
+Vaikimisi säilitatakse kasutusajalugu** 90 päeva** .
+
+Pakkuja kvoodi hetktõmmised pühitakse eraldi, sisseehitatud 90-päevase piiranguga. Salvestatud väärtus asendab selle:** Kvoodi hetktõmmised (päevades)** Andmebaasi seadetes aktsepteeritakse väärtusi 1 kuni 365 ja `retention.quotaSnapshots` API 1 kuni 3650. Kõik sellel armatuurlaua lehel olevad salvestused salvestavad ka väljal näidatud väärtuse.
 
 ### Puhastamine
 
-Vanu kirjeid puhastab `src/lib/db/cleanup.ts`:
+Vanad rekordid puhastab `src/lib/db/cleanup.ts`:
 
-- Selle käivitab taustal töötav cron-protsess
-- Kustutab tabelist `usage_history` kirjed, mis on vanemad kui seadistatud `usageHistory` säilitusaeg
+- Käivitab tausta cron protsess
+- Kustutab `usage_history` kirjed, mis on vanemad kui konfigureeritud `usageHistory` säilitusseade
+- Hoiab ridu jooksva võtme kohta iganädalase USD limiidi või input/output loa limiidina, isegi kui säilitamise säte on selle limiidi aknast lühem
 
-### Salvestusmahu hinnang
+### Salvestushinnang
 
-| Päringute sagedus       | 30 päeva salvestusmaht | 90 päeva salvestusmaht |
-| ----------------------- | ---------------------- | ---------------------- |
-| 100 päringut päevas     | ~3MB                   | ~9MB                   |
-| 1,000 päringut päevas   | ~30MB                  | ~90MB                  |
-| 10,000 päringut päevas  | ~300MB                 | ~900MB                 |
-| 100,000 päringut päevas | ~3GB                   | ~9GB                   |
+| Taotluse määr   | 30-päevane ladustamine | 90-päevane ladustamine |
+| --------------- | ---------------------- | ---------------------- |
+| 100 req/day     | ~ 3MB                  | ~ 9 MB                 |
+| 1,000 req/day   | ~ 30 MB                | ~ 90 MB                |
+| 10,000 req/day  | ~ 300 MB               | ~ 900 MB               |
+| 100,000 req/day | ~ 3GB                  | ~ 9GB                  |
 
-Väga suure liikluse korral kaaluge järgmist:
+Väga suure liikluse korral kaaluge:
 
-- Lühendage säilitusaega andmebaasiseadete kaudu
-- Kasutage toorkirjete asemel `aggregated_metrics` (ainult analüütika jaoks)
+- Säilitusperioodi lühendamine andmebaasi seadete kaudu
+- `aggregated_metrics` kasutamine töötlemata kirjete asemel (ainult analüütika jaoks)
 
 ---
 
-## Näpunäited kulude optimeerimiseks
+## Kulude optimeerimise näpunäited
 
-### 1. Kasutage sobivat mudelit
+### 1. Kasutage õiget mudelit
 
 ```bash
-# Kiire vastus — kasutage odavat ja kiiret mudelit
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Keerukas ülesanne — kasutage kvaliteetset mudelit
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
-### 2. Lubage vahemällu salvestamine
+### 2. Lubage vahemälu
 
-Anthropicu viipade vahemällu salvestamine säästab **korduva konteksti korral 90%**:
+Anthropic kiire vahemällu salvestamine** 90% korduval kontekstil** :
 
 ```ts
-// Vahemällu salvestamine toimub automaatselt — lisage lihtsalt sama mahukas süsteemiviip
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Salvestatakse automaatselt vahemällu
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
-### 3. Kasutage tihendamist
+### 3. Kasutage Compression
 
-RTK + Caveman tihendamine säästab **palju tööriistu kasutavate seansside korral 15–95%**:
+RTK + Caveman kompressioon salvestab** 15–95% tööriistarohketel seanssidel** :
 
 ```ts
 const config = {
@@ -387,17 +446,17 @@ const config = {
 };
 ```
 
-### 4. Määrake võtmekohased kvoodid
+### 4. Määrake võtmepõhised kvoodid
 
-Kontrollimatute kulude vältimiseks määrake alati `quotaLimit`:
+Kiirete kulude vältimiseks määrake alati `quotaLimit` :
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Ülempiir $10 kuus
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Auditeerige suurimaid tarbijaid
+### 5. Auditi tipptarbijaid
 
-Kasutage juhtpaneeli või **`/api/usage/analytics`**, et rühmitada API-võtme järgi ja sortida kulu alusel:
+Kasutage armatuurlauda või**`/api/usage/analytics`** API võtme järgi rühmitamiseks ja hinna järgi sorteerimiseks:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -405,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Tõrkeotsing
+## Veaotsing
 
-### "Kulu on oodatust suurem"
+### "Kulu on oodatust kõrgem"
 
-1. Kontrollige **`/api/usage/analytics?groupBy=model`** — leidke kallis mudel
-2. Kontrollige **`/api/usage/analytics?groupBy=apiKey`** — leidke suur tarbija
-3. Veenduge, et hinnaandmed oleksid ajakohased: `POST /api/pricing/sync`
+1. Kontrollige**`/api/usage/analytics?groupBy=model`** — leida kallis mudel
+2. Kontrollige**`/api/usage/analytics?groupBy=apiKey`** — leida raske tarbija
+3. Kontrollige, kas hinnaandmed on ajakohased: `POST /api/pricing/sync`
 
 ### "Kirjed puuduvad"
 
-- Kontrollige andmebaasi säilitamise seadeid jaotises Dashboard → Database → Cleanup — perioodiline puhastustoiming (`src/lib/db/cleanup.ts`) kustutab vanad kirjed
-- Kontrollige vigu failides `src/lib/db/usage*.ts` — andmebaasi kirjutamise tõrked logitakse, kuid neid ei kuvata
-- Veenduge, et päring jõudis tegelikult funktsioonini `chatCore` — kontrollige kombineeritud marsruutimist
+- Kontrollige DB säilitamise sätteid jaotises Armatuurlaud → Database → Cleanup Perioodiline puhastusülesanne (`src/lib/db/cleanup.ts`) kustutab — vanad kirjed
+- Kontrollige vigu `src/lib/db/usage*.ts` — DB kirjutamistõrked logitakse, kuid neid ei avaldata
+- Kontrollige, kas taotlus jõudis `chatCore` — check combo marsruutimiseni
 
 ### "Kvooti ei jõustata"
 
-- Kontrollige võtme seadet `quotaLimit`
-- Veenduge, et `quotaWindow` oleks õigesti seadistatud
-- Otsige `quotaSnapshots` kirjeid — need tuleks luua iga päringu korral
+- Kontrollige võtme `quotaLimit` seadistust
+- Veenduge, et `quotaWindow` on õigesti seadistatud
+- Otsige `quotaSnapshots` kirjeid — need tuleks luua iga taotluse korral
 
 ---
 
-## Vaadake ka
+## Vaata ka
 
-- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — kasutustabelite skeem
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — hindade sünkroonimise keskkonnamuutujad
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — kuidas `auto/fast` ja `auto/cheap` kulusid vähendavad
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — täielik `/api/usage/*` dokumentatsioon
-- Lähtekood: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`
+- [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Kasutustabelite skeem
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — pricing sync env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Kuidas `auto/fast`, `auto/cheap` kulusid vähendada
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Täielik `/api/usage/*` viide
+- Allikas: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

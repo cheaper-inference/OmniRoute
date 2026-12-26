@@ -1,10 +1,10 @@
-import { CORS_HEADERS, handleCorsOptions } from "@/shared/utils/cors";
+import { CORS_HEADERS, credentialRejectionHeaders, handleCorsOptions } from "@/shared/utils/cors";
 import { createFile, listFiles, formatFileResponse, countFiles } from "@/lib/db/files";
 import { NextResponse } from "next/server";
 import {
   getApiKeyRequestScope,
   resolveListScope,
-  resolveEffectiveApiKeyId,
+  resolveAuthenticatedMutationScope,
 } from "@/app/api/v1/_helpers/apiKeyScope";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
@@ -79,7 +79,7 @@ export async function POST(request: Request) {
   if (scope.apiKey && !scope.apiKeyId) {
     return NextResponse.json(buildErrorBody(401, "Invalid API key"), {
       status: 401,
-      headers: CORS_HEADERS,
+      headers: credentialRejectionHeaders(request),
     });
   }
 
@@ -97,11 +97,13 @@ export async function POST(request: Request) {
   const policy = await enforceApiKeyPolicy(request, null);
   if (policy.rejection) return policy.rejection;
 
-  // A key resolved only via the ungated x-api-key/x-goog-api-key transport
-  // never sets scope.apiKeyId (see the comment above) — fall back to the id
-  // enforceApiKeyPolicy() independently resolved, so the upload is not
-  // attributed to nobody (LEDGER-27, omni-code-sec round 3).
-  const apiKeyId = resolveEffectiveApiKeyId(scope, policy.apiKeyInfo);
+  // Require an authenticated API key (Bearer, x-api-key, x-goog-api-key) or a
+  // dashboard session for file uploads even when REQUIRE_API_KEY=false (#21012).
+  // An unresolvable key fails closed with 401; a valid key resolved only via
+  // bare x-api-key/x-goog-api-key still inherits policy.apiKeyInfo.id (LEDGER-27).
+  const auth = resolveAuthenticatedMutationScope(scope, policy, request);
+  if (auth.ok === false) return auth.response;
+  const apiKeyId = auth.apiKeyId;
 
   try {
     const formData = await request.formData();
@@ -174,7 +176,7 @@ export async function GET(request: Request) {
   if (scope.apiKey && !scope.apiKeyId) {
     return NextResponse.json(buildErrorBody(401, "Invalid API key"), {
       status: 401,
-      headers: CORS_HEADERS,
+      headers: credentialRejectionHeaders(request),
     });
   }
 
@@ -196,13 +198,13 @@ export async function GET(request: Request) {
   // anonymous / unresolvable bearer → 401. `listFiles`/`countFiles` read an
   // absent owner as "every tenant", so the widening must be an explicit
   // decision here, never a fallback (GHSA-m3hp-hq9g-fpmv).
-  const listScope = resolveListScope(scope, policy);
+  const listScope = resolveListScope(scope, policy, request);
   if (listScope.mode === "rejected") return listScope.response;
   const ownerFilter = listScope.mode === "api_key" ? listScope.apiKeyId : undefined;
 
   const { searchParams } = new URL(request.url);
   const parsed = parseFilesListQuery(searchParams);
-  if (!parsed.ok) return parsed.response;
+  if (parsed.ok === false) return parsed.response;
   const { limit, after, order, purpose } = parsed;
 
   // We fetch limit + 1 to check if there are more items

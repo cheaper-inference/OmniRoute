@@ -6,9 +6,7 @@
 
 🌐 **语言：** 🇺🇸 [English](./FEATURES.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/FEATURES.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/FEATURES.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/FEATURES.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/FEATURES.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/FEATURES.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/FEATURES.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/FEATURES.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/FEATURES.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/FEATURES.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/FEATURES.md) | 🇪🇸 [Español](../i18n/es/docs/guides/FEATURES.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/FEATURES.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/FEATURES.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/FEATURES.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/FEATURES.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/FEATURES.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/FEATURES.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/FEATURES.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/FEATURES.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/FEATURES.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/FEATURES.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/FEATURES.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/FEATURES.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/FEATURES.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/FEATURES.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/FEATURES.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/FEATURES.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/FEATURES.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/FEATURES.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/FEATURES.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/FEATURES.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/FEATURES.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/FEATURES.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/FEATURES.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/FEATURES.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/FEATURES.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/FEATURES.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/FEATURES.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/FEATURES.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/FEATURES.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/FEATURES.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/FEATURES.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/FEATURES.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/FEATURES.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/FEATURES.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/FEATURES.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/FEATURES.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/FEATURES.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/FEATURES.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/FEATURES.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/FEATURES.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/FEATURES.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/FEATURES.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/FEATURES.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/FEATURES.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/FEATURES.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/FEATURES.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/FEATURES.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/FEATURES.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/FEATURES.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/FEATURES.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/FEATURES.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/FEATURES.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/FEATURES.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/FEATURES.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/FEATURES.md)
 
-OmniRoute 控制面板各部分的可视化指南。
-
-> 📅 **最后更新：** 2026-06-28 — **v3.8.40**
+OmniRoute 控制面板各个部分的可视化指南。
 
 ---
 
@@ -57,28 +55,19 @@ OpenRouter 连接可以在高级设置中存储每个连接专属的 `preset`。
 
 ---
 
-## 🎨 组合
+## 🎨组合
 
-使用 19 种公开策略创建模型路由组合：优先级、加权、轮询、上下文中继、优先填充、p2c（两项随机选择）、随机、最少使用、成本优化、重置感知、重置窗口、余量、严格随机、自动、lkgp（最后已知可用提供者）、上下文优化、缓存优化、**融合**（并行分发至一组模型，然后由评审模型综合生成一个答案）和**流水线**。每个组合可串联多个模型，支持自动回退，并包含快速模板和就绪状态检查。
+使用 22 种公共策略创建模型路由组合：优先级、加权、循环、上下文中继、填充优先、p2c（两个选择的幂）、随机、最少使用、成本优化、重置感知、重置窗口、到期优先、净空、配额加权、严格随机、自动、lkgp（最后已知的良好提供者）、上下文优化、缓存优化、**融合**（并行地分散到一组模型，然后通过法官综合一个答案），**管道**， 和**杰夫**（在您的排名列表中选择加入TypeSafe Jev 入场）。每个组合都通过自动回退链接多个模型，并包括快速模板和准备情况检查。
 
-近期的组合改进：
+最近的组合改进：
 
-- **结构化组合构建器**——通过选择提供者、模型及确切的账户/连接来创建每个步骤
-- **重复提供者支持**——只要 `(provider, model, connection)` 元组唯一，即可在一个组合中多次复用同一提供者
-- **组合目标健康状态**——分析和健康状态界面现在会区分各个组合目标/步骤，而不会将所有内容合并为模型字符串
-- **复合层级排序**——`defaultTier -> fallbackTier` 现在会影响顶层组合步骤的运行时执行/回退顺序
-- **系统提示词模板**——组合的 `system_message` 支持服务端
-  `{{MODEL_ID}}`、`{{PROVIDER_ID}}`、`{{ACCOUNT}}` 和 `{{FINGERPRINT}}`
-  占位符；这些占位符会在分发前，根据实际路由到的目标进行展开。
-  占位符仅限允许列表且不会递归展开；未知占位符保持原样；空值
-  会展开为空字符串；客户端系统提示词绝不会被重写。`{{FINGERPRINT}}`
-  仅对具有固定或自动轮换指纹、基于指纹的免费提供者进行解析——在其他情况下会展开为空
-  （例如，单指纹连接、非指纹提供者）。展开适用于
-  标准分发循环、轮询和固定的上下文缓存会话；
-  融合、混沌、流水线和嵌套执行策略目前尚不支持展开
-  占位符。
+- **结构化组合构建器**—通过选择提供者、模型和确切的account/connection创建每个步骤
+- **重复的提供者支持**只要`(provider, model, connection)`元组是唯一的， —在一个组合中多次重复使用同一提供者
+- **组合目标生命值**—分析和运行状况表面现在可以区分单个组合targets/steps而不是将所有内容折叠到模型字符串中
+- **复合层排序**— `defaultTier -> fallbackTier`现在影响顶级组合步骤的运行时execution/fallback顺序
+- **系统提示模板**—组合`system_message`支持服务器端`{{MODEL_ID}}`、 `{{PROVIDER_ID}}`、 `{{ACCOUNT}}`和`{{FINGERPRINT}}`占位符，在调度之前从实际路由的目标扩展。列入许可名单且非递归；未知的占位符保持原义；空值扩展为空；客户端系统提示永远不会被重写。 `{{FINGERPRINT}}`仅解析具有固定或自动旋转指纹—的基于指纹的免费提供者，它会扩展到其他地方的空（例如单指纹连接、非 fp 提供者）。扩展涵盖标准调度循环、循环和固定上下文缓存会话；融合、混沌、管道和嵌套执行策略尚未扩展占位符。
 
-![组合仪表板](../screenshots/02-combos.png)
+![Combos Dashboard](../screenshots/02-combos.png)
 
 ---
 
@@ -199,22 +188,22 @@ OpenRouter 连接可以在高级设置中存储每个连接专属的 `preset`。
 
 ---
 
-## 👁️ 模型可见性开关 _(v3.5.6+)_
+## 👁️模型可见性切换 _(v3.5.6 +)_
 
-提供者页面的模型列表现在包括：
+提供程序页面模型列表现在包括：
 
-- **实时搜索/筛选栏** — 快速查找特定模型
-- **每个模型的可见性开关**（👁 图标）— 隐藏的模型将显示为灰色，并从 `/v1/models` 目录中排除
-- **已启用数量徽章**（`N/M 已启用`）— 可一目了然地查看已启用模型数与模型总数
+- **实时search/filter吧**—快速查找具体型号
+- **每个模型的可见性切换**(👁图标) —隐藏模型呈灰色并从`/v1/models`目录中排除
+- **活跃计数徽章**(`N/M active`) —一目了然地显示启用的模型数量与总数
 
 ---
 
-## 🔧 OAuth 环境修复 _(v3.6.1+)_
+## 🔧 OAuth环境修复 _(v3.6.1 +)_
 
-为 OAuth 提供者提供一键式“修复环境”操作，可恢复缺失的环境变量并修复异常的身份验证状态。可通过 `控制面板 → 提供者 → [OAuth 提供者] → 修复环境` 访问。自动检测并修复：
+OAuth提供者的一键“修复环境”操作可恢复丢失的环境变量并修复损坏的身份验证状态。可从`Dashboard → Providers → [OAuth Provider] → Repair env`访问。自动检测并修复：
 
-- 缺失的 OAuth 客户端凭据
-- 损坏的环境文件条目
+- 缺少OAuth客户端凭据
+- 损坏的 env 文件条目
 - 备份路径清理
 
 ---
@@ -297,13 +286,13 @@ OmniRoute 现在通过 `/v1/ws` 升级端点支持**兼容 OpenAI 的 WebSocket 
 
 ## 🔑 同步令牌与配置包 _(v3.6.6+)_
 
-现在可通过**限定作用域的同步令牌**实现多设备和外部操作员访问：
+现在可以通过**限定作用域的同步令牌**实现多设备和外部操作方访问：
 
 - **`POST /api/sync/tokens`** — 签发新的同步令牌（限定作用域，可选过期时间）
 - **`DELETE /api/sync/tokens/:id`** — 撤销令牌
-- **`GET /api/sync/bundle`** — 下载包含所有非敏感设置的、带版本且以 ETag 为键的 JSON 快照（密码已脱敏）
+- **`GET /api/sync/bundle`** — 下载带版本号并以 ETag 为键的配置 JSON 快照（仅使用同步令牌进行身份验证）。其中会移除仪表板密码等身份验证设置，但会包含提供者凭据和 API 密钥，因此请将该文件视为机密信息
 
-配置包由 `src/lib/sync/bundle.ts` 构建。使用方通过比较 `ETag` 响应头来检测变更，无需重新下载完整载荷。
+配置包由 `src/lib/sync/bundle.ts` 构建。使用方通过比较 `ETag` 响应头来检测变更，无需重新下载完整的有效载荷。在 CLI 中，使用 `omniroute sync bundle <outPath> --token <syncToken>`（或 `OMNIROUTE_SYNC_TOKEN`）可将其保存为仅所有者可访问的文件。
 
 ---
 
@@ -317,12 +306,12 @@ v3.6.6 还引入了**混合令牌计数**：当 Claude 兼容的提供者公开 
 
 ## 🛡️ 安全出站请求与 SSRF 防护 _(v3.6.6+)_
 
-所有提供者验证和模型发现调用现在都会经过双层出站防护：
+现在，所有提供者验证和模型发现调用都会经过两层出站防护：
 
-1. **URL 防护**（`src/shared/network/outboundUrlGuard.ts`）— 在套接字打开前阻止访问私有、环回和链路本地 IP 范围。
-2. **安全请求封装器**（`src/shared/network/safeOutboundFetch.ts`）— 应用 URL 防护、规范化超时设置，并通过指数退避机制重试暂时性错误。
+1. **URL 防护** (`src/shared/network/outboundUrlGuard.ts`) — 首先检查按原样提供的目标主机名或 IP 字面量；在仅允许公网的模式下，安全请求封装器还会解析该名称，并拒绝解析到私有地址的结果。默认情况下，它会阻止云元数据端点，包括整个 169.254.0.0/16 网段以及已知的元数据主机名；`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` 还会阻止私有主机和环回主机；`OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS=true`（或旧版的 `OUTBOUND_SSRF_GUARD_ENABLED=false`）会关闭这些检查。通过功能标志的仪表板开关保存的值优先于对应的变量，并且内置本地提供者在密钥验证期间会跳过此防护。请参阅 `docs/reference/ENVIRONMENT.md`。
+2. **安全请求封装器** (`src/shared/network/safeOutboundFetch.ts`) — 应用 URL 防护、标准化超时设置，并通过指数退避机制重试暂时性错误。
 
-违反防护规则时会返回 HTTP 422（`URL_GUARD_BLOCKED`），并通过 `providerAudit.ts` 写入合规审计日志。
+防护违规会显示为 `URL_GUARD_BLOCKED`——通过 `getSafeOutboundFetchErrorStatus` 返回 HTTP 503（在模型发现路由上返回 400）——而验证期间真正的 SSRF 阻止事件会作为 `provider.validation.ssrf_blocked` 事件写入审计日志。
 
 ---
 

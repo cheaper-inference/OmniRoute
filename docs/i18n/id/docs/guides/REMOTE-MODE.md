@@ -50,25 +50,25 @@ laptop Anda                              OmniRoute jarak jauh (VPS)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kata sandi manajemen untuk http://192.168.0.15:20128: ********
-# ✔ Terhubung ke http://192.168.0.15:20128 — konteks '192.168.0.15' (cakupan: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Alur kata sandi secara default membuat token **admin** (Anda memiliki kata sandinya, sehingga
-Anda sudah memiliki kontrol penuh). Batasi cakupannya dengan `--scope`:
+Aliran kata sandi mencetak an** admin** token secara default (Anda memegang kata sandi, jadi Anda sudah memiliki kendali penuh). Downscope dengan `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opsi: `--port <p>` (ketika host tidak menyertakan port), `--name <ctx>` (nama konteks),
-`--scope read|write|admin`. URL lengkap digunakan apa adanya:
-`omniroute connect https://omni.example.com`.
+Opsi: `--port <p>` (jika host tidak memilikinya), `--name <ctx>` (nama konteks), `--scope read|write|admin`. URL penuh dihormati apa adanya: `omniroute connect https://omni.example.com`.
 
-### Dengan token yang telah dibuat sebelumnya
+Ketika server mengaktifkan otentikasi dua faktor dasbor (Pengaturan → Keamanan), kata sandi saja ditolak: CLI kemudian meminta kode dari aplikasi pengautentikasi (atau kode pemulihan). Sebarkan terlebih dahulu dengan `--totp <code>` untuk penggunaan non-interaktif.
 
-Buat token dengan cakupan tertentu di dasbor (atau dengan `omniroute tokens create`), lalu
-tempelkan token tersebut — tidak memerlukan kata sandi:
+Alur kata sandi mengikuti kebijakan masuk dasbor. Ketika OIDC adalah satu-satunya jalur masuk, atau login hanya kunci sandi diaktifkan, `omniroute connect` ditolak dengan `403` dengan cara yang sama seperti login kata sandi dasbor; dalam mode hanya kunci sandi, ini masih berfungsi dari host itu sendiri. Gunakan token yang sudah dibuat sebelumnya (bagian selanjutnya).
+
+### Dengan token yang sudah dibuat sebelumnya
+
+Hasilkan token cakupan di dasbor (atau dengan `omniroute tokens create`) dan tempelkan — tanpa perlu kata sandi:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
@@ -191,53 +191,36 @@ khusus penyedia yang perlu diteruskan.
 
 ---
 
-## Menghubungkan Codex / Grok pada instalasi jarak jauh (penyedia dengan loopback tetap)
+## Menghubungkan Codex / Grok pada instalasi jarak jauh (penyedia loopback tetap)
 
-Codex, xAI (`xai-oauth`), dan Grok CLI (`grok-cli`) mendaftarkan `redirect_uri`
-loopback yang **tetap** pada aplikasi OAuth upstream mereka. OmniRoute tidak dapat
-mengubahnya — penyedia selalu mengarahkan browser kembali ke alamat hardcode yang sama:
+Codex, xAI (`xai-oauth`) dan Grok CLI (`grok-cli`) daftarkan a** tetap** loopback `redirect_uri` dengan aplikasi OAuth hulunya. OmniRoute tidak dapat mengubahnya — penyedia selalu mengirimkan browser kembali ke alamat hardcode yang sama:
 
-| Penyedia    | Callback tetap yang menjadi tujuan pengalihan penyedia |
-| ----------- | ------------------------------------------------------ |
-| `codex`     | `http://localhost:1455/auth/callback`                  |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                      |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                      |
+| Penyedia    | Memperbaiki panggilan balik yang dialihkan oleh penyedia |
+| ----------- | -------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                    |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                        |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                        |
 
-`localhost` di sana berarti **mesin yang menjalankan browser**, sedangkan server
-callback PKCE OmniRoute mendengarkan pada loopback **server**. Jika dasbor dibuka
-melalui alamat LAN seperti `http://192.168.0.15:20128`, keduanya tidak akan pernah
-terhubung: kode otorisasi dikirimkan ke `localhost:1455` milik laptop Anda sendiri,
-tempat tidak ada layanan yang mendengarkan, dan penyedia menggagalkan proses masuk
-tanpa menampilkan kesalahan.
+`localhost` ada artinya** mesin yang menjalankan browser** , sementara server panggilan balik PKCE OmniRoute mendengarkan di** server** putaran balik. Buka dasbor di alamat LAN seperti `http://192.168.0.15:20128` dan keduanya tidak pernah bertemu: kode otorisasi dikirimkan ke `localhost:1455` laptop Anda sendiri, di mana tidak ada yang mendengarkan, dan penyedia gagal masuk tanpa memunculkan kesalahan.
 
-Dasbor mendeteksi hal ini sebelum membuka popup dan menampilkan perintah tunnel,
-alih-alih membiarkan proses masuk gagal tanpa pemberitahuan (#8046).
+Dasbor mendeteksi ini sebelum membuka popup dan menampilkan perintah terowongan alih-alih membiarkan login gagal secara diam-diam (#8046).
 
-### Perbaikan — teruskan **kedua** port
+### Perbaiki — ke depan** keduanya** pelabuhan
 
 ```bash
-# Pada mesin yang menjalankan BROWSER:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# lalu buka http://localhost:20128 dan hubungkan Codex dari sana
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Diperlukan dua penerusan, dan meneruskan hanya satu port tetap akan gagal:
+Dibutuhkan dua penerusan, dan hanya satu penerusan yang masih gagal:
 
-- **`20128`** (port dasbor) menjadikan origin sebagai localhost sebenarnya, yang
-  membuat OmniRoute memulai server callback PKCE — origin LAN tidak pernah
-  mencapai cabang tersebut.
-- **`1455`** (port callback tetap milik penyedia) adalah tujuan pengalihan browser;
-  port tersebut harus ditunnelkan ke loopback server.
+- **`20128`** (port dasbor) menjadikan origin true-localhost, yang membuat OmniRoute memulai server panggilan balik PKCE sama sekali — dan LAN origin tidak pernah mencapai cabang itu.
+- **`1455`** (port panggilan balik tetap penyedia) adalah tempat browser dikirim kembali; itu harus melakukan terowongan ke loopback server.
 
-Ganti `1455` dengan `56121`/`56122` saat menghubungkan xAI atau Grok CLI, dan
-`20128` dengan port dasbor Anda yang sebenarnya. Biarkan tunnel tetap terbuka
-hingga koneksi ditampilkan sebagai aktif.
+Tukar `1455` dengan `56121`/`56122` saat menghubungkan xAI atau Grok CLI, dan `20128` untuk port dasbor Anda yang sebenarnya. Biarkan terowongan tetap terbuka hingga koneksi terlihat aktif.
 
-> **Tidak memiliki akses SSH?** Codex dan Grok CLI juga menerima token yang
-> ditempelkan — tab **Paste API Key** / **Import auth.json** pada dialog koneksi.
-> Jalur ini tidak memiliki callback loopback, sehingga dapat digunakan dari origin
-> mana pun. Codex juga menerima access token biasa atau blob sesi
-> `~/.codex/auth.json`.
+> **Tidak ada akses SSH ?** Codex dan Grok CLI juga menerima token yang ditempelkan — the** Tempel Kunci API** /** Impor auth.json** tab pada dialog koneksi. Jalur tersebut tidak memiliki panggilan balik loopback, sehingga dapat berfungsi dari sumber mana pun. Codex juga menerima token akses kosong atau blob sesi `~/.codex/auth.json`. Token akses pribadi Codex buram (`at-...`) masuk ke dalam** Token akses** tab. Akun diperiksa sebelum token disimpan. Token memiliki masa pakai yang terbatas dan harus dirotasi, meskipun penerbit tidak menawarkan masa berlaku. Menghapus koneksi lokal tidak mencabut token upstream. Cabut di https://chatgpt.com/admin/access-tokens. Ini adalah kompatibilitas dengan kredensial resmi untuk penerapan pribadi tepercaya, bukan dukungan. Halaman token akses khusus saat ini menjelaskan ruang kerja Bisnis dan Perusahaan; dokumen otentikasi Codex generik masih menjelaskan Perusahaan.
 
 ---
 
@@ -245,51 +228,44 @@ hingga koneksi ditampilkan sebagai aktif.
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ mencetak secret SEKALI — salin sekarang
-omniroute tokens list                 # disamarkan: id, nama, cakupan, prefiks, status, kedaluwarsa
-omniroute tokens revoke <id|prefix>   # cabut segera
+#   ↳ mencetak rahasia SEKALI — salin sekarang
+omniroute tokens list                 # ditutupi: id, nama, cakupan, prefix, status, kedaluwarsa
+omniroute tokens revoke <id|prefix>   # cabut seketika
 omniroute tokens scopes               # menjelaskan ketiga cakupan
 ```
 
-Perintah `tokens` memerlukan kredensial **admin**. Anda juga dapat mengelola token
-di dasbor pada **Settings → Access Tokens** (buat, cabut, salin-sekali).
+Perintah `tokens` memerlukan kredensial **admin**. Anda juga dapat mengelola token di dashboard di bawah **Settings → Access Tokens** (buat, cabut, salin sekali).
+
+Sebuah token tidak pernah dapat diterbitkan dengan hak akses yang lebih besar daripada yang dimiliki pembuatnya. Token `admin` hanya dapat dibuat oleh operator — sesi dashboard, CLI lokal di server itu sendiri, atau `omniroute connect` dengan kata sandi. Kredensial mesin (token akses `admin`, atau kunci API dengan cakupan `manage`/`admin`) hanya dapat menerbitkan token `write` dan `read`; jika meminta `--scope admin`, mereka mendapat `403`. Menonaktifkan login tidak membuka penerbitan: token akses pada cakupan apa pun adalah kredensial yang diterima rute yang selalu terautentikasi, sehingga panggilan anonim mendapat `401` pada cakupan apa pun.
 
 ---
 
-## Mengonfigurasi CLI pemrograman dari katalog jarak jauh
+## Mengonfigurasi CLI coding dari katalog jarak jauh
 
-`omniroute configure` membaca katalog model live milik **server aktif** dan
-menulis konfigurasi pada mesin **Anda**.
+`omniroute configure` membaca katalog model langsung milik **server aktif** dan menulis konfigurasi di mesin **Anda**.
 
 ```bash
 omniroute configure codex
 #   Penyedia: glm, kmc, ollamacloud, opencode-go, …
 #   Penyedia: glm
 #   ID model: glm/glm-5.2
-#   ✔ Menulis ~/.codex/glm52.config.toml
+#   ✔ Ditulis ~/.codex/glm52.config.toml
 #   Gunakan:  codex --profile glm52
 
-# noninteraktif
+# non-interaktif
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# pertahankan model yang sering digunakan di bagian atas pemilih interaktif
+# simpan model yang sering dipakai di bagian atas pemilih interaktif
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Pemilih hanya menyimpan ID model (tidak pernah URL atau kredensial) dalam file
-lokal `model-preferences.json`, yang dicakup berdasarkan konteks dan target CLI.
-Favorit ditampilkan sebelum pilihan terbaru; gunakan `--unfavorite` untuk
-menghapus model yang dipilih dari daftar konteks/target tersebut.
+Pemilih hanya menyimpan ID model (tidak pernah URL atau kredensial) di file `model-preferences.json` lokal, dengan cakupan per konteks dan target CLI. Favorit ditampilkan sebelum pilihan terbaru; gunakan `--unfavorite` untuk menghapus model yang dipilih dari daftar konteks/target tersebut.
 
-Profil yang ditulis merujuk kunci inferensi melalui env var
-(`OMNIROUTE_API_KEY`) — secret tidak pernah ditulis ke disk. Untuk penyiapan
-dasar Codex satu kali (blok `[model_providers.omniroute]`), lihat
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Profil yang ditulis merujuk kunci inferensi melalui env var (`OMNIROUTE_API_KEY`) — rahasianya tidak pernah ditulis ke disk. Untuk penyiapan dasar Codex satu kali (blok `[model_providers.omniroute]`), lihat [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Menjalankan CLI terhadap layanan jarak jauh (tanpa menulis konfigurasi)
+### Menjalankan CLI terhadap server jarak jauh (tanpa menulis konfigurasi)
 
-`omniroute run <target>` juga mengikuti konteks aktif: URL dasar jarak jauh dan
-kredensial konteks hanya diinjeksi ke dalam proses yang dijalankan.
+`omniroute run <target>` juga menghormati konteks aktif: URL dasar jarak jauh dan kredensial konteks hanya disuntikkan ke proses yang dijalankan.
 
 ```bash
 omniroute connect 192.168.0.15
@@ -297,52 +273,43 @@ omniroute run claude   --model openai/gpt-5.4          # Claude Code → jarak j
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Pratinjau persis proses yang akan dijalankan (hanya NAMA KEY env, tidak pernah nilainya):
+# Pratinjau persis apa yang akan dijalankan (hanya NAMA env key, bukan nilainya):
 omniroute run codex --dry-run --json
 ```
 
-Target: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(sumber tunggal: `bin/cli/cli-manifest.mjs`). Qwen dan Gemini berjalan dengan
-home terisolasi sementara yang dihapus saat keluar, sehingga proses peluncuran
-tidak pernah menyentuh — atau membocorkan data ke — konfigurasi alat pribadi
-Anda.
+Target: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (sumber tunggal: `bin/cli/cli-manifest.mjs`). Qwen dan Gemini berjalan dengan home sementara yang terisolasi dan dihapus saat keluar, sehingga peluncuran tidak pernah menyentuh — atau bocor ke — konfigurasi alat pribadi Anda.
 
 ### Perintah penyiapan per CLI
 
-Setiap CLI yang didukung memiliki perintah penyiapan yang mendukung layanan
-jarak jauh (semuanya mengikuti konteks aktif, atau `--remote <url> --api-key <key>`):
+Setiap CLI yang didukung memiliki perintah penyiapan yang memahami jarak jauh (semuanya menghormati konteks aktif, atau `--remote <url> --api-key <key>`):
 
-| CLI         | Perintah                   | Yang ditulis                                                                                                                                                                                          |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | profil `~/.codex/<name>.config.toml` (per model)                                                                                                                                                      |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (per model)                                                                                                                                                 |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — penyedia kompatibel OpenAI `omniroute` dengan setiap model dalam katalog (jalankan `opencode -m omniroute/<model>`)                                              |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (mode CLI) + mencetak pengaturan ekstensi VS Code untuk ditempelkan (kompatibel dengan OpenAI, URL Dasar **tanpa** `/v1`)                                  |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + pengaturan VS Code `kilocode.*` — kompatibel dengan OpenAI, URL Dasar **dengan** `/v1`                                                                        |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **dengan** `/v1`, kunci melalui `${{ secrets.OMNIROUTE_API_KEY }}`                                           |
-| Cursor      | `omniroute setup-cursor`   | mencetak langkah-langkah dalam aplikasi (Settings → Models → Override OpenAI Base URL **dengan** `/v1` + kunci + model). Konfigurasi Cursor berupa SQLite yang tidak transparan — hanya panel obrolan |
-| Roo Code    | `omniroute setup-roo`      | menulis JSON impor Roo (`~/.omniroute/roo-settings.json`) + menetapkan `roo-cline.autoImportSettingsPath` + mencetak langkah-langkah UI (kompatibel dengan OpenAI, URL Dasar **dengan** `/v1`)        |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — penyedia `openai-compat`, `base_url` **dengan** `/v1`, kunci melalui `$OMNIROUTE_API_KEY`                                                                              |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **tanpa** `/v1` + `GOOSE_MODEL`) + panduan env                                                                                 |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **tanpa** `/v1` + `model: openai/<id>`) + panduan env (`aider --message --yes`)                                                                                |
-| Qwen Code   | `omniroute setup-qwen`     | entri V4 `modelProviders.openai` dalam `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` dalam `~/.qwen/.env`                                                                                             |
+| CLI         | Perintah                   | Yang ditulis                                                                                                                                                                  |
+| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | profil `~/.codex/<name>.config.toml` (per model)                                                                                                                              |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (per model)                                                                                                                         |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — provider openai-compatible `omniroute` dengan setiap model katalog (jalankan `opencode -m omniroute/<model>`)                            |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (mode CLI) + mencetak pengaturan ekstensi VS Code untuk ditempel (OpenAI-compatible, Base URL **tanpa** `/v1`)                     |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + pengaturan VS Code `kilocode.*` — OpenAI-compatible, Base URL **dengan** `/v1`                                                        |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **dengan** `/v1`, kunci lewat `${{ secrets.OMNIROUTE_API_KEY }}`                     |
+| Cursor      | `omniroute setup-cursor`   | mencetak langkah di dalam aplikasi (Settings → Models → Override OpenAI Base URL **dengan** `/v1` + kunci + model). Konfigurasi Cursor adalah SQLite buram — hanya panel chat |
+| Roo Code    | `omniroute setup-roo`      | menulis JSON impor Roo (`~/.omniroute/roo-settings.json`) + mengatur `roo-cline.autoImportSettingsPath` + mencetak langkah UI (OpenAI-compatible, Base URL **dengan** `/v1`)  |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — provider `openai-compat`, `base_url` **dengan** `/v1`, kunci lewat `$OMNIROUTE_API_KEY`                                                        |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **dengan** `/v1`, kunci dibaca Zed dari `$OMNIROUTE_API_KEY` (tidak pernah ditulis)  |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **tanpa** `/v1` + `GOOSE_MODEL`) + resep env                                                           |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **tanpa** `/v1` + `model: openai/<id>`) + resep env (`aider --message --yes`)                                                          |
+| Qwen Code   | `omniroute setup-qwen`     | entri `modelProviders.openai` V4 di `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` di `~/.qwen/.env`                                                                           |
 
 ```bash
-# OpenCode (penyedia kompatibel dengan OpenAI, semua model katalog, VPS jarak jauh)
+# OpenCode (provider openai-compatible, semua model katalog, VPS jarak jauh)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # pertahankan hanya model yang cocok
+omniroute setup-opencode --only glm,kimi        # hanya simpan model yang cocok
 opencode -m omniroute/glm/glm-5.2 "..."          # ekspor OMNIROUTE_API_KEY terlebih dahulu
 ```
 
-> OpenCode juga memiliki integrasi **plugin** yang lebih lengkap: `omniroute setup opencode`
-> (kini mendukung jarak jauh melalui `--remote`) menginstal `@omniroute/opencode-plugin`.
-> `setup-opencode` adalah alternatif ringan yang kompatibel dengan OpenAI. Kunci API
-> direferensikan melalui `{env:OMNIROUTE_API_KEY}` — tidak pernah ditulis ke disk.
+> OpenCode juga memiliki integrasi **plugin** yang lebih kaya: `omniroute setup opencode` (kini mengenali jarak jauh melalui `--remote`) memasang `@omniroute/opencode-plugin`.
+> `setup-opencode` adalah alternatif yang ringan dan kompatibel dengan openai. Kunci API dirujuk melalui `{env:OMNIROUTE_API_KEY}` — tidak pernah ditulis ke disk.
 >
-> Di OpenCode v2, gunakan `@omniroute/opencode-plugin-v2` sebagai gantinya: katalog yang sama,
-> kontrak pemuat yang berbeda. Plugin ini membaca kunci dari penyimpanan kredensial milik
-> OpenCode ketika integrasi terhubung, sehingga gateway jarak jauh sama sekali tidak memerlukan
-> kunci dalam `opencode.json`.
+> Pada OpenCode v2, gunakan `@omniroute/opencode-plugin-v2` sebagai gantinya: katalog yang sama, kontrak loader yang berbeda. Plugin ini membaca kunci dari penyimpanan kredensial OpenCode sendiri ketika integrasi terhubung, sehingga gateway jarak jauh sama sekali tidak memerlukan kunci di `opencode.json`.
 
 ---
 
@@ -451,12 +418,12 @@ omniroute contexts remove 192-168-0-15 --yes   # hapus konteks lokal (meskipun a
 
 ## Endpoint API (referensi)
 
-| Metode | Rute                  | Autentikasi          | Cakupan                           |
-| ------ | --------------------- | -------------------- | --------------------------------- |
-| POST   | `/api/cli/connect`    | kata sandi manajemen | — (publik, dilindungi kata sandi) |
-| GET    | `/api/cli/whoami`     | token akses          | baca                              |
-| GET    | `/api/cli/tokens`     | token akses          | admin                             |
-| POST   | `/api/cli/tokens`     | token akses          | admin                             |
-| DELETE | `/api/cli/tokens/:id` | token akses          | admin                             |
+| Method | Route                 | Auth                | Scope                             |
+| ------ | --------------------- | ------------------- | --------------------------------- |
+| POST   | `/api/cli/connect`    | password; 2FA if on | — (publik, dilindungi kata sandi) |
+| GET    | `/api/cli/whoami`     | access token        | read                              |
+| GET    | `/api/cli/tokens`     | access token        | admin                             |
+| POST   | `/api/cli/tokens`     | access token        | admin                             |
+| DELETE | `/api/cli/tokens/:id` | access token        | admin                             |
 
 Lihat [openapi.yaml](../openapi.yaml) untuk skema lengkap.

@@ -4,128 +4,122 @@
 
 ---
 
-> **TL;DR**: O OmniRoute regista 357 IDs de fornecedores, com **152 entradas no catálogo de fornecedores marcadas como `hasFree`**. O catálogo auditado mais rigoroso de modelos gratuitos abrange **35 chaves de pools recorrentes / 482 entradas** (475 ativas + 7 descontinuadas). Ligue vários fornecedores adequados para obter uma maior capacidade de recurso; todas as quotas, regras de aprovação, políticas de privacidade e condições de excedentes pagos continuam a aplicar-se.
+> **TL;DR**: Utilize as suas próprias contas elegíveis de fornecedores. O OmniRoute combina as ligações que configurar; não disponibiliza o orçamento agregado de tokens anunciado. O acesso gratuito pode exigir registo, uma chave de API, aprovação ou um método de pagamento. Os limites, as políticas de privacidade e os termos dos fornecedores continuam a aplicar-se.
 
 ---
 
-## O Que São Níveis Gratuitos?
+## O que são os níveis gratuitos?
 
-Muitos fornecedores de IA oferecem alguma forma de **acesso gratuito**. Dependendo do fornecedor, isso pode
-significar um endpoint sem autenticação, uma quota recorrente, acesso ilimitado sujeito a limites de taxa, um crédito de adesão,
-aprovação manual ou uma promoção temporária. Algumas opções exigem uma conta, chave de API,
-cartão de crédito, KYC ou a aceitação de termos específicos do fornecedor.
+Muitos fornecedores de IA disponibilizam alguma forma de **acesso gratuito**. Dependendo do fornecedor, isso pode
+significar um endpoint sem autenticação, uma quota recorrente, acesso sem limite total mas com limitação de pedidos, um crédito de adesão,
+aprovação manual ou uma promoção temporária. Algumas opções exigem uma conta, uma chave de API,
+um cartão de crédito, KYC ou a aceitação de termos específicos do fornecedor.
 
-O OmniRoute **agrega** estes níveis gratuitos num único endpoint. Em vez de se registar em 10 serviços diferentes, liga-os todos ao OmniRoute e utiliza `model: "auto"` para selecionar automaticamente a melhor opção gratuita para cada pedido.
-
----
-
-## Fornecedores Representativos de Acesso Gratuito
-
-### Acesso Recorrente, Sem Chave ou Ilimitado
-
-Estes fornecedores têm uma modalidade de acesso gratuito recorrente, sem chave ou ilimitado no catálogo auditado. «Ilimitado» significa que não existe um limite de tokens publicado; ainda podem aplicar-se limites de taxa, simultaneidade, conta, região e políticas:
-
-| Fornecedor        | Modelos                                                                                             | Quota                                                                                                                                          | Como Ligar                                                                                    |
-| ----------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 e outros                                                | O catálogo auditado estima um pool mensal partilhado de 25 mil tokens                                                                          | Fluxo OAuth/conta; os ToS estão assinalados como `avoid` no catálogo                          |
-| **OpenCode Free** | Conjunto atual de modelos `*-free` no registo de fornecedores                                       | Sem chave; sem limite de tokens publicado                                                                                                      | Sem credenciais do fornecedor; os ToS estão assinalados como `avoid`                          |
-| **Pollinations**  | Conjunto atual de modelos sem chave; alguns modelos anteriores foram descontinuados ou exigem chave | Sem chave; sem limite de tokens publicado                                                                                                      | Sem credenciais do fornecedor para os modelos sem chave                                       |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 e outros                                | Chave de API gratuita (sem limites de taxa nem cartão); **todos os pedidos são registados** para investigação (exclusão em logfare.ai/consent) | Chave imediata em logfare.ai/register; ToS/privacidade em logfare.ai/tos e logfare.ai/privacy |
-| **Cloudflare AI** | Catálogo do Workers AI                                                                              | O pool auditado estima ~30 milhões de tokens/mês com base nas unidades de utilização publicadas                                                | Conta Cloudflare e credenciais de API                                                         |
-| **Gemini**        | Família Gemini Flash                                                                                | O pool auditado estima ~60 milhões de tokens/mês                                                                                               | Chave de API do Google AI Studio; aplicam-se limites de taxa                                  |
-| **Groq**          | Modelos Llama, GPT-OSS e Qwen                                                                       | O pool auditado estima ~15 milhões de tokens/mês                                                                                               | Chave de API da Groq; aplicam-se limites de taxa                                              |
-| **Cerebras**      | GLM 4.7 e GPT-OSS 120B                                                                              | O pool auditado estima ~30 milhões de tokens/mês                                                                                               | Chave de API da Cerebras; aplicam-se limites de taxa                                          |
-
-### Créditos de Adesão e Créditos Específicos dos Fornecedores
-
-Estes fornecedores atribuem-lhe **créditos gratuitos** quando se regista:
-
-| Fornecedor    | Créditos Gratuitos                                                                         | Modelos                       | Como Obter                                                         |
-| ------------- | ------------------------------------------------------------------------------------------ | ----------------------------- | ------------------------------------------------------------------ |
-| **DeepSeek**  | 5 milhões de tokens gratuitos                                                              | DeepSeek V4                   | Registe-se em platform.deepseek.com                                |
-| **LongCat**   | Crédito único de 10 milhões de tokens                                                      | LongCat 2.0                   | Chave de API + KYC; pagamento conforme a utilização após o crédito |
-| **Vertex AI** | Crédito de adesão de $300, representado como ~300 milhões de tokens no modelo de orçamento | Gemini e modelos de parceiros | Conta Google Cloud; aplicam-se regras de faturação e elegibilidade |
-
-### Outros Acessos Limitados
-
-Estes fornecedores têm **níveis gratuitos** com limites específicos:
-
-| Fornecedor                 | Limite gratuito                                                                                       | Modelos                             | Mais adequado para |
-| -------------------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------ |
-| **GitHub Models**          | Estimativa do conjunto partilhado auditado: ~18 milhões de tokens/mês                                 | Avaliação abrangente de modelos     |
-| **Hugging Face**           | Pequeno conjunto mensal recorrente                                                                    | Experiências e variedade de modelos |
-| **OpenRouter free models** | Conjunto partilhado com limite de pedidos; um carregamento único opcional aumenta o limite recorrente | Catálogo abrangente de alternativas |
-| **AI Horde**               | Capacidade comunitária sem chave; a disponibilidade varia                                             | Inferência distribuída oportunista  |
+O OmniRoute **agrega** as ligações configuradas num único endpoint. Ainda terá de se registar separadamente em cada fornecedor que exija uma conta. Ligue essas contas e utilize `model: "auto"` para encaminhar os pedidos entre os destinos elegíveis. Uma instalação nova pode não ter qualquer destino elegível sem chave; a instalação do OmniRoute, por si só, não garante uma resposta de chat bem-sucedida.
 
 ---
 
-## Como Agregar Planos Gratuitos
+## Fornecedores representativos de acesso gratuito
 
-A magia do OmniRoute consiste em **agregar planos gratuitos**. Em vez de depender de um único fornecedor, pode ligar vários fornecedores gratuitos e deixar que o OmniRoute escolha automaticamente o melhor para cada pedido.
+### Acesso recorrente, sem chave ou ilimitado
 
-### Exemplo: Cobertura Mais Ampla de Planos Gratuitos
+Estes fornecedores têm um caminho de acesso gratuito recorrente, sem chave ou ilimitado no catálogo auditado. “Ilimitado” significa nenhum limite de token publicado; ainda podem ser aplicados limites de taxa, simultaneidade, conta, região e política:
+
+| Provedor          | Modelos                                                                                               | Contingente                                                                                                                         | Como ligar                                                          |
+| ----------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 e outros                                                  | O catálogo auditado estima um pool mensal partilhado de 25 mil tokens                                                               | fluxo OAuth/account ; ToS sinalizou `avoid` no catálogo             |
+| **Polinizações**  | Conjunto atual de modelos sem chave; alguns modelos anteriores foram descontinuados ou requerem chave | Sem chave; sem limite de token publicado                                                                                            | Sem credencial de fornecedor para os modelos sem chave              |
+| **Cloudflare AI** | Catálogo de trabalhadores AI                                                                          | O pool auditado estima ~ 23 milhões de tokens/month a partir de unidades de utilização publicadas (catálogo auditado em 23/11/2026) | conta Cloudflare e credenciais API                                  |
+| **Gemini**        | família Gemini Flash                                                                                  | Limites de taxa variável project/model ; nenhuma concessão de token mensal fixa está incluída no título                             | chave Google AI Studio API ; verifique os limites ativos do projeto |
+| **Groq**          | Modelos Llama, GPT-OSS e Qwen                                                                         | O pool auditado estima ~ 24 milhões de tokens/month (4 limites por modelo, catálogo auditado em 23/11/2026)                         | chave Groq API ; aplicam-se limites de taxa                         |
+
+### Subsídios de inscrição e créditos específicos do prestador
+
+Estes fornecedores oferecem subsídios de inscrição ou créditos promocionais, sujeitos às suas regras de elegibilidade. Conforme verificado em 08/10/2026, [o preço Cerebras](https://www.cerebras.ai/pricing) requer um método de pagamento para um crédito único de 5 dólares que expira após 30 dias; não é uma quota de token recorrente. [Os limites de taxa Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) variam de acordo com o projeto, modelo e nível, pelo que não são convertidos numa concessão de token mensal garantida.
+
+| Provedor       | Créditos Grátis                                                                                   | Modelos                      | Como conseguir                                                        |
+| -------------- | ------------------------------------------------------------------------------------------------- | ---------------------------- | --------------------------------------------------------------------- |
+| **Cerebras**   | Crédito promocional único de 5 dólares; expira após 30 dias                                       | Catálogo de inferência atual | Conta e forma de pagamento válida                                     |
+| **DeepSeek**   | 5 milhões de tokens grátis                                                                        | DeepSeek V4                  | Inscreva-se em platform.deepseek.com                                  |
+| **LongCat**    | Concessão única de 10 milhões de tokens                                                           | LongCat 2.0                  | chave API + KYC; pré-pagamento após a concessão                       |
+| **Vértice AI** | Crédito de inscrição de 300 dólares representado como tokens ~ 300 milhões no modelo de orçamento | modelos Gemini e parceiros   | conta Google Cloud; aplicam-se as regras de faturação e elegibilidade |
+
+### Outro acesso limitado
+
+Esses fornecedores têm** níveis gratuitos** com limites específicos:
+
+| Provedor                         | Limite Grátis                                                                                       | Modelos                             | Melhor para |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- | ----------------------------------- | ----------- |
+| **Modelos GitHub**               | Pool partilhado auditado estima ~ 18 milhões de tokens/month                                        | Avaliação ampla do modelo           |
+| **Abraçando o rosto**            | Pequeno pool mensal recorrente                                                                      | Experiências e variedade de modelos |
+| **modelos gratuitos OpenRouter** | Pool partilhado com solicitação limitada; carregamento único opcional aumenta o subsídio recorrente | Amplo catálogo de substitutos       |
+| **Horda AI**                     | Capacidade comunitária sem chave; a disponibilidade varia                                           | Inferência distribuída oportunista  |
+
+---
+
+## Como Combinar Planos Gratuitos
+
+A magia do OmniRoute está em **combinar planos gratuitos**. Em vez de depender de um único fornecedor, pode ligar vários fornecedores gratuitos e deixar que o OmniRoute escolha automaticamente o melhor para cada pedido.
+
+### Exemplo: Maior Cobertura de Planos Gratuitos
 
 Ligue vários fornecedores para reduzir a dependência de uma única quota:
 
-1. **Gemini** — quota recorrente de chave de API
-2. **Groq** — quota recorrente de chave de API
-3. **Pollinations** — acesso sem chave, sujeito a limites de pedidos
-4. **LongCat** — oferta única de registo (requer KYC)
+1. **Gemini** — quota recorrente por chave de API
+2. **Groq** — quota recorrente por chave de API
+3. **Pollinations** — acesso sem chave, sujeito a limites de utilização
+4. **LongCat** — crédito único de registo (requer KYC)
 
 Em seguida, utilize `model: "auto"` e o OmniRoute irá:
 
 - Tentar primeiro a ligação elegível com a classificação mais elevada
-- Se a respetiva quota estiver esgotada ou a verificação de estado falhar → tentar o fornecedor configurado seguinte
-- Se o fornecedor sem chave estiver indisponível → continuar a percorrer os restantes destinos
-- Se todos falharem → utilizar o LongCat como alternativa
+- Se a respetiva quota se esgotar ou a verificação de estado falhar → tentar o próximo fornecedor configurado
+- Se o fornecedor sem chave estiver indisponível → continuar pelos restantes destinos
+- Se nenhuma ligação elegível for bem-sucedida → devolver um erro; os créditos de registo só podem ser utilizados enquanto forem válidos e estiverem disponíveis
 
-**Resultado**: uma cobertura mais ampla de planos gratuitos com recurso automático a alternativas — não uma garantia de capacidade ilimitada.
-
----
-
-## Como Ligar Fornecedores Gratuitos
-
-### Passo 1: Abrir o Painel
-
-Aceda a `http://localhost:20128` no seu navegador.
-
-### Passo 2: Aceder a Fornecedores
-
-Clique em **Fornecedores** na barra lateral.
-
-### Passo 3: Clicar em Adicionar Fornecedor
-
-Clique no botão **+ Adicionar Fornecedor**.
-
-### Passo 4: Selecionar um Fornecedor Gratuito
-
-Explore o catálogo e consulte os metadados atuais de `hasFree`, autenticação, quota, privacidade
-e ToS de cada fornecedor. O cartão do fornecedor e a
-[Referência de Planos Gratuitos](../reference/FREE_TIERS.md) distinguem quotas recorrentes,
-acesso ilimitado/sem chave, créditos de registo, entradas descontinuadas e fontes de maior risco.
-
-### Passo 5: Clicar em Ligar
-
-Para um fornecedor `NOAUTH`, não são necessárias credenciais. Os fornecedores OAuth e de chaves de API têm de ser
-ligados através do respetivo fluxo de conta documentado.
-
-### Passo 6: Repetir
-
-Ligue vários fornecedores cujos termos e modelo de privacidade sejam adequados ao seu caso de utilização.
+**Resultado**: maior cobertura de planos gratuitos com recurso automático a alternativas — não uma garantia de capacidade ilimitada.
 
 ---
 
-## Como Interpretar Corretamente o Catálogo
+## Como ligar fornecedores gratuitos
 
-- `NOAUTH` significa que o OmniRoute não lhe pede uma credencial do fornecedor; não
-  garante disponibilidade, privacidade ou capacidade ilimitada.
+### Passo 1: abra o painel
+
+Vá para `http://localhost:20128` no seu browser.
+
+### Passo 2: vá para provedores
+
+Clique** Provedores** na barra lateral.
+
+### Passo 3: clique em Adicionar fornecedor
+
+Clique no**+ Adicionar fornecedor** botão.
+
+### Passo 4: selecione um fornecedor gratuito
+
+Navegue pelo catálogo e inspecione os metadados `hasFree`, auth, quota, privacidade e ToS atuais de cada fornecedor. O cartão do fornecedor e a [referência de níveis gratuitos](../reference/FREE_TIERS.md) distinguem pools recorrentes, acesso uncapped/keyless, créditos de inscrição, entradas descontinuadas e fontes de alto risco.
+
+### Passo 5: clique em Ligar
+
+Para um fornecedor `NOAUTH`, OmniRoute não solicita uma credencial upstream. Isto não garante que o upstream aceite clientes de terceiros ou tenha capacidade disponível. Os fornecedores OAuth e de chave API devem estar ligados através do seu fluxo de conta documentado. O seu cliente ainda usa uma chave OmniRoute API criada em** Chaves de painel → API** (mostrado apenas uma vez, na criação) quando a autenticação do router está ativada.
+
+### Passo 6: Repita
+
+Ligue vários fornecedores cujos termos e modelo de privacidade se adequem ao seu caso de utilização.
+
+---
+
+## Ler o Catálogo Corretamente
+
+- `NOAUTH` significa que o OmniRoute não lhe solicita uma credencial de fornecedor; não
+  garante disponibilidade, privacidade nem capacidade ilimitada.
 - `hasFree` são metadados de descoberta. Pode representar uma quota recorrente, acesso sem chave,
   crédito de registo, programa de aprovação ou promoção.
-- `recurring-uncapped` significa que não estava disponível um limite de tokens publicado; os limites de
-  pedidos e simultaneidade continuam a aplicar-se.
-- `one-time-initial` não é renovado após a oferta de registo ser consumida.
-- `tos: avoid` é um aviso para rever os termos do fornecedor e o risco para a conta antes da utilização.
-- As entradas assinaladas como `discontinued` permanecem como registo histórico e não devem ser apresentadas como
+- `recurring-uncapped` significa que não estava disponível qualquer limite máximo de tokens publicado; os limites de taxa e
+  de simultaneidade continuam a aplicar-se.
+- `one-time-initial` não se repete depois de o crédito de registo ser consumido.
+- Os fornecedores com `tos: avoid` são excluídos do encaminhamento automático por predefinição (`excludeTosAvoid`). Ligar uma conta não contorna este filtro. Qualquer substituição manual por parte do operador deve ser precedida de uma análise dos termos do fornecedor e do risco da conta.
+- As entradas marcadas como `discontinued` permanecem como registo histórico e não devem ser apresentadas como
   atualmente gratuitas.
 
 ---
@@ -158,21 +152,16 @@ quota ou a política de acesso de um fornecedor.
 
 ---
 
-## Cálculo dos níveis gratuitos
+## Matemática de nível gratuito
 
-O catálogo ativo, com eliminação de duplicados por pool, apresenta atualmente:
+O catálogo ativo com pool desduplicado informa atualmente:
 
-| Métrica                                                                |                                         Valor atual auditado | Interpretação                                                                                                                                                             |
-| ---------------------------------------------------------------------- | -----------------------------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Atribuição quantificada recorrente                                     |                                        **~1.62B tokens/mês** | Pools partilhados contabilizados uma única vez; exclui da soma os fornecedores sem limites                                                                                |
-| Primeiro mês com atribuições de registo                                |                                            **~2.22B tokens** | Total recorrente acrescido de créditos únicos e recorrentes                                                                                                               |
-| Inventário auditado de modelos gratuitos                               | **35 chaves de pool recorrentes / 482 entradas de catálogo** | 475 ativas + 7 descontinuadas; distinto do catálogo de 357 fornecedores                                                                                                   |
-| Fornecedores recorrentes/sem chave gratuitos para sempre representados |                                                       **53** | Fornecedores únicos abrangendo tipos de catálogo recorrentes diários/mensais/por créditos/sem limites e sem chave; linhas sujeitas a critérios de elegibilidade excluídas |
-| Entradas do catálogo de fornecedores marcadas como `hasFree`           |                                                **152 / 357** | Metadados de fornecedores mais abrangentes; nem todos têm uma quota recorrente quantificável                                                                              |
+| Métrica                              |                  Valor auditado atual | Interpretação                                                                 |
+| ------------------------------------ | ------------------------------------: | ----------------------------------------------------------------------------- |
+| Subvenção quantificada recorrente    |        **~ 135M tokens/month grátis** | Pools partilhados contados uma vez; exclui os fornecedores ilimitados da soma |
+| Primeiro mês com bolsas de inscrição | **~ 266 milhões no seu primeiro mês** | Total recorrente mais créditos únicos e recorrentes                           |
 
-Estes valores são calculados a partir de `open-sse/config/freeModelCatalog.ts`; consulte a
-[Referência de níveis gratuitos](../reference/FREE_TIERS.md) para obter informações sobre a eliminação de duplicados por pool, os indicadores de ToS,
-as entradas descontinuadas e a metodologia dos créditos de registo.
+Trata-se de estimativas de todo o catálogo em contas elegíveis separadas, e não de uma provisão fornecida pela OmniRoute ou de uma previsão para uma nova instalação. A sua capacidade utilizável depende dos fornecedores que liga e das suas condições atuais. Os valores são calculados a partir de `open-sse/config/freeModelCatalog.ts`; consulte a [referência de níveis gratuitos](../reference/FREE_TIERS.md) para desduplicação de pool, sinalizadores ToS, entradas descontinuadas e metodologia de crédito de inscrição.
 
 ---
 

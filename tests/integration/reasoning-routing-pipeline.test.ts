@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { nativeResponsesReply } from "../helpers/nativeResponsesReply.ts";
 import { createChatPipelineHarness } from "./_chatPipelineHarness.ts";
+import { CALL_LOG_SETTLE_TIMEOUT_MS } from "../helpers/callLogSettle.ts";
 
 const harness = await createChatPipelineHarness("reasoning-routing-pipeline");
 // Imported only AFTER the harness has set DATA_DIR and opened the DB: a static
@@ -83,7 +85,12 @@ test("chat pipeline applies a reasoning model/effort rule once and records route
     })
   );
   await response.json();
-  const callLog = await waitFor(() => getLatestCallLog());
+  // #15608: the call-log row is visible as detail_state = 'pending' before its artifact (which
+  // carries pipelinePayloads) is written; wait for the published detail, not just the row.
+  const callLog = await waitFor(async () => {
+    const log = await getLatestCallLog();
+    return log?.detailState === "ready" ? log : null;
+  }, CALL_LOG_SETTLE_TIMEOUT_MS);
 
   assert.equal(response.status, 200);
   assert.equal(fetchCalls.length, 1);
@@ -159,6 +166,8 @@ test("reasoning routing works through Responses and Anthropic Messages transport
       headers: toPlainHeaders(init.headers),
       body: init.body ? JSON.parse(String(init.body)) : null,
     });
+    if (String(url).endsWith("/responses"))
+      return nativeResponsesReply("gpt-4.1-mini", "transport reasoning ok");
     return buildOpenAIResponse("transport reasoning ok");
   };
 
@@ -189,7 +198,8 @@ test("reasoning routing works through Responses and Anthropic Messages transport
   assert.equal(responses.status, 200);
   assert.equal(messages.status, 200);
   assert.equal(fetchCalls.length, 2);
-  assert.equal(fetchCalls[0].body.reasoning_effort, "high");
+  assert.match(fetchCalls[0].url, /\/responses$/);
+  assert.equal(fetchCalls[0].body.reasoning.effort, "high");
   assert.equal(fetchCalls[1].body.reasoning_effort, "high");
 });
 

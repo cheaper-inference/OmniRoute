@@ -32,93 +32,88 @@ Zahteva odjemalca
 
 ## Načini stiskanja
 
-### Off
+### Izklopljeno
 
-Stiskanje se ne uporabi. Vsa sporočila se posredujejo nespremenjena.
+Stiskanje se ne uporablja. Vsa sporočila se posredujejo nespremenjena.
 
-### Način Lite (~15 % prihranka, zakasnitev <1 ms)
+### Način Lite (~15 % prihranka, <1 ms zakasnitve)
 
-Najvarnejši način — brez pomenskih sprememb, samo čiščenje oblikovanja:
+Najvarnejši način — čiščenje oblikovanja. Njegovo krajšanje rezultatov orodij povzroča izgubo podatkov, zato privzeta pot
+(brez opt-in možnosti `allow-lossy`, `engine:lite` ali imenovane kombinacije) uporablja način Lite z
+`compressToolResults: false`: prejšnji rezultati orodij dosežejo ponudnika nespremenjeni.
 
-| Tehnika                  | Opis                                                |
-| ------------------------ | --------------------------------------------------- |
-| `collapseWhitespace`     | Združi zaporedne prazne vrstice in končne presledke |
-| `dedupSystemPrompt`      | Odstrani podvojena sistemska sporočila              |
-| `compressToolResults`    | Stisne obsežne izhode orodij/funkcij                |
-| `removeRedundantContent` | Odstrani ponavljajoča se navodila                   |
-| `replaceImageUrls`       | Skrajša podatkovne URI-je slik base64               |
+| Tehnika                  | Opis                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `collapseWhitespace`     | Združi zaporedne prazne vrstice in končne presledke                                  |
+| `dedupSystemPrompt`      | Odstrani podvojena sistemska sporočila                                               |
+| `compressToolResults`    | Skrajša prejšnje rezultate orodij na omejitev Lite (z izgubo: samo z opt-in zahtevo) |
+| `removeRedundantContent` | Odstrani ponavljajoča se navodila                                                    |
+| `replaceImageUrls`       | Skrajša podatkovne URI-je slik v base64                                              |
 
-**Najprimernejše za:** Stalno uporabo in delovne tokove, pri katerih je varnost ključnega pomena.
+**Najprimernejše za:** Vedno vključeno uporabo in delovne tokove, pri katerih je varnost ključnega pomena.
 
-### Način Standard (~30 % prihranka)
+### Standardni način (~30 % prihranka)
 
-Navdih črpa iz projekta [Caveman](https://github.com/JuliusBrussee/caveman) — odstrani mašila in dolgovezne besedne zveze, pri tem pa ohrani pomen:
+Navdihnjen z [Caveman](https://github.com/JuliusBrussee/caveman) — odstrani mašila in besedno obsežne formulacije, pri tem pa ohrani pomen:
 
-- Odstrani mašila ("prosim", "mislim", "v bistvu", "pravzaprav")
-- Zgosti dolgovezne besedne zveze ("z namenom, da" → "da", "kot posledica" → "zaradi")
-- Odstrani vljudno omahovanje ("Ali bi vas motilo ...", "Če bi morda lahko ...")
-- Več kot 30 pravil regularnih izrazov, prilagojenih pozivom za programiranje
+- Odstrani mašila (»please«, »I think«, »basically«, »actually«)
+- Zgošča obsežne besedne zveze (»in order to« → »to«, »as a result of« → »because«)
+- Odstrani vljudnostno omahovanje (»Would you mind...«, »If you could possibly...«)
+- Več kot 30 pravil regex, prilagojenih programerskim pozivom
 
-**Najprimernejše za:** Vsakodnevne delovne tokove programiranja in ekipe, ki pazijo na stroške.
+**Najprimernejše za:** Vsakodnevne programerske delovne tokove in ekipe, ki skrbijo za stroške.
 
-### Način Aggressive (~50 % prihranka)
+### Agresivni način (~50 % prihranka)
 
-Pametno upravljanje zgodovine pri dolgih sejah:
+Pametno upravljanje zgodovine za dolge seje:
 
-- **Staranje sporočil** — starejša sporočila se postopoma vse bolj stiskajo
+- **Staranje sporočil** — starejša sporočila se postopoma bolj stiskajo
 - **Stiskanje rezultatov orodij** — dolgi izhodi orodij se skrajšajo ali izpustijo (prve/zadnje vrstice,
-  filtriranje vrstic z ujemanji, zgoščevanje ključev JSON)
-- **Varovala strukturne celovitosti** — zagotavljajo, da pari `tool_use` + `tool_result` ostanejo usklajeni
-- **Upoštevanje kontekstnega okna** — upošteva omejitve žetonov posameznega modela
+  filtriranje po ujemajočih se vrsticah, zgoščanje ključev JSON)
+- **Varovala strukturne celovitosti** — zagotavljajo, da pari `tool_use` + `tool_result` ostanejo skladni
+- **Zavedanje kontekstnega okna** — upošteva omejitve žetonov posameznega modela
 
-**Najprimernejše za:** Daljše seje odpravljanja napak in velike zbirke izvorne kode.
+**Najprimernejše za:** Daljše seje odpravljanja napak in velike kodne zbirke.
 
-### Način Ultra (~75 % prihranka)
+### Ultra način (~75 % prihranka)
 
 Največje stiskanje za scenarije, pri katerih so žetoni ključnega pomena:
 
-- **Hevristično obrezovanje** — obrezovanje žetonov v prozi na podlagi točkovanja
-- **Ohranjanje strukture** — ograjeni bloki kode, koda v vrstici, URL-ji in identifikatorji se
-  začasno nadomestijo z označbami in nato dobesedno znova vstavijo; nikoli se ne obrežejo
-- **Izbirna raven SLM** — majhen lokalni model lahko dodatno izboljša obrezovanje, če je konfiguriran
-- Neodvisno od načina Aggressive: ne izvaja staranja sporočil, stiskanja rezultatov orodij
-  ali nadomestnega povzemanja (le napaka na ravni SLM lahko nadomestni prehod usmeri skozi
-  način Aggressive)
+- **Hevristično obrezovanje** — obrezovanje proze po žetonih na podlagi točk
+- **Ohranjanje strukture** — ograjeni bloki kode, vstavljena koda, URL-ji in identifikatorji so označeni in znova vstavljeni dobesedno ter niso nikoli obrezani
+- **Izbirna raven SLM** — majhen lokalni model lahko izboljša obrezovanje, ko je konfiguriran
+- Neodvisno od agresivnega načina: ne izvaja staranja sporočil, stiskanja rezultatov orodij ali rezervnega povzemalnika (samo napaka ravni SLM lahko preusmeri rezervni prehod skozi agresivni način)
 
-**Najprimernejše za:** Primere, ko vedno znova dosegate omejitve konteksta.
+**Najprimernejše za:** Primere, ko večkrat dosežete omejitve konteksta.
 
-### Način RTK (60–90 % pri ponudniku višje ravni)
+### Način RTK (60–90 % obsega upstream)
 
-Način RTK je optimiziran za obsežne izhode orodij, ki se pojavljajo v sejah programerskih agentov:
+Način RTK je optimiziran za obsežne izhode orodij, ki se pojavljajo v sejah s programerskimi agenti:
 
 - Zazna razrede ukazov/izhodov, kot so `git status`, `git diff`, `git log`, izvajalniki testov,
-  gradnje TypeScript/Vite/Webpack, ESLint/Biome/Prettier, revizije/namestitve npm, dnevniki Docker, infrastrukturni
-  izhodi in splošni izhodi lupine
-- Uporabi pakete filtrov JSON iz `open-sse/services/compression/engines/rtk/filters/`
-- Uvozi filtre RTK TOML sheme v1 iz projektnih ali globalnih datotek `filters.toml`, s preverjanjem
-  vgrajenih testov in nadzorom zaupanja za projektne datoteke
-- Vključuje 55 vgrajenih filtrov z vgrajenimi vzorci za preverjanje
-- Odstrani nadzorna zaporedja ANSI, vrstice napredka, ponavljajoče se vrstice in neuporaben šum
-- Ohrani neuspehe, napake, opozorila, spremenjene datoteke, povzetke in konec dolgega izhoda
-- Podpira projektne filtre z nadzorom zaupanja, globalne filtre in izbirno obnovitev redigiranega neobdelanega izhoda
+  gradnje TypeScript/Vite/Webpack, ESLint/Biome/Prettier, revizije/namestitve npm, dnevniki Dockerja, izhod infrastrukture in generični izhod lupine
+- Uporablja pakete filtrov JSON iz `open-sse/services/compression/engines/rtk/filters/`
+- Uvaža filtre sheme RTK TOML v1 iz projektnih ali globalnih datotek `filters.toml`, z validacijo vgrajenih testov
+  in preverjanjem zaupanja za projektne datoteke
+- Vključuje 56 vgrajenih filtrov z vzorci za vgrajeno preverjanje
+- Odstrani nadzorna zaporedja ANSI, vrstice napredka, ponovljene vrstice in neuporaben šum
+- Ohrani napake, opozorila, spremenjene datoteke, povzetke in konec dolgih izhodov
+- Podpira projektne filtre, zaščitene s preverjanjem zaupanja, globalne filtre in izbirno obnovitev neobdelanega izhoda po odstranitvi občutljivih podatkov
 
-**Najprimernejše za:** Seje agentov s prepisi lupine, gradenj, testov, ukazov git in grep ter izhodov datotek.
+**Najprimernejše za:** Seje agentov z dnevniki lupine, gradnje, teste, git, grep in prepise izhodov datotek.
 
-### Način Stacked (78–95 % primernega obsega)
+### Zloženi način (78–95 % razpoložljivega obsega)
 
-Način Stacked izvaja več mehanizmov stiskanja v determinističnem vrstnem redu. Privzeti cevovod je:
+Zloženi način izvaja več mehanizmov stiskanja v determinističnem vrstnem redu. Privzeti cevovod je:
 
 ```txt
 RTK -> Caveman
 ```
 
-Ta vrstni red najprej zgosti izhod terminala/orodij, nato pa uporabi pomensko zgoščevanje Caveman za
-preostali poziv v naravnem jeziku. Cevovode Stacked je mogoče konfigurirati globalno ali prek
-kombinacij stiskanja, dodeljenih kombinacijam usmerjanja.
+Ta vrstni red najprej zgošči izhod terminala/orodja, nato pa uporabi semantično zgoščanje Caveman za
+preostali poziv v naravnem jeziku. Zložene cevovode je mogoče konfigurirati globalno ali prek kombinacij stiskanja, dodeljenih usmerjevalnim kombinacijam.
 
 **Najprimernejše za:** Mešani kontekst z obsežnimi dnevniki orodij ter človeškimi navodili ali povzetki pomočnika.
-
----
 
 ## Izračun prihrankov na podlagi izvornih projektov
 
@@ -188,63 +183,70 @@ S Stacked:            10K-2.5K žetonov poslanih     (78-95% razpon RTK+Caveman 
 
 ### Nadzorna plošča
 
-Pomaknite se do `Dashboard → Context & Cache`:
+Pomaknite se na `Dashboard → Context & Cache`:
 
 - **Caveman** — izbira načina, jezikovni paketi, predogled in globalne privzete nastavitve
-- **RTK** — predogled filtra ukazov, varnostne nastavitve RTK in katalog filtrov
-- **Kombinacije stiskanja** — poimenovani cevovodi mehanizmov, dodeljeni kombinacijam usmerjanja
-- **Prag samodejnega sproženja** — samodejno vključi stiskanje, ko število žetonov preseže prag
+- **RTK** — predogled filtrov ukazov, varnostne nastavitve RTK in katalog filtrov
+- **Compression Combos** — poimenovani cevovodi mehanizmov, dodeljeni usmerjevalnim kombinacijam
+- **Auto-Trigger Threshold** — samodejno vključi stiskanje, ko število žetonov preseže prag
 
-### Preglasitev za posamezno kombinacijo
+### Prepis na ravni kombinacije
 
-V `Dashboard → Context & Cache → Compression Combos` dodelite kombinacijo stiskanja kombinaciji
-usmerjanja:
+V razdelku `Dashboard → Context & Cache → Compression Combos` dodelite kombinacijo stiskanja
+usmerjevalni kombinaciji:
 
 ```txt
-Kombinacija: "free-tier-fallback"
-  Kombinacija stiskanja: "coding-agent-stack"
-  Cevovod: RTK -> Caveman
-  Cilji:
+Combo: "free-tier-fallback"
+  Compression Combo: "coding-agent-stack"
+  Pipeline: RTK -> Caveman
+  Targets:
     1. if/kimi-k2.7-code
     2. if/qwen3.8-max-preview
 ```
 
-To omogoča uporabo zloženega stiskanja pri brezplačnih ponudnikih oziroma ponudnikih za programiranje,
-pri plačljivih naročninah pa lahko ohranite lahki način.
+Tako lahko uporabljate večstopenjsko stiskanje pri brezplačnih ponudnikih in ponudnikih za
+programiranje, medtem ko pri plačljivih naročninah ohranite lahki način.
 
-Ta dodelitev »preglasitve za posamezno kombinacijo« je ločen nadzorni element od preglasitve
-**načina stiskanja kombinacije usmerjanja** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses
-— shema polja sprejema tudi `rtk`, `stacked` in `omniglyph`) — ta preglasitev ne izbere poimenovanega
-cevovoda kombinacije stiskanja, temveč samo nastavi polje `compressionMode`, ki ga upošteva
-`resolveCompressionPlan`. Nastavite jo lahko na kartici kombinacije (`Dashboard → Combos`) ali pa od
-#6760 naprej za posamezno kombinacijo usmerjanja na seznamu »Assign to routing« v
-`Dashboard → Context & Cache → Compression Combos`, tik ob potrditvenem polju za dodelitev cevovoda,
-opisanem zgoraj. Obe možnosti se shranjujeta prek iste končne točke `PUT /api/combos/{id}`.
+Ta dodelitev »Per-Combo Override« je drugačen kontrolnik od prepisa **compression
+mode** usmerjevalne kombinacije (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — shema
+polja sprejema tudi `rtk`, `stacked` in `omniglyph`) — ta prepis ne izbere poimenovanega cevovoda
+kombinacije stiskanja; nastavi le polje `compressionMode`, ki ga upošteva
+`resolveCompressionPlan`. Nastavite ga lahko na kartici kombinacije (`Dashboard → Combos`) ali od
+različice #6760 naprej za posamezno usmerjevalno kombinacijo na seznamu »Assign to routing« v
+`Dashboard → Context & Cache → Compression Combos`, neposredno ob potrditvenem polju za dodelitev
+cevovoda, opisanem zgoraj. Obe mesti shranjujeta podatke prek iste končne točke
+`PUT /api/combos/{id}`.
 
-### Preglasitev za posamezno zahtevo
+### Prepis na ravni zahteve
 
-Pošljite glavo zahteve `x-omniroute-compression`, da preglasite načrt stiskanja za posamezno
-zahtevo. Ima najvišjo prednost — preglasi nastavitev kombinacije usmerjanja, aktivni profil,
-samodejno sprožanje in privzeto nastavitev plošče. Neznane vrednosti so prezrte (zahteva ni nikoli
+Pošljite glavo zahteve `x-omniroute-compression`, da prepišete načrt stiskanja za eno samo
+zahtevo. Ta ima najvišjo prednost — preglasi prepis usmerjevalne kombinacije, aktivni profil,
+samodejni sprožilec in privzeto vrednost na plošči. Neznane vrednosti se prezrejo (zahteva ni nikoli
 zavrnjena), globalno glavno stikalo pa še vedno nadzoruje vse: ko je stiskanje globalno izklopljeno,
 ga glava ne more vklopiti. Vrednosti:
 
 | Vrednost      | Učinek                                                                                                             |
 | ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `off`         | Brez stiskanja za to zahtevo.                                                                                      |
-| `default`     | Privzeti profil, izpeljan iz plošče (aktivni profil je prezrt). Mehanizmi z izgubami ostanejo izklopljeni.         |
-| `safe`        | Enako kot brez glave: samo odstranjevanje podvojitev in združevanje presledkov.                                    |
-| `allow-lossy` | Ohrani operaterjev načrt za to zahtevo, vključno s povzetki, filtri ustreznosti in slogovnimi preoblikovanji.      |
-| `engine:<id>` | Posamezen omogočen mehanizem, npr. `engine:rtk`. To je izrecna vključitev tega mehanizma za posamezno zahtevo.     |
-| `<combo>`     | Poimenovana kombinacija, najprej usklajena po imenu (brez razlikovanja med velikimi in malimi črkami), nato po ID. |
+| `off`         | Za to zahtevo ni stiskanja.                                                                                        |
+| `default`     | Profil Default, izpeljan iz plošče (prezre aktivni profil). Mehanizmi z izgubami ostanejo izklopljeni.             |
+| `safe`        | Enako kot če glavo izpustite.                                                                                      |
+| `allow-lossy` | Ohrani operaterski načrt te zahteve, vključno s povzetki, filtri ustreznosti in preoblikovanji sloga.              |
+| `engine:<id>` | En sam mehanizem, ko je omogočen, npr. `engine:rtk`. To je izrecna vključitev tega mehanizma za posamezno zahtevo. |
+| `<combo>`     | Poimenovana kombinacija, najprej ujemanje po imenu (brez razlikovanja velikih in malih črk), nato po ID-ju.        |
 
 Brez `allow-lossy`, `engine:<id>` ali poimenovane kombinacije se mehanizmi z izgubami ne uporabijo.
-Če je stiskanje vklopljeno, se za zahtevo še vedno izvedeta odstranjevanje podvojitev v seji in
-združevanje presledkov.
+Ko se privzeti način z izgubami, samodejni sprožilec ali prepis usmerjanja zniža, OmniRoute
+ohrani prepoznane korake brez izgub iz konfiguriranega večstopenjskega cevovoda v konfiguriranem
+vrstnem redu. Na `session-dedup → lite` se vrne le, če noben konfiguriran korak brez izgub ne
+preživi.
 
-Uporabljeni načrt je vrnjen v glavi odgovora `X-OmniRoute-Compression: <mode>; source=<source>`,
-pri čemer je `<source>` ena od vrednosti `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default` ali `off`.
+Predogled **Effective pipeline** na plošči Settings prikazuje običajni načrt v mirovanju. Ko se
+lahko zažene samodejni sprožilec, isti predogled prikaže tudi njegov pogojni učinkoviti cevovod,
+tako da ostaneta razreševanje na plošči in razreševanje izvajalnega okolja brez glave usklajena.
+
+Uporabljeni načrt je vrnjen v odzivni glavi
+`X-OmniRoute-Compression: <mode>; source=<source>`, kjer je `<source>` ena od vrednosti
+`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` ali `off`.
 
 ### API
 
@@ -257,15 +259,15 @@ curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Predogled določene vsebine RTK/stacked
+# Predogled določenega RTK/stacked tovora
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Prikaži seznam paketov filtrov RTK
+# Izpiši pakete filtrov RTK
 curl http://localhost:20128/api/context/rtk/filters
 
-# Neposredno preskusi RTK z neobveznimi metapodatki ukaza
+# Neposredno preizkusi RTK z neobveznimi metapodatki ukaza
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -330,36 +332,24 @@ Način RTK se zgleduje po projektu **[RTK - Rust Token Killer](https://github.co
 
 ---
 
-## Napredni sistemi stiskanja
+## Napredni kompresijski sistemi
 
-Poleg zgoraj opisanih 7 načinov (izvorna koda sprejema tudi načina `codex-responses` in
-`omniglyph`, ki ju ta vodnik ne obravnava) spodnji razdelki opisujejo funkcije,
-ki delujejo znotraj teh načinov ali skupaj z njimi: stiskanje rezultatov orodij in progresivno staranje
-sta 1. in 2. korak agresivnega mehanizma (agresivni način in korak `aggressive` v
-sestavljenem cevovodu), sestavljeni cevovod določa delovanje sestavljenega načina, predpomnilniku prilagojeno stiskanje
-zniža `aggressive` in `ultra` na `standard` pri ponudnikih predpomnjenja, ko je stiskanje
-vklopljeno, izhodni način Caveman in slogi izhoda pa so izbirna navodila sistemskega poziva,
-privzeto izklopljena, ki oblikujejo izhod modela, namesto da bi stiskala zahtevo.
+Poleg 7 zgoraj opisanih načinov (vir sprejema tudi načina `codex-responses` in `omniglyph`, ki ju ta priročnik ne pokriva), spodnji razdelki pokrivajo funkcije, ki delujejo znotraj ali poleg teh načinov: Stiskanje rezultatov orodja in progresivno staranje sta koraka 1 in 2 agresivnega mehanizma (agresivni način in korak `aggressive` zloženega cevovoda), skladni cevovod deluje način skladnega načina, Cache-Aware Stiskanje zniža `aggressive` in `ultra` na `standard` za ponudnike predpomnjenja, medtem ko je stiskanje vklopljeno, Caveman Output Mode in Output Styles pa sta izbirna navodila sistemskega poziva, privzeto izklopljena, ki oblikujejo izhod modela namesto stiskanja zahteve.
 
-### Predpomnilniku prilagojeno stiskanje
+### Stiskanje, ki upošteva predpomnilnik
 
-Nekateri ponudniki (kot je Anthropic s predpomnjenjem pozivov) podpirajo **predpomnjenje pozivov**,
-kar jim omogoča predpomnjenje delov poziva za zmanjšanje stroškov in zakasnitev. Ko je
-predpomnjenje omogočeno, lahko agresivno stiskanje dejansko **poslabša** zmogljivost,
-ker spremeni predpomnjene žetone in s tem razveljavi predpomnilnik.
+Nekateri ponudniki (na primer Anthropic s hitrim predpomnjenjem) podpirajo** hitro predpomnjenje** , ki jim omogoča, da predpomnijo dele poziva, da zmanjšajo stroške in zakasnitev. Ko je omogočeno predpomnjenje, lahko agresivno stiskanje dejansko** poškodovati** zmogljivosti, ker spremeni predpomnjene žetone in razveljavi predpomnilnik.
 
-Modul `cachingAware.ts` to rešuje z **zaznavanjem konteksta predpomnjenja** in
-**ustreznim prilagajanjem strategije stiskanja**.
+Modul `cachingAware.ts` to rešuje tako, da** zaznavanje konteksta predpomnjenja** in** prilagajanje strategije stiskanja** temu primerno.
 
 #### Kako deluje
 
-1. **Zazna kontekst predpomnjenja** — Pregleda telo zahteve za označevalnike `cache_control`
-2. **Prepozna ponudnike predpomnjenja** — Preveri, ali ciljni ponudnik podpira predpomnjenje
-3. **Prilagodi strategijo** — Zniža `aggressive`/`ultra` na `standard` za ponudnike predpomnjenja
-4. **Preskoči sistemski poziv** — Sistemski pozivi so običajno predpomnjeni, zato jih ne stiska
+1. **Zaznaj kontekst predpomnjenja** — Preišče telo zahteve za oznake `cache_control`
+2. **Določite ponudnike predpomnjenja** — Preveri, ali ciljni ponudnik podpira predpomnjenje
+3. **Prilagodite strategijo** — Zniža `aggressive`/`ultra` na `standard` za ponudnike predpomnjenja
+4. **Preskoči sistemski poziv** — Sistemski pozivi so običajno predpomnjeni, zato jih ne stiskajte
 
-Pomožna funkcija strategije vrne tudi zastavico `deterministicOnly`, vendar graditelj načrta uporabi
-samo strategijo — trenutno nič v nadaljnji obdelavi ne bere te zastavice.
+Pomočnik za strategijo vrne tudi zastavico `deterministicOnly`, vendar graditelj načrta porabi samo strategijo — nič nižjega toka danes ne bere zastavice.
 
 #### Primer kode
 
@@ -372,7 +362,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Označevalnik predpomnilnika
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -384,26 +374,23 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 #### Kdaj uporabiti
 
-Predpomnilniku prilagojeno stiskanje je **vedno vklopljeno** — konfiguracija ni potrebna. Aktivira se, kadar je
-stiskanje vklopljeno in ciljni ponudnik podpira predpomnjenje pozivov (Anthropic, OpenAI
-itd.); izrecni označevalniki `cache_control` niso potrebni — že sam ponudnik predpomnjenja
-sproži znižanje, sami označevalniki pa ga nikoli ne sprožijo (zaznavanje označevalnikov zagotavlja telemetrijo
-predpomnilnika, ne pa odločitve o strategiji).
+Stiskanje, ki upošteva predpomnilnik, je** vedno vklopljeno** — konfiguracija ni potrebna. Zažene se vsakič, ko je vklopljeno stiskanje in ciljni ponudnik podpira hitro predpomnjenje (Anthropic, OpenAI itd.); eksplicitni označevalci `cache_control` niso potrebni — ponudnik predpomnjenja sam sproži znižanje, označevalci sami pa nikoli (zaznavanje označevalcev posreduje telemetrijo predpomnilnika, ne odločitev o strategiji).
+
+OpenRouter šteje kot ponudnik predpomnjenja samo za modele `anthropic/*` : zahteve kode Claude ohranijo svoje prekinitvene točke `cache_control` (največ 4) in varovalo ščiti predpono, medtem ko vsaka druga družina OpenRouter (`openai/`, `google/`, `qwen/`, …) ostane odstranjena in nezaščitena.
+
+#### Stabilnost predpone (drseče prelomne točke)
+
+Ponudnik ujema s predpono predpono po vsebini, ne po tem, kje je prekinitvena točka —, ampak prelomna točka odloči, katera predpona je predpona** sploh** . Ko odjemalec premakne svojo prelomno točko na vsakem koraku (koda Claude označuje predzadnje sporočilo), transformacija, ki se na označenem bloku obnaša drugače, ustvari telo, katerega zgodnja sporočila se spreminjajo, ko marker napreduje. Ponudnik se nato ujema le do zadnje prekinitvene točke, ki se še vedno ujema — običajno s sistemskim pozivom — in znova zaračuna vse za njim.
+
+Stiskanje mora torej ostati a** čista funkcija vsebine** : `cache_control` so metapodatki, ki se prenašajo nedotaknjeni, nikoli razlog za preskok bloka. To pravilo zavezuje mehanizme za posamezno sporočilo; `session-dedup` (vsebina je že poslana v tej seji), `read-lifecycle` (šele potem, ko se poznejši read/write dotakne iste poti) in progresivno staranje (razdalja obračanja) niso samo funkcije sporočila, zato so ti ID-ji zunaj determinističnega belega seznama beležk (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` iz tega razloga stisne označeni `tool_result` natanko tako kot neoznačenega (regresija: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), območje v živo (`liveZone.ts`) pa uveljavi isto pravilo eno raven višje s ponovno uporabo zamrznjene predpone, ki je stabilna v bajtih, in prekrivanjem samo označevalcev trenutne zahteve.
 
 ### Progresivno staranje
 
-V dolgih pogovorih se nabere veliko izmenjav sporočil, vendar starejše izmenjave postanejo manj
-pomembne. Modul `progressiveAging.ts` **postopoma degradira sporočila glede na oddaljenost izmenjave**
-(oddaljenost se meri od konca pogovora). S privzetimi dostavljenimi nastavitvami
-(`verbatim: 2, light: 2, moderate: 3`):
+V dolgih pogovorih se kopiči veliko obratov sporočil, vendar starejši postanejo manj pomembni. Modul `progressiveAging.ts`** razgradi sporočila glede na razdaljo zavoja** (razdalja merjena od konca pogovora). S poslanimi privzetimi nastavitvami (`verbatim: 2, light: 2, moderate: 3`):
 
-- **Zadnja 2 obrata (razdalja ≤ 2)**: Ohranjena dobesedno
-- **Razdalja 3**: Jamsko stiskanje (odstranjevanje mašil)
-- **Razdalja 4+**: Sporočila pomočnika so povzeta; uporabniška sporočila so skrajšana na prvo
-  vrstico, omejeno na 120 znakov; druge vloge ostanejo nespremenjene. Sistemski pozivi, že postarana
-  sporočila in najnovejše uporabniško sporočilo so vedno ohranjeni dobesedno ne glede na razdaljo.
-  Nič ni v celoti odstranjeno, pas `light`
-  pa s privzetimi nastavitvami ni dosegljiv (`light` je enak `verbatim`).
+- **Zadnja 2 zavoja (razdalja ≤ 2)** : Ohranjeno dobesedno
+- **Razdalja 3** : kompresija Caveman (odstranitev polnila)
+- **Razdalja 4 +** : sporočila pomočnika povzeta; uporabniška sporočila zmanjšana na prvo vrstico, omejena na 120 znakov; druge vloge nedotaknjene. Sistemski pozivi, že starana sporočila in najnovejše uporabniško sporočilo se vedno hranijo dobesedno, ne glede na razdaljo. Nič ni takoj opuščeno in pas `light` je nedosegljiv s poslanimi privzetimi vrednostmi (`light` je enako `verbatim`).
 
 #### Primer kode
 
@@ -414,67 +401,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... še 50 obratov ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // zadnji 3 obrati: dobesedno
-  light: 8, // razdalja <= 8: rahlo stiskanje
-  moderate: 20, // razdalja <= 20: jamsko stiskanje
-  fullSummary: 5, // zahteva ga tip, vendar ga koda za razvrščanje v pasove ne bere
-  // razdalja > 20: povzeto (pomočnik) / ohranjena prva vrstica (uporabnik)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = število prihranjenih žetonov
+// saved = number of tokens saved
 ```
 
 #### Kdaj uporabiti
 
-Progresivno staranje je **vedno vklopljeno** v načinu `aggressive` — gre za 2. korak funkcije
-`compressAggressive()`. Način Ultra ga ne izvaja. Še posebej učinkovito je pri:
+Progresivno staranje je** vedno vklopljeno** za način `aggressive` — je to 2. korak `compressAggressive()`. Način Ultra ga ne zažene. Še posebej je učinkovit za:
 
-- Dolgotrajnih sejah programiranja
-- Večdnevnih pogovorih
-- Agentskih delovnih tokovih s številnimi klici orodij
+- Dolgotrajne seje kodiranja
+- Večdnevni pogovori
+- Agentski delovni tokovi s številnimi klici orodij
 
-### Način jamskega izpisa
+### Izhodni način Caveman
 
-Način jamskega izpisa doda **navodila sistemskega poziva**, ki modelu naročijo jedrnat
-izpis — raven `lite` zahteva kratke odgovore s celimi povedmi, `full`
-zahteva, naj »odgovarja jedrnato kot pameten jamski človek«, `ultra` pa zahteva telegrafski izpis;
-navodila so zgolj zahteve in tega ne morejo zagotoviti. Zahteve jih prejmejo prek
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` najprej razreši izbiro z združljivostnim vmesnikom za nazaj
-(`resolveOutputStyleSelection()` v
-`open-sse/services/compression/outputStyles/backCompat.ts`), ki, dokler je `outputStyles`
-prazen, preslika omogočeni `cavemanOutputMode` v slog izpisa `terse-prose` na ravni
-`cavemanOutputMode.intensity` (glejte Združljivost za nazaj spodaj); neprazna izbira `outputStyles`
-se uporabi takšna, kot je, zato `cavemanOutputMode.enabled` in `intensity` nimata več
-učinka, medtem ko njegovo stikalo `autoClarity` še vedno velja. `outputMode.ts` vsebuje
-besedila navodil (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), obhod glede na vsebino in
-pomožno funkcijo za umestitev, ki jo uporablja vstavljanje; njegova lastna funkcija za vstavljanje `applyCavemanOutputMode()` nima
-klicatelja v produkcijskem okolju.
+Dodaja izhodni način Caveman** sistemska navodila** ki od samega modela zahtevajo jedrnat izpis — raven `lite` zahteva jedrnate odgovore, ki ohranjajo polne stavke, `full` od njega zahteva, da se "odzove jedrnato kot pametni jamski človek", `ultra` pa zahteva telegrafski izpis; navodila samo vprašajo, ne morejo zagotoviti. Zahteve jih prejme prek `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` najprej razreši izbor s podstavkom za povratno združljivost (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), ki, medtem ko je `outputStyles` prazen, preslika omogočen `cavemanOutputMode` v izhodni slog `terse-prose` pri `cavemanOutputMode.intensity` (glejte Spodaj za nazaj); neprazna izbira `outputStyles` se uporabi takšna, kot je, `cavemanOutputMode.enabled` in `intensity` pa potem nimata učinka, medtem ko njen preklop `autoClarity` še vedno velja. `outputMode.ts` vsebuje besedila navodil (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), obvod vsebine in pomočnik za umestitev, ki ga uporablja vbrizgavanje; lasten injektor `applyCavemanOutputMode()` nima produkcijskega klicatelja.
 
 #### Kako deluje
 
-Ta način ne stiska vhoda. Sistemskemu pozivu doda blok navodil
-(glejte Kako deluje vstavljanje spodaj), vsak način stiskanja vhoda, izbran za zahtevo,
-pa se nato še vedno izvede na telesu, ki zdaj vsebuje ta blok. Pred skupno
-klavzulo o mejah, s katero se konča vsaka raven, se angleška raven `full` glasi:
+Ta način ne stisne vnosa. Sistemskemu pozivu doda blok navodil (glejte Kako deluje vbrizgavanje spodaj) in kateri koli način stiskanja vnosa, izbran za zahtevo, se zatem še vedno izvaja v telesu, ki zdaj nosi blok. Pred klavzulo o skupnih mejah, s katero se konča vsaka stopnja, se angleška raven `full` glasi:
 
-> »Odgovarjaj jedrnato kot pameten jamski človek. Izpusti člene (a/an/the), mašila (just/really/basically/actually/simply), vljudnostne fraze in izraze negotovosti. Stavčni drobci so v redu. Uporabi kratke sopomenke (big, ne extensive; fix, ne implement). Ohrani vso tehnično vsebino, kodo, napake, URL-je in identifikatorje natančno.«
+> "Odgovorite jedrnato kot pametni jamski človek. Izpustite članke (a/an/the), polnilo (just/really/basically/actually/simply), prijetnosti, varovanje pred tveganjem. Fragmenti OK. Kratke sopomenke (velike, ne obsežne, popravite, ne implementirajte). Naj bodo vse tehnične vsebine, koda, napake, URLs, identifikatorji točni."
 
-To je še posebej učinkovito pri:
+To še posebej dobro deluje za:
 
-- Ustvarjanju kode (jedrnat izpis = manj žetonov)
-- Hitrih vprašanjih in odgovorih (ni potrebe po podrobnih razlagah)
-- Paketni obdelavi (večja prepustnost)
+- Generiranje kode (terser izhod = manj žetonov)
+- Hitra vprašanja in odgovori (ni potrebe po podrobnih razlagah)
+- Paketna obdelava (povečanje prepustnosti)
 
 #### Kdaj uporabiti
 
-Način jamskega izpisa je **izbiren**. Ko je stiskanje vklopljeno (`enabled: true`, glavno stikalo
-na strani Compression Settings), ga vklopite z `cavemanOutputMode.enabled`; `intensity`
-izbere `lite`, `full` ali `ultra`:
+Izhodni način Caveman je** privolitev** . Ko je stiskanje vklopljeno (`enabled: true`, glavni preklopnik na strani z nastavitvami stiskanja), ga vklopite z `cavemanOutputMode.enabled`; `intensity` izbere `lite`, `full` ali `ultra`:
 
 ```json
 {
@@ -486,98 +453,46 @@ izbere `lite`, `full` ali `ultra`:
 }
 ```
 
-Stikalo **Output Mode** kombinacije stiskanja (`outputMode`, raven v `outputModeIntensity`)
-nastavi isto stikalo za zahteve, za katere velja ta kombinacija,
-orodje MCP `omniroute_set_compression_engine` pa ga nastavi prek svojega logičnega argumenta `outputMode`.
-Neprazna izbira `outputStyles` ima prednost pred tem stikalom. Na
-nadzorni plošči omogočanje sloga izpisa **Terse prose** vstavi isti blok (glejte Output
-Styles spodaj).
+Kompresijska kombinacija** Izhodni način** preklop (`outputMode`, nivo v `outputModeIntensity`) nastavi isto stikalo za zahteve, za katere velja kombinacija, orodje `omniroute_set_compression_engine` MCP pa ga zapiše prek logičnega argumenta `outputMode`. Neprazen izbor `outputStyles` ima prednost pred tem stikalom. Na nadzorni plošči omogočite** Krasna proza** izhodni slog vstavi isti blok (glejte Izhodni slogi spodaj).
 
-### Slogi izpisa (katalog)
+### Izhodni slogi (katalog)
 
-Zgoraj opisani način jamskega izpisa je **starejša pot z enim slogom**. Faza 4 ga je posplošila
-v katalog sestavljivih slogov izpisa: `OUTPUT_STYLE_CATALOG` v
-`open-sse/services/compression/outputStyles/catalog.ts`. Vsak slog je navodilo sistemskega poziva,
-ki modelu naroči varčnejši izpis; hkrati je mogoče omogočiti
-več slogov, ki se vstavijo v vrstnem redu kataloga.
+Zgornji izhodni način Caveman je** podedovana pot v enem slogu** . 4. faza ga je posplošila v katalog sestavljivih izhodnih slogov: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Vsak slog je navodilo sistemskega poziva, ki od samega modela zahteva cenejši rezultat; sloge je mogoče omogočiti skupaj in so vstavljeni v kataloškem vrstnem redu.
 
-| Slog                        | `id`          | Kaj počne                                                                                                                                                                                                                  | Jeziki navodil                                           |
-| --------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
-| Jedrnata proza              | `terse-prose` | Odstrani mašila/člene/izraze negotovosti; ohrani natančno tehnično vsebino. Enako besedilo kot v podedovanem načinu izpisa »caveman« (navedeno kot sklic, ne znova prepisano).                                             | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi            |
-| Manj kode                   | `less-code`   | Lestvica YAGNI: najmanjša delujoča sprememba, brez nezahtevanih abstrakcij.                                                                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi            |
-| Čop (leni višji razvijalec) | `ponytail`    | »Najboljša koda je koda, ki ni bila nikoli napisana«: ponovna uporaba > ponovno pisanje, osnovni vzrok > simptom, najkrajši delujoči diff.                                                                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi            |
-| Imam ADHD (najprej dejanje) | `i-have-adhd` | Najprej dejanje (ukaz/pot/izsek pred razlago), oštevilčeni omejeni koraki, EN konkreten naslednji korak, brez uvoda/povzetka/zaključkov. Prilagojeno po [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi            |
-| Jedrnati CJK (文言)         | `terse-cjk`   | Odgovor `full`/`ultra` v klasični kitajščini (文言); `lite` zahteva le kratke odgovore brez funkcijskih besed, vljudnostnih izrazov ali olepševanja.                                                                       | zh (omejeno glede na področno nastavitev, glejte spodaj) |
+| Slog                                      | `id`            | Kaj počne                                                                                                                                                                                                                                                           | Jeziki poučevanja                             |
+| ----------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Krasna proza                              | `terse-prose`   | Spusti filler/articles/hedging; ohraniti natančnost tehnične vsebine. Enako besedilo kot pri podedovanem načinu izpisa jamskega človeka (navedeno, ne ponovno vtipkano).                                                                                            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Manj kode                                 | `less-code`     | YAGNI lestvica: najmanjša delovna sprememba, brez nezahtevanih abstrakcij.                                                                                                                                                                                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Čop (leni starejši razvijalec)            | `ponytail`      | "Najboljša koda je koda, ki ni bila nikoli napisana": ponovna uporaba prepisa >, glavni vzrok simptom >, najkrajša delovna razlika.                                                                                                                                 | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Imam ADHD (najprej dejanje)               | `i-have-adhd`   | Najprej dejanje (command/path/snippet pred prozo), oštevilčeni omejeni koraki, ONE konkreten naslednji korak, brez preamble/recap/closers. Prirejeno iz [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Filter proti umazaniji UI                 | `antislop-ui`   | Vsaka vizualna tehnika mora opraviti preizkus namena (hierarhija, identiteta, berljivost); brez privzetega gradients/glass/glow, omejene palete, brez postavitev predloge. Oba sloga proti popuščanju dodajata mejo brez mrtvih kontrol / brez izdelanih zahtevkov. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Kopija proti umazaniji in človeški filter | `antislop-copy` | Posebna kopija (brez pomišljaja em, generičnega CTAs, modnih besed, zapiralcev chatbota, izmišljenih dejstev) in pravila za ljudi: kontrast WCAG AA, vidno ostrenje, doseg tipkovnice, stanja empty/loading/error, preoblikovanje mobilnega telefona.               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| kratko CJK (文言)                         | `terse-cjk`     | odgovor `full`/`ultra` v klasični kitajščini (文言); `lite` zahteva samo kratke odgovore brez funkcijskih besed, prijetnosti ali olepševanja.                                                                                                                       | zh (lokalno omejeno, glejte spodaj)           |
 
-Vsak slog vsebuje tri ravni intenzivnosti — `lite`, `full`, `ultra` — in vsaka raven
-se konča s skupno določbo o mejah (`SHARED_BOUNDARIES` v `outputMode.ts`), ki
-ohranja bloke kode, poti datotek, ukaze, napake in URL-je nespremenjene. Besedila ravni
-`terse-prose` in `terse-cjk` na ta seznam dodajo tudi identifikatorje.
+Vsak slog vsebuje tri stopnje intenzivnosti — `lite`, `full`, `ultra` — in vsaka raven se konča s klavzulo o skupnih mejah (`SHARED_BOUNDARIES` in `outputMode.ts`), ki ohranja točne bloke kode, poti datotek, ukaze, napake in URLs. Besedili ravni `terse-prose` in `terse-cjk` dodata identifikatorje na ta seznam.
 
-`terse-cjk` je na dveh mestih omejen na področno nastavitev `zh`. Stran Compression Settings
-prikaže njegovo vrstico samo, ko je jezik uporabniškega vmesnika nadzorne plošče kitajščina
-(`zh-CN` ali `zh-TW`), funkcija `applyOutputStyles()` pa ga vstavi samo, ko je razrešeni
-jezik zahteve (glejte Izbira jezika spodaj) `zh`. Skrivanje vrstice ne izbriše shranjene
-izbire `terse-cjk`: API nastavitev sprejme kateri koli id sloga, shranjevanje drugih slogov
-na strani pa ga ohrani. Ob obdelavi zahteve je preverjanje jezika v `applyOutputStyles()`
-edina omejitev glede na področno nastavitev.
+`terse-cjk` je področno omejena na `zh` na dveh mestih. Stran z nastavitvami stiskanja navaja svojo vrstico le, če je jezik UI nadzorne plošče kitajščina (`zh-CN` ali `zh-TW`), `applyOutputStyles()` pa jo vstavi le, če je razrešeni jezik zahteve (glejte Izbira jezika spodaj) `zh`. Skrivanje vrstice ne počisti shranjene izbire `terse-cjk` : nastavitve API sprejmejo poljuben ID sloga, shranjevanje drugih slogov na strani pa ga ohrani. V času zahteve je preverjanje jezika `applyOutputStyles()` edina področna vrata.
 
-#### Kako deluje vstavljanje
+#### Kako deluje injekcija
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) razreši
-izbiro glede na katalog (neznani id-ji in slogi, ki se ne ujemajo s področno nastavitvijo,
-se opustijo in nikoli ne povzročijo napake; izbira, ki se ne razreši v noben slog, pusti
-telo nespremenjeno in se preskoči kot `no_styles`), združi izbrana navodila v vrstnem redu
-kataloga,
-enkrat doda določbo o mejah **enkrat** (ter varnostno določbo, `SAFETY_BOUNDARIES` ali njen
-prevod, ko je izbran `less-code` ali `ponytail`) in začne blok z enim samim označevalnikom
-idempotentnosti (`[OmniRoute Output Styles]`), zato ponovna uporaba ne naredi ničesar. Ko
-ima razrešeni jezik (glejte Izbira jezika spodaj) prevod, se namesto angleškega navodila
-vstavi lokalizirano navodilo.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) razreši izbor glede na katalog (neznani ID-ji in slogi, ki se ne ujemajo z jezikom, so opuščeni, nikoli napaka; izbor, ki se razreši brez sloga, pusti telo nespremenjeno, preskoči kot `no_styles`), združi izbrana navodila v kataloškem vrstnem redu, doda klavzulo o mejah** enkrat** (plus varnostno klavzulo, `SAFETY_BOUNDARIES` ali njen prevod, ko je izbran `less-code` ali `ponytail` ), in začne blok z enim samim markerjem idempotence (`[OmniRoute Output Styles]`), tako da ponovna uporaba ni potrebna. Ko ima razrešeni jezik (glejte Izbira jezika spodaj) prevod, se namesto angleščine vstavi lokalizirano navodilo.
 
-Pri telesu z nepraznim poljem `messages` se preverjanje idempotentnosti izvede pred
-obhodom glede na vsebino: ko je označevalnik `[OmniRoute Output Styles]` že v polju
-`system` na najvišji ravni (kot niz ali polje vsebinskih blokov) ali v sistemskem sporočilu
-z vsebino v obliki niza, telo ostane nespremenjeno kot `already_applied`, preverjanje
-ključnih besed pa se ne izvede. Sicer obhod glede na vsebino
-(`shouldBypassCavemanOutputMode()` v
-`open-sse/services/compression/outputMode.ts`) preveri besedilo zadnjih treh sporočil ne
-glede na njihovo vlogo in preskoči sloge za celoten obrat, ko se besedilo ujema s ključnimi
-besedami za varnost, nepovratna dejanja ali pojasnila oziroma z zaporedjem, občutljivim na
-vrstni red: `first`, `then`, `after that`, `before`, `rollback` ali
-`backup`, ki mu v 240 znakih sledi `delete`, `drop`, `migrate`, `deploy` ali
-`release`. Obhod se izvaja, dokler je vklopljeno stikalo **Auto-Clarity Bypass**
-(`cavemanOutputMode.autoClarity`, privzeto vklopljeno); izklop stikala preskoči
-preverjanje ključnih besed.
+Preverjanje idempotence se izvaja pred obvodom vsebine. Če se oznaka `[OmniRoute Output Styles]` že pojavi v polju `system` na najvišji ravni, sistemskem sporočilu z vsebino niza ali polju `instructions` odzivi za ustrezno obliko zahteve, ostane telo nespremenjeno kot `already_applied`. The** Auto-Clarity Bypass** preklop (`cavemanOutputMode.autoClarity`, privzeto vklopljen) preveri besedilo človeškega uporabnika glede varnosti, nepreklicnih dejanj, pojasnil ali ključnih besed, občutljivih na vrstni red. Preskoči odgovore pomočnika, izpis orodja in uporabi segmente `<system-reminder>` znotraj uporabniškega besedila. Izvirno besedilo opomnika še vedno doseže model. Privzeto najnovejše človeško besedilo odloča o vsakem koraku. Če je `cavemanOutputMode.cacheStableDecision` vklopljen (privzeto izklopljen; nastavite ga prek `PUT /api/settings/compression`), zahteva, katere cilj podpira predpomnjenje poziva ali ki nosi oznako predpomnilnika, prvemu človeškemu pozivu dovoli izbiro za pogovor. Poznejši besedilni pozivi nato ohranijo isto sistemsko predpono in obstoječe varnostne meje sloga. Če izklopite samodejno jasnost, preskočite preverjanje ključnih besed. Zahteve, ki prenašajo medije, še vedno preskočijo vstavljanje sloga, da ohranijo večmodalno ozemljitev.
 
-Ko obhod dovoli obdelavo obrata, `placeSystemInstruction()` (ista datoteka), ki
-nikoli ne ustvari novega `messages[0]`, postavi blok na prvo od naslednjih mest, ki ga
-najde:
+Ko obvod omogoči obrat s sporočili, `placeSystemInstruction()` uporabi prvo ujemajočo se lokacijo:
 
-1. Začetno sistemsko sporočilo z vsebino v obliki niza: blok se doda za njegovim besedilom.
-2. Polje `system` na najvišji ravni: blok se doda za besedilom niza ali
-   kot nov besedilni blok v polje vsebinskih blokov.
-3. Prvo poznejše sistemsko sporočilo z vsebino v obliki niza: blok se doda za njegovim
-   besedilom.
-4. Nič od navedenega: blok se doda v novo sistemsko sporočilo na koncu polja `messages`.
+1. Vodilno sistemsko sporočilo z vsebino niza: blok je dodan za svojim besedilom.
+2. Polje `system` na najvišji ravni: blok je dodan za besedilom niza ali dodan kot nov blok besedila v matriko blokov vsebine.
+3. Prvo poznejše sistemsko sporočilo z vsebino niza: blok je dodan za svojim besedilom.
+4. Zahteva za sporočila Claude, ki jo je mogoče predpomniti, brez sistemskega poziva, z omogočenim `cacheStableDecision` : novo polje `system` na najvišji ravni ohranja blok v predponi.
+5. Zahteva za dokončanje klepeta, ki jo je mogoče predpomniti, brez sistemskega poziva, z omogočeno `cacheStableDecision` : vodilno sistemsko sporočilo ohranja blok na istem mestu.
+6. V nasprotnem primeru dodajte končno sistemsko sporočilo. Claude prevod obravnava to v skladu s politiko sistemskega zavoja poti.
 
-Pri telesu brez polja `messages` (ali s praznim poljem) se obhod glede na vsebino ne izvede,
-polje `system` na najvišji ravni pa se ne upošteva. Blok se doda za besedilom polja
-`instructions` v obliki niza, razen če to polje že vsebuje označevalnik
-`[OmniRoute Output Styles]`; v tem primeru telo ostane nespremenjeno kot
-`already_applied`. Ko telo nima polja `instructions` v obliki niza, vendar vsebuje `input`
-(niz ali polje), blok postane `instructions` in nadomesti morebitno vrednost, ki ni niz,
-shranjeno v tem polju. Telo, ki nima niti polja `instructions` v obliki niza niti polja
-`input` v obliki niza ali polja, ostane nespremenjeno in se preskoči kot `no_messages`.
+Za telo odzivov Auto-Clarity preveri niz `input` ali pa človeški uporabnik vnese matriko `input`. Blok je pripet nizu `instructions` ali postane `instructions`, če telo nosi `input` in nima niza `instructions`. Telo brez polja niza `instructions` niti niza ali polja `input` ostane nespremenjeno in preskočeno kot `no_messages`.
 
 #### Kako omogočiti
 
-Na nadzorni plošči: **Kontekst stiskanja → Nastavitve stiskanja**
-(`/dashboard/context/settings`), razdelek Slogi izhoda: ena vrstica na slog s stikalom za vklop/izklop
-in izbirnikom ravni. Slogi se vstavijo, ko je vklopljeno samo stiskanje (glavno stikalo strani,
-`enabled`). Stikalo **Samodejni obhod za jasnost** je na strani **Caveman**
-(`/dashboard/context/caveman`) v njeni kartici **Način izhoda**. Konfiguracija stiskanja programsko
-shrani izbiro kot:
+Na nadzorni plošči:** Kontekst stiskanja → Nastavitve stiskanja** (`/dashboard/context/settings`), Razdelek za izhodne sloge: ena vrstica na slog s preklopom on/off in izbirnikom ravni. Slogi se vstavijo, medtem ko je samo stiskanje vklopljeno (glavni preklop strani, `enabled`). The** Auto-Clarity Bypass** preklop je na** Jamski človek** stran (`/dashboard/context/caveman`), v svoji** Izhodni način** kartico. Programsko konfiguracija stiskanja ohranja izbiro kot:
 
 ```json
 {
@@ -588,142 +503,50 @@ shrani izbiro kot:
 }
 ```
 
-Združljivost za nazaj: dokler je `outputStyles` prazen, se podedovana nastavitev
-`cavemanOutputMode.enabled` preslika v `terse-prose` z intenzivnostjo
-`cavemanOutputMode.intensity`. Blok se nato začne z oznako `[OmniRoute Output Styles]`,
-medtem ko je podedovani vstavljalnik `applyCavemanOutputMode()` zapisal
-`[OmniRoute Caveman Output Mode]`. Pod oznako se besedilo ujema s podedovanim vstavkom
-v jezikih en, pt-BR, es, de, fr, it, ru, id in vi; v jezikih ja in zh vsebuje en dodaten
-presledek pred določilom o mejah. `terse-prose` je preveden v jezike pt-BR, es, de,
-fr, it, ru, zh, ja, id in vi, zato zahteva, katere razrešeni jezik je `hu`, prejme
-angleško besedilo, medtem ko je podedovani vstavljalnik uporabil madžarsko različico.
+Back-compat: medtem ko je `outputStyles` prazen, se podedovana nastavitev `cavemanOutputMode.enabled` preslika v `terse-prose` pri `cavemanOutputMode.intensity`. Blok se nato začne z oznako `[OmniRoute Output Styles]`, kjer je stari injektor `applyCavemanOutputMode()` napisal `[OmniRoute Caveman Output Mode]`. Pod označevalcem se besedilo ujema s podedovano injekcijo v en, pt-BR, es, de, fr, it, ru, id in vi; v ja in zh ima en dodaten presledek pred klavzulo o mejah. `terse-prose` se prevede v pt-BR, es, de, fr, it, ru, zh, ja, id in vi, tako da zahteva, katere razrešeni jezik je `hu` dobi angleško besedilo, kjer je podedovani injektor uporabil svoje madžarsko.
 
-Izbira jezika sloga izhoda (`resolveOutputStyleLanguage()` v
-`outputStyles/apply.ts`): ko je `languageConfig.enabled` vklopljen, `autoDetect` vzorči
-najnovejše uporabniško sporočilo v polju `messages` zahteve, ki vsebuje besedilo
-(vsebino niza ali `text` njegovih delov vsebine), in nad njim zažene zaznavalnik
-mehanizma Caveman (`detectCompressionLanguage()`). Zaznavalnik vrne `zh` za besedilo
-z znaki Han in brez znakov kana; sicer vrne tistega izmed `it`, `pt-BR`, `es`, `de`,
-`fr`, `ru`, `ja`, `hu` in `id`, ki ima največ ujemanj namigov, ter `en`, kadar se ne
-ujema noben — besedilo, ki ga ne more razvrstiti, dobi angleščino, nikoli
-`defaultLanguage`, jezik `vi` pa ni nikoli zaznan, čeprav slogi vključujejo besedilo
-v jeziku `vi`. Telo API-ja Responses hrani svoje obrate v `input`, ki se ne vzorči,
-zato uporabi `defaultLanguage`, nato pa angleščino. Kadar nobeno uporabniško sporočilo
-v `messages` ne vsebuje besedila ali kadar je `autoDetect` izklopljen, se uporabi
-`defaultLanguage`, nato pa angleščina. Ko je `languageConfig.enabled` izklopljen, je
-jezik angleščina — razen če za zahtevo velja kombinacija stiskanja (kombinacija,
-dodeljena usmerjevalni kombinaciji zahteve, ali privzeta kombinacija stiskanja, ki jo
-chatCore uporabi kot nadomestno za vgrajeni zloženi cevovod): uporaba kombinacije za
-to zahtevo vklopi `languageConfig.enabled` in nastavi `defaultLanguage` iz jezikovnih
-paketov kombinacije (shranjena vrednost, če je eden od paketov kombinacije, sicer prvi
-paket kombinacije, katerega privzeta vrednost je `en`), medtem ko se shranjeni
-`autoDetect` (privzeto vklopljen) še vedno uporablja. Vhodni mehanizem Caveman izbere
-jezik paketa pravil drugače — za vsak besedilni del posebej, pri izklopljenem
-samodejnem zaznavanju pa je izbira pogojena z `enabledPacks`.
+Izbira jezika v izhodnem slogu (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): z vklopljenim `languageConfig.enabled` `autoDetect` vzorči besedilo človeškega uporabnika iz `messages` ali odzivov `input` in zažene jezikovni detektor mehanizma Caveman (`detectCompressionLanguage()`). Prebere najnovejši uporabniški poziv z besedilom ali prvega na zahtevi, ki jo je mogoče predpomniti, ko je `cavemanOutputMode.cacheStableDecision` vklopljen. Detektor vrne `zh` za besedilo z znaki Han in brez kana; drugače vrne tisto od `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` in `id` ki ima največ ujemajočih se namigov, in `en` ko se nobeno ne ujema z besedilom — ki ga ne more razvrstiti, dobi angleščino, nikoli `defaultLanguage`, in `vi` ni nikoli zaznan, čeprav slogi pošiljajo besedilo `vi`. Če zahteva nima uporabniškega besedila ali če je `autoDetect` izklopljen, velja `defaultLanguage`, nato pa angleščina. Ko je `languageConfig.enabled` izklopljen, je jezik angleški — razen če se za zahtevo uporablja kombinacija stiskanja (kombinacija, dodeljena kombinaciji usmerjanja zahteve, ali privzeta kombinacija stiskanja, ki se chatCore vrne za vgrajeni zloženi cevovod): uporaba kombinacije vklopi `languageConfig.enabled` za to zahtevo in nastavi `defaultLanguage` iz jezikovnih paketov kombinacije (shranjena vrednost, če je eden od paketi kombinacije, sicer prvi paket kombinacije, ki je privzeto `en`), medtem ko shranjeni `autoDetect` (privzeto vklopljen) še vedno velja. Vnosni mehanizem Caveman izbere svoj jezik paketa pravil drugače — za vsak del besedila in z izklopljenim samodejnim zaznavanjem preklopi na `enabledPacks`.
 
-Matriko slog × jezik določa
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: vsak slog v katalogu
-potrebuje vnos v `BASELINE_LANGUAGES` testa; slog, ki ni omejen glede na področno
-nastavitev, mora vključevati prevod pt-BR (slog `terse-cjk`, ki je omejen glede na
-področno nastavitev, je izvzet iz tega pravila), razen če je naveden v
-`KNOWN_ENGLISH_ONLY`, ki sme vsebovati samo sloge brez kakršnih koli prevodov —
-navedeni slog, ki ima kateri koli prevod, povzroči neuspeh testa; slog prav tako
-povzroči neuspeh testa, če izgubi jezik, naveden v njegovem vnosu
-`BASELINE_LANGUAGES`. Za dodajanje sloga glejte
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Jezikovna matrika sloga × je pripeta z `tests/unit/compression/output-styles-i18n-matrix.test.ts`: vsak slog kataloga potrebuje vnos v `BASELINE_LANGUAGES` testa; slog, ki ni omejen na področne nastavitve, mora poslati prevod pt-BR ( `terse-cjk` z lokalnimi nastavitvami je izvzet iz tega pravila), razen če je naveden v `KNOWN_ENGLISH_ONLY`, ki lahko vsebuje samo sloge brez prevodov — naveden slog, ki ima kakršen koli prevod, ne uspe opraviti testa; in slog ne uspe na preizkusu, ko izgubi jezik, ki ga navaja njegov vnos `BASELINE_LANGUAGES`. Če želite dodati slog, glejte [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Stiskanje rezultatov orodij
+### Stiskanje rezultatov orodja
 
-`compressToolResult()` v `open-sse/services/compression/toolResultCompressor.ts`
-stiska besedilo rezultatov orodij s **5 strategijami**. Preizkusi jih v tem vrstnem
-redu, rezultat pa določi prva omogočena strategija, katere preverjanje se ujema z
-vsebino:
+`compressToolResult()` v `open-sse/services/compression/toolResultCompressor.ts` stisne besedilo rezultata orodja z** 5 strategij** . Preizkuša jih v tem vrstnem redu in prva omogočena strategija, katere preverjanje se ujema z vsebino, odloči o rezultatu:
 
-1. **`fileContent`**: vsebina s 3 ali več vrsticami, v kateri se vsaj ena vrstica, če zanemarimo
-   začetni zamik, začne z `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` ali `return ` (ključna beseda in presledek) oziroma z `if`,
-   `for` ali `while`, ki mu sledi `(` ali ` (`, ohrani prvih 20 in zadnjih 5 vrstic,
-   izpuščeni vmesni del pa je označen.
-2. **`grepSearch`**: vsebina z vsaj eno vrstico oblike `<path>:<digits>:`,
-   pri čemer besedilo pred prvim dvopičjem ne vsebuje presledkov, ohrani samo takšne
-   vrstice, največ 30, nato pa doda število morebitnih nadaljnjih ujemanj in seznam
-   datotek z ujemanji; vse druge vrstice so odstranjene. Za sprožitev strategije
-   zadošča ena takšna vrstica, zato šteje tudi vrstica dnevnika, ki se začne s časovnim
-   žigom, kot je `12:30:45`.
-3. **`shellOutput`**: izhod, ki vsebuje zaporedje ANSI CSI (`ESC[`, nato števke ali
-   podpičja in nato črko, kot pri barvnih kodah) ali znak `$`, ki mu kjer koli v
-   besedilu sledi presledek, izgubi ta zaporedja (druga ubežna zaporedja, kot sta
-   `ESC[?25l` ali zaporedje OSC za naslov okna, se ohranijo) in ohrani zadnjih 50
-   vrstic, pri čemer se zaporedne ponovljene vrstice združijo. Ker se to preverjanje
-   izvede pred `json` in `errorMessage`, izhod JSON ali izhod napake, ki vsebuje takšen
-   `$`, nikoli ne pride do njiju, kadar je `shellOutput` vklopljen.
-4. **`json`**: koristna vsebina JSON z več kot 2.000 znaki, ki se začne z `{` ali `[`
-   (po neobveznih presledkih) in jo je mogoče razčleniti, se povzame: polje z več kot
-   7 elementi ohrani prvih 5 in zadnja 2 elementa ter skupno število, objekt pa ohrani
-   prvih 20 ključev, pri čemer se vsaka vrednost ugnezdenega objekta ali polja nadomesti
-   z označbo `{…N keys}` (pri polju je N njegova dolžina), oznaka
-   `_remaining_<N>_keys` pa šteje ključe, izpuščene po prvih 20. Skalarne vrednosti se
-   prekopirajo v celoti, zato se objekt z največ 20 ključi brez ugnezdenih vrednosti
-   zgolj znova zamakne — pomanjšani objekt pridobi znake in ostane nespremenjen.
-5. **`errorMessage`**: izhod, ki kjer koli in ne glede na velikost črk vsebuje `error:`,
-   `error ` (beseda, ki ji sledi presledek, kot v `no error found`), `[error]`,
-   `exception:`, `exception `, `[exception]` ali `traceback`, ohrani prvo vrstico,
-   naslednjih 10 vrstic in zadnje 3, vrstice med njimi pa nadomesti z oznako
-   `… [N frames elided] …`. Oznaka se prikaže samo, kadar prvi vrstici sledi več kot
-   13 vrstic, zato se izhod napake s 14 ali manj vrsticami ne skrajša (pri 12 ali 13
-   vrsticah zadnje 3 ponovijo že ohranjene vrstice).
+1. **`fileContent`** : vsebina 3 ali več vrstic, v katerih se vsaj ena vrstica, ne glede na začetni zamik, začne z `import `, `export `, `function `, `class `, `const `, `let `, `var ` ali `return ` (ključna beseda in presledek) ali z `if`, `for` ali `while` ki ji sledi `(` ali ` (`, ohrani svojih prvih 20 in zadnjih 5 vrstic, s prečrtanimi sredina označena.
+2. **`grepSearch`** : vsebina z vsaj eno vrstico oblike `<path>:<digits>:`, kjer besedilo pred prvim dvopičjem nima presledkov, hrani samo te vrstice, največ 30, ki jim sledi štetje morebitnih nadaljnjih ujemanj in seznam ujemajočih se datotek; vsaka druga vrstica je izpuščena. Ena taka vrstica zadostuje za sprožitev strategije, zato šteje tudi vrstica dnevnika, ki se začne s časovnim žigom, kot je `12:30:45`.
+3. **`shellOutput`** : izhod, ki vsebuje zaporedje ANSI CSI (`ESC[` nato številke ali podpičja in nato črko, kot pri barvnih kodah) ali `$` ki mu sledi presledek kjer koli v besedilu, izgubi ta zaporedja (drugi ubežniki, kot je `ESC[?25l` ali zaporedje naslovov okna OSC, se ohranijo) in obdrži svojih zadnjih 50 vrstic, pri čemer so zaporedne ponovljene vrstice strnjene. Ker se to preverjanje izvaja pred `json` in `errorMessage`, JSON ali izhod napake, ki vsebuje tak `$` nikoli ne doseže, ko je `shellOutput` vklopljen.
+4. **`json`** : obremenitev JSON z več kot 2000 znaki, ki se začne z `{` ali `[` (po izbirnem presledku) in razčlenjuje, je povzeto: matrika z več kot 7 elementi obdrži svojih prvih 5 in zadnja 2 elementa ter skupno število, objekt pa ohrani svojih prvih 20 ključev, pri čemer je vsak ugnezdeni predmet ali vrednost matrike nadomeščen z oznako mesta `{…N keys}` (za matriko je N njena dolžina) in a `_remaining_<N>_keys` marker, ki šteje ključe, ki so padli mimo prvih 20. Skalarne vrednosti se kopirajo cele, tako da je objekt z 20 ključi ali manj brez ugnezdenih vrednosti le ponovno zamaknjen — pomanjšan pridobi znake in ostane nespremenjen.
+5. **`errorMessage`** : izhod, ki kjer koli in v kateri koli veliki črki vsebuje `error:`, `error ` (beseda, ki ji sledi presledek, kot v `no error found`), `[error]`, `exception:`, `exception `, `[exception]` ali `traceback` ohrani svojo prvo vrstico, naslednjih 10 vrstic in zadnje 3, z oznako `… [N frames elided] …` namesto vrstic med njimi. Oznaka se prikaže le, če prvi vrstici sledi več kot 13 vrstic, tako da se izpis napake 14 vrstic ali manj ne skrajša (pri 12 ali 13 vrsticah se zadnje 3 ponavljajoče se vrstice že ohranijo).
 
-Ko se strategija ujema, se poznejše strategije ne preizkusijo, tudi če se z ujemajočo
-strategijo ne prihrani nič. Če ujemajoča strategija ne prihrani ocenjenih žetonov
-(dolžina ÷ 4, zaokroženo navzgor) — na primer kodi podobna datoteka s 25 ali manj
-vrsticami ali polje JSON z več kot 2.000 znaki in največ 7 elementi — agresivni
-mehanizem ohrani izvirni rezultat orodja: oba klicatelja (`compressAggressive()` in
-`compressAnthropicToolResultBlock()`) ohranita izvirnik, kadar je `saved` enak 0 ali
-manj, medtem ko `compressToolResult()` še vedno vrne izhod te strategije. Korak
-rezultata orodja ni zadnja beseda: rezervni povzemalnik mehanizma lahko še vedno
-skrajša sporočilo `tool` ali `function`, daljše od 8.192 znakov
-(`maxTokensPerMessage`, 2.048, pomnoženo s 4).
+Ko se strategija ujema, tudi tista, ki ne prihrani ničesar, se kasnejše strategije ne preizkušajo. Ko strategija ujemanja ne shrani nobenih ocenjenih žetonov (dolžina ÷ 4, zaokroženo navzgor) — na primer kodi podobna datoteka s 25 vrsticami ali manj, ali polje JSON z več kot 2000 znaki s 7 elementi ali manj — agresivni mehanizem ohrani prvotni rezultat orodja: oba klicatelja (`compressAggressive()` in `compressAnthropicToolResultBlock()`) ohranita izvirnik, ko je `saved` 0 ali manj, medtem ko je `compressToolResult()` sam še vedno vrne rezultat te strategije. Korak rezultata orodja ni zadnja beseda: nadomestni povzemalnik mehanizma lahko še vedno skrajša sporočilo `tool` ali `function` daljše od 8192 znakov (`maxTokensPerMessage`, 2048, krat 4).
 
 #### Kdaj uporabiti
 
-Stiskanje rezultatov orodij je 1. korak agresivnega mehanizma (`compressAggressive()` v
-`open-sse/services/compression/aggressive.ts`), zato se izvaja v agresivnem načinu in v
-koraku `aggressive` zloženega cevovoda. Stisne sporočila `tool` in `function` v obliki
-OpenAI ter besedilo znotraj blokov Anthropic `tool_result`. Vsaka strategija ima svoje
-stikalo pod `aggressive.toolStrategies`; vsa so privzeto vklopljena. Na nadzorni plošči
-so stikala v pogledu **Advanced** strani Caveman, ko je stiskanje vklopljeno in je
-privzeti način Aggressive.
+Stiskanje rezultatov orodja je 1. korak agresivnega motorja (`compressAggressive()` in `open-sse/services/compression/aggressive.ts`), zato deluje v agresivnem načinu in v koraku `aggressive` zloženega cevovoda. Stisne sporočila `tool` in `function` v obliki OpenAI in besedilo znotraj blokov Anthropic `tool_result`. Vsaka strategija ima svoje stikalo pod `aggressive.toolStrategies`, vse je privzeto vklopljeno. Na nadzorni plošči so stikala na strani Caveman** Napredno** pogled, medtem ko je stiskanje vklopljeno in je privzeti način agresiven.
 
 ### Zloženi cevovod
 
-Zloženi način izvaja **več mehanizmov zaporedoma** — običajno najprej RTK
-(60–90 % prihranka pri izhodu orodij), nato pa Caveman na preostalem besedilu
-(~46 % prihranka pri vhodu). Skupaj to pomeni **upravičeni razpon 78–95 %** (glejte
-Matematika prihrankov v predhodnem delu zgoraj): `1 - (1 - 0.60..0.90) × (1 - 0.46)`
-znaša v povprečju ≈89 %.
+Zažene se zloženi način** več motorjev zaporedoma** — običajno najprej RTK (60-90 % prihranka pri izpisu orodja), nato Caveman pri preostalem besedilu (~ 46 % prihranka pri vnosu). Sestavljeno, to je** 78–95 % primeren razpon** (glej zgornje matematike varčevanja navzgor): `1 - (1 - 0.60..0.90) × (1 - 0.46)` povprečje ≈ 89 %.
 
 #### Kako deluje
 
 ```
-Vhod (1000 žetonov)
-  → RTK (filter, ki upošteva ukaze) → 200 žetonov
-    → Caveman (odstranjevanje mašil) → 108 žetonov
-  → Izhod (108 žetonov, ~89 % prihranka)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
 #### Kdaj uporabiti
 
-Zloženi način uporabite za:
+Uporabi zložen način za:
 
-- Poteke dela z veliko uporabo orodij (agentsko programiranje, raziskovanje)
-- Stroškovno občutljivo paketno obdelavo
-- Primere, ko potrebujete največji možni prihranek žetonov
+- Poteki dela, obremenjeni z orodji (agentsko kodiranje, raziskave)
+- Stroškovno občutljiva paketna obdelava
+- Ko potrebujete maksimalen prihranek žetonov
 
-Zloženi cevovodi se konfigurirajo prek globalne nastavitve stiskanja `stackedPipeline`
-ali prek poimenovane kombinacije stiskanja, dodeljene kombinaciji usmerjanja (glejte
-Preglasitev za posamezno kombinacijo zgoraj) — ne pa prek `modePack` samodejne
-kombinacije (to polje samo na novo uteži izbiro modela samodejne kombinacije,
-`stacked` pa ni veljavno ime paketa).
+Zloženi cevovodi so konfigurirani z globalno nastavitvijo stiskanja `stackedPipeline` ali z imenovano kombinacijo stiskanja, ki je dodeljena kombinaciji usmerjanja (glejte Zgornja preglasitev posamezne kombinacije) — ne prek samodejne kombinacije `modePack` (to polje samo ponovno uteži izbiro modela samodejne kombinacije in `stacked` ni veljavno ime paketa).
 
 ---
 

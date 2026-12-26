@@ -5,29 +5,12 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/memory/` a `src/app/api/memory/`
-> **Posledná aktualizácia:** 2026-06-28 — v3.8.40 (predvolene vypnuté + dobehnutie kvantizácie int8)
 
-OmniRoute poskytuje trvalú konverzačnú pamäť viazanú na kľúč API (a
-voliteľne na ID relácie). Spomienky sa automaticky extrahujú z odpovedí LLM
-pomocou jednoduchého porovnávania vzorov regulárnych výrazov a opätovne sa vkladajú do následných
-požiadaviek ako úvodná systémová správa (alebo prvá používateľská správa pri poskytovateľoch, ktorí
-odmietajú systémovú rolu).
+OmniRoute poskytuje trvalú konverzačnú pamäť kľúčovanú kľúčom API (a voliteľne ID relácie). Spomienky sa extrahujú automaticky z odpovedí LLM prostredníctvom ľahkého porovnávania vzorov regulárnych výrazov a vkladajú sa späť do nasledujúcich požiadaviek ako hlavná systémová správa (alebo prvá používateľská správa pre poskytovateľov, ktorí odmietajú systémovú rolu).
 
-> **Pamäť je predvolene VYPNUTÁ (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled` je
-> teraz `false` (`src/lib/memory/settings.ts`). Zapnutie pamäte vloží až
-> `maxTokens` (~2k) získaného kontextu do **každej** chatovej požiadavky, čo je
-> spoplatnené — ide o neočakávaný náklad pri nových inštaláciách a pre klientov, ktorí spravujú
-> vlastný kontext. Zapnite ju explicitne v časti **Nastavenia → Pamäť** (karta
-> `MemorySkillsTab` pri zapnutej pamäti zobrazuje upozornenie na náklady za tokeny).
-> Klient môže pamäť pre jednu požiadavku vypnúť pomocou hlavičky požiadavky
-> `x-omniroute-no-memory` (`true`/`1`/`yes`) — pozrite si tabuľku hlavičiek požiadaviek v
-> [API_REFERENCE.md](../reference/API_REFERENCE.md). Požiadavka bez pamäte nastaví
-> `memoryOwnerId = null`, čím sa pre danú požiadavku vypne **aj** vkladanie pamäte,
-> **aj** vkladanie zručností (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **Predvolene je pamäť OFF (v3.8.30 +).** `DEFAULT_MEMORY_SETTINGS.enabled` je teraz `false` (`src/lib/memory/settings.ts`). Povolenie pamäte vloží do `maxTokens` (~ 2k) načítaného kontextu** každý** žiadosť o rozhovor, ktorá je účtovaná — za prekvapivé náklady na nové inštalácie a pre klientov, ktorí si spravujú svoj vlastný kontext. Prihláste sa explicitne pod** Nastavenia → Memory** ( `MemorySkillsTab` zobrazuje upozornenie na cenu tokenu, keď je povolená pamäť). Klient môže odhlásiť jednu požiadavku pomocou hlavičky požiadavky `x-omniroute-no-memory` (`true`/`1`/`yes`) — pozrite si tabuľku hlavičiek požiadaviek v [API_REFERENCE.md](../reference/API_REFERENCE.md). Požiadavka bez pamäte nastaví `memoryOwnerId = null`, ktorá sa deaktivuje** oboje** injekcia pamäte a zručností pre túto požiadavku (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Pamäť má **rozsah podľa kľúča API**, nie podľa používateľa — každá požiadavka overená
-rovnakým kľúčom API zdieľa rovnaký fond pamäte, s voliteľným ďalším
-vymedzením rozsahu podľa `sessionId`.
+Pamäť je** rozsah podľa kľúča API** , nie na používateľa — každá požiadavka overená rovnakým kľúčom API zdieľa rovnakú pamäťovú oblasť s voliteľným ďalším rozsahom pomocou `sessionId`.
 
 ## Architektúra
 
@@ -164,29 +147,36 @@ Tabuľka `memory_vec_meta` (migrácia `083_memory_vec.sql`) uchováva:
 
 ## Rozšírenie nastavení
 
-V `MemorySettingsExtended` v súbore `src/shared/schemas/memory.ts` je dostupných deväť polí pre embeddingy a vektory, ktoré sa ukladajú prostredníctvom `src/lib/db/settings.ts`:
+V `MemorySettingsExtended` v súbore `src/shared/schemas/memory.ts` je k dispozícii deväť polí pre embeddingy a vektory, ktoré sa ukladajú prostredníctvom `src/lib/db/settings.ts`:
 
-| Pole                     | Typ                                                | Predvolená hodnota | Popis                                                                       |
-| ------------------------ | -------------------------------------------------- | ------------------ | --------------------------------------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`           | Ktorý zdroj embeddingov sa má použiť                                        |
-| `embeddingProviderModel` | `string \| null`                                   | `null`             | Poskytovateľ/model vo formáte `provider/model`                              |
-| `customBaseUrl`          | `string \| null`                                   | `null`             | Základná URL koncového bodu kompatibilného s OpenAI, určeného iba pre pamäť |
-| `customModelId`          | `string \| null`                                   | `null`             | ID modelu odosielané vlastnému koncovému bodu                               |
-| `transformersEnabled`    | `boolean`                                          | `false`            | Voliteľné zapnutie Transformers.js (MiniLM, ~400MB)                         |
-| `staticEnabled`          | `boolean`                                          | `false`            | Voliteľné zapnutie lokálneho statického modelu potion-base-8M               |
-| `rerankEnabled`          | `boolean`                                          | `false`            | Zapnutie kroku opätovného zoradenia (pridáva +200-500ms/požiadavku)         |
-| `rerankProviderModel`    | `string \| null`                                   | `null`             | Poskytovateľ/model opätovného zoradenia vo formáte `provider/model`         |
+| Pole                     | Typ                                                | Predvolené | Popis                                                                        |
+| ------------------------ | -------------------------------------------------- | ---------- | ---------------------------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`   | Ktorý zdroj embeddingov sa má použiť                                         |
+| `embeddingProviderModel` | `string \| null`                                   | `null`     | Poskytovateľ/model vo formáte `provider/model`                               |
+| `customBaseUrl`          | `string \| null`                                   | `null`     | Základná URL koncového bodu kompatibilného s OpenAI, určeného iba pre Memory |
+| `customModelId`          | `string \| null`                                   | `null`     | ID modelu odosielané vlastnému koncovému bodu                                |
+| `transformersEnabled`    | `boolean`                                          | `false`    | Voliteľná aktivácia Transformers.js (MiniLM, ~400 MB)                        |
+| `staticEnabled`          | `boolean`                                          | `false`    | Voliteľná aktivácia lokálneho statického modelu potion-base-8M               |
+| `rerankEnabled`          | `boolean`                                          | `false`    | Aktivácia kroku opätovného zoradenia (pridáva +200 – 500 ms/požiadavku)      |
+| `rerankProviderModel`    | `string \| null`                                   | `null`     | Poskytovateľ/model opätovného zoradenia vo formáte `provider/model`          |
 
-`rerankProviderModel` sa rozpoznáva prostredníctvom `POST /v1/rerank` (volaného cez loopback), takže akceptuje všetko, čo akceptuje táto trasa: vybraný cloudový model opätovného zoradenia (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) alebo uzol poskytovateľa kompatibilný s OpenAI vo formáte `<node-prefix>/<model>` (napr. `skilled-mini/bge-reranker-v2-m3` pre server TEI/Infinity). Uzly loopback sú oprávnené vždy; uzol na inom hostiteľovi (LAN, Tailscale) navyše vyžaduje príznak funkcie `RERANK_REMOTE_PROVIDER_NODES` a musí spĺňať pravidlá pre odchádzajúce URL poskytovateľa — pozrite si [Príznaky funkcií](../reference/FEATURE_FLAGS.md). Selektor na ovládacom paneli uvádza vybraných poskytovateľov spolu s lokálnymi uzlami; ľubovoľný platný reťazec `provider/model` možno nastaviť priamo prostredníctvom `PUT /api/settings/memory`.
-| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Ktoré vektorové úložisko sa má použiť |
+`rerankProviderModel` sa vyhodnocuje prostredníctvom `POST /v1/rerank` (volaného cez loopback), takže akceptuje všetko, čo akceptuje táto trasa: vybraný cloudový model opätovného zoradenia (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) alebo uzol poskytovateľa kompatibilného s OpenAI vo formáte `<node-prefix>/<model>` (napr. `skilled-mini/bge-reranker-v2-m3` pre server TEI/Infinity). Uzly loopback a názvy hostiteľov uvedené v `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (napr. názov služby Docker/Compose) sú vždy povolené; uzol na inom hostiteľovi (LAN, Tailscale) navyše vyžaduje príznak funkcie `RERANK_REMOTE_PROVIDER_NODES` a musí spĺňať pravidlá pre odchádzajúce URL poskytovateľa — pozrite si [Príznaky funkcií](../reference/FEATURE_FLAGS.md). Selektor na dashboarde uvádza vybraných poskytovateľov a lokálne uzly; ľubovoľný platný reťazec `provider/model` možno nastaviť priamo prostredníctvom `PUT /api/settings/memory`.
+| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Ktorý vektorový backend sa má použiť |
 
 Tieto nastavenia sú sprístupnené prostredníctvom `GET /PUT /api/settings/memory` (schéma `MemorySettingsExtendedSchema`).
 
-Pre zdroj `remote` akceptuje Memory aj voliteľné nastavenia `customBaseUrl` a `customModelId`. Spoločne vyberajú koncový bod `/embeddings` a model kompatibilné s OpenAI bez zmeny globálneho registra embeddingov. Koncový bod sa pred použitím normalizuje a kontroluje podľa pravidiel pre odchádzajúce URL poskytovateľa: vyžaduje sa HTTP(S), vložené prihlasovacie údaje a reťazce dopytu sa odmietajú a adresy cloudových metadát zostávajú zablokované. Prázdne hodnoty zachovajú vybraného poskytovateľa z registra. Chyby vracané ovládaciemu panelu sa sanitizujú a prihlasovacie údaje koncového bodu sa nikdy nezaznamenávajú do protokolov.
+Pre zdroj `remote` akceptuje Memory aj voliteľné nastavenia `customBaseUrl` a
+`customModelId`. Spoločne vyberajú koncový bod `/embeddings` kompatibilný s OpenAI
+a model bez zmeny globálneho registra embeddingov. Koncový bod sa pred použitím
+normalizuje a kontroluje podľa pravidiel pre odchádzajúce URL poskytovateľa: vyžaduje
+sa HTTP(S), vložené prihlasovacie údaje a reťazce dopytu sa odmietajú a adresy
+cloudových metadát zostávajú blokované. Prázdne hodnoty zachovajú vybraného
+poskytovateľa z registra. Chyby vrátené dashboardu sú sanitizované a prihlasovacie
+údaje koncového bodu sa nikdy nezaznamenávajú do protokolov.
 
-> **TODO (D20):** Rozsah `global` (zdieľanie pamätí medzi všetkými kľúčmi API) nie je
-> v tomto vydaní implementovaný. Vyžaduje zmeny schémy a globálnu cestu
-> načítania. Evidujte samostatne.
+> **TODO (D20):** Rozsah `global` (zdieľanie spomienok medzi všetkými kľúčmi API)
+> nie je v tomto vydaní implementovaný. Vyžaduje zmeny schémy a globálnu cestu
+> načítavania. Sledujte ho samostatne.
 
 ## Vrstvy úložiska
 
@@ -378,24 +368,17 @@ fakty bez ich uloženia.
 `estimateTokens` sa exportuje a používa pri načítaní, sumarizácii a v nástroji MCP
 `omniroute_memory_search`.
 
-## Vkladanie (`injection.ts`)
+## injekcia (`injection.ts`)
 
 `injectMemory(request, memories, provider)`:
 
-1. Spojí obsah všetkých pamätí do jedného reťazca `Memory context: …`.
+1. Spája všetok obsah pamäte do jedného reťazca `Memory context: …`.
 2. Vyberie stratégiu podľa názvu poskytovateľa:
-   - **Systémová správa** (predvolené pre OpenAI, Anthropic, Gemini, …) — vloží
-     `{role: "system", content: memoryText}` pred všetky existujúce systémové
-     správy, takže systémové pokyny používateľa majú naďalej prednosť.
-   - **Používateľská správa** (záložná možnosť) — pre poskytovateľov v
-     `PROVIDERS_WITHOUT_SYSTEM_MESSAGE`: `o1`, `o1-mini`, `o1-preview`,
-     `glm`, `glmt`, `glm-cn`, `zai`, `qianfan`. Títo odmietajú systémovú rolu,
-     inak by vrátili stav 400 (pozri problém č. 1701 pre GLM/Zhipu).
+   - **Systémová správa** (predvolené pre OpenAI, Anthropic, Gemini, ...) — pridáva `{role: "system", content: memoryText}` pred akékoľvek existujúce systémové správy, takže systémové výzvy používateľov majú stále prednosť.
+   - **Správa používateľa** (záložný) — pre poskytovateľov v `PROVIDERS_WITHOUT_SYSTEM_MESSAGE`: `o1`, `o1-mini`, `o1-preview`, `glm`, `glmt`, `glm-cn`, `zai`, `qianfan`. Tieto odmietajú systémovú rolu a inak by 400 (porovnaj problém #1701 pre GLM/Zhipu).
 3. Zaznamená počet, stratégiu a model pod `memory.injection.injected`.
 
-`providerSupportsSystemMessage(provider)` sa exportuje pre volajúcich, ktorí
-potrebujú vykonávať vlastné rozhodnutia o smerovaní. Neznámi poskytovatelia majú
-z bezpečnostných dôvodov predvolenú hodnotu `true` (systémová rola je povolená).
+`providerSupportsSystemMessage(provider)` sa exportuje pre volajúcich, ktorí sa musia rozhodnúť o smerovaní sami. Neznámi poskytovatelia predvolene používajú `true` (povolená systémová rola) kvôli bezpečnosti.
 
 ## Nastavenia (`settings.ts`)
 
@@ -705,22 +688,22 @@ Benchmark na typickom 4-jadrovom serveri x86 (texty s približne 100 tokenmi):
 
 ---
 
-## Vzory extrakcie faktov (v3.8.16+)
+## Vzory extrakcie faktov (v3.8.16 +)
 
-Modul `extraction.ts` (`src/lib/memory/extraction.ts`) používa **porovnávanie pomocou regulárnych výrazov** na extrakciu štruktúrovaných faktov zo správ konverzácie. Pochopenie týchto vzorov vám pomôže vyladiť kvalitu extrakcie pre váš prípad použitia.
+Používa modul `extraction.ts` (`src/lib/memory/extraction.ts`).** zhoda regulárnych vzorov** extrahovať štruktúrované fakty z konverzačných správ. Pochopenie týchto vzorov vám pomôže vyladiť kvalitu extrakcie pre váš prípad použitia.
 
 ### Predvolené kategórie vzorov
 
-| Kategória           | Príklad vzoru                                                 | Zachytáva                            |
-| ------------------- | ------------------------------------------------------------- | ------------------------------------ |
-| PREFERENCE_PATTERNS | `"Preferujem <X>"`, `"Mám rád <X>"`, `"Neznášam <X>"`         | Preferencie používateľa              |
-| DECISION_PATTERNS   | `"Použijem <X>"`, `"Rozhodol som sa <X>"`, `"Vybral som <X>"` | Rozhodnutia používateľa (epizodické) |
-| PATTERN_PATTERNS    | `"Zvyčajne <X>"`, `"Vždy <X>"`, `"Nikdy <X>"`                 | Trvalé vzorce správania              |
+| Kategória           | Príklad vzoru                                               | Zachytáva                             |
+| ------------------- | ----------------------------------------------------------- | ------------------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Užívateľské preferencie               |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Rozhodnutia používateľov (epizodické) |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Pretrvávajúce vzorce správania        |
 
 ### Príklady vzorov (zjednodušené)
 
 ```ts
-// Zo súboru src/lib/memory/extraction.ts
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -737,32 +720,24 @@ const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\
 
 Keď používateľ povie:
 
-> "Preferujem TypeScript. Pre tento projekt použijem Postgres. Pred odoslaním zmien vždy vykonám commit. Nemám rád Python."
-> Extrakcia vytvorí 4 pamäťové záznamy:
+> "Dávam prednosť TypeScript. Pre tento projekt použijem Postgres. Pred tlačou sa vždy zaviažem. Nemám rád Python." Extrakcia vytvára 4 pamäte:
 >
-> | Kľúč                                 | Kategória   | Typ        | Obsah                         |
-> | ------------------------------------ | ----------- | ---------- | ----------------------------- |
-> | `preference:typescript`              | preferencia | faktický   | "TypeScript"                  |
-> | `decision:postgres_for_this_project` | rozhodnutie | epizodický | "Postgres pre tento projekt"  |
-> | `pattern:commit_before_pushing`      | vzor        | faktický   | "commit pred odoslaním zmien" |
-> | `preference:python`                  | preferencia | faktický   | "Python"                      |
+> | Kľúč | Kategória | Typ | Obsah | | ------------------------------------ | ----------- | -------- | ------------------ | | `preference:typescript` | faktická | " | "TypeScript| | `decision:postgres_for_this_project` rozhodnutie | epizodické | " | pre tento projekt" | | `pattern:commit_before_pushing` | vzor | faktické | "zaviazať sa pred tlačením" | | `preference:python` | | preferencie | " |Postgres
 
-### Limity extrakcie
+### Limity ťažby
 
-Aby sa zabránilo nekontrolovanej extrakcii, platia nasledujúce limity:
+Aby sa predišlo únikovej extrakcii, platia nasledujúce limity:
 
-| Minimálna dĺžka obsahu | 3 znaky |
+| Min. dĺžka obsahu | 3 znaky |
 | Maximálna dĺžka obsahu | 500 znakov |
 
-### Kedy vypnúť extrakciu
+### Kedy zakázať extrakciu
 
-Extrakcia sa spúšťa automaticky vždy, keď je povolená pamäť; neexistuje samostatný
-prepínač iba pre extrakciu. Ak ju chcete vypnúť, úplne zakážte pamäť (`enabled: false`
-prostredníctvom `PUT /api/settings/memory`). Zvážte to v nasledujúcich prípadoch:
+Extrakcia sa spustí automaticky vždy, keď je povolená pamäť; neexistuje žiadny samostatný prepínač iba na extrakciu. Ak ju chcete vypnúť, úplne vypnite pamäť (`enabled: false` cez `PUT /api/settings/memory`). Zvážte to, keď:
 
-- Máte veľký objem správ a náklady na extrakciu nie sú zanedbateľné
-- Vaše konverzácie sú prevažne dočasné (chat, ladenie) a nemajú dlhodobú hodnotu
-- Kontext už zachytávate pomocou vlastných pluginov
+- Máte veľký objem správ a náklady na extrakciu nie sú triviálne
+- Vaše konverzácie sú väčšinou prechodné (chat, ladenie) bez dlhodobej hodnoty
+- Kontext už zachytávate pomocou vlastných doplnkov
 
 ---
 
@@ -902,7 +877,7 @@ hodnote (`false`).
 > **Zdroj pravdy:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
 > **Testy:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-Vzor poskytovateľa MemoryBackend zavádza nad existujúcim pamäťovým jadrom **vrstvu abstrakcie s vymeniteľnými backendmi**. Namiesto väzby na jedinú implementáciu úložiska teraz pamäťový systém podporuje viacero backendov (SQLite, Obsidian, Notion, vlastné HTTP backendy) s konfigurovateľným smerovaním na primárny a záložné backendy.
+Vzor poskytovateľa MemoryBackend zavádza nad existujúcim pamäťovým jadrom **vymeniteľnú abstrakčnú vrstvu backendu**. Namiesto väzby na jedinú implementáciu úložiska teraz pamäťový systém podporuje viacero backendov (SQLite, Obsidian, Notion, vlastné HTTP backendy) s konfigurovateľným smerovaním na primárny a záložné backendy.
 
 ### Architektúra
 
@@ -914,18 +889,18 @@ Vzor poskytovateľa MemoryBackend zavádza nad existujúcim pamäťovým jadrom 
                        │
 ┌──────────────────────▼───────────────────────────────────┐
 │                   MemoryManager                           │
-│       Koordinátor typu singleton (manager.ts)             │
+│        Koordinátor typu singleton (manager.ts)            │
 │                                                          │
 │  Primárny ──► Backend A  (napr. SQLite)                  │
 │  Záložný  ──► Backend B  (napr. Obsidian)                │
-│              Backend C  (napr. Notion cez GenericBackend) │
+│               Backend C  (napr. Notion cez GenericBackend)│
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
         ▼              ▼              ▼
 ┌────────────┐ ┌────────────┐ ┌──────────────────┐
 │ SQLite     │ │ Obsidian   │ │ GenericMemory    │
-│ backend    │ │ backend    │ │ backend (HTTP)   │
+│ Backend    │ │ Backend    │ │ Backend (HTTP)   │
 └────────────┘ └────────────┘ └──────────────────┘
 ```
 
@@ -961,41 +936,41 @@ interface MemoryBackend {
 
 Koordinátor typu singleton, ktorý:
 
-- **Registruje** backendy prostredníctvom `register(backend)` — volá sa pri spustení zo súboru `index.ts`
+- **Registruje** backendy prostredníctvom `register(backend)` — volá sa pri spustení z `index.ts`
 - **Konfiguruje** primárny a záložné backendy prostredníctvom `configure(primary, fallbacks)`
-- **Smeruje** operácie CRUD a vyhľadávanie na primárny backend, pričom pri zlyhaní používa reťaz záložných backendov
-- **Kontroluje stav** všetkých backendov v pravidelných intervaloch
+- **Smeruje** operácie CRUD a vyhľadávanie na primárny backend, pričom pri zlyhaní použije reťazec záložných backendov
+- Pravidelne vykonáva **kontroly stavu** všetkých backendov
 
 **Správanie záložných backendov:**
 
-| Operácia | Primárny                  | Záložné                         |
-| -------- | ------------------------- | ------------------------------- |
-| `create` | ✅ Iba primárny           | ❌                              |
-| `get`    | ✅ Najprv skúsiť primárny | ✅ Záložný, ak je výsledok null |
-| `update` | ✅ Iba primárny           | ✅ Asynchrónna synchronizácia   |
-| `delete` | ✅ Iba primárny           | ✅ Asynchrónna synchronizácia   |
-| `list`   | ✅ Iba primárny           | ❌                              |
-| `search` | ✅ Najprv primárny        | ✅ Záložný pri chybe            |
+| Operácia | Primárny                 | Záložné                         |
+| -------- | ------------------------ | ------------------------------- |
+| `create` | ✅ Iba primárny          | ❌                              |
+| `get`    | ✅ Najprv skúsi primárny | ✅ Záložný, ak je výsledok null |
+| `update` | ✅ Iba primárny          | ✅ Asynchrónna synchronizácia   |
+| `delete` | ✅ Iba primárny          | ✅ Asynchrónna synchronizácia   |
+| `list`   | ✅ Iba primárny          | ❌                              |
+| `search` | ✅ Najprv primárny       | ✅ Záložný pri chybe            |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
-Všeobecný HTTP konektor, ktorý prispôsobí ľubovoľné REST API na MemoryBackend. Je užitočný pre:
+Všeobecný HTTP konektor, ktorý prispôsobí ľubovoľné REST API na rozhranie MemoryBackend. Je užitočný pre:
 
-- **Notion** — pripojenie prostredníctvom Notion API
-- **Obsidian** — pripojenie prostredníctvom Obsidian Local REST API
+- **Notion** — pripojenie cez Notion API
+- **Obsidian** — pripojenie cez Obsidian Local REST API
 - **Vlastné backendy** — ľubovoľná služba, ktorá poskytuje RESTful API pre pamäť
 
 **Konfigurácia:**
 
 ```typescript
 interface GenericBackendConfig {
-  baseUrl: string;           // Základná URL adresa backendového API
+  baseUrl: string;           // Základná URL adresa API backendu
   apiKey?: string;           // Token Bearer na autentifikáciu
-  headers?: Record<string, string>;  // Vlastné HTTP hlavičky
-  timeout?: number;          // Časový limit požiadavky (predvolene: 30000ms)
-  backendType?: string;      // Na zaznamenávanie do denníka
+  headers?: Record<string, string>;  // Vlastné hlavičky HTTP
+  timeout?: number;          // Časový limit požiadavky (predvolené: 30000ms)
+  backendType?: string;      // Na protokolovanie
 
-  // Prepísania koncových bodov (predvolené hodnoty používajú konvencie REST)
+  // Prepísanie koncových bodov (predvolené hodnoty používajú konvencie REST)
   endpoints?: {
     search?: string;   // predvolené: "/memories/search"
     create?: string;   // predvolené: "/memories"
@@ -1006,7 +981,7 @@ interface GenericBackendConfig {
     health?: string;   // predvolené: "/health"
   };
 
-  // Mapovania názvov parametrov dotazu
+  // Mapovania názvov parametrov dopytu
   queryParams?: {
     query?/apiKeyId?/limit?/offset?/strategy?/maxTokens?/type?/sessionId?/orderBy?/orderDir?/options?
   };
@@ -1029,7 +1004,7 @@ createKnownBackend("notion"); // → GenericMemoryBackend smerujúci na api.noti
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
-Predvolený primárny backend. Zapuzdruje existujúce úložisko pamäte založené na SQLite pomocou `src/lib/memory/store.ts`. Automaticky sa registruje pri spustení.
+Predvolený primárny backend. Obaľuje existujúce pamäťové úložisko založené na SQLite pomocou `src/lib/memory/store.ts`. Pri spustení sa automaticky zaregistruje.
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
@@ -1038,39 +1013,99 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-Zapuzdruje existujúcu integráciu Obsidian (`src/lib/memory/obsidianBackend.ts`). Pripája sa k trezoru Obsidian prostredníctvom lokálneho REST API Obsidian.
+Obaľuje existujúcu integráciu Obsidian (`src/lib/memory/obsidianBackend.ts`). Pripája sa k trezoru Obsidian prostredníctvom Obsidian Local REST API.
+
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
+
+Adaptér pre lokálny worker [claude-mem](https://github.com/thedotmack/claude-mem) — pamäťový doplnok pre
+Claude Code / Codex / Cursor, ktorý zaznamenáva programátorské relácie ako „pozorovania“.
+Po jeho zaregistrovaní môžu REST trasy `/api/memory` a vyhľadávanie v pamäti A2A čítať a zapisovať
+do rovnakého úložiska, ktoré napĺňajú hooky claude-mem.
+
+Worker sa viaže iba na loopback rozhranie, ktoré ochrana SSRF v `GenericMemoryBackend` zámerne odmieta.
+Tento adaptér túto ochranu neuvoľňuje: hostiteľ je napevno nastavený na `127.0.0.1` a konfiguračná
+schéma (`ClaudeMemBackendConfigSchema`, `.strict()`) akceptuje iba:
+
+| Kľúč        | Typ    | Predvolené | Poznámky                                                                                                                          |
+| ----------- | ------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | number | —          | Povinné, 1024–65535. Port workera claude-mem z jeho súboru nastavení (predvolene `37700 + uid % 100`).                            |
+| `project`   | string | —          | Projekt claude-mem, ktorý sa má použiť. Ak nie je nastavený → každý kľúč API OmniRoute sa mapuje na vlastný projekt (`apiKeyId`). |
+| `timeoutMs` | number | `5000`     | Časový limit každej požiadavky, 100–30000.                                                                                        |
+
+Povoľte ho prostredníctvom `PUT /api/settings/memory` a reštartujte OmniRoute (backendy sa registrujú
+iba raz, v `initMemoryBackends()`):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+Ak z neho chcete urobiť úložisko pre REST API, použite namiesto toho `"primaryBackend": "claude-mem"`. Neplatná
+konfigurácia sa zaznamená do protokolu (`claude-mem.backend.invalid_config`) a preskočí, takže SQLite zostane primárnym backendom.
+
+Mapovanie a obmedzenia:
+
+- ID majú formát `claude-mem:<observationId>`; operácie `get`/`delete` ignorujú ID iných backendov bez
+  sieťového volania.
+- `create` → `POST /api/memory/save`; polia OmniRoute (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) sa prenášajú v `metadata.omniroute` systému claude-mem a pri čítaní sa spätne obnovia.
+- `search` → `GET /api/search?format=json&type=observations`, skrátené podľa `maxTokens`
+  (počet znakov / 4). `list` → stránkovaný koncový bod workera pre pozorovania (`total` je dolná hranica — worker
+  vracia `hasMore`, nie počet).
+- Pozorovania zachytené hookmi sa mapujú takto: `discovery` → `factual`, `decision` → `procedural` a
+  `bugfix`/`feature`/`refactor`/`change` → `episodic`.
+- **Bez aktualizácií** (`update()` vracia `false`; pozorovania sú nemenné) a **bez TTL**
+  (`expiresAt` sa ignoruje). claude-mem odstraňuje duplicity pri identických uloženiach namiesto vykonania upsertu podľa `key`.
+- Vkladanie do promptu (`retrieval.ts`) a nástroje MCP `omniroute_memory_*` stále čítajú SQLite
+  priamo — neprechádzajú cez `memoryManager`, takže tento backend im neposkytuje údaje.
+
+**Smerovanie vlastných volaní LLM systému claude-mem cez OmniRoute.** claude-mem komprimuje pozorovania
+pomocou LLM (predvolene Claude Agent SDK). Jeho poskytovateľ `openai-compatible` môže namiesto toho smerovať
+na OmniRoute a využívať kombinovaný záložný mechanizmus a sledovanie nákladov. V `~/.claude-mem/settings.json`:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<kľúč API OmniRoute>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<model alebo kombinácia OmniRoute>"
+}
+```
 
 ### Nastavenia
 
-Nastavenia backendu pamäte sú uložené v tabuľke nastavení aplikácie a spravované prostredníctvom `src/lib/memory/settings.ts`:
+Nastavenia backendu pamäte sú uložené v tabuľke nastavení aplikácie a spravujú sa prostredníctvom `src/lib/memory/settings.ts`:
 
-| Nastavenie             | Kľúč prostredia/konfigurácie | Predvolená hodnota | Popis                                           |
-| ---------------------- | ---------------------------- | ------------------ | ----------------------------------------------- |
-| Primárny backend       | `memoryPrimaryBackend`       | `"sqlite"`         | ID primárneho backendu                          |
-| Záložné backendy       | `memoryFallbackBackends`     | `[]`               | Zoradené ID záložných backendov                 |
-| Konfigurácie backendov | `memoryBackendConfigs`       | `{}`               | Prepísania konfigurácie pre jednotlivé backendy |
+| Nastavenie             | Kľúč prostredia/konfigurácie | Predvolené | Popis                               |
+| ---------------------- | ---------------------------- | ---------- | ----------------------------------- |
+| Primárny backend       | `memoryPrimaryBackend`       | `"sqlite"` | ID primárneho backendu              |
+| Záložné backendy       | `memoryFallbackBackends`     | `[]`       | Zoradené ID záložných backendov     |
+| Konfigurácie backendov | `memoryBackendConfigs`       | `{}`       | Individuálne konfigurácie backendov |
 
-Nastavenia sa normalizujú prostredníctvom `normalizeMemorySettings()` a ukladajú do vyrovnávacej pamäte v `getMemorySettings()`.
+Nastavenia sa normalizujú prostredníctvom `normalizeMemorySettings()` a ukladajú sa do vyrovnávacej pamäte v `getMemorySettings()`.
 
-### Priebeh inicializácie
+### Tok inicializácie
 
 ```
 Spustenie aplikácie
-  → importy index.ts (vedľajší účinok): zaregistrujú SQLiteBackend
-  → initMemoryBackends() volaná zo životného cyklu aplikácie:
-      1. Načítať nastavenia (getMemorySettings)
-      2. Nakonfigurovať primárny + záložné backendy
-      3. Inicializovať všetky backendy (kontrola stavu)
+  → importy index.ts (vedľajší účinok): registrácia SQLiteBackend
+  → initMemoryBackends() volané zo životného cyklu aplikácie:
+      1. Načítanie nastavení (getMemorySettings)
+      1b. Registrácia voliteľných backendov prítomných v backendConfigs (claude-mem)
+      2. Konfigurácia primárneho a záložných backendov
+      3. Inicializácia všetkých backendov (kontrola stavu)
       4. Pripravené na požiadavky
 ```
 
 ### Pridanie nového backendu
 
 1. **Implementujte rozhranie `MemoryBackend`** v `src/lib/memory/<name>Backend.ts`
-2. **Exportujte** z `src/lib/memory/index.ts`
-3. **Zaregistrujte** pomocou `memoryManager.register(yourBackend)` pri spustení
-4. **Nakonfigurujte** prostredníctvom nastavení: nastavte `memoryPrimaryBackend` na ID svojho backendu
-5. **Otestujte** podľa `src/lib/memory/__tests__/generic-backend.test.ts`
+2. **Exportujte ho** zo súboru `src/lib/memory/index.ts`
+3. **Zaregistrujte ho** pomocou `memoryManager.register(yourBackend)` pri spustení
+4. **Nakonfigurujte ho** prostredníctvom nastavení: nastavte `memoryPrimaryBackend` na ID svojho backendu
+5. **Otestujte ho** podľa `src/lib/memory/__tests__/generic-backend.test.ts`
 
 #### Príklad: Backend Brain
 
@@ -1104,12 +1139,12 @@ Očakávaný výstup: **35 testov, všetky úspešné**, ktoré pokrývajú:
 - Kontrola stavu (4) — úspech, zlyhanie 500, chyba siete, latencia
 - Inicializácia (2) — úspech, zlyhanie
 - Vytvorenie (2) — predvolený koncový bod, vlastný koncový bod
-- Získanie (4) — úspech, 404 → null, vyvolanie výnimky pri inom kóde ako 404, vlastné parametre cesty
+- Získanie (4) — úspech, 404 → null, iný stav než 404 vyvolá výnimku, vlastné parametre cesty
 - Aktualizácia (2) — úspech, 404 → false
 - Odstránenie (2) — úspech, 404 → false
-- Výpis (2) — parametre dotazu, vlastné názvy parametrov
-- Vyhľadávanie (3) — parametre dotazu, vlastný koncový bod, serializácia možností
-- Autentifikačné hlavičky (2) — token Bearer, vlastné hlavičky
+- Výpis (2) — parametre požiadavky, vlastné názvy parametrov
+- Vyhľadávanie (3) — parametre požiadavky, vlastný koncový bod, serializácia možností
+- Autorizačné hlavičky (2) — token Bearer, vlastné hlavičky
 - Továreň (1)
 
 #### Kontrola typov
@@ -1118,4 +1153,4 @@ Očakávaný výstup: **35 testov, všetky úspešné**, ktoré pokrývajú:
 npm run typecheck:core
 ```
 
-Očakáva sa: **0 chýb**.
+Očakávané: **0 chýb**.

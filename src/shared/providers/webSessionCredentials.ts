@@ -1,4 +1,5 @@
-import { WEB_COOKIE_PROVIDERS } from "@/shared/constants/providers";
+import { WEB_COOKIE_PROVIDERS, resolveProviderId } from "@/shared/constants/providers";
+import { findWordPressLoggedInEntry } from "@omniroute/open-sse/utils/wordpressSessionKey.ts";
 
 export type WebSessionCredentialRequirement =
   | {
@@ -57,20 +58,6 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
     acceptsFullCookieHeader: true,
     storageKeys: ["cookie"],
   },
-  "tencent-aistudio-web": {
-    kind: "cookie",
-    credentialName: "Cookie header (full)",
-    placeholder: "paste the full Cookie header from aistudio.tencent.ai",
-    acceptsFullCookieHeader: true,
-    storageKeys: ["cookie"],
-  },
-  "tinycms-web": {
-    kind: "token",
-    credentialName: "app-config-uuid",
-    placeholder: "R...",
-    acceptsFullCookieHeader: false,
-    storageKeys: ["apiKey", "token", "uuid", "app-config-uuid"],
-  },
   "grok-web": {
     kind: "cookie",
     credentialName: "sso + sso-rw",
@@ -105,10 +92,17 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   },
   "perplexity-web": {
     kind: "cookie",
-    credentialName: "__Secure-next-auth.session-token",
-    placeholder: "__Secure-next-auth.session-token=...",
+    credentialName:
+      "__Secure-pplx.session.<UUID> and pplx.session-id (legacy: __Secure-next-auth.session-token)",
+    placeholder: "__Secure-pplx.session.<UUID>=...; pplx.session-id=...",
     acceptsFullCookieHeader: true,
-    storageKeys: ["cookie", "sessionToken", "session-token", "__Secure-next-auth.session-token"],
+    storageKeys: [
+      "cookie",
+      "sessionToken",
+      "session-token",
+      "pplx.session-id",
+      "__Secure-next-auth.session-token",
+    ],
   },
   hyperagent: {
     kind: "cookie",
@@ -153,9 +147,18 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
   "deepseek-web": {
     kind: "token",
     credentialName: "userToken",
-    placeholder: "userToken=... or paste raw userToken",
+    placeholder: 'Paste userToken from Local Storage (raw value or {"value":"…"} JSON)',
     acceptsFullCookieHeader: false,
     storageKeys: ["token", "userToken"],
+    hintKey: "deepseekWebCredentialHint",
+    hintFallback:
+      'Copy the "userToken" value from chat.deepseek.com Local Storage (raw value or the {"value":"…"} JSON). Do not copy a Cookie header.',
+    guideSteps: [
+      "Open chat.deepseek.com and sign in.",
+      "Open DevTools → Application → Local Storage → https://chat.deepseek.com.",
+      'Find the row named "userToken" and copy its value (either the whole {"value":"…"} JSON or only the inner value). Do not copy a Cookie header.',
+      "Paste it below and check the connection. If it stops working, sign in again and paste a fresh userToken.",
+    ],
   },
   "copilot-web": {
     kind: "token",
@@ -410,6 +413,13 @@ export const WEB_SESSION_CREDENTIAL_REQUIREMENTS = {
       "uid",
     ],
   },
+  "veoaifree-web": {
+    kind: "cookie",
+    credentialName: "wordpress_logged_in cookie",
+    placeholder: "wordpress_logged_in_...=... or full Cookie header from veoaifree.com",
+    acceptsFullCookieHeader: true,
+    storageKeys: ["cookie", "wordpress_logged_in"],
+  },
 } satisfies Record<string, WebSessionCredentialRequirement> &
   Record<keyof typeof WEB_COOKIE_PROVIDERS, WebSessionCredentialRequirement>;
 
@@ -417,10 +427,15 @@ export function getWebSessionCredentialRequirement(
   providerId: unknown
 ): WebSessionCredentialRequirement | null {
   if (typeof providerId !== "string") return null;
+  const canonical = resolveProviderId(providerId);
   return (
     WEB_SESSION_CREDENTIAL_REQUIREMENTS[
+      canonical as keyof typeof WEB_SESSION_CREDENTIAL_REQUIREMENTS
+    ] ??
+    WEB_SESSION_CREDENTIAL_REQUIREMENTS[
       providerId as keyof typeof WEB_SESSION_CREDENTIAL_REQUIREMENTS
-    ] ?? null
+    ] ??
+    null
   );
 }
 
@@ -448,7 +463,10 @@ export function hasUsableWebSessionCredential(
   if (!providerSpecificData || typeof providerSpecificData !== "object") return false;
 
   const data = providerSpecificData as Record<string, unknown>;
-  return requirement.storageKeys.some((key) => hasNonEmptyString(data[key]));
+  return (
+    requirement.storageKeys.some((key) => hasNonEmptyString(data[key])) ||
+    findWordPressLoggedInEntry(data) !== null
+  );
 }
 
 /**

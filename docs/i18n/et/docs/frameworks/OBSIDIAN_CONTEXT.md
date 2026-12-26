@@ -35,126 +35,134 @@ Klient (`src/lib/obsidian/api.ts`) ümbritseb Local REST API järgmiste funktsio
 
 ## Seadistamine
 
-Obsidiani tõendi ega baas-URL-i jaoks **ei ole keskkonnamuutujat** — mõlemad
-salvestatakse SQLite’i tabelisse `key_value` (nimeruum `obsidian`) faili
-`src/lib/db/obsidian.ts` kaudu. Tõend on **puhkeolekus krüptitud** (AES-256-GCM,
-tagasiühilduva lihtteksti-varuvariandiga). Seadistage see lõpp-punkti juhtpaneeli
-vahekaardil **Kontekstiallikad** (`ObsidianSourceCard`) või seadete REST API kaudu.
+Obsidiani tokeni ega baas-URL-i jaoks **pole keskkonnamuutujat** — mõlemad
+salvestatakse SQLite'i tabelisse `key_value` (nimeruum `obsidian`) faili
+`src/lib/db/obsidian.ts` kaudu. Token on **jõudeolekus krüpteeritud** (AES-256-GCM,
+tagasiühilduvuse tagamiseks on olemas lihtteksti varuvariant). Seadistage see lõpp-punkti
+juhtpaneeli vahekaardil **Context Sources** (`ObsidianSourceCard`) või sätete REST API
+kaudu.
 
 > [!IMPORTANT]
-> Lisandmoodul **Obsidian Local REST API** peab olema installitud ja töötama. Selle REST-
-> liides kuulab aadressil **HTTP `127.0.0.1:27123`** (vaikimisi baas-URL). Port `27124`
-> on _eraldi_ MCP/HTTPS-i lõpp-punkt ja seadete marsruut lükkab selle sõnaselgelt tagasi.
-> Teisest seadmest ühenduse loomisel kasutage `http://<tailscale-ip>:27123`.
+> Plugin **Obsidian Local REST API** peab olema installitud ja töötama. Selle REST-liides
+> kuulab aadressil **HTTP `127.0.0.1:27123`** (vaikimisi baas-URL). Port `27124` on
+> _eraldi_ MCP/HTTPS-lõpp-punkt ja sätete marsruut lükkab selle selgesõnaliselt tagasi.
+> Teisest seadmest ühenduse loomisel kasutage aadressi `http://<tailscale-ip>:27123`.
 
-### Konfiguratsioonivõtmed (SQLite’i `key_value`, nimeruum `obsidian`)
+### Konfiguratsioonivõtmed (SQLite'i `key_value`, nimeruum `obsidian`)
 
-| Võti              | Otstarve                                                  | Krüptitud |
-| ----------------- | --------------------------------------------------------- | --------- |
-| `api_key`         | Local REST API kandjatõend                                | jah       |
-| `base_url`        | REST-i baas-URL (vaikimisi `http://127.0.0.1:27123`)      | ei        |
-| `vault_path`      | Hoidla kataloogi absoluutne tee (sünkroonimiseks)         | ei        |
-| `webdav_username` | Genereeritud WebDAV-i kasutajanimi (hoidla sünkroonimine) | ei        |
-| `webdav_password` | Genereeritud WebDAV-i parool (hoidla sünkroonimine)       | jah       |
-| `webdav_enabled`  | Kas WebDAV-i hoidla sünkroonimine on lubatud              | ei        |
+| Võti              | Otstarve                                                  | Krüpteeritud |
+| ----------------- | --------------------------------------------------------- | ------------ |
+| `api_key`         | Local REST API kandjatoken                                | jah          |
+| `base_url`        | REST-i baas-URL (vaikimisi `http://127.0.0.1:27123`)      | ei           |
+| `vault_path`      | Hoidla kataloogi absoluutne tee (sünkroonimiseks)         | ei           |
+| `webdav_username` | Genereeritud WebDAV-i kasutajanimi (hoidla sünkroonimine) | ei           |
+| `webdav_password` | Genereeritud WebDAV-i parool (hoidla sünkroonimine)       | jah          |
+| `webdav_enabled`  | Kas WebDAV-i hoidla sünkroonimine on lubatud              | ei           |
 
 ### Seadistamine REST-i kaudu
 
 ```bash
-# Local REST API tõendi salvestamine ja valideerimine (POST valideerib olekukontrolli kaudu)
+# Salvesta ja valideeri Local REST API token (POST valideerib olekukontrolliga)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# Ühenduse oleku kontrollimine (tagastab connected, hasToken, baseUrl, vaultPath)
+# Kontrolli ühenduse olekut (tagastab connected, hasToken, baseUrl, vaultPath)
 curl http://localhost:20128/api/settings/obsidian
 
-# Ühenduse katkestamine (kustutab salvestatud tõendi)
+# Katkesta ühendus (kustutab salvestatud tokeni)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Kõik meetodid nõuavad juhtpaneelil autentimist. `POST` lükkab tagasi kõik pordi `27124`
-URL-id ja valideerib tõendi, kutsudes enne salvestamist Local REST API oleku lõpp-punkti.
+Kõik meetodid nõuavad juhtpaneeli autentimist. `POST` lükkab tagasi kõik pordil `27124`
+olevad URL-id ja valideerib tokeni enne salvestamist, kutsudes Local REST API
+olekulõpp-punkti.
 
 ### WebDAV-i hoidla sünkroonimine
 
 `src/app/api/settings/obsidian/webdav/route.ts` haldab valikulist WebDAV-il põhinevat
 hoidla sünkroonimist (mida juhib `src/lib/obsidianSync.ts`). Selle lubamisel suunatakse
-OmniRoute kohalikku hoidla kataloogi ning luuakse juhuslik WebDAV-i kasutajanime ja
-parooli paar:
+OmniRoute kohaliku hoidla kataloogi ning luuakse juhuslik WebDAV-i kasutajanime ja parooli
+paar:
 
 ```bash
-# WebDAV-i sünkroonimise lubamine hoidla kataloogi jaoks (loob kasutajanime ja parooli)
+# Luba hoidla kataloogi WebDAV-sünkroonimine (loob kasutajanime/parooli)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# WebDAV-i sünkroonimise oleku hankimine (autentimisandmed tagastatakse ainult siis, kui see on lubatud)
+# Hangi WebDAV-sünkroonimise olek (mandaadid tagastatakse ainult siis, kui see on lubatud)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# WebDAV-i sünkroonimise keelamine (kustutab autentimisandmed ja hallatava .stignore-faili)
+# Keela WebDAV-sünkroonimine (kustutab mandaadid ja hallatava .stignore-faili)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Turvalisus ja transport
+
+WebDAV autentimine jõustab IP-põhise rikete jälgimise ja lukustamise (10 ebaõnnestunud katset 60-sekundilise akna jooksul käivitavad 5-minutilise lukustuse `429 Too Many Requests` ja `Retry-After` abil). Kuna WebDAV edastab põhiautentimismandaadid, on WebDAV lõpp-punktile juurdepääsul väljaspool tagasisilmust tungivalt soovitatav TLS lõpetamine (või marsruutimine üle turvalise tunneli, näiteks Tailscale või Cloudflare Tunnel).
+
 ### API-võtmepõhine kontekstiallikas (valikuline)
 
-Obsidiani konfiguratsiooni saab tabeli `api_key_context_sources` kaudu piirata
-**API-võtme kaupa** (`src/lib/db/apiKeyContextSources.ts`). Kui MCP-kutse sisaldab
-autenditud API-võtme ID-d, eelistab `getObsidianConfigForApiKey()` selle võtme enda
-tõendit, baas-URL-i ja hoidla teed (`source: "api_key"`); vastasel juhul kasutatakse
-globaalset konfiguratsiooni (`source: "global"`).
+Obsidiani konfiguratsiooni saab tabeli `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`) kaudu piiritleda **API-võtme põhiselt**. Kui
+MCP-kutse sisaldab autenditud API-võtme ID-d, eelistab `getObsidianConfigForApiKey()`
+selle võtme enda tokenit, baas-URL-i ja hoidla teed (`source: "api_key"`), vastasel juhul
+kasutatakse globaalset konfiguratsiooni (`source: "global"`).
+
+Sünkroonimisega mitteseotud MCP-tööriistad nõuavad enne selle konfiguratsiooni lugemist
+helistaja tuvastatud identiteeti. Identiteedita helistaja saab vastuse
+`Obsidian API token not configured` ja hoidlapäringut ei saadeta. HTTP-helistajad
+tuvastatakse nende päringu mandaatide kaudu; stdio-helistajaid saab tuvastada
+`OMNIROUTE_API_KEY` või `ROUTER_API_KEY` kaudu. Tuvastamata HTTP-helistaja ei saa
+pärida serveri keskkonnaidentiteeti. Ainult kohatäite-ID-d ei anna juurdepääsu;
+endiselt toetatakse kehtivat keskkonnamandaati, mis lahendatakse väärtuseks `env-key`.
+Autenditud võtmed, millel puudub võtmepõhine Obsidiani konfiguratsioon, kasutavad endiselt
+globaalset varuvarianti. Neli tööriista `obsidian_sync_*` säilitavad oma eraldiseisva
+sünkroonimistokeni käitumise.
 
 ## MCP tööriistad (22)
 
-Määratletud failis `open-sse/mcp-server/tools/obsidianTools.ts`. Luba/baas-URL määratakse
-iga kutse jaoks (esmalt API-võtme põhine, seejärel globaalne). Tööriistad, mis kasutavad OmniRoute'i **sünkroonimisserverit**
-(neli tööriista `obsidian_sync_*`), nõuavad lisaks OmniRoute'i seadetes konfigureeritud sünkroonimise autentimisluba.
+Määratletud keeles `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL lahendatakse kõne kohta (kõigepealt API-võtme kohta, seejärel globaalselt). Tööriistad, mis tabasid OmniRoute** sünkroonimisserver** (neli `obsidian_sync_*` tööriista) nõuavad lisaks OmniRoute sätetes konfigureeritud sünkroonimise autentimisluba.
 
 ### Lugemistööriistad (`read:obsidian`)
 
-| Tööriist                     | Kirjeldus                                                                                           |
-| ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Kontrollib, kas Local REST API on kättesaadav ja autenditud.                                        |
-| `obsidian_search_simple`     | Täistekstiotsing märkmete sisust; tagastab väljavõtted koos failiteedega.                           |
-| `obsidian_search_structured` | Otsib JSON Logicu avaldise abil (and/or/regex/path filtrid).                                        |
-| `obsidian_read_note`         | Loeb märkme hoidla-suhtelise tee järgi; soovi korral konkreetse pealkirja, ploki või frontmatter'i. |
-| `obsidian_list_vault`        | Loetleb hoidlas olevad failid ja kataloogid (kirjete puuna).                                        |
-| `obsidian_get_document_map`  | Hangib märkme pealkirjastruktuuri kaardistusena pealkirjad → reanumbrid.                            |
-| `obsidian_get_note_metadata` | Hangib frontmatter'i, sildid, lingid ning tähe- ja sõnaarvu ilma täieliku sisuta.                   |
-| `obsidian_get_active_file`   | Hangib Obsidianis praegu aktiivse faili tee ja sisu.                                                |
-| `obsidian_get_periodic_note` | Hangib kuupäeva päeva-, nädala- või kuumärkme (vaikimisi tänase).                                   |
-| `obsidian_get_tags`          | Loetleb kõik hoidla sildid koos nende esinemissagedustega.                                          |
-| `obsidian_list_commands`     | Loetleb saadaolevad Obsidiani käskude ID-d (kasutamiseks koos käsuga `obsidian_execute_command`).   |
-| `obsidian_sync_status`       | OmniRoute'i sünkroonimisserveri olek: töötamine, hoidla nimi, port, tööaeg, viimane sünkroonimine.  |
-| `obsidian_sync_conflicts`    | Loetleb lahendamata sünkroonimiskonfliktid (tee, konfliktse faili tee, tuvastamise aeg).            |
+| Tööriist                     | Kirjeldus                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Kontrollige, kas kohalik REST API on juurdepääsetav ja autenditud.                                |
+| `obsidian_search_simple`     | Märkme sisu täistekstiotsing; tagastab failiteedega katkendid.                                    |
+| `obsidian_search_structured` | Otsige JSON Logic avaldise (and/or/regex/path filtrid) abil.                                      |
+| `obsidian_read_note`         | Märkme lugemine võlvi suhtelise tee järgi; valikuliselt konkreetne heading/block/frontmatter.     |
+| `obsidian_list_vault`        | Loetlege hoidlas olevad failid ja kataloogid (kirjete puu).                                       |
+| `obsidian_get_document_map`  | Hankige märkme päise struktuur pealkirjade → ridade numbrite kaardina.                            |
+| `obsidian_get_note_metadata` | Hankige esikülg, sildid, lingid, char/word loend ilma täieliku sisuta.                            |
+| `obsidian_get_active_file`   | Hangi + s praegu aktiivse faili tee Obsidian.                                                     |
+| `obsidian_get_periodic_note` | Hankige kuupäeva kohta daily/weekly/monthly perioodiline märge (kui see välja jäetakse täna).     |
+| `obsidian_get_tags`          | Loetlege kõik varahoidla sildid koos nende sagedustega.                                           |
+| `obsidian_list_commands`     | Loetlege saadaolevad Obsidian käsud IDs (kasutage koos `obsidian_execute_command`).               |
+| `obsidian_sync_status`       | OmniRoute sünkroonimisserveri olek: töötab, varahoidla nimi, port, tööaeg, viimane sünkroonimine. |
+| `obsidian_sync_conflicts`    | Loetlege lahendamata sünkroonimise konfliktid (tee, konflikti tee, tuvastatud-at).                |
 
-### Kirjutamistööriistad (`write:obsidian`)
+### Kirjutamisvahendid (`write:obsidian`)
 
-| Tööriist                         | Kirjeldus                                                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Loob või kirjutab üle etteantud Markdowni sisuga märkme.                                                   |
-| `obsidian_append_note`           | Lisab märkmele sisu; soovi korral konkreetse pealkirja või ploki alla.                                     |
-| `obsidian_patch_note`            | Lisab täpselt määratud pealkirja, ploki või frontmatter'i välja järele või ette või asendab selle.         |
-| `obsidian_delete_note`           | Kustutab märkme hoidlast jäädavalt.                                                                        |
-| `obsidian_move_note`             | Teisaldab või nimetab hoidlas oleva märkme ümber.                                                          |
-| `obsidian_execute_command`       | Käivitab Obsidiani käsu selle käsu ID järgi.                                                               |
-| `obsidian_open_file`             | Avab faili Obsidianis (loob selle, kui seda pole olemas).                                                  |
-| `obsidian_sync_trigger`          | Käivitab kohe kahesuunalise töölaua↔mobiilseadme hoidla sünkroonimise.                                     |
-| `obsidian_sync_resolve_conflict` | Lahendab sünkroonimiskonflikti: säilitab `local` (mobiilse), `remote` (töölaua) või `keep-both` (mõlemad). |
+| Tööriist                         | Kirjeldus                                                                                                      |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Looge või kirjutage üle antud Markdowni sisuga märge.                                                          |
+| `obsidian_append_note`           | Lisa märkmele sisu; valikuliselt konkreetsele heading/block.                                                   |
+| `obsidian_patch_note`            | Kirurgiliselt append/prepend/replace kursi, ploki või esiosa väljal.                                           |
+| `obsidian_delete_note`           | Kustutage märge varahoidlast jäädavalt.                                                                        |
+| `obsidian_move_note`             | Märkme teisaldamine või ümbernimetamine hoidlas.                                                               |
+| `obsidian_execute_command`       | Käivitage Obsidian käsk selle käsuga ID.                                                                       |
+| `obsidian_open_file`             | Avage fail Obsidian (loob selle, kui seda pole olemas).                                                        |
+| `obsidian_sync_trigger`          | Käivitage kohene kahesuunaline töölaua ↔ mobiilihoidla sünkroonimine.                                          |
+| `obsidian_sync_resolve_conflict` | Sünkroonimiskonflikti lahendamine: jätke alles `local` (mobiiltelefon), `remote` (lauaarvuti) või `keep-both`. |
 
 > [!NOTE]
-> Tööriista `obsidian_patch_note` sihtmärgid aktsepteerivad `targetType` väärtusi `heading | block | frontmatter`
-> ja `operation` väärtusi `append | prepend | replace` ning valikulist
-> `createTargetIfMissing` väärtust. Neli tööriista `obsidian_sync_*` suhtlevad kohaliku sünkroonimisserveriga
-> (vaikimisi `http://127.0.0.1:27781`) ja nõuavad sünkroonimisluba.
+> `obsidian_patch_note` sihtmärgid aktsepteerivad `targetType` `heading | block | frontmatter` ja `operation` `append | prepend | replace` koos valikulise `createTargetIfMissing`. Neli `obsidian_sync_*` -tööriista suhtlevad kohaliku sünkroonimisserveriga (vaikimisi `http://127.0.0.1:27781` ) ja nõuavad sünkroonimisluba.
 
 ### Ulatused
 
-Lugemistööriistad nõuavad ulatust `read:obsidian`; kirjutamistööriistad nõuavad ulatust `write:obsidian`. Jõustamine
-toimib samamoodi nagu Notionis — seda haldab `withScopeEnforcement()` failis
-`open-sse/mcp-server/server.ts`, selle aktiveerib `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ning
-lubatud ulatused pärinevad muutujast `OMNIROUTE_MCP_SCOPES` või API-võtme ulatuse kontekstist. Vaadake
-[MCP-SERVER.md](./MCP-SERVER.md).
+Lugemistööriistad nõuavad `read:obsidian`; kirjutamistööriistad nõuavad `write:obsidian`. Jõustamine on identne Notion — mida haldab `withScopeEnforcement()` failis `open-sse/mcp-server/server.ts`, mis on väratud `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ja sunnitud sisse lülitama HTTP/SSE helistajatele, kelle API -klahvil puudub `manage`/`admin`, lubatud ulatustega, mis pärinevad `OMNIROUTE_MCP_SCOPES` või API -võtme ulatuse kontekstist. Vaadake [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Lõpp-punktid
 

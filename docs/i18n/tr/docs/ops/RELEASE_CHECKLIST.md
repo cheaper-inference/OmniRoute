@@ -4,11 +4,9 @@
 
 ---
 
-> **Son güncelleme:** 2026-08-28 — v3.8.51
-> Otomasyon için Claude Code becerilerinden yararlanan sadeleştirilmiş sürüm akışı.
+> Otomasyon için Claude Code becerilerinden yararlanan kolaylaştırılmış sürüm akışı.
 >
-> **Sürümler arasında kuyruğu/dalı yeşil tutun:** bkz. [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` ailesi + `npm run check:release-green` + `/babysit` + gecelik çalıştırma). Bunu düzenli aralıklarla — özellikle de bu kontrol listesinden **önce** — çalıştırmak, sürüm PR'ının yeşil başlamasını sağlar.
+> **Sürümler arasında queue/branch yeşil tutun:** bkz [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` ailesi + `npm run check:release-green` + `/babysit` + her gece). Bunu periyodik olarak — çalıştırmak ve özellikle** önce** bu kontrol listesi — PR sürümünün yeşil renkte başlamasını sağlar.
 
 ## Kısaca
 
@@ -16,11 +14,11 @@
 # 1. Sürümü yükseltin + CHANGELOG oluşturun (beceri)
 /version-bump-cc patch    # veya minor/major
 
-# 2. Kalite kontrolünü yerel olarak çalıştırın
+# 2. Kalite kapısını yerel olarak çalıştırın
 npm run check              # lint + testler
-npm run test:coverage      # tam kapsam kontrolü (60/60/60/60)
+npm run test:coverage      # tam kapsam kapısı (60/60/60/60)
 
-# 3. Derleyin ve temel doğrulama testi yapın
+# 3. Derleyin ve temel işlevleri doğrulayın
 npm run build
 npm run test:e2e           # isteğe bağlıdır ancak önerilir
 
@@ -34,241 +32,224 @@ npm run test:e2e           # isteğe bağlıdır ancak önerilir
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing (v3.8.51'den beri varsayılan) — istek üzerine aşamalı, yedek seçenek olarak doğrudan
+## npm Trusted Publishing (v3.8.51'den beri varsayılan) — istek üzerine, doğrudan geri dönüş olarak hazırlandı
 
-`npm-publish.yml`, varsayılan olarak **npm Trusted Publishing (OIDC)** üzerinden yayımlar:
-`stage-npm` işi (GitHub tarafından barındırılır), GitHub'ın id-token'ını o çalıştırmaya özel
-kısa ömürlü bir npm kimlik bilgisiyle değiştirir — depo gizli bilgilerinde uzun ömürlü npm
-token'ı ve 2FA istemi yoktur; kaynak bilgisi eklenir.
-Bu, 2FA'yı atlayan token'ların kullanımdan kaldırılmasıyla birlikte npm'in artık izin verdiği
-atlatma yöntemidir; WS1.3 garantisini korurken projenin v3.8.48'e kadar sahip olduğu tamamen
-otomatik akışı geri getirir (sızdırılmış bir token tek başına yayım yapamaz — çünkü token yoktur).
+`npm-publish.yml` aracılığıyla yayınlıyor** npm Güvenilir Yayıncılık (OIDC)** varsayılan olarak: `stage-npm` işi (github'da barındırılan), GitHub kimlik belirtecini bu çalıştırma için kısa ömürlü bir npm kimlik bilgisi ile değiştirir. — depo sırlarında uzun ömürlü npm belirteci yok, 2FA istemi yok, kaynak eklenmiş. Bu, 2FA'yı atlayan tokenlerin kullanımdan kaldırılması nedeniyle npm yaptırımlarının atlanmasıdır; WS1.3 garantisini korurken projenin v3.8.48'e kadar sahip olduğu tam otomatik akışı geri yükler (sızdırılmış bir belirteç tek başına yayınlanamaz — belirteç yoktur).
 
-**Tek seferlik kurulum (sahip):** npmjs.com → `omniroute` paketi → Settings → _Trusted
-Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(environment: none). Bu yapılandırma mevcut olana kadar otomatik adım `ENEEDAUTH` ile başarısız
-olur: `publish_mode=staged` (aşağıda) veya `direct` ile yeniden tetikleyin.
+**Tek seferlik kurulum (sahip):** npmjs.com → paketi `omniroute` → Ayarlar → _Güvenilen Yayımcı_ → GitHub: sahip `diegosouzapw`, repo `OmniRoute`, iş akışı `npm-publish.yml` (ortam: yok). Bu gerçekleşene kadar otomatik adım `ENEEDAUTH` ile başarısız olur: `publish_mode=staged` (aşağıda) veya `direct` ile yeniden gönderme.
 
-### Aşamalı yayımlama (istek üzerine — `publish_mode=staged`)
+Tarball'ını doğrulamak ve matrisi yayınlamadan yüklemek için `dry_run=true` ile aday ref'e `npm-publish.yml` gönderin. Çalıştırma özeti SHA-256 kaydeder.
 
-npm-publish iş akışı artık doğrudan yayımlamaz: paketlenmiş tarball'u başlatır
-(`check:pack-boot`) ve ardından `npm stage publish` komutunu çalıştırır — birebir aynı baytlar
-kayıt defterinde bekletilir ve sahip onaylayana kadar **kurulamaz**. İnsan tarafından uygulanan
-2FA geçidi, kanıtlamadan önce değil SONRA olacak şekilde taşınmıştır.
+### Aşamalı yayınlama (talep üzerine — `publish_mode=staged`)
 
-**İş akışı yeşile döndükten sonra sahip tarafından izlenecek akış:**
+Npm-publish iş akışı artık doğrudan yayınlamıyor: paketlenmiş tarball'ı (`check:pack-boot`) önyükliyor ve ardından kayıt defterine park edilen tam baytların `npm stage publish` — çalıştırıyor,** kurulamaz** Sahibi onaylayana kadar. İnsan 2FA kapısı, kanıtın önüne değil, AFTER taşındı.
 
-1. `npm stage list omniroute` — aşama kimliğini bulun (iş akışı özetinde de yazdırılır).
-2. Aşamalı baytları doğrulayın (önerilir): `npm stage download <id>`, ardından indirilen
-   tarball'u geçici bir prefix içine kurup başlatın (`npm run check:pack-boot`, CI'da aynı
-   paketle→kur→başlat sonucunu otomatikleştirir).
-3. `npm stage approve <id>` — 2FA istemi yayımın KENDİSİDİR. `npm stage reject <id>` işlemi iptal eder.
-4. Yayım sonrası güvenlik ağı: yayım sonrası doğrulayıcı (v3.8.49 planının WS1.4'ü), yayımlanan
-   sürümü genel kayıt defterinden temiz bir container içine kurar ve başlatır.
+**İş akışı yeşile döndükten sonra sahip akışı:**
 
-**Acil durum yedek seçeneği:** `publish_mode=direct` ile `workflow_dispatch`, eski anında
-`npm publish` davranışını geri getirir (yalnızca aşamalı yayımlamanın kendisi hatalı çalışırsa
-kullanın; nedenini kaydedin).
+1. `npm stage list omniroute` — aşama kimliğini bulur (ayrıca iş akışı özetinde de yazdırılır).
+2. Aşamalı baytları doğrulayın (önerilen): `npm stage download <id>`, ardından indirilen tarball'ı geçici bir öneke yükleyin ve önyükleyin (`npm run check:pack-boot` CI aynı paketi → install → önyükleme kararını otomatikleştirir).
+3. `npm stage approve <id>` — 2FA istemi IS yayınlama. `npm stage reject <id>` atar.
+4. Yayınlama sonrası net: yayınlama sonrası doğrulayıcı (v3.8.49 planının WS1.4'ü), genel kayıt defterinden yayınlanan sürümü temiz bir konteynere yükler ve önyükler.
 
-**Tek seferlik sağlamlaştırma (sahip, npmjs.com):** `omniroute` için Trusted Publisher'ı
-yalnızca aşamalı modda yapılandırın; böylece sızdırılmış uzun ömürlü bir token herhangi bir
-yerden doğrudan `npm publish` çalıştıramaz — CI yalnızca aşamalandırabilir; yalnızca sahibin
-2FA'sı yayıma izin verir.
+**Acil durum geri dönüşü:** `publish_mode=direct` ile `workflow_dispatch` eski `npm publish` anında geri yükler (yalnızca hazırlamanın kendisi hatalı davranıyorsa kullanın; nedenini kaydedin).
 
-**Bozuk yapıt çalışma planı (değişmedi):** varsayılan refleks olarak
-`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kullanın (dakikalar içinde uygulanır,
-geri alınabilir); `npm unpublish` komutunu yalnızca 72 saat/bağımlısı olmayanlar aralığında ve
-asla ilk hamle olarak kullanmayın. Docker: bir sürüm etiketini asla yeniden yazmayın — geri alma,
-`latest` etiketini son iyi digest'e yeniden yönlendirmektir.
+**Tek seferlik sağlamlaştırma (sahibi, npmjs.com):** `omniroute` için Güvenilir Yayımcı'yı yalnızca aşama modunda yapılandırın; böylece sızdırılan uzun ömürlü bir belirteç, — CI yalnızca aşamalandırabileceği herhangi bir yerden doğrudan `npm publish` yapamaz; yalnızca sahibinin 2FA sürümleri.
 
-**Docker Hub `latest` (her kararlı SemVer yayımında zorunludur):**
-`docker-publish` iş akışı **hem** `X.Y.Z` etiketini **hem de**
-`should-promote-latest.sh` bunun en yüksek kararlı SemVer olduğunu doğruladığında `:latest`
-etiketini **aynı digest** ile etiketlemelidir. İşten sonra: Hub `latest` digest'i yeni
-SemVer digest'ine eşit olmalı ve `last_updated` ilerlemiş olmalıdır. Sürüm notları yalnızca
-git'te bulunan düzeltmelerden söz ederken `:latest` etiketini eski bir derlemede bırakmayın.
-Compose hızlı başlangıçları `:latest` kullanır; GitOps ise `X.Y.Z` sabitlemesini sürdürmelidir.
-Bkz. [Docker sürüm kanalları](../guides/DOCKER_GUIDE.md#release-channels) ve #10317.
+**Kırık eser oyun kitabı (değişmedi):** varsayılan refleks olarak `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (dakika, geri döndürülebilir); `npm unpublish` yalnızca 72h/no-dependents penceresinin içinde kullanın ve asla ilk hamle olarak kullanmayın. Docker: asla bir sürüm etiketini yeniden yazmayın — geri alma, `latest` son iyi özete yeniden işaret ediyor.
+
+**Docker Hub `latest` (her kararlı SemVer yayını için gereklidir):** `docker-publish` iş akışı etiketlemelidir** ikisi birden** `X.Y.Z` ve `should-promote-latest.sh` bunun en yüksek kararlı SemVer olduğunu kabul ettiğinde, `:latest` ile** aynı özet** . İşten sonra: Hub `latest` özeti yeni SemVer özetine eşittir ve `last_updated` taşınır. Sürüm notları yalnızca git'te bulunan düzeltmelerden bahsederken `:latest` eski bir yapıda bırakmayın. Hızlı başlangıçlar oluşturmak için `:latest` kullanın; GitOps `X.Y.Z` sabitlemeye devam etmelidir. [Docker sürüm kanallarına](../guides/DOCKER_GUIDE.md#release-channels) ve #10317 bakın.
+
+**Docker Hub organizasyon deposu (`cheaperinference/omniroute`):** Docker Hub, bir depoyu ad alanları arasında taşıyamaz; dolayısıyla `diegosouzapw/omniroute` çekme geçmişini ve her sürümü saklar ve `docker-publish` `mirror-org-dockerhub` işi, yayımlanan her sürümü (ve yükseltildiğinde `:latest` ) `ghcr.io/cheaper-inference/omniroute` kuruluş deposuna kopyalar. `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` sırlarına ihtiyacı var; onlar olmadan iş "Docker Hub org aynası atlandı" uyarısıyla yeşil kalır ve diğer kayıtlar normal şekilde yayınlanır. Yayımlanmış bir sürümü daha sonra orada yayınlamak için şunu çalıştırın:** Eylemler → Docker görüntüsünü Docker Hub org → Run iş akışına yansıtın** `version=X.Y.Z` ile (ve en yüksek kararlı sürüm için `promote_latest` ): mevcut görüntüleri kopyalar, yeniden oluşturma gerekmez. Bu havuzun Docker Hub'a genel bakışı elle ayarlanır: onu düzenleyen API, Organizasyon Erişim Belirteçlerini reddeder. `deploy/dockerhub/README.md` içeriğini, yayınlama iş akışının `diegosouzapw/omniroute` gönderdiği dosyanın aynısını yapıştırın.
+
+Aynı iş akışı, 30.06.2027 tarihine kadar her sürümü eski GHCR paketi `ghcr.io/diegosouzapw/omniroute` kopyalar, böylece buna sabitlenmiş yüklemeler güncellenmeye devam eder; dizini " `ghcr.io/cheaper-inference/omniroute` taşındı" açıklamasını taşır. `GHCR_LEGACY_TOKEN` sırrına ( `write:packages` ile `diegosouzapw` klasik kişisel erişim belirteci) ihtiyacı vardır; o olmadan bu iş "Eski GHCR aynası atlandı" uyarısıyla atlanır.
+
+### Dondurulmuş sürüm için aday resmi
+
+`docker-publish` varsayılan dal olmayı bıraktığında yayın dalına yapılan gönderimleri atlar. Etiketlemeden önce manuel olarak çalıştırın**Docker aday görseli** `ref` dondurulmuş sürüm dalına veya tam taahhüt SHA ayarlıyken. İş akışı görüntüyü oluşturur, oturum açma bilgilerini ve geçiş anahtarlarını duman testinden geçirir ve varsayılan olarak görüntüyü yayınlamadan 3 günlük çalıştırma yapısı olarak saklar.
+
+### DigitalOcean Pazaryeri görseli
+
+İş akışı varsayılan dala ulaştığında [DigitalOcean Marketplace görüntü iş akışı](../../.github/workflows/digitalocean-marketplace.yml) başarılı bir süreci takip edebilir** Docker Hub'da yayınla** istikrarlı bir etiket için koşun. Depo değişkeni `DO_MARKETPLACE_AUTO` yalnızca unset veya `off` olduğunda manuel göndermeye varsayılan olarak ayarlanır. Anlık görüntü için `build` ve HTTPS duman testini veya ayrıca test edilen anlık görüntüyü incelemeye göndermek için `submit` kullanın. Otomatik çalıştırmalar, mevcut anlık görüntüye sahip sürümleri atlar.
+
+Yeniden oluşturmak için yayın sürümünü manuel olarak gönderin. Varsayılan `submit=false` yapıları ve duman testleri; `submit=true` de sunar. Her iki tetikleyici de sürüm etiketi ve `cheaperinference/omniroute:latest` için eşleşen özetler gerektirir. Kimlik bilgileri ve liste doğrulaması için [resim kitine](../../deploy/digitalocean/README.md) bakın.
 
 ## Hotfix Hızlı Hattı (`hotfix` etiketi)
 
-`hotfix` etiketli bir PR, ağır CI matrisini (9 parçalı E2E, kapsam çıtası,
+`hotfix` etiketi taşıyan bir PR, ağır CI matrisini (9 parçalı E2E, kapsam mandalı,
 quality-gate, quality-extended) atlar ve hızlı, yüksek sinyalli kontrolleri korur: derleme,
-birim testi parçaları, entegrasyon, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
-ve tarball açılış duman testi (`check:pack-boot`). Hedef: ~33 dakika yerine ≤15 dakikada başarılı sonuç.
+birim parçaları, entegrasyon, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
+ve tarball açılış duman testi (`check:pack-boot`). Hedef: ~33 dakika yerine ≤15 dakikada yeşil.
 
 **Giriş politikası — dördü de zorunludur (Chromium/VS Code/Node acil durum hatları örnek alınmıştır):**
 
-1. **Önem derecesi**: üretim bozuktur — yayımlanmış bir artifact açılışta çöker / bir
-   güvenlik düzeltmesi gerekir / sürümün tüm kullanıcıları etkilenir. "Önemli", "bozuk" demek değildir.
-2. **Yetki**: `hotfix` etiketini yalnızca depo sahibi uygular. Etiket ONAYIN
-   KENDİSİDİR — bir kampanya PR'ında asla kişinin kendi başına kullanabileceği bir seçenek değildir.
-3. **Kanıt**: PR gövdesi, önceki tamamen başarılı ağır çalıştırmaya (atlanmış işlerin
+1. **Önem derecesi**: üretim bozuk olmalıdır — yayımlanmış bir artefakt açılışta çöküyordur /
+   bir güvenlik düzeltmesi söz konusudur / sürümün tüm kullanıcıları etkileniyordur. "Önemli", "bozuk" demek değildir.
+2. **Yetki**: `hotfix` etiketini yalnızca depo sahibi uygular. Etiket, onayın KENDİSİDİR —
+   bir kampanya PR'ında asla kendi kendine uygulanamaz.
+3. **Kanıt**: PR gövdesi, daha önce tamamen yeşil olan ağır çalıştırmaya (atlanmış işlerin
    yeniden doğrulayacağı paket) ve düzeltmenin önce başarısız, ardından başarılı olan kendi testine bağlantı verir.
-4. **Kapsam**: yalnızca cherry-pick — minimum düzeltme; yeniden düzenleme ve beraberinde ek değişiklik yoktur.
+4. **Kapsam**: yalnızca cherry-pick — asgari düzeltme; yeniden düzenleme veya araya sıkıştırılmış ek değişiklik yoktur.
 
-Atlanan kapsam/çıta yüzeyi, release dalındaki bir sonraki tam çalıştırmayla
-yeniden doğrulanır (sürekli başarılı release) — bu hat doğrulamayı değil, BEKLEMEYİ atlar.
-Yalnızca test değişiklikleri (`tests/` altındaki tüm dosyalar, `tests/e2e/` altında hiçbir dosya olmaması)
-herhangi bir etiket olmadan E2E matrisini otomatik olarak atlar.
+Atlanan kapsam/mandal yüzeyi, sürüm dalındaki bir sonraki tam çalıştırmada
+(sürekli sürüm yeşilliği) yeniden doğrulanır — hat yalnızca BEKLEMEYİ atlar, doğrulamayı asla atlamaz.
+Yalnızca test değişiklikleri (`tests/e2e/` altında olmayan, tamamı `tests/` altındaki dosyalar)
+E2E matrisini herhangi bir etiket olmadan otomatik olarak atlar.
 
 ## Ayrıntılı Kontrol Listesi
 
-### Sürüm Öncesi
+### Ön sürüm
 
-- [ ] Bu sürümü hedefleyen tüm PR'lar `release/vX.Y.0` dalına birleştirildi
-- [ ] Bu sürümle ilgili tüm açık Linear/issue öğeleri kapatıldı veya sonraki kilometre taşına taşındı
-- [ ] `release/vX.Y.0` dalında CI başarılı
-- [ ] Kodda `TODO(release)` işaretleyicisi yok: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker temel imajı güncel (şu anda `node:24.15.0-trixie-slim`)
+- [ ] Bu sürüme hedeflenen tüm PRs `release/vX.Y.0` ile birleştirildi
+- [ ] Bu sürüm için tüm açık Linear/issue öğeleri kapatıldı veya bir sonraki aşamaya aktarıldı
+- [ ] `release/vX.Y.0` şubesinde CI yeşili
+- [ ] Kodda `TODO(release)` işaretçisi yok: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Docker `runtime-os` temel görüntüsü güncel (şu anda `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Sürüm ve Değişiklik Günlüğü
 
-- [ ] `/version-bump-cc <patch|minor|major>` komutunu çalıştırın (Claude Code becerisi)
-  - `package.json`, `electron/package.json` sürümlerini artırır
-  - Son etiketten bu yana yapılan git commit'lerinden `CHANGELOG.md` dosyasını yeniden oluşturur
+- [ ] `/version-bump-cc <patch|minor|major>` çalıştırın (Claude Kod becerisi)
+  - Çarpmalar `package.json`, `electron/package.json`
+  - Son etiketten bu yana git taahhütlerinden `CHANGELOG.md` yeniden oluşturur
   - README.md rozetlerini günceller
-- [ ] CHANGELOG.md dosyasını elle inceleyin ve gerekirse commit mesajlarını düzenleyin
-- [ ] `CHANGELOG.md` içindeki en son semver bölümünün `package.json` sürümüne eşit olduğundan emin olun
-- [ ] Yaklaşan çalışmalar için `## [Unreleased]` bölümünü değişiklik günlüğünün ilk bölümü olarak tutun
-- [ ] `docs/openapi.yaml` dosyasını güncelleyin → `info.version`, `package.json` sürümüne eşit olmalıdır
+- [ ] CHANGELOG.md manuel olarak inceleyin ve gerekirse taahhüt mesajlarını temizleyin
+- [ ] `CHANGELOG.md` en son semver bölümünün `package.json` sürümüne eşit olduğundan emin olun
+- [ ] Gelecek çalışmalar için `## [Unreleased]` ilk değişiklik günlüğü bölümü olarak tutun
+- [ ] `docs/openapi.yaml` → `info.version` güncellemesi, `package.json` sürümüne eşit olmalıdır
 
 ### Kod Kalitesi
 
 - [ ] `npm run lint` — 0 hata (uyarılar önceden mevcuttur)
 - [ ] `npm run typecheck:core` — temiz
 - [ ] `npm run typecheck:noimplicit:core` — temiz (katı)
-- [ ] `npm run check:cycles` — döngüsel bağımlılık yok
-- [ ] `npm run check:any-budget:t11` — bütçe dahilinde
+- [ ] `npm run check:cycles:ratchet` — donmuş `metrics.cycles` tavanı içinde (çıplak `check:cycles` herhangi bir döngüde 1'den çıkar, #15281)
+- [ ] bütçe dahilinde `npm run check:any-budget:t11` —
 - [ ] `npm run check:route-validation:t06` — temiz
-- [ ] `npm run check:node-runtime` — desteklenen minimum çalışma zamanı karşılanıyor (`>=22.22.2 <23`, `>=24.0.0 <27`; `src/shared/utils/nodeRuntimeSupport.ts` içindeki `SUPPORTED_NODE_RANGE` uyarınca; `package.json` içindeki `engines` ile uyumlu)
+- [ ] `npm run check:node-runtime` — desteklenen çalışma zamanı tabanı buluştu (`>=22.22.2 <23`, `>=24.0.0 <27`, `src/shared/utils/nodeRuntimeSupport.ts` `SUPPORTED_NODE_RANGE` başına; `package.json` `engines` ile hizalanmış)
 
-### Testler
+### Test
 
-- [ ] `npm run test:unit` — başarılı
-- [ ] `npm run test:vitest` — başarılı (MCP sunucusu, autoCombo, önbellek)
-- [ ] `npm run test:coverage` — 60/60/60/60 eşiği karşılanıyor (ifadeler/satırlar/fonksiyonlar/dallar)
-- [ ] `npm run test:integration` — başarılı (değişiklikler DB / işleyicileri etkiliyorsa)
-- [ ] `npm run test:combo:matrix` — başarılı (combo stratejisi matrisi: 19 genel yönlendirme stratejisinin tamamının seçim kararlarını deterministik olarak kanıtlar; combo yönlendirmesi, strateji çözümlemesi veya geri dönüş mantığı değiştirildiğinde çalıştırın)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **isteğe bağlı/manuel** (kapılı gerçek üst akış duman testi; VPS `root@192.168.0.15` üzerinden salt okunur bir DB anlık görüntüsü alır; gerçek sağlayıcılara istek gönderir, kredi tüketir; CI'da asla çalışmaz; kapı olmadan sorunsuz biçimde atlanır)
-- [ ] `npm run test:combo:live:vps` — **isteğe bağlı/manuel** (3. Aşama VPS canlı duman testi: canlı `.15` sunucusuna düz Node ESM aracılığıyla gönderilen 7 HTTP senaryosu; `ssh root@192.168.0.15` gerektirir; yalnızca `__live_test__*` combo'larını oluşturur/siler; gerçek sağlayıcılara istek gönderir; CI'da asla çalışmaz)
-- [ ] `npm run test:e2e` — başarılı (UI değişiklikleri)
-- [ ] `npm run test:protocols:e2e` — başarılı (MCP/A2A değişiklikleri)
-- [ ] `npm run test:ecosystem` — başarılı
+- [ ] `npm run test:unit` — geçişi
+- [ ] `npm run test:vitest` — geçişi (MCP sunucusu, autoCombo, önbellek)
+- [ ] `npm run test:coverage` — kapısı 60/60/60/60 memnun (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — geçişi (değişiklikler DB / işleyicilere dokunursa)
+- [ ] `npm run test:combo:matrix` — geçişi (birleşik strateji matrisi: 22 genel yönlendirme stratejisinin tümünün seçim kararlarını deterministik olarak kanıtlar; birleşik yönlendirme, strateji çözümü veya geri dönüş mantığına dokunduğunuzda çalıştırın)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (geçitli gerçek yukarı akış dumanı; VPS `root@192.168.0.15` salt okunur bir DB anlık görüntüsü sağlar; gerçek sağlayıcıları vurur, krediye mal olur; asla CI çalışmaz; kapı olmadan temiz bir şekilde atlar)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS canlı duman: düz Düğüm ESM aracılığıyla canlı `.15` sunucusuna karşı 7 HTTP senaryosu; `ssh root@192.168.0.15` gerektirir; creates/deletes yalnızca `__live_test__*` kombinasyonları; gerçek sağlayıcıları vurur; asla CI çalışmaz)
+- [ ] `npm run test:e2e` — geçişi (UI değişiklikleri)
+- [ ] `npm run test:protocols:e2e` — geçişi (MCP/A2A değişiklikleri)
+- [ ] `npm run test:ecosystem` — geçişi
 
-### Hook'lar (Husky tarafından doğrulanır)
+### Kancalar (Husky onaylı)
 
-Husky hook'ları `.husky/` içinde bulunur ve git işlemleri sırasında otomatik olarak çalışır.
+Husky kancaları `.husky/` yaşar ve git işlemlerinde otomatik olarak çalışır.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** hızlı deterministik kontroller — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (2026-06-13 tarihinde etkinleştirildi). `test:unit` kasıtlı olarak hariç tutulur (yavaş; CI `test-unit` işi tarafından kapsanır).
-  - Release dallarını göndermeden önce `npm run test:unit` komutunu manuel olarak çalıştırın.
+- **ön taahhüt:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **ön itme:** hızlı deterministik kapılar — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (etkinleştirildi 2026/06/13). `test:unit` kasıtlı olarak hariç tutar (yavaş; CI `test-unit` işi kapsamındadır).
+  - Serbest bırakma dallarına basmadan önce `npm run test:unit` manuel olarak çalıştırın.
 
-Bir hook başarısız olursa: temel sorunu düzeltin, `--no-verify` ile atlamayın.
+Bir kanca başarısız olursa: Temel sorunu düzeltin, `--no-verify` ile atlamayın.
 
-### Conventional Commits
+### Geleneksel Taahhütler
 
-Release kapsamındaki tüm commit'ler `type(scope): subject` biçimini izlemelidir.
+Tüm sürüme bağlı taahhütlerin `type(scope): subject` formatına uyması gerekir.
 
 **Geçerli türler:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
 **Geçerli kapsamlar:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
 
-Geriye dönük uyumsuz değişiklikler: `BREAKING CHANGE:` altbilgisi veya kapsamdan sonra `!` ekleyin (ör. `feat(api)!: drop /v0`).
+Son değişiklikler: kapsamdan sonra `BREAKING CHANGE:` altbilgisini veya `!` ekleyin (örn. `feat(api)!: drop /v0`).
 
 ### Dokümantasyon
 
-- [ ] `npm run check:docs-sync` başarılı (pre-commit tarafından otomatik çalıştırılır)
-- [ ] `npm run check:docs-all` başarılı (şemsiye komut: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` 0 koduyla sonlanıyor — kod ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` ortam değişkeni sözleşmesi bozulmamış
-- [ ] `npm run check:doc-links` 0 koduyla sonlanıyor — yeniden yapılandırma sonrasında bozuk dahili markdown referansı yok
-- [ ] `docs/architecture/ARCHITECTURE.md`, depolama/çalışma zamanı sapmaları açısından gözden geçirildi
-- [ ] `docs/guides/TROUBLESHOOTING.md`, ortam değişkeni ve operasyonel sapmalar açısından gözden geçirildi
+- [ ] `npm run check:docs-sync` geçişleri (ön işleme göre otomatik çalıştırma)
+- [ ] `npm run check:docs-all` geçer. Tavsiye niteliğindeki `check:deprecated-versions` açıkça OmniRoute (3.6.x ve öncesi) atfedilen sürümleri işaretler ve tarihleri göz ardı eder.
+- [ ] `npm run check:env-doc-sync` 0'dan çıkar — kodu ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env sözleşmesi sağlam
+- [ ] `npm run check:doc-links` 0'dan çıkıyor — yeniden yapılanma sonrasında bozuk dahili işaretleme referansı yok
+- [ ] `docs/architecture/ARCHITECTURE.md` storage/runtime drift için incelendi
+- [ ] `docs/guides/TROUBLESHOOTING.md` env var ve operasyonel sapma açısından incelendi
 - [ ] `.env.example` değiştiyse: `docs/reference/ENVIRONMENT.md` güncellendi
-- [ ] Yeni özelliğin bir kullanıcı arayüzü varsa: `docs/guides/USER_GUIDE.md` bu özellikten bahsediyor
-- [ ] Yeni özelliğin bir API'si varsa: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` güncellendi
-- [ ] Yeni özellik bir modülse: özel bir `docs/<MODULE>.md` mevcut
-- [ ] Geriye dönük uyumsuz bir değişiklik varsa: `docs/guides/TROUBLESHOOTING.md` geçiş notu içeriyor
+- [ ] Yeni özelliğin bir UI varsa: `docs/guides/USER_GUIDE.md` bundan bahseder
+- [ ] Yeni özellikte API varsa: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` güncellendi
+- [ ] Yeni özellik bir modülse: özel `docs/<MODULE>.md` mevcut
+- [ ] Değişiklik bozuluyorsa: `docs/guides/TROUBLESHOOTING.md` geçiş notu var
 
 ### i18n
 
-- [ ] `npm run i18n:check` 0 koduyla sonlanıyor — çeviri durumu (`.i18n-state.json`) kaynak belgelerle senkronize (katı modda sapmış kaynak yok; son dakika belge rötuşları için uyarı modu tavsiyesi kabul edilebilir, ancak etiketlemeden önce 0 olmalıdır)
-- [ ] `npm run i18n:check-ui-coverage` 0 koduyla sonlanıyor — her kullanıcı arayüzü yerel ayarı %80 kapsam alt sınırında veya üzerinde
-- [ ] `npm run i18n:sync-ui:dry`, 42 yerel ayarın tamamında 0 eksik anahtar bildiriyor
-- [ ] İngilizce kaynak belgeler değiştiyse etiketlemeden önce `npm run i18n:run` komutunu çalıştırın (`.env` içinde `OMNIROUTE_TRANSLATION_API_KEY` gerektirir)
-- [ ] Küçük çaplıysa çeviri katkıları bir sonraki sürüme ertelenebilir (CHANGELOG içinde takip edin)
+- [ ] `npm run i18n:check` kaynak dokümanlarla senkronize olarak 0 — çeviri durumundan (`.i18n-state.json`) çıkar (katı modda sürüklenmiş kaynaklar yoktur; son dakika doküman rötuşları için uyarı modu tavsiyesi kabul edilebilir, ancak etiketlemeden önce 0 olmalıdır)
+- [ ] `npm run i18n:check-ui-coverage` %80 kapsama tabanında veya üzerindeki her UI yerel ayarından 0 — çıkar
+- [ ] `npm run i18n:sync-ui:dry` 66 hedef yerel ayarın tamamında ( `en` kaynağı dışındaki her yerel ayar) 0 eksik anahtar bildirdi
+- [ ] Kaynak İngilizce dokümanlar değiştiyse etiketlemeden önce `npm run i18n:run` çalıştırın ( `.env` içinde `OMNIROUTE_TRANSLATION_API_KEY` gerektirir)
+- [ ] Çeviri katkıları, küçük olması durumunda bir sonraki sürüme ertelenebilir ( CHANGELOG takip edin)
 
 ### Veritabanı Geçişleri
 
-- [ ] `src/lib/db/migrations/` yeni dosyalar içeriyorsa:
-  - [ ] Her geçiş idempotent (`CREATE TABLE IF NOT EXISTS` vb.)
-  - [ ] Geçişler işlemler içine alınmış
-  - [ ] Doğru numaralandırılmış (sıralamada boşluk yok)
-- [ ] Temiz kurulumda test edin: `~/.omniroute/omniroute.db` dosyasını silin ve `npm run dev` komutunu çalıştırın
-- [ ] Mevcut kurulumda test edin: Veritabanını yedekleyin, geçişi çalıştırın ve şemayı doğrulayın
-- [ ] Geçiş tabloları yeniden yazıyorsa WAL dosyaları (`-wal`, `-shm`) doğru şekilde işlenmiş
+- [ ] `src/lib/db/migrations/` yeni dosyaları varsa:
+  - [ ] Her geçiş bağımsızdır (`CREATE TABLE IF NOT EXISTS` vb.)
+  - [ ] İşlemlere sarılmış taşıma işlemleri
+  - [ ] Doğru numaralandırılmış (sırada boşluk yok)
+- [ ] Yeni kurulumda test edin: `~/.omniroute/omniroute.db` silin ve `npm run dev` çalıştırın
+- [ ] Mevcut kurulumda test edin: DB yedekleyin, geçişi çalıştırın, şemayı doğrulayın
+- [ ] Geçiş tabloları yeniden yazarsa WAL dosyaları (`-wal`, `-shm`) doğru şekilde işlenir
 
-### Sağlayıcı Kataloğu (Zod ile doğrulanmış)
+### Sağlayıcı Kataloğu (Zod onaylı)
 
-- [ ] `src/shared/constants/providers.ts` Zod şeması yükleme sırasında geçerli
-  - [ ] Tüm sağlayıcılar gerekli alanlara sahip (`id`, `label`, `kind` vb.)
-  - [ ] Yeni ücretsiz sağlayıcılar için `freeNote` sağlanmış
-  - [ ] OAuth sağlayıcılarının `oauthConfig` yapılandırması `src/lib/oauth/constants/oauth.ts` içinde kayıtlı
-- [ ] Yeni sağlayıcı eklendiyse: `open-sse/executors/` içinde karşılık gelen yürütücü mevcut
-- [ ] OpenAI dışı biçim kullanılıyorsa: `open-sse/translator/` içinde çevirici mevcut
-- [ ] Modeller `open-sse/config/providerRegistry.ts` içinde kayıtlı
-- [ ] `tests/unit/` içindeki birim testleri sağlayıcı sınıflandırmasını ve yönlendirmeyi kapsıyor
+- [ ] `src/shared/constants/providers.ts` Zod şeması yükleme sırasında geçerlidir
+  - [ ] Tüm sağlayıcıların zorunlu alanları vardır (`id`, `label`, `kind`, vb.)
+  - [ ] `freeNote` yeni ücretsiz sağlayıcılar için sağlandı
+  - [ ] OAuth sağlayıcılarının `oauthConfig` `src/lib/oauth/constants/oauth.ts` kayıtlıdır
+- [ ] Yeni sağlayıcı eklenirse: `open-sse/executors/` ilgili uygulayıcı
+- [ ] OpenAI olmayan formatta: `open-sse/translator/` dilinde çevirmen
+- [ ] `open-sse/config/providerRegistry.ts` kayıtlı modeller
+- [ ] `tests/unit/` birim testleri sağlayıcı sınıflandırmasını ve yönlendirmeyi kapsar
 
 ### Masaüstü (Electron)
 
 `electron/` değiştiyse:
 
-- [ ] `npm run electron:smoke:packaged` başarılı
-- [ ] Derlemeler `:win`, `:mac`, `:linux` hedeflerinden en az biri için test edildi
-- [ ] Kod imzalama sertifikalarının süresi dolmamış (imzalama yapılıyorsa)
-- [ ] `electron/package.json` sürümü kök dizindeki `package.json` ile eşleşiyor
-- [ ] `stable` kanalına sürüm yayımlanıyorsa otomatik güncelleme kanalı işaretçisi güncellendi
+- [ ] `npm run electron:smoke:packaged` geçer
+- [ ] `:win`, `:mac`, `:linux` en az biri için test edilen yapılar
+- [ ] Kod imzalama sertifikalarının süresi dolmadı (imzalanıyorsa)
+- [ ] `electron/package.json` sürümü kök `package.json` ile eşleşiyor
+- [ ] `stable` yayınlanıyorsa otomatik güncelleme kanal işaretçisi güncellendi
 
-### Derleme Düzeni
+### Düzen Oluştur
 
-Depo üç farklı çıktı dizini kullanır — bunları asla birbirine karıştırmayın:
+Depo üç farklı çıktı dizini kullanır — bunları asla karıştırmaz:
 
-| Dizin     | Amaç                                                           | İzleniyor mu?      |
-| --------- | -------------------------------------------------------------- | ------------------ |
-| `src/`    | Uygulama kaynağı (TypeScript / TSX)                            | Evet               |
-| `.build/` | Derleme ara dosyaları — `next build` çıktısı (`distDir`)       | Hayır (gitignored) |
-| `dist/`   | Dağıtılabilir npm paketi — `assembleStandalone` ile hazırlanır | Hayır (gitignored) |
+| Rehber    | Amaç                                                                            | Takip ediliyor mu?     |
+| --------- | ------------------------------------------------------------------------------- | ---------------------- |
+| `src/`    | Uygulama kaynağı (TypeScript / TSX)                                             | Evet                   |
+| `.build/` | Ara ürünler oluşturun — `next build` çıktısı (`distDir`)                        | Hayır (git yoksayıldı) |
+| `dist/`   | Gönderilebilir npm paketi — `assembleStandalone` tarafından bir araya getirildi | Hayır (git yoksayıldı) |
 
-> **Operatör notu:** uzak VPS görüntü dizini `/usr/lib/node_modules/omniroute/app/` olarak kalır.
-> Yalnızca **depo içindeki** derleme çıktısı taşındı (`app/` → `dist/`). Dağıtım becerileri, `dist/`
-> içeriğini uzaktaki `app/` dizinine rsync ile aktarır — VPS yollarında değişiklik gerekmez.
+> **Operatör notu:** uzak VPS resim dizini `/usr/lib/node_modules/omniroute/app/` kalır. Yalnızca** depo içi** derleme çıktısı taşındı (`app/` → `dist/`). Rsync `dist/` içeriklerini uzak `app/` dizinine dağıtma becerileri — VPS yolunda değişiklik yapılmasına gerek yoktur.
 
-**Tek derlemeli akış:**
+**Tek derleme akışı:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (temizle)
-  └─ next build → .build/next/   (ara dosyalar)
-  └─ assembleStandalone          (standalone + static + public + natives içeriklerini → dist/ dizinine kopyalar)
-  └─ dist/BUILD_SHA dosyasını yazar       (HEAD doğrulama işareti)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Dağıtım için `npm run build` ve ardından ayrı olarak `npm run build:cli` çalıştırMAYIN —
-tek komutta temiz bir yeniden derleme + doğrulama işareti oluşturan `npm run build:release` komutunu kullanın.
+NOT `npm run build` ve ardından — dağıtımı için ayrı bir `npm run build:cli` çalıştırın, tek komutta + sentinel'ini temiz bir şekilde yeniden oluşturan `npm run build:release` kullanın.
 
-### Artefakt Doğrulaması
+### Yapı Doğrulaması
 
-- [ ] `npm run build:release` başarılı ve `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` temiz — `app.__qa_backup`, `scripts/scratch`, `package-lock.json` veya başka yerel kalıntı yok
-- [ ] Derlemeden sonra `dist/server.js` mevcut
+- [ ] `npm run build:release` başarılı olur ve `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` clean — `app.__qa_backup`, `scripts/scratch`, `package-lock.json` veya diğer yerel kalıntı yok
+- [ ] `dist/server.js` derlemeden sonra var
+- [ ] İsteğe bağlı yerel paketlenmiş çalışma zamanı dumanı: `npm run dev:candidate -- build` sonra `npm run dev:candidate -- validate`, paketlenmiş tarball'ı yalıtılmış bir `DATA_DIR` üzerinde başlatır ve `/api/health` + `/v1/models` kontrol eder (bkz. [Katkı Altın Yolu](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
-### Etiketleme ve Sürüm Yayımlama
+### Etiketleme ve Yayınlama
 
-- [ ] `/generate-release-cc` komutunu çalıştırın (Claude Code becerisi):
+- [ ] `/generate-release-cc` çalıştırın (Claude Kod becerisi):
   - `vX.Y.Z` etiketini oluşturur
-  - Etiketi ve dalı gönderir
-  - Değişiklik günlüğü içeriğiyle GitHub Release açar
-  - Electron yükleyicilerini ekler (oluşturulduysa)
+  - Etiketi ve dallanmayı iter
+  - GitHub Sürümünü değişiklik günlüğü gövdesiyle açar
+  - Electron yükleyicilerini ekler (yerleşikse)
 - [ ] Veya manuel olarak:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
@@ -276,56 +257,56 @@ tek komutta temiz bir yeniden derleme + doğrulama işareti oluşturan `npm run 
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Dağıtım
+### Dağıt
 
-Dağıtım becerileri hafif rsync akışını kullanır — `npm pack` veya `npm i -g` kullanılmaz:
+Dağıtma becerileri hafif rsync akışını kullanır — no `npm pack`, no `npm i -g`:
 
-- [ ] Hedefle eşleşen dağıtım becerisini kullanın:
+- [ ] Hedefle eşleşen konuşlandırma becerisini kullanın:
   - `/deploy-vps-local-cc` — yerel VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
-  - `/deploy-vps-both-cc` — her ikisi
-- [ ] Dağıtımdan önce `dist/BUILD_SHA` == `git rev-parse --short HEAD` olduğunu doğrulayın
-- [ ] Derleme, `node_modules` dizininin gerçek olduğu bir yerde çalıştırılmalıdır (ana çalışma kopyası veya `npm ci` çalıştırılmış worktree — sembolik bağlantılı bir worktree DEĞİL)
-- [ ] Dağıtılan örnekte hızlı doğrulama testi yapın:
-  - `/dashboard/health` sayfasını açın → sürüm dizesinin sürümle eşleştiğini kontrol edin
+  - `/deploy-vps-both-cc` — her ikisi de
+- [ ] Dağıtımdan önce `dist/BUILD_SHA` == `git rev-parse --short HEAD` onaylayın
+- [ ] Derleme, `node_modules` gerçek olduğu yerde çalışmalıdır (ana ödeme veya `npm ci`'d çalışma ağacı — NOT sembolik bağlantılı bir çalışma ağacı)
+- [ ] Duman testi dağıtılan örnek:
+  - Açık `/dashboard/health` → sürüm dizesinin sürümle eşleştiğini kontrol edin
   - Bilinen bir sağlayıcıya karşı `/v1/chat/completions` isteği çalıştırın
-  - `/api/monitoring/health` yanıtının `CLOSED` devre kesiciler döndürdüğünü doğrulayın
-  - MCP aktarımlarının yanıt verdiğini doğrulayın (`/mcp` HTTP, `/mcp-sse` SSE)
+  - `/api/monitoring/health` `CLOSED` devre kesicilerini döndürdüğünü doğrulayın
+  - MCP aktarımlarının yanıtını onaylayın (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Sürüm Sonrası
+### Yayın sonrası
 
-- [ ] `/capture-release-evidences-cc` komutunu çalıştırın (Claude Code becerisi)
-  - Yeni özelliklerin WebP ekran görüntülerini/kayıtlarını alır
-  - Sürüm notlarına / blog gönderisine ekler
-- [ ] GitHub Discussions / Discord'u sürüm duyurusuyla güncelleyin
-- [ ] Sonraki sürüm için kilometre taşı açın
-- [ ] Kritikse: uygulama içi banner için tartışmayı sabitleyin veya `news.json` içinde yayımlayın
+- [ ] `/capture-release-evidences-cc` çalıştırın (Claude Kod becerisi)
+  - Yeni özelliklerin WebP screenshots/recordings yakalar
+  - Sürüm notlarına/blog gönderisine eklenir
+- [ ] Sürüm duyurusu ile GitHub Discussions / Discord güncelleyin
+- [ ] Sonraki sürüm için kilometre taşını aç
+- [ ] Kritikse: uygulama içi banner için tartışmayı sabitleyin veya `news.json` yayınlayın
 
-### Radar genel kullanıma sunma geçidi
+### Radar genel fırlatma kapısı
 
-Radar duyurusu kasıtlı olarak `active: false` ile commit edilmiştir. Etkinleştirme, aşağıdaki her maddeye ilişkin kanıt sunulduktan sonra yapılacak ayrı bir değişikliktir:
+Radar duyurusu kasıtlı olarak `active: false` ile gerçekleştirilir. Etkinleştirme, aşağıdaki her öğe kanıtlandıktan sonra ayrı bir değişikliktir:
 
-- [ ] Yığınlanmış tüm Radar PR'ları birleştirildi ve sürüm ucu CI durumu yeşil
-- [ ] `RADAR_ENABLED` varsayılan olarak hâlâ kapalıyken açık kaynaklı Radar rotalarını dağıtın ve temel işlev testinden geçirin
-- [ ] Belirtilen Radar ana makinesinde `GET /planos`, `/termos`, `/privacidade` ve `/reembolso` uç noktalarını temel işlev testinden geçirin
-- [ ] Operatörün kimliğini/iletişim bilgilerini/adresini ve sahibi tarafından onaylanmış hukuki incelemeyi özel hizmete kaydedin
-- [ ] Stripe Checkout'u ve imzalı webhook'u yalnızca test modunda sınayın
-- [ ] Onaylı gönderen/alan adıyla şifrelenmiş bir işlemsel e-posta teslimatını sınayın
-- [ ] Yedekten geri yüklemenin çalıştığını ve gözetimli, bütçesi sınırlandırılmış bir araştırma çalıştırmasını kanıtlayın
-- [ ] Bağış kanıtını kabul etmeden önce BRL/PIX inceleme politikasını onaylayın
-- [ ] Herkese açık Checkout'u yalnızca önceki geçitler tamamlandıktan sonra etkinleştirin, ardından yeni `news.json` kimliğini etkinleştirin
-- [ ] Ana Sayfa banner'ının yerelleştirilmiş metin kullandığını ve eski bir kimlik kapatıldıktan sonra yeni bir kimliğin yeniden göründüğünü doğrulayın
+- [ ] Yığılmış tüm Radar PRs birleştirilir ve serbest bırakma ucu CI yeşil olur
+- [ ] Radar ekranlarının varsayılan olarak görünür olduğunu ve yayın senkronizasyonunun etkinleştirilene kadar boşta kaldığını dağıtın ve onaylayın
+- [ ] Adlandırılmış Radar ana bilgisayarında `GET /planos`, `/termos`, `/privacidade` ve `/reembolso` dumanlayın
+- [ ] Özel hizmette kayıt operatörü identity/contact/address ve sahibi onaylı yasal inceleme
+- [ ] Stripe Checkout'u ve imzalı web kancasını yalnızca test modunda kullanın
+- [ ] Onaylanmış sender/domain ile şifrelenmiş bir işlemsel e-posta teslimatı gerçekleştirin
+- [ ] Yedekleme geri yüklemesini ve denetimli, bütçe sınırı olan bir araştırma çalışmasını kanıtlayın
+- [ ] Bağış kanıtlarını kabul etmeden önce BRL/PIX inceleme politikasını onaylayın
+- [ ] Genel Ödemeyi yalnızca önceki kapılardan sonra etkinleştirin, ardından yeni `news.json` ID etkinleştirin
+- [ ] Ana banner'ın yerelleştirilmiş kopya kullandığını ve eski bir ID kapatıldıktan sonra yeni bir ID yeniden göründüğünü doğrulayın
 
-## Gömülü Hizmetler duman testi (v3.8.4+)
+## Gömülü Hizmetler smoke testi (v3.8.4+)
 
 Gömülü hizmet değişiklikleri içeren herhangi bir sürümü yayımlamadan önce şunları doğrulayın:
 
-### Yeni veritabanıyla başlatma (geçiş çakışmalarını yakalar — v3.8.4 düzeltmesinden sonra eklendi)
+### Yeni veritabanıyla başlatma (migration çakışmalarını yakalar — v3.8.4 hotfix'inden sonra eklendi)
 
 - [ ] `DATA_DIR=$(mktemp -d) npm start &` — başlatma için 10 sn bekleyin
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'`, `"9router"` döndürür (404 DEĞİL, 500 DEĞİL). `071_services.sql` geçişinin uygulandığını ve satırın eklendiğini doğrular.
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'`, `"9router"` döndürür (404 DEĞİL, 500 DEĞİL). `071_services.sql` migration'ının uygulandığını ve satırın oluşturulduğunu doğrular.
 - [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` 3 satır döndürür.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 2 satır döndürür (`070_webhooks_kind_metadata.sql` geçişinin uygulandığını doğrular).
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` 2 satır döndürür (`070_webhooks_kind_metadata.sql` migration'ının uygulandığını doğrular).
 - [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` başarılı olur — gelecekteki çakışmalara karşı koruma sağlar.
 
 ### 9Router
@@ -334,11 +315,11 @@ Gömülü hizmet değişiklikleri içeren herhangi bir sürümü yayımlamadan �
 - [ ] `POST /api/services/9router/start`, 30 sn'den kısa sürede 200 ve `state: "running"` döndürür
 - [ ] `GET /api/services/9router/status`, `health: "healthy"` bildirir
 - [ ] `"model": "9router/auto/..."` ile `POST /v1/chat/completions`, 200 döndürür (9Router üzerinden uçtan uca yönlendirme)
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard`, 9Router'ın yerel kullanıcı arayüzünü proxy içinde görüntüler (doğrudan `127.0.0.1:port` iframe'i kullanılmaz)
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard`, 9Router'ın yerel kullanıcı arayüzünü proxy içinde oluşturur (doğrudan `127.0.0.1:port` iframe'i kullanılmaz)
 - [ ] `POST /api/services/9router/rotate-key`, `{ keyRotated: true }` döndürür ve hizmet sorunsuz şekilde yeniden başlatılır
 - [ ] `POST /api/services/9router/stop`, 200 ve `state: "stopped"` döndürür
-- [ ] `GET /api/services/9router/logs?tail=50`, son satırları içeren `snapshot` olayıyla bir SSE akışı döndürür
-- [ ] PATH içinde `npm` bulunmayan bir ortamda kurulum, anlaşılır bir hata mesajıyla (yığın izleme olmadan) 500 döndürür
+- [ ] `GET /api/services/9router/logs?tail=50`, son satırları içeren `snapshot` olayına sahip bir SSE akışı döndürür
+- [ ] PATH içinde `npm` bulunmayan bir ortamda kurulum, kullanıcı dostu (stack trace içermeyen) bir hata mesajıyla 500 döndürür
 
 ### CLIProxyAPI
 
@@ -346,7 +327,7 @@ Gömülü hizmet değişiklikleri içeren herhangi bir sürümü yayımlamadan �
 - [ ] `POST /api/services/cliproxy/start`, 30 sn'den kısa sürede 200 ve `state: "running"` döndürür
 - [ ] `GET /api/services/cliproxy/status`, `health: "healthy"` bildirir
 - [ ] `POST /api/services/cliproxy/stop`, 200 ve `state: "stopped"` döndürür
-- [ ] `GET /api/services/cliproxy/logs?tail=50`, SSE akışı döndürür
+- [ ] `GET /api/services/cliproxy/logs?tail=50`, bir SSE akışı döndürür
 
 ### Güvenlik regresyonu
 
@@ -358,30 +339,97 @@ Gömülü hizmet değişiklikleri içeren herhangi bir sürümü yayımlamadan �
 
 Herhangi bir v3.8.x sürümünü yayımlamadan önce şu ek öğeleri doğrulayın:
 
-- [ ] `omniroute --tray`, macOS'te başlatılır (systray2, `~/.omniroute/runtime/` içine kurulmuş olmalıdır)
+- [ ] `omniroute --tray`, macOS'ta başlatılır (systray2, `~/.omniroute/runtime/` içine yüklenmiş olmalıdır)
 - [ ] `omniroute --tray`, Linux'ta başlatılır (DISPLAY gerektirir; ayarlanmamışsa düzgün bir hata verir)
-- [ ] `omniroute --tray`, Windows'ta başlatılır (PowerShell NotifyIcon, ek ikili dosya yoktur)
-- [ ] `omniroute config tray enable`, otomatik başlatma girdisi oluşturur; devre dışı bırakma işlemi girdiyi kaldırır
-- [ ] `npm install -g omniroute@<this-version>`, kurulum sonrası işlemini ölümcül bir çıkış olmadan çalıştırır
+- [ ] `omniroute --tray`, Windows'ta başlatılır (PowerShell NotifyIcon, ek binary yoktur)
+- [ ] `omniroute config tray enable`, otomatik başlatma girdisi oluşturur; devre dışı bırakma işlemi bunu kaldırır
+- [ ] `npm install -g omniroute@<this-version>`, postinstall işlemini ölümcül bir çıkış olmadan çalıştırır
 - [ ] Güncelleme yolu isteğe bağlı bağımlılıkları korur: `omniroute update --apply` ve otomatik güncelleyici,
-      `optionalDependencies` (better-sqlite3, keytar, tls-client ve llmlingua SLM yığını:
-      `@atjsh/llmlingua-2@2.0.5`, `js-tiktoken`) güncellemeden sonra korunacak şekilde
-      `npm install -g … --include=optional` çalıştırır. Ultra `modelPath` SLM katmanı ayrıca ilk
-      kullanımda `${DATA_DIR}/models/llmlingua` konumuna otomatik olarak indirilen tinybert modeline
-      ihtiyaç duyar. Kurulum sonrası işlem (`scripts/build/colocateOptionals.mjs`), ardından SLM'nin
-      isteğe bağlı bağımlılık kümesini `dist/node_modules` içine birlikte yerleştirir; böylece worker,
-      TEK bir `@huggingface/transformers` ^4.2.0 örneğini çözümler — bağımsız iz yalnızca transformers'ı
-      paketler, dinamik olarak içe aktarılan isteğe bağlı bağımlılıkları paketlemez; dolayısıyla bu işlem
-      olmadan worker, llmlingua-2'yi kökteki transformers ile yükler ve SLM katmanı sessizce açık geçiş yapar.
-- [ ] `omniroute status`, `.env` olmadan çalışır (CLI belirteç yolu, yalnızca geri döngü)
-- [ ] `curl http://localhost:20128/api/shutdown`, 401 döndürür (her zaman korunan rota)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse`, 401 döndürür (geri döngü koruması)
-- [ ] SQLite çalışma zamanı ilk çalıştırmada `bundled` olarak çözümlenir (paketlenmiş ikili dosya platform için geçerlidir)
-- [ ] `node_modules/better-sqlite3` silindiğinde SQLite çalışma zamanı `runtime` seçeneğine geri döner
+      `npm install -g … --include=optional` komutunu çalıştırır; böylece `optionalDependencies` (better-sqlite3,
+      keytar, tls-client ve llmlingua SLM yığını: `@atjsh/llmlingua-2@2.0.5`,
+      `js-tiktoken`) güncellemeden sonra korunur. Ultra `modelPath` SLM katmanı ayrıca ilk kullanımda
+      `${DATA_DIR}/models/llmlingua` konumuna otomatik olarak indirilen tinybert modeline ihtiyaç duyar. Ardından postinstall
+      (`scripts/build/colocateOptionals.mjs`), SLM isteğe bağlı bağımlılık kümesini `dist/node_modules`
+      içine birlikte yerleştirir; böylece worker, TEK bir `@huggingface/transformers` ^4.2.0
+      örneğini çözümler — bağımsız trace yalnızca transformers'ı paketler, dinamik olarak içe aktarılan
+      isteğe bağlı bağımlılıkları değil; bu işlem olmadan worker, llmlingua-2'yi kök dizindeki transformers
+      ile yükler ve SLM katmanı sessizce açık kalacak şekilde başarısız olur.
+- [ ] `omniroute status`, `.env` olmadan çalışır (CLI token yolu, yalnızca loopback)
+- [ ] `curl http://localhost:20128/api/shutdown`, 401 döndürür (her zaman korunan route)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse`, 401 döndürür (loopback koruması)
+- [ ] SQLite runtime, ilk çalıştırmada `bundled` olarak çözümlenir (paketlenmiş binary platform için geçerlidir)
+- [ ] `node_modules/better-sqlite3` silindiğinde SQLite runtime, `runtime` seçeneğine geri döner
 - [ ] Akıllı MCP filtresi, gerçek `playwright-mcp browser_snapshot` çıktısını sıkıştırır (≥%50 azalma)
-- [ ] 10 `skills/omniroute*/SKILL.md` dosyasının tümüne ham GitHub URL'si üzerinden herkese açık biçimde erişilebilir
-- [ ] İlk kurulumda başlangıç sihirbazı "Nasıl Çalışır?" katman tanıtım adımını gösterir
-- [ ] Ana pano katman kapsamı bileşeni, yapılandırılmış/etkin sayıları gösterir
+- [ ] 10 `skills/omniroute*/SKILL.md` dosyasının tamamına ham GitHub URL'si üzerinden herkese açık olarak erişilebilir
+- [ ] İlk kurulumda onboarding sihirbazı, "Nasıl Çalışır" katman tanıtım adımını gösterir
+- [ ] Ana dashboard'daki katman kapsamı widget'ı, yapılandırılmış/etkin sayılarını gösterir
+
+---
+
+## 3.9.0 LTS kesimi (3.8.58'de prova edildi)
+
+V3.8.59'dan sonra bir sonraki sürüm 3.9.0'dır ve bunun ucu iki uzun ömürlü dal haline gelir: `stable/v3` (v3 LTS çizgisi, npm `latest`) ve `develop` (v4, 4.0.0'a yükseldi, npm `nightly`). branch/channel modeli, ileri bağlantı noktası ve etiketler [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) biçimindedir; plan [ROADMAP](../../ROADMAP.md) (Aşama 3). Kesim bir kez yapılır; 3.8.58 bir çatal üzerinde uçtan uca prova eder ve 3.8.59 [GO/NO-GO kontrol listesiyle](./LTS_GO_NO_GO.md) kapanır.
+
+### Prova (salt okunur, her zaman güvenli)
+
+```bash
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+```
+
+`scripts/release/dry-run-lts-cut.mjs` hiçbir şey yürütmez: git ve `gh` okur ve — önkoşullarının tamamını yazdırır (kaynak çözümlenir, kaynak deposunun tam geçmişi vardır — sığ bir klon `stable/v3` itemez, alıcı taraf ilk aşılanmış ebeveyndeki paketi reddeder, dolayısıyla tam klondan kesilir veya `git fetch --unshallow origin` ilk önce — önceki etiketi vardır, `package.json` hedef sürümdür, bir `release-freeze` sorunu açıktır, mevcut bir yayın dalında açık `Release branch not green` sorunu yoktur — bir dal mevcut olmayan raporlar `?` bilinmiyor, asla yeşil — omni-queue PRs sürümünü indirir (G11: `config/merge-queue/config.json` geçerli, `bases` sürüm dalını yönetir, `mode` `live`, etiketi mevcut), `release/*` kural seti hala silmeyi ve zorla göndermeyi engelliyor ve `stable/v3` ve `develop` henüz mevcut değil), hareketsiz iş akışını tetikleyen ve `if:` koşullarını doğrulayan (ve bir depo tarafından kontrol edilen) iki dal adımı değişken veya standart depoya sabitlenmiş), beklenen dağıtım etiketleri (`latest` → 3.9.0, `next` ve `nightly` boş) ve geri alma. `0` = `RESULT: READY` çıkın, `1` = engelleme önkoşulu başarısız oldu (`✗`), `2` = kullanım hatası. `--advisory <id,...>` bir kontrolü gizlemeden uyarıya (`!`) düşürür.
+
+3.9.0 sürüm dondurması hala açıkken gerçek kesimin provasını çalıştırın — dallar etiketten sonra ve Aşama 12c dondurmayı kaldırmadan önce oluşturulur.
+
+### 3.8.58 prova (yalnızca çatal)
+
+```bash
+# 1. Dry-run on the current tip with rehearsal parameters
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+Geliştirme yükseltme taahhüdü git plumbing ile oluşturulmuştur (hiçbir çalışma ağacına dokunulmaz) ve döngüsel açma taahhüdüyle aynı beş dosyayı çarpar: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` ve `docs/openapi.yaml`. `[4.0.0]` CHANGELOG bölümü ve onun i18n aynaları `develop` daha sonra, ilk PR önce açılır. Betik, npm dist-tags — hiçbir zaman değiştirmez, bunları bir karalama paketi üzerinde prova eder.
+
+### PR önizleme yapıtı (bir kez derleyin, aynı baytları yükseltin)
+
+`.github/workflows/preview-artifact.yml` bir PR kafasından bir üretim tarball'ı oluşturur ve bu yapıyı doğrular (#8084 dilim (a)). Yalnızca aynı depodaki PRs ; hiçbir şey yayınlanmıyor.
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
+```
+
+Çalıştırma `npm ci`, `npm run build:release`, `npm run check:pack-artifact` yapar, tarball'ı paketler, `npm run check:pack-boot` (sahte sırlar, geçici veri dizini) çalıştırır, özet aynı olmadığı sürece yeniden paketler ve başarısız olur, ardından `artifact-identity.json` (head SHA, base SHA, lockfile hash, platform, arch, node ABI, paketleyici, derleme politikası — `scripts/release/artifact-identity.mjs`) kaydeder ve tarball'ı ayrı bir işte doğrular. Bir önizlemeyi tanıtmak, o tarball'ı yüklemek anlamına gelir: asla kaynaktan yeniden oluşturma.
+
+### Kesim (3.9.0, GO sonra)
+
+1. GO [LTS_GO_NO_GO.md'ye](./LTS_GO_NO_GO.md) kaydedildi.
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` `RESULT: READY` yazdırır.
+3. `origin` dalları, kuru çalıştırma baskılarının — komutlarıyla, betiğin `origin` göndermeyi reddettiği komutlarla elle oluşturun. Gözden geçirilmiş bir geliştirme taahhüdünü yeniden kullanmak için, önce çatalınıza karşı 3.9.0 ipucundaki `--execute` provasını çalıştırın; her ikisini de yazdırır SHAs ve aynı taahhütler iletilebilir:
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. İlk PR ulaşmadan önce `stable/v3` ve `develop` (kural kümeleri + birleştirme kuyruğu) koruyun.
+5. Hareketsiz iş akışları dal varlığına göre açılır: `forward-port.yml` ( `stable/v3`), `validate-stable-pr.yml` (PRs `stable/v3`) ve `nightly-v4-build.yml` ( `develop` oluşturur). Canlı kullanıma geçmeden önce `secrets.FORWARD_PORT_TOKEN` deposunun sırrını ayarlayın (böylece CI ileri bağlantı noktası PRs çalışır); gece yayınlama, sahibi `vars.NIGHTLY_PUBLISH` depo değişkenini `true` olarak ayarlayana ve npm Trusted Publishing `nightly-v4-build.yml` kabul edene kadar kapalı kalır. Kanal çözünürlüğü `scripts/release/dist-tag.mjs`, `npm-publish.yml` kullandığı çözümleyicinin aynısıdır.
+6. Kanalları doğrulayın: `npm view omniroute dist-tags --json` `latest` = 3.9.0'ı gösteriyor ve v4 yayınlanana kadar `next` / `nightly` yok.
+7. Gerekirse geri alma: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` ve `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 
@@ -391,8 +439,8 @@ Sürümde kritik bir sorun varsa:
 
 1. `gh release edit vX.Y.Z --prerelease` (en son sürüm olarak işaretlenmesini kaldırır)
 2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (yalnızca kullanıcılar tarafından henüz benimsenmediyse)
-3. Veya: `release/vX.Y.0` üzerinde düzeltme → yama sürümü `vX.Y.(Z+1)`
-4. GitHub Discussions ve Discord üzerinden derhal iletişim kurun
+3. Veya: `release/vX.Y.0` üzerinde acil düzeltme → `vX.Y.(Z+1)` yama sürümü
+4. GitHub Discussions ve Discord üzerinden derhâl duyurun
 
 ## Kesin Kurallar
 
@@ -400,8 +448,8 @@ Sürümde kritik bir sorun varsa:
 - `main` veya `release/*` dallarında asla `git push --force` kullanmayın
 - Husky hook'larını asla atlamayın (`--no-verify`)
 - Gizli bilgileri, kimlik bilgilerini veya `.env` dosyalarını asla commit etmeyin
-- Kapsam ≥60/60/60/60 (ifadeler/satırlar/fonksiyonlar/dallar) seviyesinde kalmalıdır
-- `src/`, `open-sse/`, `electron/` veya `bin/` içindeki üretim kodunu değiştirirken her zaman test ekleyin veya mevcut testleri güncelleyin
+- Kapsama oranı ≥60/60/60/60 (ifadeler/satırlar/fonksiyonlar/dallar) olarak kalmalıdır
+- `src/`, `open-sse/`, `electron/` veya `bin/` içindeki üretim kodunu değiştirirken her zaman testleri ekleyin veya güncelleyin
 
 ## Otomatik Senkronizasyon Kontrolü
 

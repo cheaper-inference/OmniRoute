@@ -5,29 +5,12 @@
 ---
 
 > **Totuuden lähde:** `src/lib/memory/` ja `src/app/api/memory/`
-> **Päivitetty viimeksi:** 2026-06-28 — v3.8.40 (oletusarvoisesti pois käytöstä + int8-kvantisoinnin päivitys)
 
-OmniRoute tarjoaa pysyvän keskustelumuistin, joka on sidottu API-avaimeen (ja
-valinnaisesti istuntotunnukseen). Muistot poimitaan automaattisesti LLM-vastauksista
-kevyellä regex-hahmontunnistuksella ja lisätään takaisin myöhempiin
-pyyntöihin ensimmäisenä järjestelmäviestinä (tai ensimmäisenä käyttäjäviestinä
-palveluntarjoajille, jotka eivät hyväksy järjestelmäroolia).
+OmniRoute tarjoaa jatkuvan keskustelumuistin, joka on näppäilty API -näppäimellä (ja valinnaisesti istuntotunnuksella). Muistot poimitaan automaattisesti LLM -vastauksista kevyen regex-kuvion sovituksen avulla ja syötetään takaisin seuraaviin pyyntöihin johtavana järjestelmäviestinä (tai ensimmäisenä käyttäjäviestinä palveluntarjoajille, jotka hylkäävät järjestelmäroolin).
 
-> **Muisti on oletusarvoisesti POIS käytöstä (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled` on
-> nyt `false` (`src/lib/memory/settings.ts`). Muistin käyttöönotto lisää enintään
-> `maxTokens` (~2k) haettua kontekstia **jokaiseen** chat-pyyntöön, mistä
-> laskutetaan — tämä voi aiheuttaa odottamattomia kustannuksia uusissa asennuksissa ja asiakkaille, jotka hallitsevat
-> omaa kontekstiaan. Ota ominaisuus erikseen käyttöön kohdassa **Asetukset → Muisti** (`MemorySkillsTab`
-> näyttää varoituksen token-kustannuksista, kun muisti on käytössä).
-> Asiakas voi poistaa muistin käytöstä yksittäisessä pyynnössä
-> `x-omniroute-no-memory`-pyyntöotsakkeella (`true`/`1`/`yes`) — katso pyyntöotsakkeiden taulukko
-> tiedostosta [API_REFERENCE.md](../reference/API_REFERENCE.md). Muistittomassa pyynnössä
-> asetetaan `memoryOwnerId = null`, mikä poistaa käytöstä **sekä** muistin että taitojen lisäämisen
-> kyseisessä pyynnössä (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **Muisti on oletuksena OFF (v3.8.30 +).** `DEFAULT_MEMORY_SETTINGS.enabled` on nyt `false` (`src/lib/memory/settings.ts`). Muistin salliminen lisää jopa `maxTokens` (~ 2k) haettua kontekstia** joka** chat-pyyntö, josta — yllättävä hinta uusista asennuksista ja asiakkaille, jotka hallitsevat omaa kontekstiaan. Valitse nimenomaisesti alla** Asetukset → Muisti** ( `MemorySkillsTab` näyttää token-kustannusvaroituksen, kun muisti on käytössä). Asiakas voi poistaa yksittäisen pyynnön käytöstä `x-omniroute-no-memory` -pyynnön otsikolla (`true`/`1`/`yes`) — katso pyyntöotsikkotaulukko [API_REFERENCE.md](../reference/API_REFERENCE.md) -muodossa. Ei muistia -pyyntö asettaa `memoryOwnerId = null`, joka poistaa käytöstä** molemmat** muistin ja taitojen lisäys kyseiselle pyynnölle (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Muisti on **rajattu API-avainkohtaisesti**, ei käyttäjäkohtaisesti — kaikki samalla
-API-avaimella todennetut pyynnöt käyttävät samaa muistivarantoa, jota voidaan lisäksi
-rajata valinnaisesti `sessionId`-arvolla.
+Muisti on** API -avaimen mukaan** , ei käyttäjää kohden — jokainen samalla API -avaimella todennettu pyyntö jakaa saman muistivarannon, ja valinnainen lisäalue `sessionId`:llä.
 
 ## Arkkitehtuuri
 
@@ -169,31 +152,31 @@ pyyntöä kohden. Edistymistä voidaan seurata kyselyllä
 
 ## Asetusten laajennus
 
-`MemorySettingsExtended` sisältää yhdeksän upotus- ja vektorikenttää tiedostossa
-`src/shared/schemas/memory.ts`, ja ne tallennetaan tiedoston `src/lib/db/settings.ts` kautta:
+`MemorySettingsExtended`-tyypissä on käytettävissä yhdeksän upotus- ja vektorikenttää tiedostossa
+`src/shared/schemas/memory.ts`, ja ne säilytetään tiedoston `src/lib/db/settings.ts` kautta:
 
-| Kenttä                   | Tyyppi                                             | Oletusarvo | Kuvaus                                                                |
-| ------------------------ | -------------------------------------------------- | ---------- | --------------------------------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`   | Käytettävä upotuslähde                                                |
-| `embeddingProviderModel` | `string \| null`                                   | `null`     | Palveluntarjoaja/malli muodossa `provider/model`                      |
-| `customBaseUrl`          | `string \| null`                                   | `null`     | Vain Memoryn käyttämän OpenAI-yhteensopivan päätepisteen perus-URL    |
-| `customModelId`          | `string \| null`                                   | `null`     | Mukautettuun päätepisteeseen lähetettävä mallitunnus                  |
-| `transformersEnabled`    | `boolean`                                          | `false`    | Transformers.js:n käyttöönotto (MiniLM, ~400MB)                       |
-| `staticEnabled`          | `boolean`                                          | `false`    | Paikallisen staattisen potion-base-8M-mallin käyttöönotto             |
-| `rerankEnabled`          | `boolean`                                          | `false`    | Ota uudelleenjärjestelyvaihe käyttöön (lisää +200-500ms/pyyntö)       |
-| `rerankProviderModel`    | `string \| null`                                   | `null`     | Uudelleenjärjestelyn palveluntarjoaja/malli muodossa `provider/model` |
+| Kenttä                   | Tyyppi                                             | Oletusarvo | Kuvaus                                                                 |
+| ------------------------ | -------------------------------------------------- | ---------- | ---------------------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`   | Käytettävä upotuslähde                                                 |
+| `embeddingProviderModel` | `string \| null`                                   | `null`     | Palveluntarjoaja/malli `provider/model`-muodossa                       |
+| `customBaseUrl`          | `string \| null`                                   | `null`     | Vain Memorylle tarkoitettu OpenAI-yhteensopivan päätepisteen perus-URL |
+| `customModelId`          | `string \| null`                                   | `null`     | Mukautettuun päätepisteeseen lähetettävä mallitunnus                   |
+| `transformersEnabled`    | `boolean`                                          | `false`    | Transformers.js:n käyttöönotto (MiniLM, ~400 Mt)                       |
+| `staticEnabled`          | `boolean`                                          | `false`    | Paikallisen staattisen potion-base-8M-mallin käyttöönotto              |
+| `rerankEnabled`          | `boolean`                                          | `false`    | Ota uudelleenjärjestelyvaihe käyttöön (lisää +200–500 ms/pyyntö)       |
+| `rerankProviderModel`    | `string \| null`                                   | `null`     | Uudelleenjärjestelyn palveluntarjoaja/malli `provider/model`-muodossa  |
 
-`rerankProviderModel` ratkaistaan kutsulla `POST /v1/rerank` (joka tehdään takaisinkytkentäyhteyden kautta), joten se hyväksyy kaiken, minkä kyseinen reitti hyväksyy: kuratoidun pilvipohjaisen uudelleenjärjestelymallin (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) tai OpenAI-yhteensopivan palveluntarjoajasolmun muodossa `<node-prefix>/<model>` (esim. `skilled-mini/bge-reranker-v2-m3` TEI/Infinity-palvelimelle). Takaisinkytkentäsolmut ovat aina kelvollisia; toisella isäntäkoneella (LAN, Tailscale) sijaitseva solmu edellyttää lisäksi `RERANK_REMOTE_PROVIDER_NODES`-ominaisuuslippua, ja sen on läpäistävä palveluntarjoajan lähtevien URL-osoitteiden käytäntö — katso [Ominaisuusliput](../reference/FEATURE_FLAGS.md). Hallintapaneelin valitsin luettelee kuratoidut palveluntarjoajat sekä paikalliset solmut; mikä tahansa kelvollinen `provider/model`-merkkijono voidaan asettaa suoraan kutsulla `PUT /api/settings/memory`.
+`rerankProviderModel` ratkaistaan kutsulla `POST /v1/rerank` (kutsu tehdään loopback-yhteyden kautta), joten se hyväksyy kaiken, mitä kyseinen reitti hyväksyy: kuratoidun pilvipohjaisen uudelleenjärjestelymallin (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) tai OpenAI-yhteensopivan palveluntarjoajasolmun muodossa `<node-prefix>/<model>` (esimerkiksi `skilled-mini/bge-reranker-v2-m3` TEI/Infinity-palvelimelle). Loopback-solmut ja `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS`-muuttujassa luetellut isäntänimet (esimerkiksi Docker/Compose-palvelun nimi) ovat aina kelvollisia; toisella isännällä (LAN, Tailscale) oleva solmu edellyttää lisäksi `RERANK_REMOTE_PROVIDER_NODES`-ominaisuuslippua, ja sen on läpäistävä palveluntarjoajan lähtevien URL-osoitteiden käytäntö — katso [Ominaisuusliput](../reference/FEATURE_FLAGS.md). Hallintapaneelin valitsin näyttää kuratoidut palveluntarjoajat ja paikalliset solmut; mikä tahansa kelvollinen `provider/model`-merkkijono voidaan asettaa suoraan kutsulla `PUT /api/settings/memory`.
 | `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Käytettävä vektoritaustajärjestelmä |
 
 Nämä ovat käytettävissä rajapinnan `GET /PUT /api/settings/memory` kautta (skeema `MemorySettingsExtendedSchema`).
 
-`remote`-lähdettä käytettäessä Memory hyväksyy myös valinnaiset `customBaseUrl`- ja
+`remote`-lähteelle Memory hyväksyy myös valinnaiset `customBaseUrl`- ja
 `customModelId`-asetukset. Yhdessä ne valitsevat OpenAI-yhteensopivan `/embeddings`-
-päätepisteen ja mallin muuttamatta yleistä upotusrekisteriä. Päätepiste normalisoidaan
-ennen käyttöä ja tarkistetaan palveluntarjoajan lähtevien URL-osoitteiden käytännön mukaisesti: HTTP(S)
-vaaditaan, upotetut tunnistetiedot ja kyselymerkkijonot hylätään, ja pilvipalvelujen metatieto-
-osoitteet pysyvät estettyinä. Tyhjät arvot säilyttävät valitun rekisterin palveluntarjoajan. Hallintapaneelille
+päätepisteen ja mallin muuttamatta yleistä upotusrekisteriä. Päätepiste
+normalisoidaan ennen käyttöä ja tarkistetaan palveluntarjoajan lähtevien URL-osoitteiden käytännön mukaisesti: HTTP(S)
+vaaditaan, sisällytetyt tunnistetiedot ja kyselymerkkijonot hylätään, ja pilvipalvelujen metatieto-
+osoitteet pysyvät estettyinä. Tyhjät arvot säilyttävät valitun rekisteripalveluntarjoajan. Hallintapaneeliin
 palautettavat virheet puhdistetaan, eikä päätepisteen tunnistetietoja koskaan kirjata lokiin.
 
 > **TODO (D20):** `global`-laajuutta (muistojen jakaminen kaikkien API-avainten kesken) ei ole
@@ -345,27 +328,17 @@ kvantisointia oteta erikseen käyttöön.
 ja laajuus on jokin arvoista `session`, `apiKey` tai `global`. Funktion
 `getMemorySettings()` oletuslaajuus on `apiKey`.
 
-## Faktojen poiminta (`extraction.ts`)
+## Faktan erottaminen (`extraction.ts`)
 
-Poiminta on **säännöllisiin lausekkeisiin perustuvaa**, ei LLM-pohjaista — se suoritetaan prosessin sisällä
-`setImmediate()`-funktion avulla, joten se ei koskaan estä vastausvirtaa:
+Poisto on** regex-pohjainen** , ei LLM-pohjainen —, se toimii prosessin aikana `setImmediate()` kanssa, joten se ei koskaan estä vastausvirtaa:
 
-- **Mieltymysmallit** → `MemoryType.FACTUAL`
-  (esim. `Pidän enemmän …`, `Pidän todella paljon …`, `suosikkini on …`, `Vihaan …`)
-- **Päätösmallit** → `MemoryType.EPISODIC`
-  (esim. `Käytän …`, `Valitsin …`, `Päädyin …`, `Aion ottaa käyttöön …`)
-- **Toimintamallit** → `MemoryType.FACTUAL`
-  (esim. `Yleensä …`, `Aina …`, `Minulla on tapana …`)
+- **Suosituskuviot** → `MemoryType.FACTUAL` (esim. `I prefer …`, `I really like …`, `my favorite is …`, `I hate …`)
+- **Päätösmallit** → `MemoryType.EPISODIC` (esim. `I'll use …`, `I chose …`, `I went with …`, `I'm going to adopt …`)
+- **Kuvio kuvioita** → `MemoryType.FACTUAL` (esim. `I usually …`, `I always …`, `I tend to …`)
 
-Jokainen osuma siistitään (`trim`, välilyöntien yhdistäminen, enimmäispituus 500 merkkiä),
-kaksoiskappaleet poistetaan erän sisällä vakaan `factKey(category, content)`-avaimen avulla, ja
-osuma tallennetaan `createMemory()`-funktiolla metatiedoilla
-`{category, extractedAt, source: "llm_response"}`. Syöteteksi on rajattu
-64 KiB:iin (`MAX_EXTRACTION_TEXT_LENGTH`) — kun teksti on pidempi, käytetään tekstin
-**loppuosaa**, jotta avustajan uusin sisältö otetaan aina huomioon.
+Jokainen osuma desinfioidaan (`trim`, välilyöntien tiivistys, rajattu 500 merkkiin), kopiointi poistetaan erästä vakaan `factKey(category, content)` kautta ja tallennetaan `createMemory()` kautta metadatalla `{category, extractedAt, source: "llm_response"}`. Syötetyn tekstin yläraja on 64 KiB (`MAX_EXTRACTION_TEXT_LENGTH`) —, kun se on pidempi,** häntää** tekstiä käytetään, joten viimeisin avustajasisältö on aina mukana.
 
-`extractFactsFromText(text)` viedään testejä varten ja palauttaa jäsennellyt
-faktat tallentamatta niitä.
+`extractFactsFromText(text)` viedään testejä varten ja palauttaa jäsennellyt faktat tallentamatta niitä.
 
 ## Haku (`retrieval.ts`)
 
@@ -720,22 +693,22 @@ Vertailutesti tyypillisellä 4-ytimisellä x86-palvelimella (tekstit noin 100 to
 
 ---
 
-## Faktojen poimintamallit (v3.8.16+)
+## Faktanpoimintamallit (v3.8.16 +)
 
-`extraction.ts`-moduuli (`src/lib/memory/extraction.ts`) käyttää **säännöllisten lausekkeiden mallinhakua** jäsenneltyjen faktojen poimimiseen keskusteluviesteistä. Näiden mallien ymmärtäminen auttaa säätämään poiminnan laatua käyttötarkoitukseesi sopivaksi.
+`extraction.ts` -moduuli (`src/lib/memory/extraction.ts`) käyttää** regex-mallin sovitus** poimimaan jäsenneltyjä faktoja keskusteluviesteistä. Näiden kuvioiden ymmärtäminen auttaa sinua säätämään erotuslaadun käyttötapauksesi mukaan.
 
-### Oletusarvoiset malliluokat
+### Oletuskuvioluokat
 
-| Luokka              | Esimerkkimalli                                                  | Poimii                           |
-| ------------------- | --------------------------------------------------------------- | -------------------------------- |
-| PREFERENCE_PATTERNS | `"Pidän enemmän <X>:stä"`, `"Pidän <X>:stä"`, `"Vihaan <X>:ää"` | Käyttäjän mieltymykset           |
-| DECISION_PATTERNS   | `"Käytän <X>:ää"`, `"Päätin <X>"`, `"Valitsin <X>:n"`           | Käyttäjän päätökset (episodiset) |
-| PATTERN_PATTERNS    | `"Yleensä <X>"`, `"Aina <X>"`, `"En koskaan <X>"`               | Pysyvät käyttäytymismallit       |
+| Luokka              | Esimerkkikuvio                                              | Kaappaa                            |
+| ------------------- | ----------------------------------------------------------- | ---------------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Käyttäjäasetukset                  |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Käyttäjien päätökset (jaksoittain) |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Pysyvät käyttäytymismallit         |
 
-### Esimerkkimallit (yksinkertaistettu)
+### Esimerkkikuvioita (yksinkertaistettu)
 
 ```ts
-// Tiedostosta src/lib/memory/extraction.ts
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -748,36 +721,28 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### Mitä poimitaan
+### Mitä uutetaan
 
 Kun käyttäjä sanoo:
 
-> "Pidän enemmän TypeScriptistä. Käytän tässä projektissa Postgresia. Teen aina commitin ennen push-toimintoa. En pidä Pythonista."
-> Poiminta tuottaa neljä muistia:
+> "Pidän parempana TypeScript. Käytän Postgres tässä projektissa. Sitoudun aina ennen työntämistä. En pidä Pythonista." Purkaminen tuottaa 4 muistia:
 >
-> | Avain                                | Luokka    | Tyyppi     | Sisältö                       |
-> | ------------------------------------ | --------- | ---------- | ----------------------------- |
-> | `preference:typescript`              | mieltymys | fakta      | "TypeScript"                  |
-> | `decision:postgres_for_this_project` | päätös    | episodinen | "Postgres tässä projektissa"  |
-> | `pattern:commit_before_pushing`      | malli     | fakta      | "commit ennen push-toimintoa" |
-> | `preference:python`                  | mieltymys | fakta      | "Python"                      |
+> | -avain | -luokka | tyyppi | -sisältö | | --------------------------------------------------------------------- | --------- | | | | `preference:typescript` | preferenssi | tosiasiallinen | "TypeScript" | | `decision:postgres_for_this_project` | päätös | episodinen | "Postgres | | `pattern:commit_before_pushing` | tosiasiallinen | | sitoudu ennen työntämistä" | | `preference:python` | etusija | tosiasiallinen | "Python" |
 
-### Poiminnan rajat
+### Poistorajat
 
-Hallitsemattoman poiminnan estämiseksi käytössä ovat seuraavat rajat:
+Seuraavia rajoituksia noudatetaan, jotta vältetään karkaava poisto:
 
 | Sisällön vähimmäispituus | 3 merkkiä |
 | Sisällön enimmäispituus | 500 merkkiä |
 
-### Milloin poiminta kannattaa poistaa käytöstä
+### Milloin poistaminen poistetaan käytöstä
 
-Poiminta suoritetaan automaattisesti aina, kun muisti on käytössä; erillistä
-vain poimintaa koskevaa valintaa ei ole. Voit poistaa sen käytöstä poistamalla muistin kokonaan käytöstä (`enabled: false`
-`PUT /api/settings/memory`-pyynnöllä). Tätä kannattaa harkita, kun:
+Purkaminen suoritetaan automaattisesti aina, kun muisti on käytössä; ei ole erillistä vain poistoa varten tarkoitettua kytkintä. Poistaaksesi sen käytöstä poistamalla muisti kokonaan (`enabled: false` kautta `PUT /api/settings/memory`). Harkitse sen tekemistä, kun:
 
-- Viestimäärä on suuri ja poiminnan kustannukset ovat merkittäviä
-- Keskustelut ovat enimmäkseen tilapäisiä (keskustelu, virheenkorjaus) eikä niillä ole pitkäaikaista arvoa
-- Keräät kontekstin jo mukautetuilla liitännäisillä
+- Sinulla on suuri viestimäärä ja poimintakustannukset eivät ole vähäpätöisiä
+- Keskustelusi ovat enimmäkseen ohimeneviä (chat, virheenkorjaus), joilla ei ole pitkäaikaista arvoa
+- Tallennat jo kontekstia mukautettujen laajennusten avulla
 
 ---
 
@@ -913,10 +878,10 @@ Jos haluat pitää sen pois käytöstä, säilytä vain `autoSummarize`-asetukse
 
 ## MemoryBackend-palveluntarjoajamalli
 
-> **Ensisijainen tietolähde:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
+> **Totuuden lähde:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
 > **Testit:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-MemoryBackend-palveluntarjoajamalli tuo olemassa olevan muistimoottorin päälle **vaihdettavan taustajärjestelmän abstraktiokerroksen**. Sen sijaan, että muistijärjestelmä olisi sidottu yhteen tallennustoteutukseen, se tukee nyt useita taustajärjestelmiä (SQLite, Obsidian, Notion ja mukautetut HTTP-taustajärjestelmät), joiden ensisijainen ja varareititys voidaan määrittää.
+MemoryBackend-palveluntarjoajamalli tuo olemassa olevan muistimoottorin päälle **vaihdettavan taustajärjestelmien abstraktiokerroksen**. Sen sijaan, että muistijärjestelmä olisi sidottu yhteen tallennustoteutukseen, se tukee nyt useita taustajärjestelmiä (SQLite, Obsidian, Notion ja mukautetut HTTP-taustajärjestelmät) sekä määritettävää ensisijaista ja varajärjestelmiin perustuvaa reititystä.
 
 ### Arkkitehtuuri
 
@@ -928,12 +893,12 @@ MemoryBackend-palveluntarjoajamalli tuo olemassa olevan muistimoottorin päälle
                        │
 ┌──────────────────────▼───────────────────────────────────┐
 │                   MemoryManager                           │
-│         Singleton-orkestroija (manager.ts)                │
+│           Singleton-orkestroija (manager.ts)              │
 │                                                          │
 │  Ensisijainen ──► Taustajärjestelmä A  (esim. SQLite)    │
-│  Vara ──────────► Taustajärjestelmä B  (esim. Obsidian)  │
-│                   Taustajärjestelmä C  (esim. Notion      │
-│                   GenericBackendin kautta)                │
+│  Varajärjestelmä ─► Taustajärjestelmä B (esim. Obsidian) │
+│                     Taustajärjestelmä C                   │
+│                     (esim. Notion GenericBackendin kautta)│
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
@@ -941,7 +906,7 @@ MemoryBackend-palveluntarjoajamalli tuo olemassa olevan muistimoottorin päälle
 ┌────────────┐ ┌────────────┐ ┌──────────────────┐
 │ SQLite-    │ │ Obsidian-  │ │ GenericMemory-   │
 │ tausta-    │ │ tausta-    │ │ taustajärjestelmä│
-│ järjestelmä│ │ järjestelmä│ │ (HTTP)            │
+│ järjestelmä│ │ järjestelmä│ │ (HTTP)           │
 └────────────┘ └────────────┘ └──────────────────┘
 ```
 
@@ -964,7 +929,7 @@ interface MemoryBackend {
   // Haku
   search(config: SearchConfig): Promise<Memory[]>;
 
-  // Terveys
+  // Toimintakunto
   health(): Promise<HealthCheckResult>;
 
   // Elinkaari (valinnainen)
@@ -979,39 +944,39 @@ Singleton-orkestroija, joka:
 
 - **Rekisteröi** taustajärjestelmät `register(backend)`-kutsulla — kutsutaan käynnistyksen yhteydessä tiedostosta `index.ts`
 - **Määrittää** ensisijaisen taustajärjestelmän ja varajärjestelmät kutsulla `configure(primary, fallbacks)`
-- **Reitittää** CRUD-toiminnot ja haut ensisijaiseen taustajärjestelmään käyttäen varaketjua virhetilanteessa
-- **Tarkistaa kaikkien taustajärjestelmien kunnon** säännöllisesti
+- **Reitittää** CRUD-toiminnot ja haut ensisijaiseen taustajärjestelmään sekä käyttää virhetilanteissa varajärjestelmäketjua
+- **Tarkistaa kaikkien taustajärjestelmien toimintakunnon** säännöllisesti
 
-**Varajärjestelmän toiminta:**
+**Varajärjestelmien toiminta:**
 
-| Toiminto | Ensisijainen                  | Varajärjestelmät                            |
-| -------- | ----------------------------- | ------------------------------------------- |
-| `create` | ✅ Vain ensisijainen          | ❌                                          |
-| `get`    | ✅ Kokeile ensin ensisijaista | ✅ Vara, jos tulos on null                  |
-| `update` | ✅ Vain ensisijainen          | ✅ Asynkroninen synkronointi ilman odotusta |
-| `delete` | ✅ Vain ensisijainen          | ✅ Asynkroninen synkronointi ilman odotusta |
-| `list`   | ✅ Vain ensisijainen          | ❌                                          |
-| `search` | ✅ Ensisijainen ensin         | ✅ Vara virhetilanteessa                    |
+| Toiminto | Ensisijainen                  | Varajärjestelmät                      |
+| -------- | ----------------------------- | ------------------------------------- |
+| `create` | ✅ Vain ensisijainen          | ❌                                    |
+| `get`    | ✅ Kokeile ensin ensisijaista | ✅ Varajärjestelmä, jos tulos on null |
+| `update` | ✅ Vain ensisijainen          | ✅ Taustalla tehtävä synkronointi     |
+| `delete` | ✅ Vain ensisijainen          | ✅ Taustalla tehtävä synkronointi     |
+| `list`   | ✅ Vain ensisijainen          | ❌                                    |
+| `search` | ✅ Ensisijainen ensin         | ✅ Varajärjestelmä virhetilanteessa   |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
-Yleiskäyttöinen HTTP-yhdistin, joka mukauttaa minkä tahansa REST API:n MemoryBackendiksi. Hyödyllinen seuraaville:
+Yleiskäyttöinen HTTP-yhdistin, joka sovittaa minkä tahansa REST-rajapinnan MemoryBackend-taustajärjestelmäksi. Hyödyllinen seuraaville:
 
 - **Notion** — yhdistä Notion API:n kautta
 - **Obsidian** — yhdistä Obsidian Local REST API:n kautta
-- **Mukautetut taustajärjestelmät** — mikä tahansa palvelu, joka tarjoaa RESTful-muisti-API:n
+- **Mukautetut taustajärjestelmät** — mikä tahansa palvelu, joka tarjoaa RESTful-muistirajapinnan
 
 **Määritykset:**
 
 ```typescript
 interface GenericBackendConfig {
   baseUrl: string;           // Taustajärjestelmän API:n perus-URL
-  apiKey?: string;           // Bearer-tunniste todentamista varten
+  apiKey?: string;           // Bearer-tunnus todennusta varten
   headers?: Record<string, string>;  // Mukautetut HTTP-otsakkeet
   timeout?: number;          // Pyynnön aikakatkaisu (oletus: 30000ms)
   backendType?: string;      // Lokitusta varten
 
-  // Päätepisteiden ohitukset (oletusarvot noudattavat REST-käytäntöjä)
+  // Päätepisteiden ohitukset (oletukset noudattavat REST-käytäntöjä)
   endpoints?: {
     search?: string;   // oletus: "/memories/search"
     create?: string;   // oletus: "/memories"
@@ -1022,19 +987,19 @@ interface GenericBackendConfig {
     health?: string;   // oletus: "/health"
   };
 
-  // Kyselyparametrien nimien määritykset
+  // Kyselyparametrien nimien vastaavuudet
   queryParams?: {
     query?/apiKeyId?/limit?/offset?/strategy?/maxTokens?/type?/sessionId?/orderBy?/orderDir?/options?
   };
 
-  // Polkuparametrien nimien määritykset
+  // Polkuparametrien nimien vastaavuudet
   pathParams?: {
     id?/memoryId?
   };
 }
 ```
 
-**Tunnetut taustajärjestelmät** on esimääritetty `KNOWN_BACKENDS`-kohdassa:
+**Tunnetut taustajärjestelmät** on esimääritetty `KNOWN_BACKENDS`-rakenteessa:
 
 ```typescript
 createKnownBackend("obsidian"); // → GenericMemoryBackend, joka osoittaa osoitteeseen localhost:27123
@@ -1045,7 +1010,7 @@ createKnownBackend("notion"); // → GenericMemoryBackend, joka osoittaa osoitte
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
-Ensisijainen oletustaustajärjestelmä. Kapseloi olemassa olevan SQLite-pohjaisen muistivaraston käyttämällä tiedostoa `src/lib/memory/store.ts`. Rekisteröidään automaattisesti käynnistyksen yhteydessä.
+Oletusarvoinen ensisijainen taustajärjestelmä. Kapseloi olemassa olevan SQLite-pohjaisen muistivaraston käyttäen tiedostoa `src/lib/memory/store.ts`. Rekisteröidään automaattisesti käynnistyksen yhteydessä.
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
@@ -1054,41 +1019,100 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-Kapseloi olemassa olevan Obsidian-integraation (`src/lib/memory/obsidianBackend.ts`). Muodostaa yhteyden Obsidian-holviin Obsidian Local REST API:n kautta.
+Kapseloi olemassa olevan Obsidian-integraation (`src/lib/memory/obsidianBackend.ts`). Yhdistää Obsidian-holviin Obsidian Local REST API:n kautta.
+
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
+
+Sovitin paikalliselle [claude-mem](https://github.com/thedotmack/claude-mem)-työprosessille — Claude Code / Codex / Cursor -muistiliitännäiselle, joka tallentaa ohjelmointi-istunnot "havaintoina".
+Kun se on rekisteröity, `/api/memory`-REST-reitit ja A2A-muistihaku voivat lukea ja kirjoittaa
+samaan varastoon, jota claude-memin koukut täyttävät.
+
+Työprosessi kuuntelee vain takaisinkytkentäosoitetta, jonka `GenericMemoryBackend`-luokan SSRF-suojaus tarkoituksella estää.
+Tämä sovitin ei lievennä kyseistä suojausta: isäntä on kiinteästi määritetty arvoon `127.0.0.1`, ja määritysskeema
+(`ClaudeMemBackendConfigSchema`, `.strict()`) hyväksyy vain:
+
+| Avain       | Tyyppi | Oletusarvo | Huomautukset                                                                                                                 |
+| ----------- | ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | number | —          | Pakollinen, 1024–65535. claude-mem-työprosessin portti sen asetustiedostosta (oletus `37700 + uid % 100`).                   |
+| `project`   | string | —          | Käytettävä claude-mem-projekti. Jos ei asetettu → jokainen OmniRoute API -avain yhdistetään omaan projektiinsa (`apiKeyId`). |
+| `timeoutMs` | number | `5000`     | Pyyntökohtainen aikakatkaisu, 100–30000.                                                                                     |
+
+Ota se käyttöön komennolla `PUT /api/settings/memory` ja käynnistä OmniRoute uudelleen (taustaosat rekisteröidään
+kerran funktiossa `initMemoryBackends()`):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+Käytä sen sijaan asetusta `"primaryBackend": "claude-mem"`, jos haluat tehdä siitä REST API:n tallennuspaikan. Virheellinen
+määritys kirjataan lokiin (`claude-mem.backend.invalid_config`) ja ohitetaan, joten SQLite säilyy ensisijaisena.
+
+Yhdistäminen ja rajoitukset:
+
+- ID:t ovat muotoa `claude-mem:<observationId>`; `get`/`delete` ohittavat muiden taustaosien ID:t ilman
+  verkkokutsua.
+- `create` → `POST /api/memory/save`; OmniRoute-kentät (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) kulkevat claude-memin `metadata.omniroute`-kentässä ja säilyvät edestakaisessa muunnoksessa luettaessa.
+- `search` → `GET /api/search?format=json&type=observations`, rajattuna arvoon `maxTokens`
+  (merkkejä / 4). `list` → työprosessin sivutettu havaintojen päätepiste (`total` on alaraja — työprosessi
+  palauttaa arvon `hasMore`, ei lukumäärää).
+- Koukkujen tallentamissa havainnoissa `discovery` → `factual`, `decision` → `procedural` ja
+  `bugfix`/`feature`/`refactor`/`change` → `episodic`.
+- **Ei päivityksiä** (`update()` palauttaa `false`; havainnot ovat muuttumattomia) eikä **TTL:ää**
+  (`expiresAt` ohitetaan). claude-mem poistaa identtisten tallennusten kaksoiskappaleet sen sijaan, että se tekisi upsert-operaation `key`-arvon perusteella.
+- Kehotesyöttö (`retrieval.ts`) ja `omniroute_memory_*`-MCP-työkalut lukevat edelleen SQLitea
+  suoraan — ne eivät kulje `memoryManager`-komponentin kautta, joten tämä taustaosa ei syötä niille tietoja.
+
+**claude-memin omien LLM-kutsujen reititys OmniRouten kautta.** claude-mem pakkaa havaintoja
+LLM:n avulla (oletus: Claude Agent SDK). Sen `openai-compatible`-palveluntarjoaja voidaan sen sijaan ohjata
+OmniRouteen, jolloin yhdistelmien varajärjestely ja kustannusseuranta tulevat käyttöön. Tiedostossa `~/.claude-mem/settings.json`:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<OmniRoute API -avain>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<OmniRoute-malli tai -yhdistelmä>"
+}
+```
 
 ### Asetukset
 
-Muistin taustajärjestelmän asetukset tallennetaan sovelluksen asetustauluun, ja niitä hallitaan tiedoston `src/lib/memory/settings.ts` kautta:
+Muistitaustaosan asetukset tallennetaan sovelluksen asetustauluun ja niitä hallitaan tiedoston `src/lib/memory/settings.ts` kautta:
 
-| Asetus                          | Ympäristö-/määritysavain | Oletus     | Kuvaus                                           |
-| ------------------------------- | ------------------------ | ---------- | ------------------------------------------------ |
-| Ensisijainen taustajärjestelmä  | `memoryPrimaryBackend`   | `"sqlite"` | Ensisijaisen taustajärjestelmän tunnus           |
-| Varataustajärjestelmät          | `memoryFallbackBackends` | `[]`       | Järjestetyt varataustajärjestelmien tunnukset    |
-| Taustajärjestelmien määritykset | `memoryBackendConfigs`   | `{}`       | Taustajärjestelmäkohtaiset määritysten ohitukset |
+| Asetus                  | Ympäristö-/määritysavain | Oletusarvo | Kuvaus                                   |
+| ----------------------- | ------------------------ | ---------- | ---------------------------------------- |
+| Ensisijainen taustaosa  | `memoryPrimaryBackend`   | `"sqlite"` | Ensisijaisen taustaosan ID               |
+| Varataustaosat          | `memoryFallbackBackends` | `[]`       | Järjestetty luettelo taustaosien ID:istä |
+| Taustaosien määritykset | `memoryBackendConfigs`   | `{}`       | Taustaosakohtaiset määritysten ohitukset |
 
-Asetukset normalisoidaan `normalizeMemorySettings()`-funktiolla ja tallennetaan välimuistiin `getMemorySettings()`-funktiossa.
+Asetukset normalisoidaan funktiolla `normalizeMemorySettings()` ja tallennetaan välimuistiin funktiossa `getMemorySettings()`.
 
 ### Alustusprosessi
 
 ```
 Sovelluksen käynnistys
-  → index.ts-tuonnit (sivuvaikutuksena): rekisteröi SQLiteBackend-taustajärjestelmän
-  → initMemoryBackends() kutsutaan sovelluksen elinkaaren aikana:
+  → index.ts-tuonnit (sivuvaikutus): rekisteröi SQLiteBackend-taustaosan
+  → initMemoryBackends() kutsutaan sovelluksen elinkaaresta:
       1. Lataa asetukset (getMemorySettings)
-      2. Määritä ensisijainen taustajärjestelmä ja varataustajärjestelmät
-      3. Alusta kaikki taustajärjestelmät (kuntotarkistus)
-      4. Valmis pyyntöjä varten
+      1b. Rekisteröi backendConfigs-määrityksissä olevat erikseen käyttöön otettavat taustaosat (claude-mem)
+      2. Määritä ensisijainen taustaosa ja varataustaosat
+      3. Alusta kaikki taustaosat (kuntotarkistus)
+      4. Valmis vastaanottamaan pyyntöjä
 ```
 
-### Uuden taustajärjestelmän lisääminen
+### Uuden taustaosan lisääminen
 
 1. **Toteuta `MemoryBackend`**-rajapinta tiedostossa `src/lib/memory/<name>Backend.ts`
-2. **Vie** tiedostosta `src/lib/memory/index.ts`
-3. **Rekisteröi** kutsulla `memoryManager.register(yourBackend)` käynnistyksen yhteydessä
-4. **Määritä** asetusten kautta: aseta `memoryPrimaryBackend` taustajärjestelmäsi tunnukseksi
-5. **Testaa** käyttämällä viitteenä tiedostoa `src/lib/memory/__tests__/generic-backend.test.ts`
+2. **Vie** se tiedostosta `src/lib/memory/index.ts`
+3. **Rekisteröi** se käynnistyksen yhteydessä komennolla `memoryManager.register(yourBackend)`
+4. **Määritä** se asetusten kautta: aseta `memoryPrimaryBackend` taustaosasi ID:ksi
+5. **Testaa** käyttäen viitteenä tiedostoa `src/lib/memory/__tests__/generic-backend.test.ts`
 
-#### Esimerkki: Brain-taustajärjestelmä
+#### Esimerkki: Brain-taustaosa
 
 ```typescript
 import { createGenericMemoryBackend } from "./genericBackend";
@@ -1117,15 +1141,15 @@ npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbo
 Odotettu tulos: **35 testiä, kaikki läpäisty**, kattaen seuraavat:
 
 - Konstruktori (2)
-- Kuntotarkistus (4) — onnistuminen, 500-virhe, verkkovirhe, viive
+- Kuntotarkistus (4) — onnistuminen, virhe 500, verkkovirhe, viive
 - Alustus (2) — onnistuminen, epäonnistuminen
 - Luonti (2) — oletuspäätepiste, mukautettu päätepiste
-- Haku tunnuksella (4) — onnistuminen, 404 → null, muu kuin 404 → poikkeus, mukautetut polkuparametrit
+- Haku ID:llä (4) — onnistuminen, 404 → null, muu kuin 404 → poikkeus, mukautetut polkuparametrit
 - Päivitys (2) — onnistuminen, 404 → false
 - Poisto (2) — onnistuminen, 404 → false
-- Luettelointi (2) — kyselyparametrit, mukautetut parametrien nimet
+- Listaus (2) — kyselyparametrit, mukautetut parametrien nimet
 - Haku (3) — kyselyparametrit, mukautettu päätepiste, asetusten serialisointi
-- Todennusotsakkeet (2) — Bearer-tunniste, mukautetut otsakkeet
+- Todennusotsakkeet (2) — Bearer-tunnus, mukautetut otsakkeet
 - Tehdasfunktio (1)
 
 #### Tyyppitarkistus

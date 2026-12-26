@@ -4,15 +4,15 @@
 
 ---
 
-> **TL;DR**: Instal → Hubungkan penyedia gratis → Arahkan IDE Anda ke OmniRoute. Selesai.
+> **TL;DR**: Instal → Hubungkan penyedia yang memenuhi syarat → Arahkan IDE Anda ke OmniRoute. Selesai.
 
 ---
 
 ## Langkah 1: Instal OmniRoute
 
-Pilih metode yang Anda inginkan:
+Pilih metode pilihan Anda:
 
-### Opsi A: npm (Direkomendasikan)
+### Opsi A: npm (Disarankan)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Opsi B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` adalah versi SemVer stabil **yang telah dipublikasikan** dengan nomor tertinggi. Tag ini **tidak** mengikuti `main` di git. Sematkan `diegosouzapw/omniroute:X.Y.Z` untuk GitOps. Lihat [Tag Image / Kanal Rilis](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` adalah yang tertinggi** diterbitkan** SemVer stabil. Memang benar** bukan** lacak git `main`. Sematkan `cheaperinference/omniroute:X.Y.Z` untuk GitOps. Lihat [Tag Gambar / Saluran Rilis](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Opsi C: Dari Kode Sumber
+### Opsi C: Dari Sumber
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute berjalan di `http://localhost:20128`. Dasbor akan terbuka secara otoma
 
 ---
 
-## Langkah 3: Hubungkan Penyedia Gratis
+## Langkah 3: Hubungkan Penyedia yang Memenuhi Syarat
 
-Anda dapat menggunakan OmniRoute **tanpa membayar apa pun** dengan menghubungkan penyedia gratis.
+Pilih penyedia yang ketentuan dan kuotanya sesuai dengan kebutuhan Anda. Di **Dashboard → Providers**, hubungkan akun atau kunci API Anda sendiri, lalu uji koneksinya. Akses gratis dan ketersediaan tanpa kunci tidak dijamin.
 
-### Opsi A: Kiro (Claude Gratis — Tanpa Kartu Kredit)
-
-1. Buka dasbor di `http://localhost:20128`
-2. Buka **Penyedia** → **Tambahkan Penyedia**
-3. Pilih **Kiro AI**
-4. Klik **Hubungkan** (tidak memerlukan kunci API!)
-5. Selesai! Sekarang Anda memiliki akses gratis ke model-model Claude.
-
-### Opsi B: OpenCode Free (Tanpa Autentikasi)
-
-1. Buka dasbor di `http://localhost:20128`
-2. Buka **Penyedia** → **Tambahkan Penyedia**
-3. Pilih **OpenCode Free**
-4. Klik **Hubungkan** (tidak memerlukan kunci API!)
-5. Selesai! Sekarang Anda memiliki akses gratis ke beberapa model.
-
-### Opsi C: Pollinations (Tidak Memerlukan Kunci)
-
-1. Buka dasbor di `http://localhost:20128`
-2. Buka **Penyedia** → **Tambahkan Penyedia**
-3. Pilih **Pollinations**
-4. Klik **Hubungkan** (tidak memerlukan kunci API!)
-5. Selesai! Sekarang Anda memiliki akses gratis ke GPT-5, Claude, Gemini, dan lainnya.
+`auto` secara default mengecualikan penyedia yang ditandai `tos: avoid`, termasuk Kiro. Menghubungkan akun tidak mengubah kebijakan tersebut. Pilihan untuk ikut serta di **Dashboard → Combos** berlaku untuk semua kombinasi otomatis. Tinjau [Panduan Tingkat Gratis](./FREE-TIERS-GUIDE.md) sebelum memilih penyedia.
 
 ---
 
@@ -91,20 +69,20 @@ Anda seharusnya melihat daftar model yang telah terhubung.
 
 ## Langkah 5: Arahkan IDE atau CLI Anda ke OmniRoute
 
-Di IDE atau alat CLI Anda, atur:
+Di alat IDE atau CLI Anda, atur:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Selesai! IDE Anda kini menggunakan OmniRoute dengan pemilihan penyedia otomatis.
+Itu saja! IDE Anda sekarang menggunakan OmniRoute dengan pemilihan penyedia otomatis.
 
-### Contoh IDE: VSCode/Continue.dev
+### IDE Contoh: VSCode/Continue.dev
 
 1. Di VSCode, instal ekstensi [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Perbarui `~/.continue/config.yaml` Anda dengan menambahkan baris-baris berikut:
+2. Perbarui `~/.continue/config.yaml` Anda untuk menambahkan baris berikut:
 
 ```
   - name: OmniRoute - Auto
@@ -114,39 +92,38 @@ Selesai! IDE Anda kini menggunakan OmniRoute dengan pemilihan penyedia otomatis.
     apiKey: <YOUR_KEY>
 ```
 
-3. Di panel obrolan Continue.dev, pilih `OmniRoute - Auto`, lalu permintaan Anda akan dikirim ke OmniRoute.
-4. (Opsional) Latihan untuk pembaca—mintalah IDE Anda memperbarui `config.yaml` dengan semua konfigurasi bawaan lainnya 😊
+3. Di panel obrolan Continue.dev, pilih `OmniRoute - Auto` dan Anda akan membuat permintaan ke OmniRoute.
+4. (Opsional) Latihan untuk pembaca - minta IDE Anda memperbarui `config.yaml` dengan semua konfigurasi bawaan lainnya 😊
 
-### Contoh CLI: Codex CLI
+### CLI Contoh: Codex CLI
 
-1. Di sistem operasi Anda, atur variabel lingkungan secara permanen.
-   Untuk macOS/Linux (tambahkan ke `~/.bashrc` atau `~/.zshrc` Anda):
+1. Di sistem operasi Anda, tetapkan variabel lingkungan secara terus-menerus. Untuk macOS/Linux (tambahkan ke `~/.bashrc` atau `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Untuk Windows (Command Prompt):
+Untuk Windows (Prompt Perintah):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Sekarang mari jalankan Codex, tetapi dengan konfigurasi untuk OmniRoute. Jalankan:
+2. Sekarang mari kita luncurkan Codex, tetapi dikonfigurasi untuk OmniRoute. Berlari:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Anda dapat melakukannya secara manual melalui `codex` dan parameter baris perintah untuk menentukan endpoint serta kunci API, tetapi dengan perintah di atas, OmniRoute akan menangani semuanya untuk Anda.
+Anda dapat melakukan ini secara manual melalui `codex` dan parameter baris perintah untuk menentukan titik akhir dan kunci api, tetapi dengan perintah di atas, OmniRoute akan mengurus semuanya untuk Anda.
 
-Peluncuran dengan satu perintah yang sama juga berfungsi untuk CLI lain melalui peluncur generik—`omniroute run <target>` mendukung `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, dan `gemini` (lihat [Integrasi CLI](../guides/CLI-INTEGRATIONS.md)).
+Peluncuran satu perintah yang sama berfungsi untuk CLIs lain melalui peluncur generik — `omniroute run <target>` mendukung `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, dan `gemini` (lihat [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Sekarang CLI seharusnya mengirimkan permintaan ke OmniRoute.
+3. CLI seharusnya mengirimkan permintaan ke OmniRoute sekarang.
 
-### Pastikan alat Anda merutekan permintaan ke OmniRoute
+### Konfirmasikan alat Anda dirutekan ke OmniRoute
 
-Anda dapat melihat detail permintaan dengan mengeklik [Pemantauan/Log](http://localhost:20128/dashboard/logs) dari bilah sisi kiri. Dengan mengeklik lebih lanjut, Anda dapat melihat detail tambahan. Sebagai catatan tambahan, Anda dapat melihat informasi apa saja yang dikirimkan oleh harness favorit Anda. Hal ini berguna untuk pembelajaran dan proses debugging.
+Anda dapat melihat detail permintaan dengan mengklik [Monitoring/Logs](http://localhost:20128/dashboard/logs) dari sidebar kiri. Mengklik akan menunjukkan lebih banyak detail kepada Anda. Sebagai catatan tambahan, Anda dapat melihat info apa yang dikirim dari harness favorit Anda. Ini berguna dari sudut pandang pendidikan dan debugging.
 
 ---
 
@@ -154,7 +131,7 @@ Anda dapat melihat detail permintaan dengan mengeklik [Pemantauan/Log](http://lo
 
 - **[Panduan Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Biarkan OmniRoute memilih AI terbaik untuk Anda
 - **[Panduan Penyedia](./PROVIDERS-GUIDE.md)** — Hubungkan lebih banyak penyedia (gratis dan berbayar)
-- **[Panduan Tingkat Gratis](./FREE-TIERS-GUIDE.md)** — Dapatkan AI gratis tanpa kartu kredit
+- **[Panduan Tingkat Gratis](./FREE-TIERS-GUIDE.md)** — Tinjau ketentuan penyedia dan batas tingkat gratis
 - **[Pemecahan Masalah](../guides/TROUBLESHOOTING.md)** — Atasi masalah umum
 
 ---
@@ -163,21 +140,21 @@ Anda dapat melihat detail permintaan dengan mengeklik [Pemantauan/Log](http://lo
 
 ### "Apakah saya memerlukan kunci API?"
 
-**Tidak!** Anda dapat menggunakan penyedia gratis (Kiro, OpenCode Free, Pollinations) tanpa kunci API apa pun. Cukup hubungkan penyedia tersebut di dasbor.
+Kunci API OmniRoute mengautentikasi alat Anda. Kredensial upstream bergantung pada penyedia: beberapa penyedia memerlukan kunci API atau login akun. Akses gratis tidak dijamin.
 
 ### "Apa itu `auto`?"
 
-`auto` memberi tahu OmniRoute untuk secara otomatis memilih penyedia terbaik bagi setiap permintaan. OmniRoute mempertimbangkan kecepatan, biaya, kualitas, dan ketersediaan. Lihat [Panduan Auto-Combo](./AUTO-COMBO-GUIDE.md) untuk detailnya.
+`auto` memberi tahu OmniRoute agar secara otomatis memilih penyedia terbaik untuk setiap permintaan. Pilihan ini mempertimbangkan kecepatan, biaya, kualitas, dan ketersediaan. Lihat [Panduan Auto-Combo](./AUTO-COMBO-GUIDE.md) untuk detailnya.
 
 ### "Berapa biayanya?"
 
-OmniRoute sendiri **gratis dan bersumber terbuka**. Anda hanya membayar penyedia yang Anda gunakan. Banyak penyedia menawarkan tingkat gratis—lihat [Panduan Tingkat Gratis](./FREE-TIERS-GUIDE.md).
+OmniRoute sendiri **gratis dan bersumber terbuka**. Anda hanya membayar penyedia yang Anda gunakan. Banyak penyedia memiliki paket gratis — lihat [Panduan Paket Gratis](./FREE-TIERS-GUIDE.md).
 
-### "Bisakah saya menggunakannya dengan Claude Code / Cursor / Copilot?"
+### "Dapatkah saya menggunakannya dengan Claude Code / Cursor / Copilot?"
 
-**Ya!** OmniRoute dapat digunakan dengan alat apa pun yang mendukung format OpenAI. Cukup atur URL dasar ke `http://localhost:20128/v1`. Lihat [Panduan Alat CLI](../reference/CLI-TOOLS.md) untuk petunjuk penyiapan spesifik.
+**Ya!** OmniRoute berfungsi dengan alat apa pun yang mendukung format OpenAI. Cukup atur URL dasar ke `http://localhost:20128/v1`. Lihat [Panduan Alat CLI](../reference/CLI-TOOLS.md) untuk petunjuk penyiapan khusus.
 
-### "Bagaimana jika suatu penyedia mengalami gangguan?"
+### "Bagaimana jika suatu penyedia tidak berfungsi?"
 
 OmniRoute secara otomatis melewati penyedia yang gagal dan mencoba penyedia berikutnya. Anda tidak perlu melakukan apa pun. Lihat [Panduan Auto-Combo](./AUTO-COMBO-GUIDE.md) untuk detailnya.
 
@@ -185,6 +162,6 @@ OmniRoute secara otomatis melewati penyedia yang gagal dan mencoba penyedia beri
 
 ## Butuh Bantuan?
 
-- **[Pemecahan Masalah](../guides/TROUBLESHOOTING.md)** — Masalah umum dan solusinya
+- **[Pemecahan masalah](../guides/TROUBLESHOOTING.md)** — Masalah umum dan perbaikan
 - **[Discord](https://discord.gg/U47eFqAXCn)** — Dukungan komunitas
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Laporkan bug
+- **[Masalah GitHub](https://github.com/cheaper-inference/OmniRoute/issues)** — Laporkan bug

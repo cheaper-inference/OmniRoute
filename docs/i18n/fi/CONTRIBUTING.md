@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## Kehitysympäristön määrittäminen
+## Kehitysasetukset
 
-### Esivaatimukset
+### Edellytykset
 
-- **Node.js** `>=22.22.3 <23` tai `>=24.0.0 <27` (suositus: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` tai `>=24.0.0 <27` (suositus: 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ -käyttäjät (Node 24+):** Tarkista `npm install` -komennon suorittamisen jälkeen, että natiivimoduulit asennettiin:
-> `node -e "require('better-sqlite3')"`. Jos komento epäonnistuu virheeseen `MODULE_NOT_FOUND`,
-> suorita `npm approve-scripts better-sqlite3 && npm install`. Katso
-> [Vianmääritys](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows solmulla 24:** käytä nykyistä 24 LTS -päivitysversiota (vähintään 24.20.0). Aiemmat julkaisut voivat keskeytyä onnistuneiden testien jälkeen, kun `--test-force-exit` sulkee prosessin. Noden [Windows libuv -korjaus](https://github.com/nodejs/node/pull/61999) korjaa tämän ajonaikaisen kaatumisen; pidä testivahvistukset ja juoksijan poistumistarkistukset käytössä.
 
 - **Git**
 
-### Kloonaaminen ja asentaminen
+### Kloonaa ja asenna
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Käytä asennuksessa kassaa, jossa on oma riippuvuuspuu. Yhdistä CI npm-versio käyttämällä nastaa [config/ci/toolchain.json](../../../config/ci/toolchain.json) :ssä.
+
+`setup:dev` valmistelee lukitun Bun suoritettavan tiedoston, tarkistaa asennetut alkuperäiset ajonajat, synkronoi `.env` ja asentaa Husky-koukut. Valmistele OpenCode suoritettava tiedosto ennen kuin suoritat integrointiohjelmiston paikallisesti.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Ympäristömuuttujat
 
-```bash
-# Luo .env-tiedosto mallipohjasta
-cp .env.example .env
+Suorita `npm run env:sync` luodaksesi `.env` mallista tai lisää puuttuvia merkintöjä. Se tuottaa koneeseen ID suolaa uuteen ympäristöön ja säilyttää olemassa olevat arvot. Palvelin antaa JWT ja API -avainsalaisuudet ensimmäisen käynnistyksen yhteydessä.
 
-# Luo vaaditut salaisuudet
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Keskeiset muuttujat kehitystä varten:
 
-Kehityksen keskeiset muuttujat:
+| Muuttuva               | Kehityksen oletusarvo               | Kuvaus                                                                                                                                                       |
+| ---------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                             | Palvelimen portti                                                                                                                                            |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`            | Base URL käyttöliittymälle                                                                                                                                   |
+| `JWT_SECRET`           | (syntynyt käynnistyksen yhteydessä) | JWT allekirjoituksen salaisuus                                                                                                                               |
+| `INITIAL_PASSWORD`     | _(unset)_                           | Valinnainen ensimmäisen käynnistyksen salasana; jätä määrittämättä ohjattuun käyttöönottotoimintoon (kertakäyttöinen bootstrap-tunnus lokeissa off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                              | Lokin sanallisuustaso                                                                                                                                        |
 
-| Muuttuja               | Kehityksen oletusarvo    | Kuvaus                             |
-| ---------------------- | ------------------------ | ---------------------------------- |
-| `PORT`                 | `20128`                  | Palvelimen portti                  |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Käyttöliittymän perus-URL          |
-| `JWT_SECRET`           | (luo yllä)               | JWT-allekirjoitussalaisuus         |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Ensimmäisen kirjautumisen salasana |
-| `APP_LOG_LEVEL`        | `info`                   | Lokien yksityiskohtaisuustaso      |
+### Kojelaudan asetukset
 
-### Hallintapaneelin asetukset
+Kojelauta tarjoaa UI -kytkimet ominaisuuksille, jotka voidaan myös määrittää ympäristömuuttujien kautta:
 
-Hallintapaneelissa on käyttöliittymän valintoja ominaisuuksille, jotka voidaan määrittää myös ympäristömuuttujilla:
+| Sijainnin asettaminen     | Vaihda              | Kuvaus                                      |
+| ------------------------- | ------------------- | ------------------------------------------- |
+| Asetukset → Lisäasetukset | Virheenkorjaustila  | Ota virheenkorjauspyyntölokit käyttöön (UI) |
+| Asetukset → Yleiset       | Sivupalkin näkyvyys | Show/hide sivupalkin osat                   |
 
-| Asetuksen sijainti        | Valinta             | Kuvaus                                                      |
-| ------------------------- | ------------------- | ----------------------------------------------------------- |
-| Asetukset → Lisäasetukset | Virheenkorjaustila  | Ota pyyntöjen virheenkorjauslokit käyttöön (käyttöliittymä) |
-| Asetukset → Yleiset       | Sivupalkin näkyvyys | Näytä/piilota sivupalkin osiot                              |
+Nämä asetukset tallennetaan tietokantaan ja jatkuvat uudelleenkäynnistyksen jälkeen ohittaen env var -oletukset, kun ne on asetettu.
 
-Nämä asetukset tallennetaan tietokantaan ja säilyvät uudelleenkäynnistysten välillä. Kun ne on asetettu, ne ohittavat ympäristömuuttujien oletusarvot.
-
-### Paikallinen suorittaminen
+### Juokse paikallisesti
 
 ```bash
-# Kehitystila (automaattinen uudelleenlataus)
+# Development mode (hot reload)
 npm run dev
 
-# Tuotantokoontiversio
-npm run build    # next build → .build/next/, sitten assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Nopea vain taustajärjestelmän ja API:n käännös osallistujien muutoksille
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Julkaisukoontiversio (puhdas uudelleenkoonti + HEAD-tarkiste — pakollinen käyttöönotossa)
-npm run build:release   # rm -rf .build dist && koonti + kirjoittaa tiedoston dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Yleinen porttimääritys
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Osallistujakoonti suorittaa vain käännöksen validoinnin: se ei kokoa itsenäistä
-jakelua eikä valinnaisia natiivin paketoinnin resursseja. Käytä tavallista tuotantokoontia, kun
-sinun on validoitava toimituskelpoinen paketti.
+Osallistujan koontiversio suorittaa vain käännöstarkistuksen: se ei kokoa itsenäistä jakelua tai rakenna valinnaisia alkuperäisiä pakkausresursseja. Käytä tavallista tuotantoversiota, kun sinun on vahvistettava lähetettävä paketti.
 
-### Koontitulosten hakemistorakenne
+### Rakenna lähtöasettelu
 
-| Hakemisto | Sisältö                                                                    | Seurannassa |
-| --------- | -------------------------------------------------------------------------- | ----------- |
-| `src/`    | Sovelluksen lähdekoodi (TypeScript / TSX)                                  | Kyllä       |
-| `.build/` | Välitulokset — `next build` -tuloste (gitignored, `distDir = .build/next`) | Ei          |
-| `dist/`   | Toimituskelpoinen paketti — koostajana `assembleStandalone` (gitignored)   | Ei          |
+| Hakemisto | Sisällys                                                                 | Seurattu |
+| --------- | ------------------------------------------------------------------------ | -------- |
+| `src/`    | Sovelluslähde (TypeScript / TSX)                                         | Kyllä    |
+| `.build/` | Välitason — `next build` -lähtö (gitignored, `distDir = .build/next`)    | Ei       |
+| `dist/`   | Toimitettava — nippu, jonka on koonnut `assembleStandalone` (gitignored) | Ei       |
 
-Koontiputki suoritetaan yhdessä vaiheessa:
+Rakennusputki on yksikertainen:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js-tuloste)
-  └─ assembleStandalone()                 (kopioi itsenäisen version + staattiset tiedostot + julkiset tiedostot + natiiviresurssit)
-       └─ tuloste: dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` tyhjentää lisäksi ensin molemmat hakemistot ja kirjoittaa
-tiedoston `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) käyttöönoton eheystarkisteeksi.
+`npm run build:release` lisäksi puhdistaa ensin molemmat hakemistot ja kirjoittaa `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) käyttöönoton eheyden vartijaksi.
 
-`npm run build:contributor` käyttää vain taustajärjestelmälle tarkoitettua koontiprofiilia. Se korvaa
-hallintapaneelin käyttöliittymätiedostot väliaikaisesti korvikkeilla koonnin ajaksi, säilyttää API-reittien käsittelijät ja palauttaa alkuperäiset tiedostot
-koonnin jälkeen. Käytä komentoa `npm run build` muutoksille, jotka vaikuttavat hallintapaneelin käyttöliittymään, tai täydelliseen
-julkaisun validointiin. Osallistujaprofiili ei korvaa julkaisukoontia.
+`npm run build:contributor` käyttää vain backend-koontiprofiilia. Se sulkee väliaikaisesti kojelaudan UI -tiedostot rakentamisen aikana, säilyttää API -reitinkäsittelijät ja palauttaa alkuperäiset tiedostot rakentamisen jälkeen. Käytä `npm run build` komentoa muutoksiin, jotka vaikuttavat kojelautaan UI tai täyden julkaisun vahvistukseen; avustajaprofiili ei korvaa julkaisuversiota.
 
-> **Huomautus VPS-käyttöönotosta:** Etäkuvan hakemisto `/usr/lib/node_modules/omniroute/app/`
-> ei ole muuttunut. Käyttöönoton automatisoinnit synkronoivat `dist/`-hakemiston sisällön siihen rsync-komennolla.
-> Vain repositorion sisäinen koontitulosten polku muuttui (`app/` → `dist/`).
+> **VPS deploy huomautus:** etäkuvahakemisto `/usr/lib/node_modules/omniroute/app/` on muuttumaton. Käyttöönottotaidot rsynkronoivat `dist/` n sisällön siihen. Vain repossa olevan koontiversion lähtöpolku siirrettiin (`app/` → `dist/`).
 
-Oletus-URL-osoitteet:
+Oletus URLs:
 
-- **Hallintapaneeli**: `http://localhost:20128/dashboard`
+- **Kojelauta** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -170,85 +162,85 @@ Kohdealueet (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `
 ## Testien suorittaminen
 
 ```bash
-# Kaikki testit (yksikkötestit + vitest + ekosysteemi + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Yksittäinen testitiedosto (Node.js:n oma testiajuri — useimmat testit käyttävät tätä)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Vain muutoksesi vaikutuspiirissä olevat yksikkötestit (sama TIA-valitsin kuin CI-portissa, #8084)
-npm run test:scoped            # viimeisimmän commitin muutokset (tai työhakemiston muutokset)
-npm run test:scoped:staged     # vain indeksiin lisätyt muutokset — sopii hyvin pre-commit-ajoon
-npm run test:scoped:full       # muodosta tuontigraafikartta ensin uudelleen (tiedostojen lisäämisen/siirtämisen jälkeen)
-# Exit 1 + "run the full suite" tarkoittaa, että keskeinen tiedosto (tsconfig, package.json, …) tai
-# kartoittamaton lähdetiedosto muuttui — valitsin toimii turvallisesti eikä koskaan ohita testejä huomaamatta.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP-palvelin, autoCombo, välimuisti)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E-testit (edellyttää Playwrightia)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# Protokolla-asiakkaiden E2E-testit (MCP-siirtotavat, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ekosysteemin yhteensopivuustestit
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Kattavuusportti: 60 % lauseista/riveistä/funktioista/haaroista
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Linttaus + muotoilun tarkistus
+# Lint + format check
 npm run lint
 npm run check
 
-# Portilla suojattu oikeiden ylävirtojen yhdistelmäsavutesti (edellyttää VPS-yhteyttä + oikeiden palveluntarjoajien saldoa)
-# Käyttää OIKEITA palveluntarjoajia — maksaa hieman. EI KOSKAAN suoriteta CI:ssä. Ohitetaan siististi ilman porttia.
-# Edellyttää: ssh root@192.168.0.15 -yhteys (lataa VPS:ltä vain luku -tilassa olevan tietokantavedoksen).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Vaiheen 3 VPS-livesavutesti — tavallisia Node ESM -skriptejä, jotka käyttävät suoraan .15-livepalvelinta.
-# Edellyttää: ssh root@192.168.0.15 -yhteys (yhdistelmät luodaan/poistetaan SSH:n kautta sqlite-tietokannassa).
-# Käyttää OIKEITA palveluntarjoajia (pieni kustannus). Luo/poistaa vain __live_test__*-yhdistelmiä. EI KOSKAAN suoriteta CI:ssä.
-# REQUIRE_API_KEY=false .15-palvelimella, joten API-avainta ei tarvita, mutta COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY huomioidaan, jos ne on asetettu.
-npm run test:combo:live:vps              # 7 HTTP-skenaariota (prioriteetti/vuorottelu/painotettu/kustannus/fuusio/automaattinen + kunto)
-npm run test:combo:live:vps:failover     # lisää todellisen palveluntarjoajien välisen vikasietoskenaarion (yhteensä 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
 Kattavuushuomautukset:
 
-- `npm run test:coverage` mittaa päälähdekoodin kattavuuden pääasialliselle yksikkötestikokonaisuudelle, jättää `tests/**` pois ja sisältää `open-sse/**`
-- Vetopyyntöjen on pidettävä kattavuusportti vähintään **60 %:ssa** lauseista/riveistä/funktioista/haaroista
-- Jos PR muuttaa tuotantokoodia hakemistossa `src/`, `open-sse/`, `electron/` tai `bin/`, samassa PR:ssä on lisättävä tai päivitettävä automaattisia testejä
-- `npm run coverage:report` tulostaa viimeisimmän kattavuusajon yksityiskohtaisen tiedostokohtaisen raportin
+- `npm run test:coverage` tyhjentää `coverage/` ennen `c8` suorittamista. Se mittaa pääyksikön testisarjan lähteiden kattavuutta, ei sisällä `tests/**` ja sisältää `open-sse/**`.
+- Sen `--check-coverage` -liput valvovat 60 % statements/lines/functions/branches. Se on [`AGENTS.md`](../../../AGENTS.md) :n kovan säännön 9 absoluuttinen pohja, ei vetopyyntöä ratkaiseva palkki.
+- Estopalkki on peittoräikkä: `coverage.*` mittarit [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) :ssä CI perusteella arvioituna** Kattavuus** tarkista. Lue nykyiset arvot kyseisestä tiedostosta, älä doc:sta: julkaisu kiristää niitä komennolla `npm run quality:ratchet -- --update`. Ajo, joka ohittaa 60 % lattian, voi silti epäonnistua räikkässä.
+- Tyypillisessä kehityskoneessa monoliittinen `npm run test:coverage` ei ehkä valmistu. Koko sarja kirjoittaa kymmeniä gigatavuja raakaa V8-peittoa, ja `c8` taittaa sen kaiken ajon lopussa. CI ei suorita sitä tällä tavalla. Jokainen yksikön sirpale taittaa oman peittoalueensa, ja Coverage-työ yhdistää sirpaleen tulokset yhdeksi raportiksi ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), osiot "Yksikkökattavuus: yhdistetty per sirpale" ja "Kattavuusräikkä toimii `test-coverage` ssä ").
+- Jos haluat lukea vetopyynnön ratkaisevan tuloksen, avaa se** Kattavuus** tarkista. Työyhteenveto sisältää kattavuusraportin ja räikkätuloksen, ja `coverage-report` -artefaktissa on `coverage-summary.json` ja `coverage-report.md`. Työ suoritetaan vain, kun jokainen yksikön sirpale on kulunut ja läpäissyt. Luonnosvetopyynnössä, vetopyynnössä CI luokittelee koodimuutoksia sisältämättömäksi tai punaisen sirpaleen jälkeen,** Kattavuus** näytetään ohitettuina ilman yhteenvetoa tai artefakteja. Ei-luonnoksen vetopyynnössä, joka muuttaa koodia ja avattiin tämän arkiston haarasta,**PR Coverage Comment** työpaikka julkaisee raportin kommentina. Kun kattavuus ei toiminut, kommentissa sanotaan, että kattavuusartefakti ei ollut saatavilla.
+- Jos PR muuttaa tuotantokoodia `src/` ssä, `open-sse/`, `electron/` ssä tai `bin/`, sen on lisättävä tai päivitettävä automaattiset testit samassa PR ssä.
+- `npm run coverage:report` tulostaa yksityiskohtaisen tiedostokohtaisen raportin viimeisimmästä kattavuusajosta
 - `npm run test:coverage:legacy` säilyttää vanhemman mittarin historiallista vertailua varten
-- Vaiheittainen kattavuuden parannussuunnitelma on tiedostossa `docs/ops/COVERAGE_PLAN.md`
+- Katso `docs/ops/COVERAGE_PLAN.md` vaiheittaisesta kattavuuden parantamisen etenemissuunnitelmasta
 
-### Vetopyyntöjen vaatimukset
+### Pull Request Requirements
 
-Ennen PR:n avaamista käytä
-[osallistumisen suositeltua etenemistapaa](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) suorittaaksesi kohdennetun kierroksen
-tekemillesi muutoksille. Täysi yksikkötestikokonaisuus (4 CI-osiota), Vitest, **60 %+:n** kattavuusportti ja
-tuotantokoonti ovat CI:n vastuulla — niiden suorittaminen paikallisesti ei tuota mitään sellaista lisätietoa, jota PR:n
-tarkistukset eivät jo tarjoaisi, ja pienemmillä koneilla se voi kuormittaa järjestelmän äärimmilleen (#8084):
+Ennen kuin avaat PR, käytä [Contribution Golden Path -polkua](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) tarkennetun silmukan suorittamiseen muuttamasi suhteen. Täysi yksikköpaketti (jaettu CI ssä, katso [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, peittolattia ja räikkä (katso yllä "Kattavuushuomautukset") ja tuotantoversio ovat CI vastuulla. — niiden suorittaminen paikallisesti ei lisää signaalia, jota PR -tarkistukset eivät jo anna, ja pienemmissä koneissa se voi kyllästää #8084:
 
 - Suorita muutoksesi kattavat testitiedostot: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Suorita `npm run lint`
-- Lisää tai päivitä automaattisia testejä samassa PR:ssä aina, kun tuotantokoodi muuttuu
-- Mainitse muutetut tai lisätyt testitiedostot PR:n kuvauksessa, kun tuotantokoodi muuttui
-- Tarkista PR:n SonarQube-tulos, kun projektin salaisuudet on määritetty CI:ssä
+- Juokse `npm run lint`
+- Sisällytä tai päivitä automaattiset testit samaan PR aina, kun tuotantokoodi muuttuu
+- Aseta `node:test` tiedostoissa jokainen huipputason `await` (kuten `await import(...)`) ennen ensimmäistä `test()` / `describe()`: `--test-force-exit` alla sen jälkeen rekisteröidyt testit eivät voi koskaan toimia äänettömästi (#18045; pakottaa `npm run check:test-tla-order`)
+- Sisällytä muutetut tai lisätyt testitiedostot PR -kuvaukseen, kun tuotantokoodia muutetaan
+- Tarkista SonarQube tulos PR, kun projektin salaisuudet on määritetty CI ssä
 
-Testien nykytila: **122 yksikkötestitiedostoa**, jotka kattavat seuraavat:
+Tämänhetkinen testitila:** 122 yksikkötestitiedostoa** päällyste:
 
-- Palveluntarjoajien kääntäjät ja muotomuunnokset
-- Nopeusrajoitus, circuit breaker ja häiriönsietokyky
-- Semanttinen välimuisti, idempotenssi ja edistymisen seuranta
-- Tietokantatoiminnot ja skeema (21 tietokantamoduulia)
-- OAuth-työnkulut ja todennus
-- API-päätepisteiden validointi (Zod v4)
-- MCP-palvelimen työkalut ja käyttöalueiden valvonta
-- Memory- ja Skills-järjestelmät
+- Palveluntarjoajan kääntäjät ja muotomuunnos
+- Nopeuden rajoitus, katkaisija ja joustavuus
+- Semanttinen välimuisti, idempotenssi, edistymisen seuranta
+- Tietokantatoiminnot ja skeema (21 DB moduulia)
+- OAuth -virtaukset ja todennus
+- API -päätepisteen vahvistus (Zod v4)
+- MCP -palvelintyökalut ja laajuuden valvonta
+- Muisti- ja taitojärjestelmät
 
 ---
 
@@ -287,7 +279,7 @@ Katso käytännön esimerkkejä tiedostoista `open-sse/utils/stream.ts` ja `open
 
 ---
 
-## Project Structure
+## Hankkeen rakenne
 
 ```
 src/                        # TypeScript (.ts / .tsx)
@@ -300,7 +292,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite database layer (110 top-level modules + 130 migrations)
+│   ├── db/                 # SQLite domain modules + 130 migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -310,15 +302,15 @@ src/                        # TypeScript (.ts / .tsx)
 ├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
 │   ├── components/         # React components (.tsx)
-│   ├── constants/          # Provider definitions (329), MCP scopes, routing strategies
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
 │   ├── utils/              # Circuit breaker, sanitizer, auth helpers
 │   └── validation/         # Zod v4 schemas
 └── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # 89 executor implementation modules
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (107 tools, 3 transports, 32 scopes)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -327,25 +319,32 @@ open-sse/                   # @omniroute/open-sse workspace
 electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (122 test files)
+├── unit/                   # Node.js test runner (1,574 test files)
 ├── integration/            # Integration tests
 ├── e2e/                    # Playwright tests
 ├── security/               # Security tests
 ├── translator/             # Translator-specific tests
 └── load/                   # Load tests
 
-docs/                       # Documentation
-├── ARCHITECTURE.md         # System architecture
-├── API_REFERENCE.md        # All endpoints
-├── USER_GUIDE.md           # Provider setup, CLI integration
-├── TROUBLESHOOTING.md      # Common issues
-├── MCP-SERVER.md           # MCP server (107 tools)
-├── A2A-SERVER.md           # A2A agent protocol
-├── AUTO-COMBO.md           # Auto-combo engine
-├── CLI-TOOLS.md            # CLI tools integration
-├── COVERAGE_PLAN.md        # Test coverage improvement plan
-├── openapi.yaml            # OpenAPI specification
-└── adr/                    # Architecture Decision Records
+docs/
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -386,6 +385,32 @@ Kirjoita hakemistoon `tests/unit/` yksikkötestit, jotka kattavat vähintään s
 
 ---
 
+## Korjaa ilmainen suunnitelma 10 minuutissa
+
+1. Avaa palveluntarjoajan virallinen sivu. Kopioi lause tai JSON kenttä, joka näyttää muutoksen.
+2. Etsi rivi `open-sse/config/freeModelCatalog.data.ts`. Päivitä `monthlyTokens`, `freeType` tai IDs tarpeen mukaan. Päivitä `// evidence:` -kommentti URL llä, päivämäärällä ja lainauksella. Aseta `FREE_CATALOG_CURATED_AT` päivämääräksi, jolloin tarkastit lähteen.
+3. Jos rivillä on edelleen ilmainen käyttöoikeus, suorita apuohjelma päivitetyn palveluntarjoajan ja mallin IDs sekä virallisen lähteen URL kanssa.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Lisää JSON `evidence` -taulukkoon `config/quality/free-catalog-evidence.json` ssä ja korvaa kaikki kyseisen rivin merkinnät. Täytä jokainen `TODO` pyydettäessä lähteen ote, yhteenveto, rajoitukset ja nimesi tai GitHub kahva. Poista rivin vanha avain `debt` :stä, jos sellainen on. Poista vanhentuneet tietueet mallista IDs, jotka on poistettu, nimetty uudelleen tai merkitty `discontinued`.
+
+4. Päivitä samassa PR ssa palveluntarjoajan anturi `scripts/quality/catalog-drift/manifest.json`:ssä. Päivitä odotettu lause tai JSON -väite, `excerpt.sha256_16` ja `backs` tarvittaessa. Lisää anturi, jos palveluntarjoajalla ei ole sellaista. Käytä julkista GET sivulle tai API palveluntarjoajan omalla verkkotunnuksella. Jos tämän päivän lähde on ristiriidassa luettelon kanssa ja korjauksen on odotettava, älä muuta `backs` piilottaaksesi sen. Sano se numerossa ja PR -kuvauksessa. Jos anturi havaitsee edelleen saman muutoksen ongelman sulkemisen jälkeen, ilmaisin huomauttaa, että anturi näkee edelleen vanhan perusviivan.
+5. Suorita molemmat tarkastukset.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Avaa PR ja lisää `Closes #<issue>` sen kuvaukseen.
+
+[Ilmoita muutoksesta ilmaiseen sopimukseen](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Kun ongelman kirjoittaminen on käytössä, päivittäinen ilmaisin avaa `catalog-drift` ongelmat, jotka kuka tahansa voi havaita.
+
+---
+
 ## Pull Request -tarkistuslista
 
 - [ ] Testit läpäisevät (`npm test`)
@@ -397,7 +422,7 @@ Kirjoita hakemistoon `tests/unit/` yksikkötestit, jotka kattavat vähintään s
 - [ ] Virhevastaukset käsitellään `buildErrorBody()`- / `sanitizeErrorMessage()`-funktioiden kautta — vastausten sisältö ei sisällä käsittelemättömiä pinojälkiä (katso [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Komentotulkin komennot (`exec` / `spawn`) välittävät ajonaikaiset arvot `env`-muuttujan kautta, eivät merkkijonointerpolaatiolla
 - [ ] Kaikki syötteet validoitu Zod-skeemoilla
-- [ ] Käyttäjille näkyvistä muutoksista lisätty muutoslokin **katkelma** hakemistoon `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` (katso [`changelog.d/README.md`](./changelog.d/README.md)) — älä muokkaa `CHANGELOG.md`-tiedostoa suoraan; katkelmat yhdistetään julkaisuhetkellä, eivätkä ne koskaan aiheuta ristiriitoja PR:ien välillä
+- [ ] Käyttäjille näkyvistä muutoksista lisätty muutoslokin **katkelma** hakemistoon `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` (katso [`changelog.d/README.md`](../../../changelog.d/README.md)) — älä muokkaa `CHANGELOG.md`-tiedostoa suoraan; katkelmat yhdistetään julkaisuhetkellä, eivätkä ne koskaan aiheuta ristiriitoja PR:ien välillä
 - [ ] Dokumentaatio päivitetty (tarvittaessa)
 - [ ] Uusia CodeQL- tai Secret-Scanning-hälytyksiä ei ole avattu, tai jokainen niistä on kuitattu teknisellä perustelulla, jossa viitataan asianmukaiseen `docs/security/`-dokumenttiin
 - [ ] Aliprosesseja käynnistävät reitit (`/api/mcp/`, `/api/cli-tools/runtime/`) luokiteltu `isLocalOnlyPath()`-funktion avulla tiedostossa `src/server/authz/routeGuard.ts` — katso [ehdoton sääntö #15](docs/security/ROUTE_GUARD_TIERS.md)
@@ -405,16 +430,20 @@ Kirjoita hakemistoon `tests/unit/` yksikkötestit, jotka kattavat vähintään s
 
 ---
 
-## Releasing
+## Julkaiseminen
 
-Releases are managed via the `/generate-release` workflow. When a new GitHub Release is created, the package is **automatically published to npm** via GitHub Actions.
+Julkaisuja hallitaan `/generate-release`-työnkulun kautta. Kun uusi GitHub-julkaisu luodaan, paketti **julkaistaan automaattisesti npm:ään** GitHub Actionsin kautta.
+
+VPS-käyttöönottoihin käytetään komentoa `npm run build:release` (ei komentoa `npm run build`) — se suorittaa puhtaan
+uudelleenkäännöksen, kokoaa paketin `dist/`-hakemistoon ja kirjoittaa `dist/BUILD_SHA`-tunnistetiedoston.
+Käytä sitten `/deploy-vps-*-cc`-taitoja, jotka synkronoivat `dist/`-hakemiston rsyncillä etäpalvelimen `app/`-hakemistoon.
 
 ---
 
 ## Avun saaminen
 
-- **Arkkitehtuuri**: Katso [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API-viite**: Katso [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Tietoturvadokumentaatio**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Ylläpitodokumentaatio**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Ongelmat**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arkkitehtuuri** : Katso [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Viite** : Katso [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Turvallisuusasiakirjat** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops-dokumentit** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Ongelmat** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

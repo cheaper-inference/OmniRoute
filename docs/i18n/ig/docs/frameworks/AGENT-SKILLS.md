@@ -4,21 +4,20 @@
 
 ---
 
-> **Ebe eziokwu sitere:** `src/lib/agentSkills/` (katalọgụ, jenereịta, ndị nyocha) + ndekọ `skills/` (faịlụ SKILL.md)
-> **Emelitere ikpeazụ:** 2026-08-02 — v3.8.50
+> **Isi mmalite nke eziokwu:** `src/lib/agentSkills/` (katalọgụ, generator, parsers) + `skills/` ndekọ (faịlụ SKILL.md )
 
-Agent Skills bụ faịlụ SKILL.md ahaziri nke na-akụziri ndị nnọchiteanya mpụga, ndị ahịa MCP, na ndị nhazi A2A otu esi eji REST API na CLI nke OmniRoute. N'adịghị ka [Omni Skills](./SKILLS.md) (nke bụ nkọwa ngwá ọrụ LLM a na-eme n'ime OmniRoute), Agent Skills bụ _katalọgụ akwụkwọ nkọwa_ — markdown anaghị agbanwe agbanwe nke enwere ike itinye ozugbo n'ime ọnọdụ onye nnọchiteanya.
+Agent Skills bụ faịlụ SKILL.md ahaziri nke na-akụziri ndị nnọchi anya mpụga, ndị ahịa MCP, na ndị na-agụ egwú A2A ka esi eji OmniRoute's REST API na CLI. N'adịghị ka [Omni Skills](./SKILLS.md) (nke bụ nkọwa ngwá ọrụ LLM emechara n'ime OmniRoute), nka onye nnọchi anya bụ _documentation catalog_ — static markdown nke enwere ike inye nri ozugbo n'ime ndị nnọchite anya.
 
 ---
 
 ## Nchịkọta
 
-Katalọgụ ahụ nwere **Agent Skills 45** (REST API 23 + CLI 21 + usoro nhazi 1). Nkà ọ bụla nwere:
+Katalọgụ ahụ nwere** 45 Agent Nkà** (23 REST API + 21 CLI + 1 nhazi ọrụ nhazi). Nkà ọ bụla nwere:
 
-- **ID iwu kwadoro** (`omni-auth`, `cli-serve`, wdg.)
-- Faịlụ **SKILL.md** dị na `skills/{id}/SKILL.md` nwere YAML frontmatter (`name`, `description`) + ọdịnaya markdown zuru ezu
-- **REST endpoints** (nkà API) ma ọ bụ **CLI subcommands** (nkà CLI) ndị sitere na nkọwa OpenAPI na ndekọ CLI
-- **URL raw GitHub** maka iweta ya ozugbo: `https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
+- A** canonical ID** (`omni-auth`, `cli-serve`, wdg)
+- A**SKILL.md** faịlụ na `skills/{id}/SKILL.md` na YAML frontmatter (`name`, `description`) + ọgaranya markdown ahu
+- **REST njedebe** (API nkà) ma ọ bụ**CLI subiwu** (CLI ) sitere na OpenAPI spec na ndekọ CLI
+- A**GitHub raw URL** maka mbubata ndụ: `https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills/{id}/SKILL.md`
 
 ---
 
@@ -144,92 +143,90 @@ Lee [A2A-SERVER.md](./A2A-SERVER.md) maka nkọwa protocol.
 
 ---
 
-## Katalọgụ — ID Nka 45
+## Katalọgụ — 45 Skill IDs
 
-### Nka API (23)
+### API nka (23)
 
-| ID                     | Mpaghara        | Ebe Mbata                               |
-| :--------------------- | :-------------- | :-------------------------------------- |
-| `omni-auth`            | auth            | Nnyenye ikike + njikwa session          |
-| `omni-providers`       | providers       | Njikwa njikọ provider                   |
-| `omni-models`          | models          | Katalọgụ model na ikike ya              |
-| `omni-combos-routing`  | combos-routing  | Atụmatụ combo routing                   |
-| `omni-api-keys`        | api-keys        | Njikwa igodo API                        |
-| `omni-usage-logs`      | usage-logs      | Ndekọ ojiji na ụgwọ                     |
-| `omni-budget`          | budget          | Nchedo mmefu ego                        |
-| `omni-settings`        | settings        | Ntọala zuru ụwa ọnụ                     |
-| `omni-proxies`         | proxies         | Njikwa ọdọ proxy                        |
-| `omni-cache`           | cache           | Cache semantic + prompt                 |
-| `omni-compression`     | compression     | Engines mkpakọ context                  |
-| `omni-context-rtk`     | context-rtk     | Mkpakọ RTK                              |
-| `omni-resilience`      | resilience      | Circuit breakers + cooldowns            |
-| `omni-cli-tools`       | cli-tools       | Proxy REST maka ngwá ọrụ CLI            |
-| `omni-tunnels`         | tunnels         | Njikwa tunnel                           |
-| `omni-sync-cloud`      | sync-cloud      | Mmekọrịta cloud                         |
-| `omni-db-backups`      | db-backups      | Ndabere database                        |
-| `omni-webhooks`        | webhooks        | Onye nkesa mmemme webhook               |
-| `omni-mcp`             | mcp             | Server MCP (ngwá ọrụ 110, transports 3) |
-| `omni-agents-a2a`      | agents-a2a      | Protocol agent A2A                      |
-| `omni-version-manager` | version-manager | Njikwa version na mmelite               |
-| `omni-inference`       | inference       | Inference / completions ozugbo          |
+| ID                     | Mpaghara            | Ebe ntinye                               |
+| :--------------------- | :------------------ | :--------------------------------------- |
+| `omni-auth`            | nyocha              | njikwa oge Auth +                        |
+| `omni-providers`       | ndị na-enye         | Njikwa njikọ onye na-eweta               |
+| `omni-models`          | ụdị                 | Nlereanya katalọgụ na ike                |
+| `omni-combos-routing`  | combos-ụzọ          | Atụmatụ ụzọ mgbanaka                     |
+| `omni-api-keys`        | api- igodo          | njikwa igodo API                         |
+| `omni-usage-logs`      | ojiji-akwụkwọ ndekọ | Ojiji na ndekọ ọnụ ahịa                  |
+| `omni-budget`          | mmefu ego           | Ndị nche mmefu ego                       |
+| `omni-settings`        | ntọala              | Ntọala zuru ụwa ọnụ                      |
+| `omni-proxies`         | proxies             | Nlekọta ọdọ mmiri proxy                  |
+| `omni-cache`           | cache               | cache ozugbo + Semantic                  |
+| `omni-compression`     | mkpakọ              | Igwe okwu mkpakọ                         |
+| `omni-context-rtk`     | ọnọdụ-rtk           | RTK                                      |
+| `omni-resilience`      | resilience          | Ndị na-agbagharị sekit + jụụ             |
+| `omni-cli-tools`       | cli-ngwaọrụ         | CLI ngwaọrụ REST proxy                   |
+| `omni-tunnels`         | tunnels             | Njikwa ọwara                             |
+| `omni-sync-cloud`      | mmekọrịta-igwe ojii | Mmekọrịta igwe ojii                      |
+| `omni-db-backups`      | db-ndabere          | Ndokwa nchekwa data                      |
+| `omni-webhooks`        | webhooks            | Onye na-eziga ihe omume Webhook          |
+| `omni-mcp`             | mcp                 | ihe nkesa MCP (ngwaọrụ 110, ụgbọ njem 3) |
+| `omni-agents-a2a`      | agents-a2a          | A2A agent protocol                       |
+| `omni-version-manager` | version-onye njikwa | Ụdị na njikwa mmelite                    |
+| `omni-inference`       | ntinye aka          | Ntinye aka / mmecha                      |
 
-### Nka CLI (21)
+### CLI nka (21)
 
-| ID                    | Mpaghara           | Mgbọrọgwụ Iwu CLI       |
-| :-------------------- | :----------------- | :---------------------- |
-| `cli-serve`           | cli-serve          | `omniroute serve`       |
-| `cli-health`          | cli-health         | `omniroute health`      |
-| `cli-providers`       | cli-providers      | `omniroute providers`   |
-| `cli-keys`            | cli-keys           | `omniroute keys`        |
-| `cli-models`          | cli-models         | `omniroute models`      |
-| `cli-chat`            | cli-chat           | `omniroute chat`        |
-| `cli-routing`         | cli-routing        | `omniroute routing`     |
-| `cli-resilience`      | cli-resilience     | `omniroute resilience`  |
-| `cli-compression`     | cli-compression    | `omniroute compression` |
-| `cli-contexts`        | cli-contexts       | `omniroute contexts`    |
-| `cli-cost-usage`      | cli-cost-usage     | `omniroute cost`        |
-| `cli-mcp`             | cli-mcp            | `omniroute mcp`         |
-| `cli-a2a`             | cli-a2a            | `omniroute a2a`         |
-| `cli-tunnel`          | cli-tunnel         | `omniroute tunnel`      |
-| `cli-backup-sync`     | cli-backup-sync    | `omniroute backup`      |
-| `cli-policy-audit`    | cli-policy-audit   | `omniroute policy`      |
-| `cli-batches`         | cli-batches        | `omniroute batch`       |
-| `cli-eval`            | cli-eval           | `omniroute eval`        |
-| `cli-plugins-skills`  | cli-plugins-skills | `omniroute plugins`     |
-| `cli-setup`           | cli-setup          | `omniroute setup`       |
-| `cli-skill-collector` | cli-setup          | `omniroute skills`      |
+| ID                    | Mpaghara              | CLI Command Root        |
+| :-------------------- | :-------------------- | :---------------------- |
+| `cli-serve`           | cli-eje ozi           | `omniroute serve`       |
+| `cli-health`          | cli-ike               | `omniroute health`      |
+| `cli-providers`       | cli-ndị na-enye       | `omniroute providers`   |
+| `cli-keys`            | cli-igodo             | `omniroute keys`        |
+| `cli-models`          | cli-ụdị               | `omniroute models`      |
+| `cli-chat`            | cli-chat              | `omniroute chat`        |
+| `cli-routing`         | cli-routing           | `omniroute combo`       |
+| `cli-resilience`      | cli-resilience        | `omniroute resilience`  |
+| `cli-compression`     | cli-mkpakọ            | `omniroute compression` |
+| `cli-contexts`        | cli-okwu              | `omniroute contexts`    |
+| `cli-cost-usage`      | cli-ọnụ-ojiji         | `omniroute cost`        |
+| `cli-mcp`             | cli-mcp               | `omniroute mcp`         |
+| `cli-a2a`             | cli-a2a               | `omniroute a2a`         |
+| `cli-tunnel`          | cli-ọwara             | `omniroute tunnel`      |
+| `cli-backup-sync`     | cli-ndabere-mmekọrịta | `omniroute backup`      |
+| `cli-policy-audit`    | cli-policy-audit      | `omniroute policy`      |
+| `cli-batches`         | cli-batches           | `omniroute batches`     |
+| `cli-eval`            | cli-eval              | `omniroute eval`        |
+| `cli-plugins-skills`  | cli-plugins-nkà       | `omniroute plugin`      |
+| `cli-setup`           | cli-ntọala            | `omniroute setup`       |
+| `cli-skill-collector` | cli-ntọala            | `omniroute skills`      |
 
-### Usoro nhazi (1)
+### Usoro nhazi nhazi (1)
 
-| ID                 | Mpaghara         | Ebe Mbata             |
-| :----------------- | :--------------- | :-------------------- |
-| `config-codex-cli` | config-codex-cli | Usoro nhazi Codex CLI |
+| ID                 | Mpaghara         | Ebe ntinye                |
+| :----------------- | :--------------- | :------------------------ |
+| `config-codex-cli` | config-codex-cli | Codex CLI nhazi usoro ọrụ |
 
 ---
 
-## Otu Ndị Nnọchi Anya Mpụga Si Eji Nkà
+## Ka Ndị nnọchi anya Mpụga na-eri nka
 
 ### 1. Nchọpụta site na REST
 
 ```bash
-# Nweta katalọgụ zuru ezu
+# Get the full catalog
 curl "http://your-omniroute/api/agent-skills" | jq '.skills[] | {id, name, category}'
 
-# Nweta SKILL.md maka itinye ọnọdụ gbara ya gburugburu
+# Get SKILL.md for context injection
 curl "http://your-omniroute/api/agent-skills/omni-providers/raw" > omni-providers.md
 ```
 
-### 2. Nchọpụta site na MCP
+### 2. Nchọpụta site MCP
 
 ```typescript
-// N'ime klayenti MCP nke Claude Desktop / Cursor:
-const result = await client.callTool("omniroute_agent_skills_list", {
-  category: "api",
-});
-// result.skills → usoro AgentSkill nwere rawUrl maka nke ọ bụla
+// In a Claude Desktop / Cursor MCP client:
+const result = await client.callTool("omniroute_agent_skills_list", { category: "api" });
+// result.skills → array of AgentSkill with rawUrl for each
 ```
 
-### 3. Nchọpụta site na A2A
+### 3. Nchọpụta site A2A
 
 ```python
 import requests
@@ -240,13 +237,13 @@ resp = requests.post("http://your-omniroute/a2a", json={
     "params": {"skill": "list-capabilities", "messages": [{"role": "user", "content": "list"}]}
 })
 table = resp.json()["result"]["artifacts"][0]["content"]
-# table bụ tebụl markdown nwere ID nkà 45 niile + kọlụm rawUrl
+# table is a markdown table with all 45 skill IDs + rawUrl columns
 ```
 
-### 4. Nweta raw ozugbo na GitHub (achọghị sava)
+### 4. Direct GitHub raw fetch (enweghị ihe nkesa achọrọ)
 
 ```bash
-BASE="https://raw.githubusercontent.com/diegosouzapw/OmniRoute/refs/heads/main/skills"
+BASE="https://raw.githubusercontent.com/cheaper-inference/OmniRoute/refs/heads/main/skills"
 curl "${BASE}/omni-providers/SKILL.md"
 ```
 
@@ -290,7 +287,7 @@ Nzaghachi ihe nrụpụta ahụ bụ `GeneratorReport`:
 
 ---
 
-## API Mkpuchi
+## Mkpuchi API
 
 ```bash
 curl "http://localhost:20128/api/agent-skills/coverage"

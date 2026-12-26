@@ -1,9 +1,17 @@
-import { credentialCooldownResponse } from "./credentialCooldownResponse";
+import { inheritLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
+import {
+  credentialCooldownResponse,
+  terminalCredentialResponse,
+} from "./credentialCooldownResponse";
 import {
   getModelInfo,
   getComboForModel,
   getModelInfoOrRetirementResponse,
 } from "../services/model";
+import {
+  withModalityBridgeResponseHeaders,
+  type ModalityBridgeResponseHeaders,
+} from "@/lib/guardrails/modalityBridge/bridgeResponseHeaders";
 import {
   clearAccountError,
   markAccountUnavailable,
@@ -12,16 +20,34 @@ import {
 import { maybeReactivateAfterExplicitProbe } from "../services/explicitInactiveProbe";
 import { connectionHasExtraKeys } from "@omniroute/open-sse/services/apiKeyRotator.ts";
 import { clearRequestRejectedStreak } from "@omniroute/open-sse/services/requestRejectedStreak.ts";
-import { createBuiltinAutoCombo } from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
+import { clearAntigravityVerificationUrl } from "@omniroute/open-sse/handlers/chatCore/antigravityVerificationState.ts";
+import {
+  createBuiltinAutoCombo,
+  isBuiltInAutoRoute,
+  prepareBuiltinAutoComboInputs,
+} from "@omniroute/open-sse/services/autoCombo/builtinCatalog.ts";
 import * as log from "../utils/logger";
 import { updateProviderCredentials } from "../services/tokenRefresh";
 import { detectFormatFromEndpoint } from "@omniroute/open-sse/services/provider.ts";
+import { parseModelServiceTier } from "@omniroute/open-sse/utils/modelServiceTier.ts";
 import { resolveChatCoreTargetFormat } from "@omniroute/open-sse/handlers/chatCore/targetFormat.ts";
 import { handleChatCore } from "@omniroute/open-sse/handlers/chatCore.ts";
+import { isCodexAppServerRequired } from "@omniroute/open-sse/executors/codex/appServerTransport.ts";
+import { runWithAppServerPersistentContext } from "@omniroute/open-sse/executors/codex/appServerPersistent.ts";
+import {
+  getPersistentDispatchCapture,
+  recordPersistentDispatchMetadata,
+} from "@/lib/responses/persistentDispatchContext";
 import {
   checkResourcePressureGuard,
+  recordBackgroundPressureShed,
   type ResourcePressureGuardResult,
 } from "@omniroute/open-sse/utils/resourcePressure.ts";
+import {
+  resolveRequestPriorityClass,
+  type RequestPriorityClass,
+} from "@omniroute/open-sse/utils/requestPriority.ts";
+import { isInternalAdmissionBypass } from "@/shared/middleware/chatAdmissionIdentity.ts";
 import {
   errorResponse,
   providerCircuitOpenResponse,
@@ -29,9 +55,22 @@ import {
 } from "@omniroute/open-sse/utils/error.ts";
 import { inheritTrustedLocalRateLimitResponse } from "@omniroute/open-sse/services/rateLimitManager/errors.ts";
 import { isRequestScopedUpstreamFailure } from "./comboFailureLogging";
+import { evictAffinityAfterStreamFailure } from "./chat/streamFailureAffinity";
+import { isUpstreamTransportCutMessage } from "@omniroute/open-sse/utils/streamFailureFinalization.ts";
+import { isChatGPTSubscriptionSharingQuotaCode } from "@omniroute/open-sse/services/accountFallback/chatgptSubscriptionQuota.ts";
+import { markCredentialRefreshRejected } from "./chat/revokedCredentialFailover";
 import { isCodexNativeResponsesRequest } from "./requestShapeGuards";
+import { resolveClaudeCodeAutoCombo } from "./claudeCodeAuto";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { isDecisionsOnlyProvider } from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
+import { isReservedComboName } from "@/lib/combos/autoNames";
+import { resolveStoredAutoCombo } from "@/lib/combos/storedAutoCombo";
+import {
+  createVirtualAutoCombo,
+  resolveAutoRoutingState,
+  unknownAutoComboResponse,
+} from "./autoRouting";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import {
   runWithProxyContext,
@@ -53,14 +92,18 @@ import { resolveUseUpstream429BreakerHints } from "../../shared/utils/providerHi
 import { resolveProviderId } from "../../shared/constants/providers";
 import { classifyProviderProbeResult } from "./providerProbeClassification";
 import { markProviderProbeResponse } from "../../shared/utils/providerProbeResult";
-import { inheritResponsePolicies } from "./chat/responsePolicies.ts";
-import { isFeatureFlagEnabled } from "../../shared/utils/featureFlags";
+import {
+  isAutoRequestResolvedCapabilitiesEnabled,
+  isFeatureFlagEnabled,
+} from "../../shared/utils/featureFlags";
 
 import { noteProxyOutcome } from "./proxyOutcomeMemory";
 import { logProxyJournal } from "./proxyJournal";
 import type { AttemptJournalEntry } from "./proxyJournal";
 import { logTranslationEvent } from "../../lib/translatorEvents";
 import { getRuntimeProviderProfile } from "@omniroute/open-sse/services/accountFallback.ts";
+import { recordConnectionOutcome } from "@omniroute/open-sse/services/connectionLatencyTracker.ts";
+import { describeConnectionRestriction } from "../services/credentialSelectionDiagnostics.ts";
 
 // #14960: circuit-open 503 that also names the breaker's classified failure kind.
 function breakerOpenResponse(provider: string, breaker: CircuitBreaker, retryAfterSec: number) {
@@ -75,10 +118,10 @@ const NON_OAUTH_MODEL_PREFIX = /^(deepseek|qwen|kimi|glm|minimax|mimo)/i;
 const PREFERRED_BY_FAMILY: Record<string, string> = {
   deepseek: "deepseek",
   qwen: "bailian",
-  kimi: "moonshot",
+  kimi: "kimi",
   glm: "zhipu",
   minimax: "minimax",
-  mimo: "moonshot",
+  mimo: "kimi",
 };
 
 const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
@@ -86,7 +129,12 @@ const CODEX_NATIVE_RESPONSES_MODELS = new Set(["gpt-5.5"]);
 type TrafficType = "production" | "shadow";
 
 type ExecuteChatWithBreakerOptions = {
+  trustedComboLiveTest?: boolean;
+  request?: Request | null;
+  requestPriority?: RequestPriorityClass;
   trafficType?: TrafficType;
+  /** Connections marked failover-only earlier in this request; never replay them (#23766). */
+  usedConnectionIds?: ReadonlySet<string> | null;
   [key: string]: any;
 };
 
@@ -115,7 +163,33 @@ export async function resolveModelOrError(
   endpointPath: string = "",
   requestHeaders: Record<string, unknown> | null | undefined = null
 ) {
-  const modelInfo = await getModelInfoOrRetirementResponse(modelStr);
+  const isReservedModel = isReservedComboName(modelStr);
+  if (isReservedModel && !isBuiltInAutoRoute(modelStr)) {
+    const combo = await resolveStoredAutoCombo(modelStr);
+    const model = modelStr.toLowerCase();
+    return combo
+      ? { combo, provider: "auto", model: model.slice("auto/".length), isVirtualAutoCombo: false }
+      : { error: unknownAutoComboResponse(model) };
+  }
+  if (isReservedModel) modelStr = modelStr.toLowerCase();
+  if (modelStr === "auto") {
+    const claudeCodeCombo = await resolveClaudeCodeAutoCombo(requestHeaders);
+    if (claudeCodeCombo) {
+      return { combo: claudeCodeCombo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    }
+    const state = await resolveAutoRoutingState(modelStr);
+    if (state.response) return { error: state.response };
+    const combo = await createVirtualAutoCombo(state, null);
+    if (combo instanceof Response) return { error: combo };
+    if (combo?.models?.length)
+      return { combo, provider: "auto", model: "", isVirtualAutoCombo: true };
+    return {
+      error: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, "No connected providers match 'auto'."),
+    };
+  }
+
+  const tierModifier = parseModelServiceTier(modelStr);
+  const modelInfo = await getModelInfoOrRetirementResponse(tierModifier?.model ?? modelStr);
   if ("error" in modelInfo) return modelInfo;
   const sourceFormat = detectFormatFromEndpoint(body, endpointPath);
 
@@ -182,27 +256,28 @@ export async function resolveModelOrError(
 
   // "auto" is a built-in virtual combo prefix, not a provider. parseModel("auto/fast")
   // splits it into provider="auto" model="fast", so resolve it before credential lookup.
-  if (modelInfo.provider === "auto") {
-    const suffix = modelInfo.model || "";
+  if (isReservedModel || modelInfo.provider === "auto") {
+    const suffix = isReservedModel ? modelStr.slice("auto/".length) : modelInfo.model || "";
     const fuzzyCandidates = [`auto/best-${suffix}`, `auto/${suffix}`];
 
-    const exactCombo = await getComboForModel(modelStr);
-    if (exactCombo) {
-      log.info("ROUTING", `"auto" provider → combo "${modelStr}"`);
-      return { combo: exactCombo, provider: "auto", model: suffix };
+    if (!isReservedModel) {
+      const combo = await getComboForModel(modelStr);
+      if (combo) return { combo, provider: "auto", model: suffix, isVirtualAutoCombo: false };
     }
 
-    // Preserve persisted fuzzy combo behavior before falling back to built-in virtual catalog ids.
-    for (const candidate of fuzzyCandidates) {
-      const fuzzyCombo = await getComboForModel(candidate);
-      if (fuzzyCombo) {
-        log.info("ROUTING", `"auto/${suffix}" → combo "${candidate}" (fuzzy)`);
-        return { combo: fuzzyCombo, provider: "auto", model: suffix };
-      }
-    }
+    // One pool preparation shared by the attempt below and the fuzzy fallbacks,
+    // built only when an id actually materializes (unknown ids never prepare).
+    // Default: the same inputs as createVirtualAutoCombo() (capabilities resolve on
+    // demand). AUTO_REQUEST_RESOLVED_CAPABILITIES (opt-in) resolves them up front,
+    // which also feeds them to the snapshot weights.
+    let prepared: Awaited<ReturnType<typeof prepareBuiltinAutoComboInputs>> | undefined;
+    const loadPrepared = async () =>
+      (prepared ??= await prepareBuiltinAutoComboInputs(undefined, {
+        includeResolvedCapabilities: isAutoRequestResolvedCapabilitiesEnabled(),
+      }));
 
     try {
-      const virtualCombo = await createBuiltinAutoCombo(modelStr, suffix);
+      const virtualCombo = await createBuiltinAutoCombo(modelStr, suffix, loadPrepared);
       const poolSize = virtualCombo.candidatePool?.length || 0;
       log.info(
         "AUTO",
@@ -217,7 +292,7 @@ export async function resolveModelOrError(
         log.warn("AUTO", msg, { model: modelStr });
         return { error: errorResponse(HTTP_STATUS.SERVICE_UNAVAILABLE, msg) };
       }
-      return { combo: virtualCombo, provider: "auto", model: suffix };
+      return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
     } catch (err) {
       log.warn("CHAT", `Failed to create built-in auto combo "${modelStr}"`, { err });
     }
@@ -227,21 +302,20 @@ export async function resolveModelOrError(
       try {
         const virtualCombo = await createBuiltinAutoCombo(
           candidate,
-          candidate.replace(/^auto\/?/, "")
+          candidate.replace(/^auto\/?/, ""),
+          loadPrepared
         );
         log.info(
           "AUTO",
           `"auto/${suffix}" → built-in virtual combo "${candidate}" (fuzzy, ${virtualCombo.candidatePool?.length || 0} candidates)`
         );
-        return { combo: virtualCombo, provider: "auto", model: suffix };
+        return { combo: virtualCombo, provider: "auto", model: suffix, isVirtualAutoCombo: true };
       } catch {
         /* Try next fuzzy candidate */
       }
     }
 
-    const message = `Model '${modelStr}' is not a valid combo or provider. Unknown built-in auto combo.`;
-    log.warn("CHAT", message, { model: modelStr });
-    return { error: errorResponse(HTTP_STATUS.BAD_REQUEST, message) };
+    return { error: unknownAutoComboResponse(modelStr) };
   }
 
   if (!modelInfo.provider) {
@@ -253,7 +327,7 @@ export async function resolveModelOrError(
         (modelInfo as any).errorMessage ||
         `Model '${modelStr}' could not be resolved to a known provider.`;
       log.warn("CHAT", message, { model: modelStr });
-      return { error: errorResponse(HTTP_STATUS.BAD_REQUEST, message) };
+      return { error: errorResponse(HTTP_STATUS.NOT_FOUND, message) };
     }
 
     if ((modelInfo as any).errorType === "ambiguous_model") {
@@ -289,6 +363,14 @@ export async function resolveModelOrError(
   }
 
   const { provider, model, extendedContext } = modelInfo;
+  if (isDecisionsOnlyProvider(provider)) {
+    return {
+      error: errorResponse(
+        HTTP_STATUS.BAD_REQUEST,
+        `Provider "${provider}" is a System One decisions provider. Use POST /v1/systemone.`
+      ),
+    };
+  }
   // apiFormat: optional custom-model marker — see chatCore.ts for shape narrowing rationale.
   const apiFormat: string | undefined =
     modelInfo && typeof modelInfo === "object" && "apiFormat" in modelInfo
@@ -332,7 +414,9 @@ export async function resolveModelOrError(
     extendedContext,
     apiFormat,
     resolvedThinkingEffort: modelInfo.resolvedThinkingEffort,
-    modelInfo,
+    modelInfo: tierModifier?.selection
+      ? { ...modelInfo, modelServiceTier: tierModifier.selection }
+      : modelInfo,
   };
 }
 
@@ -351,7 +435,7 @@ export function comboTargetCredentialProviderId(
 
 export async function checkPipelineGates(
   provider: string,
-  model: string,
+  _model: string,
   options: {
     ignoreCircuitBreaker?: boolean;
     ignoreModelCooldown?: boolean;
@@ -401,17 +485,89 @@ export async function checkPipelineGates(
   return null;
 }
 
-export function checkResourcePressureBeforeProviderWork(): ResourcePressureGuardResult | null {
+export function checkResourcePressureBeforeProviderWork(
+  request?: Request | null,
+  requestPriority?: RequestPriorityClass
+): ResourcePressureGuardResult | null {
+  if (request && isInternalAdmissionBypass(request)) return null;
   try {
-    return checkResourcePressureGuard();
+    const priority = requestPriority ?? resolveRequestPriorityClass(request);
+    const guard = checkResourcePressureGuard(priority);
+    if (guard && priority === "background") recordBackgroundPressureShed();
+    return guard;
   } catch {
     return null;
   }
 }
 
+interface PersistentExecutionMeta {
+  activeCapture: boolean;
+  ownerKeyId: string | null;
+  noLog: boolean;
+}
+
+function extractApiKeyId(apiKeyInfo: unknown): string | null {
+  if (!apiKeyInfo || typeof apiKeyInfo !== "object") return null;
+  const id = (apiKeyInfo as { id?: unknown }).id;
+  return typeof id === "string" ? id : null;
+}
+
+function resolvePersistentExecutionMeta(params: {
+  provider: string;
+  model: string;
+  refreshedCredentials: unknown;
+  credentials: unknown;
+  apiKeyInfo: unknown;
+}): PersistentExecutionMeta {
+  const dispatchCapture = getPersistentDispatchCapture();
+  const ownerKeyId = dispatchCapture?.ownerKeyId ?? extractApiKeyId(params.apiKeyInfo);
+  const noLog = dispatchCapture?.noLog ?? false;
+  const activeCreds = params.refreshedCredentials ?? params.credentials;
+  if (dispatchCapture) {
+    recordServedPersistentMetadata(
+      { activeCapture: true, ownerKeyId, noLog },
+      params.provider,
+      activeCreds,
+      params.model
+    );
+  }
+  return { activeCapture: Boolean(dispatchCapture), ownerKeyId, noLog };
+}
+
+function recordServedPersistentMetadata(
+  meta: PersistentExecutionMeta,
+  provider: string,
+  creds: unknown,
+  model: string
+): void {
+  if (!meta.activeCapture) return;
+  const rec = creds as
+    { connectionId?: string | null; providerSpecificData?: unknown } | null | undefined;
+  const isAppServerTransport = isCodexAppServerRequired(
+    rec as Parameters<typeof isCodexAppServerRequired>[0]
+  );
+  recordPersistentDispatchMetadata({
+    provider,
+    connectionId: rec?.connectionId ?? null,
+    model,
+    transport: isAppServerTransport ? "codex-app-server" : "openai-responses",
+    noLog: meta.noLog,
+  });
+}
+
+function invokeChatCoreWithContext(
+  meta: PersistentExecutionMeta,
+  coreParams: Record<string, unknown>
+) {
+  return runWithAppServerPersistentContext({ ownerKeyId: meta.ownerKeyId, noLog: meta.noLog }, () =>
+    (handleChatCore as any)(coreParams)
+  );
+}
+
 // Resolved failures are accounted by callers; acquired probes settle inside execute()'s fence.
 const chatPathOwnsBreakerAccounting = () => "ignore" as const;
 export async function executeChatWithBreaker({
+  trustedComboLiveTest = false,
   bypassCircuitBreaker,
   breaker,
   body,
@@ -422,12 +578,15 @@ export async function executeChatWithBreaker({
   appliedProxySink,
   log: handlerLog,
   clientRawRequest,
+  request,
+  requestPriority,
   credentials,
   apiKeyInfo,
   userAgent,
   comboName,
   comboStrategy,
   isCombo,
+  isVirtualAutoCombo = false,
   comboStepId,
   comboExecutionKey,
   extendedContext,
@@ -438,6 +597,7 @@ export async function executeChatWithBreaker({
   providerProfile,
   cachedSettings,
   skipUpstreamRetry = false,
+  accountFailoverAvailable = false,
   trafficType = "production",
   correlationId = null,
   conversationId = null,
@@ -446,16 +606,20 @@ export async function executeChatWithBreaker({
   reasoningTransportFallback = "drop",
   sessionAffinityKey = null,
   managedLease = null,
+  beforeUpstreamAttempt = undefined,
   // #12150 P1b: additive, optional video-bridge log/Memory shadow — undefined for every
   // non-video request. Passed straight through to handleChatCore; see its own destructure default.
   videoBridgeLog = undefined,
+  checkVisionUrls = false,
   fallbackAttempts = undefined,
+  requestUpstreamStartTimeoutMs = undefined,
   forcedConnectionId = null,
+  allowedConnections = null,
   // optional resume flag from a rehydrated previous_response_id —
   // forwarded to handleChatCore, which notes it under the attempt store.
   previousResponseResumed = undefined,
+  usedConnectionIds = null,
 }: ExecuteChatWithBreakerOptions): Promise<ExecuteChatWithBreakerResult> {
-  let tlsFingerprintUsed = false;
   const normalizedTrafficType: TrafficType =
     typeof trafficType === "string" && trafficType.trim().toLowerCase() === "shadow"
       ? "shadow"
@@ -477,124 +641,218 @@ export async function executeChatWithBreaker({
       connectionId: credentials?.connectionId,
       apiKeyId: (apiKeyInfo as { id?: unknown } | null)?.id,
       provider,
+      sessionKey: sessionAffinityKey,
     });
     return runWithAppliedProxyCapture(appliedProxySink, fn);
   };
 
-  const pressureGuard = checkResourcePressureBeforeProviderWork();
+  const pressureGuard = checkResourcePressureBeforeProviderWork(
+    request,
+    requestPriority ?? resolveRequestPriorityClass(request, { trafficType: normalizedTrafficType })
+  );
   if (pressureGuard) {
     return { localResourcePressureResult: pressureGuard, tlsFingerprintUsed: false };
   }
 
   try {
+    // Set when the token endpoint rejects this attempt's refresh token (revokedCredentialFailover).
+    let credentialRefreshRejected = false;
+    const persistentMeta = resolvePersistentExecutionMeta({
+      provider,
+      model,
+      refreshedCredentials,
+      credentials,
+      apiKeyInfo,
+    });
+
+    const coreParams = {
+      body: { ...body, model: `${provider}/${model}` },
+      // Preserve the resolved catalog metadata and per-model wire format
+      // through the dispatch boundary, including native reasoning tiers.
+      modelInfo: {
+        ...runtimeModelInfo,
+        provider,
+        model,
+        extendedContext,
+        apiFormat: modelApiFormat,
+        targetFormat: modelTargetFormat,
+        resolvedThinkingEffort,
+      },
+      credentials: refreshedCredentials,
+      log: handlerLog,
+      clientRawRequest,
+      connectionId: credentials.connectionId,
+      apiKeyInfo,
+      userAgent,
+      comboName,
+      comboStrategy,
+      isCombo,
+      isVirtualAutoCombo,
+      comboStepId,
+      comboExecutionKey,
+      cachedSettings,
+      skipUpstreamRetry,
+      accountFailoverAvailable,
+      trafficType: normalizedTrafficType,
+      correlationId,
+      conversationId,
+      modelPinned,
+      routingComboId,
+      sessionAffinityKey,
+      reasoningTransportFallback,
+      managedLease,
+      beforeUpstreamAttempt,
+      videoBridgeLog,
+      checkVisionUrls,
+      previousResponseResumed,
+      fallbackAttempts,
+      requestUpstreamStartTimeoutMs,
+      forcedConnectionId,
+      allowedConnections,
+      usedConnectionIds,
+      trustedComboLiveTest,
+      skipResourcePressureGuard: true,
+      onCredentialRefreshRejected: () => {
+        credentialRefreshRejected = true;
+      },
+      onCredentialsRefreshed: async (newCreds: any) => {
+        // An in-pipeline account rotation rewrites refreshedCredentials: the tokens just
+        // refreshed belong to that account, not to the one selected first.
+        const servedId = refreshedCredentials?.connectionId || credentials.connectionId;
+        await updateProviderCredentials(
+          servedId,
+          {
+            accessToken: newCreds.accessToken,
+            refreshToken: newCreds.refreshToken,
+            expiresIn: newCreds.expiresIn,
+            expiresAt: newCreds.expiresAt,
+            providerSpecificData: newCreds.providerSpecificData,
+            // Cookie/session providers may rotate apiKey mid-request; forward it so the DB
+            // credential doesn't go stale after Set-Cookie rotation.
+            apiKey: newCreds.apiKey,
+            testStatus: newCreds.testStatus ?? "active",
+            isActive: newCreds.isActive,
+          },
+          undefined,
+          provider
+        );
+      },
+      onRequestSuccess: async () => {
+        if (isShadowTraffic) return;
+        // An in-pipeline account rotation rewrites refreshedCredentials; the account
+        // that served is the one whose error state a success clears.
+        const served = refreshedCredentials?.connectionId ? refreshedCredentials : credentials;
+        recordServedPersistentMetadata(persistentMeta, provider, served, model);
+        // Only a real success ends the per-request refusal streak (#12859), and only for
+        // the model that succeeded: a sibling model's success must not reset another
+        // model's refusal count (the streak is keyed by connection + model).
+        if (served.connectionId) {
+          clearRequestRejectedStreak(served.connectionId, model);
+        }
+        await clearAccountError(served.connectionId, served);
+        await clearAntigravityVerificationUrl(
+          provider,
+          served.connectionId,
+          served.providerSpecificData
+        );
+        await maybeReactivateAfterExplicitProbe({
+          connectionId: served.connectionId,
+          reactivatedFromInactive: served.reactivatedFromInactive,
+          isShadowTraffic,
+          requestedModel: model,
+          provider,
+        });
+      },
+      onStreamFailure: async (failure: any) => {
+        if (isShadowTraffic) return;
+        if (!credentials.connectionId) return;
+        if (
+          Number(failure?.status) === 499 ||
+          failure?.code === "client_disconnected" ||
+          failure?.type === "client_disconnected" ||
+          (isRequestScopedUpstreamFailure(failure) && failure?.code !== "stream_idle_timeout") ||
+          isLocalStreamLifecycleError(failure?.message ?? failure) // client abort, #4602
+        ) {
+          return;
+        }
+        // Like onRequestSuccess: after an in-pipeline rotation, the account that
+        // served (and failed) is in refreshedCredentials.
+        await evictAffinityAfterStreamFailure(
+          sessionAffinityKey,
+          provider,
+          refreshedCredentials?.connectionId || credentials.connectionId
+        );
+        // A 200 stream cut without an upstream status is a transport event, not an
+        // account refusal: a real refusal carries its own status/code and keeps cooling.
+        // A missing terminal found after the stream was recorded as served (#22014) is
+        // the same kind of upstream drop, so it only moves the session pin.
+        if (
+          failure?.afterCompletion === true ||
+          failure?.code === "stream_idle_timeout" ||
+          (failure?.code === "stream_terminated" &&
+            Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY) ||
+          // Post-commit transport cut. The pipeline codes are only ever stamped by
+          // onPipelineStreamError (open-sse/utils/streamFailureFinalization.ts), which
+          // cannot run before an SSE pipeline exists — so the upstream returned 200,
+          // passed ensureStreamReadiness and streamed to this client. When the message is
+          // a socket-level cut, the account is demonstrably healthy; the socket died on a
+          // long turn (Codex effort=max against the ChatGPT backend's ~15 min ceiling).
+          // Cooling it here writes errorCode=502 onto the connection, and once the pool is
+          // fully cooled the next request reads that 502 as credentials.lastErrorCode and
+          // trips the whole provider — a duration cut laundered into a provider outage.
+          // A genuinely dead provider never reaches here: it fails before the pipeline and
+          // still trips via the pre-commit path. Provider prose such as "Agent execution
+          // terminated due to error" does not match and keeps cooling the connection.
+          // The 502/0-token usage row is still written either way, so the failure stays visible.
+          ((failure?.code === "stream_terminated" || failure?.code === "stream_pipeline_error") &&
+            Number(failure?.status) === HTTP_STATUS.BAD_GATEWAY &&
+            isUpstreamTransportCutMessage(failure?.message))
+        ) {
+          return;
+        }
+        // A3: a 401 with extra keys is handled per key, not per connection.
+        const extraKeys =
+          (credentials.providerSpecificData?.extraApiKeys as string[] | undefined) ?? [];
+        const hasExtraKeys =
+          extraKeys.length > 0 || connectionHasExtraKeys(credentials.connectionId);
+        const is401 = Number(failure?.status) === 401;
+        if (is401 && hasExtraKeys) {
+          log.debug(
+            "AUTH",
+            `A3 guard: skipping markAccountUnavailable for 401 with extra keys on ${credentials.connectionId.slice(0, 8)}`
+          );
+          return;
+        }
+        const streamOutputEmitted = failure?.outputEmitted === true;
+        await markAccountUnavailable(
+          // Like onRequestSuccess: an in-pipeline account rotation rewrites
+          // refreshedCredentials, and the account that served (and failed) is the one to cool.
+          refreshedCredentials?.connectionId || credentials.connectionId,
+          Number(failure?.status || HTTP_STATUS.BAD_GATEWAY),
+          String(failure?.message || failure?.code || "stream failure"),
+          provider,
+          model,
+          providerProfile,
+          buildExhaustionOptions(correlationId ?? null, {
+            isCombo,
+            streamOutputEmitted,
+            callerHeaders: clientRawRequest?.headers ?? null,
+            // #23854: preserve the typed ChatGPT quota code for account fallback;
+            // the message alone carries the wording on prose-only relays.
+            structuredError: isChatGPTSubscriptionSharingQuotaCode(failure?.code)
+              ? { code: failure?.code ?? null, type: failure?.type ?? null }
+              : undefined,
+          })
+        );
+      },
+    };
+
     const chatFn = () =>
       capture(() =>
         runWithProxyContext(proxyInfo?.proxy || null, () =>
-          (handleChatCore as any)({
-            body: { ...body, model: `${provider}/${model}` },
-            // Preserve the resolved catalog metadata and per-model wire format
-            // through the dispatch boundary, including native reasoning tiers.
-            modelInfo: {
-              ...runtimeModelInfo,
-              provider,
-              model,
-              extendedContext,
-              apiFormat: modelApiFormat,
-              targetFormat: modelTargetFormat,
-              resolvedThinkingEffort,
-            },
-            credentials: refreshedCredentials,
-            log: handlerLog,
-            clientRawRequest,
-            connectionId: credentials.connectionId,
-            apiKeyInfo,
-            userAgent,
-            comboName,
-            comboStrategy,
-            isCombo,
-            comboStepId,
-            comboExecutionKey,
-            cachedSettings,
-            skipUpstreamRetry,
-            trafficType: normalizedTrafficType,
-            correlationId,
-            conversationId,
-            modelPinned,
-            routingComboId,
-            sessionAffinityKey,
-            reasoningTransportFallback,
-            managedLease,
-            videoBridgeLog,
-            previousResponseResumed,
-            fallbackAttempts,
-            forcedConnectionId,
-            skipResourcePressureGuard: true,
-            onCredentialsRefreshed: async (newCreds: any) => {
-              await updateProviderCredentials(credentials.connectionId, {
-                accessToken: newCreds.accessToken,
-                refreshToken: newCreds.refreshToken,
-                expiresIn: newCreds.expiresIn,
-                expiresAt: newCreds.expiresAt,
-                providerSpecificData: newCreds.providerSpecificData,
-                // Cookie/session providers may rotate apiKey mid-request; forward it so the DB
-                // credential doesn't go stale after Set-Cookie rotation.
-                apiKey: newCreds.apiKey,
-                testStatus: newCreds.testStatus ?? "active",
-                isActive: newCreds.isActive,
-              });
-            },
-            onRequestSuccess: async () => {
-              if (isShadowTraffic) return;
-              // Only a real success ends the per-request refusal streak (#12859).
-              if (credentials.connectionId) clearRequestRejectedStreak(credentials.connectionId);
-              await clearAccountError(credentials.connectionId, credentials);
-              await maybeReactivateAfterExplicitProbe({
-                connectionId: credentials.connectionId,
-                reactivatedFromInactive: credentials.reactivatedFromInactive,
-                isShadowTraffic,
-                requestedModel: model,
-                provider,
-              });
-            },
-            onStreamFailure: async (failure: any) => {
-              if (isShadowTraffic) return;
-              if (!credentials.connectionId) return;
-              if (
-                Number(failure?.status) === 499 ||
-                failure?.code === "client_disconnected" ||
-                failure?.type === "client_disconnected" ||
-                isRequestScopedUpstreamFailure(failure) ||
-                isLocalStreamLifecycleError(failure?.message ?? failure) // client abort, #4602
-              ) {
-                return;
-              }
-              // A3: a 401 with extra keys is handled per key, not per connection.
-              const extraKeys =
-                (credentials.providerSpecificData?.extraApiKeys as string[] | undefined) ?? [];
-              const hasExtraKeys =
-                extraKeys.length > 0 || connectionHasExtraKeys(credentials.connectionId);
-              const is401 = Number(failure?.status) === 401;
-              if (is401 && hasExtraKeys) {
-                log.debug(
-                  "AUTH",
-                  `A3 guard: skipping markAccountUnavailable for 401 with extra keys on ${credentials.connectionId.slice(0, 8)}`
-                );
-                return;
-              }
-              const streamOutputEmitted = failure?.outputEmitted === true;
-              await markAccountUnavailable(
-                credentials.connectionId,
-                Number(failure?.status || HTTP_STATUS.BAD_GATEWAY),
-                String(failure?.message || failure?.code || "stream failure"),
-                provider,
-                model,
-                providerProfile,
-                buildExhaustionOptions(correlationId ?? null, { isCombo, streamOutputEmitted })
-              );
-            },
-          })
+          invokeChatCoreWithContext(persistentMeta, coreParams)
         )
-      );
+      ).then((result) => markCredentialRefreshRejected(result, credentialRefreshRejected));
 
     const tlsTrackingIdentity = {
       provider,
@@ -640,7 +898,8 @@ export async function executeChatWithBreaker({
     let wasProviderProbe = false;
     const probeOptions = {
       classifyResult: chatPathOwnsBreakerAccounting,
-      classifyProbeResult: classifyProviderProbeResult,
+      classifyProbeResult: (value: Parameters<typeof classifyProviderProbeResult>[0]) =>
+        classifyProviderProbeResult(value, provider),
       onProbeAcquired: () => (wasProviderProbe = true),
     };
     const tracked = await breaker.execute(
@@ -760,6 +1019,11 @@ function asShadowedCompatibleNode(
   return { id, name: trimmedString(record.name) || null, prefix };
 }
 
+// The status-table defaults read as "your OmniRoute API key is invalid" (401) or
+// "unknown model" (404); the actual fix is connecting an account in the dashboard.
+// Only the code is overridden so the status/type pairing SDKs rely on is kept.
+const PROVIDER_NOT_CONFIGURED = { code: "provider_not_configured" } as const;
+
 export function handleNoCredentials(
   credentials: any,
   excludeConnectionId: string | null,
@@ -770,8 +1034,14 @@ export function handleNoCredentials(
   candidateAliases?: readonly string[],
   isCombo: boolean = false,
   shadowedNode: ShadowedProviderNode | null = null,
-  correlationId?: string | null
+  correlationId?: string | null,
+  lastErrorCode?: string | null
 ) {
+  if (credentials?.modelUnavailable) {
+    return errorResponse(404, "Model is unavailable for the selected upstream endpoint", {
+      code: "model_not_found",
+    });
+  }
   if (credentials?.allRateLimited) {
     return credentialCooldownResponse(credentials, provider, model, lastError, lastStatus);
   }
@@ -783,46 +1053,21 @@ export function handleNoCredentials(
       lastStatus,
       ...(correlationId ? { correlationId } : {}),
     });
-    return errorResponse(lastStatus, lastError);
+    // Keep the upstream's own code (e.g. gemini_web_signed_out); without it the status
+    // table's default (401 → invalid_api_key) reads as "your OmniRoute key is invalid".
+    return errorResponse(
+      lastStatus,
+      lastError,
+      lastErrorCode ? { code: lastErrorCode } : undefined
+    );
   }
-  if (credentials?.allExpired) {
-    // Every connection for this provider is in a terminal state (expired,
-    // banned, or credits_exhausted). Surface expired/banned as 401 with a
-    // re-auth hint instead of the generic 400 "No credentials", so
-    // dashboards/CLIs can distinguish "never configured" from "needs to
-    // reconnect". credits_exhausted is quota (HTTP 402), not invalid
-    // credentials — see #12441.
-    const status = credentials.expiredStatus || "expired";
-    const count = credentials.expiredCount || 1;
-    const reason =
-      status === "credits_exhausted"
-        ? "credits exhausted"
-        : status === "banned"
-          ? "banned by upstream"
-          : "authentication expired";
-    const message = `[${provider}] All ${count} connection(s) ${reason} — please reconnect in the dashboard`;
-    log.warn("CHAT", message);
-    // #12441: credits_exhausted is quota, not invalid credentials. Combo
-    // dispatch treats 401 as AUTH_LEVEL skip (#8133). Surface 402 so quota
-    // exhaustion follows the #1731 path instead of "authentication expired".
-    const httpStatus =
-      status === "credits_exhausted" ? HTTP_STATUS.PAYMENT_REQUIRED : HTTP_STATUS.UNAUTHORIZED;
-    return errorResponse(httpStatus, message);
-  }
+  if (credentials?.allExpired) return terminalCredentialResponse(credentials, provider);
   if (credentials?.blockedByKeyPolicy) {
-    // #13832: the provider HAS active connections — they were filtered out by the
-    // gateway API key's connection allowlist (`allowed_connections`) or its quota
-    // scope, so the pool arrived empty and the generic "No active credentials"
-    // below was indistinguishable from "this provider was never configured". That
-    // cost the reporter a full investigation: their key passed `/test` and synced
-    // 82 models (both address the connection by id and never consult the key's
-    // scope), while chat kept failing. The classic shape is a key minted before
-    // the provider existed, which is why older providers keep working on it.
-    // 403, not 401: the credential is fine, this principal is not allowed to use it.
+    // #15889: the effective restriction is not necessarily an API-key policy.
     const count = credentials.blockedCount || 1;
     const message =
-      `[${provider}] ${count} connection(s) exist but are excluded by this API key's ` +
-      `connection allowlist / quota scope — add them to the key in the dashboard, or use a key without that scope`;
+      `[${provider}] ${count} connection(s) exist but are excluded by ` +
+      `${describeConnectionRestriction(credentials.connectionRestrictionSources)} — review the connection routing constraints in the dashboard`;
     log.warn("AUTH", message);
     return errorResponse(HTTP_STATUS.FORBIDDEN, message);
   }
@@ -883,13 +1128,15 @@ export function handleNoCredentials(
           : HTTP_STATUS.SERVICE_UNAVAILABLE;
       return errorResponse(
         singleModelStatus,
-        `No active credentials for provider: ${provider}.${hint}`
+        `No active credentials for provider: ${provider}.${hint}`,
+        singleModelStatus === HTTP_STATUS.UNAUTHORIZED ? PROVIDER_NOT_CONFIGURED : undefined
       );
     }
 
     return errorResponse(
       HTTP_STATUS.NOT_FOUND,
-      `No active credentials for provider: ${provider}.${hint}`
+      `No active credentials for provider: ${provider}.${hint}`,
+      PROVIDER_NOT_CONFIGURED
     );
   }
   log.warn("CHAT", "No more accounts available", { provider });
@@ -929,6 +1176,7 @@ export const STREAM_EARLY_EOF_MAX_RETRIES = 1;
 const RETRYABLE_STREAM_EMPTY_CODES: ReadonlySet<string> = new Set([
   "STREAM_EARLY_EOF",
   "empty_response",
+  "empty_content",
 ]);
 
 export function shouldRetryStreamEarlyEof(
@@ -992,10 +1240,13 @@ export async function safeResolveProxy(
   connectionId: string,
   apiKeyId?: string,
   providerId?: string,
-  comboName?: string | null
+  comboName?: string | null,
+  sessionKey?: string | null
 ) {
   try {
-    const resolved = await resolveProxyForConnection(connectionId, apiKeyId, providerId);
+    const resolved = await resolveProxyForConnection(connectionId, apiKeyId, providerId, {
+      sessionKey,
+    });
     // #6246: a connection that resolves to DIRECT only because its assigned proxy
     // is dead/inactive must fail closed — egressing on the real IP leaks it. Reuse
     // the existing proxy-resolution-failure policy (blocks by default; PROXY_FAIL_OPEN
@@ -1064,7 +1315,7 @@ export function withUpstreamStatus<T extends object>(
 export function publishPoolReselectResolver(
   sink: AppliedProxySink | null | undefined,
   proxyInfo: { proxy?: unknown; source?: unknown } | null | undefined,
-  ids: { connectionId?: unknown; apiKeyId?: unknown; provider?: unknown }
+  ids: { connectionId?: unknown; apiKeyId?: unknown; provider?: unknown; sessionKey?: unknown }
 ): void {
   try {
     if (!sink || proxyInfo?.source !== "registry" || proxyInfo?.proxy == null) return;
@@ -1075,8 +1326,11 @@ export function publishPoolReselectResolver(
     if (!connectionId) return;
     const apiKeyId = typeof ids.apiKeyId === "string" ? ids.apiKeyId : undefined;
     const providerId = typeof ids.provider === "string" ? ids.provider : undefined;
+    const sessionKey = typeof ids.sessionKey === "string" ? ids.sessionKey : null;
     (sink as { reselectPoolMember?: () => Promise<unknown> }).reselectPoolMember = async () => {
-      const next = await resolveProxyForConnection(connectionId, apiKeyId, providerId);
+      const next = await resolveProxyForConnection(connectionId, apiKeyId, providerId, {
+        sessionKey,
+      });
       return (next as { proxy?: unknown } | null)?.proxy ?? null;
     };
   } catch {
@@ -1122,6 +1376,8 @@ export async function safeLogEvents({
   } catch {
     // proxy selection feedback is best-effort; never break the request path
   }
+  // Rolling per-connection TTFB/outcome for the opt-in p2c latency term (never throws).
+  recordConnectionOutcome(credentials?.connectionId, model, proxyLatency, result?.success === true);
 
   try {
     await logProxyJournal({
@@ -1155,6 +1411,10 @@ export async function safeLogEvents({
   } catch {}
 }
 
+/**
+ * Returns the response with a session ID header, or unchanged when no session ID is given.
+ * Immutable headers require a wrapper preserving trusted rate-limit and pressure markers.
+ */
 export function withSessionHeader(response: Response, sessionId: string | null): Response {
   if (!response || !sessionId) return response;
 
@@ -1168,10 +1428,17 @@ export function withSessionHeader(response: Response, sessionId: string | null):
       headers: response.headers,
     });
     cloned.headers.set("X-OmniRoute-Session-Id", sessionId);
-    return inheritTrustedLocalRateLimitResponse(response, cloned);
+    return inheritLocalProcessPressureResponse(
+      response,
+      inheritTrustedLocalRateLimitResponse(response, cloned)
+    );
   }
 }
 
+/**
+ * Returns the response with a correlation ID header, or unchanged when no ID is given.
+ * Immutable headers require a wrapper preserving trusted rate-limit and pressure markers.
+ */
 export function withCorrelationId(response: Response, correlationId: string | null): Response {
   if (!response || !correlationId) return response;
 
@@ -1185,7 +1452,10 @@ export function withCorrelationId(response: Response, correlationId: string | nu
       headers: response.headers,
     });
     cloned.headers.set("X-Correlation-Id", correlationId);
-    return inheritTrustedLocalRateLimitResponse(response, cloned);
+    return inheritLocalProcessPressureResponse(
+      response,
+      inheritTrustedLocalRateLimitResponse(response, cloned)
+    );
   }
 }
 
@@ -1197,21 +1467,11 @@ export function withCorrelationId(response: Response, correlationId: string | nu
  * Same try-set/clone-fallback shape as withSessionHeader — the clone reuses
  * `response.body`, so SSE streams pass through untouched.
  */
-export function withModalityBridgeHeader(response: Response, value: string | null): Response {
-  if (!response || !value) return response;
-
-  try {
-    response.headers.set("x-omniroute-modality-bridge", value);
-    return response;
-  } catch {
-    const cloned = new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-    });
-    cloned.headers.set("x-omniroute-modality-bridge", value);
-    return cloned;
-  }
+export function withModalityBridgeHeader(
+  response: Response,
+  value: string | ModalityBridgeResponseHeaders | null
+): Response {
+  return withModalityBridgeResponseHeaders(response, value);
 }
 
 export function withConversationId(response: Response, conversationId: string | null): Response {
@@ -1231,22 +1491,4 @@ export function withConversationId(response: Response, conversationId: string | 
   }
 }
 
-export function withSelectedConnectionHeader(
-  response: Response,
-  connectionId: string | null | undefined
-): Response {
-  if (!response || !connectionId) return response;
-  try {
-    response.headers.set("X-OmniRoute-Selected-Connection-Id", connectionId);
-    return response;
-  } catch {
-    const cloned = new Response(response.body, {
-      status: response.status,
-      statusText: response.statusText,
-      headers: response.headers,
-    });
-    cloned.headers.set("X-OmniRoute-Selected-Connection-Id", connectionId);
-    const trusted = inheritTrustedLocalRateLimitResponse(response, cloned);
-    return inheritResponsePolicies(response, trusted);
-  }
-}
+export { withSelectedConnectionHeader } from "./chat/selectedConnectionHeader.ts";

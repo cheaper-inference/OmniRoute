@@ -4,14 +4,19 @@ import fs from "node:fs/promises";
 import { mkdirSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { pathToFileURL } from "node:url";
-import { generateGlobalErrorMessages } from "../i18n/generate-global-error-messages.mjs";
+import { realpathSync } from "node:fs";
+import {
+  generateGlobalErrorMessages,
+  generateRouteHandlerMessages,
+} from "../i18n/generate-global-error-messages.mjs";
 import {
   assembleStandalone,
   syncStandaloneNativeAssets as _syncNativeAssets,
   syncStandaloneExtraModules as _syncExtraModules,
 } from "./assembleStandalone.mjs";
+import { verifyColocatedStandaloneWorkers } from "./colocate-standalone.mjs";
 import {
   isBackendOnlyBuild,
   isContributorBuild,
@@ -97,10 +102,50 @@ export function ensureWindowsBuildProfileDirs(env, mkdirImpl = mkdirSync) {
   mkdirImpl(env.LOCALAPPDATA, { recursive: true });
 }
 
+/**
+ * Return the RAM limit visible to a build process, including container quotas.
+ * Node 22+/24+ exposes cgroup/job-object limits through constrainedMemory().
+ * Ignore zero (unconstrained) and unsafe values rather than taking them as RAM.
+ */
+export function getEffectiveBuildMemoryBytes(
+  physicalBytes = os.totalmem(),
+  constrainedBytes = process.constrainedMemory?.()
+) {
+  const usable = [physicalBytes, constrainedBytes].filter(
+    (value) => Number.isSafeInteger(value) && value > 0
+  );
+  return usable.length ? Math.min(...usable) : null;
+}
+
+/**
+ * #18184: the default Turbopack build can exceed a 16 GiB machine's available
+ * RAM; webpack has completed on that machine. Only choose a different default
+ * when the operator has not set OMNIROUTE_USE_TURBOPACK.
+ */
+export function getLowMemoryBuildWarning(
+  baseEnv = process.env,
+  memoryBytes = getEffectiveBuildMemoryBytes()
+) {
+  if (baseEnv.OMNIROUTE_USE_TURBOPACK === "0") return null;
+  if (Number.isSafeInteger(memoryBytes) && memoryBytes > 16 * 1024 ** 3) return null;
+  const memory =
+    Number.isSafeInteger(memoryBytes) && memoryBytes > 0
+      ? `${(memoryBytes / 1024 ** 3).toFixed(1)} GiB`
+      : "unknown";
+  if (resolveNextBuildBundlerFlag(baseEnv, memoryBytes) === "--webpack") {
+    return `[build-next-isolated] #18184: build RAM limit ${memory}; selecting webpack automatically to avoid Turbopack OOM. Set OMNIROUTE_USE_TURBOPACK=1 to force Turbopack.`;
+  }
+  return `[build-next-isolated] #18184: build RAM limit ${memory}; Turbopack explicitly selected despite OOM risk. Set OMNIROUTE_USE_TURBOPACK=0 to use webpack.`;
+}
+
 function runNextBuild() {
   return new Promise((resolve) => {
     const nextBin = path.join(projectRoot, "node_modules", "next", "dist", "bin", "next");
     const buildEnv = resolveNextBuildEnv(process.env);
+    const memoryBytes = getEffectiveBuildMemoryBytes();
+    const bundlerFlag = resolveNextBuildBundlerFlag(process.env, memoryBytes);
+    const memoryWarning = getLowMemoryBuildWarning(process.env, memoryBytes);
+    if (memoryWarning) console.warn(memoryWarning);
     ensureWindowsBuildProfileDirs(buildEnv);
     const nextArgs = process.versions.bun
       ? [
@@ -108,9 +153,9 @@ function runNextBuild() {
           path.join(projectRoot, "open-sse", "utils", "setupPolyfill.ts"),
           nextBin,
           "build",
-          resolveNextBuildBundlerFlag(),
+          bundlerFlag,
         ]
-      : [nextBin, "build", resolveNextBuildBundlerFlag()];
+      : [nextBin, "build", bundlerFlag];
     const child = spawn(process.execPath, nextArgs, {
       cwd: projectRoot,
       stdio: "inherit",
@@ -136,16 +181,22 @@ function runNextBuild() {
   });
 }
 
-export function resolveNextBuildBundlerFlag(baseEnv = process.env) {
-  // Turbopack is the default; OMNIROUTE_USE_TURBOPACK=0 is the documented escape hatch
-  // to webpack (Windows, native-binding trouble, RAM-constrained machines — #6409, and
-  // docs/reference/ENVIRONMENT.md). The choice is env-only ON PURPOSE: the variable is
-  // the operator's control and CI sets it explicitly, so sniffing the runtime here would
-  // silently override an operator who asked for Turbopack.
-  if (baseEnv.OMNIROUTE_USE_TURBOPACK === "0") {
-    return "--webpack";
+export function resolveNextBuildBundlerFlag(
+  baseEnv = process.env,
+  memoryBytes = getEffectiveBuildMemoryBytes()
+) {
+  // A blank value is common when Compose forwards an unset shell variable.
+  // Treat it like an absent opt-in instead of accidentally forcing Turbopack
+  // on a RAM-constrained host. Keep "0" and all NONEMPTY overrides authoritative.
+  const override = baseEnv.OMNIROUTE_USE_TURBOPACK;
+  if (override !== undefined && override !== "") {
+    return override === "0" ? "--webpack" : "--turbopack";
   }
-  return "--turbopack";
+  // Default to the build path confirmed to work at 16 GiB (#18184). A bad RAM
+  // reading also prefers webpack; on sufficiently large hosts keep Turbopack.
+  return Number.isSafeInteger(memoryBytes) && memoryBytes > 16 * 1024 ** 3
+    ? "--turbopack"
+    : "--webpack";
 }
 
 /**
@@ -194,6 +245,19 @@ export function resolveNextBuildEnv(baseEnv = process.env, platform = process.pl
     env.USERPROFILE = buildHomeDir;
     env.APPDATA = path.join(buildHomeDir, "AppData", "Roaming");
     env.LOCALAPPDATA = path.join(buildHomeDir, "AppData", "Local");
+    // Next 16.3.8+'s SWC loader validates the DACL of the native-binding cache
+    // root and refuses one under os.tmpdir(): the sandbox inherits BUILTIN\Users
+    // replacement rights from the temp ancestor, and the build dies with
+    // "Failed to load native binding / swc.win32-x64-msvc.node" (observed
+    // 2026-10-14 on local Windows builds; upstream CI is Linux-only, unreported).
+    // Pin the cache to the real per-user LOCALAPPDATA — outside the sandbox,
+    // tight DACL. The loader's own error names SWC_NATIVE_BINDING_CACHE.
+    env.SWC_NATIVE_BINDING_CACHE =
+      baseEnv.SWC_NATIVE_BINDING_CACHE ||
+      path.join(
+        baseEnv.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local"),
+        "swc-native-cache-omniroute"
+      );
   }
 
   // Raise the Node heap for the spawned `next build`. The webpack production pass
@@ -204,9 +268,10 @@ export function resolveNextBuildEnv(baseEnv = process.env, platform = process.pl
   // was left unprotected. Respect an existing --max-old-space-size (Docker already
   // sets one — don't clobber/duplicate) and let OMNIROUTE_BUILD_MEMORY_MB override.
   // NOTE (#6409): --max-old-space-size only bounds V8's JS heap — it does NOT bound
-  // Turbopack's native (Rust, off-V8-heap) memory, which is the default bundler as of
-  // #6283. On memory-constrained machines, set OMNIROUTE_USE_TURBOPACK=0 (webpack
-  // fallback) instead of raising this heap value; see docs/reference/ENVIRONMENT.md.
+  // Turbopack's native (Rust, off-V8-heap) memory. Since #18184 an unset
+  // OMNIROUTE_USE_TURBOPACK already selects webpack at <= 16 GiB of effective RAM
+  // (resolveNextBuildBundlerFlag); if Turbopack still OOMs, set OMNIROUTE_USE_TURBOPACK=0
+  // instead of raising this heap value; see docs/reference/ENVIRONMENT.md.
   if (!/--max-old-space-size/.test(env.NODE_OPTIONS || "")) {
     // Default 8 GB (was 4 GB): the clean module graph peaks ~3.9 GB during the webpack
     // production pass, which brushed the old 4 GB ceiling on a borderline OOM. 8 GB gives
@@ -268,6 +333,29 @@ export async function syncStandaloneExtraModules(
   return _syncExtraModules(rootDir, fsImpl, log);
 }
 
+export function colocateAndVerifyStandaloneWorkers(
+  rootDir = projectRoot,
+  standaloneDir = path.join(distDir, "standalone"),
+  spawnImpl = spawnSync,
+  verifyImpl = verifyColocatedStandaloneWorkers
+) {
+  const scriptPath = path.join(rootDir, "scripts", "build", "colocate-standalone.mjs");
+  const result = spawnImpl(process.execPath, [scriptPath], {
+    cwd: rootDir,
+    env: { ...process.env, OMNIROUTE_STANDALONE_DIR: standaloneDir },
+    stdio: "inherit",
+  });
+  if (result.error) {
+    throw result.error;
+  }
+  if (result.status !== 0) {
+    throw new Error(
+      `[build-next-isolated] colocate-standalone failed with exit code ${result.status ?? "unknown"}`
+    );
+  }
+  verifyImpl(standaloneDir);
+}
+
 export async function main() {
   const movedPaths = [];
   const transientBuildPaths = getTransientBuildPaths();
@@ -290,6 +378,7 @@ export async function main() {
 
   try {
     generateGlobalErrorMessages(projectRoot);
+    generateRouteHandlerMessages(projectRoot);
     for (const entry of transientBuildPaths) {
       if (!(await exists(entry.sourcePath))) continue;
       await movePath(entry.sourcePath, entry.backupPath);
@@ -353,6 +442,27 @@ export async function main() {
         );
       }
 
+      // Package only this invocation's output. A separate local Go build can
+      // continue to use the source tree's build directory for development.
+      const { buildAntigravityGoTlsNative, stageAntigravityGoTlsBinary } =
+        await import("./build-antigravity-go-tls.mjs");
+      let goOutputDir;
+      try {
+        goOutputDir = await fs.mkdtemp(path.join(distDir, "antigravity-go-"));
+        const res = buildAntigravityGoTlsNative(projectRoot, { outputDir: goOutputDir });
+        stageAntigravityGoTlsBinary(standaloneDir, res.built ? res.outputPath : undefined);
+        console.log(
+          res.built
+            ? "[build-next-isolated] Built Antigravity Go TLS sidecar binary"
+            : `[build-next-isolated] Antigravity Go TLS sidecar skipped: ${res.reason}`
+        );
+      } catch (goErr) {
+        stageAntigravityGoTlsBinary(standaloneDir);
+        console.warn("[build-next-isolated] Antigravity Go TLS sidecar skipped:", goErr?.message);
+      } finally {
+        if (goOutputDir) await fs.rm(goOutputDir, { recursive: true, force: true });
+      }
+
       try {
         console.log(
           "[build-next-isolated] Assembling standalone bundle (static + public + natives + extras)..."
@@ -368,7 +478,6 @@ export async function main() {
           copyNatives: true,
           materializeSymlinks: true,
         });
-        const { spawnSync } = await import("node:child_process");
         const basePathWrite = spawnSync(
           process.execPath,
           [path.join(projectRoot, "scripts", "build", "write-build-base-path.mjs")],
@@ -382,6 +491,12 @@ export async function main() {
       } catch (assembleErr) {
         console.warn("[build-next-isolated] Non-fatal error assembling standalone:", assembleErr);
       }
+
+      // Colocate runtime workers inside the build step itself (not only in npm
+      // `postbuild`) so direct `node scripts/build/build-next-isolated.mjs`
+      // invocations produce a complete standalone bundle and fail loudly if any
+      // required worker is missing.
+      colocateAndVerifyStandaloneWorkers(projectRoot, standaloneDir);
     } else if (result.code === 0 && !shouldBuildStandalone()) {
       console.log(
         "[build-next-isolated] Skipped standalone packaging (standalone disabled for fast compile)"
@@ -420,8 +535,6 @@ export async function main() {
   }
 }
 
-const entryScript = process.argv[1] ? pathToFileURL(process.argv[1]).href : null;
-
-if (entryScript === import.meta.url) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   await main();
 }

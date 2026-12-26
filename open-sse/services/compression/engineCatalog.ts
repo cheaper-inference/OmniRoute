@@ -63,7 +63,7 @@ export const ENGINE_CATALOG: Record<string, EngineMeta> = {
     description: "Whitespace/format cleanup.",
     guidance: {
       tradeoffs:
-        "Safest mode (~15% savings, <1ms latency): whitespace/dedup/formatting cleanup only, zero semantic change. Always safe to leave on.",
+        "Safest mode (<1ms latency): whitespace/dedup/formatting cleanup. Truncating earlier tool results to the lite cap is lossy and runs only when the request opts in (allow-lossy, engine:lite or a named combo).",
       lossy: false,
       cacheImpact: "none",
     },
@@ -159,6 +159,19 @@ export const ENGINE_CATALOG: Record<string, EngineMeta> = {
         "Semantic token pruning via a small ONNX classifier — removes individual tokens judged low-information. Fail-opens (returns the original text) on any error, so the worst case is no savings, never corruption.",
       lossy: true,
       cacheImpact: "high",
+    },
+  },
+  "lean-ctx": {
+    id: "lean-ctx",
+    label: "lean-ctx",
+    stackPriority: 36,
+    isSingleMode: false,
+    description: "Optional local sidecar for tool output and history.",
+    guidance: {
+      tradeoffs:
+        "Optional local /v1/compress sidecar for tool output and history. Fails open on timeout, auth failure, or an invalid reply. Documents, images, thinking, and tool-use blocks are never sent.",
+      lossy: true,
+      cacheImpact: "low",
     },
   },
   ultra: {

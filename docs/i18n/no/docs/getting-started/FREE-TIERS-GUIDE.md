@@ -4,129 +4,123 @@
 
 ---
 
-> **Kort fortalt**: OmniRoute registrerer 357 leverandør-ID-er, med **152 oppføringer i leverandørkatalogen merket `hasFree`**. Den strengere, reviderte gratismodellkatalogen omfatter **35 gjentakende pool-nøkler / 482 oppføringer** (475 aktive + 7 avviklede). Koble til flere egnede leverandører for å få bredere reservekapasitet; alle kvoter, godkjenningsregler, personvernregler og vilkår for betalt overforbruk gjelder fortsatt.
+> **Kort fortalt**: Bruk dine egne kvalifiserte leverandørkontoer. OmniRoute kombinerer tilkoblingene du konfigurerer; det tildeler ikke det annonserte samlede tokenbudsjettet. Gratis tilgang kan kreve registrering, en API-nøkkel, godkjenning eller en betalingsmåte. Leverandørenes begrensninger, personvernregler og vilkår gjelder fortsatt.
 
 ---
 
 ## Hva er gratisnivåer?
 
-Mange AI-leverandører tilbyr en eller annen form for **gratis tilgang**. Avhengig av leverandøren kan dette
-innebære et endepunkt uten autentisering, en gjentakende kvote, ubegrenset tilgang med hastighetsbegrensning, en registreringsbonus,
-manuell godkjenning eller en midlertidig kampanje. Enkelte alternativer krever en konto, API-nøkkel,
+Mange KI-leverandører tilbyr en form for **gratis tilgang**. Avhengig av leverandøren kan det
+innebære et endepunkt uten autentisering, en regelmessig fornyet kvote, ubegrenset tilgang med hastighetsbegrensning, en registreringsbonus,
+manuell godkjenning eller en midlertidig kampanje. Noen alternativer krever en konto, API-nøkkel,
 kredittkort, KYC eller godkjenning av leverandørspesifikke vilkår.
 
-OmniRoute **samler** disse gratisnivåene i ett endepunkt. I stedet for å registrere deg hos 10 forskjellige tjenester kobler du alle til OmniRoute og bruker `model: "auto"` for automatisk å velge det beste gratisalternativet for hver forespørsel.
+OmniRoute **samler** konfigurerte tilkoblinger i ett endepunkt. Du må fortsatt registrere deg separat hos hver leverandør som krever en konto. Koble til disse kontoene og bruk `model: "auto"` for å rute mellom kvalifiserte mål. En ny installasjon har kanskje ingen kvalifiserte mål uten nøkkel. Det å installere OmniRoute alene garanterer ikke et vellykket chatsvar.
 
 ---
 
-## Representative leverandører av gratis tilgang
+## Representative fritilgangsleverandører
 
-### Gjentakende, nøkkelfri eller ubegrenset tilgang
+### Tilbakevendende, nøkkelfri eller ubegrenset tilgang
 
-Disse leverandørene har en gjentakende, nøkkelfri eller ubegrenset vei til gratis tilgang i den reviderte katalogen. «Ubegrenset» betyr at det ikke er publisert noen token-grense. Begrensninger for hastighet, samtidighet, konto, region og retningslinjer kan fortsatt gjelde:
+Disse leverandørene har en gjentakende, nøkkelfri eller ubegrenset bane for fri tilgang i den reviderte katalogen. "Uncapped" betyr ingen publisert token cap; rate-, samtidighets-, konto-, regionale- og policygrenser kan fortsatt gjelde:
 
-| Leverandør        | Modeller                                                                                      | Kvote                                                                                                                                               | Slik kobler du til                                                                                       |
-| ----------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                                          | Den reviderte katalogen anslår en delt månedlig pool på 25K tokens                                                                                  | OAuth-/kontoflyt; bruksvilkårene er merket `avoid` i katalogen                                           |
-| **OpenCode Free** | Gjeldende `*-free`-modellutvalg i leverandørregisteret                                        | Nøkkelfritt; ingen publisert token-grense                                                                                                           | Ingen leverandørlegitimasjon; bruksvilkårene er merket `avoid`                                           |
-| **Pollinations**  | Gjeldende nøkkelfrie modellutvalg; enkelte tidligere modeller er avviklet eller krever nøkkel | Nøkkelfritt; ingen publisert token-grense                                                                                                           | Ingen leverandørlegitimasjon for de nøkkelfrie modellene                                                 |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 og flere                          | Gratis API-nøkkel (ingen hastighetsbegrensninger, ikke noe kort); **hver forespørsel logges** for forskning (velg bort dette på logfare.ai/consent) | Umiddelbar nøkkel på logfare.ai/register; bruksvilkår/personvern på logfare.ai/tos og logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI-katalogen                                                                          | Den reviderte poolen anslår ~30M tokens/måned basert på publiserte bruksenheter                                                                     | Cloudflare-konto og API-legitimasjon                                                                     |
-| **Gemini**        | Gemini Flash-familien                                                                         | Den reviderte poolen anslår ~60M tokens/måned                                                                                                       | API-nøkkel fra Google AI Studio; hastighetsbegrensninger gjelder                                         |
-| **Groq**          | Llama-, GPT-OSS- og Qwen-modeller                                                             | Den reviderte poolen anslår ~15M tokens/måned                                                                                                       | Groq API-nøkkel; hastighetsbegrensninger gjelder                                                         |
-| **Cerebras**      | GLM 4.7 og GPT-OSS 120B                                                                       | Den reviderte poolen anslår ~30M tokens/måned                                                                                                       | Cerebras API-nøkkel; hastighetsbegrensninger gjelder                                                     |
+| Leverandør        | Modeller                                                                              | Kvote                                                                                                    | Hvordan koble til                                             |
+| ----------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 og andre                                  | Revidert katalog anslår en delt månedlig pool på 25 000 token                                            | OAuth/account flyt; ToS flagget `avoid` i katalogen           |
+| **Pollineringer** | Nåværende nøkkelfri modellsett; noen tidligere modeller er utgått eller krever nøkkel | Nøkkelløs; ingen publisert token cap                                                                     | Ingen leverandørlegitimasjon for de nøkkelløse modellene      |
+| **Cloudflare AI** | Arbeidere AI katalog                                                                  | Revidert pool anslår ~ 23M tokens/month fra publiserte bruksenheter (katalog revidert 2026-11-23)        | Cloudflare konto og API -legitimasjon                         |
+| **Gemini**        | Gemini Flash-familien                                                                 | Variable project/model rate grenser; ingen fast månedlig symbolsk bevilgning er inkludert i overskriften | Google AI Studio API nøkkel; sjekk prosjektets aktive grenser |
+| **Groq**          | Llama, GPT-OSS og Qwen modeller                                                       | Revidert pool anslår ~ 24M tokens/month (4 per-modell caps, katalog revidert 2026-11-23)                 | Groq API nøkkel; takstgrenser gjelder                         |
 
-### Registreringsbonuser og leverandørspesifikke kreditter
+### Registreringsstipend og leverandørspesifikke kreditter
 
-Disse leverandørene gir deg **gratis kreditter** når du registrerer deg:
+Disse leverandørene tilbyr registreringstilskudd eller salgsfremmende kreditter, underlagt kvalifikasjonsreglene deres. Som bekreftet 2026-10-08, krever [Cerebras -priser](https://www.cerebras.ai/pricing) en betalingsmetode for en engangskreditt på $5 som utløper etter 30 dager; det er ikke en gjentakende token-kvote. [Gemini -satsgrenser](https://ai.google.dev/gemini-api/docs/rate-limits) varierer etter prosjekt, modell og nivå, så de konverteres ikke til en garantert månedlig token-bevilgning.
 
-| Leverandør    | Gratis kreditter                                                               | Modeller                   | Slik får du dem                                                     |
-| ------------- | ------------------------------------------------------------------------------ | -------------------------- | ------------------------------------------------------------------- |
-| **DeepSeek**  | 5M gratis tokens                                                               | DeepSeek V4                | Registrer deg på platform.deepseek.com                              |
-| **LongCat**   | Engangsbonus på 10M tokens                                                     | LongCat 2.0                | API-nøkkel + KYC; løpende betaling etter at bonusen er brukt opp    |
-| **Vertex AI** | Registreringskreditt på $300, representert som ~300M tokens i budsjettmodellen | Gemini- og partnermodeller | Google Cloud-konto; regler for fakturering og kvalifisering gjelder |
+| Leverandør    | Gratis kreditter                                                            | Modeller                   | Hvordan få                                                           |
+| ------------- | --------------------------------------------------------------------------- | -------------------------- | -------------------------------------------------------------------- |
+| **Cerebras**  | Engangskampanjekreditt på $5; utløper etter 30 dager                        | Gjeldende slutningskatalog | Konto og gyldig betalingsmåte                                        |
+| **DeepSeek**  | 5M gratis tokens                                                            | DeepSeek V4                | Registrer deg på platform.deepseek.com                               |
+| **LongCat**   | 10M-token engangsbevilgning                                                 | LongCat 2.0                | API nøkkel + KYC; pay-as-you-go etter tilskuddet                     |
+| **Vertex AI** | $300 registreringskreditt representert som ~ 300M tokens i budsjettmodellen | Gemini og partnermodeller  | Google Cloud-konto; reglene for fakturering og kvalifisering gjelder |
 
 ### Annen begrenset tilgang
 
-Disse leverandørene har **gratisnivåer** med spesifikke begrensninger:
+Disse leverandørene har** gratis lag** med spesifikke grenser:
 
-| Leverandør                 | Gratisgrense                                                                                     | Modeller                            | Best egnet for |
-| -------------------------- | ------------------------------------------------------------------------------------------------ | ----------------------------------- | -------------- |
-| **GitHub Models**          | Anslått delt, revidert kvote på ~18M tokener/måned                                               | Bred modellevaluering               |
-| **Hugging Face**           | Liten, tilbakevendende månedlig kvote                                                            | Eksperimenter og modellvariasjon    |
-| **OpenRouter free models** | Delt kvote med forespørselsbegrensning; valgfri engangspåfylling øker den tilbakevendende kvoten | Bred reservekatalog                 |
-| **AI Horde**               | Nøkkelfri fellesskapskapasitet; tilgjengeligheten varierer                                       | Opportunistisk distribuert inferens |
+| Leverandør                     | Gratis grense                                                                                   | Modeller                            | Best for |
+| ------------------------------ | ----------------------------------------------------------------------------------------------- | ----------------------------------- | -------- |
+| **GitHub modeller**            | Revidert delt pool anslår ~ 18M tokens/month                                                    | Bred modellevaluering               |
+| **Klemende ansikt**            | Lite tilbakevendende månedlig basseng                                                           | Eksperimenter og modellvariasjon    |
+| **OpenRouter gratis modeller** | Delt forespørselsbegrenset basseng; valgfri engangspåfylling øker det tilbakevendende tillegget | Bred reservekatalog                 |
+| **AI Horde**                   | Nøkkelløs fellesskapskapasitet; tilgjengeligheten varierer                                      | Opportunistisk distribuert slutning |
 
 ---
 
-## Slik kombinerer du gratiskvoter
+## Slik stabler du gratisnivåer
 
-Det smarte med OmniRoute er **kombinasjonen av gratiskvoter**. I stedet for å være avhengig av én leverandør kobler du til flere gratisleverandører og lar OmniRoute automatisk velge den beste for hver forespørsel.
+Magien med OmniRoute er å **stable gratisnivåer**. I stedet for å være avhengig av én leverandør kobler du til flere gratisleverandører og lar OmniRoute automatisk velge den beste for hver forespørsel.
 
-### Eksempel: Bredere dekning med gratiskvoter
+### Eksempel: Bredere dekning med gratisnivåer
 
 Koble til flere leverandører for å redusere avhengigheten av én enkelt kvote:
 
 1. **Gemini** — gjentakende API-nøkkelkvote
 2. **Groq** — gjentakende API-nøkkelkvote
-3. **Pollinations** — nøkkelfri, hastighetsbegrenset tilgang
-4. **LongCat** — engangstildeling ved registrering (krever KYC)
+3. **Pollinations** — tilgang uten nøkkel, med hastighetsbegrensning
+4. **LongCat** — engangskreditt ved registrering (krever KYC)
 
 Bruk deretter `model: "auto"`, så vil OmniRoute:
 
-- Prøve den høyest rangerte kvalifiserte tilkoblingen først
+- Først prøve den høyest rangerte kvalifiserte tilkoblingen
 - Hvis kvoten eller tilstandskontrollen mislykkes → prøve den neste konfigurerte leverandøren
-- Hvis den nøkkelfrie leverandøren er utilgjengelig → fortsette gjennom de gjenværende målene
-- Hvis alle mislykkes → bruke LongCat som reserve
+- Hvis leverandøren uten nøkkel er utilgjengelig → fortsette gjennom de gjenværende målene
+- Hvis ingen kvalifiserte tilkoblinger lykkes → returnere en feil; registreringskreditter kan bare brukes så lenge de er gyldige og tilgjengelige
 
-**Resultat**: bredere dekning med gratiskvoter og automatisk reservebytte — ikke en garanti for ubegrenset kapasitet.
+**Resultat**: bredere dekning med gratisnivåer og automatisk reservebytte — ikke en garanti for ubegrenset kapasitet.
 
 ---
 
-## Slik kobler du til gratisleverandører
+## Hvordan koble til gratisleverandører
 
-### Trinn 1: Åpne kontrollpanelet
+### Trinn 1: Åpne dashbordet
 
-Gå til `http://localhost:20128` i nettleseren.
+Gå til `http://localhost:20128` i nettleseren din.
 
-### Trinn 2: Gå til leverandører
+### Trinn 2: Gå til Leverandører
 
-Klikk på **Leverandører** i sidefeltet.
+Klikk** Leverandører** i sidefeltet.
 
 ### Trinn 3: Klikk på Legg til leverandør
 
-Klikk på knappen **+ Legg til leverandør**.
+Klikk på**+ Legg til leverandør** knapp.
 
-### Trinn 4: Velg en gratisleverandør
+### Trinn 4: Velg en gratis leverandør
 
-Bla gjennom katalogen og undersøk gjeldende metadata for `hasFree`, autentisering, kvoter, personvern
-og bruksvilkår for hver leverandør. Leverandørkortet og
-[Referanse for gratiskvoter](../reference/FREE_TIERS.md) skiller mellom gjentakende kvoter,
-ubegrenset/nøkkelfri tilgang, registreringskreditter, utgåtte oppføringer og kilder med høyere risiko.
+Bla gjennom katalogen og inspiser hver leverandørs gjeldende `hasFree`, auth, quota, personvern og ToS metadata. Leverandørkortet og [Free Tiers Reference](../reference/FREE_TIERS.md) skiller fra gjentakende puljer, uncapped/keyless tilgang, registreringskreditter, avsluttede oppføringer og kilder med høyere risiko.
 
 ### Trinn 5: Klikk på Koble til
 
-For en `NOAUTH`-leverandør kreves ingen påloggingsinformasjon. Leverandører med OAuth og API-nøkkel må
-kobles til via den dokumenterte kontoprosessen deres.
+For en `NOAUTH` leverandør ber ikke OmniRoute om en oppstrømslegitimasjon. Dette garanterer ikke at oppstrømmen aksepterer tredjepartsklienter eller har tilgjengelig kapasitet. OAuth og API-nøkkelleverandører må være tilkoblet gjennom deres dokumenterte kontoflyt. Klienten din bruker fortsatt en OmniRoute API -nøkkel opprettet i** Dashboard → API -taster** (vises bare én gang ved opprettelse) når ruterautentisering er aktivert.
 
 ### Trinn 6: Gjenta
 
-Koble til flere leverandører med vilkår og personvernmodeller som passer til bruksområdet ditt.
+Koble til flere leverandører hvis vilkår og personvernmodell passer til din brukssituasjon.
 
 ---
 
-## Slik tolker du katalogen riktig
+## Slik leser du katalogen riktig
 
-- `NOAUTH` betyr at OmniRoute ikke ber deg om påloggingsinformasjon for leverandøren. Det
+- `NOAUTH` betyr at OmniRoute ikke ber deg om leverandørlegitimasjon; det
   garanterer ikke oppetid, personvern eller ubegrenset kapasitet.
-- `hasFree` er metadata for leverandøroppdagelse. Det kan angi en gjentakende kvote, nøkkelfri tilgang,
-  registreringskreditt, godkjenningsprogram eller kampanje.
-- `recurring-uncapped` betyr at ingen offentliggjort token-grense var tilgjengelig. Begrensninger for
-  forespørselsfrekvens og samtidighet gjelder fortsatt.
+- `hasFree` er metadata for oppdagelse. Det kan representere en gjentakende kvote, nøkkelfri tilgang,
+  registreringskreditt, et godkjenningsprogram eller en kampanje.
+- `recurring-uncapped` betyr at ingen publisert tokengrense var tilgjengelig; grenser for
+  hastighet og samtidighet gjelder fortsatt.
 - `one-time-initial` gjentas ikke etter at registreringstildelingen er brukt opp.
-- `tos: avoid` er en advarsel om å gjennomgå leverandørvilkårene og kontorisikoen før bruk.
-- Oppføringer merket `discontinued` beholdes som historisk dokumentasjon og må ikke fremstilles som
-  gratis nå.
+- Leverandører med `tos: avoid` utelates som standard fra automatisk ruting (`excludeTosAvoid`). Tilkobling av en konto omgår ikke dette filteret. Ethvert operatøroverstyring bør skje etter en gjennomgang av leverandørens vilkår og kontorisiko.
+- Oppføringer merket `discontinued` beholdes som historisk dokumentasjon og må ikke presenteres som
+  tilgjengelige gratis i dag.
 
 ---
 
@@ -158,21 +152,16 @@ kvote- eller tilgangsregler.
 
 ---
 
-## Matematikk for gratisnivået
+## Gratis Tier Math
 
-Den aktive, pool-dedupliserte katalogen rapporterer for øyeblikket:
+Den levende, pool-dedupliserte katalogen rapporterer for øyeblikket:
 
-| Målepunkt                                                                               |                              Gjeldende reviderte verdi | Tolkning                                                                                                                                                                 |
-| --------------------------------------------------------------------------------------- | -----------------------------------------------------: | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Gjentakende kvantifisert tildeling                                                      |                            **~1.62 mrd. tokens/måned** | Delte pooler telles én gang; leverandører uten øvre grense er utelatt fra summen                                                                                         |
-| Første måned med registreringstildelinger                                               |                                  **~2.22 mrd. tokens** | Gjentakende total pluss engangskreditter og gjentakende kreditter                                                                                                        |
-| Revidert beholdning av gratismodeller                                                   | **35 gjentakende poolnøkler / 482 katalogoppføringer** | 475 aktive + 7 avviklede; må holdes atskilt fra katalogen med 357 leverandører                                                                                           |
-| Representerte leverandører med gjentakende/nøkkelfri gratistilgang uten tidsbegrensning |                                                 **53** | Unike leverandører på tvers av katalogtyper for gjentakende daglig/månedlig/kredittbasert/ubegrenset og nøkkelfri tilgang; oppføringer med kvalifikasjonskrav er utelatt |
-| Leverandørkatalogoppføringer merket med `hasFree`                                       |                                          **152 / 357** | Bredere leverandørmetadata; ikke alle har en kvantifiserbar gjentakende kvote                                                                                            |
+| Metrisk                               |       Gjeldende revidert verdi | Tolkning                                                                  |
+| ------------------------------------- | -----------------------------: | ------------------------------------------------------------------------- |
+| Gjentakende kvantifisert tilskudd     | **~ 135M gratis tokens/month** | Delte bassenger telles én gang; ekskluderer tilbydere uten tak fra summen |
+| Første måned med registreringsstipend |  **~ 266M den første måneden** | Gjentakende total pluss engangs- og gjentakende studiepoeng               |
 
-Disse verdiene beregnes fra `open-sse/config/freeModelCatalog.ts`; se
-[Referanse for gratisnivåer](../reference/FREE_TIERS.md) for pool-deduplisering, ToS-flagg,
-avviklede oppføringer og metodikk for registreringskreditter.
+Dette er katalogomfattende estimater på tvers av separate kvalifiserte kontoer, ikke en kvote levert av OmniRoute eller en prediksjon for en ny installasjon. Din brukbare kapasitet avhenger av leverandørene du kobler til og deres nåværende forhold. Verdiene er beregnet fra `open-sse/config/freeModelCatalog.ts`; se [Free Tiers Reference](../reference/FREE_TIERS.md) for pool-deduplisering, ToS flagg, avsluttede oppføringer og registrerings-kredittmetodikk.
 
 ---
 

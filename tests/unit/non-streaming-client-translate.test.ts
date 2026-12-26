@@ -56,6 +56,36 @@ test("basic translate: same-format passthrough returns responseBody", () => {
   assert.ok(result.responseForMemoryExtraction);
 });
 
+test("native Responses without replay read reasoning text only for client sanitization", () => {
+  const readSummary = test.mock.fn(() => "private summary");
+  const input = baseInput({
+    responseBody: {
+      object: "response",
+      status: "completed",
+      output: [
+        {
+          type: "reasoning",
+          summary: [
+            {
+              type: "summary_text",
+              get text() {
+                return readSummary();
+              },
+            },
+          ],
+        },
+      ],
+    },
+    responsePayloadFormat: FORMATS.OPENAI_RESPONSES,
+    clientResponseFormat: FORMATS.OPENAI_RESPONSES,
+    sourceFormat: FORMATS.OPENAI_RESPONSES,
+    requestBody: { input: "hello" },
+  });
+  const { response } = translateNonStreamingClientResponse(input);
+  assert.equal(response.output[0].summary[0].text, "private summary");
+  assert.equal(readSummary.mock.callCount(), 1);
+});
+
 test("translate from claude to openai format", () => {
   const input = baseInput({
     responseBody: {
@@ -76,7 +106,7 @@ test("translate from claude to openai format", () => {
   assert.equal((msg as { content: string }).content, "Hi there");
 });
 
-test("claude source strips markdown code fence", () => {
+test("JSON-mode request strips the markdown code fence from a Claude response", () => {
   const input = baseInput({
     responseBody: {
       id: "msg-123",
@@ -91,15 +121,20 @@ test("claude source strips markdown code fence", () => {
     },
     responsePayloadFormat: "claude",
     clientResponseFormat: "openai",
-    sourceFormat: "claude",
+    sourceFormat: "openai",
     provider: "anthropic",
     model: "claude-sonnet-4-20250514",
+    // The fence is only stripped when the client asked for JSON output; the
+    // upstream (Claude) body no longer carries response_format, the client body does.
+    clientRequestBody: {
+      messages: [{ role: "user", content: "hi" }],
+      response_format: { type: "json_object" },
+    },
   });
   const result = translateNonStreamingClientResponse(input);
   const content = result.response.choices?.[0]?.message?.content;
   assert.ok(typeof content === "string");
-  // After stripping, the content should not have the markdown fence wrapper
-  assert.ok(!content.startsWith("```json"), "markdown fence should be stripped");
+  assert.equal(content, '{"key": "value"}');
 });
 
 test("normalizeOpenAIToolFinishReasons: tool_calls present → finish_reason tool_calls", () => {

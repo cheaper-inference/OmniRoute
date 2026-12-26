@@ -4,62 +4,64 @@
 
 ---
 
-> **සත්යයේ මූලාශ්රය:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **අවසන් වරට යාවත්කාලීන කළේ:** 2026-06-28 — v3.8.40
+> **සත්‍ය මූලාශ්‍රය:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute විසින් පරිපාලන ක්රියා, සත්යාපන සිදුවීම්, සපයන්නාගේ අක්තපත්ර ජීවන චක්රයේ වෙනස්කම් සහ MCP මෙවලම් ආමන්ත්රණ SQLite මත පදනම් වූ විගණන වගුවල සටහන් කරයි. සටහන් කරන්නේ මොනවාද, ඒවා පවතින්නේ කොතැනද, කොපමණ කාලයක් රඳවා තබා ගන්නේද, API යතුරුවලට සටහන්කරණයෙන් ඉවත් විය හැක්කේ කෙසේද සහ දත්ත විමසන්නේ කෙසේද යන්න මෙම පිටුවෙන් ආවරණය කෙරේ.
+OmniRoute පරිපාලන ක්‍රියා, සත්‍යාපන සිදුවීම්, සැපයුම්කරුගේ අක්තපත්‍ර ජීවන චක්‍ර වෙනස්කම් සහ MCP මෙවලම් ආයාචනා SQLite පිටුබලය සහිත විගණන වගු වෙත වාර්තා කරයි. මෙම පිටුව ලොග් වන දේ, එය ජීවත් වන ස්ථානය, එය කොපමණ කාලයක් රඳවා තබා ගනීද, API යතුරු වලින් ඉවත් විය හැකි ආකාරය සහ දත්ත විමසන්නේ කෙසේද යන්න ආවරණය කරයි.
 
-ක්රියාත්මක කිරීම `src/lib/compliance/index.ts` (T-43 — "අනුකූලතා පාලන") සහ `src/lib/compliance/providerAudit.ts` තුළ පවතී. විගණන ලිවීම් කිසිවිටෙකත් දෝෂයක් විසි නොකරයි: කිසියම් අසාර්ථකත්වයකදී ඇමතුම නිහඬව නොසලකා හරින බැවින් විගණන සටහන්කරණයට ප්රධාන ඉල්ලීම් ප්රවාහය බිඳ දැමිය නොහැක.
+ක්‍රියාත්මක කිරීම `src/lib/compliance/index.ts` (T-43 — "අනුකූලතා පාලන") සහ `src/lib/compliance/providerAudit.ts` හි පවතී. විගණන ලිවීම් කිසි විටෙකත් විසි නොකරයි: කිසියම් අසාර්ථක වීමක් මත ඇමතුම නිහඬව ගිල දමනු ලැබේ, එබැවින් විගණන ලොග් වීම ප්‍රධාන ඉල්ලීම් ප්‍රවාහය බිඳ දැමිය නොහැක.
 
-## සටහන් කරන්නේ මොනවාද
+## ලොග් වන දේ
 
 ### පරිපාලන විගණන සිදුවීම් (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` වෙත කරන සෑම ඇමතුමක්ම එක් පේළියක් නිපදවයි. ක්රියා තන්තු `domain.verb` (හෝ `domain.verb.outcome`) රටාවක් අනුගමනය කරයි. කේත ගස තුළ තහවුරු කළ ක්රියා වර්ගවලට පහත ඒවා ඇතුළත් වේ:
+`logAuditEvent({ action, actor, target, details, ... })` වෙත කරන සෑම ඇමතුමක්ම එක් පේළියක් නිපදවයි. ක්රියා තන්තු `domain.verb` (හෝ `domain.verb.outcome`) රටාව අනුගමනය කරයි. ගස තුළ තහවුරු කළ ක්රියා වර්ග මෙන්න:
 
-| ක්රියාව                              | මූලාශ්රය                                |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| ක්රියාව                              | මූලාශ්රය                                 |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-සෑම ඇතුළත් කිරීමක්ම `action`, `actor` (පෙරනිමිය `"system"` වේ), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` සහ `timestamp` ග්රහණය කරයි. සංවේදී යතුරු (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` සමඟ ගැළපෙන ඕනෑම දෙයක් ආදිය) පේළිය ලිවීමට පෙර පුනරාවර්තීව `"[redacted]"` ලෙස සඟවනු ලැබේ.
+සෑම ප්රවේශයක්ම `action`, `actor` (පෙරනිමියෙන් `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, සහ `timestamp` ග්රහණය කරයි. සංවේදී යතුරු (`apiKey`, `accessToken`, `refreshToken`, `password`, `*token`/`*secret`/`*apikey` සමඟ ගැළපෙන ඕනෑම දෙයක් ආදිය) පේළිය ලිවීමට පෙර පුනරාවර්තීව `"[redacted]"` ලෙස සඟවනු ලැබේ.
+
+`api_key.auth.touch` පේළි මඟින් ඉල්ලීම් ලොගයට කිසිවිටෙක ළඟා නොවන සාර්ථක API යතුරු metadata සහ සොයාගැනීම් කියවීම් (GET/HEAD) වාර්තා කරයි: කුමන යතුරද, කවදාද, සහ සාමාන්යකරණය කළ මාර්ගය කුමක්ද යන්න. මේවා එකට එකතු කර පේළි 1,000කට සීමා කරනු ලැබේ. `noLog` සහ පරිසර යතුර සහිත යතුරු මඟ හරිනු ලැබේ. `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` විශේෂාංග ධජය සක්රිය කර ඇති විට පමණක් (පෙරනිමියෙන් අක්රියයි) ඇමතුම්කරුගේ IP ලිපිනය සහ user-agent එක් කරනු ලැබේ.
 
 ### MCP මෙවලම් ඇමතුම් (`mcp_tool_audit`)
 
-සෑම MCP මෙවලම් ආමන්ත්රණයක්ම `open-sse/mcp-server/audit.ts` හරහා පේළියක් ලියයි. යෝජනා ක්රමය (`src/lib/db/migrations/002_mcp_a2a_tables.sql` වෙතින්):
+සෑම MCP මෙවලම් ආයාචනයක්ම `open-sse/mcp-server/audit.ts` හරහා පේළියක් ලියයි. ක්රමලේඛය (`src/lib/db/migrations/002_mcp_a2a_tables.sql` වෙතින්):
 
-| තීරුව            | සටහන්                                  |
-| ---------------- | -------------------------------------- |
-| `id`             | ස්වයංක්රීය වර්ධනය                      |
-| `tool_name`      | MCP මෙවලම් හඳුනාගැනීමේ නාමය            |
-| `input_hash`     | ආදානයේ sha256 (payload එක ගබඩා නොකෙරේ) |
-| `output_summary` | කෙටි, කප්පාදු කළ සාරාංශය               |
-| `duration_ms`    | ගත වූ සැබෑ කාලය                        |
-| `api_key_id`     | ඇමතුම්කරු (හිස් විය හැක)               |
-| `success`        | `1` / `0`                              |
-| `error_code`     | අසාර්ථක වූ විට අවසාන දෝෂ කේතය          |
-| `created_at`     | ISO කාල මුද්රාව                        |
+| තීරුව            | සටහන්                               |
+| ---------------- | ----------------------------------- |
+| `id`             | ස්වයංක්රීයව වැඩිවන අගය              |
+| `tool_name`      | MCP මෙවලම් හඳුනාගැනීමේ නාමය         |
+| `input_hash`     | ආදානයේ sha256 (payload ගබඩා නොකරයි) |
+| `output_summary` | කෙටි, සීමා කළ සාරාංශය               |
+| `duration_ms`    | ගත වූ සම්පූර්ණ කාලය                 |
+| `api_key_id`     | ඇමතුම්කරු (හිස් විය හැක)            |
+| `success`        | `1` / `0`                           |
+| `error_code`     | අසාර්ථක වූ විට අවසාන දෝෂ කේතය       |
+| `created_at`     | ISO වේලා මුද්රාව                    |
 
-### ඉල්ලීම් / භාවිත සටහන්
+### ඉල්ලීම් / භාවිත ලොග්
 
-මේවා මෙහෙයුම් දුරමිතිය වේ (නිරවද්යවම පරිපාලන විගණනයක් නොවේ), නමුත් එකම රඳවාගැනීමේ නළ මාර්ගය බෙදා ගනී:
+මේවා මෙහෙයුම් ටෙලිමෙට්රි වේ (දැඩි අර්ථයෙන් පරිපාලන විගණන නොවේ), නමුත් එකම රඳවාගැනීමේ නලිකාව බෙදා ගනී:
 
-- `usage_history` — එක් එක් ඉල්ලීම සඳහා භාවිත සාරාංශය
-- `call_logs` — එක් එක් ඉල්ලීම සඳහා සම්පූර්ණ සටහන (පේළි සීමාවට යටත් වේ, පහත බලන්න)
-- `proxy_logs` — ප්රොක්සි තදබද සටහන (පේළි සීමාවට යටත් වේ)
-- `request_detail_logs` — පැරණි සවිස්තරාත්මක ඉල්ලීම් සටහන (පවතී නම් තවමත් කප්පාදු කෙරේ)
+- `usage_history` — එක් ඉල්ලීමකට අදාළ භාවිතයේ සමුච්චිත සාරාංශය
+- `call_logs` — එක් ඉල්ලීමකට අදාළ සම්පූර්ණ ලොගය (පේළි සීමාවට යටත්යි, පහත බලන්න)
+- `proxy_logs` — ප්රොක්සි ගමනාගමන ලොගය (පේළි සීමාවට යටත්යි)
+- `request_detail_logs` — පැරණි විස්තරාත්මක ඉල්ලීම් ලොගය (තිබේ නම් තවමත් පිරිසිදු කරනු ලැබේ)
 
 ## ගබඩා යෝජනා ක්රමය
 
@@ -85,40 +87,48 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 ## රඳවා තබා ගැනීම සහ පිරිසිදු කිරීම
 
-වෙන වෙනම රඳවා තබා ගැනීමේ කාල සීමා දෙකක් පිළිපැදේ:
+වෙනම රඳවා ගැනීමේ කවුළු දෙකක් ගෞරවයට පාත්‍ර වේ:
 
-| පරිසර විචල්යය               | පෙරනිමිය | අදාළ වන්නේ                                                        |
+| Env var                     | පෙරනිමිය | සඳහා අදාළ වේ                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` සඳහා පේළි සීමා කප්පාදුව                               |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` සඳහා පේළි සීමා කප්පාදුව                              |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` සඳහා පේළි-කැප් ටිම්                                   |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` සඳහා පේළි-කැප් ටිම්                                  |
 
-`cleanupExpiredLogs()` රඳවා තබා ගැනීමේ ක්රියාවලිය ධාවනය කරයි. එය `src/instrumentation-node.ts` වෙතින් සේවාදායකය ආරම්භ වන විට කැඳවනු ලැබේ. සෑම ධාවනයක්ම එක් එක් වගුව සඳහා මකා දැමූ ගණන් සමඟ `compliance.cleanup` විගණන සිදුවීමක් ලොග් කරයි. දිගු ලිවීම් අගුලු වළක්වා ගැනීම සඳහා ප්රොක්සි/ඇමතුම් ලොග් කප්පාදුව කාණ්ඩ වශයෙන් (`BATCH_SIZE = 5000`) සිදු කෙරේ.
+`cleanupExpiredLogs()` රඳවා ගැනීමේ අවසර පත්‍රය ධාවනය කරයි. එය බලාපොරොත්තු නොවී `src/instrumentation-node.ts` වෙතින් සේවාදායක ආරම්භයෙන් පසුව කාලසටහන්ගත කර ඇත, එබැවින් ආරම්භය විශාල කල් ඉකුත් වූ `usage_history` පසුබෑමක් පෙරළීමට සහ මකා දැමීමට බලා නොසිටිනු ඇත. අවසර පත්‍රය පසුබිමේ එක් ප්‍රකාශයකට එක් UTC දිනක් ධාවනය වන අතර දින අතර අස්වැන්නක් ලබා දෙයි (සෑම දිනකම පෙරළීම සහ මකා දැමීම තවමත් SQLite මත සමමුහුර්තව ක්‍රියාත්මක වේ), සහ නියමිත රඳවා ගැනීමේ අවසර පත්‍රය අතිච්ඡාදනය වීම වෙනුවට එය පිටුපස අනුක්‍රමික වේ. සෑම ධාවනයක්ම `compliance.cleanup` විගණන ඉසව්වක් එක් වගුවකට මකාදැමීම් ගණන් සමඟ ලොග් කරයි, සහ භාවිත ඉතිහාසය අවසර පත්‍රය මකා දැමූ දිනකට එක් ප්‍රගති රේඛාවක් සටහන් කරයි. දිගු ලිවීම් අගුලු වළක්වා ගැනීම සඳහා ප්‍රොක්සි ලොග් කැපීම (`BATCH_SIZE = 5000`) කර ඇත. කල් ඉකුත් වූ `call_logs` පේළි සහ `call_logs` තොප්පියට ඉහළින් ඇති පේළි වරකට 500ක් මකා දමනු ලැබේ. මෙම එක් එක් කාණ්ඩවලට පසුව අවසර පත්‍රය සිදුවීම් පුඩුවට ලබා දෙයි, එබැවින් ඉල්ලීම් ඒ අතර ලබා දෙනු ලැබේ.
 
-අතින් සිදු කරන ඉල්ලීම් ඉතිහාස පිරිසිදු කිරීම රඳවා තබා ගැනීමේ ක්රියාවලියෙන් වෙන්ව පවතී. ඉල්ලීම් ලොග් පිටුව `POST /api/settings/purge-request-history` කැඳවන අතර, එමඟින් `call_logs`, පැරණි `request_detail_logs`, සහ `${DATA_DIR}/call_logs/` යටතේ ඇති දේශීය ඉල්ලීම් කෘතික මකා දමයි.
+අතින් ඉල්ලීම්-ඉතිහාස පිරිසිදු කිරීම රඳවා තබා ගැනීමෙන් වෙන්ව පවතී. Request Logs පිටුව `POST /api/settings/purge-request-history` අමතයි, එය `call_logs`, legacy `request_detail_logs` සහ `${DATA_DIR}/call_logs/` යටතේ දේශීය ඉල්ලීම් කෞතුක වස්තු මකා දමයි.
 
-පෙරනිමි අගයන් `src/lib/logEnv.ts` තුළ නිර්වචනය කර ඇත (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+පෙරනිමිය `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) හි අර්ථ දක්වා ඇත.
 
-## `noLog` ඉවත් වීමේ විකල්පය (එක් එක් API යතුර සඳහා)
+## `noLog` ඉවත් වීම ( API යතුරකට)
 
-API යතුරු සලකුණු කිරීමෙන් ඒවායේ පහළට යන ඇමතුම් ගමනාගමනය ලොග් නොකර තැබිය හැක. මෙම සලකුණ `api_keys` වගුවේ (`no_log INTEGER DEFAULT 0`) පවතින අතර, වේගවත් ක්රියාමාර්ග මාර්ගයේ සෙවීම් සඳහා මතකයේ ඇති කට්ටලයකටද පිටපත් කෙරේ.
+API යතුරු සලකුණු කළ හැකි බැවින් ඒවායේ පහළ ඇමතුම් ගමනාගමනය ලොග් වී නොමැත. ධජය `api_keys` වගුවේ (`no_log INTEGER DEFAULT 0`) ජීවත් වන අතර උණුසුම් මාර්ග සෙවීම් සඳහා මතකයේ ඇති කට්ටලයකට පිළිබිඹු වේ.
 
 ```bash
-# ලොග් නොකරන යතුරක් සාදන්න (කළමනාකරණ සත්යාපනය අවශ්යයි)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-උපකාරක (`src/lib/compliance/index.ts`):
+සහායකයින් (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — මතකයේ ඇති ඇතුළත් කිරීම සක්රිය හෝ අක්රිය කරයි
-- `isNoLog(apiKeyId)` — ඉල්ලීම් මාර්ගයේදී පරීක්ෂා කෙරේ; එය අසාර්ථක වුවහොත් `api_keys.no_log` වෙතින් තත්පර 30ක් හැඹිලිගත කළ කියවීමක් භාවිත කරයි
-- `NO_LOG_API_KEY_IDS` (පරිසර විචල්යය, කොමාවලින් වෙන් කළ) — ආරම්භයේදී මතකයේ ඇති කට්ටලයට පූර්ව පූරණය කෙරේ; තීරුව සෘජුව සක්රිය හෝ අක්රිය කළ නොහැකි විට ප්රයෝජනවත් වේ
+- `setNoLog(apiKeyId, true|false)` — මතකයේ ප්‍රවේශය ටොගල් කරන්න
+- `isNoLog(apiKeyId)` — ඉල්ලීම් මාර්ගය මත පරීක්ෂා කර ඇත; `api_keys.no_log` වෙතින් තත්පර 30ක හැඹිලිගත කියවීමකට ආපසු වැටේ
+- `NO_LOG_API_KEY_IDS` (env, කොමාවෙන් වෙන් කරන ලද) — ආරම්භයේදී මතකයේ ඇති කට්ටලයට පෙර පටවා ඇත; ඔබට තීරුව කෙලින්ම ටොගල් කළ නොහැකි විට ප්‍රයෝජනවත් වේ
 
-පරිපාලන විගණන සිදුවීම් (පිවිසීම, සැපයුම්කරු වෙනස්කම්, MCP මෙවලම් ඇමතුම්, ආදිය) `noLog` මඟින් **බලපෑමට ලක් නොවේ** — ඉවත් කරනු ලබන්නේ එක් එක් ඉල්ලීමේ ගමනාගමන ලොග් කිරීම පමණි.
+පරිපාලන විගණන සිදුවීම් (පිවිසුම, සපයන්නාගේ වෙනස්කම්, MCP මෙවලම් ඇමතුම්, ආදිය)** නැත** `noLog` — මගින් බලපෑමට ලක් වූ එක් ඉල්ලීමකට පමණක් රථවාහන ලොග් වීම ඉවත් වේ.
+
+### එක් ඉල්ලීමකට ඉවත් වීම (`x-omniroute-no-log`)
+
+සේවාලාභියෙකුට කැපවූ යතුරක් සෑදීමෙන් තොරව ගෙවීමේ අඛණ්ඩ පැවැත්මෙන් තනි අනුමාන ඉල්ලීමක් තෝරාගත හැක. ඉල්ලීම මත `x-omniroute-no-log: true` යවන්න (`1` සහ `yes` ද පිළිගනු ලැබේ, සිද්ධි සංවේදී නොවේ). එය චැට් හසුරුවන්නා හරහා දිවෙන සෑම කතාබස්-පවුලේ මාර්ගයකටම අදාළ වේ: කතාබස් සම්පූර්ණ කිරීම්, ප්‍රතිචාර, පණිවිඩ, සම්පූර්ණ කිරීම් සහ මිථුන-අනුකූල මාර්ගය. ඇමතුම්-ලොග් පේළිය තවමත් එහි වේලා මුද්‍රාව, ආකෘතිය, සපයන්නා, තත්ත්‍වය, කාලසීමාව සහ ටෝකන් ගණන් සමඟ ලියා ඇත, නමුත් `request_body`, `response_body`, ඉල්ලීම් සාරාංශ සහ නල මාර්ග කෞතුක වස්තු මඟ හැර ඇත.
+
+ශීර්ෂකය යතුරු ධජය සමඟ ORed වේ: ශීර්ෂකය කුමක් වුවත් ලොග් නොවන යතුරක් ලොග් නොවන ලෙස පවතින අතර ශීර්ෂයට ලොග් නොවන යතුරක් සඳහා ලොග් වීම නැවත සක්‍රිය කළ නොහැක. ඉල්ලීම ඉහළට යොමු කිරීමට පෙර ශීර්ෂකය ඉවත් කර ඇත.
+
+මෙම ශීර්ෂකය එසේ කරයි** නැත** මතක නිස්සාරණය හෝ අර්ථකථන හැඹිලිය අබල කරන්න. ඉල්ලීම එම උප පද්ධතිවල අන්තර්ගතය නොපවතින විට එය සමඟ `x-omniroute-no-memory: true` සහ `x-omniroute-no-cache: true` යවන්න.
 
 ## REST API
 

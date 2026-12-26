@@ -17,112 +17,104 @@ agus céimeanna réitigh.
 
 ### Réamhriachtanais
 
-- **Node.js** `>=22.22.3 <23`, nó `>=24.0.0 <27` (molta: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, nó `>=24.0.0 <27` (molta: 24 LTS)
+- **npm** 10 +
 
-> **Úsáideoirí npm v11+ (Node 24+):** Tar éis `npm install`, deimhnigh gur suiteáladh na modúil dhúchasacha:
-> `node -e "require('better-sqlite3')"`. Má theipeann air le `MODULE_NOT_FOUND`,
-> rith `npm approve-scripts better-sqlite3 && npm install`. Féach
-> [Fabhtcheartú](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows le Nód 24:** bain úsáid as an scaoileadh paiste 24 LTS reatha (24.20.0 ar a laghad). Is féidir le heisiúintí níos luaithe deireadh a chur le tástálacha rathúla nuair a dhúnann `--test-force-exit` an próiseas. Tugann [socrú Windows libuv](https://github.com/nodejs/node/pull/61999) Node aghaidh ar an timpiste ama rite seo; coinnigh na dearbhuithe tástála agus seiceálacha imeachta an rádala cumasaithe.
 
 - **Git**
 
-### Clónáil & Suiteáil
+### Clón & Suiteáil
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Athróga Timpeallachta
+Bain úsáid as Seiceáil Amach lena crann spleáchais féin le haghaidh suiteáil. Chun leagan npm CI a mheaitseáil, úsáid an bioráin i [config/ci/toolchain.json](../../../config/ci/toolchain.json).
+
+ullmhaíonn `setup:dev` an Bun inrite faoi ghlas, fíoraíonn sé na hamanna rite dúchasacha suiteáilte, sioncronaíonn `.env`, agus suiteálann crúcaí Husky. Ullmhaigh an OpenCode inrite sula ritheann tú an tsraith chomhtháthaithe go háitiúil.
 
 ```bash
-# Cruthaigh do .env ón teimpléad
-cp .env.example .env
-
-# Gin na rúin riachtanacha
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-Príomhathróga don fhorbairt:
+### Athróga Comhshaoil
 
-| Athróg                 | Réamhshocrú Forbartha    | Cur Síos                             |
-| ---------------------- | ------------------------ | ------------------------------------ |
-| `PORT`                 | `20128`                  | Port an fhreastalaí                  |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Bun-URL don cheann tosaigh           |
-| `JWT_SECRET`           | (gin thuas é)            | Rún sínithe JWT                      |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Focal faire don chéad logáil isteach |
-| `APP_LOG_LEVEL`        | `info`                   | Leibhéal mionsonraithe na logaí      |
+Rith `npm run env:sync` chun `.env` a chruthú ón teimpléad nó cuir iontrálacha atá in easnamh leis. Gineann sé an meaisín salann ID do thimpeallacht nua agus caomhnaíonn sé na luachanna atá ann cheana féin. Soláthraíonn an freastalaí na príomhrúin JWT agus API ar an gcéad tús.
 
-### Socruithe an Deais
+Príomh-athróga le haghaidh forbartha:
 
-Soláthraíonn an deais lascanna UI do ghnéithe ar féidir iad a chumrú trí athróga timpeallachta freisin:
+| Athróg                 | Réamhshocrú Forbartha    | Cur síos                                                                                                        |
+| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | Port freastalaí                                                                                                 |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Bonn URL don aghaidh                                                                                            |
+| `JWT_SECRET`           | (gineadh ag am tosaithe) | JWT síniú rúnda                                                                                                 |
+| `INITIAL_PASSWORD`     | _(díshuiteáil)_          | Pasfhocal céad-tosaithe roghnach; fág gan socrú don draoi bordála (comhartha bootstrap aonuaire i logaí as-lúb) |
+| `APP_LOG_LEVEL`        | `info`                   | Loga leibhéal briathra                                                                                          |
 
-| Suíomh na Socruithe    | Lasc                          | Cur Síos                                     |
-| ---------------------- | ----------------------------- | -------------------------------------------- |
-| Socruithe → Casta      | Mód Dífhabhtaithe             | Cumasaigh logaí iarratais dífhabhtaithe (UI) |
-| Socruithe → Ginearálta | Infheictheacht an Taobhbharra | Taispeáin/folaigh rannóga an taobhbharra     |
+### Socruithe Painéal
 
-Stóráiltear na socruithe seo sa bhunachar sonraí agus maireann siad thar atosuithe, agus sáraíonn siad réamhshocruithe na n-athróg timpeallachta nuair a shocraítear iad.
+Soláthraíonn an painéal scoránaigh UI do ghnéithe ar féidir iad a chumrú freisin trí athróga timpeallachta:
 
-### Rith go Logánta
+| Socrú Suíomh           | Scoránaigh                      | Cur síos                                     |
+| ---------------------- | ------------------------------- | -------------------------------------------- |
+| Socruithe → Advanced   | Mód Dífhabhtaithe               | Cumasaigh logaí iarratais dífhabhtaithe (UI) |
+| Socruithe → Ginearálta | Infheictheacht an Bharra Taoibh | ailt barra taobh Show/hide                   |
+
+Stóráiltear na socruithe seo sa bhunachar sonraí agus fanann siad ar feadh atosaithe, ag sárú réamhshocruithe env var nuair a shocraítear iad.
+
+### Ag Rith go hÁitiúil
 
 ```bash
-# Mód forbartha (athlódáil the)
+# Development mode (hot reload)
 npm run dev
 
-# Tógáil táirgthe
-npm run build    # next build → .build/next/ ansin assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Tiomsú tapa don inneall cúil/API amháin le haghaidh athruithe rannchuiditheora
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Tógáil eisiúna (atógáil ghlan + faireoir HEAD — riachtanach don imscaradh)
-npm run build:release   # rm -rf .build dist && build + scríobhann sé dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Cumraíocht choitianta poirt
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Déanann tógáil an rannchuiditheora bailíochtú tiomsaithe amháin: ní chóimeálann sí an dáileadh
-neamhspleách ná ní thógann sí sócmhainní pacáistithe dúchasacha roghnacha. Úsáid an ghnáth-thógáil táirgthe nuair
-is gá duit an beart inseachadta a bhailíochtú.
+Déanann an tógáil rannchuiditheora bailíochtú tiomsaithe amháin: ní chóimeálann sé an dáileadh neamhspleách ná ní thógann sé sócmhainní pacáistithe dúchasacha roghnacha. Bain úsáid as an tógáil táirgeachta rialta nuair is gá duit an bundle shippable a bhailíochtú.
 
-### Leagan Amach Aschur na Tógála
+### Tógáil Leagan Amach Aschuir
 
-| Comhadlann | Ábhar                                                                                   | Rianaithe |
-| ---------- | --------------------------------------------------------------------------------------- | --------- |
-| `src/`     | Foinse an fheidhmchláir (TypeScript / TSX)                                              | Tá        |
-| `.build/`  | Comhaid idirmheánacha — aschur `next build` (neamhaird ag git, `distDir = .build/next`) | Níl       |
-| `dist/`    | Beart inseachadta — cóimeáilte ag `assembleStandalone` (neamhaird ag git)               | Níl       |
+| Eolaire   | Clár ábhair                                                             | Rianaithe |
+| --------- | ----------------------------------------------------------------------- | --------- |
+| `src/`    | Foinse feidhmchláir (TypeScript / TSX)                                  | Tá        |
+| `.build/` | Aschur idirmheánach — `next build` (gitgnored, `distDir = .build/next`) | Níl       |
+| `dist/`   | Bundle lasta — curtha le chéile ag `assembleStandalone` (gitignered)    | Níl       |
 
-Is pas aonair é an phíblíne tógála:
+Is pas amháin é an phíblíne tógála:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (aschur Next.js)
-  └─ assembleStandalone()                 (cóipeálann standalone + static + public + sócmhainní dúchasacha)
-       └─ aschur: dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-Glanann `npm run build:release` an dá chomhadlann ar dtús freisin agus scríobhann sé
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) mar fhaireoir sláine imscartha.
+Glanann `npm run build:release` freisin an dá eolaire ar dtús agus scríobhann `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) mar fheighlí sláine imlonnaithe.
 
-Úsáideann `npm run build:contributor` próifíl tógála don inneall cúil amháin. Cuireann sé ionadaithe sealadacha
-in ionad chomhaid UI na deais le linn na tógála, coinníonn sé láimhseálaithe bealaí API, agus athchóiríonn sé na bunchomhaid
-tar éis na tógála. Úsáid `npm run build` le haghaidh athruithe a théann i bhfeidhm ar UI na deais nó le haghaidh
-bailíochtú iomlán eisiúna; ní hionann próifíl an rannchuiditheora agus an tógáil eisiúna.
+Úsáideann `npm run build:contributor` próifíl tógála an inneall amháin. Stúnálann sé comhaid UI ar an deais go sealadach agus é ag tógáil, coinníonn sé láimhseálaithe bealaigh API, agus athchóiríonn sé na comhaid bhunaidh tar éis an tógáil. Úsáid `npm run build` le haghaidh athruithe a théann i bhfeidhm ar an painéal UI nó le haghaidh bailíochtú scaoilte iomlán; níl próifíl an ranníocóra in ionad an leagan scaoilte.
 
-> **Nóta imscartha VPS:** níl aon athrú ar chomhadlann na híomhá cianda `/usr/lib/node_modules/omniroute/app/`.
-> Déanann na scileanna imscartha inneachar `dist/` a shioncronú isteach inti le rsync.
-> Níor athraíodh ach cosán aschur na tógála laistigh den stór (`app/` → `dist/`).
+> **nóta imscaradh VPS :** níl aon athrú ar an gcianeolaire íomhá `/usr/lib/node_modules/omniroute/app/`. Déanann na scileanna imscaradh inneachar `dist/` a shioncronú isteach ann. Níor athraíodh ach an cosán aschuir tógála in-repo (`app/` → `dist/`).
 
-URLanna réamhshocraithe:
+URLs réamhshocraithe :
 
-- **Deais**: `http://localhost:20128/dashboard`
+- **Deais** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,88 +164,87 @@ Scóip (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 
 ---
 
-## Tástálacha a Rith
+## Trialacha Rith
 
 ```bash
-# Gach tástáil (aonad + vitest + éiceachóras + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Comhad tástála amháin (riteoir tástálacha dúchasach Node.js — úsáideann formhór na dtástálacha é seo)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Na tástálacha aonaid amháin a ndeachaigh d'athrú i bhfeidhm orthu (an roghnóir TIA céanna le geata CI, #8084)
-npm run test:scoped            # athruithe sa tiomnúchán deireanach (nó sa chrann oibre)
-npm run test:scoped:staged     # athruithe céimnithe amháin — oibríonn sé go maith le rith réamh-thiomnúcháin
-npm run test:scoped:full       # atóg léarscáil na graife iompórtála ar dtús (tar éis comhaid a chur leis/a bhogadh)
-# Ciallaíonn imeacht 1 + "run the full suite" gur athraíodh comhad lárnach (tsconfig, package.json, …) nó
-# foinse neamh-mhapáilte — teipeann an roghnóir go sábháilte, ní scipeálann sé rud ar bith go ciúin riamh.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (freastalaí MCP, autoCombo, taisce)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Tástálacha E2E (Playwright de dhíth)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E do chliaint prótacail (iompar MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Tástálacha comhoiriúnachta éiceachórais
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Geata cumhdaigh: 60% ráiteas/línte/feidhmeanna/brainsí
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Seiceáil lint + formáidithe
+# Lint + format check
 npm run lint
 npm run check
 
-# Tástáil deataigh teaglaim gheataithe le fíorchóras réamhtheachtach (rochtain VPS + creidmheasanna fíorsholáthraí de dhíth)
-# Buaileann sí FÍORSHOLÁTHRAITHE — cosnaíonn sí beagán. NÍ ritheann sí i CI RIAMH. Scipeálann sí go glan gan an geata.
-# De dhíth: rochtain ssh root@192.168.0.15 (faigheann sí gabháil DB inléite amháin ón VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Tástáil deataigh bheo VPS chéim 3 — gnáthscripteanna Node ESM, a bhuaileann freastalaí beo .15 go díreach.
-# De dhíth: rochtain ssh root@192.168.0.15 (cruthaítear/díchóimeáiltear teaglamaí trí SSH sqlite).
-# Buaileann sí FÍORSHOLÁTHRAITHE (costas beag). Ní chruthaíonn/scriosann sí ach teaglamaí __live_test__*. NÍ ritheann sí i CI RIAMH.
-# Tá REQUIRE_API_KEY=false ar .15, mar sin níl eochair API de dhíth, ach urramaíonn sí COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY má tá siad socraithe.
-npm run test:combo:live:vps              # 7 gcás HTTP (tosaíocht/babhta-roibeaird/ualaithe/costas/comhleá/uathoibríoch + sláinte)
-npm run test:combo:live:vps:failover     # cuireann sé cás fíor-teipaistrithe tras-soláthraí leis (8 san iomlán)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Nótaí cumhdaigh:
+Nótaí clúdaigh:
 
-- Tomhaiseann `npm run test:coverage` cumhdach foinse don phríomhshraith tástálacha aonaid, fágann sé `tests/**` as an áireamh, agus cuireann sé `open-sse/**` san áireamh
-- Ní mór d'iarratais tarraingthe an geata cumhdaigh a choinneáil ag **60%+** do ráitis/línte/feidhmeanna/brainsí
-- Má athraíonn PR cód táirgthe in `src/`, `open-sse/`, `electron/`, nó `bin/`, ní mór dó tástálacha uathoibrithe a chur leis nó a nuashonrú sa PR céanna
-- Priontálann `npm run coverage:report` an tuairisc mhionsonraithe comhad ar chomhad ón rith cumhdaigh is déanaí
-- Caomhnaíonn `npm run test:coverage:legacy` an mhéadracht níos sine le haghaidh comparáid stairiúil
-- Féach `docs/ops/COVERAGE_PLAN.md` don treochlár céimnithe chun cumhdach a fheabhsú
+- glanann `npm run test:coverage` `coverage/` sula ritheann sé `c8`. Tomhaiseann sé clúdach foinse na sraithe tástála príomh-aonad, ní áirítear `tests/**`, agus folaíonn sé `open-sse/**`.
+- Forfheidhmíonn a bhratacha `--check-coverage` 60% statements/lines/functions/branches. Is é sin an t-urlár iomlán de Riail Crua 9 i [`AGENTS.md`](../../../AGENTS.md), ní an barra a chinneann iarratas tarraingt.
+- Is é an barra blocála an ratchet clúdaigh: an mhéadracht `coverage.*` i [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), arna mheas ag an CI** Clúdach** seiceáil. Léigh na luachanna reatha ón gcomhad sin, ní ó dhoiciméad: teannann an scaoileadh iad le `npm run quality:ratchet -- --update`. Is féidir go dteipeann ar rith a théann thar an urlár 60% an ratchet fós.
+- Ar mheaisín forbartha tipiciúil ní fhéadfaidh an `npm run test:coverage` monolithic críochnú. Scríobhann an tsraith iomlán na deich ghigibheart de chlúdach amh V8, agus fillteann `c8` é go léir ag deireadh an rith. ní ritheann CI ar an mbealach sin é. Filleann gach aonad shard a chlúdach féin, agus comhcheanglaíonn an post Clúdach na torthaí shard isteach i dtuarascáil amháin ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), ailt "Clúdach an aonaid: chumasc in aghaidh an shard" agus "Ritheann an ratchet clúdach i `test-coverage`").
+- Chun an toradh a chinneann iarratas tarraingt a léamh, oscail a chuid** Clúdach** seiceáil. Tá an tuairisc chlúdaigh agus an toradh ratchet ag gabháil leis an achoimre poist, agus tá `coverage-summary.json` agus `coverage-report.md` ag an déantúsán `coverage-report`. Ní ritheann an post ach amháin nuair a rith agus a rith gach aonad shard. Ar dhréachtiarratas tarraingte, ar iarratas tarraingte rangaítear an CI mar nach bhfuil aon athrú ar an gcód, nó tar éis shard dearg,** Clúdach** seónna mar a rinneadh scipeáil, gan aon achoimre nó déantán. Ar iarratas tarraingthe neamhdhréachta a athraíonn an cód agus a osclaíodh ó bhrainse den stór seo, tá an**PR Trácht Clúdach** poist poist an tuarascáil mar thuairim. Nuair nach raibh Clúdach ar siúl, deir an trácht sin nach raibh an déantán clúdaigh ar fáil.
+- Má athraíonn PR cód táirgthe i `src/`, `open-sse/`, `electron/`, nó `bin/`, caithfidh sé tástálacha uathoibrithe a shuimiú nó a nuashonrú sa PR céanna
+- priontaí `npm run coverage:report` an tuairisc mhionsonraithe comhad-ar-chomhad ón rith clúdaigh is déanaí
+- caomhnaíonn `npm run test:coverage:legacy` an mhéadracht níos sine chun comparáid stairiúil a dhéanamh
+- Féach `docs/ops/COVERAGE_PLAN.md` le haghaidh an treochlár feabhsaithe clúdach céimnithe
 
-### Riachtanais Iarratais Tarraingthe
+### Tarraingt Riachtanais Iarratas
 
-Sula n-osclaíonn tú PR, úsáid an
-[Bealach Órga Rannchuidithe](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) chun an lúb spriocdhírithe a rith don
-mhéid a d'athraigh tú. Tá an tsraith iomlán tástálacha aonaid (4 shlat CI), Vitest, an geata
-cumhdaigh **60%+**, agus an tógáil táirgthe faoi chúram CI — ní chuireann a rith go háitiúil aon
-chomhartha leis nach dtabharfaidh seiceálacha an PR duit cheana féin, agus ar mheaisíní níos lú
-d'fhéadfadh sé an t-óstach a sháithiú (#8084):
+Sula n-osclaíonn tú PR, bain úsáid as [Conair Órga na Ranníocaíochta](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) chun an lúb dírithe a rith don rud a d'athraigh tú. Cuireann an tsraith aonad iomlán (sharded i CI, féach [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, an t-urlár clúdach agus an ratchet (féach "Nótaí clúdaigh" thuas), agus an tógáil táirgeachta freagracht CI— iad a rith go háitiúil ní chuireann sé aon chomhartha nach dtabharfaidh na seiceálacha PR duit cheana féin, agus ar mheaisíní níos lú is féidir leis an ósta a sháithiú (#8084):
 
 - Rith na comhaid tástála a chlúdaíonn d'athrú: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Rith `npm run lint`
-- Cuir tástálacha uathoibrithe leis nó nuashonraigh iad sa PR céanna aon uair a athraíonn cód táirgthe
-- Cuir na comhaid tástála a athraíodh nó a cuireadh leis i dtuairisc an PR nuair a athraíodh cód táirgthe
-- Seiceáil toradh SonarQube ar an PR nuair atá rúin an tionscadail cumraithe in CI
+- Cuir san áireamh nó nuashonraigh tástálacha uathoibrithe sa PR céanna aon uair a athraíonn an cód táirgthe
+- I gcomhaid `node:test`, cuir gach `await` barrleibhéil (mar shampla `await import(...)`) roimh an gcéad `test()` / `describe()`: faoi `--test-force-exit`, ní féidir tástálacha a cláraíodh tar éis dó a rith go ciúin (#18045; forfheidhmithe ag `npm run check:test-tla-order`)
+- Cuir na comhaid tástála athraithe nó curtha leis sa tuairisc PR nuair a athraíodh an cód táirgthe
+- Seiceáil an toradh SonarQube ar an PR nuair a bheidh rúin an tionscadail cumraithe i CI
 
-Stádas reatha na dtástálacha: **122 comhad tástála aonaid** a chlúdaíonn:
+Stádas tástála reatha:** Comhaid tástála 122 aonad** ag clúdach:
 
-- Aistritheoirí soláthraithe agus tiontú formáide
-- Teorannú ráta, scoradán ciorcaid, agus athléimneacht
-- Taisce shéimeantach, idéimpitéinseacht, rianú dul chun cinn
-- Oibríochtaí bunachair sonraí agus scéimre (21 modúl DB)
-- Sreafaí OAuth agus fíordheimhniú
-- Bailíochtú críochphointí API (Zod v4)
-- Uirlisí freastalaí MCP agus forfheidhmiú scóipe
+- Aistritheoirí Soláthraí agus comhshó formáide
+- Teorainn rátaí, scoradán ciorcaid, agus athléimneacht
+- Taisce shéimeantach, díspeagadh, rianú dul chun cinn
+- Oibríochtaí bunachar sonraí agus scéimre (21 modúil DB )
+- sreafaí OAuth agus fíordheimhniú
+- bailíochtú críochphointe API (Zod v4)
+- uirlisí freastalaí MCP agus forfheidhmiú scóip
 - Córais Cuimhne agus Scileanna
 
 ---
@@ -299,67 +290,67 @@ Féach `open-sse/utils/stream.ts` agus `open-sse/utils/streamHandler.ts` le hagh
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Leathanaigh an deais (23 rannán)
-│   ├── api/                # Bealaí API (51 eolaire)
-│   └── login/              # Leathanaigh fíordheimhnithe (.tsx)
-├── domain/                 # Inneall beartais (policyEngine, comboResolver, costRules, etc.)
-├── lib/                    # Croíloighic ghnó (.ts)
-│   ├── a2a/                # Freastalaí prótacail Agent-to-Agent v0.3
-│   ├── acp/                # Clárlann Agent Communication Protocol
-│   ├── compliance/         # Inneall beartais comhlíonta
-│   ├── db/                 # Modúil fearainn SQLite + 130 aistriú
-│   ├── memory/             # Cuimhne chomhrá mharthanach
-│   ├── oauth/              # Soláthraithe, seirbhísí agus fóntais OAuth
-│   ├── skills/             # Creat scileanna insínte
-│   ├── usage/              # Rianú úsáide agus ríomh costas
-│   └── localDb.ts          # Ciseal athonnmhairithe amháin — ná cuir loighic anseo riamh
-├── middleware/              # Meánearraí iarratais (promptInjectionGuard)
-├── mitm/                   # Seachfhreastalaí MITM (teastas, DNS, ródú sprice)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Comhpháirteanna React (.tsx)
-│   ├── constants/          # Sainmhínithe soláthraithe (329), scóip MCP, 19 straitéis ródaithe
-│   ├── utils/              # Scoradán ciorcaid, sláintitheoir, cúntóirí fíordheimhnithe
-│   └── validation/         # Scéimeanna Zod v4
-└── sse/                    # Píblíne seachfhreastalaí SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # Spás oibre @omniroute/open-sse
-├── executors/              # 89 modúl cur chun feidhme riteora
-├── handlers/               # 11 láimhseálaí iarratais (comhrá, freagraí, leabuithe, íomhánna, etc.)
-├── mcp-server/             # Freastalaí MCP (110 uirlis uathúil, 3 iompar, 33 scóip)
-├── services/               # 178 seirbhís ardleibhéil (combo, autoCombo, rateLimitManager, etc.)
-├── translator/             # Aistritheoirí formáide (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Claochladán Responses API
-└── utils/                  # 22 modúl fóntais (sruth, TLS, seachfhreastalaí, logáil)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Aip deisce Electron (tras-ardán)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Riteoir tástálacha Node.js (1,574 comhad tástála)
-├── integration/            # Tástálacha comhtháthaithe
-├── e2e/                    # Tástálacha Playwright
-├── security/               # Tástálacha slándála
-├── translator/             # Tástálacha a bhaineann go sonrach leis an aistritheoir
-└── load/                   # Tástálacha ualaigh
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Taifid ar Chinntí Ailtireachta
-├── architecture/            # Ailtireacht agus athléimneacht an chórais
-├── comparison/              # OmniRoute i gcomparáid le roghanna eile
-├── compression/             # Treoracha agus rialacha comhbhrúite
-├── dev/                     # Treoracha forbartha
-├── diagrams/                # Léaráidí ailtireachta
-├── frameworks/              # MCP, A2A, OpenCode, Cuimhne, Scileanna
-├── guides/                  # Treoir úsáideora, Docker, cumrú, fabhtcheartú
-├── i18n/                    # Aistriúcháin idirnáisiúnaithe README
-├── marketing/               # Ábhair mhargaíochta
-├── ops/                     # Imscaradh, seachfhreastalaí, cumhdach, eisiúintí
-├── providers/               # Doiciméid a bhaineann go sonrach le soláthraithe
-├── reference/               # Tagairt API, athróga timpeallachta, uirlisí CLI, sraitheanna saor in aisce
-├── releases/                # Nótaí eisiúna
-├── routing/                 # Inneall auto-combo, athsheinm réasúnaíochta
-├── screenshots/             # Gabhálacha scáileáin den deais
-├── security/                # Ráillí cosanta, comhlíonadh, ceilteacht, comharthaí
-└── specs/                   # Sonraíochtaí dearaidh
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -400,6 +391,32 @@ Scríobh tástálacha aonaid in `tests/unit/` a chlúdaíonn, ar a laghad:
 
 ---
 
+## Réitigh plean saor in aisce i 10 nóiméad
+
+1. Oscail leathanach oifigiúil an tsoláthraí. Cóipeáil an abairt nó an réimse JSON a thaispeánann an t-athrú.
+2. Faigh an tsraith i `open-sse/config/freeModelCatalog.data.ts`. Nuashonraigh `monthlyTokens`, `freeType`, nó an IDs de réir mar is gá. Nuashonraigh an trácht `// evidence:` leis an URL, dáta, agus ceanglófar. Socraigh `FREE_CATALOG_CURATED_AT` go dtí an dáta a sheiceáil tú an fhoinse.
+3. Le haghaidh sraithe a thugann rochtain saor in aisce fós, reáchtáil an cúntóir leis an soláthraí nuashonraithe agus an tsamhail IDs agus an fhoinse oifigiúil URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Cuir an JSON leis an eagar `evidence` in `config/quality/free-catalog-evidence.json`, ag ionadú aon iontráil don ró sin. Líon isteach gach `TODO` leis an sliocht foinse má iarrtar é, achoimre, na teorainneacha, agus d'ainm nó láimhseáil GitHub. Bain seaneochair an ró as `debt` má tá sé i láthair. Bain taifid sheanchaite do mhúnla IDs a baineadh, a athainmníodh nó a marcáladh `discontinued`.
+
+4. Sa PR céanna , nuashonraigh taiscéalaí an tsoláthraí i `scripts/quality/catalog-drift/manifest.json`. Nuashonraigh an frása ionchais nó dearbhú JSON, `excerpt.sha256_16`, agus `backs` de réir mar is cuí. Cuir taiscéalaí leis mura bhfuil ceann ar bith ag an soláthraí. Úsáid GET poiblí chuig leathanach nó API ar fhearann an tsoláthraí féin. Más rud é go dtagann foinse an lae inniu salach ar an gcatalóg agus go gcaithfidh an deisiú fanacht, ná athraigh `backs` chun é a cheilt. Abair amhlaidh sa cheist agus sa chur síos PR. Má bhraitheann an taiscéalaí an t-athrú céanna fós tar éis ceist a dhúnadh mar a críochnaíodh, deir an brathadóir go bhfeiceann an taiscéalaí an tseanbhunlíne fós.
+5. Rith an dá sheic.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Oscail an PR agus cuir `Closes #<issue>` lena chur síos.
+
+[Tuairiscigh athrú ar phlean saor in aisce](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Nuair a chumasaítear scríobh eisiúintí, osclaíonn an brathadóir laethúil saincheisteanna `catalog-drift` ar féidir le duine ar bith a phiocadh suas.
+
+---
+
 ## Seicliosta Iarratais Tarraingthe
 
 - [ ] Éiríonn leis na tástálacha (`npm test`)
@@ -411,7 +428,7 @@ Scríobh tástálacha aonaid in `tests/unit/` a chlúdaíonn, ar a laghad:
 - [ ] Freagraí earráide seolta trí `buildErrorBody()` / `sanitizeErrorMessage()` — gan aon rianta amhchruaiche i gcorp na bhfreagraí (féach [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Orduithe blaoisce (`exec` / `spawn`) a chuireann luachanna ama rite ar aghaidh trí `env`, ní trí idirshuíomh teaghrán
 - [ ] Gach ionchur bailíochtaithe le scéimeanna Zod
-- [ ] **Blúire** den loga athruithe curtha leis faoi `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` le haghaidh athruithe atá infheicthe ag úsáideoirí (féach [`changelog.d/README.md`](./changelog.d/README.md)) — ná cuir `CHANGELOG.md` in eagar go díreach; déantar na blúirí a chomhiomlánú tráth an eisiúna agus ní bhíonn coinbhleacht eatarthu riamh i measc PRanna
+- [ ] **Blúire** den loga athruithe curtha leis faoi `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` le haghaidh athruithe atá infheicthe ag úsáideoirí (féach [`changelog.d/README.md`](../../../changelog.d/README.md)) — ná cuir `CHANGELOG.md` in eagar go díreach; déantar na blúirí a chomhiomlánú tráth an eisiúna agus ní bhíonn coinbhleacht eatarthu riamh i measc PRanna
 - [ ] Doiciméadacht nuashonraithe (más infheidhme)
 - [ ] Gan aon fholáirimh nua CodeQL / Secret-Scanning oscailte, nó gach ceann acu diúltaithe le bonn cirt teicniúil a thagraíonn don doiciméad ábhartha in `docs/security/`
 - [ ] Bealaí a sceitheann próisis mhac (`/api/mcp/`, `/api/cli-tools/runtime/`) aicmithe mar `isLocalOnlyPath()` in `src/server/authz/routeGuard.ts` — féach [Riail Dhocht #15](docs/security/ROUTE_GUARD_TIERS.md)
@@ -431,8 +448,8 @@ Ansin úsáid na scileanna `/deploy-vps-*-cc`, a dhéanann `dist/` a rsyncáil c
 
 ## Cabhair a Fháil
 
-- **Ailtireacht**: Féach [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Tagairt API**: Féach [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Doiciméid slándála**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Doiciméid oibríochtaí**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Fadhbanna**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Ailtireacht** : Féach [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **Tagairt API** : Féach [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Doiciméid slándála** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops doiciméid** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Saincheisteanna** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

@@ -9,6 +9,7 @@
 import { FEATURE_FLAG_DEFINITIONS } from "@/shared/constants/featureFlagDefinitions";
 import { getDbInstance } from "./core";
 import { finishModelCatalogWriteWithoutBackup } from "./models/modelCatalogWriteSignals";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
 
 const NAMESPACE = "feature_flags";
 
@@ -44,6 +45,10 @@ const CATALOG_RELEVANT_FEATURE_FLAGS = new Set([
   "EXPOSE_CC_DISCOVERY_ALIASES",
   "NO_THINKING_ALIAS_ENABLED",
   "OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS",
+  "CATALOG_MIRROR_REFINEMENTS_ENABLED",
+  // #16929: hides models with no runnable endpoint adapter from /v1/models.
+  "MODEL_ENDPOINT_CAPABILITY_GATE_ENABLED",
+  "MODELS_DEV_EFFORT_TIERS_ENABLED",
 ]);
 
 /**
@@ -103,6 +108,7 @@ export function setFeatureFlagOverride(key: string, value: string): void {
     value
   );
   clearFeatureFlagOverrideCache(key);
+  bumpAvailabilityCacheVersion();
   if (CATALOG_RELEVANT_FEATURE_FLAGS.has(key)) {
     finishModelCatalogWriteWithoutBackup();
   }
@@ -116,6 +122,7 @@ export function removeFeatureFlagOverride(key: string): void {
   const db = getDbInstance();
   db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(NAMESPACE, key);
   clearFeatureFlagOverrideCache(key);
+  bumpAvailabilityCacheVersion();
   if (CATALOG_RELEVANT_FEATURE_FLAGS.has(key)) {
     finishModelCatalogWriteWithoutBackup();
   }
@@ -137,6 +144,7 @@ export function clearAllFeatureFlagOverrides(): void {
   );
   db.prepare("DELETE FROM key_value WHERE namespace = ?").run(NAMESPACE);
   clearFeatureFlagOverrideCache();
+  bumpAvailabilityCacheVersion();
   if (hadRelevantOverride) {
     finishModelCatalogWriteWithoutBackup();
   }

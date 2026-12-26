@@ -21,6 +21,8 @@ export type ErrorRule = {
 };
 
 // OpenAI-compatible error types mapping (client-facing)
+export const CONTEXT_LENGTH_EXCEEDED_CODE = "context_length_exceeded";
+
 export const ERROR_TYPES: Record<number, ErrorInfo> = {
   400: { type: "invalid_request_error", code: "bad_request" },
   401: { type: "authentication_error", code: "invalid_api_key" },
@@ -75,9 +77,10 @@ export const COOLDOWN_MS = {
   transient: TRANSIENT_COOLDOWN_MS,
   requestNotAllowed: 5 * 1000,
   // Anthropic OAuth 403 "Request not allowed" (#12859): a per-request refusal
-  // on a healthy token. chatCore excludes the connection for requestRejected
-  // after the first refusal, requestRejectedRepeat after the second, and bans
-  // it on the third consecutive one (services/requestRejectedStreak.ts).
+  // on a healthy token. chatCore excludes the model for requestRejected after
+  // the first refusal, requestRejectedRepeat after the second, and a longer
+  // capped cooldown on the third consecutive one; it never bans the connection
+  // (services/requestRejectedStreak.ts).
   requestRejected: 5 * 60 * 1000,
   requestRejectedRepeat: 15 * 60 * 1000,
   rateLimit: 2 * 60 * 1000,
@@ -91,6 +94,11 @@ export const COOLDOWN_MS = {
   // until the operator enters a Project ID, so keep the connection excluded
   // from selection for a long window (mirrors the geo-blocked treatment).
   gcpProjectRequired: 24 * 60 * 60 * 1000,
+  // Plan-harness refusal (#22914): nothing changes until the operator fixes the
+  // plan, so keep the connection excluded for a long window (mirrors
+  // geoBlocked/gcpProjectRequired). Not used for relay client allowlists, which
+  // depend on the calling client.
+  planHarnessRefusal: 24 * 60 * 60 * 1000,
 };
 
 /**

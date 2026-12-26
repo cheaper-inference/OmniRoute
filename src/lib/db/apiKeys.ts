@@ -6,14 +6,17 @@ import {
   parseApiKeyCodexServiceMode,
   type ApiKeyCodexServiceMode,
 } from "../../shared/constants/codexServiceMode";
-import { createHash } from "crypto";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { v4 as uuidv4 } from "uuid";
-import { getDbInstance, rowToCamel } from "./core";
+import { getDbInstance } from "./core";
 import { backupDbFile } from "./backup";
 import { registerDbStateResetter } from "./stateReset";
 import { invalidateReasoningRoutingRuleCache } from "./reasoningRoutingRules";
-import { getKeyGroupsForApiKey, checkKeyModelAccess } from "./apiKeyGroups";
-import { API_KEY_COLUMN_FALLBACKS } from "./apiKeyColumnFallbacks";
+import { getKeyGroupsForApiKey, checkKeyModelAccess, keyHasGroupModelRules } from "./apiKeyGroups";
+import { deleteOverridesForKey } from "./budgetRules";
+import { sqliteBudgetCounterStore } from "./budgetCounters";
+import { ensureApiKeyFallbackColumns } from "./apiKeyColumnFallbacks";
 import { SYNTHETIC_ENV_API_KEY_ID } from "@/shared/constants/apiKeyIdentities";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import {
@@ -23,8 +26,29 @@ import {
 } from "./apiKeyUsageLimitFields";
 import { setNoLog } from "../compliance/noLog";
 import { resolveModelAlias } from "@omniroute/open-sse/services/modelDeprecation.ts";
+import {
+  getProviderModelAliasesForCanonicalId,
+  resolveProviderModelAlias,
+} from "@omniroute/open-sse/services/modelCanonicalization.ts";
+import { stripNoThinkingAlias } from "@omniroute/open-sse/utils/noThinkingAlias.ts";
 import { getProviderAlias, resolveProviderId } from "@/shared/constants/providers";
+import { isReservedProviderPrefix } from "@/shared/constants/reservedProviderPrefixes";
+import { evaluateModelAccess } from "@/domain/modelAccessPolicy";
+import { getProviderNodePrefixSync } from "./providers/nodePrefix";
 import { isSelfLoopBearer, selfLoopKeyOverrides } from "./apiKeys/selfLoopKey";
+import {
+  isLaunchSessionToken,
+  LAUNCH_ANONYMOUS_API_KEY_ID,
+  launchParentCredentialFingerprint,
+  launchSessionMetadata,
+  resolveLaunchSessionToken,
+} from "./launchSessions";
+import { isRequireApiKeyEnabled } from "@/shared/utils/featureFlags";
+import {
+  backfillApiKeySecretsAtRest,
+  decryptApiKeySecret,
+  encryptApiKeySecret,
+} from "./apiKeys/secretAtRest";
 import {
   findPublishedModel,
   isDeniedUnderCanonicalProvider,
@@ -38,7 +62,6 @@ import {
   addModelCandidate,
   addProviderAliasScopedCandidates,
   modelPatternMatches,
-  hasClaudeCodeWildcardPermission,
   matchesWildcardPattern,
 } from "./apiKeys/modelPermissions";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
@@ -62,7 +85,9 @@ import {
   parseChaosModeEnabled,
   parseCompressionEnabled,
   parseAllowAutoCombos,
+  parseAllowCcDiscoveryAliases,
   parseCatalogScope,
+  parseForcedModel,
   parseModelAccessMode,
 } from "./apiKeys/rowParsers";
 import {
@@ -77,7 +102,20 @@ import {
   type ApiKeyPermissionsUpdate,
 } from "./apiKeys/permissionsUpdate";
 import { getModelCatalogCacheVersion, invalidateModelCatalogCache } from "./readCache";
+import { KeyTemplateError } from "./keyTemplates/errors.ts";
+import type { KeyTemplatePolicy } from "@/shared/types/keyTemplates";
 import type { AccessSchedule, RateLimitRule } from "./apiKeys/types";
+import {
+  appendCompressionEnginesUpdate,
+  parseCompressionEngines,
+} from "./apiKeys/compressionEngines";
+import { projectApiKey } from "./apiKeys/projection";
+import {
+  SYSTEM_API_KEY_SOURCE,
+  generateSystemApiKeySecret,
+  isSystemApiKeySecret,
+} from "./apiKeys/systemKey";
+import { getRequiredApiKeyId } from "@/shared/utils/requiredApiKeyContext";
 
 // ──────────────── Performance Optimizations ────────────────
 
@@ -96,6 +134,7 @@ interface CreateApiKeyOptions {
   allowedModels?: string[];
   allowedCombos?: string[];
   allowedConnections?: string[];
+  preferredConnections?: string[];
   expiresAt?: string | null;
 }
 
@@ -110,6 +149,7 @@ interface ApiKeyMetadata {
   blockedModels: string[];
   allowedCombos: string[];
   allowedConnections: string[];
+  preferredConnections: string[];
   allowedQuotas: string[];
   noLog: boolean;
   autoResolve: boolean;
@@ -136,10 +176,16 @@ interface ApiKeyMetadata {
   usageLimitEnabled: boolean;
   dailyUsageLimitUsd: number | null;
   weeklyUsageLimitUsd: number | null;
+  fiveHourUsageLimitUsd: number | null;
   chaosModeEnabled: boolean;
   compressionEnabled: boolean;
+  compressionEngines: CompressionEngineId[] | null;
   allowAutoCombos: boolean;
+  allowCcDiscoveryAliases: boolean;
   catalogScope: "all" | "combos" | "models";
+  forcedModel: string | null;
+  /** Set only for an `olx_` launch-session bearer (the rest is the parent key's metadata). */
+  launchSession?: import("./launchSessions").LaunchSessionIdentity;
 }
 
 interface ApiKeyRow extends JsonRecord {
@@ -158,6 +204,8 @@ interface ApiKeyRow extends JsonRecord {
   allowedCombos?: unknown;
   allowed_connections?: unknown;
   allowedConnections?: unknown;
+  preferred_connections?: unknown;
+  preferredConnections?: unknown;
   allowed_quotas?: unknown;
   allowedQuotas?: unknown;
   no_log?: unknown;
@@ -185,14 +233,20 @@ interface ApiKeyRow extends JsonRecord {
   dailyUsageLimitUsd?: unknown;
   weekly_usage_limit_usd?: unknown;
   weeklyUsageLimitUsd?: unknown;
+  five_hour_usage_limit_usd?: unknown;
+  fiveHourUsageLimitUsd?: unknown;
   chaos_mode_enabled?: unknown;
   chaosModeEnabled?: unknown;
   compression_enabled?: unknown;
   compressionEnabled?: unknown;
   allow_auto_combos?: unknown;
   allowAutoCombos?: unknown;
+  allow_cc_discovery_aliases?: unknown;
+  allowCcDiscoveryAliases?: unknown;
   catalog_scope?: unknown;
   catalogScope?: unknown;
+  forced_model?: unknown;
+  forcedModel?: unknown;
 }
 
 interface StatementLike<TRow = unknown> {
@@ -215,50 +269,43 @@ interface ApiKeysStatements {
   deleteKey: StatementLike;
 }
 
-interface ApiKeyView extends JsonRecord {
-  id?: string;
-  modelAccessMode: ModelAccessMode;
-  allowedModels: string[];
-  blockedModels: string[];
-  allowedCombos: string[];
-  allowedConnections: string[];
-  allowedQuotas: string[];
-  noLog: boolean;
-  autoResolve: boolean;
-  isActive: boolean;
-  accessSchedule: AccessSchedule | null;
-  throttleDelayMs?: number | null;
-  rateLimits: RateLimitRule[] | null;
-  scopes: string[];
-  proxyId?: string | null;
-  isBanned?: boolean;
-  expiresAt?: string | null;
-  allowedEndpoints: string[];
-  streamDefaultMode: "legacy" | "json";
-  codexServiceMode: ApiKeyCodexServiceMode;
-  cacheDefaultMode: "legacy" | "bypass";
-  disableNonPublicModels?: boolean;
-  allowUsageCommand?: boolean;
-  usageLimitEnabled?: boolean;
-  dailyUsageLimitUsd?: number | null;
-  weeklyUsageLimitUsd?: number | null;
-  chaosModeEnabled?: boolean;
-  compressionEnabled: boolean;
-  allowAutoCombos: boolean;
-  catalogScope: "all" | "combos" | "models";
+/**
+ * `bypassCache` reads the row from SQLite and leaves this process's cache (and the Redis
+ * copy) alone: nothing is read from it and nothing is written to it. For callers that
+ * must see a revoke made by another process (the cache is only cleared locally).
+ */
+export interface ApiKeyLookupOptions {
+  bypassCache?: boolean;
 }
 
 // LRU cache for API key validation (valid keys only)
-const _keyValidationCache = new Map<string, { valid: boolean; timestamp: number }>();
+const _keyValidationCache = new Map<string, { timestamp: number }>();
 const _keyMetadataCache = new Map<string, CacheEntry<ApiKeyMetadata>>();
+// Keys with no row at all: hash -> time seen. Own map, so a flood of bad keys cannot evict valid entries.
+const _unknownKeyCache = new Map<string, number>();
 const _lastUsedUpdateCache = new Map<string, number>();
 const CACHE_TTL = 60 * 1000; // 1 minute TTL
+const UNKNOWN_KEY_TTL = 30 * 1000;
 const LAST_USED_UPDATE_TTL = 5 * 60 * 1000;
 const MAX_CACHE_SIZE = 1000;
 const EXCLUSIVE_LEASE_SCOPE = "lease:exclusive";
 
 export class ApiKeyPolicyInvariantError extends Error {
-  readonly code = "LEASE_KEY_POLICY_INVALID";
+  constructor(
+    message: string,
+    readonly code = "LEASE_KEY_POLICY_INVALID"
+  ) {
+    super(message);
+  }
+}
+
+function assertSystemApiKeyScopes(scopes: readonly string[]): void {
+  if (scopes.length > 0) {
+    throw new ApiKeyPolicyInvariantError(
+      "System API keys use inference-only permissions",
+      "SYSTEM_KEY_POLICY_INVALID"
+    );
+  }
 }
 
 function assertExclusiveLeaseKeyPolicy(
@@ -284,6 +331,7 @@ let _stmtDeleteKey: ApiKeysStatements["deleteKey"] | null = null;
 function invalidateCaches() {
   _keyValidationCache.clear();
   _keyMetadataCache.clear();
+  _unknownKeyCache.clear();
   clearModelPermissionCache();
   _lastUsedUpdateCache.clear();
 }
@@ -351,6 +399,30 @@ function evictIfNeeded<TKey, TValue>(cache: Map<TKey, TValue>) {
   }
 }
 
+function addProviderModelAliasCandidates(
+  candidates: Set<string>,
+  providerOrAlias: string,
+  providerScopedModel: string
+): void {
+  const canonicalModel =
+    resolveProviderModelAlias(providerOrAlias, providerScopedModel) || providerScopedModel;
+  const modelForms = new Set<string>([providerScopedModel]);
+  if (canonicalModel !== providerScopedModel) modelForms.add(canonicalModel);
+  for (const alias of getProviderModelAliasesForCanonicalId(providerOrAlias, canonicalModel)) {
+    modelForms.add(alias);
+  }
+  for (const form of modelForms) {
+    addModelCandidate(candidates, `${providerOrAlias}/${form}`);
+    addProviderAliasScopedCandidates(
+      candidates,
+      providerOrAlias,
+      form,
+      resolveProviderId,
+      getProviderAlias
+    );
+  }
+}
+
 async function getModelPermissionCandidates(modelId: string): Promise<string[]> {
   const candidates = new Set<string>();
   addModelCandidate(candidates, modelId);
@@ -368,13 +440,7 @@ async function getModelPermissionCandidates(modelId: string): Promise<string[]> 
       addModelCandidate(candidates, `claude/${providerScopedModel}`);
     }
     if (providerScopedModel) {
-      addProviderAliasScopedCandidates(
-        candidates,
-        providerOrAlias,
-        providerScopedModel,
-        resolveProviderId,
-        getProviderAlias
-      );
+      addProviderModelAliasCandidates(candidates, providerOrAlias, providerScopedModel);
     }
     return Array.from(candidates);
   }
@@ -426,30 +492,35 @@ async function getPublishedModelLookupTarget(
   return null;
 }
 
-function ensureApiKeyColumn(
-  db: ApiKeysDbLike,
-  columnNames: Set<string>,
-  column: (typeof API_KEY_COLUMN_FALLBACKS)[number]
-): void {
-  if (columnNames.has(column.name)) return;
-  db.exec(`ALTER TABLE api_keys ADD COLUMN ${column.definition}`);
-  console.log(`[DB] Added api_keys.${column.name} column`);
-}
-
 function ensureApiKeysColumns(db: ApiKeysDbLike) {
   if (_schemaChecked) return;
 
   try {
-    const columns = db.prepare<ApiKeyRow>("PRAGMA table_info(api_keys)").all();
-    const columnNames = new Set(columns.map((column) => String(column.name ?? "")));
-    for (const column of API_KEY_COLUMN_FALLBACKS) {
-      ensureApiKeyColumn(db, columnNames, column);
-    }
+    ensureApiKeyFallbackColumns(db);
+    // Legacy rows (plaintext secret, key_hash NULL) are hashed and encrypted in place here,
+    // before the first lookup, so the hash-only auth below keeps accepting them.
+    backfillApiKeySecretsAtRest(db);
     _schemaChecked = true;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn("[DB] Failed to verify api_keys schema:", message);
   }
+}
+
+/**
+ * Hash-only lookup for the auth hot path — the plaintext column is never matched or
+ * decrypted. A miss re-runs the legacy backfill once (cheap: it selects only rows that
+ * still lack a hash or sit in plaintext) so a row written by an older writer or a restore
+ * after module init still resolves on its first use.
+ */
+function lookupByKeyHash<TRow>(
+  db: ApiKeysDbLike,
+  statement: StatementLike<TRow>,
+  hashedKey: string
+): TRow | undefined {
+  const row = statement.get(hashedKey);
+  if (row) return row;
+  return backfillApiKeySecretsAtRest(db) > 0 ? statement.get(hashedKey) : undefined;
 }
 
 let _stmtDb: ApiKeysDbLike | null = null;
@@ -469,13 +540,13 @@ function getPreparedStatements(db: ApiKeysDbLike): ApiKeysStatements {
     _stmtGetAllKeys = db.prepare<ApiKeyRow>("SELECT * FROM api_keys ORDER BY created_at");
     _stmtGetKeyById = db.prepare<ApiKeyRow>("SELECT * FROM api_keys WHERE id = ?");
     _stmtValidateKey = db.prepare<JsonRecord>(
-      "SELECT id, expires_at, revoked_at, is_active, is_banned FROM api_keys WHERE key = ? OR key_hash = ?"
+      "SELECT id, source, expires_at, revoked_at, is_active, is_banned FROM api_keys WHERE key_hash = ?"
     );
     _stmtGetKeyMetadata = db.prepare<ApiKeyRow>(
-      "SELECT id, name, machine_id, model_access_mode, allowed_models, blocked_models, allowed_combos, allowed_connections, allowed_quotas, no_log, auto_resolve, is_active, access_schedule, max_requests_per_day, max_requests_per_minute, throttle_delay_ms, max_sessions, revoked_at, expires_at, ip_allowlist, scopes, rate_limits, is_banned, key_hash, allowed_endpoints, stream_default_mode, cache_default_mode, codex_service_mode, disable_non_public_models, allow_usage_command, usage_limit_enabled, daily_usage_limit_usd, weekly_usage_limit_usd, chaos_mode_enabled, compression_enabled, allow_auto_combos, catalog_scope, proxy_id FROM api_keys WHERE key = ? OR key_hash = ?"
+      "SELECT id, source, name, machine_id, model_access_mode, allowed_models, blocked_models, allowed_combos, allowed_connections, preferred_connections, allowed_quotas, no_log, auto_resolve, is_active, access_schedule, max_requests_per_day, max_requests_per_minute, throttle_delay_ms, max_sessions, revoked_at, expires_at, ip_allowlist, scopes, rate_limits, is_banned, key_hash, allowed_endpoints, stream_default_mode, cache_default_mode, codex_service_mode, disable_non_public_models, allow_usage_command, usage_limit_enabled, daily_usage_limit_usd, weekly_usage_limit_usd, five_hour_usage_limit_usd, chaos_mode_enabled, compression_enabled, compression_engines, allow_auto_combos, allow_cc_discovery_aliases, catalog_scope, forced_model, proxy_id FROM api_keys WHERE key_hash = ?"
     );
     _stmtInsertKey = db.prepare(
-      "INSERT INTO api_keys (id, name, key, machine_id, model_access_mode, allowed_models, allowed_combos, allowed_connections, no_log, created_at, key_prefix, key_hash, scopes, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+      "INSERT INTO api_keys (id, name, key, machine_id, model_access_mode, allowed_models, allowed_combos, allowed_connections, preferred_connections, no_log, created_at, key_prefix, key_hash, scopes, expires_at, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
     );
     _stmtDeleteKey = db.prepare("DELETE FROM api_keys WHERE id = ?");
   }
@@ -508,49 +579,23 @@ export async function getApiKeys(limit?: number, offset?: number) {
     const sql = "SELECT * FROM api_keys ORDER BY created_at LIMIT ? OFFSET ?";
     rows = db.prepare(sql).all(limit, offset ?? 0) as ApiKeyRow[];
   } else {
-    const stmt = getPreparedStatements(db);
-    rows = stmt.getAllKeys.all();
+    rows = getPreparedStatements(db).getAllKeys.all();
   }
-  return rows.map((row) => {
-    const camelRow = toRecord(rowToCamel(row)) as ApiKeyView;
-    camelRow.modelAccessMode = parseModelAccessMode(
-      camelRow.modelAccessMode,
-      camelRow.allowedModels
-    );
-    camelRow.allowedModels = parseAllowedModels(camelRow.allowedModels);
-    camelRow.blockedModels = parseAllowedModels(camelRow.blockedModels);
-    camelRow.allowedCombos = parseAllowedCombos(camelRow.allowedCombos);
-    camelRow.allowedConnections = parseAllowedConnections(camelRow.allowedConnections);
-    camelRow.allowedQuotas = parseAllowedQuotas((camelRow as JsonRecord).allowedQuotas);
-    camelRow.noLog = parseNoLog(camelRow.noLog);
-    camelRow.autoResolve = parseAutoResolve(camelRow.autoResolve);
-    camelRow.isActive = parseIsActive(camelRow.isActive);
-    camelRow.accessSchedule = parseAccessSchedule(camelRow.accessSchedule);
-    camelRow.rateLimits = parseRateLimits(camelRow.rateLimits);
-    camelRow.isBanned = parseIsBanned(camelRow.isBanned);
-    camelRow.scopes = parseStringList((camelRow as JsonRecord).scopes);
-    camelRow.allowedEndpoints = parseStringList((camelRow as JsonRecord).allowedEndpoints);
-    camelRow.streamDefaultMode = parseStreamDefaultMode((camelRow as JsonRecord).streamDefaultMode);
-    camelRow.codexServiceMode = parseApiKeyCodexServiceMode(
-      (camelRow as JsonRecord).codexServiceMode
-    );
-    camelRow.cacheDefaultMode = parseCacheDefaultMode((camelRow as JsonRecord).cacheDefaultMode);
-    camelRow.disableNonPublicModels = parseDisableNonPublicModels(
-      (camelRow as JsonRecord).disableNonPublicModels
-    );
-    camelRow.allowUsageCommand = parseAllowUsageCommand((camelRow as JsonRecord).allowUsageCommand);
-    camelRow.chaosModeEnabled = parseChaosModeEnabled((camelRow as JsonRecord).chaosModeEnabled);
-    camelRow.compressionEnabled = parseCompressionEnabled(
-      (camelRow as JsonRecord).compressionEnabled
-    );
-    camelRow.allowAutoCombos = parseAllowAutoCombos((camelRow as JsonRecord).allowAutoCombos);
-    camelRow.catalogScope = parseCatalogScope((camelRow as JsonRecord).catalogScope);
-    Object.assign(camelRow, parseApiKeyUsageLimitFields(camelRow));
-    if (typeof camelRow.id === "string" && camelRow.id.length > 0) {
-      setNoLog(camelRow.id, camelRow.noLog === true);
-    }
-    return camelRow;
-  });
+  return rows.map(projectApiKey);
+}
+
+/** Keys eligible for client-facing selectors and configuration exports. */
+export async function getClientApiKeys() {
+  return (await getApiKeys()).filter((key) => key.source !== SYSTEM_API_KEY_SOURCE);
+}
+
+/** Keep keyless local features available when only server-owned keys exist. */
+export function getPresentableApiKeysCount(): number {
+  const db = getDbInstance() as ApiKeysDbLike;
+  const row = db
+    .prepare<{ cnt: number }>("SELECT count(*) as cnt FROM api_keys WHERE source IS NOT ?")
+    .get(SYSTEM_API_KEY_SOURCE);
+  return row?.cnt ?? 0;
 }
 
 export function getApiKeysCount(): number {
@@ -600,7 +645,7 @@ export async function pickApiKeyForInternalUse(
   purpose: "combo-health-check" | "cloud-sync-verify" | "internal-probe" = "internal-probe"
 ): Promise<string | null> {
   try {
-    const keys = (await getApiKeys()) as Array<{
+    const keys = (await getClientApiKeys()) as Array<{
       key?: string;
       isActive?: boolean;
       revokedAt?: string | null;
@@ -652,56 +697,22 @@ export async function pickApiKeyForInternalUse(
   }
 }
 
-export async function getApiKeyById(id: string) {
+export async function getApiKeyById(id: string, options: { readOnly?: boolean } = {}) {
   const db = getDbInstance() as ApiKeysDbLike;
-  const stmt = getPreparedStatements(db);
-  const row = stmt.getKeyById.get(id);
-  if (!row) return null;
-  const camelRow = toRecord(rowToCamel(row)) as ApiKeyView;
-  camelRow.modelAccessMode = parseModelAccessMode(camelRow.modelAccessMode, camelRow.allowedModels);
-  camelRow.allowedModels = parseAllowedModels(camelRow.allowedModels);
-  camelRow.blockedModels = parseAllowedModels(camelRow.blockedModels);
-  camelRow.allowedCombos = parseAllowedCombos(camelRow.allowedCombos);
-  camelRow.allowedConnections = parseAllowedConnections(camelRow.allowedConnections);
-  camelRow.allowedQuotas = parseAllowedQuotas((camelRow as JsonRecord).allowedQuotas);
-  camelRow.noLog = parseNoLog(camelRow.noLog);
-  camelRow.autoResolve = parseAutoResolve(camelRow.autoResolve);
-  camelRow.isActive = parseIsActive(camelRow.isActive);
-  camelRow.accessSchedule = parseAccessSchedule(camelRow.accessSchedule);
-  camelRow.rateLimits = parseRateLimits(camelRow.rateLimits);
-  camelRow.isBanned = parseIsBanned(camelRow.isBanned);
-  camelRow.scopes = parseStringList((camelRow as JsonRecord).scopes);
-  camelRow.allowedEndpoints = parseStringList((camelRow as JsonRecord).allowedEndpoints);
-  camelRow.streamDefaultMode = parseStreamDefaultMode((camelRow as JsonRecord).streamDefaultMode);
-  camelRow.codexServiceMode = parseApiKeyCodexServiceMode(
-    (camelRow as JsonRecord).codexServiceMode
-  );
-  camelRow.cacheDefaultMode = parseCacheDefaultMode((camelRow as JsonRecord).cacheDefaultMode);
-  camelRow.disableNonPublicModels = parseDisableNonPublicModels(
-    (camelRow as JsonRecord).disableNonPublicModels
-  );
-  camelRow.allowUsageCommand = parseAllowUsageCommand((camelRow as JsonRecord).allowUsageCommand);
-  camelRow.chaosModeEnabled = parseChaosModeEnabled((camelRow as JsonRecord).chaosModeEnabled);
-  camelRow.compressionEnabled = parseCompressionEnabled(
-    (camelRow as JsonRecord).compressionEnabled
-  );
-  camelRow.allowAutoCombos = parseAllowAutoCombos((camelRow as JsonRecord).allowAutoCombos);
-  camelRow.catalogScope = parseCatalogScope((camelRow as JsonRecord).catalogScope);
-  Object.assign(camelRow, parseApiKeyUsageLimitFields(camelRow));
-  if (typeof camelRow.id === "string" && camelRow.id.length > 0) {
-    setNoLog(camelRow.id, camelRow.noLog === true);
-  }
-  return camelRow;
+  // Import retries must not trigger the first-use legacy secret backfill (on any row).
+  // The import domain has already ensured the schema before entering its transaction.
+  const row = options.readOnly
+    ? db.prepare<ApiKeyRow>("SELECT * FROM api_keys WHERE id = ?").get(id)
+    : getPreparedStatements(db).getKeyById.get(id);
+  return row ? projectApiKey(row) : null;
 }
 
 async function hashKey(key: string): Promise<string> {
   if (!key || typeof key !== "string") return "";
-  // CodeQL: This is intentionally SHA-256, NOT password hashing. API keys are
-  // high-entropy random tokens (not user-chosen passwords) and need fast O(1)
-  // comparison for per-request validation. bcrypt/scrypt would add ~100ms per
-  // request, which is unacceptable for an API proxy.
-  // lgtm[js/insufficient-password-hash]
-  return createHash("sha256").update(key).digest("hex"); // nosemgrep: insufficient-password-hash
+  // Fast SHA-256 fingerprint on purpose, NOT password hashing: API keys are high-entropy
+  // random tokens validated on every request. The rationale and the single CodeQL sink live
+  // in open-sse/utils/opaqueTokenFingerprint.ts.
+  return opaqueTokenFingerprint(key);
 }
 
 export async function createApiKey(
@@ -710,10 +721,37 @@ export async function createApiKey(
   scopes: string[] = [],
   options: CreateApiKeyOptions = {}
 ) {
+  return createStoredApiKey(name, machineId, scopes, options, "manual");
+}
+
+/**
+ * Provision a key for an in-process required-key binding and return its identity.
+ *
+ * @public
+ */
+export async function createSystemApiKey(
+  name: string,
+  machineId: string,
+  scopes: string[] = [],
+  options: CreateApiKeyOptions = {}
+) {
+  assertSystemApiKeyScopes(scopes);
+  const { id } = await createStoredApiKey(name, machineId, [], options, SYSTEM_API_KEY_SOURCE);
+  return { id, name };
+}
+
+async function createStoredApiKey(
+  name: string,
+  machineId: string,
+  scopes: string[],
+  options: CreateApiKeyOptions,
+  source: "manual" | typeof SYSTEM_API_KEY_SOURCE
+) {
   if (!machineId) {
     throw new Error("machineId is required");
   }
   const allowedConnections = options.allowedConnections ?? [];
+  const preferredConnections = options.preferredConnections ?? [];
   const modelAccess = normalizeApiKeyPermissionsUpdate({
     modelAccessMode: options.modelAccessMode,
     allowedModels: options.allowedModels,
@@ -727,17 +765,21 @@ export async function createApiKey(
   const now = new Date().toISOString();
 
   const { generateApiKeyWithMachine } = await import("@/shared/utils/apiKey");
-  const result = generateApiKeyWithMachine(machineId);
+  const key =
+    source === SYSTEM_API_KEY_SOURCE
+      ? generateSystemApiKeySecret()
+      : generateApiKeyWithMachine(machineId).key;
 
   const apiKey = {
     id: uuidv4(),
     name: name,
-    key: result.key,
+    key,
     machineId: machineId,
     modelAccessMode,
     allowedModels,
     allowedCombos,
     allowedConnections,
+    preferredConnections,
     noLog: false,
     allowUsageCommand: false,
     createdAt: now,
@@ -746,33 +788,140 @@ export async function createApiKey(
   };
 
   const stmt = getPreparedStatements(db);
+  const keyHash = await hashKey(apiKey.key);
+  _unknownKeyCache.delete(keyHash);
+  // The secret is stored through the enc:v1: envelope (reversible for the admin reveal and
+  // the operator export); auth matches key_hash only. See apiKeys/secretAtRest.ts.
   stmt.insertKey.run(
     apiKey.id,
     apiKey.name,
-    apiKey.key,
+    encryptApiKeySecret(apiKey.key),
     apiKey.machineId,
     apiKey.modelAccessMode,
     JSON.stringify(apiKey.allowedModels),
     JSON.stringify(apiKey.allowedCombos),
     JSON.stringify(allowedConnections),
+    JSON.stringify(preferredConnections),
     0,
     apiKey.createdAt,
     apiKey.key.slice(0, 12),
-    await hashKey(apiKey.key),
+    keyHash,
     JSON.stringify(scopes),
-    apiKey.expiresAt
+    apiKey.expiresAt,
+    source
   );
   setNoLog(apiKey.id, false);
 
   backupDbFile("pre-write");
+
+  const { logAuditEvent } = await import("@/lib/compliance");
+  logAuditEvent({
+    action: "apiKey.create",
+    target: apiKey.id,
+    details: { name },
+  });
   return apiKey;
+}
+
+export interface CreateApiKeyFromPolicyOptions {
+  /** Absolute expiry used by the legacy create body instead of `policy.expiry`. */
+  absoluteExpiresAt?: string | null;
+  /** Reject blocking stale references (template/policy creation). */
+  enforceReferences?: boolean;
+  /** Audit provenance only; never re-applied over the policy. */
+  templateRef?: { id: string; revision: number };
+}
+
+/**
+ * Creates a key with its complete policy and every related row in one transaction:
+ * on any failure no key row (and no secret) exists. The secret is generated here and
+ * returned once; it is never stored in a template or a policy.
+ */
+export async function createApiKeyFromPolicy(
+  name: string,
+  machineId: string,
+  policy: KeyTemplatePolicy,
+  options: CreateApiKeyFromPolicyOptions = {}
+) {
+  if (!machineId) throw new Error("machineId is required");
+  assertExclusiveLeaseKeyPolicy(policy.key.scopes, policy.key.allowedConnections);
+  const db = getDbInstance() as ApiKeysDbLike;
+  getPreparedStatements(db);
+  if (policy.related.domainBudget) {
+    // Lazily adds the budget columns the domain-state module owns.
+    const { loadBudget } = await import("./domainState");
+    loadBudget("");
+  }
+  if (policy.related.tokenLimits.length > 0) {
+    const { listTokenLimits } = await import("./tokenLimits");
+    listTokenLimits("");
+  }
+  const core = await import("./keyTemplates/policyCore.ts");
+  const { generateApiKeyWithMachine } = await import("@/shared/utils/apiKey");
+  const { key } = generateApiKeyWithMachine(machineId);
+  const id = uuidv4();
+  const now = Date.now();
+  const createdAt = new Date(now).toISOString();
+  const rows = core.templatePolicyToRows(policy, now);
+  if (options.absoluteExpiresAt !== undefined)
+    rows.keyColumns.expires_at = options.absoluteExpiresAt;
+  const identity = {
+    id,
+    name,
+    machineId,
+    secret: encryptApiKeySecret(key),
+    hash: await hashKey(key),
+    prefix: key.slice(0, 12),
+    createdAt,
+  };
+  core.runImmediate(db, () => {
+    if (options.enforceReferences) {
+      const blocking = core.collectReferenceIssues(db, policy).filter((issue) => issue.blocking);
+      if (blocking.length > 0) {
+        throw new KeyTemplateError(
+          422,
+          "REFERENCE_INVALID",
+          "The policy references settings that no longer exist; edit them before creating the key",
+          { issues: blocking }
+        );
+      }
+    }
+    core.insertKeyPolicyRows(db, identity, rows);
+  });
+  clearApiKeyCaches();
+  if (policy.related.reasoningRules.length > 0) invalidateReasoningRoutingRuleCache();
+  invalidateModelCatalogCache();
+  setNoLog(id, policy.key.noLog === true);
+  const { logAuditEvent } = await import("@/lib/compliance");
+  logAuditEvent({
+    action: "apiKey.create",
+    target: id,
+    details: {
+      name,
+      source: options.templateRef ? "template" : "policy",
+      scopes: policy.key.scopes,
+      ...(options.templateRef && {
+        templateId: options.templateRef.id,
+        templateRevision: options.templateRef.revision,
+      }),
+    },
+  });
+  backupDbFile("pre-write");
+  return {
+    id,
+    name,
+    key,
+    machineId,
+    createdAt,
+    expiresAt: (rows.keyColumns.expires_at as string | null) ?? null,
+  };
 }
 
 export async function regenerateApiKey(id: string) {
   const db = getDbInstance() as ApiKeysDbLike;
   const stmt = getPreparedStatements(db);
   const row = stmt.getKeyById.get(id) as ApiKeyRow | undefined;
-  if (!row) return null;
+  if (!row || row.source === SYSTEM_API_KEY_SOURCE) return null;
 
   const { generateApiKeyWithMachine } = await import("@/shared/utils/apiKey");
   const machineId = (row.machine_id || row.machineId || "0000000000000000") as string;
@@ -782,9 +931,14 @@ export async function regenerateApiKey(id: string) {
 
   // Update in DB
   const updateStmt = db.prepare(
-    "UPDATE api_keys SET key = ?, key_hash = ?, key_prefix = ? WHERE id = ?"
+    "UPDATE api_keys SET key = ?, key_hash = ?, key_prefix = ? WHERE id = ? AND source IS NOT ?"
   );
-  updateStmt.run(newKey, newHash, newPrefix, id);
+  if (
+    !updateStmt.run(encryptApiKeySecret(newKey), newHash, newPrefix, id, SYSTEM_API_KEY_SOURCE)
+      .changes
+  ) {
+    return null;
+  }
 
   // Invalidate all caches
   clearApiKeyCaches();
@@ -801,6 +955,16 @@ export async function regenerateApiKey(id: string) {
   return { id, key: newKey };
 }
 
+/** The status a key has now, so an update can tell a real change from a value sent back as it was. */
+function readKeyStatus(db: ApiKeysDbLike, id: string) {
+  const row = db
+    .prepare<{ is_active: unknown; is_banned: unknown }>(
+      "SELECT is_active, is_banned FROM api_keys WHERE id = ?"
+    )
+    .get(id);
+  return { isActive: parseIsActive(row?.is_active), isBanned: parseIsBanned(row?.is_banned) };
+}
+
 export async function updateApiKeyPermissions(
   id: string,
   update: string[] | ApiKeyPermissionsUpdate
@@ -815,10 +979,13 @@ export async function updateApiKeyPermissions(
     normalized.blockedModels !== undefined ||
     normalized.allowedCombos !== undefined ||
     normalized.allowedConnections !== undefined ||
+    normalized.preferredConnections !== undefined ||
     normalized.allowedQuotas !== undefined ||
     normalized.disableNonPublicModels !== undefined ||
     normalized.allowAutoCombos !== undefined ||
-    normalized.catalogScope !== undefined;
+    normalized.allowCcDiscoveryAliases !== undefined ||
+    normalized.catalogScope !== undefined ||
+    normalized.forcedModel !== undefined;
 
   if (
     normalized.name === undefined &&
@@ -827,6 +994,7 @@ export async function updateApiKeyPermissions(
     normalized.blockedModels === undefined &&
     normalized.allowedCombos === undefined &&
     normalized.allowedConnections === undefined &&
+    normalized.preferredConnections === undefined &&
     (normalized as Record<string, unknown>).allowedQuotas === undefined &&
     normalized.noLog === undefined &&
     normalized.autoResolve === undefined &&
@@ -849,8 +1017,11 @@ export async function updateApiKeyPermissions(
     normalized.allowUsageCommand === undefined &&
     normalized.chaosModeEnabled === undefined &&
     normalized.compressionEnabled === undefined &&
+    normalized.compressionEngines === undefined &&
     normalized.allowAutoCombos === undefined &&
+    normalized.allowCcDiscoveryAliases === undefined &&
     normalized.catalogScope === undefined &&
+    normalized.forcedModel === undefined &&
     !hasUsageLimitUpdate(normalized as Record<string, unknown>)
   ) {
     return false;
@@ -865,6 +1036,7 @@ export async function updateApiKeyPermissions(
     blockedModels?: string;
     allowedCombos?: string;
     allowedConnections?: string;
+    preferredConnections?: string;
     allowedQuotas?: string;
     noLog?: number;
     autoResolve?: number;
@@ -887,10 +1059,14 @@ export async function updateApiKeyPermissions(
     usageLimitEnabled?: number;
     dailyUsageLimitUsd?: number | null;
     weeklyUsageLimitUsd?: number | null;
+    fiveHourUsageLimitUsd?: number | null;
     chaosModeEnabled?: number;
     compressionEnabled?: number;
+    compressionEngines?: string | null;
     allowAutoCombos?: number;
+    allowCcDiscoveryAliases?: number;
     catalogScope?: string;
+    forcedModel?: string | null;
   } = { id };
 
   if (normalized.name !== undefined) {
@@ -923,6 +1099,12 @@ export async function updateApiKeyPermissions(
     // Empty array means all connections are allowed
     updates.push("allowed_connections = @allowedConnections");
     params.allowedConnections = JSON.stringify(normalized.allowedConnections || []);
+  }
+
+  if (normalized.preferredConnections !== undefined) {
+    // Ordered preference only; access/health/quota gates still define eligibility.
+    updates.push("preferred_connections = @preferredConnections");
+    params.preferredConnections = JSON.stringify(normalized.preferredConnections || []);
   }
 
   const allowedQuotasUpdate = (normalized as Record<string, unknown>).allowedQuotas;
@@ -1012,12 +1194,23 @@ export async function updateApiKeyPermissions(
     params.allowAutoCombos = normalized.allowAutoCombos ? 1 : 0;
   }
 
+  if (normalized.allowCcDiscoveryAliases !== undefined) {
+    updates.push("allow_cc_discovery_aliases = @allowCcDiscoveryAliases");
+    params.allowCcDiscoveryAliases = normalized.allowCcDiscoveryAliases ? 1 : 0;
+  }
+
   if (normalized.catalogScope !== undefined) {
     updates.push("catalog_scope = @catalogScope");
     params.catalogScope = normalized.catalogScope;
   }
 
+  if (normalized.forcedModel !== undefined) {
+    updates.push("forced_model = @forcedModel");
+    params.forcedModel = parseForcedModel(normalized.forcedModel);
+  }
+
   appendUsageLimitUpdates(normalized as Record<string, unknown>, updates, params);
+  appendCompressionEnginesUpdate(normalized.compressionEngines, updates, params);
 
   const maxSessionsUpdate = (normalized as Record<string, unknown>).maxSessions;
   if (maxSessionsUpdate !== undefined) {
@@ -1073,6 +1266,7 @@ export async function updateApiKeyPermissions(
   // ever swaps to a backend that allows multiple writers (sqljsAdapter /
   // nodeSqliteAdapter fall-back per v3.8.1 db driver cascade).
   let previousScopes: string[] = [];
+  let previousStatus: ReturnType<typeof readKeyStatus>;
   let changedRows = 0;
   if (scopesUpdate !== undefined) {
     updates.push("scopes = @scopes");
@@ -1087,20 +1281,22 @@ export async function updateApiKeyPermissions(
     db.exec("BEGIN IMMEDIATE");
     try {
       const prevRow = db
-        .prepare<{ scopes: string | null; allowed_connections: string | null }>(
-          "SELECT scopes, allowed_connections FROM api_keys WHERE id = ?"
+        .prepare<{ scopes: string | null; allowed_connections: string | null; source: string }>(
+          "SELECT scopes, allowed_connections, source FROM api_keys WHERE id = ?"
         )
         .get(id);
       if (!prevRow) {
         db.exec("ROLLBACK");
         return false;
       }
+      if (prevRow.source === SYSTEM_API_KEY_SOURCE) assertSystemApiKeyScopes(nextScopes);
       previousScopes = parseStringList(prevRow.scopes);
       const nextAllowedConnections =
         normalized.allowedConnections === undefined
           ? parseAllowedConnections(prevRow.allowed_connections)
           : normalized.allowedConnections;
       assertExclusiveLeaseKeyPolicy(nextScopes, nextAllowedConnections);
+      previousStatus = readKeyStatus(db, id);
       const upd = db
         .prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`)
         .run(params);
@@ -1128,6 +1324,7 @@ export async function updateApiKeyPermissions(
         return false;
       }
       assertExclusiveLeaseKeyPolicy(parseStringList(row.scopes), normalized.allowedConnections);
+      previousStatus = readKeyStatus(db, id);
       const upd = db
         .prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`)
         .run(params);
@@ -1142,6 +1339,7 @@ export async function updateApiKeyPermissions(
       throw err;
     }
   } else {
+    previousStatus = readKeyStatus(db, id);
     const upd = db.prepare(`UPDATE api_keys SET ${updates.join(", ")} WHERE id = @id`).run(params);
     changedRows = upd.changes ?? 0;
   }
@@ -1150,14 +1348,15 @@ export async function updateApiKeyPermissions(
 
   const { logAuditEvent } = await import("@/lib/compliance");
 
-  if (normalized.isBanned !== undefined) {
+  // The key editor sends both flags on every save, so only a real change is an event.
+  if (normalized.isBanned !== undefined && normalized.isBanned !== previousStatus.isBanned) {
     logAuditEvent({
       action: normalized.isBanned ? "apiKey.ban" : "apiKey.unban",
       target: id,
     });
   }
 
-  if (normalized.isActive !== undefined) {
+  if (normalized.isActive !== undefined && normalized.isActive !== previousStatus.isActive) {
     logAuditEvent({
       action: normalized.isActive ? "apiKey.activate" : "apiKey.deactivate",
       target: id,
@@ -1220,6 +1419,8 @@ export async function deleteApiKey(id: string) {
 
   db.prepare("DELETE FROM domain_budgets WHERE api_key_id = ?").run(id);
   db.prepare("DELETE FROM domain_cost_history WHERE api_key_id = ?").run(id);
+  deleteOverridesForKey(id);
+  sqliteBudgetCounterStore.deleteSubject("key", id);
   setNoLog(id, false);
 
   // Invalidate caches since a key was removed
@@ -1228,6 +1429,13 @@ export async function deleteApiKey(id: string) {
   await deleteRedisAuthCacheEntry(row?.key_hash);
 
   backupDbFile("pre-write");
+
+  const { logAuditEvent } = await import("@/lib/compliance");
+  logAuditEvent({
+    action: "apiKey.delete",
+    target: id,
+    details: { name: String(row?.name || "") },
+  });
   return true;
 }
 
@@ -1287,19 +1495,45 @@ export async function setApiKeyExpiry(id: string, expiresAt: string | null): Pro
  * effect within at most CACHE_TTL even without an explicit clear in the
  * caller.
  */
-export async function validateApiKey(key: string | null | undefined) {
-  if (!key || typeof key !== "string") return false;
+export async function validateApiKey(
+  key: string | null | undefined,
+  options: ApiKeyLookupOptions = {}
+) {
+  return (await getPresentedApiKeyStatus(key, options)) === "valid";
+}
 
-  if (isConfiguredEnvApiKey(key) || isSelfLoopBearer(key)) return true;
+type PresentedApiKeyStatus = "valid" | "invalid" | "system";
 
+/** Keep server credentials distinct from stale client keys in keyless mode. */
+export async function getPresentedApiKeyStatus(
+  key: string | null | undefined,
+  options: ApiKeyLookupOptions = {}
+): Promise<PresentedApiKeyStatus> {
+  if (!key || typeof key !== "string") return "invalid";
+  if (isSystemApiKeySecret(key)) return "system";
+  if (isConfiguredEnvApiKey(key) || isSelfLoopBearer(key)) return "valid";
+  if (isLaunchSessionToken(key)) {
+    return (await validateLaunchSessionKey(key, options)) ? "valid" : "invalid";
+  }
+
+  return validateApiKeyHash(await hashKey(key), options);
+}
+
+/** The lifecycle-gated lookup behind validateApiKey, by stored key hash. */
+async function validateApiKeyHash(
+  hashedKey: string,
+  options: ApiKeyLookupOptions = {}
+): Promise<PresentedApiKeyStatus> {
   const now = Date.now();
-  const hashedKey = await hashKey(key);
   const cacheKey = hashedKey;
 
-  const cached = _keyValidationCache.get(cacheKey);
+  const cached = options.bypassCache ? undefined : _keyValidationCache.get(cacheKey);
   if (cached && now - cached.timestamp < CACHE_TTL) {
-    return cached.valid;
+    return "valid";
   }
+
+  const unknownAt = options.bypassCache ? undefined : _unknownKeyCache.get(cacheKey);
+  if (unknownAt !== undefined && now - unknownAt < UNKNOWN_KEY_TTL) return "invalid";
 
   // A Redis hit never authorizes on its own (GHSA-66vh-35g3-78qv): eviction on regenerate/revoke
   // is best-effort and a late SET can resurrect an evicted entry, so the entry could keep a
@@ -1308,27 +1542,46 @@ export async function validateApiKey(key: string | null | undefined) {
 
   const db = getDbInstance() as ApiKeysDbLike;
   const stmt = getPreparedStatements(db);
-  const row = stmt.validateKey.get(key, hashedKey) as JsonRecord | undefined;
+  const row = lookupByKeyHash(db, stmt.validateKey, hashedKey);
 
-  if (!row) return false;
+  if (!row) {
+    if (!options.bypassCache) {
+      evictIfNeeded(_unknownKeyCache);
+      _unknownKeyCache.set(cacheKey, now);
+    }
+    return "invalid";
+  }
+
+  if (row.source === SYSTEM_API_KEY_SOURCE) return "system";
 
   const isBanned = parseIsBanned(row.is_banned ?? row.isBanned);
-  if (isBanned) return false;
+  if (isBanned) return "invalid";
 
   const isActive = parseIsActive(row.is_active ?? row.isActive);
-  if (!isActive) return false;
+  if (!isActive) return "invalid";
 
   const revokedAt = row.revoked_at ?? row.revokedAt;
-  if (typeof revokedAt === "string" && revokedAt.trim() !== "") return false;
+  if (typeof revokedAt === "string" && revokedAt.trim() !== "") return "invalid";
 
   const expiresAt = row.expires_at ?? row.expiresAt;
   if (typeof expiresAt === "string" && expiresAt.trim() !== "") {
     const expiresMs = Date.parse(expiresAt);
-    if (Number.isFinite(expiresMs) && expiresMs <= now) return false;
+    if (Number.isFinite(expiresMs) && expiresMs <= now) return "invalid";
+  }
+
+  if (options.bypassCache) {
+    // last_used_at is bookkeeping: a write lock held by another process must not fail
+    // a check whose reads succeeded (the Live WS heartbeat would close a valid client).
+    try {
+      markApiKeyUsed(db, row.id, now);
+    } catch {
+      // retried on the next lookup: the throttle entry is only set after a write
+    }
+    return "valid";
   }
 
   evictIfNeeded(_keyValidationCache);
-  _keyValidationCache.set(cacheKey, { valid: true, timestamp: now });
+  _keyValidationCache.set(cacheKey, { timestamp: now });
 
   if (isRedisAuthCacheEnabled()) {
     // Update Redis cache for fast validation
@@ -1357,98 +1610,247 @@ export async function validateApiKey(key: string | null | undefined) {
 
   markApiKeyUsed(db, row.id, now);
 
-  return true;
+  return "valid";
+}
+
+/** Stored key hash of a DB-backed parent key, or null when the row is gone. */
+function launchParentKeyHash(parentKeyId: string): string | null {
+  const db = getDbInstance() as ApiKeysDbLike;
+  getPreparedStatements(db);
+  const row = db.prepare<JsonRecord>("SELECT key_hash FROM api_keys WHERE id = ?").get(parentKeyId);
+  const hash = row?.key_hash;
+  return typeof hash === "string" && hash !== "" ? hash : null;
+}
+
+function configuredEnvApiKey(): string | null {
+  return process.env.OMNIROUTE_API_KEY || process.env.ROUTER_API_KEY || null;
+}
+
+/** Same parent secret as at mint: a regenerated key or changed env key kills the session. */
+function launchParentCredentialMatches(
+  session: { parentCredentialHash: string | null },
+  currentHash: string | null
+): boolean {
+  return Boolean(
+    currentHash &&
+    session.parentCredentialHash &&
+    timingSafeCompare(currentHash, session.parentCredentialHash)
+  );
+}
+
+/**
+ * The anonymous launch posture: REQUIRE_API_KEY off and NO credential surface at all (no API
+ * key, password, OIDC or INITIAL_PASSWORD), the same condition that opens `/v1/models` to
+ * loopback (`hasNoCredentialSurface`, catalogRequest.ts). Re-checked on every use, so creating
+ * a key or a password ends every anonymous session. Fails closed.
+ */
+export async function isLaunchAnonymousPostureOpen(): Promise<boolean> {
+  if (isRequireApiKeyEnabled()) return false;
+  if (process.env.INITIAL_PASSWORD) return false;
+  try {
+    if (getPresentableApiKeysCount() > 0) return false;
+    const [{ getSettings }, { hasConfiguredOidc, hasConfiguredPassword }] = await Promise.all([
+      import("./settings"),
+      import("@/shared/utils/credentialSurface"),
+    ]);
+    const settings = (await getSettings()) as Record<string, unknown>;
+    return !hasConfiguredPassword(settings) && !hasConfiguredOidc(settings);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * An `olx_` session is valid while the session itself is active AND its parent still is, with
+ * the same secret it was minted from: a revoked, expired, banned, deleted or regenerated parent
+ * key kills every session minted from it. An anonymous session (no parent) only lives in the
+ * anonymous posture (isLaunchAnonymousPostureOpen). The session row is read on every call (no
+ * cache), so a DELETE takes effect on the next request.
+ */
+async function validateLaunchSessionKey(
+  key: string,
+  options: ApiKeyLookupOptions
+): Promise<boolean> {
+  const session = resolveLaunchSessionToken(key);
+  if (!session) return false;
+  return (await resolveLaunchParent(session, options)) !== null;
+}
+
+/** The parent's stored key hash ("" marker for the env key / anonymous), or null if invalid. */
+async function resolveLaunchParent(
+  session: NonNullable<ReturnType<typeof resolveLaunchSessionToken>>,
+  options: ApiKeyLookupOptions
+): Promise<{ kind: "anonymous" } | { kind: "env" } | { kind: "key"; hash: string } | null> {
+  if (session.parentKeyId === null) {
+    return (await isLaunchAnonymousPostureOpen()) ? { kind: "anonymous" } : null;
+  }
+  if (session.parentKeyId === SYNTHETIC_ENV_API_KEY_ID) {
+    const envKey = configuredEnvApiKey();
+    const current = envKey ? launchParentCredentialFingerprint(envKey) : null;
+    return launchParentCredentialMatches(session, current) ? { kind: "env" } : null;
+  }
+  const parentHash = launchParentKeyHash(session.parentKeyId);
+  if (!launchParentCredentialMatches(session, parentHash)) return null;
+  return (await validateApiKeyHash(parentHash as string, options)) === "valid"
+    ? { kind: "key", hash: parentHash as string }
+    : null;
+}
+
+async function getLaunchSessionKeyMetadata(
+  key: string,
+  options: ApiKeyLookupOptions
+): Promise<ApiKeyMetadata | null> {
+  const session = resolveLaunchSessionToken(key);
+  if (!session) return null;
+  const parentRef = await resolveLaunchParent(session, options);
+  if (!parentRef) return null;
+  let parent: ApiKeyMetadata | null;
+  if (parentRef.kind === "anonymous") {
+    parent = { ...syntheticEnvKeyMetadata(), id: LAUNCH_ANONYMOUS_API_KEY_ID, name: "Launch" };
+  } else if (parentRef.kind === "env") {
+    parent = syntheticEnvKeyMetadata();
+  } else {
+    parent = await getApiKeyMetadataByHash(parentRef.hash, options);
+  }
+  return parent ? launchSessionMetadata(parent, session) : null;
 }
 
 /**
  * Get API key metadata with caching for performance
  */
 export async function getApiKeyMetadata(
-  key: string | null | undefined
+  key: string | null | undefined,
+  options: ApiKeyLookupOptions = {}
 ): Promise<ApiKeyMetadata | null> {
-  if (!key || typeof key !== "string") return null;
-
-  const now = Date.now();
+  if (!key || typeof key !== "string" || isSystemApiKeySecret(key)) return null;
 
   // persistent env-var key support (persistent passthrough keys) (#1350)
   if (isConfiguredEnvApiKey(key) || isSelfLoopBearer(key)) {
-    // ─── Env-key management-scope bypass ──────────────────────────────────
-    // The deployment-time env key (`OMNIROUTE_API_KEY` / `ROUTER_API_KEY`)
-    // is granted the "manage" scope unconditionally. This is intentional:
-    //
-    //   1. The env key never exists in the SQLite `api_keys` table, so the
-    //      DB-backed scopes column does not apply. We synthesize the
-    //      metadata record here.
-    //   2. The operator who set the env var is presumed to be the deployment
-    //      owner; rotating (or unsetting) the env var is the only way to
-    //      rotate this privilege. There is no UI to change it.
-    //   3. Management API access via the env key still passes through
-    //      `requireManagementAuth` → `hasManageScope`, so policy decisions
-    //      remain centralised in `src/server/authz/*`.
-    //   4. Requests authenticated by the env key are tagged with
-    //      `id: "env-key"` for downstream audit-log emitters, making it
-    //      possible to distinguish env-key activity from user-created keys
-    //      that happen to also hold "manage".
-    //
-    // DO NOT remove "manage" from this list — that would break the
-    // deployment-time bootstrap path that operators rely on for headless
-    // / CI / first-boot scenarios. If you need to disable env-key access,
-    // unset the env var instead.
-    return {
-      id: SYNTHETIC_ENV_API_KEY_ID,
-      name: "Environment Key",
-      machineId: "server-env",
-      modelAccessMode: "all",
-      allowedModels: [],
-      blockedModels: [],
-      allowedCombos: [ALL_COMBOS_ACCESS_RULE],
-      allowedConnections: [],
-      allowedQuotas: [],
-      noLog: false,
-      autoResolve: true,
-      isActive: true,
-      accessSchedule: null,
-      rateLimits: null,
-      maxRequestsPerDay: null,
-      maxRequestsPerMinute: null,
-      throttleDelayMs: null,
-      maxSessions: 0,
-      revokedAt: null,
-      expiresAt: null,
-      ipAllowlist: [],
-      isBanned: false,
-      keyHash: null,
-      scopes: ["manage"],
-      proxyId: null,
-      allowedEndpoints: [],
-      streamDefaultMode: "legacy",
-      codexServiceMode: "inherit",
-      cacheDefaultMode: "legacy",
-      disableNonPublicModels: false,
-      allowUsageCommand: false,
-      usageLimitEnabled: false,
-      dailyUsageLimitUsd: null,
-      weeklyUsageLimitUsd: null,
-      chaosModeEnabled: false,
-      compressionEnabled: true,
-      allowAutoCombos: true,
-      catalogScope: "all",
-      ...selfLoopKeyOverrides(key),
-    };
+    return { ...syntheticEnvKeyMetadata(), ...selfLoopKeyOverrides(key) };
   }
 
-  // Check cache first
-  const hashedKey = await hashKey(key);
-  const cached = _keyMetadataCache.get(hashedKey);
+  // `olx_` launch-session bearer: the parent key's metadata, narrowed (architecture 3.3).
+  if (isLaunchSessionToken(key)) return getLaunchSessionKeyMetadata(key, options);
+
+  return getApiKeyMetadataByHash(await hashKey(key), options);
+}
+
+/** Fresh policy for the exact key identity selected by an in-process binding. */
+export function getRequiredApiKeyMetadata(key: string, apiKeyId: string) {
+  if (
+    !isSystemApiKeySecret(key) &&
+    (isConfiguredEnvApiKey(key) || isSelfLoopBearer(key) || isLaunchSessionToken(key))
+  ) {
+    return getApiKeyMetadata(key, { bypassCache: true });
+  }
+  return getApiKeyMetadataByHash(opaqueTokenFingerprint(key), { bypassCache: true }, apiKeyId);
+}
+
+/**
+ * Pass as the resolver of a required-key binding owned by a server feature.
+ *
+ * @public
+ */
+export async function resolveSystemApiKey(apiKeyId: string) {
+  const db = getDbInstance() as ApiKeysDbLike;
+  const row = getPreparedStatements(db).getKeyById.get(apiKeyId);
+  if (row?.source !== SYSTEM_API_KEY_SOURCE) return null;
+  const apiKey = decryptApiKeySecret(row.key);
+  if (typeof apiKey !== "string" || !apiKey) return null;
+  const apiKeyInfo = await getRequiredApiKeyMetadata(apiKey, apiKeyId);
+  return apiKeyInfo?.id === apiKeyId ? { apiKey, apiKeyInfo } : null;
+}
+
+function syntheticEnvKeyMetadata(): ApiKeyMetadata {
+  // ─── Env-key management-scope bypass ──────────────────────────────────
+  // The deployment-time env key (`OMNIROUTE_API_KEY` / `ROUTER_API_KEY`)
+  // is granted the "manage" scope unconditionally. This is intentional:
+  //
+  //   1. The env key never exists in the SQLite `api_keys` table, so the
+  //      DB-backed scopes column does not apply. We synthesize the
+  //      metadata record here.
+  //   2. The operator who set the env var is presumed to be the deployment
+  //      owner; rotating (or unsetting) the env var is the only way to
+  //      rotate this privilege. There is no UI to change it.
+  //   3. Management API access via the env key still passes through
+  //      `requireManagementAuth` → `hasManageScope`, so policy decisions
+  //      remain centralised in `src/server/authz/*`.
+  //   4. Requests authenticated by the env key are tagged with
+  //      `id: "env-key"` for downstream audit-log emitters, making it
+  //      possible to distinguish env-key activity from user-created keys
+  //      that happen to also hold "manage".
+  //
+  // DO NOT remove "manage" from this list — that would break the
+  // deployment-time bootstrap path that operators rely on for headless
+  // / CI / first-boot scenarios. If you need to disable env-key access,
+  // unset the env var instead.
+  return {
+    id: SYNTHETIC_ENV_API_KEY_ID,
+    name: "Environment Key",
+    machineId: "server-env",
+    modelAccessMode: "all",
+    allowedModels: [],
+    blockedModels: [],
+    allowedCombos: [ALL_COMBOS_ACCESS_RULE],
+    allowedConnections: [],
+    preferredConnections: [],
+    allowedQuotas: [],
+    noLog: false,
+    autoResolve: true,
+    isActive: true,
+    accessSchedule: null,
+    rateLimits: null,
+    maxRequestsPerDay: null,
+    maxRequestsPerMinute: null,
+    throttleDelayMs: null,
+    maxSessions: 0,
+    revokedAt: null,
+    expiresAt: null,
+    ipAllowlist: [],
+    isBanned: false,
+    keyHash: null,
+    scopes: ["manage"],
+    proxyId: null,
+    allowedEndpoints: [],
+    streamDefaultMode: "legacy",
+    codexServiceMode: "inherit",
+    cacheDefaultMode: "legacy",
+    disableNonPublicModels: false,
+    allowUsageCommand: false,
+    usageLimitEnabled: false,
+    dailyUsageLimitUsd: null,
+    weeklyUsageLimitUsd: null,
+    fiveHourUsageLimitUsd: null,
+    chaosModeEnabled: false,
+    compressionEnabled: true,
+    compressionEngines: null,
+    allowAutoCombos: true,
+    allowCcDiscoveryAliases: true,
+    catalogScope: "all",
+    forcedModel: null,
+  };
+}
+
+/** The metadata lookup behind getApiKeyMetadata, by stored key hash. */
+async function getApiKeyMetadataByHash(
+  hashedKey: string,
+  options: ApiKeyLookupOptions = {},
+  requiredKeyId?: string
+): Promise<ApiKeyMetadata | null> {
+  const now = Date.now();
+  const cached = options.bypassCache ? undefined : _keyMetadataCache.get(hashedKey);
   if (cached && now - cached.timestamp < CACHE_TTL) {
     return cached.value;
   }
 
   const db = getDbInstance() as ApiKeysDbLike;
   const stmt = getPreparedStatements(db);
-  const row = stmt.getKeyMetadata.get(key, hashedKey);
+  const row = lookupByKeyHash(db, stmt.getKeyMetadata, hashedKey);
 
   if (!row) return null;
+  const systemKey = row.source === SYSTEM_API_KEY_SOURCE;
+  if (systemKey && (row.id !== requiredKeyId || parseStringList(row.scopes).length > 0))
+    return null;
 
   const record = toRecord(row) as ApiKeyRow;
   const metadataId = typeof record.id === "string" ? record.id : "";
@@ -1477,6 +1879,9 @@ export async function getApiKeyMetadata(
     allowedConnections: parseAllowedConnections(
       record.allowed_connections ?? record.allowedConnections
     ),
+    preferredConnections: parseAllowedConnections(
+      record.preferred_connections ?? record.preferredConnections
+    ),
     allowedQuotas: parseAllowedQuotas(
       (record as JsonRecord).allowed_quotas ?? (record as JsonRecord).allowedQuotas
     ),
@@ -1496,7 +1901,7 @@ export async function getApiKeyMetadata(
     ipAllowlist: parseStringList(record.ip_allowlist ?? (record as JsonRecord).ipAllowlist),
     scopes: parseStringList((record as JsonRecord).scopes),
     isBanned: parseIsBanned(record.is_banned ?? (record as JsonRecord).isBanned),
-    keyHash: (record.key_hash ?? (record as JsonRecord).keyHash) as string | null,
+    keyHash: systemKey ? null : ((record.key_hash ?? record.keyHash) as string | null),
     proxyId:
       typeof record.proxy_id === "string" && record.proxy_id.trim() !== "" ? record.proxy_id : null,
     allowedEndpoints: parseStringList(
@@ -1524,12 +1929,20 @@ export async function getApiKeyMetadata(
     compressionEnabled: parseCompressionEnabled(
       (record as JsonRecord).compression_enabled ?? (record as JsonRecord).compressionEnabled
     ),
+    compressionEngines: parseCompressionEngines(
+      record.compression_engines ?? record.compressionEngines
+    ),
     allowAutoCombos: parseAllowAutoCombos(
       (record as JsonRecord).allow_auto_combos ?? (record as JsonRecord).allowAutoCombos
+    ),
+    allowCcDiscoveryAliases: parseAllowCcDiscoveryAliases(
+      (record as JsonRecord).allow_cc_discovery_aliases ??
+        (record as JsonRecord).allowCcDiscoveryAliases
     ),
     catalogScope: parseCatalogScope(
       (record as JsonRecord).catalog_scope ?? (record as JsonRecord).catalogScope
     ),
+    forcedModel: parseForcedModel(record.forced_model ?? record.forcedModel),
     ...parseApiKeyUsageLimitFields(record as JsonRecord),
   };
 
@@ -1540,10 +1953,72 @@ export async function getApiKeyMetadata(
   setNoLog(metadata.id, metadata.noLog === true);
 
   // Cache the result
-  evictIfNeeded(_keyMetadataCache);
-  _keyMetadataCache.set(hashedKey, { value: metadata, timestamp: now });
+  if (!systemKey && !options.bypassCache) {
+    evictIfNeeded(_keyMetadataCache);
+    _keyMetadataCache.set(hashedKey, { value: metadata, timestamp: now });
+  }
 
   return metadata;
+}
+
+async function getModelPolicyMetadata(key: string, requiredKeyId?: string) {
+  if (!requiredKeyId) return getApiKeyMetadata(key);
+  const metadata = await getRequiredApiKeyMetadata(key, requiredKeyId);
+  return metadata?.id === requiredKeyId ? metadata : null;
+}
+
+const MODEL_ACCESS_LOOKUPS = {
+  getCandidates: getModelPermissionCandidates,
+  resolveAlias: resolveModelAlias,
+  getPublishedTarget: getPublishedModelLookupTarget,
+  findPublishedModel,
+  isPublishedModelHidden,
+  checkGroupAccess: checkKeyModelAccess,
+  // A node whose prefix shadows a built-in provider is routed to that provider,
+  // so its prefix form names a different model (cf. blockedModelForms, #12899).
+  getProviderNodePrefix: (providerId: string) => {
+    const prefix = getProviderNodePrefixSync(providerId);
+    return prefix && !isReservedProviderPrefix(prefix) ? prefix : null;
+  },
+  isDeniedUnderCanonicalProvider,
+};
+
+/**
+ * The isModelAllowedForKey decision from key metadata already loaded for the request
+ * (no raw key, no cache): for callers that hold the admitted key's apiKeyInfo.
+ */
+export async function isModelAllowedForKeyInfo(
+  keyInfo: Parameters<typeof evaluateModelAccess>[0],
+  modelId: string | null | undefined
+): Promise<boolean> {
+  const id = modelId ? stripNoThinkingAlias(modelId) : null;
+  if (!id) return false;
+  return (await evaluateModelAccess(keyInfo, { modelId: id }, MODEL_ACCESS_LOOKUPS)).allowed;
+}
+
+/**
+ * Whether the key's groups admit a model, apart from the key's own lists. A key whose groups
+ * carry no model rule passes. Any evaluation failure denies.
+ */
+export async function isModelAllowedByKeyGroups(
+  keyId: string | null | undefined,
+  modelId: string | null | undefined,
+  resolvedModelId?: string | null
+): Promise<boolean> {
+  if (!keyId) return true;
+  const target = modelId ? stripNoThinkingAlias(modelId) : null;
+  if (!target) return false;
+  try {
+    if (!keyHasGroupModelRules(keyId)) return true;
+    const { allowed } = await evaluateModelAccess(
+      { id: keyId, modelAccessMode: "all" },
+      { modelId: target, resolvedModelId },
+      MODEL_ACCESS_LOOKUPS
+    );
+    return allowed;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -1555,120 +2030,52 @@ export async function getApiKeyMetadata(
 export async function isModelAllowedForKey(
   key: string | null | undefined,
   modelId: string | null | undefined,
-  resolvedModelId?: string | null
+  resolvedModelId?: string | null,
+  scopedKeyId?: string
 ): Promise<boolean> {
   // If no key provided, allow (request may be using different auth method like JWT)
   // If no modelId provided, deny (invalid request)
   if (!key) return true;
   if (!modelId) return false;
+  // `no-think/<provider>/<model>` is stripped before the chat handler's key check, so
+  // judge it as the real model. The catalog then lists exactly the variants that dispatch.
+  modelId = stripNoThinkingAlias(modelId);
+  if (!modelId) return false;
 
+  const requiredKeyId = scopedKeyId ?? getRequiredApiKeyId();
   // Create cache key
   const cacheKey = resolvedModelId
     ? JSON.stringify([key, modelId, resolvedModelId])
     : `${key}:${modelId}`;
   const now = Date.now();
   const catalogGeneration = getModelCatalogCacheVersion();
-  const usesSettingDependentClaudeRouting =
-    isPotentialUnprefixedClaudeCodeModel(modelId) ||
-    (typeof resolvedModelId === "string" && isPotentialUnprefixedClaudeCodeModel(resolvedModelId));
+  const cacheable =
+    !requiredKeyId &&
+    !isPotentialUnprefixedClaudeCodeModel(modelId) &&
+    !(typeof resolvedModelId === "string" && isPotentialUnprefixedClaudeCodeModel(resolvedModelId));
 
   // Check permission cache
   const cached = getCachedModelPermission(cacheKey, now, catalogGeneration);
-  if (!usesSettingDependentClaudeRouting && cached !== undefined) {
+  if (cacheable && cached !== undefined) {
     return cached;
   }
 
-  const metadata = await getApiKeyMetadata(key);
-  // SECURITY: Key not found in database = deny access (invalid/non-existent key)
+  const metadata = await getModelPolicyMetadata(key, requiredKeyId);
   if (!metadata) return false;
 
-  const { modelAccessMode, allowedModels, blockedModels, disableNonPublicModels } = metadata;
-  // Preserve requested aliases for allow-list matching while applying resolved
-  // target candidates to deny rules and group access checks.
-  const modelPermissionCandidates = Array.from(
-    new Set([
-      ...(await getModelPermissionCandidates(modelId)),
-      ...(resolvedModelId ? await getModelPermissionCandidates(resolvedModelId) : []),
-    ])
+  const decision = await evaluateModelAccess(
+    metadata,
+    { modelId, resolvedModelId },
+    MODEL_ACCESS_LOOKUPS
   );
 
-  // Deny-list patterns win over any allow-list entry. This lets operators keep
-  // broad dynamic scopes like cc/* while excluding expensive families.
-  if (blockedModels?.some((pattern) => modelPatternMatches(pattern, modelPermissionCandidates))) {
-    return false;
-  }
-
-  // Check disableNonPublicModels flag
-  if (disableNonPublicModels) {
-    const effectiveModelId = resolvedModelId || resolveModelAlias(modelId) || modelId;
-    const publicationCandidates = resolvedModelId
-      ? await getModelPermissionCandidates(resolvedModelId)
-      : modelPermissionCandidates;
-
-    if (!hasClaudeCodeWildcardPermission(allowedModels, publicationCandidates)) {
-      const lookupTarget = await getPublishedModelLookupTarget(effectiveModelId);
-      const providerOrAlias = lookupTarget?.providerId || effectiveModelId.split("/")[0];
-      const shortModelId = lookupTarget?.modelId || effectiveModelId.split("/").slice(1).join("/");
-      if (!providerOrAlias || !shortModelId) return false;
-
-      const published = await findPublishedModel(providerOrAlias, shortModelId);
-      if (!published) return false;
-      const { providerId, publishedModelId } = published;
-
-      // An effort variant dispatches to its base model, so a deny rule on the
-      // base model must also deny the variant.
-      if (publishedModelId !== shortModelId && blockedModels?.length) {
-        const baseCandidates = await getModelPermissionCandidates(
-          `${providerId}/${publishedModelId}`
-        );
-        if (blockedModels.some((pattern) => modelPatternMatches(pattern, baseCandidates))) {
-          return false;
-        }
-      }
-
-      // A model hidden under the alias the client used stays hidden.
-      if (isPublishedModelHidden(providerId, providerOrAlias, publishedModelId)) return false;
-    }
-  }
-
-  // Only explicit allow-all permits an empty list; restricted + [] is deny-all.
-  // No early return here: group deny rules (checked below) must still apply to
-  // keys with an empty per-key allow-list (#8817 regression guard — groups only
-  // AND-deny, so restricted+[] stays deny-all).
-  // Support exact match and prefix match (e.g., "openai/*" allows all OpenAI models)
-  let allowed =
-    !allowedModels || allowedModels.length === 0
-      ? modelAccessMode !== "restricted"
-      : allowedModels.some((pattern) => modelPatternMatches(pattern, modelPermissionCandidates));
-
-  // Group rules must see the requested alias and the concrete target. An allowed
-  // alias cannot hide a resolved target denied by group policy.
-  if (metadata.id) {
-    for (const groupModelId of new Set([modelId, ...(resolvedModelId ? [resolvedModelId] : [])])) {
-      const hasGroupProviderPrefix = groupModelId.includes("/");
-      const groupProvider = hasGroupProviderPrefix ? groupModelId.split("/")[0] : undefined;
-      const groupModelTarget = hasGroupProviderPrefix
-        ? groupModelId.split("/").slice(1).join("/")
-        : groupModelId;
-      const targetOk = checkKeyModelAccess(metadata.id, groupModelTarget, groupProvider).allowed;
-      const fullOk = checkKeyModelAccess(metadata.id, groupModelId, groupProvider).allowed;
-      if (!targetOk || !fullOk) allowed = false;
-
-      if (
-        allowed &&
-        (await isDeniedUnderCanonicalProvider(metadata.id, groupProvider, groupModelTarget))
-      ) {
-        allowed = false;
-      }
-    }
-  }
-  // Cache the result
-  if (!usesSettingDependentClaudeRouting) {
+  // Preserve the cache boundary: early block/publication denials were never cached.
+  if (cacheable && decision.reason === "permissions") {
     evictModelPermissionCache();
-    setCachedModelPermission(cacheKey, allowed, now, catalogGeneration);
+    setCachedModelPermission(cacheKey, decision.allowed, now, catalogGeneration);
   }
 
-  return allowed;
+  return decision.allowed;
 }
 
 /**

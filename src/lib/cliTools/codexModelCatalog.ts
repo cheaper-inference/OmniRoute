@@ -1,0 +1,269 @@
+import { getCodexWireEfforts, readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
+import { GPT_6_3_ASTRA, isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import { resolveProviderId } from "@/shared/constants/providers";
+
+// Each listed entry carries a full system prompt (~60 KB with Codex 0.162), so the
+// picker is capped to keep the catalog file bounded on deployments with thousands of
+// models. Callers order their input so the models the user selected come first.
+export const MAX_LISTED_CATALOG_MODELS = 300;
+
+// Preferred fallback template: a plain shell-tool entry. Code-mode entries expose
+// tools that Codex rejects as "unsupported call" when a non-Codex model uses them.
+const DEFAULT_TEMPLATE_SLUG = "gpt-5.5";
+
+// Code-mode / responses-lite behavior only the Codex upstream understands.
+const CODE_MODE_OVERRIDES = {
+  tool_mode: null,
+  use_responses_lite: false,
+  multi_agent_version: null,
+  multi_agent_reasoning_effort: null,
+  experimental_supported_tools: [],
+};
+
+export type CodexCatalogEntry = Record<string, unknown> & {
+  slug: string;
+  priority?: number;
+  visibility?: string;
+};
+
+export type CodexModelCatalog = { models: CodexCatalogEntry[] };
+
+export type CatalogModelInput = string | CatalogListEntry | null;
+export type CodexContextWindowOverride = { model: string; tokens: number };
+
+const isValidEntry = (entry: unknown): entry is CodexCatalogEntry =>
+  !!entry &&
+  typeof entry === "object" &&
+  typeof (entry as { slug?: unknown }).slug === "string" &&
+  (entry as { slug: string }).slug !== "";
+
+const isCodeModeEntry = (entry: CodexCatalogEntry) =>
+  entry.tool_mode === "code_mode_only" || entry.use_responses_lite === true;
+
+const priorityOf = (entry: CodexCatalogEntry) =>
+  typeof entry.priority === "number" && Number.isFinite(entry.priority) ? entry.priority : Infinity;
+
+// gpt-5.5 if bundled, else the first plain listed entry, else the entry Codex itself
+// leads its picker with (lowest-priority listed), else the lowest-priority entry.
+const pickDefaultTemplate = (entries: CodexCatalogEntry[]): CodexCatalogEntry | null => {
+  const preferred = entries.find((e) => e.slug === DEFAULT_TEMPLATE_SLUG);
+  if (preferred) return preferred;
+  const byPriority = (a: CodexCatalogEntry, b: CodexCatalogEntry) => priorityOf(a) - priorityOf(b);
+  const listed = entries.filter((e) => e.visibility === "list").sort(byPriority);
+  const plain = listed.find((e) => !isCodeModeEntry(e));
+  if (plain) return plain;
+  if (listed.length) return listed[0];
+  return [...entries].sort(byPriority)[0] || null;
+};
+
+// Only `codex/…` (or one of its registry aliases, e.g. `cx/…`) reaches the real Codex
+// upstream; unprefixed ids (combos) and every other provider are non-Codex.
+const isCodexProviderModel = (id: string) => {
+  const slash = id.indexOf("/");
+  return slash > 0 && resolveProviderId(id.slice(0, slash)) === "codex";
+};
+
+const normalizeModel = (model: CatalogModelInput) => {
+  if (typeof model === "string") return { id: model.trim(), contextLength: null };
+  if (model && typeof model === "object" && typeof model.id === "string") {
+    const contextLength =
+      typeof model.context_length === "number" &&
+      Number.isFinite(model.context_length) &&
+      model.context_length > 0
+        ? model.context_length
+        : null;
+    return { id: model.id.trim(), contextLength };
+  }
+  return null;
+};
+
+function catalogTemplate(
+  id: string,
+  bySlug: ReadonlyMap<string, CodexCatalogEntry>,
+  fallback: CodexCatalogEntry
+) {
+  const slug = id.slice(id.lastIndexOf("/") + 1);
+  const isAstra = isAstraSlug(slug);
+  const match = bySlug.get(slug) ?? (isAstra ? bySlug.get(GPT_6_3_ASTRA) : undefined);
+  if (isAstra && (!isCodexProviderModel(id) || !match || match.supported_in_api === false))
+    return null;
+  return { entry: structuredClone(match ?? fallback), matched: !!match, isAstra };
+}
+
+function applyCatalogProfile(
+  choice: NonNullable<ReturnType<typeof catalogTemplate>>,
+  model: { id: string; contextLength: number | null },
+  raw: CatalogModelInput,
+  override?: CodexContextWindowOverride
+) {
+  const { entry, matched, isAstra } = choice;
+  if (!isAstra) return applyModelCapabilities(entry, matched, model.contextLength, override);
+  const source = typeof raw === "object" ? raw : null;
+  applyAstraEfforts(entry, source);
+  applyAstraSpeed(entry, source);
+  applyAstraContext(entry, source, model, override);
+}
+
+function applyAstraEfforts(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
+  const tiers = source?.capabilities?.effort_tiers;
+  const advertised = readCodexReasoningMetadata(entry).supportedThinkingEfforts ?? [];
+  const allowed = getCodexWireEfforts(advertised, GPT_6_3_ASTRA).filter(
+    (tier) => !Array.isArray(tiers) || tiers.includes(tier)
+  );
+  if (Array.isArray(entry.supported_reasoning_levels)) {
+    entry.supported_reasoning_levels = entry.supported_reasoning_levels.filter((level) =>
+      allowed.includes(typeof level === "string" ? level : level?.effort)
+    );
+  }
+}
+
+function applyAstraSpeed(entry: CodexCatalogEntry, source: CatalogListEntry | null) {
+  const fast =
+    (Array.isArray(source?.additional_speed_tiers) &&
+      source.additional_speed_tiers.includes("fast")) ||
+    (Array.isArray(source?.service_tiers) &&
+      source.service_tiers.some((tier) => tier?.id === "priority"));
+  if (!fast) {
+    entry.service_tiers = [];
+    entry.additional_speed_tiers = [];
+  }
+}
+
+function applyAstraContext(
+  entry: CodexCatalogEntry,
+  source: CatalogListEntry | null,
+  model: { id: string; contextLength: number | null },
+  contextWindowOverride?: CodexContextWindowOverride
+) {
+  const requested =
+    contextWindowOverride?.model === model.id ? contextWindowOverride.tokens : undefined;
+  const limits = [
+    entry.max_context_window,
+    model.contextLength,
+    source?.max_context_window,
+    requested,
+  ].filter((n): n is number => typeof n === "number" && Number.isSafeInteger(n) && n > 0);
+  if (limits.length) {
+    const max = Math.min(...limits);
+    entry.max_context_window = max;
+    entry.context_window = Math.min(
+      requested ?? (typeof entry.context_window === "number" ? entry.context_window : max),
+      requested ??
+        (typeof source?.context_window === "number" && source.context_window > 0
+          ? source.context_window
+          : max),
+      max
+    );
+  }
+}
+
+/**
+ * Build a Codex `model_catalog_json` document listing OmniRoute models.
+ *
+ * Each OmniRoute model clones the bundled entry whose slug matches the part after the
+ * last "/" (`cx/gpt-5.5` ← `gpt-5.5`), else a default template. Bundled entries are
+ * kept but hidden so Codex's internal slugs still resolve.
+ */
+export function buildCodexModelCatalog(
+  bundledCatalog: unknown,
+  models: CatalogModelInput[],
+  contextWindowOverride?: CodexContextWindowOverride
+): CodexModelCatalog {
+  const rawBundled = (bundledCatalog as { models?: unknown } | null)?.models;
+  const bundled = (Array.isArray(rawBundled) ? rawBundled : []).filter(isValidEntry);
+  const defaultTemplate = pickDefaultTemplate(bundled);
+  if (!defaultTemplate) return { models: [] };
+
+  const bySlug = new Map(bundled.map((e) => [e.slug, e]));
+  const listedEntries: CodexCatalogEntry[] = [];
+  const seen = new Set<string>();
+
+  for (const raw of Array.isArray(models) ? models : []) {
+    if (listedEntries.length >= MAX_LISTED_CATALOG_MODELS) break;
+    const model = normalizeModel(raw);
+    if (!model?.id || seen.has(model.id)) continue;
+    seen.add(model.id);
+
+    const choice = catalogTemplate(model.id, bySlug, defaultTemplate);
+    if (!choice) continue;
+    const { entry, matched } = choice;
+    entry.slug = model.id;
+    entry.display_name = model.id;
+    entry.description = matched
+      ? `${model.id} via OmniRoute`
+      : `${model.id} via OmniRoute (Codex profile: ${defaultTemplate.slug})`;
+    entry.visibility = "list";
+    entry.priority = listedEntries.length + 1;
+    // Retirement notices point at bare OpenAI slugs; an inherited upgrade would push
+    // the user off a working prefixed model.
+    entry.upgrade = null;
+    entry.availability_nux = null;
+
+    applyCatalogProfile(choice, model, raw, contextWindowOverride);
+
+    listedEntries.push(entry);
+  }
+
+  // Shift hidden entries past the OmniRoute block, keeping their relative order.
+  const offset = listedEntries.length + 1;
+  const hiddenBundled = bundled
+    .filter((e) => !seen.has(e.slug))
+    .map((e) => {
+      const priority =
+        typeof e.priority === "number" && Number.isFinite(e.priority) ? e.priority : 0;
+      return {
+        ...structuredClone(e),
+        visibility: "hide",
+        priority: offset + Math.max(0, priority),
+      };
+    });
+
+  return { models: [...listedEntries, ...hiddenBundled] };
+}
+
+function applyModelCapabilities(
+  entry: CodexCatalogEntry,
+  matched: boolean,
+  modelContextLength: number | null,
+  override?: CodexContextWindowOverride
+) {
+  // Use the plain shell toolset for non-Codex providers, including matched model names.
+  if (!isCodexProviderModel(entry.slug)) {
+    Object.assign(entry, structuredClone(CODE_MODE_OVERRIDES));
+  }
+  // Service tiers only apply to the matched bundled models.
+  if (!matched) {
+    entry.service_tiers = [];
+    entry.additional_speed_tiers = [];
+  }
+
+  const defaultWindow = matched ? null : modelContextLength;
+  const tokens = override?.model === entry.slug ? override.tokens : defaultWindow;
+  if (tokens === null) return;
+  entry.context_window = tokens;
+  entry.max_context_window = tokens;
+}
+
+type CatalogListEntry = {
+  id?: unknown;
+  type?: unknown;
+  context_length?: unknown;
+  context_window?: unknown;
+  max_context_window?: unknown;
+  capabilities?: { effort_tiers?: unknown };
+  additional_speed_tiers?: unknown;
+  service_tiers?: unknown;
+};
+
+export function readCatalogChatModels(body: { data?: unknown }): CatalogModelInput[] {
+  if (!Array.isArray(body?.data)) return [];
+  return (body.data as CatalogListEntry[])
+    .filter((m) => typeof m?.id === "string" && (!m.type || m.type === "chat"))
+    .map((m) =>
+      typeof m.id === "string" &&
+      isCodexProviderModel(m.id) &&
+      isAstraSlug(m.id.slice(m.id.lastIndexOf("/") + 1))
+        ? m
+        : { id: m.id, context_length: m.context_length }
+    );
+}

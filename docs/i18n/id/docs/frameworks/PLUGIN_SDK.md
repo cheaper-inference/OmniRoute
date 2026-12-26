@@ -29,16 +29,16 @@ export default definePlugin({
 
 ### `definePlugin(def: PluginDefinition): Plugin`
 
-Fungsi factory yang membuat objek Plugin dengan nilai default.
+Fungsi pabrik yang membuat objek Plugin dengan default.
 
 **Parameter:**
 
-- `name` (string, wajib) — Nama plugin dalam kebab-case
-- `priority` (number, opsional, default: 100) — Nilai yang lebih rendah dijalankan lebih dahulu
-- `enabled` (boolean, opsional, default: true) — Mulai dalam keadaan aktif?
-- `onRequest` (function, opsional) — Dijalankan sebelum handler chat
-- `onResponse` (function, opsional) — Dijalankan setelah handler chat
-- `onError` (function, opsional) — Dijalankan saat terjadi kesalahan pada handler
+- `name` (string, wajib) Nama plugin — dalam case kebab
+- `priority` (angka, opsional, default: 100) — Yang lebih rendah dijalankan terlebih dahulu
+- `enabled` (boolean, opsional, default: true) — Mulai diaktifkan?
+- `onRequest` (fungsi, opsional) — Berjalan sebelum pengendali obrolan
+- `onResponse` (fungsi, opsional) — Berjalan setelah pengendali obrolan
+- `onError` (fungsi, opsional) — Berjalan pada kesalahan pengendali
 
 ### `blockRequest(response?): BlockingHookResult`
 
@@ -46,8 +46,8 @@ Blokir permintaan dan secara opsional kembalikan respons khusus.
 
 ```ts
 onRequest: (ctx) => {
-  if (!ctx.headers["authorization"]) {
-    return blockRequest({ error: "Unauthorized", status: 401 });
+  if (!ctx.headers?.["x-client-team"]) {
+    return blockRequest({ error: "Missing x-client-team header", status: 400 });
   }
 };
 ```
@@ -62,6 +62,8 @@ onRequest: (ctx) => {
 };
 ```
 
+Hasil hook adalah patch dengan scope yang tetap. `stream` selalu menyimpan nilai permintaan yang diterima, sehingga hook tidak dapat mengalihkan panggilan antara streaming dan non-streaming. Sebuah hook yang mengubah `model` diperiksa lagi berdasarkan aturan model kunci API : model yang mungkin digunakan oleh kunci tersebut diterapkan, dan model yang mungkin tidak digunakan oleh kunci tersebut memblokir permintaan dengan label 403 `plugin_block` (baris log `plugin_body_patch_denied` mencatatnya). Permintaan tanpa kunci API, atau kunci tanpa aturan model, tidak dibatasi. Bidang pesan dan pengambilan sampel masih dapat diubah.
+
 ### `addMetadata(metadata): PluginResult`
 
 Lampirkan metadata ke konteks permintaan.
@@ -74,15 +76,18 @@ onRequest: (ctx) => {
 
 ## Konteks Plugin (`PluginContext`)
 
-| Bidang      | Tipe                      | Deskripsi                        |
-| ----------- | ------------------------- | -------------------------------- |
-| `requestId` | `string`                  | Pengidentifikasi unik permintaan |
-| `model`     | `string`                  | Nama model yang diminta          |
-| `provider`  | `string`                  | ID penyedia target               |
-| `body`      | `Record<string, unknown>` | Isi permintaan                   |
-| `headers`   | `Record<string, string>`  | Header permintaan                |
-| `metadata`  | `Record<string, unknown>` | Metadata yang dapat diubah       |
-| `timestamp` | `number`                  | Stempel waktu permintaan         |
+| Bidang       | Jenis                     | Keterangan                         |
+| ------------ | ------------------------- | ---------------------------------- |
+| `requestId`  | `string`                  | Pengidentifikasi permintaan unik   |
+| `model`      | `string`                  | Nama model yang diminta            |
+| `provider`   | `string`                  | Penyedia target ID                 |
+| `body`       | `Record<string, unknown>` | Permintaan tubuh                   |
+| `headers`    | `Record<string, string>`  | Header permintaan (lihat catatan)  |
+| `metadata`   | `Record<string, unknown>` | Metadata yang bisa berubah         |
+| `timestamp`  | `number`                  | Minta stempel waktu                |
+| `apiKeyInfo` | `object` (opsional)       | metadata kunci API (lihat catatan) |
+
+Konteksnya tidak pernah membawa kredensial klien: header `authorization`, `x-api-key`, `proxy-authorization` dan `cookie` dihapus (casing apa pun), dan `apiKeyInfo` menyimpan metadata kunci (seperti `id`, `name` dan `scopes`) tetapi tidak menyimpan nilai kunci atau sidik jarinya (`redactPluginContext()` di `src/lib/plugins/hooks.ts`). Ini berlaku untuk `onRequest`, `onResponse` dan `onError`.
 
 ## Manifes (`plugin.json`)
 
@@ -140,26 +145,35 @@ Atau sebagai nilai boolean sederhana (prioritas default 100):
 
 ## Sistem Izin
 
-Plugin berjalan dalam konteks VM yang terisolasi. Akses ke sumber daya eksternal memerlukan izin eksplisit:
+Secara default, plugin adalah** tidak dikotak pasir** . Setiap plugin aktif berjalan sebagai proses anak Node.js biasa yang terpisah (`loadPlugin()` di `src/lib/plugins/loader.ts`) di bawah pengguna sistem operasi yang sama dengan OmniRoute, tanpa konteks VM dan tanpa tanda izin Node.js. Kode plugin dapat menggunakan `node:fs`, `node:child_process`, `fetch` dan Node.js API lainnya : dapat membaca dan menulis file apa pun yang dapat dilakukan pengguna OmniRoute (termasuk direktori data), menjalankan program, dan menjangkau jaringan.
 
-| Izin         | Memberikan Akses                                             |
-| ------------ | ------------------------------------------------------------ |
-| `network`    | `fetch`, `AbortController`, `Headers`, `Request`, `Response` |
-| `file-read`  | `fs.readFile`, `fs.readdir`, `fs.stat`                       |
-| `file-write` | `fs.writeFile`, `fs.mkdir`, `fs.rm`                          |
-| `env`        | Proksi `process.env` hanya-baca                              |
-| `exec`       | `child_process.exec`, `child_process.execSync`               |
+`requires.permissions` manifes menerima `network`, `file-read`, `file-write`, `env` dan `exec`. Dengan pengaturan default hanya `env` yang memiliki efek saat runtime.
 
-Tanpa izin, global terkait sama sekali tidak tersedia di sandbox.
+### Model izin keikutsertaan (`PLUGIN_PERMISSION_MODEL_ENABLED`)
+
+Bendera fitur `PLUGIN_PERMISSION_MODEL_ENABLED` (kategori `security`,** mati secara default** ) memulai setiap proses plugin dengan [model izin Node.js](https://nodejs.org/api/permissions.html) (`--permission`, diterima oleh setiap baris Node.js yang didukung: 22.22 +, 24 dan 26). Bendera dibuat dari manifes oleh `buildPermissionModelArgs()` di `src/lib/plugins/permissionModel.ts`. Bendera dibaca ketika sebuah plugin diaktifkan, sehingga berlaku untuk plugin yang diaktifkan setelah perubahan; nonaktifkan dan aktifkan plugin yang sedang berjalan untuk menerapkannya.
+
+Direktori data plugin adalah `plugin-data/<plugin-name>` di sebelah root plugin (`~/.omniroute/plugin-data/<plugin-name>` secara default, `getPluginDataDir()`). Jika tandanya aktif, jalurnya diteruskan ke plugin sebagai `PLUGIN_DATA_DIR`.
+
+| Izin         | Tandai tidak aktif (default)                                                                                                                                                                                                           | Tandai                                                                                                                                                                                                                                             |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| (tidak ada)  | Hak istimewa penuh dari pengguna OmniRoute.                                                                                                                                                                                            | File hanya dibaca di dalam direktori plugin. Tidak ada penulisan file, tidak ada proses anak, tidak ada thread pekerja, tidak ada add-on asli, tidak ada WASI.                                                                                     |
+| `env`        | Proses plugin juga menerima `PORT`, `HOSTNAME`, `TZ` dan `TMPDIR`. Tanpanya, ia hanya menerima `PATH`, `HOME`, `USER`, `LANG`, `LC_ALL`, `NODE_ENV`, `PLUGIN_ENTRY` dan `PLUGIN_NAME` (ditambah `SystemRoot` dan `windir` di Windows). | Sama halnya dengan pengibaran bendera.                                                                                                                                                                                                             |
+| `file-read`  | Tidak ada (hanya deklarasi).                                                                                                                                                                                                           | Direktori data plugin juga dapat dibaca (dibuat jika tidak ada).                                                                                                                                                                                   |
+| `file-write` | Tidak ada (hanya deklarasi).                                                                                                                                                                                                           | Direktori data plugin menjadi dapat dibaca dan ditulis (`--allow-fs-write`). Tidak ada hal lain yang bisa ditulis.                                                                                                                                 |
+| `exec`       | Tidak ada (hanya deklarasi).                                                                                                                                                                                                           | Proses anak diperbolehkan (`--allow-child-process`). Node.js meneruskan tanda izin ke proses Node.js turunan melalui `NODE_OPTIONS`, tetapi program lain berjalan tanpa batasan, sehingga `exec` secara efektif menghilangkan batasan sistem file. |
+| `network`    | Tidak ada (hanya deklarasi).                                                                                                                                                                                                           | Tidak ada. Model izin Node.js tidak membatasi akses jaringan keluar, sehingga `network` tetap berupa deklarasi dan tidak pernah diterapkan.                                                                                                        |
+
+Mengaktifkan tanda akan merusak plugin yang membaca file di luar direktorinya sendiri (misalnya modul diselesaikan dari induk `node_modules`), menulis di mana saja kecuali direktori datanya, atau memunculkan proses tanpa mendeklarasikan `exec`. Bahkan dengan tanda pada plugin tetap mempertahankan akses jaringan dan berjalan sebagai pengguna OmniRoute, jadi instal hanya plugin yang sumbernya Anda percayai.
 
 ## Skema Konfigurasi
 
-Tentukan pengaturan yang dapat dikonfigurasi dalam `configSchema`:
+Tentukan pengaturan yang dapat dikonfigurasi di `configSchema`:
 
 ```json
 {
   "configSchema": {
-    "apiKey": { "type": "string", "description": "Kunci API eksternal" },
+    "apiKey": { "type": "string", "description": "External API key" },
     "maxRetries": { "type": "number", "min": 1, "max": 10, "default": 3 },
     "debug": { "type": "boolean", "default": false },
     "mode": { "type": "string", "enum": ["fast", "slow"], "default": "fast" }
@@ -167,11 +181,15 @@ Tentukan pengaturan yang dapat dikonfigurasi dalam `configSchema`:
 }
 ```
 
-Tipe bidang: `string`, `number`, `boolean`, `select`
+Jenis bidang: `string`, `number`, `boolean`, `select`
 
 Opsi bidang: `default`, `min`, `max`, `enum`, `description`
 
-Nilai konfigurasi disimpan secara persisten dalam basis data dan dapat diakses melalui halaman konfigurasi dasbor.
+Nilai konfigurasi disimpan dalam database dan dapat diakses melalui halaman konfigurasi dasbor.
+
+Plugin yang diinstal pada disk menerima konfigurasinya sendiri sebagai `ctx.config` di setiap hook: default `configSchema` ditimpa oleh nilai yang disimpan, dibaca pada waktu panggilan. `onResponse` disebut sebagai `(ctx, response)` dan `onError` sebagai `(ctx, error)`, dengan `error` direduksi menjadi `{ name, message }`; kedua nilai juga tersedia sebagai `ctx.response` dan `ctx.error`.
+
+Apa yang `onRequest` tulis ke `ctx.metadata`, dikembalikan atau tidak, dapat dilihat oleh `onResponse` dan `onError` dari permintaan klien yang sama, termasuk upaya failover yang melewati `onRequest`. Peristiwa penyelesaian aliran tidak membawa metadata: korelasikan dengan `requestId`.
 
 ## Event Bawaan
 
@@ -194,7 +212,7 @@ Nilai konfigurasi disimpan secara persisten dalam basis data dan dapat diakses m
 
 ## Contoh
 
-### Pencatat Permintaan
+### Minta Pencatat
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";
@@ -207,7 +225,7 @@ export default definePlugin({
 });
 ```
 
-### Pembatas Laju
+### Pembatas Nilai
 
 ```ts
 import { definePlugin, blockRequest } from "omniroute/plugins/sdk";
@@ -218,9 +236,9 @@ export default definePlugin({
   name: "rate-limiter",
   priority: 10,
   onRequest: async (ctx) => {
-    const key = ctx.headers["x-api-key"] || "anonymous";
+    const key = ctx.apiKeyInfo?.id || "anonymous";
     const now = Date.now();
-    const window = 60000; // 1 menit
+    const window = 60000; // 1 minute
     const maxRequests = 100;
 
     const timestamps = (requests.get(key) || []).filter((t) => t > now - window);
@@ -234,7 +252,7 @@ export default definePlugin({
 });
 ```
 
-### Transformator Respons
+### Transformator Respon
 
 ```ts
 import { definePlugin } from "omniroute/plugins/sdk";

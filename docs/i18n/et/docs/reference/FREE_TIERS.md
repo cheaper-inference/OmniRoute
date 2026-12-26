@@ -4,362 +4,501 @@
 
 ---
 
-> **Kasutajatele**: Otsid lihtsat juhendit? Vaata [Tasuta tasemete juhendit](../getting-started/FREE-TIERS-GUIDE.md) samm-sammult juhiste saamiseks tasuta AI saamiseks.
+> **Kasutajatele** : Kas otsite lihtsat juhendit? Tasuta AI hankimise samm-sammult juhised leiate tasuta [tasandite](../getting-started/FREE-TIERS-GUIDE.md) juhendist.
 
-> **Viimati uuritud:** 2026-06-17 — teenusepõhine veebiuuring (ametlikud dokumendid + viimase 7 päeva uudised, 50 agendi läbimine vastandliku kontrolliga), värskendades iga tasuta taseme kvooti + teenusetingimusi. **Osaline kordusaudit 2026-09-02** (`gemini`, `ollama-cloud`, `groq`, `nara`, `mistral` — vaata allpool olevat kuupäevaga märkust).
-> **Tõe allikas (kataloog):** `open-sse/config/freeModelCatalog.ts` (mudelipõhised eelarved, kogumist deduplitud). Allpool olevad märgi-eelarve numbrid pärinevad reaalajas veebiuuringutest ja on **ligikaudsed** — vaata [Metoodika ja hoiatused](#metoodika--hoiatused).
+> **Viimati auditeeritud:** 2026-11-23. Iga kvoodiga rida, iga lõpetatud pakkumine ja iga kaardivärav avati sel päeval uuesti teenusepakkuja enda lehel (`config/quality/free-catalog-evidence.json`). Varasemad läbimised: 2026-06-17 pakkujapõhine uuring ja 2026-09-02 osaline kordusaudit.** Tõe allikas (kataloog):** `open-sse/config/freeModelCatalog.ts` (MUDELIpõhised eelarved, basseinipõhised eelarved). Allolevad märgi-eelarve numbrid pärinevad reaalajas veebiuuringutest ja on** lähendamine** — vt [Metoodika ja hoiatused](#methodology--caveats).
 
-## TL;DR — kui palju tasuta järeldusi OmniRoute tegelikult koondab?
+## TL;DR — kui palju vaba järeldusi OmniRoute tegelikult koondab?
 
-| Mõõdik                                          | Märke kuus  | Tähendus                                                                                                                                                                                                                                                                                                                   |
-| ----------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumenteeritud korduv toetus (püsiv)**       | **~1.62B**  | Tasuta taseme **kogumid** (mudelipõhine kataloog), iga jagatud kogum loetud **üks kord**. Reaalajas allikas `/api/free-tier/summary` ja armatuurlaua tasuta taseme eelarve lehe taga. **Kasuta seda numbrit.**                                                                                                             |
-| **+ esimene kuu registreerimiskrediitidega**    | **~2.22B**  | Püsiv + ühekordsed registreerimiskrediidid (Z.AI 20M, DeepSeek 5M, …), deduplitud konto kohta. **Ainult esimene kuu** — ei kordu.                                                                                                                                                                                          |
-| **+ püsivalt tasuta, avaldatud piiranguta**     | _määramatu_ | `siliconflow`, `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `ollama-cloud` — reaalne korduv juurdepääs, piiratud kiiruse/samaaegsusega, **märgi piirangut pole, mida lugeda**. Loetletud, kunagi summeerimata (nende lugemine `RPM×24/7` on inflatsioon, mida me tagasi lükkame). |
-| **+ sissemaksega avamise tõuge**                | **+~24M**   | Ühekordne **$10** OpenRouteri täiendus tõstab selle tasuta kogumi 50-lt → 1000-le päringule päevas. Aruandlus eraldi, et see ei paisutaks kunagi püsivat numbrit.                                                                                                                                                          |
-| **+ piirkondliku identiteedi kontrolli taga**   | **+~6M**    | `modelscope` (Alibaba Cloudi sidumine + Mandri-Hiina tegeliku nime kinnitamine). Reaalne korduv kvoot, eksponeeritud kui `gatedRecurringTokens` / `gatedProviders` ja armatuurlaual. Kunagi ei summeerita pealkirjasse: +~6M piirkondliku identiteedi kontrolli taga.                                                      |
-| Teoreetiline lagi (kõik kiirusepiirangud, 24/7) | ~10B        | Iga teenusepakkuja kiirusepiirangu summa ekstrapoleerituna pidevale kasutusele. **Ei ole garantii** — ära seda pealkirjasta.                                                                                                                                                                                               |
+Need arvud kirjeldavad eraldi kolmanda osapoole kontosid ja sobilikkuse tingimusi kogu kataloogis. OmniRoute ei anna seda eelarvet: peate hankima vajalikud kontod või mandaadid, ühendama sobilikud pakkujad ja järgima nende piiranguid. Tegelik kasutatav võimsus võib olla väiksem, sealhulgas null uuel paigaldusel, millel pole sobilikku marsruuti. Pakkujad, millel on märge `tos: avoid` on vaikimisi automaatsest marsruutimisest välja jäetud.
 
-**Aus pealkiri:** _OmniRoute koondab **~1.62B dokumenteeritud tasuta märki kuus** (kuni ~2.22B teie esimesel kuul registreerimiskrediitidega) 35 tasuta taseme kogumi kaudu — pluss pikk saba püsivalt tasuta, piiranguteta teenusepakkujaid — ja RTK + Caveman tihendus (15–95% märgi kokkuhoid) laiendab seda veelgi._
+**Kontrollitud 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) pakub ühekordset 5-dollarist sooduskrediiti, mis nõuab makseviisi ja aegub 30 päeva pärast. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) avaldab project/model/tier kiiruspiirangud; see jääb kvantifitseeritud kuupealkirjast väljapoole.
 
-> **Miks see langes eelmiselt ~1,94 miljardilt.** 2026-06-17 värskendus on aususe korrektsioon, mitte kaotus: `gemini` on nüüd duplikaatidest puhastatud (oli paisutatud iga Flashi variandi eraldi lugemisega, 462M → 60M), `cloudflare-ai` korrigeeritud tegelikule 10k-neuroni/päevas (122M → 30M), `doubao` ümber klassifitseeritud ühekordseks registreerimiskrediidiks (mitte korduvaks) ja suletud tasemed eemaldatud (`chutes`/`phind`/`kluster` lõpetatud). Osaliselt kompenseeritud `llm7` (õige 5M/päevas → 150M) ja uute tasuta pakkujatega (Kilo, OpenCode Zen, Z.AI GLM-Flash).
+| Mõõdik                                          | Tokenid / kuus  | Tähendus                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dokumenteeritud korduv toetus (püsiv)**       | **~ 135M**      | Vaba aste** basseinid** (mudelite kataloog), arvestatakse iga jagatud kogum** üks kord** . `/api/free-tier/summary` reaalajas allikas ja armatuurlaua vaba taseme eelarve leht.** Kasutage seda numbrit.**                                                                                |
+| **+ esimene kuu registreerumiskrediidiga**      | **~ 266M**      | Püsivad + ühekordsed registreerumiskrediidid, dedupped konto kohta.** Ainult esimene kuu** — ei kordu.** Täna on see võrdne püsiva näitajaga:** kataloogis ei ole ühelgi registreerimiskrediidil avalikku märgisummat, seega seda ei lisata.                                              |
+| **+ püsivalt tasuta, avaldatud ülempiiri pole** | _mittemääratav_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — tõeline korduv juurdepääs, rate/concurrency-limited,** pole märki, mida lugeda** . Loetletud, mitte kunagi summeeritud (nende arvestamine `RPM×24/7` -ga on inflatsioon, mille me tagasi lükkame). |
+| **+ sissemakse-avamise võimendus**              | **+~ 24M**      | Ühekordne** 10 dollarit** OpenRouter top-up tõstab oma tasuta kogumit 50-lt → 1000- req/day. lt Eraldi teatatud, nii et see ei suurenda kunagi püsivat numbrit.                                                                                                                           |
+| **+ piirkondliku identiteedikontrolli taga**    | **+~ 12M**      | `modelscope` (Alibaba Cloud siduv + Mandri-Hiina pärisnime kinnitamine). Tegelik korduv kvoot, kuvatud kujul `gatedRecurringTokens` / `gatedProviders` ja armatuurlaual. Pole kunagi pealkirjas kokku võetud: +~ 12 miljonit piirkondliku identiteedi kontrollimise taga.                 |
+
+**Aus pealkiri:** _OmniRoute kataloogid**~ 135M tasuta märgid** kuu, mida saate tegelikult kasutada, 34 avaldatud kvoodiga basseinist, millele lisandub pikk saba püsivalt tasuta, ilma piiranguteta pakkujaid. RTK + Cavemani tihendamine (15–95% märgisääst) venitab seda veelgi._
+
+> _Ajaloolised märkmed. Allolevad joonised kirjeldavad tolleaegset kataloogi; need ei ole tänased numbrid._
 >
-> **Täiendavalt korrigeeritud ~1,37 miljardile versioonis v3.8.42:** `longcat` klassifitseeriti ümber 150M/kuus korduvast toetusest ühekordseks 10M registreerimiskrediidiks pärast tasuta eelvaate lõppemist. Sama aususe reegel – ühtegi pakkujat ei eemaldatud ekslikult.
+> **Miks see langes varasemalt 1,94 miljardilt?** 2026-06-17 värskendus on aususe parandus, mitte kahjum: `gemini` on nüüd basseinist eemaldatud (suurendati iga Flashi variandi eraldi loendamisega, 462M → 60M), `cloudflare-ai` on korrigeeritud selle tegelikule 10k-Neurons/day (122M → 30M), `doubao` kordusregistreerimine, aqf-recurring, aqf-recurring. väljalülitustasemed eemaldatud (`chutes`/`phind`/`kluster` tootmine lõpetatud). Osaliselt kompenseerivad `llm7` (õige 5M/day → 150M) ja uued tasuta pakkujad (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
-> **Uuendatud 2026-08-26 pärast Felo Webi pensionile saatmist:** Felo Web on välja jäetud, kuni selle GPL-ist tuletatud päritolu/litsentsimine on OOTEL; allikas teatas sel ajal 38 poolivõtmest. Pooli loend on reaalajas ja CI-ga piiratud (`check:docs-counts` nurjab ehituse, kui ülaltoodud numbrid erinevad `computeFreeModelTotals()`-ist).
+> **Täiendavalt parandatud 1,37 miljardile versioonis 3.8.42:** `longcat` liigitati pärast tasuta eelvaate lõppemist 150M/mo korduvast toetusest ümber ühekordseks 10 miljoniliseks registreerumiskrediidiks. Sama aususe reegel — ükski pakkuja ei langenud kogemata välja.
 >
-> **Uuesti auditeeritud 2026-09-02 pakkujate endi lehtede vastu** (allikad: `// evidence:` kommentaarid iga uuesti auditeeritud kirje kõrval failis `open-sse/config/freeModelCatalog.data.ts`): `gemini` ja `ollama-cloud` ei avalda enam tokenite arvu (Google eemaldas mudelipõhise tasuta tabeli 2025-12-23; Ollama tasuta plaan on "algaja kasutus krediit") ja on nüüd loetletud **piiramatutena**, neid ei summeerita kunagi (−80M); `groq` on viis **mudelipõhist** 200K-TPD piirangut (igaüks 6M, +15M) kolme eemaldatud ID-ga; `nara` on üks 7M/päevas ämber (+60M, 210M). `mistral`i 1B on nähtav ainult konto konsoolis – vt _Tõendiklassid_ jaotises Metoodika.
+> **Värskendatud 26.08.2026 pärast Felo Web pensionile jäämist:** Felo Web on välistatud, samas kui selle GPL-st tuletatud provenance/licensing jääb HOLD-le; allikas teatas sel ajal 38 basseinivõtmest.
 >
-> **Korrigeeritud 2026-09-03 (#11773):** `cerebras` klassifitseeriti ümber 30M/kuus korduvast toetusest (vana kaardita 1M tokenit/päevas prooviversioon) ühekordseks 5-dollariliseks registreerimiskrediidiks, mis nõuab makseviisi. Sama aususe reegel nagu LongCatil.
+> **Kordusauditeeritud 2026-09-02 pakkujate endi lehtede suhtes** (allikad: `// evidence:` kommentaarid iga uuesti auditeeritud kirje kõrval `open-sse/config/freeModelCatalog.data.ts`-s): `gemini` ja `ollama-cloud` ei avalda enam märki (Google eemaldas mudelipõhise tasuta tabeli 23.12.2025; Ollama tasuta plaan on "alguskasutuskrediit") ja on nüüd loetletud kui** korgita** , mitte kunagi summeeritud (− 80M); `groq` on viis** mudeli kohta** 200K-TPD ülempiirid (igaüks 6 miljonit, + 15 miljonit) koos kolme pensionile jäänud IDs ga; `nara` on üks 7M/day ämber (+ 60M, 210M). `mistral` 1B on nähtav ainult kontokonsoolis. — vt _Tõendusklassid_ jaotises Metoodika.
 >
-> **Pluss xKiro (2026-09-03):** uus `xkiro-free` pool (150M/kuus) lisab 35. korduva poolivõtme. Felo Web jääb välja jäetuks, kuni selle GPL-ist tuletatud päritolu/litsentsimine on OOTEL. Allikas teatab nüüd **35 korduvast poolivõtmest** ja **~1,62 miljardist püsivast** – reaalajas, CI-ga piiratud number (`check:docs-counts` nurjab ehituse, kui see erineb `computeFreeModelTotals()`-ist).
+> **Värskendatud 2026-11-09 (#19334):** `ollama-cloud` eemaldati tasuta kataloogist pärast seda, kui Ollama lõpetas oma tasuta taseme ja muutis kõik pilvemudelid üle jooksvalt tasumisele.
+>
+> **Parandatud 2026-09-03 (#11773):** `cerebras` liigitati ümber 30M/mo korduvast toetusest (vana ilma kaardita 1M tokens/day prooviversioon) ühekordseks 5 dollari suuruseks registreerumiskrediidiks, mis nõuab makseviisi. Sama aususe reegel nagu LongCat.
+>
+> **Plus xKiro (2026-09-03):** uus `xkiro-free` bassein (150M/mo) lisab 35. korduva basseini võtme. Felo Web jääb välja jäetud, samas kui selle GPL-ist tuletatud provenance/licensing jääb HOLD-sse. Sel ajal teatas allikas 34 kogumisvõtmest ja 1,62 miljardist žetoonist kuus (stabiilne).
 
-Suurimad **dokumenteeritud** panustajad: `mistral` 1.00B, `nara` 210M, `llm7` 150M, `xkiro` 150M, `groq` 30M (viis mudelipõhist piirangut), `cloudflare-ai` 30M, `api-airforce` 24M. (`longcat` on välja jäetud – selle 10M LongCat-2.0 toetus on ühekordne, KYC-ga piiratud registreerimiskrediit, mitte korduv igakuine eelarve.)
+Suurim** dokumenteeritud** panustajad tegelikule arvule tänapäeval: `groq` 24M (4 korki mudeli kohta), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7,5M. `api-airforce` ei loe enam: selle loetletud tasuta mudelid eemaldati kataloogist. Ka `longcat` ei lähe enam arvesse: selle LongCat-2.0 pakkumine on märgitud katkestatuks.
 
-> ⚠️ Teoreetiline lagi (~10B) on paisutatud ainult kiirusepiiranguga pakkujate poolt, kellel **puudub avaldatud tokenite piirang** (`tencent`, `siliconflow`, `nvidia`, `baidu`, `glm-cn`, `sparkdesk`), kelle näitajad oleksid `RPM/TPM × 24/7 × 30d` – teoreetiline maksimum, mida ükski konto ei suuda säilitada. Need on **välja jäetud** kaitstavast numbrist (näidatud "püsivalt tasuta, piiranguta" real). See on sama inflatsioon, mis muudab konkurentide mitme miljardi suurused väited ebausaldusväärseks.
+## Parandus, november 2026
+
+Kuni selle väljalaskeni ütles see leht ja README 1,62 miljardit tasuta žetoonit kuus. See oli vale. Neli basseini sisaldasid 93% sellest ja kõik neli olid teenusepakkuja juures muutunud, samas kui meie kataloog jäi samaks. Tegelik arv täna on ~ 135 miljonit tasuta žetoonit kuus. Tabelis on iga teenusepakkuja juures muutunud teave selle kõrvale, mis meil valesti läks.
+
+| Mis teenusepakkuja juures muutus (kuupäev, allikas)                                                                                                 | Mis meil valesti läks (mis, mis ajast)                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Mistral: tasuta režiim ei sisalda enam juurdepääsu API (docs.mistral.ai, loe 18.11.2026)                                                            | Lugesime 2026-09-02 konsooli näidu põhjal 1 miljard märki kuus ja ei kontrollinud seda enam kunagi |
+| Nara: tasuta plaanis pole ühtegi mudelit (pakkuja `router.bynara.id/api/plans`, loe 18.11.2026)                                                     | Lugesime 210 miljonit žetoonit kuus                                                                |
+| xKiro: 500 000 märki päevas konto kohta (xkiro.com, loe 18.11.2026)                                                                                 | Kataloogi jäid 30 mudelit IDs, mida enam ei eksisteeri                                             |
+| LLM7: piirangute leht on kadunud ja ükski ametlik leht ei avalda tasuta kvooti (2026-11-23)                                                         | Ilma dateeritud tõenditeta loendasime 150 miljonit märki kuus                                      |
+| Groq: üks tasuta basseini mudel jäi pensionile (2026-09-14)                                                                                         | Bassein säilitas oma vana suuruse                                                                  |
+| AgentRouter: teenusepakkuja loetleb 25-dollarise sisseregistreerimise krediiti päevas ja 50-dollarise kutsega registreerumise eest (loe 23.11.2026) | Loetlesime 200-dollarise registreerumiskrediidi                                                    |
+| Predibase: toode lõppes                                                                                                                             | Lugesime selle registreerumiskrediiti ikkagi esimesel kuul                                         |
+| (mitte ühtegi)                                                                                                                                      | 16 pakkujat säilitasid pärast pakkumise lõppemist tasuta pakkumise lipu                            |
+| (mitte ühtegi)                                                                                                                                      | README lubas kordusauditi teha iga kahe nädala tagant. Viimane enne seda oli 2026-09-02            |
+| (mitte ühtegi)                                                                                                                                      | Dokumendikontroll lubas 0,05B triivi ja ei suutnud lugeda miljonites arve                          |
+
+Ühe kvoodi liitmine rea kohta suurendab iga kataloogi, sealhulgas meie oma. README tähistab rea summeeritud joonist tärniga ja selgitab mõlemat joonist oma joonealuses märkuses.
+
+## Mis loeb
+
+Rida läheb vabade arvude hulka, kui see kõik kehtib:
+
+- Kvoot kordub ja avaldatakse teenusepakkuja enda lehel koos dateeritud tõenditega kataloogi rea kõrval.
+- Üks konto pakkuja kohta. Mitte midagi, mis vajaks makset, kaarti, deposiiti või isikutšekki (KYC). Kvoot, mille registreerimiseks on vaja telefoninumbrit, Telegram või Discord on loetletud eraldi kui "sotsiaalse registreerumisega", mitte kunagi tegelikus numbris.
+- Ükski pakkuja ei märgistanud `tos: "avoid"`, vaid ainult pakkuja ametlik API.
+- Ühekordse registreerumise krediiti arvestatakse ainult esimese kuu arvus ja ainult siis, kui kaarti ei küsita. Omaette tõuge on ühekordne sissemakse, mis tõstab kvooti. Pakkumised ei lähe kunagi tegelikkuses arvesse.
+- Otsingu-, kõne- ja meediateenuse pakkujad jäävad juurdepääsu tüübi ja iga märgilise arvu järgi tähelepanuta. Nad saavad sellel lehel oma loendused oma ühikutes (tulemused, märgid, pildid), kui need lisab; neid ei lisata kunagi üksteisele ega muudeta märkideks.
+
+Mida iga avalik arv tähendab:
+
+- **Tasuta juurdepääsuga pakkujad** (78 täna: 75 API võtmega, 1 ilma võtmeta, 2 tööriistakonto kaudu): pakkujad, kellel on vähemalt üks kataloogirida, mis annab selleni jõudmise järgi tasuta juurdepääsu.
+- **Vaba juurdepääsuga kataloogi read** (täna 214): üks rida pakkuja ja mudeli kohta.
+- **Avaldatud kvoodiga basseinid** (täna 12): tegeliku arvu taga olevad jagatud kvoodid, millest igaüks loetakse üks kord.
+- **Erilised tasuta mudelid** (täna 185): mudeli ID järgi rühmitatud read.
+- **Tasuta pakkumisega märgistatud** (täna 140 + ): kõik pakkujad, kelle registrikirjes on `hasFree`, sealhulgas otsingu-, kõne- ja meediateenuse pakkujad, prooviversioonid ja registreerumiskrediidid.
+
+Iga loend on kataloogitud, mitte testitud kõne kohta: seal on kirjas, mida kataloog loetleb, mitte seda, et iga marsruut vastab praegu.
+
+## Kuidas me loeme
+
+Kolm joonist pärinevad samast kataloogist, auditeeritud 23.11.2026:
+
+- **Tegelik arv, ~ 135 miljonit tasuta märki kuus.** Iga jagatud kvooti arvestatakse üks kord, seega viis ühe päevaraha taga olevat mudelit on üks toetus. Seda saab tegelikult kasutada iga teenusepakkuja üks konto. Registreerumiskrediidid ei lisa sellele täna midagi.
+- **Suur kuju, ~ 11.8B, summeeritakse ridade kaupa** , lõppenud pakkumised sisalduvad. Nii loevad teised kataloogid. Peaaegu kõik see on ajalugu: 94,2% pakkumistest, mida enam ei eksisteeri. README tähistab seda arvu tärniga. Selle joonealuses märkuses on rida-summa silt, tegelik arv ja link sellele jaotisele.
+- **Reaalajas kataloog, ~ 680M reaalajas rea kohta** : sama rida-realt summa ilma lõppenud pakkumisteta.
+
+Ridade kaupa meetod (`row-sum-v1`) järgib nelja reeglit:
+
+1. Iga loetletud rida lisatakse sellisena, nagu see on, ilma ühte kogumit jagavaid ridu liitmata.
+2. Lisatakse ainult žetoonides avaldatud kvoodid. Taotlustes, ainepunktides või neuronites avaldatud kvoot loetakse nulliks (`FREE_QUOTA_UNIT` in `open-sse/config/freeModelCatalog.ts`).
+3. Registreerumiskrediidid, sissemaksete suurendamised ja välja lülitatud read (`enabled: false`) jäetakse välja.
+4. Suur arv lisab lõppenud pakkumiste pearaamatu (`open-sse/config/freeModelCatalog.retired.data.ts`) iga loetletud rea viimasele kvoodile. Sellesse sisestatakse ainult read, mis on pärast `RETIRED_LEDGER_SINCE` kasutusest kõrvaldatud, ja iga rida langeb välja 12 kuud pärast selle lõppemist.
+
+Kui ridade kaupa loendamine lakkab olemast või hooldaja nii otsustab, lahkub suur kuju igalt lehelt ja alles jääb vaid tegelik näitaja.
+
+## Eemaldatud / tasuta tase puudub
+
+Pakkujad, kelle tasuta pakkumine lõppes või kelle kinnitust ei saanud kinnitada. Nad jäävad registrisse `hasFree: false` (või on tasuta kataloogist välja jäetud) ja neid ei arvestata kunagi ühegi tasuta arvu hulka. See ei ole OmniRoute nõudmisel eemaldatud pakkujate loend (`docs/reference/REMOVED_PROVIDERS.md`).
+
+| Pakkuja                  | Alates     | Miks                                                                                      | Allikas                                             |
+| ------------------------ | ---------- | ----------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `logfare`                | 2026-12-17 | Ettevõte suleti (koht ja API tume); teenusepakkuja on täielikult eemaldatud               | logfare.ai                                          |
+| `mistral`                | 2026-11-23 | Tasuta režiim ei sisalda enam API juurdepääsu                                             | docs.mistral.ai (kasutuspiirangud)                  |
+| `nara`                   | 2026-11-23 | Tasuta plaanis pole ühtegi mudelit                                                        | `router.bynara.id/api/plans`                        |
+| `llm7`                   | 2026-11-23 | Ükski ametlik leht ei avalda tasuta kvooti                                                | pakkuja sait                                        |
+| `navy`                   | 2026-11-23 | Ametlikel lehtedel ei õnnestunud ühtegi tasuta kvooti kinnitada                           | api.merevägi                                        |
+| `bluesminds`             | 2026-11-23 | Kasutamiseks on vaja teenusepakkujalt ostetud krediiti                                    | `api.bluesminds.com/api/status`                     |
+| `arcee-ai`               | 2026-11-23 | Ainult tasuline hind                                                                      | docs.arcee.ai (hinnakujundus)                       |
+| `huggingface`            | 2026-11-23 | Tasuta kontodel tuleb krediiti osta või PRO versioonile üle minna                         | huggingface.co (järelduste pakkujate hinnakujundus) |
+| `huggingchat`            | 2026-11-23 | Kallistava näo järeldamiseks on vaja ostetud krediite või PRO                             | huggingface.co (järelduste pakkujate hinnakujundus) |
+| `ainative`               | 2026-11-23 | Hobbyisti plaan makstakse pärast 3-päevast prooviperioodi                                 | pakkuja hinnakujunduse leht                         |
+| `stepfun`                | 2026-11-23 | Ainult kasutuseest tasuline hind                                                          | pakkuja hinnakujunduse leht                         |
+| `predibase`              | 2026-11-23 | Toode on lõpetatud                                                                        | predibase.com                                       |
+| `poolside`               | 2026-10-31 | Otsene järeldus lülitatakse välja                                                         | platform.poolside.ai                                |
+| `amazon-q`               | 2026-05-15 | Uusi tasuta tasemega registreerumisi pole                                                 | pakkuja leht                                        |
+| `chat-oripe`             | 2026-11-23 | API host vastab HTTP 530                                                                  | API peremees                                        |
+| `naga-ai`                | 2026-11-23 | Naga.ac pakkuja duplikaat                                                                 | api.naga.ac                                         |
+| `dxnt`                   | 2026-11-23 | Registreerumisboonus on olemas, kuid ükski mudel seda ei aktsepteeri                      | dxnt.com                                            |
+| `ollama-cloud`           | 2026-11-09 | Pilvemudelid on tasulised märgi eest või kaetud tasuliste plaanidega                      | ollama.com (#19334)                                 |
+| `chutes`                 | 2026-03    | Tasuta tase lõppes                                                                        | pakkuja leht                                        |
+| `phind`                  | 2026-01    | Ettevõte suleti                                                                           | pakkuja leht                                        |
+| `kluster`                | 2026-06-09 | Päikeseloojang (kolis MITO)                                                               | pakkuja leht                                        |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo tasuta tühistatud; Nemotroni pakkumine lõppes 2026-06 (uuesti kinnitatud 2026-06-18) | pakkuja leht                                        |
+| `aimlapi`                | 2026-06-18 | Tasuta tase peatatud                                                                      | pakkuja leht                                        |
+| `yi`                     | 2026-06-18 | Yi-Light on pensionil, makstakse jooksvalt                                                | pakkuja leht                                        |
+| `featherless-ai`         | 2026-06    | Praegust tasuta taset pole                                                                | pakkuja leht                                        |
+| `chipotle`               | 2026-09-15 | Selle taga olev vestlusvidin vastab 404 igal marsruudil (#13131, #4037)                   | amelia.chipotle.com                                 |
+
+`iflytek` / `sparkdesk` jätke loendisse koos tingimustega hoiatusmärkusega: Spark Lite on tasuta, kuid ToS piirab puhverserveri ja relee kasutamist.
 
 ---
 
-## 2026-06-17 värskendus – mis muutus alates 2026-06-05
+## 2026-06-17 värskenda —, mis on muutunud alates 2026-06-05
 
-50-agendiline veebiuuringu läbimine (ametlikud dokumendid + viimase 7 päeva uudised, vastupidiselt kontrollitud) värskendas kogu kataloogi. Esiletõstmised:
+50 agendi veebiuuringute pass (ametlikud docs + last-7-days uudised, võistlevalt kinnitatud) värskendas kogu kataloogi. Tähtsündmused:
 
-- **Eemaldatud / tasuta taset pole (2026):** `chutes` (tasuta tase lõppes 2026-03), `phind` (ettevõte suleti 2026-01), `kluster` (lõpetati 2026-06-09 → MITO), `gitlawb` + `gitlawb-gmi` (MiMo tasuta tase tühistati 2026-05-24, Nemotroni kampaania lõppes 2026-06 – uuesti kontrollitud 2026-06-18), `aimlapi` (tasuta tase peatatud – uuesti kontrollitud 2026-06-18), `yi` (Yi-Light eemaldati, tasu vastavalt kasutusele – uuesti kontrollitud 2026-06-18), `featherless-ai` (praegu tasuta taset pole), `chipotle` (Chipotle'i "Pepper AI" – tagurpidi projekteeritud `amelia.chipotle.com` Amelia vestlusvidin, millega pakkuja rääkis, annab nüüd igal marsruudil, sealhulgas juurmarsruudil, 404 vea; dekomissioneeritud/teisaldatud taustaprogramm, kinnitatud 2026-09-15 – täielikult kataloogist eemaldatud, #13131/#4037). `iflytek` / `sparkdesk` jäävad nimekirja, kuid neil on kasutustingimuste hoiatus (Spark Lite on tasuta; kasutustingimused piiravad puhverserveri/relee kasutamist).
-- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` suleti 2026-06-01 ja `2.5 Pro` lahkus tasuta tasemest (2026-04); tasuta tase on nüüd **ainult Flash-perekond** (2.5/3/3.1/3.5 Flash + Gemma). Kataloog **koondab** nüüd Flashi perekonna (oli ülespuhutud, lugedes iga varianti eraldi: 462M → 60M).
-- **Parandatud numbrid:** `cloudflare-ai` 122M → **30M** (tegelik 10k-neuroni/päevas), `doubao` ümber klassifitseeritud ühekordseks registreerimiskrediidiks (mitte korduv), `llm7` 4M → **150M** (dokumenteeritud 5M tokenit/päevas), `together` "-Free" lõpp-punktid lõpetati → 25-dollarine registreerimiskrediit eemaldati samuti (nõuab minimaalselt 5-dollarist ostu, tasuta prooviperioodi pole), `longcat` eelvaade lõppes + Flashi mudelid eemaldati → **LongCat-2.0** ainult, ümber klassifitseeritud ühekordseks **10M**-tokeni registreerimiskrediidiks (KYC-ga piiratud, mitte korduv).
-- **Avastatud uued tasuta pakkujad:** ⭐ **Kilo Code** (`kilo-gateway` — pöörlev "Auto Free" komplekt: NVIDIA Nemotron 3 perekond, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — 6 pöörlevat tasuta kodeerimismudelit), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash püsivalt tasuta + 20M registreerimisboonus) ja `arcee-ai` Trinity Large Preview.
-- **Uued ausad tasemed** (vt metoodikat): _püsivalt tasuta, kuid piiramatu_ kategooria (tegelik korduv juurdepääs, tokeni piirangut pole) ja _deposiidi avamise boost_ (OpenRouter 10 $ → +24M/kuus), mõlemad esitatakse **eraldi**, et need ei paisutaks pealkirja.
+- **Eemaldatud / tasuta tase puudub:** kolis [oma sektsiooni](#removed--no-free-tier).
+- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` suleti 2026-06-01 ja `2.5 Pro` lahkus vabast tasemest (2026-04); tasuta tase on nüüd** Ainult Flash-perekond** (2.5/3/3.1/3.5 Flash + Gemma). Kataloog nüüd** basseinid** Flash-perekond (täiendati iga variandi eraldi loendamisega: 462M → 60M).
+- **Parandatud numbrid:** `cloudflare-ai` 122M →** 30 miljonit** (päris 10k-Neurons/day), `doubao` liigitati ümber ühekordseks registreerumiskrediidiks (mitte korduvaks), `llm7` 4M →** 150 miljonit** (dokumenteeritud 5M tokens/day), `together` "-Free" lõpp-punktid lõpetati → 25 $ registreerumiskrediit eemaldati samuti (nõuab minimaalset 5 $ ostmist, tasuta prooviversiooni pole), `longcat` Eelvaade lõppes + Flash mudelid →**LongCat-2.0** ainult, ümber liigitatud ühekordseks** 10 miljonit**-token registreerumiskrediit (KYC-ga piiratud, mitte korduv).
+- **Basseiniäärse otsejärelduse lõpp (kinnitatud 2026-10-20):** [ametlik platvorm](https://platform.poolside.ai/) teatab väljalülitumisest** 2026-10-31** ja suunab kasutajad Hugging Face'ist oma mudeleid ise hostimiseks alla laadima. Otsene `poolside` pakkuja kannab seda hoiatust. Käsitsi kureeritud tasuta kataloogis pole otseseid basseiniäärseid kirjeid; selle Poolside-nimelised kirjed kuuluvad `kilo-gateway`. See teadaanne ei kinnita Kilo, Cline, NVIDIA või muude lüüside pakutavate mudelite saadavust, mistõttu neid kirjeid selle alusel ei kõrvaldata.
+- **Avastati uued tasuta pakkujad:** ⭐** Kilo kood** (`kilo-gateway` — pöörlev "Auto Free" komplekt: NVIDIA Nemotron 3 perekond, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode Zen** (`opencode-zen` — 10 pöörlevat vaba kodeerimismudelit, värskendatud 2026-10-20), ⭐** Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash püsivalt tasuta + 20M registreerumisboonus) ja `arcee-ai` Trinity Large eelvaade.
+- **Uued ausad tasemed** (vt metoodika): _püsivalt tasuta, kuid ilma piiranguta_ kategooria (tõeline korduv juurdepääs, ei loeta lubade piirangut) ja _deposiidi avamise võimendus_ (OpenRouter $ 10 → +24M/mo), mõlemad ilmusid** eraldi** nii et nad ei paisuta kunagi pealkirja.
 
-> Üksikasjalik pakkuja-põhine tabel allpool on **2026-06-05 hetktõmmis**; ülaltoodud erinevused asendavad selle. Reaalajas, kanooniline allikas on mudelipõhine kataloog `open-sse/config/freeModelCatalog.ts`.
-
----
-
-## Kaks režiimi – lugemine vs otsustamine
-
-OmniRoute vastab küsimusele "kas see on tasuta?" kahe režiimi kaudu, mis loevad tahtlikult erinevaid allikaid:
-
-| Režiim                  | Tõe allikas                                                                                                                                                                    | Esitab                                                                                                                      |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| **Lugemine / kuvamine** | Lahendatud kataloog — tarnitud baasjoon, millele on lisatud Radari voog (`getRadarCatalog`)                                                                                    | Tasuta taseme kogusummad, eelarvekaart, armatuurlauad                                                                       |
-| **Otsustamine**         | Ainult tarnitud kataloog (`FREE_MODEL_BUDGETS` failis `open-sse/config/freeModelCatalog.data.ts`) pluss kohalikud heuristikad (`:free` sufiks, nullhinnad, `grantsFreeAccess`) | Iga `src/shared/utils/freeModels.ts` tarbija: mudeli import, `auto/*` marsruutimine, `GET /v1/models` ja brauseri eelvaated |
-
-Lugemine võib paraneda, kui voog on saadaval. Otsustamine jääb väljalaske artefaktile, nii et vastus on brauseris ja serveris identne, võrguühenduseta reprodutseeritav ja testitav ilma andmebaasita. Kui brauseri eelvaade loeks ühte allikat, samal ajal kui serveri import loeks teist, tekiks eelvaade, mis ei ühti sellega, mis juhtub klõpsamisel – jagamine on tahtlikult säilitatud.
-
-## Metoodika ja mööndused
-
-- Arvud on **ülempiiri hinnangud**, mis põhinevad iga teenusepakkuja dokumenteeritud tasuta paketi piirangutel seisuga **2026-06-17** ning on kogutud veebiuuringuga. Tasuta paketid muutuvad pidevalt — kontrollige arvud enne nendele tuginemist uuesti üle.
-- **Mida kirje tegelikult kinnitab.** Ühelgi kirjel pole reapõhist usaldusväärsuse hinnangut ja ka API ei väljasta seda — käsitlege iga ülaltoodud arvu sama, täpsustamata kvaliteediga hinnanguna. Kaks fakti on erinevad, sest need on käsitsi koostatud, mitte tuletatud: 44 kirjel on sõltumatult dokumenteeritud kindel peatamispiir (neist 39 on xKiro read, millel kõigil on sama päevane kvoot) ning 13 kirjel on viiba treeninguks kasutamise avalikustus. `hardStopGuaranteed` määratakse ainult siis, kui teenusepakkuja enda tingimustes öeldakse, et tasuta kvoodi ületamisel lükatakse päring tagasi, selle asemel et teile vaikimisi arveid esitama hakata; allikas on kirje kõrval olevas kommentaaris. Selle vaikeväärtuseks ei määrata kunagi `true` ning kirjel, mida keegi pole kontrollinud, jääb see määramata. Seega tähendab puuduva kindla peatamispiiri lipp „pole tõendatud”, mitte „teadaolevalt hakatakse arveid esitama”. **STRICT-režiim** (valikuline marsruutimiskaitse `freeAccessPolicy=strict`) usaldab ainult lipuga kirjeid; kõik muud tasuta paketid välistatakse põhjusega `no-hard-stop` (vt `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kui kaitse kogumit filtreerib, näitab operaatorile nähtav logi nii välistatud kirjete arvu kui ka põhjuse `no-hard-stop` osakaalu.
-- `estMonthlyFreeTokens` = ainult igakuiselt korduvad tokenid. **Ühekordsed registreerumiskrediidid ei kordu** ja nende väärtuseks loetakse 0. Lõpetatud paketid on samuti 0.
-- Päevane tokenite ülempiir → `monthly = daily × 30`. Kui dokumenteeritud on ainult RPD → `RPD × ~800 väljundtokenit × 30`. Kui on ainult RPM/TPM (päevase ülempiirita) → **piiramata** (vt allpool).
-- **Püsivalt tasuta, kuid avaldatud tokenite ülempiirita** (`siliconflow`, `glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `ollama-cloud`): need pakuvad tegelikku korduvat tasuta juurdepääsu, mida piiravad päringusagedus ja samaaegsus. Liigitame need kui `recurring-uncapped` ega **liida neid kunagi kokku** — korrutamine `RPM × 24/7 × 30d` annaks ebarealistliku ülempiiri (sellise näilise paisutamise me välistame). Need on loendis selleks, et teaksite nende olemasolust.
-- **Sissemaksega avatav suurendus:** ühekordne väike sissemakse, mis suurendab tasuta kvooti püsivalt (OpenRouter: $10 → 1000 päringut päevas ≈ +24M kuus). See esitatakse eraldi arvuna ega kuulu stabiilse põhinäitaja hulka.
-- **Sobivustingimusega piiratud kvoodid** (`eligibilityGate: "regional-identity"`): tegelik korduv kvoot, mis avaneb alles pärast piirkonnaga seotud isikusamasuse kontrolli (praegu Mandri-Hiina pärisnimega isikusamasuse kontroll). See arvestatakse sama kogumi duplikaatide eemaldamise reegli alusel eraldi näitajasse (`gatedRecurringTokens`), mitte kunagi stabiilsesse põhinäitajasse. Režiim (`freeType`) ei muutu, seega ei muutu ka marsruutimine.
-- **Tõendusmaterjali klassid.** Reegel: kataloogi arv viitab oma allikale kirje kõrval olevas kommentaaris `// evidence:` — `public-page` (teenusepakkuja leht, mida igaüks saab lugeda), `api-public` (teenusepakkuja autentimata lõpp-punkt, nt NaraRouteri avalik pakettide lõpp-punkt aadressil router.bynara.id) või `console-verified <date> por <who>` (arv on nähtav ainult konto konsoolis; kommentaaris märgitakse, kes ja millal seda nägi, ning avalik leht, kus öeldakse, et ülempiir on olemas). Praegune seis: viis plokki, mida 2026-09-02 uuesti auditeeriti, sisaldavad seda (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); kirjed, mis pärinevad 2026-09-02 uuest auditist varasemast ajast, tuginevad varasematele uuringutele seni, kuni neid muudetakse; iga **uus või muudetud** arv ilma tõendusmaterjali kommentaarita on viga. Praegu on ainult `mistral` konsoolis kontrollitud.
+> Üksikasjalik pakkujate tabel allpool on** 2026-06-05 hetktõmmis** ; ülaltoodud deltad asendavad selle. Reaalajas kanooniline allikas on mudelipõhine kataloog `open-sse/config/freeModelCatalog.ts`.
 
 ---
 
-## Miks meie number on väiksem kui teiste koondajate oma
+## 2026-10-18 SiliconFlow’ tasuta mudelite parandus (#17028)
 
-Enamik "tasuta märke kuus" numbreid selles valdkonnas on mudelipõhiste siltide summad. Meie oma ei ole, ja seda tahtlikult:
+Kümme SiliconFlow’ lipulaevmudelit, mille avaldatud sõnepõhised hinnad olid positiivsed, väljastati ekslikult piiramatu korduva tasuta juurdepääsuna `recurring-uncapped`. Need kümme rida on staatilisest kataloogist **eemaldatud** ja selles on nüüd **467 kirjet**. SiliconFlow ei lisa enam staatilistesse koguarvudesse tingimusteta tasuta mudeli rida ega püsivalt tasuta teenusepakkujat.
 
-- **Iga jagatud kogum loetakse üks kord.** Mistrali tasuta pakett on üks 1B/kuu limiit organisatsiooni kohta; selle viie mudeli all loetlemine ei tee sellest 5B. Mudelipõhiselt summeerituna oleks meie enda kataloog **~7.4B** (uuesti arvutatud 2026-09-03; see number ei ole CI-ga piiratud – mõõtke see uuesti, kui kataloog muutub) – pealkiri ütleb **~1.47B**, sest just nii palju saab iga pakkuja konto tegelikult kulutada.
-- **Päevased piirangud teisendatakse, määrad mitte.** Dokumenteeritud märkide/päeva piirangust saab `× 30`; dokumenteeritud päringute/päeva piirangust saab `RPD × ~800 märki × 30`; pakkuja, kes avaldab ainult päringuid minutis, **ei oma** igakuist numbrit ja on loetletud kui _piiramatu_, seda ei summeerita kunagi. Määrade piirangu korrutamine 24/7-ga on inflatsioon, millest me keeldume.
-- **Piirkondliku identiteedi kontrolli taga olevad kvoodid kuvatakse eraldi** (`+~6M piirkondliku identiteedi kontrolli taga`), sest enamik lugejaid ei saa neid kasutada.
-- **Registreerimiskrediidid kehtivad ainult esimesel kuul** ja on esitatud teise numbrina, mitte kunagi segatud püsivasse numbri hulka.
-- **Number on CI-ga jõustatud.** `npm run check:docs-counts` arvutab kogusummad kataloogist uuesti ja ebaõnnestub ehituse, kui see fail, README või eelarvekaart neist erinevad.
+See **ei** tähenda, et SiliconFlow’l pole tasuta mudeleid. Ainult tasuta mudelite import ja tähis Free nõuavad nüüd **konkreetse mudeli kohta positiivset tõendit teenusepakkuja reaalajas mudeliandmetest**, näiteks selgesõnalist Boole’i tüüpi tasuta oleku märgendit või mõlema sõnehinna nullväärtust. Selgesõnaline tasulisuse märgend või mis tahes positiivne arvuline hind on optimistliku tasuta oleku märgendi suhtes ülimuslik. Mudelit, mille kohta pole reaalajas tõendeid saadaval, **ei** peeta vaikimisi tasuta mudeliks; uue konto ühekordne krediit ei tõenda korduvat tasuta kasutusmahtu. Kui praegune teenusepakkuja API ei suuda esitada usaldusväärset mudelipõhist hinnateavet, kinnitage see enne päringute suunamist teenusepakkuja konsoolis. See konservatiivne valik ennetab ootamatuid tasusid ainult tasuta mudelite importimisel ja automaatsete kombinatsioonide kasutamisel.
+
+Allpool olev ajalooline teenusepakkujate tabel ei ole reaalajas saadavuse lubadus. Selle varasem SiliconFlow’ piiramatu / 10 mudeli kirje puudub tahtlikult, sest see ei kajasta enam tõendatud korduvat tasuta kasutusmahtu.
 
 ---
 
-## Kasutustingimuste tähelepanu tabel
+## 2026-10-15 Bytezi ja Nousi parandus
 
-> **Kasutustingimuste lipp on soovituslik, mitte marsruutimisvärav.** Pakkujad, mis on märgitud `tos`, on vaikimisi endiselt marsruutimisse ja kombineerimisse/tagavarasse kaasatud; lipp ilmub ainult `/dashboard/free-tiers` ja `/api/free-tier/summary`. Päringuparameeter `excludeTosAvoid` mõjutab ainult kokkuvõttevaadet, mitte globaalset marsruutimist. Otsus asub `open-sse/config/freeTierCatalog.ts` (informatiivne, marsruutimismootorid seda ei loe).
+[Bytezi arvelduse](https://docs.bytez.com/model-api/docs/billing) tasuta pakett piirab
+avatud mudelid 7B parameetriga. 70B ja 72B kirjed nõuavad ostetud krediidiga
+avamist ning on eemaldatud. Mistral-7B jääb tüübiks `recurring-credit`: krediiti
+värskendatakse iga nelja nädala järel, kuid arveldamine toimub inferentsisekundite
+alusel ja tokenikogust ei ole avaldatud. Selle tokeniloendurite väärtus on null,
+et tähistada teadmata kogust, asendades toetamata 1M tokeni hinnangu; see ei
+tähenda, et tasuta krediiti pole. Nousi muudatusi kirjeldatakse üksikasjalikult
+allolevas pakkuja märkuses.
 
-> Kiire lugemine iga pakkuja tingimustest isemajutatava, ühe kasutajaga isikliku puhverserveri kohta. `caution` = isikliku kasutuse või puhverserveri klausel, mida tasub kontrollida; `ambiguous` = ebaselge; `ok` = selgesõnaliselt lubatud. Informatiivne, mitte juriidiline nõuanne – otsustate ise.
+## Kaks režiimi — loendamine ja otsustamine
 
-### ⚠️ Ettevaatust – isikliku kasutuse / puhverserveri klauslid, mida tasub kontrollida (16)
+OmniRoute vastab küsimusele „kas see on tasuta?“ kahe režiimi kaudu, mis loevad
+tahtlikult erinevaid allikaid:
 
-> Nende tasuta juurdepääs on reaalne ja OmniRoute saab neid marsruutida; alltoodud klauslid on lihtsalt teadmiseks. OAuth/võtmeta variandid ei ole märkidena kvantifitseeritavad, seega ei ole need pealkirja numbris (mitte sellepärast, et need oleksid kasutuskõlbmatud).
+| Režiim                    | Tõeallikas                                                                                                                                                                        | Kasutuskohad                                                                                                                           |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| **Loendamine / kuvamine** | Koondkataloog — tarnitud lähteandmestik, millele on lisatud Radari voo (`getRadarCatalog`) andmed                                                                                 | Tasuta taseme kogusummad, eelarvekaart, töölauad                                                                                       |
+| **Otsustamine**           | Ainult tarnitud kataloog (`FREE_MODEL_BUDGETS` failis `open-sse/config/freeModelCatalog.data.ts`) koos kohalike heuristikatega (`:free` järelliide, nullhind, `grantsFreeAccess`) | Kõik faili `src/shared/utils/freeModels.ts` kasutajad: mudelite import, `auto/*` marsruutimine, `GET /v1/models` ja brauseri eelvaated |
 
-| Pakkuja          | Märkus                                                                                                                                                                                                      |
-| :--------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agy`            | Google Antigravity kasutustingimused keelavad selgesõnaliselt kolmanda osapoole tarkvara, tööriistade või teenuste (sh puhverserverite) kasutamise teenusele juurdepääsuks OAuth kaudu; seda tehes…         |
-| `ai21`           | Kasutustingimuste §4.2/§8.2 keelab API juurdepääsu all-litsentsimise või levitamise kolmandatele osapooltele; §3.3 piirab proovi-/hindamistooteid "sisemiseks hindamiseks…                                  |
-| `amazon-q`       | Toode on uute registreerimiste jaoks katkestatud; olemasolevatele kasutajatele kehtib AWS-i kliendileping, mis reguleerib hallatavate teenuste kasutamist – isemajutatav pro…                               |
-| `blackbox`       | Kasutustingimused keelavad selgesõnaliselt all-litsentsimise, edasimüümise, teenuse kättesaadavaks tegemise kolmandatele osapooltele ja tuletatud teenuste loomise – isemajutatav per…                      |
-| `coze`           | Coze kasutustingimused piiravad selgesõnaliselt kasutamist "isiklikuks ja mitteäriliseks kasutamiseks" ning keelavad teenuse rentimise, levitamise, all-litsentsimise või edasimüümise; a…                  |
-| `duckduckgo-web` | Duck.ai kasutustingimused (duckduckgo.com/duckai/privacy-terms) keelavad selgesõnaliselt "automatiseeritud päringud ja AI-teenuste arendamise või pakkumise" ning möödahiilimise…                           |
-| `featherless-ai` | Individuaalsed plaanid on selgesõnaliselt piiratud "interaktiivse kasutuse või prototüüpimise ja eksperimenteerimisega ostja poolt" – järelduste edasimüük ja puhverserveri kasutamine req…                 |
-| `fireworks`      | Kasutustingimused keelavad selgesõnaliselt puhverserveri/vahendaja kasutamise, API-võtmete edastamise ja all-litsentsimise (jaotised 2.1 ja 2.2(i)(j)); isemajutatavad isiklikud puhverserverid ei ole n…   |
-| `friendliai`     | Kasutustingimuste jaotis 8(e) ja 8(f) keelavad selgesõnaliselt FriendliAI kasutamise puhverserverina või kolmanda osapoole juurdepääsu lubamise eraldiseisvalt ning keelavad edasimüümise/…                 |
-| `iflytek`        | iFlytek Spark LLM teenuselepingu jaotis 2.4(3) keelab selgesõnaliselt "mis tahes automatiseeritud või programmeeritud meetodite kasutamise andmete või väljundi ekstraheerimiseks…                          |
-| `kiro`           | Kiro KKK keelab selgesõnaliselt kasutamise "OpenClaw ja sarnaste tööriistadega, mis kasutavad kolmanda osapoole rakmeid" – isemajutatav AI puhverserver (nagu OmniRoute) rou…                               |
-| `modal`          | Kasutustingimuste jaotis 1.3 keelab selgesõnaliselt "rentida, edasi müüa või muul viisil lubada kolmandal osapoolel teenusele otse juurde pääseda või seda kasutada" – isemajutatava…                       |
-| `muse-spark-web` | Meta kasutustingimused keelavad selgesõnaliselt automatiseeritud juurdepääsu ilma eelneva loata, pöördprojekteerimise ilma kirjaliku loata ja tehnoloogiate möödahiilimise…                                 |
-| `nlpcloud`       | Kasutustingimused keelavad selgesõnaliselt "puhverserveri või muu seadme seadistamise, mis võimaldab teistel teenusele selle kaudu juurde pääseda" ja annavad ainult mitteülekantava,…                      |
-| `opencode`       | Kasutustingimused (Anomaly Innovations, Inc.) piiravad selgesõnaliselt kasutamist "oma sisemiseks kasutamiseks, mitte kolmanda osapoole nimel või kasuks" – ope…                                            |
-| `t3-web`         | Kasutustingimused piiravad selgesõnaliselt kontosid ainult isiklikuks kasutamiseks, keelavad mandaatide jagamise kolmandate osapooltega ja keelavad automatiseeritud/robotite/kraapimise juurdepääsu – a s… |
+Loendamine võib paraneda iga kord, kui voog on saadaval. Otsustamine põhineb
+endiselt väljalaskeartefaktil, seega on vastus brauseris ja serveris identne,
+võrguühenduseta korratav ning ilma andmebaasita testitav. Kui brauseri eelvaade
+loeks ühest allikast ja serveri import teisest, tekiks eelvaade, mis ei vastaks
+klõpsamisel tegelikult toimuvale — see eristus on tahtlik.
 
-### ✅ Üldiselt lubav – ettevaatust / ebaselge / ok (ülejäänud)
+## Metoodika ja hoiatused
 
-| Provider         | ToS         | Note                                                                                                                                                                                          |
-| ---------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aimlapi`        | ebamäärane  | Kasutustingimused annavad mitteeksklusiivse kasutuslitsentsi, kuid ei luba ega keela otseselt ise hostitud puhverserverit või edasimüüki; puudub "isiklik…                                    |
-| `baichuan`       | ebamäärane  | Avalikult kättesaadavates dokumentides ei leitud otsest keeldu ise hostitud isiklike puhverserverite kohta; siiski, M3 Plusi tasuta plaan…                                                    |
-| `bluesminds`     | ebamäärane  | Ei leitud otseseid kasutustingimuste sätteid ise hostitud puhverserveri või edasimüügi kohta; hinnakiri keskendub funktsioonidele/kiirusepiirangutele…                                        |
-| `bytez`          | ebamäärane  | Otsene kasutustingimuste leht ei olnud ligipääsetav (404); avalikke ainult hindamiseks või puhverserverita sätteid dokumentides ei leitud, kuid platvorm…                                     |
-| `doubao`         | ebamäärane  | Avalikult indekseeritud dokumentatsioonist ei leitud otsest puhverserveri/edasimüügi keeldu; Volcengine on arendajatele suunatud pilv…                                                        |
-| `gitlawb-gmi`    | ebamäärane  | Ei leitud otsest kasutustingimuste sätet, mis keelaks ise hostitud isikliku puhverserveri kasutamise; tasuta Nemotroni mudeliga kaasneb NVIDIA lahtiütlus…                                    |
-| `monsterapi`     | ebamäärane  | MonsterAPI kasutustingimuste leht (monsterapi.ai/terms-of-service) oli uurimise ajal kättesaamatu; puuduvad spetsiifilised puhverserveri/edasimüügi/isikliku…                                 |
-| `nous-research`  | ebamäärane  | Nous Portal ise on agregaator/puhverserveri teenus; selle kasutamine teise ise hostitud puhverserveri taustaprogrammina loob puhverserveri-…                                                  |
-| `ollama-cloud`   | ebamäärane  | Kasutustingimused keelavad teenuse kasutamise "konkureerivate toodete arendamiseks", kuid puudub otsene keeld ise hostitud isiklike puhverserverite kohta…                                    |
-| `stepfun`        | ebamäärane  | Ei leitud otsest keeldu ise hostitud isikliku puhverserveri kohta, kuid Step Plani kasutustingimused on suunatud arendajatele, kes kasutavad spetsiifilisi…                                   |
-| `api-airforce`   | ettevaatust | Kasutustingimused keelavad otseselt "konkureerivate teenuste loomise ilma loata" ja "volituste jagamise" — ise hostitud isiklik…                                                              |
-| `arcee-ai`       | ettevaatust | Tasuta ligipääs toimub OpenRouteri :free marsruutimise kihi kaudu (mitte Arcee otseste API tingimuste alusel); OpenRouteri kasutustingimused lubavad isiklikku arendust…                      |
-| `baidu`          | ettevaatust | Kasutustingimusi ei ole otseselt puhverserveri/edasimüügi sätete osas üle vaadatud, kuid platvorm nõuab reaalse nimega autentimist (tavaliselt Hiina ID…                                      |
-| `baseten`        | ettevaatust | Kasutustingimused piiravad kasutamist "Kliendi sisemisteks ärieesmärkideks" ja keelavad otseselt alllitsentsimise, edasimüügi või lubamise…                                                   |
-| `bazaarlink`     | ettevaatust | Kasutustingimused keelavad otseselt API võtmete edasimüügi või alllitsentsimise kolmandatele osapooltele; ise hostitud isiklik puhverserver isiklikuks…                                       |
-| `brave-search`   | ettevaatust | Kasutustingimused keelavad otsingutulemuste edasijagamise, edasimüügi ja alllitsentsimise; API kasutamine "kopeerimiseks või kopeerimiskatseks…                                               |
-| `byteplus`       | ettevaatust | Tokenid on mitteülekantavad ja ainult ühe konto jaoks; otsest puhverserveri keeldu ei ole, kuid BytePlus jätab endale õiguse…                                                                 |
-| `cerebras`       | ettevaatust | Kasutustingimused annavad mitteeksklusiivse, mitteülekantava, mittealllitsentsitava õiguse isiklikuks või äriliseks kasutamiseks; keelab edasimüügi, alllitsentsimise…                        |
-| `cloudflare-ai`  | ettevaatust | Cloudflare'i iseteeninduse kasutustingimuste §2.2.1(j) keelab teenuste kasutamise "virtuaalse privaatvõrgu või muu sarnase pakkumiseks…                                                       |
-| `cohere`         | ettevaatust | Cohere keelab otseselt proovivõtmete kasutamise "tootmis- või ärilistel eesmärkidel"; ise hostitud isiklik puhverserveri marsruutimine…                                                       |
-| `deepinfra`      | ettevaatust | Kasutustingimused lubavad laialdaselt seaduslikku ärilist kasutamist, kuid keelavad kasutamise "otseselt või kaudselt konkureerivalt ettevõtte mis tahes äriga…                               |
-| `deepseek`       | ettevaatust | Avatud platvormi kasutustingimused (kehtivad alates 2026-04-29) lubavad laialdast kasutamist, sealhulgas "tuletatud toote arendust" ja isiklikku/ärilist…                                     |
-| `dify`           | ettevaatust | Ise hostitud ühe kasutaja isiklik puhverserver on lubatud modifitseeritud Apache 2.0 litsentsi alusel; aga mitme rentnikuga juurutamine…                                                      |
-| `exa-search`     | ettevaatust | Ei leitud otseseid "puhverserverita" või "ainult hindamiseks" sätteid; Exa pakub aktiivselt edasimüüja partnerprogrammi, mis lubab API…                                                       |
-| `firecrawl`      | ettevaatust | Pilve API kasutustingimustes ei leitud otsest isikliku puhverserveri keeldu, kuid avatud lähtekoodiga ise hostitud versioon on AGPL-3.0 (nõuab…                                               |
-| `gemini`         | ettevaatust | Kasutustingimused sätestavad otseselt, et tasuta tase on mõeldud "arendajatele, kes ehitavad Google AI mudelitega professionaalsetel või ärilistel eesmärkidel…                               |
-| `groq`           | ettevaatust | Teenuste leping §6.3 keelab API ligipääsu edasimüügi, alllitsentsimise või levitamise; §3.2 keelab kontode edasimüügi/rentimise…                                                              |
-| `huggingchat`    | ettevaatust | Hugging Face'i kasutustingimused ei keela otseselt isiklikke ise hostitud puhverservereid, kuid täiendavad tingimused (viidatud, kuid mitte täielikult…                                       |
-| `huggingface`    | ettevaatust | Kasutustingimused annavad piiratud litsentsi teenusele ligipääsuks/kasutamiseks; dokument ei luba ega keela otseselt ühe kasutaja…                                                            |
-| `hyperbolic`     | ettevaatust | Kasutustingimused annavad API ligipääsu "ainult teie isiklikeks või sisemisteks ärieesmärkideks" ja keelavad otseselt litsentsimise,…                                                         |
-| `inference-net`  | ettevaatust | Kasutustingimused keelavad otseselt "alllitsentsimise, edasimüügi, levitamise" ja API võtmete edastamise ilma kirjaliku nõusolekuta; ühe kasutaja…                                            |
-| `jina-ai`        | ettevaatust | Tasuta 10M tokenit on otseselt mitteärilised (CC-BY-NC 4.0 mudeli litsents); ühe kasutaja isiklik puhverserver isiklikuks L…                                                                  |
-| `jina-reader`    | ettevaatust | Kasutustingimused keelavad väljundite kasutamise konkureerivate teenuste loomiseks ja keelavad "automatiseeritud meetodid teabe väljavõtmiseks kraapimise teel…                               |
-| `llm7`           | ettevaatust | Kasutustingimused positsioneerivad teenust "eksperimenteerimiseks, arenduseks ja uurimistööks"; puudub otsene keeld ise hostitud isikliku…                                                    |
-| `longcat`        | ettevaatust | API platvormi teenusleping (longcat.chat/platform/private/) lubab ärilist integreerimist ja ise hostitud rakendusi…                                                                           |
-| `mistral`        | ettevaatust | Tarbijate kasutustingimused sätestavad otseselt, et API-sid tohib kasutada ainult "isiklikeks vajadusteks" ja keelavad API võtmete kättesaadavaks tegemise kolmandatele…                      |
-| `morph`          | caution     | Kasutustingimused lubavad üldiselt ärilist kasutamist; ise majutatud puhverserveri juurutused nõuavad müügiosakonnaga selget kokkulepet. Punkt 18.…                                           |
-| `nebius`         | caution     | Kasutustingimused (punkt 5f) keelavad selgesõnaliselt edasimüügi, ümberjagamise või teenuse pakkumise "iseseisvalt" – ise…                                                                    |
-| `nomic`          | caution     | Kasutustingimused annavad mitteeksklusiivse, mitteloovutatava API litsentsi; punkt 6.b keelab konkureeriva teenuse loomise. Kasutades t…                                                      |
-| `novita`         | caution     | Kasutustingimused keelavad edasimüügi ja konkureerivad teenused, kuid ei käsitle selgesõnaliselt isiklikke ise majutatud puhverservereid; isiklik kasutus…                                    |
-| `nscale`         | caution     | AUP keelab "kopeerida, muuta, dubleerida... raamida, peegeldada, uuesti avaldada... levitada kogu Nscale'i platvormi või selle mis tahes osa…                                                 |
-| `nvidia`         | caution     | Tasuta tase on selgesõnaliselt mõeldud ainult prototüüpimiseks/arenduseks/uurimiseks/hindamiseks – tootmiskasutus (reaalsete lõppkasutajate teenindamine) nõuab…                              |
-| `openrouter`     | caution     | Kasutustingimused keelavad selgesõnaliselt API juurdepääsu edasimüügi või konkureeriva teenuse arendamise; ühe kasutaja ise majutatud isiklik puhverserver…                                   |
-| `pollinations`   | caution     | API dokumentatsioonis viidatud MIT litsents viitab liberaalsele taaskasutusele; ise majutatud puhverserveri kasutamise selget keeldu ei leitud. Kuid, u…                                      |
-| `predibase`      | caution     | Predibase on positsioneeritud kui ettevõtte peenhäälestuse/teeninduse platvorm; tasuta prooviperiood on selgesõnaliselt mõeldud uurimiseks ja…                                                |
-| `publicai`       | caution     | Kasutustingimused (publicai.co/tc) määravad teenused "peamiselt uurimis- ja haridusotstarbeks"; selget puhverserveri või edasimüügi keeldu ei ole…                                            |
-| `qoder`          | caution     | Kasutustingimuste leht ei tagastanud loetavat sisu; Qoder on kodeerimise IDE klient (mitte avalik API) ja kolmanda osapoole puhverserveri ümbrised…                                           |
-| `reka`           | caution     | Äritingimused keelavad juurdepääsu alllitsentsimise või kolmandatele osapooltele levitamise; isiklik ühe kasutaja puhverserver on tõenäoliselt sobiv…                                         |
-| `sambanova`      | caution     | Kasutustingimuste punkt 1.5(c) keelab selgesõnaliselt teenuse edasimüügi, alllitsentsimise või kolmandatele osapooltele kättesaadavaks tegemise; ise…                                         |
-| `sensenova`      | caution     | Läbivaadatud kasutustingimustes ei leitud selget puhverserveri või edasimüügi keeldu, kuid tasuta tase on reklaamibeta ilma SLA-ta, Sen…                                                      |
-| `serper-search`  | caution     | Kasutustingimused keelavad selgesõnaliselt "materjalide peegeldamise mis tahes muul serveril sellisel kujul, ilma lisaväärtuseta" – lihtne läbipääsu pr…                                      |
-| `siliconflow`    | caution     | Kasutustingimused (punkt 3.4(e)(f)(p)) keelavad selgesõnaliselt teenuse kättesaadavaks tegemise mis tahes kolmandale osapoolele, edasimüügi/alllitsentsimise,…                                |
-| `sparkdesk`      | caution     | SparkDeski kasutajaleping annab ainult isiklikud, mitteärilised kasutusõigused; API liidese poliitika keelab automatiseeritud andmete…                                                        |
-| `tavily-search`  | caution     | Kasutustingimused sätestavad selgesõnaliselt, et API-d "ei tohi edasi anda, loovutada, jagada ega muul viisil kolmandatele osapooltele kättesaadavaks teha…                                   |
-| `tencent`        | caution     | Tencent Cloudi kasutustingimused keelavad selgesõnaliselt API juurdepääsu alllitsentsimise või edasimüügi; ise majutatud isiklik puhverserver isiklikuks…                                     |
-| `together`       | caution     | Kasutustingimuste punkt 4.3(d) keelab selgesõnaliselt teenuste edasiandmise, levitamise, edasimüügi, rentimise või pakkumise s…                                                               |
-| `uncloseai`      | caution     | Isikliku puhverserveri kasutamine on tõenäoline, kuid mitte selgesõnaliselt lubatud; kasutustingimused keelavad "konkureerivate masinõppeteenuste loomise wi…                                 |
-| `veoaifree-web`  | caution     | Kasutustingimused keelavad selgesõnaliselt automatiseeritud robotid või skriptid, mis töötavad "ebainimliku kiirusega", ja keelavad platvormi kopeerimise, et luua…                           |
-| `vertex`         | caution     | Google Cloudi teenusetingimused piiravad edasimüüki ainult volitatud edasimüüjatega (punkt 14 nõuab edasimüüja lepingut); ise…                                                                |
-| `voyage-ai`      | caution     | Kasutustingimused annavad "isikliku, mitteärilise kasutuse" saidi sisule ja keelavad mandaatide/kontode jagamise kolmandate osapooltega;…                                                     |
-| `xkiro`          | caution     | Kasutustingimused (2026-07-30) keelavad teenuse edasimüügi/ümberjagamise ja ülesvoolu pakkujate tingimuste rikkumise; isiklik pro…                                                            |
-| `360ai`          | unknown     | Arendaja API kasutustingimused ei ole ilma registreerimiseta avalikult kättesaadavad; juurdepääs nõuab taotluse heakskiitu, mis viitab…                                                       |
-| `chutes`         | unknown     | Kasutustingimuste leht asub aadressil chutes.ai/terms, kuid sisu ei olnud WebFetchi kaudu kättesaadav; selgeid puhverserveri/edasimüügi klausleid ei leitud…                                  |
-| `freemodel-dev`  | unknown     | Teenusetingimuste leht (freemodel.dev/terms) tagastas WebFetchi kaudu ainult päise ilma loetava sisuta; klauslit ei ole…                                                                      |
-| `gitlawb`        | unknown     | Kasutustingimusi ega vastuvõetava kasutuse poliitikat ei leitud; puhverserveri/edasimüügi piirangud on teadmata – ise majutatud puhverserveri kasutamisel eeldage ettevaatust.                |
-| `liquid`         | unknown     | Majutatud API-d puhverserveri jaoks ei eksisteeri; avatud lähtekoodiga mudeli äriline kasutamine on tasuta organisatsioonidele, mille aastane tulu on alla 10 miljoni dollari. Ise majutatud… |
-| `yi`             | unknown     | Kasutustingimused ei ole ilma sisselogimiseta avalikult kättesaadavad; puhverserveri/edasimüügi klausleid ei saanud üle vaadata. Ise majutatud isikliku puhverserveri kasutamine st…          |
-| `comfyui`        | ok          | GPL-3.0 avatud lähtekoodiga litsents lubab selgesõnaliselt ise majutatud isikliku puhverserveri kasutamist; Comfy Org ToS kinnitab ärilist kasutamist…                                        |
-| `scaleway`       | ok          | Scaleway üldised teenusetingimused on standardne äriline pilveleping, mis ei keela selgesõnaliselt ise majutatud…                                                                             |
-| `sdwebui`        | ok          | AGPL-3.0 litsents: tasuta ise majutamiseks isiklikuks kasutamiseks ilma kasutusmahu piiranguteta; isiklik puhverserver, mis seda kasutab…                                                     |
-| `searxng-search` | ok          | AGPL-3.0 avatud lähtekoodiga litsents lubab selgesõnaliselt ise majutatud isikliku puhverserveri kasutamist ilma kasutusviisi, edasimüügi piiranguteta…                                       |
-
-## Pakkuja-põhine tasuta tase (värskendatud 2026-09-02 uuesti auditeeritud ridade jaoks; 2026-06-17 muul juhul)
-
-> Genereeritud uuesti mudelipõhisest kataloogist (`open-sse/config/freeModelCatalog.ts`), kogumist dublikaadid eemaldatud. Sorteeritud korduvate püsivate tokenite/kuu järgi. `uncapped*` = püsivalt tasuta, kuid puudub avaldatud tokenite piirang (kiiruse/samaaegsuse piiranguga) — tegelik juurdepääs, **ei** summeerita pealkirja. `—` = ainult krediidipõhine / võtmeta / tokenitega mittemõõdetav.
-
-| Pakkuja          | Tasuta tüüp           | Püsivad märgid/kuu | Esimese kuu krediit | Kasutustingimused | Mudelid |
-| :--------------- | :-------------------- | :----------------- | :------------------ | :---------------- | :------ |
-| `mistral`        | korduv                | ~1.00B             | —                   | ettevaatust       | 5       |
-| `nara`           | korduv                | ~210M              | —                   | ettevaatust       | 8       |
-| `llm7`           | korduv                | ~150M              | —                   | ettevaatust       | 4       |
-| `xkiro`          | korduv                | ~150M              | —                   | ettevaatust       | 39      |
-| `longcat`        | ühekordne             | —                  | 10M                 | ettevaatust       | 1       |
-| `cerebras`       | ühekordne             | —                  | $5 krediit          | ettevaatust       | 2       |
-| `cloudflare-ai`  | korduv                | ~30M               | —                   | ettevaatust       | 9       |
-| `groq`           | korduv                | ~30M               | —                   | ettevaatust       | 5       |
-| `api-airforce`   | korduv                | ~24M               | —                   | ettevaatust       | 7       |
-| `bluesminds`     | korduv                | ~7M                | —                   | kahemõtteline     | 22      |
-| `sambanova`      | korduv                | ~6M                | —                   | ettevaatust       | 5       |
-| `arcee-ai`       | korduv                | ~5M                | —                   | ettevaatust       | 1       |
-| `bazaarlink`     | korduv                | ~4M                | —                   | ettevaatust       | 32      |
-| `openrouter`     | korduv                | ~1M                | —                   | ettevaatust       | 1       |
-| `cohere`         | korduv                | ~800K              | —                   | ettevaatust       | 6       |
-| `huggingchat`    | korduv                | ~500K              | —                   | ettevaatust       | 4       |
-| `morph`          | korduv                | ~400K              | —                   | ok                | 2       |
-| `huggingface`    | korduv                | ~200K              | —                   | ettevaatust       | 6       |
-| `kiro`           | korduv                | ~25K               | —                   | vältida           | 12      |
-| `glm-cn`         | piiramatu             | piiramatu\*        | ~20M                | ok                | 4       |
-| `baidu`          | piiramatu             | piiramatu\*        | —                   | ettevaatust       | 1       |
-| `gemini`         | piiramatu             | piiramatu\*        | —                   | ettevaatust       | 4       |
-| `kilo-gateway`   | piiramatu             | piiramatu\*        | —                   | ettevaatust       | 7       |
-| `ollama-cloud`   | piiramatu             | piiramatu\*        | —                   | kahemõtteline     | 8       |
-| `opencode-zen`   | piiramatu             | piiramatu\*        | —                   | ettevaatust       | 6       |
-| `siliconflow`    | piiramatu             | piiramatu\*        | —                   | ettevaatust       | 10      |
-| `tencent`        | piiramatu             | piiramatu\*        | —                   | ettevaatust       | 1       |
-| `vertex`         | registreerimiskrediit | —                  | ~300M               | ettevaatust       | 10      |
-| `agentrouter`    | registreerimiskrediit | —                  | ~200M               | ettevaatust       | 4       |
-| `predibase`      | registreerimiskrediit | —                  | ~25M                | ettevaatust       | 1       |
-| `doubao`         | registreerimiskrediit | —                  | ~15M                | kahemõtteline     | 1       |
-| `ai21`           | registreerimiskrediit | —                  | ~10M                | vältida           | 2       |
-| `deepseek`       | registreerimiskrediit | —                  | ~5M                 | ok                | 2       |
-| `hyperbolic`     | registreerimiskrediit | —                  | ~5M                 | ok                | 8       |
-| `nscale`         | registreerimiskrediit | —                  | ~5M                 | ettevaatust       | 6       |
-| `bytez`          | registreerimiskrediit | —                  | ~1M                 | kahemõtteline     | 3       |
-| `deepinfra`      | registreerimiskrediit | —                  | ~1M                 | ettevaatust       | 22      |
-| `fireworks`      | registreerimiskrediit | —                  | ~1M                 | vältida           | 10      |
-| `nebius`         | registreerimiskrediit | —                  | ~1M                 | ettevaatust       | 1       |
-| `qoder`          | registreerimiskrediit | —                  | ~1M                 | ettevaatust       | 14      |
-| `scaleway`       | registreerimiskrediit | —                  | ~1M                 | ok                | 6       |
-| `novita`         | registreerimiskrediit | —                  | ~500K               | ettevaatust       | 1       |
-| `agy`            | võtmeta               | —                  | —                   | vältida           | 16      |
-| `baichuan`       | võtmeta               | —                  | —                   | kahemõtteline     | 1       |
-| `blackbox`       | võtmeta               | —                  | —                   | vältida           | 6       |
-| `coze`           | võtmeta               | —                  | —                   | vältida           | 1       |
-| `duckduckgo-web` | võtmeta               | —                  | —                   | vältida           | 6       |
-| `freemodel-dev`  | võtmeta               | —                  | —                   | teadmata          | 4       |
-| `friendliai`     | võtmeta               | —                  | —                   | vältida           | 2       |
-| `iflytek`        | võtmeta               | —                  | —                   | vältida           | 1       |
-| `inference-net`  | võtmeta               | —                  | —                   | ettevaatust       | 3       |
-| `liquid`         | võtmeta               | —                  | —                   | teadmata          | 1       |
-| `monsterapi`     | võtmeta               | —                  | —                   | kahemõtteline     | 1       |
-| `muse-spark-web` | võtmeta               | —                  | —                   | vältida           | 3       |
-| `nlpcloud`       | võtmeta               | —                  | —                   | vältida           | 1       |
-| `nous-research`  | võtmeta               | —                  | —                   | kahemõtteline     | 2       |
-| `nvidia`         | võtmeta               | —                  | —                   | ettevaatust       | 13      |
-| `opencode`       | võtmeta               | —                  | —                   | vältida           | 7       |
-| `pollinations`   | võtmeta               | —                  | —                   | ettevaatust       | 31      |
-| `publicai`       | keyless               | —                  | —                   | hoiatus           | 3       |
-| `reka`           | keyless               | —                  | —                   | hoiatus           | 2       |
-| `sensenova`      | keyless               | —                  | —                   | hoiatus           | 1       |
-| `sparkdesk`      | keyless               | —                  | —                   | hoiatus           | 1       |
-| `stepfun`        | keyless               | —                  | —                   | korras            | 1       |
-| `t3-web`         | keyless               | —                  | —                   | väldi             | 23      |
-| `uncloseai`      | keyless               | —                  | —                   | hoiatus           | 3       |
+- Numbrid on** ülempiiri hinnangud** alates iga teenusepakkuja dokumenteeritud vabataseme limiitidest, viimati kontrollitud** 23.11.2026** iga kvoodiga rea kohta. Tasuta tasemed muutuvad pidevalt — kontrollige enne figuurile lootmist uuesti.
+- **Mille eest kanne tegelikult garanteerib.** Ühelgi kirjel ei ole reapõhise usaldusväärsuse reitingut ja API ei anna ühtegi — käsitleb kõiki ülaltoodud arve sama, kinnitamata kvaliteedi hinnanguna. Kaks fakti on erinevad, kuna need on pigem käsitsi kureeritud, mitte järeldatud: 89 kirjel on sõltumatult dokumenteeritud range stopp (neist 39 xKiro read, mis kõik jagavad ühte päevaraha) ja 67 kirjel on kiire koolituse avalikustamine. `hardStopGuaranteed` määratakse ainult siis, kui teenusepakkuja enda tingimused ütlevad, et tasuta kvoodi ületamine keeldub taotlusest, mitte ei hakka teile vaikselt arvet esitama, kusjuures allikas on kirje kõrval kommentaaris; see ei ole kunagi vaikeväärtus `true` ja kirje, mida keegi pole kontrollinud, jääb määramata. Nii et puuduv hard-stop lipp tähendab "pole loodud", mitte "teada arve".**STRICT režiim** (opt-in `freeAccessPolicy=strict` marsruutimise valvur) usaldab ainult neid kirjeid, mis kannavad lippu; iga teine vaba tasand on `no-hard-stop` -na välistatud (vt `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Kui valvur filtreerib basseini, teatab operaatorile nähtav logi nii väljajätmiste arvu kui ka selle `no-hard-stop` osa.
+- `estMonthlyFreeTokens` = ainult korduvad igakuised märgid.** Ühekordse registreerumise krediit ei kordu** ja loetakse 0-ks. Katkestatud tasemed on samuti 0.
+- Igapäevane token cap → `monthly = daily × 30`. Ainult RPD dokumenteeris → `RPD × ~800 output tokens × 30`. Ainult RPM/TPM (ilma päevapiiranguta) →** korgita** (vt allpool).
+- **Tasuta juurdepääs, kuid avaldatud märgipiiranguta** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): need on rate/concurrency-limited. Me liigitame need `recurring-uncapped` ja** kunagi ei võta neid kokku** — korrutamine `RPM × 24/7 × 30d` tooks kaasa fantaasia lae (inflatsiooni, mille me tagasi lükkame). NVIDIAAPI on ainult proovikasutus; vaadake selle ToS hoiatust allpool.
+- **Sissemakse avamise võimendus:** ühekordne väike täiendus, mis tõstab püsivalt tasuta kvooti (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Esitatud eraldi arvuna, püsivast pealkirjast eemal hoitud.
+- **Abikõlblikkuse piiridega kvoodid** (`eligibilityGate: "regional-identity"`): tõeline korduv kvoot, mis avaneb alles pärast piirkonnaga seotud identiteedikontrolli (tänapäeval Mandri-Hiina pärisnime kontrollimine). Loendatakse sama pool-dedupe reegliga eraldi jooniseks (`gatedRecurringTokens`), mitte kunagi püsivasse pealkirja. Režiim (`freeType`) on muutumatu, seega ei muudeta marsruutimist.
+- **Tõendusklassid.** Reegel: kataloogis olev arv viitab oma allikale `// evidence:` kommentaaris kirje kõrval — `public-page` (teenusepakkuja leht, mida saab lugeda igaüks), `api-public` (pakkuja autentimata lõpp-punkt, nt NaraRouter avaliku plaani lõpp-punkt aadressil ruuter.bynara.id) või `console-verified <date> por <who>` (joonis on nähtav ainult siis, kui see on avalik; leht on nähtav ainult siis, kui kontol on kirjas miinus ja ülem). on olemas). Seisund täna: 2026-09-02 uuesti auditeeritud viis plokki kannavad seda (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); kirjed, mis on tehtud enne 2026-09-02 kordusauditit, pärivad varasema uurimistöö, kuni neid puudutatakse; ükskõik milline** uus või muudetud** number ilma tõendita kommentaarita on viga. Tänapäeval on konsooliga kinnitatud ainult `mistral`.
 
 ---
 
-## OpenCode Free: kliendilepingu piirang (#14313)
+## Miks meie arv on väiksem kui teistel koondajatel
 
-Võtmeta `opencode` pakkuja (avalik `https://opencode.ai/zen/v1`) keeldub igast päringust, mis ei vasta OpenCode'i kliendilepingule, vastates **403 `FreeTierError`** veateatega ja lausega _"OpenCode'i tasuta taset saab kasutada ainult OpenCode'i seest"_. See on päringupõhine keeldumine (sama otsus iga konto puhul sama päringu kuju korral), mitte mudeli keeld ega ühenduse jahtumine — OmniRoute klassifitseerib selle kui `project_route_error`, jätab vahele mudeli lukustuse / jahtumise ja (sünteetilisel `noauth` teel) peatab automaatse kombineeritud uuestivaliku lühikeseks TTL-iks. Saatke päringud, mis sisaldavad mittetühja tööriistade loendit, `stream: true` ja OpenCode'i seansi/UA päiseid (`opencodeFreeTierContract.ts`), või oodake 403 veateadet.
+Enamik sellel alal olevaid arve "tasuta märgid kuus" on mudelite siltide summad. Meie oma ei ole meelega:
 
-## Mis muutus alates tarnitud kataloogist (`freeNote`)
+- **Iga jagatud basseini arvestatakse üks kord.** Viis mudelit ühe toetuse taga on üks toetus, mitte viis. Sama kataloogi ridade kaupa lugemine ja selle printimise põhjus on jaotises [Kuidas me loeme](#how-we-count).
+- **Päevased piirid teisendatakse, intressimäärad mitte.** Dokumenteeritud tokens/day kork muutub `× 30`; dokumenteeritud requests/day kork muutub `RPD × ~800 tokens × 30`; teenusepakkujal, kes avaldab ainult taotlusi minutis** ei** igakuine arv ja on loetletud kui _piiramata_, mitte kunagi summeeritud. Inflatsioonimäära korrutamine 24/7 ga on inflatsioon, millest me keeldume.
+- **Piirkondliku identiteedikontrolli taga olevad kvoodid on näidatud eraldi** (+~ 12M piirkondliku identiteedikontrolli taga), kuna enamik lugejaid ei saa neid kasutada.
+- **Registreerumiskrediit on ainult esimesel kuul** ja esitatakse teise arvuna, mis ei ole kunagi sulandunud püsivasse numbrisse.
+- **Mida teeb dokumentide kontroll.** `npm run check:docs-counts` (väljalaskerežiim) arvutab kataloogist ümber tegeliku arvu, esimese kuu näitaja ja kahe rea-rea summad ning ebaõnnestub, kui README, see leht või tasuta tasandite juhend prindib erineva väärtuse või prindib suure numbri ilma sildi ja tegeliku numbrita. Eelarvekaart koostatakse vabastamisel samadest faktidest.
 
-> V3.8.0 ajastu `freeNote` stringid on aegunud. Selle uuringu käigus leitud parandused (need juhivad kataloogi uuendust failis `_tasks/features-v3.8.12`):
+---
 
-- **`360ai`** — Saadetud freeNote "Free 360 AI Brain models" tundub aegunud. Praegune juurdepääs on rakendusega piiratud ja tasuline. 2023. aasta käivitamise-aegsed soodustokendid (100M–250M ühekordsed) võisid olla aluseks…
-- **`agentrouter`** — Meie saadetud freeNote ütleb "$200 free credits on signup". Praegune reaalsus näitab, et tavalised (mitte-suunamisega) registreerumised saavad ainult $100; suunamisega registreerumised võivad saada $200, kuid kogukonna kommentaar aprillist 2026…
-- **`agy`** — Meie saadetud freeNote ütleb "(none)", mis viitab tasuta taseme puudumisele, kuid Antigravityl on tasuta OAuth-ga piiratud tase. Kuid teenusetingimused keelavad selgesõnaliselt selle tasuta taseme kasutamise läbi puhverserveri nagu OmniRoute …
-- **`ai21`** — Karmistatud: prooviperiood lühenes "3 kuult" 7 päevani. $10 krediidi summa jääb samaks, kuid kehtivusaeg langes järsult ~90 päevast 7 päevani.
-- **`aimlapi`** — Muutunud oluliselt. Saadetud freeNote reklaamis "$0.025/day free credits — 200+ models", kuid tasuta tase on nüüd peatatud/lõpetatud. $0.025/päev krediidi jaotus (50 000 krediiti/päev, 10 päringut/päev…
-- **`amazon-q`** — Meie saadetud freeNote ütleb "(none)" — reaalsus on hullem: toode on uute registreerumiste jaoks nüüd lõpetatud (15. mai 2026). Varem pakkus tasuta tase 50 agendipäringut/kuus + piiramatult reasiseseid…
-- **`api-airforce`** — Kataloogis on freeNote "(none)", kuid dokumenteeritud tasuta tase on olemas: 1 RPM / 1000 RPD korduv, konto registreerimine nõutav, piiratud põhimudelitega.
-- **`arcee-ai`** — Saadetud freeNote ("Free Trinity Large Thinking model (262K context)") on osaliselt täpne — Trinity Large Thinking on tõepoolest tasuta OpenRouteri kaudu 262K kontekstiga — kuid märkus jätab mainimata, et see…
-- **`baichuan`** — Meie saadetud freeNote ütleb "Free Baichuan models", mis viitab pidevale tasuta juurdepääsule, kuid praegune reaalsus on ainult ühekordne 80 CNY proovikrediit uutele kasutajatele (kehtib 3 kuud). Püsivalt ei ole…
-- **`baidu`** — Kataloogis on kirjas "Free ERNIE Speed/Lite models", mis on üldjoontes täpne, kuid alahindab ulatust: ERNIE-Tiny ja mitmed kontekstiakna variandid (8K ja 128K) on samuti tasuta. Tasuta tase tundub…
-- **`bazaarlink`** — Üldjoontes vastab — saadetud freeNote kirjeldab täpselt auto:free marsruutimist nullkuluga järelduste tegemiseks. Kuid praegune reaalsus hõlmab selgeid kiirusepiiranguid (10-20 RPM, ~150 RPD), mida ei ole mainitud…
-- **`blackbox`** — Meie saadetud freeNote väidab "piiramatu põhivestlus pluss Minimax-M2.5". Tegelikkuses on piiramatu Minimax-M2.5 agendipäringud tasulise plaani funktsioon (Pro+), mitte osa tasuta tasemest. Tasuta tasemel on piiratud…
-- **`bluesminds`** — Meie saadetud freeNote oli "(none)" — kuid BluesMindsil on dokumenteeritud tasuta tase: 500 pi krediiti, 20 RPM, 300 RPD, püsiv tasuta plaan. Kataloog alahindab oluliselt pakkumist.
-- **`brave-search`** — Kataloogis on märge "(none)", mis viitab sellele, et tasuta taset ei jälgitud, kuid tegelikkuses oli tasuta 5000 päringut/kuus tase (kaardita) kuni 12. veebruarini 2026, mis on sellest ajast alates asendatud $5/kuus…
-- **`byteplus`** — Meie kataloogis oli "(none)", kuid BytePlus ModelArk'il on tasuta tase: ühekordne proovikrediit 500k tokenit LLM mudeli kohta uutele kontodele. Kataloog alaraporteerib seda.
-- **`cerebras`** — Kaardita 1M tokenit/päev prooviperiood on kadunud. Reaalajas cerebras.ai/pricing (2026-09-03) on ühekordne $5 registreerumiskrediit, makseviis nõutav, 30-päevane kehtivusaeg. Ümber klassifitseeritud kui `one-time-initial` (LongCat-kujuline); eemaldatud `LEGACY_FREE_PROVIDERS` ja korduvast eelarvest.
-- **`chutes`** — Saadetud freeNote ütleb "Free tier available", kuid alates 15. märtsist 2026 on tasuta tase ametlikult lõpetatud. Kataloogi märge on aegunud ja seda tuleks uuendada, et see kajastaks, et puudub…
-- **`coze`** — Saadetud märge "Free ByteDance agent platform" on suunaliselt täpne, kuid jätab mainimata, et tasuta tase on nüüd rangelt krediidiga piiratud (10 krediiti/päev ≈ 5–100 sõnumit sõltuvalt mudelist), piirang…
-- **`deepinfra`** — Meie saadetud freeNote ütleb "Free signup credits for API testing" — see tundub aegunud. Ametlik hinnakiri nõuab nüüd kaarti/ettemaksu ilma dokumenteeritud üldise tasuta registreerumiskrediidita. Tasuta tase…
-- **`deepseek`** — Meie saadetud märge ütleb "5M free tokens on signup - no credit card required" — see on ühekordse toetuse puhul endiselt täpne, kuid oluline on, et krediidid aeguvad 30 päeva pärast (ei ole mainitud saadetud…
-- **`dify`** — Saadetud freeNote ("Free open-source AI app builder + RAG") on suunaliselt täpne, kuid mittetäielik. Pilve tasuta tase on piiratum kui eeldatud: 200 sõnumikrediiti tundub olevat ühekordne…
-- **`doubao`** — Saadetud freeNote "Free Doubao models (ByteDance)" on suunaliselt õige, kuid alaspetsifitseeritud. Praegune reaalsus on struktureeritum: on olemas kvantifitseeritud korduv igapäevane tasuta tase (2M tokenit/päev v…
-- **`duckduckgo-web`** — Põhiline "tasuta anonüümne juurdepääs" kirjeldus kehtib endiselt, kuid teenus on oluliselt arenenud: sellel on nüüd selged tasulised tasemed (Plus/Pro) kõrgemate piirangutega, mis viitab sellele, et tasuta tase on kiirusega piiratud…
-- **`exa-search`** — Kataloogis on freeNote "(none)", kuid Exal on dokumenteeritud korduv tasuta tase 1000 päringut/kuus. See on oluline lünk — tasuta tase on olemas ja püsiv.
-- **`featherless-ai`** — Meie saadetud freeNote ütleb "Free tier available", kuid üldist tasuta taset ei ole. Ainus tasuta juurdepääs on kutse/rakenduspõhise Builder Series programmi kaudu, mis ei ole standardne tasuta…
-- **`firecrawl`** — Meie kataloogis oli freeNote "(none)", mis viitab tasuta taseme puudumisele. Tegelikkuses on Firecrawlil dokumenteeritud korduv tasuta plaan 1000 krediidiga/kuus — kataloogikirje on vale.
-- **`freemodel-dev`** — Meie saadetud freeNote on "(none)" — see oli tõenäoliselt kohatäide, mis tähendas, et pakkujat ei olnud veel kataloogitud. Tegelikkuses on pakkujal $300 ühekordne proovikrediidi pakkumine. Kuid see on ühekordne…
-- **`friendliai`** — Saadetud freeNote ("Serverless inference'i tasuta pakett") on osaliselt täpne, kuid eksitav. Tasuta juurdepääs on olemas Tier 0 ja tasuta määratud mudelite kaudu, kuid piirangud on määratlemata ja ada…
-- **`gemini`** — Saadetud freeNote ütleb "1500 päringut päevas Gemini 2.5 Flashi jaoks" – see oli täpne enne 2025. aasta detsembrit. Google vähendas 2025. aasta detsembris tasuta paketi piiranguid 50-80%, vähendades Gemini 2.5 Flashi 1500 R-lt…
-- **`gitlawb`** — Saadetud freeNote "Tasuta pakett saadaval" on sisuliselt aegunud. Algne tasuta MiMo juurdepääs eemaldati 2026. aasta mais; ainus allesjäänud "tasuta" valik on ajutine soodusmudel (Nemotron 3 U…
-- **`gitlawb-gmi`** — Osaliselt endiselt täpne – tasuta pakett on olemas, kuid on nüüd kitsendatud ühele mudelile (Nemotron 3 Ultra) pärast MiMo tasuta juurdepääsu tühistamist 2026. aasta mai lõpus. Saadetud märkus "Tasuta pakett saadaval" alahinda…
-- **`groq`** — Saadetud freeNote "30 RPM / 14.4K RPD" on täpne ainult llama-3.1-8b-instant mudeli puhul. Enamikul teistel mudelitel (sealhulgas llama-3.3-70b-versatile) on palju madalam 1K RPD piirang. Märkus jätab välja mudelispetsiifilised … **Lahendatud 2026-09-02:** `freeNote` on nüüd "Tasuta pakett: mudelipõhised piirangud (200K tokenit päevas vestlusmudeli kohta; RPM/RPD kohta vaata console.groq.com/docs/rate-limits) – makseviisi pole esitatud." ja kataloogis on viis mudelipõhist 6M piirangut (llama-3.3-70b-versatile eemaldati tasuta paketist 2026-08-16) – vaata [2026-09-02 uuesti auditeerimise märget](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
-- **`huggingchat`** — Saadetud freeNote ("Tasuta LLM vestlus – tellimust pole vaja. Kehtivad piirangud.") on osaliselt täpne, kuid alahindab oluliselt piiranguid. Tasuta pakett töötab nüüd range $0.10/…
-- **`huggingface`** — Oluliselt karmistatud. Saadetud freeNote ("Tasuta Inference API tuhandete mudelite jaoks") viitas piiramatule/heldele tasuta juurdepääsule, kuid alates 2025. aasta keskpaigast on tasuta pakett piiratud $0.10/kuus korduva…
-- **`hyperbolic`** — Meie saadetud freeNote ütleb "$1-5 proovikrediiti registreerumisel" – $1 proovikrediidi osa on täpne, kuid "$5" viitab minimaalsele sissemaksele, mis on vajalik GPU rentimise avamiseks (mitte tasuta krediitidele g…
-- **`iflytek`** — Kataloog ütleb "Tasuta Spark Lite mudelid" – see on üldiselt täpne. Kuid praegune reaalsus on nüansirikkam: ainult Spark Lite on tasuta (Max 100M tokeni pakkumine oli ühekordne kampaania, mitte korduv); …
-- **`inference-net`** — Saadetud freeNote ütleb "$25 tasuta krediiti registreerumisel pluss uurimistoetused." Praegune hinnakiri näitab ainult $1 korduvat igakuist krediiti, mainimata $25 registreerumisboonust või uurimistoetust…
-- **`jina-reader`** — Meie saadetud freeNote oli "(puudub)", mis on vale. Jina Readeril on olnud avalikult dokumenteeritud tasuta pakett alates käivitamisest: võtmeta juurdepääs 20 RPM-iga pluss 10M ühekordne tokeni toetus tasuta API võtmega. …
-- **`kiro`** — Kataloogis saadetud freeNote "(puudub)" – kuid Kirol on dokumenteeritud, püsiv tasuta pakett 50 krediiti kuus. Tasuta pakett eksisteeris alates Kiro avalikust käivitamisest (hinnakujundus vormistati ~2025. aasta oktoobris). See on a …
-- **`llm7`** — Piirangud on suurenenud võrreldes saadetud freeNote'iga (20 RPM / 100 päringut tunnis → 40 RPM / 200 päringut tunnis). Väide "registreerumist pole vaja" on nüüd aegunud – nüüd on vaja tasuta tokenit saidilt token.llm7.io (kuigi…
-- **`longcat`** — Avalik eelvaade/beetaversioon lõppes ja Flash-mudelid eemaldati; alles on ainult GA `LongCat-2.0`. Tasuta pakett on **ühekordne 10M-tokeni toetus**, mis avatakse pärast konto registreerimist + **KYC verifitseerimist** – see **ei** nullistu iga päev ega kuu. Pärast toetuse kasutamist on see tasuline.
-- **`mistral`** — Saadetud freeNote ("Tasuta eksperimenteerimispakett: piiratud juurdepääs kõikidele mudelitele") on suunaliselt õige, kuid alahinnatud. Praegune reaalsus lisab spetsiifilised dokumenteeritud piirangud: 2 RPM, 500K TPM, 1B tokenit/…
-- **`monsterapi`** — Saadetud freeNote ütleb "Tasuta krediiti detsentraliseeritud GPU inference'i jaoks", mis on osaliselt täpne – registreerumisel on ühekordsed proovikrediidid. Kuid korduval tasuta paketil on 0 krediiti kuus…
-- **`morph`** — Saadetud freeNote mainib "250K krediiti kuus", mis vastab praegusele krediidi jaotusele; kuid olulisem piirang on 200 päringut kuus, mida algses c…
-- **`muse-spark-web`** — Saadetud freeNote ("Tasuta sisselogimisega – Meta AI platvorm Llama mudelitega") on sisselogimisnõude ja Llama mudelite juurdepääsu osas üldiselt täpne. Tasuta paketi karmistamist ei tuvastatud; see r…
-- **`nlpcloud`** — Saadetud freeNote ütleb "Proovikrediidid uutele kontodele", mis viitab ühekordsele proovile. Tegelikult on NLP Cloudi tasuta pakett korduv igakuine tasuta pakett (10 000 päringut kuus), mitte proovikrediidid…
-- **`nomic`** — Meie saadetud freeNote ütleb "Tasuta Nomic Embed API" ilma kvalifikatsioonita, vihjates pidevale tasuta juurdepääsule. Reaalsus on ainult ühekordne 1M-tokeni proovikrediit – pärast selle tokeni eelarve tarbimist on tasulised tellimused…
-- **`nous-research`** — Saadetud freeNote ("Tasuta pakett: 50 RPM, 500 000 TPM") ei vasta praegusele Nous Portali tootele. Portaal käivitati 27. aprillil 2026 ja selle tasuta pakett on struktureeritud kui $0.10/kuus korduva krediidi…
-- **`nvidia`** — "40 RPM, 70+ mudelit" piirangu element vastab kataloogile, kuid freeNote'i raamimine lihtsa arendaja juurdepääsu paketina alahindab seda, et vana ühekordne krediidipool on eemaldatud – juurdepääs on nüüd tõeliselt…
-- **`ollama-cloud`** — Meie saadetud freeNote on "(puudub)" – see on aegunud. Ollama Cloud käivitas pilve inference'i toote tõelise tasuta paketiga, mis pakub kerget iganädalast GPU-aja-põhist juurdepääsu hostitud avatud mudelitele.
-- **`openrouter`** — RPD vähendati 200-lt 50-le nullkrediidiga kontode puhul (RPM jäi 20-le). Kataloogi märkus oli RPM-i osas täpne, kuid ületas RPD-d 4 korda krediidita baastaseme puhul. **Käitusaja jälgimine (#6842)**: see ei ole enam lihtsalt staatiline märkus — `open-sse/services/openrouterQuotaFetcher.ts` küsib `/api/v1/key` + `/api/v1/credits` kohta võtmepõhise krediidilimiidi/jäägi/lähtestamise ja igapäevase/iganädalase/igakuise USD kulutuse kohta ning `open-sse/services/openrouterFreeWindow.ts` jälgib lokaalselt eespool kirjeldatud `:free`-mudeli 50-või-1000-päevas + 20 RPM aknaid (parandatud `X-RateLimit-*` vastuse päistest 429-de puhul), mis kuvatakse armatuurlaual → Pakkuja kvoot.
-- **`phind`** — Phind suleti 16. jaanuaril 2026. Pakkuja on nüüd **täielikult eemaldatud** kataloogist (register, täitur ja nii veebiküpsise kui ka API-võtme kataloogikirjed) — vastavalt surnud teenuse eemaldamise pretsedendile (#5246 Gemini CLI).
-- **`pollinations`** — Osaliselt vastab — väide "API võtit pole vaja" kehtib endiselt anonüümse juurdepääsu kohta, kuid kataloogi freeNote jätab mainimata, et: (1) kehtivad kiirusepiirangud (intervallpiirang ~1 päring/6-15s anonüümse …
-- **`predibase`** — Kaasasolev freeNote (25 $ tasuta proovikrediiti, 30-päevane kehtivus) vastab endiselt praegusele dokumentatsioonile. Kuid kataloog jätab mainimata samaaegse 20 000 märgi/päevas serverita kiirusepiirangu, mis kehtib …
-- **`publicai`** — Kaasasolev freeNote ("Tasuta kogukonna järelduste tase") on üldjoontes täpne, kuid alahindab spetsiifilisust: 20 RPM kiirusepiirang on nüüd dokumenteeritud. Suuri karmistamisi ei leitud; teenus jääb tasuta …
-- **`puter`** — **Täielikult eemaldatud** kataloogist (register, täitur, tasuta mudelite kataloog ja API-võtme kirje) Puteri omaniku (Nariman Jelveh) palvel — vt eespool mainitud surnud teenuse eemaldamise pretsedenti (`phind`).
-- **`qoder`** — Meie kataloogis on freeNote "(puudub)", kuid Qoderil on tasuta tase: kogukonna väljaanne piiramatu põhimudeli lõpetamisega (päevas piiratud, täpsustamata limiit) pluss ühekordne 14-päevane/300-krediidi Pr…
-- **`sambanova`** — Meie kaasasolev märkus kirjeldas ainult ühekordset 5 $ krediiti (30-päevane kehtivus). Praegune reaalsus hõlmab püsivat korduvat tasuta taset koos dokumenteeritud kiirusepiirangutega (20 RPM, 20 RPD, 200k TPD), mis püsivad …
-- **`sensenova`** — Meie kaasasolev freeNote ütleb "Tasuta SenseTime mudelid", mis on ebamäärane, kuid suunaliselt õige — tasuta juurdepääs on olemas. Kuid tegelikkus on nüansirikkam: tasuta juurdepääs on ajaliselt piiratud avalik beeta (Token…
-- **`serper-search`** — Kaasasolev freeNote ütleb "(puudub)", mis on osaliselt täpne — korduvat tasuta plaani pole —, kuid Serper pakub registreerimisel 2500 ühekordset proovikrediiti. Kataloogi märkus võiks olla täpsem …
-- **`siliconflow`** — Osaliselt vastab, kuid on nüansirikkam: 1 $ tasuta krediit on ühekordne prooviversioon (mitte korduv), samas kui "püsivalt tasuta mudelite" komponent kehtib endiselt — tasuta 0 $ mudelid on endiselt olemas (Qwen3-8B, D…
-- **`sparkdesk`** — Osaliselt vastab — kaasasolev freeNote "Tasuta iFlytek Spark mudelid" on täpne selles osas, et Spark Lite on püsivalt tasuta, kuid alahindab piirangut (2 QPS rakenduse ID kohta) ja ülehindab ulatust (ainult S…
-- **`stepfun`** — Kaasasolev freeNote "Tasuta Step-2 mudelid" on aegunud. Step-2 LLM-i tasuta juurdepääsu enam ei pakuta; platvorm on üle läinud Step 3.x mudelitele tasulise märgi alusel ilma tasuta LLM-i tasemeta. Ainult…
-- **`t3-web`** — Kaasasolev freeNote on üldjoontes täpne (piiratud mudeli juurdepääs, Pro avab 50+ mudelit 8 $ kuus), kuid jätab mainimata kaks olulist uuendust: (1) tasuta tase lähtestatakse nüüd iga päev kuu asemel (muutus umbes …
-- **`tavily-search`** — Kataloogis on freeNote "(puudub)", mis viitab tasuta taseme puudumisele, kuid Tavily pakub tegelikult dokumenteeritud korduvat tasuta taset 1000 krediiti kuus ilma krediitkaarti nõudmata. See on märkimisväärne lahknevus …
-- **`tencent`** — Suures osas vastab — kaasasolev freeNote ("Tasuta Hunyuan Lite mudelid") on täpne. Hunyuan-lite on olnud püsivalt tasuta alates 2024. aasta maist ja jääb nii ka 2026. aastal. Kataloogi märkus alahindab üksikasju …
-- **`together`** — Kaasasolev märkus ütleb "25 $ registreerimiskrediiti + 3 püsivalt tasuta mudelit", kuid Together nõuab nüüd vähemalt 5 $ krediidi ostmist ja ei paku tasuta prooviversiooni. 25 $ registreerimiskrediit eemaldati kataloogist (#12526). Pakkuja hostib endiselt ~80 püsivalt tasuta mudelit, kuid teenusetingimused (punkt 4.3(d)) keelavad selgesõnaliselt teenuste edastamise, levitamise, edasimüümise või pakkumise.
-- **`uncloseai`** — Suures osas vastab — endiselt tasuta igavesti ilma registreerimiseta. Kuid teenusetingimused (terms-of-use.html) selgitavad, et liigse kasutamise korral kehtib IP-põhine piiramine ja keelab konkureerivate ML-teenuste loomise ilma …
-- **`veoaifree-web`** — Kaasasolev freeNote ütleb "6 päringut/tund", kuid sellist selgesõnalist piirangut ei ole praegu veoaifree.com-is dokumenteeritud. Sait väidab piiramatut tasuta genereerimist ilma sisselogimiseta. Loetletud mudelid …
-- **`voyage-ai`** — Kaasasolev freeNote "200M tasuta märki manustamiseks ja ümberjärjestamiseks" on märgiarvu osas suunaliselt õige, kuid eksitav — see jätab mainimata, et see on ühekordne kontopõhine jaotus, mitte korduv …
-- **`yi`** — Kaasasolev freeNote "Tasuta Yi-Light mudelid" viitab mudeli nimele ("Yi-Light"), mis ei esine üheski praeguses 01.AI dokumentatsioonis ega mudelikataloogis — sellist mudelit pole platvormil.01.ai loetletud, …
+## ToS-i tähelepanu tabel
+
+> **ToS-i lipp on soovituslik, mitte marsruutimise värav.** Märgendiga `tos` pakkujad kaasatakse endiselt vaikimisi marsruutimise ja kombinatsiooni/tagavaramarsruutimise alla; lipp kuvatakse ainult lehtedel `/dashboard/free-tiers` ja `/api/free-tier/summary`. Päringuparameeter `excludeTosAvoid` mõjutab ainult kokkuvõttevaadet, mitte globaalset marsruutimist. Otsus asub failis `open-sse/config/freeTierCatalog.ts` (informatiivne, marsruutimismootorid seda ei loe).
+
+> Kiirülevaade iga pakkuja tingimustest isehostitava, ühe kasutajaga isikliku puhverserveri jaoks. `caution` = kontrollimist vääriv isikliku kasutuse või puhverserveri klausel; `ambiguous` = ebaselge; `ok` = sõnaselgelt lubatud. Informatiivne, mitte õigusnõu — otsuse teed sina.
+
+### ⚠️ Ettevaatust — kontrollimist väärivad isikliku kasutuse / puhverserveri klauslid (16)
+
+> Nende tasuta juurdepääs on tegelik ja OmniRoute saab nende juurde marsruutida; allolevad klauslid on lihtsalt teadmiseks. OAuth-i/võtmeta variandid ei ole tokenite põhjal kvantifitseeritavad, seega ei sisaldu need pealkirjas toodud arvus (mitte sellepärast, et neid ei saaks kasutada).
+
+| Provider         | Note                                                                                                                                                                                                      |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agy`            | Google Antigravity ToS keelab sõnaselgelt kolmanda osapoole tarkvara, tööriistade või teenuste (sealhulgas puhverserverite) kasutamise teenusele OAuth-i kaudu juurdepääsemiseks; see…                    |
+| `ai21`           | ToS-i §4.2/§8.2 keelab API-juurdepääsu all-litsentsimise või kolmandatele osapooltele levitamise; §3.3 piirab prooviversiooni/hindamise tooted „siseseks hindamiseks…                                     |
+| `amazon-q`       | Toode on uute registreerumiste jaoks lõpetatud; olemasolevate kasutajate suhtes kehtib AWS Customer Agreement, mis reguleerib hallatavate teenuste kasutamist — isehostitav pro…                          |
+| `blackbox`       | ToS keelab sõnaselgelt all-litsentsimise, edasimüügi, teenuse kolmandatele osapooltele kättesaadavaks tegemise ja tuletatud teenuste loomise — isehostitav is…                                            |
+| `coze`           | Coze ToS piirab kasutuse sõnaselgelt „isiklikuks ja mitteäriliseks kasutuseks” ning keelab teenuse rentimise, levitamise, all-litsentsimise või edasimüügi; …                                             |
+| `duckduckgo-web` | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) keelab sõnaselgelt „automatiseeritud päringute tegemise ja tehisintellektiteenuste arendamise või pakkumise” ning …                                     |
+| `featherless-ai` | Individuaalplaanid on sõnaselgelt piiratud „ostja interaktiivse kasutuse või prototüüpimise ja katsetamisega” — järelduste edasimüük ja puhverserveri kasutus nõu…                                        |
+| `fireworks`      | ToS keelab sõnaselgelt puhverserveri/vahendaja kasutuse, API-võtmete üleandmise ja all-litsentsimise (jaotised 2.1 ja 2.2(i)(j)); isehostitavad isiklikud puhverserverid on…                              |
+| `friendliai`     | ToS-i jaotis 8(e) ja 8(f) keelavad sõnaselgelt FriendliAI kasutamise puhverserverina või kolmandatele osapooltele eraldiseisva juurdepääsu võimaldamise ning keelavad edasi…                              |
+| `iflytek`        | iFlyteki Spark LLM Service Agreementi jaotis 2.4(3) keelab sõnaselgelt „andmete või väljundi eraldamiseks automatiseeritud või programmiliste meetodite kasutamise…                                       |
+| `kiro`           | Kiro KKK keelab sõnaselgelt kasutamise koos „OpenClaw’ ja sarnaste tööriistadega, mis kasutavad kolmanda osapoole orkestreerijaid” — isehostitav tehisintellekti puhverserver (nagu OmniRoute), mis mars… |
+| `modal`          | ToS-i jaotis 1.3 keelab sõnaselgelt „teenuse rentimise, edasimüümise või muul viisil mis tahes kolmandale osapoolele teenusele otsese juurdepääsu või selle kasutamise võimaldamise” — isehostitava…      |
+| `muse-spark-web` | Meta ToS keelab sõnaselge loata automatiseeritud juurdepääsu, pöördprojekteerimise ilma kirjaliku loata ning tehnoloogilistest…                                                                           |
+| `nlpcloud`       | ToS keelab sõnaselgelt „puhverserveri või muu seadme seadistamise, mis võimaldab teistel selle kaudu teenusele juurde pääseda” ning annab ainult mitteülekantava…                                         |
+| `t3-web`         | ToS piirab kontod sõnaselgelt ainult isiklikuks kasutuseks, keelab mandaatide jagamise kolmandate osapooltega ning keelab automatiseeritud/boti/kraapimisega juurdepääsu — …                              |
+
+### ✅ Üldiselt lubavad — ettevaatlikkus / ebaselge / korras (ülejäänud)
+
+| Teenusepakkuja   | Kasutustingimused | Märkus                                                                                                                                                                                     |
+| ---------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `aimlapi`        | ebamäärane        | Kasutustingimused annavad mitteainuõigusliku kasutuslitsentsi, kuid ei luba ega keela sõnaselgelt isehostitud puhverserverit ega edasimüüki; puudub „pers…                                 |
+| `baichuan`       | ebamäärane        | Avalikult kättesaadavates dokumentides ei leitud sõnaselget isehostitud isiklike puhverserverite keeldu; siiski on M3 Plus tasuta pl…                                                      |
+| `bluesminds`     | ebamäärane        | Isehostitud puhverserveri või edasimüügi kohta ei leitud sõnaselgeid kasutustingimuste sätteid; hinnakujunduse leht keskendub funktsioonide ja päringumäärade piirangutele…                |
+| `bytez`          | ebamäärane        | Sõnaselget kasutustingimuste lehte ei olnud võimalik avada (404); dokumentidest ei leitud avalikke ainult hindamiseks või puhverserverit keelavaid sätteid, kuid platvorm…                 |
+| `doubao`         | ebamäärane        | Avalikult indekseeritud dokumentatsioonist ei leitud sõnaselget puhverserveri ega edasimüügi keeldu; Volcengine on arendajatele suunatud pilve…                                            |
+| `gitlawb-gmi`    | ebamäärane        | Sõnaselget kasutustingimuste sätet, mis keelaks isehostitud isikliku puhverserveri kasutamise, ei leitud; tasuta Nemotroni mudeliga kaasneb NVIDIA ting…                                   |
+| `monsterapi`     | ebamäärane        | MonsterAPI kasutustingimuste leht (monsterapi.ai/terms-of-service) ei olnud uuringu ajal kättesaadav; konkreetseid puhverserveri/edasimüügi/isikliku…                                      |
+| `nous-research`  | ebamäärane        | Nous Portal ise on koondaja/puhverserveri teenus; selle kasutamine teise isehostitud puhverserveri taustateenusena loob puhverserveri…                                                     |
+| `stepfun`        | ebamäärane        | Isehostitud isikliku puhverserveri sõnaselget keeldu ei leitud, kuid Step Plani kasutustingimused on suunatud arendajatele, kes kasutavad konkreetseid…                                    |
+| `api-airforce`   | ettevaatus        | Kasutustingimused keelavad sõnaselgelt „konkureerivate teenuste loomise ilma loata” ja „mandaatide jagamise” — isehostitud isiklik…                                                        |
+| `arcee-ai`       | ettevaatus        | Tasuta juurdepääs toimub OpenRouteri :free marsruutimiskihi kaudu (mitte Arcee otseste API kasutustingimuste alusel); OpenRouteri kasutustingimused lubavad isiklikku arend…               |
+| `baidu`          | ettevaatus        | Kasutustingimusi ei ole puhverserveri/edasimüügi sätete osas sõnaselgelt läbi vaadatud, kuid platvorm nõuab pärisnime autentimist (Hiina isikutunnistus on tavapär…                        |
+| `baseten`        | ettevaatus        | Kasutustingimused piiravad kasutuse „kliendi sisemiste ärieesmärkidega” ning keelavad sõnaselgelt all-litsentsimise, edasimüügi või lubamise…                                              |
+| `bazaarlink`     | ettevaatus        | Kasutustingimused keelavad sõnaselgelt API-võtmete edasimüügi või all-litsentsimise kolmandatele isikutele; isehostitud isiklik puhverserver isiklikuks…                                   |
+| `brave-search`   | ettevaatus        | Kasutustingimused keelavad otsingutulemuste levitamise, edasimüügi ja all-litsentsimise; API kasutamine „teenuse jäljendamiseks või selle jäljendamise katseks…                            |
+| `byteplus`       | ettevaatus        | Märgid ei ole üleantavad ja on mõeldud ainult ühele kontole; sõnaselget puhverserveri keeldu ei ole, kuid BytePlus jätab endale õiguse…                                                    |
+| `cerebras`       | ettevaatus        | Kasutustingimused annavad mitteainuõigusliku, mitteüleantava ja all-litsentsimisele mittekuuluva õiguse isiklikuks või äriliseks kasutuseks; keelavad edasimüügi, s…                       |
+| `cloudflare-ai`  | ettevaatus        | Cloudflare Self-Serve'i kasutustingimuste §2.2.1(j) keelab teenuste kasutamise „virtuaalse privaatvõrgu või muu sarnase pro…                                                               |
+| `cohere`         | ettevaatus        | Cohere keelab proovivõtmed sõnaselgelt „tootmis- või ärilistel eesmärkidel”; isehostitud isiklik puhverserver, mis suunab…                                                                 |
+| `deepinfra`      | ettevaatus        | Kasutustingimused lubavad üldiselt seaduslikku ärilist kasutust, kuid keelavad kasutuse, mis on „otseselt või kaudselt konkureeriv teenusepakkuja mis tahes äritegevusega…                 |
+| `deepseek`       | ettevaatus        | Open Platformi kasutustingimused (kehtivad alates 2026-04-29) lubavad laiaulatuslikku kasutust, sealhulgas „tuletatud toodete arendamist” ning isiklikku/komm…                             |
+| `dify`           | ettevaatus        | Muudetud Apache 2.0 litsentsi alusel on isehostitud ühe kasutajaga isiklik puhverserver lubatud; mitme rentniku juurutused…                                                                |
+| `exa-search`     | ettevaatus        | Sõnaselgeid „puhverserver keelatud” või „ainult hindamiseks” sätteid ei leitud; Exa pakub aktiivselt edasimüüjatest partneritele mõeldud programmi, mis lubab API…                         |
+| `firecrawl`      | ettevaatus        | Pilve-API kasutustingimustes ei leitud sõnaselget isikliku puhverserveri keeldu, kuid avatud lähtekoodiga isehostitud versioon kasutab AGPL-3.0 litsentsi (…                               |
+| `gemini`         | ettevaatus        | Kasutustingimustes öeldakse sõnaselgelt, et tasuta tase on mõeldud „arendajatele, kes loovad Google AI mudelitega professionaalsetel või ärilistel eesmärkidel…                            |
+| `groq`           | ettevaatus        | Teenusleping §6.3 keelab API-juurdepääsu edasimüügi, all-litsentsimise või levitamise; §3.2 keelab kontode edasimüügi/rentimise…                                                           |
+| `huggingchat`    | ettevaatus        | Hugging Face'i kasutustingimused ei keela sõnaselgelt isiklikke isehostitud puhverservereid, kuid lisatingimused (millele viidatakse, kuid mida ei ole täielikult…                         |
+| `huggingface`    | ettevaatus        | Kasutustingimused annavad piiratud litsentsi teenusele juurdepääsuks ja selle kasutamiseks; dokument ei luba ega keela sõnaselgelt ühe kasutajaga…                                         |
+| `hyperbolic`     | ettevaatus        | Kasutustingimused annavad API-juurdepääsu „üksnes teie enda isiklikuks või sisemiseks äriliseks kasutuseks” ning keelavad sõnaselgelt litsentsimise,…                                      |
+| `inference-net`  | ettevaatus        | Kasutustingimused keelavad sõnaselgelt „all-litsentsimise, edasimüügi ja levitamise” ning API-võtmete üleandmise ilma kirjaliku nõusolekuta; ühe kasutajaga…                               |
+| `jina-ai`        | ettevaatus        | Tasuta 10 miljonit tokenit on sõnaselgelt mitteärilised (CC-BY-NC 4.0 mudelilitsents); ühe kasutajaga isiklik puhverserver isiklikuks…                                                     |
+| `jina-reader`    | ettevaatus        | Kasutustingimused keelavad väljundite kasutamise konkureerivate teenuste loomiseks ning keelavad „automatiseeritud meetodid teabe väljavõtmiseks kraapimise…                               |
+| `llm7`           | ettevaatus        | Kasutustingimused määratlevad teenuse kui mõeldud „katsetamiseks, arenduseks ja teadustööks”; isehostitud isikliku… sõnaselget keeldu ei ole                                               |
+| `longcat`        | ettevaatus        | API platvormi teenusleping (longcat.chat/platform/private/) lubab ärilist integreerimist ja isehostitud rakendusi…                                                                         |
+| `mistral`        | ettevaatus        | Tarbijatele mõeldud kasutustingimustes öeldakse sõnaselgelt, et API-sid võib kasutada ainult „isiklikeks vajadusteks”, ning keelatakse API-võtmete kättesaadavaks tegemine…                |
+| `morph`          | ettevaatus        | Kasutustingimused lubavad üldiselt ärilist kasutust; isehostitud puhverserveri juurutused nõuavad müügiosakonnaga sõnaselget kokkulepet. Jaotis 18.…                                       |
+| `nebius`         | ettevaatlik       | Kasutustingimused (jaotis 5f) keelavad sõnaselgelt edasimüügi, levitamise või teenuse pakkumise „iseseisva teenusena” — enda hostitud…                                                     |
+| `nomic`          | ettevaatlik       | Kasutustingimused annavad mitteainuõigusliku ja mitteüleantava API-litsentsi; jaotis 6.b keelab konkureeriva teenuse loomise. Kasutamine…                                                  |
+| `novita`         | ettevaatlik       | Kasutustingimused keelavad edasimüügi ja konkureerivad teenused, kuid ei käsitle sõnaselgelt isiklikke enda hostitud puhverservereid; isiklik kasutus…                                     |
+| `nscale`         | ettevaatlik       | AUP keelab „kopeerida, muuta, dubleerida... raamida, peegeldada, uuesti avaldada... levitada kogu Nscale Platformi või selle mis tahes osa…                                                |
+| `nvidia`         | ettevaatlik       | Tasuta tase on sõnaselgelt ette nähtud ainult prototüüpimiseks, arenduseks, teadusuuringuteks ja hindamiseks — tootmiskasutuseks (reaalsete lõppkasutajate teenindamiseks) on vaja…        |
+| `openrouter`     | ettevaatlik       | Kasutustingimused keelavad sõnaselgelt API-juurdepääsu edasimüügi või konkureeriva teenuse arendamise; ühe kasutaja enda hostitud isiklik puhverserver…                                    |
+| `pollinations`   | ettevaatlik       | API dokumentides viidatud MIT-litsents viitab liberaalsele taaskasutusele; enda hostitud puhverserveri kasutamise sõnaselget keeldu ei leitud. Siiski…                                     |
+| `predibase`      | ettevaatlik       | Predibase'i esitletakse ettevõtetele mõeldud peenhäälestuse ja teenindamise platvormina; tasuta prooviperiood on sõnaselgelt ette nähtud tutvumiseks ja…                                   |
+| `publicai`       | ettevaatlik       | Kasutustingimused (publicai.co/tc) määratlevad teenused kui „peamiselt teadus- ja hariduslikuks kasutuseks”; sõnaselget puhverserveri või edasimüügi…                                      |
+| `qoder`          | ettevaatlik       | Kasutustingimuste leht ei tagastanud loetavat sisu; Qoder on kodeerimise IDE-klient (mitte avalik API) ning kolmandate osapoolte puhverserveri ümbrised…                                   |
+| `reka`           | ettevaatlik       | Äritingimused keelavad all-litsentsimise või juurdepääsu levitamise kolmandatele osapooltele; isiklik ühe kasutaja puhverserver on tõenäoliselt…                                           |
+| `sambanova`      | ettevaatlik       | Kasutustingimuste jaotis 1.5(c) keelab sõnaselgelt teenuse edasimüügi, all-litsentsimise või kolmandatele osapooltele kättesaadavaks tegemise; isiklik…                                    |
+| `sensenova`      | ettevaatlik       | Läbi vaadatud kasutustingimustest ei leitud sõnaselget puhverserveri või edasimüügi keeldu, kuid tasuta tase on reklaamilaadne beetaversioon ilma SLA-ta, Sen…                             |
+| `serper-search`  | ettevaatlik       | Kasutustingimused keelavad sõnaselgelt „materjalide muutmata kujul ja ilma lisandväärtuseta mõnel teisel serveril peegeldamise” — lihtne edasisaatmise…                                    |
+| `siliconflow`    | ettevaatlik       | Kasutustingimused (punktid 3.4(e)(f)(p)) keelavad sõnaselgelt teenuse kolmandale osapoolele kättesaadavaks tegemise, edasimüügi/all-litsentsimise,…                                        |
+| `sparkdesk`      | ettevaatlik       | SparkDeski kasutajaleping annab ainult isikliku ja mitteärilise kasutusõiguse; API-liidese eeskirjad keelavad automatiseeritud andmete…                                                    |
+| `tavily-search`  | ettevaatlik       | Kasutustingimustes on sõnaselgelt öeldud, et API-d „ei tohi üle anda, loovutada, jagada ega muul viisil ühelegi kolmandale osapoolele kättesaadavaks teha…                                 |
+| `tencent`        | ettevaatlik       | Tencent Cloudi kasutustingimused keelavad sõnaselgelt API-juurdepääsu all-litsentsimise või edasimüügi; enda hostitud isiklik puhverserver isiklikuks…                                     |
+| `together`       | ettevaatlik       | Kasutustingimuste jaotis 4.3(d) keelab sõnaselgelt teenuste üleandmise, levitamise, edasimüügi, liisimise või teenuste pakkumise…                                                          |
+| `uncloseai`      | ettevaatlik       | Isikliku puhverserveri kasutamine on võimalik, kuid mitte sõnaselgelt lubatud; kasutustingimused keelavad „konkureerivate masinõppeteenuste loomise…                                       |
+| `veoaifree-web`  | ettevaatlik       | Kasutustingimused keelavad sõnaselgelt automaatsed robotid või skriptid, mis töötavad „ebainimlikul kiirusel”, ning keelavad platvormi kopeerimise, et luua…                               |
+| `vertex`         | ettevaatlik       | Google Cloudi teenusetingimused piiravad edasimüügi ainult volitatud edasimüüjatele (jaotis 14 nõuab edasimüügilepingut); enda…                                                            |
+| `voyage-ai`      | ettevaatlik       | Kasutustingimused annavad saidi sisule „isikliku ja mitteärilise kasutuse” õiguse ning keelavad mandaatide/kontode jagamise kolmandate osapooltega;…                                       |
+| `xkiro`          | ettevaatlik       | Kasutustingimused (2026-07-30) keelavad teenuse edasimüügi/levitamise ning ülesvoolu pakkujate tingimuste rikkumise; isikliku puhverserveri…                                               |
+| `360ai`          | teadmata          | Arendaja API kasutustingimused ei ole ilma registreerumiseta avalikult kättesaadavad; juurdepääs nõuab taotluse heakskiitu, mis viitab…                                                    |
+| `chutes`         | teadmata          | Kasutustingimuste leht asub aadressil chutes.ai/terms, kuid sisu ei olnud fetch'i kaudu kättesaadav; läbivaadatud…                                                                         |
+| `freemodel-dev`  | teadmata          | Kasutustingimuste leht (freemodel.dev/terms) tagastas WebFetchi kaudu ainult päise ja mitte mingit loetavat sisu; ühtegi klauslit…                                                         |
+| `gitlawb`        | teadmata          | Kasutustingimusi ega vastuvõetava kasutuse eeskirja ei leitud; puhverserveri/edasimüügi piirangud on teadmata — enda hostitud puhverserveri kasutamisel eeldada…                           |
+| `liquid`         | teadmata          | Proksitavat hostitud API-d ei ole; avatud lähtekoodiga mudeli äriline kasutus on alla 10 miljoni dollari suuruse aastatuluga organisatsioonidele tasuta. Enda hostitud…                    |
+| `yi`             | teadmata          | Kasutustingimused ei ole ilma sisselogimiseta avalikult kättesaadavad; puhverserveri/edasimüügi klausleid ei olnud võimalik läbi vaadata. Isikliku enda hostitud puhverserveri kasutamine… |
+| `comfyui`        | korras            | GPL-3.0 avatud lähtekoodiga litsents lubab sõnaselgelt isikliku enda hostitud puhverserveri kasutamist; Comfy Orgi kasutustingimused kinnitavad ärilise kasutuse…                          |
+| `scaleway`       | korras            | Scaleway üldised teenusetingimused on tavaline äriline pilveteenuse leping, mis ei sisalda sõnaselget enda hostitud…                                                                       |
+| `sdwebui`        | korras            | AGPL-3.0 litsents: isiklikuks kasutuseks enda hostimine on tasuta ja kasutusmahule piiranguid ei ole; seda kasutav isiklik puhverserver…                                                   |
+| `searxng-search` | korras            | AGPL-3.0 avatud lähtekoodiga litsents lubab sõnaselgelt isikliku enda hostitud puhverserveri kasutamist ilma kasutusviisi, edasimüügi…                                                     |
+
+---
+
+## Pakkujapõhine tasuta tase (kataloogi auditeeritud 2026-12-16)
+
+> Loodud mudelite kataloogist (`open-sse/config/freeModelCatalog.data.ts`) tuletatud värskenduse abil. Rea muutmiseks muuda kataloogi; siinsed muudatused kirjutatakse üle. Esikohal on read avaliku igakuise märgi kogusummaga, esimesena kõrgeim kogusumma. Seejärel tulevad piiramata pakkumised kõrgeima esimese kuu krediidiga, korduvad pakkumised ilma avaliku igakuise kogusummata pakkuja ID poolt, korduvad krediidipakkumised pakkuja ID järgi, registreerumiskrediidid kõrgeima esimese kuu krediidiga ja võtmeta pakkumised pakkuja ID poolt. Võrdsed summad tellib pakkuja ID, puuduvad krediidid on viimased. `uncapped*` tähendab korduvat tasuta juurdepääsu ilma avaldatud žetoonide ülempiirita ja ei panusta avalikku kogusummasse igakuiseid žetoone. `not counted` tähendab, et korduval pakkumisel pole kataloogis positiivset avalikku kuukvooti. `not counted` millele järgneb (`avoid`) märgib korduvaid kvoote, mis on nende ToS otsusega välistatud. `behind a … check` tähendab, et pakkuja iga tasuta kirje on piiratud, kusjuures kuvatakse esimene kohaldatav värav. `—` tähendab, et kataloogil pole selle lahtri jaoks avalikku märgisummat. Pakkujad, kelle pakkumine lõppes, on [tasemes Eemaldatud / tasuta](#removed--no-free-tier).
+
+| Pakkuja          | Vaba tüüp               | Tõeline tokens/mo                      | Esimese kuu krediit | ToS              | Mudelid |
+| ---------------- | ----------------------- | -------------------------------------- | ------------------- | ---------------- | ------- |
+| `groq`           | korduv                  | ~ 24M (4 korki mudeli kohta)           | —                   | ettevaatust      | 4       |
+| `cloudflare-ai`  | korduv                  | ~ 23M                                  | —                   | ettevaatust      | 6       |
+| `dreamprompting` | korduv                  | ~ 15M                                  | —                   | ettevaatust      | 1       |
+| `xkiro`          | korduv                  | ~ 15M                                  | —                   | ettevaatust      | 38      |
+| `plugsky`        | korduv                  | ~ 7,5 miljonit                         | —                   | ettevaatust      | 2       |
+| `zylo-api`       | korduv                  | ~ 6M                                   | —                   | ettevaatust      | 10      |
+| `requesty`       | korduv                  | ~ 4.8M                                 | —                   | ettevaatust      | 5       |
+| `routeway`       | korduv                  | ~ 4.8M                                 | —                   | ettevaatust      | 7       |
+| `gitlawb`        | korduv                  | ~ 3,6M                                 | —                   | okei             | 1       |
+| `onomeo`         | korduv                  | ~ 3,5 miljonit                         | —                   | ettevaatust      | 6       |
+| `jamaibase`      | korduv                  | ~ 3M                                   | —                   | mitmetähenduslik | 1       |
+| `meldport`       | korduv                  | ~ 3M                                   | —                   | ettevaatust      | 6       |
+| `dgrid`          | korduv                  | ~ 2,4M                                 | —                   | ettevaatust      | 1       |
+| `naga-ac`        | korduv                  | ~ 2,4M                                 | —                   | ettevaatust      | 13      |
+| `bee-heossi`     | korduv                  | ~ 2M                                   | —                   | ettevaatust      | 1       |
+| `lucidity`       | korduv                  | ~ 1,9 miljonit                         | —                   | ettevaatust      | 8       |
+| `synap`          | korduv                  | ~ 1,5 miljonit                         | —                   | ettevaatust      | 1       |
+| `bazaarlink`     | korduv                  | ~ 1.4M                                 | —                   | ettevaatust      | 1       |
+| `hanzo`          | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 1       |
+| `inferbase`      | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 1       |
+| `kenari`         | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 15      |
+| `kiosapi`        | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 3       |
+| `meganova-ai`    | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 8       |
+| `openrouter`     | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 10      |
+| `septor`         | korduv                  | ~ 1,2M                                 | —                   | ettevaatust      | 47      |
+| `cohere`         | korduv                  | ~ 800K                                 | —                   | ettevaatust      | 6       |
+| `free-ai`        | korduv                  | ~ 800K                                 | —                   | okei             | 10      |
+| `sambanova`      | korduv                  | ~ 480K                                 | —                   | ettevaatust      | 2       |
+| `morph`          | korduv                  | ~ 160K                                 | —                   | okei             | 2       |
+| `rewind`         | korduv                  | ~ 150K                                 | —                   | ettevaatust      | 1       |
+| `miapi`          | korduv                  | ~ 80K                                  | —                   | ettevaatust      | 1       |
+| `agy`            | korgita                 | kaaneta\*                              | —                   | vältida          | 4       |
+| `aihubmix`       | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `anyapi`         | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 3       |
+| `bigmodel`       | korgita                 | telefonikontrolli taga                 | —                   | ettevaatust      | 6       |
+| `empiriolabs`    | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 3       |
+| `gemini`         | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 7       |
+| `gizmo`          | korgita                 | piirkonna kontrolli taga               | —                   | ettevaatust      | 6       |
+| `iflytek`        | korgita                 | kaaneta\*                              | —                   | vältida          | 1       |
+| `infron`         | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `kilo-gateway`   | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 4       |
+| `kilocode`       | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 12      |
+| `llm-kiwi`       | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `merkium`        | korgita                 | kaaneta\*                              | —                   | okei             | 7       |
+| `mixlayer`       | korgita                 | kaaneta\*                              | —                   | okei             | 1       |
+| `nlpcloud`       | korgita                 | kaaneta\*                              | —                   | vältida          | 1       |
+| `nvidia`         | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 7       |
+| `opper`          | korgita                 | kaaneta\*                              | —                   | okei             | 4       |
+| `sealion`        | korgita                 | kaaneta\*                              | —                   | okei             | 5       |
+| `siliconflow-cn` | korgita                 | KYC tšeki taga                         | —                   | ettevaatust      | 2       |
+| `sparkdesk`      | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `tokenharbor`    | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 2       |
+| `typhoon`        | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 1       |
+| `zai`            | korgita                 | kaaneta\*                              | —                   | ettevaatust      | 3       |
+| `zro`            | korgita                 | kaaneta\*                              | —                   | okei             | 1       |
+| `aion`           | korduv                  | kaardikontrolli taga                   | —                   | okei             | 6       |
+| `gigachat`       | korduv                  | telefonikontrolli taga                 | —                   | ettevaatust      | 2       |
+| `gonka-broker`   | korduv                  | telefonikontrolli taga                 | —                   | okei             | 3       |
+| `kiro`           | korduv                  | ei loeta (`avoid`)                     | —                   | vältida          | 7       |
+| `modelscope`     | korduv                  | piirkondliku identiteedikontrolli taga | —                   | ettevaatust      | 2       |
+| `nabh-cloud`     | korduv                  | ei arvestata                           | —                   | ettevaatust      | 1       |
+| `nara`           | korduv                  | Telegram tšeki taga                    | —                   | ettevaatust      | 1       |
+| `navy`           | korduv                  | Discord tšeki taga                     | —                   | ettevaatust      | 5       |
+| `t3-web`         | korduv                  | ei loeta (`avoid`)                     | —                   | vältida          | 23      |
+| `bytez`          | krediit (salvestatud)   | —                                      | —                   | mitmetähenduslik | 1       |
+| `dahl`           | registreerumise krediit | —                                      | 100 miljonit        | ettevaatust      | 3       |
+| `regolo`         | registreerumise krediit | —                                      | 30 miljonit         | okei             | 1       |
+| `gonkarouter`    | registreerumise krediit | —                                      | 1 milj              | ettevaatust      | 3       |
+| `agentrouter`    | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
+| `ai21`           | registreerumise krediit | —                                      | —                   | vältida          | 2       |
+| `alibaba`        | registreerumise krediit | —                                      | —                   | ettevaatust      | 2       |
+| `alibaba-cn`     | registreerumise krediit | —                                      | —                   | ettevaatust      | 3       |
+| `byteplus`       | registreerumise krediit | —                                      | —                   | ettevaatust      | 14      |
+| `cerebras`       | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
+| `crazyrouter`    | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
+| `doubao`         | registreerumise krediit | —                                      | —                   | mitmetähenduslik | 3       |
+| `freemodel-dev`  | registreerumise krediit | —                                      | —                   | teadmata         | 4       |
+| `monsterapi`     | registreerumise krediit | —                                      | —                   | mitmetähenduslik | 1       |
+| `publicai`       | registreerumise krediit | —                                      | —                   | ettevaatust      | 2       |
+| `qoder`          | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
+| `scaleway`       | registreerumise krediit | —                                      | —                   | okei             | 3       |
+| `sensenova`      | registreerumise krediit | —                                      | —                   | ettevaatust      | 1       |
+| `vertex`         | registreerumise krediit | —                                      | —                   | ettevaatust      | 5       |
+| `aihorde`        | võtmeta                 | —                                      | —                   | okei             | 2       |
+| `duckduckgo-web` | võtmeta                 | —                                      | —                   | vältida          | 6       |
+| `muse-spark-web` | võtmeta                 | —                                      | —                   | vältida          | 3       |
+
+---
+
+## Mis on muutunud pärast tarnitud kataloogi (`freeNote`)
+
+> V3.8.0 ajastu `freeNote` stringid on aegunud. Selle uuringu käigus leitud parandused (need juhivad kataloogi värskendamist `_tasks/features-v3.8.12`):
+
+- **`360ai`** — Tarnitud freeNote "Tasuta 360 AI ajumudelid" näib olevat aegunud. Praegune juurdepääs on rakendustega piiratud ja tasuline. 2023. aasta käivitusajastu reklaammärgid (100–250 miljonit ühekordset) võisid olla aluseks…
+- **`agentrouter`** — Meie tarnitud freeNote on kirjas "200 $ tasuta krediiti registreerumisel." Praeguste tõsielusaadete standardsed (mittesuunatud) registreerumised saavad ainult 100 dollarit; Soovitamisega registreerujad võivad saada 200 dollarit, kuid kogukonna kommentaar alates 2026. aasta aprillist…
+- **`agy`** — Meie tarnitud freeNote on kirjas "(none)", mis tähendab, et tasuta taset pole, kuid Antigravity on tasuta OAuthiga piiratud tasand. Kuid ToS keelab selgesõnaliselt selle tasuta astme kasutamise puhverserveri kaudu, nagu OmniRoute...
+- **`ai21`** — Pingutatud: prooviperiood kahanes kolmelt kuult 7 päevale. 10-dollarine krediidisumma jääb samaks, kuid kehtivusaeg langes järsult 90-lt ~ 7-le päevale.
+- **`aimlapi`** — Oluliselt muutunud. Tarnitud freeNote reklaamis "$0.025/day tasuta krediiti — 200 + mudelit", kuid tasuta tase on nüüd paused/discontinued. $0.025/day krediidijaotus (50 000 credits/day, 10 req/d…
+- **`amazon-q`** — Meie tarnitud freeNote on kirjas "(puudub)". — tegelikkus on hullem: toote tootmine on nüüd uute registreerumiste jaoks peatatud (15. mai 2026). Varem pakkus tasuta tase piiramatult 50 agenti requests/month + …
+- **`api-airforce`** — Kataloog tarnib freeNote "(none)", kuid dokumenteeritud tasuta tase on olemas: 1 RPM / 1000 RPD korduv, konto registreerimine on vajalik, piirdub põhimudelitega.
+- **`arcee-ai`** — Tarnitud freeNote ("Free Trinity Large Thinking model (262K kontekst)") on osaliselt täpne — Trinity Large Thinking on tõepoolest tasuta OpenRouter kaudu 262K kontekstiga — kuid märkusest on välja jäetud, et see…
+- **`baichuan`** — Meie tarnitud freeNote on kirjas "Tasuta Baichuani mudelid", mis tähendab pidevat tasuta juurdepääsu, kuid praegune tegelikkus on uutele kasutajatele vaid ühekordne 80 CNY proovikrediit (kehtib 3 kuud). Püsivaid…
+- **`baidu`** — Kataloogis on kirjas "Tasuta ERNIE Speed/Lite mudelid", mis on üldjoontes täpne, kuid alahinnatakse ulatust: ERNIE-Tiny ja mitme kontekstiakna variandid (8K ja 128K) on samuti tasuta. Ilmub tasuta tase…
+- **`bazaarlink`** — vastab laias laastus — tarnitud freeNote kirjeldab täpselt automaatset:vaba marsruutimist nullkulu põhjal. Praegune tegelikkus sisaldab aga selgeid kiiruspiiranguid (10-20 RPM, ~ 150 RPD), mida pole mainitud…
+- **`blackbox`** — Meie tarnitud freeNote väidab, et "piiramatu põhivestlus pluss Minimax-M2.5." Tegelikkuses on piiramatud Minimax-M2.5 agenditaotlused tasulise plaani funktsioon (Pro +), mis ei kuulu tasuta tasandisse. Tasuta tasemel on li…
+- **`bluesminds`** — Meie saadetud freeNote oli "(puudub)" —, kuid BluesMinds on dokumenteeritud tasuta tase: 500 pi krediiti, 20 RPM, 300 RPD, püsiv tasuta pakett. Kataloog alahindab pakkumist märkimisväärselt.
+- **`brave-search`** — Kataloogis on märge "(pole)", mis viitab sellele, et tasuta taset ei jälgitud, kuid tegelikkuses oli kuni 12. veebruarini 2026 tasuta 5000 queries/month tase (kaardita), mis on vahepeal asendatud $5/month ga.
+- **`byteplus`** — Meie kataloog tarniti "(puudub)", kuid BytePlus ModelArk on tasuta tase: ühekordne proovikrediit 500 000 tokenit LLM mudeli kohta uute kontode jaoks. Kataloog ei kajasta seda.
+- **`cerebras`** — No-card 1M tokens/day prooviversioon on kadunud. Live cerebras.ai/pricing (2026-09-03) on ühekordne 5-dollarine registreerumiskrediit, nõutav makseviis, kehtivusaeg 30 päeva. Ümberliigitatud kui `one-time-initial` (LongCat-kujuline); langes `LEGACY_FREE_PROVIDERS` ja korduvast eelarvest.
+- **`chutes`** — Tarnitud freeNote on kirjas "Saadaval on tasuta tase", kuid alates 15. märtsist 2026 on tasuta tase ametlikult lõpetatud. Kataloogi märkus on aegunud ja seda tuleks värskendada, et kajastada, et puudub r…
+- **`coze`** — Tarnitud märkus "Tasuta ByteDance agendi platvorm" on suuna täpne, kuid see ei sisalda, et tasuta tase on nüüd rangelt krediidipiiranguga (10 credits/day ≈ 5–100 sõnumit olenevalt mudelist), mis on piirang…
+- **`deepinfra`** — Meie tarnitud freeNote on kirjas "Tasuta registreerumiskrediidid API testimiseks". — see näib olevat aegunud. Ametlik hinnaleht nõuab nüüd card/prepayment ilma dokumenteeritud üldise tasuta registreerumiskrediidita. Tasuta ti…
+- **`deepseek`** — Meie saadetud märkus ütleb: "Registreerumisel 5 miljonit tasuta žetoone – krediitkaarti pole vaja" — see on ühekordse toetuse puhul ikka õige, kuid oluline on, et krediidid aeguvad 30 päeva pärast (laevas pole mainitud…
+- **`dify`** — Tarnitud freeNote ("Tasuta avatud lähtekoodiga AI rakenduste koostaja + RAG") on suuna järgi täpne, kuid mittetäielik. Pilvevaba tase on arvatust piiratum: 200 sõnumikrediiti näib olevat ühekordne…
+- **`doubao`** — Tarnitud freeNote "Free Doubao mudelid (ByteDance)" on suunaga õige, kuid alatähustatud. Praegune reaalsus on rohkem struktureeritud: on olemas kvantifitseeritud korduv igapäevane tasuta tase (2M tokens/day v…
+- **`duckduckgo-web`** — Põhiline "tasuta anonüümse juurdepääsu" kirjeldus kehtib endiselt, kuid teenus on märkimisväärselt arenenud: sellel on nüüd selgesõnalised tasulised tasemed (Plus/Pro) kõrgemate piirangutega, mis tähendab, et tasuta tase on rate-constr…
+- **`exa-search`** — Kataloog tarnib freeNote "(none)", kuid Exal on dokumenteeritud korduv tasuta tase 1000 requests/month. See on märkimisväärne lünk — vaba taseme olemasolul ja on püsiv.
+- **`featherless-ai`** — Meie saadetud freeNote on kirjas "Saadaval tasuta tase", kuid üldist tasuta taset pole. Ainus tasuta juurdepääs on invitation/application-based Builder Series programmi kaudu, mis ei ole tavaline tasuta…
+- **`firecrawl`** — Meie kataloog saatis freeNote "(none)", mis tähendab, et tasuta taset pole. Tegelikkuses on Firecrawlil dokumenteeritud korduv tasuta plaan 1000 credits/month — kataloogi kirje on vale.
+- **`freemodel-dev`** — Meie tarnitud freeNote on "(pole)". — see oli tõenäoliselt kohatäide, mis tähendab, et pakkuja ei olnud veel kataloogitud. Tegelikkuses on pakkujal 300-dollarine ühekordne proovikrediidi pakkumine. See on aga ao…
+- **`friendliai`** — Tarnitud freeNote ("Tasuta tasand serverita järelduste jaoks") on osaliselt täpne, kuid eksitav. Tasuta juurdepääs on 0. taseme ja vabalt määratud mudelite kaudu, kuid piirangud on määratlemata ja…
+- **`gemini`** — Tarnitud freeNote on kirjas "1500 req/day for Gemini 2.5 Flash" — see oli täpne enne 2025. aasta detsembrit. Google vähendas 2025. aasta detsembris vaba taseme limiite 50–80%, vähendades Gemini 2.5 Flashi kiirust 1500 R...
+- **`gitlawb`** — Tarnitud freeNote "Saadaval tasuta tase" on tegelikult aegunud. Algne tasuta MiMo juurdepääs eemaldati 2026. aasta mais; ainus järelejäänud "tasuta" valik on ajutine reklaammudel (Nemotron 3 U…
+- **`gitlawb-gmi`** — Osaliselt endiselt täpne — tasuta tase on olemas, kuid on nüüd kitsendatud ühele mudelile (Nemotron 3 Ultra) pärast seda, kui MiMo tasuta juurdepääs tühistati 2026. aasta mai lõpus. Tarnitud märkus "Saadaval on tasuta tase" sisaldab…
+- **`groq`** — Tarnitud freeNote "30 RPM / 14.4K RPD" on täpne ainult llama-3.1-8b-instant jaoks. Enamikul teistel mudelitel (sh llama-3.3-70b-universatile) on palju madalam 1K RPD kork. Märkusest on välja jäetud mudelipõhised…** Lahendatud 2026-09-02:** `freeNote` on nüüd kirjas "Tasuta plaan: mudelipõhised piirangud (200 000 tokens/day vestlusmudeli kohta; vt console.groq.com/docs/rate-limits RPM/RPD kohta) — makseviisi pole failis." ja kataloogis on viis mudeli kohta 6M korki (llama-3.3-70b – mitmekülgne, eemaldati tasuta tasemest 16.08.2026) — vt [2026.09.02 kordusauditi märkust](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
+- **`huggingchat`** — Tarnitud freeNote ("Tasuta LLM chat — pole vaja tellimust. Kehtivad hinnapiirangud.") on osaliselt täpne, kuid alahinnatakse piiranguid oluliselt. Tasuta tase töötab nüüd kõvasti 0,10 $/…
+- **`huggingface`** — Oluliselt pingutatud. Tarnitud freeNote ("Free Inference API tuhandete mudelite jaoks") eeldas unlimited/generous vaba juurdepääsu, kuid alates mid-2025 on tasuta astme ülempiir korduv $0.10/month …
+- **`hyperbolic`** — Meie saadetud freeNote on kirjas "1–5 dollari proovikrediiti registreerumisel" — 1-dollarine proovikrediidi osa on täpne, kuid arv "5 dollarit" viitab minimaalsele sissemaksele, mis on vajalik GPU laenutuse avamiseks (mitte tasuta krediiti g…
+- **`iflytek`** — kataloogis on kirjas "Free Spark Lite mudelid" — see on üldjoontes täpne. Praegune tegelikkus on aga nüansirikkam: tasuta on ainult Spark Lite (Max 100M märgi pakkumine oli ühekordne pakkumine, mitte korduv); …
+- **`inference-net`** — Tarnitud freeNote on kirjas "25 $ tasuta krediiti registreerumisel pluss uurimistoetused." Praegune hinnaleht näitab ainult 1 dollari suurust igakuist korduvat krediiti, ilma 25-dollarise registreerumisboonuse või uurimistoetuseta mainimata…
+- **`jina-reader`** — Meie saadetud freeNote oli "(none)", mis on vale. Jina Readeril on alates käivitamisest olnud avalikult dokumenteeritud tasuta tase: võtmeta juurdepääs kiirusega 20 RPM pluss 10 miljonit ühekordset luba tasuta API võtmega. …
+- **`kiro`** — Kataloog tarniti freeNote "(none)" —, kuid Kiro on dokumenteeritud, alaline tasuta tase 50 credits/month. Tasuta tase eksisteeris alates Kiro avalikust turuletoomisest (hinnakujundus vormistati ~ oktoobris 2025). See on…
+- **`llm7`** — Tarnepiirangud on võrreldes tarnitud freeNote tõusnud (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). Nõue "registreerumine pole vajalik" on nüüd aegunud. Nüüd on vaja tasuta luba — token.llm7.io (tho…
+- **`logfare`** — Logfare suleti 17. detsembril 2026: selle kodulehel on kirjas "Logfare on suletud" ja "17. detsembril 2026 läks sait ja API pimedaks" ning `GET /v1/models` tagastab nüüd ühe `logfare/shut-down` hauakivi mudeli. Pakkuja on olnud** täielikult eemaldatud** kataloogist (register, API-võtme kirje, avastuskomplekt ja vabamudeli kataloog); selle eesliide jääb `RUNTIME_RETIRED_PROVIDER_IDS` i hauakivina, nii et vananenud tihvtid ei suleta, selle asemel et langeda tagasi järelliitega kombineeritud sõlme või asendatavasse kohandatud sõlme — mis vastab surnud teenuse eemaldamise pretsedendile (`phind`). See ei ole operaatori eemaldamine, seega puudub `REMOVED_PROVIDERS.md` kirje.
+- **`longcat`** — Avalik preview/beta lõppes ja Flashi mudelid suleti; alles jääb ainult GA `LongCat-2.0`. Tasuta tase on a** ühekordne 10M-märgi toetus** avatakse pärast konto registreerimist +**KYC kinnitus** — teeb küll** mitte** lähtestada iga päev või kord kuus. Lisaks toetusrahale makstakse jooksvalt.
+- **`mistral`** — Tarnitud freeNote ("Tasuta katsetasand: kiirusega piiratud juurdepääs kõigile mudelitele") on õige, kuid alahinnatud. Praegune reaalsus lisab konkreetsed dokumenteeritud piirangud: 2 RPM, 500K TPM, 1B token/…
+- **`monsterapi`** — Tarnitud freeNote on kirjas "Tasuta krediiti detsentraliseeritud GPU järelduste jaoks", mis on osaliselt täpne. — registreerumisel on ühekordsed proovikrediidid. Korduval tasuta astmel on aga 0 credits/month…
+- **`morph`** — Tarnitud freeNote mainib "250K credits/month", mis vastab praegusele krediidieraldisele; aga olulisem piirang on 200 requests/month, mida algses c…
+- **`muse-spark-web`** — Tarnitud freeNote ("Tasuta sisselogimisega — Meta AI platvorm Llama mudelitega") on sisselogimisnõude ja Llama mudeli juurdepääsu osas üldiselt täpne. Vaba astme pingutamist ei tuvastatud; see r…
+- **`nlpcloud`** — Tarnitud freeNote on kirjas "Uute kontode proovikrediit", mis tähendab ühekordset prooviversiooni. Tegelikkuses on NLP Cloudi tasuta tase korduv igakuine tasuta pakett (10 000 requests/month), mitte prooviperiood…
+- **`nomic`** — Meie tarnitud freeNote on ilma kvalifikatsioonita kirjas "Free Nomic Embed API", mis viitab jätkuvale tasuta juurdepääsule. Tegelikkus on ühekordne 1 miljoni žetooni proovikrediit, — ainult pärast selle märgi eelarve ammendumist, tasulised abonendid…
+- **`nous-research`** — Kontrollitud uuesti 2026-10-15: [Nous Portal Free pakett](https://portal.nousresearch.com/) pakub tasuta mudeleid 0 dollari suuruse igakuise krediidiga, kuid ei võimalda tasuta juurdepääsu Hermes-4-405B ega Hermes-4-70B. Mõlemad kinnitamata kirjed on tarnitavast tasuta kataloogist välja jäetud. See ei kinnita, et Nousil pole tasuta mudeleid. Kuna #19562 loeb ainult tasuta importimine Nousi reaalajas mudeliloendit samamoodi nagu SiliconFlow(#17028): mudel, mille reaalajas id lõpeb tähega `:free`, imporditakse tasuta ja selge tasuline lipp või positiivne hind samas kirjes paneb sellele veto. Hermes-4 on tasuta ainult siis, kui Nousi enda mudeliloend seda nii märgib.
+- **`nvidia`** — Kaks aktiivset tasuta kataloogi lõpp-punkti (Gemma 4 31B ja Nemotron 3.5 Super VL) on klassifitseeritud kui `recurring-uncapped`: [NVIDIAFAQ](https://docs.api.nvidia.com/nim/docs/product) annab arendajaprogrammi liikmetele tasuta API juurdepääsu prototüüpide loomiseks ja nende mudelilehtedel reklaamitakse tasuta lõpp-punkte. Vaja on kontot ja API -võtit. [Kataloogi hinnapiirangu teatises](https://build.nvidia.com/search) avaldatakse kuni 40 RPM ja 10 000 requests/day, sõltuvalt mudelist ja liiklusest; see ei avalda numbrilist luba. Null token/credit summad tähendavad kvantifitseerimata juurdepääsu, mitte piiramatut läbilaskevõimet ega arveldusgarantiid. Proovikasutuse piirangud jäävad alles (`tos: caution`); prooviperioodi tingimused võivad lubada krediite. Vananenud `openai/gpt-oss-120b` pärandrida käsitletakse [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) eraldi ja see on kahest ülaltoodud aktiivsest mudelist välja jäetud.
+- **`ollama-cloud`** — Uuesti auditeeritud 2026-11-09 (#19334): Ollama lõpetas oma tasuta taseme ja viis kõik pilvemudelid üle loapõhisele tasumisele (https://ollama.com/pricing). Vabataseme kataloogist eemaldatud.
+- **`openrouter`** — RPD tightened from 200 to 50 for zero-credit accounts (RPM unchanged at 20). The catalog note was accurate on RPM but overstated the RPD by 4x for the no-credits baseline tier. **Runtime tracking (#6842)**: this is no longer just a static note — `open-sse/services/openrouterQuotaFetcher.ts` polls `/api/v1/key` + `/api/v1/credits` for per-key credit cap/remaining/reset and daily/weekly/monthly USD spend, and `open-sse/services/openrouterFreeWindow.ts` locally tracks the `:free`-model 50-or-1000-per-day + 20 RPM windows described above (corrected from `X-RateLimit-*` response headers on 429s), surfaced in Dashboard → Provider Quota.
+- **`phind`** — Phind suleti 16. jaanuaril 2026. Pakkuja on nüüd olnud** täielikult eemaldatud** kataloogist (register, täitur ja nii veebiküpsise kui ka API-võtme kataloogi kirjed) — mis vastab surnud teenuse eemaldamise pretsedendile (#5246 Gemini CLI).
+- **`pollinations`** — Vastab osaliselt — väide " API -võtit pole vaja" kehtib endiselt anonüümse juurdepääsu puhul, kuid kataloogist freeNote on välja jäetud, et: (1) kehtivad piirangud (anonüümse juurdepääsu korral ~ 1 req/6-15s intervall…
+- **`predibase`** — Tarnitud freeNote (25 dollari tasuta proovikrediiti, 30-päevane kehtivus) vastab endiselt kehtivatele dokumentidele. Kataloogist on aga välja jäetud samaaegne 20 000 tokens/day serverita kiiruse limiit, mis kehtib kogu aeg…
+- **`publicai`** — Tarnitud freeNote ("tasuta kogukonna järeldustasand") on üldjoontes täpne, kuid alahinnab spetsiifilisust: 20 RPM kiiruspiirang on nüüd dokumenteeritud. Suuri karmistamist ei leitud; teenus jääb tasuta…
+- **`puter`** —** Täielikult eemaldatud** kataloogist (register, täitja, vaba mudeli kataloog ja API-võtme kirje) Puteri omaniku (Nariman Jelveh) nõudmisel — vt ülaltoodud surnud teenuse eemaldamise pretsedenti (`phind`).
+- **`qoder`** — Meie kataloog tarnib freeNote "(puudub)", kuid Qoder on tasuta tase: kogukonna väljaanne piiramatu arvu põhimudelite täitmistega (igapäevane piiranguga, määramata limiit) pluss ühekordne 14-day/300-credit Pr…
+- **`sambanova`** — Meie saadetud teade kirjeldas ainult ühekordset 5 dollari suurust krediiti (kehtivusaeg 30 päeva). Praegune tegelikkus hõlmab püsivat korduvat tasuta taset koos dokumenteeritud kiirusepiirangutega (20 RPM, 20 RPD, 200 000 TPD), mis…
+- **`sensenova`** — Meie tarnitud freeNote on kirjas "Tasuta SenseTime mudelid", mis on ebamäärane, kuid suunaga õige — vaba juurdepääs on olemas. Tegelikkus on aga nüansirikkam: tasuta juurdepääs on ajaliselt piiratud avalik beetaversioon (Token…
+- **`serper-search`** — Tarnitud freeNote ütleb "(puudub)", mis on osaliselt täpne. — puudub korduv tasuta pakett — kuid Serper pakub registreerumisel 2500 ühekordse prooviperioodi krediiti. Kataloogi märkus võiks olla täpsem…
+- **`siliconflow`** — Värskendatud 18.10.2026 (#17028): registreerumiskrediit on ühekordne prooviversioon, mitte korduv tasuta pakett. Staatilisest tasuta kataloogist on eemaldatud kümme arveldatavat lipulaeva ID-d. Mõned mudelid võivad SiliconFlow mudelipõhises reaalajas kataloogis siiski olla vabaks märgitud; import ja tasuta märk nõuavad seda tõendit (kui iga positiivne hind paneb sellele veto). Staatilist piiramata tasuta kvooti ei taotleta.
+- **`sparkdesk`** — Vastab osaliselt tarnitud — freeNote le "Tasuta iFlytek Spark mudelid" on täpne, kuna Spark Lite on püsivalt tasuta, kuid alahinnab piirangut (2 QPS rakenduse ID kohta) ja hindab ulatust üle (ainult S…
+- **`stepfun`** — Tarnitud freeNote "Tasuta Step-2 mudelid" on aegunud. Step-2 LLM tasuta juurdepääsu enam ei pakuta; platvorm on üle läinud Step 3.x mudelitele tasulise märgi alusel, ilma tasuta LLM tasemeta. Ainult…
+- **`t3-web`** — Tarnitud freeNote on laias laastus täpne (piiratud juurdepääs mudelile, Pro avab 50 + mudelit $8/month eest), kuid puudub kaks peamist värskendust: (1) tasuta tase lähtestatakse nüüd iga kuu asemel iga päev (muutunud umbes…
+- **`tavily-search`** — Kataloog tarnib freeNote "(none)", mis tähendab, et tasuta taset ei ole, kuid Tavily pakub tegelikult dokumenteeritud korduvat tasuta taset 1000 credits/month ilma krediitkaarti vajamata. See on märkimisväärne diskreet…
+- **`tencent`** — Vastab suures osas — tarnitud freeNote ("Free Hunyuan Lite mudelid") on täpne. Hunyuan-lite on olnud püsivalt tasuta alates 2024. aasta maist ja jääb selliseks ka 2026. aastaks. Kataloogi märkus alandab detaili…
+- **`together`** — Tarnitud märkuses on kirjas: "25 dollari väärtuses registreerumiskrediiti + 3 püsivalt tasuta mudelitele", kuid Together nõuab nüüd vähemalt 5-dollarise krediidi ostmist ja tasuta prooviperioodi ei pakuta. 25-dollarine registreerumiskrediit eemaldati kataloogist (#12526). Teenusepakkuja hostib endiselt püsivalt tasuta mudeleid ~ 80, kuid ToS (jaotis 4.3(d)) keelab selgesõnaliselt teenuste ülekandmise, levitamise, edasimüümise või pakkumise.
+- **`uncloseai`** — Suures osas vastab — on endiselt igavesti tasuta ilma registreerumiseta. Kuid ToS (terms-of-use.html) selgitab, et IP-põhine drossel on ülemäärase kasutamise korral olemas ja keelab luua konkureerivaid ML teenuseid ilma…
+- **`veoaifree-web`** — Tarnitud freeNote on kirjas "6 requests/hour", kuid sellist selgesõnalist limiiti pole praegu kuskil veoaifree.com-is dokumenteeritud. Sait nõuab piiramatut tasuta genereerimist ilma sisselogimiseta. Loetletud mudelid…
+- **`voyage-ai`** — Tarnitud freeNote "200 miljonit tasuta tunnust manustamiseks ja ümberpaigutamiseks" on märkide arvu osas õige, kuid eksitav — jätab välja selle, et see on ühekordne konto jaotamine, mitte korduv...
+- **`yi`** — Tarnitud freeNote "Free Yi-Light mudelid" viitab mudeli nimele ("Yi-Light"), mida ei esine üheski praeguses 01.AI dokumentatsioonis ega mudelikataloogis — sellist mudelit pole platvormil.01.ai, …
 
 ---
 
 ## Sõnastik
 
-| Termin                  | Tähendus                                                                           |
-| :---------------------- | :--------------------------------------------------------------------------------- |
-| **RPM / RPD / RPH**     | Päringuid minuti / päeva / tunni kohta                                             |
-| **TPM / TPD**           | Märke minuti / päeva kohta                                                         |
-| **Documented grant**    | Pakkuja avaldab selgesõnalise igapäevase/igakuise märgipiirangu (kaitstav eelarve) |
-| **Theoretical ceiling** | `rate-limit × 24/7 × 30d` — maksimum, mitte garanteeritud eelarve                  |
-| **Neuron**              | Cloudflare'i arvutusühik (~1 väljundmärk)                                          |
+| Termin                    | Tähendus                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------ |
+| **RPM / RPD / RPH**       | Päringud minutis / päevas / tunnis                                             |
+| **TPM / TPD**             | Tokenid minutis / päevas                                                       |
+| **Dokumenteeritud maht**  | Teenusepakkuja avaldab selge päevase/kuise tokenilimiidi (põhjendatav eelarve) |
+| **Teoreetiline ülempiir** | `rate-limit × 24/7 × 30d` — maksimum, mitte eraldatud maht                     |
+| **Neuron**                | Cloudflare'i arvutusühik (~1 väljundtoken)                                     |
 
-> Genereeritud pakkuja-põhise uuringu põhjal 2026-06-05. Värskendamiseks käivitage uuesti uurimistöö töövoog (vt `_tasks/features-v3.8.12`).
+> Loodud teenusepakkujapõhiste uuringute põhjal 2026-06-05. Värskendamiseks käivitage uuringu töövoog uuesti (vt `_tasks/features-v3.8.12`).

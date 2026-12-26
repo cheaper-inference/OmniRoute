@@ -4,68 +4,63 @@
 
 ---
 
-Od v3.8.49 (WS3.2/WS3.4 plana kvalitete/brzine) zadani put spajanja
-pregledanih PR-ova u `release/vX.Y.Z` jest **Mergifyjev red čekanja za spajanje** (`.mergify.yml`);
-**ručni vlak spajanja** dokumentiran u nastavku REZERVNA je opcija — upotrebljava se tijekom incidenata,
-zamrzavanja izdanja ili ako se Mergifyjev plan otvorenog koda ikada promijeni.
+## Slijetanje na granu za oslobađanje
 
-## Zadani put: Mergifyjev red čekanja
+Omni-queue upravlja slijetanjem u `release/vX.Y.Z`. Pročitajte `mode` najviše razine u `config/merge-queue/config.json` na zadanoj grani prije dohvaćanja PR. Pogledajte [Omni-Queue](OMNI_QUEUE.md).
 
-1. PR je pregledan/prošao je provjere kampanja i odobren je vlasnikovom ⭐ kontrolom
-   prije spajanja (izvješće + odluka za svaku stavku — pogledajte Korak 0.75 u `/merge-prs`).
-2. Vlasnik (ili sesija koja postupa prema vlasnikovoj odluci) dodjeljuje oznaku **`queue`**.
-   Oznaka JEST odobrenje za spajanje; Mergify ga samo izvršava.
-3. Mergify grupira do 10 PR-ova u redu čekanja, provjerava skupinu pomoću brzih kontrola
-   i spaja ih (squash). Neuspješna skupina **automatski se prepolovljuje** — problematični PR
-   izolira se kroz približno log2(N) ponovnih provjera i uklanja iz reda čekanja; ostali nastavljaju.
-4. Nakon spajanja kontinuirani tijek rada za provjeru ispravnosti izdanja provjerava novi vrh pri pushu
-   i otvara problem s atribucijom ako je kombinacija prouzročila regresiju (nikada ne izvodi automatski revert).
+- **`shadow`** pokreće provjeru valjanosti i prepušta slijetanje ručnom spajanju. Primijenite `omni-queue` na odobreni PR na njegovoj konačnoj glavi. Provjerite ispunjavanje uvjeta sa `npm run queue -- why <PR>`. Čekaj presudu za tu glavu u `npm run queue -- history --base <branch>`. Nastavi na `would-land`. Na `culprit-found` ili `would-dequeue` držite spajanje i popravite uzrok.
+- **Izuzeci u sjeni.** Vlak sa zelenim punim CI protiv trenutnog osnovnog vrha može nastaviti bez zasebne presude o čekanju. Ista iznimka vrijedi kada PR glava već sadrži trenutni osnovni vrh.
+- **`live`** koristi oznaku `omni-queue` za pokretanje slijetanja. Sam red čekanja spušta PR. Ostavite naredbe spajanja i izravna guranja u red čekanja.
 
-Zaštitne mjere (odražavaju Stroga pravila #21/#22 iz `CLAUDE.md`):
+Svako slijetanje zahtijeva odobrenje vlasnika i odgovarajuće potrebne provjere. Primijenite `omni-queue` tek nakon što je vlasnik odobrio slijetanje. PRs u redu čekanja koji dodiruje zaštićene staze također zahtijeva `protected-approved` odluku vlasnika za taj PR.
 
-- **Otvoreno je zamrzavanje izdanja** → NEMOJTE označavati PR-ove koji ciljaju zamrznutu granu; najprije ih preusmjerite na
-  aktivni `release/vX+1`.
-- **PR druge sesije koji je u tijeku** → nikada ga nemojte označavati; samo vlasnička sesija stavlja
-  vlastiti rad u red čekanja.
-- Razlike koje mijenjaju samo testove i PR-ovi s oznakom `hotfix` već pokreću smanjeni skup CI provjera (pogledajte
-  `RELEASE_CHECKLIST.md` → Ubrzani put za hitne popravke); uvjeti reda čekanja prihvaćaju bilo koji
-  skup provjera koji je stvarno pokrenut (`#check-failure=0` + `#check-pending=0`).
+Skup pravila "Zahtijevaj zelena vrata na aktivnom izdanju" zahtijeva zelene `Gate / CI` i `Gate / Quality` na glavi. Nikada nemojte koristiti `--admin` za zaobilaženje crvenih vrata. Blokovi zamrzavanja izdanja spajaju se u smrznutu granu. Vidi [Čvrsto pravilo 21](HARD_RULES_DETAIL.md). Nikada nemojte označavati, spajati ili gurati na zahtjev za povlačenjem da druga sesija radi. Vidi [Čvrsto pravilo 22](HARD_RULES_DETAIL.md).
 
-## Rezervna opcija: ručni vlak spajanja
+## Zahtjev za povlačenje vlaka
 
-Upotrebljava se kada red čekanja nije dostupan. Time se formalizira praksa kojom su tijekom
-ciklusa v3.8.47 obrađena 33 PR-a u jednom danu:
+1. Započni granu vlaka na trenutnom vrhu baze izdanja. Integrirajte točne odobrene glave članova korištenjem obveza spajanja. Sačuvajte njihovu povijest predaja izbjegavajući squash i rebase.
+2. Otvorite jedan zahtjev za povlačenje za granu vlaka. Potvrdite taj PR s vlastitim punim CI na trenutnom vrhu baze. Ponovno provjerite vrh baze i odobrene glave članova prije slijetanja. Osvježite vlak i njegov CI kada se validirani kandidat promijeni.
+3. Spustite vlak PR s predajom spajanja u primjenjivom načinu čekanja. U načinu rada uživo, `merge-ff` metoda slijetanja reda čekanja čuva predaje spajanja. Izvorne glave članova postaju dostupne iz grane izdanja. GitHub označava člana PRs kao spojenog i urezivanja zadržavaju svoje autore.
 
-1. **Sastavite skupinu** (približno 10–30 pregledanih i odobrenih PR-ova). Provjerite kolizije `linked:`
-   (iste `tap.testFiles`, isti dijelovi CHANGELOG-a) i takve PR-ove obradite slijedno.
-2. **Provjerite JEDNOM**: u izoliranom worktreeju temeljenom na vrhu grane izdanja lokalno spojite sve
-   vrhove skupine, a zatim pokrenite skup testova jednak onome za izdanje
-   (`npm run check:release-green`; prije izdanja dodajte `--with-build`).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatizira korake 1–2 (PR-ovi u sukobu
-   izbacuju se, a vlak nastavlja). Puni način rada pokreće `npm run test:unit` — izvršivač
-   prilagođen stroju (`--test-concurrency=20`), a **ne** dvije uzastopne CI particije s 4 jezgre,
-   zbog kojih je dominantna faza koristila približno 25 % stroja sa 16 jezgri (ispravljeno
-   2026-07-18). `--fast` (pražnjenje velikih vlakova unutar dana, uz odobrenje vlasnika 2026-07-18)
-   zadržava svaku statičku kontrolu + vitest, ali pokreće samo node:test datoteke koje su promijenili
-   ukrcani PR-ovi; PUNI skup i dalje se mora pokrenuti barem jednom dnevno na
-   akumuliranom vrhu (jedan vlak bez `--fast`).
-3. **Uspjeh** → spojite PR-ove redom (prije svakog ponovno provjerite `state,headRefOid` —
-   PR čiji se vrh promijenio vraća se u red čekanja za pregled). Dokažite da je neto razlika svakog spajanja
-   isključivo vlastita promjena tog PR-a (bez reverta nastalih automatskim razrješavanjem: pregledajte `git diff --stat`
-   radi brisanja izvan opsega).
-4. **Neuspjeh** → prepolovite skupinu (provjerite svaku polovicu) umjesto ponovne provjere
-   jednog po jednog PR-a; vratite problematični PR u red čekanja za pregled zajedno s dokazima.
-5. **Nikada nemojte**: spajati u zamrznutu granu tijekom zamrzavanja; upotrebljavati `git stash` igdje;
-   naslijepo ponovno pokretati CI u nadi da će neuspjeh nestati (pravilo: neuspjeh je informacija).
+Javni primjer je [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Kombinirao je 18 članova PRs i završio s obvezom spajanja 2026-11-24.
 
-## Razine (zašto je red čekanja siguran samo s brzim kontrolama)
+Povratak sinkronizacije sa `main` na sljedeću granu izdanja također dolazi kroz predaju spajanja. Očuvanje `main` porijekla potrebno je za kasnije sinkronizacije. Pogledajte [Izolacija radnog stabla](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Po PR-u** (brze kontrole iz quality.yml): testovi obuhvaćeni TIA-om + puni jedinični testovi u 4 particije +
-  vitest + skup provjera lintera + provjera tipova + provjera integriteta dokumentacije/CHANGELOG-a.
-- **Po skupini/vrhu** (kontinuirana provjera ispravnosti izdanja): OBVEZNE kontrole `--quick` pri svakom pushu u
-  granu izdanja; puni prolazi `--with-build --full-ci` 3× dnevno.
-- **Po izdanju** (ci.yml na PR-u izdanja): potpuna matrica, uključujući E2E ×9,
-  artefakt paketa + osnovni test pokretanja iz tarballa, pokrivenost/pragove.
+## Lokalni validator niza spajanja
 
-Ništa se ne provjerava manje nego prije — zahtjevne provjere samo se pokreću po skupini/vrhu
-umjesto po PR-u, čime se uklanjaju O(N) povratni ciklusi.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Validator dohvaća bazu i PR glave i kombinira ih u jednokratno radno stablo. Jednom pokreće svoj paritetni paket na rezultirajućem stablu. Neuspjelo dohvaćanje glave ili sukob spajanja izbacuje taj PR i skripta nastavlja s preostalim PRs.
+
+- **`--plan`** ispisuje korake odabranog načina rada i izlazi bez stvaranja radnog stabla ili kontaktiranja daljinskog upravljača. Kombinirajte ga sa `--fast` da provjerite brzi plan.
+- **`--fast`** pokreće uobičajena statička vrata, odabrane promijenjene `node:test` datoteke pod `tests/unit/` i `npm run test:vitest`. Pokrenite punu lokalnu provjeru najmanje jednom dnevno na akumuliranoj napojnici kada koristite brzi način.
+- **Puni način rada** dodaje puna samo statička vrata i pokreće `npm run test:unit` i `npm run test:vitest`.
+
+Neispravna statička vrata ponovno se izvode na netaknutoj bazi ako je sonda baze dostupna. Skripta izvješćuje o naslijeđenim pogreškama i nastavlja kada se svaki prepoznati redak kršenja također pojavi u bazi, a ukupni broj nije porastao.
+
+| Izlaz | Značenje                                                                                                                                               |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `0`   | Ispisao plan ili dovršio komplet. Sažetak paketa navodi sve naslijeđene statičke greške i izbačene PRs.                                                |
+| `1`   | Nevažeći argumenti, nema Git checkout-a, neuspješna pretprovjera ili PR nije upisan.                                                                   |
+| `2`   | Provjera paketa nije uspjela i nije se kvalificirala kao naslijeđena. Operater može prepoloviti seriju, izbaciti problematični PR i ponovno pokrenuti. |
+
+Lokalna propusnica pruža dijagnostičke dokaze samo za vlasnički dosje. Svako slijetanje i dalje zahtijeva autorizaciju vlasnika, vlastite potrebne provjere i odluku čekanja u sjeni kada je primjenjivo.
+
+## Razina
+
+- **Po PR.** CI i provjere odabira kvalitete na temelju promijenjenih putanja. Kod PRs pokreće brza vrata kvalitete i utjecajne testove, s odvojenim jedinicama i Vitest poslovima u CI.
+- **Po kandidatu u redu.** CI i Quality pokreću puni profil za sastavljenog kandidata na njegovom redu čekanja ref.
+- **Po savjetu za izdavanje.** Release-Green pokreće brza tvrda vrata na guranja koja odgovaraju njegovim filtrima putanje. Tri planirana izvođenja po danu koriste puni pregled za granu izdanja.
+- **Po izdanju.** Potpuna CI matrica uključuje E2E šardove, provjeru valjanosti paketa, tarball boot smoke i provjere pokrivenosti. Pogledajte [popis za provjeru izdanja](RELEASE_CHECKLIST.md).
+
+## Preduvjeti za novu naplatu za `merge-train.sh`
+
+Pretprovjera se izvodi prije stvaranja radnih stabala. Instalirajte ovisnosti sa `npm ci`. Potvrdite da je `node_modules/.bin/tsc` izvršni i da `node_modules/node_modules` ne postoji. Provjerite je li `node_modules/.bin/bun --version` uspio.
+
+Ako je postinstalacija Bun preskočena, pokrenite `(cd node_modules/bun && node install.js)`. Dosljednost pružatelja i provjere poznatih simbola koriste Bun. Validator pokreće `npm run check:cycles:ratchet` kao blokirajuća vrata. Samostalna naredba `npm run check:cycles` je savjetodavna.
+
+## Povijest
+
+Red čekanja za spajanje Mergifyja povučen je 19. studenoga 2026.

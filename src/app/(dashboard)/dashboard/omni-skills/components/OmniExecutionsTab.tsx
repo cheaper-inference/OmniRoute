@@ -1,7 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
+import Pager from "@/shared/components/Pager";
 import { Card } from "@/shared/components";
+import type { JSX } from "react";
+import Badge from "@/shared/components/Badge";
 
 interface Execution {
   id: string;
@@ -33,71 +44,62 @@ export function OmniExecutionsTab({
 
   return (
     <Card>
-      <div className="overflow-x-auto">
-        <table className="w-full">
-          <thead>
-            <tr className="text-left text-sm text-text-muted border-b border-border">
-              <th className="pb-3 font-medium">{t("skill")}</th>
-              <th className="pb-3 font-medium">{t("status")}</th>
-              <th className="pb-3 font-medium">{t("duration")}</th>
-              <th className="pb-3 font-medium">{t("time")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {executions.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="py-8 text-center text-text-muted">
-                  {t("noExecutions")}
-                </td>
-              </tr>
-            ) : (
-              executions.map((exec) => (
-                <tr key={exec.id} className="border-b border-border/50">
-                  <td className="py-3 font-medium">{exec.skillName}</td>
-                  <td className="py-3">
-                    <span
-                      className={`text-xs px-2 py-1 rounded ${
-                        exec.status === "success"
-                          ? "bg-emerald-500/10 text-emerald-400"
-                          : exec.status === "error"
-                            ? "bg-red-500/10 text-red-400"
-                            : "bg-amber-500/10 text-amber-400"
-                      }`}
-                    >
-                      {exec.status}
-                    </span>
-                  </td>
-                  <td className="py-3 text-text-muted">{exec.duration}ms</td>
-                  <td className="py-3 text-text-muted text-sm">
-                    {new Date(exec.createdAt).toLocaleString()}
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-      <div className="flex items-center justify-between mt-4 pt-4 border-t border-border">
-        <span className="text-sm text-text-muted">
-          {t("pageInfo", { page: execPage, totalPages: execTotalPages, total: execTotal }) ||
-            `Page ${execPage} of ${execTotalPages} (${execTotal} total)`}
-        </span>
-        <div className="flex gap-2">
-          <button
-            onClick={onPagePrev}
-            disabled={execPage === 1}
-            className="px-3 py-1 text-sm rounded border border-border text-text-muted hover:text-text-main disabled:opacity-40 transition-colors"
-          >
-            {t("previous") || "Prev"}
-          </button>
-          <button
-            onClick={onPageNext}
-            disabled={execPage === execTotalPages || execTotalPages === 0}
-            className="px-3 py-1 text-sm rounded border border-border text-text-muted hover:text-text-main disabled:opacity-40 transition-colors"
-          >
-            {t("next") || "Next"}
-          </button>
-        </div>
+      <Table variant="plain" aria-label={t("executionsTab")} scrollbarLabel={t("executionsTab")}>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{t("skill")}</TableHead>
+            <TableHead>{t("status")}</TableHead>
+            <TableHead>{t("duration")}</TableHead>
+            <TableHead>{t("time")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {executions.length === 0 ? (
+            <TableRow>
+              <TableCell colSpan={4} className="py-8 text-center text-text-muted">
+                {t("noExecutions")}
+              </TableCell>
+            </TableRow>
+          ) : (
+            executions.map((exec) => (
+              <TableRow key={exec.id}>
+                <TableCell>{exec.skillName}</TableCell>
+                <TableCell>
+                  <Badge
+                    variant={
+                      exec.status === "success"
+                        ? "success"
+                        : exec.status === "error"
+                          ? "error"
+                          : "warning"
+                    }
+                    size="sm"
+                  >
+                    {exec.status}
+                  </Badge>
+                </TableCell>
+                <TableCell className="text-text-muted">{exec.duration}ms</TableCell>
+                <TableCell className="text-text-muted">
+                  {new Date(exec.createdAt).toLocaleString()}
+                </TableCell>
+              </TableRow>
+            ))
+          )}
+        </TableBody>
+      </Table>
+      <div className="flex justify-end mt-4 pt-4 border-t border-border">
+        <Pager
+          variant="summary"
+          page={execPage}
+          pageCount={Math.max(1, execTotalPages)}
+          onPageChange={(next) => (next < execPage ? onPagePrev() : onPageNext())}
+          labels={{
+            previous: t("previous"),
+            next: t("next"),
+            summary: () =>
+              t("pageInfo", { page: execPage, totalPages: execTotalPages, total: execTotal }),
+          }}
+        />
       </div>
     </Card>
   );

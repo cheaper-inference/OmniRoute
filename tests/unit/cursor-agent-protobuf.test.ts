@@ -7,6 +7,7 @@ import {
   buildAgentRequestBody,
   iterateConnectFrames,
   decodeAgentServerMessage,
+  decodeKvServerEvent,
   flattenMessages,
   wrapConnectFrame,
   encodeExecReadRejected,
@@ -28,6 +29,15 @@ import {
   encodeRequestContextResponse,
   openAIToolsToMcpDefs,
 } from "../../open-sse/utils/cursorAgentProtobuf";
+import {
+  WT_LEN,
+  WT_VARINT,
+  encodeBytes,
+  encodeMessage,
+  encodeUInt32Field,
+  decodeFields,
+  findField,
+} from "../../open-sse/utils/cursorAgentProtobuf/wire";
 
 test("resolveRequestedModel maps cursor-agent's client-side aliases", () => {
   assert.deepEqual(resolveRequestedModel("auto"), { modelId: "default", parameters: [] });
@@ -52,6 +62,40 @@ test("resolveRequestedModel maps cursor-agent's client-side aliases", () => {
   // suffixed id verbatim (see cursor-model-effort-suffix-7289.test.ts).
   assert.deepEqual(resolveRequestedModel("claude-4.6-sonnet-medium"), {
     modelId: "claude-4.6-sonnet",
+    parameters: [{ id: "effort", value: "medium" }],
+  });
+  assert.deepEqual(resolveRequestedModel("grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("cursor-grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "context", value: "256k" },
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("cursor-grok-4.7-medium-500k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "context", value: "500k" },
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "false" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("grok-4.7-medium-fast"), {
+    modelId: "grok-4.7",
+    parameters: [
+      { id: "effort", value: "medium" },
+      { id: "fast", value: "true" },
+    ],
+  });
+  assert.deepEqual(resolveRequestedModel("grok-4.6-medium"), {
+    modelId: "grok-4.6",
     parameters: [{ id: "effort", value: "medium" }],
   });
   assert.deepEqual(resolveRequestedModel("composer-2"), { modelId: "composer-2", parameters: [] });
@@ -299,46 +343,199 @@ test("encodeAgentRunRequest emits composer parameters", () => {
   assert.ok(text.includes("true"), "parameter value 'true' present");
 });
 
-test("encodeAgentRunRequest sends ModelDetails for pinned thinking models (#3714)", () => {
-  // #3714: pinned Claude/GPT thinking variants returned an empty turn when sent only via
-  // RequestedModel (field 9, bare model_id). cursor-agent's working wire format also
-  // carries a ModelDetails envelope with model_id + display_model_id + display_name.
-  // #7289: the trailing effort suffix ("-xhigh") is now split off into a separate
-  // ModelParameter — the BASE id is what's shared across RequestedModel + ModelDetails.
-  const modelId = "claude-opus-4-7-thinking-xhigh";
-  const baseModelId = "claude-opus-4-7-thinking";
-  const buf = encodeAgentRunRequest({ modelId, userText: "hi" });
-  const text = buf.toString("latin1");
-  const occurrences = text.split(baseModelId).length - 1;
-  // RequestedModel.model_id (1) + ModelDetails {model_id, display_model_id, display_name}
-  // (3) → the base id must appear at least 4 times.
-  assert.ok(
-    occurrences >= 4,
-    `base model id must be encoded in both RequestedModel and ModelDetails (got ${occurrences})`
-  );
-  assert.ok(text.includes("effort"), "effort parameter id present (#7289)");
-  assert.ok(text.includes("xhigh"), "effort parameter value present (#7289)");
+test("encodeAgentRunRequest sends standard Grok 4.7 effort through RequestedModel only", () => {
+  const decodeRequestedModel = (modelId: string) => {
+    const request = encodeAgentRunRequest({ modelId, userText: "hi" });
+    const run = findField(decodeFields(request), 1);
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    // Grok 4.7 effort variants must omit ModelDetails; Cursor can otherwise
+    // classify the request as Fast even when RequestedModel says fast=false.
+    assert.equal(findField(fields, 3), undefined);
+    const requestedModel = findField(fields, 9);
+    assert.ok(requestedModel?.wireType === WT_LEN);
+    const modelFields = decodeFields(requestedModel.bytes);
+    const textField = (source: ReturnType<typeof decodeFields>, number: number) => {
+      const field = findField(source, number);
+      assert.ok(field?.wireType === WT_LEN);
+      return field.bytes.toString("utf8");
+    };
+    const parameters = modelFields
+      .filter((field) => field.fieldNumber === 3)
+      .map((field) => {
+        assert.ok(field.wireType === WT_LEN);
+        const pair = decodeFields(field.bytes);
+        return [textField(pair, 1), textField(pair, 2)];
+      });
+    return { modelId: textField(modelFields, 1), parameters };
+  };
+
+  assert.deepEqual(decodeRequestedModel("grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-500k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "500k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("grok-4.7-medium-fast"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["reasoning_effort", "medium"],
+      ["fast", "true"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-256k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "false"],
+    ],
+  });
+  assert.deepEqual(decodeRequestedModel("cursor-grok-4.7-medium-fast-256k"), {
+    modelId: "grok-4.7",
+    parameters: [
+      ["context", "256k"],
+      ["reasoning_effort", "medium"],
+      ["fast", "true"],
+    ],
+  });
 });
 
-test("encodeAgentRunRequest keeps RequestedModel + parameters alongside ModelDetails (#3714)", () => {
-  // The ModelDetails addition is additive: server-routed ids and the -fast parameter
-  // path (carried only by RequestedModel) must be unaffected.
+test("encodeAgentRunRequest sends only RequestedModel, like cursor-agent (#3714)", () => {
+  // cursor-agent 2026.12 sends ModelDetails only when it has no RequestedModel. Cursor
+  // rejects the pair once RequestedModel carries parameters ("Model name is not valid").
+  for (const modelId of ["claude-opus-4-7-thinking-xhigh", "composer-2-fast", "auto"]) {
+    const run = findField(decodeFields(encodeAgentRunRequest({ modelId, userText: "hi" })), 1);
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    assert.equal(findField(fields, 3), undefined, `${modelId}: no ModelDetails envelope`);
+    assert.ok(findField(fields, 9), `${modelId}: RequestedModel present`);
+  }
+  const thinking = encodeAgentRunRequest({
+    modelId: "claude-opus-4-7-thinking-xhigh",
+    userText: "hi",
+  }).toString("latin1");
+  assert.ok(thinking.includes("claude-opus-4-7-thinking"), "base id in RequestedModel");
+  assert.ok(thinking.includes("effort") && thinking.includes("xhigh"), "effort parameter (#7289)");
   const composer = encodeAgentRunRequest({ modelId: "composer-2-fast", userText: "hi" });
-  const composerText = composer.toString("latin1");
-  assert.ok(composerText.includes("composer-2"), "split model id still present");
-  assert.ok(composerText.includes("fast"), "'-fast' parameter id still present (RequestedModel)");
-  assert.ok(
-    composerText.includes("true"),
-    "'-fast' parameter value still present (RequestedModel)"
-  );
+  assert.ok(composer.toString("latin1").includes("fast"), "'-fast' parameter still present");
+});
 
-  // auto → default, now appearing in both RequestedModel and ModelDetails.
-  const auto = encodeAgentRunRequest({ modelId: "auto", userText: "hi" });
-  const autoOccurrences = auto.toString("latin1").split("default").length - 1;
-  assert.ok(
-    autoOccurrences >= 4,
-    `'default' must appear in RequestedModel + ModelDetails (got ${autoOccurrences})`
-  );
+test("Grok 4.7 High 256K standard speed uses only RequestedModel", () => {
+  const request = encodeAgentRunRequest({ modelId: "cursor-grok-4.7-high-256k", userText: "hi" });
+  const run = findField(decodeFields(request), 1);
+  assert.ok(run?.wireType === WT_LEN);
+  const fields = decodeFields(run.bytes);
+  assert.equal(findField(fields, 3), undefined);
+  const requestedModel = findField(fields, 9);
+  assert.ok(requestedModel?.wireType === WT_LEN);
+  const modelFields = decodeFields(requestedModel.bytes);
+  const text = (fields: ReturnType<typeof decodeFields>, number: number) => {
+    const field = findField(fields, number);
+    assert.ok(field?.wireType === WT_LEN);
+    return field.bytes.toString("utf8");
+  };
+  assert.equal(text(modelFields, 1), "grok-4.7");
+  const parameters = modelFields
+    .filter((field) => field.fieldNumber === 3)
+    .map((field) => {
+      assert.ok(field.wireType === WT_LEN);
+      const pair = decodeFields(field.bytes);
+      return [text(pair, 1), text(pair, 2)];
+    });
+  assert.deepEqual(parameters, [
+    ["context", "256k"],
+    ["reasoning_effort", "high"],
+    ["fast", "false"],
+  ]);
+});
+
+test("Grok 4.7 Medium variants use standard speed and reasoning_effort (#20077)", () => {
+  for (const modelId of [
+    "cursor-grok-4.7-medium",
+    "cursor-grok-4.7-medium-256k",
+    "cursor-grok-4.7-medium-500k",
+  ]) {
+    const request = encodeAgentRunRequest({ modelId, userText: "hi" });
+    const run = findField(decodeFields(request), 1);
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    // Field 3 (modelDetails) must be omitted for standard speed
+    assert.equal(findField(fields, 3), undefined, `modelDetails must be omitted for ${modelId}`);
+    const requestedModel = findField(fields, 9);
+    assert.ok(requestedModel?.wireType === WT_LEN);
+    const modelFields = decodeFields(requestedModel.bytes);
+    const text = (f: ReturnType<typeof decodeFields>, num: number) => {
+      const field = findField(f, num);
+      assert.ok(field?.wireType === WT_LEN);
+      return field.bytes.toString("utf8");
+    };
+    assert.equal(text(modelFields, 1), "grok-4.7");
+    const parameters = modelFields
+      .filter((field) => field.fieldNumber === 3)
+      .map((field) => {
+        assert.ok(field.wireType === WT_LEN);
+        const pair = decodeFields(field.bytes);
+        return [text(pair, 1), text(pair, 2)];
+      });
+    assert.ok(
+      parameters.some(([k, v]) => k === "reasoning_effort" && v === "medium"),
+      `reasoning_effort must be medium for ${modelId}`
+    );
+    const expectedContext = modelId.endsWith("-500k") ? "500k" : "256k";
+    assert.ok(
+      parameters.some(([k, v]) => k === "context" && v === expectedContext),
+      `context must be ${expectedContext} for ${modelId}`
+    );
+  }
+});
+
+test("Cursor encodes model-specific speed and effort options", () => {
+  for (const [modelId, reasoningEffort, parameter, value] of [
+    ["composer-2.5", undefined, "fast", "false"],
+    ["composer-2.5-fast", undefined, "fast", "true"],
+    ["claude-sonnet-5-5", "medium", "reasoning_effort", "medium"],
+    ["claude-haiku-5-5", "medium", "reasoning_effort", "medium"],
+    ["claude-haiku-5-5-medium", "high", "reasoning_effort", "medium"],
+    ["deepseek-v41-flash-1017-medium", "high", "reasoning_effort", "medium"],
+    ["deepseek-v41-flash-1017-max", "medium", "reasoning_effort", "max"],
+  ] as const) {
+    const run = findField(
+      decodeFields(encodeAgentRunRequest({ modelId, reasoningEffort, userText: "hi" })),
+      1
+    );
+    assert.ok(run?.wireType === WT_LEN);
+    const fields = decodeFields(run.bytes);
+    assert.equal(findField(fields, 3), undefined, modelId);
+    const requested = findField(fields, 9);
+    assert.ok(requested?.wireType === WT_LEN);
+    const entries = decodeFields(requested.bytes).filter(({ fieldNumber }) => fieldNumber === 3);
+    assert.equal(entries.length, 1, modelId);
+    const [entry] = entries;
+    assert.ok(entry?.wireType === WT_LEN);
+    const pair = decodeFields(entry.bytes);
+    const key = findField(pair, 1);
+    const actual = findField(pair, 2);
+    assert.ok(key?.wireType === WT_LEN && actual?.wireType === WT_LEN);
+    assert.deepEqual([key.bytes.toString(), actual.bytes.toString()], [parameter, value], modelId);
+  }
 });
 
 test("buildAgentRequestBody wraps the message in a Connect-RPC frame", () => {
@@ -555,6 +752,125 @@ test("encodeKvSetBlobResult is an empty ack", () => {
   const framed = encodeKvSetBlobResult(7);
   const payload = unwrapFrame(framed);
   assert.equal(payload[0], 26); // (3<<3)|2 = kv_client_message
+});
+
+// ─── KV ack request_metadata round-trip ─────────────────────────────────────
+// KvServerMessage { id (1), get_blob_args (2) | set_blob_args (3), request_metadata (4) }
+// carries opaque bytes the KvClientMessage ack MUST echo verbatim as its own field 4 —
+// dropping them desyncs the AgentService session (empty turns / hangs). These tests drive
+// the real decode → encode path so a refactor that loses the echo turns red.
+
+const KV_BLOB_ID = Buffer.from("ab".repeat(32), "hex");
+
+function buildKvServerFrame(kvId: number, variant: "get" | "set", metadata: Buffer | null): Buffer {
+  const parts: Buffer[] = [];
+  if (kvId !== 0) parts.push(encodeUInt32Field(1, kvId));
+  if (variant === "get") {
+    parts.push(encodeMessage(2, [encodeBytes(1, KV_BLOB_ID)]));
+  } else {
+    parts.push(encodeMessage(3, [encodeBytes(1, KV_BLOB_ID), encodeBytes(2, Buffer.from("turn"))]));
+  }
+  if (metadata) parts.push(encodeBytes(4, metadata));
+  return encodeMessage(4, parts); // AgentServerMessage.kv_server_message
+}
+
+function decodeKvAck(framed: Buffer) {
+  const top = decodeFields(unwrapFrame(framed));
+  assert.equal(top.length, 1);
+  const kvClient = top[0];
+  assert.equal(kvClient.fieldNumber, 3); // AgentClientMessage.kv_client_message
+  if (kvClient.wireType !== WT_LEN) throw new Error("kv_client_message must be length-delimited");
+  return { raw: kvClient.bytes, fields: decodeFields(kvClient.bytes) };
+}
+
+function metadataOf(fields: ReturnType<typeof decodeFields>): Buffer | null {
+  const f = findField(fields, 4);
+  if (!f) return null;
+  if (f.wireType !== WT_LEN) throw new Error("request_metadata must be length-delimited");
+  return f.bytes;
+}
+
+function ackFor(serverFrame: Buffer, blob = Buffer.from("conversation-state", "utf8")): Buffer {
+  const event = decodeKvServerEvent(serverFrame);
+  if (!event) throw new Error("expected a kv server event");
+  return event.kind === "kv_get_blob"
+    ? encodeKvGetBlobResult(event.kvId, blob, event.requestMetadata)
+    : encodeKvSetBlobResult(event.kvId, event.requestMetadata);
+}
+
+test("KV get ack echoes server request_metadata as field 4", () => {
+  const metadata = Buffer.from("checkpoint-turn-42", "utf8");
+  const { fields } = decodeKvAck(ackFor(buildKvServerFrame(7, "get", metadata)));
+  const id = findField(fields, 1);
+  assert.equal(id?.wireType, WT_VARINT);
+  assert.equal(id?.wireType === WT_VARINT ? Number(id.varint) : -1, 7);
+  const getResult = findField(fields, 2);
+  if (getResult?.wireType !== WT_LEN) throw new Error("get_blob_result missing");
+  const blob = findField(decodeFields(getResult.bytes), 1);
+  assert.equal(blob?.wireType === WT_LEN ? blob.bytes.toString("utf8") : "", "conversation-state");
+  assert.equal(metadataOf(fields)?.toString("utf8"), "checkpoint-turn-42");
+});
+
+test("KV set ack echoes server request_metadata as field 4", () => {
+  const metadata = Buffer.from("blob-lineage-v1", "utf8");
+  const { fields } = decodeKvAck(ackFor(buildKvServerFrame(3, "set", metadata)));
+  const id = findField(fields, 1);
+  assert.equal(id?.wireType === WT_VARINT ? Number(id.varint) : -1, 3);
+  assert.ok(findField(fields, 3), "set_blob_result present");
+  assert.equal(metadataOf(fields)?.toString("utf8"), "blob-lineage-v1");
+});
+
+test("KV acks omit field 4 when the server sent no or empty request_metadata", () => {
+  for (const variant of ["get", "set"] as const) {
+    for (const metadata of [null, Buffer.alloc(0)]) {
+      const { fields } = decodeKvAck(ackFor(buildKvServerFrame(9, variant, metadata)));
+      assert.equal(findField(fields, 4), undefined, `${variant} ack, metadata=${metadata}`);
+    }
+  }
+});
+
+test("KV acks preserve arbitrary binary request_metadata byte-for-byte", () => {
+  const metadata = Buffer.from([0, 255, 1, 0, 128, 127, 255, 254]);
+  for (const variant of ["get", "set"] as const) {
+    const { fields } = decodeKvAck(ackFor(buildKvServerFrame(11, variant, metadata)));
+    assert.deepEqual(metadataOf(fields), metadata);
+  }
+});
+
+test("KV ack field order is id (1) → result (2|3) → request_metadata (4)", () => {
+  const metadata = Buffer.from("order", "utf8");
+  for (const [variant, resultField] of [
+    ["get", 2],
+    ["set", 3],
+  ] as const) {
+    const { raw, fields } = decodeKvAck(ackFor(buildKvServerFrame(5, variant, metadata)));
+    assert.deepEqual(
+      fields.map((f) => f.fieldNumber),
+      [1, resultField, 4]
+    );
+    assert.equal(raw[0], (1 << 3) | WT_VARINT);
+    assert.equal(raw[1], 5);
+    assert.equal(raw[2], (resultField << 3) | WT_LEN);
+    // Metadata is the trailing field: tag 0x22, length, then the payload.
+    assert.equal(raw[raw.length - metadata.length - 2], (4 << 3) | WT_LEN);
+    assert.ok(raw.subarray(raw.length - metadata.length).equals(metadata));
+  }
+});
+
+test("KV ack omits the id field when kvId is 0 but still echoes request_metadata", () => {
+  const metadata = Buffer.from("zero-id", "utf8");
+  for (const [variant, resultField] of [
+    ["get", 2],
+    ["set", 3],
+  ] as const) {
+    const { fields } = decodeKvAck(ackFor(buildKvServerFrame(0, variant, metadata)));
+    assert.equal(findField(fields, 1), undefined);
+    assert.deepEqual(
+      fields.map((f) => f.fieldNumber),
+      [resultField, 4]
+    );
+    assert.equal(metadataOf(fields)?.toString("utf8"), "zero-id");
+  }
 });
 
 // ─── Phase 1: MCP tool definition body ──────────────────────────────────────

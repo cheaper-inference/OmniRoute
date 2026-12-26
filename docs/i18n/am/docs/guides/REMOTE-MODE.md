@@ -43,37 +43,37 @@ omniroute configure codex                # ← ከርቀት ካታሎጉ የአ�
 
 ---
 
-## መገናኘት
+## በማገናኘት ላይ
 
-### በአስተዳደር የይለፍ ቃል (የመነሻ ማዋቀር)
+### በአስተዳደር ይለፍ ቃል (ቡት ማሰሪያ)
 
 ```bash
 omniroute connect 192.168.0.15
-# ለhttp://192.168.0.15:20128 የአስተዳደር የይለፍ ቃል፦ ********
-# ✔ ከhttp://192.168.0.15:20128 ጋር ተገናኝቷል — ዐውድ '192.168.0.15' (ወሰን፦ admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-የይለፍ ቃል ፍሰቱ በነባሪነት **admin** ቶከን ይፈጥራል (የይለፍ ቃሉን ስለያዙ፣
-አስቀድመው ሙሉ ቁጥጥር አለዎት)። በ`--scope` ወሰኑን ይቀንሱ፦
+የይለፍ ቃል ፍሰቱ አንድ** አስተዳዳሪ** ማስመሰያ በነባሪ (የይለፍ ቃል ይዘዋል፣ ስለዚህ ቀድሞውኑ ሙሉ ቁጥጥር አለዎት)። ዳውንስኮፕ ከ `--scope` ጋር
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-አማራጮች፦ `--port <p>` (አስተናጋጁ ወደብ ካልያዘ)፣ `--name <ctx>` (የዐውድ ስም)፣
-`--scope read|write|admin`። ሙሉ URL እንዳለ ይከበራል፦
-`omniroute connect https://omni.example.com`።
+አማራጮች `--port <p>` (አስተናጋጁ ምንም ከሌለው)፣ `--name <ctx>` (የአውድ ስም)፣ `--scope read|write|admin`. ሙሉ URL እንደ-ነው ይከበራል `omniroute connect https://omni.example.com`.
 
-### አስቀድሞ በተፈጠረ ቶከን
+አገልጋዩ ዳሽቦርድ ባለ ሁለት ደረጃ ማረጋገጥ ሲነቃ (ሴቲንግ → ሴኪዩሪቲ)፣ የይለፍ ቃሉ ብቻ ውድቅ ይደረጋል CLI ከዚያ ኮዱን ከአረጋጋጭ መተግበሪያ (ወይም የመልሶ ማግኛ ኮድ) ይጠይቃል። መስተጋብራዊ ላልሆነ አጠቃቀም ከ `--totp <code>` ጋር ወደ ፊት ያስተላልፉት።
 
-በዳሽቦርዱ ውስጥ (ወይም `omniroute tokens create`ን በመጠቀም) ወሰን ያለው ቶከን ያመንጩና
-ይለጥፉት — የይለፍ ቃል አያስፈልግም፦
+የይለፍ ቃል ፍሰቱ የዳሽቦርዱን የመግቢያ መመሪያ ይከተላል። OIDC ብቸኛው የመለያ መግቢያ መንገድ ሲሆን ወይም የይለፍ ቃል ብቻ መግቢያ ሲበራ፣ `omniroute connect` በ `403` ልክ የዳሽቦርድ ይለፍ ቃል መግቢያ በሚሆንበት መንገድ ውድቅ ይደረጋል። በይለፍ ቃል-ብቻ ሁነታ አሁንም ከአስተናጋጁ ራሱ ይሰራል። በምትኩ ቀድሞ የተፈጠረ ማስመሰያ ተጠቀም (ቀጣይ ክፍል)።
+
+### አስቀድሞ በተፈጠረ ማስመሰያ
+
+በዳሽቦርዱ ውስጥ (ወይም በ `omniroute tokens create`) ስፋት ያለው ማስመሰያ ይፍጠሩ እና ምንም የይለፍ ቃል አያስፈልግም — ለጥፍ።
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLIው `GET /api/cli/whoami`ን በመጠቀም ያረጋግጠዋል፣ ከዚያም እንደ ንቁ ዐውድ ያስቀምጠዋል።
+CLI በ `GET /api/cli/whoami` በኩል ያጸድቀዋል እና እንደ ንቁ አውድ ያስቀምጣል።
 
 ---
 
@@ -189,103 +189,81 @@ blob አያስፈልግም። ግንኙነቱ ገባሪ እንደሆነ እስ�
 
 ---
 
-## Codex / Grokን በርቀት ጭነት ላይ ማገናኘት (ቋሚ-loopback አቅራቢዎች)
+## በርቀት ጭነት ላይ Codex / Grok በማገናኘት ላይ (ቋሚ-loopback አቅራቢዎች)
 
-Codex፣ xAI (`xai-oauth`) እና Grok CLI (`grok-cli`) ከዋናው OAuth መተግበሪያቸው ጋር **ቋሚ** loopback
-`redirect_uri` ይመዘግባሉ። OmniRoute ይህን መቀየር አይችልም — አቅራቢው
-ሁልጊዜ አሳሹን ወደዚያው በኮድ የተወሰነ አድራሻ ይመልሳል፦
+Codex, xAI (`xai-oauth`) እና Grok CLI (`grok-cli`) መመዝገብ ሀ** ተስተካክሏል** loopback `redirect_uri` በነሱ የላይኛው OAuth መተግበሪያ። OmniRoute ሊለውጠው አይችልም — አቅራቢው ሁልጊዜ አሳሹን ወደ ተመሳሳዩ ሃርድ ኮድ አድራሻ ይልካል።
 
-| አቅራቢ        | አቅራቢው የሚያዞርበት ቋሚ callback             |
+| አቅራቢ        | ቋሚ መልሶ መደወል አቅራቢው ወደ እሱ ይመራዋል።        |
 | ----------- | ------------------------------------- |
 | `codex`     | `http://localhost:1455/auth/callback` |
 | `xai-oauth` | `http://127.0.0.1:56121/callback`     |
 | `grok-cli`  | `http://127.0.0.1:56122/callback`     |
 
-እዚያ ያለው `localhost` ማለት **አሳሹን የሚያስኬደው ማሽን** ሲሆን፣ የOmniRoute PKCE
-callback አገልጋይ ደግሞ በ**አገልጋዩ** loopback ላይ ያዳምጣል። ዳሽቦርዱን እንደ
-`http://192.168.0.15:20128` ባለ LAN አድራሻ ላይ ከፈቱ፣ ሁለቱ ፈጽሞ አይገናኙም፦ የፈቃድ
-ኮዱ ምንም ነገር ወደማያዳምጥበት የራስዎ ላፕቶፕ `localhost:1455` ይላካል፣
-እና አቅራቢው ስህተት ሳያሳይ መግባቱን ያሰናክላል።
+`localhost` አለ ማለት ነው።** አሳሹን የሚያንቀሳቅሰው ማሽን** ፣ የ OmniRoute's PKCE መልሶ ጥሪ አገልጋይ በ ላይ ያዳምጣል** የአገልጋይ** ወደ ኋላ መመለስ. ዳሽቦርዱን በ LAN አድራሻ እንደ `http://192.168.0.15:20128` ይክፈቱ እና ሁለቱ በጭራሽ አይገናኙም፡ የፈቀዳ ኮድ ወደ ራስህ ላፕቶፕ `localhost:1455` ተላልፏል፣ ምንም ነገር በማይሰማበት፣ እና አቅራቢው ስህተት ሳያጋጥመው በመለያ መግባቱን ወድቋል።
 
-ዳሽቦርዱ popupን ከመክፈቱ በፊት ይህን በመለየት፣ መግባቱ ያለምንም ማሳወቂያ እንዲከሽፍ
-ከመፍቀድ ይልቅ የtunnel ትዕዛዙን ያሳያል (#8046)።
+ዳሽቦርዱ ብቅ-ባይ ከመክፈቱ በፊት ይህንን ፈልጎ ያገኛል እና መግቢያው በፀጥታ እንዳይሳካ ከማድረግ ይልቅ የመሿለኪያ ትዕዛዙን ያሳያል (#8046)።
 
-### መፍትሔ — **ሁለቱንም** ports ወደፊት ያስተላልፉ
+### — ወደፊት አስተካክል።** ሁለቱም** ወደቦች
 
 ```bash
-# አሳሹን በሚያስኬደው ማሽን ላይ፦
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ከዚያ http://localhost:20128ን ይክፈቱና Codexን ከዚያ ያገናኙ
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-ሁለት forwards ያስፈልጋሉ፣ አንዱን ብቻ ወደፊት ማስተላለፍ አሁንም አይሠራም፦
+ሁለት ወደፊት ያስፈልጋል፣ እና አንድ ብቻ ማስተላለፍ አሁንም አልተሳካም።
 
-- **`20128`** (የዳሽቦርዱ port) originን ትክክለኛ-localhost ያደርገዋል፤ ይህም
-  OmniRoute የPKCE callback አገልጋዩን እንዲያስጀምር የሚያደርገው ነው — የLAN origin
-  ወደዚያ branch ፈጽሞ አይደርስም።
-- **`1455`** (የአቅራቢው ቋሚ callback port) አሳሹ የሚመለስበት ቦታ
-  ነው፤ በtunnel በኩል ወደ አገልጋዩ loopback መድረስ አለበት።
+- **`20128`** (የዳሽቦርዱ ወደብ) መነሻውን እውነተኛ-localhost ያደርገዋል፣ይህም ነው OmniRoute PKCE መልሶ መመለሻ አገልጋይን በሁሉም — እንዲጀምር የሚያደርገው LAN አመጣጥ ወደዛ ቅርንጫፍ አይደርስም።
+- **`1455`** (የአቅራቢው ቋሚ የመልሶ ጥሪ ወደብ) አሳሹ ወደ ኋላ የተላከበት ነው; ወደ አገልጋዩ loopback መሿለኪያ አለበት።
 
-xAI ወይም Grok CLIን ሲያገናኙ `1455`ን በ`56121`/`56122`፣ `20128`ን ደግሞ
-በእርስዎ ትክክለኛ የዳሽቦርድ port ይቀይሩ። ግንኙነቱ active መሆኑን እስኪያሳይ ድረስ tunnelን
-ክፍት ያድርጉት።
+xAI ወይም Grok CLI ሲያገናኙ `1455` በ `56121`/`56122` ቀይር እና ለትክክለኛው ዳሽቦርድ ወደብዎ `20128` ። ግንኙነቱ ንቁ ሆኖ እስኪታይ ድረስ ዋሻው ክፍት ያድርጉት።
 
-> **የSSH መዳረሻ የለም?** Codex እና Grok CLI የተለጠፈ tokenንም ይቀበላሉ — በconnect dialog ላይ ያለው
-> **Paste API Key** / **Import auth.json** tab። ይህ መንገድ loopback
-> callback ስለሌለው ከማንኛውም origin ይሠራል። Codex በተጨማሪ ቀላል access
-> token ወይም የ`~/.codex/auth.json` session blobን ይቀበላል።
+> **SSH መዳረሻ የለም?** Codex እና Grok CLI እንዲሁም የተለጠፈ ማስመሰያ — theን ይቀበላሉ።** API ቁልፍን ለጥፍ** /** auth.json አስመጣ** በአገናኝ መገናኛው ላይ ትር. ያ መንገድ መልሶ መደወል የለዉም ፣ ስለዚህ ከየትኛውም መነሻ ይሰራል። Codex በተጨማሪም ባዶ የመዳረሻ ማስመሰያ ወይም የ `~/.codex/auth.json` ክፍለ ጊዜ ብሎብ ይቀበላል። ግልጽ ያልሆነ Codex የግል መዳረሻ ማስመሰያ (`at-...`) በ ውስጥ ይሄዳል** የመዳረሻ ማስመሰያ** ትር. ማስመሰያው ከመቀመጡ በፊት መለያው ተረጋግጧል። ማስመሰያው የመጨረሻ የህይወት ዘመን አለው እና መዞር አለበት፣ ምንም እንኳን ሰጭው የማለፊያ ጊዜ ባያቀርብም። የአካባቢያዊ ግንኙነትን መሰረዝ ወደ ላይ ያለውን ማስመሰያ አይሽረውም። በ https://chatgpt.com/admin/access-tokens. ይሽሩት ይህ ከታመነ የግል ማሰማራት ይፋዊ ምስክርነት ጋር ተኳሃኝነት እንጂ ማረጋገጫ አይደለም። የተወሰነው የመዳረሻ ማስመሰያ ገጽ በአሁኑ ጊዜ የንግድ እና የድርጅት የስራ ቦታዎችን ይገልፃል; አጠቃላይ Codex ማረጋገጫ ሰነዶች አሁንም ኢንተርፕራይዝን ይገልፃሉ።
 
 ---
 
-## Tokensን ማስተዳደር
+## ቶከኖችን ማስተዳደር
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ secretን አንድ ጊዜ ብቻ ያትማል — አሁን ይቅዱት
-omniroute tokens list                 # የተሸፈነ፦ id፣ name፣ scope፣ prefix፣ status፣ expiry
-omniroute tokens revoke <id|prefix>   # ወዲያውኑ ይሻሩ
-omniroute tokens scopes               # ሦስቱን scopes ያብራራል
+#   ↳ ሚስጥሩን አንድ ጊዜ ብቻ ያትማል — አሁኑኑ ይገልብጡት
+omniroute tokens list                 # በድብቅ፦ id, name, scope, prefix, status, expiry
+omniroute tokens revoke <id|prefix>   # ወዲያውኑ ይሽሩ
+omniroute tokens scopes               # ሶስቱን ወሰኖች ያብራራል
 ```
 
-የ`tokens` ትዕዛዞች **admin** credential ያስፈልጋቸዋል። Tokensን በዳሽቦርዱ ውስጥ
-በ**Settings → Access Tokens** ስርም ማስተዳደር ይችላሉ (መፍጠር፣ መሻር፣ አንድ-ጊዜ-መቅዳት)።
+`tokens` ትእዛዞች **admin** ምስክርነት ይፈልጋሉ። ቶከኖችን በዳሽቦርዱ **Settings → Access Tokens** ስር ማስተዳደርም ይችላሉ (መፍጠር፣ መሻር፣ አንድ-ጊዜ መቅዳት)።
+
+ቶከን ከፈጣሪው ከያዘው በላይ ልዩ መብት ጋር ፈጽሞ ሊወጣ አይችልም። `admin` ቶከን የሚፈጠረው በኦፕሬተሩ ብቻ ነው — የዳሽቦርድ ክፍለ-ጊዜ፣ በአገልጋዩ ላይ ያለው የአካባቢ CLI፣ ወይም ከይለፍ ቃል ጋር `omniroute connect`። ማሽን ምስክርነቶች (`admin` የመዳረሻ ቶከን፣ ወይም `manage`/`admin` ወሰን ያለው የAPI ቁልፍ) `write` እና `read` ቶከኖችን ብቻ ማውጣት ይችላሉ፤ `--scope admin` ቢጠይቁ `403` ይመለሳል። መግቢያን ማሰናከል ማውጣቱን አይከፍትም፦ ማንኛውም ወሰን ያለው የመዳረሻ ቶከን ሁልጊዜ-የተረጋገጡ መንገዶች የሚቀበሉት ምስክርነት ነው፣ ስለዚህ ማንነቱ ያልታወቀ ጥሪ በማንኛውም ወሰን `401` ያገኛል።
 
 ---
 
-## Coding CLIን ከርቀት catalog ማዋቀር
+## ከርቀት ካታሎግ ለኮድ CLI ማዋቀር
 
-`omniroute configure` የ**active server**ን ቀጥታ model catalog ያነባል እና
-በ**እርስዎ** ማሽን ላይ config ይጽፋል።
+`omniroute configure` **ንቁ አገልጋዩ**ን የቀጥታ ሞዴል ካታሎግ ያነባል እና በ**እርስዎ** ማሽን ላይ ውቅር ይጽፋል።
 
 ```bash
 omniroute configure codex
 #   አቅራቢዎች፦ glm, kmc, ollamacloud, opencode-go, …
 #   አቅራቢ፦ glm
-#   Model id፦ glm/glm-5.2
-#   ✔ ~/.codex/glm52.config.tomlን ጽፏል
-#   እንዲህ ይጠቀሙበት፦  codex --profile glm52
+#   የሞዴል መለያ፦ glm/glm-5.2
+#   ✔ ~/.codex/glm52.config.toml ተጽፏል
+#   ለመጠቀም፦ codex --profile glm52
 
-# ከመስተጋብር ውጭ
+# ያለ ጥያቄ (non-interactive)
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# በተደጋጋሚ የሚጠቀሙበትን model በinteractive picker አናት ላይ ያቆዩ
+# በተደጋጋሚ የሚጠቀሙትን ሞዴል በይነተገናኝ መምረጫው አናት ላይ ያቆዩ
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Pickerው model IDsን ብቻ (URLsን ወይም credentialsን ፈጽሞ ሳይሆን) በአካባቢያዊው
-`model-preferences.json` ፋይል ውስጥ በcontext እና CLI target ተለይተው ያቆያል። Favorites
-ከቅርብ ጊዜ ምርጫዎች በፊት ይታያሉ፤ የተመረጠ modelን
-ከዚያ context/target ዝርዝር ለማስወገድ `--unfavorite`ን ይጠቀሙ።
+መምረጫው በአካባቢው `model-preferences.json` ፋይል ውስጥ የሞዴል መለያዎችን ብቻ ያስቀምጣል (URLም ሆነ ምስክርነት በፍጹም አይደለም)፣ በአውድና በCLI ዒላማ ተወስኖ። ተወዳጆች ከቅርብ ጊዜ ምርጫዎች ቀድመው ይታያሉ፤ የተመረጠን ሞዴል ከዚያ አውድ/ዒላማ ዝርዝር ለማስወገድ `--unfavorite` ይጠቀሙ።
 
-የተጻፈው profile የinference keyውን በenv var
-(`OMNIROUTE_API_KEY`) ይጠቅሳል — secretው ፈጽሞ ወደ disk አይጻፍም። ለአንድ ጊዜው
-መሠረታዊ Codex setup (የ`[model_providers.omniroute]` block)፣
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)ን ይመልከቱ።
+የተጻፈው ፕሮፋይል የኢንፈረንስ ቁልፉን በአካባቢ ተለዋዋጭ (`OMNIROUTE_API_KEY`) ይጠቅሳል — ሚስጥሩ ወደ ዲስክ በፍጹም አይጻፍም። ለአንዴ የመጀመሪያ የCodex መሰረታዊ ማዋቀር (የ`[model_providers.omniroute]` ብሎክ) [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) ይመልከቱ።
 
-### CLIን ከርቀቱ ጋር ማስጀመር (ምንም config ሳይጻፍ)
+### ከርቀት CLI ማስጀመር (ውቅር ሳይጻፍ)
 
-`omniroute run <target>` በተጨማሪ active contextን ያከብራል፦ የርቀቱ base URL
-እና የcontext credentialው በተጀመረው process ውስጥ ብቻ ይከተታሉ።
+`omniroute run <target>` ንቁውን አውድም ያከብራል፦ የርቀቱ መሰረት URL እና የአውዱ ምስክርነት ወደ ተጀመረው ሂደት ብቻ ይገባሉ።
 
 ```bash
 omniroute connect 192.168.0.15
@@ -293,51 +271,44 @@ omniroute run claude   --model openai/gpt-5.4          # Claude Code → ርቀ�
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# በትክክል ምን እንደሚጀመር ቅድመ-እይታ ያድርጉ (የenv KEY ስሞች ብቻ፣ values ፈጽሞ አይደሉም)፦
+# ምን እንደሚጀመር በትክክል ቅድመ-እይታ (የአካባቢ ተለዋዋጮች ስሞች ብቻ፣ እሴቶች በፍጹም አይታዩም)፦
 omniroute run codex --dry-run --json
 ```
 
-Targets፦ `claude`፣ `codex`፣ `aider`፣ `goose`፣ `opencode`፣ `qwen`፣ `gemini`
-(ነጠላ source፦ `bin/cli/cli-manifest.mjs`)። Qwen እና Gemini ሲወጡ
-በሚወገድ ጊዜያዊ፣ የተነጠለ home ውስጥ ይሠራሉ፤ ስለዚህ ማስጀመሩ የግል tool configurationዎን
-ፈጽሞ አይነካም — ወይም ወደ ውስጡ መረጃ አያፈስም።
+ዒላማዎች፦ `claude`፣ `codex`፣ `aider`፣ `goose`፣ `opencode`፣ `qwen`፣ `gemini` (ዋናው ምንጭ፦ `bin/cli/cli-manifest.mjs`)። Qwen እና Gemini የሚሰሩት ሲወጡ በሚወገድ ጊዜያዊ የተለየ መነሻ ማውጫ ነው፣ ስለዚህ ማስጀመሩ የግል የመሳሪያ ውቅርዎን በፍጹም አይነካውም — ወደ እሱም አይፈስም።
 
-### ለእያንዳንዱ CLI የsetup ትዕዛዞች
+### ለእያንዳንዱ CLI የማዋቀር ትእዛዞች
 
-እያንዳንዱ የሚደገፍ CLI ርቀትን የሚያውቅ setup ትዕዛዝ አለው (ሁሉም active
-contextን ወይም `--remote <url> --api-key <key>`ን ያከብራሉ)፦
+ለእያንዳንዱ የሚደገፍ CLI ከርቀት ጋር የሚያውቅ የማዋቀር ትእዛዝ አለው (ሁሉም ንቁውን አውድ ያከብራሉ፣ ወይም `--remote <url> --api-key <key>`)፦
 
-| CLI         | ትዕዛዝ                       | የሚጽፈው                                                                                                                                                        |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` መገለጫዎች (ለእያንዳንዱ ሞዴል)                                                                                                           |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ለእያንዳንዱ ሞዴል)                                                                                                      |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ሁሉንም የካታሎግ ሞዴሎች የያዘው OpenAI-ተኳኋኝ `omniroute` አቅራቢ (`opencode -m omniroute/<model>`ን ያሂዱ)                                |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (የCLI ሁነታ) + ወደ VS Code ቅጥያ ቅንብሮች የሚለጠፉትን ያትማል (OpenAI-ተኳኋኝ፣ `/v1` **የሌለበት** መሠረታዊ URL)                           |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + የVS Code `kilocode.*` ቅንብሮች — OpenAI-ተኳኋኝ፣ `/v1` **ያለበት** መሠረታዊ URL                                                  |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`፣ `/v1` **ያለበት** `apiBase`፣ ቁልፉ በ`${{ secrets.OMNIROUTE_API_KEY }}` በኩል         |
-| Cursor      | `omniroute setup-cursor`   | በመተግበሪያው ውስጥ የሚከተሏቸውን ደረጃዎች ያትማል (Settings → Models → `/v1` **ያለበት** Override OpenAI Base URL + ቁልፍ + ሞዴል)። የCursor ውቅር ግልጽ ያልሆነ SQLite ነው — ለውይይት ፓነል ብቻ    |
-| Roo Code    | `omniroute setup-roo`      | የRoo ማስመጫ JSON (`~/.omniroute/roo-settings.json`) ይጽፋል + `roo-cline.autoImportSettingsPath`ን ያዘጋጃል + የUI ደረጃዎችን ያትማል (OpenAI-ተኳኋኝ፣ `/v1` **ያለበት** መሠረታዊ URL) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` አቅራቢ፣ `/v1` **ያለበት** `base_url`፣ ቁልፉ በ`$OMNIROUTE_API_KEY` በኩል                                                |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `/v1` **የሌለበት** `OPENAI_HOST` + `GOOSE_MODEL`) + የአካባቢ ተለዋዋጮች መመሪያ                                  |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`/v1` **የሌለበት** `openai-api-base` + `model: openai/<id>`) + የአካባቢ ተለዋዋጮች መመሪያ (`aider --message --yes`)                                 |
-| Qwen Code   | `omniroute setup-qwen`     | በ`~/.qwen/settings.json` ውስጥ የV4 `modelProviders.openai` ግቤት + `OMNIROUTE_API_KEY` በ`~/.qwen/.env` ውስጥ                                                       |
+| CLI         | ትእዛዝ                       | የሚጽፈው                                                                                                                                                             |
+| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` ፕሮፋይሎች (በሞዴል)                                                                                                                       |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (በሞዴል)                                                                                                                  |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ከእያንዳንዱ የካታሎግ ሞዴል ጋር `omniroute` openai-compatible አቅራቢ (`opencode -m omniroute/<model>` ብለው ያሂዱ)                            |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI ሁነታ) + ለመለጠፍ የVS Code ቅጥያ ቅንብሮችን ያትማል (OpenAI-compatible፣ Base URL **ያለ** `/v1`)                                  |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` ቅንብሮች — OpenAI-compatible፣ Base URL **ከ** `/v1` ጋር                                                   |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`፣ `apiBase` **ከ** `/v1` ጋር፣ ቁልፉ በ`${{ secrets.OMNIROUTE_API_KEY }}` በኩል              |
+| Cursor      | `omniroute setup-cursor`   | በመተግበሪያው ውስጥ ያሉ ደረጃዎችን ያትማል (Settings → Models → Override OpenAI Base URL **ከ** `/v1` ጋር + ቁልፍ + ሞዴል)። የCursor ውቅር ግልጽ ያልሆነ SQLite ነው — የውይይት ፓነል ብቻ              |
+| Roo Code    | `omniroute setup-roo`      | የRoo ማስመጫ JSON ይጽፋል (`~/.omniroute/roo-settings.json`) + `roo-cline.autoImportSettingsPath`ን ያዘጋጃል + የUI ደረጃዎችን ያትማል (OpenAI-compatible፣ Base URL **ከ** `/v1` ጋር) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` አቅራቢ፣ `base_url` **ከ** `/v1` ጋር፣ ቁልፉ በ`$OMNIROUTE_API_KEY` በኩል                                                     |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`፣ `api_url` **ከ** `/v1` ጋር፣ ቁልፉን Zed ከ`$OMNIROUTE_API_KEY` ያነባል (በፍጹም አይጻፍም)         |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ያለ** `/v1` + `GOOSE_MODEL`) + የአካባቢ recipe                                               |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ያለ** `/v1` + `model: openai/<id>`) + የአካባቢ recipe (`aider --message --yes`)                                              |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` ግቤት + `OMNIROUTE_API_KEY` በ`~/.qwen/.env`                                                                      |
 
 ```bash
-# OpenCode (OpenAI-ተኳኋኝ አቅራቢ፣ ሁሉም የካታሎግ ሞዴሎች፣ የርቀት VPS)
+# OpenCode (openai-compatible አቅራቢ፣ ሁሉም የካታሎግ ሞዴሎች፣ ርቀት VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # ተዛማጅ ሞዴሎችን ብቻ ያስቀምጡ
-opencode -m omniroute/glm/glm-5.2 "..."          # መጀመሪያ OMNIROUTE_API_KEYን export ያድርጉ
+omniroute setup-opencode --only glm,kimi        # ተዛማጅ ሞዴሎችን ብቻ ያቆያል
+opencode -m omniroute/glm/glm-5.2 "..."          # መጀመሪያ OMNIROUTE_API_KEY ይላኩ
 ```
 
-> OpenCode የበለጠ የዳበረ **plugin** ውህደትም አለው፦ `omniroute setup opencode`
-> (አሁን በ`--remote` በኩል የርቀት ድጋፍ አለው) `@omniroute/opencode-plugin`ን ይጭናል።
-> `setup-opencode` ቀላል ክብደት ያለው OpenAI-ተኳኋኝ አማራጭ ነው። የAPI ቁልፉ
-> በ`{env:OMNIROUTE_API_KEY}` በኩል ይጠቀሳል — በፍጹም ወደ ዲስክ አይጻፍም።
+> OpenCode ሌላም ይበልጥ የበለጸገ **plugin** ውህደት አለው፦ `omniroute setup opencode`
+> (አሁን በ`--remote` ርቀትን የሚያውቅ) `@omniroute/opencode-plugin`ን ይጭናል።
+> `setup-opencode` ቀላል ክብደት ያለው ተኳሃኝ-OpenAI አማራጭ ነው። የAPI ቁልፉ የሚጠቀሰው በ`{env:OMNIROUTE_API_KEY}` ነው — በፍጹም ወደ ዲስክ አይጻፍም።
 >
-> በOpenCode v2 ላይ በምትኩ `@omniroute/opencode-plugin-v2`ን ይጠቀሙ፦ ተመሳሳይ ካታሎግ፣
-> የተለየ የጫኚ ውል። ውህደቱ ሲገናኝ ቁልፉን ከOpenCode የራሱ የምስክርነት መረጃ
-> ማከማቻ ያነባል፣ ስለዚህ የርቀት መግቢያ በ`opencode.json` ውስጥ ምንም ቁልፍ
-> አያስፈልገውም።
+> በOpenCode v2 ላይ በምትኩ `@omniroute/opencode-plugin-v2` ይጠቀሙ፦ ተመሳሳይ ካታሎግ፣ የተለየ የloader ውል። ውህደቱ ሲገናኝ ቁልፉን ከOpenCode የራሱ ምስክርነት ማከማቻ ያነባል፣ ስለዚህ ርቀት ያለ gateway በ`opencode.json` ውስጥ ምንም ቁልፍ አያስፈልገውም።
 
 ---
 
@@ -444,14 +415,14 @@ omniroute contexts remove 192-168-0-15 --yes   # አካባቢያዊውን አው
 
 ---
 
-## የAPI መዳረሻ ነጥቦች (ማጣቀሻ)
+## የAPI መጨረሻ ነጥቦች (ማጣቀሻ)
 
-| ዘዴ     | መስመር                  | ማረጋገጫ           | ወሰን                    |
-| ------ | --------------------- | --------------- | ---------------------- |
-| POST   | `/api/cli/connect`    | የአስተዳደር የይለፍ ቃል | — (ይፋዊ፣ በይለፍ ቃል የተገደበ) |
-| GET    | `/api/cli/whoami`     | የመዳረሻ ቶክን       | ማንበብ                   |
-| GET    | `/api/cli/tokens`     | የመዳረሻ ቶክን       | አስተዳዳሪ                 |
-| POST   | `/api/cli/tokens`     | የመዳረሻ ቶክን       | አስተዳዳሪ                 |
-| DELETE | `/api/cli/tokens/:id` | የመዳረሻ ቶክን       | አስተዳዳሪ                 |
+| ዘዴ     | መንገድ                  | ማረጋገጫ            | ወሰን                    |
+| ------ | --------------------- | ---------------- | ---------------------- |
+| POST   | `/api/cli/connect`    | የይለፍ ቃል፤ ከነቃ 2FA | — (ይፋዊ፣ በይለፍ ቃል የተጠበቀ) |
+| GET    | `/api/cli/whoami`     | የመዳረሻ ቶከን        | ንባብ                    |
+| GET    | `/api/cli/tokens`     | የመዳረሻ ቶከን        | አስተዳዳሪ                 |
+| POST   | `/api/cli/tokens`     | የመዳረሻ ቶከን        | አስተዳዳሪ                 |
+| DELETE | `/api/cli/tokens/:id` | የመዳረሻ ቶከን        | አስተዳዳሪ                 |
 
-ለሙሉ ንድፎች [openapi.yaml](../openapi.yaml)ን ይመልከቱ።
+ሙሉ የስኪማ መግለጫዎችን ለማግኘት [openapi.yaml](../openapi.yaml) ይመልከቱ።

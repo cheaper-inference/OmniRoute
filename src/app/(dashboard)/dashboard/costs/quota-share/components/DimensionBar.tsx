@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Progress } from "@omniroute/ui-kit/progress";
+
 import { useTranslations } from "next-intl";
 import type { QuotaDimension } from "@/lib/quota/dimensions";
 
@@ -26,34 +28,36 @@ export default function DimensionBar({ dimension, consumedTotal, resetAt }: Dime
   const t = useTranslations("quotaShare");
   // Capture mount time once — avoids impure Date.now() call on every render
   const [now] = useState(() => Date.now());
-  const usedPct =
-    dimension.limit > 0 ? Math.min((consumedTotal / dimension.limit) * 100, 100) : 0;
+  const usedPct = dimension.limit > 0 ? Math.min((consumedTotal / dimension.limit) * 100, 100) : 0;
 
-  const barColor =
-    usedPct >= 90
-      ? "bg-red-500"
-      : usedPct >= 70
-        ? "bg-amber-400"
-        : "bg-primary";
+  const barTone = usedPct >= 90 ? "danger" : usedPct >= 70 ? "warning" : "default";
 
   const resetMs = resetAt ? new Date(resetAt).getTime() - now : null;
   const countdown = resetMs !== null && resetMs > 0 ? fmtCountdown(resetMs) : null;
 
   return (
     <div className="flex flex-col gap-1 min-w-0">
-      <div className="flex items-center justify-between text-[10px] text-text-muted">
-        <span className="font-semibold uppercase tracking-wide">
+      <div className="flex items-center justify-between text-3xs text-text-muted">
+        <span className="ci-eyebrow" data-size="3xs" data-weight="medium">
           {dimension.unit} / {dimension.window}
         </span>
-        <span className="tabular-nums font-bold" style={{ color: usedPct >= 90 ? "#f87171" : usedPct >= 70 ? "#fbbf24" : undefined }}>
+        <span
+          className={`tabular-nums font-semibold ${
+            usedPct >= 90 ? "text-error" : usedPct >= 70 ? "text-warning" : ""
+          }`}
+        >
           {Math.round(usedPct)}%
         </span>
       </div>
-      <div className="h-1.5 rounded-sm bg-black/6 dark:bg-white/6 overflow-hidden">
-        <div className={`h-full rounded-sm transition-all ${barColor}`} style={{ width: `${usedPct}%` }} />
-      </div>
+      <Progress
+        value={usedPct}
+        size="sm"
+        tone={barTone}
+        animate={false}
+        aria-label={`${dimension.unit} / ${dimension.window}`}
+      />
       {countdown && (
-        <div className="text-[10px] text-text-muted">
+        <div className="text-3xs text-text-muted">
           {t("dimensionResetIn")} {countdown}
         </div>
       )}

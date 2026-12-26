@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## Nastavení vývojového prostředí
+## Nastavení vývoje
 
 ### Předpoklady
 
-- **Node.js** `>=22.22.3 <23` nebo `>=24.0.0 <27` (doporučeno: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` nebo `>=24.0.0 <27` (doporučeno: 24 LTS)
+- **npm** 10 +
 
-> **Uživatelé npm v11+ (Node 24+):** Po spuštění `npm install` ověřte, že byly nainstalovány nativní moduly:
-> `node -e "require('better-sqlite3')"`. Pokud příkaz selže s chybou `MODULE_NOT_FOUND`,
-> spusťte `npm approve-scripts better-sqlite3 && npm install`. Viz
-> [Řešení problémů](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows s Node 24:** použijte aktuální vydání 24 LTS patche (alespoň 24.20.0). Dřívější verze se mohou po úspěšných testech přerušit, když `--test-force-exit` proces uzavře. [Oprava Windows libuv](https://github.com/nodejs/node/pull/61999) uzlu řeší tento pád běhového prostředí; ponechte aktivované testovací aserce a výstupní kontroly běžců.
 
 - **Git**
 
-### Klonování a instalace
+### Klonovat a nainstalovat
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+Pro instalaci použijte pokladnu s vlastním stromem závislostí. Chcete-li odpovídat verzi npm CI, použijte pin v [config/ci/toolchain.json](../../../config/ci/toolchain.json).
+
+`setup:dev` připraví zamčený spustitelný soubor Bun, ověří nainstalovaná nativní runtime, synchronizuje `.env` a nainstaluje Husky hooks. Před lokálním spuštěním integrační sady připravte spustitelný soubor OpenCode.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### Proměnné prostředí
 
-```bash
-# Vytvořte soubor .env ze šablony
-cp .env.example .env
-
-# Vygenerujte požadované tajné hodnoty
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+Spuštěním `npm run env:sync` vytvořte `.env` ze šablony nebo přidejte chybějící položky. Generuje stroj ID salt pro nové prostředí a zachovává stávající hodnoty. Server poskytuje tajné klíče JWT a API při prvním spuštění.
 
 Klíčové proměnné pro vývoj:
 
-| Proměnná               | Výchozí hodnota pro vývoj | Popis                           |
-| ---------------------- | ------------------------- | ------------------------------- |
-| `PORT`                 | `20128`                   | Port serveru                    |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Základní URL pro frontend       |
-| `JWT_SECRET`           | (vygenerujte výše)        | Tajný klíč pro podepisování JWT |
-| `INITIAL_PASSWORD`     | `CHANGEME`                | Heslo pro první přihlášení      |
-| `APP_LOG_LEVEL`        | `info`                    | Úroveň podrobnosti protokolů    |
+| Variabilní             | Výchozí vývoj               | Popis                                                                                                                                     |
+| ---------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                     | Port serveru                                                                                                                              |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`    | Základní URL pro frontend                                                                                                                 |
+| `JWT_SECRET`           | (vygenerováno při spuštění) | JWT podpisové tajemství                                                                                                                   |
+| `INITIAL_PASSWORD`     | _(nenastaveno)_             | Volitelné heslo pro první spuštění; ponechat nenastavené pro průvodce onboarding (jednorázový bootstrap token v protokolech off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                      | Zaznamenat úroveň výřečnosti                                                                                                              |
 
-### Nastavení ovládacího panelu
+### Nastavení řídicího panelu
 
-Ovládací panel poskytuje přepínače uživatelského rozhraní pro funkce, které lze konfigurovat také pomocí proměnných prostředí:
+Ovládací panel poskytuje přepínače UI pro funkce, které lze také konfigurovat pomocí proměnných prostředí:
 
-| Umístění nastavení    | Přepínač                       | Popis                                       |
-| --------------------- | ------------------------------ | ------------------------------------------- |
-| Nastavení → Pokročilé | Režim ladění                   | Povolit protokoly požadavků pro ladění (UI) |
-| Nastavení → Obecné    | Viditelnost postranního panelu | Zobrazit/skrýt sekce postranního panelu     |
+| Nastavení umístění    | Přepnout                       | Popis                                      |
+| --------------------- | ------------------------------ | ------------------------------------------ |
+| Nastavení → Pokročilé | Režim ladění                   | Povolit protokoly požadavků na ladění (UI) |
+| Nastavení → Obecné    | Viditelnost postranního panelu | sekce postranního panelu Show/hide         |
 
-Tato nastavení jsou uložena v databázi a přetrvávají mezi restarty. Pokud jsou nastavena, mají přednost před výchozími hodnotami proměnných prostředí.
+Tato nastavení jsou uložena v databázi a přetrvávají po restartování, přičemž při nastavení přepisují výchozí hodnoty env var.
 
-### Lokální spuštění
+### Spuštění lokálně
 
 ```bash
-# Vývojový režim (automatické opětovné načítání)
+# Development mode (hot reload)
 npm run dev
 
-# Produkční sestavení
-npm run build    # next build → .build/next/, poté assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Rychlá kompilace pouze backendu/API pro změny přispěvatelů
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Sestavení vydání (čisté opětovné sestavení + kontrolní soubor HEAD — vyžadováno pro nasazení)
-npm run build:release   # rm -rf .build dist && sestavení + zápis dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Běžná konfigurace portu
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Sestavení pro přispěvatele provádí pouze ověření kompilace: nesestavuje samostatnou
-distribuci ani volitelné nativní prostředky pro tvorbu balíčku. Pokud potřebujete ověřit
-distribuovatelný balíček, použijte běžné produkční sestavení.
+Sestavení přispěvatele provádí ověření pouze při kompilaci: nesestavuje samostatnou distribuci ani nesestavuje volitelné aktiva nativního balení. Když potřebujete ověřit dodávaný balíček, použijte běžné produkční sestavení.
 
-### Struktura výstupu sestavení
+### Sestavit rozložení výstupu
 
-| Adresář   | Obsah                                                                               | Sledováno |
-| --------- | ----------------------------------------------------------------------------------- | --------- |
-| `src/`    | Zdrojový kód aplikace (TypeScript / TSX)                                            | Ano       |
-| `.build/` | Mezivýstupy — výstup `next build` (ignorováno Gitem, `distDir = .build/next`)       | Ne        |
-| `dist/`   | Distribuovatelný balíček — sestavený pomocí `assembleStandalone` (ignorováno Gitem) | Ne        |
+| Adresář   | Obsah                                                                    | Sledováno |
+| --------- | ------------------------------------------------------------------------ | --------- |
+| `src/`    | Zdroj aplikace (TypeScript / TSX)                                        | Ano       |
+| `.build/` | Meziprodukty — `next build` výstup (gitignored, `distDir = .build/next`) | Žádný     |
+| `dist/`   | Odesílatelný balíček — sestavený `assembleStandalone` (gitignorováno)    | Žádný     |
 
-Proces sestavení probíhá v jediném průchodu:
+Sestavení potrubí je jeden průchod:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (výstup Next.js)
-  └─ assembleStandalone()                 (zkopíruje samostatné, statické, veřejné a nativní prostředky)
-       └─ výstup: dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` navíc nejprve vyčistí oba adresáře a zapíše
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) jako kontrolní soubor integrity nasazení.
+`npm run build:release` navíc nejprve vyčistí oba adresáře a zapíše `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) jako hlídač integrity nasazení.
 
-`npm run build:contributor` používá profil sestavení pouze pro backend. Během sestavení dočasně
-nahrazuje soubory uživatelského rozhraní ovládacího panelu zástupnými soubory, zachovává obslužné rutiny tras API a po sestavení
-obnoví původní soubory. Pro změny ovlivňující uživatelské rozhraní ovládacího panelu nebo pro úplné
-ověření vydání použijte `npm run build`; profil pro přispěvatele nenahrazuje sestavení vydání.
+`npm run build:contributor` používá profil sestavení pouze pro backend. Dočasně zablokuje soubory UI dashboardu při sestavování, zachovává obslužné nástroje směrování API a po sestavení obnoví původní soubory. Použijte `npm run build` pro změny, které ovlivňují řídicí panel UI nebo pro ověření plné verze; profil přispěvatele nenahrazuje sestavení vydání.
 
-> **Poznámka k nasazení na VPS:** adresář vzdáleného obrazu `/usr/lib/node_modules/omniroute/app/`
-> zůstává beze změny. Nástroje pro nasazení pomocí rsync synchronizují jeho obsah s obsahem `dist/`.
-> Změnila se pouze cesta k výstupu sestavení v repozitáři (`app/` → `dist/`).
+> **Poznámka k nasazení VPS :** adresář vzdáleného obrazu `/usr/lib/node_modules/omniroute/app/` se nezměnil. Dovednosti nasazení do něj synchronizují obsah `dist/`. Pouze výstupní cesta sestavení v repo se přesunula (`app/` → `dist/`).
 
-Výchozí adresy URL:
+Výchozí URLs:
 
-- **Ovládací panel**: `http://localhost:20128/dashboard`
+- **Dashboard** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -167,87 +159,87 @@ Rozsahy (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 
 ---
 
-## Spouštění testů
+## Průběžné testy
 
 ```bash
-# Všechny testy (jednotkové + vitest + ekosystém + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Jeden testovací soubor (nativní testovací nástroj Node.js — používá jej většina testů)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Pouze jednotkové testy ovlivněné vaší změnou (stejný selektor TIA jako v kontrolním bodě CI, #8084)
-npm run test:scoped            # změny v posledním commitu (nebo v pracovním stromu)
-npm run test:scoped:staged     # pouze připravené změny — vhodné pro spuštění před commitem
-npm run test:scoped:full       # nejprve znovu sestaví mapu grafu importů (po přidání/přesunutí souborů)
-# Ukončení s kódem 1 + „run the full suite“ znamená, že se změnil centrální soubor (tsconfig, package.json, …)
-# nebo nezmapovaný zdroj — selektor v případě nejistoty bezpečně selže a nikdy nic bez upozornění nepřeskočí.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (server MCP, autoCombo, mezipaměť)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Testy E2E (vyžadují Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E klientů protokolu (transporty MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Testy kompatibility ekosystému
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Limit pokrytí: 60 % příkazů/řádků/funkcí/větví
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Kontrola lintování + formátování
+# Lint + format check
 npm run lint
 npm run check
 
-# Podmíněný základní test kombinací proti skutečným upstreamům (vyžaduje přístup k VPS + skutečné kredity poskytovatelů)
-# Využívá SKUTEČNÉ poskytovatele — něco málo stojí. NIKDY se nespouští v CI. Bez aktivační podmínky se korektně přeskočí.
-# Vyžaduje: přístup ssh root@192.168.0.15 (načte z VPS snímek DB pouze pro čtení).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Živý základní test VPS fáze 3 — prosté skripty Node ESM přistupující přímo k živému serveru .15.
-# Vyžaduje: přístup ssh root@192.168.0.15 (kombinace se vytvářejí/odstraňují přes SSH sqlite).
-# Využívá SKUTEČNÉ poskytovatele (nízké náklady). Vytváří/odstraňuje pouze kombinace __live_test__*. NIKDY se nespouští v CI.
-# Na .15 je REQUIRE_API_KEY=false, takže není potřeba klíč API, ale jsou-li nastaveny, respektuje COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY.
-npm run test:combo:live:vps              # 7 scénářů HTTP (priorita/round-robin/vážený/náklady/fúze/automatický + stav)
-npm run test:combo:live:vps:failover     # přidá skutečný scénář převzetí služeb při selhání mezi poskytovateli (celkem 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
 Poznámky k pokrytí:
 
-- `npm run test:coverage` měří pokrytí zdrojového kódu pro hlavní sadu jednotkových testů, vylučuje `tests/**` a zahrnuje `open-sse/**`
-- Pull requesty musí zachovat limit pokrytí **60 % a více** pro příkazy/řádky/funkce/větve
-- Pokud PR mění produkční kód v `src/`, `open-sse/`, `electron/` nebo `bin/`, musí ve stejném PR přidat nebo aktualizovat automatizované testy
-- `npm run coverage:report` vypíše podrobnou zprávu po jednotlivých souborech z posledního spuštění měření pokrytí
-- `npm run test:coverage:legacy` zachovává starší metriku pro historické porovnání
-- Postupný plán zlepšování pokrytí najdete v `docs/ops/COVERAGE_PLAN.md`
+- `npm run test:coverage` vymaže `coverage/` před spuštěním `c8`. Měří pokrytí zdroje pro hlavní testovací sadu jednotek, nezahrnuje `tests/**` a zahrnuje `open-sse/**`.
+- Jeho příznaky `--check-coverage` vynucují 60 % statements/lines/functions/branches. To je absolutní spodní hranice Hard Rule 9 v [`AGENTS.md`](../../../AGENTS.md), nikoli lišta, která rozhoduje o žádosti o stažení.
+- Blokovací lišta je míra pokrytí: metriky `coverage.*` v [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), posuzované podle CI** Krytí** kontrola. Přečtěte si aktuální hodnoty z tohoto souboru, ne z dokumentu: vydání je zpřísní pomocí `npm run quality:ratchet -- --update`. Při běhu, který překročí 60% spodní hranici, může ráčna selhat.
+- Na typickém vývojovém stroji nemusí monolitický `npm run test:coverage` dokončit. Celá sada zapisuje desítky gigabajtů surového pokrytí V8 a `c8` to všechno na konci běhu složí. CI to takto nespouští. Každý fragment jednotky složí své vlastní pokrytí a úloha Pokrytí spojí výsledky fragmentu do jedné zprávy ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), sekce "Pokrytí jednotek: sloučeno na fragment" a "Pokrytí běží v `test-coverage`").
+- Chcete-li si přečíst výsledek, který rozhoduje o požadavku na stažení, otevřete jej** Krytí** kontrola. Souhrn úlohy obsahuje zprávu o pokrytí a výsledek ráčny a artefakt `coverage-report` obsahuje `coverage-summary.json` a `coverage-report.md`. Úloha se spustí pouze tehdy, když proběhl a prošel každý fragment jednotky. Na žádosti o stažení konceptu, v žádosti o stažení se CI klasifikuje jako beze změn kódu nebo po červeném útržku,** Krytí** zobrazuje se jako přeskočené, bez souhrnu nebo artefaktu. V požadavku na stažení, který není konceptem, který mění kód a byl otevřen z větve tohoto úložiště,**PR Komentář k pokrytí** job zveřejní zprávu jako komentář. Když se pokrytí nespustilo, tento komentář říká, že artefakt pokrytí nebyl k dispozici.
+- Pokud PR změní produkční kód v `src/`, `open-sse/`, `electron/` nebo `bin/`, musí přidat nebo aktualizovat automatické testy ve stejném PR
+- `npm run coverage:report` vytiskne podrobnou zprávu po jednotlivých souborech z posledního běhu pokrytí
+- `npm run test:coverage:legacy` zachovává starší metriku pro historické srovnání
+- Viz `docs/ops/COVERAGE_PLAN.md`, kde najdete plán postupného zlepšování pokrytí
 
-### Požadavky na pull request
+### Vytáhněte požadavky na požadavek
 
-Před otevřením PR použijte
-[Osvědčený postup pro přispívání](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) a spusťte cílený cyklus pro
-to, co jste změnili. Za úplnou sadu jednotkových testů (4 části CI), Vitest, limit pokrytí **60 % a více** a
-produkční sestavení odpovídá CI — jejich místní spuštění neposkytuje žádné další informace nad rámec
-kontrol PR a na slabších počítačích může systém přetížit (#8084):
+Před otevřením PR použijte [Zlatou cestu příspěvku](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ke spuštění zaměřené smyčky pro to, co jste změnili. Kompletní sada jednotek (sharded v CI, viz [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, spodní hranice pokrytí a ráčna (viz „Poznámky k pokrytí“ výše) a produkční sestavení jsou odpovědností CI— jejich místní spuštění nepřidává žádný signál, který vám již kontroly PR neposkytnou, a na menších počítačích může nasytit hostitele (#8084):
 
-- Spusťte testovací soubory pokrývající vaši změnu: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Spusťte `npm run lint`
-- Při každé změně produkčního kódu zahrňte nebo aktualizujte automatizované testy ve stejném PR
-- Pokud se změnil produkční kód, uveďte změněné nebo přidané testovací soubory v popisu PR
-- Pokud jsou v CI nakonfigurována tajemství projektu, zkontrolujte v PR výsledek SonarQube
+- Spusťte testovací soubory, které pokrývají vaši změnu: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Spustit `npm run lint`
+- Zahrňte nebo aktualizujte automatizované testy ve stejném PR, kdykoli se změní produkční kód
+- V souborech `node:test` umístěte každý `await` nejvyšší úrovně (jako je `await import(...)`) před první `test()` / `describe()`: pod `--test-force-exit` se testy registrované po něm nemohou tiše nikdy spustit (#18045; vynuceno `npm run check:test-tla-order`)
+- Při změně produkčního kódu zahrňte změněné nebo přidané testovací soubory do popisu PR
+- Zkontrolujte výsledek SonarQube na PR, když jsou tajné klíče projektu nakonfigurovány v CI
 
-Aktuální stav testů: **122 souborů jednotkových testů** pokrývajících:
+Aktuální stav testu:** 122 testovacích souborů jednotek** krytina:
 
-- Překladače poskytovatelů a převod formátů
-- Omezování rychlosti, jistič a odolnost
-- Sémantickou mezipaměť, idempotenci a sledování průběhu
-- Databázové operace a schéma (21 modulů DB)
-- Toky OAuth a ověřování
-- Ověřování koncových bodů API (Zod v4)
-- Nástroje serveru MCP a vynucování rozsahu oprávnění
+- Poskytovatel překladatelů a převodu formátu
+- Omezení rychlosti, jistič a odolnost
+- Sémantická mezipaměť, idempotence, sledování pokroku
+- Databázové operace a schéma (21 modulů DB )
+- toky OAuth a ověřování
+- ověření koncového bodu API (Zod v4)
+- MCP serverové nástroje a vynucení rozsahu
 - Systémy paměti a dovedností
 
 ---
@@ -288,7 +280,7 @@ Příklady použití najdete v `open-sse/utils/stream.ts` a `open-sse/utils/stre
 
 ---
 
-## Project Structure
+## Struktura projektu
 
 ```
 src/                        # TypeScript (.ts / .tsx)
@@ -301,7 +293,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite database layer (110 top-level modules + 130 migrations)
+│   ├── db/                 # SQLite domain modules + 130 migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -311,15 +303,15 @@ src/                        # TypeScript (.ts / .tsx)
 ├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
 │   ├── components/         # React components (.tsx)
-│   ├── constants/          # Provider definitions (329), MCP scopes, routing strategies
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
 │   ├── utils/              # Circuit breaker, sanitizer, auth helpers
 │   └── validation/         # Zod v4 schemas
 └── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # 89 executor implementation modules
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (107 tools, 3 transports, 32 scopes)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -328,25 +320,32 @@ open-sse/                   # @omniroute/open-sse workspace
 electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (122 test files)
+├── unit/                   # Node.js test runner (1,574 test files)
 ├── integration/            # Integration tests
 ├── e2e/                    # Playwright tests
 ├── security/               # Security tests
 ├── translator/             # Translator-specific tests
 └── load/                   # Load tests
 
-docs/                       # Documentation
-├── ARCHITECTURE.md         # System architecture
-├── API_REFERENCE.md        # All endpoints
-├── USER_GUIDE.md           # Provider setup, CLI integration
-├── TROUBLESHOOTING.md      # Common issues
-├── MCP-SERVER.md           # MCP server (107 tools)
-├── A2A-SERVER.md           # A2A agent protocol
-├── AUTO-COMBO.md           # Auto-combo engine
-├── CLI-TOOLS.md            # CLI tools integration
-├── COVERAGE_PLAN.md        # Test coverage improvement plan
-├── openapi.yaml            # OpenAPI specification
-└── adr/                    # Architecture Decision Records
+docs/
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -387,35 +386,65 @@ Napište unit testy v `tests/unit/`, které budou pokrývat minimálně:
 
 ---
 
-## Kontrolní seznam pro Pull Request
+## Opravte bezplatný plán za 10 minut
 
-- [ ] Testy procházejí (`npm test`)
-- [ ] Kontrola lintování prochází (`npm run lint`)
-- [ ] Sestavení proběhne úspěšně (`npm run build`)
-- [ ] Pro nové veřejné funkce a rozhraní byly přidány typy TypeScriptu
-- [ ] Žádné pevně zadané tajné údaje ani záložní hodnoty
-- [ ] Veřejné přihlašovací údaje upstreamu jsou vloženy pomocí `resolvePublicCred()` (viz [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), nikdy jako literály
-- [ ] Chybové odpovědi procházejí přes `buildErrorBody()` / `sanitizeErrorMessage()` — v tělech odpovědí nejsou žádné nezpracované výpisy zásobníku (viz [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] Shellové příkazy (`exec` / `spawn`) předávají hodnoty za běhu prostřednictvím `env`, nikoli pomocí interpolace řetězců
-- [ ] Všechny vstupy jsou validovány pomocí schémat Zod
-- [ ] Pro změny viditelné uživatelům byl přidán **fragment** přehledu změn do `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` (viz [`changelog.d/README.md`](./changelog.d/README.md)) — neupravujte přímo `CHANGELOG.md`; fragmenty se slučují při vydání a mezi Pull Requesty nikdy nevznikají konflikty
-- [ ] Dokumentace byla aktualizována (pokud je to relevantní)
-- [ ] Nebyla vytvořena žádná nová upozornění CodeQL / Secret-Scanning, případně byla všechna zamítnuta s technickým odůvodněním odkazujícím na příslušný dokument v `docs/security/`
-- [ ] Trasy, které spouštějí podřízené procesy (`/api/mcp/`, `/api/cli-tools/runtime/`), jsou klasifikovány jako `isLocalOnlyPath()` v `src/server/authz/routeGuard.ts` — viz [Pevné pravidlo č. 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] Zprávy commitů neobsahují patičky AI/botů `Co-authored-by` (Pevné pravidlo č. 16) — lidští spolupracovníci, jejichž práce je znovu použita, jsou uvedeni pomocí standardních patiček `Co-authored-by: Jméno <email>`
+1. Otevřete oficiální stránku poskytovatele. Zkopírujte větu nebo pole JSON, které ukazuje změnu.
+2. Najděte řádek v `open-sse/config/freeModelCatalog.data.ts`. Aktualizujte `monthlyTokens`, `freeType` nebo IDs podle potřeby. Aktualizujte komentář `// evidence:` o URL, datum a citaci. Nastavte `FREE_CATALOG_CURATED_AT` na datum, kdy jste zkontrolovali zdroj.
+3. Pro řádek, který stále poskytuje bezplatný přístup, spusťte pomocníka s aktualizovaným poskytovatelem a modelem IDs a oficiálním zdrojem URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Přidejte JSON do pole `evidence` v `config/quality/free-catalog-evidence.json` a nahraďte jakoukoli položku pro tento řádek. Vyplňte každý `TODO` úryvkem zdroje, pokud je to požadováno, shrnutím, omezeními a vaším jménem nebo popisovačem GitHub. Odstraňte starý klíč řádku ze `debt`, pokud existuje. Odstraňte zastaralé záznamy pro model IDs, které byly odstraněny, přejmenovány nebo označeny `discontinued`.
+
+4. Ve stejném PR aktualizujte sondu poskytovatele v `scripts/quality/catalog-drift/manifest.json`. Podle potřeby aktualizujte očekávanou frázi nebo výraz JSON, `excerpt.sha256_16` a `backs`. Pokud poskytovatel žádnou nemá, přidejte sondu. Použijte veřejné GET na stránku nebo API na vlastní doméně poskytovatele. Pokud je dnešní zdroj v rozporu s katalogem a oprava musí počkat, neměňte `backs`, abyste ji skryli. Řekněte to v čísle a v popisu PR. Pokud sonda stále detekuje stejnou změnu po uzavření problému jako dokončeného, detektor oznámí, že sonda stále vidí starou základní linii.
+5. Proveďte obě kontroly.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Otevřete PR a přidejte `Closes #<issue>` do jeho popisu.
+
+[Nahlaste změnu bezplatného tarifu](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Když je povoleno zapisování problémů, denní detektor otevře problémy `catalog-drift`, které si může kdokoli vyzvednout.
 
 ---
 
-## Releasing
+## Vytáhněte kontrolní seznam požadavku
 
-Releases are managed via the `/generate-release` workflow. When a new GitHub Release is created, the package is **automatically published to npm** via GitHub Actions.
+- [ ] Úspěšné testy (`npm test`)
+- [ ] Linling passy (`npm run lint`)
+- [ ] Sestavení bylo úspěšné (`npm run build`)
+- [ ] Přidány typy TypeScript pro nové veřejné funkce a rozhraní
+- [ ] Žádná napevno zakódovaná tajemství nebo záložní hodnoty
+- [ ] Veřejné upstream přihlašovací údaje vložené přes `resolvePublicCred()` (viz [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), nikdy jako literály
+- [ ] Cesta chybových odpovědí přes `buildErrorBody()` / `sanitizeErrorMessage()` — žádné nezpracované trasování zásobníku v těle odpovědi (viz [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] Příkazy shellu (`exec` / `spawn`) předávají hodnoty za běhu prostřednictvím `env`, nikoli pomocí řetězcové interpolace
+- [ ] Všechny vstupy byly ověřeny pomocí schémat Zod
+- [ ] Seznam změn** fragment** přidáno pod `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` pro změny orientované na uživatele (viz [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** ne** editovat `CHANGELOG.md` přímo; fragmenty jsou agregovány v době vydání a nikdy nejsou v konfliktu mezi PRs
+- [ ] Aktualizace dokumentace (pokud existuje)
+- [ ] No new CodeQL / Secret-Scanning alerts opened, or each one dismissed with technical justification referencing the relevant `docs/security/` doc
+- [ ] Cesty, které vytvářejí podřízené procesy (`/api/mcp/`, `/api/cli-tools/runtime/`) klasifikované jako `isLocalOnlyPath()` v `src/server/authz/routeGuard.ts` — viz [tvrdé pravidlo #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Žádné upoutávky AI/bot `Co-authored-by` ve zprávách odevzdání (Hard Rule #16) Lidským spolupracovníkům —, jejichž práce je znovu použita, jsou připisovány standardní upoutávky `Co-authored-by: Name <email>`
+
+---
+
+## Vydávání verzí
+
+Vydávání verzí se spravuje pomocí workflow `/generate-release`. Když je vytvořena nová verze na GitHubu, balíček je **automaticky publikován do npm** prostřednictvím GitHub Actions.
+
+Pro nasazení na VPS použijte `npm run build:release` (nikoli `npm run build`) — tento příkaz provede čisté
+sestavení, připraví balíček v adresáři `dist/` a zapíše kontrolní soubor `dist/BUILD_SHA`.
+Poté použijte dovednosti `/deploy-vps-*-cc`, které pomocí rsync synchronizují adresář `dist/` se vzdáleným adresářem `app/`.
 
 ---
 
 ## Získání pomoci
 
-- **Architektura**: Viz [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Referenční dokumentace API**: Viz [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Dokumentace zabezpečení**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Provozní dokumentace**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Hlášení problémů**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Architektura** : Viz [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Reference** : Viz [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Bezpečnostní dokumenty** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Operační dokumenty** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Problémy** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

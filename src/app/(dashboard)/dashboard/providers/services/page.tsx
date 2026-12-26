@@ -2,7 +2,12 @@
 
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { cn } from "@/shared/utils/cn";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@omniroute/ui-kit/tabs";
+import Icon from "@/shared/components/Icon";
+import { StoreEditionNotice } from "@/shared/components/StoreEditionNotice";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
+import { ServiceLocalOnlyGate } from "./components/ServiceLocalOnlyGate";
 import { CliproxyServiceTab } from "./tabs/CliproxyServiceTab";
 import { NinerouterServiceTab } from "./tabs/NinerouterServiceTab";
 import { MuxServiceTab } from "./tabs/MuxServiceTab";
@@ -10,8 +15,19 @@ import { BifrostServiceTab } from "./tabs/BifrostServiceTab";
 import { DarioServiceTab } from "./tabs/DarioServiceTab";
 import { OpenwaServiceTab } from "./tabs/OpenwaServiceTab";
 import { LlmlinguaServiceTab } from "./tabs/LlmlinguaServiceTab";
+import { OpencodeServerServiceTab } from "./tabs/OpencodeServerServiceTab";
+import { SingboxServiceTab } from "./tabs/SingboxServiceTab";
 
-type Tab = "cliproxy" | "9router" | "mux" | "bifrost" | "dario" | "openwa" | "llmlingua";
+type Tab =
+  | "cliproxy"
+  | "9router"
+  | "mux"
+  | "bifrost"
+  | "dario"
+  | "openwa"
+  | "llmlingua"
+  | "opencode-server"
+  | "singbox";
 
 const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "cliproxy", label: "CLIProxyAPI", icon: "swap_horiz" },
@@ -21,10 +37,23 @@ const TABS: { id: Tab; label: string; icon: string }[] = [
   { id: "dario", label: "Dario", icon: "shield_person" },
   { id: "openwa", label: "open-wa", icon: "chat" },
   { id: "llmlingua", label: "LLMLingua", icon: "compress" },
+  { id: "opencode-server", label: "OpenCode Server", icon: "terminal" },
+  { id: "singbox", label: "sing-box", icon: "vpn_lock" },
 ];
 
 export default function ServicesPage() {
   const t = useTranslations("embeddedServices");
+  const storeEdition = useStoreEdition();
+
+  return (
+    <div className="space-y-6">
+      <PageHeader compact title={t("title")} description={t("description")} />
+      {storeEdition ? <StoreEditionNotice /> : <ServicesTabs />}
+    </div>
+  );
+}
+
+function ServicesTabs() {
   const sp = useSearchParams();
   const router = useRouter();
   const active = (sp.get("tab") ?? "cliproxy") as Tab;
@@ -33,44 +62,34 @@ export default function ServicesPage() {
     router.push(`/dashboard/providers/services?tab=${tab}`);
   }
 
+  const panels: Record<Tab, React.ReactNode> = {
+    cliproxy: <CliproxyServiceTab />,
+    "9router": <NinerouterServiceTab />,
+    mux: <MuxServiceTab />,
+    bifrost: <BifrostServiceTab />,
+    dario: <DarioServiceTab />,
+    openwa: <OpenwaServiceTab />,
+    llmlingua: <LlmlinguaServiceTab />,
+    "opencode-server": <OpencodeServerServiceTab />,
+    singbox: <SingboxServiceTab />,
+  };
+
   return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-xl font-semibold text-text-primary">{t("title")}</h1>
-        <p className="text-sm text-text-muted mt-1">{t("description")}</p>
-      </header>
-
-      {/* Tab strip */}
-      <div className="flex gap-1 border-b border-border">
+    <Tabs variant="underline" value={active} onValueChange={(next) => setTab(next as Tab)}>
+      <TabsList className="max-w-full overflow-x-auto">
         {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setTab(tab.id)}
-            className={cn(
-              "inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium border-b-2 -mb-px transition-colors",
-              active === tab.id
-                ? "border-primary text-text-primary"
-                : "border-transparent text-text-muted hover:text-text-primary hover:border-border"
-            )}
-            aria-current={active === tab.id ? "page" : undefined}
-          >
-            <span className="material-symbols-outlined text-[16px] leading-none">{tab.icon}</span>
+          <TabsTrigger key={tab.id} value={tab.id}>
+            <Icon name={tab.icon} size={16} />
             {tab.label}
-          </button>
+          </TabsTrigger>
         ))}
-      </div>
+      </TabsList>
 
-      {/* Tab content */}
-      <div>
-        {active === "cliproxy" && <CliproxyServiceTab />}
-        {active === "9router" && <NinerouterServiceTab />}
-        {active === "mux" && <MuxServiceTab />}
-        {active === "bifrost" && <BifrostServiceTab />}
-        {active === "dario" && <DarioServiceTab />}
-        {active === "openwa" && <OpenwaServiceTab />}
-        {active === "llmlingua" && <LlmlinguaServiceTab />}
-      </div>
-    </div>
+      {TABS.map((tab) => (
+        <TabsContent key={tab.id} value={tab.id} className="pt-4">
+          <ServiceLocalOnlyGate name={tab.id}>{panels[tab.id]}</ServiceLocalOnlyGate>
+        </TabsContent>
+      ))}
+    </Tabs>
   );
 }

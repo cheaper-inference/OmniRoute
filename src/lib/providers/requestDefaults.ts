@@ -7,6 +7,11 @@ import { normalizeOpenRouterPreset } from "@/shared/constants/openRouterPreset";
 import { isForbiddenCustomHeaderName } from "@/shared/constants/upstreamHeaders";
 import { normalizePeakHourProtection } from "@/lib/providers/peakHourProtection";
 import { normalizeDetectedReasoningControl } from "@/shared/reasoning/reasoningControl";
+import {
+  PROVIDER_SPECIFIC_RESPONSE_ONLY_FIELDS,
+  providerSpecificSecretKeysIn,
+} from "@/lib/db/providers/providerSpecificDataSecrets";
+import { maskStoredApiKey } from "@/shared/utils/apiKeyMask";
 
 export const CODEX_REASONING_EFFORT_VALUES = [
   "none",
@@ -57,13 +62,14 @@ export function normalizeCodexReasoningEffort(value: unknown): CodexReasoningEff
   return normalized as CodexReasoningEffort;
 }
 
-export type CodexServiceTier = "default" | "priority" | "flex";
+export type CodexServiceTier = "default" | "priority" | "flex" | "ultrafast";
 
 export function normalizeCodexServiceTier(value: unknown): CodexServiceTier | undefined {
   const normalized = normalizeString(value);
   if (!normalized) return undefined;
   if (normalized === "fast" || normalized === "priority") return "priority";
-  if (normalized === "default" || normalized === "flex") return normalized;
+  if (normalized === "default" || normalized === "flex" || normalized === "ultrafast")
+    return normalized;
   return undefined;
 }
 
@@ -178,6 +184,13 @@ function normalizeNestedSubObjects(
       delete normalized.cache;
     }
   }
+
+  if (
+    "quotaPreflightEnabled" in normalized &&
+    typeof normalized.quotaPreflightEnabled !== "boolean"
+  ) {
+    delete normalized.quotaPreflightEnabled;
+  }
 }
 
 export function normalizeProviderSpecificData(
@@ -248,6 +261,27 @@ export function normalizeProviderSpecificData(
   // #2997: per-connection transient-cooldown opt-out — only persist a real boolean.
   if ("disableCooling" in normalized && typeof normalized.disableCooling !== "boolean") {
     delete normalized.disableCooling;
+  }
+
+  // Assistant-prefill ban opt-in (open-sse/services/assistantPrefill.ts) — real booleans only.
+  if (
+    "requireUserLastMessage" in normalized &&
+    typeof normalized.requireUserLastMessage !== "boolean"
+  ) {
+    delete normalized.requireUserLastMessage;
+  }
+
+  // Mid-conversation system turns in place (open-sse/services/claudeMidConversationSystem.ts).
+  if (
+    "keepMidConversationSystem" in normalized &&
+    typeof normalized.keepMidConversationSystem !== "boolean"
+  ) {
+    delete normalized.keepMidConversationSystem;
+  }
+
+  // Strict chat-history repair (open-sse/utils/strictChatHistory.ts) — real booleans only.
+  if ("strictChatHistory" in normalized && typeof normalized.strictChatHistory !== "boolean") {
+    delete normalized.strictChatHistory;
   }
 
   // Claude OAuth usage-wall opt-ins (open-sse/services/claudeLowPriority.ts) — only
@@ -359,49 +393,53 @@ export function normalizeProviderSpecificData(
   return Object.keys(normalized).length > 0 ? normalized : undefined;
 }
 
-export function sanitizeProviderSpecificDataForResponse(value: unknown): JsonRecord | undefined {
+/**
+ * Declared secret fields (PROVIDER_SPECIFIC_SECRET_FIELDS) the dashboard still shows and
+ * edits: the key-rotation pool. Each entry is returned masked exactly like `apiKey`
+ * (`revealKeys` mirrors the apiKey reveal switch) and the update route maps the echoed
+ * placeholders back to the stored tokens (reconcileMaskedExtraApiKeys).
+ */
+export const PROVIDER_SPECIFIC_DATA_MASKED_LIST_FIELDS = ["extraApiKeys"] as const;
+
+const MASKED_LIST_FIELD_SET: ReadonlySet<string> = new Set(
+  PROVIDER_SPECIFIC_DATA_MASKED_LIST_FIELDS
+);
+
+/**
+ * Strip credential-bearing providerSpecificData fields from an API response.
+ *
+ * The denylist is the shared PROVIDER_SPECIFIC_SECRET_FIELDS — the very list the DB layer
+ * encrypts at rest, so the two cannot drift — plus the response-only Codex handles.
+ * Stripped keys are safe to drop because the edit modal spreads the response back into
+ * its PUT and the server-side merge preserves keys the client did not send. The masked
+ * list fields are the exception: the dashboard shows and edits the rotation pool, so each
+ * entry comes back masked like `apiKey`.
+ */
+export function sanitizeProviderSpecificDataForResponse(
+  value: unknown,
+  options: { revealKeys?: boolean } = {}
+): JsonRecord | undefined {
   const record = asRecord(value);
   if (Object.keys(record).length === 0) return undefined;
 
   const sanitized: JsonRecord = { ...record };
-  delete sanitized.accessToken;
-  delete sanitized.refreshToken;
-  delete sanitized.idToken;
-  delete sanitized.apiKey;
-  delete sanitized.consoleApiKey;
-  delete sanitized.secretAccessKey;
-  delete sanitized.awsSecretAccessKey;
-  delete sanitized.sessionToken;
-  delete sanitized.awsSessionToken;
-  delete sanitized.openCodeGoAuthCookie;
-  delete sanitized.opencodeGoAuthCookie;
-  delete sanitized.authCookie;
-  delete sanitized.ollamaUsageCookie;
-  delete sanitized.ollamaCloudUsageCookie;
-  delete sanitized.ollamaCloudCookie;
-  delete sanitized.usageCookie;
-  // Qwen/Alibaba Token Plan console session — a browser credential for the operator's
-  // cloud-console account, same class as the ollama/opencode cookies above. The edit
-  // modal initializes these fields empty and the PUT merge preserves unsent keys, so
-  // stripping them here cannot clobber the stored values.
-  delete sanitized.qwenCloudCookie;
-  delete sanitized.qwenCloudSecToken;
-  delete sanitized.alibabaConsoleCookie;
-  delete sanitized.alibabaConsoleSecToken;
-  delete sanitized.xiaomiMimoConsoleCookie;
-  delete sanitized.runtimeKey;
-  delete sanitized.validationId;
-  delete sanitized.volcConsoleCookie;
-  delete sanitized.volcCsrfToken;
-  // System-managed Codex fingerprint seed: never exposed through the API
-  // (mirrors sub2api stripping `codex_fingerprint_seed`); the server-side
-  // partial-update merge keeps it alive without the client round-tripping it.
-  delete sanitized.codexFingerprintSeed;
-  // Runtime-only Codex identity carriers (in-memory per request, never
-  // persisted) — strip defensively if they ever leak into a response payload.
-  delete sanitized.codexClientIdentity;
-  delete sanitized.codexOriginalIdentityHeaders;
-  delete sanitized.codexTurnStateEcho;
+  for (const key of providerSpecificSecretKeysIn(record)) {
+    if (!MASKED_LIST_FIELD_SET.has(key)) delete sanitized[key];
+  }
+  for (const key of PROVIDER_SPECIFIC_RESPONSE_ONLY_FIELDS) {
+    delete sanitized[key];
+  }
+  for (const key of PROVIDER_SPECIFIC_DATA_MASKED_LIST_FIELDS) {
+    if (!(key in sanitized)) continue;
+    const list = sanitized[key];
+    if (!Array.isArray(list)) {
+      delete sanitized[key];
+      continue;
+    }
+    sanitized[key] = list
+      .filter((entry): entry is string => typeof entry === "string")
+      .map((entry) => (options.revealKeys ? entry : maskStoredApiKey(entry)));
+  }
   if (sanitized.browserCdpEndpoint) sanitized.browserCdpEndpoint = "configured";
   return sanitized;
 }

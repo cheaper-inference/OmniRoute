@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_နောက်ဆုံးအပ်ဒိတ်လုပ်ထားသည့်ရက်: 2026-06-28_
+🌐 **ဘာသာစကားများ:** 🇺🇸 [အင်္ဂလိပ်](./ARCHITECTURE.md) | 🇪🇹 [အမ်ဟာရစ်](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [အာရဗီ](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [အဇာဘိုင်ဂျန်](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [ဘူဂေးရီးယား](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [ဘင်္ဂါလီ](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [ဘော့စနီးယား](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [ချက်](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [ဒိန်းမတ်](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [ဂျာမန်](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [ဂရိ](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [စပိန်](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [အက်စ်တိုးနီးယား](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [ပါရှန်](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [ဖင်လန်](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [ပြင်သစ်](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [အိုင်ယာလန်](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ဂူဂျာရတ်](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ဟာဦစာ](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [ဟီဘရူး](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ဟင်ဒီ](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [ခရိုအေးရှား](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [ဟန်ဂေရီ](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [အာမေးနီးယား](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [အင်ဒိုနီးရှား](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [အစ်ဂဘို](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [အီတလီ](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [ဂျပန်](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ဂျော်ဂျီယာ](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ခမာ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ကန်နာဒါ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [ကိုရီးယား](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [လစ်သူဝေးနီးယား](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [လတ်ဗီးယား](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [မလေယာလမ်](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [မာရသီ](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [မလေး](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [မော်လ်တီ](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [နီပေါ](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [ဒတ်ခ်ျ](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [နော်ဝေ](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [အိုဒီယာ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ပန်ဂျာဘီ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [ဖိလစ်ပိုင်](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [ပိုလန်](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [ပေါ်တူဂီ (ပေါ်တူဂီ)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [ပေါ်တူဂီ (ဘရာဇီး)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [ရိုမေးနီးယား](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [ရုရှား](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [ဆင်ဟာလ](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [စလိုဗက်](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [စလိုဗေးနီးယား](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [ဆားဗီးယား](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [ဆွီဒင်](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [ဆွာဟီလီ](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [တမီးလ်](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [တီလူဂူ](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ထိုင်း](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [တူရကီ](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [ယူကရိန်း](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [အူရဒူ](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [ဥဇဘက်](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [ဗီယက်နမ်](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ယိုရူဘာ](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [တရုတ် (ရိုးရှင်း)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [တရုတ် (ရိုးရာ)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## အနှစ်ချုပ်
 
-OmniRoute သည် Next.js ပေါ်တွင် တည်ဆောက်ထားသော local AI routing gateway နှင့် dashboard ဖြစ်သည်။
-၎င်းသည် OpenAI နှင့် တွဲဖက်အသုံးပြုနိုင်သော endpoint တစ်ခုတည်း (`/v1/*`) ကို ပံ့ပိုးပေးပြီး format ပြောင်းလဲခြင်း၊ fallback၊ token refresh နှင့် အသုံးပြုမှုခြေရာခံခြင်းတို့ဖြင့် upstream provider အများအပြားအကြား traffic ကို လမ်းကြောင်းခွဲပေးသည်။
+OmniRoute သည် Next.js ပေါ်တွင် တည်ဆောက်ထားသော local AI routing gateway နှင့် dashboard ဖြစ်သည်။  
+၎င်းသည် OpenAI-compatible endpoint တစ်ခု (`/v1/*`) ကို ပံ့ပိုးပေးပြီး ဘာသာပြန်ခြင်း၊ fallback၊ token refresh နှင့် အသုံးပြုမှုခြေရာခံခြင်းတို့ဖြင့် upstream provider အများအပြားအကြား traffic ကို လမ်းကြောင်းချမှတ်ပေးသည်။
 
-အဓိကစွမ်းဆောင်ရည်များ-
+အဓိကလုပ်ဆောင်ချက်များ-
 
-- CLI/tools အတွက် OpenAI နှင့် တွဲဖက်အသုံးပြုနိုင်သော API မျက်နှာပြင် (provider 355 ခု၊ executor 108 ခု)
-- Provider format များအကြား request/response ပြောင်းလဲခြင်း
-- Model combo fallback (model အများအပြားပါဝင်သော အစဉ်လိုက်လုပ်ဆောင်မှု)
-- `compositeTiers` အလိုက် runtime အစီအစဉ်ချထားမှုပါရှိသော ဖွဲ့စည်းပုံတကျ combo အဆင့်များ (`provider + model + connection`)
+- CLI/tools များအတွက် OpenAI-compatible API surface (541 providers, 159 executor modules)
+- Provider format များအကြား request/response ဘာသာပြန်ခြင်း
+- Model combo fallback (model အစဉ်လိုက် အများအပြား)
+- ဖွဲ့စည်းတည်ဆောက်ထားသော combo အဆင့်များ (`provider + model + connection`) နှင့် `compositeTiers` အပေါ် မူတည်သည့် runtime အစီအစဉ်ချခြင်း
 - Account အဆင့် fallback (provider တစ်ခုလျှင် account အများအပြား)
-- အဓိက chat လမ်းကြောင်းတွင် quota ကြိုတင်စစ်ဆေးခြင်းနှင့် quota ကို ထည့်သွင်းစဉ်းစားသည့် P2C account ရွေးချယ်မှု
-- OAuth + API-key provider connection စီမံခန့်ခွဲမှု (OAuth provider module 22 ခု)
-- `/v1/embeddings` မှတစ်ဆင့် embedding ထုတ်လုပ်ခြင်း (provider 18 ခု)
-- `/v1/images/generations` မှတစ်ဆင့် ပုံထုတ်လုပ်ခြင်း (provider 10+ ခု၊ model 20+ ခု)
-- `/v1/audio/transcriptions` မှတစ်ဆင့် အသံကို စာသားအဖြစ် ပြောင်းလဲခြင်း (provider 18 ခု)
-- `/v1/audio/speech` မှတစ်ဆင့် စာသားမှအသံ ထုတ်လုပ်ခြင်း (အသင့်ပါ provider 24 ခု)
-- `/v1/videos/generations` မှတစ်ဆင့် ဗီဒီယိုထုတ်လုပ်ခြင်း (ComfyUI + SD WebUI)
-- `/v1/music/generations` မှတစ်ဆင့် တေးဂီတထုတ်လုပ်ခြင်း (ComfyUI)
-- `/v1/search` မှတစ်ဆင့် ဝဘ်ရှာဖွေခြင်း (provider 20 ခု)
-- `/v1/moderations` မှတစ်ဆင့် အကြောင်းအရာစိစစ်ထိန်းချုပ်ခြင်း
-- `/v1/rerank` မှတစ်ဆင့် အဆင့်ပြန်စီခြင်း
-- Reasoning model များအတွက် think tag ခွဲခြမ်းစိတ်ဖြာခြင်း (`<think>...</think>`)
-- တင်းကျပ်သော OpenAI SDK တွဲဖက်အသုံးပြုနိုင်မှုအတွက် response သန့်စင်ခြင်း
-- Provider များအကြား တွဲဖက်အသုံးပြုနိုင်မှုအတွက် role ပုံမှန်သတ်မှတ်ခြင်း (developer→system၊ system→user)
-- ဖွဲ့စည်းပုံတကျ output ပြောင်းလဲခြင်း (json_schema → Gemini responseSchema)
-- Provider များ၊ key များ၊ alias များ၊ combo များ၊ setting များနှင့် pricing အတွက် local persistence (DB module 122 ခု)
-- အသုံးပြုမှု/ကုန်ကျစရိတ် ခြေရာခံခြင်းနှင့် request မှတ်တမ်းတင်ခြင်း
-- စက်အများအပြား/state တစ်ပြိုင်တည်းဖြစ်စေရန် ရွေးချယ်အသုံးပြုနိုင်သော cloud sync
-- API ဝင်ရောက်အသုံးပြုမှု ထိန်းချုပ်ရန် IP allowlist/blocklist
+- Main chat လမ်းကြောင်းတွင် quota preflight နှင့် quota-aware P2C account ရွေးချယ်ခြင်း
+- OAuth + API-key provider connection စီမံခန့်ခွဲမှု (27 OAuth provider modules)
+- `/v1/embeddings` မှတစ်ဆင့် embedding ထုတ်လုပ်ခြင်း (18 providers)
+- `/v1/images/generations` မှတစ်ဆင့် image ထုတ်လုပ်ခြင်း (10+ providers, 20+ models)
+- `/v1/audio/transcriptions` မှတစ်ဆင့် audio transcription ပြုလုပ်ခြင်း (18 providers)
+- `/v1/audio/speech` မှတစ်ဆင့် text-to-speech ပြုလုပ်ခြင်း (24 built-in providers)
+- `/v1/videos/generations` မှတစ်ဆင့် video ထုတ်လုပ်ခြင်း (ComfyUI + SD WebUI)
+- `/v1/music/generations` မှတစ်ဆင့် music ထုတ်လုပ်ခြင်း (ComfyUI)
+- `/v1/search` မှတစ်ဆင့် web search ပြုလုပ်ခြင်း (20 providers)
+- `/v1/moderations` မှတစ်ဆင့် moderation ပြုလုပ်ခြင်း
+- `/v1/rerank` မှတစ်ဆင့် reranking ပြုလုပ်ခြင်း
+- Reasoning model များအတွက် Think tag parsing (`<think>...</think>`)
+- တင်းကျပ်သော OpenAI SDK compatibility အတွက် response sanitization
+- Provider အမျိုးမျိုးနှင့် compatibility ရရှိစေရန် role normalization (developer→system, system→user)
+- Structured output conversion (json_schema → Gemini responseSchema)
+- Provider များ၊ keys များ၊ aliases များ၊ combos များ၊ settings များနှင့် pricing များအတွက် local persistence (122 DB modules)
+- အသုံးပြုမှု/ကုန်ကျစရိတ် ခြေရာခံခြင်းနှင့် request logging
+- Device/state အများအပြားအကြား sync ပြုလုပ်ရန် optional cloud sync
+- API access control အတွက် IP allowlist/blocklist
 - Thinking budget စီမံခန့်ခွဲမှု (passthrough/auto/custom/adaptive)
 - Global system prompt ထည့်သွင်းခြင်း
 - Session ခြေရာခံခြင်းနှင့် fingerprinting
-- Provider အလိုက် profile များပါရှိသော account တစ်ခုချင်းစီအတွက် အဆင့်မြှင့် rate limiting
-- Provider ခံနိုင်ရည်ရှိမှုအတွက် circuit breaker pattern
+- Provider-specific profile များဖြင့် account တစ်ခုချင်းစီအတွက် အဆင့်မြှင့်ထားသော rate limiting
+- Provider resilience အတွက် circuit breaker pattern
 - Mutex locking ဖြင့် anti-thundering herd ကာကွယ်မှု
-- Signature အခြေခံ request ထပ်တူဖယ်ရှားရေး cache
-- Domain layer- ကုန်ကျစရိတ်စည်းမျဉ်းများ၊ fallback မူဝါဒ၊ lockout မူဝါဒ
-- Context Relay- account ပြောင်းလဲအသုံးပြုရာတွင် ဆက်လက်ချိတ်ဆက်နိုင်ရန် session လွှဲပြောင်းအနှစ်ချုပ်များ
-- Domain state persistence (fallback များ၊ budget များ၊ lockout များနှင့် circuit breaker များအတွက် SQLite write-through cache)
-- ဗဟိုချုပ်ကိုင်ထားသော request အကဲဖြတ်မှုအတွက် policy engine (lockout → budget → fallback)
-- p50/p95/p99 latency စုစည်းတွက်ချက်မှုပါရှိသော request telemetry
-- `combo_execution_key` / `combo_step_id` မှတစ်ဆင့် combo target telemetry နှင့် ယခင် combo target ကျန်းမာရေးအခြေအနေ
-- အစမှအဆုံး ခြေရာခံနိုင်ရန် Correlation ID (X-Request-Id)
-- API key တစ်ခုချင်းစီအလိုက် မပါဝင်ရန် ရွေးချယ်နိုင်သော compliance audit မှတ်တမ်းတင်ခြင်း
-- LLM အရည်အသွေးအာမခံမှုအတွက် eval framework
-- Provider circuit breaker အခြေအနေကို အချိန်နှင့်တစ်ပြေးညီပြသသည့် health dashboard
-- Transport 3 မျိုး (stdio/SSE/Streamable HTTP) ပါရှိသော MCP Server (tool 110 ခု)
-- Skill များနှင့် task lifecycle ပါရှိသော A2A Server (JSON-RPC 2.0 + SSE)
-- Memory system (ထုတ်ယူခြင်း၊ ထည့်သွင်းခြင်း၊ ပြန်လည်ရယူခြင်း၊ အနှစ်ချုပ်ခြင်း)
-- Skills system (registry၊ executor၊ sandbox၊ အသင့်ပါ skill များ)
-- Certificate စီမံခန့်ခွဲမှုနှင့် DNS ကိုင်တွယ်မှုပါရှိသော MITM proxy
-- Prompt injection ကာကွယ်ရေး middleware
-- Caveman၊ RTK၊ stacked pipeline များ၊ compression combo များ၊ language pack များနှင့် analytics ပါရှိသော prompt compression pipeline
+- Signature အပေါ်အခြေခံသော request deduplication cache
+- Domain layer: cost rules၊ fallback policy၊ lockout policy
+- Context Relay: account rotation ဆက်လက်တည်ငြိမ်စေရန် session handoff အနှစ်ချုပ်များ
+- Domain state persistence (fallbacks၊ budgets၊ lockouts၊ circuit breakers များအတွက် SQLite write-through cache)
+- ဗဟိုပြု request evaluation အတွက် policy engine (lockout → budget → fallback)
+- p50/p95/p99 latency aggregation ပါဝင်သော request telemetry
+- `combo_execution_key` / `combo_step_id` မှတစ်ဆင့် combo target telemetry နှင့် ယခင် combo target health
+- End-to-end tracing အတွက် Correlation ID (X-Request-Id)
+- API key တစ်ခုချင်းစီအလိုက် opt-out ပြုလုပ်နိုင်သော compliance audit logging
+- LLM quality assurance အတွက် eval framework
+- Provider circuit breaker status ကို real-time ပြသသော health dashboard
+- Transport 3 မျိုး (stdio/SSE/Streamable HTTP) ပါဝင်သော MCP Server (110 tools)
+- Skills နှင့် task lifecycle ပါဝင်သော A2A Server (JSON-RPC 2.0 + SSE)
+- Memory system (extraction, injection, retrieval, summarization)
+- Skills system (registry, executor, sandbox, built-in skills)
+- Certificate management နှင့် DNS handling ပါဝင်သော MITM proxy
+- Prompt injection guard middleware
+- Caveman၊ RTK၊ stacked pipelines၊ compression combos၊ language packs နှင့် analytics ပါဝင်သော prompt compression pipeline
 - ACP (Agent Communication Protocol) registry
-- Modular OAuth provider များ (`src/lib/oauth/providers/` အောက်ရှိ သီးခြား module 22 ခု)
-- Uninstall/full-uninstall script များ
-- OAuth environment ပြုပြင်ရေး action
-- OpenAI နှင့် တွဲဖက်အသုံးပြုနိုင်သော WS client များအတွက် WebSocket bridge (`/v1/ws`)
-- Sync token စီမံခန့်ခွဲမှု (ထုတ်ပေးခြင်း/ရုပ်သိမ်းခြင်း၊ ETag-versioned config bundle download)
-- GLM Thinking (`glmt`) ကို ပထမတန်းစား provider preset အဖြစ် ပံ့ပိုးမှု
-- Hybrid token ရေတွက်ခြင်း (provider ဘက်ရှိ `/messages/count_tokens` နှင့် estimation fallback)
-- Model alias အလိုအလျောက် seed လုပ်ခြင်း (စတင်ချိန်တွင် cross-proxy dialect normalization 30+ ခု)
-- SSRF guard၊ private URL ပိတ်ဆို့မှုနှင့် ပြင်ဆင်သတ်မှတ်နိုင်သော retry ပါရှိသည့် လုံခြုံသော outbound fetch
-- ပြင်ဆင်သတ်မှတ်နိုင်သော `requestRetry` နှင့် `maxRetryIntervalSec` ပါရှိသည့် cooldown ကို ထည့်သွင်းစဉ်းစားသော chat retry များ
-- စတင်ချိန်တွင် Zod ဖြင့် runtime environment validation
-- Pagination၊ provider CRUD event များနှင့် SSRF ဖြင့် ပိတ်ဆို့ခံရသော validation မှတ်တမ်းတင်မှုပါရှိသည့် compliance audit v2
+- Modular OAuth providers (`src/lib/oauth/providers/` အောက်ရှိ individual modules 22 ခု)
+- Uninstall/full-uninstall scripts
+- OAuth environment ပြုပြင်ခြင်း action
+- OpenAI-compatible WS clients များအတွက် WebSocket bridge (`/v1/ws`)
+- Sync token စီမံခန့်ခွဲမှု (issue/revoke၊ ETag-versioned config bundle download)
+- GLM Thinking (`glmt`) first-class provider preset
+- Hybrid token counting (provider-side `/messages/count_tokens` နှင့် estimation fallback)
+- Model alias auto-seeding (စတင်ချိန်တွင် cross-proxy dialect normalization 30+ ခု)
+- SSRF guard၊ private URL blocking နှင့် configure ပြုလုပ်နိုင်သော retry ပါဝင်သည့် safe outbound fetch
+- Configure ပြုလုပ်နိုင်သော `requestRetry` နှင့် `maxRetryIntervalSec` ပါဝင်သည့် cooldown-aware chat retries
+- Startup တွင် Zod ဖြင့် runtime environment validation
+- Pagination၊ provider CRUD events နှင့် SSRF-blocked validation logging ပါဝင်သော compliance audit v2
 
 အဓိက runtime model-
 
-- `src/app/api/*` အောက်ရှိ Next.js app route များက dashboard API များနှင့် compatibility API များကို အကောင်အထည်ဖော်ပေးသည်
-- `src/sse/*` + `open-sse/*` ရှိ မျှဝေသုံးစွဲသော SSE/routing core က provider execution၊ translation၊ streaming၊ fallback နှင့် usage တို့ကို ကိုင်တွယ်သည်
+- `src/app/api/*` အောက်ရှိ Next.js app routes များသည် dashboard APIs နှင့် compatibility APIs နှစ်မျိုးလုံးကို အကောင်အထည်ဖော်သည်
+- `src/sse/*` + `open-sse/*` ရှိ shared SSE/routing core သည် provider execution၊ translation၊ streaming၊ fallback နှင့် usage တို့ကို ကိုင်တွယ်သည်
 
 ## ကိုးကားပုံကြမ်းများ
 
@@ -116,41 +114,49 @@ v3.8.0 ပလက်ဖောင်းအတွက် စံသတ်မှတ်
 
 ## Dashboard မျက်နှာပြင် (လက်ရှိ)
 
-`src/app/(dashboard)/dashboard/` အောက်ရှိ အဓိကစာမျက်နှာများ:
+`src/app/(dashboard)/dashboard/` အောက်ရှိ အဓိကစာမျက်နှာများ-
 
-- `/dashboard` — အမြန်စတင်ခြင်း + provider အနှစ်ချုပ်
+- `/dashboard` — အမြန်စတင်မှု + provider ခြုံငုံသုံးသပ်ချက်
 - `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API endpoint တက်ဘ်များ
 - `/dashboard/providers` — provider ချိတ်ဆက်မှုများနှင့် အထောက်အထားများ
-- `/dashboard/combos` — combo နည်းဗျူဟာများ၊ template များ၊ အဆင့်အလိုက် builder၊ model routing စည်းမျဉ်းများနှင့် ကိုယ်တိုင်သတ်မှတ်၍ အမြဲတမ်းသိမ်းဆည်းထားသော အစီအစဉ်
-- `/dashboard/auto-combo` — Auto Combo Engine: အမှတ်ပေး အလေးချိန်များ၊ mode pack များ၊ virtual factory ကြိုတင်သတ်မှတ်ချက်များနှင့် telemetry
-- `/dashboard/costs` — ကုန်ကျစရိတ် စုစည်းခြင်းနှင့် ဈေးနှုန်းမြင်သာမှု
-- `/dashboard/analytics` — အသုံးပြုမှု ခွဲခြမ်းစိတ်ဖြာချက်များ၊ အကဲဖြတ်မှုများနှင့် combo ပစ်မှတ် အခြေအနေ
+- `/dashboard/combos` — combo မဟာဗျူဟာများ၊ template များ၊ အဆင့်လိုက် builder၊ model routing စည်းမျဉ်းများနှင့် ကိုယ်တိုင်သတ်မှတ်ကာ အမြဲသိမ်းထားသော အစီအစဉ်
+- `/dashboard/auto-combo` — Auto Combo Engine- အမှတ်ပေးခြင်းဆိုင်ရာ အလေးပေးတန်ဖိုးများ၊ mode pack များ၊ virtual factory preset များနှင့် telemetry
+- `/dashboard/costs` — ကုန်ကျစရိတ် စုစည်းမှုနှင့် ဈေးနှုန်းမြင်နိုင်မှု
+- `/dashboard/analytics` — အသုံးပြုမှုဆိုင်ရာ ခွဲခြမ်းစိတ်ဖြာချက်များ၊ အကဲဖြတ်မှုများနှင့် combo ပစ်မှတ်အခြေအနေ
 - `/dashboard/limits` — quota/rate ထိန်းချုပ်မှုများ
-- `/dashboard/cli-tools` — CLI စတင်အသုံးပြုမှု၊ runtime ရှာဖွေသတ်မှတ်မှုနှင့် config ထုတ်လုပ်မှု
+- `/dashboard/cli-tools` — CLI စတင်အသုံးပြုမှု၊ runtime ရှာဖွေသတ်မှတ်မှုနှင့် config ဖန်တီးမှု
 - `/dashboard/agents` — ရှာဖွေတွေ့ရှိထားသော ACP agent များ + စိတ်ကြိုက် agent မှတ်ပုံတင်ခြင်း
-- `/dashboard/cloud-agents` — cloud ပေါ်တွင် လက်ခံထားသော agent လုပ်ငန်းများ (Codex Cloud၊ Devin၊ Jules) နှင့် လုပ်ငန်းသက်တမ်းစက်ဝန်း
-- `/dashboard/skills` — A2A skill registry၊ sandbox လုပ်ဆောင်မှုနှင့် ထည့်သွင်းပေးထားသော skill catalog
-- `/dashboard/memory` — အမြဲတမ်းသိမ်းဆည်းထားသော စကားဝိုင်းမှတ်ဉာဏ်ကို စစ်ဆေးခြင်းနှင့် ပြန်လည်ရယူခြင်း
-- `/dashboard/webhooks` — အပြင်သို့ပို့သည့် webhook စာရင်းသွင်းမှုများ၊ secret လှည့်လည်ပြောင်းလဲခြင်းနှင့် ပြန်လည်ကြိုးစားမှု ကိန်းဂဏန်းများ
+- `/dashboard/cloud-agents` — cloud တွင် host လုပ်ထားသော agent လုပ်ငန်းများ (Codex Cloud, Devin, Jules) နှင့် လုပ်ငန်း lifecycle
+- `/dashboard/skills` — A2A skill registry၊ sandbox လုပ်ဆောင်မှုနှင့် အသင့်ပါရှိသော skill catalog
+- `/dashboard/memory` — အမြဲသိမ်းထားသော စကားဝိုင်း memory ကို စစ်ဆေးခြင်းနှင့် ပြန်လည်ရယူခြင်း
+- `/dashboard/webhooks` — အပြင်သို့ပို့သော webhook စာရင်းသွင်းမှုများ၊ secret လှည့်လည်ပြောင်းလဲခြင်းနှင့် retry စာရင်းအင်းများ
 - `/dashboard/batch` — batch job တင်သွင်းခြင်းနှင့် တိုးတက်မှု
-- `/dashboard/cache` — read-through နှင့် reasoning cache ကိန်းဂဏန်းများ၊ ဖယ်ရှားမှု ထိန်းချုပ်ချက်များ
-- `/dashboard/playground` — စီစဉ်သတ်မှတ်ထားသော မည်သည့် combo/model နှင့်မဆို အပြန်အလှန်အသုံးပြုနိုင်သည့် chat playground
-- `/dashboard/changelog` — အက်ပ်အတွင်း changelog ကြည့်ရှုကိရိယာ (`CHANGELOG.md` ကို ပုံဖော်ပြသသည်)
-- `/dashboard/system` — runtime စစ်ဆေးမှုများ၊ ဗားရှင်းအချက်အလက်နှင့် ပတ်ဝန်းကျင် အတည်ပြုမျက်နှာပြင်
-- `/dashboard/onboarding` — အသစ်ထည့်သွင်းမှုများအတွက် ပထမဆုံးအသုံးပြုချိန် စီစဉ်သတ်မှတ်မှု wizard
+- `/dashboard/cache` — read-through နှင့် reasoning cache စာရင်းအင်းများ၊ ဖယ်ရှားရှင်းလင်းမှု ထိန်းချုပ်ချက်များ
+- `/dashboard/playground` — configure လုပ်ထားသော မည်သည့် combo/model နှင့်မဆို အပြန်အလှန်အသုံးပြုနိုင်သည့် chat playground
+- `/dashboard/changelog` — app အတွင်းရှိ changelog ကြည့်ရှုကိရိယာ (`CHANGELOG.md` ကို render လုပ်သည်)
+- `/dashboard/system` — runtime စစ်ဆေးရှာဖွေမှုများ၊ version အချက်အလက်နှင့် environment အတည်ပြုရေး မျက်နှာပြင်
+- `/dashboard/onboarding` — အသစ်ထည့်သွင်းမှုများအတွက် ပထမဆုံးအသုံးပြုချိန် စနစ်တပ်ဆင်ရေး wizard
 - `/dashboard/media` — ရုပ်ပုံ/ဗီဒီယို/တေးဂီတ playground
-- `/dashboard/search-tools` — ရှာဖွေရေး provider စမ်းသပ်မှုနှင့် မှတ်တမ်း
+- `/dashboard/search-tools` — search provider စမ်းသပ်ခြင်းနှင့် မှတ်တမ်း
 - `/dashboard/health` — uptime၊ circuit breaker များ၊ rate limit များနှင့် quota စောင့်ကြည့်ထားသော session များ
-- `/dashboard/logs` — တောင်းဆိုမှု/proxy/audit/console မှတ်တမ်းများ
-- `/dashboard/settings` — စနစ်ဆက်တင် တက်ဘ်များ (အထွေထွေ၊ routing၊ combo မူလသတ်မှတ်ချက်များ စသည်)
-- `/dashboard/context/caveman` — Caveman ချုံ့ခြင်းစည်းမျဉ်းများ၊ ဘာသာစကား pack များ၊ အစမ်းကြည့်ရှုမှုနှင့် output mode
-- `/dashboard/context/rtk` — RTK command-output filter များ၊ အစမ်းကြည့်ရှုမှုနှင့် runtime ဘေးကင်းရေး ဆက်တင်များ
-- `/dashboard/context/combos` — routing combo များသို့ သတ်မှတ်ပေးထားသော အမည်ပါ compression pipeline များ
-- `/dashboard/translator` — translator စစ်ဆေးမှုနှင့် တောင်းဆိုမှုပုံစံ ပြောင်းလဲမှု အစမ်းကြည့်ရှုချက်
-- `/dashboard/audit` — စာမျက်နှာခွဲခြင်းနှင့် ဖွဲ့စည်းပုံကျ metadata ပါဝင်သည့် လိုက်နာမှု audit log browser
-- `/dashboard/usage` — `usage_history` နှင့် ချိတ်ဆက်ထားသော တောင်းဆိုမှုတစ်ခုချင်းစီအလိုက် အသုံးပြုမှု browser
-- `/dashboard/compression` — compression ခွဲခြမ်းစိတ်ဖြာချက်များ၊ ကိန်းဂဏန်းများနှင့် pipeline သတ်မှတ်ပေးမှု
-- `/dashboard/api-manager` — API key သက်တမ်းစက်ဝန်းနှင့် model ခွင့်ပြုချက်များ
+- `/dashboard/logs` — request/proxy/audit/console မှတ်တမ်းများ
+- `/dashboard/settings` — စနစ်ဆက်တင် တက်ဘ်များ (အထွေထွေ၊ routing၊ combo မူလတန်ဖိုးများ စသည်)
+- `/dashboard/context/caveman` — Caveman compression စည်းမျဉ်းများ၊ language pack များ၊ အစမ်းကြည့်ရှုမှုနှင့် output mode
+- `/dashboard/context/rtk` — RTK command-output filter များ၊ အစမ်းကြည့်ရှုမှုနှင့် runtime လုံခြုံရေးဆက်တင်များ
+- `/dashboard/context/combos` — routing combo များသို့ သတ်မှတ်ထားသော အမည်ပေးထားသည့် compression pipeline များ
+- `/dashboard/translator` — ဘာသာပြန်စနစ်ကို စစ်ဆေးခြင်းနှင့် request format ပြောင်းလဲမှု အစမ်းကြည့်ရှုခြင်း
+- `/dashboard/audit` — pagination နှင့် ဖွဲ့စည်းတည်ဆောက်ထားသော metadata ပါဝင်သည့် စည်းမျဉ်းလိုက်နာမှုဆိုင်ရာ audit log browser
+- `/dashboard/usage` — `usage_history` နှင့် ချိတ်ဆက်ထားသော request တစ်ခုချင်းစီအလိုက် အသုံးပြုမှု browser
+- `/dashboard/compression` — compression ခွဲခြမ်းစိတ်ဖြာချက်များ၊ စာရင်းအင်းများနှင့် pipeline သတ်မှတ်မှု
+- `/dashboard/api-manager` — API key lifecycle နှင့် model ခွင့်ပြုချက်များ
+
+UI အလွှာ- စာမျက်နှာတိုင်းကို shell တစ်ခုတည်းအတွင်း render လုပ်သည် — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (kit ၏
+`SidebarProvider`/`SidebarInset`၊ OmniRoute ၏ `Sidebar.tsx` နှင့် `Header.tsx`)။ စာမျက်နှာများသည် ၎င်းတို့၏
+တည်ဆောက်ရေးအစိတ်အပိုင်းများကို `@/shared/components` (`packages/ui-kit` ရှိ vendored Keak CI UI Kit ကို
+ကြားခံချိတ်ဆက်ပေးသည့် adapter များ) သို့မဟုတ် kit component လမ်းကြောင်းခွဲများ (`@omniroute/ui-kit/table`, `…/page-header`) မှ import လုပ်ပြီး၊
+icon များကို `<Icon>` (`ICON_MAP` → Lucide) မှတစ်ဆင့် အသုံးပြုသည်။ Theme (မူလအားဖြင့် `system`၊ light/dark) နှင့် token များကို
+`src/app/globals.css` ရှိ bridge မှတစ်ဆင့် kit ထံမှ ရယူသည်။ အသေးစိတ်- `docs/architecture/DESIGN_SYSTEM.md`။
 
 ## အဆင့်မြင့် စနစ်ဆိုင်ရာ အကြောင်းအရာ
 
@@ -258,72 +264,72 @@ flowchart LR
 - Config bundle: `src/app/api/sync/bundle` (GET၊ ဆက်တင်များ/provider များ/combo များ/key များ၏ ETag-versioned snapshot)
 - WebSocket: `src/app/api/v1/ws/route.ts` — OpenAI-compatible WS client များအတွက် Upgrade handler
 
-## 2) SSE + ဘာသာပြန်ဆိုမှု Core
+## 2) SSE + Translation Core
 
-အဓိက flow module များ:
+ပင်မစီးဆင်းမှု မော်ဂျူးများ-
 
-- ဝင်ပေါက်: `src/sse/handlers/chat.ts`
-- အဓိက orchestration: `open-sse/handlers/chatCore.ts`
-- Provider လုပ်ဆောင်မှု adapter များ: `open-sse/executors/*`
-- Format ရှာဖွေသတ်မှတ်ခြင်း/provider configuration: `open-sse/services/provider.ts`
-- Model parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Account fallback logic: `open-sse/services/accountFallback.ts`
-- ဘာသာပြန်ဆိုမှု registry: `open-sse/translator/index.ts`
-- Stream ပြောင်းလဲမှုများ: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Usage ထုတ်ယူခြင်း/စံညှိခြင်း: `open-sse/utils/usageTracking.ts`
-- Think tag parser: `open-sse/utils/thinkTagParser.ts`
-- Embedding handler: `open-sse/handlers/embeddings.ts`
-- Embedding provider registry: `open-sse/config/embeddingRegistry.ts`
-- ပုံထုတ်လုပ်မှု handler: `open-sse/handlers/imageGeneration.ts`
-- ပုံ provider registry: `open-sse/config/imageRegistry.ts`
-- Response သန့်စင်ခြင်း: `open-sse/handlers/responseSanitizer.ts`
-- Role စံညှိခြင်း: `open-sse/services/roleNormalizer.ts`
+- ဝင်ရောက်မှု- `src/sse/handlers/chat.ts`
+- အဓိက တီးမှုတ်ခြင်း- `open-sse/handlers/chatCore.ts`
+- ပံ့ပိုးပေးသူ၏ လုပ်ဆောင်မှု အဒက်တာများ- `open-sse/executors/*`
+- detection/provider config ဖော်မတ်- `open-sse/services/provider.ts`
+- မော်ဒယ် parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- အကောင့် မှားယွင်းသော ယုတ္တိဗေဒ- `open-sse/services/accountFallback.ts`
+- ဘာသာပြန်ချက်စာရင်း- `open-sse/translator/index.ts`
+- တိုက်ရိုက်ထုတ်လွှင့်မှုများ- `open-sse/utils/stream.ts`၊ `open-sse/utils/streamHandler.ts`
+- extraction/normalization: `open-sse/utils/usageTracking.ts` အသုံးပြုမှု
+- tag parser: `open-sse/utils/thinkTagParser.ts` ကိုစဉ်းစားပါ။
+- ကိုင်တွယ်ကိရိယာ ထည့်သွင်းခြင်း- `open-sse/handlers/embeddings.ts`
+- ဝန်ဆောင်မှုပေးသူ မှတ်ပုံတင်ခြင်းကို ထည့်သွင်းခြင်း- `open-sse/config/embeddingRegistry.ts`
+- ပုံမျိုးဆက် ကိုင်တွယ်သူ- `open-sse/handlers/imageGeneration.ts`
+- ပုံပံ့ပိုးပေးသူ မှတ်ပုံတင်ခြင်း- `open-sse/config/imageRegistry.ts`
+- တုံ့ပြန်မှု သန့်စင်ရေး- `open-sse/handlers/responseSanitizer.ts`
+- အခန်းကဏ္ဍ ပုံမှန်ဖြစ်စေရန်- `open-sse/services/roleNormalizer.ts`
 
-Service များ (လုပ်ငန်း logic):
+ဝန်ဆောင်မှုများ (လုပ်ငန်းဆိုင်ရာ ယုတ္တိဗေဒ):
 
-- Account ရွေးချယ်ခြင်း/အမှတ်ပေးခြင်း: `open-sse/services/accountSelector.ts`
-- Context lifecycle စီမံခန့်ခွဲမှု: `open-sse/services/contextManager.ts`
-- IP filter ပြဋ္ဌာန်းအသုံးချမှု: `open-sse/services/ipFilter.ts`
-- Session ခြေရာခံခြင်း: `open-sse/services/sessionManager.ts`
-- Request ထပ်နေမှုဖယ်ရှားခြင်း: `open-sse/services/signatureCache.ts`
-- System prompt ထည့်သွင်းခြင်း: `open-sse/services/systemPrompt.ts`
-- Thinking budget စီမံခန့်ခွဲမှု: `open-sse/services/thinkingBudget.ts`
-- Wildcard model routing: `open-sse/services/wildcardRouter.ts`
-- Rate limit စီမံခန့်ခွဲမှု: `open-sse/services/rateLimitManager.ts`
-- Circuit breaker: `src/shared/utils/circuitBreaker.ts`
-- Context လွှဲပြောင်းခြင်း: `open-sse/services/contextHandoff.ts` — context-relay နည်းဗျူဟာအတွက် လွှဲပြောင်းမှုအနှစ်ချုပ် ထုတ်လုပ်ခြင်းနှင့် ထည့်သွင်းခြင်း
-- Compression: `open-sse/services/compression/*` — provider သို့ မပြောင်းလဲမီ ကြိုတင် compression ပြုလုပ်ခြင်း;
-  Caveman rule များ၊ RTK filter များ၊ အဆင့်ဆင့် pipeline များ၊ compression combo များ၊ စာရင်းအင်းများနှင့် validation တို့ ပါဝင်သည်
-- Codex quota ရယူသည့်စနစ်: `open-sse/services/codexQuotaFetcher.ts` — context-relay လွှဲပြောင်းမှု ဆုံးဖြတ်ချက်များအတွက် Codex quota ကို ရယူသည်
-- Cooldown-aware retry: `src/sse/services/cooldownAwareRetry.ts` — ပြင်ဆင်သတ်မှတ်နိုင်သော `requestRetry` / `maxRetryIntervalSec` ဖြင့် model တစ်ခုချင်းစီအလိုက် cooldown retry များ
-- လုံခြုံသော outbound fetch: `src/shared/network/safeOutboundFetch.ts` — SSRF ကာကွယ်မှု၊ private URL ပိတ်ဆို့မှု၊ retry နှင့် timeout တို့ပါဝင်သည့် ကာကွယ်ထားသော provider/model fetch
-- Outbound URL ကာကွယ်မှု: `src/shared/network/outboundUrlGuard.ts` — provider URL များကို private/localhost CIDR range များနှင့် တိုက်ဆိုင်စစ်ဆေးသည်
-- Provider request မူလတန်ဖိုးများ: `open-sse/services/providerRequestDefaults.ts` — provider အဆင့် `maxTokens`, `temperature`, `thinkingBudgetTokens` မူလတန်ဖိုးများ
-- GLM provider constant များ: `open-sse/config/glmProvider.ts` — မျှဝေသုံးစွဲသော GLM model များ၊ quota URL များ၊ GLMT timeout/မူလတန်ဖိုးများ
-- Antigravity upstream: `open-sse/config/antigravityUpstream.ts` — အခြေခံ URL နှင့် ရှာဖွေဖော်ထုတ်ရေး path constant များ
-- Codex client constant များ: `open-sse/config/codexClient.ts` — version သတ်မှတ်ထားသော user-agent နှင့် client-version တန်ဖိုးများ
-- Model alias seed: `src/lib/modelAliasSeed.ts` — စတင်ချိန်တွင် proxy အမျိုးမျိုးအကြား အသုံးပြုနိုင်သော dialect alias 30 ကျော်ကို seed လုပ်သည်
+- အကောင့် selection/scoring: `open-sse/services/accountSelector.ts`
+- ဆက်စပ်ဘဝသံသရာစီမံခန့်ခွဲမှု- `open-sse/services/contextManager.ts`
+- IP စစ်ထုတ်ခြင်း- `open-sse/services/ipFilter.ts`
+- ဆက်ရှင်ခြေရာခံခြင်း- `open-sse/services/sessionManager.ts`
+- ထပ်ထုတ်ရန် တောင်းဆိုခြင်း- `open-sse/services/signatureCache.ts`
+- စနစ်အမှာစာထိုးခြင်း- `open-sse/services/systemPrompt.ts`
+- ဘတ်ဂျက်စီမံခန့်ခွဲမှု- တွေးခေါ် `open-sse/services/thinkingBudget.ts`
+- Wildcard မော်ဒယ်လမ်းကြောင်းသတ်မှတ်ခြင်း- `open-sse/services/wildcardRouter.ts`
+- အဆင့်သတ်မှတ်ကန့်သတ်မှု စီမံခန့်ခွဲမှု- `open-sse/services/rateLimitManager.ts`
+- Circuit breaker : `src/shared/utils/circuitBreaker.ts`
+- ဆက်စပ်အကြောင်းအရာ လက်လွှဲမှု- `open-sse/services/contextHandoff.ts` — လက်လွှဲအကျဉ်းချုပ် မျိုးဆက်နှင့် ဆက်စပ်ဆက်စပ်- ထပ်ဆင့်လွှင့်နည်းဗျူဟာအတွက် ထိုးဆေး
+- နှိမ့်ချမှု- ပံ့ပိုးသူဘာသာပြန်ခြင်းမပြုမီ `open-sse/services/compression/*` — နှိမ့်ချမှု။ Caveman စည်းမျဉ်းများ၊ RTK စစ်ထုတ်မှုများ၊ တန်းစီထားသော ပိုက်လိုင်းများ၊ ချုံ့ထားသော ပေါင်းစပ်မှုများ၊ ကိန်းဂဏာန်းများနှင့် အတည်ပြုချက်တို့ ပါဝင်သည်
+- Codex quota fetcher- `open-sse/services/codexQuotaFetcher.ts` — context-relay handoff ဆုံးဖြတ်ချက်များအတွက် Codex ခွဲတမ်းကို ရယူသည်
+- Cooldown-aware ထပ်စမ်းခြင်း- `src/sse/services/cooldownAwareRetry.ts` — per-model cooldown ကို ပြုပြင်နိုင်သော `requestRetry` / `maxRetryIntervalSec` ဖြင့် ထပ်စမ်းခြင်း
+- ဘေးကင်းသော အပြင်သို့ ထုတ်ယူခြင်း- `src/shared/network/safeOutboundFetch.ts` — သည် SSRF guard ဖြင့် provider/model ထုတ်ယူမှု၊ သီးသန့် URL ပိတ်ဆို့ခြင်း၊ ထပ်စမ်းခြင်းနှင့် အချိန်ကုန်ခြင်း
+- အပြင်ဘက် URL အစောင့်- `src/shared/network/outboundUrlGuard.ts` — ဝန်ဆောင်မှုပေးသူ URLs တွင် လက်ခံစစ်ဆေးမှုများ `src/shared/network/outboundUrlGuardPolicy.ts` `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`၊ `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` နှင့် ၎င်းတို့၏ ဒက်ရှ်ဘုတ်ခလုတ်များမှ မုဒ်ကို ရွေးသည် ( `docs/reference/ENVIRONMENT.md` ကြည့်ပါ)
+- ဝန်ဆောင်မှုပေးသူ တောင်းဆိုမှု ပုံသေများ- `open-sse/services/providerRequestDefaults.ts` — ဝန်ဆောင်မှုပေးသူ အဆင့် `maxTokens`၊ `temperature`၊ `thinkingBudgetTokens` ပုံသေများ
+- GLM ပံ့ပိုးပေးသူ ကိန်းသေများ- `open-sse/config/glmProvider.ts` — မျှဝေထားသော GLM မော်ဒယ်များ၊ ခွဲတမ်း URLs၊ GLMT timeout/defaults
+- Antigravity အထက်ပိုင်း- `open-sse/config/antigravityUpstream.ts` — အခြေခံ URL နှင့် ရှာဖွေမှုလမ်းကြောင်း ကိန်းသေများ
+- Codex client ကိန်းသေများ- `open-sse/config/codexClient.ts` — ဗားရှင်းဖြင့် အသုံးပြုသူ-အေးဂျင့်နှင့် ကလိုင်းယင့်ဗားရှင်းတန်ဖိုးများ
+- မော်ဒယ်အမည်များ အမျိုးအနွယ်- `src/lib/modelAliasSeed.ts` — မျိုးစေ့ 30 + ဖြတ်ကျော် ပရောက်စီ ဒေသိယစကား နာမည်တူများ
 
-Domain layer module များ:
+ဒိုမိန်း အလွှာ မော်ဂျူးများ
 
-- ကုန်ကျစရိတ် rule များ/budget များ: `src/domain/costRules.ts`
-- Fallback policy: `src/domain/fallbackPolicy.ts`
-- Combo resolver: `src/domain/comboResolver.ts`
-- Lockout policy: `src/domain/lockoutPolicy.ts`
-- Policy engine: `src/domain/policyEngine.ts` — lockout → budget → fallback အကဲဖြတ်မှုကို ဗဟိုမှ စီမံသည်
-- Error code catalog: `src/shared/constants/errorCodes.ts`
-- Request ID: `src/shared/utils/requestId.ts`
-- Fetch timeout: `src/shared/utils/fetchTimeout.ts`
-- Request telemetry: `src/shared/utils/requestTelemetry.ts`
-- စည်းမျဉ်းလိုက်နာမှု/audit: `src/lib/compliance/index.ts`
-- Eval runner: `src/lib/evals/evalRunner.ts`
-- Domain state persistence: `src/lib/db/domainState.ts` — fallback chain များ၊ budget များ၊ ကုန်ကျစရိတ်မှတ်တမ်း၊ lockout state နှင့် circuit breaker များအတွက် SQLite CRUD
+- rules/budgets: `src/domain/costRules.ts` ကုန်ကျစရိတ်
+- နောက်ပြန်ဆုတ်ရေးမူဝါဒ- `src/domain/fallbackPolicy.ts`
+- ပေါင်းစပ်-ဖြေရှင်းချက် စာချုပ်- `src/domain/comboResolver.ts`; တိုက်ရိုက်လမ်းကြောင်းသည် `open-sse/services/combo.ts` အသုံးပြုသည်။
+- လော့ခ်ချခြင်းမူဝါဒ- `src/domain/lockoutPolicy.ts`
+- မူဝါဒ-အကဲဖြတ်ခြင်းစာချုပ်- `src/domain/policyEngine.ts`; တောင်းဆိုမှုလမ်းကြောင်းသည် `src/shared/utils/apiKeyPolicy.ts` မှတဆင့် API-သော့မူဝါဒကို တွန်းအားပေးပြီး `src/sse/handlers/chat/resolvedModelPolicy.ts` မှတဆင့် ဖြေရှင်းပြီးပစ်မှတ်ခွင့်ပြုချက်ပေးသည်။
+- အမှားကုဒ်များ ကတ်တလောက်- `src/shared/constants/errorCodes.ts`
+- ID: `src/shared/utils/requestId.ts` တောင်းဆိုပါ။
+- အချိန်ကုန်သွားသည်- `src/shared/utils/fetchTimeout.ts`
+- တယ်လီမီတာ တောင်းခံခြင်း- `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval အပြေးသမား- `src/lib/evals/evalRunner.ts`
+- Domain အခြေအနေ တည်မြဲမှု- နောက်ပြန်ဆွဲကြိုးများအတွက် `src/lib/db/domainState.ts` — SQLite CRUD ၊ ဘတ်ဂျက်များ၊ ကုန်ကျစရိတ်မှတ်တမ်း၊ လော့ခ်ချမှုအခြေအနေ၊ ဆားကစ်ဖြတ်ပိုင်းများ
 
-OAuth provider module များ (`src/lib/oauth/providers/` အောက်ရှိ သီးခြားဖိုင် 22 ဖိုင်):
+OAuth ပံ့ပိုးပေးသူ မော်ဂျူးများ ( `src/lib/oauth/providers/` အောက်တွင် တစ်ဦးချင်းစီ ဖိုင် 27 ဖိုင်):
 
-- Registry index: `src/lib/oauth/providers/index.ts`
-- သီးခြား provider များ: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- ပါးလွှာသော wrapper: `src/lib/oauth/providers.ts` — သီးခြား module များမှ ပြန်လည် export လုပ်သည်
+- မှတ်ပုံတင်ခြင်း အညွှန်း- `src/lib/oauth/providers/index.ts`
+- တစ်ဦးချင်း `ghe-copilot.ts` ပေးသူများ `workbuddy.ts` `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, , `xai-oauth.ts` `zed-hosted.ts` `zed.ts`
+- မျှဝေထားသော အကူအညီများ- `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl device flow), `museCodeDeviceResponse.ts`
+- ပါးလွှာသော ထုပ်ပိုးမှု- `src/lib/oauth/providers.ts` — တစ်ဦးချင်းစီ မော်ဂျူးများမှ ပြန်လည် တင်ပို့သည်။
 
 ## 5) ထည့်သွင်းထားသော ဝန်ဆောင်မှုများ (v3.8.4)
 
@@ -338,158 +344,128 @@ OmniRoute သည် စက်တွင်း၌ လည်ပတ်နေသေ�
 
 အသေးစိတ်လေ့လာရန်- `docs/frameworks/EMBEDDED-SERVICES.md`
 
-## အဓိက စနစ်ခွဲများ (v3.8.0)
+## အဓိကစနစ်ခွဲများ (v3.8.0)
 
 ### A. Auto Combo Engine
 
-Auto Combo သည် တည်ငြိမ်သော combo သတ်မှတ်ချက်တစ်ခုကို အားကိုးမည့်အစား request ပြုလုပ်ချိန်တွင် routing target များကို ရမှတ်တွက်ချက်၍ ရွေးချယ်ပေးသည်။ ၎င်းသည် `auto/*` model prefix မိသားစုကို လည်ပတ်စေသည်။
+Auto Combo သည် static combo အဓိပ္ပါယ်ဖွင့်ဆိုချက်အပေါ် အားကိုးမည့်အစား တောင်းဆိုသည့်အချိန်၌ လမ်းကြောင်းသတ်မှတ်သည့်ပန်းတိုင်များကို ဒိုင်းနမစ်အမှတ်ပေးပြီး ရွေးသည်။ ၎င်းသည် `auto/*` မော်ဒယ်ရှေ့ဆက်မိသားစုကို စွမ်းအားပေးသည်။
 
-- Engine ဝင်ပေါက်- `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Resolver- `src/domain/comboResolver.ts` (`auto/` prefix ကို အလိုအလျောက် ရှာဖွေခြင်း)
-- Dashboard- `/dashboard/auto-combo`
-- Telemetry- `auto_combo_decisions` SQLite table
+- အင်ဂျင်ဝင်ရောက်မှု- `open-sse/services/autoCombo/` (`autoComboEngine.ts`၊ `scoringEngine.ts`၊ `virtualFactory.ts`၊ `modePacks.ts`)
+- တိုက်ရိုက်ပေါင်းစပ်ထည့်သွင်းမှု- `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), `src/sse/handlers/chat.ts` မှ ခေါ်သည်။
+- ဒက်ရှ်ဘုတ်- `/dashboard/auto-combo`
+- Telemetry: `auto_combo_decisions` SQLite ဇယား
 
 အဓိက စွမ်းဆောင်ရည်များ-
 
-- **routing strategy 19 မျိုး** (priority၊ weighted၊ fill-first၊ round-robin၊ P2C၊ random၊
-  least-used၊ cost-optimized၊ reset-aware၊ reset-window၊ headroom၊ strict-random၊
-  **auto**၊ lkgp၊ context-optimized၊ context-relay၊ **fusion** နှင့် fallback လမ်းကြောင်းတစ်ခု) —
-  auto သည် v3.8.0 တွင် အဓိက ထပ်တိုးထားသည့်အရာဖြစ်ပြီး `fusion` (panel fan-out + judge synthesis၊
-  `open-sse/services/fusion.ts`) သည် v3.8.36 တွင် အသစ်ထည့်သွင်းထားသည်။
-- **အချက် 16 ချက်ဖြင့် ရမှတ်တွက်ချက်ခြင်း**- quota၊ health၊ inverse cost၊ inverse latency၊ task fit နှင့်
-  အခြား ဆယ်ချက်။ အချက်များနှင့် ၎င်းတို့၏ မူလ weight များပါဝင်သည့် စံဇယားကို
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) တွင် တွေ့နိုင်သည် — ဤနေရာ၌ ထပ်မံဖော်ပြပါက
-  အချက်အလက် ဟောင်းနွမ်းသွားနိုင်သည့် ဒုတိယနေရာတစ်ခု ဖြစ်လာမည်။
-- **Virtual factory** သည် ကိုက်ညီသော အမည်ပေးထားသည့် combo မရှိသည့်အခါ ယာယီ combo များကို အကောင်အထည်ဖော်ဖန်တီးပြီး ကောင်းမွန်စွာ လည်ပတ်နေသည့် active provider connection များမှ candidate များကို ရယူသည်။
-- **Auto prefix များ**- `auto/coding`၊ `auto/cheap`၊ `auto/fast`၊ `auto/offline`၊
-  `auto/smart`၊ `auto/lkgp` — တစ်ခုစီကို ချိန်ညှိထားသော weight profile တစ်ခုဖြင့် ပံ့ပိုးထားသည်။
-- **mode pack 6 ခု**- `ship-fast`၊ `cost-saver`၊ `quality-first`၊ `offline-friendly`၊
-  `reliability-first` နှင့် `chaos-mode` — dashboard မှ ခေါ်ယူအသုံးပြုနိုင်သော ကြိုတင်သတ်မှတ်ထားသည့် weight configuration များဖြစ်သည်။ (အထက်ပါ `auto/*` prefix များသည် request ပြုလုပ်ချိန် variant များဖြစ်သောကြောင့် ၎င်းတို့နှင့် မရောထွေးသင့်ပါ။)
+- **လမ်းကြောင်းဗျူဟာ 22 ခု** (ဦးစားပေး၊ အလေးချိန်၊ ပထမ၊ အဝိုင်း-ရော်ဘင်၊ P2C၊ ကျပန်း၊ အသုံးအနည်းဆုံး၊ ကုန်ကျစရိတ်-အကောင်းဆုံးဖြစ်အောင်၊ ပြန်လည်သတ်မှတ်-သတိပြုမိ၊ ပြန်လည်သတ်မှတ်-ဝင်းဒိုး၊ သက်တမ်းကုန်-ပထမ၊ ခေါင်းခန်း၊ ခွဲတမ်းအလေးချိန်၊ တင်းကျပ်သောကျပန်း၊** အော်တို** , lkgp, context-optimized, cache-optimized, context-relay၊** ပေါင်းစပ်မှု** , pipeline, jev) — auto သည် v3.8.0 တွင် ခေါင်းစီးအပြင်၊ `fusion` (panel fan-out + စီရင်ချက်ပေါင်းစပ်မှု၊ `open-sse/services/fusion.ts`) သည် v3.8.36 တွင် အသစ်ဖြစ်သည်။
+- **16-အချက် အမှတ်ပေး** : ခွဲတမ်း၊ ကျန်းမာရေး၊ ပြောင်းပြန် ကုန်ကျစရိတ်၊ ပြောင်းပြန်နေချိန်၊ အလုပ်နှင့် အံကိုက် နှင့် နောက်ထပ် ဆယ်ခု။ ကိန်းဂဏန်းဇယားများနှင့် ၎င်းတို့၏မူလအလေးများသည် [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — တွင်တည်ရှိပြီး ၎င်းအား ဤနေရာတွင် ပြန်လည်ဖော်ပြခြင်းက ၎င်းအား ပျက်သွားစေရန် ဒုတိယနေရာပေးမည်ဖြစ်သည်။
+- **စက်ရုံအတု** အမည်ပေးထားသည့် တွဲဆိုင်းများ မရှိသောအခါတွင် ပေါ်ပင်ပေါင်းစပ်မှုများ ပေါ်ပေါက်လာပြီး ကျန်းမာတက်ကြွသော ဝန်ဆောင်မှုပေးသူ ချိတ်ဆက်မှုများမှ ကိုယ်စားလှယ်လောင်းများကို ရင်းမြစ်ပေးသည်။
+- **အလိုအလျောက် ရှေ့ထွက်များ** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — တစ်ခုစီကို ချိန်ညှိထားသော အလေးချိန်ပရိုဖိုင်ဖြင့် ပံ့ပိုးထားသည်။
+- **6 မုဒ်အစုံ** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` နှင့် `chaos-mode` — ဒိုင်ခွက်မှ ခေါ်ဆိုနိုင်သော ကြိုတင်သတ်မှတ်ထားသော အလေးချိန် ဖွဲ့စည်းမှုပုံစံများ။ (တောင်းဆိုမှု-အချိန်မျိုးကွဲများဖြစ်သည့် အထက်ဖော်ပြပါ `auto/*` ရှေ့ဆက်များနှင့် မရောထွေးရပါ။)
 
-Algorithm ဆိုင်ရာ အသေးစိတ်အချက်အလက်များ (factor formula များ၊ weight ချိန်ညှိခြင်း) အပြည့်အစုံအတွက်
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) ကို ကြည့်ပါ။
+အယ်လဂိုရီသမ်အသေးစိတ် (အချက်ဖော်မြူလာများ၊ အလေးချိန်ချိန်ညှိခြင်း) အပြည့်အစုံအတွက် [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) ကြည့်ပါ။
 
-### B. Cloud Agents
+### B. Cloud အေးဂျင့်များ
 
-Cloud Agents သည် ပြင်ပအဖွဲ့အစည်းမှ host လုပ်ထားသော code-agent platform များ (Codex Cloud၊ Devin၊
-Jules) ကို တစ်ပြေးညီ DB-backed task lifecycle တစ်ခုနောက်ကွယ်တွင် wrapper လုပ်ထားသည်။ Task ဖန်တီးခြင်း/စစ်ဆေးခြင်း endpoint အားလုံးတွင် management authentication လိုအပ်သည်။
+Cloud Agents သည် ယူနီဖောင်း DB-ကျောထောက်နောက်ခံပြုထားသော လုပ်ငန်းဆောင်တာဘဝစက်ဝန်းနောက်ကွယ်တွင် ပြင်ပအဖွဲ့အစည်းမှ လက်ခံထားသော ကုဒ်အေးဂျင့်ပလပ်ဖောင်းများ (Codex Cloud၊ Devin၊ Jules) ကို ခြုံငုံထားသည်။ အလုပ် creation/inspection အဆုံးမှတ်များအားလုံးသည် စီမံခန့်ခွဲမှု စစ်မှန်ကြောင်းအထောက်အထား လိုအပ်သည်။
 
-- Module root- `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts` နှင့် `agents/` အောက်ရှိ agent တစ်ခုချင်းစီ၏ subdirectory များ)
-- Agent တစ်ခုချင်းစီ၏ implementation များ- `agents/codex/`, `agents/devin/`, `agents/jules/`
-- အများသုံး endpoint များ- `/api/v1/agents/tasks/*` (စာရင်းပြုစုခြင်း/ဖန်တီးခြင်း/ရယူခြင်း/ပယ်ဖျက်ခြင်း)
-- Management endpoint များ- `/api/cloud/*` (provisioning၊ အခြေအနေ၊ batch)
-- Dashboard- `/dashboard/cloud-agents`
-- Storage- `cloud_agent_tasks` table
+- မော်ဂျူး အမြစ်- `src/lib/cloudAgent/` (`baseAgent.ts`၊ `registry.ts`၊ `api.ts`၊ `types.ts`၊ `db.ts`၊ အပေါင်း `agents/` အောက်တွင် တစ်ခုစီ ကိုယ်စားလှယ် လမ်းကြောင်းခွဲများ )
+- ကိုယ်စားလှယ်တစ်ဦးစီ အကောင်အထည်ဖော်မှုများ- `agents/codex/`၊ `agents/devin/`၊ `agents/jules/`
+- အများသူငှာ အဆုံးမှတ်များ- `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- စီမံခန့်ခွဲမှုအဆုံးမှတ်များ- `/api/cloud/*` (စီမံဆောင်ရွက်ပေးခြင်း၊ အခြေအနေ၊ အစုလိုက်)
+- ဒက်ရှ်ဘုတ်- `/dashboard/cloud-agents`
+- သိုလှောင်မှု- `cloud_agent_tasks` ဇယား
 
-Agent တစ်ခုချင်းစီ၏ provisioning နှင့် OAuth ဆိုင်ရာ အသေးစိတ်အချက်အလက်များအတွက်
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) ကို ကြည့်ပါ။
+ကိုယ်စားလှယ်တစ်ဦးစီ စီမံဆောင်ရွက်ပေးခြင်းနှင့် OAuth အတိအကျအတွက် [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) ကြည့်ပါ။
 
 ### C. Guardrails
 
-guardrails module သည် request နှင့် response များတွင် PII၊ prompt injection နှင့် မလုံခြုံသော vision content များ ရှိမရှိ စစ်ဆေးသည့် hot-reload ပြုလုပ်နိုင်သော middleware အလွှာတစ်ခုဖြစ်သည်။ ချိုးဖောက်မှုများ ဖြစ်ပေါ်ပါက request ကို HTTP **503** နှင့် ဖွဲ့စည်းပုံသတ်မှတ်ထားသော error code တစ်ခုဖြင့် ချက်ချင်းရပ်တန့်စေပြီး downstream caller များအား ထပ်မံကြိုးစားခြင်း သို့မဟုတ် အခြားလမ်းကြောင်းခွဲခြင်း ပြုလုပ်နိုင်စေသည်။
+guardrails module သည် PII၊ ချက်ခြင်းထိုးသွင်းခြင်းနှင့် မလုံခြုံသောအမြင်အာရုံအကြောင်းအရာအတွက် တောင်းဆိုမှုများနှင့် တုံ့ပြန်မှုများကို စစ်ဆေးသည့် hot-reloadable middleware အလွှာတစ်ခုဖြစ်သည်။ ချိုးဖောက်မှုများသည် HTTP ဖြင့် တောင်းဆိုမှုကို တိုတိုတုတ်တုတ်ဖြစ်စေသည်။** ၅၀၃** ထို့အပြင် အောက်ပိုင်းခေါ်ဆိုသူများကို ထပ်စမ်းကြည့်ရန် သို့မဟုတ် ဘဏ်ခွဲလုပ်ခွင့်ပေးသည့် ဖွဲ့စည်းပုံအမှားကုဒ်။
 
-- Module root- `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Hot reload- registry သည် config ပြောင်းလဲမှုများကို စောင့်ကြည့်ပြီး chain ကို မူလနေရာ၌ပင် ပြန်လည်တည်ဆောက်သည်
-- ချိတ်ဆက်သည့်နေရာများ- chat handler ဝင်ပေါက်၊ image generation handler၊ response sanitizer
-- HTTP contract- ချိုးဖောက်မှုများကို `error.code = "GUARDRAIL_VIOLATION"` ပါဝင်သော `503` အဖြစ် ဖော်ပြသည်
+- မော်ဂျူးအမြစ်- `src/lib/guardrails/` (`base.ts`၊ `registry.ts`၊ `piiMasker.ts`၊ `promptInjection.ts`၊ `visionBridge.ts`၊ `visionBridgeHelpers.ts`)
+- Hot reload- config အပြောင်းအလဲများအတွက် registry နာရီများသည် ကွင်းဆက်ကို နေရာ၌ ပြန်လည်တည်ဆောက်သည်။
+- Wire-in အမှတ်များ- ချက်တင်ကိုင်တွယ်သူ ဝင်ရောက်မှု၊ ရုပ်ပုံထုတ်လုပ်သည့် ကိုင်တွယ်ကိရိယာ၊ တုံ့ပြန်မှု သန့်စင်ဆေး
+- HTTP စာချုပ်- `503` နှင့် `error.code = "GUARDRAIL_VIOLATION"` အဖြစ် မျက်နှာပြင်ကို ချိုးဖောက်သည်။
 
-Ruleset ရေးသားခြင်းနှင့် threshold ချိန်ညှိခြင်းအတွက်
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) ကို ကြည့်ပါ။
+စည်းမျဉ်းသတ်မှတ်ရေးသားခြင်းနှင့် အဆင့်သတ်မှတ်ခြင်းအတွက် [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) ကြည့်ပါ။
 
 ### D. Domain Layer
 
-`src/domain/` namespace သည် policy ဆိုင်ရာ ဆုံးဖြတ်ချက်များကို တစ်နေရာတည်းတွင် စုစည်းထားသဖြင့် route handler များက lockout/budget/fallback logic ကို ကိုယ်တိုင် စုစည်းတည်ဆောက်ရန် မလိုအပ်ပါ။
+`src/domain/` namespace တွင် ဒိုမိန်းဝန်ဆောင်မှုများနှင့် သီးသန့်အကဲဖြတ်ခြင်းစာချုပ်များ ပါရှိသည်။ ၎င်းသည် တောင်းဆိုမှုတိုင်းအတွက် မဖြစ်မနေ ပေါ်လစီ ဝင်ခွင့်အမှတ်တစ်ခုမဟုတ်ပါ။
 
-- Policy engine- `src/domain/policyEngine.ts` — execution မပြုလုပ်မီ အကဲဖြတ်မှုအတွက် တစ်ခုတည်းသော ဝင်ပေါက် (lockout → budget → fallback အစီအစဉ်)
-- Cost rule များ- `src/domain/costRules.ts`
-- Fallback policy- `src/domain/fallbackPolicy.ts`
-- Lockout policy- `src/domain/lockoutPolicy.ts`
-- Tag အခြေပြု routing- `src/domain/tagRouter.ts`
-- Combo resolver- `src/domain/comboResolver.ts` — combo အမည်များ၊ auto/\*
-  prefix များနှင့် wildcard model target များကို တိကျသော execution plan များအဖြစ် ဖြေရှင်းပေးသည်
-- Connection/model rule joiner- `src/domain/connectionModelRules.ts`
-- Model ရရှိနိုင်မှု snapshot များ- `src/domain/modelAvailability.ts`
-- Provider သက်တမ်းကုန်ဆုံးမှု ခြေရာခံခြင်း- `src/domain/providerExpiration.ts`
-- Quota cache- `src/domain/quotaCache.ts`
-- Degradation အခြေအနေ- `src/domain/degradation.ts`
-- Configuration audit- `src/domain/configAudit.ts`
-- OmniRoute response metadata builder- `src/domain/omnirouteResponseMeta.ts`
-- Assessment စနစ်ခွဲ- `src/domain/assessment/` — အချိန်မှန် အကဲဖြတ်သည့် job များ
+တိုက်ရိုက်ချက်တင်လမ်းကြောင်းသည် `src/shared/utils/apiKeyPolicy.ts` မှ `enforceApiKeyPolicy()` ခေါ်ဆိုသည်။ ဖြေရှင်းထားသော မော်ဒယ်များနှင့် ပေါင်းစပ်အဖွဲ့ဝင်များ၏ ခွင့်ပြုချက်ကို `src/sse/handlers/chat/resolvedModelPolicy.ts` တွင် အကောင်အထည်ဖော်သည်။ `src/app/api/v1/chat/completions/route.ts` တွင် ကိုယ်တိုင် host လုပ်ထားသော entry သည် dispatch မတိုင်မီ API-key ပေါ်လစီကိုလည်း ကျင့်သုံးသည်။ Combo Resolution သည် `open-sse/services/combo.ts` မှတဆင့် လုပ်ဆောင်သည်။
 
-### E. Authorization Pipeline
+`src/domain/policyEngine.ts`၊ `src/domain/comboResolver.ts` နှင့် `src/lib/container.ts` ထိုတောင်းဆိုမှုလမ်းကြောင်း၏ ကြိုးမဲ့မဟုတ်သော စမ်းသပ်ထားသော စာချုပ်များ ကျန်ရှိနေသေးသည်။ ကွန်တိန်နာသည် မူဝါဒအင်ဂျင်ကို မှတ်ပုံတင်ထားသော်လည်း စစ်ဆေးထားသော ထုတ်လုပ်မှုတောင်းဆိုမှုလမ်းကြောင်းသည် ၎င်းကို ဖြေရှင်းမပေးပေ။ အဆိုပါ စာချုပ်များကို ပြောင်းလဲခြင်းတစ်ခုတည်းက တိုက်ရိုက်ချတ်မူဝါဒ သို့မဟုတ် ပေါင်းစပ်လမ်းကြောင်းကို ပြောင်းလဲခြင်းမဟုတ်ပါ။ ၎င်းတို့ကိုချိတ်ဆက်ခြင်း သို့မဟုတ် ဖယ်ရှားခြင်းအတွက် သီးခြားဒီဇိုင်းဆုံးဖြတ်ချက်တစ်ခု လိုအပ်သည်။
 
-ခွင့်ပြုချက်ဆိုင်ရာ pipeline သည် ဝင်လာသည့် request တိုင်းကို အမျိုးအစားခွဲခြားပြီး dispatch မလုပ်မီ
-သင့်လျော်သော policy chain ကို အသုံးပြုသည်။
+- သီးသန့်မူဝါဒအင်ဂျင်- `src/domain/policyEngine.ts` — လော့ခ်ချခြင်း → ဘတ်ဂျက် → ဆုတ်ယုတ်မှု အကဲဖြတ်ခြင်း။
+- ကုန်ကျစရိတ်စည်းမျဉ်းများ- `src/domain/costRules.ts`
+- နောက်ပြန်ဆုတ်ရေးမူဝါဒ- `src/domain/fallbackPolicy.ts`
+- လော့ခ်ချခြင်းမူဝါဒ- `src/domain/lockoutPolicy.ts`
+- တဂ်အခြေခံလမ်းကြောင်း- `src/domain/tagRouter.ts`
+- သီးသန့်ပေါင်းစပ်ဖြေရှင်းသူ- `src/domain/comboResolver.ts` — သီးသန့်ရွေးချယ်မှုစာချုပ်။ တိုက်ရိုက်ပေါင်းစပ်လမ်းကြောင်းကို `open-sse/services/combo.ts` တွင်အကောင်အထည်ဖော်သည်။
+- Connection/model စည်းမျဉ်း joiner: `src/domain/connectionModelRules.ts`
+- မော်ဒယ်ရရှိနိုင်မှု လျှပ်တစ်ပြက်ပုံများ- `src/domain/modelAvailability.ts`
+- ဝန်ဆောင်မှုပေးသူ သက်တမ်းကုန်ဆုံးမှုကို ခြေရာခံခြင်း- `src/domain/providerExpiration.ts`
+- Quota cache- `src/domain/quotaCache.ts` ဝန်ဆောင်မှုပေးသူများသည် ခွဲတမ်းပြတင်းပေါက်များကို ပေါင်းထည့်ကာ ဖယ်ရှားလိုက်သည် (OpenAI အစီအစဉ်အချို့အတွက် 5 နာရီ Codex ဝင်းဒိုးကို ချန်ထားခဲ့သည်) ထို့ကြောင့် ဝန်ဆောင်မှုပေးသူ၏ အဒက်တာအတည်ပြုချက်ကို အပြည့်အစုံဖတ်ခြင်း (`quotasComplete`၊ `src/lib/usage/usageReading.ts`) သည် အကောင့်၏ဝင်းဒိုးအစုံအလင်ဖြစ်သည်- အစောပိုင်းကသိထားသော်လည်း ပျက်ကွက်သည့်ဝင်းဒိုးသည် အနားယူသွားပြီဖြစ်သည်၊ ကက်ရှ်တွင်၊ `quota_snapshots` တွင် ရေဓာတ်ပြန်လည်စတင်သည့်နှုန်းကို ပြန်လည်စတင်သည် ( Codex ) အက်ပ်တွင်ဖော်ပြထားသော၊ Claude's saturation ပုံး။ တစ်စိတ်တစ်ပိုင်းအထောက်အထားများ (တုံ့ပြန်မှုခေါင်းစီးများ၊ အဟောင်းမိတ္တူများ) သည် ၎င်းတွင်ပါရှိသော windows များကိုသာ အပ်ဒိတ်လုပ်ပါသည်။
+- ပျက်စီးခြင်းအခြေအနေ- `src/domain/degradation.ts`
+- ဖွဲ့စည်းမှုစာရင်းစစ်- `src/domain/configAudit.ts`
+- OmniRoute တုံ့ပြန်မှု မက်တာဒေတာ တည်ဆောက်သူ- `src/domain/omnirouteResponseMeta.ts`
+- အကဲဖြတ်စနစ်ခွဲ- `src/domain/assessment/` — အပိုင်းအလိုက် အကဲဖြတ်ခြင်းအလုပ်များ
 
-- Pipeline အဝင်နေရာ: `src/server/authz/pipeline.ts`
-- Request အမျိုးအစားခွဲစနစ်: `src/server/authz/classify.ts` — အများသုံး
-  compatibility route များနှင့် management route များကို ခွဲခြားပေးသည်
-- အများသုံး route စာရင်း: `src/shared/constants/publicApiRoutes.ts`
-- Policy များ: `src/server/authz/policies/` — ပေါင်းစပ်အသုံးပြုနိုင်သော predicate များ
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` စသည်)
-- Header utility များ: `src/server/authz/headers.ts`
-- Assertion အကူလုပ်ဆောင်ချက်: `src/server/authz/assertAuth.ts`
-- Request context: `src/server/authz/context.ts`
+### E. ခွင့်ပြုချက် ပိုက်လိုင်း
 
-အများသုံး route များနှင့် management route များအကြား ခွဲခြားမှုသည် တင်းကျပ်သော နယ်နိမိတ်တစ်ခုဖြစ်သည်။ agent/cooldown API များနှင့်
-provider ပြောင်းလဲမှုများသည် management auth လိုအပ်သည် (မပါရှိပါက HTTP 401)။
+ခွင့်ပြုချက်ပိုက်လိုင်းသည် ဝင်လာသည့် တောင်းဆိုမှုတိုင်းကို အမျိုးအစားခွဲကာ ဖြန့်ဝေခြင်းမပြုမီ သင့်လျော်သောမူဝါဒကွင်းဆက်ကို ကျင့်သုံးသည်။
 
-Route အမျိုးအစားခွဲခြားခြင်းဆိုင်ရာ စည်းမျဉ်းအပြည့်အစုံကို
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) တွင် ကြည့်ပါ။
+- ပိုက်လိုင်းဝင်ရောက်မှု- `src/server/authz/pipeline.ts`
+- အမျိုးအစားခွဲရန် တောင်းဆိုခြင်း- `src/server/authz/classify.ts` — အများသူငှာ လိုက်ဖက်ညီသော လမ်းကြောင်းများကို စီမံခန့်ခွဲမှုလမ်းကြောင်းများနှင့် ခွဲခြားသည်။
+- အများသူငှာ လမ်းကြောင်းစာရင်း- `src/shared/constants/publicApiRoutes.ts`
+- မူဝါဒများ- `src/server/authz/policies/` — composable predicates (`requireApiKey`, `requireManagement`, `requireFreshAuth`, etc.)
+- ခေါင်းစီးအသုံးအဆောင်များ- `src/server/authz/headers.ts`
+- အခိုင်အမာကူညီသူ- `src/server/authz/assertAuth.ts`
+- အကြောင်းအရာ တောင်းဆိုချက်- `src/server/authz/context.ts`
+
+အများသူငှာ နှင့် စီမံခန့်ခွဲမှုလမ်းကြောင်းများသည် ခက်ခဲသောနယ်နိမိတ်ဖြစ်သည်- agent/cooldown APIs နှင့် ဝန်ဆောင်မှုပေးသူ ဗီဇပြောင်းလဲမှုများသည် စီမံခန့်ခွဲမှုဆိုင်ရာ အထောက်အထား (HTTP 401) ပျောက်ဆုံးနေပါက လိုအပ်ပါသည်။
+
+လမ်းကြောင်း အမျိုးအစားခွဲခြင်း စည်းမျဉ်းအပြည့်အစုံအတွက် [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) ကြည့်ပါ။
 
 ### F. Workflow FSM နှင့် Task-Aware Router
 
-တွေ့ရှိထားသော workflow အဆင့် (စီစဉ်ခြင်း၊ လုပ်ဆောင်ခြင်း၊
-ပြန်လည်သုံးသပ်ခြင်း) နှင့် နောက်ခံ task ဆက်နွှယ်မှုအပေါ် မူတည်၍ traffic ကို ဦးတည်ပေးရန် combo ရွေးချယ်မှုအပေါ်တွင် အလွှာတစ်ခုအဖြစ်
-တည်ဆောက်ထားသော finite-state-machine အခြေပြု router ဖြစ်သည်။
+ရှာဖွေတွေ့ရှိထားသော အလုပ်အသွားအလာအဆင့် (စီစဉ်ခြင်း၊ လုပ်ဆောင်ခြင်း၊ ပြန်လည်သုံးသပ်ခြင်း) နှင့် နောက်ခံ-လုပ်ငန်းစဥ်ဆက်စပ်မှုအပေါ် အခြေခံ၍ အသွားအလာကို တိုက်ရိုက်လုပ်ဆောင်ရန် ပေါင်းစပ်ရွေးချယ်မှုအပေါ်တွင် အလွှာလိုက် ကန့်သတ်-ပြည်နယ်-စက်မောင်းနှင်သည့်ရောက်တာတစ်ခု။
 
-- Workflow FSM: `open-sse/services/workflowFSM.ts`
-- Task-aware router: `open-sse/services/taskAwareRouter.ts`
-- နောက်ခံ task ရှာဖွေစနစ်: `open-sse/services/backgroundTaskDetector.ts`
-- Intent အမျိုးအစားခွဲစနစ်: `open-sse/services/intentClassifier.ts`
+- အလုပ်အသွားအလာ FSM: `open-sse/services/workflowFSM.ts`
+- Task-aware router- `open-sse/services/taskAwareRouter.ts`
+- နောက်ခံလုပ်ဆောင်စရာ ရှာဖွေရေးကိရိယာ- `open-sse/services/backgroundTaskDetector.ts`
+- ရည်ရွယ်ချက် အမျိုးအစားခွဲခြင်း- `open-sse/services/intentClassifier.ts`
 
-FSM transition များသည် Auto Combo ၏ အမှတ်ပေးစနစ်ထဲသို့ ဝင်ရောက်ပြီး နောက်ခံ/အလိုအလျောက်လုပ်ဆောင်မှု task များအတွက်
-ကုန်ကျစရိတ်နည်းသော model များကို ဦးစားပေးစေကာ အပြန်အလှန်တုံ့ပြန်သည့်
-စီစဉ်ခြင်း/ပြန်လည်သုံးသပ်ခြင်း turn များအတွက် ပိုအားကောင်းသော model များကို ဦးစားပေးစေသည်။
+FSM အကူးအပြောင်းများသည် Auto Combo ၏ အမှတ်ပေးချက်များသို့ ဖြည့်သွင်းပြီး background/automation လုပ်ဆောင်စရာများအတွက် စျေးသက်သာသော မော်ဒယ်များဆီသို့ ဦးတည်ကာ အပြန်အလှန်အကျိုးသက်ရောက်သော planning/review အလှည့်များအတွက် ပိုမိုအားကောင်းသော မော်ဒယ်များဆီသို့ ဦးတည်ပေးပါသည်။
 
-### G. Provider အလိုက် ခံနိုင်ရည်ရှိမှု
+### G. ပံ့ပိုးပေးသူ-သတ်သတ်မှတ်မှတ် ခံနိုင်ရည်ရှိမှု
 
-Provider အချို့တွင် global circuit breaker / connection cooldown / model lockout အလွှာများအပေါ်
-ထပ်ဆင့်အသုံးပြုသည့် သီးခြားခံနိုင်ရည်နှင့် stealth module များ ပါရှိသည်-
+ဝန်ဆောင်မှုပေးသူအများအပြားသည် ကမ္ဘာလုံးဆိုင်ရာ circuit breaker / connection cooldown / model lockout layers တွင် ကျောထောက်နောက်ခံပြုထားသော ခံနိုင်ရည်ရှိမှုနှင့် ကိုယ်ပျောက် module များကို ပေးပို့သည်-
 
-- Antigravity 429 engine: `open-sse/services/antigravity429Engine.ts` (identity ကို
-  အလှည့်ကျပြောင်းလဲသည်၊ response header များကို ရှင်းလင်းသည်၊ ထို့ပြင်
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts` တို့မှတစ်ဆင့် credit/version ခြေရာခံမှုကို မောင်းနှင်သည်)
-- ModelScope quota policy: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (Compatibility Channel Handshake): `open-sse/services/claudeCodeCCH.ts`,
-  ထို့အပြင် `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Claude Code fingerprint ပုံဖော်ခြင်း: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude Code ဖုံးကွယ်ခြင်း: `open-sse/services/claudeCodeObfuscation.ts`
+- Antigravity 429 အင်ဂျင်- `open-sse/services/antigravity429Engine.ts` (အထောက်အထားကို လှည့်ပတ်သည်၊ တုံ့ပြန်မှု ခေါင်းစီးများကို ပွတ်တိုက်သည်၊ credits/version ခြေရာခံခြင်းကို `antigravityCredits.ts`၊ `antigravityHeaderScrub.ts`၊ `antigravityHeaders.ts`၊ `antigravityIdentity.ts`၊ `antigravityVersion.ts` မှတဆင့် မောင်းနှင်သည်)
+- Antigravity 429 guard- `open-sse/services/antigravity429Guard.ts` (အိမ်ရှင်အားလုံးတွင်၊ `ANTIGRAVITY_MAX_429_ATTEMPTS`၏ အထက်ရေစီးကြောင်း 429s ၏ တောင်းဆိုချက်တစ်ခုအတွက် ဘတ်ဂျက်၊ ငြင်းဆိုထားသည့် ကိုယ်ထည်၏ ထပ်တူထပ်မျှ ပြန်လည်ပေးပို့မှုကို စက်တွင်းတွင် အဖြေပေးသည်၊ `src/sse/handlers/chat.ts` cooldown-aware ထပ်စမ်းကြည့်ခြင်းဖြင့် ထိုတောင်းဆိုမှုကို ပြန်လည်စတင်မည်မဟုတ်ပါ)
+- ModelScope ခွဲတမ်းမူဝါဒ- `open-sse/services/modelscopePolicy.ts`
+- Claude ကုဒ် CCH (လိုက်ဖက်ညီသော ချန်နယ် လက်ဆွဲနှုတ်ဆက်ခြင်း): `open-sse/services/claudeCodeCCH.ts`, အပေါင်း `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude ကုဒ် လက်ဗွေပုံဖော်ခြင်း- `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Code obfuscation- `open-sse/services/claudeCodeObfuscation.ts`
 
-Stealth playbook အပြည့်အစုံနှင့် လုပ်ငန်းလည်ပတ်မှု လမ်းညွှန်ချက်များအတွက်
-[`docs/security/STEALTH_GUIDE.md`](../security/STEALTH_GUIDE.md) ကို ကြည့်ပါ။
+ကိုယ်ပျောက်ကစားနည်းစာအုပ်နှင့် လုပ်ငန်းလည်ပတ်မှုလမ်းညွှန်ချက်အပြည့်အစုံအတွက် `docs/security/STEALTH_GUIDE.md` (git; `/docs` တွင်စုစည်းထားခြင်းမဟုတ်) ကိုကြည့်ပါ။
 
-### H. Webhook များ၊ Reasoning Cache၊ Read Cache
+### H. Webhooks၊ Reasoning Cache၊ Read Cache
 
-- **Webhook များ** — provider/account/task event များအတွက် outbound dispatch။
+- **Webhooks** provider/account/task ဖြစ်ရပ်များအတွက် — အပြင်သို့ ပို့ဆောင်ခြင်း။
   - Dispatcher: `src/lib/webhookDispatcher.ts`
-  - သိုလှောင်မှု: `webhooks` SQLite table (`src/lib/db/webhooks.ts` မှတစ်ဆင့်)
-  - Dashboard: `/dashboard/webhooks` (subscription များ၊ secret များ၊ retry မှတ်တမ်း)
-  - Event အမျိုးအစားခွဲခြားပုံနှင့် retry သတ်မှတ်ချက်များအတွက် [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) ကို ကြည့်ပါ။
-- **Reasoning Cache** — ဆက်တိုက် turn များတွင် ပြန်လည်တွေးခေါ်ခြင်းကို ကျော်နိုင်ရန်
-  thinking token များ ထုတ်ပေးသော provider များ (Claude, GLMT စသည်) အတွက် ပြန်လည်ဖွင့်သုံးနိုင်သည့် reasoning block များ။
+  - သိုလှောင်မှု- `webhooks` SQLite ဇယား ( `src/lib/db/webhooks.ts` မှတဆင့်)
+  - ဒက်ရှ်ဘုတ်- `/dashboard/webhooks` (စာရင်းသွင်းမှုများ၊ လျှို့ဝှက်ချက်များ၊ ပြန်လည်ကြိုးစားမှုမှတ်တမ်း)
+  - ဖြစ်ရပ်အစီအစဥ်ခွဲခြားခြင်းနှင့် အဓိပ္ပါယ်ပြန်စမ်းခြင်းအတွက် [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) ကြည့်ပါ။
+- **Reasoning Cache** — replayable reasoning blocks for providers that emit thinking tokens (Claude, GLMT, etc.) so consecutive turns can skip re-thinking.
   - DB အလွှာ: `src/lib/db/reasoningCache.ts`
-  - Service အလွှာ: `open-sse/services/reasoningCache.ts`
-  - ပြန်လည်ဖွင့်သုံးမှု သတ်မှတ်ချက်များအတွက် [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) ကို ကြည့်ပါ။
-- **Read Cache** — signature ဖြင့် key သတ်မှတ်ထားပြီး ချို့ယွင်းနေသော upstream SDK များမှ
-  တူညီသည့် retry များကို ပေါင်းစည်းရန် အသုံးပြုသည့် သက်တမ်းတို response cache။
+  - ဝန်ဆောင်မှုအလွှာ- `open-sse/services/reasoningCache.ts`
+  - အဓိပ္ပါယ်ပြန်ဖွင့်ရန်အတွက် [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) ကြည့်ပါ။
+- **Cache ကိုဖတ်ပါ။** — ခဏတာ တုံ့ပြန်မှု ကက်ရှ်ကို လက်မှတ်ဖြင့် သော့ခတ်ထားပြီး ကျိုးပဲ့နေသော SDKs မှ ထပ်တူထပ်မျှ ထပ်တူညီမှုများကို ဖျက်ရန် အသုံးပြုသည်။
   - DB အလွှာ: `src/lib/db/readCache.ts`
-  - စာရင်းအင်း endpoint: `GET /api/cache/stats`၊ dashboard သည် `/dashboard/cache` တွင်ရှိသည်
+  - စာရင်းအင်းအဆုံးမှတ်- `GET /api/cache/stats`၊ `/dashboard/cache` ရှိ ဒက်ရှ်ဘုတ်
 
 ## 3) တည်မြဲသိုလှောင်မှု အလွှာ
 
@@ -513,69 +489,71 @@ Domain အခြေအနေ DB (SQLite):
 - Table များ (`src/lib/db/core.ts` တွင် ဖန်တီးသည်): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - Write-through cache ပုံစံ: runtime တွင် in-memory Map များကို အဓိကအမှန်အဖြစ် သတ်မှတ်ထားသည်၊ ပြောင်းလဲမှုများကို SQLite သို့ synchronous နည်းဖြင့် ရေးသားသည်၊ cold start အချိန်တွင် အခြေအနေကို DB မှ ပြန်လည်ရယူသည်
 
-## 4) Auth + လုံခြုံရေး မျက်နှာပြင်များ
+## 4) Auth + လုံခြုံရေးဆိုင်ရာ မျက်နှာပြင်များ
 
 - Dashboard cookie auth: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - API key ထုတ်လုပ်ခြင်း/အတည်ပြုခြင်း: `src/shared/utils/apiKey.ts`
-- Provider secret များကို `providerConnections` entry များတွင် တည်မြဲစွာ သိမ်းဆည်းထားသည်
-- `open-sse/utils/proxyFetch.ts` (env var များ) နှင့် `open-sse/utils/networkProxy.ts` (provider တစ်ခုချင်းအလိုက် သို့မဟုတ် global အနေဖြင့် စီစဉ်သတ်မှတ်နိုင်သည်) မှတစ်ဆင့် outbound proxy ကို ပံ့ပိုးသည်
-- SSRF / outbound URL ကာကွယ်မှု: `src/shared/network/outboundUrlGuard.ts` — provider ခေါ်ဆိုမှုအားလုံးအတွက် private/loopback/link-local range များကို ပိတ်ဆို့သည်
-- Runtime env အတည်ပြုခြင်း: `src/lib/env/runtimeEnv.ts` — environment variable အားလုံးအတွက် Zod schema ဖြစ်ပြီး startup error/warning များအဖြစ် ဖော်ပြပေးသည်
-- Sync token များ: `src/lib/db/syncTokens.ts` — config bundle download endpoint များအတွက် scope သတ်မှတ်ထားသော token များ၊ `sync_tokens` SQLite table (migration `024_create_sync_tokens.sql`) ဖြင့် ကျောထောက်နောက်ခံပြုထားသည်
-- WebSocket handshake auth: `src/lib/ws/handshake.ts` — API key သို့မဟုတ် session cookie ဖြင့် WS upgrade request များကို အတည်ပြုသည်
+- Provider လျှို့ဝှက်ချက်များကို `providerConnections` entries များတွင် အမြဲတမ်းသိမ်းဆည်းထားသည်
+- `open-sse/utils/proxyFetch.ts` (env vars) နှင့် `open-sse/utils/networkProxy.ts` (provider တစ်ခုချင်းအလိုက် သို့မဟုတ် global အဖြစ် ပြင်ဆင်သတ်မှတ်နိုင်သည်) တို့မှတစ်ဆင့် outbound proxy ကို ပံ့ပိုးသည်
+- SSRF / outbound URL ကာကွယ်မှု: `src/shared/network/outboundUrlGuard.ts` — provider ခေါ်ဆိုမှုများနှင့် webhook ပစ်မှတ်များအတွက် host စစ်ဆေးမှုများ ပြုလုပ်သည်၊ mode ကို `src/shared/network/outboundUrlGuardPolicy.ts` မှ ရယူသည် (`docs/reference/ENVIRONMENT.md` ရှိ flags များ)
+- Runtime env အတည်ပြုစစ်ဆေးမှု: `src/lib/env/runtimeEnv.ts` — environment variables အားလုံးအတွက် Zod schema ဖြစ်ပြီး startup errors/warnings များအဖြစ် ဖော်ပြသည်
+- Sync tokens: `src/lib/db/syncTokens.ts` — config bundle download endpoints များအတွက် scope သတ်မှတ်ထားသော tokens များဖြစ်ပြီး `sync_tokens` SQLite table (migration `024_create_sync_tokens.sql`) ဖြင့် သိမ်းဆည်းပံ့ပိုးထားသည်
+- WebSocket handshake auth: `src/lib/ws/handshake.ts` — API key သို့မဟုတ် session cookie မှတစ်ဆင့် WS upgrade requests များကို အတည်ပြုစစ်ဆေးသည်
+- Live dashboard WebSocket auth: `src/server/ws/liveServer.ts` — sidecar (port `LIVE_WS_PORT`) သည် dashboard session cookie သို့မဟုတ် management scope (`manage`/`admin`) ပါရှိသော Bearer API key ကို လက်ခံသည်။ inference-only keys များကို ငြင်းပယ်သည်။ ၎င်း၏ အတွင်းပိုင်း `POST /__omniroute_event` publisher endpoint သည် proxy-hop header (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) မရှိသည့်အခါတွင်သာ loopback peers များကို လက်ခံသည်
 
-## 5) Cloud Sync
+## 5) Cloud စင့်ခ်လုပ်ခြင်း
 
-- Scheduler စတင်ပြင်ဆင်ခြင်း: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
-- အချိန်မှန် လုပ်ဆောင်သည့် task: `src/shared/services/cloudSyncScheduler.ts`
-- အချိန်မှန် လုပ်ဆောင်သည့် task: `src/shared/services/modelSyncScheduler.ts`
-- ထိန်းချုပ်ရေး route: `src/app/api/sync/cloud/route.ts`
+- Scheduler စတင်ခြင်း: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- အချိန်ကာလအလိုက် လုပ်ဆောင်ချက်: `src/shared/services/cloudSyncScheduler.ts`
+- အချိန်ကာလအလိုက် လုပ်ဆောင်ချက်: `src/shared/services/modelSyncScheduler.ts`
+- အချိန်ကာလအလိုက် လုပ်ဆောင်ချက် (ချိတ်ဆက်မှုတစ်ခုစီအတွက် ရွေးချယ်ဖွင့်နိုင်သည်): `src/shared/services/modelHealthCheckScheduler.ts` — ချိတ်ဆက်မှုတစ်ခု၏ မော်ဒယ်များကို စမ်းသပ်ပြီး အလုပ်မလုပ်သော မော်ဒယ်များကို အလိုအလျောက် ဖျောက်ထားကာ ၎င်းကိုယ်တိုင် ဖျောက်ထားသော မော်ဒယ်များကိုသာ ပြန်လည်ဖော်ပြသည် (`src/lib/db/modelHealthAutoHidden.ts`)
+- ထိန်းချုပ်မှု route: `src/app/api/sync/cloud/route.ts`
 
-## Request ဘဝစက်ဝန်း (`/v1/chat/completions`)
+## တောင်းဆိုမှု အသက်တာစက်ဝန်း (`/v1/chat/completions`)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as CLI/SDK Client
+    participant Client as CLI/SDK ကလိုင်းယင့်
     participant Route as /api/v1/chat/completions
     participant Chat as src/sse/handlers/chat
     participant Core as open-sse/handlers/chatCore
-    participant Model as Model Resolver
-    participant Auth as Credential Selector
-    participant Exec as Provider Executor
-    participant Prov as Upstream Provider
-    participant Stream as Stream Translator
+    participant Model as မော်ဒယ် ဖြေရှင်းပေးသည့်စနစ်
+    participant Auth as အထောက်အထား ရွေးချယ်ပေးသည့်စနစ်
+    participant Exec as ပံ့ပိုးသူ လုပ်ဆောင်ပေးသည့်စနစ်
+    participant Prov as အထက်အဆင့် ပံ့ပိုးသူ
+    participant Stream as စီးကြောင်း ဘာသာပြန်စနစ်
     participant Usage as usageDb
 
     Client->>Route: POST /v1/chat/completions
     Route->>Chat: handleChat(request)
-    Chat->>Model: parse/resolve model or combo
+    Chat->>Model: မော်ဒယ် သို့မဟုတ် ပေါင်းစပ်မှုကို ခွဲခြမ်းစိတ်ဖြာ/ဖြေရှင်းခြင်း
 
-    alt Combo model
-        Chat->>Chat: iterate combo models (handleComboChat)
+    alt ပေါင်းစပ်မော်ဒယ်
+        Chat->>Chat: ပေါင်းစပ်မော်ဒယ်များကို တစ်ခုချင်း လုပ်ဆောင်ခြင်း (handleComboChat)
     end
 
     Chat->>Auth: getProviderCredentials(provider)
-    Auth-->>Chat: active account + tokens/api key
+    Auth-->>Chat: အသုံးပြုနေသော အကောင့် + တိုကင်များ/API သော့
 
     Chat->>Core: handleChatCore(body, modelInfo, credentials)
-    Core->>Core: detect source format
-    Core->>Core: translate request to target format
+    Core->>Core: မူရင်းဖော်မတ်ကို ရှာဖွေသတ်မှတ်ခြင်း
+    Core->>Core: တောင်းဆိုမှုကို ပစ်မှတ်ဖော်မတ်သို့ ဘာသာပြန်ခြင်း
     Core->>Exec: execute(provider, transformedBody)
-    Exec->>Prov: upstream API call
-    Prov-->>Exec: SSE/JSON response
-    Exec-->>Core: response + metadata
+    Exec->>Prov: အထက်အဆင့် API ခေါ်ဆိုမှု
+    Prov-->>Exec: SSE/JSON တုံ့ပြန်မှု
+    Exec-->>Core: တုံ့ပြန်မှု + မက်တာဒေတာ
 
     alt 401/403
         Core->>Exec: refreshCredentials()
-        Exec-->>Core: updated tokens
-        Core->>Exec: retry request
+        Exec-->>Core: အပ်ဒိတ်လုပ်ထားသော တိုကင်များ
+        Core->>Exec: တောင်းဆိုမှုကို ပြန်လည်ကြိုးစားခြင်း
     end
 
-    Core->>Stream: translate/normalize stream to client format
-    Stream-->>Client: SSE chunks / JSON response
+    Core->>Stream: စီးကြောင်းကို ကလိုင်းယင့်ဖော်မတ်သို့ ဘာသာပြန်/စံပြုခြင်း
+    Stream-->>Client: SSE အပိုင်းများ / JSON တုံ့ပြန်မှု
 
-    Stream->>Usage: extract usage + persist history/log
+    Stream->>Usage: အသုံးပြုမှုကို ထုတ်ယူခြင်း + မှတ်တမ်း/လော့ဂ်ကို သိမ်းဆည်းခြင်း
 ```
 
 ## Combo + အကောင့် Fallback စီးဆင်းမှု
@@ -784,25 +762,25 @@ erDiagram
 - စနစ်တကျဖွဲ့စည်းထားသော ခေါ်ဆိုမှု payload မော်ကွန်းများ- `${DATA_DIR}/call_logs/`
 - ရွေးချယ်အသုံးပြုနိုင်သော ဘာသာပြန်ကိရိယာ/တောင်းဆိုမှု အမှားရှာဖွေရေး session များ- `<repo>/logs/...`
 
-## ဖြန့်ကျက်တည်ဆောက်ပုံ
+## ဖြန့်ကျက်အသုံးပြုမှု ဖွဲ့စည်းပုံ
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[ဆော့ဖ်ဝဲရေးသားသူ၏ ဟို့စ်]
+        CLI[CLI ကိရိယာများ]
+        Browser[ဒက်ရှ်ဘုတ် ဘရောက်ဇာ]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[OmniRoute အလုပ်လုပ်သည့် ပတ်ဝန်းကျင်]
+        Next[Next.js ဆာဗာ\nPORT=20128]
+        Core[SSE ပင်မစနစ် + လုပ်ဆောင်ကိရိယာများ]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(အသုံးပြုမှု ဇယားများ + မှတ်တမ်း အစိတ်အပိုင်းများ)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[ပြင်ပဝန်ဆောင်မှုများ]
+        Providers[AI ဝန်ဆောင်မှုပေးသူများ]
+        SyncCloud[Cloud စင့်ခ် ဝန်ဆောင်မှု]
     end
 
     CLI --> Next
@@ -873,41 +851,47 @@ flowchart LR
 - `src/lib/db/*`: သီးခြား module များကို တိုက်ရိုက် import လုပ်ပါ — barrel မရှိပါ (`localDb.ts` re-export layer အဟောင်းကို ဖယ်ရှားပြီးဖြစ်သည်)
 - `src/lib/usageDb.ts`: SQLite table များအပေါ်တွင် တည်ဆောက်ထားသော အသုံးပြုမှုမှတ်တမ်း/call log များအတွက် facade
 
-## Provider Executor လွှမ်းခြုံမှု (Strategy Pattern)
+## ပံ့ပိုးပေးသူ စီမံအုပ်ချုပ်သူ လွှမ်းခြုံမှု (ဗျူဟာပုံစံ)
 
-Provider တစ်ခုစီတွင် `BaseExecutor` (`open-sse/executors/base.ts` တွင်ရှိသည်) ကို ဆက်ခံတိုးချဲ့ထားသော အထူးပြု executor တစ်ခုစီရှိပြီး၊ ၎င်းက URL တည်ဆောက်ခြင်း၊ header ဖွဲ့စည်းခြင်း၊ exponential backoff ဖြင့် ပြန်လည်ကြိုးစားခြင်း၊ credential ပြန်လည်ဆန်းသစ်ရန် hooks များနှင့် `execute()` orchestration method ကို ပံ့ပိုးပေးသည်။
+ဝန်ဆောင်မှုပေးသူတိုင်းတွင် URL အဆောက်အဦ၊ ခေါင်းစီးတည်ဆောက်မှု၊ ကိန်းဂဏန်းနောက်ပြန်ဆွဲမှု၊ အထောက်အထားပြန်လည်ဆန်းသစ်မှုချိတ်များနှင့် `execute()` စုစည်းမှုနည်းလမ်းတို့ကို ပံ့ပိုးပေးသည့် `BaseExecutor` ( `open-sse/executors/base.ts`) တွင် တိုးချဲ့ထားသော အထူးစီမံအုပ်ချုပ်သူတစ်ခုရှိသည်။
 
-| လုပ်ဆောင်ပေးသူ            | ပံ့ပိုးသူ(များ)                                                                                                                                                | အထူးကိုင်တွယ်ဆောင်ရွက်မှု                                                           |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA စသည်တို့ | ပံ့ပိုးသူတစ်ဦးချင်းအလိုက် ပြောင်းလဲနိုင်သော URL/header စီစဉ်သတ်မှတ်မှု              |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                             | စိတ်ကြိုက် project/session ID များ၊ Retry-After ခွဲခြမ်းစိတ်ဖြာမှု၊ 429 ဖုံးကွယ်မှု |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                   | Deployment အခြေပြု လမ်းကြောင်းသတ်မှတ်မှု၊ api-version query မဖြစ်မနေအသုံးပြုစေမှု   |
-| `BlackboxWebExecutor`     | Blackbox AI (web-mode)                                                                                                                                         | TLS fingerprint တုပမှုပါဝင်သော ဝဘ် session reverse                                  |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH path)                                                                                                                                           | Constraint + tool-remap pipeline များ၊ fingerprint ပုံဖော်မှု                       |
-| `CliProxyApiExecutor`     | CLIProxyAPI နှင့် ကိုက်ညီသော ပံ့ပိုးသူများ                                                                                                                     | စိတ်ကြိုက် အထောက်အထားစိစစ်မှုနှင့် protocol ကိုင်တွယ်မှု                            |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                          | Account ID ထည့်သွင်းမှု၊ Neurons အခြေပြု အသုံးပြုမှုပမာဏ ခြေရာခံမှု                 |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                   | System instruction များကို ထည့်သွင်းပြီး reasoning effort ကို မဖြစ်မနေ သတ်မှတ်သည်   |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                            | Thread/turn pinning ပါဝင်သော browser-session Responses API ချိတ်ဆက်တံတား            |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                   | OAuth + session တစ်ခုချင်းစီအလိုက် header လှည့်လည်ပြောင်းလဲမှု                      |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                     | ConnectRPC protocol၊ Protobuf encoding၊ checksum မှတစ်ဆင့် request signing          |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                      | Cloud agent module မှတစ်ဆင့် Devin task lifecycle ချိတ်ဆက်တံတား                     |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                                 | Copilot token အသစ်ပြန်လည်ရယူမှု၊ VSCode ပုံစံတုပ header များ                        |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                     | GitLab OAuth + project နယ်ပယ်သတ်မှတ်ထားသော လမ်းကြောင်းသတ်မှတ်မှု                    |
-| `GlmExecutor`             | Z.AI GLM (`glmt` preset အပါအဝင်)                                                                                                                               | Thinking budget ကို ထည့်သွင်းစဉ်းစားမှု၊ GLMT preset constant များ                  |
-| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                   | Web-session reverse၊ mode ရွေးချယ်မှု (think/standard)                              |
-| `KieExecutor`             | KIE                                                                                                                                                            | လှည့်လည်ပြောင်းလဲသော session anchor များဖြင့် စိတ်ကြိုက် token ထုတ်ပေးမှု           |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                         | AWS EventStream binary format → SSE ပြောင်းလဲမှု                                    |
-| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                               | Image-message ချိတ်ဆက်တံတားပါဝင်သော web-session reverse                             |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                      | ပံ့ပိုးသူအလိုက် သီးသန့် request body ပုံစံ                                          |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                       | AI SDK နှင့် ကိုက်ညီသော ပံ့ပိုးသူ setup                                             |
-| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                                 | Chat ဆက်လက်လုပ်ဆောင်ရန် web-session reverse                                         |
-| `PetalsExecutor`          | Petals distributed inference                                                                                                                                   | ဗဟိုချုပ်ကိုင်မှုမရှိသော swarm လမ်းကြောင်းသတ်မှတ်မှု                                |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                                | API key မလိုအပ်ဘဲ request နှုန်းထားကို ကန့်သတ်ထားသည်                                |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                       | PAT နှင့် OAuth ပံ့ပိုးမှု၊ model မျိုးစုံပါဝင်သော အခမဲ့အဆင့်                       |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                               | Service account အထောက်အထားစိစစ်မှု၊ region အခြေပြု endpoint များ                    |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                  | ထည့်သွင်းတင်သွင်းထားသော API key + Connect-protobuf chat streaming                   |
+| အုပ်ချုပ်သူ               | ပံ့ပိုးသူ(များ)                                                                                                                                              | အထူးကိုင်တွယ်                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity , Together, Fireworks, Cerebras, Cohere, NVIDIA, etc. | ဝန်ဆောင်မှုပေးသူ တစ်ဦးစီ၏ ဒိုင်းနမစ် URL/header config                                     |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                           | စိတ်ကြိုက် project/session IDs၊ ပြန်စမ်းကြည့်ပါ-ခွဲခြမ်းစိတ်ဖြာပြီးနောက်၊ 429 ရှုပ်ထွေးမှု |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                 | ဖြန့်ကျက်မှုအခြေခံ လမ်းကြောင်းတင်ခြင်း၊ api-ဗားရှင်းမေးမြန်းမှု ပြဋ္ဌာန်းခြင်း။            |
+| `BlackboxWebExecutor`     | Blackbox AI (ဝဘ်မုဒ်)                                                                                                                                        | TLS လက်ဗွေအတုယူခြင်းဖြင့် ဝဘ်စက်ရှင်သည် ပြောင်းပြန်                                        |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH လမ်းကြောင်း)                                                                                                                                  | + tool-remap ပိုက်လိုင်းများ၊ လက်ဗွေပုံဖော်ခြင်းကို ကန့်သတ်ထားသည်။                         |
+| `CliProxyApiExecutor`     | CLIProxyAPI-သဟဇာတ ပံ့ပိုးပေးသူများ                                                                                                                           | စိတ်ကြိုက် အထောက်အထားနှင့် ပရိုတိုကော ကိုင်တွယ်ခြင်း။                                      |
+| `CloudflareAiExecutor`    | Cloudflare အလုပ်သမားများ AI                                                                                                                                  | အကောင့် ID ထိုးခြင်း၊ နျူရွန်အခြေခံအသုံးပြုမှု ခြေရာခံခြင်း။                               |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                 | စနစ်ညွှန်ကြားချက်များကို ထိုးသွင်းကာ ကျိုးကြောင်းဆင်ခြင်အားထုတ်မှုကို တွန်းအားပေးသည်။      |
+| `ChatGptWebCodexExecutor` | ChatGPT ဝဘ် (Codex)                                                                                                                                          | ဘရောက်ဆာ-ဆက်ရှင်သည် thread/turn ပင်ထိုးခြင်းဖြင့် API တံတားကို တုံ့ပြန်သည်။                |
+| `CommandCodeExecutor`     | Command Code                                                                                                                                                 | OAuth + per-session header လှည့်ခြင်း။                                                     |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                   | ConnectRPC ပရိုတိုကော၊ Protobuf ကုဒ်နံပါတ်၊ checksum မှတစ်ဆင့် လက်မှတ်ထိုးတောင်းဆိုပါ။     |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                    | Devin သည် cloud အေးဂျင့် module မှတဆင့် ပေါင်းကူးပေးခြင်း                                  |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                               | Copilot တိုကင် ပြန်လည်ဆန်းသစ်မှု၊ VSCode-အတုခိုးသည့် ခေါင်းစီးများ                         |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                   | GitLab OAuth + project-scoped routing                                                      |
+| `GlmExecutor`             | Z.AI GLM ( `glmt` ကြိုတင်သတ်မှတ်မှု အပါအဝင်)                                                                                                                 | တွေးခေါ်မှု-ဘတ်ဂျက် သတိပြုပါ၊ GLMT ကြိုတင်သတ်မှတ်ထားသောကိန်းသေများ                         |
+| `GrokWebExecutor`         | xAI Grok ဝဘ်                                                                                                                                                 | ဝဘ်ဆက်ရှင် ပြောင်းပြန်၊ မုဒ်ရွေးချယ်မှု (think/standard)                                   |
+| `KieExecutor`             | KIE                                                                                                                                                          | လည်ပတ်နေသော စက်ရှင်ကျောက်ဆူးများဖြင့် စိတ်ကြိုက်တိုကင်ထုတ်ပေးခြင်း။                        |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                       | AWS EventStream ဒွိဖော်မတ် → SSE ပြောင်းလဲခြင်း။                                           |
+| `MuseSparkWebExecutor`    | မူဆယ်မီးပွား (ဝက်ဘ်ဆိုဒ်)၊                                                                                                                                   | ပုံ-မက်ဆေ့ခ်ျကို ပေါင်းကူးခြင်းဖြင့် ဝဘ်-ဆက်ရှင် ပြောင်းပြန်                               |
+| `NlpCloudExecutor`        | NLP တိမ်တိုက်                                                                                                                                                | ဝန်ဆောင်မှုပေးသူ-သီးသန့် တောင်းဆိုမှု ကိုယ်ထည်ပုံစံ                                        |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                     | AI SDK သဟဇာတ ပံ့ပိုးပေးသူ စနစ်ထည့်သွင်းမှု                                                 |
+| `PerplexityWebExecutor`   | စိတ်ရှုပ်စရာ web                                                                                                                                             | ချတ်ဆက်ခြင်းအတွက် ဝဘ်ဆက်ရှင် ပြောင်းပြန်                                                   |
+| `PetalsExecutor`          | ပန်းဖူးများ စုံစုံဝေဆာသည်။                                                                                                                                   | ကျတ်ဝိုင်းအုံ လမ်းကြောင်းပေး                                                               |
+| `PollinationsExecutor`    | ဝတ်မှုန်ကူးခြင်း AI                                                                                                                                          | API သော့မလိုအပ်ပါ၊ နှုန်းကန့်သတ်ထားသောတောင်းဆိုမှုများ                                     |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                     | PAT နှင့် OAuth ပံ့ပိုးမှု၊ မော်ဒယ်အခမဲ့အဆင့်                                              |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                             | ဝန်ဆောင်မှုအကောင့် စစ်မှန်ကြောင်း၊ ဒေသအခြေပြု အဆုံးမှတ်များ                                |
+| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                | API key + Connect-protobuf chat streaming ကို တင်သွင်းထားသည်။                              |
 
-အခြား provider အားလုံးသည် (စိတ်ကြိုက် compatible node များအပါအဝင်) `DefaultExecutor` ကို အသုံးပြုသည်။
+အခြားပံ့ပိုးပေးသူအားလုံး (စိတ်ကြိုက် တွဲဖက်အသုံးပြုနိုင်သည့် ဆုံမှတ်များအပါအဝင်) `DefaultExecutor` ကို အသုံးပြုပါသည်။
+
+### အလိုအလျောက် စုံစမ်းစစ်ဆေးမှုများနှင့် ဝဘ်-ဆက်ရှင်အကောင့်များ
+
+မော်ဒယ်စမ်းသပ်မှုများ၊ စမ်းသပ်မှုအားလုံး၊ ပေါင်းစပ်စမ်းသပ်မှုများနှင့် အကဲဖြတ်မှုများသည် စစ်မှန်သော ချတ်တောင်းဆိုမှုများကို ပေးပို့သည်။ ဝဘ်-ဆက်ရှင်ဝန်ဆောင်မှုပေးသူတစ်ဦးသည် အကောင့်ဝင်ထားသည့်အသုံးပြုသူအဖြစ် လုပ်ဆောင်သည်၊ ထို့ကြောင့် အဆိုပါတောင်းဆိုမှုများအားလုံးကို ထိုအကောင့်တွင် စကားဝိုင်းတစ်ခုအဖြစ် သိမ်းဆည်းထားမည်ဖြစ်သည်။ ထိုသို့သော စကားဝိုင်းများမှ ထွက်ခွာသွားသော အလိုအလျောက် စုံစမ်းစစ်ဆေးမှုများသည် အကောင့်တစ်ခု ဆိုင်းငံ့ထားရပါသည် (#14780)။ ထို့ကြောင့် ချတ်ပိုက်လိုင်းသည် ပစ်မှတ်၏ဝန်ဆောင်မှုပေးသူကိုဖြေရှင်းပြီး အထောက်အထားမရွေးချယ်မီ (`src/lib/providers/chatProbePolicy.ts`) ဝန်ဆောင်မှုပေးသူမှ ဝဘ်-ဆက်ရှင်ဆိုင်ရာ အထောက်အထားကို ရယူသည့် အလိုအလျောက်စုံစမ်းစစ်ဆေးသည့် ပစ်မှတ်တိုင်းကို ငြင်းပယ်ပါသည်။ ငြင်းဆိုချက်သည် `422` နှင့် `error.code` `chat_probe_not_isolated` ဖြစ်သည်၊ နှင့် အပြေးသမားများက ၎င်းအား ကျော်သွားခြင်းမဟုတ်ဘဲ ပျက်ကွက်မှုအဖြစ် အစီရင်ခံပါသည်။
+
+ဝန်ဆောင်မှုပေးသူ၏ကိုယ်ပိုင်မဟုတ်သောသမိုင်းမုဒ်တွင် ချတ်တိုင်းကိုလုပ်ဆောင်သည့် executor သည် ၎င်းကို `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`) ဖြင့်ကြေငြာသည်။ ထို့နောက် အဆိုပါဝန်ဆောင်မှုပေးသူကို စုံစမ်းစစ်ဆေးမှုများကို ခွင့်ပြုသည်။ ChatGPT Web သည် `temporary-chat` ကြေငြာသည်။ စမ်းသပ်မှုတစ်ခုဖြင့် ၎င်း၏ယန္တရားတွင် ကြေငြာချက်တစ်ခုကို ချိတ်ထားပါ၊ ထို့ကြောင့် တောင်းဆိုချက်သည် အမှန်အတိုင်းဖြစ်စေသောကုဒ်ကို အသက်မကျော်နိုင်ပါ။
 
 ## Provider လိုက်ဖက်ညီမှု မက်ထရစ်
 
@@ -1071,11 +1055,11 @@ Bypass handler (`open-sse/utils/bypassHandler.ts`) သည် Claude CLI မှ�
 - startup တွင် SQLite schema migration များနှင့် အလိုအလျောက် upgrade hook များ
 - legacy JSON → SQLite migration နှင့် ကိုက်ညီမှုရှိသော လမ်းကြောင်း
 
-## 6) SSRF / Outbound URL ကာကွယ်မှု
+## 6) SSRF / Outbound URL Guard
 
-- `src/shared/network/outboundUrlGuard.ts` သည် provider executor များထံ မရောက်ရှိမီ private/loopback/link-local target URL အားလုံးကို ပိတ်ဆို့သည်
-- Provider model ရှာဖွေမှုနှင့် validation route များသည် outbound request တစ်ခုစီမတိုင်မီ guard ကို အသုံးပြုသည့် `src/shared/network/safeOutboundFetch.ts` ကို အသုံးပြုသည်
-- Guard error များကို HTTP 422 နှင့်အတူ `URL_GUARD_BLOCKED` အဖြစ် ဖော်ပြပေးပြီး `providerAudit.ts` မှတစ်ဆင့် compliance audit trail တွင် မှတ်တမ်းတင်သည်
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) သည် `src/shared/network/outboundUrlGuard.ts` `BaseExecutor.execute()` မှတဆင့် ပေးပို့ထားသော ချတ်တောင်းဆိုမှုများကို အသုံးချပါသည်။ အများသူငှာသီးသန့်မုဒ်တွင် (ပုဂ္ဂလိကအလံကိုပိတ်ခြင်းဖြင့်`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` ) ၎င်းသည် သီးသန့်နှင့် loopback host များနှင့် 169.254.0.0/16 ပိတ်ဆို့သည်။ အခြားမုဒ်တိုင်းတွင် ၎င်းသည် cloud-metadata host များကိုပိတ်ဆို့သည်။ ၎င်းသည် DNS ရှာဖွေမှုမပြုလုပ်မီတွင် ရေးထားသည့်အတိုင်း hostname သို့မဟုတ် IP ပကတိအတိုင်း စစ်ဆေးသည်။ Built-in ပြည်တွင်းဝန်ဆောင်မှုပေးသူများသည် ၎င်းကို ကျော်သွားကြသည်။
+- ဝန်ဆောင်မှုပေးသူ၏ မော်ဒယ်ရှာဖွေတွေ့ရှိမှုနှင့် တရားဝင်လမ်းကြောင်းများသည် အပြင်ထွက်တောင်းဆိုမှုတိုင်းအတွက် အစောင့်အကြပ်ကို အသုံးပြုသည့် `src/shared/network/safeOutboundFetch.ts` အသုံးပြုသည်။
+- HTTP 503 (`getSafeOutboundFetchErrorStatus`; မော်ဒယ်-ရှာဖွေတွေ့ရှိမှုလမ်းကြောင်း 400) ဖြင့် `URL_GUARD_BLOCKED` ကဲ့သို့ အမှားအယွင်းများ ပေါ်လွင်နေပြီး တရားဝင်စစ်ဆေးနေစဉ်အတွင်း စစ်မှန်သော SSRF ပိတ်ဆို့မှုများကို `provider.validation.ssrf_blocked` ဖြစ်ရပ်များအဖြစ် စာရင်းစစ်လမ်းကြောင်းသို့ မှတ်တမ်းတင်ထားသည်။
 
 ## စောင့်ကြည့်နိုင်မှုနှင့် လုပ်ငန်းလည်ပတ်ရေး Signal များ
 

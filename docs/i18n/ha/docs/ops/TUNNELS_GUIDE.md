@@ -5,18 +5,14 @@
 ---
 
 > **Tushen gaskiya:** `src/lib/{cloudflaredTunnel,ngrokTunnel,tailscaleTunnel}.ts`, `src/app/api/tunnels/`
-> **Sabuntawa na ƙarshe:** 2026-06-28 — v3.8.40
 
-OmniRoute na iya buɗe sabar gida (`http://localhost:20128`) ga intanet na
-jama'a ta hanyoyin tunnel guda uku. Wannan yana da amfani wajen:
+OmniRoute na iya bijirar da uwar garken gida (`http://localhost:20128`) zuwa intanet na jama'a ta hanyoyin baya uku. Wannan yana da amfani ga:
 
-- Karɓar OAuth callbacks daga masu samar da cloud (Antigravity, Gemini, Cursor) waɗanda ke buƙatar
-  redirect URL da jama'a za su iya isa gare shi.
-- Raba instance ɗin gida tare da abokan aiki ba tare da tura VM ba.
-- Gwaji ta wayar hannu, daga nesa, ko tsakanin hanyoyin sadarwa daban-daban.
+- sake kiran kiran OAuth daga masu samar da gajimare (Antigravity, Gemini, Cursor) waɗanda ke buƙatar jujjuyawar da za a iya kaiwa ga jama'a URL.
+- Raba misali na gida tare da abokan aiki ba tare da tura VM.
+- Gwajin wayar hannu, nesa, ko giciye.
 
-Ana sarrafa dukkan backends ukun a cikin process ɗin — OmniRoute yana fara/tsayar da binary
-ko SDK daga dashboard ko REST API. Ba a buƙatar saitin reverse-proxy ko systemd.
+Ana sarrafa duk abubuwan baya guda uku a cikin tsari — OmniRoute starts/stops binary na asali ko SDK daga dashboard ko REST API. Babu wakili na baya ko saitin tsarin da ake buƙata.
 
 ## Taƙaitaccen bayani kan backends
 
@@ -128,47 +124,46 @@ Ko ta dashboard: **Settings → Tunnels → Cloudflare**.
 
 ## 2. ngrok
 
-`src/lib/ngrokTunnel.ts` yana amfani da **`@ngrok/ngrok` SDK** (a cikin tsari ɗaya, ba tare da ƙaramin tsari na CLI ba). Ana shigo da native module ɗin ne a hankali lokacin fara amfani da shi, domin manhajar kada ta samu matsala yayin farawa a dandamalin da ba su da binaries da aka riga aka gina.
+`src/lib/ngrokTunnel.ts` yana amfani da**`@ngrok/ngrok` SDK** (a cikin tsari, babu tsarin aiki na CLI ). Ana shigo da ƙirar ɗan ƙasa a kasala a farkon farawa don haka dandamali ba tare da binaries da aka riga aka gina ba ba sa karya ƙa'idar a taya.
 
-### Abubuwan da ake buƙata
+### Abubuwan da ake bukata
 
 1. Yi rajista a <https://ngrok.com>.
-2. Kwafi authtoken ɗinka daga dashboard na ngrok.
-3. Samar da shi ta ɗaya daga cikin waɗannan hanyoyin:
+2. Kwafi authtoken naku daga dashboard ɗin ngrok.
+3. Bayar da shi ko dai ta hanyar:
    - `.env`: `NGROK_AUTHTOKEN=<token>`, ko
-   - Dashboard: **Settings → Tunnels → ngrok**, ko
-   - Jikin REST (amfani sau ɗaya): `{"action":"enable","authToken":"<token>"}`.
+   - Dashboard:** Saitunan → Tunnels → ngrok** , ko
+   - Jikin REST (harbi ɗaya): `{"action":"enable","authToken":"<token>"}`, karɓa kawai daga wannan na'ura ko cibiyar sadarwar gida (loopback ko LAN masu zaman kansu, ba ta hanyar wakili na baya ba). Dashboard mai nisa yana ba da damar rami tare da `NGROK_AUTHTOKEN` na uwar garken.
 
-Idan ba a saita ko ɗaya ba, matsayin zai dawo da `phase: "needs_auth"`.
+Idan ba a daidaita ba, matsayi zai dawo `phase: "needs_auth"`.
 
-### Kunna / kashe ta REST
+### Kunna / musaki ta hanyar REST
 
 ```bash
-# Kunna (yana amfani da NGROK_AUTHTOKEN daga env)
+# Enable (uses NGROK_AUTHTOKEN from env)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable"}'
 
-# Kunna tare da token a ciki kai tsaye
+# Enable with inline token (this machine or its LAN only; a remote caller gets 403)
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"enable","authToken":"2abc..."}'
 
-# Matsayi
+# Status
 curl http://localhost:20128/api/tunnels/ngrok \
   -H "Cookie: auth_token=..."
 
-# Kashe
+# Disable
 curl -X POST http://localhost:20128/api/tunnels/ngrok \
   -H "Content-Type: application/json" \
   -H "Cookie: auth_token=..." \
   -d '{"action":"disable"}'
 ```
 
-Amsar tana ƙunshe da `publicUrl` da aka ware (misali,
-`https://abcd-1234.ngrok-free.app`). Dole ne a saita domains na musamman, yankuna, da ƙa’idojin manufofi a dashboard na ngrok — OmniRoute da kansa yana tura local target URL kawai zuwa SDK.
+Amsar ta ƙunshi `publicUrl` da aka sanya (misali `https://abcd-1234.ngrok-free.app`). Dole ne a saita yankuna na al'ada, yankuna, da ka'idojin manufofi a cikin ngrok dashboard — OmniRoute kanta kawai tana tura URL na gida zuwa SDK.
 
 ## 3. Tailscale Funnel
 
@@ -219,24 +214,25 @@ Idan ba a kunna Funnel a admin console ba, amsar za ta ƙunshi `funnelNotEnabled
 | --------------- | -------------------------------- |
 | `TAILSCALE_BIN` | Sauya binary path na `tailscale` |
 
-## Taƙaitaccen bayani kan endpoint
+## Ƙarshen Ƙarshe
 
-| Endpoint                              | Hanya  | Body                                | Tantancewa |
-| ------------------------------------- | ------ | ----------------------------------- | ---------- |
-| `/api/tunnels/cloudflared`            | `GET`  | —                                   | gudanarwa  |
-| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | gudanarwa  |
-| `/api/tunnels/ngrok`                  | `GET`  | —                                   | gudanarwa  |
-| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | gudanarwa  |
-| `/api/tunnels/tailscale`              | `GET`  | —                                   | gudanarwa  |
-| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | gudanarwa  |
-| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | gudanarwa  |
-| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | gudanarwa  |
-| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | gudanarwa  |
-| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | gudanarwa  |
-| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | gudanarwa  |
+| Ƙarshen Ƙarshe                        | Hanya  | Jiki                                | Gaskiya   |
+| ------------------------------------- | ------ | ----------------------------------- | --------- |
+| `/api/tunnels/cloudflared`            | `GET`  | —                                   | gudanarwa |
+| `/api/tunnels/cloudflared`            | `POST` | `{action: "enable" \| "disable"}`   | gudanarwa |
+| `/api/tunnels/ngrok`                  | `GET`  | —                                   | gudanarwa |
+| `/api/tunnels/ngrok`                  | `POST` | `{action, authToken?}`              | gudanarwa |
+| `/api/tunnels/tailscale`              | `GET`  | —                                   | gudanarwa |
+| `/api/tunnels/tailscale/check`        | `GET`  | —                                   | gudanarwa |
+| `/api/tunnels/tailscale/install`      | `POST` | `{sudoPassword?}` (SSE)             | gudanarwa |
+| `/api/tunnels/tailscale/start-daemon` | `POST` | `{sudoPassword?}`                   | gudanarwa |
+| `/api/tunnels/tailscale/login`        | `POST` | `{hostname?}`                       | gudanarwa |
+| `/api/tunnels/tailscale/enable`       | `POST` | `{sudoPassword?, hostname?, port?}` | gudanarwa |
+| `/api/tunnels/tailscale/disable`      | `POST` | `{sudoPassword?}`                   | gudanarwa |
 
-Babu endpoint na tsakiya `/api/settings/tunnels` — kowane backend yana aiki ne
-da kansa.
+Babu tsakiyar `/api/settings/tunnels` ƙarshen — kowane madaidaicin baya mai zaman kansa.
+
+ngrok `POST` yana karɓar `authToken` a cikin jiki kawai daga madauki ko LAN na sirri; mai kira mai nisa yana samun `403` kuma yana ba da damar rami tare da `NGROK_AUTHTOKEN` na uwar garken.
 
 ## Abubuwan la'akari game da callback na OAuth
 
@@ -275,39 +271,29 @@ Don sa ido ta hanyar shirye-shirye, yi polling na endpoints na `GET` na kowane
 backend. An yarda a tafiyar da backend fiye da ɗaya a lokaci guda; OmniRoute zai
 bibiyi kowannensu da kansa.
 
-## Warware matsaloli
+## Shirya matsala
 
-### "Ba a sami binary na cloudflared ba"
+### "Ba a sami binary Cloudflared"
 
-OmniRoute yana ƙoƙarin girka shi kai tsaye lokacin amfani na farko. Idan an hana
-girkawar (ƙuntatacciyar hanyar sadarwa, babu damar shiga GitHub), sauke
-`cloudflared` da hannu daga
-<https://github.com/cloudflare/cloudflared/releases> sannan saita
+OmniRoute yayi ƙoƙarin shigarwa ta atomatik akan amfani da farko. Idan an katange shigarwar (Ƙuntataccen cibiyar sadarwa, babu damar GitHub ), zazzage `cloudflared` da hannu daga
+<https://github.com/cloudflare/cloudflared/releases> and set
 `CLOUDFLARED_BIN=/path/to/cloudflared`.
 
-### "ngrok: ana buƙatar authtoken"
+### "ngrok: authtoken bukata"
 
-`phase: "needs_auth"` yana nufin ba a sami authtoken ba. Saita `NGROK_AUTHTOKEN` a
-cikin `.env`, daidaita shi ta dashboard, ko aika `authToken` a cikin body na POST
-na enable.
+`phase: "needs_auth"` yana nufin ba a sami ma'ana ba. Saita `NGROK_AUTHTOKEN` a cikin `.env`, saita shi ta hanyar dashboard, ko, daga wannan injin ko cibiyar sadarwar gida, wuce `authToken` a cikin jikin POST mai kunnawa.
 
-### "tailscale: ba a kunna funnel ba"
+### "tailscale: mazurari ba a kunna"
 
-Lokacin da amsar enable ta ƙunshi `funnelNotEnabled: true`, an kashe Funnel
-ga tailnet ɗinka. Buɗe `enableUrl` da aka mayar (ko shafin fasalin admin console)
-sannan kunna Funnel.
+Lokacin da kunna amsa ya haɗa da `funnelNotEnabled: true`, Funnel ba a kashe don tailnet ɗin ku. Bude `enableUrl` da aka dawo (ko shafin fasalin wasan bidiyo) kuma kunna Funnel.
 
-### Canje-canjen URL na tunnel suna lalata OAuth
+### Tunnel URL yana canza karya OAuth
 
-Yi amfani da ngrok mai domain da aka tanada ko Tailscale Funnel (dukansu suna da
-kwanciyar hankali ga kowane node). Cloudflare Quick Tunnels na wucin gadi ne bisa
-ƙira kuma ba a ba da shawarar amfani da su don callbacks na OAuth na dogon lokaci
-ba.
+Yi amfani da ngrok tare da keɓaɓɓen yanki ko Tailscale Funnel (dukansu barga kowane kumburi). Tunnels na sauri Cloudflare suna da ƙima ta ƙira kuma ba a ba da shawarar don sake kiran OAuth na tsawon rai ba.
 
-### An hana izini a Linux/macOS don Tailscale
+### An ƙi izini akan Linux/macOS don Tailscale
 
-`talescaled` yana buƙatar root. Bayar da `sudoPassword` ga endpoint na POST da ya
-dace, ko ka gudanar da daemon da kanka (`sudo systemctl start tailscaled`).
+`tailscaled` na bukatar tushe. Bayar da `sudoPassword` zuwa ƙarshen POST mai dacewa, ko gudanar da daemon da kanku (`sudo systemctl start tailscaled`).
 
 ## Duba kuma
 

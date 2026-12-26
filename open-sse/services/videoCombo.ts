@@ -15,15 +15,22 @@
  * combo targets may be prompt-optional I2V models), so it is treated as a
  * retryable skip rather than a terminal failure.
  */
+import type { PrepareFalInput } from "../handlers/fal/compatibility.ts";
 import { getComboByName, getCombos } from "@/lib/db/combos";
 import { resolveComboTargets } from "@omniroute/open-sse/services/combo.ts";
 import { getVideoProvider } from "@omniroute/open-sse/config/videoRegistry.ts";
+import type { VideoMediaSink } from "@omniroute/open-sse/handlers/videoGeneration/job.ts";
 import { resolveVideoCredentialProvider } from "@omniroute/open-sse/handlers/videoGeneration/googleFlow.ts";
 import {
   getProviderCredentialsWithQuotaPreflight,
   clearRecoveredProviderState,
 } from "@/sse/services/auth";
 import { isAllRateLimitedCredentials } from "@/app/api/v1/_shared/rateLimit";
+import {
+  isKeyScopeBlockedCredentials,
+  scopeComboTargetsForKey,
+  type ComboKeyScope,
+} from "@omniroute/open-sse/services/comboKeyScope.ts";
 import { handleVideoGeneration } from "@omniroute/open-sse/handlers/videoGeneration.ts";
 import {
   isMediaGenerationFailure,
@@ -41,44 +48,78 @@ import { toJsonErrorPayload } from "@/shared/utils/upstreamError";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import * as logger from "@/sse/utils/logger";
+import { projectComboForEndpoint } from "./combo/endpointCapabilities.ts";
+import { orderCapabilityTargets } from "./combo/capabilityTargetOrder.ts";
 
 /**
  * Execute a full combo strategy for a video generation request.
  */
-export async function executeVideoCombo(
-  comboName: string,
-  body: Record<string, unknown>,
-  auth: {
-    request: Request;
-    policy: { apiKeyInfo?: { id?: string; name?: string } | null };
-  },
-  startTime: number,
-  log: typeof logger
-): Promise<Response> {
+/** Resolve targets once and keep only the ones a video provider can serve. */
+async function resolveVideoCapableTargets(targets: Array<{ modelStr?: string; weight?: number }>) {
+  const videoTargets: Array<{ modelStr: string; weight?: number; resolved: VideoModelTarget }> = [];
+  for (const t of targets) {
+    if (!t.modelStr) continue;
+    const resolved = await resolveVideoModelTarget(t.modelStr);
+    if (resolved.provider) {
+      videoTargets.push({ modelStr: t.modelStr, weight: t.weight, resolved });
+    }
+  }
+  return videoTargets;
+}
+
+/** Load a combo, project it onto video generation and apply the caller key's scope. */
+async function loadScopedVideoComboTargets(comboName: string, keyScope?: ComboKeyScope) {
   const combo = await getComboByName(comboName);
   if (!combo) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, `Combo not found: ${comboName}`);
   }
 
   const allCombos = await getCombos();
-  const targets = resolveComboTargets(combo as never, allCombos as never);
-  if (!targets || targets.length === 0) {
+  const projected = projectComboForEndpoint(combo as never, allCombos as never, "videos");
+  const resolvedTargets = resolveComboTargets(
+    projected.combo as never,
+    projected.allCombos as never
+  );
+  if (!resolvedTargets || resolvedTargets.length === 0) {
     return errorResponse(HTTP_STATUS.BAD_REQUEST, `Combo "${comboName}" has no usable targets`);
   }
+  const scoped = await scopeComboTargetsForKey(resolvedTargets, keyScope, comboName);
+  if (scoped.rejection) return scoped.rejection;
+  return { projected, targets: scoped.targets, allowedConnections: scoped.allowedConnections };
+}
+
+export async function executeVideoCombo(
+  comboName: string,
+  body: Record<string, unknown>,
+  auth: {
+    prepareFalInput?: PrepareFalInput | null;
+    generateVideo?: typeof handleVideoGeneration;
+    request: Request;
+    policy: { apiKeyInfo?: { id?: string; name?: string } | null };
+    /** GHSA-3w2r: the caller key's scope; omitted = unrestricted (unchanged). */
+    keyScope?: ComboKeyScope;
+    /** #16372 — stores auth-gated job results; built by the route (owner + public origin). */
+    mediaSink?: VideoMediaSink;
+  },
+  startTime: number,
+  log: typeof logger
+): Promise<Response> {
+  // Every target gets the client's signal, so a disconnect stops each
+  // target's local polling exactly like the single-provider route.
+  const { generateVideo = handleVideoGeneration } = auth;
+  const signal = auth.request.signal;
+  if (signal.aborted) return errorResponse(499, "Request aborted");
+
+  const prepared = await loadScopedVideoComboTargets(comboName, auth.keyScope);
+  if (prepared instanceof Response) return prepared;
+  const { projected, targets, allowedConnections } = prepared;
 
   // Resolve every target once — built-in registry first, then custom
   // OpenAI-compatible provider nodes tagged with the "videos" endpoint —
   // and filter to video-capable ones. Resolving up front (rather than in the
   // execution loop below) lets prompt validation run against the real
   // expanded target set instead of the unresolved combo name.
-  const videoTargets: Array<{ modelStr: string; resolved: VideoModelTarget }> = [];
-  for (const t of targets) {
-    if (!t.modelStr) continue;
-    const resolved = await resolveVideoModelTarget(t.modelStr);
-    if (resolved.provider) {
-      videoTargets.push({ modelStr: t.modelStr, resolved });
-    }
-  }
+  const videoTargets = await resolveVideoCapableTargets(targets);
 
   if (videoTargets.length === 0) {
     return errorResponse(
@@ -113,6 +154,7 @@ export async function executeVideoCombo(
 
   const runTarget = async (modelStr: string, resolved: VideoModelTarget): Promise<void> => {
     try {
+      if (signal.aborted) return;
       const { provider: targetProvider, model: targetModel, isCustomModel } = resolved;
       if (!targetProvider) {
         lastError = { status: 400, error: `Invalid video model: ${modelStr}` };
@@ -140,7 +182,11 @@ export async function executeVideoCombo(
       if (providerConfig && providerConfig.authType !== "none") {
         try {
           credentials = await getProviderCredentialsWithQuotaPreflight(
-            resolveVideoCredentialProvider(targetProvider)
+            resolveVideoCredentialProvider(targetProvider),
+            null,
+            allowedConnections,
+            null,
+            { serviceKind: "video" }
           );
         } catch {
           lastError = { status: 502, error: `Failed to resolve credentials for ${targetProvider}` };
@@ -157,6 +203,15 @@ export async function executeVideoCombo(
           return;
         }
 
+        if (isKeyScopeBlockedCredentials(credentials)) {
+          lastError = {
+            status: 403,
+            error: `[${targetProvider}] No connection allowed for this API key`,
+          };
+          fallbackCount += 1;
+          return;
+        }
+
         if (isAllRateLimitedCredentials(credentials)) {
           lastError = { status: 429, error: `[${targetProvider}] All accounts rate limited` };
           fallbackCount += 1;
@@ -167,8 +222,9 @@ export async function executeVideoCombo(
           credentials = await getProviderCredentialsWithQuotaPreflight(
             targetProvider,
             null,
-            null,
-            targetModel
+            allowedConnections,
+            targetModel,
+            { serviceKind: "video" }
           );
         } catch {
           lastError = { status: 502, error: `Failed to resolve credentials for ${targetProvider}` };
@@ -185,19 +241,46 @@ export async function executeVideoCombo(
           return;
         }
 
+        if (isKeyScopeBlockedCredentials(credentials)) {
+          lastError = {
+            status: 403,
+            error: `[${targetProvider}] No connection allowed for this API key`,
+          };
+          fallbackCount += 1;
+          return;
+        }
+
         if (isAllRateLimitedCredentials(credentials)) {
           lastError = { status: 429, error: `[${targetProvider}] All accounts rate limited` };
           fallbackCount += 1;
           return;
         }
       } else if (providerConfig?.authType === "none") {
-        credentials = await resolveLocalOverrideCredentials(targetProvider);
+        const local = await resolveLocalOverrideCredentials(
+          targetProvider,
+          allowedConnections,
+          "video"
+        );
+        if (local.rejection) {
+          lastError = {
+            status: local.rejection.status,
+            error: `[${targetProvider}] No connection allowed for this API key`,
+          };
+          fallbackCount += 1;
+          return;
+        }
+        credentials = local.credentials;
       }
 
-      const result: MediaGenerationResultLike = await handleVideoGeneration({
+      const result: MediaGenerationResultLike = await generateVideo({
+        prepareFalInput: auth.prepareFalInput,
         body: { ...body, model: modelStr },
         credentials,
         log,
+        // Route-injected sink, so a job-preset result is servable exactly like the
+        // fal targets' public URLs (#16372).
+        mediaSink: auth.mediaSink,
+        signal,
         ...(isCustomModel && { resolvedProvider: targetProvider }),
       });
 
@@ -249,8 +332,22 @@ export async function executeVideoCombo(
   let selectedResult: MediaGenerationResultLike | null = null;
   let selectedFallbackCount = 0;
 
-  const tasks = videoTargets.map(({ modelStr, resolved }) => runTarget(modelStr, resolved));
-  await Promise.race([firstSuccess, Promise.allSettled(tasks)]);
+  const strategy = projected.combo.strategy || "priority";
+  const orderedTargets = orderCapabilityTargets({
+    comboName,
+    endpoint: "videos",
+    strategy,
+    targets: videoTargets,
+  });
+  if (strategy === "priority") {
+    const tasks = orderedTargets.map(({ modelStr, resolved }) => runTarget(modelStr, resolved));
+    await Promise.race([firstSuccess, Promise.allSettled(tasks)]);
+  } else {
+    for (const { modelStr, resolved } of orderedTargets) {
+      await runTarget(modelStr, resolved);
+      if (selectedResult) break;
+    }
+  }
 
   if (selectedResult) {
     return successfulMediaGenerationResponse({
@@ -260,15 +357,25 @@ export async function executeVideoCombo(
       model: selectedModel,
       startTime,
       duration: body.duration,
-      strategy: "priority",
+      strategy,
       fallbackAttempts: selectedFallbackCount,
+      apiKeyId: auth.policy?.apiKeyInfo?.id,
     });
   }
 
-  // All targets failed — prefer the terminal (400/401/403) error when one
-  // exists; it is the actionable misconfiguration signal. Fall back to the
-  // last failure otherwise.
-  const reportedError = terminalError ?? lastError;
+  return allVideoTargetsFailedResponse(signal, terminalError ?? lastError);
+}
+
+/**
+ * The combo response once no target succeeded: 499 when the client disconnected,
+ * otherwise the terminal (400/401/403) error when one exists — the actionable
+ * misconfiguration signal — falling back to the last failure.
+ */
+function allVideoTargetsFailedResponse(
+  signal: AbortSignal,
+  reportedError: { status: number; error: string } | null
+): Response {
+  if (signal.aborted) return errorResponse(499, "Request aborted");
   const errorPayload = toJsonErrorPayload(
     reportedError?.error || "All combo targets failed",
     "Video combo targets all failed"

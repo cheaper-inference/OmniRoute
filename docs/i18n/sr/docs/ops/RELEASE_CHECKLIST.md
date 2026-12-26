@@ -4,408 +4,459 @@
 
 ---
 
-> **Последње ажурирање:** 2026-08-28 — v3.8.51
-> Поједностављен ток издавања који користи вештине алатке Claude Code за аутоматизацију.
+> Поједностављени ток издања који користи Claude Цоде вештине за аутоматизацију.
 >
-> **Одржавајте ред/грану исправним између издања:** погледајте [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (породица `/green-prs` + `npm run check:release-green` + `/babysit` + ноћно покретање). Периодично
-> покретање овога — а нарочито **пре** ове контролне листе — обезбеђује да PR за издање од почетка буде исправан.
+> **Нека queue/branch буде зелена између издања:** види [RELEASE_GREEN.мд](./RELEASE_GREEN.md) (`/green-prs` породица + `npm run check:release-green` + `/babysit` + нигхтли). Покретање овог периодично — и посебно** пре** ова контролна листа — чини издање PR зелено.
 
-## TL;DR
+## Укратко
 
 ```bash
-# 1. Повећајте верзију + генеришите CHANGELOG (skill)
+# 1. Повећајте верзију + генеришите CHANGELOG (вештина)
 /version-bump-cc patch    # или minor/major
 
-# 2. Локално покрените quality gate
-npm run check              # lint + testovi
-npm run test:coverage      # потпуни coverage gate (60/60/60/60)
+# 2. Локално покрените проверу квалитета
+npm run check              # lint + тестови
+npm run test:coverage      # пуна провера покривености (60/60/60/60)
 
-# 3. Build & smoke
+# 3. Изградња и основна провера
 npm run build
-npm run test:e2e           # опционо, али препоручено
+npm run test:e2e           # опционално, али препоручено
 
-# 4. Генеришите release (skill)
+# 4. Генеришите издање (вештина)
 /generate-release-cc
 
-# 5. Deploy (skill)
+# 5. Примените издање (вештина)
 /deploy-vps-both-cc        # или akamai-cc / local-cc
 
-# 6. Snimite dokaze o izdanju (skill)
+# 6. Прикупите доказе о издању (вештина)
 /capture-release-evidences-cc
 ```
 
-## npm Trusted Publishing (подразумевано од v3.8.51) — staged на захтев, direct као резервни план
+## нпм Трустед Публисхинг (подразумевано од в3.8.51) — постављено на захтев, директно као резервни
 
-`npm-publish.yml` подразумевано објављује путем **npm Trusted Publishing (OIDC)**: посао
-`stage-npm` (github-hosted) размењује GitHub-ов id-token за краткотрајну npm
-акредитацију за то извршавање — нема дуготрајног npm token-а у repository secrets, нема 2FA упита, provenance је прикачен.
-То је начин да се заобиђу npm санкције сада када се токени који заобилазе 2FA повлаче;
-то враћа потпуно аутоматски ток који је овај пројекат имао до v3.8.48, задржавајући
-WS1.3 гаранцију (компромитован token сам не може да објави — token не постоји).
+`npm-publish.yml` објављује кроз** нпм Трустед Публисхинг (OIDC)** подразумевано: `stage-npm` посао (хостован на гитхуб-у) размењује GitHub-ов ид-токен за краткотрајне нпм акредитиве за то покретање — нема дуготрајног нпм токена у тајнама спремишта, нема 2ФА промпт, приложено порекло. То је заобилажење нпм санкција сада када се токени који прескачу 2ФА повлаче; враћа потпуно аутоматски ток који је пројекат имао до в3.8.48 уз задржавање WS1.3 гаранције (процурели токен не може да објави сам — нема токена).
 
-**Једнократно подешавање (owner):** npmjs.com → пакет `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(environment: none). Док то не постоји, аутоматски корак не успева са `ENEEDAUTH`:
-поново покрените dispatch са `publish_mode=staged` (испод) или `direct`.
+**Једнократно подешавање (власник):** нпмјс.цом → пакет `omniroute` → Подешавања → _Трустед Публисхер_ → GitHub: власник `diegosouzapw`, репо `OmniRoute`, ток посла `npm-publish.yml` (окружење: нема). Док то не постоји, аутоматски корак не успе са `ENEEDAUTH`: поново отпреми са `publish_mode=staged` (испод) или `direct`.
 
-### Staged објављивање (на захтев — `publish_mode=staged`)
+Пошаљите `npm-publish.yml` на реф кандидата са `dry_run=true` да потврдите његову архивску датотеку и инсталирате матрицу без објављивања. Резиме покретања бележи SHA-256.
 
-npm-publish workflow више не објављује директно: он бутује (boot) упакован tarball
-(`check:pack-boot`) и затим покреће `npm stage publish` — тачни бајтови се паркирају на
-registry-у, **нису инсталабилни** до одобрења owner-а. Хумана 2FA капија је премештена
-на ПОСЛЕ доказа, а не пре њега.
+### Постепено објављивање (на захтев — `publish_mode=staged`)
 
-**Ток за owner-а након што workflow постане зелен:**
+Радни ток нпм-публисх се више не објављује директно: покреће упаковани тарбалл (`check:pack-boot`), а затим покреће `npm stage publish` — тачни бајтови су паркирани у регистру,** није могуће инсталирати** док власник не одобри. Људска 2ФА капија се померила на AFTER доказ, а не пре њега.
 
-1. `npm stage list omniroute` — пронаћи stage id (такође исписан у сажетку workflow-а).
-2. Верификовати staged бајтове (препоручено): `npm stage download <id>`, затим инсталирати
-   преузети tarball у temp prefix и bootovati га (`npm run check:pack-boot` аутоматизује
-   исти pack→install→boot verdikt у CI).
-3. `npm stage approve <id>` — 2FA упит JESTE публиковање. `npm stage reject <id>` одбацује.
-4. Post-publish net: post-publish верификатор (WS1.4 из v3.8.49 плана) инсталира
-   објавлену верзију из јавног registry-а у чист container и bootuje је.
+**Ток власника након што ток посла постане зелен:**
 
-**Хитан резервни план (emergency fallback):** `workflow_dispatch` са `publish_mode=direct` враћа
-legacy тренутно `npm publish` (користити само ако staging сам показује проблеме; записати разлог).
+1. `npm stage list omniroute` — пронађите ИД фазе (такође одштампан у резимеу тока посла).
+2. Проверите постављене бајтове (препоручено): `npm stage download <id>`, затим инсталирајте преузети тарбалл у привремени префикс и покрените га (`npm run check:pack-boot` аутоматизује исти пакет → инсталл → пресуда покретања у CI).
+3. `npm stage approve <id>` — 2ФА промпт IS објави. `npm stage reject <id>` одбацује.
+4. Мрежа након објављивања: верификатор након објављивања (WS1.4 плана в3.8.49) инсталира објављену верзију из јавног регистра у чист контејнер и покреће је.
 
-**Једнократно ојачавање (owner, npmjs.com):** конфигурисати Trusted Publisher за
-`omniroute` у stage-only режиму тако да компромитован дуготрајан token не може директно
-да изврши `npm publish` ниоткуда — CI може само да stage-ује; само owner-ова 2FA ослобађа издавање.
+**Хитан резервни случај:** `workflow_dispatch` са `publish_mode=direct` враћа застарели тренутни `npm publish` (користите само ако се сама инсценација не понаша лоше; забележите зашто).
 
-**Playbook за оштећен артефакт (непромењен):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`
-као подразумевани рефлекс (минути, реверзибилно); `npm unpublish` само унутар 72h/no-dependents
-прозора и никад као први потез. Docker: никада не преписивати version tag — rollback значи
-поново усмеравање `latest` на последњи добар digest.
+**Једнократно учвршћивање (власник, нпмјс.цом):** конфигуришите Трустед Публисхер за `omniroute` у режиму само фазе тако да процурели дуговечни токен не може `npm publish` директно са било ког места — CI може само да постави; само власничка 2ФА издања.
 
-**Docker Hub `latest` (обавезно код сваког стабилног SemVer објављивања):**
-`docker-publish` workflow мора да таг-ује **и** `X.Y.Z` **и**, када
-`should-promote-latest.sh` потврди да је ово највиши стабилни SemVer, `:latest`
-са **истим digest-ом**. Након посла: Hub `latest` digest се поклапа са новим
-SemVer digest-ом и `last_updated` је ажуриран. Не остављати `:latest` на старијем
-build-у док release notes говоре о исправкама које постоје само на git-у. Compose
-quickstarts користе `:latest`; GitOps треба да настави да pinuje `X.Y.Z`. Видети
-[Docker release channels](../guides/DOCKER_GUIDE.md#release-channels) и #10317.
+**Приручник са поломљеним артефактом (непромењено):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` као подразумевани рефлекс (минути, реверзибилни); `npm unpublish` само унутар 72h/no-dependents прозора и никада као први потез. Docker: никад не преписивај ознаку верзије — враћање је поново усмеравање `latest` на последњи добар сажетак.
 
-## Hotfix brza traka (oznaka `hotfix`)
+**Docker Хуб `latest` (потребно при сваком стабилном SemVer објављивању):** `docker-publish` радни ток мора означити** обоје** `X.Y.Z` и, када се `should-promote-latest.sh` слаже, ово је највиша стабилна SemVer, `:latest` са** исти дигест** . После посла: Хуб `latest` дигест је једнак новом SemVer дигест и `last_updated` је померен. Не остављајте `:latest` на старијој верзији док белешке о издању говоре о исправкама које постоје само на гит-у. Састављање брзих почетака користите `:latest`; GitOps треба да настави да закачи `X.Y.Z`. Погледајте [канале за издавање Docker](../guides/DOCKER_GUIDE.md#release-channels) и #10317.
 
-PR sa oznakom `hotfix` preskače tešku CI matricu (9-shard E2E, coverage ratchet,
-quality-gate, quality-extended) i zadržava brze gejtove sa visokim signalom: build, unit shard-ove, integraciju, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
-i tarball boot-smoke (`check:pack-boot`). Cilj: zeleno u ≤15min umesto ~33min.
+**Docker Хуб организационо складиште (`cheaperinference/omniroute`):** Docker Хуб не може да помера спремиште између простора имена, тако да `diegosouzapw/omniroute` чува своју историју повлачења и свако издање, а `mirror-org-dockerhub` посао `docker-publish` копира сваку објављену верзију (и `:latest` када се унапреди) из `ghcr.io/cheaper-inference/omniroute` у репозиторијум организације. Потребне су тајне `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; без њих посао остаје зелен са упозорењем „Docker Хуб орг огледало прескочено“ и други регистри се објављују нормално. Да бисте касније тамо објавили објављену верзију, покрените** Радње → Пресликавање Docker слике у Docker Хуб орг → Покрени ток посла** са `version=X.Y.Z` (и `promote_latest` за највишу стабилну верзију): копира постојеће слике, без реконструкције. Преглед Docker Хуб-а тог спремишта се поставља ручно: API који га уређује одбија токене за приступ организацији. Налепите садржај `deploy/dockerhub/README.md`, исте датотеке коју ток посла за објављивање шаље `diegosouzapw/omniroute`.
 
-**Politika ulaska — sve četiri obavezne (po uzoru na Chromium/VS Code/Node hitne trake):**
+Исти ток посла такође копира свако издање у застарели GHCR пакет `ghcr.io/diegosouzapw/omniroute` до 30.06.2027, тако да се инсталације које су и даље закачене за њега стално ажурирају; његов индекс носи опис "премештено у `ghcr.io/cheaper-inference/omniroute`". Потребна му је тајна `GHCR_LEGACY_TOKEN` (класични лични токен за приступ `diegosouzapw` са `write:packages`); без тога тај посао прескаче са упозорењем „Легаци GHCR миррор прескочен“.
 
-1. **Ozbiljnost**: produkcija je pokvarena — objavljeni artefakt se ruši na pokretanju / bezbednosna ispravka /
-   svi korisnici izdanja su pogođeni. "Važno" nije "pokvareno".
-2. **Autoritet**: samo vlasnik repozitorijuma dodaje oznaku `hotfix`. Oznaka JESTE
-   odobrenje — nikada nemojte sami sebi dodeljivati oznaku na kampanjskom PR-u.
-3. **Dokaz**: opis PR-a sadrži link na prethodni potpuno zeleni "heavy" pokretanje (skup koji bi
-   preskočeni poslovi ponovo validirali) plus sopstveni test ispravke koji je najpre neuspešan, a potom prolazi.
-4. **Obim**: samo cherry-pick — minimalna ispravka, bez refaktorisanja, bez propratnih izmena.
+### Слика кандидата за замрзнуто издање
 
-Preskočena površina coverage/ratchet ponovo se validira u sledećem potpunom pokretanju na
-release grani (continuous release-green) — traka preskače ČEKANJE, nikada validaciju.
-Diff-ovi koji sadrže samo testove (svi fajlovi pod `tests/`, nijedan pod `tests/e2e/`) automatski
-preskaču E2E matricu, bez potrebe za oznakom.
+`docker-publish` прескаче гурање на грану за ослобађање када престане да буде подразумевана грана. Пре означавања, покрените ручно**Docker слика кандидата** са `ref` постављеним на замрзнуту грану издања или потпуно урезивање SHA. Ток посла гради слику, димне тестове за пријаву и приступне кључеве, и подразумевано чува слику као 3-дневни артефакт без објављивања.
 
-## Detaljna kontrolna lista
+### DigitalOcean Маркетплаце имаге
 
-### Pre izdavanja
+Када ток посла достигне подразумевану грану, [радни ток слике DigitalOcean Маркетплаце-а](../../.github/workflows/digitalocean-marketplace.yml) може успешно да следи** Објавите у Docker Хуб-у** трчите за стабилну ознаку. Променљива спремишта `DO_MARKETPLACE_AUTO` подразумевано подразумева ручно слање само када није постављена или `off`. Користите `build` за снимак и HTTPS смоке тест или `submit` да такође пошаљете тестирани снимак на преглед. Аутоматско покретање прескочи верзије са постојећим снимком.
 
-- [ ] Svi PR-ovi usmereni na ovo izdanje su spojeni u `release/vX.Y.0`
-- [ ] Svi otvoreni Linear/issue stavke za ovu verziju su zatvorene ili prebačene na sledeći milestone
-- [ ] CI zeleno na `release/vX.Y.0` grani
-- [ ] Nema `TODO(release)` markera u kodu: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker bazna slika je ažurna (trenutno `node:24.15.0-trixie-slim`)
+Ручно пошаљите са верзијом издања за реконструкцију. Подразумевана `submit=false` гради и димне тестове; `submit=true` такође подноси. Оба покретача захтевају подударне сажетке за ознаку издања и `cheaperinference/omniroute:latest`. Погледајте [комплет слика](../../deploy/digitalocean/README.md) за акредитиве и верификацију листе.
 
-### Verzija i Changelog
+## Брза трака за хитне исправке (ознака `hotfix`)
 
-- [ ] Pokrenite `/version-bump-cc <patch|minor|major>` (Claude Code skill)
-  - Povećava verziju u `package.json`, `electron/package.json`
-  - Regeneriše `CHANGELOG.md` iz git commit-ova od poslednjeg taga
-  - Ažurira README.md bedževe
-- [ ] Ručno pregledajte CHANGELOG.md i po potrebi uredite commit poruke
-- [ ] Osigurajte da najnovija semver sekcija u `CHANGELOG.md` odgovara verziji u `package.json`
-- [ ] Zadržite `## [Unreleased]` kao prvu changelog sekciju za budući rad
-- [ ] Ažurirajte `docs/openapi.yaml` → `info.version` mora biti jednak verziji u `package.json`
+PR са ознаком `hotfix` прескаче обимну CI матрицу (E2E са 9 делова, праг покривености,
+quality-gate, quality-extended) и задржава брзе провере високог значаја: израду,
+делове јединичних тестова, интеграционе тестове, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
+и проверу покретања из tarball пакета (`check:pack-boot`). Циљ: успешно извршавање за ≤15 минута уместо за ~33 минута.
 
-### Kvalitet koda
+**Услови за улазак — сва четири су обавезна (по узору на Chromium/VS Code/Node траке за хитне случајеве):**
 
-- [ ] `npm run lint` — 0 greška (upozorenja su postojeća)
-- [ ] `npm run typecheck:core` — čisto
-- [ ] `npm run typecheck:noimplicit:core` — čisto (strogo)
-- [ ] `npm run check:cycles` — nema kružnih zavisnosti
-- [ ] `npm run check:any-budget:t11` — u okviru budžeta
-- [ ] `npm run check:route-validation:t06` — čisto
-- [ ] `npm run check:node-runtime` — podržani runtime prag ispunjen (`>=22.22.2 <23`, `>=24.0.0 <27`, prema `SUPPORTED_NODE_RANGE` u `src/shared/utils/nodeRuntimeSupport.ts`; usklađeno sa `engines` u `package.json`)
+1. **Озбиљност**: продукција не ради — објављени артефакт отказује при покретању /
+   безбедносна исправка / погођен је сваки корисник издања. „Важно“ не значи „не ради“.
+2. **Овлашћење**: само власник репозиторијума поставља ознаку `hotfix`. Ознака ЈЕ
+   одобрење — никада је немојте самостално постављати на PR кампање.
+3. **Докази**: опис PR-а садржи везу ка претходном потпуно успешном обимном извршавању (скупу тестова
+   који би прескочени послови поново проверили), као и тесту саме исправке који је прво био неуспешан, а затим успешан.
+4. **Обим**: искључиво cherry-pick — минимална исправка, без рефакторисања и успутних измена.
 
-### Testiranje
+Прескочене провере покривености и прагова поново се извршавају при следећем потпуном покретању на
+грани издања (континуирано успешно стање издања) — трака прескаче ЧЕКАЊЕ, никада валидацију.
+Измене које се односе само на тестове (све датотеке у `tests/`, ниједна у `tests/e2e/`) аутоматски прескачу E2E
+матрицу, без икакве ознаке.
 
-- [ ] `npm run test:unit` — prolazi
-- [ ] `npm run test:vitest` — prolazi (MCP server, autoCombo, cache)
-- [ ] `npm run test:coverage` — gejt 60/60/60/60 zadovoljen (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — prolazi (ako izmene dodiruju DB / handlere)
-- [ ] `npm run test:combo:matrix` — prolazi (matrica combo strategija: dokazuje da svih 19 javnih strategija rutiranja donose determinističke odluke o izboru; pokrenite kada dodirujete combo rutiranje, rešavanje strategija ili fallback logiku)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **opciono/ručno** (portovan real-upstream smoke test; preuzima read-only DB snapshot sa VPS `root@192.168.0.15`; pogađa realne provajdere, troši kredite; nikada se ne pokreće u CI; čisto se preskače bez gejta)
-- [ ] `npm run test:combo:live:vps` — **opciono/ručno** (Phase-3 VPS live smoke: 7 HTTP scenarija naspram live `.15` servera preko čistog Node ESM; zahteva `ssh root@192.168.0.15`; kreira/briše samo `__live_test__*` combo-e; pogađa realne provajdere; nikada se ne pokreće u CI)
-- [ ] `npm run test:e2e` — prolazi (UI izmene)
-- [ ] `npm run test:protocols:e2e` — prolazi (MCP/A2A izmene)
-- [ ] `npm run test:ecosystem` — prolazi
+## Детаљна контролна листа
 
-### Hook-ovi (validirano Husky-jem)
+### Пре-релеасе
 
-Husky hook-ovi se nalaze u `.husky/` i automatski se pokreću tokom git operacija.
+- [ ] Сви PRs циљани на ово издање су спојени у `release/vX.Y.0`
+- [ ] Све отворене Linear/issue ставке за ову верзију су затворене или пребачене на следећу прекретницу
+- [ ] CI зелена на `release/vX.Y.0` грани
+- [ ] Нема `TODO(release)` маркера у коду: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] Docker `runtime-os` основна слика је ажурирана (тренутно `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** brzi deterministički gejtovi — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktivirano 2026-06-13). Namerno isključuje `test:unit` (sporo; obuhvaćeno CI poslom `test-unit`).
-  - Pokrenite `npm run test:unit` ručno pre push-a release grana.
+### Верзија и дневник промена
 
-Ako hook ne uspe: ispravite osnovni problem, ne zaobilazite sa `--no-verify`.
+- [ ] Покрени `/version-bump-cc <patch|minor|major>` ( вештина Claude кода)
+  - Избочине `package.json`, `electron/package.json`
+  - Регенерише `CHANGELOG.md` из гит урезивања од последње ознаке
+  - Ажурира README.md значке
+- [ ] Ручно прегледајте CHANGELOG.md и по потреби очистите поруке урезивања
+- [ ] Уверите се да је најновији одељак семвер у `CHANGELOG.md` једнак `package.json` верзији
+- [ ] Задржите `## [Unreleased]` као прву секцију дневника промена за предстојећи рад
+- [ ] Ажурирање `docs/openapi.yaml` → `info.version` мора бити једнако `package.json` верзији
 
-### Conventional Commits
+### Квалитет кода
 
-Svi commit-ovi vezani za izdanje moraju pratiti format `type(scope): subject`.
+- [ ] `npm run lint` — 0 грешака (упозорења већ постоје)
+- [ ] `npm run typecheck:core` — чист
+- [ ] `npm run typecheck:noimplicit:core` — чист (строг)
+- [ ] `npm run check:cycles:ratchet` — унутар замрзнутог `metrics.cycles` плафона (голи `check:cycles` излази 1 у било ком циклусу, #15281)
+- [ ] `npm run check:any-budget:t11` — у оквиру буџета
+- [ ] `npm run check:route-validation:t06` — чист
+- [ ] `npm run check:node-runtime` — подржани рунтиме флоор мет (`>=22.22.2 <23`, `>=24.0.0 <27`, по `SUPPORTED_NODE_RANGE` у `src/shared/utils/nodeRuntimeSupport.ts`; усклађено са `package.json` `engines`)
 
-**Validni tipovi:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+### Тестирање
 
-**Validni opsezi (scope):** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+- [ ] `npm run test:unit` — пасс
+- [ ] `npm run test:vitest` — пасс (MCP сервер, autoCombo, кеш)
+- [ ] `npm run test:coverage` — капија 60/60/60/60 задовољна (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — пасс (ако промене додирују DB / руковаоце)
+- [ ] `npm run test:combo:matrix` — пасс (матрица комбиноване стратегије: детерминистички доказује одлуке о избору свих 22 јавне стратегије рутирања; покреће се када се додирне комбиновано рутирање, резолуција стратегије или резервна логика)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (затворени прави узводни дим; извори DB снимак само за читање из VPS `root@192.168.0.15`; погађа стварне провајдере, кошта кредите; никада не ради у CI; чисто прескаче без капије)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS ливе дим: 7 HTTP сценарија против живог `.15` сервера преко обичног чвора ESM; захтева `ssh root@192.168.0.15`; creates/deletes само `__live_test__*` комбинације; погађа праве добављаче; никада не ради у CI)
+- [ ] `npm run test:e2e` — пасс (UI промене)
+- [ ] `npm run test:protocols:e2e` — пасс (MCP/A2A промене)
+- [ ] `npm run test:ecosystem` — пасс
 
-Prelomne izmene (breaking changes): dodajte `BREAKING CHANGE:` footer ili `!` nakon scope-a (npr. `feat(api)!: drop /v0`).
+### Куке (потврђено Хуски)
 
-### Dokumentacija
+Хуски куке живе у `.husky/` и аутоматски се покрећу на гит операцијама.
 
-- [ ] `npm run check:docs-sync` prolazi (automatski pokreće pre-commit)
-- [ ] `npm run check:docs-all` prolazi (nadgejt: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` izlazi sa 0 — ugovor o env promenljivama kod ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` je netaknut
-- [ ] `npm run check:doc-links` izlazi sa 0 — nema polomljenih internih markdown referenci nakon restrukturiranja
-- [ ] `docs/architecture/ARCHITECTURE.md` pregledan zbog odstupanja u storage/runtime
-- [ ] `docs/guides/TROUBLESHOOTING.md` pregledan zbog odstupanja u env promenljivama i operativnim aspektima
-- [ ] Ako je `.env.example` izmenjen: `docs/reference/ENVIRONMENT.md` je ažuriran
-- [ ] Ako nova funkcionalnost ima UI: `docs/guides/USER_GUIDE.md` je pominje
-- [ ] Ako nova funkcionalnost ima API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` su ažurirani
-- [ ] Ako je nova funkcionalnost modul: postoji posvećen `docs/<MODULE>.md`
-- [ ] Ako je prelomna izmena: `docs/guides/TROUBLESHOOTING.md` sadrži napomenu o migraciji
+- **пре урезивања:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **пре-пусх:** брзе детерминистичке капије — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (активирано 13.06.2026). Намерно искључује `test:unit` (споро; покривено CI `test-unit` послом).
+  - Ручно покрените `npm run test:unit` пре гурања грана за отпуштање.
 
-### i18n
+Ако закачивање не успе: решите основни проблем, немојте заобилазити помоћу `--no-verify`.
 
-- [ ] `npm run i18n:check` izlazi sa 0 — stanje prevoda (`.i18n-state.json`) je u sinhronizaciji sa izvornom dokumentacijom (nema odstupljenih izvora u strogom modu; savetodavno upozorenje je prihvatljivo za izmene dokumentacije u zadnji čas, ali treba da bude 0 pre tagovanja)
-- [ ] `npm run i18n:check-ui-coverage` izlazi sa 0 — svaki UI lokal je na ili iznad praga pokrivenosti od 80%
-- [ ] `npm run i18n:sync-ui:dry` izveštava o 0 nedostajućih ključeva u svih 42 lokala
-- [ ] Ako su izvorni engleski dokumenti izmenjeni, pokrenite `npm run i18n:run` (zahteva `OMNIROUTE_TRANSLATION_API_KEY` u `.env`) pre tagovanja
-- [ ] Prevodilački doprinosi mogu biti odloženi za sledeće izdanje ako su manji (pratite u CHANGELOG-u)
+### Конвенционалне обавезе
 
-### Migracije baze podataka
+Сва урезивања везана за издање морају да прате `type(scope): subject` формат.
 
-- [ ] Ako `src/lib/db/migrations/` sadrži nove fajlove:
-  - [ ] Svaka migracija je idempotentna (`CREATE TABLE IF NOT EXISTS`, itd.)
-  - [ ] Migracije su umotane u transakcije
-  - [ ] Numeracija je ispravna (nema praznina u sekvenci)
-- [ ] Testirajte na svežoj instalaciji: obrišite `~/.omniroute/omniroute.db` i pokrenite `npm run dev`
-- [ ] Testirajte na postojećoj instalaciji: napravite backup baze, pokrenite migraciju, provjerite šemu
-- [ ] WAL fajlovi (`-wal`, `-shm`) su ispravno obrađeni ako migracija ponovo piše tabele
+**Важећи типови:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-### Katalog provajdera (Zod-validiran)
+**Важећи опсег:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator` `authz` `domain`
 
-- [ ] Zod šema u `src/shared/constants/providers.ts` je validna pri učitavanju
-  - [ ] Svi provajderi imaju obavezna polja (`id`, `label`, `kind`, itd.)
-  - [ ] `freeNote` je obezbeđen za nove besplatne provajdere
-  - [ ] OAuth provajderi imaju `oauthConfig` registrovan u `src/lib/oauth/constants/oauth.ts`
-- [ ] Ako je dodat novi provajder: odgovarajući executor u `open-sse/executors/`
-- [ ] Ako format nije OpenAI: translator u `open-sse/translator/`
-- [ ] Modeli registrovani u `open-sse/config/providerRegistry.ts`
-- [ ] Unit testovi u `tests/unit/` pokrivaju klasifikaciju provajdera i rutiranje
+Преломне измене: додајте `BREAKING CHANGE:` подножје или `!` после опсега (нпр. `feat(api)!: drop /v0`).
 
-### Desktop (Electron)
+### Документација
 
-Ako je `electron/` izmenjen:
+- [ ] `npm run check:docs-sync` пролази (аутоматски се покреће пре урезивања)
+- [ ] `npm run check:docs-all` пролази. Његов саветодавни `check:deprecated-versions` означава верзије експлицитно приписане OmniRoute (3.6.к и раније) и игнорише датуме.
+- [ ] `npm run check:env-doc-sync` излази 0 — код ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` уговор је нетакнут
+- [ ] `npm run check:doc-links` излази 0 — нема прекинутих интерних референци смањења вредности након реструктурирања
+- [ ] `docs/architecture/ARCHITECTURE.md` прегледан за storage/runtime дрифт
+- [ ] `docs/guides/TROUBLESHOOTING.md` прегледан за енв вар и оперативни дрифт
+- [ ] Ако је `.env.example` промењен: `docs/reference/ENVIRONMENT.md` ажуриран
+- [ ] Ако нова функција има UI: `docs/guides/USER_GUIDE.md` то помиње
+- [ ] Ако нова функција има API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` ажуриран
+- [ ] Ако је нова функција модул: наменски `docs/<MODULE>.md` постоји
+- [ ] Ако се промени промена: `docs/guides/TROUBLESHOOTING.md` има белешку о миграцији
 
-- [ ] `npm run electron:smoke:packaged` prolazi
-- [ ] Build-ovi testirani za bar jedan od `:win`, `:mac`, `:linux`
-- [ ] Sertifikati za potpisivanje koda nisu istekli (ako se potpisuje)
-- [ ] Verzija u `electron/package.json` se poklapa sa root `package.json`
-- [ ] Auto-update kanal pokazivač je ažuriran ako se izdaje na `stable`
+### и18н
 
-### Build raspored
+- [ ] `npm run i18n:check` излази из 0 — стања превода (`.i18n-state.json`) у синхронизацији са изворним документима (нема промењених извора у строгом режиму; упозорење о режиму упозорења је прихватљиво за дораду докумената у последњем тренутку, али треба да буде 0 пре означавања)
+- [ ] `npm run i18n:check-ui-coverage` излази из 0 — на сваком UI локалу на или изнад прага покривености од 80%.
+- [ ] `npm run i18n:sync-ui:dry` пријављује 0 недостајућих кључева у свих 66 циљних локала (сваки локал осим `en` извора)
+- [ ] Ако су изворни документи на енглеском језику промењени, покрените `npm run i18n:run` (захтева `OMNIROUTE_TRANSLATION_API_KEY` у `.env`) пре означавања
+- [ ] Преводни доприноси се могу одложити за следеће издање ако су мањи (запис у CHANGELOG)
 
-Repozitorijum koristi tri odvojena izlazna direktorijuma — nikada ih ne pomešajte:
+### Миграције базе података
 
-| Direktorijum | Namena                                                            | Praćen?         |
-| ------------ | ----------------------------------------------------------------- | --------------- |
-| `src/`       | Izvorni kod aplikacije (TypeScript / TSX)                         | Da              |
-| `.build/`    | Build intermediates — izlaz `next build`-a (`distDir`)            | Ne (gitignored) |
-| `dist/`      | Spremni za slanje npm bundle — sastavljen od `assembleStandalone` | Ne (gitignored) |
+- [ ] Ако `src/lib/db/migrations/` има нове датотеке:
+  - [ ] Свака миграција је идемпотентна (`CREATE TABLE IF NOT EXISTS`, итд.)
+  - [ ] Миграције умотане у трансакције
+  - [ ] Правилно нумерисано (без празнина у низу)
+- [ ] Тестирајте на новој инсталацији: избришите `~/.omniroute/omniroute.db` и покрените `npm run dev`
+- [ ] Тестирајте постојећу инсталацију: направите резервну копију DB, покрените миграцију, проверите шему
+- [ ] WAL фајловима (`-wal`, `-shm`) се правилно рукује ако миграција преписује табеле
 
-> **Napomena operatera:** direktorijum slike na udaljenom VPS-u ostaje `/usr/lib/node_modules/omniroute/app/`.
-> Samo se **u-repozitorijumski** build izlaz premestio (`app/` → `dist/`). Deploy skill-ovi rsync-uju
-> sadržaj `dist/` u udaljeni `app/` direktorijum — nisu potrebne izmene VPS putanja.
+### Каталог добављача (потврђен Зод)
 
-**Tok jednog build-a:**
+- [ ] `src/shared/constants/providers.ts` Zod шема важи у време учитавања
+  - [ ] Сви провајдери имају обавезна поља (`id`, `label`, `kind`, итд.)
+  - [ ] `freeNote` обезбеђена за нове бесплатне провајдере
+  - [ ] OAuth провајдери имају `oauthConfig` регистрован у `src/lib/oauth/constants/oauth.ts`
+- [ ] Ако је додат нови провајдер: одговарајући извршилац у `open-sse/executors/`
+- [ ] Ако формат није ОпенАИ: преводилац у `open-sse/translator/`
+- [ ] Модели регистровани у `open-sse/config/providerRegistry.ts`
+- [ ] Јединични тестови у `tests/unit/` покривању провајдера класификације и рутирања
+
+### Десктоп (Electron)
+
+Ако `electron/` промени:
+
+- [ ] `npm run electron:smoke:packaged` пролази
+- [ ] Верзије тестиране за најмање једну од `:win`, `:mac`, `:linux`
+- [ ] Сертификати за потписивање кода нису истекли (ако су потписани)
+- [ ] `electron/package.json` верзија одговара роот `package.json`
+- [ ] Показивач канала за аутоматско ажурирање је ажуриран ако се пусти на `stable`
+
+### Буилд Лаиоут
+
+Репозиторијум користи три различита излазна директоријума — их никада не меша:
+
+| Именик    | Сврха                                                               | Пратили?        |
+| --------- | ------------------------------------------------------------------- | --------------- |
+| `src/`    | Извор апликације (TypeScript / TSX)                                 | Да              |
+| `.build/` | Направи интермедијере — `next build` оутпут (`distDir`)             | Не (игнорисано) |
+| `dist/`   | нпм пакет — који се може испоручити сакупио је `assembleStandalone` | Не (игнорисано) |
+
+> **Напомена оператера:** удаљени VPS директоријум слика остаје `/usr/lib/node_modules/omniroute/app/`. Само је** ин-репо** буилд оутпут је померен (`app/` → `dist/`). Вештине постављања рсинц `dist/` садржаја у удаљени `app/` дир — нису потребне промене VPS путање.
+
+**Ток једне израде:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (čišćenje)
+  └─ rm -rf .build dist          (clean)
   └─ next build → .build/next/   (intermediates)
-  └─ assembleStandalone          (kopira standalone + static + public + natives → dist/)
-  └─ upisuje dist/BUILD_SHA       (HEAD sentinel)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-NE pokrećite `npm run build` nakon čega slijedi odvojen `npm run build:cli` za deploy — koristite
-`npm run build:release` koji radi čist rebuild + sentinel u jednoj komandi.
+Да ли NOT покрените `npm run build` након чега следи посебан `npm run build:cli` за примену — користите `npm run build:release` који врши чисту реконструкцију + сентинела у једној команди.
 
-### Validacija artefakta
+### Валидација артефаката
 
-- [ ] `npm run build:release` uspešno se izvršava i `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` čisto — nema `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, ili drugih lokalnih ostataka
-- [ ] `dist/server.js` postoji nakon build-a
+- [ ] `npm run build:release` успева и `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` цлеан — без `app.__qa_backup`, `scripts/scratch`, `package-lock.json` или других локалних остатака
+- [ ] `dist/server.js` постоји након изградње
+- [ ] Опционо локално упаковано време извођења: `npm run dev:candidate -- validate` након `npm run dev:candidate -- build` покреће упаковани тарбалл на изолованом `DATA_DIR` и проверава `/api/health` + `/v1/models` (погледајте [Златни пут доприноса](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
-### Tagovanje i izdavanje
+### Означавање и објављивање
 
-- [ ] Pokrenite `/generate-release-cc` (Claude Code skill):
-  - Kreira tag `vX.Y.Z`
-  - Push-uje tag i granu
-  - Otvara GitHub Release sa changelog telom
-  - Prilaže Electron instalatore (ako su izgrađeni)
-- [ ] Ili ručno:
+- [ ] Покрени `/generate-release-cc` ( вештина Claude кода):
+  - Креира ознаку `vX.Y.Z`
+  - Гура ознаку и грану
+  - Отвара GitHub издање са телом дневника промена
+  - Прикључује Electron инсталатере (ако је изграђен)
+- [ ] Или ручно:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Deploy
+### Деплои
 
-Deploy skill-ovi koriste laki rsync tok — bez `npm pack`, bez `npm i -g`:
+Вештине примене користе лаки рсинц ток — но `npm pack`, но `npm i -g`:
 
-- [ ] Koristite deploy skill koji odgovara cilju:
-  - `/deploy-vps-local-cc` — lokalni VPS (192.168.0.15)
-  - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
-  - `/deploy-vps-both-cc` — oba
-- [ ] Pre deploy-a, potvrdite da `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Build mora da se izvrši gde je `node_modules` stvaran (glavni checkout ili `npm ci`-ovan worktree — NE simlinkovan worktree)
-- [ ] Smoke test deployovane instance:
-  - Otvorite `/dashboard/health` → provjerite da string verzije odgovara izdanju
-  - Pokrenite `/v1/chat/completions` zahtev naspram poznatog provajdera
-  - Provjerite da `/api/monitoring/health` vraća `CLOSED` circuit breaker-e
-  - Potvrdite da MCP transporti odgovaraju (`/mcp` HTTP, `/mcp-sse` SSE)
+- [ ] Користите вештину распоређивања која одговара циљу:
+  - `/deploy-vps-local-cc` — локални VPS (192.168.0.15)
+  - `/deploy-vps-akamai-cc` — Акамаи VPS (69.164.221.35)
+  - `/deploy-vps-both-cc` — обоје
+- [ ] Пре примене, потврдите `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] Изградња мора да се покреће тамо где је `node_modules` стварна (главно одјављивање или `npm ci`'д ворктрее — NOT стабло рада са симболичким везама)
+- [ ] Примењена инстанца теста дима:
+  - Отворите `/dashboard/health` → провере верзије одговара издању
+  - Покрените `/v1/chat/completions` захтев против познатог провајдера
+  - Проверите `/api/monitoring/health` враћа `CLOSED` прекидаче
+  - Потврдите одговор MCP транспорта (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Post-izdavanje
+### Пост-релеасе
 
-- [ ] Pokrenite `/capture-release-evidences-cc` (Claude Code skill)
-  - Snima WebP screenshot-ove/snimke novih funkcionalnosti
-  - Prilaže uz release notes / blog post
-- [ ] Ažurirajte GitHub Discussions / Discord sa najavom izdanja
-- [ ] Otvorite milestone za sledeću verziju
-- [ ] Ako je kritično: prikačite (pin) diskusiju ili objavite u `news.json` za in-app baner
+- [ ] Покрени `/capture-release-evidences-cc` ( вештина Claude кода)
+  - Снима WebP screenshots/recordings нових функција
+  - Прилаже се белешкама о издању/посту на блогу
+- [ ] Ажурирајте GitHub Дисцуссионс / Discord са најавом издања
+- [ ] Отворите прекретницу за следећу верзију
+- [ ] Ако је критично: закачите дискусију или поставите у `news.json` за банер у апликацији
 
-### Radar gejt javnog lansiranja
+### Радарска капија за јавно лансирање
 
-Radar najava je namerno commit-ovana sa `active: false`. Aktivacija je posebna
-izmena nakon što je svaka stavka ispod dokazana:
+Радарска објава је намерно извршена са `active: false`. Активација је посебна промена након што се докаже свака ставка испод:
 
-- [ ] Svi naslagani Radar PR-ovi su spojeni i CI na vrhu release grane je zelen
-- [ ] Deploy-ujte i smoke testirajte OSS Radar rute sa `RADAR_ENABLED` još isključenim po podrazumevanju
-- [ ] Smoke testirajte `GET /planos`, `/termos`, `/privacidade`, i `/reembolso` na imenovanom Radar host-u
-- [ ] Zabeležite identitet/kontakt/adresu operatera i pravni pregled odobren od vlasnika u privatnom servisu
-- [ ] Isprobajte Stripe Checkout i potpisan webhook samo u test modu
-- [ ] Isprobajte jednu isporuku enkriptovane transakcione e-poruke sa odobrenim pošiljaocem/domenom
-- [ ] Dokažite backup restore i jedno nadgledano, budžetom ograničeno istraživačko pokretanje
-- [ ] Odobrite politiku pregleda BRL/PIX pre prihvatanja dokaza o donaciji
-- [ ] Omogućite javni Checkout samo nakon prethodnih gejtova, zatim aktivirajte novi `news.json` ID
-- [ ] Provjerite da Home baner koristi lokalizovan tekst i da se novi ID ponovo pojavljuje nakon što je stariji ID odbačen
+- [ ] Сви наслагани Радар PRs су спојени и врх за отпуштање CI је зелен
+- [ ] Поставите и потврдите да су радарски екрани подразумевано видљиви и да синхронизација фида остаје неактивна док се не омогући
+- [ ] Смоке `GET /planos`, `/termos`, `/privacidade` и `/reembolso` на именованом Радар хосту
+- [ ] Оператор евиденције identity/contact/address и правни преглед који је одобрио власник у приватној служби
+- [ ] Екерцисе Стрипе Цхецкоут и потписани веб-хук само у тестном режиму
+- [ ] Вежбајте једну шифровану испоруку трансакцијске е-поште са одобреним sender/domain
+- [ ] Докажите враћање резервне копије и једно надгледано истраживање са ограниченим буџетом
+- [ ] Одобрете BRL/PIX политику прегледа пре него што прихватите доказе о донацији
+- [ ] Омогућите јавну одјаву само након претходних капија, а затим активирајте нови `news.json` ID
+- [ ] Проверите да банер Почетна користи локализовану копију и да се нови ID поново појављује након што се старији ID одбаци
 
-## Провера рада уграђених сервиса (v3.8.4+)
+## Провера уграђених сервиса (v3.8.4+)
 
-Пре објављивања сваке верзије која садржи измене уграђених сервиса, проверите:
+Пре објављивања било ког издања које укључује измене уграђених сервиса, проверите:
 
-### Покретање са свежом базом (открива сукобе миграција — додато после хотфикса v3.8.4)
+### Покретање са новом базом података (открива сукобе миграција — додато након хитне исправке за v3.8.4)
 
-- [ ] `DATA_DIR=$(mktemp -d) npm start &` — сачекајте 10 s за покретање
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` враћа `"9router"` (НЕ 404, НЕ 500). Потврђује да је миграција `071_services.sql` примењена + да је ред попуњен.
+- [ ] `DATA_DIR=$(mktemp -d) npm start &` — сачекајте 10 s да се покрене
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` враћа `"9router"` (НЕ 404, НЕ 500). Потврђује да је миграција `071_services.sql` примењена и да је ред унет.
 - [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` враћа 3 реда.
 - [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` враћа 2 реда (потврђује да је `070_webhooks_kind_metadata.sql` примењена).
 - [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` пролази — штити од будућих сукоба.
 
 ### 9Router
 
-- [ ] `POST /api/services/9router/install` враћа 200 са `installedVersion` за мање од 2 минута
+- [ ] `POST /api/services/9router/install` враћа 200 са `installedVersion` за мање од 2 min
 - [ ] `POST /api/services/9router/start` враћа 200 и `state: "running"` за мање од 30 s
 - [ ] `GET /api/services/9router/status` пријављује `health: "healthy"`
-- [ ] `POST /v1/chat/completions` са `"model": "9router/auto/..."` враћа 200 (end-to-end рутирање кроз 9Router)
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` рендерује изворни 9Router кориснички интерфејс унутар proxy-ja (без директног `127.0.0.1:port` iframe-а)
-- [ ] `POST /api/services/9router/rotate-key` враћа `{ keyRotated: true }` и сервис се уредно поново покреће
+- [ ] `POST /v1/chat/completions` са `"model": "9router/auto/..."` враћа 200 (усмеравање од почетка до краја кроз 9Router)
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` приказује изворни кориснички интерфејс 9Router-а унутар проксија (без директног `127.0.0.1:port` iframe-а)
+- [ ] `POST /api/services/9router/rotate-key` враћа `{ keyRotated: true }` и сервис се поново покреће без грешака
 - [ ] `POST /api/services/9router/stop` враћа 200 и `state: "stopped"`
-- [ ] `GET /api/services/9router/logs?tail=50` враћа SSE стрим са `snapshot` догађајем који садржи недавне линије
-- [ ] Инсталација у окружењу без `npm` у PATH-у враћа 500 са пријатељском (не stack-trace) поруком о грешци
+- [ ] `GET /api/services/9router/logs?tail=50` враћа SSE ток са догађајем `snapshot` који садржи недавне редове
+- [ ] Инсталација у окружењу без `npm` у PATH-у враћа 500 са разумљивом поруком о грешци (без трага стека)
 
 ### CLIProxyAPI
 
-- [ ] `POST /api/services/cliproxy/install` враћа 200 за мање од 2 минута
+- [ ] `POST /api/services/cliproxy/install` враћа 200 за мање од 2 min
 - [ ] `POST /api/services/cliproxy/start` враћа 200 и `state: "running"` за мање од 30 s
 - [ ] `GET /api/services/cliproxy/status` пријављује `health: "healthy"`
 - [ ] `POST /api/services/cliproxy/stop` враћа 200 и `state: "stopped"`
-- [ ] `GET /api/services/cliproxy/logs?tail=50` враћа SSE стрим
+- [ ] `GET /api/services/cliproxy/logs?tail=50` враћа SSE ток
 
-### Безбедносна регресија
+### Провера безбедносне регресије
 
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` враћа `403 LOCAL_ONLY`
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` враћа `403 LOCAL_ONLY`
-- [ ] Одговори са грешкама из `/api/services/*` не садрже `err.stack` ни апсолутне путеве до фајлова
+- [ ] Одговори са грешком из `/api/services/*` не садрже `err.stack` нити апсолутне путање до датотека
 
 ## Провере за v3.8.0+
 
-Пре објављивања сваке v3.8.x верзије, проверите ове додатне ставке:
+Пре објављивања било ког издања v3.8.x, проверите и следеће ставке:
 
-- [ ] `omniroute --tray` се покреће на macOS-у (systray2 инсталиран у `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` се покреће на Linux-у (захтева DISPLAY; учтива грешка ако није подешен)
-- [ ] `omniroute --tray` се покреће на Windows-у (PowerShell NotifyIcon, без додатних бинарних фајлова)
-- [ ] `omniroute config tray enable` креира autostart унос; disable га уклања
-- [ ] `npm install -g omniroute@<this-version>` покреће postinstall без фаталног прекида
-- [ ] Путања ажурирања чува опционе зависности: `omniroute update --apply` и аутоматски updater
-      покрећу `npm install -g … --include=optional` тако да `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, и llmlingua SLM стек: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) преживе ажурирање. Ultra `modelPath` SLM ниво такође захтева
-      tinybert модел, који се аутоматски преузима у `${DATA_DIR}/models/llmlingua` при првом коришћењу. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) затим смешта затвориште SLM опционих зависности у
-      `dist/node_modules` тако да worker разреши ЈЕДНУ инстанцу `@huggingface/transformers` ^4.2.0
-      — самосталан trace bundle укључује само transformers, а не динамички увезене
-      опционе зависности, тако да без овога worker би учитао llmlingua-2 наспрам transformers-а из корена
-      и SLM ниво би тихо fail-open-овао.
-- [ ] `omniroute status` радi без `.env` фајла (путања CLI токена, само loopback)
-- [ ] `curl http://localhost:20128/api/shutdown` враћа 401 (увек заштићена рута)
+- [ ] `omniroute --tray` се покреће на macOS-у (systray2 је инсталиран у `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` се покреће на Linux-у (захтева DISPLAY; разумљива грешка ако није подешен)
+- [ ] `omniroute --tray` се покреће на Windows-у (PowerShell NotifyIcon, без додатних бинарних датотека)
+- [ ] `omniroute config tray enable` прави ставку за аутоматско покретање; онемогућавање је уклања
+- [ ] `npm install -g omniroute@<this-version>` извршава postinstall без критичног прекида
+- [ ] Путања ажурирања задржава опционе зависности: `omniroute update --apply` и аутоматски програм за ажурирање
+      покрећу `npm install -g … --include=optional` како би `optionalDependencies` (better-sqlite3,
+      keytar, tls-client и llmlingua SLM стек: `@atjsh/llmlingua-2@2.0.5`,
+      `js-tiktoken`) опстале након ажурирања. Ултра `modelPath` SLM ниво такође захтева
+      tinybert модел, који се при првој употреби аутоматски преузима у `${DATA_DIR}/models/llmlingua`. Postinstall
+      (`scripts/build/colocateOptionals.mjs`) затим смешта опциони SLM скуп зависности у
+      `dist/node_modules` како би worker разрешио ЈЕДНУ инстанцу `@huggingface/transformers` ^4.2.0
+      — самостални trace пакети садрже само transformers, а не и динамички увезене
+      опционе зависности, па би без овога worker учитао llmlingua-2 са transformers пакетом из корена,
+      а SLM ниво би неприметно наставио рад без те функционалности.
+- [ ] `omniroute status` ради без `.env` (путања CLI токена, само loopback)
+- [ ] `curl http://localhost:20128/api/shutdown` враћа 401 (рута је увек заштићена)
 - [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` враћа 401 (loopback заштита)
-- [ ] SQLite runtime се разрешава на `bundled` при првом покретању (bundled бинарни фајл важи за платформу)
-- [ ] SQLite runtime се пребацује на `runtime` када се обрише `node_modules/better-sqlite3`
-- [ ] Smart MCP филтер компримује стварни излаз `playwright-mcp browser_snapshot` (≥50% смањења)
-- [ ] Свих 10 `skills/omniroute*/SKILL.md` фајлова су јавно доступни путем raw GitHub URL-а
-- [ ] Чаробњак за онбординг приказује корак обиласка нивоа "How It Works" при свежем подешавању
-- [ ] Виджет покривености нивоа на почетној контролној табли приказује конфигурисане/активне бројеве
+- [ ] SQLite runtime се при првом покретању разрешава као `bundled` (уграђена бинарна датотека је важећа за платформу)
+- [ ] SQLite runtime прелази на `runtime` када се `node_modules/better-sqlite3` избрише
+- [ ] Паметни MCP филтер компресује стварни излаз `playwright-mcp browser_snapshot` (смањење ≥50%)
+- [ ] Свих 10 датотека `skills/omniroute*/SKILL.md` јавно су доступне преко директног GitHub URL-а
+- [ ] Чаробњак за почетно подешавање приказује корак обиласка нивоа „Како функционише“ при новом подешавању
+- [ ] Виџет покривености нивоа на почетној контролној табли приказује број конфигурисаних/активних нивоа
 
 ---
 
-## Враћање на претходну верзију (Rollback)
+## 3.9.0 LTS цут (увежбано у 3.8.58)
 
-Ако издање има критичан проблем:
+После в3.8.59 следећа верзија је 3.9.0, а њен врх постаје две дуговечне гране: `stable/v3` (линија в3 LTS, нпм `latest`) и `develop` (в4, пребачена на 4.0.0, нпм `nightly`). Модел branch/channel, порт за напред и ознаке су у [RELEASE_STRATEGY.мд](./RELEASE_STRATEGY.md) ; план је у [ROADMAP](../../ROADMAP.md) (3. фаза). Рез се изводи једном; 3.8.58 га увежбава од краја до краја на виљушку, а 3.8.59 се затвара са [GO/NO-GO контролном листом](./LTS_GO_NO_GO.md).
 
-1. `gh release edit vX.Y.Z --prerelease` (означава као не-најновије)
-2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (само ако корисници још нису усвојили)
-3. Или: hotfix на `release/vX.Y.0` → patch издање `vX.Y.(Z+1)`
-4. Одмах обавестити заједницу на GitHub Discussions и Discord-у
+### Рад на суво (само за читање, безбедно у било које време)
 
-## Стриктна правила
+```bash
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+```
 
-- Никада немојте директно комитовати на `main`
-- Никада немојте користити `git push --force` на `main` или `release/*` гранама
-- Никада немојте прескакати Husky hooks (`--no-verify`)
-- Никада немојте комитовати тајне, креденцијале или `.env` фајлове
-- Покривеност мора остати ≥60/60/60/60 (statements/lines/functions/branches)
-- Увек укључите или ажурирајте тестове када мењате продукциони код у `src/`, `open-sse/`, `electron/` или `bin/`
+`scripts/release/dry-run-lts-cut.mjs` не извршава ништа: чита гит и `gh` и штампа читав низ — предуслова (извор решава, изворно спремиште има пуну историју — плитки клон не може да притисне `stable/v3`, страна која прима одбацује пакет на првом калемљеном родитељу, тако да исече из пуног клона или `git fetch --unshallow origin` постоји прва — верзија зки, `package.json` претходна верзија је циљна верзија отворен, нема отвореног `release-freeze` `Release branch not green` на постојећој грани издања — грана која не постоји пријављује `?` непознато, никад зелено — омни-ред поставља издање PRs (Г11: `config/merge-queue/config.json` је валидан, његов `bases` управља граном издања, `mode` `live`, њена ознака постоји), `release/*` скуп правила и даље блокира брисање и зк још не постоји `stable/v3`, а `develop` грана не постоји који окидачи тока рада у мировању и `if:` услови постају истинити (и који остају ограничени променљивом спремишта или закачени за канонско спремиште), очекиване дист-тагове (`latest` → 3.9.0, `next` и `nightly` празни) и враћање. Изађи `0` = `RESULT: READY`, `1` = неуспешан предуслов за блокирање (`✗`), грешка употребе `2` =. `--advisory <id,...>` снижава чек на упозорење (`!`) без скривања.
 
-## Аутоматизована провера синхронизације
+Покрените суво тестирање стварног резања док је замрзавање издања 3.9.0 још увек отворено — гране се стварају након ознаке и пре него што фаза 12ц укине замрзавање.
 
-Покрените локалну проверу синхронизације документације пре отварања PR-а:
+### 3.8.58 проба (само виљушка)
+
+```bash
+# 1. Dry-run on the current tip with rehearsal parameters
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+Урезивање бумп-а за развој је направљено помоћу гит-а (ниједно радно стабло се не дира) и урезује истих пет датотека као урезивање са отвореним циклусом: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` и `docs/openapi.yaml`. `[4.0.0]` CHANGELOG одељак и његова и18н огледала се отварају на `develop` касније, пре његовог првог PR. Скрипта никада не мења нпм дист-тагове — увежбава оне на Сцратцх пакету.
+
+### PR превиев артефакт (направи једном, промовишу исте бајтове)
+
+`.github/workflows/preview-artifact.yml` прави један продукцијски тарбалл из PR главе и потврђује ту тачну верзију (#8084 исечак (а)). Само PRs исто спремиште; ништа се не објављује.
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
+```
+
+Покретање врши `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, пакује тарбалл, покреће `npm run check:pack-boot` (лажне тајне, ефемерни дир података), поново пакује и не успе осим ако сажетак није идентичан, затим снима `artifact-identity.json` (глава SHA, база SHA, хеш закључане датотеке, платформа, ABI, чвор — ) зки буилд `scripts/release/artifact-identity.mjs` атестира тарбалл у посебном послу. Промовисање прегледа значи инсталирање тог тарбалл-а: никада немојте поново правити из извора.
+
+### Рез (3.9.0, после GO)
+
+1. GO снимљено у [LTS_GO_NO_GO.мд](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` штампа `RESULT: READY`.
+3. Креирајте гране на `origin` ручно помоћу команди суво покретање штампа — скрипта одбија да гурне у `origin`. Да бисте поново користили прегледани развојни урезивање, прво покрените `--execute` пробу на савету 3.9.0 на свом виљушку; штампа оба SHAs, а исто урезивање се може гурати:
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. Заштитите `stable/v3` и `develop` (ред за спајање скупова правила + ) пре него што први PR дође.
+5. Неактивни токови посла се укључују према постојању гране: `forward-port.yml` (пусх то `stable/v3`), `validate-stable-pr.yml` (PRs то `stable/v3`) и `nightly-v4-build.yml` (буилд `develop`). Пре покретања, поставите тајну `secrets.FORWARD_PORT_TOKEN` спремишта (тако да CI ради на порту за прослеђивање PRs); ноћно објављивање остаје искључено све док власник не постави променљиву спремишта `vars.NIGHTLY_PUBLISH` на `true` и нпм Поуздано објављивање прихвати `nightly-v4-build.yml`. Резолуција канала је `scripts/release/dist-tag.mjs`, исти резолвер који користи `npm-publish.yml`.
+6. Проверите канале: `npm view omniroute dist-tags --json` приказује `latest` = 3.9.0 и нема `next` / `nightly` док се в4 не објави.
+7. Враћање, ако је потребно: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` и `npm dist-tag add omniroute@3.8.59 latest`.
+
+---
+
+## Vraćanje na prethodnu verziju
+
+Ako izdanje ima kritičan problem:
+
+1. `gh release edit vX.Y.Z --prerelease` (označava ga kao izdanje koje nije najnovije)
+2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (samo ako ga korisnici još nisu usvojili)
+3. Ili: hitna ispravka na `release/vX.Y.0` → zakrpljeno izdanje `vX.Y.(Z+1)`
+4. Odmah obavestite korisnike putem GitHub Discussions i Discord-a
+
+## Stroga pravila
+
+- Nikada nemojte direktno praviti commit na grani `main`
+- Nikada nemojte koristiti `git push --force` na granama `main` ili `release/*`
+- Nikada nemojte preskakati Husky hooks (`--no-verify`)
+- Nikada nemojte uključivati tajne, pristupne podatke ili `.env` datoteke u commit
+- Pokrivenost mora ostati ≥60/60/60/60 (iskazi/linije/funkcije/grane)
+- Pri izmeni produkcionog koda u `src/`, `open-sse/`, `electron/` ili `bin/` uvek uključite ili ažurirajte testove
+
+## Automatizovana provera sinhronizacije
+
+Lokalno pokrenite zaštitnu proveru sinhronizacije dokumentacije pre otvaranja PR-a:
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI такође покреће ову проверу у `.github/workflows/ci.yml` (lint job).
+CI takođe pokreće ovu proveru u `.github/workflows/ci.yml` (lint zadatak).

@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Harsuna:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_An sabunta na ƙarshe: 2026-06-28_
+## Takaitaccen Bayani
 
-## Taƙaitaccen Bayani na Zartarwa
+OmniRoute ƙofa ce ta routing da dashboard na AI na gida, wanda aka gina a kan Next.js.
+Yana samar da endpoint guda ɗaya mai dacewa da OpenAI (`/v1/*`), kuma yana rarraba zirga-zirga tsakanin masu samarwa na upstream da yawa tare da fassara, madadin aiki, sabunta token, da bibiyar amfani.
 
-OmniRoute wata ƙofar sarrafa zirga-zirgar AI ta cikin gida ce da dashboard da aka gina a kan Next.js.
-Tana samar da endpoint guda ɗaya mai jituwa da OpenAI (`/v1/*`) kuma tana rarraba zirga-zirga tsakanin upstream providers da yawa tare da fassara, fallback, sabunta token, da bin diddigin amfani.
+Manyan abubuwan da yake iya yi:
 
-Muhimman ƙwarewa:
-
-- Fuskar API mai jituwa da OpenAI don CLI/kayan aiki (providers 355, executors 108)
-- Fassarar request/response tsakanin tsarin providers
-- Fallback na haɗin models (jerin models da yawa)
-- Matakan haɗi masu tsari (`provider + model + connection`) tare da jera su a lokacin aiki ta `compositeTiers`
-- Fallback a matakin account (accounts da yawa ga kowane provider)
-- Binciken quota kafin aiki da zaɓin account na P2C mai la'akari da quota a babban hanyar chat
-- Gudanar da haɗin providers ta OAuth + API key (modules na OAuth providers guda 22)
-- Samar da embeddings ta `/v1/embeddings` (providers 18)
-- Samar da hotuna ta `/v1/images/generations` (providers 10+, models 20+)
-- Juya sauti zuwa rubutu ta `/v1/audio/transcriptions` (providers 18)
-- Juya rubutu zuwa magana ta `/v1/audio/speech` (built-in providers 24)
+- Fannin API mai dacewa da OpenAI don CLI/kayan aiki (masu samarwa 541, ƙwayoyin executor 159)
+- Fassara buƙatu/amsa tsakanin tsarin masu samarwa daban-daban
+- Madadin haɗin model (jerin model da yawa)
+- Matakan haɗi tsararru (`provider + model + connection`) tare da tsara su a lokacin aiki ta `compositeTiers`
+- Madadin matakin account (account da yawa ga kowane mai samarwa)
+- Binciken quota kafin aiwatarwa da zaɓen account na P2C mai lura da quota a babban hanyar tattaunawa
+- Gudanar da haɗin masu samarwa ta OAuth + API key (ƙwayoyin OAuth masu samarwa 27)
+- Samar da embedding ta `/v1/embeddings` (masu samarwa 18)
+- Samar da hoto ta `/v1/images/generations` (masu samarwa 10+, model 20+)
+- Juya sautin magana zuwa rubutu ta `/v1/audio/transcriptions` (masu samarwa 18)
+- Juya rubutu zuwa magana ta `/v1/audio/speech` (masu samarwa 24 da aka gina a ciki)
 - Samar da bidiyo ta `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Samar da kiɗa ta `/v1/music/generations` (ComfyUI)
-- Binciken yanar gizo ta `/v1/search` (providers 20)
+- Binciken yanar gizo ta `/v1/search` (masu samarwa 20)
 - Moderations ta `/v1/moderations`
 - Sake jera sakamako ta `/v1/rerank`
-- Nazarin think tags (`<think>...</think>`) don reasoning models
-- Tsabtace response don tsananin jituwa da OpenAI SDK
-- Daidaita roles (developer→system, system→user) don jituwa tsakanin providers
-- Sauya structured output (json_schema → Gemini responseSchema)
-- Adana bayanan providers, keys, aliases, combos, settings, da pricing a cikin gida (DB modules 122)
-- Bibiyar amfani/kudin aiki da yin log na requests
-- Cloud sync na zaɓi don daidaita bayanai/yanayi tsakanin na'urori da yawa
-- IP allowlist/blocklist don sarrafa damar shiga API
-- Gudanar da thinking budget (passthrough/auto/custom/adaptive)
-- Shigar da global system prompt
-- Bibiyar sessions da fingerprinting
-- Ingantaccen rate limiting ga kowane account tare da profiles na musamman ga provider
-- Tsarin circuit breaker don tabbatar da juriyar providers
-- Kariya daga anti-thundering herd ta amfani da mutex locking
-- Cache na kawar da maimaitattun requests bisa signature
-- Domain layer: cost rules, fallback policy, lockout policy
-- Context Relay: taƙaitattun bayanan miƙa session don ci gaba yayin juyawar accounts
-- Adana domain state (SQLite write-through cache don fallbacks, budgets, lockouts, da circuit breakers)
-- Policy engine don tantance requests daga wuri guda (lockout → budget → fallback)
-- Request telemetry tare da tara latency na p50/p95/p99
-- Telemetry na combo target da tarihin lafiyar combo target ta `combo_execution_key` / `combo_step_id`
-- Correlation ID (X-Request-Id) don bibiyar aiki daga farko zuwa ƙarshe
-- Yin compliance audit logging tare da damar opt-out ga kowane API key
-- Eval framework don tabbatar da ingancin LLM
-- Health dashboard tare da matsayin circuit breaker na providers a ainihin lokaci
-- MCP Server (kayan aiki 110) tare da transports 3 (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) tare da skills da zagayowar rayuwar tasks
-- Tsarin memory (extraction, injection, retrieval, summarization)
-- Tsarin skills (registry, executor, sandbox, built-in skills)
-- MITM proxy tare da sarrafa certificates da kula da DNS
-- Middleware na kariya daga prompt injection
-- Tsarin prompt compression tare da Caveman, RTK, stacked pipelines, compression combos, language packs, da analytics
+- Nazarin tag na tunani (`<think>...</think>`) ga model masu tunani
+- Tsabtace amsa domin dacewa sosai da OpenAI SDK
+- Daidaita role (developer→system, system→user) domin dacewa tsakanin masu samarwa
+- Juyar da fitarwa tsararru (json_schema → Gemini responseSchema)
+- Adanawa a gida ga masu samarwa, keys, aliases, combos, settings, pricing (ƙwayoyin DB 122)
+- Bibiyar amfani/kuɗi da rajistar buƙatu
+- Zaɓin daidaita cloud domin daidaita na’urori/jihar aiki da yawa
+- Jerin IP da aka yarda/katange domin sarrafa damar API
+- Gudanar da kasafin tunani (passthrough/auto/custom/adaptive)
+- Shigar da saƙon tsarin duniya baki ɗaya
+- Bibiyar session da fingerprinting
+- Ƙarin iyakance ƙimar buƙatu ga kowane account tare da bayanan martaba na musamman ga mai samarwa
+- Tsarin circuit breaker domin juriyar mai samarwa
+- Kariya daga taruwar buƙatu lokaci guda tare da kulle mutex
+- Cache na gano maimaituwar buƙatu bisa signature
+- Layer na domain: ƙa’idojin kuɗi, manufofin madadin aiki, manufofin kullewa
+- Context Relay: taƙaitattun bayanan miƙa session domin ci gaba yayin juyawar account
+- Adana jihar domain (SQLite write-through cache don madadin aiki, kasafin kuɗi, kullewa, circuit breakers)
+- Injin policy domin kimanta buƙatu a tsakiya (lockout → budget → fallback)
+- Telemetry na buƙatu tare da tarawar latency na p50/p95/p99
+- Telemetry na target na combo da lafiyar target na combo ta tarihi ta `combo_execution_key` / `combo_step_id`
+- Correlation ID (X-Request-Id) domin bibiyar aiki daga farko zuwa ƙarshe
+- Rajistar binciken bin ƙa’ida tare da zaɓin kashewa ga kowane API key
+- Tsarin eval domin tabbatar da ingancin LLM
+- Dashboard na lafiya tare da matsayin circuit breaker na masu samarwa a ainihin lokaci
+- MCP Server (kayan aiki 110) tare da hanyoyin sufuri 3 (stdio/SSE/Streamable HTTP)
+- A2A Server (JSON-RPC 2.0 + SSE) tare da skills da tsarin rayuwar task
+- Tsarin memory (cirewa, shigarwa, retrieval, taƙaitawa)
+- Tsarin skills (registry, executor, sandbox, skills da aka gina a ciki)
+- MITM proxy tare da sarrafa certificate da DNS
+- Middleware na kariya daga allurar prompt
+- Pipeline na matse prompt tare da Caveman, RTK, pipelines da aka jera, combos na matsewa, fakitin harshe, da nazari
 - Registry na ACP (Agent Communication Protocol)
-- Modular OAuth providers (modules guda 22 kowanne daban a ƙarƙashin `src/lib/oauth/providers/`)
+- Masu samar da OAuth na zamani (ƙwayoyi guda 22 ƙarƙashin `src/lib/oauth/providers/`)
 - Scripts na uninstall/full-uninstall
-- Aikin gyara OAuth environment
-- WebSocket bridge don WS clients masu jituwa da OpenAI (`/v1/ws`)
-- Gudanar da sync tokens (bayarwa/soke su, sauke config bundle mai sigar ETag)
-- GLM Thinking (`glmt`) a matsayin cikakken provider preset
-- Haɗaɗɗen ƙididdigar tokens (ta provider-side `/messages/count_tokens` tare da estimation fallback)
-- Auto-seeding na model aliases (daidaitattun cross-proxy dialect sama da 30 a lokacin farawa)
-- Amintaccen outbound fetch tare da SSRF guard, toshe private URLs, da retry mai iya daidaitawa
-- Chat retries masu la'akari da cooldown tare da `requestRetry` da `maxRetryIntervalSec` masu iya daidaitawa
-- Tabbatar da runtime environment da Zod a lokacin farawa
-- Compliance audit v2 tare da pagination, provider CRUD events, da yin log na validation da SSRF ya toshe
+- Aikin gyaran yanayin OAuth
+- Gadar WebSocket ga abokan cinikin WS masu dacewa da OpenAI (`/v1/ws`)
+- Gudanar da sync token (samarwa/soke, sauke bundle na daidaitawar ETag-versioned)
+- GLM Thinking (`glmt`) a matsayin preset na mai samarwa na matakin farko
+- Ƙirga token na hybrid (mai samarwa na gefen `/messages/count_tokens` tare da fallback na kimantawa)
+- Samar da model alias ta atomatik (daidaita salon proxy daban-daban 30+ a lokacin farawa)
+- Safe outbound fetch tare da SSRF guard, toshe URL na sirri, da retry mai daidaitawa
+- Retry na chat mai lura da cooldown tare da `requestRetry` da `maxRetryIntervalSec` masu daidaitawa
+- Tabbatar da yanayin runtime da Zod a lokacin farawa
+- Binciken bin ƙa’ida v2 tare da pagination, abubuwan CRUD na mai samarwa, da rajistar tabbatarwar da aka toshe saboda SSRF
 
 Babban tsarin runtime:
 
-- Next.js app routes a ƙarƙashin `src/app/api/*` suna aiwatar da dashboard APIs da compatibility APIs
-- Babban tsarin SSE/routing da ake rabawa a `src/sse/*` + `open-sse/*` yana kula da aiwatar da provider, fassara, streaming, fallback, da amfani
+- Hanyoyin app na Next.js ƙarƙashin `src/app/api/*` suna aiwatar da API na dashboard da kuma API masu dacewa
+- Shared SSE/routing core a `src/sse/*` + `open-sse/*` yana kula da aiwatar da masu samarwa, fassara, streaming, madadin aiki, da amfani
 
 ## Zanen Bayani
 
@@ -114,43 +112,51 @@ sauran suna da hanyoyin haɗi daga jagororinsu na takamaiman fanni.
 - SLA/filin sarrafa mai samarwa da ke wajen tsarin cikin gida
 - Su kansu binaries na CLI na waje (Claude CLI, Codex CLI, da sauransu)
 
-## Shafukan Dashboard (Na Yanzu)
+## Fuskar Dashboard (A Yanzu)
 
-Manyan shafuka da ke ƙarƙashin `src/app/(dashboard)/dashboard/`:
+Manyan shafukan da ke ƙarƙashin `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — farawa cikin sauri + taƙaitaccen bayani kan masu samarwa
-- `/dashboard/endpoint` — wakilin endpoint + MCP + A2A + shafukan API endpoint
-- `/dashboard/providers` — haɗin masu samarwa da bayanan shiga
-- `/dashboard/combos` — dabarun haɗaka, samfura, maginin mataki-mataki, ƙa'idojin tura model, tsarin jeri na hannu da ake adanawa
-- `/dashboard/auto-combo` — Injin Haɗaka ta Atomatik: ma'aunin ƙididdigewa, kunshin yanayi, saitattun masana'anta na kama-da-wane, telemetry
-- `/dashboard/costs` — tattara kuɗaɗe da bayyana farashi
-- `/dashboard/analytics` — nazarin amfani, tantancewa, lafiyar maƙasudin haɗaka
-- `/dashboard/limits` — sarrafa ƙayyadadden amfani/yawan buƙatu
-- `/dashboard/cli-tools` — shigar da CLI, gano yanayin gudanarwa, samar da saituna
-- `/dashboard/agents` — wakilan ACP da aka gano + rajistar wakili na al'ada
-- `/dashboard/cloud-agents` — ayyukan wakilai masu masaukin gajimare (Codex Cloud, Devin, Jules) da zagayowar rayuwar aiki
-- `/dashboard/skills` — rajistar ƙwarewar A2A, aiwatarwa a sandbox, jerin ginannun ƙwarewa
+- `/dashboard` — farawa cikin sauri + bayani game da masu samarwa
+- `/dashboard/endpoint` — wakilin endpoint + MCP + A2A + shafukan endpoint na API
+- `/dashboard/providers` — haɗin masu samarwa da bayanan shaida
+- `/dashboard/combos` — dabarun combo, samfura, magini mai matakai, ƙa'idojin karkatar da samfura, da jeri mai ɗorewa da ake yi da hannu
+- `/dashboard/auto-combo` — Injin Auto Combo: ma'aunin maki, tarin yanayi, saitattun ƙimar masana'anta ta kama-da-wane, da telemetri
+- `/dashboard/costs` — tara kuɗaɗe da bayyana farashi
+- `/dashboard/analytics` — nazarin amfani, kimantawa, da lafiyar maƙasudin combo
+- `/dashboard/limits` — sarrafa ƙayyadaddun kaso/sauri
+- `/dashboard/cli-tools` — shiryarwar fara amfani da CLI, gano yanayin aiki, da samar da saituna
+- `/dashboard/agents` — wakilan ACP da aka gano + rajistar wakili na musamman
+- `/dashboard/cloud-agents` — ayyukan wakilai da aka masauƙa a gajimare (Codex Cloud, Devin, Jules) da zagayowar rayuwar aiki
+- `/dashboard/skills` — rajistar ƙwarewar A2A, aiwatarwa a sandbox, da kundin ƙwarewar da aka gina a ciki
 - `/dashboard/memory` — dubawa da dawo da ƙwaƙwalwar tattaunawa mai ɗorewa
-- `/dashboard/webhooks` — rajistar webhook masu fita, sauya sirri, ƙididdigar sake gwadawa
-- `/dashboard/batch` — ƙaddamar da aikin rukuni da ci gabansa
-- `/dashboard/cache` — ƙididdigar cache na karantawa kai tsaye da tunani, sarrafa fitarwa
-- `/dashboard/playground` — filin gwajin hira mai hulɗa da duk wani haɗaka/model da aka saita
-- `/dashboard/changelog` — mai duba tarihin canje-canje a cikin manhaja (yana nuna `CHANGELOG.md`)
-- `/dashboard/system` — binciken yanayin gudanarwa, bayanin siga, wajen tabbatar da muhalli
-- `/dashboard/onboarding` — jagoran saiti na farkon amfani don sabbin girkawa
+- `/dashboard/webhooks` — rajistar webhook masu fita, sabunta sirri, da ƙididdigar sake gwadawa
+- `/dashboard/batch` — miƙa ayyukan rukuni da bin diddigin ci gaba
+- `/dashboard/cache` — ƙididdigar cache na read-through da tunani, da sarrafa gogewa
+- `/dashboard/playground` — filin gwajin hira mai hulɗa da kowane combo/samfuri da aka saita
+- `/dashboard/changelog` — mai nuna rajistar sauye-sauye a cikin manhaja (yana nuna `CHANGELOG.md`)
+- `/dashboard/system` — binciken yanayin aiki, bayanan siga, da fuskar tabbatar da muhalli
+- `/dashboard/onboarding` — mayen saitin amfani na farko don sabbin girkawa
 - `/dashboard/media` — filin gwajin hoto/bidiyo/kiɗa
-- `/dashboard/search-tools` — gwajin mai samar da bincike da tarihin bincike
-- `/dashboard/health` — lokacin aiki, circuit breakers, iyakokin yawan buƙatu, zaman da ake sa ido kan ƙayyadadden amfani
-- `/dashboard/logs` — rajistan buƙata/wakili/binciken bin doka/console
-- `/dashboard/settings` — shafukan saitunan tsarin (gaba ɗaya, turawa, tsoffin saitunan haɗaka, da sauransu)
-- `/dashboard/context/caveman` — ƙa'idojin matsawar Caveman, kunshin harsuna, samfoti, da yanayin fitarwa
-- `/dashboard/context/rtk` — matatun sakamakon umarnin RTK, samfoti, da saitunan amincin yanayin gudanarwa
-- `/dashboard/context/combos` — bututun matsawa masu suna da aka sanya wa haɗakar turawa
-- `/dashboard/translator` — dubawar mai fassara da samfotin sauya tsarin buƙata
-- `/dashboard/audit` — mai binciken rajistan bin ƙa'idoji tare da rarraba shafuka da tsararrun metadata
-- `/dashboard/usage` — mai binciken amfani na kowace buƙata da ke da alaƙa da `usage_history`
-- `/dashboard/compression` — nazarin matsawa, ƙididdiga, da sanya bututun aiki
-- `/dashboard/api-manager` — zagayowar rayuwar API key da izinin model
+- `/dashboard/search-tools` — gwajin masu samar da bincike da tarihin bincike
+- `/dashboard/health` — lokacin aiki, masu katse da'ira, iyakokin sauri, da zaman da ake sa ido kan ƙayyadaddun kasonsu
+- `/dashboard/logs` — rajistan buƙata/wakili/binciken aiki/console
+- `/dashboard/settings` — shafukan saitunan tsarin (na gaba ɗaya, karkatarwa, saitattun ƙimar combo, da sauransu)
+- `/dashboard/context/caveman` — ƙa'idojin matsewa na Caveman, fakitin harsuna, samfoti, da yanayin fitarwa
+- `/dashboard/context/rtk` — matatan fitarwar umarnin RTK, samfoti, da saitunan amincin yanayin aiki
+- `/dashboard/context/combos` — jerin ayyukan matsewa masu suna waɗanda aka sanya wa combos na karkatarwa
+- `/dashboard/translator` — duba mai fassara da samfotin sauya tsarin buƙata
+- `/dashboard/audit` — burauzar rajistar binciken bin ƙa'ida mai rarraba shafuka da tsararrun metadata
+- `/dashboard/usage` — burauzar amfani ta kowace buƙata da ke da alaƙa da `usage_history`
+- `/dashboard/compression` — nazarin matsewa, ƙididdiga, da sanya jerin ayyuka
+- `/dashboard/api-manager` — zagayowar rayuwar maɓallin API da izinin samfura
+
+Matakin UI: kowane shafi yana bayyana a cikin shell guda — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` na kit, da
+`Sidebar.tsx` da `Header.tsx` na OmniRoute). Shafuka suna shigo da tubalan gina su
+daga `@/shared/components` (adapters a kan Keak CI UI Kit da aka haɗa a
+`packages/ui-kit`) ko daga ƙananan hanyoyin components na kit (`@omniroute/ui-kit/table`, `…/page-header`), sannan
+icons ta hanyar `<Icon>` (`ICON_MAP` → Lucide). Theme (`system` ne na asali, mai haske/duhu) da tokens suna fitowa
+daga kit ta hanyar bridge da ke cikin `src/app/globals.css`. Cikakkun bayanai: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Mahallin Tsarin Gabaɗaya
 
@@ -258,72 +264,72 @@ Fannonin gudanarwa:
 - Kunshin daidaitawa: `src/app/api/sync/bundle` (GET, hoton-lokaci mai sigar ETag na saituna/masu bayarwa/haɗaka/maɓallai)
 - WebSocket: `src/app/api/v1/ws/route.ts` — mai sarrafa Upgrade don abokan hulɗar WS masu dacewa da OpenAI
 
-## 2) SSE + Jigon Fassara
+## 2) SSE + Core Translation Core
 
-Manyan modules na gudana:
+Babban kayan aikin kwarara:
 
-- Mafara: `src/sse/handlers/chat.ts`
-- Babban tsara aiki: `open-sse/handlers/chatCore.ts`
-- Adaftocin aiwatar da mai bayarwa: `open-sse/executors/*`
-- Gano tsari/daidaitawar mai bayarwa: `open-sse/services/provider.ts`
-- Tantance/warware model: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Dabarar komawa ga wani asusu: `open-sse/services/accountFallback.ts`
-- Rijistar fassara: `open-sse/translator/index.ts`
-- Sauye-sauyen stream: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Ciro/daidaita bayanan amfani: `open-sse/utils/usageTracking.ts`
-- Mai tantance alamar think: `open-sse/utils/thinkTagParser.ts`
-- Mai sarrafa embedding: `open-sse/handlers/embeddings.ts`
-- Rijistar masu bayar da embedding: `open-sse/config/embeddingRegistry.ts`
-- Mai sarrafa ƙirƙirar hoto: `open-sse/handlers/imageGeneration.ts`
-- Rijistar masu bayar da hoto: `open-sse/config/imageRegistry.ts`
-- Tsabtace amsa: `open-sse/handlers/responseSanitizer.ts`
-- Daidaita rawar aiki: `open-sse/services/roleNormalizer.ts`
+- Shiga: `src/sse/handlers/chat.ts`
+- Ƙaddamar da makaɗa: `open-sse/handlers/chatCore.ts`
+- Adaftar aiwatar da mai bayarwa: `open-sse/executors/*`
+- Tsarin tsarin detection/provider : `open-sse/services/provider.ts`
+- Model parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Ma'anar faɗuwar asusu: `open-sse/services/accountFallback.ts`
+- Rajistan fassarar: `open-sse/translator/index.ts`
+- Canje-canjen rafi: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- Amfani da extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Tunani tag parser: `open-sse/utils/thinkTagParser.ts`
+- Mai sarrafa abun ciki: `open-sse/handlers/embeddings.ts`
+- Saka rajistar mai bada: `open-sse/config/embeddingRegistry.ts`
+- Mai sarrafa hoto: `open-sse/handlers/imageGeneration.ts`
+- Rijistar mai bada hoto: `open-sse/config/imageRegistry.ts`
+- Sanitization na amsawa: `open-sse/handlers/responseSanitizer.ts`
+- Matsayin daidaitawa: `open-sse/services/roleNormalizer.ts`
 
-Services (dabarun kasuwanci):
+Ayyuka (hanyoyin kasuwanci):
 
-- Zaɓi/ƙididdige maki na asusu: `open-sse/services/accountSelector.ts`
-- Gudanar da zagayowar rayuwar mahallin bayanai: `open-sse/services/contextManager.ts`
-- Tilasta tace IP: `open-sse/services/ipFilter.ts`
-- Bibiyar zama: `open-sse/services/sessionManager.ts`
-- Cire maimaitattun buƙatu: `open-sse/services/signatureCache.ts`
-- Shigar da system prompt: `open-sse/services/systemPrompt.ts`
-- Gudanar da kasafin thinking: `open-sse/services/thinkingBudget.ts`
-- Jagorantar model ta wildcard: `open-sse/services/wildcardRouter.ts`
-- Gudanar da iyakar ƙimar amfani: `open-sse/services/rateLimitManager.ts`
-- Mai katse da'ira: `src/shared/utils/circuitBreaker.ts`
-- Miƙa mahallin bayanai: `open-sse/services/contextHandoff.ts` — ƙirƙira da shigar da taƙaitaccen miƙawa don dabarar context-relay
-- Matsawa: `open-sse/services/compression/*` — matsawa ta rigakafi kafin fassarar mai bayarwa;
-  ya haɗa da ƙa'idodin Caveman, matatun RTK, pipelines masu jere, haɗe-haɗen matsawa, ƙididdiga, da tabbatarwa
-- Mai ɗebo ƙa'idar amfani ta Codex: `open-sse/services/codexQuotaFetcher.ts` — yana ɗebo ƙa'idar amfani ta Codex don yanke shawarar miƙawar context-relay
-- Sake gwadawa mai la'akari da cooldown: `src/sse/services/cooldownAwareRetry.ts` — sake gwadawa bisa cooldown na kowane model tare da `requestRetry` / `maxRetryIntervalSec` masu iya daidaitawa
-- Amintaccen outbound fetch: `src/shared/network/safeOutboundFetch.ts` — kariyayyen fetch na mai bayarwa/model tare da kariyar SSRF, toshe URL masu zaman kansu, sake gwadawa, da timeout
-- Kariyar outbound URL: `src/shared/network/outboundUrlGuard.ts` — yana tabbatar da URL na masu bayarwa bisa jerin CIDR na private/localhost
-- Tsoffin ƙimomin buƙatar mai bayarwa: `open-sse/services/providerRequestDefaults.ts` — tsoffin ƙimomin `maxTokens`, `temperature`, `thinkingBudgetTokens` na matakin mai bayarwa
-- Constants na mai bayar da GLM: `open-sse/config/glmProvider.ts` — models na GLM da aka raba, URL na ƙa'idar amfani, timeout/tsoffin ƙimomin GLMT
-- Antigravity upstream: `open-sse/config/antigravityUpstream.ts` — constants na asalin URL da hanyar ganowa
-- Constants na Codex client: `open-sse/config/codexClient.ts` — ƙimomin user-agent da client-version masu sigar da aka kayyade
-- Fara alias na model: `src/lib/modelAliasSeed.ts` — yana fara aliases 30+ na yarukan cross-proxy yayin farawa
+- Account selection/scoring: `open-sse/services/accountSelector.ts`
+- Gudanar da yanayin rayuwa: `open-sse/services/contextManager.ts`
+- IP tace tilastawa: `open-sse/services/ipFilter.ts`
+- Bin sawun zama: `open-sse/services/sessionManager.ts`
+- Neman cirewa: `open-sse/services/signatureCache.ts`
+- Tsarin gaggawar allura: `open-sse/services/systemPrompt.ts`
+- Gudanar da kasafin kuɗi na tunani: `open-sse/services/thinkingBudget.ts`
+- Tushen samfurin Wildcard: `open-sse/services/wildcardRouter.ts`
+- Gudanar da ƙimar iyaka: `open-sse/services/rateLimitManager.ts`
+- Mai watsawa: `src/shared/utils/circuitBreaker.ts`
+- Hannun abin da ake nufi: `open-sse/services/contextHandoff.ts` — handoff taƙaitaccen tsarawa da allura don dabarun watsa mahallin mahallin
+- Matsi: `open-sse/services/compression/*` — matsawa mai aiki kafin fassarar mai bayarwa; ya haɗa da dokokin Caveman, masu tace RTK, bututun da aka tattara, damfara combos, ƙididdiga, da inganci
+- Codex quota fetcher: `open-sse/services/codexQuotaFetcher.ts` — debo Codex kewayon don mahallin-sake yanke shawara
+- Sake gwada sanyi-sane: `src/sse/services/cooldownAwareRetry.ts` — kowane samfuri na sanyi yana sake gwadawa tare da daidaitacce `requestRetry` / `maxRetryIntervalSec`
+- Amintaccen fitar da fita: `src/shared/network/safeOutboundFetch.ts` — mai tsaron provider/model mai tsaro tare da mai gadin SSRF, toshe URL na sirri, sake gwadawa, da ƙarewar lokaci
+- Mai gadin URL mai fita: `src/shared/network/outboundUrlGuard.ts` — mai masaukin baki yana duba mai bada URLs; `src/shared/network/outboundUrlGuardPolicy.ts` yana zaɓar yanayin daga `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, da dashboard toggles (duba `docs/reference/ENVIRONMENT.md`)
+- Buƙatun mai ba da kuskure: `open-sse/services/providerRequestDefaults.ts` — -matakin mai bayarwa `maxTokens`, `temperature`, rashin kuskuren `thinkingBudgetTokens`
+- GLM madaidaicin ma'auni: `open-sse/config/glmProvider.ts` — shared GLM model, quota URLs, GLMT timeout/defaults
+- Antigravity na sama: `open-sse/config/antigravityUpstream.ts` — tushe URL da madaidaitan hanyoyin ganowa
+- Codex madaidaicin abokin ciniki: `open-sse/config/codexClient.ts` — sigar wakilin mai amfani da ƙimar sigar abokin ciniki
+- Samfurin wanda aka fi sani da iri: `src/lib/modelAliasSeed.ts` — tsaba 30 + yaren giciye da ake laƙabi a farawa
 
-Modules na domain layer:
+Modulolin Layer na yanki:
 
-- Ƙa'idodin farashi/kasafin kuɗi: `src/domain/costRules.ts`
-- Manufofin fallback: `src/domain/fallbackPolicy.ts`
-- Mai warware combo: `src/domain/comboResolver.ts`
-- Manufofin lockout: `src/domain/lockoutPolicy.ts`
-- Injin manufofi: `src/domain/policyEngine.ts` — kimantawa ta tsakiya daga lockout → budget → fallback
-- Kundin lambobin kuskure: `src/shared/constants/errorCodes.ts`
-- ID na buƙata: `src/shared/utils/requestId.ts`
-- Timeout na fetch: `src/shared/utils/fetchTimeout.ts`
-- Telemetry na buƙata: `src/shared/utils/requestTelemetry.ts`
-- Bin ƙa'ida/binciken aiki: `src/lib/compliance/index.ts`
-- Mai gudanar da eval: `src/lib/evals/evalRunner.ts`
-- Adana yanayin domain: `src/lib/db/domainState.ts` — SQLite CRUD don jerin fallback, kasafin kuɗi, tarihin farashi, yanayin lockout, da masu katse da'ira
+- Kudin rules/budgets: `src/domain/costRules.ts`
+- Manufar faduwa: `src/domain/fallbackPolicy.ts`
+- Ƙaddamar da kwangilar haɗin kai: `src/domain/comboResolver.ts`; live routing yana amfani da `open-sse/services/combo.ts`
+- Manufar kullewa: `src/domain/lockoutPolicy.ts`
+- Kwangilar kimanta manufofin da aka keɓe: `src/domain/policyEngine.ts`; Hanyar buƙatun tana aiwatar da manufofin maɓalli na API ta hanyar `src/shared/utils/apiKeyPolicy.ts` da izini-manufa ta hanyar `src/sse/handlers/chat/resolvedModelPolicy.ts`
+- Kuskuren kundin kundin adireshi: `src/shared/constants/errorCodes.ts`
+- Neman ID: `src/shared/utils/requestId.ts`
+- Ɗauki lokaci: `src/shared/utils/fetchTimeout.ts`
+- Neman telemetry: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval mai gudu: `src/lib/evals/evalRunner.ts`
+- Domain jihar dage: `src/lib/db/domainState.ts` — SQLite CRUD don koma baya sarƙoƙi, kasafin kudi, farashi tarihin, jihar kullewa, da'ira breakers
 
-Modules na masu bayar da OAuth (fayiloli guda 22 a ƙarƙashin `src/lib/oauth/providers/`):
+Samfuran masu bada OAuth (fayilolin mutum 27 a ƙarƙashin `src/lib/oauth/providers/`):
 
-- Fihirisar rajista: `src/lib/oauth/providers/index.ts`
-- Masu bayarwa ɗaiɗaiku: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Siririn wrapper: `src/lib/oauth/providers.ts` — yana sake fitarwa daga modules ɗaiɗaiku
+- Registry index: `src/lib/oauth/providers/index.ts`
+- `muse-code.ts` `openference.ts` `qoder.ts` `codex.ts` `agy.ts` `zed.ts` `antigravity.ts` `xai-oauth.ts` `claude.ts` `workbuddy.ts` `cline.ts` `gitlab-duo.ts` `codebuddy-cn.ts` `ghe-copilot.ts` `github.ts` `cursor.ts` `grok-cli.ts` `devin-desktop.ts` `kimi-coding.ts` `kilocode.ts` `kiro.ts` `codebuddy-intl.ts` `zed-hosted.ts` `trae.ts` `grok-cli-oauth.ts`
+- Mataimakan da aka raba: `codebuddyDeviceAuth.ts` ( kwararar na'urar CodeBuddy CN/intl ), `museCodeDeviceResponse.ts`
+- Nadin bakin ciki: `src/lib/oauth/providers.ts` — yana sake fitar da shi daga kowane nau'i
 
 ## 5) Sabis na Ciki (v3.8.4)
 
@@ -348,168 +354,128 @@ Matakan gine-gine:
 
 Cikakken bayani: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-## Manyan Ƙananan Tsaruka (v3.8.0)
+## Manyan Tsarin Mulki (v3.8.0)
 
-### A. Injin Auto Combo
+### A. Injin Combo
 
-Auto Combo yana ƙididdige maki kuma yana zaɓar wuraren da za a tura buƙatu a lokacin buƙatar, maimakon
-dogaro da tsayayyen ma'anar combo. Shi ne ke sarrafa dangin gabatarwar model na `auto/*`.
+Auto Combo yana ƙididdige ƙima kuma yana zaɓar maƙasudin tuƙi a lokacin buƙata, maimakon dogaro da ma'anar haɗaɗɗiyar ma'ana. Yana ba da ikon ƙirar prefix iyali `auto/*`.
 
-- Mashigar injin: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Mai warwarewa: `src/domain/comboResolver.ts` (gano gabatarwar `auto/` ta atomatik)
+- Shigar injin: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Shigar da haɗin kai kai tsaye: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), wanda ake kira da `src/sse/handlers/chat.ts`
 - Dashboard: `/dashboard/auto-combo`
-- Telemetry: teburin SQLite na `auto_combo_decisions`
+- Telemetry: tebur `auto_combo_decisions` SQLite
 
-Muhimman iyawa:
+Mabuɗin iyawa:
 
-- **Dabarun turawa 19** (priority, weighted, fill-first, round-robin, P2C, random,
-  least-used, cost-optimized, reset-aware, reset-window, headroom, strict-random,
-  **auto**, lkgp, context-optimized, context-relay, **fusion**, tare da hanyar fallback) —
-  auto shi ne babban ƙarin da aka yi a v3.8.0; `fusion` (fan-out na panel + haɗawar judge,
-  `open-sse/services/fusion.ts`) sabo ne a v3.8.36.
-- **Ƙididdigar abubuwa 16**: quota, lafiya, akasin farashi, akasin latency, dacewa da aiki da
-  wasu goma. Babban teburin abubuwan da nauyinsu na tsoho yana cikin
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — sake bayyana shi a nan zai
-  samar masa da wani wuri na biyu da zai iya tsufa.
-- **Virtual factory** yana ƙirƙirar combos na wucin gadi lokacin da babu combo mai suna da ya dace,
-  yana samo candidates daga connections na provider masu lafiya kuma masu aiki.
-- **Gabatarwar auto**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — kowannensu yana amfani da bayanin martabar nauyi da aka daidaita.
-- **Mode packs 6**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` da `chaos-mode` — saitunan nauyi da aka riga aka tanada waɗanda za a iya kira daga
-  dashboard. (Kada a rikita su da gabatarwar `auto/*` da ke sama, waɗanda su ne
-  nau'ukan lokacin buƙata.)
+- **22 dabarun kwatance** (fififi, ma'auni, cika-farko, zagaye-robin, P2C, bazuwar, mafi ƙarancin amfani, ingantaccen farashi, sake saiti-sane, sake saiti-taga, ƙarewa-farko, ɗakin kai, ƙididdiga-nauyi, tsattsauran bazuwar,** mota** , lkgp, ingantaccen mahallin mahallin, ingantaccen cache-sabuntawa, watsa mahallin mahallin,** hadewa** , bututun, jev) — auto shine ƙarin kanun labarai a cikin v3.8.0; `fusion` (panel fan-out + alkali kira, `open-sse/services/fusion.ts`) sabo ne a cikin v3.8.36.
+- **Maki 16-factor** : ƙididdiga, kiwon lafiya, ƙidayar farashi, rashin jinkiri, dacewa da aiki da wasu goma. Taswirar abubuwan da ke cikin canonical da tsoffin ma'auninsu suna rayuwa a cikin [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — suna sake maimaita shi a nan zai ba shi wuri na biyu don tsayawa.
+- **Ma'aikata na zahiri** yana haɓaka haɗaɗɗun ephemeral lokacin da babu mai daidaitawa mai suna combo da ya wanzu, yana samar da ƴan takara daga ingantattun hanyoyin sadarwa masu aiki.
+- **Prefixes ta atomatik** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — kowanne yana goyan bayan bayanin martabar nauyi.
+- **6 fakitin yanayin** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` da `chaos-mode` — saitattun saitattun ma'aunin nauyi da ake iya kira daga dashboard. (Kada a ruɗe da prefixes `auto/*` da ke sama, waɗanda bambance-bambancen lokacin buƙatun ne.)
 
-Don cikakken bayani game da algorithm (formulas na abubuwa, daidaita nauyi), duba
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+Don cikakkun cikakkun bayanai na algorithm (kasuwanci masu mahimmanci, daidaita nauyi), duba [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
 ### B. Cloud Agents
 
-Cloud Agents yana naɗe manhajojin code-agent da wasu kamfanoni ke ɗaukar nauyin gudanarwa (Codex Cloud, Devin,
-Jules) a bayan zagayowar rayuwar aiki iri ɗaya mai dogaro da DB. Duk endpoints na ƙirƙira/duba aiki
-suna buƙatar tantancewar gudanarwa.
+Agents Cloud sun nannade dandamali na wakilai na lamba na ɓangare na uku (Codex Cloud, Devin, Jules) a bayan tsarin rayuwa mai goyan bayan DB uniform. Duk wuraren ƙarshen aikin creation/inspection suna buƙatar amincin gudanarwa.
 
-- Tushen module: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, tare da ƙananan kundin adireshi na kowane agent a ƙarƙashin `agents/`)
-- Aiwatarwar kowane agent: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Endpoints na jama'a: `/api/v1/agents/tasks/*` (jera/ƙirƙira/samu/soke)
-- Endpoints na gudanarwa: `/api/cloud/*` (tanadi, matsayi, batch)
+- Tushen Module: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, da kowane-agent subdirectories ƙarƙashin `agents/`)
+- Aiwatar da kowane wakili: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Ƙarshen jama'a: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Ƙarshen gudanarwa: `/api/cloud/*` (samarwa, matsayi, tsari)
 - Dashboard: `/dashboard/cloud-agents`
-- Ma'ajiya: teburin `cloud_agent_tasks`
+- Adana: tebur `cloud_agent_tasks`
 
-Don bayani na musamman kan tanadin kowane agent da OAuth, duba
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Don samar da kowane wakili da takamaiman OAuth, duba [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. Guardrails
+### C. Tsare-tsare
 
-Module na guardrails wani matakin middleware ne da za a iya sake lodawa yayin aiki, wanda ke bincika buƙatu
-da amsoshi don PII, kutsen prompt, da abun vision mara aminci. Keta ƙa'idoji
-yana katse buƙatar nan take da HTTP **503** tare da tsararren lambar kuskure, wanda ke bai wa
-masu kira na downstream damar sake gwadawa ko rarraba hanya.
+Ƙididdiga na Guardrails Layer na tsakiya ne mai zafi wanda za'a iya sake saukewa wanda ke duba buƙatu da amsoshi don PII, alluran gaggawa, da abun cikin hangen nesa mara aminci. Cin zarafi yana taƙaita buƙatun tare da HTTP** 503** da ingantaccen lambar kuskure, barin masu kira na ƙasa su sake gwadawa ko reshe.
 
-- Tushen module: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Sake lodawa yayin aiki: registry yana lura da canje-canjen config kuma yana sake gina chain a wurin
-- Wuraren haɗawa: mashigar chat handler, image generation handler, response sanitizer
-- Yarjejeniyar HTTP: keta ƙa'idoji na bayyana a matsayin `503` tare da `error.code = "GUARDRAIL_VIOLATION"`
+- Tushen Module: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Sake kaya mai zafi: agogon rajista don sauye-sauyen saiti da sake gina sarkar a wurin
+- Wuraren shigar waya: shigarwar mai sarrafa taɗi, mai sarrafa hoto, sanitizer amsawa
+- kwangilar HTTP : cin zarafi ya bayyana kamar `503` tare da `error.code = "GUARDRAIL_VIOLATION"`
 
-Don ƙirƙirar ruleset da daidaita threshold, duba
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Don rubuta dokoki da daidaita ƙofa, duba [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
-### D. Matakin Domain
+### D. Domain Layer
 
-Namespace na `src/domain/` yana tattara yanke shawarar manufofi a wuri guda domin route handlers kada su
-haɗa dabarun lockout/budget/fallback da kansu.
+Wurin suna `src/domain/` ya ƙunshi sabis na yanki da ƙayyadaddun kwangilar kimantawa. Ba hanya ɗaya ce ta tilas ba ce ga kowace buƙata.
 
-- Injin manufofi: `src/domain/policyEngine.ts` — mashiga guda ɗaya don
-  kimantawa kafin aiwatarwa (jerin lockout → budget → fallback)
+Hanyar taɗi kai tsaye tana kiran `enforceApiKeyPolicy()` daga `src/shared/utils/apiKeyPolicy.ts`; Ana aiwatar da izini na ƙirar ƙira da membobin haɗin gwiwa a cikin `src/sse/handlers/chat/resolvedModelPolicy.ts`. Shigar da kai a cikin `src/app/api/v1/chat/completions/route.ts` kuma yana aiwatar da manufofin maɓalli na API kafin aikawa. Ƙaddamar da haɗin kai yana gudana ta hanyar `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` da `src/lib/container.ts` sun kasance kwangilolin da aka gwada, ba wayoyi na wannan hanyar neman ba. Akwatin yana yin rajistar injin manufofin, amma hanyar buƙatar samarwa da aka bincika baya warware shi. Canza waɗancan kwangilolin kaɗai baya canza manufofin taɗi kai tsaye ko haɗa hanyar sadarwa; haɗi ko cire su yana buƙatar yanke shawara daban.
+
+- Injin manufofin da aka keɓance: `src/domain/policyEngine.ts` — kullewa → kasafin kuɗi → kimanta koma baya
 - Dokokin farashi: `src/domain/costRules.ts`
-- Manufar fallback: `src/domain/fallbackPolicy.ts`
-- Manufar lockout: `src/domain/lockoutPolicy.ts`
-- Turawa bisa tags: `src/domain/tagRouter.ts`
-- Mai warware combo: `src/domain/comboResolver.ts` — yana warware sunayen combo, gabatarwar auto/\*,
-  da wildcard model targets zuwa takamaiman tsare-tsaren aiwatarwa
-- Mai haɗa dokokin connection/model: `src/domain/connectionModelRules.ts`
-- Hotunan yanayin samuwar model: `src/domain/modelAvailability.ts`
-- Bibiyar ƙarewar provider: `src/domain/providerExpiration.ts`
-- Cache na quota: `src/domain/quotaCache.ts`
-- Yanayin lalacewar aiki: `src/domain/degradation.ts`
-- Binciken configuration: `src/domain/configAudit.ts`
-- Mai gina metadata na amsar OmniRoute: `src/domain/omnirouteResponseMeta.ts`
-- Ƙaramin tsarin kimantawa: `src/domain/assessment/` — ayyukan kimantawa na lokaci-lokaci
+- Manufar faduwa: `src/domain/fallbackPolicy.ts`
+- Manufar kullewa: `src/domain/lockoutPolicy.ts`
+- Tushen tushen tag: `src/domain/tagRouter.ts`
+- Adana mai warware haɗakarwa: `src/domain/comboResolver.ts` — kwangilar zaɓi na tsaye; ana aiwatar da hanyar haɗin kai kai tsaye a cikin `open-sse/services/combo.ts`
+- Connection/model mulki joiner: `src/domain/connectionModelRules.ts`
+- Samfurin samuwan hotuna: `src/domain/modelAvailability.ts`
+- Bibiyar ƙarewar mai bayarwa: `src/domain/providerExpiration.ts`
+- Quota cache: `src/domain/quotaCache.ts`. Masu samarwa suna ƙarawa da cire windows keɓaɓɓu (OpenAI ya watsar da taga Codex na awa 5 don wasu tsare-tsare), don haka amfani da karanta adaftar mai bayarwa ya tabbatar da cikakke (`quotasComplete`, duba `src/lib/usage/usageReading.ts`) cikakken saitin taga asusu: taga da aka sani a baya amma babu shi an yi ritaya, a cikin cache, a cikin `quota_snapshots` a sake kunnawa a cikin rehydrates da nacirewar jita-jita , dagewar da aka samu a cikin jihar ClaudeCodex jikewa buckets. Shaidar juzu'i (masu kan amsa, kwafi mara kyau) kawai ke sabunta tagogin da take ɗauka.
+- Lalacewar yanayi: `src/domain/degradation.ts`
+- Binciken tsari: `src/domain/configAudit.ts`
+- amsa OmniRoute mai ginin metadata: `src/domain/omnirouteResponseMeta.ts`
+- Tsarin ƙima: `src/domain/assessment/` — ayyukan ƙima na lokaci-lokaci
 
-### E. Bututun Ba da Izini
+### E. Bututun Izini
 
-Ajin bututun izini yana rarraba kowace buƙata mai shigowa sannan ya yi amfani da
-jerin manufofin da suka dace kafin ya tura ta.
+Bututun izini yana rarraba kowane buƙatun mai shigowa kuma yana aiki da sarkar manufofin da suka dace kafin aikawa.
 
-- Mashigar bututun: `src/server/authz/pipeline.ts`
-- Mai rarraba buƙata: `src/server/authz/classify.ts` — yana bambanta hanyoyin dacewa
-  na jama'a da hanyoyin gudanarwa
-- Jerin hanyoyin jama'a: `src/shared/constants/publicApiRoutes.ts`
-- Manufofi: `src/server/authz/policies/` — sharuɗɗan da za a iya haɗawa
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth`, da sauransu.)
-- Kayan aikin header: `src/server/authz/headers.ts`
-- Mataimakin tabbatarwa: `src/server/authz/assertAuth.ts`
-- Mahallin buƙata: `src/server/authz/context.ts`
+- Bututun shiga: `src/server/authz/pipeline.ts`
+- Rarraba nema: `src/server/authz/classify.ts` — yana bambanta hanyoyin dacewa da jama'a daga hanyoyin gudanarwa
+- Lissafin hanyoyin jama'a: `src/shared/constants/publicApiRoutes.ts`
+- Manufofin: `src/server/authz/policies/` — abubuwan da za a iya haɗawa (`requireApiKey`, `requireManagement`, `requireFreshAuth`, da sauransu)
+- Kayan aikin kai: `src/server/authz/headers.ts`
+- Taimakon tabbatarwa: `src/server/authz/assertAuth.ts`
+- Neman mahallin: `src/server/authz/context.ts`
 
-Hanyoyin jama'a da na gudanarwa suna da tsayayyen iyaka: API na agent/cooldown da
-sauye-sauyen provider suna buƙatar izinin gudanarwa (HTTP 401 idan babu shi).
+Hanyoyin gudanarwa da jama'a suna da ƙaƙƙarfan iyaka: agent/cooldown APIs da maye gurbi na masu samarwa suna buƙatar auth gudanarwa (HTTP 401 idan ya ɓace).
 
-Don cikakkun ƙa'idojin rarraba hanyoyi, duba
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+Don cikakkun ƙa'idodin rarraba hanya, duba [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. Workflow FSM da Task-Aware Router
+### F. Gudun aiki FSM da Task-Aware Router
 
-Router mai amfani da finite-state-machine wanda aka ɗora sama da zaɓin combo domin jagorantar
-zirga-zirga bisa matakin workflow da aka gano (tsarawa, aiwatarwa,
-bita) da kuma alaƙarsa da ayyukan bango.
+Madaidaicin na'ura mai sarrafa na'ura mai ba da hanya tsakanin hanyoyin sadarwa da aka jera sama da zaɓin haɗakarwa don jagorantar zirga-zirga dangane da matakin gudanawar aiki da aka gano (tsari, aiwatarwa, bita) da alaƙar ɗawainiya ta baya.
 
-- Workflow FSM: `open-sse/services/workflowFSM.ts`
-- Router mai fahimtar aiki: `open-sse/services/taskAwareRouter.ts`
+- FSM aiki: `open-sse/services/workflowFSM.ts`
+- Mai ba da hanya tsakanin hanyoyin sadarwa: `open-sse/services/taskAwareRouter.ts`
 - Mai gano aikin bango: `open-sse/services/backgroundTaskDetector.ts`
 - Mai rarraba niyya: `open-sse/services/intentClassifier.ts`
 
-Sauye-sauyen yanayin FSM suna shiga cikin tsarin ba da maki na Auto Combo, suna karkata zuwa models masu
-rahusa don ayyukan bango/na atomatik, sannan zuwa models masu ƙarfi don zagayen
-tsarawa/bita masu hulɗa kai tsaye.
+Canje-canjen FSM suna ciyarwa cikin ci gaban Auto Combo, nuna son kai ga ƙira mai rahusa don ayyukan background/automation da kuma zuwa ga ƙira masu ƙarfi don jujjuyawar planning/review.
 
-### G. Juriyar da ta Keɓanta ga Provider
+### G. Takamaiman Juriya na Mai Ba da Agaji
 
-Wasu providers suna zuwa da keɓantattun modules na juriya da ɓoyewa waɗanda ke cin gajiyar
-matakan global circuit breaker / connection cooldown / model lockout:
+Yawancin masu samarwa suna jigilar sadaukarwar juriya da kayan aikin sata waɗanda ke mayar da baya akan mai watsewar kewayawa na duniya / sanyin haɗi / ƙirar kullewa:
 
-- Injin Antigravity 429: `open-sse/services/antigravity429Engine.ts` (yana sauya
-  identity, yana tsabtace response headers, yana tafiyar da bibiyar credits/version ta hanyar
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- Manufar quota ta ModelScope: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (Compatibility Channel Handshake): `open-sse/services/claudeCodeCCH.ts`,
-  tare da `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Tsara fingerprint na Claude Code: `open-sse/services/claudeCodeFingerprint.ts`
-- Ɓoye-bõyen Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- Injin Antigravity 429: `open-sse/services/antigravity429Engine.ts` (yana jujjuya ainihi, goge bayanan amsawa, yana tafiyar da bin diddigin credits/version ta hanyar `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 gadi: `open-sse/services/antigravity429Guard.ts` (kowace kasafin kuɗi na sama da 429s a duk faɗin runduna, `ANTIGRAVITY_MAX_429_ATTEMPTS`; sake aika irin wannan na jikin da aka ƙi ana amsawa a cikin gida; `src/sse/handlers/chat.ts` baya sake farawa irin wannan buƙatar ta hanyar sake gwadawa-sanyi)
+- ModelScope tsarin rabo: `open-sse/services/modelscopePolicy.ts`
+- Claude Code CCH (hannun hannu Channel mai dacewa): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Code siffata sawun yatsa: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Code obfuscation: `open-sse/services/claudeCodeObfuscation.ts`
 
-Don cikakken tsarin ɓoyewa da jagorar aiki, duba
-`docs/security/STEALTH_GUIDE.md` (git; ba a haɗa shi cikin `/docs` ba).
+Don cikakken littafin wasan leƙen asiri da jagorar aiki, duba `docs/security/STEALTH_GUIDE.md` (git; ba a haɗa shi cikin `/docs`).
 
-### H. Webhooks, Reasoning Cache, Read Cache
+### H. Webhooks, Ma'ajiyar Hannu, Karanta Cache
 
-- **Webhooks** — aika bayanai zuwa waje don abubuwan da suka shafi provider/account/task.
-  - Mai aikawa: `src/lib/webhookDispatcher.ts`
-  - Ma'ajiya: teburin SQLite na `webhooks` (ta hanyar `src/lib/db/webhooks.ts`)
-  - Dashboard: `/dashboard/webhooks` (subscriptions, secrets, tarihin sake gwadawa)
-  - Don rabe-raben events da ma'anar sake gwadawa, duba [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Reasoning Cache** — tubalan reasoning da za a iya sake kunnawa don providers da ke fitar da
-  thinking tokens (Claude, GLMT, da sauransu.) domin zagaye masu jere su iya tsallake sake yin tunani.
-  - Matakin DB: `src/lib/db/reasoningCache.ts`
-  - Matakin service: `open-sse/services/reasoningCache.ts`
-  - Don ma'anar sake kunnawa, duba [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Read Cache** — ma'ajiyar response mai ɗan gajeren rai wadda signature ke zama mabuɗinta, kuma ake amfani da ita don
-  haɗa sake-gwadawa iri ɗaya daga upstream SDKs masu matsala.
-  - Matakin DB: `src/lib/db/readCache.ts`
-  - Endpoint na stats: `GET /api/cache/stats`, dashboard a `/dashboard/cache`
+- **Webhooks** aika fitar da — don abubuwan provider/account/task.
+  - Dispatcher: `src/lib/webhookDispatcher.ts`
+  - Adana: tebur `webhooks` SQLite (ta hanyar `src/lib/db/webhooks.ts`)
+  - Dashboard: `/dashboard/webhooks` (biyan kuɗi, sirri, sake gwada tarihi)
+  - Don biyan haraji da kuma sake gwada ilimin tarukan, duba [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Dalilin Cache** tubalan dalilai na sake kunnawa — ga masu samarwa waɗanda ke fitar da alamun tunani (Claude, GLMT, da sauransu) don haka juzu'i a jere na iya tsallake sake tunani.
+  - DB : `src/lib/db/reasoningCache.ts`
+  - Layer sabis: `open-sse/services/reasoningCache.ts`
+  - Don sake kunna tatsuniyoyi, duba [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **Karanta Cache** — ma'ajiyar amsa na ɗan gajeren lokaci da aka sanya ta sa hannu kuma ana amfani da ita don rugujewa iri ɗaya na sake gwadawa daga fashe SDKs na sama.
+  - DB : `src/lib/db/readCache.ts`
+  - Ƙarshen ƙididdiga: `GET /api/cache/stats`, dashboard a `/dashboard/cache`
 
 ## 3) Matakin Adana Bayanai
 
@@ -533,23 +499,25 @@ DB na Yanayin Domain (SQLite):
 - Teburori (wanda aka ƙirƙira a cikin `src/lib/db/core.ts`): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - Tsarin cache na write-through: Maps na cikin ƙwaƙwalwa su ne tushen gaskiya a lokacin gudana; ana rubuta sauye-sauye zuwa SQLite nan take; ana dawo da yanayi daga DB yayin farawa daga farko
 
-## 4) Wuraren Tantancewa + Tsaro
+## 4) Tabbatar da Shaida + Fannonin Tsaro
 
-- Tantancewar cookie na dashboard: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- Tabbatar da shaidar kuki ta dashboard: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Ƙirƙira/tabbatar da maɓallin API: `src/shared/utils/apiKey.ts`
-- Ana adana sirrin provider a cikin shigarwar `providerConnections`
-- Tallafin proxy mai fita ta hanyar `open-sse/utils/proxyFetch.ts` (env vars) da `open-sse/utils/networkProxy.ts` (ana iya saita shi ga kowane provider ko kuma gaba ɗaya)
-- Kariyar SSRF / URL mai fita: `src/shared/network/outboundUrlGuard.ts` — tana toshe kewayon private/loopback/link-local ga duk kiran provider
-- Tabbatar da env a lokacin gudana: `src/lib/env/runtimeEnv.ts` — Zod schema na duk environment variables, ana nuna su a matsayin kurakurai/gargaɗin farawa
-- Tokens na daidaitawa: `src/lib/db/syncTokens.ts` — tokens masu iyakancewar aiki don endpoints na sauke tarin saituna; teburin SQLite na `sync_tokens` ne ke tallafa musu (ƙaura `024_create_sync_tokens.sql`)
-- Tantancewar musayar farko ta WebSocket: `src/lib/ws/handshake.ts` — tana tabbatar da buƙatun haɓakawa na WS ta hanyar maɓallin API ko cookie na zaman aiki
+- Ana adana sirrin masu samarwa a cikin shigarwar `providerConnections`
+- Goyon bayan proxy mai fita ta hanyar `open-sse/utils/proxyFetch.ts` (masu canjin muhalli) da `open-sse/utils/networkProxy.ts` (ana iya saita shi ga kowane mai samarwa ko gaba ɗaya)
+- Kariyar SSRF / URL mai fita: `src/shared/network/outboundUrlGuard.ts` — binciken host a kan kiran masu samarwa da wuraren webhook; ana samo yanayin daga `src/shared/network/outboundUrlGuardPolicy.ts` (alamomi a cikin `docs/reference/ENVIRONMENT.md`)
+- Tabbatar da masu canjin muhalli yayin aiki: `src/lib/env/runtimeEnv.ts` — tsarin Zod don duk masu canjin muhalli, wanda ake nuna matsalolinsa a matsayin kurakurai/gargaɗin farawa
+- Token ɗin daidaitawa: `src/lib/db/syncTokens.ts` — token masu iyakantaccen izini don endpoint na sauke tarin saituna; teburin SQLite na `sync_tokens` ne ke tallafa musu (ƙaura `024_create_sync_tokens.sql`)
+- Tabbatar da shaida yayin musayar farko ta WebSocket: `src/lib/ws/handshake.ts` — yana tabbatar da buƙatun haɓakawa zuwa WS ta amfani da maɓallin API ko kukin zaman aiki
+- Tabbatar da shaidar WebSocket na dashboard kai-tsaye: `src/server/ws/liveServer.ts` — sidecar ɗin (port `LIVE_WS_PORT`) yana karɓar kukin zaman dashboard ko maɓallin Bearer API mai izinin gudanarwa (`manage`/`admin`); ana ƙin maɓallan da aka keɓe ga inference kawai. Endpoint ɗinsa na ciki mai wallafa bayanai, `POST /__omniroute_event`, yana karɓar peers na loopback ne kawai idan babu header na tsallake proxy (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Daidaitawa da Cloud
+## 5) Aikin Tare na Gajimare
 
-- Fara scheduler: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Fara mai tsara aiki: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Aikin lokaci-lokaci: `src/shared/services/cloudSyncScheduler.ts`
 - Aikin lokaci-lokaci: `src/shared/services/modelSyncScheduler.ts`
-- Route na sarrafawa: `src/app/api/sync/cloud/route.ts`
+- Aikin lokaci-lokaci (zaɓi bisa kowace haɗi): `src/shared/services/modelHealthCheckScheduler.ts` — yana gwada samfuran haɗi, yana ɓoye gazawa ta atomatik kuma yana dawo da waɗanda ya ɓoye da kansa kawai (`src/lib/db/modelHealthAutoHidden.ts`)
+- Hanyar sarrafawa: `src/app/api/sync/cloud/route.ts`
 
 ## Zagayen Rayuwar Buƙata (`/v1/chat/completions`)
 
@@ -804,25 +772,25 @@ Fayilolin ma’ajiya na zahiri:
 - rumbunan bayanan kira masu tsari: `${DATA_DIR}/call_logs/`
 - zaman gyaran kurakurai na mai fassara/buƙata na zaɓi: `<repo>/logs/...`
 
-## Tsarin Tura Manhaja
+## Tsarin Girke Aiki
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[Na'urar Mai Haɓakawa]
+        CLI[Kayan Aikin CLI]
+        Browser[Burauzar Allon Sarrafawa]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[Yanayin Gudanarwar OmniRoute]
+        Next[Sabar Next.js\nPORT=20128]
+        Core[Jigon SSE + Masu Aiwaswa]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(jadawalin amfani + fayilolin log)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[Sabis na Waje]
+        Providers[Masu Samar da AI]
+        SyncCloud[Sabis na Aiki Tare da Cloud]
     end
 
     CLI --> Next
@@ -893,41 +861,47 @@ flowchart LR
 - `src/lib/db/*`: shigo da takamaiman modula kai tsaye — babu barrel (an cire tsohon shimfiɗar sake-fitarwa ta `localDb.ts`)
 - `src/lib/usageDb.ts`: facade na tarihin amfani/rajistan kira a saman jadawalan SQLite
 
-## Ɗaukar Masu Aiwatar da Mai Bayarwa (Tsarin Dabara)
+## Rubutun Mai Ba da Shafi (Tsarin Dabaru)
 
-Kowane mai bayarwa yana da ƙwararren mai aiwatarwa wanda ya faɗaɗa `BaseExecutor` (a cikin `open-sse/executors/base.ts`), wanda ke samar da gina URL, ƙirƙirar headers, sake gwadawa tare da jinkiri mai ƙaruwa, hooks na sabunta bayanan tabbatar da izini, da kuma hanyar tsara aiwatarwa ta `execute()`.
+Kowane mai bada sabis yana da ƙwararren mai zartarwa wanda ke faɗaɗa `BaseExecutor` (a cikin `open-sse/executors/base.ts`), wanda ke ba da ginin URL, ginin kai, sake gwadawa tare da juzu'i mai fa'ida, ƙugiya masu wartsakewa, da kuma hanyar kaɗe-kaɗe `execute()`.
 
-| Mai Gudanarwa             | Mai/Masu Samarwa                                                                                                                                                    | Gudanarwa ta Musamman                                                      |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, da sauransu. | Tsarin URL/header mai sauyawa bisa ga kowane mai samarwa                   |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                                  | ID na musamman na project/session, fassarar Retry-After, ɓoye kuskuren 429 |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                        | Tura buƙata bisa deployment, tilasta query na api-version                  |
-| `BlackboxWebExecutor`     | Blackbox AI (yanayin yanar gizo)                                                                                                                                    | Juya zaman yanar gizo tare da kwaikwayon TLS fingerprint                   |
-| `ClaudeIdentityExecutor`  | Claude.ai (hanyar CCH)                                                                                                                                              | Bututun constraint + tool-remap, daidaita fingerprint                      |
-| `CliProxyApiExecutor`     | Masu samarwa masu dacewa da CLIProxyAPI                                                                                                                             | Tabbatarwa da sarrafa protocol na musamman                                 |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                               | Saka Account ID, bin diddigin amfani bisa Neurons                          |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                        | Yana saka umarnin tsarin, yana tilasta ƙoƙarin reasoning                   |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                                 | Gadar Responses API ta zaman burauza tare da kafe thread/turn              |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                        | OAuth + juya header ga kowane session                                      |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                          | ConnectRPC protocol, rufaffen Protobuf, sanya hannu kan buƙata ta checksum |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                           | Haɗa tsarin rayuwar aikin Devin ta cloud agent module                      |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                                      | Sabunta Copilot token, headers masu kwaikwayon VSCode                      |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                          | GitLab OAuth + tura buƙata bisa iyakar project                             |
-| `GlmExecutor`             | Z.AI GLM (har da saitin `glmt`)                                                                                                                                     | Mai lura da thinking-budget, ƙayyadaddun constants na saitin GLMT          |
-| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                        | Juya zaman yanar gizo, zaɓin yanayi (think/standard)                       |
-| `KieExecutor`             | KIE                                                                                                                                                                 | Bayar da token na musamman tare da jujjuyawar tushen session               |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                              | Tsarin binary na AWS EventStream → sauyawa zuwa SSE                        |
-| `MuseSparkWebExecutor`    | Muse Spark (yanar gizo)                                                                                                                                             | Juya zaman yanar gizo tare da haɗa saƙonnin hoto                           |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                           | Siffar jikin buƙata ta musamman ga mai samarwa                             |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                            | Saitin mai samarwa mai dacewa da AI SDK                                    |
-| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                                      | Juya zaman yanar gizo don ci gaba da taɗi                                  |
-| `PetalsExecutor`          | Petals distributed inference                                                                                                                                        | Tura buƙata ta hanyar gungun nodes marasa cibiyar gudanarwa                |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                                     | Ba a buƙatar API key, buƙatu masu iyakantaccen adadi                       |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                            | Goyon bayan PAT da OAuth, matakin kyauta mai model da yawa                 |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                                    | Tabbatarwa ta service account, endpoints bisa region                       |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                       | API key da aka shigo da shi + watsa taɗi ta Connect-protobuf               |
+| Mai zartarwa              | Mai bayarwa(s)                                                                                                                                                      | Gudanarwa na Musamman                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, ruɗani, Together, Fireworks, Cerebras, Cohere, NVIDIA, da dai sauransu. | Saitin URL/header mai ƙarfi ga kowane mai bayarwa                           |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                                  | Custom project/session IDs, Sake gwadawa-Bayan yin nazari, 429 obfuscation  |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                        | Tushen turawa, aiwatar da tambayar api-version                              |
+| `BlackboxWebExecutor`     | Blackbox AI (yanayin yanar gizo)                                                                                                                                    | Juya-zaman gidan yanar gizo tare da kwaikwayi TLS                           |
+| `ClaudeIdentityExecutor`  | Claude.ai ( hanyar CCH )                                                                                                                                            | Ƙuntataccen + kayan aikin-sake taswira, ƙirar sawun yatsa                   |
+| `CliProxyApiExecutor`     | CLIProxyAPI masu dacewa                                                                                                                                             | Tabbacin al'ada da sarrafa ladabi                                           |
+| `CloudflareAiExecutor`    | Cloudflare Ma'aikata AI                                                                                                                                             | allurar ID asusu, bin diddigin amfani da tushen Neuron                      |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                        | Injects umarnin tsarin, tilasta ƙoƙarin tunani                              |
+| `ChatGptWebCodexExecutor` | ChatGPT gizo (Codex)                                                                                                                                                | Martani-zaman mai lilo yana amsa gadar API tare da liƙa thread/turn         |
+| `CommandCodeExecutor`     | Lambar Umurni                                                                                                                                                       | OAuth + juyi juyi na kowane lokaci                                          |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                          | ConnectRPC protocol, Protobuf encoding, buƙatar sa hannu ta hanyar checksum |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                           | Devin ɗawainiyar hawan keke ta hanyar ƙirar wakilin girgije                 |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                                      | sabunta alamar Copilot, masu kwaikwayi VSCode                               |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                          | GitLab OAuth + tsarin tafiyar da aikin                                      |
+| `GlmExecutor`             | Z.AI GLM (ciki har da saitattun `glmt` )                                                                                                                            | Tunani-kasafin kuɗi sane, GLMT saitattu akai akai                           |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                        | Juyin zaman gidan yanar gizo, zaɓin yanayi (think/standard)                 |
+| `KieExecutor`             | KIE                                                                                                                                                                 | Bayar da alamar al'ada tare da jujjuyawar zama                              |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                              | AWS EventStream binary format → SSE maida                                   |
+| `MuseSparkWebExecutor`    | Muse Spark (yanar gizo)                                                                                                                                             | Zama yana juyawa tare da haɗin saƙon hoto                                   |
+| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                           | Siffar jiki ta musamman na mai bayarwa                                      |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                            | saitin mai bayarwa AI SDK mai jituwa                                        |
+| `PerplexityWebExecutor`   | Yanar gizo mai ruɗani                                                                                                                                               | Juya zaman gidan yanar gizo don ci gaba da taɗi                             |
+| `PetalsExecutor`          | Petals sun rarraba ra'ayi                                                                                                                                           | Rarraba karkatar da zirga-zirgar zirga-zirga                                |
+| `PollinationsExecutor`    | Pollinations AI                                                                                                                                                     | Babu maɓallin API da ake buƙata, ƙayyadaddun buƙatun ƙima                   |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                            | goyan bayan PAT da OAuth, ƙirar ƙira da yawa                                |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                                    | Tabbacin asusun sabis, ƙarshen tushen yanki                                 |
+| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                       | Shigo da maɓallin API + Haɗa-protobuf taɗi yawo                             |
 
-Duk sauran masu samarwa (har da nodes masu jituwa na musamman) suna amfani da `DefaultExecutor`.
+Duk sauran masu samarwa (ciki har da nodes masu jituwa na al'ada) suna amfani da `DefaultExecutor`.
+
+### Bincike na atomatik da asusun zaman yanar gizo
+
+Gwaje-gwajen samfuri, Gwaji Duk, gwaje-gwajen haɗaka da kimantawa suna aika buƙatun taɗi na gaske. Mai ba da zaman gidan yanar gizo yana aiki azaman mai amfani da ya shiga, don haka kowane ɗayan waɗannan buƙatun za a adana su azaman tattaunawa akan wannan asusun; bincike mai sarrafa kansa wanda ya bar irin waɗannan maganganun sun sami dakatarwar asusu (#14780). Don haka bututun taɗi ya ƙi kowane manufa bincike mai sarrafa kansa ya kai wanda mai ba da sabis ya ɗauki shaidar zaman yanar gizo, da zarar an warware mai ba da manufa kuma kafin a zaɓi takardar shaidar (`src/lib/providers/chatProbePolicy.ts`). Ƙin shine `422` tare da `error.code` `chat_probe_not_isolated`, kuma masu gudu na bincike sun ba da rahoton shi a matsayin tsalle, ba gazawa ba.
+
+Mai zartarwa wanda ke gudanar da kowane taɗi a cikin yanayin tarihin ba na mai samarwa yana bayyana shi da `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); Ana ba da izinin bincike ga mai ba da sabis. ChatGPT Gizo yana bayyana `temporary-chat`. Sanya sanarwa zuwa tsarin sa tare da gwaji, don haka da'awar ba za ta iya wuce lambar da ta sa ta zama gaskiya ba.
 
 ## Jadawalin Daidaituwar Masu Bayar da Sabis
 
@@ -1091,11 +1065,11 @@ dacewa da tsofaffin tsare-tsare. Yarjejeniyar lokacin aiki ta yanzu tana amfani 
 - ƙaura da sabunta schema na SQLite ta atomatik yayin farawa
 - hanyar dacewa don ƙaura daga tsohon JSON → SQLite
 
-## 6) SSRF / Kariyar URL Mai Fita
+## 6) SSRF / Mai fita URL Guard
 
-- `src/shared/network/outboundUrlGuard.ts` yana toshe duk URL ɗin manufa masu zaman kansu/loopback/link-local kafin su isa ga masu aiwatar da buƙatun mai samar da sabis
-- Hanyoyin gano da tabbatar da samfuran mai samar da sabis suna amfani da `src/shared/network/safeOutboundFetch.ts`, wanda ke amfani da kariyar kafin kowace buƙata mai fita
-- Kurakuran kariyar suna bayyana a matsayin `URL_GUARD_BLOCKED` tare da HTTP 422 kuma ana rubuta su a rajistar binciken bin ƙa'ida ta hanyar `providerAudit.ts`
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) yana shafi `src/shared/network/outboundUrlGuard.ts` don buƙatun taɗi da aka aika ta `BaseExecutor.execute()`. A cikin yanayin jama'a kawai (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` tare da tutar sirri a kashe) yana toshe masu zaman kansu da madauki da kuma 169.254.0.0/16; a kowane yanayi yana toshe rundunonin girgije-metadata. Yana duba sunan mai masauki ko IP na zahiri kamar yadda aka rubuta, kafin duk wani binciken DNS. Gina-in masu samar da gida sun tsallake shi.
+- Gano samfurin samarwa da hanyoyin tabbatarwa suna amfani da `src/shared/network/safeOutboundFetch.ts` wanda ke amfani da gadi kafin kowace buƙatun fita
+- Kurakurai masu tsaro suna fitowa kamar `URL_GUARD_BLOCKED` tare da HTTP 503 (`getSafeOutboundFetchErrorStatus`; hanyar gano samfuri ta dawo 400), kuma ainihin tubalan SSRF yayin tabbatarwa ana shiga cikin hanyar tantancewa azaman abubuwan `provider.validation.ssrf_blocked`
 
 ## Sa Ido da Alamomin Aiki
 

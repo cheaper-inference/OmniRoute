@@ -1,99 +1,35 @@
+import { extractXmlInvokeBlocks } from "../helpers/xmlToolCalls.ts";
 import { register } from "../registry.ts";
 import { FORMATS } from "../formats.ts";
-import { isAbortFinishReason } from "../../utils/finishReason.ts";
-import { restoreClaudeToolName } from "../../services/claudeCodeToolRemapper.ts";
+import {
+  isAbortFinishReason,
+  normalizeOpenAICompatibleFinishReason,
+} from "../../utils/finishReason.ts";
+import { restoreDeclaredToolName } from "../../services/declaredToolCasing.ts";
 import {
   buildGeminiThoughtSignatureKey,
   storeGeminiThoughtSignature,
 } from "../../services/geminiThoughtSignatureStore.ts";
 import { splitMarkdownBoundary } from "../helpers/markdownBoundary.ts";
+import { stripGeminiPlaceholderArgs } from "../helpers/geminiPlaceholderArgs.ts";
+import {
+  buildClaudeWebSearchBlockEvents,
+  toClaudeWebSearchResults,
+} from "../helpers/claudeServerWebSearch.ts";
 
-function normalizeToolName(name: string, toolNameMap?: Map<string, string> | null): string {
-  return restoreClaudeToolName(name, toolNameMap);
+function normalizeToolName(name: string, toolNameMap: unknown, clientTools: unknown): string {
+  return restoreDeclaredToolName(name, toolNameMap, clientTools);
 }
 
-function extractXmlInvokeBlocks(
-  text: string,
-  state: { _xmlInvokeBuffer?: string }
-): { cleaned: string; toolCalls: Array<{ id: string; name: string; args: Record<string, unknown> }> } {
-  const toolCalls: Array<{ id: string; name: string; args: Record<string, unknown> }> = [];
-  const combined = (state._xmlInvokeBuffer || "") + text;
-  state._xmlInvokeBuffer = "";
-  let remaining = combined;
-  let cleaned = "";
-
-  while (remaining.length > 0) {
-    const invokeMatch = remaining.match(/<invoke\s+name="([^"]*)"\s*>/);
-    const toolCallTagMatch = remaining.match(/<tool_call>/);
-    const toolCallTextMatch = remaining.match(/TOOL_CALL\s+([A-Za-z0-9_]+):\s*/);
-
-    const matches = [
-      invokeMatch ? { type: "invoke" as const, index: invokeMatch.index!, data: invokeMatch } : null,
-      toolCallTagMatch ? { type: "tool_call_tag" as const, index: toolCallTagMatch.index!, data: toolCallTagMatch } : null,
-      toolCallTextMatch ? { type: "tool_call_text" as const, index: toolCallTextMatch.index!, data: toolCallTextMatch } : null,
-    ].filter(Boolean).sort((a, b) => a!.index - b!.index);
-
-    if (matches.length === 0) {
-      cleaned += remaining;
-      break;
-    }
-
-    const first = matches[0]!;
-    cleaned += remaining.slice(0, first.index);
-    const rest = remaining.slice(first.index);
-
-    if (first.type === "invoke") {
-      const startMatch = first.data;
-      const endMatch = rest.match(/<\/invoke>/);
-      if (!endMatch) { state._xmlInvokeBuffer = rest; break; }
-      const innerXml = rest.slice(startMatch[0].length, endMatch.index!);
-      const fullLength = endMatch.index! + endMatch[0].length;
-      const args: Record<string, string> = {};
-      const paramRegex = /<parameter\s+name="([^"]*)"[^>]*>([\s\S]*?)<\/parameter>/g;
-      let pm;
-      while ((pm = paramRegex.exec(innerXml)) !== null) { args[pm[1]] = pm[2].trim(); }
-      toolCalls.push({ id: `toolu_xml_${Date.now()}_${toolCalls.length}`, name: startMatch[1], args });
-      remaining = rest.slice(fullLength);
-    } else if (first.type === "tool_call_tag") {
-      const endMatch = rest.match(/<\/tool_call>/);
-      if (!endMatch) { state._xmlInvokeBuffer = rest; break; }
-      const innerJson = rest.slice("<tool_call>".length, endMatch.index!).trim();
-      const fullLength = endMatch.index! + "</tool_call>".length;
-      try {
-        const parsed = JSON.parse(innerJson) as Record<string, unknown>;
-        const name = (parsed.name || parsed.tool_name || "") as string;
-        const rawArgs = parsed.arguments || parsed.args || parsed.parameters || {};
-        const args: Record<string, unknown> = typeof rawArgs === "string" ? JSON.parse(rawArgs) : (rawArgs as Record<string, unknown>);
-        if (name) { toolCalls.push({ id: `toolu_txt_${Date.now()}_${toolCalls.length}`, name, args }); }
-      } catch { cleaned += rest.slice(0, fullLength); }
-      remaining = rest.slice(fullLength);
-    } else {
-      const startMatch = first.data;
-      const toolName = startMatch[1];
-      const afterPrefix = rest.slice(startMatch[0].length);
-      let depth = 0, inString = false, escape = false, jsonEndIndex = -1;
-      for (let i = 0; i < afterPrefix.length; i++) {
-        const c = afterPrefix[i];
-        if (escape) { escape = false; continue; }
-        if (c === "\\" && inString) { escape = true; continue; }
-        if (c === '"') { inString = !inString; continue; }
-        if (!inString) {
-          if (c === "{") depth++;
-          else if (c === "}") { depth--; if (depth === 0) { jsonEndIndex = i + 1; break; } }
-        }
-      }
-      if (jsonEndIndex === -1) { state._xmlInvokeBuffer = rest; break; }
-      const jsonStr = afterPrefix.slice(0, jsonEndIndex);
-      const fullLength = startMatch[0].length + jsonEndIndex;
-      try {
-        const args = JSON.parse(jsonStr) as Record<string, unknown>;
-        toolCalls.push({ id: `toolu_txt_${Date.now()}_${toolCalls.length}`, name: toolName, args });
-      } catch { cleaned += rest.slice(0, fullLength); }
-      remaining = rest.slice(fullLength);
-    }
-  }
-
-  return { cleaned, toolCalls };
+// Client-facing Claude usage: prompt_tokens is the accounting-only full prompt
+// (Gemini's promptTokenCount already includes the cached part); the Anthropic
+// usage shape carries the cache-exclusive input_tokens instead.
+function toClaudeClientUsage(usage) {
+  if (!usage) return { input_tokens: 0, output_tokens: 0 };
+  const clientUsage = { ...usage };
+  delete clientUsage.prompt_tokens;
+  delete clientUsage.total_tokens;
+  return clientUsage;
 }
 
 // Helper: flush any buffered Markdown boundary text before closing the open text block
@@ -124,6 +60,86 @@ function flushMarkdownBuffer(state, results) {
 }
 
 /**
+ * Release an unterminated <tool_call>/<invoke> tail held in the XML buffer as a text delta. At
+ * finish no later chunk can complete it, so it was prose (or a MAX_TOKENS cut mid-call) after
+ * all: same release the openai-to-claude finish path performs.
+ */
+function flushXmlInvokeBuffer(state, results) {
+  const held = state._xmlInvokeBuffer;
+  if (!held) return;
+  state._xmlInvokeBuffer = "";
+  if (state.openTextBlockIdx === null) {
+    const idx = state.contentBlockIndex++;
+    state.openTextBlockIdx = idx;
+    results.push({
+      type: "content_block_start",
+      index: idx,
+      content_block: { type: "text", text: "" },
+    });
+  }
+  results.push({
+    type: "content_block_delta",
+    index: state.openTextBlockIdx,
+    delta: { type: "text_delta", text: held },
+  });
+}
+
+/**
+ * Extract the web hits out of Gemini Google Search grounding metadata. Gemini
+ * exposes them as `groundingChunks[].web` (snake_case `grounding_chunks` on some
+ * upstreams); normalization into Anthropic `web_search_result` entries is shared
+ * with the other response translators (helpers/claudeServerWebSearch.ts).
+ */
+function collectGroundingWebItems(grounding) {
+  const chunks = grounding.groundingChunks || grounding.grounding_chunks;
+  if (!Array.isArray(chunks)) return [];
+  return chunks.map((chunk) => ({ url: chunk?.web?.uri, title: chunk?.web?.title }));
+}
+
+/**
+ * Emit the Anthropic server-tool blocks for Gemini Google Search grounding.
+ *
+ * Claude Code's built-in WebSearch reads its results from a paired
+ * `server_tool_use` (name "web_search") + `web_search_tool_result` block, so a
+ * Gemini/Antigravity response carrying `groundingMetadata` must surface that pair
+ * or the CLI reports zero results. Emitted at most once per message
+ * (`state.groundingProcessed`).
+ *
+ * Gemini attaches groundingMetadata to the final chunk, after the answer text has
+ * already streamed, so any open text/thinking block is flushed and closed first
+ * and the search pair takes the next indices.
+ */
+function emitGroundingWebSearch(candidate, state, results) {
+  if (state.groundingProcessed) return;
+  const grounding = candidate.groundingMetadata || candidate.grounding_metadata;
+  if (!grounding || typeof grounding !== "object") return;
+  const webResults = toClaudeWebSearchResults(collectGroundingWebItems(grounding));
+  if (webResults.length === 0) return;
+
+  // Close the open text/thinking block first so the search pair gets fresh indices. On the
+  // finish chunk the held XML tail is part of that answer text and goes out before the pair.
+  flushMarkdownBuffer(state, results);
+  if (candidate.finishReason) flushXmlInvokeBuffer(state, results);
+  if (state.openTextBlockIdx !== null) {
+    results.push({ type: "content_block_stop", index: state.openTextBlockIdx });
+    state.openTextBlockIdx = null;
+  }
+
+  const queries = grounding.webSearchQueries || grounding.web_search_queries;
+  const query = Array.isArray(queries) && typeof queries[0] === "string" ? queries[0] : "";
+
+  const { events, nextIndex } = buildClaudeWebSearchBlockEvents({
+    query,
+    results: webResults,
+    startIndex: state.contentBlockIndex,
+  });
+  results.push(...events);
+  state.contentBlockIndex = nextIndex;
+
+  state.groundingProcessed = true;
+}
+
+/**
  * Direct Gemini → Claude response translator.
  * Converts Gemini streaming chunks directly to Claude Messages API
  * streaming events, skipping the OpenAI hub intermediate step.
@@ -138,6 +154,9 @@ export function geminiToClaudeResponse(chunk, state) {
   // Handle Antigravity wrapper
   const response = chunk.response || chunk;
   if (!response || !response.candidates?.[0]) return null;
+  // message_stop closed the stream; a later chunk (for example a trailing usage chunk that
+  // repeats finishReason) must not add events after it.
+  if (state.claudeFinishEmitted) return null;
 
   const results = [];
   const candidate = response.candidates[0];
@@ -197,7 +216,7 @@ export function geminiToClaudeResponse(chunk, state) {
         results.push({
           type: "content_block_start",
           index: idx,
-          content_block: { type: "thinking", thinking: "" },
+          content_block: { type: "thinking", thinking: "", signature: "" },
         });
         results.push({
           type: "content_block_delta",
@@ -221,6 +240,29 @@ export function geminiToClaudeResponse(chunk, state) {
 
       // Function call → tool_use block
       if (part.functionCall) {
+        // A later chunk can re-send a growing snapshot of a call that was already
+        // emitted, with the same id (#19183). The first occurrence is kept, as in
+        // gemini-to-openai.ts; a second tool_use with that id would run the call twice.
+        const providerCallId = part.functionCall.id;
+        if (typeof providerCallId === "string" && providerCallId.length > 0) {
+          const emittedIds: Set<string> = (state.emittedToolUseIds ??= new Set());
+          if (emittedIds.has(providerCallId)) {
+            // The repeat can still carry this call's thoughtSignature; store it for
+            // this call so the next call does not pick it up as pending.
+            if (
+              typeof state.pendingThoughtSignature === "string" &&
+              state.pendingThoughtSignature
+            ) {
+              storeGeminiThoughtSignature(
+                buildGeminiThoughtSignatureKey(state.signatureNamespace, providerCallId),
+                state.pendingThoughtSignature
+              );
+              state.pendingThoughtSignature = null;
+            }
+            continue;
+          }
+          emittedIds.add(providerCallId);
+        }
         // Close any open text block first
         flushMarkdownBuffer(state, results);
         if (state.openTextBlockIdx !== null) {
@@ -231,7 +273,8 @@ export function geminiToClaudeResponse(chunk, state) {
         const rawToolName = fc.name;
         const restoredToolName = normalizeToolName(
           typeof rawToolName === "string" ? rawToolName : "",
-          state.toolNameMap instanceof Map ? state.toolNameMap : null
+          state.toolNameMap,
+          state.clientTools
         );
         const idx = state.contentBlockIndex++;
         const toolId = fc.id || `toolu_${Date.now()}_${idx}`;
@@ -261,7 +304,9 @@ export function geminiToClaudeResponse(chunk, state) {
           },
         });
 
-        const argsStr = JSON.stringify(fc.args || {});
+        const argsStr = JSON.stringify(
+          stripGeminiPlaceholderArgs(restoredToolName, fc.args || {}, state.clientTools)
+        );
         results.push({
           type: "content_block_delta",
           index: idx,
@@ -294,12 +339,15 @@ export function geminiToClaudeResponse(chunk, state) {
           }
           for (const tc of textToolCalls) {
             const idx = state.contentBlockIndex++;
-            const restoredToolName = restoreClaudeToolName(
+            const restoredToolName = restoreDeclaredToolName(
               tc.name,
-              state.toolNameMap instanceof Map ? state.toolNameMap : null
+              state.toolNameMap,
+              state.clientTools
             );
             const signatureForToolCall =
-              (typeof hasThoughtSig === "string" && hasThoughtSig.length > 0 ? hasThoughtSig : null) ||
+              (typeof hasThoughtSig === "string" && hasThoughtSig.length > 0
+                ? hasThoughtSig
+                : null) ||
               (typeof state.pendingThoughtSignature === "string" &&
               state.pendingThoughtSignature.length > 0
                 ? state.pendingThoughtSignature
@@ -348,7 +396,7 @@ export function geminiToClaudeResponse(chunk, state) {
             state._markdownFenceRun || 0,
             state._markdownFenceOpening === true,
             state._markdownFenceClosingRun || 0,
-            state._markdownLineIndent || 0,
+            state._markdownLineIndent || 0
           );
           state._markdownBuffer = textToHold;
           state._markdownCodeSpanRun = backtickRun || 0;
@@ -384,24 +432,83 @@ export function geminiToClaudeResponse(chunk, state) {
     }
   }
 
+  // ── Google Search grounding → server_tool_use + web_search_tool_result ──
+  // Gemini attaches groundingMetadata to the last chunk (after the answer text
+  // has streamed) and sometimes to an earlier chunk; emit the pair once, before
+  // the finish block so the search blocks precede message_delta/message_stop.
+  emitGroundingWebSearch(candidate, state, results);
+
   // ── Usage metadata ─────────────────────────────────────────────
   const usageMeta = response.usageMetadata || chunk.usageMetadata;
   if (usageMeta && typeof usageMeta === "object") {
+    const previousUsage = state.usage;
+    const previousRawInput =
+      (previousUsage?.input_tokens ?? 0) + (previousUsage?.cache_read_input_tokens ?? 0);
     const inputTokens =
-      typeof usageMeta.promptTokenCount === "number" ? usageMeta.promptTokenCount : 0;
-    const candidatesTokens =
-      typeof usageMeta.candidatesTokenCount === "number" ? usageMeta.candidatesTokenCount : 0;
-    const thoughtsTokens =
-      typeof usageMeta.thoughtsTokenCount === "number" ? usageMeta.thoughtsTokenCount : 0;
+      typeof usageMeta.promptTokenCount === "number" &&
+      Number.isFinite(usageMeta.promptTokenCount) &&
+      usageMeta.promptTokenCount >= 0
+        ? usageMeta.promptTokenCount
+        : previousRawInput;
+    // A count a snapshot omits keeps its last reported value. previousUsage.output_tokens
+    // already holds candidates + thoughts, so the two are carried separately.
+    if (
+      typeof usageMeta.candidatesTokenCount === "number" &&
+      Number.isFinite(usageMeta.candidatesTokenCount) &&
+      usageMeta.candidatesTokenCount >= 0
+    ) {
+      state.geminiCandidatesTokens = usageMeta.candidatesTokenCount;
+    }
+    if (
+      typeof usageMeta.thoughtsTokenCount === "number" &&
+      Number.isFinite(usageMeta.thoughtsTokenCount) &&
+      usageMeta.thoughtsTokenCount >= 0
+    ) {
+      state.geminiThoughtsTokens = usageMeta.thoughtsTokenCount;
+    }
+    const candidatesTokens = state.geminiCandidatesTokens ?? 0;
+    const thoughtsTokens = state.geminiThoughtsTokens ?? 0;
+    const hasCachedCount = Object.prototype.hasOwnProperty.call(
+      usageMeta,
+      "cachedContentTokenCount"
+    );
+    const reportedCachedTokens = usageMeta.cachedContentTokenCount;
     const cachedTokens =
-      typeof usageMeta.cachedContentTokenCount === "number" ? usageMeta.cachedContentTokenCount : 0;
+      typeof reportedCachedTokens === "number" &&
+      Number.isFinite(reportedCachedTokens) &&
+      reportedCachedTokens >= 0 &&
+      reportedCachedTokens <= inputTokens
+        ? reportedCachedTokens
+        : undefined;
+    const previousCachedTokens = previousUsage?.cache_read_input_tokens;
+    const effectiveCachedTokens =
+      cachedTokens ??
+      (!hasCachedCount &&
+      typeof previousCachedTokens === "number" &&
+      previousCachedTokens <= inputTokens
+        ? previousCachedTokens
+        : undefined);
+
+    state.cacheEvidence = hasCachedCount
+      ? cachedTokens === undefined
+        ? "invalid"
+        : cachedTokens > 0
+          ? "hit"
+          : "miss"
+      : "unreported";
 
     state.usage = {
-      input_tokens: Math.max(0, inputTokens - cachedTokens),
+      // Accounting total: Gemini's promptTokenCount already includes cached content.
+      // input_tokens below is the cache-exclusive Anthropic client projection.
+      prompt_tokens: inputTokens,
+      input_tokens: Math.max(
+        0,
+        inputTokens - (typeof effectiveCachedTokens === "number" ? effectiveCachedTokens : 0)
+      ),
       output_tokens: candidatesTokens + thoughtsTokens,
     };
-    if (cachedTokens > 0) {
-      state.usage.cache_read_input_tokens = cachedTokens;
+    if (typeof effectiveCachedTokens === "number") {
+      state.usage.cache_read_input_tokens = effectiveCachedTokens;
     }
   }
 
@@ -409,6 +516,8 @@ export function geminiToClaudeResponse(chunk, state) {
   if (candidate.finishReason) {
     // Close any still-open text block before finishing
     flushMarkdownBuffer(state, results);
+    // An unterminated <tool_call>/<invoke> tail was prose after all; release it as text.
+    flushXmlInvokeBuffer(state, results);
     if (state.openTextBlockIdx !== null) {
       results.push({ type: "content_block_stop", index: state.openTextBlockIdx });
       state.openTextBlockIdx = null;
@@ -416,12 +525,14 @@ export function geminiToClaudeResponse(chunk, state) {
 
     let stopReason;
     const reason = candidate.finishReason.toLowerCase();
-    if (state.hasToolUse || reason === "tool_calls") {
+    if (normalizeOpenAICompatibleFinishReason(reason) === "content_filter") {
+      // SAFETY/RECITATION/BLOCKLIST/PROHIBITED_CONTENT/…: a safety block is a
+      // refusal, not a completed turn — and it wins over an emitted tool call.
+      stopReason = "refusal";
+    } else if (state.hasToolUse || reason === "tool_calls") {
       stopReason = "tool_use";
     } else if (reason === "max_tokens" || reason === "length") {
       stopReason = "max_tokens";
-    } else if (reason === "safety" || reason === "recitation" || reason === "blocklist") {
-      stopReason = "end_turn";
     } else if (isAbortFinishReason(reason)) {
       stopReason = "tool_use";
     } else {
@@ -431,9 +542,10 @@ export function geminiToClaudeResponse(chunk, state) {
     results.push({
       type: "message_delta",
       delta: { stop_reason: stopReason, stop_sequence: null },
-      usage: state.usage || { input_tokens: 0, output_tokens: 0 },
+      usage: toClaudeClientUsage(state.usage),
     });
     results.push({ type: "message_stop" });
+    state.claudeFinishEmitted = true;
   }
 
   return results.length > 0 ? results : null;

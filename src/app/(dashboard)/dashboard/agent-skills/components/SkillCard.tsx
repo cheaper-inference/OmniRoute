@@ -2,7 +2,12 @@
 
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
+import Icon from "@/shared/components/Icon";
+import Badge from "@/shared/components/Badge";
 import type { AgentSkill } from "@/lib/agentSkills/types";
+import type { JSX } from "react";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
+import IconChip from "@/shared/components/IconChip";
 
 interface SkillCardProps {
   skill: AgentSkill;
@@ -20,7 +25,7 @@ export function SkillCard({ skill, selected, onClick }: SkillCardProps): JSX.Ele
         onClick();
       }
     },
-    [onClick],
+    [onClick]
   );
 
   const previewItems: string[] =
@@ -38,56 +43,44 @@ export function SkillCard({ skill, selected, onClick }: SkillCardProps): JSX.Ele
       onClick={onClick}
       onKeyDown={handleKeyDown}
       data-testid={`skill-card-${skill.id}`}
-      className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/50 ${
+      className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus ${
         selected
-          ? "border-primary/40 bg-primary/5"
+          ? "border-primary/40 bg-primary/10"
           : "border-border bg-bg hover:bg-bg-subtle hover:border-border"
       }`}
     >
-      <div
-        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-          selected ? "bg-primary/15" : "bg-bg-subtle"
-        }`}
-      >
-        <span
-          className={`material-symbols-outlined text-[18px] ${
-            selected ? "text-primary" : "text-text-muted"
-          }`}
-        >
-          {skill.icon ?? "article"}
-        </span>
-      </div>
+      <IconChip tone={selected ? "accent" : "neutral"} size="sm" className="shrink-0">
+        <Icon name={skill.icon ?? "article"} />
+      </IconChip>
 
       <div className="min-w-0 flex-1">
         <div className="mb-0.5 flex flex-wrap items-center gap-1.5">
           <span className="text-sm font-semibold text-text-main">{skill.name}</span>
 
-          <span
-            className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${
-              skill.category === "api"
-                ? "bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                : skill.category === "cli"
-                  ? "bg-violet-500/10 text-violet-700 dark:text-violet-400"
-                  : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
-            }`}
+          <Badge
+            size="sm"
+            variant={
+              skill.category === "api" ? "info" : skill.category === "cli" ? "primary" : "success"
+            }
+            className="font-semibold uppercase tracking-wide"
           >
             {skill.category === "api"
               ? t("categoryApi")
               : skill.category === "cli"
                 ? t("categoryCli")
                 : t("categoryConfig")}
-          </span>
+          </Badge>
 
           {skill.isEntry && (
-            <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-primary">
+            <Badge variant="primary" size="sm" className="font-semibold uppercase tracking-wide">
               start
-            </span>
+            </Badge>
           )}
 
           {skill.isNew && (
-            <span className="rounded-full bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">
+            <Badge variant="warning" size="sm" className="font-semibold uppercase tracking-wide">
               new
-            </span>
+            </Badge>
           )}
         </div>
 
@@ -96,12 +89,7 @@ export function SkillCard({ skill, selected, onClick }: SkillCardProps): JSX.Ele
         {previewItems.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1">
             {previewItems.map((item) => (
-              <code
-                key={item}
-                className="rounded bg-bg-subtle px-1.5 py-0.5 font-mono text-[10px] text-text-muted border border-border/50"
-              >
-                {item}
-              </code>
+              <InlineCode key={item}>{item}</InlineCode>
             ))}
           </div>
         )}

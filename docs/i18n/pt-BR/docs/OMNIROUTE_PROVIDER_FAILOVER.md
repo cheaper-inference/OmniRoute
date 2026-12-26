@@ -6,8 +6,31 @@
 
 As falhas são classificadas antes que as decisões de nova tentativa sejam tomadas.
 
-Falhas transitórias, como timeouts, erros de rede, limites de taxa e respostas 5xx do provedor, podem acionar o failover. Erros de autenticação, erros de permissão, solicitações inválidas, modelos indisponíveis e falhas desconhecidas não são repetidos indiscriminadamente.
+Falhas transitórias, como tempos limite, erros de rede, limites de taxa e respostas 5xx do provedor podem falhar. A cota ou crédito esgotado (uma cota 429 ou 402 Pagamento Necessário) nunca é tentado novamente no mesmo provedor, mas faz failover para outro, cuja cota é separada. Erros de autenticação, erros de permissão, solicitações inválidas, modelos indisponíveis e falhas desconhecidas não são repetidos às cegas.
 
-A política padrão entre provedores permite até três tentativas de provedor, repete tentativas em caso de limites de taxa e timeouts e mantém a desativação administrativa separada do estado temporário do circuito.
+A política padrão entre provedores permite até três tentativas de provedores, novas tentativas de limites de taxa e tempos limite, failover na cota esgotada e mantém a desativação administrativa separada do estado temporário do circuito.
 
-Os estados do circuito são `closed`, `open` e `half_open`. Um período de espera agenda uma sondagem limitada; uma sondagem bem-sucedida fecha o circuito, enquanto uma sondagem malsucedida o reabre.
+## Onde se aplica
+
+- **Combos** failover entre seus alvos de acordo com a estratégia e configurações do próprio combo.
+- **Um ID de modelo simples** (sem prefixo `provider/` ) que vários provedores ativos atendem, sem nenhuma combinação desse nome exato, é enviado primeiro para as escolhas de inferência do provedor. Se essa tentativa falhar de forma que a política falhe, a mesma solicitação será enviada ao próximo provedor ativo que atende o ID. A resposta carrega `x-omniroute-fallback-attempts` com o número de provedores tentados antes daquele que atendeu.
+  - Cada alternativa é autorizada exatamente como se a inferência a tivesse escolhido. Um alvo que a chave API bloqueia ou não admite é ignorado sem uma chamada upstream, e o cliente obtém o erro upstream real, e não uma rejeição de política para um alvo que ele nunca nomeou.
+  - Somente uma resposta com falha segue em frente: nada falha após o primeiro byte transmitido.
+  - A troca de modelo de fallback de emergência se aplica somente após a falha de todos os provedores do modelo solicitado.
+  - Uma solicitação fixada em uma conexão (`x-omniroute-connection`) permanece nela.
+  - Um id prefixado (`provider/model`) nunca é redirecionado para outro provedor.
+
+## Como um ID de modelo básico escolhe seu provedor
+
+Um ID de modelo sem o prefixo `provider/` vai para o próprio fornecedor do modelo, onde OmniRoute pode saber. As regras residem em `resolveModelByProviderInference` (`open-sse/services/model.ts`) e nomeiam apenas Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic e Gemini. Nenhuma regra nomeia um fornecedor patrocinador; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` falha se isso acontecer.
+
+- Um id no catálogo do OpenAI, como `gpt-5.5`, vai para OpenAI mesmo quando você não tem conexão OpenAI. A exceção é Codex. Com uma conexão Codex ativa, os modelos padrão de Codex CLI, como `gpt-5.5`, vão para Codex mesmo quando OpenAI também está conectado, e outros ids que ambos os catálogos compartilham vão para Codex quando OpenAI não está conectado.
+- O código Claude obtém ids `claude-*` vazios somente quando você liga o** Código Claude padrão** ative a página do provedor de código Claude. Está desativado por padrão.
+- Os IDs hifenizados do código Claude, como `claude-sonnet-4-6`, também correspondem à forma pontilhada que outros catálogos usam (`claude-sonnet-4.6`). Se um provedor ativo atender o formulário pontilhado, ele receberá a solicitação. Se vários fizerem e Anthropic for um deles, Anthropic consegue. Caso contrário, o provedor que você conectou primeiro o receberá e os outros se tornarão alvos de failover. As conexões criadas no mesmo milissegundo mantêm a ordem do catálogo. Sem nenhum ativo, o id é ambíguo e precisa de um prefixo.
+- Quando nenhuma regra se aplica, o primeiro provedor ativo na ordem do catálogo atende o id: a ordem do catálogo de modelos integrado de OmniRoute e, em seguida, os provedores cuja lista de modelos sincronizados possui o id. Os outros provedores ativos que o atendem tornam-se alvos de failover (veja acima). Com vários candidatos e nenhum ativo, a solicitação falha por ser ambígua.
+- Os provedores que listam o ID apenas em sua lista de modelos sincronizados ou personalizados são ordenados pela conexão ativa mais antiga para cada um, de modo que o provedor que você conectou primeiro lidera.
+- Um prefixo `provider/model` sempre vence.
+
+Os estados do circuito são `closed`, `open` e `half_open`. Um resfriamento agenda uma investigação limitada; uma sonda bem-sucedida fecha o circuito e uma sonda com falha o reabre.
+
+O failover do provedor é executado dentro do gateway. Consulte [Quando o próprio OmniRoute está inacessível](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) para o comportamento do cliente durante uma interrupção do gateway.

@@ -38,31 +38,31 @@ Verzoek ──▶ chatCore ──▶ usage.record() ──▶ SQLite
 
 ---
 
-## Wat er wordt vastgelegd
+## Wat wordt vastgelegd
 
-De `usage.ts`-service legt voor elk verzoek een **gebruiksgebeurtenis** vast:
+De service `usage.ts` legt voor elk verzoek een **gebruiksgebeurtenis** vast:
 
 | Veld               | Type    | Bron                                                       |
 | ------------------ | ------- | ---------------------------------------------------------- |
 | `id`               | string  | UUID gegenereerd bij het vastleggen                        |
-| `apiKeyId`         | string  | De API-sleutel waarmee het verzoek is geïnitieerd          |
+| `apiKeyId`         | string  | De API-sleutel waarmee het verzoek is gestart              |
 | `provider`         | string  | Provider-ID (openai, anthropic, enz.)                      |
 | `model`            | string  | Model-ID (gpt-5, claude-opus-4-6, enz.)                    |
-| `comboId`          | string? | Combinatie-ID indien gerouteerd via een combinatie         |
-| `promptTokens`     | number  | Uit de upstream-respons                                    |
-| `completionTokens` | number  | Uit de upstream-respons                                    |
-| `cachedTokens`     | number  | Tokens uit cachehits (Anthropic-promptcaching, enz.)       |
-| `totalTokens`      | number  | prompt + voltooiing                                        |
+| `comboId`          | string? | Combo-ID indien via een combo gerouteerd                   |
+| `promptTokens`     | number  | Uit het antwoord van de upstream-provider                  |
+| `completionTokens` | number  | Uit het antwoord van de upstream-provider                  |
+| `cachedTokens`     | number  | Tokens uit de cache (Anthropic-promptcaching, enz.)        |
+| `totalTokens`      | number  | prompt + aanvulling                                        |
 | `costUsd`          | number  | Berekend op basis van prijsgegevens                        |
 | `latencyMs`        | number  | Totale duur van het verzoek                                |
 | `status`           | enum    | `success`, `error`, `rate_limited`, `timeout`, `cancelled` |
-| `errorClass`       | string? | Foutklasse indien status != success                        |
+| `errorClass`       | string? | Foutklasse als status != success                           |
 | `timestamp`        | string  | ISO 8601 UTC                                               |
-| `metadata`         | object  | Aangepaste gegevens die door plug-ins zijn geïnjecteerd    |
+| `metadata`         | object  | Aangepaste gegevens ingevoegd door een plug-in             |
 
 ### Waar tokens vandaan komen
 
-Tokens worden in de **responshandler** uit de respons van de upstream-provider gehaald:
+Tokens worden in de **antwoordhandler** uit het antwoord van de upstream-provider gehaald:
 
 ```ts
 // Uit open-sse/handlers/chatCore.ts
@@ -74,7 +74,7 @@ const usage = response.usage || {
 };
 ```
 
-Voor providers die geen gebruiksgegevens retourneren (sommige webcookieproviders), **schat** OmniRoute het aantal tokens met behulp van een heuristiek van `~4 tekens per token` (zie `open-sse/services/autoCombo/pipelineRouter.ts`).
+Voor providers die geen gebruiksgegevens retourneren (sommige webcookieproviders), **schat** OmniRoute het aantal tokens met de vuistregel `~4 chars per token` (zie `open-sse/services/autoCombo/pipelineRouter.ts`).
 
 ### Gecachete tokens
 
@@ -82,7 +82,37 @@ OmniRoute houdt `cached_tokens` apart van `prompt_tokens` bij, omdat:
 
 - Anthropic-promptcaching een lager tarief rekent voor gecachete tokens (10% van het normale tarief)
 - Sommige providers `cache_read_input_tokens` retourneren, waarvoor een ander tarief moet worden berekend
-- Analyses het **cachehitpercentage** kunnen tonen = `cached_tokens / prompt_tokens`
+- Analyses het **cachetrefferpercentage** kunnen tonen = `cached_tokens / prompt_tokens`
+
+### Diagnostiek voor cacheschrijfcategorieën
+
+Het paneel voor promptcachestatus in het Analytics-dashboard maakt onderscheid tussen door providers gerapporteerde
+cacheschrijfacties met een bewaartijd van 5 minuten en 1 uur. De Anthropic-velden
+`usage.cache_creation.ephemeral_5m_input_tokens` en
+`usage.cache_creation.ephemeral_1h_input_tokens` blijven behouden bij de omzetting van
+streaming- en niet-streaminggebruiksgegevens en worden opgeslagen bij de samenvattingen van aanroeplogboeken. Het gecombineerde
+totaal voor cacheschrijfacties wordt niet nogmaals aan die categorieën toegevoegd.
+
+Aanroepen met alleen een gecombineerde schrijfteller, inclusief oudere records, hebben een onbekende
+categorie. Bij een gedeeltelijke uitsplitsing blijft het niet-toegewezen restant onbekend; ongeldige of
+tegenstrijdige tellers worden gemarkeerd in plaats van stilzwijgend aan een TTL te worden toegewezen. TTL-markeringen
+aan de verzoekzijde vormen geen bewijs voor een gefactureerde categorie.
+
+De API-equivalente kostenraming voor schrijfacties in het paneel omvat alleen gerapporteerde categorieën waarvoor prijzen beschikbaar zijn, niet
+het volledige verzoek. Voor de eigen modelprijzen van Claude/Anthropic wordt 1,25 maal het
+invoertarief gebruikt voor schrijfacties met een bewaartijd van 5 minuten en tweemaal het invoertarief voor schrijfacties met een bewaartijd van 1 uur. Ontbrekende
+prijzen worden als niet beschikbaar beschouwd, niet als nul. Prijzen worden vastgelegd wanneer elke nieuwe aanroep wordt gelogd;
+historische records worden niet opnieuw geprijsd. Abonnementsaccounts kunnen daarom een
+API-equivalente raming hebben zonder dat dit bedrag daadwerkelijk wordt uitgegeven of op het abonnementsquotum
+in mindering wordt gebracht. Bestaande berekeningen voor quota, budgetten en exacte providerkosten blijven ongewijzigd.
+
+Deze diagnostiek gebruikt de bestaande begrensde samenvatting van de cachestatus en de bestaande bewaartermijn voor
+aanroeplogboeken. De standaard-TTL voor verzoeken, routering en accountselectie worden hierdoor niet gewijzigd.
+Het vastleggen van de door de client aangevraagde TTL versus de effectieve uitgaande TTL op het moment van verzending
+naar de provider is uitgesteld; dit paneel rapporteert gefactureerde categorieën, niet de effectieve uitgaande TTL.
+
+Implementatie: `src/lib/usage/cacheWriteEstimate.ts`,
+`src/lib/usage/cacheHealth.ts` en `open-sse/utils/cacheWriteUsage.ts`.
 
 ---
 
@@ -121,33 +151,33 @@ Voor modellen zonder prijsgegevens valt OmniRoute terug op het **schatten van de
 
 ---
 
-## Aggregatie op datumbereik
+## Aggregatie van datumbereik
 
-De module `usageAnalytics.ts` berekent dashboardwidgets op basis van onbewerkte gebruiksgegevens. De module ondersteunt 7 tijdsbereiken:
+De `usageAnalytics.ts` module berekent dashboardwidgets op basis van onbewerkte gebruiksgegevens. Het ondersteunt 7 tijdbereiken:
 
-| Bereik   | Periode                                        | Gebruikssituatie                          |
-| -------- | ---------------------------------------------- | ----------------------------------------- |
-| `1d`     | Afgelopen 24 uur                               | Detectie van kostenpieken per uur         |
-| `7d`     | Afgelopen 7 dagen                              | Wekelijkse evaluatie                      |
-| `30d`    | Afgelopen 30 dagen                             | Maandelijkse facturering                  |
-| `90d`    | Afgelopen 90 dagen                             | Kwartaalsanalyse                          |
-| `ytd`    | Sinds 1 januari van het huidige jaar           | Bewaking van het jaarbudget               |
-| `all`    | Gehele periode                                 | Statistieken over de volledige levensduur |
-| `custom` | Door de gebruiker bepaalde begin- en einddatum | Audits, ad-hocquery's                     |
+| Bereik   | Raam                                      | Gebruiksgeval                   |
+| -------- | ----------------------------------------- | ------------------------------- |
+| `1d`     | Laatste 24 uur                            | Detectie van kostenpiek per uur |
+| `7d`     | Laatste 7 dagen                           | Wekelijkse beoordeling          |
+| `30d`    | Laatste 30 dagen                          | Maandelijkse facturering        |
+| `90d`    | Laatste 90 dagen                          | Kwartaalanalyse                 |
+| `ytd`    | Sinds 1 januari van dit jaar              | Jaarlijkse budgetbewaking       |
+| `all`    | Altijd                                    | Levenslange statistieken        |
+| `custom` | Door de gebruiker gedefinieerde start/end | Audits, ad-hocvragen            |
 
-### Berekende dashboardwidgets
+### Dashboardwidgets berekend
 
 Voor elk datumbereik berekent de analyselaag:
 
-| Widget                         | Beschrijving                                                                   |
-| ------------------------------ | ------------------------------------------------------------------------------ |
-| **Overzichtskaarten**          | Totaal aantal aanvragen, totale kosten, totaal aantal tokens, succespercentage |
-| **Dagelijkse trendgrafiek**    | Kosten + tokens per dag, gestapeld per model                                   |
-| **Activiteitenheatmap**        | Raster met uur van de dag × dag van de week, kleur = aantal aanvragen          |
-| **Uitsplitsing per model**     | Cirkeldiagram van de kosten per model                                          |
-| **Uitsplitsing per provider**  | Staafdiagram van aanvragen per provider                                        |
-| **Belangrijkste API-sleutels** | Tabel met de 10 belangrijkste sleutels op basis van kosten                     |
-| **Foutanalyse**                | Foutpercentage in de loop van de tijd, belangrijkste foutklassen               |
+| Widget                            | Beschrijving                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------ |
+| **Samenvatting kaarten**          | Totaal aantal verzoeken, totale kosten, totaal aantal tokens, succespercentage |
+| **Dagelijkse trendgrafiek**       | Kosten + tokens per dag, gestapeld per model                                   |
+| **Activiteit heatmap**            | Uur van de dag × dag van de week raster, kleur = aantal verzoeken              |
+| **Uitsplitsing van modellen**     | Cirkeldiagram van de kosten per model                                          |
+| **Uitsplitsing van de aanbieder** | Staafdiagram met verzoeken per aanbieder                                       |
+| **Top API -sleutels**             | Tabel met de top 10 sleutels op basis van kosten                               |
+| **Foutanalyse**                   | Foutpercentage in de loop van de tijd, topfoutklassen                          |
 
 ### Programmatische toegang
 
@@ -155,73 +185,104 @@ Voor elk datumbereik berekent de analyselaag:
 import { computeAnalytics } from "@/lib/usageAnalytics";
 
 const analytics = await computeAnalytics(
-  history,              // gebruiksgeschiedenisrecords
-  "7d",                 // tijdsbereik: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
-  connectionMap,        // verbindingstoewijzing van providers (connectionId → accountnaam)
+  history,              // usage history records
+  "7d",                 // time range: "1d" | "7d" | "30d" | "90d" | "ytd" | "all" | "custom"
+  connectionMap,        // provider connection map (connectionId → account name)
   {
-    startDate: "2025-01-01",  // optioneel: voor het bereik "custom"
-    endDate: "2025-06-01",   // optioneel: voor het bereik "custom"
+    startDate: "2025-01-01",  // optional: for "custom" range
+    endDate: "2025-06-01",   // optional: for "custom" range
   }
 );
 
-console.log(analytics.summary.totalCost);   // 12.34 (cent)
-console.log(analytics.byModel[0]);           // { model, kosten, aanvragen, promptTokens, completionTokens }
+console.log(analytics.summary.totalCost);   // 12.34 (cents)
+console.log(analytics.byModel[0]);           // { model, cost, requests, promptTokens, completionTokens }
 
 ---
 
-## Quotahandhaving
+## Quota Enforcement
 
-Quota's per API-sleutel worden op twee plaatsen gehandhaafd:
+Per-API-key quota is enforced in two places:
 
-1. **Zachte limiet** (`quotaWarnAt`): waarschuwing in het dashboard wanneer het gebruik de drempel overschrijdt
-2. **Harde limiet** (`quotaLimit`): verzoek wordt geweigerd met HTTP 429 wanneer de limiet wordt overschreden
+1. **Soft limit** (`quotaWarnAt`): dashboard warning when usage exceeds threshold
+2. **Hard limit** (`quotaLimit`): request rejected with HTTP 429 when exceeded
 
-### Configuratie
+### Configuration
 
 ```ts
-// Per API-sleutel
+// Per API key
 await updateApiKey(keyId, {
-  quotaWarnAt: 5_00,    // $5.00 — waarschuwing tonen
-  quotaLimit: 10_00,    // $10.00 — harde stop
+  quotaWarnAt: 5_00,    // $5.00 — show warning
+  quotaLimit: 10_00,    // $10.00 — hard stop
   quotaWindow: "month", // "day" | "week" | "month" | "all"
 });
 ````
 
-### Handhavingsproces
+### Handhavingsstroom
 
 ```
-Verzoek ──▶ quotaCheck()
+Request ──▶ quotaCheck()
               │
-              ├── Binnen limiet?  ──▶ toestaan
+              ├── Within limit?  ──▶ allow
               │
-              └── Boven limiet?  ──▶ 429 Too Many Requests
-                                     met Retry-After-header
+              └── Over limit?  ──▶ 429 Too Many Requests
+                                   with Retry-After header
 ```
 
-### Quota-snapshots
+### Momentopnamen van quota
 
-De tabel `quotaSnapshots` slaat de **historische quotastatus** op voor trendanalyse:
+`quotaSnapshots` tafelwinkels** historische quotastaat** voor trendanalyse:
 
 | Veld | Beschrijving |
 | ----------- | -------------------------------- | ------ | ------- |
-| `apiKeyId` | De sleutel die wordt bijgehouden |
-| `window` | "day" | "week" | "month" |
-| `used` | Kosten gebruikt binnen dit venster (centen) |
-| `limit` | De limiet (centen) |
-| `resetAt` | Wanneer het venster wordt gereset |
-| `createdAt` | Wanneer de snapshot is gemaakt |
+| `apiKeyId` | De sleutel wordt gevolgd |
+| `window` | "dag" | "week" | "maand" |
+| `used` | Gebruikte kosten in dit venster (centen) |
+| `limit` | De limiet (cent) |
+| `resetAt` | Wanneer het venster opnieuw wordt ingesteld |
+| `createdAt` | Toen de momentopname werd gemaakt |
 
-Snapshots worden gemaakt **bij elk verzoek** met kosten > 0 en worden gebruikt om:
+Er worden momentopnamen gemaakt** op elk verzoek** dat gebruik maakt van > 0-kosten, en gebruikt om:
 
-- De voortgangsbalk voor quota in het dashboard weer te geven
-- Grafieken met quotatrends over 30 dagen te tonen
-- Waarschuwingen te activeren wanneer het gebruik de limiet nadert
+- Geef de quotumvoortgangsbalk weer in het dashboard
+- Toon quotumtrendgrafieken voor 30 dagen
+- Activeer waarschuwingen wanneer het gebruik de limiet nadert
 
 ---
 
-## REST-API
+## SenseNova Token Plan-quotum
 
-### Gebruiksrecords weergeven
+Het SenseNova Token Plan-saldo wordt alleen zichtbaar door de SenseNova console, die de gevolgtrekking API sleutel afwijst. Om het te kunnen lezen heeft OmniRoute een vernieuwingstoken nodig van de consoleaanmelding (`signin.sensecore.cn`) die op de verbinding is opgeslagen. Zonder een quotum wordt er geen quotum weergegeven voor de verbinding.
+
+**Welke aansluitingen:** de ingebouwde `sensenova` provider en OpenAI- of Anthropic-compatibele aangepaste verbindingen waarvan de `providerSpecificData.baseUrl` host `token.sensenova.cn` (`open-sse/services/usage/sensenovaTokenPlan.ts`) is.
+
+**Het token opslaan:** er is geen dashboardveld voor. Schrijf het via de providerverbinding API, waarvoor beheerauthenticatie ( [MANAGEMENT-AUTH.md](./MANAGEMENT-AUTH.md) ) vereist is en `providerSpecificData` samenvoegt met de reeds opgeslagen sleutels:
+
+```bash
+curl -X PUT http://localhost:20128/api/providers/<connection-id> \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer oma_live_<write-or-admin-token>" \
+  -d '{"providerSpecificData": {"sensenovaRefreshToken": "<console refresh token>"}}'
+```
+
+`sensenovaRefreshToken` en `sensenovaAccessToken` worden vermeld in `PROVIDER_SPECIFIC_SECRET_FIELDS` (`src/lib/db/providers/providerSpecificDataSecrets.ts`), dus ze worden in rust gecodeerd en ontdaan van API -antwoorden van de provider.
+
+**Wat gebeurt er daarna** (`open-sse/services/sensenovaQuotaFetcher.ts`):
+
+- De quotalezer wisselt het vernieuwingstoken bij `https://signin.sensecore.cn/oauth2/token` uit voor een consoletoegangstoken (ongeveer 3 uur, of de `expires_in` die de console retourneert) en schrijft de geroteerde `sensenovaRefreshToken`, `sensenovaAccessToken` en `sensenovaAccessTokenExpiresAt` terug naar de verbinding.
+- De console roteert het vernieuwingstoken bij elke uitwisseling en maakt de vorige ongeldig. Bewaar dus niet hetzelfde token op twee verbindingen of twee OmniRoute instanties.
+- Het saldo komt van `https://platform.sensenova.cn/lite/console/v1/tokenplan/pool-usage`; de standaardpool van het account wordt gerapporteerd als twee vensters, `5h` en `7d`.
+
+---
+
+## OpenAdapter -planquota
+
+OpenAdapter -verbindingen tonen hun planquota in** Gebruik → Providerlimieten** , lees vanuit `https://api.openadapter.in/v1/usage` met dezelfde API sleutel als chat (`open-sse/services/usage/openadapter.ts`). OpenAdapter rapporteert percentages, geen aanvraagaantallen, voor vier vensters: 5 uur, dagelijks, wekelijks en maandelijks. Het dagelijkse venster wordt alleen weergegeven en neemt nooit een account buiten de routing. Een verbinding met een aangepaste basis URL op een andere host toont geen quotum, omdat de sleutel ervan nooit naar OpenAdapter wordt verzonden.
+
+---
+
+## REST API
+
+### Lijst met gebruiksrecords
 
 ```bash
 GET /api/usage?range=7d&limit=100
@@ -229,7 +290,7 @@ GET /api/usage?apiKeyId=key-123&range=30d
 GET /api/usage?provider=openai&range=1d
 ```
 
-Respons:
+Antwoord:
 
 ```json
 {
@@ -253,13 +314,13 @@ Respons:
 }
 ```
 
-### Analysesamenvatting ophalen
+### Analytics-samenvatting ophalen
 
 ```bash
 GET /api/usage/analytics?range=7d&groupBy=model
 ```
 
-Respons:
+Antwoord:
 
 ```json
 {
@@ -272,12 +333,7 @@ Respons:
   },
   "models": [
     { "model": "gpt-5", "cost": 8.5, "requests": 1234, "tokens": 4567890 },
-    {
-      "model": "claude-opus-4-6",
-      "cost": 3.84,
-      "requests": 234,
-      "tokens": 234567
-    }
+    { "model": "claude-opus-4-6", "cost": 3.84, "requests": 234, "tokens": 234567 }
   ],
   "daily": [
     { "date": "2026-06-01", "cost": 1.5, "requests": 800 },
@@ -286,26 +342,26 @@ Respons:
 }
 ```
 
-### Gebruiksanalyses opvragen
+### Querygebruiksanalyse
 
-Gebruiksgegevens zijn toegankelijk via het dashboard of MCP-tools, niet via directe REST-exportendpoints. Beschikbare analyses:
+Gebruiksgegevens zijn toegankelijk via het dashboard of MCP tools, niet via directe REST exporteindpunten. Beschikbare analyses:
 
-- **`/api/usage/analytics`** — geaggregeerde gebruiksstatistieken (groeperen op model, provider of sleutel)
-- **`/api/usage/quota`** — huidige quotastatus per API-sleutel
-- **`/api/usage/history`** — logboeken met verzoekgeschiedenis
+- **`/api/usage/analytics`** — geaggregeerde gebruiksstatistieken (groeperen op model, provider, sleutel)
+- **`/api/usage/quota`** — huidige quotastatus per API sleutel
+- **`/api/usage/history`** — -verzoekgeschiedenislogboeken
 
 ---
 
-## MCP-tools
+## MCP Gereedschap
 
-Twee MCP-tools stellen gebruiksgegevens beschikbaar aan agents (zie `open-sse/mcp-server/tools/`):
+Twee MCP tools stellen gebruiksgegevens beschikbaar aan agenten (zie `open-sse/mcp-server/tools/`):
 
-| Tool                    | Beschrijving                                                      |
+| Hulpmiddel              | Beschrijving                                                      |
 | ----------------------- | ----------------------------------------------------------------- |
 | `omniroute_cost_report` | Genereert een kostenrapport per sleutel voor een bepaalde periode |
-| `omniroute_check_quota` | Retourneert de huidige quotastatus voor een API-sleutel           |
+| `omniroute_check_quota` | Retourneert de huidige quotastatus voor een API sleutel           |
 
-Voorbeeld van een aanroep door een agent:
+Voorbeeld van een agentaanroep:
 
 ```json
 {
@@ -316,36 +372,39 @@ Voorbeeld van een aanroep door een agent:
 
 ---
 
-## Bewaring en opschoning
+## Bewaren en opruimen
 
-Gebruiksgegevens groeien met ~1-10KB per aanvraag. Op grote schaal kan dit aanzienlijk zijn.
+Gebruiksgegevens groeien ~ 1-10 KB per verzoek. Op schaal kan dit aanzienlijk zijn.
 
 ### Bewaarinstellingen
 
-De bewaartermijn van de gebruiksgeschiedenis wordt geconfigureerd via de Database Settings in de UI of via `/api/settings/database`.
+Het bewaren van de gebruiksgeschiedenis wordt geconfigureerd via de Database-instellingen in de UI of via `/api/settings/database`.
 
-Standaard wordt de gebruiksgeschiedenis **90 dagen** bewaard.
+Standaard wordt de gebruiksgeschiedenis bewaard** 90 dagen** .
 
-### Opschoning
+Quotummomentopnamen van providers worden afzonderlijk geveegd, met een ingebouwde afsluiting van 90 dagen. Een opgeslagen waarde vervangt deze:** Momentopnamen van quota (dagen)** in de Database-instellingen accepteert 1 tot 365, en `retention.quotaSnapshots` in de API accepteert 1 tot 3650. Bij elke opslag op die dashboardpagina wordt ook de waarde opgeslagen die in het veld wordt weergegeven.
+
+### Opruimen
 
 Oude records worden opgeschoond door `src/lib/db/cleanup.ts`:
 
-- Geactiveerd door het cronproces op de achtergrond
-- Verwijdert records uit `usage_history` die ouder zijn dan de geconfigureerde bewaarinstelling `usageHistory`
+- Geactiveerd door het cron-proces op de achtergrond
+- Verwijdert records uit `usage_history` die ouder zijn dan de geconfigureerde `usageHistory` bewaarinstelling
+- Zorgt ervoor dat de rijen een lopende wekelijkse USD limiet per sleutel of input/output tokenlimiet blijven tellen, zelfs als de retentie-instelling korter is dan de periode van die limiet
 
-### Schatting van opslaggebruik
+### Schatting van opslag
 
-| Aanvraagfrequentie    | Opslag voor 30 dagen | Opslag voor 90 dagen |
-| --------------------- | -------------------- | -------------------- |
-| 100 aanvragen/dag     | ~3MB                 | ~9MB                 |
-| 1.000 aanvragen/dag   | ~30MB                | ~90MB                |
-| 10.000 aanvragen/dag  | ~300MB               | ~900MB               |
-| 100.000 aanvragen/dag | ~3GB                 | ~9GB                 |
+| Tarief aanvragen | 30 dagen opslag | 90 dagen opslag |
+| ---------------- | --------------- | --------------- |
+| 100 req/day      | ~ 3MB           | ~ 9MB           |
+| 1,000 req/day    | ~ 30MB          | ~ 90MB          |
+| 10,000 req/day   | ~ 300MB         | ~ 900MB         |
+| 100,000 req/day  | ~ 3GB           | ~ 9GB           |
 
-Overweeg bij zeer veel verkeer:
+Voor zeer veel verkeer kunt u het volgende overwegen:
 
-- De bewaartermijn te verkorten via Database Settings
-- `aggregated_metrics` te gebruiken in plaats van onbewerkte records (alleen voor analyses)
+- Het verkorten van de bewaartermijn via Database-instellingen
+- `aggregated_metrics` gebruiken in plaats van onbewerkte records (alleen voor analyses)
 
 ---
 
@@ -354,29 +413,29 @@ Overweeg bij zeer veel verkeer:
 ### 1. Gebruik het juiste model
 
 ```bash
-# Snel antwoord — gebruik goedkoop + snel
+# Quick answer — use cheap + fast
 curl -d '{"model":"auto/fast","messages":[...]}'
 
-# Complexe taak — kies voor kwaliteit
+# Complex task — use quality
 curl -d '{"model":"auto/smart","messages":[...]}'
 ```
 
 ### 2. Schakel caching in
 
-Promptcaching van Anthropic bespaart **90% bij herhaalde context**:
+Anthropic prompt caching slaat op** 90% bij herhaalde context** :
 
 ```ts
-// Caching gebeurt automatisch — neem gewoon dezelfde grote systeemprompt op
+// The caching is automatic — just include the same large system prompt
 const response = await openai.chat({
   model: "claude-sonnet-4-5",
-  system: longSystemPrompt, // Wordt automatisch gecachet
+  system: longSystemPrompt, // Will be cached automatically
   messages: [{ role: "user", content: "..." }],
 });
 ```
 
 ### 3. Gebruik compressie
 
-RTK + Caveman-compressie bespaart **15-95% bij sessies met intensief toolgebruik**:
+RTK + Caveman-compressie bespaart** 15-95% op sessies met veel gereedschap** :
 
 ```ts
 const config = {
@@ -389,15 +448,15 @@ const config = {
 
 ### 4. Stel quota per sleutel in
 
-Stel altijd `quotaLimit` in om uit de hand lopende kosten te voorkomen:
+Stel altijd `quotaLimit` in om op hol geslagen kosten te voorkomen:
 
 ```ts
-await updateApiKey(keyId, { quotaLimit: 10_00 }); // Limiet van $10/maand
+await updateApiKey(keyId, { quotaLimit: 10_00 }); // $10/month cap
 ```
 
-### 5. Controleer de grootste verbruikers
+### 5. Controleer topconsumenten
 
-Gebruik het dashboard of **`/api/usage/analytics`** om op API-sleutel te groeperen en op kosten te sorteren:
+Gebruik het dashboard of**`/api/usage/analytics`** groeperen op API sleutel en sorteren op kosten:
 
 ```bash
 GET /api/usage/analytics?groupBy=apiKey
@@ -405,32 +464,32 @@ GET /api/usage/analytics?groupBy=apiKey
 
 ---
 
-## Probleemoplossing
+## Problemen oplossen
 
-### "Kosten zijn hoger dan verwacht"
+### ‘Kosten zijn hoger dan verwacht’
 
-1. Controleer **`/api/usage/analytics?groupBy=model`** — zoek het dure model
-2. Controleer **`/api/usage/analytics?groupBy=apiKey`** — zoek de grootverbruiker
-3. Controleer of de prijsgegevens actueel zijn: `POST /api/pricing/sync`
+1. Rekening**`/api/usage/analytics?groupBy=model`** — vind het dure model
+2. Rekening**`/api/usage/analytics?groupBy=apiKey`** — vind de zware consument
+3. Controleer of de prijsgegevens up-to-date zijn: `POST /api/pricing/sync`
 
 ### "Records ontbreken"
 
-- Controleer de bewaarinstellingen van de database onder Dashboard → Database → Cleanup — oude records worden verwijderd door de periodieke opschoningstaak (`src/lib/db/cleanup.ts`)
-- Controleer op fouten in `src/lib/db/usage*.ts` — schrijffouten in de database worden gelogd, maar niet weergegeven
-- Controleer of de aanvraag daadwerkelijk `chatCore` heeft bereikt — controleer de combinatieroutering
+- Controleer DB retentie-instellingen onder Dashboard → Database → Opschonen — oude records worden verwijderd door de periodieke opschoontaak (`src/lib/db/cleanup.ts`)
+- Controleer op fouten in `src/lib/db/usage*.ts` — DB schrijffouten worden geregistreerd maar niet weergegeven
+- Controleer of het verzoek daadwerkelijk `chatCore` — heeft bereikt, controleer combo-routering
 
-### "Quota worden niet afgedwongen"
+### "Quotum wordt niet gehandhaafd"
 
-- Controleer de instelling `quotaLimit` van de sleutel
-- Controleer of `quotaWindow` correct is ingesteld
-- Zoek naar `quotaSnapshots`-records — deze moeten bij elke aanvraag worden aangemaakt
+- Controleer de `quotaLimit` instelling van de sleutel
+- Controleer `quotaWindow` correct is ingesteld
+- Zoek naar `quotaSnapshots` -records — Deze moeten bij elk verzoek worden aangemaakt
 
 ---
 
 ## Zie ook
 
 - [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md) — Schema voor gebruikstabellen
-- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — Omgevingsvariabelen voor prijssynchronisatie
-- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Hoe `auto/fast` en `auto/cheap` de kosten verlagen
-- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Volledige referentie voor `/api/usage/*`
+- [ENVIRONMENT.md](../reference/ENVIRONMENT.md#18-pricing-sync) — prijzen synchroniseren env vars
+- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — Hoe `auto/fast`, `auto/cheap` de kosten verlagen
+- [API_REFERENCE.md](../reference/API_REFERENCE.md) — Volledige `/api/usage/*` referentie
 - Bron: `open-sse/services/usage.ts`, `src/lib/usageAnalytics.ts`, `src/lib/db/usage*.ts`

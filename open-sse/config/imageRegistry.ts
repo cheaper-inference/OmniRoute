@@ -7,6 +7,7 @@
 
 import { resolveRegisteredFeatureFlag } from "@/shared/utils/featureFlagResolverBridge.ts";
 import { hasUnsafeModelIdSyntax } from "../utils/modelIdSafety.ts";
+import { getModelsByProviderId } from "./providerModels.ts";
 import {
   type ImageModelEntry,
   type ImageProviderConfig,
@@ -48,7 +49,10 @@ function visibleImageProviders(): Record<string, ImageProviderConfig> {
   return { ...IMAGE_PROVIDERS, ...XAI_SUBSCRIPTION_IMAGE_PROVIDERS };
 }
 
-function resolveImageModelAlias(modelStr) {
+type ResolvedImageModelAlias = { provider: string; model: string };
+
+/** Resolve an exact image-model alias without applying provider-prefix fallbacks. */
+function resolveImageModelAlias(modelStr: string): ResolvedImageModelAlias | null {
   const alias = IMAGE_MODEL_ALIASES[modelStr];
   return alias ? { provider: alias.provider, model: alias.model } : null;
 }
@@ -59,12 +63,17 @@ function resolveImageModelAlias(modelStr) {
 // must NOT override an explicit prefix — #9982 removed the unconditional bare
 // fallback because `fal-ai/flux-2-max` was being hijacked to black-forest-labs
 // by the bare `flux-2-max` alias.
-function resolveSameProviderBareAlias(providerId, model) {
+/** Resolve a bare alias only when it remains on the explicitly selected provider. */
+function resolveSameProviderBareAlias(
+  providerId: string,
+  model: string
+): ResolvedImageModelAlias | null {
   const aliased = resolveImageModelAlias(model);
   return aliased && aliased.provider === providerId ? aliased : null;
 }
 
-function findImageModelConfig(providerId, modelId) {
+/** Find a provider model by callable id or catalog id. */
+function findImageModelConfig(providerId: string, modelId: string): ImageModelEntry | null {
   const provider = visibleImageProviders()[providerId];
   if (!provider) return null;
   return (
@@ -72,21 +81,32 @@ function findImageModelConfig(providerId, modelId) {
   );
 }
 
-function resolveImageProviderModelId(providerId, modelId) {
+/** Convert an image catalog id to the provider's callable model id. */
+function resolveImageProviderModelId(providerId: string, modelId: string): string {
+  // Fal owns both the OmniRoute provider label and some native endpoint owners.
+  // Retained native registry IDs must survive removal of the outer selection prefix.
+  if (providerId === "fal-ai") {
+    const native = findImageModelConfig(providerId, `fal-ai/${modelId}`);
+    if (native) return native.id;
+  }
   return findImageModelConfig(providerId, modelId)?.id || modelId;
 }
 
 // Kept out of getImageModelEntry() (which sits at the complexity-ratchet cap) — an
 // alias can override imageRequired directly, else it falls back to its target
 // model's own flag. Consumers coerce the result with Boolean(), so no `?? false`.
-function resolveAliasImageRequired(alias, modelConfig) {
+/** Resolve whether an alias target requires an image input. */
+function resolveAliasImageRequired(
+  alias: ImageModelAliasEntry,
+  modelConfig: ImageModelEntry | null
+): boolean | undefined {
   return alias.imageRequired ?? modelConfig?.imageRequired;
 }
 
 /**
  * Get image provider config by ID
  */
-export function getImageProvider(providerId) {
+export function getImageProvider(providerId: string): ImageProviderConfig | null {
   const providers = visibleImageProviders();
   if (providers[providerId]) return providers[providerId];
   if (!providerId) return null;
@@ -100,7 +120,36 @@ export function getImageProvider(providerId) {
  * Parse image model string (format: "provider/model")
  * Returns { provider, model }
  */
-export function parseImageModel(modelStr) {
+export type ImageModelResolveOptions = {
+  /** Bare ids that this provider also serves resolve to it. Prefixed ids are unchanged. */
+  preferProvider?: string;
+};
+
+/** A bare id served by `preferProvider`, or null when that provider does not list it. */
+function resolvePreferredBareImageModel(
+  modelStr: string,
+  preferProvider: string | undefined
+): { provider: string; model: string } | null {
+  if (!preferProvider) return null;
+  const providers = visibleImageProviders();
+  const config =
+    providers[preferProvider] ??
+    Object.values(providers).find((entry) => entry.alias === preferProvider);
+  if (!config || config.authHeader === "cookie") return null;
+  const modelConfig = config.models.find(
+    (model) => model.id === modelStr || model.catalogId === modelStr
+  );
+  if (!modelConfig && !config.routingAliases?.includes(modelStr)) return null;
+  return { provider: config.id, model: modelConfig?.id || modelStr };
+}
+
+export function parseImageModel(
+  modelStr: string | null | undefined,
+  options?: ImageModelResolveOptions
+): {
+  provider: string | null;
+  model: string | null;
+} {
   if (!modelStr || hasUnsafeModelIdSyntax(modelStr)) return { provider: null, model: null };
 
   const directAlias = resolveImageModelAlias(modelStr);
@@ -131,7 +180,12 @@ export function parseImageModel(modelStr) {
     }
   }
 
-  // No provider prefix — try to find the model in every provider, excluding cookie-auth (web) bridges
+  // No provider prefix — an explicit preference wins over the first scan hit.
+  // Prefixed ids already returned above, so `openai/gpt-image-2` stays on OpenAI.
+  const preferred = resolvePreferredBareImageModel(modelStr, options?.preferProvider);
+  if (preferred) return preferred;
+
+  // Try to find the model in every provider, excluding cookie-auth (web) bridges
   for (const [providerId, config] of Object.entries(visibleImageProviders())) {
     const modelConfig = config.models.find(
       (model) => model.id === modelStr || model.catalogId === modelStr
@@ -207,11 +261,18 @@ export function getImageModelAliases() {
  * `/v1/models`, which returns image/diffusion models with no modality field)
  * out of the chat listing when they are already known image-only models.
  */
-export function isRegisteredImageModel(providerId, modelId) {
+export function isRegisteredImageModel(providerId: string, modelId: string): boolean {
   return Boolean(findImageModelConfig(providerId, modelId));
 }
 
-export function getImageModelEntry(modelStr) {
+export function getImageModelEntry(modelStr: string | null | undefined): {
+  provider: string;
+  model: string;
+  inputModalities: string[];
+  imageRequired?: boolean;
+  editOnly?: boolean;
+  description?: string;
+} | null {
   if (!modelStr) return null;
 
   const alias = IMAGE_MODEL_ALIASES[modelStr];
@@ -222,6 +283,7 @@ export function getImageModelEntry(modelStr) {
       model: alias.model,
       inputModalities: alias.inputModalities || modelConfig?.inputModalities || ["text"],
       imageRequired: resolveAliasImageRequired(alias, modelConfig),
+      editOnly: modelConfig?.editOnly,
       description: alias.description || modelConfig?.description || undefined,
     };
   }
@@ -237,12 +299,31 @@ export function getImageModelEntry(modelStr) {
     model,
     inputModalities: modelConfig.inputModalities || ["text"],
     imageRequired: modelConfig.imageRequired,
+    editOnly: modelConfig.editOnly,
     description: modelConfig.description || undefined,
   };
 }
 
+/**
+ * Image-registry model whose provider/model pair the chat catalog does not also list, so
+ * /v1/chat/completions cannot serve it (#6457). Dual-purpose models (e.g. Codex GPT-5.5)
+ * are in both and stay chat-capable — unless every chat-catalog model of the provider is
+ * an image model: Leonardo and Ideogram have no chat API, and their chat rows exist only
+ * so the provider page lists the models.
+ */
+export function isImageOnlyModel(modelStr: string): boolean {
+  const entry = getImageModelEntry(modelStr);
+  if (!entry) return false;
+  const chatModels = getModelsByProviderId(entry.provider);
+  if (!chatModels.some((model) => model.id === entry.model)) return true;
+  const imageModelIds = new Set(
+    (getImageProvider(entry.provider)?.models ?? []).map((model) => model.id)
+  );
+  return chatModels.every((model) => imageModelIds.has(model.id));
+}
+
 /** Image input is mandatory only for edit-only models (`["image"]`, no `"text"`). Dual-modality models also accept pure t2i. */
-export function modalitiesRequireImageInput(inputModalities) {
+export function modalitiesRequireImageInput(inputModalities: unknown): boolean {
   const list = Array.isArray(inputModalities) ? inputModalities : ["text"];
   return list.includes("image") && !list.includes("text");
 }

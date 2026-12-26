@@ -14,9 +14,9 @@ shuningdek, terminal boʻlmagan tekshiruv klassi
 (`ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` / `isAccountVerificationRequired()`) va undan
 foydalanadigan 403 tarmogʻi uchun `open-sse/services/errorClassifier.ts`.
 
-## Oʻrnatilgan kalit soʻzlar
+## O'rnatilgan kalit so'zlar
 
-Quyidagi 7 ta quyi satr har doim (katta-kichik harflardan qatʼi nazar), har qanday maxsus roʻyxatdan mustaqil ravishda qoʻllanadi:
+Ushbu 7 ta kichik satr har qanday maxsus ro'yxatdan qat'i nazar, har doim qo'llaniladi (katta-kichik harflarni sezmaydi):
 
 ```
 account_deactivated
@@ -28,63 +28,42 @@ this service has been disabled in this account for violation    (Antigravity)
 this service has been disabled in this account                  (Antigravity)
 ```
 
-> Provayderlar bloklash matnlarini oʻzgartirishi bilan bu roʻyxat ham rivojlanib boradi. Ishonchli
-> nusxa `open-sse/services/accountFallback.ts` ichidagi `ACCOUNT_DEACTIVATED_SIGNALS`;
-> yuqoridagi blokni muayyan vaqtdagi holat sifatida qabul qiling.
+> Ushbu ro'yxat provayderlar taqiqlangan so'zlarni o'zgartirganda rivojlanadi. Vakolatli nusxasi `open-sse/services/accountFallback.ts` `ACCOUNT_DEACTIVATED_SIGNALS` ; yuqoridagi blokni oniy rasm sifatida ko'rib chiqing.
 
-### Bloklash emas: operator aralashuvi bilan hal qilinadigan tasdiqlash soʻrovlari
+### Taqiqlash emas: operator tomonidan amalga oshiriladigan tekshirish takliflari
 
-`verify your account to continue` **ilgari** yuqoridagi roʻyxatda edi. Bu bloklash
-signali emas va hozir `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` ichida joylashgan boʻlib,
-ulanishni terminal holatga oʻtkazish oʻrniga tiklanadigan `PROJECT_ROUTE_ERROR` sifatida tasniflanadi.
+`verify your account to continue`** bo'lgan** yuqoridagi ro'yxatda. Bu taqiqlash signali emas va endi ulanishni terminalizatsiya qilish o'rniga qayta tiklanadigan `PROJECT_ROUTE_ERROR` sifatida tasniflanadigan `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` da yashaydi.
 
-Google Cloud Code / Antigravity uni `403 VALIDATION_REQUIRED` sifatida qaytaradi. U
-**vaqtinchalik boʻlib, sogʻlom va kvotasi toʻliq hisoblarda ham yuz beradi** — amaldagi
-joriy etishda oʻlchangan (2026-09-25, `proxy_logs`): bitta Antigravity ulanishi 10 daqiqa
-ichida shunday 403 javobidan 33 tasini qaytardi va `active` holatida qoldi, ayni paytda
-barcha 17 oynada kvotasining 100 % ini saqlab turgan boshqa ulanish **bitta** shunday
-javob tufayli doimiy ravishda bloklandi. Yagona farq — qaysi urinishga xizmat koʻrsatilganida edi.
+Google Cloud Code / Antigravity uni `403 VALIDATION_REQUIRED` sifatida qaytaradi. Bu** sog'lom, to'liq kvotalangan hisoblarda vaqtinchalik va yong'inlar** — jonli tarqatishda o'lchandi (2026-09-25, `proxy_logs`): bitta Antigravity ulanishi ushbu 403-dan 33 tasini 10 daqiqa ichida qaytardi va `active` bo'lib qoldi, shu bilan birga barcha 17 ta oynada o'z kvotasining 100% ga ega bo'lgan birodar ulanishi doimiy ravishda taqiqlandi.** yagona** bitta. Yagona farq qaysi urinish amalga oshirilganligi edi.
 
-Bu farq muhim, chunki terminal moslik `permanent: true` hisoblanadi (1 yillik sovush davri,
-hech qachon avtomatik tiklanmaydi), tasdiqlash soʻrovini esa operator brauzerda bartaraf etadi.
-Ushbu iborani bloklash roʻyxatida saqlash `classifyProviderError` ichidagi tiklanadigan
-cloud-code 403 tarmogʻini ham bu ifoda uchun erishib boʻlmaydigan holga keltirgan, chunki
-`accountDeactivated` birinchi boʻlib tekshiriladi — shu sababli Gemini Code Assist uchun
-[#868](https://github.com/diegosouzapw/OmniRoute/pull/868) va
-[#6452](https://github.com/diegosouzapw/OmniRoute/pull/6452) da qoʻshilgan loyiha-marshrutini tiklash
-hech qachon ishga tushmas edi.
+Farq juda muhim, chunki terminal moslashuvi `permanent: true` (1 yillik sovutish, hech qachon avtomatik tiklanmaydi), operator esa brauzerda tekshirish soʻrovini oʻchirib tashlaydi. Bu iborani taqiqlanganlar roʻyxatida saqlash, shuningdek, `classifyProviderError` -dagi 403-kodning qayta tiklanadigan bulut-kod tarmogʻini ham ushbu soʻzlash uchun mavjud boʻlmagan holga keltirdi, chunki `accountDeactivated` birinchi — baholanadi, shuning uchun [#868](https://github.com/cheaper-inference/OmniRoute/pull/868) va [#6452](https://github.com/cheaper-inference/OmniRoute/pull/6452) -dagi Gemini Code Assist uchun qoʻshilgan loyiha-marshrutni tiklash hech qachon ishlamaydi.
 
-Yonma-yon joylashgan quyidagi uchta, **alohida** signal jadvali bloklangan kalit soʻzlarni aniqlashning
-qismi _emas_:
+Uch qo'shni,** alohida** Signal jadvallari taqiqlangan kalit so'zlarni aniqlashning bir qismi emas:
 
-- `CREDITS_EXHAUSTED_SIGNALS` — billing/kvota tugagan (`insufficient_quota`,
-  `credit_balance_too_low`, `payment required`, …) → terminal `credits_exhausted`.
-- `OAUTH_INVALID_TOKEN_SIGNALS` — **terminal emas**; tokenni yangilash orqali tiklash mumkin.
-- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` — **terminal emas**; operator hisobni yuqori
-  oqimda qayta tasdiqlashi kerak. `open-sse/services/errorClassifier.ts` ichida joylashgan
-  (qolgan ikkitasi `accountFallback.ts` ichida). Yuqoridagi boʻlimga qarang.
+- `CREDITS_EXHAUSTED_SIGNALS` — billing/quota tugagan (`insufficient_quota`, `credit_balance_too_low`, `payment required`, …) → terminali `credits_exhausted`.
+- `OAUTH_INVALID_TOKEN_SIGNALS` —** terminal bo'lmagan** ; token yangilanishi tiklanishi mumkin.
+- `ACCOUNT_VERIFICATION_REQUIRED_SIGNALS` —** terminal bo'lmagan** ; operator hisobni yuqoriga qayta tekshirishi kerak. `open-sse/services/errorClassifier.ts` yashaydi (qolgan ikkitasi `accountFallback.ts` yashaydi). Yuqoridagi bo'limga qarang.
 
-Eslatma: **`rate limit`** / `429` kabi odatiy vaqtinchalik iboralar tezlik cheklovi /
-ulanishni sovutish yoʻli orqali qayta ishlanadi va bloklash signallari **emas**.
+Eslatma: kabi umumiy o'tkinchi iboralar**`rate limit`** / `429` tezligi chegarasi / ulanish-sovutish yo'li bilan ishlaydi va mavjud** emas** taqiqlash signallari.
 
-## Aniqlash jarayoni
+## Aniqlash oqimi
 
 ```
-yuqori oqimdagi xato javobi
-  → tana satrga aylantiriladi + kichik harflarga oʻtkaziladi
-  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [quyi satr boʻyicha moslik]
-  → moslik bormi?
-      → ulanish testStatus = "banned"      (doimiy — 1 yillik kutish muddati, hech qachon avtomatik tiklanmaydi)
-      → agar `autoDisableBannedAccounts` sozlamasi yoqilgan boʻlsa va `autoDisableBannedScope`
-        ushbu ulanishni qamrab olsa (`all` yoki OAuth/cookie/session uchun `subscription`)
-        → isActive = false ham oʻrnatiladi. Qamrov `subscription` boʻlganda oldindan
-        toʻlangan API kalitlari faol boʻlib qoladi.
-      → hisobni tanlash paytida ulanish oʻtkazib yuboriladi (birlashtirilgan QUOTA_BLOCKING holatlari)
+upstream error response
+  → body stringified + lowercased
+  → isAccountDeactivated(body): getMergedBannedSignals().some(sig => body.includes(sig))   [substring match]
+  → match?
+      → connection testStatus = "banned"      (permanent — 1-year cooldown, never auto-recovers)
+      → if setting `autoDisableBannedAccounts` is on and `autoDisableBannedScope`
+        includes this connection (`all`, or `subscription` for OAuth/cookie/session)
+        → also isActive = false. Prepaid API keys stay active when scope is
+        `subscription`.
+      → connection is skipped during account selection (combo QUOTA_BLOCKING statuses)
 ```
 
-- Moslik javob **tanasi** boʻylab **harflar registriga bogʻliq boʻlmagan quyi satr** qidiruvi orqali aniqlanadi (`isAccountDeactivated`, `accountFallback.ts`).
-- `banned` yakuniy holatiga doimiy oʻtkazish bloklash signali mavjud tanada **istalgan HTTP holatida** ishga tushadi (`markAccountUnavailable` → `checkFallbackError` orqali). Torroq **`deactivated`** yorligʻi (ulanishda zaxira API kalitlari boʻlmaganda `isActive=false`) ichki `chatCore.ts` yoʻli orqali **HTTP 401 / 403** holatlarida yoziladi (`classifyProviderError` → `ACCOUNT_DEACTIVATED` orqali tasniflanadi). Eʼtibor bering, `markAccountUnavailable()` yoʻli xuddi shu `ACCOUNT_DEACTIVATED` signali uchun `resolveTerminalConnectionStatus` orqali _boshqa_ yakuniy holatni — **`expired`** — yozadi. Shu sababli bir xil bloklash javobni qaysi yoʻl qayta ishlaganiga qarab `deactivated` yoki `expired` sifatida koʻrinishi mumkin. (Eski kod izohida “401 javob tanasida ushbu satrlar mavjud boʻlganda” deyiladi — bu joriy xatti-harakatni toʻliq ifodalamaydi.)
-- `banned` holatidagi ulanish yakuniy holatlar filtrlanadigan barcha joylarda tanlovdan chiqarib tashlanadi (`isTerminalConnectionStatus`, birlashtirilgan `QUOTA_BLOCKING_CONNECTION_STATUSES`).
+- Uchrashuv a** katta-kichik harflarni sezmaydigan pastki qator** javobni qidiring** tanasi** (`isAccountDeactivated`, `accountFallback.ts`).
+- Doimiy `banned` terminalizatsiyasi har qanday HTTP holatida taqiqlangan signal tanasida yonadi** 408, 429 va 5xxdan tashqari** (faqat taqiqlovchi iborani keltiradigan vaqtinchalik holat taqiq emas), `markAccountUnavailable` → `checkFallbackError` orqali. Eng torroq**`deactivated`** label (ulanishda zaxira API tugmalari bo'lmaganda `isActive=false` ) inline `chatCore.ts` yo'li bilan yoziladi.**HTTP 401 / 403** ( `classifyProviderError` → `ACCOUNT_DEACTIVATED` orqali tasniflangan). E'tibor bering, `markAccountUnavailable()` yo'li _different_ terminal holatini — yozadi**`expired`** — bir xil `ACCOUNT_DEACTIVATED` signali uchun ( `resolveTerminalConnectionStatus` orqali), shuning uchun javobni qaysi yo'l bilan bajarganiga qarab bir xil taqiq `deactivated` yoki `expired` sifatida paydo bo'lishi mumkin. (Eski kod izohida "401 tanada ushbu satrlar mavjud bo'lganda" — aytiladi, bu joriy xatti-harakatni kamaytiradi.)
+- Terminal holatlari filtrlangan hamma joyda `banned` ulanishi tanlovdan chiqarib tashlanadi (`isTerminalConnectionStatus`, combo `QUOTA_BLOCKING_CONNECTION_STATUSES`).
 
 ## Qamrov — qaysi provayderlar skanerlanadi
 

@@ -4,46 +4,45 @@
 
 ---
 
-Objektiver Funktionsvergleich mit beliebten Open-Source-KI-Routern.
+Objektiver Funktionsvergleich mit beliebten Open-Source AI Routern.
 
-> **Methodik**: Öffentliche Repositories wurden im 2. Quartal 2026 geprüft. Versionen wie angegeben.
-> Reichen Sie Korrekturen per PR ein — uns ist wichtig, dass diese Angaben korrekt sind.
+> **Methodik** : Öffentliche Repos geprüft 2026-Q2. Versionen wie aufgeführt. Senden Sie Korrekturen über PR — Wir möchten, dass diese korrekt sind.
 
-| Funktion                                                       |                OmniRoute 3.8                |    LiteLLM 1.x    | OpenRouter (SaaS) |      Portkey       |
-| -------------------------------------------------------------- | :-----------------------------------------: | :---------------: | :---------------: | :----------------: |
-| **Anbieter**                                                   |                   **329**                   |       ~100        |        ~50        |        ~30         |
-| **Kostenlose/ohne Authentifizierung nutzbare Katalogeinträge** |                   **155**                   |       k. A.       |   Weiterleitung   |       k. A.        |
-| **Selbst hostbar**                                             |                     ✅                      |        ✅         |        ❌         | ⚠ kostenpflichtig  |
-| **OAuth-Katalogeinträge**                                      |                   **23**                    |     teilweise     |        ❌         |         ❌         |
-| **Automatische Fallback-Kombinationen**                        |              **19 Strategien**              | prioritätsbasiert |   stufenbasiert   |     gewichtet      |
-| **Fusion (paralleles Panel + Judge-Synthese)**                 |                     ✅                      |        ❌         |        ❌         |         ❌         |
-| **Tier-1/2/3-Fallback (Abonnement→günstig→kostenlos)**         |                   ✅ + UI                   |      manuell      |       k. A.       |      manuell       |
-| **Token-Komprimierung**                                        | 12-Engine-Stack (RTK + Caveman + LLMLingua) |       keine       |       keine       |       keine        |
-| **Multimodale Generierung (Sprache/Musik/Video)**              |                     ✅                      |        ❌         |   Weiterleitung   |         ❌         |
-| **Integrierter MCP-Server**                                    |           ✅ 110 Tools, 33 Scopes           |        ❌         |        ❌         |         ❌         |
-| **A2A-Protokoll**                                              |              ✅ 6 Fähigkeiten               |        ❌         |        ❌         |         ❌         |
-| **Speicher (FTS5 + Vektor)**                                   |                     ✅                      |        ❌         |        ❌         |         ❌         |
-| **Schutzmechanismen (PII, Injection, Bildverarbeitung)**       |                     ✅                      |     teilweise     |        ❌         | ✅ kostenpflichtig |
-| **Cloud-Agent-Integrationen**                                  |         Codex, Cursor, Devin, Jules         |        ❌         |        ❌         |         ❌         |
-| **Circuit Breaker pro Anbieter**                               | ✅ 3 Zustände, verzögerte Wiederherstellung |    grundlegend    |        ❌         |         ✅         |
-| **TLS-Fingerprint-Tarnung (JA3/JA4)**                          |                 ✅ wreq-js                  |        ❌         |        ❌         |         ❌         |
-| **Evaluierungsframework**                                      |                ✅ integriert                |        ❌         |        ❌         | ⚠ kostenpflichtig  |
-| **MITM-Proxy (fängt Cursor/Antigravity ab)**                   |          ✅ plattformübergreifend           |        ❌         |        ❌         |         ❌         |
-| **CLI mit System-Tray (ohne Electron)**                        |                     ✅                      |        ❌         |       k. A.       |       k. A.        |
-| **Automatische CLI-Authentifizierung per Maschinen-ID**        |                     ✅                      |        ❌         |       k. A.       |       k. A.        |
-| **Dashboard**                                                  |                 Next.js 16                  |    grundlegend    |    proprietär     |     proprietär     |
-| **i18n**                                                       |               **42 Locales**                |        ❌         |        ❌         |         ⚠          |
-| **Öffentliche Agent-Fähigkeiten (SKILL.md)**                   |                    ✅ 45                    |        ❌         |        ❌         |         ❌         |
-| **Tunnel-Unterstützung (Cloudflared, Tailscale, Ngrok)**       |                     ✅                      |        ❌         |       k. A.       |       k. A.        |
-| **Lizenz**                                                     |                     MIT                     |        MIT        |    proprietär     |     proprietär     |
+| Besonderheit                                                |                OmniRoute 3.8                 |    LiteLLM 1.x    | OpenRouter (SaaS) | Portschlüssel |
+| ----------------------------------------------------------- | :------------------------------------------: | :---------------: | :---------------: | :-----------: |
+| **Anbieter**                                                |                   **329**                    |       ~100        |        ~50        |      ~30      |
+| **Anbieter mit kostenlosem Zugang**                         |           **78 mit freiem Zugang**           |        n/a        |    Passthrough    |      n/a      |
+| **Selbstveranstaltbar**                                     |                      ✅                      |        ✅         |        ❌         |   ⚠ bezahlt   |
+| **OAuth -Katalogeinträge**                                  |                    **23**                    |     teilweise     |        ❌         |      ❌       |
+| **Auto-Fallback-Kombinationen**                             |              **22 Strategien**               | prioritätsbasiert |   stufenbasiert   |   gewichtet   |
+| **Fusion (parallele Panel- + Richter-Synthese)**            |                      ✅                      |        ❌         |        ❌         |      ❌       |
+| **Stufe 1/2/3 Fallback (Abonnement → günstig → kostenlos)** |                   ✅ + UI                    |     Handbuch      |        n/a        |   Handbuch    |
+| **Token-Komprimierung**                                     | 12-Motoren-Stack (RTK + Caveman + LLMLingua) |      keiner       |      keiner       |    keiner     |
+| **Multimodale Generierung (speech/music/video)**            |                      ✅                      |        ❌         |    Passthrough    |      ❌       |
+| **Integrierter MCP Server**                                 |      ✅ 110 Werkzeuge, 33 Zielfernrohre      |        ❌         |        ❌         |      ❌       |
+| **A2A -Protokoll**                                          |               ✅ 6 Fähigkeiten               |        ❌         |        ❌         |      ❌       |
+| **Speicher (FTS5 + Vektor)**                                |                      ✅                      |        ❌         |        ❌         |      ❌       |
+| **Leitplanken (PII, Injektion, Sicht)**                     |                      ✅                      |     teilweise     |        ❌         |  ✅ bezahlt   |
+| **Cloud-Agent-Integrationen**                               |         Codex, Cursor, Devin, Jules          |        ❌         |        ❌         |      ❌       |
+| **Leistungsschalter pro Anbieter**                          |          ✅ 3-State, Lazy Recovery           |       Basic       |        ❌         |      ✅       |
+| **TLS Fingerabdruck-Stealth (JA3/JA4)**                     |                  ✅ wreq-js                  |        ❌         |        ❌         |      ❌       |
+| **Evaluierungsrahmen**                                      |                 ✅ eingebaut                 |        ❌         |        ❌         |   ⚠ bezahlt   |
+| **MITM Proxy (fängt Cursor/Antigravity)**                   |           ✅ plattformübergreifend           |        ❌         |        ❌         |      ❌       |
+| **CLI mit Taskleiste (kein Electron)**                      |                      ✅                      |        ❌         |        n/a        |      n/a      |
+| **Automatische Authentifizierung der CLI -Maschinen-ID**    |                      ✅                      |        ❌         |        n/a        |      n/a      |
+| **Armaturenbrett**                                          |                  Next.js 16                  |       Basic       |    proprietär     |  proprietär   |
+| **i18n**                                                    |                 **67 Orte**                  |        ❌         |        ❌         |       ⚠       |
+| **Fähigkeiten als öffentlicher Agent (SKILL.md)**           |                    ✅ 45                     |        ❌         |        ❌         |      ❌       |
+| **Tunnelunterstützung (Cloudflared, Tailscale, Ngrok)**     |                      ✅                      |        ❌         |        n/a        |      n/a      |
+| **Lizenz**                                                  |                     MIT                      |        MIT        |    proprietär     |  proprietär   |
 
-## Wann Sie OmniRoute wählen sollten
+## Wann sollte man OmniRoute wählen?
 
-- Sie hosten selbst und möchten eine **maximale Anbieterabdeckung** (329 Anbieter, 155 kostenlose/ohne Authentifizierung nutzbare Katalogeinträge)
-- Sie benötigen einen **integrierten MCP-Server** (LLM-Tools, Speicher und Fähigkeiten werden als Tools bereitgestellt)
-- Sie benötigen das **A2A-Protokoll** für Agent-zu-Agent-Workflows
-- Sie möchten **Fingerprint-Tarnung** (JA3/JA4), um eine Erkennung durch vorgelagerte CAPTCHAs zu vermeiden
-- Sie benötigen **Enterprise-Funktionen** (Schutzmechanismen, Evaluierungen, Audit-Trail) ohne SaaS-Rechnung
+- Sie sind selbst Gastgeber und möchten** maximale Anbieterabdeckung** (541 Anbieter, 78 mit freiem Zugang)
+- Du brauchst ein** Integrierter MCP -Server** (LLM Werkzeuge, Gedächtnis, Fähigkeiten, die als Werkzeuge offengelegt werden)
+- Du brauchst**A2A -Protokoll** für Agent-zu-Agent-Workflows
+- Du willst** Fingerabdruck-Stealth** (JA3/JA4), um eine Erkennung durch vorgeschaltetes CAPTCHAs zu vermeiden
+- Du brauchst** Unternehmensfunktionen** (Leitplanken, Bewertungen, Prüfpfad) ohne SaaS -Rechnung
 
 ## Wann Sie LiteLLM wählen sollten
 
@@ -57,12 +56,12 @@ Objektiver Funktionsvergleich mit beliebten Open-Source-KI-Routern.
 - Sie sind bereit, pro Token einschließlich SaaS-Aufschlag zu bezahlen
 - Sie benötigen eine **einzige Zahlungsmethode** für alle Anbieter
 
-## Wann Sie Portkey wählen sollten
+## Wann sollte man den Portschlüssel wählen?
 
-- Sie benötigen ein **kommerzielles SLA** mit Verfügbarkeitsgarantien
-- Sie bevorzugen ein **verwaltetes Dashboard** ohne Betriebsaufwand
-- Sie benötigen sofort einsatzbereite **Enterprise-Compliance-Funktionen**
+- Du brauchst ein** kommerzielle SLA** mit Verfügbarkeitsgarantien
+- Sie bevorzugen ein** verwaltetes Dashboard** ohne Betriebsaufwand
+- Du brauchst** Unternehmenscompliance** Funktionen sofort einsatzbereit
 
 ---
 
-_Zuletzt aktualisiert: 2026-08-02. Reichen Sie Korrekturen per PR ein, damit diese Tabelle korrekt bleibt._
+_Senden Sie Korrekturen über PR, um diese Tabelle korrekt zu halten._

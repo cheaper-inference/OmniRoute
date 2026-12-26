@@ -39,14 +39,20 @@ function getCookieValue(cookieHeader: string | null, cookieName: string): string
   return null;
 }
 
-async function hasValidSessionCookie(request: Request): Promise<boolean> {
+async function hasValidSessionCookie(
+  request: Request,
+  verified?: (jti: string | undefined, cookie: string) => void
+): Promise<boolean> {
   const secret = getDashboardJwtSecret();
   if (!secret) return false;
 
   const token = getCookieValue(request.headers.get("cookie"), DASHBOARD_SESSION_COOKIE);
   if (!token) return false;
 
-  return (await verifyDashboardSessionToken(token, secret)) !== null;
+  const payload = await verifyDashboardSessionToken(token, secret);
+  if (!payload) return false;
+  verified?.(payload.jti, token);
+  return true;
 }
 
 export function extractWsTokenFromUrl(input: string | URL): string | null {
@@ -71,22 +77,33 @@ export function extractWsTokenFromRequest(request: Request): string | null {
 }
 
 export async function getWsRuntimeConfig(): Promise<WsRuntimeConfig> {
-  const settings = await getSettings().catch(() => ({}));
+  const settings = await getSettings().catch((): Record<string, unknown> => ({}));
   return {
     wsAuth: settings.wsAuth === true,
     wsPath: DEFAULT_WS_PATH,
   };
 }
 
+export interface WsHandshakeAuthOptions {
+  /**
+   * Require a valid API key or dashboard session even when the `wsAuth` setting is off.
+   * WebSocket transports that serve inference pass `isRequireApiKeyEnabled()` here so they
+   * honour `REQUIRE_API_KEY` like the HTTP `clientApiPolicy` does.
+   */
+  requireAuth?: boolean;
+  onVerifiedSession?: (jti: string | undefined, cookie: string) => void;
+}
+
 export async function authorizeWebSocketHandshake(
-  request: Request
+  request: Request,
+  options: WsHandshakeAuthOptions = {}
 ): Promise<WsHandshakeAuthResult> {
   const config = await getWsRuntimeConfig();
   const token = extractWsTokenFromRequest(request);
   const hasCredential = typeof token === "string" && token.length > 0;
   const validApiKey = hasCredential ? await validateApiKey(token) : false;
 
-  if (!config.wsAuth) {
+  if (!config.wsAuth && options.requireAuth !== true) {
     return {
       ...config,
       authorized: true,
@@ -106,7 +123,7 @@ export async function authorizeWebSocketHandshake(
     };
   }
 
-  if (await hasValidSessionCookie(request)) {
+  if (await hasValidSessionCookie(request, options.onVerifiedSession)) {
     return {
       ...config,
       authorized: true,

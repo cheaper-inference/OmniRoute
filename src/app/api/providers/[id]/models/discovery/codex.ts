@@ -1,11 +1,21 @@
 import {
+  isAstraSlug,
+  ASTRA_CODEX_MAX_CONTEXT,
+  GPT_6_3_ASTRA_EFFORTS,
+  ASTRA_CODEX_DEFAULT_CONTEXT,
+} from "@omniroute/open-sse/config/gpt62Models.ts";
+import { readAstraMetadata, type CodexModelMetadata } from "@/shared/services/codexModelMetadata";
+import {
   CODEX_CLI_RS_ORIGINATOR,
   getCodexClientVersion,
   getCodexDefaultHeaders,
   refreshCodexClientVersion,
   type CodexClientVersionFetch,
 } from "@omniroute/open-sse/config/codexClient.ts";
+import { applyCodexAccountHeaders } from "@omniroute/open-sse/services/codexAccountHeaders.ts";
+import { declaredInputModalities } from "@/lib/providerModels/inputModalities";
 import { readCodexReasoningMetadata } from "@/shared/reasoning/codexEfforts";
+import type { DiscoveryFailure } from "@/shared/discovery/degradedCause";
 import {
   classifyCodexDiscoveryModel,
   isCodexDiscoveryModelExcluded,
@@ -27,7 +37,7 @@ export const CODEX_GITHUB_CATALOG_CACHE_TTL_MS = 5 * 60 * 1000;
 
 type JsonRecord = Record<string, unknown>;
 
-export type CodexDiscoveryModel = {
+export type CodexDiscoveryModel = CodexModelMetadata & {
   id: string;
   name: string;
   owned_by: "codex";
@@ -40,6 +50,7 @@ export type CodexDiscoveryModel = {
   defaultThinkingEffort?: string;
   supportsThinking?: boolean;
   supportsVision?: boolean;
+  supportsAudio?: boolean;
   visibility?: string;
   supportedInApi?: boolean;
   minimalClientVersion?: string;
@@ -87,10 +98,29 @@ function getCodexModelItems(payload: unknown): unknown[] {
   if (Array.isArray(record.data)) return record.data;
   if (Array.isArray(payload)) return payload;
 
+  // An error envelope is not a model map. Without this, `{"error":{...}}`
+  // becomes a phantom model with id "error" and the caller counts it as a
+  // successful live catalog. It yields no items, and fetchCodexDiscoveryModels
+  // reports it as a failure (null) because it is not a recognised empty list.
+  if (record.error) return [];
+
   const objectItems = Object.entries(record)
     .filter(([, value]) => value && typeof value === "object" && !Array.isArray(value))
     .map(([key, value]) => ({ id: key, ...asRecord(value) }));
   return objectItems.length > 0 ? objectItems : [];
+}
+
+/**
+ * True only for an answer that is a model list and is empty: `[]`,
+ * `{"models": []}` or `{"data": []}` with no error. Anything else that yields no
+ * models (an error envelope, `{"detail": ...}`, an unknown shape) is a failure.
+ */
+function isEmptyCodexModelList(payload: unknown): boolean {
+  if (Array.isArray(payload)) return payload.length === 0;
+  const record = asRecord(payload);
+  if (record.error) return false;
+  const list = Array.isArray(record.models) ? record.models : record.data;
+  return Array.isArray(list) && list.length === 0;
 }
 
 function getCodexModelMetadata(record: JsonRecord): {
@@ -154,7 +184,7 @@ function buildCodexDiscoveryModel(
   if (!id) return null;
 
   const metadata = getCodexModelMetadata(record);
-  if (metadata.visibility === "hide" || metadata.supportedInApi === false) return null;
+  if (metadata.supportedInApi === false && !isAstraSlug(id)) return null;
 
   const topProvider = asRecord(record.top_provider);
   const limits = asRecord(record.limits);
@@ -164,7 +194,8 @@ function buildCodexDiscoveryModel(
     owned_by: "codex",
     apiFormat: "responses",
     supportedEndpoints: ["responses"],
-    ...(source === "github" ? { discoverySource: source } : {}),
+    ...readAstraMetadata(id, { ...record, discoverySource: source }),
+    ...(source === "github" || isAstraSlug(id) ? { discoverySource: source } : {}),
     ...metadata,
     ...readCodexReasoningMetadata(record),
   };
@@ -202,6 +233,11 @@ function buildCodexDiscoveryModel(
   if (description) model.description = description;
   if (recordSupportsThinking(record)) model.supportsThinking = true;
   if (recordSupportsVision(record)) model.supportsVision = true;
+  // The live Codex catalog describes inline content, not PDF/file acceptance.
+  if (source === "live") {
+    const inputs = declaredInputModalities({ input_modalities: record.input_modalities });
+    if (inputs?.includes("audio")) model.supportsAudio = true;
+  }
 
   return model;
 }
@@ -335,7 +371,9 @@ function mergeLiveAndLocalCodexModel(
 ): CodexDiscoveryModel {
   const merged: CodexDiscoveryModel = { ...localModel, ...liveModel };
   const inputTokenLimit = mergeCapacityLimitConservatively(
-    localModel.inputTokenLimit,
+    isAstraSlug(liveModel.id) && liveModel.maxContextWindow
+      ? ASTRA_CODEX_MAX_CONTEXT
+      : localModel.inputTokenLimit,
     liveModel.inputTokenLimit
   );
   const outputTokenLimit = mergeCapacityLimitConservatively(
@@ -387,9 +425,26 @@ export function mergeCodexLiveModelsWithLocalCatalog(
 
 /** Static entries are only a fallback when no remote or cached inventory exists. */
 export function buildCodexLocalFallbackCatalog(
-  localCatalogModels: CodexLocalCatalogModel[]
-): CodexDiscoveryModel[] {
-  return applyCodexDiscoveryFilters(localCatalogModels.map(localCatalogModelToCodexDiscoveryModel));
+  localCatalogModels: CodexLocalCatalogModel[],
+  includeCandidates = false
+): { models: CodexDiscoveryModel[]; candidateModels?: CodexDiscoveryModel[] } {
+  const fallback = applyCodexDiscoveryFilters(
+    localCatalogModels.map(localCatalogModelToCodexDiscoveryModel)
+  );
+  const models = fallback.filter((model) => !isAstraSlug(model.id));
+  if (!includeCandidates) return { models };
+  const candidateModels = fallback
+    .filter((model) => isAstraSlug(model.id))
+    .map((model): CodexDiscoveryModel => ({
+      ...model,
+      discoveryStatus: "candidate",
+      compatibilityReason: "account-unverified",
+      contextWindow: ASTRA_CODEX_DEFAULT_CONTEXT,
+      maxContextWindow: ASTRA_CODEX_MAX_CONTEXT,
+      supportedThinkingEfforts: [...GPT_6_3_ASTRA_EFFORTS],
+      defaultThinkingEffort: "low",
+    }));
+  return { models, candidateModels };
 }
 
 /** Return true to KEEP the model. */
@@ -431,12 +486,21 @@ export function reconcileCodexDiscoveryCatalog(
       mode,
       implementedClientVersion,
     });
-    if (compatibility.status === "active") {
-      activeRemoteModels.push({ ...remoteModel, discoveryStatus: "active" });
-    } else if (compatibility.status === "candidate") {
+    if (isAstraSlug(remoteModel.id) && remoteModel.discoverySource !== "live") {
       candidateModels.push({
         ...remoteModel,
         discoveryStatus: "candidate",
+        compatibilityReason: "account-unverified",
+      });
+    } else if (compatibility.status === "active") {
+      activeRemoteModels.push({ ...remoteModel, discoveryStatus: "active" });
+    } else if (
+      compatibility.status === "candidate" ||
+      (isAstraSlug(remoteModel.id) && compatibility.status === "incompatible")
+    ) {
+      candidateModels.push({
+        ...remoteModel,
+        discoveryStatus: compatibility.status,
         compatibilityReason: compatibility.reason,
       });
     }
@@ -502,6 +566,8 @@ export function enrichCodexModelsFromGithubCatalog(
 ): CodexDiscoveryModel[] {
   const byId = new Map(githubCatalogModels.map((model) => [model.id, model]));
   const enriched = models.map((model) => {
+    // Public release metadata cannot establish this account's effort, version or speed limits.
+    if (isAstraSlug(model.id)) return model;
     const githubModel = byId.get(model.id);
     return githubModel ? { ...githubModel, ...model } : model;
   });
@@ -512,6 +578,10 @@ export function enrichCodexModelsFromGithubCatalog(
   return [...githubCatalogModels];
 }
 
+/**
+ * The live Codex catalog, or the reason it could not be read. The reason is a
+ * code or an HTTP status — never a message, a body or an URL.
+ */
 export async function fetchCodexDiscoveryModels({
   accessToken,
   providerSpecificData,
@@ -520,8 +590,8 @@ export async function fetchCodexDiscoveryModels({
   accessToken: string | null;
   providerSpecificData?: Record<string, unknown> | null;
   fetchImpl: CodexModelsFetch;
-}): Promise<CodexDiscoveryModel[] | null> {
-  if (!accessToken) return null;
+}): Promise<{ models: CodexDiscoveryModel[]; failure?: DiscoveryFailure }> {
+  if (!accessToken) return { models: [], failure: { code: "NO_CREDENTIAL" } };
 
   try {
     await refreshCodexClientVersion(fetchImpl);
@@ -537,21 +607,35 @@ export async function fetchCodexDiscoveryModels({
       originator: CODEX_CLI_RS_ORIGINATOR,
     };
     if (workspaceId) headers["chatgpt-account-id"] = workspaceId;
+    applyCodexAccountHeaders(headers, providerSpecificData);
 
     const response = await fetchImpl(buildCodexModelsUrl(), {
       method: "GET",
       headers,
     });
 
-    if (!response.ok) return null;
+    if (!response.ok) return { models: [], failure: { status: response.status } };
 
-    const models = normalizeCodexModelsResponse(await response.json());
-    return models.length > 0 ? models : null;
+    // A recognised, empty model list is reported as EMPTY_CATALOG: the account
+    // may simply have nothing discoverable right now (measured 2026-10-23 on
+    // both pro accounts, every client version). Every other body that yields no
+    // models, including an unparseable one, carries no code at all, so callers
+    // can still tell "answered with nothing" from "did not answer".
+    const payload: unknown = await response.json();
+    const models = normalizeCodexModelsResponse(payload);
+    if (models.length > 0) return { models };
+    return isEmptyCodexModelList(payload)
+      ? { models: [], failure: { code: "EMPTY_CATALOG" } }
+      : { models: [], failure: {} };
   } catch {
-    return null;
+    return { models: [], failure: {} };
   }
 }
 
+/**
+ * The public Codex catalog, or the reason it could not be read. The reason is a
+ * code or an HTTP status — never a message, a body or an URL.
+ */
 export async function fetchCodexGithubCatalogModels({
   fetchImpl,
   now = Date.now(),
@@ -560,9 +644,9 @@ export async function fetchCodexGithubCatalogModels({
   fetchImpl: CodexModelsFetch;
   now?: number;
   cacheTtlMs?: number;
-}): Promise<CodexDiscoveryModel[] | null> {
+}): Promise<{ models: CodexDiscoveryModel[]; failure?: DiscoveryFailure }> {
   const cachedModels = getFreshCodexGithubCatalogCache(now, cacheTtlMs);
-  if (cachedModels) return cachedModels;
+  if (cachedModels) return { models: cachedModels };
 
   try {
     const response = await fetchImpl(CODEX_GITHUB_MODELS_URL, {
@@ -571,16 +655,16 @@ export async function fetchCodexGithubCatalogModels({
     });
 
     const notModifiedModels = getNotModifiedCodexGithubCatalog(response, now, cacheTtlMs);
-    if (notModifiedModels) return notModifiedModels;
+    if (notModifiedModels) return { models: notModifiedModels };
 
-    if (!response.ok) return null;
+    if (!response.ok) return { models: [], failure: { status: response.status } };
 
     const models = normalizeCodexGithubCatalogResponse(await response.json());
-    if (models.length === 0) return null;
+    if (models.length === 0) return { models: [], failure: { code: "EMPTY_CATALOG" } };
 
     storeCodexGithubCatalogCache(models, response, now, cacheTtlMs);
-    return models;
+    return { models };
   } catch {
-    return codexGithubCatalogCache?.models || null;
+    return { models: codexGithubCatalogCache?.models || [], failure: {} };
   }
 }

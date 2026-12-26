@@ -11,6 +11,7 @@
 import { resolveFeatureFlag } from "@/shared/utils/featureFlags";
 import type {
   JsonRecord,
+  ResilienceSettings,
   RequestQueueSettings,
   ConnectionCooldownProfileSettings,
   ProviderBreakerProfileSettings,
@@ -19,6 +20,7 @@ import type {
   ComboCooldownWaitSettings,
   QuotaShareConcurrencyLimitSettings,
   StreamStallCooldownSettings,
+  P2CLatencySettings,
   ProviderCooldownSettings,
   QuotaPreflightSettings,
   StreamRecoverySettings,
@@ -344,6 +346,15 @@ export function normalizeQuotaPreflightSettings(
   return { enabled, defaultThresholdPercent, warnThresholdPercent, providerWindowDefaults };
 }
 
+/**
+ * #23110: Wait for Cooldown's total wait budget ceiling — 10 minutes (it used to stop at 5).
+ * Kept inside the streaming slow-path deadline (SLOW_PATH_DEADLINE_MS, 1 980 s), which is
+ * sized from the other in-handler waits (queue 300 s + park-and-resume 120 s + first-byte
+ * readiness 600 s) plus this budget: a larger ceiling would let the deadline cut a stream
+ * off before the configured budget is spent.
+ */
+export const WAIT_FOR_COOLDOWN_MAX_BUDGET_MS = 10 * 60 * 1000;
+
 export function normalizeWaitForCooldownSettings(
   next: unknown,
   fallback: WaitForCooldownSettings
@@ -357,10 +368,10 @@ export function normalizeWaitForCooldownSettings(
   const maxRetryWaitMs = maxRetryWaitSec * 1000;
   // Cumulative cap across all waits for one request (#7360 follow-up) — mirrors
   // comboCooldownWait.budgetMs. Floored at maxRetryWaitMs so at least one wait
-  // can always fire; ceiling matches the same 5-minute give-up point.
+  // can always fire; the ceiling stays inside the stream slow-path deadline (#23110).
   const budgetMs = toInteger(record.budgetMs, fallback.budgetMs, {
     min: maxRetryWaitMs,
-    max: 5 * 60 * 1000,
+    max: WAIT_FOR_COOLDOWN_MAX_BUDGET_MS,
   });
   const enabled =
     toBoolean(record.enabled, fallback.enabled) && maxRetries > 0 && maxRetryWaitSec > 0;
@@ -414,6 +425,20 @@ export function normalizeStreamStallCooldownSettings(
 ): StreamStallCooldownSettings {
   const record = asRecord(next);
   return { enabled: toBoolean(record.enabled, fallback.enabled) };
+}
+
+export function normalizeP2CLatencySettings(
+  next: unknown,
+  fallback: P2CLatencySettings
+): P2CLatencySettings {
+  const record = asRecord(next);
+  return {
+    weight: toInteger(record.weight, fallback.weight, { min: 0, max: 20 }),
+    oneSidedFloorMs: toInteger(record.oneSidedFloorMs, fallback.oneSidedFloorMs ?? 0, {
+      min: 0,
+      max: 600_000,
+    }),
+  };
 }
 
 export function normalizeProviderCooldownSettings(
@@ -472,22 +497,38 @@ export function normalizeStreamRecoverySettings(
 // provider's static default rather than disabling its budget outright (0 would
 // mean "no cap" for rpm, mirroring the resolveRpm/resolveMaxConcurrent convention
 // elsewhere in this file).
+function pickTruncated(value: unknown, accept: (n: number) => boolean): number | undefined {
+  const n = typeof value === "number" ? value : Number(value);
+  return Number.isFinite(n) && accept(n) ? Math.trunc(n) : undefined;
+}
+
 function normalizeProviderQuotaOverrideEntry(raw: unknown): ProviderQuotaOverrideSettings | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const record = raw as Record<string, unknown>;
   const out: ProviderQuotaOverrideSettings = {};
-  const rpm = typeof record.rpm === "number" ? record.rpm : Number(record.rpm);
-  if (Number.isFinite(rpm) && rpm > 0) out.rpm = Math.trunc(rpm);
-  const concurrency =
-    typeof record.concurrency === "number" ? record.concurrency : Number(record.concurrency);
-  if (Number.isFinite(concurrency) && concurrency > 0) out.concurrency = Math.trunc(concurrency);
-  const providerConcurrency =
-    typeof record.providerConcurrency === "number"
-      ? record.providerConcurrency
-      : Number(record.providerConcurrency);
-  if (Number.isFinite(providerConcurrency) && providerConcurrency >= 0) {
-    out.providerConcurrency = Math.trunc(providerConcurrency);
+  const rpm = pickTruncated(record.rpm, (n) => n > 0);
+  if (rpm !== undefined) out.rpm = rpm;
+  const concurrency = pickTruncated(record.concurrency, (n) => n > 0);
+  if (concurrency !== undefined) out.concurrency = concurrency;
+  const providerConcurrency = pickTruncated(record.providerConcurrency, (n) => n >= 0);
+  if (providerConcurrency !== undefined) out.providerConcurrency = providerConcurrency;
+  const defaultConnectionConcurrency = pickTruncated(
+    record.defaultConnectionConcurrency,
+    (n) => n >= 1 && n <= 10_000
+  );
+  if (defaultConnectionConcurrency !== undefined)
+    out.defaultConnectionConcurrency = defaultConnectionConcurrency;
+  // Per-provider rate-limit retry delay: <=0/non-finite means "Auto" (dropped); capped at 6h.
+  const cooldownSeconds = pickTruncated(record.rateLimitCooldownSeconds, (n) => n >= 1);
+  if (cooldownSeconds !== undefined) {
+    out.rateLimitCooldownSeconds = Math.min(cooldownSeconds, 21_600);
   }
+  // Internal Retry-After ceiling: out-of-range values are dropped (no cap), never clamped.
+  const retryAfterMaxSeconds = pickTruncated(
+    record.retryAfterHeaderMaxSeconds,
+    (n) => n >= 1 && n <= 2_592_000
+  );
+  if (retryAfterMaxSeconds !== undefined) out.retryAfterHeaderMaxSeconds = retryAfterMaxSeconds;
   return Object.keys(out).length > 0 ? out : null;
 }
 
@@ -521,4 +562,66 @@ export function normalizeCredentialHealthCheckSettings(
       max: 1440,
     }),
   };
+}
+
+/**
+ * Keep only the leaves of a normalized resilience object that differ from the
+ * fresh defaults. The PATCH route merges the operator body over the stored
+ * partial (which injects defaults for untouched keys) and then prunes the
+ * result against the current defaults, so only operator-chosen values stay
+ * stored and every other key keeps following the environment and flags.
+ */
+export function pruneResilienceSettingsToProvided(
+  merged: ResilienceSettings,
+  freshDefaults: ResilienceSettings
+): Partial<ResilienceSettings> {
+  const sparse = pruneUnknownToProvided(
+    merged as unknown as JsonRecord,
+    freshDefaults as unknown as JsonRecord
+  ) as unknown as Partial<ResilienceSettings>;
+  return sparse;
+}
+
+function pruneUnknownToProvided(merged: JsonRecord, freshDefaults: JsonRecord): JsonRecord {
+  const sparse: JsonRecord = {};
+  for (const [section, value] of Object.entries(merged)) {
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      const prunedSection = pruneUnknownToProvided(
+        asRecord(value),
+        asRecord(freshDefaults[section])
+      );
+      if (Object.keys(prunedSection).length > 0) {
+        sparse[section] = prunedSection;
+      }
+      continue;
+    }
+    if (value === undefined) continue;
+    if (section in freshDefaults && valuesEqual(value, freshDefaults[section])) {
+      continue;
+    }
+    sparse[section] = value;
+  }
+  return sparse;
+}
+
+function valuesEqual(first: unknown, second: unknown): boolean {
+  if (first === second) return true;
+  if (
+    first &&
+    second &&
+    typeof first === "object" &&
+    typeof second === "object" &&
+    !Array.isArray(first) &&
+    !Array.isArray(second)
+  ) {
+    const firstRecord = first as Record<string, unknown>;
+    const secondRecord = second as Record<string, unknown>;
+    const firstKeys = Object.keys(firstRecord);
+    const secondKeys = Object.keys(secondRecord);
+    if (firstKeys.length !== secondKeys.length) return false;
+    return firstKeys.every(
+      (key) => key in secondRecord && valuesEqual(firstRecord[key], secondRecord[key])
+    );
+  }
+  return false;
 }

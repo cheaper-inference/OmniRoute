@@ -32,16 +32,16 @@ Kiteja (`src/lib/obsidian/api.ts`) hufunika Local REST API kwa:
 
 ## Usanidi
 
-Hakuna **kigezo cha mazingira** kwa tokeni au URL-msingi ya Obsidian — vyote
-huhifadhiwa katika jedwali la SQLite `key_value` (nafasi ya majina `obsidian`) kupitia
+Hakuna **kigeu cha mazingira** cha tokeni ya Obsidian au URL ya msingi — vyote
+vinahifadhiwa katika jedwali la SQLite `key_value` (nafasi ya majina `obsidian`) kupitia
 `src/lib/db/obsidian.ts`. Tokeni **imesimbwa fiche inapohifadhiwa** (AES-256-GCM, ikiwa na
-njia mbadala ya uoanifu wa nyuma ya maandishi wazi). Sanidi kutoka kwenye kichupo cha
-**Vyanzo vya Muktadha** cha dashibodi ya Endpoint (`ObsidianSourceCard`), au kupitia API ya REST ya mipangilio.
+utaratibu mbadala wa uoanifu wa nyuma wa maandishi wazi). Sanidi kupitia kichupo cha **Vyanzo vya Muktadha** cha
+dashibodi ya Endpoint (`ObsidianSourceCard`), au kupitia API ya REST ya mipangilio.
 
 > [!IMPORTANT]
-> Programu-jalizi ya **Obsidian Local REST API** lazima iwe imesakinishwa na inaendeshwa. Kiolesura chake
-> cha REST husikiliza kwenye **HTTP `127.0.0.1:27123`** (URL-msingi chaguomsingi). Porti `27124`
-> ni endpoint _tofauti_ ya MCP/HTTPS na hukataliwa waziwazi na njia ya mipangilio.
+> Programu-jalizi ya **Obsidian Local REST API** lazima iwe imesakinishwa na inaendeshwa. Kiolesura chake cha REST
+> husikiliza kwenye **HTTP `127.0.0.1:27123`** (URL chaguomsingi ya msingi). Porti `27124`
+> ni endpoint tofauti ya MCP/HTTPS na inakataliwa waziwazi na njia ya mipangilio.
 > Ikiwa unaunganisha kutoka kifaa kingine, tumia `http://<tailscale-ip>:27123`.
 
 ### Vifunguo vya usanidi (SQLite `key_value`, nafasi ya majina `obsidian`)
@@ -49,11 +49,11 @@ njia mbadala ya uoanifu wa nyuma ya maandishi wazi). Sanidi kutoka kwenye kichup
 | Ufunguo           | Madhumuni                                                         | Imesimbwa fiche |
 | ----------------- | ----------------------------------------------------------------- | --------------- |
 | `api_key`         | Tokeni ya bearer ya Local REST API                                | ndiyo           |
-| `base_url`        | URL-msingi ya REST (chaguomsingi `http://127.0.0.1:27123`)        | hapana          |
-| `vault_path`      | Njia kamili ya saraka ya vault (kwa usawazishaji)                 | hapana          |
-| `webdav_username` | Jina la mtumiaji la WebDAV lililozalishwa (usawazishaji wa vault) | hapana          |
-| `webdav_password` | Nenosiri la WebDAV lililozalishwa (usawazishaji wa vault)         | ndiyo           |
-| `webdav_enabled`  | Ikiwa usawazishaji wa vault wa WebDAV umewashwa                   | hapana          |
+| `base_url`        | URL ya msingi ya REST (chaguomsingi `http://127.0.0.1:27123`)     | hapana          |
+| `vault_path`      | Njia kamili ya saraka ya vault (kwa ulandanishi)                  | hapana          |
+| `webdav_username` | Jina la mtumiaji la WebDAV lililozalishwa (ulandanisaji wa vault) | hapana          |
+| `webdav_password` | Nenosiri la WebDAV lililozalishwa (ulandanisaji wa vault)         | ndiyo           |
+| `webdav_enabled`  | Ikiwa ulandanishaji wa vault wa WebDAV umewezeshwa                | hapana          |
 
 ### Sanidi kupitia REST
 
@@ -73,84 +73,87 @@ curl -X DELETE http://localhost:20128/api/settings/obsidian
 Mbinu zote zinahitaji uthibitishaji wa dashibodi. `POST` hukataa URL yoyote kwenye porti `27124`
 na huthibitisha tokeni kwa kuita endpoint ya hali ya Local REST API kabla ya kuihifadhi.
 
-### Usawazishaji wa vault kupitia WebDAV
+### Ulandanishaji wa vault wa WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` hudhibiti usawazishaji wa hiari wa vault
-unaotumia WebDAV (unaoendeshwa na `src/lib/obsidianSync.ts`). Kuuwezesha huelekeza OmniRoute
-kwenye saraka ya ndani ya vault na kuunda jozi nasibu ya jina la mtumiaji/nenosiri la WebDAV:
+`src/app/api/settings/obsidian/webdav/route.ts` hudhibiti ulandanishaji wa hiari wa
+vault unaotumia WebDAV (unaoendeshwa na `src/lib/obsidianSync.ts`). Kuuwezesha huielekeza OmniRoute kwenye
+saraka ya vault ya ndani na huzalisha jozi nasibu ya jina la mtumiaji/nenosiri la WebDAV:
 
 ```bash
-# Washa usawazishaji wa WebDAV kwa saraka ya vault (huunda jina la mtumiaji/nenosiri)
+# Wezesha ulandanishaji wa WebDAV kwa saraka ya vault (huzalisha jina la mtumiaji/nenosiri)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Pata hali ya usawazishaji wa WebDAV (vitambulisho hurejeshwa tu ukiwa umewashwa)
+# Pata hali ya ulandanishaji wa WebDAV (vitambulisho hurejeshwa tu wakati umewezeshwa)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Zima usawazishaji wa WebDAV (hufuta vitambulisho + .stignore inayodhibitiwa)
+# Lemaza ulandanishaji wa WebDAV (hufuta vitambulisho + .stignore inayodhibitiwa)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Usalama na Usafiri
+
+uthibitishaji wa WebDAV hutekeleza ufuatiliaji wa kutofaulu kwa IP-kwa-IP na kufungia nje (majaribio 10 yasiyofaulu ndani ya dirisha la sekunde 60 husababisha kufungwa kwa dakika 5 na `429 Too Many Requests` na `Retry-After`). Kwa sababu WebDAV hutuma vitambulisho vya Msingi vya uthibitishaji, kukomesha TLS (au kuelekeza juu ya handaki salama kama vile Tailscale au Cloudflare Tunnel) kunapendekezwa sana wakati wa kufikia mwisho wa WebDAV nje ya kitanzi.
+
 ### Chanzo cha muktadha kwa kila ufunguo wa API (hiari)
 
-Usanidi wa Obsidian unaweza kuwekewa mawanda **kwa kila ufunguo wa API** kupitia jedwali la
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Wakati mwito wa MCP una id ya
-ufunguo wa API uliothibitishwa, `getObsidianConfigForApiKey()` hupendelea tokeni/URL-msingi/njia-ya-vault
-ya ufunguo huo (`source: "api_key"`) na vinginevyo hutumia usanidi wa jumla (`source: "global"`).
+Usanidi wa Obsidian unaweza kuwekewa upeo **kwa kila ufunguo wa API** kupitia jedwali la `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Wakati mwito wa MCP unapokuwa na kitambulisho cha ufunguo wa API
+kilichothibitishwa, `getObsidianConfigForApiKey()` hupendelea tokeni/URL-msingi/njia-ya-vault
+ya ufunguo huo (`source: "api_key"`) na vinginevyo hutumia usanidi wa jumla kama mbadala (`source: "global"`).
 
-## Zana za MCP (22)
+Zana za MCP zisizo za ulandanishaji zinahitaji utambulisho wa mwitaji uliotambuliwa kabla ya kusoma usanidi huu.
+Mwitaji asiye na utambulisho hupokea `Obsidian API token not configured`, na hakuna ombi la vault
+linalotumwa. Wapigaji wa HTTP hutambuliwa kupitia vitambulisho vya maombi yao; wapigaji wa stdio
+wanaweza kutambuliwa kupitia `OMNIROUTE_API_KEY` au `ROUTER_API_KEY`. Mwitaji wa HTTP ambaye
+hajatambuliwa hawezi kurithi utambulisho wa mazingira wa seva. Vitambulisho vya kishikilia-nafasi pekee haviidhinishi
+ufikiaji; kitambulisho halali cha mazingira kinachotambuliwa kama `env-key` bado kinaauniwa.
+Funguo zilizothibitishwa bila usanidi wa Obsidian wa kila ufunguo huendelea kutumia usanidi wa jumla kama mbadala.
+Zana nne za `obsidian_sync_*` hudumisha tabia yake tofauti ya tokeni ya ulandanishaji.
 
-Zimefafanuliwa katika `open-sse/mcp-server/tools/obsidianTools.ts`. Tokeni/URL-msingi hutatuliwa
-kwa kila mwito (ya ufunguo wa API kwanza, kisha ya jumla). Zana zinazofikia **seva ya usawazishaji**
-ya OmniRoute (zana nne za `obsidian_sync_*`) pia zinahitaji tokeni ya uthibitishaji wa usawazishaji iliyosanidiwa
-katika mipangilio ya OmniRoute.
+## zana MCP (22)
+
+Imefafanuliwa katika `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL hutatuliwa kwa kila simu (per-API-key kwanza, kisha ya kimataifa). Zana ambazo ziligonga OmniRoute** kusawazisha seva** (zana nne `obsidian_sync_*` ) pia zinahitaji tokeni ya upatanishi ya uthibitishaji iliyosanidiwa katika mipangilio OmniRoute.
 
 ### Zana za kusoma (`read:obsidian`)
 
-| Zana                         | Maelezo                                                                                                                     |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Angalia kama Local REST API inaweza kufikiwa na imethibitishwa.                                                             |
-| `obsidian_search_simple`     | Utafutaji wa maandishi yote katika maudhui ya madokezo; hurejesha vijisehemu pamoja na njia za faili.                       |
-| `obsidian_search_structured` | Tafuta kwa kutumia usemi wa JSON Logic (vichujio vya and/or/regex/path).                                                    |
-| `obsidian_read_note`         | Soma dokezo kwa njia inayohusiana na vault; kwa hiari kichwa/sehemu/frontmatter mahususi.                                   |
-| `obsidian_list_vault`        | Orodhesha faili na saraka katika vault (mti wa vipengee).                                                                   |
-| `obsidian_get_document_map`  | Pata muundo wa vichwa wa dokezo kama ramani ya vichwa → nambari za mistari.                                                 |
-| `obsidian_get_note_metadata` | Pata frontmatter, lebo, viungo, na idadi ya herufi/maneno bila maudhui kamili.                                              |
-| `obsidian_get_active_file`   | Pata njia + maudhui ya faili inayotumika kwa sasa katika Obsidian.                                                          |
-| `obsidian_get_periodic_note` | Pata dokezo la mara kwa mara la kila siku/kila wiki/kila mwezi kwa tarehe fulani (leo ikiwa imeachwa).                      |
-| `obsidian_get_tags`          | Orodhesha lebo zote za vault pamoja na masafa yake.                                                                         |
-| `obsidian_list_commands`     | Orodhesha vitambulisho vya amri vya Obsidian vinavyopatikana (tumia pamoja na `obsidian_execute_command`).                  |
-| `obsidian_sync_status`       | Hali ya seva ya usawazishaji ya OmniRoute: inaendeshwa, jina la vault, porti, muda wa kufanya kazi, usawazishaji wa mwisho. |
-| `obsidian_sync_conflicts`    | Orodhesha migongano ya usawazishaji ambayo haijatatuliwa (njia, njia ya mgongano, muda wa kugunduliwa).                     |
+| Zana                         | Maelezo                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Angalia kama REST API ya Ndani inaweza kufikiwa na kuthibitishwa.                                                |
+| `obsidian_search_simple`     | Utafutaji kamili wa maandishi ya maandishi; inarudisha vijisehemu vilivyo na njia za faili.                      |
+| `obsidian_search_structured` | Tafuta kwa kutumia msemo wa JSON Mantiki ( vichujio vya and/or/regex/path ).                                     |
+| `obsidian_read_note`         | Soma dokezo kwa njia inayohusiana na vault; kwa hiari heading/block/frontmatter. maalum                          |
+| `obsidian_list_vault`        | Orodhesha faili na saraka kwenye vault (mti wa maingizo).                                                        |
+| `obsidian_get_document_map`  | Pata muundo wa kichwa cha dokezo kama ramani ya vichwa vya nambari za mstari →.                                  |
+| `obsidian_get_note_metadata` | Pata mada ya mbele, lebo, viungo, idadi char/word bila maudhui kamili.                                           |
+| `obsidian_get_active_file`   | Pata njia + yaliyomo kwenye faili inayotumika sasa katika Obsidian.                                              |
+| `obsidian_get_periodic_note` | Pata noti ya mara kwa mara ya daily/weekly/monthly ya tarehe (leo ikiwa imeachwa).                               |
+| `obsidian_get_tags`          | Orodhesha lebo zote za kuba na masafa yao.                                                                       |
+| `obsidian_list_commands`     | Orodhesha Obsidian amri IDs (tumia na `obsidian_execute_command`).                                               |
+| `obsidian_sync_status`       | OmniRoute hali ya seva ya kusawazisha: kukimbia, jina la vault, mlango, wakati wa ziada, usawazishaji wa mwisho. |
+| `obsidian_sync_conflicts`    | Orodhesha migogoro ya usawazishaji ambayo haijasuluhishwa (njia, njia ya migogoro, imegunduliwa).                |
 
 ### Zana za kuandika (`write:obsidian`)
 
-| Zana                             | Maelezo                                                                                             |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Unda au andika upya dokezo kwa maudhui yaliyotolewa ya Markdown.                                    |
-| `obsidian_append_note`           | Ongeza maudhui kwenye dokezo; kwa hiari kwenye kichwa/sehemu mahususi.                              |
-| `obsidian_patch_note`            | Ongeza mwishoni/ongeza mwanzoni/badilisha kwa usahihi kwenye kichwa, sehemu, au uga wa frontmatter. |
-| `obsidian_delete_note`           | Futa dokezo kabisa kutoka kwenye vault.                                                             |
-| `obsidian_move_note`             | Hamisha au badilisha jina la dokezo ndani ya vault.                                                 |
-| `obsidian_execute_command`       | Tekeleza amri ya Obsidian kwa kitambulisho chake cha amri.                                          |
-| `obsidian_open_file`             | Fungua faili katika Obsidian (huiunda ikiwa haipo).                                                 |
-| `obsidian_sync_trigger`          | Anzisha usawazishaji wa pande mbili wa vault wa desktop↔simu mara moja.                             |
-| `obsidian_sync_resolve_conflict` | Tatua mgongano wa usawazishaji: hifadhi `local` (simu), `remote` (desktop), au `keep-both`.         |
+| Zana                             | Maelezo                                                                                         |
+| -------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Unda au ubadilishe dokezo ukitumia yaliyomo kwenye Markdown.                                    |
+| `obsidian_append_note`           | Ongeza maudhui kwenye dokezo; kwa hiari kwa heading/block. maalum                               |
+| `obsidian_patch_note`            | append/prepend/replace kwa upasuaji kwenye sehemu ya kichwa, kizuizi, au mada ya mbele.         |
+| `obsidian_delete_note`           | Futa kabisa dokezo kutoka kwa kuba.                                                             |
+| `obsidian_move_note`             | Sogeza au ubadilishe jina la noti ndani ya kuba.                                                |
+| `obsidian_execute_command`       | Tekeleza Obsidian amri kwa amri yake ID.                                                        |
+| `obsidian_open_file`             | Fungua faili katika Obsidian (huiunda ikiwa haipo).                                             |
+| `obsidian_sync_trigger`          | Anzisha ulandanishi wa mara moja wa eneo-kazi linaloelekeza pande mbili ↔ vault ya rununu.      |
+| `obsidian_sync_resolve_conflict` | Tatua mzozo wa ulandanishi: weka `local` (simu ya mkononi), `remote` (desktop), au `keep-both`. |
 
 > [!NOTE]
-> Malengo ya `obsidian_patch_note` yanakubali `targetType` ya `heading | block | frontmatter`
-> na `operation` ya `append | prepend | replace`, pamoja na `createTargetIfMissing`
-> ya hiari. Zana nne za `obsidian_sync_*` huwasiliana na seva ya usawazishaji ya ndani
-> (`http://127.0.0.1:27781` kwa chaguo-msingi) na zinahitaji tokeni ya usawazishaji.
+> malengo `obsidian_patch_note` yanakubali `targetType` ya `heading | block | frontmatter` na `operation` ya `append | prepend | replace`, kwa `createTargetIfMissing` ya hiari. Zana nne za `obsidian_sync_*` huzungumza na seva ya kusawazisha ya ndani (`http://127.0.0.1:27781` kwa chaguo-msingi) na kuhitaji tokeni ya kusawazisha.
 
-### Wigo
+### Mawanda
 
-Zana za kusoma zinahitaji `read:obsidian`; zana za kuandika zinahitaji `write:obsidian`. Utekelezaji
-unafanana na wa Notion — hushughulikiwa na `withScopeEnforcement()` katika
-`open-sse/mcp-server/server.ts`, ukiwezeshwa na `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, huku
-wigo unaoruhusiwa ukitolewa kutoka `OMNIROUTE_MCP_SCOPES` au muktadha wa wigo wa ufunguo wa API. Tazama
-[MCP-SERVER.md](./MCP-SERVER.md).
+Zana za kusoma zinahitaji `read:obsidian`; zana za kuandika zinahitaji `write:obsidian`. Utekelezaji ni sawa na Notion — inayoshughulikiwa na `withScopeEnforcement()` katika `open-sse/mcp-server/server.ts`, iliyowekwa kwenye `OMNIROUTE_MCP_ENFORCE_SCOPES=true` na kulazimishwa kwa wapiga HTTP/SSE ambao ufunguo wao API hauna `manage`/`admin`, na mawanda yanayoruhusiwa yakitoka kwa `OMNIROUTE_MCP_SCOPES` au muktadha wa upeo wa kitufe cha API. Angalia [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Vituo vya mwisho
 

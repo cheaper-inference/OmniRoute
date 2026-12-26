@@ -4,228 +4,121 @@
 
 ---
 
-> **ସ୍ଥିତି:** ସନ୍ଦର୍ଭ — ଏଠାରେ ବର୍ଣ୍ଣିତ ମାନକୀକରଣ **କାର୍ଯ୍ୟକାରୀ ହୋଇସାରିଛି** (ପର୍ଯ୍ୟାୟ 1–6: ଗ୍ରିଡ୍ ୱାଲପେପର୍, ପ୍ରିମିଟିଭ୍ଗୁଡ଼ିକ, ସ୍ଥିତି-ରଙ୍ଗ କେନ୍ଦ୍ରୀକରଣ, ମୋନୋ ଟୋକେନ୍, DataTable ଟୋକେନ୍ ମାଇଗ୍ରେସନ୍, focus-ring → accent, Checkbox/Textarea ପ୍ରିମିଟିଭ୍ଗୁଡ଼ିକ, `cn()` → tailwind-merge, ପ୍ରତ୍ୟେକ ସ୍ୱତନ୍ତ୍ର ସ୍କ୍ରିନ୍ରେ ଗ୍ରିଡ୍, ଫ୍ଲୁଇଡ୍ 4K କଣ୍ଟେଣ୍ଟ ଶେଲ୍, ଅସ୍ୱଚ୍ଛ ଡାଟା-ଟେବୁଲ୍ ସର୍ଫେସ୍ଗୁଡ଼ିକ)। ଏହି ଡକ୍ୟୁମେଣ୍ଟଟି ଡ୍ୟାସବୋର୍ଡର ଡିଜାଇନ୍ ଟୋକେନ୍, କମ୍ପୋନେଣ୍ଟ ଏବଂ ପ୍ରଥାଗୁଡ଼ିକର ପ୍ରାମାଣିକ ବର୍ଣ୍ଣନା; ପ୍ରତ୍ୟେକ ନିଷ୍ପତ୍ତିର ଯୁକ୍ତି ଭାବେ ନିମ୍ନରେ ପର୍ଯ୍ୟାୟ ଢାଞ୍ଚାଟି ରଖାଯାଇଛି।
-> **ପରିସର:** OmniRoute ଡ୍ୟାସବୋର୍ଡ (`src/`) ଏବଂ ମାର୍କେଟିଂ ସାଇଟ୍ (`_mono_repo/omnirouteSite/`) **ଗୋଟିଏ ଭିଜୁଆଲ୍ ପରିଚୟ** ସେୟାର୍ କରନ୍ତି — ସମାନ ଗ୍ରାଫ୍-ପେପର୍ ଗ୍ରିଡ୍ ପୃଷ୍ଠଭୂମି (32px), ସମାନ ରଙ୍ଗ ଟୋକେନ୍, ମାନକୀକୃତ କମ୍ପୋନେଣ୍ଟ।
->
-> ରକ୍ଷଣାବେକ୍ଷକମାନଙ୍କ ପାଇଁ ବ୍ୟବହାରିକ ଟିପ୍ପଣୀ:
->
-> - ବାକି ଥିବା କିଛି ହାର୍ଡକୋଡ୍ ହେକ୍ସ ମୂଲ୍ୟ **ଉଦ୍ଦେଶ୍ୟମୂଳକ** (ସର୍ବଦା-ଡାର୍କ କନସୋଲ୍ ଟର୍ମିନାଲ୍, ReactFlow SVG ଷ୍ଟ୍ରୋକ୍) ଏବଂ ସେଗୁଡ଼ିକୁ ଟୋକେନ୍ରେ **ଆଦୌ** ସ୍ଥାନାନ୍ତର କରାଯିବା ଉଚିତ ନୁହେଁ।
-> - ଚାଲୁଥିବା ଇନ୍ଷ୍ଟାନ୍ସରେ ଦେଖାଯାଉଥିବା ଏକ "ବଡ଼" ଗ୍ରିଡ୍ କୋଡ୍ର ସମସ୍ୟା ନୁହେଁ, ଏହା ଏକ ପୁରୁଣା ବିଲ୍ଡ — ଗ୍ରିଡ୍ ଆକାର 32px, ଯାହା ସାଇଟ୍ ସହିତ ସମାନ।
-> - ଡାର୍କ-ଥିମ୍ର `--table-*` ମୂଲ୍ୟଗୁଡ଼ିକ ମାଇଗ୍ରେସନ୍ ପୂର୍ବରୁ ଥିବା ହାର୍ଡକୋଡ୍ rgba ସହିତ ବାଇଟ୍-ସମାନ; ଲାଇଟ୍ ଥିମ୍କୁ ସୁଧାରାଯାଇଛି (ନିଷ୍କ୍ରିୟ `var()` ଫଲ୍ବ୍ୟାକ୍ କାରଣରୁ ଏହା ତ୍ରୁଟିପୂର୍ଣ୍ଣ ଭାବେ ସର୍ବଦା-ଡାର୍କ ଥିଲା)।
+> **ସ୍ଥିତି:** ଡ୍ୟାସ୍ବୋର୍ଡଟି **Keak CI UI Kit** (`@keak/cheaper-inference-ui-kit`) ଉପରେ ନିର୍ମିତ, ଯାହାକୁ
+> workspace `packages/ui-kit` (`@omniroute/ui-kit`) ଭାବେ vendored କରାଯାଇଛି; upstream snapshot-ଟି
+> `packages/ui-kit/UPSTREAM.md`ରେ pin କରାଯାଇଛି ଏବଂ `npm run check:ui-kit-snapshot` ଦ୍ୱାରା ସୁରକ୍ଷିତ। Light ହେଉଛି canonical
+> theme; ଡିଫଲ୍ଟ ପସନ୍ଦ ହେଉଛି `system`। ଡିଫଲ୍ଟ palette ହେଉଛି kitର **Editions** appearance
+> (ଉଷ୍ମ paper neutrals ଏବଂ copper accent `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); Settings →
+> ଦୃଶ୍ୟ → ରଙ୍ଗ ପ୍ୟାଲେଟ୍ ଅଫର୍।** କ୍ଲାସିକ୍।** , ଚୂନ ଉଚ୍ଚାରଣ ସହିତ କିଟ୍ ର ମୂଳ ଟୋକେନ୍।
+> UI ଏବଂ ପ୍ରଦର୍ଶନ ପାଠ୍ୟ ଏହାର ସିରିଲିକ୍, ଗ୍ରୀକ୍ ଏବଂ ଭିଏତନାମ ସବ୍ସେଟ୍ ଅନ୍ତର୍ଭୂକ୍ତ କରି ସ୍ୱ-ହୋଷ୍ଟ ଇଣ୍ଟର ବ୍ୟବହାର କରେ।
+> ଆରବ-ସ୍କ୍ରିପ୍ଟ ଫଲବ୍ୟାକ୍ ହେଉଛି `src/app/globals.css` ରେ `html[dir="rtl"]` ଅଧୀନରେ ଭାଜିରମାଟନ୍।
+> କୋଡ୍ `--ci-font-code` monospace ଷ୍ଟାକ ବ୍ୟବହାର କରେ। ପ୍ରତ୍ୟେକ ଆଇକନ୍ ହେଉଛି ଏକ ଲୁସିଡ୍ ଗ୍ଲାଇଫ୍।
 
----
+## ଯେଉଁଠାରେ ଜିନିଷ ବାସ କରେ।
 
-## 1. ଉଦ୍ଦେଶ୍ୟ
+- **କିଟ୍** `packages/ui-kit/src` `packages/ui-kit/UPSTREAM.md` ରେ ପିନ୍ ହୋଇଥିବା ପ୍ରତିଶ୍ରୁତିରୁ ବିକ୍ରେତା ହୋଇଛି, ଯାହା ଲାଇସେନ୍ସ ପ୍ରାଧିକରଣ ଏବଂ ସିଙ୍କ ସମୟରେ ପ୍ରୟୋଗ ହୋଇଥିବା ଟାଇପୋଗ୍ରାଫି ପରିବର୍ତ୍ତନକୁ ରେକର୍ଡ କରିଥାଏ। କ build ଣସି ବିଲ୍ଡ ବିନା କିଟ୍ ଉତ୍ସ ଭାବରେ ଖର୍ଚ୍ଚ ହୁଏ: `next.config.mjs` ଏହାକୁ ଟ୍ରାନ୍ସପାଇଲ କରେ, ଏବଂ `tsconfig.json` ମାନଚିତ୍ର `@omniroute/ui-kit` → `packages/ui-kit/src` ଏବଂ `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` ଏବଂ `vitest.mcp.config.ts` ସମାନ ଛଦ୍ମନାମ ବହନ କରେ)। ଏହାର ଉପପଥ (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) ଦ୍ୱାରା ଏକ କିଟ୍ ଉପାଦାନ ଆମଦାନୀ କରନ୍ତୁ, `@omniroute/ui-kit` ବ୍ୟାରେଲ୍ ମାଧ୍ୟମରେ କେବେବି ନୁହେଁ: ବ୍ୟାରେଲ୍ ପ୍ରତ୍ୟେକ ଆମଦାନୀକାରୀକୁ ପ୍ରତ୍ୟେକ ଉପାଦାନ (ତାରିଖ ଚୟନକର୍ତ୍ତା ଅନ୍ତର୍ଭୂକ୍ତ କରି) ଟାଣେ। କିଟ୍ ଷ୍ଟାଇଲସିଟ୍ `src/app/globals.css` (`@import "../../packages/ui-kit/src/ci-styles.css"`, ସଂପୂର୍ଣ୍ଣ ସିଟ୍: କୋର `ci-ui.css` ପ୍ଲସ୍ ପ୍ରତ୍ୟେକ ପ୍ୟାଟର୍ ପରିବାର) ମାଧ୍ୟମରେ ପ୍ରବେଶ କରେ।
+- **ଟୋକେନ୍।** `packages/ui-kit/src/ci-tokens.css` `--ci-*` ଟୋକେନ୍ ଘୋଷଣା କରେ; `src/app/globals.css` OmniRoute `--color-*` `--radius-*` `--font-sans` `--font-mono` `--table-*` `--orch-status-*` `--color-fd-*` `var(--color-*)` Tailwind ନୂତନ କୋଡ୍ Tailwind ଉପଯୋଗିତାକୁ ବ୍ୟବହାର କରିଥାଏ (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) କିମ୍ବା କିଟ୍ କ୍ଲାସ୍ — କଦାପି ହେକ୍ସ ମୂଲ୍ୟ (`tests/unit/design-kit-bridge.test.ts` ସେତୁକୁ କାର୍ଯ୍ୟକାରୀ କରେ)। `text-primary` `--text-color-primary` ମାଧ୍ୟମରେ `--color-primary-ink` କୁ ସମାଧାନ କରେ, ତେଣୁ `bg-primary`/`border-primary` ଉଚ୍ଚାରଣ ପୃଷ୍ଠକୁ ରଖିବାବେଳେ ପ୍ରାଥମିକ ପାଠ୍ୟ ପଠନୀୟ ରହିଥାଏ: ସଂସ୍କରଣ ଅଧୀନରେ ଏହା କିଟ୍ ର `--ci-color-accent-active` (ଆଲୋକରେ ଗଭୀର ତମ୍ବା `#99562f`, ଅନ୍ଧାରରେ ତମ୍ବା ଉଚ୍ଚାରଣ); କ୍ଲାସିକ୍ ଅଧୀନରେ, ଆଲୋକରେ lime-800 ଏବଂ ଅନ୍ଧାରରେ ଚୂନ ଉଚ୍ଚାରଣ। ଚାର୍ଟ ସିରିଜ୍ `--color-chart-1` … `--color-chart-8` ବ୍ୟବହାର କରେ, ପ୍ରତ୍ୟେକଟି ଏକ ପାଠ୍ୟ-ସୁରକ୍ଷିତ `--color-chart-N-ink` ଏବଂ ଏକ ଅସ୍ପଷ୍ଟ `--color-chart-N-subtle` ଚିପ୍ ଟିଣ୍ଟ, କିଟ୍ ସିରିଜ୍ କ୍ରମରେ (`ciChartSeriesOrder`) ନ୍ୟସ୍ତ।
+- **ଥିମ୍ସ** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) ଡକ୍ୟୁମେଣ୍ଟକୁ କିଟ୍ ଥିମ୍ ଏବଂ କିଟ୍ ସ୍କ୍ରୋଲବାର୍ (`--ci-scrollbar-*` ଟୋକେନ୍; `globals.css` ନିଜସ୍ୱ ସ୍କ୍ରୋଲ୍ ବାର୍ ନିୟମ ନାହିଁ, ଏବଂ ଏକ ଉପାଦାନ `scrollbar-width` କିମ୍ବା `scrollbar-color` ସେଟ୍ କରିବା ଉଚିତ୍ ନୁହେଁ, ଯାହା କି କ୍ରୋମିୟମ୍ ଏବଂ ସଫାରିରେ କିଟ୍ ଷ୍ଟାଇଲ୍ ପକାଇବ; `tests/unit/design-kit-bridge.test.ts` ରାକ୍ଷୀ ଉଭୟ)। ପସନ୍ଦ ହେଉଛି `light`, `dark` କିମ୍ବା `system` ( `src/shared/constants/appConfig.ts` ରେ`THEME_CONFIG.defaultTheme = "system"` ; `system` `prefers-color-scheme` ଅନୁସରଣ କରେ)। `src/store/themeStore.ts` ରେ `applyTheme()` ( `THEME_BOOT_SCRIPT` ଦ୍ୱାରା ପ୍ରତିବିମ୍ବିତ, `src/app/layout.tsx` ରେ ଅନ୍ତର୍ଭୁକ୍ତ, ଯାହା ହାଇଡ୍ରେସନ୍ ପୂର୍ବରୁ ଚାଲିଥାଏ) `data-theme="dark"|"light"` ସେଟ୍ କରେ ଏବଂ `.dark` ଶ୍ରେଣୀକୁ `<html>` ରେ ଟୋଗଲ୍ କରେ। କିଟ୍ ର ଡାର୍କ ଟୋକନ୍ ସେଟ୍ `data-theme="dark"` (`packages/ui-kit/src/ci-tokens.css`) ରେ କିଡ୍ ହୋଇଛି। OmniRoute ର ନିଜସ୍ୱ ଗା dark ଼ ଓଭରବ୍ରିଡ୍ ( `globals.css` ରେ `.dark` ବ୍ଲକ) ଏବଂ `.dark` ଶ୍ରେଣୀରେ ଉତ୍ତରାଧିକାରୀ Tailwind `dark:` ଉପଯୋଗୀତା ଚାବି। କ accent ଣସି ଉଚ୍ଚାରଣ ରଙ୍ଗ ପ୍ରିସେଟ୍ ନାହିଁ: ଉଚ୍ଚାରଣ ସର୍ବଦା କିଟ୍ ରୁ ଆସିଥାଏ, ଏବଂ ଷ୍ଟୋର ଲୋଡ୍ ହେବାବେଳେ ଏକ ପୁରୁଣା ବିଲ୍ଡରୁ ଏକ ସ୍ଥାୟୀ ପ୍ରିସେଟ୍ ଡ୍ରପ୍ ହୋଇଯାଏ।
+- **ପ୍ୟାଲେଟ୍।** ଦୁଇଟି, କିଟ୍ (`src/shared/constants/appearancePalette.ts`) ରୁ ଉଭୟ: `editions`, ଡିଫଲ୍ଟ, ଏବଂ `classic`। ସଂସ୍କରଣଗୁଡ଼ିକ ହେଉଛି `<html>` ଉପରେ କିଟ୍ ର `data-ci-appearance="editions"` ଗୁଣ, ଯାହାକି `ci-editions.css` ( `ci-ui.css` ଦ୍ୱାରା ଆମଦାନୀ) `data-theme` ସହିତ ମିଳିତ ହୁଏ। କ୍ଲାସିକ୍ ହେଉଛି ଗୁଣର ଅନୁପସ୍ଥିତି। ରୁଟ୍ ଲେଆଉଟ୍ ସର୍ଭର ଗୁଣବତ୍ତା ପ୍ରଦାନ କରେ, ତେଣୁ କିଛି ପରିଦର୍ଶକ ସଂରକ୍ଷିତ (କିମ୍ବା JS ନାହିଁ) ପ୍ରତ୍ୟେକ ପୃଷ୍ଠରେ — ଡ୍ୟାସବୋର୍ଡ, ଲଗଇନ୍, `/status`, ତ୍ରୁଟି ପୃଷ୍ଠା, `/docs` ଏବଂ PWA ରେ ସଂସ୍କରଣ ପାଇଥାଏ। ସମାନ `theme` ଷ୍ଟୋର୍ରେ (`palette`, `setPalette()`, `src/store/themeStore.ts` ରେ `applyPalette()` ) ଥିମ୍ ପାଖରେ ପସନ୍ଦ ସ୍ଥିର ରହିଥାଏ ଏବଂ `THEME_BOOT_SCRIPT` (`src/shared/utils/themeBootScript.ts`, ଲେଆଉଟ୍ `<head>` ରେ ଅନ୍ତର୍ଭୂକ୍ତ) ଦ୍ୱାରା ରଙ୍ଗ ପୂର୍ବରୁ ପ୍ରୟୋଗ କରାଯାଏ, ଯାହା ସଂରକ୍ଷିତ ପ୍ୟାଲେଟ୍ `"classic"` ଥିବାବେଳେ ଗୁଣକୁ ଅପସାରଣ କରିଥାଏ। `src/app/global-error.tsx`, ମୂଳ ଲେଆଉଟ୍ ବାହାରେ, ଏହାକୁ ସମାନ ଷ୍ଟୋର୍ରୁ ପ୍ରୟୋଗ କରେ। `data-ci-appearance` ଅନ୍ୟ କ element ଣସି ଉପାଦାନରେ ରଖନ୍ତୁ ନାହିଁ: କିଟ୍ ଏହାକୁ `html:root:has([data-ci-appearance="editions"])` ସହିତ ମେଳ କରେ, ତେଣୁ ଜଣେ ବଂଶଧର ପୁରା ଡକ୍ୟୁମେଣ୍ଟ୍ ସୁଇଚ୍ କରିବେ। ସଂସ୍କରଣ `data-ci-editions-variant="landing"` ପ୍ରକାରଟି ମାର୍କେଟିଂ ପୃଷ୍ଠାଗୁଡ଼ିକ ପାଇଁ, ଡ୍ୟାସବୋର୍ଡ ନୁହେଁ। ବ୍ରାଉଜର୍ କ୍ରୋମ୍: ସର୍ଭର `viewport.themeColor` ରେ ଡିଫଲ୍ଟ, ଏଡିସନ୍ସ ( `prefers-color-scheme` ପ୍ରତି ଗୋଟିଏ ଟ୍ୟାଗ୍) ଏବଂ `src/shared/constants/pwaThemeColors.ts` ରେ ୱେବ୍ ମନିଫେଷ୍ଟ — `PWA_THEME_COLORS`, `--ci-color-background` (`#f3f1e9` / `#11120f`) ସଂସ୍କରଣର ଗୋଟିଏ ଦର୍ପଣ, `tests/unit/pwa-theme-colors.test.ts` ଦ୍ୱାରା `ci-editions.css` ରେ ପିନ୍ ହୋଇଛି। ଲାଇଭ୍ `<meta name="theme-color">` ତାପରେ ଗଚ୍ଛିତ ପ୍ୟାଲେଟ୍ ଏବଂ ମୋଡ୍ ଅନୁସରଣ କରେ: `THEME_BOOT_SCRIPT` ରଙ୍ଗ ପୂର୍ବରୁ ଟ୍ୟାଗ୍ଗୁଡ଼ିକୁ ପୁନ r ଲିଖନ କରେ ଏବଂ ଥିମ୍ ଷ୍ଟୋର୍ର କାର୍ଯ୍ୟଗୁଡ଼ିକ ପ୍ରତ୍ୟେକ ପରିବର୍ତ୍ତନ ଉପରେ କରେ ( `src/shared/utils/themeColorMeta.ts` ରେ`resolveThemeColor()` / `applyThemeColor()`, କିଟ୍ ର `ciTokens` ରୁ `CLASSIC_PAGE_BACKGROUND` ପ read ଼ିବା ସହିତ)। ଏକ ସ୍ପଷ୍ଟ light/dark ଥିମ୍ ସେହି ମୋଡ୍ ରେ ପ୍ରତ୍ୟେକ ଟ୍ୟାଗ୍ ସେଟ୍ କରେ। `system` ସ୍କିମ୍ ପ୍ରତି ଗୋଟିଏ ରଙ୍ଗ ରଖେ। ମନିଫେଷ୍ଟ୍ ଏଡିସନ୍ସ ରହିଥାଏ: ଅଗ୍ରାଧିକାର ବିନା ଏହା ପ୍ରତି ଇନଷ୍ଟଲରେ ଥରେ ଅଣାଯାଇଥାଏ। ମୋନାକୋ ଏହାର ପ୍ରୋବ (`monacoKitTheme.ts`) ରୁ ଏହାର ରଙ୍ଗ ପ read େ; ଏଡିସନ୍ ଅଧୀନରେ ପ୍ରୋବ ପ read ଼ିବା ଗୋଟିଏ ସିଙ୍କ୍ରୋନସ୍ ପାସ୍ ପାଇଁ ମୂଳ `data-theme` ଫ୍ଲିପ୍ କରେ, କାରଣ କିଟ୍ ମୂଳରୁ light/dark ସଂସ୍କରଣକୁ ସମାଧାନ କରିଥାଏ।
+- **ଉପାଦାନଗୁଡିକ (ଆଡାପ୍ଟରଗୁଡିକ)।** `src/shared/components/index.tsx` `FilterPills` OmniRoute `PresetSlider` `Textarea` `Toggle` `Badge` `ConfirmModal` `Collapsible` API `Tooltip` `Button` `Loading` `Input` `CollapsibleSection` `Checkbox` `NotificationToast` `Select` `EmptyState` `Card` `InfoTooltip` `Modal` `SegmentedControl` `Breadcrumbs` `Avatar` `DataTable` `FilterBar` `ColumnToggle` `Button variant="primary"` ଆଡାପ୍ଟର ଉପପଥ `destructive` କିଟ୍ ଉପାଦାନକୁ `--ci-color-accent-foreground` `--ci-button-primary-*` ଏବଂ — `danger` `default` ପୁରୁଣା ପ୍ରପ୍ସକୁ `warning` `warning` `Badge` ସ୍ଥିତି ପ୍ରକାରଗୁଡ଼ିକ ହେଉଛି କିଟ୍ ଟୋନ୍, ଏବଂ `<option>` ପିଲାମାନଙ୍କ ସହିତ `Select` କିଟ୍ `NativeSelect` ପ୍ରଦାନ କରେ। ଗୋଟିଏ ଆଡାପ୍ଟର ପଥ ଦ୍ୱାରା ଆମଦାନୀ ହୁଏ, ସୂଚକାଙ୍କରୁ ନୁହେଁ: `CodePreview` (`src/shared/components/CodePreview.tsx`), ଏହାର କପି ଲେବଲ୍ ଅନୁବାଦ ହୋଇଥିବା କିଟ୍ କୋଡ୍ ବ୍ଲକ୍। ଏକ କ୍ଲିକ୍ ଯୋଗ୍ୟ ଟେବୁଲ୍ ଧାଡିରେ କ ada ଣସି ଆଡାପ୍ଟର ନାହିଁ: ଏହା ହେଉଛି `onActivate` ଏବଂ `selected` ସହିତ କିଟ୍ `TableRow`। `tests/unit/ui/adapters/*.test.tsx` ପ୍ରତ୍ୟେକ ଆଡାପ୍ଟରକୁ ପିନ୍ କରନ୍ତୁ।
+- **ଶେଲ୍।** `src/app/(dashboard)/layout.tsx` `DashboardLayout` `KitLabelsProvider` `src/shared/components/layouts/DashboardShell.tsx` `SidebarProvider` `Sidebar` `SidebarInset` `packages/ui-kit/src/sidebar.tsx` OmniRoute `src/shared/components/Sidebar.tsx` `#main-content` ସହିତ ଏକ "ବିଷୟବସ୍ତୁକୁ ସ୍କିପ୍" ଲିଙ୍କ୍ ହେଉଛି ପ୍ରଥମ ଧ୍ୟାନଯୋଗ୍ୟ ଉପାଦାନ। `src/shared/components/Header.tsx` କିଟ୍ `SidebarTrigger` (ଶେଲର ଏକମାତ୍ର ପାର୍ଶ୍ୱ ପଟି ଟୋଗଲ୍), କିକ୍ `ProductSwitcher` ଏବଂ କମାଣ୍ଡ-ପ୍ୟାଲେଟ୍ ଓପନର୍ ଧରିଥାଏ। ଏହା କେବଳ ମାର୍ଗ ଟାଇଟଲ୍ ଦେଖାଏ ଯେତେବେଳେ `#main-content` ଭିତରେ କ kit ଣସି କିଟ୍ `PageHeader` (`.ci-page-header`) ମାଉଣ୍ଟ ହୋଇନଥାଏ, ତେଣୁ ନିଜସ୍ୱ `PageHeader` ସହିତ ଏକ ପୃଷ୍ଠାରେ ଗୋଟିଏ `h1` ଥାଏ। `src/shared/components/CommandPalette.tsx` ହେଉଛି ଏକ କିଟ୍ `Dialog`।
+- **ଚିତ୍ରସଂକେତ** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) `ICON_MAP` (`src/shared/constants/iconMap.ts`) ମାଧ୍ୟମରେ ଏକ ଲୁସିଡ୍ ଗ୍ଲାଇଫ୍ ପର୍ଯ୍ୟନ୍ତ ନାମ (ପରଦା ବ୍ୟବହାର କରୁଥିବା ସାମଗ୍ରୀ ପ୍ରତୀକ ଶବ୍ଦକୋଷ) ସମାଧାନ କରେ। ବାସ୍ତୁ ପ୍ରତୀକ ଫଣ୍ଟ ଏବଂ ପ୍ୟାକେଜ୍ ଚାଲିଯାଇଛି: ମାନଚିତ୍ରରୁ ନିଖୋଜ ଥିବା ଏକ ନାମ ଏକ ନିରପେକ୍ଷ ସ୍ଥାନଧାରୀ ଗ୍ଲାଇଫ୍ (`data-icon-missing="true"`) ପ୍ରଦାନ କରିଥାଏ ଏବଂ ଉତ୍ପାଦନ ବାହାରେ ଏକ କନସୋଲ୍ ଚେତାବନୀ ଲଗ୍ କରିଥାଏ। `npm run gen:icon-map` ବ୍ୟବହାରରେ ଥିବା ନାମଗୁଡ଼ିକୁ ମୁଦ୍ରଣ କରିଥାଏ ଯାହାକି ମାନଚିତ୍ରରୁ ଅନୁପସ୍ଥିତ (`tests/unit/icon-map-coverage.test.ts` ଲୁସିଡ୍ ଆଇକନ୍ ବିନା କ name ଣସି ନାମରେ ବିଫଳ ହୁଏ; `tests/unit/icon-map-object-values.test.ts` ସନ୍ଧାନ ବସ୍ତୁଗୁଡ଼ିକରେ ସଂରକ୍ଷିତ ନାମଗୁଡ଼ିକୁ ଆବୃତ କରେ); `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` ଆକ୍ଷରିକ `<span className="material-symbols-outlined">` ବିସ୍ତାରକୁ `<Icon>` କୁ ପୁନ r ଲିଖନ କରେ।
+- **ବ୍ରାଣ୍ଡ** `src/shared/components/OmniRouteLogo.tsx` `OmniRouteLogo` `ProductIcon product="omniroute" variant="glyph"` SVG `basePath` -safe `OmniRouteLockup` `ProductLockup product="omniroute"` OmniRoute `name` `logoSrc` ଉତ୍ପାଦ-ସୁଇଚର୍ ଗନ୍ତବ୍ୟସ୍ଥଳ `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`) ରେ ବାସ କରେ। ସ୍ୱତନ୍ତ୍ର ପରଦାଗୁଡ଼ିକ — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`, `src/app/offline/page.tsx`, `src/app/not-found.tsx` ଏବଂ `src/shared/components/ErrorPageScaffold.tsx` — ଲକ୍ଅପ୍ ଦେଖାଏ। `tests/unit/brand-pages-static.test.ts` ଏହାକୁ ଜଗିଥାଏ।
 
-ମାର୍କେଟିଂ ସାଇଟ୍ (`viral.omniroute.online`, `why.omniroute.online`, `omniroute.online`) ଏବଂ ପ୍ରଡକ୍ଟ ଡ୍ୟାସବୋର୍ଡ **ଗୋଟିଏ ପ୍ରଡକ୍ଟ** ପରି ଦେଖାଯିବା ଉଚିତ। ସାଇଟ୍ଟି ପୂର୍ବରୁ ଡ୍ୟାସବୋର୍ଡର ପ୍ୟାଲେଟ୍ ଗ୍ରହଣ କରିଛି — ଏହାର `css/tokens.css`ରେ ମଧ୍ୟ _"ପ୍ୟାଲେଟ୍ଟି OmniRoute ଡ୍ୟାସବୋର୍ଡ (`src/app/globals.css`) ସହିତ ମେଳ ଖାଏ"_ ବୋଲି ଉଲ୍ଲେଖ ଅଛି। ତେଣୁ ରଙ୍ଗ ସ୍ତରରେ ଉଭୟ ପୂର୍ବରୁ ପ୍ରାୟ 80% ସମନ୍ୱିତ। ଡ୍ୟାସବୋର୍ଡରେ ଯାହା ଅନୁପସ୍ଥିତ:
+## 2। ନିୟମ
 
-1. ସାଇଟ୍ ପ୍ରତ୍ୟେକ ପୃଷ୍ଠାରେ ବ୍ୟବହାର କରୁଥିବା **ଗ୍ରାଫ୍-ପେପର୍ ଗ୍ରିଡ୍ ୱାଲପେପର୍**।
-2. ସାଇଟ୍ରେ ଥିବା କିନ୍ତୁ ଡ୍ୟାସବୋର୍ଡରେ ନଥିବା କିଛି **ସେୟାର୍ଡ ଡିଜାଇନ୍ ଟୋକେନ୍** (ରେଡିଅସ୍ ସ୍କେଲ୍, ବ୍ରାଣ୍ଡ ଗ୍ରେଡିଏଣ୍ଟ, `surface-2`, ମୋନୋ ଫଣ୍ଟ)।
-3. **କମ୍ପୋନେଣ୍ଟ-ସ୍ତରୀୟ ସୁସଙ୍ଗତି** — ଅନେକ ଡ୍ୟାସବୋର୍ଡ କମ୍ପୋନେଣ୍ଟ ହାର୍ଡକୋଡ୍ ହେକ୍ସ/rgba ବ୍ୟବହାର କରି ଥିମ୍ ଟୋକେନ୍ଗୁଡ଼ିକୁ ଏଡ଼ାଇଯାଉଛନ୍ତି।
+1. ଟୋକେନ୍, କଦାପି ଆକ୍ଷରିକ ନୁହେଁ। ଉଦ୍ଦେଶ୍ୟରେ ରଖାଯାଇଥିବା ବ୍ୟତିକ୍ରମଗୁଡିକ: ସର୍ବଦା-ଗା dark କନସୋଲ୍ ଟର୍ମିନାଲ୍ ଏବଂ `STATUS_HEX` (`src/shared/constants/statusColors.ts`), କିଟ୍ ଷ୍ଟାଟସ୍ ପ୍ୟାଲେଟ୍ ର ସମାଧାନ-ହେକ୍ସ ଦର୍ପଣ ଯାହା ଏକ ଆକ୍ଷରିକ ହେକ୍ସ ଆବଶ୍ୟକ କରେ। ବର୍ଗୀକୃତ ପ୍ୟାଲେଟ୍ ଗୁଡିକ ଆଉ କ exception ଣସି ବ୍ୟତିକ୍ରମ ନୁହେଁ: ସେମାନେ କିଟ୍ ର ଆଠଟି ଚାର୍ଟ ଟୋକେନ୍ (`--color-chart-1..8`, plus `-ink`/`-subtle`), କିଟ୍ ସିରିଜ୍ କ୍ରମରେ, `src/shared/utils/categoricalPalette.ts` ମାଧ୍ୟମରେ ଏବଂ, ରାଉଟିଙ୍ଗ୍ ରଣନୀତି ପାଇଁ, `src/app/(dashboard)/dashboard/combos/strategyPalette.ts`; ReactFlow ଧାର ଏବଂ ଅର୍କେଷ୍ଟ୍ରେସନ୍ କାନଭାସ୍ ଥିମ୍-ସଚେତନ `--orch-status-*` ଭେରିଏବଲ୍ (`src/shared/components/flow/edgeStyles.ts`) ପ read ନ୍ତି।
+2. `packages/ui-kit/src` କେବେବି ହାତରେ ପ୍ୟାଚ୍ କରନ୍ତୁ ନାହିଁ: `scripts/dev/sync-ui-kit.sh <commit>` ସହିତ ସିଙ୍କ କରନ୍ତୁ; ପ୍ରି-କମାଇଟ୍ ଗେଟ୍ `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) ଯେକ any ଣସି ବାଇଟ୍ ଉପରେ ବିଫଳ ହୁଏ ଯାହା ପିନ୍ ହୋଇଥିବା ଅପଷ୍ଟ୍ରିମ୍ ପ୍ରତିଶ୍ରୁତିଠାରୁ ଭିନ୍ନ ଅଟେ (ଅପଷ୍ଟ୍ରିମ୍ କ୍ଲୋନ୍, `UI_KIT_CLONE` କିମ୍ବା `_references/cheaper-inference-ui-kit` ଅନୁପସ୍ଥିତ ଥିବାବେଳେ ଏହା ଏକ ଚେତାବନୀ ସହିତ ଛାଡିଥାଏ)। ଯେତେବେଳେ କିଟରେ କିଛି ଅଭାବ ଥାଏ, ଆଡାପ୍ଟର କିମ୍ବା ସ୍କ୍ରିନରେ ଏହାର ଚାରିପାଖରେ କାମ କର ଏବଂ ଏହା ପାଇଁ ଅପଷ୍ଟ୍ରିମକୁ ପଚାର।
+3. କିଟ୍ ପାଠ୍ୟ ଡିଫଲ୍ଟଗୁଡ଼ିକ ହେଉଛି ଇଂରାଜୀ (`label = "Loading"`, `loadingLabel = "Loading table"`…) — ପାସ୍ `useTranslations(...)` ରୁ ଅନୁବାଦିତ ଷ୍ଟ୍ରିଙ୍ଗଗୁଡ଼ିକ ଯେତେବେଳେ ବି କିଟ୍ ଉପାଦାନ ପାଠ୍ୟ ଉପସ୍ଥାପନ କରେ।
+4. Tailwind ଉପଯୋଗୀତା କିଟ୍ ଉପାଦାନ ଶ୍ରେଣୀଗୁଡ଼ିକ ଉପରେ ଜିତେ (କିଟ୍ `@layer theme, base, components, utilities` ଘୋଷଣା କରେ ଏବଂ ଏହାର ନିୟମ `components` ରେ ବାସ କରେ) — ବ୍ୟବଧାନ ଏବଂ ଲେଆଉଟ୍ ପାଇଁ ଉପଯୋଗିତା ବ୍ୟବହାର କରେ, କିଟ୍ ଉପାଦାନଗୁଡ଼ିକୁ ପୁନ color ରଙ୍ଗ କରିବା ପାଇଁ ନୁହେଁ। ଟାଇପୋଗ୍ରାଫି ହେଉଛି ଏହାର ବ୍ୟତିକ୍ରମ: `packages/ui-kit/src/ci-typography.css` ଯେକ layer ଣସି ସ୍ତର ବାହାରେ ଆମଦାନୀ ହୁଏ, ତେଣୁ ଏହାର ଟ୍ୟାଗ୍ ଡିଫଲ୍ଟ ୟୁଟିଲିଟିଗୁଡ଼ିକୁ ବିଟ୍ କରେ। ଓଜନ, `tracking-*` ଏବଂ `leading-*` ଶ୍ରେଣୀର `h1` ଉପରେ କ effect ଣସି ପ୍ରଭାବ ନାହିଁ -`h6`, ଓଜନ ଏବଂ `tracking-*` ଟେବୁଲ୍ କୋଷଗୁଡ଼ିକ ଉପରେ କ, ଣସି ପ୍ରଭାବ ନାହିଁ, ଏବଂ ବଟନ୍ ଉପରେ ଓଜନ ନାହିଁ (`tests/unit/dead-typography-classes.test.ts` ସେଗୁଡ଼ିକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରେ); `th`, `td`, `button`, `input` ଏବଂ `textarea` ଉପରେ `font-mono` କ effect ଣସି ପ୍ରଭାବ ନାହିଁ। ଆକାର, ରଙ୍ଗ ଏବଂ `uppercase` ଉପଯୋଗିତା ତଥାପି ପ୍ରଯୁଜ୍ୟ। ଟ୍ୟାଗ୍ ଡିଫଲ୍ଟଗୁଡିକର ଦୁଇଟି ପ୍ରସ୍ଥାନ ଅଛି, ଏବଂ ଓଜନ ସେଟ୍ କରିବା କିମ୍ବା ଟ୍ରାକିଂ କରିବା ପାଇଁ ଏକ ଉପଯୋଗୀତା ମଧ୍ୟ କରେ ନାହିଁ:
+   - ଏକ ଉପାଦାନ ଯାହା କିଟ୍ ପ୍ରକାର ଶ୍ରେଣୀ ବହନ କରେ ଟ୍ୟାଗ୍ ଡିଫଲ୍ଟ ଦ୍ୱାରା ଏଡ଼ାଇ ଦିଆଯାଏ, ତେଣୁ କ୍ଲାସ୍ ଯେକ any ଣସି ଟ୍ୟାଗରେ ସମାନ ପ read େ। ରୋଲ୍ କ୍ଲାସ୍ (`type-heading`, `type-body`, `type-reading`, `type-control`, `type-data`, `type-caption`) ମଧ୍ୟ ଅନାବଶ୍ୟକ, ତେଣୁ ଉପଯୋଗିତା ତଥାପି ସେମାନଙ୍କ ପାଖରେ ହଜିଯାଏ। `ci-eyebrow` ହେଉଛି ଏକ `components` ନିୟମ: `<h3 className="ci-eyebrow">` ବର୍ତ୍ତମାନ ଆଖିର ପ୍ରକାର ପାଇଥାଏ, ଏବଂ ଏଥିରେ ଏକ ଉପଯୋଗିତା ପ୍ରୟୋଗ ହୁଏ (ରାକ୍ଷୀ ଏହାକୁ ଫ୍ଲାଗ୍ କରନ୍ତି ନାହିଁ), କିନ୍ତୁ ଆଖିର ନିଜସ୍ୱ `data-size` ଏବଂ `data-weight` ପସନ୍ଦ କରନ୍ତି। `ci-heading` ଏକ ପ୍ରସ୍ଥାନ ନୁହେଁ: ହେଡିଙ୍ଗ୍ ଡିଫଲ୍ଟ ଏପର୍ଯ୍ୟନ୍ତ ପ୍ରଯୁଜ୍ୟ।
+   - ଏକ କଣ୍ଟେନରରେ`data-ci-type-roles="layered"` ହୋଷ୍ଟ ଉପଯୋଗିତା ତଳେ, ତଳେ ଥିବା ପ୍ରତ୍ୟେକ ଜିନିଷର ଟ୍ୟାଗ୍ ଡିଫଲ୍ଟକୁ `@layer utilities.ci-type-roles` କୁ ଘୁ moves ୍ଚାଇଦିଏ। ଡ୍ୟାସବୋର୍ଡ ଏହାକୁ ସେଟ୍ କରେ ନାହିଁ: ଏହା ସେଟିଂ କରିବା ଦ୍ every ାରା ଏହା ପ୍ରତ୍ୟେକ ଓଜନ, ଟ୍ରାକିଂ ଏବଂ ଅଗ୍ରଣୀ ଉପଯୋଗିତାକୁ ଥରେ କାର୍ଯ୍ୟକାରୀ କରେ, ତେଣୁ ଏହା ଏହି ନିୟମ ଆବଶ୍ୟକ କରେ ଏବଂ ସମାନ ପରିବର୍ତ୍ତନରେ ସମୀକ୍ଷା ହୋଇଥିବା ରାକ୍ଷୀ (ଗୁଣଟି `src/` ଅଧୀନରେ ଦେଖାଯିବାବେଳେ ରାକ୍ଷୀ ବିଫଳ ହୁଏ)।
+5. ଶିରୋନାମା: ପୃଷ୍ଠା ଏବଂ ବିଭାଗ ଶିରୋନାମା ପାଇଁ `.ci-heading` ; `.ci-dashboard-display` କେବଳ ବଡ଼, ସ୍ୱଳ୍ପ ପ୍ରଦର୍ଶନ ପାଠ୍ୟ ପାଇଁ ଯେପରିକି ତ୍ରୁଟି-ପୃଷ୍ଠା ସ୍ଥିତି କୋଡ୍। ଉଭୟ ଇଣ୍ଟର ବ୍ୟବହାର କରନ୍ତି।
+6. `tests/unit/dashboard-kit-sweep.test.ts` କିଟ୍ ଗ୍ରହଣକୁ ଜଗିଥାଏ: `src/app` କିମ୍ବା `src/shared/components` ଅଧୀନରେ କ Material ଣସି ସାମଗ୍ରୀ ଲିଗାଚର୍ ସ୍ପାନ୍ ନାହିଁ। ଡ୍ୟାସବୋର୍ଡ ଗଛରେ (`src/app/(dashboard)` ଏବଂ `src/shared/components`) କ raw ଣସି କଞ୍ଚା `<select>`, `<textarea>` କିମ୍ବା `<table>` ଏବଂ ତାଲିକାଭୁକ୍ତ ବ୍ୟତିକ୍ରମ ବାହାରେ କ hand ଣସି ହାତରେ ଗଡ଼ାଯାଇଥିବା `role="dialog"` ନାହିଁ ( `Select` ଆଡାପ୍ଟରର ମୂଳ ଶାଖା, `RequestLoggerDetail`); ପ୍ରତ୍ୟେକ କଞ୍ଚା `<button>` କିମ୍ବା `<input>` ସେଠାରେ `kit-exception:` ଧାରଣ କରିଥିବା ଏକ ମନ୍ତବ୍ୟ ଆବଶ୍ୟକ କରେ (କାରଣ ସହିତ) ଏହା ଉପରେ 3 ଟି ଧାଡିରେ ଶେଷ ହୁଏ; ପ୍ୟାଲେଟ୍ ହ୍ୟୁସ୍ ଏବଂ `dark:` ପ୍ରକାରଗୁଡ଼ିକ କେବଳ ପରୀକ୍ଷା ତାଲିକାରେ ଥିବା ଫାଇଲଗୁଡ଼ିକରେ।
+7. PR (ସ୍କ୍ରିନ୍ ସଟ୍) ପୂର୍ବରୁ ଉଭୟ ଥିମ୍ ଏବଂ 390 px ଭ୍ୟୁପୋର୍ଟ ଯାଞ୍ଚ କରନ୍ତୁ। `tests/e2e/a11y.spec.ts` runs ଼ୀ ଚଲାଇଥାଏ।
+8. ଏକ ରଙ୍ଗ ଉପଯୋଗୀତା `src/app/globals.css` ରେ `@theme` ବ୍ଲକର ଏକ ଟୋକେନ୍ ନାମ ଦେବା ଜରୁରୀ: ଏକ ନାମ ଯାହା ସେଠାରେ ନାହିଁ (`text-text`, `bg-bg-muted`, `text-danger`…) କ z ଣସି CSS ସୃଷ୍ଟି କରେ ନାହିଁ ଏବଂ ଉପାଦାନ ଉତ୍ତରାଧିକାରୀ ରଙ୍ଗ (`tests/unit/theme-color-classes.test.ts`) ରଖେ। କ z ଣସି `card` ଶ୍ରେଣୀ ନାହିଁ: `Card` ଆଡାପ୍ଟର (`tests/unit/no-bare-card-class.test.ts`) ବ୍ୟବହାର କରନ୍ତୁ। ଏକ ଚାର୍ଟ ରଙ୍ଗରେ ପାଠ୍ୟ `text-chart-N-ink` ବ୍ୟବହାର କରେ; `text-chart-N` ଆଇକନ୍ ଏବଂ ଷ୍ଟ୍ରୋକ (`tests/unit/chart-ink-for-text.test.ts`) ପାଇଁ। ଏକ ସ୍ୱଚ୍ଛ ରଙ୍ଗ `color-mix` ସହିତ ନିର୍ମିତ, ଏକ ହେକ୍ସ ଆଲଫାକୁ ଏକ ମୂଲ୍ୟରେ ଯୋଡିବା ଦ୍ୱାରା ନୁହେଁ ଯାହାକି `var()` (`tests/unit/color-alpha-concatenation.test.ts`) ହୋଇପାରେ।
+9. ଟେବୁଲ୍: ପ୍ରତ୍ୟେକ କିଟ୍ `Table` `scrollLabel` ପାସ୍ କରେ, ଏହାର ସ୍କ୍ରୋଲ୍ ଅଞ୍ଚଳର ନାମ, ଏବଂ ଯେତେବେଳେ ଏହା କ୍ରମାଗତ ସ୍କ୍ରୋଲ୍ ବାର୍ (`tests/unit/kit-tables-have-accessible-name.test.ts`) ଆଙ୍କିଥାଏ `scrollbarLabel`। ଏକ କ୍ଲିକ୍ ଯୋଗ୍ୟ ଧାଡି ହେଉଛି କିଟ୍ `<TableRow onActivate>` (ଟ୍ୟାବ୍ ଷ୍ଟପ୍, କ୍ଲିକ୍, ଏଣ୍ଟର୍ ଏବଂ ସ୍ପେସ୍; ଧାଡି ଭିତରେ ଏକ ନିୟନ୍ତ୍ରଣ, ଏଥିରୁ ଖୋଲାଯାଇଥିବା ଏକ ପୋର୍ଟାଲ୍ ଏବଂ ଏକ କ୍ଲିକ୍ ଯାହା ଏକ ପାଠ୍ୟ ଚୟନକୁ ସମାପ୍ତ କରେ ନାହିଁ), ମନୋନୀତ ଧାଡି ପାଇଁ `selected` ସହିତ, କେବଳ ସୂଚକ- `<TableRow onClick>` (`tests/unit/table-row-click-needs-keyboard.test.ts`)। ଏକ କାର୍ଡ ଭିତରେ, କିମ୍ବା ଯେକ any ଣସି ସୀମାବଦ୍ଧ ବାକ୍ସ ଭିତରେ, ଏକ ନିଜ ଫ୍ରେମ୍ ଡ୍ରପ୍ କରେ: କିଟ୍ `Table` କିମ୍ବା `DataTableShell` ଉପରେ `variant="plain"`, `DataTable` ଆଡାପ୍ଟର ଉପରେ `framed={false}` (`containerClassName="rounded-none border-0"` ହେଉଛି ପୁରୁଣା ବନାନ, ତଥାପି ଗ୍ରହଣୀୟ) (`tests/unit/datatable-not-framed-inside-card.test.ts`)।
+10. ଏକ ବାର୍ ଯାହା ପରିମାଣ ଦେଖାଏ ତାହା ହେଉଛି କିଟ୍ `Progress`, କିମ୍ବା `role="progressbar"` ଏକ ନାମ ଏବଂ ମୂଲ୍ୟ ସହିତ ବହନ କରେ ଯେତେବେଳେ କିଟ୍ ବାର୍ ଏହାକୁ (`tests/unit/progress-bars-have-semantics.test.ts`) ଅଙ୍କନ କରିପାରିବ ନାହିଁ। ମେନୁ, ପପୋଭର ଏବଂ ଟୁଲଟିପ୍ କିଟ୍ (`Popover`, `SearchableSelect`, `Tooltip` ଆଡାପ୍ଟର) ରୁ ଆସିଥାଏ, ସ୍ଥାନୀୟ ରାଜ୍ୟ (`tests/unit/hand-positioned-overlays.test.ts`) ଦ୍ୱାରା ଖୋଲାଯାଇଥିବା ସଂପୂର୍ଣ୍ଣ ସ୍ଥିତ ପ୍ୟାନେଲରୁ ନୁହେଁ।
+11. `Input` ଆଡାପ୍ଟର ଉପରେ `className` ଫିଲ୍ଡ ରାପର୍ ଶ yles ଳୀ କରେ। ନିୟନ୍ତ୍ରଣ ପାଇଁ ଉଦ୍ଦିଷ୍ଟ ଏକ ଶ୍ରେଣୀ `inputClassName` (`tests/unit/input-adapter-classname-destination.test.ts`) ରେ ଯାଏ।
 
-ଏହି ଡକ୍ୟୁମେଣ୍ଟଟି ବିଶ୍ଳେଷଣ ଏବଂ ଯୋଜନା।
+## 3. ଏକ ସ୍କ୍ରିନ୍ ଯୋଡ଼ିବା
 
----
+1. କିଟ୍ `PageHeader` (`@omniroute/ui-kit/page-header`, ଡ୍ୟାସବୋର୍ଡ ଭିତରେ `compact`) ସହିତ ପୃଷ୍ଠା ଖୋଲନ୍ତୁ — ଶୀର୍ଷକ, ବର୍ଣ୍ଣନା ଏବଂ `actions`। ଏହାପରେ shell header ନିଜର ଶୀର୍ଷକକୁ ହଟାଇଦିଏ, ଏବଂ 1024 px ଠାରୁ କମ୍ ହେଲେ ଏହା ଲୁଚିଯାଏ, ତେଣୁ `PageHeader` ବିନା ଥିବା ଏକ route ରେ ଫୋନ୍ରେ କୌଣସି ଶୀର୍ଷକ ଦେଖାଯାଏ ନାହିଁ
+   (`tests/unit/dashboard-page-header-coverage.test.ts`)। ଯେଉଁ path segment ର ନିଜସ୍ୱ କୌଣସି page ନାହିଁ, ତାହା `ROUTE_PREFIXES_WITHOUT_PAGE` ରେ
+   `src/shared/utils/breadcrumbTrail.ts` ଭିତରକୁ ଯାଏ, ତେଣୁ ଏହାର crumb ଏକ dead link ନହୋଇ
+   ଟେକ୍ସଟ୍ ହୁଏ (`tests/unit/breadcrumb-trail-routes.test.ts`)।
+2. `@/shared/components` (adapters) ରୁ controls ତିଆରି କରନ୍ତୁ ଏବଂ ଯେଉଁଠାରେ adapter ନାହିଁ ସେଠାରେ subpath ଦ୍ୱାରା kit components ବ୍ୟବହାର କରନ୍ତୁ (`Table`/`TableScrollArea`/`DataTableShell`, `Field`, `Alert`, `Tabs`, `RadioGroup`,
+   `Slider`…)।
+3. Icons: `<Icon name="…" />`। ଏକ ନୂଆ name କୁ ଅର୍ଥଗତ ଭାବେ ମେଳ ଖାଉଥିବା Lucide component ସହିତ `ICON_MAP` ରେ ଯୋଡ଼ନ୍ତୁ; `npm run gen:icon-map` ଏପର୍ଯ୍ୟନ୍ତ ନଥିବା name ଗୁଡ଼ିକୁ ତାଲିକାଭୁକ୍ତ କରେ।
+4. ରଙ୍ଗ: semantic utilities (`text-success`, `bg-warning-bg`, `border-border`…) ଏବଂ chart series ପାଇଁ
+   `var(--color-chart-N)` ବ୍ୟବହାର କରନ୍ତୁ; hex values ବ୍ୟବହାର କରନ୍ତୁ ନାହିଁ ଏବଂ କେବଳ ଏକ ରଙ୍ଗକୁ ପୁନରାବୃତ୍ତି କରୁଥିବା `dark:` variants ବ୍ୟବହାର କରନ୍ତୁ ନାହିଁ।
+5. ଟେକ୍ସଟ୍: kit components କୁ ଦିଆଯାଉଥିବା labels ସମେତ ପ୍ରତ୍ୟେକ string, `useTranslations` ରୁ ଆସିବା ଉଚିତ। ନୂଆ keys କେବଳ `src/i18n/messages/en.json` ରେ ଯୋଡ଼ନ୍ତୁ; release refresh ଅନ୍ୟ locales ଗୁଡ଼ିକୁ ପୂରଣ କରେ
+   (`tests/_helpers/localeParityMode.ts` ଦୁଇଟି mode ବିଷୟରେ ବର୍ଣ୍ଣନା କରେ)। ଏକ ପ୍ରକୃତ non-English catalog mount କରୁଥିବା test, `src/i18n/request.ts` ର `deepMergeFallback` ସହିତ runtime ଯେପରି କରେ ସେହିପରି ଏହାର messages ତିଆରି କରେ, ତେଣୁ ଏପର୍ଯ୍ୟନ୍ତ କେବଳ English ରେ ଥିବା key ଏକ error ଦେବା ପରିବର୍ତ୍ତେ fallback କରେ।
+6. PR ପୂର୍ବରୁ guards ଚଲାନ୍ତୁ: `tests/unit/dashboard-kit-sweep.test.ts`,
+   `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
+   `npm run check:dashboard-typecheck` (`iconMap.ts` ରେ duplicated import ଧରିପାରୁଥିବା ଏକମାତ୍ର check),
+   `npm run check:ui-icu`, rules 4 ଏବଂ 8–11 ରେ ଉଲ୍ଲେଖିତ guards, ଏବଂ screen ର ନିଜସ୍ୱ tests।
 
-## 2. ସିଦ୍ଧାନ୍ତଗୁଡ଼ିକ
+## 4. ଆଡାପ୍ଟର ଯୋଡ଼ିବା କିମ୍ବା ପରିବର୍ତ୍ତନ କରିବା
 
-- **ସତ୍ୟର ଏକମାତ୍ର ଉତ୍ସ = `src/app/globals.css`।** ସାଇଟ୍ଟି ଡ୍ୟାସବୋର୍ଡକୁ ଅନୁସରଣ କରେ, ଏହାର ବିପରୀତ କେବେ ନୁହେଁ। ନୂଆ ଟୋକେନ୍ଗୁଡ଼ିକ ପ୍ରଥମେ `globals.css`ରେ ଯୋଡ଼ାଯାଏ।
-- **ଲିଟେରାଲ୍ ନୁହେଁ, ସର୍ବଦା ଟୋକେନ୍।** କମ୍ପୋନେଣ୍ଟଗୁଡ଼ିକ ସେମାଣ୍ଟିକ୍ ଟୋକେନ୍ (`bg-surface`, `text-primary`, `border-border`) ବ୍ୟବହାର କରନ୍ତି, କଞ୍ଚା `#hex` ନୁହେଁ।
-- **ସୂକ୍ଷ୍ମ, ଚଢ଼ା ନୁହେଁ।** ଗ୍ରିଡ୍ଟି କଣ୍ଟେଣ୍ଟ ପଛରେ ରହୁଥିବା ଏକ ହାଲୁକା ୱାଲପେପର୍ — ଏହା କେବେ ମଧ୍ୟ ଟେକ୍ସଟ୍ କଣ୍ଟ୍ରାଷ୍ଟ କମାଇବା କିମ୍ବା UI ସହିତ ଦୃଶ୍ୟମାନ ପ୍ରତିସ୍ପର୍ଦ୍ଧା କରିବା ଉଚିତ ନୁହେଁ।
-- **ଥିମ୍-ସଚେତନ।** ସବୁକିଛି `.dark` (ପ୍ରଡକ୍ଟର ସ୍ୱାକ୍ଷର ଦୃଶ୍ୟ) ଏବଂ ଲାଇଟ୍ — ଉଭୟରେ କାମ କରେ।
-- **ସଠିକ୍ ଓ ପର୍ଯ୍ୟାୟକ୍ରମିକ ରୋଲ୍ଆଉଟ୍।** ପ୍ରଥମେ ଗ୍ରିଡ୍ + ଟୋକେନ୍ଗୁଡ଼ିକ ରିଲିଜ୍ କରନ୍ତୁ (କମ୍ ବିପଦ, ଅଧିକ ଦୃଶ୍ୟମାନତା), ତା’ପରେ ପର୍ଯ୍ୟାୟକ୍ରମେ କମ୍ପୋନେଣ୍ଟ ସଫାକରଣ କରନ୍ତୁ।
+1. `src/shared/components/index.tsx` ର ପବ୍ଲିକ୍ API ଅପରିବର୍ତ୍ତିତ ରଖନ୍ତୁ: ସମାନ export ନାମ, default export ଏବଂ ଗ୍ରହଣୀୟ props । ଆଡାପ୍ଟର ଭିତରେ legacy props କୁ କିଟ୍ ସହିତ ମ୍ୟାପ୍ କରନ୍ତୁ (ଦେଖନ୍ତୁ `Button.tsx`: `VARIANT_TO_KIT`, `SIZE_TO_KIT`) ।
+2. ସବ୍ପାଥ୍ ଦ୍ୱାରା କିଟ୍ ଇମ୍ପୋର୍ଟ କରନ୍ତୁ (`@omniroute/ui-kit/<component>`) ।
+3. କିଟ୍ର ଅଭାବଗୁଡ଼ିକ ପାଇଁ workaround ଆଡାପ୍ଟରରେ ରହିବ (କିମ୍ବା ଯେତେବେଳେ ସମାଧାନଟି ଷ୍ଟାଇଲ୍, `globals.css` `@layer components` ଭିତରେ), କେବେ `packages/ui-kit/src` ରେ ନୁହେଁ ।
+4. `tests/unit/ui/adapters/<name>.test.tsx` ଯୋଡ଼ନ୍ତୁ କିମ୍ବା ଅଦ୍ୟତନ କରନ୍ତୁ । ଅନେକ caller ଥିବା ଆଡାପ୍ଟର ପାଇଁ, ପରିବର୍ତ୍ତନ ପୂର୍ବରୁ ଏବଂ ପରେ ରେଣ୍ଡର୍ ହୋଇଥିବା ମାର୍କଅପ୍ ତୁଳନା କରନ୍ତୁ — padding କିମ୍ବା wrapper ପରିବର୍ତ୍ତନ ପ୍ରତ୍ୟେକ ସ୍କ୍ରିନ୍କୁ ବ୍ୟାପିଯାଏ ।
 
----
+## 5 କିଟ୍ ଅପଡେଟ୍ କରିବା \|
 
-## 3. ବର୍ତ୍ତମାନ ସ୍ଥିତି — କ’ଣ ପୂର୍ବରୁ ସମନ୍ୱିତ ଏବଂ କ’ଣ ନୁହେଁ
+`npm run check:ui-kit-upstream` `packages/ui-kit/UPSTREAM.md` ରେ ପିନ୍ ହୋଇଥିବା ସଂସ୍କରଣକୁ ଅପଷ୍ଟ୍ରିମ୍ ରେପୋ ର ନୂତନ `v*` ଟ୍ୟାଗ୍ ସହିତ ତୁଳନା କରେ ଏବଂ ଏକ ରିଲିଜ୍ ବାହାରେ ସିଙ୍କ କମାଣ୍ଡ ପ୍ରିଣ୍ଟ୍ କରେ \|
 
-### 3.1 ରଙ୍ଗ — ପୂର୍ବରୁ ଏକୀକୃତ ✅
+ଦ daily `UI Kit upstream watch` ୱାର୍କଫ୍ଲୋ (`.github/workflows/ui-kit-upstream-watch.yml`) ସମାନ ଯାଞ୍ଚ କରେ \| ପିନ୍ ପଛରେ ଥିବାବେଳେ, `scripts/ci/ui-kit-sync-pr.sh` ରୋଲ୍ ଶାଖା `chore/ui-kit-sync-latest` ଉପରେ ସର୍ବୋଚ୍ଚ `release/vX.Y.Z` ଶାଖା ବିରୁଦ୍ଧରେ ଗୋଟିଏ ସିଙ୍କ PR ଖୋଲା ରଖେ \| ଏହା କଦାପି ମିଶ୍ରିତ ହୁଏ ନାହିଁ: ପ୍ରତ୍ୟେକ କିଟ୍ ରିଲିଜ୍ ତଥାପି ସ୍ଥାନୀୟ VPS ଉପରେ ଏକ ଭିଜୁଆଲ୍ ଯାଞ୍ଚ ଆବଶ୍ୟକ କରେ \| ଯେତେବେଳେ ଏକ ନୂତନ ରିଲିଜ୍ ବାହାରେ ଏବଂ ଅନ୍ୟଥା ଏକାକୀ ଛାଡି ଦିଆଯାଏ, ଶାଖା ପୁନ ilt ନିର୍ମାଣ ହୁଏ \| ହାତରେ ଠେଲି ହୋଇଥିବା କାର୍ଯ୍ୟ ସହିତ ଏକ ଖୋଲା PR ଓଭର୍ ରାଇଟ୍ ହୋଇନାହିଁ, ଏବଂ ଏକ ସଂସ୍କରଣ ପାଇଁ ଏକ PR ଯାହାକି ଏକ ରକ୍ଷକ ବନ୍ଦ ହୋଇନଥିବା ଏକ ନୂତନ ପ୍ରକାଶନ ପର୍ଯ୍ୟନ୍ତ ବନ୍ଦ ରହିଥାଏ \|
 
-ପ୍ରତ୍ୟେକ ବ୍ରାଣ୍ଡ ରଙ୍ଗ ଏବଂ ସର୍ଫେସ୍ ପୂର୍ବରୁ ସାଇଟ୍ ସହିତ **ମୂଲ୍ୟ ଅନୁସାରେ** ମେଳ ଖାଏ (କେବଳ ନାମଗୁଡ଼ିକ ଭିନ୍ନ — ଡ୍ୟାସବୋର୍ଡ `--color-` ଉପସର୍ଗ ବ୍ୟବହାର କରେ)। `src/app/globals.css:30-128`ରେ ଯାଞ୍ଚ କରାଯାଇଛି:
+ଯେତେବେଳେ କ z ଣସି PR ଖୋଲାଯାଇପାରିବ ନାହିଁ (ଟାର୍ଗେଟ୍ ରିଲିଜ୍ ଫ୍ରିଜ୍ ହୋଇଛି, PR ହାତରେ ଠେଲି ହୋଇସାରିଛି, PR ବନ୍ଦ ହୋଇଯାଇଥିଲା, କିମ୍ବା କ z ଣସି PR ଟୋକେନ୍ ସେଟ୍ ହୋଇନାହିଁ) ୱାର୍କଫ୍ଲୋ ଗୋଟିଏ ଟ୍ରାକିଂ ସମସ୍ୟାକୁ ଖୋଲା ରଖେ ଯାହା କାହିଁକି କହିଥାଏ \|
 
-| ଧାରଣା                        | ସାଇଟ୍ ଟୋକେନ୍ (`tokens.css`)                 | ଡ୍ୟାସବୋର୍ଡ ଟୋକେନ୍ (`globals.css`) | ମେଳ            |
-| ---------------------------- | ------------------------------------------- | --------------------------------- | -------------- |
-| ପ୍ରାଥମିକ                     | `--primary #e54d5e`                         | `--color-primary #e54d5e`         | ✅             |
-| ପ୍ରାଥମିକ-ହୋଭର୍               | `--primary-hover #c93d4e`                   | `--color-primary-hover #c93d4e`   | ✅             |
-| ଆକ୍ସେଣ୍ଟ                     | `--accent #6366f1`                          | `--color-accent #6366f1`          | ✅             |
-| ଆକ୍ସେଣ୍ଟ-2                   | `--accent-2 #8b5cf6`                        | `--color-accent-hover #8b5cf6`    | ✅ (ପୁନଃନାମିତ) |
-| ଆକ୍ସେଣ୍ଟ-3                   | `--accent-3 #a855f7`                        | `--color-accent-light #a855f7`    | ✅ (ପୁନଃନାମିତ) |
-| ସଫଳତା / ସତର୍କତା / ତ୍ରୁଟି     | `#22c55e / #f59e0b / #ef4444`               | ସମାନ                              | ✅             |
-| ଟ୍ରାଫିକ୍ ଲାଇଟ୍               | `#ff5f56 / #ffbd2e / #27c93f`               | ସମାନ                              | ✅             |
-| ଡାର୍କ bg / ସର୍ଫେସ୍ / ବର୍ଡର୍  | `#0b0e14 / #161b22 / rgba(255,255,255,.08)` | ସମାନ                              | ✅             |
-| ଲାଇଟ୍ bg / ସର୍ଫେସ୍ / ଟେକ୍ସଟ୍ | `#f9f9fb / #fff / #1a1a2e`                  | ସମାନ                              | ✅             |
+କାର୍ଯ୍ୟ ପ୍ରବାହ ଦୁଇଟି ରହସ୍ୟ ବ୍ୟବହାର କରେ:
 
-**ଉପସଂହାର:** କୌଣସି ରଙ୍ଗ ମାଇଗ୍ରେସନ୍ କରିବାକୁ ନାହିଁ। ପରିଚୟଟି ପୂର୍ବରୁ ସେୟାର୍ କରାଯାଇଛି; ଆମେ ଏହାକୁ _ସମ୍ପୂର୍ଣ୍ଣ_ କରୁଛୁ, ପୁନଃନିର୍ମାଣ ନୁହେଁ।
+- `secrets.UI_KIT_READ_TOKEN`: ବ୍ୟକ୍ତିଗତ ଅପଷ୍ଟ୍ରିମ୍ ରେପୋ ପାଇଁ କେବଳ ପଠନୀୟ ଟୋକନ୍ \| ଯେତେବେଳେ ୱାର୍କଫ୍ଲୋ ଅପଷ୍ଟ୍ରିମକୁ ପ read ି ପାରିବ ନାହିଁ (କ to ଣସି ଟୋକେନ୍, ଏକ ଟୋକେନ୍ ଯାହା କାମ ବନ୍ଦ କରିଦେଲା, କିମ୍ବା GitHub ଅପହଞ୍ଚ) ରନ୍ ସବୁଜ ରହେ କିନ୍ତୁ ଏକ ଚେତାବନୀ ଲେଖେ ଏବଂ ଗୋଟିଏ ପୃଥକ ପ୍ରସଙ୍ଗ ଖୋଲା ରଖେ, ଯାହା ପରବର୍ତ୍ତୀ ରନ୍ ପୁନର୍ବାର ଅପଷ୍ଟ୍ରିମ୍ ପ read ିପାରେ \|
+- `secrets.UI_KIT_SYNC_PR_TOKEN`: ବିଷୟବସ୍ତୁ ଏବଂ ପଲ୍ ଅନୁରୋଧ ଲେଖିବା ସହିତ ଏହି ସଂଗ୍ରହାଳୟରେ ଏକ ସୂକ୍ଷ୍ମ ଟୋକେନ୍ \| ଡିଫଲ୍ଟ `GITHUB_TOKEN` ଏଠାରେ PRs ସୃଷ୍ଟି କରିପାରିବ ନାହିଁ, ଏବଂ ଏହା ଖୋଲିଥିବା PR CI ଟ୍ରିଗର କରିବ ନାହିଁ \| ଏହି ଟୋକନ୍ ବିନା କାର୍ଯ୍ୟ ପ୍ରବାହ କେବଳ ଶାଖାକୁ ଠେଲିଦିଏ \|
 
-### 3.2 ଅଭାବଗୁଡ଼ିକ — ଡ୍ୟାସବୋର୍ଡରେ କ’ଣ ଅନୁପସ୍ଥିତ
+`scripts/dev/sync-ui-kit.sh <commit|latest> [clone]` ସେହି ପ୍ରତିଶ୍ରୁତିରେ ଅପଷ୍ଟ୍ରିମ୍ `src/` କପି କରେ (`latest` = ନୂତନ `v*` ଟ୍ୟାଗ୍) `packages/ui-kit/src` ରେ, ଏକକ ଅନୁମତିପ୍ରାପ୍ତ ରୂପାନ୍ତରଣକୁ ପ୍ରୟୋଗ କରେ (ଏହା ଆପେକ୍ଷିକ ଆମଦାନୀରୁ `.js` ସଫିକ୍ସକୁ ଡ୍ରପ୍ କରେ), ଏବଂ କାର୍ଯ୍ୟକ୍ଷେତ୍ର ସଂସ୍କରଣକୁ `packages/ui-kit/package.json` ଏବଂ `package-lock.json` ରେ ଅପଷ୍ଟ୍ରିମ୍ ରେ ସେଟ୍ କରେ \| ତାପରେ: `git diff packages/ui-kit` ସମୀକ୍ଷା କରନ୍ତୁ, ପ୍ରଦାନକାରୀ, ସେଟିଂସମୂହ, କମ୍ବୋ, ବ୍ୟବହାର ଏବଂ ଶେଷ ପଏଣ୍ଟରେ ଉଭୟ ଭିଜୁଆଲ୍ ପାସ୍ କରନ୍ତୁ, `npm run check:ui-kit-snapshot` ଏବଂ `npm run test:vitest:ui` ଚଲାନ୍ତୁ, ଏବଂ ଅପଷ୍ଟ୍ରିମ୍ ଚେଞ୍ଜେଲଗ୍ ସହିତ PR ଖୋଲନ୍ତୁ \|
 
-| ଅନ୍ତର                    | ସାଇଟ୍ରେ ଅଛି                                                                     | ଡ୍ୟାଶବୋର୍ଡ                                                             | କାର୍ଯ୍ୟ                   |
-| ------------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------- |
-| **ଗ୍ରିଡ୍ ୱାଲପେପର୍**      | `body::before` ଗ୍ରାଫ୍-ପେପର୍, `--grid-line`, `--grid-size 32px`, `--section-alt` | **✅ ଯୋଡ଼ାଯାଇଛି (ପର୍ଯ୍ୟାୟ 1)**                                         | **ଭାଗ A**                 |
-| **ରେଡିଅସ୍ ସ୍କେଲ୍**       | `--radius 14px`, `--radius-sm 9px`                                              | `--radius 14px` ଯୋଡ଼ାଯାଇଛି; `-sm` + କମ୍ପୋନେଣ୍ଟ ପୁନଃନିର୍ଦ୍ଦେଶନ ବାକି ଅଛି | **ଭାଗ B / ପର୍ଯ୍ୟାୟ 2**    |
-| **ବ୍ରାଣ୍ଡ ଗ୍ରେଡିଏଣ୍ଟ**   | `--grad-brand 135deg primary→accent-3`                                          | **✅ ଟୋକନ୍ ଯୋଡ଼ାଯାଇଛି (ପର୍ଯ୍ୟାୟ 1)**; ପର୍ଯ୍ୟାୟ 2ରେ ବ୍ୟବହୃତ ହେବ         | **ଭାଗ B**                 |
-| **ନେଷ୍ଟେଡ୍ ସର୍ଫେସ୍**     | `--surface-2 #1c2230`                                                           | **✅ ଯୋଡ଼ାଯାଇଛି (ପର୍ଯ୍ୟାୟ 1)**                                         | **ଭାଗ B**                 |
-| **ମୋନୋ ଫଣ୍ଟ୍**           | `--font-mono` (ui-monospace ଷ୍ଟାକ୍)                                             | ବାକି ଅଛି (ପର୍ଯ୍ୟାୟ 4, ବ୍ୟବହାରକାରୀଗୁଡ଼ିକ ସହିତ)                          | **ଭାଗ B**                 |
-| **`text-muted` (ଡାର୍କ)** | `#8b8b9e`                                                                       | `#a1a1aa` (zinc-400)                                                   | ସମନ୍ୱୟ କରନ୍ତୁ — **ଭାଗ B** |
+## 6. README ଚିତ୍ରଗୁଡ଼ିକ
 
-### 3.3 ଥିମିଂ ପ୍ରଣାଳୀ (ଯେପରି ଆମେ କିଛି ନଷ୍ଟ ନ କରୁ)
+ମୂଳ `README.md` ଯେଉଁ ବାରଟି ଚିତ୍ର (`docs/diagrams/*.svg`) ଏମ୍ବେଡ୍ କରେ, ସେଗୁଡ଼ିକ ଏକ ସ୍ଥିର
+ଚିତ୍ରରେ ପ୍ରୟୋଗ କରାଯାଇଥିବା କିଟ୍ ଏବଂ ହାତରେ ଅଙ୍କା ନୁହେଁ, ବରଂ ଜେନେରେଟ୍ କରାଯାଇଥାଏ: `scripts/docs/gen-readme-*.mjs`
+ରେ ଥିବା 13ଟି ଜେନେରେଟର ଫାଇଲ୍ (ବାରଟି ଚିତ୍ର ସହିତ `gen-readme-diagrams.mjs` ଡ୍ରାଇଭର) ଏବଂ
+`tests/unit/docs/readme-*-svg.test.ts` ରେ ଥିବା 12ଟି stale-ness ପରୀକ୍ଷା, ପ୍ରତି ଚିତ୍ର ପାଇଁ ଗୋଟିଏ, ପ୍ରତ୍ୟେକଟି
+commit କରାଯାଇଥିବା ଫାଇଲ୍କୁ ତାହାର ଜେନେରେଟରର ଆଉଟପୁଟ୍ ସହିତ byte-ତୁଳନା କରେ (`test-unit` job)।
 
-- **Tailwind v4, CSS-first** (`tailwind.config.*` ନାହିଁ)। ଟୋକନ୍ଗୁଡ଼ିକ `:root`/`.dark`ରେ ପରିଭାଷିତ ଏବଂ `@theme inline` ମାଧ୍ୟମରେ ୟୁଟିଲିଟିଗୁଡ଼ିକ ପାଇଁ ଉପଲବ୍ଧ କରାଯାଇଛି (`globals.css:130-179`)।
-- `<html>`ରେ **`.dark` କ୍ଲାସ୍ ମାଧ୍ୟମରେ ଡାର୍କ ମୋଡ୍** (`globals.css:22`ରେ `@custom-variant dark`), ଯାହାକୁ ଏକ କଷ୍ଟମ୍ Zustand ଷ୍ଟୋର୍ (`src/store/themeStore.ts`) ଦ୍ୱାରା ଟଗଲ୍ କରାଯାଏ; ଡିଫଲ୍ଟ ଥିମ୍ = `system` (`src/shared/constants/appConfig.ts:11`)। ଏହା ପରିବର୍ତ୍ତେ ସାଇଟ୍ `html[data-theme="light"]` ବ୍ୟବହାର କରେ — **ପ୍ରଣାଳୀଗୁଡ଼ିକ ଭିନ୍ନ, କିନ୍ତୁ କେବେବି ପରସ୍ପର ସହିତ ମିଶନ୍ତି ନାହିଁ** (ପୃଥକ ଉତ୍ସ), ତେଣୁ କୌଣସି ଦ୍ୱନ୍ଦ୍ୱ ନାହିଁ। ଆମେ ଡ୍ୟାଶବୋର୍ଡର `.dark` ପ୍ରଣାଳୀକୁ ରଖିବୁ।
-- **ରନ୍ଟାଇମ୍ ପ୍ରାଇମେରୀ ଓଭର୍ରାଇଡ୍** ରହିଛି (`themeStore.ts:85-97`, `COLOR_THEMES`ରେ ପ୍ରିସେଟ୍ଗୁଡ଼ିକ) — ବ୍ୟବହାରକାରୀମାନେ `--color-primary` ପରିବର୍ତ୍ତନ କରିପାରିବେ। `--color-primary`କୁ ସନ୍ଦର୍ଭ କରୁଥିବା ଯେକୌଣସି ନୂଆ ଟୋକନ୍ (ଗ୍ରେଡିଏଣ୍ଟ ଇତ୍ୟାଦି) ସ୍ୱତଃସ୍ଫୂର୍ତ୍ତ ଭାବେ ସେହି ଓଭର୍ରାଇଡ୍ଗୁଡ଼ିକୁ ଉତ୍ତରାଧିକାରରେ ପାଏ। ✅
-- **Tailwind v4ର ସଂରକ୍ଷିତ ରେଡିଅସ୍ ନାମଗୁଡ଼ିକ:** `--radius-sm/md/lg/...` ହେଉଛି `rounded-*` ୟୁଟିଲିଟିଗୁଡ଼ିକର ଆଧାର। ସେଗୁଡ଼ିକୁ ପୁନଃପରିଭାଷିତ କଲେ ପୂର୍ବରୁ ଥିବା ପ୍ରତ୍ୟେକ `rounded-*` ପରିବର୍ତ୍ତିତ ହୁଏ (ଉଦାହରଣସ୍ୱରୂପ, `rounded-sm` 12ଟି ଫାଇଲ୍ରେ ବ୍ୟବହୃତ ହୋଇଛି)। ତେଣୁ ଛୋଟ-ରେଡିଅସ୍ ମୂଲ୍ୟ ଏବଂ କମ୍ପୋନେଣ୍ଟ ପୁନଃନିର୍ଦ୍ଦେଶନକୁ ଉଦ୍ଦେଶ୍ୟମୂଳକ ଭାବେ ପର୍ଯ୍ୟାୟ 2 ପର୍ଯ୍ୟନ୍ତ ସ୍ଥଗିତ ରଖାଯାଇଛି, ଯେଉଁଠାରେ ବ୍ୟବହାରକାରୀଗୁଡ଼ିକ ଏକାସାଙ୍ଗରେ ପରିବର୍ତ୍ତିତ ହେବେ।
+- **ଟୋକେନ୍।** `scripts/docs/readme-diagram-theme.mjs` `packages/ui-kit/src/ci-editions.css` `tests/unit/docs/readme-diagram-theme.test.ts` WCAG AA `warn` `ci-tokens.css` ଇଣ୍ଟର କିଟ୍ ର ଓଜନ (400/500/600, 500 ରେ ପ୍ରଦର୍ଶନ) ଏବଂ କୋଡ୍ ରୋଲ୍ (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`) ବ୍ୟତୀତ ସବୁକିଛି ପାଇଁ ଟ୍ରାକିଂ ବ୍ୟବହାର କରେ, ଯାହା IBM ପ୍ଲେକ୍ସ ମୋନୋ ଏବଂ କେବଳ ନିର୍ଦ୍ଦେଶ, URLs, ପରିଚାୟକ ଏବଂ ଟର୍ମିନାଲ୍ ସ୍କ୍ରିନ୍ ପାଇଁ। ହାଲୁକା ମୂଲ୍ୟ `:root` ଉପରେ, `prefers-color-scheme: dark` ପଛରେ ଗା dark ଼ ମୂଲ୍ୟ, ଫାଇଲ୍ ଭିତରେ, ତେଣୁ ପ୍ରତ୍ୟେକ ପ୍ରତିଛବି GitHub ଉପରେ ଦର୍ଶକଙ୍କ ସ୍କିମ୍ ଅନୁସରଣ କରେ।
+- **ଫଣ୍ଟଗୁଡିକ** GitHub ର ପ୍ରତିଛବି ପ୍ରକ୍ସି ବାହ୍ୟ ଫଣ୍ଟ ଅନୁରୋଧକୁ ଅବରୋଧ କରିଥାଏ। Each generator uses `scripts/docs/readme-outline.mjs` to shape Inter with HarfBuzz and draw it as vector outlines (`<defs>` paths and `<use>`). ରେଣ୍ଡର୍ ଇଣ୍ଟରର ଲାଟିନ୍ ସବ୍ସେଟରୁ ନିଖୋଜ ତୀର ଏବଂ ପ୍ରତୀକ ଆଙ୍କିଥାଏ। ଚିତ୍ରର ଅକ୍ଷର (`scripts/docs/readme-fonts.mjs`) ରୁ ନିର୍ମିତ ଏକ ଏମ୍ବେଡ୍ ହୋଇଥିବା OFL IBM ପ୍ଲେକ୍ସ ମୋନୋ ସବ୍ସେଟ୍ ବ୍ୟବହାର କରି କୋଡ୍ ପାଠ୍ୟ ଭାବରେ ରହିଥାଏ। ଯଦି ଏହା ଏକ କୋଡ୍ ଗ୍ଲାଇଫ୍ ଏମ୍ବେଡ୍ କରିପାରିବ ନାହିଁ ତେବେ ଜେନେରେଟର ବିଫଳ ହୁଏ।
+- **ପୁନଃଜେନେରେଟ୍ କରନ୍ତୁ।** `npm run docs:readme-diagrams` README order ରେ ସମସ୍ତ ବାରଟିକୁ ପୁନଃଲେଖନ କରେ ଏବଂ
+  ପ୍ରତ୍ୟେକ ଫାଇଲ୍ର size ସହିତ ଗୋଟିଏ ଲାଇନ୍ ପ୍ରିଣ୍ଟ କରେ। ଗୋଟିଏ generator ନିଜେ ମଧ୍ୟ ଚାଲିପାରେ
+  (`node scripts/docs/gen-readme-<name>.mjs`; `free-tier-budget` ପାଇଁ `node --import tsx/esm` ଆବଶ୍ୟକ, କାରଣ ଏହାର
+  figures live catalog loader `open-sse/config/freeModelCatalog.ts` ରୁ ଆସେ; catalog ପରିବର୍ତ୍ତନର CI ପରିଣାମ
+  `docs/architecture/QUALITY_GATES.md` → `docs-sync-strict` ରେ ରହିଛି)। Generator ଏବଂ SVG କୁ ଏକାସାଥି commit କରନ୍ତୁ।
+  Release mode ରେ stale SVG ବିଫଳ ହୁଏ; feature PR ରେ, `npm run check:generated-artifacts` କେବଳ PR ଦ୍ୱାରା ସମ୍ପାଦିତ
+  SVG କୁ ମୂଲ୍ୟାୟନ କରେ (`docs/architecture/QUALITY_GATES.md` → "Generated files and derived baselines")।
+- **ପ୍ରମାଣ।** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>` GitHub ଯେପରି ଏହାକୁ serve କରେ ସେପରି ଏକ ଫାଇଲ୍କୁ
+  render କରେ (ଏକ `<img>` tag, camo ର `Content-Security-Policy`, `image/svg+xml`), light ଏବଂ dark frame ଧରେ
+  ଏବଂ page କରିଥିବା external font requests ରିପୋର୍ଟ କରେ (ଏହା 0 ହେବା ଆବଶ୍ୟକ)।
+- **ବଜେଟ୍।** ପ୍ରତ୍ୟେକ ଫାଇଲ୍ ପାଇଁ 200 KB ରୁ କମ୍ (ପ୍ରତ୍ୟେକ staleness test ଏହା ଯାଞ୍ଚ କରେ); ଯେକୌଣସି README
+  image ପାଇଁ 500 KB ହେଉଛି hard cap (SVG studio validator ର ନିୟମ)।
+- **ଅପରିବର୍ତ୍ତିତ ଭାବେ କପି କରନ୍ତୁ, gate ରୁ counts ନିଅନ୍ତୁ।** Rebrand type ଏବଂ palette ପରିବର୍ତ୍ତନ କରିଥିଲା, ଶବ୍ଦଗୁଡ଼ିକୁ ନୁହେଁ:
+  ପ୍ରତ୍ୟେକ generator ନିଜ ଚିତ୍ରର copy କୁ ଏକ `*_COPY` constant ରେ ରଖେ (କିମ୍ବା live catalog ରୁ ନିର୍ମାଣ କରେ), ଯାହା ଅଙ୍କିତ
+  text ଏବଂ outlining step ର input ଉଭୟ ଅଟେ। Canonical figures `<text>` nodes ରେ ରହେ (outline କରାଯାଇବା ପରେ ଅଦୃଶ୍ୟ,
+  `fill-opacity:0`), ଏବଂ `check:docs-counts`
+  (`scripts/check/check-docs-counts-sync.mjs`) ଦ୍ୱାରା ପଢ଼ାଯାଏ; read ଗୁଡ଼ିକୁ gate କରୁଥିବା ଚିତ୍ରଗୁଡ଼ିକର staleness tests
+  generated file ଉପରେ ଏହାର validators ମଧ୍ୟ ଚଲାଏ, ତେଣୁ code ରୁ ଭିନ୍ନ ହୋଇଥିବା figure ପାଇଁ test ବିଫଳ ହୁଏ — gate
+  ଯେଉଁ source ପଢ଼େ ତାହାକୁ ସୁଧାରନ୍ତୁ, generator ର number କୁ କେବେବି ନୁହେଁ।
 
----
+## ରେଫରେନ୍ସ ଇଣ୍ଡେକ୍ସ
 
-## 4. ଭାଗ A — ଗ୍ରାଫ୍-ପେପର୍ ଗ୍ରିଡ୍ ପୃଷ୍ଠଭୂମି (ମୁଖ୍ୟ ଅନୁରୋଧ) — କାର୍ଯ୍ୟକାରୀ ହୋଇଛି (ପର୍ଯ୍ୟାୟ 1)
-
-### 4.1 ଏହା କ’ଣ
-
-ସାଇଟ୍ରୁ ନିଆଯାଇଥିବା ସଠିକ୍ ପ୍ରଣାଳୀ (`_mono_repo/omnirouteSite/css/base.css`): ଦୁଇଟି 1px ରେଖା ଗ୍ରେଡିଏଣ୍ଟ ଅଙ୍କନ କରୁଥିବା ଏକ **ସ୍ଥିର, ସମ୍ପୂର୍ଣ୍ଣ-ଭ୍ୟୁପୋର୍ଟ pseudo-element**, ଯାହା ସମସ୍ତ ବିଷୟବସ୍ତୁ ପଛରେ `z-index:-1` ରେ ରହେ।
-
-```css
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-}
-```
-
-**`body` ରେ ଏକ ଅସ୍ୱଚ୍ଛ `background-color` ଥିଲେ ମଧ୍ୟ ଏହା କାହିଁକି କାମ କରେ:** `z-index:-1` ସହିତ ଏକ `::before`, ଏଲିମେଣ୍ଟର ନିଜସ୍ୱ ପୃଷ୍ଠଭୂମିର _ଉପରେ_ କିନ୍ତୁ ଏହାର in-flow ବିଷୟବସ୍ତୁର _ତଳେ_ ଅଙ୍କିତ ହୁଏ। ତେଣୁ `--color-bg` ହେଉଛି ମୂଳ ଭରଣ, ଗ୍ରିଡ୍ ଏହା ଉପରେ ସ୍ତରୀକୃତ ହୁଏ, ଏବଂ ଆପ୍ ଗ୍ରିଡ୍ ଉପରେ ରେଣ୍ଡର୍ ହୁଏ।
-
-### 4.2 କୋଡ୍ବେସ୍ରେ ପୂର୍ବରୁ ଥିବା ଉଦାହରଣ
-
-`src/app/landing/page.tsx:16-26` **ପୂର୍ବରୁ ପ୍ରତି-ପୃଷ୍ଠା ଭିତ୍ତିରେ ଏହି ସମାନ ଗ୍ରିଡ୍ କାର୍ଯ୍ୟକାରୀ କରିଛି** — କିନ୍ତୁ **ଲାଲ୍** ରେଖା (`#E54D5E`, ଅସ୍ୱଚ୍ଛତା `0.06`) **50px** ରେ, ଏବଂ ଆନିମେଟେଡ୍ ଅର୍ବ୍ଗୁଡ଼ିକ ସହିତ। ତେଣୁ ଏହି ପ୍ୟାଟର୍ନ ଉତ୍ପାଦରେ ପ୍ରମାଣିତ; ଏହି କାର୍ଯ୍ୟ ଏହାକୁ ଏକ **ଗ୍ଲୋବାଲ୍, ଥିମ୍-ସଚେତନ** ୱାଲ୍ପେପର୍ରେ ପରିଣତ କରେ।
-
-### 4.3 ଯୋଡ଼ାଯାଇଥିବା ଟୋକେନ୍ଗୁଡ଼ିକ (`globals.css` ରେ)
-
-```css
-:root {
-  /* ହାଲୁକା — ସାଇଟ୍ର 0.045 ଠାରୁ ଗ୍ରିଡ୍ର ଅସ୍ୱଚ୍ଛତା ବୃଦ୍ଧି କରାଯାଇଛି, ଯାହାଦ୍ୱାରା
-     ଘନ ଡ୍ୟାସ୍ବୋର୍ଡରେ ୱାଲ୍ପେପର୍ ପ୍ରକୃତରେ ଦୃଶ୍ୟମାନ ହୁଏ (କାର୍ଡ୍/କ୍ରୋମ୍ ଭ୍ୟୁପୋର୍ଟର ଅଧିକାଂଶ ଅଂଶକୁ ଆଚ୍ଛାଦନ କରେ) */
-  --grid-line: rgba(0, 0, 0, 0.07);
-  --grid-size: 32px;
-  --section-alt: rgba(0, 0, 0, 0.022);
-}
-.dark {
-  /* ଗାଢ଼ — ସମାନ କାରଣରୁ 0.035 ଠାରୁ ବୃଦ୍ଧି କରାଯାଇଛି */
-  --grid-line: rgba(255, 255, 255, 0.06);
-  --section-alt: rgba(255, 255, 255, 0.018);
-}
-```
-
-### 4.4 ଏକମାତ୍ର ପ୍ରତିବନ୍ଧକ — ଅପସାରିତ
-
-ଗ୍ରିଡ୍ଟି ଏହାର ନିର୍ମାଣ ଅନୁଯାୟୀ ଗ୍ଲୋବାଲ୍ (ଏହା ପ୍ୟାନେଲ୍, `auth`/`login`, ତ୍ରୁଟି ପୃଷ୍ଠାଗୁଡ଼ିକ — ପ୍ରତ୍ୟେକ ରୁଟ୍କୁ — ଏକାଥରେ ଆଚ୍ଛାଦନ କରେ)। ପ୍ୟାନେଲ୍ ଭିତରେ ଠିକ୍ **ଗୋଟିଏ** ଏଲିମେଣ୍ଟ ଏହାକୁ ଲୁଚାଇ ରଖିଥିଲା:
-
-- `src/shared/components/layouts/DashboardLayout.tsx` — ବାହ୍ୟ wrapper ଏକ ଅସ୍ୱଚ୍ଛ `bg-bg` ଅଙ୍କନ କରୁଥିଲା। ଏହା ତଳେ ଥିବା ସମସ୍ତ ଜିନିଷ ପୂର୍ବରୁ ସ୍ୱଚ୍ଛ (`<main>`, scroll container, `max-w-7xl` inner), ତେଣୁ **`bg-bg` ଅପସାରଣ କଲେ** body grid ବିଷୟବସ୍ତୁ କ୍ଷେତ୍ର ମଧ୍ୟରୁ ଦୃଶ୍ୟମାନ ହୁଏ (`body` ର `--color-bg` ମୂଳ ଭରଣ ଭାବେ ରହିଥାଏ)।
-
-  ```diff
-  - <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-bg">
-  + <div className="flex h-dvh min-h-0 w-full overflow-hidden">
-  ```
-
-### 4.5 କ୍ରୋମ୍ ପାରସ୍ପରିକ କ୍ରିୟା (sidebar / header)
-
-- `Header` (`Header.tsx:207`, `bg-bg`) ଏବଂ `Sidebar` (`Sidebar.tsx:430`, `bg-sidebar`) **ଅସ୍ୱଚ୍ଛ** ରହେ → ଗ୍ରିଡ୍ କେବଳ **ବିଷୟବସ୍ତୁ କ୍ଷେତ୍ରରେ** ଦେଖାଯାଏ, ଯାହାକୁ ଦୃଢ଼ କ୍ରୋମ୍ ଫ୍ରେମ୍ କରେ। ଏହା ଏକ ଶାନ୍ତ ଡିଫଲ୍ଟ ଏବଂ ସାଇଟ୍ କିପରି କ୍ରୋମ୍କୁ କ୍ୟାନ୍ଭାସ୍ରୁ ପୃଥକ କରେ ତାହା ସହିତ ମେଳ ଖାଏ (ନିଷ୍ପତ୍ତି D3 = ଦୃଢ଼)।
-
-### 4.6 Login / auth / error ପୃଷ୍ଠାଗୁଡ଼ିକ
-
-ଏଗୁଡ଼ିକ ସିଧାସଳଖ `<body>` ଅଧୀନରେ ରେଣ୍ଡର୍ ହୁଏ (କୌଣସି ପ୍ୟାନେଲ୍ କ୍ରୋମ୍ ନାହିଁ), ତେଣୁ ଗ୍ଲୋବାଲ୍ ଗ୍ରିଡ୍ ସ୍ୱୟଂଚାଳିତ ଭାବେ ସେଗୁଡ଼ିକ ପଛରେ ଦେଖାଯିବା ଉଚିତ। **ପର୍ଯ୍ୟାୟ 5 — ସମ୍ପୂର୍ଣ୍ଣ:** ସ୍ୱତନ୍ତ୍ର full-screen wrapperଗୁଡ଼ିକ ବାସ୍ତବରେ ଅସ୍ୱଚ୍ଛ ଥିଲା (`min-h-screen … bg-bg`, ଯେଉଁଠାରେ `bg-bg` ହେଉଛି `<body>` ସହିତ ସମାନ ଦୃଢ଼ ଭରଣ), ଯାହା ପ୍ରତ୍ୟେକ non-dashboard ସ୍କ୍ରିନ୍ରେ ଗ୍ରିଡ୍କୁ ଲୁଚାଇ ରଖୁଥିଲା — କେବଳ login ରେ ନୁହେଁ। ସେଗୁଡ଼ିକ ସମସ୍ତେ ଏବେ ସ୍ୱଚ୍ଛ, ତେଣୁ ସେୟାର୍ କରାଯାଇଥିବା ୱାଲ୍ପେପର୍ ସେଗୁଡ଼ିକ ମଧ୍ୟରୁ ଦୃଶ୍ୟମାନ ହୁଏ: `login`, `forgot-password`, `callback`, `maintenance`, `offline`, `status`, `terms`, `privacy`, `onboarding`, ଏବଂ `ErrorPageScaffold` (`400`/`401` କୁ ଆଚ୍ଛାଦନ କରେ)। ଏହା **D4** କୁ ସମ୍ପୂର୍ଣ୍ଣ କରେ (କେବଳ login ଠାରୁ ପ୍ରତ୍ୟେକ ସ୍ୱତନ୍ତ୍ର ସ୍କ୍ରିନ୍ ପର୍ଯ୍ୟନ୍ତ ବିସ୍ତାରିତ)। `tests/unit/design-grid-background.test.ts` ଦ୍ୱାରା ସୁରକ୍ଷିତ।
-
-### 4.7 Landing ପୃଷ୍ଠା
-
-`landing/page.tsx` ଏହାର ଅଧିକ ସମୃଦ୍ଧ ଆନିମେଟେଡ୍ ପୃଷ୍ଠଭୂମି (ଅର୍ବ୍ଗୁଡ଼ିକ + vignette) ବଜାୟ ରଖେ — ଏହାର ନିଜସ୍ୱ marketing splash (ନିଷ୍ପତ୍ତି D5 = ଯେପରି ଅଛି ସେପରି ରଖନ୍ତୁ)।
-
----
-
-## 5. ଭାଗ B — ଟୋକେନ୍ ଏକୀକରଣ
-
-ପର୍ଯ୍ୟାୟ 1 ନିଷ୍କ୍ରିୟ, ସଂଘର୍ଷ-ମୁକ୍ତ ପରିଚୟ ଟୋକେନ୍ଗୁଡ଼ିକ (`--surface-2`/`--color-surface-2`, `--grad-brand`, `--radius`) ଯୋଡ଼େ। ପର୍ଯ୍ୟାୟ 2 ରେଡିଅସ୍ ସ୍କେଲ୍କୁ Tailwind ସହିତ ସଂଯୋଗ କରେ ଏବଂ କମ୍ପୋନେଣ୍ଟଗୁଡ଼ିକୁ ପୁନଃନିର୍ଦ୍ଦେଶିତ କରେ; ପର୍ଯ୍ୟାୟ 4 ଏହାର ବ୍ୟବହାରକାରୀଙ୍କ ସହିତ `--font-mono` ଯୋଡ଼େ।
-
-| ଟୋକେନ୍                     | କାହିଁକି                                                                           | ପର୍ଯ୍ୟାୟ                               |
-| -------------------------- | --------------------------------------------------------------------------------- | -------------------------------------- |
-| `--radius` / `--radius-sm` | ମନମୁଖୀ 6/8/12 ପରିବର୍ତ୍ତେ ଗୋଟିଏ ରେଡିଅସ୍ ସ୍କେଲ୍ (14/9)                              | 1 (ମୂଲ୍ୟ) / 2 (ସଂଯୋଗ + ପୁନଃନିର୍ଦ୍ଦେଶନ) |
-| `--grad-brand`             | ସାଇଟ୍ ସହିତ ମେଳ ଖାଉଥିବା ପ୍ରାଥମିକ CTA-ଗୁଡ଼ିକ ପାଇଁ ବ୍ରାଣ୍ଡ୍ ଗ୍ରେଡିଏଣ୍ଟ୍ (ଲାଲ→ବାଇଗଣୀ) | 1 (ଟୋକେନ୍) / 2 (Button)                |
-| `--surface-2`              | ନେଷ୍ଟେଡ୍ ପ୍ୟାନେଲ୍ / ଟେବୁଲ୍ ହେଡର୍ / ଇନସେଟ୍ ଧାଡ଼ି                                   | 1                                      |
-| `--font-mono`              | କୋଡ୍ ବ୍ଲକ୍, ଟର୍ମିନାଲ୍, ID, ଏଣ୍ଡପଏଣ୍ଟ୍                                             | 4                                      |
-| `--text-muted` ସମନ୍ୱୟ      | ସାଇଟ୍↔ପ୍ୟାନେଲ୍ ମଧ୍ୟରୁ ଗୋଟିଏ ମୂଲ୍ୟ ବାଛନ୍ତୁ (`#a1a1aa` ସୁପାରିଶକୃତ)                  | 2                                      |
-
-**D2 (text-muted):** ସାଇଟ୍ `#8b8b9e` ବନାମ ଡ୍ୟାସବୋର୍ଡ୍ `#a1a1aa`। **ଡ୍ୟାସବୋର୍ଡ୍ର `#a1a1aa`** ରଖିବା ଏବଂ ମେଳ ଖାଇବା ପାଇଁ _ସାଇଟ୍_କୁ ଅପଡେଟ୍ କରିବା ସୁପାରିଶ କରାଯାଏ। ଏହା ଦୃଶ୍ୟଗତ ପରିବର୍ତ୍ତନ।
-
----
-
-## 6. ଭାଗ C — କମ୍ପୋନେଣ୍ଟ୍ ମାନକୀକରଣ (ପର୍ଯ୍ୟାୟ 2–4)
-
-କଷ୍ଟମ୍ କମ୍ପୋନେଣ୍ଟ୍ଗୁଡ଼ିକ (shadcn/Radix ବିନା), Tailwind v4, ସେମାଣ୍ଟିକ୍ ଟୋକେନ୍ଗୁଡ଼ିକ **ମୁଖ୍ୟତଃ** ଗ୍ରହଣ କରାଯାଇଛି (195ଟି ଫାଇଲ୍ ସେୟାର୍ଡ୍ ବ୍ୟାରେଲ୍ରୁ ଇମ୍ପୋର୍ଟ୍ କରେ)। କାମଟି ହେଉଛି **ବାଇପାସ୍ଗୁଡ଼ିକୁ** ହଟାଇବା। ମୂଳ ସ୍ଥାନ: `src/shared/components/`।
-
-| #   | ଆଇଟମ୍                                       | ଫାଇଲ୍                                                                                                                  | ସମସ୍ୟା → ଲକ୍ଷ୍ୟ                                                                                                                          | ପର୍ଯ୍ୟାୟ |
-| --- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| C1  | **ରେଡିଅସ୍ ସମନ୍ୱୟ**                          | `Button.tsx:14-18`, `Card.tsx:39`, `Modal.tsx`, `Input.tsx`, `Select.tsx`                                              | ମିଶ୍ରିତ 6/8/12px → `--radius`/`--radius-sm` (14/9)                                                                                       | 2        |
-| C2  | **Button ଗ୍ରେଡିଏଣ୍ଟ୍ + `accent` ଭାରିଆଣ୍ଟ୍** | `Button.tsx:5-12`                                                                                                      | ପ୍ରାଥମିକଟି ସମତଳ ଲାଲ→ଲାଲ; `--grad-brand` ସହିତ ସମନ୍ୱୟ କରନ୍ତୁ; ଅନୁପସ୍ଥିତ `accent` ଭାରିଆଣ୍ଟ୍ ଯୋଡ଼ନ୍ତୁ। ~195 ଇମ୍ପୋର୍ଟର୍ — ସର୍ବାଧିକ ଦୃଶ୍ୟମାନତା | 2        |
-| C3  | **ଟେବୁଲ୍ଗୁଡ଼ିକ**                            | `DataTable.tsx:122-176`, `logTableStyles.ts`, `globals.css:405-414`                                                    | 100% ଇନଲାଇନ୍ ହାର୍ଡକୋଡ୍ କରାଯାଇଥିବା rgba + ଅବିଦ୍ୟମାନ ଭେରିଏବଲ୍; ଟୋକେନ୍କୁ ସ୍ଥାନାନ୍ତର କରନ୍ତୁ, ଭିନ୍ନ ଶୈଳୀଗୁଡ଼ିକୁ ଅବସର ଦିଅନ୍ତୁ                  | 3        |
-| C4  | **ସ୍ଥିତି ରଙ୍ଗଗୁଡ଼ିକୁ କେନ୍ଦ୍ରୀକୃତ କରନ୍ତୁ**   | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `ProviderCascadeNode.tsx`, `Badge.tsx` + 5 ସହାୟକ | ସମାନ hex-ର 6+ କପି → `--color-success/warning/error` ଉପରେ ଆଧାରିତ ଗୋଟିଏ ମଡ୍ୟୁଲ୍                                                            | 3        |
-| C5  | **Card ବର୍ଡର୍**                             | `Card.tsx:39`                                                                                                          | `border-white/5` → ବ୍ରାଣ୍ଡ୍ `/8`                                                                                                         | 2        |
-| C6  | **ଫୋକସ୍ ରିଙ୍ଗ୍ ସମନ୍ୱୟ** ✅ ସମ୍ପୂର୍ଣ୍ଣ       | `globals.css` `--focus-ring` (accent) ବନାମ ଫର୍ମ କଣ୍ଟ୍ରୋଲ୍ର `ring-primary/30`                                           | ଗ୍ଲୋବାଲ୍ ରିଙ୍ଗ୍ ସହିତ ମେଳ କରିବା + ଲାଲ ତ୍ରୁଟି ରିଙ୍ଗ୍ଠାରୁ ପୃଥକ କରିବା ପାଇଁ **accent (ବାଇଗଣୀ)** ଉପରେ ଏକୀକୃତ; ତ୍ରୁଟି ଲାଲ ରହିବ                  | 4        |
-| C7  | **`Checkbox` + `Textarea` ଯୋଡ଼ନ୍ତୁ**        | ଇନଲାଇନ୍ `accentColor:#6366f1` ସହିତ କଞ୍ଚା `<input>`/`<textarea>`                                                        | ଟୋକେନ୍-ଚାଳିତ ପ୍ରିମିଟିଭ୍ଗୁଡ଼ିକ                                                                                                            | 4        |
-| C8  | **ହାର୍ଡକୋଡ୍-hex ସମୀକ୍ଷା**                   | `ConsoleLogViewer.tsx:240`, `ComboLiveStudio.tsx:306`, Modal ବିନ୍ଦୁଗୁଡ଼ିକ, ~14 ଚାର୍ଟ୍ ଫାଇଲ୍                            | ଲିଟେରାଲ୍ → ଟୋକେନ୍                                                                                                                        | 4        |
-| C9  | **`cn()` → clsx + tailwind-merge**          | `src/shared/utils/cn.ts`                                                                                               | ପରସ୍ପରବିରୋଧୀ କ୍ଲାସ୍ଗୁଡ଼ିକ ଏକାଠି ହୁଏ; C1 ଓଭର୍ରାଇଡ୍ ପାଇଁ ଆବଶ୍ୟକ                                                                            | 2        |
-
-**ପୂର୍ବରୁ ବ୍ରାଣ୍ଡ୍-ଅନୁକୂଳ (ଟୋକେନ୍-ଚାଳିତ, କେବଳ ରେଡିଅସ୍ ଆବଶ୍ୟକ):** `Badge`, `Toggle`, `SegmentedControl`, `Input`, `Select`.
-
----
-
-## 7. ରୋଲଆଉଟ୍ ଯୋଜନା
-
-- **ପର୍ଯ୍ୟାୟ 1 — ଗ୍ରିଡ୍ + ପରିଚୟ ଟୋକେନ୍ (ଏହି PR)।** `globals.css` ଗ୍ରିଡ୍ + `--surface-2`/`--grad-brand`/`--radius` ଟୋକେନ୍; `body::before` ୱାଲପେପର୍; `bg-bg` ବ୍ଲକର୍କୁ ହଟାଇବା; ସ୍ଥିର ଗାର୍ଡ ପରୀକ୍ଷା। କମ୍ ବିପଦ, ଗୋଟିଏ କମିଟ୍ରେ ପ୍ରତ୍ୟାବର୍ତ୍ତନଯୋଗ୍ୟ।
-- **ପର୍ଯ୍ୟାୟ 2 — ପ୍ରିମିଟିଭ୍ଗୁଡ଼ିକ (C1, C2, C5) — ଏହି PRରେ ସମ୍ପୂର୍ଣ୍ଣ।** `@theme` ମାଧ୍ୟମରେ ଯୋଡ଼ାଯାଇଥିବା ସିମାଣ୍ଟିକ୍ ରେଡିଅସ୍ ୟୁଟିଲିଟି `rounded-card` (14px) / `rounded-control` (9px) (କଷ୍ଟମ୍ ନାମ, ତେଣୁ ଡିଫଲ୍ଟ `rounded-sm/md/lg/xl` ଅପରିବର୍ତ୍ତିତ ରହେ — 400ଟି ଫାଇଲ୍ରେ ବ୍ୟାପକ ପ୍ରଭାବ ନାହିଁ); Card/Modal → 14px, Button/Input/Select → 9px; Button primary → `--grad-brand` (ଲାଲ→ବାଇଗଣୀ) + ନୂଆ `accent` ଭାରିଆଣ୍ଟ; Card ବର୍ଡର୍ → `border-border` ଟୋକେନ୍ (0.08)। **ସ୍ଥଗିତ:** `cn()`→tailwind-merge (C9) ପାଇଁ ନୂଆ ଡିପେଣ୍ଡେନ୍ସି ଆବଶ୍ୟକ; ବିକ୍ଷିପ୍ତ `rounded-lg` ସ୍ୱିପ୍ (326ଟି ଫାଇଲ୍) ଯଥାବତ୍ ରଖାଯାଇଛି, କାରଣ ପ୍ରିମିଟିଭ୍ଗୁଡ଼ିକ ସର୍ଫେସ୍ର ଅଧିକାଂଶ ଭାର ବହନ କରନ୍ତି।
-- **ପର୍ଯ୍ୟାୟ 3 — ସ୍ଥିତି ରଙ୍ଗ + ଟେବୁଲ୍ (C3, C4) — ଏହି PRରେ ସମ୍ପୂର୍ଣ୍ଣ।** ✅ **C4** (`src/shared/constants/statusColors.ts` — `STATUS_HEX` ଏକମାତ୍ର ଉତ୍ସ; `flow/edgeStyles.ts` + `TokenHealthBadge`କୁ ପୁନଃନିର୍ଦ୍ଦେଶିତ କରାଯାଇଛି, ବିଶ୍ୱସ୍ତ/ସମାନ hex)। ✅ **`--font-mono`** ଟୋକେନ୍। ✅ **C3 (DataTable)** — ପ୍ରତ୍ୟେକ ଇନ୍ଲାଇନ୍ rgba + ଅଚଳ `var(--bg-table-header)` / `var(--text-secondary)` ଫଲ୍ବ୍ୟାକ୍କୁ `--table-*` ଟୋକେନ୍ ସେଟ୍ (`--table-header-bg/-row-zebra/-row-hover/-cell-border/-row-selected`) ସହ ବଦଳାଯାଇଛି, ଯାହାର **ଡାର୍କ ମୂଲ୍ୟଗୁଡ଼ିକ ପୁରୁଣା ହାର୍ଡକୋଡେଡ୍ rgba ସହ ଠିକ୍ ସମାନ** (ଡାର୍କ ବାଇଟ୍-ଅଭିନ୍ନ) ଏବଂ ଯାହାର ଲାଇଟ୍ ମୂଲ୍ୟଗୁଡ଼ିକ ପୂର୍ବରୁ ସର୍ବଦା-ଡାର୍କ ଥିବା ଲାଇଟ୍ ଥିମ୍କୁ ସୁଧାରେ। Header ବର୍ଡର୍ → `--color-border`, ସେକେଣ୍ଡାରୀ ଟେକ୍ସଟ୍ → `--color-text-muted`। **ମର୍ଜ୍ ପୂର୍ବରୁ ଏକ ଭିଜୁଆଲ୍ ପାସ୍ ଆବଶ୍ୟକ।** (ସ୍ପର୍ଶ କରାଯାଇନାହିଁ: `logTableStyles.ts` ଏବଂ ପୁରୁଣା Ant `.ant-table` ନିୟମଗୁଡ଼ିକ — ପୃଥକ, କମ୍ ପ୍ରାଥମିକତା।)
-- **ପର୍ଯ୍ୟାୟ 4 — ପରିଷ୍କାରକରଣ (C6, C7, C9 ସମ୍ପୂର୍ଣ୍ଣ; C8 ବାକି)।** ✅ **C9** `cn()` → `twMerge(clsx(...))` (clsx + tailwind-mergeକୁ ଡିପେଣ୍ଡେନ୍ସି ଭାବେ ଯୋଡ଼ାଯାଇଛି) — କୌଣସି କଲର୍ର `className` ଏବେ ଷ୍ଟାକ୍ ହେବା ପରିବର୍ତ୍ତେ ଏକ ପ୍ରିମିଟିଭ୍ର ବିରୋଧୀ କ୍ଲାସ୍କୁ ସଠିକ୍ ଭାବେ _ବଦଳାଏ_। ✅ **C7** ନୂଆ `Checkbox` + `Textarea` ପ୍ରିମିଟିଭ୍ (ଟୋକେନ୍-ଚାଳିତ, ବ୍ୟାରେଲ୍ରୁ ଏକ୍ସପୋର୍ଟ କରାଯାଇଛି; ଯୋଗାତ୍ମକ — 32ଟି କଞ୍ଚା checkbox / 41ଟି କଞ୍ଚା textareaର ଗ୍ରହଣ କ୍ରମଶଃ ହୋଇପାରିବ)। ✅ **C6** ଫୋକସ୍-ରିଙ୍ଗ୍ ସମନ୍ୱୟ — ଫର୍ମ କଣ୍ଟ୍ରୋଲ୍ଗୁଡ଼ିକ (`Input`/`Select`/`Textarea`/`Toggle`/`Checkbox`) ଏବେ ଗ୍ଲୋବାଲ୍ `--focus-ring` ସହ ମେଳ ଖାଇବା ଏବଂ ଲାଲ ତ୍ରୁଟି ରିଙ୍ଗ୍ ସହ ସଂଘର୍ଷ ରୋକିବା ପାଇଁ **accent (ବାଇଗଣୀ)** ରିଙ୍ଗ୍ରେ ଫୋକସ୍ କରନ୍ତି; ଲାଲ ତ୍ରୁଟି ସ୍ଥିତି ଅପରିବର୍ତ୍ତିତ। ⏳ **C8 hex-sweep ଅନ୍ଧ ଭାବରେ find/replace ନୁହେଁ** — ଚିହ୍ନଟ ହୋଇଥିବା ଉଦ୍ଦେଶ୍ୟମୂଳକ ଉଦାହରଣ, ଯାହା ରହିବା ଆବଶ୍ୟକ: `ConsoleLogViewer.tsx:240` (ସର୍ବଦା-ଡାର୍କ ଟର୍ମିନାଲ୍), `TokenHealthBadge` ପପ୍ଓଭର୍, ReactFlow SVG ଷ୍ଟ୍ରୋକ୍। କେବଳ ବାସ୍ତବରେ ଥିମ୍-ସଚେତନ ହେବା ପାଇଁ ଉଦ୍ଦିଷ୍ଟ hexକୁ ମାଇଗ୍ରେଟ୍ କରନ୍ତୁ।
-
-ପ୍ରତ୍ୟେକ ପର୍ଯ୍ୟାୟ: `npm run lint` + `npm run typecheck:core` + ଏକ ଭିଜୁଆଲ୍ ପାସ୍।
-
----
-
-## 8. ଖୋଲା ନିଷ୍ପତ୍ତିଗୁଡ଼ିକ (ସୁପାରିସ)
-
-- **D1 — Button primary:** ଲାଲ→ଲାଲ ରଖିବେ ନା **ଲାଲ→ବାଇଗଣୀ `--grad-brand`**କୁ ବଦଳାଇବେ? ସୁପାରିସ: **ଲାଲ→ବାଇଗଣୀ** (ପର୍ଯ୍ୟାୟ 2)।
-- **D2 — ଗ୍ରିଡ୍ ଲାଇନ୍ ରଙ୍ଗ:** **ନିରପେକ୍ଷ** (ସାଇଟ୍ ଶୈଳୀ) — ଚୟନିତ — ବନାମ ବ୍ରାଣ୍ଡ-ଲାଲ। ଆକାର **32px** (ମାଲିକଙ୍କ ମତାମତ ଆଧାରରେ ମୂଳ 46pxରୁ ~30% ଛୋଟ କରାଯାଇଛି — ଡ୍ୟାସ୍ବୋର୍ଡ ଲେଆଉଟ୍ରେ 46px ସେଲ୍ ଅତ୍ୟଧିକ ବଡ଼ ଦେଖାଯାଉଥିଲା)।
-- **D3 — Chrome ଭାଇବ୍ରାନ୍ସି:** ସାଇଡ୍ବାର୍/ହେଡର୍ **ସଲିଡ୍** — ଚୟନିତ।
-- **D4 — Auth/login ଗ୍ରିଡ୍:** ✅ **ସମ୍ପୂର୍ଣ୍ଣ (ପର୍ଯ୍ୟାୟ 5)** — ପ୍ରତ୍ୟେକ ସ୍ୱତନ୍ତ୍ର ଫୁଲ୍-ସ୍କ୍ରିନ୍ ରାପର୍ରୁ (କେବଳ login ନୁହେଁ) ଅସ୍ୱଚ୍ଛ `bg-bg` ହଟାଯାଇଛି, ତେଣୁ ସମସ୍ତ ସ୍କ୍ରିନ୍ରେ ଗ୍ରିଡ୍ ଦେଖାଯାଏ। §4.6 ଦେଖନ୍ତୁ।
-- **D5 — ଲ୍ୟାଣ୍ଡିଂ ପେଜ୍:** ଆନିମେଟେଡ୍ ସ୍ପ୍ଲାସ୍କୁ ଯଥାବତ୍ ରଖନ୍ତୁ। ଚୟନିତ।
-- **D6 — ସମଗ୍ର ପ୍ରଡକ୍ଟରେ ରେଡିଅସ୍ 14/9:** ସୁପାରିସ: ହଁ (ପର୍ଯ୍ୟାୟ 2)।
-- **D7 — ପର୍ଯ୍ୟାୟ 1 ପ୍ରଥମେ ରିଲିଜ୍ ହେବ:** ଚୟନିତ।
-- **D8 — ଲେଆଉଟ୍ ପ୍ରସ୍ଥ (ପର୍ଯ୍ୟାୟ 5):** ଡ୍ୟାସ୍ବୋର୍ଡ କଣ୍ଟେଣ୍ଟ ସେଲ୍କୁ `max-w-7xl` (1280px)ରେ ସୀମିତ କରାଯାଇଥିଲା, ଯାହା ବଡ଼ ମନିଟର୍ରେ ଚଉଡ଼ା ଖାଲି ପାର୍ଶ୍ୱ ଗଟର୍ ସହ କେନ୍ଦ୍ରିତ ହେଉଥିଲା। ✅ **ସମ୍ପୂର୍ଣ୍ଣ** — ଏହାକୁ ଫ୍ଲୁଇଡ୍ `max-w-[3840px]` (ପ୍ରକୃତ 4K)କୁ ବଢ଼ାଯାଇଛି: କଣ୍ଟେଣ୍ଟ ଏବେ ~4K ପର୍ଯ୍ୟନ୍ତ ଭ୍ୟୁପୋର୍ଟକୁ ଅନୁସରଣ କରେ ଏବଂ ତାହାଠାରୁ ଅଧିକ ହେଲେ ମାତ୍ର କେନ୍ଦ୍ରିତ ହୁଏ (`DashboardLayout.tsx`)। ଉଦ୍ଦେଶ୍ୟମୂଳକ ଭାବେ ସଂକୀର୍ଣ୍ଣ ପେଜ୍ଗୁଡ଼ିକ ଡିଜାଇନ୍ ଅନୁଯାୟୀ ସଂକୀର୍ଣ୍ଣ ରହେ (`ProviderOnboardingWizard` max-w-5xl, `Rtk`/`CavemanContextPageClient` max-w-6xl)।
-- **D9 — ଅସ୍ୱଚ୍ଛ ଡାଟା ଟେବୁଲ୍ (ପର୍ଯ୍ୟାୟ 6):** ଡ୍ୟାସ୍ବୋର୍ଡ କଣ୍ଟେଣ୍ଟ ଅଞ୍ଚଳ ଏବେ ସ୍ୱଚ୍ଛ ଥିବାରୁ (ଯାହାଦ୍ୱାରା ଗ୍ରିଡ୍ ୱାଲପେପର୍ ଦେଖାଯାଏ, ପର୍ଯ୍ୟାୟ 5), ଯେଉଁ ଡାଟା ଟେବୁଲ୍ର କଣ୍ଟେନର୍ ଏକ ଅସ୍ୱଚ୍ଛ ସର୍ଫେସ୍ ନଥିଲା, ସେଗୁଡ଼ିକର ସ୍ୱଚ୍ଛ ଯୁଗ୍ମ-ଧାଡ଼ି / କମ୍-ଆଲ୍ଫା ଜେବ୍ରା ମଧ୍ୟରୁ ଗ୍ରିଡ୍ ଦେଖାଯାଉଥିଲା। ✅ **ସମ୍ପୂର୍ଣ୍ଣ** — ପ୍ରତ୍ୟେକ Card-ବିହୀନ ଟେବୁଲ୍ ଏବେ `bg-surface` ପ୍ରୟୋଗ କରେ (କିମ୍ବା `<DataTable>` ପ୍ରିମିଟିଭ୍ ପାଇଁ, ଏହାର ସ୍କ୍ରଲ୍ କଣ୍ଟେନର୍ରେ `background: var(--color-surface)`)। ସୁଧାରାଯାଇଛି: `DataTable` (ପ୍ରିମିଟିଭ୍), `ProxyLogger`/`RequestLoggerV2` (ସେମାନଙ୍କ `<Card>`ର `bg-black/5 dark:bg-black/20` ଟିଣ୍ଟ୍ tailwind-merge ମାଧ୍ୟମରେ Cardର `bg-surface` ଉପରେ ପ୍ରାଧାନ୍ୟ ପାଉଥିଲା → ~95% ସ୍ୱଚ୍ଛ), `BatchListTab`/`FilesListTab`/`CacheEntriesTab`/`ReasoningCacheTab`/`cache page`/`FreePoolTab`/`ModelMappingTable`/`HeaderTable`, ଏବଂ cache ଭ୍ୟୁଗୁଡ଼ିକରେ ଥିବା ଦୁଇଟି CSS-grid "ଟେବୁଲ୍" (`bg-surface/35` → `bg-surface`)। ପୂର୍ବରୁ ଏକ `<Card>`/Modal ଭିତରେ ଥିବା ଟେବୁଲ୍ଗୁଡ଼ିକ ଅସ୍ୱଚ୍ଛ ବୋଲି ଯାଞ୍ଚ କରାଯାଇଛି ଏବଂ ଉଦ୍ଦେଶ୍ୟମୂଳକ ଭାବେ ଅପରିବର୍ତ୍ତିତ ରଖାଯାଇଛି (ସେଠାରେ bg-surface ଏକ ଅନାବଶ୍ୟକ no-op)। ଗ୍ରିଡ୍ରେ **କୌଣସି ପରିବର୍ତ୍ତନ ଆବଶ୍ୟକ ନଥିଲା** — ଡ୍ୟାସ୍ବୋର୍ଡ `body::before` ସାଇଟ୍ ସହ ବାଇଟ୍-ଅଭିନ୍ନ (`--grid-size: 32px`); ଚାଲୁଥିବା କୌଣସି ଇନ୍ଷ୍ଟାନ୍ସରେ ଦେଖାଯାଉଥିବା "ବଡ଼ ଗ୍ରିଡ୍" କୋଡ୍ ନୁହେଁ, ବରଂ ପୁରୁଣା pre-`#4143` ବିଲ୍ଡ। `tests/unit/design-grid-background.test.ts` (ପର୍ଯ୍ୟାୟ 6 ବ୍ଲକ୍) ଦ୍ୱାରା ସୁରକ୍ଷିତ।
-
----
-
-## 9. କାର୍ଯ୍ୟ ପରିସର ବାହାରେ / ବିପଦସମୂହ
-
-- **କୌଣସି ପ୍ୟାଲେଟ୍ ପରିବର୍ତ୍ତନ ନାହିଁ** — ରଙ୍ଗଗୁଡ଼ିକ ପୂର୍ବରୁ ମେଳ ଖାଉଛି; ଆମେ କେବଳ ଅନୁପସ୍ଥିତ ଟୋକେନ୍ଗୁଡ଼ିକ ଯୋଡ଼ୁଛୁ। ପ୍ରଡକ୍ଟର ରଙ୍ଗ ପରିବର୍ତ୍ତନ ହେବାର କୌଣସି ବିପଦ ନାହିଁ।
-- **ଥିମ୍ ଇଞ୍ଜିନ୍ରେ କୌଣସି ପରିବର୍ତ୍ତନ ନାହିଁ** — `.dark` + Zustand ଷ୍ଟୋର୍ ବଜାୟ ରଖନ୍ତୁ।
-- **ରେଡିଅସ୍ ପରିବର୍ତ୍ତନ (ପର୍ଯ୍ୟାୟ 2) ବ୍ୟାପକ ଅଟେ** — ଏହା ପ୍ରତ୍ୟେକ କାର୍ଡ୍/ବଟନ୍/ଇନ୍ପୁଟ୍କୁ ପ୍ରଭାବିତ କରେ; ମର୍ଜ୍ କରିବା ପୂର୍ବରୁ ବ୍ୟସ୍ତ ସ୍କ୍ରିନ୍ଗୁଡ଼ିକୁ (ଟେବୁଲ୍, ମୋଡାଲ୍) ଦୃଶ୍ୟତଃ ଯାଞ୍ଚ କରନ୍ତୁ।
-- **ଟେବୁଲ୍ଗୁଡ଼ିକ (C3)** ରେ ସର୍ବାଧିକ ହାର୍ଡକୋଡ୍ କରାଯାଇଥିବା ଷ୍ଟାଇଲିଂ ଏବଂ ସର୍ବୋଚ୍ଚ ରିଗ୍ରେସନ୍ କ୍ଷେତ୍ର ରହିଛି — ସେଗୁଡ଼ିକୁ ସେମାନଙ୍କ ନିଜସ୍ୱ PR ରେ ପୃଥକ କରନ୍ତୁ।
-
----
-
-## 10. ସନ୍ଦର୍ଭ ସୂଚୀ
-
-| କ୍ଷେତ୍ର                                 | ପଥ                                                                                                                   |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| ଡ୍ୟାସ୍ବୋର୍ଡ୍ ଟୋକେନ୍ଗୁଡ଼ିକ               | `src/app/globals.css` (`:root`, `.dark`, `@theme inline`, `body`, `body::before`)                                    |
-| ଥିମ୍ ଷ୍ଟୋର୍                             | `src/store/themeStore.ts`, `src/shared/components/ThemeProvider.tsx`, `src/shared/constants/appConfig.ts:9-11`       |
-| ପ୍ୟାନେଲ୍ ଶେଲ୍ (ଏଠାରେ ଗ୍ରିଡ୍ ଅବରୋଧମୁକ୍ତ) | `src/shared/components/layouts/DashboardLayout.tsx`                                                                  |
-| କ୍ରୋମ୍                                  | `src/shared/components/Header.tsx:207`, `src/shared/components/Sidebar.tsx:430`                                      |
-| ଗ୍ରିଡ୍ର ପୂର୍ବ ଉଦାହରଣ                    | `src/app/landing/page.tsx:16-26`                                                                                     |
-| ମୌଳିକ କମ୍ପୋନେଣ୍ଟ୍ଗୁଡ଼ିକ                 | `src/shared/components/{Button,Card,Input,Select,Badge,Modal,Toggle,SegmentedControl,Loading,Tooltip,DataTable}.tsx` |
-| ସ୍ଥିତି-ରଙ୍ଗ ଉତ୍ସଗୁଡ଼ିକ                  | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `logTableStyles.ts`                            |
-| `cn` ଉପଯୋଗିତା                           | `src/shared/utils/cn.ts`                                                                                             |
-| ପର୍ଯ୍ୟାୟ 1 ସୁରକ୍ଷା ପରୀକ୍ଷା              | `tests/unit/design-grid-background.test.ts`                                                                          |
-| ସାଇଟ୍ ସନ୍ଦର୍ଭ                           | `_mono_repo/omnirouteSite/css/tokens.css`, `css/base.css`                                                            |
+- `src/app/globals.css` — ଟୋକେନ୍ ବ୍ରିଜ୍, `.dark` ଓଭରବ୍ରିଡ୍, OmniRoute `@layer components` ଏକ୍ସଟେନ୍ସନ୍।
+- `packages/ui-kit/UPSTREAM.md` — ଅପଷ୍ଟ୍ରିମ ପ୍ରତିବଦ୍ଧତା, ଲାଇସେନ୍ସ ପ୍ରାଧିକରଣ ଏବଂ ସିଙ୍କ ରୂପାନ୍ତର।
+- `packages/ui-kit/PATCHES.md` — ଅସାଧାରଣ ସ୍ଥାନୀୟ ପ୍ୟାଚ୍।
+- `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`, `packages/ui-kit/src/keak-brand.tsx`
+- `src/shared/components/index.tsx` ଏବଂ ଏହା ପାଖରେ ଥିବା ଆଡାପ୍ଟରଗୁଡିକ; `src/shared/components/layouts/DashboardShell.tsx`, `src/shared/components/Sidebar.tsx`, `src/shared/components/Header.tsx`, `src/shared/components/CommandPalette.tsx`
+- `src/shared/components/Icon.tsx`, `src/shared/constants/iconMap.ts`, `scripts/dev/gen-icon-map.mjs`, `scripts/dev/codemod-material-icons.mjs`
+- `src/shared/components/OmniRouteLogo.tsx`, `src/shared/constants/keakProducts.ts`
+- `src/store/themeStore.ts`, `src/shared/utils/themeBootScript.ts`, `src/shared/constants/appearancePalette.ts`, `src/shared/constants/pwaThemeColors.ts`, `src/shared/constants/appConfig.ts`, `src/shared/constants/statusColors.ts`
+- `tests/unit/design-kit-bridge.test.ts`, `tests/unit/dashboard-kit-sweep.test.ts`, `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`, `tests/unit/brand-pages-static.test.ts`, `tests/unit/ui/adapters/*.test.tsx`

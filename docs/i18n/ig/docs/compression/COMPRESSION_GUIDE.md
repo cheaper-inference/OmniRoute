@@ -30,95 +30,93 @@ Arịrịọ Client
 
 ---
 
-## Compression Modes
+## Ụdị Mkpakọ
 
-### Off
+### Gbanyụọ
 
-A naghị etinye compression ọ bụla. Ozi niile na-agafe na-agbanweghị.
+A naghị etinye mkpakọ. Ozi niile na-agafe n’agbanweghị ha.
 
-### Lite Mode (~15% nchekwa, <1ms latency)
+### Ụdị Lite (~15% nchekwa, <1ms latency)
 
-Mode kacha dị nchebe — enweghị mgbanwe semantic ọ bụla, naanị nhicha formatting:
+Ụdị kachasị nchebe — nhicha nhazi. Mbibi nsonaazụ ngwaọrụ na-atụfu ụfọdụ data, yabụ ụzọ ndabara
+(enweghị `allow-lossy`, `engine:lite` ma ọ bụ nnabata `named-combo`) na-arụ `lite` na
+`compressToolResults: false`: nsonaazụ ngwaọrụ ndị gara aga na-erute onye na-eweta ọrụ ahụ n’agbanweghị ha.
 
-| Usoro                    | Nkọwa                                                         |
-| ------------------------ | ------------------------------------------------------------- |
-| `collapseWhitespace`     | Jikọta ahịrị efu ndị na-esochi ibe ha na oghere dị na njedebe |
-| `dedupSystemPrompt`      | Wepụ system message ndị e megharịrị                           |
-| `compressToolResults`    | Mee ka output tool/function ndị toro ogologo dị mkpụmkpụ      |
-| `removeRedundantContent` | Wepụ ntuziaka ndị e megharịrị                                 |
-| `replaceImageUrls`       | Mee ka URI data onyonyo base64 dị mkpụmkpụ                    |
+| Usoro                    | Nkọwa                                                                                                |
+| ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Jikọta ahịrị oghere ndị na-esochi onwe ha na oghere ndị dị na njedebe                                |
+| `dedupSystemPrompt`      | Wepụ ozi sistemụ ndị kwughachiri onwe ha                                                             |
+| `compressToolResults`    | Belata nsonaazụ ngwaọrụ ndị gara aga ruo na oke `lite` (na-atụfu data: naanị mgbe arịrịọ kwadoro ya) |
+| `removeRedundantContent` | Wepụ ntuziaka ndị a kwughachiri onwe ha                                                              |
+| `replaceImageUrls`       | Mee ka data URI onyonyo base64 dị mkpụmkpụ                                                           |
 
-**Kachasị mma maka:** Ojiji na-arụ ọrụ mgbe niile, workflow ebe nchekwa dị oke mkpa.
+**Kachasị mma maka:** Ojiji na-agba mgbe niile, usoro ọrụ dị oke mkpa n’ihe gbasara nchebe.
 
-### Standard Mode (~30% nchekwa)
+### Ụdị Standard (~30% nchekwa)
 
-[Caveman](https://github.com/JuliusBrussee/caveman) kpaliri ya — ọ na-ewepụ okwu mgbakwunye na ahịrịokwu toro ogologo ma na-echekwa ihe ha pụtara:
+Nke sitere n’ike mmụọ nsọ [Caveman](https://github.com/JuliusBrussee/caveman) — na-ewepụ okwu jupụtara na ederede na nkọwa ogologo ebe ọ na-echekwa ihe ọ pụtara:
 
-- Na-ewepụ okwu mgbakwunye ("biko", "echere m", "n'ụzọ bụ isi", "n'ezie")
-- Na-eme ka ahịrịokwu toro ogologo dị mkpụmkpụ ("iji mee" → "ime", "n'ihi nke a" → "n'ihi na")
-- Na-ewepụ okwu nkwanye ùgwù na-egosi enweghị nkwenye ("Ọ ga-ewute gị...", "Ọ bụrụ na ị nwere ike...")
-- Iwu regex karịrị 30 a haziri maka coding prompt
+- Na-ewepụ okwu ndochi ("please", "I think", "basically", "actually")
+- Na-eme ka ahịrịokwu ogologo dị mkpụmkpụ ("in order to" → "to", "as a result of" → "because")
+- Na-ewepụ okwu nkwanye ùgwù na-eme ka nkwupụta ghara ịdị ike ("Would you mind...", "If you could possibly...")
+- Iwu regex karịrị 30 ahaziri maka mkpali mmemme
 
-**Kachasị mma maka:** Workflow coding kwa ụbọchị, otu ndị na-elebara ọnụ ahịa anya.
+**Kachasị mma maka:** Usoro ọrụ mmemme kwa ụbọchị, otu ndị na-elekwasị anya n’ibelata ụgwọ.
 
-### Aggressive Mode (~50% nchekwa)
+### Ụdị Aggressive (~50% nchekwa)
 
-Njikwa history nwere ọgụgụ isi maka session ndị toro ogologo:
+Njikwa akụkọ ihe mere eme nwere ọgụgụ isi maka nnọkọ ogologo:
 
-- **Ịka Nká nke Message** — a na-eme ka message ndị ochie na-adịwanye mkpụmkpụ nwayọọ nwayọọ
-- **Compression nke Tool Result** — a na-ebipụ ma ọ bụ na-ewepụ akụkụ output tool ndị toro ogologo (ahịrị mbụ/ikpeazụ,
-  nzacha ahịrị dabara adaba, ime ka JSON key dị mkpụmkpụ)
-- **Ihe Nchekwa Structural Integrity** — na-eme ka ụzọ abụọ `tool_use` + `tool_result` nọgide kwekọọ
-- **Ịma Oke Context Window** — na-asọpụrụ oke token nke model ọ bụla
+- **Ịka nká ozi** — ozi ndị ochie na-enweta mkpakọ na-arịwanye elu
+- **Mkpakọ nsonaazụ ngwaọrụ** — a na-egbutu ma ọ bụ wepụ akụkụ nke nsonaazụ ngwaọrụ ndị toro ogologo (ahịrị mbụ/ikpeazụ,
+  nzacha ahịrị dabara, mkpakọ igodo JSON)
+- **Nchekwa iguzosi ike n’usoro** — na-ahụ na ụzọ abụọ `tool_use` + `tool_result` na-anọgide na-agbanwe agbanwe
+- **Ịmara windo gburugburu** — na-asọpụrụ oke token nke ụdị ọ bụla
 
-**Kachasị mma maka:** Session debugging ogologo oge, codebase buru ibu.
+**Kachasị mma maka:** Nnọkọ mmezi njehie gbatịrị agbatị, ebe koodu buru ibu.
 
-### Ultra Mode (~75% nchekwa)
+### Ụdị Ultra (~75% nchekwa)
 
-Compression kachasị elu maka ọnọdụ ebe token dị oke mkpa:
+Mkpakọ kachasị elu maka ọnọdụ ndị token bụ isi:
 
-- **Heuristic Pruning** — pruning token nke prose dabere na score
-- **Nchekwa Structure** — a na-akara fenced code block, inline code, URL na identifier
-  dị ka tombstone ma jikọta ha ọzọ kpọmkwem otu ha dị; a naghị eme ha pruning
-- **SLM tier Nhọrọ** — obere local model nwere ike imezi pruning ahụ mgbe a haziri ya
-- Ọ nọọrọ onwe ya pụọ na Aggressive mode: ọ naghị arụ message aging, compression nke tool-result
-  ma ọ bụ fallback summarizer (naanị ọdịda SLM-tier nwere ike iduga fallback pass site na
-  aggressive)
+- **Mbelata dabere na heuristic** — mbelata token nke ederede nkọwa dabere na akara
+- **Idobe nhazi** — a na-akara ngọngọ koodu nwere ogige, koodu dị n’ime ahịrị, URL na njirimara, ma jikọta ha ọzọ n’otu n’otu, anaghị ewepụ ha
+- **Ọkwa SLM nhọrọ** — obere ụdị mpaghara nwere ike imezi mbelata ahụ mgbe ahaziri ya
+- Ọ na-adabereghị na Ụdị Aggressive: ọ naghị arụ ịka nká ozi, mkpakọ nsonaazụ ngwaọrụ
+  ma ọ bụ onye nchịkọta ndabere (naanị ọdịda ọkwa SLM nwere ike ibuga usoro ndabere site na aggressive)
 
-**Kachasị mma maka:** Mgbe ị na-eru oke context ugboro ugboro.
+**Kachasị mma maka:** Mgbe ị na-erute oke gburugburu ugboro ugboro.
 
-### RTK Mode (oke upstream 60-90%)
+### Ụdị RTK (60-90% oke nke upstream)
 
-A haziri RTK mode maka output tool toro ogologo nke na-apụta na session coding-agent:
+A haziri Ụdị RTK maka nsonaazụ ngwaọrụ ndị toro ogologo na-apụta na nnọkọ coding-agent:
 
-- Na-achọpụta klaasị command/output dịka `git status`, `git diff`, `git log`, test runner,
-  build TypeScript/Vite/Webpack, ESLint/Biome/Prettier, npm audit/install, log Docker, output
-  infra, na output shell izugbe
-- Na-etinye ngwugwu JSON filter sitere na `open-sse/services/compression/engines/rtk/filters/`
-- Na-ebubata filter RTK TOML schema v1 site na faịlụ `filters.toml` nke project ma ọ bụ nke zuru ụwa ọnụ, tinyere
-  nkwado inline-test na trust-gating maka faịlụ project
-- Na-abịa na filter arụnyere n'ime ya 55 nwere sample inline verify
-- Na-ewepụ usoro njikwa ANSI, progress bar, ahịrị ndị e megharịrị, na mkpọtụ na-enweghị uru
-- Na-echekwa ọdịda, error, warning, faịlụ gbanwere, nchịkọta, na njedebe nke output toro ogologo
-- Na-akwado project filter nwere trust-gating, global filter, na mgbake raw-output e mere redaction nke bụ nhọrọ
+- Na-achọpụta klaasị iwu/nsonaazụ dịka `git status`, `git diff`, `git log`, ndị na-agba ule,
+  nrụpụta TypeScript/Vite/Webpack, ESLint/Biome/Prettier, nyocha/ntinye npm, ndekọ Docker, nsonaazụ infra,
+  na nsonaazụ shell izugbe
+- Na-etinye ngwugwu nzacha JSON sitere na `open-sse/services/compression/engines/rtk/filters/`
+- Na-ebubata nzacha schema RTK TOML v1 site na faịlụ `filters.toml` nke ọrụ ma ọ bụ nke zuru ụwa ọnụ, na nkwado
+  inline-test na njikwa ntụkwasị obi maka faịlụ ọrụ
+- Na-ebufe nzacha 56 arụnyere n’ime ya nwere nlele inline verify
+- Na-ewepụ usoro njikwa ANSI, ogwe ọganihu, ahịrị ndị kwughachiri onwe ha, na mkpọtụ na-enweghị ihe a ga-eme
+- Na-echekwa ọdịda, njehie, ịdọ aka ná ntị, faịlụ gbanwere, nchịkọta, na ọdụ nke nsonaazụ ogologo
+- Na-akwado nzacha ọrụ nke njikwa ntụkwasị obi, nzacha zuru ụwa ọnụ, na mgbake nsonaazụ raw nke nhọrọ nke e kpuchiri ihe nzuzo
 
-**Kachasị mma maka:** Session agent nwere transcript shell, build, test, git, grep, na file-output.
+**Kachasị mma maka:** Nnọkọ agent nwere transcripts nke shell, build, test, git, grep, na nsonaazụ faịlụ.
 
-### Stacked Mode (oke ndị tozuru etozu 78-95%)
+### Ụdị Stacked (78-95% oke ruru eru)
 
-Stacked mode na-agba ọtụtụ compression engine n'usoro a kara aka. Pipeline ndabara bụ:
+Ụdị Stacked na-agba ọtụtụ igwe mkpakọ n’usoro a kara aka. Pipeline ndabara bụ:
 
 ```txt
 RTK -> Caveman
 ```
 
-Usoro ahụ na-ebu ụzọ mee ka output terminal/tool dị mkpụmkpụ, wee jiri Caveman mee semantic condensation na
-prompt asụsụ mmadụ fọdụrụ. Enwere ike ịhazi stacked pipeline n'ụwa niile ma ọ bụ site na
-compression combo e kenyere routing combo.
+Usoro ahụ na-eme ka nsonaazụ terminal/ngwaọrụ dị mkpụmkpụ mbụ, ma mesịa tinye mkpụmkpụ ihe ọmụmụ nke Caveman
+na mkpali asụsụ mmadụ nke fọdụrụ. Enwere ike ịhazi pipeline Stacked n’uju ụwa ma ọ bụ site na ngwakọta mkpakọ
+e kenyere ngwakọta nhazi ụzọ.
 
-**Kachasị mma maka:** Context agwakọtara nwere nnukwu tool log tinyere ntuziaka mmadụ ma ọ bụ nchịkọta assistant.
-
----
+**Kachasị mma maka:** Gwakọtara gburugburu nwere ndekọ ngwaọrụ buru ibu yana ntuziaka mmadụ ma ọ bụ nchịkọta onye enyemaka.
 
 ## Mgbakọ Mbelata Upstream
 
@@ -189,44 +187,46 @@ Na Stacked:        10K-2.5K token ezigara     (oke RTK+Caveman tozuru oke 78-95%
 
 Gaa na `Dashboard → Context & Cache`:
 
-- **Caveman** — nhọrọ ọnọdụ, ngwugwu asụsụ, nlele tupu oge eruo, na ndabara zuru ụwa ọnụ
-- **RTK** — nlele tupu oge eruo nke nzacha iwu, ntọala nchekwa RTK, na katalọgụ nzacha
-- **Compression Combos** — usoro injin ndị nwere aha e kenyere ngwakọta ntụgharị
-- **Auto-Trigger Threshold** — na-amalite mkpakọ na-akpaghị aka mgbe ọnụọgụ token gafere oke
+- **Caveman** — nhọrọ ọnọdụ, ngwugwu asụsụ, nlele tupu ebipụta, na ndabara zuru ụwa ọnụ
+- **RTK** — nlele nzacha iwu, ntọala nchekwa RTK, na katalọgụ nzacha
+- **Compression Combos** — pipeline engine ndị nwere aha e kenyere ngwakọta nhazi ụzọ
+- **Auto-Trigger Threshold** — malite mkpakọ na-akpaghị aka mgbe ọnụ ọgụgụ token karịrị oke
 
-### Mgbanwe Pụrụ Iche Maka Ngwakọta Ọ Bụla
+### Ndochi nke Combo n'otu n'otu
 
-Na `Dashboard → Context & Cache → Compression Combos`, kenye ngwakọta mkpakọ n'otu ngwakọta ntụgharị:
+Na `Dashboard → Context & Cache → Compression Combos`, kenye ngwakọta mkpakọ na ngwakọta nhazi ụzọ:
 
 ```txt
-Ngwakọta: "free-tier-fallback"
-  Ngwakọta Mkpakọ: "coding-agent-stack"
-  Usoro: RTK -> Caveman
-  Ebe Ezubere:
+Combo: "free-tier-fallback"
+  Compression Combo: "coding-agent-stack"
+  Pipeline: RTK -> Caveman
+  Targets:
     1. if/kimi-k2.7-code
     2. if/qwen3.8-max-preview
 ```
 
-Nke a na-enye gị ohere iji mkpakọ ndị a kwakọtara ọnụ na ndị na-eweta ọrụ efu/koodu, ma na-edobe ọnọdụ dị mfe na ndebanye aha ndị a na-akwụ ụgwọ.
+Nke a na-enye gị ohere iji mkpakọ a chịkọtara n'elu ndị na-enye ọrụ n'efu/coding, ebe ị na-edobe lite mode na ndenye aha akwụ ụgwọ.
 
-Nkenye "Mgbanwe Pụrụ Iche Maka Ngwakọta Ọ Bụla" a bụ njikwa dị iche na mgbanwe **ọnọdụ mkpakọ nke ngwakọta ntụgharị** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schema nke oghere ahụ na-anabatakwa `rtk`, `stacked` na `omniglyph`) — mgbanwe ahụ anaghị ahọrọ usoro ngwakọta mkpakọ nwere aha; naanị ihe ọ na-eme bụ ịtọ oghere `compressionMode` nke `resolveCompressionPlan` na-enyocha. Enwere ike ịtọ ya ma na kaadị ngwakọta (`Dashboard → Combos`) ma ọ bụ, kemgbe #6760, maka ngwakọta ntụgharị ọ bụla na ndepụta "Assign to routing" dị na `Dashboard → Context & Cache → Compression Combos`, kpọmkwem n'akụkụ igbe nlele nkenye usoro akọwara n'elu. Ebe abụọ ahụ na-echekwa site n'otu endpoint `PUT /api/combos/{id}` ahụ.
+Ndochi a nke "Per-Combo Override" bụ njikwa dị iche na ndochi **routing-combo compression mode** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schema nke ubi ahụ na-anabatakwa `rtk`, `stacked` na `omniglyph`) — ndochi ahụ anaghị ahọrọ pipeline compression-combo nwere aha; ọ na-edobe naanị ubi `compressionMode` nke `resolveCompressionPlan` na-eji. Enwere ike ịtọ ya na kaadị combo (`Dashboard → Combos`) ma ọ bụ, kemgbe #6760, maka ngwakọta nhazi ụzọ ọ bụla n'ime ndepụta "Assign to routing" dị na `Dashboard → Context & Cache → Compression Combos`, n'akụkụ aka nri nke igbe nhọrọ pipeline-assignment a kọwara n'elu. Ebe abụọ a na-echekwa mgbanwe site n'otu endpoint `PUT /api/combos/{id}` ahụ.
 
-### Mgbanwe pụrụ iche maka arịrịọ ọ bụla
+### Ndochi kwa-arịrịọ
 
-Zipụ isi arịrịọ `x-omniroute-compression` iji gbanwee atụmatụ mkpakọ maka otu arịrịọ. Ọ nwere mkpa kachasị elu — ọ na-emeri mgbanwe ngwakọta ntụgharị, profaịlụ na-arụ ọrụ, mmalite akpaka, na Default nke panel. A na-eleghara ụkpụrụ ndị a na-amaghị anya anya (anaghị ajụ arịrịọ ahụ ma ọlị), ma mgba ọkụ ukwu zuru ụwa ọnụ ka na-achị ihe niile: mgbe agbanyụrụ mkpakọ n'ụwa niile, isi ahụ enweghị ike ịgbanye ya. Ụkpụrụ:
+Zipụ isi arịrịọ `x-omniroute-compression` iji dochie atụmatụ mkpakọ maka otu arịrịọ. Ọ nwere ụzọ kachasị elu — ọ na-emeri ndochi routing-combo, profaịlụ nọ n'ọrụ, auto-trigger, na panel Default. A na-eleghara ụkpụrụ amaghị ama anya (anaghị ajụ arịrịọ ahụ ma ọlị), ma mgba ọkụ nna ukwu zuru ụwa ọnụ ka na-achịkwa ihe niile: mgbe mkpakọ gbanyụrụ n'ụwa niile, isi arịrịọ ahụ enweghị ike ịgbanye ya. Ụkpụrụ ndị dị:
 
-| Uru           | Mmetụta                                                                                                                      |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Enweghị mkpakọ maka arịrịọ a.                                                                                                |
-| `default`     | Profaịlụ Default sitere na panel (na-eleghara profaịlụ na-arụ ọrụ anya). A na-ahapụ injin ndị na-efunahụ data ka ha gbanyụọ. |
-| `safe`        | Otu ihe ahụ dị ka ịhapụ isi ahụ: naanị iwepụ oyiri na ijikọta oghere ọcha.                                                   |
-| `allow-lossy` | Debe atụmatụ onye njikwa maka arịrịọ a, gụnyere nchịkọta, nzacha mkpa, na ndegharị ụdị.                                      |
-| `engine:<id>` | Otu injin mgbe agbanyere ya, dịka `engine:rtk`. Nke a bụ nkwenye maka injin ahụ n'arịrịọ ọ bụla.                             |
-| `<combo>`     | Ngwakọta nwere aha, nke a na-ebu ụzọ kwekọọ site n'aha (na-enweghị iche nnukwu na obere mkpụrụedemede), emesịa site na id.   |
+| Value         | Effect                                                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Enweghị mkpakọ maka arịrịọ a.                                                                                        |
+| `default`     | Profaịlụ Default nke panel wepụtara (ọ naghị elekọta profaịlụ nọ n'ọrụ). A na-ahapụ engines lossy ka ha gbanyụọ.     |
+| `safe`        | Otu ihe ahụ dị ka ịhapụ isi arịrịọ ahụ.                                                                              |
+| `allow-lossy` | Debe atụmatụ operator nke arịrịọ a, gụnyere nchịkọta, nzacha relevance, na mgbanwe ụdị.                              |
+| `engine:<id>` | Otu engine mgbe agbanyere ya, dịka `engine:rtk`. Nke a bụ opt-in kwa-arịrịọ maka engine ahụ.                         |
+| `<combo>`     | Combo nwere aha, a na-achọta ya site n'aha (na-eleghara nnukwu/obere mkpụrụedemede anya) nke mbụ, emesịa site na id. |
 
-Na-enweghị `allow-lossy`, `engine:<id>`, ma ọ bụ ngwakọta nwere aha, anaghị etinye injin ndị na-efunahụ data n'ọrụ. Arịrịọ ahụ ka na-enweta iwepụ oyiri nke nnọkọ na ijikọta oghere ọcha mgbe mkpakọ dị ọkụ.
+Enweghị `allow-lossy`, `engine:<id>`, ma ọ bụ combo nwere aha, a naghị etinye engines lossy. Mgbe a wedatara Default lossy, auto-trigger, ma ọ bụ routing override, OmniRoute na-edobe usoro lossless ndị a matara site na pipeline stacked ahaziri ahazi n'usoro ahaziri ahazi. Ọ na-alaghachi na `session-dedup → lite` naanị mgbe enweghị nzọụkwụ lossless ahaziri ahazi lanarịrị.
 
-A na-eweghachi atụmatụ etinyere n'ọrụ n'isi nzaghachi `X-OmniRoute-Compression: <mode>; source=<source>`, ebe `<source>` bụ otu n'ime `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, ma ọ bụ `off`.
+Nlele **Effective pipeline** nke Settings panel na-egosi atụmatụ nkịtị nke a na-eji mgbe usoro na-adịghị arụ ọrụ. Mgbe auto-trigger nwere ike ịgba ọsọ, otu nlele ahụ na-egosikwa pipeline effective nke nwere ọnọdụ ya, ka panel na mkpebi runtime na-enweghị isi arịrịọ wee nọgide kwekọọ.
+
+A na-ezipụghachi atụmatụ etinyere n'isi nzaghachi `X-OmniRoute-Compression: <mode>; source=<source>`, ebe `<source>` bụ otu n'ime `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, ma ọ bụ `off`.
 
 ### API
 
@@ -239,7 +239,7 @@ curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Lee otu payload RTK/stacked akọwapụtara tupu oge eruo
+# Nlele payload RTK/stacked a kapịrị ọnụ
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
@@ -272,9 +272,9 @@ okwuntughe, token, na ihe nzuzo tupu e debe ihe ọ bụla.
 
 ---
 
-## Ọnụọgụ Mkpakọ
+## Ọnụọgụ Nchịkọta Mkpakọ
 
-Arịrịọ ọ bụla a pakọtara na-agụnye ọnụọgụ na ndekọ sava:
+Arịrịọ ọ bụla e tinyere mkpakọ nwere ọnụọgụ nchịkọta n'ime ndekọ sava:
 
 ```json
 {
@@ -312,36 +312,24 @@ Mode RTK sitere n'ike mmụọ nsọ nke **[RTK - Rust Token Killer](https://git
 
 ---
 
-## Sistemụ Mkpakọ Dị Elu
+## Sistemụ mkpakọ dị elu
 
-E wezụga mode 7 akọwara n'elu (isi mmalite ahụ na-anabatakwa mode `codex-responses` na
-`omniglyph`, nke ntuziaka a na-adịghị ekpuchi), ngalaba ndị dị n'okpuru na-akọwa atụmatụ
-ndị na-arụ ọrụ n'ime ma ọ bụ n'akụkụ mode ndị ahụ: Tool Result Compression na Progressive Aging
-bụ nzọụkwụ 1 na 2 nke injin aggressive (mode Aggressive na nzọụkwụ `aggressive` nke
-stacked pipeline), Stacked Pipeline bụ otu mode Stacked si arụ ọrụ, Cache-Aware Compression
-na-ewedata `aggressive` na `ultra` gaa na `standard` maka ndị na-eweta ọrụ caching mgbe mkpakọ
-dị, ebe Caveman Output Mode na Output Styles bụ ntuziaka system-prompt a na-ahọrọ iji,
-nke anaghị arụ ọrụ na ndabara, ndị na-akpụzi mmepụta model kama ịpakọ arịrịọ ahụ.
+Ewezuga ụdịdị 7 akọwara n'elu (isi iyi ahụ na-anabatakwa ụdị `codex-responses` na `omniglyph`, nke ntuziaka a anaghị ekpuchi), akụkụ ndị dị n'okpuru mkpuchi mkpuchi na-arụ ọrụ n'ime ma ọ bụ n'akụkụ ụdịdị ndị ahụ: Nrụpụta Nrụpụta Ngwá Ọrụ na Ọganihu Ọganihu bụ nzọụkwụ 1 na 2 nke engine ike ike (ọnọdụ ike na `aggressive` nzọụkwụ nke pipeline stacked), ka Stacked-Compression pipeline si arụ ọrụ. na-eweda `aggressive` na `ultra` na `standard` maka ndị na-eweta caching mgbe mkpakọ na-aga, yana ọnọdụ mmepụta Caveman na ụdị mmepụta Nwepu na-abanye na ntuziaka ngwa ngwa, gbanyụọ na ndabara, na-akpụpụta mmepụta ihe nlereanya kama ịpịkọta arịrịọ ahụ.
 
-### Mkpakọ Na-aghọta Cache
+### Cache-Aware mkpakọ
 
-Ụfọdụ ndị na-eweta ọrụ (dịka Anthropic nwere prompt caching) na-akwado **prompt caching**,
-nke na-enye ha ohere idebe akụkụ nke prompt na cache iji belata ọnụ ahịa na oge nchere. Mgbe
-enyere caching aka, mkpakọ aggressive nwere ike **imebi** arụmọrụ n'ezie
-n'ihi na ọ na-agbanwe token ndị e debere na cache, na-eme ka cache ghara ịdị irè.
+Nkwado ụfọdụ ndị na-eweta (dị ka Anthropic nwere caching ozugbo).** ngwa ngwa caching** , nke na-ahapụ ha ka ha chekwaa akụkụ nke ngwa ngwa iji belata ọnụ ahịa na latency. Mgbe agbanyere caching, mkpakọ ike nwere ike n'ezie** merụọ ahụ** arụmọrụ n'ihi na ọ na-agbanwe akara ngosi echekwara, na-emebi cache ahụ.
 
-Modul `cachingAware.ts` na-edozi nke a site na **ịchọpụta ọnọdụ caching** na
-**ịhazigharị atụmatụ mkpakọ** dịka o kwesịrị.
+Modul `cachingAware.ts` na-edozi nke a site na** na-achọpụta ọnọdụ caching** na** na-edozi atụmatụ mkpakọ** ya mere.
 
-#### Otu o si arụ ọrụ
+#### Ka o si arụ ọrụ
 
-1. **Chọpụta ọnọdụ caching** — Na-enyocha body arịrịọ maka akara `cache_control`
-2. **Chọpụta ndị na-eweta ọrụ caching** — Na-elele ma onye na-eweta ọrụ ezubere iche ọ na-akwado caching
-3. **Hazigharịa atụmatụ** — Na-ewedata `aggressive`/`ultra` gaa na `standard` maka ndị na-eweta ọrụ caching
-4. **Mafee system prompt** — A na-edebekarị system prompt na cache, ya mere epakọla ha
+1. **Choputa onodu nchikota** — na-enyocha ahụ arịrịọ maka akara `cache_control`
+2. **Chọpụta ndị na-eweta caching** — Na-enyocha ma ọ bụrụ na onye na-eweta ebumnuche kwadoro caching
+3. **Gbanwee atụmatụ** — wedata `aggressive`/`ultra` ka ọ bụrụ `standard` maka ndị na-eweta caching
+4. **Mafere ngwa ngwa sistemụ** — A na-echekwa ihe mkpali sistemu na-echekwa ya, yabụ achịkọtala ha
 
-Ihe enyemaka atụmatụ ahụ na-eweghachikwa flag `deterministicOnly`, mana onye na-ewu atụmatụ ahụ na-eji
-naanị atụmatụ ahụ — ọ dịghị ihe nọ n'usoro na-esote na-agụ flag ahụ ugbu a.
+Onye inyeaka atụmatụ na-eweghachikwa ọkọlọtọ `deterministicOnly`, mana onye na-ewu atụmatụ na-eri naanị atụmatụ — ọ nweghị ihe na-agụ ọkọlọtọ taa.
 
 #### Ihe atụ koodu
 
@@ -354,7 +342,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Akara cache
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -364,30 +352,27 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### Mgbe a ga-eji ya
+#### Mgbe iji
 
-Mkpakọ na-aghọta cache **na-arụ ọrụ mgbe niile** — nhazi adịghị mkpa. Ọ na-amalite mgbe ọ bụla
-mkpakọ dị ma onye na-eweta ọrụ ezubere iche na-akwado prompt caching (Anthropic, OpenAI,
-wdg.); akara `cache_control` doro anya adịghị mkpa — naanị onye na-eweta ọrụ caching
-na-akpalite iwedata ahụ, ebe naanị akara anaghị eme ya (nchọpụta akara na-enye telemetry cache
-data, ọ bụghị mkpebi atụmatụ).
+mkpakọ na-ahụ maka cache bụ** mgbe niile na** — enweghị nhazi achọrọ. Ọ na-amalite mgbe ọ bụla mkpakọ dị na onye na-eweta ya na-akwado caching ozugbo (Anthropic, OpenAI, wdg); Achọghị akara `cache_control` doro anya — onye na-eweta caching naanị na-ebute mbelata, na naanị akara akara anaghị eme (nchọpụta akara na-enye cache telemetry, ọ bụghị mkpebi atụmatụ).
 
-### Ịka Nka Nwayọọ Nwayọọ
+OpenRouter na-agụta dị ka onye na-eweta caching naanị maka ụdị `anthropic/*` : Arịrịọ koodu Claude na-edobe ebe nkwụsịtụ `cache_control` ha (4 na ọtụtụ) na onye nche na-echekwa prefix, ebe ezinụlọ OpenRouter ọ bụla ọzọ (`openai/`, `google/`, `qwen/`, ...) na-anọpụ iche na echeghị ya.
 
-Mkparịta ụka ogologo na-achịkọta ọtụtụ ntụgharị ozi, mana ntụgharị ndị ochie na-ebelata
-mkpa. Modul `progressiveAging.ts` **na-ewedata ogo ozi dịka anya ntụgharị ha si dị**
-(a na-atụ anya ahụ site na njedebe mkparịta ụka). Site na ndabara ndị e wepụtara
-(`verbatim: 2, light: 2, moderate: 3`):
+#### Nkwụsi ike prefix (ebe nkwụsịtụ mpịakọta)
 
-- **Ntugharị 2 ikpeazụ (oghere ≤ 2)**: Edebere ha otu ha dị
-- **Oghere 3**: Mkpakọ ụdị onye-ọgba (iwepụ okwu mmeju)
-- **Oghere 4+**: A na-achịkọta ozi onye enyemaka; a na-ebelata ozi onye ọrụ ka ọ bụrụ naanị ahịrị mbụ ha,
-  ruo mkpụrụedemede 120 kacha elu; a naghị emetụ ọrụ ndị ọzọ aka. A na-edobe ntụziaka sistemụ, ozi ndị
-  emelarị agadi, na ozi onye ọrụ kachasị ọhụrụ otu ha dị mgbe niile, n'agbanyeghị oghere ha.
-  A naghị atụfu ihe ọ bụla kpamkpam, ma a pụghị iru band `light`
-  site na ntọala ndabara ndị e tinyere (`light` hà nhata `verbatim`).
+Onye na-eweta dakọtara prefix cache site na ọdịnaya, ọ bụghị site na ebe nkwụsịtụ na-anọdụ — mana ebe nkwụsịtụ na-ekpebi prefix nke echekwara** ma ọlị** . Mgbe onye ahịa na-ebugharị ebe nkwụsị ya n'oge ọ bụla ( koodu Claude na-egosi ozi nke abụọ na nke ikpeazụ), mgbanwe nke na-eme omume dị iche iche na ngọngọ akara na-emepụta ahụ nke ozi mbụ na-agbanwe ka akara ngosi na-aga n'ihu. Onye na-eweta ya na-adakọ naanị ruo ebe nkwụsị ikpeazụ nke ka na-adakọ — na-emekarị usoro ahụ na-akpali — ma na-akwụghachi ụgwọ ihe niile ma emechaa ya.
 
-#### Ọmụmaatụ koodu
+Ya mere mkpakọ ga-anọrịrị a** ọrụ dị ọcha nke ọdịnaya** : `cache_control` bụ metadata nke a na-ebufe site na emetụghị aka, ọ dịghị ihe kpatara ịwụpụ ngọngọ. Iwu ahụ na-ejikọ igwe igwe ozi ọ bụla; `session-dedup` (ọdịnaya ezipụlarị nnọkọ a), `read-lifecycle` (naanị mgbe emechara read/write metụrụ otu ụzọ ahụ aka) na ịka nká na-aga n'ihu (ntụgharị anya) abụghị ọrụ nke ozi ahụ naanị, nke mere ids ndị ahụ ji nọrọ n'èzí deterministic memo whitelist (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` na-echikota `tool_result` akara dị ka nke na-enweghị akara maka nke a (regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), na mpaghara ndụ (`liveZone.ts`) na-akwado otu iwu ahụ n'otu ọkwa elu site na ijikwa prefix oyi kpọnwụrụ, byte-stable na machie naanị akara arịrịọ ugbu a.
+
+### Ịka nká na-aga n'ihu
+
+Mkparịta ụka ogologo na-achịkọta ọtụtụ ntụgharị ozi, mana ntụgharị ndị okenye na-adịchaghị mkpa. Modul `progressiveAging.ts`** na-eweda ozi site n'ebe dị anya** (anya tụrụ site na njedebe nke mkparịta ụka). Site na ndabara mbupu (`verbatim: 2, light: 2, moderate: 3`):
+
+- **Ntụgharị 2 ikpeazụ (anya ≤ 2)** : Anọgidere n'okwu ọnụ
+- **Anya 3** : Caveman mkpakọ (mwepụ ihe ndozi)
+- **Anya 4 +** : Achịkọta ozi enyemaka; ozi onye ọrụ belatara n'ahịrị mbụ ha, nke etinyere na mkpụrụedemede 120; ọrụ ndị ọzọ emetụghị aka. A na-edobe mkpagharị sistemụ, ozi emegorolarị yana ozi onye ọrụ kacha ọhụrụ na-edobe ọnụ mgbe niile n'agbanyeghị ebe dị anya. Ọ dịghị ihe ọ bụla a kwụsịrị kpamkpam, na `light` band enweghị ike iru ya na ndabara mbupu (`light` nhata `verbatim`).
+
+#### Ihe atụ koodu
 
 ```ts
 import { applyAging } from "@omniroute/open-sse/services/compression/progressiveAging";
@@ -396,66 +381,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... Ntugharị 50 ọzọ ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // ntugharị 3 ikpeazụ: otu ha dị
-  light: 8, // oghere <= 8: mkpakọ dị mfe
-  moderate: 20, // oghere <= 20: mkpakọ ụdị onye-ọgba
-  fullSummary: 5, // ụdị ahụ chọrọ ya, mana koodu banding anaghị agụ ya
-  // oghere > 20: achịkọtara (onye enyemaka) / edobere ahịrị mbụ (onye ọrụ)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = ọnụọgụ token echekwara
+// saved = number of tokens saved
 ```
 
-#### Mgbe a ga-eji ya
+#### Mgbe iji
 
-A na-agbanye ime ka ozi ochie kara aka nwayọọ nwayọọ **mgbe niile** maka ọnọdụ `aggressive` — ọ bụ nzọụkwụ 2 nke
-`compressAggressive()`. Ọnọdụ Ultra anaghị eme ya. Ọ na-arụ ọrụ nke ọma karịsịa maka:
+Ịka nká na-aga n'ihu bụ** mgbe niile na** maka `aggressive` mode — ọ bụ nzọụkwụ 2 nke `compressAggressive()`. Ultra mode anaghị arụ ọrụ ya. Ọ dị irè karịsịa maka:
 
-- Oge ide koodu na-aga ogologo oge
-- Mkparịta ụka na-ewe ọtụtụ ụbọchị
-- Usoro ọrụ agent nwere ọtụtụ ọkpụkpọ ngwaọrụ
+- Oge ntinye koodu na-adịte aka
+- Mkparịta ụka ọtụtụ ụbọchị
+- Agentdị workflows nwere ọtụtụ oku ngwaọrụ
 
-### Ọnọdụ Mmepụta Ụdị Onye-Ọgba
+### Ụdị mmepụta Caveman
 
-Ọnọdụ mmepụta ụdị onye-ọgba na-agbakwunye **ntụziaka system prompt** nke na-arịọ model ahụ n'onwe ya ka o nye
-mmepụta dị nkenke — ọkwa `lite` na-arịọ azịza dị nkenke nke na-edobe ahịrịokwu zuru ezu, `full`
-na-arịọ ya ka ọ "zaghachi nkenke dịka onye-ọgba maara ihe", ma `ultra` na-arịọ mmepụta ụdị telegram;
-ntụziaka na-arịọ naanị, ha enweghị ike ikwe nkwa ya. Arịrịọ na-enweta ha site na
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` na-ebu ụzọ jiri shim ndakọrịta ochie
-(`resolveOutputStyleSelection()` dị na
-`open-sse/services/compression/outputStyles/backCompat.ts`) dozie nhọrọ ahụ, nke, mgbe `outputStyles`
-tọgbọ chakoo, na-atụgharị `cavemanOutputMode` agbanyere gaa na ụdị mmepụta `terse-prose` n'ọkwa
-`cavemanOutputMode.intensity` (lee Ndakọrịta ochie n'okpuru); a na-eji nhọrọ `outputStyles`
-na-adịghị tọgbọ chakoo otu ọ dị, mgbe ahụ `cavemanOutputMode.enabled` na `intensity` anaghịzi
-emetụta ihe ọ bụla, ebe toggle `autoClarity` ya ka na-arụ ọrụ. `outputMode.ts` nwere ederede
-ntụziaka (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), ngafe ọdịnaya, na enyemaka nhazi ọnọdụ nke ntinye ahụ
-na-eji; injector `applyCavemanOutputMode()` nke ya enweghị onye na-akpọ ya na production.
+Ụdị mmepụta Caveman na-agbakwụnye** usoro ozugbo ntuziaka** nke na-ajụ ihe nlereanya n'onwe ya maka mmepụta terse — ọkwa `lite` na-ajụ azịza nkenke nke na-edobe ahịrịokwu zuru oke, `full` na-ajụ ya ka ọ "zaghachi terse dị ka smart caveman", `ultra` na-ajụ maka mmepụta telegraph; ntuziaka na-ajụ naanị, ha enweghị ike ikwe ya. Arịrịọ na-enweta ha site na `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` buru ụzọ dozie nhọrọ ahụ na azụ-compat shim (`resolveOutputStyleSelection()` na `open-sse/services/compression/outputStyles/backCompat.ts`), nke, mgbe `outputStyles` bụ ihe efu, maapụ `cavemanOutputMode` enyere aka na ụdị mmepụta `terse-prose` na `cavemanOutputMode.intensity` (lee Back-compat n'okpuru); a na-eji nhọrọ `outputStyles` na-adịghị efu eme ihe dị ka ọ dị, ma `cavemanOutputMode.enabled` na `intensity` enweghị mmetụta, ebe ngbanwe `autoClarity` ya ka na-emetụta. `outputMode.ts` na-ejide ederede ntụziaka (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), ngafe ọdịnaya yana onye inyeaka ntinye nke injection na-eji; injector `applyCavemanOutputMode()` nke ya enweghị onye na-akpọ mmepụta.
 
-#### Otu o si arụ ọrụ
+#### Ka o si arụ ọrụ
 
-Ọnọdụ a anaghị akpakọ input. Ọ na-agbakwunye ngọngọ ntụziaka na system prompt
-(lee Otu ntinye si arụ ọrụ n'okpuru), ma ọnọdụ mkpakọ input ọ bụla ahọpụtara maka arịrịọ ahụ
-ka na-arụ ọrụ emesịa, n'ahụ ozi nke nwere ngọngọ ahụ ugbu a. Tupu nkebi oke
-nke ọkwa ọ bụla ji mechie, ọkwa Bekee `full` na-ekwu:
+Nke a mode anaghị mpikota onu ntinye. Ọ na-agbakwụnye ngọngọ ntụziaka na ngwa ngwa usoro (lee otú injection si arụ ọrụ n'okpuru ebe a), na ọnọdụ ntinye ntinye ọ bụla ahọpụtara maka arịrịọ ahụ ka na-aga n'ihu, n'ahụ nke na-ebu ngọngọ ugbu a. N'ihu nkebiokwu oke oke nke ọkwa ọ bụla na-ejedebe, ọkwa `full` Bekee gụrụ:
 
-> "Zaghachi nkenke dịka onye-ọgba maara ihe. Wepụ articles (a/an/the), okwu mmeju (just/really/basically/actually/simply), ekele nkwanye ùgwù, na okwu na-egosi enweghị nkwenye. Iberibe ahịrịokwu dị mma. Jiri otuokwu dị mkpụmkpụ (big kama extensive, fix kama implement). Debe isi ihe teknụzụ niile, koodu, njehie, URL, na identifier kpọmkwem."
+> "Na-aza terse dị ka smart caveman. Drop articles (a/an/the), filler (just/really/basically/actually/simply), pleasantries, hedging. Mpekere OK. Short synonyms (nnukwu adịghị obosara, idozi adịghị emejuputa). Debe niile teknuzu umi, koodu, njehie, URLs, identifiers kpọmkwem. "
 
-Nke a na-arụ ọrụ nke ọma karịsịa maka:
+Nke a na-arụ ọrụ nke ọma maka:
 
-- Mmepụta koodu (mmepụta ka nkenke = token ole na ole)
-- Ajụjụ na azịza ngwa ngwa (enweghị mkpa nkọwa sara mbara)
-- Nhazi ọtụtụ ihe n'otu oge (mee ka throughput kacha elu)
+- Ọgbọ koodu (mpụta terser = ole na ole token)
+- Q&A ngwa ngwa (ọ dịghị mkpa maka nkọwa sara mbara)
+- Nhazi ogbe (bulie oke ntinye)
 
-#### Mgbe a ga-eji ya
+#### Mgbe iji
 
-Ọnọdụ mmepụta ụdị onye-ọgba bụ **ihe a na-ahọrọ ịgbanye**. Mgbe mkpakọ dị (`enabled: true`, toggle isi
-dị na ibe Compression Settings), gbanye ya site na `cavemanOutputMode.enabled`; `intensity`
-na-ahọrọ `lite`, `full` ma ọ bụ `ultra`:
+Ụdị mmepụta Caveman bụ** Nwepu** . Na mkpakọ na (`enabled: true`, nna ukwu na-atụgharị na ibe Ntọala mkpakọ), gbanye ya na `cavemanOutputMode.enabled`; `intensity` na-ahọrọ `lite`, `full` ma ọ bụ `ultra`:
 
 ```json
 {
@@ -467,92 +433,46 @@ na-ahọrọ `lite`, `full` ma ọ bụ `ultra`:
 }
 ```
 
-Toggle **Output Mode** nke ngwakọta mkpakọ (`outputMode`, ebe ọkwa dị na `outputModeIntensity`)
-na-edobe otu switch ahụ maka arịrịọ ngwakọta ahụ metụtara, ngwaọrụ MCP
-`omniroute_set_compression_engine` na-edekwa ya site na argument boolean `outputMode`
-ya. Nhọrọ `outputStyles` na-adịghị tọgbọ chakoo na-ebute ụzọ karịa switch a. Na
-dashboard, ịgbanye ụdị mmepụta **Terse prose** na-etinye otu ngọngọ ahụ (lee Output
-Styles n'okpuru).
+Ngwakọta mkpakọ** Ụdị mmepụta** toggle (`outputMode`, larịị na `outputModeIntensity`) na-edobe otu mgba ọkụ maka arịrịọ ndị combo metụtara, na `omniroute_set_compression_engine` MCP ngwá ọrụ na-ede ya site na arụmụka boolean `outputMode` ya. Nhọrọ `outputStyles` na-adịghị efu na-ebute ụzọ karịa mgba ọkụ a. Na dashboard, na-enyere aka** Akwụkwọ akụkọ** Ụdị mmepụta na-agbanye otu ngọngọ (lee Ụdị mmepụta n'okpuru).
 
-### Ụdị Mmepụta (katalọgụ)
+### Ụdị mmepụta (katalọgụ)
 
-Ọnọdụ mmepụta ụdị onye-ọgba dị n'elu bụ **ụzọ ochie nwere naanị otu style**. Phase 4 mere ka ọ
-ghọọ katalọgụ nke ụdị mmepụta enwere ike ijikọta: `OUTPUT_STYLE_CATALOG` dị na
-`open-sse/services/compression/outputStyles/catalog.ts`. Style ọ bụla bụ ntụziaka system-prompt
-nke na-arịọ model ahụ n'onwe ya ka o nye mmepụta dị ọnụ ala karịa; enwere ike ịgbanye ọtụtụ style
-ọnụ, a na-etinyekwa ha n'usoro katalọgụ.
+Ụdị mmepụta Caveman dị n'elu bụ** ụzọ otu ụdị nke ketara** . Nkeji 4 chịkọtara ya n'ime katalọgụ nke ụdị mmepụta enwere ike ịmekọrịta: `OUTPUT_STYLE_CATALOG` na `open-sse/services/compression/outputStyles/catalog.ts`. Ụdị ọ bụla bụ ntụziaka ngwa ngwa nke na-ajụ ihe nlereanya n'onwe ya maka mmepụta dị ọnụ ala; Enwere ike ịmekọrịta ụdị ọnụ ma tinye ya n'usoro katalọgụ.
 
-| Ụdị                                              | `id`          | Ihe ọ na-eme                                                                                                                                                                                                                         | Asụsụ ntuziaka                                |
-| ------------------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| Nkọwa dị nkenke                                  | `terse-prose` | Wepụ okwu mmeju/edemede/nkwupụta na-enweghị nkwenye; debe isi teknụzụ ka ọ bụrụ kpọmkwem. Otu ederede ahụ dị ka ọnọdụ mmepụta caveman ochie (e zoro aka na ya, edeghị ya ọzọ).                                                       | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Koodu pere mpe                                   | `less-code`   | Usoro YAGNI: mgbanwe kacha nta na-arụ ọrụ, enweghị abstractions a na-arịọghị.                                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Ponytail (onye nrụpụta sọftụwia ukwu dị umengwụ) | `ponytail`    | "Koodu kacha mma bụ koodu a na-edeghị": iji ihe dị adị ọzọ > idegharị, isi ihe kpatara nsogbu > mgbaàmà, diff kacha mkpụmkpụ na-arụ ọrụ.                                                                                             | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Enwere m ADHD (omume mbụ)                        | `i-have-adhd` | Omume mbụ (iwu/ụzọ/snippet tupu nkọwa), usoro nwere nọmba ma nwee oke, OTU nzọụkwụ doro anya na-esote, enweghị okwu mmeghe/nchịkọta/okwu mmechi. E si na [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT) hazie ya. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| CJK dị nkenke (文言)                             | `terse-cjk`   | Azịza `full`/`ultra` n'Asụsụ Chaịna Oge Ochie (文言); `lite` na-arịọ naanị azịza dị mkpirikpi na-enweghị okwu ọrụ, ekele ma ọ bụ ịchọ mma.                                                                                           | zh (locale na-achịkwa, lee n'okpuru)          |
+| Ụdị                                     | `id`            | Ihe ọ na-eme                                                                                                                                                                                                                                                    | Asụsụ ntụziaka                                |
+| --------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Akwụkwọ akụkọ                           | `terse-prose`   | Wepu filler/articles/hedging; na-teknuzu umi kpọmkwem. Otu ederede dị ka ụdị mmepụta ọgba ọgba tum tum (atụnyere aka, ọ bụghịkwa edegharị).                                                                                                                     | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Obere koodu                             | `less-code`     | YAGNI ubube: kacha nta na-arụ ọrụ mgbanwe, enweghị abstractions achọghị.                                                                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (ndị umengwụ agadi dev)        | `ponytail`      | "koodu kachasị mma bụ koodu edeghị ede": megharịa > rewrite, mgbọrọgwụ kpatara > akara, kacha dị mkpụmkpụ na-arụ ọrụ dị iche.                                                                                                                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Enwere ADHD (omume-mbụ)                 | `i-have-adhd`   | Omume mbụ (command/path/snippet tupu prose), nzọụkwụ nwere oke ọnụ, ONE ihe nzọụkwụ ọzọ, enweghị preamble/recap/closers. emetere na [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI nyo                         | `antislop-ui`   | Usoro ọ bụla a na-ahụ anya ga-agafe ule ebumnuche (ndị isi, njirimara, ịgụ ihe); enweghị ndabara gradients/glass/glow, palette mkpuchi, enweghị nhazi ndebiri. Ụdị antislop abụọ a na-agbakwunye oke njikwa enweghị-anwụ anwụ / enweghị arụpụtara-oke nkwupụta. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Mpempe akwụkwọ Antislop na nzacha mmadụ | `antislop-copy` | Mpempe akwụkwọ akọwapụtara (enweghị em dash, jeneriki CTAs, buzzwords, chatbot closers, chepụtara eziokwu) gbakwunyere iwu ndị mmadụ: ọdịiche WCAG AA, anya a na-ahụ anya, iru ahụigodo, steeti empty/loading/error, mgbagharị ekwentị.                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Terse CJK (文言)                        | `terse-cjk`     | azịza `full`/`ultra` n'asụsụ Chinese oge gboo (文言); `lite` na-arịọ naanị maka azịza dị nkenke na-enweghị okwu ọrụ, ihe ụtọ ma ọ bụ ihe ịchọ mma.                                                                                                              | zh (mpaghara-gated, lee n'okpuru)             |
 
-Ụdị ọ bụla nwere ọkwa ike atọ — `lite`, `full`, `ultra` — ma ọkwa ọ bụla
-na-ejedebe na nkebi oke a na-ekekọrịta (`SHARED_BOUNDARIES` n'ime `outputMode.ts`), nke
-na-edobe ngọngọ koodu, ụzọ faịlụ, iwu, njehie na URL ka ha bụrụ kpọmkwem. Ederede ọkwa
-`terse-prose` na `terse-cjk` na-agbakwụnyekwa identifiers na ndepụta ahụ.
+Ụdị ọ bụla na-ebufe ọkwa atọ ike — `lite`, `full`, `ultra` — na ọkwa ọ bụla na-ejedebe na njedebe nkekọrịta oke (`SHARED_BOUNDARIES` na `outputMode.ts`), nke na-echekwa koodu ngọngọ, ụzọ faịlụ, iwu, njehie na URLs kpọmkwem. Ederede ọkwa `terse-prose` na `terse-cjk` na-agbakwunye ihe nchọpụta na ndepụta ahụ.
 
-A na-amachi `terse-cjk` na locale `zh` n'ebe abụọ. Peeji Compression Settings na-egosi
-ahịrị ya naanị mgbe asụsụ UI dashboard bụ Chaịna (`zh-CN` ma ọ bụ `zh-TW`), ma
-`applyOutputStyles()` na-etinye ya naanị mgbe asụsụ e kpebiri maka arịrịọ ahụ (lee Nhọrọ
-asụsụ n'okpuru) bụ `zh`. Izo ahịrị ahụ anaghị ehichapụ nhọrọ `terse-cjk` echekwara:
-API ntọala na-anabata id ụdị ọ bụla, ma ichekwa ụdị ndị ọzọ na peeji ahụ na-ahapụ ya. Mgbe
-arịrịọ na-eme, nyocha asụsụ nke `applyOutputStyles()` bụ naanị mgbochi locale.
+`terse-cjk` bụ mpaghara-gated ruo `zh` n'ebe abụọ. Ibe ntọala mkpakọ na-edepụta ahịrị ya naanị mgbe asụsụ UI dashboard bụ Chinese (`zh-CN` ma ọ bụ `zh-TW`), na `applyOutputStyles()` na-agbanye ya naanị mgbe asụsụ edoziziri arịrịọ (lee nhọrọ asụsụ n'okpuru) bụ `zh`. Izochi ahịrị anaghị ekpochapụ nhọrọ `terse-cjk` echekwara: ntọala API na-anabata id ụdị ọ bụla, yana ichekwa ụdị ndị ọzọ na ibe ahụ na-edobe ya. N'oge arịrịọ, nlele asụsụ `applyOutputStyles()` bụ naanị ọnụ ụzọ mpaghara.
 
-#### Otu ntinye si arụ ọrụ
+#### Kedu ka injection si arụ ọrụ
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) na-enyocha
-nhọrọ ahụ megide katalọgụ (a na-ewepụ id ndị a na-amaghị na ụdị ndị locale ha adabaghị,
-ọ bụghị njehie ma ọlị; nhọrọ nke na-enweghị ụdị ọ bụla mgbe e kpebisiri ya na-ahapụ body
-agbanweghị, a gafere ya dịka `no_styles`), na-ejikọta ntuziaka ahọpụtara dịka usoro
-katalọgụ si dị,
-na-agbakwụnye nkebi oke ahụ **otu ugboro** (tinyere nkebi nchekwa, `SAFETY_BOUNDARIES` ma ọ bụ
-ntụgharị ya, mgbe ahọpụtara `less-code` ma ọ bụ `ponytail`), ma jiri otu akara idempotency
-(`[OmniRoute Output Styles]`) malite ngọngọ ahụ, ya mere itinye ya ọzọ anaghị eme ihe ọ bụla. Mgbe
-asụsụ e kpebiri (lee Nhọrọ asụsụ n'okpuru) nwere ntụgharị, a na-etinye ntuziaka nke asụsụ
-mpaghara ahụ kama nke Bekee.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) na-edozi nhọrọ ahụ megide katalọgụ (ids amaghi ama na ụdị ndị na-emegiderịta onwe ya na-adaba, ọ dịghị mgbe ọ bụla njehie; nhọrọ nke na-ekpebi na ọ dịghị ụdị na-ahapụ ahụ adịghị agbanwe agbanwe, wụsara dị ka `no_styles`), na-ejikọta ntụziaka ndị ahọpụtara n'usoro katalọgụ, na-etinye aka na njedebe oke.** otu ugboro** (gbakwunyere nkebi nchekwa, `SAFETY_BOUNDARIES` ma ọ bụ ntụgharị ya, mgbe ahọpụtara `less-code` ma ọ bụ `ponytail` ), wee malite ngọngọ ahụ site na otu akara idempotency (`[OmniRoute Output Styles]`), ya mere itinyegharị ya bụ enweghị-op. Mgbe asụsụ edoziziri (lee nhọrọ Asụsụ dị n'okpuru) nwere ntụgharị asụsụ, a na-agbanye nkuzi mpaghara kama ịbụ Bekee.
 
-N'elu body nwere array `messages` na-adịghị efu, nyocha idempotency na-eme tupu
-ngafe ọdịnaya: mgbe akara `[OmniRoute Output Styles]` adịlarị n'ọkwa elu
-`system` field (string ma ọ bụ content-block array) ma ọ bụ n'ime ozi system nwere
-ọdịnaya string, a na-ahapụ body agbanweghị dịka `already_applied`, a naghịkwa eme nyocha keyword.
-Ma ọ bụghị ya, ngafe ọdịnaya (`shouldBypassCavemanOutputMode()` n'ime
-`open-sse/services/compression/outputMode.ts`) na-enyocha ederede ozi atọ ikpeazụ,
-n'agbanyeghị role ha, ma na-awụfe ụdị ndị ahụ maka turn ahụ dum mgbe ederede ahụ
-dabara na keyword nchekwa, omume a na-apụghị ịlaghachi azụ, ma ọ bụ arịrịọ nkọwa ya, ma ọ bụ
-usoro usoro ya dị mkpa: `first`, `then`, `after that`, `before`, `rollback` ma ọ bụ
-`backup` nke `delete`, `drop`, `migrate`, `deploy` ma ọ bụ `release` na-esochi n'ime
-mkpụrụedemede 240. Ngafe ahụ na-arụ ọrụ mgbe mgba ọkụ **Auto-Clarity Bypass**
-(`cavemanOutputMode.autoClarity`, nke dị na ndabara) dị ọkụ; imenyụ mgba ọkụ ahụ na-awụfe
-nnyocha keyword.
+Nyocha idempotency na-aga tupu ngafe ọdịnaya. Ọ bụrụ na akara `[OmniRoute Output Styles]` egosilarị n'ọkwa `system` dị n'elu, ozi sistemu nwere ọdịnaya eriri, ma ọ bụ mpaghara azịza `instructions` maka usoro arịrịọ kwekọrọ, ahụ agaghị agbanwe dịka `already_applied`. Nke** Gafefe doro anya na akpaaka** toggle (`cavemanOutputMode.autoClarity`, na ndabara) na-enyocha ederede onye ọrụ maka nchekwa, omume agaghị agbanwe agbanwe, nkọwa ma ọ bụ mkpụrụokwu ndị nwere mmetụta. Ọ na-amafe nzaghachi ndị enyemaka, mmepụta ngwá ọrụ, yana njide akụkụ `<system-reminder>` n'ime ederede onye ọrụ. Ederede ncheta mbụ ka na-eru ụdị ahụ. Site na ndabara, ederede mmadụ kacha ọhụrụ na-ekpebi oge ọ bụla. Na `cavemanOutputMode.cacheStableDecision` agbanyụrụ (gbanyụọ na ndabara; tọọ ya site na `PUT /api/settings/compression`), arịrịọ nke ebumnuche ya na-akwado caching ngwa ngwa ma ọ bụ nke na-ebu akara cache na-eme ka ngwa ngwa mmadụ nke mbụ guzobe nhọrọ maka mkparịta ụka ahụ. Ederede ma emechaa dowe otu prefix sistemu yana oke nchekwa nke ụdị ahụ dị. Ịgbanyụ onwe-doro anya na-amapụ nlele isiokwu. Arịrịọ na-ebu usoro mgbasa ozi ka na-awụli ụdị ịgba ọgwụ mgbochi iji chekwaa ntọala multimodal.
 
-Mgbe ngafe ahụ kwere ka turn ahụ gafee, `placeSystemInstruction()` (otu faịlụ ahụ), nke
-na-adịghị emepụta `messages[0]` ọhụrụ ma ọlị, na-etinye ngọngọ ahụ n'ebe mbụ ọ hụrụ n'ime ndị a:
+Mgbe ngafe ahụ na-ahapụ ntụgharị na ozi site na ya, `placeSystemInstruction()` na-eji ọnọdụ dabara adaba nke mbụ:
 
-1. Ozi system dị n'isi nke nwere ọdịnaya string: a na-agbakwụnye ngọngọ ahụ mgbe ederede ya gasịrị.
-2. `system` field dị n'ọkwa elu: a na-agbakwụnye ngọngọ ahụ mgbe ederede string gasịrị, ma ọ bụ
-   tinye ya dịka ngọngọ ederede ọhụrụ n'ime content-block array.
-3. Ozi system mbụ na-esote nke nwere ọdịnaya string: a na-agbakwụnye ngọngọ ahụ mgbe
-   ederede ya gasịrị.
-4. Ọ dịghị nke dị n'elu: ngọngọ ahụ na-abanye n'ime ozi system ọhụrụ na njedebe `messages`.
+1. Ozi usoro na-eduga na ọdịnaya eriri: a na-agbakwunye ngọngọ ahụ mgbe ederede ya gasịrị.
+2. Ogige `system` dị elu: a na-agbakwunye ngọngọ ahụ mgbe ederede nke eriri, ma ọ bụ gbakwunyere dị ka ngọngọ ederede ọhụrụ na nhazi ihe mgbochi ọdịnaya.
+3. Ozi sistemụ izizi nke nwere ọdịnaya eriri: a na-agbakwunye ngọngọ mgbe ederede ya gasịrị.
+4. Arịrịọ ozi Claude nwere ike ịchekwa na-enweghị ngwa ngwa sistemụ, yana `cacheStableDecision` nyeere ya aka: ubi `system` ọkwa ọhụrụ na-edobe ngọngọ na prefix.
+5. Arịrịọ mmecha nkata nke nwere ike ịchekwa na-enweghị ngwa ngwa sistemụ, na-enyere aka `cacheStableDecision` : ozi sistemụ na-eduga na-edobe ngọngọ ahụ n'otu ọnọdụ ahụ.
+6. Ma ọ bụghị ya, tinye ozi sistemụ na-eso ụzọ. ntụgharị asụsụ Claude na-ejikwa ya dịka usoro ntụgharị usoro ụzọ si dị.
 
-N'elu body na-enweghị array `messages` (ma ọ bụ nke nwere nke efu), enweghị ngafe ọdịnaya na-eme,
-a naghịkwa ele `system` field dị n'ọkwa elu anya. A na-agbakwụnye ngọngọ ahụ mgbe ederede
-string `instructions` field gasịrị, belụsọ ma field ahụ enwelarị akara
-`[OmniRoute Output Styles]`; n'ọnọdụ ahụ, a na-ahapụ body agbanweghị dịka
-`already_applied`. Mgbe body enweghị string `instructions` field mana o nwere `input`
-(string ma ọ bụ array), ngọngọ ahụ na-aghọ `instructions`, na-anọchi uru ọ bụla na-abụghị string
-field ahụ nwere. A na-ahapụ body na-enweghị string `instructions` field ma ọ bụ `input` nke bụ
-string ma ọ bụ array agbanweghị, a na-awụfekwa ya dịka `no_messages`.
+Maka otu nzaghachi, Auto-Clarity na-enyocha eriri `input` ma ọ bụ onye ọrụ mmadụ tụgharịrị n'usoro `input`. A na-agbakwunye ngọngọ ahụ na eriri `instructions`, ma ọ bụ bụrụ `instructions` ma ọ bụrụ na ahụ na-ebu `input` ma enweghị eriri `instructions`. Ahụ na-enweghị eriri `instructions` ubi ma ọ bụ eriri ma ọ bụ n'usoro `input` na-ahapụ agbanweghi agbanwe wee mafee dị ka `no_messages`.
 
-#### Otu esi eme ka ọ rụọ ọrụ
+#### Otu esi eme ya
 
-Na dashboard: **Ọnọdụ Mkpakọ → Ntọala Mkpakọ**
-(`/dashboard/context/settings`), na ngalaba Ụdị mmepụta: e nwere otu ahịrị maka ụdị ọ bụla, nke nwere mgba ọkụ ịgbanye/ịgbanyụ na ihe nhọpụta ọkwa. A na-etinye ụdị ndị ahụ mgbe mkpakọ n’onwe ya gbanyere (mgba ọkụ ukwu nke ibe ahụ, `enabled`). Mgba ọkụ **Auto-Clarity Bypass** dị na ibe **Caveman**
-(`/dashboard/context/caveman`), n’ime kaadị **Ụdị Mmepụta** ya. N’usoro mmemme, nhazi mkpakọ na-echekwa nhọrọ ahụ dị ka:
+Na dashboard:** → mkpakọ ọnọdụ** (`/dashboard/context/settings`), ngalaba ụdị mmepụta: otu ahịrị n'ụdị ọ bụla nwere ngbanwe on/off na onye na-ahọrọ ọkwa. Ụdị ịgbanye mgbe mkpakọ n'onwe ya dị (ntụgharị isi nke ibe ahụ, `enabled`). Nke** Gafefe doro anya na akpaaka** toggle dị na** onye caveman** ibe (`/dashboard/context/caveman`), na ya** Ụdị mmepụta** kaadị. Na mmemme, nhazi mkpakọ na-aga n'ihu na nhọrọ dị ka:
 
 ```json
 {
@@ -563,134 +483,50 @@ Na dashboard: **Ọnọdụ Mkpakọ → Ntọala Mkpakọ**
 }
 ```
 
-Ndakọrịta azụ: mgbe `outputStyles` tọgbọ chakoo, ntọala ochie `cavemanOutputMode.enabled`
-na-adaba na `terse-prose` n’ogo `cavemanOutputMode.intensity`. Mgbe ahụ, blọk ahụ na-amalite
-site na akara `[OmniRoute Output Styles]`, ebe injector ochie `applyCavemanOutputMode()`
-na-etinye `[OmniRoute Caveman Output Mode]`. N’okpuru akara ahụ, ederede ahụ kwekọrọ na
-ntinye ochie n’asụsụ en, pt-BR, es, de, fr, it, ru, id na vi; na ja na zh, o nwere otu
-ohere mgbakwunye tupu nkebi gbasara oke. `terse-prose` nwere ntụgharị n’asụsụ pt-BR, es,
-de, fr, it, ru, zh, ja, id na vi, ya mere arịrịọ nke asụsụ e kpebiri bụ `hu` na-enweta
-ederede Bekee ebe injector ochie jiri nke Hungarian ya.
+Back-compat: mgbe `outputStyles` bụ ihe efu, ihe nketa `cavemanOutputMode.enabled` na-edobe maapụ na `terse-prose` na `cavemanOutputMode.intensity`. Ihe mgbochi ahụ ga-amalite na akara `[OmniRoute Output Styles]`, ebe ihe nketa `applyCavemanOutputMode()` injector dere `[OmniRoute Caveman Output Mode]`. N'okpuru akara ngosi ahụ, ederede dabara na ịgba ọgwụ ike na en, pt-BR, es, de, fr, it, ru, id na vi; na ja na zh ọ na-ebu otu oghere n'ihu nkebiokwu oke. `terse-prose` sụgharịrị n'asụsụ pt-BR, es, de, fr, it, ru, zh, ja, id na vi, yabụ arịrịọ nke asụsụ ya edoziri bụ `hu` na-enweta ederede Bekee ebe onye injector nketa jiri nke Hungarian ya.
 
-Nhọpụta asụsụ ụdị mmepụta (`resolveOutputStyleLanguage()` n’ime
-`outputStyles/apply.ts`): mgbe `languageConfig.enabled` gbanyere, `autoDetect` na-ewere
-ozi onye ọrụ kachasị ọhụrụ n’usoro `messages` nke arịrịọ ahụ nke nwere ederede (ọdịnaya
-string, ma ọ bụ `text` nke akụkụ ọdịnaya ya), wee jiri ihe nchọpụta nke injin Caveman
-(`detectCompressionLanguage()`) nyochaa ya. Ihe nchọpụta ahụ na-eweghachi `zh` maka
-ederede nwere mkpụrụedemede Han ma enweghị kana; ma ọ bụghị ya, ọ na-eweghachi nke ọ bụla
-n’ime `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` na `id` nke nwere ndakọrịta
-ntụaka kachasị ukwuu, ma weghachite `en` mgbe ọ nweghị nke dakọtara — ederede ọ na-enweghị
-ike ịkewa na-enweta Bekee, ọ bụghị `defaultLanguage` ma ọlị, a naghịkwa achọpụta `vi`
-ọ bụ ezie na ụdị ndị ahụ nwere ederede `vi`. Ahụ arịrịọ Responses API na-edobe ntụgharị
-okwu ya n’ime `input`, nke a naghị ewere dịka nlele, ya mere ọ na-enweta
-`defaultLanguage`, emesịa Bekee. Mgbe ozi onye ọrụ ọ bụla n’ime `messages` enweghị
-ederede, ma ọ bụ mgbe `autoDetect` gbanyụrụ, `defaultLanguage` na-emetụta, emesịa Bekee.
-Mgbe `languageConfig.enabled` gbanyụrụ, asụsụ ahụ bụ Bekee — belụsọ ma ngwakọta mkpakọ
-emetụta arịrịọ ahụ (ngwakọta e kenyere ngwakọta ntụgharị ụzọ nke arịrịọ ahụ, ma ọ bụ
-ngwakọta mkpakọ ndabara nke chatCore na-alaghachi na ya maka pipeline stacked arụnyere
-n’ime ya): itinye ngwakọta na-agbanye `languageConfig.enabled` maka arịrịọ ahụ ma debe
-`defaultLanguage` site na ngwugwu asụsụ nke ngwakọta ahụ (uru echekwara ma ọ bụrụ na ọ
-bụ otu n’ime ngwugwu ngwakọta ahụ; ma ọ bụghị ya, ngwugwu mbụ nke ngwakọta ahụ, nke
-ndabara ya bụ `en`), ebe `autoDetect` echekwara (nke ndabara ya bụ ịgbanye) ka
-na-emetụta. Injin ntinye Caveman na-ahọrọ asụsụ ngwugwu iwu ya n’ụzọ dị iche — n’otu
-akụkụ ederede ọ bụla, ma mgbe nchọpụta akpaaka gbanyụrụ, dabere na `enabledPacks`.
+Nhọrọ asụsụ ụdị mmepụta (`resolveOutputStyleLanguage()` na `outputStyles/apply.ts`): jiri `languageConfig.enabled` gbanye, `autoDetect` na-atụpụta ederede onye ọrụ site na `messages` ma ọ bụ nzaghachi `input` wee na-eme nchọpụta asụsụ engine Caveman (`detectCompressionLanguage()`). Ọ na-agụ ngwa ngwa onye na-ebu ederede kachasị ọhụrụ, ma ọ bụ nke mbụ na arịrịọ nwere ike ịchekwa mgbe `cavemanOutputMode.cacheStableDecision` dị. Ihe nchọta weghachiri `zh` maka ederede nwere mkpụrụedemede Han na enweghị kana; ma ọ bụghị ya, ọ na-eweghachi nke ọ bụla `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` na `id` nwere kacha hint egwuregwu, na `en` mgbe ọ dịghị nke dabara — ederede ọ na-enweghị ike nkewa na-enweta English, mgbe `defaultLanguage`, na `vi` adịghị achọpụta na ọ bụ ezie na ụdị ụgbọ mmiri `vi`. Mgbe arịrịọ ahụ enweghị ederede onye ọrụ, ma ọ bụ na-ewepụ `autoDetect`, `defaultLanguage` na-emetụta, wee bekee. Na `languageConfig.enabled` kwụsịrị, asụsụ a bụ English — ma ọ bụrụ na ngwakọta mkpakọ emetụtara arịrịọ ahụ (nchịkọta nke e kenyere na nhazi nke arịrịọ ahụ, ma ọ bụ nke ndabara combo chatCore na-adaghachi azụ maka pipeline arụnyere n'ime ya): itinye ngwakọta na-atụgharị `languageConfig.enabled` maka arịrịọ ahụ wee debe `defaultLanguage` site na nchịkọta asụsụ combo, ma ọ bụrụ na ọ bụ nke a zọpụtara (ọ bụrụ na ọ bụ ngwugwu nke nchịkọta asụsụ). ngwugwu mbụ combo, nke na-adabara na `en`), ebe `autoDetect` echekwara (na ndabara) ka na-emetụta. Igwe ntinye Caveman na-ahọrọ asụsụ iwu-mkpọ ya dị iche iche — kwa akụkụ ederede yana, na-achọpụta onwe ya, gated na `enabledPacks`.
 
-A na-akpọgide matriks ụdị × asụsụ site na
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: ụdị katalọgụ ọ bụla ga-enwerịrị
-ntinye n’ime `BASELINE_LANGUAGES` nke ule ahụ; ụdị a na-ejighị locale machibido ga-enwerịrị
-ntụgharị pt-BR (a gụpụrụ `terse-cjk` nke locale machibidoro na iwu a), belụsọ ma edepụtara
-ya n’ime `KNOWN_ENGLISH_ONLY`, nke nwere ike ịnwe naanị ụdị na-enweghị ntụgharị ọ bụla —
-ụdị edepụtara nke nwere ntụgharị ọ bụla ga-ada ule ahụ; ụdị ga-adakwa ule ahụ mgbe ọ
-tufuru asụsụ nke ntinye `BASELINE_LANGUAGES` ya depụtara. Iji tinye ụdị, lee
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Ụdị matrix asụsụ × a na-atụnye ya site na `tests/unit/compression/output-styles-i18n-matrix.test.ts`: ụdị katalọgụ ọ bụla chọrọ ntinye na `BASELINE_LANGUAGES` ule; ụdị nke na-abụghị mpaghara-gated ga-ebuga ntụgharị pt-BR (nke a ga-ewepụ `terse-cjk` locale-gated na iwu a) ọ gwụla ma edepụtara ya na `KNOWN_ENGLISH_ONLY`, nke nwere ike ijide naanị ụdị na-enweghị ntụgharị ọ bụla — ụdị edepụtara nke nwere ntụgharị ọ bụla dara ule ahụ; na ụdị na-ada ule mgbe ọ tụfuru asụsụ nke ndenye `BASELINE_LANGUAGES` ya depụtara. Iji tinye ụdị, hụ [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Mkpakọ Nsonaazụ Ngwaọrụ
+### Mkpakọ nsonaazụ akụrụngwa
 
-`compressToolResult()` n’ime `open-sse/services/compression/toolResultCompressor.ts`
-na-eji **usoro 5** akpakọ ederede nsonaazụ ngwa ọrụ. Ọ na-anwale ha n’usoro a, usoro mbụ
-gbanyere nke nyocha ya dabara na ọdịnaya ahụ ga-ekpebi nsonaazụ ya:
+`compressToolResult()` na `open-sse/services/compression/toolResultCompressor.ts` -ejiri chịkọba ederede nsonaazụ ngwaọrụ** 5 atụmatụ** . Ọ na-anwale ha n'usoro a, na atụmatụ enyere aka nke mbụ nke nlele ya dakọtara na ọdịnaya na-ekpebi nsonaazụ ya:
 
-1. **`fileContent`**: ọdịnaya nwere ahịrị 3 ma ọ bụ karịa ebe opekata mpe otu ahịrị, ma e wepụ
-   ndọbanye dị n'ihu, na-amalite na `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` ma ọ bụ `return ` (okwu isi ahụ tinyere oghere), ma ọ bụ na `if`,
-   `for` ma ọ bụ `while` nke `(` ma ọ bụ ` (` na-esochi, na-edowe ahịrị 20 mbụ na ahịrị 5 ikpeazụ ya, ebe
-   a na-etinye akara n'etiti e wepụrụ.
-2. **`grepSearch`**: ọdịnaya nwere opekata mpe otu ahịrị n'ụdị `<path>:<digits>:`,
-   ebe ederede dị tupu kọlụm mbụ na-enweghị oghere, na-edowe naanị ahịrị ndị ahụ, ruo
-   na 30 kacha, nke ọnụ ọgụgụ ndakọrịta ndị ọzọ na ndepụta faịlụ ndị dakọtara na-esochi;
-   a na-atụfu ahịrị ndị ọzọ niile. Otu ahịrị dị otú ahụ ezuola ịkpalite usoro a, ya mere
-   ahịrị ndekọ na-amalite na akara oge dịka `12:30:45` na-agụnyekwa.
-3. **`shellOutput`**: mmepụta nwere usoro ANSI CSI (`ESC[` nke ọnụọgụ ma ọ bụ
-   semicolon na mkpụrụedemede na-esochi, dịka na koodu agba) ma ọ bụ `$` nke oghere
-   na-esochi n'ebe ọ bụla n'ime ederede na-efunahụ usoro ndị ahụ (a na-edowe usoro mgbapụ ndị ọzọ, dịka `ESC[?25l` ma ọ bụ
-   usoro aha-window OSC) ma na-edowe ahịrị 50 ikpeazụ ya, ebe a na-achịkọta
-   ahịrị ndị na-emegharị n'usoro ka ha bụrụ otu. N'ihi na nyocha a na-eme tupu `json` na `errorMessage`,
-   mmepụta JSON ma ọ bụ njehie nwere `$` dị otú ahụ anaghị erute ha mgbe
-   `shellOutput` nọ n'ọrụ.
-4. **`json`**: a na-achịkọta ibu JSON karịrị mkpụrụedemede 2,000 nke na-amalite na `{` ma ọ bụ `[` (mgbe
-   oghere nhọrọ gasịrị) ma nwee ike ịtụgharị ya: array nwere ihe karịrị 7 na-edowe
-   ihe 5 mbụ na ihe 2 ikpeazụ ya na ngụkọta ọnụ ọgụgụ ya, ebe object na-edowe key 20
-   mbụ ya, a na-eji ihe njide `{…N keys}` dochie uru object ma ọ bụ array ọ bụla dị n'ime
-   (maka array, N bụ ogologo ya) yana akara `_remaining_<N>_keys` nke na-agụta key ndị
-   a tụfuru gafee 20 mbụ. A na-edegharị uru scalar n'ozuzu ya, ya mere object nwere key 20
-   ma ọ bụ ihe na-erughị ya nke na-enweghị uru dị n'ime ka a na-edobanyegharị naanị — nke e mere ka ọ dị mkpụmkpụ na-enweta mkpụrụedemede
-   ma na-anọgide na-agbanweghị.
-5. **`errorMessage`**: mmepụta nwere, n'ebe ọ bụla na n'ụdị mkpụrụedemede ukwu ma ọ bụ nta ọ bụla, `error:`,
-   `error ` (okwu ahụ nke oghere na-esochi, dịka na `no error found`), `[error]`,
-   `exception:`, `exception `, `[exception]` ma ọ bụ `traceback` na-edowe ahịrị mbụ ya,
-   ahịrị 10 na-esote na ahịrị 3 ikpeazụ, ebe akara `… [N frames elided] …` na-anọchi
-   ahịrị ndị dị n'etiti ha. Akara ahụ na-apụta naanị mgbe ihe karịrị ahịrị 13 soro ahịrị
-   mbụ, ya mere anaghị eme ka mmepụta njehie nwere ahịrị 14 ma ọ bụ ihe na-erughị ya dị mkpụmkpụ (na ahịrị 12 ma ọ bụ 13,
-   ahịrị 3 ikpeazụ na-emegharị ahịrị ndị e debelarị).
+1. **`fileContent`** : ọdịnaya nke 3 ma ọ bụ karịa ahịrị nke ma ọ dịkarịa ala otu ahịrị, na-eleghara eduga indentation, na-amalite na `import `, `export `, `function `, `class `, `const `, `let `, `var ` ma ọ bụ `return ` (okwu ahụ gbakwunyere oghere), ma ọ bụ na `if`, `for` ma ọ bụ `while` sochiri `(` ma ọ bụ ` (` 2, na-edobe nke ikpeazụ.
+2. **`grepSearch`** : ọdịnaya na ma ọ dịkarịa ala otu akara nke ụdị `<path>:<digits>:`, ebe ederede tupu colon mbụ enweghị oghere ọcha, na-edebe naanị ahịrị ndị ahụ, ma ọ dịkarịa ala 30, na-esote ọnụ ọgụgụ nke egwuregwu ọ bụla ọzọ na ndepụta nke faịlụ dakọtara; ahịrị ọ bụla ọzọ ka a tụfuru. Otu ahịrị dị otú ahụ ezuru iji kpalite atụmatụ ahụ, yabụ ahịrị log na-amalite na akara timestamp dị ka `12:30:45` nwekwara ọnụ.
+3. **`shellOutput`** : mmepụta nke nwere usoro ANSI CSI (`ESC[` wee digits ma ọ bụ semicolons wee akwụkwọ ozi, dịka na koodu agba) ma ọ bụ `$` na-esote oghere ọcha n'ebe ọ bụla n'ime ederede na-efunahụ usoro ndị ahụ (mgbanarị ndị ọzọ, dị ka `ESC[?25l` ma ọ bụ OSC windo aha usoro, ka edobere) ma na-edobe ahịrị 50 ikpeazụ ya, na-adabere na ya. N'ihi na nlele a na-agba tupu `json` na `errorMessage`, JSON ma ọ bụ njehie mmepụta nke nwere ụdị `$` adịghị eru ha mgbe `shellOutput` dị.
+4. **`json`** : ibu JSON karịrị mkpụrụedemede 2,000 na-amalite site na `{` ma ọ bụ `[` (mgbe nhọrọ ọcha) na parses na-achịkọta: ọtụtụ ihe karịrị 7 ihe na-edobe ihe mbụ 5 na nke ikpeazụ 2 na mkpokọta ya, ihe na-edobe igodo 20 mbụ ya, na-eji ihe ọ bụla akwụ ụgwọ ma ọ bụ ọnụ ahịa nhazi nke `{…N keys}` ya (maka n'ogologo ya). akara `_remaining_<N>_keys` na-agụta igodo tụdara 20 nke mbụ. A na-eṅomi ụkpụrụ Scalar n'ozuzu ya, yabụ ihe nwere igodo 20 ma ọ bụ ole na ole na-enweghị ụkpụrụ akwụghị ụgwọ ka a na-etinyekwa ya — naanị otu onye na-enweta mkpụrụedemede wee na-agbanwe agbanwe.
+5. **`errorMessage`** : mmepụta nke nwere, n'ebe ọ bụla na n'ime akwụkwọ ozi ọ bụla, `error:`, `error ` (okwu na-esote oghere, dịka na `no error found`), `[error]`, `exception:`, `exception `, `[exception]` ma ọ bụ `traceback` na-edobe ahịrị mbụ ya, ahịrị 10 na-esote na nke ikpeazụ 3, na akara `… [N frames elided] …` n'ọnọdụ nke ahịrị dị n'etiti ha. Ihe nrịbama a na-egosi naanị mgbe ihe karịrị ahịrị 13 na-esote ahịrị nke mbụ, yabụ, nsonaazụ njehie nke ahịrị 14 ma ọ bụ nke pere mpe adịghị mkpụmkpụ (na ahịrị 12 ma ọ bụ 13 nke ikpeazụ 3 megharịrị ahịrị edoberelarị).
 
-Mgbe otu usoro dakọtara, ọbụna nke na-echekwaghị ihe ọ bụla, anaghị
-anwale usoro ndị na-esote. Mgbe usoro dakọtara echekwaghị token e mere atụmatụ (ogologo ÷ 4, gbakọọ ya elu) —
-dịka ọmụmaatụ faịlụ yiri koodu nwere ahịrị 25 ma ọ bụ ihe na-erughị ya, ma ọ bụ array JSON karịrị mkpụrụedemede 2,000
-nwere ihe 7 ma ọ bụ ihe na-erughị ya — injin aggressive na-edowe nsonaazụ tool
-mbụ: ndị na-akpọ ya abụọ (`compressAggressive()` na `compressAnthropicToolResultBlock()`)
-na-edowe nke mbụ mgbe `saved` bụ 0 ma ọ bụ ihe na-erughị ya, ebe `compressToolResult()` n'onwe ya ka
-na-eweghachi mmepụta usoro ahụ. Nzọụkwụ nsonaazụ-tool abụghị mkpebi ikpeazụ:
-onye nchịkọta ndabere nke injin ahụ ka nwere ike ime ka ozi `tool` ma ọ bụ `function` karịrị
-mkpụrụedemede 8,192 (`maxTokensPerMessage`, 2,048, ugboro 4) dị mkpụmkpụ.
+Mgbe atụmatụ dabara adaba, ọbụlagodi nke na-echekwa ihe ọ bụla, a naghị anwale usoro ndị ọzọ. Mgbe atụmatụ dabara adaba na-echekwa enweghị atụmatụ atụmatụ (ogologo ÷ 4, agbakọta) — dịka ọmụmaatụ faịlụ yiri koodu nke ahịrị 25 ma ọ bụ obere, ma ọ bụ JSON n'usoro ihe karịrị mkpụrụedemede 2,000 nwere ihe 7 ma ọ bụ — ole na ole, injin ike na-edobe nsonaazụ ngwaọrụ mbụ: ma ndị na-akpọ oku (`compressAggressive()` na `compressAnthropicToolResultBlock()`) ka na-alaghachi `saved` n'onwe ya `compressToolResult()` mmepụta atụmatụ. Nzọụkwụ-nsonaazụ ngwá ọrụ abụghị okwu ikpeazụ: nchịkọta ọdịda nke engine ka nwere ike belata ozi `tool` ma ọ bụ `function` ogologo karịa mkpụrụedemede 8,192 (`maxTokensPerMessage`, 2,048, ugboro 4).
 
-#### Mgbe a ga-eji ya
+#### Mgbe iji
 
-Mkpakọ nsonaazụ tool bụ nzọụkwụ 1 nke injin aggressive (`compressAggressive()` dị na
-`open-sse/services/compression/aggressive.ts`), ya mere ọ na-arụ ọrụ na ọnọdụ Aggressive nakwa na
-nzọụkwụ `aggressive` nke usoro pipeline a kwakọtara. Ọ na-amịkọ `tool` na `function`
-ozi ndị yiri usoro OpenAI na ederede dị n'ime block `tool_result` nke Anthropic. Usoro ọ bụla nwere
-switch nke ya n'okpuru `aggressive.toolStrategies`, a na-agbanye ha niile na ndabara. Na dashboard,
-switch ndị ahụ dị na nlele **Advanced** nke ibe Caveman mgbe mkpakọ na-arụ ọrụ ma
-ọnọdụ ndabara bụ Aggressive.
+Mkpakọ nsonaazụ ngwaọrụ bụ nzọụkwụ 1 nke injin ike ike (`compressAggressive()` na `open-sse/services/compression/aggressive.ts`), yabụ ọ na-agba ọsọ na ọnọdụ ike na n'usoro `aggressive` nke pipeline. Ọ na-akpakọ OpenAI-ụdị `tool` na ozi `function` yana ederede n'ime Anthropic `tool_result` blocks. Atụmatụ ọ bụla nwere ngbanwe nke ya n'okpuru `aggressive.toolStrategies`, niile na ndabara. N'ime dashboard, mgba ọkụ ndị ahụ dị na ibe Caveman** Nke dị elu** lelee mgbe mkpakọ na-agbanye na ọnọdụ ndabara bụ ike ike.
 
-### Pipeline A Kwakọtara
+### Pipeline tokọrọ
 
-Ọnọdụ stacked na-eme ka **ọtụtụ injin rụọ ọrụ n'usoro** — ọ na-abụkarị RTK na-amalite
-(nchekwa 60-90% na mmepụta tool), mgbe ahụ Caveman na-arụ ọrụ na ederede fọdụrụ (~46% nchekwa
-ntinye). Mgbe e jikọtara ha, nke ahụ bụ **oke 78-95% nke ruru eru** (lee Upstream Savings Math
-n'elu): `1 - (1 - 0.60..0.90) × (1 - 0.46)` na-enye nkezi ≈89%.
+Ụdị ekpokọtara na-agba ọsọ** otutu engines n'usoro** — na-emekarị RTK mbụ (60-90% ego na mmepụta ngwá ọrụ), mgbe ahụ Caveman na ederede fọdụrụ (~ 46% ntinye ego). Edere ya, ya bụ** 78-95% nke tozuru oke** (lee Mgbakọ Mgbakọ Ego Mgbago n'elu): nkezi `1 - (1 - 0.60..0.90) × (1 - 0.46)` ≈ 89%.
 
-#### Otu o si arụ ọrụ
+#### Ka o si arụ ọrụ
 
 ```
-Ntinye (1000 token)
-  → RTK (nzacha maara command) → 200 token
-    → Caveman (iwepụ ihe mmeju) → 108 token
-  → Mmepụta (108 token, ~89% nchekwa)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
-#### Mgbe a ga-eji ya
+#### Mgbe iji
 
-Jiri ọnọdụ stacked maka:
+Jiri ọnọdụ ekpokọbara maka:
 
-- Usoro ọrụ ndị tool jupụtara na ha (agentic coding, nyocha)
-- Nhazi batch ebe ọnụ ahịa dị mkpa
-- Mgbe ịchọrọ nchekwa token kachasị elu
+- Ngwá ọrụ na-arụ ọrụ dị arọ (ntụgharị koodu, nyocha)
+- Nhazi ogbe na-erite uru
+- Mgbe ịchọrọ nchekwa ego kacha
 
-A na-ahazi pipeline stacked site na ntọala mkpakọ `stackedPipeline` zuru ụwa ọnụ,
-ma ọ bụ site na combo mkpakọ nwere aha e kenyere combo routing (lee
-Per-Combo Override n'elu) — ọ bụghị site na `modePack` nke auto-combo (field ahụ na-eme naanị
-mgbanwe arọ nke nhọrọ model auto-combo, na `stacked` abụghị aha pack ziri ezi).
+A na-ahazi pipeline nke agbakọtara site na ntọala `stackedPipeline` zuru ụwa ọnụ, ma ọ bụ site na ngwakọta mkpakọ akpọrọ aha na-ekenye na combo ntụgharị (lee Per-Combo Override n'elu) — ọ bụghị site na auto-combo `modePack` (ubi ahụ naanị re-weights auto-combo model nhọrọ, na `stacked` abụghị aha mkpọ dabara adaba).
 
 ---
 

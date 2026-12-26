@@ -1,10 +1,10 @@
 import { BaseGuardrail, type GuardrailContext, type GuardrailResult } from "./base";
+import { resolveInjectionMode, type InjectionMode } from "./injectionMode";
 import {
   buildInjectionScanText,
   extractMessageContents,
   sanitizeRequest,
 } from "@/shared/utils/inputSanitizer";
-import { getFeatureFlagOverride } from "@/lib/db/featureFlags";
 import { parseEnvBoolean } from "@/shared/utils/envBoolean";
 import {
   resolveBlockThreshold,
@@ -33,7 +33,7 @@ export interface PromptInjectionGuardrailOptions {
   customPatterns?: PatternLike[];
   enabled?: boolean;
   logger?: GuardrailContext["log"];
-  mode?: "block" | "warn" | "log";
+  mode?: InjectionMode;
   priority?: number;
 }
 
@@ -89,6 +89,36 @@ function normalizePatternEntry(entry: PatternLike, index: number) {
   };
 }
 
+function normalizeGuardPatterns(customPatterns: PatternLike[], logger: GuardrailContext["log"]) {
+  const patterns = DEFAULT_GUARD_PATTERNS.map(normalizePatternEntry).filter(Boolean);
+  let invalidPatternCount = 0;
+  let firstInvalidPatternIndex: number | undefined;
+
+  for (const [index, entry] of customPatterns.entries()) {
+    try {
+      const rule = normalizePatternEntry(entry, DEFAULT_GUARD_PATTERNS.length + index);
+      if (rule) patterns.push(rule);
+    } catch (error) {
+      if (!(error instanceof SyntaxError)) throw error;
+      invalidPatternCount++;
+      firstInvalidPatternIndex ??= index;
+    }
+  }
+
+  if (invalidPatternCount > 0) {
+    try {
+      emitGuardrailLog(logger, "warn", "Prompt injection guard ignored invalid custom patterns", {
+        invalidPatternCount,
+        firstInvalidPatternIndex,
+      });
+    } catch {
+      // A diagnostic sink failure must not discard the remaining valid protection.
+    }
+  }
+
+  return patterns;
+}
+
 function detectWithPatterns(text: string, patterns: ReturnType<typeof normalizePatternEntry>[]) {
   const detections: Detection[] = [];
 
@@ -135,26 +165,6 @@ function emitGuardrailLog(
   target.call(logger, "GUARDRAIL", message, meta);
 }
 
-function getMode(options: PromptInjectionGuardrailOptions) {
-  // A dashboard-set DB override for INJECTION_GUARD_MODE wins over env vars, so the
-  // Feature Flags UI actually controls this guard (DB > ENV > default, matching
-  // resolveFeatureFlag). Read DB-only here to preserve the existing env fallback
-  // chain and "warn" default when no override is set — i.e. behavior is unchanged
-  // for every deployment that has not explicitly set the flag. Fail-safe: any DB
-  // read error falls back to the env-based behavior.
-  let dbOverride: string | undefined;
-  try {
-    dbOverride = getFeatureFlagOverride("INJECTION_GUARD_MODE");
-  } catch {
-    dbOverride = undefined;
-  }
-  return (options.mode ||
-    dbOverride ||
-    process.env.INJECTION_GUARD_MODE ||
-    process.env.INPUT_SANITIZER_MODE ||
-    "warn") as "block" | "warn" | "log";
-}
-
 function getThreshold(options: PromptInjectionGuardrailOptions) {
   return resolveBlockThreshold(options.blockThreshold);
 }
@@ -180,11 +190,9 @@ export function evaluatePromptInjection(
   }
 
   const logger = getLogger(options, context);
-  const mode = getMode(options);
+  const mode = resolveInjectionMode(options.mode);
   const threshold = getThreshold(options);
-  const patterns = [...DEFAULT_GUARD_PATTERNS, ...(options.customPatterns || [])]
-    .map(normalizePatternEntry)
-    .filter(Boolean);
+  const patterns = normalizeGuardPatterns(options.customPatterns || [], logger);
 
   const sanitizerResult = sanitizeRequest(body, {
     info() {},

@@ -21,10 +21,12 @@ import {
   ANTIGRAVITY_MODEL_ALIASES,
   ANTIGRAVITY_REVERSE_MODEL_ALIASES,
   isDiscoverableAntigravityModelId,
+  sortByAntigravityCatalogOrder,
 } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isDiscoverableAgyModelId } from "@omniroute/open-sse/config/agyModels.ts";
 import {
   declaresOnlyNonChatEndpoints,
+  isProviderExcludedModel,
   filterChatSelectableModels,
 } from "@omniroute/open-sse/services/modelEndpointPolicy.ts";
 import { filterSelectableModels } from "@omniroute/open-sse/services/modelLifecycle.ts";
@@ -113,7 +115,26 @@ function normalizeImportedModel(model: JsonRecord): ManagedImportedModel {
 function normalizeImportedModels(
   discoveredModels: readonly SyncedAvailableModel[]
 ): ManagedImportedModel[] {
-  return discoveredModels.map((model) => normalizeImportedModel(model as JsonRecord));
+  return discoveredModels.map((model) => normalizeImportedModel({ ...model }));
+}
+
+/**
+ * The row an explicit import stores for a model that serves no chat endpoint
+ * (speech, transcription, image, embeddings, …). The chat sync drops such a
+ * model from the synced list, so this row is how it reaches the catalog; later
+ * syncs keep it because it declares only non-chat endpoints.
+ */
+function normalizeImportedNonChatModel(model: SyncedAvailableModel): JsonRecord {
+  const row: JsonRecord = { ...normalizeImportedModel({ ...model }) };
+  if (model.endpointCapabilitySource) row.endpointCapabilitySource = model.endpointCapabilitySource;
+  if (model.modelType) row.modelType = model.modelType;
+  if (typeof model.dimensions === "number" && model.dimensions > 0) {
+    row.dimensions = model.dimensions;
+  }
+  if (Array.isArray(model.supportedInputTypes) && model.supportedInputTypes.length > 0) {
+    row.supportedInputTypes = model.supportedInputTypes;
+  }
+  return row;
 }
 
 function isImportedSource(source: unknown): boolean {
@@ -256,12 +277,15 @@ export async function importManagedModels({
   fetchedModels,
   mode,
   previousSyncedAvailableModels: previousSyncedAvailableModelsInput,
+  baseUrl,
 }: {
   providerId: string;
   connectionId: string;
   fetchedModels: unknown;
   mode: ManagedModelImportMode;
   previousSyncedAvailableModels?: SyncedAvailableModel[];
+  /** The connection's own `providerSpecificData.baseUrl`, when it has one. */
+  baseUrl?: unknown;
 }) {
   const previousModels = (await getCustomModels(providerId)) as JsonRecord[];
   const previousSyncedAvailableModels =
@@ -271,23 +295,66 @@ export async function importManagedModels({
   // Gemini 3.5 Flash elimination (ddf1bb760, carried from #11259): antigravity/
   // agy discovery is restricted to each family's discoverable ids BEFORE any
   // chat-selection filtering.
+  // A model the account's own selector lists is marked by discovery (`offeredByAccount`) and
+  // is not hidden by the retired set: account-level discovery wins for chat models.
+  const offeredByAccount = new Set(
+    (Array.isArray(fetchedModels) ? fetchedModels : [])
+      .filter((model) => (model as JsonRecord | null)?.offeredByAccount === true)
+      .map((model) => getModelId(model as JsonRecord))
+  );
   const providerFilteredModels =
     providerId === "antigravity"
-      ? normalizedDiscoveredModels.filter((model) => isDiscoverableAntigravityModelId(model.id))
+      ? sortByAntigravityCatalogOrder(
+          normalizedDiscoveredModels.filter((model) =>
+            isDiscoverableAntigravityModelId(model.id, offeredByAccount.has(model.id))
+          )
+        )
       : providerId === "agy"
-        ? normalizedDiscoveredModels.filter((model) => isDiscoverableAgyModelId(model.id))
+        ? sortByAntigravityCatalogOrder(
+            normalizedDiscoveredModels.filter((model) =>
+              isDiscoverableAgyModelId(model.id, offeredByAccount.has(model.id))
+            )
+          )
         : normalizedDiscoveredModels;
   // #11088 (option 1): self-hosted providers keep their non-chat models — chat
   // filtering happens at read time (resolveLocalSyncedEndpointRoute). Every other
   // provider keeps the import-time chat filter: the read-time path is gated on
   // isSelfHostedChatProvider, so dropping it globally leaked image/video models
   // into OpenAI chat selections (#11271).
-  const selectableModels = filterSelectableModels(providerId, providerFilteredModels);
+  const selectableModels = filterSelectableModels(providerId, providerFilteredModels, {
+    includeDeprecated: true,
+    baseUrl,
+  });
   const discoveredModels = isSelfHostedChatProvider(providerId)
     ? selectableModels
     : filterChatSelectableModels(providerId, selectableModels);
   const candidateImportedModels = normalizeImportedModels(discoveredModels);
   const importedIds = new Set(candidateImportedModels.map((model) => model.id));
+  // An explicit import ("merge") also stores what the chat filter dropped, when
+  // the model declares only non-chat endpoints. Self-hosted providers already
+  // keep those models in the synced list.
+  const chatModelIds = new Set(discoveredModels.map((model) => model.id));
+  const nonChatImports =
+    mode === "merge" && !isSelfHostedChatProvider(providerId)
+      ? selectableModels
+          .filter(
+            (model) =>
+              !chatModelIds.has(model.id) &&
+              declaresOnlyNonChatEndpoints(model.supportedEndpoints) &&
+              // A model the provider policy excludes outright (OpenRouter `:batch`)
+              // is not a media model, whatever endpoints it declares.
+              !isProviderExcludedModel(providerId, model)
+          )
+          .map(normalizeImportedNonChatModel)
+      : [];
+
+  // Ultra's tokens only answer the fixed Hermes list — anything else 400s
+  // ("not supported for per-user quota requests") — so a row the catalog no
+  // longer contains is stale even when it was added manually.
+  const discoveryIds = new Set([
+    ...importedIds,
+    ...nonChatImports.map((model) => String(model.id)),
+  ]);
 
   const nextModelsMap = new Map<string, JsonRecord>();
   const removedCustomModels: JsonRecord[] = [];
@@ -307,10 +374,22 @@ export async function importManagedModels({
     // next sync cycle. Rows stored with the synthetic ["chat"] default are still
     // replaced as before.
     const replacedBySync = selfHosted || !declaresOnlyNonChatEndpoints(model.supportedEndpoints);
-    if (isImportedSource(model.source) && replacedBySync) {
+    const staleUltraRow =
+      providerId === "google-ai-ultra-hermes" &&
+      discoveredModels.length > 0 &&
+      !discoveryIds.has(modelId);
+    if ((isImportedSource(model.source) && replacedBySync) || staleUltraRow) {
       removedCustomModels.push(model);
       continue;
     }
+    nextModelsMap.set(modelId, model);
+  }
+  for (const model of nonChatImports) {
+    const modelId = getModelId(model);
+    if (!modelId) continue;
+    const existing = nextModelsMap.get(modelId);
+    // An operator's own row for the same id stays; a previous import is refreshed.
+    if (existing && !isImportedSource(existing.source)) continue;
     nextModelsMap.set(modelId, model);
   }
 
@@ -349,10 +428,14 @@ export async function importManagedModels({
     );
   }
 
-  // Prune stale/inactive connection caches for this provider
-  const activeConnections = await getProviderConnections({ provider: providerId, isActive: true });
+  // Subscription account selection requires an account-specific catalog even
+  // after reactivation. Only deleted accounts are stale for this provider.
+  const retainedConnections = await getProviderConnections({
+    provider: providerId,
+    ...(providerId === "codex" ? {} : { isActive: true }),
+  });
   const allowedConnectionIds = Array.from(
-    new Set([...activeConnections.map((c) => String(c.id)), connectionId])
+    new Set([...retainedConnections.map((c) => String(c.id)), connectionId])
   );
   await pruneStaleSyncedAvailableModelsForProvider(providerId, allowedConnectionIds);
 
@@ -447,12 +530,12 @@ export async function importManagedModels({
   }
 
   const importedChanges = summarizeImportedChanges(
-    previousSyncedAvailableModels as JsonRecord[],
-    discoveredModels as JsonRecord[],
+    previousSyncedAvailableModels.map((model) => ({ ...model })),
+    discoveredModels.map((model) => ({ ...model })),
     importedIds
   );
   const importedModels = collectAddedImportedModels(
-    previousSyncedAvailableModels as JsonRecord[],
+    previousSyncedAvailableModels.map((model) => ({ ...model })),
     candidateImportedModels
   );
 

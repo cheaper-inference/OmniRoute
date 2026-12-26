@@ -4,392 +4,442 @@
 
 ---
 
-> **Ilisasishwa mwisho:** 2026-08-28 — v3.8.51
-> Mtiririko wa utoaji uliorahisishwa unaotumia ujuzi wa Claude Code kwa uendeshaji otomatiki.
+> Mtiririko wa toleo uliorahisishwa ambao huongeza ujuzi wa Msimbo Claude kwa otomatiki.
 >
-> **Dumisha foleni/tawi katika hali nzuri kati ya matoleo:** tazama [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (familia ya `/green-prs` + `npm run check:release-green` + `/babysit` + utekelezaji wa kila usiku). Kuendesha
-> hili mara kwa mara — na hasa **kabla ya** orodha hii hakikishi — hufanya PR ya toleo ianze ikiwa katika hali nzuri.
+> **Weka queue/branch ya kijani kati ya matoleo:** tazama [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` family + `npm run check:release-green` + `/babysit` + usiku). Kuendesha hii mara kwa mara — na haswa** kabla** orodha hii — hufanya toleo PR kuanza kijani.
 
 ## Kwa ufupi
 
 ```bash
-# 1. Ongeza toleo + tengeneza CHANGELOG (ujuzi)
+# 1. Ongeza toleo + zalisha CHANGELOG (ujuzi)
 /version-bump-cc patch    # au minor/major
 
-# 2. Tekeleza ukaguzi wa ubora kwenye mazingira ya ndani
+# 2. Tekeleza lango la ubora kwenye mashine yako
 npm run check              # lint + majaribio
-npm run test:coverage      # ukaguzi kamili wa ufunikaji (60/60/60/60)
+npm run test:coverage      # lango kamili la ufunikaji (60/60/60/60)
 
 # 3. Jenga na ufanye jaribio la msingi
 npm run build
 npm run test:e2e           # si lazima lakini inapendekezwa
 
-# 4. Tengeneza toleo (ujuzi)
+# 4. Zalisha toleo (ujuzi)
 /generate-release-cc
 
-# 5. Peleka (ujuzi)
+# 5. Peleka kwenye mazingira ya uzalishaji (ujuzi)
 /deploy-vps-both-cc        # au akamai-cc / local-cc
 
 # 6. Nasa ushahidi wa toleo (ujuzi)
 /capture-release-evidences-cc
 ```
 
-## Uchapishaji Unaoaminika wa npm (chaguo-msingi tangu v3.8.51) — uliowekwa kwenye hatua kwa ombi, wa moja kwa moja kama mbadala
+## npm Uchapishaji Unaoaminika (chaguo-msingi tangu v3.8.51) — umewekwa kwa ombi, moja kwa moja kama njia mbadala
 
-`npm-publish.yml` huchapisha kupitia **Uchapishaji Unaoaminika wa npm (OIDC)** kwa chaguo-msingi: kazi ya
-`stage-npm` (inayohifadhiwa na GitHub) hubadilishana id-token ya GitHub ili kupata kitambulisho cha muda mfupi cha npm
-kwa utekelezaji huo — hakuna tokeni ya muda mrefu ya npm katika siri za hazina, hakuna kidokezo cha 2FA, na asili imeambatishwa.
-Huo ndio ukwepaji ambao npm inaruhusu sasa kwa kuwa tokeni zinazoruka 2FA zinaondolewa;
-unarejesha mtiririko otomatiki kikamilifu ambao mradi ulikuwa nao hadi v3.8.48 huku ukidumisha
-hakikisho la WS1.3 (tokeni iliyovuja haiwezi kuchapisha peke yake — hakuna tokeni).
+`npm-publish.yml` inachapisha kupitia** npm Uchapishaji Unaoaminika (OIDC)** kwa chaguo-msingi: kazi ya `stage-npm` (iliyopangishwa na github) hubadilisha ishara ya kitambulisho cha GitHub kwa kitambulisho cha npm cha muda mfupi kwa ajili hiyo — no tokeni ya npm ya muda mrefu katika hifadhi ya siri, hakuna haraka ya 2FA, asili iliyoambatishwa. Hiyo ni vikwazo vya bypass npm sasa kwamba tokeni zinazoruka 2FA zinarejeshwa; inarejesha mtiririko wa kiotomatiki kabisa ambao mradi ulikuwa nao hadi v3.8.48 huku ukiweka dhamana ya WS1.3 (ishara iliyovuja haiwezi kuchapisha peke yake — hakuna tokeni).
 
-**Usanidi wa mara moja (mmiliki):** npmjs.com → kifurushi `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: mmiliki `diegosouzapw`, hazina `OmniRoute`, mtiririko wa kazi `npm-publish.yml`
-(mazingira: hakuna). Hadi hilo liwepo, hatua otomatiki hushindwa kwa `ENEEDAUTH`:
-anzisha tena kwa `publish_mode=staged` (hapa chini) au `direct`.
+**Usanidi wa mara moja (mmiliki):** npmjs.com → kifurushi `omniroute` → Mipangilio → _Mchapishaji Anayeaminika_ → GitHub: mmiliki `diegosouzapw`, repo `OmniRoute`, mtiririko wa kazi `npm-publish.yml` (mazingira: hakuna). Hadi hiyo ipo, hatua ya kiotomatiki itashindwa na `ENEEDAUTH`: tuma tena na `publish_mode=staged` (chini) au `direct`.
 
-### Uchapishaji wa hatua kwa hatua (kwa ombi — `publish_mode=staged`)
+Tuma `npm-publish.yml` kwenye ref ya mgombea na `dry_run=true` ili kuthibitisha tarball yake na kusakinisha matrix bila uchapishaji. Muhtasari wa kukimbia unarekodi SHA-256.
 
-Mtiririko wa kazi wa npm-publish hauchapishi tena moja kwa moja: huanzisha tarball iliyofungashwa
-(`check:pack-boot`) kisha huendesha `npm stage publish` — baiti halisi huwekwa kwenye
-rejesta, **haziwezi kusakinishwa** hadi mmiliki aidhinishe. Kizuizi cha kibinadamu cha 2FA kimehamishwa
-BAADA ya uthibitisho, si kabla yake.
+### Uchapishaji kwa hatua (kwa ombi — `publish_mode=staged`)
 
-**Mtiririko wa mmiliki baada ya mtiririko wa kazi kuwa katika hali nzuri:**
+Mtiririko wa kazi wa npm-publish hauchapishi tena moja kwa moja: hupakia tarball (`check:pack-boot`) na kisha kukimbia `npm stage publish` — byte haswa zimeegeshwa kwenye sajili,** haiwezi kusakinishwa** mpaka mmiliki aidhinishe. Lango la 2FA la kibinadamu lilihamia AFTER uthibitisho, sio kabla yake.
 
-1. `npm stage list omniroute` — tafuta kitambulisho cha hatua (pia huchapishwa katika muhtasari wa mtiririko wa kazi).
-2. Thibitisha baiti zilizowekwa kwenye hatua (inapendekezwa): `npm stage download <id>`, kisha sakinisha
-   tarball iliyopakuliwa kwenye kiambishi awali cha muda na uiwashe (`npm run check:pack-boot` huendesha otomatiki
-   uamuzi sawa wa kufungasha→kusakinisha→kuwasha katika CI).
-3. `npm stage approve <id>` — kidokezo cha 2FA NDICHO uchapishaji. `npm stage reject <id>` hutupa.
-4. Kinga ya baada ya uchapishaji: kithibitishaji cha baada ya uchapishaji (WS1.4 ya mpango wa v3.8.49) husakinisha
-   toleo lililochapishwa kutoka kwenye rejesta ya umma katika kontena safi na kuliwasha.
+**Mtiririko wa mmiliki baada ya mtiririko wa kazi kuwa kijani:**
 
-**Mbadala wa dharura:** `workflow_dispatch` pamoja na `publish_mode=direct` hurejesha
-`npm publish` ya zamani ya papo hapo (tumia tu ikiwa uwekaji kwenye hatua wenyewe unatatizika; rekodi sababu).
+1. `npm stage list omniroute` — pata kitambulisho cha hatua (pia kimechapishwa katika muhtasari wa mtiririko wa kazi).
+2. Thibitisha baiti zilizowekwa kwa hatua (inapendekezwa): `npm stage download <id>`, kisha usakinishe tarball iliyopakuliwa kwenye kiambishi awali cha temp na uiwashe (`npm run check:pack-boot` hubadilisha kifurushi kiotomatiki → install → boot verdict in CI).
+3. `npm stage approve <id>` — 2FA haraka IS kuchapisha. `npm stage reject <id>` inatupa.
+4. Wavu baada ya kuchapisha: kithibitishaji baada ya uchapishaji (WS1.4 ya mpango wa v3.8.49) husakinisha toleo lililochapishwa kutoka kwa sajili ya umma katika chombo safi na kuliwasha.
 
-**Uimarishaji wa mara moja (mmiliki, npmjs.com):** sanidi Trusted Publisher kwa
-`omniroute` katika hali ya hatua pekee ili tokeni ya muda mrefu iliyovuja isiweze kutumia `npm publish`
-moja kwa moja kutoka popote — CI inaweza kuweka kwenye hatua pekee; ni 2FA ya mmiliki tu inayotoa.
+**Urejesho wa dharura:** `workflow_dispatch` pamoja na `publish_mode=direct` hurejesha urithi `npm publish` mara moja (tumia tu ikiwa uandaaji unafanya vibaya; rekodi kwa nini).
 
-**Mwongozo wa kushughulikia artefakti iliyoharibika (haujabadilika):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`
-kama hatua ya kawaida ya kwanza (dakika chache, inaweza kutenduliwa); `npm unpublish` tu ndani ya kipindi cha saa 72/bila vitegemezi
-na kamwe isiwe hatua ya kwanza. Docker: usiwahi kuandika upya lebo ya toleo — kurejesha nyuma ni
-kuelekeza upya `latest` kwenye digest ya mwisho iliyo nzuri.
+**Ugumu wa mara moja (mmiliki, npmjs.com):** sanidi Mchapishaji Anayeaminika kwa `omniroute` katika hali ya hatua tu ili ishara iliyovuja ya muda mrefu haiwezi `npm publish` moja kwa moja kutoka popote — CI inaweza tu kupiga hatua; matoleo ya 2FA pekee ya mmiliki.
 
-**Docker Hub `latest` (inahitajika katika kila uchapishaji thabiti wa SemVer):**
-mtiririko wa kazi wa `docker-publish` lazima uweke lebo kwa **zote mbili** `X.Y.Z` na, wakati
-`should-promote-latest.sh` inathibitisha kuwa hii ndiyo SemVer thabiti ya juu zaidi, `:latest`
-kwa **digest ileile**. Baada ya kazi: digest ya `latest` kwenye Hub inalingana na digest mpya ya
-SemVer na `last_updated` imesogea. Usiache `:latest` kwenye jengo la zamani
-wakati maelezo ya toleo yanazungumzia marekebisho yaliyopo kwenye git pekee. Mianzisho ya haraka ya Compose
-hutumia `:latest`; GitOps inapaswa kuendelea kubandika `X.Y.Z`. Tazama
-[Vituo vya matoleo ya Docker](../guides/DOCKER_GUIDE.md#release-channels) na #10317.
+**Kitabu cha kucheza cha vizalia vilivyovunjwa (hakijabadilika):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kama reflex chaguo-msingi (dakika, inayoweza kutenduliwa); `npm unpublish` tu ndani ya dirisha 72h/no-dependents na kamwe kama hoja ya kwanza. Docker: usiwahi kuandika upya lebo ya toleo — urudishaji nyuma unaelekeza `latest` kwenye muhtasari mzuri wa mwisho.
 
-## Njia ya Haraka ya Marekebisho ya Dharura (lebo `hotfix`)
+**Docker Hub `latest` (inahitajika kwa kila uchapishaji SemVer thabiti):** mtiririko wa kazi `docker-publish` lazima uweke alama** zote mbili** `X.Y.Z` na, `should-promote-latest.sh` inapokubali hii ndiyo SemVer imara zaidi, `:latest` pamoja na** digest sawa** . Baada ya kazi: Hub `latest` digest ni sawa na SemVer digest na `last_updated` kusogezwa. Usiache `:latest` kwenye muundo wa zamani wakati maelezo ya kutolewa yanazungumza juu ya marekebisho ambayo yanapatikana tu kwenye git. Tunga vianzio vya haraka tumia `:latest`; GitOps inapaswa kuendelea kubana `X.Y.Z`. Tazama [njia za kutolewa za Docker](../guides/DOCKER_GUIDE.md#release-channels) na #10317.
 
-PR yenye lebo `hotfix` huruka matriki nzito ya CI (E2E yenye sehemu 9, coverage ratchet,
-quality-gate, quality-extended) na huhifadhi ukaguzi wa haraka wenye ishara thabiti: build,
-sehemu za unit, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
-na jaribio la kuwasha kutoka tarball (`check:pack-boot`). Lengo: kuwa kijani ndani ya ≤15min badala ya ~33min.
+**Docker Hub hazina ya shirika (`cheaperinference/omniroute`):** Docker Hub haiwezi kuhamisha hazina kati ya nafasi za majina, kwa hivyo `diegosouzapw/omniroute` huhifadhi historia yake ya kuvuta na kila toleo, na kazi ya `mirror-org-dockerhub` ya nakala za `docker-publish` kila toleo lililotolewa (na `:latest` linapokuzwa) kutoka `ghcr.io/cheaper-inference/omniroute` hadi hazina ya shirika. Inahitaji siri za `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; bila wao kazi inabaki kuwa ya kijani na onyo la "Docker Hub org mirror" na sajili zingine huchapisha kawaida. Ili kuchapisha toleo lililotolewa hapo baadaye, endesha** Vitendo → Vioo Docker picha kwa Docker Hub org → Endesha mtiririko wa kazi** na `version=X.Y.Z` (na `promote_latest` kwa toleo thabiti zaidi): inakili picha zilizopo, hakuna ujenzi tena. Muhtasari wa Docker Hub ya hazina hiyo umewekwa kwa mkono: API ambazo huihariri hukataa Ishara za Ufikiaji wa Shirika. Bandika yaliyomo katika `deploy/dockerhub/README.md`, faili sawa na uchapishaji wa kazi hutuma kwa `diegosouzapw/omniroute`.
 
-**Sera ya kuingia — yote manne yanahitajika (imeundwa kwa kufuata njia za dharura za Chromium/VS Code/Node):**
+Mtiririko sawa wa kazi pia hunakili kila toleo kwenye kifurushi cha zamani cha GHCR `ghcr.io/diegosouzapw/omniroute` hadi 2027-06-30, kwa hivyo usakinishaji ambao bado umebandikwa uendelee kusasishwa; faharisi yake hubeba maelezo ya "kuhamishwa hadi `ghcr.io/cheaper-inference/omniroute`". Inahitaji siri `GHCR_LEGACY_TOKEN` (ishara ya kawaida ya ufikiaji wa kibinafsi ya `diegosouzapw` na `write:packages`); bila hiyo kazi hiyo inaruka na onyo la "Legacy GHCR rukaruka" onyo.
+
+### Picha ya mgombea wa toleo lililogandishwa
+
+`docker-publish` skips inasukuma kwa tawi la kutolewa mara inapoacha kuwa tawi chaguo-msingi. Kabla ya kuweka lebo, endesha kwa mikono** picha ya mgombea wa Docker** na `ref` iliyowekwa kwa tawi la kutolewa lililogandishwa au ahadi kamili SHA. Mtiririko wa kazi huunda picha, kuingia kwa majaribio ya moshi na funguo za siri, na kwa chaguo-msingi huweka picha kama vizalia vya programu ya siku 3 bila kuichapisha.
+
+### DigitalOcean picha ya Soko
+
+Mara tu mtiririko wa kazi unapofikia tawi chaguo-msingi, [utiririshaji wa picha wa DigitalOcean Marketplace](../../.github/workflows/digitalocean-marketplace.yml) unaweza kufuata mafanikio** Chapisha kwa Docker Hub** kimbia kwa lebo thabiti. Tofauti ya hazina `DO_MARKETPLACE_AUTO` hubadilika kuwa utumaji mwenyewe wakati tu haijawekwa au `off`. Tumia `build` kwa muhtasari na jaribio la moshi HTTPS au `submit` pia kutuma picha iliyojaribiwa kwa ukaguzi. Kiotomatiki huendesha matoleo ya kuruka na muhtasari uliopo.
+
+Tuma mwenyewe na toleo la toleo ili kuunda upya. `submit=false` chaguo-msingi hujenga na kupima moshi; `submit=true` pia inawasilisha. Vichochezi vyote viwili vinahitaji muhtasari unaolingana wa lebo ya kutolewa na `cheaperinference/omniroute:latest`. Tazama [kifurushi cha picha](../../deploy/digitalocean/README.md) kwa vitambulisho na uthibitishaji wa uorodheshaji.
+
+## Njia ya Haraka ya Hotfix (lebo `hotfix`)
+
+PR yenye lebo `hotfix` huruka matriki nzito ya CI (E2E yenye shard 9, ratchet ya coverage,
+quality-gate, quality-extended) na kubakiza milango ya haraka yenye ishara thabiti: build,
+shard za unit, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
+na jaribio la kuwasha tarball (`check:pack-boot`). Lengo: kufaulu ndani ya ≤15min badala ya ~33min.
+
+**Sera ya kuingia — masharti yote manne yanahitajika (imeundwa kwa kufuata njia za dharura za Chromium/VS Code/Node):**
 
 1. **Ukali**: uzalishaji umeharibika — artifact iliyochapishwa huanguka wakati wa kuwaka /
    marekebisho ya usalama / kila mtumiaji wa toleo ameathirika. "Muhimu" si sawa na "imeharibika".
 2. **Mamlaka**: ni mmiliki wa hazina pekee anayeweka lebo `hotfix`. Lebo NDIYO
-   idhini — kamwe usijipe mwenyewe kwenye PR ya kampeni.
-3. **Ushahidi**: maelezo ya PR yana kiungo cha utekelezaji mzito wa awali uliokuwa kijani kikamilifu (mkusanyiko ambao
+   idhini — usijipe ruhusa mwenyewe kamwe kwenye PR ya kampeni.
+3. **Ushahidi**: maelezo ya PR yana kiungo cha utekelezaji mzito wa awali uliofaulu kikamilifu (suite ambayo
    kazi zilizorukwa zingethibitisha upya) pamoja na jaribio la marekebisho lenyewe lililofeli kisha likafaulu.
-4. **Upeo**: cherry-pick pekee — marekebisho madogo kabisa, bila refactors, bila mabadiliko ya ziada.
+4. **Upeo**: cherry-pick pekee — marekebisho ya kiwango cha chini kabisa, bila refactor, wala mabadiliko ya ziada.
 
 Sehemu ya coverage/ratchet iliyorukwa inathibitishwa upya na utekelezaji kamili unaofuata kwenye
 tawi la toleo (release-green endelevu) — njia hii huruka KUSUBIRI, kamwe si uthibitishaji.
-Tofauti za majaribio pekee (faili zote chini ya `tests/`, hakuna chini ya `tests/e2e/`) huruka matriki ya E2E
+Diff za majaribio pekee (faili zote chini ya `tests/`, hakuna chini ya `tests/e2e/`) huruka matriki ya E2E
 kiotomatiki, bila lebo yoyote.
 
-## Orodha ya Kina ya Ukaguzi
+## Orodha ya Hakiki ya Kina
 
-### Kabla ya Toleo
+### Kutolewa mapema
 
-- [ ] PR zote zinazolengwa kwa toleo hili zimeunganishwa kwenye `release/vX.Y.0`
-- [ ] Vipengee vyote vilivyo wazi vya Linear/issue kwa toleo hili vimefungwa au kusogezwa kwenye hatua muhimu inayofuata
-- [ ] CI ni kijani kwenye tawi la `release/vX.Y.0`
-- [ ] Hakuna viashiria vya `TODO(release)` kwenye msimbo: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Image msingi ya Docker imesasishwa (kwa sasa `node:24.15.0-trixie-slim`)
+- [ ] PRs zote zinazolengwa kwa toleo hili zimeunganishwa kuwa `release/vX.Y.0`
+- [ ] Vipengee vyote Linear/issue vilivyofunguliwa kwa toleo hili vimefungwa au kusukumwa hadi hatua inayofuata
+- [ ] CI kijani kwenye tawi la `release/vX.Y.0`
+- [ ] Hakuna alama `TODO(release)` katika msimbo: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] picha ya msingi ya Docker `runtime-os` imesasishwa (kwa sasa `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
-### Toleo na Kumbukumbu ya Mabadiliko
+### Toleo & Changelog
 
-- [ ] Tekeleza `/version-bump-cc <patch|minor|major>` (ujuzi wa Claude Code)
-  - Husasisha `package.json`, `electron/package.json`
-  - Hutengeneza upya `CHANGELOG.md` kutoka kwenye commits za git tangu tag ya mwisho
-  - Husasisha badges za README.md
-- [ ] Kagua CHANGELOG.md mwenyewe na usafishe ujumbe wa commits ikiwa inahitajika
-- [ ] Hakikisha sehemu ya hivi karibuni ya semver katika `CHANGELOG.md` inalingana na toleo la `package.json`
-- [ ] Weka `## [Unreleased]` kama sehemu ya kwanza ya kumbukumbu ya mabadiliko kwa kazi ijayo
-- [ ] Sasisha `docs/openapi.yaml` → `info.version` lazima ilingane na toleo la `package.json`
+- [ ] Endesha `/version-bump-cc <patch|minor|major>` ( ustadi wa Msimbo wa Claude )
+  - Matuta `package.json`, `electron/package.json`
+  - Huzalisha tena `CHANGELOG.md` kutoka kwa ahadi za git tangu lebo ya mwisho
+  - Inasasisha beji README.md
+- [ ] Kagua CHANGELOG.md wewe mwenyewe na safisha jumbe za ahadi ikiwa inahitajika
+- [ ] Hakikisha sehemu ya hivi punde ya semver katika `CHANGELOG.md` inalingana na toleo la `package.json`
+- [ ] Weka `## [Unreleased]` kama sehemu ya kwanza ya mabadiliko kwa kazi inayokuja
+- [ ] Sasisha `docs/openapi.yaml` → `info.version` lazima iwe sawa na toleo la `package.json`
 
-### Ubora wa Msimbo
+### Ubora wa Kanuni
 
-- [ ] `npm run lint` — hitilafu 0 (maonyo yalikuwepo tayari)
+- [ ] `npm run lint` — makosa 0 (maonyo yapo awali)
 - [ ] `npm run typecheck:core` — safi
-- [ ] `npm run typecheck:noimplicit:core` — safi (kali)
-- [ ] `npm run check:cycles` — hakuna vitegemezi vya mzunguko
+- [ ] `npm run typecheck:noimplicit:core` — safi (madhubuti)
+- [ ] `npm run check:cycles:ratchet` — ndani ya dari `metrics.cycles` iliyoganda ( `check:cycles` tupu inatoka 1 kwa mzunguko wowote, #15281)
 - [ ] `npm run check:any-budget:t11` — ndani ya bajeti
 - [ ] `npm run check:route-validation:t06` — safi
-- [ ] `npm run check:node-runtime` — kiwango cha chini cha runtime inayotumika kimetimizwa (`>=22.22.2 <23`, `>=24.0.0 <27`, kulingana na `SUPPORTED_NODE_RANGE` katika `src/shared/utils/nodeRuntimeSupport.ts`; kimeoanisha na `engines` ya `package.json`)
+- [ ] `npm run check:node-runtime` — inayotumika wakati wa kukimbia ilikutana (`>=22.22.2 <23`, `>=24.0.0 <27`, kwa `SUPPORTED_NODE_RANGE` katika `src/shared/utils/nodeRuntimeSupport.ts`; iliyokaa na `package.json` `engines`)
 
-### Majaribio
+### Kupima
 
-- [ ] `npm run test:unit` — yafaulu
-- [ ] `npm run test:vitest` — yafaulu (seva ya MCP, autoCombo, cache)
-- [ ] `npm run test:coverage` — kigezo cha 60/60/60/60 kimetimizwa (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — yafaulu (ikiwa mabadiliko yanagusa DB / handlers)
-- [ ] `npm run test:combo:matrix` — yafaulu (matriki ya mikakati ya combo: huthibitisha kwa njia thabiti maamuzi ya uteuzi ya mikakati yote 19 ya umma ya routing; tekeleza unapogusa combo routing, utatuzi wa mikakati, au mantiki ya fallback)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **hiari/ya mkono** (jaribio la kuwasha dhidi ya upstream halisi linalodhibitiwa; huchukua snapshot ya DB ya kusoma pekee kutoka VPS `root@192.168.0.15`; hugusa providers halisi, hugharimu credits; kamwe halitekelezwi katika CI; hurukwa kwa usafi bila kigezo)
-- [ ] `npm run test:combo:live:vps` — **hiari/ya mkono** (jaribio la kuwasha la moja kwa moja la VPS la Awamu ya 3: hali 7 za HTTP dhidi ya seva hai ya `.15` kupitia Node ESM ya kawaida; linahitaji `ssh root@192.168.0.15`; huunda/hufuta combo za `__live_test__*` pekee; hugusa providers halisi; kamwe halitekelezwi katika CI)
-- [ ] `npm run test:e2e` — yafaulu (mabadiliko ya UI)
-- [ ] `npm run test:protocols:e2e` — yafaulu (mabadiliko ya MCP/A2A)
-- [ ] `npm run test:ecosystem` — yafaulu
+- [ ] `npm run test:unit` — kupita
+- [ ] `npm run test:vitest` — kupita ( seva ya MCP, autoCombo, kache)
+- [ ] `npm run test:coverage` — lango 60/60/60/60 limeridhika (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — kupita (ikiwa mabadiliko gusa DB / vidhibiti)
+- [ ] `npm run test:combo:matrix` — pass (matriki ya mkakati wa mchanganyiko: inathibitisha maamuzi yote 22 ya mikakati ya uelekezaji wa umma kwa kubainisha; endesha unapogusa uelekezaji wa mseto, utatuzi wa mkakati, au mantiki mbadala)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (moshi halisi wa juu wa mkondo; vyanzo vya muhtasari wa DB wa kusoma pekee kutoka VPS `root@192.168.0.15`; hugusa watoa huduma halisi, hugharimu mikopo; kamwe haifanyi kazi katika CI; kuruka kwa usafi bila lango)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS moshi wa moja kwa moja: matukio ya HTTP 7 dhidi ya seva `.15` ya moja kwa moja kupitia Node ESM; inahitaji `ssh root@192.168.0.15`; creates/deletes michanganyiko `__live_test__*` pekee; hugonga watoa huduma halisi; haitumiki kamwe katika CI)
+- [ ] kupita `npm run test:e2e` — ( mabadiliko UI )
+- [ ] kupita `npm run test:protocols:e2e` — ( mabadiliko MCP/A2A )
+- [ ] `npm run test:ecosystem` — kupita
 
-### Hooks (Zimethibitishwa na Husky)
+### Hooks (Husky imethibitishwa)
 
-Hooks za Husky ziko katika `.husky/` na hutekelezwa kiotomatiki wakati wa operesheni za git.
+ndoano za Husky huishi katika `.husky/` na huendesha kiotomatiki kwenye shughuli za git.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** ukaguzi wa haraka na thabiti — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (uliwashwa 2026-06-13). Kwa makusudi haujumuishi `test:unit` (ni wa polepole; unashughulikiwa na kazi ya CI ya `test-unit`).
-  - Tekeleza `npm run test:unit` mwenyewe kabla ya kusukuma matawi ya toleo.
+- **jitolea mapema:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **sukuma kabla:** milango ya haraka ya kuamua — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (iliyoamilishwa 2026-06-13). Kwa makusudi haijumuishi `test:unit` (polepole; iliyofunikwa na kazi ya CI `test-unit` ).
+  - Endesha `npm run test:unit` mwenyewe kabla ya kusukuma matawi ya kutolewa.
 
-Ikiwa hook itafeli: rekebisha tatizo la msingi, usiipite kwa kutumia `--no-verify`.
+Ikiwa ndoano itashindwa: rekebisha suala la msingi, usipite `--no-verify`.
 
-### Conventional Commits
+### Maadili ya Kawaida
 
-Commits zote zinazolengwa kwa toleo lazima zifuate muundo wa `type(scope): subject`.
+Ahadi zote zinazofungamana na toleo lazima zifuate umbizo `type(scope): subject`.
 
 **Aina halali:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**Scopes halali:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+**Upeo halali:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `ci`, `mcp`, `a2a`, `memory`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator` `skills` `domain`
 
-Mabadiliko yanayovunja uoanifu: ongeza footer ya `BREAKING CHANGE:` au `!` baada ya scope (kwa mfano `feat(api)!: drop /v0`).
+Mabadiliko yanayovunja: ongeza `BREAKING CHANGE:` footer au `!` baada ya upeo (km `feat(api)!: drop /v0`).
 
 ### Nyaraka
 
-- [ ] `npm run check:docs-sync` inafaulu (huendeshwa kiotomatiki na pre-commit)
-- [ ] `npm run check:docs-all` inafaulu (jumla: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` inatoka kwa msimbo 0 — mkataba wa env kati ya msimbo ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` haujabadilika
-- [ ] `npm run check:doc-links` inatoka kwa msimbo 0 — hakuna marejeleo ya ndani ya markdown yaliyovunjika baada ya kupanga upya
-- [ ] `docs/architecture/ARCHITECTURE.md` imekaguliwa kwa tofauti za hifadhi/muda wa utekelezaji
-- [ ] `docs/guides/TROUBLESHOOTING.md` imekaguliwa kwa tofauti za vigezo vya mazingira na uendeshaji
-- [ ] Ikiwa `.env.example` imebadilika: `docs/reference/ENVIRONMENT.md` imesasishwa
+- [ ] `npm run check:docs-sync` hupita (inaendeshwa otomatiki na ahadi ya awali)
+- [ ] `npm run check:docs-all` hupita. Matoleo yake ya ushauri `check:deprecated-versions` hualamisha yanayohusishwa kwa uwazi na OmniRoute (3.6.x na awali) na hupuuza tarehe.
+- [ ] `npm run check:env-doc-sync` inatoka 0 msimbo wa — ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env mkataba haujakamilika
+- [ ] `npm run check:doc-links` inatoka kwa — 0 hakuna marejeleo ya alama ya ndani yaliyovunjika baada ya urekebishaji
+- [ ] `docs/architecture/ARCHITECTURE.md` ilipitiwa upya kwa storage/runtime drift
+- [ ] `docs/guides/TROUBLESHOOTING.md` ilipitiwa upya kwa env var na uendeshaji wa uendeshaji
+- [ ] Ikiwa `.env.example` ilibadilika: `docs/reference/ENVIRONMENT.md` imesasishwa
 - [ ] Ikiwa kipengele kipya kina UI: `docs/guides/USER_GUIDE.md` inakitaja
-- [ ] Ikiwa kipengele kipya kina API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` zimesasishwa
+- [ ] Ikiwa kipengele kipya kina API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` imesasishwa
 - [ ] Ikiwa kipengele kipya ni moduli: `docs/<MODULE>.md` maalum ipo
-- [ ] Ikiwa ni badiliko linalovunja uoanifu: `docs/guides/TROUBLESHOOTING.md` ina dokezo la uhamishaji
+- [ ] Ikiwa mabadiliko yanavunja: `docs/guides/TROUBLESHOOTING.md` ina noti ya uhamiaji
 
 ### i18n
 
-- [ ] `npm run i18n:check` inatoka kwa msimbo 0 — hali ya tafsiri (`.i18n-state.json`) inalingana na hati chanzo (hakuna vyanzo vilivyopotoka katika hali kali; ushauri wa hali ya onyo unakubalika kwa marekebisho ya hati ya dakika za mwisho, lakini unapaswa kuwa 0 kabla ya kuweka tagi)
-- [ ] `npm run i18n:check-ui-coverage` inatoka kwa msimbo 0 — kila lokali ya UI iko kwenye au juu ya kiwango cha chini cha ufunikaji cha 80%
-- [ ] `npm run i18n:sync-ui:dry` inaripoti funguo 0 zinazokosekana katika lokali zote 42
-- [ ] Ikiwa hati chanzo za Kiingereza zimebadilika, endesha `npm run i18n:run` (inahitaji `OMNIROUTE_TRANSLATION_API_KEY` katika `.env`) kabla ya kuweka tagi
-- [ ] Michango ya tafsiri inaweza kuahirishwa hadi toleo linalofuata ikiwa ni midogo (ifuatilie katika CHANGELOG)
+- [ ] `npm run i18n:check` inatoka katika hali 0 ya tafsiri ya — (`.i18n-state.json`) kwa kusawazisha na hati chanzo (hakuna vyanzo vilivyopeperushwa katika hali kali; ushauri wa hali ya onyo unakubalika kwa miguso ya hati ya dakika ya mwisho, lakini inapaswa kuwa 0 kabla ya kuweka lebo)
+- [ ] `npm run i18n:check-ui-coverage` inatoka 0 — kila eneo la UI au juu ya sakafu ya 80%
+- [ ] `npm run i18n:sync-ui:dry` inaripoti 0 funguo ambazo hazipo katika lugha zote 66 zinazolengwa (kila lugha isipokuwa chanzo cha `en` )
+- [ ] Kama chanzo cha hati za Kiingereza kilibadilika, endesha `npm run i18n:run` (inahitaji `OMNIROUTE_TRANSLATION_API_KEY` katika `.env`) kabla ya kuweka lebo.
+- [ ] Michango ya tafsiri inaweza kuahirishwa hadi toleo lijalo ikiwa ni ndogo (wimbo katika CHANGELOG)
 
-### Uhamishaji wa Hifadhidata
+### Uhamiaji wa Hifadhidata
 
 - [ ] Ikiwa `src/lib/db/migrations/` ina faili mpya:
-  - [ ] Kila uhamishaji unaweza kutekelezwa mara nyingi bila kubadili matokeo (`CREATE TABLE IF NOT EXISTS`, n.k.)
-  - [ ] Uhamishaji umefungwa ndani ya miamala
-  - [ ] Umepewa nambari kwa usahihi (hakuna mapengo katika mfuatano)
-- [ ] Jaribu kwenye usakinishaji mpya: futa `~/.omniroute/omniroute.db` na uendeshe `npm run dev`
-- [ ] Jaribu kwenye usakinishaji uliopo: hifadhi nakala ya DB, endesha uhamishaji, thibitisha skima
-- [ ] Faili za WAL (`-wal`, `-shm`) zishughulikiwe kwa usahihi ikiwa uhamishaji unaandika upya majedwali
+  - [ ] Kila uhamaji hauna uwezo (`CREATE TABLE IF NOT EXISTS`, nk.)
+  - [ ] Uhamiaji umefungwa katika shughuli
+  - [ ] Imehesabiwa kwa usahihi (hakuna mapengo katika mlolongo)
+- [ ] Jaribu kusakinisha upya: futa `~/.omniroute/omniroute.db` na uendeshe `npm run dev`
+- [ ] Jaribu kwenye usakinishaji uliopo: chelezo DB, endesha uhamiaji, thibitisha schema
+- [ ] WAL faili (`-wal`, `-shm`) zinashughulikiwa kwa usahihi ikiwa uhamiaji huandika upya jedwali
 
-### Katalogi ya Watoa Huduma (Iliyothibitishwa na Zod)
+### Katalogi ya Mtoa Huduma (Imeidhinishwa na Zod)
 
-- [ ] Skima ya Zod ya `src/shared/constants/providers.ts` ni halali wakati wa upakiaji
+- [ ] `src/shared/constants/providers.ts` Zod schema halali wakati wa kupakia
   - [ ] Watoa huduma wote wana sehemu zinazohitajika (`id`, `label`, `kind`, n.k.)
-  - [ ] `freeNote` imetolewa kwa watoa huduma wapya wasiolipishwa
-  - [ ] Watoa huduma wa OAuth wana `oauthConfig` iliyosajiliwa katika `src/lib/oauth/constants/oauth.ts`
-- [ ] Ikiwa mtoa huduma mpya ameongezwa: kitekelezaji kinacholingana katika `open-sse/executors/`
-- [ ] Ikiwa umbizo si la OpenAI: kitafsiri katika `open-sse/translator/`
-- [ ] Modeli zimesajiliwa katika `open-sse/config/providerRegistry.ts`
-- [ ] Majaribio ya kitengo katika `tests/unit/` yanajumuisha uainishaji na uelekezaji wa watoa huduma
+  - [ ] `freeNote` imetolewa kwa watoa huduma wapya bila malipo
+  - [ ] watoa huduma OAuth wamesajiliwa `oauthConfig` katika `src/lib/oauth/constants/oauth.ts`
+- [ ] Mtoa huduma mpya akiongezwa: mtekelezaji sambamba katika `open-sse/executors/`
+- [ ] Ikiwa umbizo lisilo la OpenAI: mtafsiri katika `open-sse/translator/`
+- [ ] Wanamitindo waliosajiliwa katika `open-sse/config/providerRegistry.ts`
+- [ ] Majaribio ya kitengo katika uainishaji na uelekezaji wa mtoaji wa `tests/unit/`
 
-### Kompyuta ya Mezani (Electron)
+### Eneo-kazi (Electron)
 
-Ikiwa `electron/` imebadilika:
+Ikiwa `electron/` ilibadilika:
 
-- [ ] `npm run electron:smoke:packaged` inafaulu
-- [ ] Miundo imejaribiwa kwa angalau mojawapo ya `:win`, `:mac`, `:linux`
-- [ ] Vyeti vya kutia saini msimbo havijaisha muda (ikiwa unatilia saini)
-- [ ] Toleo la `electron/package.json` linalingana na `package.json` ya msingi
-- [ ] Kielekezi cha kituo cha usasishaji kiotomatiki kimesasishwa ikiwa unatolea `stable`
+- [ ] `npm run electron:smoke:packaged` hupita
+- [ ] Majengo yaliyojaribiwa kwa angalau moja ya `:win`, `:mac`, `:linux`
+- [ ] Hati za kusaini msimbo hazijaisha muda wake (ikiwa unasaini)
+- [ ] toleo `electron/package.json` linalingana na mzizi `package.json`
+- [ ] Sasisha kielekezi kiotomatiki cha kituo ikiwa kinatolewa kwa `stable`
 
-### Mpangilio wa Muundo
+### Muundo wa Kujenga
 
-Hazina hutumia saraka tatu tofauti za matokeo — usizichanganye kamwe:
+Hifadhi hutumia saraka tatu tofauti za pato — kamwe hazichanganyiki:
 
-| Saraka    | Madhumuni                                                                       | Inafuatiliwa?             |
-| --------- | ------------------------------------------------------------------------------- | ------------------------- |
-| `src/`    | Chanzo cha programu (TypeScript / TSX)                                          | Ndiyo                     |
-| `.build/` | Vipengee vya kati vya uundaji — matokeo ya `next build` (`distDir`)             | Hapana (imepuuzwa na git) |
-| `dist/`   | Kifurushi cha npm kinachoweza kusambazwa — huunganishwa na `assembleStandalone` | Hapana (imepuuzwa na git) |
+| Orodha    | Kusudi                                                                             | Je, umefuatiliwa?  |
+| --------- | ---------------------------------------------------------------------------------- | ------------------ |
+| `src/`    | Chanzo cha maombi (TypeScript / TSX)                                               | Ndiyo              |
+| `.build/` | Jenga pato la kati — `next build` (`distDir`)                                      | Hapana (imepuuzwa) |
+| `dist/`   | Kifungu cha npm — kinachoweza kusafirishwa kilichokusanywa na `assembleStandalone` | Hapana (imepuuzwa) |
 
-> **Dokezo kwa mwendeshaji:** saraka ya picha ya VPS ya mbali inasalia `/usr/lib/node_modules/omniroute/app/`.
-> Ni matokeo ya uundaji **ndani ya hazina** pekee yaliyohamishwa (`app/` → `dist/`). Ujuzi wa upelekaji husawazisha
-> maudhui ya `dist/` kwa rsync hadi saraka ya mbali ya `app/` — hakuna mabadiliko ya njia ya VPS yanayohitajika.
+> **Ujumbe wa Opereta:** saraka ya picha VPS ya mbali inabaki `/usr/lib/node_modules/omniroute/app/`. Ya pekee** katika-repo** kujenga pato kuhamishwa (`app/` → `dist/`). Ujuzi wa kupeleka rsync `dist/` yaliyomo kwenye `app/` dir — hakuna mabadiliko ya njia VPS yanahitajika.
 
-**Mtiririko wa uundaji mmoja:**
+**Mtiririko wa muundo mmoja:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (safisha)
-  └─ next build → .build/next/   (vipengee vya kati)
-  └─ assembleStandalone          (hunakili standalone + static + public + natives → dist/)
-  └─ writes dist/BUILD_SHA       (kiashirio cha HEAD)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-USIENDESHE `npm run build` ikifuatiwa na `npm run build:cli` tofauti kwa ajili ya upelekaji — tumia
-`npm run build:release`, ambayo hufanya uundaji upya safi + kiashirio katika amri moja.
+Fanya NOT endesha `npm run build` ikifuatiwa na `npm run build:cli` tofauti ya kupeleka — tumia `npm run build:release` ambayo hufanya mlinzi safi + katika amri moja.
 
 ### Uthibitishaji wa Vizalia
 
 - [ ] `npm run build:release` inafaulu na `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` ni safi — hakuna `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, au mabaki mengine ya ndani
-- [ ] `dist/server.js` ipo baada ya uundaji
+- [ ] `npm run check:pack-artifact` safi — hakuna `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, au mabaki mengine ya ndani
+- [ ] `dist/server.js` ipo baada ya kujenga
+- [ ] Moshi wa hiari wa wakati wa uendeshaji uliowekwa kwenye vifurushi: `npm run dev:candidate -- validate` baada ya `npm run dev:candidate -- build` huwasha tarball iliyopakiwa kwenye `DATA_DIR` iliyotengwa na kuangalia `/api/health` + `/v1/models` (angalia [Njia ya Dhahabu ya Mchango](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
-### Uwekaji Tagi na Utoaji
+### Kuweka tagi na Kutolewa
 
-- [ ] Endesha `/generate-release-cc` (ujuzi wa Claude Code):
-  - Huunda tagi `vX.Y.Z`
-  - Husukuma tagi na tawi
-  - Hufungua Toleo la GitHub lenye maudhui ya kumbukumbu ya mabadiliko
-  - Huambatisha visakinishaji vya Electron (ikiwa vimeundwa)
-- [ ] Au kwa mkono:
+- [ ] Endesha `/generate-release-cc` ( ustadi wa Msimbo wa Claude ):
+  - Hutengeneza tagi `vX.Y.Z`
+  - Inasukuma tagi na tawi
+  - Hufungua Toleo GitHub kwa kubadilisha logi
+  - Huambatisha visakinishi vya Electron (ikiwa vimejengwa)
+- [ ] Au kwa mikono:
   ```bash
-  git tag -a vX.Y.Z -m "Toleo vX.Y.Z"
+  git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Upelekaji
+### Weka
 
-Ujuzi wa upelekaji hutumia mtiririko mwepesi wa rsync — hakuna `npm pack`, hakuna `npm i -g`:
+Ujuzi wa kupeleka tumia mtiririko mwepesi wa rsync — no `npm pack`, hakuna `npm i -g`:
 
-- [ ] Tumia ujuzi wa upelekaji unaolingana na lengo:
+- [ ] Tumia ujuzi wa kutumia unaolingana na lengo:
   - `/deploy-vps-local-cc` — VPS ya ndani (192.168.0.15)
-  - `/deploy-vps-akamai-cc` — VPS ya Akamai (69.164.221.35)
+  - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — zote mbili
 - [ ] Kabla ya kupeleka, thibitisha `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Uundaji lazima uendeshwe mahali ambapo `node_modules` ni halisi (checkout kuu au worktree iliyotekelezewa `npm ci` — SI worktree iliyounganishwa kwa symlink)
-- [ ] Fanya jaribio la msingi kwa instansi iliyopelekwa:
-  - Fungua `/dashboard/health` → hakikisha msururu wa toleo unalingana na toleo lililotolewa
-  - Endesha ombi la `/v1/chat/completions` dhidi ya mtoa huduma anayejulikana
-  - Thibitisha `/api/monitoring/health` inarudisha vivunja mzunguko vya `CLOSED`
-  - Thibitisha visafirishaji vya MCP vinajibu (`/mcp` HTTP, `/mcp-sse` SSE)
+- [ ] Muundo lazima uendeshwe ambapo `node_modules` ni halisi (malipo kuu au `npm ci`'d worktree — NOT mti wa kazi uliolinganishwa)
+- [ ] Mfano wa majaribio ya moshi:
+  - Fungua mfuatano `/dashboard/health` → wa toleo la kuangalia unalingana na kutolewa
+  - Tekeleza ombi la `/v1/chat/completions` dhidi ya mtoa huduma anayejulikana
+  - Thibitisha `/api/monitoring/health` inarudisha vivunja mzunguko `CLOSED`
+  - Thibitisha jibu la usafirishaji MCP (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Baada ya Toleo
+### Baada ya kutolewa
 
-- [ ] Endesha `/capture-release-evidences-cc` (ujuzi wa Claude Code)
-  - Hunasa picha za skrini/rekodi za WebP za vipengele vipya
-  - Huambatisha kwenye maelezo ya toleo / chapisho la blogu
-- [ ] Sasisha GitHub Discussions / Discord kwa tangazo la toleo
-- [ ] Fungua milestone ya toleo linalofuata
-- [ ] Ikiwa ni muhimu sana: bandika mjadala juu au uchapishe katika `news.json` kwa ajili ya bango la ndani ya programu
+- [ ] Endesha `/capture-release-evidences-cc` ( ustadi wa Msimbo wa Claude )
+  - Inanasa WebP screenshots/recordings ya vipengele vipya
+  - Inaambatisha ili kutoa madokezo / chapisho la blogi
+- [ ] Sasisha Majadiliano GitHub / Discord na tangazo la kutolewa
+- [ ] Fungua hatua muhimu kwa toleo linalofuata
+- [ ] Ikiwa ni muhimu: bandika majadiliano au uchapishe katika `news.json` kwa bango la ndani ya programu
 
-### Kigezo cha uzinduzi wa umma wa Radar
+### Lango la uzinduzi wa rada kwa umma
 
-Tangazo la Radar limehifadhiwa kimakusudi likiwa na `active: false`. Uwezeshaji ni badiliko tofauti
-baada ya ushahidi kutolewa kwa kila kipengee kilicho hapa chini:
+Tangazo la Rada limetolewa kwa makusudi na `active: false`. Uamilisho ni badiliko tofauti baada ya kila kitu hapa chini kuthibitishwa:
 
-- [ ] PR zote zilizopangwa kwa mfuatano za Radar zimeunganishwa na CI ya release-tip ni ya kijani
-- [ ] Sambaza na ufanyie majaribio ya awali njia za OSS za Radar huku `RADAR_ENABLED` ikiwa bado imezimwa kwa chaguo-msingi
-- [ ] Fanyia majaribio ya awali `GET /planos`, `/termos`, `/privacidade`, na `/reembolso` kwenye host ya Radar iliyotajwa
-- [ ] Rekodi utambulisho/mawasiliano/anwani ya mwendeshaji na ukaguzi wa kisheria ulioidhinishwa na mmiliki katika huduma ya faragha
-- [ ] Jaribu Stripe Checkout na webhook iliyotiwa saini katika hali ya majaribio pekee
-- [ ] Jaribu utumaji mmoja wa barua pepe ya miamala iliyosimbwa kwa njia fiche kwa kutumia mtumaji/domain iliyoidhinishwa
-- [ ] Thibitisha urejeshaji wa nakala rudufu na utekelezaji mmoja wa utafiti unaosimamiwa na wenye kikomo cha bajeti
+- [ ] PRs zote za Rada zilizopangwa zimeunganishwa na ncha CI ya kutolewa ni ya kijani
+- [ ] Tekeleza na uthibitishe kuwa skrini za Rada zinaonekana kwa chaguomsingi na usawazishaji wa mipasho hukaa bila kufanya kazi hadi ujijumuishe
+- [ ] Moshi `GET /planos`, `/termos`, `/privacidade`, na `/reembolso` kwenye mwenyeji aliyeitwa Rada
+- [ ] Rekodi opereta identity/contact/address na ukaguzi wa kisheria ulioidhinishwa na mmiliki katika huduma ya kibinafsi
+- [ ] Zoezi la Malipo ya Mistari na kifaa cha wavuti kilichotiwa saini katika hali ya majaribio pekee
+- [ ] Zoezi la uwasilishaji wa barua pepe ya malipo iliyosimbwa kwa njia fiche na sender/domain iliyoidhinishwa
+- [ ] Thibitisha urejeshaji wa nakala rudufu na utafiti mmoja unaosimamiwa, unaozingatia bajeti
 - [ ] Idhinisha sera ya ukaguzi wa BRL/PIX kabla ya kukubali ushahidi wa mchango
-- [ ] Wezesha Checkout ya umma baada tu ya kukamilisha vigezo vilivyotangulia, kisha washa ID mpya ya `news.json`
-- [ ] Thibitisha kwamba bango la Home linatumia maandishi yaliyotafsiriwa na kwamba ID mpya inatokea tena baada ya ID ya zamani kufungwa
+- [ ] Washa Malipo ya umma tu baada ya milango iliyotangulia, kisha uwashe ID `news.json`
+- [ ] Thibitisha bango la Nyumbani linatumia nakala iliyojanibishwa na ID mpya itatokea tena baada ya ID ya zamani kuondolewa.
 
-## Jaribio la awali la Huduma Zilizopachikwa (v3.8.4+)
+## Jaribio la msingi la Huduma Zilizopachikwa (v3.8.4+)
 
 Kabla ya kutoa toleo lolote linalojumuisha mabadiliko ya huduma zilizopachikwa, thibitisha:
 
-### Uanzishaji wa DB mpya (hugundua migongano ya uhamishaji — iliongezwa baada ya hotfix ya v3.8.4)
+### Uanzishaji wa DB mpya (hugundua migongano ya uhamishaji — iliongezwa baada ya marekebisho ya dharura ya v3.8.4)
 
-- [ ] `DATA_DIR=$(mktemp -d) npm start &` — subiri sekunde 10 ili iwake
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` inarejesha `"9router"` (SI 404, SI 500). Inathibitisha kuwa uhamishaji `071_services.sql` ulitumika + safu ilianzishwa.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` inarejesha safu 3.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` inarejesha safu 2 (inathibitisha kuwa `070_webhooks_kind_metadata.sql` ulitumika).
+- [ ] `DATA_DIR=$(mktemp -d) npm start &` — subiri sekunde 10 ili mfumo uanze
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` inarudisha `"9router"` (SI 404, SI 500). Inathibitisha kuwa uhamishaji `071_services.sql` ulitekelezwa na safu iliongezwa.
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` inarudisha safu 3.
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` inarudisha safu 2 (inathibitisha kuwa `070_webhooks_kind_metadata.sql` ulitekelezwa).
 - [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` inafaulu — hulinda dhidi ya migongano ya baadaye.
 
 ### 9Router
 
-- [ ] `POST /api/services/9router/install` inarejesha 200 pamoja na `installedVersion` ndani ya chini ya dakika 2
-- [ ] `POST /api/services/9router/start` inarejesha 200 na `state: "running"` ndani ya chini ya sekunde 30
+- [ ] `POST /api/services/9router/install` inarudisha 200 ikiwa na `installedVersion` ndani ya chini ya dakika 2
+- [ ] `POST /api/services/9router/start` inarudisha 200 na `state: "running"` ndani ya chini ya sekunde 30
 - [ ] `GET /api/services/9router/status` inaripoti `health: "healthy"`
-- [ ] `POST /v1/chat/completions` yenye `"model": "9router/auto/..."` inarejesha 200 (uelekezaji wa mwanzo hadi mwisho kupitia 9Router)
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` inaonyesha UI asili ya 9Router ndani ya proksi (hakuna iframe ya moja kwa moja ya `127.0.0.1:port`)
-- [ ] `POST /api/services/9router/rotate-key` inarejesha `{ keyRotated: true }` na huduma inaanza upya bila hitilafu
-- [ ] `POST /api/services/9router/stop` inarejesha 200 na `state: "stopped"`
-- [ ] `GET /api/services/9router/logs?tail=50` inarejesha mtiririko wa SSE wenye tukio la `snapshot` linalojumuisha mistari ya hivi karibuni
-- [ ] Usakinishaji katika mazingira yasiyo na `npm` kwenye PATH unarejesha 500 pamoja na ujumbe wa hitilafu unaoeleweka (usio na ufuatiliaji wa rundo)
+- [ ] `POST /v1/chat/completions` ikiwa na `"model": "9router/auto/..."` inarudisha 200 (uelekezaji wa mwanzo hadi mwisho kupitia 9Router)
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` inaonyesha UI asili ya 9Router ndani ya proksi (bila iframe ya moja kwa moja ya `127.0.0.1:port`)
+- [ ] `POST /api/services/9router/rotate-key` inarudisha `{ keyRotated: true }` na huduma inaanza upya bila matatizo
+- [ ] `POST /api/services/9router/stop` inarudisha 200 na `state: "stopped"`
+- [ ] `GET /api/services/9router/logs?tail=50` inarudisha mtiririko wa SSE wenye tukio la `snapshot` linalojumuisha mistari ya hivi karibuni
+- [ ] Usakinishaji katika mazingira yasiyo na `npm` kwenye PATH unarudisha 500 pamoja na ujumbe wa hitilafu unaoeleweka (usio na ufuatiliaji wa rundo)
 
 ### CLIProxyAPI
 
-- [ ] `POST /api/services/cliproxy/install` inarejesha 200 ndani ya chini ya dakika 2
-- [ ] `POST /api/services/cliproxy/start` inarejesha 200 na `state: "running"` ndani ya chini ya sekunde 30
+- [ ] `POST /api/services/cliproxy/install` inarudisha 200 ndani ya chini ya dakika 2
+- [ ] `POST /api/services/cliproxy/start` inarudisha 200 na `state: "running"` ndani ya chini ya sekunde 30
 - [ ] `GET /api/services/cliproxy/status` inaripoti `health: "healthy"`
-- [ ] `POST /api/services/cliproxy/stop` inarejesha 200 na `state: "stopped"`
-- [ ] `GET /api/services/cliproxy/logs?tail=50` inarejesha mtiririko wa SSE
+- [ ] `POST /api/services/cliproxy/stop` inarudisha 200 na `state: "stopped"`
+- [ ] `GET /api/services/cliproxy/logs?tail=50` inarudisha mtiririko wa SSE
 
-### Urejeaji nyuma wa kiusalama
+### Urejeshaji nyuma wa kiusalama
 
-- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` inarejesha `403 LOCAL_ONLY`
-- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` inarejesha `403 LOCAL_ONLY`
+- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` inarudisha `403 LOCAL_ONLY`
+- [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` inarudisha `403 LOCAL_ONLY`
 - [ ] Majibu ya hitilafu kutoka `/api/services/*` hayana `err.stack` wala njia kamili za faili
 
 ## Ukaguzi wa v3.8.0+
 
 Kabla ya kutoa toleo lolote la v3.8.x, thibitisha vipengele hivi vya ziada:
 
-- [ ] `omniroute --tray` inaanza kwenye macOS (systray2 imesakinishwa kwenye `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` inaanza kwenye macOS (systray2 imesakinishwa ndani ya `~/.omniroute/runtime/`)
 - [ ] `omniroute --tray` inaanza kwenye Linux (inahitaji DISPLAY; hitilafu inayoshughulikiwa vizuri ikiwa haijawekwa)
-- [ ] `omniroute --tray` inaanza kwenye Windows (PowerShell NotifyIcon, hakuna faili za ziada za kutekelezwa)
-- [ ] `omniroute config tray enable` inaunda ingizo la kuanza kiotomatiki; disable inalifuta
-- [ ] `npm install -g omniroute@<this-version>` inaendesha postinstall bila kuondoka kwa hitilafu mbaya
+- [ ] `omniroute --tray` inaanza kwenye Windows (PowerShell NotifyIcon, bila faili-tekelezi za ziada)
+- [ ] `omniroute config tray enable` inaunda ingizo la kuanza kiotomatiki; kuzima kunaliondoa
+- [ ] `npm install -g omniroute@<this-version>` inaendesha postinstall bila kutoka kwa hitilafu mbaya
 - [ ] Njia ya kusasisha huhifadhi vitegemezi vya hiari: `omniroute update --apply` na kisasishaji kiotomatiki
       huendesha `npm install -g … --include=optional` ili `optionalDependencies` (better-sqlite3,
       keytar, tls-client, na mkusanyiko wa SLM wa llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) viendelee kuwepo baada ya sasisho. Kiwango cha ultra `modelPath` SLM pia kinahitaji modeli ya
-      tinybert, inayopakuliwa kiotomatiki kwenda `${DATA_DIR}/models/llmlingua` inapotumika kwa mara ya kwanza. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) kisha huweka pamoja mnyororo wa hiari wa SLM ndani ya
-      `dist/node_modules` ili worker itatue instansi MOJA ya `@huggingface/transformers` ^4.2.0
-      — ufuatiliaji wa pekee hujumuisha transformers tu, si vipengele vya hiari vinavyoingizwa kwa njia ya kidinamikia,
+      `js-tiktoken`) vibaki baada ya sasisho. Kiwango cha SLM cha ultra `modelPath` pia kinahitaji
+      modeli ya tinybert, inayopakuliwa kiotomatiki hadi `${DATA_DIR}/models/llmlingua` inapotumiwa kwa mara ya kwanza. Kisha postinstall
+      (`scripts/build/colocateOptionals.mjs`) huweka pamoja mnyororo wa vitegemezi vya hiari vya SLM ndani ya
+      `dist/node_modules` ili worker itatue mfano MMOJA wa `@huggingface/transformers` ^4.2.0
+      — trace ya pekee hufungasha transformers pekee, wala si vitegemezi vya hiari vinavyoingizwa kwa njia inayobadilika,
       kwa hivyo bila hili worker ingepakia llmlingua-2 dhidi ya transformers ya mzizi
-      na kiwango cha SLM kingeshindwa kimyakimya huku kikiruhusu uendelezaji.
+      na kiwango cha SLM kingeshindwa kimyakimya huku kikiruhusu mwendelezo.
 - [ ] `omniroute status` inafanya kazi bila `.env` (njia ya tokeni ya CLI, loopback pekee)
-- [ ] `curl http://localhost:20128/api/shutdown` inarejesha 401 (njia inayolindwa kila wakati)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` inarejesha 401 (ulinzi wa loopback)
-- [ ] Runtime ya SQLite inatatuliwa kuwa `bundled` wakati wa uendeshaji wa kwanza (binary iliyojumuishwa ni halali kwa jukwaa)
-- [ ] Runtime ya SQLite inarudi kutumia `runtime` wakati `node_modules/better-sqlite3` inapofutwa
+- [ ] `curl http://localhost:20128/api/shutdown` inarudisha 401 (njia inayolindwa kila wakati)
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` inarudisha 401 (ulinzi wa loopback)
+- [ ] Muda-tekelezi wa SQLite unatambuliwa kuwa `bundled` wakati wa uendeshaji wa kwanza (faili-tekelezi iliyofungashwa ni halali kwa jukwaa)
+- [ ] Muda-tekelezi wa SQLite unarudi kutumia `runtime` wakati `node_modules/better-sqlite3` inapofutwa
 - [ ] Kichujio mahiri cha MCP kinabana matokeo halisi ya `playwright-mcp browser_snapshot` (upunguzaji wa ≥50%)
-- [ ] Faili zote 10 za `skills/omniroute*/SKILL.md` zinaweza kupakuliwa hadharani kupitia URL ghafi ya GitHub
-- [ ] Mchawi wa utambulisho anaonyesha hatua ya ziara ya viwango ya "Jinsi Inavyofanya Kazi" katika usanidi mpya
-- [ ] Wijeti ya ufunikaji wa viwango kwenye dashibodi ya Nyumbani inaonyesha idadi iliyosanidiwa/inayotumika
+- [ ] Faili zote 10 za `skills/omniroute*/SKILL.md` zinaweza kufikiwa na umma kupitia URL ghafi ya GitHub
+- [ ] Mchawi wa utambulishaji unaonyesha hatua ya ziara ya viwango ya "Jinsi Inavyofanya Kazi" wakati wa usanidi mpya
+- [ ] Wijeti ya ufikiaji wa viwango kwenye dashibodi kuu inaonyesha idadi iliyosanidiwa/inayotumika
 
 ---
 
-## Kurejesha Toleo la Awali
+## 3.9.0 LTS kata (imekaririwa katika 3.8.58)
+
+Baada ya v3.8.59 toleo linalofuata ni 3.9.0, na ncha yake inakuwa matawi mawili ya muda mrefu: `stable/v3` (mstari wa v3 LTS, npm `latest`) na `develop` (v4, bumped hadi 4.0.0, npm `nightly`). Muundo wa branch/channel, bandari ya mbele na lebo ziko katika [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; mpango upo katika [ROADMAP](../../ROADMAP.md) (Awamu ya 3). Kata inaendesha mara moja; 3.8.58 huifanyia mazoezi mwisho hadi mwisho kwenye uma, na 3.8.59 hufunga kwa [orodha hakiki GO/NO-GO](./LTS_GO_NO_GO.md).
+
+### Dry-run (kusoma-tu, salama wakati wowote)
+
+```bash
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+```
+
+`scripts/release/dry-run-lts-cut.mjs` haitekelezi chochote: inasoma git na `gh` na kuchapisha mlolongo mzima wa masharti ya — (chanzo hutatuliwa, hazina ya chanzo ina historia kamili — clone isiyo na kina haiwezi kushinikiza `stable/v3`, upande wa kupokea unakataa pakiti kwa mzazi wa kwanza aliyepandikizwa, kwa hivyo kata kutoka kwa clone kamili au `git fetch --unshallow origin` — la awali lipo, `package.json` tag ya kwanza iko, tag ya kwanza iko. Suala la `release-freeze` limefunguliwa, hakuna toleo `Release branch not green` lililo wazi kwenye tawi la toleo lililopo — tawi ambalo halipo linaripoti `?` haijulikani, kamwe foleni ya — ya kijani isiyoweza kuachilia PRs (G11: `config/merge-queue/config.json` halali, `bases` yake inasimamia tawi la kutolewa, `mode` `live`, lebo yake ipo), sheria za `release/*` bado na kulazimisha `stable/v3` `develop` bado haipo), hatua mbili za tawi, ambazo husababisha mtiririko wa kazi tulivu na hali ya `if:` kugeuka kuwa kweli (na ambayo hukaa kwenye lango la kibadilishaji cha hazina au kubandikwa kwenye hazina ya kisheria), tagi za dist zinazotarajiwa (`latest` → 3.9.0, `next` na `nightly` tupu) na urejeshaji. Ondoka `0` = `RESULT: READY`, `1` = sharti la kuzuia halikufaulu (`✗`), `2` = hitilafu ya matumizi. `--advisory <id,...>` inapunguza hundi hadi onyo (`!`) bila kuificha.
+
+Endesha ukataji halisi wakati kigandishi cha 3.9.0 bado kiko wazi — matawi huundwa baada ya lebo na kabla ya Awamu ya 12c kuinua kugandisha.
+
+### 3.8.58 mazoezi (uma pekee)
+
+```bash
+# 1. Dry-run on the current tip with rehearsal parameters
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+Ahadi ya kuendeleza bump imejengwa na git plumbing (hakuna mti unaofanya kazi unaoguswa) na hugonga faili tano sawa na ahadi ya kufunguliwa kwa mzunguko: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` na `docs/openapi.yaml`. Sehemu ya `[4.0.0]` CHANGELOG na vioo vyake vya i18n hufunguliwa kwenye `develop` baadaye, kabla ya PR yake ya kwanza. Hati haibadilishi npm dist-tags — jizoeze zile zilizo kwenye kifurushi cha mwanzo.
+
+### PR onyesho la kukagua vizalia vya programu (jenga mara moja, tangaza baiti sawa)
+
+`.github/workflows/preview-artifact.yml` huunda tarball moja ya uzalishaji kutoka kwa kichwa cha PR na inadhibitisha muundo huo (#8084 kipande (a)). PRs ya hazina moja pekee; hakuna kinachochapishwa.
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
+```
+
+Uendeshaji hufanya `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, hupakia tarball, huendesha `npm run check:pack-boot` (siri bandia, ephemeral data dir), hupakia tena na kutofaulu isipokuwa muhtasari unafanana, kisha hurekodi `artifact-identity.json` (head SHA, base SHA, lockfile ABI, jukwaa, arch, — `scripts/release/artifact-identity.mjs`, node ) na inathibitisha tarball katika kazi tofauti. Kukuza onyesho la kukagua kunamaanisha kusakinisha tarball hiyo: usijenge tena kutoka kwa chanzo.
+
+### Kata (3.9.0, baada ya GO)
+
+1. GO iliyorekodiwa katika [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` huchapa `RESULT: READY`.
+3. Unda matawi kwenye `origin` kwa mkono na maagizo dry-run chapa — hati inakataa kusukuma kwa `origin`. Ili kutumia tena ahadi ya usanidi iliyohakikiwa, endesha mazoezi `--execute` kwenye kidokezo cha 3.9.0 dhidi ya uma yako kwanza; inachapisha zote mbili SHAs, na ahadi zile zile zinaweza kusukumwa:
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. Linda `stable/v3` na `develop` (rulesets + unganisha foleni) kabla ya PR ya kwanza kutua.
+5. Mitiririko ya kazi tulivu huwashwa kwa kuwepo kwa tawi: `forward-port.yml` (shinikiza hadi `stable/v3`), `validate-stable-pr.yml` (PRs hadi `stable/v3`) na `nightly-v4-build.yml` (hujenga `develop`). Kabla ya kwenda moja kwa moja, weka siri ya hazina `secrets.FORWARD_PORT_TOKEN` (ili CI iendeshe bandari ya mbele PRs); uchapishaji wa kila usiku husalia hadi mmiliki aweke kigezo cha hazina `vars.NIGHTLY_PUBLISH` hadi `true` na npm Uchapishaji Unaoaminika ukubali `nightly-v4-build.yml`. Azimio la kituo ni `scripts/release/dist-tag.mjs`, kisuluhishi sawa na `npm-publish.yml` hutumia.
+6. Thibitisha vituo: `npm view omniroute dist-tags --json` inaonyesha `latest` = 3.9.0 na hakuna `next` / `nightly` hadi v4 itakapochapisha.
+7. Kurudisha nyuma, ikiwa inahitajika: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` na `npm dist-tag add omniroute@3.8.59 latest`.
+
+---
+
+## Kurejesha Toleo
 
 Ikiwa toleo lina tatizo kubwa:
 
-1. `gh release edit vX.Y.Z --prerelease` (huweka alama kuwa si toleo la hivi karibuni)
-2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (ikiwa tu halijaanza kutumiwa na watumiaji)
-3. Au: hotfix kwenye `release/vX.Y.0` → toleo la kiraka `vX.Y.(Z+1)`
+1. `gh release edit vX.Y.Z --prerelease` (hulitia alama kuwa si toleo la hivi karibuni)
+2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (ikiwa tu bado halijaanza kutumiwa na watumiaji)
+3. Au: fanya hotfix kwenye `release/vX.Y.0` → toleo la kiraka `vX.Y.(Z+1)`
 4. Wasiliana mara moja kupitia GitHub Discussions na Discord
 
 ## Kanuni Muhimu
@@ -397,16 +447,16 @@ Ikiwa toleo lina tatizo kubwa:
 - Kamwe usifanye commit moja kwa moja kwenye `main`
 - Kamwe usitumie `git push --force` kwenye matawi ya `main` au `release/*`
 - Kamwe usiruke hooks za Husky (`--no-verify`)
-- Kamwe usifanye commit ya siri, taarifa za uthibitishaji, au faili za `.env`
-- Coverage lazima ibaki ≥60/60/60/60 (statements/lines/functions/branches)
-- Daima jumuisha au sasisha majaribio unapobadilisha msimbo wa uzalishaji katika `src/`, `open-sse/`, `electron/`, au `bin/`
+- Kamwe usifanye commit ya siri, vitambulisho vya ufikiaji, au faili za `.env`
+- Coverage lazima ibaki ≥60/60/60/60 (kauli/mistari/faili za kukokotoa/matawi)
+- Kila wakati jumuisha au sasisha majaribio unapobadilisha msimbo wa uzalishaji katika `src/`, `open-sse/`, `electron/`, au `bin/`
 
-## Ukaguzi wa Ulandanishi wa Kiotomatiki
+## Ukaguzi wa Usawazishaji wa Kiotomatiki
 
-Tekeleza docs sync guard ndani ya mazingira yako kabla ya kufungua PR:
+Endesha kinga ya usawazishaji wa nyaraka kwenye mazingira yako kabla ya kufungua PR:
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI pia hutekeleza ukaguzi huu katika `.github/workflows/ci.yml` (kazi ya lint).
+CI pia huendesha ukaguzi huu katika `.github/workflows/ci.yml` (kazi ya lint).

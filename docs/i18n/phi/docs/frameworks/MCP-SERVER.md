@@ -4,13 +4,13 @@
 
 ---
 
-> Server ng Model Context Protocol na may 110 tool para sa mga operasyon ng routing, cache, compression, memory, skills, proxy, pool, Radar, at context source.
+> Server ng Model Context Protocol na may 129 tool para sa mga operasyon ng routing, cache, compression, memory, skills, proxy, pool, Radar, at context source.
 >
-> Pinagmumulan ng katotohanan: kinakalkula ng `open-sse/mcp-server/server.ts` ang **110 natatanging tool** gamit ang `countUniqueMcpTools()`: 45 canonical na definition (kabilang ang anim na CCR lifecycle tool, ang agent-skills trio, `omniroute_radar_catalog`, at `omniroute_x_search`), kasama ang memory (3), skills (4), GitHub skills (3), pool (6), gamification (8), plugins (8), Notion (6), Obsidian (22), local corpus (3), at dalawang RTK-only compression tool.
+> Pinagmulan ng katotohanan: binibilang ng `open-sse/mcp-server/server.ts` ang mga natatanging pangalan ng tool na may `countUniqueMcpTools()`. Pinagsasama nito ang mga canonical na kahulugan sa `schemas/tools.ts` sa memorya, mga kasanayan, mga kasanayan sa ahente, mga kasanayan GitHub, pool, gamification, plugin, Notion, Obsidian, lokal na corpus, compression at Rosebud na mga module. Ang isang tool na tinukoy sa higit sa isang module ay binibilang nang isang beses. Para sa kasalukuyang numero, patakbuhin ang `npm run facts -- --key=code.mcpTools` mula sa isang source checkout.
 
 ## Pag-install
 
-Built-in ang OmniRoute MCP. Simulan ito gamit ang:
+OmniRoute MCP ay built-in. Simulan ito sa:
 
 ```bash
 omniroute --mcp
@@ -19,42 +19,49 @@ omniroute --mcp
 O sa pamamagitan ng open-sse transport:
 
 ```bash
-# HTTP streamable transport (port 20130)
-omniroute --dev  # Awtomatikong nagsisimula ang MCP sa /mcp endpoint
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-Naka-off bilang default ang mga HTTP transport (`sse` / `streamable-http`, na inihahatid sa loob ng proseso ng dashboard server) at dati ay maaari lamang i-toggle mula sa `/dashboard/mcp` page. Simula sa v3.8.51, may kapantay na kakayahan na rin ang CLI:
+Ang HTTP transports (`sse` / `streamable-http`, na inihahatid sa proseso ng dashboard server) ay naka-off bilang default at dati ay na-toggle lang mula sa `/dashboard/mcp` page. Sa v3.8.51 ang CLI ay may parity:
 
 ```bash
-omniroute mcp status                                  # enabled/online, transport, bilang ng tool
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # nire-reset ang mga aktibong sse/streamable-http session
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-Ang `mcp enable`/`mcp disable` ay nagpa-PATCH sa parehong `mcpEnabled` (at opsyonal na `mcpTransport`) setting na tina-toggle ng dashboard sa pamamagitan ng `/api/settings`. Tinatawag ng `mcp restart` ang `POST /api/mcp/restart`: isinasara nito ang mga aktibong `sse`/`streamable-http` session upang malinis na makapag-initialize muli ang susunod na request, nagbabalik ng `409` kung naka-disable ang MCP, at `501` para sa `stdio` transport (ang mga stdio client ang namamahala sa sarili nilang subprocess — walang in-process handle na maaaring i-restart).
+`mcp enable`/`mcp disable` PATCH ang parehong `mcpEnabled` (at opsyonal `mcpTransport`) ang pagtatakda ng mga toggle ng dashboard sa pamamagitan ng `/api/settings`. `mcp restart` ay tumatawag `POST /api/mcp/restart`: pinuputol nito ang mga aktibong `sse`/`streamable-http` session kaya ang susunod na kahilingan ay muling magsisimula nang malinis, nagbabalik ng `409` kung MCP ay hindi pinagana, at `501` para sa `stdio` transport (ang mga kliyente ng stdio ay nagmamay-ari ng kanilang sariling subprocess — walang in-process na handle upang i-restart).
 
-## Mga Transport
+## Mga sasakyan
 
-Naglalantad ang MCP server ng tatlong transport, na lahat ay sinusuportahan ng parehong `createMcpServer()` factory:
+Inilalantad ng MCP server ang tatlong transport, lahat ay sinusuportahan ng parehong pabrika `createMcpServer()` :
 
-| Transport         | Lokasyon                                    | Kailan gagamitin                                            |
-| :---------------- | :------------------------------------------ | :---------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`             | Mga IDE integration (Claude Desktop, Cursor, atbp.)         |
-| `sse`             | `POST/GET /api/mcp/sse` via `httpTransport` | Mga browser/agent client na nangangailangan ng event stream |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | Mga multi-session HTTP client (`mcp-session-id` header)     |
+| Transportasyon    | saan                                                      | Kailan gagamitin                                               |
+| :---------------- | :-------------------------------------------------------- | :------------------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`                           | mga pagsasama ng IDE (Claude Desktop, Cursor, atbp.)           |
+| `sse`             | `POST/GET /api/mcp/sse` sa pamamagitan ng `httpTransport` | Browser/agent client na nangangailangan ng stream ng kaganapan |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`                         | Mga multi-session HTTP client (`mcp-session-id` header)        |
 
-Pinipili ng `mcpTransport` setting ang aktibong HTTP transport (`sse` o `streamable-http`). Kapag nagpapalit ng transport, isinasara ang mga kasalukuyang session sa kabilang transport.
+Ang aktibong HTTP transport (`sse` o `streamable-http`) ay pinili ng `mcpTransport` na setting. Ang paglipat ng mga sasakyan ay nagsasara ng mga kasalukuyang session sa kabilang transportasyon.
 
-### Malayuang pag-access (pag-bypass gamit ang manage scope)
+### Malayong pag-access (pamahalaan ang saklaw ng bypass)
 
-Nasa LOCAL_ONLY tier ang `/api/mcp/*` (`src/server/authz/routeGuard.ts`) — bilang default, tanging mga loopback host (`localhost`, `127.0.0.1`, `::1`) lamang ang makaka-access dito. Simula sa v3.8.2, maaaring kumonekta ang mga non-loopback client kung magpapakita sila ng `Authorization: Bearer <api-key>` na ang key ay may `manage` scope. Ito lamang ang paraan upang ma-access ang remote MCP server sa pamamagitan ng tunnel, reverse proxy, o pampublikong hostname.
+Ang [asset ng Rosebud at mga tool sa laro](../providers/ROSEBUD.md) ay nangangailangan ng kredensyal sa pamamahala at lokal o LAN na tumatawag. Nalalapat din ang mga paghihigpit sa koneksyon API key.
+
+`/api/mcp/*` ay nasa LOCAL_ONLY tier (`src/server/authz/routeGuard.ts`). Kinikilala ng bantay ng ruta ang loopback at mga pinagkakatiwalaang private-LAN na mga kapantay. Maaaring maabot ng ibang mga kliyente ang mga transport kapag pinagana ang naka-configure `/api/mcp/` bypass at nagpapakita sila ng `Authorization: Bearer <api-key>` na may `mcp:connect`, `manage` o `admin`. Ang isang authenticated na session ng dashboard ay maaari ding matugunan ang bypass na ito.
+
+Para sa isang malayuang MCP-only na kliyente, ibigay ang `mcp:connect` kasama ang mga saklaw ng mga tool na kailangan nito; halimbawa, pinahihintulutan ng `mcp:connect` at `read:health` ang pagkonekta at pagtawag `omniroute_get_health`. Ang saklaw ng koneksyon lamang ay hindi nagpapahintulot sa mga pagpapatakbo ng tool. Ang mga pagsusuri sa saklaw ng tool ay sapilitan para sa mga HTTP/SSE key na walang `manage` o `admin`, anuman ang `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Magbigay ng manage scope: buksan ang dashboard API Keys page at i-toggle
-# ang "Management Access" sa key, o POST scopes:["manage"] kapag gumagawa nito.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Pagkatapos, kumonekta mula sa isang remote MCP client:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -64,7 +71,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Ang key na walang `manage` scope (o walang Bearer) ay nagbabalik ng `403 LOCAL_ONLY`. Sadyang HINDI maaaring i-bypass ang sibling prefix na `/api/cli-tools/runtime/*` — tingnan ang [Mga Tier ng Route Guard — Eksepsyon para sa manage scope](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Ang isang panlabas na kliyente na hindi matugunan ang pinaganang bypass ay nagbabalik `403 LOCAL_ONLY`. Ang hindi pagpapagana `localOnlyManageScopeBypassEnabled` o pag-alis ng `/api/mcp/` prefix ay hindi pinapagana ang panlabas na access sa ruta kahit na para sa isang management key. Ang prefix ng magkapatid `/api/cli-tools/runtime/*` ay sadyang hindi ma-bypass — tingnan ang [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Pagpapatunay ng pinagmulan
+
+Pagkatapos ng pag-authenticate, bawat kahilingan sa `/api/mcp/*` — ang mga transportasyon at ang mga ruta ng pamamahala gaya ng `status`, `tools`, `audit` at `restart` — ay na-validate ang `Origin` header nito, anuman ang tumatawag (API key, CLI token, session ng dashboard, o anonymous na loopback na hindi pinagana ang pag-login). Ito ang DNS-rebinding na proteksyon na kinakailangan ng MCP Streamable HTTP spec.
+
+- **Walang `Origin` header** pinapayagan ang →. Ang OmniRoute CLI, SDK at IDE na kliyente ay hindi nagpapadala ng isa.
+- **Pinayagan `Origin`** → `localhost`, `127.0.0.1` o `[::1]` sa anumang port, o sariling pampublikong pinanggalingan ng OmniRoute: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, isang pinagkakatiwalaang reverse proxy na ipinasa na pinanggalingan (`OMNIROUTE_TRUST_PROXY`, kapag walang nakatakdang base URL ), o isang direktang loopback/LAN IP host. Ang `Host` header lamang ay hindi kailanman pinagkakatiwalaan ang pinagmulan.
+- **Anumang iba pang `Origin`, kabilang ang `null`** → `403` na may JSON-RPC error body: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Ang isang dashboard session na nagpapakita ng wastong CSRF token ay tinatanggap pa rin, tulad ng para sa iba pang dashboard na nagsusulat.
+
+Ang isang browser MCP client na inihatid sa likod ng isang reverse proxy ay nangangailangan `OMNIROUTE_PUBLIC_BASE_URL`; walang allow-list para sa iba pang pinanggalingan. CORS preflight (`OPTIONS`) ay hindi sinusuri ang Pinagmulan; ang kasunod na kahilingan ay.
 
 ## Configuration ng IDE
 
@@ -115,55 +132,42 @@ Cursor, Cline, at mga katugmang MCP client.
 | `omniroute_cache_stats` | `read:cache`  | Mga stat ng semantic cache, prompt-cache, at idempotency |
 | `omniroute_cache_flush` | `write:cache` | I-flush ang cache sa kabuuan o ayon sa signature/model   |
 
-## Mga Compression Tool (13)
+## Mga Tool sa Compression (13)
 
-| Tool                                | Mga Scope           | Paglalarawan                                                                                                                            |
-| :---------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | Mga setting ng compression, buod ng analytics, at mga cache-aware na stat (kabilang ang `analytics.mcpDescriptionCompression` metadata) |
-| `omniroute_compression_configure`   | `write:compression` | I-configure ang compression mode, threshold, target ratio, pagpapanatili ng system-prompt, at toggle ng MCP description compression     |
-| `omniroute_set_compression_engine`  | `write:compression` | Piliin ang aktibong engine (off/caveman/rtk/stacked) at intensity ng Caveman/RTK                                                        |
-| `omniroute_list_compression_combos` | `read:compression`  | Ilista ang mga pinangalanang compression combo at ang mga engine pipeline ng mga ito                                                    |
-| `omniroute_compression_combo_stats` | `read:compression`  | Analytics na nakapangkat ayon sa compression combo at engine                                                                            |
-| `omniroute_ccr_store`               | `write:compression` | Mag-imbak ng caller-isolated na content sa bounded in-memory CCR store at magbalik ng marker kasama ang `ccr://` reference              |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Kunin ang CCR content nang buo o gamit ang mga mode na head, tail, lines, grep, at stats                                                |
-| `omniroute_ccr_inspect`             | `read:compression`  | Siyasatin ang CCR metadata na pag-aari ng caller nang hindi ibinabalik ang content                                                      |
-| `omniroute_ccr_list`                | `read:compression`  | Ilista ang naka-pagination na metadata para sa mga CCR block na pag-aari ng caller                                                      |
-| `omniroute_ccr_delete`              | `write:compression` | Magtanggal ng CCR block na pag-aari ng caller                                                                                           |
-| `omniroute_ccr_stats`               | `read:compression`  | Iulat ang caller-scoped na paggamit ng memory, mga lifecycle counter, at mga limitasyon ng store                                        |
-| `omniroute_rtk_discover`            | `read:compression`  | Tuklasin ang paulit-ulit na ingay sa mga opt-in na sample ng RTK output                                                                 |
-| `omniroute_rtk_learn`               | `read:compression`  | Bumuo ng masusuring draft ng RTK filter mula sa mga opt-in na sample                                                                    |
+| Tool                                | Saklaw              | Paglalarawan                                                                                                                                        |
+| :---------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Mga setting ng compression, buod ng analytics, at mga istatistika ng kamalayan sa cache (kasama ang `analytics.mcpDescriptionCompression` metadata) |
+| `omniroute_compression_configure`   | `write:compression` | I-configure ang compression mode, threshold, target ratio, system-prompt preservation, MCP description compression toggle                           |
+| `omniroute_set_compression_engine`  | `write:compression` | Piliin ang aktibong makina (off/caveman/rtk/stacked) at Caveman/RTK intensity                                                                       |
+| `omniroute_list_compression_combos` | `read:compression`  | Ilista ang pinangalanang compression combos at ang kanilang mga pipeline ng engine                                                                  |
+| `omniroute_compression_combo_stats` | `read:compression`  | Ang Analytics ay nakapangkat ayon sa compression combo at engine                                                                                    |
+| `omniroute_ccr_store`               | `write:compression` | Mag-imbak ng content na nakahiwalay sa tumatawag sa bounded in-memory CCR store at magbalik ng marker at `ccr://` reference                         |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Kunin ang nilalaman CCR nang buo o may mga mode ng head, tail, lines, grep, at stats                                                                |
+| `omniroute_ccr_inspect`             | `read:compression`  | Suriin ang CCR metadata na pagmamay-ari ng tumatawag nang hindi nagbabalik ng nilalaman                                                             |
+| `omniroute_ccr_list`                | `read:compression`  | Ilista ang paginated metadata para sa mga block CCR na pagmamay-ari ng tumatawag                                                                    |
+| `omniroute_ccr_delete`              | `write:compression` | Magtanggal ng CCR block na pagmamay-ari ng tumatawag                                                                                                |
+| `omniroute_ccr_stats`               | `read:compression`  | Iulat ang paggamit ng memory na saklaw ng tumatawag, mga lifecycle counter, at mga limitasyon sa tindahan                                           |
+| `omniroute_rtk_discover`            | `read:compression`  | Tuklasin ang paulit-ulit na ingay sa mga opt-in na RTK output sample                                                                                |
+| `omniroute_rtk_learn`               | `read:compression`  | Bumuo ng nasusuri na RTK filter draft mula sa mga opt-in na sample                                                                                  |
 
-Ang mga CCR entry ay nasa memory lamang at nawawala kapag nag-restart. Limitado ang bawat block sa 2 MiB, ang bawat
-principal sa 16 MiB, at ang global store sa 64 MiB. Bilang default, may 24 na oras na TTL ang mga entry (maximum na
-pitong araw). Limitado sa 256 KiB ang buong MCP retrieval; mananatiling available ang mas malalaking block sa pamamagitan ng
-mga ranged at grep mode. Ang storage, retrieval, listing, inspection, deletion, at stats ay nakahiwalay ayon sa
-authenticated na API-key principal. Ang mga audit record ay naglalaman ng mga hash at size metadata, at hindi kailanman ng content.
+Gumagamit ang mga entry CCR ng dalawang-tier na tindahan: isang mainit na in-memory na tier na naka-back, sa mga lokal na non-cloud na runtime, ng isang matibay SQLite tier (`ccr_blocks`, naka-on bilang default) kaya ang isang block ay nakaligtas sa pagpapalayas o isang restart hanggang sa TTL nito ay maubusan ng — maliban sa mga block na higit sa 512 KB, cloud runtimes at `COMPRESSION_CCR_DURABLE_STORE=false` na mananatili sa memory-only. Ang matibay na pagsulat ay pinakamahusay na pagsisikap: ito ay ibinabagsak habang ang 1,000 na pagsusulat ay nakabinbin na, at ang isang nabigong SQLite na pagsulat ay naka-log, hindi muling sinubukan, upang ang block na iyon ay nawala sa pag-restart. Ang bawat bloke ay limitado sa 2 MiB, bawat punong-guro sa 16 MiB, at ang pandaigdigang tindahan sa 64 MiB. Default ang mga entry sa 24 na oras TTL (maximum na pitong araw). Ang buong pagkuha MCP ay limitado sa 256 KiB; mananatiling available ang malalaking bloke sa pamamagitan ng ranged at grep mode. Ang storage, retrieval, listing, inspeksyon, pagtanggal, at mga istatistika ay ibinukod ng na-authenticate na API-key principal. Ang mga talaan ng audit ay naglalaman ng mga hash at laki ng metadata, hindi kailanman nilalaman. Ang mga detalyeng nakaharap sa operator (ang dalawang marker, mga kinakailangan ng kliyente, `codemode:false`, mga saklaw ng bawat tool, pagination, at isang diagnostic matrix) ay nakatira sa [Mga Compression Engine → Mga Kinakailangan / gabay ng operator](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-Iniuulat ng `omniroute_compression_status` nang hiwalay ang compression ng paglalarawan ng MCP sa ilalim ng
-`analytics.mcpDescriptionCompression`. Ang mga value na iyon ay mga pagtatantya sa laki ng metadata para sa mga
-paglalarawang maaaring ilista ng MCP (`tools`, `prompts`, `resources`, at `resourceTemplates`); hindi ang mga ito mga resibo
-ng paggamit ng provider at minarkahan ang mga ito ng `source: "mcp_metadata_estimate"`.
+Iniuulat ng `omniroute_compression_status` ang MCP description compression nang hiwalay sa ilalim ng `analytics.mcpDescriptionCompression`. Ang mga halagang iyon ay mga pagtatantya sa laki ng metadata para sa mga nakalistang paglalarawan MCP (`tools`, `prompts`, `resources`, at `resourceTemplates`); hindi sila mga resibo sa paggamit ng provider at minarkahan ng `source: "mcp_metadata_estimate"`.
 
-### Filter ng Accessibility Tree ng MCP (v3.8.0)
+### MCP Accessibility Tree Filter (v3.8.0)
 
-Hiwalay sa mga compression tool sa itaas, may kasamang post-execution filter ang OmniRoute na
-nagko-compress sa mga **resulta ng tool** ng mga MCP browser/accessibility tool bago ibalik ang mga ito sa
-agent. Ang filter na ito ay hindi mismo isang tool — awtomatiko itong tumatakbo sa anumang resulta ng tool na naglalaman ng
-detalyadong accessibility-tree o browser-snapshot text (≥2000 character).
+Hiwalay sa mga compression tool sa itaas, OmniRoute ay may kasamang post-execution na filter na nag-compress sa** resulta ng tool** ng MCP browser/accessibility tools bago sila ibalik sa ahente. Ang filter na ito ay hindi mismo isang tool — ito ay tumatakbo nang malinaw sa anumang resulta ng tool na naglalaman ng verbose accessibility-tree o browser-snapshot text (≥ 2000 chars).
 
 Mga pangunahing gawi:
 
-- Pinagsasama ang ≥30 magkakasunod at nauulit na sibling line sa buod ng simula + dulo
+- Kino-collapse ang ≥ ng 30 magkakasunod na paulit-ulit na linya ng magkapatid sa head + tail summary
 - Pinapanatili ang mga `[ref=eXX]` anchor na kinakailangan ng Playwright/computer-use
-- Sapilitang pinuputol ang sobrang laking text (>50,000 character) na may pahiwatig sa pag-navigate
-- Inaasahang matitipid: **60–80%** sa mga browser snapshot payload
+- Mga hard-truncate na sobrang laki ng text (> 50,000 chars) na may hint ng navigation
+- Inaasahang matitipid:** 60–80%** sa mga payload ng snapshot ng browser
 
-Configuration: `compression.mcpAccessibility` sa mga global setting (migration 056).
-Implementation: `open-sse/services/compression/engines/mcpAccessibility/`.
-Buong dokumentasyon: [Mga Compression Engine — Filter ng Accessibility Tree ng MCP](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Configuration: `compression.mcpAccessibility` sa mga pandaigdigang setting (migration 056). Pagpapatupad: `open-sse/services/compression/engines/mcpAccessibility/`. Mga kumpletong doc: [Mga Compression Engine — MCP Accessibility Tree Filter](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Tingnan ang [Mga Compression Engine](../compression/COMPRESSION_ENGINES.md) at [RTK Compression](../compression/RTK_COMPRESSION.md) para sa
-runtime compression model na ginagamit ng mga tool na ito.
+Tingnan ang [Compression Engines](../compression/COMPRESSION_ENGINES.md) at [RTK Compression](../compression/RTK_COMPRESSION.md) para sa runtime compression model sa likod ng mga tool na ito.
 
 ## Mga Tool ng 1Proxy (3)
 
@@ -236,9 +240,7 @@ Tingnan ang [AGENT-SKILLS.md](./AGENT-SKILLS.md) para sa buong catalog at kung p
 
 ## Mga Kaugnay na Framework (v3.8.0)
 
-Ang imbentaryo ng MCP tool sa itaas (110 natatanging tool, kinalkula ng `countUniqueMcpTools()`) ay sadyang
-nilimitahan sa mga operasyon ng runtime routing/cache/compression/memory/skills/proxy/context-source. Dalawang katabing
-framework ang kasama ng MCP server sa v3.8.0 at hiwalay na nakadokumento:
+Ang imbentaryo ng MCP tool sa itaas (binibilang ng `countUniqueMcpTools()`) ay sadyang saklaw sa mga pagpapatakbo routing/cache/compression/memory/skills/proxy/context-source ng runtime. Dalawang katabing framework ang ipinapadala sa tabi ng MCP server sa v3.8.0 at nakadokumento nang hiwalay:
 
 ### Mga Cloud Agent
 
@@ -283,193 +285,137 @@ Parehong naka-block ang SSE at Streamable HTTP transport hanggang sa paganahin a
 
 ---
 
-## Authentication at Mga Scope
+## Authentication at Saklaw
 
-Binabasa ng mga tawag sa MCP tool ang mga string ng scope mula sa tumatawag. Ang pagsusuring iyon ay isa sa tatlong
-magkakahiwalay na namespace. Ang pagpasa sa isang checker ay hindi nangangahulugang pagpasa sa iba.
-Ang mga patakaran ay nasa [Tatlong namespace ng scope](#three-scope-namespaces).
-Ang katalogo ng tool ay nasa [Mga scope ng MCP tool](#mcp-tool-scopes).
+Ang mga tawag MCP tool ay nagbabasa ng mga string ng saklaw mula sa tumatawag. Ang tseke na iyon ay isa sa tatlong independiyenteng namespace. Ang pass mula sa isang checker ay hindi pass mula sa iba. Ang mga panuntunan ay [Tatlong saklaw na mga namespace](#three-scope-namespaces). Ang tool catalog ay [MCP tool scopes](#mcp-tool-scopes).
 
-### Tatlong namespace ng scope
+### Tatlong saklaw na namespace
 
-Ang `manage` sa isang API key, `read:compression` sa isang MCP tool, at `read` sa isang
-`oma_live_…` access token ay tatlong magkakaibang pahintulot. Ang mga tumatawag na nagpapadala ng `read`
-access token sa isang management route na nagsasagawa ng pagbabago ay makakatanggap ng HTTP 403
-`Access token scope 'read' is insufficient; 'write' required.`
-Ang ranggong iyon ay `scopeSatisfies`. Hindi nito kinokonsulta ang talahanayan ng MCP, at hindi rin
-ito kinokonsulta ng MCP matcher.
+`manage` sa isang API key, `read:compression` sa isang MCP tool, at `read` sa isang `oma_live_…` access token ay tatlong magkakaibang mga gawad. Ang mga tumatawag na nagpapadala ng `read` access token sa isang mutating na ruta ng pamamahala ay makakakuha ng HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Ang ranggo na iyon ay `scopeSatisfies`. Hindi ito kumunsulta sa MCP table, at ang MCP matcher ay hindi kumunsulta dito.
 
-| Namespace                    | Credential                                                                       | Checker                             | Ang pinahihintulutan ng pagpasa                                                  |
-| :--------------------------- | :------------------------------------------------------------------------------- | :---------------------------------- | :------------------------------------------------------------------------------- |
-| Pamamahala gamit ang API key | `api_keys.scopes`                                                                | `hasManageScope`                    | Management REST para sa Bearer key na iyon                                       |
-| Additive ng API key          | parehong array, isang eksaktong string                                           | ang helper na pinangalanan sa ibaba | Ang isang kakayahan lamang na iyon                                               |
-| Mga scope ng MCP tool        | parehong array, kung wala ay MCP `_meta`, kung wala pa ay `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                      | Ang tool na iyon, kapag naka-on na ang pagpapatupad                              |
-| Access token                 | `oma_live_…`                                                                     | `scopeSatisfies`                    | Ang management route na nangangailangan ng ranggong iyon batay sa method at path |
+| Namespace              | kredensyal                                                                  | Checker                               | Pinapayagan ng isang pass                                                               |
+| :--------------------- | :-------------------------------------------------------------------------- | :------------------------------------ | :-------------------------------------------------------------------------------------- |
+| Pamamahala ng API-key  | `api_keys.scopes`                                                           | `hasManageScope`                      | Pamamahala ng REST para sa Bearer key na iyon                                           |
+| API-key additive       | parehong array, isang eksaktong string                                      | ang katulong na pinangalanan sa ibaba | Iyon lang ang kakayahan                                                                 |
+| mga saklaw ng MCP tool | parehong array, iba MCP `_meta` (HTTP/SSE lang), iba `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                        | Ang tool na iyon, kapag naka-on na ang pagpapatupad                                     |
+| Access token           | `oma_live_…`                                                                | `scopeSatisfies`                      | Ang ruta ng pamamahala na ang pamamaraan at landas ay nangangailangan ng ranggo na iyon |
 
-Ang pag-mint ng bawat credential ay saklaw sa
-[Authentication sa Pamamahala](../guides/MANAGEMENT-AUTH.md).
+Ang pag-minting ng bawat kredensyal ay saklaw sa [Pamamahala ng Pagpapatunay](../guides/MANAGEMENT-AUTH.md).
 
-#### Mga scope ng API key
+#### Mga saklaw ng API-key
 
-Isang `api_keys.scopes` array ang ginagamit para sa dalawang gawain. Gumagamit ang mga ito ng magkaibang function.
+Ang isang `api_keys.scopes` array ay nagpapakain ng dalawang trabaho. Gumagamit sila ng iba't ibang mga function.
 
-**Management REST.** Ang `manage` at `admin` ang mga miyembro ng
-`MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`).
-Ang `hasManageScope` ang nagbibigay ng awtorisasyon sa mga management route para sa key na iyon. Ang `admin` ay
-may kakayahang mamahala sa mga route na iyon. Ang salitang `admin` dito ay hindi ang
-ranggo ng access token at hindi ito lumalawak upang maging mga scope ng MCP tool.
+**Pamamahala REST.** `manage` at `admin` ay mga miyembro ng `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` ay kung ano ang nagpapahintulot sa mga ruta ng pamamahala para sa key na iyon. `admin` ay may kakayahang pangasiwaan sa mga rutang iyon. Ang salitang `admin` dito ay hindi ang ranggo ng access-token at hindi ito lumalawak sa mga saklaw ng MCP tool.
 
-**Mga additive na string.** Ang bawat isa ay isang eksaktong pagsusuri ng membership, at nananatili ang bawat isa
-sa labas ng `MANAGEMENT_API_KEY_SCOPES`.
+**Mga additive na string.** Ang bawat isa ay isang eksaktong pagsusulit sa pagiging miyembro, at ang bawat isa ay nananatili sa labas `MANAGEMENT_API_KEY_SCOPES`.
 
-| Scope                          | Ang pinahihintulutan ng pagpasa                                                                                                                                                            |
-| :----------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | Tanging ang non-loopback na `/api/mcp/` LOCAL_ONLY carve-out (`hasMcpConnectOrManageScope`). Papasa pa rin sa carve-out na iyon ang isang key na may `manage` o `admin`.                   |
-| `self:usage`                   | `GET /api/v1/me/status` para sa key na ito (`src/app/api/v1/me/status/route.ts`). Idinaragdag ng `POST /api/keys` ang scope na ito kapag gumagawa (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Mga upstream account quota sa loob ng status payload na iyon (`src/lib/usage/apiKeySelfService.ts`). Kinakailangan pa rin ng status route ang `self:usage`.                                |
-| `policy:bypass-provider-quota` | Nilalaktawan ng mga inference call ng key na ito ang patakaran sa provider quota (`hasProviderQuotaBypassScope` sa `src/sse/handlers/chat.ts`).                                            |
+| Saklaw                         | Pinapayagan ng isang pass                                                                                                                                                              |
+| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | Ang non-loopback `/api/mcp/` LOCAL_ONLY carve-out lang (`hasMcpConnectOrManageScope`). Ang isang susi na may `manage` o `admin` ay pumasa pa rin sa carve-out na iyon.                 |
+| `self:usage`                   | `GET /api/v1/me/status` para sa key na ito (`src/app/api/v1/me/status/route.ts`). idinaragdag ng `POST /api/keys` ang saklaw na ito sa create (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | Mga upstream na quota ng account sa loob ng status payload na iyon (`src/lib/usage/apiKeySelfService.ts`). Ang ruta ng katayuan ay nangangailangan pa rin ng `self:usage`.             |
+| `policy:bypass-provider-quota` | Ang mga inference call ng key na ito ay laktawan ang patakaran ng provider-quota (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                                        |
 
 #### Pagtutugma
 
-Ang katalogo ay ang talahanayan sa ilalim ng [Mga scope ng MCP tool](#mcp-tool-scopes). Huwag
-ituring ang `MCP_SCOPE_LIST` sa `src/shared/constants/mcpScopes.ts` bilang katalogong iyon:
-ito ang orihinal na typed subset. Nagdedeklara ang mga tool na idinagdag kalaunan ng mga karagdagang scope sa tabi nito
-(`read:notion`, `read:skills`, `read:local-corpus`, at ang natitirang bahagi ng talahanayan).
+Ang catalog ay ang talahanayan sa ilalim ng [MCP tool scopes](#mcp-tool-scopes). Huwag ituring `MCP_SCOPE_LIST` sa `src/shared/constants/mcpScopes.ts` bilang catalog na iyon: ito ang orihinal na na-type na subset. Ang mga tool sa ibang pagkakataon ay nagdedeklara ng mga karagdagang saklaw sa tabi nito (`read:notion`, `read:skills`, `read:local-corpus`, at ang natitirang bahagi ng talahanayan).
 
-Pinahihintulutan ng `evaluateToolScopes` sa `open-sse/mcp-server/scopeEnforcement.ts` ang isang tawag
-kapag tumutugma ang bawat kinakailangang scope sa alinman sa mga ipinagkaloob na scope:
+`evaluateToolScopes` sa `open-sse/mcp-server/scopeEnforcement.ts` ay nagbibigay-daan sa isang tawag kapag ang bawat kinakailangang saklaw ay tumutugma sa ilang ibinigay na saklaw:
 
-- Tumutugma ang `*` sa bawat kinakailangang scope.
-- Ang isang ipinagkaloob na scope na nagtatapos sa `*` ay tumutugma sa isang kinakailangang scope na nagsisimula sa
-  prefix bago ang asterisk. Tumutugma ang `read:*` sa `read:compression`.
-- Ang bawat iba pang ipinagkaloob na scope ay tumutugma lamang sa eksaktong kaparehong kinakailangang string.
+- `*` ay tumutugma sa bawat kinakailangang saklaw.
+- Ang isang ibinigay na saklaw na nagtatapos sa `*` ay tumutugma sa kinakailangang saklaw na nagsisimula sa prefix bago ang bituin. `read:*` ay tumutugma `read:compression`.
+- Ang bawat iba pang ibinigay na saklaw ay tumutugma lamang sa kaparehong kinakailangang string.
 
-Ang isang key na may mga scope na `["manage"]` ay hindi papasa sa `scopeMatches` para sa `read:compression`.
-Hindi rin papasa ang parehong tawag para sa `admin`, `mcp:connect`, `read`, at `write` kapag ang mga iyon
-lamang ang ipinagkaloob na string. Walang hierarchy sa mga scope ng MCP tool
-maliban sa `*` sa hulihan.
+Ang isang susi na ang mga saklaw ay `["manage"]` ay nabigo `scopeMatches` para sa `read:compression`. Nabigo ang parehong tawag para sa `admin`, `mcp:connect`, `read`, at `write` kapag iyon lang ang mga pinagkaloob na string. Walang hierarchy sa mga saklaw ng MCP tool na lampas sa sumusunod na `*`.
 
-Naka-off ang pagpapatupad maliban kung `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (default
-`false`). Habang naka-off ito, pinahihintulutan ng `evaluateToolScopes` ang tawag at nilalaktawan ang
-katalogo. Habang naka-on ito, ginagamit ng HTTP ang `api_keys.scopes` ng Bearer key bilang
-`authInfo` (tingnan ang [Pag-bind ng HTTP scope kada key](#per-key-http-scope-binding-7895)).
-Kapag walang natukoy na mga scope ng key, lilipat ang ipinagkaloob na set sa MCP `_meta`, at pagkatapos ay sa
-`OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` ay nagbibigay-daan sa pagpapatupad sa buong mundo (default `false`). Sapilitan din ang pagpapatupad sa tuwing lulutasin HTTP/SSE ang mga saklaw ng key mula sa `authInfo` at kulang ang key `manage` o `admin`, kabilang ang mga kahilingang ginawa sa pag-loopback. Sa mga natitirang daloy, kinokontrol ng pandaigdigang bandila kung sinusuri ng `evaluateToolScopes` ang catalog. HTTP/SSE ay nagbubuklod sa `api_keys.scopes` ng Bearer key sa `authInfo` nang hiwalay sa flag na iyon (tingnan [ang Per-key HTTP scope binding](#per-key-http-scope-binding-7895) ). Kapag walang nalutas na mga pangunahing saklaw, ang ibinigay na hanay ay mapupunta sa MCP `_meta` (pinarangalan lamang para sa HTTP/SSE na tumatawag, sa loob ng konteksto ng HTTP auth; `_meta` ng isang stdio na tumatawag ay hindi pinapansin dahil kinokontrol ito ng kliyente at wala itong dala na pagkakakilanlan ng bawat tumatawag), pagkatapos ay `OMNIROUTE_MCP_SCOPES`.
 
-#### Mga scope ng access token
+#### Mga saklaw ng access-token
 
-Ang mga `oma_live_…` token (`src/lib/accessTokens/scopes.ts`) ay naglalaman ng `read`, `write`,
-o `admin`. Isang ranggo ang `scopeSatisfies`: saklaw ng `admin` ang `write` at `read`, at
-saklaw ng `write` ang `read`. Walang sinasaklaw ang mga hindi kilalang scope.
+Ang mga `oma_live_…` token (`src/lib/accessTokens/scopes.ts`) ay nagdadala ng `read`, `write`, o `admin`. `scopeSatisfies` ay isang ranggo: sinasaklaw `admin` `write` at `read`, at sinasaklaw ng `write` `read`. Walang saklaw ang hindi kilalang saklaw.
 
-Inihahambing ng `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) ang ranggong iyon
-sa `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
+ikinukumpara ng `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) ang ranggo na iyon sa `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
 
-- Nangangailangan ng `read` ang `GET`, `HEAD`, at `OPTIONS`.
-- Nangangailangan ng `write` ang bawat iba pang method.
-- Nangangailangan ng `admin` para sa bawat method ang mga path sa `ADMIN_SCOPE_PREFIXES`. Kasama ang `/api/mcp`
-  sa listahang iyon, kaya hindi pa rin maaaring tumawag sa MCP HTTP surface ang isang `write` access token.
-- Nangangailangan lamang ng `admin` para sa mga mutation ang mga path sa `ADMIN_MUTATION_PREFIXES`.
+- `GET`, `HEAD`, at `OPTIONS` ay nangangailangan ng `read`.
+- Ang bawat iba pang paraan ay nangangailangan ng `write`.
+- Ang mga landas sa `ADMIN_SCOPE_PREFIXES` ay nangangailangan `admin` para sa bawat pamamaraan. Nasa listahang iyon `/api/mcp`, kaya hindi pa rin matatawag ng `write` access token ang MCP HTTP surface.
+- Ang mga landas sa `ADMIN_MUTATION_PREFIXES` ay nangangailangan lamang `admin` para sa mga mutasyon.
+- Ang mga path sa `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) ay nangangailangan `admin` para lamang sa mga mutasyon, at sa eksaktong path na iyon lang — na iba pang mga `/api/settings/*` sub-ruta ay nagpapanatili `write`.
 
-Ang `PATCH /api/keys/{id}` ay isang mutation at wala sa mga admin list na iyon, kaya ang isang
-`read` token ay nakatatanggap ng 403
-`Access token scope 'read' is insufficient; 'write' required.`
-Natutugunan ng isang `write` o `admin` access token ang rutang iyon. Ang isang dashboard JWT, ang
-loopback CLI machine-id token, at isang API key na may `manage` o `admin` ay dumaraan sa
-ibang mga branch at hindi nililimitahan ng rank na ito.
+`PATCH /api/keys/{id}` ay isang mutation at wala sa mga listahan ng admin na iyon, kaya ang isang `read` token ay tumatanggap ng 403 `Access token scope 'read' is insufficient; 'write' required.` Isang `write` o `admin` access token ang nakakatugon sa rutang iyon. Ang isang dashboard na JWT, ang loopback CLI machine-id token, at isang API key na may `manage` o `admin` ay kumukuha ng iba pang mga branch at hindi pinaliit ng ranggo na ito.
 
-Ang isang access token na pumapasa sa `scopeSatisfies` para sa `/api/mcp` ay nalampasan lamang ang
-management gate. Pinapatakbo pa rin ng mga tool call ang `scopeMatches` laban sa mga scope ng API key.
-Ang rank ng access token ay hindi isang input sa `scopeMatches`.
+Ang isang access token na pumasa sa `scopeSatisfies` para sa `/api/mcp` ay na-clear lang ang gate ng pamamahala. Ang mga tawag sa tool ay tumatakbo pa rin `scopeMatches` laban sa mga saklaw ng API-key. Ang ranggo ng access-token ay hindi isang input sa `scopeMatches`.
 
-### Mga scope ng MCP tool
+### mga saklaw ng MCP tool
 
-Nakasentralisa ang pagpapatupad ng scope sa `open-sse/mcp-server/scopeEnforcement.ts`.
-Nangangailangan ang bawat tool ng mga partikular na scope:
+Ang pagpapatupad ng saklaw ay sentralisado sa `open-sse/mcp-server/scopeEnforcement.ts`. Ang bawat tool ay nangangailangan ng mga partikular na saklaw:
 
-| Saklaw                | Mga Tool                                                                                                                                                                          |
-| :-------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                 |
-| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                         |
-| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                            |
-| `read:quota`          | `check_quota`                                                                                                                                                                     |
-| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                            |
-| `read:models`         | `list_models_catalog`                                                                                                                                                             |
-| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                     |
-| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                             |
-| `write:budget`        | `set_budget_guard`                                                                                                                                                                |
-| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                       |
-| `pricing:write`       | `sync_pricing`                                                                                                                                                                    |
-| `read:cache`          | `cache_stats`                                                                                                                                                                     |
-| `write:cache`         | `cache_flush`                                                                                                                                                                     |
-| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                        |
-| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                                 |
-| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                             |
-| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                                  |
-| `write:notion`        | `notion_append_blocks`                                                                                                                                                            |
-| `read:memory`         | `memory_search`                                                                                                                                                                   |
-| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                      |
-| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                                |
-| `write:skills`        | `skills_enable`                                                                                                                                                                   |
-| `execute:skills`      | `skills_execute`                                                                                                                                                                  |
-| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                                  |
-| `read:tools`          | `omniroute_tool_search`                                                                                                                                                           |
-| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                         |
-| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                                  |
-| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                                    |
-| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                                |
-| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                                   |
-| `read:obsidian`       | 13 tool sa pagbasa — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
-| `write:obsidian`      | 9 na tool sa pagsusulat — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …          |
-| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                 |
+| Saklaw                | Mga gamit                                                                                                                                                                    |
+| :-------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                            |
+| `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                    |
+| `write:combos`        | `switch_combo`, `set_routing_strategy`                                                                                                                                       |
+| `read:quota`          | `check_quota`                                                                                                                                                                |
+| `read:usage`          | `cost_report`, `get_session_snapshot`, `explain_route`                                                                                                                       |
+| `read:models`         | `list_models_catalog`                                                                                                                                                        |
+| `execute:completions` | `route_request`, `test_combo`                                                                                                                                                |
+| `execute:search`      | `web_search`, `x_search`, `web_fetch`                                                                                                                                        |
+| `write:budget`        | `set_budget_guard`                                                                                                                                                           |
+| `write:resilience`    | `set_resilience_profile`, `db_health_check`                                                                                                                                  |
+| `pricing:write`       | `sync_pricing`                                                                                                                                                               |
+| `read:cache`          | `cache_stats`                                                                                                                                                                |
+| `write:cache`         | `cache_flush`                                                                                                                                                                |
+| `read:compression`    | `compression_status`, `list_compression_combos`, `compression_combo_stats`                                                                                                   |
+| `write:compression`   | `compression_configure`, `set_compression_engine`                                                                                                                            |
+| `read:proxies`        | `oneproxy_fetch`, `oneproxy_rotate`, `oneproxy_stats`                                                                                                                        |
+| `read:notion`         | `notion_search`, `notion_get_page`, `notion_list_block_children`, `notion_query_database`, `notion_get_database`                                                             |
+| `write:notion`        | `notion_append_blocks`                                                                                                                                                       |
+| `read:memory`         | `memory_search`                                                                                                                                                              |
+| `write:memory`        | `memory_add`, `memory_clear`                                                                                                                                                 |
+| `read:skills`         | `skills_list`, `skills_executions`                                                                                                                                           |
+| `write:skills`        | `skills_enable`                                                                                                                                                              |
+| `execute:skills`      | `skills_execute`                                                                                                                                                             |
+| `read:catalog`        | `agent_skills_list`, `agent_skills_get`, `agent_skills_coverage`                                                                                                             |
+| `read:tools`          | `omniroute_tool_search`                                                                                                                                                      |
+| `read:radar`          | `omniroute_radar_catalog`                                                                                                                                                    |
+| `read:gamification`   | `gamification_profile`, `gamification_rank`, `gamification_leaderboard`, `gamification_badges`, `gamification_servers`, `gamification_anomalies`                             |
+| `write:gamification`  | `gamification_invite`, `gamification_transfer`                                                                                                                               |
+| `read:plugins`        | `plugin_list`, `plugin_executions`                                                                                                                                           |
+| `write:plugins`       | `plugin_scan`, `plugin_install`, `plugin_uninstall`, `plugin_activate`, `plugin_deactivate`, `plugin_configure`                                                              |
+| `read:obsidian`       | 13 read tools — `obsidian_list_vault`, `obsidian_read_note`, `obsidian_search_simple`, `obsidian_search_structured`, `obsidian_get_periodic_note`, `obsidian_sync_status`, … |
+| `write:obsidian`      | 9 write tools — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …               |
+| `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                            |
 
-Sinusuportahan ang mga wildcard scope: ibinibigay ng `read:*` ang lahat ng read-scope, at ibinibigay ng `*` ang ganap na access.
+Sinusuportahan ang mga wildcard scope: binibigyan ng `read:*` ang lahat ng read-scope, binibigyan ng `*` ang buong access.
 
-### `mcp:connect` — limitadong kakayahan sa route (#7895)
+### `mcp:connect` — kakayahang makitid na ruta (#7895)
 
-Ang pag-access sa HTTP/SSE MCP transport (`/api/mcp/*`) mula sa non-loopback ay nangangailangan ng
-`/api/mcp/` LOCAL_ONLY carve-out (tingnan ang `docs/security/ROUTE_GUARD_TIERS.md`). Dati,
-tumatanggap lamang ang carve-out na iyon ng API key na may ganap na `manage`/`admin` scope—masyadong malawak para sa isang
-caller na kailangan lamang makipag-ugnayan sa MCP. Ini-export na ngayon ng `src/shared/constants/managementScopes.ts` ang
-`MCP_CONNECT_SCOPE = "mcp:connect"`: isang karagdagang limitadong scope (kaparehong precedent ng
-`SELF_USAGE_SCOPE`) na nagbibigay-awtorisasyon LAMANG sa `/api/mcp/` bypass sa
-`src/server/authz/policies/management.ts`—hindi ito nagbibigay ng access sa anumang iba pang management route
-at sadyang HINDI isinama sa `MANAGEMENT_API_KEY_SCOPES`. Ang key na may `manage`/`admin`
-ay makapapasa pa rin sa carve-out nang walang pagbabago; ang `mcp:connect` ay alternatibong may mas mababang pribilehiyo para sa
-mga remote caller na MCP lamang, na sinusuri sa pamamagitan ng `hasMcpConnectOrManageScope()`.
+Ang pag-abot sa HTTP/SSE MCP transport (`/api/mcp/*`) mula sa labas ng loopback o ang pinagkakatiwalaang LAN ay nangangailangan ng `/api/mcp/` LOCAL_ONLY carve-out (tingnan `docs/security/ROUTE_GUARD_TIERS.md`). Sa kasaysayan, tinanggap lang ng carve-out na iyon ang buong `manage`/`admin` -scope API key — masyadong malawak para sa isang tumatawag na kailangan lang makipag-usap MCP. `src/shared/constants/managementScopes.ts` ngayon ay nag-e-export ng `MCP_CONNECT_SCOPE = "mcp:connect"`: isang additive, makitid na saklaw (parehong precedent bilang `SELF_USAGE_SCOPE`) na nagpapahintulot ONLY ang `/api/mcp/` bypass sa `src/server/authz/policies/management.ts` — hindi ito nagbibigay ng ibang access sa ruta ng pamamahala at sadyang pinapanatili OUT ng `MANAGEMENT_API_KEY_SCOPES`. Ang isang susi na may hawak na `manage`/`admin` ay pumasa pa rin sa carve-out na hindi nagbabago; `mcp:connect` ay isang alternatibong mas mababang pribilehiyo para sa mga malayuang tumatawag na MCP lamang, na sinuri sa pamamagitan ng `hasMcpConnectOrManageScope()`.
 
-### Pagbubuklod ng HTTP scope ayon sa key (#7895)
+### Per-key HTTP scope binding (#7895)
 
-Sa HTTP/SSE, nire-resolve na ngayon ng `open-sse/mcp-server/httpTransport.ts` ang aktuwal na
-`api_keys.scopes` ng caller sa pamamagitan ng `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`)
-at ipinapasa ito sa `transport.handleRequest(req, { authInfo })` ng MCP SDK, upang ang
-`extra.authInfo.scopes` na nakararating sa bawat tool call ay sumasalamin sa sariling mga scope ng Bearer key.
-Binibigyang-priyoridad na ng `resolveCallerScopeContext()` ng `scopeEnforcement.ts` ang `authInfo` kaysa sa
-fallback na `_meta` at `OMNIROUTE_MCP_SCOPES` env—pinupunan lamang nito ang una at
-pinakamataas na priyoridad na source, na dati ay walang natatanggap sa HTTP. Kapag walang na-resolve na API key
-(walang header o invalid ang key), mananatiling `undefined` ang `authInfo` at magpapatuloy ang resolution sa
-umiiral na `meta`/env chain nang walang pagbabago. HINDI nito binabago ang default ng `OMNIROUTE_MCP_ENFORCE_SCOPES`—
-kailangan pa ring tahasang i-enable ang enforcement; tinitiyak lamang ng pagbabagong ito na
-mangunguna ang path na ayon sa key kapag na-enable na ito. Walang per-caller identity ang stdio (tingnan ang
-`mcpCallerIdentity.ts`) at hindi ito naaapektuhan—mananatili ito sa `_meta`/env fallback chain.
+Sa paglipas ng HTTP/SSE, nireresolba na ngayon `open-sse/mcp-server/httpTransport.ts` ang tunay na `api_keys.scopes` ng tumatawag sa pamamagitan `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) at ipinapasa ito sa `transport.handleRequest(req, { authInfo })` ng MCP SDK, kaya ang pag-abot ng `extra.authInfo.scopes` sa bawat tawag sa tool ay sumasalamin sa sariling mga saklaw ng Bearer key. Inuna na ng `scopeEnforcement.ts` ng `resolveCallerScopeContext()` `authInfo` kaysa sa `_meta` at `OMNIROUTE_MCP_SCOPES` env fallback — ito lang ang pumupuno sa una, pinakamataas na priyoridad na pinagmumulan, na dati ay hindi pinapakain sa HTTP. Kapag walang API key na naresolba (walang header, invalid na key), `authInfo` ay mananatiling `undefined` at ang resolution ay napupunta sa umiiral `meta`/env chain na hindi nagbabago. Ang stdio ay walang pagkakakilanlan ng bawat tumatawag (tingnan `mcpCallerIdentity.ts`) at hindi naaapektuhan ng per-key binding — ay nilalaktawan nito ang `_meta` step (`_meta` ay pinarangalan lamang sa loob ng isang HTTP auth context, #15159) at nagre-resolve mula sa `OMNIROUTE_MCP_SCOPES` env key nang mag-isa.
+
+**Pinipilit ang pagpapatupad para sa mga tumatawag HTTP/SSE na may makitid na saklaw anuman ang `OMNIROUTE_MCP_ENFORCE_SCOPES`.** Ino-on `open-sse/mcp-server/server.ts::withScopeEnforcement()` ang pagpapatupad ng saklaw ng bawat tool nang walang kundisyon (`shouldForceScopeEnforcement()` sa `scopeEnforcement.ts`) sa tuwing malulutas ng `resolveCallerScopeContext()` ang `source === "authInfo"` (ibig sabihin, isang real per-key HTTP Authorization header, HTTP/SSE-only) AND ang key na iyon ay hindi humahawak ng buong saklaw ng `manage`/`admin`. Sinasara nito ang puwang kung saan ang isang key na may hawak na ONLY ang makitid `mcp:connect` bypass scope — na nakadokumento sa itaas bilang walang pahintulot kundi ang `/api/mcp/` LOCAL_ONLY carve-out — ay maaaring mag-invoke ng bawat MCP tool kapag na-enable ng operator ang remote/non-loopback MCP access, dahil lang sa `OMNIROUTE_MCP_ENFORCE_SCOPES` na nagpapadala `false` bilang default. Ang isang `manage`/`admin` key sa HTTP, stdio callers at HTTP ay dumadaloy nang walang per-key `authInfo` na nagpapanatili ng gawi ng pandaigdigang bandila. Hindi ibinubukod ng Localhost ang isang HTTP na tumatawag na may makitid na key scope mula sa mandatoryong pagsusuri.
 
 ---
 
-## Mga Variable ng Kapaligiran
+## Mga variable ng kapaligiran
 
-| Variable                                | Default                                        | Layunin                                                                                                                                                                   |
-| :-------------------------------------- | :--------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                       | Base URL na ginagamit ng MCP server kapag tumatawag sa mga internal API ng OmniRoute                                                                                      |
-| `OMNIROUTE_API_KEY`                     | (walang laman)                                 | API key na ipinapasa bilang `Authorization: Bearer` sa mga internal na tawag sa API                                                                                       |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (`"true"` lamang ang nagpapagana nito) | Kapag pinagana, tinatanggihan ng mga nawawalang scope ang mga tawag sa tool at itinatala ang `scope_denied:<reason>` sa audit log                                         |
-| `OMNIROUTE_MCP_SCOPES`                  | (walang laman)                                 | Listahan ng mga scope na pinaghihiwalay ng kuwit at itinuturing na "available" bilang default (ginagamit kapag hindi nagbibigay ang tumatawag ng sarili nitong mga scope) |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (hindi nakatakda = naka-on)                    | Kapag itinakda sa `0/false/off/no`, hindi pinapagana ang compression ng paglalarawan ng MCP sa oras ng pagpaparehistro                                                    |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (hindi nakatakda = naka-on)                    | Alternatibong alias para sa kaparehong toggle sa itaas                                                                                                                    |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                        | Palugit bago i-abort ang mga internal na pagbasa sa pamamahala (kalusugan, katatagan, mga kumbinasyon, quota, paggamit)                                                   |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                        | Palugit bago i-abort ang mga hakbang na naghihintay sa isang provider (`route_request`, `web_search`, `web_fetch`)                                                        |
-| `MCP_TOOL_DENY`                         | (hindi nakatakda = walang filter)              | Mga pangalan ng tool na pinaghihiwalay ng kuwit na aalisin sa `tools/list` (pagbabawas ng kardinalidad ng tool — tingnan sa ibaba)                                        |
-| `MCP_TOOL_ALLOW`                        | (hindi nakatakda = walang filter)              | Mga pangalan ng tool na pinaghihiwalay ng kuwit na eksklusibong pananatilihin (allow-list mode — tingnan sa ibaba)                                                        |
-| `DATA_DIR`                              | `~/.omniroute`                                 | Isinusulat ang heartbeat file sa `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                 |
+| Variable                                | Default                                       | Layunin                                                                                                                                                                                                                                                                                                   |
+| :-------------------------------------- | :-------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                      | Base URL na ginagamit ng MCP server kapag tumatawag OmniRoute internal APIs                                                                                                                                                                                                                               |
+| `OMNIROUTE_API_KEY`                     | (walang laman)                                | API key na ipinasa bilang `Authorization: Bearer` sa mga internal API na tawag                                                                                                                                                                                                                            |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` ( `"true"` lang ang nagpapagana nito) | Pinapagana ang mga pandaigdigang pagsusuri sa saklaw ng tool; pagtanggi log `scope_denied:<reason>`. Palaging ipinapatupad ang mga tseke para sa mga HTTP/SSE na tumatawag na may per-key `authInfo` na kulang `manage`/`admin`, kahit na over loopback. Ginagamit ng ibang mga daloy ang watawat na ito. |
+| `OMNIROUTE_MCP_SCOPES`                  | (walang laman)                                | Comma-separated allowlist ng mga saklaw na itinuturing na "available" bilang default (ginagamit kapag ang tumatawag ay hindi nagbibigay ng sarili nitong mga saklaw)                                                                                                                                      |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (i-unset = on)                                | Kapag nakatakda sa `0/false/off/no`, idi-disable MCP description compression sa oras ng pagpaparehistro                                                                                                                                                                                                   |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (i-unset = on)                                | Kahaliling alias para sa parehong toggle tulad ng nasa itaas                                                                                                                                                                                                                                              |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                       | I-abort ang badyet para sa internal management reads (health, resilience, combos, quota, usage)                                                                                                                                                                                                           |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                       | I-abort ang badyet para sa mga hop na naghihintay sa isang provider (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                                          |
+| `MCP_TOOL_DENY`                         | (i-unset = walang filter)                     | Mga pangalan ng tool na pinaghihiwalay ng kuwit na ibababa mula sa `tools/list` (tool-cardinality reduction — tingnan sa ibaba)                                                                                                                                                                           |
+| `MCP_TOOL_ALLOW`                        | (i-unset = walang filter)                     | Mga pangalan ng tool na pinaghihiwalay ng kuwit upang panatilihing eksklusibo (allow-list mode — tingnan sa ibaba)                                                                                                                                                                                        |
+| `DATA_DIR`                              | `~/.omniroute`                                | Ang heartbeat file ay isinulat sa `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                                                |
 
 ---
 
@@ -488,7 +434,7 @@ Maaaring i-compress ng mga registry ng tool, prompt, at resource ng MCP ang mga 
 
 Pinapaliit ng compression ng paglalarawan ang metadata ng bawat tool; lumalampas pa rito ang **pagbabawas ng bilang ng tool** sa pamamagitan ng pagbawas sa _dami_ ng mga tool na ipinapahayag. Ang pagpapakita ng mas kaunting tool sa manifest na `tools/list` ay nagpapababa sa token cost kada request na binabayaran ng modelo ng client para sa catalog ng tool ("layer 5" compression). Ang implementasyon ay isang purong stateless na filter sa `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), na nakakabit sa registration loop sa `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Opt-in, naka-off bilang default.** Tumatakbo lamang ang filter kapag nakatakda ang kahit isa sa dalawang environment variable; kapag walang nakatakda sa dalawa, ipinapahayag ang lahat ng 110 tool nang walang pagbabago.
+**Opt-in, naka-off bilang default.** Tumatakbo lamang ang filter kapag nakatakda ang kahit isa sa dalawang environment variable; kapag walang nakatakda sa dalawa, ipinapahayag ang lahat ng 129 tool nang walang pagbabago.
 
 | Variable         | Mode                                                                                                                            |
 | :--------------- | :------------------------------------------------------------------------------------------------------------------------------ |

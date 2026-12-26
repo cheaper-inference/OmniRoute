@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-model-catalog-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -18,12 +19,16 @@ const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
 const featureFlagsDb = await import("../../src/lib/db/featureFlags.ts");
 const modelsDevSync = await import("../../src/lib/modelsDevSync.ts");
 const v1ModelsCatalog = await import("../../src/app/api/v1/models/catalog.ts");
+const contextWindowResolver = await import("../../src/lib/contextWindowResolver.ts");
+const syncedPersistence =
+  await import("../../src/lib/db/models/syncedAvailableModelPersistence.ts");
 
 async function resetStorage() {
   core.resetDbInstance();
   apiKeysDb.resetApiKeyState();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
   // #6408 added a 1.5s TTL response cache to getUnifiedModelsResponse keyed only by
   // (prefix, isCodex client, apiKey) — NOT by DB/settings state. Without clearing it
   // between test cases, a test running within the TTL window of a previous one gets
@@ -176,11 +181,11 @@ test("v1 models catalog includes display names by default", async () => {
     new Request("http://localhost/api/v1/models")
   );
   const body = (await response.json()) as any;
-  const model = body.data.find((item) => item.id === "oc/big-pickle");
+  const model = body.data.find((item) => item.id === "cfp/zai-org/glm-5.2");
 
   assert.equal(response.status, 200);
   assert.ok(model);
-  assert.equal(model.name, "Big Pickle");
+  assert.equal(model.name, "GLM 5.2 (Z.ai)");
 });
 
 test("v1 models catalog omits display names when the feature flag is disabled", async () => {
@@ -191,12 +196,12 @@ test("v1 models catalog omits display names when the feature flag is disabled", 
       new Request("http://localhost/api/v1/models")
     );
     const body = (await response.json()) as any;
-    const model = body.data.find((item) => item.id === "oc/big-pickle");
+    const model = body.data.find((item) => item.id === "cfp/zai-org/glm-5.2");
 
     assert.equal(response.status, 200);
     assert.ok(model);
     assert.equal("name" in model, false);
-    assert.equal(model.root, "big-pickle");
+    assert.equal(model.root, "zai-org/glm-5.2");
   } finally {
     featureFlagsDb.removeFeatureFlagOverride("MODEL_CATALOG_INCLUDE_NAMES");
   }
@@ -665,14 +670,8 @@ test("v1 models catalog exposes bare Codex-preferred IDs for native Codex client
   const getModel = (id: string) => body.data.find((item) => item.id === id);
 
   assert.equal(response.status, 200);
-  // `codex-auto-review` is retired (#14903): it is no longer advertised, bare or prefixed.
-  for (const retiredId of [
-    "codex-auto-review",
-    "codex/codex-auto-review",
-    "cx/codex-auto-review",
-  ]) {
-    assert.equal(getModel(retiredId), undefined, `${retiredId} must not be listed`);
-  }
+  // The tip catalog still serves the bare codex-auto-review id.
+  assert.ok(getModel("codex-auto-review"), "codex-auto-review is still served");
   const modelId = "gpt-5.6-sol";
   const bareModel = getModel(modelId);
   const providerModel = getModel(`codex/${modelId}`);
@@ -705,9 +704,9 @@ test("v1 models catalog exposes current Antigravity aliases without retired mode
   assert.equal(ids.has("antigravity/gemini-3.1-pro"), false);
   assert.equal(ids.has("antigravity/gemini-2.5-computer-use-preview-10-2025"), false);
   assert.equal(ids.has("antigravity/rev19-uic3-1p"), false);
-  assert.ok(ids.has("antigravity/gemini-3.7-flash-high"));
-  assert.ok(ids.has("antigravity/gemini-3.7-flash-medium"));
-  assert.ok(ids.has("antigravity/gemini-3.7-flash-low"));
+  assert.ok(ids.has("antigravity/gemini-4-carbon-high"));
+  assert.ok(ids.has("antigravity/gemini-4-neon-xhigh"));
+  assert.ok(ids.has("antigravity/gemini-4-hydrogen-high"));
   assert.equal(ids.has("antigravity/gemini-3.6-flash-high"), false);
   assert.equal(ids.has("antigravity/gemini-3.6-flash-medium"), false);
   assert.equal(ids.has("antigravity/gemini-3.6-flash-low"), false);
@@ -720,7 +719,7 @@ test("v1 models catalog exposes current Antigravity aliases without retired mode
   assert.equal(ids.has("antigravity/gemini-3.5-flash-preview"), false);
   assert.equal(ids.has("antigravity/gemini-3-flash-preview"), false);
   assert.equal(ids.has("antigravity/gemini-3.1-pro-high"), false);
-  assert.ok(ids.has("antigravity/gemini-pro-agent"));
+  assert.ok(ids.has("antigravity/claude-opus-5-5-high"));
   assert.equal(ids.has("antigravity/gemini-claude-sonnet-4-5"), false);
   assert.equal(ids.has("antigravity/gemini-claude-sonnet-4-5-thinking"), false);
   assert.equal(ids.has("antigravity/gemini-claude-opus-4-5-thinking"), false);
@@ -952,6 +951,14 @@ test("v1 models catalog preserves GLM-5.2 limits alongside GitHub Copilot Astra"
       zenmux: {
         "z-ai/glm-5.2": capability({ limit_context: 128000, limit_input: 128000 }),
       },
+    });
+    // The synced 128K window reaches the catalog through the context-window reconcile
+    // (auto:discovery pin). Since #18048 the post-sync reconcile is a 5 s trailing
+    // debounce instead of setTimeout(0), so settle it explicitly — the state production
+    // reaches once the debounce fires — instead of racing the timer against the build.
+    syncedPersistence.cancelPendingPostSyncReconcile();
+    await contextWindowResolver.runContextWindowReconcile({
+      providers: ["huggingface", "cloudflare-ai", "zenmux"],
     });
 
     const response = await v1ModelsCatalog.getUnifiedModelsResponse(
@@ -1607,7 +1614,7 @@ test("v1 models catalog computes combo context_length from known targets when so
   );
 });
 
-// Regression test for Issue #2798: noAuth providers (opencode/oc) have no DB connection rows
+// Regression test for Issue #2798: noAuth providers (e.g. Cloudflare Playground/cfp) have no DB connection rows
 // but their models must still appear in /v1/models.
 test("v1 models catalog includes noAuth provider models when no DB connections exist (#2798)", async () => {
   // No connections seeded — empty DB, simulating a fresh install with no credentials added.
@@ -1618,21 +1625,23 @@ test("v1 models catalog includes noAuth provider models when no DB connections e
   const ids: string[] = body.data.map((item: any) => item.id);
 
   assert.equal(response.status, 200);
-  // opencode (noAuth) models must surface even with zero connection rows.
-  // The registry defines models under alias "oc" (e.g. "oc/big-pickle").
+  // noAuth models must surface even with zero connection rows, under the
+  // provider alias (e.g. "cfp/<model>").
   assert.ok(
-    ids.some((id) => id.startsWith("oc/")),
-    `Expected at least one oc/* model in /v1/models but got none. IDs sample: ${ids.slice(0, 10).join(", ")}`
+    ids.some((id) => id.startsWith("cfp/")),
+    `Expected at least one cfp/* model in /v1/models but got none. IDs sample: ${ids.slice(0, 10).join(", ")}`
   );
   assert.equal(
-    ids.some((id) => id.startsWith("opencode/")),
+    ids.some((id) => id.startsWith("oc/")),
     false,
-    "catalog must not return opencode/* noAuth aliases because opencode/ routes to opencode-zen"
+    "the removed keyless OpenCode provider must not publish oc/* models"
   );
 });
 
 test("v1 models catalog hides disabled noAuth provider models", async () => {
-  await settingsDb.updateSettings({ blockedProviders: ["opencode", "duckduckgo-web"] });
+  await settingsDb.updateSettings({
+    blockedProviders: ["cloudflare-playground", "duckduckgo-web"],
+  });
 
   const response = await v1ModelsCatalog.getUnifiedModelsResponse(
     new Request("http://localhost/api/v1/models")
@@ -1642,9 +1651,9 @@ test("v1 models catalog hides disabled noAuth provider models", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(
-    ids.some((id) => id.startsWith("oc/")),
+    ids.some((id) => id.startsWith("cfp/")),
     false,
-    "OpenCode no-auth models must be hidden while no-auth providers are disabled"
+    "Cloudflare Playground no-auth models must be hidden while no-auth providers are disabled"
   );
   assert.equal(
     ids.some((id) => id.startsWith("ddgw/")),

@@ -4,228 +4,198 @@
 
 ---
 
-Última actualización: 2026-08-23
+OmniRoute se integra con tres categorías de herramientas CLI distribuidas en tres páginas de panel dedicadas:
 
-OmniRoute se integra con tres categorías de herramientas CLI distribuidas en tres páginas específicas del panel:
+| Página          | Ruta                    | Concepto                                                                                        | Contar       |
+| --------------- | ----------------------- | ----------------------------------------------------------------------------------------------- | ------------ |
+| **Código CLI**  | `/dashboard/cli-code`   | Herramientas de codificación a las que apunta OmniRoute (Cliente → CLI → OmniRoute → Proveedor) | 26           |
+| **Agentes CLI** | `/dashboard/cli-agents` | Agentes autónomos a los que apuntas OmniRoute (mismo flujo, mayor alcance)                      | 11           |
+| **Agentes ACP** | `/dashboard/acp-agents` | CLIs que OmniRoute genera como backend a través de stdio/ACP (flujo inverso)                    | ver registro |
 
-| Página         | Ruta                    | Concepto                                                                                     | Cantidad             |
-| -------------- | ----------------------- | -------------------------------------------------------------------------------------------- | -------------------- |
-| **CLI Code's** | `/dashboard/cli-code`   | Herramientas de programación que diriges a OmniRoute (Cliente → CLI → OmniRoute → Proveedor) | 26                   |
-| **CLI Agents** | `/dashboard/cli-agents` | Agentes autónomos que diriges a OmniRoute (mismo flujo, alcance más amplio)                  | 10                   |
-| **ACP Agents** | `/dashboard/acp-agents` | CLI que OmniRoute ejecuta como backend mediante stdio/ACP (flujo inverso)                    | consulta el registro |
-
-Las rutas heredadas redirigen mediante 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
+Las rutas heredadas redirigen a través de 308: `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`.
 
 ---
 
-## Cómo Funciona
+## Cómo funciona
 
 ```
-Código CLI / Agentes CLI (flujo de consumo):
+Códigos CLI / Agentes CLI (flujo de consumo):
 Claude / Codex / OpenCode / Cline / KiloCode / Continue / Hermes Agent / Goose / ...
            │
            ▼  (todos apuntan a OmniRoute)
     http://YOUR_SERVER:20128/v1
            │
-           ▼  (OmniRoute enruta al proveedor correcto)
+           ▼  (OmniRoute dirige la solicitud al proveedor adecuado)
     Anthropic / OpenAI / Gemini / DeepSeek / Groq / Mistral / ...
 
-Agentes ACP (flujo de generación inverso):
-    Solicitud del cliente → OmniRoute → genera CLI a través de stdio/ACP → respuesta
+Agentes ACP (flujo inverso de inicio):
+    Solicitud del cliente → OmniRoute → inicia la CLI mediante stdio/ACP → respuesta
 ```
 
-**Beneficios:**
+**Ventajas:**
 
-- Una clave API para gestionar todas las herramientas
-- Seguimiento de costos a través de todas las CLIs en el panel
-- Cambio de modelo sin reconfigurar cada herramienta
-- Funciona localmente y en servidores remotos (VPS, Docker, Akamai, Cloudflare Tunnel)
+- Una única clave de API para gestionar todas las herramientas
+- Seguimiento de costes de todas las CLI en el panel
+- Cambio de modelo sin tener que reconfigurar cada herramienta
+- Funciona tanto localmente como en servidores remotos (VPS, Docker, Akamai, Cloudflare Tunnel)
 
 ---
 
-## Configuración automática con `setup-*`
+## Configurar automáticamente con `setup-*`
 
-No es necesario escribir la configuración de cada herramienta a mano. OmniRoute
-incluye un comando `setup-*` por cada CLI compatible que lee el catálogo de
-modelos **en vivo** de un OmniRoute en ejecución (local o remoto) y escribe la
-configuración propia de la herramienta en su máquina:
+No es necesario escribir la configuración de cada herramienta a mano. OmniRoute envía un comando `setup-*` por CLI compatible que lee el** vivir** catálogo de modelos desde un OmniRoute en ejecución (local o remoto) y escribe la propia configuración de la herramienta en su máquina:
 
 ```bash
 omniroute setup-codex        omniroute setup-claude       omniroute setup-opencode
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Cada uno acepta `--remote <url> --api-key <key>` (configura una herramienta
-local contra un OmniRoute remoto), `--dry-run` (previsualiza sin escribir) y
-`--port`. Las herramientas sin autodetección de modelos (Cline, Kilo, Roo,
-Goose, Aider, Qwen, 5dive) toman `--model <id>` (y `--yes` para ejecuciones no
-interactivas). `setup-5dive` es la única receta que no escribe en `$HOME`:
-configura una flota de agentes 5dive escribiendo un perfil de autenticación
-propiedad del root en el host de la flota, por lo que se re-ejecuta a través de
-`sudo` y no tiene modo remoto propio. Para iniciar una CLI con el entorno
-correcto inyectado y sin ninguna configuración escrita, use el lanzador genérico
-`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini —
-los objetivos y alias provienen de `bin/cli/cli-manifest.mjs`); los lanzadores
-heredados por herramienta `omniroute launch` (Claude Code) y
-`omniroute launch-codex` (Codex) siguen estando disponibles. Gemini CLI es solo
-de lanzamiento: es un objetivo de `omniroute run` pero no tiene una receta
-`setup-*`/`configure`.
+Cada uno acepta `--remote <url> --api-key <key>` (configurar una herramienta local contra un OmniRoute remoto), `--dry-run` (vista previa sin escribir) y `--port`. Las herramientas sin descubrimiento automático de modelos (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) toman `--model <id>` (y `--yes` para ejecuciones no interactivas). `setup-5dive` es la única receta que no escribe bajo `$HOME`: configura una flota de agentes 5dive escribiendo un perfil de autenticación de propiedad raíz en el host de la flota, por lo que se vuelve a ejecutar a través de `sudo` y no tiene modo remoto propio. Para iniciar un CLI con el entorno correcto inyectado y sin ninguna configuración escrita, use el iniciador `omniroute run <target>` genérico (claude, codex, Aider, goose, opencode, qwen, gemini,Whycodes, omp — target y alias provienen de `bin/cli/cli-manifest.mjs`); Los lanzadores heredados por herramienta `omniroute launch` (Claude Code) y `omniroute launch-codex` (Codex) siguen estando disponibles. Gemini CLI es solo de lanzamiento: es un objetivo `omniroute run` pero no tiene una receta `setup-*`/`configure`.
 
-> **Referencia completa:** la tabla maestra — lo que escribe cada comando, cada
-> bandera, local vs remoto, y qué herramientas quieren un sufijo `/v1` — se
-> encuentra en **[Integraciones CLI](../guides/CLI-INTEGRATIONS.md)**.
+> **Referencia completa:** la tabla maestra — lo que escribe cada comando, cada indicador, local o remoto, y en qué herramientas quieren un sufijo `/v1` en el que vive —** [Integraciones CLI](../guides/CLI-INTEGRATIONS.md)** .
 
-### Ejecución de estos dentro de un contenedor
+### Ejecutarlos dentro de un contenedor
 
-Un comando `setup-*` ejecutado dentro del contenedor OmniRoute escribe en el
-propio home del contenedor, que ninguna CLI del host lee y que desaparece con el
-contenedor. OmniRoute detecta esto y sale con `2` con instrucciones en lugar de
-escribir. Dos formas compatibles de proceder: instalar la CLI en el host y
-`omniroute connect` al contenedor, o montar los directorios de configuración y
-establecer `CLI_CONFIG_HOME` (el perfil `host` de compose). Cada comando
-`setup-*`, además de `omniroute configure` y `omniroute config set`, acepta
-`--allow-container-write` cuando configurar las propias CLI del contenedor es lo
-que realmente se pretendía; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` hace
-lo mismo para el servidor. Consulte [Guía de Docker → Configuración de
-herramientas CLI del host](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
+Un comando `setup-*` ejecutado dentro del contenedor OmniRoute escribe en la propia casa del contenedor, que ningún host CLI lee y que desaparece con el contenedor. OmniRoute detecta eso y sale de `2` con instrucciones en lugar de escribir. Dos formas admitidas de reenviar — instalan CLI en el host y `omniroute connect` en el contenedor, o enlazan y montan los directorios de configuración y configuran `CLI_CONFIG_HOME` (el perfil de composición `host` ). Cada comando `setup-*`, más `omniroute configure` y `omniroute config set`, acepta `--allow-container-write` al configurar el propio CLIs del contenedor, es lo que realmente quiso decir; `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` hace lo mismo para el servidor. Consulte [la Guía Docker → Configuración de herramientas CLI del host](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker).
 
-El **punto final de aplicación** del panel de control (`POST /api/cli-tools/apply`)
-aplica la misma protección: en un contenedor, una escritura cuyo objetivo no está
-montado desde el host responde **`422`** con `containerEphemeralTarget: true`,
-el texto de error seguro y — para las herramientas con una receta de host (claude,
-codex, opencode, cline, kilo, continue) — un `hostSetupCommand` (por ejemplo,
-`omniroute setup-opencode`) para ejecutar en el host en su lugar; no se escribe
-nada. `dryRun: true` sigue funcionando en modo contenedor y devuelve una vista
-previa redactada + ruta de destino sin tocar el disco. El contenido de la vista
-previa no es una configuración que contenga credenciales para copiar o importar.
-Aplique con la herramienta original/URL base/clave API/entradas de modelo en el
-host, o use el comando de configuración del lado del host indicado. Consulte
-[seguridad de la configuración de CLI](../security/CLI-CONFIGURATION.md) para
-el encabezado de vista previa y el contrato de solicitud. Este comportamiento es
-intencional y está protegido contra regresiones por
-`tests/unit/api/cli-tools/apply-container-guard.test.ts` — nunca "arregle" un
-422 eliminando la protección.
+el tablero** aplicar punto final** (`POST /api/cli-tools/apply`) aplica la misma protección: en un contenedor, una escritura cuyo objetivo no está montado en enlace desde el host responde**`422`** con `containerEphemeralTarget: true`, el texto de error seguro y — para las herramientas con una receta de host (claude, codex, opencode, cline, kilo, continue) — a `hostSetupCommand` (por ejemplo, `omniroute setup-opencode`) para ejecutarse en el host; no hay nada escrito. `dryRun: true` sigue funcionando en modo contenedor y devuelve una vista previa redactada de la ruta de destino + sin tocar el disco. El contenido de vista previa no es una configuración con credenciales para copiar o importar. Aplique con las entradas originales tool/base URL/API key/model en el host o use el comando de configuración del lado del host indicado. Consulte [seguridad de configuración CLI](../security/CLI-CONFIGURATION.md) para ver el encabezado de vista previa y el contrato de solicitud. Este comportamiento es intencional y está protegido por regresión por `tests/unit/api/cli-tools/apply-container-guard.test.ts` — nunca "arregla" un 422 quitando la protección.
 
 ---
 
-## Fuente de Verdad
+## Fuente de referencia
 
 El catálogo unificado se encuentra en `src/shared/constants/cliTools.ts` como `CLI_TOOLS: Record<string, CliCatalogEntry>`.
 
 Cada entrada tiene estos campos (definidos en `src/shared/schemas/cliCatalog.ts`):
 
-| Campo                                           | Tipo                                                         | Descripción                                                         |
-| ----------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------- |
-| `category`                                      | `"code" \| "agent"`                                          | En qué página aparece la herramienta                                |
-| `vendor`                                        | `string`                                                     | Origen de la herramienta ("Anthropic", "OSS (P. Gauthier)")         |
-| `acpSpawnable`                                  | `boolean`                                                    | También utilizable como un Agente ACP (insignia mostrada)           |
-| `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | Nivel de soporte de endpoint personalizado. `"none"` = backlog MITM |
-| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | Mecanismo de configuración                                          |
-| `id`, `name`, `color`, `description`, `docsUrl` | estándar                                                     | Campos de visualización principales                                 |
+| Campo                                           | Tipo                                                         | Descripción                                                                        |
+| ----------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
+| `category`                                      | `"code" \| "agent"`                                          | Página en la que aparece la herramienta                                            |
+| `vendor`                                        | `string`                                                     | Origen de la herramienta ("Anthropic", "OSS (P. Gauthier)")                        |
+| `acpSpawnable`                                  | `boolean`                                                    | También se puede usar como agente ACP (se muestra una insignia)                    |
+| `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | Nivel de compatibilidad con endpoints personalizados. `"none"` = pendiente de MITM |
+| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | Mecanismo de configuración                                                         |
+| `id`, `name`, `color`, `description`, `docsUrl` | estándar                                                     | Campos principales de visualización                                                |
 
-Las entradas con `baseUrlSupport: "none"` **no se muestran** en las páginas del panel — están registradas en el backlog MITM para el plan 11 (ver `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md`).
+Las entradas con `baseUrlSupport: "none"` **no se muestran** en las páginas del panel de control; están registradas en la lista de tareas pendientes de MITM para el plan 11 (consulta `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md`).
 
-### Niveles de capacidad (catalogado × detectable × configurable × lanzable)
+### Niveles de capacidad (catalogado × detectable × configurable × ejecutable)
 
-No todas las herramientas catalogadas son detectables, configurables o lanzables. Cada nivel tiene una fuente declarativa, y una prueba de deriva las mantiene alineadas:
+No todas las herramientas catalogadas son detectables, configurables o ejecutables. Cada nivel tiene una
+fuente declarativa, y una prueba de divergencia las mantiene alineadas:
 
-| Nivel            | Significado                                                                          | Declarado en                                                                      |
-| ---------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------- |
-| **Catalogado**   | Aparece en el catálogo del panel (nombre, proveedor, docs, tipo de configuración)    | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                                  |
-| **Detectable**   | Detección de binarios/configuración, comprobaciones de salud, rutas de configuración | `src/shared/services/cliRuntime.ts` (`CLI_TOOLS` catálogo en tiempo de ejecución) |
-| **Configurable** | Soportado por `omniroute configure <cli>` (existe receta de configuración)           | `bin/cli/cli-manifest.mjs` (`configure: true`)                                    |
-| **Lanzable**     | Soportado por `omniroute run <target>` (inyección de env/args definida)              | `bin/cli/cli-manifest.mjs` (`run: true`)                                          |
+| Nivel            | Significado                                                                                 | Declarado en                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Catalogado**   | Aparece en el catálogo del panel (nombre, proveedor, documentación y tipo de configuración) | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                        |
+| **Detectable**   | Detección del binario/configuración, comprobaciones de estado y rutas de configuración      | `src/shared/services/cliRuntime.ts` (catálogo de ejecución `CLI_TOOLS`) |
+| **Configurable** | Compatible con `omniroute configure <cli>` (existe una receta de configuración)             | `bin/cli/cli-manifest.mjs` (`configure: true`)                          |
+| **Ejecutable**   | Compatible con `omniroute run <target>` (inyección de entorno/argumentos definida)          | `bin/cli/cli-manifest.mjs` (`run: true`)                                |
 
-`bin/cli/cli-manifest.mjs` es el manifiesto ejecutable canónico para los comandos de CLI: `run`, `configure` y los generadores de autocompletado de shell derivan sus listas de objetivos, resolución de alias (por ejemplo `kilocode`/`kilo-code`/`kilo_cli` → `kilo`) y cableado de la bandera `--model` de él. El guardia de deriva `tests/unit/cli/cli-manifest-drift.test.ts` afirma que el manifiesto, el catálogo en tiempo de ejecución, el catálogo de UI y cada superficie consumidora se mantengan sincronizados — un objetivo agregado a una superficie sin los otros falla la suite en lugar de derivar silenciosamente.
+`bin/cli/cli-manifest.mjs` es el manifiesto ejecutable canónico para las interfaces de comandos de la CLI:
+`run`, `configure` y los generadores de autocompletado del shell derivan de él sus
+listas de destinos, la resolución de alias (por ejemplo, `kilocode`/`kilo-code`/`kilo_cli` → `kilo`)
+y la integración del indicador `--model`. La protección contra divergencias
+`tests/unit/cli/cli-manifest-drift.test.ts` comprueba que el manifiesto, el catálogo de ejecución,
+el catálogo de la interfaz de usuario y todas las interfaces consumidoras permanezcan sincronizados: si se añade un destino a
+una interfaz sin añadirlo a las demás, el conjunto de pruebas falla en lugar de permitir que diverjan silenciosamente.
 
-## 1. Catálogo de Código CLI (26 herramientas)
+---
 
-Todas las herramientas que aparecen en `/dashboard/cli-code`. Aquellas con `baseUrlSupport: none` están conectadas a través de MITM o una guía manual en lugar de una URL base personalizada:
+## 1. Catálogo de Código CLI (28 herramientas)
 
-| id           | nombre                           | proveedor           | soporteBaseUrl | tipoConfiguración         | acpSpawnable |
-| ------------ | -------------------------------- | ------------------- | -------------- | ------------------------- | ------------ |
-| claude       | Claude Code                      | Anthropic           | completo       | env                       | true         |
-| codex        | OpenAI Codex CLI                 | OpenAI              | completo       | personalizado             | true         |
-| zcode        | ZCode (Plan de Codificación GLM) | Z.ai                | ninguno        | personalizado             | false        |
-| cline        | Cline                            | OSS (ex-Claude Dev) | completo       | personalizado             | true         |
-| kilo         | Kilo Code                        | Kilo-Org            | completo       | personalizado             | false        |
-| roo          | Roo Code                         | Roo (OSS)           | completo       | guía                      | false        |
-| continue     | Continue                         | continue.dev        | completo       | guía                      | false        |
-| aider        | Aider                            | OSS (P. Gauthier)   | completo       | guía                      | true         |
-| forge        | ForgeCode                        | Antinomy HQ         | completo       | personalizado             | true         |
-| jcode        | jcode                            | 1jehuang (OSS)      | completo       | personalizado             | false        |
-| deepseek-tui | DeepSeek TUI                     | Hunter Bown (OSS)   | completo       | personalizado             | false        |
-| codewhale    | CodeWhale                        | Hmbown (OSS)        | completo       | personalizado             | false        |
-| opencode     | OpenCode                         | Anomaly (ex-SST)    | completo       | guía                      | true         |
-| droid        | Factory Droid                    | Factory AI          | parcial        | guía                      | false        |
-| copilot      | GitHub Copilot CLI               | GitHub/MS           | completo       | personalizado             | false        |
-| cursor-cli   | Cursor CLI                       | Anysphere           | parcial        | guía                      | true         |
-| smelt        | Smelt                            | leonardcser (OSS)   | completo       | personalizado             | false        |
-| pi           | Pi (agente de codificación pi)   | M. Zechner (OSS)    | completo       | personalizado             | false        |
-| grok-build   | Grok Build                       | xAI                 | completo       | personalizado             | false        |
-| crush        | Crush                            | OSS (Charm)         | completo       | personalizado             | false        |
-| qwen         | Qwen Code                        | Alibaba             | completo       | guía                      | true         |
-| cursor       | Cursor                           | Anysphere           | ninguno        | guía                      | false        |
-| antigravity  | Antigravity                      | Google              | ninguno        | mitm                      | false        |
-| hermes       | Hermes                           | Nous Research       | ninguno        | guía                      | false        |
-| kiro         | Kiro AI                          | Amazon              | ninguno        | mitm                      | false        |
-| custom       | CLI Personalizado                | —                   | completo       | constructor-personalizado | false        |
+Todas las herramientas que aparecen en `/dashboard/cli-code`. Aquellos con `baseUrlSupport: none` están conectados a través de MITM o una guía manual en lugar de un URL base personalizado:
 
-Las herramientas con `baseUrlSupport: "parcial"` muestran una insignia "⚠ Base URL parcial" en la tarjeta del panel.
+| identificación    | nombre                            | proveedor             | baseUrlSupport | configType                | acpSpawnable |
+| ----------------- | --------------------------------- | --------------------- | -------------- | ------------------------- | ------------ |
+| claudio           | Código Claude                     | Anthropic             | lleno          | ambiente                  | verdadero    |
+| códice            | OpenAI Codex CLI                  | OpenAI                | lleno          | costumbre                 | verdadero    |
+| código z          | ZCode (plan de codificación GLM ) | Z.ai                  | ninguno        | costumbre                 | FALSO        |
+| clina             | Cline                             | OSS (ex-Claude Dev)   | lleno          | costumbre                 | verdadero    |
+| kilo              | Código kilo                       | Kilo-Org              | lleno          | costumbre                 | FALSO        |
+| roo               | Código Roo                        | Roo (OSS)             | lleno          | guía                      | FALSO        |
+| continuar         | Continuar                         | continuar.dev         | lleno          | guía                      | FALSO        |
+| ayudante          | ayudante                          | OSS (P. Gauthier)     | lleno          | guía                      | verdadero    |
+| fragua            | ForgeCode                         | Antinomia HQ          | lleno          | costumbre                 | verdadero    |
+| código j          | código j                          | 1jehuang (OSS)        | lleno          | costumbre                 | FALSO        |
+| deepseek-tui      | DeepSeek TUI                      | Cazador Bown (OSS)    | lleno          | costumbre                 | FALSO        |
+| código de ballena | CodeWhale                         | Hmbown (OSS)          | lleno          | costumbre                 | FALSO        |
+| código abierto    | OpenCode                          | Anomalía (ex-SST)     | lleno          | guía                      | verdadero    |
+| droide            | Droide de fábrica                 | fábrica AI            | parcial        | guía                      | FALSO        |
+| copiloto          | GitHub Copilot CLI                | GitHub/MS             | lleno          | costumbre                 | FALSO        |
+| cursor-cli        | Cursor CLI                        | Cualquier esfera      | parcial        | guía                      | verdadero    |
+| eperlano          | Eperlano                          | leonardcser (OSS)     | lleno          | costumbre                 | FALSO        |
+| pi                | Pi (agente de codificación pi)    | M. Zechner (OSS)      | lleno          | costumbre                 | FALSO        |
+| construcción grok | Construir Grok                    | xAI                   | lleno          | costumbre                 | FALSO        |
+| aplastar          | Aplastar                          | OSS (encanto)         | lleno          | costumbre                 | FALSO        |
+| qwen              | Código Qwen                       | Alibaba               | lleno          | guía                      | verdadero    |
+| claudia abierta   | OpenClaude                        | Gitlawb (OSS)         | lleno          | guía                      | FALSO        |
+| zed               | Zed                               | Industrias Zed        | lleno          | guía                      | FALSO        |
+| cursor            | Cursor                            | Cualquier esfera      | ninguno        | guía                      | FALSO        |
+| antigravedad      | Antigravity                       | Google                | ninguno        | mitm                      | FALSO        |
+| Hermes            | Hermes                            | Nosotros investigamos | ninguno        | guía                      | FALSO        |
+| Kiro              | Kiro AI                           | Amazon                | ninguno        | mitm                      | FALSO        |
+| costumbre         | CLI personalizado                 | —                     | lleno          | constructor personalizado | FALSO        |
 
-## 2. Catálogo de Agentes CLI (8 herramientas)
+Las herramientas con `baseUrlSupport: "partial"` muestran una insignia "⚠ Base URL parcial" en la tarjeta del tablero.
+---
+
+## 2. Catálogo de Agentes CLI (11 herramientas)
 
 Agentes autónomos que aparecen en `/dashboard/cli-agents`:
 
-| id           | nombre           | proveedor                | soporteBaseUrl | acpSpawnable |
-| ------------ | ---------------- | ------------------------ | -------------- | ------------ |
-| hermes-agent | Agente Hermes    | Nous Research            | completo       | falso        |
-| openclaw     | OpenClaw         | OSS (P. Steinberger)     | completo       | verdadero    |
-| goose        | Goose            | Block / Linux Foundation | completo       | verdadero    |
-| interpreter  | Open Interpreter | OSS                      | completo       | verdadero    |
-| warp         | Warp AI          | Warp Inc.                | parcial        | verdadero    |
-| agent-deck   | Agent Deck       | asheshgoplani (OSS)      | completo       | falso        |
-| omp          | Oh My Pi         | OSS                      | completo       | verdadero    |
-| letta        | Letta CLI        | Letta                    | completo       | falso        |
+| identificación     | nombre             | proveedor                | baseUrlSoporte | acpgenerable |
+| ------------------ | ------------------ | ------------------------ | -------------- | ------------ |
+| agente-hermes      | Agente Hermes      | Nuestra investigación    | lleno          | FALSO        |
+| garra abierta      | OpenClaw           | OSS (P. Steinberger)     | lleno          | verdadero    |
+| ganso              | Ganso              | Fundación Block / Linux  | lleno          | verdadero    |
+| intérprete         | Intérprete abierto | OSS                      | lleno          | verdadero    |
+| urdimbre           | Warp AI            | Warp inc.                | parcial        | verdadero    |
+| cubierta de agente | Cubierta de agente | asheshgoplani (OSS)      | lleno          | FALSO        |
+| omp                | Oh mi pi           | OSS                      | lleno          | verdadero    |
+| letta              | letta CLI          | letta                    | lleno          | FALSO        |
+| agente principal   | Agente principal   | Intelecto primario (OSS) | lleno          | FALSO        |
+| 5buceo             | 5buceo             | OSS (5dive-ai)           | lleno          | FALSO        |
+| códigos de porqué  | WhyCodes           | Por qué corporación      | lleno          | FALSO        |
 
 ---
 
 ## 3. Agentes ACP (/dashboard/acp-agents)
 
-Esta página (renombrada de `/dashboard/agents`) muestra CLIs que OmniRoute puede **generar** como motores de ejecución backend a través del protocolo stdio/ACP. El catálogo se mantiene por separado en `src/lib/acp/registry.ts` y **no** es el mismo que `CLI_TOOLS`.
+Esta página (renombrada desde `/dashboard/agents`) muestra las CLI que OmniRoute puede **iniciar** como motores de ejecución de backend mediante el protocolo stdio/ACP. El catálogo se mantiene por separado en `src/lib/acp/registry.ts` y **no** es el mismo que `CLI_TOOLS`.
 
 ---
 
-## 4. Pendiente de MITM (no mostrado en el dashboard)
+## 4. Trabajo pendiente de MITM (no se muestra en el panel)
 
-Los siguientes CLIs no soportan URL base personalizadas de forma nativa y **no están listados** en las páginas de Código CLI o Agentes CLI. Son candidatos para la interceptación MITM en el plan 11:
+Las siguientes CLI no admiten de forma nativa una URL base personalizada y **no aparecen** en las páginas CLI Code ni CLI Agents. Son candidatas para la interceptación MITM en el plan 11:
 
-| CLI                 | Razón                                                                 |
-| ------------------- | --------------------------------------------------------------------- |
-| windsurf            | BYOK limitado a seleccionar modelos de Claude + URL/token corporativo |
-| amp                 | Ecosistema cerrado (Sourcegraph)                                      |
-| amazon-q / kiro-cli | Autenticación AWS SSO, sin URL personalizada                          |
-| cowork              | Anthropic Desktop, sin punto final configurable                       |
+| CLI                 | Motivo                                                                 |
+| ------------------- | ---------------------------------------------------------------------- |
+| windsurf            | BYOK limitado a determinados modelos de Claude + URL/token corporativo |
+| amp                 | Ecosistema cerrado (Sourcegraph)                                       |
+| amazon-q / kiro-cli | Autenticación mediante AWS SSO, sin URL personalizada                  |
+| cowork              | Anthropic Desktop, sin endpoint configurable                           |
 
-Consulta `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` para la referencia cruzada completa.
+Consulta `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` para obtener la referencia cruzada completa.
 
 ---
 
-## 5. API de Detección por Lotes
+## 5. API de detección por lotes
 
-Toda la detección de herramientas se agrega a través de un único punto final:
+Toda la detección de herramientas se agrega mediante un único endpoint:
 
 **`GET /api/cli-tools/all-statuses`**
 
-- Autenticación: `requireCliToolsAuth(request)` (igual que otras rutas de `/api/cli-tools/`)
-- Retorna: `Record<toolId, ToolBatchStatus>` (tipo: `src/shared/types/cliBatchStatus.ts`)
-- Estrategia: `Promise.all` sobre todas las herramientas, tiempo de espera de 5s por herramienta
-- Caché: en memoria LRU indexada por el archivo de configuración `mtime`. Caché invalidada cuando cambia el mtime. Reiniciada al reiniciar el servidor.
+- Autenticación: `requireCliToolsAuth(request)` (igual que las demás rutas de `/api/cli-tools/`)
+- Devuelve: `Record<toolId, ToolBatchStatus>` (tipo: `src/shared/types/cliBatchStatus.ts`)
+- Estrategia: `Promise.all` para todas las herramientas, con un tiempo de espera de 5 s por herramienta
+- Caché: LRU en memoria indexada por el `mtime` del archivo de configuración. La caché se invalida cuando cambia el mtime. Se restablece al reiniciar el servidor.
 
-Forma de respuesta por herramienta:
+Estructura de la respuesta por herramienta:
 
 ```ts
 interface ToolBatchStatus {
@@ -242,95 +212,99 @@ interface ToolBatchStatus {
     endpoint?: string | null;
     lastConfiguredAt?: string | null;
   };
-  error?: string; // sanitizado, sin trazas de pila
+  error?: string; // saneado, sin trazas de pila
 }
 ```
 
-## 6. Controladores de Configuración para Nuevas Herramientas
+---
 
-Las nuevas herramientas con `configType: "custom"` tienen rutas API de configuración dedicadas:
+## 6. Controladores de configuración para nuevas herramientas
 
-| Ruta                                        | Herramienta                                                                 |
-| ------------------------------------------- | --------------------------------------------------------------------------- |
-| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                                     |
-| `POST /api/cli-tools/jcode-settings`        | jcode (--base-url flag)                                                     |
-| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL, legado)                                      |
-| `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL, sincronización primaria + legado `~/.deepseek`) |
-| `POST /api/cli-tools/smelt-settings`        | Smelt                                                                       |
-| `POST /api/cli-tools/pi-settings`           | Agente de codificación Pi                                                   |
-| `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)                       |
-| `POST /api/cli-tools/qwen-settings`         | Qwen Code (`~/.qwen/settings.json` + clave dedicada `.env`)                 |
+Las nuevas herramientas con `configType: "custom"` tienen configuraciones dedicadas de rutas API :
 
-Todas las rutas utilizan `sanitizeErrorMessage()` para respuestas de error (Regla Dura #12).
+| Ruta                                        | Herramienta                                                                       |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                                           |
+| `POST /api/cli-tools/jcode-settings`        | jcode (bandera --base-url )                                                       |
+| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL, legado)                                            |
+| `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL, sincronización `~/.deepseek` heredada de + principal) |
+| `POST /api/cli-tools/smelt-settings`        | Eperlano                                                                          |
+| `POST /api/cli-tools/pi-settings`           | Agente de codificación Pi (`~/.pi/agent/models.json`, `providers.omniroute`)      |
+| `POST /api/cli-tools/grok-build-settings`   | Grok Compilación (~/.grok/config.toml, `[model.omniroute]`)                       |
+| `POST /api/cli-tools/qwen-settings`         | Código Qwen (tecla `~/.qwen/settings.json` dedicada + `.env` )                    |
+
+Todas las rutas utilizan `sanitizeErrorMessage()` para respuestas de error (regla estricta #12).
 
 ---
 
-## 7. Arquitectura de Páginas del Dashboard
+## 7. Arquitectura de las páginas del panel
 
-### Código CLI (`/dashboard/cli-code`)
+### CLI Code's (`/dashboard/cli-code`)
 
-- `src/app/(dashboard)/dashboard/cli-code/page.tsx` — componente del servidor
+- `src/app/(dashboard)/dashboard/cli-code/page.tsx` — componente de servidor
 - `src/app/(dashboard)/dashboard/cli-code/CliCodePageClient.tsx` — cuadrícula del cliente
 - `src/app/(dashboard)/dashboard/cli-code/[id]/page.tsx` — página de detalles de la herramienta
-- `src/app/(dashboard)/dashboard/cli-code/components/` — 12 tarjetas de herramientas especializadas + `ToolDetailClient.tsx`
+- `src/app/(dashboard)/dashboard/cli-code/components/` — 12 tarjetas especializadas de herramientas + `ToolDetailClient.tsx`
 
-### Agentes CLI (`/dashboard/cli-agents`)
+### CLI Agents (`/dashboard/cli-agents`)
 
-- `src/app/(dashboard)/dashboard/cli-agents/page.tsx` — componente del servidor
+- `src/app/(dashboard)/dashboard/cli-agents/page.tsx` — componente de servidor
 - `src/app/(dashboard)/dashboard/cli-agents/CliAgentsPageClient.tsx` — cuadrícula del cliente
 - `src/app/(dashboard)/dashboard/cli-agents/[id]/page.tsx` — reutiliza `ToolDetailClient`
 
-### Agentes ACP (`/dashboard/acp-agents`)
+### ACP Agents (`/dashboard/acp-agents`)
 
-- `src/app/(dashboard)/dashboard/acp-agents/page.tsx` — componente del servidor (movido de `agents/`)
+- `src/app/(dashboard)/dashboard/acp-agents/page.tsx` — componente de servidor (movido desde `agents/`)
 
-### Componentes de UI Compartidos (`src/shared/components/cli/`)
+### Componentes de interfaz compartidos (`src/shared/components/cli/`)
 
-| Archivo                 | Propósito                                                               |
-| ----------------------- | ----------------------------------------------------------------------- |
-| `CliToolCard.tsx`       | Tarjeta de estado inteligente (detección + configuración + punto final) |
-| `CliConceptCard.tsx`    | Tarjeta de explicación de concepto por página                           |
-| `CliComparisonCard.tsx` | Comparación en tres columnas entre tipos de CLI                         |
-| `BaseUrlSelect.tsx`     | Desplegable de punto final (Local/Nube/Personalizado)                   |
-| `ApiKeySelect.tsx`      | Selector de clave API                                                   |
-| `ManualConfigModal.tsx` | Modal de fragmento de configuración copiable                            |
+| Archivo                 | Propósito                                                            |
+| ----------------------- | -------------------------------------------------------------------- |
+| `CliToolCard.tsx`       | Tarjeta de estado inteligente (detección + configuración + endpoint) |
+| `CliConceptCard.tsx`    | Tarjeta explicativa de conceptos para cada página                    |
+| `CliComparisonCard.tsx` | Comparación en tres columnas entre tipos de CLI                      |
+| `BaseUrlSelect.tsx`     | Menú desplegable de endpoints (local/nube/personalizado)             |
+| `ApiKeySelect.tsx`      | Selector de claves de API                                            |
+| `ManualConfigModal.tsx` | Ventana modal con fragmento de configuración copiable                |
 
-### Hook Compartido (`src/shared/hooks/cli/`)
+### Hook compartido (`src/shared/hooks/cli/`)
 
-| Archivo                   | Propósito                                                                        |
-| ------------------------- | -------------------------------------------------------------------------------- |
-| `useToolBatchStatuses.ts` | Obtiene `/api/cli-tools/all-statuses`, gestiona el estado de carga/actualización |
+| Archivo                   | Propósito                                                                         |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| `useToolBatchStatuses.ts` | Obtiene `/api/cli-tools/all-statuses` y gestiona el estado de carga/actualización |
+
+---
 
 ## 8. i18n
 
 Nuevos espacios de nombres añadidos en el plan 14 F9:
 
-| Namespace   | Propósito                                                                                                    |
-| ----------- | ------------------------------------------------------------------------------------------------------------ |
-| `cliCommon` | Cadenas compartidas (etiquetas de tarjetas, textos de concepto/comparación, etiquetas de página de detalles) |
-| `cliCode`   | Cadenas de la página del código CLI                                                                          |
-| `cliAgents` | Cadenas de la página de agentes CLI                                                                          |
-| `acpAgents` | Cadenas de la página de agentes ACP                                                                          |
+| Espacio de nombres | Propósito                                                                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `cliCommon`        | Cadenas compartidas (etiquetas de tarjetas, textos de conceptos/comparaciones, etiquetas de páginas de detalles) |
+| `cliCode`          | Cadenas de la página de CLI Code                                                                                 |
+| `cliAgents`        | Cadenas de la página de CLI Agents                                                                               |
+| `acpAgents`        | Cadenas de la página de ACP Agents                                                                               |
 
-Se proporcionan traducciones completas en PT-BR y EN. 39 otros locales recurren automáticamente a EN a través de la fusión a nivel de espacio de nombres en `src/i18n/request.ts`.
+Se proporcionan traducciones completas para PT-BR y EN. Las otras 39 configuraciones regionales recurren automáticamente a EN mediante la combinación a nivel de espacio de nombres en `src/i18n/request.ts`.
 
 ---
 
-## 9. Inicio Rápido
+## 9. Inicio rápido
 
-### Paso 1 — Obtén una clave de API de OmniRoute
+### Paso 1 — Obtenga una clave OmniRoute API
 
-1. Abre `/dashboard/api-manager` → **Crear clave de API**
-2. Dale un nombre (por ejemplo, `cli-tools`) y selecciona todos los permisos
-3. Copia la clave — la necesitarás para cada CLI a continuación
+1. Abrir `/dashboard/api-manager` →** Crear clave API**
+2. Dale un nombre (por ejemplo, `cli-tools`) y selecciona todos los permisos.
+3. Copie la clave — la necesitará para cada CLI a continuación
 
 > Tu clave se ve así: `sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
 
 ---
 
-### Paso 2 — Instala las herramientas CLI
+### Paso 2 — Instalar herramientas CLI
 
-Todas las herramientas basadas en npm requieren Node.js 22.22.2+ o 24.x:
+Todas las herramientas basadas en npm requieren Node.js 22.22.2 + o 24.x:
 
 ```bash
 # Claude Code (Anthropic)
@@ -351,58 +325,60 @@ npm install -g kilocode
 # Qwen Code
 npm install -g @qwen-code/qwen-code
 
-# Google Gemini CLI (lanzable a través de `omniroute run gemini` → /v1beta surface)
+# Google Gemini CLI (launchable via `omniroute run gemini` → /v1beta surface)
 npm install -g @google/gemini-cli
 
 # Aider
 pip install aider-chat
 
 # Smelt
-cargo install smelt  # Basado en Rust
+cargo install smelt  # Rust-based
 
-# Agente de codificación Pi
-# ver https://github.com/zechnerj/pi-coding-agent para la instalación
+# Pi coding agent
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
 
 # jcode
-# ver https://github.com/1jehuang/jcode para la instalación
+# see https://github.com/1jehuang/jcode for install
 ```
 
 ---
 
-### Paso 3 — Configura a través del Dashboard
+### Paso 3 — Configurar a través del Panel de control
 
-1. Ve a `http://localhost:20128/dashboard/cli-code`
-2. Encuentra tu herramienta en la cuadrícula
-3. Haz clic en la tarjeta para abrir la página de detalles de la herramienta
-4. Selecciona tu clave de API y URL base
-5. Haz clic en **Aplicar Configuración** o copia el fragmento de configuración manual
+1. Ir a `http://localhost:20128/dashboard/cli-code`
+2. Encuentra tu herramienta en la grilla
+3. Haga clic en la tarjeta para abrir la página de detalles de la herramienta
+4. Selecciona tu clave API y base URL
+5. Hacer clic** Aplicar configuración** o copie el fragmento de configuración manual
 
 ---
 
-### Paso 4 — Establecer Variables de Entorno Globales
+### Paso 4 — Establecer variables de entorno global
 
 ```bash
-# Punto de acceso universal de OmniRoute
+# OmniRoute Universal Endpoint
 export OPENAI_BASE_URL="http://localhost:20128/v1"
 export OPENAI_API_KEY="sk-your-omniroute-key"
 export ANTHROPIC_BASE_URL="http://localhost:20128"
 export ANTHROPIC_AUTH_TOKEN="sk-your-omniroute-key"
-# Gemini CLI lee GOOGLE_GEMINI_BASE_URL en la RAÍZ (su SDK agrega /v1beta/... por sí mismo)
+# Gemini CLI reads GOOGLE_GEMINI_BASE_URL at the ROOT (its SDK appends /v1beta/... itself)
 export GOOGLE_GEMINI_BASE_URL="http://localhost:20128"
 export GEMINI_API_KEY="sk-your-omniroute-key"
 ```
 
-> Para un **servidor remoto**, reemplaza `localhost:20128` con la IP o dominio del servidor,
-> por ejemplo, `http://<tu-ip-del-servidor>:20128`.
+> por un** servidor remoto** reemplace `localhost:20128` con el servidor IP o dominio, por ejemplo, `http://<your-server-ip>:20128`.
 
 ---
 
-### Paso 4 — Configura Cada Herramienta
+### Paso 4 — Configure cada herramienta
 
-#### Claude Code
+#### Código Claude
 
 ```bash
-# Crea ~/.claude/settings.json:
+# Create ~/.claude/settings.json:
 mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 {
   "env": {
@@ -413,7 +389,7 @@ mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 EOF
 ```
 
-Usa la raíz de la puerta de enlace unificada de Anthropic para Claude Code. No agregues `/v1` aquí.
+Utilice la raíz de puerta de enlace Anthropic unificada para el código Claude. No agregue `/v1` aquí.
 
 **Prueba:** `claude "say hello"`
 
@@ -421,10 +397,7 @@ Usa la raíz de la puerta de enlace unificada de Anthropic para Claude Code. No 
 
 #### OpenAI Codex
 
-El Codex moderno (v0.137+) lee `~/.codex/config.toml` solamente — el antiguo
-`config.yaml` pertenece al CLI npm legado y se ignora silenciosamente. La clave de API
-se mantiene en la variable de entorno `OMNIROUTE_API_KEY` (`env_key`), nunca
-dentro del archivo:
+Codex moderno (v0.137 +) lee `~/.codex/config.toml` solo — el antiguo `config.yaml` pertenece al npm CLI heredado y se ignora silenciosamente. La clave API permanece en la variable de entorno `OMNIROUTE_API_KEY` (`env_key`), nunca dentro del archivo:
 
 ```bash
 mkdir -p ~/.codex && cat > ~/.codex/config.toml << EOF
@@ -472,14 +445,102 @@ EOF
 
 **Prueba:** `opencode`
 
-> Usa `opencode run "tu prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high`
-> para enviar variantes de pensamiento.
+> Utilice `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` para enviar variantes de pensamiento.
 
 ---
 
-#### Cline (CLI o VS Code)
+#### Oh mi pi (omp)
 
-**Modo CLI:**
+[Oh My Pi](https://github.com/can1357/oh-my-pi) es un agente de codificación de terminal que lee proveedores personalizados compatibles con OpenAI de `~/.omp/agent/models.yml`. La receta automatizada es `omniroute setup-omp` (también accesible como `omniroute configure omp`, que agrega primero un selector de modelo por rol). Escribe dos archivos en `~/.omp/agent/`:
+
+- `models.yml` — un bloque `providers.omniroute` con `api: openai-completions`, `baseUrl` que incluye `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (la variable de entorno NAME — el valor clave nunca llega al disco) y una configuración de descubrimiento estructurada, por lo que los modelos de catálogo aparecen automáticamente. Los proveedores existentes se conservan, un `models.json` heredado se migra a `models.yml` (nunca se bloquea) y un `models.yml` no analizable se rechaza en lugar de sobrescribirse.
+- `config.yml` — combinación `modelRoles` opcional. Sólo se escriben los roles que seleccione; Los roles no seleccionados y las teclas de configuración no relacionadas permanecen intactas.
+
+**Instalar** (elija uno; métodos oficiales de [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Los diez roles y cómo fijar cada uno (los valores son `omniroute/<id>` con un sufijo `:thinking` opcional; las referencias `@alias` se aceptan y citan en YAML):
+
+| Role      | Fijarlo con                           |
+| --------- | ------------------------------------- |
+| `default` | `--model <id>` (o `--role default=…`) |
+| `smol`    | `--role smol=<id>`                    |
+| `slow`    | `--role slow=<id>`                    |
+| `vision`  | `--role vision=<id>`                  |
+| `plan`    | `--role plan=<id>`                    |
+| `memory`  | `--role memory=<id>`                  |
+| `commit`  | `--role commit=<id>`                  |
+| `tiny`    | `--role tiny=<id>`                    |
+| `task`    | `--role task=<id>`                    |
+| `advisor` | `--role advisor=<id>`                 |
+
+`--roles-all` asigna la selección `--model` a cada rol en una sola pasada. `--dry-run` obtiene una vista previa de ambos archivos sin escribir; Se escribe una copia de seguridad con marca de tiempo de `models.yml` (y de `config.yml` cuando se fusionan roles) antes de cada sobrescritura (`--no-backup` opta por no participar).
+
+**Verificar:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Prueba:** `omp -p "reply with the single word OK"` (o `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` para un lanzamiento sin escritura contra una casa OMP aislada y desechable).
+
+**Solución de problemas:**
+
+- **Respaldo silencioso:** si `models.yml` no es válido, omp mantiene sus proveedores integrados sin error — run `omp models omniroute`; una lista vacía significa que el proveedor OmniRoute no se cargó. Vuelva a ejecutar `omniroute setup-omp` para reparar.
+- `omniroute run omp` no escribe nada duradero: materializa un hogar OMP aislado temporalmente (eliminado al salir) y elimina las variables `OPENAI_*` / `ANTHROPIC_*` en conflicto del entorno secundario.
+- **What omp sees:** discovery mirrors OmniRoute's `/v1/models` one-to-one, so the `/model` picker lists every model the server enumerates — including image/no-auth catalogs and combo aliases. Combos and providers whose catalog omits `max_output_tokens` (for example `grok-cli`) show omp's defaults for max-out and thinking tiers. Narrow the list with `omp models find <pattern>` and pin roles explicitly; a curated `models:` override per provider is still honoured if you add one by hand.
+
+---
+
+#### Agente de codificación Pi
+
+Instale el paquete oficial Pi Coding Agent con `npm install -g --ignore-scripts @earendil-works/pi-coding-agent`. Pi lee proveedores personalizados de `~/.pi/agent/models.json`; configure `PI_CODING_AGENT_DIR` para mover todo el directorio del agente. El tablero sigue esa anulación. Pi no descubre modelos de puntos finales personalizados, por lo que OmniRoute escribe el modelo seleccionado en `models[]` utilizando `openai-completions` API de Pi y el punto final `/v1` compatible con OmniRoute OpenAI.
+
+En** Herramientas CLI → Pi** , elija un punto final, una clave API y un modelo, revise la vista previa del proveedor y luego aplique. La vista previa es un fragmento del proveedor: combine `providers.omniroute` con su `models.json` existente cuando configure Pi manualmente para que otros proveedores y configuraciones permanezcan intactos.
+
+```json
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "omniroute": {
+      "baseUrl": "http://localhost:20128/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-your-omniroute-key",
+      "omnirouteManaged": true,
+      "models": [{ "id": "auto/best-coding", "name": "auto/best-coding" }]
+    }
+  }
+}
+```
+
+Pi recarga `models.json` cuando abres `/model`. Pruebe la ruta configurada con la identificación del proveedor y la identificación del modelo que seleccionó:
+
+```bash
+pi --provider omniroute --model auto/best-coding --print "Reply with a short greeting."
+```
+
+Referencias: [Modelos de Pi y proveedores personalizados](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md), [Variables de entorno de Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md), [Instrucciones de instalación de Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md).
+
+---
+
+#### Cline (código CLI o VS )
+
+**modo CLI :**
 
 ```bash
 mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
@@ -491,22 +552,21 @@ mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
 EOF
 ```
 
-**Modo VS Code:**
-Configuraciones de la extensión Cline → Proveedor de API: `OpenAI Compatible` → URL base: `http://localhost:20128/v1`
+**Modo de código VS :** Configuración de la extensión Cline → API Proveedor: `OpenAI Compatible` → Base URL: `http://localhost:20128/v1`
 
-O usa el dashboard de OmniRoute → **CLI Tools → Cline → Aplicar Configuración**.
+O utilice el panel OmniRoute →** Herramientas CLI → Cline → Aplicar configuración** .
 
 ---
 
-#### KiloCode (CLI o VS Code)
+#### KiloCode (código CLI o VS )
 
-**Modo CLI:**
+**modo CLI :**
 
 ```bash
 kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 ```
 
-**Configuraciones de VS Code:**
+**Configuración del código VS :**
 
 ```json
 {
@@ -515,13 +575,13 @@ kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 }
 ```
 
-O usa el dashboard de OmniRoute → **CLI Tools → KiloCode → Aplicar Configuración**.
+O utilice el panel OmniRoute →** Herramientas CLI → KiloCode → Aplicar configuración** .
 
 ---
 
-#### Continue (Extensión de VS Code)
+#### Continuar (extensión del código VS )
 
-Edita `~/.continue/config.yaml`:
+Editar `~/.continue/config.yaml`:
 
 ```yaml
 models:
@@ -533,20 +593,20 @@ models:
     default: true
 ```
 
-Reinicia VS Code después de editar.
+Reinicie el código VS después de editarlo.
 
 ---
 
-#### VS Code Insiders (`chatLanguageModels.json`)
+#### Insiders del código VS (`chatLanguageModels.json`)
 
-Usa esto cuando VS Code Insiders esté configurado para modelos de punto final personalizados y quieras que OmniRoute funcione sin un campo de encabezado personalizado.
+Úselo cuando VS Code Insiders esté configurado para modelos de puntos finales personalizados y desee que OmniRoute funcione sin un campo de encabezado personalizado.
 
 **Ubicación recomendada:**
 
 - Linux: `~/.config/Code - Insiders/User/chatLanguageModels.json`
 - Windows: `%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
 
-**Ejemplo usando el alias tokenizado de OmniRoute:**
+**Ejemplo usando el alias OmniRoute tokenizado:**
 
 ```json
 [
@@ -570,220 +630,249 @@ Usa esto cuando VS Code Insiders esté configurado para modelos de punto final p
 
 **Notas:**
 
-- Reemplaza `sk-your-omniroute-key` con una clave de API creada en OmniRoute.
+- Reemplace `sk-your-omniroute-key` con una clave API creada en OmniRoute.
 - El campo `url` debe apuntar a `/api/v1/vscode/{token}/chat/completions`.
 - El campo `modelsUrl` debe apuntar a `/api/v1/vscode/{token}/models`.
-- Prefiere el flujo normal `/v1` + encabezado Bearer cuando el cliente soporte encabezados personalizados.
-- Los tokens incrustados en la URL son una solución de compatibilidad y pueden aparecer en los registros del editor o en el historial del proxy.
+- Prefiere el flujo normal de encabezados `/v1` + Bearer cuando el cliente admite encabezados personalizados.
+- Los tokens integrados en URL son una alternativa de compatibilidad y pueden aparecer en los registros del editor o en el historial de proxy.
 
 ---
 
 #### Kiro CLI (Amazon)
 
 ```bash
-# Inicia sesión en tu cuenta de AWS/Kiro:
+# Login to your AWS/Kiro account:
 kiro-cli login
 
-# El CLI utiliza su propia autenticación — OmniRoute no es necesario como backend para Kiro CLI en sí.
-# Usa kiro-cli junto con OmniRoute para otras herramientas.
+# The CLI uses its own auth — OmniRoute is not needed as backend for Kiro CLI itself.
+# Use kiro-cli alongside OmniRoute for other tools.
 kiro-cli status
 ```
 
-Para la aplicación de escritorio **Kiro IDE**, usa el punto final MITM expuesto por OmniRoute
-bajo `/dashboard/cli-tools → Kiro`.
+Para el**Kiro IDE** aplicación de escritorio, use el punto final MITM expuesto por OmniRoute en `/dashboard/cli-tools → Kiro`.
 
 ---
 
-## 10. CLI interna de OmniRoute
+## 10. OmniRoute CLI interno
 
 El binario `omniroute` proporciona comandos para el ciclo de vida del servidor, la configuración, el diagnóstico y la gestión de proveedores. Punto de entrada: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Iniciar el servidor (puerto predeterminado 20128)
-omniroute setup                        # Asistente de configuración interactivo
-omniroute doctor                       # Comprobar la configuración, la base de datos, los puertos y el entorno de ejecución
-omniroute providers list               # Conexiones de proveedores configuradas
-omniroute providers test-all           # Probar todas las conexiones activas
-omniroute reset-password               # Restablecer la contraseña de administrador
-omniroute logs                         # Transmitir los registros de solicitudes
-omniroute health                       # Estado detallado (disyuntores, caché, memoria)
-omniroute --version                    # Mostrar la versión
-omniroute --help                       # Mostrar todos los comandos
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
 ### Configuración e inicialización
 
 ```bash
-omniroute setup                        # Asistente de configuración interactivo
-omniroute setup --non-interactive      # Modo de CI/automatización (lee variables de entorno y opciones)
-omniroute setup --password '<value>'   # Establecer directamente la contraseña de administrador
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Añadir y probar un proveedor en una sola operación
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Variables de entorno reconocidas para la configuración no interactiva:
+Variables de entorno reconocidas para configuración no interactiva:
 
-| Variable            | Propósito                                                                           |
-| ------------------- | ----------------------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | Clave de API del proveedor (vinculada a `--api-key` mediante `.env()` de Commander) |
-| `DATA_DIR`          | Sobrescribir el directorio de datos de OmniRoute                                    |
+| var                 | Objetivo                                                                         |
+| ------------------- | -------------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | Clave API del proveedor (vinculada a `--api-key` a través de Commander `.env()`) |
+| `DATA_DIR`          | Anular el directorio de datos OmniRoute                                          |
 
-Todas las demás entradas no interactivas se pasan como opciones, no como variables de entorno:
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(consulte las opciones de `omniroute setup` anteriores).
+Todas las demás entradas no interactivas se pasan como indicadores, no como variables de entorno: `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (consulte las opciones `omniroute setup` anteriores).
 
 ### Diagnóstico
 
 ```bash
-omniroute doctor                       # Comprobar la configuración, la base de datos, los puertos, el entorno de ejecución, la memoria y la actividad
-omniroute doctor --json                # JSON legible por máquinas
-omniroute doctor --no-liveness         # Omitir la comprobación de estado HTTP
-omniroute doctor --host 0.0.0.0        # Sobrescribir el host de la comprobación de actividad
-omniroute doctor --liveness-url <url>  # Sobrescribir la URL completa del endpoint de estado
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-El diagnóstico ejecuta estas comprobaciones: `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` y `Server liveness`. Finaliza con un código distinto de cero si alguna comprobación devuelve `fail`.
+El médico realiza estas comprobaciones: `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` y `Server liveness`. Sale distinto de cero si alguna verificación es `fail`.
 
 ### Gestión de proveedores
 
 ```bash
-omniroute providers available                       # Catálogo de proveedores de OmniRoute
-omniroute providers available --search openai       # Filtrar el catálogo por id/nombre/alias/categoría
-omniroute providers available --category api-key    # Filtrar por categoría (api-key, oauth, free, ...)
-omniroute providers available --json                # JSON legible por máquinas
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Conexiones de proveedores configuradas
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Probar una conexión configurada
-omniroute providers test-all                        # Probar todas las conexiones activas
-omniroute providers validate                        # Validación estructural exclusivamente local
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Flujo de OAuth existente
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` priorizan la API y, por tanto, funcionan con
-el contexto local o remoto activo. Para introducir credenciales se debe utilizar
-`--credential-stdin` o `--credential-env`; `--dry-run --json` solo informa de
-la presencia/estructura con los datos sensibles ocultos. `providers available` lee el catálogo de OmniRoute;
-`providers list/test/test-all/validate` mantienen su comportamiento local con SQLite y
-no requieren que el servidor esté en ejecución.
+`providers add/import/auth/edit/remove` son API primero y, por lo tanto, funcionan en el contexto local o remoto activo. La entrada de credenciales debe utilizar `--credential-stdin` o `--credential-env`; `--dry-run --json` informa solo presence/shape. redactado `providers available` lee el catálogo OmniRoute ; `providers list/test/test-all/validate` conserva su comportamiento SQLite local y no requiere que el servidor esté en ejecución.
 
-### Recuperación y restablecimiento
+Para un nodo personalizado compatible con OpenAI o Anthropic, adjunte las credenciales al nodo ID devuelto por `omniroute nodes add`, usando `omniroute keys add "$NODE_ID" --stdin`. Esto requiere un servidor en ejecución y autenticación de administración para el contexto activo. El CLI usa `POST /api/providers`, que valida el nodo y copia la configuración de su punto final en la conexión. Un nodo faltante, un error de autorización o un servidor no disponible devuelven un error sin crear una credencial alternativa local.
 
-```bash
-omniroute reset-password                # Restablecer la contraseña de administrador (también: omniroute-reset-password)
-omniroute reset-encrypted-columns       # Mostrar una advertencia y una ejecución de prueba para restablecer credenciales cifradas
-omniroute reset-encrypted-columns --force  # Establecer realmente como nulas las credenciales cifradas en SQLite
-```
+`nodes add --base-url` establece el punto final del nodo; es distinta de la dirección del servidor en `OMNIROUTE_BASE_URL`. Para archivos OpenAPI, utilice `omniroute openapi dump --format json --out ./openapi.json`; el `--output` global selecciona el formato de visualización CLI, no un nombre de archivo de destino.
 
-### Exportación de credenciales (⚠ manipúlelas con cuidado)
+### Recuperación y reinicio
 
 ```bash
-omniroute auth export                                 # Mostrar una advertencia y solicitar confirmación, sin acceder a la base de datos
-omniroute auth export --force                          # Exportar las credenciales DESCIFRADAS de TODAS las conexiones a stdout como JSON
-omniroute auth export --force --id <id>                 # Exportar solo la conexión coincidente
-omniroute auth export --force --format env               # Emitir líneas OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # Escribir en un archivo (creado con permisos 0600)
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-`auth export` es **exclusivamente local** (lectura directa de SQLite, sin ruta HTTP) e imprime/escribe intencionadamente
-los valores de `apiKey`/`accessToken`/`refreshToken`/`idToken` en **texto sin formato**; esa es la funcionalidad, no un
-error. Sin `--force`, no se lee nada de la base de datos ni se descifra ningún dato. Siempre se muestra en stderr
-un aviso antes de emitir cualquier texto sin formato. Requiere que `STORAGE_ENCRYPTION_KEY`
-esté definida. Si un campo no se puede descifrar (clave obsoleta o texto cifrado dañado), se informa mediante
-`<field>DecryptFailed: true` en lugar de cancelar toda la exportación o exponer el error subyacente.
+### Exportación de credenciales (⚠ manejar con cuidado)
+
+```bash
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
+```
+
+`auth export` es** solo local** (lectura SQLite directa, sin ruta HTTP ) e intencionalmente prints/writes** texto plano** `apiKey`/`accessToken`/`refreshToken`/`idToken` valora — esa es la característica, no un error. No se lee nada de la base de datos ni se descifra nada sin `--force`. Un banner de advertencia estándar siempre se imprime antes de que se emita cualquier texto sin formato. Requiere configurar `STORAGE_ENCRYPTION_KEY`. Un campo que no se puede descifrar (clave obsoleta, texto cifrado corrupto) se informa como `<field>DecryptFailed: true` en lugar de cancelar toda la exportación o filtrar el error subyacente.
 
 ### Otros subcomandos
 
-Estos presuponen que hay un servidor OmniRoute en ejecución, salvo que se indique lo contrario:
+Estos suponen un servidor OmniRoute en ejecución, a menos que se indique lo contrario:
 
 ```bash
-omniroute status                       # Estado completo en tiempo de ejecución
-omniroute logs                         # Transmitir registros de solicitudes (--json, --search, --follow)
-omniroute config list                  # Mostrar las herramientas de CLI configuradas
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Listar los proveedores disponibles (alias de providers list)
-omniroute provider add                 # Registrar OmniRoute como proveedor en una herramienta
-omniroute keys add | list | remove     # Gestionar claves de API
-omniroute models [provider]            # Listar modelos (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Crear una instantánea de la configuración y la base de datos
-omniroute restore                      # Restaurar desde una instantánea anterior
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Estado detallado (disyuntores, caché, memoria)
-omniroute quota                        # Uso de la cuota de los proveedores
-omniroute cache                        # Estado de la caché
-omniroute cache clear                  # Borrar las cachés semántica y de firmas
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # Estado / reinicio del servidor MCP
-omniroute a2a status | card            # Estado del servidor A2A / tarjeta del agente
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Gestionar túneles (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Consultar / establecer variables de entorno (temporalmente)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Prueba rápida de conectividad de los proveedores
-omniroute update                       # Buscar actualizaciones
-omniroute completion                   # Generar el autocompletado del shell
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Opciones comunes
+### Banderas comunes
 
-| Opción              | Descripción                                                        |
-| ------------------- | ------------------------------------------------------------------ |
-| `--no-open`         | No abrir automáticamente el navegador al iniciar                   |
-| `--port <n>`        | Sobrescribir el puerto de la API (predeterminado: 20128)           |
-| `--mcp`             | Ejecutar como servidor MCP mediante stdio (para IDEs)              |
-| `--non-interactive` | Modo CI (sin preguntas; lee valores del entorno o de las opciones) |
-| `--json`            | Salida JSON legible por máquina (doctor, providers, etc.)          |
-| `--help`, `-h`      | Mostrar la ayuda específica del comando                            |
-| `--version`, `-v`   | Mostrar la versión instalada                                       |
+| Bandera             | Descripción                                                 |
+| ------------------- | ----------------------------------------------------------- |
+| `--no-open`         | No abra automáticamente el navegador al iniciar             |
+| `--port <n>`        | Anular el puerto API (predeterminado 20128)                 |
+| `--mcp`             | Ejecutar como servidor MCP sobre stdio (para IDEs)          |
+| `--non-interactive` | modo CI (sin indicaciones; lee desde env/flags)             |
+| `--json`            | Salida JSON legible por máquina (médico, proveedores, etc.) |
+| `--help`, `-h`      | Mostrar ayuda específica del comando                        |
+| `--version`, `-v`   | Imprime la versión instalada                                |
 
 ---
 
-## Puntos finales de API disponibles
+## Puntos finales API disponibles
 
-| Endpoint                   | Descripción                           | Uso para                                     |
+| Punto final                | Descripción                           | Usar para                                    |
 | -------------------------- | ------------------------------------- | -------------------------------------------- |
 | `/v1/chat/completions`     | Chat estándar (todos los proveedores) | Todas las herramientas modernas              |
-| `/v1/responses`            | API de respuestas (formato OpenAI)    | Codex, flujos de trabajo agenticos           |
-| `/v1/completions`          | Completaciones de texto heredadas     | Herramientas más antiguas que usan `prompt:` |
-| `/v1/embeddings`           | Embeddings de texto                   | RAG, búsqueda                                |
-| `/v1/images/generations`   | Generación de imágenes                | GPT-Image, Flux, etc.                        |
+| `/v1/responses`            | Respuestas API (formato OpenAI )      | Codex, flujos de trabajo agentes             |
+| `/v1/completions`          | Completaciones de textos heredados    | Herramientas más antiguas que usan `prompt:` |
+| `/v1/embeddings`           | Incrustaciones de texto               | RAG, buscar                                  |
+| `/v1/images/generations`   | Generación de imágenes                | Imagen GPT, flujo, etc.                      |
 | `/v1/audio/speech`         | Texto a voz                           | ElevenLabs, OpenAI TTS                       |
 | `/v1/audio/transcriptions` | Voz a texto                           | Deepgram, AssemblyAI                         |
 
-Ejemplos listos para pegar con una URL de OmniRoute tokenizada:
+Ejemplos listos para pegar con un OmniRoute URL tokenizado:
 
 ```txt
-Ejemplo de token: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Base estándar de OpenAI: http://localhost:20128/v1
-Modelos de VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-Chat de VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-Respuestas de VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Etiquetas de Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Chat de Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---
 
 ## Solución de problemas
 
-| Error                                                     | Causa                            | Solución                                                   |
-| --------------------------------------------------------- | -------------------------------- | ---------------------------------------------------------- |
-| `Connection refused`                                      | OmniRoute no está en ejecución   | `omniroute serve`                                          |
-| `401 Unauthorized`                                        | Clave API incorrecta             | Verificar en `/dashboard/api-manager`                      |
-| `No combo configured`                                     | Sin combo de enrutamiento activo | Configurar en `/dashboard/combos`                          |
-| CLI muestra "not installed"                               | Binario no en PATH               | Verificar `which <command>`                                |
-| El panel muestra "not detected" después de la instalación | Caché obsoleta                   | Hacer clic en "⟳ Refresh detection" en el panel            |
-| Enlace antiguo `/dashboard/cli-tools`                     | Marcador anterior a v3.8.6       | Redirigido automáticamente a `/dashboard/cli-code` (308)   |
-| Enlace antiguo `/dashboard/agents`                        | Marcador anterior a v3.8.6       | Redirigido automáticamente a `/dashboard/acp-agents` (308) |
+| Error                                                     | Causa                                         | Solución                                                   |
+| --------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------------- |
+| `Connection refused`                                      | OmniRoute no está ejecutándose                | `omniroute serve`                                          |
+| `401 Unauthorized`                                        | Clave de API incorrecta                       | Comprobar en `/dashboard/api-manager`                      |
+| `No combo configured`                                     | No hay una combinación de enrutamiento activa | Configurar en `/dashboard/combos`                          |
+| La CLI muestra "no instalado"                             | El binario no está en PATH                    | Comprobar `which <command>`                                |
+| El panel muestra "no detectado" después de la instalación | La caché está desactualizada                  | Hacer clic en "⟳ Actualizar detección" en el panel         |
+| Enlace antiguo `/dashboard/cli-tools`                     | Marcador anterior a v3.8.6                    | Redirigido automáticamente a `/dashboard/cli-code` (308)   |
+| Enlace antiguo `/dashboard/agents`                        | Marcador anterior a v3.8.6                    | Redirigido automáticamente a `/dashboard/acp-agents` (308) |
+
+## Gestionar la política de claves de inferencia con la CLI de OmniRoute
+
+Utilice un contexto de administración autenticado (consulte [Modo remoto](../guides/REMOTE-MODE.md))
+para inspeccionar o actualizar una clave de inferencia existente mediante su ID:
+
+```bash
+omniroute --output json keys policy show KEY_ID
+omniroute keys policy set KEY_ID --unrestricted
+omniroute --output json keys policy show KEY_ID
+```
+
+`--unrestricted` es un alias de `--model-access-mode all`. La actualización borra la
+lista de modelos permitidos. Conserva los ámbitos, las reglas de conexión, los modelos
+bloqueados, los límites de frecuencia y los límites de coste, por lo que esos otros
+controles aún pueden denegar una solicitud. Un valor explícito de
+`--allowed-models ""` también selecciona `all`; combínelo con
+`--model-access-mode restricted` para mantener una clave restringida sin modelos permitidos.
+Una lista no vacía separada por comas selecciona `restricted`, salvo que se especifique
+explícitamente lo contrario. La combinación contradictoria de `all` con una lista de
+modelos permitidos no vacía se rechaza antes de enviar una solicitud.
+
+`--rate-limit 30` establece las solicitudes por minuto y conserva las reglas para otras
+ventanas de tiempo. `--max-cost 5` habilita el límite diario en USD sin modificar el
+límite semanal; `--max-cost 0` elimina el límite diario y conserva la configuración
+existente del límite de uso y el límite semanal. Los campos de política omitidos
+permanecen sin cambios. Los cambios de frecuencia primero leen la política actual;
+evite editar simultáneamente la matriz de límites de frecuencia de la misma clave.
+
+Los comandos de política utilizan `GET`/`PATCH /api/keys/{id}` autenticados y respetan
+el contexto activo y la opción global `--api-key`. La salida JSON contiene únicamente
+los campos de la política, sin la clave almacenada ni su representación enmascarada.
+Una credencial exclusiva para inferencia no puede autorizar cambios administrativos.
+Un error 401/403 requiere comprobar la credencial y el contexto de administración;
+no demuestra que exista un fallo en el token local de la CLI ni en el salt.
+Consulte [Token de la CLI](../security/CLI_TOKEN.md) para conocer el contrato independiente de autenticación local.

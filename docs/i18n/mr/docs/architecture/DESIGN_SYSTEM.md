@@ -4,228 +4,200 @@
 
 ---
 
-> **स्थिती:** संदर्भ — येथे वर्णन केलेले प्रमाणीकरण **अंमलात आणले आहे** (टप्पे 1–6: ग्रिड वॉलपेपर, प्रिमिटिव्ह्ज, स्थिती-रंग केंद्रीकरण, मोनो टोकन, DataTable टोकन स्थलांतर, focus-ring → accent, Checkbox/Textarea प्रिमिटिव्ह्ज, `cn()` → tailwind-merge, प्रत्येक स्वतंत्र स्क्रीनवर ग्रिड, फ्लुइड 4K कंटेंट शेल, अपारदर्शक डेटा-टेबल पृष्ठभाग). हा दस्तऐवज डॅशबोर्डच्या डिझाइन टोकन्स, घटक आणि पद्धतींचे प्रमाणित वर्णन आहे; प्रत्येक निर्णयामागील कारणमीमांसा म्हणून खालील टप्प्यांची मांडणी कायम ठेवली आहे.
-> **व्याप्ती:** OmniRoute डॅशबोर्ड (`src/`) आणि मार्केटिंग साइट (`_mono_repo/omnirouteSite/`) यांची **एकच दृश्य ओळख** आहे — समान ग्राफ-पेपर ग्रिड पार्श्वभूमी (32px), समान रंग टोकन्स आणि प्रमाणित घटक.
->
-> देखभालकर्त्यांसाठी व्यावहारिक नोंदी:
->
-> - उरलेली काही हार्डकोड केलेली हेक्स मूल्ये **हेतुपुरस्सर** आहेत (नेहमी-गडद कन्सोल टर्मिनल, ReactFlow SVG स्ट्रोक्स) आणि त्यांचे टोकन्समध्ये स्थलांतर **करू नये**.
-> - चालू इन्स्टन्सवरील "मोठे" ग्रिड हे जुन्या बिल्डमुळे दिसते, कोडमुळे नाही — ग्रिडचा आकार 32px आहे आणि तो साइटसारखाच आहे.
-> - गडद थीममधील `--table-*` मूल्ये स्थलांतरापूर्वीच्या हार्डकोड केलेल्या rgba मूल्यांशी बाइट-टू-बाइट समान आहेत; फिकट थीम दुरुस्त केली आहे (निष्प्रभ `var()` फॉलबॅक्समुळे ती त्रुटीपूर्वक नेहमी गडद होती).
+> **स्थिती:** डॅशबोर्ड **Keak CI UI Kit** (`@keak/cheaper-inference-ui-kit`) वर तयार केला आहे आणि तो
+> `packages/ui-kit` वर्कस्पेस (`@omniroute/ui-kit`; अपस्ट्रीम स्नॅपशॉट `packages/ui-kit/UPSTREAM.md` मध्ये पिन केला आहे
+> आणि `npm run check:ui-kit-snapshot` द्वारे संरक्षित केला आहे) म्हणून व्हेंडर केला आहे. प्रकाशमान ही प्रमाणित
+> थीम आहे; डीफॉल्ट प्राधान्य `system` आहे. डीफॉल्ट पॅलेट हे किटचे **एडिशन्स** स्वरूप आहे
+> (उबदार कागदी तटस्थ रंग आणि तांबूस अॅक्सेंट `#e5ac82`, `packages/ui-kit/src/ci-editions.css`); सेटिंग्ज →
+> देखावा → रंग पॅलेट ऑफर** क्लासिक** , चुना उच्चारण सह किट बेस टोकन.
+> UI आणि डिस्प्ले मजकूर त्याच्या सिरिलिक, ग्रीक आणि व्हिएतनामी उपसंचांसह स्वयं-होस्टेड इंटर वापरतात.
+> अरबी-लिपीचा फॉलबॅक `src/app/globals.css` मधील `html[dir="rtl"]` अंतर्गत Vazirmatn आहे.
+> कोड `--ci-font-code` मोनोस्पेस स्टॅक वापरतो. प्रत्येक चिन्ह एक ल्युसाइड ग्लिफ आहे.
 
----
+## 1. गोष्टी कुठे असतात
 
-## 1. उद्देश
+- **किट.** `packages/ui-kit/src` `packages/ui-kit/UPSTREAM.md` मध्ये पिन केलेल्या कमिटमधून विकले जाते, जे परवाना अधिकृतता आणि सिंक दरम्यान लागू केलेले टायपोग्राफी बदल रेकॉर्ड करते. किटचा वापर स्त्रोत म्हणून केला जातो, ज्यामध्ये कोणतेही बिल्ड नाही: `next.config.mjs` ते ट्रान्सपाइल करते आणि `tsconfig.json` नकाशे `@omniroute/ui-kit` → `packages/ui-kit/src` आणि `@omniroute/ui-kit/*` → `packages/ui-kit/src/*` (`vitest.config.ts` आणि `vitest.mcp.config.ts` समान उपनाव ठेवतात). एक किट घटक त्याच्या उपपथ (`@omniroute/ui-kit/table`, `@omniroute/ui-kit/page-header`…) द्वारे आयात करा, कधीही `@omniroute/ui-kit` बॅरलद्वारे नाही: बॅरल प्रत्येक घटक (तारीख पिकरसह) प्रत्येक आयातदारामध्ये खेचते. किट स्टाइलशीट `src/app/globals.css` (`@import "../../packages/ui-kit/src/ci-styles.css"`, संपूर्ण पत्रक: कोर `ci-ui.css` प्लस प्रत्येक नमुना कुटुंब) द्वारे प्रवेश करते.
+- **Tokens.** `packages/ui-kit/src/ci-tokens.css` मध्ये `--ci-*` tokens घोषित केले आहेत; `src/app/globals.css` त्यांना legacy OmniRoute नावांशी (`--color-*`, `--radius-*`, `--font-sans`/`--font-mono`, `--table-*`, `--orch-status-*`, `--color-fd-*`) जोडते, त्यामुळे सध्याचे `var(--color-*)` reads आणि Tailwind utilities कार्यरत राहतात. नवीन codeमध्ये Tailwind utilities (`bg-surface`, `text-text-muted`, `border-border`, `text-success`, `bg-success-bg`, `bg-chart-1`…) किंवा kit classes वापरा — hex value कधीही वापरू नका (`tests/unit/design-kit-bridge.test.ts` bridgeची अंमलबजावणी तपासते). `text-primary` हे `--text-color-primary` द्वारे `--color-primary-ink` वर resolve होते, त्यामुळे primary text वाचनीय राहतो, तर `bg-primary`/`border-primary` accent surface कायम ठेवतात: Editions अंतर्गत ते किटचे `--ci-color-accent-active` आहे (lightमध्ये गडद copper `#99562f`, darkमध्ये copper accent); Classic अंतर्गत lightमध्ये lime-800 आणि darkमध्ये lime accent. Chart series `--color-chart-1` … `--color-chart-8` वापरतात; प्रत्येकाकडे text-safe `--color-chart-N-ink` आणि अपारदर्शक `--color-chart-N-subtle` chip tint असते, जी किटच्या series क्रमाने (`ciChartSeriesOrder`) नियुक्त केली जाते.
+- **Themes.** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) documentला kit theme आणि kit scrollbars (`--ci-scrollbar-*` tokens) वापरण्यास सक्षम करते (`globals.css` मध्ये स्वतःचा scrollbar rule नाही; तसेच कोणत्याही elementने `scrollbar-width` किंवा `scrollbar-color` सेट करू नये, कारण त्यामुळे Chromium आणि Safariमध्ये kit styling काढली जाते; `tests/unit/design-kit-bridge.test.ts` दोन्ही बाबींची खात्री करते). Preference `light`, `dark` किंवा `system` आहे (`src/shared/constants/appConfig.ts` मधील `THEME_CONFIG.defaultTheme = "system"`); `system` `prefers-color-scheme`चे अनुसरण करते. `src/store/themeStore.ts` मधील `applyTheme()` (`src/app/layout.tsx` मध्ये inline केलेल्या `THEME_BOOT_SCRIPT`द्वारे प्रतिबिंबित) `data-theme="dark"|"light"` सेट करते आणि `<html>` वरील `.dark` class एकत्र toggle करते. किटचा dark token set `data-theme="dark"` वर आधारित आहे (`packages/ui-kit/src/ci-tokens.css`); OmniRouteचे स्वतःचे dark overrides (`globals.css` मधील `.dark` block) आणि legacy Tailwind `dark:` utilities `.dark` classवर आधारित आहेत. Accent color presets नाहीत: accent नेहमी kitमधून येतो आणि जुन्या buildमधील persisted preset store load होताना काढून टाकला जातो.
+- **Palettes.** दोन, दोन्ही kitमधून (`src/shared/constants/appearancePalette.ts`): default असलेले `editions` आणि `classic`. Editions म्हणजे `<html>` वरील kitचे `data-ci-appearance="editions"` attribute, जे `ci-ui.css`ने import केलेले `ci-editions.css`, `data-theme`सोबत combine केले जाते; Classic म्हणजे या attributeचा अभाव. Root layout हे attribute server-render करते, त्यामुळे काहीही stored नसलेल्या (किंवा JS नसलेल्या) visitorला प्रत्येक surfaceवर — dashboard, login, `/status`, error pages, `/docs` आणि PWAवर — Editions मिळते. Choice त्याच `theme` storeमध्ये themeच्या शेजारी persisted केली जाते (`palette`, `setPalette()`, `applyPalette()` in `src/store/themeStore.ts`) आणि `THEME_BOOT_SCRIPT`द्वारे paintपूर्वी लागू केली जाते (`src/shared/utils/themeBootScript.ts`, layoutच्या `<head>`मध्ये inline केलेले); stored palette `"classic"` असतानाच attribute काढले जाते; `src/app/global-error.tsx`, root layoutच्या बाहेर असल्याने, त्याच storeमधून ते लागू करते. `data-ci-appearance` इतर कोणत्याही elementवर ठेवू नका: kit ते `html:root:has([data-ci-appearance="editions"])`सह match करते, त्यामुळे एक descendant संपूर्ण document switch करेल. Editionsचे `data-ci-editions-variant="landing"` variant marketing pagesसाठी आहे, dashboardसाठी नाही. Browser chrome: server default, Editions, `viewport.themeColor`मध्ये (प्रत्येक `prefers-color-scheme`साठी एक tag) आणि web manifestमध्ये render करतो — `src/shared/constants/pwaThemeColors.ts` मधील `PWA_THEME_COLORS`, Editionsच्या `--ci-color-background` (`#f3f1e9` / `#11120f`)चा एकमेव mirror, `tests/unit/pwa-theme-colors.test.ts`द्वारे `ci-editions.css`ला pinned आहे. Live `<meta name="theme-color">` त्यानंतर stored palette आणि modeचे अनुसरण करते: `THEME_BOOT_SCRIPT` paintपूर्वी tags पुन्हा लिहिते आणि theme storeच्या actions प्रत्येक बदलाच्या वेळी ते करतात (`src/shared/utils/themeColorMeta.ts` मधील `resolveThemeColor()` / `applyThemeColor()`, `ciTokens`मधून वाचलेल्या `CLASSIC_PAGE_BACKGROUND`सह). स्पष्ट light/dark theme प्रत्येक tag त्या modeवर सेट करते; `system` प्रत्येक schemeसाठी एक colour ठेवते. Manifest Editionsच राहतो: तो प्रत्येक installवेळी एकदाच fetch केला जातो, preferenceशिवाय. Monaco त्याचे colours probeमधून वाचतो (`monacoKitTheme.ts`); Editions अंतर्गत probe read एका synchronous passसाठी root `data-theme` flip करते, कारण kit Editions light/darkचे resolution rootमधून करते.
+- **Components (adapters).** `src/shared/components/index.tsx` OmniRoute component API (तीच names, default exports आणि props) कायम ठेवते आणि त्यामागील primitives kitवरील adapters आहेत: forms (`Button`, `Input`, `Textarea`, `Checkbox`, `Select`, `Toggle`, `Badge`, `Card`), overlays आणि feedback (`Modal`/`ConfirmModal`, `Tooltip`/`InfoTooltip`, `NotificationToast`, `EmptyState`, `Loading`), structure (`Collapsible`, `CollapsibleSection`, `SegmentedControl`, `Breadcrumbs`, `Avatar`) आणि tables (`DataTable`, `FilterBar`, `ColumnToggle`, `FilterPills`, `PresetSlider`). Adapter kit componentला subpathद्वारे import करतो आणि legacy props त्यावर मॅप करतो — उदाहरणार्थ, `Button variant="primary"` हे kitचे `default` button आहे (`--ci-button-primary-*`: lightमध्ये inverse surface, darkमध्ये त्याच्या `--ci-color-accent-foreground` inkसह accent), `danger` म्हणजे `destructive`, आणि `warning` हे kitचे `warning` button आहे. `Badge` status variants हे kit tones आहेत आणि `<option>` children असलेला `Select` kitचे `NativeSelect` render करतो.
+  एक adapter indexमधून नव्हे, तर pathद्वारे import केला जातो: `CodePreview` (`src/shared/components/CodePreview.tsx`), म्हणजे copy labelsचे भाषांतर केलेला kit code block.
+  Clickable table rowसाठी adapter नाही: तो `onActivate` आणि `selected`सह kitचा `TableRow` आहे.
+  `tests/unit/ui/adapters/*.test.tsx` प्रत्येक adapterला pin करतात.
+- **शेल.** `src/app/(dashboard)/layout.tsx` `DashboardLayout` रेंडर करते, जे शेलला
+  `KitLabelsProvider` मध्ये रॅप करते (प्रत्येक स्क्रीनसाठी किटमधील मजकूर एकदाच सेट केला जातो:
+  टेबलच्या कायमस्वरूपी स्क्रोलबारचे नाव देणारे भाषांतरित वाक्य) आणि
+  `src/shared/components/layouts/DashboardShell.tsx` रेंडर करते: किटचे
+  `SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`), ज्यामध्ये
+  OmniRoute चे नेव्हिगेशन लॉजिक `src/shared/components/Sidebar.tsx` मध्ये आहे. `#main-content` कडे
+  "सामग्रीकडे वगळा" ही लिंक फोकस करता येणारा पहिला घटक आहे. `src/shared/components/Header.tsx` मध्ये किटचे
+  `SidebarTrigger` (शेलचा एकमेव साइडबार टॉगल), Keak चे `ProductSwitcher` आणि कमांड-पॅलेट उघडणारा घटक
+  आहे; `#main-content` मध्ये किटचे `PageHeader` (`.ci-page-header`) माउंट केलेले नसतानाच ते रूटचे शीर्षक
+  दाखवते, त्यामुळे स्वतःचा `PageHeader` असलेल्या पेजवर एकच `h1` असतो. `src/shared/components/CommandPalette.tsx`
+  हा किटचा `Dialog` आहे.
+- **आयकॉन्स.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) हे नाव
+  `ICON_MAP` (`src/shared/constants/iconMap.ts`) मार्फत — स्क्रीन वापरत असलेल्या Material Symbols शब्दसंग्रहातून —
+  Lucide ग्लिफशी जोडते. Material Symbols फॉन्ट आणि पॅकेज काढून टाकले आहेत: मॅपमध्ये नसलेले नाव
+  तटस्थ प्लेसहोल्डर ग्लिफ (`data-icon-missing="true"`) रेंडर करते आणि प्रॉडक्शनच्या बाहेर कन्सोल चेतावणी
+  नोंदवते. `npm run gen:icon-map` वापरात असलेली पण मॅपमध्ये नसलेली नावे प्रिंट करते
+  (`tests/unit/icon-map-coverage.test.ts` Lucide आयकॉn नसलेल्या कोणत्याही नावावर अयशस्वी होते;
+  `tests/unit/icon-map-object-values.test.ts` लुकअप ऑब्जेक्ट्समध्ये साठवलेल्या नावांची तपासणी करते);
+  `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]` लिटरल
+  `<span className="material-symbols-outlined">` स्पॅन्सचे `<Icon>` मध्ये पुनर्लेखन करते.
+- **ब्रँड.** `src/shared/components/OmniRouteLogo.tsx` किटला रॅप करते: डीफॉल्ट एक्सपोर्ट
+  `OmniRouteLogo` `ProductIcon product="omniroute" variant="glyph"` (इनलाइन SVG, `basePath`-सुरक्षित)
+  रेंडर करते आणि `OmniRouteLockup` `ProductLockup product="omniroute"` (अॅक्सेसिबल नाव "Keak OmniRoute")
+  किंवा, व्हाइट-लेबल ऑपरेटर्ससाठी, त्यांचे स्वतःचे `name`/`logoSrc` रेंडर करते. प्रॉडक्ट-स्विचरची गंतव्ये
+  `src/shared/constants/keakProducts.ts` (`KEAK_PRODUCT_LINKS`, `KEAK_ACTIVE_PRODUCT`) मध्ये आहेत.
+  स्वतंत्र स्क्रीन — `src/app/login/page.tsx`, `src/app/status/page.tsx`, `src/app/maintenance/page.tsx`,
+  `src/app/offline/page.tsx`, `src/app/not-found.tsx` आणि `src/shared/components/ErrorPageScaffold.tsx`
+  — लॉकअप दाखवतात; `tests/unit/brand-pages-static.test.ts` याची खात्री करते.
 
-मार्केटिंग साइट (`viral.omniroute.online`, `why.omniroute.online`, `omniroute.online`) आणि उत्पादन डॅशबोर्ड हे **एकाच उत्पादनासारखे** दिसले पाहिजेत. साइटने तिची रंगसंगती आधीच डॅशबोर्डवरून घेतली आहे — तिच्या `css/tokens.css` मध्ये तर _"रंगसंगती OmniRoute डॅशबोर्डचे प्रतिबिंब आहे (src/app/globals.css)"_ असेही म्हटले आहे. त्यामुळे रंगांच्या पातळीवर दोन्ही आधीच सुमारे 80% सुसंगत आहेत. डॅशबोर्डमध्ये पुढील गोष्टींची कमतरता आहे:
+## २. नियम
 
-1. साइट प्रत्येक पृष्ठावर वापरत असलेला **ग्राफ-पेपर ग्रिड वॉलपेपर**.
-2. साइटवर असलेले, पण डॅशबोर्डमध्ये नसलेले काही **सामायिक डिझाइन टोकन्स** (त्रिज्या श्रेणी, ब्रँड ग्रेडियंट, `surface-2`, मोनो फॉन्ट).
-3. **घटक-स्तरीय सुसंगतता** — डॅशबोर्डमधील अनेक घटक हार्डकोड केलेल्या हेक्स/rgba मूल्यांमुळे थीम टोकन्सना वगळतात.
+1. टोकन्स, कधीही लिटरल्स नाहीत. जाणीवपूर्वक ठेवलेले अपवाद: नेहमी गडद असलेले कन्सोल टर्मिनल आणि
+   `STATUS_HEX` (`src/shared/constants/statusColors.ts`), म्हणजे लिटरल हेक्स आवश्यक असलेल्या कॉलर्ससाठी
+   किट स्टेटस पॅलेटचा resolved-hex आरसा. वर्गीकरणात्मक पॅलेट्स आता अपवाद नाहीत:
+   `src/shared/utils/categoricalPalette.ts` द्वारे आणि रूटिंग स्ट्रॅटेजीसाठी
+   `src/app/(dashboard)/dashboard/combos/strategyPalette.ts` द्वारे, किटच्या आठ चार्ट टोकन्सवर
+   (`--color-chart-1..8`, तसेच `-ink`/`-subtle`) आणि किट सीरिज क्रमाने ती आधारित असतात;
+   ReactFlow edges आणि orchestration canvas थीम-जागरूक `--orch-status-*` व्हेरिएबल्स वाचतात
+   (`src/shared/components/flow/edgeStyles.ts`).
+2. `packages/ui-kit/src` मध्ये हाताने कधीही बदल करू नका: `scripts/dev/sync-ui-kit.sh <commit>` वापरून
+   सिंक करा; `npm run check:ui-kit-snapshot` (`.husky/pre-commit`) हे प्री-कमिट गेट पिन केलेल्या
+   upstream commit पेक्षा वेगळ्या कोणत्याही बाइटवर अपयशी ठरते (upstream clone,
+   `UI_KIT_CLONE` किंवा `_references/cheaper-inference-ui-kit` उपलब्ध नसल्यास ते इशाऱ्यासह
+   वगळले जाते). किटमध्ये काही गोष्ट नसल्यास, adapter किंवा screen मध्ये त्यावर उपाय करा आणि
+   upstream कडे ती मागा.
+3. किटमधील मजकुराची डीफॉल्ट मूल्ये इंग्रजीत आहेत (`label = "Loading"`, `loadingLabel = "Loading table"`…) —
+   किटचा एखादा घटक मजकूर रेंडर करतो तेव्हा `useTranslations(...)` मधून भाषांतरित स्ट्रिंग्स पास करा.
+4. Tailwind utilities किट घटकांच्या classes पेक्षा प्रभावी ठरतात (किट
+   `@layer theme, base, components, utilities` घोषित करते आणि त्याचे नियम `components` मध्ये असतात) —
+   spacing आणि layout साठी utilities वापरा, किट घटकांना नव्या रंगात रंगवण्यासाठी नाही. Typography हा अपवाद आहे:
+   `packages/ui-kit/src/ci-typography.css` कोणत्याही layer च्या बाहेर import केले जाते, त्यामुळे त्याची tag
+   defaults utilities वर प्रभावी ठरतात. `h1`–`h6` वर weight, `tracking-*` आणि `leading-*` classes चा
+   परिणाम होत नाही; table cells वर weight आणि `tracking-*` चा परिणाम होत नाही; तसेच buttons वर weight चा
+   परिणाम होत नाही (`tests/unit/dead-typography-classes.test.ts` येथे त्या नाकारते);
+   `th`, `td`, `button`, `input` आणि `textarea` वर `font-mono` चा परिणाम होत नाही. Size, colour आणि
+   `uppercase` utilities मात्र लागू होतात. Tag defaults मधून बाहेर पडण्याचे दोन मार्ग आहेत आणि
+   त्यांपैकी कोणताही weight किंवा tracking सेट करण्यासाठी utility वापरण्याचा मार्ग बनत नाही:
+   - किट type class असलेला element tag defaults मधून वगळला जातो, त्यामुळे class कोणत्याही tag वर समान
+     दिसतो. Role classes (`type-heading`, `type-body`, `type-reading`, `type-control`, `type-data`,
+     `type-caption`) देखील unlayered आहेत, त्यामुळे त्यांच्या शेजारी utilities अजूनही प्रभावहीन ठरतात.
+     `ci-eyebrow` हा `components` rule आहे: `<h3 className="ci-eyebrow">` ला आता eyebrow type मिळतो,
+     आणि त्यावरील utility लागू होते (guard त्यावर आक्षेप घेत नाही), पण eyebrow चे स्वतःचे
+     `data-size` आणि `data-weight` प्राधान्याने वापरा. `ci-heading` हा असा मार्ग नाही: heading default
+     अजूनही लागू होतो.
+   - Container वर `data-ci-type-roles="layered"` दिल्यास त्याखालील सर्व गोष्टींचे tag defaults
+     `@layer utilities.ci-type-roles` मध्ये, host utilities च्या खाली, हलवले जातात. Dashboard हे सेट करत
+     नाही: ते सेट केल्यास त्याखालील प्रत्येक weight, tracking आणि leading utility त्वरित लागू होऊ लागते,
+     त्यामुळे हाच rule आणि guard यांचा त्याच बदलात आढावा घेणे आवश्यक आहे (attribute `src/` अंतर्गत दिसल्यास
+     guard अपयशी ठरतो).
+5. मथळे: पृष्ठ आणि विभाग शीर्षकांसाठी `.ci-heading` ; `.ci-dashboard-display` फक्त मोठ्या, विरळ डिस्प्ले मजकुरासाठी जसे की त्रुटी-पृष्ठ स्थिती कोड. दोघेही इंटर वापरतात.
+6. `tests/unit/dashboard-kit-sweep.test.ts` किटचा अवलंब तपासते: `src/app` किंवा
+   `src/shared/components` अंतर्गत Material ligature span नसावा; dashboard tree मध्ये
+   (`src/app/(dashboard)` आणि `src/shared/components`) कोणतेही raw `<select>`, `<textarea>` किंवा
+   `<table>` नसावे आणि सूचीबद्ध अपवादांबाहेर हाताने तयार केलेले `role="dialog"` नसावे
+   (`Select` adapter ची native branch, `RequestLoggerDetail`); तेथे प्रत्येक raw `<button>` किंवा
+   `<input>` च्या वर जास्तीत जास्त 3 ओळींच्या अंतरात कारणासह `kit-exception:` असलेली comment
+   आवश्यक आहे; palette hues आणि `dark:` variants केवळ test ने सूचीबद्ध केलेल्या files मध्येच असावेत.
+7. PR करण्यापूर्वी दोन्ही themes आणि 390 px viewport तपासा (screenshots); `tests/e2e/a11y.spec.ts`
+   axe चालवते.
+8. Colour utility ने `src/app/globals.css` मधील `@theme` block च्या token चे नाव वापरले पाहिजे:
+   तेथे नसलेले नाव (`text-text`, `bg-bg-muted`, `text-danger`…) कोणतेही CSS निर्माण करत नाही आणि
+   element ला inherited colour मिळत राहतो (`tests/unit/theme-color-classes.test.ts`). `card` class नाही:
+   `Card` adapter वापरा (`tests/unit/no-bare-card-class.test.ts`). Chart colour मधील text साठी
+   `text-chart-N-ink` वापरा; `text-chart-N` icons आणि strokes साठी आहे
+   (`tests/unit/chart-ink-for-text.test.ts`). Translucent colour `color-mix` वापरून तयार करा; `var()`
+   असू शकणाऱ्या value ला hex alpha जोडून कधीही तयार करू नका
+   (`tests/unit/color-alpha-concatenation.test.ts`).
+9. Tables: प्रत्येक किट `Table` मध्ये scroll region चे नाव असलेले `scrollLabel` आणि persistent scrollbar
+   काढताना `scrollbarLabel` पास करा
+   (`tests/unit/kit-tables-have-accessible-name.test.ts`). Clickable row म्हणजे किटचे
+   `<TableRow onActivate>` (tab stop, click, Enter आणि Space; row मधील control, त्यातून उघडलेला
+   portal आणि text selection संपवणारा click त्याला activate करत नाही), आणि निवडलेल्या row साठी
+   `selected` वापरा; pointer-only `<TableRow onClick>` कधीही वापरू नका
+   (`tests/unit/table-row-click-needs-keyboard.test.ts`). Card मध्ये किंवा कोणत्याही bordered box मध्ये
+   असलेली table तिची स्वतःची frame काढून टाकते: किट `Table` किंवा `DataTableShell` वर
+   `variant="plain"`, `DataTable` adapter वर `framed={false}` (`containerClassName="rounded-none border-0"`
+   हे जुने spelling अजूनही स्वीकारले जाते) (`tests/unit/datatable-not-framed-inside-card.test.ts`).
+10. Amount दाखवणारा bar म्हणजे किटचा `Progress`, किंवा किट bar ते रेखाटू शकत नसल्यास नाव आणि value
+    असलेला `role="progressbar"` धारण करतो (`tests/unit/progress-bars-have-semantics.test.ts`). Menus,
+    popovers आणि tooltips किटमधून (`Popover`, `SearchableSelect`, `Tooltip` adapter) येतात; local state ने
+    उघडलेल्या absolutely positioned panel मधून नाही
+    (`tests/unit/hand-positioned-overlays.test.ts`).
+11. `Input` अॅडॅप्टरमध्ये `className` फील्ड रॅपरला शैली देतो; कंट्रोलसाठी असलेला क्लास
+    `inputClassName` मध्ये द्यावा (`tests/unit/input-adapter-classname-destination.test.ts`).
 
-हा दस्तऐवज विश्लेषण आणि योजना आहे.
+## 3. स्क्रीन जोडणे
 
----
+1. किटमधील `PageHeader` (`@omniroute/ui-kit/page-header`, डॅशबोर्डमध्ये `compact`) असलेले पेज उघडा — शीर्षक, वर्णन आणि `actions`. त्यानंतर शेल हेडर स्वतःचे शीर्षक काढून टाकतो आणि 1024 px पेक्षा कमी रुंदीवर तो लपवला जातो, त्यामुळे `PageHeader` नसलेल्या रूटला फोनवर शीर्षक दिसत नाही
+   (`tests/unit/dashboard-page-header-coverage.test.ts`). ज्या पाथ सेगमेंटचे स्वतःचे पेज नाही ते `ROUTE_PREFIXES_WITHOUT_PAGE` मध्ये
+   `src/shared/utils/breadcrumbTrail.ts` येथे जोडा, जेणेकरून त्याचा breadcrumb मजकूर असेल आणि निष्क्रिय लिंक नसेल
+   (`tests/unit/breadcrumb-trail-routes.test.ts`).
+2. `@/shared/components` (अॅडॅप्टर) मधून कंट्रोल्स तयार करा आणि जिथे अॅडॅप्टर उपलब्ध नाही तिथे सबपाथद्वारे किटमधील घटक वापरा (`Table`/`TableScrollArea`/`DataTableShell`, `Field`, `Alert`, `Tabs`, `RadioGroup`, `Slider`…).
+3. आयकॉन्स: `<Icon name="…" />`. नवीन नाव `ICON_MAP` मध्ये अर्थाशी जुळणाऱ्या Lucide घटकासह जोडा; अजून कोणती नावे उपलब्ध नाहीत याची यादी `npm run gen:icon-map` देते.
+4. रंग: सिमॅंटिक युटिलिटीज (`text-success`, `bg-warning-bg`, `border-border`…) आणि चार्ट मालिकांसाठी `var(--color-chart-N)` वापरा; हेक्स मूल्ये वापरू नका आणि केवळ तोच रंग पुन्हा देणारे `dark:` व्हेरिएंट वापरू नका.
+5. मजकूर: किट घटकांना दिलेल्या लेबल्ससह प्रत्येक स्ट्रिंग `useTranslations` मधून आली पाहिजे. नवीन की केवळ `src/i18n/messages/en.json` मध्ये जोडा; रिलीज रिफ्रेशदरम्यान इतर लोकेल्स भरल्या जातील
+   (`tests/_helpers/localeParityMode.ts` मध्ये दोन्ही मोडचे वर्णन आहे). वास्तविक इंग्रजीतर कॅटलॉग माउंट करणारी चाचणी रनटाइमप्रमाणे तिचे संदेश तयार करते, `src/i18n/request.ts` मधील `deepMergeFallback` वापरून, त्यामुळे अजून फक्त इंग्रजीत असलेली की एरर न देता फॉलबॅक होते.
+6. PR करण्यापूर्वी गार्ड्स चालवा: `tests/unit/dashboard-kit-sweep.test.ts`,
+   `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
+   `npm run check:dashboard-typecheck` (`iconMap.ts` मधील डुप्लिकेटेड इम्पोर्ट पकडणारी हीच एकमेव तपासणी आहे),
+   `npm run check:ui-icu`, नियम 4 आणि 8–11 मध्ये नमूद केलेले गार्ड्स आणि स्क्रीनच्या स्वतःच्या चाचण्या.
 
-## 2. तत्त्वे
+## 4. अडॅप्टर जोडणे किंवा बदलणे
 
-- **सत्याचा एकमेव स्रोत = `src/app/globals.css`.** साइट नेहमी डॅशबोर्डचे प्रतिबिंब ठेवते, उलट नाही. नवीन टोकन्स प्रथम `globals.css` मध्ये जोडले जातात.
-- **लिटरल्स नव्हे, नेहमी टोकन्स.** घटक कच्च्या `#hex` ऐवजी अर्थपूर्ण टोकन्स (`bg-surface`, `text-primary`, `border-border`) वापरतात.
-- **सूक्ष्म, भडक नाही.** ग्रिड हा कंटेंटच्या मागे असलेला हलका वॉलपेपर आहे — त्याने मजकुराचा कॉन्ट्रास्ट कधीही कमी होता कामा नये किंवा UI शी स्पर्धा करता कामा नये.
-- **थीम-जागरूक.** सर्व काही `.dark` (उत्पादनाची वैशिष्ट्यपूर्ण दृश्यशैली) आणि फिकट अशा दोन्ही थीममध्ये कार्य करते.
-- **नेमकी टप्प्याटप्प्याने अंमलबजावणी.** प्रथम ग्रिड + टोकन्स (कमी जोखीम, उच्च दृश्य परिणाम) प्रकाशित करा, त्यानंतर घटकांची सुधारणा टप्प्याटप्प्याने करा.
+1. `src/shared/components/index.tsx` चे सार्वजनिक API तसेच ठेवा: समान एक्सपोर्ट नावे, डीफॉल्ट एक्सपोर्ट्स आणि
+   स्वीकारलेले props. अडॅप्टरच्या आत लेगसी props किटवर मॅप करा (पहा `Button.tsx`: `VARIANT_TO_KIT`,
+   `SIZE_TO_KIT`).
+2. सबपाथने किट इम्पोर्ट करा (`@omniroute/ui-kit/<component>`).
+3. किटमधील अंतरांसाठीचे वर्कअराउंड अडॅप्टरमध्ये राहतात (किंवा फिक्स स्टाइल असल्यास `globals.css`
+   `@layer components` मध्ये), कधीही `packages/ui-kit/src` मध्ये नाही.
+4. `tests/unit/ui/adapters/<name>.test.tsx` जोडा किंवा अपडेट करा. अनेक कॉलर्स असलेल्या अडॅप्टरसाठी,
+   बदलापूर्वी आणि नंतरच्या रेंडर केलेल्या मार्कअपची तुलना करा — पॅडिंग किंवा रॅपर बदल प्रत्येक स्क्रीनवर पसरतात.
 
----
+## 5. किट अपडेट करणे
 
-## 3. सद्यस्थिती — काय आधीच सुसंगत आहे आणि काय नाही
+`npm run check:ui-kit-upstream` `packages/ui-kit/UPSTREAM.md` मध्ये पिन केलेल्या आवृत्तीची अपस्ट्रीम रेपोच्या नवीनतम `v*` टॅगशी तुलना करते आणि जेव्हा प्रकाशन संपते तेव्हा सिंक कमांड प्रिंट करते.
 
-### 3.1 रंग — आधीच एकसंध ✅
+दैनिक `UI Kit upstream watch` वर्कफ्लो (`.github/workflows/ui-kit-upstream-watch.yml`) समान तपासणी चालवते. पिन मागे असताना, `scripts/ci/ui-kit-sync-pr.sh` एक सिंक PR सर्वोच्च `release/vX.Y.Z` शाखेच्या विरुद्ध, रोलिंग ब्रांच `chore/ui-kit-sync-latest` वर उघडे ठेवते. हे कधीही विलीन होत नाही: प्रत्येक किट रिलीजला अजूनही स्थानिक VPS वर व्हिज्युअल तपासणी आवश्यक आहे. शाखा पुन्हा तयार केली जाते जेव्हा नवीन प्रकाशन बाहेर येते आणि अन्यथा एकटे सोडले जाते. हाताने पुश केलेल्या कमिटसह उघडलेले PR ओव्हरराइट केले जात नाही आणि एका आवृत्तीसाठी एक PR जो मेंटेनरने बंद केलेला अनमर्ज्ड नवीन रिलीज होईपर्यंत बंद राहतो.
 
-प्रत्येक ब्रँड रंग आणि पृष्ठभाग साइटशी **मूल्यानुसार** आधीच जुळतो (फक्त नावे वेगळी आहेत — डॅशबोर्डमध्ये `--color-` उपसर्ग वापरला आहे). `src/app/globals.css:30-128` मध्ये पडताळले:
+जेव्हा कोणतेही PR उघडले जाऊ शकत नाही (लक्ष्य प्रकाशन गोठलेले आहे, PR ने हाताने ढकलले आहे, PR बंद केले आहे, किंवा कोणतेही PR टोकन सेट केलेले नाही) वर्कफ्लो एक ट्रॅकिंग समस्या उघडे ठेवते जे कारण सांगते.
 
-| संकल्पना                   | साइट टोकन (`tokens.css`)                    | डॅशबोर्ड टोकन (`globals.css`)   | जुळणी          |
-| -------------------------- | ------------------------------------------- | ------------------------------- | -------------- |
-| प्राथमिक                   | `--primary #e54d5e`                         | `--color-primary #e54d5e`       | ✅             |
-| प्राथमिक-होव्हर            | `--primary-hover #c93d4e`                   | `--color-primary-hover #c93d4e` | ✅             |
-| अॅक्सेंट                   | `--accent #6366f1`                          | `--color-accent #6366f1`        | ✅             |
-| अॅक्सेंट-2                 | `--accent-2 #8b5cf6`                        | `--color-accent-hover #8b5cf6`  | ✅ (नाव बदलले) |
-| अॅक्सेंट-3                 | `--accent-3 #a855f7`                        | `--color-accent-light #a855f7`  | ✅ (नाव बदलले) |
-| यश / इशारा / त्रुटी        | `#22c55e / #f59e0b / #ef4444`               | समान                            | ✅             |
-| ट्रॅफिक लाइट्स             | `#ff5f56 / #ffbd2e / #27c93f`               | समान                            | ✅             |
-| गडद bg / पृष्ठभाग / सीमा   | `#0b0e14 / #161b22 / rgba(255,255,255,.08)` | समान                            | ✅             |
-| फिकट bg / पृष्ठभाग / मजकूर | `#f9f9fb / #fff / #1a1a2e`                  | समान                            | ✅             |
+वर्कफ्लो दोन रहस्ये वापरते:
 
-**निष्कर्ष:** रंगांचे कोणतेही स्थलांतर करण्याची गरज नाही. दृश्य ओळख आधीच सामायिक आहे; आम्ही तिची पुनर्बांधणी करत नसून ती _पूर्ण_ करत आहोत.
+- `secrets.UI_KIT_READ_TOKEN`: खाजगी अपस्ट्रीम रेपोसाठी केवळ वाचनीय टोकन. जेव्हा वर्कफ्लो अपस्ट्रीम वाचू शकत नाही (कोणतेही टोकन नाही, एक टोकन ज्याने काम करणे थांबवले आहे किंवा GitHub पोहोचण्यायोग्य नाही) रन हिरवा राहतो परंतु एक चेतावणी लिहितो आणि एक वेगळा मुद्दा खुला ठेवतो, जो नंतरच्या रनने पुन्हा अपस्ट्रीम वाचू शकतो तेव्हा तो स्वतःच बंद होतो.
+- `secrets.UI_KIT_SYNC_PR_TOKEN`: या रेपॉजिटरीवर सामग्री आणि पुल विनंत्या लिहिण्याच्या प्रवेशासह एक सूक्ष्म टोकन. डीफॉल्ट `GITHUB_TOKEN` येथे PRs तयार करू शकत नाही, आणि PR उघडल्यास CI ट्रिगर होणार नाही. या टोकनशिवाय वर्कफ्लो केवळ शाखेला धक्का देतो.
 
-### 3.2 उणिवा — डॅशबोर्डमध्ये काय नाही
+`scripts/dev/sync-ui-kit.sh <commit|latest> [clone]` त्या कमिटवर अपस्ट्रीम `src/` कॉपी करते (`latest` = नवीनतम `v*` टॅग) `packages/ui-kit/src` मध्ये, सिंगल अनुमत ट्रान्सफॉर्मेशन लागू करते (हे सापेक्ष आयातींमधून `.js` प्रत्यय टाकते), आणि वर्कस्पेस आवृत्ती `packages/ui-kit/package.json` आणि `package-lock.json` मध्ये अपस्ट्रीमवर सेट करते. नंतर: `git diff packages/ui-kit` पुनरावलोकन करा, दोन्ही थीममध्ये प्रदाते, सेटिंग्ज, कॉम्बोज, वापर आणि एंडपॉइंटवर व्हिज्युअल पास करा, `npm run check:ui-kit-snapshot` आणि `npm run test:vitest:ui` चालवा आणि अपस्ट्रीम चेंजलॉगसह PR उघडा.
 
-| तफावत                  | साइटमध्ये आहे                                                                 | डॅशबोर्ड                                                  | कृती                     |
-| ---------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------ |
-| **ग्रिड वॉलपेपर**      | `body::before` ग्राफ-पेपर, `--grid-line`, `--grid-size 32px`, `--section-alt` | **✅ जोडले (टप्पा 1)**                                    | **भाग A**                |
-| **त्रिज्या स्केल**     | `--radius 14px`, `--radius-sm 9px`                                            | `--radius 14px` जोडले; `-sm` + घटक पुनर्निर्देशन प्रलंबित | **भाग B / टप्पा 2**      |
-| **ब्रँड ग्रेडियंट**    | `--grad-brand 135deg primary→accent-3`                                        | **✅ टोकन जोडले (टप्पा 1)**; टप्पा 2 मध्ये वापरले जाईल    | **भाग B**                |
-| **नेस्टेड पृष्ठभाग**   | `--surface-2 #1c2230`                                                         | **✅ जोडले (टप्पा 1)**                                    | **भाग B**                |
-| **मोनो फॉन्ट**         | `--font-mono` (ui-monospace स्टॅक)                                            | प्रलंबित (टप्पा 4, वापरकर्त्यांसह)                        | **भाग B**                |
-| **`text-muted` (गडद)** | `#8b8b9e`                                                                     | `#a1a1aa` (zinc-400)                                      | ताळमेळ साधणे — **भाग B** |
+## 6. README आकृत्या
 
-### 3.3 थीमिंगची कार्यपद्धती (जेणेकरून आपण काहीही बिघडवणार नाही)
+रूट `README.md` मध्ये एम्बेड केलेल्या बारा आकृत्या (`docs/diagrams/*.svg`) स्थिर प्रतिमेला लागू केलेले किट आहेत आणि त्या हाताने काढलेल्या नसून निर्माण केलेल्या आहेत: `scripts/docs/gen-readme-*.mjs` मधील 13 जनरेटर फाइल्स (बारा आकृत्या आणि `gen-readme-diagrams.mjs` ड्रायव्हर) आणि `tests/unit/docs/readme-*-svg.test.ts` मधील 12 कालबाह्यता चाचण्या, प्रत्येक आकृतीसाठी एक, ज्या कमिट केलेल्या फाइलची तिच्या जनरेटरच्या आउटपुटशी बाइट-तुलना करतात (`test-unit` जॉब).
 
-- **Tailwind v4, CSS-प्रथम** (`tailwind.config.*` नाही). टोकन्स `:root`/`.dark` मध्ये परिभाषित केले आहेत आणि `@theme inline` द्वारे युटिलिटीजसाठी उपलब्ध केले आहेत (`globals.css:130-179`).
-- `<html>` वरील **`.dark` क्लासद्वारे गडद थीम** (`globals.css:22` येथे `@custom-variant dark`), कस्टम Zustand स्टोअरद्वारे (`src/store/themeStore.ts`) टॉगल केली जाते, डीफॉल्ट थीम = `system` (`src/shared/constants/appConfig.ts:11`). त्याऐवजी साइट `html[data-theme="light"]` वापरते — **कार्यपद्धती वेगळ्या आहेत आणि त्यांचा कधीही परस्पर संबंध येत नाही** (स्वतंत्र origins), त्यामुळे कोणताही संघर्ष नाही. आपण डॅशबोर्डची `.dark` कार्यपद्धती कायम ठेवतो.
-- **रनटाइम प्राथमिक ओव्हरराइड** उपलब्ध आहे (`themeStore.ts:85-97`, `COLOR_THEMES` मधील प्रीसेट्स) — वापरकर्ते `--color-primary` बदलू शकतात. `--color-primary` चा संदर्भ देणारे कोणतेही नवीन टोकन (ग्रेडियंट इ.) हे ओव्हरराइड्स आपोआप वारशाने प्राप्त करते. ✅
-- **Tailwind v4 मधील आरक्षित त्रिज्या नावे:** `--radius-sm/md/lg/...` ही `rounded-*` युटिलिटीजना आधार देतात. त्यांची पुनर्व्याख्या केल्यास अस्तित्वातील प्रत्येक `rounded-*` पूर्वलक्षी प्रभावाने बदलते (उदा. `rounded-sm` 12 फाइल्समध्ये वापरले आहे). म्हणून लहान-त्रिज्या मूल्य आणि घटक पुनर्निर्देशन जाणीवपूर्वक टप्पा 2 पर्यंत पुढे ढकलले आहे, जिथे वापरकर्तेही त्याचवेळी बदलतील.
+- **टोकन.** `scripts/docs/readme-diagram-theme.mjs` `packages/ui-kit/src/ci-editions.css` वरून एडिशन्स पॅलेट (डीफॉल्ट लुक) कॉपी करते ( `tests/unit/docs/readme-diagram-theme.test.ts` द्वारे त्या फाईलच्या विरूद्ध पिन केलेले, जे दोन्ही स्कीममध्ये प्रत्येक पृष्ठभागावरील प्रत्येक मजकूर रंगासाठी WCAG AA देखील तपासते; एक अपवाद, लाईट `warn`, किट चेतावणी 10% गडद केली गेली आहे कारण किटचे मूल्य 10 % आहे आणि मजकूर 4 वरील मजकूर मूल्य: 4 वर आहे. किटचे प्रकार स्केल (`ci-tokens.css`). इंटर किटचे वजन वापरते (400/500/600, 500 वर डिस्प्ले) आणि कोड रोल (`.cmd`, `.term`, `.term-lg`, `.mono`, `.mono-sm`, `.mono-xs`), जे IBM Plex Mono आहेत आणि फक्त कमांड, URLs आणि स्क्रीन टर्मसाठी आहेत. हलकी मूल्ये `:root` वर बसतात, गडद मूल्ये `prefers-color-scheme: dark` मागे, फाईलच्या आत, त्यामुळे प्रत्येक प्रतिमा GitHub वर दर्शकांच्या योजनेचे अनुसरण करते.
+- **फॉन्ट.** GitHub ची प्रतिमा प्रॉक्सी बाह्य फॉन्ट विनंत्या अवरोधित करते. प्रत्येक जनरेटर HarfBuzz सह Inter ला आकार देण्यासाठी `scripts/docs/readme-outline.mjs` वापरतो आणि वेक्टर बाह्यरेखा (`<defs>` पथ आणि `<use>`) म्हणून काढतो. प्रस्तुतकर्ता इंटरच्या लॅटिन उपसंचातून गहाळ असलेले बाण आणि चिन्हे काढतो. आकृतीच्या वर्ण (`scripts/docs/readme-fonts.mjs`) पासून तयार केलेला एम्बेडेड OFL IBM Plex मोनो सबसेट वापरून कोड मजकूर म्हणून राहतो. कोड ग्लिफ एम्बेड करू शकत नसल्यास जनरेटर अयशस्वी होतो.
+- **पुन्हा निर्माण करा.** `npm run docs:readme-diagrams` README क्रमाने सर्व बारा आकृत्या पुन्हा लिहिते आणि प्रत्येक फाइलसाठी तिच्या आकाराची एक ओळ छापते. एकच जनरेटर स्वतंत्रपणे देखील चालवता येतो (`node scripts/docs/gen-readme-<name>.mjs`; `free-tier-budget` साठी `node --import tsx/esm` आवश्यक आहे, कारण त्यातील आकृत्या `open-sse/config/freeModelCatalog.ts` मधील live catalog loader मधून येतात; catalog बदलाचा CI वरील परिणाम `docs/architecture/QUALITY_GATES.md` → `docs-sync-strict` मध्ये आहे). जनरेटर आणि SVG एकत्र कमिट करा.
+  Release mode मध्ये कालबाह्य SVG अयशस्वी ठरते; feature PR मध्ये, `npm run check:generated-artifacts` फक्त PR ने संपादित केलेल्या SVG चे परीक्षण करते (`docs/architecture/QUALITY_GATES.md` → "Generated files and derived baselines").
+- **पुरावा.** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>` GitHub ज्या पद्धतीने फाइल सर्व्ह करते त्या पद्धतीने ती रेंडर करते (`<img>` tag, camo चे `Content-Security-Policy`, `image/svg+xml`), light आणि dark frame टिपते आणि पेजने केलेल्या बाह्य font requests नोंदवते (संख्या 0 असली पाहिजे).
+- **बजेट.** प्रत्येक फाइलसाठी 200 KB पेक्षा कमी (प्रत्येक कालबाह्यता चाचणी हे सुनिश्चित करते); कोणत्याही README प्रतिमेसाठी 500 KB ही कठोर कमाल मर्यादा आहे (SVG studio validator चा नियम).
+- **कॉपी अपरिवर्तित ठेवा, आकडे gate मधून घ्या.** Rebrand मुळे type आणि palette बदलले, शब्द नाहीत: प्रत्येक जनरेटरमध्ये त्याच्या आकृतीची कॉपी `*_COPY` constant मध्ये असते (किंवा live catalog मधून तयार केली जाते), जी काढलेल्या मजकुरासाठी आणि outlining step च्या इनपुटसाठी दोन्ही वापरली जाते. Canonical figures `<text>` nodes मध्ये राहतात (outlined केल्यानंतर अदृश्य, `fill-opacity:0`), आणि `check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) त्यांना वाचते; ज्या आकृत्यांच्या gate मध्ये reads असतात त्यांच्या कालबाह्यता चाचण्या generated file वर त्याचे validators देखील चालवतात, त्यामुळे code पासून वेगळी झालेली आकृती चाचणीत अयशस्वी ठरते — gate ज्या source मधून वाचते तो source दुरुस्त करा, generator मधील संख्या कधीही नाही.
 
----
+## 7. संदर्भ अनुक्रमणिका
 
-## 4. भाग A — ग्राफ-पेपर ग्रिड पार्श्वभूमी (मुख्य मागणी) — अंमलात आणले (टप्पा 1)
-
-### 4.1 हे काय आहे
-
-साइटवरील अचूक कृती (`_mono_repo/omnirouteSite/css/base.css`): दोन 1px रेषीय ग्रेडियंट रेखाटणारा, सर्व सामग्रीच्या मागे `z-index:-1` वर असलेला **स्थिर, संपूर्ण-व्ह्यूपोर्ट pseudo-element**.
-
-```css
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-}
-```
-
-**`body` चा `background-color` अपारदर्शक असूनही हे का कार्य करते:** `z-index:-1` असलेला `::before`, एलिमेंटच्या स्वतःच्या पार्श्वभूमीच्या _वर_, पण त्याच्या इन-फ्लो सामग्रीच्या _खाली_ रेखाटला जातो. त्यामुळे `--color-bg` हा मूलभूत भराव असतो, त्यावर ग्रिडचा थर असतो आणि ॲप ग्रिडच्या वर रेंडर होते.
-
-### 4.2 कोडबेसमध्ये आधीपासून असलेला दाखला
-
-`src/app/landing/page.tsx:16-26` **आधीपासूनच प्रत्येक पृष्ठावर हाच ग्रिड अंमलात आणते** — पण **लाल** रेषांसह (`#E54D5E`, अपारदर्शकता `0.06`), **50px** अंतरावर, तसेच ॲनिमेटेड गोलकांसह. त्यामुळे हा पॅटर्न उत्पादनात सिद्ध झालेला आहे; हे काम त्याला **जागतिक, थीम-जागरूक** वॉलपेपरमध्ये रूपांतरित करते.
-
-### 4.3 जोडलेली टोकन्स (`globals.css` मध्ये)
-
-```css
-:root {
-  /* प्रकाशमान — साइटच्या 0.045 वरून ग्रिडची अपारदर्शकता वाढवून समायोजित केली आहे,
-     जेणेकरून दाट डॅशबोर्डवर वॉलपेपर प्रत्यक्षात दिसेल (कार्ड्स/क्रोम व्ह्यूपोर्टचा बहुतांश भाग झाकतात) */
-  --grid-line: rgba(0, 0, 0, 0.07);
-  --grid-size: 32px;
-  --section-alt: rgba(0, 0, 0, 0.022);
-}
-.dark {
-  /* गडद — त्याच कारणासाठी 0.035 वरून वाढवून समायोजित केले */
-  --grid-line: rgba(255, 255, 255, 0.06);
-  --section-alt: rgba(255, 255, 255, 0.018);
-}
-```
-
-### 4.4 एकमेव अडथळा — काढला
-
-ग्रिडची रचनाच जागतिक आहे (तो पॅनेल, `auth`/`login`, त्रुटी पृष्ठे — प्रत्येक रूट — एकाच वेळी व्यापतो). पॅनेलमध्ये नेमक्या **एका** एलिमेंटने तो लपवला होता:
-
-- `src/shared/components/layouts/DashboardLayout.tsx` — बाह्य wrapper अपारदर्शक `bg-bg` रेखाटत होता. त्याखालील सर्व काही आधीपासूनच पारदर्शक आहे (`<main>`, स्क्रोल कंटेनर, आतील `max-w-7xl`), त्यामुळे **`bg-bg` काढल्याने** body चा ग्रिड सामग्री क्षेत्रातून दिसू लागतो (body चा `--color-bg` मूलभूत भराव म्हणून कायम राहतो).
-
-  ```diff
-  - <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-bg">
-  + <div className="flex h-dvh min-h-0 w-full overflow-hidden">
-  ```
-
-### 4.5 क्रोम परस्परक्रिया (sidebar / header)
-
-- `Header` (`Header.tsx:207`, `bg-bg`) आणि `Sidebar` (`Sidebar.tsx:430`, `bg-sidebar`) **अपारदर्शक** राहतात → ग्रिड **फक्त सामग्री क्षेत्रात** दिसतो आणि त्याभोवती ठोस क्रोमची चौकट असते. शांत डीफॉल्ट, साइट ज्या प्रकारे क्रोमला कॅनव्हासपासून वेगळे करते त्याच्याशी सुसंगत (निर्णय D3 = ठोस).
-
-### 4.6 Login / auth / त्रुटी पृष्ठे
-
-ही थेट `<body>` अंतर्गत रेंडर होतात (पॅनेल क्रोमशिवाय), त्यामुळे जागतिक ग्रिड त्यांच्यामागे आपोआप दिसायला हवा. **टप्पा 5 — पूर्ण:** स्वतंत्र पूर्ण-स्क्रीन wrappers प्रत्यक्षात अपारदर्शक होते (`min-h-screen … bg-bg`, ज्यामध्ये `bg-bg` हा `<body>` प्रमाणेच ठोस भराव आहे), त्यामुळे केवळ login वरच नव्हे, तर प्रत्येक non-dashboard स्क्रीनवर ग्रिड लपला होता. आता ते सर्व पारदर्शक आहेत, त्यामुळे सामायिक वॉलपेपर त्यातून दिसतो: `login`, `forgot-password`, `callback`, `maintenance`, `offline`, `status`, `terms`, `privacy`, `onboarding`, आणि `ErrorPageScaffold` (`400`/`401` समाविष्ट करते). यामुळे **D4** पूर्ण होते (केवळ login पासून प्रत्येक स्वतंत्र स्क्रीनपर्यंत विस्तारित). `tests/unit/design-grid-background.test.ts` द्वारे संरक्षित.
-
-### 4.7 Landing पृष्ठ
-
-`landing/page.tsx` त्याची अधिक समृद्ध ॲनिमेटेड पार्श्वभूमी (गोलक + vignette) कायम ठेवते — त्याचा स्वतःचा विपणन splash (निर्णय D5 = जसे आहे तसे ठेवा).
-
----
-
-## 5. भाग B — टोकन एकीकरण
-
-टप्पा 1 निष्क्रिय, संघर्ष-मुक्त ओळख टोकन (`--surface-2`/`--color-surface-2`, `--grad-brand`, `--radius`) जोडतो. टप्पा 2 त्रिज्या स्केल Tailwind शी जोडतो आणि घटकांचे संदर्भ नव्याने निर्देशित करतो; टप्पा 4 `--font-mono` आणि त्याचे वापरकर्ते जोडतो.
-
-| टोकन                       | कारण                                                          | टप्पा                                 |
-| -------------------------- | ------------------------------------------------------------- | ------------------------------------- |
-| `--radius` / `--radius-sm` | स्वैर 6/8/12 ऐवजी एकच त्रिज्या स्केल (14/9)                   | 1 (मूल्य) / 2 (जोडणी + पुनर्निर्देशन) |
-| `--grad-brand`             | साइटशी जुळणारा प्राथमिक CTA साठी ब्रँड ग्रेडियंट (लाल→जांभळा) | 1 (टोकन) / 2 (Button)                 |
-| `--surface-2`              | नेस्टेड पॅनेल / टेबल हेडर / आत सरकवलेल्या पंक्ती              | 1                                     |
-| `--font-mono`              | कोड ब्लॉक, टर्मिनल, ID, एंडपॉइंट                              | 4                                     |
-| `--text-muted` समेट        | साइट↔पॅनेलसाठी एक मूल्य निवडा (`#a1a1aa` शिफारस केलेले)       | 2                                     |
-
-**D2 (text-muted):** साइट `#8b8b9e` विरुद्ध डॅशबोर्ड `#a1a1aa`. **डॅशबोर्डचे `#a1a1aa`** कायम ठेवण्याची आणि त्याच्याशी जुळण्यासाठी _साइट_ अद्ययावत करण्याची शिफारस. दृश्यात्मक बदल.
-
----
-
-## 6. भाग C — घटक प्रमाणीकरण (टप्पे 2–4)
-
-सानुकूल घटक (shadcn/Radix नाही), Tailwind v4, अर्थपूर्ण टोकनचा **बहुतांश** अवलंब केलेला आहे (195 फायली सामायिक बॅरल इम्पोर्ट करतात). आता **वळसा घालणारे वापर** काढून टाकायचे आहेत. मुख्य स्थान: `src/shared/components/`.
-
-| #   | बाब                                    | फाइल(्स)                                                                                                                 | समस्या → लक्ष्य                                                                                                            | टप्पा |
-| --- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | ----- |
-| C1  | **त्रिज्या संरेखन**                    | `Button.tsx:14-18`, `Card.tsx:39`, `Modal.tsx`, `Input.tsx`, `Select.tsx`                                                | मिश्रित 6/8/12px → `--radius`/`--radius-sm` (14/9)                                                                         | 2     |
-| C2  | **Button ग्रेडियंट + `accent` प्रकार** | `Button.tsx:5-12`                                                                                                        | primary सपाट लाल→लाल आहे; `--grad-brand` शी संरेखित करा; नसलेला `accent` प्रकार जोडा. ~195 इम्पोर्टर — सर्वाधिक दृश्यमानता | 2     |
-| C3  | **टेबल**                               | `DataTable.tsx:122-176`, `logTableStyles.ts`, `globals.css:405-414`                                                      | 100% इनलाइन हार्डकोड केलेले rgba + अस्तित्वात नसलेले चल; टोकनवर स्थलांतरित करा, विसंगत शैली निवृत्त करा                    | 3     |
-| C4  | **स्थिती रंगांचे केंद्रीकरण**          | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `ProviderCascadeNode.tsx`, `Badge.tsx` + 5 सहाय्यक | समान hex च्या 6+ प्रती → `--color-success/warning/error` वर आधारित एक मॉड्यूल                                              | 3     |
-| C5  | **Card बॉर्डर**                        | `Card.tsx:39`                                                                                                            | `border-white/5` → ब्रँड `/8`                                                                                              | 2     |
-| C6  | **फोकस रिंग समेट** ✅ पूर्ण            | `globals.css` `--focus-ring` (accent) विरुद्ध फॉर्म कंट्रोलचे `ring-primary/30`                                          | जागतिक रिंगशी जुळण्यासाठी + लाल एरर रिंगपासून फरक स्पष्ट करण्यासाठी **accent (जांभळा)** वर एकरूप केले; एरर लालच राहते      | 4     |
-| C7  | **`Checkbox` + `Textarea` जोडा**       | इनलाइन `accentColor:#6366f1` सह थेट `<input>`/`<textarea>`                                                               | टोकन-आधारित मूलभूत घटक                                                                                                     | 4     |
-| C8  | **हार्डकोडेड-hex तपासणी**              | `ConsoleLogViewer.tsx:240`, `ComboLiveStudio.tsx:306`, Modal dots, ~14 chart files                                       | लिटरल → टोकन                                                                                                               | 4     |
-| C9  | **`cn()` → clsx + tailwind-merge**     | `src/shared/utils/cn.ts`                                                                                                 | परस्परविरोधी क्लास एकत्र साचतात; C1 ओव्हरराइडसाठी आवश्यक                                                                   | 2     |
-
-**आधीपासून ब्रँडशी सुसंगत (टोकन-आधारित, फक्त त्रिज्या आवश्यक):** `Badge`, `Toggle`, `SegmentedControl`, `Input`, `Select`.
-
----
-
-## 7. रोलआउट योजना
-
-- **टप्पा 1 — ग्रिड + ओळख टोकन (हा PR).** `globals.css` ग्रिड + `--surface-2`/`--grad-brand`/`--radius` टोकन; `body::before` वॉलपेपर; `bg-bg` ब्लॉकर काढणे; स्थिर गार्ड चाचणी. कमी जोखीम, एका commit मध्ये पूर्ववत करता येण्याजोगे.
-- **टप्पा 2 — मूलभूत घटक (C1, C2, C5) — या PR मध्ये पूर्ण.** `@theme` द्वारे सिमॅंटिक त्रिज्या युटिलिटीज `rounded-card` (14px) / `rounded-control` (9px) जोडल्या (सानुकूल नावे असल्यामुळे डीफॉल्ट `rounded-sm/md/lg/xl` अस्पर्शित राहतात — 400 फाइल्सवर परिणाम नाही); Card/Modal → 14px, Button/Input/Select → 9px; Button primary → `--grad-brand` (लाल→जांभळा) + नवीन `accent` व्हेरिएंट; Card बॉर्डर्स → `border-border` टोकन (0.08). **पुढे ढकललेले:** `cn()`→tailwind-merge (C9) साठी नवीन deps आवश्यक आहेत; तात्पुरत्या स्वरूपातील `rounded-lg` स्वीप (326 फाइल्स) आहे तसाच ठेवला आहे, कारण बहुतांश पृष्ठभाग मूलभूत घटकांद्वारे हाताळले जातात.
-- **टप्पा 3 — स्थितीचे रंग + टेबल्स (C3, C4) — या PR मध्ये पूर्ण.** ✅ **C4** (`src/shared/constants/statusColors.ts` — `STATUS_HEX` एकमेव स्रोत; `flow/edgeStyles.ts` + `TokenHealthBadge` त्याकडे पुनर्निर्देशित, अचूक/तेच hex). ✅ **`--font-mono`** टोकन. ✅ **C3 (DataTable)** — प्रत्येक इनलाइन rgba आणि निष्क्रिय `var(--bg-table-header)` / `var(--text-secondary)` फॉलबॅक यांना `--table-*` टोकन संचाने (`--table-header-bg/-row-zebra/-row-hover/-cell-border/-row-selected`) बदलले; त्यांची **गडद मूल्ये जुन्या हार्डकोडेड rgba शी तंतोतंत जुळतात** (गडद मोड byte-identical) आणि फिकट मूल्ये पूर्वी नेहमीच गडद राहणारी फिकट थीम दुरुस्त करतात. हेडर बॉर्डर → `--color-border`, दुय्यम मजकूर → `--color-text-muted`. **merge करण्यापूर्वी दृश्य तपासणी अपेक्षित आहे.** (स्पर्श न केलेले: `logTableStyles.ts` आणि जुने Ant `.ant-table` नियम — स्वतंत्र, कमी प्राधान्याचे.)
-- **टप्पा 4 — स्वच्छता (C6, C7, C9 पूर्ण; C8 प्रलंबित).** ✅ **C9** `cn()` → `twMerge(clsx(...))` (clsx + tailwind-merge हे deps म्हणून जोडले) — आता कॉलरचा `className`, मूलभूत घटकाचा परस्परविरोधी class एकावर एक रचण्याऐवजी योग्यरीत्या _बदलतो_. ✅ **C7** नवीन `Checkbox` + `Textarea` मूलभूत घटक (टोकन-आधारित, barrel मधून एक्सपोर्ट केलेले; अतिरिक्त — 32 कच्चे checkboxes / 41 कच्चे textareas यांचा अवलंब टप्प्याटप्प्याने करता येईल). ✅ **C6** focus-ring सुसंगती — फॉर्म कंट्रोल्स (`Input`/`Select`/`Textarea`/`Toggle`/`Checkbox`) आता जागतिक `--focus-ring` शी जुळण्यासाठी आणि लाल error ring शी संघर्ष टाळण्यासाठी **accent (जांभळा)** ring वर फोकस करतात; लाल error स्थिती अपरिवर्तित आहे. ⏳ **C8 hex-sweep हे आंधळेपणाने केलेले find/replace नाही** — पडताळलेले अपवाद _हेतुपुरस्सर_ आहेत आणि तसेच राहिले पाहिजेत: `ConsoleLogViewer.tsx:240` (नेहमी गडद terminal), `TokenHealthBadge` popover, ReactFlow SVG strokes. केवळ थीमनुसार बदलणे खरोखर अपेक्षित असलेले hex स्थलांतरित करा.
-
-प्रत्येक टप्पा: `npm run lint` + `npm run typecheck:core` + दृश्य तपासणी.
-
----
-
-## 8. प्रलंबित निर्णय (शिफारसी)
-
-- **D1 — Button primary:** लाल→लाल कायम ठेवायचे की **लाल→जांभळा `--grad-brand`** वर स्विच करायचे? शिफारस: **लाल→जांभळा** (टप्पा 2).
-- **D2 — ग्रिड रेषेचा रंग:** **तटस्थ** (साइटची शैली) — निवडलेला — विरुद्ध brand-red. आकार **32px** (मालकाच्या अभिप्रायानुसार मूळ 46px पेक्षा ~30% कमी — dashboard मांडणीत 46px चे सेल्स खूप मोठे दिसत होते).
-- **D3 — Chrome चैतन्य:** sidebar/header **घन** — निवडलेले.
-- **D4 — Auth/login ग्रिड:** ✅ **पूर्ण (टप्पा 5)** — प्रत्येक स्वतंत्र पूर्ण-स्क्रीन wrapper मधून (केवळ login मधून नव्हे) अपारदर्शक `bg-bg` काढले, त्यामुळे सर्व स्क्रीनवर ग्रिड दिसतो. §4.6 पहा.
-- **D5 — लँडिंग पेज:** अॅनिमेटेड splash आहे तसाच ठेवा. निवडलेले.
-- **D6 — संपूर्ण उत्पादनात त्रिज्या 14/9:** शिफारस: होय (टप्पा 2).
-- **D7 — टप्पा 1 प्रथम रिलीज करणे:** निवडलेले.
-- **D8 — मांडणीची रुंदी (टप्पा 5):** dashboard च्या content shell वर `max-w-7xl` (1280px) मर्यादा होती, त्यामुळे मोठ्या मॉनिटर्सवर तो मध्यभागी राहत होता आणि बाजूंना रुंद रिकाम्या जागा दिसत होत्या. ✅ **पूर्ण** — fluid `max-w-[3840px]` (खरे 4K) पर्यंत वाढवले: आता content ~4K पर्यंत viewport चे अनुसरण करते आणि त्यापलीकडेच मध्यभागी येते (`DashboardLayout.tsx`). हेतुपुरस्सर अरुंद ठेवलेली पाने रचनेनुसार अरुंदच राहतात (`ProviderOnboardingWizard` max-w-5xl, `Rtk`/`CavemanContextPageClient` max-w-6xl).
-- **D9 — अपारदर्शक डेटा टेबल्स (टप्पा 6):** dashboard चे content क्षेत्र आता पारदर्शक असल्यामुळे (जेणेकरून ग्रिड वॉलपेपर आरपार दिसतो, टप्पा 5), ज्यांचा container अपारदर्शक पृष्ठभाग नव्हता अशा डेटा टेबल्सच्या पारदर्शक सम-पंक्ती / कमी-alpha zebra मधून ग्रिड आरपार दिसत होता. ✅ **पूर्ण** — प्रत्येक card-विरहित टेबल आता `bg-surface` रंगवते (किंवा `<DataTable>` मूलभूत घटकाच्या बाबतीत, त्याच्या scroll container वर `background: var(--color-surface)`). दुरुस्त केलेले: `DataTable` (मूलभूत घटक), `ProxyLogger`/`RequestLoggerV2` (त्यांच्या `<Card>` चा `bg-black/5 dark:bg-black/20` tint, tailwind-merge मुळे Card च्या `bg-surface` वर प्राधान्य मिळवत होता → ~95% पारदर्शक), `BatchListTab`/`FilesListTab`/`CacheEntriesTab`/`ReasoningCacheTab`/`cache page`/`FreePoolTab`/`ModelMappingTable`/`HeaderTable`, तसेच cache views मधील दोन CSS-grid "टेबल्स" (`bg-surface/35` → `bg-surface`). आधीपासून `<Card>`/Modal मध्ये असलेली टेबल्स अपारदर्शक असल्याचे पडताळले आणि हेतुपुरस्सर अस्पर्शित ठेवले (तेथील bg-surface ही अनावश्यक no-op आहे). ग्रिडमध्ये स्वतः **कोणताही बदल आवश्यक नव्हता** — dashboard `body::before` साइटशी byte-identical आहे (`--grid-size: 32px`); चालू instance वर दिसणारा कोणताही "मोठा ग्रिड" हा कोड नसून `#4143`-पूर्वीचा शिळा build आहे. `tests/unit/design-grid-background.test.ts` द्वारे संरक्षित (टप्पा 6 ब्लॉक).
-
----
-
-## 9. व्याप्तीबाहेरील बाबी / जोखीम
-
-- **पॅलेटमध्ये बदल नाही** — रंग आधीच जुळतात; आपण केवळ नसलेले टोकन जोडतो. उत्पादनाचे रंग बदलण्याची जोखीम शून्य.
-- **थीम इंजिनमध्ये बदल नाही** — `.dark` + Zustand स्टोअर कायम ठेवा.
-- **त्रिज्येतील बदल (टप्पा 2) व्यापक आहे** — तो प्रत्येक कार्ड/बटण/इनपुटवर परिणाम करतो; मर्ज करण्यापूर्वी गर्दीच्या स्क्रीनची (टेबल, मोडल) दृश्य तपासणी करा.
-- **टेबल (C3)** मध्ये सर्वाधिक हार्डकोड केलेली शैली आणि रिग्रेशनची सर्वाधिक शक्यता आहे — त्यांना त्यांच्या स्वतंत्र PR मध्ये विलग करा.
-
----
-
-## 10. संदर्भ अनुक्रमणिका
-
-| क्षेत्र                                 | पथ                                                                                                                   |
-| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| डॅशबोर्ड टोकन                           | `src/app/globals.css` (`:root`, `.dark`, `@theme inline`, `body`, `body::before`)                                    |
-| थीम स्टोअर                              | `src/store/themeStore.ts`, `src/shared/components/ThemeProvider.tsx`, `src/shared/constants/appConfig.ts:9-11`       |
-| पॅनेल शेल (ग्रिड येथे अनब्लॉक केले आहे) | `src/shared/components/layouts/DashboardLayout.tsx`                                                                  |
-| क्रोम                                   | `src/shared/components/Header.tsx:207`, `src/shared/components/Sidebar.tsx:430`                                      |
-| ग्रिडचा पूर्वदाखला                      | `src/app/landing/page.tsx:16-26`                                                                                     |
-| मूलभूत घटक                              | `src/shared/components/{Button,Card,Input,Select,Badge,Modal,Toggle,SegmentedControl,Loading,Tooltip,DataTable}.tsx` |
-| स्थिती-रंग स्रोत                        | `flow/edgeStyles.ts`, `TokenHealthBadge.tsx`, `DegradationBadge.tsx`, `logTableStyles.ts`                            |
-| `cn` युटिलिटी                           | `src/shared/utils/cn.ts`                                                                                             |
-| टप्पा 1 संरक्षक चाचणी                   | `tests/unit/design-grid-background.test.ts`                                                                          |
-| साइट संदर्भ                             | `_mono_repo/omnirouteSite/css/tokens.css`, `css/base.css`                                                            |
+- `src/app/globals.css` — टोकन ब्रिज, `.dark` ओव्हरराइड्स, OmniRoute `@layer components` विस्तार
+- `packages/ui-kit/UPSTREAM.md` — पिन केलेले अपस्ट्रीम कमिट, परवाना अधिकृतता आणि सिंक ट्रान्सफॉर्मेशन
+- `packages/ui-kit/PATCHES.md` — अपवादात्मक स्थानिक पॅच
+- `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`,
+  `packages/ui-kit/src/keak-brand.tsx`
+- `src/shared/components/index.tsx` आणि त्याच्या शेजारील अॅडॅप्टर्स; `src/shared/components/layouts/DashboardShell.tsx`,
+  `src/shared/components/Sidebar.tsx`, `src/shared/components/Header.tsx`, `src/shared/components/CommandPalette.tsx`
+- `src/shared/components/Icon.tsx`, `src/shared/constants/iconMap.ts`, `scripts/dev/gen-icon-map.mjs`,
+  `scripts/dev/codemod-material-icons.mjs`
+- `src/shared/components/OmniRouteLogo.tsx`, `src/shared/constants/keakProducts.ts`
+- `src/store/themeStore.ts`, `src/shared/utils/themeBootScript.ts`, `src/shared/constants/appearancePalette.ts`,
+  `src/shared/constants/pwaThemeColors.ts`, `src/shared/constants/appConfig.ts`,
+  `src/shared/constants/statusColors.ts`
+- `tests/unit/design-kit-bridge.test.ts`, `tests/unit/dashboard-kit-sweep.test.ts`,
+  `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`,
+  `tests/unit/brand-pages-static.test.ts`, `tests/unit/ui/adapters/*.test.tsx`

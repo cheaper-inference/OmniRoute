@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Card } from "@/shared/components";
+import { Button, Card, NumberInput } from "@/shared/components";
 import {
   DEFAULT_REQUEST_BODY_LIMIT_MB,
   MAX_REQUEST_BODY_LIMIT_MB,
   MIN_REQUEST_BODY_LIMIT_MB,
 } from "@/shared/constants/bodySize";
 import { useTranslations } from "next-intl";
+import { fieldNumber, fieldText } from "./numberFieldText";
 
 type Message = { type: "success" | "error"; text: string };
 
@@ -107,56 +108,50 @@ export default function RequestLimitsTab() {
   }, [dirty, t, validationError, value]);
 
   return (
-    <Card className="p-6 mt-4">
+    <Card title={t("requestBodyLimitTitle")} subtitle={t("requestBodyLimitDescription")}>
       <div className="flex flex-col gap-3">
-        <div>
-          <p className="font-medium">{t("requestBodyLimitTitle")}</p>
-          <p className="text-sm text-text-muted mt-1">{t("requestBodyLimitDescription")}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <label htmlFor="request-body-limit-mb" className="sr-only">
-            {t("requestBodyLimitInputLabel")}
-          </label>
-          <input
+        <div className="flex flex-wrap items-end gap-3">
+          <NumberInput
             id="request-body-limit-mb"
-            type="number"
+            label={t("requestBodyLimitInputLabel")}
+            suffix="MB"
             min={MIN_REQUEST_BODY_LIMIT_MB}
             max={MAX_REQUEST_BODY_LIMIT_MB}
+            // The screen shows its own range error; the field does not replace the value.
+            clamp={false}
             step={1}
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value);
+            value={fieldNumber(value)}
+            onValueChange={(next) => {
+              setValue(fieldText(next));
               setMessage(null);
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter" && dirty) void saveLimit();
             }}
-            className="w-32 px-3 py-1.5 rounded bg-surface-2 border border-border text-sm text-text-primary"
+            error={validationError || undefined}
+            className="w-40"
             disabled={loading || saving}
           />
-          <span className="text-xs text-text-muted">MB</span>
           <Button
             size="sm"
             variant="primary"
+            className="mb-1"
             disabled={loading || Boolean(validationError) || !dirty}
             onClick={saveLimit}
           >
             {saving ? t("requestBodyLimitSaving") : t("requestBodyLimitSave")}
           </Button>
           {dirty && (
-            <span className="text-xs text-text-muted">
+            <span className="pb-2.5 text-xs text-text-muted">
               {t("requestBodyLimitCurrent", { value: savedValue })}
             </span>
           )}
         </div>
-        {validationError && <p className="text-xs text-red-500">{validationError}</p>}
+        <p className="text-xs text-text-muted">{t("requestBodyLimitChatHint")}</p>
         {message && (
           <p
-            className={`text-xs ${
-              message.type === "success"
-                ? "text-green-600 dark:text-green-400"
-                : "text-red-600 dark:text-red-400"
-            }`}
+            role={message.type === "success" ? "status" : "alert"}
+            className={`text-xs ${message.type === "success" ? "text-success" : "text-error"}`}
           >
             {message.text}
           </p>

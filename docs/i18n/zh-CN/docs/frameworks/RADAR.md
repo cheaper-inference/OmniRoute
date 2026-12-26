@@ -4,685 +4,546 @@
 
 ---
 
-> **事实来源：** `src/lib/radar/`、`src/lib/db/radar.ts`、`src/app/api/radar/`
-> **最后更新：** 2026-09-01 — v3.8.51
-> **托管服务证据边界：** 此处描述的服务端规则已于
-> 2026-09-01 针对有意设为私有的 Radar 服务器进行了验证，所用精确修订版本为
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`。该实现未随
-> 此 OSS 仓库分发；托管服务的可用性仍属于独立的运行状态。
+> **事实来源：** `src/lib/radar/`, , , `src/lib/db/radar.ts`, , , , , , `src/app/api/radar/`**托管服务证据边界：**此处描述的服务器端规则于 2026 年 12 月 18 日针对有意私有的 Radar 服务器进行了验证，准确版本为`main@13c768c1649439566a4979a67dc0b388df09d224`。该实现并未分布在此OSS存储库中；托管可用性仍然是一个单独的操作状态。
+>
+> **公共页面：** [radar.omniroute.online](https://radar.omniroute.online/)显示英文版实时目录，完整表格位于[radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo) 。葡萄牙语页面是[radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/) 。
 
-Radar 是一项**可选附加功能**，它会在发布基线（
-`open-sse/config/freeModelCatalog.data.ts` 中的 `FREE_MODEL_BUDGETS`）之上叠加一个
-经过签名且新近整理的免费模型目录。之所以提供此功能，是因为免费套餐的变化速度
-快于版本发布节奏——在两次版本发布之间，提供者可能会新增、缩减或终止免费配额，
-而基线目录只能在新版本发布时更新。
+雷达是一种**可选附加组件**它在发布基线（ `open-sse/config/freeModelCatalog.data.ts`中的`FREE_MODEL_BUDGETS` ）之上覆盖了一个签名的、新策划的自由模型目录。它的存在是因为免费层格局的变化速度比发布节奏—提供者在版本之间添加、缩小或终止免费配额的速度更快，并且基线目录只能在新版本发布时刷新。
 
-**当前免费的任何内容都不会因为远程数据源而变为收费内容。** Radar 绝不会
-将基线条目设为付费；它只会在读取时更新限制/状态字段，并且可以在版本发布之间
-加入新发现的免费模型。运营者仍然可以在本地隐藏模型，也可以通过同一仪表板恢复它。
-磁盘上的基线目录本身绝不会被修改——请参阅下方的
-[读取时叠加合并规则](#read-time-overlay-merge-rules)。
+发布目录无需GitHub星号即可使用。 Radar 在读取时刷新限制和状态，并可以在版本之间添加新发现的模型。操作员可以在本地隐藏和恢复模型。请参阅[读取时覆盖合并规则](#read-time-overlay-merge-rules)。
 
 ---
 
-## v3.8.51 中的交付状态
+## 交付状态
 
-以下状态说明了此 OSS 版本已实现的内容，并将其与后续 Radar
-工作流区分开来。这是代码层面的状态，并不承诺某个特定的托管部署
-或外部集成当前可用。
-
-| 领域                 | 此版本中的状态                                                                                                                                                       |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 签名目录客户端       | 已实现，受 `RADAR_ENABLED` 控制，并具有独立的选择启用机制、Ed25519 验证、本地加密设置/缓存、持久化的显示/启用覆盖配置、可逆墓碑机制、调度器和仪表板。                |
-| 贡献者激活           | 仪表板链接至服务器托管的 GitHub 认领流程，并接受现有的 `omr_…` 密钥。贡献者资格由私有服务确定；OSS 客户端不包含 GitHub 令牌或签发逻辑。                              |
-| 支持者密钥激活       | 已实现。原始密钥会经过验证、静态加密存储、读取时掩码处理，并且仅由服务端同步发送。更改或清除密钥会使全部四个对授权敏感的数据源缓存失效。                             |
-| 推荐链接             | 已实现为独立签名、每小时刷新的数据源。固定链接可立即供社区层级使用；限时活动仍属于实时层级数据。                                                                     |
-| 支持者优惠           | 已实现为独立签名、仅实时提供的数据源和仪表板页面。客户端会重新验证封闭式权益架构、保留最后一次有效缓存、过滤已过期条目，并明确标注合作伙伴优惠。                     |
-| 情报与支持者认可     | 已实现为严格签名、仅实时提供的数据源，其中包含 Radar 自有的 ELO、客观的目录新鲜度/趋势、经过验证的本地支持者徽章、仪表板页面，以及仅限本地使用的 CLI 状态/同步命令。 |
-| 支付与交易类电子邮件 | OSS 客户端中未实现。购买、捐赠、收据审核、恢复和邮件投递均属于私有服务；托管服务的可用性仍取决于其受监管的部署和提供者配置。                                         |
-| 研究代理工作流       | 不属于此客户端版本。整理后的数据源内容仍是服务端数据；OmniRoute 安装中不会运行自主研究代理。                                                                         |
+| 区域       | 客户端行为                                                                                                    |
+| ---------- | ------------------------------------------------------------------------------------------------------------- |
+| 已签名目录 | `RADAR_ENABLED` 暴露 Radar。选择加入后，会启动服务器端下载，并进行 Ed25519 验证、本地缓存以及读取时模型覆盖。 |
+| 推荐链接   | 单独签名的源会按自身的刷新计划提供固定链接和活动。                                                            |
+| 促销       | 签名源会提供促销页面。卡片会显示金额、条件、日期和验证状态。                                                  |
+| Intel      | 单独签名的源会提供排名、目录新鲜度和目录变动。缓存可用时，Radar 页面会链接到 Intel。                          |
+| CLI        | `omniroute radar status` 和 `omniroute radar sync` 命令使用本地 API。                                         |
 
 ---
 
 ## 公告阅读器
 
-通用公告阅读器与 Radar 功能标志相互独立。仪表板首页和
-Changelog 查看器通过普通的 `GET` 请求，从代码仓库的 `NEWS_JSON_URL`
-（`src/shared/utils/releaseNotes.ts`）获取公开的 `news.json`。它们不会发送任何 Radar 设置、提示词、提供者
-配置、使用记录或本地忽略状态。
+通用公告阅读器独立于 Radar 功能标志。仪表板主页和变更日志查看器通过普通
+`GET` 请求从 `NEWS_JSON_URL`（`src/shared/utils/releaseNotes.ts`）获取仓库的公开
+`news.json`。它们不会发送任何 Radar 设置、提示、提供者配置、使用记录或本地关闭状态。
 
-`news.json` 使用由 `parseNewsPayload()` 实现的封闭式 v2 模式：
+`news.json` 使用由 `parseNewsPayload()` 实现的封闭式 v2 架构：
 
-- `schemaVersion: 2` 和有界的 `items[]` 集合；
+- `schemaVersion: 2` 和有数量上限的 `items[]` 集合；
 - 稳定且唯一的公告 `id` 值；
-- 明确的 `active` 字段和 ISO 格式的 `publishedAt` 字段；
-- 必需的英文文案，以及可选的本地化文案；
-- 可选的无需凭据的 HTTPS 链接和允许列表中的图标；
-- 优先选择最新的有效公告、区域设置回退至英文，以及按 ID 在本地忽略公告。
+- 明确的 `active` 和 ISO `publishedAt` 字段；
+- 必需的英文文案和可选的本地化文案；
+- 可选的无凭据 HTTPS 链接和允许列表中的图标；
+- 按最新活动公告优先进行选择、语言环境回退到英文，以及按 ID 保存本地关闭状态。
 
-解析器暂时接受先前的单项 `{ active, title, message, ... }` 格式，以便
-旧版分支能够迁移，而不会导致 Changelog 视图损坏。无效的源不会产生任何影响。Radar 发布
-条目附带 `active: false`；将其更改为 `true` 是合并后、部署后单独执行的
-发布操作，并不会更改 `RADAR_ENABLED` 或独立的源同步选择加入设置。
+解析器会暂时接受原先的单数 `{ active, title, message, ... }` 形式，以便旧分支能够迁移，
+避免变更日志视图损坏。无效的信息源不会产生任何作用。Radar 发布条目初始为
+`active: false`；将其改为 `true` 是一个独立的合并后、部署后发布操作，不会更改
+`RADAR_ENABLED` 或独立的信息源同步选择加入设置。
+
+### 严重性和过期时间（v3，选择加入）
+
+启用 `ANNOUNCEMENT_SEVERITY_ENABLED` 功能标志（默认关闭）后，阅读器还会理解同一频道的
+v3 表示形式，该表示发布在 `public/announcements/v3.json`
+（`src/shared/utils/releaseNotes.ts` 中的 `NEWS_V3_JSON_URL`）。关闭该标志时，仪表板只读取
+`news.json`，完全遵循上述行为，且永远不会请求 v3 文件。
+
+`parseSeverityNewsPayload()` 会验证封闭式 v3 架构：
+
+- `schemaVersion: 3`，包含与 v2 相同的条目字段，另外还需要 `severity`，其值为 `info`、`warning`
+  或 `critical`，以及可选的 `expiresAt`（ISO 日期时间，且晚于 `publishedAt`）；
+- `critical` 条目必须携带 `expiresAt`；不会显示阻塞式模态框，严重条目是一个突出显示且可关闭的横幅；
+- 与 v2 相同的限制：ID 唯一、无凭据 HTTPS 链接、允许列表中的图标，以及必需的英文文案。
+
+读取规则（`fetchNewsPayload()`、`listVisibleNews()`、`selectVisibleNews()`）：
+
+- v3 请求是不携带凭据且有字节数限制（64 KiB）和时间限制（5 秒）的 `GET` 请求；
+- 有效的 v3 信息源具有权威性，包括空信息源，因此在 v3 中发布的撤回不会让 v2 条目重新出现；不可用、过大或无效的 v3 文件会回退到 `news.json`；
+- v2 和原先的单数形式保持其行为，并按 `info` 读取；
+- 条目在 `publishedAt <= now < expiresAt` 期间可见；仪表板会在下一个发布时间或过期时间重新评估（`nextNewsTransitionMs()`），因此限时公告会在打开的页面中自动消失，无需重新加载或发起新请求；
+- 主页显示一条公告，先按严重性、再按日期排序，并跳过已关闭的 ID（关闭状态仍按 ID 保存）；变更日志的新闻选项卡保持时间顺序，并标明每个条目的严重性。
+
+v3 文件必须与 `news.json` 保持相同的 ID 和激活状态（Radar 条目仍为 `active: false`）；该要求由
+`tests/unit/news-feed-contract.test.ts` 固定验证。
 
 ---
 
-## 标志：`RADAR_ENABLED`（默认关闭）
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar 由 `RADAR_ENABLED` 功能标志进行端到端控制
-（`src/shared/constants/featureFlagDefinitions.ts`，类别为 `policies`，
-`defaultValue: "false"`）。
+## 标志：`RADAR_ENABLED`（默认启用页面；同步需选择加入）
 
-**当该标志关闭时，相关界面和接口均不存在：**
+`RADAR_ENABLED` 功能标志默认显示 Radar 页面
+（`src/shared/constants/featureFlags/RADAR_ENABLED.ts`，类别为 `policies`，
+`defaultValue: "true"`）。Feed 下载需要单独同意。
 
-- 所有 `/api/radar/*` 端点（包括本地模型状态的读取和写入）
-  都会在接触任何 Radar 模块之前返回 `404`。
-- 仪表板页面（`/dashboard/radar`、`/dashboard/radar/setup`、
-  `/dashboard/radar/combos`、`/dashboard/radar/offers`、`/dashboard/radar/intel`）会渲染
-  `notFound()`。
-- `getRadarCatalog()`（`src/lib/radar/index.ts`）返回未经修改的基线数据——
-  条目数量相同、值相同，并且每个条目都标记为 `origin: "baseline"`——且绝不会
-  读取源缓存。
-- 绝不会发起任何 Radar 网络调用；每个同步模块都会在接触 `fetch` 之前返回
-  `{ status: "disabled" }`。
+**当该标志被明确关闭时：**
 
-这是一个严格的超集门控：启用该标志只会解锁_页面_，不会带来任何
-其他行为。它不会上传数据、不会启动后台同步，也不会更改
-路由或模型选择——请参阅下方单独的选择加入设置。
+- Radar API 的读取和写入会在身份验证前返回 `404`，包括本地模型状态端点。
+- Radar 目录、组合、优惠和 Intel 页面会渲染 `notFound()`。
+  引导式设置在尝试加载提供程序时会显示标志已禁用的消息。
+- `getRadarCatalog()`（`src/lib/radar/index.ts`）返回未经修改的基线 —
+  条目数量相同、值相同，并且每个条目都标记为 `origin: "baseline"` — 且不会读取 feed 缓存。
+- 每个同步模块都会在联系 feed 服务前返回 `{ status: "disabled" }`。
 
 ---
 
-## 数据同步是一个单独的选择加入项——隐私承诺
+## 数据同步是单独的选择加入项——隐私承诺
 
-启用 `RADAR_ENABLED` 只会解锁 UI。同步数据源需要第二个
-独立的选择加入项，该设置存储在 `radar_settings.opt_in` 中（`src/lib/db/radar.ts`，
-迁移文件 `136_radar_cache_settings.sql`）。`syncRadar()` 会在发起任何网络调用之前检查该标志_以及_
-选择加入设置：
+同步选择加入项存储在 `radar_settings.opt_in`（`src/lib/db/radar.ts`、
+迁移文件 `136_radar_cache_settings.sql`）中。`syncRadar()` 在联系订阅源服务前会检查该标志和同意状态：
 
 ```
-标志关闭      → { status: "disabled" }   — 不进行网络调用
-未选择加入    → { status: "opt_out" }    — 不进行网络调用
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-当两者均启用时，同步路径如下：
+在选择加入之前，调度程序保持空闲，目录提供发布基线，订阅源读取器不会提供缓存数据和元数据。
 
-1. 向 `GET <feed base URL>/v1/catalog/latest` 发起请求，并携带 `x-omniroute-radar-schema: 2`，以及可选的
-   `Authorization: Bearer <supporter key>` 请求头（见下文）。如果缺少模式请求头，服务器默认提供单独
-   签名的 v1 过渡制品，因此较旧的已安装客户端仍能
-   接收更新。
-2. 这是一个仅下载的应用流程，但它仍然是 HTTPS 请求。托管
-   基础设施会收到常规连接元数据，例如源 IP。配置支持者
-   密钥后，同步还会在 Bearer 请求头中发送该密钥，以便服务解析
-   权益。在上述证据边界所确定的私有服务器具体修订版本中，
-   数据源请求计量使用密钥哈希、聚合用量以及每日轮换的 IP 截断 HMAC，
-   以供人工滥用审查；这些表不会以原始形式持久化密钥或 IP。
-   基础设施访问日志和加密的投递发件箱属于彼此独立的运营
-   边界。
-3. OmniRoute 绝不会向 Radar 服务发送提示词、响应、对话、提供者凭据、模型流量、
-   运行时间、延迟或本地提供者配置。
-4. 响应会在本地进行验证、校验和缓存（请参阅
-   [安全模型](#security-model)）。Radar 恰好有四条服务端网络路径：
-   用于目录的 `syncRadar()`、用于推荐的 `syncRadarReferrals()`，以及
-   用于支持者专属优惠和 Intel 的 `syncRadarOffers()` / `syncRadarIntel()`。
+当标志和选择加入状态均已启用时，服务器端同步会通过 HTTPS 下载已发布的 Radar 订阅源。目录请求使用 `x-omniroute-radar-schema: 2`。自托管用户可以为省略该架构标头的客户端发布单独签名的 v1 工件。
 
-**支持者密钥**是一个可选的 Bearer 令牌（`radar_settings.supporter_key`），
-数据源服务可据此决定提供哪个层级（请参阅
-[层级](#tiers-community-and-live)）。该密钥：
+订阅源服务可以看到源 IP。如果你授权了 [Star 解锁](#star-unlock)，OmniRoute 仅会将 GitHub 令牌发送给 Radar 以验证 Star。每次同步目录、促销、优惠或 Intel 时，它都会发送存储的通行凭证，其中包含你的 GitHub 用户 ID 和登录名。健康检查和推荐请求不携带通行凭证。
 
-- 使用与提供者凭据相同的 AES-256-GCM `encrypt()`/`decrypt()`
-  辅助函数（`src/lib/db/encryption.ts`）进行**静态加密存储**。
-- 通过 `POST /api/radar/settings`（`{ supporterKey: "omr_" + 40 hex chars }`）进行设置，并且
-  **绝不会原样返回**——响应会返回掩码形式（`omr_****abcd`）。
-- 更改或清除该密钥会以原子方式使目录、推荐、优惠和 Intel 缓存失效。
-  下一次同步/读取会在服务端解析新的权益；保存密钥本身不会
-  发起网络请求，也不会消耗一次性激活密钥。
-- 在同步 GET 请求中作为 Bearer 令牌发送给数据源服务——除此之外，不会有任何与该
-  密钥有关的信息离开客户端。
+Radar 同步绝不会发送提示词、响应、对话、提供者凭据、模型流量、运行时间、延迟或本地提供者配置。OmniRoute 会在缓存其有效负载之前验证每个订阅源响应。请参阅[安全模型](#security-model)。
+
+调度程序大约每天检查一次目录、旧版优惠和 Intel。对于这些订阅源，匹配的版本可以更新 `fetchedAt`，而无需替换缓存的有效负载。推荐和促销的时效窗口为六小时。推荐也可以在读取时刷新。关闭同步会清除已签名的订阅源缓存、Star 通行凭证和 GitHub 令牌。本地模型覆盖设置会保留。
 
 ---
 
-## 选择加入前显示的访问与安全规则
+## 选择加入前显示的访问和安全规则
 
-在执行任一激活操作**之前**，未激活的仪表板会从
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` 渲染这些规则。
-标准访问级别如下：
-
-| 级别           | 资格条件                                                    | 访问权限                           | 重复授予/到期规则                      |
-| -------------- | ----------------------------------------------------------- | ---------------------------------- | -------------------------------------- |
-| 社区           | 任何人；无需密钥                                            | 完整目录延迟约 30 天               | 始终可用；不发放权益                   |
-| Star + 关注    | GitHub OAuth 会同时验证是否已为该仓库加 Star 并关注其所有者 | 实时读取目录一次，之后降为社区级别 | 每次登录仅发放一次；不会重新发放       |
-| 贡献者 Top 10  | 在最新一期完整周排名中位列第 1–10 名                        | 365 天实时访问                     | 按需领取；离开排名不会缩短已授予的期限 |
-| 贡献者 Top 100 | 在该排名中位列第 11–100 名                                  | 90 天实时访问                      | 同样采用按需领取且幂等的规则           |
-| 支持者购买     | 一次性购买 6 个月、1 年或终身方案                           | 实时目录、已签名的实时优惠和 Intel | 不会自动续订                           |
-| 捐赠/手动授予  | 经所有者审核的捐赠，或由所有者明确授予一定天数/终身期限     | 在授予期限内享有相同的实时权益     | 经过审计的幂等授予                     |
-
-已合并的 PR、提交和代码变更行数**仅作为排名输入**。登录时不在 Top 100 内的用户，
-无论 PR 数量多少，都不会获得贡献者权益。有限期购买、捐赠、贡献者期限和手动授予
-均从当前到期时间起累加；终身权益优先。排名变化绝不会追溯撤销或缩短已授予的期限。
-
-托管许可证仅限个人使用，面向用户的规则是同一时间只能有一个处于活动状态的安装。
-此版本**并未**声称存在硬件锁：OSS 同步不会采集硬件指纹，也不会维护加密设备租约。
-在上述已验证的私有服务器修订版中，已实现的强制措施包括权益验证，以及当同一有效
-密钥在 24 小时内从第四个不同 IP 出现时触发人工审核信号。该信号绝不会自动阻止或
-撤销密钥。恢复操作会撤销并替换丢失的密钥，同时保留现有到期时间；它不会重新开始
-已购买或已授予的期限。
-
-实时优惠由人工策划，可能发生变化或过期。选择加入界面还会明确说明隐私边界：
-系统会下载已签名的目录/推荐元数据；有效密钥还会解锁已签名的优惠和 Intel；
-Bearer 密钥及常规连接元数据会发送至托管服务；提示词、响应、对话、提供者凭据、
-模型流量、运行时间、延迟和本地提供者配置均不会发送。
+未激活的控制面板会在选择加入按钮前显示同步访问和隐私规则。有关信息流服务器的访问规则，请参阅 [星标解锁](#star-unlock)。带有结束日期的促销活动会在信息流中记录的时间到期。
 
 ---
 
-## 获取支持者密钥
+## 端到端激活和引导式设置
 
-激活页面（`/dashboard/radar`）提供了两个用于**获取**支持者密钥的跳转流程。
-OSS 仓库本身从不签发密钥、不运行支付代码，并且**从不标明价格**——定价完全由
-目标页面决定并显示，而不是由此仓库决定（规范决策 D14）。
+1. 打开 `/dashboard/radar`，然后选择 **保持目录更新**；或者在 `/dashboard/free-tiers` 上接受
+   实时更新。这两个操作都会通过
+   `POST /api/radar/settings` 和 `{ optIn: true }` 保存同意状态。
+2. 等待页面同步目录，或选择 **立即同步**，然后确认显示的版本和获取时间。经过身份验证的
+   `GET /api/radar/status` 会显示每个信息源的选择加入状态和缓存状态。`POST /api/radar/sync-all` 可刷新所有信息源。
+3. 打开 `/dashboard/radar/setup?provider=<provider>`，并按照提供者的设置指南操作。通过 Providers 仪表板保存连接，返回 Radar，然后选择 **测试连接**。
+4. 兼容的提供者连接处于活动状态后，打开 `/dashboard/radar/combos`。
+   查看建议的系列并创建组合。
+5. 重新加载 Radar 和设置页面，确认选择加入状态、缓存的目录以及提供者连接均已保留。
 
-- **“我是贡献者”**——打开 `RADAR_CONTRIBUTOR_CLAIM_URL`（默认为
-  `https://radar.omniroute.online/auth/github`），这是托管在私有 Radar 服务器上的
-  GitHub OAuth 申领流程。它会检查最近一次完整的每周排名：前 10 名可获得 365 天，
-  第 11–100 名可获得 90 天。对于前 100 名之外的用户，PR 数量不会授予访问权限；该流程
-  会改为检查单独的 star + follow 一次性等级。
-- **“支持项目”**——打开 `RADAR_SUPPORTER_PLANS_URL`（默认为
-  `https://radar.omniroute.online/planos`），这是托管的一次性 6 个月、1 年和
-  终身选项页面。OSS 页面仍然不会显示任何金额。
+## 私有管理后台链接
 
-这两个 URL 均在服务端解析（`src/lib/radar/links.ts`，采用与 `RADAR_FEED_URL`
-相同的环境变量覆盖模式），并通过现有的 `GET /api/radar/settings`
-响应（`contributorClaimUrl`、`supporterPlansUrl`）传递到仪表板——客户端组件
-自身从不读取 `process.env`。
+`RADAR_ADMIN_URL` 可选地在 Costs 侧边栏部分的面向用户的 Radar 项目后立即添加 **Radar 管理后台 ↗**。它特意没有默认值：当该变量未设置或无效时，静态侧边栏、命令面板和侧边栏自定义界面中都不会包含管理后台项目，也不会包含私有 URL。
 
-| 变量                          | 用途                                                                        |
-| ----------------------------- | --------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | 覆盖贡献者申领 URL（默认为 `https://radar.omniroute.online/auth/github`）。 |
-| `RADAR_SUPPORTER_PLANS_URL`   | 覆盖支持者方案 URL（默认为 `https://radar.omniroute.online/planos`）。      |
+该值在服务器端解析，并通过管理身份验证的 `GET /api/settings` 响应，仅发送给已通过身份验证的控制面板会话，或在本地无登录引导期间发送给受信任的回环地址所有者。CLI、内部服务以及使用 manage 作用域 API 密钥进行身份验证的请求不会接收到该值。浏览器会在生成外部链接前再次验证该响应，并以 `noopener noreferrer` 方式打开链接。
 
-### 恢复丢失的支持者密钥
-
-托管服务的恢复入口是 `https://radar.omniroute.online/recover`；方案页面也提供了
-该入口的链接。恢复流程仍然完全位于 OSS 客户端之外，因为本地安装永远不会收到
-购买者/贡献者的电子邮件地址，也无法根据其加密设置重建原始密钥。
-
-1. 提交与密钥关联的电子邮件地址。无论是否存在可恢复的许可证，服务都会返回相同的
-   已受理页面，因此该表单不会暴露账户是否存在。
-2. 如果符合条件，投递工作进程会发送一个短期有效且只能使用一次的链接。打开该链接后，
-   令牌会立即移入一个临时加密的 `HttpOnly`/`Secure` cookie，并重定向到干净的
-   `/recover` URL；页面不包含令牌、电子邮件地址、旧密钥或替换密钥。
-3. 确认吊销。私有服务会在一个事务中吊销之前的密钥、创建具有相同方案/到期时间的
-   替换密钥，并将其加入电子邮件发送队列。替换密钥永远不会返回给浏览器。
-4. 将替换密钥粘贴到 `/dashboard/radar`。旧密钥此时必须降级为 `community`；
-   替换密钥必须产生经过验证的 `live` 同步。再次打开同一个恢复链接时，必须失败并
-   返回通用的无效/已过期响应。
-
-即使某个部署中尚不可用，托管恢复路由和邮件工作进程也可能已存在于代码中。
-在服务器完成部署、投递提供者使用受控收件人完成配置，并且完整的一次性链接经过测试之前，
-不要声称该流程已可用于生产环境。
-
-访客获得密钥（`omr_` + 40 个十六进制字符）后，激活页面
-（`src/app/(dashboard)/dashboard/radar/page.tsx`）会将密钥粘贴输入框作为主要
-路径：粘贴密钥并提交，会在一次调用中发送 `POST /api/radar/settings`
-（`{ optIn: true, supporterKey }`）——粘贴密钥既会设置该密钥，也会选择加入，
-从而解锁页面。客户端首先使用共享的 `isValidSupporterKeyFormat()` 辅助函数
-（`src/lib/radar/supporterKey.ts`）检查格式（`omr_` + 40 个十六进制字符），
-以改善用户体验；无论如何，服务端的 Zod schema 才是权威校验。设置密钥后，
-激活页面会显示掩码形式（来自 `GET /api/radar/settings` 的
-`supporterKeyMasked`），而不是空输入框，并提供“更改密钥”控件以粘贴新密钥——
-原始密钥永远不会再次显示。上面的两个申领/方案按钮仍然是最初用于_获取_密钥的方式；
-此输入框则供已经拥有密钥的运维人员激活密钥。
-
-### 端到端激活和引导式设置
-
-私有订阅源服务与此 OSS 客户端之间有一道刻意保持精简的边界：服务负责签发和验证
-支持者密钥，而本地 OmniRoute 安装负责加密该密钥、在服务端同步已签名的工件，并引导
-提供者设置。辅助验证顺序如下：
-
-1. 从贡献者认领、套餐/结账、恢复流程或经授权的私有服务器运营者处获取新签发或恢复的密钥。请勿将原始密钥粘贴到日志、截图、问题评论或命令行参数中。
-2. 在本地 OmniRoute 安装中启用 `RADAR_ENABLED` 功能标志。这会显示 UI，但在另行保存选择加入设置之前，不会进行网络活动。
-3. 打开 `/dashboard/radar`，粘贴密钥并激活。浏览器会在本地发送一次 `POST /api/radar/settings`，请求内容为 `{ optIn: true, supporterKey }`；密钥会在本地加密，响应仅包含 `omr_****<last4>`。
-4. 让激活屏幕完成目录同步，或选择 **立即同步**。确认页面显示 `live`、源版本和获取时间。对于经过身份验证的本地诊断，`GET /api/radar/status` 会报告选择加入/密钥是否存在以及四种缓存状态，但不会返回密钥。`POST /api/radar/sync-all` 可以显式刷新目录、推荐、优惠和 Intel。
-5. 打开 `/dashboard/radar/setup?provider=<provider>`。访问提供者提供的凭据 URL，选择 **添加 API 密钥**，通过真实的提供者表单保存，返回指南，然后运行 **测试连接**。该指南使用常规的 `/api/providers` 和 `/api/providers/<connection-id>/test` 路由；它不会创建单独的 Radar 凭据。
-6. 在至少两个兼容的提供者连接处于活动状态后，打开 `/dashboard/radar/combos`。查看建议的系列，并通过现有的组合 API 创建组合。优惠和 Intel 仍使用相互独立、仅在线可用的签名缓存，可在其各自专用的 Radar 页面上进行检查。
-7. 重新加载 `/dashboard/radar` 和设置页面。选择加入状态、掩码密钥状态、已验证缓存、已保存的提供者连接和测试操作都必须在重新加载后保留。仅在原始密钥和提供者凭据不再可见后采集证据。
-
-保存密钥本身并不能证明实时权益有效。有效证明需同时具备以下条件：私有服务的 `GET /v1/license/check` 结果、OSS 目录提供的 `live` 层级、已验证的签名缓存，以及真实的提供者连接/测试流程。无效、已过期或已撤销的密钥会安全地将目录降级为 `community`；不得将其报告为实时密钥验证成功。
-
-### 私有管理面板链接
-
-`RADAR_ADMIN_URL` 可选择在 Costs 侧边栏部分面向用户的 Radar 项之后紧接着添加 **Radar 管理 ↗**。它特意没有默认值：当该变量未设置或无效时，静态侧边栏、命令面板和侧边栏自定义屏幕均不会包含管理项或私有 URL。
-
-该值在服务器端解析，并且只会通过需要管理身份验证的 `GET /api/settings` 响应转发给经过身份验证的仪表板会话，或者在本地免登录引导期间转发给受信任的回环所有者。CLI、内部服务以及使用 manage 作用域 API 密钥进行的身份验证均不会收到该值。浏览器会在呈现外部链接之前再次验证响应，并以 `noopener noreferrer` 打开该链接。
-
-请使用不含凭据的 HTTPS 隧道/tailnet URL。仅当纯 HTTP 用于回环 SSH 转发（例如 `http://127.0.0.1:9351`）时才会被接受；其他协议、嵌入式凭据、格式错误的 URL 以及远程 HTTP 目标均会以关闭方式安全失败，并使导航保持不可用状态。
+请使用不包含凭据的 HTTPS 隧道/tailnet URL。仅当其用于回环 SSH 转发（例如 `http://127.0.0.1:9351`）时，才接受普通 HTTP；其他协议、嵌入式凭据、格式错误的 URL 以及远程 HTTP 目标都会安全失败，并使导航保持不可用。
 
 ---
 
 ## 安全模型
 
-### 对精确字节进行 Ed25519 签名
+### Ed25519 精确字节签名
 
-订阅源有效载荷使用 Ed25519 签名。`verifyFeedBytes()`
-（`src/lib/radar/verify.ts`）会对网络传输中收到的**精确响应字节**
-验证签名——在验证之前绝不会重新序列化有效载荷，因此逐字节重新编码无法在不被察觉的情况下
-使签名检查失效或绕过该检查。验证失败（`invalid_signature`）会在有效载荷被
-解析或缓存之前中止同步。
+Feed 有效负载使用 Ed25519 进行签名。 `verifyFeedBytes()` (`src/lib/radar/verify.ts`) 验证签名**确切的响应字节**通过线路—接收到的有效负载在验证之前永远不会重新序列化，因此逐字节重新编码不能默默地使或绕过签名检查。验证失败 (`invalid_signature`) 会在解析或缓存有效负载之前中止同步。
 
-### 固定公钥 + 轮换
+### 固定公钥+轮换
 
-用于验证的公钥固定在 `src/lib/radar/pinnedKeys.ts`
-（`PINNED_FEED_PUBLIC_KEYS`）中。它是一个数组，因此可以在轮换前将新密钥添加到
-数组开头，同时使用旧密钥签名的旧缓存订阅源在重新同步之前仍然有效。
+验证公钥固定在`src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`) 中。今天签名的密钥排在第一位，脱机保留密钥已固定在其后面，因此轮换不会等待客户端释放。提要会验证任何固定密钥何时接受其签名。在轮换时，新的签名密钥移到前面，旧的签名密钥保留下来，直到每个缓存的提要都重新签名。 `RADAR_FEED_PUBKEY`替换整个数组，因此分叉不会继承保留密钥。
 
-### 便于分叉项目使用的环境变量覆盖
+### Fork 友好的环境覆盖
 
-两个环境变量允许分叉项目和自行托管者将客户端指向自己的订阅源，而不是
-默认的 OmniRoute 服务——请参阅下文的
-[如何自行托管订阅源](#how-to-self-host-a-feed)：
+两个环境变量让 fork 和自托管服务将客户端指向自己的 feed，而不是默认的OmniRoute服务—请参阅下面的[如何自托管 feed](#how-to-self-host-a-feed) ：
 
-| 变量                | 用途                                                                   |
-| ------------------- | ---------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | 覆盖订阅源基础 URL（默认为 `https://radar.omniroute.online`）。        |
-| `RADAR_FEED_PUBKEY` | 覆盖固定公钥（base64-DER SPKI 或 PEM），并使用此单一密钥替换内置数组。 |
+| 瓦尔                | 目的                                                               |
+| ------------------- | ------------------------------------------------------------------ |
+| `RADAR_FEED_URL`    | 覆盖 feed 基础URL （默认`https://radar.omniroute.online`）。       |
+| `RADAR_FEED_PUBKEY` | 覆盖固定的公钥（base64-DER SPKI或PEM），用此单个密钥替换内置数组。 |
 
-### 版本下限
+### 版底
 
-如果下载的订阅源 `version` 并不严格高于当前缓存的版本，`syncRadar()` 会拒绝该订阅源
-（`compareVersions()`，使用点分隔的 `YYYY.MM.DD.n` 比较）——
-`{ status: "stale" }`。这可防止已遭入侵或配置错误的订阅源端点
-将客户端回滚到使用不同签名的较旧有效载荷。
+`syncRadar()`将下载目录的签名`version`与缓存版本进行比较。 `compareVersions()`一次读取`YYYY.MM.DD.n`一个数字分量。更高版本取代了缓存。旧版本或同等版本返回`{ status: "stale" }`并保留缓存的有效负载。这可以防止受损或配置错误的提要端点将客户端回滚到较旧的有效负载。具有相同层级的同等版本仍会更新`fetchedAt`。
 
-### 两个日期，以及为何二者都要保留
+两种兼容情况替换底层或底层的缓存：
 
-缓存的订阅源包含两个不同的日期，而保留二者正是为了避免将其混淆：
+- 用作`community`的目录会替换缓存的`live`目录，即使其版本较旧。
+- 架构 v2 目录将替换具有相同版本和服务层的缓存架构 v1 目录。
 
-| 字段          | 来源               | 回答的问题                     |
-| ------------- | ------------------ | ------------------------------ |
-| `generatedAt` | 已签名的订阅源正文 | **数据**有多久了               |
-| `fetchedAt`   | 当前安装实例的时钟 | 当前安装实例何时**下载**了数据 |
+### 两个日期，以及为什么保留这两个日期
 
-几分钟前获取的订阅源可能包含数周前的数据，因此仅凭 `fetchedAt` 无法
-让运维人员判断叠加数据是否比其所基于的基线数据更新。两者都会
-持久化到 `radar_feed_cache` 中，由 `getRadarCatalog().meta` 返回，并由
-`GET /api/radar/status` 分别报告。在 `generated_at` 列存在之前
-（迁移 163）缓存的行读取时会返回 `null`——未知值保持未知，而不会
-借用获取时间。自迁移 142 起，`radar_referrals_cache` 一直保留其自己的
-`generated_at`。
+缓存的提要带有两个不同的日期，混淆它们是保留两者的全部目的：
 
-上述版本下限比较的是 `version`，而不是任何一个日期。
+| 场地          | 来自           | 答案                     |
+| ------------- | -------------- | ------------------------ |
+| `generatedAt` | 签名的提要正文 | 几岁了**数据**是         |
+| `fetchedAt`   | 此安装的时钟   | 此安装上次确认缓存的时间 |
 
-仍有两个有意保留的缺口：仪表板仍然只显示 `Last fetched`，因此若要在那里查看
-构建日期，需要新增一个标签（及其 41 个本地化条目）；此外，优惠和情报
-缓存完全不保留构建日期，尽管其订阅源模式包含该日期——因此 `GET
-/api/radar/status` 会省略这两者的该字段，而不是报告一个会被理解为“未知”的 `null`。
+几分钟前获取的提要可以携带几周前的数据，因此`fetchedAt`无法单独告诉操作员覆盖层是否比其所在的基线更新。两者都保存在`radar_feed_cache`中，由`getRadarCatalog().meta`返回，并由`GET /api/radar/status`单独报告。在`generated_at`列存在之前缓存的行（迁移 163）会读回，因为`null` —未知保持未知，而不是借用获取时间。 `radar_referrals_cache`自迁移 142 以来一直保留自己的`generated_at` 。
+
+上面的版本比较的是`version`，而不是任何一个日期。
+
+仪表板显示`Last fetched`。 Offers 和 Intel 缓存仅存储`fetchedAt`，因此它们在`GET /api/radar/status`中的条目省略了`generatedAt`。
 
 ### 模式验证
 
-下载的字节会在签名验证**之后**被解析，并根据 `RadarFeedSchema`
-（`src/lib/radar/feedSchema.ts`，一个 Zod 模式）进行验证。模式不匹配会返回
-`{ status: "invalid_schema" }`，且缓存保持不变。每次读取时还会再次对
-缓存的有效载荷进行防御性验证（`getRadarCatalog()`）——损坏或手动编辑过的缓存行
-会回退到基线，而不会被提供给客户端。
+下载的字节根据`RadarFeedSchema` （`src/lib/radar/feedSchema.ts`， Zod模式）进行解析和验证**后**签名验证。模式不匹配返回`{ status: "invalid_schema" }`并且缓存保持不变。每次读取 (`getRadarCatalog()`) —时，缓存的有效负载都会再次进行防御性重新验证，损坏或手动编辑的缓存行会回退到基线而不是被提供服务。
 
-### 响应大小上限（10 MB）
+### 响应大小上限 (10 MB)
 
-`syncRadar()` 对订阅源响应正文强制实施 **10 MB 硬性上限**——已签名的
-订阅源只是一个 KB 级 JSON 文档，因此任何超过此大小的内容都表明
-`RADAR_FEED_URL` 配置错误或具有恶意（或上游正在提供垃圾数据），而非合法目录。
-该限制分两层实施：
+`syncRadar()`强制执行**10 MB硬顶**在 feed 响应主体—上，签名的 feed 是一个 KB 级的JSON文档，因此超过此范围的任何内容都指向配置错误或恶意的`RADAR_FEED_URL` （或上游服务垃圾），而不是合法的目录。执法分为两层：
 
-1. `Content-Length` 预检会在标头声明的值已超过上限时完全跳过正文读取。
-2. 读取正文时进行的累计总量检查，即使在缺少 `Content-Length` 或其值低于
-   实际大小时，也会强制执行该上限——绝不会仅凭该标头决定。拼接累积的数据块会保留
-   后续 Ed25519 签名检查所需的精确字节。
+1. 当标头已经声明超过上限的值时， `Content-Length`预检检查会完全跳过读取正文。
+2. 即使`Content-Length`不存在或低估了—实际大小，读取正文时的运行总计检查也会强制执行上限，而头本身永远不会受到信任。连接累积的块可以保留之后 Ed25519 签名检查所需的确切字节。
 
-超过上限会返回 `{ status: "too_large" }`，并保持缓存不变，
-遵循与其他所有同步失败相同的非破坏性模式
-（`invalid_signature`、`invalid_schema`、`stale`）。
+超过上限将返回`{ status: "too_large" }`并保持缓存不变，遵循与其他所有同步失败（`invalid_signature`、 `invalid_schema`、 `stale`）相同的非破坏性模式。
 
 ---
 
-## 层级：`community` 和 `live`
+## 托管和饲料合同
 
-订阅源架构包含一个 `tier: "community" | "live"` 字段，该字段由订阅源服务根据请求（支持者密钥是否存在以及是否有效）在**服务端**
-决定——客户端从不自行决定其层级。
+官方 Radar 主机是一个静态站点。它发布签名的JSON文件，并且不会根据每个请求决定其内容。 OmniRoute在解析或缓存提要之前，会根据确切的响应字节验证 Ed25519 签名。请参阅[安全模型](#security-model)。
 
-- **`community`** — 免费目录，其数据相比最新数据大约延迟 30 天。未经身份验证或密钥无效的请求会收到此目录。
-- **`live`** — 最新目录，提供给携带有效支持者密钥的请求。
+Feed 主机会回答这些请求。只需要目录。
 
-**无效或过期的支持者密钥会降级为 `community`——绝不会产生错误。**
-同步路径仅区分签名/架构/版本失败（均可恢复，且不会对缓存状态造成致命影响）与成功的 `{ status:
-"updated", version, tier }`。客户端不需要处理任何层级特定的错误路径。
+| 要求                        | OmniRoute读什么                        |
+| --------------------------- | -------------------------------------- |
+| `GET /v1/catalog/latest`    | 签署的自由模型目录。                   |
+| `GET /v1/referrals/latest`  | 签名的推荐链接源。                     |
+| `GET /v1/promotions/latest` | 已签署的促销信息。                     |
+| `GET /v1/offers/latest`     | 已签名的遗产提供提要。                 |
+| `GET /v1/intel/latest`      | 已签名的英特尔源。                     |
+| `GET /health`               | `starGate`中的星门状态。此回复未签名。 |
 
-### 提供的层级来自响应标头，而非已签名的正文
+该合约使用三个标头。
 
-已签名订阅源**正文**中的 `tier` 字段始终为 `"live"`——订阅源服务会为每个版本发布
-**两个已签名构件**：live 包含当前活动，而 community 会省略它们。每个构件都针对自身的精确字节进行签名。正文仍然
-不作为权益判定依据；为请求实际选择的层级通过 **`x-omniroute-feed-tier` 响应标头**传递，该层级由服务端根据请求中的
-`Authorization` 密钥决定。
+| 标头                         | 方向     | 合同                                                                 |
+| ---------------------------- | -------- | -------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | 回复     | 每个签名的 feed 上的确切正文字节的 Base64 Ed25519 签名。             |
+| `x-omniroute-feed-tier`      | 回复     | 兼容性标签。请参阅[层级](#tiers-community-and-live)。                |
+| `x-omniroute-radar-schema`   | 索取目录 | OmniRoute发送`2`。无论有或没有，官方主机都会提供相同的架构 v2 文件。 |
 
-`syncRadar()`（`src/lib/radar/sync.ts::parseServedTierHeader()`）是解析客户端应信任层级的唯一位置：
+### 版本和发布节奏
 
-1. 使用 `RadarTierSchema`（Zod）解析 `x-omniroute-feed-tier`——如果标头缺失，或
-   值不完全等于 `"community"` 或 `"live"`，则视为**不存在**
-   （绝不会按原样信任并写入缓存/UI；这也涵盖早于该标头出现的旧版订阅源
-   服务器）。
-2. 仅当步骤 1 未得到结果时，才回退到已签名正文中的 `tier` 字段（始终为 `"live"`）。
-3. 解析后的层级会被缓存，并作为 `{ status: "updated",
-version, tier }` 返回——仪表板显示的是此值，而绝不是原始正文
-   字段。
+官方出版商根据UTC的出版分钟得出目录`version` 。格式为`YYYY.MM.DD.n`，其中`n`是 100 加上自午夜UTC以来经过的分钟数。稍后的一分钟会给出更高的版本，因此即使目录数据没有更改，每个出版物也会通过[版本下限](#version-floor)。官方主办方每天至少发布一次。
+
+选择加入后， OmniRoute每小时检查其缓存的寿命。 24 小时后，它会再次下载目录、旧优惠和英特尔。推荐和促销有六个小时的窗口。
+
+### 添加剂目录字段
+
+`totals.rowSum`、 `totals.socialGatedTokensPerMonth`和`priceReference`是目录中的可选添加项。如果其中之一未通过验证，客户端会将其视为不存在并仍接受提要。 `priceReference`是一个具有两个正数`yearlyUsd`和`lifetimeUsd`以及`YYYY-MM-DD`格式的`checkedAt`日期的对象。
+
+### 有门的行
+
+官方发布者给出了一个目录行，其中列出了`rate_only`的`gates`和`budget.kind` ，其中没有每月分配。当门控配额已知时，该行在`gatedTokensPerMonth`中单独携带它，并带有可选的`gatedPoolId`。 OmniRoute仅当该行具有`new-accounts-only`以外的门时才使用该数量。
+
+---
+
+## 等级： `community`和`live`
+
+静态主机为每个提要发布一个签名文件。每个可以获取提要的客户端都会收到相同的内容。该层是兼容性标签。主机发送包含目录和推荐的`community` ，以及包含促销、旧优惠和 Intel 的`live` 。目录架构仍然接受这两个值。
+
+当星型强制执行处于活动状态时，对星型门控源的请求需要有效的通行证。如果服务因缺少有效通行证而拒绝请求，sync 可以返回`star_required`并保留现有缓存。
+
+### OmniRoute如何读取服务层
+
+服务层来自`x-omniroute-feed-tier`响应标头。在官方主机上，签名的目录主体为`live` ，标头为`community`。 OmniRoute信任标头。
+
+对于目录和引用， `parseServedTierHeader()`接受`community`或`live`。如果标头丢失或无效，目录读取器将使用签名正文的`tier`字段，引用读取器将使用`community`。 OmniRoute缓存解析的值并将其显示在仪表板中。
+
+促销要求标头中包含`live` ，并为任何其他值返回`wrong_tier` 。传统报价和英特尔不读取标头。一旦他们接受签名的 feed，他们就会存储`live` 。
+
+---
+
+## 星解锁
+
+feed 的`GET /health`报告`starGate`和`mode` （`off`或`enforce`）和`enforceAfter` （时间戳或`null`）。仅当 feed 服务器将`mode`设置为`enforce`并且已达到任何`enforceAfter`时间戳时，访问才会更改。将`enforceAfter`设置为`null`后，立即开始执行。
+
+一旦强制执行开始，实时目录更新、促销、优惠和英特尔都需要在[OmniRoute GitHub存储库](https://github.com/cheaper-inference/OmniRoute)上加星。公共页面、目录总数和方法、推荐和饲料健康是开放的，没有星级。发布目录也仍然可用。路由、 `/v1/models`和`auto`使用发布目录。
+
+### 授权并验证
+
+1. 选择**使用GitHub解锁**当解锁卡出现时，在雷达或免费套餐仪表板上。在终端中，运行`omniroute radar star`。
+2. 在[github.com/login/device](https://github.com/login/device)输入显示的代码并对设备进行授权。 GitHub设备流不请求OAuth范围。
+3. OmniRoute将令牌发送到 Radar feed 服务器。雷达检查您的星星并返回签名的通行证。检查成功并启用同步后，仪表板会重试同步。如果雷达找不到星星，请为存储库加注星标并选择**再次检查**或者使用`--recheck`来重用存储的令牌。
+
+OmniRoute调用`POST https://github.com/login/device/code`请求代码，并调用`POST https://github.com/login/oauth/access_token`轮询令牌。 Radar 在其源服务器上处理存储库星级检查。在同步期间， OmniRoute会尝试在即将到期或 feed 报告已过期后续订通行证。
+
+### 储存和清除
+
+OmniRoute将通行证、 GitHub令牌、登录名和通行证过期时间存储在本地SQLite `radar_settings`表中。配置`STORAGE_ENCRYPTION_KEY`时，它会对静态的通行证和令牌进行加密。如果没有该密钥，它会将它们存储为明文。源服务器不会保留令牌或通行证。
+
+要删除授权，请运行`omniroute radar star --forget`，或将经过身份验证的`DELETE /api/radar/star`发送到仪表板。两者都会清除存储的通行证和令牌，以及登录和通行证过期。关闭雷达同步也会清除它们。
+
+### CLI选项
+
+| 选项        | 行为                                        |
+| ----------- | ------------------------------------------- |
+| `--status`  | 显示当前解锁状态。                          |
+| `--forget`  | 清除本地授权。                              |
+| `--recheck` | 使用存储的令牌再次验证星号。                |
+| `--json`    | 将结果写为JSON。将设备提示符发送到 stderr。 |
+
+每次调用使用`--status`、 `--forget`或`--recheck`之一。 `--json`可以与其中任何一个组合。
+
+### 本地仪表板路线
+
+这些路由需要身份验证和启用的`RADAR_ENABLED`标志。
+
+| 方法     | 路线                      | 行为                       |
+| -------- | ------------------------- | -------------------------- |
+| `POST`   | `/api/radar/star/start`   | 启动设备授权并返回用户码。 |
+| `POST`   | `/api/radar/star/poll`    | 轮询授权并验证星星。       |
+| `POST`   | `/api/radar/star/recheck` | 使用保存的令牌验证星星。   |
+| `DELETE` | `/api/radar/star`         | 清除已保存的授权。         |
 
 ---
 
 ## 读取时覆盖合并规则
 
-`applyFeed()`（`src/lib/radar/applyFeed.ts`）在 `getRadarCatalog()` 内部**读取时**将缓存的订阅源合并到
-静态基线上。基线数组
-（`FREE_MODEL_BUDGETS`）绝不会被修改——每次调用都会重新计算一个 `MergedEntry[]`。
+`applyFeed()`（`src/lib/radar/applyFeed.ts`）会在**读取时**，于
+`getRadarCatalog()` 内将缓存的 feed 合并到静态基线**之上**。基线数组
+（`FREE_MODEL_BUDGETS`）永远不会被修改——每次调用都会重新计算一个 `MergedEntry[]`。
 
-四条规则，按优先级排序：
+四条规则按优先级顺序排列：
 
-1. **订阅源绝不会覆盖本地覆盖项。** 按字段处理：如果运营者已经
-   自定义某个条目中的字段（`localOverrides` 映射，以 `provider:modelId` 为键），
-   则跳过订阅源中该特定字段的值——以运营者的值为准。
-2. **`enabled: false` 会禁用条目，并记录来源。** 如果订阅源条目关闭了
-   某个条目，则在合并结果上设置 `enabled: false` 和 `disabledBy: "radar"`，
-   以便 UI 解释条目从可用变为禁用的_原因_。
-3. **订阅源中不存在的用户添加条目会原样保留。** 仅存在于基线中（或在本地添加）且没有对应订阅源
-   条目的条目会保持不变。
-4. **已设墓碑的条目绝不会复活。** 如果运营者明确删除了某个
-   条目（`tombstones` 集合），则即使订阅源在后续版本中重新添加该 `provider:modelId`，
-   也不会将其恢复。
+1. **Feed 永远不会覆盖本地覆盖项。** 按字段处理：如果操作员自定义了某个条目的字段（`localOverrides` map，以 `provider:modelId` 为键），则会跳过 feed 对该特定字段提供的值——以操作员的值为准。
+2. **`enabled: false` 会禁用条目，并保留来源信息。** 将条目关闭的 feed 条目会在合并结果中设置 `enabled: false` 和 `disabledBy: "radar"`，这样 UI 就能解释某个条目为何从可用变为禁用。
+3. **Feed 中不存在的用户添加条目仍会保留。** 仅存在于基线中（或由本地添加）且没有对应 feed 条目的条目会原样通过。
+4. **已 tombstone 的条目永远不会被重新恢复。** 如果操作员明确删除了某个条目（`tombstones` set），则后续版本中的 feed 即使重新添加该 `provider:modelId`，也不会将其恢复。
 
-可编辑字段和墓碑会持久化到
-`radar_local_model_state`（迁移 `153_radar_local_model_state.sql`）中。公共数据库
-适配器（`src/lib/db/radar.ts`）会将这些行转换为 `applyFeed()` 使用的 `localOverrides` 映射和
-`tombstones` 集合；生产环境中的 `getRadarCatalog()` 会在功能标志、缓存和架构门控检查通过后加载该状态。
-只有 `displayName` 和 `enabled` 可由运营者编辑。提供者/模型标识、订阅源来源、配额、能力、服务条款
-和设置数据无法通过此界面写入。
+可编辑字段和 tombstone 持久化在
+`radar_local_model_state` 中（迁移 `153_radar_local_model_state.sql`）。公共 DB
+适配器（`src/lib/db/radar.ts`）会将这些行转换为 `localOverrides` map 和
+`tombstones` set，供 `applyFeed()` 使用；生产环境中的 `getRadarCatalog()` 会在 flag、缓存和 schema
+门禁通过后加载该状态。只有 `displayName` 和 `enabled` 可由操作员编辑。Provider/model
+身份、feed 来源信息、配额、能力、ToS 以及设置数据无法通过此接口写入。
 
-仪表板提供四种本地操作：
+仪表板提供四个本地操作：
 
-- **编辑**会更改本地显示名称和启用状态。
-- **重置本地更改**会清除两个可编辑字段，但不会更改墓碑。
-- **隐藏**会创建墓碑，使后续订阅源更新无法重新创建该行。
-- **恢复**会移除墓碑；任何单独保存的覆盖项仍然有效。
+- **Edit** 会更改本地显示名称和启用状态。
+- **Reset local changes** 会清除两个可编辑字段，但不会更改 tombstone。
+- **Hide** 会创建 tombstone，因此后续 feed 更新无法重新创建该行。
+- **Restore** 会移除 tombstone；任何单独保存的覆盖项仍然有效。
 
-订阅源中的 `enabled: false` 仍然是安全例外：它优先于过时的本地
-`enabled: true`，使合并后的条目保持禁用，并记录 `disabledBy: "radar"`。
+Feed 的 `enabled: false` 仍是安全例外：它优先于过时的本地
+`enabled: true`，会使合并后的条目保持禁用，并记录 `disabledBy: "radar"`。
 
-目录发布使用 `schemaVersion: 2`。`contextWindow` 以及 `tools`、`vision` 和
-`thinking` 均各自独立为 `number | null` / `boolean | null`：`null` 表示未知，而
-`false` 表示经 D16 确认的官方提供者来源明确指出该能力不存在。
-OmniRoute 内部注册表/模型规范标志绝不会被直接提升为订阅源事实。客户端
-仍接受 v1 快照；由于旧版构建器使用 `false` 作为缺失占位符，因此 v1 `false` 会被
-规范化为未知，而 v1 `true` 仍被视为事实。未知的架构版本会以封闭方式失败，并且
-最后一个有效缓存仍然可用。每个具有非 null 上下文/能力值的 v2 模型都必须携带
-无需凭据的 HTTPS `metadataEvidenceUrls[]`；否则架构验证会失败，且缓存不会被
-替换。目录表格会将全部三种状态呈现为 `✓`、`✕` 和 `?`。
+Catalog 发布使用 `schemaVersion: 2`。`contextWindow` 以及 `tools`、`vision` 和
+`thinking` 中的每一项都独立使用 `number | null` / `boolean | null`：`null` 表示未知，而
+`false` 表示经 D16 确认的官方 provider 来源明确说明该能力不存在。
+内部 OmniRoute registry/model-spec flag 永远不会直接提升为 feed 事实。客户端
+仍接受 v1 快照；由于旧版 builder 使用 `false` 作为不存在的占位值，因此 v1 的 `false` 会被
+规范化为未知，而 v1 的 `true` 仍保留为事实。未知 schema 版本会安全失败，最后一个有效缓存仍然可用。
+每个 context/capability 非 null 的 v2 model 都必须携带不需要凭据的 HTTPS
+`metadataEvidenceUrls[]`；否则 schema 验证失败，缓存不会被替换。Catalog 表格会将这三种状态分别
+显示为 `✓`、`✕` 和 `?`。
 
 ### 引导式组合和 MCP 访问
 
-已确认的 `familyId` 值会在读取时覆盖后保留下来，并驱动纯函数
-`buildRadarComboSuggestions()` 模块（`src/lib/radar/comboSuggestions.ts`）。仅当至少两个不同的提供者
-具有活跃连接并提供完全匹配的精选模型 ID 时，才会建议该系列。禁用的模型、不活跃的提供者、缺失的模型 ID、仅有单个提供者的系列，以及有歧义的
-别名/前缀匹配都会以封闭方式失败。建议使用现有的 `priority` 策略，优先排列
-每月周期性预算最大的项；UI 仅通过 `POST /api/combos` 创建这些组合。
+已确认的 `familyId` 值会在读取时覆盖后保留，并驱动纯函数
+`buildRadarComboSuggestions()` 模块（`src/lib/radar/comboSuggestions.ts`）。只有至少两个不同的 provider
+拥有活动连接并提供完全匹配的精选 model ID 时，才会建议某个 family。禁用的 model、非活动 provider、
+缺失的 model ID、只有单个成员的 family，以及含义不明确的别名/前缀匹配都会安全失败。建议使用现有的
+`priority` 策略，优先排列每月重复预算最高的项；UI 仅通过 `POST /api/combos` 创建组合。
 
-引导式 UI 位于 `/dashboard/radar/combos`。它仅从本地
-`GET /api/radar/catalog` 和 `GET /api/combos/builder/options` 端点读取数据。它绝不会触发 Radar 同步、
-读取提供者凭据或直接写入组合数据库。
+引导式 UI 位于 `/dashboard/radar/combos`。它仅读取本地的
+`GET /api/radar/catalog` 和 `GET /api/combos/builder/options` endpoint。它不会触发 Radar 同步、
+读取 provider 凭据，也不会直接写入 combo 数据库。
 
-MCP 客户端可以通过 `omniroute_radar_catalog`（`read:radar`）读取相同的本地投影。
-可选的 `provider`、`familyId` 和 `enabledOnly` 筛选器会在一次本地
-`GET /api/radar/catalog` 读取后进行求值。其封闭输出包括目录元数据以及提供者/模型、
-显示名称、`familyId`、配额、功能、启用状态、来源和 `disabledBy`；设置 URL、
-步骤、连接、电子邮件地址、密钥和推荐数据绝不会被返回。此工具为
-只读工具，绝不会调用 `/api/radar/sync`。
+MCP 客户端可以通过 `omniroute_radar_catalog`（`read:radar`）读取相同的本地投影。可选的
+`provider`、`familyId` 和 `enabledOnly` 过滤器会在一次本地
+`GET /api/radar/catalog` 读取之后执行。其封闭式输出包括 catalog 元数据以及 provider/model、
+显示名称、`familyId`、配额、能力、启用状态、来源和 `disabledBy`；设置 URL、步骤、连接、
+电子邮件地址、密钥和推荐数据永远不会返回。此工具为只读工具，永远不会调用 `/api/radar/sync`。
+当缓存的 feed 早于已安装的 catalog 时，`meta.olderThanRelease` 为 `true`，并且
+该工具会返回已应用本地覆盖项和 tombstone 的已安装 catalog 中的 model。
 
 ### 来源标记
 
-每个合并后的条目都带有一个 `origin` 字段，UI 会将其呈现为徽章：
+每个合并后的条目都带有一个 `origin` 字段，UI 会将其显示为徽章：
 
-- `"baseline"` — 与静态发布目录相比未经修改。
-- `"radar"` — 一个或多个字段已由数据源刷新。
-- `"local"` — 操作员对此条目至少设置了一项本地覆盖（根据规则 1，无论数据源提供什么内容，本地
-  覆盖始终优先于数据源）。
-
----
-
-## 本地接口——绝不作为源代理
-
-以下本地 Radar 路由系列为 `src/app/api/radar/` 下的 UI 提供支持：
-
-| 路由                           | 方法   | 用途                                                                                                |
-| ------------------------------ | ------ | --------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | 从本地缓存返回合并后的目录（`getRadarCatalog()`）。                                                 |
-| `/api/radar/sync`              | POST   | 在服务端触发 `syncRadar()`；返回生成的状态。                                                        |
-| `/api/radar/settings`          | GET    | 返回 `{ optIn, hasSupporterKey, supporterKeyMasked }`——绝不返回原始密钥。                           |
-| `/api/radar/settings`          | POST   | 设置选择加入状态和/或（已加密的）支持者密钥。                                                       |
-| `/api/radar/referrals`         | GET    | 从本地缓存返回 `{ fixed, campaigns, tier }`——请参阅下文的[推荐链接](#referral-links-free-credits)。 |
-| `/api/radar/offers`            | GET    | 从经过验证的本地实时缓存返回有效优惠；绝不返回支持者密钥。                                          |
-| `/api/radar/offers/sync`       | POST   | 触发仅在服务端运行且仅使用实时密钥的 `syncRadarOffers()` 流水线。                                   |
-| `/api/radar/intel`             | GET    | 返回经过验证的本地实时 Intel 以及一个支持者识别布尔值；绝不返回身份信息或密钥。                     |
-| `/api/radar/intel/sync`        | POST   | 触发仅在服务端运行且仅使用实时密钥的 `syncRadarIntel()` 流水线。                                    |
-| `/api/radar/status`            | GET    | 返回目录、推荐、优惠和 Intel 的只读本地设置/缓存状态，不包含机密信息。                              |
-| `/api/radar/sync-all`          | POST   | 运行全部四个服务端同步模块，并分别返回每个源的状态。                                                |
-| `/api/radar/local-model-state` | GET    | 列出持久化的覆盖项和逻辑删除标记，供编辑/恢复控件使用。                                             |
-| `/api/radar/local-model-state` | PATCH  | 设置或清除经过验证的 `displayName`/`enabled` 覆盖字段。                                             |
-| `/api/radar/local-model-state` | PUT    | 使用 `{ provider, modelId, tombstoned }` 创建或移除逻辑删除标记。                                   |
-| `/api/radar/local-model-state` | DELETE | 清除可编辑的覆盖字段，同时保留所有逻辑删除标记。                                                    |
-
-**硬性规则：这些路由绝不代理源服务。** 浏览器始终只与本地 OmniRoute 服务器
-通信。会访问 Radar 服务的四个模块分别是
-`src/lib/radar/sync.ts`（目录）、`src/lib/radar/referralsSync.ts`（推荐）、
-`src/lib/radar/offersSync.ts`（优惠）以及 `src/lib/radar/intelSync.ts`（Intel）；
-它们全都在服务端运行，绝不在客户端运行。这样可以确保源 URL 和任何支持者密钥
-完全不会出现在面向客户端的网络流量中。
-
-当 `RADAR_ENABLED` 关闭时，所有 Radar 端点都会返回 `404`（请参阅上文的
-[标志](#flag-radar_enabled-default-off)），并按照仓库级错误清理规则
-（`docs/security/ERROR_SANITIZATION.md`），通过
-`buildErrorBody()`/`sanitizeErrorMessage()` 处理路由错误响应。
-
-### 身份验证
-
-所有 Radar 端点都需要通过 `isAuthenticated()`
-（`src/shared/utils/apiAuth.ts`）进行身份验证——即使用仪表板会话 Cookie 或具有管理范围的
-API 密钥，与保护其余 `/api/settings/*` 端点的访问门控相同。标志关闭时的
-`404` 检查始终在身份验证检查**之前**运行，因此，`RADAR_ENABLED`
-关闭的安装实例会保持字节级一致（不会仅为确认该接口不存在而弹出身份验证提示）；
-标志开启后，未经身份验证的请求会在任何数据库读取或写入之前收到 `401`。
-无论身份验证状态如何，`GET /api/radar/settings` 都绝不会返回原始支持者密钥——
-只会返回掩码形式以及一个 `hasSupporterKey` 布尔值。
+- `"baseline"` — 未经修改，来自静态 release catalog。
+- `"radar"` — 一个或多个字段已由 feed 刷新。
+- `"local"` — 操作员至少对该条目设置了一个本地覆盖项（根据规则 1，本地
+  覆盖项始终优先于 feed，无论 feed 提供什么值）。
 
 ---
 
-## 支持者优惠
+## 本地表面—从来都不是 feed 代理
 
-优惠使用其自身的签名制品 `GET /v1/offers/latest`，绝不与目录或推荐缓存共享。服务器端点要求有效且处于生效状态的支持者 Bearer 密钥；不提供社区版回退机制。因此，当功能标志关闭、运营者尚未选择加入或未配置支持者密钥时，`syncRadarOffers()` 会在发起网络请求前停止。
+下面的本地 Radar 路线系列支持`src/app/api/radar/`下的UI ：
 
-成功执行 GET 后，客户端会验证针对原始响应字节的 Ed25519 签名、校验 `RadarOffersFeedSchema`、要求签名正文和 `x-omniroute-feed-tier` 标头均声明为 `live`、强制要求点分版本严格更新，并且仅在完成这些检查后才以原子方式替换 `radar_offers_cache`（迁移 `144_radar_offers_cache.sql`）。此处同样适用其他信息源所采用的 10 MB 标头加数据流上限。签名、架构、层级、重放、大小、HTTP 和网络方面的任何失败都不会影响上次验证通过的缓存。
+| 路线                                  | 方法   | 目的                                                                                               |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | 从本地缓存返回合并目录 (`getRadarCatalog()`)。                                                     |
+| `/api/radar/sync`                     | POST   | 触发`syncRadar()`服务器端；返回结果状态。                                                          |
+| `/api/radar/settings`                 | GET    | 返回`{ optIn }`。                                                                                  |
+| `/api/radar/settings`                 | POST   | 设置`{ optIn: boolean }`的选择加入。                                                               |
+| `/api/radar/referrals`                | GET    | 从本地缓存返回`{ fixed, campaigns, tier }` —请参阅下面的[推荐链接](#referral-links-free-credits)。 |
+| `/api/radar/promotions`               | GET    | 从本地促销缓存返回`{ promotions, meta }` 。                                                        |
+| `/api/radar/promotions/sync`          | POST   | 选择加入后在服务器端运行`syncRadarPromotions()` 。                                                 |
+| `/api/radar/promotions/{id}/feedback` | POST   | 选择加入雷达同步时提交匿名`works`或`ended`投票。                                                   |
+| `/api/radar/offers`                   | GET    | 从旧优惠缓存中返回活动条目。                                                                       |
+| `/api/radar/offers/sync`              | POST   | 选择加入后在服务器端运行`syncRadarOffers()` 。                                                     |
+| `/api/radar/intel`                    | GET    | 返回经过验证的本地 Intel 及其缓存元数据。                                                          |
+| `/api/radar/intel/sync`               | POST   | 选择加入时触发`syncRadarIntel()`服务器端。                                                         |
+| `/api/radar/status`                   | GET    | 返回目录、推荐、优惠和 Intel 的只读本地settings/cache状态，无秘密。                                |
+| `/api/radar/sync-all`                 | POST   | 运行目录、推荐、旧优惠、促销和英特尔的服务器端同步。返回每个 feed 的状态。                         |
+| `/api/radar/local-model-state`        | GET    | 列出edit/restore控件的持久覆盖和逻辑删除。                                                         |
+| `/api/radar/local-model-state`        | PATCH  | 设置或清除已验证的`displayName`/`enabled`覆盖字段。                                                |
+| `/api/radar/local-model-state`        | PUT    | 使用`{ provider, modelId, tombstoned }`创建或删除墓碑。                                            |
+| `/api/radar/local-model-state`        | DELETE | 清除可编辑覆盖字段，同时保留任何逻辑删除。                                                         |
 
-闭源优惠结构支持三种可比较的权益类型：以基点表示的百分比、以最小货币单位表示的抵扣金，或试用天数。合作伙伴优惠必须包含同类型的公开基准，并且其权益必须严格高于该基准；官方优惠不设合作伙伴基准。URL 必须使用 HTTPS 且不得包含凭据。`getRadarOffers()` 会进行防御性处理，在每次本地读取时重新校验缓存的有效载荷并过滤已过期条目；`/dashboard/radar/offers` 会在渲染前再次过滤过期条目，优先使用葡萄牙语文本，在不可用时回退到英语，并明确标记合作伙伴优惠。
+浏览器与本地OmniRoute服务器通信。源下载在`src/lib/radar/sync.ts`、 `referralsSync.ts`、 `offersSync.ts`、 `promotionsSync.ts`和`intelSync.ts`中在服务器端运行。
 
-浏览器仅调用本地路由：先读取经过掩码处理的设置快照，再请求 `POST /api/radar/offers/sync` 以在服务器端刷新，然后读取 `GET /api/radar/offers`。如果没有密钥，则显示现有的贡献者/支持链接，而不会尝试请求信息源。外部优惠链接将在新标签页中打开，并使用 `noopener noreferrer`。此版本不提供 `radar_offers` MCP 工具。
+当`RADAR_ENABLED`关闭时，所有 Radar 端点都会返回`404` （请参阅上面的[标志](#flag-radar_enabled-default-off)），并根据存储库范围的错误清理规则 (`docs/security/ERROR_SANITIZATION.md`) 通过`buildErrorBody()`/`sanitizeErrorMessage()`路由错误响应。
+
+### 验证
+
+所有 Radar 端点都需要通过`isAuthenticated()` (`src/shared/utils/apiAuth.ts`) —仪表板会话 cookie 或管理范围的API密钥进行身份验证，这是保护`/api/settings/*`其余部分的同一门。标志关闭`404`检查始终运行**前**身份验证检查，因此关闭`RADAR_ENABLED`的安装保持字节相同（没有身份验证提示只是为了了解表面不存在）；一旦该标志打开，未经身份验证的请求将在任何DB读取或写入之前获取`401` 。
+
+`GET /api/free-tier/summary`提供仪表板使用的免费目录。每个呼叫者都可以使用当前的雷达覆盖图。当当前覆盖不可用时，发布目录将用作后备。现有总荣誉`perModel`和`?excludeTosAvoid=1`。实例的使用情况和剩余令牌仅通过身份验证才可用。
+
+- `source`在UTC中给出目录的`kind` （`release`或`radar`）、 `version`、 `generatedAt`和`servedAt` 。对于发布， `version`是`null` ， `generatedAt`是发布目录的管理日期。
+- `realTokens`对符合条件的循环令牌进行计数，每个共享配额计数一次，不包括 ToS-`avoid`条目。 `socialGatedTokens`报告社交门背后的单独总数。无论查询过滤器如何，两者都使用提供的目录并应用公共标题规则。
+- `rowSum`包含`row-sum-v1`方法、 `liveTokens`、 `retiredTokens`、 `totalTokens`和`retiredShare`。它逐行添加经常性配额，包括符合条件的最终优惠。 `rowSumSource`标识进料或释放计算。缺少或不受支持的供给方法使用释放计算。仅当`rowSumSource`与`source.kind`匹配时，客户端才应在`realTokens`旁边显示行总和。
+- 当所提供的雷达源包含有效参考时，`priceReference`为`{ yearlyUsd, lifetimeUsd, checkedAt }` 。否则就是`null` 。 `checkedAt`使用`YYYY-MM-DD`。
+- 每个`perModel`行都包含`inRelease`表示已发布的免费模型目录中的成员资格）和`routable`表示本地注册表中的提供程序成员资格）。
+- `activePromotions`从本地促销缓存报告`{ tokens, count, nextExpiry, asOf }` 。当雷达禁用或缓存不可用时为`null` 。资格规则列在[“促销”](#promotions)下。
+
+### 如何发送促销线索
+
+使用[GitHub上的 Radar 促销潜在客户表格](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml)向我们介绍提供者的报价。输入提供者名称、其网站上的优惠链接以及优惠包含的内容。如果提供者没有优惠页面，请链接到其主页并详细说明您在哪里看到优惠。
+
+添加结束日期（如果您知道）、您在哪里看到优惠以及单独的源链接（如果您有）。完成两项确认。奖励复选框是可选的。推荐链接和推荐计划条款字段都是可选且公开的。
+
+在发布任何报价之前，会有专人检查每条线索。
+
+### 提供俱乐部政策
+
+1. 帖子是线索，而不是证据。我们会在每个报价出现在列表上之前对其进行检查。如果我们在提供者自己的网站上找到它，它会获得“已验证”徽章和我们检查的日期。如果我们在那里找不到它，它仍然可以出现在列表中，标记为未验证。
+2. 获得的内容：注册积分、循环积分、限时促销、限时免费模型、提供者官方推荐计划的奖金以及我们自己协商的交易。
+3. 永远不会进入的内容：第三方代码、共享密钥、缩短的链接、提供者域之外的链接、多帐户技巧、计费漏洞、“连接您的钱包”优惠以及任何需要第三方软件的内容。仅限真实优惠。没有任何技巧。
+4. 有些链接是推荐链接。大多数是我们的。如果您建议我们批准的优惠并发送您自己的推荐链接，只要该计划的条款允许公开发布，我们就会在该优惠上显示您的链接 7 天。之后，优惠将返回到我们的链接或官方页面。每个推荐链接的按钮旁边都会显示“推荐链接”，旁边还有官方链接。我们仅列出条款允许公开发布的推荐计划。
+5. 促销活动不会改变我们的免费代币数量。当促销活动正在进行时，它会在官方号码上方显示为附加标签，并在促销结束时消失。只有提供者以代币形式注明的促销活动才计入该额外费用。美元积分仍以美元形式存在。
+6. 机器人只查找报价。一个人一次批准每一项。机器人只会在报价过期或我们检查的页面连续两次关闭时才会取消报价。
+7. 默认情况下，我们不会保留发送线索的人员的姓名、用户名或文本。想要奖励吗？勾选潜在客户表格中的复选框，添加您的推荐链接，或两者兼而有之。一旦报价生效，第一个发送有效报价的人就会获得奖励。您发送的推荐链接会在优惠中保留 7 天（请参阅第 4 点），并且计划通过该链接支付的注册费用将归您所有。与问题的其余部分一样，这两个推荐字段都是公开的。
+8. 任何人都可以将报价标记为“有效”或“已结束”。当报价发生变化或团队成员再次批准时，计数会显示在卡上并重置。三张或更多“已结束”票（多于“有效”票），请将报价移至我们支票的前面，并添加“我们正在检查”注释。投票永远不会降低报价。我们不存储投票者。投票仅保留乱码的ID，反滥用限制将您的IP地址的乱码形式保留 10 分钟。
 
 ---
 
-## Radar 情报、支持者徽章和 CLI
+## 促销活动
 
-情报是位于 `GET /v1/intel/latest` 的签名制品。闭源 `RadarIntelFeedSchema` 仅接受由私有策展程序根据已确认的比较得出的 Radar 自有 ELO 排名，以及根据已签名目录快照得出的客观目录年龄/数量变化。该方法固定使用初始评分 1000 和 K=32。未确认任何比较时，空排名有效；客户端绝不会自行生成排名。
+打开**促销活动**在 Radar 中查看来自已签名`GET /v1/promotions/latest` feed 的报价。仪表板页面是`/dashboard/radar/offers`。它会隐藏条目的结束时间，并显示提要提供条目的开始日期和结束日期。
 
-`syncRadarIntel()` 采用与优惠相同的服务器端 Bearer 认证、30 秒超时、10 MiB 流式传输上限、原始字节 Ed25519 验证、严格架构校验、正文/标头 `live` 要求、版本下限，以及保留上次有效缓存的机制。经过验证的实时快照持久化后，客户端会派生 `radar:<sha256(supporter key)>`，仅存储该单向身份标识，并发出专用的 `radar_supporter` 认可事件。其 `radar-supporter` 徽章具有幂等性且奖励零 XP；它绝不会更新排行榜或复用 `token_share`。`/dashboard/radar/intel` 仅根据经过验证的本地缓存元数据渲染徽章。
+每张卡都列出了条件，包括所需卡或电话号码等门槛。仅在提供者工具内提供的优惠包含**仅在工具内部**徽章。卡片展示**在提供者的页面上验证**或者**未验证**基于`verified`。检查日期单独出现在**在提供者的页面上检查**或者**手动检查**，取决于检查方法。以美元表示的积分以美元显示。当卡有推荐链接时，**推荐链接**出现在旁边**报名**。这**官方页面（无推荐）**链接位于它旁边。
 
-CLI 提供 `omniroute radar status` 和 `omniroute radar sync`。两者都仅与本地 OmniRoute API 通信。`status` 执行只读的 `GET /api/radar/status`；`sync` 发送一次 `POST /api/radar/sync-all`，并输出每个信息源的结果。这两个命令都不会读取、接受或输出支持者密钥，也不会直接联系 Radar 服务。
+浏览器读取`GET /api/radar/promotions`加载本地缓存。它可以通过`POST /api/radar/promotions/sync`请求刷新。 `syncRadarPromotions()`在选择加入后下载提要，并在解析和缓存有效负载之前验证签名。一旦促销缓存至少有六个小时的历史，每小时调度程序就会刷新促销缓存。相同的 feed 版本会更新获取时间。刷新失败会使缓存可用。
+
+`GET /api/free-tier/summary`在`activePromotions`中单独统计活跃促销。如果报价已开始、有未来的结束日期、提供API代币并且没有门槛，则报价合格。该金额接受每日、每月和一次性代币金额。每日用量可使用 30 天。对于每个提供者，该金额取最大的合格金额。两个验证状态都符合资格。经常性数字、 `rowSum`和`socialGatedTokens`是根据免费套餐目录计算的。
+
+优惠使用自己的签名工件`GET /v1/offers/latest`和单独的缓存。当功能标志启用且操作员选择加入时， `syncRadarOffers()`会下载源。截止后，源还需要有效的雷达通行证。
 
 ---
 
-## 推荐链接（免费额度）
+## 雷达英特尔、支持者徽章和CLI
 
-推荐链接由一个**独立、始终保持最新**的源提供 —
-`GET /v1/referrals/latest` — 与目录源分开。这是有意为之：社区层级的
-目录源是一个快照，最长可能已有 30 天未更新，因此过去从中提取的
-推荐链接相对于服务器上的实际链接列表也会滞后同样长的时间
-（新添加的推荐链接最长可能需要一个月才能提供给免费/社区用户）。
-推荐源通过按自身更短的周期进行同步，消除了这一延迟。
+英特尔是`GET /v1/intel/latest`的签名工件。封闭式`RadarIntelFeedSchema`只接受 Radar 拥有的ELO排名，该排名由私人策展人从已确认的比较中得出，以及从签名目录快照中得出的事实目录age/count增量。该方法固定为初始评级 1000 和 K = 32。当没有确认比较时，空排名有效；客户从不合成一个。
+
+`syncRadarIntel()`在选择加入后下载提要，并在模式验证之前使用 Ed25519 验证确切的响应字节。切断后，馈送还需要有效的雷达通行证。较新的版本会替换本地快照，而同等版本仅更新其获取时间。上游`404`返回`{ status: "unpublished" }`并清除 Intel 缓存。其他HTTP错误保留缓存。当本地状态报告可用缓存时，雷达主页显示 Intel 链接。当没有快照可用时，打开`/dashboard/radar/intel`直接显示为空状态。
+
+`radar-supporter`徽章是对雷达早期支持者的认可。现有奖项仍保留记录。雷达同步不再发出徽章。
+
+CLI公开`omniroute radar status`和`omniroute radar sync`。两者都与本地OmniRoute API通信。 `status`读取`GET /api/radar/status`。 `sync`发送一个`POST /api/radar/sync-all`并打印每个 feed 的结果。
+
+---
+
+## 推荐链接（免费积分）
+
+Radar 按照自己的时间表同步来自独立`GET /v1/referrals/latest` feed 的推荐链接。该提要已打开，但没有GitHub星。
 
 ```ts
-// GET /v1/referrals/latest 响应体（使用 Ed25519 签名，并使用与
-// 目录源相同的固定密钥）：
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — 确定性值：所有推荐链接中 updatedAt 的最大值，
-                                  // 因此两个相同的请求会产生完全相同的
-                                  // 已签名字节/签名
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
-    fixed: RadarReferral[],      // 在每个层级中都存在，包括无身份验证/社区层级
-    campaigns: RadarReferral[],  // 仅对有效的实时（支持者）Bearer
-                                  // 密钥填充；无身份验证/密钥已过期的请求会获得 []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-与目录源不同，此响应体完全不包含 `tier` 字段 — 服务器会根据
-`Authorization` 密钥决定每个请求中应包含的内容，因此
-`x-omniroute-feed-tier` 响应头是所提供层级的唯一来源
-（`referralsSync.ts::syncRadarReferrals`）；缺失或无法识别的响应头会降级为
-`"community"`，即采用最低权限假设。`RadarReferralsFeedSchema`
-（`src/lib/radar/referralsFeedSchema.ts`）会验证整个响应体，并复用从
-`feedSchema.ts` 导出的同一个单条推荐 `RadarReferralSchema`，从而确保两个源
-以完全相同的方式验证每条推荐。每个 `RadarReferral.url` 都必须使用
-`https://` — `http://` url 无法通过 schema 验证。
+身体不携带`tier`场。 `x-omniroute-feed-tier`响应标头是服务层 (`referralsSync.ts::syncRadarReferrals`) 的来源； absent/unrecognized标头降级为`"community"`，即最低特权假设。 `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) 验证整个身体。两个列表都使用`RadarReferralWithDisclosureSchema`，它使用可选的`officialUrl`、 `userBenefit`、 `projectBenefit`和`termsUrl`字段扩展`RadarReferralSchema` 。解析器会忽略格式错误的可选字段并保留条目的其余部分。每个引用URL必须使用HTTPS。
 
-`RadarFeedSchema`（`feedSchema.ts`）上旧的、嵌入目录中的 `referrals` 字段
-为兼容已缓存的目录源而保留，但 `getRadarReferrals()` 已不再读取该字段 —
-请参阅下文的[访问器](#accessor)。
+`RadarFeedSchema` (`feedSchema.ts`) 上的OLD目录嵌入`referrals`字段保留用于与已缓存的目录提要向后兼容，但`getRadarReferrals()`不再读取它—请参阅下面的[访问器](#accessor)。
 
 ### 同步
 
-`syncRadarReferrals()`（`src/lib/radar/referralsSync.ts`）是唯一为推荐链接
-访问网络的模块，其约定与 `syncRadar()` 完全一致：功能标志关闭
-→ `disabled`；选择加入为 false → `opt_out`；下载
-`${RADAR_FEED_URL}/v1/referrals/latest`（与目录使用相同的
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` 分支覆盖配置），对响应的精确字节验证
-Ed25519 签名（`verifyFeedBytes`），根据 `RadarReferralsFeedSchema` 进行验证，
-并缓存到 `radar_referrals_cache` 表（迁移
-`142_radar_referrals_cache.sql`）— 该表与目录的 `radar_feed_cache` 完全分离。
-10 MB 的响应大小上限和 `generatedAt` 下限会拒绝比缓存版本更旧的传入源，
-从而防止重放较旧的已签名制品。相同的时间戳会被接受：服务器有意让社区版
-和实时版推荐使用相同的确定性 `generatedAt`，因此支持者密钥发生变化后，
-即使底层链接集合未改变，已签名的有效负载和所提供的层级也可以发生变化。
-绝不抛出异常 — 始终返回状态对象；错误的 `reason` 中绝不包含堆栈跟踪。
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) 处理引用的网络请求。当标志关闭时，它返回`disabled` ；当同步关闭时，它返回`opt_out` 。它使用与目录相同的`RADAR_FEED_URL`和`RADAR_FEED_PUBKEY`分支覆盖来下载`${RADAR_FEED_URL}/v1/referrals/latest` 。无需雷达通行证，推荐源仍保持开放状态。客户端通过确切的响应字节 (`verifyFeedBytes`) 验证 Ed25519 签名，根据`RadarReferralsFeedSchema`验证提要，并将其缓存在`radar_referrals_cache`表（迁移`142_radar_referrals_cache.sql`）中，与`radar_feed_cache`分开。 10 MB响应上限和`generatedAt`下限拒绝比缓存旧的传入提要，防止重播旧的签名工件。接受相同的时间戳：官方主机为每个出版物发布一个引用文件，由`community`层提供服务并用该出版物的`generatedAt`标记，因此再次获取相同的出版物将返回相同的时间戳。从不抛出—总是返回一个状态对象；错误永远不会在`reason`中携带堆栈跟踪。
 
-有两个触发器用于保持推荐缓存为热缓存，二者均独立于目录自身的
-24h 周期：
+两个触发器使引用缓存保持温暖，两者都独立于目录自己的 24 小时节奏：
 
-- **读取时同步** — 当缓存缺失或早于 `REFERRALS_STALE_MS`（1h，
-  `shouldSyncReferralsOnRead()`）时，`GET /api/radar/referrals` 自身会在提供
-  响应前以内联方式调用 `syncRadarReferrals()`。这使固定链接能够在下一次
-  仪表板加载时就“始终保持最新”，而无须等待任何后台计时器。
-- **调度器辅助同步** — `radarSchedulerTick()`（`scheduler.ts`）会在用于目录的
-  同一每小时 tick 中独立评估推荐数据是否过期，并在到期时调用
-  `syncRadarReferrals()`。无论该 tick 中目录本身是否到期，此操作都会运行，
-  并且绝不会影响 `RadarTickResult` 的结构（仅作为尽力而为的副作用，错误会被
-  静默处理）。
+- **读取时同步**—选择加入后，只要缓存丢失或至少为`REFERRALS_STALE_MS` old (6h, `shouldSyncReferralsOnRead()`)， `GET /api/radar/referrals`就会在提供响应之前调用`syncRadarReferrals()`内联。这使得固定链接在下一次仪表板加载时“始终是最新的”，而无需等待任何后台计时器。
+- **调度程序侧同步**— `radarSchedulerTick()` (`scheduler.ts`) 在用于目录的同一小时刻度上独立评估引用的陈旧性，并在到期时调用`syncRadarReferrals()` 。无论目录本身是否由于该刻度而运行，都不会影响`RadarTickResult`的形状（仅尽力而为的副作用，因错误而被吞没）。
 
-### 访问器
+### 配件
 
-`src/lib/radar/index.ts` 导出两个只读访问器，二者都绝不抛出异常（与
-`getRadarCatalog()` 具有相同的防御性约定 — 功能标志关闭、没有缓存或缓存的
-有效负载损坏时，都会解析为空结构而不是错误）：
+`src/lib/radar/index.ts`导出两个只读访问器。当标志关闭、同步未同意或者缓存丢失或无效时，它们会返回空结果。
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`，
-  从 `radar_referrals_cache` 读取（通过 `getRadarReferralsCache()`），并通过
-  `RadarReferralsFeedSchema` 验证 — **而非**目录缓存。
-- `getDefaultReferralFor(provider)` → 返回该 provider 中 `isDefault: true` 的
-  `fixed` 推荐链接，否则返回 `null`。只检查 `fixed` — campaign 绝不会被用作
-  provider 的“默认”链接。
+- `getRadarReferrals()`从`radar_referrals_cache`读取固定链接和活动，并使用`RadarReferralsFeedSchema`对其进行验证。 `filterLiveCampaigns()`保留没有结束日期的活动以及`validUntil`为未来日期的活动。活动在结束时间从响应中删除。
+- `getDefaultReferralFor(provider)` →该提供者的`fixed`引用与`isDefault: true`或`null`。只查看`fixed` —营销活动从不用作提供者的“默认”链接。
 
-“哪个推荐链接是某个 provider 的默认链接”这一实际规则位于
-`findDefaultReferral()`（`src/lib/radar/referrals.ts`）中，它是一个**不导入
-DB**的小型纯函数 — 可以安全地将其导入 `"use client"` 组件。
-`getRadarReferrals`/`getDefaultReferralFor`（位于 `index.ts` 中）会引入
-`@/lib/db/radar`，因此只能保留在服务器端；provider 仪表板直接导入
-`referrals.ts` 而非 `index.ts`（见下文），以避免将 `better-sqlite3` 打包到
-浏览器中。
+实际的“哪个引用是提供者的默认值”规则位于`findDefaultReferral()` (`src/lib/radar/referrals.ts`) 中，这是一个小型纯函数，**没有DB导入**—可以安全地导入到`"use client"`组件中。 `getRadarReferrals`/ `getDefaultReferralFor` （在`index.ts`中）引入`@/lib/db/radar`并因此保持仅服务器状态；提供者仪表板直接导入`referrals.ts`而不是`index.ts` （见下文），以避免将`better-sqlite3`捆绑到浏览器中。
 
 ### `GET /api/radar/referrals`
 
-遵循与其他所有 Radar 路由完全相同的门控顺序：`RADAR_ENABLED` 关闭 →
-`404`（最先检查，保持字节级完全一致）；未认证 → `401`；否则，
-若数据已过期，则触发读取时同步（见上文），然后返回 `200` 和
-`{ fixed, campaigns, tier }` — `tier` 直接来自缓存行（可能刚刚刷新），
-且仅供参考（用于驱动下方 UI 中的软性升级提示文案）。绝不直接代理
-Feed 服务器 — 该路由自身的源代码中不包含 `fetch(` 调用；网络请求只会发生在
-`syncRadarReferrals()` 内部，遵循与 `/api/radar/catalog` 相同的仅使用本地缓存原则。
+遵循与其他雷达路线完全相同的门顺序： `RADAR_ENABLED` off → `404` （首先检查，字节相同的惯性）；未经验证的→ `401`；否则，当过时时会触发读时同步（见上文），然后`200`和`{ fixed, campaigns, tier }` — `tier`直接来自（可能刚刚刷新）缓存行，并且纯粹是提供信息。从不直接代理 feed 服务器—路由自己的源不包含`fetch(`调用；网络仅发生在`syncRadarReferrals()`内部，与`/api/radar/catalog`相同的仅本地缓存原则。
 
-### 仪表板 UI — `/dashboard/radar` 上的“免费额度”选项卡
+### 仪表板UI — `/dashboard/radar`上的“免费积分”选项卡
 
-复用现有 Radar 页面（`src/app/(dashboard)/dashboard/radar/page.tsx`），将其作为
-第二个选项卡，而不是创建新路由 — 对于现有页面已获取数据的一种变体功能，
-这样可以减少路由/i18n 的覆盖面。选择加入后，选项卡栏提供
-**目录**（现有表格）和**免费额度**：
+重用现有的雷达页面 (`src/app/(dashboard)/dashboard/radar/page.tsx`) 作为第二个选项卡，而不是新的路线— less routing/i18n表面，以获取页面已获取的数据的变体功能。选择加入后，选项卡栏会提供**目录**（现有表）和**免费积分**:
 
-- 固定链接按提供者分组，每项都会显示 `requiredAction`（如果存在），
-  并提供一个带有 `target="_blank" rel="noopener noreferrer"` 的按钮，指向推荐链接 URL。
-- 活动以相同方式显示，并在存在时额外显示 `validUntil`。
-- 当 `campaigns` 为空**且**所提供的层级为 `community` 时，UI 会显示一条
-  简短的升级提示（“限时活动是支持者的额外权益”）— 这**绝不会**
-  隐藏或限制固定链接列表；对于每个层级，该列表始终完整展示。此升级提示仅为
-  软性文案，绝不会构成阻碍。
+- `requiredAction`以`Referral link · Prefer no referral?`开头的牌显示**推荐链接**旁**报名**， 和**官方页面（无推荐）**在它旁边。当`userBenefit`不存在或`null`时，官方链接是主要的。计划条款有其自己的链接（如果可用）。
+- 动作以`No referral ·`开头的卡片仅显示官方链接。旧卡显示其现有的说明和**索取学分**关联。
+- 活动会显示结束日期（如果存在）。使用`noopener noreferrer`在新选项卡中打开链接。
 
-### 提供者名称上的推荐链接（提供者仪表板）
+### 提供者标头
 
-`ProviderPageHeader`（`src/app/(dashboard)/dashboard/providers/[id]/components/`）
-已经会在 `providerInfo.website` 存在时将提供者名称链接到该地址，并且已有一个
-商业化链接的先例：Kimi（Moonshot AI）合作伙伴链接说明
-（`providers.kimiPartnerLinkNote` i18n 键）。D28 对 Radar 默认推荐链接复用
-完全相同的低调说明模式，而不是引入新键。
+提供者名称链接到官方网站。当推荐可用时， `ReferralDisclosure`会显示**推荐链接**旁**报名**。官方页面是主要操作。计划条款有其自己的链接（如果可用）。
 
-按设计保持松耦合：
+`ProviderDetailPageClient`从`GET /api/radar/referrals`读取固定列表。当 Radar 条目的类型为`fixo`、 `isDefault`为 true、 `referralDisclosureOf(requiredAction)`返回`"referral"`且`officialUrl`存在时，它提供标头链接。其官方URL和推荐优先于目录链接。
 
-- `resolveProviderHeaderLink()`（`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`）
-  是一个**纯**函数 — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — 不依赖 `@/lib/radar` 或 `@/lib/db/*`。`providerPageUtils.ts` 整体
-  仍不包含这些导入（由
-  `tests/unit/provider-header-referral-link.test.ts` 断言）。
-- `ProviderDetailPageClient.tsx`（一个 `"use client"` 组件）是唯一允许
-  获取 Radar 数据的位置 — 通过 `fetch("/api/radar/referrals")`，采用与
-  Radar 仪表板页面本身相同的本地路由模式 — 并在客户端使用不依赖 DB 的
-  `src/lib/radar/referrals.ts` 中的 `findDefaultReferral()` 计算默认推荐链接。
-- 当 `RADAR_ENABLED` 关闭时，请求返回 404，`referralUrl` 保持为 `null`，
-  且 `resolveProviderHeaderLink()` 会原样返回静态目录中的 `website` — 提供者
-  页面与此功能存在之前保持字节级完全一致。尚无缓存或特定提供者没有默认
-  推荐链接时，结果也相同。
-- 当默认推荐链接适用时，`ProviderPageHeader` 会接收 `isReferralLink`，
-  并显示与 Kimi 合作伙伴链接相同的低调说明/工具提示（复用
-  `providers.kimiPartnerLinkNote` 键）— 绝不采用新的独立视觉样式。
+如果没有符合条件的 Radar 条目， `resolveProviderHeaderLinks()`将使用目录`website`和可选的`referral`。这包括禁用的雷达、未经同意的同步、空缓存和没有默认引用的提供者。旧版赞助商链接使用目录URL。
+
+`ProviderSchema`验证提供者常量上的可选`referral`字段：
+
+- `url`是HTTPS引用URL。
+- `userBenefitKey`是英文UI消息或`null`中的键。
+- `termsUrl`是计划条款所需的HTTPS URL 。
 
 ---
 
-## 如何自行托管源
+## 如何自行托管 Feed
 
-希望完全控制目录的分支版本或自行托管者可以运行自己的源服务，而无需修改客户端代码：
+想要完全控制目录的分叉或自托管者可以发布自己的提要，而无需接触客户端代码。任何为每个路径设置响应标头的静态主机都可以为其提供服务。
 
-1. 提供一个 `GET /v1/catalog/latest` 端点，返回符合 `RadarFeedSchema`（`src/lib/radar/feedSchema.ts`）的 JSON 正文——顶层字段包括 `feed:
-"omniroute-radar"`、`schemaVersion: 2`、`version`、`tier`、`providers`、`models`、`quirks` 和 `totals`。遵循 `x-omniroute-radar-schema: 2`；为兼容过渡阶段，服务器应将未携带该标头的请求默认指向单独签名的 v1 工件。
-2. 使用 Ed25519 密钥对对响应的确切字节进行签名，并在 `x-omniroute-feed-signature` 响应标头中返回 base64 签名。
-3. 将 `RADAR_FEED_URL` 设置为新的基础 URL，并将 `RADAR_FEED_PUBKEY` 设置为对应的公钥（base64-DER SPKI 或 PEM）——请参阅[环境变量参考](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)。
-4. 启用 `RADAR_ENABLED`，并通过 `POST /api/radar/settings` 选择加入（`{ optIn: true }`）。
+1. 构建满足`RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) 和`schemaVersion: 2` JSON目录。为每个新快照指定比之前更高的`version` 。请参阅[版本地板](#version-floor)。
+2. 使用 Ed25519 密钥对对确切的文件字节进行签名。使用`x-omniroute-feed-signature`响应标头中的 base64 签名在`GET /v1/catalog/latest`上提供文件。将文件及其签名一起发布，因为OmniRoute拒绝与其签名不匹配的正文。将`x-omniroute-feed-tier`也设置为`community` 。如果没有该标头， OmniRoute将使用签名正文的`tier`字段。 OmniRoute发送`x-omniroute-radar-schema: 2`和目录请求，静态主机可以忽略它。
+3. 将`RADAR_FEED_URL`设置为新的基础URL ，将`RADAR_FEED_PUBKEY`设置为匹配的公钥（base64-DER SPKI或PEM） —请参阅[环境变量参考](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting)。
+4. 启用雷达屏幕后，通过`POST /api/radar/settings` (`{ optIn: true }`) 选择加入。
 
-无需进行其他代码更改——`verifyFeedBytes()` 会自动采用覆盖配置（`src/lib/radar/pinnedKeys.ts` 中的 `getFeedPublicKeys()`），并且版本比较、模式验证和合并规则同样适用于自行托管的源。
+无需更改其他代码— `verifyFeedBytes()`自动选择覆盖（ `src/lib/radar/pinnedKeys.ts`中的`getFeedPublicKeys()` ），并且版本比较、架构验证和合并规则同样适用于自托管提要。
 
-推荐链接（请参阅上文的[推荐链接（免费额度）](#referral-links-free-credits)）是一个独立的可选工件：仅提供 `/v1/catalog/latest` 的分支版本仍可完整运行——当 `/v1/referrals/latest` 返回 `404` 时，`syncRadarReferrals()` 会降级为 `{ status: "error" }`，缓存只会保持为空，因此 `GET /api/radar/referrals` 会继续返回 `{ fixed: [], campaigns: [], tier: null }`，而不会导致页面的其余部分失败。若还要提供推荐链接，请提供符合 `RadarReferralsFeedSchema`（`src/lib/radar/referralsFeedSchema.ts`）的 `GET /v1/referrals/latest`，并使用与目录源相同的 Ed25519 密钥对进行签名。
+推荐链接（请参阅上面的[推荐链接（免费积分）](#referral-links-free-credits) ）是一个单独的可选工件：仅服务`/v1/catalog/latest`分叉仍然可以完全工作— `syncRadarReferrals()`在`404`上从`/v1/referrals/latest`降级为`{ status: "error" }` ，并且缓存只是保持为空，因此`GET /api/radar/referrals`不断返回`{ fixed: [], campaigns: [], tier: null }`而不是使页面的其余部分失败。要同时提供推荐链接，请提供满足`RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) 的`GET /v1/referrals/latest`并使用与目录提要相同的 Ed25519 密钥对对其进行签名。
 
-支持者优惠是另一个可选工件。要提供此工件，请使用封闭的 `RadarOffersFeedSchema`（`src/lib/radar/offersFeedSchema.ts`）实现 `GET /v1/offers/latest`，要求实时权益验证，返回 `x-omniroute-feed-tier: live`，并使用相同的密钥对确切字节进行签名。省略此端点的分支版本不会改变目录/推荐链接的行为；优惠刷新会以非破坏性方式失败，并且最后一次通过验证的本地优惠缓存仍然可用。
+促销使用可选的`GET /v1/promotions/latest`工件。在`src/lib/radar/promotionsSchema.ts`中提供`parseRadarPromotionsFeed()`接受的形状。将`x-omniroute-feed-tier`响应标头设置为`live`并使用相同的密钥对确切的字节进行签名。
 
-情报数据同样是可选的。自行托管者可以使用 `RadarIntelFeedSchema`（`src/lib/radar/intelFeedSchema.ts`）提供 `GET /v1/intel/latest`，要求实时权益验证，返回 `x-omniroute-feed-tier: live`，并使用共享的 Ed25519 密钥对确切字节进行签名。省略该端点不会影响目录、推荐链接和优惠；情报数据刷新会保留最后一次通过验证的本地快照。
+英特尔以同样的方式是可选的。自托管者可以使用`RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) 提供`GET /v1/intel/latest`服务，并使用共享的 Ed25519 密钥对确切的字节进行签名。来自此端点的`404`会清除本地 Intel 缓存。
 
 ---
 

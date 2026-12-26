@@ -1,16 +1,30 @@
-// @ts-nocheck
 import {
   BedrockRuntimeClient,
   ConverseCommand,
   ConverseStreamCommand,
+  type ConverseStreamCommandInput,
+  type InferenceConfiguration,
+  type Message,
+  type SystemContentBlock,
+  type ToolConfiguration,
 } from "@aws-sdk/client-bedrock-runtime";
 import { randomUUID } from "node:crypto";
 
 import { BaseExecutor } from "./base.ts";
+import { opaqueTokenFingerprint } from "../utils/opaqueTokenFingerprint.ts";
 import { PROVIDERS } from "../config/constants.ts";
 import { buildBedrockNativeConverseUrl, resolveBedrockRegion } from "../config/bedrock.ts";
 import * as prl from "../utils/providerRequestLogging.ts";
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
+import { normalizeClaudeAdaptiveThinking } from "../services/claudeAdaptiveThinking.ts";
+import {
+  BEDROCK_CLAUDE_MODEL,
+  bedrockClaudeSpecId as claudeSpecId,
+  claudeModelSupportsThinking,
+  claudeThinkingFromOpenAIRequest,
+} from "../translator/request/openai-to-claude/thinkingConfig.ts";
+import { fitThinkingToMaxTokens } from "../translator/request/openai-to-claude/thinkingBudget.ts";
+import { claudeModelRejectsAssistantPrefill } from "../services/assistantPrefillError.ts";
 
 const encoder = new TextEncoder();
 
@@ -45,30 +59,116 @@ function decodeBase64(value) {
   return Uint8Array.from(Buffer.from(value, "base64"));
 }
 
+// Converse prompt caching works only at explicit `cachePoint` blocks, and only on
+// model families that support it; other models reject the block.
+const BEDROCK_CACHE_POINT_MODEL = /anthropic\.claude|amazon\.nova/i;
+// Converse accepts at most 4 cache points per request.
+const BEDROCK_MAX_CACHE_POINTS = 4;
+
+function cachePointFor(cacheControl) {
+  if (!cacheControl || typeof cacheControl !== "object") return null;
+  const ttl = cacheControl.ttl;
+  return { cachePoint: { type: "default", ...(ttl === "5m" || ttl === "1h" ? { ttl } : {}) } };
+}
+
+function isCachePointBlock(block) {
+  return Boolean(block?.cachePoint);
+}
+
+function firstPartCacheControl(content) {
+  if (!Array.isArray(content)) return undefined;
+  return content.map((part) => asRecord(part).cache_control).find(Boolean);
+}
+
 function normalizeRole(role) {
   if (role === "assistant") return "assistant";
   return "user";
 }
 
-function normalizeToolUseId(value) {
-  return typeof value === "string" && value.trim() ? value.trim() : null;
+// #17143: Keep tool-use/result IDs compatible with Bedrock Claude. The digest
+// preserves the usual mapping; a request-scoped allocator also reserves valid
+// IDs so an invalid original cannot collide with an existing valid ID.
+const BEDROCK_TOOL_ID_PATTERN = /^[a-zA-Z0-9_-]+$/;
+
+function fnv1a32Hex(value) {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < value.length; i++) {
+    hash ^= value.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
 }
 
-function textBlocksFromContent(content, options = {}) {
+function normalizeToolUseId(value) {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (BEDROCK_TOOL_ID_PATTERN.test(trimmed)) return trimmed;
+  const sanitized = trimmed.replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 48);
+  return `${sanitized}_${fnv1a32Hex(trimmed)}`;
+}
+
+function createToolUseIdNormalizer(messages) {
+  const rawIds = [];
+  for (const message of messages) {
+    if (message?.role === "tool") rawIds.push(message.tool_call_id);
+    for (const call of Array.isArray(message?.tool_calls) ? message.tool_calls : []) {
+      rawIds.push(call?.id);
+    }
+    for (const block of Array.isArray(message?.content) ? message.content : []) {
+      if (block?.type === "tool_use") rawIds.push(block.id);
+      if (block?.type === "tool_result") rawIds.push(block.tool_use_id);
+    }
+  }
+  const usedIds = new Set(
+    rawIds
+      .filter((id) => typeof id === "string")
+      .map((id) => id.trim())
+      .filter((id) => BEDROCK_TOOL_ID_PATTERN.test(id))
+  );
+  const mappedIds = new Map();
+  return (value) => {
+    if (typeof value !== "string" || !value.trim()) return null;
+    const original = value.trim();
+    if (BEDROCK_TOOL_ID_PATTERN.test(original)) return original;
+    if (mappedIds.has(original)) return mappedIds.get(original);
+    const base = normalizeToolUseId(original);
+    let candidate = base;
+    let counter = 0;
+    while (usedIds.has(candidate)) {
+      const suffix = `_${++counter}`;
+      candidate = `${base.slice(0, 64 - suffix.length)}${suffix}`;
+    }
+    usedIds.add(candidate);
+    mappedIds.set(original, candidate);
+    return candidate;
+  };
+}
+
+function textBlocksFromContent(
+  content: unknown,
+  options: {
+    normalizeId?: (id: string) => string;
+    skipToolUseIds?: ReadonlySet<unknown>;
+    answeredToolUseIds?: ReadonlySet<unknown>;
+    cachePoints?: boolean;
+  } = {}
+) {
   if (typeof content === "string") return content.trim() ? [{ text: content }] : [];
   if (!Array.isArray(content)) return [];
 
+  const normalizeId = options.normalizeId || normalizeToolUseId;
   const blocks = [];
-  for (const part of content) {
+  const pushPart = (part) => {
     if (typeof part === "string") {
       if (part.trim()) blocks.push({ text: part });
-      continue;
+      return;
     }
     const p = asRecord(part);
     const type = typeof p.type === "string" ? p.type : "";
     if ((type === "text" || type === "input_text") && typeof p.text === "string") {
       if (p.text.trim()) blocks.push({ text: p.text });
-      continue;
+      return;
     }
     if (type === "image_url" || type === "input_image") {
       const url = typeof p.image_url === "string" ? p.image_url : p.image_url?.url || p.image_url;
@@ -78,36 +178,47 @@ function textBlocksFromContent(content, options = {}) {
           image: { format: image.format, source: { bytes: decodeBase64(image.data) } },
         });
       }
-      continue;
+      return;
     }
     if (type === "tool_use" && typeof p.id === "string" && typeof p.name === "string") {
-      const rawId = normalizeToolUseId(p.id);
-      if (rawId && options.skipToolUseIds?.has(rawId)) continue;
-      if (rawId && !options.answeredToolUseIds?.has(rawId)) continue;
+      const rawId = normalizeId(p.id);
+      if (!rawId) return;
+      if (options.skipToolUseIds?.has(rawId)) return;
+      if (!options.answeredToolUseIds?.has(rawId)) return;
       blocks.push({
         toolUse: {
-          toolUseId: rawId || `toolu_${randomUUID()}`,
+          toolUseId: rawId,
           name: p.name,
           input: asRecord(p.input),
         },
       });
-      continue;
+      return;
     }
     if (type === "tool_result" && typeof p.tool_use_id === "string") {
+      const toolUseId = normalizeId(p.tool_use_id);
+      if (!toolUseId) return;
       blocks.push({
         toolResult: {
-          toolUseId: p.tool_use_id,
+          toolUseId,
           content: [{ text: toText(p.content) }],
           status: p.is_error ? "error" : "success",
         },
       });
     }
-  }
+  };
 
+  for (const part of content) {
+    const before = blocks.length;
+    pushPart(part);
+    // A cache_control marker becomes a Converse cache point right after the block
+    // it marks; a part that produced no block has nothing to mark.
+    const cachePoint = options.cachePoints ? cachePointFor(asRecord(part).cache_control) : null;
+    if (cachePoint && blocks.length > before) blocks.push(cachePoint);
+  }
   return blocks;
 }
 
-function systemBlocksFromOpenAI(messages) {
+function systemBlocksFromOpenAI(messages, cachePoints = false) {
   const blocks = [];
   for (const message of messages) {
     const role = message?.role;
@@ -116,7 +227,14 @@ function systemBlocksFromOpenAI(messages) {
       .map((block) => (typeof block.text === "string" ? block.text : ""))
       .filter(Boolean)
       .join("\n");
-    if (text.trim()) blocks.push({ text });
+    if (!text.trim()) continue;
+    blocks.push({ text });
+    // The parts of one system message are joined into a single block, so a marker
+    // on any of them caches through the end of that message.
+    const cachePoint = cachePoints
+      ? cachePointFor(message.cache_control || firstPartCacheControl(message.content))
+      : null;
+    if (cachePoint) blocks.push(cachePoint);
   }
   return blocks;
 }
@@ -141,19 +259,19 @@ function toolResultContentFromMessage(message) {
   return [{ text: toText(content) || " " }];
 }
 
-function collectAnsweredToolUseIds(messages) {
+function collectAnsweredToolUseIds(messages, normalizeId) {
   const answered = new Set();
   for (const message of messages) {
     if (!message || typeof message !== "object") continue;
     if (message.role === "tool") {
-      const id = normalizeToolUseId(message.tool_call_id);
+      const id = normalizeId(message.tool_call_id);
       if (id) answered.add(id);
     }
     if (!Array.isArray(message.content)) continue;
     for (const part of message.content) {
       const p = asRecord(part);
       if (p.type !== "tool_result") continue;
-      const id = normalizeToolUseId(p.tool_use_id);
+      const id = normalizeId(p.tool_use_id);
       if (id) answered.add(id);
     }
   }
@@ -259,41 +377,77 @@ function sanitizeBedrockToolPairs(messages) {
   return normalized;
 }
 
-function messagesFromOpenAI(messages) {
+// A cache point must follow the block it marks. Dropping a tool block (pairing
+// sanitizer) can leave one leading a turn or doubled up; remove those.
+function dropStrayCachePoints(messages) {
+  for (const message of messages) {
+    if (!Array.isArray(message?.content)) continue;
+    message.content = message.content.filter(
+      (block, i, all) => !isCachePointBlock(block) || (i > 0 && !isCachePointBlock(all[i - 1]))
+    );
+    ensureNonEmptyContent(message);
+  }
+  return messages;
+}
+
+// Keep the LAST cache points: later ones cover a longer prefix (the same rule as
+// enforceCacheControlBlockLimit for the Claude path).
+function enforceCachePointLimit(system, messages) {
+  const lists = [system, ...messages.map((message) => message.content)];
+  let total = lists.reduce((sum, list) => sum + list.filter(isCachePointBlock).length, 0);
+  for (const list of lists) {
+    for (let i = 0; i < list.length && total > BEDROCK_MAX_CACHE_POINTS;) {
+      if (isCachePointBlock(list[i])) {
+        list.splice(i, 1);
+        total--;
+      } else {
+        i++;
+      }
+    }
+  }
+}
+
+function messagesFromOpenAI(messages, cachePoints = false) {
   const converted = [];
   const pendingToolUseIds = new Set();
-  const answeredToolUseIds = collectAnsweredToolUseIds(messages);
+  const normalizeId = createToolUseIdNormalizer(messages);
+  const answeredToolUseIds = collectAnsweredToolUseIds(messages, normalizeId);
 
   for (const message of messages) {
     if (!message || typeof message !== "object") continue;
     if (message.role === "system" || message.role === "developer") continue;
 
     if (message.role === "tool") {
-      const toolUseId = normalizeToolUseId(message.tool_call_id) || `toolu_${randomUUID()}`;
+      const toolUseId = normalizeId(message.tool_call_id) || `toolu_${randomUUID()}`;
       pendingToolUseIds.delete(toolUseId);
       answeredToolUseIds.add(toolUseId);
-      converted.push({
-        role: "user",
-        content: [
-          {
-            toolResult: {
-              toolUseId,
-              content: toolResultContentFromMessage(message),
-              status: "success",
-            },
+      const content: Record<string, unknown>[] = [
+        {
+          toolResult: {
+            toolUseId,
+            content: toolResultContentFromMessage(message),
+            status: "success",
           },
-        ],
-      });
+        },
+      ];
+      // Converse has no cache point inside a tool result; it goes right after it.
+      const cachePoint = cachePoints
+        ? cachePointFor(message.cache_control || firstPartCacheControl(message.content))
+        : null;
+      if (cachePoint) content.push(cachePoint);
+      converted.push({ role: "user", content });
       continue;
     }
 
     const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
-    const toolCallIds = new Set(
-      toolCalls.map((call) => normalizeToolUseId(call?.id)).filter(Boolean)
+    const toolCallIds: Set<string> = new Set(
+      toolCalls.map((call) => normalizeId(call?.id)).filter((id): id is string => Boolean(id))
     );
     const content = textBlocksFromContent(message.content, {
       skipToolUseIds: toolCallIds,
       answeredToolUseIds,
+      normalizeId,
+      cachePoints,
     });
     for (const call of toolCalls) {
       const fn = asRecord(call.function);
@@ -304,7 +458,7 @@ function messagesFromOpenAI(messages) {
       } catch {
         input = { arguments: rawArgs };
       }
-      const toolUseId = normalizeToolUseId(call.id) || `toolu_${randomUUID()}`;
+      const toolUseId = normalizeId(call.id) || `toolu_${randomUUID()}`;
       if (pendingToolUseIds.has(toolUseId)) continue;
       if (!answeredToolUseIds.has(toolUseId)) continue;
       pendingToolUseIds.add(toolUseId);
@@ -328,10 +482,10 @@ function messagesFromOpenAI(messages) {
     converted.push({ role: "user", content: [{ text: " " }] });
   }
 
-  return sanitizeBedrockToolPairs(converted);
+  return dropStrayCachePoints(sanitizeBedrockToolPairs(converted));
 }
 
-function toolConfigFromOpenAI(tools, toolChoice) {
+function toolConfigFromOpenAI(tools, toolChoice): ToolConfiguration | undefined {
   if (!Array.isArray(tools) || tools.length === 0) return undefined;
   const bedrockTools = [];
   for (const tool of tools) {
@@ -349,7 +503,10 @@ function toolConfigFromOpenAI(tools, toolChoice) {
   }
   if (bedrockTools.length === 0) return undefined;
 
-  const config = { tools: bedrockTools };
+  const config: {
+    tools: typeof bedrockTools;
+    toolChoice?: ToolConfiguration["toolChoice"];
+  } = { tools: bedrockTools };
   if (toolChoice === "required") config.toolChoice = { any: {} };
   else if (toolChoice === "auto") config.toolChoice = { auto: {} };
   else if (toolChoice && typeof toolChoice === "object") {
@@ -360,10 +517,103 @@ function toolConfigFromOpenAI(tools, toolChoice) {
   return config;
 }
 
+// A Bedrock id wraps the Claude id in a region, a provider and a version
+// (us.anthropic.claude-sonnet-4-5-20250929-v1:0); the model specs know the inner one.
+// Moved to thinkingConfig.ts (bedrockClaudeSpecId) so chatCore's final-output-budget
+// gate mirrors the executor's fitting; claudeSpecId is the local alias.
+
+function lastAssistantUsesTool(messages) {
+  const assistant = messages.filter((message) => message.role === "assistant").at(-1);
+  return Boolean(assistant?.content.some(getToolUseIdFromBlock));
+}
+
+// Adaptive thinking omits the thinking text by default, so a client that asked for
+// reasoning would get an empty reasoning_content; ask for the summarized display.
+function withThinkingDisplay(thinking) {
+  return thinking.type === "adaptive" && !thinking.display
+    ? { ...thinking, display: "summarized" }
+    : thinking;
+}
+
+// Claude on Bedrock takes extended thinking in additionalModelRequestFields, in the
+// same shape as the Anthropic Messages API, so reuse the OpenAI to Claude mapping.
+// Anything left out here is a request Claude would reject, and it goes out without
+// thinking: a model the specs do not list as thinking-capable (a caller can still set
+// additionalModelRequestFields), and a tool_choice that forces tool use.
+function claudeThinkingFields(model, request, inferenceConfig, payload) {
+  if (!BEDROCK_CLAUDE_MODEL.test(String(model))) return null;
+  const specId = claudeSpecId(model);
+  if (!claudeModelSupportsThinking(specId)) return null;
+  const toolChoice = payload.toolConfig?.toolChoice;
+  if (toolChoice && !toolChoice.auto) return null;
+
+  const mapped = claudeThinkingFromOpenAIRequest(request, specId);
+  if (!mapped.thinking || mapped.thinking.type === "disabled") return null;
+  const { thinking } = normalizeClaudeAdaptiveThinking({ thinking: mapped.thinking }, specId);
+  // Manual thinking needs the signed block that preceded the tool_use of the turn in
+  // progress, and a Converse request has none to send back (#5945).
+  if (thinking.type === "enabled" && lastAssistantUsesTool(payload.messages)) return null;
+
+  const fitted = fitThinkingToMaxTokens(
+    specId,
+    Number(inferenceConfig.maxTokens) || 0,
+    thinking,
+    "bedrock"
+  );
+  if (!fitted.thinking) return null;
+  if (fitted.thinking.budget_tokens) inferenceConfig.maxTokens = fitted.maxTokens;
+  // Claude rejects a non-default temperature or a low top_p while thinking is on.
+  delete inferenceConfig.temperature;
+  delete inferenceConfig.topP;
+  return {
+    thinking: withThinkingDisplay(fitted.thinking),
+    ...(mapped.effort ? { output_config: { effort: mapped.effort } } : {}),
+  };
+}
+
+// Claude 4.6+ answers 400 to a Converse request whose last turn is the assistant's. Same-role
+// turns are already merged, so one pop leaves a user turn; a lone turn is kept.
+function dropRejectedAssistantPrefill(model, messages) {
+  if (!claudeModelRejectsAssistantPrefill(model) || messages.length < 2) return;
+  if (messages.at(-1)?.role === "assistant") messages.pop();
+}
+
+// Converse model ids that reject a `system` block ("This model doesn't support system
+// messages"). Data, not logic: add an entry when Bedrock rejects another family. The name may
+// follow a region prefix (`us.`) or an ARN path (`...:foundation-model/`).
+const BEDROCK_NO_SYSTEM_MODEL_PATTERNS: readonly RegExp[] = [
+  /(^|[./])amazon\.titan-text/i,
+  /(^|[./])cohere\.command(-light)?-text/i,
+  /(^|[./])mistral\.mistral-7b-instruct/i,
+  /(^|[./])mistral\.mixtral-8x7b-instruct/i,
+];
+
+// Fold the system text into the first user turn instead of sending a block the model rejects.
+function foldSystemIntoFirstUserTurn(messages: Message[], system: SystemContentBlock[]) {
+  const block = { text: system.map((b) => ("text" in b ? b.text : "")).join("\n") };
+  const first = messages[0];
+  if (first?.role === "user") first.content = [block, ...(first.content ?? [])];
+  else messages.unshift({ role: "user", content: [block] });
+}
+
+// A model that rejects a system block gets the text in its first user turn; the others keep it.
+function placeSystemBlocks(
+  payload: { messages: Message[]; system?: SystemContentBlock[] },
+  model: string,
+  system: SystemContentBlock[]
+) {
+  if (system.length === 0) return;
+  if (BEDROCK_NO_SYSTEM_MODEL_PATTERNS.some((pattern) => pattern.test(model))) {
+    foldSystemIntoFirstUserTurn(payload.messages, system);
+  } else {
+    payload.system = system;
+  }
+}
+
 export function openAIToBedrockConverse(model, body) {
   const request = asRecord(body);
   const messages = Array.isArray(request.messages) ? request.messages : [];
-  const inferenceConfig = {};
+  const inferenceConfig: Record<string, unknown> = {};
 
   const maxTokens = request.max_tokens ?? request.max_completion_tokens;
   if (typeof maxTokens === "number") inferenceConfig.maxTokens = Math.max(1, Math.floor(maxTokens));
@@ -373,21 +623,42 @@ export function openAIToBedrockConverse(model, body) {
   else if (typeof request.stop === "string" && request.stop)
     inferenceConfig.stopSequences = [request.stop];
 
-  const payload = {
+  const cachePoints = BEDROCK_CACHE_POINT_MODEL.test(String(model));
+
+  // A concrete shape, not a Record: the result is handed to ConverseCommand, whose
+  // input type requires modelId.
+  const payload: {
+    modelId: string;
+    messages: Message[];
+    system?: SystemContentBlock[];
+    inferenceConfig?: InferenceConfiguration;
+    toolConfig?: ToolConfiguration;
+    additionalModelRequestFields?: ConverseStreamCommandInput["additionalModelRequestFields"];
+  } = {
     modelId: model,
-    messages: messagesFromOpenAI(messages),
+    messages: messagesFromOpenAI(messages, cachePoints),
   };
 
-  const system = systemBlocksFromOpenAI(messages);
-  if (system.length > 0) payload.system = system;
-  if (Object.keys(inferenceConfig).length > 0) payload.inferenceConfig = inferenceConfig;
+  dropRejectedAssistantPrefill(model, payload.messages);
+
+  const system = systemBlocksFromOpenAI(messages, cachePoints);
+  if (cachePoints) enforceCachePointLimit(system, payload.messages);
+  placeSystemBlocks(payload, model, system);
 
   const toolConfig = toolConfigFromOpenAI(request.tools, request.tool_choice);
   if (toolConfig) payload.toolConfig = toolConfig;
 
   if (request.additionalModelRequestFields !== undefined) {
     payload.additionalModelRequestFields = request.additionalModelRequestFields;
+  } else {
+    const thinkingFields = claudeThinkingFields(model, request, inferenceConfig, payload);
+    if (thinkingFields) {
+      payload.additionalModelRequestFields =
+        thinkingFields as ConverseStreamCommandInput["additionalModelRequestFields"];
+    }
   }
+
+  if (Object.keys(inferenceConfig).length > 0) payload.inferenceConfig = inferenceConfig;
 
   return payload;
 }
@@ -397,7 +668,11 @@ function convertStopReason(reason) {
     case "tool_use":
       return "tool_calls";
     case "max_tokens":
+    case "model_context_window_exceeded":
       return "length";
+    case "content_filtered":
+    case "guardrail_intervened":
+      return "content_filter";
     case "stop_sequence":
     case "end_turn":
     default:
@@ -444,7 +719,7 @@ function contentBlocksToOpenAIMessage(blocks) {
     }
   }
 
-  const message = { role: "assistant", content: text.join("") };
+  const message: Record<string, unknown> = { role: "assistant", content: text.join("") };
   if (reasoning.length > 0) message.reasoning_content = reasoning.join("");
   if (toolCalls.length > 0) {
     message.content = message.content || null;
@@ -479,12 +754,12 @@ function done() {
   return encoder.encode("data: [DONE]\n\n");
 }
 
-function openAIChunk(model, delta, finishReason = null, usage = undefined) {
-  const chunk = {
-    id: `chatcmpl-bedrock-${model}`,
+function openAIChunk(meta, delta, finishReason = null, usage = undefined) {
+  const chunk: Record<string, unknown> = {
+    id: meta.id,
     object: "chat.completion.chunk",
     created: Math.floor(Date.now() / 1000),
-    model,
+    model: meta.model,
     choices: [{ index: 0, delta, finish_reason: finishReason }],
   };
   if (usage) chunk.usage = usage;
@@ -562,11 +837,11 @@ function bedrockToolArgumentFragment(current, incoming) {
   return { next, fragment };
 }
 
-function emitBedrockToolHeader(model, tool, enqueue) {
+function emitBedrockToolHeader(meta, tool, enqueue) {
   if (tool.emitted) return;
   tool.emitted = true;
   enqueue(
-    openAIChunk(model, {
+    openAIChunk(meta, {
       tool_calls: [
         {
           index: tool.index,
@@ -579,23 +854,25 @@ function emitBedrockToolHeader(model, tool, enqueue) {
   );
 }
 
-function enqueueBedrockToolArgument(model, tool, incoming, enqueue) {
+function enqueueBedrockToolArgument(meta, tool, incoming, enqueue) {
   if (incoming == null) return;
   const { next, fragment } = bedrockToolArgumentFragment(tool.args, incoming);
   tool.args = next;
   if (!fragment) return;
 
   // A delta can arrive without contentBlockStart. Still surface the call.
-  emitBedrockToolHeader(model, tool, enqueue);
+  emitBedrockToolHeader(meta, tool, enqueue);
 
   enqueue(
-    openAIChunk(model, {
+    openAIChunk(meta, {
       tool_calls: [{ index: tool.index, function: { arguments: fragment } }],
     })
   );
 }
 
 function createOpenAIStreamFromBedrock(stream, model) {
+  // One id per response, shared by all of its chunks, as the non-streaming path does.
+  const meta = { id: `chatcmpl-bedrock-${randomUUID()}`, model };
   const toolState = createBedrockToolStreamState();
   let finishReason = "stop";
   let finalUsage = null;
@@ -604,7 +881,7 @@ function createOpenAIStreamFromBedrock(stream, model) {
     async start(controller) {
       const enqueue = (chunk) => controller.enqueue(sse(chunk));
       try {
-        enqueue(openAIChunk(model, { role: "assistant" }));
+        enqueue(openAIChunk(meta, { role: "assistant" }));
         for await (const event of stream || []) {
           const exception = streamExceptionPayload(event);
           if (exception) {
@@ -628,9 +905,9 @@ function createOpenAIStreamFromBedrock(stream, model) {
             // Zero-parameter tools send "" or no input delta. Emit the header
             // on contentBlockStart, as the release tip does, so a blank call
             // is kept instead of dropped or failed as an empty-arguments 502.
-            emitBedrockToolHeader(model, tool, enqueue);
+            emitBedrockToolHeader(meta, tool, enqueue);
             if (blockStart.start.toolUse.input != null) {
-              enqueueBedrockToolArgument(model, tool, blockStart.start.toolUse.input, enqueue);
+              enqueueBedrockToolArgument(meta, tool, blockStart.start.toolUse.input, enqueue);
             }
             continue;
           }
@@ -638,17 +915,17 @@ function createOpenAIStreamFromBedrock(stream, model) {
           if (event.contentBlockDelta?.delta) {
             const delta = event.contentBlockDelta.delta;
             if (typeof delta.text === "string" && delta.text.length > 0) {
-              enqueue(openAIChunk(model, { content: delta.text }));
+              enqueue(openAIChunk(meta, { content: delta.text }));
             }
             if (typeof delta.reasoningContent?.text === "string" && delta.reasoningContent.text) {
-              enqueue(openAIChunk(model, { reasoning_content: delta.reasoningContent.text }));
+              enqueue(openAIChunk(meta, { reasoning_content: delta.reasoningContent.text }));
             }
             if (delta.toolUse && "input" in delta.toolUse) {
               const tool = bedrockToolForBlock(
                 toolState,
                 event.contentBlockDelta.contentBlockIndex
               );
-              enqueueBedrockToolArgument(model, tool, delta.toolUse.input, enqueue);
+              enqueueBedrockToolArgument(meta, tool, delta.toolUse.input, enqueue);
             }
             continue;
           }
@@ -663,7 +940,7 @@ function createOpenAIStreamFromBedrock(stream, model) {
           }
         }
 
-        enqueue(openAIChunk(model, {}, finishReason, finalUsage || undefined));
+        enqueue(openAIChunk(meta, {}, finishReason, finalUsage || undefined));
         controller.enqueue(done());
         controller.close();
       } catch (error) {
@@ -676,8 +953,32 @@ function createOpenAIStreamFromBedrock(stream, model) {
   });
 }
 
+// The executor consumes only these fields; injected clients need not supply SDK
+// metadata or a message role that the OpenAI response converter does not read.
+interface BedrockClientOutput {
+  output?: { message?: { content?: unknown[] } };
+  stopReason?: string;
+  usage?: unknown;
+  stream?: AsyncIterable<unknown>;
+}
+
+const MAX_BEDROCK_CLIENTS = 32;
+
+interface BedrockClientLike {
+  send: (
+    command: ConverseCommand | ConverseStreamCommand,
+    options?: { abortSignal?: AbortSignal }
+  ) => Promise<BedrockClientOutput>;
+  destroy?: () => void;
+}
+
 export class BedrockExecutor extends BaseExecutor {
-  constructor(clientFactory = null) {
+  // Tests inject a stub, so this names only the method the executor calls rather
+  // than the SDK client class.
+  private readonly clientFactory: ((credentials: unknown) => BedrockClientLike) | null;
+  private readonly clients = new Map<string, BedrockClientLike>();
+
+  constructor(clientFactory: ((credentials: unknown) => BedrockClientLike) | null = null) {
     super("bedrock", PROVIDERS.bedrock || { format: "openai" });
     this.clientFactory = clientFactory;
   }
@@ -697,17 +998,32 @@ export class BedrockExecutor extends BaseExecutor {
     };
   }
 
-  createClient(credentials) {
-    if (this.clientFactory) return this.clientFactory(credentials);
+  createClient(credentials): BedrockClientLike {
     const region = resolveBedrockRegion(credentials?.providerSpecificData);
     const customUserAgent = getCustomUserAgent(credentials?.providerSpecificData);
-    return new BedrockRuntimeClient({
-      region,
-      token: { token: credentials.apiKey },
-      authSchemePreference: ["httpBearerAuth"],
-      maxAttempts: 1,
-      ...(customUserAgent ? { customUserAgent } : {}),
-    });
+    const keyFingerprint = opaqueTokenFingerprint(credentials.apiKey);
+    const cacheKey = JSON.stringify([region, customUserAgent, keyFingerprint]);
+    const cached = this.clients.get(cacheKey);
+    if (cached) return cached;
+
+    const client = this.clientFactory
+      ? this.clientFactory(credentials)
+      : new BedrockRuntimeClient({
+          region,
+          token: { token: credentials.apiKey },
+          authSchemePreference: ["httpBearerAuth"],
+          maxAttempts: 1,
+          ...(customUserAgent ? { customUserAgent } : {}),
+        });
+    if (this.clients.size >= MAX_BEDROCK_CLIENTS) {
+      const oldestKey = this.clients.keys().next().value;
+      if (oldestKey !== undefined) {
+        this.clients.get(oldestKey)?.destroy?.();
+        this.clients.delete(oldestKey);
+      }
+    }
+    this.clients.set(cacheKey, client);
+    return client;
   }
 
   async execute({ model, body, stream, credentials, signal, log }) {

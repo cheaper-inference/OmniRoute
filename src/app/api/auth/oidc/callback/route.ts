@@ -5,8 +5,13 @@ import { jwtVerify, createRemoteJWKSet } from "jose";
 import { cookies } from "next/headers";
 import { timingSafeCompare } from "@/shared/utils/timingSafeCompare";
 import {
+  matchesOidcAdmissionClaim,
+  oidcAdmissionClaimSchema,
+} from "@/shared/utils/oidcAdmissionClaim";
+import {
   getDashboardJwtSecret,
   mintDashboardSessionToken,
+  dashboardSessionMaxAgeSeconds,
 } from "@/shared/utils/dashboardSessionToken";
 // Test seam (static) — allows tests to inject a cookie store and capture the minted auth_token.
 // Mirrors the pattern in src/app/api/auth/login/route.ts
@@ -70,6 +75,7 @@ export async function GET(request: Request) {
   // Clear state cookie
   cookieStore.set("oidc_state", "", {
     httpOnly: true,
+    secure: process.env.AUTH_COOKIE_SECURE === "true" || schemeEarly === "https",
     sameSite: "lax",
     path: "/",
     maxAge: 0,
@@ -94,7 +100,17 @@ export async function GET(request: Request) {
     ? settings.oidcAllowedSubjects.filter((v: unknown) => typeof v === "string" && v.trim() !== "")
     : [];
 
-  if (!enabled || !rawIssuer || !clientId || !clientSecret || allowed.length === 0) {
+  const rawAdmissionClaim = settings.oidcAdmissionClaim;
+  const admissionClaim =
+    rawAdmissionClaim == null ? null : oidcAdmissionClaimSchema.safeParse(rawAdmissionClaim);
+  if (
+    !enabled ||
+    !rawIssuer ||
+    !clientId ||
+    !clientSecret ||
+    (rawAdmissionClaim != null && !admissionClaim?.success) ||
+    (allowed.length === 0 && !admissionClaim)
+  ) {
     return NextResponse.redirect(new URL("/login?oidc_error=not_configured", originEarly));
   }
 
@@ -136,6 +152,9 @@ export async function GET(request: Request) {
     // use conventional endpoints
   }
 
+  // PKCE: the verifier is only sent when this browser started the flow with a challenge.
+  const codeVerifier = cookieStore.get("oidc_pkce_verifier")?.value;
+
   // Exchange code for tokens (form post)
   const tokenParams = new URLSearchParams({
     grant_type: "authorization_code",
@@ -144,6 +163,9 @@ export async function GET(request: Request) {
     client_id: clientId,
     client_secret: clientSecret,
   });
+  if (codeVerifier) {
+    tokenParams.set("code_verifier", codeVerifier);
+  }
 
   let tokenResp: Response;
   try {
@@ -199,6 +221,19 @@ export async function GET(request: Request) {
       audience: clientId,
     });
 
+    // The id_token must echo the nonce sent in the authorization URL. The
+    // browser-bound cookie is required: an id_token replayed without the nonce
+    // must not mint a session.
+    const expectedNonce = cookieStore.get("oidc_nonce")?.value;
+    const tokenNonce = (payload as Record<string, unknown>).nonce;
+    if (
+      !expectedNonce ||
+      typeof tokenNonce !== "string" ||
+      !timingSafeCompare(expectedNonce, tokenNonce)
+    ) {
+      return NextResponse.redirect(new URL("/login?oidc_error=id_token_invalid", originEarly));
+    }
+
     const sub = typeof payload.sub === "string" ? payload.sub : "";
     const emailVerified = (payload as Record<string, unknown>).email_verified === true;
     const email =
@@ -209,8 +244,11 @@ export async function GET(request: Request) {
       if (v === sub) return true;
       return email !== "" && v.toLowerCase() === email;
     });
-    if (!ok) {
+    if (allowed.length > 0 && !ok) {
       return NextResponse.redirect(new URL("/login?oidc_error=subject_not_allowed", originEarly));
+    }
+    if (admissionClaim?.success && !matchesOidcAdmissionClaim(payload, admissionClaim.data)) {
+      return NextResponse.redirect(new URL("/login?oidc_error=role_not_allowed", originEarly));
     }
   } catch {
     return NextResponse.redirect(new URL("/login?oidc_error=id_token_invalid", originEarly));
@@ -241,7 +279,25 @@ export async function GET(request: Request) {
     secure: useSecureCookie,
     sameSite: "lax",
     path: "/",
-    maxAge: 60 * 60 * 24 * 30,
+    // Same lifetime as the minted JWT (Seg3 hardening): 30 d unless
+    // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
+    maxAge: dashboardSessionMaxAgeSeconds(),
+  });
+
+  // Single-use PKCE material: clear it once the session is minted.
+  store.set("oidc_pkce_verifier", "", {
+    httpOnly: true,
+    secure: useSecureCookie,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
+  });
+  store.set("oidc_nonce", "", {
+    httpOnly: true,
+    secure: useSecureCookie,
+    sameSite: "lax",
+    path: "/",
+    maxAge: 0,
   });
 
   // Success — go to dashboard

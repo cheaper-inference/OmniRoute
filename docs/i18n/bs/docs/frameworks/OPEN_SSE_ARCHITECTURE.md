@@ -34,25 +34,25 @@ open-sse/
 ├── types.d.ts            # Javni izvozi tipova
 ├── package.json          # @omniroute/open-sse
 ├── config/               # Konfiguracije pružalaca, konstante, registri
-├── executors/            # HTTP izvršioci po pružaocu (67 + base.ts/index.ts)
+├── executors/            # HTTP izvršitelji za pojedinačne pružaoce (150 modula + base.ts/index.ts)
 ├── handlers/             # Obrađivači zahtjeva (chatCore, responses itd.)
 ├── lib/                  # Interni pomoćni alati
-├── mcp-server/           # Model Context Protocol server
-├── services/             # Oko 298 servisnih modula
+├── mcp-server/           # Server protokola Model Context Protocol
+├── services/             # ~298 servisnih modula
 ├── transformer/          # Transformator formata Responses API-ja
 ├── translator/           # Prevođenje formata (OpenAI ↔ Claude ↔ Gemini)
-└── utils/                # Zajednički pomoćni alati (zapisivanje, greške, streaming itd.)
+└── utils/                # Zajednički pomoćni alati (evidentiranje, greške, tokovi itd.)
 ```
 
 ### Broj modula
 
 | Direktorij | Datoteke | Namjena |
-| `executors/` | 167 | HTTP izvršioci po pružaocu (objedinjeni putem DefaultExecutor factory obrasca) |
+| `executors/` | 167 | HTTP izvršitelji za pojedinačne pružaoce (objedinjeni putem fabrike DefaultExecutor) |
 | `handlers/` | 157 | Ulazne tačke zahtjeva (chatCore, responses, embeddings) |
 | `services/` | ~536 | Usmjeravanje, keširanje, ograničavanje brzine, osvježavanje itd. |
 | `translator/` | 56 | Konverzija formata (OpenAI ↔ Claude ↔ Gemini) |
 | `mcp-server/` | 44 | MCP alati i transporti |
-| `utils/` | ~108 | Pomoćni alati koji se koriste kroz više slojeva (zapisivanje, greške, streaming) |
+| `utils/` | ~108 | Pomoćni alati za različite dijelove sistema (evidentiranje, greške, tokovi) |
 | `config/` | ~339 | Konfiguracije pružalaca, konstante, registri |
 
 ---
@@ -165,30 +165,30 @@ Artefakti evidencije poziva (ako su omogućeni) zapisuju se u `${DATA_DIR}/call_
 
 ---
 
-## Detaljan pregled ključnih datoteka
+## Ključni fajlovi Deep-Dive
 
-### chatCore.ts (5977 linija)
+### chatCore.ts (5977 redaka)
 
-**Glavni obrađivač zahtjeva**. Uprkos svojoj veličini, ima jasnu strukturu:
+The** glavni obrađivač zahtjeva** . Uprkos svojoj veličini, ima jasnu strukturu:
 
 ```ts
-// Pseudostruktura datoteke chatCore.ts
+// Pseudo-structure of chatCore.ts
 export async function handleChat(request: NextRequest) {
-  // 1. Autentifikacija + CORS
+  // 1. Auth + CORS
   await authenticateRequest(request);
   applyCorsHeaders(response);
 
-  // 2. Validacija tijela zahtjeva
+  // 2. Body validation
   const body = await parseRequestBody(request);
 
-  // 3. Prepoznavanje formata + prevođenje
+  // 3. Format detection + translation
   const sourceFormat = detectFormat(request);
   const targetFormat = getTargetFormat(providerId);
   if (needsTranslation(sourceFormat, targetFormat)) {
     body = translateRequest(body, sourceFormat, targetFormat);
   }
 
-  // 4. Kombinovano usmjeravanje
+  // 4. Combo routing
   const targets = await resolveComboTargets(comboId, body);
   for (const target of targets) {
     try {
@@ -196,20 +196,20 @@ export async function handleChat(request: NextRequest) {
       await recordUsage(result);
       return result;
     } catch (err) {
-      // Nastavi na sljedeće odredište
+      // Continue to next target
     }
   }
 
-  // 5. Rezervna opcija za hitne slučajeve
+  // 5. Emergency fallback
   return await emergencyFallback(body);
 }
 ```
 
-Uprkos tome što je riječ o jednoj ogromnoj funkciji, organizovana je u **komentarisane odjeljke** koji odgovaraju cjevovodu od 5 faza.
+Iako je jedna ogromna funkcija, organizovana je u** komentarisani odeljci** ta mapa do 5-stepenog gasovoda.
 
-### combo.ts (4456 linija koda)
+### combo.ts (4456 LOC)
 
-**Mehanizam za usmjeravanje** koji razrješava kombinaciju u poredana odredišta.
+The** motor za rutiranje** koji rješava kombinaciju naređenih ciljeva.
 
 ```ts
 // services/combo.ts
@@ -226,135 +226,140 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 }
 ```
 
-Podržava **19 strategija usmjeravanja** (pogledajte `src/shared/constants/routingStrategies.ts`):
+Podržava** 22 strategije rutiranja** (vidi `src/shared/constants/routingStrategies.ts`):
 
-| Strategija          | Ponašanje                                                                        |
-| ------------------- | -------------------------------------------------------------------------------- |
-| `priority`          | Poredana lista s prvim odredištem kao prioritetom                                |
-| `weighted`          | Vjerovatnosni odabir prema težini svakog odredišta                               |
-| `round-robin`       | Kruženje kroz odredišta redom                                                    |
-| `context-relay`     | Prenošenje konteksta između odredišta                                            |
-| `fill-first`        | Popunjavanje kvote prije prelaska na sljedeće odredište                          |
-| `p2c`               | Izbor između dvije opcije                                                        |
-| `random`            | Ravnomjeran nasumični odabir                                                     |
-| `least-used`        | Odabir odredišta s najmanje nedavnih korištenja                                  |
-| `cost-optimized`    | Prvo najjeftinije dostupno odredište                                             |
-| `reset-aware`       | Uzimanje u obzir perioda resetovanja pružaoca usluge                             |
-| `reset-window`      | Usmjeravanje zasnovano na periodu resetovanja                                    |
-| `headroom`          | Prvo odredište s najvećom preostalom rezervom kvote                              |
-| `strict-random`     | Potpuno ravnomjeran odabir (bez ponderisanja prema kvalitetu)                    |
-| `auto`              | Korištenje bodovanja sa 16 faktora (`autoCombo/`)                                |
-| `lkgp`              | Posljednji poznati ispravni pružalac usluge ima prednost                         |
-| `context-optimized` | Najbolje za zahtjeve s dugim kontekstom                                          |
-| `fusion`            | Paralelno slanje panelu, zatim objedinjavanje pomoću procjenjivača (`fusion.ts`) |
+| Strategija          | Ponašanje                                                                                      |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `priority`          | Prva ciljana uređena lista                                                                     |
+| `weighted`          | Vjerovatno prema težini po cilja                                                               |
+| `round-robin`       | Prođite kroz ciljeve po redu                                                                   |
+| `context-relay`     | Prebacite kontekst na sve mete                                                                 |
+| `fill-first`        | Popunite kvotu prije prelaska na sljedeći                                                      |
+| `p2c`               | Moć dva izbora                                                                                 |
+| `random`            | Svježe miješanje po zahtjevu                                                                   |
+| `least-used`        | Odaberite onaj s najmanje zabilježenih zahtjeva                                                |
+| `cost-optimized`    | Prvo najniža kataloška ulazna cijena                                                           |
+| `reset-aware`       | Preostala kvota + reset                                                                        |
+| `reset-window`      | Prozor kvote koji se najprije resetuje                                                         |
+| `expiry-first`      | Prvo potrošite račun čija bi kvota istekla neiskorišten                                        |
+| `headroom`          | Najprije većina preostalih kvota                                                               |
+| `quota-weighted`    | Preskočite iscrpljene račune, a zatim izvucite prema preostaloj kvoti ÷ opterećenja tokom leta |
+| `strict-random`     | Promiješani špil: svaka meta jednom prije ponavljanja                                          |
+| `auto`              | Koristite bodovanje sa 16 faktora (`autoCombo/`)                                               |
+| `lkgp`              | Prvi poznati dobar provajder                                                                   |
+| `context-optimized` | Najprije najveći poznati kontekstni prozor                                                     |
+| `cache-optimized`   | Preferirajte nalog koji će vjerovatno držati prompt prefiks u kešu                             |
+| `fusion`            | Paralelno se širite na panel, a zatim sintetizirajte preko sudije (`fusion.ts`)                |
+| `pipeline`          | Lanac koraka — izlaz svake mete hrani sljedeći                                                 |
+| `jev`               | Opt-in: TypeSafe Jev priznaje koji se rangirani unosi trče; inače vaša narudžba                |
 
-### base.ts (1170 linija koda)
+### base.ts (1170 LOC)
 
-**Apstraktni izvršilac** koji proširuje svih 107 izvršilaca. Sadrži:
+The** apstraktni izvršilac** da se svaka klasa izvršitelja proširuje (direktno ili preko `DefaultExecutor` i drugih podklasa). Sadrži:
 
-- `buildUrl()` — podrazumijevana konstrukcija URL-a (podklase je zamjenjuju prilagođenom implementacijom)
-- `buildHeaders()` — podrazumijevana zaglavlja (autentifikacija, vrsta sadržaja)
-- `transformRequest()` — podrazumijevano prosljeđivanje bez izmjena
-- `execute()` — glavna HTTP petlja s ponovnim pokušajima, progresivnim čekanjem i prekidačem
+- `buildUrl()` — zadana konstrukcija URL (podklase zaobilaze za prilagođene)
+- `buildHeaders()` — zadana zaglavlja (auth, content-type)
+- `transformRequest()` — prolaz kroz default
+- `execute()` — glavna HTTP petlja sa retry/backoff/breaker
 
 ```ts
 // open-sse/executors/default.ts
 export class DefaultExecutor extends BaseExecutor {
-  // Obrađuje sve pružaoce usluga kompatibilne s OpenAI/Anthropic formatom
-  // Pružaoci usluga registruju konfiguracije (URL, autentifikaciju, zaglavlja), ali dijele logiku izvršioca
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
 }
 ```
 
-Ponašanje specifično za pružaoca usluge (zaglavlja za autentifikaciju, osnovni URL, zaglavlja verzije) konfiguriše se putem registra pružalaca usluga, a ne zasebnih klasa izvršilaca.
+Ponašanje specifično za provajdera (auth zaglavlja, baza URL, zaglavlja verzije) se konfiguriše preko registra provajdera, a ne zasebnih klasa izvršitelja.
 
 ````
 
 ---
 
-## Servisi (117 modula)
+## Usluge (117 modula)
 
-Servisi su **fokusirani, jednonamjenski moduli** koje obrađivači kombinuju. Glavne kategorije su:
+Usluge su** fokusirani, jednonamjenski moduli** koje rukovaoci sastavljaju. Velike kategorije:
 
-### Usmjeravanje i Combo
+### Routing & Combo
 
-- `combo.ts` — ulazna tačka za zahtjeve usmjerene putem combo mehanizma
-- `services/autoCombo/` — bodovanje prema 16 faktora, 8 strategija automatskog usmjeravanja
-- `wildcardRouter.ts` — pronalazi podudaranja s rutama koje sadrže zamjenske znakove (`gpt-*`)
-- `modelFamilyFallback.ts` — T5 rezervni izbor unutar porodice
+- `combo.ts` — ulazna točka za kombo-usmjerane zahtjeve
+- `services/autoCombo/` — 16-faktorsko bodovanje, 8 strategija automatskog usmjeravanja
+- `wildcardRouter.ts` — odgovara rutama sa zamjenskim znakovima (`gpt-*`)
+- `modelFamilyFallback.ts` — T5 intra-family rezervni
 
-### Ograničavanje brzine i kvota
+### Ograničenje stope i kvota
 
-- `rateLimitManager.ts` — spremnik tokena po ključu i pružaocu
-- `usage.ts` — bilježenje korištenja
-- `quotaCache.ts` — snimci kvota u memoriji
+- `rateLimitManager.ts` — token bucket po ključu + provajdera
+- `usage.ts` — snimanje upotrebe
+- `quotaCache.ts` — snimci kvote u memoriji
 
 ### Račun i token
 
-- `tokenRefresh.ts` — OAuth osvježavanje pri odgovoru 401
-- `accountFallback.ts` — prebacivanje na alternativni račun
-- `sessionManager.ts` — stanje sesije kroz više interakcija
+- `tokenRefresh.ts` — OAuth osvježi na 401
+- `accountFallback.ts` — prebaciti na alternativni račun
+- `sessionManager.ts` — stanje sesije s više okreta
 
 ### Inteligencija
 
-- `intentClassifier.ts` — klasificiranje namjere zahtjeva
-- `taskAwareRouter.ts` — usmjeravanje prema vrsti zadatka
-- `thinkingBudget.ts` — dodjeljivanje tokena za razmišljanje
-- `contextManager.ts` — umetanje konteksta usmjeravanja
+- `intentClassifier.ts` — namjera zahtjeva za klasifikaciju
+- `taskAwareRouter.ts` — ruta prema tipu zadatka
+- `thinkingBudget.ts` — dodijeliti tokene za razmišljanje
+- `contextManager.ts` — injektirajte kontekst usmjeravanja
 
 ### Otpornost
 
-- `resilience.ts` — orkestracija ponovnih pokušaja, odgode i prekidača
-- `emergencyFallback.ts` — rezervni izbor u krajnjoj nuždi
-- `modelDeprecation.ts` — automatsko usmjeravanje na modele nasljednike
+- `resilience.ts` — ponovni pokušaj, backoff, breaker orkestracija
+- `emergencyFallback.ts` — zadnja opcija za zamjenu
+- `modelDeprecation.ts` — automatska ruta do modela nasljednika
 
-### Stanje
+### Država
 
-- `signatureCache.ts` — uklanjanje duplikata prema potpisu zahtjeva
-- `volumeDetector.ts` — rasterećenje pri velikom opterećenju
+- `signatureCache.ts` — dedup potpisom zahtjeva
+- `volumeDetector.ts` — rasterećenje
 - `contextHandoff.ts` — serijalizacija sesije
 
 ### Kompresija
 
-- `compression/` (poddirektorij) — potpuni cjevovod kompresije
-- 39 datoteka koje obuhvataju mehanizme, pakete pravila i adaptere
+- `compression/` (poddirektorij) — cjevovod pune kompresije
+- 39 fajlova koji pokrivaju motore, pakete pravila, adaptere
 
 ### Vještine
 
-- (obrađeno u [SKILLS.md](./SKILLS.md))
+- (prekriveno [SKILLS.md](./SKILLS.md) )
 
 ### Memorija
 
-- (obrađeno u [MEMORY.md](./MEMORY.md))
+- (prekriveno [MEMORY.md](./MEMORY.md) )
 
 ---
 
-## Izvršitelji (75+ datoteka)
+## Izvršitelji (150 modula)
 
-Jedna datoteka po pružaocu. Svi proširuju `BaseExecutor` i nadjačavaju ono što se razlikuje.
+Uglavnom jedan fajl po provajderu. Sve klase izvršitelja proširuju `BaseExecutor` i poništavaju ono što se razlikuje; ostali moduli su pomoćnici po provajderu (šeme alata, fetch/TTS adapteri, quirk handleri).
 
-### Uobičajeni obrasci
+### Common Patterns
 
-Pružaoci se razrješavaju putem `getExecutor(providerId)`, koji vraća konfigurirani izvršitelj. Pružaoci kompatibilni s OpenAI/Anthropic koriste `DefaultExecutor` (`executors/default.ts`). Ponašanje specifično za pružaoca (osnovni URL, zaglavlja za autentifikaciju, verzija API-ja) konfigurira se u `open-sse/config/providers/`, dok se transformacije tijela zahtjeva obrađuju u `open-sse/translator/`.
+Provajderi se rješavaju putem `getExecutor(providerId)`, koji vraća konfigurirani izvršilac. OpenAI/Anthropic-compatible provajderi koriste `DefaultExecutor` (`executors/default.ts`). Ponašanje specifično za dobavljača (osnova URL, auth zaglavlja, API verzija) je konfigurisano u `open-sse/config/providers/`, dok se transformacije tijela zahtjeva obrađuju u `open-sse/translator/`.
 
-**Prilagođeni URL** postavlja se putem konfiguracije pružaoca:
+**Custom URL** se postavlja preko konfiguracije provajdera:
 
 ```ts
-// Konfiguracija pružaoca u open-sse/config/providers/
+// Provider config in open-sse/config/providers/
 export default {
   id: "together",
   baseURL: "https://api.together.xyz/v1/chat/completions",
 }
 ````
 
-**Prilagođena autentifikacija** obrađuje se putem konfiguracije autentifikacije u registru pružalaca (API ključ, OAuth, profili zaglavlja).
+**Custom auth** se rukuje putem konfiguracije auth registra dobavljača (API ključ, OAuth, profili zaglavlja).
 
-Transformacije **prilagođenog tijela zahtjeva** (npr. Anthropicovo odvajanje `system` od `messages`) registriraju se za svakog pružaoca u `open-sse/translator/`.
+**Prilagođeno tijelo zahtjeva** transformacije (npr. Anthropic koja razdvaja `system` od `messages`) se registruju po dobavljaču u `open-sse/translator/`.
 
 ````
 
-### Fabrika izvršitelja
+### The Executor Factory
 
-`executors/index.ts` izvozi `getExecutor(providerId)`:
+`executors/index.ts` exports `getExecutor(providerId)`:
 
 ```ts
 import { getExecutor } from "@omniroute/open-sse/executors";
@@ -366,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-Razrješavanje se odvija putem `ExecutorRegistry` (`executors/registry.ts`): svaki specijalizirani izvršitelj deklariran je u ugrađenoj tabeli datoteke `executors/index.ts` i registriran putem `registerExecutor(alias, instance)` prilikom učitavanja modula; `getExecutor()` provjerava registar i vraća memorirani `DefaultExecutor` za svakog pružaoca bez specijaliziranog unosa. Potpuno mapiranje alias → izvršitelj definirano je zlatnim testom `tests/unit/executor-map-golden.test.ts`.
+Rezolucija ide kroz `ExecutorRegistry` (`executors/registry.ts`): svaki specijalizovani izvršilac je deklarisan u ugrađenoj tabeli `executors/index.ts` i registrovan preko `registerExecutor(alias, instance)` pri učitavanju modula; `getExecutor()` konsultuje registar i vraća se na memorisani `DefaultExecutor` za bilo kog provajdera bez specijalizovanog unosa. Potpuni pseudonim → executor mapping karakterizira zlatni test `tests/unit/executor-map-golden.test.ts`.
 
 ---
 
@@ -481,17 +486,17 @@ On obrađuje:
 
 ## Konfiguracija
 
-`open-sse/config/` sadrži konfiguracijski sloj:
+`open-sse/config/` sadrži sloj konfiguracije:
 
-| Datoteka                      | Namjena                                                   |
-| ----------------------------- | --------------------------------------------------------- |
-| `providerRegistry.ts`         | Registar modela za razgovor nad katalogom od 352 pružaoca |
-| `providerModels.ts`           | Aliasi modela, mapiranje formata                          |
-| `constants.ts`                | Vremenska ograničenja, limiti, statusni kodovi            |
-| `defaultThinkingSignature.ts` | Zadani Claude potpis razmišljanja                         |
-| `modelStrip.ts` (u servisima) | Uklanjanje polja za svakog pružaoca                       |
+| File                          | Svrha                                               |
+| ----------------------------- | --------------------------------------------------- |
+| `providerRegistry.ts`         | Chat-model registar preko kataloga 541 dobavljača   |
+| `providerModels.ts`           | Alijasi modela, mapiranje formata                   |
+| `constants.ts`                | Vremenska ograničenja, ograničenja, statusni kodovi |
+| `defaultThinkingSignature.ts` | Zadani Claude thinking potpis                       |
+| `modelStrip.ts` (u uslugama)  | Skidanje polja po provajderu                        |
 
-### Shema registra pružalaca
+### Šema registra dobavljača
 
 ```ts
 interface ProviderConfig {
@@ -506,7 +511,7 @@ interface ProviderConfig {
 }
 ```
 
-Zod validacija pri učitavanju modula osigurava da su sve konfiguracije pružalaca ispravne.
+Zod validacija pri učitavanju modula osigurava da su sve konfiguracije provajdera važeće.
 
 ---
 

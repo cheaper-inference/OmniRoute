@@ -1,7 +1,7 @@
 ---
 title: "Free Provider Rankings (Arena ELO)"
 version: 3.8.50
-lastUpdated: 2026-08-02
+lastUpdated: 2026-11-24
 ---
 
 # Free Provider Rankings (Arena ELO)
@@ -15,7 +15,7 @@ lastUpdated: 2026-08-02
 
 ## What It Is
 
-OmniRoute registers 329 providers, including 155 catalog entries marked **free/no-auth**
+OmniRoute registers 541 providers, 50 of them with free access
 (no-auth,
 free-tier OAuth, or free-tier API key — see the
 [Free Tiers Guide](../getting-started/FREE-TIERS-GUIDE.md) and the full
@@ -128,7 +128,11 @@ Response shape:
 
 The Arena ELO sync engine (`src/lib/arenaEloSync.ts`) fetches two leaderboards — `text`
 and `code` — from the Arena AI leaderboard API
-(`https://api.wulong.dev/arena-ai-leaderboards/v1/leaderboard`). Each leaderboard entry
+(`https://api.wulong.dev/arena-ai-leaderboards/v1/leaderboard`). When that API returns no
+usable board, the engine falls back to the official `lmarena-ai/leaderboard-dataset` on the
+Hugging Face datasets-server (`src/lib/arenaEloHfSource.ts`, CC-BY-4.0; `overall` → `text`,
+`coding` → `code`); `GET /api/intelligence/sync` reports `activeSource`, `lastError` and
+`lastFailedAt`. Each leaderboard entry
 carries a model name, vendor, ELO `score`, confidence interval, and vote count.
 
 Leaderboard categories map to OmniRoute task categories:

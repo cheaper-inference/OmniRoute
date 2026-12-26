@@ -3,7 +3,18 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Button } from "@/shared/components";
+import { SectionHeader } from "@omniroute/ui-kit/page-header";
+import Badge from "@/shared/components/Badge";
+import Button from "@/shared/components/Button";
+import EmptyState from "@/shared/components/EmptyState";
+import Icon from "@/shared/components/Icon";
+import Toggle from "@/shared/components/Toggle";
+import {
+  isConnectionMediaKind,
+  isMediaServiceEnabled,
+  type ConnectionMediaKind,
+} from "@/shared/constants/serviceKinds";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
 import MediaProviderHeader from "../../components/MediaProviderHeader";
 import MediaProviderKindNav from "../../components/MediaProviderKindNav";
 import type { MediaKind } from "../../components/mediaKinds";
@@ -22,6 +33,7 @@ interface Connection {
   name?: string | null;
   testStatus?: string | null;
   isActive?: boolean;
+  providerSpecificData?: unknown;
   lastErrorAt?: string | null;
   lastError?: string | null;
 }
@@ -35,6 +47,71 @@ interface MediaProviderPageClientProps {
   website?: string;
   hasFree?: boolean;
   freeNote?: string;
+}
+
+function MediaConnectionToggle({
+  connection,
+  kind,
+  kindLabel,
+  onUpdate,
+}: {
+  connection: Connection;
+  kind: ConnectionMediaKind;
+  kindLabel: string;
+  onUpdate: (connection: Connection) => void;
+}) {
+  const t = useTranslations("media");
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const globallyDisabled = connection.isActive === false;
+  const checked = !globallyDisabled && isMediaServiceEnabled(connection.providerSpecificData, kind);
+
+  async function update(enabled: boolean) {
+    setSaving(true);
+    setFailed(false);
+    try {
+      const response = await fetch(`/api/providers/${encodeURIComponent(connection.id)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mediaService: { kind, enabled } }),
+      });
+      if (!response.ok) {
+        setFailed(true);
+        return;
+      }
+      const { connection: saved } = (await response.json()) as { connection: Connection };
+      if (saved?.id !== connection.id) {
+        setFailed(true);
+        return;
+      }
+      onUpdate(saved);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2">
+      {globallyDisabled && <Badge size="sm">{t("connectionDisabledGlobally")}</Badge>}
+      {failed && (
+        <span role="alert" className="text-xs text-error">
+          {t("connectionMediaUpdateFailed")}
+        </span>
+      )}
+      <Toggle
+        size="sm"
+        checked={checked}
+        disabled={globallyDisabled || saving}
+        onChange={update}
+        ariaLabel={t("useConnectionForKind", {
+          connection: connection.name ?? connection.id,
+          kind: kindLabel,
+        })}
+      />
+    </div>
+  );
 }
 
 function renderPlayground(
@@ -79,8 +156,10 @@ function renderPlayground(
       return (
         <div className="flex flex-col gap-2 border border-dashed border-border rounded-xl p-6">
           <div className="flex items-center gap-2 text-text-muted">
-            <span className="material-symbols-outlined text-[20px]">image_search</span>
-            <h3 className="text-sm font-medium">{bridgeCopy.imageToText.title}</h3>
+            <Icon name="image_search" size={20} />
+            <h3 className="ci-heading" data-size="sm">
+              {bridgeCopy.imageToText.title}
+            </h3>
           </div>
           <p className="text-xs text-text-muted">{bridgeCopy.imageToText.description}</p>
           <Link
@@ -132,12 +211,21 @@ export default function MediaProviderPageClient({
   }, [providerId]);
 
   const backHref = `/dashboard/media-providers/${activeKind}`;
+  const connectionKind = isConnectionMediaKind(activeKind) ? activeKind : null;
+
+  function updateConnection(saved: Connection) {
+    setConnections((current) =>
+      current.map((connection) =>
+        connection.id === saved.id ? { ...connection, ...saved } : connection
+      )
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
       {activeKind === "stt" && providerId === "openrouter" && (
         <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
-          <span className="material-symbols-outlined text-[16px] text-blue-500 mt-0.5">info</span>
+          <Icon name="info" size={16} className="text-info mt-0.5" />
           <span>
             <strong>{t("existingConnection")}:</strong> {t("openrouterSttDescription")}
           </span>
@@ -158,27 +246,9 @@ export default function MediaProviderPageClient({
 
       {/* Connections */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-base font-semibold">
-            {t("connections", { count: connections.length })}
-          </h2>
-          <Button
-            size="sm"
-            icon="add"
-            onClick={() => {
-              window.location.href = `/dashboard/providers/${providerId}`;
-            }}
-          >
-            {t("addConnection")}
-          </Button>
-        </div>
-
-        {loading ? (
-          <div className="py-8 text-center text-sm text-text-muted">{t("loading")}</div>
-        ) : connections.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-12 border border-dashed border-border rounded-xl text-text-muted text-sm">
-            <span className="material-symbols-outlined text-[28px]">key_off</span>
-            <span>{t("noConnections")}</span>
+        <SectionHeader
+          title={t("connections", { count: connections.length })}
+          actions={
             <Button
               size="sm"
               icon="add"
@@ -188,25 +258,44 @@ export default function MediaProviderPageClient({
             >
               {t("addConnection")}
             </Button>
-          </div>
+          }
+        />
+
+        {loading ? (
+          <div className="py-8 text-center text-sm text-text-muted">{t("loading")}</div>
+        ) : connections.length === 0 ? (
+          <EmptyState
+            icon="key_off"
+            title={t("noConnections")}
+            actionLabel={t("addConnection")}
+            onAction={() => {
+              window.location.href = `/dashboard/providers/${providerId}`;
+            }}
+          />
         ) : (
           <div className="flex flex-col divide-y divide-border rounded-xl border border-border overflow-hidden">
             {connections.map((conn) => (
-              <div key={conn.id} className="flex items-center gap-3 px-4 py-3 bg-bg-card">
+              <div key={conn.id} className="flex items-center gap-3 px-4 py-3 bg-surface">
                 <span
                   className={`size-2 rounded-full shrink-0 ${
                     conn.testStatus === "active" || conn.testStatus === "success"
-                      ? "bg-green-500"
+                      ? "bg-success"
                       : conn.testStatus === "error" || conn.testStatus === "unavailable"
-                        ? "bg-red-500"
+                        ? "bg-error"
                         : "bg-text-muted"
                   }`}
                 />
                 <span className="text-sm font-medium flex-1 truncate">{conn.name ?? conn.id}</span>
-                {conn.isActive === false && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded bg-bg-subtle border border-border text-text-muted">
-                    {t("disabled")}
-                  </span>
+                {connectionKind ? (
+                  <MediaConnectionToggle
+                    key={connectionKind}
+                    connection={conn}
+                    kind={connectionKind}
+                    kindLabel={kindLabel}
+                    onUpdate={updateConnection}
+                  />
+                ) : (
+                  conn.isActive === false && <Badge size="sm">{t("disabled")}</Badge>
                 )}
               </div>
             ))}
@@ -219,7 +308,7 @@ export default function MediaProviderPageClient({
         imageToText: {
           title: t("imageToText"),
           description: t.rich("imageToTextBridgeAvailable", {
-            code: (chunks) => <code className="rounded bg-bg-subtle px-1 font-mono">{chunks}</code>,
+            code: (chunks) => <InlineCode>{chunks}</InlineCode>,
           }),
           cta: t("imageToTextBridgeCta"),
         },

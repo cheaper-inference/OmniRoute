@@ -1,6 +1,6 @@
 const ANTIGRAVITY_PROVIDER_ID = "antigravity";
 
-export type AntigravityQuotaFamily = "gemini" | "claude" | "other";
+export type AntigravityQuotaFamily = "gemini" | "claude" | "argon" | "other";
 
 function normalizeModelId(model: string | null | undefined): string {
   return String(model || "")
@@ -22,19 +22,28 @@ export function getAntigravityQuotaFamily(
   const slashIndex = normalized.indexOf("/");
   const bare = slashIndex >= 0 ? normalized.slice(slashIndex + 1) : normalized;
 
+  // Argon and Carbon draw from the Gemini 4 Argon pool; other gemini-4-* ids (Neon, Hydrogen)
+  // use the regular Gemini family (#20832).
+  if (bare.includes("argon") || bare.startsWith("gemini-4-carbon")) {
+    return "argon";
+  }
   if (bare.startsWith("gemini-") || bare.includes("/gemini-") || bare.includes("gemini")) {
     return "gemini";
   }
-  if (
-    bare.startsWith("claude-") ||
-    bare.startsWith("cloud-") ||
-    bare.includes("/claude-") ||
-    bare.includes("/cloud-") ||
-    bare.includes("anthropic")
-  ) {
-    return "claude";
-  }
-  return "other";
+  return isClaudeFamilyModel(bare) ? "claude" : "other";
+}
+
+const CLAUDE_FAMILY_PREFIXES = ["claude-", "cloud-", "gpt-oss-"];
+const CLAUDE_FAMILY_FRAGMENTS = ["/claude-", "/cloud-", "anthropic"];
+const CLAUDE_FAMILY_WINDOWS = new Set(["claude_gpt_session", "claude_gpt_weekly"]);
+
+/** Claude/Cloud family: Claude and legacy cloud aliases plus the GPT-OSS models that share its pool. */
+function isClaudeFamilyModel(bare: string): boolean {
+  return (
+    CLAUDE_FAMILY_WINDOWS.has(bare) ||
+    CLAUDE_FAMILY_PREFIXES.some((prefix) => bare.startsWith(prefix)) ||
+    CLAUDE_FAMILY_FRAGMENTS.some((fragment) => bare.includes(fragment))
+  );
 }
 
 export function getQuotaScopedModelForProvider(
@@ -73,7 +82,11 @@ export function quotaWindowNamesForScope(
 ): string[] {
   if (!scope?.requestedModel || !isAntigravityQuotaProvider(scope.provider)) return names;
   const scoped = selectAntigravityQuotaWindowNames(names, scope.requestedModel);
-  return scoped.length > 0 ? scoped : names;
+  if (scoped.length > 0) return scoped;
+  // Argon has its own pool: a window set with neither Argon nor Gemini buckets says nothing
+  // about it, so scan none (fail open). Gemini and Claude keep the shipped all-windows fallback.
+  if (getAntigravityQuotaFamily(scope.requestedModel) === "argon") return [];
+  return names;
 }
 
 /**
@@ -111,13 +124,33 @@ export function remainingPercentFromQuotaWindows(
   return null;
 }
 
+const FAMILY_AGGREGATE_WINDOWS: Record<AntigravityQuotaFamily, string[]> = {
+  gemini: ["gemini_session", "gemini_weekly"],
+  claude: ["claude_gpt_session", "claude_gpt_weekly"],
+  argon: ["gemini_4_argon_weekly", "argon_weekly"],
+  other: [],
+};
+
 /**
- * Windows that belong to the requested Antigravity family. Claude weekly must
- * not ride along on a Gemini request (and the reverse).
+ * Argon with no dedicated Argon window (e.g. Ultra plans) draws from the Gemini pool:
+ * prefer the Gemini aggregates, then any Gemini-family window.
+ */
+function argonFallbackWindowNames(quotaNames: string[]): string[] {
+  const geminiAggregates = FAMILY_AGGREGATE_WINDOWS.gemini.filter((key) =>
+    quotaNames.includes(key)
+  );
+  if (geminiAggregates.length > 0) return geminiAggregates;
+  return quotaNames.filter((windowName) => getAntigravityQuotaFamily(windowName) === "gemini");
+}
+
+/**
+ * Windows that belong to the requested Antigravity model and its family.
+ * `modelOnly` limits the result to model-specific windows, including the Flash tiered alias.
  */
 export function selectAntigravityQuotaWindowNames(
   quotaNames: string[],
-  requestedModel: string | null | undefined
+  requestedModel: string | null | undefined,
+  options?: { modelOnly?: boolean }
 ): string[] {
   if (!requestedModel) return quotaNames;
   const requestedFamily = getAntigravityQuotaFamily(requestedModel);
@@ -132,13 +165,6 @@ export function selectAntigravityQuotaWindowNames(
       return bare === bareModel || bare === cleanRequestedModel;
     });
   }
-
-  const familyAggregates =
-    requestedFamily === "gemini"
-      ? ["gemini_session", "gemini_weekly"]
-      : requestedFamily === "claude"
-        ? ["claude_gpt_session", "claude_gpt_weekly"]
-        : [];
 
   let exactWindows = quotaNames.filter((windowName) => {
     const bare = windowName.replace(/^(antigravity|agy)\//, "");
@@ -161,9 +187,14 @@ export function selectAntigravityQuotaWindowNames(
     }
   }
 
-  const aggregateWindows = familyAggregates.filter((key) => quotaNames.includes(key));
+  if (options?.modelOnly) return exactWindows;
+
+  const aggregateWindows = FAMILY_AGGREGATE_WINDOWS[requestedFamily].filter((key) =>
+    quotaNames.includes(key)
+  );
   const scoped = [...exactWindows, ...aggregateWindows];
   if (scoped.length > 0) return scoped;
+  if (requestedFamily === "argon") return argonFallbackWindowNames(quotaNames);
 
   return quotaNames.filter(
     (windowName) => getAntigravityQuotaFamily(windowName) === requestedFamily

@@ -1,8 +1,11 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Card, Button, Input } from "@/shared/components";
+import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
+import { RadioGroup, RadioGroupItem } from "@omniroute/ui-kit/radio-group";
+import { ScopeChip } from "@omniroute/ui-kit/scope-chip";
+import { Card, Button, Input } from "@/shared/components";
+import Icon from "@/shared/components/Icon";
 
 const MODES = [
   { value: "disabled", labelKey: "ipModeDisabled", icon: "block" },
@@ -11,29 +14,52 @@ const MODES = [
   { value: "whitelist-priority", labelKey: "ipModeWhitelistPriority", icon: "priority_high" },
 ];
 
+type IPFilterConfig = {
+  enabled: boolean;
+  mode: string;
+  blacklist: string[];
+  whitelist: string[];
+  tempBans: { ip: string; until: string; reason: string; remainingMs: number }[];
+};
+
+type ListTarget = "blacklist" | "whitelist";
+
+const EMPTY_CONFIG: IPFilterConfig = {
+  enabled: false,
+  mode: "blacklist",
+  blacklist: [],
+  whitelist: [],
+  tempBans: [],
+};
+
 export default function IPFilterSection() {
-  const [config, setConfig] = useState({
-    enabled: false,
-    mode: "blacklist",
-    blacklist: [],
-    whitelist: [],
-    tempBans: [],
-  });
+  const [config, setConfig] = useState<IPFilterConfig>(EMPTY_CONFIG);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  // Load and save failures are tracked separately: a failed save must not replace the
+  // load error and hide its Retry while the card still shows the empty default config.
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [newIP, setNewIP] = useState("");
-  const [listTarget, setListTarget] = useState("blacklist");
+  const [listTarget, setListTarget] = useState<ListTarget>("blacklist");
+  const inFlight = useRef(false);
   const t = useTranslations("settings");
+  const common = useTranslations("common");
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const res = await fetch("/api/settings/ip-filter");
-        if (res.ok) {
-          const data = await res.json();
-          if (!cancelled) setConfig(data);
+        if (!res.ok) throw new Error("ip_filter_load_failed");
+        const data = (await res.json()) as IPFilterConfig;
+        if (!cancelled) {
+          setConfig(data);
+          setLoadError(false);
         }
       } catch {
+        if (!cancelled) setLoadError(true);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -41,85 +67,130 @@ export default function IPFilterSection() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [loadAttempt]);
 
-  const updateConfig = async (updates) => {
+  // #23783: every failure used to be swallowed (`if (res.ok) ...; catch {}`), so a 401
+  // (e.g. after a password change invalidated the session) looked like a successful add
+  // and the input cleared. Return whether the write landed so the caller only clears the
+  // field on success, and render the failure instead of leaving the UI unchanged.
+  const updateConfig = async (updates: Record<string, unknown>): Promise<boolean> => {
+    // One mutation at a time: a second request would race the first response (the last
+    // one wins) and could clear `saving` while the other is still in flight.
+    if (inFlight.current) return false;
+    inFlight.current = true;
+    setSaving(true);
+    setSaveError(false);
     try {
       const res = await fetch("/api/settings/ip-filter", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(updates),
       });
-      if (res.ok) setConfig(await res.json());
-    } catch {}
-  };
-
-  const setMode = (mode) => {
-    if (mode === "disabled") {
-      updateConfig({ enabled: false });
-    } else {
-      updateConfig({ enabled: true, mode });
+      if (!res.ok) throw new Error("ip_filter_save_failed");
+      setConfig((await res.json()) as IPFilterConfig);
+      // The PUT returns the full config, so a successful save also recovers a failed load.
+      setLoadError(false);
+      return true;
+    } catch {
+      setSaveError(true);
+      return false;
+    } finally {
+      inFlight.current = false;
+      setSaving(false);
     }
   };
 
-  const addIP = () => {
-    if (!newIP.trim()) return;
-    const key = listTarget === "blacklist" ? "addBlacklist" : "addWhitelist";
-    updateConfig({ [key]: newIP.trim() });
-    setNewIP("");
+  const setMode = (mode: string) => {
+    if (mode === "disabled") {
+      void updateConfig({ enabled: false });
+    } else {
+      void updateConfig({ enabled: true, mode });
+    }
   };
 
-  const removeIP = (ip, list) => {
+  // The target is passed explicitly: reading `listTarget` here would read the value React
+  // had not committed yet when the button also called setListTarget() in the same click,
+  // so each add landed in the list chosen by the PREVIOUS click.
+  const addIP = async (target: ListTarget) => {
+    const ip = newIP.trim();
+    if (!ip) return;
+    const key = target === "blacklist" ? "addBlacklist" : "addWhitelist";
+    if (await updateConfig({ [key]: ip })) {
+      // Keep a newer draft typed while the request was in flight: only clear the field
+      // when it still holds the IP that was submitted.
+      setNewIP((current) => (current.trim() === ip ? "" : current));
+    }
+  };
+
+  const removeIP = (ip: string, list: ListTarget) => {
+    if (saving) return;
     const key = list === "blacklist" ? "removeBlacklist" : "removeWhitelist";
-    updateConfig({ [key]: ip });
+    void updateConfig({ [key]: ip });
   };
 
-  const removeBan = (ip) => updateConfig({ removeBan: ip });
+  const removeBan = (ip: string) => {
+    if (saving) return;
+    void updateConfig({ removeBan: ip });
+  };
+
+  const retryLoad = () => {
+    // A load must not race an in-flight save: the stale GET could overwrite the freshly
+    // saved config (or raise a false load error after the save landed).
+    if (inFlight.current || saving) return;
+    setLoading(true);
+    setLoadError(false);
+    setLoadAttempt((attempt) => attempt + 1);
+  };
 
   const activeMode = !config.enabled ? "disabled" : config.mode;
 
   return (
-    <Card>
-      <div className="flex items-center gap-3 mb-5">
-        <div className="p-2 rounded-lg bg-red-500/10 text-red-500">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            security
-          </span>
-        </div>
-        <div className="flex-1">
-          <h3 className="text-lg font-semibold">{t("ipAccessControl")}</h3>
-          <p className="text-sm text-text-muted">{t("ipAccessControlDesc")}</p>
-        </div>
-      </div>
-
+    <Card title={t("ipAccessControl")} subtitle={t("ipAccessControlDesc")} icon="security">
       {/* Mode selector */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-5">
+      <RadioGroup
+        aria-label={t("ipAccessMode")}
+        columns={4}
+        minItemWidth="8rem"
+        value={activeMode}
+        onValueChange={setMode}
+        disabled={loading || saving}
+        className="mb-5"
+      >
         {MODES.map((m) => (
-          <button
+          <RadioGroupItem
             key={m.value}
-            onClick={() => setMode(m.value)}
-            disabled={loading}
-            className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-center transition-all ${
-              activeMode === m.value
-                ? "border-red-500/50 bg-red-500/5 ring-1 ring-red-500/20"
-                : "border-border/50 hover:border-border hover:bg-surface/30"
-            }`}
-          >
-            <span
-              className={`material-symbols-outlined text-[20px] ${
-                activeMode === m.value ? "text-red-400" : "text-text-muted"
-              }`}
-            >
-              {m.icon}
-            </span>
-            <span
-              className={`text-xs font-medium ${activeMode === m.value ? "text-red-400" : "text-text-muted"}`}
-            >
-              {t(m.labelKey)}
-            </span>
-          </button>
+            card
+            value={m.value}
+            label={
+              <span className="inline-flex items-center gap-1.5">
+                <Icon name={m.icon} size={18} className="text-text-muted" />
+                {t(m.labelKey)}
+              </span>
+            }
+          />
         ))}
-      </div>
+      </RadioGroup>
+
+      {loadError && (
+        <p role="alert" className="mb-4 text-sm text-error">
+          {common("failedToLoad")}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-3"
+            onClick={retryLoad}
+            disabled={loading || saving}
+          >
+            {common("retry")}
+          </Button>
+        </p>
+      )}
+
+      {saveError && (
+        <p role="alert" className="mb-4 text-sm text-error">
+          {t("settingSaveFailed")}
+        </p>
+      )}
 
       {config.enabled && (
         <div className="flex flex-col gap-4">
@@ -131,16 +202,17 @@ export default function IPFilterSection() {
                 placeholder={t("ipAddressPlaceholder")}
                 value={newIP}
                 onChange={(e) => setNewIP(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && addIP()}
+                onKeyDown={(e) => e.key === "Enter" && !saving && void addIP(listTarget)}
               />
             </div>
             <div className="flex gap-1 pb-[2px]">
               <Button
                 size="sm"
                 variant={listTarget === "blacklist" ? "danger" : "secondary"}
+                disabled={saving}
                 onClick={() => {
                   setListTarget("blacklist");
-                  if (newIP.trim()) addIP();
+                  void addIP("blacklist");
                 }}
               >
                 {t("block")}
@@ -148,9 +220,10 @@ export default function IPFilterSection() {
               <Button
                 size="sm"
                 variant={listTarget === "whitelist" ? "primary" : "secondary"}
+                disabled={saving}
                 onClick={() => {
                   setListTarget("whitelist");
-                  if (newIP.trim()) addIP();
+                  void addIP("whitelist");
                 }}
               >
                 {t("allow")}
@@ -161,24 +234,20 @@ export default function IPFilterSection() {
           {/* Blacklist */}
           {config.blacklist.length > 0 && (
             <div>
-              <p className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
+              <p className="ci-eyebrow mb-2" data-weight="medium">
                 {t("blocked", { count: config.blacklist.length })}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {config.blacklist.map((ip) => (
-                  <span
+                  <ScopeChip
                     key={ip}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono
-                               bg-red-500/10 text-red-400 border border-red-500/20"
+                    tone="danger"
+                    className="font-mono"
+                    onRemove={() => !saving && removeIP(ip, "blacklist")}
+                    removeLabel={`${t("remove")} ${ip}`}
                   >
                     {ip}
-                    <button
-                      onClick={() => removeIP(ip, "blacklist")}
-                      className="hover:text-red-300"
-                    >
-                      <span className="material-symbols-outlined text-[14px]">close</span>
-                    </button>
-                  </span>
+                  </ScopeChip>
                 ))}
               </div>
             </div>
@@ -187,24 +256,20 @@ export default function IPFilterSection() {
           {/* Whitelist */}
           {config.whitelist.length > 0 && (
             <div>
-              <p className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
+              <p className="ci-eyebrow mb-2" data-weight="medium">
                 {t("allowed", { count: config.whitelist.length })}
               </p>
               <div className="flex flex-wrap gap-1.5">
                 {config.whitelist.map((ip) => (
-                  <span
+                  <ScopeChip
                     key={ip}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono
-                               bg-emerald-500/10 text-emerald-400 border border-emerald-500/20"
+                    tone="success"
+                    className="font-mono"
+                    onRemove={() => !saving && removeIP(ip, "whitelist")}
+                    removeLabel={`${t("remove")} ${ip}`}
                   >
                     {ip}
-                    <button
-                      onClick={() => removeIP(ip, "whitelist")}
-                      className="hover:text-emerald-300"
-                    >
-                      <span className="material-symbols-outlined text-[14px]">close</span>
-                    </button>
-                  </span>
+                  </ScopeChip>
                 ))}
               </div>
             </div>
@@ -213,7 +278,7 @@ export default function IPFilterSection() {
           {/* Temp Bans */}
           {config.tempBans.length > 0 && (
             <div>
-              <p className="text-xs font-semibold text-text-muted uppercase tracking-wider mb-2">
+              <p className="ci-eyebrow mb-2" data-weight="medium">
                 {t("temporaryBans", { count: config.tempBans.length })}
               </p>
               <div className="flex flex-col gap-1.5">
@@ -221,22 +286,25 @@ export default function IPFilterSection() {
                   <div
                     key={ban.ip}
                     className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg
-                               bg-orange-500/5 border border-orange-500/20 text-sm"
+                               bg-warning-bg border border-warning/30 text-sm"
                   >
                     <div className="flex min-w-0 items-center gap-2">
-                      <span className="font-mono text-xs text-orange-400 shrink-0">{ban.ip}</span>
+                      <span className="font-mono text-xs text-warning shrink-0">{ban.ip}</span>
                       <span className="text-xs text-text-muted truncate">— {ban.reason}</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className="text-xs text-text-muted tabular-nums">
                         {t("minLeft", { min: Math.ceil(ban.remainingMs / 60000) })}
                       </span>
-                      <button
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        disabled={saving}
                         onClick={() => removeBan(ban.ip)}
-                        className="text-text-muted hover:text-orange-400"
+                        aria-label={`${t("remove")} ${ban.ip}`}
                       >
-                        <span className="material-symbols-outlined text-[16px]">delete</span>
-                      </button>
+                        <Icon name="delete" size={16} />
+                      </Button>
                     </div>
                   </div>
                 ))}

@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_අවසන් වරට යාවත්කාලීන කළේ: 2026-06-28_
+🌐 **භාෂා:** 🇺🇸 [ඉංග්රීසි](./ARCHITECTURE.md) | 🇪🇹 [අම්හාරික්](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [අරාබි](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [අසර්බයිජානු](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [බල්ගේරියානු](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [බෙංගාලි](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [බොස්නියානු](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [චෙක්](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [ඩැනිෂ්](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [ජර්මානු](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [ග්රීක](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [ස්පාඤ්ඤ](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [එස්තෝනියානු](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [පර්සියානු](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [ෆින්ලන්ත](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [ප්රංශ](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [අයර්ලන්ත](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ගුජරාටි](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [හවුසා](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [හීබ්රූ](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [හින්දි](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [ක්රොඒෂියානු](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [හංගේරියානු](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [ආර්මේනියානු](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [ඉන්දුනීසියානු](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ඉග්බෝ](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [ඉතාලි](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [ජපන්](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ජෝර්ජියානු](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ඛ්මර්](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [කන්නඩ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [කොරියානු](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [ලිතුවේනියානු](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [ලැට්වියානු](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [මලයාලම්](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [මරාඨි](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [මැලේ](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [මෝල්ටීස්](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [බුරුම](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [නේපාලි](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [ලන්දේසි](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [නෝර්වීජියානු](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ඔඩියා](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [පන්ජාබි](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [ෆිලිපීනෝ](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [පෝලන්ත](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [පෘතුගීසි (පෘතුගාලය)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [පෘතුගීසි (බ්රසීලය)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [රොමේනියානු](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [රුසියානු](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [ස්ලෝවැක්](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [ස්ලෝවේනියානු](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [සර්බියානු](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [ස්වීඩන්](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [ස්වහීලි](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [දෙමළ](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [තෙළිඟු](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [තායි](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [තුර්කි](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [යුක්රේනියානු](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [උර්දු](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [උස්බෙක්](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [වියට්නාම](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [යොරූබා](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [චීන (සරල)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [චීන (සාම්ප්රදායික)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## විධායක සාරාංශය
 
-OmniRoute යනු Next.js මත ගොඩනගා ඇති දේශීය AI මාර්ගගත කිරීමේ ද්වාරයක් සහ උපකරණ පුවරුවකි.
-එය තනි OpenAI-අනුකූල අන්ත ලක්ෂ්යයක් (`/v1/*`) සපයන අතර, පරිවර්තනය, විකල්ප මාර්ගගත කිරීම, ටෝකන නැවුම් කිරීම සහ භාවිතය ලුහුබැඳීම සමඟ බහු upstream සපයන්නන් හරහා ගමනාගමනය මාර්ගගත කරයි.
+OmniRoute යනු Next.js මත ගොඩනගා ඇති දේශීය AI routing gateway සහ dashboard එකකි.
+එය තනි OpenAI-compatible endpoint එකක් (`/v1/*`) සපයන අතර, translation, fallback, token refresh සහ usage tracking සමඟ බහු upstream providers හරහා traffic යොමු කරයි.
 
-ප්රධාන හැකියාවන්:
+මූලික හැකියාවන්:
 
-- CLI/මෙවලම් සඳහා OpenAI-අනුකූල API අතුරුමුහුණත (සපයන්නන් 355ක්, ක්රියාත්මක කරන්නන් 108ක්)
-- සපයන්නන්ගේ ආකෘති අතර ඉල්ලීම්/ප්රතිචාර පරිවර්තනය
-- ආකෘති සංයෝජන විකල්ප මාර්ගගත කිරීම (බහු-ආකෘති අනුපිළිවෙළ)
-- `compositeTiers` අනුව ධාවන කාලයේදී අනුපිළිවෙළ සකසන ව්යුහගත සංයෝජන පියවර (`provider + model + connection`)
-- ගිණුම්-මට්ටමේ විකල්ප මාර්ගගත කිරීම (එක් සපයන්නෙකුට බහු ගිණුම්)
-- ප්රධාන කතාබස් මාර්ගයේ කෝටා පූර්ව පරීක්ෂාව සහ කෝටාව සැලකිල්ලට ගන්නා P2C ගිණුම් තේරීම
-- OAuth + API-key සපයන්නන්ගේ සම්බන්ධතා කළමනාකරණය (OAuth සපයන්නා මොඩියුල 22ක්)
-- `/v1/embeddings` හරහා embedding ජනනය (සපයන්නන් 18ක්)
-- `/v1/images/generations` හරහා රූප ජනනය (සපයන්නන් 10කට වැඩි, ආකෘති 20කට වැඩි)
-- `/v1/audio/transcriptions` හරහා ශ්රව්ය පිටපත්කරණය (සපයන්නන් 18ක්)
-- `/v1/audio/speech` හරහා පෙළ-සිට-කථනය (අන්තර්ගත සපයන්නන් 24ක්)
-- `/v1/videos/generations` හරහා වීඩියෝ ජනනය (ComfyUI + SD WebUI)
-- `/v1/music/generations` හරහා සංගීත ජනනය (ComfyUI)
-- `/v1/search` හරහා වෙබ් සෙවීම (සපයන්නන් 20ක්)
-- `/v1/moderations` හරහා අන්තර්ගත පාලනය
-- `/v1/rerank` හරහා යළි ශ්රේණිගත කිරීම
-- තාර්කික ආකෘති සඳහා Think ටැග් විග්රහ කිරීම (`<think>...</think>`)
-- දැඩි OpenAI SDK අනුකූලතාව සඳහා ප්රතිචාර පිරිසිදු කිරීම
-- සපයන්නන් අතර අනුකූලතාව සඳහා භූමිකා සාමාන්යකරණය (developer→system, system→user)
-- ව්යුහගත ප්රතිදාන පරිවර්තනය (json_schema → Gemini responseSchema)
-- සපයන්නන්, යතුරු, අන්වර්ථ, සංයෝජන, සැකසුම් සහ මිලකරණය සඳහා දේශීය ස්ථායී ගබඩාකරණය (DB මොඩියුල 122ක්)
-- භාවිතය/පිරිවැය ලුහුබැඳීම සහ ඉල්ලීම් ලොග් කිරීම
-- බහු-උපාංග/තත්ත්ව සමමුහුර්තකරණය සඳහා විකල්ප වලාකුළු සමමුහුර්තකරණය
-- API ප්රවේශ පාලනය සඳහා IP අවසර ලැයිස්තුව/අවහිර ලැයිස්තුව
-- චින්තන අයවැය කළමනාකරණය (passthrough/auto/custom/adaptive)
-- ගෝලීය පද්ධති prompt ඇතුළත් කිරීම
-- සැසි ලුහුබැඳීම සහ ඇඟිලි සලකුණුකරණය
-- සපයන්නා-විශේෂිත පැතිකඩ සහිත ගිණුමකට අදාළ වැඩිදියුණු කළ අනුපාත සීමාකරණය
-- සපයන්නන්ගේ ප්රත්යාස්ථතාව සඳහා circuit breaker රටාව
-- mutex අගුලු දැමීම සමඟ anti-thundering herd ආරක්ෂාව
-- අත්සන-පදනම් වූ ඉල්ලීම් අනුපිටපත් ඉවත් කිරීමේ හැඹිලිය
-- වසම් ස්තරය: පිරිවැය නීති, විකල්ප මාර්ගගත කිරීමේ ප්රතිපත්තිය, අගුලු දැමීමේ ප්රතිපත්තිය
-- Context Relay: ගිණුම් මාරු කිරීමේ අඛණ්ඩතාව සඳහා සැසි භාරදීමේ සාරාංශ
-- වසම් තත්ත්ව ස්ථායීකරණය (විකල්ප මාර්ගගත කිරීම්, අයවැය, අගුලු දැමීම් සහ circuit breakers සඳහා SQLite write-through හැඹිලිය)
-- මධ්යගත ඉල්ලීම් ඇගයීම සඳහා ප්රතිපත්ති එන්ජිම (lockout → budget → fallback)
-- p50/p95/p99 ප්රමාද සමූහනය සහිත ඉල්ලීම් ටෙලිමෙට්රිය
-- `combo_execution_key` / `combo_step_id` හරහා සංයෝජන ඉලක්ක ටෙලිමෙට්රිය සහ ඓතිහාසික සංයෝජන ඉලක්ක සෞඛ්ය තත්ත්වය
-- අන්තයේ සිට අන්තය දක්වා ලුහුබැඳීම සඳහා සහසම්බන්ධතා ID (X-Request-Id)
-- එක් එක් API යතුර අනුව ඉවත් වීමේ විකල්පය සහිත අනුකූලතා විගණන ලොග් කිරීම
-- LLM තත්ත්ව සහතිකය සඳහා Eval රාමුව
-- තත්ය කාලීන සපයන්නන්ගේ circuit breaker තත්ත්වය සහිත සෞඛ්ය උපකරණ පුවරුව
-- ප්රවාහන 3ක් (stdio/SSE/Streamable HTTP) සහිත MCP Server (මෙවලම් 110ක්)
-- කුසලතා සහ කාර්ය ජීවන චක්රය සහිත A2A Server (JSON-RPC 2.0 + SSE)
-- මතක පද්ධතිය (උකහා ගැනීම, ඇතුළත් කිරීම, නැවත ලබාගැනීම, සාරාංශකරණය)
-- කුසලතා පද්ධතිය (ලේඛනය, ක්රියාත්මක කරන්නා, sandbox, අන්තර්ගත කුසලතා)
-- සහතික කළමනාකරණය සහ DNS හැසිරවීම සහිත MITM proxy
+- CLI/tools සඳහා OpenAI-compatible API surface එක (providers 541ක්, executor modules 159ක්)
+- Provider ආකෘති අතර request/response translation
+- Model combo fallback (බහු-model අනුක්රමය)
+- Structured combo steps (`provider + model + connection`), `compositeTiers` මගින් runtime ordering සමඟ
+- Account-level fallback (provider එකකට accounts කිහිපයක්)
+- ප්රධාන chat path එකෙහි quota preflight සහ quota-aware P2C account තේරීම
+- OAuth + API-key provider connection කළමනාකරණය (OAuth provider modules 27ක්)
+- `/v1/embeddings` හරහා embedding generation (providers 18ක්)
+- `/v1/images/generations` හරහා image generation (providers 10කට වැඩි, models 20කට වැඩි)
+- `/v1/audio/transcriptions` හරහා audio transcription (providers 18ක්)
+- `/v1/audio/speech` හරහා text-to-speech (built-in providers 24ක්)
+- `/v1/videos/generations` හරහා video generation (ComfyUI + SD WebUI)
+- `/v1/music/generations` හරහා music generation (ComfyUI)
+- `/v1/search` හරහා web search (providers 20ක්)
+- `/v1/moderations` හරහා moderations
+- `/v1/rerank` හරහා reranking
+- Reasoning models සඳහා think tag parsing (`<think>...</think>`)
+- Strict OpenAI SDK compatibility සඳහා response sanitization
+- Cross-provider compatibility සඳහා role normalization (developer→system, system→user)
+- Structured output conversion (json_schema → Gemini responseSchema)
+- Providers, keys, aliases, combos, settings, pricing සඳහා local persistence (DB modules 122ක්)
+- Usage/cost tracking සහ request logging
+- Multi-device/state sync සඳහා විකල්ප cloud sync
+- API access control සඳහා IP allowlist/blocklist
+- Thinking budget කළමනාකරණය (passthrough/auto/custom/adaptive)
+- Global system prompt injection
+- Session tracking සහ fingerprinting
+- Provider-specific profiles සමඟ account එකකට enhanced rate limiting
+- Provider resilience සඳහා circuit breaker pattern
+- Mutex locking සමඟ anti-thundering herd ආරක්ෂාව
+- Signature-based request deduplication cache
+- Domain layer: cost rules, fallback policy, lockout policy
+- Context Relay: account rotation අඛණ්ඩතාව සඳහා session handoff summaries
+- Domain state persistence (fallbacks, budgets, lockouts, circuit breakers සඳහා SQLite write-through cache)
+- මධ්යගත request evaluation සඳහා policy engine එක (lockout → budget → fallback)
+- p50/p95/p99 latency aggregation සමඟ request telemetry
+- `combo_execution_key` / `combo_step_id` හරහා combo target telemetry සහ historical combo target health
+- End-to-end tracing සඳහා Correlation ID (X-Request-Id)
+- API key එකකට opt-out හැකියාව සහිත compliance audit logging
+- LLM quality assurance සඳහා eval framework
+- Real-time provider circuit breaker status සහිත health dashboard
+- MCP Server (tools 110ක්), transports 3ක් සමඟ (stdio/SSE/Streamable HTTP)
+- Skills සහ task lifecycle සහිත A2A Server (JSON-RPC 2.0 + SSE)
+- Memory system (extraction, injection, retrieval, summarization)
+- Skills system (registry, executor, sandbox, built-in skills)
+- Certificate management සහ DNS handling සහිත MITM proxy
 - Prompt injection guard middleware
-- Caveman, RTK, stacked pipelines, compression combos, භාෂා ඇසුරුම් සහ විශ්ලේෂණ සහිත prompt සම්පීඩන pipeline එක
-- ACP (Agent Communication Protocol) ලේඛනය
-- මොඩියුලර් OAuth සපයන්නන් (`src/lib/oauth/providers/` යටතේ තනි මොඩියුල 22ක්)
-- අස්ථාපනය කිරීමේ/සම්පූර්ණයෙන් අස්ථාපනය කිරීමේ scripts
-- OAuth පරිසර අලුත්වැඩියා ක්රියාව
-- OpenAI-අනුකූල WS සේවාලාභීන් සඳහා WebSocket bridge (`/v1/ws`)
-- සමමුහුර්තකරණ ටෝකන කළමනාකරණය (නිකුත් කිරීම/අවලංගු කිරීම, ETag-අනුවාදිත වින්යාස bundle බාගැනීම)
-- GLM Thinking (`glmt`) පළමු පන්තියේ සපයන්නා preset එක
-- දෙමුහුන් ටෝකන ගණනය කිරීම (ඇස්තමේන්තු විකල්පයක් සහිත සපයන්නා-පාර්ශ්වීය `/messages/count_tokens`)
-- ආකෘති අන්වර්ථ ස්වයංක්රීයව මූලාරම්භ කිරීම (ආරම්භයේදී cross-proxy උපභාෂා සාමාන්යකරණ 30කට වැඩි)
-- SSRF guard, පුද්ගලික URL අවහිර කිරීම සහ වින්යාස කළ හැකි නැවත උත්සාහ කිරීම සහිත ආරක්ෂිත outbound fetch
-- වින්යාස කළ හැකි `requestRetry` සහ `maxRetryIntervalSec` සහිත cooldown-සැලකිල්ලට ගන්නා කතාබස් නැවත උත්සාහ
-- ආරම්භයේදී Zod භාවිත කරන ධාවන කාල පරිසර වලංගුකරණය
-- පිටුකරණය, සපයන්නන්ගේ CRUD සිදුවීම් සහ SSRF-අවහිර කළ වලංගුකරණ ලොග් කිරීම සහිත අනුකූලතා විගණන v2
+- Caveman, RTK, stacked pipelines, compression combos, language packs සහ analytics සහිත prompt compression pipeline
+- ACP (Agent Communication Protocol) registry
+- Modular OAuth providers (`src/lib/oauth/providers/` යටතේ individual modules 22ක්)
+- Uninstall/full-uninstall scripts
+- OAuth environment repair action
+- OpenAI-compatible WS clients සඳහා WebSocket bridge (`/v1/ws`)
+- Sync token කළමනාකරණය (issue/revoke, ETag-versioned config bundle download)
+- පළමු පන්තියේ provider preset එකක් ලෙස GLM Thinking (`glmt`)
+- Hybrid token counting (provider-side `/messages/count_tokens` සහ estimation fallback)
+- Model alias auto-seeding (ආරම්භයේදී cross-proxy dialect normalizations 30කට වැඩි)
+- SSRF guard, private URL blocking සහ වින්යාස කළ හැකි retry සහිත safe outbound fetch
+- වින්යාස කළ හැකි `requestRetry` සහ `maxRetryIntervalSec` සමඟ cooldown-aware chat retries
+- ආරම්භයේදී Zod සමඟ runtime environment validation
+- Pagination, provider CRUD events සහ SSRF-blocked validation logging සහිත compliance audit v2
 
-ප්රාථමික ධාවන කාල ආකෘතිය:
+ප්රධාන runtime ආකෘතිය:
 
-- `src/app/api/*` යටතේ ඇති Next.js යෙදුම් මාර්ග උපකරණ පුවරු API සහ අනුකූලතා API යන දෙකම ක්රියාත්මක කරයි
-- `src/sse/*` + `open-sse/*` තුළ ඇති හවුල් SSE/මාර්ගගත කිරීමේ හරය සපයන්නන් ක්රියාත්මක කිරීම, පරිවර්තනය, streaming, විකල්ප මාර්ගගත කිරීම සහ භාවිතය හසුරුවයි
+- `src/app/api/*` යටතේ ඇති Next.js app routes dashboard APIs සහ compatibility APIs දෙකම ක්රියාත්මක කරයි
+- `src/sse/*` + `open-sse/*` හි ඇති shared SSE/routing core එක provider execution, translation, streaming, fallback සහ usage හසුරුවයි
 
 ## යොමු රූප සටහන්
 
@@ -114,72 +112,80 @@ v3.8.0 වේදිකාව සඳහා සම්මත, අනුවාද �
 - දේශීය ක්රියාවලියෙන් පිටත සැපයුම්කරුගේ SLA/පාලන තලය
 - බාහිර CLI ද්විමය ගොනුම (Claude CLI, Codex CLI, ආදිය)
 
-## උපකරණ පුවරු අතුරුමුහුණත (වත්මන්)
+## ඩෑෂ්බෝඩ් මතුපිට (වත්මන්)
 
 `src/app/(dashboard)/dashboard/` යටතේ ඇති ප්රධාන පිටු:
 
-- `/dashboard` — ඉක්මන් ආරම්භය + සැපයුම්කරුවන්ගේ දළ විශ්ලේෂණය
-- `/dashboard/endpoint` — අන්ත ලක්ෂ්ය ප්රොක්සිය + MCP + A2A + API අන්ත ලක්ෂ්ය ටැබ්
+- `/dashboard` — ඉක්මන් ආරම්භය + සැපයුම්කරු පිළිබඳ දළ විශ්ලේෂණය
+- `/dashboard/endpoint` — endpoint proxy + MCP + A2A + API endpoint ටැබ්
 - `/dashboard/providers` — සැපයුම්කරු සම්බන්ධතා සහ අක්තපත්ර
-- `/dashboard/combos` — සංයෝජන උපායමාර්ග, සැකිලි, පියවර-පාදක නිර්මාණකය, ආකෘති මාර්ගගත කිරීමේ නීති, අතින් සුරැකෙන අනුපිළිවෙළ
-- `/dashboard/auto-combo` — Auto Combo Engine: ලකුණුකරණ බර, මාදිලි ඇසුරුම්, අතථ්ය කර්මාන්තශාලා පෙරසැකසුම්, දුරමිතික දත්ත
+- `/dashboard/combos` — combo උපායමාර්ග, සැකිලි, පියවර මත පදනම් වූ builder, model routing නීති, අතින් පවත්වාගෙන යන අනුපිළිවෙළ
+- `/dashboard/auto-combo` — Auto Combo Engine: ලකුණුකරණ බර, mode packs, virtual factory පෙරසිටුවම්, telemetry
 - `/dashboard/costs` — පිරිවැය සමූහනය සහ මිල දෘශ්යතාව
-- `/dashboard/analytics` — භාවිත විශ්ලේෂණ, ඇගයීම්, සංයෝජන ඉලක්ක සෞඛ්යය
-- `/dashboard/limits` — කෝටා/අනුපාත පාලන
-- `/dashboard/cli-tools` — CLI හඳුන්වාදීම, ධාවන පරිසර හඳුනාගැනීම, වින්යාස උත්පාදනය
-- `/dashboard/agents` — හඳුනාගත් ACP නියෝජිතයන් + අභිරුචි නියෝජිත ලියාපදිංචිය
-- `/dashboard/cloud-agents` — වලාකුළේ සත්කාරකත්වය ලබන නියෝජිත කාර්යයන් (Codex Cloud, Devin, Jules) සහ කාර්ය ජීවන චක්රය
-- `/dashboard/skills` — A2A කුසලතා ලේඛනය, සෑන්ඩ්බොක්ස් ක්රියාත්මක කිරීම, අන්තර්නිර්මිත කුසලතා නාමාවලිය
-- `/dashboard/memory` — ස්ථිර සංවාදාත්මක මතකය පරීක්ෂා කිරීම සහ ලබාගැනීම
-- `/dashboard/webhooks` — පිටතට යන webhook දායකත්ව, රහස් භ්රමණය, නැවත උත්සාහ කිරීමේ සංඛ්යාලේඛන
-- `/dashboard/batch` — කාණ්ඩ කාර්ය ඉදිරිපත් කිරීම සහ ප්රගතිය
-- `/dashboard/cache` — read-through සහ තර්කන හැඹිලි සංඛ්යාලේඛන, ඉවත් කිරීමේ පාලන
-- `/dashboard/playground` — වින්යාස කළ ඕනෑම සංයෝජනයක්/ආකෘතියක් සමඟ අන්තර්ක්රියාකාරී කතාබස් පරීක්ෂණ අවකාශය
-- `/dashboard/changelog` — යෙදුම-තුළ වෙනස්කම් ලේඛන දසුන (`CHANGELOG.md` විදැහුම් කරයි)
-- `/dashboard/system` — ධාවන පරිසර රෝග විනිශ්චය, අනුවාද තොරතුරු, පරිසර සත්යාපන අතුරුමුහුණත
+- `/dashboard/analytics` — භාවිත විශ්ලේෂණ, ඇගයීම්, combo target සෞඛ්යය
+- `/dashboard/limits` — quota/rate පාලන
+- `/dashboard/cli-tools` — CLI ආරම්භක සැකසුම, runtime හඳුනාගැනීම, config ජනනය
+- `/dashboard/agents` — හඳුනාගත් ACP agents + අභිරුචි agent ලියාපදිංචිය
+- `/dashboard/cloud-agents` — cloud-hosted agent කාර්යයන් (Codex Cloud, Devin, Jules) සහ කාර්ය ජීවන චක්රය
+- `/dashboard/skills` — A2A skill registry, sandbox ක්රියාත්මක කිරීම, අන්තර්ගත skill නාමාවලිය
+- `/dashboard/memory` — ස්ථිර සංවාද මතකය පරීක්ෂා කිරීම සහ නැවත ලබාගැනීම
+- `/dashboard/webhooks` — පිටතට යන webhook දායකත්ව, රහස් යතුරු මාරු කිරීම, නැවත උත්සාහ කිරීමේ සංඛ්යාලේඛන
+- `/dashboard/batch` — batch job ඉදිරිපත් කිරීම සහ ප්රගතිය
+- `/dashboard/cache` — read-through සහ reasoning cache සංඛ්යාලේඛන, ඉවත් කිරීමේ පාලන
+- `/dashboard/playground` — වින්යාස කළ ඕනෑම combo/model එකකට එරෙහි අන්තර්ක්රියාකාරී chat playground
+- `/dashboard/changelog` — යෙදුම තුළ changelog නරඹනය (`CHANGELOG.md` render කරයි)
+- `/dashboard/system` — runtime නිර්ණය, අනුවාද තොරතුරු, පරිසරය වලංගු කිරීමේ මතුපිට
 - `/dashboard/onboarding` — නව ස්ථාපනයන් සඳහා පළමු ධාවන සැකසුම් විශාරදය
-- `/dashboard/media` — රූප/වීඩියෝ/සංගීත පරීක්ෂණ අවකාශය
-- `/dashboard/search-tools` — සෙවුම් සැපයුම්කරු පරීක්ෂාව සහ ඉතිහාසය
-- `/dashboard/health` — ක්රියාකාරී කාලය, පරිපථ බිඳින්නන්, අනුපාත සීමා, කෝටා-අධීක්ෂිත සැසි
-- `/dashboard/logs` — ඉල්ලීම්/ප්රොක්සි/විගණන/කොන්සෝල ලොග
-- `/dashboard/settings` — පද්ධති සැකසුම් ටැබ් (සාමාන්ය, මාර්ගගත කිරීම, පෙරනිමි සංයෝජන, ආදිය)
-- `/dashboard/context/caveman` — Caveman සම්පීඩන නීති, භාෂා ඇසුරුම්, පෙරදසුන සහ ප්රතිදාන මාදිලිය
-- `/dashboard/context/rtk` — RTK විධාන-ප්රතිදාන පෙරහන්, පෙරදසුන සහ ධාවන පරිසර ආරක්ෂක සැකසුම්
-- `/dashboard/context/combos` — මාර්ගගත කිරීමේ සංයෝජනවලට පැවරූ නම් කළ සම්පීඩන නල මාර්ග
-- `/dashboard/translator` — පරිවර්තක පරීක්ෂාව සහ ඉල්ලීම් ආකෘති පරිවර්තන පෙරදසුන
-- `/dashboard/audit` — පිටුකරණය සහ ව්යුහගත පාරදත්ත සහිත අනුකූලතා විගණන ලොග බ්රවුසරය
-- `/dashboard/usage` — `usage_history` සමඟ සම්බන්ධ වූ එක් එක් ඉල්ලීම සඳහා භාවිත බ්රවුසරය
-- `/dashboard/compression` — සම්පීඩන විශ්ලේෂණ, සංඛ්යාලේඛන සහ නල මාර්ග පැවරීම
-- `/dashboard/api-manager` — API යතුරු ජීවන චක්රය සහ ආකෘති අවසර
+- `/dashboard/media` — රූප/වීඩියෝ/සංගීත playground
+- `/dashboard/search-tools` — සෙවුම් සැපයුම්කරු පරීක්ෂා කිරීම සහ ඉතිහාසය
+- `/dashboard/health` — uptime, circuit breakers, rate limits, quota නිරීක්ෂිත sessions
+- `/dashboard/logs` — request/proxy/audit/console logs
+- `/dashboard/settings` — පද්ධති සැකසුම් ටැබ් (සාමාන්ය, routing, combo පෙරනිමි ආදිය)
+- `/dashboard/context/caveman` — Caveman සම්පීඩන නීති, භාෂා ඇසුරුම්, පෙරදසුන සහ ප්රතිදාන ආකාරය
+- `/dashboard/context/rtk` — RTK command-output filters, පෙරදසුන සහ runtime ආරක්ෂණ සැකසුම්
+- `/dashboard/context/combos` — routing combos වෙත පවරා ඇති නම් කළ සම්පීඩන pipelines
+- `/dashboard/translator` — translator පරීක්ෂාව සහ request ආකෘති පරිවර්තන පෙරදසුන
+- `/dashboard/audit` — pagination සහ ව්යුහගත metadata සහිත අනුකූලතා audit log බ්රවුසරය
+- `/dashboard/usage` — `usage_history` වෙත සම්බන්ධ එක් එක් request සඳහා භාවිත බ්රවුසරය
+- `/dashboard/compression` — සම්පීඩන විශ්ලේෂණ, සංඛ්යාලේඛන සහ pipeline පැවරීම
+- `/dashboard/api-manager` — API key ජීවන චක්රය සහ model අවසර
+
+UI ස්තරය: සෑම පිටුවක්ම එක් shell එකක් තුළ render වේ — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (kit එකේ
+`SidebarProvider`/`SidebarInset`, OmniRoute හි `Sidebar.tsx` සහ `Header.tsx`). පිටු තම
+ගොඩනැගුම් කොටස් `@/shared/components` වෙතින් (`packages/ui-kit` තුළ vendor කර ඇති Keak CI UI Kit මත ඇති adapters)
+හෝ kit component උපමාර්ගවලින් (`@omniroute/ui-kit/table`, `…/page-header`) import කරන අතර,
+icons `<Icon>` හරහා (`ICON_MAP` → Lucide) ලබාගනී. Theme එක (`system` පෙරනිමියෙන්, light/dark) සහ tokens,
+`src/app/globals.css` හි bridge එක හරහා kit එකෙන් පැමිණේ. විස්තර: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## ඉහළ මට්ටමේ පද්ධති සන්දර්භය
 
 ```mermaid
 flowchart LR
-    subgraph Clients[Developer Clients]
+    subgraph Clients[සංවර්ධක සේවාලාභීන්]
         C1[Claude Code]
         C2[Codex CLI]
         C3[OpenClaw / Droid / Cline / Continue / Roo]
-        C4[Custom OpenAI-compatible clients]
-        BROWSER[Browser Dashboard]
+        C4[අභිරුචි OpenAI-අනුකූල සේවාලාභීන්]
+        BROWSER[බ්රවුසර උපකරණ පුවරුව]
     end
 
-    subgraph Router[OmniRoute Local Process]
-        API[V1 Compatibility API\n/v1/*]
-        DASH[Dashboard + Management API\n/api/*]
-        CORE[SSE + Translation Core\nopen-sse + src/sse]
+    subgraph Router[OmniRoute දේශීය ක්රියාවලිය]
+        API[V1 අනුකූලතා API\n/v1/*]
+        DASH[උපකරණ පුවරුව + කළමනාකරණ API\n/api/*]
+        CORE[SSE + පරිවර්තන මූලය\nopen-sse + src/sse]
         DB[(storage.sqlite)]
-        UDB[(usage tables + log artifacts)]
+        UDB[(භාවිත වගු + ලොග් කෞතුක)]
     end
 
-    subgraph Upstreams[Upstream Providers]
-        P1[OAuth Providers\nClaude/Codex/Gemini/Qoder/GitHub/Kiro/Cursor/Antigravity]
-        P2[API Key Providers\nOpenAI/Anthropic/OpenRouter/GLM/Kimi/MiniMax\nDeepSeek/Groq/xAI/Mistral/Perplexity\nTogether/Fireworks/Cerebras/Cohere/NVIDIA]
-        P3[Compatible Nodes\nOpenAI-compatible / Anthropic-compatible]
+    subgraph Upstreams[උඩුගං සැපයුම්කරුවන්]
+        P1[OAuth සැපයුම්කරුවන්\nClaude/Codex/Gemini/Qoder/GitHub/Kiro/Cursor/Antigravity]
+        P2[API යතුරු සැපයුම්කරුවන්\nOpenAI/Anthropic/OpenRouter/GLM/Kimi/MiniMax\nDeepSeek/Groq/xAI/Mistral/Perplexity\nTogether/Fireworks/Cerebras/Cohere/NVIDIA]
+        P3[අනුකූල නෝඩ්\nOpenAI-අනුකූල / Anthropic-අනුකූල]
     end
 
-    subgraph Cloud[Optional Cloud Sync]
-        CLOUD[Cloud Sync Endpoint\nNEXT_PUBLIC_CLOUD_URL]
+    subgraph Cloud[විකල්ප වලාකුළු සමමුහුර්තකරණය]
+        CLOUD[වලාකුළු සමමුහුර්තකරණ අන්ත ලක්ෂ්යය\nNEXT_PUBLIC_CLOUD_URL]
     end
 
     C1 --> API
@@ -258,72 +264,72 @@ flowchart LR
 - වින්යාස bundle: `src/app/api/sync/bundle` (GET, සැකසුම්/සපයන්නන්/සංයෝජන/යතුරු පිළිබඳ ETag අනුවාදගත snapshot එකක්)
 - WebSocket: `src/app/api/v1/ws/route.ts` — OpenAI-අනුකූල WS clients සඳහා Upgrade handler එකක්
 
-## 2) SSE + පරිවර්තන මූලිකාංගය
+## 2) SSE + පරිවර්තන හරය
 
 ප්රධාන ප්රවාහ මොඩියුල:
 
-- ප්රවේශය: `src/sse/handlers/chat.ts`
-- මූලික සම්බන්ධීකරණය: `open-sse/handlers/chatCore.ts`
-- සපයන්නා ක්රියාත්මක කිරීමේ ඇඩැප්ටර: `open-sse/executors/*`
-- ආකෘති හඳුනාගැනීම/සපයන්නාගේ වින්යාසය: `open-sse/services/provider.ts`
-- මොඩලය විග්රහ කිරීම/නිරාකරණය කිරීම: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- ගිණුම් විකල්ප භාවිත තර්කනය: `open-sse/services/accountFallback.ts`
-- පරිවර්තන රෙජිස්ට්රිය: `open-sse/translator/index.ts`
-- ප්රවාහ පරිවර්තන: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- භාවිත දත්ත උකහාගැනීම/ප්රමිතිකරණය: `open-sse/utils/usageTracking.ts`
-- Think ටැග් විග්රාහකය: `open-sse/utils/thinkTagParser.ts`
-- Embedding හසුරුවනය: `open-sse/handlers/embeddings.ts`
-- Embedding සපයන්නන්ගේ රෙජිස්ට්රිය: `open-sse/config/embeddingRegistry.ts`
-- රූප උත්පාදන හසුරුවනය: `open-sse/handlers/imageGeneration.ts`
-- රූප සපයන්නන්ගේ රෙජිස්ට්රිය: `open-sse/config/imageRegistry.ts`
-- ප්රතිචාර පිරිසිදු කිරීම: `open-sse/handlers/responseSanitizer.ts`
-- භූමිකා ප්රමිතිකරණය: `open-sse/services/roleNormalizer.ts`
+- ඇතුල්වීම: `src/sse/handlers/chat.ts`
+- මූලික වාද්‍ය වෘන්දය: `open-sse/handlers/chatCore.ts`
+- සැපයුම්කරු ක්රියාත්මක කිරීමේ ඇඩප්ටර: `open-sse/executors/*`
+- detection/provider config ආකෘතිය: `open-sse/services/provider.ts`
+- මාදිලිය parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- ගිණුම් ආපසු හැරීමේ තර්කනය: `open-sse/services/accountFallback.ts`
+- පරිවර්තන ලේඛනය: `open-sse/translator/index.ts`
+- ප්‍රවාහ පරිවර්තන: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- භාවිතය extraction/normalization: `open-sse/utils/usageTracking.ts`
+- ටැග් විග්‍රහකය සිතන්න: `open-sse/utils/thinkTagParser.ts`
+- කාවැද්දීම හසුරුවන්නා: `open-sse/handlers/embeddings.ts`
+- කාවැද්දීම සපයන්නාගේ ලේඛනය: `open-sse/config/embeddingRegistry.ts`
+- රූප උත්පාදන හසුරුවන්නා: `open-sse/handlers/imageGeneration.ts`
+- රූප සපයන්නාගේ ලේඛනය: `open-sse/config/imageRegistry.ts`
+- ප්‍රතිචාර සනීපාරක්ෂකකරණය: `open-sse/handlers/responseSanitizer.ts`
+- භූමිකාව සාමාන්යකරණය: `open-sse/services/roleNormalizer.ts`
 
-සේවා (ව්යාපාරික තර්කනය):
+සේවා (ව්‍යාපාර තර්කනය):
 
-- ගිණුම් තේරීම/ලකුණු කිරීම: `open-sse/services/accountSelector.ts`
-- සන්දර්භ ජීවන චක්ර කළමනාකරණය: `open-sse/services/contextManager.ts`
+- ගිණුම selection/scoring: `open-sse/services/accountSelector.ts`
+- සන්දර්භය ජීවන චක්‍ර කළමනාකරණය: `open-sse/services/contextManager.ts`
 - IP පෙරහන් බලාත්මක කිරීම: `open-sse/services/ipFilter.ts`
 - සැසි ලුහුබැඳීම: `open-sse/services/sessionManager.ts`
-- ඉල්ලීම් අනුපිටපත් ඉවත් කිරීම: `open-sse/services/signatureCache.ts`
-- පද්ධති ප්රේරක ඇතුළු කිරීම: `open-sse/services/systemPrompt.ts`
-- චින්තන අයවැය කළමනාකරණය: `open-sse/services/thinkingBudget.ts`
-- Wildcard මොඩල මාර්ගගත කිරීම: `open-sse/services/wildcardRouter.ts`
-- ඉල්ලීම් අනුපාත සීමා කළමනාකරණය: `open-sse/services/rateLimitManager.ts`
-- පරිපථ බිඳිනය: `src/shared/utils/circuitBreaker.ts`
-- සන්දර්භ භාරදීම: `open-sse/services/contextHandoff.ts` — context-relay උපායමාර්ගය සඳහා භාරදීමේ සාරාංශ උත්පාදනය සහ ඇතුළු කිරීම
-- සම්පීඩනය: `open-sse/services/compression/*` — සපයන්නාගේ පරිවර්තනයට පෙර සක්රිය සම්පීඩනය;
-  Caveman රීති, RTK පෙරහන්, ස්තරගත නළමාර්ග, සම්පීඩන සංයෝජන, සංඛ්යාලේඛන සහ වලංගුකරණය ඇතුළත් වේ
-- Codex කෝටා ලබාගැනීම: `open-sse/services/codexQuotaFetcher.ts` — context-relay භාරදීමේ තීරණ සඳහා Codex කෝටාව ලබාගනී
-- Cooldown පිළිබඳ දැනුවත් නැවත උත්සාහ කිරීම: `src/sse/services/cooldownAwareRetry.ts` — වින්යාස කළ හැකි `requestRetry` / `maxRetryIntervalSec` සමඟ එක් එක් මොඩලයට අදාළ cooldown නැවත උත්සාහ කිරීම්
-- ආරක්ෂිත පිටතට යන fetch: `src/shared/network/safeOutboundFetch.ts` — SSRF ආරක්ෂාව, පෞද්ගලික-URL අවහිර කිරීම, නැවත උත්සාහ කිරීම සහ කාලසීමාව සමඟ ආරක්ෂිත සපයන්නා/මොඩල fetch කිරීම
-- පිටතට යන URL ආරක්ෂකය: `src/shared/network/outboundUrlGuard.ts` — පෞද්ගලික/localhost CIDR පරාසවලට එරෙහිව සපයන්නාගේ URL වලංගු කරයි
-- සපයන්නාගේ ඉල්ලීම් පෙරනිමි: `open-sse/services/providerRequestDefaults.ts` — සපයන්නා මට්ටමේ `maxTokens`, `temperature`, `thinkingBudgetTokens` පෙරනිමි
-- GLM සපයන්නාගේ නියතයන්: `open-sse/config/glmProvider.ts` — හවුල් GLM මොඩල, කෝටා URL, GLMT කාලසීමා/පෙරනිමි
-- Antigravity upstream: `open-sse/config/antigravityUpstream.ts` — මූලික URL සහ සොයාගැනීමේ මාර්ග නියතයන්
-- Codex සේවාලාභී නියතයන්: `open-sse/config/codexClient.ts` — අනුවාදගත user-agent සහ client-version අගයන්
-- මොඩල අන්වර්ථ නාම මූලික දත්ත: `src/lib/modelAliasSeed.ts` — ආරම්භයේදී හරස්-ප්රොක්සි උපභාෂා අන්වර්ථ නාම 30කට වැඩි ගණනක් එක් කරයි
+- අඩුකිරීම් ඉල්ලීම: `open-sse/services/signatureCache.ts`
+- පද්ධති ක්ෂණික එන්නත් කිරීම: `open-sse/services/systemPrompt.ts`
+- අයවැය කළමනාකරණය ගැන සිතීම: `open-sse/services/thinkingBudget.ts`
+- වයිල්ඩ්කාඩ් ආකෘති මාර්ගගත කිරීම: `open-sse/services/wildcardRouter.ts`
+- අනුපාත සීමාව කළමනාකරණය: `open-sse/services/rateLimitManager.ts`
+- පරිපථ කඩනය: `src/shared/utils/circuitBreaker.ts`
+- සන්දර්භය භාරදීම: `open-sse/services/contextHandoff.ts` — භාරදීමේ සාරාංශ උත්පාදනය සහ සන්දර්භය-රිලේ උපාය මාර්ගය සඳහා එන්නත් කිරීම
+- සම්පීඩනය: සපයන්නා පරිවර්තනයට පෙර `open-sse/services/compression/*` — ක්රියාකාරී සම්පීඩනය; Caveman නීති, RTK පෙරහන්, ගොඩගැසූ නල මාර්ග, සම්පීඩන සංයෝජන, සංඛ්‍යාලේඛන සහ වලංගුකරණය ඇතුළත් වේ
+- Codex කෝටා ගෙන්නන්නා: සන්දර්භය-රිලේ භාරදීමේ තීරණ සඳහා `open-sse/services/codexQuotaFetcher.ts` — Codex කෝටාව ලබා ගනී
+- Cooldown-aware retry: `src/sse/services/cooldownAwareRetry.ts` — per-model cooldown නැවත උත්සාහ කරන්නේ වින්‍යාස කළ හැකි `requestRetry` / `maxRetryIntervalSec`
+- ආරක්ෂිත පිටතට ගෙන ඒම: `src/shared/network/safeOutboundFetch.ts` — ආරක්ෂා කරන ලද provider/model SSRF ආරක්ෂකය සමඟ ලබා ගැනීම, පුද්ගලික-URL අවහිර කිරීම, නැවත උත්සාහ කිරීම සහ කල් ඉකුත්වීම
+- පිටතට යන URL ආරක්ෂකයා: `src/shared/network/outboundUrlGuard.ts` — ධාරකය සපයන්නා URLs මත පරීක්ෂා කරයි; `src/shared/network/outboundUrlGuardPolicy.ts` `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, සහ ඒවායේ උපකරණ පුවරුව ටොගල් වලින් මාදිලිය තෝරා ගනී ( `docs/reference/ENVIRONMENT.md` බලන්න)
+- සපයන්නාගේ ඉල්ලීම් පෙරනිමි: `open-sse/services/providerRequestDefaults.ts` — සැපයුම්කරු මට්ටමේ `maxTokens`, `temperature`, `thinkingBudgetTokens` පෙරනිමි
+- GLM සපයන්නා නියතයන්: `open-sse/config/glmProvider.ts` — හවුල් GLM ආකෘති, කෝටාව URLs, GLMT timeout/defaults
+- Antigravity upstream: `open-sse/config/antigravityUpstream.ts` — base URL සහ Discovery path නියතයන්
+- Codex සේවාදායක නියතයන්: `open-sse/config/codexClient.ts` — අනුවාදිත පරිශීලක නියෝජිත සහ සේවාදායක අනුවාද අගයන්
+- ආදර්ශ අන්වර්ථ බීජ: `src/lib/modelAliasSeed.ts` — බීජ 30 + හරස් ප්‍රොක්සි උපභාෂා අන්වර්ථය ආරම්භයේදී
 
-වසම් ස්තර මොඩියුල:
+වසම් ස්ථර මොඩියුල:
 
-- පිරිවැය රීති/අයවැය: `src/domain/costRules.ts`
-- විකල්ප භාවිත ප්රතිපත්තිය: `src/domain/fallbackPolicy.ts`
-- සංයෝජන නිරාකරණය: `src/domain/comboResolver.ts`
-- ප්රවේශ අවහිර කිරීමේ ප්රතිපත්තිය: `src/domain/lockoutPolicy.ts`
-- ප්රතිපත්ති එන්ජිම: `src/domain/policyEngine.ts` — මධ්යගත ප්රවේශ අවහිර කිරීම → අයවැය → විකල්ප භාවිත ඇගයීම
+- පිරිවැය rules/budgets: `src/domain/costRules.ts`
+- පසුබැසීමේ ප්‍රතිපත්තිය: `src/domain/fallbackPolicy.ts`
+- වෙන් කළ සංයුක්ත විභේදන කොන්ත්රාත්තුව: `src/domain/comboResolver.ts`; සජීවී මාර්ගගත කිරීම `open-sse/services/combo.ts` භාවිතා කරයි
+- අගුලු දැමීමේ ප්‍රතිපත්තිය: `src/domain/lockoutPolicy.ts`
+- වෙන් කර ඇති ප්රතිපත්ති-ඇගයුම් කොන්ත්රාත්තුව: `src/domain/policyEngine.ts`; ඉල්ලීම් මාර්ගය `src/shared/utils/apiKeyPolicy.ts` හරහා API-යතුරු ප්‍රතිපත්තිය බලාත්මක කරන අතර `src/sse/handlers/chat/resolvedModelPolicy.ts` හරහා විසඳන ලද-ඉලක්ක අවසරය
 - දෝෂ කේත නාමාවලිය: `src/shared/constants/errorCodes.ts`
-- ඉල්ලීම් හැඳුනුම්කාරකය: `src/shared/utils/requestId.ts`
-- Fetch කාලසීමාව: `src/shared/utils/fetchTimeout.ts`
-- ඉල්ලීම් දුරමිතිය: `src/shared/utils/requestTelemetry.ts`
-- අනුකූලතාව/විගණනය: `src/lib/compliance/index.ts`
-- ඇගයීම් ධාවකය: `src/lib/evals/evalRunner.ts`
-- වසම් තත්ත්ව ස්ථායිකරණය: `src/lib/db/domainState.ts` — විකල්ප දාම, අයවැය, පිරිවැය ඉතිහාසය, ප්රවේශ අවහිර කිරීමේ තත්ත්වය සහ පරිපථ බිඳිනයන් සඳහා SQLite CRUD
+- ID ඉල්ලන්න : `src/shared/utils/requestId.ts`
+- කල් ඉකුත්වීම ලබා ගන්න: `src/shared/utils/fetchTimeout.ts`
+- ටෙලිමෙට්‍රි ඉල්ලීම: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval ධාවකය: `src/lib/evals/evalRunner.ts`
+- වසම් රාජ්‍ය ස්ථීරභාවය: පසුබැසීම දාම සඳහා `src/lib/db/domainState.ts` — SQLite CRUD, අයවැය, පිරිවැය ඉතිහාසය, අගුලු දැමීමේ තත්ත්වය, පරිපථ කඩන යන්ත්‍ර
 
-OAuth සපයන්නාගේ මොඩියුල (`src/lib/oauth/providers/` යටතේ තනි ගොනු 22ක්):
+OAuth සපයන්නා මොඩියුල ( `src/lib/oauth/providers/` යටතේ තනි ගොනු 27):
 
 - රෙජිස්ට්රි දර්ශකය: `src/lib/oauth/providers/index.ts`
-- තනි සපයන්නන්: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- සැහැල්ලු wrapper එක: `src/lib/oauth/providers.ts` — තනි මොඩියුලවලින් නැවත export කරයි
+- තනි සැපයුම්කරුවන්: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts` `workbuddy.ts` `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts` `zed.ts` `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`
+- හවුල් සහායකයින්: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl උපාංග ප්‍රවාහය), `museCodeDeviceResponse.ts`
+- තුනී දවටනය: `src/lib/oauth/providers.ts` — තනි මොඩියුල වලින් ප්‍රති-අපනයන
 
 ## 5) කාවැද්දූ සේවා (v3.8.4)
 
@@ -349,167 +355,128 @@ OmniRoute හට දේශීයව ක්රියාත්මක වන, **ක
 
 ගැඹුරු විස්තරය: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-## ප්රධාන උපපද්ධති (v3.8.0)
+## ප්‍රධාන උප පද්ධති (v3.8.0)
 
-### A. ස්වයංක්රීය Combo එන්ජිම
+### A. ඔටෝ කොම්බෝ එන්ජිම
 
-ස්ථිතික combo අර්ථදැක්වීමක් මත රඳා සිටීම වෙනුවට, Auto Combo ඉල්ලීම සිදු වන අවස්ථාවේදී
-මාර්ගගත කිරීමේ ඉලක්ක ගතිකව ලකුණු කර තෝරා ගනී. එය `auto/*` ආකෘති උපසර්ග පවුල බලගන්වයි.
+ස්ථිතික සංයුක්ත නිර්වචනයක් මත රඳා නොසිට, ස්වයංක්‍රීය කොම්බෝ ගතිකව ලකුණු කර මාර්ගගත කිරීමේ ඉලක්ක ඉල්ලීම් වේලාවේදී තෝරා ගනී. එය `auto/*` ආකෘති උපසර්ග පවුල බලගන්වයි.
 
-- එන්ජින් ප්රවේශය: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Resolver: `src/domain/comboResolver.ts` (`auto/` උපසර්ගය ස්වයංක්රීයව හඳුනා ගැනීම)
+- එන්ජිම ඇතුල් කිරීම: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- සජීවී සංයෝජන ප්‍රවේශය: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), `src/sse/handlers/chat.ts` විසින් හඳුන්වනු ලැබේ
 - උපකරණ පුවරුව: `/dashboard/auto-combo`
-- දුරමිතිය: `auto_combo_decisions` SQLite වගුව
+- Telemetry: `auto_combo_decisions` SQLite වගුව
 
 ප්රධාන හැකියාවන්:
 
-- **මාර්ගගත කිරීමේ උපායමාර්ග 19ක්** (ප්රමුඛතාව, බරිත, පළමුව-පිරවීම, round-robin, P2C, අහඹු,
-  අවම-භාවිත, පිරිවැය-ප්රශස්තකරණය කළ, යළි පිහිටුවීම-සැලකිල්ලට ගන්නා, යළි පිහිටුවීමේ-කවුළුව, headroom, දැඩි-අහඹු,
-  **auto**, lkgp, සන්දර්භ-ප්රශස්තකරණය කළ, සන්දර්භ-relay, **fusion**, සහ අතිරේක fallback මාර්ගයක්) —
-  auto යනු v3.8.0 හි ප්රධානතම එක් කිරීමයි; `fusion` (panel fan-out + judge synthesis,
-  `open-sse/services/fusion.ts`) v3.8.36 හි අලුත්ය.
-- **සාධක 16ක ලකුණුකරණය**: කෝටාව, සෞඛ්යය, ප්රතිලෝම පිරිවැය, ප්රතිලෝම ප්රමාදය, කාර්ය ගැළපීම සහ
-  තවත් දහයක්. සාධක සහ ඒවායේ පෙරනිමි බර පිළිබඳ ප්රමිත වගුව
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) තුළ ඇත — එය මෙහි යළි සඳහන් කිරීමෙන්
-  යල්පැනීමට ඉඩ ඇති දෙවන ස්ථානයක් නිර්මාණය වනු ඇත.
-- ගැළපෙන නම් කළ combo එකක් නොමැති විට **අතථ්ය factory එක** තාවකාලික combos නිර්මාණය කරයි,
-  සෞඛ්ය සම්පන්න සක්රිය සැපයුම්කරු සම්බන්ධතාවලින් අපේක්ෂකයන් ලබා ගනී.
-- **ස්වයංක්රීය උපසර්ග**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — සෑම එකක්ම සුසර කළ බර පැතිකඩකින් සහාය ලබයි.
-- **mode packs 6ක්**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` සහ `chaos-mode` — උපකරණ පුවරුවෙන් කැඳවිය හැකි පෙරසැකසූ බර වින්යාසයන්ය.
-  (ඉහත `auto/*` උපසර්ග සමඟ මෙය පටලවා නොගන්න; ඒවා ඉල්ලීම්-වේලා ප්රභේද වේ.)
+- **මාර්ගගත කිරීමේ උපාය මාර්ග 22** (ප්‍රමුඛත්වය, බර කළ, පුරවන්න-පළමු, වට-රොබින්, P2C, අහඹු, අඩුවෙන් භාවිත කළ, පිරිවැය-ප්‍රශස්ත, යළි පිහිටුවීම-දැනුවත් කිරීම, යළි පිහිටුවීම-කවුළුව, කල් ඉකුත්වන-පළමු, ප්‍රධාන කාමරය, කෝටා-බර, දැඩි-අහඹු** ස්වයංක්‍රීය** , lkgp, සන්දර්භය-ප්‍රශස්ත, හැඹිලි-ප්‍රශස්ත, සන්දර්භය-රිලේ,** විලයනය** , නල මාර්ගය, jev) — auto යනු v3.8.0 හි සිරස්තල එකතු කිරීමකි; `fusion` (panel fan-out + Judge synthesis, `open-sse/services/fusion.ts`) v3.8.36 හි අලුත් ය.
+- **16-සාධක ලකුණු කිරීම** : කෝටාව, සෞඛ්‍යය, ප්‍රතිලෝම පිරිවැය, ප්‍රතිලෝම ප්‍රමාදය, කාර්ය යෝග්‍යතාවය සහ තවත් දහය. කැනොනිකල් සාධක වගුව සහ ඒවායේ පෙරනිමි බර [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — හි ජීවත් වන අතර එය මෙහි නැවත දැක්වීමෙන් එය පරණ වීමට දෙවන ස්ථානය ලබා දෙනු ඇත.
+- **අතථ්‍ය කර්මාන්ත ශාලාව** නම් වූ සංයෝජනයක් නොපවතින විට ephemeral combos ද්‍රව්‍යගත කරයි, සෞඛ්‍ය සම්පන්න ක්‍රියාකාරී සැපයුම්කරු සම්බන්ධතා වලින් අපේක්ෂකයින් ලබා ගනී.
+- **ස්වයංක්‍රීය උපසර්ග** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — සෑම එකක්ම සුසර කරන ලද බර පැතිකඩකින් අනුබල දෙයි.
+- **මාදිලි ඇසුරුම් 6 ක්** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` සහ `chaos-mode` — පෙරසැකසුම් බර වින්‍යාසයන් උපකරණ පුවරුවෙන් ඇමතීමට හැකිය. (ඉහත `auto/*` උපසර්ග සමඟ පටලවා නොගත යුතුය, ඒවා ඉල්ලීම්-කාල ප්‍රභේද වේ.)
 
-සම්පූර්ණ ඇල්ගොරිතමික විස්තර සඳහා (සාධක සූත්ර, බර සුසර කිරීම),
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) බලන්න.
+සම්පූර්ණ ඇල්ගොරිතම විස්තර සඳහා (සාධක සූත්‍ර, බර සුසර කිරීම), [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) බලන්න.
 
-### B. Cloud Agents
+### B. Cloud නියෝජිතයන්
 
-Cloud Agents මඟින් තෙවන පාර්ශ්ව විසින් සත්කාරකත්වය සපයන code-agent වේදිකා (Codex Cloud, Devin,
-Jules), ඒකාකාර DB-backed කාර්ය ජීවන චක්රයක් පිටුපස ආවරණය කරයි. සියලු කාර්ය නිර්මාණය/පරීක්ෂා කිරීමේ
-endpoints සඳහා කළමනාකරණ සත්යාපනය අවශ්ය වේ.
+ක්ලවුඩ් ඒජන්තයන් තුන්වන පාර්ශ්ව සත්කාරක කේත නියෝජිත වේදිකා (Codex Cloud, Devin, Jules) ඒකාකාරී DB පිටුබලය සහිත කාර්ය ජීවන චක්‍රයක් පිටුපස ඔතා. සියලුම කාර්ය creation/inspection අන්ත ලක්ෂ්‍ය සඳහා කළමනාකරණ සත්‍යාපනය අවශ්‍ය වේ.
 
-- මොඩියුල මූලය: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, සහ `agents/` යටතේ එක් එක් agent සඳහා වන උපනාමාවලි)
-- එක් එක් agent සඳහා වන ක්රියාත්මක කිරීම්: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- පොදු endpoints: `/api/v1/agents/tasks/*` (ලැයිස්තුගත කිරීම/නිර්මාණය කිරීම/ලබා ගැනීම/අවලංගු කිරීම)
-- කළමනාකරණ endpoints: `/api/cloud/*` (ප්රතිපාදනය, තත්ත්වය, කාණ්ඩ සැකසීම)
+- මොඩියුල මූල: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, plus `agents/` යටතේ එක් නියෝජිත උප බහලුම් )
+- එක් නියෝජිතයෙකුට ක්‍රියාත්මක කිරීම්: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- පොදු අන්ත ලක්ෂ්‍ය: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- කළමනාකරණ අන්ත ලක්ෂ්‍ය: `/api/cloud/*` (ප්‍රතිපාදන, තත්ත්වය, කණ්ඩායම)
 - උපකරණ පුවරුව: `/dashboard/cloud-agents`
-- ගබඩාව: `cloud_agent_tasks` වගුව
+- ගබඩා: `cloud_agent_tasks` වගුව
 
-එක් එක් agent සඳහා වන ප්රතිපාදන සහ OAuth විශේෂතා සඳහා,
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) බලන්න.
+එක් නියෝජිතයෙකුට ප්‍රතිපාදන සහ OAuth විශේෂතා සඳහා, [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) බලන්න.
 
-### C. ආරක්ෂක සීමා
+### C. Guardrails
 
-ආරක්ෂක සීමා මොඩියුලය යනු PII, prompt injection සහ අනාරක්ෂිත දෘශ්ය අන්තර්ගතය සඳහා ඉල්ලීම්
-සහ ප්රතිචාර පරීක්ෂා කරන, ක්රියාත්මකව තිබියදීම යළි පූරණය කළ හැකි middleware ස්තරයකි. උල්ලංඝන
-සිදු වූ විට, පහළ ප්රවාහයේ කැඳවුම්කරුවන්ට යළි උත්සාහ කිරීමට හෝ ශාඛාගත වීමට ඉඩ සලසමින්,
-ව්යුහගත දෝෂ කේතයක් සමඟ HTTP **503** මඟින් ඉල්ලීම කෙටි කර අවසන් කරයි.
+Guardrails මොඩියුලය යනු PII, ක්ෂණික එන්නත් සහ අනාරක්ෂිත දර්ශන අන්තර්ගතය සඳහා ඉල්ලීම් සහ ප්‍රතිචාර පරීක්ෂා කරන උණුසුම්-නැවත පූරණය කළ හැකි මිඩ්ල්වෙයාර් ස්ථරයකි. උල්ලංඝනය කිරීම් HTTP සමඟ ඉල්ලීම කෙටි පරිපථයකි** 503** ප්ලස් ව්‍යුහගත දෝෂ කේතයක්, පහළ ප්‍රවාහය අමතන්නන්ට නැවත උත්සාහ කිරීමට හෝ ශාඛා කිරීමට ඉඩ සලසයි.
 
-- මොඩියුල මූලය: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- ක්රියාත්මකව තිබියදී යළි පූරණය: registry එක වින්යාස වෙනස්කම් නිරීක්ෂණය කර දාමය එම ස්ථානයේම යළි ගොඩනඟයි
-- සම්බන්ධ කිරීමේ ස්ථාන: chat handler ප්රවේශය, රූප ජනන handler එක, ප්රතිචාර sanitizer එක
-- HTTP ගිවිසුම: උල්ලංඝන `error.code = "GUARDRAIL_VIOLATION"` සමඟ `503` ලෙස නිරාවරණය වේ
+- මොඩියුල මූල: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- උණුසුම් නැවත පූරණය: වින්‍යාස වෙනස් කිරීම් සඳහා රෙජිස්ට්‍රි ඔරලෝසුව සහ දාමය නැවත ගොඩනඟයි
+- වයර්-ඉන් පොයින්ට්ස්: චැට් හසුරුවන්නා ඇතුල්වීම, රූප උත්පාදන හසුරුවන්නා, ප්‍රතිචාර සනීපාරක්ෂක
+- HTTP ගිවිසුම: උල්ලංඝනය කිරීම් `error.code = "GUARDRAIL_VIOLATION"` සමඟ `503` ලෙස මතුපිටට පැමිණේ
 
-නීති කට්ටල සැකසීම සහ සීමා අගයන් සුසර කිරීම සඳහා,
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) බලන්න.
+රීති සම්පාදනය සහ එළිපත්ත සුසර කිරීම සඳහා, [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) බලන්න.
 
-### D. වසම් ස්තරය
+### D. වසම් ස්ථරය
 
-`src/domain/` namespace එක ප්රතිපත්ති තීරණ මධ්යගත කරයි; එබැවින් route handlers හට
-lockout/අයවැය/fallback තර්ක තමන් විසින් එක්රැස් කිරීමට අවශ්ය නොවේ.
+`src/domain/` නාම අවකාශයේ වසම් සේවා සහ වෙන් කර ඇති ඇගයීම් කොන්ත්‍රාත්තු ඇත. එය සෑම ඉල්ලීමක් සඳහාම එක් අනිවාර්ය ප්‍රතිපත්ති ඇතුළත් කිරීමක් නොවේ.
 
-- ප්රතිපත්ති එන්ජිම: `src/domain/policyEngine.ts` — ක්රියාත්මක කිරීමට පෙර
-  ඇගයීම සඳහා තනි ප්රවේශ ලක්ෂ්යය (lockout → අයවැය → fallback අනුපිළිවෙළ)
+සජීවී කතාබස් මාර්ගය `src/shared/utils/apiKeyPolicy.ts` වෙතින් `enforceApiKeyPolicy()` අමතයි; විසඳන ලද ආකෘති සහ සංයුක්ත සාමාජිකයින්ගේ අවසරය `src/sse/handlers/chat/resolvedModelPolicy.ts` හි ක්රියාත්මක වේ. `src/app/api/v1/chat/completions/route.ts` හි ස්වයං-සත්කාරක ප්‍රවේශය යැවීමට පෙර API-key ප්‍රතිපත්තිය ද බලාත්මක කරයි. සංයුක්ත විභේදනය `open-sse/services/combo.ts` හරහා දිව යයි.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` සහ `src/lib/container.ts` පරීක්‍ෂා කරන ලද ගිවිසුම් ලෙස පවතී, එම ඉල්ලීම් මාර්ගයේ රැහැන්වීම නොවේ. කන්ටේනරය ප්‍රතිපත්ති එන්ජිම ලියාපදිංචි කරයි, නමුත් පරීක්ෂා කරන ලද නිෂ්පාදන ඉල්ලීම් මාර්ගය එය විසඳන්නේ නැත. එම කොන්ත්‍රාත්තු වෙනස් කිරීමෙන් පමණක් සජීවී කතාබස් ප්‍රතිපත්තිය හෝ Combo routing වෙනස් නොවේ; ඒවා සම්බන්ධ කිරීම හෝ ඉවත් කිරීම සඳහා වෙනම සැලසුම් තීරණයක් අවශ්ය වේ.
+
+- වෙන් කළ ප්‍රතිපත්ති එන්ජිම: `src/domain/policyEngine.ts` — lockout → අයවැය → පසුබැසීම ඇගයීම
 - පිරිවැය නීති: `src/domain/costRules.ts`
-- Fallback ප්රතිපත්තිය: `src/domain/fallbackPolicy.ts`
-- Lockout ප්රතිපත්තිය: `src/domain/lockoutPolicy.ts`
-- ටැග්-පාදක මාර්ගගත කිරීම: `src/domain/tagRouter.ts`
-- Combo resolver: `src/domain/comboResolver.ts` — combo නම්, auto/\*
-  උපසර්ග සහ wildcard ආකෘති ඉලක්ක සංයුක්ත ක්රියාත්මක කිරීමේ සැලසුම් බවට විසඳයි
-- සම්බන්ධතා/ආකෘති නීති joiner: `src/domain/connectionModelRules.ts`
-- ආකෘති ලබාගත හැකි බවේ snapshots: `src/domain/modelAvailability.ts`
-- සැපයුම්කරු කල් ඉකුත්වීම නිරීක්ෂණය: `src/domain/providerExpiration.ts`
-- කෝටා cache එක: `src/domain/quotaCache.ts`
-- පරිහානි තත්ත්වය: `src/domain/degradation.ts`
-- වින්යාස විගණනය: `src/domain/configAudit.ts`
-- OmniRoute ප්රතිචාර metadata builder: `src/domain/omnirouteResponseMeta.ts`
-- ඇගයීම් උපපද්ධතිය: `src/domain/assessment/` — කාලානුරූප ඇගයීම් jobs
+- පසුබැසීමේ ප්‍රතිපත්තිය: `src/domain/fallbackPolicy.ts`
+- අගුලු දැමීමේ ප්‍රතිපත්තිය: `src/domain/lockoutPolicy.ts`
+- ටැග් මත පදනම් වූ මාර්ගගත කිරීම: `src/domain/tagRouter.ts`
+- වෙන්කර ඇති සංයුක්ත විසඳුම්: `src/domain/comboResolver.ts` — ස්වාධීන තේරීම් කොන්ත්‍රාත්තුව; සජීවී සංයෝජන මාර්ගගත කිරීම `open-sse/services/combo.ts` හි ක්‍රියාත්මක වේ
+- Connection/model රීති සම්බන්ධකය: `src/domain/connectionModelRules.ts`
+- ආදර්ශ ලබා ගත හැකි ස්නැප්ෂොට්: `src/domain/modelAvailability.ts`
+- සැපයුම්කරු කල් ඉකුත්වීම නිරීක්ෂණය කිරීම: `src/domain/providerExpiration.ts`
+- කෝටා හැඹිලිය: `src/domain/quotaCache.ts`. සපයන්නන් කෝටා කවුළු එකතු කිරීම සහ ඉවත් කිරීම (සමහර සැලසුම් සඳහාOpenAI පැය 5 Codex කවුළුව අතහැර දමා ඇත), එබැවින් සපයන්නාගේ ඇඩැප්ටරය කියවීම සම්පූර්ණ බව සහතික කරයි (`quotasComplete`, `src/lib/usage/usageReading.ts` බලන්න ) ගිණුමේ සම්පූර්ණ කවුළු කට්ටලය වේ: කලින් දැන සිටි නමුත් එයින් නොමැති කවුළුවක් විශ්‍රාම ගොස් ඇත, හැඹිලියේ, නැවත සකස් කර ඇත දිගටම පැවති Codex කෝටා තත්ත්වය සහ `quota_snapshots` Claude සන්තෘප්ත බාල්දි වල. අර්ධ සාක්ෂි (ප්‍රතිචාර ශීර්ෂ, පරණ පිටපත්) එය රැගෙන යන කවුළු පමණක් යාවත්කාලීන කරයි.
+- පිරිහීමේ තත්ත්වය: `src/domain/degradation.ts`
+- වින්‍යාස විගණනය: `src/domain/configAudit.ts`
+- OmniRoute ප්‍රතිචාර පාරදත්ත සාදන්නා: `src/domain/omnirouteResponseMeta.ts`
+- තක්සේරු උප පද්ධතිය: `src/domain/assessment/` — ආවර්තිතා ඇගයීම් රැකියා
 
-### E. අවසර දීමේ Pipeline එක
+### E. බලයලත් නල මාර්ගය
 
-අවසර දීමේ නළ මාර්ගය පැමිණෙන සෑම ඉල්ලීමක්ම වර්ගීකරණය කර, යොමු කිරීමට පෙර
-සුදුසු ප්රතිපත්ති දාමය යොදයි.
+බලය පැවරීමේ නල මාර්ගය පැමිණෙන සෑම ඉල්ලීමක්ම වර්ග කරන අතර යැවීමට පෙර සුදුසු ප්‍රතිපත්ති දාමය යොදයි.
 
-- නළ මාර්ග ප්රවේශය: `src/server/authz/pipeline.ts`
-- ඉල්ලීම් වර්ගීකාරකය: `src/server/authz/classify.ts` — පොදු
-  ගැළපුම් මාර්ග සහ කළමනාකරණ මාර්ග වෙන්කර හඳුනා ගනී
-- පොදු මාර්ග ලැයිස්තුව: `src/shared/constants/publicApiRoutes.ts`
-- ප්රතිපත්ති: `src/server/authz/policies/` — සංයෝජනය කළ හැකි පූර්වෝක්ති
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth`, ආදිය)
-- ශීර්ෂක උපයෝගිතා: `src/server/authz/headers.ts`
-- තහවුරු කිරීමේ සහායකය: `src/server/authz/assertAuth.ts`
+- නල මාර්ගයට ඇතුල් වීම: `src/server/authz/pipeline.ts`
+- ඉල්ලීම් වර්ගීකාරකය: `src/server/authz/classify.ts` — කළමනාකරණ මාර්ගවලින් පොදු අනුකූලතා මාර්ග වෙන්කර හඳුනා ගනී
+- පොදු මාර්ග ඉන්වෙන්ටරි: `src/shared/constants/publicApiRoutes.ts`
+- ප්‍රතිපත්ති: `src/server/authz/policies/` — සංයුක්ත පුරෝකථන (`requireApiKey`, `requireManagement`, `requireFreshAuth`, ආදිය)
+- ශීර්ෂ උපයෝගිතා: `src/server/authz/headers.ts`
+- ප්‍රකාශන සහායකයා: `src/server/authz/assertAuth.ts`
 - ඉල්ලීම් සන්දර්භය: `src/server/authz/context.ts`
 
-පොදු සහ කළමනාකරණ මාර්ග අතර දැඩි සීමාවක් පවතී: agent/cooldown APIs සහ
-සපයන්නාගේ වෙනස් කිරීම් සඳහා කළමනාකරණ සත්යාපනය අවශ්ය වේ (නොමැති නම් HTTP 401).
+පොදු එදිරිව කළමනාකරණ මාර්ග දැඩි සීමාවකි: agent/cooldown APIs සහ සැපයුම්කරු විකෘති සඳහා කළමනාකරණ සත්‍යාපනය අවශ්‍ය වේ (අතුරුදහන් නම්HTTP 401).
 
-සම්පූර්ණ මාර්ග වර්ගීකරණ නීති සඳහා,
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) බලන්න.
+සම්පූර්ණ මාර්ග වර්ගීකරණ රීති සඳහා, [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) බලන්න.
 
-### F. කාර්ය ප්රවාහ FSM සහ කාර්ය-සංවේදී රවුටරය
+### F. Workflow FSM සහ Task-Aware Router
 
-හඳුනාගත් කාර්ය ප්රවාහ අදියර (සැලසුම්කරණය, ක්රියාත්මක කිරීම,
-සමාලෝචනය) සහ පසුබිම් කාර්ය අනුබද්ධතාව මත පදනම්ව ගමනාගමනය යොමු කිරීමට,
-combo තේරීමට ඉහළින් ස්ථරගත කළ සීමිත-තත්ත්ව-යන්ත්රයකින් මෙහෙයවෙන රවුටරයකි.
+හඳුනාගත් කාර්ය ප්‍රවාහ අදියර (සැලසුම් කිරීම, ක්‍රියාත්මක කිරීම, සමාලෝචනය) සහ පසුබිම් කාර්ය බැඳීම මත පදනම්ව ගමනාගමනය මෙහෙයවීම සඳහා සංයුක්ත තේරීමට ඉහළින් ඇති පරිමිත-රාජ්ය යන්ත්‍ර ධාවනය වන රවුටරයක්.
 
-- කාර්ය ප්රවාහ FSM: `open-sse/services/workflowFSM.ts`
-- කාර්ය-සංවේදී රවුටරය: `open-sse/services/taskAwareRouter.ts`
+- කාර්ය ප්‍රවාහය FSM: `open-sse/services/workflowFSM.ts`
+- කාර්ය-දැනුවත් රවුටරය: `open-sse/services/taskAwareRouter.ts`
 - පසුබිම් කාර්ය අනාවරකය: `open-sse/services/backgroundTaskDetector.ts`
-- අභිප්රාය වර්ගීකාරකය: `open-sse/services/intentClassifier.ts`
+- අභිප්‍රාය වර්ගීකරණය: `open-sse/services/intentClassifier.ts`
 
-FSM සංක්රාන්ති Auto Combo හි ලකුණුකරණයට ඇතුළත් වන අතර, පසුබිම්/ස්වයංක්රීයකරණ
-කාර්ය සඳහා අඩු වියදම් ආකෘති වෙතත් අන්තර්ක්රියාකාරී සැලසුම්කරණ/සමාලෝචන
-වාර සඳහා වඩා ප්රබල ආකෘති වෙතත් නැඹුරුවක් ඇති කරයි.
+FSM සංක්‍රාන්ති ස්වයංක්‍රීය කොම්බෝ හි ලකුණු කිරීමට පෝෂණය වන අතර, background/automation කාර්යයන් සඳහා මිල අඩු ආකෘති වෙත සහ අන්තර්ක්‍රියාකාරී planning/review හැරීම් සඳහා ශක්තිමත් ආකෘති වෙත නැඹුරු වේ.
 
-### G. සපයන්නාට-විශේෂිත ප්රත්යස්ථතාව
+### G. සපයන්නා-විශේෂිත ඔරොත්තු දීමේ හැකියාව
 
-සපයන්නන් කිහිපදෙනෙකු සමස්ත circuit breaker / සම්බන්ධතා cooldown / ආකෘති lockout
-ස්ථර මත අමතරව ක්රියා කරන කැපවූ ප්රත්යස්ථතා සහ රහස්යතා මොඩියුල සපයයි:
+ගෝලීය පරිපථ කඩනය / සම්බන්ධතා කූල්ඩවුන් / මාදිලියේ අගුලු දැමීමේ ස්ථර මත පිග්ගි-බැක් කරන කැපවූ ඔරොත්තු දීමේ හැකියාව සහ රහසිගත මොඩියුල සපයන්නන් කිහිප දෙනෙක්:
 
-- Antigravity 429 එන්ජිම: `open-sse/services/antigravity429Engine.ts` (අනන්යතාව
-  මාරු කරයි, ප්රතිචාර ශීර්ෂක පිරිසිදු කරයි, credits/version නිරීක්ෂණය
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts` හරහා මෙහෙයවයි)
-- ModelScope කෝටා ප්රතිපත්තිය: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (Compatibility Channel Handshake): `open-sse/services/claudeCodeCCH.ts`,
-  සහ `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Claude Code fingerprint හැඩගැස්වීම: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude Code අපැහැදිලි කිරීම: `open-sse/services/claudeCodeObfuscation.ts`
+- Antigravity 429 එන්ජිම: `open-sse/services/antigravity429Engine.ts` (අනන්‍යතාවය භ්‍රමණය කරයි, ප්‍රතිචාර ශීර්ෂ ස්ක්‍රබ් කරයි, `antigravityCredits.ts` හරහා credits/version ලුහුබැඳීම ධාවක , `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (සියලු ධාරක හරහා upstream 429s හි එක් ඉල්ලීමක් අයවැයක්, `ANTIGRAVITY_MAX_429_ATTEMPTS`; ප්‍රතික්ෂේප කරන ලද ශරීරයක් එක හා සමානව නැවත යැවීමකට දේශීයව පිළිතුරු ලැබේ; `src/sse/handlers/chat.ts` එවැනි ඉල්ලීමක් සිසිල්-දැනුවත් නැවත උත්සාහය හරහා නැවත ආරම්භ නොකරයි)
+- ModelScope කෝටා ප්‍රතිපත්තිය: `open-sse/services/modelscopePolicy.ts`
+- Claude කේතය CCH (අනුකූලතා නාලිකා හෑන්ඩ්ෂේක්): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude කේතය ඇඟිලි සලකුණු හැඩගැන්වීම: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude කේතය අපැහැදිලි: `open-sse/services/claudeCodeObfuscation.ts`
 
-සම්පූර්ණ රහස්යතා ක්රියාමාර්ග සංග්රහය සහ මෙහෙයුම් මාර්ගෝපදේශ සඳහා,
-[`docs/security/STEALTH_GUIDE.md`](../security/STEALTH_GUIDE.md) බලන්න.
+සම්පූර්ණ රහසිගත ක්‍රීඩා පොත සහ මෙහෙයුම් මාර්ගෝපදේශය සඳහා, `docs/security/STEALTH_GUIDE.md` බලන්න (git; `/docs` වෙත සම්පාදනය කර නැත ).
 
-### H. Webhooks, තර්කන හැඹිලිය, කියවීම් හැඹිලිය
+### H. Webhooks, Reasoning Cache, Read Cache
 
-- **Webhooks** — සපයන්නා/ගිණුම/කාර්ය සිදුවීම් සඳහා පිටතට යැවීම.
-  - යවනය: `src/lib/webhookDispatcher.ts`
-  - ගබඩාව: `webhooks` SQLite වගුව (`src/lib/db/webhooks.ts` හරහා)
-  - උපකරණ පුවරුව: `/dashboard/webhooks` (දායකත්ව, රහස්, නැවත උත්සාහ ඉතිහාසය)
-  - සිදුවීම් වර්ගීකරණය සහ නැවත උත්සාහ කිරීමේ අර්ථකථන සඳහා, [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) බලන්න.
-- **තර්කන හැඹිලිය** — සිතීමේ tokens නිකුත් කරන සපයන්නන් සඳහා
-  (Claude, GLMT, ආදිය) නැවත ධාවනය කළ හැකි තර්කන කොටස් වන අතර, එමඟින් අඛණ්ඩ වාරවලදී නැවත සිතීම මඟහැරිය හැක.
-  - DB ස්තරය: `src/lib/db/reasoningCache.ts`
-  - සේවා ස්තරය: `open-sse/services/reasoningCache.ts`
-  - නැවත ධාවනය කිරීමේ අර්ථකථන සඳහා, [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) බලන්න.
-- **කියවීම් හැඹිලිය** — අත්සන අනුව යතුරුගත කර ඇති සහ දෝෂ සහිත upstream SDKs වෙතින්
-  ලැබෙන සමාන නැවත උත්සාහයන් ඒකාබද්ධ කිරීමට භාවිත කරන කෙටි කාලීන ප්රතිචාර හැඹිලියකි.
-  - DB ස්තරය: `src/lib/db/readCache.ts`
-  - සංඛ්යාලේඛන අන්ත ලක්ෂ්යය: `GET /api/cache/stats`, උපකරණ පුවරුව `/dashboard/cache` හි ඇත
+- **Webhooks** provider/account/task සිදුවීම් සඳහා — පිටතට යැවීම.
+  - Dispatcher: `src/lib/webhookDispatcher.ts`
+  - ගබඩාව: `webhooks` SQLite වගුව ( `src/lib/db/webhooks.ts` හරහා)
+  - උපකරණ පුවරුව: `/dashboard/webhooks` (දායකත්ව, රහස්, ඉතිහාසය නැවත උත්සාහ කරන්න)
+  - සිදුවීම් වර්ගීකරණය සහ අර්ථ ශාස්ත්‍රය නැවත උත්සාහ කිරීම සඳහා, [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) බලන්න.
+- **තර්ක කිරීමේ හැඹිලිය** චින්තන ටෝකන (Claude, GLMT, ආදිය) නිකුත් කරන සැපයුම්කරුවන් සඳහා — නැවත ධාවනය කළ හැකි තර්ක අවහිර කරයි, එබැවින් අඛණ්ඩ හැරීම් නැවත සිතීම මඟ හැරිය හැක.
+  - DB ස්ථරය: `src/lib/db/reasoningCache.ts`
+  - සේවා ස්ථරය: `open-sse/services/reasoningCache.ts`
+  - නැවත ධාවනය අර්ථ දැක්වීම සඳහා, [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) බලන්න.
+- **හැඹිලිය කියවන්න** — කෙටි කාලීන ප්‍රතිචාර හැඹිලිය අත්සන මගින් යතුරු කර ඇති අතර කැඩුණු upstream SDKs වෙතින් සමාන නැවත උත්සාහයන් බිඳ දැමීමට භාවිතා කරයි.
+  - DB ස්ථරය: `src/lib/db/readCache.ts`
+  - සංඛ්‍යාලේඛන අවසාන ලක්ෂ්‍යය: `GET /api/cache/stats`, උපකරණ පුවරුව `/dashboard/cache`
 
 ## 3) ස්ථායීතා ස්තරය
 
@@ -535,67 +502,69 @@ FSM සංක්රාන්ති Auto Combo හි ලකුණුකරණය
 
 ## 4) සත්යාපනය + ආරක්ෂක මතුපිට
 
-- උපකරණ පුවරුවේ cookie සත්යාපනය: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
-- API key ජනනය/සත්යාපනය: `src/shared/utils/apiKey.ts`
-- සැපයුම්කරුගේ රහස් `providerConnections` ඇතුළත් කිරීම් තුළ ස්ථායීව ගබඩා කෙරේ
-- `open-sse/utils/proxyFetch.ts` (env vars) හරහා සහ `open-sse/utils/networkProxy.ts` (එක් එක් සැපයුම්කරු සඳහා හෝ ගෝලීයව වින්යාස කළ හැකි) හරහා පිටතට යන proxy සහාය
-- SSRF / පිටතට යන URL ආරක්ෂකය: `src/shared/network/outboundUrlGuard.ts` — සියලු සැපයුම්කරු ඇමතුම් සඳහා private/loopback/link-local පරාස අවහිර කරයි
-- ධාවනකාල env වලංගුකරණය: `src/lib/env/runtimeEnv.ts` — සියලු environment variables සඳහා Zod schema එකක් වන අතර, ආරම්භක දෝෂ/අනතුරු ඇඟවීම් ලෙස පෙන්වයි
-- සමමුහුර්ත කිරීමේ ටෝකන: `src/lib/db/syncTokens.ts` — config bundle බාගැනීමේ endpoints සඳහා විෂයපථයට සීමා කළ ටෝකන; `sync_tokens` SQLite වගුව මඟින් අනුබල සපයයි (migration `024_create_sync_tokens.sql`)
-- WebSocket handshake සත්යාපනය: `src/lib/ws/handshake.ts` — API key එකක් හෝ session cookie එකක් හරහා WS upgrade ඉල්ලීම් වලංගු කරයි
+- උපකරණ පුවරුවේ කුකී සත්යාපනය: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- API යතුරු උත්පාදනය/සත්යාපනය: `src/shared/utils/apiKey.ts`
+- සපයන්නන්ගේ රහස් `providerConnections` ඇතුළත් කිරීම් තුළ ස්ථිරව ගබඩා කෙරේ
+- `open-sse/utils/proxyFetch.ts` (පරිසර විචල්ය) සහ `open-sse/utils/networkProxy.ts` (එක් එක් සපයන්නා සඳහා හෝ ගෝලීයව වින්යාස කළ හැකි) හරහා පිටතට යන ප්රොක්සි සහාය
+- SSRF / පිටතට යන URL ආරක්ෂකය: `src/shared/network/outboundUrlGuard.ts` — සපයන්නන් වෙත කරන ඇමතුම් සහ webhook ඉලක්ක සඳහා ධාරක පරීක්ෂා; ප්රකාරය `src/shared/network/outboundUrlGuardPolicy.ts` වෙතින් ලැබේ (`docs/reference/ENVIRONMENT.md` හි ධජ)
+- ධාවන කාල පරිසර සත්යාපනය: `src/lib/env/runtimeEnv.ts` — සියලු පරිසර විචල්ය සඳහා Zod පරිපාටියක්; ආරම්භක දෝෂ/අනතුරු ඇඟවීම් ලෙස පෙන්වනු ලැබේ
+- සමමුහුර්තකරණ ටෝකන: `src/lib/db/syncTokens.ts` — වින්යාස බණ්ඩල බාගැනීම් අන්ත ලක්ෂ්ය සඳහා විෂය පථගත ටෝකන; `sync_tokens` SQLite වගුව මඟින් සහාය දක්වයි (`024_create_sync_tokens.sql` සංක්රමණය)
+- WebSocket අතට-අත දීමේ සත්යාපනය: `src/lib/ws/handshake.ts` — API යතුරක් හෝ සැසි කුකියක් භාවිතයෙන් WS උත්ශ්රේණිගත කිරීමේ ඉල්ලීම් සත්යාපනය කරයි
+- සජීවී උපකරණ පුවරුවේ WebSocket සත්යාපනය: `src/server/ws/liveServer.ts` — පැති සේවාව (`LIVE_WS_PORT` තොට) උපකරණ පුවරු සැසි කුකියක් හෝ කළමනාකරණ විෂය පථයක් (`manage`/`admin`) සහිත Bearer API යතුරක් පිළිගනී; අනුමාන සඳහා පමණක් වන යතුරු ප්රතික්ෂේප කෙරේ. එහි අභ්යන්තර `POST /__omniroute_event` ප්රකාශක අන්ත ලක්ෂ්යය, කිසිදු ප්රොක්සි-පියවර ශීර්ෂකයක් (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) නොමැති විට පමණක් loopback සමපාර්ශ්ව පිළිගනී
 
-## 5) Cloud සමමුහුර්තකරණය
+## 5) වලාකුළු සමමුහුර්තකරණය
 
-- Scheduler ආරම්භනය: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Scheduler ආරම්භ කිරීම: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - ආවර්තික කාර්යය: `src/shared/services/cloudSyncScheduler.ts`
 - ආවර්තික කාර්යය: `src/shared/services/modelSyncScheduler.ts`
-- පාලන route එක: `src/app/api/sync/cloud/route.ts`
+- ආවර්තික කාර්යය (සම්බන්ධතාවයකට එක් එක් වශයෙන් සක්රීය කළ හැක): `src/shared/services/modelHealthCheckScheduler.ts` — සම්බන්ධතාවයක මාදිලි පරීක්ෂා කරයි, අසාර්ථක මාදිලි ස්වයංක්රීයව සඟවයි, සහ එය විසින්ම සඟවා ඇති දෑ පමණක් ප්රතිස්ථාපනය කරයි (`src/lib/db/modelHealthAutoHidden.ts`)
+- පාලන මාර්ගය: `src/app/api/sync/cloud/route.ts`
 
 ## ඉල්ලීම් ජීවන චක්රය (`/v1/chat/completions`)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as CLI/SDK Client
+    participant Client as CLI/SDK සේවාලාභියා
     participant Route as /api/v1/chat/completions
     participant Chat as src/sse/handlers/chat
     participant Core as open-sse/handlers/chatCore
-    participant Model as Model Resolver
-    participant Auth as Credential Selector
-    participant Exec as Provider Executor
-    participant Prov as Upstream Provider
-    participant Stream as Stream Translator
+    participant Model as මාදිලි නිරාකරණය
+    participant Auth as අක්තපත්ර තේරීම
+    participant Exec as සපයන්නාගේ ක්රියාත්මකකාරකය
+    participant Prov as උඩුගං සපයන්නා
+    participant Stream as ප්රවාහ පරිවර්තකය
     participant Usage as usageDb
 
     Client->>Route: POST /v1/chat/completions
     Route->>Chat: handleChat(request)
-    Chat->>Model: parse/resolve model or combo
+    Chat->>Model: මාදිලිය හෝ සංයෝජනය විග්රහ කිරීම/නිරාකරණය කිරීම
 
-    alt Combo model
-        Chat->>Chat: iterate combo models (handleComboChat)
+    alt සංයෝජන මාදිලිය
+        Chat->>Chat: සංයෝජන මාදිලි හරහා පුනරාවර්තනය කිරීම (handleComboChat)
     end
 
     Chat->>Auth: getProviderCredentials(provider)
-    Auth-->>Chat: active account + tokens/api key
+    Auth-->>Chat: සක්රිය ගිණුම + tokens/api key
 
     Chat->>Core: handleChatCore(body, modelInfo, credentials)
-    Core->>Core: detect source format
-    Core->>Core: translate request to target format
+    Core->>Core: මූලාශ්ර ආකෘතිය හඳුනාගැනීම
+    Core->>Core: ඉල්ලීම ඉලක්ක ආකෘතියට පරිවර්තනය කිරීම
     Core->>Exec: execute(provider, transformedBody)
-    Exec->>Prov: upstream API call
-    Prov-->>Exec: SSE/JSON response
-    Exec-->>Core: response + metadata
+    Exec->>Prov: උඩුගං API ඇමතුම
+    Prov-->>Exec: SSE/JSON ප්රතිචාරය
+    Exec-->>Core: ප්රතිචාරය + පාරදත්ත
 
     alt 401/403
         Core->>Exec: refreshCredentials()
-        Exec-->>Core: updated tokens
-        Core->>Exec: retry request
+        Exec-->>Core: යාවත්කාලීන කළ tokens
+        Core->>Exec: ඉල්ලීම නැවත උත්සාහ කිරීම
     end
 
-    Core->>Stream: translate/normalize stream to client format
-    Stream-->>Client: SSE chunks / JSON response
+    Core->>Stream: ප්රවාහය සේවාලාභී ආකෘතියට පරිවර්තනය/සාමාන්යකරණය කිරීම
+    Stream-->>Client: SSE කොටස් / JSON ප්රතිචාරය
 
-    Stream->>Usage: extract usage + persist history/log
+    Stream->>Usage: භාවිතය උපුටාගැනීම + ඉතිහාසය/ලොගය සුරැකීම
 ```
 
 ## කොම්බෝ + ගිණුම් විකල්ප ප්රවාහය
@@ -804,25 +773,25 @@ erDiagram
 - ව්යුහගත ඇමතුම් දත්ත සංරක්ෂිත: `${DATA_DIR}/call_logs/`
 - විකල්ප පරිවර්තක/ඉල්ලීම් නිදොස්කරණ සැසි: `<repo>/logs/...`
 
-## යෙදවුම් ස්ථලකය
+## යෙදවුම් ස්ථාපන ස්ථලකය
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[සංවර්ධක ධාරකය]
+        CLI[CLI මෙවලම්]
+        Browser[උපකරණ පුවරු බ්රවුසරය]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[OmniRoute ධාවන පරිසරය]
+        Next[Next.js සේවාදායකය\nPORT=20128]
+        Core[SSE හරය + ක්රියාත්මකකාරක]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(භාවිත වගු + ලොග් කෘතික)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[බාහිර සේවා]
+        Providers[AI සපයන්නන්]
+        SyncCloud[වලාකුළු සමමුහුර්තකරණ සේවාව]
     end
 
     CLI --> Next
@@ -893,41 +862,47 @@ flowchart LR
 - `src/lib/db/*`: නිශ්චිත මොඩියුල සෘජුවම ආයාත කරන්න — barrel එකක් නොමැත (පැරණි `localDb.ts` නැවත-අපනයන ස්තරය ඉවත් කර ඇත)
 - `src/lib/usageDb.ts`: SQLite වගු මත ඇති භාවිත ඉතිහාසය/ඇමතුම් ලොග් සඳහා facade එකක්
 
-## සැපයුම්කරු ක්රියාත්මකකාරක ආවරණය (උපාය රටාව)
+## සපයන්නාගේ විධායක ආවරණය (උපාය රටා)
 
-සෑම සැපයුම්කරුවෙකුටම `BaseExecutor` දිගු කරන විශේෂිත ක්රියාත්මකකාරකයක් ඇත (`open-sse/executors/base.ts` තුළ). එය URL ගොඩනැගීම, ශීර්ෂක සැකසීම, ඝාතීය ප්රමාදය සමඟ නැවත උත්සාහ කිරීම, අක්තපත්ර නැවුම් කිරීමේ හුක්, සහ `execute()` මෙහෙයවීමේ ක්රමය සපයයි.
+සෑම සැපයුම්කරුවෙකුටම `BaseExecutor` ( `open-sse/executors/base.ts` හි) දිගු කරන විශේෂිත ක්‍රියාත්මක කරන්නෙකු ඇත, එය URL ගොඩනැගීම, ශීර්ෂ ඉදිකිරීම, ඝාතීය පසුබෑම සමඟ නැවත උත්සාහ කිරීම, අක්තපත්‍ර නැවුම් කිරීමේ කොකු සහ `execute()` වාද්‍ය වෘන්ද ක්‍රමය සපයයි.
 
-| ක්රියාත්මකකය              | සැපයුම්කරු(වන්)                                                                                                                                             | විශේෂ හැසිරවීම                                                            |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, ආදිය | එක් එක් සැපයුම්කරු සඳහා ගතික URL/ශීර්ෂක වින්යාසය                          |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | අභිරුචි ව්යාපෘති/සැසි ID, Retry-After විග්රහ කිරීම, 429 අපැහැදිලි කිරීම   |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | යෙදවුම්-පාදක මාර්ගගත කිරීම, api-version විමසුම් බලාත්මක කිරීම             |
-| `BlackboxWebExecutor`     | Blackbox AI (වෙබ්-ප්රකාරය)                                                                                                                                  | TLS ඇඟිලි සලකුණු අනුකරණය සමඟ වෙබ් සැසි ප්රතිවර්තනය                        |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH මාර්ගය)                                                                                                                                      | සීමාකිරීම් + මෙවලම්-ප්රතිසිතියම් නළමාර්ග, ඇඟිලි සලකුණු හැඩගැන්වීම         |
-| `CliProxyApiExecutor`     | CLIProxyAPI-අනුකූල සැපයුම්කරුවන්                                                                                                                            | අභිරුචි සත්යාපන සහ ප්රොටෝකෝල හැසිරවීම                                     |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                       | ගිණුම් ID ඇතුළත් කිරීම, Neurons-පාදක භාවිත ලුහුබැඳීම                      |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | පද්ධති උපදෙස් ඇතුළත් කරයි, තර්කන ප්රයත්නය බලෙන් යොදවයි                    |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                         | ත්රෙඩ්/වාර ස්ථිරකිරීම සහිත බ්රවුසර-සැසි Responses API පාලම                |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                | OAuth + එක් සැසියකට ශීර්ෂක භ්රමණය                                         |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | ConnectRPC ප්රොටෝකෝලය, Protobuf කේතනය, checksum හරහා ඉල්ලීම් අත්සන් කිරීම |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | cloud agent මොඩියුලය හරහා Devin කාර්ය ජීවන චක්රය සම්බන්ධ කිරීම            |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Copilot ටෝකන නැවුම් කිරීම, VSCode අනුකරණය කරන ශීර්ෂක                      |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | GitLab OAuth + ව්යාපෘති-විෂයපථගත මාර්ගගත කිරීම                            |
-| `GlmExecutor`             | Z.AI GLM (`glmt` පෙරසැකසුම ඇතුළුව)                                                                                                                          | චින්තන අයවැය පිළිබඳ දැනුවත්, GLMT පෙරසැකසුම් නියතයන්                      |
-| `GrokWebExecutor`         | xAI Grok වෙබ්                                                                                                                                               | වෙබ් සැසි ප්රතිවර්තනය, ප්රකාර තේරීම (චින්තන/සම්මත)                        |
-| `KieExecutor`             | KIE                                                                                                                                                         | භ්රමණය වන සැසි නැංගුරම් සහිත අභිරුචි ටෝකන නිකුත් කිරීම                    |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | AWS EventStream ද්විමය ආකෘතිය → SSE පරිවර්තනය                             |
-| `MuseSparkWebExecutor`    | Muse Spark (වෙබ්)                                                                                                                                           | රූප-පණිවිඩ සම්බන්ධ කිරීම සහිත වෙබ් සැසි ප්රතිවර්තනය                       |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                   | සැපයුම්කරුට-විශේෂිත ඉල්ලීම් බඳ හැඩය                                       |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | AI SDK අනුකූල සැපයුම්කරු සැකසුම                                           |
-| `PerplexityWebExecutor`   | Perplexity වෙබ්                                                                                                                                             | සංවාදය අඛණ්ඩව කරගෙන යාම සඳහා වෙබ් සැසි ප්රතිවර්තනය                        |
-| `PetalsExecutor`          | Petals බෙදාහැරුණු අනුමානය                                                                                                                                   | විමධ්යගත සමූහ මාර්ගගත කිරීම                                               |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                             | API යතුරක් අවශ්ය නොවේ, අනුපාත-සීමිත ඉල්ලීම්                               |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                    | PAT සහ OAuth සහාය, බහු-මාදිලි නොමිලේ ස්ථරය                                |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                            | සේවා ගිණුම් සත්යාපනය, කලාප-පාදක අන්ත ලක්ෂ්ය                               |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                               | ආයාත කළ API යතුර + Connect-protobuf සංවාද ප්රවාහය                         |
+| විධායකය                   | සපයන්නන්(ය)                                                                                                                                     | විශේෂ හැසිරවීම                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, Together, Mistral, ව්‍යාකූලත්වය CerebrasxAIFireworksCohereNVIDIA. | එක් සැපයුම්කරුවෙකු සඳහා ගතික URL/header වින්‍යාසය                                  |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                              | අභිරුචි project/session IDs, නැවත උත්සාහ කරන්න-විග්‍රහ කිරීමෙන් පසු, 429 අපැහැදිලි |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                    | යෙදවීම මත පදනම් වූ මාර්ගගත කිරීම, api-අනුවාද විමසුම් බලාත්මක කිරීම                 |
+| `BlackboxWebExecutor`     | Blackbox AI (වෙබ් මාදිලිය)                                                                                                                      | TLS ඇඟිලි සලකුණු අනුකරණය සමඟ වෙබ් සැසිය ආපසු හැරවීම                                |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH මාර්ගය)                                                                                                                          | සීමා කිරීම් + මෙවලම්-රිමාප් නල මාර්ග, ඇඟිලි සලකුණු හැඩගැස්වීම                      |
+| `CliProxyApiExecutor`     | CLIProxyAPI-අනුකූල සපයන්නන්                                                                                                                     | අභිරුචි සත්‍යාපනය සහ ප්‍රොටෝකෝලය හැසිරවීම                                          |
+| `CloudflareAiExecutor`    | Cloudflare කම්කරුවන් AI                                                                                                                         | ගිණුම ID එන්නත් කිරීම, නියුරෝන මත පදනම් වූ භාවිත ලුහුබැඳීම                         |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                    | පද්ධති උපදෙස් එන්නත් කරයි, තර්ක කිරීමේ උත්සාහය බල කරයි                             |
+| `ChatGptWebCodexExecutor` | ChatGPT වෙබ් (Codex)                                                                                                                            | Browser-session ප්‍රතිචාර API bridge සමග thread/turn පින් කිරීම                    |
+| `CommandCodeExecutor`     | විධාන කේතය                                                                                                                                      | OAuth + එක් සැසියකට ශීර්ෂක භ්‍රමණය                                                 |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                      | ConnectRPC ප්‍රොටෝකෝලය, Protobuf කේතනය, චෙක්සම් හරහා අත්සන් ඉල්ලීම                 |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                       | ක්ලවුඩ් නියෝජිත මොඩියුලය හරහාDevin කාර්ය ජීවන චක්‍ර පාලම                           |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                  | Copilot ටෝකන් refresh, VSCode-mimicing headers                                     |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                      | GitLab OAuth + ව්‍යාපෘති විෂය පථය සහිත මාර්ගගත කිරීම                               |
+| `GlmExecutor`             | Z.AI GLM ( `glmt` පෙර සැකසුම ඇතුළුව)                                                                                                            | සිතීම-අයවැය දැනුවත්, GLMT පෙරසැකසුම් නියතයන්                                       |
+| `GrokWebExecutor`         | xAI Grok වෙබ්                                                                                                                                   | වෙබ් සැසිය ප්‍රතිලෝම, මාදිලි තේරීම (think/standard)                                |
+| `KieExecutor`             | KIE                                                                                                                                             | භ්‍රමණය වන සැසි නැංගුරම් සහිත අභිරුචි ටෝකන නිකුත් කිරීම                            |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                          | AWS EventStream ද්විමය ආකෘතිය → SSE පරිවර්තනය                                      |
+| `MuseSparkWebExecutor`    | මියුස් ස්පාර්ක් (වෙබ්)                                                                                                                          | රූප-පණිවිඩ පාලම සමඟ වෙබ් සැසිය ආපසු හැරවීම                                         |
+| `NlpCloudExecutor`        | NLP වලාකුළු                                                                                                                                     | සැපයුම්කරු-විශේෂිත ඉල්ලීම් ශරීර හැඩය                                               |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                        | AI SDK අනුකූල සැපයුම්කරු සැකසුම                                                    |
+| `PerplexityWebExecutor`   | අවුල් ජාලය                                                                                                                                      | කතාබස් අඛණ්ඩව සඳහා වෙබ් සැසිය ආපසු හැරවීම                                          |
+| `PetalsExecutor`          | පෙති බෙදා හරින ලද අනුමානය                                                                                                                       | විමධ්‍යගත රංචු මාර්ගගත කිරීම                                                       |
+| `PollinationsExecutor`    | පරාගණය AI                                                                                                                                       | API යතුරක් අවශ්‍ය නැත, ගාස්තු-සීමිත ඉල්ලීම්                                        |
+| `QoderExecutor`           | Qoder AI                                                                                                                                        | PAT සහ OAuth සහාය, බහු මාදිලියේ නිදහස් ස්ථරය                                       |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                | සේවා ගිණුම් සත්‍යාපනය, කලාපය පදනම් වූ අන්ත ලක්ෂ්‍ය                                 |
+| `DevinDesktopExecutor`    | Devin ඩෙස්ක්ටොප්                                                                                                                                | ආනයනය කරන ලද API යතුර + Connect-protobuf කතාබස් ප්‍රවාහය                           |
 
-අනෙකුත් සියලුම සපයන්නන් (අභිරුචි අනුකූල නෝඩ් ඇතුළුව) `DefaultExecutor` භාවිත කරයි.
+අනෙකුත් සියලුම සපයන්නන් (අභිරුචි අනුකූල නෝඩ් ඇතුළුව) `DefaultExecutor` භාවිතා කරයි.
+
+### ස්වයංක්‍රීය පරීක්ෂණ සහ වෙබ් සැසි ගිණුම්
+
+ආකෘති පරීක්ෂණ, සියල්ල පරීක්ෂා කරන්න, සංයුක්ත පරීක්ෂණ සහ තක්සේරු කිරීම් සැබෑ කතාබස් ඉල්ලීම් යවයි. වෙබ් සැසි සැපයුම්කරුවෙකු පුරනය වී ඇති පරිශීලකයා ලෙස ක්‍රියා කරයි, එබැවින් එම එක් එක් ඉල්ලීම් එම ගිණුමේ සංවාදයක් ලෙස සුරැකෙනු ඇත; එවැනි සංවාදවලින් ඉවත් වූ ස්වයංක්‍රීය පරීක්ෂණ ගිණුමක් අත්හිටුවා ඇත (#14780). එම නිසා චැට් නල මාර්ගය, ඉලක්කය සපයන්නා නිරාකරණය කළ පසු සහ අක්තපත්‍රයක් තෝරා ගැනීමට පෙර (`src/lib/providers/chatProbePolicy.ts`) සපයන්නා වෙබ් සැසි අක්තපත්‍රයක් ලබා ගන්නා ස්වයංක්‍රීය පරීක්ෂණයක් වෙත ළඟා වන සෑම ඉලක්කයක්ම ප්‍රතික්ෂේප කරයි. ප්‍රතික්ෂේප කිරීම `error.code` `chat_probe_not_isolated` සමඟ `422` වන අතර, පරීක්ෂණ ධාවකයන් එය අසාර්ථක වීමක් ලෙස නොව මඟ හැරීමක් ලෙස වාර්තා කරයි.
+
+සපයන්නාගේම ඉතිහාසගත නොවන ආකාරයෙන් සෑම කතාබහක්ම ධාවනය කරන ක්‍රියාත්මක කරන්නෙකු එය `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`) සමඟ ප්‍රකාශ කරයි; එවිට එම සපයන්නා වෙත පරීක්ෂණ අවසර දෙනු ලැබේ. ChatGPT වෙබ් `temporary-chat` ප්‍රකාශ කරයි. පරීක්ෂණයක් සමඟ එහි යාන්ත්‍රණයට ප්‍රකාශයක් අමුණන්න, එවිට හිමිකම් පෑමට එය සත්‍ය කරන කේතය ඉක්මවා යා නොහැක.
 
 ## සැපයුම්කරු අනුකූලතා වගුව
 
@@ -1090,11 +1065,11 @@ flowchart LR
 - ආරම්භයේදී SQLite schema migrations සහ ස්වයංක්රීය උත්ශ්රේණි hooks
 - පැරණි JSON → SQLite migration ගැළපුම් මාර්ගය
 
-## 6) SSRF / පිටතට යන URL ආරක්ෂකය
+## 6) SSRF / පිටතට යන URL ආරක්ෂකයා
 
-- `src/shared/network/outboundUrlGuard.ts` මඟින් සියලු private/loopback/link-local ඉලක්ක URL, provider executors වෙත ළඟා වීමට පෙර අවහිර කරයි
-- Provider model සොයාගැනීමේ සහ තහවුරු කිරීමේ routes සෑම පිටතට යන ඉල්ලීමකටම පෙර ආරක්ෂකය යොදන `src/shared/network/safeOutboundFetch.ts` භාවිත කරයි
-- ආරක්ෂක දෝෂ HTTP 422 සමඟ `URL_GUARD_BLOCKED` ලෙස පෙන්වන අතර `providerAudit.ts` හරහා අනුකූලතා විගණන සටහනට ලොග් කරනු ලැබේ
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) `BaseExecutor.execute()` හරහා යවන ලද කතාබස් ඉල්ලීම් සඳහා `src/shared/network/outboundUrlGuard.ts` යෙදේ. පොදු-පමණක් ආකාරයෙන් (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` පුද්ගලික ධජය අක්‍රිය කර ඇත) එය පුද්ගලික සහ ලූප්බැක් ධාරක සහ 169.254.0.0/16 අවහිර කරයි; අනෙක් සෑම මාදිලියකම එය cloud-metadata hosts අවහිර කරයි. එය ඕනෑම DNS සෙවීමකට පෙර ධාරක නාමය හෝ IP ලිඛිතව පරික්‍ෂා කරයි. දේශීය සපයන්නන් එය මග හරියි.
+- සපයන්නාගේ ආකෘති සොයාගැනීම් සහ වලංගු කිරීමේ මාර්ග සෑම පිටතට යන ඉල්ලීමකටම පෙර ආරක්ෂකයා යොදන `src/shared/network/safeOutboundFetch.ts` භාවිතා කරයි
+- HTTP 503 (`getSafeOutboundFetchErrorStatus`; ආදර්ශ-සොයාගැනීමේ මාර්ගය 400 ආපසු ලබා දෙයි) සමඟ ආරක්ෂක දෝෂ `URL_GUARD_BLOCKED` ලෙස මතුපිටට පැමිණේ, සහ වලංගු කිරීමේදී අව්‍යාජ SSRF අවහිර කිරීම් `provider.validation.ssrf_blocked` සිදුවීම් ලෙස විගණන මාර්ගයට ලොග් වේ.
 
 ## නිරීක්ෂණ හැකියාව සහ මෙහෙයුම් සංඥා
 

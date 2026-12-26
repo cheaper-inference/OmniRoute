@@ -2,8 +2,13 @@
 
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
+import { Field } from "@omniroute/ui-kit/field";
+import Icon from "./Icon";
 import Modal from "./Modal";
 import Button from "./Button";
+import Input from "./Input";
+import SegmentedControl from "./SegmentedControl";
+import SearchableSelectField from "@/shared/components/SearchableSelectField";
 import {
   type ProxyAssignmentItem,
   normalizeScopeId,
@@ -28,7 +33,7 @@ export function buildProxyTypes(socks5Enabled: boolean) {
     : ALL_PROXY_TYPES.filter((type) => type.value !== "socks5");
 }
 
-type ProxyConfigLevel = "global" | "provider" | "combo" | "key";
+export type ProxyConfigLevel = "global" | "provider" | "combo" | "key";
 
 type ProxyRegistryItem = {
   id: string;
@@ -116,6 +121,52 @@ function isRedactedSecret(value?: string | null) {
   return value === "***";
 }
 
+type ProxyTestRequest = {
+  proxy: { type: string; host: string; port: string; username?: string; password?: string };
+  proxyId?: string;
+};
+
+type ProxyTestTarget =
+  | { request: ProxyTestRequest }
+  | { errorKey: "errorSelectProxyFirst" | "errorProxyNotFound" | "errorRedactedCredentials" }
+  | null;
+
+/** A saved proxy is tested by id, so the server uses its stored credentials. */
+function savedProxyTestTarget(
+  savedProxies: ProxyRegistryItem[],
+  selectedProxyId?: string | null
+): ProxyTestTarget {
+  if (!selectedProxyId) return { errorKey: "errorSelectProxyFirst" };
+  const found = savedProxies.find((p) => p.id === selectedProxyId);
+  if (!found) return { errorKey: "errorProxyNotFound" };
+  return {
+    request: {
+      proxy: {
+        type: found.type || "http",
+        host: found.host || "",
+        port: String(found.port || 8080),
+      },
+      proxyId: selectedProxyId,
+    },
+  };
+}
+
+/**
+ * A hidden stored secret ("***") is never sent as the credential: the server tests with the
+ * stored one through the proxy id, or the user types it again.
+ */
+function customProxyTestTarget(
+  proxy: ProxyTestRequest["proxy"],
+  selectedProxyId?: string | null
+): ProxyTestTarget {
+  if (!proxy.host) return null;
+  if (!isRedactedSecret(proxy.username) && !isRedactedSecret(proxy.password)) {
+    return { request: { proxy } };
+  }
+  if (!selectedProxyId) return { errorKey: "errorRedactedCredentials" };
+  return { request: { proxy, proxyId: selectedProxyId } };
+}
+
 export default function ProxyConfigModal({
   isOpen,
   onClose,
@@ -189,14 +240,18 @@ export default function ProxyConfigModal({
   useEffect(() => {
     if (!isOpen) return;
 
+    const controller = new AbortController();
+    const options = { cache: "no-store", signal: controller.signal } as const;
     const loadProxy = async () => {
       try {
         let hasSavedAssignment = false;
         let registryItems: ProxyRegistryItem[] = [];
         let runtimeSocks5 = BUILD_TIME_SOCKS5;
-        const registryRes = await fetch("/api/settings/proxies");
+        const registryRes = await fetch("/api/settings/proxies", options);
+        if (controller.signal.aborted) return;
         if (registryRes.ok) {
           const registryPayload = await registryRes.json();
+          if (controller.signal.aborted) return;
           registryItems = Array.isArray(registryPayload?.items) ? registryPayload.items : [];
           setSavedProxies(registryItems);
           if (typeof registryPayload?.socks5Enabled === "boolean") {
@@ -214,9 +269,14 @@ export default function ProxyConfigModal({
         if (scopeId) {
           assignmentParams.set("scopeId", scopeId);
         }
-        const assignmentRes = await fetch(`/api/settings/proxies/assignments?${assignmentParams}`);
+        const assignmentRes = await fetch(
+          `/api/settings/proxies/assignments?${assignmentParams}`,
+          options
+        );
+        if (controller.signal.aborted) return;
         if (assignmentRes.ok) {
           const assignmentPayload = await assignmentRes.json();
+          if (controller.signal.aborted) return;
           const items = Array.isArray(assignmentPayload?.items) ? assignmentPayload.items : [];
           const target = selectScopeAssignment(items, scope, scopeId);
           if (target?.proxyId) {
@@ -259,9 +319,11 @@ export default function ProxyConfigModal({
         // Load own proxy
         const params = new URLSearchParams({ level });
         if (levelId) params.set("id", levelId);
-        const res = await fetch(`/api/settings/proxy?${params}`);
+        const res = await fetch(`/api/settings/proxy?${params}`, options);
+        if (controller.signal.aborted) return;
         if (res.ok) {
           const data = await res.json();
+          if (controller.signal.aborted) return;
           const proxy = data.proxy;
           if (proxy && proxy.host) {
             const normalizedType = String(proxy.type || "http").toLowerCase();
@@ -288,9 +350,11 @@ export default function ProxyConfigModal({
         // Check inherited proxy (for non-global levels)
         if (level !== "global" && levelId) {
           // Try to resolve the effective proxy to show inheritance info
-          const fullConfig = await fetch("/api/settings/proxy");
+          const fullConfig = await fetch("/api/settings/proxy", options);
+          if (controller.signal.aborted) return;
           if (fullConfig.ok) {
             const config = await fullConfig.json();
+            if (controller.signal.aborted) return;
             // Determine inheritance source
             if (level === "key") {
               // Check combo, provider, global
@@ -307,13 +371,14 @@ export default function ProxyConfigModal({
           }
         }
       } catch (error) {
-        console.error("Error loading proxy config:", error);
+        if (!controller.signal.aborted) console.error("Error loading proxy config:", error);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    loadProxy();
+    void loadProxy();
+    return () => controller.abort();
   }, [isOpen, level, levelId, resetFields, socks5HiddenError, levelGlobalLabel]);
 
   const handleSave = async () => {
@@ -384,6 +449,13 @@ export default function ProxyConfigModal({
           }
         }
 
+        // Only an update of this scope's own proxy can keep a hidden stored secret; a new
+        // proxy would be saved without it.
+        if (!safeExistingProxyId && (isRedactedSecret(username) || isRedactedSecret(password))) {
+          setFormError(t("errorRedactedCredentials"));
+          return;
+        }
+
         if (safeExistingProxyId) {
           const updatePayload: Record<string, unknown> = {
             id: safeExistingProxyId,
@@ -449,7 +521,7 @@ export default function ProxyConfigModal({
     try {
       const scope = getAssignmentScope(level);
       const scopeId = getAssignmentScopeId(level, levelId);
-      await fetch("/api/settings/proxies/assignments", {
+      const assignmentRes = await fetch("/api/settings/proxies/assignments", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -458,6 +530,11 @@ export default function ProxyConfigModal({
           proxyId: null,
         }),
       });
+      if (!assignmentRes.ok) {
+        const payload = await readJson(assignmentRes);
+        setFormError(payload?.error?.message || t("errorClearProxy"));
+        return;
+      }
 
       const params = new URLSearchParams({ level });
       if (levelId) params.set("id", levelId);
@@ -486,51 +563,29 @@ export default function ProxyConfigModal({
     setTesting(true);
     setTestResult(null);
     try {
-      let proxy: {
-        type: string;
-        host: string;
-        port: string;
-        username?: string;
-        password?: string;
-      } | null = null;
-      let testProxyId: string | null = null;
-
-      if (mode === "saved") {
-        if (!selectedProxyId) {
-          setFormError(t("errorSelectProxyFirst"));
-          setTesting(false);
-          return;
-        }
-        const found = savedProxies.find((p) => p.id === selectedProxyId);
-        if (!found) {
-          setFormError(t("errorProxyNotFound"));
-          setTesting(false);
-          return;
-        }
-        proxy = {
-          type: found.type || "http",
-          host: found.host || "",
-          port: String(found.port || 8080),
-        };
-        testProxyId = selectedProxyId;
-      } else {
-        if (!String(host || "").trim()) {
-          setTesting(false);
-          return;
-        }
-        proxy = {
-          type: proxyType,
-          host: String(host || "").trim(),
-          port: String(port || "").trim() || getDefaultPort(proxyType),
-          username: String(username || "").trim(),
-          password: String(password || "").trim(),
-        };
+      const target =
+        mode === "saved"
+          ? savedProxyTestTarget(savedProxies, selectedProxyId)
+          : customProxyTestTarget(
+              {
+                type: proxyType,
+                host: String(host || "").trim(),
+                port: String(port || "").trim() || getDefaultPort(proxyType),
+                username: String(username || "").trim(),
+                password: String(password || "").trim(),
+              },
+              selectedProxyId
+            );
+      if (!target) return;
+      if ("errorKey" in target) {
+        setFormError(t(target.errorKey));
+        return;
       }
 
       const res = await fetch("/api/settings/proxy/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(testProxyId ? { proxy, proxyId: testProxyId } : { proxy }),
+        body: JSON.stringify(target.request),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -564,11 +619,9 @@ export default function ProxyConfigModal({
         <div className="flex flex-col gap-5">
           {/* Inheritance indicator */}
           {level !== "global" && !hasOwnProxy && inheritedFrom && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-sm">
-              <span className="material-symbols-outlined text-blue-400 text-base">
-                subdirectory_arrow_right
-              </span>
-              <span className="text-blue-300">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-info/10 border border-info/20 text-sm">
+              <Icon name="subdirectory_arrow_right" size={16} className="text-info" />
+              <span className="text-info">
                 {t("inheritingFrom")} <strong>{inheritedFrom.level}</strong>:{" "}
                 {inheritedFrom.proxy?.type}
                 ://{inheritedFrom.proxy?.host}:{inheritedFrom.proxy?.port}
@@ -577,142 +630,94 @@ export default function ProxyConfigModal({
           )}
 
           {/* Proxy Type Selector */}
-          <div>
-            <label className="text-xs text-text-muted mb-1.5 block uppercase tracking-wider font-medium">
-              {t("source")}
-            </label>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setMode("saved")}
-                className={`px-3 py-2 rounded text-sm border transition-colors ${
-                  mode === "saved"
-                    ? "bg-primary text-white border-primary"
-                    : "bg-bg-subtle text-text-muted border-border"
-                }`}
-              >
-                {t("savedProxy")}
-              </button>
-              <button
-                onClick={() => setMode("custom")}
-                className={`px-3 py-2 rounded text-sm border transition-colors ${
-                  mode === "custom"
-                    ? "bg-primary text-white border-primary"
-                    : "bg-bg-subtle text-text-muted border-border"
-                }`}
-              >
-                {t("custom")}
-              </button>
-            </div>
-          </div>
+          <Field label={t("source")}>
+            <SegmentedControl
+              semantics="radio"
+              aria-label={t("source")}
+              value={mode}
+              onChange={(next) => setMode(next as typeof mode)}
+              options={[
+                { value: "saved", label: t("savedProxy") },
+                { value: "custom", label: t("custom") },
+              ]}
+            />
+          </Field>
 
           {mode === "saved" && (
-            <div>
-              <label className="text-xs text-text-muted mb-1.5 block uppercase tracking-wider font-medium">
-                {t("savedProxy")}
-              </label>
-              <select
-                value={selectedProxyId}
-                onChange={(e) => setSelectedProxyId(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-bg-subtle border border-border text-sm text-text-primary"
-              >
-                <option value="">{t("selectSavedProxyPlaceholder")}</option>
-                {sortedSavedProxies.map((item: any) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name} ({item.type}://{item.host}:{item.port})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <SearchableSelectField
+              label={t("savedProxy")}
+              value={selectedProxyId}
+              onValueChange={setSelectedProxyId}
+              options={[
+                { value: "", label: t("selectSavedProxyPlaceholder"), alwaysVisible: true },
+                ...sortedSavedProxies.map((item) => ({
+                  value: item.id,
+                  label: `${item.name} (${item.type}://${item.host}:${item.port})`,
+                })),
+              ]}
+            />
           )}
 
           {mode === "custom" && (
             <>
-              <div>
-                <label className="text-xs text-text-muted mb-1.5 block uppercase tracking-wider font-medium">
-                  {t("proxyType")}
-                </label>
-                <div className="flex gap-1 bg-bg-subtle rounded-lg p-1 border border-border">
-                  {proxyTypes.map((t) => (
-                    <button
-                      key={t.value}
-                      onClick={() => setProxyType(t.value)}
-                      className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all ${
-                        proxyType === t.value
-                          ? "bg-primary text-white shadow-sm"
-                          : "text-text-muted hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5"
-                      }`}
-                    >
-                      {t.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <Field label={t("proxyType")}>
+                <SegmentedControl
+                  semantics="radio"
+                  aria-label={t("proxyType")}
+                  className="w-full"
+                  value={proxyType}
+                  onChange={setProxyType}
+                  options={proxyTypes.map((pt) => ({ value: pt.value, label: pt.label }))}
+                />
+              </Field>
 
               {/* Host + Port */}
               <div className="grid grid-cols-3 gap-3">
-                <div className="col-span-2">
-                  <label className="text-xs text-text-muted mb-1.5 block uppercase tracking-wider font-medium">
-                    {t("host")}
-                  </label>
-                  <input
-                    type="text"
-                    value={host}
-                    onChange={(e) => setHost(e.target.value)}
-                    placeholder={t("hostPlaceholder")}
-                    className="w-full px-3 py-2.5 rounded-lg bg-bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted/50 focus:outline-none focus:border-primary transition-colors"
-                  />
-                </div>
-                <div>
-                  <label className="text-xs text-text-muted mb-1.5 block uppercase tracking-wider font-medium">
-                    {t("port")}
-                  </label>
-                  <input
-                    type="text"
-                    value={port}
-                    onChange={(e) => setPort(e.target.value)}
-                    placeholder={getDefaultPort(proxyType)}
-                    className="w-full px-3 py-2.5 rounded-lg bg-bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted/50 focus:outline-none focus:border-primary transition-colors"
-                  />
-                </div>
+                <Input
+                  className="col-span-2"
+                  label={t("host")}
+                  type="text"
+                  value={host}
+                  onChange={(e) => setHost(e.target.value)}
+                  placeholder={t("hostPlaceholder")}
+                />
+                <Input
+                  label={t("port")}
+                  type="text"
+                  value={port}
+                  onChange={(e) => setPort(e.target.value)}
+                  placeholder={getDefaultPort(proxyType)}
+                />
               </div>
 
               {/* Auth Toggle */}
               <div>
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-expanded={showAuth}
                   onClick={() => setShowAuth(!showAuth)}
-                  className="flex items-center gap-2 text-sm text-text-muted hover:text-text-primary transition-colors"
+                  className="gap-2 px-0 text-text-muted hover:text-text-main"
                 >
-                  <span className="material-symbols-outlined text-base">
-                    {showAuth ? "expand_less" : "expand_more"}
-                  </span>
+                  <Icon name={showAuth ? "expand_less" : "expand_more"} size={16} />
                   {t("authOptional")}
-                </button>
+                </Button>
                 {showAuth && (
                   <div className="grid grid-cols-2 gap-3 mt-3">
-                    <div>
-                      <label className="text-xs text-text-muted mb-1.5 block uppercase tracking-wider font-medium">
-                        {t("username")}
-                      </label>
-                      <input
-                        type="text"
-                        value={username}
-                        onChange={(e) => setUsername(e.target.value)}
-                        placeholder={t("usernamePlaceholder")}
-                        className="w-full px-3 py-2.5 rounded-lg bg-bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted/50 focus:outline-none focus:border-primary transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-xs text-text-muted mb-1.5 block uppercase tracking-wider font-medium">
-                        {t("password")}
-                      </label>
-                      <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder={t("passwordPlaceholder")}
-                        className="w-full px-3 py-2.5 rounded-lg bg-bg-subtle border border-border text-sm text-text-primary placeholder:text-text-muted/50 focus:outline-none focus:border-primary transition-colors"
-                      />
-                    </div>
+                    <Input
+                      label={t("username")}
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      placeholder={t("usernamePlaceholder")}
+                    />
+                    <Input
+                      label={t("password")}
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder={t("passwordPlaceholder")}
+                    />
                   </div>
                 )}
               </div>
@@ -721,7 +726,7 @@ export default function ProxyConfigModal({
 
           {/* Test Result */}
           {formError && (
-            <div className="px-4 py-3 rounded-lg border border-red-500/30 bg-red-500/10 text-sm text-red-400">
+            <div className="px-4 py-3 rounded-lg border border-error/30 bg-error/10 text-sm text-error">
               {formError}
             </div>
           )}
@@ -730,29 +735,27 @@ export default function ProxyConfigModal({
             <div
               className={`flex items-center gap-3 px-4 py-3 rounded-lg border ${
                 testResult.success
-                  ? "bg-emerald-500/10 border-emerald-500/30"
-                  : "bg-red-500/10 border-red-500/30"
+                  ? "bg-success/10 border-success/30"
+                  : "bg-error/10 border-error/30"
               }`}
             >
-              <span
-                className={`material-symbols-outlined text-xl ${
-                  testResult.success ? "text-emerald-400" : "text-red-400"
-                }`}
-              >
-                {testResult.success ? "check_circle" : "error"}
-              </span>
+              <Icon
+                name={testResult.success ? "check_circle" : "error"}
+                size={20}
+                className={testResult.success ? "text-success" : "text-error"}
+              />
               <div className="flex-1">
                 {testResult.success ? (
                   <div>
-                    <span className="text-sm font-medium text-emerald-400">{t("connected")}</span>
+                    <span className="text-sm font-medium text-success">{t("connected")}</span>
                     <span className="text-text-muted text-xs ml-2">
                       {t("ip")}{" "}
-                      <span className="font-mono text-emerald-300">{testResult.publicIp}</span>
+                      <span className="font-mono text-success">{testResult.publicIp}</span>
                       {testResult.latencyMs && ` · ${testResult.latencyMs}ms`}
                     </span>
                   </div>
                 ) : (
-                  <div className="text-sm text-red-400">
+                  <div className="text-sm text-error">
                     {testResult.error || t("connectionFailed")}
                     {testResult.latencyMs && (
                       <span className="text-text-muted text-xs ml-2">
@@ -781,11 +784,10 @@ export default function ProxyConfigModal({
               {hasOwnProxy && (
                 <Button
                   size="sm"
-                  variant="ghost"
+                  variant="destructive-ghost"
                   icon="delete"
                   onClick={handleClear}
                   disabled={saving}
-                  className="!text-red-400 hover:!bg-red-500/10"
                 >
                   {t("clear")}
                 </Button>

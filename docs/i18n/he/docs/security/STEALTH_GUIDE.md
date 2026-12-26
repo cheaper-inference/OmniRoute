@@ -4,11 +4,9 @@
 
 ---
 
-> **מקור האמת:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **עודכן לאחרונה:** 2026-09-02 — v3.8.51
-> **קהל יעד:** מהנדסים המתחזקים שילובי הסוואה ייעודיים לספקים.
+> **מקור האמת:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** קהל:** מהנדסים השומרים על שילובי התגנבות ספציפיים לספק.
 
-OmniRoute משתלב עם ספקים ששירותי הקצה שלהם מבצעים באופן פעיל טביעת אצבע ללקוחות שאינם רשמיים (TLS JA3/JA4, סדר כותרות, מבנה גוף JSON, אסימוני שלמות). דף זה מתעד את משטחי ההסוואה ש-OmniRoute חושף ואת המקומות שבהם הם ממומשים.
+OmniRoute משתלב עם ספקים שהקצוות שלהם טביעת אצבע פעילה של לקוחות לא רשמיים (TLS JA3/JA4, הזמנת כותרות, צורת גוף JSON, אסימוני שלמות). דף זה מתעד את משטחי ההתגנבות OmniRoute חושף והיכן הם מיושמים.
 
 ## הודעה משפטית ואתית
 
@@ -16,163 +14,212 @@ OmniRoute משתלב עם ספקים ששירותי הקצה שלהם מבצעי
 
 ---
 
-## שכבת טביעת האצבע של TLS
+## שכבת טביעת אצבע של TLS
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-הפעלות `wreq-js` מתמידות נוצרות באופן עצל לכל תחום חשבון ופרוקסי שנפתר. מאגרי
-`TlsClient` הכלל-תהליכיים מכילים לכל היותר 128 הפעלות המתחזות ל-**Chrome 124 ב-macOS** עבור
-שירותי מקור הנמצאים מאחורי Cloudflare. הפעולה `TlsClient.fetch()` נכשלת באופן סגור כאשר סביבת הריצה הטבעית
-אינה זמינה; קורא רשאי לבחור במפורש חלופה מחוץ למעטפת זו.
+הפעלות קבועות של `wreq-js` נוצרות באופן עצל עבור כל תחום חשבון ושרת proxy שנבחר. רכיב
+ה-`TlsClient` הכלל-תהליכי מאגד לכל היותר 128 הפעלות המתחזות ל-**Chrome 124 ב-macOS** עבור
+שרתי יעד שמאחורי Cloudflare. הפעולה `TlsClient.fetch()` נכשלת באופן סגור כאשר סביבת זמן הריצה
+המקורית אינה זמינה; הקורא רשאי לבחור במפורש מנגנון חלופי מחוץ למעטפת זו.
 
 - פרופיל הפעלה: `browser: "chrome_124", os: "macos"`
-- פתרון פרוקסי (לפי עדיפות): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (וגם באותיות קטנות)
+- בחירת proxy (לפי עדיפות): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (גם באותיות קטנות)
 - זמן קצוב: `TLS_CLIENT_TIMEOUT_MS` (יורש מ-`FETCH_TIMEOUT_MS`, ברירת המחדל היא 600000)
-- ה-Response של `wreq-js` תואם ל-fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
-- מנגנון השגחה על הבית הראשון (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): הפעולה `TlsClient.fetch()`
-  נפתרת ברגע שכותרות שירות המקור מגיעות, ולכן `TLS_CLIENT_TIMEOUT_MS` לבדו אינו יכול להגביל גוף
-  שלעולם אינו מפיק בית ראשון. `guardTlsFirstByte()` מתחרה בין פעולת ה-`read()` הראשונה של הגוף
-  לבין `TLS_FIRST_BYTE_WATCHDOG_MS` (ברירת המחדל היא `10000`, הערך `0` משבית אותו); גוף תקין
-  אינו מושפע, בעוד שגוף תקוע גורם לביטול קורא ה-wreq ומאפשר ללוגיקת החלופה הקיימת של TLS
-  ב-`proxyFetch` לעבור למנגנון השיגור הישיר/דרך פרוקסי (בקשה שאינה בטוחה להפעלה חוזרת, למשל
-  POST עם גוף, עדיין תזרוק שגיאה במקום להתבצע שוב ללא התראה).
+- תגובת `wreq-js` תואמת ל-fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
+- מנגנון מעקב אחר הבית הראשון (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): הפעולה `TlsClient.fetch()`
+  מסתיימת ברגע שכותרות שרת היעד מגיעות, ולכן `TLS_CLIENT_TIMEOUT_MS` לבדו אינו יכול להגביל
+  גוף שלעולם אינו מפיק בית ראשון. הפעולה `guardTlsFirstByte()` מתחרה בין פעולת ה-`read()`
+  הראשונה של הגוף לבין `TLS_FIRST_BYTE_WATCHDOG_MS` (ברירת המחדל היא `10000`, והערך `0` משבית אותה);
+  גוף תקין אינו מושפע, בעוד שגוף תקוע גורם לביטול קורא ה-wreq ומאפשר ללוגיקת הגיבוי הקיימת של TLS
+  ב-`proxyFetch` להמשיך אל מנגנון השיגור הישיר/דרך proxy (בקשה שאינה בטוחה לשליחה חוזרת, למשל
+  בקשת POST עם גוף, עדיין תזרוק שגיאה במקום להישלח שוב בשקט).
 
-### תעבורת ספקים מבוססת עוגיות אינטרנט — wreq-js 3.2.0
+### תעבורת ספקי עוגיות אינטרנט — wreq-js 3.2.0
 
-`open-sse/services/tlsClientBase.ts` הוא המתאם המשותף לחמש תעבורות עוגיות האינטרנט הייעודיות
-המפורטות להלן. כל מעטפת ספק דקה בוחרת פרופיל דפדפן/מערכת הפעלה. המתאם
-משתמש בטוען סביבת הריצה היחיד של wreq ובמאגר התעבורה שב-`open-sse/utils/tlsClient.ts`, עם מפתח המבוסס על
-פרופיל + מערכת הפעלה + פרוקסי שנפתר, בעוד שכל בקשה משתמשת ב-`cookieMode: "ephemeral"`. לפיכך חשבונות
-ובקשות חולקים חיבורים ברמת התעבורה, אך לעולם אינם חולקים הפעלת wreq או מאגר עוגיות.
+הקובץ `open-sse/services/tlsClientBase.ts` הוא המתאם המשותף לחמש תעבורות ספקי
+עוגיות האינטרנט הייעודיות שלהלן. כל מעטפת ספק דקה בוחרת פרופיל דפדפן/מערכת הפעלה. המתאם
+משתמש בטוען היחיד של סביבת זמן הריצה של wreq ובמאגר התעבורה שב-`open-sse/utils/tlsClient.ts`,
+הממופתחים לפי פרופיל + מערכת הפעלה + proxy שנבחר, בעוד שכל בקשה משתמשת ב-`cookieMode: "ephemeral"`.
+לכן חשבונות ובקשות משתפים חיבורים ברמת התעבורה, אך לעולם אינם משתפים הפעלת wreq או מאגר עוגיות.
 
-| ספק        | פרופיל        | מערכת הפעלה מדומה | מדיניות סוף זרם              |
+| ספק        | פרופיל        | מערכת הפעלה מדומה | מדיניות EOF של הזרם          |
 | ---------- | ------------- | ----------------- | ---------------------------- |
 | Claude     | `chrome_146`  | Linux             | הכללת `[DONE]`               |
-| Perplexity | `firefox_148` | macOS             | הכללת `event: end_of_stream` |
-| Grok       | `chrome_146`  | Linux             | אי-הכללת `[DONE]`            |
+| Perplexity | `firefox_151` | macOS             | הכללת `event: end_of_stream` |
+| Grok       | `chrome_146`  | Linux             | החרגת `[DONE]`               |
 | Notion     | `chrome_146`  | Windows           | הכללת `[DONE]`               |
-| LMArena    | `chrome_146`  | Windows           | ללא סמן; סגירה ב-EOF טבעי    |
+| LMArena    | `chrome_146`  | Windows           | ללא סמן; סגירה ב-EOF מקורי   |
 
-- הזרמה צורכת ישירות את `ReadableStream` הטבעי של התגובה; לא נוצרים קובץ זמני או תהליך נלווה.
-- עד 256 בתים ראשוניים נבדקים לפני חשיפת זרם. ספקי SSE אוגרים שגיאות שאינן SSE;
-  Grok/LMArena ממפים אתגרי Cloudflare ל-`403` ודפי ביניים של HTML ל-`502`.
-- הזמן הקצוב הטבעי של הבקשה נותר עטוף במועד אחרון קשיח ומוחלט של JS. תקיעה פוסלת
-  וסוגרת רק את תעבורת הפרופיל/מערכת ההפעלה/הפרוקסי שהושפעה, לפני שהבקשה הבאה יוצרת אותה מחדש.
-- סדר העדיפות לפתרון פרוקסי הוא `proxyUrl` ברמת הקריאה → הקשר חשבון/לוח מחוונים ברמת הבקשה →
-  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (כולל גרסאות באותיות קטנות). שגיאות פתרון נכשלות
-  באופן סגור במקום לגרום לדליפת חיבור ישיר. LMArena פותר במכוון מול `arena.ai`.
-- `byteResponse` מחזיר כתובת URL מסוג `data:` עם סוג תוכן, ללא השחתת UTF-8.
+- ההזרמה צורכת ישירות את ה-`ReadableStream` של התגובה המקורית; לא נוצרים קובץ זמני או רכיב צדדי.
+- עד 256 בתים התחלתיים נבדקים לפני חשיפת הזרם. ספקי SSE אוגרים שגיאות שאינן SSE;
+  ‏Grok/LMArena ממפים אתגרי Cloudflare ל-`403` ודפי ביניים של HTML ל-`502`.
+- הזמן הקצוב של הבקשה המקורית עדיין עטוף במועד סיום קשיח ומוחלט של JS. תקיעה מבטלת
+  וסוגרת רק את תעבורת הפרופיל/מערכת ההפעלה/proxy שהושפעה, לפני שהבקשה הבאה יוצרת אותה מחדש.
+- עדיפות בחירת ה-proxy היא `proxyUrl` לכל קריאה → הקשר חשבון/לוח מחוונים ברמת הבקשה →
+  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (לרבות גרסאות באותיות קטנות). שגיאות בחירה נכשלות
+  באופן סגור במקום להדליף חיבור ישיר. LMArena מבצע בכוונה את הבחירה מול `arena.ai`.
+- הפעולה `byteResponse` מחזירה כתובת URL מסוג `data:` עם סוג תוכן, ללא השחתת UTF-8.
 - השגיאות הן `TlsClientUnavailableError` (החבילה/התוסף אינם זמינים), `TlsClientHangError`
-  (חריגה מהמועד האחרון) ו-`WreqTransportCapacityError` (קוד שגיאת הקיבולת המשותפת של ההפעלות)
-  כאשר כל 128 משבצות הפרופיל/מערכת ההפעלה/הפרוקסי המוגבלות פעילות או נמצאות בתהליך סגירה.
+  (חריגה ממועד הסיום), ו-`WreqTransportCapacityError` (קוד השגיאה המשותף של קיבולת ההפעלות)
+  כאשר כל 128 משבצות הפרופיל/מערכת ההפעלה/proxy המוגבלות פעילות או נמצאות בתהליך סגירה.
 
-הפעלת `TlsClient` הכללית שלעיל נותרת מותאמת למצב עוגיות מתמיד הנתמך בידי דפדפן.
-שני הנתיבים עושים שימוש חוזר בטוען יחיד ומוטמן של מודול wreq וב-hook של מחזור חיי התהליך; המאגרים שלהם נותרים
-נפרדים משום שתקופות החיים של העוגיות שלהם שונות במכוון.
+הפעלת ה-`TlsClient` הכללית שלעיל נשארת ייעודית למצב עוגיות קבוע המגובה בדפדפן.
+שני הנתיבים משתמשים מחדש באותו טוען מודול wreq שמור ובאותו hook למחזור חיי התהליך; המאגרים שלהם
+נשארים נפרדים משום שזמני החיים של העוגיות שלהם שונים במכוון.
 
-הפרופילים נתמכים על ידי החבילה המוצמדת, אך הקבלה בפועל מצד WAF עשויה להשתנות ללא תלות
-בבדיקות החוזה המקומיות. יש לאמת שינויים בטביעת האצבע מול חשבון פעיל שהשימוש בו אושר במפורש,
-לפני שטוענים לשקילות מול דפדפן של ספק המקור.
+הפרופילים נתמכים על ידי החבילה המקובעת, אך הקבלה בפועל על ידי WAF עשויה להשתנות ללא תלות
+בבדיקות החוזה המקומיות. יש לאמת שינויים בטביעת האצבע מול חשבון פעיל שקיבל הרשאה מפורשת,
+לפני שטוענים לשקילות עם דפדפן של שרת היעד.
 
 ---
 
-## חבילת ההסוואה של Claude Code
+## חבילת Claude Code Stealth
 
-כאשר `cliCompatMode` מופעל, OmniRoute מעצב מחדש בקשות Claude יוצאות כך שלא ניתן להבדיל ביניהן לבין תעבורה של `claude-cli`. שלושה מודולים פועלים יחד:
+כאשר `cliCompatMode` פועל, OmniRoute מעצב מחדש בקשות Claude יוצאות כך שלא ניתן להבחין בהן מתעבורת `claude-cli`. שלושה מודולים משתפים פעולה:
 
 ### `claudeCodeFingerprint.ts`
 
-מחשב את טביעת האצבע בת 3 התווים `cc_version`, המוטמעת בכותרת החיוב:
+מחשב את טביעת האצבע של 3-char `cc_version` המוטמעת בכותרת החיוב:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (מקודד מראש; תואם ללקוח הרשמי)
-- קלט: התווים באינדקסים 4, 7 ו-20 בטקסט של הודעת המשתמש הראשונה + מחרוזת הגרסה
-- פלט: קידומת הקסדצימלית בת 3 תווים
+- `FINGERPRINT_SALT = "59cf53e54c78"` (מקודד קשה; מתאים ללקוח הרשמי)
+- כניסות: תווים באינדקס 4, 7, 20 של טקסט הודעת המשתמש הראשונה מחרוזת גרסת +
+- פלט: קידומת 3-char
 
-### `claudeCodeCCH.ts` (גיבוב תוכן לקוח)
+### `claudeCodeCCH.ts` (Hash לתוכן לקוח)
 
-בדיקת תקינות בצד השרת, שממשק שורת הפקודה הרשמי של Claude Code מחשב באמצעות Bun/Zig. OmniRoute מממש אותה מחדש באמצעות `xxhash-wasm`:
+תקינות צד השרת בדוק את קוד Claude הרשמי CLI מחשב באמצעות יישום מחדש Bun/Zig. OmniRoute עם `xxhash-wasm`:
 
-1. המרת גוף הבקשה לסדרה עם מציין המיקום `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. ערך הקסדצימלי באותיות קטנות, בן 5 תווים ומרופד באפסים
-4. החלפת `cch=00000;` באסימון המחושב
+1. סידור גוף עם מציין מיקום `cch=00000;`
+2. בנה את תצוגת ה-hash עם שני החלפות טקסט רגיל, בסדר הזה (`hashView()`):
+   - כל התאמה של `/"model":"[^"]*"/g` הופכת `"model":""` — ההתאמה נעצרת ב- `"` הראשון, כך שערך עם ציטוט בריחה (`"model":"a\"b"`) מרוקן רק עד אותה ציטוט, כפי שעושה הלקוח
+   - כל התאמה של `/"max_tokens":\d+,|,?"max_tokens":\d+/g` מוסרת — רק ערכים מספריים, בכל עומק
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. משושה באותיות קטנות מרופד אפס
+5. החלף `cch=00000;` באסימון המחושב
 
 קבועים:
 
-- ערך התחלתי: `0x6e52736ac806831e`
+- זרע: `0x4d659218e32a3268` (תואם לכידות לולאה של קוד Claude 2.1.252 ו-2.1.322)
 - תבנית: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-מוסיף **תו מחבר ברוחב אפס** של Unicode (`U+200D`) לאחר התו הראשון בשמות לקוח "רגישים", כדי שמסננים במעלה הזרם לא יוכלו לאתר אותם באמצעות grep. רשימת המילים המוגדרת כברירת מחדל:
+מכניס Unicode** מצרף ברוחב אפס** (`U+200D`) אחרי התו הראשון של שמות לקוחות "רגישים", כך שמסננים במעלה הזרם לא יכולים לתפוס אותם. רשימת מילים ברירת מחדל:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-מוחל על: בלוקי `system`, כל `messages[].content`, וכן `tools[].description` / `tools[].function.description`. המפעיל יכול לדרוס את ההגדרה באמצעות `setSensitiveWords()`.
+מוחל על: בלוקים `system`, כולם `messages[].content` ו- `tools[].description` / `tools[].function.description`. ניתן לעקוף מפעיל באמצעות `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — ספקי `anthropic-compatible-cc-*`
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`
 
-עבור ממסרי Anthropic של צד שלישי שמקבלים רק תעבורה של "Claude Code אמיתי":
+עבור ממסרי Anthropic של צד שלישי שמקבלים רק תעבורת "קוד Claude אמיתי":
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- כברירת מחדל, `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- המתג "Enable redact-thinking beta" לכל חיבור מוסיף את `redact-thinking-2026-02-12` כאשר ספק במעלה הזרם התואם ל-CC דורש במפורש זרמי חשיבה מושחרים
-- המתג "Enable summarized thinking display" לכל חיבור שומר את `providerSpecificData.requestDefaults.summarizeThinking` ומוסיף `display: "summarized"` לבקשות חשיבה תואמות CC שלא הוגדר בהן קודם מצב תצוגה
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` כברירת מחדל
+- המתג לכל חיבור "Enable redact-thinking beta" מוסיף `redact-thinking-2026-02-12` כאשר CC תואם במעלה הזרם דורש באופן ספציפי זרמי חשיבה ערוכים
+- הלחצן "אפשר תצוגת חשיבה מסוכמת" לכל חיבור מאחסן `providerSpecificData.requestDefaults.summarizeThinking` ומוסיף `display: "summarized"` ל- CC בקשות חשיבה תואמות שטרם הגדירו מצב תצוגה
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (משפחת Opus/Sonnet 4.x)
-- נתיב ברירת המחדל: `/v1/messages?beta=true`
+- נתיב ברירת מחדל: `/v1/messages?beta=true`
 
-מודולים נלווים באותה חבילה:
+מודולים אחים באותו חבילה:
 
-- `claudeCodeConstraints.ts` — כללי טמפרטורה + בקרת מטמון
-- `claudeCodeToolRemapper.ts` — מיפוי מחדש של שמות כלים
-- `claudeCodeExtraRemap.ts` — נרמול נוסף של מטען הבקשה
+- כללי בקרת מטמון `claudeCodeConstraints.ts` — טמפרטורת +
+- מיפוי מחדש של כלי-שם `claudeCodeToolRemapper.ts` —
+- נורמליזציה של מטען נוסף `claudeCodeExtraRemap.ts` —
 
 ---
 
-## הסוואת Antigravity
+## Antigravity התגנבות
 
-בקשות Antigravity משמרות את טקסט הקורא בייט אחר בייט. OmniRoute אינו מוסיף תווים ברוחב אפס להנחיות ואינו משנה שמות של כלים או מזריק כלים כדי לחקות לקוח IDE.
+בקשות Antigravity משמרות טקסט של המתקשר בייט-עבור-בייט. OmniRoute אינו מכניס תווים ברוחב אפס להנחיות או לכלי rename/inject כדי לחקות לקוח IDE.
 
 ### `antigravityHeaderScrub.ts`
 
-מסיר סמנים של Stainless SDK (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) לפני ההעברה.
+רצועות סמני SDK אל חלד (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) לפני ההעברה.
 
-### ⚠️ סיכון: `ANTIGRAVITY_CREDITS=always` (מוקד סיכון לחסימת חשבון)
+### סיכון ⚠️ : `ANTIGRAVITY_CREDITS=always` (נקודה חמה לאיסור חשבון)
 
-`ANTIGRAVITY_CREDITS=always` (נצרך על ידי `open-sse/executors/antigravity.ts`) מנתב **כל** בקשה דרך חריגות ממכסת נקודות הזכות של Antigravity AI (נקודות זכות בתשלום של Google), במקום לאפשר למכסת השכבה החינמית של Google להגביל את השימוש. הדבר מתועד כתכונה, אך זהו **הדיווח הנפוץ ביותר שאנו רואים על הפרת תנאי השירות** — מספר חשבונות Google Ultra נחסמו עם `403 / "service disabled for ToS violation" / insufficient_quota` לאחר שפעלו במשך כמה שעות עם `=always`.
+מסלולי `ANTIGRAVITY_CREDITS=always` (נצרך על ידי `open-sse/executors/antigravity.ts`).** כֹּל** בקש דרך Antigravity AI Credit Overages (זיכוי Google בתשלום) במקום לתת למכסה החופשית של Google לשער דברים. זה מתועד כתכונה, אבל זה כן** דוח הפרת ה-TOS הנפוץ ביותר שאנו רואים** — חשבונות Google Ultra מרובים נאסרו עם `403 / "service disabled for ToS violation" / insufficient_quota` לאחר הפעלתם במשך כמה שעות עם `=always`.
 
-האכיפה במעלה הזרם מתבצעת **בצד של Google**, ואינה דבר ש-OmniRoute יכול למנוע. שם משתנה הסביבה והתיעוד הקיים גורמים לאפשרות להישמע כמו מתג בטוח להפעלה; היא אינה כזו.
+האכיפה במעלה הזרם מופעלת** הצד של Google** , שום דבר OmniRoute לא יכול למנוע. השם env var והמסמכים הקיימים גורמים לזה להישמע כמו כפתור בטוח להעיף; זה לא.
 
-**מדוע הדבר גורר זיהוי שימוש לרעה באופן אגרסיבי יותר משימוש בשכבה החינמית בלבד:**
+**מדוע זה מושך את זיהוי התעללות בצורה אגרסיבית יותר מאשר שימוש בשכבת חינם בלבד:**
 
-- הוצאה אוטומטית ומתמשכת בחשבון Google יחיד מסומנת באופן שונה מפגיעות בשכבה החינמית שמגיעות למכסה ואז נעצרות.
-- לחריגות בתשלום אין תקרת קצב, ולכן לקוח שהוגדר באופן שגוי יכול לצרוך מאות דולרים בתוך דקות ולהיראות כמו מכירה מחדש של מפתחות API או תעבורת בוטים.
-- מספר משתמשי OmniRoute הצורכים במקביל נקודות זכות מעבר למכסה מאותה כתובת IP חיצונית מחזקים את האות.
+- הוצאה אוטומטית מתמשכת על חשבון Google יחיד מסמנת אחרת מאשר מכסה-ועצירות-מכסה חופשית.
+- לעליות אשראי אין תקרת תעריף, כך שלקוח בעל תצורה שגויה יכול לצרוב כמה מאות USD בתוך דקות ולהיראות כמו מכירה חוזרת של מפתח API או תעבורת בוט.
+- משתמשי OmniRoute מרובים שפוגעים בנקודות יתר במקביל מאותו IP חיצוני מרכיבים את האות.
 
-**גישה מומלצת:**
+**יציבה מומלצת:**
 
-1. השאירו את ברירת המחדל `ANTIGRAVITY_CREDITS=off`, אלא אם המפעיל מקבל במפורש את הסיכון הכרוך בנקודות זכות בתשלום ובאכיפת החשבון. `retry` שולח תחילה את הבקשה הרגילה ומזריק נקודות זכות לכל היותר פעם אחת לאחר שגיאת מכסה מתאימה מסוג 429; `always` מזריק נקודות זכות כבר בבקשה הראשונה.
-2. **פזרו את העומס בין ספקים באמצעות Auto-Combo** (`model: "auto"` או `kr/glm/etc`-combo), במקום להעמיס עד לרוויה על חשבון Antigravity יחיד.
-3. **הגדירו מגבלות RPM לכל חיבור** בדף העריכה של ספק Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). טווח של 30–60 RPM הוא גבול עליון סביר לשימוש מתמשך.
-4. **השתמשו ברשת יציבה במעלה הזרם הנשלטת על ידי המפעיל**, והימנעו משיתוף חשבון יחיד בין משתמשים או עומסי עבודה שאינם קשורים זה לזה.
-5. **במקרה של חסימה**: הגישו ערעור דרך `support.google.com` → "Restore Workspace/Account access", בצירוף גוף התגובה המדויק של `quota_exceeded` / `service disabled` שנשלח על ידי Google. שחזור החשבון אינו מובטח.
+1. שמור על ברירת המחדל `ANTIGRAVITY_CREDITS=off` אלא אם המפעיל מקבל במפורש סיכון אשראי בתשלום ואכיפת חשבון. `retry` שולח תחילה את הבקשה הרגילה ומזרים קרדיטים לכל היותר פעם אחת לאחר מכסה זכאית 429; `always` מזריק קרדיטים על הבקשה הראשונה.
+2. **פזר עומס בין ספקים באמצעות Auto-Combo** (`model: "auto"` או `kr/glm/etc` -combo) במקום להרוות חשבון Antigravity יחיד.
+3. **הגדר מגבלות RPM לכל חיבור** בדף העריכה של ספק Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM הוא גבול עליון בר הגנה לשימוש מתמשך.
+4. **השתמש ברשת יציבה, הנשלטת על ידי מפעיל** והימנע משיתוף חשבון אחד בין משתמשים או עומסי עבודה שאינם קשורים.
+5. **אם נאסר** : ערעור באמצעות `support.google.com` → "שחזר גישת Workspace/Account " עם גוף התגובה המדויק של `quota_exceeded` / `service disabled` Google שנשלח. שחזור אינו מובטח.
 
-תיעוד משתני הסביבה מפרט את ההשלכות על החשבון ועל ההוצאות עבור כל מצב של נקודות זכות.
+הפניה לסביבה מתעדת את השלכות החשבון וההוצאות של כל מצב זיכויים.
+
+#### לא רק `=always`: Antigravity OAuth ניתוב באופן כללי
+
+ההשעיות אינן מוגבלות לעלויות אשראי. דיווחים בנובמבר 2026 (#19223, #19266) מתארים כמה חשבונות Google שהושעו במהלך ניתוב דרך ספקי `antigravity` ו- `agy` (Antigravity CLI), עם:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+שני הספקים מאמתים עם הפעלת Antigravity product OAuth, וזה המקרה שהודעת הסיכון של לוח המחוונים ("ספק זה משתמש במוצר הרשמי שלך session/OAuth, שאינו מורשה לשימוש proxy/router ") מזהירה לפני הוספת חיבור. אף אחת מההמלצות לעיל אינה מאפשרת שימוש זה; הם רק מפחיתים את כמות התנועה שחשבון אחד נושא.
+
+**ממשקי API מורשים לדגמי Gemini.** Google מציעה גישה פרוגרמטית ל- Gemini דרך APIs שלו, אשר OmniRoute תומך כספקי מפתח API רגילים:
+
+| מזהה ספק | שם לוח המחוונים           | תְעוּדָה                                                                   |
+| -------- | ------------------------- | -------------------------------------------------------------------------- |
+| `gemini` | Gemini (Google AI Studio) | מפתח Gemini API מ- Google AI Studio (זמין שכבה חינם)                       |
+| `vertex` | קודקוד AI                 | חשבון שירות JSON, אסימון גישה OAuth או מפתח API של Vertex Express (Gemini) |
+
+ספקים אלה משתמשים בבעיות של אישורי Google עבור גישה ל- API, בניגוד להפעלת המוצר Antigravity. הם לא עושים כל שימוש תואם או מסירים את הסיכון של אכיפה: כל אחד כפוף לתנאים משלו, שעל המפעיל לבדוק את פריסתם. לדוגמה, [התנאים וההגבלות הנוספים של Gemini API](https://ai.google.dev/gemini-api/terms) מתירים רק שירותים בתשלום כאשר לקוחות API זמינים למשתמשים באזור הכלכלי האירופי, שוויץ או בריטניה, ותוכן שנשלח לשירותים ללא תשלום עשוי לשמש לשיפור המוצרים של Google. Vertex AI נופל תחת תנאי Google Cloud במקום זאת ( [תנאים ספציפיים לשירות](https://cloud.google.com/terms/service-terms) ). התמחור והמכסות עוקבים אחר תנאי API אלה במקום מנוי Antigravity.
+
+מפעילים שרוצים להימנע מהשעיות Antigravity המתוארות לעיל צריכים לנתב תעבורת Gemini דרך אחד מספקים אלו במקום `antigravity` / `agy`, לאחר בדיקה שהשימוש בהם מתאים לתנאי הספק.
 
 נקודות מגע:
 
-- `open-sse/executors/antigravity.ts` — קורא את `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — תשתית העברת פרטי ההזדהות
-- דוח התקרית המקורי: דיון [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `open-sse/executors/antigravity.ts` — קורא `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — אישורי אינסטלציה
+- דו"ח אירוע מקורי: דיון [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### אופציונלי Go TLS sidecar עבור פרופיל `cli`
+
+דגל התכונה `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (ברירת מחדל `false`) שולח את בקשות HTTP היוצאות של פרופיל הלקוח `cli` של ספקי `antigravity` ו- `agy` דרך Go helper קטן, כך שלחיצת היד של TLS וה- HTTP/1.1 מסגור מגיעים מהספרייה הסטנדרטית של Go, כפי שהם עושים עבור Antigravity CLI עצמו. פרופילי לקוחות אחרים וספקים אחרים לעולם אינם משתמשים בו. זה נשלח ב- #21477 בתור הובלה ל-opt-in (סקירת תמיכה: #22565), וזה לא משנה את הערות סיכון החשבון לעיל.
+
+**סביבות נתמכות**
+
+- העוזר הוא בינארי נפרד שנבנה מ- `open-sse/native/antigravity-go-tls/` עם Go 1.22 ומעלה, עבור הפלטפורמה של מארח הבנייה כאשר זה Linux, macOS או Windows ב-x64 או arm64. `npm run build` בונה אותו כאשר `go` נמצא על PATH ומעתיק אותו לחבילה העצמאית; ללא Go, ה-Build מתעד `Antigravity Go TLS sidecar skipped` וממשיך. בקופה של מקור, `npm run build:native:antigravity-go-tls` בונה אותו במקום.
+- בעת ההפעלה, OmniRoute מחפש את `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) מתחת לשורש האפליקציה: שורש הפרויקט שהוגדר ב- `next.config.mjs`, או את הספרייה של `server.js` ב-build העצמאי.
+- תמונות שנבנו מהמאגר `Dockerfile` אינן מכילות את העוזר, מכיוון שלשלב הבנייה אין רשת כלים Go. שם לדגל אין השפעה.
+
+**מגבלות ידועות**
+
+- העוזר מופעל רק כאשר השרת מאתחל, כך שהפעלת הדגל מצריכה הפעלה מחדש.
+- אם הבינארי חסר, אינו מדווח מוכן תוך 5 שניות, או יוצא מאוחר יותר, הבקשות משתמשות בנתיב `fetch` הסטנדרטי. OmniRoute לא מפעיל מחדש את העזר עד שהשרת מופעל מחדש.
+- בקשה משתמשת גם בנתיב `fetch` הסטנדרטי כאשר היא עוברת דרך פרוקסי ממסר או פרוקסי שהסכמה שלו אינה `http`, `https`, `socks5` או `socks5h`, כאשר הגוף שלה הוא זרם או `FormData`, או כאשר היא זקוקה לשדר מותאם אישית או הצמדת DNS.
+- בקשה נופלת בחזרה לנתיב `fetch` הסטנדרטי כאשר היא מעולם לא הגיעה לעוזר, או כאשר המסייע מדווח על שגיאה שמראה ששום דבר לא נשלח במעלה הזרם: חיבור נדחה, מארח לא נמצא, אישור TLS נדחה, הגדרת פרוקסי לא שמישה או מטא נתונים של בקשה שהוא לא יכול לקרוא. בקשה שהמתקשר ביטל, יעד שנחסם על ידי השומר היוצא והפניה שהבקשה אינה מאפשרת נכשלים במקום זאת. לאחר כל שגיאה אחרת, כולל פסקי זמן, רק בקשות `GET`, `HEAD` ו- `OPTIONS` נוסות מחדש; כל בקשה אחרת, כגון צ'אט `POST`, נכשלת במקום להישלח פעמיים.
+- העוזר מאזין רק ב- `127.0.0.1`, ביציאה שה- OS מקצה, ומקבל רק בקשות הנושאות את האסימון OmniRoute עובר אליו בעת ההפעלה.
+
+נקודות מגע:
+
+- `open-sse/utils/antigravityGoFetch.ts` — אשר בקשות משתמשות ב-helper, ובכללי ה-fallback
+- חיפוש והפעלה בינאריים `open-sse/utils/antigravityGoTlsStartup.ts` —
+- `scripts/build/build-antigravity-go-tls.mjs` — המבנה האופציונלי
 
 ---
 
@@ -241,19 +288,20 @@ interface CliFingerprint {
 
 ---
 
-## דריסות User-Agent — משתני סביבה (`.env.example`, סעיף 12)
+## User-Agent עוקף — env vars (`.env.example` סעיף 12)
 
-| משתנה                    | ברירת מחדל                                                      |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| מִשְׁתַנֶה          | בְּרִירַת מֶחדָל                              |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(לא מוגדר; ראה הערה למטה)_                   |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-נצרכים על ידי `open-sse/executors/base.ts::buildHeaders()` באמצעות חיפוש דינמי. **יש לעדכן אותם כאשר ספקים משחררים גרסאות CLI חדשות** — מחרוזות UA מיושנות מתחילות להידחות כלקוחות שאינם מעודכנים.
+נצרך על ידי `open-sse/executors/base.ts::buildHeaders()` באמצעות חיפוש דינמי.** תקפו אותם כאשר ספקים משחררים גרסאות CLI חדשות** מחרוזות UA מיושנות — מתחילות להידחות כלקוחות מיושנים.
+
+Kiro בונה את הזהות שלו ב- `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, ה- machineId a hash של מזהה החשבון) ומחיל `KIRO_USER_AGENT` ב- `open-sse/executors/kiro.ts` רק כאשר הוא נותן שם לגרסה Kiro IDE חדשה יותר מהסיכה. כדי לעקוב אחר גבשושית בגרסת Kiro, הגדר `KIRO_IDE_VERSION` במקום זאת.
 
 ## מתגים למצב תאימות CLI (`.env.example` סעיף 13)
 

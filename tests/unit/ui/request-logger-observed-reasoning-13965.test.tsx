@@ -1,7 +1,17 @@
 // @vitest-environment jsdom
 import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, beforeAll } from "vitest";
+
+// The kit Table (KEA-7886) mounts a persistent horizontal scrollbar that measures the table
+// with ResizeObserver, which jsdom does not implement.
+beforeAll(() => {
+  globalThis.ResizeObserver ??= class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  } as unknown as typeof ResizeObserver;
+});
 
 vi.mock("next-intl", () => {
   const detailLabels: Record<string, string> = {
@@ -9,6 +19,7 @@ vi.mock("next-intl", () => {
     reasoning: "Reasoning: {value}",
     reasoningObserved: "{value} · {chars} chars observed",
     notAvailable: "N/A",
+    outputRateValue: "{value} tokens/sec",
   };
   const interpolate = (template: string, params: Record<string, string> = {}) =>
     template.replace(/\{(\w+)\}/g, (_, k) => (k in params ? String(params[k]) : `{${k}}`));
@@ -29,7 +40,8 @@ vi.mock("@/store/emailPrivacyStore", () => ({
   default: () => ({ emailsVisible: true }),
 }));
 
-const RequestLoggerDetail = (await import("@/shared/components/RequestLoggerDetail")).default;
+const RequestLoggerDetail = (await import("@/shared/components/RequestLoggerDetail"))
+  .RequestLoggerDetailPanel;
 const { formatReasoningStat } = await import("@/shared/utils/formatting");
 
 let container: HTMLElement;
@@ -128,4 +140,20 @@ describe("formatReasoningStat", () => {
     expect(formatReasoningStat({ reasoning: 12, reasoningChars: 1_000 }, t)).toBe("12");
     expect(formatReasoningStat({ reasoning: undefined, reasoningChars: 0 }, t)).toBe("N/A");
   });
+});
+
+it("shows the generation window, output rate and longest gap for measured streams", async () => {
+  await renderDetail({
+    ...baseLog,
+    duration: 5000,
+    generationMs: 2000,
+    maxOutputGapMs: 1400,
+    tokens: { ...baseLog.tokens, out: 301 },
+  });
+  const grid = container.querySelector('[data-testid="request-log-metadata-grid"]');
+  expect(grid?.textContent).toContain("generationWindow2.0s");
+  expect(grid?.textContent).toContain("maxOutputGap1.4s");
+  expect(grid?.textContent).toContain("outputRate150");
+  await renderDetail(baseLog);
+  expect(grid?.textContent).not.toContain("maxOutputGap");
 });

@@ -100,8 +100,7 @@ export function resolveStreamFlag(
   // header as a streaming opt-in; otherwise default to non-stream so
   // spec-compliant upstreams that return JSON don't trigger STREAM_EARLY_EOF.
   if (sourceFormat === "claude" || sourceFormat === "openai-responses") {
-    if (acceptsEventStream) return true;
-    return false;
+    return acceptsEventStream;
   }
 
   // Nextcloud's OpenAI/LocalAI integration sends synchronous JSON requests and
@@ -136,8 +135,7 @@ export function resolveStreamFlag(
   // opt-in; otherwise default to non-stream. The application/json check above
   // already handles the Vercel/OpenAI SDK mixed-signature case.
   if (sourceFormat === "openai") {
-    if (acceptsEventStream) return true;
-    return false;
+    return acceptsEventStream;
   }
 
   // No explicit stream param — preserve OmniRoute's streaming default unless
@@ -168,6 +166,28 @@ export function resolveExplicitStreamAlias(body: unknown): boolean | undefined {
   if (b.disable_streaming === true) return false;
 
   return undefined;
+}
+
+/**
+ * Route-side mirror of chatCore's client-facing stream decision, made before the API key
+ * is known: applies the non-standard stream aliases chatCore applies, then
+ * resolveStreamFlag. A per-key `streamDefaultMode: "json"` can only turn `true` into
+ * `false`, so `false` here means the client will receive a JSON body.
+ */
+export function resolveClientStreamFlag(
+  body: unknown,
+  acceptHeader: unknown,
+  sourceFormat: string,
+  userAgent?: unknown
+): boolean {
+  const alias = resolveExplicitStreamAlias(body);
+  const bodyStream =
+    alias !== undefined
+      ? alias
+      : body && typeof body === "object"
+        ? (body as Record<string, unknown>).stream
+        : undefined;
+  return resolveStreamFlag(bodyStream, acceptHeader, sourceFormat, { userAgent });
 }
 
 /**

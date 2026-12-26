@@ -4,32 +4,32 @@
 
 ---
 
-> **TL;DR**: I-install → Ikonekta ang isang libreng provider → Ituro ang iyong IDE sa OmniRoute. Tapos na.
+> **TL;DR**: I-install → Kumonekta sa isang kwalipikadong provider → Ituro ang iyong IDE sa OmniRoute. Tapos na.
 
 ---
 
-## Hakbang 1: I-install ang OmniRoute
+## Hakbang 1: I-install OmniRoute
 
-Piliin ang paraang gusto mo:
+Piliin ang iyong gustong paraan:
 
-### Opsyon A: npm (Inirerekomenda)
+### Pagpipilian A: npm (Inirerekomenda)
 
 ```bash
 npm install -g omniroute
 ```
 
-### Opsyon B: Docker
+### Pagpipilian B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-Ang `:latest` ang pinakamataas na **na-publish** na stable na SemVer. Hindi nito sinusundan ang git `main`. I-pin ang `diegosouzapw/omniroute:X.Y.Z` para sa GitOps. Tingnan ang [Mga Image Tag / Release Channel](../guides/DOCKER_GUIDE.md#release-channels).
+ang `:latest` ang pinakamataas** inilathala** matatag SemVer. ginagawa nito** hindi** subaybayan ang git `main`. I-pin `cheaperinference/omniroute:X.Y.Z` para sa GitOps. Tingnan [ang Mga Tag ng Larawan / Mga Channel ng Paglabas](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Opsyon C: Mula sa Source
+### Pagpipilian C: Mula sa Pinagmulan
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ Magsisimula ang OmniRoute sa `http://localhost:20128`. Awtomatikong bubukas ang 
 
 ---
 
-## Hakbang 3: Kumonekta sa isang Libreng Provider
+## Hakbang 3: Kumonekta sa isang Kwalipikadong Provider
 
-Magagamit mo ang OmniRoute **nang walang anumang binabayaran** sa pamamagitan ng pagkonekta sa isang libreng provider.
+Pumili ng provider na ang mga tuntunin at quota ay angkop sa iyong mga pangangailangan. Sa **Dashboard → Providers**, ikonekta ang sarili mong account o API key, pagkatapos ay subukan ang koneksyon. Hindi ginagarantiya ang libreng access at availability na walang key.
 
-### Opsyon A: Kiro (Libreng Claude — Walang Credit Card)
-
-1. Buksan ang dashboard sa `http://localhost:20128`
-2. Pumunta sa **Providers** → **Add Provider**
-3. Piliin ang **Kiro AI**
-4. I-click ang **Connect** (hindi kailangan ng API key!)
-5. Tapos na! Mayroon ka na ngayong libreng access sa mga Claude model.
-
-### Opsyon B: OpenCode Free (Walang Auth)
-
-1. Buksan ang dashboard sa `http://localhost:20128`
-2. Pumunta sa **Providers** → **Add Provider**
-3. Piliin ang **OpenCode Free**
-4. I-click ang **Connect** (hindi kailangan ng API key!)
-5. Tapos na! Mayroon ka na ngayong libreng access sa maraming model.
-
-### Opsyon C: Pollinations (Hindi Kailangan ng Key)
-
-1. Buksan ang dashboard sa `http://localhost:20128`
-2. Pumunta sa **Providers** → **Add Provider**
-3. Piliin ang **Pollinations**
-4. I-click ang **Connect** (hindi kailangan ng API key!)
-5. Tapos na! Mayroon ka na ngayong libreng access sa GPT-5, Claude, Gemini, at marami pang iba.
+Bilang default, hindi isinasama ng `auto` ang mga provider na minarkahang `tos: avoid`, kabilang ang Kiro. Hindi binabago ng pagkonekta ng account ang patakarang iyon. Nalalapat sa lahat ng auto combo ang pag-opt in sa **Dashboard → Combos**. Basahin ang [Gabay sa Mga Libreng Tier](./FREE-TIERS-GUIDE.md) bago pumili ng provider.
 
 ---
 
@@ -95,15 +73,15 @@ Sa iyong IDE o CLI tool, itakda ang:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [kopyahin mula sa Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Iyon lang! Ginagamit na ngayon ng iyong IDE ang OmniRoute na may awtomatikong pagpili ng provider.
+yun lang! Gumagamit na ngayon ang iyong IDE OmniRoute na may awtomatikong pagpili ng provider.
 
-### Halimbawa ng IDE: VSCode/Continue.dev
+### IDE Halimbawa: VSCode/Continue.dev
 
-1. Sa VSCode, i-install ang extension na [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+1. Sa VSCode, i-install ang [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) extension.
 2. I-update ang iyong `~/.continue/config.yaml` upang idagdag ang mga sumusunod na linya:
 
 ```
@@ -114,13 +92,12 @@ Iyon lang! Ginagamit na ngayon ng iyong IDE ang OmniRoute na may awtomatikong pa
     apiKey: <YOUR_KEY>
 ```
 
-3. Sa chat pane ng Continue.dev, piliin ang `OmniRoute - Auto` at makakapagpadala ka ng mga request sa OmniRoute.
-4. (Opsyonal) Pagsasanay para sa mambabasa—ipa-update sa iyong IDE ang `config.yaml` kasama ang lahat ng iba pang paunang ginawang configuration 😊
+3. Sa Continue.dev chat pane, piliin `OmniRoute - Auto` at gagawa ka ng mga kahilingan sa OmniRoute.
+4. (Opsyonal) Mag-ehersisyo para sa mambabasa - ipa-update ng iyong IDE ang `config.yaml` kasama ang lahat ng iba pang prebuilt na configuration 😊
 
-### Halimbawa ng CLI: Codex CLI
+### CLI Halimbawa: Codex CLI
 
-1. Sa iyong operating system, permanenteng itakda ang environment variable.
-   Para sa macOS/Linux (idagdag sa iyong `~/.bashrc` o `~/.zshrc`):
+1. Sa iyong operating system, patuloy na itakda ang variable ng kapaligiran. Para sa macOS/Linux (idagdag sa iyong `~/.bashrc` o `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
@@ -132,30 +109,30 @@ Para sa Windows (Command Prompt):
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Ngayon, ilunsad natin ang Codex na naka-configure para sa OmniRoute. Patakbuhin ang:
+2. Ngayon ilunsad natin Codex, ngunit na-configure para sa OmniRoute. Patakbuhin:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Magagawa mo ito nang manu-mano gamit ang `codex` at mga command line parameter upang tukuyin ang endpoint at API key, ngunit sa command sa itaas, ang OmniRoute na ang bahala sa lahat para sa iyo.
+Magagawa mo ito nang manu-mano sa pamamagitan ng `codex` at mga parameter ng command line upang tukuyin ang endpoint at api key, ngunit sa command sa itaas, OmniRoute ang bahala sa lahat para sa iyo.
 
-Gumagana rin ang paglulunsad gamit ang iisang command para sa iba pang CLI sa pamamagitan ng generic launcher—sinusuportahan ng `omniroute run <target>` ang `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, at `gemini` (tingnan ang [Mga Integrasyon ng CLI](../guides/CLI-INTEGRATIONS.md)).
+Gumagana ang parehong one-command launch para sa iba pang CLIs sa pamamagitan ng generic na launcher — `omniroute run <target>` na sumusuporta `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, at `gemini` (tingnan ang [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Dapat nagpapadala na ngayon ang CLI ng mga request sa OmniRoute.
+3. Ang CLI ay dapat na nagpapadala ng mga kahilingan sa OmniRoute ngayon.
 
-### Tiyaking nagru-route ang iyong tool sa OmniRoute
+### Kumpirmahin na ang iyong tool ay nagruruta sa OmniRoute
 
-Makikita mo ang mga detalye ng request sa pamamagitan ng pag-click sa [Monitoring/Logs](http://localhost:20128/dashboard/logs) mula sa kaliwang sidebar. Kapag nag-click ka, makikita mo ang higit pang detalye. Bilang karagdagang tala, makikita mo kung anong impormasyon ang ipinapadala mula sa paborito mong harness. Kapaki-pakinabang ito para sa pag-aaral at pag-debug.
+Maaari mong makita ang mga detalye ng kahilingan sa pamamagitan ng pag-click [Monitoring/Logs](http://localhost:20128/dashboard/logs) mula sa kaliwang sidebar. Ang pag-click sa pamamagitan ay nagpapakita sa iyo ng higit pang mga detalye. Bilang isang side note, makikita mo kung anong impormasyon ang ipinapadala mula sa iyong paboritong harness. Ito ay kapaki-pakinabang mula sa isang pang-edukasyon at pag-debug na pananaw.
 
 ---
 
 ## Ano ang Susunod?
 
 - **[Gabay sa Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Hayaan ang OmniRoute na piliin ang pinakamahusay na AI para sa iyo
-- **[Gabay sa mga Provider](./PROVIDERS-GUIDE.md)** — Kumonekta sa mas marami pang provider (libre at may bayad)
-- **[Gabay sa mga Libreng Tier](./FREE-TIERS-GUIDE.md)** — Gumamit ng libreng AI nang walang credit card
-- **[Pag-troubleshoot](../guides/TROUBLESHOOTING.md)** — Ayusin ang mga karaniwang problema
+- **[Gabay sa mga Provider](./PROVIDERS-GUIDE.md)** — Kumonekta sa mas maraming provider (libre at may bayad)
+- **[Gabay sa mga Libreng Tier](./FREE-TIERS-GUIDE.md)** — Suriin ang mga tuntunin ng provider at mga limitasyon ng libreng tier
+- **[Pag-troubleshoot](../guides/TROUBLESHOOTING.md)** — Ayusin ang mga karaniwang isyu
 
 ---
 
@@ -163,28 +140,28 @@ Makikita mo ang mga detalye ng request sa pamamagitan ng pag-click sa [Monitorin
 
 ### "Kailangan ko ba ng API key?"
 
-**Hindi!** Magagamit mo ang mga libreng provider (Kiro, OpenCode Free, Pollinations) nang walang anumang API key. Ikonekta lamang ang mga ito sa dashboard.
+Pinatutunayan ng OmniRoute API key ang pagkakakilanlan ng iyong mga tool. Nakadepende sa provider ang mga upstream credential: nangangailangan ang ilan ng API key o pag-login sa account. Hindi garantisado ang libreng access.
 
 ### "Ano ang `auto`?"
 
 Sinasabi ng `auto` sa OmniRoute na awtomatikong piliin ang pinakamahusay na provider para sa bawat request. Isinasaalang-alang nito ang bilis, gastos, kalidad, at availability. Tingnan ang [Gabay sa Auto-Combo](./AUTO-COMBO-GUIDE.md) para sa mga detalye.
 
-### "Magkano ang halaga nito?"
+### "Magkano ito?"
 
-Ang OmniRoute mismo ay **libre at open-source**. Magbabayad ka lamang para sa mga provider na ginagamit mo. Maraming provider ang may mga libreng tier—tingnan ang [Gabay sa mga Libreng Tier](./FREE-TIERS-GUIDE.md).
+Ang OmniRoute mismo ay **libre at open-source**. Babayaran mo lamang ang mga provider na ginagamit mo. Maraming provider ang may mga libreng tier — tingnan ang [Gabay sa Mga Libreng Tier](./FREE-TIERS-GUIDE.md).
 
 ### "Magagamit ko ba ito sa Claude Code / Cursor / Copilot?"
 
-**Oo!** Gumagana ang OmniRoute sa anumang tool na sumusuporta sa format ng OpenAI. Itakda lamang ang base URL sa `http://localhost:20128/v1`. Tingnan ang [Gabay sa mga CLI Tool](../reference/CLI-TOOLS.md) para sa mga partikular na tagubilin sa pag-set up.
+**Oo!** Gumagana ang OmniRoute sa anumang tool na sumusuporta sa format ng OpenAI. Itakda lamang ang base URL sa `http://localhost:20128/v1`. Tingnan ang [Gabay sa Mga CLI Tool](../reference/CLI-TOOLS.md) para sa mga partikular na tagubilin sa pag-set up.
 
 ### "Paano kung hindi gumana ang isang provider?"
 
-Awtomatikong nilalampasan ng OmniRoute ang mga pumalyang provider at sinusubukan ang susunod. Wala kang kailangang gawin. Tingnan ang [Gabay sa Auto-Combo](./AUTO-COMBO-GUIDE.md) para sa mga detalye.
+Awtomatikong nilalaktawan ng OmniRoute ang mga provider na hindi gumana at sinusubukan ang susunod. Wala kang kailangang gawin. Tingnan ang [Gabay sa Auto-Combo](./AUTO-COMBO-GUIDE.md) para sa mga detalye.
 
 ---
 
 ## Kailangan ng Tulong?
 
-- **[Pag-troubleshoot](../guides/TROUBLESHOOTING.md)** — Mga karaniwang problema at solusyon
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Suporta mula sa komunidad
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Mag-ulat ng mga bug
+- **[Pag-troubleshoot](../guides/TROUBLESHOOTING.md)** — Mga karaniwang isyu at pag-aayos
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Suporta sa komunidad
+- **[GitHub Mga Isyu](https://github.com/cheaper-inference/OmniRoute/issues)** — Mag-ulat ng mga bug

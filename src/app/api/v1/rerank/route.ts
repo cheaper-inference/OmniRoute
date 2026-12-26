@@ -1,13 +1,22 @@
 import { handleRerank } from "@omniroute/open-sse/handlers/rerank.ts";
+import { recordModalCallCost } from "@/domain/costRules";
+import { MODAL_LEDGER_SERVICE_TIER } from "@/lib/db/costLedger";
+import { getRequestedModelEndpointMismatch } from "@/lib/providerModels/modelEndpointGuard";
 import {
   getProviderCredentialsWithQuotaPreflight,
   clearRecoveredProviderState,
 } from "@/sse/services/auth";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
-import { parseRerankModel, getRerankProvider } from "@omniroute/open-sse/config/rerankRegistry.ts";
+import { parseRerankModel } from "@omniroute/open-sse/config/rerankRegistry.ts";
 import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
 import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
 import { enforceApiKeyPolicy } from "@/shared/utils/apiKeyPolicy";
+import {
+  createComboTargetKeyGate,
+  isKeyScopeBlockedCredentials,
+  keyScopeBlockedResponse,
+  resolveKeyConnectionScope,
+} from "@/sse/services/keyConnectionScope";
 import { v1RerankSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import { loadRerankProviderNodes } from "@/app/api/v1/_shared/rerankProviderNodes";
@@ -20,6 +29,16 @@ import {
   rateLimitedProviderResponse,
 } from "@/app/api/v1/_shared/rateLimit";
 import { saveCallLog } from "@/lib/usageDb";
+import {
+  recordCortecsRerankUsd,
+  recordSpecialtyRequestUsage,
+} from "@/lib/usage/specialtyRequestAccounting";
+import {
+  CORTECS_RERANK_USD_HEADERS,
+  isCortecsRerankUrl,
+  markUnknownCortecsCost,
+  readCortecsRerankUsd,
+} from "@omniroute/open-sse/utils/cortecsRerankUsd.ts";
 import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
 import { generateRequestId } from "@/shared/utils/requestId";
 import { CORS_HEADERS } from "@omniroute/open-sse/utils/cors.ts";
@@ -51,7 +70,7 @@ export async function OPTIONS() {
  * `RERANK_REMOTE_PROVIDER_NODES` opt-in and must pass the provider outbound URL policy
  * (see `_shared/rerankProviderNodes.ts`).
  */
-async function postHandler(request, context) {
+async function postHandler(request, _context) {
   let rawBody;
   try {
     rawBody = await request.json();
@@ -66,8 +85,15 @@ async function postHandler(request, context) {
   const body = validation.data;
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  const policy = await enforceApiKeyPolicy(request, body.model, { comboRouting: "exact-bare" });
   if (policy.rejection) return policy.rejection;
+  // GHSA-3w2r: credential selection (direct and per combo target) stays inside
+  // the key's connection scope, the same scope chat applies.
+  const scope = await resolveKeyConnectionScope(policy.apiKeyInfo);
+  if (scope.rejection) return scope.rejection;
+  // Respect the authenticated API key's credential scope before checking model capabilities.
+  const endpointMismatch = await getRequestedModelEndpointMismatch(body.model, "rerank");
+  if (endpointMismatch) return errorResponse(HTTP_STATUS.BAD_REQUEST, endpointMismatch);
 
   return handleValidatedRerankRequestBody(
     {
@@ -80,6 +106,8 @@ async function postHandler(request, context) {
     {
       apiKeyId: policy.apiKeyInfo?.id || null,
       apiKeyName: policy.apiKeyInfo?.name || null,
+      allowedConnections: scope.allowedConnections,
+      isComboTargetAllowed: createComboTargetKeyGate(policy, body.model),
     }
   );
 }
@@ -95,6 +123,12 @@ type ValidatedRerankBody = {
 type RerankRequestMeta = {
   apiKeyId?: string | null;
   apiKeyName?: string | null;
+  /** GHSA-3w2r: the caller key's connection scope (null/undefined = unscoped). */
+  allowedConnections?: string[] | null;
+  /** GHSA-3w2r: combo per-target model gate for the caller key (undefined = none). */
+  isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  requestedModel?: string | null;
+  comboName?: string | null;
 };
 
 /**
@@ -109,6 +143,7 @@ export async function handleValidatedRerankRequestBody(
   meta: RerankRequestMeta = {}
 ): Promise<Response> {
   const modelStr = body.model;
+  const requestedModel = meta.requestedModel ?? modelStr;
 
   if (!modelStr.includes("/")) {
     try {
@@ -125,14 +160,19 @@ export async function handleValidatedRerankRequestBody(
         } catch {}
 
         return handleComboChat({
+          endpointCapability: "rerank",
           body: body as any,
           combo: combo as any,
           handleSingleModel: async (reqBody: any, targetModelStr: string) =>
             handleValidatedRerankRequestBody(
               { ...reqBody, model: targetModelStr } as ValidatedRerankBody,
-              meta
+              {
+                ...meta,
+                requestedModel,
+                comboName: meta.comboName || (typeof combo.name === "string" ? combo.name : null),
+              }
             ),
-          isModelAvailable: undefined,
+          isModelAvailable: meta.isComboTargetAllowed,
           log,
           settings,
           allCombos: allCombos as any,
@@ -179,7 +219,7 @@ export async function handleValidatedRerankRequestBody(
     const credentials = await getProviderCredentialsWithQuotaPreflight(
       effectiveProviderId,
       null,
-      null,
+      meta.allowedConnections ?? null,
       resolvedModelId
     );
     if (!credentials) {
@@ -187,6 +227,9 @@ export async function handleValidatedRerankRequestBody(
         HTTP_STATUS.BAD_REQUEST,
         `No credentials for provider: ${effectiveProviderId}`
       );
+    }
+    if (isKeyScopeBlockedCredentials(credentials)) {
+      return keyScopeBlockedResponse(effectiveProviderId, credentials);
     }
     if (isAllRateLimitedCredentials(credentials)) {
       return rateLimitedProviderResponse(effectiveProviderId, credentials);
@@ -225,6 +268,8 @@ export async function handleValidatedRerankRequestBody(
       };
     }
 
+    const startTime = Date.now();
+    const connectionId = (credentials as { connectionId?: string } | null)?.connectionId;
     const response = await handleRerank({
       model: body.model,
       query: body.query,
@@ -234,9 +279,45 @@ export async function handleValidatedRerankRequestBody(
       credentials,
       resolvedProvider: runtimeProvider,
       resolvedModel: resolvedModelId,
-      connectionId: (credentials as { connectionId?: string } | null)?.connectionId || null,
+      connectionId: connectionId ?? null,
       apiKeyId: meta.apiKeyId || null,
       apiKeyName: meta.apiKeyName || null,
+      onPricedCall: async ({ provider, model, costUsd, searchUnits, reported, requestId }) => {
+        if (reported) {
+          await recordCortecsRerankUsd(
+            {
+              model,
+              connectionId,
+              apiKeyId: meta.apiKeyId,
+              apiKeyName: meta.apiKeyName,
+              startTime,
+              requestId,
+            },
+            reported
+          );
+          return;
+        }
+        recordModalCallCost(meta.apiKeyId, {
+          provider,
+          model,
+          costUsd,
+          serviceTier: MODAL_LEDGER_SERVICE_TIER,
+        });
+        await recordSpecialtyRequestUsage({
+          endpoint: "/v1/rerank",
+          apiKeyId: meta.apiKeyId,
+          apiKeyName: meta.apiKeyName,
+          connectionId,
+          provider,
+          model,
+          startTime,
+          calculatedCostUsd: costUsd > 0 ? costUsd : null,
+          billingUnit: "search_unit",
+          billingQuantity: searchUnits > 0 ? searchUnits : null,
+        });
+      },
+      requestedModel,
+      comboName: meta.comboName || null,
     });
     if (response?.ok) {
       await clearRecoveredProviderState(credentials);
@@ -252,12 +333,19 @@ export async function handleValidatedRerankRequestBody(
     const localProvider = localProviders.find((p) => p.id === prefix);
 
     if (localProvider) {
-      const credentials = await getProviderCredentialsWithQuotaPreflight(localProvider.providerId);
+      const credentials = await getProviderCredentialsWithQuotaPreflight(
+        localProvider.providerId,
+        null,
+        meta.allowedConnections ?? null
+      );
       if (!credentials) {
         return errorResponse(
           HTTP_STATUS.BAD_REQUEST,
           `No credentials for local provider: ${prefix}`
         );
+      }
+      if (isKeyScopeBlockedCredentials(credentials)) {
+        return keyScopeBlockedResponse(prefix, credentials);
       }
       if (isAllRateLimitedCredentials(credentials)) {
         return rateLimitedProviderResponse(prefix, credentials);
@@ -265,6 +353,7 @@ export async function handleValidatedRerankRequestBody(
 
       const token = credentials?.apiKey || credentials?.accessToken;
       const startTime = Date.now();
+      const cortecsUsd = isCortecsRerankUrl(localProvider.baseUrl);
       // One body serves every known local server: Cohere/OpenAI spelling (`documents`,
       // `return_documents`) plus the TEI spelling (`texts`, `return_text`). See
       // `_shared/rerankLocalNodeShapes.ts`.
@@ -282,7 +371,9 @@ export async function handleValidatedRerankRequestBody(
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
+          ...(cortecsUsd ? CORTECS_RERANK_USD_HEADERS : {}),
         },
+        ...(cortecsUsd ? { redirect: "error" } : {}),
         body: upstreamBody,
       };
       try {
@@ -325,6 +416,8 @@ export async function handleValidatedRerankRequestBody(
             error: errorMessage,
             apiKeyId: meta.apiKeyId || undefined,
             apiKeyName: meta.apiKeyName || undefined,
+            requestedModel,
+            comboName: meta.comboName || undefined,
           }).catch(() => {});
           return errorResponse(res.status, errorMessage);
         }
@@ -332,11 +425,29 @@ export async function handleValidatedRerankRequestBody(
         // Fold TEI's bare `[{index, score, text}]`, `score`-only gateways, and
         // Voyage-style `{data: [...]}` into the Cohere envelope clients (and the
         // memory engine, which reads `relevance_score`) expect.
-        const data = normalizeLocalRerankResponse(await res.json(), body.documents, {
+        const upstreamData = await res.json();
+        const data = normalizeLocalRerankResponse(upstreamData, body.documents, {
           top_n: body.top_n as number | undefined,
           return_documents: body.return_documents as boolean | undefined,
         });
         const latencyMs = Date.now() - startTime;
+        const requestId = generateRequestId();
+        const accounting = {
+          model: localModel,
+          apiKeyId: meta.apiKeyId,
+          apiKeyName: meta.apiKeyName,
+          connectionId: (credentials as { connectionId?: string } | null)?.connectionId,
+          startTime,
+          requestId,
+        };
+        const reported = cortecsUsd ? readCortecsRerankUsd(upstreamData) : null;
+        if (reported) await recordCortecsRerankUsd(accounting, reported);
+        else
+          await recordSpecialtyRequestUsage({
+            ...accounting,
+            endpoint: "/v1/rerank",
+            provider: prefix,
+          });
         saveCallLog({
           method: "POST",
           path: "/v1/rerank",
@@ -346,7 +457,7 @@ export async function handleValidatedRerankRequestBody(
           connectionId:
             (credentials as { connectionId?: string } | null)?.connectionId || undefined,
           duration: latencyMs,
-          tokens: { prompt_tokens: 0, completion_tokens: 0 },
+          tokens: { prompt_tokens: 0, completion_tokens: 0, ...reported?.tokens },
           requestBody: {
             model: body.model,
             query: body.query,
@@ -357,16 +468,20 @@ export async function handleValidatedRerankRequestBody(
           responseBody: data,
           apiKeyId: meta.apiKeyId || undefined,
           apiKeyName: meta.apiKeyName || undefined,
+          requestedModel,
+          comboName: meta.comboName || undefined,
         }).catch(() => {});
 
         const headers = new Headers({ ...CORS_HEADERS, "Content-Type": "application/json" });
         attachOmniRouteMetaHeaders(headers, {
           provider: prefix,
           model: localModel,
-          costUsd: 0,
+          costUsd: reported?.costUsd ?? 0,
           latencyMs,
-          requestId: generateRequestId(),
+          usage: reported?.tokens,
+          requestId,
         });
+        if (reported?.costUsd === null) markUnknownCortecsCost(headers);
         return new Response(JSON.stringify(data), {
           status: 200,
           headers,
@@ -384,6 +499,8 @@ export async function handleValidatedRerankRequestBody(
           error: err.message,
           apiKeyId: meta.apiKeyId || undefined,
           apiKeyName: meta.apiKeyName || undefined,
+          requestedModel,
+          comboName: meta.comboName || undefined,
         }).catch(() => {});
         return errorResponse(500, `Rerank request failed: ${err.message}`);
       }

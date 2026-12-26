@@ -4,46 +4,45 @@
 
 ---
 
-Objektiv funktionsjämförelse med populära AI-routrar med öppen källkod.
+Objektiv jämförelse av funktioner kontra populära AI routrar med öppen källkod.
 
-> **Metodik**: Offentliga repositorier granskade 2026-Q2. Versioner enligt angivelse.
-> Skicka korrigeringar via PR — vi vill att detta ska vara korrekt.
+> **Metodik** : Offentliga repor granskade 2026-Q2. Versioner enligt listan. Skicka in korrigeringar via PR — vi vill att detta ska vara korrekt.
 
-| Funktion                                                |               OmniRoute 3.8                |    LiteLLM 1.x    | OpenRouter (SaaS) |     Portkey      |
-| ------------------------------------------------------- | :----------------------------------------: | :---------------: | :---------------: | :--------------: |
-| **Leverantörer**                                        |                  **329**                   |       ~100        |        ~50        |       ~30        |
-| **Katalogposter utan kostnad/autentisering**            |                  **155**                   |  ej tillämpligt   |  vidarebefordran  |  ej tillämpligt  |
-| **Kan driftas själv**                                   |                     ✅                     |        ✅         |        ❌         | ⚠ avgiftsbelagt  |
-| **OAuth-katalogposter**                                 |                   **23**                   |      delvis       |        ❌         |        ❌        |
-| **Kombinationer för automatisk reservväxling**          |             **19 strategier**              | prioritetsbaserad |    nivåbaserad    |      viktad      |
-| **Fusion (parallell panel + domarsyntes)**              |                     ✅                     |        ❌         |        ❌         |        ❌        |
-| **Reservväxling nivå 1/2/3 (abonnemang→billig→gratis)** |                  ✅ + UI                   |      manuell      |  ej tillämpligt   |     manuell      |
-| **Tokenkomprimering**                                   | 12-motorsstack (RTK + Caveman + LLMLingua) |       ingen       |       ingen       |      ingen       |
-| **Multimodal generering (tal/musik/video)**             |                     ✅                     |        ❌         |  vidarebefordran  |        ❌        |
-| **Inbyggd MCP-server**                                  |    ✅ 110 verktyg, 33 behörighetsomfång    |        ❌         |        ❌         |        ❌        |
-| **A2A-protokoll**                                       |              ✅ 6 färdigheter              |        ❌         |        ❌         |        ❌        |
-| **Minne (FTS5 + vektor)**                               |                     ✅                     |        ❌         |        ❌         |        ❌        |
-| **Skyddsräcken (PII, injektion, bild)**                 |                     ✅                     |      delvis       |        ❌         | ✅ avgiftsbelagt |
-| **Integrationer med molnagenter**                       |        Codex, Cursor, Devin, Jules         |        ❌         |        ❌         |        ❌        |
-| **Kretsbrytare per leverantör**                         | ✅ 3 tillstånd, behovsstyrd återställning  |   grundläggande   |        ❌         |        ✅        |
-| **Dold TLS-fingeravtryckning (JA3/JA4)**                |                 ✅ wreq-js                 |        ❌         |        ❌         |        ❌        |
-| **Utvärderingsramverk**                                 |                 ✅ inbyggt                 |        ❌         |        ❌         | ⚠ avgiftsbelagt  |
-| **MITM-proxy (avlyssnar Cursor/Antigravity)**           |           ✅ plattformsoberoende           |        ❌         |        ❌         |        ❌        |
-| **CLI med systemfält (utan Electron)**                  |                     ✅                     |        ❌         |  ej tillämpligt   |  ej tillämpligt  |
-| **Automatisk CLI-autentisering med maskin-ID**          |                     ✅                     |        ❌         |  ej tillämpligt   |  ej tillämpligt  |
-| **Kontrollpanel**                                       |                 Next.js 16                 |   grundläggande   |    proprietär     |    proprietär    |
-| **i18n**                                                |           **42 språkversioner**            |        ❌         |        ❌         |        ⚠         |
-| **Offentliga agentfärdigheter (SKILL.md)**              |                   ✅ 45                    |        ❌         |        ❌         |        ❌        |
-| **Tunnelstöd (Cloudflared, Tailscale, Ngrok)**          |                     ✅                     |        ❌         |  ej tillämpligt   |  ej tillämpligt  |
-| **Licens**                                              |                    MIT                     |        MIT        |    proprietär     |    proprietär    |
+| Särdrag                                                   |                OmniRoute 3.8                |     LiteLLM 1.x      | OpenRouter (SaaS) | Portnyckel |
+| --------------------------------------------------------- | :-----------------------------------------: | :------------------: | :---------------: | :--------: |
+| **Leverantörer**                                          |                   **329**                   |         ~100         |        ~50        |    ~30     |
+| **Leverantörer med fri tillgång**                         |           **78 med fri tillgång**           |         n/a          |     genomgång     |    n/a     |
+| **Självvärd**                                             |                     ✅                      |          ✅          |        ❌         | ⚠ betalat  |
+| **OAuth katalogposter**                                   |                   **23**                    |       partiell       |        ❌         |     ❌     |
+| **Automatiska reservkombinationer**                       |              **22 strategier**              | prioriteringsbaserad |    nivåbaserad    |   viktad   |
+| **Fusion (parallell panel + domare syntes)**              |                     ✅                      |          ❌          |        ❌         |     ❌     |
+| **Tier 1/2/3 fallback (prenumeration → billig → gratis)** |                   ✅ + UI                   |       manuell        |        n/a        |  manuell   |
+| **Token-komprimering**                                    | 12-motors stack (RTK + Caveman + LLMLingua) |        ingen         |       ingen       |   ingen    |
+| **Multimodal generation (speech/music/video)**            |                     ✅                      |          ❌          |     genomgång     |     ❌     |
+| **Inbyggd MCP server**                                    |       ✅ 110 verktyg, 33 kikarsikten        |          ❌          |        ❌         |     ❌     |
+| **A2A protokoll**                                         |              ✅ 6 färdigheter               |          ❌          |        ❌         |     ❌     |
+| **Minne (FTS5 + vektor)**                                 |                     ✅                      |          ❌          |        ❌         |     ❌     |
+| **Skyddsräcken (PII, injektion, syn)**                    |                     ✅                      |       partiell       |        ❌         | ✅ betalat |
+| **Molnagentintegrationer**                                |         Codex, Cursor, Devin, Jules         |          ❌          |        ❌         |     ❌     |
+| **Strömbrytare per leverantör**                           |      ✅ 3-tillstånd, lat återhämtning       |    grundläggande     |        ❌         |     ✅     |
+| **TLS fingerprint stealth (JA3/JA4)**                     |                 ✅ wreq-js                  |          ❌          |        ❌         |     ❌     |
+| **Eval ramverk**                                          |                 ✅ inbyggd                  |          ❌          |        ❌         | ⚠ betalat  |
+| **MITM proxy (fångar upp Cursor/Antigravity)**            |           ✅ plattformsoberoende            |          ❌          |        ❌         |     ❌     |
+| **CLI med systemfältet (ingen Electron)**                 |                     ✅                      |          ❌          |        n/a        |    n/a     |
+| **CLI maskin-ID automatisk autentisering**                |                     ✅                      |          ❌          |        n/a        |    n/a     |
+| **Instrumentbräda**                                       |                 Next.js 16                  |    grundläggande     |    proprietär     | proprietär |
+| **i18n**                                                  |               **67 platser**                |          ❌          |        ❌         |     ⚠      |
+| **Kunskaper om offentliga agenter (SKILL.md)**            |                    ✅ 45                    |          ❌          |        ❌         |     ❌     |
+| **Tunnelstöd (Cloudflared, Tailscale, Ngrok)**            |                     ✅                      |          ❌          |        n/a        |    n/a     |
+| **Licens**                                                |                     MIT                     |         MIT          |    proprietär     | proprietär |
 
-## När du bör välja OmniRoute
+## När ska man välja OmniRoute
 
-- Du driftar själv och vill ha **maximal leverantörstäckning** (329 leverantörer, 155 katalogposter utan kostnad/autentisering)
-- Du behöver en **inbyggd MCP-server** (LLM-verktyg, minne och färdigheter som exponeras som verktyg)
-- Du behöver **A2A-protokollet** för arbetsflöden mellan agenter
-- Du vill ha **dolda fingeravtryck** (JA3/JA4) för att undvika upptäckt av uppströms CAPTCHA-system
-- Du behöver **företagsfunktioner** (skyddsräcken, utvärderingar, granskningslogg) utan en SaaS-faktura
+- Du är självvärd och vill** maximal leverantörstäckning** (541 leverantörer, 78 med fri tillgång)
+- Du behöver en** inbyggd MCP server** (LLM verktyg, minne, färdigheter exponerade som verktyg)
+- Du behöver**A2A protokoll** för agent-till-agent-arbetsflöden
+- Du vill** fingeravtryck smygande** (JA3/JA4) för att undvika upptäckt av uppströms CAPTCHAs
+- Du behöver** företagsfunktioner** (räcke, evals, revisionsspår) utan en SaaS -sedel
 
 ## När du bör välja LiteLLM
 
@@ -57,12 +56,12 @@ Objektiv funktionsjämförelse med populära AI-routrar med öppen källkod.
 - Du accepterar att betala per token med SaaS-påslag
 - Du behöver en **enda betalningsmetod** för alla leverantörer
 
-## När du bör välja Portkey
+## När ska man välja Portkey
 
-- Du behöver ett **kommersiellt SLA** med drifttidsgarantier
-- Du föredrar en **hanterad kontrollpanel** utan driftskostnader
-- Du behöver **funktioner för regelefterlevnad i företag** direkt från start
+- Du behöver en** kommersiella SLA** med upptidsgarantier
+- Du föredrar a** hanterad instrumentpanel** utan ops overhead
+- Du behöver** företags efterlevnad** funktioner ur kartongen
 
 ---
 
-_Senast uppdaterad: 2026-08-02. Skicka korrigeringar via PR för att hålla tabellen korrekt._
+_Skicka in korrigeringar via PR för att hålla denna tabell korrekt._

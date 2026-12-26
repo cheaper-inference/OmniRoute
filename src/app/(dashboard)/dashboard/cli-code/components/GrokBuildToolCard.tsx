@@ -4,11 +4,19 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { useTranslations } from "next-intl";
 
+import Icon from "@/shared/components/Icon";
+import { Spinner } from "@/shared/components/Loading";
 import CliStatusBadge from "./CliStatusBadge";
 
 import { Button, Card, ManualConfigModal, ModelSelectModal } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import type { ToolBatchStatus } from "@/shared/types/cliBatchStatus";
+import { cn } from "@/shared/utils/cn";
+import Input from "@/shared/components/Input";
+import Select from "@/shared/components/Select";
+import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
+import Notice from "@/shared/components/Notice";
+import { CardSection } from "@/shared/components/Card";
 
 const SETTINGS_ENDPOINT = "/api/cli-tools/grok-build-settings";
 const PRESETS_KEY = "omniroute.grokBuildEndpointPresets";
@@ -359,19 +367,22 @@ export default function GrokBuildToolCard({
     : (batchStatus?.config.status ?? null);
   const rowClass = "flex items-center gap-2";
   const labelClass = "w-32 shrink-0 text-right text-sm font-semibold text-text-main";
-  const inputClass =
-    "min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-primary/50";
 
   return (
     <Card padding="sm" className="overflow-hidden">
-      <div className="flex cursor-pointer items-center justify-between" onClick={onToggle}>
-        <div className="flex items-center gap-3">
+      <div
+        className={cn("flex cursor-pointer items-center justify-between", CARD_TOGGLE_CLASS)}
+        {...cardToggleProps(isExpanded, onToggle)}
+      >
+        <div className="flex min-w-0 items-center gap-3">
           <div className="flex size-8 shrink-0 items-center justify-center">
             <ProviderIcon providerId="grok" size={32} type="color" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="text-sm font-medium">{tool.name}</h3>
+              <h3 className="ci-heading" data-size="sm">
+                {tool.name}
+              </h3>
               <CliStatusBadge
                 effectiveConfigStatus={effectiveConfigStatus}
                 batchStatus={null}
@@ -381,45 +392,40 @@ export default function GrokBuildToolCard({
             <p className="truncate text-xs text-text-muted">{tool.description}</p>
           </div>
         </div>
-        <span
-          className={`material-symbols-outlined text-[20px] text-text-muted transition-transform ${isExpanded ? "rotate-180" : ""}`}
-        >
-          expand_more
-        </span>
+        <Icon
+          name="expand_more"
+          size={20}
+          className={cn("text-text-muted transition-transform", isExpanded && "rotate-180")}
+        />
       </div>
 
       {isExpanded && (
         <div className="mt-4 flex flex-col gap-4 border-t border-border pt-4">
           {checking && (
-            <div className="flex items-center gap-2 text-text-muted">
-              <span className="material-symbols-outlined animate-spin">progress_activity</span>
+            <div role="status" className="flex items-center gap-2 text-text-muted">
+              <Spinner decorative size="sm" />
               <span>{t("checkingCli", { tool: "Grok Build" })}</span>
             </div>
           )}
 
           {!checking && status && !cliReady && (
-            <div className="flex items-center gap-3 rounded-lg border border-yellow-500/30 bg-yellow-500/10 p-4">
-              <span className="material-symbols-outlined text-yellow-500">warning</span>
-              <div>
-                <p className="font-medium text-yellow-600 dark:text-yellow-400">
-                  {status.installed
-                    ? t("cliNotRunnable", { tool: "Grok Build" })
-                    : t("cliNotInstalled", { tool: "Grok Build" })}
-                </p>
-                <p className="text-sm text-text-muted">
-                  Direct Apply needs the Grok Build CLI on this computer. Manual Config stays
-                  available.
-                </p>
-              </div>
-            </div>
+            <Notice
+              variant="warning"
+              icon="warning"
+              title={
+                status.installed
+                  ? t("cliNotRunnable", { tool: "Grok Build" })
+                  : t("cliNotInstalled", { tool: "Grok Build" })
+              }
+            >
+              Direct Apply needs the Grok Build CLI on this computer. Manual Config stays available.
+            </Notice>
           )}
 
           {status?.config?.model?.base_url && (
             <div className={rowClass}>
               <span className={labelClass}>{t("current")}</span>
-              <span className="material-symbols-outlined text-[14px] text-text-muted">
-                arrow_forward
-              </span>
+              <Icon name="arrow_forward" size={14} className="text-text-muted" />
               <span className="min-w-0 flex-1 truncate px-2 py-1.5 text-xs text-text-muted">
                 {status.config.model.base_url}
               </span>
@@ -427,15 +433,15 @@ export default function GrokBuildToolCard({
           )}
 
           <div className={rowClass}>
-            <label className={labelClass} htmlFor="grok-build-endpoint">
+            <span className={labelClass} id="grok-build-endpoint-label">
               {t("baseUrl")}
-            </label>
-            <span className="material-symbols-outlined text-[14px] text-text-muted">
-              arrow_forward
             </span>
-            <select
+            <Icon name="arrow_forward" size={14} className="text-text-muted" />
+            <Select
               id="grok-build-endpoint"
-              className={inputClass}
+              aria-labelledby="grok-build-endpoint-label"
+              className="min-w-0 w-auto flex-1"
+              nativeSize="xs"
               value={selectedEndpoint}
               onChange={(event) => setSelectedEndpoint(event.target.value)}
             >
@@ -444,17 +450,16 @@ export default function GrokBuildToolCard({
                   {endpoint.label}: {endpoint.url || "Enter a URL"}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           {selectedEndpoint === CUSTOM_ENDPOINT && (
             <div className={rowClass}>
-              <span className={labelClass}>Custom URL</span>
-              <span className="material-symbols-outlined text-[14px] text-text-muted">
-                arrow_forward
-              </span>
-              <input
-                aria-label="Custom endpoint"
-                className={inputClass}
+              <span className={labelClass}>{t("customUrl")}</span>
+              <Icon name="arrow_forward" size={14} className="text-text-muted" />
+              <Input
+                aria-label={t("customEndpointAria")}
+                className="min-w-0 w-auto flex-1"
+                size="xs"
                 type="url"
                 value={customEndpoint}
                 onChange={(event) => setCustomEndpoint(event.target.value)}
@@ -464,32 +469,30 @@ export default function GrokBuildToolCard({
           )}
 
           <div className={rowClass}>
-            <label className={labelClass} htmlFor="grok-build-api-key">
+            <span className={labelClass} id="grok-build-api-key-label">
               {t("apiKey")}
-            </label>
-            <span className="material-symbols-outlined text-[14px] text-text-muted">
-              arrow_forward
             </span>
-            <select
+            <Icon name="arrow_forward" size={14} className="text-text-muted" />
+            <Select
               id="grok-build-api-key"
-              className={inputClass}
+              aria-labelledby="grok-build-api-key-label"
+              className="min-w-0 w-auto flex-1"
+              nativeSize="xs"
               value={effectiveKeyId}
               onChange={(event) => setSelectedKeyId(event.target.value)}
             >
-              <option value="">Use the OmniRoute default key</option>
+              <option value="">{t("useDefaultKey")}</option>
               {apiKeys.map((key) => (
                 <option key={key.id} value={key.id}>
                   {key.key || key.name || key.id}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
 
           <div className={rowClass}>
             <span className={labelClass}>{t("model")}</span>
-            <span className="material-symbols-outlined text-[14px] text-text-muted">
-              arrow_forward
-            </span>
+            <Icon name="arrow_forward" size={14} className="text-text-muted" />
             <Button
               variant="outline"
               size="sm"
@@ -498,37 +501,42 @@ export default function GrokBuildToolCard({
             >
               {t("selectModel")}
             </Button>
-            <input
-              aria-label="Main model"
-              className={inputClass}
+            <Input
+              aria-label={t("mainModelAria")}
+              className="min-w-0 w-auto flex-1"
+              size="xs"
               value={model}
               onChange={(event) => setModel(event.target.value)}
               placeholder={availableModels[0]?.value || "provider/model-id"}
             />
             {model && (
-              <button
-                type="button"
-                className="rounded p-1 text-text-muted transition-colors hover:text-red-500"
+              <Button
+                variant="ghost"
+                size="icon-sm"
                 title={t("clear")}
                 onClick={() => setModel("")}
+                aria-label={t("clear")}
+                className="text-text-muted hover:text-error"
               >
-                <span className="material-symbols-outlined text-[14px]">close</span>
-              </button>
+                <Icon name="close" size={14} />
+              </Button>
             )}
           </div>
 
           <div className="my-2 h-px bg-border/50" />
-          <div className="mb-2 text-right text-[11px] font-medium uppercase tracking-wider text-text-muted">
+          <div className="ci-eyebrow mb-2 text-right" data-size="2xs" data-weight="medium">
             Subagent model overrides
           </div>
           {SUBAGENTS.map((type) => (
             <div className={`${rowClass} group`} key={type}>
-              <span className="w-32 shrink-0 truncate text-right text-[11px] font-mono text-text-main opacity-70 transition-opacity group-hover:opacity-100">
+              <span className="w-32 shrink-0 truncate text-right text-2xs font-mono text-text-main opacity-70 transition-opacity group-hover:opacity-100">
                 {modelLabel(type)}
               </span>
-              <span className="material-symbols-outlined text-[14px] text-border transition-colors group-hover:text-primary">
-                arrow_forward
-              </span>
+              <Icon
+                name="arrow_forward"
+                size={14}
+                className="text-border transition-colors group-hover:text-primary"
+              />
               <Button
                 variant="outline"
                 size="sm"
@@ -537,9 +545,10 @@ export default function GrokBuildToolCard({
               >
                 {t("selectModel")}
               </Button>
-              <input
+              <Input
                 aria-label={`${modelLabel(type)} model`}
-                className={inputClass}
+                className="min-w-0 w-auto flex-1"
+                size="xs"
                 value={subagentModels[type] ?? ""}
                 onChange={(event) =>
                   setSubagentModels((current) => ({ ...current, [type]: event.target.value }))
@@ -547,27 +556,29 @@ export default function GrokBuildToolCard({
                 placeholder={`Use ${model || "the main model"}`}
               />
               {subagentModels[type] && (
-                <button
-                  type="button"
-                  className="rounded p-1 text-text-muted transition-colors hover:text-red-500"
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   title={t("clear")}
                   onClick={() =>
                     setSubagentModels((current) => ({ ...current, [type]: undefined }))
                   }
+                  aria-label={t("clear")}
+                  className="text-text-muted hover:text-error"
                 >
-                  <span className="material-symbols-outlined text-[14px]">close</span>
-                </button>
+                  <Icon name="close" size={14} />
+                </Button>
               )}
             </div>
           ))}
 
           {message && (
-            <p
-              role="status"
-              className={`rounded px-2 py-1.5 text-xs ${message.type === "success" ? "bg-green-500/10 text-green-600" : "bg-red-500/10 text-red-600"}`}
+            <Notice
+              variant={message.type === "success" ? "success" : "critical"}
+              icon={message.type === "success" ? "check_circle" : "error"}
             >
               {message.text}
-            </p>
+            </Notice>
           )}
 
           <div className="flex flex-wrap items-center gap-2">
@@ -578,7 +589,7 @@ export default function GrokBuildToolCard({
               disabled={!cliReady || !model || !baseUrl}
               onClick={apply}
             >
-              <span className="material-symbols-outlined mr-1 text-[14px]">save</span>
+              <Icon name="save" size={14} className="mr-1" />
               {t("apply")}
             </Button>
             <Button
@@ -588,11 +599,11 @@ export default function GrokBuildToolCard({
               disabled={!configured}
               onClick={reset}
             >
-              <span className="material-symbols-outlined mr-1 text-[14px]">restore</span>
+              <Icon name="restore" size={14} className="mr-1" />
               {t("reset")}
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setShowManual(true)}>
-              <span className="material-symbols-outlined mr-1 text-[14px]">content_copy</span>
+              <Icon name="content_copy" size={14} className="mr-1" />
               {t("manualConfig")}
             </Button>
             <div className="flex-1" />
@@ -604,16 +615,16 @@ export default function GrokBuildToolCard({
                 if (!showBackups) void refreshBackups();
               }}
             >
-              <span className="material-symbols-outlined mr-1 text-[14px]">history</span>
+              <Icon name="history" size={14} className="mr-1" />
               {t("backups")}
               {backups.length > 0 && ` (${backups.length})`}
             </Button>
           </div>
 
           {showBackups && (
-            <div className="mt-2 rounded-lg border border-border bg-surface p-3">
-              <h4 className="mb-2 flex items-center gap-1 text-xs font-semibold text-text-main">
-                <span className="material-symbols-outlined text-[14px]">history</span>
+            <CardSection className="mt-2">
+              <h4 className="ci-heading mb-2 flex items-center gap-1 text-text-main" data-size="xs">
+                <Icon name="history" size={14} />
                 {t("configBackups")}
               </h4>
               {backups.length === 0 ? (
@@ -623,30 +634,28 @@ export default function GrokBuildToolCard({
                   {backups.map((backup) => (
                     <div
                       key={backup.id}
-                      className="flex items-center gap-2 rounded bg-black/5 px-2 py-1.5 text-xs dark:bg-white/5"
+                      className="flex items-center gap-2 rounded bg-bg-subtle px-2 py-1.5 text-xs"
                     >
-                      <span className="material-symbols-outlined text-[14px] text-text-muted">
-                        description
-                      </span>
+                      <Icon name="description" size={14} className="text-text-muted" />
                       <span className="flex-1 truncate font-mono" title={backup.id}>
                         {backup.id}
                       </span>
                       <span className="whitespace-nowrap text-text-muted">
                         {new Date(backup.createdAt).toLocaleString()}
                       </span>
-                      <button
-                        type="button"
-                        className="rounded bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary transition-colors hover:bg-primary/20 disabled:opacity-50"
+                      <Button
+                        variant="secondary"
+                        size="2xs"
                         disabled={restoringBackup === backup.id}
                         onClick={() => void restoreBackup(backup.id)}
                       >
                         {restoringBackup === backup.id ? "..." : t("restore")}
-                      </button>
+                      </Button>
                     </div>
                   ))}
                 </div>
               )}
-            </div>
+            </CardSection>
           )}
         </div>
       )}
@@ -664,7 +673,7 @@ export default function GrokBuildToolCard({
       <ManualConfigModal
         isOpen={showManual}
         onClose={() => setShowManual(false)}
-        title="Grok Build manual config"
+        title={t("manualConfigTitle")}
         configs={[{ filename: "~/.grok/config.toml", content: manualToml }]}
       />
     </Card>

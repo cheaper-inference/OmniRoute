@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Լեզուներ՝** 🇺🇸 [Անգլերեն](./ARCHITECTURE.md) | 🇪🇹 [Ամհարերեն](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Արաբերեն](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Ադրբեջաներեն](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Բուլղարերեն](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Բենգալերեն](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Բոսնիերեն](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Չեխերեն](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Դանիերեն](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Գերմաներեն](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Հունարեն](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Իսպաներեն](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Էստոներեն](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Պարսկերեն](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Ֆիններեն](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Ֆրանսերեն](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Իռլանդերեն](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Գուջարաթերեն](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Հաուսա](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Եբրայերեն](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Հինդի](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Խորվաթերեն](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Հունգարերեն](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Ինդոնեզերեն](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Իգբո](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Իտալերեն](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Ճապոներեն](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Վրացերեն](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Քմերերեն](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Կաննադա](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Կորեերեն](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Լիտվերեն](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Լատվիերեն](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Մալայալամ](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Մարաթի](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Մալայերեն](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Մալթերեն](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Բիրմայերեն](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Նեպալերեն](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Հոլանդերեն](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Նորվեգերեն](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Օդիա](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Փենջաբերեն](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Ֆիլիպիներեն](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Լեհերեն](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Պորտուգալերեն (Պորտուգալիա)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Պորտուգալերեն (Բրազիլիա)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Ռումիներեն](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Ռուսերեն](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Սինհալերեն](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Սլովակերեն](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Սլովեներեն](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Սերբերեն](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Շվեդերեն](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Սուահիլի](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Թամիլերեն](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Թելուգու](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Թայերեն](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Թուրքերեն](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ուկրաիներեն](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Ուրդու](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Ուզբեկերեն](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Վիետնամերեն](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Յորուբա](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Չինարեն (պարզեցված)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Չինարեն (ավանդական)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Վերջին թարմացումը՝ 2026-06-28_
+## Գործադիր ամփոփում
 
-## Գործադիր ամփոփագիր
-
-OmniRoute-ը Next.js-ի վրա կառուցված տեղային AI երթուղավորման դարպաս և կառավարման վահանակ է։
-Այն տրամադրում է OpenAI-ի հետ համատեղելի միասնական վերջնակետ (`/v1/*`) և երթուղավորում է տրաֆիկը մի քանի վերին հոսքի մատակարարների միջև՝ ապահովելով ձևաչափերի փոխակերպում, պահուստային անցում, թոքենների թարմացում և օգտագործման հետևում։
+OmniRoute-ը Next.js-ի վրա կառուցված տեղական AI երթուղավորման gateway և վահանակ է։
+Այն տրամադրում է OpenAI-ի հետ համատեղելի մեկ endpoint (`/v1/*`) և երթուղավորում է տրաֆիկը բազմաթիվ upstream մատակարարների միջև՝ թարգմանությամբ, պահուստային տարբերակով, token-ների թարմացմամբ և օգտագործման հաշվառմամբ։
 
 Հիմնական հնարավորությունները՝
 
-- OpenAI-ի հետ համատեղելի API միջերես CLI-ների/գործիքների համար (355 մատակարար, 108 կատարիչ)
-- Հարցումների/պատասխանների փոխակերպում մատակարարների ձևաչափերի միջև
-- Մոդելների համակցված պահուստային անցում (բազմամոդելային հաջորդականություն)
-- Կառուցվածքային համակցման քայլեր (`provider + model + connection`)՝ կատարման պահին `compositeTiers`-ով հերթակարգմամբ
-- Հաշվի մակարդակով պահուստային անցում (մեկ մատակարարի համար մի քանի հաշիվ)
-- Քվոտայի նախնական ստուգում և քվոտան հաշվի առնող P2C հաշվի ընտրություն հիմնական զրույցի ուղում
-- OAuth + API բանալիով մատակարարների կապերի կառավարում (22 OAuth մատակարարի մոդուլ)
-- Ներդրումների ստեղծում `/v1/embeddings`-ի միջոցով (18 մատակարար)
+- OpenAI-ի հետ համատեղելի API մակերես CLI-ի/գործիքների համար (541 մատակարար, 159 executor մոդուլ)
+- Հարցումների/պատասխանների թարգմանություն մատակարարների ձևաչափերի միջև
+- Մոդելների combo fallback (բազմամոդելային հաջորդականություն)
+- Կառուցվածքային combo քայլեր (`provider + model + connection`)՝ կատարման ժամանակ դասավորությամբ ըստ `compositeTiers`
+- Հաշվի մակարդակի fallback (յուրաքանչյուր մատակարարի համար բազմաթիվ հաշիվներ)
+- Quota-ի նախնական ստուգում և quota-ին համապատասխան P2C հաշվի ընտրություն հիմնական chat հոսքում
+- OAuth + API բանալիով մատակարարի կապերի կառավարում (27 OAuth մատակարարի մոդուլ)
+- Embedding-ների ստեղծում `/v1/embeddings`-ի միջոցով (18 մատակարար)
 - Պատկերների ստեղծում `/v1/images/generations`-ի միջոցով (10+ մատակարար, 20+ մոդել)
-- Ձայնագրությունների վերծանում `/v1/audio/transcriptions`-ի միջոցով (18 մատակարար)
-- Տեքստից խոսքի սինթեզ `/v1/audio/speech`-ի միջոցով (24 ներկառուցված մատակարար)
+- Աուդիոյի տրանսկրիպցիա `/v1/audio/transcriptions`-ի միջոցով (18 մատակարար)
+- Տեքստի վերածում խոսքի `/v1/audio/speech`-ի միջոցով (24 ներկառուցված մատակարար)
 - Տեսանյութերի ստեղծում `/v1/videos/generations`-ի միջոցով (ComfyUI + SD WebUI)
 - Երաժշտության ստեղծում `/v1/music/generations`-ի միջոցով (ComfyUI)
 - Վեբ որոնում `/v1/search`-ի միջոցով (20 մատակարար)
-- Բովանդակության մոդերացիա `/v1/moderations`-ի միջոցով
-- Վերադասակարգում `/v1/rerank`-ի միջոցով
-- Մտածողության մոդելների համար think թեգերի վերլուծում (`<think>...</think>`)
-- Պատասխանների մաքրում՝ OpenAI SDK-ի խիստ համատեղելիությունն ապահովելու համար
-- Դերերի նորմալացում (developer→system, system→user)՝ տարբեր մատակարարների միջև համատեղելիության համար
+- Մոդերացիաներ `/v1/moderations`-ի միջոցով
+- Վերադասավորում `/v1/rerank`-ի միջոցով
+- Think թեգերի վերլուծություն (`<think>...</think>`) reasoning մոդելների համար
+- Պատասխանների մաքրում՝ OpenAI SDK-ի խիստ համատեղելիության համար
+- Դերերի նորմալացում (developer→system, system→user)՝ մատակարարների միջև համատեղելիության համար
 - Կառուցվածքային ելքի փոխակերպում (json_schema → Gemini responseSchema)
-- Մատակարարների, բանալիների, կեղծանունների, համակցումների, կարգավորումների և գնագոյացման տեղային պահպանում (122 DB մոդուլ)
-- Օգտագործման/ծախսերի հետևում և հարցումների գրանցում
-- Ընտրովի ամպային համաժամացում՝ մի քանի սարքերի/վիճակների համաժամացման համար
-- IP թույլատրելի/արգելափակված հասցեների ցանկ՝ API հասանելիությունը վերահսկելու համար
-- Մտածողության բյուջեի կառավարում (անփոփոխ փոխանցում/ավտոմատ/հատուկ/հարմարվողական)
-- Համակարգային գլոբալ հուշման ներարկում
-- Սեսիաների հետևում և մատնահետքերի ստեղծում
-- Ըստ հաշվի ընդլայնված արագության սահմանափակում՝ մատակարարներին հատուկ պրոֆիլներով
-- Շղթայի անջատիչի ձևանմուշ՝ մատակարարների կայունությունն ապահովելու համար
-- Զանգվածային միաժամանակյա հարցումներից պաշտպանություն՝ mutex կողպմամբ
-- Ստորագրության վրա հիմնված հարցումների կրկնազտման քեշ
-- Դոմենային շերտ՝ ծախսերի կանոններ, պահուստային անցման քաղաքականություն, արգելափակման քաղաքականություն
-- Context Relay՝ սեսիայի փոխանցման ամփոփագրեր՝ հաշիվների հերթափոխի շարունակականության համար
-- Դոմենային վիճակի պահպանում (SQLite անմիջական գրանցմամբ քեշ՝ պահուստային անցումների, բյուջեների, արգելափակումների և շղթայի անջատիչների համար)
-- Քաղաքականությունների շարժիչ՝ հարցումների կենտրոնացված գնահատման համար (արգելափակում → բյուջե → պահուստային անցում)
-- Հարցումների հեռաչափություն՝ p50/p95/p99 ուշացման ագրեգացմամբ
-- Համակցման թիրախների հեռաչափություն և համակցման թիրախների պատմական վիճակ՝ `combo_execution_key` / `combo_step_id`-ի միջոցով
-- Հարաբերակցման ID (X-Request-Id)՝ ծայրից ծայր հետագծման համար
-- Համապատասխանության աուդիտի գրանցում՝ յուրաքանչյուր API բանալու համար անջատման հնարավորությամբ
-- Գնահատման շրջանակ՝ LLM-ի որակի ապահովման համար
-- Առողջական վիճակի կառավարման վահանակ՝ մատակարարների շղթայի անջատիչների իրական ժամանակի կարգավիճակով
-- MCP Server (110 գործիք)՝ 3 փոխադրամիջոցով (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE)՝ հմտություններով և առաջադրանքների կենսացիկլով
-- Հիշողության համակարգ (արդյունահանում, ներարկում, առբերում, ամփոփում)
-- Հմտությունների համակարգ (ռեեստր, կատարիչ, ավազարկղ, ներկառուցված հմտություններ)
-- MITM միջնորդ սերվեր՝ վկայագրերի կառավարմամբ և DNS մշակմամբ
-- Հուշումների ներարկումից պաշտպանող միջնաշերտ
-- Հուշումների սեղմման խողովակաշար՝ Caveman, RTK, շերտավորված խողովակաշարերով, սեղմման համակցումներով, լեզվական փաթեթներով և վերլուծությամբ
-- ACP (Agent Communication Protocol) ռեեստր
-- Մոդուլային OAuth մատակարարներ (22 առանձին մոդուլ `src/lib/oauth/providers/`-ում)
-- Հեռացման/ամբողջական հեռացման սկրիպտներ
+- Մատակարարների, բանալիների, alias-ների, combo-ների, կարգավորումների և գնագոյացման տեղական պահպանում (122 DB մոդուլ)
+- Օգտագործման/արժեքի հաշվառում և հարցումների գրանցում
+- Ընտրովի ամպային համաժամացում՝ բազմասարք/վիճակի համաժամացման համար
+- IP-ների allowlist/blocklist՝ API մուտքի վերահսկման համար
+- Thinking բյուջեի կառավարում (passthrough/auto/custom/adaptive)
+- Գլոբալ system prompt-ի ներարկում
+- Սեսիաների հետևում և fingerprinting
+- Յուրաքանչյուր հաշվի համար ընդլայնված rate limiting՝ մատակարարին հատուկ պրոֆիլներով
+- Circuit breaker օրինաչափություն՝ մատակարարների կայունության համար
+- Anti-thundering herd պաշտպանություն՝ mutex կողպմամբ
+- Ստորագրության վրա հիմնված հարցումների deduplication cache
+- Դոմենային շերտ՝ արժեքի կանոններ, fallback-ի քաղաքականություն, կողպման քաղաքականություն
+- Context Relay՝ հաշիվների ռոտացիայի շարունակականության համար սեսիայի փոխանցման ամփոփումներ
+- Դոմենային վիճակի պահպանում (SQLite write-through cache՝ fallback-ների, բյուջեների, lockout-ների և circuit breaker-ների համար)
+- Քաղաքականությունների շարժիչ՝ հարցումների կենտրոնացված գնահատման համար (lockout → budget → fallback)
+- Հարցումների telemetry՝ p50/p95/p99 ուշացման ագրեգացմամբ
+- Combo թիրախների telemetry և combo թիրախների պատմական առողջական վիճակ՝ `combo_execution_key` / `combo_step_id`-ի միջոցով
+- Correlation ID (X-Request-Id)՝ վերջից վերջ tracing-ի համար
+- Համապատասխանության audit logging՝ յուրաքանչյուր API բանալիի համար opt-out հնարավորությամբ
+- Eval framework՝ LLM-ի որակի ապահովման համար
+- Առողջության վահանակ՝ մատակարարների circuit breaker-ների իրական ժամանակի կարգավիճակով
+- MCP սերվեր (110 գործիք)՝ 3 տրանսպորտով (stdio/SSE/Streamable HTTP)
+- A2A սերվեր (JSON-RPC 2.0 + SSE)՝ skills-ով և առաջադրանքների կյանքի ցիկլով
+- Հիշողության համակարգ (արտածում, ներարկում, որոնում, ամփոփում)
+- Skills համակարգ (registry, executor, sandbox, ներկառուցված skills)
+- MITM proxy՝ վկայագրերի կառավարմամբ և DNS-ի մշակմամբ
+- Prompt injection guard middleware
+- Prompt compression pipeline՝ Caveman-ով, RTK-ով, stacked pipeline-ներով, compression combo-ներով, լեզվային փաթեթներով և analytics-ով
+- ACP (Agent Communication Protocol) registry
+- Մոդուլային OAuth մատակարարներ (22 առանձին մոդուլ `src/lib/oauth/providers/`-ի ներքո)
+- Uninstall/full-uninstall սկրիպտեր
 - OAuth միջավայրի վերականգնման գործողություն
-- WebSocket կամուրջ՝ OpenAI-ի հետ համատեղելի WS հաճախորդների համար (`/v1/ws`)
-- Համաժամացման թոքենների կառավարում (տրամադրում/հետկանչ, ETag-ով տարբերակավորված կազմաձևման փաթեթի ներբեռնում)
-- GLM Thinking (`glmt`)՝ որպես առաջին կարգի մատակարարի նախակազմաձև
-- Թոքենների հիբրիդային հաշվարկ (մատակարարի կողմից `/messages/count_tokens`՝ գնահատման պահուստային տարբերակով)
-- Մոդելների կեղծանունների ավտոմատ սկզբնավորում (30+ միջնորդ սերվերների միջև դիալեկտների նորմալացում գործարկման ժամանակ)
-- Անվտանգ ելքային fetch՝ SSRF պաշտպանությամբ, մասնավոր URL-ների արգելափակմամբ և կարգավորվող կրկնափորձով
-- Սպասման ժամանակը հաշվի առնող զրույցի կրկնափորձեր՝ կարգավորվող `requestRetry`-ով և `maxRetryIntervalSec`-ով
-- Կատարման միջավայրի վավերացում Zod-ի միջոցով՝ գործարկման պահին
-- Համապատասխանության աուդիտ v2՝ էջավորմամբ, մատակարարների CRUD իրադարձություններով և SSRF-ով արգելափակված վավերացումների գրանցմամբ
+- WebSocket bridge OpenAI-ի հետ համատեղելի WS հաճախորդների համար (`/v1/ws`)
+- Sync token-ների կառավարում (թողարկում/չեղարկում, ETag-տարբերակավորված config bundle-ի ներբեռնում)
+- GLM Thinking (`glmt`) առաջին կարգի մատակարարի preset
+- Token-ների հիբրիդային հաշվարկ (մատակարարի կողմից `/messages/count_tokens`՝ գնահատման fallback-ով)
+- Մոդելների alias-ների ավտոմատ սկզբնական լրացում (գործարկման պահին 30+ cross-proxy dialect նորմալացում)
+- Անվտանգ outbound fetch՝ SSRF guard-ով, մասնավոր URL-ների արգելափակմամբ և կարգավորվող retry-ով
+- Cooldown-ին համապատասխան chat retry-ներ՝ կարգավորվող `requestRetry` և `maxRetryIntervalSec`-ով
+- Կատարման ժամանակ միջավայրի վավերացում Zod-ով՝ գործարկման պահին
+- Համապատասխանության audit v2՝ pagination-ով, մատակարարների CRUD իրադարձություններով և SSRF-ով արգելափակված վավերացման գրանցմամբ
 
-Կատարման հիմնական մոդելը՝
+Գործարկման հիմնական մոդելը՝
 
-- `src/app/api/*`-ում գտնվող Next.js հավելվածի երթուղիներն իրականացնում են ինչպես կառավարման վահանակի API-ները, այնպես էլ համատեղելիության API-ները
-- `src/sse/*` + `open-sse/*`-ում գտնվող ընդհանուր SSE/երթուղավորման միջուկը մշակում է մատակարարների կատարումը, փոխակերպումը, հոսքային փոխանցումը, պահուստային անցումը և օգտագործումը
+- Next.js հավելվածի երթուղիները `src/app/api/*`-ի ներքո իրականացնում են ինչպես վահանակի API-ները, այնպես էլ համատեղելիության API-ները
+- Համօգտագործվող SSE/երթուղավորման միջուկը `src/sse/*` + `open-sse/*`-ում մշակում է մատակարարների կատարումը, թարգմանությունը, streaming-ը, fallback-ը և օգտագործումը
 
 ## Տեղեկատու դիագրամներ
 
@@ -114,43 +112,51 @@ v3.8.0 հարթակի կանոնական, տարբերակների վերահս�
 - Տեղային գործընթացից դուրս գտնվող մատակարարի SLA/կառավարման հարթությունը
 - Արտաքին CLI երկուական ֆայլերը (Claude CLI, Codex CLI և այլն)
 
-## Dashboard-ի միջերեսը (ընթացիկ)
+## Վահանակի միջերեսը (ընթացիկ)
 
 `src/app/(dashboard)/dashboard/`-ի հիմնական էջերը՝
 
-- `/dashboard` — արագ մեկնարկ և մատակարարների ընդհանուր նկարագիր
-- `/dashboard/endpoint` — endpoint proxy-ի, MCP-ի, A2A-ի և API endpoint-ի ներդիրներ
-- `/dashboard/providers` — մատակարարների միացումներ և հավատարմագրեր
-- `/dashboard/combos` — combo ռազմավարություններ, ձևանմուշներ, քայլերի վրա հիմնված կառուցիչ, մոդելների երթուղավորման կանոններ և ձեռքով պահպանվող հերթականություն
-- `/dashboard/auto-combo` — Auto Combo Engine՝ գնահատման կշիռներ, ռեժիմների փաթեթներ, վիրտուալ գործարանի նախակարգավորումներ և հեռաչափություն
+- `/dashboard` — արագ մեկնարկ + մատակարարների ակնարկ
+- `/dashboard/endpoint` — վերջնակետի պրոքսի + MCP + A2A + API վերջնակետերի ներդիրներ
+- `/dashboard/providers` — մատակարարների կապեր և նույնականացման տվյալներ
+- `/dashboard/combos` — համակցման ռազմավարություններ, ձևանմուշներ, քայլերի վրա հիմնված կառուցիչ, մոդելների երթուղավորման կանոններ, ձեռքով պահպանվող դասավորություն
+- `/dashboard/auto-combo` — Auto Combo Engine՝ գնահատման կշիռներ, ռեժիմների փաթեթներ, վիրտուալ գործարանի նախակարգավորումներ, հեռաչափություն
 - `/dashboard/costs` — ծախսերի համախմբում և գնագոյացման տեսանելիություն
-- `/dashboard/analytics` — օգտագործման վերլուծություն, գնահատումներ և combo թիրախների վիճակ
-- `/dashboard/limits` — քվոտաների և հաճախականության կառավարում
-- `/dashboard/cli-tools` — CLI-ի մեկնարկային կարգավորում, գործարկման միջավայրի հայտնաբերում և կազմաձևման ստեղծում
-- `/dashboard/agents` — հայտնաբերված ACP գործակալներ և հատուկ գործակալների գրանցում
-- `/dashboard/cloud-agents` — cloud-ում տեղակայված գործակալների առաջադրանքներ (Codex Cloud, Devin, Jules) և առաջադրանքների կենսացիկլ
-- `/dashboard/skills` — A2A հմտությունների գրանցամատյան, sandbox-ում կատարում և ներկառուցված հմտությունների կատալոգ
-- `/dashboard/memory` — խոսակցական մշտական հիշողության դիտարկում և առբերում
-- `/dashboard/webhooks` — ելքային webhook բաժանորդագրություններ, գաղտնիքների ռոտացիա և կրկնափորձերի վիճակագրություն
-- `/dashboard/batch` — փաթեթային առաջադրանքների ուղարկում և առաջընթաց
-- `/dashboard/cache` — read-through և reasoning cache-ի վիճակագրություն ու արտամղման կառավարում
-- `/dashboard/playground` — ինտերակտիվ զրույցի փորձադաշտ՝ կազմաձևված ցանկացած combo-ի կամ մոդելի հետ
-- `/dashboard/changelog` — հավելվածի ներսում փոփոխությունների մատյանի դիտարկիչ (արտապատկերում է `CHANGELOG.md`-ը)
-- `/dashboard/system` — գործարկման միջավայրի ախտորոշում, տարբերակի տեղեկություններ և միջավայրի վավերացման միջերես
-- `/dashboard/onboarding` — նոր տեղադրումների առաջին գործարկման կարգավորման օգնական
-- `/dashboard/media` — պատկերների, տեսանյութերի և երաժշտության փորձադաշտ
+- `/dashboard/analytics` — օգտագործման վերլուծություն, գնահատումներ, համակցման թիրախների վիճակ
+- `/dashboard/limits` — քվոտաների/հաճախականության կառավարում
+- `/dashboard/cli-tools` — CLI-ի սկզբնական կարգավորում, կատարման միջավայրի հայտնաբերում, կազմաձևի ստեղծում
+- `/dashboard/agents` — հայտնաբերված ACP գործակալներ + հատուկ գործակալների գրանցում
+- `/dashboard/cloud-agents` — ամպում հոսթավորված գործակալների առաջադրանքներ (Codex Cloud, Devin, Jules) և առաջադրանքների կենսացիկլ
+- `/dashboard/skills` — A2A հմտությունների ռեեստր, մեկուսացված միջավայրում կատարում, ներկառուցված հմտությունների կատալոգ
+- `/dashboard/memory` — պահպանվող խոսակցական հիշողության զննում և առբերում
+- `/dashboard/webhooks` — ելքային webhook բաժանորդագրություններ, գաղտնիքների ռոտացիա, կրկնափորձերի վիճակագրություն
+- `/dashboard/batch` — փաթեթային առաջադրանքների ուղարկում և ընթացք
+- `/dashboard/cache` — միջանցիկ ընթերցման և տրամաբանական հիմնավորման քեշի վիճակագրություն, հեռացման կառավարում
+- `/dashboard/playground` — ինտերակտիվ զրույցի փորձադաշտ՝ կազմաձևված ցանկացած համակցությամբ/մոդելով
+- `/dashboard/changelog` — հավելվածի ներսում փոփոխությունների մատյանի դիտիչ (արտապատկերում է `CHANGELOG.md`-ը)
+- `/dashboard/system` — կատարման միջավայրի ախտորոշում, տարբերակի տեղեկություններ, միջավայրի վավերացման միջերես
+- `/dashboard/onboarding` — առաջին գործարկման կարգավորման օգնական՝ նոր տեղադրումների համար
+- `/dashboard/media` — պատկերների/տեսանյութերի/երաժշտության փորձադաշտ
 - `/dashboard/search-tools` — որոնման մատակարարների փորձարկում և պատմություն
-- `/dashboard/health` — անխափան աշխատանքի ժամանակ, շղթայի անջատիչներ, հաճախականության սահմանաչափեր և քվոտաներով վերահսկվող աշխատաշրջաններ
-- `/dashboard/logs` — հարցումների, proxy-ի, աուդիտի և console-ի մատյաններ
-- `/dashboard/settings` — համակարգի կարգավորումների ներդիրներ (ընդհանուր, երթուղավորում, combo-ի լռելյայն արժեքներ և այլն)
-- `/dashboard/context/caveman` — Caveman սեղմման կանոններ, լեզվական փաթեթներ, նախադիտում և ելքային ռեժիմ
-- `/dashboard/context/rtk` — RTK հրամանների ելքի զտիչներ, նախադիտում և գործարկման անվտանգության կարգավորումներ
-- `/dashboard/context/combos` — երթուղավորման combo-ներին վերագրված անվանակոչված սեղմման շղթաներ
-- `/dashboard/translator` — փոխակերպչի դիտարկում և հարցման ձևաչափի փոխակերպման նախադիտում
-- `/dashboard/audit` — համապատասխանության աուդիտի մատյանների դիտարկիչ՝ էջավորմամբ և կառուցվածքային մետատվյալներով
-- `/dashboard/usage` — յուրաքանչյուր հարցման օգտագործման տվյալների դիտարկիչ՝ կապված `usage_history`-ի հետ
-- `/dashboard/compression` — սեղմման վերլուծություն, վիճակագրություն և մշակման շղթաների վերագրում
+- `/dashboard/health` — անխափան աշխատանքի տևողություն, շղթայի անջատիչներ, հաճախականության սահմանաչափեր, քվոտայով վերահսկվող աշխատաշրջաններ
+- `/dashboard/logs` — հարցումների/պրոքսիի/աուդիտի/վահանակի մատյաններ
+- `/dashboard/settings` — համակարգի կարգավորումների ներդիրներ (ընդհանուր, երթուղավորում, համակցությունների լռելյայն արժեքներ և այլն)
+- `/dashboard/context/caveman` — Caveman-ի սեղմման կանոններ, լեզվային փաթեթներ, նախադիտում և ելքային ռեժիմ
+- `/dashboard/context/rtk` — RTK հրամանների ելքի զտիչներ, նախադիտում և կատարման միջավայրի անվտանգության կարգավորումներ
+- `/dashboard/context/combos` — անվանակոչված սեղմման հոսքագծեր՝ նշանակված երթուղավորման համակցություններին
+- `/dashboard/translator` — թարգմանչի զննում և հարցման ձևաչափի փոխակերպման նախադիտում
+- `/dashboard/audit` — համապատասխանության աուդիտի մատյանների դիտարկիչ՝ էջավորման և կառուցվածքային մետատվյալների աջակցությամբ
+- `/dashboard/usage` — յուրաքանչյուր հարցման օգտագործման դիտարկիչ՝ կապված `usage_history`-ի հետ
+- `/dashboard/compression` — սեղմման վերլուծություն, վիճակագրություն և հոսքագծերի նշանակում
 - `/dashboard/api-manager` — API բանալիների կենսացիկլ և մոդելների թույլտվություններ
+
+UI շերտ. յուրաքանչյուր էջ արտապատկերվում է մեկ ընդհանուր թաղանթի ներսում՝ `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (հավաքածուի
+`SidebarProvider`/`SidebarInset`, OmniRoute-ի `Sidebar.tsx` և `Header.tsx`): Էջերն իրենց
+կառուցողական տարրերը ներմուծում են `@/shared/components`-ից (նախագծում ներառված Keak CI UI Kit-ի
+`packages/ui-kit` ադապտերներ) կամ հավաքածուի բաղադրիչների ենթուղիներից (`@omniroute/ui-kit/table`, `…/page-header`), իսկ
+պատկերակները՝ `<Icon>`-ի միջոցով (`ICON_MAP` → Lucide): Թեման (`system`՝ լռելյայն, բաց/մուգ) և նշանները տրամադրվում են
+հավաքածուից՝ `src/app/globals.css`-ի կամրջի միջոցով: Մանրամասները՝ `docs/architecture/DESIGN_SYSTEM.md`:
 
 ## Համակարգի բարձր մակարդակի համատեքստ
 
@@ -258,72 +264,72 @@ flowchart LR
 - Կազմաձևման փաթեթ՝ `src/app/api/sync/bundle` (GET՝ կարգավորումների/մատակարարների/համակցությունների/բանալիների ETag-ով տարբերակավորված ակնթարթային պատկեր)
 - WebSocket՝ `src/app/api/v1/ws/route.ts` — Upgrade մշակիչ OpenAI-ի հետ համատեղելի WS հաճախորդների համար
 
-## 2) SSE + թարգմանության միջուկ
+## 2) SSE + Թարգմանական Core
 
-Հիմնական հոսքի մոդուլներ՝
+Հիմնական հոսքի մոդուլներ.
 
-- Մուտքի կետ՝ `src/sse/handlers/chat.ts`
-- Հիմնական համակարգում՝ `open-sse/handlers/chatCore.ts`
+- Մուտք՝ `src/sse/handlers/chat.ts`
+- Հիմնական նվագախումբ՝ `open-sse/handlers/chatCore.ts`
 - Մատակարարի կատարման ադապտերներ՝ `open-sse/executors/*`
-- Ձևաչափի հայտնաբերում/մատակարարի կազմաձևում՝ `open-sse/services/provider.ts`
-- Մոդելի վերլուծություն/որոշում՝ `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Հաշվի պահուստային անցման տրամաբանություն՝ `open-sse/services/accountFallback.ts`
-- Թարգմանությունների գրանցամատյան՝ `open-sse/translator/index.ts`
+- Ձևաչափեք detection/provider կազմաձևը՝ `open-sse/services/provider.ts`
+- Մոդել parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Հաշվի հետադարձ տրամաբանություն՝ `open-sse/services/accountFallback.ts`
+- Թարգմանչական մատյան՝ `open-sse/translator/index.ts`
 - Հոսքի փոխակերպումներ՝ `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Օգտագործման տվյալների դուրսբերում/նորմալացում՝ `open-sse/utils/usageTracking.ts`
-- Think թեգերի վերլուծիչ՝ `open-sse/utils/thinkTagParser.ts`
-- Ներդրման մշակիչ՝ `open-sse/handlers/embeddings.ts`
-- Ներդրման մատակարարների գրանցամատյան՝ `open-sse/config/embeddingRegistry.ts`
-- Պատկերների գեներացման մշակիչ՝ `open-sse/handlers/imageGeneration.ts`
-- Պատկերների մատակարարների գրանցամատյան՝ `open-sse/config/imageRegistry.ts`
-- Պատասխանի մաքրում՝ `open-sse/handlers/responseSanitizer.ts`
-- Դերերի նորմալացում՝ `open-sse/services/roleNormalizer.ts`
+- Օգտագործումը extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Մտածեք թեգերի վերլուծիչը՝ `open-sse/utils/thinkTagParser.ts`
+- Ներդրման կարգավորիչ՝ `open-sse/handlers/embeddings.ts`
+- Ներկառուցված մատակարարի ռեեստրը՝ `open-sse/config/embeddingRegistry.ts`
+- Պատկերի ստեղծման կարգավորիչ՝ `open-sse/handlers/imageGeneration.ts`
+- Պատկերների մատակարարի ռեեստր՝ `open-sse/config/imageRegistry.ts`
+- Արձագանքման սանիտարականացում՝ `open-sse/handlers/responseSanitizer.ts`
+- Դերի նորմալացում՝ `open-sse/services/roleNormalizer.ts`
 
-Ծառայություններ (բիզնես տրամաբանություն)՝
+Ծառայություններ (բիզնեսի տրամաբանություն).
 
-- Հաշվի ընտրություն/գնահատում՝ `open-sse/services/accountSelector.ts`
-- Համատեքստի կենսացիկլի կառավարում՝ `open-sse/services/contextManager.ts`
-- IP զտիչի կիրառում՝ `open-sse/services/ipFilter.ts`
-- Սեսիաների հետագծում՝ `open-sse/services/sessionManager.ts`
-- Հարցումների կրկնօրինակների վերացում՝ `open-sse/services/signatureCache.ts`
-- Համակարգային հուշման ներարկում՝ `open-sse/services/systemPrompt.ts`
-- Մտածողության բյուջեի կառավարում՝ `open-sse/services/thinkingBudget.ts`
-- Մոդելների ուղղորդում wildcard-ով՝ `open-sse/services/wildcardRouter.ts`
-- Հաճախականության սահմանաչափի կառավարում՝ `open-sse/services/rateLimitManager.ts`
-- Շղթայի անջատիչ՝ `src/shared/utils/circuitBreaker.ts`
-- Համատեքստի փոխանցում՝ `open-sse/services/contextHandoff.ts` — փոխանցման ամփոփագրի գեներացում և ներարկում՝ համատեքստի վերահաղորդման ռազմավարության համար
-- Սեղմում՝ `open-sse/services/compression/*` — կանխարգելիչ սեղմում՝ մատակարարի թարգմանությունից առաջ.
-  ներառում է Caveman կանոններ, RTK զտիչներ, շերտավորված խողովակաշարեր, սեղմման համակցություններ, վիճակագրություն և վավերացում
-- Codex քվոտայի ստացող՝ `open-sse/services/codexQuotaFetcher.ts` — ստանում է Codex-ի քվոտան՝ համատեքստի վերահաղորդման փոխանցման որոշումների համար
-- Սառեցման ժամանակահատվածը հաշվի առնող կրկնափորձ՝ `src/sse/services/cooldownAwareRetry.ts` — յուրաքանչյուր մոդելի համար սառեցման ժամանակահատվածով կրկնափորձեր՝ կազմաձևվող `requestRetry` / `maxRetryIntervalSec` պարամետրերով
-- Անվտանգ ելքային հարցում՝ `src/shared/network/safeOutboundFetch.ts` — պաշտպանված մատակարարի/մոդելի հարցում՝ SSRF պաշտպանությամբ, մասնավոր URL-ների արգելափակմամբ, կրկնափորձով և ժամանակի սահմանափակմամբ
-- Ելքային URL-ի պաշտպանիչ՝ `src/shared/network/outboundUrlGuard.ts` — վավերացնում է մատակարարների URL-ները մասնավոր/localhost CIDR տիրույթների նկատմամբ
-- Մատակարարի հարցումների լռելյայն արժեքներ՝ `open-sse/services/providerRequestDefaults.ts` — մատակարարի մակարդակի `maxTokens`, `temperature`, `thinkingBudgetTokens` լռելյայն արժեքներ
-- GLM մատակարարի հաստատուններ՝ `open-sse/config/glmProvider.ts` — ընդհանուր GLM մոդելներ, քվոտայի URL-ներ, GLMT-ի ժամանակի սահմանափակում/լռելյայն արժեքներ
-- Antigravity վերին հոսք՝ `open-sse/config/antigravityUpstream.ts` — բազային URL-ի և հայտնաբերման ուղու հաստատուններ
-- Codex հաճախորդի հաստատուններ՝ `open-sse/config/codexClient.ts` — տարբերակավորված user-agent և client-version արժեքներ
-- Մոդելների այլանունների սկզբնական հավաքածու՝ `src/lib/modelAliasSeed.ts` — մեկնարկի պահին նախնականացնում է 30+ միջպրոքսի դիալեկտային այլանուններ
+- Հաշիվ selection/scoring: `open-sse/services/accountSelector.ts`
+- Համատեքստի կյանքի ցիկլի կառավարում. `open-sse/services/contextManager.ts`
+- IP ֆիլտրի ամրացում՝ `open-sse/services/ipFilter.ts`
+- Նիստի հետևում՝ `open-sse/services/sessionManager.ts`
+- Պահանջել կրկնօրինակում՝ `open-sse/services/signatureCache.ts`
+- Համակարգի արագ ներարկում՝ `open-sse/services/systemPrompt.ts`
+- Մտածող բյուջեի կառավարում. `open-sse/services/thinkingBudget.ts`
+- Wildcard մոդելի երթուղում. `open-sse/services/wildcardRouter.ts`
+- Գնահատման սահմանաչափի կառավարում՝ `open-sse/services/rateLimitManager.ts`
+- Անջատիչ՝ `src/shared/utils/circuitBreaker.ts`
+- Համատեքստային փոխանցում. `open-sse/services/contextHandoff.ts` — փոխանցման ամփոփ ստեղծման և ներարկում համատեքստային-ռելեի ռազմավարության համար
+- Սեղմում. `open-sse/services/compression/*` — ակտիվ սեղմում նախքան մատակարարի թարգմանությունը; ներառում է Caveman կանոնները, RTK ֆիլտրերը, կուտակված խողովակաշարերը, սեղմման կոմպոզիցիաները, վիճակագրությունը և վավերացումը
+- Codex Codex — `open-sse/services/codexQuotaFetcher.ts`
+- Cooldown-aware կրկնակի փորձ. `src/sse/services/cooldownAwareRetry.ts` — յուրաքանչյուր մոդելի համար սառեցման փորձեր՝ կարգավորելի `requestRetry` / `maxRetryIntervalSec` ով
+- Անվտանգ ելքային բեռնում. `src/shared/network/safeOutboundFetch.ts` — պահպանված provider/model բեռնում SSRF պաշտպանիչով, մասնավոր URL-ի արգելափակում, նորից փորձ և ժամանակի վերջ
+- Արտագնա URL պահակ. `src/shared/network/outboundUrlGuard.ts` — հյուրընկալողը ստուգում է մատակարար URLs ին; `src/shared/network/outboundUrlGuardPolicy.ts` ընտրում է ռեժիմը `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` ից, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` և դրանց վահանակը միացնում է (տես `docs/reference/ENVIRONMENT.md`)
+- Մատակարարի հարցումը կանխադրված է. `open-sse/services/providerRequestDefaults.ts` — մատակարարի մակարդակի `maxTokens`, `temperature`, `thinkingBudgetTokens` լռելյայն
+- GLM մատակարարի հաստատուններ. `open-sse/config/glmProvider.ts` — համօգտագործվող GLM մոդելներ, քվոտա URLs, GLMT timeout/defaults
+- Antigravity հոսանքին հակառակ՝ `open-sse/config/antigravityUpstream.ts` — հիմք URL և հայտնաբերման ուղու հաստատուններ
+- Codex հաճախորդի հաստատուններ. `open-sse/config/codexClient.ts` — տարբերակված օգտագործող-գործակալ և հաճախորդ-տարբերակի արժեքներ
+- `src/lib/modelAliasSeed.ts` — seed +
 
-Դոմենային շերտի մոդուլներ՝
+Դոմենի շերտի մոդուլներ.
 
-- Ծախսերի կանոններ/բյուջեներ՝ `src/domain/costRules.ts`
-- Պահուստային անցման քաղաքականություն՝ `src/domain/fallbackPolicy.ts`
-- Համակցությունների որոշիչ՝ `src/domain/comboResolver.ts`
-- Արգելափակման քաղաքականություն՝ `src/domain/lockoutPolicy.ts`
-- Քաղաքականությունների շարժիչ՝ `src/domain/policyEngine.ts` — կենտրոնացված արգելափակում → բյուջե → պահուստային անցում գնահատում
+- Արժեք rules/budgets: `src/domain/costRules.ts`
+- Հետադարձ քաղաքականություն. `src/domain/fallbackPolicy.ts`
+- Պահպանված համակցված բանաձեւի պայմանագիր՝ `src/domain/comboResolver.ts`; կենդանի երթուղին օգտագործում է `open-sse/services/combo.ts`
+- Կողպեքի քաղաքականություն՝ `src/domain/lockoutPolicy.ts`
+- Պահպանված քաղաքականության-գնահատման պայմանագիր՝ `src/domain/policyEngine.ts`; հարցումի ուղին պարտադրում է API-բանալինների քաղաքականությունը `src/shared/utils/apiKeyPolicy.ts` միջոցով և լուծված թիրախի թույլտվությունը `src/sse/handlers/chat/resolvedModelPolicy.ts` միջոցով
 - Սխալների կոդերի կատալոգ՝ `src/shared/constants/errorCodes.ts`
-- Հարցման ID՝ `src/shared/utils/requestId.ts`
-- Հարցման ժամանակի սահմանափակում՝ `src/shared/utils/fetchTimeout.ts`
-- Հարցումների հեռաչափություն՝ `src/shared/utils/requestTelemetry.ts`
-- Համապատասխանություն/աուդիտ՝ `src/lib/compliance/index.ts`
-- Գնահատումների գործարկիչ՝ `src/lib/evals/evalRunner.ts`
-- Դոմենային վիճակի պահպանում՝ `src/lib/db/domainState.ts` — SQLite CRUD՝ պահուստային շղթաների, բյուջեների, ծախսերի պատմության, արգելափակման վիճակի և շղթայի անջատիչների համար
+- Հարցում ID: `src/shared/utils/requestId.ts`
+- Վերբեռնման ժամանակի ավարտը՝ `src/shared/utils/fetchTimeout.ts`
+- Պահանջել հեռաչափություն՝ `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval վազորդ՝ `src/lib/evals/evalRunner.ts`
+- Դոմենի վիճակի կայունություն. `src/lib/db/domainState.ts` — SQLite CRUD հետադարձ շղթաների, բյուջեների, ծախսերի պատմություն, արգելափակման վիճակ, անջատիչներ
 
-OAuth մատակարարների մոդուլներ (22 առանձին ֆայլ `src/lib/oauth/providers/`-ում)՝
+OAuth մատակարարի մոդուլներ (27 առանձին ֆայլեր `src/lib/oauth/providers/` ի տակ).
 
-- Գրանցամատյանի ինդեքս՝ `src/lib/oauth/providers/index.ts`
-- Առանձին մատակարարներ՝ `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Բարակ փաթեթավորիչ՝ `src/lib/oauth/providers.ts` — վերաարտահանում է առանձին մոդուլներից
+- Ռեեստրի ինդեքս՝ `src/lib/oauth/providers/index.ts`
+- Անհատական մատակարարներ՝ `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
+- Համօգտագործվող օգնականներ՝ `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl սարքի հոսք), `museCodeDeviceResponse.ts`
+- Բարակ փաթաթան. `src/lib/oauth/providers.ts` — վերաարտահանվում է առանձին մոդուլներից
 
 ## 5) Ներդրված ծառայություններ (v3.8.4)
 
@@ -349,156 +355,126 @@ OmniRoute-ը կարող է տեղադրել, վերահսկել և հարցու�
 
 ## Հիմնական ենթահամակարգեր (v3.8.0)
 
-### A. Auto Combo շարժիչ
+### A. Auto Combo Engine
 
-Auto Combo-ն հարցման պահին դինամիկորեն գնահատում և ընտրում է ուղղորդման թիրախները՝
-ստատիկ combo սահմանման վրա հիմնվելու փոխարեն։ Այն ապահովում է `auto/*` մոդելային նախածանցների ընտանիքի աշխատանքը։
+Auto Combo-ն դինամիկ գնահատում և ընտրում է երթուղային թիրախները ըստ պահանջի ժամանակի, այլ ոչ թե հենվելու ստատիկ համակցված սահմանման վրա: Այն ապահովում է `auto/*` մոդելի նախածանցային ընտանիքը:
 
-- Շարժիչի մուտքակետ՝ `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Լուծիչ՝ `src/domain/comboResolver.ts` (`auto/` նախածանցի ավտոմատ հայտնաբերում)
-- Կառավարման վահանակ՝ `/dashboard/auto-combo`
+- Շարժիչի մուտքը՝ `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Կենդանի համակցված մուտք՝ `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), որը կոչվում է `src/sse/handlers/chat.ts` կողմից
+- Վահանակ՝ `/dashboard/auto-combo`
 - Հեռաչափություն՝ `auto_combo_decisions` SQLite աղյուսակ
 
-Հիմնական հնարավորությունները՝
+Հիմնական հնարավորություններ.
 
-- **Ուղղորդման 19 ռազմավարություն** (առաջնահերթություն, կշռված, նախ լցվող, շրջանաձև հերթափոխ, P2C, պատահական,
-  ամենաքիչ օգտագործված, ծախսով օպտիմալացված, վերակայումը հաշվի առնող, վերակայման պատուհան, պահուստային հզորություն, խիստ պատահական,
-  **auto**, lkgp, համատեքստով օպտիմալացված, համատեքստի փոխանցում, **fusion**, ինչպես նաև պահուստային ուղի) —
-  auto-ն v3.8.0-ի գլխավոր նորույթն է, իսկ `fusion`-ը (պանելային զուգահեռ հարցումներ + դատավորի սինթեզ,
-  `open-sse/services/fusion.ts`) նոր է v3.8.36-ում։
-- **16 գործոնով գնահատում**՝ քվոտա, առողջական վիճակ, հակադարձ արժեք, հակադարձ ուշացում, առաջադրանքին համապատասխանություն և
-  ևս տասը։ Գործոնների և դրանց լռելյայն կշիռների կանոնական աղյուսակը գտնվում է
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md)-ում․ այն այստեղ կրկնելը
-  կստեղծեր հնանալու երկրորդ տեղ։
-- **Վիրտուալ գործարանը** նյութականացնում է ժամանակավոր combo-ներ, երբ համապատասխան անվանակոչված combo
-  գոյություն չունի՝ թեկնածուները վերցնելով առողջ և ակտիվ մատակարարների միացումներից։
-- **Auto նախածանցներ**՝ `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — յուրաքանչյուրն ապահովվում է ճշգրտված կշիռների պրոֆիլով։
-- **6 ռեժիմային փաթեթ**՝ `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` և `chaos-mode` — կշիռների նախապես սահմանված կարգավորումներ, որոնք կարելի է կանչել
-  կառավարման վահանակից։ (Չշփոթել վերոնշյալ `auto/*` նախածանցների հետ, որոնք
-  հարցման պահին կիրառվող տարբերակներ են։)
+- **22 երթուղային ռազմավարություն** (առաջնահերթություն, կշռված, լրացնել առաջինը, շրջանաձև, P2C, պատահական, ամենաքիչ օգտագործված, ծախսերի օպտիմալացված, վերակայված, վերակայված պատուհան, ժամկետի ավարտ, սկզբնական տարածք, քվոտա կշռված, խիստ պատահական,** ավտո** , lkgp, համատեքստով օպտիմիզացված, քեշի օպտիմիզացված, համատեքստային ռելե,** միաձուլում** , pipeline, jev) — auto-ը վերնագրի լրացումն է v3.8.0-ում; `fusion` (panel fan-out + judge synthesis, `open-sse/services/fusion.ts`) նոր է v3.8.36-ում:
+- **16 գործոնային միավոր** քվոտա, առողջություն, հակադարձ ծախս, հակադարձ ուշացում, առաջադրանքների համապատասխանություն և տասը ևս: Գործոնների կանոնական աղյուսակը և դրանց լռելյայն կշիռները ապրում են [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — ում, վերահաստատելով այն այստեղ, այն երկրորդ տեղը կտար հնանալու համար:
+- **Վիրտուալ գործարան** նյութականացնում է ժամանակավոր կոմբինացիաներ, երբ համապատասխան անվանումով կոմբինացիաներ չկան՝ թեկնածուներ ստանալով առողջ ակտիվ պրովայդերների կապերից:
+- **Ավտոմատ նախածանցներ** `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — յուրաքանչյուրն ապահովված է կարգավորված քաշային պրոֆիլով:
+- **6 ռեժիմի փաթեթներ** `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` և `chaos-mode` — նախադրված քաշի կոնֆիգուրացիաներ, որոնք կարող են կանչվել վահանակից: (Չպետք է շփոթել վերը նշված `auto/*` նախածանցների հետ, որոնք հարցում ժամանակի տարբերակներ են):
 
-Ալգորիթմական ամբողջական մանրամասների համար (գործոնների բանաձևեր, կշիռների ճշգրտում) տե՛ս
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md)։
+Ամբողջական ալգորիթմական մանրամասների համար (գործոնների բանաձևեր, քաշի կարգավորում) տե՛ս [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) :
 
-### B. Ամպային գործակալներ
+### B. Cloud Agents
 
-Cloud Agents-ը երրորդ կողմի հոսթինգով կոդային գործակալների հարթակները (Codex Cloud, Devin,
-Jules) ներառում է տվյալների բազայով ապահովվող առաջադրանքների միասնական կենսացիկլի մեջ։ Առաջադրանքների ստեղծման/զննման
-բոլոր վերջնակետերը պահանջում են կառավարման նույնականացում։
+Cloud Agents-ը փաթաթում է երրորդ կողմի հյուրընկալված կոդ-գործակալների հարթակները (Codex Cloud, Devin, Jules) միատեսակ DB-ով ապահովված առաջադրանքի կյանքի ցիկլի հետևում: Բոլոր առաջադրանքների creation/inspection վերջնակետերը պահանջում են կառավարման նույնականացում:
 
-- Մոդուլի արմատ՝ `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, ինչպես նաև յուրաքանչյուր գործակալի ենթապանակները `agents/`-ի տակ)
-- Յուրաքանչյուր գործակալի իրականացումներ՝ `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Հանրային վերջնակետեր՝ `/api/v1/agents/tasks/*` (ցուցակագրում/ստեղծում/ստացում/չեղարկում)
-- Կառավարման վերջնակետեր՝ `/api/cloud/*` (տրամադրում, կարգավիճակ, փաթեթային մշակում)
-- Կառավարման վահանակ՝ `/dashboard/cloud-agents`
-- Պահոց՝ `cloud_agent_tasks` աղյուսակ
+- Մոդուլի արմատը՝ `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, գումարած յուրաքանչյուր գործակալի ենթագրքեր `agents/` ի տակ)
+- Գործակալի համար իրականացումներ՝ `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Հանրային վերջնակետեր՝ `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Կառավարման վերջնական կետեր՝ `/api/cloud/*` (տրամադրում, կարգավիճակ, խմբաքանակ)
+- Վահանակ՝ `/dashboard/cloud-agents`
+- Պահպանում՝ `cloud_agent_tasks` սեղան
 
-Յուրաքանչյուր գործակալի տրամադրման և OAuth-ի առանձնահատկությունների համար տե՛ս
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md)։
+Մեկ գործակալի տրամադրման և OAuth առանձնահատկությունների համար տե՛ս [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) :
 
-### C. Պաշտպանիչ սահմանափակումներ
+### Գ. Պահակներ
 
-Պաշտպանիչ սահմանափակումների մոդուլը դինամիկ վերալիցքավորվող միջնաշերտ է, որը հարցումներն ու
-պատասխանները ստուգում է PII-ի, հուշման ներարկման և տեսողական անապահով բովանդակության առկայության համար։ Խախտումների դեպքում
-հարցումն անմիջապես ընդհատվում է HTTP **503** կարգավիճակով և կառուցվածքային սխալի կոդով՝ թույլ տալով
-հետագա կանչողներին կրկին փորձել կամ ընտրել այլ ճյուղ։
+Պաշտպանական ռելսերի մոդուլը տաք վերբեռնվող միջնակարգ ծրագրային շերտ է, որը ստուգում է PII ի հարցումներն ու պատասխանները, արագ ներարկումը և անապահով տեսողության բովանդակությունը: Խախտումները կարճ միացնում են հարցումը HTTP ով** 503 թ** գումարած կառուցվածքային սխալի կոդը, որը թույլ է տալիս ներքևում գտնվող զանգահարողներին նորից փորձել կամ ճյուղավորել:
 
-- Մոդուլի արմատ՝ `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Դինամիկ վերալիցքավորում՝ ռեեստրը հետևում է կարգավորման փոփոխություններին և տեղում վերակառուցում շղթան
-- Միացման կետեր՝ զրույցի մշակիչի մուտք, պատկերի գեներացման մշակիչ, պատասխանի մաքրիչ
-- HTTP պայմանագիր՝ խախտումները ներկայացվում են որպես `503`՝ `error.code = "GUARDRAIL_VIOLATION"`
+- Մոդուլի արմատը՝ `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Թեժ վերաբեռնում. ռեեստրի ժամացույցը փոխում է կազմաձևերը և վերակառուցում է շղթան տեղում
+- Լարերի միացման կետեր. զրույցի կարգավորիչի մուտք, պատկերների ստեղծման կարգավորիչ, արձագանքման ախտահանիչ
+- HTTP պայմանագիր. խախտումների մակերեսը որպես `503` `error.code = "GUARDRAIL_VIOLATION"` ով
 
-Կանոնների հավաքածու ստեղծելու և շեմերը ճշգրտելու համար տե՛ս
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md)։
+Կանոնների հավաքածուի հեղինակման և շեմերի կարգավորումների համար տե՛ս [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) :
 
-### D. Դոմենային շերտ
+### Դ. Դոմենի շերտ
 
-`src/domain/` անվանատարածքը կենտրոնացնում է քաղաքականությունների որոշումները, որպեսզի երթուղիների մշակիչները ստիպված չլինեն
-ինքնուրույն հավաքել արգելափակման/բյուջեի/պահուստային տրամաբանությունը։
+`src/domain/` անվանատարածքը պարունակում է տիրույթի ծառայություններ և վերապահված գնահատման պայմանագրեր: Այն յուրաքանչյուր հարցման համար քաղաքականության մուտքի մեկ պարտադիր կետ չէ:
 
-- Քաղաքականությունների շարժիչ՝ `src/domain/policyEngine.ts` — մեկ մուտքակետ
-  նախքան կատարումը գնահատելու համար (արգելափակում → բյուջե → պահուստային հերթականություն)
+Ուղիղ զրույցի ուղին `enforceApiKeyPolicy()` է կանչում `src/shared/utils/apiKeyPolicy.ts` ից; Լուծված մոդելների և համակցված անդամների թույլտվությունն իրականացվում է `src/sse/handlers/chat/resolvedModelPolicy.ts` ում: `src/app/api/v1/chat/completions/route.ts` ում ինքնակառավարվող մուտքը նաև պարտադրում է API-բանալինների քաղաքականությունը նախքան առաքումը: Combo բանաձեւը անցնում է `open-sse/services/combo.ts`:
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` և `src/lib/container.ts` մնում են փորձարկված պայմանագրեր, այլ ոչ թե այդ հարցման ուղու միացումը: Բեռնարկղը գրանցում է քաղաքականության շարժիչը, սակայն ստուգված արտադրության հարցումի ուղին չի լուծում այն: Միայն այդ պայմանագրերի փոփոխությունը չի փոխում ուղիղ զրույցի քաղաքականությունը կամ համակցված երթուղին. դրանք միացնելը կամ հեռացնելը պահանջում է առանձին նախագծային որոշում:
+
+- Պահպանված քաղաքականության շարժիչ. `src/domain/policyEngine.ts` — lockout → բյուջեն → հետադարձ գնահատում
 - Արժեքի կանոններ՝ `src/domain/costRules.ts`
-- Պահուստային քաղաքականություն՝ `src/domain/fallbackPolicy.ts`
-- Արգելափակման քաղաքականություն՝ `src/domain/lockoutPolicy.ts`
-- Պիտակների վրա հիմնված ուղղորդում՝ `src/domain/tagRouter.ts`
-- Combo լուծիչ՝ `src/domain/comboResolver.ts` — combo անունները, auto/\*
-  նախածանցները և ձևանմուշային մոդելային թիրախները վերածում է կատարման կոնկրետ պլանների
-- Միացման/մոդելի կանոնների միավորիչ՝ `src/domain/connectionModelRules.ts`
-- Մոդելների հասանելիության ակնթարթային պատկերներ՝ `src/domain/modelAvailability.ts`
-- Մատակարարների ժամկետանցման հետևում՝ `src/domain/providerExpiration.ts`
-- Քվոտայի քեշ՝ `src/domain/quotaCache.ts`
-- Դեգրադացման վիճակ՝ `src/domain/degradation.ts`
-- Կարգավորման աուդիտ՝ `src/domain/configAudit.ts`
-- OmniRoute պատասխանի մետատվյալների կառուցիչ՝ `src/domain/omnirouteResponseMeta.ts`
-- Գնահատման ենթահամակարգ՝ `src/domain/assessment/` — պարբերական գնահատման առաջադրանքներ
+- Հետադարձ քաղաքականություն. `src/domain/fallbackPolicy.ts`
+- Կողպեքի քաղաքականություն՝ `src/domain/lockoutPolicy.ts`
+- Պիտակների վրա հիմնված երթուղում՝ `src/domain/tagRouter.ts`
+- Վերապահված համակցված լուծիչ. `src/domain/comboResolver.ts` — ինքնուրույն ընտրության պայմանագիր; Live Combo Routing-ն իրականացվում է `open-sse/services/combo.ts` ում
+- Connection/model կանոն հյուսն՝ `src/domain/connectionModelRules.ts`
+- Մոդելի առկայության նկարներ՝ `src/domain/modelAvailability.ts`
+- Մատակարարի ժամկետի հետևում. `src/domain/providerExpiration.ts`
+- Քվոտայի քեշ՝ `src/domain/quotaCache.ts`. Մատակարարները ավելացնում և հեռացնում են քվոտայի պատուհանները (OpenAI հանել է 5-ժամյա Codex պատուհանը որոշ պլանների համար), ուստի մատակարարի ադապտեր կարդալու օգտագործումը վկայում է որպես ամբողջական (`quotasComplete`, տե՛ս `src/lib/usage/usageReading.ts`) հաշվի ամբողջական պատուհանների հավաքածուն է. ավելի վաղ հայտնի, բայց դրանից բացակայող պատուհանն անջատված է, քեշում, rehydrates rehydrates a `quota_snapshots` (rehydrates a rehydrates a): պահպանվել է Codex քվոտայի վիճակը և Claude ի հագեցվածության դույլերում: Մասնակի ապացույցները (պատասխանի վերնագրեր, հնացած պատճեններ) թարմացնում են միայն այն պատուհանները, որոնք կրում են:
+- Դեգրադացիայի վիճակ՝ `src/domain/degradation.ts`
+- Կազմաձևման աուդիտ՝ `src/domain/configAudit.ts`
+- OmniRoute պատասխանի մետատվյալների ստեղծող՝ `src/domain/omnirouteResponseMeta.ts`
+- Գնահատման ենթահամակարգ՝ `src/domain/assessment/` — պարբերական գնահատման աշխատանքներ
 
-### E. Լիազորման խողովակաշար
+### Ե. Թույլտվության խողովակաշար
 
-Թույլտվությունների մշակման շղթան դասակարգում է յուրաքանչյուր մուտքային հարցում և, նախքան այն փոխանցելը, կիրառում է համապատասխան քաղաքականությունների շղթան։
+Թույլտվության խողովակաշարը դասակարգում է յուրաքանչյուր մուտքային հարցում և կիրառում է համապատասխան քաղաքականության շղթան մինչև առաքումը:
 
-- Մշակման շղթայի մուտքային կետ՝ `src/server/authz/pipeline.ts`
-- Հարցումների դասակարգիչ՝ `src/server/authz/classify.ts` — տարբերակում է հանրային համատեղելիության երթուղիները կառավարման երթուղիներից
-- Հանրային երթուղիների ցանկ՝ `src/shared/constants/publicApiRoutes.ts`
-- Քաղաքականություններ՝ `src/server/authz/policies/` — համադրվող պրեդիկատներ
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` և այլն)
-- Վերնագրերի օգտակար գործիքներ՝ `src/server/authz/headers.ts`
-- Ստուգման օժանդակ գործառույթ՝ `src/server/authz/assertAuth.ts`
+- Խողովակաշարի մուտքը՝ `src/server/authz/pipeline.ts`
+- Հարցման դասակարգիչ. `src/server/authz/classify.ts` — տարբերում է հանրային համատեղելիության երթուղիները կառավարման երթուղիներից
+- Հանրային երթուղու գույքագրում՝ `src/shared/constants/publicApiRoutes.ts`
+- Քաղաքականություններ. `src/server/authz/policies/` — բաղադրելի պրեդիկատներ (`requireApiKey`, `requireManagement`, `requireFreshAuth` և այլն)
+- Վերնագրի կոմունալ ծառայություններ՝ `src/server/authz/headers.ts`
+- Պնդման օգնական՝ `src/server/authz/assertAuth.ts`
 - Հարցման համատեքստ՝ `src/server/authz/context.ts`
 
-Հանրային և կառավարման երթուղիների միջև խիստ սահման կա․ գործակալի/սպասման ժամանակահատվածի API-ները և մատակարարների փոփոխությունները պահանջում են կառավարման նույնականացում (դրա բացակայության դեպքում՝ HTTP 401)։
+Հանրային ընդդեմ կառավարման երթուղիները դժվար սահման են. agent/cooldown APIs և մատակարարի մուտացիաները պահանջում են կառավարման վավերացում (HTTP 401, եթե բացակայում է):
 
-Երթուղիների դասակարգման ամբողջական կանոնների համար տե՛ս
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md)։
+Երթուղիների դասակարգման ամբողջական կանոնների համար տե՛ս [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) :
 
-### F. Աշխատանքային հոսքի FSM և առաջադրանքները հաշվի առնող երթուղիչ
+### F. Workflow FSM և Task-Aware Router
 
-Վերջավոր վիճակների մեքենայով կառավարվող երթուղիչ, որը գործում է համակցությունների ընտրության շերտից վերև և ուղղորդում է թրաֆիքը՝ ըստ հայտնաբերված աշխատանքային հոսքի փուլի (պլանավորում, կատարում, վերանայում) և ֆոնային առաջադրանքների հետ համապատասխանության։
+Վերջավոր վիճակով մեքենայով կառավարվող երթուղիչ, որը շերտավորված է համակցված ընտրության վերևում՝ ուղղորդելու երթևեկությունը՝ հիմնված հայտնաբերված աշխատանքային հոսքի փուլի (պլանավորում, կատարում, վերանայում) և ֆոնային առաջադրանքների հարաբերակցության վրա:
 
-- Աշխատանքային հոսքի FSM՝ `open-sse/services/workflowFSM.ts`
-- Առաջադրանքները հաշվի առնող երթուղիչ՝ `open-sse/services/taskAwareRouter.ts`
-- Ֆոնային առաջադրանքների հայտնաբերիչ՝ `open-sse/services/backgroundTaskDetector.ts`
-- Մտադրության դասակարգիչ՝ `open-sse/services/intentClassifier.ts`
+- Աշխատանքային հոսք FSM: `open-sse/services/workflowFSM.ts`
+- Առաջադրանքների մասին տեղյակ երթուղիչ՝ `open-sse/services/taskAwareRouter.ts`
+- Ֆոնային առաջադրանքի դետեկտոր՝ `open-sse/services/backgroundTaskDetector.ts`
+- Մտադրությունների դասակարգիչ՝ `open-sse/services/intentClassifier.ts`
 
-FSM-ի անցումները փոխանցվում են Auto Combo-ի գնահատման համակարգին՝ նախապատվություն տալով ավելի մատչելի մոդելներին ֆոնային/ավտոմատացման առաջադրանքների համար և ավելի հզոր մոդելներին՝ ինտերակտիվ պլանավորման/վերանայման քայլերի համար։
+FSM անցումները սնվում են Auto Combo-ի միավորների մեջ՝ կողմնակալություն դեպի background/automation առաջադրանքների համար ավելի էժան մոդելներ և ինտերակտիվ planning/review պտույտների համար ավելի ուժեղ մոդելներ:
 
-### G. Մատակարարներին հատուկ դիմակայունություն
+### G. Մատակարարին հատուկ ճկունություն
 
-Մի քանի մատակարարներ տրամադրում են դիմակայունության և քողարկման հատուկ մոդուլներ, որոնք գործում են սխեմայի խափանման գլոբալ անջատիչի, կապի սպասման ժամանակահատվածի և մոդելի արգելափակման շերտերի հիման վրա․
+Մի քանի պրովայդերներ առաքում են հատուկ ճկունության և գաղտագողի մոդուլներ, որոնք վերականգնվում են գլոբալ անջատիչի / կապի սառեցման / մոդելի արգելափակման շերտերի վրա.
 
-- Antigravity 429 շարժիչ՝ `open-sse/services/antigravity429Engine.ts` (փոխում է
-  ինքնությունը, մաքրում է պատասխանի վերնագրերը, կառավարում է կրեդիտների/տարբերակների հետագծումը
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts` ֆայլերի միջոցով)
+- Antigravity 429 շարժիչ՝ `open-sse/services/antigravity429Engine.ts` (պտտում է ինքնությունը, մաքրում է պատասխանների վերնագրերը, վարում է credits/version հետագծումը `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts` միջոցով)
+- Antigravity 429 պահակ. `open-sse/services/antigravity429Guard.ts` (յուրաքանչյուր հյուրընկալող 429-ների յուրաքանչյուր հարցման բյուջեն, `ANTIGRAVITY_MAX_429_ATTEMPTS`, մերժված մարմնի նույնական վերուղարկին պատասխանվում է տեղում, `src/sse/handlers/chat.ts` չի վերագործարկում նման հարցումը սառեցման տեղյակ կրկնակի փորձի միջոցով)
 - ModelScope քվոտայի քաղաքականություն՝ `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (Համատեղելիության ալիքի ձեռքսեղմում)՝ `open-sse/services/claudeCodeCCH.ts`,
-  ինչպես նաև `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Claude Code մատնահետքի ձևավորում՝ `open-sse/services/claudeCodeFingerprint.ts`
-- Claude Code քողարկում՝ `open-sse/services/claudeCodeObfuscation.ts`
+- Claude Code CCH (Համատեղելիության ալիքի ձեռքսեղմում)՝ `open-sse/services/claudeCodeCCH.ts`, գումարած `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude կոդի մատնահետքի ձևավորում՝ `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Կոդի խաբեություն՝ `open-sse/services/claudeCodeObfuscation.ts`
 
-Քողարկման ամբողջական ուղեցույցի և շահագործման ցուցումների համար տե՛ս
-`docs/security/STEALTH_GUIDE.md` (git-ում է, չի կազմարկվում `/docs`-ի մեջ)։
+Ամբողջական գաղտագողի և գործառնական ուղեցույցի համար տե՛ս `docs/security/STEALTH_GUIDE.md` (git; `/docs` ով կազմված չէ):
 
-### H. Webhook-ներ, դատողությունների քեշ, ընթերցման քեշ
+### H. Webhooks, Reasoning Cache, Read Cache
 
-- **Webhook-ներ** — ելքային փոխանցում մատակարարի/հաշվի/առաջադրանքի իրադարձությունների համար։
-  - Փոխանցիչ՝ `src/lib/webhookDispatcher.ts`
-  - Պահոց՝ `webhooks` SQLite աղյուսակ (`src/lib/db/webhooks.ts`-ի միջոցով)
-  - Կառավարման վահանակ՝ `/dashboard/webhooks` (բաժանորդագրություններ, գաղտնիքներ, կրկնափորձերի պատմություն)
-  - Իրադարձությունների դասակարգման և կրկնափորձերի իմաստաբանության համար տե՛ս [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md)։
-- **Դատողությունների քեշ** — վերարտադրվող դատողությունների բլոկներ մտածողության թոքեններ արտածող մատակարարների համար (Claude, GLMT և այլն), որպեսզի հաջորդական քայլերը կարողանան բաց թողնել կրկնակի դատողությունը։
-  - ՏԲ շերտ՝ `src/lib/db/reasoningCache.ts`
-  - Ծառայության շերտ՝ `open-sse/services/reasoningCache.ts`
-  - Վերարտադրման իմաստաբանության համար տե՛ս [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md)։
-- **Ընթերցման քեշ** — ստորագրությամբ բանալավորվող կարճաժամկետ պատասխանի քեշ, որն օգտագործվում է անսարք վերին հոսքի SDK-ներից եկող նույնական կրկնափորձերը միավորելու համար։
-  - ՏԲ շերտ՝ `src/lib/db/readCache.ts`
-  - Վիճակագրության վերջնակետ՝ `GET /api/cache/stats`, կառավարման վահանակը՝ `/dashboard/cache`
+- **Վեբկեռիկներ** — արտագնա առաքում provider/account/task իրադարձությունների համար:
+  - Դիսպետչեր՝ `src/lib/webhookDispatcher.ts`
+  - Պահպանում՝ `webhooks` SQLite աղյուսակ ( `src/lib/db/webhooks.ts` միջոցով)
+  - Վահանակ՝ `/dashboard/webhooks` (բաժանորդագրություններ, գաղտնիքներ, նորից փորձելու պատմություն)
+  - Իրադարձությունների դասակարգման և նորից փորձելու իմաստաբանության համար տե՛ս [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) :
+- **Պատճառաբանության քեշ** — վերարտադրվող պատճառաբանության բլոկներ մատակարարների համար, որոնք թողարկում են մտածողության նշաններ (Claude, GLMT և այլն), այնպես որ հաջորդական շրջադարձերը կարող են բաց թողնել վերամտածումը:
+  - DB շերտ՝ `src/lib/db/reasoningCache.ts`
+  - Սպասարկման շերտ՝ `open-sse/services/reasoningCache.ts`
+  - Վերարտադրման իմաստաբանության համար տե՛ս [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) :
+- **Կարդացեք քեշը** — կարճատև պատասխանի քեշը ստեղնավորված է ստորագրությամբ և օգտագործվում է կոտրված վերին հոսանքում գտնվող SDKs ից նույնական կրկնվող փորձերը քանդելու համար:
+  - DB շերտ՝ `src/lib/db/readCache.ts`
+  - Վիճակագրության վերջնակետ՝ `GET /api/cache/stats`, վահանակ `/dashboard/cache` ում
 
 ## 3) Պահպանման շերտ
 
@@ -524,20 +500,22 @@ FSM-ի անցումները փոխանցվում են Auto Combo-ի գնահատ
 
 ## 4) Նույնականացման + անվտանգության մակերեսներ
 
-- Վահանակի cookie-ով նույնականացում՝ `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- Վահանակի՝ cookie-ով նույնականացում՝ `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - API բանալիների ստեղծում/ստուգում՝ `src/shared/utils/apiKey.ts`
-- Մատակարարների գաղտնի տվյալները պահպանվում են `providerConnections` գրառումներում
-- Ելքային proxy-ի աջակցություն՝ `open-sse/utils/proxyFetch.ts`-ի (միջավայրի փոփոխականներ) և `open-sse/utils/networkProxy.ts`-ի միջոցով (կարգավորվող՝ ըստ մատակարարի կամ գլոբալ)
-- SSRF / ելքային URL-ի պաշտպանիչ ստուգում՝ `src/shared/network/outboundUrlGuard.ts` — մատակարարներին ուղղված բոլոր կանչերի համար արգելափակում է մասնավոր/loopback/link-local տիրույթները
-- Կատարման միջավայրի փոփոխականների վավերացում՝ `src/lib/env/runtimeEnv.ts` — Zod սխեմա բոլոր միջավայրի փոփոխականների համար, որը ցուցադրվում է որպես մեկնարկային սխալներ/նախազգուշացումներ
-- Համաժամացման թոքեններ՝ `src/lib/db/syncTokens.ts` — սահմանափակված գործողության տիրույթով թոքեններ՝ կազմաձևման փաթեթի ներբեռնման վերջնակետերի համար, որոնք պահվում են `sync_tokens` SQLite աղյուսակում (միգրացիա՝ `024_create_sync_tokens.sql`)
-- WebSocket կապի հաստատման նույնականացում՝ `src/lib/ws/handshake.ts` — վավերացնում է WS արդիականացման հարցումները API բանալիով կամ աշխատաշրջանի cookie-ով
+- Մատակարարների գաղտնիքները պահպանվում են `providerConnections` գրառումներում
+- Ելքային պրոքսիի աջակցություն՝ `open-sse/utils/proxyFetch.ts`-ի (միջավայրի փոփոխականներ) և `open-sse/utils/networkProxy.ts`-ի միջոցով (կարգավորվում է առանձին՝ յուրաքանչյուր մատակարարի համար, կամ գլոբալ)
+- SSRF-ի / ելքային URL-ների պաշտպանություն՝ `src/shared/network/outboundUrlGuard.ts` — հոսթերի ստուգումներ՝ մատակարարների կանչերի և webhook թիրախների համար․ ռեժիմը վերցվում է `src/shared/network/outboundUrlGuardPolicy.ts`-ից (`docs/reference/ENVIRONMENT.md`-ում նկարագրված դրոշակներ)
+- Կատարման միջավայրի փոփոխականների վավերացում՝ `src/lib/env/runtimeEnv.ts` — Zod սխեմա՝ միջավայրի բոլոր փոփոխականների համար, որի խնդիրները ներկայացվում են որպես մեկնարկի սխալներ/նախազգուշացումներ
+- Համաժամացման թոքեններ՝ `src/lib/db/syncTokens.ts` — սահմանափակված գործողության տիրույթով թոքեններ՝ կազմաձևման փաթեթի ներբեռնման վերջնակետերի համար․ պահպանվում են SQLite-ի `sync_tokens` աղյուսակում (միգրացիա՝ `024_create_sync_tokens.sql`)
+- WebSocket-ի սկզբնական կապի նույնականացում՝ `src/lib/ws/handshake.ts` — վավերացնում է WS-ի արդիականացման հարցումները՝ API բանալու կամ աշխատաշրջանի cookie-ի միջոցով
+- Իրական ժամանակում գործող վահանակի WebSocket նույնականացում՝ `src/server/ws/liveServer.ts` — օժանդակ ծառայությունը (`LIVE_WS_PORT` պորտ) ընդունում է վահանակի աշխատաշրջանի cookie կամ կառավարման գործողության տիրույթ (`manage`/`admin`) ունեցող Bearer API բանալի․ միայն ինֆերենցիայի համար նախատեսված բանալիները մերժվում են։ Դրա ներքին `POST /__omniroute_event` հրապարակման վերջնակետն ընդունում է loopback հանգույցները միայն այն դեպքում, երբ բացակայում է պրոքսի անցման վերնագիրը (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
-## 5) Ամպային համաժամացում
+## 5) Ամպային համաժամեցում
 
-- Պլանավորիչի սկզբնավորում՝ `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Scheduler-ի սկզբնավորում՝ `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Պարբերական առաջադրանք՝ `src/shared/services/cloudSyncScheduler.ts`
 - Պարբերական առաջադրանք՝ `src/shared/services/modelSyncScheduler.ts`
+- Պարբերական առաջադրանք (յուրաքանչյուր կապի համար՝ միացման ընտրանքով)՝ `src/shared/services/modelHealthCheckScheduler.ts` — ստուգում է կապի մոդելները, ինքնաբերաբար թաքցնում է ձախողվածները և վերականգնում է միայն այն մոդելները, որոնք ինքն է թաքցրել (`src/lib/db/modelHealthAutoHidden.ts`)
 - Կառավարման երթուղի՝ `src/app/api/sync/cloud/route.ts`
 
 ## Հարցման կենսացիկլ (`/v1/chat/completions`)
@@ -882,41 +860,47 @@ flowchart LR
 - `src/lib/db/*`: ներմուծեք կոնկրետ մոդուլներն անմիջապես՝ առանց barrel-ի (հին `localDb.ts` վերարտահանման շերտը հեռացվել է)
 - `src/lib/usageDb.ts`: SQLite աղյուսակների վրա կառուցված՝ օգտագործման պատմության/կանչերի մատյանների ֆասադ
 
-## Մատակարարների կատարիչների ծածկույթը (Strategy Pattern)
+## Մատակարարի կատարողի ծածկույթ (ռազմավարության օրինակ)
 
-Յուրաքանչյուր մատակարար ունի `BaseExecutor`-ը ընդլայնող մասնագիտացված կատարիչ (`open-sse/executors/base.ts`-ում), որն ապահովում է URL-ի ձևավորում, վերնագրերի կառուցում, էքսպոնենցիալ հետաձգմամբ կրկնակի փորձեր, հավատարմագրերի թարմացման հուկեր և `execute()` օրկեստրավորման մեթոդը։
+Յուրաքանչյուր մատակարար ունի մասնագիտացված կատարող, որը ընդլայնում է `BaseExecutor` ( `open-sse/executors/base.ts` ում), որն ապահովում է URL կառուցում, վերնագրի կառուցում, կրկնակի փորձարկում էքսպոնենցիալ հետընթացով, հավատարմագրերի թարմացման կեռիկներ և `execute()` նվագախմբավորման մեթոդ:
 
-| Կատարիչ                   | Մատակարար(ներ)                                                                                                                                               | Հատուկ մշակում                                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA և այլն | Դինամիկ URL/վերնագրերի կազմաձևում՝ ըստ մատակարարի                                                |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                           | Նախագծի/աշխատաշրջանի հատուկ ID-ներ, Retry-After-ի վերլուծում, 429-ի քողարկում                    |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                 | Տեղակայման վրա հիմնված երթուղավորում, api-version հարցման պարամետրի պարտադրում                   |
-| `BlackboxWebExecutor`     | Blackbox AI (վեբ ռեժիմ)                                                                                                                                      | Վեբ աշխատաշրջանի հակադարձ մշակում՝ TLS մատնահետքի նմանակմամբ                                     |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH ուղի)                                                                                                                                         | Սահմանափակումների + գործիքների վերաքարտեզագրման շղթաներ, մատնահետքի ձևավորում                    |
-| `CliProxyApiExecutor`     | CLIProxyAPI-ի հետ համատեղելի մատակարարներ                                                                                                                    | Նույնականացման և արձանագրության հատուկ մշակում                                                   |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                        | Հաշվի ID-ի ներարկում, Neurons-ի վրա հիմնված օգտագործման հետևում                                  |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                 | Ներարկում է համակարգային հրահանգներ, պարտադրում է դատողության ջանք                               |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                          | Դիտարկիչի աշխատաշրջանի Responses API կամուրջ՝ թեմայի/քայլի ամրակցմամբ                            |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                 | OAuth + յուրաքանչյուր աշխատաշրջանի վերնագրերի պտտում                                             |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                   | ConnectRPC արձանագրություն, Protobuf կոդավորում, հարցումների ստորագրում՝ ստուգիչ գումարի միջոցով |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                    | Devin առաջադրանքի կենսաշրջանի կամրջում՝ ամպային գործակալի մոդուլի միջոցով                        |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                               | Copilot նշանի թարմացում, VSCode-ը նմանակող վերնագրեր                                             |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                   | GitLab OAuth + նախագծի շրջանակով երթուղավորում                                                   |
-| `GlmExecutor`             | Z.AI GLM (ներառյալ `glmt` նախակարգավորումը)                                                                                                                  | Մտածողության բյուջեն հաշվի առնող մշակում, GLMT նախակարգավորման հաստատուններ                      |
-| `GrokWebExecutor`         | xAI Grok վեբ                                                                                                                                                 | Վեբ աշխատաշրջանի հակադարձ մշակում, ռեժիմի ընտրություն (մտածողություն/ստանդարտ)                   |
-| `KieExecutor`             | KIE                                                                                                                                                          | Հատուկ նշանի տրամադրում՝ պտտվող աշխատաշրջանային խարիսխներով                                      |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                       | AWS EventStream երկուական ձևաչափ → SSE փոխակերպում                                               |
-| `MuseSparkWebExecutor`    | Muse Spark (վեբ)                                                                                                                                             | Վեբ աշխատաշրջանի հակադարձ մշակում՝ պատկերային հաղորդագրությունների կամրջմամբ                     |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                    | Մատակարարին հատուկ հարցման մարմնի կառուցվածք                                                     |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                     | AI SDK-ի հետ համատեղելի մատակարարի կարգավորում                                                   |
-| `PerplexityWebExecutor`   | Perplexity վեբ                                                                                                                                               | Վեբ աշխատաշրջանի հակադարձ մշակում՝ զրույցի շարունակման համար                                     |
-| `PetalsExecutor`          | Petals բաշխված եզրահանգում                                                                                                                                   | Ապակենտրոնացված բազմության երթուղավորում                                                         |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                              | API բանալի չի պահանջվում, հաճախականությամբ սահմանափակված հարցումներ                              |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                     | PAT-ի և OAuth-ի աջակցություն, բազմամոդել անվճար մակարդակ                                         |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                             | Ծառայողական հաշվի նույնականացում, տարածաշրջանի վրա հիմնված վերջնակետեր                           |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                | Ներմուծված API բանալի + Connect-protobuf զրույցի հոսքային փոխանցում                              |
+| Կատարող                   | Մատակարար(ներ)                                                                                                                                                  | Հատուկ բեռնաթափում                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, եւ այլն։ | Դինամիկ URL/header կազմաձևում յուրաքանչյուր մատակարարի համար                            |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                              | Պատվերով project/session IDs, Կրկնել-վերլուծությունից հետո, 429 մշուշում                |
+| `AzureOpenAIExecutor`     | Լազուր OpenAI                                                                                                                                                   | Տեղակայման վրա հիմնված երթուղղում, api-տարբերակի հարցումների կատարում                   |
+| `BlackboxWebExecutor`     | Blackbox AI (վեբ ռեժիմ)                                                                                                                                         | Վեբ-սեսիան հակադարձ է TLS մատնահետքի էմուլյացիայի միջոցով                               |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH ուղի)                                                                                                                                            | Սահմանափակել + գործիք-քարտեզ խողովակաշարերը, մատնահետքի ձևավորում                       |
+| `CliProxyApiExecutor`     | CLIProxyAPI-ի հետ համատեղելի մատակարարներ                                                                                                                       | Պատվերով վավերացման և արձանագրության մշակում                                            |
+| `CloudflareAiExecutor`    | Cloudflare Բանվորներ AI                                                                                                                                         | Հաշվի ID ներարկում, նեյրոնների վրա հիմնված օգտագործման հետևում                          |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                    | Ներարկում է համակարգի հրահանգները, ստիպում է բանական ջանքեր                             |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                             | Զննարկիչ-սեսիա Պատասխանում է API կամուրջը thread/turn ամրացմամբ                         |
+| `CommandCodeExecutor`     | Հրամանի կոդը                                                                                                                                                    | OAuth + յուրաքանչյուր նստաշրջանի վերնագրի ռոտացիա                                       |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                      | ConnectRPC արձանագրություն, Protobuf կոդավորում, հարցումի ստորագրում checksum-ի միջոցով |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                       | Devin առաջադրանքի կյանքի ցիկլի կամրջում ամպային գործակալի մոդուլի միջոցով               |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                                  | Copilot նշանի թարմացում, VSCode-նմանող վերնագրեր                                        |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                      | GitLab OAuth + նախագծի շրջանակով երթուղղում                                             |
+| `GlmExecutor`             | Z.AI GLM (ներառյալ `glmt` նախադրվածը)                                                                                                                           | Մտածողություն-բյուջեի իմացություն, GLMT նախադրված հաստատուններ                          |
+| `GrokWebExecutor`         | xAI Grok վեբ                                                                                                                                                    | Վեբ նիստի հակադարձ ռեժիմ, ռեժիմի ընտրություն (think/standard)                           |
+| `KieExecutor`             | KIE                                                                                                                                                             | Պատվերով նշանի թողարկում պտտվող նստաշրջանի խարիսխներով                                  |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                          | AWS EventStream երկուական ձևաչափ → SSE փոխակերպում                                      |
+| `MuseSparkWebExecutor`    | Muse Spark (վեբ)                                                                                                                                                | Վեբ-սեսիան հակադարձվում է պատկեր-հաղորդագրությունների կամրջման միջոցով                  |
+| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                       | Մատակարարի հատուկ հարցում մարմնի ձևը                                                    |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                        | AI SDK համատեղելի մատակարարի կարգավորում                                                |
+| `PerplexityWebExecutor`   | Շփոթության վեբ                                                                                                                                                  | Վեբ-սեսիան հակադարձ է՝ զրույցի շարունակության համար                                     |
+| `PetalsExecutor`          | Ծաղկաթերթերը բաշխեցին եզրակացություն                                                                                                                            | Ապակենտրոնացված երթուղի                                                                 |
+| `PollinationsExecutor`    | Pollinations AI                                                                                                                                                 | Ոչ մի API բանալի չի պահանջվում, հարցումները սահմանափակ են                               |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                        | PAT և OAuth աջակցություն, բազմամոդել անվճար մակարդակ                                    |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                                | Ծառայության հաշվի վավերացում, տարածաշրջանի վրա հիմնված վերջնակետեր                      |
+| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                   | Ներմուծված API բանալին + Connect-protobuf զրույցի հոսք                                  |
 
-Մնացած բոլոր պրովայդերները (ներառյալ հատուկ համատեղելի հանգույցները) օգտագործում են `DefaultExecutor`-ը։
+Բոլոր մյուս մատակարարները (ներառյալ հարմարեցված համատեղելի հանգույցները) օգտագործում են `DefaultExecutor`:
+
+### Ավտոմատացված հետաքննություններ և վեբ նիստերի հաշիվներ
+
+Մոդելային թեստերը, Test All-ը, համակցված թեստերը և գնահատումները ուղարկում են իրական զրույցի հարցումներ: Վեբ նիստի մատակարարը հանդես է գալիս որպես մուտք գործած օգտատեր, ուստի այդ հարցումներից յուրաքանչյուրը կպահվի որպես խոսակցություն տվյալ հաշվի վրա. ավտոմատացված հետաքննությունները, որոնք թողել են նման խոսակցությունները, հաշիվը կասեցվել է (#14780): Հետևաբար, զրույցի խողովակաշարը մերժում է յուրաքանչյուր թիրախ, որին հասնում է ավտոմատացված հետաքննությունը, որի մատակարարը վերցնում է վեբ նիստի հավատարմագիրը, երբ թիրախի մատակարարը լուծված է և նախքան հավատարմագրի ընտրությունը (`src/lib/providers/chatProbePolicy.ts`): Մերժումը `422` է `error.code` `chat_probe_not_isolated` ով, և զոնդ վազողներն այն հայտնում են որպես բացթողում, ոչ թե ձախողում:
+
+Կատարողը, որը վարում է յուրաքանչյուր զրույց պրովայդերի սեփական առանց պատմության ռեժիմում, այն հայտարարում է `ChatProbeIsolatingExecutor` ով (`open-sse/executors/chatProbeIsolation.ts`); Այնուհետև թույլատրվում են հետաքննություններ կատարել այդ մատակարարին: ChatGPT Web-ը հայտարարում է `temporary-chat`: Հռչակագիրն ամրացրե՛ք դրա մեխանիզմին թեստով, այնպես որ հայցը չի կարող գերազանցել այն ճշմարիտ ծածկագիրը:
 
 ## Պրովայդերների համատեղելիության մատրիցա
 
@@ -1080,11 +1064,11 @@ flowchart LR
 - SQLite սխեմայի միգրացիաներ և գործարկման պահին ավտոմատ արդիականացման մշակիչներ
 - ժառանգական JSON → SQLite միգրացիայի համատեղելիության ուղի
 
-## 6) SSRF / Ելքային URL-ի պաշտպանություն
+## 6) SSRF / Արտագնա URL պահակ
 
-- `src/shared/network/outboundUrlGuard.ts`-ն արգելափակում է բոլոր մասնավոր/հետադարձ օղակի/link-local նպատակային URL-ները՝ նախքան դրանք մատակարարների կատարիչներին հասնելը
-- Մատակարարի մոդելի հայտնաբերման և վավերացման երթուղիներն օգտագործում են `src/shared/network/safeOutboundFetch.ts`, որը յուրաքանչյուր ելքային հարցումից առաջ կիրառում է պաշտպանությունը
-- Պաշտպանության սխալները ներկայացվում են որպես `URL_GUARD_BLOCKED`՝ HTTP 422 կարգավիճակով, և `providerAudit.ts`-ի միջոցով գրանցվում են համապատասխանության աուդիտի մատյանում
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) կիրառում է `src/shared/network/outboundUrlGuard.ts` `BaseExecutor.execute()` միջոցով ուղարկված զրույցի հարցումների համար: Միայն հանրային ռեժիմում (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` մասնավոր դրոշակով անջատված) այն արգելափակում է մասնավոր և շրջադարձային հոսթերները և 169.254.0.0/16; յուրաքանչյուր այլ ռեժիմում այն արգելափակում է ամպային մետատվյալների հոսթերը: Այն ստուգում է հյուրընկալողի անունը կամ IP բառացի, ինչպես գրված է, նախքան DNS որոնումը: Ներկառուցված տեղական մատակարարները բաց են թողնում այն:
+- Մատակարարի մոդելի հայտնաբերման և վավերացման երթուղիները օգտագործում են `src/shared/network/safeOutboundFetch.ts`, որը կիրառում է պահակախումբը յուրաքանչյուր ելքային հարցումից առաջ
+- Պահակային սխալները հայտնվում են որպես `URL_GUARD_BLOCKED` HTTP 503-ով (`getSafeOutboundFetchErrorStatus`; մոդելի հայտնաբերման երթուղին վերադարձնում է 400), իսկ վավերացման ընթացքում իսկական SSRF բլոկները գրանցվում են աուդիտի հետքերում՝ որպես `provider.validation.ssrf_blocked` իրադարձություններ:
 
 ## Դիտարկելիություն և գործառնական ազդանշաններ
 

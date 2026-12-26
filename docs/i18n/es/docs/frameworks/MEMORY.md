@@ -4,30 +4,13 @@
 
 ---
 
-> **Fuente de referencia:** `src/lib/memory/` y `src/app/api/memory/`
-> **Última actualización:** 2026-06-28 — v3.8.40 (desactivada de forma predeterminada + puesta al día de la cuantización int8)
+> **Fuente de la verdad:** `src/lib/memory/` y `src/app/api/memory/`
 
-OmniRoute proporciona memoria conversacional persistente asociada a una clave de API (y
-opcionalmente a un id de sesión). Los recuerdos se extraen automáticamente de las respuestas del LLM
-mediante una correspondencia ligera de patrones con expresiones regulares y se vuelven a insertar en las
-solicitudes posteriores como mensaje inicial del sistema (o como primer mensaje del usuario para los proveedores que
-rechazan el rol de sistema).
+OmniRoute proporciona memoria conversacional persistente codificada por la clave API (y opcionalmente la identificación de sesión). Los recuerdos se extraen automáticamente de las respuestas LLM mediante una coincidencia ligera de patrones de expresiones regulares y se vuelven a inyectar en solicitudes posteriores como un mensaje principal del sistema (o primer mensaje de usuario para los proveedores que rechazan la función del sistema).
 
-> **La memoria está DESACTIVADA de forma predeterminada (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled`
-> ahora es `false` (`src/lib/memory/settings.ts`). Habilitar la memoria inserta hasta
-> `maxTokens` (~2k) de contexto recuperado en **cada** solicitud de chat, lo que
-> se factura; esto supone un coste inesperado para las instalaciones nuevas y para los clientes que administran su
-> propio contexto. Actívela explícitamente en **Configuración → Memoria** (la
-> pestaña `MemorySkillsTab` muestra un aviso sobre el coste en tokens cuando la memoria está habilitada).
-> Un cliente puede excluir una solicitud individual mediante el encabezado de solicitud
-> `x-omniroute-no-memory` (`true`/`1`/`yes`); consulte la tabla de encabezados de solicitud en
-> [API_REFERENCE.md](../reference/API_REFERENCE.md). Una solicitud sin memoria establece
-> `memoryOwnerId = null`, lo que deshabilita **tanto** la inserción de memoria como la de habilidades para
-> esa solicitud (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **La memoria es OFF de forma predeterminada (v3.8.30 +).** `DEFAULT_MEMORY_SETTINGS.enabled` ahora es `false` (`src/lib/memory/settings.ts`). Al habilitar la memoria se inyecta hasta `maxTokens` (~ 2k) de contexto recuperado en** cada** solicitud de chat, que se factura — un costo sorprendente para nuevas instalaciones y para clientes que administran su propio contexto. Opte por participar explícitamente en** Configuración de memoria →** (el `MemorySkillsTab` muestra una advertencia de costo del token cuando la memoria está habilitada). Un cliente puede optar por no recibir una sola solicitud con el encabezado de solicitud `x-omniroute-no-memory` (`true`/`1`/`yes`) — consulte la tabla de encabezados de solicitud en [API_REFERENCE.md](../reference/API_REFERENCE.md). Una solicitud sin memoria establece `memoryOwnerId = null`, lo que desactiva** ambos** Inyección de memoria y habilidad para esa solicitud (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-La memoria está **restringida por clave de API**, no por usuario: cada solicitud autenticada
-con la misma clave de API comparte el mismo conjunto de memoria, con una restricción adicional opcional
-por `sessionId`.
+La memoria es** alcance por clave API** , no por usuario — cada solicitud autenticada con la misma clave API comparte el mismo grupo de memoria, con un alcance adicional opcional por parte de `sessionId`.
 
 ## Arquitectura
 
@@ -163,38 +146,38 @@ La tabla `memory_vec_meta` (migración `083_memory_vec.sql`) almacena:
 - `last_reset_at` — marca de tiempo del último reinicio completo.
 - `vec_loaded` — indicador 0/1 de si sqlite-vec se cargó correctamente.
 
-## Extensión de la configuración
+## Extensión de configuración
 
-Hay nueve campos de embeddings y vectores disponibles en `MemorySettingsExtended` en
-`src/shared/schemas/memory.ts`, que se persisten mediante `src/lib/db/settings.ts`:
+Hay nueve campos de embeddings y vectores disponibles en `MemorySettingsExtended`, en
+`src/shared/schemas/memory.ts`, que se almacenan mediante `src/lib/db/settings.ts`:
 
-| Campo                    | Tipo                                               | Valor predeterminado | Descripción                                                      |
-| ------------------------ | -------------------------------------------------- | -------------------- | ---------------------------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`             | Fuente de embeddings que se utilizará                            |
-| `embeddingProviderModel` | `string \| null`                                   | `null`               | Proveedor/modelo con el formato `provider/model`                 |
-| `customBaseUrl`          | `string \| null`                                   | `null`               | URL base del endpoint compatible con OpenAI solo para Memory     |
-| `customModelId`          | `string \| null`                                   | `null`               | ID de modelo enviado al endpoint personalizado                   |
-| `transformersEnabled`    | `boolean`                                          | `false`              | Habilitación voluntaria de Transformers.js (MiniLM, ~400MB)      |
-| `staticEnabled`          | `boolean`                                          | `false`              | Habilitación voluntaria del modelo local estático potion-base-8M |
-| `rerankEnabled`          | `boolean`                                          | `false`              | Habilitar el paso de reranking (añade +200-500ms/solicitud)      |
-| `rerankProviderModel`    | `string \| null`                                   | `null`               | Proveedor/modelo de reranking con el formato `provider/model`    |
+| Campo                    | Tipo                                               | Valor predeterminado | Descripción                                                         |
+| ------------------------ | -------------------------------------------------- | -------------------- | ------------------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`             | Fuente de embeddings que se utilizará                               |
+| `embeddingProviderModel` | `string \| null`                                   | `null`               | Proveedor/modelo con el formato `provider/model`                    |
+| `customBaseUrl`          | `string \| null`                                   | `null`               | URL base de un endpoint compatible con OpenAI, solo para Memory     |
+| `customModelId`          | `string \| null`                                   | `null`               | ID del modelo enviado al endpoint personalizado                     |
+| `transformersEnabled`    | `boolean`                                          | `false`              | Activación opcional de Transformers.js (MiniLM, ~400 MB)            |
+| `staticEnabled`          | `boolean`                                          | `false`              | Activación opcional del modelo local estático potion-base-8M        |
+| `rerankEnabled`          | `boolean`                                          | `false`              | Habilita el paso de reclasificación (añade +200-500 ms/solicitud)   |
+| `rerankProviderModel`    | `string \| null`                                   | `null`               | Proveedor/modelo de reclasificación con el formato `provider/model` |
 
-`rerankProviderModel` se resuelve mediante `POST /v1/rerank` (invocado a través de loopback), por lo que acepta cualquier valor admitido por esa ruta: un modelo de reranking seleccionado para la nube (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) o un nodo proveedor compatible con OpenAI con el formato `<node-prefix>/<model>` (p. ej., `skilled-mini/bge-reranker-v2-m3` para una instancia de TEI/Infinity). Los nodos de loopback siempre son aptos; un nodo ubicado en otro host (LAN, Tailscale) requiere además la marca de funcionalidad `RERANK_REMOTE_PROVIDER_NODES` y debe cumplir la política de URL salientes del proveedor; consulte [Marcas de funcionalidad](../reference/FEATURE_FLAGS.md). El selector del panel muestra los proveedores seleccionados y los nodos locales; cualquier cadena `provider/model` válida puede configurarse directamente mediante `PUT /api/settings/memory`.
+`rerankProviderModel` se resuelve mediante `POST /v1/rerank` (invocado a través de loopback), por lo que acepta cualquier opción admitida por esa ruta: un modelo de reclasificación seleccionado en la nube (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) o un nodo de proveedor compatible con OpenAI con el formato `<node-prefix>/<model>` (por ejemplo, `skilled-mini/bge-reranker-v2-m3` para una instancia de TEI/Infinity). Los nodos loopback y los nombres de host incluidos en `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (por ejemplo, el nombre de un servicio de Docker/Compose) siempre son aptos; un nodo en otro host (LAN, Tailscale) requiere además la marca de funcionalidad `RERANK_REMOTE_PROVIDER_NODES` y debe cumplir la política de URL salientes del proveedor; consulte [Marcas de funcionalidad](../reference/FEATURE_FLAGS.md). El selector del panel muestra los proveedores seleccionados y los nodos locales; cualquier cadena `provider/model` válida puede configurarse directamente mediante `PUT /api/settings/memory`.
 | `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Backend vectorial que se utilizará |
 
 Estos campos se exponen mediante `GET /PUT /api/settings/memory` (esquema `MemorySettingsExtendedSchema`).
 
-Para la fuente `remote`, Memory también acepta las opciones de configuración `customBaseUrl` y
-`customModelId`. Juntas permiten seleccionar un endpoint `/embeddings`
-compatible con OpenAI y un modelo sin modificar el registro global de embeddings. El endpoint se
-normaliza antes de usarlo y se comprueba mediante la política de URL salientes del proveedor: se
+Para la fuente `remote`, Memory también acepta las opciones de configuración opcionales `customBaseUrl` y
+`customModelId`. Juntas, permiten seleccionar un endpoint `/embeddings` compatible con OpenAI
+y un modelo sin cambiar el registro global de embeddings. El endpoint se
+normaliza antes de utilizarse y se comprueba mediante la política de URL salientes del proveedor: se
 requiere HTTP(S), se rechazan las credenciales incrustadas y las cadenas de consulta, y las direcciones
-de metadatos de la nube siguen bloqueadas. Los valores vacíos conservan el proveedor seleccionado en el registro. Los errores
-devueltos al panel se sanean y las credenciales del endpoint nunca se registran.
+de metadatos de la nube siguen bloqueadas. Los valores vacíos mantienen el proveedor del registro seleccionado. Los errores
+devueltos al panel se depuran y las credenciales del endpoint nunca se registran.
 
 > **TODO (D20):** El ámbito `global` (compartir memorias entre todas las claves de API) no está
 > implementado en esta versión. Requiere cambios en el esquema y una ruta de recuperación
-> global. Realizar su seguimiento por separado.
+> global. Realice su seguimiento por separado.
 
 ## Capas de almacenamiento
 
@@ -301,27 +284,17 @@ La estrategia de recuperación de `MemoryConfig` es una de `exact`, `semantic` o
 y el ámbito es uno de `session`, `apiKey` o `global`. El ámbito predeterminado de
 `getMemorySettings()` es `apiKey`.
 
-## Extracción de datos (`extraction.ts`)
+## Extracción de hechos (`extraction.ts`)
 
-La extracción está **basada en expresiones regulares**, no en un LLM; se ejecuta dentro del proceso con
-`setImmediate()`, por lo que nunca bloquea el flujo de respuesta:
+La extracción es** basado en expresiones regulares** , no es — basado en LLM, se ejecuta en proceso con `setImmediate()` por lo que nunca bloquea el flujo de respuesta:
 
-- **Patrones de preferencias** → `MemoryType.FACTUAL`
-  (p. ej., `Prefiero …`, `Me gusta mucho …`, `mi favorito es …`, `Odio …`)
-- **Patrones de decisiones** → `MemoryType.EPISODIC`
-  (p. ej., `Usaré …`, `Elegí …`, `Me decidí por …`, `Voy a adoptar …`)
-- **Patrones de comportamiento** → `MemoryType.FACTUAL`
-  (p. ej., `Normalmente …`, `Siempre …`, `Suelo …`)
+- **Patrones de preferencia** → `MemoryType.FACTUAL` (por ejemplo, `I prefer …`, `I really like …`, `my favorite is …`, `I hate …`)
+- **Patrones de decisión** → `MemoryType.EPISODIC` (por ejemplo, `I'll use …`, `I chose …`, `I went with …`, `I'm going to adopt …`)
+- **Patrones de patrones** → `MemoryType.FACTUAL` (por ejemplo, `I usually …`, `I always …`, `I tend to …`)
 
-Cada coincidencia se sanea (`trim`, reducción de espacios en blanco, límite de 500 caracteres),
-se deduplica dentro del lote mediante un `factKey(category, content)` estable y
-se almacena mediante `createMemory()` con los metadatos
-`{category, extractedAt, source: "llm_response"}`. El texto de entrada está limitado a
-64 KiB (`MAX_EXTRACTION_TEXT_LENGTH`); cuando es más largo, se utiliza la **parte final** del texto
-para que siempre se tenga en cuenta el contenido más reciente del asistente.
+Cada coincidencia se desinfecta (`trim`, whitespace-collapse, con un límite de 500 caracteres), se deduplica dentro del lote a través de un `factKey(category, content)` estable y se almacena a través de `createMemory()` con metadatos `{category, extractedAt, source: "llm_response"}`. El texto de entrada tiene un límite de 64 KiB (`MAX_EXTRACTION_TEXT_LENGTH`) — cuando es más largo, el** cola** del texto se utiliza para que siempre participe el contenido del asistente más reciente.
 
-`extractFactsFromText(text)` se exporta para las pruebas y devuelve los datos estructurados
-sin almacenarlos.
+`extractFactsFromText(text)` se exporta para pruebas y devuelve los hechos estructurados sin almacenarlos.
 
 ## Recuperación (`retrieval.ts`)
 
@@ -680,22 +653,22 @@ Benchmark en un servidor x86 típico de 4 núcleos (textos de ~100 tokens cada u
 
 ---
 
-## Patrones de extracción de hechos (v3.8.16+)
+## Patrones de extracción de hechos (v3.8.16 +)
 
-El módulo `extraction.ts` (`src/lib/memory/extraction.ts`) utiliza **coincidencia de patrones mediante expresiones regulares** para extraer hechos estructurados de los mensajes de las conversaciones. Comprender estos patrones le ayudará a ajustar la calidad de la extracción para su caso de uso.
+El módulo `extraction.ts` (`src/lib/memory/extraction.ts`) utiliza** coincidencia de patrones de expresiones regulares** para extraer hechos estructurados de mensajes de conversación. Comprender estos patrones le ayudará a ajustar la calidad de extracción para su caso de uso.
 
 ### Categorías de patrones predeterminadas
 
-| Categoría           | Patrón de ejemplo                                   | Captura                                 |
-| ------------------- | --------------------------------------------------- | --------------------------------------- |
-| PREFERENCE_PATTERNS | `"Prefiero <X>"`, `"Me gusta <X>"`, `"Odio <X>"`    | Preferencias del usuario                |
-| DECISION_PATTERNS   | `"Usaré <X>"`, `"Decidí <X>"`, `"Elegí <X>"`        | Decisiones del usuario (episódicas)     |
-| PATTERN_PATTERNS    | `"Normalmente <X>"`, `"Siempre <X>"`, `"Nunca <X>"` | Patrones de comportamiento persistentes |
+| Categoría           | Patrón de ejemplo                                           | Capturas                                |
+| ------------------- | ----------------------------------------------------------- | --------------------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Preferencias de usuario                 |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Decisiones del usuario (episódicas)     |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Patrones de comportamiento persistentes |
 
 ### Patrones de ejemplo (simplificados)
 
 ```ts
-// De src/lib/memory/extraction.ts
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -708,34 +681,28 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### Qué se extrae
+### Lo que se extrae
 
 Cuando un usuario dice:
 
-> "Prefiero TypeScript. Usaré Postgres para este proyecto. Siempre hago commit antes de hacer push. No me gusta Python."
-> La extracción produce 4 recuerdos:
+> "Prefiero TypeScript. Usaré Postgres para este proyecto. Siempre me comprometo antes de presionar. No me gusta Python". La extracción produce 4 recuerdos:
 >
-> | Clave                                | Categoría  | Tipo     | Contenido                          |
-> | ------------------------------------ | ---------- | -------- | ---------------------------------- |
-> | `preference:typescript`              | preference | factual  | "TypeScript"                       |
-> | `decision:postgres_for_this_project` | decision   | episodic | "Postgres para este proyecto"      |
-> | `pattern:commit_before_pushing`      | pattern    | factual  | "hacer commit antes de hacer push" |
-> | `preference:python`                  | preference | factual  | "Python"                           |
+> | Clave | Categoría | Tipo | Contenido | | ------------------------------------ | ---------- | -------- | --------------------------- | | `preference:typescript` | preferencia | factual | "TypeScript" | | `decision:postgres_for_this_project` | decisión | episódica | "Postgres para este proyecto" | | `pattern:commit_before_pushing` | patrón | factual | "comprometerse antes de presionar" | | `preference:python` | preferencia | factual | "Python" |
 
 ### Límites de extracción
 
-Para evitar una extracción descontrolada, se aplican los siguientes límites:
+Para evitar una extracción desbocada, se aplican los siguientes límites:
 
 | Longitud mínima del contenido | 3 caracteres |
 | Longitud máxima del contenido | 500 caracteres |
 
-### Cuándo desactivar la extracción
+### Cuándo deshabilitar la extracción
 
-La extracción se ejecuta automáticamente siempre que la memoria esté activada; no existe un interruptor independiente exclusivo para la extracción. Para desactivarla, desactive la memoria por completo (`enabled: false` mediante `PUT /api/settings/memory`). Considere hacerlo cuando:
+La extracción se ejecuta automáticamente siempre que la memoria está habilitada; no hay una opción de solo extracción separada. Para desactivarlo, desactive la memoria por completo (`enabled: false` vía `PUT /api/settings/memory`). Considere hacerlo cuando:
 
-- Tenga un gran volumen de mensajes y el coste de extracción no sea trivial
-- Sus conversaciones sean principalmente transitorias (chat, depuración) y no tengan valor a largo plazo
-- Ya esté capturando el contexto mediante plugins personalizados
+- Tiene un gran volumen de mensajes y el costo de extracción no es trivial
+- Tus conversaciones son en su mayoría transitorias (chat, depuración) sin valor a largo plazo.
+- Ya estás capturando contexto a través de complementos personalizados
 
 ---
 
@@ -874,32 +841,31 @@ Para mantenerlo desactivado, simplemente conserva `autoSummarize` en su valor pr
 > **Fuente de referencia:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
 > **Pruebas:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-El patrón de proveedor MemoryBackend introduce una **capa de abstracción de backend conectable** sobre el motor de memoria existente. En lugar de estar vinculado a una única implementación de almacenamiento, el sistema de memoria ahora admite varios backends (SQLite, Obsidian, Notion y backends HTTP personalizados) con enrutamiento configurable de backend principal y alternativas.
+El patrón de proveedor MemoryBackend introduce una **capa de abstracción de backend conectable** sobre el motor de memoria existente. En lugar de estar vinculado a una única implementación de almacenamiento, el sistema de memoria ahora admite múltiples backends (SQLite, Obsidian, Notion y backends HTTP personalizados) con enrutamiento configurable de backend principal y alternativas.
 
 ### Arquitectura
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│                    Rutas de la API                        │
+│                    Rutas de API                           │
 │            (src/app/api/memory/route.ts)                  │
 └──────────────────────┬───────────────────────────────────┘
                        │
 ┌──────────────────────▼───────────────────────────────────┐
 │                   MemoryManager                           │
-│       Orquestador singleton (manager.ts)                  │
+│        Orquestador singleton (manager.ts)                 │
 │                                                          │
 │  Principal ──► Backend A  (p. ej., SQLite)               │
-│  Alternativa ─► Backend B  (p. ej., Obsidian)            │
+│  Alternativo ─► Backend B  (p. ej., Obsidian)            │
 │                Backend C  (p. ej., Notion mediante        │
-│                            GenericBackend)                │
+│                            GenericBackend)                 │
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
         ▼              ▼              ▼
 ┌────────────┐ ┌────────────┐ ┌──────────────────┐
-│ Backend de │ │ Backend de │ │ Backend           │
-│ SQLite     │ │ Obsidian   │ │ GenericMemory     │
-│            │ │            │ │ (HTTP)            │
+│ Backend de │ │ Backend de │ │ Backend          │
+│ SQLite     │ │ Obsidian   │ │ GenericMemory    │
 └────────────┘ └────────────┘ └──────────────────┘
 ```
 
@@ -936,7 +902,7 @@ interface MemoryBackend {
 Orquestador singleton que:
 
 - **Registra** backends mediante `register(backend)` — se llama durante el arranque desde `index.ts`
-- **Configura** el backend principal y las alternativas mediante `configure(primary, fallbacks)`
+- **Configura** el backend principal y los alternativos mediante `configure(primary, fallbacks)`
 - **Enruta** las operaciones CRUD y las búsquedas al backend principal, con una cadena de alternativas en caso de fallo
 - **Comprueba el estado** de todos los backends periódicamente
 
@@ -966,18 +932,18 @@ interface GenericBackendConfig {
   baseUrl: string;           // URL base de la API del backend
   apiKey?: string;           // Token Bearer para autenticación
   headers?: Record<string, string>;  // Encabezados HTTP personalizados
-  timeout?: number;          // Tiempo de espera de la solicitud (predeterminado: 30000ms)
-  backendType?: string;      // Para registros
+  timeout?: number;          // Tiempo de espera de la solicitud (valor predeterminado: 30000ms)
+  backendType?: string;      // Para el registro
 
-  // Sustituciones de endpoints (los valores predeterminados usan convenciones REST)
+  // Sobrescrituras de endpoints (los valores predeterminados usan convenciones REST)
   endpoints?: {
-    search?: string;   // predeterminado: "/memories/search"
-    create?: string;   // predeterminado: "/memories"
-    list?: string;     // predeterminado: "/memories"
-    get?: string;      // predeterminado: "/memories/{id}"
-    update?: string;   // predeterminado: "/memories/{id}"
-    delete?: string;   // predeterminado: "/memories/{id}"
-    health?: string;   // predeterminado: "/health"
+    search?: string;   // valor predeterminado: "/memories/search"
+    create?: string;   // valor predeterminado: "/memories"
+    list?: string;     // valor predeterminado: "/memories"
+    get?: string;      // valor predeterminado: "/memories/{id}"
+    update?: string;   // valor predeterminado: "/memories/{id}"
+    delete?: string;   // valor predeterminado: "/memories/{id}"
+    health?: string;   // valor predeterminado: "/health"
   };
 
   // Asignaciones de nombres de parámetros de consulta
@@ -1003,7 +969,7 @@ createKnownBackend("notion"); // → GenericMemoryBackend dirigido a api.notion.
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
-El backend principal predeterminado. Encapsula el almacén de memoria existente basado en SQLite mediante `src/lib/memory/store.ts`. Se registra automáticamente durante el arranque.
+El backend principal predeterminado. Envuelve el almacén de memoria existente basado en SQLite mediante `src/lib/memory/store.ts`. Se registra automáticamente durante el arranque.
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
@@ -1012,17 +978,76 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-Encapsula la integración existente con Obsidian (`src/lib/memory/obsidianBackend.ts`). Se conecta a un repositorio de Obsidian mediante la API REST local de Obsidian.
+Envuelve la integración existente con Obsidian (`src/lib/memory/obsidianBackend.ts`). Se conecta a un almacén de Obsidian mediante la API REST local de Obsidian.
+
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
+
+Adaptador para un worker local de [claude-mem](https://github.com/thedotmack/claude-mem), el
+plugin de memoria para Claude Code / Codex / Cursor que captura sesiones de programación como «observaciones».
+Una vez registrado, las rutas REST de `/api/memory` y la búsqueda de memoria A2A pueden leer y escribir
+en el mismo almacén que rellenan los hooks de claude-mem.
+
+El worker solo se vincula a la interfaz de bucle invertido, que la protección SSRF de `GenericMemoryBackend` rechaza intencionadamente.
+Este adaptador no relaja dicha protección: el host está codificado de forma fija como `127.0.0.1` y el esquema
+de configuración (`ClaudeMemBackendConfigSchema`, `.strict()`) solo acepta:
+
+| Clave       | Tipo   | Predeterminado | Notas                                                                                                                                         |
+| ----------- | ------ | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | number | —              | Obligatorio, 1024–65535. Puerto del worker de claude-mem definido en su archivo de configuración (valor predeterminado: `37700 + uid % 100`). |
+| `project`   | string | —              | Proyecto de claude-mem que se utilizará. Sin definir → cada clave de API de OmniRoute se asigna a su propio proyecto (el `apiKeyId`).         |
+| `timeoutMs` | number | `5000`         | Tiempo de espera por solicitud, 100–30000.                                                                                                    |
+
+Habilítelo mediante `PUT /api/settings/memory` y reinicie OmniRoute (los backends se registran
+una sola vez, en `initMemoryBackends()`):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+Use `"primaryBackend": "claude-mem"` en su lugar para convertirlo en el almacén de la API REST. Una
+configuración no válida se registra (`claude-mem.backend.invalid_config`) y se omite, por lo que SQLite sigue siendo el backend principal.
+
+Asignación y límites:
+
+- Los ID son `claude-mem:<observationId>`; `get`/`delete` ignoran los ID de otros backends sin realizar una
+  llamada de red.
+- `create` → `POST /api/memory/save`; los campos de OmniRoute (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) se transportan en `metadata.omniroute` de claude-mem y se conservan durante la lectura.
+- `search` → `GET /api/search?format=json&type=observations`, recortado a `maxTokens`
+  (caracteres / 4). `list` → el endpoint paginado de observaciones del worker (`total` es un límite inferior: el worker
+  devuelve `hasMore`, no un recuento).
+- Las observaciones capturadas mediante hooks asignan `discovery` → `factual`, `decision` → `procedural` y
+  `bugfix`/`feature`/`refactor`/`change` → `episodic`.
+- **Sin actualizaciones** (`update()` devuelve `false`; las observaciones son inmutables) y **sin TTL**
+  (`expiresAt` se ignora). claude-mem elimina los guardados idénticos duplicados en lugar de realizar un upsert mediante `key`.
+- La inyección en prompts (`retrieval.ts`) y las herramientas MCP `omniroute_memory_*` siguen leyendo SQLite
+  directamente; no pasan por `memoryManager`, por lo que este backend no les proporciona datos.
+
+**Enrutamiento de las propias llamadas al LLM de claude-mem a través de OmniRoute.** claude-mem comprime las observaciones
+con un LLM (de forma predeterminada, Claude Agent SDK). En su lugar, su proveedor `openai-compatible` puede apuntar a
+OmniRoute, aprovechando el fallback de combos y el seguimiento de costes. En `~/.claude-mem/settings.json`:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<clave de API de OmniRoute>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<modelo o combo de OmniRoute>"
+}
+```
 
 ### Configuración
 
 La configuración de los backends de memoria se almacena en la tabla de configuración de la aplicación y se administra mediante `src/lib/memory/settings.ts`:
 
-| Configuración              | Clave de entorno/configuración | Valor predeterminado | Descripción                                |
-| -------------------------- | ------------------------------ | -------------------- | ------------------------------------------ |
-| Backend principal          | `memoryPrimaryBackend`         | `"sqlite"`           | ID del backend principal                   |
-| Backends de respaldo       | `memoryFallbackBackends`       | `[]`                 | IDs ordenados de los backends de respaldo  |
-| Configuraciones de backend | `memoryBackendConfigs`         | `{}`                 | Sustituciones de configuración por backend |
+| Configuración             | Clave de entorno/configuración | Predeterminado | Descripción                              |
+| ------------------------- | ------------------------------ | -------------- | ---------------------------------------- |
+| Backend principal         | `memoryPrimaryBackend`         | `"sqlite"`     | ID del backend principal                 |
+| Backends de fallback      | `memoryFallbackBackends`       | `[]`           | ID ordenados de backends de fallback     |
+| Configuración de backends | `memoryBackendConfigs`         | `{}`           | Anulaciones de configuración por backend |
 
 La configuración se normaliza mediante `normalizeMemorySettings()` y se almacena en caché en `getMemorySettings()`.
 
@@ -1030,21 +1055,22 @@ La configuración se normaliza mediante `normalizeMemorySettings()` y se almacen
 
 ```
 Arranque de la aplicación
-  → importaciones de index.ts (efecto secundario): registran SQLiteBackend
+  → importaciones de index.ts (efecto secundario): registra SQLiteBackend
   → initMemoryBackends() llamado desde el ciclo de vida de la aplicación:
       1. Cargar la configuración (getMemorySettings)
-      2. Configurar el backend principal y los de respaldo
+      1b. Registrar los backends opcionales presentes en backendConfigs (claude-mem)
+      2. Configurar el backend principal y el fallback
       3. Inicializar todos los backends (comprobación de estado)
       4. Listo para recibir solicitudes
 ```
 
 ### Añadir un nuevo backend
 
-1. **Implementa la interfaz `MemoryBackend`** en `src/lib/memory/<name>Backend.ts`
-2. **Exporta** desde `src/lib/memory/index.ts`
-3. **Registra** con `memoryManager.register(yourBackend)` durante el arranque
-4. **Configura** mediante la configuración: establece `memoryPrimaryBackend` con el ID de tu backend
-5. **Prueba** tomando como referencia `src/lib/memory/__tests__/generic-backend.test.ts`
+1. **Implemente la interfaz `MemoryBackend`** en `src/lib/memory/<name>Backend.ts`
+2. **Expórtelo** desde `src/lib/memory/index.ts`
+3. **Regístrelo** con `memoryManager.register(yourBackend)` durante el arranque
+4. **Configúrelo** mediante la configuración: establezca `memoryPrimaryBackend` en el ID de su backend
+5. **Pruébelo** tomando `src/lib/memory/__tests__/generic-backend.test.ts` como referencia
 
 #### Ejemplo: backend Brain
 
@@ -1072,18 +1098,18 @@ memoryManager.register(brainBackend);
 npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbose
 ```
 
-Resultado esperado: **35 pruebas, todas superadas**, que cubren:
+Resultado esperado: **35 pruebas, todas aprobadas**, que cubren:
 
 - Constructor (2)
-- Comprobación de estado (4) — éxito, error 500, error de red, latencia
-- Inicialización (2) — éxito, error
-- Creación (2) — endpoint predeterminado, endpoint personalizado
-- Obtención (4) — éxito, 404 → null, excepción distinta de 404, parámetros de ruta personalizados
-- Actualización (2) — éxito, 404 → false
-- Eliminación (2) — éxito, 404 → false
-- Listado (2) — parámetros de consulta, nombres de parámetros personalizados
-- Búsqueda (3) — parámetros de consulta, endpoint personalizado, serialización de opciones
-- Encabezados de autenticación (2) — token Bearer, encabezados personalizados
+- Comprobación de estado (4): éxito, error 500, error de red, latencia
+- Inicialización (2): éxito, error
+- Creación (2): endpoint predeterminado, endpoint personalizado
+- Obtención (4): éxito, 404 → null, error distinto de 404, parámetros de ruta personalizados
+- Actualización (2): éxito, 404 → false
+- Eliminación (2): éxito, 404 → false
+- Listado (2): parámetros de consulta, nombres de parámetros personalizados
+- Búsqueda (3): parámetros de consulta, endpoint personalizado, serialización de opciones
+- Cabeceras de autenticación (2): token Bearer, cabeceras personalizadas
 - Fábrica (1)
 
 #### Comprobación de tipos

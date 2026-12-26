@@ -1,4 +1,7 @@
+import { MCP_CONNECT_SCOPE } from "@/shared/constants/managementScopes";
+import { COMPRESSION_READ_SCOPE } from "@/shared/constants/mcpScopes";
 import { useState, useCallback, useMemo, type Dispatch, type SetStateAction } from "react";
+import type { CompressionEngineId } from "@omniroute/open-sse/services/compression/types.ts";
 import { ALL_COMBOS_ACCESS_RULE } from "@/shared/constants/comboAccess";
 import { SELF_ACCOUNT_QUOTA_SCOPE, SELF_USAGE_SCOPE } from "@/shared/constants/selfServiceScopes";
 import { hasProviderQuotaBypassScope } from "@/shared/constants/apiKeyPolicyScopes";
@@ -104,6 +107,9 @@ export interface ApiKeyAccessData {
   // `connectionAccessMode` is a PATCH-only input: the stored key has no such column, so
   // GET never returns it and an empty list is what "all connections" looks like.
   allowedConnections?: string[] | null;
+  // Ordered per-key connection preference (#13102). A ranking hint only — never an access
+  // grant; when connections are restricted it must stay a subset of allowedConnections.
+  preferredConnections?: string[] | null;
   noLog?: boolean | null;
   autoResolve?: boolean | null;
   isActive?: boolean | null;
@@ -117,13 +123,17 @@ export interface ApiKeyAccessData {
   allowedEndpoints?: string[] | null;
   streamDefaultMode?: StreamDefaultMode | null;
   compressionEnabled?: boolean | null;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos?: boolean | null;
+  allowCcDiscoveryAliases?: boolean | null;
   catalogScope?: CatalogScope | null;
+  forcedModel?: string | null;
   disableNonPublicModels?: boolean | null;
   allowUsageCommand?: boolean | null;
   usageLimitEnabled?: boolean | null;
   dailyUsageLimitUsd?: number | null;
   weeklyUsageLimitUsd?: number | null;
+  fiveHourUsageLimitUsd?: number | null;
   chaosModeEnabled?: boolean | null;
   createdAt?: string;
   lastUsedAt?: string | null;
@@ -142,6 +152,7 @@ export interface ApiKeyAccessFormState {
   selectedCombos: string[];
   allowAllConnections: boolean;
   selectedConnections: string[];
+  selectedPreferredConnections: string[];
   allowAllEndpoints: boolean;
   selectedEndpoints: string[];
   noLog: boolean;
@@ -158,18 +169,25 @@ export interface ApiKeyAccessFormState {
   scheduleTz: string;
   rateLimits: RateLimitEntry[];
   manageEnabled: boolean;
+  mcpConnectEnabled: boolean;
+  compressionReadEnabled: boolean;
   selfUsageEnabled: boolean;
   selfAccountQuotaEnabled: boolean;
   bypassProviderQuotaPolicyEnabled: boolean;
   streamDefaultMode: StreamDefaultMode;
   compressionEnabled: boolean;
+  compressionEngines?: CompressionEngineId[] | null;
   allowAutoCombos: boolean;
+  allowCcDiscoveryAliases: boolean;
   catalogScope: CatalogScope;
+  /** Per-key enforced routing target; "" = not pinned. */
+  forcedModel: string;
   disableNonPublicModels: boolean;
   allowUsageCommand: boolean;
   usageLimitEnabled: boolean;
   dailyUsageLimitUsd: string;
   weeklyUsageLimitUsd: string;
+  fiveHourUsageLimitUsd: string;
   chaosModeEnabled: boolean;
 }
 
@@ -236,6 +254,7 @@ function initialAccessListState(apiKey: StoredApiKey) {
     (combo) => combo !== ALL_COMBOS_ACCESS_RULE
   );
   const initialConnections = arrayOrEmpty(apiKey?.allowedConnections);
+  const initialPreferredConnections = arrayOrEmpty(apiKey?.preferredConnections);
   const initialEndpoints = arrayOrEmpty(apiKey?.allowedEndpoints);
 
   const allowAllModels =
@@ -252,6 +271,11 @@ function initialAccessListState(apiKey: StoredApiKey) {
     selectedCombos: [...initialCombos],
     allowAllConnections,
     selectedConnections: [...initialConnections],
+    selectedPreferredConnections: prunePreferredConnections(
+      initialPreferredConnections,
+      allowAllConnections,
+      initialConnections
+    ),
     allowAllEndpoints: initialEndpoints.length === 0,
     selectedEndpoints: [...initialEndpoints],
   };
@@ -284,6 +308,8 @@ function initialScheduleState(apiKey: StoredApiKey) {
 function initialScopeState(apiKey: StoredApiKey) {
   return {
     manageEnabled: Array.isArray(apiKey?.scopes) && apiKey.scopes.includes("manage"),
+    mcpConnectEnabled: apiKey?.scopes?.includes(MCP_CONNECT_SCOPE) === true,
+    compressionReadEnabled: apiKey?.scopes?.includes(COMPRESSION_READ_SCOPE) === true,
     selfUsageEnabled: Array.isArray(apiKey?.scopes) && apiKey.scopes.includes(SELF_USAGE_SCOPE),
     selfAccountQuotaEnabled:
       Array.isArray(apiKey?.scopes) && apiKey.scopes.includes(SELF_ACCOUNT_QUOTA_SCOPE),
@@ -291,33 +317,69 @@ function initialScopeState(apiKey: StoredApiKey) {
   };
 }
 
-type BehaviourStateField =
+type CatalogBehaviourField =
   | "streamDefaultMode"
   | "compressionEnabled"
+  | "compressionEngines"
   | "allowAutoCombos"
+  | "allowCcDiscoveryAliases"
   | "catalogScope"
+  | "forcedModel";
+
+type UsageBehaviourField =
   | "disableNonPublicModels"
   | "allowUsageCommand"
   | "usageLimitEnabled"
   | "dailyUsageLimitUsd"
   | "weeklyUsageLimitUsd"
+  | "fiveHourUsageLimitUsd"
   | "chaosModeEnabled";
+
+function initialUsdLimitState(
+  apiKey: StoredApiKey
+): Pick<
+  ApiKeyAccessFormState,
+  "dailyUsageLimitUsd" | "weeklyUsageLimitUsd" | "fiveHourUsageLimitUsd"
+> {
+  return {
+    dailyUsageLimitUsd: positiveUsdLimitText(apiKey?.dailyUsageLimitUsd),
+    weeklyUsageLimitUsd: positiveUsdLimitText(apiKey?.weeklyUsageLimitUsd),
+    fiveHourUsageLimitUsd: positiveUsdLimitText(apiKey?.fiveHourUsageLimitUsd),
+  };
+}
+
+type BehaviourStateField = CatalogBehaviourField | UsageBehaviourField;
+
+function initialCatalogBehaviourState(
+  apiKey: StoredApiKey
+): Pick<ApiKeyAccessFormState, CatalogBehaviourField> {
+  return {
+    streamDefaultMode: apiKey?.streamDefaultMode === "json" ? "json" : "legacy",
+    compressionEnabled: apiKey?.compressionEnabled !== false,
+    ...(apiKey?.compressionEngines != null && { compressionEngines: apiKey.compressionEngines }),
+    allowAutoCombos: apiKey?.allowAutoCombos !== false,
+    allowCcDiscoveryAliases: apiKey?.allowCcDiscoveryAliases !== false,
+    catalogScope: apiKey?.catalogScope ?? "all",
+    forcedModel: apiKey?.forcedModel ?? "",
+  };
+}
+
+function initialUsageBehaviourState(
+  apiKey: StoredApiKey
+): Pick<ApiKeyAccessFormState, UsageBehaviourField> {
+  return {
+    disableNonPublicModels: apiKey?.disableNonPublicModels === true,
+    allowUsageCommand: apiKey?.allowUsageCommand === true,
+    usageLimitEnabled: apiKey?.usageLimitEnabled === true,
+    ...initialUsdLimitState(apiKey),
+    chaosModeEnabled: apiKey?.chaosModeEnabled === true,
+  };
+}
 
 function initialBehaviourState(
   apiKey: StoredApiKey
 ): Pick<ApiKeyAccessFormState, BehaviourStateField> {
-  return {
-    streamDefaultMode: apiKey?.streamDefaultMode === "json" ? "json" : "legacy",
-    compressionEnabled: apiKey?.compressionEnabled !== false,
-    allowAutoCombos: apiKey?.allowAutoCombos !== false,
-    catalogScope: apiKey?.catalogScope ?? "all",
-    disableNonPublicModels: apiKey?.disableNonPublicModels === true,
-    allowUsageCommand: apiKey?.allowUsageCommand === true,
-    usageLimitEnabled: apiKey?.usageLimitEnabled === true,
-    dailyUsageLimitUsd: positiveUsdLimitText(apiKey?.dailyUsageLimitUsd),
-    weeklyUsageLimitUsd: positiveUsdLimitText(apiKey?.weeklyUsageLimitUsd),
-    chaosModeEnabled: apiKey?.chaosModeEnabled === true,
-  };
+  return { ...initialCatalogBehaviourState(apiKey), ...initialUsageBehaviourState(apiKey) };
 }
 
 // The groups are spread in the original field order, so JSON.stringify (the dirty check) sees
@@ -358,18 +420,50 @@ function buildValidBlockedModels(
   return blockedModels.filter((id) => typeof id === "string" && id.length > 0 && id.length < 200);
 }
 
+function isValidComboName(name: unknown): name is string {
+  return typeof name === "string" && name.trim().length > 0 && name.length < 200;
+}
+
+/**
+ * "All" saves combo/* plus the combos the key names. A named combo is what lets its
+ * targets skip the key's blockedModels (comboTargetKeyPolicy.ts), so dropping the
+ * names on an unrelated save would break those combos.
+ */
 function buildValidCombos(formState: ApiKeyAccessFormState): string[] {
-  const allowedCombos = formState.allowAllCombos
-    ? [ALL_COMBOS_ACCESS_RULE]
-    : formState.selectedCombos;
-  return allowedCombos.filter(
-    (name) => typeof name === "string" && name.trim().length > 0 && name.length < 200
+  if (!formState.allowAllCombos) return formState.selectedCombos.filter(isValidComboName);
+  const named = formState.selectedCombos.filter(
+    (name) => isValidComboName(name) && name !== ALL_COMBOS_ACCESS_RULE
   );
+  return [ALL_COMBOS_ACCESS_RULE, ...new Set(named)];
+}
+
+function isConnectionId(id: unknown): id is string {
+  return typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id);
 }
 
 function buildValidConnections(formState: ApiKeyAccessFormState): string[] {
   const allowedConnections = formState.allowAllConnections ? [] : formState.selectedConnections;
-  return allowedConnections.filter((id) => typeof id === "string" && /^[0-9a-f-]{36}$/i.test(id));
+  return allowedConnections.filter(isConnectionId);
+}
+
+/**
+ * Keep the ordered preference list consistent with the access list (#13102): drop malformed
+ * ids and duplicates and, when connections are restricted, every id that is no longer
+ * allowed. With "all connections" every connection is allowed, so only the shape is checked.
+ */
+export function prunePreferredConnections(
+  preferred: string[],
+  allowAllConnections: boolean,
+  selectedConnections: string[]
+): string[] {
+  const allowed = allowAllConnections ? null : new Set(selectedConnections);
+  const seen = new Set<string>();
+  return preferred.filter((id) => {
+    if (!isConnectionId(id) || seen.has(id)) return false;
+    if (allowed && !allowed.has(id)) return false;
+    seen.add(id);
+    return true;
+  });
 }
 
 function normalizeMaxSessions(maxSessions: number): number {
@@ -398,7 +492,8 @@ function buildAccessSchedule(formState: ApiKeyAccessFormState): AccessSchedule |
 
 export function buildApiKeyAccessPayload(
   formState: ApiKeyAccessFormState,
-  originalKey: ApiKeyAccessData
+  originalKey: ApiKeyAccessData,
+  savedCompressionEngines = originalKey.compressionEngines ?? null
 ): Record<string, unknown> {
   const sanitizedName = sanitizeInput(formState.name);
 
@@ -422,6 +517,8 @@ export function buildApiKeyAccessPayload(
   // Scopes
   const scopes = mergeApiKeyPermissionScopes(originalKey.scopes, {
     manageEnabled: formState.manageEnabled,
+    mcpConnectEnabled: formState.mcpConnectEnabled,
+    compressionReadEnabled: formState.compressionReadEnabled,
     selfUsageEnabled: formState.selfUsageEnabled,
     selfAccountQuotaEnabled: formState.selfAccountQuotaEnabled,
     bypassProviderQuotaPolicyEnabled: formState.bypassProviderQuotaPolicyEnabled,
@@ -429,6 +526,7 @@ export function buildApiKeyAccessPayload(
 
   // Endpoints
   const allowedEndpoints = formState.allowAllEndpoints ? [] : formState.selectedEndpoints;
+  const compressionEngines = formState.compressionEngines ?? null;
 
   return {
     name: sanitizedName,
@@ -438,6 +536,11 @@ export function buildApiKeyAccessPayload(
     blockedModels: validBlockedModels,
     allowedCombos: validCombos,
     allowedConnections: validConnections,
+    preferredConnections: prunePreferredConnections(
+      formState.selectedPreferredConnections,
+      formState.allowAllConnections,
+      validConnections
+    ),
     noLog: formState.noLog,
     autoResolve: formState.autoResolve,
     isActive: formState.isActive,
@@ -451,14 +554,20 @@ export function buildApiKeyAccessPayload(
     allowedEndpoints,
     streamDefaultMode: formState.streamDefaultMode,
     compressionEnabled: formState.compressionEnabled,
+    ...(JSON.stringify(compressionEngines) !== JSON.stringify(savedCompressionEngines) && {
+      compressionEngines,
+    }),
     allowAutoCombos: formState.allowAutoCombos,
+    allowCcDiscoveryAliases: formState.allowCcDiscoveryAliases,
     catalogScope: formState.catalogScope,
     disableNonPublicModels: formState.disableNonPublicModels,
     allowUsageCommand: formState.allowUsageCommand,
     usageLimitEnabled: formState.usageLimitEnabled,
     dailyUsageLimitUsd: parseUsdLimitInput(formState.dailyUsageLimitUsd),
     weeklyUsageLimitUsd: parseUsdLimitInput(formState.weeklyUsageLimitUsd),
+    fiveHourUsageLimitUsd: parseUsdLimitInput(formState.fiveHourUsageLimitUsd),
     chaosModeEnabled: formState.chaosModeEnabled,
+    forcedModel: formState.forcedModel.trim() || null,
   };
 }
 
@@ -550,6 +659,12 @@ function useGeneralSetters(setFormState: FormStateSetter) {
 
 /** Management scope, self-service scopes and endpoint setters (General tab). */
 function useScopeAndEndpointSetters(setFormState: FormStateSetter) {
+  const setMcpPermission = useCallback(
+    (field: "mcpConnectEnabled" | "compressionReadEnabled", enabled: boolean) => {
+      setFormState((prev) => ({ ...prev, [field]: enabled }));
+    },
+    [setFormState]
+  );
   const setManageEnabled = useCallback(
     (manageEnabled: boolean) => {
       setFormState((prev) => ({ ...prev, manageEnabled }));
@@ -602,6 +717,7 @@ function useScopeAndEndpointSetters(setFormState: FormStateSetter) {
 
   return {
     setManageEnabled,
+    setMcpPermission,
     setSelfUsageEnabled,
     setSelfAccountQuotaEnabled,
     setAllowAllEndpoints,
@@ -703,7 +819,28 @@ function useModelPolicySetters(setFormState: FormStateSetter) {
     [setFormState]
   );
 
-  return { blockClaudeCodeFamily, setCatalogScope, setDisableNonPublicModels };
+  const setForcedModel = useCallback(
+    (forcedModel: string) => {
+      setFormState((prev) => ({ ...prev, forcedModel }));
+    },
+    [setFormState]
+  );
+
+  return { blockClaudeCodeFamily, setCatalogScope, setDisableNonPublicModels, setForcedModel };
+}
+
+/** Swap a preferred connection with its neighbour; out-of-range moves are a no-op. */
+export function movePreferredConnectionId(
+  preferred: string[],
+  connectionId: string,
+  direction: -1 | 1
+): string[] {
+  const index = preferred.indexOf(connectionId);
+  const nextIndex = index + direction;
+  if (index < 0 || nextIndex < 0 || nextIndex >= preferred.length) return preferred;
+  const next = [...preferred];
+  [next[index], next[nextIndex]] = [next[nextIndex], next[index]];
+  return next;
 }
 
 /** Combo and connection setters (Combos and Connections tabs). */
@@ -746,12 +883,27 @@ function useComboAndConnectionSetters(setFormState: FormStateSetter) {
     [setFormState]
   );
 
+  const setAllowCcDiscoveryAliases = useCallback(
+    (allowCcDiscoveryAliases: boolean) => {
+      setFormState((prev) => ({ ...prev, allowCcDiscoveryAliases }));
+    },
+    [setFormState]
+  );
+
   const setAllowAllConnections = useCallback(
     (allowAllConnections: boolean) => {
       setFormState((prev) => ({
         ...prev,
         allowAllConnections,
         ...(allowAllConnections ? { selectedConnections: [] } : {}),
+        // Narrowing to "only selected" must not keep a preference outside the selection.
+        selectedPreferredConnections: allowAllConnections
+          ? prev.selectedPreferredConnections
+          : prunePreferredConnections(
+              prev.selectedPreferredConnections,
+              false,
+              prev.selectedConnections
+            ),
       }));
     },
     [setFormState]
@@ -759,22 +911,76 @@ function useComboAndConnectionSetters(setFormState: FormStateSetter) {
 
   const setSelectedConnections = useCallback(
     (connections: string[] | ((prev: string[]) => string[])) => {
+      setFormState((prev) => {
+        const selectedConnections =
+          typeof connections === "function" ? connections(prev.selectedConnections) : connections;
+        return {
+          ...prev,
+          selectedConnections,
+          // Unchecking a connection also removes it from the preference order.
+          selectedPreferredConnections: prunePreferredConnections(
+            prev.selectedPreferredConnections,
+            prev.allowAllConnections,
+            selectedConnections
+          ),
+        };
+      });
+    },
+    [setFormState]
+  );
+
+  const togglePreferredConnection = useCallback(
+    (connectionId: string) => {
+      setFormState((prev) => {
+        if (prev.selectedPreferredConnections.includes(connectionId)) {
+          return {
+            ...prev,
+            selectedPreferredConnections: prev.selectedPreferredConnections.filter(
+              (id) => id !== connectionId
+            ),
+          };
+        }
+        const isAllowed =
+          prev.allowAllConnections || prev.selectedConnections.includes(connectionId);
+        if (!isAllowed) return prev;
+        return {
+          ...prev,
+          selectedPreferredConnections: [...prev.selectedPreferredConnections, connectionId],
+        };
+      });
+    },
+    [setFormState]
+  );
+
+  const movePreferredConnection = useCallback(
+    (connectionId: string, direction: -1 | 1) => {
       setFormState((prev) => ({
         ...prev,
-        selectedConnections:
-          typeof connections === "function" ? connections(prev.selectedConnections) : connections,
+        selectedPreferredConnections: movePreferredConnectionId(
+          prev.selectedPreferredConnections,
+          connectionId,
+          direction
+        ),
       }));
     },
     [setFormState]
   );
+
+  const clearPreferredConnections = useCallback(() => {
+    setFormState((prev) => ({ ...prev, selectedPreferredConnections: [] }));
+  }, [setFormState]);
 
   return {
     setAllowAllCombos,
     setSelectedCombos,
     toggleCombo,
     setAllowAutoCombos,
+    setAllowCcDiscoveryAliases,
     setAllowAllConnections,
     setSelectedConnections,
+    togglePreferredConnection,
+    movePreferredConnection,
+    clearPreferredConnections,
   };
 }
 
@@ -845,6 +1051,13 @@ function useLimitSetters(setFormState: FormStateSetter) {
     [setFormState]
   );
 
+  const setFiveHourUsageLimitUsd = useCallback(
+    (fiveHourUsageLimitUsd: string) => {
+      setFormState((prev) => ({ ...prev, fiveHourUsageLimitUsd }));
+    },
+    [setFormState]
+  );
+
   return {
     setMaxSessions,
     setThrottleDelayMs,
@@ -854,6 +1067,7 @@ function useLimitSetters(setFormState: FormStateSetter) {
     setUsageLimitEnabled,
     setDailyUsageLimitUsd,
     setWeeklyUsageLimitUsd,
+    setFiveHourUsageLimitUsd,
   };
 }
 
@@ -936,6 +1150,13 @@ function useBehaviourSetters(setFormState: FormStateSetter) {
     [setFormState]
   );
 
+  const setCompressionEngines = useCallback(
+    (compressionEngines: CompressionEngineId[] | null) => {
+      setFormState((prev) => ({ ...prev, compressionEngines: compressionEngines ?? undefined }));
+    },
+    [setFormState]
+  );
+
   const setChaosModeEnabled = useCallback(
     (chaosModeEnabled: boolean) => {
       setFormState((prev) => ({ ...prev, chaosModeEnabled }));
@@ -962,6 +1183,7 @@ function useBehaviourSetters(setFormState: FormStateSetter) {
     setAutoResolve,
     setStreamDefaultMode,
     setCompressionEnabled,
+    setCompressionEngines,
     setChaosModeEnabled,
     setAllowUsageCommand,
     setBypassProviderQuotaPolicyEnabled,
@@ -1012,8 +1234,12 @@ export function useApiKeyAccessForm(
   }, [tabErrors]);
 
   const buildPayload = useCallback((): Record<string, unknown> => {
-    return buildApiKeyAccessPayload(formState, initialKey || { id: "", name: "" });
-  }, [formState, initialKey]);
+    return buildApiKeyAccessPayload(
+      formState,
+      initialKey || { id: "", name: "" },
+      initialState.compressionEngines ?? null
+    );
+  }, [formState, initialKey, initialState.compressionEngines]);
 
   /** Adopt the current values as the saved baseline (used right after a successful PATCH). */
   const markClean = useCallback(() => {

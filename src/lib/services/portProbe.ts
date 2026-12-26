@@ -16,6 +16,7 @@
 import { createConnection } from "node:net";
 import { spawn } from "node:child_process";
 import os from "node:os";
+import { getOriginalFetch } from "@omniroute/open-sse/utils/proxyFetch.ts";
 
 /** Result of probing the service before spawning. */
 export interface PreSpawnProbe {
@@ -111,7 +112,10 @@ async function isHealthy(healthUrl: string, timeoutMs: number): Promise<boolean>
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(healthUrl, { signal: controller.signal });
+    // Embedded-service loopback probes are control-plane I/O. They must never
+    // enter the public provider proxy/TLS pipeline: an expected ECONNREFUSED
+    // on a free port is normal pre-spawn state, not a ProxyFetch warning.
+    const res = await getOriginalFetch()(healthUrl, { signal: controller.signal });
     return res.ok;
   } catch {
     return false;
@@ -315,11 +319,13 @@ function runPidProbe(
  * Tries `lsof`, then `ss`, then `netstat`, then the Windows `netstat -ano`
  * shape, so a host missing any one of them — including a stock Windows host
  * with none of the Unix tools — still reports a real pid instead of a silent
- * null (#10431, #11236). The probes share one deadline, so the whole lookup
- * still costs at most `PID_RESOLVE_TIMEOUT_MS`.
+ * null (#10431, #11236). The probes share the caller's timeout budget.
  */
-export async function resolvePortPid(port: number): Promise<number | null> {
-  const deadline = Date.now() + PID_RESOLVE_TIMEOUT_MS;
+export async function resolvePortPid(
+  port: number,
+  timeoutMs = PID_RESOLVE_TIMEOUT_MS
+): Promise<number | null> {
+  const deadline = Date.now() + timeoutMs;
 
   for (const probe of PID_PROBES) {
     const pid = await runPidProbe(probe, port, deadline - Date.now());

@@ -2,8 +2,16 @@ import {
   copyOpenAICompatibleReasoningFields,
   getReadableReasoningValue,
 } from "../utils/reasoningFields.ts";
+import {
+  hasDotsToolCalls,
+  parseDotsToolCalls,
+  stripDotsToolCallBlocks,
+} from "../utils/dotsToolCalls.ts";
 import { stripInternalReasoningPlaceholder } from "../utils/reasoningPlaceholder.ts";
-import { normalizeOpenAICompatibleFinishReason } from "../utils/finishReason.ts";
+import {
+  isIncompleteFinishReason,
+  normalizeOpenAICompatibleFinishReason,
+} from "../utils/finishReason.ts";
 import {
   collapseExcessiveNewlines,
   extractThinkingFromContent,
@@ -12,9 +20,16 @@ import {
   applyCacheHitTokensToUsage,
   applyCacheHitTokensToResponsesUsage,
 } from "./responseSanitizer/cacheHitTokens.ts";
+import {
+  ALLOWED_USAGE_FIELDS,
+  ALLOWED_RESPONSES_USAGE_FIELDS,
+} from "./responseSanitizer/usageFields.ts";
 import { stripObfuscationZeroWidth } from "../utils/zeroWidth.ts";
 import { normalizeArrayContentChunk } from "../utils/arrayContentDelta.ts";
 import { assignAliasCacheWrite } from "../utils/pickCacheCreationTokens.ts";
+import { findBalancedJsonEnd } from "./responseSanitizer/balancedJson.ts";
+import { copyUrlCitationAnnotations } from "./responseSanitizer/urlCitations.ts";
+import { normalizeResponsesContextUsage } from "../utils/normalizeResponsesContextUsage.ts";
 export {
   extractThinkingFromContent,
   shouldParseTextualReasoningTags,
@@ -30,31 +45,6 @@ export {
  * 3. Normalizes response id, object, and usage fields
  * 4. Converts developer role → system for non-OpenAI providers
  */
-
-const ALLOWED_USAGE_FIELDS = new Set([
-  "prompt_tokens",
-  "completion_tokens",
-  "total_tokens",
-  "cached_tokens",
-  "prompt_tokens_details",
-  "completion_tokens_details",
-  "cache_read_input_tokens",
-  "cache_creation_input_tokens",
-  // Keep through sanitize → applyClientUsageBuffer so heuristic web usage is
-  // not inflated by the default USAGE_TOKEN_BUFFER (2000).
-  "estimated",
-]);
-const ALLOWED_RESPONSES_USAGE_FIELDS = new Set([
-  "input_tokens",
-  "output_tokens",
-  "total_tokens",
-  "input_tokens_details",
-  "output_tokens_details",
-  "estimated",
-  "cost_in_usd_ticks",
-  "server_side_tool_usage_details",
-  "server_side_tool_usage",
-]);
 
 const RESPONSES_EXTRA_TOP_LEVEL_FIELDS = [
   "server_side_tool_usage_details",
@@ -88,6 +78,7 @@ function deleteOpenAICompatibleReasoningFields(record: JsonRecord): void {
   delete record.reasoning;
   delete record.reasoning_text;
   delete record.reasoning_details;
+  delete record.reasoning_opaque;
 }
 
 function stripZeroWidthText(value: string): string {
@@ -131,50 +122,6 @@ function stripZeroWidthValue(value: unknown): unknown {
     );
   }
   return value;
-}
-
-function findBalancedJsonEnd(text: string, startIndex: number): number {
-  if (startIndex < 0 || startIndex >= text.length || text[startIndex] !== "{") return -1;
-
-  let depth = 0;
-  let inString = false;
-  let escaped = false;
-
-  for (let index = startIndex; index < text.length; index += 1) {
-    const char = text[index];
-
-    if (inString) {
-      if (escaped) {
-        escaped = false;
-        continue;
-      }
-      if (char === "\\") {
-        escaped = true;
-        continue;
-      }
-      if (char === '"') {
-        inString = false;
-      }
-      continue;
-    }
-
-    if (char === '"') {
-      inString = true;
-      continue;
-    }
-
-    if (char === "{") {
-      depth += 1;
-      continue;
-    }
-
-    if (char === "}") {
-      depth -= 1;
-      if (depth === 0) return index;
-    }
-  }
-
-  return -1;
 }
 
 function stripInternalToolEnvelopeText(content: string): string {
@@ -309,7 +256,8 @@ export function sanitizeOpenAIResponse(
         message &&
         Array.isArray(message.tool_calls) &&
         message.tool_calls.length > 0 &&
-        sanitizedChoice.finish_reason !== "tool_calls"
+        sanitizedChoice.finish_reason !== "tool_calls" &&
+        !isIncompleteFinishReason(sanitizedChoice.finish_reason)
       ) {
         sanitizedChoice.finish_reason = "tool_calls";
       }
@@ -472,6 +420,28 @@ function applyTextualToolCallSanitization(sanitized: JsonRecord, msgRecord: Json
   }
 }
 
+/** Dots Studio `<dots_function_call>` markup in content (OpenAI leg) becomes structured tool_calls. */
+function applyDotsToolCallSanitization(sanitized: JsonRecord, msgRecord: JsonRecord): void {
+  if (typeof sanitized.content !== "string" || !hasDotsToolCalls(sanitized.content)) return;
+  // Non-streaming body only: a whole message, so nothing is held back for a later chunk.
+  // sanitizeOpenAIResponse normalizes the choice's finish_reason after parsing the calls.
+  const dotsResult = parseDotsToolCalls(sanitized.content, { final: true });
+  if (dotsResult.toolCalls.length > 0 && !msgRecord.tool_calls && !sanitized.tool_calls) {
+    sanitized.content = dotsResult.content || null;
+    sanitized.tool_calls = dotsResult.toolCalls;
+  } else if (dotsResult.content !== sanitized.content) {
+    sanitized.content = dotsResult.content || null;
+  }
+}
+
+/** Scrub dots blocks from reasoning fields if present. */
+function scrubDotsFromReasoning(sanitized: JsonRecord): void {
+  for (const key of ["reasoning_content", "reasoning"]) {
+    const value = sanitized[key];
+    if (typeof value === "string") sanitized[key] = stripDotsToolCallBlocks(value);
+  }
+}
+
 function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
   const msgRecord = toRecord(msg);
   if (!msgRecord) return msg;
@@ -483,7 +453,10 @@ function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
 
   Object.assign(sanitized, sanitizeMessageContent(msgRecord, options));
 
+  applyDotsToolCallSanitization(sanitized, msgRecord);
   copyOpenAICompatibleReasoningFields(msgRecord, sanitized);
+  scrubDotsFromReasoning(sanitized);
+  copyUrlCitationAnnotations(msgRecord, sanitized);
   applyTextualToolCallSanitization(sanitized, msgRecord);
 
   if (msgRecord.tool_calls) {
@@ -502,6 +475,14 @@ function sanitizeMessage(msg: unknown, options: ParseOptions = {}): unknown {
 /**
  * Sanitize usage object — keep only standard fields.
  */
+/** Keep DigitalOcean's cache-write alias under the standard internal counter. */
+function applyCacheCreatedAliasToUsage(usageRecord: JsonRecord, sanitized: JsonRecord): void {
+  const cacheCreated = toNumber(usageRecord.cache_created_input_tokens);
+  if (cacheCreated !== undefined && cacheCreated >= 0) {
+    sanitized.cache_creation_input_tokens ??= cacheCreated;
+  }
+}
+
 function sanitizeUsage(usage: unknown): unknown {
   const usageRecord = toRecord(usage);
   if (!usageRecord) return usage;
@@ -524,6 +505,12 @@ function sanitizeUsage(usage: unknown): unknown {
     }
   }
   applyCacheHitTokensToUsage(usageRecord, sanitized); // DeepSeek/MiniMax/Bedrock cache-hit passthrough (#8171)
+  applyCacheCreatedAliasToUsage(usageRecord, sanitized);
+  // OpenRouter's provider-billed USD cost: keep it only as a finite bare number.
+  const reportedCost = usageRecord.cost;
+  if (typeof reportedCost === "number" && Number.isFinite(reportedCost) && reportedCost >= 0) {
+    sanitized.cost = reportedCost;
+  }
   // Ensure required fields
   const promptTokens = toNumber(sanitized.prompt_tokens) ?? 0;
   const completionTokens = toNumber(sanitized.completion_tokens) ?? 0;
@@ -620,7 +607,7 @@ function sanitizeResponsesUsage(usage: unknown): unknown {
   sanitized.output_tokens = outputTokens;
   sanitized.total_tokens = totalTokens;
 
-  return sanitized;
+  return normalizeResponsesContextUsage(sanitized);
 }
 
 /**
@@ -648,6 +635,24 @@ function normalizeResponsesId(id: unknown): string {
   }
   if (id.startsWith("resp_")) return id;
   return `resp_${id}`;
+}
+
+const TOOL_CALL_BASE_KEYS = new Set(["index", "id", "type", "function"]);
+
+/**
+ * False for a streamed tool_call placeholder that carries nothing: no id, name,
+ * argument text, non-function type or extension key. Such items made the stream
+ * count a phantom call, mint an id for it and rewrite the finish to tool_calls.
+ */
+function isNonEmptyToolCallDelta(tc: unknown): boolean {
+  const t = toRecord(tc);
+  if (!t) return true;
+  if (t.id != null && t.id !== "") return true;
+  if (t.type != null && t.type !== "function") return true;
+  const fn = toRecord(t.function);
+  if (fn?.name) return true;
+  if (fn?.arguments != null && fn.arguments !== "") return true;
+  return Object.entries(t).some(([key, value]) => value != null && !TOOL_CALL_BASE_KEYS.has(key));
 }
 
 /**
@@ -832,6 +837,10 @@ function sanitizeResponsesStreamingEvent(parsedRecord: JsonRecord): JsonRecord {
     } else {
       delete sanitizedResponse.output_text;
     }
+    const responseUsage = toRecord(responseRecord.usage);
+    if (responseUsage) {
+      sanitizedResponse.usage = normalizeResponsesContextUsage(responseUsage);
+    }
     sanitized.response = sanitizedResponse;
   }
 
@@ -990,6 +999,41 @@ function extractResponsesOutputText(output: JsonRecord[]): string {
   return parts.join("");
 }
 
+/** Responses `incomplete_details.reason` for a Chat Completions finish_reason, or null. */
+function incompleteReasonForFinish(finishReason: unknown): string | null {
+  if (finishReason === "length") return "max_output_tokens";
+  return finishReason === "content_filter" ? "content_filter" : null;
+}
+
+/** Chat Completions tool_calls (or the legacy function_call) as Responses function_call items. */
+function buildFunctionCallOutputs(message: JsonRecord, choice: JsonRecord): JsonRecord[] {
+  const toolCalls = Array.isArray(message.tool_calls)
+    ? message.tool_calls
+    : message.function_call
+      ? [
+          {
+            id: toString(choice.id) || "call_0",
+            type: "function",
+            function: message.function_call,
+          },
+        ]
+      : [];
+  const items: JsonRecord[] = [];
+  for (let index = 0; index < toolCalls.length; index += 1) {
+    const toolCall = toRecord(toolCalls[index]) || {};
+    const fn = toRecord(toolCall.function) || {};
+    const callId = toString(toolCall.id) || `call_${index}`;
+    items.push({
+      id: `fc_${callId}`,
+      type: "function_call",
+      call_id: callId,
+      name: toString(fn.name) || "",
+      arguments: stripZeroWidthToolArgumentJson(fn.arguments),
+    });
+  }
+  return items;
+}
+
 function convertOpenAIResponseToResponses(openaiResponse: JsonRecord): JsonRecord {
   const responseId = normalizeResponsesId(openaiResponse.id);
   const createdAt = toNumber(openaiResponse.created) ?? Math.floor(Date.now() / 1000);
@@ -998,6 +1042,7 @@ function convertOpenAIResponseToResponses(openaiResponse: JsonRecord): JsonRecor
     ? (toRecord(openaiResponse.choices[0]) ?? {})
     : {};
   const message = toRecord(choice.message) || {};
+  const incompleteReason = incompleteReasonForFinish(choice.finish_reason);
   const output: JsonRecord[] = [];
 
   const reasoningContent =
@@ -1018,6 +1063,7 @@ function convertOpenAIResponseToResponses(openaiResponse: JsonRecord): JsonRecor
       id: `msg_${responseId}_0`,
       type: "message",
       role: toString(message.role) || "assistant",
+      ...(incompleteReason ? { status: "incomplete" } : {}),
       content:
         messageContent.length > 0
           ? messageContent
@@ -1025,37 +1071,15 @@ function convertOpenAIResponseToResponses(openaiResponse: JsonRecord): JsonRecor
     });
   }
 
-  const toolCalls = Array.isArray(message.tool_calls)
-    ? message.tool_calls
-    : message.function_call
-      ? [
-          {
-            id: toString(choice.id) || "call_0",
-            type: "function",
-            function: message.function_call,
-          },
-        ]
-      : [];
-
-  for (let index = 0; index < toolCalls.length; index += 1) {
-    const toolCall = toRecord(toolCalls[index]) || {};
-    const fn = toRecord(toolCall.function) || {};
-    const callId = toString(toolCall.id) || `call_${index}`;
-    output.push({
-      id: `fc_${callId}`,
-      type: "function_call",
-      call_id: callId,
-      name: toString(fn.name) || "",
-      arguments: stripZeroWidthToolArgumentJson(fn.arguments),
-    });
-  }
+  output.push(...buildFunctionCallOutputs(message, choice));
 
   const sanitized: JsonRecord = {
     id: responseId,
     object: "response",
     created_at: createdAt,
     model,
-    status: "completed",
+    status: incompleteReason ? "incomplete" : "completed",
+    ...(incompleteReason ? { incomplete_details: { reason: incompleteReason } } : {}),
     background: false,
     error: null,
     output,
@@ -1077,8 +1101,11 @@ function convertOpenAIResponseToResponses(openaiResponse: JsonRecord): JsonRecor
  * Sanitize a streaming SSE chunk for passthrough mode.
  * Lighter than full sanitization — only strips problematic extra fields.
  * Fast-path: returns original when no mutations are needed.
+ * A chat chunk always leaves with `created` (like the non-streaming path) and with `model`
+ * when the upstream sent one or `fallbackModel` is known: strict clients parse each chunk into
+ * a typed struct and abort the stream on a missing key.
  */
-export function sanitizeStreamingChunk(parsed: unknown): unknown {
+export function sanitizeStreamingChunk(parsed: unknown, fallbackModel?: string | null): unknown {
   const parsedRecord = toRecord(parsed);
   if (!parsedRecord) return parsed;
 
@@ -1136,8 +1163,9 @@ export function sanitizeStreamingChunk(parsed: unknown): unknown {
     );
   }
   sanitized.object = toString(parsedRecord.object) || "chat.completion.chunk";
-  if (parsedRecord.created !== undefined) sanitized.created = parsedRecord.created;
-  if (parsedRecord.model !== undefined) sanitized.model = parsedRecord.model;
+  sanitized.created = parsedRecord.created ?? Math.floor(Date.now() / 1000);
+  const chunkModel = parsedRecord.model ?? fallbackModel;
+  if (chunkModel !== undefined && chunkModel !== null) sanitized.model = chunkModel;
 
   // Sanitize choices with delta
   if (Array.isArray(parsedRecord.choices)) {
@@ -1157,7 +1185,7 @@ export function sanitizeStreamingChunk(parsed: unknown): unknown {
           if (deltaRecord.content !== undefined) {
             delta.content =
               typeof deltaRecord.content === "string"
-                ? collapseExcessiveNewlines(stripZeroWidthText(deltaRecord.content))
+                ? stripZeroWidthText(deltaRecord.content)
                 : deltaRecord.content;
           }
           copyOpenAICompatibleReasoningFields(deltaRecord, delta);
@@ -1170,21 +1198,28 @@ export function sanitizeStreamingChunk(parsed: unknown): unknown {
             }
           }
           if (deltaRecord.tool_calls !== undefined) {
-            delta.tool_calls = Array.isArray(deltaRecord.tool_calls)
-              ? deltaRecord.tool_calls.map((tc) => {
-                  const t = toRecord(tc);
-                  if (!t) return tc;
-                  const strippedToolCall = stripZeroWidthToolCallArguments(t);
-                  const strippedRecord = toRecord(strippedToolCall) || t;
-                  if (t.id !== undefined && t.id !== null && typeof t.id !== "string") {
-                    return { ...strippedRecord, id: String(t.id) };
-                  }
-                  return strippedRecord;
-                })
-              : deltaRecord.tool_calls;
+            if (!Array.isArray(deltaRecord.tool_calls)) {
+              delta.tool_calls = deltaRecord.tool_calls;
+            } else {
+              const toolCalls = deltaRecord.tool_calls.filter(isNonEmptyToolCallDelta).map((tc) => {
+                const t = toRecord(tc);
+                if (!t) return tc;
+                const strippedToolCall = stripZeroWidthToolCallArguments(t);
+                const strippedRecord = toRecord(strippedToolCall) || t;
+                if (t.id !== undefined && t.id !== null && typeof t.id !== "string") {
+                  return { ...strippedRecord, id: String(t.id) };
+                }
+                return strippedRecord;
+              });
+              if (toolCalls.length > 0) delta.tool_calls = toolCalls;
+            }
           }
           if (deltaRecord.function_call !== undefined)
             delta.function_call = stripZeroWidthFunctionArguments(deltaRecord.function_call);
+          // Generated-image deltas (gemini-to-openai inlineData) must survive the allow-list.
+          if (Array.isArray(deltaRecord.images)) delta.images = deltaRecord.images;
+          // So must the sources a web-grounded answer cites.
+          copyUrlCitationAnnotations(deltaRecord, delta);
           c.delta = delta;
         } else {
           c.delta = choiceRecord.delta;

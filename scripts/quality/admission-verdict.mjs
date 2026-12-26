@@ -2,7 +2,8 @@
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { pathToFileURL } from "node:url";
+
+import { realpathSync } from "node:fs";
 
 const EVENTS = new Set(["pull_request", "push", "workflow_dispatch", "merge_group"]);
 const CONDITIONS = new Set([
@@ -14,17 +15,72 @@ const CONDITIONS = new Set([
   "code-or-i18n",
   "code-e2e",
   "pr",
+  // Full matrix (2026-10-27): the heavy lanes (Electron, package, ecosystem,
+  // protocol clients, Bun) run on push / dispatch / merge_group and on the
+  // Mergify merge-queue candidate, not on every push to an ordinary PR. The org's Free
+  // plan caps hosted runners at 20 concurrent jobs and those lanes were ~18 of each
+  // PR's ~42 CI jobs. A manual pre-merge full run is `gh workflow run ci.yml --ref <branch>`.
+  "full-code",
+  // Browser E2E (2026-11-29). On the full matrix it applies to every diff with code that is not
+  // tests-only, as full-code-e2e did. On an ordinary pull request it applies when the diff
+  // touches the E2E surface (changes.outputs.e2eSurface, from classify-pr-changes.mjs: the
+  // interface, an entry every page goes through or the suite's own files, read from the PR's
+  // merge commit): while E2E ran only on the full matrix, a PR that broke
+  // a spec was green on its own and red in the omni-queue batch (#21442, b89). Elsewhere a skip
+  // passes, while a failure or a cancel still fails the gate. Must stay identical to the
+  // test-e2e job's `if` in ci.yml.
+  "e2e-surface",
+  // A pull request without code that changes documents or message catalogs (2026-11-28). The
+  // unit, Vitest and integration jobs skip it, so ci.yml's test-doc-pinned job runs the tests
+  // that read a changed document or catalog. On a code PR and on push / dispatch / merge_group
+  // those jobs already run every test, so there a skip passes, while a failure or a cancel
+  // still fails the gate. Must stay identical to that job's `if`.
+  "pr-without-code",
 ]);
 const RESULTS = new Set(["success", "failure", "cancelled", "skipped"]);
 const FLAGS = ["code", "docs", "i18n", "workflow", "testsOnly"];
+// Read by the e2e-surface condition alone, so only a profile that uses it must carry the flag:
+// ci.yml's changes job exposes it, quality.yml's does not.
+const E2E_SURFACE_FLAG = "e2eSurface";
 const isRecord = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 
-function applies(when, flags, event) {
+// The flags a pull request's change classification must carry for this profile.
+function classificationFlags(profile) {
+  const rules = isRecord(profile?.jobs) ? Object.values(profile.jobs) : [];
+  return rules.some((rule) => rule?.when === "e2e-surface") ? [...FLAGS, E2E_SURFACE_FLAG] : FLAGS;
+}
+
+// GitHub event fields, not a user-supplied label or environment override. The bot
+// ID is Mergify's GitHub App identity; a fork or a forged prefix is not a queue.
+function isMergifyCandidate(context) {
+  return (
+    context?.event === "pull_request" &&
+    context.draft === true &&
+    context.author?.id === 37929162 &&
+    context.author?.login === "mergify[bot]" &&
+    context.author?.type === "Bot" &&
+    typeof context.headRef === "string" &&
+    context.headRef.startsWith("mergify/merge-queue/") &&
+    Number.isSafeInteger(context.repositoryId) &&
+    context.repositoryId > 0 &&
+    context.headRepositoryId === context.repositoryId &&
+    context.baseRepositoryId === context.repositoryId
+  );
+}
+
+function applies(when, flags, event, context) {
+  const fullMatrix = event !== "pull_request" || isMergifyCandidate(context);
   switch (when) {
+    case "full-code":
+      return fullMatrix && flags.code;
+    case "e2e-surface":
+      return fullMatrix ? flags.code && !flags.testsOnly : flags.e2eSurface === true;
     case "always":
       return true;
     case "pr":
       return event === "pull_request";
+    case "pr-without-code":
+      return event === "pull_request" && !flags.code && (flags.docs || flags.i18n);
     case "code-or-docs":
       return flags.code || flags.docs;
     case "code-or-i18n":
@@ -53,16 +109,17 @@ export function evaluateAdmission(policy, profileName, context, needs) {
   if (!/^[a-f0-9]{40}$/.test(context?.sha || "")) errors.push("invalid candidate SHA");
   if (!/^[1-9][0-9]*$/.test(context?.runId || "")) errors.push("invalid run ID");
   if (!/^[1-9][0-9]*$/.test(context?.runAttempt || "")) errors.push("invalid run attempt");
-  if (context?.event === "pull_request" && context.draft !== false)
+  if (context?.event === "pull_request" && context.draft !== false && !isMergifyCandidate(context))
     errors.push("draft or unknown PR readiness");
   if (!isRecord(needs)) errors.push("invalid needs payload");
   const outputs = needs?.changes?.outputs;
   let flags = { code: true, docs: true, i18n: true, workflow: true, testsOnly: false };
   if (context?.event === "pull_request") {
-    if (!isRecord(outputs) || FLAGS.some((key) => !["true", "false"].includes(outputs[key]))) {
+    const expected = classificationFlags(profile);
+    if (!isRecord(outputs) || expected.some((key) => !["true", "false"].includes(outputs[key]))) {
       errors.push("missing or malformed change classification");
     } else {
-      flags = Object.fromEntries(FLAGS.map((key) => [key, outputs[key] === "true"]));
+      flags = Object.fromEntries(expected.map((key) => [key, outputs[key] === "true"]));
       if ((flags.testsOnly || flags.workflow) && !flags.code)
         errors.push("inconsistent change classification");
     }
@@ -80,7 +137,7 @@ export function evaluateAdmission(policy, profileName, context, needs) {
         errors.push(`invalid job policy: ${id}`);
         continue;
       }
-      const applicable = applies(rule.when, flags, context.event);
+      const applicable = applies(rule.when, flags, context.event, context);
       const result = needs[id]?.result ?? "missing";
       jobs.push({
         id,
@@ -130,6 +187,11 @@ function main() {
       runId: process.env.GITHUB_RUN_ID,
       runAttempt: process.env.GITHUB_RUN_ATTEMPT,
       draft: event.pull_request?.draft,
+      headRef: event.pull_request?.head?.ref,
+      author: event.pull_request?.user,
+      repositoryId: event.repository?.id,
+      headRepositoryId: event.pull_request?.head?.repo?.id,
+      baseRepositoryId: event.pull_request?.base?.repo?.id,
     },
     JSON.parse(process.env.NEEDS_JSON)
   );
@@ -145,7 +207,7 @@ function main() {
   process.exitCode = report.verdict === "PASS" ? 0 : 1;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   try {
     main();
   } catch (error) {

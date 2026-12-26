@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
+import afterPack from "../../scripts/build/afterpack-copy-node-modules.mjs";
 import { pruneElectronRuntimeDocs } from "../../scripts/build/electronRuntimeDocs.mjs";
 
 const ROOT = join(import.meta.dirname, "..", "..");
@@ -31,6 +33,7 @@ const ROOT = join(import.meta.dirname, "..", "..");
 // to spawn the server.
 test("electron build copies the standalone runtime AND its root node_modules into resources/app", () => {
   const electronPackage = JSON.parse(readFileSync(join(ROOT, "electron", "package.json"), "utf8"));
+  assert.equal(electronPackage.build.npmRebuild, false);
 
   const extraResources = electronPackage.build?.extraResources;
   assert.ok(Array.isArray(extraResources), "electron build.extraResources must be an array");
@@ -43,7 +46,7 @@ test("electron build copies the standalone runtime AND its root node_modules int
     {
       from: "../.build/electron-standalone",
       to: "app",
-      filter: ["**/*", "node_modules/**/*"],
+      filter: ["**/*", "node_modules/**/*", "!.env", "!.env.*"],
     },
     {
       from: "../.build/electron-standalone/node_modules",
@@ -51,6 +54,18 @@ test("electron build copies the standalone runtime AND its root node_modules int
       filter: ["**/*"],
     },
   ]);
+});
+
+test("Electron verifies staged SQLite before removing stale natives and staging optional packs", () => {
+  const prepare = readFileSync(join(ROOT, "scripts/build/prepare-electron-standalone.mjs"), "utf8");
+  assert.match(prepare, /verifyElectronSqlitePrebuilds\(destMod, \{/);
+  assert.match(prepare, /targetPlatform: process\.env\.ELECTRON_TARGET_PLATFORM/);
+  assert.match(prepare, /targetArchs: process\.env\.ELECTRON_TARGET_ARCHS/);
+  assert.doesNotMatch(prepare, /skipping prebuild check/);
+  assert.match(
+    prepare,
+    /verifyBetterSqlite3Prebuilds\(join\(ELECTRON_STANDALONE_DIR, "node_modules"\)\);[\s\S]*?assertNoStaleHashedNatives\([\s\S]*?await stageOptionalPacks\(/
+  );
 });
 
 test("electron standalone assembly normalizes Turbopack hashed external imports", () => {
@@ -141,4 +156,47 @@ test("electron bundle preparation applies the runtime docs manifest to its stagi
     /pruneElectronRuntimeDocs\(ELECTRON_STANDALONE_DIR\)/,
     "Electron staging must prune authoring docs before electron-builder copies the bundle"
   );
+});
+
+test("afterPack keeps playwright-core resolvable from the packaged Next server", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "omniroute-electron-playwright-"));
+  const projectDir = join(tmp, "project", "electron");
+  const stagingPackage = join(
+    projectDir,
+    "..",
+    ".build",
+    "electron-standalone",
+    "node_modules",
+    "playwright-core"
+  );
+  const appOutDir = join(tmp, "dist");
+  const packagedPackage = join(appOutDir, "resources", "app", "node_modules", "playwright-core");
+  const runtimeChunk = join(
+    appOutDir,
+    "resources",
+    "app",
+    ".build",
+    "next",
+    "server",
+    "chunks",
+    "runtime.cjs"
+  );
+
+  try {
+    mkdirSync(stagingPackage, { recursive: true });
+    writeFileSync(
+      join(stagingPackage, "package.json"),
+      JSON.stringify({ name: "playwright-core", main: "index.cjs" })
+    );
+    writeFileSync(join(stagingPackage, "index.cjs"), "module.exports = true;\n");
+
+    await afterPack({ packager: { projectDir }, appOutDir });
+
+    assert.equal(
+      createRequire(runtimeChunk).resolve("playwright-core"),
+      join(packagedPackage, "index.cjs")
+    );
+  } finally {
+    rmSync(tmp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  }
 });

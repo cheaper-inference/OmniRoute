@@ -44,31 +44,31 @@ váš notebook                             vzdálený OmniRoute (VPS)
 
 ---
 
-## Připojení
+## Spojovací
 
-### Pomocí hesla pro správu (počáteční nastavení)
+### S heslem pro správu (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Heslo pro správu serveru http://192.168.0.15:20128: ********
-# ✔ Připojeno k http://192.168.0.15:20128 — kontext '192.168.0.15' (rozsah: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Postup s heslem ve výchozím nastavení vydá token s rozsahem **admin** (jelikož máte heslo,
-již máte úplnou kontrolu). Rozsah omezíte pomocí `--scope`:
+Heslo flow razítka an** admin** token ve výchozím nastavení (držíte heslo, takže již máte plnou kontrolu). Downscope s `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Možnosti: `--port <p>` (pokud hostitel port neobsahuje), `--name <ctx>` (název kontextu),
-`--scope read|write|admin`. Úplná URL se použije beze změny:
-`omniroute connect https://omni.example.com`.
+Možnosti: `--port <p>` (pokud hostitel žádný nemá), `--name <ctx>` (kontextový název), `--scope read|write|admin`. Úplné URL se ctí tak, jak je: `omniroute connect https://omni.example.com`.
 
-### Pomocí předem vygenerovaného tokenu
+Když má server povolenou dvoufaktorovou autentizaci řídicího panelu (Nastavení → Security), je odmítnuto pouze heslo: CLI pak požádá o kód z aplikace pro ověřování (nebo kód pro obnovení). Pro neinteraktivní použití to předejte dopředu se `--totp <code>`.
 
-Vygenerujte token s omezeným rozsahem na řídicím panelu (nebo pomocí `omniroute tokens create`) a
-vložte jej — heslo není potřeba:
+Tok hesel se řídí zásadami přihlašování na řídicím panelu. Když je OIDC jedinou přihlašovací cestou nebo je zapnuté přihlášení pouze pomocí hesla, `omniroute connect` je odmítnuto s `403` stejně jako přihlášení heslem řídicího panelu; v režimu pouze s přístupovým klíčem stále funguje ze samotného hostitele. Místo toho použijte předem vygenerovaný token (další část).
+
+### S předem vygenerovaným tokenem
+
+Vygenerujte token s rozsahem na řídicím panelu (nebo pomocí `omniroute tokens create`) a vložte jej — bez nutnosti hesla:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
@@ -196,51 +196,36 @@ panelu, takže není nutné tunelovat druhý port specifický pro poskytovatele.
 
 ---
 
-## Připojení Codexu / Groku ke vzdálené instalaci (poskytovatelé s pevnou adresou loopback)
+## Připojení Codex / Grok při vzdálené instalaci (poskytovatelé s pevnou smyčkou)
 
-Codex, xAI (`xai-oauth`) a Grok CLI (`grok-cli`) registrují ve své upstreamové aplikaci OAuth **pevnou** adresu loopback
-`redirect_uri`. OmniRoute ji nemůže změnit — poskytovatel vždy přesměruje
-prohlížeč zpět na stejnou pevně zadanou adresu:
+Codex, xAI (`xai-oauth`) a Grok CLI (`grok-cli`) registrují a** opraveno** loopback `redirect_uri` s jejich upstream OAuth aplikací. OmniRoute to nemůže změnit — poskytovatel vždy pošle prohlížeč zpět na stejnou pevně zakódovanou adresu:
 
-| Poskytovatel | Pevná adresa callbacku, na kterou poskytovatel přesměruje |
-| ------------ | --------------------------------------------------------- |
-| `codex`      | `http://localhost:1455/auth/callback`                     |
-| `xai-oauth`  | `http://127.0.0.1:56121/callback`                         |
-| `grok-cli`   | `http://127.0.0.1:56122/callback`                         |
+| Poskytovatel | Opraveno zpětné volání, na které je poskytovatel přesměrován |
+| ------------ | ------------------------------------------------------------ |
+| `codex`      | `http://localhost:1455/auth/callback`                        |
+| `xai-oauth`  | `http://127.0.0.1:56121/callback`                            |
+| `grok-cli`   | `http://127.0.0.1:56122/callback`                            |
 
-`localhost` zde znamená **počítač, na kterém běží prohlížeč**, zatímco server callbacku PKCE
-v OmniRoute naslouchá na loopbacku **serveru**. Pokud otevřete řídicí panel na adrese v LAN,
-například `http://192.168.0.15:20128`, tyto dvě strany se nikdy nespojí: autorizační
-kód je doručen na `localhost:1455` vašeho notebooku, kde nic nenaslouchá,
-a poskytovatel přihlášení ukončí, aniž by zobrazil chybu.
+`localhost` tam znamená** stroj, na kterém běží prohlížeč** , zatímco server zpětného volání OmniRoutePKCE naslouchá na** serverů** zpětná smyčka. Otevřete řídicí panel na adrese LAN jako je `http://192.168.0.15:20128`, a oba se nikdy nepotkají: autorizační kód je doručen do `localhost:1455` vašeho vlastního notebooku, kde nic neposlouchá a poskytovatel selže při přihlášení, aniž by se objevila chyba.
 
-Řídicí panel tuto situaci rozpozná ještě před otevřením vyskakovacího okna a místo toho,
-aby nechal přihlášení bez upozornění selhat, zobrazí příkaz pro tunel (#8046).
+Řídicí panel to zjistí před otevřením vyskakovacího okna a zobrazí příkaz tunelu, místo aby nechal přihlášení selhat v tichosti (#8046).
 
-### Řešení — přesměrujte **oba** porty
+### Opravte — vpřed** obě** porty
 
 ```bash
-# Na počítači, na kterém běží PROHLÍŽEČ:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# poté přejděte na http://localhost:20128 a odtud připojte Codex
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Jsou nutná dvě přesměrování; přesměrování pouze jednoho portu stále selže:
+Jsou vyžadována dvě přesměrování a přesměrování pouze jednoho se stále nezdaří:
 
-- **`20128`** (port řídicího panelu) zajistí, že origin bude skutečně localhost, což
-  je podmínka, aby OmniRoute vůbec spustil server callbacku PKCE — origin z LAN
-  se do této větve nikdy nedostane.
-- **`1455`** (pevný port callbacku poskytovatele) je místo, kam je prohlížeč přesměrován;
-  musí být tunelem propojen s loopbackem serveru.
+- **`20128`** (port dashboardu) dělá původ true-localhost, což je to, co OmniRoute způsobuje spuštění serveru PKCE volání — a původ LAN nikdy nedosáhne této větve.
+- **`1455`** (pevný port zpětného volání poskytovatele) je místo, kam je prohlížeč odeslán zpět; musí tunelovat do smyčky serveru.
 
-Při připojování xAI nebo Grok CLI nahraďte `1455` portem `56121`/`56122` a `20128`
-skutečným portem svého řídicího panelu. Nechte tunel otevřený, dokud se připojení
-nezobrazí jako aktivní.
+Vyměňte `1455` za `56121`/`56122` při připojování xAI nebo Grok CLI a `20128` za skutečný port palubní desky. Nechte tunel otevřený, dokud se připojení nezobrazí jako aktivní.
 
-> **Nemáte přístup přes SSH?** Codex a Grok CLI také umožňují vložit token — použijte kartu **Vložit klíč API
-> Key** / **Importovat auth.json** v dialogovém okně připojení. Tato cesta nepoužívá callback
-> na loopbacku, takže funguje z libovolného originu. Codex navíc přijímá samotný přístupový
-> token nebo data relace `~/.codex/auth.json`.
+> **Nemáte SSH přístup?** Codex a Grok CLI také přijímají vložený token — the** Vložte klíč API** /** Importovat auth.json** v dialogovém okně připojení. Tato cesta nemá zpětné volání zpětné smyčky, takže funguje z jakéhokoli původu. Codex navíc přijímá holý přístupový token nebo blob relace `~/.codex/auth.json`. Neprůhledný osobní přístupový token Codex (`at-...`) je vložen do** Přístupový token** tab. Účet je před uložením tokenu zkontrolován. Token má omezenou životnost a měl by se otáčet, i když vydavatel nenabízí žádné vypršení platnosti. Odstranění místního připojení neodvolá token pro upstream. Zrušte jej na https://chatgpt.com/admin/access-tokens. Toto je kompatibilita s oficiálním pověřením pro důvěryhodné soukromé nasazení, nikoli doporučení. Vyhrazená stránka přístupového tokenu aktuálně popisuje pracovní prostory Business a Enterprise; obecná autentizační dokumentace Codex stále popisuje Enterprise.
 
 ---
 
@@ -248,103 +233,86 @@ nezobrazí jako aktivní.
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ tajný údaj se vypíše POUZE JEDNOU — nyní jej zkopírujte
-omniroute tokens list                 # maskované údaje: ID, název, rozsah, prefix, stav, vypršení platnosti
-omniroute tokens revoke <id|prefix>   # okamžité odvolání
-omniroute tokens scopes               # vysvětlení tří rozsahů
+#   ↳ vypíše tajný klíč POUZE JEDNOU — hned si ho zkopírujte
+omniroute tokens list                 # maskované: id, název, rozsah, prefix, stav, expirace
+omniroute tokens revoke <id|prefix>   # okamžité zneplatnění
+omniroute tokens scopes               # vysvětlí tři rozsahy
 ```
 
-Příkazy `tokens` vyžadují přihlašovací údaj s oprávněním **správce**. Tokeny lze také spravovat
-v řídicím panelu v části **Nastavení → Přístupové tokeny** (vytvoření, odvolání, jednorázové zkopírování).
+Příkazy `tokens` vyžadují pověření **admin**. Tokeny můžete spravovat také v panelu pod **Settings → Access Tokens** (vytvoření, zneplatnění, kopírování jednou). Token nikdy nelze vytvořit s větším oprávněním, než má jeho tvůrce. Token `admin` může vytvořit pouze operátor — relace panelu, lokální CLI přímo na serveru nebo `omniroute connect` s heslem. Strojová pověření (přístupový token `admin` nebo klíč API s rozsahem `manage`/`admin`) mohou vytvářet pouze tokeny `write` a `read`; žádost o `--scope admin` od nich vrátí `403`. Vypnutí přihlášení nezpřístupňuje vytváření: přístupový token libovolného rozsahu je pověření, které přijímají trasy vyžadující vždy autentizaci, takže anonymní volání dostane `401` v libovolném rozsahu.
 
 ---
 
-## Konfigurace programátorského CLI ze vzdáleného katalogu
+## Konfigurace CLI pro kódování podle vzdáleného katalogu
 
-`omniroute configure` načte živý katalog modelů z **aktivního serveru** a zapíše
-konfiguraci na **váš** počítač.
+`omniroute configure` načítá živý katalog modelů **aktivního serveru** a zapisuje konfiguraci na **váš** počítač.
 
 ```bash
 omniroute configure codex
 #   Poskytovatelé: glm, kmc, ollamacloud, opencode-go, …
 #   Poskytovatel: glm
 #   ID modelu: glm/glm-5.2
-#   ✔ Zapsáno do ~/.codex/glm52.config.toml
+#   ✔ Zapsáno ~/.codex/glm52.config.toml
 #   Použití:  codex --profile glm52
 
 # neinteraktivně
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# ponechání často používaného modelu na začátku interaktivního výběru
+# nechte často používaný model nahoře v interaktivním výběru
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Nástroj pro výběr uchovává v místním souboru `model-preferences.json` pouze ID modelů
-(nikdy adresy URL ani přihlašovací údaje), odděleně podle kontextu a cílového CLI. Oblíbené položky se
-zobrazují před nedávnými výběry; chcete-li vybraný model ze seznamu daného
-kontextu/cíle odebrat, použijte `--unfavorite`.
+Výběr ukládá do lokálního souboru `model-preferences.json` pouze ID modelů (nikdy URL ani pověření), v rámci kontextu a cíle CLI. Oblíbené se zobrazují před nedávnými výběry; pomocí `--unfavorite` odeberete vybraný model ze seznamu daného kontextu/cíle.
 
-Zapsaný profil odkazuje na inferenční klíč prostřednictvím proměnné prostředí
-(`OMNIROUTE_API_KEY`) — tajný údaj se nikdy nezapisuje na disk. Informace o jednorázovém
-základním nastavení Codexu (blok `[model_providers.omniroute]`) naleznete v souboru
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Zapsaný profil odkazuje na klíč pro inferenci přes proměnnou prostředí (`OMNIROUTE_API_KEY`) — tajný klíč se na disk nikdy nezapisuje. Jednorázové základní nastavení Codexu (blok `[model_providers.omniroute]`) najdete v [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
 ### Spuštění CLI proti vzdálenému serveru (bez zápisu konfigurace)
 
-`omniroute run <target>` rovněž respektuje aktivní kontext: vzdálená základní adresa URL
-a přihlašovací údaj kontextu se vloží pouze do spuštěného procesu.
+`omniroute run <target>` také respektuje aktivní kontext: vzdálená základní URL a pověření kontextu se vloží pouze do spuštěného procesu.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → vzdálený server
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → vzdáleně
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Náhled přesně toho, co by se spustilo (pouze NÁZVY KLÍČŮ prostředí, nikdy jejich hodnoty):
+# Náhled přesně toho, co se spustí (pouze NÁZVY env proměnných, nikdy hodnoty):
 omniroute run codex --dry-run --json
 ```
 
-Cíle: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(jediný zdroj: `bin/cli/cli-manifest.mjs`). Qwen a Gemini se spouštějí s
-dočasným izolovaným domovským adresářem, který se při ukončení odstraní, takže spuštění nikdy neovlivní —
-ani do něj neunikne — konfiguraci vašich osobních nástrojů.
+Cíle: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (jediný zdroj: `bin/cli/cli-manifest.mjs`). Qwen a Gemini běží v dočasném izolovaném domovském adresáři, který se po ukončení odstraní, takže spuštění se nikdy nedotkne vaší osobní konfigurace nástroje ani do ní neprosákne.
 
 ### Příkazy pro nastavení jednotlivých CLI
 
-Každé podporované CLI má příkaz pro nastavení zohledňující vzdálený server (všechny respektují aktivní
-kontext nebo `--remote <url> --api-key <key>`):
+Každé podporované CLI má příkaz pro nastavení s ohledem na vzdálený server (všechny respektují aktivní kontext nebo `--remote <url> --api-key <key>`):
 
-| CLI         | Příkaz                     | Co zapisuje                                                                                                                                                                                           |
-| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | profily `~/.codex/<name>.config.toml` (pro jednotlivé modely)                                                                                                                                         |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (pro jednotlivé modely)                                                                                                                                     |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — poskytovatel `omniroute` kompatibilní s OpenAI se všemi modely z katalogu (spusťte `opencode -m omniroute/<model>`)                                              |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (režim CLI) + vypíše nastavení rozšíření VS Code k vložení (kompatibilní s OpenAI, základní URL **bez** `/v1`)                                             |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + nastavení VS Code `kilocode.*` — kompatibilní s OpenAI, základní URL **s** `/v1`                                                                              |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **s** `/v1`, klíč přes `${{ secrets.OMNIROUTE_API_KEY }}`                                                    |
-| Cursor      | `omniroute setup-cursor`   | vypíše postup v aplikaci (Nastavení → Modely → Přepsat základní URL OpenAI **s** `/v1` + klíč + model). Konfigurace Cursoru je neprůhledná databáze SQLite — pouze panel chatu                        |
-| Roo Code    | `omniroute setup-roo`      | zapíše importní JSON pro Roo (`~/.omniroute/roo-settings.json`) + nastaví `roo-cline.autoImportSettingsPath` + vypíše kroky v uživatelském rozhraní (kompatibilní s OpenAI, základní URL **s** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — poskytovatel `openai-compat`, `base_url` **s** `/v1`, klíč přes `$OMNIROUTE_API_KEY`                                                                                   |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **bez** `/v1` + `GOOSE_MODEL`) + postup pro nastavení prostředí                                                                |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **bez** `/v1` + `model: openai/<id>`) + postup pro nastavení prostředí (`aider --message --yes`)                                                               |
-| Qwen Code   | `omniroute setup-qwen`     | položka V4 `modelProviders.openai` v `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` v `~/.qwen/.env`                                                                                                   |
+| CLI         | Příkaz                     | Co zapisuje                                                                                                                                                                   |
+| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | profily `~/.codex/<name>.config.toml` (pro každý model)                                                                                                                       |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (pro každý model)                                                                                                                   |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — poskytovatel `omniroute` kompatibilní s openai se všemi modely z katalogu (spusťte `opencode -m omniroute/<model>`)                      |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (režim CLI) + vypíše nastavení rozšíření VS Code k vložení (kompatibilní s OpenAI, Base URL **bez** `/v1`)                         |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + nastavení VS Code `kilocode.*` — kompatibilní s OpenAI, Base URL **s** `/v1`                                                          |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **s** `/v1`, klíč přes `${{ secrets.OMNIROUTE_API_KEY }}`                            |
+| Cursor      | `omniroute setup-cursor`   | vypíše kroky v aplikaci (Settings → Models → Override OpenAI Base URL **s** `/v1` + klíč + model). Konfigurace Cursoru je neprůhledná SQLite — pouze panel chatu              |
+| Roo Code    | `omniroute setup-roo`      | zapíše importní JSON pro Roo (`~/.omniroute/roo-settings.json`), nastaví `roo-cline.autoImportSettingsPath` a vypíše kroky v UI (kompatibilní s OpenAI, Base URL **s** `/v1`) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — poskytovatel `openai-compat`, `base_url` **s** `/v1`, klíč přes `$OMNIROUTE_API_KEY`                                                           |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **s** `/v1`, klíč si Zed načte z `$OMNIROUTE_API_KEY` (nikdy se nezapisuje)          |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **bez** `/v1` + `GOOSE_MODEL`) + env recept                                                            |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **bez** `/v1` + `model: openai/<id>`) + env recept (`aider --message --yes`)                                                           |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` položka V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` v `~/.qwen/.env`                                                                             |
 
 ```bash
-# OpenCode (poskytovatel kompatibilní s OpenAI, všechny modely z katalogu, vzdálený VPS)
+# OpenCode (poskytovatel kompatibilní s openai, všechny modely z katalogu, vzdálený VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # ponechat pouze odpovídající modely
-opencode -m omniroute/glm/glm-5.2 "..."          # nejprve exportovat OMNIROUTE_API_KEY
+omniroute setup-opencode --only glm,kimi        # ponechat jen odpovídající modely
+opencode -m omniroute/glm/glm-5.2 "..."          # nejprve exportujte OMNIROUTE_API_KEY
 ```
 
-> OpenCode má také propracovanější integraci pomocí **pluginu**: `omniroute setup opencode`
-> (nyní s podporou vzdáleného připojení přes `--remote`) nainstaluje `@omniroute/opencode-plugin`.
-> `setup-opencode` je odlehčená alternativa kompatibilní s OpenAI. Na klíč API
-> se odkazuje pomocí `{env:OMNIROUTE_API_KEY}` — nikdy se nezapisuje na disk.
+> OpenCode má také bohatší integraci ve formě **pluginu**: `omniroute setup opencode` (již respektuje vzdálený server přes `--remote`) nainstaluje `@omniroute/opencode-plugin`.
+> `setup-opencode` je lehká alternativa kompatibilní s openai. Klíč API se odkazuje přes `{env:OMNIROUTE_API_KEY}` — nikdy se nezapisuje na disk.
 >
-> V OpenCode v2 místo toho použijte `@omniroute/opencode-plugin-v2`: stejný katalog,
-> jiný kontrakt zavaděče. Když je integrace připojena, načítá klíč z vlastního úložiště
-> přihlašovacích údajů OpenCode, takže vzdálená brána vůbec nepotřebuje klíč
-> v souboru `opencode.json`.
+> V OpenCode v2 použijte místo toho `@omniroute/opencode-plugin-v2`: stejný katalog, jiný kontrakt loaderu. Když je integrace připojená, čte klíč z vlastního úložiště pověření OpenCode, takže vzdálená brána nepotřebuje žádný klíč v `opencode.json`.
 
 ---
 
@@ -450,14 +418,14 @@ omniroute contexts remove 192-168-0-15 --yes   # odstraní místní kontext (i k
 
 ---
 
-## Koncové body API (referenční přehled)
+## Koncové body API (referenční)
 
-| Metoda | Trasa                 | Ověření          | Rozsah                       |
-| ------ | --------------------- | ---------------- | ---------------------------- |
-| POST   | `/api/cli/connect`    | heslo pro správu | — (veřejné, chráněné heslem) |
-| GET    | `/api/cli/whoami`     | přístupový token | čtení                        |
-| GET    | `/api/cli/tokens`     | přístupový token | správce                      |
-| POST   | `/api/cli/tokens`     | přístupový token | správce                      |
-| DELETE | `/api/cli/tokens/:id` | přístupový token | správce                      |
+| Metoda | Trasa                 | Ověření                      | Rozsah                       |
+| ------ | --------------------- | ---------------------------- | ---------------------------- |
+| POST   | `/api/cli/connect`    | heslo; 2FA, pokud je zapnuté | — (veřejný, chráněný heslem) |
+| GET    | `/api/cli/whoami`     | přístupový token             | read                         |
+| GET    | `/api/cli/tokens`     | přístupový token             | admin                        |
+| POST   | `/api/cli/tokens`     | přístupový token             | admin                        |
+| DELETE | `/api/cli/tokens/:id` | přístupový token             | admin                        |
 
 Úplná schémata najdete v souboru [openapi.yaml](../openapi.yaml).

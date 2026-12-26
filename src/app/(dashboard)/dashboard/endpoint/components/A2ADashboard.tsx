@@ -1,8 +1,20 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Card, Button } from "@/shared/components";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@omniroute/ui-kit/table";
+import Button from "@/shared/components/Button";
+import Card from "@/shared/components/Card";
+import Select from "@/shared/components/Select";
+import Badge from "@/shared/components/Badge";
 import { useTranslations } from "next-intl";
+import { useConfirmDialog } from "@/shared/hooks/useConfirmDialog";
 
 type A2ATaskState = "submitted" | "working" | "completed" | "failed" | "cancelled";
 
@@ -74,16 +86,17 @@ const TASK_STATES: Array<"all" | A2ATaskState> = [
   "cancelled",
 ];
 
-function stateClass(state: A2ATaskState) {
-  if (state === "completed") return "bg-green-500/15 text-green-500";
-  if (state === "failed") return "bg-red-500/15 text-red-500";
-  if (state === "working") return "bg-amber-500/15 text-amber-500";
-  if (state === "cancelled") return "bg-gray-500/15 text-gray-400";
-  return "bg-blue-500/15 text-blue-500";
+function stateVariant(state: A2ATaskState) {
+  if (state === "completed") return "success";
+  if (state === "failed") return "error";
+  if (state === "working") return "warning";
+  if (state === "cancelled") return "default";
+  return "info";
 }
 
 export default function A2ADashboardPage() {
   const t = useTranslations("a2aDashboard");
+  const { requestConfirm, confirmDialog } = useConfirmDialog();
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<A2AStatus | null>(null);
 
@@ -171,7 +184,7 @@ export default function A2ADashboardPage() {
   };
 
   const handleCancelTask = async (taskId: string) => {
-    if (!globalThis.confirm(t("confirmCancelTask", { taskId }))) return;
+    if (!(await requestConfirm(t("confirmCancelTask", { taskId })))) return;
     setActionBusy("cancel");
     setActionMessage("");
     try {
@@ -323,14 +336,16 @@ export default function A2ADashboardPage() {
       </div>
 
       <Card className="p-5">
-        <h2 className="text-lg font-semibold mb-4">{t("taskStateOverview")}</h2>
+        <h2 className="ci-heading mb-4" data-size="lg">
+          {t("taskStateOverview")}
+        </h2>
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           {(["submitted", "working", "completed", "failed", "cancelled"] as A2ATaskState[]).map(
             (state) => (
-              <div key={state} className="rounded-lg border border-border p-3 bg-bg">
-                <p className="text-xs text-text-muted uppercase">{t(`state.${state}`)}</p>
+              <Card.Section key={state}>
+                <p className="ci-eyebrow">{t(`state.${state}`)}</p>
                 <p className="text-2xl font-semibold mt-1">{status?.tasks?.counts?.[state] || 0}</p>
-              </div>
+              </Card.Section>
             )
           )}
         </div>
@@ -338,7 +353,9 @@ export default function A2ADashboardPage() {
 
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
         <Card className="p-5">
-          <h2 className="text-lg font-semibold mb-3">{t("agentCard")}</h2>
+          <h2 className="ci-heading mb-3" data-size="lg">
+            {t("agentCard")}
+          </h2>
           {status?.agent ? (
             <div className="space-y-2 text-sm">
               <p className="font-semibold">{status.agent.name}</p>
@@ -350,7 +367,7 @@ export default function A2ADashboardPage() {
                 {t("url")}: <span className="font-mono text-xs break-all">{status.agent.url}</span>
               </p>
               <div className="pt-2">
-                <p className="text-xs uppercase text-text-muted mb-1">{t("capabilities")}</p>
+                <p className="ci-eyebrow mb-1">{t("capabilities")}</p>
                 <code className="text-xs break-all">
                   {JSON.stringify(status.capabilities || {}, null, 2)}
                 </code>
@@ -362,7 +379,9 @@ export default function A2ADashboardPage() {
         </Card>
 
         <Card className="p-5">
-          <h2 className="text-lg font-semibold mb-3">{t("quickValidation")}</h2>
+          <h2 className="ci-heading mb-3" data-size="lg">
+            {t("quickValidation")}
+          </h2>
           <p className="text-sm text-text-muted mb-3">{t("quickValidationDescription")}</p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -389,14 +408,16 @@ export default function A2ADashboardPage() {
       <Card className="p-5">
         <div className="flex flex-wrap items-end justify-between gap-3 mb-4">
           <div>
-            <h2 className="text-lg font-semibold">{t("taskManagement")}</h2>
+            <h2 className="ci-heading" data-size="lg">
+              {t("taskManagement")}
+            </h2>
             <p className="text-sm text-text-muted">
               {t("taskSummary", { total: tasksData.total, page: currentPage, totalPages })}
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <select
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm"
+            <Select
+              aria-label={t("tableState")}
               value={stateFilter}
               onChange={(event) => {
                 setOffset(0);
@@ -408,9 +429,9 @@ export default function A2ADashboardPage() {
                   {state === "all" ? t("allStates") : t(`state.${state}`)}
                 </option>
               ))}
-            </select>
-            <select
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm"
+            </Select>
+            <Select
+              aria-label={t("tableSkill")}
               value={skillFilter}
               onChange={(event) => {
                 setOffset(0);
@@ -423,7 +444,7 @@ export default function A2ADashboardPage() {
                   {skill}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
         </div>
 
@@ -433,86 +454,89 @@ export default function A2ADashboardPage() {
           <p className="text-sm text-text-muted">{t("noTasksForFilters")}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left py-2 pr-2">{t("tableTask")}</th>
-                  <th className="text-left py-2 pr-2">{t("tableSkill")}</th>
-                  <th className="text-left py-2 pr-2">{t("tableState")}</th>
-                  <th className="text-left py-2 pr-2">{t("tablePhase")}</th>
-                  <th className="text-left py-2 pr-2">{t("tableUpdated")}</th>
-                  <th className="text-left py-2">{t("tableActions")}</th>
-                </tr>
-              </thead>
-              <tbody>
+            <Table
+              scrollbarLabel={t("taskManagement")}
+              scrollLabel={t("taskManagement")}
+              variant="plain"
+            >
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t("tableTask")}</TableHead>
+                  <TableHead>{t("tableSkill")}</TableHead>
+                  <TableHead>{t("tableState")}</TableHead>
+                  <TableHead>{t("tablePhase")}</TableHead>
+                  <TableHead>{t("tableUpdated")}</TableHead>
+                  <TableHead>{t("tableActions")}</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {tasksData.tasks.map((task) => {
                   const fsmPhase =
                     task.metadata?.fsmPhase || (task.metadata?.workflowFSM as any)?.currentPhase;
-                  let fsmBadgeColor = "bg-gray-500/15 text-gray-500";
-                  if (fsmPhase === "plan" || fsmPhase === "plan_review")
-                    fsmBadgeColor = "bg-purple-500/15 text-purple-500";
-                  else if (fsmPhase === "execute") fsmBadgeColor = "bg-blue-500/15 text-blue-500";
+                  let fsmVariant: "default" | "info" | "warning" | "success" | "error" = "default";
+                  const fsmPlanning = fsmPhase === "plan" || fsmPhase === "plan_review";
+                  if (fsmPhase === "execute") fsmVariant = "info";
                   else if (
                     ["code_review", "quality_review", "security", "test", "output_review"].includes(
                       fsmPhase
                     )
                   )
-                    fsmBadgeColor = "bg-amber-500/15 text-amber-500";
-                  else if (fsmPhase === "done") fsmBadgeColor = "bg-green-500/15 text-green-500";
-                  else if (fsmPhase === "failed") fsmBadgeColor = "bg-red-500/15 text-red-500";
+                    fsmVariant = "warning";
+                  else if (fsmPhase === "done") fsmVariant = "success";
+                  else if (fsmPhase === "failed") fsmVariant = "error";
 
                   return (
-                    <tr key={task.id} className="border-b border-border/40">
-                      <td className="py-2 pr-2 font-mono text-xs">{task.id}</td>
-                      <td className="py-2 pr-2">{task.skill}</td>
-                      <td className="py-2 pr-2">
-                        <span
-                          className={`text-xs px-2 py-1 rounded-full ${stateClass(task.state)}`}
-                        >
+                    <TableRow key={task.id}>
+                      <TableCell className="font-mono">{task.id}</TableCell>
+                      <TableCell>{task.skill}</TableCell>
+                      <TableCell>
+                        <Badge size="sm" variant={stateVariant(task.state)}>
                           {t(`state.${task.state}`)}
-                        </span>
-                      </td>
-                      <td className="py-2 pr-2">
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
                         {fsmPhase ? (
-                          <span
-                            className={`text-xs px-2 py-1 rounded border border-current/20 font-medium ${fsmBadgeColor}`}
+                          <Badge
+                            size="sm"
+                            variant={fsmVariant}
+                            tone={fsmPlanning ? "chart-3" : undefined}
                           >
                             {fsmPhase}
-                          </span>
+                          </Badge>
                         ) : (
                           <span className="text-xs text-text-muted">—</span>
                         )}
-                      </td>
-                      <td className="py-2 pr-2 text-xs">
-                        {new Date(task.updatedAt).toLocaleString()}
-                      </td>
-                      <td className="py-2 flex gap-2">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => handleLoadTask(task.id)}
-                        >
-                          {t("view")}
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          onClick={() => handleCancelTask(task.id)}
-                          disabled={
-                            task.state === "completed" ||
-                            task.state === "failed" ||
-                            task.state === "cancelled" ||
-                            actionBusy === "cancel"
-                          }
-                        >
-                          {t("cancel")}
-                        </Button>
-                      </td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>{new Date(task.updatedAt).toLocaleString()}</TableCell>
+                      <TableCell>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleLoadTask(task.id)}
+                          >
+                            {t("view")}
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            onClick={() => handleCancelTask(task.id)}
+                            disabled={
+                              task.state === "completed" ||
+                              task.state === "failed" ||
+                              task.state === "cancelled" ||
+                              actionBusy === "cancel"
+                            }
+                          >
+                            {t("cancel")}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
                   );
                 })}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 
@@ -543,14 +567,16 @@ export default function A2ADashboardPage() {
       {selectedTask && (
         <Card className="p-5">
           <div className="flex items-center justify-between mb-3">
-            <h2 className="text-lg font-semibold">{t("taskDetail")}</h2>
+            <h2 className="ci-heading" data-size="lg">
+              {t("taskDetail")}
+            </h2>
             <Button size="sm" variant="secondary" onClick={() => setSelectedTask(null)}>
               {t("close")}
             </Button>
           </div>
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <div className="rounded-lg border border-border p-3 bg-bg">
-              <p className="text-xs uppercase text-text-muted mb-2">{t("metadata")}</p>
+            <Card.Section>
+              <p className="ci-eyebrow mb-2">{t("metadata")}</p>
               <code className="text-xs break-all whitespace-pre-wrap">
                 {JSON.stringify(
                   {
@@ -566,31 +592,32 @@ export default function A2ADashboardPage() {
                   2
                 )}
               </code>
-            </div>
-            <div className="rounded-lg border border-border p-3 bg-bg">
-              <p className="text-xs uppercase text-text-muted mb-2">{t("events")}</p>
+            </Card.Section>
+            <Card.Section>
+              <p className="ci-eyebrow mb-2">{t("events")}</p>
               <code className="text-xs break-all whitespace-pre-wrap">
                 {JSON.stringify(selectedTask.events, null, 2)}
               </code>
-            </div>
+            </Card.Section>
           </div>
-          <div className="rounded-lg border border-border p-3 bg-bg mt-4">
-            <p className="text-xs uppercase text-text-muted mb-2">{t("artifacts")}</p>
+          <Card.Section className="mt-4">
+            <p className="ci-eyebrow mb-2">{t("artifacts")}</p>
             <code className="text-xs break-all whitespace-pre-wrap">
               {JSON.stringify(selectedTask.artifacts, null, 2)}
             </code>
-          </div>
+          </Card.Section>
         </Card>
       )}
+      {confirmDialog}
     </div>
   );
 }
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-lg border border-border bg-bg p-4">
-      <p className="text-xs text-text-muted uppercase tracking-wide">{label}</p>
+    <Card.Section>
+      <p className="ci-eyebrow">{label}</p>
       <p className="text-xl font-semibold mt-1">{value}</p>
-    </div>
+    </Card.Section>
   );
 }

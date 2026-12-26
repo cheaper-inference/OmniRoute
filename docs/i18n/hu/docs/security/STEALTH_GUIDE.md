@@ -4,11 +4,9 @@
 
 ---
 
-> **Hiteles forrás:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Legutóbbi frissítés:** 2026-09-02 — v3.8.51
-> **Célközönség:** Szolgáltatóspecifikus rejtőzködő integrációkat karbantartó mérnökök.
+> **Az igazság forrása:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Közönség:** Szolgáltató-specifikus lopakodó integrációkat fenntartó mérnökök.
 
-Az OmniRoute olyan szolgáltatókkal integrálódik, amelyek peremhálózatai aktívan ujjlenyomatozzák a nem hivatalos klienseket (TLS JA3/JA4, fejlécek sorrendje, JSON-törzs szerkezete, integritási tokenek). Ez az oldal az OmniRoute által biztosított rejtőzködési felületeket és azok megvalósítási helyét dokumentálja.
+OmniRoute integrálódik azokkal a szolgáltatókkal, amelyek élei aktívan ujjlenyomatot vesznek a nem hivatalos ügyfelekről (TLS JA3/JA4, fejlécek rendezése, JSON testforma, integritási tokenek). Ez az oldal a OmniRoute feltárt lopakodó felületeket és azok megvalósítási helyét dokumentálja.
 
 ## Jogi és etikai tájékoztató
 
@@ -16,156 +14,211 @@ A rejtőzködési funkciók azért léteznek, hogy az OmniRoute kompatibilitási
 
 ---
 
-## TLS-ujjlenyomatozási réteg
+## TLS-ujjlenyomat-kezelési réteg
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-A tartós `wreq-js`-munkamenetek létrehozása lusta módon, fiókhatókörönként és feloldott proxynként történik. A folyamat egészére kiterjedő `TlsClient` legfeljebb 128 olyan munkamenetet tárol a készletben, amelyek **macOS rendszeren futó Chrome 124 böngészőt** utánoznak a Cloudflare mögött található upstream szolgáltatások számára. A `TlsClient.fetch()` biztonságosan hibára fut, ha a natív futtatókörnyezet nem érhető el; a hívó ezen burkolón kívül kifejezetten kiválaszthat egy tartalék megoldást.
+A tartós `wreq-js`-munkamenetek fiókhatókörönként és feloldott proxynként, lusta módon jönnek létre. A
+folyamatszintű `TlsClient` legfeljebb 128 munkamenetet tárol, amelyek **macOS rendszeren futó Chrome 124 böngészőt** személyesítenek meg a
+Cloudflare mögötti upstream szolgáltatásokhoz. A `TlsClient.fetch()` biztonságosan hibával leáll, ha a natív futtatókörnyezet
+nem érhető el; a hívó fél explicit módon választhat tartalék megoldást ezen a burkolón kívül.
 
 - Munkamenetprofil: `browser: "chrome_124", os: "macos"`
-- Proxyfeloldás (prioritási sorrendben): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (a kisbetűs változatokat is beleértve)
+- Proxyfeloldás (prioritási sorrendben): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (kisbetűs változatok is)
 - Időtúllépés: `TLS_CLIENT_TIMEOUT_MS` (a `FETCH_TIMEOUT_MS` értékét örökli, alapértelmezés szerint 600000)
-- A `wreq-js` Response kompatibilis a fetch API-val (`headers`, `text()`, `json()`, `clone()`, `body`).
-- Első bájtos figyelő (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): a `TlsClient.fetch()`
-  azonnal feloldódik, amint megérkeznek az upstream fejlécek, ezért a `TLS_CLIENT_TIMEOUT_MS` önmagában
-  nem képes időkorlátot szabni egy olyan törzsnek, amely soha nem ad vissza első bájtot. A `guardTlsFirstByte()`
-  versenyezteti a törzs első `read()` hívását a `TLS_FIRST_BYTE_WATCHDOG_MS` értékével (alapértelmezés szerint
-  `10000`, a `0` letiltja); az egészséges törzset ez nem érinti, míg egy elakadt törzs esetén megszakítja a
-  wreq-olvasót, és lehetővé teszi, hogy a `proxyFetch` meglévő TLS-tartaléklogikája továbblépjen a közvetlen/proxy
-  diszpécserhez (egy nem biztonságosan újrajátszható kérés, például egy törzzsel rendelkező POST, továbbra is
-  hibát dob ahelyett, hogy a rendszer észrevétlenül újrapróbálná).
+- A `wreq-js` Response fetch-kompatibilis (`headers`, `text()`, `json()`, `clone()`, `body`).
+- Első bájtos watchdog (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): a `TlsClient.fetch()`
+  azonnal visszatér, amint megérkeznek az upstream fejlécek, ezért a `TLS_CLIENT_TIMEOUT_MS` önmagában nem tudja időben korlátozni az olyan
+  törzset, amely soha nem ad első bájtot. A `guardTlsFirstByte()` versenyezteti a törzs első `read()`
+  műveletét a `TLS_FIRST_BYTE_WATCHDOG_MS` értékével (alapértelmezés szerint `10000`, a `0` letiltja); az egészséges törzset
+  ez nem érinti, míg elakadt törzs esetén megszakítja a wreq olvasóját, és lehetővé teszi, hogy a `proxyFetch` meglévő
+  TLS-tartaléklogikája továbblépjen a közvetlen/proxy diszpécserhez (a biztonságosan nem újrajátszható kérés, például
+  egy törzzsel rendelkező POST, továbbra is hibát dob a csendes újrapróbálkozás helyett).
 
-### Webes sütiket használó szolgáltatói átvitel — wreq-js 3.2.0
+### Webes cookie-szolgáltatók transzportja — wreq-js 3.2.0
 
-Az `open-sse/services/tlsClientBase.ts` az alábbi öt specializált, webes sütiket használó átvitel közös adaptere. Minden vékony szolgáltatói burkoló kiválaszt egy böngésző-/operációsrendszer-profilt. Az adapter az `open-sse/utils/tlsClient.ts` egyetlen wreq-futtatókörnyezet-betöltőjét és átviteli készletét használja, profil + operációs rendszer + feloldott proxy szerint kulcsolva, miközben minden kérés a `cookieMode: "ephemeral"` beállítást használja. A fiókok és kérések ezért megosztják az átviteli szintű kapcsolatokat, de soha nem osztoznak wreq-munkameneten vagy sütőtárolón.
+Az `open-sse/services/tlsClientBase.ts` az alábbi öt specializált
+webes cookie-transzport közös adaptere. Minden vékony szolgáltatói burkoló kiválaszt egy böngésző-/OS-profilt. Az adapter
+az `open-sse/utils/tlsClient.ts` egyetlen wreq-futtatókörnyezet-betöltőjét és transzportkészletét használja, amelynek kulcsa a
+profil + OS + feloldott proxy, miközben minden kérés a `cookieMode: "ephemeral"` beállítást használja. A fiókok és
+kérések így megosztják a transzportszintű kapcsolatokat, de soha nem osztoznak wreq-munkameneten vagy cookie-tárolón.
 
-| Szolgáltató | Profil        | Emulált operációs rendszer | Adatfolyam-végi szabályzat              |
-| ----------- | ------------- | -------------------------- | --------------------------------------- |
-| Claude      | `chrome_146`  | Linux                      | a `[DONE]` belefoglalása                |
-| Perplexity  | `firefox_148` | macOS                      | az `event: end_of_stream` belefoglalása |
-| Grok        | `chrome_146`  | Linux                      | a `[DONE]` kihagyása                    |
-| Notion      | `chrome_146`  | Windows                    | a `[DONE]` belefoglalása                |
-| LMArena     | `chrome_146`  | Windows                    | nincs jelző; bezárás natív EOF esetén   |
+| Szolgáltató | Profil        | Emulált OS | Adatfolyam-EOF szabályzata          |
+| ----------- | ------------- | ---------- | ----------------------------------- |
+| Claude      | `chrome_146`  | Linux      | tartalmazza: `[DONE]`               |
+| Perplexity  | `firefox_151` | macOS      | tartalmazza: `event: end_of_stream` |
+| Grok        | `chrome_146`  | Linux      | kihagyja: `[DONE]`                  |
+| Notion      | `chrome_146`  | Windows    | tartalmazza: `[DONE]`               |
+| LMArena     | `chrome_146`  | Windows    | nincs jelző; lezárás natív EOF-nál  |
 
-- Az adatfolyam-kezelés közvetlenül használja a natív válasz `ReadableStream` objektumát; nem jön
-  létre ideiglenes fájl vagy kísérőfolyamat.
-- Legfeljebb 256 kezdeti bájtot vizsgál meg a rendszer az adatfolyam elérhetővé tétele előtt. Az SSE-szolgáltatók
-  pufferelik a nem SSE-hibákat; a Grok/LMArena a Cloudflare-ellenőrzéseket `403`, a HTML-köztes oldalakat pedig
-  `502` állapotkódra képezi le.
-- A natív kérés időtúllépését továbbra is egy abszolút JS-korlát burkolja. Elakadás esetén csak az érintett
-  profil/operációs rendszer/proxy átvitel válik érvénytelenné és zárul be, mielőtt a következő kérés újra létrehozná.
-- A proxyfeloldás prioritása: hívásonkénti `proxyUrl` → kérés hatókörű fiók-/irányítópult-kontextus →
-  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (a kisbetűs változatokat is beleértve). A feloldási hibák biztonságosan
-  hibára futnak ahelyett, hogy közvetlen kapcsolatot szivárogtatnának ki. Az LMArena szándékosan az `arena.ai`
-  alapján végez feloldást.
-- A `byteResponse` UTF-8-sérülés nélkül ad vissza egy tartalomtípussal ellátott `data:` URL-t.
+- A streamelés közvetlenül használja fel a natív válasz `ReadableStream` objektumát; nem jön létre ideiglenes fájl vagy kísérőfolyamat.
+- Legfeljebb 256 kezdeti bájtot vizsgál meg a rendszer a stream elérhetővé tétele előtt. Az SSE-szolgáltatók pufferelik a nem SSE
+  hibákat; a Grok/LMArena a Cloudflare-ellenőrzéseket `403`, a HTML köztes oldalakat pedig `502` állapotkódra képezi le.
+- A natív kérés időtúllépését továbbra is egy abszolút JS-időkorlát burkolja. Elakadás esetén
+  csak az érintett profil-/OS-/proxytranszport válik érvénytelenné és záródik be, mielőtt a következő kérés újra létrehozza.
+- A proxyfeloldás prioritása: hívásonkénti `proxyUrl` → kérés hatókörű fiók-/irányítópult-környezet →
+  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (a kisbetűs változatokat is beleértve). A feloldási hibák
+  biztonságosan leállítják a műveletet a közvetlen kapcsolat kiszivárgása helyett. Az LMArena szándékosan az `arena.ai` alapján végzi a feloldást.
+- A `byteResponse` UTF-8-sérülés nélkül ad vissza tartalomtípussal ellátott `data:` URL-t.
 - A hibák típusai: `TlsClientUnavailableError` (a csomag/bővítmény nem érhető el), `TlsClientHangError`
-  (a határidő túllépve), valamint `WreqTransportCapacityError` (a megosztott munkamenet-kapacitási hibakód),
-  amikor mind a 128 korlátozott profil/operációs rendszer/proxy hely aktív vagy bezárás alatt áll.
+  (az időkorlát túllépve) és `WreqTransportCapacityError` (a megosztott munkamenet-kapacitási hibakód),
+  amikor mind a 128 korlátozott profil-/OS-/proxyhely aktív vagy bezárás alatt áll.
 
-A fenti általános `TlsClient`-munkamenet továbbra is a tartós, böngészőalapú sütiállapotra specializálódik. Mindkét útvonal ugyanazt a gyorsítótárazott wreq-modulbetöltőt és folyamat-életciklusfigyelőt használja újra; készleteik különállók maradnak, mert süti-élettartamaik szándékosan eltérnek.
+A fenti általános `TlsClient` munkamenet továbbra is a tartós, böngésző által támogatott cookie-állapotra
+specializálódik. Mindkét útvonal ugyanazt a gyorsítótárazott wreq-modulbetöltőt és folyamat-életciklus-hookot használja újra; készleteik
+különállóak maradnak, mivel a cookie-k élettartama szándékosan eltérő.
 
-A profilokat a rögzített csomag támogatja, de a valós WAF-elfogadás a helyi szerződéses tesztektől függetlenül is változhat. Mielőtt egy upstream böngészővel való egyenértékűséget állítana, ellenőrizze az ujjlenyomat-módosításokat egy kifejezetten engedélyezett, élő fiókkal.
+A rögzített csomag támogatja a profilokat, de a valós WAF-elfogadás a helyi szerződéstesztektől függetlenül
+változhat. Mielőtt egy upstream böngészővel való egyenértékűséget állítana, ellenőrizze az ujjlenyomat változásait egy explicit módon engedélyezett élő fiókkal.
 
 ---
 
-## Claude Code lopakodó csomag
+## Claude Code Stealth Bundle
 
-Amikor a `cliCompatMode` be van kapcsolva, az OmniRoute úgy alakítja át a kimenő Claude-kéréseket, hogy azok megkülönböztethetetlenek legyenek a `claude-cli` forgalmától. Három modul működik együtt:
+Amikor `cliCompatMode` be van kapcsolva, OmniRoute átformálja a kimenő Claude kéréseket, így azok megkülönböztethetetlenek `claude-cli` forgalomtól. Három modul működik együtt:
 
 ### `claudeCodeFingerprint.ts`
 
-Kiszámítja a számlázási fejlécbe ágyazott, 3 karakteres `cc_version` ujjlenyomatot:
+Kiszámítja a számlázási fejlécbe ágyazott 3 karakteres `cc_version` ujjlenyomatot:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (beégetett érték; megegyezik a hivatalos klienssel)
-- Bemenetek: az első felhasználói üzenet szövegének 4., 7. és 20. indexű karaktere + a verziókarakterlánc
+- `FINGERPRINT_SALT = "59cf53e54c78"` (keménykódolt; megfelel a hivatalos kliensnek)
+- Bemenetek: karakterek az első felhasználói üzenet szövegének 4., 7., 20. indexénél + version string
 - Kimenet: 3 karakteres hexadecimális előtag
 
-### `claudeCodeCCH.ts` (kliensoldali tartalomkivonat)
+### `claudeCodeCCH.ts` (Client Content Hash)
 
-Szerveroldali integritás-ellenőrzés, amelyet a hivatalos Claude Code CLI a Bun/Zig segítségével számít ki. Az OmniRoute ezt az `xxhash-wasm` használatával valósítja meg újra:
+Szerveroldali integritás-ellenőrzés a hivatalos Claude kódban, CLI Bun/Zig. OmniRoute `xxhash-wasm` újraimplementációin keresztül számít ki:
 
-1. A törzs szerializálása `cch=00000;` helyőrzővel
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nullákkal 5 karakteresre feltöltött, kisbetűs hexadecimális érték
-4. A `cch=00000;` lecserélése a kiszámított tokenre
+1. A törzs sorba rendezése `cch=00000;` helyőrzővel
+2. Építse fel a hash nézetet két egyszerű szöveges helyettesítéssel, ebben a sorrendben (`hashView()`):
+   - A `/"model":"[^"]*"/g` minden egyezése `"model":""` — lesz, az egyezés az első `"` nél megáll, így a kihagyott idézőjellel (`"model":"a\"b"`) rendelkező érték csak addig az idézetig ürül ki, ahogyan az ügyfél is teszi
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` minden egyezése eltávolítva — csak numerikus értékeket, bármilyen mélységben
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nulla párnázott 5 karakteres kisbetűs hatszögletű
+5. Cserélje ki a `cch=00000;` a számított tokenre
 
-Konstansok:
+Állandók:
 
-- Seed: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (egyezik a 2.1.252 és 2.1.322 Claude kód visszacsatolási rögzítésével)
 - Minta: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Egy Unicode **zéró szélességű összekötőt** (`U+200D`) szúr az „érzékeny” kliensnevek első karaktere után, hogy a felsőbb rétegbeli szűrők ne tudjanak rájuk grep-keresést végezni. Alapértelmezett szólista:
+Unicode-ot szúr be** nulla szélességű asztalos** (`U+200D`) az "érzékeny" kliensnevek első karaktere után, így az upstream szűrők nem tudják grep őket. Alapértelmezett szólista:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Alkalmazási helyek: `system` blokkok, az összes `messages[].content`, valamint a `tools[].description` / `tools[].function.description`. Az üzemeltető a `setSensitiveWords()` segítségével felülbírálhatja.
+Alkalmazható: `system` blokkok, minden `messages[].content` és `tools[].description` / `tools[].function.description`. Kezelő felülírható `setSensitiveWords()` keresztül.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` szolgáltatók
 
-Olyan külső Anthropic-továbbítókhoz, amelyek csak „valódi Claude Code” forgalmat fogadnak el:
+Harmadik féltől származó Anthropic relék esetében, amelyek csak "valódi Claude -kód" forgalmat fogadnak el:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Az `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` alapértelmezés szerint
-- A kapcsolatonkénti „Enable redact-thinking beta” kapcsoló hozzáadja a `redact-thinking-2026-02-12` értéket, amikor egy CC Compatible felsőbb rétegbeli szolgáltató kifejezetten kitakart gondolkodási adatfolyamokat igényel
-- A kapcsolatonkénti „Enable summarized thinking display” kapcsoló eltárolja a `providerSpecificData.requestDefaults.summarizeThinking` értéket, és hozzáadja a `display: "summarized"` beállítást azokhoz a CC Compatible gondolkodási kérésekhez, amelyek még nem adtak meg megjelenítési módot
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` alapértelmezés szerint
+- A kapcsolatonkénti "Redact-thinking béta engedélyezése" kapcsoló hozzáadja `redact-thinking-2026-02-12` ha egy CC kompatibilis upstream kifejezetten redaktált gondolkodási folyamokat igényel
+- A kapcsolatonkénti "Összefoglalt gondolkodás megjelenítésének engedélyezése" kapcsoló tárolja `providerSpecificData.requestDefaults.summarizeThinking`, és hozzáadja `display: "summarized"` CC Kompatibilis gondolkodási kérések, amelyek még nem állítottak be megjelenítési módot
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x család)
-- Alapértelmezett útvonal: `/v1/messages?beta=true`
+- Alapértelmezett elérési út: `/v1/messages?beta=true`
 
-Ugyanezen csomag kapcsolódó moduljai:
+Testvér modulok ugyanabban a csomagban:
 
-- `claudeCodeConstraints.ts` — hőmérséklet- és gyorsítótár-vezérlési szabályok
-- `claudeCodeToolRemapper.ts` — eszköznevek leképezése
-- `claudeCodeExtraRemap.ts` — a hasznos adat további normalizálása
+- `claudeCodeConstraints.ts` — hőmérséklet + gyorsítótár-vezérlési szabályok
+- `claudeCodeToolRemapper.ts` — eszköznév újraleképezés
+- `claudeCodeExtraRemap.ts` — extra hasznos teher normalizálás
 
 ---
 
-## Antigravity lopakodó mód
+## Antigravity Stealth
 
-Az Antigravity-kérések bájtról bájtra megőrzik a hívó szövegét. Az OmniRoute nem szúr zéró szélességű karaktereket a promptokba, és nem nevez át vagy injektál eszközöket egy IDE-kliens utánzásához.
+Antigravity kérések byte-on-byte megőrzik a hívó szövegét. OmniRoute nem szúr be nulla szélességű karaktereket a promptokba vagy rename/inject eszközökbe, hogy utánozza a IDE klienst.
 
 ### `antigravityHeaderScrub.ts`
 
-Továbbítás előtt eltávolítja a Stainless SDK jelölőit (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
+Rozsdamentes SDK jelölők (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) csíkozása a továbbítás előtt.
 
-### ⚠️ Kockázat: `ANTIGRAVITY_CREDITS=always` (fióktiltási gócpont)
+### ⚠️ kockázat: `ANTIGRAVITY_CREDITS=always` (számlatiltás hot spot)
 
-Az `ANTIGRAVITY_CREDITS=always` (amelyet az `open-sse/executors/antigravity.ts` használ fel) **minden** kérést az Antigravity AI Credit Overages szolgáltatáson (fizetős Google-krediteken) keresztül irányít, ahelyett, hogy a Google ingyenes csomagjának kvótája korlátozná a használatot. Ez funkcióként van dokumentálva, de **ez az általunk látott szolgáltatásifeltétel-sértési jelentések messze leggyakoribb oka** — több Google Ultra-fiókot is letiltottak `403 / "service disabled for ToS violation" / insufficient_quota` hibával, miután néhány órán át `=always` beállítással futottak.
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts` által fogyasztott) útvonalak** minden** kérjen Antigravity AI Credit Overages (fizetett Google kredit) segítségével ahelyett, hogy Google szabadszintű kvótakapuját hagyná. Ez jellemzőként van dokumentálva, de így van** az egyetlen leggyakoribb Általános Szerződési Feltételek megsértéséről szóló jelentés, amelyet látunk** — több Google Ultra fiókot letiltottak `403 / "service disabled for ToS violation" / insufficient_quota` miután néhány órán át futottak `=always`.
 
-A felsőbb rétegbeli szabályérvényesítés **a Google oldalán** történik, ezt az OmniRoute nem tudja megakadályozni. A környezeti változó neve és a meglévő dokumentáció azt a benyomást kelti, hogy biztonságosan bekapcsolható; ez nem így van.
+Az upstream végrehajtás be van kapcsolva**Google oldalán** , semmi sem akadályozhatja meg OmniRoute. Az env var név és a meglévő dokumentumok úgy hangzik, mint egy biztonságos gomb, amellyel meg lehet fordítani; nem az.
 
-**Miért vált ez ki agresszívebb visszaélés-észlelést, mint a kizárólag ingyenes csomagra korlátozott használat:**
+**Miért vezeti fel ez agresszívebben a visszaélések felderítését, mint a csak szabadszintű használat:**
 
-- Az egyetlen Google-fiókon keresztüli tartós, automatizált költést másként jelölik meg, mint amikor az ingyenes csomag eléri a kvótát, majd leáll.
-- A kredittúllépéseknek nincs sebességkorlátjuk, ezért egy hibásan konfigurált kliens percek alatt több száz USD-t költhet el, és API-kulcs-viszonteladásnak vagy botforgalomnak tűnhet.
-- Ha több OmniRoute-felhasználó párhuzamosan, ugyanarról a külső IP-címről használ túllépési krediteket, az tovább erősíti a jelzést.
+- Az egyetlen Google -fiókra fordított tartós automatizált költés másképp jelenik meg, mint a szabadszintű találati kvóta és leállás.
+- A hiteltúllépéseknek nincs kamatplafonja, így a rosszul konfigurált kliens percek alatt több száz USD égethet el, és API-kulcsos viszonteladásnak vagy botforgalomnak tűnhet.
+- Több OmniRoute felhasználó, akik párhuzamosan ütik el a túllépési kreditet ugyanarról a külső IP ről, fokozza a jelet.
 
-**Javasolt eljárás:**
+**Javasolt testtartás:**
 
-1. Tartsa meg az alapértelmezett `ANTIGRAVITY_CREDITS=off` beállítást, kivéve, ha az üzemeltető kifejezetten elfogadja a fizetős kreditekkel és a fiókkal szembeni intézkedésekkel járó kockázatot. A `retry` először elküldi a normál kérést, és egy megfelelő, kvótához kapcsolódó 429-es válasz után legfeljebb egyszer injektál krediteket; az `always` már az első kérésbe injektálja a krediteket.
-2. **Ossza el a terhelést a szolgáltatók között az Auto-Combo segítségével** (`model: "auto"` vagy `kr/glm/etc`-combo), ahelyett, hogy egyetlen Antigravity-fiókot terhelne túl.
-3. **Állítson be kapcsolatonkénti RPM-korlátokat** az Antigravity szolgáltató szerkesztési oldalán (Dashboard → Providers → Antigravity → kapcsolat → sebességkorlát). Tartós használat esetén a 30–60 RPM védhető felső határ.
-4. **Használjon stabil, az üzemeltető által felügyelt felsőbb rétegbeli hálózatot**, és kerülje egyetlen fiók megosztását egymástól független felhasználók vagy munkaterhelések között.
-5. **Letiltás esetén**: nyújtson be fellebbezést a `support.google.com` → „Restore Workspace/Account access” oldalon, és mellékelje a Google által küldött pontos `quota_exceeded` / `service disabled` választörzset. A helyreállítás nem garantált.
+1. Tartsa meg az alapértelmezett `ANTIGRAVITY_CREDITS=off` kivéve, ha az üzemeltető kifejezetten vállalja a kifizetett hitel és a számlavégrehajtás kockázatát. `retry` először a normál kérést küldi el, és a krediteket legfeljebb egyszer szúrja be a 429-es jogosult kvóta után; `always` az első kérésre beszúrja a krediteket.
+2. **Terhelés megosztása a szolgáltatók között az Auto-Combo segítségével** (`model: "auto"` vagy `kr/glm/etc` -combo) ahelyett, hogy egyetlen Antigravity fiókot telítenének.
+3. **Állítsa be a csatlakozásonkénti RPM határértékeket** a Antigravity szolgáltató szerkesztő oldalán (Dashboard → Providers → Antigravity → connection → rate limit). A 30–60 RPM egy védhető felső határ a tartós használathoz.
+4. **Használjon stabil, kezelő által vezérelt upstream hálózatot** és ne ossza meg egy fiókot független felhasználókkal vagy munkaterhelésekkel.
+5. **Ha betiltják** : fellebbezés `support.google.com` → " Workspace/Account hozzáférés visszaállítása" segítségével a Google pontos `quota_exceeded` / `service disabled` választörzs elküldésével. A helyreállítás nem garantált.
 
-A környezeti változók referenciadokumentációja ismerteti az egyes kreditmódok fiókra és költségekre gyakorolt hatásait.
+A környezeti hivatkozás dokumentálja az egyes jóváírási módok számla- és kiadási vonatkozásait.
 
-Érintett helyek:
+#### Nem csak `=always`: Antigravity OAuth útválasztás általában
 
-- `open-sse/executors/antigravity.ts` — beolvassa a `process.env.ANTIGRAVITY_CREDITS` értékét
-- `src/lib/oauth/providers/antigravity.ts` — hitelesítő adatok továbbítása
-- Eredeti incidensjelentés: [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183) beszélgetés
+A felfüggesztések nem korlátozódnak a hiteltúllépésekre. A 2026. novemberi jelentések (#19223, #19266) több Google fiókot írnak le, amelyeket felfüggesztettek a `antigravity` és `agy` (Antigravity CLI) szolgáltatókon keresztül történő átirányítás során, a következőkkel:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Mindkét szolgáltató a Antigravity termék OAuth munkamenetével hitelesít, erre az irányítópult kockázati figyelmeztetése („Ez a szolgáltató az Ön hivatalos session/OAuth termékét használja, amely nem engedélyezett proxy/router használatához”) figyelmeztet a kapcsolat hozzáadása előtt. A fenti ajánlások egyike sem teszi lehetővé ezt a felhasználást; csak azt csökkentik, hogy egy fiók mekkora forgalmat hordoz.
+
+**Engedélyezett API interfészek Gemini modellekhez.** Google programozott hozzáférést biztosít Gemini APIs keresztül, amelyet OmniRoute normál API-kulcs-szolgáltatóként támogat:
+
+| Szolgáltató azonosítója | Irányítópult neve         | Hitelesítési adat                                                                     |
+| ----------------------- | ------------------------- | ------------------------------------------------------------------------------------- |
+| `gemini`                | Gemini (Google AI Studio) | Gemini API kulcs a Google AI Studio-tól (ingyenes szint elérhető)                     |
+| `vertex`                | Vertex AI                 | Szolgáltatásfiók JSON, OAuth hozzáférési token vagy Vertex Express API kulcs (Gemini) |
+
+Ezek a szolgáltatók hitelesítési adatok Google problémákat használnak API hozzáféréshez, ellentétben a Antigravity termékmunkamenettel. Nem tesznek minden használatot megfelelővé, és nem szüntetik meg a végrehajtás kockázatát: mindegyikre a saját feltételei vonatkoznak, amelyeket az üzemeltetőnek ellenőriznie kell a telepítéshez. Például a [Gemini API Kiegészítő Szolgáltatási Feltételek](https://ai.google.dev/gemini-api/terms) csak Fizetett szolgáltatásokat engedélyeznek, ha API klienseket az Európai Gazdasági Térségben, Svájcban vagy az Egyesült Királyságban a felhasználók rendelkezésére bocsátják, és a Nem fizetett szolgáltatásoknak küldött tartalmak felhasználhatók Google termékeinek fejlesztésére. A Vertex AI ehelyett a Google Cloud feltételei alá esik ( [szolgáltatásspecifikus feltételek](https://cloud.google.com/terms/service-terms) ). Az árak és a kvóták a API feltételeket követik, nem pedig a Antigravity előfizetést.
+
+Azoknak az üzemeltetőknek, akik szeretnék elkerülni a fent leírt Antigravity felfüggesztéseket, Gemini forgalmat ezen szolgáltatók egyikén kell átirányítaniuk `antigravity` / `agy` helyett, miután ellenőrizték, hogy használatuk megfelel-e a szolgáltató feltételeinek.
+
+Érintési pontok:
+
+- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` olvas
+- `src/lib/oauth/providers/antigravity.ts` — hitelesítő vízvezeték
+- Eredeti eseményjelentés: Discussion [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Opcionális Go TLS oldalkocsi a `cli` profilhoz
+
+A `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` funkciójelző (alapértelmezett `false`) a `antigravity` és `agy` szolgáltatók `cli` kliensprofiljának kimenő HTTP kéréseit egy kis Go helperen keresztül küldi el, így a TLS kézfogás és a HTTP/1.1 keretezés a Go szabványos könyvtárából származik, ahogyan a Antigravity CLI esetében is. Más ügyfélprofilok és más szolgáltatók soha nem használják. #21477 -ban szállították, opcionális szállításként (támogatási áttekintés: #22565), és nem változtat a fenti fiókkockázati megjegyzéseken.
+
+**Támogatott környezetek**
+
+- A segítő egy különálló bináris, amely `open-sse/native/antigravity-go-tls/` épül fel Go 1.22 vagy újabb verzióval, a build gazdagép platformjára, amikor az x64 vagy arm64 Linux, macOS vagy Windows. `npm run build` akkor építi fel, amikor `go` a PATH van, és bemásolja az önálló kötegbe; Go nélkül a build naplózza `Antigravity Go TLS sidecar skipped`, és továbbmegy. A forráspénztárnál `npm run build:native:antigravity-go-tls` a helyére építi.
+- Indításkor OmniRoute megkeresi `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` a Windows-n) az alkalmazás gyökér alatt: a `next.config.mjs` ben beállított projektgyökér vagy a `server.js` könyvtára az önálló buildben.
+- A `Dockerfile` tárolóból épített képek nem tartalmazzák a segítőt, mert az összeállítási szakaszban nincs Go eszközlánc. Ott a zászlónak nincs hatása.
+
+**Ismert korlátozások**
+
+- A helper csak akkor indul el, amikor a szerver elindul, így a jelző bekapcsolásához újra kell indítani.
+- Ha a bináris fájl hiányzik, nem jelent készen 5 másodpercen belül, vagy később lép ki, a kérések a szabványos `fetch` útvonalat használják. OmniRoute nem indítja újra a helpert, amíg a szerver újra nem indul.
+- A kérés akkor is a szabványos `fetch` elérési utat használja, ha egy közvetítőproxyn vagy olyan proxyn megy keresztül, amelynek sémája nem `http`, `https`, `socks5` vagy `socks5h`, ha törzse egy adatfolyam vagy `FormData`, vagy ha egyéni diszpécserre vagy DNS rögzítésre van szüksége.
+- A kérés visszakerül a szabványos `fetch` elérési útra, ha soha nem érte el a segítőt, vagy ha a segítő hibát jelez, amely azt jelzi, hogy semmit sem küldtek felfelé: kapcsolat megtagadva, a gazdagép nem található, elutasított TLS tanúsítvány, használhatatlan proxybeállítás vagy olyan metaadatok kérése, amelyeket nem tud olvasni. A hívó fél által visszavont kérés, a kimenő őr által blokkolt célállomás és a kérés nem engedi átirányítása ehelyett meghiúsul. Minden egyéb hiba után, ideértve az időtúllépéseket is, csak `GET`, `HEAD` és `OPTIONS` kéréseket próbálja újra a program; minden más kérés, például egy chat `POST`, sikertelen ahelyett, hogy kétszer küldenék el.
+- A segítő csak `127.0.0.1`-n figyel, a OS által hozzárendelt porton, és csak azokat a kéréseket fogadja el, amelyek a OmniRoute tokent hordozzák az indításkor.
+
+Érintési pontok:
+
+- `open-sse/utils/antigravityGoFetch.ts` — mely kérések a helpert és a tartalék szabályokat használják
+- `open-sse/utils/antigravityGoTlsStartup.ts` — bináris keresés és indítás
+- `scripts/build/build-antigravity-go-tls.mjs` — az opcionális build
 
 ---
 
@@ -234,19 +287,20 @@ Minden MITM-végpont kezelési hitelesítést igényel (`requireCliToolsAuth`). 
 
 ---
 
-## User-Agent felülbírálások — környezeti változók (`.env.example` 12. szakasz)
+## User-Agent felülbírálja — env vars-t (`.env.example`, 12. szakasz)
 
-| Változó                  | Alapértelmezett                                                 |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| Változó             | Alapértelmezett                               |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unset; lásd lentebb)_                       |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Az `open-sse/executors/base.ts::buildHeaders()` használja dinamikus kereséssel. **Frissítse ezeket, amikor a szolgáltatók új CLI-verziókat adnak ki** — az elavult UA-karakterláncokat a rendszer elavult kliensekként kezdi elutasítani.
+`open-sse/executors/base.ts::buildHeaders()` dinamikus keresésen keresztül fogyasztja.** Ha a szolgáltatók új CLI verziókat adnak ki, nyomd meg ezeket** — elavult UA karakterláncait elavult kliensként kezdik elutasítani.
+
+Kiro `open-sse/shared/kiroIdentity.ts` -ben építi fel identitását (`KiroIDE-<version>-<machineId>`, a machineId a fiókazonosító hash-je), és csak akkor alkalmazza `KIRO_USER_AGENT` `open-sse/executors/kiro.ts` -ben, ha a pinnél újabb Kiro IDE verziót nevez meg. Ha követni szeretné a Kiro -verziót a padlóra, állítsa be helyette `KIRO_IDE_VERSION`.
 
 ## CLI-kompatibilitási mód kapcsolói (`.env.example` 13. szakasz)
 

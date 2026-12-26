@@ -4,11 +4,9 @@
 
 ---
 
-> **Tiesos šaltinis:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Paskutinį kartą atnaujinta:** 2026-09-02 — v3.8.51
-> **Auditorija:** inžinieriai, prižiūrintys konkretiems teikėjams skirtas maskavimo integracijas.
+> **Tiesos šaltinis:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** Auditorija:** Inžinieriai, prižiūrintys konkrečiam teikėjui būdingas slaptas integracijas.
 
-„OmniRoute“ integruojamas su teikėjais, kurių perimetro sistemos aktyviai identifikuoja neoficialių klientų skaitmeninius atspaudus (TLS JA3/JA4, antraščių tvarką, JSON turinio struktūrą, vientisumo prieigos raktus). Šiame puslapyje aprašomi „OmniRoute“ suteikiami maskavimo mechanizmai ir jų įgyvendinimo vietos.
+OmniRoute integruojasi su tiekėjais, kurių kraštai aktyviai renka neoficialių klientų pirštų atspaudus (TLS JA3/JA4, antraštės užsakymas, JSON kūno forma, vientisumo žetonai). Šiame puslapyje dokumentuojami slapti paviršiai, kuriuos atskleidžia OmniRoute, ir kur jie naudojami.
 
 ## Teisinė ir etinė pastaba
 
@@ -16,140 +14,213 @@ Maskavimo funkcijos sukurtos tam, kad „OmniRoute“ galėtų veikti kaip suder
 
 ---
 
-## TLS skaitmeninių atspaudų sluoksnis
+## TLS pirštų atspaudų sluoksnis
 
-### `open-sse/utils/tlsClient.ts` — wreq-js („Chrome 124“)
+### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-Nuolatinės `wreq-js` sesijos tingiai sukuriamos kiekvienai paskyros aprėpčiai ir nustatytam tarpiniam serveriui. Viso proceso mastu `TlsClient` telkinyje laikoma ne daugiau kaip 128 sesijos, kurios imituoja **„Chrome 124“ naršyklę „macOS“ sistemoje**, skirtą pirminiams serveriams už „Cloudflare“. `TlsClient.fetch()` saugiai nutraukia veikimą, kai vietinė vykdymo aplinka nepasiekiama; iškviečiančioji pusė gali aiškiai pasirinkti atsarginį mechanizmą už šio apgaubo ribų.
+Nuolatinės `wreq-js` sesijos sukuriamos atidėtai kiekvienai paskyros aprėpčiai ir nustatytam tarpiniam serveriui. Viso
+proceso `TlsClient` telkinyje laikoma ne daugiau kaip 128 sesijos, apsimetančios **Chrome 124 naršykle macOS sistemoje**,
+skirtos už Cloudflare esančioms aukštesnio lygio paslaugoms. `TlsClient.fetch()` klaidos atveju neleidžia tęsti darbo, kai
+savoji vykdymo aplinka nepasiekiama; kviečiančioji šalis gali aiškiai pasirinkti atsarginį variantą už šio apvalkalo ribų.
 
 - Sesijos profilis: `browser: "chrome_124", os: "macos"`
 - Tarpinio serverio nustatymas (prioriteto tvarka): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (taip pat mažosiomis raidėmis)
-- Skirtasis laikas: `TLS_CLIENT_TIMEOUT_MS` (paveldimas iš `FETCH_TIMEOUT_MS`, numatytoji reikšmė – 600000)
-- `wreq-js` atsakas yra suderinamas su fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
-- Pirmojo baito stebėjimo mechanizmas (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): `TlsClient.fetch()` grąžina rezultatą vos gavus pirminio serverio antraštes, todėl vien `TLS_CLIENT_TIMEOUT_MS` negali apriboti atsako turinio, kuris niekada nepateikia pirmojo baito. `guardTlsFirstByte()` vykdo lenktynes tarp pirmojo atsako turinio `read()` ir `TLS_FIRST_BYTE_WATCHDOG_MS` (numatytoji reikšmė – `10000`, `0` jį išjungia); tinkamai veikiantis atsako turinys nepaveikiamas, o užstrigęs atsako turinys atšaukia wreq skaitytuvą ir leidžia esamai `proxyFetch` TLS atsarginio mechanizmo logikai pereiti prie tiesioginio / tarpinio serverio išsiuntimo mechanizmo (pakartotinai siųsti nesaugi užklausa, pvz., POST su turiniu, vis tiek pateikia klaidą, užuot buvusi nepastebimai siunčiama pakartotinai).
+- Skirtasis laikas: `TLS_CLIENT_TIMEOUT_MS` (paveldimas iš `FETCH_TIMEOUT_MS`, numatytoji reikšmė 600000)
+- `wreq-js` Response yra suderinamas su fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
+- Pirmojo baito stebėjimo mechanizmas (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): `TlsClient.fetch()`
+  užbaigiamas, kai tik gaunamos aukštesnio lygio paslaugos antraštės, todėl vien `TLS_CLIENT_TIMEOUT_MS` negali apriboti
+  atsako turinio, kuris niekada nepateikia pirmojo baito. `guardTlsFirstByte()` lenktynių principu vykdo pirmąjį atsako turinio `read()`
+  ir `TLS_FIRST_BYTE_WATCHDOG_MS` (numatytoji reikšmė `10000`, `0` jį išjungia); tinkamai veikiantis atsako turinys
+  nepaveikiamas, o užstrigęs atsako turinys atšaukia wreq skaitytuvą ir leidžia `proxyFetch` esamai
+  TLS atsarginio varianto logikai pereiti prie tiesioginio / tarpinio serverio skirstytuvo (pakartotinai saugiai nevykdoma užklausa, pvz.,
+  POST su turiniu, vis tiek pateikia klaidą, užuot buvusi nepastebimai pakartota).
 
-### Žiniatinklio slapukų teikėjo perdavimo mechanizmas — wreq-js 3.2.0
+### Žiniatinklio slapukų teikėjo transportas — wreq-js 3.2.0
 
-`open-sse/services/tlsClientBase.ts` yra bendras toliau nurodytų penkių specializuotų žiniatinklio slapukų perdavimo mechanizmų adapteris. Kiekvienas paprastas teikėjo apgaubas pasirenka naršyklės / OS profilį. Adapteris naudoja vieną wreq vykdymo aplinkos įkėlimo mechanizmą ir perdavimo mechanizmų telkinį iš `open-sse/utils/tlsClient.ts`, susietą pagal profilį, OS ir nustatytą tarpinį serverį, o kiekvienoje užklausoje naudojama `cookieMode: "ephemeral"`. Todėl paskyros ir užklausos bendrai naudoja perdavimo lygmens ryšius, tačiau niekada nebendrina wreq sesijos ar slapukų saugyklos.
+`open-sse/services/tlsClientBase.ts` yra bendras penkių toliau nurodytų specializuotų
+žiniatinklio slapukų transportų adapteris. Kiekvienas plonas teikėjo apvalkalas pasirenka naršyklės / OS profilį. Adapteris
+naudoja vieną wreq vykdymo aplinkos įkėliklį ir transporto telkinį iš `open-sse/utils/tlsClient.ts`, indeksuojamą pagal
+profilį + OS + nustatytą tarpinį serverį, o kiekvienoje užklausoje naudojama `cookieMode: "ephemeral"`. Todėl paskyros ir
+užklausos bendrina transporto lygmens ryšius, tačiau niekada nebendrina wreq sesijos ar slapukų saugyklos.
 
-| Teikėjas   | Profilis      | Imituojama OS | Srauto EOF politika                      |
-| ---------- | ------------- | ------------- | ---------------------------------------- |
-| Claude     | `chrome_146`  | Linux         | įtraukti `[DONE]`                        |
-| Perplexity | `firefox_148` | macOS         | įtraukti `event: end_of_stream`          |
-| Grok       | `chrome_146`  | Linux         | neįtraukti `[DONE]`                      |
-| Notion     | `chrome_146`  | Windows       | įtraukti `[DONE]`                        |
-| LMArena    | `chrome_146`  | Windows       | nėra žymeklio; užverti gavus vietinį EOF |
+| Teikėjas   | Profilis      | Emuliuojama OS | Srauto EOF strategija                   |
+| ---------- | ------------- | -------------- | --------------------------------------- |
+| Claude     | `chrome_146`  | Linux          | įtraukti `[DONE]`                       |
+| Perplexity | `firefox_151` | macOS          | įtraukti `event: end_of_stream`         |
+| Grok       | `chrome_146`  | Linux          | neįtraukti `[DONE]`                     |
+| Notion     | `chrome_146`  | Windows        | įtraukti `[DONE]`                       |
+| LMArena    | `chrome_146`  | Windows        | nėra žymeklio; užverti gavus savąjį EOF |
 
-- Srautinis perdavimas tiesiogiai naudoja vietinio atsako `ReadableStream`; laikinasis failas ar pagalbinis procesas nesukuriamas.
-- Prieš pateikiant srautą patikrinama iki 256 pradinių baitų. SSE teikėjai buferizuoja ne SSE klaidas; „Grok“ / „LMArena“ susieja „Cloudflare“ patikras su `403`, o HTML tarpinius puslapius – su `502`.
-- Vietinės užklausos skirtajam laikui ir toliau taikomas absoliutus griežtas JS terminas. Užstrigimas panaikina ir užveria tik paveiktą profilio / OS / tarpinio serverio perdavimo mechanizmą, o prieš kitą užklausą jis sukuriamas iš naujo.
-- Tarpinio serverio nustatymo prioritetas: kiekvieno iškvietimo `proxyUrl` → užklausos aprėpties paskyros / valdymo skydelio kontekstas → `HTTPS_PROXY` / `HTTP_PROXY` / `ALL_PROXY` (įskaitant variantus mažosiomis raidėmis). Nustatymo klaidos saugiai nutraukia veikimą ir neleidžia nutekėti tiesioginiam ryšiui. „LMArena“ sąmoningai atlieka nustatymą pagal `arena.ai`.
-- `byteResponse` grąžina pagal turinio tipą pažymėtą `data:` URL be UTF-8 duomenų sugadinimo.
-- Klaidos yra `TlsClientUnavailableError` (paketas / priedas nepasiekiamas), `TlsClientHangError` (viršytas terminas) ir `WreqTransportCapacityError` (bendroji sesijos talpos klaida), kai visi 128 riboti profilio / OS / tarpinio serverio lizdai yra aktyvūs arba užveriami.
+- Srautinis perdavimas tiesiogiai naudoja savosios sistemos atsako `ReadableStream`; laikinasis failas ar pagalbinis
+  procesas nesukuriamas.
+- Prieš pateikiant srautą patikrinama iki 256 pradinių baitų. SSE teikėjai buferizuoja ne SSE
+  klaidas; Grok/LMArena susieja Cloudflare iššūkius su `403`, o HTML tarpinius puslapius – su `502`.
+- Savasis užklausos skirtasis laikas ir toliau apribojamas absoliučiu JS galutiniu terminu. Užstrigus užklausai,
+  anuliuojamas ir užveriamas tik paveiktas profilio / OS / tarpinio serverio transportas, o prieš kitą užklausą jis sukuriamas iš naujo.
+- Tarpinio serverio nustatymo prioritetas: kiekvieno iškvietimo `proxyUrl` → užklausos aprėpties paskyros / valdymo skydelio kontekstas →
+  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (įskaitant variantus mažosiomis raidėmis). Nustatymo klaidos neleidžia tęsti darbo,
+  užuot nutekinusios tiesioginį ryšį. LMArena sąmoningai atlieka nustatymą pagal `arena.ai`.
+- `byteResponse` grąžina pagal turinio tipą suformuotą `data:` URL, nesugadindamas UTF-8.
+- Klaidos yra `TlsClientUnavailableError` (paketas / priedas nepasiekiamas), `TlsClientHangError`
+  (viršytas galutinis terminas) ir `WreqTransportCapacityError` (bendras sesijos talpos klaidos kodas),
+  kai visi 128 apriboti profilio / OS / tarpinio serverio lizdai yra aktyvūs arba uždaromi.
 
-Pirmiau aprašyta bendroji `TlsClient` sesija išlieka specializuota nuolatinei naršyklės palaikomai slapukų būsenai. Abu keliai pakartotinai naudoja vieną podėlyje saugomą wreq modulio įkėlimo mechanizmą ir proceso gyvavimo ciklo apdorojimo mechanizmą; jų telkiniai lieka atskiri, nes jų slapukų gyvavimo trukmė sąmoningai skiriasi.
+Pirmiau aprašytas bendrasis `TlsClient` išlieka specializuotas nuolatinei naršyklės palaikomai slapukų
+būsenai. Abu keliai pakartotinai naudoja vieną podėlyje saugomą wreq modulio įkėliklį ir proceso gyvavimo ciklo kablį; jų telkiniai lieka
+atskiri, nes jų slapukų gyvavimo trukmės sąmoningai skiriasi.
 
-Profilius palaiko užfiksuotos versijos paketas, tačiau realus WAF priimtinumas gali kisti nepriklausomai nuo vietinių sutarties testų. Prieš teigdami, kad pasiektas lygiavertiškumas pirminio teikėjo naršyklei, patikrinkite skaitmeninių atspaudų pakeitimus naudodami aiškiai autorizuotą realią paskyrą.
+Profilius palaiko fiksuotos versijos paketas, tačiau faktinis WAF priėmimas gali kisti nepriklausomai
+nuo vietinių sutarties testų. Prieš teigdami, kad pasiektas lygiavertiškumas su aukštesnio lygio paslaugos naršykle,
+patikrinkite pirštų atspaudų pakeitimus naudodami aiškiai autorizuotą realią paskyrą.
 
 ---
 
-## Claude Code maskavimo rinkinys
+## Claude Code Stealth Bundle
 
-Kai `cliCompatMode` įjungtas, OmniRoute pertvarko siunčiamas Claude užklausas taip, kad jų nebūtų galima atskirti nuo `claude-cli` srauto. Kartu veikia trys moduliai:
+Kai `cliCompatMode` įjungtas, OmniRoute pertvarko išeinančias Claude užklausas, kad jų nebūtų galima atskirti nuo `claude-cli` srauto. Bendradarbiauja trys moduliai:
 
 ### `claudeCodeFingerprint.ts`
 
-Apskaičiuoja 3 simbolių `cc_version` kontrolinį atspaudą, įterpiamą į atsiskaitymo antraštę:
+Apskaičiuoja 3 simbolių `cc_version` piršto atspaudą, įdėtą atsiskaitymo antraštėje:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (įrašyta tiesiogiai; sutampa su oficialiu klientu)
-- Įvestys: pirmojo naudotojo pranešimo teksto simboliai, esantys 4, 7 ir 20 indeksuose, bei versijos eilutė
-- Išvestis: 3 simbolių šešioliktainis prefiksas
+- `FINGERPRINT_SALT = "59cf53e54c78"` (užkoduotas; atitinka oficialų klientą)
+- Įvestys: simboliai, esantys 4, 7, 20 pirmojo vartotojo pranešimo teksto + versijos eilutėje
+- Išvestis: 3 simbolių šešioliktainis priešdėlis
 
 ### `claudeCodeCCH.ts` (kliento turinio maiša)
 
-Serverio pusės vientisumo patikra, kurią oficiali Claude Code CLI apskaičiuoja naudodama Bun/Zig. OmniRoute ją iš naujo įgyvendina su `xxhash-wasm`:
+Serverio pusės vientisumo patikrinimas oficialus Claude kodas CLI apskaičiuojamas naudojant Bun/Zig. OmniRoute reimplements su `xxhash-wasm`:
 
-1. Serializuoti turinį naudojant `cch=00000;` vietos rezervavimo reikšmę
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. Nuliais iš kairės papildytas 5 simbolių mažųjų raidžių šešioliktainis skaičius
-4. Pakeisti `cch=00000;` apskaičiuotu žetonu
+1. Serijuokite korpusą naudodami `cch=00000;` rezervuotąją vietą
+2. Sukurkite maišos rodinį naudodami du paprasto teksto pakeitimus šia tvarka (`hashView()`):
+   - kiekvienas `/"model":"[^"]*"/g` atitikmuo tampa `"model":""` — atitikmuo sustoja ties pirmuoju `"`, todėl reikšmė su ištrūkusia citata (`"model":"a\"b"`) ištuštinama tik iki tos kabutės, kaip tai daro klientas
+   - pašalinamos visos `/"max_tokens":\d+,|,?"max_tokens":\d+/g` atitiktys — tik skaitinės reikšmės bet kuriame gylyje
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Nulinis paminkštinimas 5 simbolių mažosiomis šešiakampėmis raidėmis
+5. Pakeiskite `cch=00000;` apskaičiuotu prieigos raktu
 
 Konstantos:
 
-- Pradinė reikšmė: `0x6e52736ac806831e`
-- Šablonas: `/\bcch=([0-9a-f]{5});/`
+- Pradinė versija: `0x4d659218e32a3268` (atitinka Claude kodų 2.1.252 ir 2.1.322 atgalinius fiksavimus)
+- Raštas: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Po pirmojo „jautrių“ klientų pavadinimų simbolio įterpia Unicode **nulinio pločio jungiklį** (`U+200D`), kad aukštesnio lygio filtrai negalėtų jų aptikti naudodami grep. Numatytasis žodžių sąrašas:
+Įterpia Unicode** nulinio pločio stalius** (`U+200D`) po pirmojo „jautrių“ klientų pavadinimų simbolio, todėl prieš srovę esantys filtrai negali jų atpažinti. Numatytasis žodžių sąrašas:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Taikoma: `system` blokams, visam `messages[].content` ir `tools[].description` / `tools[].function.description` turiniui. Operatorius gali pakeisti naudodamas `setSensitiveWords()`.
+Taikoma: `system` blokams, visiems `messages[].content` ir `tools[].description` / `tools[].function.description`. Operatoriaus nepaisoma per `setSensitiveWords()`.
 
 ### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` teikėjai
 
-Trečiųjų šalių Anthropic tarpinėms tarnyboms, priimančioms tik „tikrą Claude Code“ srautą:
+Trečiųjų šalių Anthropic relės, kurios priima tik „tikrojo Claude kodo“ srautą:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- Pagal numatytuosius nustatymus `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- Kiekvieno ryšio perjungiklis „Įjungti redact-thinking beta“ prideda `redact-thinking-2026-02-12`, kai CC Compatible aukštesnio lygio tarnybai konkrečiai reikia redaguotų samprotavimo srautų
-- Kiekvieno ryšio perjungiklis „Įjungti apibendrinto samprotavimo rodymą“ išsaugo `providerSpecificData.requestDefaults.summarizeThinking` ir prideda `display: "summarized"` prie CC Compatible samprotavimo užklausų, kuriose rodymo režimas dar nenustatytas
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` pagal nutylėjimą
+- Kiekvienam ryšiui skirtas perjungiklis „Įgalinti redaguoti mąstymo beta versiją“ prideda `redact-thinking-2026-02-12` kai CC suderinamai prieš srovę konkrečiai reikalauja redaguotų mąstymo srautų
+- Kiekvienam ryšiui skirtas perjungiklis „Įgalinti apibendrintą mąstymo rodymą“ išsaugo `providerSpecificData.requestDefaults.summarizeThinking` ir prideda `display: "summarized"` prie CC Suderinamos mąstymo užklausos, kurios dar nenustatė rodymo režimo
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x šeima)
 - Numatytasis kelias: `/v1/messages?beta=true`
 
-Susiję to paties rinkinio moduliai:
+Seseriniai moduliai tame pačiame pakete:
 
-- `claudeCodeConstraints.ts` — temperatūros ir podėlio valdymo taisyklės
-- `claudeCodeToolRemapper.ts` — įrankių pavadinimų persiejimas
-- `claudeCodeExtraRemap.ts` — papildomas naudingosios apkrovos normalizavimas
+- `claudeCodeConstraints.ts` — temperatūra + talpyklos valdymo taisyklės
+- `claudeCodeToolRemapper.ts` — įrankio pavadinimo pertvarkymas
+- `claudeCodeExtraRemap.ts` — papildomos naudingosios apkrovos normalizavimas
 
 ---
 
-## Antigravity maskavimas
+## Antigravity Stealth
 
-Antigravity užklausose kviečiančiojo tekstas išsaugomas baitas į baitą. OmniRoute neįterpia nulinio pločio simbolių į užklausas ir nepervadina ar neįterpia įrankių, kad imituotų IDE klientą.
+Antigravity užklausos išsaugoti skambinančiojo tekstą baitais už baitą. OmniRoute neįterpia nulinio pločio simbolių į raginimus ar rename/inject įrankius, kad imituotų IDE klientą.
 
 ### `antigravityHeaderScrub.ts`
 
-Prieš persiunčiant pašalina Stainless SDK žymeklius (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
+Nerūdijančio plieno SDK žymeklius (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) prieš persiuntimą nulupame.
 
-### ⚠️ Rizika: `ANTIGRAVITY_CREDITS=always` (didelė paskyros blokavimo rizika)
+### ⚠️ rizika: `ANTIGRAVITY_CREDITS=always` (sąskaitos uždraudimo karštoji vieta)
 
-`ANTIGRAVITY_CREDITS=always` (naudojamas `open-sse/executors/antigravity.ts`) nukreipia **kiekvieną** užklausą per Antigravity AI Credit Overages (mokamus Google kreditus), užuot leidus nemokamo plano kvotai riboti naudojimą. Tai dokumentuota kaip funkcija, tačiau tai yra **viena dažniausiai mūsų gaunamų pranešimų apie paslaugų teikimo sąlygų pažeidimą priežasčių** — kelios Google Ultra paskyros buvo užblokuotos su `403 / "service disabled for ToS violation" / insufficient_quota`, kai kelias valandas veikė su `=always`.
+`ANTIGRAVITY_CREDITS=always` (sunaudoja `open-sse/executors/antigravity.ts`) maršrutai** kas** pateikite užklausą per Antigravity AI kreditų viršijimą (sumokėtus Google kreditus), o ne leiskite Google laisvos pakopos kvotos vartams. Tai dokumentuojama kaip savybė, bet taip yra** vienintelė dažniausiai matoma paslaugų teikimo sąlygų pažeidimo ataskaita** — kelios Google Ultra paskyros buvo uždraustos naudojant `403 / "service disabled for ToS violation" / insufficient_quota` po kelių valandų su `=always`.
 
-Apribojimus taiko **Google**, ir OmniRoute negali jų išvengti. Aplinkos kintamojo pavadinimas ir esama dokumentacija sudaro įspūdį, kad šią parinktį saugu įjungti, tačiau taip nėra.
+Prieš srovę vykdomas vykdymas**Google pusė** , nieko OmniRoute negali užkirsti kelio. Dėl env var pavadinimo ir esamų dokumentų jis skamba kaip saugi rankenėlė, kurią galima apversti; tai ne.
 
-**Kodėl tai piktnaudžiavimo aptikimo sistemas suaktyvina labiau nei vien nemokamo plano naudojimas:**
+**Kodėl dėl to piktnaudžiavimo aptikimas yra agresyvesnis nei naudojant tik laisvos pakopos:**
 
-- Nuolatinės automatizuotos vienos Google paskyros išlaidos pažymimos kitaip nei nemokamo plano naudojimas, kuris pasiekia kvotą ir sustoja.
-- Papildomų kreditų naudojimui netaikoma spartos riba, todėl netinkamai sukonfigūruotas klientas per kelias minutes gali išleisti kelis šimtus USD ir atrodyti kaip API rakto perpardavimas arba robotų srautas.
-- Kai keli OmniRoute naudotojai lygiagrečiai naudoja papildomus kreditus iš to paties išorinio IP adreso, signalas dar labiau sustiprėja.
+- Nuolatinės automatizuotos išlaidos vienoje Google paskyroje žymimos kitaip nei nemokamos pakopos įvykdymas-kvota ir sustojimas.
+- Kredito viršijimas neturi normos lubų, todėl netinkamai sukonfigūruotas klientas per kelias minutes gali sudeginti kelis šimtus USD ir atrodyti kaip API rakto perpardavimas arba robotų srautas.
+- Keli OmniRoute naudotojai, lygiagrečiai gaunantys perviršio kreditus iš to paties išorinio IP sujungia signalą.
 
-**Rekomenduojama praktika:**
+**Rekomenduojama laikysena:**
 
-1. Palikite numatytąją reikšmę `ANTIGRAVITY_CREDITS=off`, nebent operatorius aiškiai prisiima mokamų kreditų naudojimo ir paskyrai taikomų sankcijų riziką. `retry` pirmiausia siunčia įprastą užklausą ir ne daugiau kaip vieną kartą įterpia kreditus po tinkamos kvotos 429 klaidos; `always` įterpia kreditus jau į pirmąją užklausą.
-2. **Paskirstykite apkrovą tarp teikėjų naudodami Auto-Combo** (`model: "auto"` arba `kr/glm/etc`-combo), užuot apkrovę vieną Antigravity paskyrą iki ribos.
-3. **Nustatykite kiekvieno ryšio RPM ribas** Antigravity teikėjo redagavimo puslapyje (Dashboard → Providers → Antigravity → ryšys → spartos apribojimas). 30–60 RPM yra pagrįsta viršutinė ilgalaikio naudojimo riba.
-4. **Naudokite stabilų, operatoriaus valdomą aukštesnio lygio tinklo ryšį** ir venkite vieną paskyrą bendrinti tarp nesusijusių naudotojų ar darbo krūvių.
-5. **Jei paskyra užblokuota**: pateikite apeliaciją per `support.google.com` → „Restore Workspace/Account access“, pridėdami tikslų Google atsiųstą `quota_exceeded` / `service disabled` atsakymo turinį. Paskyros atkūrimas negarantuojamas.
+1. Išsaugokite numatytąjį `ANTIGRAVITY_CREDITS=off` nebent operatorius aiškiai prisiima apmokėto kredito ir sąskaitos vykdymo riziką. `retry` pirmiausia išsiunčia įprastą užklausą ir įveda kreditus ne daugiau kaip vieną kartą po tinkamos kvotos 429; `always` įveda kreditus pagal pirmą užklausą.
+2. **Paskirstykite apkrovą tarp paslaugų teikėjų naudodami automatinį derinimą** (`model: "auto"` arba `kr/glm/etc` -combo), užuot užpildę vieną Antigravity paskyrą.
+3. **Nustatykite jungties RPM ribas** Antigravity teikėjo redagavimo puslapyje (Dashboard → Providers → Antigravity → connection → rate limit). 30–60 RPM yra tinkama viršutinė riba ilgalaikiam naudojimui.
+4. **Naudokite stabilų, operatoriaus valdomą tinklo ryšį** ir venkite dalytis viena paskyra nesusijusiems naudotojams ar darbo krūviams.
+5. **Jei uždrausta** : apeliacija per `support.google.com` → „Atkurti Workspace/Account prieigą“ ir tiksliai Google `quota_exceeded` / `service disabled` atsakymo tekstas. Atkūrimas negarantuojamas.
 
-Aplinkos kintamųjų žinyne aprašytos kiekvieno kreditų režimo pasekmės paskyrai ir išlaidoms.
+Aplinkos nuoroda dokumentuoja kiekvieno kreditų režimo sąskaitą ir išlaidas.
 
-Susijusios vietos:
+#### Ne tik `=always`: Antigravity OAuth maršrutizavimas apskritai
 
-- `open-sse/executors/antigravity.ts` — nuskaito `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — prisijungimo duomenų perdavimas
-- Pradinis incidento pranešimas: diskusija [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+Sustabdymas neapsiriboja kredito perviršiu. 2026 m. lapkričio mėn. ataskaitose (#19223, #19266) aprašomos kelios Google paskyros, sustabdytos nukreipiant per `antigravity` ir `agy` (Antigravity CLI) teikėjus su:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Abu teikėjai autentifikuojasi naudodami Antigravity produkto OAuth seansą, apie kurį įspėja prietaisų skydelio pranešimas apie riziką („Šis teikėjas naudoja jūsų oficialų produktą session/OAuth, kuris nėra įgaliotas naudoti proxy/router “) prieš prijungiant ryšį. Nė viena iš aukščiau pateiktų rekomendacijų neleidžia naudoti tokio naudojimo; jie tik sumažina vienos paskyros srautą.
+
+**Įgaliotos API sąsajos Gemini modeliams.** Google siūlo programinę prieigą prie Gemini per savo APIs, kurią OmniRoute palaiko kaip įprastus API raktų teikėjus:
+
+| Teikėjo ID | Prietaisų skydelio pavadinimas | Kredencialas                                                                          |
+| ---------- | ------------------------------ | ------------------------------------------------------------------------------------- |
+| `gemini`   | Gemini (Google AI Studio)      | Gemini API raktas iš Google AI Studio (galima nemokamai)                              |
+| `vertex`   | Viršūnė AI                     | Paslaugos paskyra JSON, OAuth prieigos raktas arba Vertex Express API raktas (Gemini) |
+
+Šie teikėjai naudoja kredencialų Google problemas API prieigai, skirtingai nei Antigravity produkto seanso metu. Jomis ne kiekvienas naudojimas atitinka reikalavimus arba pašalinama vykdymo rizika: kiekvienai jų taikomos atskiros sąlygos, kurias operatorius turi patikrinti, kad būtų naudojamasi. Pavyzdžiui, [Gemini API papildomos paslaugų teikimo sąlygos](https://ai.google.dev/gemini-api/terms) leidžia teikti tik mokamas paslaugas, kai API klientai yra prieinami vartotojams Europos ekonominėje erdvėje, Šveicarijoje arba Jungtinėje Karalystėje, o į nemokamoms paslaugoms išsiųstas turinys gali būti naudojamas Google produktams tobulinti. Vietoj to Vertex AI patenka į Google Cloud sąlygas ( [specifinės paslaugos sąlygos](https://cloud.google.com/terms/service-terms) ). Kainos ir kvotos atitinka šias API sąlygas, o ne Antigravity prenumeratą.
+
+Operatoriai, norintys išvengti anksčiau aprašytų Antigravity sustabdymų, patikrinę, ar jų naudojimas atitinka teikėjo sąlygas, turėtų nukreipti Gemini srautą per vieną iš šių teikėjų, o ne `antigravity` / `agy`.
+
+Lietimo taškai:
+
+- `open-sse/executors/antigravity.ts` — skaito `process.env.ANTIGRAVITY_CREDITS`
+- `src/lib/oauth/providers/antigravity.ts` — kredencialų santechnika
+- Originalus incidento pranešimas: Diskusija [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Pasirenkama Go TLS šoninė priekaba `cli` profiliui
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` funkcijos vėliavėlė (numatytasis `false`) siunčia `antigravity` ir `agy` teikėjų `cli` kliento profilio HTTP užklausas per mažą Go pagalbininką, todėl TLS rankos paspaudimas ir HTTP/1.1 kadravimas gaunami iš standartinės Go bibliotekos, kaip ir pačiam Antigravity CLI. Kiti klientų profiliai ir kiti teikėjai jo niekada nenaudoja. Jis pristatomas #21477 kaip pasirenkamas transportas (palaikymo peržiūra: #22565), ir tai nekeičia anksčiau pateiktų pastabų dėl paskyros rizikos.
+
+**Palaikomos aplinkos**
+
+- Pagalbinė priemonė yra atskiras dvejetainis failas, sukurtas iš `open-sse/native/antigravity-go-tls/` su Go 1.22 ar naujesne versija, skirtas kūrimo pagrindinio kompiuterio platformai, kai tai yra Linux, macOS arba Windows x64 arba arm64. `npm run build` sukuria jį, kai `go` yra PATH, ir nukopijuoja jį į atskirą paketą; be Go, pastatymas registruojasi `Antigravity Go TLS sidecar skipped` ir tęsiasi. Šaltinio kasoje `npm run build:native:antigravity-go-tls` jį sukuria vietoje.
+- Paleidžiant OmniRoute ieško `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) programos šaknyje: projekto šaknies, nustatytos `next.config.mjs`, arba `server.js` katalogo atskiroje versijoje.
+- Vaizduose, sukurtuose iš saugyklos `Dockerfile` nėra pagalbinės priemonės, nes kūrimo etape nėra Go įrankių grandinės. Ten vėliava neturi jokios įtakos.
+
+**Žinomi apribojimai**
+
+- Pagalbininkas paleidžiamas tik tada, kai paleidžiamas serveris, todėl įjungus vėliavėlę reikia paleisti iš naujo.
+- Jei dvejetainio nėra, jis nepraneša, kad jis paruoštas per 5 sekundes arba išeina vėliau, užklausos naudoja standartinį `fetch` kelią. OmniRoute nepaleidžia pagalbininko iš naujo, kol serveris nebus paleistas iš naujo.
+- Užklausa taip pat naudoja standartinį `fetch` kelią, kai ji eina per perdavimo tarpinį serverį arba tarpinį serverį, kurio schema nėra `http`, `https`, `socks5` arba `socks5h`, kai jos turinys yra srautas arba `FormData` arba kai jai reikia tinkinto dispečerio arba DNS prisegimo.
+- Užklausa grįžta į standartinį `fetch` kelią, kai ji nepasiekė pagalbininko arba kai pagalbininkas praneša apie klaidą, rodančią, kad niekas nebuvo išsiųstas prieš srovę: ryšys atmestas, pagrindinis kompiuteris nerastas, atmestas TLS sertifikatas, netinkamas tarpinio serverio nustatymas arba užklausos metaduomenys, kurių jis negali nuskaityti. Skambinančiojo atšaukta užklausa, išvykimo apsaugos užblokuotas tikslas ir užklausos peradresavimas neleidžia, kad nepavyks. Po bet kokios kitos klaidos, įskaitant skirtąjį laiką, iš naujo bandomos tik `GET`, `HEAD` ir `OPTIONS` užklausos; bet kuri kita užklausa, pvz., pokalbis `POST`, nepavyksta, užuot išsiųsta du kartus.
+- Pagalbininkas klauso tik `127.0.0.1`, OS priskirtame prievade ir priima tik tas užklausas, kurios paleidžiant jam perduoda žetoną OmniRoute.
+
+Lietimo taškai:
+
+- `open-sse/utils/antigravityGoFetch.ts` — kurios užklausos naudoja pagalbininką ir atsargines taisykles
+- `open-sse/utils/antigravityGoTlsStartup.ts` — dvejetainė paieška ir paleidimas
+- `scripts/build/build-antigravity-go-tls.mjs` — pasirenkama konstrukcija
 
 ---
 
@@ -218,19 +289,20 @@ Visuose MITM galiniuose taškuose privalomas valdymo autentifikavimas (`requireC
 
 ---
 
-## User-Agent perrašymas — aplinkos kintamieji (`.env.example` 12 skyrius)
+## Vartotojo agentas nepaiso — env vars (`.env.example` 12 skirsnis)
 
-| Kintamasis               | Numatytoji reikšmė                                              |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| Kintamasis          | Numatytoji                                    |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(nustatyta; žr. pastabą žemiau)_             |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Naudojama `open-sse/executors/base.ts::buildHeaders()` atliekant dinaminę paiešką. **Atnaujinkite šias reikšmes, kai paslaugų teikėjai išleidžia naujas CLI versijas** — pasenusios UA eilutės pradedamos atmesti kaip pasenusių klientų.
+Naudoja `open-sse/executors/base.ts::buildHeaders()` per dinaminę paiešką.** Sugadinkite juos, kai paslaugų teikėjai išleidžia naujas CLI versijas** — pasenusios UA eilutės pradedamos atmesti kaip pasenę klientai.
+
+Kiro sukuria savo tapatybę `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId yra paskyros identifikatoriaus maiša) ir `KIRO_USER_AGENT` taiko `open-sse/executors/kiro.ts` tik tada, kai įvardija Kiro IDE versiją, naujesnę už PIN kodą. Norėdami sekti Kiro versijos grindų nelygumus, vietoj to nustatykite `KIRO_IDE_VERSION`.
 
 ## CLI suderinamumo režimo perjungikliai (`.env.example` 13 skyrius)
 

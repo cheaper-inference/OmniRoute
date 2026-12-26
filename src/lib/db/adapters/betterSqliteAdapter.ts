@@ -1,4 +1,6 @@
-import type { SqliteAdapter, PreparedStatement, RunResult } from "./types";
+import type { OpenWitness, SqliteAdapter, PreparedStatement, RunResult } from "./types";
+import { interpretOpenFlag } from "./openFlagWitness";
+import { instrumentSqliteAdapter } from "./slowDiagnostics";
 
 // Same bound as the node:sqlite adapter (nodeSqliteShared.ts).
 const MAX_STMT_CACHE_SIZE = 200;
@@ -27,11 +29,24 @@ export function createBetterSqliteAdapter(db: import("better-sqlite3").Database)
     return stmt;
   }
 
-  return {
+  // The handle's own flag answers here: the release reads this witness back
+  // after closing, so it cannot be a state copied at open time. Only an exact
+  // boolean is an answer about the handle -- the shared module keeps a
+  // non-boolean unreadable rather than reporting a close nobody observed.
+  function readOpenWitness(): OpenWitness {
+    try {
+      return interpretOpenFlag(db.open).state;
+    } catch {
+      return "unreadable";
+    }
+  }
+
+  const adapter: SqliteAdapter = {
     driver: "better-sqlite3",
+    readOpenWitness,
 
     get open() {
-      return db.open;
+      return readOpenWitness() !== "closed";
     },
 
     get name() {
@@ -42,12 +57,12 @@ export function createBetterSqliteAdapter(db: import("better-sqlite3").Database)
       return db.inTransaction;
     },
 
-    prepare(sql: string): PreparedStatement {
+    prepare<Row = unknown>(sql: string): PreparedStatement<Row> {
       const stmt = getCached(sql);
       return {
         run: (...params: unknown[]): RunResult => stmt.run(...params) as unknown as RunResult,
-        get: (...params: unknown[]): unknown => stmt.get(...params),
-        all: (...params: unknown[]): unknown[] => stmt.all(...params),
+        get: (...params: unknown[]) => stmt.get(...params) as Row | undefined,
+        all: (...params: unknown[]) => stmt.all(...params) as Row[],
       };
     },
 
@@ -86,4 +101,5 @@ export function createBetterSqliteAdapter(db: import("better-sqlite3").Database)
       return db;
     },
   };
+  return instrumentSqliteAdapter(adapter);
 }

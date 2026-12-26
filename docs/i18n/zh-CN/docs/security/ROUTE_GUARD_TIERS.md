@@ -6,121 +6,156 @@
 
 ## 概述
 
-所有 OmniRoute 管理 API 路由均被划分为三个保护层级之一。分类是静态的，定义于 `src/server/authz/routeGuard.ts` 中，并在运行任何其他身份验证分支之前进行评估。
+所有OmniRoute管理API路由都分为三个保护层之一。分类是静态的，在`src/server/authz/routeGuard.ts`中定义，并在任何其他 auth 分支运行之前进行评估。
 
-## 层级
+在Microsoft Store 版本中，管理策略首先应用`LOCAL_ONLY` ，然后针对受限路由返回`403 STORE_EDITION_DISABLED` 。它阻止`/api/services`下的嵌入式服务处理程序中的每个方法，包括状态和模型读取，以及`/api/version-manager/check-update`下的CLIProxyAPI更新查找。它还阻止`/api/local` （本地服务启动器）、 `/api/vnc-session`、 `/api/system/version` （仪表板更新）和`/api/plugins/marketplace/install`下的突变，以及受限制的MITM、流量检查、隧道二进制文件和版本管理器操作。授权管道直接应答CORS预检。内置技能`eval_code`和`execute_command`在调用沙箱运行程序之前强制执行版本限制。
 
-### 层级 1 — LOCAL_ONLY
+## 等级
 
-**执行机制：** `isLocalOnlyPath(path)` → 回环主机检查  
-**绕过方式：** 默认不可绕过。对于 `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` 中的路径，如果请求携带具有 `manage` 作用域的有效 API 密钥，则存在有限的例外（参见[管理作用域例外](#manage-scope-carve-out)）。
+### 1 级— LOCAL_ONLY
 
-这些路由会生成子进程或执行运行时代码。将其暴露给非回环流量，会使获取了有效 JWT 的攻击者（例如通过 Cloudflared/Ngrok 隧道）能够触发进程生成——这是一类已知的 CVE（[GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)）。
+**执行者：** `isLocalOnlyPath(path)` →环回主机检查**旁路：**默认情况下无。当请求携带具有`manage`范围的有效API密钥时，对`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`中的路径进行窄范围划分（请参阅[Manage-scope carve-out](#manage-scope-carve-out) ）。
 
-**GHSA-fhh6-4qxv-rpqj 是什么（攻击类型）：** 管理/代理服务器暴露了一个可启动子进程（`npm install`、`node`、浏览器、代理、`git`、`tar` 等）的端点。如果该端点可从主机外部访问——例如运维人员将 OmniRoute 部署在 nginx/Cloudflare/Tailscale 隧道后面，而 JWT 发生泄露，或者身份验证配置错误——攻击者就能将“调用 API”转变为“在主机上运行命令”（远程代码执行）。OmniRoute 通过在每个能够生成进程的路由上，**无条件地在任何身份验证检查之前执行回环主机检查**来阻止此类攻击：通过隧道泄露的令牌仍然无法触及进程生成功能。
+这些路由生成子进程或执行运行时代码。将它们暴露于非环回流量将允许获得有效JWT （例如，通过Cloudflared/Ngrok隧道）的攻击者触发进程生成—一个已知的CVE类（ [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ）。
 
-**完整的 LOCAL_ONLY 集合。** 权威来源是 `src/server/authz/routeGuard.ts` 中的 `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS`；下表反映了当前状态。`check-route-guard-membership` 门禁会枚举支持进程生成的前缀下的每个 `route.ts`，如果其中任何一个未被归类为仅限本地，CI 就会失败。
+**GHSA-fhh6-4qxv-rpqj是什么（攻击类别）：** management/agent服务器公开启动子进程的端点（`npm install`、 `node`、浏览器、代理、 `git`、 `tar`等）。如果该端点可从脱离主机的—访问，因为操作员将OmniRoute放在nginx/Cloudflare/Tailscale隧道后面并且JWT泄漏，或者 auth 配置错误—则攻击者会将“调用API”转换为“在主机上运行命令”（远程代码执行）。 OmniRoute通过强制执行来关闭此问题**在任何身份验证检查之前无条件环回主机检查**，在每条能够生成的路线上：隧道上泄漏的令牌仍然无法到达生成点。
 
-| 前缀 / 模式                                                                                              | 仅限本地访问的原因                                                                 |
-| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP 服务器 — 生成 stdio 桥接器和 SSE 处理程序                                      |
-| `/api/cli-tools/runtime/`                                                                                | CLI 工具运行时 — 执行任意插件代码                                                  |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | 各工具的设置写入程序，可修改主机上的工具二进制文件/配置                            |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | 与上述六个同类工具一样生成 `getCliRuntimeStatus()`（GHSA-35fw-cv32-2373）          |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI 清单探测 — 为每个工具生成 `command -v` / `--version`（GHSA-35fw-cv32-2373）    |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM 代理控制（生成代理进程/设置系统代理）                             |
-| `/api/modality-bridge/video/`                                                                            | 严格限制为受信任环回地址的 Video Bridge 运行时探测和内部提取桥接                   |
-| `/api/services/`                                                                                         | 嵌入式服务（9Router / CLIProxy / Bifrost / Mux / Dario）— `npm install` + 生成进程 |
-| `/dashboard/providers/services/`                                                                         | 到嵌入式服务 UI 的反向代理                                                         |
-| `/api/tunnels/cloudflared`                                                                               | 安装/生成 cloudflared 二进制文件                                                   |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | 在主机上安装/控制 tailscaled                                                       |
-| `/api/copilot/`                                                                                          | 未经身份验证的 LLM 驱动程序 — 默认仅限 CLI                                         |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — 生成 MITM 服务器并修改 DNS                                           |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy 监听器和系统代理                                    |
-| `/api/settings/mitm`                                                                                     | 启用 MITM 拦截（系统级代理状态）                                                   |
-| `/api/issue-agent/`                                                                                      | Issue 代理 — 针对代码仓库生成本地工具进程                                          |
-| `/api/plugins/`, `/api/plugins`                                                                          | 插件 — 通过 `worker_threads` + `child_process` 加载/执行                           |
-| `/api/middleware/`                                                                                       | 用户中间件 — 在进程内加载/执行运维人员代码                                         |
-| `/api/system/version`                                                                                    | 自动更新（仅限 POST；GET/HEAD/OPTIONS 除外）— 生成 `git checkout` + `npm install`  |
-| `/api/db-backups/exportAll`                                                                              | 生成 `tar` 进程以创建导出归档                                                      |
-| `/api/local/`                                                                                            | 一键式本地启动器（目前为 Redis）— 生成 podman/docker 进程                          |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom 代理生命周期 — 生成 python CLI 进程/向 PID 发送信号                       |
-| `/api/jobs`, `/api/jobs/`                                                                                | 作业运行器控制 — 执行计划的主机端任务                                              |
-| `/api/oauth/cursor/auto-import`                                                                          | 导入凭据前执行 `execFile("which", ["cursor"])`                                     |
-| `/api/oauth/kiro/auto-import`                                                                            | 从主机读取 Kiro CLI 凭据文件                                                       |
-| `/api/skills/collect/`                                                                                   | 技能收集 — 检测/安装本地工具                                                       |
-| `/api/skills/install`, `/api/skills/executions`                                                          | 技能处理程序注册和执行 — 可触达沙箱容器的生成（GHSA-jx89）                         |
-| `/api/discovery/`                                                                                        | 本地网络/提供者发现探测                                                            |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | 启动有界面浏览器 + VNC 会话以进行交互式登录                                        |
-| `/api/acp/agents`                                                                                        | ACP — 发现并启动本地 CLI 代理二进制文件                                            |
-| `/api/resilience/connections`                                                                            | 每账户韧性 JSON（冷却、断路器、锁定）。仪表板 HTML 并非仅限本地访问。              |
-| `/api/providers/cursor/agent-availability`                                                               | 仪表板安装提示检查 — 启动 `cursor-agent status --format json`                      |
-| `/api/providers/{id}/login`（正则表达式）                                                                | 启动有界面的 Playwright Chromium 以进行 Web Cookie 登录                            |
-| `/api/providers/volcengine-plan/connect`（正则表达式）                                                   | 手动有界面流程 + 基于会话的手机/短信自动登录（启动 Playwright）                    |
-| `/api/providers/{id}/refresh-cursor`（正则表达式）                                                       | 手动续订 Cursor 会话 — 提醒 `cursor-agent`                                         |
-| `/api/providers/{id}/chatgpt-web-codex-doctor`（正则表达式）                                             | 诊断本地 Codex CLI 安装（启动该二进制文件）                                        |
+**完整的LOCAL_ONLY集。**权威来源为`src/server/authz/routeGuard.ts`中的`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` ；下表反映了当前状态。 `check-route-guard-membership`门枚举可生成前缀下的每个`route.ts` ，如果有任何未分类为仅本地的，则CI失败。
 
-**违规时的响应：** `403 LOCAL_ONLY`
+| 前缀/模式                                                                                                | 为什么它仅限本地                                                                 |
+| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP服务器—生成 stdio 桥+ SSE处理程序                                             |
+| `/api/cli-tools/runtime/`                                                                                | CLI工具运行时—执行任意插件代码                                                   |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | 每个工具设置编写器可以触摸主机上的工具binaries/config                            |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | 与上面的六个兄弟姐妹相同的`getCliRuntimeStatus()`生成点 (GHSA-35fw-cv32-2373)    |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI库存探针—每个工具生成`command -v` / `--version` (GHSA-35fw-cv32-2373)         |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM代理控制（spawns/points系统代理）                                |
+| `/api/modality-bridge/video/`                                                                            | 严格可信环回视频桥运行时探测和内部提取桥                                         |
+| `/api/services/`                                                                                         | 嵌入式服务 (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn  |
+| `/dashboard/providers/services/`                                                                         | 嵌入式服务UIs的反向代理                                                          |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns cloudflared 二进制文件                                           |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls在主机上尾缩                                                    |
+| `/api/copilot/`                                                                                          | 默认情况下，未经身份验证的LLM驱动程序—仅 CLI                                     |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge —生成MITM服务器+ DNS编辑                                             |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy 监听器+系统代理                                   |
+| `/api/settings/mitm`                                                                                     | 启用MITM拦截（系统级代理状态）                                                   |
+| `/api/issue-agent/`                                                                                      | 问题代理—针对存储库生成本地工具                                                  |
+| `/api/plugins/`, `/api/plugins`                                                                          | 插件— load/execute通过`worker_threads` + `child_process`                         |
+| `/api/middleware/`                                                                                       | 用户中间件— loads/executes操作员代码进程中                                       |
+| `/api/system/version`                                                                                    | 自动更新（仅限POST ； GET/HEAD/OPTIONS除外） —生成`git checkout` + `npm install` |
+| `/api/db-backups/exportAll`                                                                              | 为导出存档生成`tar`                                                              |
+| `/api/local/`                                                                                            | 一键式本地启动器（今天是Redis ） —生成podman/docker                              |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom 代理生命周期—生成 python CLI / 信号PID                                  |
+| `/api/jobs`, `/api/jobs/`                                                                                | Job runner控制—执行预定的主机端工作                                              |
+| `/api/oauth/cursor/auto-import`                                                                          | 导入信用之前的`execFile("which", ["cursor"])`                                    |
+| `/api/oauth/kiro/auto-import`                                                                            | 从主机读取Kiro CLI凭证文件                                                       |
+| `/api/oauth/cliproxy-import`                                                                             | 从主机读取CLIProxyAPI auth 文件并将其作为连接导入                                |
+| `/api/skills/collect/`                                                                                   | 技能集合— detects/installs本地工具                                               |
+| `/api/skills/install`, `/api/skills/executions`                                                          | 技能处理程序注册+执行—到达沙箱容器生成 (GHSA-jx89)                               |
+| `/api/discovery/`                                                                                        | 本地network/provider发现探针                                                     |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | 生成一个浏览器+ VNC会话以进行交互式登录                                          |
+| `/api/acp/agents`                                                                                        | ACP —发现并生成本地CLI代理二进制文件                                             |
+| `/api/resilience/connections`                                                                            | 每个帐户的弹性JSON （冷却、断路器、锁定）。仪表板HTML并非仅限本地。              |
+| `/api/providers/cursor/agent-availability`                                                               | 仪表板安装-轻推检查—生成`cursor-agent status --format json`                      |
+| `/api/providers/{id}/login` （正则表达式）                                                               | 推出用于 web-cookie 登录的 headful Playwright Chromium                           |
+| `/api/providers/volcengine-plan/connect` （正则表达式）                                                  | 手动 headful flow +基于会话的phone/SMS自动登录（生成Playwright）                 |
+| `/api/providers/{id}/refresh-cursor` （正则表达式）                                                      | 手动Cursor会话续订—推动`cursor-agent`                                            |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` （正则表达式）                                            | 诊断本地Codex CLI安装（生成二进制文件）                                          |
 
-#### 管理作用域例外
+**违规回应：** `403 LOCAL_ONLY`
 
-部分 LOCAL_ONLY 路径也可以从非环回地址访问，但前提是且仅当请求携带 `Authorization: Bearer <api-key>`，且其元数据包含 `manage` 作用域（或 `admin`）。该例外通过 `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` 按路径显式启用，因此任何新增 LOCAL_ONLY 路径默认仍严格限制为环回访问。未经身份验证的请求，以及使用不具备管理作用域的密钥发出的请求，仍会被拒绝并返回 `403 LOCAL_ONLY`。
+#### 管理范围剥离
 
-目前唯一可绕过的前缀是 `/api/mcp/`。`/api/cli-tools/runtime/` 和 `/api/services/` 被有意排除，因为它们可以启动任意子进程（`npm install`、`node`），而这正是 LOCAL_ONLY 层旨在防止的 CVE 类型。
+当且仅当请求携带其元数据包括`manage`范围（或`admin`）的`Authorization: Bearer <api-key>`时，也可以从非环回访问LOCAL_ONLY路径MAY的子集。剥离是通过`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`按路径显式门控的，因此任何新LOCAL_ONLY路径的默认值仍然是严格环回。未经身份验证的请求和具有非管理密钥的请求仍会被`403 LOCAL_ONLY`拒绝。
 
-**#7895 — `mcp:connect` 窄作用域：** `/api/mcp/` 例外还接受持有窄作用域 `mcp:connect` 的 Bearer 密钥（`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`），通过 `src/server/authz/policies/management.ts` 中的 `hasMcpConnectOrManageScope()` 进行检查。此作用域仅限于 `/api/mcp/` — `mcp:connect` 不会授予对任何其他管理路由的访问权限（包括以后可能添加的任何其他 LOCAL_ONLY 绕过前缀），并且被特意排除在 `MANAGEMENT_API_KEY_SCOPES` 之外。持有 `manage`/`admin` 的密钥仍能与之前完全相同地通过该例外；对于只需远程调用 MCP 且不应获得广泛管理权限的调用方，`mcp:connect` 是一种权限更低的替代方案。
+默认的可绕过前缀是`/api/mcp/`和`/api/resilience/connections`。第二个是只读JSON ，不产生任何内容；它位于列表中，以便 Resilience > Connections 在远程仪表板（托管实例、隧道、反向代理）上加载以获取经过身份验证的仪表板会话或`manage`密钥，而匿名远程调用者在`requireLogin=false`时仍然会获得`403 LOCAL_ONLY` — 。存储了自己的列表的安装会保留该列表。 `/api/cli-tools/runtime/`和`/api/services/`被故意排除，因为它们可以生成任意子进程（`npm install`、 `node`），而这正是LOCAL_ONLY层所要防止的CVE类。
 
-| 请求                                         | 路径                       | 结果             |
-| -------------------------------------------- | -------------------------- | ---------------- |
-| 非环回，无 Bearer                            | `/api/mcp/*`               | 403 LOCAL_ONLY   |
-| 非环回，Bearer 具有 `manage` 作用域          | `/api/mcp/*`               | 允许             |
-| 非环回，Bearer 具有 `mcp:connect` 作用域     | `/api/mcp/*`               | 允许             |
-| 非环回，Bearer 不具有 `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY   |
-| 非环回，Bearer 具有 `mcp:connect` 作用域     | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY   |
-| 非环回，Bearer 具有 `manage` 作用域          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY   |
-| 环回，有任意 Bearer 或无 Bearer              | 任意 LOCAL_ONLY            | 允许（通过门禁） |
+#### 读取方法豁免
 
-#### 运维指南与审计
+一些LOCAL_ONLY路径仅对`GET`/`HEAD`/`OPTIONS`豁免，通过精确路径（`LOCAL_ONLY_API_GET_EXEMPTIONS`）：读取不执行生成，写入方法执行。 `GET /api/skills/executions`是其中之一—它列出了存储的执行行（两个SQLite读取），因此技能>执行会加载到远程仪表板上，而运行技能并到达沙箱容器生成的`POST /api/skills/executions`则保持仅环回。豁免读取属于MANAGEMENT层。
 
-如果你在反向代理或隧道（nginx、Caddy、Cloudflare Tunnel、Tailscale、Ngrok）后运行 OmniRoute，环回检查仍会保护上述具备进程启动能力的路由 — 客户端地址非环回的请求会在**身份验证运行之前**被拒绝并返回 `403 LOCAL_ONLY`，因此泄露的 JWT 无法触发进程启动。运维人员仍需承担两项责任：
+**#7895 — `mcp:connect`狭义范围：** `/api/mcp/`剥离ALSO接受持有窄`mcp:connect`范围 (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`) 的 Bearer key，通过`src/server/authz/policies/management.ts`中的`hasMcpConnectOrManageScope()`检查。其范围为MCP传输路线ONLY （`/api/mcp/stream`、 `/api/mcp/sse`、 `/api/mcp/status`、 `/api/mcp/tools`；策略中的`MCP_CONNECT_PATHS` ） —每一条`/api/mcp/*`路线（包括`/api/mcp/restart` ）都需要`manage`/`admin`。 `mcp:connect`在任何其他管理路由上不授予任何内容（包括所有其他LOCAL_ONLY旁路前缀，如果添加的话），并且它被故意排除在`MANAGEMENT_API_KEY_SCOPES`之外。持有`manage`/`admin`密钥仍然像以前一样通过剥离；对于不需要广泛管理访问权限的仅使用 MCP 的远程调用者来说， `mcp:connect`是一种权限较低的替代方案。
 
-- **不要通过伪造环回客户端 IP 来“修复”403。** 设置 `X-Forwarded-For: 127.0.0.1`，或使用将源地址重写为环回地址的代理，会重新引入此安全层所消除的 RCE 风险类型。通过代理公开仪表板/API — 切勿公开具备进程启动能力的路由。
-- **将管理作用域绕过保持在最小范围。** 只有 `/api/mcp/` 可以绕过，并且只能使用具有 `manage` 作用域的 API 密钥。`SPAWN_CAPABLE_PREFIXES` 永远不能添加到绕过列表中 — zod schema 会拒绝它们，且 `isLocalOnlyBypassableByManageScope` 会在运行时拒绝它们（纵深防御）；这就是仪表板中“无法设为可绕过”的含义。`/api/providers/` 下包含动态段和静态路径且具备进程启动能力的路由（例如 `/login`、`/refresh-cursor`）由 `src/shared/constants/spawnCapablePrefixes.ts` 中基于正则表达式的 `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` 配套项覆盖，而非扁平的 `SPAWN_CAPABLE_PREFIXES` 数组 — 若要使用该扁平数组捕获这些路由，就必须覆盖整个 `/api/providers/` 前缀，从而过度扩大路由树的限制范围，而远程仪表板需要合法使用该路由树进行提供者 CRUD 操作。
+| 要求                                   | 小路                                 | 结果           |
+| -------------------------------------- | ------------------------------------ | -------------- |
+| 无环回、无承载                         | `/api/mcp/*`                         | 403 LOCAL_ONLY |
+| 非环回，具有`manage`范围的承载         | `/api/mcp/*`                         | 允许           |
+| 非环回，具有`mcp:connect`范围的承载    | `/api/mcp/{stream,sse,status,tools}` | 允许           |
+| 非环回，具有`mcp:connect`范围的承载    | 其他`/api/mcp/*` （例如`restart`）   | 403 LOCAL_ONLY |
+| 非环回，无`manage`/`mcp:connect`的承载 | `/api/mcp/*`                         | 403 LOCAL_ONLY |
+| 非环回，具有`mcp:connect`范围的承载    | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY |
+| 非环回，具有`manage`范围的承载         | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY |
+| 环回、 any/no承载                      | 任何LOCAL_ONLY                       | 允许（门通过） |
 
-**访问审计** — 要验证主机外部没有任何请求访问这些路由：
+#### 操作员指导和审核
 
-- 在 `/dashboard/settings/security` 中打开 **Authorization Inventory**：它会呈现实时的 LOCAL_ONLY 前缀列表、哪些前缀可绕过，以及编译时确定的具备进程生成能力（“不可设为可绕过”）的集合。
-- 在反向代理/访问日志中搜索上述前缀与非环回客户端地址同时出现的记录。任何返回 `200` 而不是 `403 LOCAL_ONLY` 的此类请求，都意味着代理掩盖了真实客户端 IP——请修复代理。
-- 对于这些路径中的任意一个，OmniRoute 日志中出现 `403 LOCAL_ONLY` 表示防护机制正在按预期工作，并非应当抑制的错误。
+如果您在反向代理或隧道（nginx、Caddy、 Cloudflare Tunnel、 Tailscale、Ngrok）后面运行OmniRoute ，环回检查仍会保护—之上的可生成的路由，客户端地址非环回的请求将被`403 LOCAL_ONLY`拒绝**在 auth 运行之前**，因此泄漏的JWT无法到达生成点。操作员仍有两项职责：
 
-### 第 2 层级 — ALWAYS_PROTECTED
+- **不要通过将客户端IP伪造为环回来“修复”403。**设置`X-Forwarded-For: 127.0.0.1`或将源地址重写为环回的代理，将准确地重新打开本层关闭的RCE类。通过代理—公开dashboard/API ，而不是可生成的路由。
+- **尽量减少管理范围旁路。**默认情况下，只有`/api/mcp/`和只读`/api/resilience/connections`是可绕过的，并且只能使用`manage` -scoped API密钥或经过身份验证的仪表板会话。 `SPAWN_CAPABLE_PREFIXES`永远不能添加到绕过列表中— zod 模式会拒绝它们，而`isLocalOnlyBypassableByManageScope`在运行时会拒绝它们（纵深防御），这就是仪表板所说的“无法绕过”。同一个拒绝列表还包含一些不会生成但绝不能远程访问的LOCAL_ONLY路由： — `/api/oauth/kiro/auto-import` （读取主机本地Kiro凭证文件）、 `/api/oauth/cliproxy-import` （读取主机上的CLIProxyAPI auth 目录）、 `/api/discovery/`和`/api/issue-agent/`。运行时快照加载程序还会从存储的设置行中删除此类条目，并且旧版JSON导入 (`/api/settings/import-json`) 永远不会写入旁路密钥。每个`LOCAL_ONLY_API_PREFIXES`条目必须位于拒绝列表中或被审核为符合绕过资格 (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`)。 `/api/providers/`下的动态分段和静态路径生成功能路由（例如`/login`、 `/refresh-cursor`）由`src/shared/constants/spawnCapablePrefixes.ts`中基于正则表达式的`SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS`同伴覆盖，而不是由平面`SPAWN_CAPABLE_PREFIXES`数组—覆盖，平面数组必须覆盖整个`/api/providers/`前缀才能捕获它们，从而过度扩大了提供者CRUD合法使用的路由树远程仪表板。
 
-**强制执行者：** `isAlwaysProtectedPath(path)` → 跳过 `requireLogin=false` 绕过机制
-**绕过：** 当 `requireLogin=false` 时也无法绕过；始终需要 JWT
+**审核访问**—验证没有任何脱离主机的内容到达这些路由：
 
-这些路由具有破坏性，或其操作不可逆。若允许在“无密码”安装中访问这些路由，则意味着同一局域网中的任何人都可以清空数据库或终止服务器进程。
+- 打开**授权库存**on `/dashboard/settings/security`：它呈现实时LOCAL_ONLY前缀列表，哪些前缀是可绕过的，以及编译时可生成（“无法绕过”）集。
+- Grep 您的反向代理/访问日志，查找上面与非环回客户端地址配对的前缀。任何返回`200`而不是`403 LOCAL_ONLY`的此类命中都意味着代理正在屏蔽真实客户端IP —修复代理。
+- OmniRoute日志中这些路径之一的`403 LOCAL_ONLY`是按预期工作的防护，而不是要抑制的错误。
 
-| 路径                                      | 原因                                           |
-| ----------------------------------------- | ---------------------------------------------- |
-| `/api/shutdown`                           | 终止服务器进程                                 |
-| `/api/settings/database`                  | 数据库导出、导入和清空                         |
-| `/api/db-backups`                         | 访问完整数据库备份归档                         |
-| `/api/settings/export-json`               | 导出完整设置数据（包括机密信息）               |
-| `/api/settings/import-json`               | 替换完整设置数据                               |
-| `/api/providers/health-autopilot/actions` | 执行自动驾驶修复操作                           |
-| `/api/settings/obsidian`                  | 为任意保险库根目录签发可重复使用的 WebDAV 凭据 |
+#### 具有呼叫站点探测门的远程可达路由
 
-**违规响应：** `401 Authentication required`
+某些路由必须保持可从远程仪表板访问，但为本地调用者运行主机端探测（`which <binary>`、 `<binary> --version`、 `tailscale status --json`）。它们不是LOCAL_ONLY的`GET`；相反，处理程序使用`getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) 读取受信任的对等方判决，并且仅对`loopback` / `lan`调用者运行探测。 `remote`调用者获得从非生成源（持久状态、设置、fs 检查）构建的相同响应形状，标记为`probed: false`。
 
-`/api/settings/obsidian` 涵盖其 `/webdav` 子项：`POST` 会让 WebDAV 文件服务——该服务由自定义 Node 层在 Next.js 之前提供，位于此管线之外——指向调用者选择的根目录，并回显新签发的 Basic 凭据；`DELETE` 会轮换这些凭据，而父级 `POST` 会存储 Obsidian REST API 令牌。GHSA-62vw 仅屏蔽了 `GET` 所泄露的密码；签发操作仍处于失效时开放的层级（GHSA-7pq4-8pvv-rx7r）。`enableObsidianVaultSync()` 还会拒绝以下保险库：其本身是数据目录、位于数据目录内，或包含数据目录。
+| 路线                                                             | 针对远程调用者跳过探测                                            |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI运行时探针 (`allowLocalRuntimeProbe`) 和 CLI 后备生成          |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI目录发现；远程调用者收到 403                           |
+| `POST /api/v1/images/generations`                                | 玫瑰花蕾CLI一代；远程调用者在任何工作之前都会收到 403             |
+| `GET /api/headroom/status`                                       | `which headroom`和 python `--version`探针                         |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew` |
+| `GET /api/tunnels/cloudflared` （从LOCAL_ONLY中获得豁免）        | `which cloudflared` PATH查找                                      |
 
-### 全新安装的引导仅限环回访问——依据真实对等端，而非 `Host`
+探测主机的新读取路由遵循相同的模式，或者完全分类为LOCAL_ONLY 。
 
-当未配置管理密码（且没有 `INITIAL_PASSWORD`）时，`src/shared/utils/apiAuth.ts` 中的 `isAuthRequired()` **仅对环回对等端**保持匿名引导开放。是否为环回按以下可信对等端信号依次判定：由令牌标记的真实 TCP 对等端（`PEER_IP_HEADER` + `VIA_PROXY_HEADER`，即策略所看到的内容）、管线自身的 `AUTHZ_HEADER_PEER_LOCALITY` 判定结果（即路由处理程序所看到的内容，仅在设置了 `OMNIROUTE_PEER_STAMP_TOKEN` 时受信任），或直接调用方的真实套接字对等端。绝不会参考 `Host` / `nextUrl.hostname`，首次密码写入（`POST /api/settings/require-login`）也受同样的约束，而不是向所有网络对等端开放（GHSA-7pq4-8pvv-rx7r）。`managementPolicy` 会显式向下传递其自身的 `peerContext` 判定结果，因此 ORIGINAL（剥离前）请求的标头绝不会决定该结果。
+### 2 级— ALWAYS_PROTECTED
 
-### 第 3 层级 — MANAGEMENT（默认）
+**执行者：** `isAlwaysProtectedPath(path)` →跳过`requireLogin=false`绕过**旁路：** `requireLogin=false`时无； JWT始终需要
 
-所有其他管理路由。除非配置了 `requireLogin=false`，否则需要身份验证。CLI 令牌可以对这些路由进行身份验证（环回 + 有效 HMAC）。
+这些路线是破坏性的或不可逆转的。允许它们进行“无密码”安装意味着同一LAN上的任何人都可以擦除数据库或终止服务器进程。
+
+| 小路                                      | 原因                                     |
+| ----------------------------------------- | ---------------------------------------- |
+| `/api/shutdown`                           | 终止服务器进程                           |
+| `/api/settings/database`                  | 数据库导出、导入和擦除                   |
+| `/api/db-backups`                         | 完整数据库备份存档访问                   |
+| `/api/settings/export-json`               | 导出完整的设置 blob（包括机密）          |
+| `/api/settings/import-json`               | 替换完整设置 blob                        |
+| `/api/providers/health-autopilot/actions` | 执行自动驾驶修复操作                     |
+| `/api/settings/obsidian`                  | 为任何保管库根铸造可重复使用的WebDAV信用 |
+| `/api/relay/tokens`                       | 铸造、列出、编辑和撤销中继代币           |
+| `/api/agent-skills/generate`              | 在主机上写入和修剪技能文件夹             |
+| `/api/skills/marketplace/install`         | 为每个键安装全局技能                     |
+| `/api/skills/skillssh/install`            | 为每个键安装全局技能                     |
+| `/api/cli-tools/apply`                    | 重写运营商主机CLI配置                    |
+| `/api/cli-tools/guide-settings`           | 编写引导驱动的CLI配置文件                |
+| `/api/cli-tools/hermes-agent-settings`    | 写入 Hermes 代理配置                     |
+| `/api/cli-tools/backups`                  | 恢复和删除CLI配置备份                    |
+| `/api/log-export`                         | 将通话记录发送到配置的目的地             |
+| `/api/restart`                            | 重新启动服务器进程                       |
+
+**违规回应：** `401 Authentication required`
+
+`/api/settings/obsidian`覆盖其`/webdav`子项： `POST`指向WebDAV文件服务—该服务由Next.js之前的自定义节点层提供，在此管道—之外，位于调用者选择的根，并回显新生成的基本凭证， `DELETE`轮换它们，父`POST`存储Obsidian REST API令牌。 GHSA-62vw仅屏蔽了`GET`密码泄露；此次发行仍处于失效开放层（GHSA-7pq4-8pvv-rx7r）。 `enableObsidianVaultSync()`另外拒绝位于内部或包含数据目录的保管库。
+
+#### 凭证导出和恢复仅限运营商
+
+上面的层仅决定是否需要_some_凭证。下载存储凭证的路由在处理程序中添加了第二次检查： `GET /api/settings/export-json` （解密的提供程序连接和原始API密钥）、 `GET /api/db-backups/export` （ SQLite文件）和`GET /api/db-backups/exportAll` （完整存档）调用`requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`)。它接受仪表板会话、本地CLI主题或禁用登录的实例，并将`403`应答到任何范围的API密钥（包括`manage`和`admin`）和`oma_`访问令牌。破坏性对应物具有相同的边界： `POST /api/db-backups/import` （包括上传的`.sqlite`、 `dryRun=true` ）、 `POST /api/db-backups` （通过 id 恢复存储的备份）和`POST /api/settings/import-json` （旧版JSON恢复）替换实时数据库或整个settings/connections/API-key集，因此计算机凭证也无法触发它们。销毁还原点具有相同的边界： `DELETE /api/db-backups` （清理—保留最新的 N/删除早于 D 天的内容）和`PATCH /api/db-backups` （保留设置），因为持久保留正是`cleanupDbBackups()`在每次自动备份 (`src/lib/db/backup.ts`) 之后应用的内容，因此可以保存`keepLatest: 1`计算机凭据将删除下一个快照上的所有内容。列出和创建备份（`GET`/`PUT /api/db-backups`）保持普通管理身份验证。同步令牌发行 (`POST /api/sync/tokens`) 使用相同的帮助程序，以及可信环回内部服务令牌。
+
+### 全新安装的引导程序仅由真正的对等方环回— ，而不是`Host`
+
+如果没有配置管理密码（也没有`INITIAL_PASSWORD`）， `src/shared/utils/apiAuth.ts`中的`isAuthRequired()`会保持匿名引导程序打开**仅适用于环回对等体**。环回是根据受信任的对等点信号决定的，按顺序：带有令牌标记的真实TCP对等点（`PEER_IP_HEADER` + `VIA_PROXY_HEADER`，策略所看到的内容）、管道自己的`AUTHZ_HEADER_PEER_LOCALITY`判决（路由处理程序所看到的内容，仅在设置`OMNIROUTE_PEER_STAMP_TOKEN`时才受信任）或直接调用者的真实套接字对等点。 `Host` / `nextUrl.hostname`永远不会被咨询，并且第一个密码写入（`POST /api/settings/require-login`）处于相同的约束下，而不是向每个网络对等点（GHSA-7pq4-8pvv-rx7r）开放。 `managementPolicy`显式地传递自己的`peerContext`判决，因此ORIGINAL （预剥离）请求的标头永远不会决定它。
+
+### 第 3 层— MANAGEMENT （默认）
+
+所有其他管理路线。除非配置了`requireLogin=false`否则需要身份验证。 CLI令牌可以验证这些路由（环回+有效HMAC）。
 
 ## 评估顺序
 
@@ -173,32 +208,32 @@ managementPolicy.evaluate(ctx)
 | `tests/unit/authz/routeGuard.test.ts`        | 层级辅助函数的单元测试  |
 | `tests/unit/authz/management-policy.test.ts` | `evaluate()` 的单元测试 |
 
-## 在 OpenAPI 中记录安全层级
+## 在OpenAPI中记录安全层
 
-向 `docs/openapi.yaml` 添加新路由时，如果该路由已由 `routeGuard.ts` 分类，请应用对应的供应商扩展：
+当向`docs/openapi.yaml`添加新路由时，如果路由按`routeGuard.ts`分类，则应用相应的供应商扩展：
 
-| routeGuard.ts 分类           | YAML 注解                  | 强制执行规则                             |
-| ---------------------------- | -------------------------- | ---------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`    | `x-loopback-only: true`    | 无条件阻止来自非回环地址的访问           |
-| `ALWAYS_PROTECTED_API_PATHS` | `x-always-protected: true` | 即使 `requireLogin=false` 也要求认证     |
-| 内部管理/调试路由            | `x-internal: true`         | 默认不在 /dashboard/api-endpoints 中显示 |
-| 无（公开/标准认证）          | （无需注解）               | 由标准 `requireLogin` 控制的访问         |
+| routeGuard.ts分类               | YAML注释                   | 执行                                               |
+| ------------------------------- | -------------------------- | -------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`       | `x-loopback-only: true`    | 地区等级适用，除非豁免                             |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS` | 豁免操作中没有             | 安全方法 (GET/HEAD/OPTIONS) 在这些路径上保持可达性 |
+| `ALWAYS_PROTECTED_API_PATHS`    | `x-always-protected: true` | 即使使用`requireLogin=false`也需要身份验证         |
+| 内部admin/debug路线             | `x-internal: true`         | 默认情况下从 /dashboard/api-endpoints 隐藏         |
+| 无（公共/标准身份验证）         | （无需注释）               | 标准`requireLogin` -controlled访问                 |
 
 ### 验证
 
-以下两个脚本用于确保 YAML 注解与 `routeGuard.ts` 之间的一致性：
+两个脚本强制YAML注释和`routeGuard.ts`之间的一致性：
 
-- `scripts/check/check-openapi-coverage.mjs` — 覆盖率低于 99% 时失败
-- `scripts/check/check-openapi-security-tiers.mjs` — 当 `x-loopback-only` 或
-  `x-always-protected` 注解与编译时常量不一致时失败
+- 如果覆盖范围< 99%，`scripts/check/check-openapi-coverage.mjs` —失败
+- 如果`x-loopback-only`或`x-always-protected`注释与编译时常量不同，`scripts/check/check-openapi-security-tiers.mjs` —会失败
 
-这两个脚本都会在预提交钩子和 CI 中运行。
+这两个脚本都在预提交挂钩和CI中运行。
 
 ### 误报规则
 
-如果某个路由带有 `x-always-protected` 或 `x-loopback-only` 注解，但并不在
-`routeGuard.ts` 常量中，覆盖率脚本将失败。正确的修复方式始终是让 YAML 与
-`routeGuard.ts` 实际强制执行的规则保持一致 — 而不是在尚未实现相应强制执行逻辑的情况下，将路由添加到 `routeGuard.ts`。
+`LOCAL_ONLY_API_GET_EXEMPTIONS`中列出的路径不得在其安全方法操作中携带`x-loopback-only` ：运行时使它们有意可访问（隧道服务的仪表板轮询它们），因此注释会过度声明。检查员也强制执行此指示。
+
+如果在`routeGuard.ts`常量中为NOT路由上注释了`x-always-protected`或`x-loopback-only` ，则覆盖脚本将失败。解决方法始终是使YAML与`routeGuard.ts`实际强制—不向`routeGuard.ts`添加路由而不同时实现强制逻辑的内容保持一致。
 
 ---
 

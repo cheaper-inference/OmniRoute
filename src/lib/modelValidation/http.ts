@@ -1,5 +1,7 @@
 import { z } from "zod";
+import { isMarkedLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
 import { buildErrorBody } from "../../../open-sse/utils/error.ts";
+import { normalizeNodeModelId } from "@/lib/providerModels/modelIdNormalization";
 import { abortable, deadline } from "./limits";
 
 const identifier = (limit: number) =>
@@ -98,9 +100,21 @@ export function createValidateAndAddHandler(dependencies: {
           "Invalid validation request; explicit inference consent is required"
         );
       }
-      const result = await dependencies.validateAndAdd(parsed.data, request.signal);
+      // Same write-path contract as POST /api/provider-models: validate and
+      // store the bare upstream id so a prefixed paste cannot register a
+      // stacked custom row on a compatible node. Canonical providers' ids
+      // pass through untouched.
+      const input = {
+        ...parsed.data,
+        modelId: await normalizeNodeModelId(parsed.data.provider, parsed.data.modelId),
+      };
+      const result = await dependencies.validateAndAdd(input, request.signal);
       return Response.json(result, { status: 201, headers });
     } catch (error) {
+      if (error instanceof Response && isMarkedLocalProcessPressureResponse(error)) {
+        error.headers.set("Cache-Control", "no-store");
+        return error;
+      }
       const known = error instanceof ModelValidationError;
       const status = known ? error.status : 500;
       return Response.json(

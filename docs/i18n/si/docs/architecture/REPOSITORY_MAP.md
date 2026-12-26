@@ -4,577 +4,629 @@
 
 ---
 
-> **සෑම නාමාවලියක් සහ මූල ගොනුවක් සඳහාම එක් පේළියක විස්තරයක්.**
-> අවසන් වරට යාවත්කාලීන කළේ: 2026-06-28 — OmniRoute v3.8.40
+> **ජීවත් වන්නේ කොහේද: සෑම ලුහුබැඳුණු ඉහළ මට්ටමේ නාමාවලියක් සහ මූල ගොනුවක්, එක් පේළි අරමුණක් ඇතුව.**
 >
-> කේත පදනම තුළ ඉක්මනින් සැරිසැරීමට මෙම සිතියම භාවිත කරන්න. ගැඹුරු විස්තර සඳහා, වෙන් කළ ලේඛන වෙත ඇති සබැඳි අනුගමනය කරන්න.
+> කේත පදනම වටා ඔබේ මාර්ගය සොයා ගැනීමට මෙම සිතියම භාවිතා කරන්න, පසුව කැප වූ ලේඛන වෙත සබැඳි අනුගමනය කරන්න. ගොනු ගණන `git ls-files` වෙතින් පැමිණෙන අතර සෑම නිකුතුවකින්ම පාහේ වෙනස් වේ. ඒවා විශාලත්වයේ නියෝග ලෙස සලකන්න.
 
-## ඉහළ මට්ටමේ ගොනු වෘක්ෂය
+## ඉහළ මට්ටමේ ගස
 
 ```
 OmniRoute/
-├── src/                  # Next.js 16 යෙදුම (UI + API මාර්ග + පුස්තකාල + වසම + සේවාදායකය)
-├── open-sse/             # ප්රවාහ එන්ජින් වැඩබිම (හසුරුවන්නන්, ක්රියාත්මක කරන්නන්, පරිවර්තකය, MCP සේවාදායකය)
-├── electron/             # ඩෙස්ක්ටොප් ආවරණය (Electron 41 + electron-builder 26.10)
-├── bin/                  # CLI ප්රවේශ ලක්ෂ්යය සහ විධාන හසුරුවන්නන්
-├── scripts/              # ගොඩනැගීමේ, පරීක්ෂා කිරීමේ, සමමුහුර්ත කිරීමේ සහ එක්වරක් පමණක් ක්රියාත්මක කරන ස්ක්රිප්ට්
-├── docs/                 # පොදු ලේඛන (ඔබ දැන් සිටින්නේ මෙහිය)
-├── tests/                # සියලු පරීක්ෂණ කට්ටල (ඒකක, ඒකාබද්ධතා, e2e, ප්රොටෝකෝල සේවාලාභීන්)
-├── public/               # Next.js ස්ථිතික සම්පත්, PWA මැනිෆෙස්ටය, සේවා වර්කර්, නිරූපක
-├── config/               # ස්ථිතික වින්යාසය + ගුණාත්මක-දොරටු තත්ත්වය (i18n, payloadRules, quality/)
-├── images/               # අලෙවිකරණ / README රූප සම්පත්
-├── @omniroute/           # ප්රකාශනය කළ හැකි සහායක පැකේජ (opencode-plugin, opencode-provider)
-├── skills/               # CLI/නියෝජිත කුසලතා ඇසුරුම් (cli-* + omni-* + config-codex-cli)
-├── examples/             # නියැදි ප්ලගින + omniroute-cmd-hello ආරම්භකය
-├── contrib/              # ප්රජා දායකත්ව (podman/)
-├── .source/              # Fumadocs මූලාශ්ර වින්යාසය (source.config.mjs + server/browser/dynamic)
-├── .github/              # GitHub Actions කාර්යප්රවාහ + ගැටලු ආකෘති + PR ආකෘතිය
-├── .husky/               # Git හුක් (pre-commit, pre-push)
-├── .claude/              # Claude Code ස්ලෑෂ් විධාන (ව්යාපෘති-පරාසගත)
-├── .agents/              # Codex / සාමාන්ය නියෝජිත කාර්යප්රවාහ + කුසලතා (.claude/ හි පිළිබිඹුවකි)
-├── .vscode/              # VS Code වැඩබිම් සැකසුම්
-├── _ideia/               # සැලසුම් සටහන් (අවිධිමත්; බෙදාහරිනු නොලැබේ)
-├── _mono_repo/           # ඓතිහාසික උපව්යාපෘති (cloud, site, vscode-extension)
-├── _references/          # අදාළ OSS ව්යාපෘතිවලින් ලබාගත් කියවීමට පමණක් වූ යොමු ක්ලෝන
-├── _tasks/               # එක් එක් නිකුතුව සඳහා කාර්ය ලුහුබැඳීමේ ගොනු (අවිධිමත්)
-├── .build/ .worktrees/ dist/   # දේශීය ගොඩනැගීම් / git-worktree / ගොඩනැගීම්-ප්රතිදාන තාවකාලික දත්ත (gitignored)
-├── .issues/              # දේශීය ගැටලු හැඹිලිය (gitignored)
-├── .playwright-mcp/      # Playwright MCP පරීක්ෂණ කෞතුක
-├── coverage/             # c8 ආවරණ ප්රතිදානය (gitignored)
-├── logs/                 # ධාවනකාල ලොග් (gitignored)
-├── node_modules/         # පරායත්තතා (gitignored)
-├── package/              # npm pack සඳහා සූදානම් කිරීමේ ප්රදේශය (ගොඩනැගීම් කෞතුකයකි)
-├── .next/                # Next.js ගොඩනැගීම් ප්රතිදානය (gitignored)
-└── (මූල ගොනු — පහත බලන්න)
+├── src/              # Next.js 16 app: dashboard, /api and /v1 routes, server libs, domain, i18n
+├── open-sse/         # Streaming engine workspace (@omniroute/open-sse): handlers, executors, translator, services, MCP server
+├── packages/         # npm workspaces: ui-kit (vendored Keak CI UI Kit) and browser-pool
+├── @omniroute/       # Separately published npm packages (OpenCode plugins and provider)
+├── bin/              # Published `omniroute` CLI, MCP/bridge entry points, self-host ops scripts (*.sh)
+├── electron/         # Desktop app (Electron main/preload + helpers + icons)
+├── public/           # Static assets served by Next.js (provider logos, PWA icons, sw.js, openapi.yaml copy)
+├── skills/           # Agent Skills (SKILL.md) served by /api/agent-skills, MCP and A2A
+├── tests/            # All test suites: unit, integration, e2e, homolog, fixtures, snapshots
+├── scripts/          # Build, quality gates, i18n, release, ops, perf and one-off scripts (allow-listed subfolders)
+├── config/           # Versioned config: i18n, payload rules, CLI manifest, quality-gate baselines, release inventories
+├── changelog.d/      # Per-PR changelog fragments, aggregated into CHANGELOG.md at release time
+├── docs/             # Public documentation (served at /docs via Fumadocs) + translated mirrors in docs/i18n/
+├── examples/         # Example plugins and quickstart clients
+├── deploy/           # Kubernetes deployment: Helm chart + Kustomize base/overlays
+├── docker/           # Auxiliary container images (not the main image, which is the root Dockerfile)
+├── contrib/          # Community recipes: Podman quadlets, VPS compose, Windows launchers, session-sync note
+├── .github/          # GitHub Actions workflows, composite actions, issue/PR templates, CODEOWNERS, labels
+├── .husky/           # Tracked git hooks: commit-msg, pre-commit, pre-push
+├── .vale/            # Vale prose-lint vocabulary (styles/Vocab/OmniRoute/accept.txt)
+├── .vscode/          # Shared VS Code workspace settings (settings.json)
+└── (root files — see below)
+```
+
+දේශීය, ජනනය කරන ලද හෝ පුද්ගලික මාර්ග (සියල්ල නොසලකා හරින ලද, කිසි විටෙකත් නොකළ, තවදුරටත් විස්තර කර නැත):
+
+```
+node_modules/            # npm dependencies
+.build/                  # Next.js build output (default distDir .build/next, see next.config.mjs)
+dist/                    # npm staging directory assembled by scripts/build/prepublish.ts
+.source/                 # fumadocs-mdx output that feeds the /docs viewer
+.husky/_/                # Husky runtime generated on install (core.hooksPath target)
+coverage/ logs/ test-results/ playwright-report/   # coverage, runtime logs, Playwright output
+.env                     # local secrets generated from .env.example
+_*/                      # private local-only folders (anchored /_* ignore); never tracked
+.claude/ .agents/        # local AI-assistant state and skills; never tracked
 ```
 
 ---
 
-## මූල ගොනු
+## Root ගොනු
 
-| ගොනුව                                       | අරමුණ                                                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| **README.md**                               | අලෙවිකරණ ගොඩබැසීමේ පිටුව + ඉක්මන් ආරම්භය + විශේෂාංග අනුකෘතිය (`llm.txt` ද බලන්න)            |
-| **CHANGELOG.md**                            | එක් එක් නිකුතුව සඳහා වෙනස්කම් සටහන (`/version-bump-cc` කුසලතාව මඟින් ස්වයංක්රීයව ජනනය කෙරේ) |
-| **LICENSE**                                 | MIT බලපත්ර පෙළ                                                                              |
-| **CLAUDE.md**                               | Claude Code නියෝජිතයන් සඳහා ව්යාපෘති නීති (දැඩි නීති, සම්මුතීන්, අවස්ථා)                    |
-| **AGENTS.md**                               | CLAUDE.md හා සමාන නමුත් Claude නොවන AI නියෝජිතයන් සඳහා (Codex, Cursor, ආදිය)                |
-| **GEMINI.md**                               | Gemini-පාදක නියෝජිතයන් සඳහා සංක්ෂිප්ත නීති (CLAUDE.md හි උපකුලකයකි)                         |
-| **CONTRIBUTING.md**                         | දායක මාර්ගෝපදේශය: සැකසුම, සම්මත commits, පරීක්ෂණ, PR ප්රවාහය                                |
-| **SECURITY.md**                             | අවදානම් වාර්තා කිරීමේ ප්රතිපත්තිය, සහාය දක්වන අනුවාද, තර්ජන ආකෘතිය                          |
-| **CODE_OF_CONDUCT.md**                      | දායක සම්මුතිය — ප්රජා හැසිරීම් පිළිබඳ අපේක්ෂා                                               |
-| **llm.txt**                                 | LLM crawlers සඳහා ප්රශස්ත කළ සරල-පෙළ ගොඩබැසීමේ පිටුව (AI සහායකයන් සඳහා SEO)                 |
-| **package.json**                            | npm manifest, scripts, dependencies, engines, c8 coverage gate                              |
-| **package-lock.json**                       | අගුළු දැමූ පරායත්තතා වෘක්ෂය                                                                 |
-| **tsconfig.json**                           | මූල TypeScript වින්යාසය                                                                     |
-| **tsconfig.typecheck-core.json**            | `src/` හරය සඳහා වර්ග-පරීක්ෂණ වින්යාසය                                                       |
-| **tsconfig.typecheck-noimplicit-core.json** | දැඩි (`noImplicitAny`) වර්ග-පරීක්ෂණය                                                        |
-| **tsconfig.tsbuildinfo**                    | TS වර්ධක ගොඩනැගීම් හැඹිලිය (gitignored)                                                     |
-| **next.config.mjs**                         | Next.js 16 ගොඩනැගීම් වින්යාසය (ස්වාධීන ප්රතිදානය)                                           |
-| **next-env.d.ts**                           | Next.js මඟින් ස්වයංක්රීයව ජනනය කළ පරිසර වර්ග                                                |
-| **eslint.config.mjs**                       | ESLint පැතලි වින්යාසය (ව්යාපෘති ක්ෂේත්ර අනුව නීති)                                          |
-| **prettier.config.mjs**                     | Prettier ආකෘතිකරණ නීති                                                                      |
-| **postcss.config.mjs**                      | Tailwind/CSS නළ මාර්ගය සඳහා PostCSS වින්යාසය                                                |
-| **playwright.config.ts**                    | Playwright E2E පරීක්ෂණ වින්යාසය                                                             |
-| **vitest.config.ts**                        | Vitest වින්යාසය (පෙරනිමි පරීක්ෂණ කට්ටලය)                                                    |
-| **vitest.mcp.config.ts**                    | MCP සේවාදායකය / autoCombo / හැඹිලි පරීක්ෂණ කට්ටල සඳහා Vitest වින්යාසය                       |
-| **sonar-project.properties**                | SonarQube/SonarCloud වින්යාසය (කේත ගුණාත්මකභාවය)                                            |
-| **Dockerfile**                              | බහු-අදියර Docker ගොඩනැගීම (builder → runner-base → runner-cli)                              |
-| **docker-compose.yml**                      | පැතිකඩ 4ක් (base, cli, host, cliproxyapi) + redis sidecar සහිත සංවර්ධන compose              |
-| **docker-compose.prod.yml**                 | නිෂ්පාදන compose (port 20130, redis, නම් කළ volumes)                                        |
-| **.dockerignore**                           | Docker context වෙතින් බැහැර කළ ගොනු                                                         |
-| **fly.toml**                                | Fly.io යෙදවුම් වින්යාසය (කලාපය `sin`, port 20128, /data volume)                             |
-| **.env.example**                            | පරිසර ගොනු අච්චුව (පළමු ස්ථාපනයේදී `.env` වෙත ස්වයංක්රීයව පිටපත් කෙරේ)                      |
-| **.gitignore**                              | Git නොසලකා හැරීමේ රටා                                                                       |
-| **.npmignore**                              | npm ප්රකාශන බැහැර කිරීම් ලැයිස්තුව                                                          |
-| **.npmrc**                                  | npm වින්යාසය (registry, lockfile ප්රතිපත්තිය)                                               |
-| **.node-version**                           | Node අනුවාද නියමනය (nvm-අනුකූල මෙවලම් භාවිත කරයි)                                           |
-| **.nvmrc**                                  | nvm සඳහා Node අනුවාද නියමනය                                                                 |
-| **eslint.complexity.config.mjs**            | සංකීර්ණතා ratchet සඳහා ESLint වින්යාසය (`scripts/check/check-complexity.mjs --config`)      |
-| **eslint.sonarjs.config.mjs**               | SonarJS නීති සඳහා ESLint වින්යාසය (සංජානනීය සංකීර්ණතාව / අනුපිටපත්කරණය)                     |
-| **source.config.ts**                        | Fumadocs `defineDocs` මූලාශ්ර වින්යාසය (`.source/` වෙත දත්ත සපයයි)                          |
-| **knip.json**                               | Knip වින්යාසය — භාවිත නොකළ ගොනු/exports/deps (dead-code gate වෙත දත්ත සපයයි)                |
-| **stryker.conf.json**                       | Stryker විකෘති-පරීක්ෂණ වින්යාසය                                                             |
-| **.size-limit.json**                        | size-limit බණ්ඩල් අයවැය වින්යාසය                                                            |
-| **promptfooconfig.yaml**                    | promptfoo ඇගයීම් වින්යාසය                                                                   |
-| **.gitleaks.toml**                          | gitleaks රහස්-ස්කෑන් නීති කට්ටලය                                                            |
-| **.zizmor.yml**                             | zizmor GitHub-Actions ආරක්ෂක-lint වින්යාසය                                                  |
-| **socket.yml**                              | Socket.dev සැපයුම්-දාම වින්යාසය                                                             |
-| **news.json**                               | දේශීයකරණය කළ v2 නිවේදන සංග්රහය; Radar දියත් කිරීමේ අයිතමය අක්රියව නිකුත් වේ                 |
-| **flake.nix** / **flake.lock**              | Nix dev-shell අර්ථදැක්වීම + අගුල                                                            |
-| **.env**                                    | දේශීය රහස් (`.gitignore` කර ඇත — `.env.example` වෙතින් ජනනය කෙරේ)                           |
+නිධි මූලයේ (`git ls-files | grep -v /`) සියලුම හඹා ගිය ගොනු ශ්‍රිතය අනුව කාණ්ඩ කර ඇත.
 
-> **v3.8.26 හිදී root වෙතින් පිටතට ගෙන යන ලදී (අවුල් අවම කිරීම):**
->
-> - **→ `config/quality/`:** `quality-baseline.json`, `complexity-baseline.json`, `duplication-baseline.json`, `file-size-baseline.json`, `test-discovery-baseline.json`, `dependency-allowlist.json`, `.license-allowlist.json`, සහ ජනනය කරන ලද `quality-metrics.json` (`.gitignore` කර ඇත). [`## config/`](#config--static-configs--quality-gate-state) බලන්න.
+### ව්යාපෘති ලියකියවිලි
+
+| ගොනුව                    | අරමුණ                                                                         |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `README.md`              | ගොඩබෑමේ පිටුව: විශේෂාංග දළ විශ්ලේෂණය, ඉක්මන් ආරම්භය, ස්ථාපන ක්‍රම             |
+| `CHANGELOG.md`           | එක්-නිකුතුවකට වෙනස් කිරීමේ ලොගය ( `changelog.d/` වෙතින් කොටස් මෙහි නැවී ඇත)   |
+| `ROADMAP.md`             | පොදු මාර්ග සිතියම                                                             |
+| `LICENSE`                | MIT බලපත්‍රය                                                                  |
+| `THIRD_PARTY_NOTICES.md` | බණ්ඩල් කරන ලද තෙවන පාර්ශවීය කේතය සඳහා නිවේදන (උදාහරණයක් ලෙස wreq-js බන්ධන)    |
+| `CONTRIBUTING.md`        | දායක මාර්ගෝපදේශය: සැකසුම, සාම්ප්‍රදායික කැපවීම්, පරීක්ෂණ න්‍යාසය, PR ප්‍රවාහය |
+| `SECURITY.md`            | අවදානම් වාර්තා කිරීමේ ප්‍රතිපත්තිය                                            |
+| `CODE_OF_CONDUCT.md`     | ප්‍රජා හැසිරීම් අපේක්ෂාවන්                                                    |
+| `llm.txt`                | LLM බඩගාන්නන් සහ සහායකයින් සඳහා සරල පෙළ ව්‍යාපෘති සාරාංශය                     |
+
+### AI-සහායක උපදෙස්
+
+| ගොනුව       | අරමුණ                                                                              |
+| ----------- | ---------------------------------------------------------------------------------- |
+| `AGENTS.md` | සෑම AI සහායකයෙකු සඳහාම සත්‍යයේ තනි මූලාශ්‍රය: සම්මුතීන්, ගුණාත්මක ද්වාර, දැඩි නීති |
+| `CLAUDE.md` | ක්ලෝඩ් කේතය-විශේෂිත ඩෙල්ටා; `AGENTS.md` ආනයනය කරයි                                 |
+| `GEMINI.md` | මිථුන-විශේෂිත ඩෙල්ටා; `AGENTS.md` වෙත ආපසු යොමු කරයි                               |
+
+ඔවුන් විස්තර කරන කේතය අසල කැදලි මාර්ගෝපදේශ ද පවතී: `open-sse/services/AGENTS.md` සහ `src/lib/db/AGENTS.md`.
+
+### පැකේජ ප්‍රකාශන සහ නෝඩ් මෙවලම් දාමය
+
+| ගොනුව                      | අරමුණ                                                                                  |
+| -------------------------- | -------------------------------------------------------------------------------------- |
+| `package.json`             | npm මැනිෆෙස්ටය: ස්ක්‍රිප්ට්, පරායත්තතා, `engines`, `workspaces`, ප්‍රකාශිත `files`     |
+| `package-lock.json`        | අගුලු දැමූ පරායත්ත ගස                                                                  |
+| `pnpm-workspace.yaml`      | pnpm වැඩබිම් ලැයිස්තුව (`packages/*`, `open-sse`) සහ ස්වදේශීය ගොඩනැගීමේ අවසර ලැයිස්තුව |
+| `.npmrc` / `.npmignore`    | npm config සහ ප්‍රකාශන බැහැර කිරීම්                                                    |
+| `.node-version` / `.nvmrc` | අනුවාද කළමනාකරුවන් සඳහා නෝඩ් අනුවාද කටු                                                |
+| `flake.nix` / `flake.lock` | Nix dev කවචය සහ එහි අගුල                                                               |
+| `Makefile`                 | npm ස්ක්‍රිප්ට් වෙත පැවරෙන `make` කෙටිමං                                               |
+
+### TypeScript, Next.js සහ docs build
+
+| ගොනුව                                     | අරමුණ                                                                        |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| `tsconfig.json`                           | පාදක TypeScript වින්‍යාසය සහ මාර්ග අන්වර්ථ (`@/*`, `@omniroute/open-sse`)    |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` පෙත්තක්                                             |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (දැඩි `noImplicitAny`) පෙත්තක්           |
+| `tsconfig.typecheck-api.json`             | API-මාර්ග ටයිප් චෙක් පෙත්ත (`scripts/check/check-api-typecheck.mjs`)         |
+| `tsconfig.typecheck-dashboard.json`       | උපකරණ පුවරුව ටයිප් චෙක් පෙත්ත (`npm run check:dashboard-typecheck`)          |
+| `tsconfig.build.json`                     | නිෂ්පාදන අකුරු පරීක්ෂාව (`npm run typecheck:build`, `check:build-typecheck`) |
+| `tsconfig.mitm.json`                      | `scripts/build/buildMitm.mjs` විසින් භාවිතා කරන MITM ගොඩනැගීමේ වින්‍යාසය     |
+| `next.config.mjs`                         | Next.js 16 වින්‍යාසය (ස්වාධීන ප්‍රතිදානය, ගොඩනැගීම-පැතිකඩ අන්වර්ථ)           |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: කුමන `docs/` කොටස් `/docs` බවට සම්පාදනය කරයි   |
+| `postcss.config.mjs`                      | PostCSS / Tailwind නල මාර්ගය                                                 |
+
+### ලින්ට් සහ හැඩතල ගැන්වීම
+
+| ගොනුව                                     | අරමුණ                                                                                                |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | ප්‍රධාන ESLint පැතලි වින්‍යාසය (`npm run lint`, `config/quality/eslint-suppressions.json` සමඟ)       |
+| `eslint.complexity-ratchets.config.mjs`   | එක් ESLint පාස් එකක සංකීර්ණත්වය සහ සංජානන-සංකීර්ණ රැට්චෙට් විසින් භාවිතා කරන ස්වාධීන වින්‍යාසය       |
+| `eslint.complexity.config.mjs`            | මූලික `complexity` + `max-lines-per-function` පමණක් සහිත ස්වාධීන වින්‍යාසය (පරීක්ෂණ මගින් භාවිතා වේ) |
+| `prettier.config.mjs` / `.prettierignore` | Prettier නීති සහ බැහැර කිරීම්                                                                        |
+| `.editorconfig`                           | සංස්කාරක පෙරනිමි (2-අවකාශ ඉන්ඩෙන්ටේෂන්)                                                              |
+| `.markdownlint.json`                      | උපදේශන සලකුණු ලින්ට් (`npm run lint:md`)                                                             |
+| `.vale.ini`                               | උපදේශන ගද්‍ය ලින්ට් (`npm run lint:prose`), `.vale/` හි වචන මාලාව                                    |
+
+### පරීක්ෂණ, ඇගයීම සහ ආවරණය
+
+| ගොනුව                         | අරමුණ                                                                                             |
+| ----------------------------- | ------------------------------------------------------------------------------------------------- |
+| `vitest.config.ts`            | jsdom Vitest කට්ටලය: `npm run test:vitest:ui` (උපකරණ පුවරුව `.tsx`, කොකු, memory/skills පරීක්ෂණ)  |
+| `vitest.mcp.config.ts`        | Node Vitest කට්ටලය: `npm run test:vitest` (MCP සේවාදායකය, autoCombo, combo, API `.spec.ts`)       |
+| `vitest.quarantine.config.ts` | `config/quality/vitest-exclusions.json` හි ලැයිස්තුගත කර ඇති නිරෝධායන ගොනු ධාවනය කරයි             |
+| `vitest.e2e-live.config.ts`   | සජීවී-සේවාදායක Vitest කට්ටල (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`) |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                     |
+| `stryker.conf.mjs`            | ස්ට්‍රයිකර් විකෘති පරීක්ෂාව (`npm run test:mutation`; `mutate` වෙතින් `tap.testFiles` ගණනය කරයි)  |
+| `stryker.disablebail.mjs`     | පරීක්ෂණ අතිරික්ත මැනීම සඳහා ඇප රහිත ස්ට්‍රයිකර් ප්‍රභේදය                                          |
+| `promptfooconfig.yaml`        | promptfoo LLM-ආරක්ෂක කට්ටලය                                                                       |
+| `codecov.yml`                 | Codecov පැච්-ආවරණ සැකසුම්                                                                         |
+
+### Docker සහ යෙදවීම
+
+| ගොනුව                             | අරමුණ                                                                              |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| `Dockerfile`                      | බහු-අදියර රූපය (`builder` → `runner-base` → `runner-web` / `runner-cli*`)          |
+| `Dockerfile.bun`                  | Bun ධාවන කාලය මත විකල්ප රූපය ( `docker-publish.yml` විසින් ගොඩනගා ඇත)              |
+| `docker-compose.yml`              | පෙරනිමියෙන් පැතිකඩ සමඟ රචනා කරන්න (base, web, cli, host, memory, cliproxyapi, ...) |
+| `docker-compose.prod.yml`         | 20130 වරායේ වෙනම නිෂ්පාදන-ස්නැප්ෂොට් අවස්ථාව                                       |
+| `docker-compose.selfhost.yml`     | තනි විධාන ලූප්බැක් ස්වයං-ධාරක ( `.env.selfhost.example` සමඟ යුගල)                  |
+| `docker-compose.ollama-local.yml` | Docker OmniRoute සත්කාරක-දේශීය Ollama සමඟ කතා කරයි                                 |
+| `.dockerignore`                   | Docker ගොඩනැගීම-සන්දර්භය බැහැර කිරීම්                                              |
+| `fly.toml`                        | Fly.io යෙදුම් වින්‍යාසය (වරාය 20128, `/data` පරිමාව)                               |
+
+### ආරක්ෂාව, සැපයුම් දාමය සහ ගබඩා බොට්
+
+| ගොනුව                                        | අරමුණ                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | gitleaks රහස් පරිලෝකන රීති සහ අවසර ලැයිස්තු                                           |
+| `.trivyignore`                               | බහාලුම් රූප ස්කෑන් කිරීම සඳහා පිළිගත් අවදානම් මර්දනය                                  |
+| `.zizmor.yml`                                | zizmor GitHub ක්‍රියා ආරක්ෂණ-විගණන වින්‍යාසය                                          |
+| `socket.yml`                                 | Socket.dev යෙදුම් වින්‍යාසය (මාර්ගය නොසලකා හරියි; CI ගේට්ටුවක් නොවේ)                  |
+| `sonar-project.properties`                   | SonarQube/SonarCloud ව්‍යාපෘති වින්‍යාසය                                              |
+| `knip.json`                                  | Knip භාවිතා නොකළ files/exports/deps වින්‍යාසය ( `npm run check:dead-code` පෝෂණය කරයි) |
+| `.size-limit.json`                           | බණ්ඩල් ප්‍රමාණයේ අයවැය                                                                |
+| `.mergify.yml`                               | ඒකාබද්ධ පෝලිම් වින්‍යාසය ඒකාබද්ධ කරන්න                                                |
+| `.coderabbit.yaml`                           | CodeRabbit සමාලෝචන වින්‍යාසය                                                          |
+| `.cbmignore`                                 | codebase-memory-mcp කේත දර්ශකය සඳහා ලැයිස්තුව නොසලකා හරින්න                           |
+| `.gitignore` / `.gitattributes` / `.mailmap` | රීති නොසලකා හරින්න, ස්ක්‍රිප්ට් සඳහා LF රේඛා අවසන් කිරීම්, කැනොනිකල් කර්තෘ අනන්‍යතා   |
+
+### පරිසර සැකිලි, තත්වය සහ සංග්‍රහ
+
+| ගොනුව                       | අරමුණ                                                                         |
+| --------------------------- | ----------------------------------------------------------------------------- |
+| `.env.example`              | පළමු ස්ථාපනයේදී සැකිල්ල `.env` වෙත පිටපත් කරන ලදී; env vars හි යොමු ලැයිස්තුව |
+| `.env.selfhost.example`     | `docker-compose.selfhost.yml` සඳහා සැකිල්ල                                    |
+| `.env.homolog.example`      | සමලිංගික ධාවකය සඳහා සැකිල්ල (`npm run homolog`)                               |
+| `.env.devin-bridge.example` | Devin පාලම සැකසුම සඳහා උදාහරණ env ගොනුව                                       |
+| `.i18n-state.json`          | වර්ධක පරිවර්තන තත්ත්‍වය (ලේඛනයකට සහ පෙදෙසියකට මූලාශ්‍ර හැෂ්)                  |
+| `news.json`                 | උපකරණ පුවරුව මඟින් කියවන දේශීයකරණය කළ නිවේදන සංග්‍රහය (schema v2).            |
 
 ---
 
 ## `src/` — Next.js යෙදුම
 
+හඹා ගිය ගොනු 4,550ක් පමණ. මාර්ගය හෙවත් `@/*` → `src/*`.
+
 ```
 src/
-├── app/                 # App Router (පිටු + API මාර්ග + තත්ත්ව පිටු + ආරම්භක පිටුව)
-├── lib/                 # මූලික පුස්තකාල / වසම් මොඩියුල (උපනාමාවලි 80ක් + ඉහළ මට්ටමේ ගොනු ~70ක්)
-├── domain/              # පිරිසිදු වසම් තර්කනය (ප්රතිපත්ති එන්ජිම, විකල්ප ක්රමය, පිරිවැය, අගුළු දැමීම, comboResolver, තක්සේරුව)
-├── server/              # සේවාදායකයට පමණක් සීමා වූ මොඩියුල (authz නලමාර්ගය, cors, auth මිඩ්ල්වෙයාර්) — සේවාලාභියා වෙතින් ආයාත කළ නොහැක
-├── shared/              # ආරක්ෂිත අවස්ථාවල සේවාදායකය සහ සේවාලාභියා අතර බෙදාගත් දෑ (නියතයන්, වර්ග, වලංගුකරණය, ගිවිසුම්, උපයෝගිතා)
-├── i18n/                # next-intl වින්යාසය + එක් එක් ප්රදේශානුකූල පණිවිඩ JSON (ප්රදේශානුකූල 42ක්)
-├── middleware/          # Next.js මිඩ්ල්වෙයාර් (ඉල්ලීම් වැඩිදියුණු කිරීම, ප්රදේශානුකූලතාව හඳුනාගැනීම)
-├── mitm/                # MITM ප්රොක්සි මූලය: සහතික ජනනය/ස්ථාපනය, හැසිරවීම්, ඉලක්ක, පරීක්ෂකය, ආවරණ, සෘජු-යොමු කිරීම
-│   ├── handlers/        # MitmHandlerBase විස්තාරණය කරන IDE-agent හැසිරවුම් පන්ති 9ක් (antigravity, kiro, copilot, codex, cursor, zed, claudeCode, openCode, trae)
-│   └── inspector/       # ගමනාගමන ග්රහණ ස්තරය: බෆරය (මතකය තුළ ඇති වළලු බෆරය), sseMerger, conversationNormalizer, kindDetector, contextKey, httpProxyServer, systemProxyConfig
-├── models/              # ආකෘති ඇඩැප්ටර සම්බන්ධකය (පැරණි අනුකූලතා ස්තරය)
-├── scripts/             # ව්යාපෘතිය තුළ ඇති නඩත්තු ස්ක්රිප්ට් (උදා., backfillAggregation)
-├── sse/                 # පැරණි SSE හැසිරවුම්/සේවා (chat.ts, chatHelpers.ts, services/auth.ts)
-├── store/               # පැරණි මතකය-තුළ ගබඩාව (src/lib/db සඳහා ක්රමයෙන් ඉවත් කරමින් පවතී)
-├── types/               # බෙදාගත් TS වර්ග ගොනු
-├── instrumentation.ts   # Next.js ටෙලිමෙට්රි හුක් එක (බ්රවුසරය + edge)
-├── instrumentation-node.ts  # Node සඳහා පමණක් වූ උපකරණකරණය
-└── proxy.ts             # HTTP-proxy ප්රවේශ ෂිම් එක
+├── app/                  # App Router: pages, layouts and route handlers (file-convention loaded)
+│   ├── (dashboard)/      # Route group for the dashboard: dashboard/<section>/ pages + home widgets
+│   ├── api/              # HTTP routes: v1/ (OpenAI-compatible), v1beta/ (Gemini-style), management routes
+│   ├── docs/             # Embedded docs viewer (lib/openapi.generated.ts is generated)
+│   ├── a2a/ .well-known/ # A2A JSON-RPC entry point and Agent Card discovery
+│   ├── healthz/ livez/ readyz/ status/   # Health probes and status page
+│   ├── landing/ login/ auth/ authorize/ callback/ connect/   # Public, auth and OAuth pages
+│   ├── miniapp/          # Telegram Mini App page
+│   └── 400/ … 503/       # Static HTTP error pages
+├── lib/                  # Server-side libraries and domain modules (largest folder)
+├── shared/               # Code shared by server and client: components, constants, validation, utils
+├── sse/                  # Next.js side of the SSE pipeline: handlers/ (chat*), services/ (auth, leases, quotas)
+├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
+├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
+├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
+├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── store/                # Zustand client stores (theme, notifications, …)
+├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
+├── types/                # Ambient and shared type declarations
+├── models/               # Compatibility barrel re-exporting db functions
+├── middleware/           # promptInjectionGuard.ts (facade over the guardrail system)
+├── scripts/              # backfillAggregation.ts (`npm run backfill-aggregation`)
+├── proxy.ts              # Next.js 16 proxy: headless gate + authz pipeline for dashboard, /api and /v1-style paths
+├── instrumentation.ts    # Next.js instrumentation hook (delegates Node-only work)
+└── instrumentation-node.ts   # Node-only startup work
 ```
 
-### `src/app/` — App Router (Next.js 16)
+### `src/app/` — යෙදුම් රවුටරය
 
-| Path                                                                         | අරමුණ                                                                                                                                                                                                                                                                                                                      |
-| ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/api/v1/`                                                                | පොදු OpenAI-අනුකූල API එක (~25 උප-මාර්ග: කතාබස්, සම්පූර්ණ කිරීම්, embeddings, ගොනු, batches, ශ්රව්ය, රූප, වීඩියෝ, සංගීතය, නැවත ශ්රේණිගත කිරීම, moderations, සෙවීම, ws, agents, accounts, providers, ආදිය)                                                                                                                  |
-| `app/api/v1beta/`                                                            | Gemini-ශෛලියේ API අන්ත ලක්ෂ්ය                                                                                                                                                                                                                                                                                              |
-| `app/api/playground/`                                                        | Playground Studio මාර්ග: `improve-prompt/` (POST — LLM prompt නැවත ලියනය), `presets/` (GET ලැයිස්තුව / POST නිර්මාණය), `presets/[id]/` (GET / PUT / DELETE) — `docs/frameworks/PLAYGROUND_STUDIO.md` බලන්න                                                                                                                 |
-| `app/api/` (v1 නොවන)                                                         | කළමනාකරණ/පරිපාලක මාර්ග (~60 නාමාවලි: providers, combos, settings, mcp, a2a, evals, memory, skills, webhooks, compliance, resilience, monitoring, tunnels, cli-tools, ආදිය)                                                                                                                                                 |
-| `app/api/tools/agent-bridge/`                                                | AgentBridge REST API — මාර්ග 12ක් (සේවාදායක පාලනය, agent තත්ත්වය/DNS/mappings, bypass, cert, upstream-CA). LOCAL_ONLY + SPAWN_CAPABLE. `docs/frameworks/AGENTBRIDGE.md §7` බලන්න.                                                                                                                                          |
-| `app/api/tools/traffic-inspector/`                                           | Traffic Inspector REST + WS API — මාර්ග 16කට වැඩි ගණනක් (requests, sessions, hosts, capture-modes, export, ws). LOCAL_ONLY + SPAWN_CAPABLE. `docs/frameworks/TRAFFIC_INSPECTOR.md §8` බලන්න.                                                                                                                               |
-| `app/a2a/`                                                                   | A2A JSON-RPC 2.0 පිවිසුම් ලක්ෂ්යය (`POST /a2a`)                                                                                                                                                                                                                                                                            |
-| `app/.well-known/agent.json/`                                                | A2A Agent Card (සොයාගැනීම)                                                                                                                                                                                                                                                                                                 |
-| `app/(dashboard)/dashboard/`                                                 | Dashboard UI පිටු (කොටස් 50කට වැඩි ගණනක්, page.tsx ගොනු ~118ක්: providers, combos, settings, memory, skills, webhooks, evals, audit, batch, cache, costs, health, system, activity, ආදිය)                                                                                                                                  |
-| `app/(dashboard)/dashboard/search-tools/`                                    | Search Tools Studio UI (ටැබ් 3ක්: Search/Scrape/Compare + SearchConceptCard + ProviderCatalog) — `docs/frameworks/SEARCH_TOOLS_STUDIO.md` බලන්න                                                                                                                                                                            |
-| `app/(dashboard)/dashboard/memory/`                                          | Memory Studio (සැලැස්ම 21): `page.tsx` (ටැබ් 3ක shell එක), `components/` (MemoryConceptCard, MemoryEngineStatus, EmbeddingSourceSelector, EditMemoryModal, RetrievePreview, QdrantConfigCard, RerankConfigCard), `components/tabs/` (MemoriesTab, PlaygroundTab, EngineTab), `hooks/` (useEngineStatus, useMemorySettings) |
-| `app/(dashboard)/dashboard/tools/agent-bridge/`                              | AgentBridge dashboard පිටුව — සේවාදායක කාඩ්පත, agent කාඩ්පත් 9ක්, සැකසුම් විශාරදය, model mapping, bypass ලැයිස්තුව. i18n PT-BR + EN. `docs/frameworks/AGENTBRIDGE.md` බලන්න.                                                                                                                                               |
-| `app/(dashboard)/dashboard/tools/traffic-inspector/`                         | Traffic Inspector dashboard පිටුව — DevTools බෙදුම් දසුන, විස්තර ටැබ් 7ක්, capture mode මාරුකිරීම් 4ක්, session පටිගතකරණය, සන්දර්භ වර්ණගැන්වීම. i18n PT-BR + EN. `docs/frameworks/TRAFFIC_INSPECTOR.md` බලන්න.                                                                                                             |
-| `app/(dashboard)/dashboard/activity/`                                        | ක්රියාකාරකම් ප්රවාහ පිටුව (B කාණ්ඩය): `page.tsx` (සේවාදායකය) + `ActivityFeedClient.tsx` + `components/{ActivityFeed,ActivityItem,DayHeader,EventTypeFilter}.tsx` — `docs/architecture/MONITORING_SECTIONS.md` බලන්න                                                                                                        |
-| `app/(dashboard)/dashboard/costs/quota-share/`                               | කෝටා බෙදාගැනීමේ පිටුව (B කාණ්ඩය): `QuotaSharePageClient.tsx` + `components/{PoolCard,DimensionBar,AllocationTable,BurnRateChart,QuotaConceptCard,CreatePoolModal,EditAllocationsModal}.tsx` + `hooks/{usePools,usePoolUsage,useLocalStoragePoolMigration}.ts`                                                              |
-| `app/(dashboard)/dashboard/costs/quota-share/plans/`                         | සැපයුම්කරුගේ සැලසුම් වින්යාස පිටුව (B කාණ්ඩය): `page.tsx` + `ProviderPlanConfigClient.tsx` — සම්බන්ධතාවකට අදාළ කෝටා මාන අතික්රමණ                                                                                                                                                                                           |
-| `app/docs/`                                                                  | කාවැද්දූ ලේඛන නරඹනය (`docs/*.md` විදැහුම් කරයි)                                                                                                                                                                                                                                                                            |
-| `app/landing/`                                                               | අලෙවිකරණ ගොඩබෑමේ පිටුව                                                                                                                                                                                                                                                                                                     |
-| `app/login/`, `forgot-password/`, `forbidden/`                               | සත්යාපනයට අදාළ පිටු                                                                                                                                                                                                                                                                                                        |
-| `app/{400,401,403,408,429,500,502,503}/`                                     | HTTP දෝෂ පිටු                                                                                                                                                                                                                                                                                                              |
-| `app/maintenance/`, `offline/`, `status/`, `privacy/`, `terms/`, `callback/` | ස්ථිතික/තත්ත්ව පිටු                                                                                                                                                                                                                                                                                                        |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`                   | මූල පිරිසැලසුම, මුල් පිටුව, PWA මැනිෆෙස්ට්, ගෝලීය CSS                                                                                                                                                                                                                                                                      |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`          | දෝෂ සීමා                                                                                                                                                                                                                                                                                                                   |
+| මාර්ගය                                                              | අරමුණ                                                                                                                                                                                      |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `app/api/v1/`                                                       | පොදු OpenAI-අනුකූල API: කතාබස්, සම්පූර්ණ කිරීම්, ප්‍රතිචාර, පණිවිඩ, කාවැද්දීම, රූප, ශ්‍රව්‍ය, වීඩියෝ, සංගීතය, නැවත ශ්‍රේණිගත කිරීම, මධ්‍යස්ථ කිරීම්, සෙවීම, ගොනු, කණ්ඩායම්, ws, ආකෘති, ... |
+| `app/api/v1beta/`                                                   | මිථුන-විලාසයේ අවසාන ලක්ෂ්‍ය                                                                                                                                                                |
+| `app/api/` (වෙනත් ෆෝල්ඩර)                                           | කළමනාකරණ සහ පරිපාලක මාර්ග: සපයන්නන්, සංයෝජන, සැකසුම්, යතුරු, භාවිතය, ලඝු-සටහන්, mcp, a2a, acp, මතකය, කුසලතා, evals, webhooks, උමං මාර්ග, ප්ලගීන, රේඩාර්, මෙවලම්, ...                       |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                      |
+| `app/api/tools/traffic-inspector/`                                  | රථවාහන පරීක්ෂක REST API — [TRAFFIC_INSPECTOR.md බලන්න](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                 |
+| `app/(dashboard)/dashboard/`                                        | උපකරණ පුවරු කොටසකට එක් ෆෝල්ඩරයක් (සැපයුම්කරුවන්, සංයෝජන, ලඝු-සටහන්, භාවිතය, පිරිවැය, හැඹිලිය, සම්පීඩනය, මතකය, ක්‍රීඩා පිටිය, සෙවුම් මෙවලම්, සැකසුම්, මෙවලම්, ...)                          |
+| `app/(dashboard)/home/`                                             | මුල් තිරය සහ එහි විජට්                                                                                                                                                                     |
+| `app/docs/`                                                         | `source.config.ts` හි ලැයිස්තුගත කර ඇති Fumadocs කොටස් විදැහුම් කරන Docs නරඹන්නා                                                                                                           |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | මූල පිරිසැලසුම, මූල ප්‍රවේශය (යලි යොමු කිරීම්), PWA මැනිෆෙස්ට්, ගෝලීය CSS                                                                                                                  |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | දෝෂ මායිම් සහ පසුබැසීම                                                                                                                                                                     |
 
-### `src/lib/` — මූලික පුස්තකාල (මොඩියුල ~50ක්)
+API මාර්ග `Route → CORS → Zod validation → optional auth → policy → handler` අනුගමනය කරයි; [ARCHITECTURE.md](ARCHITECTURE.md) සහ [API_REFERENCE බලන්න .md](../reference/API_REFERENCE.md).
 
-| මොඩියුලය                                 | අරමුණ                                                                                                                                                                                                                                                                                                                        |
-| ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`                                   | A2A ප්රොටෝකෝල කාර්ය කළමනාකරු, කුසලතා (5), ප්රවාහකරණය                                                                                                                                                                                                                                                                         |
-| `acp/`                                   | CLI නියෝජිත රෙජිස්ට්රිය (දේශීය CLI සොයාගැනීම — `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md` බලන්න)                                                                                                                                                                                                                             |
-| `api/`                                   | හවුල් API උපකාරක (`requireManagementAuth`, වලංගුකරණය)                                                                                                                                                                                                                                                                        |
-| `auth/`                                  | සැසිය, මුරපද හැෂ් කිරීම, ටෝකන වලංගුකරණය                                                                                                                                                                                                                                                                                      |
-| `batches/`                               | OpenAI Batches API හසුරුවන්නන්                                                                                                                                                                                                                                                                                               |
-| `catalog/`                               | සපයන්නන්ගේ නාමාවලිය සඳහා Zod වලංගුකරණය + හැකියා නිරාකරණය                                                                                                                                                                                                                                                                     |
-| `cloudAgent/`                            | Cloud Agents (Codex Cloud, Devin, Jules) — `docs/frameworks/CLOUD_AGENT.md` බලන්න                                                                                                                                                                                                                                            |
-| `combos/`                                | Combo නිරාකරණය + නැවත අනුපිළිවෙළට සැකසීමේ උපකාරක                                                                                                                                                                                                                                                                             |
-| `audit/`                                 | ක්රියාකාරකම් සංග්රහ උපකාරක: `highLevelActions.ts` (අවසර ලැයිස්තුව + `isHighLevelAction()`), `activityIcons.ts` (ක්රියාව → අයිකන/ක්රියාපද සිතියම), `timeline.ts` (groupByDay/relativeTime) — `docs/architecture/MONITORING_SECTIONS.md` බලන්න                                                                                 |
-| `compliance/`                            | විගණන ලොගය + සපයන්නන්ගේ විගණනය — `docs/security/COMPLIANCE.md` බලන්න                                                                                                                                                                                                                                                         |
-| `compression/`                           | සම්පීඩන එන්ජින් සම්බන්ධකය (එන්ජින් `open-sse/services/compression/` තුළ ඇත)                                                                                                                                                                                                                                                  |
-| `config/`                                | ධාවනකාල වින්යාස උපකාරක                                                                                                                                                                                                                                                                                                       |
-| `db/`                                    | ඩොමේන DB මොඩියුල 120+ + සංක්රමණ 168 (SQLite සඳහා සැමවිටම මෙය හරහා යන්න)                                                                                                                                                                                                                                                      |
-| `quota/`                                 | කෝටා බෙදාගැනීමේ එන්ජිම: `dimensions.ts` (වර්ග/Zod), `types.ts` (QuotaStore අතුරුමුහුණත), `sqliteQuotaStore.ts`, `redisQuotaStore.ts`, `storeFactory.ts`, `fairShare.ts`, `burnRate.ts`, `planResolver.ts`, `planRegistry.ts`, `saturationSignals.ts`, `enforce.ts`, `spendRecorder.ts` — `docs/routing/QUOTA_SHARE.md` බලන්න |
-| `radar/`                                 | Radar නිදහස්-මොඩල් නාමාවලි සේවාදායකය: `feedSchema.ts`, `pinnedKeys.ts`, `verify.ts`, `sync.ts`, `applyFeed.ts`, `index.ts` (`getRadarCatalog()`) — `docs/frameworks/RADAR.md` බලන්න                                                                                                                                          |
-| `display/`                               | UI ආකෘතිකරණ සහායක (පිරිවැය, ප්රමාදය ආදිය)                                                                                                                                                                                                                                                                                    |
-| `embeddings/`                            | Embeddings සේවා සහායක                                                                                                                                                                                                                                                                                                        |
-| `env/`                                   | පරිසර විචල්ය විග්රහ කිරීම + වලංගුකරණය                                                                                                                                                                                                                                                                                        |
-| `evals/`                                 | ඇගයීම් රාමුව (කට්ටල, ධාවකය, ධාවන කාලය) — `docs/frameworks/EVALS.md` බලන්න                                                                                                                                                                                                                                                    |
-| `guardrails/`                            | PII ආවරණකය, prompt injection, දෘශ්ය පාලම — `docs/security/GUARDRAILS.md` බලන්න                                                                                                                                                                                                                                               |
-| `jobs/`                                  | පසුබිම් කාර්යයන් (cron වැනි)                                                                                                                                                                                                                                                                                                 |
-| `memory/`                                | සංවාදාත්මක මතකය (SQLite FTS5 + sqlite-vec දෙමුහුන් RRF + Qdrant ස්තරය 2) — `docs/frameworks/MEMORY.md` බලන්න                                                                                                                                                                                                                 |
-| `memory/embedding/`                      | බහු-මූලාශ්ර embedding ස්තරය: `index.ts` (විසඳුම්කරු), `remote.ts`, `staticPotion.ts`, `transformersLocal.ts`, `cache.ts`, `types.ts` (සැලැස්ම 21)                                                                                                                                                                            |
-| `memory/vectorStore.ts`                  | sqlite-vec v0.1.9 ආවරණකය — KNN පූර්ණ-සෙවුම + දෙමුහුන් RRF (FTS5 + vector, k=60). අවශ්ය විට ආරම්භ වන අතර, sqlite-vec නොමැති විට බාධාවකින් තොරව සීමිත ක්රියාකාරීත්වයකට මාරු වේ. (සැලැස්ම 21)                                                                                                                                   |
-| `memory/reindex.ts`                      | `runReindexBatch()` — පසුබිමේ `needs_reindex=1` සහිත මතක සකසයි; `POST /api/memory/reindex` සහ අවශ්ය විට පසුපිරවීමේ මාර්ගය මඟින් කැඳවනු ලැබේ. (සැලැස්ම 21)                                                                                                                                                                    |
-| `monitoring/`                            | සෞඛ්ය පරීක්ෂණ, ප්රමිතික නිකුත් කිරීම                                                                                                                                                                                                                                                                                         |
-| `oauth/`                                 | සැපයුම්කරු මොඩියුල 22ක් සඳහා OAuth/ආයාත ප්රවාහ (agy, antigravity, claude, cline, codebuddy-cn, codex, cursor, devin-desktop, ghe-copilot, github, gitlab-duo, grok-cli-oauth, grok-cli, kilocode, kimi-coding, kiro, openference, qoder, trae, xai-oauth, zed-hosted, zed)                                                   |
-| `plugins/`                               | Plugin ලේඛනාගාරය                                                                                                                                                                                                                                                                                                             |
-| `promptCache/`                           | Anthropic-ශෛලියේ prompt cache විරාම ලක්ෂ්ය                                                                                                                                                                                                                                                                                   |
-| `skills/`                                | Skills රාමුව (අන්තර්ගත + marketplace + SkillsSH) — `docs/frameworks/SKILLS.md` බලන්න                                                                                                                                                                                                                                         |
-| `playground/`                            | Playground Studio හවුල් සහායක: `codeExport.ts` (curl/Python/TS උත්පාදකය), `promptImprover.ts` (මෙටා-ප්රොම්ප්ට් සාදකය), `streamMetrics.ts` (ශුද්ධ TTFT/TPS), `types.ts` (මිලකරණ වගුව) — `docs/frameworks/PLAYGROUND_STUDIO.md` බලන්න                                                                                          |
-| `webhookDispatcher.ts`                   | HMAC webhook බෙදාහැරීම — `docs/frameworks/WEBHOOKS.md` බලන්න                                                                                                                                                                                                                                                                 |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts` | ටනල් කළමනාකරුවන් — `docs/ops/TUNNELS_GUIDE.md` බලන්න                                                                                                                                                                                                                                                                         |
-| `cloudSync.ts`, `initCloudSync.ts`       | තත්ත්වය සඳහා විකල්ප cloud සමමුහුර්තකරණය                                                                                                                                                                                                                                                                                      |
-| `localDb.ts`                             | db මොඩියුල සඳහා යළි-අපනයන barrel එක (තර්කනයක් නැත — යළි-අපනයන පමණි)                                                                                                                                                                                                                                                          |
-| `cacheLayer.ts`, `idempotencyLayer.ts`   | ඉල්ලීම් cache කිරීම + idempotency                                                                                                                                                                                                                                                                                            |
-| (තවත් ඉහළ මට්ටමේ ගොනු ~30ක්)             | විශේෂිත සහායක (logEnv, modelsDevSync, piiSanitizer, ආදිය)                                                                                                                                                                                                                                                                    |
+රේඩාර් තිර පෙරනිමියෙන් දිස්වේ. රේඩාර් හෝ ෆ්‍රී ටයර් තිරයෙන් කැමැත්ත ලැබීමෙන් පසුව සංග්‍රහ සමමුහුර්ත කිරීම ආරම්භ වේ. [රේඩාර් සක්රිය කිරීම](../frameworks/RADAR.md#flag-radar_enabled-default-off) බලන්න.
 
-### `src/lib/db/` — දත්ත සමුදාය (මොඩියුල 137ක් + migrations 193ක්)
+### `src/lib/` — සේවාදායක පුස්තකාල
 
-| උපබහලුම                   | අරමුණ                                                                                                                                                                                    |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`              | WAL journaling සහිත `getDbInstance()` singleton එක                                                                                                                                       |
-| `db/migrations/`          | අනුවාදිත SQL ගොනු (idempotent, transactional). `073_memory_vec.sql` මඟින් `memory_vec_meta` + `needs_reindex` තීරුව එක් කරයි (සැලැස්ම 21).                                               |
-| `db/playgroundPresets.ts` | Playground Studio පෙරසැකසුම් සඳහා CRUD මොඩියුලය (`listPlaygroundPresets`, `getPlaygroundPreset`, `createPlaygroundPreset`, `updatePlaygroundPreset`, `deletePlaygroundPreset`)           |
-| `db/memoryVec.ts`         | `memory_vec_meta` සඳහා CRUD (active_dim, embedding_signature, last_reset_at, vec_loaded) + `markMemoryNeedsReindex`, `getMemoryReindexQueue`, ආදිය (සැලැස්ම 21)                          |
-| `db/<domain>.ts`          | එක් එක් domain එකකට එක් මොඩියුලයක්: providers, combos, apiKeys, users, sessions, usage, audit*log, webhooks, skills, memory_entries, cloud_agent_tasks, evals*\*, reasoning_cache, ආදිය. |
+දළ වශයෙන් උප ෆෝල්ඩර 90 ක් සහ ඉහළ මට්ටමේ මොඩියුල 90 ක් පමණ. ප්රධාන කණ්ඩායම්:
 
-### `src/domain/`
+| ප්රදේශය                               | ෆෝල්ඩර / ගොනු                                                                                                       | ගැඹුරු කිමිදීම                                                                                                                                 |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| දත්ත සමුදාය                           | `db/` — වසම් මොඩියුල, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                               | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| භාවිතය, කෝටා සහ වියදම්                | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
+| සපයන්නන් සහ ආකෘති                     | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
+| OAuth සහ අක්තපත්‍ර                    | `oauth/` (සැපයුම්කරුවන්/, සේවා/, උපයෝගිතා/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`               | `resolvePublicCred()` (ක්‍රියාකරු ලේඛනය, ප්‍රසිද්ධියේ සේවය නොකෙරේ)                                                                             |
+| ආරක්ෂාව සහ පාලනය                      | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
+| නියෝජිත විශේෂාංග                      | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
+| ප්ලගීන සහ සේවා                        | `plugins/`, `services/` (embedded-service installers and supervisor)                                                | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| මාර්ගගත කිරීම සහ ඔරොත්තු දීමේ හැකියාව | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| ප්‍රොක්සි සහ ජාලකරණය                  | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, උමං මොඩියුල                                    | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| රැකියා සහ උපලේඛනගත කිරීම              | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
+| නිරීක්ෂණ සහ අපනයනය                    | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
+| CLI සහ IDE ඒකාබද්ධ කිරීම              | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
+| සන්දර්භය මූලාශ්ර                      | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
+| වෙනත් විශේෂාංග                        | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
-| මොඩියුලය               | අරමුණ                                             |
-| ---------------------- | ------------------------------------------------- |
-| `policy.ts`            | ප්රතිපත්ති එන්ජිම                                 |
-| `fallbackPolicy.ts`    | Fallback තීරණ වෘක්ෂය                              |
-| `costRules.ts`         | පිරිවැය ගණනය කිරීමේ නීති                          |
-| `lockoutPolicy.ts`     | Model/connection lockout ප්රතිපත්තිය              |
-| `tagRouter.ts`         | Tag-මත පදනම් වූ routing                           |
-| `comboResolver.ts`     | Combo resolution (combo එන්ජිම භාවිත කරයි)        |
-| `modelAvailability.ts` | එක් එක් model සඳහා availability පරීක්ෂාව          |
-| `assessment/`          | Model assessment (RFC-AUTO-ASSESSMENT හි අදියර 1) |
+දැනගත යුතු ඉහළ මට්ටමේ මොඩියුල:
 
-### `src/server/`
+| ගොනුව                                                          | අරමුණ                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | ප්‍රතිචාර හැඹිලිගත කිරීම සහ දුර්වලතාවය                     |
+| `webhookDispatcher.ts`                                         | HMAC-අත්සන් කළ webhook බෙදා හැරීම                          |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | උමං කළමනාකරුවන්                                            |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | පසුබිම් අක්තපත්‍ර සෞඛ්‍ය පරීක්ෂාවන් සහ පරිපථය නැවුම් කිරීම |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | ප්‍රවාහ ප්‍රතිචාර සනීපාරක්ෂක                               |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | ක්‍රියාවලි ජීවන චක්‍රය                                     |
+| `*.stub.ts`                                                    | `next.config.mjs` හි අන්වර්ථ නාමයෙන් මාරු කළ පැතිකඩ අංකුර  |
 
-| මොඩියුලය | අරමුණ                                                                                                  |
-| -------- | ------------------------------------------------------------------------------------------------------ |
-| `authz/` | Authorization pipeline: `classify` → `policies` → `enforce` — `docs/architecture/AUTHZ_GUIDE.md` බලන්න |
-| `cors/`  | CORS වින්යාසය                                                                                          |
-| `auth/`  | Session middleware                                                                                     |
+### `src/lib/db/` — දත්ත සමුදාය
 
-### `src/shared/`
+| මාර්ගය                | අරමුණ                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (WAL journaling)                                                                    |
+| `db/migrations/`      | අංකිත, idempotent `.sql` සංක්‍රමණයන් (ලියන අවස්ථාවේ ගොනු 236; `check-migration-numbering.mjs` ආරක්ෂක අංක කිරීම) |
+| `db/migrationRunner/` | සංක්‍රමණ ධාවකයා                                                                                                 |
+| `db/adapters/`        | SQLite ධාවක ඇඩප්ටර (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                            |
+| `db/repositories/`    | SQLite නිධිය ක්‍රියාත්මක කිරීම් (combos, playground presets, routing config)                                    |
+| `db/<domain>.ts`      | වසම් මොඩියුල 175ක් පමණ (සැපයුම්කරුවන්, සංයෝජන, apiKeys, සැකසුම්, භාවිතය, ...) — සෑම විටම මේවා සෘජුවම ආයාත කරයි  |
 
-| මොඩියුලය                         | අරමුණ                                                                  |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| `constants/providers.ts`         | Zod වලංගුකරණය සහිත **සපයන්නන් 355ක්** (සත්යයේ මූලාශ්රය)                |
-| `constants/cliTools.ts`          | බාහිර CLI මෙවලම් ලේඛනය                                                 |
-| `constants/routingStrategies.ts` | ප්රමුඛතා සහිත **මාර්ගගත කිරීමේ උපායමාර්ග 19ක්**                        |
-| `constants/publicApiRoutes.ts`   | (කළමනාකරණ සත්යාපනයට සාපේක්ෂව) Bearer සත්යාපනය අවශ්ය මාර්ග              |
-| `constants/upstreamHeaders.ts`   | උඩුගං ඉල්ලීම් සඳහා ශීර්ෂක ප්රතික්ෂේප ලැයිස්තුව                         |
-| `validation/schemas.ts`          | Zod ස්කීමා ~80ක් (API ගිවිසුම් සඳහා සත්යයේ තනි මූලාශ්රය)               |
-| `validation/helpers.ts`          | Zod වලංගුකරණ සහායක (`validateBody`, ආදිය)                              |
-| `types/`                         | හවුල් TS වර්ග                                                          |
-| `contracts/`                     | පොදු API ගිවිසුම් (`package.json` හි `files:` විසින් භාවිත කෙරේ)       |
-| `utils/circuitBreaker.ts`        | සපයන්නාගේ පරිපථ බිඳිනය (`docs/architecture/RESILIENCE_GUIDE.md` බලන්න) |
-| `utils/apiAuth.ts`               | API යතුරු වලංගුකරණය, විෂයපථ පරීක්ෂාව                                   |
-| `utils/fetchTimeout.ts`          | උඩුගං fetch සඳහා කාලසීමා/අත්හැරීමේ දවටන                                |
-| `utils/releaseNotes.ts`          | වසා දැමූ v2/legacy නිවේදන විග්රහකය, දේශීයකරණය සහ ID ඉවතලීම             |
+### `src/domain/`, `src/server/`, `src/shared/`
+
+| මාර්ගය                                                         | අරමුණ                                                                                                                                               |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `domain/policyEngine.ts`                                       | ප්රතිපත්ති එන්ජිම                                                                                                                                   |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | ආපසු හැරවීමේ තීරණ, අගුලු දැමීමේ ප්‍රතිපත්තිය, පිරිවැය නීති                                                                                          |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | කෝටා හැඹිලිය සහ ස්නැප්ෂොට් නොනැසී පැවතීම                                                                                                            |
+| `domain/assessment/`                                           | ආදර්ශ තක්සේරුව (තක්සේරු කරන්නා, වර්ගීකරණය කරන්නා, ස්වයං-සුව කරන්නා)                                                                                 |
+| `server/authz/`                                                | අවසර නල මාර්ගය සහ මාර්ග ආරක්ෂක (`routeGuard.ts`) — බලන්න [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | Public/MCP/WS මූල විභේදනය සහ CORS — [CORS.md](../security/CORS.md) බලන්න                                                                            |
+| `server/ws/`                                                   | සජීවී උපකරණ පුවරුව WebSocket සේවාදායකය                                                                                                              |
+| `shared/components/`                                           | `packages/ui-kit` — හරහා උපකරණ පුවරු සංරචක සහ ඇඩප්ටර බලන්න [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                                     |
+| `shared/constants/`                                            | සපයන්නාගේ නාමාවලිය (`providers.ts`), මාර්ගගත කිරීමේ උපාය මාර්ග, CLI මෙවලම්, අයිකන සිතියම, උඩු ප්‍රවාහ ශීර්ෂ ප්‍රතික්ෂේප කරන්නා, ...                 |
+| `shared/validation/`                                           | Zod යෝජනා ක්‍රම සහ වලංගු කිරීමේ සහායකයන්                                                                                                            |
+| `shared/utils/`                                                | Circuit Breaker, API-key auth, ලබා ගැනීමේ කාල සීමාවන්, විශේෂාංග කොඩි, ...                                                                           |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | කතාබස් ඇතුළත් කිරීමේ මිඩ්ල්වෙයාර්, ජාල සහායකයින්, සේවාදායක සේවා, React කොකු                                                                         |
 
 ---
 
-## `open-sse/` — ප්රවාහ එන්ජින් වැඩබිම
+## `open-sse/` — ප්‍රවාහ එන්ජින් වැඩබිම
 
-වෙන්වූ npm වැඩබිම (`@omniroute/open-sse`). ඉල්ලීම් සැකසීම + සැපයුම්කරු ක්රියාත්මක කිරීම හසුරුවයි.
+npm වැඩබිම `@omniroute/open-sse` (හඹා ගිය ගොනු 2,390ක් පමණ). එය ඉල්ලීම සැකසීම සහ සැපයුම්කරු ක්රියාත්මක කිරීම සිදු කරයි. දළ විශ්ලේෂණය: [OPEN_SSE_ARCHITECTURE.md](../frameworks/OPEN_SSE_ARCHITECTURE.md).
 
 ```
 open-sse/
-├── handlers/            # ගොනු 16ක් (හසුරුවන 12ක් + සහායක 4ක්): chatCore, responsesHandler, embeddings, audio, image, video, music, rerank, moderations, search, ආදිය.
-├── executors/           # සැපයුම්කරු-විශේෂිත ක්රියාත්මකකාරක 67ක් (BaseExecutor පුළුල් කරයි)
-├── translator/          # ආකෘති පරිවර්තක (ඉල්ලීම් 9ක්, ප්රතිචාර 9ක්, සහායක 9ක්)
-├── transformer/         # Responses API ↔ Chat Completions (TransformStream)
-├── services/            # සේවා මොඩියුල ~80+ක් (combo, accountFallback, autoCombo, reasoningCache, claude code/chatgpt stealth, modelDeprecation, taskAwareRouter, workflowFSM, ආදිය)
-├── mcp-server/          # MCP සේවාදායකය (මෙවලම් 110ක්, ප්රවාහන 3ක්, විෂයපථ 33ක්)
-├── config/              # සැපයුම්කරු/ආකෘති රෙජිස්ට්රි, ශීර්ෂක වින්යාසය, ආකෘති අන්වර්ථ
-├── utils/               # TLS අනුග්රාහකය, ප්රොක්සි fetch/dispatcher, ජාල සහායක
-├── index.ts             # වැඩබිම් පිවිසුම
-├── package.json         # වැඩබිම් මැනිෆෙස්ටය
-├── tsconfig.json        # වැඩබිම් TS වින්යාසය
-└── types.d.ts           # වැඩබිම් වර්ග ප්රකාශන
+├── handlers/       # Request handlers: chatCore.ts + chatCore/, responses, embeddings, audio, imageGeneration/,
+│                   #   videoGeneration/, search/, fal/, mediaGeneration/, sseParser/, responseSanitizer/, …
+├── executors/      # Provider-specific HTTP dispatch, registered in executors/registry.ts; base/ holds shared recovery helpers
+├── translator/     # Format conversion: request/, response/, helpers/, image/, registry.ts, bootstrap.ts
+├── transformer/    # responsesTransformer.ts (Responses API ↔ Chat Completions TransformStream)
+├── services/       # Combo routing, rate limits, fallback, caching, usage, token refresh, compression (see below)
+├── config/         # Provider registry (config/providers/registry/<id>/), constants, model/media registries
+├── mcp-server/     # MCP server: tools/, schemas/, toolSearch/, transports, audit, scopes, __tests__/
+├── utils/          # Stream, error, TLS, proxy-fetch and logging utilities
+├── vendor/         # codex-chatgpt-web/ — vendored adapter (provenance in vendor.json)
+├── lib/            # DeepSeek proof-of-work worker and hash
+├── shared/         # zedAuth.ts
+├── index.ts        # Workspace entry
+└── package.json · tsconfig.json · types.d.ts
 ```
+
+### `open-sse/services/`
+
+| මාර්ගය                                                                                         | අරමුණ                                                                                                                                                       |
+| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `combo.ts` + `combo/`                                                                          | Combo routing strategies — බලන්න [AUTO-COMBO.md](../routing/AUTO-COMBO.md)                                                                                  |
+| `autoCombo/`                                                                                   | ස්වයංක්‍රීය සංයුක්ත ලකුණු සහ මාදිලි ඇසුරුම්                                                                                                                 |
+| `accountFallback.ts` + `accountFallback/`                                                      | සම්බන්ධතා සිසිල් කිරීම සහ ආදර්ශ අගුලු දැමීම — බලන්න [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                              |
+| `rateLimitManager.ts` + `rateLimitManager/`                                                    | අනුපාත-සීමා ලුහුබැඳීම සහ ශීර්ෂ විග්‍රහ කිරීම                                                                                                                |
+| `compression/`                                                                                 | සම්පීඩන එන්ජින් (`engines/`), රීති ඇසුරුම් (`rules/`), `eval/`, `harness/`, `riskGate/` — බලන්න [COMPRESSION_GUIDE.md](../compression/COMPRESSION_GUIDE.md) |
+| `tokenRefresh/`, `usage/`, `cache/`, `admission/`, `sessionPool/`, `codexAccount/`, `routing/` | ටෝකන් නැවුම් කිරීම, භාවිත ගිණුම්කරණය, හැඹිලිගත කිරීම, ඇතුළත් වීමේ මංතීරු, සැසි සංචිත, Codex ගිණුම්, මාර්ගගත සහායකයින්                                       |
+| `__tests__/`                                                                                   | සම-ස්ථානගත Vitest කට්ටල ( Vitest වින්‍යාසය මගින් එකතු කරන ලද)                                                                                               |
+| `AGENTS.md`                                                                                    | මෙම ෆෝල්ඩරය සඳහා නියෝජිත මාර්ගෝපදේශය                                                                                                                        |
+
+රටාව: `X/` ෆෝල්ඩරයක් අසල විශාල මොඩියුලයක් `X.ts` අදහස් වන්නේ මොඩියුලය කුඩා ගොනු වලට බෙදී ඇති බවයි (`handlers/chatCore.ts` + `handlers/chatCore/`, `services/combo.ts` + `services/combo/`).
 
 ### `open-sse/mcp-server/`
 
-| මාර්ගය                      | අරමුණ                                                                                  |
-| --------------------------- | -------------------------------------------------------------------------------------- |
-| `server.ts`                 | MCP සේවාදායක ජීවන චක්රය (stdio + HTTP ප්රවාහන)                                         |
-| `httpTransport.ts`          | HTTP Streamable + SSE ප්රවාහන (`/api/mcp/sse`, `/api/mcp/stream`)                      |
-| `audit.ts`                  | `mcp_tool_audit` වගුව වෙත විගණන ලොග්කරණය                                               |
-| `scopeEnforcement.ts`       | එක් එක් මෙවලම සඳහා විෂයපථ වලංගුකරණය                                                    |
-| `runtimeHeartbeat.ts`       | `DATA_DIR/runtime/mcp-heartbeat.json` වෙත සෞඛ්ය හෘදස්පන්දනය                            |
-| `descriptionCompressor.ts`  | සන්දර්භය ඉතිරි කිරීමට මෙවලම් විස්තර පාරදත්ත සම්පීඩනය කරයි                              |
-| `schemas/tools.ts`          | මූලික මෙවලම් අර්ථදැක්වීම් 36ක් + විෂයපථ                                                |
-| `tools/advancedTools.ts`    | උසස් මෙවලම් ක්රියාත්මක කිරීම්                                                          |
-| `tools/memoryTools.ts`      | මතක මෙවලම් 3ක් (සෙවීම/එක් කිරීම/හිස් කිරීම)                                            |
-| `tools/skillTools.ts`       | කුසලතා මෙවලම් 4ක් (ලැයිස්තුගත කිරීම/සක්රීය කිරීම/ක්රියාත්මක කිරීම/ක්රියාත්මක කිරීම්)   |
-| `tools/compressionTools.ts` | සම්පීඩන මෙවලම් 5ක්                                                                     |
-| `README.md`                 | අභ්යන්තර MCP සේවාදායක README (`docs/frameworks/MCP-SERVER.md` වෙතින් හරස්-සබැඳි කර ඇත) |
+| මාර්ගය                | අරමුණ                                                                                            |
+| --------------------- | ------------------------------------------------------------------------------------------------ |
+| `server.ts`           | MCP සේවාදායක ජීවන චක්‍රය                                                                         |
+| `httpTransport.ts`    | ප්‍රවාහ කළ හැකි HTTP සහ SSE ප්‍රවාහනය                                                            |
+| `scopeEnforcement.ts` | එක් මෙවලමක් සඳහා විෂය පථය පරීක්ෂා කිරීම                                                          |
+| `audit.ts`            | මෙවලම්-ඇමතුම් විගණන ලොග් කිරීම                                                                   |
+| `schemas/`            | මෙවලම් අර්ථ දැක්වීම් සහ විෂය පථයන්                                                               |
+| `tools/`              | මෙවලම් ක්‍රියාත්මක කිරීම් (මතකය, කුසලතා, සම්පීඩනය, ...)                                          |
+| `toolSearch/`         | මෙවලම් සෙවීම                                                                                     |
+| `README.md`           | අභ්යන්තර ගෘහ නිර්මාණ සටහන්; සම්පූර්ණ නාමාවලිය [MCP-SERVER.md](../frameworks/MCP-SERVER.md) හි ඇත |
 
 ---
 
-## `electron/` — ඩෙස්ක්ටොප් ආවරණය
+## `packages/` — npm වැඩබිම්
 
-| ගොනුව            | අරමුණ                                                                                                             |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `main.js`        | Electron ප්රධාන ක්රියාවලිය (BrowserWindow, කාවැද්දූ Next.js සේවාදායකය, පද්ධති තැටිය, ස්වයංක්රීය යාවත්කාලීන කිරීම) |
-| `preload.js`     | IPC පාලම (contextBridge → `window.omniroute`)                                                                     |
-| `package.json`   | electron-builder වින්යාසය + Electron 41 + electron-builder 26.10 පරායත්තතා                                        |
-| `assets/`        | යෙදුම් අයිකන (Windows .ico, macOS .icns, Linux .png)                                                              |
-| `dist-electron/` | ගොඩනැගීමේ ප්රතිදානය (gitignored)                                                                                  |
-| `types.d.ts`     | රෙන්ඩරර් පාලම සඳහා වර්ග ප්රකාශන                                                                                   |
-| `README.md`      | අභ්යන්තර Electron README (`docs/guides/ELECTRON_GUIDE.md` ද බලන්න)                                                |
+| මාර්ගය                   | අරමුණ                                                                                                                                                                                                                                                                                                                                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ui-kit/`       | `@omniroute/ui-kit`: ප්‍රභවය ලෙස පරිභෝජනය කරන ලද Keak CI UI කට්ටලයේ අලෙවි කළ සැණ රුව. `UPSTREAM.md` උඩු ප්‍රවාහයේ කැපවීම පින් කරයි, `PATCHES.md` දේශීය පැච් ලැයිස්තුගත කරයි. `src/` `scripts/dev/sync-ui-kit.sh` මගින් පමණක් සමමුහුර්ත කර ඇති අතර `npm run check:ui-kit-snapshot` මගින් ආරක්ෂා කරයි. [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) බලන්න |
+| `packages/browser-pool/` | `@omniroute/browser-pool`: browser-pool අතුරුමුහුණත් සහ ක්රියාත්මක කිරීම (`packages/browser-pool/src/index.ts`, `packages/browser-pool/src/interfaces.ts`). `workspaces` හි ලැයිස්තුගත කර ඇත; ගේට්වේ විසින් භාවිතා කරන ධාවන කාල බ්‍රවුසර සංචිතය `open-sse/services/` හි වාසය කරයි                                                               |
 
----
+## `@omniroute/` — වෙන වෙනම ප්‍රකාශිත පැකේජ
 
-## `bin/` — CLI
+මේවා npm වැඩබිම් නොවේ. සෑම කෙනෙකුටම තමන්ගේම `package.json` සහ lockfile ඇත; ෆෝල්ඩරය `omniroute` tarball (`files: ["@omniroute/"]`) තුළ නැව්ගත කරයි.
 
-| ගොනුව                                                                                                       | අරමුණ                                                                                                                           |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute.mjs`                                                                                             | ප්රධාන CLI ප්රවේශය — `omniroute serve`, `omniroute setup`, `omniroute doctor`, `omniroute providers`, `omniroute combos`, ආදිය. |
-| `reset-password.mjs`                                                                                        | ස්වාධීන මුරපද යළි සැකසීමේ CLI එක                                                                                                |
-| `cli/commands/setup.mjs`                                                                                    | අන්තර්ක්රියාකාරී + අන්තර්ක්රියාකාරී නොවන සැකසුම් විශාරදය                                                                        |
-| `cli/commands/doctor.mjs`                                                                                   | පද්ධති සෞඛ්ය නිර්ණය (පරීක්ෂණ 8+)                                                                                                |
-| `cli/commands/providers.mjs`                                                                                | සැපයුම්කරුවන් ලැයිස්තුගත කිරීම/පරීක්ෂා කිරීම/වලංගු කිරීම                                                                        |
-| `cli/{args,data-dir,encryption,io,provider-catalog,provider-store,provider-test,settings-store,sqlite}.mjs` | CLI සහායක මොඩියුල                                                                                                               |
-| `cli/tray/tray.ts`                                                                                          | පද්ධති තැටි ඒකාබද්ධ කිරීම (හරස්-වේදිකා: Windows මත NotifyIcon, macOS/Linux මත systray2)                                         |
-| `cli/tray/tray.ps1`                                                                                         | PowerShell NotifyIcon පසුඅන්තය (Windows, නව ද්විමය ගොනු ශුන්යයි)                                                                |
-| `cli/tray/autostart.ts`                                                                                     | හරස්-වේදිකා ස්වයංක්රීය ආරම්භය (LaunchAgent / .desktop / registry)                                                               |
-| `cli/runtime/sqliteRuntime.mjs`                                                                             | පියවර 5ක SQLite ධාවක විභේදන දාමය (බණ්ඩලගත → ධාවන කාලය → අවශ්ය විට ස්ථාපනය → node:sqlite → sql.js)                               |
-| `cli/runtime/magicBytes.mjs`                                                                                | ද්විමය magic-byte වලංගුකරණය (ELF / Mach-O / Mach-O fat / PE)                                                                    |
-| `cli/runtime/index.mjs`                                                                                     | `warmUpRuntimes()` — postinstall / පළමු ආරම්භයේදී ධාවක පූර්ව-විභේදනය කරයි                                                       |
-| `nodeRuntimeSupport.mjs`                                                                                    | ස්ථාපනයේදී සහාය දක්වන Node.js අනුවාදය වලංගු කිරීම                                                                               |
+| මාර්ගය                           | අරමුණ                                                                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@omniroute/opencode-plugin/`    | OpenCode ප්ලගිනය (ආදර්ශ සොයාගැනීම, `/connect` auth); `omniroute setup-opencode` — විසින් භාවිතා කරන ලදී [OPENCODE.md](../frameworks/OPENCODE.md) බලන්න |
+| `@omniroute/opencode-plugin-v2/` | v2 Promise API සඳහාOpenCode ප්ලගිනය — [OPENCODE-V2-PLUGIN.md](../guides/OPENCODE-V2-PLUGIN.md)                                                         |
+| `@omniroute/opencode-provider/`  | ස්ථිතික වින්යාස උත්පාදක යන්ත්රය; `opencode-plugin` ට පක්ෂව ස්වකීය `package.json` හි අත්හරින ලද ලකුණු කර ඇත                                             |
 
 ---
 
-## `skills/` — පොදු Agent Skills
+## `bin/` — CLI සහ ops ස්ක්‍රිප්ට්
 
-| ගොනුව                        | අරමුණ                                                                                 |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `skills/omniroute*/SKILL.md` | බාහිර AI නියෝජිතයන් සඳහා skill manifest 10ක් (Claude Desktop, ChatGPT, Cursor, Cline) |
+| මාර්ගය                                                                      | අරමුණ                                                                                          |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `omniroute.mjs`                                                             | ප්‍රධාන CLI ප්‍රවේශය (`omniroute serve`, `setup`, `doctor`, `providers`, `combo`, ...)         |
+| `reset-password.mjs`                                                        | `omniroute-reset-password` ද්විමය                                                              |
+| `mcp-server.mjs`                                                            | MCP stdio පිවිසුම් ස්ථානය                                                                      |
+| `antigravity-bridge.mjs`, `chatgpt-web-codex-mcp.mjs`                       | සහායක පාලම / MCP පිවිසුම් ස්ථාන                                                                |
+| `aliasResolver.mjs`, `aliasResolverHook.mjs`                                | ගෝලීය ස්ථාපනයන් සඳහා tsconfig මාර්ග අන්වර්ථ සිතියම්ගත කරන ESM විසදුම් හක්ක                     |
+| `nodeRuntimeSupport.mjs`                                                    | සහාය දක්වන Node.js අනුවාද පරීක්ෂාව                                                             |
+| `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | ස්වයං-සත්කාරක සිද්ධි-ප්‍රතිසාධන ස්ක්‍රිප්ට් ( `_ops-common.sh` බෙදාගන්න)                       |
+| `cold-start-bench.sh`                                                       | සීතල-ආරම්භක මිණුම් ලකුණ — බලන්න [PERF_BASELINE.md](../ops/PERF_BASELINE.md)                    |
+| `cli/commands/`                                                             | CLI විධානයකට එක් මොඩියුලයක් ( `setup-*` ඒකාබද්ධ කිරීම් ඇතුළුව 100 ක් පමණ)                      |
+| `cli/api-commands/`                                                         | `docs/openapi.yaml` වෙතින් `npm run build:cli-api` — මගින් ජනනය කරන ලද සංස්කරණය නොකරන්න        |
+| `cli/locales/`                                                              | CLI පණිවිඩ නාමාවලි (දේශීය ස්ථාන 67)                                                            |
+| `cli/tui/`, `cli/tui-components/`                                           | පර්යන්තය UI                                                                                    |
+| `cli/tray/`                                                                 | පද්ධති තැටි සහ ස්වයංක්‍රීය ආරම්භය (Windows PowerShell පසුබිම, macOS/Linux මත systray)          |
+| `cli/runtime/`                                                              | දේශීය ධාවන කාල විභේදනය (`sqliteRuntime.mjs`, `magicBytes.mjs`), ක්‍රියාවලි අධීක්ෂක             |
+| `cli/*.mjs`                                                                 | හවුල් සහායකයින් (args, API සේවාලාභියා, දත්ත dir, සංකේතනය, සපයන්නාගේ ගබඩාව, සැකසුම් ගබඩාව, ...) |
+| `cli/README.md`, `cli/CONVENTIONS.md`                                       | CLI අභ්යන්තර සහ සම්මුතීන්                                                                      |
+
+[CLI-TOOLS.md](../reference/CLI-TOOLS.md) සහ [CLI-COMPANION.md](../guides/CLI-COMPANION.md) බලන්න.
+
+## `electron/` — ඩෙස්ක්ටොප් යෙදුම
+
+| මාර්ගය                                                     | අරමුණ                                                                       |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `main.js`                                                  | Electron ප්‍රධාන ක්‍රියාවලිය (කවුළුව, කාවැද්දූ සේවාදායකය, තැටි, යාවත්කාලීන) |
+| `preload.js`                                               | IPC පාලම විදැහුම්කරුට නිරාවරණය විය                                          |
+| `lib/`                                                     | කවුළු ජීවන චක්‍රය, සේවාදායක සූදානම, සෞඛ්‍ය මුරකරු, දුරස්ථ-සේවාදායක මනාප     |
+| `remoteServerPrompt*.js`, `assets/remoteServerPrompt.html` | දුරස්ථ සේවාදායක විමසුම් කවුළුව                                              |
+| `processTree.js`, `sqlite-inspection.js`                   | ළමා ක්‍රියාවලි පිරිසිදු කිරීම සහ SQLite පරීක්‍ෂණ සහායකයින්                  |
+| `package.json` / `package-lock.json`                       | ඉලෙක්ට්‍රෝන-බිල්ඩර් වින්‍යාසය සහ Electron පරායත්තතා                         |
+| `assets/`                                                  | යෙදුම් සහ තැටි අයිකන (`.ico`, `.icns`, `.png`)                              |
+| `README.md`                                                | අභ්‍යන්තර සටහන් — බලන්න [ELECTRON_GUIDE.md](../guides/ELECTRON_GUIDE.md)    |
+
+## `public/` — ස්ථිතික වත්කම්
+
+| මාර්ගය                                      | අරමුණ                                                                                                                          |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `providers/`                                | id (`/providers/<id>.svg`) මගින් පූරණය කරන ලද සැපයුම්කරු ලාංඡන; `config/quality/provider-assets-provenance.jsonl` හි මූලාරම්භය |
+| `favicon.*`, `apple-touch-icon.*`, `icon-*` | බ්‍රව්සරය සහ PWA අයිකන                                                                                                         |
+| `sw.js`                                     | සේවා සේවක — බලන්න [PWA_GUIDE.md](../guides/PWA_GUIDE.md)                                                                       |
+| `openapi.yaml`                              | `npm run gen:public-openapi` මගින් ජනනය කරන ලද `docs/openapi.yaml` පිටපත                                                       |
+| `images/`, `sponsors/`, `deyin.svg`         | ස්ථර ප්‍රවාහ රූප සටහන්, අනුග්‍රාහක බැනරය, README කලා කෘති                                                                      |
+
+## `skills/` — නියෝජිත කුසලතා
+
+කුසලතා 46ක්, `SKILL.md` (`cli-*`, `omni-*`, `config-codex-cli`, `ponytail`), plus `skills/README.md` සහිත එක් ෆෝල්ඩරයක් බැගින් . `src/lib/agentSkills/catalog.ts` ඒවා ධාවන වේලාවේදී කියවා ඒවා `/api/agent-skills`, MCP සහ A2A හරහා නිරාවරණය කරයි. බොහෝ ප්‍රකාශනයන් ජනනය වන්නේ `src/lib/agentSkills/generator.ts` (`scripts/skills/generate-agent-skills.mjs`; `npm run check:agent-skills-sync` ප්ලාවිතය සඳහා චෙක්පත්) මගිනි. [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md) බලන්න.
 
 ---
 
-## `scripts/` — ගොඩනැගීමේ සහ පරීක්ෂා කිරීමේ ස්ක්රිප්ට්
+## `scripts/` — ගොඩනැගීම, ගේට්ටු සහ මෙවලම්
 
-| ස්ක්රිප්ට්                          | අරමුණ                                                                                  |
-| ----------------------------------- | -------------------------------------------------------------------------------------- |
-| `run-next.mjs`                      | env hydration සහිත සංවර්ධන/ආරම්භක ධාවකය                                                |
-| `build-next-isolated.mjs`           | ස්වාධීන ගොඩනැගීම (Next.js 16 standalone)                                               |
-| `prepublish.ts`                     | `npm pack` කිරීමට පෙර package සූදානම් කිරීම                                            |
-| `postinstall.mjs`                   | පළමු ස්ථාපනයේදී `.env.example` වෙතින් `.env` ස්වයංක්රීයව නිර්මාණය කිරීම                |
-| `sync-env.mjs`                      | `.env.example` සමඟ `.env` යතුරු නැවත සමමුහුර්ත කිරීම                                   |
-| `check-cycles.mjs`                  | චක්රීය පරායත්තතා හඳුනාගැනීම                                                            |
-| `check-route-validation.mjs`        | සියලු API route සඳහා Zod validation ඇති බව වලංගු කිරීම                                 |
-| `check-t11-any-budget.mjs`          | එක් එක් ගොනුව සඳහා පැහැදිලි `any` සීමාව බලාත්මක කිරීම                                  |
-| `check-docs-sync.mjs`               | ලේඛන අනුවාද සමමුහුර්තකරණය වලංගු කිරීම (පවතින pre-commit)                               |
-| **`check-env-doc-sync.mjs`**        | නව: කේතයේ env vars, `.env.example`, සහ `ENVIRONMENT.md` අතර හරස් පරීක්ෂාවක් සිදු කිරීම |
-| **`check-docs-counts-sync.mjs`**    | නව: ගණන් (executors, strategies, OAuth, A2A skills) ලේඛන සමඟ ගැළපෙන බව වලංගු කිරීම     |
-| **`check-deprecated-versions.mjs`** | නව: ලේඛනවල යල් පැන ගිය අනුවාද/දිනයන් සලකුණු කිරීම                                      |
-| `check-supported-node-runtime.ts`   | වත්මන් Node අනුවාදයට සහාය දක්වන බව වලංගු කිරීම                                         |
-| `check-pr-test-policy.mjs`          | production කේත වෙනස්කම් සඳහා "tests required" නියමය බලාත්මක කිරීම                      |
-| **`gen-provider-reference.ts`**     | නව: catalog වෙතින් `docs/reference/PROVIDER_REFERENCE.md` ස්වයංක්රීයව ජනනය කිරීම       |
-| `i18n/generate-multilang.mjs`       | Google Translate හරහා UI strings සහ ලේඛන පරිවර්තනය කිරීම                               |
-| `i18n_autotranslate.py`             | LLM-පාදක ලේඛන පරිවර්තන pipeline එක                                                     |
-| `validate_translation.py`           | එක් එක් locale සඳහා පරිවර්තන වලංගුකරණය                                                 |
-| `check_translations.py`             | කේත පැත්තේ i18n key පරීක්ෂාව                                                           |
-| `run-playwright-tests.mjs`          | Playwright E2E ධාවකය                                                                   |
-| `run-protocol-clients-tests.mjs`    | MCP/A2A E2E ධාවකය                                                                      |
-| `run-ecosystem-tests.mjs`           | Ecosystem (provider integration) පරීක්ෂණ                                               |
-| `test-report-summary.mjs`           | coverage සාරාංශ markdown ජනනය කිරීම                                                    |
-| `smoke-electron-packaged.mjs`       | package කළ Electron build එක smoke-test කිරීම                                          |
-| `native-binary-compat.mjs`          | native deps (`better-sqlite3`) Electron හි Node සමඟ ගැළපෙන බව වලංගු කිරීම              |
-| `validate-pack-artifact.ts`         | npm pack ප්රතිදානය වලංගු කිරීම                                                         |
-| `responses-ws-proxy.mjs`            | Codex Responses API සඳහා WebSocket bridge එක                                           |
-| `v1-ws-bridge.mjs`                  | `/api/v1/ws` endpoint සඳහා WebSocket bridge එක                                         |
-| `standalone-server-ws.mjs`          | ස්වාධීන WS server ධාවකය                                                                |
-| `system-info.mjs`                   | සහාය සඳහා system/runtime තොරතුරු මුද්රණය කිරීම                                         |
-| `healthcheck.mjs`                   | එක් වරක් සිදුකරන health check එක (Docker HEALTHCHECK විසින් භාවිත කෙරේ)                |
-| `uninstall.mjs`                     | පිරිසිදු uninstall ස්ක්රිප්ට් එක                                                       |
+ලුහුබැඳ ගිය ගොනු 435ක් පමණ. නව ස්ක්‍රිප්ට් `AGENTS.md` විසින් අවසර දී ඇති උප ෆෝල්ඩර වලින් එකකට යයි; එක්-ඕෆ් කේතය `scripts/ad-hoc/` වලින් යයි.
+
+```
+scripts/
+├── check-permissions.sh   # Container ENTRYPOINT (copied to /app by the Dockerfile)
+├── postinstall.mjs        # Native-runtime warm-up run after scripts/build/postinstall.mjs
+├── start-ws-server.mjs    # Starts the live-dashboard WebSocket server as a separate process
+├── build/                 # Build, standalone assembly, npm pack/publish, postinstall, MITM, Electron prep
+├── check/                 # Quality gates behind most `npm run check:*` scripts; lib/ holds shared helpers
+├── quality/               # Ratchets, gate manifest, impact map, mutation tooling, release acceptance
+├── ci/                    # Steps invoked only by workflows (Docker publish, Release-Green, scanners)
+├── dev/                   # Dev runners (run-next, Playwright/protocol/ecosystem runners) and runtime helpers shipped in the package
+├── docs/                  # README SVG/diagram generators, OpenAPI module, provider reference, wiki sync
+├── i18n/                  # UI and docs translation pipeline, coverage checks, glossary/, lib/
+├── release/               # Changelog aggregation, contributors, merge train, LTS cut, publish verification
+├── ops/                   # Canary deploy, OpenCode free relay, runner janitor, allowlist sync
+├── perf/                  # Benchmarks and one-off performance A/B scripts
+├── cli/                   # CLI tooling (API-command generator, SSO, CLI smoke tests, media MCP)
+├── homolog/               # Homologation against a running instance + promptfoo config generation
+├── features/              # Feature-triage engine and its lib/
+├── router-eval/           # Offline router evaluation (`npm run eval:router*`)
+├── compression/           # Compression benchmark (`npm run bench:compression`, runs on Bun)
+├── compression-eval/      # Compression quality evaluation (`npm run eval:compression`)
+├── devin-bridge/          # Shell entry points for the Devin bridge (build, launch, tests)
+├── docker/                # Base-path patching for the standalone server inside containers
+├── integrations/          # MarkItDown MCP launchers — see docs/integrations/MARKITDOWN_MCP.md
+├── launchers/             # Double-click launchers and desktop-shortcut creators (Windows/macOS/Linux)
+├── packs/                 # Optional-pack manifest and installer (shipped in the npm package)
+├── test/                  # Live smoke scripts (combo-live, OpenCode/ChatGPT Web)
+├── sre/                   # On-call rotation, log redaction, TCP close analyzer
+├── vps/                   # Start/stop the release runner
+├── skills/                # Agent Skills generator CLI
+├── research/              # Free-tier budget card SVG generator
+└── ad-hoc/                # One-shot diagnostics and migrations
+```
+
+නිතර භාවිතා කරන ඇතුල් වීමේ ස්ථාන:
+
+| පිටපත                                                               | අරමුණ                                                                                               |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` ධාවකය                                                                   |
+| `build/build-next-isolated.mjs`                                     | `npm run build` සහ `npm run build:fast` හි ස්වදේශික පරායත්තතා පරීක්ෂාවෙන් පසුව Next.js ගොඩනඟයි      |
+| `build/colocate-standalone.mjs`                                     | Next.js `npm run build` හි සාර්ථක වූ පසු ස්වාධීන කම්කරුවන් බණ්ඩල් කරයි                              |
+| `build/prepublish.ts`                                               | `npm run build:cli`: npm `dist/` එකලස් කරයි                                                         |
+| `build/postinstall.mjs`                                             | npm `postinstall` කොක්ක                                                                             |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                        |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` ( PROVIDER_REFERENCE.md නැවත උත්පාදනය කරයි)                        |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` ( `src/app/docs/lib/openapi.generated.ts` ජනනය කරයි)                           |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (ලේඛන දර්පණ)                                                                     |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                           |
+| `release/aggregate-changelog.mjs`                                   | `changelog.d/` කොටස් `CHANGELOG.md` බවට නැමෙයි                                                      |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (ලේඛන නිරවද්‍යතා ද්වාරය)                                            |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (හඹා ගිය root `_*` මාර්ග අවහිර කරයි)                              |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` ( `config/quality/` ට එරෙහිව මෙට්‍රික් රැට්චෙට්)                          |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                  |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                              |
+| `dev/new-worktree.sh`                                               | හුදකලා සංවර්ධන වැඩ ගසක් නිර්මාණය කරයි — බලන්න [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
+| `dev/sync-ui-kit.sh`                                                | `packages/ui-kit/src` අමුණන ලද upstream කැපවීමකට සමමුහුර්ත කරන්න                                    |
+
+ගේට් ඉන්වෙන්ටරි සහ ප්‍රතිපත්ති: [QUALITY_GATES.md](QUALITY_GATES.md).
+
+## `config/` — අනුවාදිත වින්‍යාසය සහ ද්වාර තත්ත්වය
+
+| මාර්ගය                                   | අරමුණ                                                                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `i18n.json` / `i18n-schema.json`         | සහාය දක්වන ස්ථාන (දේශීය ගණනය කිරීමේ මූලාශ්‍රය) සහ ඒවායේ යෝජනා ක්‍රමය                                                      |
+| `payloadRules.json`                      | Upstream payload රීති (`open-sse/services/payloadRules.ts`)                                                               |
+| `cli-tools-manifest.json`                | ඒකාබද්ධ කළ හැකි CLI මෙවලම් ප්‍රකාශනය (`bin/cli/cli-manifest.mjs`)                                                         |
+| `alibaba-free-tier-allowlist.json`       | Alibaba නිදහස් ස්ථර ආකෘති අවසර ලැයිස්තුව                                                                                  |
+| `ci/toolchain.json`                      | CI මෙවලම් දාම අනුවාද                                                                                                      |
+| `quality/quality-baseline.json`          | බහු-මෙට්‍රික් රැට්චෙට් මූලික රේඛාව (ආවරණය, අනතුරු ඇඟවීම්, අනුපිටපත් කිරීම, ...)                                           |
+| `quality/*-baseline.json`                | තනි ගේට්ටු සඳහා ශීත කළ මූලික රේඛා (සංකීර්ණත්වය, අනුපිටපත් කිරීම, ගොනු ප්‍රමාණය, ටයිප් චෙක් පෙති, පරීක්ෂණ සොයා ගැනීම, ...) |
+| `quality/*-allowlist.json`               | ද්වාර අවසර ලැයිස්තු (යැපීම්, බලපත්‍ර, AI ආරෝපණය, අමතක වූ-සහෝදර පරීක්ෂණ, ...)                                              |
+| `quality/eslint-suppressions.json`       | `npm run lint` මගින් යොදන ලද ශීත කළ ESLint මර්දනය                                                                         |
+| `quality/gate-manifest.json`             | ගේට් මැනිෆෙස්ටය `scripts/quality/gate-manifest.mjs` මගින් පරීක්ෂා කර ඇත                                                   |
+| `quality/vitest-exclusions.json`         | `vitest.quarantine.config.ts` සඳහා නිරෝධායන ඉන්වෙන්ටරි                                                                    |
+| `quality/release-acceptance.schema.json` | මුදා හැරීමේ-පිළිගැනීමේ සාක්ෂි ක්‍රම — බලන්න [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                  |
+| `release/`                               | චේන්ජ්ලොග් ප්‍රතිසන්ධාන සහ wreq-js ස්වදේශීය මැනිෆෙස්ටය, බලපත්‍ර ඉන්වෙන්ටරි සහ දැන්වීම්                                    |
+
+## `changelog.d/` — changelog කොටස්
+
+PR `CHANGELOG.md` සංස්කරණය කරනවා වෙනුවට එක් ඛණ්ඩයක් එකතු කරයි: `features/`, `fixes/` හෝ `maintenance/`, `<PR-number>-<slug>.md` ලෙස නම් කර ඇත. මුදා හැරීමේදී `scripts/release/aggregate-changelog.mjs` ඒවා `CHANGELOG.md` බවට නැවී මකා දමයි; `npm run check:changelog-integrity` ඒවා වලංගු කරයි. `changelog.d/README.md` හි විස්තර.
 
 ---
 
-## `docs/` — පොදු ලේඛන (මූල ගොනු 7ක් + උපබහලුම් 17ක්)
+## `docs/` — පොදු ලියකියවිලි
 
-### ඉහළ මට්ටමේ මාර්ගෝපදේශ
+`source.config.ts` හි ලැයිස්තුගත කර ඇති කොටස් `/docs` අඩවියට සම්පාදනය කරයි (ක්‍රියාකරුවන්ට පමණක් ආරක්ෂක පිටු කිහිපයක් හැර); `docs/meta.json` පැති තීරු අනුපිළිවෙල සකසයි. [README.md](../README.md) වලින් ආරම්භ කරන්න.
 
-| ලේඛනය                       | අරමුණ                                                                                             |
-| --------------------------- | ------------------------------------------------------------------------------------------------- |
-| `ARCHITECTURE.md`           | ඉහළ මට්ටමේ ගෘහනිර්මාණය, උපපද්ධති සිතියම, උපකරණ පුවරු පෘෂ්ඨය                                       |
-| `CODEBASE_DOCUMENTATION.md` | ඉංජිනේරු යොමුව: බහලුම්, මොඩියුල, සම්මුතීන්                                                        |
-| `FEATURES.md`               | v3.8 විශේෂාංග ඉස්මතු කිරීම් සහිත විශේෂාංග න්යාසය                                                  |
-| `USER_GUIDE.md`             | අවසාන පරිශීලක අත්පොත (සැකසුම, ආකෘති, සංයෝජන, CLI, ශ්රව්ය ආදිය)                                    |
-| `API_REFERENCE.md`          | සත්යාපන ආකෘතිය සහිත API අන්ත ලක්ෂ්ය යොමුව                                                         |
-| `openapi.yaml`              | OpenAPI 3.0 පිරිවිතරය (මාර්ග 121ක්)                                                               |
-| `SETUP_GUIDE.md`            | ස්ථාපන ක්රම (npm, npx, Docker, Electron, Termux, මූලාශ්රය)                                        |
-| `ENVIRONMENT.md`            | සියලු පරිසර විචල්ය (~800ක් ලේඛනගත කර ඇත, `.env.example` පේළි ~3,050ක්)                            |
-| `TROUBLESHOOTING.md`        | පොදු දෝෂ + v3.8.0 දන්නා ගැටලු                                                                     |
-| `RELEASE_CHECKLIST.md`      | සම්පූර්ණ නිකුතු ප්රවාහය (කුසලතා, husky, සම්මුතික commits, යෙදවීම)                                 |
-| `COVERAGE_PLAN.md`          | ආවරණ ඉලක්ක සහ වත්මන් තත්ත්වය                                                                      |
-| `FREE_TIERS.md`             | තෝරා සකස් කළ නොමිලේ-ස්තර සැපයුම්කරුවන් (නොමිලේ 48+ක් + OAuth 11ක්)                                |
-| `CLI-TOOLS.md`              | බාහිර CLI ඒකාබද්ධ කිරීම් + අභ්යන්තර OmniRoute CLI                                                 |
-| `I18N.md`                   | i18n ගෘහනිර්මාණය, භාෂාවක් එක් කිරීම, ස්ථානීකරණ 42ක්                                               |
-| `UNINSTALL.md`              | පිරිසිදු අස්ථාපන පියවර                                                                            |
-| `PROVIDER_REFERENCE.md`     | සැපයුම්කරුවන් 355ක **ස්වයංක්රීයව ජනනය කළ** නාමාවලිය (නැවත ජනනය: `npm run gen:provider-reference`) |
+| මාර්ගය             | අන්තර්ගතය                                                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `getting-started/` | ඉක්මන් ආරම්භය, ස්වයං-සත්කාරක, සපයන්නන්, නිදහස් ස්ථර, ස්වයංක්‍රීය සංයුක්ත සහ වෙබ් කුකී මාර්ගෝපදේශ                                                               |
+| `guides/`          | ක්‍රියාකරු සහ සංවර්ධක මාර්ගෝපදේශ: පිහිටුවීම, Docker, Electron, PWA, Termux, CLIs, i18n, දෝශ නිරාකරණය, පරිශීලක මාර්ගෝපදේශය                                      |
+| `architecture/`    | ගෘහ නිර්මාණ ශිල්පය, කේත පදනම යොමු කිරීම, වෙනස් කිරීමේ වට්ටෝරු, authz, ඔරොත්තු දීමේ හැකියාව, ගුණාත්මක දොරටු, සැලසුම් පද්ධතිය, මෙම සිතියම                        |
+| `reference/`       | API යොමු, පරිසර විචල්‍යයන්, විශේෂාංග කොඩි, CLI මෙවලම්, නිදහස් ස්ථර, ජනනය කරන ලද සැපයුම්කරු යොමු, ඉවත් කරන ලද සපයන්නන්                                          |
+| `frameworks/`      | MCP, A2A, ACP, කුසලතා, මතකය, ප්ලගීන, වලාකුළු නියෝජිතයන්, වෙබ් හූක්, ඊවාල්, ලොග් අපනයනය, රේඩාර්, ක්‍රීඩා පිටිය, ...                                             |
+| `routing/`         | ස්වයංක්‍රීය සංයුක්ත, තර්ක replay/routing, කෝටා කොටස, දායක ඉණිමඟ, දැඩි ශුන්‍ය පිරිවැය, ...                                                                      |
+| `security/`        | ආරක්ෂක වැටවල්, දෝෂ සනීපාරක්ෂාව, CORS, SSO, පිටවීමේ ප්‍රතිපත්තිය, මාර්ග ආරක්ෂක ස්ථර, සැපයුම් දාමය, ...                                                          |
+| `compression/`     | සම්පීඩන මාර්ගෝපදේශය, එන්ජින්, RTK, රීති ආකෘතිය, භාෂා ඇසුරුම්, සන්දර්භය සංස්කරණය                                                                                |
+| `ops/`             | මුදා හැරීම, අතු බෙදීම, දුම්රිය ඒකාබද්ධ කිරීම, යෙදවීම (VM, Fly.io, Kubernetes), දත්ත සමුදාය, ප්‍රොක්සි, වැඩ ගස්, දැඩි නීති විස්තර                               |
+| `providers/`       | එක්-සැපයුම්කරු මාර්ගෝපදේශ (Claude Code, ChatGPT Web, Cursor, GitHub Copilot, …)                                                                                |
+| `comparison/`      | විකල්ප සමඟ සසඳන විට OmniRoute                                                                                                                                  |
+| `integrations/`    | අනුකලනය සටහන් (fal.ai ස්වදේශික, MarkItDown MCP); `/docs` වෙත සම්පාදනය කර නැත                                                                                   |
+| `openapi.yaml`     | OpenAPI මූලාශ්රය; `src/app/docs/lib/openapi.generated.ts`, `public/openapi.yaml` සහ `bin/cli/api-commands/` පෝෂණය කරයි                                         |
+| `diagrams/`        | සුරංගනා මූලාශ්‍ර (`.mmd`), විදැහුම් කරන ලද SVGs (`exported/`) සහ README SVGs `scripts/docs/gen-readme-*` වෙතින්                                                |
+| `assets/`          | භාෂා-ධජය SVGs සහ අනෙකුත් README වත්කම්                                                                                                                         |
+| `screenshots/`     | README සහ මාර්ගෝපදේශ විසින් භාවිතා කරන තිරපිටපත්                                                                                                               |
+| `i18n/`            | පරිවර්තිත දර්පණ: මූල ලේඛන සහ `docs/` උප කුලකයක් සහිත ප්‍රදේශයකට එක් ෆෝල්ඩරයක් (66); `npm run i18n:run` විසින් නිෂ්පාදනය කරන ලදී — [I18N.md](../guides/I18N.md) |
+| ඉහළ මට්ටමේ `*.md`  | `README.md` (ලේඛන දර්ශකය), `DEVELOPER-ENVIRONMENT.md` සහ ස්වාධීන සටහන් කිහිපයක්                                                                                |
 
-### උපපද්ධති ගැඹුරු විමර්ශන
-
-| ලේඛනය                                           | අරමුණ                                                                           |
-| ----------------------------------------------- | ------------------------------------------------------------------------------- |
-| `MCP-SERVER.md`                                 | MCP සේවාදායකය: මෙවලම් 110ක්, ප්රවාහන ක්රම 3ක්, විෂයපථ 33ක්, REST අන්ත ලක්ෂ්ය    |
-| `A2A-SERVER.md`                                 | A2A v0.3: JSON-RPC, කුසලතා 6ක්, REST සහායක, නියෝජිත කාඩ්පත                      |
-| `AGENT_PROTOCOLS_GUIDE.md`                      | ඒකාබද්ධ මාර්ගෝපදේශය: A2A එදිරිව ACP එදිරිව Cloud Agents                         |
-| `CLOUD_AGENT.md`                                | Codex Cloud / Devin / Jules සංවිධානකරණය                                         |
-| `SKILLS.md`                                     | කුසලතා රාමුව (අන්තර්ගත + වෙළඳපොළ + SkillsSH + sandbox)                          |
-| `RADAR.md`                                      | Radar නොමිලේ-ආකෘති නාමාවලි අතිස්තරය (`RADAR_ENABLED`, පෙරනිමියෙන් අක්රියයි)     |
-| `MEMORY.md`                                     | මතක පද්ධතිය (SQLite FTS5 + Qdrant)                                              |
-| `EVALS.md`                                      | ඇගයීම් රාමුව (කට්ටල, ධාවන, නිර්ණායක)                                            |
-| `GUARDRAILS.md`                                 | PII ආවරණකය, prompt injection, දෘශ්ය පාලම                                        |
-| `COMPLIANCE.md`                                 | විගණන ලොගය, රඳවා ගැනීම, noLog ඉවත් වීමේ විකල්පය                                 |
-| `WEBHOOKS.md`                                   | HMAC-අත්සන් කළ webhook බෙදාහැරීම                                                |
-| `REASONING_REPLAY.md`                           | `reasoning_content` සඳහා දෙමුහුන් මතක/SQLite හැඹිලිය                            |
-| `AUTHZ_GUIDE.md`                                | බලය පැවරීමේ නල මාර්ගය (`classify` → `policies` → `enforce`)                     |
-| `RESILIENCE_GUIDE.md`                           | පරිපථ බිඳිනය + සිසිලන කාලය + ආකෘති අගුළු දැමීම                                  |
-| `docs/security/STEALTH_GUIDE.md` (git තුළ පමණි) | TLS ඇඟිලි සලකුණුකරණය (JA3/JA4), Claude Code CCH, MITM සහතිකය                    |
-| `AUTO-COMBO.md`                                 | Auto Combo එන්ජිම (සාධක 16ක ලකුණුකරණය, මාදිලි ඇසුරුම් 6ක්, අතථ්ය කර්මාන්තශාලාව) |
-
-### සම්පීඩනය
-
-| ලේඛනය                           | අරමුණ                                             |
-| ------------------------------- | ------------------------------------------------- |
-| `COMPRESSION_GUIDE.md`          | සම්පීඩන මාදිලි + මාර්ග සිතියම පිළිබඳ දළ විශ්ලේෂණය |
-| `COMPRESSION_ENGINES.md`        | Caveman + RTK එන්ජින්, රෙජිස්ට්රි ගිවිසුම         |
-| `COMPRESSION_RULES_FORMAT.md`   | Caveman රීති ඇසුරුම් JSON පරිපාටිය                |
-| `COMPRESSION_LANGUAGE_PACKS.md` | භාෂාවකට වෙන් වූ රීති ඇසුරුම් ඉන්වෙන්ටරිය          |
-| `RTK_COMPRESSION.md`            | RTK ප්රකාශනාත්මක නල මාර්ගය (පෙරහන් 49ක්)          |
-
-### යෙදවීම
-
-| ලේඛනය                        | අරමුණ                                                              |
-| ---------------------------- | ------------------------------------------------------------------ |
-| `DOCKER_GUIDE.md`            | Docker ගොඩනැගීම, පැතිකඩ (base/cli/host/cliproxyapi), Redis sidecar |
-| `VM_DEPLOYMENT_GUIDE.md`     | සාමාන්ය VM/VPS යෙදවීම (Ubuntu/Debian + nginx + systemd)            |
-| `FLY_IO_DEPLOYMENT_GUIDE.md` | Fly.io යෙදවීම (දැනට චීන භාෂාවෙන් පමණි)                             |
-| `TERMUX_GUIDE.md`            | Termux හරහා තිර රහිත Android                                       |
-| `PWA_GUIDE.md`               | Progressive Web App ස්ථාපනය + සේවා worker                          |
-| `ELECTRON_GUIDE.md`          | ඩෙස්ක්ටොප් යෙදුම ගොඩනැගීම + අත්සන් කිරීම + බෙදාහැරීම               |
-| `TUNNELS_GUIDE.md`           | Cloudflared + ngrok + Tailscale Funnel                             |
-| `PROXY_GUIDE.md`             | මට්ටම් 4ක පිටතට යන proxy + 1proxy වෙළඳපොළ                          |
-
-### උපබහලුම්
-
-| උපනාමාවලිය            | අරමුණ                                                                                                                                                                                                             |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `docs/i18n/`          | දේශීයකරණය කළ ලේඛන පරිවර්තන (භාෂා කලාප 41ක්)                                                                                                                                                                       |
-| `docs/screenshots/`   | මාර්ගෝපදේශ සඳහා රූප සම්පත්                                                                                                                                                                                        |
-| `_tasks/superpowers/` | superpowers (`writing-plans`/`brainstorming`) වෙතින් සැලසුම්/පිරිවිතර + පර්යේෂණ — හුදකලා කළ, වෙනම අනුවාදකරණය කළ ගබඩාවකි; ප්රධාන වෘක්ෂය විසින් gitignore කර ඇත. CLAUDE.md → "Planning & Research Artifacts" බලන්න. |
+ප්‍රධාන ප්‍රවේශ ලක්ෂ්‍ය: [ARCHITECTURE.md](ARCHITECTURE.md), [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md), [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md), [ENVIRONMENT.md](../reference/ENVIRONMENT.md), [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) ( `npm run gen:provider-reference` මගින් ජනනය කරන ලදී).
 
 ---
 
 ## `tests/` — පරීක්ෂණ කට්ටල
 
-| උපනාමාවලිය                           | වර්ගය                                         | ධාවකය                                      |
-| ------------------------------------ | --------------------------------------------- | ------------------------------------------ |
-| `tests/unit/`                        | ඒකක පරීක්ෂණ (ගොනු ~4,800, වේගවත්ම)            | Node ස්වදේශීය පරීක්ෂණ ධාවකය                |
-| `tests/integration/`                 | බහු-මොඩියුල + DB ඒකාබද්ධතා පරීක්ෂණ            | Node ස්වදේශීය පරීක්ෂණ ධාවකය (සමගාමීත්වය 1) |
-| `tests/e2e/`                         | UI + කාර්යප්රවාහ E2E                          | Playwright                                 |
-| `tests/e2e/protocol-clients.test.ts` | MCP + A2A සැබෑ-සේවාලාභී E2E                   | අභිරුචි ප්රොටෝකෝල සේවාලාභීන්               |
-| `tests/e2e/ecosystem.test.ts`        | සැපයුම්කරු ඒකාබද්ධ කිරීම (ජාලය වෙත ප්රවේශ වන) | Node ස්වදේශීය පරීක්ෂණ ධාවකය                |
+හඹා ගිය ගොනු 9,670ක් පමණ. පරීක්ෂණ ගොනු අයත් වන්නේ මෙහි මිස ව්‍යාපෘති මූලයට නොවේ. ව්‍යතිරේක: Vitest configs එකතු කරන `src/` සහ `open-sse/` හි සම-ස්ථානගත `__tests__/` ෆෝල්ඩර.
+
+| මාර්ගය                                                 | අන්තර්ගතය                                                                                                                                                           | ධාවකයා                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `tests/unit/`                                          | ඒකක පරීක්ෂණ (ගොනු 9,000 කට වඩා): ඉහළ මට්ටමේ බොහෝ, සහ වසම් ෆෝල්ඩර (`ui/`, `compression/`, `build/`, `guardrails/`, `db/`, `cli/`, `api/`, `dashboard/`, `combo/`, …) | නෝඩ් පරීක්ෂණ ධාවකය (`npm run test:unit`); `*.tsx` හරහා `test:vitest:ui`                 |
+| `tests/unit/serial/`                                   | CPU-සංවේදී පරීක්ෂණ සමගාමී 1 සමඟ ක්‍රියාත්මක වේ                                                                                                                      | `npm run test:unit:serial`                                                              |
+| `tests/unit/autoCombo/`, `tests/unit/api/**/*.spec.ts` | ඒකක ගස ඇතුළත Vitest කට්ටල                                                                                                                                           | `npm run test:vitest`                                                                   |
+| `tests/integration/`                                   | බහු-මොඩියුල සහ DB ඒකාබද්ධතා පරීක්ෂණ; `combo-matrix/`, `combo-live/`, `services/`                                                                                    | `npm run test:integration`, `test:combo:matrix`, `test:combo:live`, `test:services:int` |
+| `tests/e2e/`                                           | Playwright `*.spec.ts` + සජීවී කට්ටල `ecosystem.test.ts`, `protocol-clients.test.ts`                                                                                | `npm run test:e2e`, `test:ecosystem`, `test:protocols:e2e`                              |
+| `tests/boundary/`                                      | ධාවන අවස්ථාවට එරෙහිව `*.live.test.ts`                                                                                                                               | `npm run test:boundary:live`                                                            |
+| `tests/homolog/`                                       | සමලිංගික කට්ටල (`api/`, `ui/` එහිම Playwright වින්‍යාසය සහිත)                                                                                                       | `npm run homolog` — [HOMOLOGATION.md](../ops/HOMOLOGATION.md)                           |
+| `tests/load/`                                          | ස්ක්‍රිප්ට් පැටවීම සහ පොඟවා ගැනීම (k6)                                                                                                                              | රාත්‍රී ඔරොත්තු දීමේ කාර්ය ප්‍රවාහය                                                     |
+| `tests/_setup/`                                        | `--import` / සැකසුම් ගොනු (හුදකලා දත්ත dir, egress guard, Vitest UI polyfills)                                                                                      | ධාවකයන් විසින් පටවනු ලැබේ                                                               |
+| `tests/_helpers/`, `tests/helpers/`                    | හවුල් පරීක්ෂණ සහායකයින් (ගෝල්ඩන් ස්නැප්ෂොට්, කළමනාකරණ සැසිය, ...)                                                                                                   | පරීක්ෂණ මගින් ආනයනය කර ඇත                                                               |
+| `tests/fixtures/`                                      | සවිකෘත දත්ත සහ ළමා ක්‍රියාවලි සවිකිරීම්                                                                                                                             | පරීක්ෂණ මගින් ආනයනය කර ඇත                                                               |
+| `tests/snapshots/`                                     | `tests/helpers/goldenSnapshot.ts` සඳහා රන් ගොනු                                                                                                                     | පරීක්ෂණ මගින් ආනයනය කර ඇත                                                               |
+| `tests/manual/`                                        | අතින් REST ඇමතුම් සඳහා`.http` ගොනු                                                                                                                                  | අත්පොත                                                                                  |
+| `tests/security/`                                      | ආරක්ෂක කවච පිටපත්                                                                                                                                                   | අතින් / ඒකක පරීක්ෂණ සවිකිරීම්                                                           |
+| `tests/types/`                                         | වර්ගයේ මට්ටමේ කොන්ත්රාත් සවිකිරීම්                                                                                                                                  | —                                                                                       |
+
+සම්පූර්ණ අනුකෘතිය: `CONTRIBUTING.md` → "ධාවන පරීක්ෂණ" සහ [COVERAGE_PLAN.md](../ops/COVERAGE_PLAN.md).
 
 ---
 
-## `public/` — ස්ථිතික සම්පත්
+## `deploy/` — Kubernetes
 
-| මාර්ගය              | අරමුණ                                                       |
-| ------------------- | ----------------------------------------------------------- |
-| `public/` (මූලය)    | ෆැවිකොන්, robots.txt, මැනිෆෙස්ට්, සේවා වර්කර්, අලෙවිකරණ රූප |
-| `public/providers/` | සැපයුම්කරු ලාංඡන PNG/SVG (උපකරණ පුවරුවේ භාවිත වේ)           |
+| මාර්ගය                                             | අරමුණ                                                                                                            |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | හෙල්ම් ප්‍රස්ථාරය (`Chart.yaml`, `values.yaml`, යෙදවීම සඳහා සැකිලි, සේවාව, ඇතුල්වීම, PVC, රහස්, වින්‍යාස සිතියම) |
+| `deploy/kubernetes/base/`                          | කස්ටමයිස් පදනම (නාම අවකාශය, යෙදවීම, සේවාව, PVC, configmap, `secret.example.yaml`)                                |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | පොකුරු-විශේෂිත ආවරණ (ඇතුල්වීම, ගබඩා පන්තිය, සම්පත්, පරීක්ෂණ)                                                     |
 
----
+[KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md) බලන්න.
 
-## `config/` — ස්ථිතික වින්යාස + තත්ත්ව-ද්වාර තත්ත්වය
+## `docker/` — සහායක රූප
 
-නිකුත් කෙරෙන වින්යාස සැකිලි සහ commit කළ තත්ත්ව-ද්වාර පාදක අගයන්
-(මූලය සරලව තබා ගැනීම සඳහා v3.8.26 හිදී repo මූලයෙන් මෙහි ගෙන එන ලදී).
+| මාර්ගය                              | අරමුණ                                                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `docker/chatgpt-web-codex-browser/` | Headless browser image with a CDP proxy for the ChatGPT Web executor — see [CHATGPT_WEB.md](../providers/CHATGPT_WEB.md) |
+| `docker/devin-bridge/`              | Devin පාලම රූපය, ගොනුව රචනා කිරීම, උපහාස සහ ජාල ආරක්ෂණය                                                                  |
+| `docker/vnc-browser/`               | අන්තර්ක්‍රියාකාරී බ්‍රවුසර සැසි සඳහා VNC සමඟ Chromium                                                                    |
 
-| මාර්ගය                                        | අරමුණ                                                                            |
-| --------------------------------------------- | -------------------------------------------------------------------------------- |
-| `config/i18n.json`                            | ප්රාදේශික ලැයිස්තුව + පාරදත්ත (ප්රාදේශික 42 ගණන සඳහා ප්රමිත මූලාශ්රය)            |
-| `config/i18n-schema.json`                     | `i18n.json` වලංගු කරන JSON යෝජනාක්රමය                                            |
-| `config/payloadRules.json`                    | ඉහළ ප්රවාහ payload පවිත්රීකරණ රීති                                               |
-| `config/quality/quality-baseline.json`        | බහු-මිතික ratchet පාදක අගය (`scripts/quality/check-quality-ratchet.mjs`)         |
-| `config/quality/complexity-baseline.json`     | ස්ථාවර කළ ESLint-සංකීර්ණතා පාදක අගය (`check-complexity.mjs`)                     |
-| `config/quality/duplication-baseline.json`    | ස්ථාවර කළ jscpd අනුපිටපත් පාදක අගය (`check-duplication.mjs`)                     |
-| `config/quality/file-size-baseline.json`      | ස්ථාවර කළ ගොනුවකට අදාළ ප්රමාණ පාදක අගය (`check-file-size.mjs`)                   |
-| `config/quality/test-discovery-baseline.json` | ස්ථාවර කළ අනාථ-පරීක්ෂණ පාදක අගය (`check-test-discovery.mjs`)                     |
-| `config/quality/dependency-allowlist.json`    | අනුමත පරායත්තතා අවසර ලැයිස්තුව (`check-deps.mjs`)                                |
-| `config/quality/.license-allowlist.json`      | SPDX බලපත්ර අවසර ලැයිස්තුව (`check-licenses.mjs`)                                |
-| `config/quality/quality-metrics.json`         | තාවකාලිකව රැස් කළ මිනුම් (`collect-metrics.mjs` මඟින් ජනනය කෙරේ; **gitignored**) |
+ප්රධාන රූපය `Dockerfile` මූල වේ; [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md) බලන්න.
+
+## `contrib/` — ප්‍රජා වට්ටෝරු (නිල වශයෙන් සහාය නොදක්වයි)
+
+| මාර්ගය                  | අරමුණ                                                                                                                             |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `contrib/podman/`       | Podman quadlets (බහාලුම්, පරිමාව, ජාලය, Redis)                                                                                    |
+| `contrib/vps/`          | VPS `compose.yaml` + `.env.example`                                                                                               |
+| `contrib/windows/`      | Windows පිටවීමකින් ධාවනය කිරීම සඳහා`.bat` දියත් කිරීම්                                                                            |
+| `contrib/session-sync/` | තෙවන පාර්ශ්ව සැසියක් සඳහාREADME සමමුහුර්ත බ්‍රවුසර දිගුව — [SESSION-SYNC-EXTENSION.md](../guides/SESSION-SYNC-EXTENSION.md) බලන්න |
+
+## `examples/`
+
+| මාර්ගය                          | අරමුණ                                                                  |
+| ------------------------------- | ---------------------------------------------------------------------- |
+| `examples/omniroute-cmd-hello/` | අවම විධාන ප්ලගිනය — බලන්න [PLUGINS.md](../frameworks/PLUGINS.md)       |
+| `examples/plugins/`             | උදාහරණ ප්ලගීන: langfuse, request-logger, theme-manager, welcome-banner |
+| `examples/quickstart/`          | සේවාදායක කොටස්: curl, Node.js (axios), PHP, Python                     |
 
 ---
 
 ## `.github/` — GitHub ඒකාබද්ධ කිරීම
 
-| මාර්ගය                             | අරමුණ                                                             |
-| ---------------------------------- | ----------------------------------------------------------------- |
-| `.github/workflows/`               | GitHub Actions CI/CD කාර්ය ප්රවාහ (lint, පරීක්ෂණ, ආවරණය, නිකුතුව) |
-| `.github/ISSUE_TEMPLATE/`          | දෝෂ/විශේෂාංග ගැටලු සැකිලි                                         |
-| `.github/pull_request_template.md` | PR සැකිල්ල                                                        |
-| `.github/dependabot.yml`           | පරායත්තතා යාවත්කාලීන වින්යාසය                                     |
+| මාර්ගය                                                       | අරමුණ                                                                                                                                                                                                                                                                           |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/`                                         | CI (`ci.yml`, `quality.yml`, `build.yml`), ආරක්ෂක ස්කෑන් (`codeql.yml`, `semgrep.yml`, `scorecard.yml`, `dast-smoke.yml`), නියමිත `nightly-*.yml` කට්ටල, ප්‍රකාශනය (`npm-publish.yml`, `docker-publish.yml`, `electron-release.yml`), මුදා හැරීම සහ නඩත්තු කිරීමේ කාර්ය ප්‍රවාහ |
+| `.github/actions/npm-ci-retry/`                              | සංයුක්ත ක්‍රියාව: හැඹිලි සහිත `npm ci` සහ නැවත උත්සාහ කරන්න                                                                                                                                                                                                                     |
+| `.github/actions/prepare-unit-storage/`                      | සංයුක්ත ක්‍රියාව: ධාවන තැටි ඉඩ නිදහස් කරයි, පසුව පරායත්තතා ස්ථාපනය කරයි                                                                                                                                                                                                         |
+| `.github/ISSUE_TEMPLATE/`                                    | දෝෂ, විශේෂාංග සහ පරීක්ෂණ-ආවරණ නිකුත් කිරීමේ පෝරම                                                                                                                                                                                                                                |
+| `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE/` | පෙරනිමි PR අච්චුව සහ bugfix/feature ප්‍රභේද                                                                                                                                                                                                                                     |
+| `.github/CODEOWNERS`, `FUNDING.yml`, `dependabot.yml`        | කේත හිමිකරුවන්, අනුග්‍රාහක සබැඳි, යැපුම් යාවත්කාලීන                                                                                                                                                                                                                             |
+| `.github/labels.yml`                                         | ලේබල් අර්ථ දැක්වීම් `npm run labels:sync` විසින් යොදනු ලැබේ                                                                                                                                                                                                                     |
+| `.github/copilot-instructions.md`                            | GitHub Copilot උපදෙස් (නියෝජිත උපදෙස් මතුපිට)                                                                                                                                                                                                                                   |
 
----
+CI රැකියා සිතියම: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `.husky/` — Git හුක්
+## `.husky/` — git කොකු
 
-| ගොනුව        | අරමුණ                                                                              |
-| ------------ | ---------------------------------------------------------------------------------- |
-| `pre-commit` | `lint-staged + check-docs-sync + check:any-budget:t11` ධාවනය කරයි                  |
-| `pre-push`   | දැනට අක්රිය කර ඇත (අදහස් ලෙස සලකුණු කර ඇත). `npm run test:unit` අතින් ධාවනය කරන්න. |
-| `_/`         | Husky අභ්යන්තර කොටස්                                                               |
+| ගොනුව        | අරමුණ                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | Git අනන්‍යතා පරීක්ෂාව, ලින්ට්-ස්ටේජ්, ගේට් මැනිෆෙස්ටය, ලේඛන සමමුහුර්තකරණය, ඕනෑම අයවැයක්, වර්ග-පරිමාණ රැට්චෙට්, ලුහුබැඳ ගිය-කෞතුක වස්තු සහ ui-කිට් ස්නැප්ෂොට් චෙක්පත් |
+| `commit-msg` | කැපවීමේ පණිවිඩය මත `scripts/check/check-ai-attribution.mjs`                                                                                                          |
+| `pre-push`   | චේතනාන්විතව ආලෝකය: 0 න් පිටවන PATH/npm සනීපාරක්ෂාව පරීක්ෂා කිරීම                                                                                                     |
 
----
-
-## `.claude/` — Claude Code ස්ලෑෂ් විධාන
-
-| ගොනුව                                               | අරමුණ                                                               |
-| --------------------------------------------------- | ------------------------------------------------------------------- |
-| `commands/version-bump-cc.md`                       | `/version-bump-cc` — අනුවාදය ඉහළ නැංවීම + ස්වයංක්රීය වෙනස්කම් ලේඛනය |
-| `commands/generate-release-cc.md`                   | `/generate-release-cc` — සම්පූර්ණ නිකුතු කාර්ය ප්රවාහය              |
-| `commands/deploy-vps-{local,akamai,both}-cc.md`     | VPS වෙත යෙදවීම                                                      |
-| `commands/capture-release-evidences-cc.md`          | නව විශේෂාංග බ්රවුසරයෙන් පටිගත කර WebP ලෙස සුරැකීම                   |
-| `commands/review-{prs,discussions}-cc.md`           | GitHub PR/සාකච්ඡා ප්රමුඛතා අනුව වර්ගීකරණය කිරීම                     |
-| `commands/{review-issues,implement-features}-cc.md` | ගැටලු කාර්ය ප්රවාහ                                                  |
-| `settings.local.json`                               | ව්යාපෘතියකට විශේෂිත Claude Code සැකසුම්                             |
-
----
-
-## `.agents/` — සාමාන්ය නියෝජිත කාර්ය ප්රවාහ (Codex / Cursor / ආදිය)
-
-| මාර්ගය                   | අරමුණ                                                          |
-| ------------------------ | -------------------------------------------------------------- |
-| `workflows/*-ag.md`      | කාර්ය ප්රවාහ නිර්වචන 11ක් (`.claude/commands/` හි පිළිබිඹුවකි) |
-| `skills/<name>/SKILL.md` | Codex ක්රියාත්මක කිරීමේ සටහන් සහිත කුසලතා නිර්වචන 9ක්          |
-
-> **සටහන:** කාර්ය ප්රවාහ සහ විධාන දැනට බයිටයෙන් බයිටයට සමාන වේ. `.agents/` වෙනත් නියෝජිත ධාවන පරිසරයක් (Codex) ඉලක්ක කිරීමට අදහස් කරන්නේ නම්, ප්රභේද අර්ථවත් ලෙස වෙනස් විය යුතුය.
-
----
-
-## `_ideia/`, `_mono_repo/`, `_references/`, `_tasks/` — ප්රධාන වෘක්ෂයෙන් පිටත
-
-යටි ඉරකින් ආරම්භ වන මෙම නාමාවලි බෙදාහැරීමට අදාළ නොවන අන්තර්ගත තබා ගනී:
-
-- **`_ideia/`** — සැලසුම් සටහන් (කල්දැමූ / නොගැළපෙන / ශක්ය කාණ්ඩ)
-- **`_mono_repo/`** — ඓතිහාසික උපව්යාපෘති (omnirouteCloud, omnirouteSite, vscode-extension)
-- **`_references/`** — සංවර්ධනය අතරතුර හරස්-යොමු කිරීම සඳහා අදාළ OSS ව්යාපෘතිවල කියවීමට පමණක් වූ ක්ලෝන (LiteLLM, 9router, ClawRouter, CLIProxyAPI, modelrelay, new-api, ආදිය)
-- **`_tasks/`** — එක් එක් නිකුතුව සඳහා කාර්ය ලුහුබැඳීමේ ගොනු (අවිධිමත්)
-
-`npm pack` ප්රතිදානයට ඇතුළත් නොවේ. `.npmignore` බලන්න.
-
----
-
-## ජනනය කළ / Git මඟින් නොසලකා හරින ලද
-
-| මාර්ගය                 | අරමුණ                        |
-| ---------------------- | ---------------------------- |
-| `node_modules/`        | npm පරායත්තතා                |
-| `.next/`               | Next.js ගොඩනැගීමේ ප්රතිදානය  |
-| `coverage/`            | c8 ආවරණ වාර්තා               |
-| `logs/`                | ධාවනකාල ලොග්                 |
-| `package/`             | npm pack සඳහා සූදානම් කිරීම  |
-| `.playwright-mcp/`     | Playwright MCP පරීක්ෂණ කෘතික |
-| `.issues/`             | දේශීය ගැටලු හැඹිලිය          |
-| `tsconfig.tsbuildinfo` | TS වර්ධක හැඹිලිය             |
+`.husky/_/` හි කොක්ක ධාවන කාලය ස්ථාපනයේදී උත්පාදනය වන අතර එය නිරීක්ෂණය නොකෙරේ.
 
 ---
 
 ## සංචාලන ඉඟි
 
-- **නව දායකයෙක්ද?** `CONTRIBUTING.md` → `CLAUDE.md` → `docs/architecture/ARCHITECTURE.md` → `docs/architecture/CODEBASE_DOCUMENTATION.md` කියවන්න.
-- **සපයන්නෙකු එක් කරනවාද?** `docs/architecture/ARCHITECTURE.md § නව සපයන්නෙකු එක් කිරීම` අනුගමනය කර `docs/reference/PROVIDER_REFERENCE.md` සමඟ හරස් පරීක්ෂා කරන්න.
-- **මාර්ගයක් එක් කරනවාද?** `docs/architecture/ARCHITECTURE.md § නව API මාර්ගයක් එක් කිරීම` + `src/shared/validation/schemas.ts`.
-- **MCP මෙවලමක් එක් කරනවාද?** `docs/frameworks/MCP-SERVER.md § මෙවලමක් එක් කිරීම`.
-- **A2A කුසලතාවක් එක් කරනවාද?** `docs/frameworks/A2A-SERVER.md § නව කුසලතාවක් එක් කිරීම`.
-- **දේශීයව ධාවනය කරනවාද?** `docs/guides/SETUP_GUIDE.md`.
-- **යොදවනවාද?** `docs/guides/DOCKER_GUIDE.md` / `docs/ops/VM_DEPLOYMENT_GUIDE.md` / `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`.
-- **නිකුත් කරනවාද?** `docs/ops/RELEASE_CHECKLIST.md` (සහ `/generate-release-cc` Claude Code කුසලතාව).
+- **නව දායකයෙක්?** `CONTRIBUTING.md` → `AGENTS.md` → [ARCHITECTURE.md](ARCHITECTURE.md) → [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md).
+- **පොදු දෙයක් වෙනස් කිරීම** (සැපයුම්කරු, මාර්ගය, DB මොඩියුලය, MCP මෙවලම, A2A කුසලතාව)? [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md) අනුගමනය කරන්න.
+- **සපයන්නෙකු එකතු කරනවාද?** පළමුව [REMOVED_PROVIDERS.md](../reference/REMOVED_PROVIDERS.md) පරීක්ෂා කරන්න, ඉන්පසු හරස් පරීක්‍ෂා කරන්න [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md).
+- **දේශීයව ධාවනය කරනවාද?** [SETUP_GUIDE.md](../guides/SETUP_GUIDE.md)
+- **යෙදවීම?** [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md), [SELF_HOST_GUIDE.md](../getting-started/SELF_HOST_GUIDE.md), [VM_DEPLOYMENT_GUIDE.md](../ops/VM_DEPLOYMENT_GUIDE.md), [FLY_IO_DEPLOYMENT_GUIDE.md](../ops/FLY_IO_DEPLOYMENT_GUIDE.md), [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+- **නිදහස් කරනවාද?** [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md)
+- **ගුණාත්මක ගේට්ටුවක් අසාර්ථකද?** [QUALITY_GATES.md](QUALITY_GATES.md) සහ [QUALITY_GATE_PLAYBOOK.md](../ops/QUALITY_GATE_PLAYBOOK.md).

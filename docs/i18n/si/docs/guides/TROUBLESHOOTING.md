@@ -6,7 +6,7 @@
 
 > **පරිශීලකයින් සඳහා**: ඉක්මන් විසඳුම් සොයනවාද? පහත [ඉක්මන් යොමුව](#quick-reference) බලන්න.
 
-🌐 **Languages:** 🇺🇸 [English](../../../../guides/TROUBLESHOOTING.md) · 🇪🇹 [am](../../../am/docs/guides/TROUBLESHOOTING.md) · 🇸🇦 [ar](../../../ar/docs/guides/TROUBLESHOOTING.md) · 🇦🇿 [az](../../../az/docs/guides/TROUBLESHOOTING.md) · 🇧🇬 [bg](../../../bg/docs/guides/TROUBLESHOOTING.md) · 🇧🇩 [bn](../../../bn/docs/guides/TROUBLESHOOTING.md) · 🇧🇦 [bs](../../../bs/docs/guides/TROUBLESHOOTING.md) · 🇨🇿 [cs](../../../cs/docs/guides/TROUBLESHOOTING.md) · 🇩🇰 [da](../../../da/docs/guides/TROUBLESHOOTING.md) · 🇩🇪 [de](../../../de/docs/guides/TROUBLESHOOTING.md) · 🇬🇷 [el](../../../el/docs/guides/TROUBLESHOOTING.md) · 🇪🇸 [es](../../../es/docs/guides/TROUBLESHOOTING.md) · 🇪🇪 [et](../../../et/docs/guides/TROUBLESHOOTING.md) · 🇮🇷 [fa](../../../fa/docs/guides/TROUBLESHOOTING.md) · 🇫🇮 [fi](../../../fi/docs/guides/TROUBLESHOOTING.md) · 🇫🇷 [fr](../../../fr/docs/guides/TROUBLESHOOTING.md) · 🇮🇪 [ga](../../../ga/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [gu](../../../gu/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [ha](../../../ha/docs/guides/TROUBLESHOOTING.md) · 🇮🇱 [he](../../../he/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [hi](../../../hi/docs/guides/TROUBLESHOOTING.md) · 🇭🇷 [hr](../../../hr/docs/guides/TROUBLESHOOTING.md) · 🇭🇺 [hu](../../../hu/docs/guides/TROUBLESHOOTING.md) · 🇦🇲 [hy](../../../hy/docs/guides/TROUBLESHOOTING.md) · 🇮🇩 [id](../../../id/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [ig](../../../ig/docs/guides/TROUBLESHOOTING.md) · 🇮🇹 [it](../../../it/docs/guides/TROUBLESHOOTING.md) · 🇯🇵 [ja](../../../ja/docs/guides/TROUBLESHOOTING.md) · 🇬🇪 [ka](../../../ka/docs/guides/TROUBLESHOOTING.md) · 🇰🇭 [km](../../../km/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [kn](../../../kn/docs/guides/TROUBLESHOOTING.md) · 🇰🇷 [ko](../../../ko/docs/guides/TROUBLESHOOTING.md) · 🇱🇹 [lt](../../../lt/docs/guides/TROUBLESHOOTING.md) · 🇱🇻 [lv](../../../lv/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [ml](../../../ml/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [mr](../../../mr/docs/guides/TROUBLESHOOTING.md) · 🇲🇾 [ms](../../../ms/docs/guides/TROUBLESHOOTING.md) · 🇲🇹 [mt](../../../mt/docs/guides/TROUBLESHOOTING.md) · 🇲🇲 [my](../../../my/docs/guides/TROUBLESHOOTING.md) · 🇳🇵 [ne](../../../ne/docs/guides/TROUBLESHOOTING.md) · 🇳🇱 [nl](../../../nl/docs/guides/TROUBLESHOOTING.md) · 🇳🇴 [no](../../../no/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [or](../../../or/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [pa](../../../pa/docs/guides/TROUBLESHOOTING.md) · 🇵🇭 [phi](../../../phi/docs/guides/TROUBLESHOOTING.md) · 🇵🇱 [pl](../../../pl/docs/guides/TROUBLESHOOTING.md) · 🇵🇹 [pt](../../../pt/docs/guides/TROUBLESHOOTING.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/guides/TROUBLESHOOTING.md) · 🇷🇴 [ro](../../../ro/docs/guides/TROUBLESHOOTING.md) · 🇷🇺 [ru](../../../ru/docs/guides/TROUBLESHOOTING.md) · 🇸🇰 [sk](../../../sk/docs/guides/TROUBLESHOOTING.md) · 🇸🇮 [sl](../../../sl/docs/guides/TROUBLESHOOTING.md) · 🇷🇸 [sr](../../../sr/docs/guides/TROUBLESHOOTING.md) · 🇸🇪 [sv](../../../sv/docs/guides/TROUBLESHOOTING.md) · 🇰🇪 [sw](../../../sw/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [ta](../../../ta/docs/guides/TROUBLESHOOTING.md) · 🇮🇳 [te](../../../te/docs/guides/TROUBLESHOOTING.md) · 🇹🇭 [th](../../../th/docs/guides/TROUBLESHOOTING.md) · 🇹🇷 [tr](../../../tr/docs/guides/TROUBLESHOOTING.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/guides/TROUBLESHOOTING.md) · 🇵🇰 [ur](../../../ur/docs/guides/TROUBLESHOOTING.md) · 🇺🇿 [uz](../../../uz/docs/guides/TROUBLESHOOTING.md) · 🇻🇳 [vi](../../../vi/docs/guides/TROUBLESHOOTING.md) · 🇳🇬 [yo](../../../yo/docs/guides/TROUBLESHOOTING.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/guides/TROUBLESHOOTING.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/guides/TROUBLESHOOTING.md)
+🌐 **භාෂා:** 🇺🇸 [English](./TROUBLESHOOTING.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/guides/TROUBLESHOOTING.md) | 🇸🇦 [العربية](../i18n/ar/docs/guides/TROUBLESHOOTING.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/guides/TROUBLESHOOTING.md) | 🇧🇬 [Български](../i18n/bg/docs/guides/TROUBLESHOOTING.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/guides/TROUBLESHOOTING.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/guides/TROUBLESHOOTING.md) | 🇨🇿 [Čeština](../i18n/cs/docs/guides/TROUBLESHOOTING.md) | 🇩🇰 [Dansk](../i18n/da/docs/guides/TROUBLESHOOTING.md) | 🇩🇪 [Deutsch](../i18n/de/docs/guides/TROUBLESHOOTING.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/guides/TROUBLESHOOTING.md) | 🇪🇸 [Español](../i18n/es/docs/guides/TROUBLESHOOTING.md) | 🇪🇪 [Eesti](../i18n/et/docs/guides/TROUBLESHOOTING.md) | 🇮🇷 [فارسی](../i18n/fa/docs/guides/TROUBLESHOOTING.md) | 🇫🇮 [Suomi](../i18n/fi/docs/guides/TROUBLESHOOTING.md) | 🇫🇷 [Français](../i18n/fr/docs/guides/TROUBLESHOOTING.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Hausa](../i18n/ha/docs/guides/TROUBLESHOOTING.md) | 🇮🇱 [עברית](../i18n/he/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/guides/TROUBLESHOOTING.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/guides/TROUBLESHOOTING.md) | 🇭🇺 [Magyar](../i18n/hu/docs/guides/TROUBLESHOOTING.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/guides/TROUBLESHOOTING.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Igbo](../i18n/ig/docs/guides/TROUBLESHOOTING.md) | 🇮🇹 [Italiano](../i18n/it/docs/guides/TROUBLESHOOTING.md) | 🇯🇵 [日本語](../i18n/ja/docs/guides/TROUBLESHOOTING.md) | 🇬🇪 [ქართული](../i18n/ka/docs/guides/TROUBLESHOOTING.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/guides/TROUBLESHOOTING.md) | 🇰🇷 [한국어](../i18n/ko/docs/guides/TROUBLESHOOTING.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/guides/TROUBLESHOOTING.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [मराठी](../i18n/mr/docs/guides/TROUBLESHOOTING.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/guides/TROUBLESHOOTING.md) | 🇲🇹 [Malti](../i18n/mt/docs/guides/TROUBLESHOOTING.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/guides/TROUBLESHOOTING.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/guides/TROUBLESHOOTING.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/guides/TROUBLESHOOTING.md) | 🇳🇴 [Norsk](../i18n/no/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/guides/TROUBLESHOOTING.md) | 🇵🇭 [Filipino](../i18n/phi/docs/guides/TROUBLESHOOTING.md) | 🇵🇱 [Polski](../i18n/pl/docs/guides/TROUBLESHOOTING.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/guides/TROUBLESHOOTING.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/guides/TROUBLESHOOTING.md) | 🇷🇴 [Română](../i18n/ro/docs/guides/TROUBLESHOOTING.md) | 🇷🇺 [Русский](../i18n/ru/docs/guides/TROUBLESHOOTING.md) | 🇱🇰 [සිංහල](../i18n/si/docs/guides/TROUBLESHOOTING.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/guides/TROUBLESHOOTING.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/guides/TROUBLESHOOTING.md) | 🇷🇸 [Српски](../i18n/sr/docs/guides/TROUBLESHOOTING.md) | 🇸🇪 [Svenska](../i18n/sv/docs/guides/TROUBLESHOOTING.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/guides/TROUBLESHOOTING.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/guides/TROUBLESHOOTING.md) | 🇹🇭 [ไทย](../i18n/th/docs/guides/TROUBLESHOOTING.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/guides/TROUBLESHOOTING.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/guides/TROUBLESHOOTING.md) | 🇵🇰 [اردو](../i18n/ur/docs/guides/TROUBLESHOOTING.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/guides/TROUBLESHOOTING.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/guides/TROUBLESHOOTING.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/guides/TROUBLESHOOTING.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/guides/TROUBLESHOOTING.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/guides/TROUBLESHOOTING.md)
 
 OmniRoute සඳහා පොදු ගැටලු සහ විසඳුම්.
 
@@ -14,252 +14,268 @@ OmniRoute සඳහා පොදු ගැටලු සහ විසඳුම්
 
 ## ඉක්මන් යොමුව
 
-**OmniRoute වෙත අලුත්ද?** මෙතැනින් ආරම්භ කරන්න — මේවා ගැටලුවලින් 90%ක් විසඳයි:
+**OmniRoute සඳහා අලුත්ද?** මෙතැනින් පටන් ගන්න — මේවා ගැටලුවලින් 90%ක් විසඳයි:
 
-| ඔබට මෙය පෙනේ              | එයින් අදහස් වන්නේ කුමක්ද                  | කළ යුතු දේ                                                                                        |
-| ------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| "සම්බන්ධ විය නොහැක"       | OmniRoute ක්රියාත්මක නොවේ                 | `omniroute` ධාවනය කරන්න හෝ `docker restart omniroute` ධාවනය කරන්න                                 |
-| "වලංගු නොවන API යතුරක්"   | ඔබේ යතුර වැරදියි හෝ කල් ඉකුත් වී ඇත       | සපයන්නාගේ වෙබ් අඩවියෙන් යතුර නැවත පිටපත් කරන්න                                                    |
-| "අනුපාත සීමාව ඉක්මවා ඇත"  | ඔබ ඉල්ලීම් වැඩි ප්රමාණයක් යවමින් සිටී     | මිනිත්තු 1ක් රැඳී සිටින්න, නැතහොත් ස්වයංක්රීය fallback සඳහා `model: "auto"` භාවිත කරන්න           |
-| "කෝටාව ඉක්මවා ඇත"         | ඔබේ නොමිලේ/ගෙවූ කෝටාව අවසන් වී ඇත         | තවත් සපයන්නන් සම්බන්ධ කරන්න, නැතහොත් නොමිලේ සපයන්නන් (Kiro, Pollinations) භාවිත කරන්න             |
-| "මන්දගාමී ප්රතිචාර"       | සපයන්නා කාර්යබහුලයි හෝ බොහෝ දුරින් සිටී   | `model: "auto/fast"` භාවිත කරන්න හෝ වඩා වේගවත් සපයන්නෙකු (Groq, Cerebras) සම්බන්ධ කරන්න           |
-| "වැරදි සපයන්නා භාවිත විය" | `auto` වෙනත් සපයන්නෙකු තෝරාගෙන ඇත         | එය සාමාන්යයි! `auto` හොඳම එක තෝරයි. `model: "openai/gpt-4o"` මඟින් නිශ්චිත සපයන්නෙකු බලෙන් තෝරන්න |
-| "502 Bad Gateway"         | සපයන්නා අක්රිය වී ඇත                      | රැඳී සිට නැවත උත්සාහ කරන්න, නැතහොත් සපයන්නන් මාරු කිරීමට `model: "auto"` භාවිත කරන්න              |
-| "401 Unauthorized"        | ඔබේ අක්තපත්ර වැරදියි                      | ඔබේ API යතුර පරීක්ෂා කරන්න හෝ OAuth සමඟ නැවත සත්යාපනය කරන්න                                       |
-| "omniroute හඳුනා නොගනී"   | Windows PATH තුළ ගෝලීය node මොඩියුල නොමැත | ඔබේ npm ගෝලීය prefix එක Windows PATH වෙත එක් කරන්න. එය `npm config get prefix` මඟින් සොයා ගන්න.   |
-| "429 Too Many Requests"   | අනුපාත සීමාවට ලක් වී ඇත                   | මිනිත්තු 1ක් රැඳී සිටින්න, නැතහොත් තවත් සපයන්නන් සම්බන්ධ කරන්න                                    |
+| මට මෙය පෙනේ                  | එහි අර්ථය                                         | කළ යුතු දේ                                                                                               |
+| ---------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| "සම්බන්ධ විය නොහැක"          | OmniRoute ක්රියාත්මක නොවේ                         | `omniroute` ධාවනය කරන්න හෝ `docker restart omniroute` ක්රියාත්මක කරන්න                                   |
+| "වලංගු නොවන API යතුරක්"      | ඔබේ යතුර වැරදියි හෝ කල් ඉකුත් වී ඇත               | සැපයුම්කරුගේ වෙබ් අඩවියෙන් යතුර නැවත පිටපත් කරන්න                                                        |
+| "වේග සීමාව ඉක්මවා ඇත"        | ඔබ ඉල්ලීම් අධික ප්රමාණයක් යවමින් සිටී             | මිනිත්තු 1ක් රැඳී සිටින්න, නැතහොත් ස්වයංක්රීය පසුබැසීම සඳහා `model: "auto"` භාවිත කරන්න                  |
+| "කෝටාව ඉක්මවා ඇත"            | ඔබ ඔබේ නොමිලේ/ගෙවූ කෝටාව සම්පූර්ණයෙන් භාවිත කර ඇත | තවත් සැපයුම්කරුවන් සම්බන්ධ කරන්න, නැතහොත් නොමිලේ සැපයුම්කරුවන් (Kiro, Pollinations) භාවිත කරන්න          |
+| "මන්දගාමී ප්රතිචාර"          | සැපයුම්කරු කාර්යබහුලයි හෝ දුරින් සිටී             | `model: "auto/fast"` භාවිත කරන්න හෝ වඩා වේගවත් සැපයුම්කරුවෙකු (Groq, Cerebras) සම්බන්ධ කරන්න             |
+| "වැරදි සැපයුම්කරු භාවිත විය" | `auto` වෙනත් සැපයුම්කරුවෙකු තෝරාගෙන ඇත            | එය සාමාන්යයි! `auto` හොඳම එක තෝරාගනී. `model: "openai/gpt-4o"` මඟින් නිශ්චිත සැපයුම්කරුවෙකු බලෙන් තෝරන්න |
+| "502 Bad Gateway"            | සැපයුම්කරු අක්රිය වී ඇත                           | රැඳී සිට නැවත උත්සාහ කරන්න, හෝ සැපයුම්කරුවන් මාරු කිරීම සඳහා `model: "auto"` භාවිත කරන්න                 |
+| "401 Unauthorized"           | ඔබේ අක්තපත්ර වැරදියි                              | ඔබේ API යතුර පරීක්ෂා කරන්න හෝ OAuth සමඟ නැවත සත්යාපනය කරන්න                                              |
+| "omniroute හඳුනා නොගනී"      | Windows PATH හි ගෝලීය node මොඩියුල නොමැත          | ඔබේ npm ගෝලීය prefix එක Windows PATH වෙත එක් කරන්න. එය `npm config get prefix` මඟින් සොයාගන්න.           |
+| "429 Too Many Requests"      | වේග සීමාවට ලක් වී ඇත                              | මිනිත්තු 1ක් රැඳී සිටින්න, නැතහොත් තවත් සැපයුම්කරුවන් සම්බන්ධ කරන්න                                      |
 
 **තවමත් විසඳී නැද්ද?** පහත [සවිස්තරාත්මක දෝෂ නිරාකරණය](#detailed-troubleshooting) බලන්න, නැතහොත් [Discord](https://discord.gg/U47eFqAXCn) හි විමසන්න.
 
 ---
 
-## සවිස්තරාත්මක දෝෂ නිරාකරණය
+## සවිස්තරාත්මක දෝශ නිරාකරණය
 
 ---
 
-### නොමිලේ සපයන්නන්ගේ ඉල්ලීම් අනුපාත සීමා කිරීම (429 / 400 / 401)
+### නොමිලේ සපයන්නන් මත ගාස්තු සීමා කිරීම (429 / 400 / 401)
 
-**රෝග ලක්ෂණය**: නොමිලේ/සත්යාපනය අවශ්ය නොවන සපයන්නන් (opencode, auggie, ආදිය) සමඟ `model: "auto"` භාවිත කරන විට, පිළිතුරු වෙනුවට වරින් වර `HTTP 429`, `400`, හෝ `401` ලැබේ. මොහොතකට පසු එකම prompt එක නැවත උත්සාහ කළ විට ඉල්ලීම් සාර්ථක වන නමුත්, පළමු අසාර්ථක වීමේදීම ස්වයංක්රීයකරණය (cron jobs, agents, scripts) බිඳ වැටේ.
+**රෝග ලක්ෂණය** : free/no-auth සපයන්නන් (auggie, ආදිය) සමඟ `model: "auto"` භාවිතා කරන විට, ඔබට පිළිතුරු වෙනුවට `HTTP 429`, `400`, හෝ `401` ලැබේ. එම ක්ෂණික මොහොතකට පසුව නැවත උත්සාහ කරන විට ඉල්ලීම් සාර්ථක වේ, නමුත් ස්වයංක්‍රීයකරණය (cron jobs, agents, scripts) පළමු අසාර්ථකත්වය මත බිඳ වැටේ.
 
-**මූලික හේතුව**: ස්වාධීන අසාර්ථක වීමේ ආකාර තුනක් එකිනෙක මත ගොඩගැසේ:
+**නිදන්ගත හේතුව** : ස්වාධීන අසාර්ථක මාදිලි තුනක් ගොඩගැසී ඇත:
 
-1. **සපයන්නාගේ ඉල්ලීම් අනුපාත සීමාව (`429`)**: නොමිලේ මට්ටම්වලට එක් කාල කවුළුවකට අදාළ quota එකක් බලාත්මක කළ හැක. සමාන්තර ඇමතුම් සමූහයක් එය අවසන් කරන බැවින්, කාල කවුළුව යළි සැකසෙන තෙක් ඊළඟ ඉල්ලීම ප්රතික්ෂේප වේ.
-2. **Passthrough තුළ බිඳුණු model එක (`400`/`401`)**: `auto/*` pools තුළ catalog එකේ ලියාපදිංචි වී ඇති නමුත් සජීවී credentials නොමැති `opencode` වෙතින් වන passthrough models ඇතුළත් විය හැක (උදා. `oc/north-mini-code-free` → `401`). Auto-router එකක් උත්සාහ කර අසාර්ථක වන අතර, fallback ක්රියාත්මක වීමට පෙර එම දෝෂය ඉදිරියට පැතිරෙයි.
-3. **සමගාමීත්වය නිසා වැඩි වීම (load යටතේ `429`)**: agent/cron sessions කිහිපයක් එකවර `auto` වෙත ප්රවේශ වන විට, සමස්ත ඉල්ලීම් අනුපාතය නොමිලේ සපයන්නන්ට දරාගත හැකි මට්ටම ඉක්මවන බැවින්, වලංගු ඇමතුම් පවා අනිසි භාවිතයක් ලෙස සලකුණු වේ.
+1. **සපයන්නාගේ අනුපාත-සීමාව (`429`)** : නිදහස් ස්ථරවලට එක් කවුළුවකට කෝටාවක් බලාත්මක කළ හැක. සමාන්තර ඇමතුම් පිපිරීමක් එය අවසන් කරයි, එබැවින් කවුළුව යළි පිහිටුවන තෙක් ඊළඟ ඉල්ලීම ප්‍රතික්ෂේප කරනු ලැබේ.
+2. **බිඳී ගිය ආකෘතිය (`400`/`401`)** : `auto/*` සංචිතවලට නාමාවලියෙහි ලියාපදිංචි වී ඇති නමුත් සජීවී අක්තපත්‍ර නොමැති (→ `401`) ගමන් මාර්ග ඇතුළත් කළ හැක. ස්වයංක්‍රීය රවුටරය එකක් උත්සාහ කරයි, අසාර්ථක වේ, සහ පසුබැසීමට පෙර දෝෂය ප්‍රචාරණය වේ.
+3. **සමකාලීන විස්තාරණය (`429` බර යටතේ)** : බහුවිධ agent/cron සැසි එකවර `auto` වෙත පහර දුන් විට, සමස්ථ ඉල්ලීම් අනුපාතය නොමිලේ සපයන්නන් ඉවසා සිටින ප්‍රමාණය ඉක්මවයි, එබැවින් නීත්‍යානුකූල ඇමතුම් අපවාදාත්මක ලෙස සලකුණු වේ.
 
-**තහවුරු කළ විසඳුම (ප්රජාව විසින් වාර්තා කළ, 2026-08-10)**: නොමිලේ මට්ටමේ අස්ථාවරත්වය හමුවේ අසාර්ථක නොවී rotation, concurrency, සහ fallback මඟින් එය අවශෝෂණය කරගන්නා පරිදි environment variables තුනක් සකසන්න:
+**සත්‍යාපිත නිවැරදි කිරීම (ප්‍රජා-වාර්තා කරන ලද, 2026-08-10)** : පරිසර විචල්‍ය තුනක් සුසර කරන්න එවිට භ්‍රමණය, සමගාමීත්වය සහ පසුබැසීම මත මිය යනවා වෙනුවට නිදහස්-ස්ථර චක්‍රය අවශෝෂණය කරයි:
 
 ```bash
-export OMNIROUTE_ROTATE_ON_400=true           # 400/401 මත වෙනත් model/provider එකකට මාරු වන්න (බිඳුණු passthrough models මඟ හරියි)
-export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # heavyweight admission සඳහා පැහැදිලි උපරිමය (පෙරනිමියෙන් සකසා නැත: ඉල්ලීම්-සංඛ්යා සීමාවක් නැත, පහත සටහන බලන්න)
-export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # මන්දගාමී upstreams සඳහා සීමිත රැඳී සිටීම RATE_LIMIT_MAX_WAIT_MS පෙරනිමියට වඩා වැඩි කරන්න
+export OMNIROUTE_ROTATE_ON_400=true           # hop to another model/provider on 400/401 (skips broken passthrough models)
+export OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT=4   # explicit heavyweight admission ceiling (unset by default: no request-count cap, see note below)
+export OMNIROUTE_CHAT_ADMISSION_QUEUE_MS=20000 # raise the bounded wait past the RATE_LIMIT_MAX_WAIT_MS default for slow upstreams
 ```
 
-මේවා OmniRoute process environment එක තුළ (daemon එකෙහි, උදා. LaunchAgent plist හෝ `systemctl edit` හරහා) සකසා, ඉන්පසු OmniRoute නැවත ආරම්භ කරන්න. Rotation flag එක වැඩිම බලපෑමක් ඇති තනි සැකසුමයි: එය දැඩි අසාර්ථක වීමක්, pool එකේ සෞඛ්ය සම්පන්න provider කෙනෙකුට එරෙහිව සිදු කරන විනිවිද පෙනෙන නැවත උත්සාහයක් බවට පරිවර්තනය කරයි.
+මේවා OmniRoute ක්‍රියාවලි පරිසරය තුළ සකසන්න (ඩීමන්, උදා: LaunchAgent plist හෝ `systemctl edit` හරහා), ඉන්පසු OmniRoute නැවත ආරම්භ කරන්න. භ්‍රමණ ධජය යනු තනි ඉහළම උත්තෝලන ලීවරයයි: එය දැඩි අසාර්ථකත්වයක් තටාකයේ නිරෝගී සැපයුම්කරුවෙකුට එරෙහිව විනිවිද පෙනෙන නැවත උත්සාහයක් බවට පරිවර්තනය කරයි.
 
-**සටහන**: `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` මඟින් එකවර ක්රියාත්මක වන heavyweight — දිගු-context — ඉල්ලීම් ගණන සීමා කරයි; මෙම සීමාව admission gate එකක් මිස provider rate limiter එකක් නොවේ. **#503-fanout යාවත්කාලීනය:** මෙම var එක තවදුරටත් පෙරනිමියෙන් සකසා නැත (දැන් එය ඉහත පරිදි පැහැදිලිව වින්යාස කළ විට පමණක් බලපැවැත්වේ) — ඒ වෙනුවට heavyweight admission, host එකේ සැබෑ memory ceiling එක අනුව ස්වයංක්රීයව පරිමාණය වන ස්වයංක්රීයව ව්යුත්පන්න කළ byte budget එකකින් (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) පාලනය වේ. එබැවින්, අලුත් deployment එකක් මෙම var එක කිසිසේත් නොසකසා තිබියදීත් `503 chat_admission_busy` ප්රතික්ෂේප කිරීම් බෙහෙවින් අඩුවෙන් දැකිය යුතුය; මෙහි එය පැහැදිලිව සැකසීම තවමත් ලේඛනගත කර ඇති ආකාරයටම ක්රියා කරයි. පැහැදිලි byte-budget overrides, 8 MiB–2 GiB අතරට සීමා කෙරේ. `413 body_exceeds_budget` යනු තාවකාලික තත්ත්වයක් නොවේ: එම byte budget එක වැඩි කරන්න, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` අඩු කරන්න, නැතහොත් process memory ceiling එක වැඩි කරන්න. `inflight_bytes_budget` shed එකක් තාවකාලික සම්පත් තරගයක් වන අතර නැවත උත්සාහ කළ හැක. එක් එක් provider සඳහා වන rate limiting (`open-sse/services/rateLimitManager.ts`) වෙනමම `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH`, සහ `RATE_LIMIT_AUTO_ENABLE` මඟින් පාලනය වේ — `.env.example` බලන්න.
+**සටහන** : `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` caps හෙවිවේට් — දිගු සන්දර්භය — ඉල්ලීම් කීයක් එකවර ක්‍රියාත්මක වේද; බැඳී ඇත්තේ ඇතුල්වීමේ දොරටුවක් මිස සපයන්නාගේ අනුපාත සීමා කිරීමක් නොවේ.**#503-fanout යාවත්කාලීන කිරීම:** මෙම var තවදුරටත් පෙරනිමියෙන් සකසා නැත (එය දැන් බැඳී ඇත්තේ ඉහත පරිදි පැහැදිලිව වින්‍යාස කර ඇති විට පමණි) — හෙවිවේට් ප්‍රවේශය ඒ වෙනුවට ස්වයංක්‍රීයව ව්‍යුත්පන්න කරන ලද බයිට් අයවැයක් (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) මඟින් ධාරකයේ සැබෑ මතක සිවිලිමෙන් පරිමාණය කර ඇත, එබැවින් නැවුම් යෙදවීමකදී මෙය සකසන්නේ නැතිව `503 chat_admission_busy` var ප්‍රතික්ෂේප කිරීම ඉතා අඩුවෙන් දැකිය යුතුය; පැහැදිලිවම එය මෙහි සැකසීම තවමත් ලේඛනගත කර ඇති ආකාරයටම ක්‍රියා කරයි. පැහැදිලි බයිට්-අයවැය 8 MiB–2 GiB දක්වා කලම්ප අභිබවා යයි. `413 body_exceeds_budget` යනු තාවකාලික නොවේ: එම බයිට් අයවැය වැඩි කිරීම, `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES` අඩු කිරීම හෝ සුරැකි ඉල්ලීම් ශරීර සීමාව හෝ ක්‍රියාවලි මතක සීමාව වැඩි කිරීම. `inflight_bytes_budget` මඩුවක් තාවකාලික මතභේදයක් වන අතර එය නැවත උත්සාහ කළ හැකිය. එක් සැපයුම්කරුගේ අනුපාත සීමා කිරීම (`open-sse/services/rateLimitManager.ts`) `RATE_LIMIT_MAX_WAIT_MS`, `RATE_LIMIT_MAX_QUEUE_DEPTH` සහ `RATE_LIMIT_AUTO_ENABLE` — මගින් වෙන වෙනම පාලනය වේ `.env.example` බලන්න.
 
-**එය ක්රියා කළ බව තහවුරු කරන්නේ කෙසේද**: ඔබේ agent/cron එක ඉක්මනින් අනුක්රමිකව දෙවරක් ධාවනය කර, දෙකම සාර්ථක වන බව තහවුරු කරන්න. විසඳුමට පෙර, දෙවන ධාවනය සාමාන්යයෙන් `429`/`401` දෝෂයක් නිකුත් කරයි. විසඳුමෙන් පසු, අසාර්ථක වීම් (තිබේ නම්) විනිවිද පෙනෙන ලෙස නැවත උත්සාහ කෙරෙන අතර ඇමතුම සම්පූර්ණ වේ. ඔබට `curl /monitoring/health` ධාවනය කර provider connections වල `rateLimitedUntil` field එක සහ බලපෑමට ලක් වූ providers සඳහා `circuitBreakers.providerBreakers[].state` නිරීක්ෂණය කළ හැක — state එක `CLOSED`, `DEGRADED`, `OPEN`, හෝ `HALF_OPEN` යන ඒවායින් එකකි (`src/shared/utils/circuitBreaker.ts` බලන්න), සහ දිගටම අසාර්ථක වන provider කෙනෙක් reset window එකෙන් probe එකකට ඉඩ ලැබීමට පෙර `CLOSED → DEGRADED → OPEN` ලෙස මාරු වේ (`HALF_OPEN`).
+**උත්ශ්‍රේණි සටහන: සුරැකි ඉල්ලීම් සීමාවක් දැන් කතාබස් සඳහා ද අදාළ වේ.** සැකසීම් > උසස් > ඉල්ලීම් ශරීර සීමාව (`maxBodySizeMb`) යටතේ කලින් සුරකින ලද සීමාවක් දැන් `/v1/chat/completions` සහ `/v1/responses` සඳහාද අදාළ වේ. මෙම වෙනස් කිරීමට පෙර එම මාර්ග දෙක 50 MB දක්වා සුරැකී ඇති ඕනෑම දෙයක් පිළිගනු ලැබේ, එබැවින් අඩු සුරැකුම් සීමාවක් සහිත ස්ථාපනයක් ඊට ඉහළින් ඇති කතාබස් ප්‍රතික්ෂේප කිරීම ආරම්භ කරයි. කිසිදා සීමාවක් ඉතිරි නොකළ ස්ථාපනයක් 50 MB පෙරනිමිය තබා ගනී.
 
-**ඔබ තවමත් 429 දකින්නේ නම්**: එම provider සඳහා වන සක්රිය account එකේ _quota_ සැබවින්ම අවසන් වී ඇත (rate එක පමණක් නොවේ). OmniRoute dashboard → Providers → Accounts තුළ එම provider සඳහා දෙවන account එකක් එක් කරන්න, නැතහොත් වෙනත් නොමිලේ provider කෙනෙකු (උදා. `routeway`, `auggie`) මිශ්ර කර භාවිත කරන්න. Rotation උපකාරී වන්නේ තාවකාලික rate/400/401 සඳහා පමණි; quota එක සම්පූර්ණයෙන් අවසන් වීමකට දෙවන credential එකක් හෝ වෙනත් provider කෙනෙකු අවශ්ය වේ.
+ප්‍රතික්ෂේප කිරීම HTTP `413` වන අතර `error.code` `PAYLOAD_TOO_LARGE` ලෙසත් `error.type` `payload_too_large` ලෙසත් සකසා ඇත. පණිවිඩය බලගතු සීමාව නම් කරයි: ප්‍රකාශිත `Content-Length` එය අවසන් වූ විට `Request body too large. Maximum allowed: 10 MB`, හෝ බයිට් ඇත්ත වශයෙන්ම කියවන විට `Request body too large for chat completions (max 10 MB).`. මෙය ඉහත `413 body_exceeds_budget` ට සමාන නොවේ, එය මතක අයවැයෙන් ලැබෙන අතර මෙම සිටුවමෙන් වෙනස් නොවේ.
 
-**Vision models (`auto/vision`, `bazaarlink/*`) මත 403 දකින්නේ නම්**: සම්බන්ධ කළ account එකට vision ඇතුළත් ගෙවුම් සැලැස්මක් නොමැති අතර, නැතහොත් API key එකට ප්රමාණවත් permissions නොමැත. Key scope එකට vision/multimodal ඇතුළත් බව provider dashboard එක තුළ තහවුරු කරන්න, නැතහොත් ගෙවුම් මට්ටමේ account එකක් සම්බන්ධ කර එය vision target එක ලෙස තබා ගන්න.
+සීමාව ඉහළ නැංවීමට, `/dashboard/settings/advanced` හි ඉහළ අගයක් සුරකින්න, නැතහොත් `{"maxBodySizeMb": 50}` සමඟ `PATCH /api/settings` යවන්න. 1 සිට 500 MB දක්වා අගයන් පිළිගනු ලැබේ, එය නැවත ආරම්භ කිරීමකින් තොරව අදාළ වන අතර 50 පෙර කතාබස් සීමාව ප්‍රතිස්ථාපනය කරයි. තවත් සීමාවන් දෙකකට තවමත් විශාල ශරීරයක් නැවැත්විය හැකිය: `OMNIROUTE_CHAT_HARD_MAX_BODY_BYTES`, සැකසූ විට, සුරැකි සීමාවක් ද සීමා කරයි, සහ Kubernetes ඇතුළත් කිරීමේ විවරණ `proxy-body-size` (නැව්ගත කරන ලද ප්‍රකාශනවල `50m` ) 50 MB ට වැඩි ඕනෑම දෙයක් සඳහා වෙන වෙනම ඉහළ නැංවිය යුතුය.
+
+**ඉල්ලීම් ශරීර සීමාවන් ඇත්ත වශයෙන්ම කියවන බයිට් ගණන් කරයි.** `Content-Length` (කුඩු කළ) නොමැතිව යවන ලද සිරුරක් දැන් `/v1/embeddings`, `/v1/messages/count_tokens` සහ `/v1beta/models/*` මත මාර්ග සීමාව පසු කළ පසු `413` සමඟ ප්‍රතික්ෂේප කරනු ලැබේ.
+
+**එය ක්‍රියාත්මක වූ බව තහවුරු කරගන්නා ආකාරය** : ඔබේ agent/cron දෙවරක් ඉක්මන් අනුප්‍රාප්තියකින් ධාවනය කර දෙකම සාර්ථක බව තහවුරු කරන්න. නිවැරදි කිරීමට පෙර, දෙවන ධාවනය සාමාන්‍යයෙන් `429`/`401` විසි කරයි. නිවැරදි කිරීමෙන් පසුව, අසාර්ථක වීම් (ඇත්නම්) පාරදෘශ්‍ය ලෙස නැවත උත්සාහ කර ඇමතුම සම්පූර්ණ වේ. ඔබට `curl /monitoring/health` සහ සැපයුම්කරු සම්බන්ධතා මත `rateLimitedUntil` ක්ෂේත්‍රය නැරඹිය හැකි අතර බලපෑමට ලක් වූ සපයන්නන් සඳහා වන `circuitBreakers.providerBreakers[].state` — රාජ්‍යය `CLOSED`, `DEGRADED`, `OPEN`, හෝ `HALF_OPEN` වලින් එකකි ( `src/shared/utils/circuitBreaker.ts` බලන්න), සහ අසාර්ථක වෙමින් පවතින සැපයුම්කරුවෙකු නැවත සැකසීමේ කවුළුව හරහා `CLOSED → DEGRADED → OPEN` පෙරළනු ඇත (`HALF_OPEN` කිරීමට ඉඩ දෙන්න).
+
+**ඔබ තවමත් 429 දකිනවා නම්** : එම සැපයුම්කරු සඳහා සක්‍රිය ගිණුම එහි _quota_ (අනුපාතය පමණක් නොව) අව්‍යාජ ලෙස අවසන් වී ඇත. OmniRoute උපකරණ පුවරුව → සපයන්නන්ගේ → ගිණුම් තුළ එකම සැපයුම්කරු සඳහා දෙවන ගිණුමක් එක් කරන්න, නැතහොත් වෙනත් නොමිලේ සපයන්නෙකු සමඟ මිශ්‍ර කරන්න (උදා `routeway`, `auggie`). භ්රමණය තාවකාලික rate/400/401 සඳහා පමණක් උපකාර කරයි; දැඩි කෝටාව අවසන් වීම සඳහා දෙවන අක්තපත්‍ර හෝ වෙනත් සැපයුම්කරුවෙකු අවශ්‍ය වේ.
+
+**ඔබ දර්ශන මාදිලිවල 403 දකින්නේ නම් (`auto/vision`, `bazaarlink/*`)** : සම්බන්ධිත ගිණුමේ දැක්ම ඇතුළත් ගෙවුම් සැලැස්මක් නොමැත, නැතහොත් API යතුරට ප්‍රමාණවත් අවසර නොමැත. ප්‍රධාන විෂය පථයට vision/multimodal ඇතුළත් බව සපයන්නාගේ උපකරණ පුවරුවේ තහවුරු කරන්න, නැතහොත් ගෙවන ලද ස්ථර ගිණුමක් සම්බන්ධ කර එය දැක්ම ඉලක්කය ලෙස තබා ගන්න.
 
 ---
 
 ## npm install අනතුරු ඇඟවීම් (ERESOLVE / peer / deprecated)
 
-ඔබ `npm install -g omniroute` ක්රියාත්මක කරන විට, `npm warn ERESOLVE`, peer-dependency දැනුම්දීම් සහ `deprecated` පණිවිඩ වැනි අනතුරු ඇඟවීම් විශාල ප්රමාණයක් දැකිය හැක. **මේවා අපේක්ෂිත සහ හානිකර නොවන දේවල් වේ.** ප්රතිදානයේ `added <N> packages` දිස්වන්නේ නම්, ඔබගේ ස්ථාපනය සාර්ථක වී ඇත.
+ඔබ `npm install -g omniroute` ධාවනය කරන විට, `npm warn ERESOLVE`, peer dependency දැනුම්දීම් සහ `deprecated` පණිවිඩ වැනි අනතුරු ඇඟවීම් රාශියක් දැකිය හැක. **මේවා බලාපොරොත්තු විය හැකි අතර හානිකර නොවේ.** ප්රතිදානයේ `added <N> packages` දැක්වෙන්නේ නම්, ඔබේ ස්ථාපනය සාර්ථක වී ඇත.
 
-peer-dependency නිරාකරණ අනතුරු ඇඟවීම් යටපත් කිරීමට, OmniRoute විසින් සහාය දක්වන පහත ස්ථාපන ආකාරය භාවිත කරන්න:
+peer dependency නිරාකරණ අනතුරු ඇඟවීම් යටපත් කිරීමට, OmniRoute සහාය දක්වන ස්ථාපන ආකාරය භාවිත කරන්න:
 
 ```bash
 npm install -g omniroute --legacy-peer-deps
 ```
 
-`--legacy-peer-deps` යටපත් කරන්නේ `ERESOLVE` සහ peer-dependency දැනුම්දීම් පමණි. අභාවිත කිරීමේ දැනුම්දීම් තවදුරටත් දිස්වන්නේ ඒවා සංක්රාමී තෙවන පාර්ශ්ව පැකේජවලින් පැමිණෙන බැවිනි; ඒවා ස්ථාපනය අසාර්ථක වූ බවක් නොපෙන්වයි.
+`--legacy-peer-deps` යටපත් කරන්නේ `ERESOLVE` සහ peer dependency දැනුම්දීම් පමණි. අනුක්රමික තෙවන පාර්ශ්ව පැකේජවලින් ඒවා පැමිණෙන බැවින් අත්හැර දැමීමේ දැනුම්දීම් තවදුරටත් දෘශ්යමාන වේ; ඒවා ස්ථාපනය අසාර්ථක වූ බවක් නොපෙන්වයි.
 
-මෙම අනතුරු ඇඟවීම් පැමිණෙන්නේ OmniRoute විසින් පාලනය නොකරන තෙවන පාර්ශ්ව පැකේජවල යල් පැන ගිය peer-dependency පරාසයන්ගෙනි:
+මෙම අනතුරු ඇඟවීම් පැමිණෙන්නේ OmniRoute විසින් පාලනය නොකරන තෙවන පාර්ශ්ව පැකේජවල යල් පැනගිය peer dependency පරාසවලිනි:
 
-1. **`marked-terminal` හට `marked >=1 <16` අවශ්ය නමුත් `marked@18` හමු විය** — ප්රායෝගිකව හොඳින් ක්රියා කරයි; upstream peer පරාසය යල් පැන ගොස් ඇත.
-2. **`deprecated prebuild-install@7.1.3`** — සංක්රාමී දේශීය ද්විමය ගොනු ලබාගැනීමේ උපකාරකයකි. pin කර ඇති `wreq-js` ප්රවාහන binding එක ස්ථාපනය කිරීමට මෙය
-   භාවිත නොකරන අතර, web-cookie සපයන්නාගේ ප්රවාහන සැකසුම අසාර්ථක වූ බවක්ද
-   මෙයින් නොපෙන්වයි.
+1. **`marked-terminal` හට `marked >=1 <16` අවශ්ය නමුත් `marked@18` හමු විය** — ප්රායෝගිකව නිසි ලෙස ක්රියා කරයි; upstream peer පරාසය යල් පැනගොස් ඇත.
+2. **`deprecated prebuild-install@7.1.3`** — අනුක්රමික native binary ලබාගැනීමේ උපකාරකයකි. එය pin කර ඇති `wreq-js` ප්රවාහන binding එක ස්ථාපනය කිරීමට
+   භාවිත නොකරන අතර web-cookie සපයන්නාගේ ප්රවාහන සැකසුම අසාර්ථක වූ බවක්
+   නොපෙන්වයි.
 
 **කිසිදු ක්රියාමාර්ගයක් අවශ්ය නොවේ** — upstream පැකේජ fork කිරීමකින් තොරව මෙම අනතුරු ඇඟවීම් සම්පූර්ණයෙන්ම නිහඬ කළ නොහැක.
 
 ---
 
+## npm ස්ථාපනය-ස්ක්‍රිප්ට් අවහිර කළ අනතුරු ඇඟවීම (ගෝලීය ස්ථාපනය)
+
+<a name="npm-install-scripts-blocked-warning-global-install"></a>
+
+නව npm අනුවාදවලට අවහිර කළ පරායත්ත කොකු ගැන අනතුරු ඇඟවිය හැක. වේදිකා විකල්ප සබල කර ජීවන චක්‍ර කොකු අවහිර කර ස්ථාපනය කරන්න.
+
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
+
+`better-sqlite3.serverReady` රෝග විනිශ්චය ප්‍රතිදානය තුළ සේවාදායකයට npm ස්ථාපනයෙන් `better-sqlite3` පූරණය කළ හැකිද, `:memory:` විවෘත කර විමසුමක් සම්පූර්ණ කළ හැකිද යන්න වාර්තා කරයි. ප්‍රකාශිත පැකේජය පාරිභෝගිකයාගේ `node_modules` වෙතින් පරායත්තතා විසඳයි. ගැලපෙන wreq බන්ධනය වේදිකා විකල්පයක් ලෙස පැමිණේ.
+
+### පද්ධති යතුරු දාමය තුළ පවතින අක්තපත්‍ර
+
+ඔබ දැනටමත් CLI අක්තපත්‍ර සඳහා keychain භාවිතා කරන්නේ නම්, එම සන්දර්භ භාවිතා කිරීමට පෙර ස්ථාපිත `keytar@7.9.0` බන්ධනය සකස් කරන්න:
+
+```bash
+omniroute runtime repair --keytar
+```
+
+මෙම පැහැදිලි අනුකූලතා මෙහෙයුමට npm හි පැකේජ-අඛණ්ඩතා පරීක්‍ෂාවෙන් පිටත GitHub වෙතින් කීටරයේ පූර්ව ගොඩනැගීම ලබා ගත හැක. පූර්ව ගොඩනැගීම නොමැති නම්, යතුරු පුවරුවට දේශීය මෙවලම් දාමයක් භාවිතා කළ හැක. npm 12 මත, ඔබට ගෝලීය ස්ථාපනයකදී සමාලෝචනය කළ අනුවාදය පමණක් තෝරා ගත හැක.
+
+```bash
+npm install -g --include=optional --allow-scripts=keytar@7.9.0 omniroute
+```
+
+### විකල්ප ONNX CPU ධාවන කාලය
+
+ONNX පැකේජයට එහි CPU ද්විමය ඇතුළත් වේ. ජීවන චක්‍ර සක්‍රීය කර ඇති පැරණි npm නිකුතු වලදී, Linux x64 ONNX කොක්කෙන් NuGet වෙතින් CUDA බාගත කිරීමට උත්සාහ කළ හැක. කොක්කය අසමත් වුවහොත් npm හට එම විකල්ප පරායත්ත දාමය අතහැරිය හැක. ඇසුරුම් කළ CPU ධාවන කාලය භාවිතා කිරීමට `--ignore-scripts --include=optional` සමඟ නැවත ස්ථාපනය කරන්න. ඔබට පැරණි ජීවන චක්‍ර සක්‍රියව පරීක්ෂා කිරීමට අවශ්‍ය නම්, npm ධාවනය කිරීමට පෙර පරිසර විචල්‍ය `ONNXRUNTIME_NODE_INSTALL=skip` සකසන්න.
+
+ONNX ධාවන කාලය 1.30.0 x64 සහ arm64 මත Linux glibc සහ Windows සඳහා CPU බන්ධන ඇත, සහ arm64 මත macOS. Intel macOS, Linux musl, සහ Android/Termux එම CPU ද්විමය කට්ටලයෙන් පිටත ඇත. LLMLingua සම්පීඩනය එහි විකල්ප ධාවන කාලය නොමැති නම් විවෘත කිරීමට අසමත් වේ. මූලික සේවාදායකය සහ wreq ස්වාධීනව ක්රියා කළ හැකිය.
+
+### මූලාශ්‍ර පිරික්සුමකින්
+
+```bash
+npm ci
+npm run setup:dev
+```
+
+පිටවීම පෙරනිමියෙන් ජීවන චක්‍ර කොකු අවහිර කරයි. `setup:dev` විසින් සමාලෝචනය කරන ලද dev මෙවලම් සකස් කරයි, ස්වදේශීය පරායත්තතා වලංගු කරයි, `.env.example` වෙතින් `.env` සමමුහුර්ත කරයි, සහ Git කොකු ස්ථාපනය කරයි.
+
+---
+
 ## Gemini Web සහ Playwright Chromium
 
-Gemini Web ඉල්ලීමක් Playwright Chromium ස්ථාපනය කර නොමැති බව සඳහන් පණිවිඩයක් සමඟ `503` ආපසු ලබා දෙන්නේ නම්,
-npm පැකේජය තිබුණද browser binary එක නොමැත.
-Playwright විසින් browser බාගැනීම් හිතාමතාම npm පැකේජ
-ස්ථාපනයෙන් වෙන්ව තබන බැවින්, browser එක ස්ථාපනය කරන තෙක් මෙම ප්රතිචාරය අපේක්ෂිතය.
+Gemini Web ඉල්ලීමක් Playwright Chromium ස්ථාපනය කර නොමැති බව සඳහන් පණිවිඩයක් සමඟ `503` ප්රතිචාරයක් ලබා දෙන්නේ නම්, npm පැකේජය පවතින නමුත් බ්රවුසර ද්විමය ගොනුව නොමැත. Playwright හිතාමතාම බ්රවුසර බාගැනීම් npm පැකේජ ස්ථාපනයෙන් වෙන්ව තබන බැවින්, බ්රවුසරය ස්ථාපනය කරන තෙක් මෙම ප්රතිචාරය බලාපොරොත්තු විය හැක.
 
-ගෝලීය npm ස්ථාපනයක් සඳහා, browser cache එක එම Playwright ස්ථාපනයටම අයත් වන ලෙස OmniRoute පැකේජයේ
-නාමාවලියෙන් Chromium ස්ථාපනය කරන්න:
+ගෝලීය npm ස්ථාපනයක් සඳහා, බ්රවුසර හැඹිලිය එම Playwright ස්ථාපනයටම අයත් වන පරිදි OmniRoute පැකේජයේ නාමාවලියෙන් Chromium ස්ථාපනය කරන්න:
 
 ```bash
 cd "$(npm root -g)/omniroute"
 npx playwright install chromium
 ```
 
-ස්ථාපනයෙන් පසු OmniRoute නැවත ආරම්භ කර, ඉන්පසු Gemini Web ඉල්ලීම නැවත උත්සාහ කරන්න. ඔබ
-Docker image එකකින් OmniRoute ක්රියාත්මක කරන්නේ නම්, Chromium සහ එහි පරායත්තතා ඇතුළත් `-web` image එක (හෝ `runner-web`
-build target එක) භාවිත කරන්න; base image එකෙහි
-ඒවා අඩංගු නොවේ.
+ස්ථාපනයෙන් පසු OmniRoute නැවත ආරම්භ කර, ඉන්පසු Gemini Web ඉල්ලීම නැවත උත්සාහ කරන්න. ඔබ Docker අනුරුවකින් OmniRoute ධාවනය කරන්නේ නම්, Chromium සහ එහි පරායත්තතා ඇතුළත් `-web` අනුරුව (හෝ `runner-web` ගොඩනැගීමේ ඉලක්කය) භාවිත කරන්න; මූලික අනුරුවේ ඒවා ඇතුළත් නොවේ.
 
 ---
 
 ## ඉක්මන් විසඳුම්
 
-| ගැටලුව                                                       | විසඳුම                                                                                                                                                                                            |
-| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| පළමු පිවිසුම ක්රියා නොකිරීම                                  | `.env` තුළ `INITIAL_PASSWORD` සකසන්න (hardcode කළ පෙරනිමි අගයක් නොමැත)                                                                                                                            |
-| Dashboard එක වැරදි port එකක විවෘත වීම                        | `PORT=20128` සහ `NEXT_PUBLIC_BASE_URL=http://localhost:20128` සකසන්න                                                                                                                              |
-| logs තැටියට ලියවෙන්නේ නැත                                    | `APP_LOG_TO_FILE=true` සකසා call log ග්රහණය සක්රීය කර ඇති බව තහවුරු කරන්න                                                                                                                         |
-| EACCES: අවසරය ප්රතික්ෂේප විය                                 | `~/.omniroute` අභිබවා යාමට `DATA_DIR=/path/to/writable/dir` සකසන්න                                                                                                                                |
-| Routing strategy එක සුරැකෙන්නේ නැත                           | නවතම v3.x නිකුතුවට යාවත්කාලීන කරන්න (සැකසුම් ස්ථායීව තබාගැනීම සඳහා වූ Zod schema නිවැරදි කිරීම පෙර අනුවාදවල නිකුත් කර ඇත)                                                                         |
-| පිවිසුමේදී බිඳවැටීම / හිස් පිටුව                             | Node.js අනුවාදය පරීක්ෂා කරන්න — පහත [Node.js ගැළපුම](#nodejs-compatibility) බලන්න                                                                                                                 |
-| `dlopen` / `slice is not valid mach-o file` (macOS)          | `cd $(npm root -g)/omniroute/app && npm rebuild better-sqlite3 && omniroute` ක්රියාත්මක කරන්න — පහත [macOS දේශීය module එක නැවත build කිරීම](#macos-native-module-rebuild) බලන්න                  |
-| Proxy "fetch failed"                                         | proxy වින්යාසය නිවැරදි මට්ටමේ සකසා ඇති බව තහවුරු කරන්න — පහත [Proxy ගැටලු](#proxy-issues) බලන්න                                                                                                   |
-| Docker `curl: (56) Recv failure: Connection reset by peer`   | ඔබගේ Docker port bind එක IPv6 වෙත යොමු විය හැක. IPv4 බලහත්කාරයෙන් භාවිත කිරීමට `-p 127.0.0.1:20128:20128` භාවිත කරන්න, නැතහොත් `curl -4` සමඟ පරීක්ෂා කරන්න. පහත [Docker IPv6](#docker-ipv6) බලන්න |
-| Antivirus මඟින් `README.md` quarantine කිරීම                 | ව්යාජ ධනාත්මක හඳුනාගැනීමකි — පහත [Antivirus ව්යාජ ධනාත්මක හඳුනාගැනීම්](#antivirus-false-positives) බලන්න                                                                                          |
-| Kaspersky විසින් Desktop app එක Trojan එකක් ලෙස සලකුණු කිරීම | අත්සන් නොකළ installer එක මත ඇතිවන හැසිරීම්මය ව්යාජ ධනාත්මක හඳුනාගැනීමකි — පහත [Antivirus ව්යාජ ධනාත්මක හඳුනාගැනීම්](#antivirus-false-positives) බලන්න                                             |
+| ගැටලුව                                                            | විසඳුම                                                                                                                                                                              |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| පළමු පිවිසුම ක්රියා නොකිරීම                                       | `.env` තුළ `INITIAL_PASSWORD` සකසන්න (දෘඪ-කේතනය කළ පෙරනිමියක් නොමැත)                                                                                                                |
+| උපකරණ පුවරුව වැරදි පෝර්ට් එකක විවෘත වීම                           | `PORT=20128` සහ `NEXT_PUBLIC_BASE_URL=http://localhost:20128` සකසන්න                                                                                                                |
+| ලොග් තැටියට ලියවෙන්නේ නැත                                         | `APP_LOG_TO_FILE=true` සකසා, ඇමතුම් ලොග් ග්රහණය සක්රිය කර ඇති බව තහවුරු කරන්න                                                                                                       |
+| EACCES: අවසරය ප්රතික්ෂේප විය                                      | `~/.omniroute` අභිබවා යාමට `DATA_DIR=/path/to/writable/dir` සකසන්න                                                                                                                  |
+| මාර්ගගත කිරීමේ උපායමාර්ගය සුරැකෙන්නේ නැත                          | නවතම v3.x නිකුතුවට යාවත්කාලීන කරන්න (සැකසුම් අඛණ්ඩව සුරැකීම සඳහා වූ Zod යෝජනා ක්රම දෝෂ නිවැරදි කිරීම පෙර අනුවාදවල නිකුත් කර ඇත)                                                     |
+| පිවිසුම් බිඳවැටීම / හිස් පිටුව                                    | Node.js අනුවාදය පරීක්ෂා කරන්න — පහත [Node.js ගැළපුම](#nodejs-compatibility) බලන්න                                                                                                   |
+| `dlopen` / `slice is not valid mach-o file` (macOS)               | `cd $(npm root -g)/omniroute/app && npm rebuild better-sqlite3 && omniroute` ධාවනය කරන්න — පහත [macOS ස්වදේශීය මොඩියුලය නැවත ගොඩනැගීම](#macos-native-module-rebuild) බලන්න          |
+| ප්රොක්සි "fetch failed"                                           | ප්රොක්සි වින්යාසය නිවැරදි මට්ටමේ සකසා ඇති බව තහවුරු කරන්න — පහත [ප්රොක්සි ගැටලු](#proxy-issues) බලන්න                                                                               |
+| Docker `curl: (56) Recv failure: Connection reset by peer`        | ඔබේ Docker පෝර්ට් බැඳීම IPv6 මත යෙදෙනවා විය හැක. IPv4 බලගැන්වීමට `-p 127.0.0.1:20128:20128` භාවිත කරන්න, නැතහොත් `curl -4` සමඟ පරීක්ෂා කරන්න. පහත [Docker IPv6](#docker-ipv6) බලන්න |
+| ප්රතිවයිරස් මෘදුකාංගය `README.md` නිරෝධායනය කිරීම                 | ව්යාජ ධනාත්මක හඳුනාගැනීමකි — පහත [ප්රතිවයිරස් ව්යාජ ධනාත්මක හඳුනාගැනීම්](#antivirus-false-positives) බලන්න                                                                          |
+| Kaspersky විසින් Desktop යෙදුම ට්රෝජන් වැඩසටහනක් ලෙස සලකුණු කිරීම | අත්සන් නොකළ ස්ථාපකය පිළිබඳ හැසිරීම්මය ව්යාජ ධනාත්මක හඳුනාගැනීමකි — පහත [ප්රතිවයිරස් ව්යාජ ධනාත්මක හඳුනාගැනීම්](#antivirus-false-positives) බලන්න                                    |
 
 ---
 
-## ප්රතිවෛරසයේ සාවද්ය ධනාත්මක හඳුනාගැනීම්
+## Antivirus False Positives
 
 <a name="antivirus-false-positives"></a>
 
-### Avast/AVG විසින් `README.md`, `MD:HttpRequest-inf[Susp]` ලෙස නිරෝධායනය කිරීම
+### Avast/AVG නිරෝධායන `README.md` සමග `MD:HttpRequest-inf[Susp]`
 
-**මෙය සාවද්ය ධනාත්මක හඳුනාගැනීමකි. කිසිවක් ආසාදනය වී නොමැති අතර කිසිදු ක්රියාමාර්ගයක් අවශ්ය නොවේ.**
+**මෙය වැරදි ධනාත්මක කරුණකි. කිසිවක් ආසාදනය වී නැත, කිසිදු ක්රියාමාර්ගයක් අවශ්ය නොවේ.**
 
-HTTP ඉල්ලීම් ලෙස පෙනෙන සබැඳි විශාල සංඛ්යාවක් අඩංගු සරල පෙළ/Markdown ගොනු සලකුණු කරන හියුරිස්ටික් ක්රමයක් Avast සහ AVG විසින් ක්රියාත්මක කරයි. OmniRoute හි `README.md`, npm පැකේජය තුළ ඇතුළත් කර බෙදාහරින බැවින් (එය `package.json` → `files` හි ලැයිස්තුගත කර ඇත), ගෝලීය ස්ථාපනයකදී එය `node_modules/omniroute/README.md` වෙත පැමිණේ — තවද එහි `http://localhost:20128/...` උදාහරණ ~15ක් (MCP HTTP/SSE අන්ත ලක්ෂ්ය, A2A `.well-known` URL සහ `curl` කොටස්) අඩංගු වේ. හියුරිස්ටික් ක්රමය සක්රිය කිරීමට එම සබැඳි ඝනත්වය ප්රමාණවත් වේ.
+Avast and AVG run a heuristic that flags plain-text/Markdown files containing many HTTP-request-looking links. OmniRoute's `README.md` ships inside the npm package (it is listed in `package.json` → `files`), so it lands at `node_modules/omniroute/README.md` on a global install — and it contains ~15 `http://localhost:20128/...` examples (the MCP HTTP/SSE endpoints, the A2A `.well-known` URL, and `curl` snippets). That link density is enough to trip the heuristic.
 
-මෙය මෑතකදී පමණක් ආරම්භ වූයේ නම්: ගොනුවේ ස්වභාවය වෙනස් වී නැත. README හි අන්ත ලක්ෂ්ය වගුව පුළුල් වූ අතර (MCP HTTP + SSE + A2A එක් කරන ලදී) තවත් `curl` උදාහරණ ද එක් වූ බැවින්, එය සීමාව ඉක්මවා ගියේය.
+මෙය මෑතකදී ආරම්භ වූවා නම්: ගොනුව යම් ආකාරයකට වෙනස් නොවීය. README එහි අවසන් ලක්ෂ්‍ය වගුව වර්ධනය විය (MCP HTTP + SSE + A2A එකතු කරන ලදී) සහ තවත් `curl` උදාහරණ, එය එළිපත්ත ඉක්මවා ගියේය.
 
-මෙම ගොනුව ක්රියාත්මක කළ හැකි අන්තර්ගතයක් කිසිසේත් නොමැති අක්රිය ප්රලේඛනයකි. ඔබට එය නිරෝධායනයෙන් ආරක්ෂිතව ප්රතිසාධනය කළ හැක.
+ගොනුව ශුන්‍ය ක්‍රියාත්මක කළ හැකි අන්තර්ගතයක් සහිත නිෂ්ක්‍රීය ලියකියවිලි වේ. නිරෝධායනයෙන් ඔබට එය ආරක්ෂිතව නැවත ලබා ගත හැකිය.
 
-**කළ යුතු දේ:**
+**කුමක් කරන්න ද:**
 
-1. **දැනුම්දීම් නවත්වන්න** — ඔබේ ප්රතිවෛරසය තුළ ස්ථාපන නාමාවලිය බැහැර කරන්න (Avast: Settings → Exceptions), ඔබේ ගෝලීය `node_modules` මාර්ගය සහ/හෝ OmniRoute දත්ත නාමාවලිය (`~/.omniroute/`) එක් කරන්න.
-2. **සාවද්ය ධනාත්මක හඳුනාගැනීම වාර්තා කරන්න** — <https://www.avast.com/false-positive-file-form.php>, නිරෝධායනය කළ `README.md` අමුණමින්. පාඨ ගොනුවකට සැපයුම්කරුගේ හියුරිස්ටික් ක්රමය අධික ලෙස ප්රතිචාර දැක්වීම මෙහි හේතුව වන බැවින්, සියලු දෙනාට උපකාර වන විසඳුම මෙයයි.
+1. **දැනුම්දීම් නවත්වන්න** — ඔබගේ ප්‍රති-වයිරසයේ ස්ථාපන නාමාවලිය බැහැර කරන්න (Avast: Settings → ව්‍යතිරේක), ඔබගේ ගෝලීය `node_modules` මාර්ගය and/or OmniRoute දත්ත dir (`~/.omniroute/`) එකතු කිරීම.
+2. **වැරදි ධනාත්මක බව වාර්තා කරන්න** — <https://www.avast.com/false-positive-file-form.php>, නිරෝධායන `README.md` අනුයුක්ත කිරීම. පෙළ ගොනුවකට වෙළෙන්දාගේ අධි ප්‍රතික්‍රියා නිසා මෙය සැමට උපකාර වන නිවැරදි කිරීමකි.
 
-**අපගේ පැත්තෙන් මෙය "නිවැරදි" නොකරන්නේ ඇයි:** සියලු උදාහරණ `http://localhost` වන අතර, ස්වයං-අත්සන් කළ සහතිකවලින් ඇති වන අපහසුතා නොමැතිව localhost සඳහා `https` භාවිත කළ නොහැක. එක් සැපයුම්කරුවෙකුගේ හියුරිස්ටික් ක්රමය මඟහැරීමට ප්රලේඛනය විකෘති කිරීම, ස්කෑනරයක දෝෂයක් සතුටු කිරීම සඳහා සෑම පාඨකයෙකුටම අහිතකර වනු ඇත.
+**ඇයි අපි මෙය අපේ පැත්තෙන් "නිවැරදි" නොකරන්නේ:** උදාහරණ සියල්ල `http://localhost` වන අතර, ස්වයං-අත්සන් සහිත-සහතික ඝර්ෂණයකින් තොරව localhost `https` විය නොහැක. එක් වෙළෙන්දෙකුගේ හූරිස්ටික් මගහැරීම සඳහා ලේඛන මැන්ග් කිරීම ස්කෑනර් දෝෂයක් තෘප්තිමත් කිරීමට සෑම පාඨකයෙකුටම හානියක් වනු ඇත.
 
-### Kaspersky විසින් Desktop යෙදුම `PDM:Trojan.Win32.Generic` ලෙස සලකුණු කිරීම
+### Kaspersky ඩෙස්ක්ටොප් යෙදුම `PDM:Trojan.Win32.Generic` ලෙස සලකුණු කරයි
 
-**මෙය හැසිරීම්මය හියුරිස්ටික් ක්රමයකින් ඇති වූ සාවද්ය ධනාත්මක හඳුනාගැනීමකි. කිසිවක් ආසාදනය වී නොමැත.** Kaspersky හි `PDM:` උපසර්ගයෙන් අදහස් වන්නේ, තීරණය පැමිණෙන්නේ එහි Proactive Defense Module (System Watcher) වෙතින් බවයි. එය ස්ථාපකය දැනට හඳුනාගත් අනිෂ්ට මෘදුකාංග සමඟ ගැළපීම වෙනුවට, ස්ථාපකය _කරන දේ_ විනිශ්චය කරයි. එය සක්රිය වූ විට Kaspersky විසින් සම්පූර්ණ ස්ථාපනයම "ආපසු හරවයි" — දැනටමත් ලියා තිබූ ගොනු මකා දමයි — එම නිසා යෙදුම අවසානයේ බිඳුණු හෝ අස්ථානගත තත්ත්වයට පත්වේ.
+**මෙය හැසිරීම් හියුරිස්ටික් වෙතින් වැරදි ධනාත්මක වේ. කිසිවක් ආසාදනය වී නැත.** Kaspersky's `PDM:` උපසර්ගය යන්නෙන් අදහස් වන්නේ තීන්දුව පැමිණෙන්නේ එහි Proactive Defense Module (System Watcher) වෙතින් වන අතර, එය දන්නා අනිෂ්ට මෘදුකාංග සමඟ ගැලපීමට වඩා ස්ථාපකය _ කරන දේ විනිශ්චය කරයි. එය දැල්වෙන විට, Kaspersky විසින් සම්පූර්ණ ස්ථාපන — "ආපසු පෙරළයි" එය දැනටමත් — ලෙස ලියා තිබූ ගොනු මකා දැමීම නිසා යෙදුම කැඩී හෝ අතුරුදහන් වේ.
 
-එය සලකුණු කරන ගොනු, Desktop යෙදුම සමඟ ඇසුරුම් කර ඇති ප්රකාශිත විවෘත මූලාශ්ර පරායත්තතාවල සම්මත කොටස් වේ. උදාහරණ ලෙස:
+එය සලකුණු කරන ලිපිගොනු ඩෙස්ක්ටොප් යෙදුම සමඟ එකතු කර ඇති ප්‍රකාශිත, විවෘත මූලාශ්‍ර පරායත්ත කොටස්වල කොටස් වේ, උදාහරණයක් ලෙස:
 
-- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` සහ
-  `workerProcessEntry.js` — යෙදුම තුළ සැපයුම්කරු වෙත පිවිසීම සහ බ්රවුසරය මත පදනම් වූ කතාබස් සඳහා භාවිත කරන බ්රවුසර ස්වයංක්රීයකරණ පුස්තකාලය වන [Playwright](https://playwright.dev).
-- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node`
-  — වෙබ්-කුකී සැපයුම්කරුවන් මත බ්රවුසර ඇඟිලි සලකුණු කළ HTTP සඳහා භාවිත කරන, නිශ්චිත අනුවාදයකට ස්ථිර කළ `wreq-js` ස්වදේශීය බන්ධනය (`<arch>` යනු `x64` හෝ `arm64` වේ).
+- `resources/app/.build/next/node_modules/playwright-<hash>/lib/…/agentParser.js` සහ `workerProcessEntry.js` — [Playwright](https://playwright.dev), යෙදුම-තුළ සපයන්නා ඇතුළුවීම සහ බ්‍රවුසරයේ පිටුබලය සහිත කතාබස් සඳහා භාවිතා කරන බ්‍රවුසර-ස්වයංක්‍රීය පුස්තකාලය.
+- `resources/app/.build/next/node_modules/@wreq-js/binding-win32-<arch>-msvc-<hash>/wreq-js.win32-<arch>-msvc.node` — වෙබ් කුකී සපයන්නන් (`<arch>` යනු `x64` හෝ `arm64`) බ්‍රවුසරයේ ඇඟිලි සලකුණු HTTP සඳහා භාවිතා කරන පින් කළ `wreq-js` ස්වදේශීය බන්ධනයයි.
 
-**එය සක්රිය වන්නේ ඇයි:** Windows ස්ථාපකය **තවමත් කේත-අත්සන් කර නොමැත**, එබැවින් අත්සන් නොකළ NSIS ස්ථාපකයකට කිසිදු කීර්තියක් නොමැති අතර හැසිරීම්මය හියුරිස්ටික් ක්රම උපරිම ආක්රමණශීලීත්වයෙන් ක්රියාත්මක වේ. ඇසුරුම් කළ ස්වදේශීය DLL එකක් සහ `%LOCALAPPDATA%\Programs\OmniRoute` යටතේ ලියන ලද `.js` ගොනු සිය ගණනක් (Next.js ස්වාධීන ගොඩනැගීමෙන් ලැබෙන hash-උපසර්ග සහිත පැකේජ නාමාවලි ඇතුළුව) සමඟ එකතු වූ විට, එය හියුරිස්ටික් ක්රමය සක්රිය කිරීමට ප්රමාණවත් වේ. කේත අත්සන් කිරීම සැලසුම් කර ඇත; එය ක්රියාත්මක වන තෙක් නව නිකුතු සමඟ මෙය නැවත සිදුවිය හැක.
+**එය ගිනි ගන්නේ ඇයි:** Windows ස්ථාපකය වේ** තවමත් කේතය අත්සන් කර නැත** , එබැවින් අත්සන් නොකළ NSIS ස්ථාපකයකට ශුන්‍ය කීර්තියක් ඇති අතර හැසිරීම් හියුරිස්ටික්ස් උපරිම ආක්‍රමණශීලීව ක්‍රියාත්මක වේ. බණ්ඩල් කරන ලද ස්වදේශීය DLL සහ `%LOCALAPPDATA%\Programs\OmniRoute` යටතේ ලියා ඇති `.js` ගොනු සිය ගණනක් සමඟ ඒකාබද්ධව ( Next.js ස්වාධීන ගොඩනැගීමෙන් හැෂ්-උච්චාරණය කළ පැකේජ නාමාවලි ඇතුළුව), එය හූරිස්ටික් ට්‍රිප් කිරීමට ප්‍රමාණවත් වේ. කේතය අත්සන් කිරීම සැලසුම් කර ඇත; එය ගොඩබසින තුරු, නව නිකුතු මෙය නැවත නැවතත් කළ හැක.
 
-**කළ යුතු දේ:**
+**කුමක් කරන්න ද:**
 
-1. **පළමුව ඔබේ බාගැනීම සත්යාපනය කරන්න** (ගොනුව අනිසි ලෙස වෙනස් කර නොමැති බව මෙයින් තහවුරු වේ). සෑම නිකුතුවක්ම `latest.yml` පළ කරන අතර, එහි `sha512` ක්ෂේත්රය (base64) `OmniRoute.Setup.<version>.exe` ස්ථාපකය ආවරණය කරයි. PowerShell තුළ, ස්ථාපකය අඩංගු ෆෝල්ඩරයේ සිට:
+1. **ඔබගේ බාගත කිරීම පළමුව තහවුරු කරන්න** (විකෘති ගොනුවක් පාලනය කරයි). සෑම නිකුතුවක්ම `latest.yml` ප්‍රකාශනය කරයි, එහි `sha512` ක්ෂේත්‍රය (base64) `OmniRoute.Setup.<version>.exe` ස්ථාපකය ආවරණය කරයි. PowerShell හි, ස්ථාපකය අඩංගු ෆෝල්ඩරයෙන්:
    ```powershell
    $b = [System.Security.Cryptography.SHA512]::Create().ComputeHash(
      [System.IO.File]::ReadAllBytes("$PWD\OmniRoute.Setup.<version>.exe"))
    [Convert]::ToBase64String($b)
    ```
-   ප්රතිදානය `latest.yml` → `sha512` සමඟ ගැළපිය යුතුය. එය නොගැළපේ නම්, ගොනුව මකා [GitHub නිකුතු පිටුවෙන්](https://github.com/diegosouzapw/OmniRoute/releases) පමණක් නැවත බාගන්න.
-2. **ප්රතිසාධනය කර බැහැර කරන්න** — ආපසු හරවන ලද අයිතම නිරෝධායනයෙන් ප්රතිසාධනය කර `%LOCALAPPDATA%\Programs\OmniRoute` සඳහා බැහැර කිරීමක් එක් කරන්න (Kaspersky → Settings → Threats and Exclusions), ඉන්පසු නැවත ස්ථාපනය කරන්න.
-3. **සාවද්ය ධනාත්මක හඳුනාගැනීම වාර්තා කරන්න** — <https://opentip.kaspersky.com/>. පරිශීලකයන් විසින් ඉදිරිපත් කරන FP වාර්තා, අවසර ලැයිස්තුවට එක් කිරීම සැබවින්ම වේගවත් කරයි.
+   ප්‍රතිදානය `latest.yml` → `sha512` ට අනුරූප විය යුතුය. එය එසේ නොවේ නම්, ගොනුව මකා දමා [GitHub නිකුතු පිටුවෙන්](https://github.com/cheaper-inference/OmniRoute/releases) පමණක් නැවත බාගන්න.
+2. **+ හැර ප්‍රතිසාධනය කරන්න** — නිරෝධායනයෙන් පෙරළන ලද අයිතම ප්‍රතිසාධනය කර `%LOCALAPPDATA%\Programs\OmniRoute` සඳහා බැහැර කිරීමක් එක් කරන්න (Kaspersky → සැකසීම් → තර්ජන සහ බැහැර කිරීම්), ඉන්පසු නැවත ස්ථාපනය කරන්න.
+3. **වැරදි ධනාත්මක බව වාර්තා කරන්න** — <https://opentip.kaspersky.com/> පරිශීලක-ඉදිරිපත් කළ FP වාර්තා සත්‍ය වශයෙන්ම අවසර ලැයිස්තුගත කිරීම වේගවත් කරයි.
 
 ---
 
-## Node.js අනුකූලතාව
+## Node.js ගැළපුම
 
 <a name="nodejs-compatibility"></a>
 
-### පිවිසුම් පිටුව බිඳ වැටීම හෝ "Module self-registration" දෝෂයක් පෙන්වීම
+### පිවිසුම් පිටුව බිඳ වැටීම හෝ "මොඩියුල ස්වයං-ලියාපදිංචිය" දෝෂය පෙන්වයි
 
-**හේතුව:** ඔබ OmniRoute විසින් අනුමත කළ ආරක්ෂිත ධාවන පරිසරයේ අවම සීමාවෙන් පිටත Node.js අනුවාදයක් ධාවනය කරමින් සිටී. වඩාත් පොදු අවස්ථාව වන්නේ OmniRoute සඳහා අවශ්ය ආරක්ෂිත පැච් අවම සීමාවට වඩා පහළ පැරණි Node 22 හෝ 24 පැච් මට්ටමක් ධාවනය කිරීමයි.
+**හේතුව:** ඔබ OmniRoute හි අනුමත ආරක්ෂිත ධාවන කාල තට්ටුවෙන් පිටත Node.js අනුවාදයක් ධාවනය කරයි. වඩාත් සුලභ අවස්ථාව වන්නේ පැච් කරන ලද ආරක්ෂිත තට්ටුව OmniRoute ට වඩා පහළින් වැටෙන පැරණි නෝඩ් 22 හෝ 24 පැච් මට්ටමක් ධාවනය කිරීමයි.
 
 **රෝග ලක්ෂණ:**
 
 - පිවිසුම් පිටුව හිස් තිරයක් හෝ සේවාදායක දෝෂයක් පෙන්වයි
-- කොන්සෝලයෙහි `Error: Module did not self-register` හෝ ඒ හා සමාන ස්වදේශීය බැඳීම් දෝෂ පෙන්වයි
-- ධාවන පරිසරය සහාය දක්වන ආරක්ෂිත ප්රතිපත්තියෙන් පිටත නම්, පිවිසුම් පිටුව ඔබගේ Node අනුවාදය සහිත **තැඹිලි පැහැති අනතුරු ඇඟවීමේ බැනරයක්** පෙන්වයි
+- කොන්සෝලය `Error: Module did not self-register` හෝ සමාන දේශීය බන්ධන දෝෂ පෙන්වයි
+- පිවිසුම් පිටුව පෙන්වයි** තැඹිලි අනතුරු ඇඟවීමේ බැනරය** ධාවන කාලය සහය දක්වන ආරක්‍ෂිත ප්‍රතිපත්තියෙන් පිටත නම් ඔබගේ Node අනුවාදය සමඟ
 
-**විසඳුම:**
+**නිවැරදි කරන්න:**
 
 1. සහාය දක්වන Node.js LTS නිකුතුවක් ස්ථාපනය කරන්න (නිර්දේශිත: Node.js 24.x):
    ```bash
    nvm install 24
    nvm use 24
    ```
-2. ඔබගේ අනුවාදය තහවුරු කරන්න: 24.x LTS පෙළෙහි `node --version` මඟින් `v24.0.0` හෝ ඊට නව අනුවාදයක් පෙන්විය යුතුය
-3. OmniRoute නැවත ස්ථාපනය කරන්න: `npm install -g omniroute`
+2. ඔබගේ අනුවාදය සත්‍යාපනය කරන්න: `node --version` 24.x LTS රේඛාවේ `v24.0.0` හෝ නව ඒවා පෙන්විය යුතුය
+3. OmniRoute නැවත ස්ථාපනය කරන්න : `npm install -g omniroute`
 4. නැවත ආරම්භ කරන්න: `omniroute`
 
-> **සහාය දක්වන ආරක්ෂිත අනුවාද:** `>=22.22.2 <23` හෝ `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) සහ Node.js 26 සඳහා පූර්ණ සහාය ඇත.
+> **සහාය දක්වන ආරක්ෂිත අනුවාද:** `>=22.22.2 <23` හෝ `>=24.0.0 <27`. Node.js 24.x LTS (Krypton) සහ Node.js 26 සම්පූර්ණයෙන්ම සහය දක්වයි.
 
-### npm v11+: `better-sqlite3` ස්ථාපනය වී නැත (මොඩියුලය සොයාගත නොහැක)
+### npm v11 +: `better-sqlite3` ස්ථාපනය කර නැත (මොඩියුලය සොයා ගත නොහැක)
 
 <a name="npm-v11-better-sqlite3-not-installed-cannot-find-module"></a>
 
-**හේතුව:** npm v11 (Node.js 24+ සමඟ සපයනු ලැබේ) පෙරනිමියෙන් විකල්ප
-පරායත්තතා සඳහා ස්ථාපන ස්ක්රිප්ට් අවහිර කරයි. `better-sqlite3` යන්න `optionalDependencies`
-තුළ ලැයිස්තුගත කර ඇති අතර ස්වදේශීය සම්පාදනය (`node-gyp rebuild`) අවශ්ය බැවින්, npm කිසිදු දැනුම්දීමකින් තොරව එය මඟ හරියි.
+ස්ථාපනය මඟින් විකල්ප පරායත්තතා ඉවත් කර ඇත්නම් විකල්ප පැකේජය අතුරුදහන් විය හැක. සහය දක්වන වේදිකාව සහ ගෘහ නිර්මාණ ශිල්පය සඳහා භාවිතා කළ හැකි පූර්ව ගොඩනැගීමක් `better-sqlite3` පැකේජය තුළ පැමිණේ.
 
-**රෝග ලක්ෂණ:**
+```bash
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
+```
 
-- ආරම්භයේදී `Cannot find module 'better-sqlite3'` සමඟ සේවාදායකය බිඳ වැටෙයි
-- `ls node_modules/better-sqlite3` මඟින් "No such file or directory" පෙන්වයි
-- `npm ls better-sqlite3` මඟින් `(empty)` පෙන්වයි
+අපේක්ෂිත පැකේජය ස්ථාපනය කර ඇති අතර එහි දේශීය විමසුම අසාර්ථක වුවහොත්, සේවාදායකය නවතා `omniroute runtime repair` ධාවනය කරන්න. මෙය ස්ථාපිත SQLite පැකේජය තුළ සමාලෝචනය කරන ලද මූලාශ්‍ර ගොඩනැගීම ධාවනය කරන අතර එහි ප්‍රතිඵලය වන බන්ධනය පරීක්ෂා කරයි. මූලාශ්‍ර ගොඩනැගීමකට එම පැකේජයට ලිවීමේ ප්‍රවේශය, C ++ මෙවලම් දාමයක් සහ Node.js ශීර්ෂයන් අවශ්‍ය වේ. Termux හි, අලුත්වැඩියා කිරීමට ඉල්ලීමට පෙර දේශීය ගොඩනැගීමේ මෙවලම් (`pkg install python clang make`) ස්ථාපනය කරන්න.
 
-**විසඳුම:**
+OmniRoute හට පවතින අනෙකුත් SQLite ධාවක වෙත ආපසු යා හැක. පසුබැසීමේ අනුපිළිවෙල සඳහා [SQLite ධාවන කාල විභේදනය](../ops/SQLITE_RUNTIME.md) බලන්න.
 
-1. ස්ථාපන ස්ක්රිප්ට් අනුමත කර නැවත ස්ථාපනය කරන්න:
-   ```bash
-   npm approve-scripts better-sqlite3
-   npm install
-   ```
-2. නැතහොත් පෙර ගොඩනැඟූ පැකේජය අතින් ස්ථාපනය කරන්න:
-   ```bash
-   npm pack better-sqlite3@13.0.1
-   tar -xzf better-sqlite3-*.tgz -C node_modules
-   mv node_modules/package node_modules/better-sqlite3
-   rm better-sqlite3-*.tgz
-   ```
-3. එය ක්රියා කරන බව තහවුරු කරන්න: `node -e "require('better-sqlite3')(':memory:').close(); console.log('OK')"`
-
-### macOS: `dlopen` / "slice is not valid mach-o file"
+### macOS: `dlopen` / "slice වලංගු නොවන mach-o ගොනුව"
 
 <a name="macos-native-module-rebuild"></a>
 
-**හේතුව:** ගෝලීය `npm install -g omniroute` ක්රියාත්මක කිරීමෙන් පසු, පැකේජය තුළ ඇති `better-sqlite3` ස්වදේශීය ද්විමය ගොනුව දේශීයව ධාවනය වන ගෘහනිර්මාණය හෝ Node.js ABI එකට වඩා වෙනස් එකක් සඳහා සම්පාදනය වී තිබිය හැක. පෙර ගොඩනැඟූ ද්විමය ගොනුව ඔබගේ පරිසරයට නොගැළපෙන විට මෙය macOS මත (Apple Silicon සහ Intel යන දෙකෙහිම) බහුලව සිදු වේ.
-
-**රෝග ලක්ෂණ:**
-
-- ආරම්භයේදීම `dlopen` දෝෂයක් සමඟ සේවාදායකය අසාර්ථක වේ
-- දෝෂයෙහි `slice is not valid mach-o file` අඩංගු වේ
-- සම්පූර්ණ උදාහරණය:
-
-```
-dlopen(/Users/<user>/.nvm/versions/node/v24.14.1/lib/node_modules/omniroute/app/node_modules/better-sqlite3/build/Release/better_sqlite3.node, 0x0001): tried: '...' (slice is not valid mach-o file)
-```
-
-**විසඳුම — ඔබගේ දේශීය පරිසරය සඳහා නැවත ගොඩනඟන්න (Node.js අනුවාදය පහළ දැමීම අවශ්ය නොවේ):**
+වෙනස් CPU ගෘහ නිර්මාණ ශිල්පයකින් බැඳීමක් `slice is not valid mach-o file` සමඟ අසාර්ථක විය හැක. ස්ථාපනය සහ සේවය සඳහා එකම Node.js ගෘහ නිර්මාණ ශිල්පය භාවිතා කරන්න. Apple Silicon මත, නැවත ස්ථාපනය කිරීමට පෙර `process.arch` පරීක්ෂා කරන්න.
 
 ```bash
-cd $(npm root -g)/omniroute/app
-npm rebuild better-sqlite3
-omniroute
+node -p "process.arch"
+npm install -g --ignore-scripts --include=optional omniroute
+omniroute runtime check
 ```
 
-> **සටහන:** මෙය ඔබගේ දේශීය Node.js අනුවාදයට සහ CPU ගෘහනිර්මාණයට එරෙහිව ස්වදේශීය බැඳීම නැවත සම්පාදනය කරමින් ද්විමය නොගැළපීම විසඳයි. නිල වශයෙන් සහාය දක්වන ධාවන පරිසර පරාසය **`>=22.22.2 <23` හෝ `>=24.0.0 <27`** වේ (`src/shared/utils/nodeRuntimeSupport.ts` තුළ `SUPPORTED_NODE_RANGE`, `package.json` හි `engines` ක්ෂේත්රය සමඟ පෙළගස්වා ඇත). Node.js 24.x LTS (Krypton) සහ Node.js 26 සඳහා `better-sqlite3` v12.x සමඟ පූර්ණ සහාය ඇත.
+අපේක්ෂිත SQLite පැකේජය තිබේ නම් සහ බන්ධනය තවමත් එහි විමසුම අසාර්ථක වන්නේ නම්, Xcode Command Line මෙවලම් ස්ථාපනය කර `omniroute runtime repair` ධාවනය කරන්න.
 
 ---
 
@@ -267,29 +283,29 @@ omniroute
 
 <a name="proxy-issues"></a>
 
-### සපයන්නා සත්යාපනයේදී "fetch failed" පෙන්වයි
+### සපයන්නාගේ වලංගුකරණයේදී "fetch failed" පෙන්වයි
 
-**හේතුව:** API යතුරු සත්යාපන අන්ත ලක්ෂ්යය (`POST /api/providers/validate`) මීට පෙර ප්රොක්සි වින්යාසය මඟහරිමින් තිබූ බැවින්, ප්රොක්සි මාර්ගගත කිරීම අවශ්ය පරිසරවල අසාර්ථක වීම් ඇති විය.
+**හේතුව:** API යතුර වලංගු කිරීමේ අන්ත ලක්ෂ්යය (`POST /api/providers/validate`) මීට පෙර ප්රොක්සි වින්යාසය මඟහරිමින් තිබූ අතර, ප්රොක්සි හරහා යොමු කිරීම අවශ්ය වන පරිසරවල එය අසාර්ථක වීමට හේතු විය.
 
-**විසඳුම (v3.5.5+):** මෙය දැන් නිරාකරණය කර ඇත. සපයන්නා සත්යාපනය `runWithProxyContext` හරහා මාර්ගගත වන අතර, සපයන්නා-මට්ටමේ සහ ගෝලීය ප්රොක්සි සැකසුම් ස්වයංක්රීයව පිළිපදියි.
+**විසඳුම (v3.5.5+):** මෙය දැන් නිවැරදි කර ඇත. සපයන්නාගේ වලංගුකරණය දැන් `runWithProxyContext` හරහා යොමු වන අතර, සපයන්නා-මට්ටමේ සහ ගෝලීය ප්රොක්සි සැකසුම් ස්වයංක්රීයව අනුගමනය කරයි.
 
 ### ටෝකන සෞඛ්ය පරීක්ෂාව "fetch failed" සමඟ අසාර්ථක වේ
 
-**හේතුව:** පසුබිම් OAuth ටෝකන නැවුම් කිරීමේදී එක් එක් සම්බන්ධතාව සඳහා ප්රොක්සි වින්යාසය නිරාකරණය කර නොතිබුණි.
+**හේතුව:** පසුබිම් OAuth ටෝකන නැවුම් කිරීම සෑම සම්බන්ධතාවක් සඳහාම ප්රොක්සි වින්යාසය නිරාකරණය කරමින් නොතිබුණි.
 
-**විසඳුම (v3.5.5+):** ටෝකන සෞඛ්ය පරීක්ෂණ උපලේඛකය දැන් නැවුම් කිරීමට උත්සාහ කිරීමට පෙර එක් එක් සම්බන්ධතාව සඳහා ප්රොක්සි වින්යාසය නිරාකරණය කරයි. v3.5.5+ වෙත යාවත්කාලීන කරන්න.
+**විසඳුම (v3.5.5+):** ටෝකන සෞඛ්ය පරීක්ෂා උපලේඛකය දැන් නැවුම් කිරීමට උත්සාහ කිරීමට පෙර සෑම සම්බන්ධතාවක් සඳහාම ප්රොක්සි වින්යාසය නිරාකරණය කරයි. v3.5.5+ වෙත යාවත්කාලීන කරන්න.
 
 ### SOCKS5 ප්රොක්සිය "invalid onRequestStart method" ලබා දෙයි
 
 **හේතුව:** Node.js 22 මත, undici@8 ඩිස්පැචරය Node හි අන්තර්ගත `fetch()` ක්රියාත්මක කිරීම සමඟ නොගැළපේ.
 
-**විසඳුම (v3.5.5+):** ප්රොක්සි ඩිස්පැචරයක් සක්රියව ඇති විට OmniRoute දැන් undici හිම `fetch()` ශ්රිතය භාවිත කරමින් ස්ථාවර හැසිරීමක් සහතික කරයි. v3.5.5+ වෙත යාවත්කාලීන කරන්න.
+**විසඳුම (v3.5.5+):** ප්රොක්සි ඩිස්පැචරයක් සක්රියව පවතින විට OmniRoute දැන් undici හිම `fetch()` ශ්රිතය භාවිත කරමින් ස්ථාවර හැසිරීමක් සහතික කරයි. v3.5.5+ වෙත යාවත්කාලීන කරන්න.
 
-### WSL යටතේ MITM ප්රොක්සිය: Windows සත්කාරකයේ ඩෙස්ක්ටොප් යෙදුම් හසු කර නොගනී
+### WSL යටතේ MITM ප්රොක්සිය: Windows ධාරකයේ ඩෙස්ක්ටොප් යෙදුම් ග්රහණය නොවේ
 
-**හේතුව:** MITM ප්රොක්සිය සහ එහි CA සහතිකය OmniRoute ක්රියාත්මක වන පරිසරය තුළ ස්ථාපනය වේ. WSL යටතේ එම පරිසරය Linux ආගන්තුක පද්ධතිය වන අතර, AI ඩෙස්ක්ටොප් යෙදුම් (Kiro, Trae, Copilot, Zed, …) Windows සත්කාරකය මත ක්රියාත්මක වේ. සත්කාරක යෙදුම් ආගන්තුක පද්ධතියේ සහතික ගබඩාව විශ්වාස නොකරන අතර ආගන්තුක පද්ධතියේ පද්ධති ප්රොක්සිය හරහා මාර්ගගත නොවන බැවින්, එහිදී ඩෙස්ක්ටොප් හසුකර ගැනීම ක්රියාත්මක නොවේ.
+**හේතුව:** MITM ප්රොක්සිය සහ එහි CA සහතිකය OmniRoute ක්රියාත්මක වන පරිසරය තුළ ස්ථාපනය වේ. WSL යටතේ එම පරිසරය Linux අමුත්තා වන අතර, AI ඩෙස්ක්ටොප් යෙදුම් (Kiro, Trae, Copilot, Zed, …) Windows ධාරකයේ ක්රියාත්මක වේ. ධාරක යෙදුම් අමුත්තාගේ සහතික ගබඩාව විශ්වාස නොකරන අතර අමුත්තාගේ පද්ධති ප්රොක්සිය හරහා යොමු නොවන නිසා, ඩෙස්ක්ටොප් ග්රහණය එහි සක්රිය නොවේ.
 
-**නිර්දේශය:** ඔබට හසුකර ගැනීමට අවශ්ය ඩෙස්ක්ටොප් යෙදුම් පවතින OS එකේම OmniRoute ස්වදේශීයව ක්රියාත්මක කරන්න (Windows යෙදුම් සඳහා Windows; macOS/Linux සඳහාද එලෙසම). සත්කාරක යෙදුම් ඉලක්ක කරමින් OmniRoute WSL තුළ තබා ගැනීමට, ජනනය කළ CA සහතිකය Windows සත්කාරකය මත අතින් විශ්වාසනීය කළ යුතු අතර එක් එක් සත්කාරක යෙදුමේ ජාල/ප්රොක්සි සැකසුම් WSL ප්රොක්සි අන්ත ලක්ෂ්යය වෙත යොමු කළ යුතුය — මෙය සහාය නොදක්වන, පහසුවෙන් බිඳ වැටිය හැකි සැකසුමකි.
+**නිර්දේශය:** ඔබට ග්රහණය කිරීමට අවශ්ය ඩෙස්ක්ටොප් යෙදුම් ක්රියාත්මක වන OS එකේම OmniRoute ස්වදේශීයව ක්රියාත්මක කරන්න (Windows යෙදුම් සඳහා Windows; macOS/Linux සඳහාද එලෙසම). ධාරක යෙදුම් ඉලක්ක කරමින් OmniRoute WSL තුළ තබා ගැනීමට නම්, ජනනය කළ CA සහතිකය Windows ධාරකයේ අතින් විශ්වාසදායක කිරීමත්, එක් එක් ධාරක යෙදුමේ ජාල/ප්රොක්සි සැකසුම් WSL ප්රොක්සි අන්ත ලක්ෂ්යය වෙත යොමු කිරීමත් අවශ්ය වේ — මෙය සහය නොදක්වන, පහසුවෙන් බිඳ වැටිය හැකි සැකසුමකි.
 
 ---
 
@@ -302,16 +318,16 @@ omniroute
 **විසඳුම:**
 
 1. උපකරණ පුවරුවේ කෝටා නිරීක්ෂකය පරීක්ෂා කරන්න
-2. අතිරේක විකල්ප ස්තර සහිත සංයෝජනයක් භාවිත කරන්න
-3. අඩු මිල/නොමිලේ ස්තරයකට මාරු වන්න
+2. අසාර්ථක වූ විට භාවිත වන විකල්ප මට්ටම් සහිත සංයෝජනයක් භාවිත කරන්න
+3. අඩු මිල/නොමිලේ මට්ටමකට මාරු වන්න
 
-### ඉල්ලීම් අනුපාත සීමා කිරීම
+### ඉල්ලීම් අනුපාතය සීමා කිරීම
 
 **හේතුව:** දායකත්ව කෝටාව අවසන් වී ඇත.
 
 **විසඳුම:**
 
-- අතිරේක විකල්ප එක් කරන්න: `cc/claude-opus-4-6 → glm/glm-4.7 → if/qwen3.8-max-preview`
+- විකල්පයක් එක් කරන්න: `cc/claude-opus-4-6 → glm/glm-4.7 → if/qwen3.8-max-preview`
 - අඩු වියදම් උපස්ථයක් ලෙස GLM/MiniMax භාවිත කරන්න
 
 ### OAuth ටෝකනය කල් ඉකුත් වී ඇත
@@ -323,78 +339,78 @@ OmniRoute ස්වයංක්රීයව ටෝකන නැවුම් ක�
 
 ### Kiro බහු-ගිණුම්: දෙවන ගිණුම පළමු ගිණුම අවලංගු කරයි
 
-**හේතුව:** Kiro හි පසුඅන්තය එක් OIDC සේවාලාභී ලියාපදිංචියකට එක් සක්රිය සැසියක් පමණක් බලාත්මක කරයි.
-ගිණුම් දෙකක් එකම ලියාපදිංචි සේවාලාභියා බෙදාගන්නා විට (v3.8.0 ට පෙර ආයාත කළ සම්බන්ධතා),
+**හේතුව:** Kiro හි පසුඅන්තය සෑම OIDC සේවාලාභී ලියාපදිංචියකටම එක් සක්රිය සැසියක් පමණක් බලාත්මක කරයි.
+ගිණුම් දෙකක් එකම ලියාපදිංචි සේවාලාභියා බෙදා ගන්නා විට (v3.8.0 ට පෙර ආයාත කළ සම්බන්ධතා),
 එක් ගිණුමක ටෝකනය නැවුම් කිරීමෙන් අනෙක් ගිණුමේ නැවුම් කිරීමේ ටෝකනය අවලංගු වේ.
 
 **විසඳුම (v3.8.0+):** බලපෑමට ලක් වූ සම්බන්ධතා නැවත ආයාත කරන්න.
-v3.8.0 සිට, **ටෝකනය ආයාත කිරීම**,
-**Google/GitHub සමාජීය පිවිසුම**, හෝ **ස්වයංක්රීය ආයාත කිරීම** හරහා සාදන සෑම නව Kiro සම්බන්ධතාවක්ම ස්වයංක්රීයව එයටම
-වෙන් වූ OIDC සේවාලාභියෙකු ලියාපදිංචි කරයි. එබැවින් සම්බන්ධතාව සම්පූර්ණයෙන්ම හුදකලා වන අතර එක්
-ගිණුමක් නැවුම් කිරීම වෙනත් කිසිදු ගිණුමකට බලපෑමක් ඇති නොකරයි.
+v3.8.0 සිට, **ටෝකනය ආයාත කරන්න**,
+**Google/GitHub සමාජ පිවිසුම**, හෝ **ස්වයංක්රීය ආයාතය** හරහා සාදන සෑම නව Kiro සම්බන්ධතාවක්ම ස්වයංක්රීයව තමන්ටම වෙන් වූ
+OIDC සේවාලාභියෙකු ලියාපදිංචි කරයි. එබැවින් සම්බන්ධතාව සම්පූර්ණයෙන්ම හුදකලා වන අතර එක්
+ගිණුමක් නැවුම් කිරීමෙන් වෙනත් කිසිදු ගිණුමකට බලපෑමක් ඇති නොවේ.
 
-v3.8.0 ට _පෙර_ ආයාත කළ සම්බන්ධතාවල එක් එක් සම්බන්ධතාවට වෙන් වූ සේවාලාභී
+v3.8.0 ට _පෙර_ ආයාත කළ සම්බන්ධතාවල එක් එක් සම්බන්ධතාවයට වෙන් වූ සේවාලාභී
 ලියාපදිංචියක් නොමැත. එම සම්බන්ධතා හවුල් සමාජ-සත්යාපන නැවුම් කිරීමේ අන්ත ලක්ෂ්යය දිගටම භාවිත කරයි.
-හුදකලාව ලබා ගැනීමට, උපකරණ පුවරුව → සපයන්නන් වෙතින් පැරණි සම්බන්ධතාව මකා දමා, ආයාත ක්රම
+හුදකලා කිරීම ලබා ගැනීමට, උපකරණ පුවරුව → සපයන්නන් වෙතින් පැරණි සම්බන්ධතාව මකා, ආයාත ක්රම
 තුනෙන් ඕනෑම එකක් හරහා එය නැවත එක් කරන්න.
 
-Kiro ගිණුම් දෙකක් එකිනෙකට යාබදව එක් කිරීම සඳහා සම්පූර්ණ විස්තර සහ පියවරෙන් පියවර උපදෙස් සඳහා,
+සම්පූර්ණ විස්තර සහ Kiro ගිණුම් දෙකක් එකිනෙකට පසෙකින් එක් කිරීම සඳහා පියවරෙන් පියවර උපදෙස් සඳහා,
 [`docs/guides/KIRO_SETUP.md`](./KIRO_SETUP.md) බලන්න.
 
 ---
 
-## ක්ලවුඩ් ගැටලු
+## Cloud ගැටලු
 
-### ක්ලවුඩ් සමමුහුර්තකරණ දෝෂ
+### Cloud සමමුහුර්ත කිරීමේ දෝෂ
 
 1. `BASE_URL` ඔබගේ ක්රියාත්මක වන instance එක වෙත යොමු වන බව තහවුරු කරන්න (උදා., `http://localhost:20128`)
 2. `CLOUD_URL` ඔබගේ cloud endpoint එක වෙත යොමු වන බව තහවුරු කරන්න (උදා., `https://omniroute.dev`)
-3. `NEXT_PUBLIC_*` අගයන් server-side අගයන් සමඟ ගැළපෙන සේ තබා ගන්න
+3. `NEXT_PUBLIC_*` අගයන් server-side අගයන් සමඟ ගැළපෙන ලෙස තබාගන්න
 
-### ක්ලවුඩ් `stream=false` මඟින් 500 ලැබේ
+### Cloud හි `stream=false` 500 ප්රතිචාරයක් ලබා දෙයි
 
-**රෝග ලක්ෂණය:** non-streaming ඇමතුම් සඳහා cloud endpoint එකෙහි `Unexpected token 'd'...` දිස් වේ.
+**ලක්ෂණය:** streaming නොවන calls සඳහා cloud endpoint එකේ `Unexpected token 'd'...` දර්ශනය වේ.
 
-**හේතුව:** client එක JSON අපේක්ෂා කරන අතර upstream එක SSE payload එකක් ලබා දෙයි.
+**හේතුව:** client එක JSON බලාපොරොත්තු වන අතර upstream එක SSE payload එකක් ආපසු ලබා දෙයි.
 
 **තාවකාලික විසඳුම:** cloud direct calls සඳහා `stream=true` භාවිත කරන්න. Local runtime එකට SSE→JSON fallback එකක් ඇතුළත් වේ.
 
-### ක්ලවුඩ් සම්බන්ධ වී ඇති බව පෙන්වුවත් "වලංගු නොවන API key" යැයි පවසයි
+### Cloud සම්බන්ධ වී ඇති බව පෙන්වන නමුත් "වලංගු නොවන API key එකක්" යැයි පවසයි
 
 1. local dashboard එකෙන් (`/api/keys`) නව key එකක් සාදන්න
-2. cloud sync ක්රියාත්මක කරන්න: Enable Cloud → Sync Now
-3. පැරණි/සමමුහුර්ත නොකළ keys සඳහා cloud එකෙන් තවමත් `401` ලැබිය හැක
+2. cloud sync එක ධාවනය කරන්න: Cloud සබල කරන්න → දැන් සමමුහුර්ත කරන්න
+3. පැරණි/සමමුහුර්ත නොකළ keys සඳහා cloud එකෙන් තවමත් `401` ආපසු ලැබිය හැක
 
 ---
 
 ## Docker ගැටලු
 
-### Docker IPv6 / සම්බන්ධතාව යළි සැකසීම
+### Docker IPv6 / සම්බන්ධතාව යළි පිහිටුවීම
 
 <a name="docker-ipv6"></a>
 
-**රෝග ලක්ෂණ:** `curl http://localhost:20128/v1/models` මඟින් `curl: (56) Recv failure: Connection reset by peer` ලැබේ. Dashboard එක සහ authentication අවශ්ය නොවන endpoints ක්රියා කරයි, නමුත් authenticated endpoints අසාර්ථක වේ — මෙය auth ගැටලුවක් ලෙස පෙනුණත් එසේ නොවේ.
+**ලක්ෂණ:** `curl http://localhost:20128/v1/models` මඟින් `curl: (56) Recv failure: Connection reset by peer` ආපසු ලබා දෙයි. Dashboard එක සහ සත්යාපනය අවශ්ය නොවන endpoints ක්රියා කරන නමුත් සත්යාපිත endpoints අසාර්ථක වේ — මෙය සත්යාපන ගැටලුවක් මෙන් පෙනුණත් එසේ නොවේ.
 
-**හේතුව:** `docker run -p 20128:20128` මඟින් `0.0.0.0` (IPv4) සහ `::` (IPv6) යන දෙකෙහිම publish කරන නමුත් container එක ඇතුළත ඇති process එක සවන් දෙන්නේ IPv4 මත පමණි. `localhost` පළමුව `::1` ලෙස resolve වන hosts මත, සම්බන්ධතාව පිටුපස listener එකක් නොමැති IPv6 published port එක වෙත ළඟා වේ → සම්බන්ධතාව යළි සැකසේ.
+**හේතුව:** `docker run -p 20128:20128` මඟින් `0.0.0.0` (IPv4) සහ `::` (IPv6) යන දෙකෙහිම පළ කරන නමුත් container එක තුළ ඇති process එක සවන් දෙන්නේ IPv4 මත පමණි. `localhost` පළමුව `::1` වෙත resolve වන hosts මත, සම්බන්ධතාවය පිටුපස listener එකක් නොමැති IPv6 published port එකට යොමු වේ → සම්බන්ධතාව යළි පිහිටුවේ.
 
 **විසඳුම:**
 
-1. **ඉක්මන් රෝග විනිශ්චය:** `curl -4 http://localhost:20128/v1/models` ක්රියාත්මක කරන්න. එය `-4` සමඟ ක්රියා කරන නමුත් එය නොමැතිව අසාර්ථක වේ නම්, ඔබට IPv6 bind නොගැළපීමක් ඇත.
-2. **ස්ථිර විසඳුම:** ඔබගේ `docker run` විධානයෙහි `-p 127.0.0.1:20128:20128` භාවිතයෙන් IPv4 වෙත පැහැදිලිව bind කරන්න:
+1. **ඉක්මන් රෝග විනිශ්චය:** `curl -4 http://localhost:20128/v1/models` ධාවනය කරන්න. එය `-4` සමඟ ක්රියා කරන නමුත් එය නොමැතිව අසාර්ථක වන්නේ නම්, ඔබට IPv6 bind නොගැළපීමක් ඇත.
+2. **ස්ථිර විසඳුම:** ඔබගේ `docker run` විධානයේ `-p 127.0.0.1:20128:20128` භාවිතයෙන් IPv4 වෙත පැහැදිලිව bind කරන්න:
    ```bash
    docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
-     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+     -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
    ```
-   මෙය IPv4 bind කිරීම බලගන්වන අතර සියලුම host interfaces මත proxy එක නිරාවරණය වීම ද වළක්වයි.
+   මෙය IPv4 bind කිරීම බලගන්වන අතර සියලුම host interfaces මත proxy එක නිරාවරණය වීමද වළක්වයි.
 
 ---
 
-### CLI මෙවලම ස්ථාපනය කර නොමැති බව පෙන්වයි
+### CLI Tool එක ස්ථාපනය කර නොමැති බව පෙන්වයි
 
 1. runtime fields පරීක්ෂා කරන්න: `curl http://localhost:20128/api/cli-tools/runtime/codex | jq`
-2. portable mode සඳහා: `runner-cli` image target එක භාවිත කරන්න (CLIs අන්තර්ගතයි)
+2. portable mode සඳහා: `runner-cli` image target එක භාවිත කරන්න (CLIs සමඟ ඇතුළත් කර ඇත)
 3. host mount mode සඳහා: `CLI_EXTRA_PATHS` සකසා host bin directory එක read-only ලෙස mount කරන්න
-4. `installed=true` සහ `runnable=false` නම්: binary එක සොයාගෙන ඇති නමුත් healthcheck එක අසාර්ථක වී ඇත
+4. `installed=true` සහ `runnable=false` නම්: binary එක හමු වූ නමුත් healthcheck එක අසාර්ථක වී ඇත
 
 ### ඉක්මන් Runtime වලංගුකරණය
 
@@ -410,102 +426,102 @@ curl -s http://localhost:20128/api/cli-tools/openclaw-settings | jq '{installed,
 
 ### ඉහළ පිරිවැය
 
-1. Dashboard → Usage හි භාවිත සංඛ්යාලේඛන පරීක්ෂා කරන්න
-2. ප්රධාන model එක GLM/MiniMax වෙත මාරු කරන්න
-3. අතිශය වැදගත් නොවන කාර්යයන් සඳහා free tier (Qoder, Kiro) භාවිත කරන්න
-4. සෑම API key එකකටම පිරිවැය අයවැයක් සකසන්න: Dashboard → API Keys → Budget
+1. Dashboard → Usage තුළ භාවිත සංඛ්යාලේඛන පරීක්ෂා කරන්න
+2. primary model එක GLM/MiniMax වෙත මාරු කරන්න
+3. අත්යවශ්ය නොවන කාර්යයන් සඳහා free tier එක (Qoder, Kiro) භාවිත කරන්න
+4. එක් එක් API key එක සඳහා පිරිවැය අයවැය සකසන්න: Dashboard → API Keys → Budget
 
 ---
 
 ## දෝෂහරණය
 
-### Log Files සක්රීය කිරීම
+### Log Files සබල කරන්න
 
-ඔබගේ `.env` ගොනුවෙහි `APP_LOG_TO_FILE=true` සකසන්න. Application logs `logs/` යටතේ ලියනු ලැබේ.
-settings තුළ call log pipeline එක සක්රීය කර ඇති විට request artifacts `${DATA_DIR}/call_logs/` යටතේ ගබඩා කෙරේ.
-pipeline capture සක්රීය කර ඇති විට stream chunk payloads ඉවත් කිරීමට `CALL_LOG_PIPELINE_CAPTURE_STREAM_CHUNKS=false` සකසන්න, නැතහොත් KB වලින් artifact සීමාව වෙනස් කිරීමට `CALL_LOG_PIPELINE_MAX_SIZE_KB` සීරුමාරු කරන්න.
+ඔබගේ `.env` file එකේ `APP_LOG_TO_FILE=true` සකසන්න. Application logs `logs/` යටතේ ලියනු ලැබේ.
+settings තුළ call log pipeline එක සබල කර ඇති විට request artifacts `${DATA_DIR}/call_logs/` යටතේ ගබඩා කෙරේ.
+pipeline capture එක සබල කර ඇති විට stream chunk payloads මඟ හැරීමට `CALL_LOG_PIPELINE_CAPTURE_STREAM_CHUNKS=false` සකසන්න, නැතහොත් KB වලින් artifact සීමාව වෙනස් කිරීමට `CALL_LOG_PIPELINE_MAX_SIZE_KB` සීරුමාරු කරන්න.
 
-### Provider සෞඛ්ය තත්ත්වය පරීක්ෂා කිරීම
+### Provider සෞඛ්යය පරීක්ෂා කරන්න
 
 ```bash
-# සෞඛ්ය තත්ත්ව dashboard එක
+# සෞඛ්ය dashboard එක
 http://localhost:20128/dashboard/health
 
-# API සෞඛ්ය තත්ත්ව පරීක්ෂාව
+# API සෞඛ්ය පරීක්ෂාව
 curl http://localhost:20128/api/monitoring/health
 ```
 
-### Runtime ආචයනය
+### Runtime ගබඩාව
 
 - ප්රධාන තත්ත්වය: `${DATA_DIR}/storage.sqlite` (providers, combos, aliases, keys, settings)
-- භාවිතය: `storage.sqlite` තුළ ඇති SQLite tables (`usage_history`, `call_logs`, `proxy_logs`) + විකල්ප `${DATA_DIR}/call_logs/`
+- භාවිතය: `storage.sqlite` තුළ SQLite tables (`usage_history`, `call_logs`, `proxy_logs`) + විකල්ප `${DATA_DIR}/call_logs/`
 - Application logs: `<repo>/logs/...` (`APP_LOG_TO_FILE=true` වන විට)
-- Call log artifacts: call log pipeline එක සක්රීය කර ඇති විට `${DATA_DIR}/call_logs/YYYY-MM-DD/...`
+- Call log artifacts: call log pipeline එක සබල කර ඇති විට `${DATA_DIR}/call_logs/YYYY-MM-DD/...`
 
-Request Logs පිටුවේ **Clean history** ක්රියාව මඟින් `call_logs`, පැරණි
+Request Logs පිටුවේ **ඉතිහාසය පිරිසිදු කරන්න** ක්රියාව මඟින් `call_logs`, පැරණි
 `request_detail_logs`, සහ local `${DATA_DIR}/call_logs/` artifact directory එක හිස් කරයි.
 
 ---
 
-## පරිපථ බිඳිනයේ ගැටලු
+## Circuit Breaker ගැටලු
 
-### සැපයුම්කරු OPEN තත්ත්වයේ සිරවී ඇත
+### සපයන්නා OPEN තත්ත්වයේ සිරවී ඇත
 
-සැපයුම්කරුවෙකුගේ පරිපථ බිඳිනය OPEN තත්ත්වයේ ඇති විට, සිසිලන කාලය අවසන් වන තෙක් ඉල්ලීම් අවහිර කරනු ලැබේ.
+සපයන්නෙකුගේ circuit breaker එක OPEN තත්ත්වයේ ඇති විට, cooldown කාලය අවසන් වන තෙක් ඉල්ලීම් අවහිර කෙරේ.
 
 **විසඳුම:**
 
-1. **උපකරණ පුවරුව → සැකසුම් → ප්රත්යස්ථතාව** වෙත යන්න
-2. බලපෑමට ලක් වූ සැපයුම්කරුගේ පරිපථ බිඳින කාඩ්පත පරීක්ෂා කරන්න
-3. සියලුම බිඳින ඉවත් කිරීමට **සියල්ල යළි සකසන්න** ක්ලික් කරන්න, නැතහොත් සිසිලන කාලය අවසන් වන තෙක් රැඳී සිටින්න
-4. යළි සැකසීමට පෙර සැපයුම්කරු සැබැවින්ම ලබා ගත හැකි බව තහවුරු කරගන්න
+1. **Dashboard → Settings → Resilience** වෙත යන්න
+2. බලපෑමට ලක් වූ සපයන්නා සඳහා ඇති circuit breaker කාඩ්පත පරීක්ෂා කරන්න
+3. සියලුම breakers ඉවත් කිරීමට **Reset All** ක්ලික් කරන්න, නැතහොත් cooldown කාලය අවසන් වන තෙක් රැඳී සිටින්න
+4. reset කිරීමට පෙර සපයන්නා සැබවින්ම ලබා ගත හැකි බව තහවුරු කරන්න
 
-### සැපයුම්කරු නැවත නැවතත් පරිපථ බිඳිනය සක්රිය කරයි
+### සපයන්නා දිගින් දිගටම circuit breaker එක සක්රිය කරයි
 
-සැපයුම්කරුවෙකු නැවත නැවතත් OPEN තත්ත්වයට ඇතුළු වන්නේ නම්:
+සපයන්නෙකු නැවත නැවතත් OPEN තත්ත්වයට පිවිසෙන්නේ නම්:
 
-1. අසාර්ථකත්ව රටාව බැලීමට **උපකරණ පුවරුව → සෞඛ්ය තත්ත්වය → සැපයුම්කරුගේ සෞඛ්ය තත්ත්වය** පරීක්ෂා කරන්න
-2. **සැකසුම් → ප්රත්යස්ථතාව → සැපයුම්කරුගේ පැතිකඩ** වෙත ගොස් අසාර්ථකත්ව සීමාව වැඩි කරන්න
-3. සැපයුම්කරු API සීමා වෙනස් කර තිබේද හෝ නැවත සත්යාපනය අවශ්යදැයි පරීක්ෂා කරන්න
-4. ප්රමාද දුරමිතික දත්ත සමාලෝචනය කරන්න — ඉහළ ප්රමාදය කාල සීමාව ඉක්මවීම මත පදනම් වූ අසාර්ථකත්වවලට හේතු විය හැක
+1. අසාර්ථක වීමේ රටාව සඳහා **Dashboard → Health → Provider Health** පරීක්ෂා කරන්න
+2. **Settings → Resilience → Provider Profiles** වෙත ගොස් අසාර්ථක වීමේ සීමාව වැඩි කරන්න
+3. සපයන්නා API සීමා වෙනස් කර තිබේද හෝ නැවත සත්යාපනය අවශ්යදැයි පරීක්ෂා කරන්න
+4. ප්රමාද telemetry දත්ත සමාලෝචනය කරන්න — ඉහළ ප්රමාදය timeout මත පදනම් වූ අසාර්ථක වීම්වලට හේතු විය හැක
 
 ---
 
-## ශ්රව්ය පිටපත් කිරීමේ ගැටලු
+## ශ්රව්ය පිටපත්කරණ ගැටලු
 
-### "සහාය නොදක්වන ආකෘතිය" දෝෂය
+### "සහාය නොදක්වන model එකක්" දෝෂය
 
-- ඔබට අක්තපත්ර ඇති සැපයුම්කරුවෙකු පළමු කොටස ලෙස ඇති ආකෘති හැඳුනුම්කාරකයක් භාවිත කරන්න (`openai/whisper-1`, `openrouter/deepgram/nova-3`). `deepgram/nova-3` පමණක් භාවිත කිරීමට ස්වදේශීය Deepgram යතුරක් අවශ්ය වේ.
-- සැපයුම්කරු **උපකරණ පුවරුව → සැපයුම්කරුවන්** තුළ සම්බන්ධ කර ඇති බව තහවුරු කරගන්න
+- ඔබට අක්තපත්ර ඇති සපයන්නෙකු පළමු කොටස ලෙස ඇති model id එකක් භාවිත කරන්න (`openai/whisper-1`, `openrouter/deepgram/nova-3`). සපයන්නා සඳහන් නොකරන `deepgram/nova-3` සඳහා ස්වදේශීය Deepgram යතුරක් අවශ්ය වේ.
+- **Dashboard → Providers** තුළ සපයන්නා සම්බන්ධ වී ඇති බව තහවුරු කරන්න
 
-### පිටපත් කිරීම හිස් ප්රතිඵලයක් ලබා දෙයි හෝ අසාර්ථක වේ
+### පිටපත්කරණය හිස් ප්රතිඵලයක් ලබා දෙයි හෝ අසාර්ථක වේ
 
 - සහාය දක්වන ශ්රව්ය ආකෘති පරීක්ෂා කරන්න: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`
-- ගොනුවේ ප්රමාණය සැපයුම්කරුගේ සීමාවන් තුළ ඇති බව තහවුරු කරගන්න (සාමාන්යයෙන් < 25MB)
-- සැපයුම්කරුගේ කාඩ්පත තුළ API යතුරේ වලංගුභාවය පරීක්ෂා කරන්න
+- ගොනු ප්රමාණය සපයන්නාගේ සීමා තුළ ඇති බව තහවුරු කරන්න (සාමාන්යයෙන් < 25MB)
+- සපයන්නාගේ කාඩ්පත තුළ provider API key එක වලංගුදැයි පරීක්ෂා කරන්න
 
 ---
 
-## පරිවර්තක දෝෂහරණය
+## පරිවර්තකය දෝෂහරණය කිරීම
 
-ආකෘති පරිවර්තන ගැටලු දෝෂහරණය කිරීමට **උපකරණ පුවරුව → පරිවර්තකය** භාවිත කරන්න:
+ආකෘති පරිවර්තන ගැටලු දෝෂහරණය කිරීමට **Dashboard → Translator** භාවිත කරන්න:
 
-| ප්රකාරය                  | භාවිත කළ යුතු අවස්ථාව                                                                           |
-| ------------------------ | ----------------------------------------------------------------------------------------------- |
-| **අත්හදා බැලීම් අවකාශය** | ආදාන/ප්රතිදාන ආකෘති එකිනෙකට යාබදව සසඳන්න — පරිවර්තනය වන ආකාරය බැලීමට අසාර්ථක වන ඉල්ලීමක් අලවන්න |
-| **කතාබස් පරීක්ෂකය**      | සජීවී පණිවිඩ යවා ශීර්ෂ ඇතුළු සම්පූර්ණ ඉල්ලීම්/ප්රතිචාර දත්ත කට්ටලය පරීක්ෂා කරන්න                |
-| **පරීක්ෂණ බංකුව**        | බිඳ වැටී ඇති පරිවර්තන හඳුනා ගැනීමට ආකෘති සංයෝජන හරහා කාණ්ඩ පරීක්ෂණ ධාවනය කරන්න                  |
-| **සජීවී නිරීක්ෂකය**      | අතරින් පතර ඇති වන පරිවර්තන ගැටලු හඳුනා ගැනීමට තත්ය කාලීන ඉල්ලීම් ප්රවාහය නිරීක්ෂණය කරන්න        |
+| ප්රකාරය          | භාවිත කළ යුතු අවස්ථාව                                                                           |
+| ---------------- | ----------------------------------------------------------------------------------------------- |
+| **Playground**   | ආදාන/ප්රතිදාන ආකෘති එකිනෙකට යාබදව සසඳන්න — පරිවර්තනය වන ආකාරය බැලීමට අසාර්ථක වන ඉල්ලීමක් අලවන්න |
+| **Chat Tester**  | සජීවී පණිවිඩ යවා headers ඇතුළුව සම්පූර්ණ ඉල්ලීම්/ප්රතිචාර payload එක පරීක්ෂා කරන්න              |
+| **Test Bench**   | බිඳ වැටී ඇති පරිවර්තන හඳුනා ගැනීමට ආකෘති සංයෝජන හරහා කාණ්ඩ පරීක්ෂණ ධාවනය කරන්න                  |
+| **Live Monitor** | අතරින් පතර ඇති වන පරිවර්තන ගැටලු හඳුනා ගැනීමට තත්ය කාලීන ඉල්ලීම් ප්රවාහය නිරීක්ෂණය කරන්න        |
 
 ### පොදු ආකෘති ගැටලු
 
-- **සිතීමේ ටැග නොපෙන්වීම** — ඉලක්කගත සැපයුම්කරු සිතීමට සහාය දක්වන්නේද සහ සිතීමේ අයවැය සැකසුමද පරීක්ෂා කරන්න
-- **මෙවලම් ඇමතුම් ඉවත් වීම** — ඇතැම් ආකෘති පරිවර්තන සහාය නොදක්වන ක්ෂේත්ර ඉවත් කළ හැක; අත්හදා බැලීම් අවකාශ ප්රකාරය තුළ තහවුරු කරගන්න
-- **පද්ධති ප්රේරකය අස්ථානගත වීම** — Claude සහ Gemini පද්ධති ප්රේරක වෙනස් ලෙස හසුරුවයි; පරිවර්තන ප්රතිදානය පරීක්ෂා කරන්න
-- **SDK මඟින් වස්තුවක් වෙනුවට අමු තන්තුවක් ලබා දීම** — v1.x තුළ විසඳා ඇත; OpenAI SDK Pydantic වලංගුකරණ අසාර්ථකත්වවලට හේතු වන සම්මත නොවන ක්ෂේත්ර (`x_groq`, `usage_breakdown`, ආදිය) ප්රතිචාර පවිත්රකාරකය මඟින් ඉවත් කරයි. ඔබ තවමත් v3.x+ තුළ මෙය දකින්නේ නම්, කරුණාකර ගැටලුවක් ගොනු කරන්න.
-- **GLM/ERNIE විසින් `system` භූමිකාව ප්රතික්ෂේප කිරීම** — v1.x තුළ විසඳා ඇත; භූමිකා සාමාන්යකාරකය නොගැළපෙන ආකෘති සඳහා පද්ධති පණිවිඩ ස්වයංක්රීයව පරිශීලක පණිවිඩ සමඟ ඒකාබද්ධ කරයි. ඔබ තවමත් v3.x+ තුළ මෙය දකින්නේ නම්, කරුණාකර ගැටලුවක් ගොනු කරන්න.
-- **`developer` භූමිකාව හඳුනා නොගැනීම** — v1.x තුළ විසඳා ඇත; OpenAI නොවන සැපයුම්කරුවන් සඳහා ස්වයංක්රීයව `system` බවට පරිවර්තනය කරයි. ඔබ තවමත් v3.x+ තුළ මෙය දකින්නේ නම්, කරුණාකර ගැටලුවක් ගොනු කරන්න.
-- **`json_schema` Gemini සමඟ ක්රියා නොකිරීම** — v1.x තුළ විසඳා ඇත; `response_format` දැන් Gemini හි `responseMimeType` + `responseSchema` බවට පරිවර්තනය කෙරේ. ඔබ තවමත් v3.x+ තුළ මෙය දකින්නේ නම්, කරුණාකර ගැටලුවක් ගොනු කරන්න.
+- **Thinking tags නොපෙන්වීම** — ඉලක්කගත සපයන්නා thinking සඳහා සහාය දක්වන්නේද සහ thinking budget සැකසුමද පරීක්ෂා කරන්න
+- **Tool calls ඉවත් වීම** — ඇතැම් ආකෘති පරිවර්තන මඟින් සහාය නොදක්වන fields ඉවත් කළ හැක; Playground ප්රකාරය තුළ තහවුරු කරන්න
+- **System prompt එක නොමැති වීම** — Claude සහ Gemini system prompts වෙනස් ආකාරයෙන් හසුරුවයි; පරිවර්තන ප්රතිදානය පරීක්ෂා කරන්න
+- **SDK එක object එකක් වෙනුවට raw string එකක් ලබා දීම** — v1.x තුළ විසඳා ඇත; OpenAI SDK Pydantic වලංගුකරණ අසාර්ථක වීම් ඇති කරන සම්මත නොවන fields (`x_groq`, `usage_breakdown`, ආදිය) response sanitizer මඟින් ඉවත් කරයි. v3.x+ මත තවමත් මෙය දකින්නේ නම්, කරුණාකර issue එකක් ගොනු කරන්න.
+- **GLM/ERNIE විසින් `system` role එක ප්රතික්ෂේප කිරීම** — v1.x තුළ විසඳා ඇත; නොගැළපෙන models සඳහා role normalizer විසින් system messages ස්වයංක්රීයව user messages තුළට ඒකාබද්ධ කරයි. v3.x+ මත තවමත් මෙය දකින්නේ නම්, කරුණාකර issue එකක් ගොනු කරන්න.
+- **`developer` role එක හඳුනා නොගැනීම** — v1.x තුළ විසඳා ඇත; OpenAI නොවන සපයන්නන් සඳහා එය ස්වයංක්රීයව `system` බවට පරිවර්තනය කෙරේ. v3.x+ මත තවමත් මෙය දකින්නේ නම්, කරුණාකර issue එකක් ගොනු කරන්න.
+- **`json_schema` Gemini සමඟ ක්රියා නොකිරීම** — v1.x තුළ විසඳා ඇත; දැන් `response_format` Gemini හි `responseMimeType` + `responseSchema` බවට පරිවර්තනය කෙරේ. v3.x+ මත තවමත් මෙය දකින්නේ නම්, කරුණාකර issue එකක් ගොනු කරන්න.
 
 ---
 
@@ -514,37 +530,37 @@ Request Logs පිටුවේ **Clean history** ක්රියාව මඟ�
 ### ස්වයංක්රීය අනුපාත සීමාව ක්රියාත්මක නොවීම
 
 - ස්වයංක්රීය අනුපාත සීමාව අදාළ වන්නේ API යතුරු සපයන්නන්ට පමණි (OAuth/දායකත්ව සඳහා නොවේ)
-- **Settings → Resilience → Provider Profiles** තුළ ස්වයංක්රීය අනුපාත සීමාව සක්රීය කර ඇති බව තහවුරු කරන්න
-- සපයන්නා `429` තත්ත්ව කේත හෝ `Retry-After` ශීර්ෂ ආපසු ලබා දෙන්නේ දැයි පරීක්ෂා කරන්න
+- **Settings → Resilience → Provider Profiles** තුළ ස්වයංක්රීය අනුපාත සීමාව සබල කර ඇති බව තහවුරු කරන්න
+- සපයන්නා `429` තත්ත්ව කේත හෝ `Retry-After` ශීර්ෂක ආපසු ලබා දෙන්නේ දැයි පරීක්ෂා කරන්න
 
-### ඝාතීය පසුබැසීම සීරුමාරු කිරීම
+### ඝාතීය පසුබැසීම සුසර කිරීම
 
-සපයන්නාගේ පැතිකඩ මෙම සැකසුම් සඳහා සහය දක්වයි:
+සපයන්නාගේ පැතිකඩ මෙම සැකසුම් සඳහා සහාය දක්වයි:
 
-- **මූලික ප්රමාදය** — පළමු අසාර්ථක වීමෙන් පසුව රැඳී සිටින ආරම්භක කාලය (පෙරනිමිය: 1s)
-- **උපරිම ප්රමාදය** — රැඳී සිටින කාලය සඳහා උපරිම සීමාව (පෙරනිමිය: 30s)
-- **ගුණකය** — අඛණ්ඩව සිදුවන එක් එක් අසාර්ථක වීම සඳහා ප්රමාදය වැඩි කළ යුතු ප්රමාණය (පෙරනිමිය: 2x)
+- **මූලික ප්රමාදය** — පළමු අසාර්ථක වීමෙන් පසු ආරම්භක පොරොත්තු කාලය (පෙරනිමිය: 1s)
+- **උපරිම ප්රමාදය** — උපරිම පොරොත්තු කාල සීමාව (පෙරනිමිය: 30s)
+- **ගුණකය** — අනුක්රමික අසාර්ථක වීමකට ප්රමාදය වැඩි කළ යුතු ප්රමාණය (පෙරනිමිය: 2x)
 
-### සමූහගත එකවර ප්රහාර වැළැක්වීම
+### තදබද රැල්ල වැළැක්වීම
 
-අනුපාත සීමා කළ සපයන්නෙකු වෙත සමගාමී ඉල්ලීම් රැසක් යොමු වූ විට, ඉල්ලීම් අනුක්රමික කිරීමට සහ දාමගත අසාර්ථකවීම් වැළැක්වීමට OmniRoute විසින් mutex + ස්වයංක්රීය අනුපාත සීමා කිරීම භාවිත කරයි. API යතුරු සපයන්නන් සඳහා මෙය ස්වයංක්රීය වේ.
+සමකාලීන ඉල්ලීම් බොහොමයක් අනුපාත-සීමා කළ සපයන්නෙකු වෙත ළඟා වන විට, ඉල්ලීම් අනුක්රමික කිරීමට සහ අනුක්රමික අසාර්ථක වීම් වැළැක්වීමට OmniRoute විසින් mutex + ස්වයංක්රීය අනුපාත සීමා කිරීම භාවිත කරයි. API යතුරු සපයන්නන් සඳහා මෙය ස්වයංක්රීය වේ.
 
-### කතාබස් ඉල්ලීම් 503 / chat_admission_busy සමඟ අසාර්ථක වීම
+### කතාබස් ඉල්ලීම් 503 / chat_admission_busy සමඟ අසාර්ථක වේ
 
 **රෝග ලක්ෂණ:**
 
 - කතාබස් සම්පූර්ණ කිරීම් අන්ත ලක්ෂ්යය, දෝෂ කේතය
   `chat_admission_busy` වන නැවත උත්සාහ කළ හැකි `503` ප්රතිචාරයක් ආපසු ලබා දෙයි.
-- ප්රතිචාරයේ `Retry-After` ඇතුළත් වේ. #12135 සිට එහි අගය නිරීක්ෂණය කළ
-  පිරී පවතින මට්ටමෙන් ව්යුත්පන්න වේ — ඉල්ලීම දැනටමත් රැඳී සිටි `OMNIROUTE_CHAT_ADMISSION_QUEUE_MS`
-  කවුළුවෙන් සහ වත්මන් බර වැඩි ලීස් රඳවාගෙන ඇති කාලයෙන් වඩා විශාල අගය — සම්පූර්ණ
-  තත්පර වෙත ඉහළට වට කර, 60කට සීමා කරයි. නිෂ්ක්රීය ද්වාරයකදී එය ඓතිහාසික අවම සීමා
-  පවත්වා ගනී: බයිට්-පාදක මාර්ගයේ තත්පර 2ක් සහ ව්යුහ-පාදක මාර්ගයේ තත්පර 1ක් (එයට
+- ප්රතිචාරයට `Retry-After` ඇතුළත් වේ. #12135 සිට එහි අගය නිරීක්ෂණය කළ
+  භාවිත ධාරිතාවෙන් ව්යුත්පන්න වේ — ඉල්ලීම දැනටමත් රැඳී සිටි `OMNIROUTE_CHAT_ADMISSION_QUEUE_MS`
+  කවුළුවෙන් සහ වත්මන් බරපතළ ලීස් රඳවාගෙන ඇති කාලයෙන් වඩා විශාල අගය — පූර්ණ
+  තත්පර දක්වා ඉහළට වට කර 60කට සීමා කෙරේ. අක්රිය දොරටුවකදී එය ඓතිහාසික අවම සීමා තබාගනී:
+  බයිට්-පාදක මාර්ගයේ තත්පර 2ක් සහ ව්යුහ-පාදක මාර්ගයේ තත්පර 1ක් (එයට
   `reason: "structure_limit"` ද ඇතුළත් වේ).
-- වෙනත් බර වැඩි කතාබස් ඉල්ලීමක් හෝ දිගු කාලයක් ක්රියාත්මක වන ප්රවාහ ප්රතිචාරයක් තවමත්
-  ක්රියාත්මක වෙමින් තිබියදී මෙය සිදුවිය හැක.
+- වෙනත් බරපතළ කතාබස් ඉල්ලීමක් හෝ දිගු වේලාවක් ධාවනය වන ප්රවාහ ප්රතිචාරයක් තවමත්
+  ක්රියාත්මක වෙමින් පවතින විට මෙය සිදුවිය හැක.
 
-බයිට්-පාදක ප්රතිචාර අන්තර්ගතය මෙසේය:
+බයිට්-පාදක ප්රතිචාර අන්තර්ගතය වන්නේ:
 
 ```json
 {
@@ -556,109 +572,106 @@ Request Logs පිටුවේ **Clean history** ක්රියාව මඟ�
 }
 ```
 
-ව්යුහ-පාදක ප්රතිචාරය එම වර්ගය සහ කේතයම භාවිත කරන අතර, පණිවිඩය
-`Local chat admission capacity is busy for this structurally heavy request; upstream provider routing was not attempted. Retry shortly.`
-සහ `reason: "structure_limit"` භාවිත කරයි.
-පෙරනිමි සීමාවලදී, ඉල්ලීමක අවම වශයෙන් පණිවිඩ `200`ක්, අවම වශයෙන් මෙවලම් `64`ක්,
-හෝ අවම වශයෙන් ඇස්තමේන්තුගත ටෝකන `32,000`ක් තිබේ නම්, නැතහොත් සීමා කළ ව්යුහ ඇස්තමේන්තුව
-පිවිසි නෝඩ් `10,000`ක හෝ ගැඹුර `12`ක සීමා අවසන් කරයි නම්, එම ඉල්ලීම ව්යුහාත්මකව බර වැඩි වේ.
+ව්යුහ-පාදක ප්රතිචාරය, `Local chat admission capacity is busy for this structurally heavy request; upstream provider routing was not attempted. Retry shortly.`
+පණිවිඩය සහ `reason: "structure_limit"` සමඟ එම වර්ගය සහ කේතයම භාවිත කරයි.
+පෙරනිමි සීමාවලදී, ඉල්ලීමකට අවම වශයෙන් `200` පණිවිඩ, අවම වශයෙන් `64` මෙවලම්,
+හෝ අවම වශයෙන් ඇස්තමේන්තුගත ටෝකන `32,000`ක් ඇති විට, නැතහොත් සීමා කළ ව්යුහ ඇස්තමේන්තුකරණය
+පිවිසි නෝඩ් `10,000`ක හෝ ගැඹුර `12`ක සීමා අවසන් කරන විට, එය ව්යුහාත්මකව බරපතළ වේ.
 
-**හේතුව:** මෙය ඉහළ ප්රවාහ සපයන්නාගේ අසාර්ථක වීමක් නොව, OmniRoute තුළ හිතාමතා සිදු කරන භාර අඩු කිරීමකි.
-විශාල ඉල්ලීම් අන්තර්ගතයක් රඳවාගෙන විග්රහ කිරීමට පෙර, සීමිත බර වැඩි ධාරිතාව වෙන් කර ගැනීමට
-සෑම ක්රියාවලියක්ම ක්රියාවලියට-දේශීය ආරක්ෂකයක් භාවිත කරයි. SSE ප්රතිචාරයක සම්පූර්ණ ආයු කාලය පුරා
-බර වැඩි ලීසය රඳවා තබා ගනී.
+**හේතුව:** මෙය උඩුගං සපයන්නාගේ අසාර්ථක වීමක් නොව, OmniRoute තුළ හිතාමතා සිදු කරන භාර අඩු කිරීමකි.
+විශාල ඉල්ලීම් අන්තර්ගතයක් රඳවාගෙන විග්රහ කිරීමට පෙර සීමිත බරපතළ ධාරිතාවක් වෙන් කර ගැනීමට
+සෑම ක්රියාවලියක්ම ක්රියාවලියට-දේශීය ආරක්ෂකයක් භාවිත කරයි. SSE ප්රතිචාරයක ජීවිත කාලය පුරාම
+බරපතළ ලීස් එකක් රඳවා තබාගනී.
 
-**#503-විහිදීම:** මෙම නිවැරදි කිරීම සිදු කිරීමට පෙර, ධාරක මතකය නොසලකා ආරක්ෂකය සමගාමීත්වය ස්ථාවර ඉල්ලීම් COUNT එකකට
-(`OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`, පෙරනිමිය `1`) සීමා කළ බැවින්, කේතකරණ නියෝජිත
-විහිදීම (උප-නියෝජිතයන්/CLI කිහිපයක්, සාමාන්යයෙන් අන්තර්ගත > 256 KB) ඵලදායී
-සමගාමීත්වය ~1 දක්වා බිඳ වැටීමටත්, සම්පූර්ණයෙන්ම සාමාන්ය භාරයක් යටතේ 503 ලබා දීමටත් හේතු විය.
-ආරක්ෂකය දැන් ස්වයංක්රීයව සීරුමාරු වේ: ක්රියාවලියේ සැබෑ මතක උපරිමයෙන් ප්රමාණනය කළ,
-ස්වයංක්රීයව ව්යුත්පන්න වූ ආදාන BYTE අයවැයක් (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) මඟින් එය
-පාලනය වන අතර, සජීවී සම්පත්-පීඩන සංඥාවක් ද සලකා බලයි — එබැවින් බර වැඩි ඉල්ලීම් එකකට
-වඩා එකවර පැමිණි නිසා පමණක් නොව, ධාරකය සැබවින්ම මතක පීඩනයකට ලක්ව ඇති විට පමණක්
+**#503-fanout:** මෙම නිවැරදි කිරීම පෙර, ධාරක මතකය නොසලකා ආරක්ෂකය ස්ථාවර ඉල්ලීම් COUNT එකකට
+(`OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`, පෙරනිමිය `1`) සමකාලීනතාව සීමා කළේය. එබැවින් කේතකරණ නියෝජිත
+විහිදීම (බහු උප-නියෝජිතයන්/CLIs, සාමාන්යයෙන් 256 KBට වැඩි අන්තර්ගත) ඵලදායී
+සමකාලීනතාව ~1කට බිඳ වැටුණු අතර සම්පූර්ණයෙන්ම සාමාන්ය භාරයක් යටතේ 503 දෝෂ ඇති විය. දැන් ආරක්ෂකය ස්වයංක්රීයව සුසර වේ: ක්රියාවලියේ
+සැබෑ මතක සීමාවෙන් ප්රමාණය තීරණය කරන, ස්වයංක්රීයව ව්යුත්පන්න කළ ආදාන BYTE අයවැයකින් (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`) එය
+පාලනය කෙරෙන අතර, සජීවී සම්පත්-පීඩන සංඥාවක් ද එය සලකා බලයි — එබැවින් එකවර
+බරපතළ ඉල්ලීම් එකකට වඩා පැමිණි පමණින් නොව, ධාරකය සැබැවින්ම මතක පීඩනයට ලක් වූ විට පමණක්
 එය භාරය අඩු කරයි. පැරණි ගණන් සීමාව (`OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT`) තවමත්
-ගරු කරනු ලබන නමුත්, ඔබ එය පැහැදිලිව සකසා ඇත්නම් පමණි.
+පිළිපදින නමුත්, ඔබ එය පැහැදිලිව සකසා ඇත්නම් පමණි.
 
-ධාරිතාව කාර්යබහුල වූ විට, නැවත උත්සාහ කළ හැකි `503` සමඟ පිළිතුරු දීමට පෙර නිදහස් ඉඩක්
-ලැබෙන තෙක් බර වැඩි ඉල්ලීමක් පළමුව `OMNIROUTE_CHAT_ADMISSION_QUEUE_MS` දක්වා රැඳී සිටියි
-(පෙරනිමිය `RATE_LIMIT_MAX_WAIT_MS`; `0` මඟින් රැඳී සිටීම අක්රීය කරයි).
-මෙම සීමා කළ රැඳී සිටීම පවතින්නේ, බර වැඩි උප-ඉල්ලීම් සමගාමීව විහිදුවන නියෝජිත-ආකාරයේ සේවාලාභීන්
-(OpenCode, Claude Code, Cursor) ක්ෂණික ප්රතික්ෂේප කිරීම් මත ඔවුන්ගේ සම්පූර්ණ නැවත උත්සාහ අයවැය
-වැය කර කාර්යය අතරමඟ නතර වීම වෙනුවට ඉල්ලීම් කාණ්ඩය අනුක්රමික කරවීම සඳහාය.
-වත්මන් බර වැඩි ලීස් භාවිතය, විසඳූ බයිට් අයවැය සහ සජීවී පීඩන තීව්රතාව
+ධාරිතාව කාර්යබහුල වූ විට, නැවත උත්සාහ කළ හැකි `503` සමඟ පිළිතුරු දීමට පෙර, ස්ථානයක් නිදහස් වන තෙක්
+බරපතළ ඉල්ලීමක් පළමුව `OMNIROUTE_CHAT_ADMISSION_QUEUE_MS` දක්වා
+(පෙරනිමිය `RATE_LIMIT_MAX_WAIT_MS`; `0` මඟින් රැඳී සිටීම අක්රිය කරයි) රැඳී සිටී. මෙම සීමා කළ රැඳී සිටීම පවතින්නේ
+බරපතළ උප-ඉල්ලීම් සමකාලීනව විහිදුවන නියෝජිත-ආකාරයේ සේවාලාභීන්
+(OpenCode, Claude Code, Cursor), වහාම ප්රතික්ෂේප කිරීම් මත ඔවුන්ගේ සම්පූර්ණ නැවත උත්සාහ කිරීමේ අයවැය වැය කර
+කාර්යය මැදදී අසාර්ථක වීම වෙනුවට, ඉල්ලීම් රැල්ල අනුක්රමික කරන ලෙසය.
+වත්මන් බරපතළ ලීස් භාවිත ධාරිතාව, නිරාකරණය කළ බයිට් අයවැය සහ සජීවී පීඩන තීව්රතාව
 `GET /api/monitoring/health` → `chatAdmission` (`inflightBytes`, `maxInflightBytes`,
-`budgetSource`, `pressureSeverity`, `countCapEnabled`) තුළ පෙන්වනු ලැබේ — කිසියම් env var එකක්
-වෙනස් කිරීමට පෙර මේවා පරීක්ෂා කරන්න.
+`budgetSource`, `pressureSeverity`, `countCapEnabled`) තුළ පෙන්වයි — කිසියම් env var එකක් වෙනස් කිරීමට පෙර මේවා පරීක්ෂා කරන්න.
 Settings → Resilience → Request Queue → Concurrent Requests මඟින් මෙය පාලනය නොවේ; එම සැකසුම
 වෙනම සපයන්නාගේ ඉල්ලීම්-පෝලිම් යාන්ත්රණයක් පාලනය කරයි.
 
 **විසඳුම:**
 
-1. පළමුව නැවත උත්සාහ කරන්න. ඉල්ලීම වහාම නැවත සිදු කිරීම වෙනුවට සේවාලාභීන් `Retry-After`
-   පිළිපැද පසුබැසීම භාවිත කළ යුතුය.
-2. කිසිවක් සීරුමාරු කිරීමට පෙර `/api/monitoring/health` → `chatAdmission` පරීක්ෂා කරන්න. `countCapEnabled:
-false` සහ ප්රමාණවත් `maxInflightBytes` යන්නෙන් අදහස් වන්නේ ස්වයංක්රීයව ව්යුත්පන්න කළ අයවැය දැනටමත් එහි
-   කාර්යය සිදු කරන බවයි; `high`/`critical` වන `pressureSeverity` එකක් ධාරකයේ මතකය සැබවින්ම අඩු බව දක්වයි —
-   එය admission env var එකකින් නිවැරදි කළ නොහැකි අතර, ඒ සඳහා වැඩි RAM හෝ කුඩා කාර්ය භාරයක් අවශ්ය වේ.
-3. `/api/monitoring/health` මඟින් ස්වයංක්රීයව ව්යුත්පන්න කළ අයවැය ඔබගේ ධාරකය සඳහා සැබවින්ම
-   ඉතා කුඩා බව පෙන්වන්නේ නම් පමණක් (දුර්ලභය — එය දැනටමත් කන්ටේනරයේ සිට bare-metal දක්වා පරිමාණය වේ),
-   පැරණි ඉල්ලීම්-ගණන් සීමාවට ආපසු යාම වෙනුවට `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` මඟින් එය සෘජුව අභිබවා සකසන්න.
+1. පළමුව නැවත උත්සාහ කරන්න. සේවාලාභීන් වහාම ඉල්ලීම
+   නැවත කිරීම වෙනුවට `Retry-After` පිළිපැද පසුබැසීම භාවිත කළ යුතුය.
+2. කිසිවක් සුසර කිරීමට පෙර `/api/monitoring/health` → `chatAdmission` පරීක්ෂා කරන්න. `countCapEnabled:
+false` සහ ප්රමාණවත් `maxInflightBytes` අගයක් යනු ස්වයංක්රීයව ව්යුත්පන්න කළ අයවැය දැනටමත් එහි
+   කාර්යය කරමින් ඇති බවයි; `high`/`critical` වන `pressureSeverity` අගයක් යනු ධාරකයට සැබැවින්ම මතකය අඩු බවයි —
+   එය ප්රවේශ env var එකකින් විසඳිය නොහැකි අතර, වැඩි RAM ප්රමාණයක් හෝ කුඩා කාර්ය භාරයක් අවශ්ය වේ.
+3. ස්වයංක්රීයව ව්යුත්පන්න කළ අයවැය ඔබේ ධාරකයට සැබැවින්ම ඉතා කුඩා බව
+   `/api/monitoring/health` පෙන්වන්නේ නම් පමණක් (දුර්ලභය — එය දැනටමත් කන්ටේනරයේ සිට bare-metal දක්වා පරිමාණය වේ), පැරණි ඉල්ලීම්-ගණන් සීමාවට ආපසු යාම වෙනුවට
+   `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` මඟින් එය සෘජුවම අභිබවා සකසන්න.
 
-නිල admission සැකසුම් සඳහා [පරිසර-විචල්ය යොමුව](../reference/ENVIRONMENT.md#4-security--authentication)
+බලයලත් ප්රවේශ සැකසුම් සඳහා [පරිසර-විචල්ය යොමුව](../reference/ENVIRONMENT.md#4-security--authentication)
 බලන්න.
 
 ---
 
 ## විකල්ප RAG / LLM අසාර්ථකතා වර්ගීකරණය (ගැටලු 16ක්)
 
-සමහර OmniRoute පරිශීලකයෝ gateway එක RAG හෝ agent stack ඉදිරියේ තබති. එවැනි සැකසුම්වල අමුතු රටාවක් දැකීම සාමාන්ය දෙයකි: OmniRoute සෞඛ්ය සම්පන්න බව පෙනේ (providers ක්රියාත්මකයි, routing profiles නිවැරදියි, rate limit alerts නැත), නමුත් අවසාන පිළිතුර තවමත් වැරදියි.
+සමහර OmniRoute පරිශීලකයෝ RAG හෝ agent stacks ඉදිරිපස gateway එක ස්ථානගත කරති. එවැනි සැකසුම්වල අමුතු රටාවක් බහුලව දැකිය හැක: OmniRoute නිරෝගී ලෙස පෙනේ (providers ක්රියාත්මකයි, routing profiles නිවැරදියි, rate limit ඇඟවීම් නැත), නමුත් අවසාන පිළිතුර තවමත් වැරදියි.
 
-ප්රායෝගිකව, මෙම සිදුවීම් සාමාන්යයෙන් gateway එකෙන්ම නොව, downstream RAG pipeline එකෙන් ඇති වේ.
+ප්රායෝගිකව, මෙම සිදුවීම් සාමාන්යයෙන් gateway එකෙන් නොව, පහළින් ඇති RAG pipeline එකෙන් හටගනී.
 
-එම අසාර්ථකතා විස්තර කිරීමට පොදු වචන මාලාවක් අවශ්ය නම්, නැවත නැවත ඇති වන RAG / LLM අසාර්ථකතා රටා දහසයක් නිර්වචනය කරන, MIT බලපත්රය යටතේ ඇති බාහිර පෙළ සම්පතක් වන WFGY ProblemMap භාවිත කළ හැක. ඉහළ මට්ටමකින් එය පහත දෑ ආවරණය කරයි:
+එම අසාර්ථකතා විස්තර කිරීමට පොදු වචන මාලාවක් අවශ්ය නම්, නැවත නැවත ඇතිවන RAG / LLM අසාර්ථකතා රටා දහසයක් නිර්වචනය කරන බාහිර MIT බලපත්රලාභී පාඨමය සම්පතක් වන WFGY ProblemMap භාවිත කළ හැක. ඉහළ මට්ටමකින් එය පහත කරුණු ආවරණය කරයි:
 
-- retrieval drift සහ බිඳුණු context සීමා
-- හිස් හෝ යල්පැන ගිය indexes සහ vector stores
-- embedding සහ semantic අතර නොගැළපීම
-- prompt එකලස් කිරීමේ සහ context window ගැටලු
-- logic collapse සහ අධිවිශ්වාසී පිළිතුරු
+- retrieval අපගමනය සහ බිඳුණු context සීමා
+- හිස් හෝ යල් පැන ගිය indexes සහ vector stores
+- embedding සහ semantic අර්ථය අතර නොගැළපීම
+- prompt එකලස් කිරීමේ සහ context window සම්බන්ධ ගැටලු
+- තාර්කික බිඳවැටීම සහ අධික විශ්වාසයෙන් යුතු පිළිතුරු
 - දිගු chain සහ agent සම්බන්ධීකරණ අසාර්ථකතා
-- multi agent memory සහ role drift
-- deployment සහ bootstrap අනුපිළිවෙළ පිළිබඳ ගැටලු
+- multi-agent මතකය සහ භූමිකා අපගමනය
+- deployment සහ bootstrap අනුපිළිවෙළ සම්බන්ධ ගැටලු
 
 අදහස සරලයි:
 
 1. වැරදි ප්රතිචාරයක් විමර්ශනය කරන විට, පහත දෑ සටහන් කරගන්න:
    - පරිශීලක කාර්යය සහ ඉල්ලීම
-   - OmniRoute තුළ භාවිත වූ route හෝ provider combo එක
-   - downstream හි භාවිත වූ ඕනෑම RAG context එකක් (ලබාගත් ලේඛන, tool calls ආදිය)
+   - OmniRoute තුළ route එක හෝ provider සංයෝජනය
+   - පහළ ප්රවාහයේ භාවිත කළ ඕනෑම RAG context එකක් (ලබාගත් ලේඛන, tool calls ආදිය)
 2. සිදුවීම WFGY ProblemMap අංක එකකට හෝ දෙකකට (`No.1` … `No.16`) සිතියම්ගත කරන්න.
-3. OmniRoute logs අසල, ඔබේම dashboard, runbook, හෝ incident tracker එකෙහි එම අංකය ගබඩා කරන්න.
-4. ඔබේ RAG stack, retriever, හෝ routing strategy වෙනස් කිරීමට අවශ්යදැයි තීරණය කිරීමට අදාළ WFGY පිටුව භාවිත කරන්න.
+3. OmniRoute logs අසල ඔබේම dashboard, runbook, හෝ incident tracker එකේ එම අංකය ගබඩා කරන්න.
+4. ඔබේ RAG stack, retriever, හෝ routing strategy වෙනස් කළ යුතුදැයි තීරණය කිරීමට අදාළ WFGY පිටුව භාවිත කරන්න.
 
-සම්පූර්ණ පෙළ සහ නිශ්චිත ක්රියාපටිපාටි මෙහි ඇත (MIT බලපත්රය, පෙළ පමණි):
+සම්පූර්ණ පාඨය සහ නිශ්චිත ක්රියාපටිපාටි මෙහි ඇත (MIT බලපත්රය, පාඨය පමණි):
 
 [WFGY ProblemMap README](https://github.com/onestardao/WFGY/blob/main/ProblemMap/README.md)
 
-ඔබ OmniRoute පසුපස RAG හෝ agent pipelines ක්රියාත්මක නොකරන්නේ නම්, මෙම කොටස නොසලකා හැරිය හැක.
+ඔබ OmniRoute පසුපස RAG හෝ agent pipelines ධාවනය නොකරන්නේ නම්, මෙම කොටස නොසලකා හැරිය හැක.
 
 ---
 
 ## v3.8.0 දන්නා ගැටලු
 
-v3.8.0 නිකුතුවට විශේෂිත වූ ගැටලු සහ ඒවා සඳහා දැනට ඇති විකල්ප විසඳුම්. පසුකාලීන patch එකක නිවැරදි කිරීමක් ඇතුළත් වුවහොත්, අදාළ සටහන යාවත්කාලීන කිරීම හෝ ඉවත් කිරීම සිදු වේ.
+v3.8.0 නිකුතුවට විශේෂිත ගැටලු සහ ඒවා සඳහා දැනට පවතින තාවකාලික විසඳුම්. පසුකාලීන patch එකක විසඳුමක් ඇතුළත් වුවහොත්, අදාළ සටහන යාවත්කාලීන කිරීම හෝ ඉවත් කිරීම සිදු කරනු ඇත.
 
 ### Devin CLI සත්යාපන අසාර්ථකතා
 
-**ලක්ෂණ:**
+**රෝග ලක්ෂණ:**
 
 - Devin මත පදනම් වූ tools ක්රියාත්මක කරන විට "Devin CLI not found" හෝ "auth failed" පෙන්වීම
 - CLI runtime පරීක්ෂාව `installed=false` ලෙස වාර්තා කිරීම
 
 **හේතු:**
 
-- `CLI_DEVIN_BIN` නොපවතින path එකකට යොමු වීම
-- host එකෙහි Devin CLI ස්ථාපනය කර නොතිබීම
+- `CLI_DEVIN_BIN` නොපවතින path එකකට යොමු වේ
+- host එකේ Devin CLI ස්ථාපනය කර නැත
 
 **විසඳුම:**
 
@@ -666,104 +679,132 @@ v3.8.0 නිකුතුවට විශේෂිත වූ ගැටලු ස
 2. `.env` තුළ `CLI_DEVIN_BIN=/usr/local/bin/devin` (හෝ සැබෑ path එක) සකසන්න
 3. OmniRoute නැවත ආරම්භ කර **Dashboard → CLI Tools** වෙතින් නැවත පරීක්ෂා කරන්න
 
-### Model cooldown එක සිරවීම (අතින් reset කිරීම)
+### Model cooldown එක සිරවීම (අතින් නැවත සැකසීම)
 
-**ලක්ෂණ:**
+**රෝග ලක්ෂණ:**
 
-- කල් ඉකුත් වන වේලාව පසු වී තිබුණත් model එකක් cooldown තත්ත්වයේ ඇති ලෙස දිගටම ලැයිස්තුගත වීම
-- timestamp එක අතීතයේ තිබුණත් combo routing මඟින් model එක තවමත් මඟහැරීම
+- කල් ඉකුත්වීමේ වේලාව පසු වී තිබුණත් model එකක් cooldown තත්ත්වයේ ලැයිස්තුගතව පවතී
+- timestamp එක අතීතයේ තිබුණද combo routing මඟින් තවමත් model එක මඟ හරිනු ලැබේ
 
-**අතින් reset කිරීම:**
+**අතින් නැවත සැකසීම:**
 
-- **Dashboard:** **Settings → Model Cooldowns** → බලපෑමට ලක් වූ card එකෙහි **Re-enable** ක්ලික් කරන්න
-- **API:** management auth headers සමඟ `DELETE /api/resilience/model-cooldowns`
+- **Dashboard:** **Settings → Model Cooldowns** → බලපෑමට ලක් වූ card එකේ **Re-enable** ක්ලික් කරන්න
+- **API:** කළමනාකරණ සත්යාපන headers සමඟ `DELETE /api/resilience/model-cooldowns`
 
 ### Command Code provider සම්බන්ධතාව 403 සමඟ අසාර්ථක වීම
 
-**ලක්ෂණ:**
+**රෝග ලක්ෂණ:**
 
-- Command Code provider සම්බන්ධතාව පරීක්ෂා කරන විට 403 ලැබීම
+- Command Code provider සම්බන්ධතාව පරීක්ෂා කිරීමේදී 403 ලැබීම
 - අලුතින් එක් කිරීමෙන් පසු provider card එක "unauthorized" ලෙස පෙන්වීම
 
-**හේතුව:** OAuth flow එක සම්පූර්ණ වී නැත (callback එක නොලැබීම හෝ token එක සුරැකී නොතිබීම).
+**හේතුව:** OAuth flow එක සම්පූර්ණ වී නැත (callback එක ලැබී නැත හෝ token එක සුරැකී නැත).
 
 **විසඳුම:**
 
-- OAuth flow එක නැවත ආරම්භ කිරීමට CLI වෙතින් `omniroute providers` ක්රියාත්මක කරන්න, හෝ
-- **Dashboard → Providers → Command Code → Reconnect** වෙතින් OAuth නැවත ක්රියාත්මක කරන්න
+- OAuth flow එක නැවත ක්රියාත්මක කිරීමට CLI වෙතින් `omniroute providers` ධාවනය කරන්න, හෝ
+- **Dashboard → Providers → Command Code → Reconnect** වෙතින් OAuth නැවත ධාවනය කරන්න
 
 ### ModelScope වෙතින් දැඩි 429 cooldowns ලැබීම
 
-**ලක්ෂණ:**
+**රෝග ලක්ෂණ:**
 
-- ඉල්ලීම් සුළු ප්රමාණයක් ඉක්මනින් යැවීමෙන් පසු ModelScope මත ඉතා කෙටි හෝ ක්ෂණික cooldowns ඇති වීම
-- බලාපොරොත්තු වූවාට කලින් combo routing මඟින් ModelScope මඟහැරීම
+- කුඩා requests සමූහයකින් පසු ModelScope හි ඉතා කෙටි හෝ ක්ෂණික cooldowns ඇති වීම
+- බලාපොරොත්තු වූවාට වඩා කලින් combo routing මඟින් ModelScope මඟ හැරීම
 
-**හේතුව:** ModelScope මඟින් provider-specific `Retry-After` headers නිකුත් කරයි. v3.8.0 මෙම headers සඳහා විශේෂිත හැසිරවීමක් සමඟ නිකුත් වන බැවින්, පැරණි versions ඒවා සාමාන්ය rate-limit ඉඟි ලෙස වැරදි ලෙස අර්ථකථනය කරයි.
+**හේතුව:** ModelScope විසින් provider-විශේෂිත `Retry-After` headers නිකුත් කරයි. v3.8.0 තුළ එම headers සඳහා විශේෂ හැසිරවීම ඇතුළත් බැවින්, පැරණි අනුවාද ඒවා සාමාන්ය rate-limit ඉඟි ලෙස වැරදි ලෙස අර්ථ දක්වයි.
 
 **විසඳුම:**
 
-- ඔබ v3.8.0 හෝ ඊට පසු version එකක් භාවිත කරන බව තහවුරු කරගන්න
-- **Settings → Resilience** යටතේ `useUpstream429BreakerHints` toggle එක සක්රීය කර ඇති බව තහවුරු කරගන්න
+- ඔබ v3.8.0 හෝ පසු අනුවාදයක් භාවිත කරන බව තහවුරු කරගන්න
+- **Settings → Resilience** යටතේ `useUpstream429BreakerHints` toggle එක සක්රීය කර ඇති බව තහවුරු කරන්න
 
-### production තුළ OMNIROUTE_WS_BRIDGE_SECRET නොමැති වීම
+### නිෂ්පාදන පරිසරයේ OMNIROUTE_WS_BRIDGE_SECRET නොමැති වීම
 
-**ලක්ෂණ:**
+**රෝග ලක්ෂණ:**
 
-- remote production host එකක ක්රියාත්මක වන විට සෑම Codex/Responses WebSocket bridge ඉල්ලීමකටම 401 ලැබීම
+- දුරස්ථ production host එකක ධාවනය කරන විට සෑම Codex/Responses WebSocket bridge ඉල්ලීමකටම 401 ලැබීම
 - සම්බන්ධ වූ වහාම WebSocket bridge handshake එක වැසී යාම
 
-**හේතුව:** production environment එකෙහි `OMNIROUTE_WS_BRIDGE_SECRET` env var එක නොමැත.
+**හේතුව:** production environment එකෙන් `OMNIROUTE_WS_BRIDGE_SECRET` env var එක අස්ථානගත වී ඇත.
 
 **විසඳුම:**
 
-1. අහඹු secret එකක් සාදන්න: `openssl rand -hex 32`
-2. production server env එකෙහි (සහ bridge එක සමඟ සන්නිවේදනය කරන ඕනෑම client එකක) `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` සකසන්න
+1. අහඹු secret එකක් ජනනය කරන්න: `openssl rand -hex 32`
+2. production server env එකේ (සහ bridge එක සමඟ සන්නිවේදනය කරන ඕනෑම client එකක) `OMNIROUTE_WS_BRIDGE_SECRET=<random-secret>` සකසන්න
 3. OmniRoute නැවත ආරම්භ කරන්න
 
-### Responses API: background mode එක synchronous ලෙස පහත හෙළීම
+### Responses API: background mode එක synchronous ක්රියාකාරීත්වයට පහත හෙළීම
 
-**ලක්ෂණ:**
+**රෝග ලක්ෂණ:**
 
 - සටහන් වන අනතුරු ඇඟවීම: `background mode degraded to synchronous`
-- `background: true` ඉල්ලීමක් background job handle එකක් වෙනුවට සාමාන්ය synchronous response එකක් ආපසු ලබා දීම
+- `background: true` ඉල්ලීමක් background job handle එකක් වෙනුවට සාමාන්ය synchronous ප්රතිචාරයක් ලබා දීම
 
-**හේතුව:** v3.8.0 තුළ Responses API හි `background: true`, අනතුරු ඇඟවීමක් නිකුත් කරමින් හිතාමතාම synchronous ක්රියාත්මක කිරීමකට පහත හෙළයි. සම්පූර්ණ async background ක්රියාත්මක කිරීම අනාගතයේ ලබාදීමට නියමිත විශේෂාංගයකි.
+**හේතුව:** v3.8.0 තුළ Responses API හි `background: true`, අනතුරු ඇඟවීමක් නිකුත් කරමින් හිතාමතාම synchronous ක්රියාත්මක කිරීමකට පහත හෙළයි. සම්පූර්ණ async background ක්රියාත්මක කිරීම අනාගතයේ ලබා දීමට නියමිත අංගයකි.
 
 **විසඳුම:**
 
-- `background` නොමැතිව ඇමතුම ලබා දීමට client එක සකසන්න, හෝ
+- `background` නොමැතිව ඇමතුම ලබා දෙන ලෙස client එක සකසන්න, හෝ
 - සම්පූර්ණ async background mode එක ඇතුළත් පසුකාලීන නිකුතුවක් සඳහා රැඳී සිටින්න (changelog එක නිරීක්ෂණය කරන්න)
 
 ---
 
 ## මන්දගාමී ආරම්භය / සූදානම් වීමේ කාල සීමාව ඉක්මවීම
 
-CLI එක `⚠ Server did not respond within 60s` ලෙස පෙන්වන නමුත් සේවාදායකය සැබවින්ම ක්රියා කරන්නේ නම්, ඔබේ පරිසරය සඳහා සූදානම් වීම පරීක්ෂා කිරීමට වෙන් කර ඇති කාලය ඉතා කෙටිය.
+CLI එක `⚠ Server did not respond within 60s` ලෙස පෙන්වන නමුත් සේවාදායකය
+සැබවින්ම ක්රියා කරන්නේ නම්, ඔබේ පරිසරය සඳහා සූදානම් වීමේ පරීක්ෂණ කාල සීමාව ප්රමාණවත් නොවේ.
 
-මෙය සාමාන්යයෙන් Windows මත (ප්රතිවෛරස මෘදුකාංග, ගොනු පද්ධති නිරීක්ෂකයන්) හෝ ආරම්භයේදී අධික කාර්ය භාරයක් ඇති containers තුළ සිදු වේ.
+මෙය සාමාන්යයෙන් Windows මත (ප්රතිවෛරස, ගොනු පද්ධති නිරීක්ෂක) හෝ
+ආරම්භයේදී අධික කාර්ය භාරයක් ඇති බහාලුම් තුළ සිදු වේ.
 
 **විසඳුම — කාල සීමාව වැඩි කරන්න:**
 
 ```bash
-# පරිසර විචල්යයක් හරහා (ආරම්භ කිරීම් අතරතුරද පවතී):
+# පරිසර විචල්යයක් හරහා (ආරම්භ කිරීම් අතරතුර පවතී):
 export OMNIROUTE_READY_TIMEOUT_MS=180000   # මිනිත්තු 3
 omniroute serve
 
-# CLI flag එකක් හරහා (එක් වරක් පමණි):
+# CLI ධජයක් හරහා (එක් වරක් පමණි):
 omniroute serve --ready-timeout 180000
 ```
 
-පෙරනිමි අගය 60 000 ms (60 s) වේ. මෙම අනතුරු ඇඟවීම දැනුම් දීම සඳහා පමණි; සේවාදායකය පසුබිමේ දිගටම ආරම්භ වන අතර boot කිරීම සම්පූර්ණ වූ පසු එයට ප්රවේශ විය හැක.
+පෙරනිමි අගය 60 000 ms (60 s) වේ. අනතුරු ඇඟවීම තොරතුරු සැපයීම සඳහා පමණි; සේවාදායකය
+පසුබිමේ දිගටම ආරම්භ වන අතර ආරම්භක ක්රියාවලිය සම්පූර්ණ වූ පසු එයට ප්රවේශ විය හැක.
 
-`OMNIROUTE_READY_TIMEOUT_MS` පිළිබඳ සම්පූර්ණ විස්තර සඳහා [`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md) බලන්න.
+`OMNIROUTE_READY_TIMEOUT_MS` පිළිබඳ සම්පූර්ණ විස්තර සඳහා
+[`docs/reference/ENVIRONMENT.md`](../reference/ENVIRONMENT.md) බලන්න.
 
 ---
 
-## තවමත් සිරවී සිටිනවාද?
+## CCR / dedup ගැටළු
 
-- **GitHub ගැටලු**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
-- **ගෘහ නිර්මාණය**: අභ්යන්තර විස්තර සඳහා [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) බලන්න
-- **API යොමුව**: සියලු endpoints සඳහා [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) බලන්න
-- **සෞඛ්ය උපකරණ පුවරුව**: තත්ය කාලීන පද්ධති තත්ත්වය සඳහා **Dashboard → Health** පරීක්ෂා කරන්න
-- **පරිවර්තකය**: ආකෘතිකරණ ගැටලු නිදොස් කිරීමට **Dashboard → Translator** භාවිත කරන්න
+සම්පීඩන CCR (`ccr`) සහ `session-dedup` මෙවලම් සඳහා රෝග විනිශ්චය න්‍යාසය. සම්පූර්ණ ක්‍රියාකරු යොමුව සඳහා (සලකුණු, පූර්ව අවශ්‍යතා, එක් මෙවලමක් සඳහා විෂය පථයන්, නැවත ලබා ගැනීමේ පිටුව) බලන්න [සම්පීඩන එන්ජින් → පූර්වාවශ්‍යතා / ක්‍රියාකරු මාර්ගෝපදේශය](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+
+| රෝග ලක්ෂණය                                                                                         | හේතු විය හැක                                                                                                                                       | තහවුරු කරන්න                                                                                                            | නිවැරදි කරන්න                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **MCP 403** — `403 LOCAL_ONLY`                                                                     | මාර්ග ආරක්ෂක ලූප්බැක් සත්‍යාපනය, ප්‍රවාහන දෝෂයක් නොවේ. `Bearer` නැත , හෝ `mcp:connect`/`manage`/`admin` නොමැති යතුරක් `/api/mcp/` මාර්ගයට ළඟා විය. | ඉල්ලීම no/invalid `Authorization` ශීර්ෂය රැගෙන ය.                                                                       | වලංගු `Bearer` යතුරක් යවන්න. දුරස්ථ යතුරක් `mcp:connect` ( `/api/mcp/` දේශීය-පමණක් කැටයම් කිරීම සඳහා අවසර ලබා දෙයි) සහ එයට අවශ්‍ය නිශ්චිත read/write විෂය පථය රඳවා ගත හැක.                                                                                                                                   |
+| **අවහිරය හමු නොවීය** — `omniroute_ccr_retrieve` හැෂ් ප්‍රතික්ෂේප කරයි                              | Hash යනු 24-hex අගයක් නොවේ හෝ වැරදි ලෙස පිටපත් කර ඇත, නැතහොත් අවහිර කිරීම දැනටමත් කල් ඉකුත් වී ඇත / ඉවත් කර ඇත.                                    | `[CCR retrieve hash=…]` සලකුණෙහි 24-hex අගයට එරෙහිව හැෂ් සසඳන්න; ගබඩා තත්ත්වය සඳහා `omniroute_ccr_stats` පරීක්ෂා කරන්න. | ලකුණුකරයෙන් හෙක්ස් 24 හෑෂ් වාචිකව පිටපත් කරන්න. බ්ලොක් එක අව්‍යාජ ලෙස නැති වී ඇත්නම්, එය එහි TTL ඉක්මවා ගොස් හෝ කිසිදා කල් පවතින ගබඩාවට ළඟා වූයේ නැත (512 KB ට වැඩි වාරණ , සහ වලාකුළු ධාවන කාලයක ඇති සෑම බ්ලොක් එකක්ම, මතකය පමණක් පවතින අතර නැවත ආරම්භ කිරීමෙන් නොනැසී පවතී).                                |
+| **CCR no-op** — බ්ලොක් එකක් සම්පීඩිත නොවේ (පෙළ නොවෙනස්ව ආපසු පැමිණේ)                               | සම්පීඩන සීමාවට පහළින් අවහිර කරන්න, නැතහොත් CCR එන්ජිම / මාදිලිය අක්‍රියයි.                                                                         | සක්‍රීය සම්පීඩන `strategy`/`enabled` සහ වාරණ ප්‍රමාණය එදිරිව එළිපත්ත පරීක්ෂා කරන්න.                                     | CCR සබල කරන්න (හෝ එය ක්‍රියාත්මක කරන ස්ටැක් කරන ලද මාදිලියක්) සහ ගබඩා කිරීම වටින තරම් විශාල බව තහවුරු කරන්න. No-op යනු දෝෂයක් නොවේ — එය "සම්පීඩනය කිරීමට කිසිවක් නැත."                                                                                                                                       |
+| **dedup මාර්කර්** — `[dedup:ref sha=…]` ප්‍රතිදානයේ දිස්වේ                                         | **හිතාමතා ආපසු හැරී බැලීම** , පාඩුවක් හෝ දෝෂයක් නොවේ. `session-dedup` elided පෙළ දැනටමත් එම සැසියේ පෙර හැරීමකදී යවා ඇත.                            | සැසියේ කලින් දිස්වන එකම පෙළ තහවුරු කරන්න.                                                                               | කිසිවක් නොකරන්න — මෙවලමක් අමතන්න එපා සහ එය ප්‍රතිනිර්මාණය කිරීමට උත්සාහ නොකරන්න. පළමු සිදුවීම කැනොනිකල් පිටපතයි; වත්මන් වාරය කිසි විටෙක නැවත ලියන්නේ නැත, එය පසුව හැරීමකදී අඩු කරනු ලැබේ.                                                                                                                    |
+| **කේත මාදිලිය** — `omniroute_ccr_*` මෙවලම් `tools[]` / CCR උපදෙස් නොමැතිව එන්නත් කර නැත (OpenCode) | OpenCode කේත ප්‍රකාරය (පෙරනිමිය) ආකෘතියට ස්වදේශීය මෙවලම් පමණක් ප්‍රචාරණය කරයි, MCP මෙවලම් `tools[]` වෙතින් සඟවයි.                                  | `codemode` සඳහා OpenCode MCP සේවාදායක ප්‍රවේශය පරීක්ෂා කරන්න.                                                           | සේවාදායක ප්‍රවේශය මත `codemode: false` සකසන්න (a** සේවාදායකයා** සැකසීම) එබැවින් MCP මෙවලම් ප්‍රචාරණය කෙරේ. `omniroute` නම් සේවාදායකයක් `omniroute_omniroute_ccr_retrieve` නිරාවරණය කරයි; `_` යනු ගැළපෙන විභේදකයකි, එබැවින් ඉල්ලීමක් CCR සලකුණු කාරකයක් රැගෙන ගිය පසු CCR උපදෙස් එම නම යටතේ එන්නත් කරනු ලැබේ. |
+
+තවත් රෝග ලක්ෂණ:
+
+| රෝග ලක්ෂණය                                                                                             | හේතු විය හැක                                                                                                                                                                      | නිවැරදි කරන්න                                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Insufficient MCP scopes for <tool>. Missing: <scope>.`                                                | MCP මෙවලම් දෝෂ ප්‍රතිඵලයක් (`isError: true`), HTTP 403 නොවේ. අමතන්නාගේ යතුරට අවශ්‍ය විෂය පථය නොමැත.                                                                               | එක් මෙවලම් වගුවෙන් විෂය පථය එක් කරන්න (ක්‍රියාකරු මාර්ගෝපදේශය බලන්න). උදා `omniroute_ccr_retrieve` `read:compression` අවශ්‍යයි.                                                                   |
+| `Unknown Mcp-Session-Id`                                                                               | ප්‍රවාහ කළ හැකි-HTTP සැසිය ක්‍රියා විරහිත වී අස්වැන්න නෙළා ගන්නා ලදී (`OMNIROUTE_MCP_SESSION_IDLE_MS`); සේවාදායකය HTTP 404 ට පිළිතුරු දෙයි.                                       | — do සැසිය නැවත සම්බන්ධ කරන්න හෝ නැවත ආරම්භ කරන්න** නැත** යතුරක් කරකවන්න, විෂය පථයක් වෙනස් කරන්න, හෝ මෙවලමක් නැවත නම් කරන්න. එය 401/403. නොවේ                                                     |
+| මෙවලම් ප්‍රතිඵලයක `JSON Parse error` / `Unterminated string`                                           | MCP මෙවලම් පෙළ `mcpAccessibility.maxTextChars` (පෙරනිමි `50000`) මැද JSON වටා කපා ඇත.                                                                                             | සම්පූර්ණ හිස් එකක් වෙනුවට පිටුගත `mode` භාවිතා කරන්න: `mode:"grep"`, `mode:"lines"`, `mode:"head"`, `mode:"tail"`, හෝ `mode:"stats"`. රීතිය: `chars > 40000` → `mode` භාවිතා කරන්න.               |
+| `Failed to open SSE stream`                                                                            | ප්‍රවාහනය `streamable` වන අතර සේවාදායකයා ලෙගසි `/api/mcp/sse` singleton වෙත පහර දුන්නේය.                                                                                          | සේවාලාභියා `/api/mcp/sse` වෙනුවට `/api/mcp/stream` (ප්‍රවාහ කළ හැකි අන්ත ලක්ෂ්‍යය) වෙත යොමු කරන්න.                                                                                                |
+| **මිය ගිය stdio හද ගැස්ම** — `mcp-heartbeat.json` HTTP ප්‍රවාහනය වැඩි වන අතර `pidAlive: false` පෙන්වයි | හෘද ස්පන්දන ගොනුව stdio ඉතිරියකි (stale PID, හෝ වෙනත් අනුවාදයක්); HTTP ප්‍රවාහනය ක්‍රියාවලියේ පවතින අතර ඒ වෙනුවට `getMcpHttpStatus()` වෙතින් වාර්තා තත්ත්වය (ගොනු ලිවීමක් නොමැත). | කිසිදු ක්රියාවක් — ප්රවාහන සෞඛ්ය සම්පන්න වේ. සත්‍යය `/api/mcp/status` වෙතින් `httpTransport.online` / `startedAt` වේ, හෘද ස්පන්දන ගොනුව නොවේ. සේවාදායකය නැවත ආරම්භ නොකරන්න හෝ යතුරක් කරකවන්න එපා. |
+
+---
+
+## තවමත් හිරවෙලාද?
+
+- **GitHub ගැටළු** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)
+- **ගෘහ නිර්මාණ ශිල්පය** : අභ්යන්තර විස්තර සඳහා [`docs/architecture/ARCHITECTURE.md`](../architecture/ARCHITECTURE.md) බලන්න
+- **API යොමුව** : සියලුම අන්ත ලක්ෂ්‍ය සඳහා [`docs/reference/API_REFERENCE.md`](../reference/API_REFERENCE.md) බලන්න
+- **සෞඛ්‍ය උපකරණ පුවරුව** : පරීක්ෂා කරන්න** උපකරණ පුවරුව → Health** තත්‍ය කාලීන පද්ධති තත්ත්වය සඳහා
+- **පරිවර්තකයා** : භාවිතා කරන්න** උපකරණ පුවරුව → පරිවර්තකය** ආකෘති ගැටළු නිදොස් කිරීමට

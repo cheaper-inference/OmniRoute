@@ -1,13 +1,24 @@
 const CACHE_NAME = "omniroute-pwa-v3";
-const APP_SHELL = [
-  "/",
-  "/manifest.webmanifest",
-  "/icon-512.png",
-  "/apple-touch-icon.png",
+const APP_SHELL = ["/", "/manifest.webmanifest", "/icon-512.png", "/apple-touch-icon.png"];
+// Never cache API / proxy surfaces: client-API aliases (/v1, /v1beta, /models, /chat,
+// /responses, /codex) return per-key data, and dashboard/auth pages are session-bound.
+const EXCLUDED_PATH_PREFIXES = [
+  "/api/",
+  "/a2a",
+  "/dashboard",
+  "/v1",
+  "/v1beta",
+  "/models",
+  "/chat",
+  "/responses",
+  "/codex",
+  "/callback",
+  "/login",
 ];
-const EXCLUDED_PATH_PREFIXES = ["/api/", "/a2a", "/dashboard"];
 
-function pathIsExcluded(pathname) {
+function pathIsExcluded(rawPathname) {
+  // The server routes /V1/... like /v1/... (classify.ts lowercases), so match the same way.
+  const pathname = rawPathname.toLowerCase();
   return EXCLUDED_PATH_PREFIXES.some((prefix) => {
     const base = prefix.endsWith("/") ? prefix.slice(0, -1) : prefix;
     return pathname === base || pathname.startsWith(`${base}/`);
@@ -54,22 +65,24 @@ self.addEventListener("fetch", (event) => {
   // stale Alt-Svc advertisement; respondWith(Response.error()) on a dead QUIC
   // socket made F5 hang until a new tab opened a fresh connection.
   // Never cache API/dashboard traffic with potentially auth-sensitive content.
-  if (!isSameOrigin || excluded || isNavigateRequest) {
+  // Only static assets are handled here: anything else (RSC/prefetch fetches
+  // such as /home?_rsc=…) goes to the browser untouched, so an aborted or
+  // failed request never becomes a rejected respondWith (KEA-9524).
+  if (!isSameOrigin || excluded || isNavigateRequest || !isStaticAsset) {
     return;
   }
 
   event.respondWith(
     (async () => {
-      if (!isStaticAsset) {
-        return fetch(event.request);
-      }
-
       if (isNextAsset) {
         try {
           const networkResponse = await fetch(event.request);
           if (networkResponse && networkResponse.status === 200) {
             const responseClone = networkResponse.clone();
-            void caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+            void caches
+              .open(CACHE_NAME)
+              .then((cache) => cache.put(event.request, responseClone))
+              .catch(() => {});
           }
           return networkResponse;
         } catch {
@@ -82,13 +95,20 @@ self.addEventListener("fetch", (event) => {
         return cachedResponse;
       }
 
-      const networkResponse = await fetch(event.request);
-      if (networkResponse && networkResponse.status === 200) {
-        const responseClone = networkResponse.clone();
-        void caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseClone));
+      try {
+        const networkResponse = await fetch(event.request);
+        if (networkResponse && networkResponse.status === 200) {
+          const responseClone = networkResponse.clone();
+          void caches
+            .open(CACHE_NAME)
+            .then((cache) => cache.put(event.request, responseClone))
+            .catch(() => {});
+        }
+        return networkResponse;
+      } catch {
+        return (await caches.match(event.request)) || Response.error();
       }
-      return networkResponse;
-    })()
+    })().catch(() => Response.error())
   );
 });
 

@@ -1,11 +1,29 @@
-import { execFile, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { closeSync, mkdirSync, openSync, existsSync, readFileSync } from "node:fs";
 import { access } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { homedir } from "node:os";
+import { resolveDataDir } from "@/lib/dataPaths";
+import { isRunningInContainer } from "@/shared/utils/containerEnv";
+import {
+  buildDockerImageUpdateCommand,
+  isDockerTriggerPathInside,
+  isTriggerDirWritable,
+  writeDockerUpdateRequest,
+} from "./dockerUpdateTrigger";
 
 const execFileAsync = promisify(execFile);
+
+function readProjectPackageName(dir: string): string | null {
+  try {
+    const content = readFileSync(path.join(dir, "package.json"), "utf-8");
+    const pkg = JSON.parse(content);
+    return typeof pkg.name === "string" && pkg.name.length > 0 ? pkg.name : null;
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Check whether a directory's package.json is a valid project-root marker by
@@ -19,13 +37,7 @@ const execFileAsync = promisify(execFile);
  * @internal — exported for testability.
  */
 export function isValidPackageMarker(dir: string): boolean {
-  try {
-    const content = readFileSync(path.join(dir, "package.json"), "utf-8");
-    const pkg = JSON.parse(content);
-    return typeof pkg.name === "string" && pkg.name.length > 0;
-  } catch {
-    return false;
-  }
+  return readProjectPackageName(dir) !== null;
 }
 
 /** @internal — exported for testability. */
@@ -44,11 +56,49 @@ export function resolveProjectRoot(
   return fallback;
 }
 
+function hasUsableGitMetadata(root: string): boolean {
+  const marker = path.join(root, ".git");
+  if (!existsSync(marker)) return false;
+  try {
+    // Git validates both its metadata directory and a linked-worktree gitfile.
+    execFileSync("git", ["rev-parse", "--resolve-git-dir", marker], {
+      cwd: root,
+      stdio: "ignore",
+      timeout: 2_000,
+      windowsHide: true,
+    });
+    return true;
+  } catch {
+    // Invalid Git metadata or unavailable Git cannot provide a usable source checkout.
+    return false;
+  }
+}
+
+function resolveEntryCheckoutRoot(): string {
+  for (const entry of [process.argv[1], process.env.pm_exec_path]) {
+    if (!entry || !path.isAbsolute(entry) || !existsSync(entry)) continue;
+    const root = resolveProjectRoot("", path.dirname(entry));
+    if (root && readProjectPackageName(root) === "omniroute" && hasUsableGitMetadata(root)) {
+      return root;
+    }
+  }
+  return "";
+}
+
 const FALLBACK_CWD = process.env.HOME || homedir() || "/tmp";
-export const PROJECT_ROOT: string = resolveProjectRoot(FALLBACK_CWD);
+// Bundled source runs (npm start) still have a real entry script inside the checkout.
+// Stop at its nearest project marker so an installed package cannot borrow Git metadata
+// from a parent project. HOME is only a working-directory fallback, not Git evidence.
+const DISCOVERED_PROJECT_ROOT = resolveProjectRoot("") || resolveEntryCheckoutRoot();
+export const PROJECT_ROOT: string = DISCOVERED_PROJECT_ROOT || FALLBACK_CWD;
 
 type ComposeCommand = "docker compose" | "docker-compose";
-export type AutoUpdateMode = "npm" | "docker-compose" | "source";
+/**
+ * `docker-image` / `docker-trigger` are never set explicitly: they are detected for a published
+ * image container (no `.git`, not under `node_modules`). See `./dockerUpdateTrigger.ts`.
+ */
+export type AutoUpdateMode =
+  "npm" | "docker-compose" | "source" | "docker-image" | "docker-trigger";
 
 type ExecFileLike = typeof execFileAsync;
 type SpawnLike = typeof spawn;
@@ -62,6 +112,12 @@ export type AutoUpdateConfig = {
   gitRemote: string;
   patchCommits: string[];
   logPath: string;
+  /** Data directory the Docker trigger file must live in. */
+  dataDir: string;
+  /** Absolute `DOCKER_UPDATE_TRIGGER_FILE` (relative values resolve against `dataDir`). */
+  dockerTriggerFile: string | null;
+  /** Host-side compose command shown to the operator in `docker-image` mode. */
+  manualUpdateCommand: string | null;
 };
 
 export type AutoUpdateValidation = {
@@ -154,11 +210,20 @@ export function resolveRuntimeModuleDir(
  */
 export function resolveAutoUpdateMode(
   rawMode: AutoUpdateMode,
-  detection: { isGitRepo: boolean; currentDir: string }
+  detection: {
+    isGitRepo: boolean;
+    currentDir: string;
+    isContainer?: boolean;
+    hasTriggerFile?: boolean;
+  }
 ): AutoUpdateMode {
   if (rawMode !== "npm") return rawMode;
   if (detection.isGitRepo) return "source";
-  return isUnderNodeModules(detection.currentDir) ? "npm" : "source";
+  // A container cannot update itself in place: a configured host trigger file wins, and a
+  // published image (not an npm install) gets the manual host compose command.
+  if (detection.isContainer && detection.hasTriggerFile) return "docker-trigger";
+  if (isUnderNodeModules(detection.currentDir)) return "npm";
+  return detection.isContainer ? "docker-image" : "source";
 }
 
 async function pathExists(targetPath: string): Promise<boolean> {
@@ -191,6 +256,7 @@ export type AutoUpdateRuntimeProbe = {
   compiledDir?: string;
   entryScripts?: ReadonlyArray<string | undefined>;
   exists?: (target: string) => boolean;
+  isContainer?: () => boolean;
 };
 
 export function getAutoUpdateConfig(
@@ -200,12 +266,30 @@ export function getAutoUpdateConfig(
   const dataDir = env.DATA_DIR || "/tmp/omniroute";
   const repoDir = env.AUTO_UPDATE_REPO_DIR || "/workspace/omniroute";
 
+  const triggerDataDir = env.DATA_DIR?.trim() ? path.resolve(env.DATA_DIR) : resolveDataDir();
+  const rawTrigger = env.DOCKER_UPDATE_TRIGGER_FILE?.trim();
+  const dockerTriggerFile = rawTrigger ? path.resolve(triggerDataDir, rawTrigger) : null;
+
   let mode = normalizeMode(env.AUTO_UPDATE_MODE);
   if (mode === "npm") {
     const exists = runtime.exists ?? existsSync;
-    const isGitRepo = exists(path.join(PROJECT_ROOT, ".git"));
+    const isGitRepo =
+      DISCOVERED_PROJECT_ROOT !== "" && exists(path.join(DISCOVERED_PROJECT_ROOT, ".git"));
     const currentDir = resolveRuntimeModuleDir(runtime.compiledDir, runtime.entryScripts, exists);
-    mode = resolveAutoUpdateMode(mode, { isGitRepo, currentDir });
+    const isContainer = runtime.isContainer
+      ? runtime.isContainer()
+      : isRunningInContainer({
+          existsSync: exists,
+          readFileSync: (target, encoding) =>
+            readFileSync(target, encoding as BufferEncoding) as string,
+          env,
+        });
+    mode = resolveAutoUpdateMode(mode, {
+      isGitRepo,
+      currentDir,
+      isContainer,
+      hasTriggerFile: dockerTriggerFile !== null,
+    });
   }
 
   return {
@@ -217,6 +301,10 @@ export function getAutoUpdateConfig(
     gitRemote: env.AUTO_UPDATE_GIT_REMOTE || "origin",
     patchCommits: parsePatchCommits(env.AUTO_UPDATE_PATCH_COMMITS),
     logPath: env.AUTO_UPDATE_LOG_PATH || path.join(dataDir, "logs", "auto-update.log"),
+    dataDir: triggerDataDir,
+    dockerTriggerFile,
+    manualUpdateCommand:
+      mode === "docker-image" ? buildDockerImageUpdateCommand(env.AUTO_UPDATE_SERVICE) : null,
   };
 }
 
@@ -244,8 +332,10 @@ export async function validateAutoUpdateRuntime(
   existsImpl: (targetPath: string) => Promise<boolean> = pathExists
 ): Promise<AutoUpdateValidation> {
   if (config.mode === "source") {
-    const gitDir = path.join(PROJECT_ROOT, ".git");
-    if (!(await existsImpl(gitDir))) {
+    if (
+      !DISCOVERED_PROJECT_ROOT ||
+      !(await existsImpl(path.join(DISCOVERED_PROJECT_ROOT, ".git")))
+    ) {
       return {
         supported: false,
         reason: "Not a git repository. Download source or use npm install -g.",
@@ -268,6 +358,35 @@ export async function validateAutoUpdateRuntime(
       reason: null,
       composeCommand: null,
     };
+  }
+
+  if (config.mode === "docker-image") {
+    return {
+      supported: false,
+      reason:
+        `Running inside a Docker container. Update from the host: ${config.manualUpdateCommand}. ` +
+        "To update from the dashboard, set DOCKER_UPDATE_TRIGGER_FILE and run a host watcher (see the Docker guide).",
+      composeCommand: null,
+    };
+  }
+
+  if (config.mode === "docker-trigger") {
+    const triggerFile = config.dockerTriggerFile;
+    if (!triggerFile || !isDockerTriggerPathInside(config.dataDir, triggerFile)) {
+      return {
+        supported: false,
+        reason: `DOCKER_UPDATE_TRIGGER_FILE must point to a file inside DATA_DIR (${config.dataDir}).`,
+        composeCommand: null,
+      };
+    }
+    if (!(await isTriggerDirWritable(config.dataDir, triggerFile))) {
+      return {
+        supported: false,
+        reason: "The DOCKER_UPDATE_TRIGGER_FILE directory is not writable by OmniRoute.",
+        composeCommand: null,
+      };
+    }
+    return { supported: true, reason: null, composeCommand: null };
   }
 
   if (config.mode !== "docker-compose") {
@@ -428,14 +547,16 @@ export async function launchAutoUpdate({
   execFileImpl = execFileAsync,
   spawnImpl = spawn,
   existsImpl = pathExists,
+  runtime = {},
 }: {
   latest: string;
   env?: NodeJS.ProcessEnv;
   execFileImpl?: ExecFileLike;
   spawnImpl?: SpawnLike;
   existsImpl?: (targetPath: string) => Promise<boolean>;
+  runtime?: AutoUpdateRuntimeProbe;
 }): Promise<AutoUpdateLaunchResult> {
-  const config = getAutoUpdateConfig(env);
+  const config = getAutoUpdateConfig(env, runtime);
   const validation = await validateAutoUpdateRuntime(config, execFileImpl, existsImpl);
 
   if (!validation.supported) {
@@ -445,6 +566,22 @@ export async function launchAutoUpdate({
       logPath: config.logPath,
       composeCommand: validation.composeCommand,
       error: validation.reason || "Auto-update runtime is not available.",
+    };
+  }
+
+  if (config.mode === "docker-trigger" && config.dockerTriggerFile) {
+    // The host watcher does the pull/recreate; OmniRoute only drops a request file (no shell).
+    const written = await writeDockerUpdateRequest(
+      config.dataDir,
+      config.dockerTriggerFile,
+      latest
+    );
+    return {
+      started: written.ok,
+      channel: config.mode,
+      logPath: config.logPath,
+      composeCommand: null,
+      ...(written.ok === false ? { error: written.error } : {}),
     };
   }
 

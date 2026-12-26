@@ -91,20 +91,29 @@ test("oauth constants (src/lib/oauth/constants/oauth.ts) export exactly this sur
     "CODEX_CONFIG",
     "CURSOR_CONFIG",
     "DEVIN_DESKTOP_CONFIG",
+    "FREEBUFF_CONFIG",
     "GHE_COPILOT_CONFIG",
     "GITHUB_CONFIG",
     "GITLAB_DUO_CONFIG",
+    "GOOGLE_AI_ULTRA_CONFIG",
     "GROK_BUILD_OAUTH_CONFIG",
     "GROK_CLI_CONFIG",
+    "INF_CODE_CONFIG",
     "KILOCODE_CONFIG",
     "KIMI_CODING_CONFIG",
     "KIRO_CONFIG",
+    "MEGABRAIN_CONFIG",
+    "MINIMAX_CODE_CONFIG",
+    "MISTRAL_VIBE_CONFIG",
     "MUSE_CODE_CONFIG",
     "OAUTH_TIMEOUT",
     "OPENAI_CONFIG",
     "OPENFERENCE_CONFIG",
     "PROVIDERS",
     "QODER_CONFIG",
+    "QWENWORK_CONFIG",
+    "QWENWORK_ENTERPRISE_CONFIG",
+    "RENDERHOUR_CONFIG",
     "TRAE_CONFIG",
     "WORKBUDDY_CONFIG",
     "XAI_OAUTH_CONFIG",
@@ -124,6 +133,8 @@ test("OAuth provider registry: ids and flow types", () => {
     antigravity: "authorization_code",
     agy: "authorization_code",
     qoder: "authorization_code",
+    qwenwork: "device_code",
+    "qwenwork-enterprise": "device_code",
     "kimi-coding": "device_code",
     github: "device_code",
     "ghe-copilot": "device_code",
@@ -133,6 +144,7 @@ test("OAuth provider registry: ids and flow types", () => {
     cursor: "import_token",
     trae: "import_token",
     kilocode: "device_code",
+    megabrain: "device_code",
     cline: "authorization_code",
     clinepass: "authorization_code",
     "devin-desktop": "import_token",
@@ -140,17 +152,26 @@ test("OAuth provider registry: ids and flow types", () => {
     "grok-cli": "device_code",
     "xai-oauth": "authorization_code_pkce",
     openference: "authorization_code_pkce",
+    "inf-code": "authorization_code",
+    renderhour: "authorization_code_pkce",
     "codebuddy-cn": "device_code",
+    freebuff: "device_code",
     "codebuddy-intl": "device_code",
     workbuddy: "device_code",
     zed: "import_token",
     "zed-hosted": "authorization_code",
     "muse-code": "device_code",
+    "minimax-code": "device_code",
+    "mistral-vibe": "device_code",
+    "copilot-m365-web": "authorization_code_pkce",
+    "google-ai-ultra-hermes": "authorization_code_pkce",
   });
   // Aliases share the same module object.
   assert.equal(registry.PROVIDERS["amazon-q"], registry.PROVIDERS.kiro);
   assert.equal(registry.PROVIDERS.clinepass, registry.PROVIDERS.cline);
-  assert.equal(registry.PROVIDERS["devin-cli"], registry.PROVIDERS["devin-desktop"]);
+  // contract changed by the Devin CLI browser sign-in: devin-cli no longer aliases the
+  // devin-desktop module (which gained supportsBrowserPkce) but still shares its token config.
+  assert.equal(registry.PROVIDERS["devin-cli"].config, registry.PROVIDERS["devin-desktop"].config);
   // Every provider exposes config + mapTokens.
   for (const [id, p] of Object.entries(registry.PROVIDERS)) {
     const provider = p as { config: unknown; mapTokens: unknown };

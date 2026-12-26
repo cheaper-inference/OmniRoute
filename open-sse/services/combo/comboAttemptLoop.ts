@@ -1,3 +1,5 @@
+import { waitForAccountQueueTurn } from "./accountQueue.ts";
+import { dispatchWithAccountQueueTurn } from "./accountQueueTurn.ts";
 /**
  * Set-try + speculative dispatch loop for handleComboChatInner.
  * Extracted from combo.ts dispatchWithCooldownRetry (#11804 finally lives here).
@@ -8,6 +10,7 @@ import {
   formatRetryAfter,
   getEarliestRateLimitedUntil,
   getModelLockoutInfo,
+  scanTransientModelLock,
 } from "../accountFallback.ts";
 import {
   getCachedProviderConnectionById,
@@ -22,10 +25,12 @@ import {
 import { estimateSizeFast } from "../../utils/estimateSize.ts";
 import { jsonLength } from "../../utils/jsonSize.ts";
 import { COMBO_FAILURE_THRESHOLD, recordComboFailure } from "./failureTracker.ts";
+import { COMBO_HEDGE_CANCELLED_REASON } from "./comboAbortReasons.ts";
 import {
   buildAllTargetsCoolingDownResponse,
   buildNoUpstreamResponseDiagnostics,
   formatPreDispatchExclusions,
+  resolveAllFailedTerminalReason,
 } from "./pinRecovery.ts";
 import { collectQuotaWindowExclusions, formatQuotaSkipMessage } from "./quotaSkipDiagnostics.ts";
 import { recordComboRequest } from "../comboMetrics.ts";
@@ -40,6 +45,7 @@ import {
 import {
   resolveComboCooldownWaitDecision,
   resolveCircuitOpenWaitDecision,
+  isTransientComboCooldownReason,
   type ResolveComboCooldownDecisionResult,
 } from "./comboCooldownRetry.ts";
 import {
@@ -47,7 +53,7 @@ import {
   waitForCooldownAwareRetry,
 } from "../../../src/sse/services/cooldownAwareRetry.ts";
 import { toRetryAfterDisplayValue } from "./validateQuality.ts";
-import { finalizeComboTrace, finishComboTrace } from "./decisionTrace.ts";
+import { finalizeComboTrace } from "./decisionTrace.ts";
 import { isRetryAfterEligibleStatus } from "./unavailableRetryGate.ts";
 import { withQuotaExhaustionClassification } from "./quotaExhaustion.ts";
 import {
@@ -60,9 +66,14 @@ import {
 } from "./comboPredicates.ts";
 import { collectCircuitOpenExclusions, evaluateExecuteTargetGates } from "./executeTargetGates.ts";
 import { executeTargetAttempt } from "./executeTargetAttempt.ts";
+import { wrapComboAttemptForResume } from "./streamCheckpointAttempt.ts";
+import type { ResolvedComboTarget } from "./types.ts";
 import { buildComboDiag } from "./executeTargetClassify.ts";
+import { attemptCompatRejectedFallback } from "./comboCompatFallback.ts";
+import { isProviderInCooldown } from "../providerCooldownTracker.ts";
 import type { AttemptLoopDeps, AttemptLoopState, ExecuteTargetResult } from "./attemptLoopTypes.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
+import { resolveSkippedConnectionCooldownTerminal } from "./skippedConnectionCooldown.ts";
 
 /** A second in-flight copy of a body larger than this sits in the TLS send buffer. */
 const HEDGE_MAX_BODY_BYTES = 256 * 1024;
@@ -140,6 +151,53 @@ async function computeEarliestSkippedRateLimitedUntil(
   }
 }
 
+/** Pinned lookups stay exact. An empty connection id scans every account. */
+function lookupComboModelLockout(provider: string, connectionId: string, rawModel: string) {
+  if (!connectionId) return scanTransientModelLock(provider, rawModel);
+  return getModelLockoutInfo(provider, connectionId, rawModel);
+}
+
+/**
+ * Resolve the earliest TRANSIENT model-lockout expiry across the skipped
+ * targets (#16319). `computeEarliestSkippedRateLimitedUntil` only reads
+ * connection-level `rateLimitedUntil`, so a model-scoped cooldown never
+ * surfaced a recovery hint: a single-target combo whose only model sat in a
+ * short lock answered a hint-less 503 the client reads as an outage. Only
+ * reasons the cooldown-wait helper classifies as transient qualify — a
+ * `quota_exhausted` lock runs to midnight and auth/not-found locks never
+ * clear on their own, so neither may advertise a retry-after. Best-effort by
+ * design, like its connection-level sibling: terminal error construction must
+ * never become a new failure.
+ */
+async function computeEarliestSkippedModelLockUntil(
+  orderedTargets: AttemptLoopState["orderedTargets"]
+): Promise<string | null> {
+  try {
+    let earliestMs: number | null = null;
+    for (const target of orderedTargets) {
+      const provider = typeof target?.provider === "string" ? target.provider : "";
+      if (!provider) continue;
+      const connectionId = typeof target?.connectionId === "string" ? target.connectionId : "";
+      const rawModel = parseModel(target?.modelStr ?? "").model || "";
+      if (!rawModel) continue;
+      const info = lookupComboModelLockout(provider, connectionId, rawModel);
+      if (!info || !isTransientComboCooldownReason(info.reason)) continue;
+      if (typeof info.remainingMs !== "number" || !(info.remainingMs > 0)) continue;
+      const untilMs = Date.now() + info.remainingMs;
+      if (earliestMs === null || untilMs < earliestMs) earliestMs = untilMs;
+    }
+    return earliestMs === null ? null : new Date(earliestMs).toISOString();
+  } catch {
+    return null;
+  }
+}
+
+/** Earliest of two optional ISO instants (null-safe). */
+function earliestIsoInstant(a: string | null, b: string | null): string | null {
+  if (a && b) return Date.parse(a) <= Date.parse(b) ? a : b;
+  return a || b;
+}
+
 export type DispatchWithCooldownRetryExtra = {
   maxSetRetries: number;
   setRetryDelayMs: number;
@@ -150,61 +208,104 @@ export type DispatchWithCooldownRetryExtra = {
   comboCooldownBudgetLeftMs: { current: number };
   evaluateGates: typeof evaluateExecuteTargetGates;
   executeAttempt: typeof executeTargetAttempt;
+  /**
+   * #6238 last-resort tier: the targets the compat pre-filter rejected. Probed
+   * only when no compat-kept target was ever dispatched — the same guard the
+   * round-robin path applies before its terminal error.
+   */
+  compatRejectedTargets: ResolvedComboTarget[];
 };
 
+/**
+ * The cooldown budget a wait may use now. A wait that cannot end before the combo
+ * deadline only re-enters the target loop to find it expired, which turns a pool
+ * that dispatched nothing into a silent 504 (#18998). A timeout of 0 sets no deadline.
+ */
+function resolveCooldownWaitBudgetMs(extra: DispatchWithCooldownRetryExtra): number {
+  const budgetLeftMs = extra.comboCooldownBudgetLeftMs.current;
+  if (extra.comboTimeoutMs <= 0) return budgetLeftMs;
+  const timeLeftMs = extra.comboStartTime + extra.comboTimeoutMs - Date.now();
+  return Math.min(budgetLeftMs, Math.max(0, timeLeftMs));
+}
+
+/**
+ * Dispatches ordered targets with bounded set and cooldown retries, returning the first
+ * success or terminal response, or an aggregate failure when eligible targets are exhausted.
+ */
 export async function dispatchWithCooldownRetry(opts: {
   state: AttemptLoopState;
   deps: AttemptLoopDeps;
   extra: DispatchWithCooldownRetryExtra;
 }): Promise<Response> {
   const { state, deps, extra } = opts;
+  // The cooldown-aware re-dispatch restarts this loop instead of recursing. It stays
+  // bounded by maxSetRetries, comboCooldownWait.maxAttempts and the cooldown budget.
+  let setTry = 0;
   // #7360: persist lastStatus/earliestRetryAfter across set retries; reset
   // only on a fresh dispatch (including cooldown-aware re-dispatch).
-  state.lastError = null;
-  state.earliestRetryAfter = null;
-  state.lastStatus = null;
-  state.skippedForCircuitOpen = false;
-  state.earliestCircuitOpenRetryMs = 0;
+  const resetForFreshDispatch = () => {
+    setTry = 0;
+    state.lastError = null;
+    state.earliestRetryAfter = null;
+    state.lastStatus = null;
+    state.skippedForCircuitOpen = false;
+    state.earliestCircuitOpenRetryMs = 0;
+  };
+  resetForFreshDispatch();
   // #11804: the loop-safety timer is armed per setTry iteration but must be
   // cleared on EVERY exit path, not just the happy one. Hoisted to function
   // scope so the `finally` at the end of this function always reaches it.
   let activeLoopSafetyTimer: ReturnType<typeof setTimeout> | null = null;
 
   try {
-    for (let setTry = 0; setTry <= extra.maxSetRetries; setTry++) {
-      // #1731: Per-set-iteration set of providers whose quota is fully exhausted.
-      // Reset each retry so providers excluded in a previous attempt get another chance.
-      state.exhaustedProviders = new Set<string>();
-      state.exhaustedConnections = new Set<string>();
+    while (setTry <= extra.maxSetRetries) {
+      // Durable exhaustion (quota, credits, auth) survives the set boundary: a
+      // provider or connection whose quota is gone stays skipped on the next
+      // set. Transient failures (rate limit, connection error) are replayed.
+      // The request sets receive a COPY of the durable sets — never the same
+      // Set instance — so a transient mark written during this set can never
+      // be reported as durable on the next one.
+      const durableProviders =
+        setTry === 0 ? new Set<string>() : (state.durableExhaustedProviders ?? new Set<string>());
+      const durableConnections =
+        setTry === 0 ? new Set<string>() : (state.durableExhaustedConnections ?? new Set<string>());
+      state.durableExhaustedProviders = durableProviders;
+      state.durableExhaustedConnections = durableConnections;
+      state.exhaustedProviders = new Set<string>(durableProviders);
+      state.exhaustedConnections = new Set<string>(durableConnections);
       state.transientRateLimitedProviders = new Set<string>();
       state.skippedForCircuitOpen = false;
       state.earliestCircuitOpenRetryMs = 0;
+      state.skippedConnectionCooldownUntil = undefined;
+      state.accountQueueSkips?.clear();
+      state.accountQueueCapacityStop = undefined;
       if (setTry > 0) {
         deps.log.info(
           "COMBO",
           `All targets failed — retrying set (${setTry}/${extra.maxSetRetries})`
         );
-        await new Promise((resolve) => {
-          const timer = setTimeout(resolve, extra.setRetryDelayMs);
-          deps.signal?.addEventListener(
-            "abort",
-            () => {
-              clearTimeout(timer);
-              resolve(undefined);
-            },
-            { once: true }
-          );
-        });
+        // Keep zero-delay retries on a timer turn so queued cancellation can run.
+        await waitForCooldownAwareRetry(Math.max(1, extra.setRetryDelayMs), deps.signal);
         if (deps.signal?.aborted) {
           deps.log.info("COMBO", "Client disconnected during set retry delay — aborting");
           return errorResponse(499, "Client disconnected");
         }
+        // The delay can run past the combo deadline; do not start a set nobody waits for.
+        if (extra.comboTimeoutMs > 0 && Date.now() - extra.comboStartTime >= extra.comboTimeoutMs) {
+          state.comboExpired = true;
+        }
       }
 
       deps.startTime = Date.now();
+      // Fallbacks within this set try: one per ordered target abandoned before
+      // the one that serves the request. Abandoning the FIRST target counts
+      // too — it equals the index of the target that ends up serving, i.e. the
+      // value exposed as `X-OmniRoute-Fallback-Attempts`.
       state.fallbackCount = 0;
+      state.deadlineFailures = 0;
       state.recordedAttempts = 0;
       state.comboErrors = [];
+      state.reasoningCheckpoint = null;
 
       // QA P0: the sanitized diagnostic trace (pool size + this set-try's exhausted
       // providers/connections + attempt order + terminal reason + recovery hint) is
@@ -225,8 +326,14 @@ export async function dispatchWithCooldownRetry(opts: {
       // actionable 504 instead of dying silently. `state.comboExpired` is flipped so the
       // target loop stops launching new work; the existing state.comboExpired branch
       // returns the aggregated 504.
+      // comboTimeoutMs is a wall-clock budget from comboStartTime, like every other deadline
+      // check here, so a set retry or cooldown re-dispatch only gets what is left of it.
       const loopSafetyMs =
         extra.comboTimeoutMs > 0 ? extra.comboTimeoutMs : COMBO_LOOP_SAFETY_TIMEOUT_MS;
+      const loopSafetyDelayMs =
+        extra.comboTimeoutMs > 0
+          ? Math.max(1, extra.comboStartTime + extra.comboTimeoutMs - Date.now())
+          : COMBO_LOOP_SAFETY_TIMEOUT_MS;
       let loopSafetyFired = false;
       let loopSafetyTimer: ReturnType<typeof setTimeout> | null = null;
       const loopSafetyPromise = new Promise<Response>((resolve) => {
@@ -244,7 +351,7 @@ export async function dispatchWithCooldownRetry(opts: {
               { code: "COMBO_TIMEOUT", type: "server_error" }
             )
           );
-        }, loopSafetyMs);
+        }, loopSafetyDelayMs);
         loopSafetyTimer.unref?.();
         activeLoopSafetyTimer = loopSafetyTimer;
       });
@@ -280,20 +387,94 @@ export async function dispatchWithCooldownRetry(opts: {
         getStrategyTraits(deps.strategy).honorsFallbackOnlyTargets &&
         state.orderedTargets.some((target) => target.fallbackOnlyOnQuotaExhaustion === true);
 
-      const executeTarget = async (i: number): Promise<ExecuteTargetResult> => {
-        const gate = await extra.evaluateGates({ index: i, state, deps });
+      const hedgingEnabled =
+        zeroLatencyOptimizationsEnabled &&
+        deps.config.hedging &&
+        bodySmallEnoughToHedge &&
+        !hasProtectedPriorityTarget;
+      // Keep original target indices: gates and abort controllers key by index.
+      const dispatchIndices = state.orderedTargets.map((_, index) => index);
+      if (hedgingEnabled) {
+        const groups = new Map<string, number[]>();
+        for (const index of dispatchIndices) {
+          const key = state.orderedTargets[index].modelStr;
+          const group = groups.get(key) ?? [];
+          group.push(index);
+          groups.set(key, group);
+        }
+        dispatchIndices.length = 0;
+        for (let account = 0; account < state.orderedTargets.length; account++) {
+          for (const group of groups.values()) {
+            if (account < group.length) dispatchIndices.push(group[account]);
+          }
+        }
+      }
+
+      if (state.accountQueueTurn) {
+        const selected = dispatchIndices.findIndex(
+          (index) => state.orderedTargets[index].executionKey === state.accountQueueTurn!.target
+        );
+        if (selected > 0) dispatchIndices.unshift(...dispatchIndices.splice(selected, 1));
+      }
+      // Cached-quota recovery: when the ordered pass made zero upstream attempts and
+      // nothing is in flight, the targets skipped only by a cached quota-exhaustion
+      // snapshot are re-run through the same gates in the same order. The first one
+      // admitted gets exactly one attempt: no retries, set retry, cooldown redispatch,
+      // hedging or quality-family hop.
+      state.cachedQuotaFallbackCandidates = new Set<number>();
+      const orderedPassLength = dispatchIndices.length;
+      const executeTarget = async (i: number, recovery: boolean): Promise<ExecuteTargetResult> => {
+        const gate = await extra.evaluateGates({
+          index: i,
+          state,
+          deps,
+          ...(recovery ? { ignoreCachedQuotaExhaustion: true } : {}),
+        });
         if (gate.kind === "skip") return gate.result;
-        return extra.executeAttempt({
+        if (recovery) state.cachedQuotaFallbackUsed = true;
+        const attempted = await dispatchWithAccountQueueTurn(
+          state.accountQueueTurn,
+          state.orderedTargets[i].executionKey,
+          () =>
+            extra.executeAttempt({
+              index: i,
+              state,
+              deps: {
+                ...deps,
+                ...(recovery ? { maxRetries: 0 } : {}),
+                retryCooldownWait: {
+                  attempt: extra.comboCooldownAttempt,
+                  budgetLeftMs: extra.comboCooldownBudgetLeftMs,
+                  deadline:
+                    extra.comboStartTime +
+                    (extra.comboTimeoutMs > 0
+                      ? extra.comboTimeoutMs
+                      : COMBO_LOOP_SAFETY_TIMEOUT_MS),
+                },
+              },
+              targetForAttempt: gate.targetForAttempt,
+              profile: gate.profile,
+              protectedPriorityTarget: gate.protectedPriorityTarget,
+            })
+        );
+        return wrapComboAttemptForResume(attempted, {
           index: i,
           state,
           deps,
           targetForAttempt: gate.targetForAttempt,
-          profile: gate.profile,
           protectedPriorityTarget: gate.protectedPriorityTarget,
+          evaluateGates: extra.evaluateGates,
         });
       };
 
-      for (let i = 0; i < state.orderedTargets.length; i++) {
+      for (
+        let dispatchPosition = 0;
+        dispatchPosition < dispatchIndices.length;
+        dispatchPosition++
+      ) {
+        const i = dispatchIndices[dispatchPosition];
+        const recovery = dispatchPosition >= orderedPassLength;
+        if (recovery && (state.cachedQuotaFallbackUsed || state.globalAttempts > 0)) break;
         if (anySuccess || state.comboExpired || comboRequestMalformed) break;
         // Another connection of the SAME model rejects the request identically:
         // a request-scoped refusal is not fixable by another account.
@@ -312,18 +493,38 @@ export async function dispatchWithCooldownRetry(opts: {
 
         const task = (async () => {
           try {
-            const res = await executeTarget(i);
+            const res = await executeTarget(i, recovery);
+            if (anySuccess) {
+              if (res?.ok && res.response) {
+                // A sibling may win while this target is in response-quality validation,
+                // after its timeout runner returned the streaming response. Abort already
+                // reached the upstream; cancel its original body too so the losing stream
+                // cannot continue generating or hold an unread tee branch.
+                void res.response.body
+                  ?.cancel(new Error(COMBO_HEDGE_CANCELLED_REASON))
+                  .catch(() => {});
+              }
+              return;
+            }
             if (res && !anySuccess) {
               if (res.ok) {
                 anySuccess = true;
                 globalResolve!(res.response!);
                 for (const [idx, ac] of state.abortControllers.entries()) {
-                  if (idx !== i) ac.abort();
+                  // Reasoned abort: a superseded sibling must be distinguishable
+                  // from a client disconnect downstream (fetch rejection, stream
+                  // teardown, attempt logging) — a bare abort reads as "client
+                  // closed the request" and pollutes 499 metrics with hedge
+                  // cancellations the client never made.
+                  if (idx !== i) ac.abort(new Error(COMBO_HEDGE_CANCELLED_REASON));
                 }
               } else if (res.response) {
                 // Fatal error, abort combo
                 anySuccess = true;
                 globalResolve!(res.response);
+                for (const [idx, ac] of state.abortControllers.entries()) {
+                  if (idx !== i) ac.abort(new Error(COMBO_HEDGE_CANCELLED_REASON));
+                }
               }
             }
           } finally {
@@ -337,31 +538,59 @@ export async function dispatchWithCooldownRetry(opts: {
           // executeTarget's error handling) and no other task succeeds, the post-loop
           // `Promise.race([globalPromise, ...])` would hang forever. Resolve with a
           // 502 so the request terminates with an actionable error.
-          if (!anySuccess && globalResolve) {
-            anySuccess = true;
-            globalResolve(errorResponse(502, `Combo target ${i} failed with an unexpected error`));
-          }
+          // A thrown branch is still a branch failure, not proof that every
+          // other provider failed. Post-loop aggregation settles all-failure.
+          state.lastStatus = 502;
+          state.lastError = "Combo target failed with an unexpected error";
+          state.comboErrors.push({
+            model: state.orderedTargets[i].modelStr,
+            status: 502,
+            error: state.lastError,
+            kind: "provider",
+          });
+          state.recordedAttempts++;
         });
 
         runningTasks.add(task);
         task.finally(() => runningTasks.delete(task));
 
         if (
+          !recovery &&
           zeroLatencyOptimizationsEnabled &&
           deps.config.hedging &&
           bodySmallEnoughToHedge &&
           !hasProtectedPriorityTarget &&
-          i + 1 < state.orderedTargets.length
+          dispatchPosition + 1 < orderedPassLength
         ) {
           const hedgeDelay = resolveDelayMs(deps.config.hedgeDelayMs, 500);
+          let hedgeTimer: ReturnType<typeof setTimeout> | undefined;
           const timeoutPromise = new Promise<void>((r) => {
-            setTimeout(r, hedgeDelay);
+            hedgeTimer = setTimeout(r, hedgeDelay);
           });
-          await Promise.race([task, globalPromise, timeoutPromise, loopSafetyPromise]);
+          try {
+            await Promise.race([task, globalPromise, timeoutPromise, loopSafetyPromise]);
+          } finally {
+            clearTimeout(hedgeTimer);
+          }
         } else {
           await Promise.race([task, globalPromise, loopSafetyPromise]);
         }
         markLoopExpiredIfSafetyFired();
+
+        if (
+          dispatchPosition === orderedPassLength - 1 &&
+          state.cachedQuotaFallbackCandidates.size > 0 &&
+          runningTasks.size === 0 &&
+          !anySuccess &&
+          state.globalAttempts === 0 &&
+          !state.cachedQuotaFallbackUsed &&
+          !state.comboExpired &&
+          !comboRequestMalformed &&
+          !deps.signal?.aborted
+        ) {
+          const candidates = state.cachedQuotaFallbackCandidates;
+          dispatchIndices.push(...dispatchIndices.filter((index) => candidates.has(index)));
+        }
 
         // Global combo timeout check: after each target completes, stop trying
         // further targets if the total elapsed time exceeds extra.comboTimeoutMs.
@@ -371,14 +600,20 @@ export async function dispatchWithCooldownRetry(opts: {
           Date.now() - extra.comboStartTime >= extra.comboTimeoutMs
         ) {
           state.comboExpired = true;
-          deps.log.info(
+          // Zero attempts means the budget went to waits, not upstream calls.
+          deps.log[state.recordedAttempts === 0 ? "warn" : "info"](
             "COMBO",
             `Combo global timeout (${extra.comboTimeoutMs}ms) reached after ` +
               `${i + 1}/${state.orderedTargets.length} targets (${state.recordedAttempts} attempted) — stopping`
           );
         }
 
-        if (!anySuccess && !state.comboExpired && hasIdenticalModelErrorStreak(state.comboErrors)) {
+        if (
+          !hedgingEnabled &&
+          !anySuccess &&
+          !state.comboExpired &&
+          hasIdenticalModelErrorStreak(state.comboErrors)
+        ) {
           comboRequestMalformed = true;
           const last = state.comboErrors[state.comboErrors.length - 1];
           deps.log.warn(
@@ -396,6 +631,14 @@ export async function dispatchWithCooldownRetry(opts: {
         // disabled) cannot freeze this post-loop race forever.
         await Promise.race([globalPromise, Promise.all([...runningTasks]), loopSafetyPromise]);
         markLoopExpiredIfSafetyFired();
+      }
+
+      // This set has finished dispatching. Release its timer before any terminal
+      // response, set-retry delay, or cooldown-aware re-dispatch.
+      if (loopSafetyTimer) {
+        clearTimeout(loopSafetyTimer);
+        loopSafetyTimer = null;
+        activeLoopSafetyTimer = null;
       }
 
       // G1: if the safety timer won the race (request would otherwise hang), give
@@ -430,24 +673,49 @@ export async function dispatchWithCooldownRetry(opts: {
         );
       }
 
-      // A resolved fatal response also sets anySuccess to stop dispatching.
-      // Record its actual HTTP status, not an unconditional success.
-      finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
-      if (anySuccess) {
-        // G1: clear the safety timer on the happy path so a successful combo does
-        // not leave a 10-minute timer alive per request.
-        if (loopSafetyTimer) {
-          clearTimeout(loopSafetyTimer);
-          loopSafetyTimer = null;
+      const settledResponse = anySuccess ? await globalPromise : null;
+      if (state.accountQueueSkips?.size && !state.accountQueueTarget && !state.globalAttempts) {
+        const queue = deps.resilienceSettings.requestQueue;
+        const deadline =
+          extra.comboStartTime +
+          Math.min(
+            queue.maxWaitMs || Infinity,
+            extra.comboTimeoutMs || COMBO_LOOP_SAFETY_TIMEOUT_MS
+          );
+        const granted = await waitForAccountQueueTurn(
+          state,
+          settledResponse,
+          queue.maxQueueDepth,
+          deadline,
+          deps.signal
+        );
+        if (deps.signal?.aborted) {
+          granted?.dispose();
+          return errorResponse(499, "Client disconnected");
         }
-        const response = await globalPromise;
-        finishComboTrace(deps.traceInvocationId, { status: response.status });
-        return response;
+        if (granted) {
+          state.accountQueueTurn = granted;
+          state.accountQueueTarget = granted.target;
+          // Repeat eligibility checks for the same undelivered request. No upstream attempt is replayed.
+          // The while loop only advances setTry on a set retry, so this pass keeps the same set.
+          continue;
+        }
+        if (
+          (settledResponse && settledResponse === state.accountQueueCapacityStop) ||
+          (!settledResponse && state.accountQueueSkips.size > 0)
+        ) {
+          finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
+          return errorResponse(429, "Account capacity is temporarily unavailable.", {
+            code: "concurrency_limited",
+            type: "rate_limit_error",
+            retryAfter: 1,
+          });
+        }
       }
-
-      // #10681: finalize the decision trace (global timeout).
+      // A resolved fatal response also sets anySuccess to stop dispatching.
       finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
-      finishComboTrace(deps.traceInvocationId, { status: 504 });
+      if (settledResponse) return settledResponse;
+
       // Global combo timeout: return aggregated error immediately, skipping set retries.
       if (state.comboExpired) {
         const summary = buildRedactedSummary(state.comboErrors);
@@ -497,17 +765,26 @@ export async function dispatchWithCooldownRetry(opts: {
       if (
         setTry < extra.maxSetRetries &&
         !comboRequestMalformed &&
-        !state.requestScopedFailureSeen
+        !state.requestScopedFailureSeen &&
+        // Sticky per request: one failover-only failure disables every later set retry.
+        !state.failoverOnlyFailureSeen &&
+        !state.cachedQuotaFallbackUsed
       ) {
+        setTry++;
         continue;
       }
 
-      if (!state.lastStatus && state.recordedAttempts === 0 && extra.comboCooldownWaitEnabled) {
+      if (
+        !state.cachedQuotaFallbackUsed &&
+        !state.lastStatus &&
+        state.recordedAttempts === 0 &&
+        extra.comboCooldownWaitEnabled
+      ) {
         const circuitOpenWait = resolveCircuitOpenWaitDecision({
           skippedForCircuitOpen: state.skippedForCircuitOpen,
           retryAfterMs: state.earliestCircuitOpenRetryMs,
           attempt: extra.comboCooldownAttempt.current,
-          budgetLeftMs: extra.comboCooldownBudgetLeftMs.current,
+          budgetLeftMs: resolveCooldownWaitBudgetMs(extra),
           settings: deps.resilienceSettings.comboCooldownWait,
         });
         if (circuitOpenWait.wait) {
@@ -524,16 +801,89 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - circuitOpenWait.waitMs
           );
-          return dispatchWithCooldownRetry({ state, deps, extra });
+          resetForFreshDispatch();
+          continue;
+        }
+        // #16319: a model-scoped cooldown is not a circuit-open skip. With zero
+        // dispatched attempts nothing populates state.earliestRetryAfter, so the
+        // general cooldown wait below never runs and a single-target combo
+        // crystallized a hint-less 503 while the lock had seconds left. Ask the
+        // same helper the post-dispatch path uses — it derives the wait from each
+        // target's own lock and rejects quota/auth/not-found reasons — and
+        // re-dispatch when a SHORT transient lock is about to clear.
+        const modelLockWait = resolveComboCooldownWaitDecision({
+          targets: state.orderedTargets,
+          earliestRetryAfter: null,
+          attempt: extra.comboCooldownAttempt.current,
+          budgetLeftMs: resolveCooldownWaitBudgetMs(extra),
+          settings: deps.resilienceSettings.comboCooldownWait,
+          lookupLock: (provider, connectionId, target) => {
+            const rawModel = parseModel(target?.modelStr ?? "").model || "";
+            if (!rawModel) return null;
+            return lookupComboModelLockout(provider, connectionId, rawModel);
+          },
+          computeWaitMs: () => null,
+        });
+        if (modelLockWait.wait) {
+          deps.log.info(
+            "COMBO",
+            `${deps.strategy} model-lock wait: waiting ${Math.ceil(modelLockWait.waitMs / 1000)}s (reason=${modelLockWait.reason ?? "model_lockout"}) then retrying (attempt ${extra.comboCooldownAttempt.current + 1}/${deps.resilienceSettings.comboCooldownWait.maxAttempts})`
+          );
+          const completed = await waitForCooldownAwareRetry(modelLockWait.waitMs, deps.signal);
+          if (!completed) {
+            return errorResponse(499, "Request aborted");
+          }
+          extra.comboCooldownAttempt.current += 1;
+          extra.comboCooldownBudgetLeftMs.current = Math.max(
+            0,
+            extra.comboCooldownBudgetLeftMs.current - modelLockWait.waitMs
+          );
+          resetForFreshDispatch();
+          continue;
         }
       }
 
       // All set retries exhausted — return the final error
       // #10681: finalize the decision trace (all targets failed or skipped).
       finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
-      finishComboTrace(deps.traceInvocationId, { status: 503 });
       if (!state.lastStatus) {
         if (state.recordedAttempts === 0) {
+          // #6238: every compat-kept target was skipped as unavailable and NONE
+          // was ever attempted (recordedAttempts === 0). Before crystallizing
+          // 503, probe the targets the compat pre-filter rejected — a
+          // compat-rejected-but-healthy provider is a valid last-resort
+          // fallback tier, not a permanently dropped target. Mirrors the
+          // round-robin guard; a null result keeps the existing error path.
+          if (extra.compatRejectedTargets.length > 0) {
+            const compatFallbackResult = await attemptCompatRejectedFallback(
+              extra.compatRejectedTargets,
+              deps.body,
+              {
+                handleSingleModel: deps.handleSingleModelWithTimeout,
+                isModelAvailable: deps.isModelAvailable,
+                isProviderInCooldown: (target) =>
+                  deps.resilienceSettings.providerCooldown.enabled &&
+                  Boolean(target.provider && target.provider !== "unknown") &&
+                  isProviderInCooldown(
+                    target.provider as string,
+                    target.connectionId as string | undefined,
+                    deps.resilienceSettings
+                  ),
+                log: deps.log,
+                strategy: deps.strategy,
+              }
+            );
+            if (compatFallbackResult) {
+              if (!compatFallbackResult.ok) return compatFallbackResult;
+              recordComboRequest(deps.combo.name, null, {
+                success: true,
+                latencyMs: Date.now() - deps.startTime,
+                fallbackCount: state.fallbackCount,
+                strategy: deps.strategy,
+              });
+              return compatFallbackResult;
+            }
+          }
           notifyWebhookEvent("request.failed", {
             combo: deps.combo.name,
             reason: "ALL_TARGETS_SKIPPED",
@@ -559,8 +909,11 @@ export async function dispatchWithCooldownRetry(opts: {
           const quotaSkip = formatQuotaSkipMessage(
             collectQuotaWindowExclusions(state.orderedTargets)
           );
-          const skippedRateLimitedUntil = await computeEarliestSkippedRateLimitedUntil(
-            state.orderedTargets
+          // #16319: the connection-level scan misses model-scoped cooldowns —
+          // fold the earliest transient model-lock expiry into the same hint.
+          const skippedRateLimitedUntil = earliestIsoInstant(
+            await computeEarliestSkippedRateLimitedUntil(state.orderedTargets),
+            await computeEarliestSkippedModelLockUntil(state.orderedTargets)
           );
           const retryHuman = skippedRateLimitedUntil
             ? formatRetryAfter(toRetryAfterDisplayValue(skippedRateLimitedUntil))
@@ -620,7 +973,12 @@ export async function dispatchWithCooldownRetry(opts: {
       // classes (e.g. a quality failure + a sibling's 401) normalizes to a
       // 5xx-class status reflecting an infra/provider problem, not a client
       // error. See comboErrorAggregation.ts::resolveComboTerminalStatus.
-      const status = resolveComboTerminalStatus(state.comboErrors, state.lastStatus);
+      const terminal = resolveSkippedConnectionCooldownTerminal(
+        resolveComboTerminalStatus(state.comboErrors, state.lastStatus),
+        state
+      );
+      const status = terminal.status;
+      state.earliestRetryAfter = terminal.retryAfter ?? state.earliestRetryAfter;
       // #10314: build the terminal message from the structured per-target
       // outcomes (each distinct class+reason listed separately) instead of
       // mashing a single state.lastError with raw `[model (status)]` markers. Connection
@@ -642,12 +1000,17 @@ export async function dispatchWithCooldownRetry(opts: {
       // only the ceiling — which does NOT cover a quota_exhausted lock carrying a
       // SHORT upstream retry-after. Model lockouts are recorded for all strategies,
       // so the real reason is always available.
-      if (extra.comboCooldownWaitEnabled && state.earliestRetryAfter) {
+      if (
+        !state.cachedQuotaFallbackUsed &&
+        !state.failoverOnlyFailureSeen &&
+        extra.comboCooldownWaitEnabled &&
+        state.earliestRetryAfter
+      ) {
         const decision: ResolveComboCooldownDecisionResult = resolveComboCooldownWaitDecision({
           targets: state.orderedTargets,
           earliestRetryAfter: state.earliestRetryAfter,
           attempt: extra.comboCooldownAttempt.current,
-          budgetLeftMs: extra.comboCooldownBudgetLeftMs.current,
+          budgetLeftMs: resolveCooldownWaitBudgetMs(extra),
           settings: deps.resilienceSettings.comboCooldownWait,
           // Key each lookup on the TARGET's own model: quota-share combos are
           // single-model/multi-account (so this is identical to the previous
@@ -656,7 +1019,7 @@ export async function dispatchWithCooldownRetry(opts: {
           lookupLock: (provider, connectionId, target) => {
             const rawModel = parseModel(target?.modelStr ?? "").model || "";
             if (!rawModel) return null;
-            return getModelLockoutInfo(provider, connectionId, rawModel);
+            return lookupComboModelLockout(provider, connectionId, rawModel);
           },
           computeWaitMs: (retryAfter) => computeClosestRetryAfter(retryAfter).waitMs,
         });
@@ -680,13 +1043,13 @@ export async function dispatchWithCooldownRetry(opts: {
             0,
             extra.comboCooldownBudgetLeftMs.current - decision.waitMs
           );
-          return dispatchWithCooldownRetry({ state, deps, extra });
+          resetForFreshDispatch();
+          continue;
         }
       }
 
-      // #10681: finalize the decision trace with the aggregated terminal status.
+      // #10681: finalize the decision trace after cooldown retries are exhausted.
       finalizeComboTrace(deps.traceInvocationId, state.orderedTargets);
-      finishComboTrace(deps.traceInvocationId, { status });
       // Retry-after decoration is separate from the wait decision above: only
       // rate-limit-class final statuses may carry a `(reset after ...)` suffix
       // (see unavailableRetryGate.ts — do not stitch a peer target's window onto
@@ -696,7 +1059,7 @@ export async function dispatchWithCooldownRetry(opts: {
         deps.log.warn("COMBO", `All models failed | ${msg} (${retryHuman})`);
         return withQuotaExhaustionClassification(
           unavailableResponse(status, msg, state.earliestRetryAfter, retryHuman),
-          state.observedFailure ? state.allObservedFailuresQuota : null
+          terminal.quotaExhausted
         );
       }
 
@@ -719,11 +1082,9 @@ export async function dispatchWithCooldownRetry(opts: {
       // terminalReason instead of forwarding the raw upstream error string. The raw
       // string falls through buildRecoveryHint's default branch ("retry" / "failed
       // transiently"), which is actively misleading for a durable wallet/quota
-      // exhaustion — retrying the same combo will never refill it.
-      const terminalReason =
-        state.observedFailure && state.allObservedFailuresQuota
-          ? "quota_exhausted"
-          : (state.lastError ?? "all_models_failed");
+      // exhaustion. Retrying the same combo will never refill it. #18360 adds the
+      // same treatment for an all-authentication failure.
+      const terminalReason = resolveAllFailedTerminalReason(state);
       return withQuotaExhaustionClassification(
         errorResponseWithComboDiagnostics(
           status,
@@ -745,6 +1106,7 @@ export async function dispatchWithCooldownRetry(opts: {
       buildNoUpstreamResponseDiagnostics(state.orderedTargets.length)
     );
   } finally {
+    state.accountQueueTurn?.dispose();
     // #11804: always release the loop-safety timer. Covering every exit path by
     // construction here means a future `return` added to this function cannot
     // silently reintroduce the leak.

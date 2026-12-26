@@ -5,6 +5,7 @@ import { isClaudeCodeCompatible } from "../../services/provider.ts";
 import {
   supportsClaudeMaxEffort,
   supportsXHighEffort,
+  supportsXHighEffortForMaxNormalization,
   getProviderModel,
   getProviderModels,
 } from "../../config/providerModels.ts";
@@ -13,6 +14,9 @@ import {
   clampToLearned,
   REASONING_EFFORT_ORDER,
 } from "../../services/learnedReasoningEffortCaps.ts";
+import { isBasetenReasoningModel, mapBasetenReasoningParams } from "./basetenReasoning.ts";
+import { isK31MappableEffort, isKimiK31Model } from "../../utils/kimiK31.ts";
+import { isRegisteredFeatureFlagEnabled } from "../../utils/registeredFeatureFlag.ts";
 
 /**
  * Sanitize reasoning_effort for providers that don't accept all values.
@@ -60,10 +64,24 @@ const NVIDIA_GLM_52_PATTERN = /z-ai\/glm-5\.2\b/i;
 export const MAX_TIER_REASONING_MODEL_PATTERN =
   /(?:^|\/|\b)(?:glm-(?:5\.[1-9]|5\.\d+|[6-9]|\d{2,})|deepseek-v(?:[4-9]|\d{2,})|kimi-k(?:[3-9]|\d{2,}))/i;
 
+/**
+ * xAI grok-4.20 (-reasoning and -non-reasoning, dated id or not, with or without a client
+ * `-{level}` suffix) takes no reasoning effort at all, `none` included. Same rule as the
+ * xAI model catalog in vercel/ai (`xai-model-catalog.ts`, reasoningEfforts [] / false).
+ */
+export const XAI_NO_REASONING_EFFORT_PATTERN =
+  /(?:^|\/)grok-4\.20(?:-\d{4})?-(?:non-)?reasoning(?:-(?:low|medium|high|xhigh))?$/i;
+/** GPT-6 SKUs reject reasoning effort `minimal`; Astra, 6.1 Sol and 6.2 also reject `none`. */
+export const GPT6_REJECTS_MINIMAL_PATTERN = /(?:^|\/)gpt-6(?:\.\d+)?-(?:astra|sol|terra|luna)$/i;
+export const GPT6_REJECTS_NONE_PATTERN =
+  /(?:^|\/)gpt-6(?:-astra|\.1-sol|\.2-(?:astra|sol)|\.3-astra)$/i;
+
 export const O1_O3_REASONING_MODELS_PATTERN = /(?:^|\/|\b)(?:o1-mini|o1|o3-mini|o3-pro|o3)(?:$|-)/i;
 export const O1_PREVIEW_PATTERN = /(?:^|\/|\b)o1-preview(?:$|-)/i;
 export const MUSE_SPARK_PATTERN = /(?:^|\/|\b)muse-spark/i;
+export const MUSE_SPARK_12_PATTERN = /(?:^|\/|\b)muse-spark-1\.2(?:$|-|\b)/i;
 export const MINIMAX_REASONING_PATTERN = /(?:^|\/|\b)minimax(?:-m3|-m2)/i;
+export const MINIMAX_M31_PATTERN = /(?:^|\/|\b)minimax-m3\.1(?:-|\b)/i;
 export const GROK_45_PATTERN = /(?:^|\/|\b)grok-4\.5/i;
 export const GROK_46_PATTERN = /(?:^|\/|\b)grok-4\.6/i;
 export const GLM_53_FAMILY_PATTERN = /(?:^|\/|\b)glm-5\.3(?:$|-)/i;
@@ -79,17 +97,25 @@ export function isCommandCodeProvider(provider: string): boolean {
   return provider === "command-code" || provider === "cmd" || provider === "command_code";
 }
 
+/**
+ * Command Code models whose chat endpoint accepts `reasoning_effort: "off"` and
+ * then returns reasoning_tokens 0 (probed live 2026-12-15, #22965). Models that
+ * cannot turn thinking off answer `"off"` with a 400 that names no accepted set
+ * (`Model "Qwen/Qwen3.7-Flash" does not support reasoning_effort "off"`), so
+ * nothing outside this list is sent `off`.
+ */
+const COMMAND_CODE_THINKING_OFF_MODELS = new Set(["xiaomi/mimo-v2.6-flash", "tencent/hy4-flash"]);
+
+function commandCodeCanTurnThinkingOff(model: string): boolean {
+  return COMMAND_CODE_THINKING_OFF_MODELS.has(model.trim().toLowerCase());
+}
+
 export function isOllamaCloudProvider(provider: string): boolean {
   return provider === "ollama-cloud" || provider === "ollamacloud" || provider === "ollama_cloud";
 }
 
 export function isOpencodeGoProvider(provider: string): boolean {
-  return (
-    provider === "opencode-go" ||
-    provider === "opencode-zen" ||
-    provider === "opencode" ||
-    provider === "opencode_go"
-  );
+  return provider === "opencode-go" || provider === "opencode-zen" || provider === "opencode_go";
 }
 
 export function isSenseNovaDeepSeekV4Flash(provider: string, model: string | undefined): boolean {
@@ -203,11 +229,13 @@ export function supportsMaxEffortForProvider(provider: string, model: string): b
   const resolvedModelId = getProviderModel(provider, model)?.id || model;
 
   const isClaude =
-    (provider === PROVIDER_CLAUDE || isClaudeCodeCompatible(provider)) &&
+    (provider === PROVIDER_CLAUDE ||
+      provider === "anthropic" ||
+      isClaudeCodeCompatible(provider)) &&
     supportsClaudeMaxEffort(resolvedModelId);
   const isOpencodeGo = isOpencodeGoProvider(provider);
   const isOllamaCloud = isOllamaCloudProvider(provider);
-  const isMoonshotK3 = /^kimi-k3(?:$|-)/i.test(resolvedModelId);
+  const isMoonshotK3 = /^kimi-k3(?:$|[.-])/i.test(resolvedModelId);
   const isCommandCode = isCommandCodeProvider(provider);
   const isMaxTierModel =
     MAX_TIER_REASONING_MODEL_PATTERN.test(resolvedModelId) ||
@@ -217,18 +245,22 @@ export function supportsMaxEffortForProvider(provider: string, model: string): b
   );
 }
 
-// ── Effort carrier helpers (#7044) ──────────────────────────────────────────
-// OmniRoute carries the requested effort on up to three shapes:
+// ── Effort carrier helpers (#7044) ────────────────────────────────────────────
+// OmniRoute carries the requested effort on up to four shapes:
 //   1. top-level `reasoning_effort`        — OpenAI / OmniRoute-internal
-//   2. `reasoning.effort`                  — OpenAI Responses shape
-//   3. `output_config.effort`              — Anthropic Messages native (Claude Code / Claude passthrough)
-// Carrier (3) was previously invisible to this sanitizer, so a native Claude request
+//   2. top-level `reasoningEffort`         — camel-case alias of (1), sent by
+//      some clients; folded into `reasoning_effort` (canonical wins on
+//      conflict) and stripped before dispatch to OpenAI-shape upstreams
+//   3. `reasoning.effort`                  — OpenAI Responses shape
+//   4. `output_config.effort`              — Anthropic Messages native (Claude Code / Claude passthrough)
+// Carrier (4) was previously invisible to this sanitizer, so a native Claude request
 // carrying `output_config.effort: "xhigh"` reached providers that don't accept xhigh
 // (e.g. claude-sonnet-4-6, supportsXHighEffort=false) unchanged → HTTP 400 (#7044).
 interface EffortCarriers {
   reasoning: Record<string, unknown> | null;
   outputConfig: Record<string, unknown> | null;
   hasTopLevelReasoningEffort: boolean;
+  hasCamelCaseReasoningEffort: boolean;
   hasReasoningEffort: boolean;
   hasOutputConfigEffort: boolean;
   effort: unknown;
@@ -244,31 +276,57 @@ function readEffortCarriers(b: Record<string, unknown>): EffortCarriers {
       ? (b.output_config as Record<string, unknown>)
       : null;
   const hasTopLevelReasoningEffort = Object.prototype.hasOwnProperty.call(b, "reasoning_effort");
+  // Own-property only. An own `undefined` counts as absent: the entry fold in
+  // `sanitizeReasoningEffortForProvider` gates its copy on a defined value
+  // (identity preserved), `camelEffort` below only promotes strings, and
+  // `writeEffortValue` only writes from a defined alias value.
+  const hasCamelCaseReasoningEffort = Object.prototype.hasOwnProperty.call(b, "reasoningEffort");
   const hasReasoningEffort = !!(
     reasoning && Object.prototype.hasOwnProperty.call(reasoning, "effort")
   );
   const hasOutputConfigEffort = !!(
     outputConfig && Object.prototype.hasOwnProperty.call(outputConfig, "effort")
   );
-  const effort = b.reasoning_effort ?? reasoning?.effort ?? outputConfig?.effort;
+  const camelEffort = typeof b.reasoningEffort === "string" ? b.reasoningEffort : undefined;
+  const effort = b.reasoning_effort ?? camelEffort ?? reasoning?.effort ?? outputConfig?.effort;
   return {
     reasoning,
     outputConfig,
     hasTopLevelReasoningEffort,
+    hasCamelCaseReasoningEffort,
     hasReasoningEffort,
     hasOutputConfigEffort,
     effort,
   };
 }
 
-/** Write a normalized effort value back to every carrier that was present. */
+const K31_NATIVE_PROVIDERS = new Set(["moonshot", "kimi", "kimi-coding", "kimi-coding-apikey"]);
+
+/**
+ * K3.1 rejects off-thinking and unknown effort values, so preserve them for
+ * the upstream 400 instead of silently clamping to an accepted tier. Only the
+ * mappable tiers fall through to the regular clamp.
+ */
+function shouldPreserveK31Effort(provider: string, model: string, effort: string): boolean {
+  if (!K31_NATIVE_PROVIDERS.has(provider) || !isKimiK31Model(model)) return false;
+  return !isK31MappableEffort(effort);
+}
+
+/** Write a normalized effort value back to every carrier that was present.
+ * A present camel-case alias counts as a present top-level carrier: the body
+ * did carry a top-level effort, and the value lands on the canonical field.
+ * An own `undefined` alias counts as absent: nothing is promoted from it. */
 function writeEffortValue(
   b: Record<string, unknown>,
   value: string,
   c: EffortCarriers
 ): Record<string, unknown> {
   const next: Record<string, unknown> = { ...b };
-  if (c.hasTopLevelReasoningEffort) next.reasoning_effort = value;
+  if (
+    c.hasTopLevelReasoningEffort ||
+    (c.hasCamelCaseReasoningEffort && b.reasoningEffort !== undefined)
+  )
+    next.reasoning_effort = value;
   if (c.hasReasoningEffort && c.reasoning) next.reasoning = { ...c.reasoning, effort: value };
   if (c.hasOutputConfigEffort && c.outputConfig)
     next.output_config = { ...c.outputConfig, effort: value };
@@ -293,14 +351,17 @@ export function readBodyReasoningEffort(body: unknown): string | null {
  * that is already on its way upstream, so it must not reshape anything else.
  */
 export function writeBodyReasoningEffort(body: unknown, value: string): unknown {
-  if (!body || typeof body !== "object") return body;
+  if (!body || typeof body !== "object" || typeof value !== "string") return body;
   const record = body as Record<string, unknown>;
-  return writeEffortValue(record, value, readEffortCarriers(record));
+  const next = writeEffortValue(record, value, readEffortCarriers(record));
+  delete next.reasoningEffort;
+  return next;
 }
 
 /** Strip the effort field from every carrier that was present. */
 function stripEffortValue(b: Record<string, unknown>, c: EffortCarriers): Record<string, unknown> {
   const next: Record<string, unknown> = { ...b };
+  delete next.reasoningEffort;
   if (c.hasTopLevelReasoningEffort) delete next.reasoning_effort;
   if (c.hasReasoningEffort && c.reasoning) {
     const r: Record<string, unknown> = { ...c.reasoning };
@@ -317,22 +378,204 @@ function stripEffortValue(b: Record<string, unknown>, c: EffortCarriers): Record
   return next;
 }
 
+function mapLlmtrReasoning(body: Record<string, unknown>, controls: EffortCarriers) {
+  const native = body.reasoning;
+  if (native == null && controls.effort == null) return body;
+
+  const effort = typeof controls.effort === "string" ? controls.effort.toLowerCase() : "";
+  const next = stripEffortValue(body, controls);
+  // LLMTR Chat Completions accepts a boolean switch for reasoning.
+  next.reasoning =
+    typeof native === "boolean"
+      ? native
+      : controls.reasoning?.enabled !== false && effort !== "none" && effort !== "off";
+  return next;
+}
+
+export function isHetznerQwen38Model(
+  provider: string | null | undefined,
+  model: string | undefined
+): boolean {
+  return provider === "hetzner" && /^(?:hetzner\/)?(?:qwen\/)?qwen3\.8-27b$/i.test(model || "");
+}
+
+const HETZNER_QWEN38_EFFORT_ALIASES = new Map([
+  ["minimal", "low"],
+  ["high", "xhigh"],
+  ["max", "xhigh"],
+  ["ultra", "xhigh"],
+]);
+
+function normalizeHetznerQwen38Effort(body: Record<string, unknown>): Record<string, unknown> {
+  const { enable_thinking, thinking_budget: _legacyBudget, ...rest } = body;
+  const carriers = readEffortCarriers(body);
+  if (carriers.effort === undefined && enable_thinking === false) {
+    return { ...rest, reasoning_effort: "none" };
+  }
+  const effort = typeof carriers.effort === "string" ? carriers.effort.trim().toLowerCase() : "";
+  if (effort === "auto") return stripEffortValue(rest, carriers);
+  const mapped = HETZNER_QWEN38_EFFORT_ALIASES.get(effort);
+  if (mapped) return writeEffortValue(rest, mapped, carriers);
+  if (Object.hasOwn(body, "enable_thinking") || Object.hasOwn(body, "thinking_budget")) return rest;
+  return body;
+}
+
+/**
+ * True for Mistral models that take no `reasoning_effort`: the Devstral family, and models
+ * Mistral's own catalog lists without `supportsReasoning`. Reads that catalog directly because
+ * `getProviderModel()` falls through to other providers' entries and fuzzy matches, which would
+ * judge an uncatalogued reasoning model such as `mistral-small-2603` by an unrelated entry.
+ * Uncatalogued ids keep the field, so a new upstream model is not silently downgraded.
+ */
+function mistralRejectsReasoningEffort(model: string): boolean {
+  if (MISTRAL_NO_REASONING_EFFORT_PATTERN.test(model)) return true;
+  const modelId = model.startsWith("mistral/") ? model.slice("mistral/".length) : model;
+  const catalogued = getProviderModels("mistral").find(
+    (entry) => entry.id === modelId || entry.aliases?.includes(modelId)
+  );
+  return catalogued !== undefined && catalogued.supportsReasoning !== true;
+}
+
+function isXaiProvider(provider: string): boolean {
+  return provider === "xai" || provider === "xai-oauth" || provider === "xao";
+}
+
+/** GPT-6 SKUs 400 on `none` / `minimal`; `low` is the nearest accepted tier. */
+function rejectsGpt6Effort(modelStr: string, effortStr: string): boolean {
+  return (
+    (effortStr === "minimal" && GPT6_REJECTS_MINIMAL_PATTERN.test(modelStr)) ||
+    (effortStr === "none" && GPT6_REJECTS_NONE_PATTERN.test(modelStr))
+  );
+}
+
+/** Providers/models that reject `reasoning_effort` outright, so it is stripped rather than clamped. */
+function rejectsReasoningEffort(provider: string, modelStr: string): boolean {
+  if (provider === "mistral") return mistralRejectsReasoningEffort(modelStr);
+  if (isXaiProvider(provider)) return XAI_NO_REASONING_EFFORT_PATTERN.test(modelStr);
+  return (
+    provider === "github" &&
+    !GITHUB_REASONING_EFFORT_OPT_IN_PATTERN.test(modelStr) &&
+    GITHUB_NO_REASONING_EFFORT_PATTERN.test(modelStr)
+  );
+}
+
+/**
+ * Cloudflare Workers AI models that reject the `none` carrier a `force` + `none`
+ * rule emits (#18994), verified live 2026-11-05: gpt-oss-20b, nemotron-3-120b and
+ * glm-4.7-flash answer `400 AiError: Invalid input (code 8001)`, and qwen3.8-27b
+ * answers "Supported types are xhigh (default), medium, and low". gpt-oss-120b
+ * publishes the same low|medium|high menu as gpt-oss-20b. All of them accept `low`.
+ * The field cannot be dropped instead: an absent effort runs the model's default
+ * tier (medium/xhigh), which reasons more than `low` on every one of them.
+ * Other Workers AI models keep `none`: qwen3-30b-a3b accepts it and stops thinking
+ * (Cloudflare then returns the answer in `reasoning_content` with `content: null`),
+ * and glm-5.2, kimi-k2.6 and the deepseek-v4 family list it as supported.
+ * glm-5.3 is handled by the GLM-5.3 family branch.
+ */
+export const CLOUDFLARE_NONE_REJECTING_MODEL_PATTERN =
+  /(?:^|\/)(?:gpt-oss-|qwen3\.8-|nemotron-3-|glm-4\.7-flash)/i;
+
+function rejectsCloudflareNoneEffort(provider: string, modelStr: string, effortStr: string) {
+  return (
+    provider === "cloudflare-ai" &&
+    effortStr === "none" &&
+    CLOUDFLARE_NONE_REJECTING_MODEL_PATTERN.test(modelStr)
+  );
+}
+
+const MINIMAX_M31_FLOOR_EFFORTS = new Set(["none", "off", "minimal"]);
+
+/**
+ * Opt-in (MINIMAX_M31_FORCE_ADAPTIVE_THINKING, off by default): with it on, MiniMax-M3.1-Flash
+ * requests get adaptive thinking and a `low` effort floor even when the client asked for none.
+ */
+function forcesMinimaxM31AdaptiveThinking(modelStr: string): boolean {
+  return (
+    MINIMAX_M31_PATTERN.test(modelStr) &&
+    isRegisteredFeatureFlagEnabled("MINIMAX_M31_FORCE_ADAPTIVE_THINKING")
+  );
+}
+
+/**
+ * Coerces MiniMax-M3.1-Flash thinking to `adaptive`: an explicit `enabled` or
+ * `disabled` type becomes `adaptive`, and the manual budget fields are dropped.
+ * Runs only with MINIMAX_M31_FORCE_ADAPTIVE_THINKING on.
+ */
+function coerceMinimaxM31AdaptiveThinking(body: Record<string, unknown>): Record<string, unknown> {
+  const thinkingObj = body.thinking;
+  if (!thinkingObj || typeof thinkingObj !== "object" || Array.isArray(thinkingObj)) {
+    return body;
+  }
+  const thinking = thinkingObj as Record<string, unknown>;
+  const needsTypeCoercion = thinking.type === "enabled" || thinking.type === "disabled";
+  const hasBudget = thinking.budget_tokens !== undefined || thinking.max_tokens !== undefined;
+  if (!needsTypeCoercion && !hasBudget) return body;
+
+  const nextThinking: Record<string, unknown> = { ...thinking };
+  if (needsTypeCoercion) nextThinking.type = "adaptive";
+  delete nextThinking.budget_tokens;
+  delete nextThinking.max_tokens;
+  return { ...body, thinking: nextThinking };
+}
+
+/**
+ * Normalizes, caps, or strips `reasoning_effort` across carriers (`reasoning_effort`,
+ * `reasoningEffort`, `reasoning.effort`, `output_config.effort`) according to the
+ * resolved upstream provider and model capabilities.
+ *
+ * @param body - The request payload to sanitize.
+ * @param provider - The upstream provider ID (e.g. "mistral", "openai").
+ * @param model - The resolved model ID string.
+ * @param log - Optional logger for sanitize events.
+ * @returns The sanitized request body with unsupported effort values clamped or stripped.
+ */
 export function sanitizeReasoningEffortForProvider(
   body: unknown,
   provider: string,
   model: string | undefined,
   log?: ReasoningSanitizeLog | null
 ): unknown {
-  if (isNvidiaGlm52(provider, model)) {
-    return mapNvidiaGlm52ReasoningParams(body, provider, model, log);
-  }
-
   if (!body || typeof body !== "object" || Array.isArray(body)) return body;
   const b = body as Record<string, unknown>;
-  const c = readEffortCarriers(b);
-  if (c.effort === undefined) return body;
-  const effortStr = typeof c.effort === "string" ? c.effort.toLowerCase() : "";
+  // Fold the camel-case alias into the canonical field before any early exit,
+  // so every passthrough path below also drops it. Without the alias there is
+  // no copy: working === body and every return below preserves identity.
+  let working = b;
+  if (
+    Object.prototype.hasOwnProperty.call(b, "reasoningEffort") &&
+    b.reasoningEffort !== undefined
+  ) {
+    const camel = b.reasoningEffort;
+    const next: Record<string, unknown> = { ...b };
+    delete next.reasoningEffort;
+    if (
+      typeof camel === "string" &&
+      !Object.prototype.hasOwnProperty.call(next, "reasoning_effort")
+    ) {
+      next.reasoning_effort = camel;
+    }
+    working = next;
+  }
+  if (isNvidiaGlm52(provider, model)) {
+    return mapNvidiaGlm52ReasoningParams(working, provider, model, log);
+  }
+  if (isBasetenReasoningModel(provider, model)) {
+    return mapBasetenReasoningParams(working, provider, model, log);
+  }
+  if (isHetznerQwen38Model(provider, model)) return normalizeHetznerQwen38Effort(working);
+
   const modelStr = model || "";
+  const forceM31Adaptive = forcesMinimaxM31AdaptiveThinking(modelStr);
+  if (forceM31Adaptive) {
+    working = coerceMinimaxM31AdaptiveThinking(working);
+  }
+
+  const c = readEffortCarriers(working);
+  if (provider === "llmtr") return mapLlmtrReasoning(working, c);
+  if (c.effort === undefined) return working;
+  const effortStr = typeof c.effort === "string" ? c.effort.toLowerCase() : "";
+
+  if (shouldPreserveK31Effort(provider, modelStr, effortStr)) return working;
 
   // ── o1-preview: does not accept reasoning_effort parameter at all ─────────
   if (O1_PREVIEW_PATTERN.test(modelStr)) {
@@ -340,21 +583,27 @@ export function sanitizeReasoningEffortForProvider(
       "REASONING_SANITIZE",
       `${provider}/${modelStr}: removed unsupported reasoning_effort for o1-preview`
     );
-    return stripEffortValue(b, c);
+    return stripEffortValue(working, c);
   }
 
-  const githubOptIn =
-    provider === "github" && GITHUB_REASONING_EFFORT_OPT_IN_PATTERN.test(modelStr);
-  const rejecting =
-    (provider === "mistral" && MISTRAL_NO_REASONING_EFFORT_PATTERN.test(modelStr)) ||
-    (provider === "github" && !githubOptIn && GITHUB_NO_REASONING_EFFORT_PATTERN.test(modelStr));
-  if (rejecting) {
+  if (rejectsReasoningEffort(provider, modelStr)) {
     log?.info?.(
       "REASONING_SANITIZE",
-      `${provider}/${modelStr}: removed unsupported reasoning_effort`
+      `${provider}/${modelStr}: removed unsupported reasoning_effort ${effortStr}`
     );
-    return stripEffortValue(b, c);
+    return stripEffortValue(working, c);
   }
+
+  if (rejectsGpt6Effort(modelStr, effortStr)) {
+    log?.info?.(
+      "REASONING_SANITIZE",
+      `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → low (GPT-6 floor)`
+    );
+    return writeEffortValue(working, "low", c);
+  }
+
+  // Cohere's compat endpoint only accepts "high" (422 otherwise, #20363).
+  if (provider === "cohere" && effortStr !== "high") return writeEffortValue(working, "high", c);
 
   // ── GLM-5.3 and GLM-5.3-FLASH specific rules ──────────────────────────────
   // Supported options: max (default & recommended), high, low.
@@ -373,7 +622,7 @@ export function sanitizeReasoningEffortForProvider(
       "REASONING_SANITIZE",
       `${provider}/${modelStr}: mapped reasoning_effort ${effortStr} → ${mappedGlm53} (GLM-5.3 contract)`
     );
-    let updated = writeEffortValue(b, mappedGlm53, c);
+    let updated = writeEffortValue(working, mappedGlm53, c);
     const thinkingObj = updated.thinking;
     if (
       thinkingObj &&
@@ -410,21 +659,40 @@ export function sanitizeReasoningEffortForProvider(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: mapped reasoning_effort ${effortStr} → ${mappedGlm52} (GLM-5.2 contract)`
       );
-      return writeEffortValue(b, mappedGlm52, c);
+      return writeEffortValue(working, mappedGlm52, c);
     }
-    return body;
+    return working;
   }
 
-  // ── Muse Spark models (muse-spark-1.2, etc.) ─────────────────────────────
-  // Accepts minimal|low|medium|high|xhigh. Rejects none (400) and max.
-  // max/ultra → xhigh; none → minimal.
-  if (MUSE_SPARK_PATTERN.test(modelStr)) {
+  // ── Muse Spark models (muse-spark-1.2 vs 1.3+ / future versions) ───────
+  // 1.2: Accepts minimal|low|medium|high|xhigh (no max).
+  //      max/ultra → xhigh; none → minimal.
+  // 1.3+ / future versions: Accepts minimal|low|medium|high|xhigh|max.
+  //      ultra → max; none → minimal.
+  if (MUSE_SPARK_12_PATTERN.test(modelStr)) {
     if (effortStr === "max" || effortStr === "ultra") {
       log?.info?.(
         "REASONING_SANITIZE",
-        `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → xhigh (Muse Spark ceiling)`
+        `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → xhigh (Muse Spark 1.2 ceiling)`
       );
-      return writeEffortValue(b, "xhigh", c);
+      return writeEffortValue(working, "xhigh", c);
+    }
+    if (effortStr === "none") {
+      log?.info?.(
+        "REASONING_SANITIZE",
+        `${provider}/${modelStr}: clamped reasoning_effort none → minimal (Muse Spark floor)`
+      );
+      return writeEffortValue(working, "minimal", c);
+    }
+    return working;
+  }
+  if (MUSE_SPARK_PATTERN.test(modelStr)) {
+    if (effortStr === "ultra") {
+      log?.info?.(
+        "REASONING_SANITIZE",
+        `${provider}/${modelStr}: clamped reasoning_effort ultra → max (Muse Spark ceiling)`
+      );
+      return writeEffortValue(b, "max", c);
     }
     if (effortStr === "none") {
       log?.info?.(
@@ -444,22 +712,43 @@ export function sanitizeReasoningEffortForProvider(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → high (o1/o3-mini ceiling)`
       );
-      return writeEffortValue(b, "high", c);
+      return writeEffortValue(working, "high", c);
     }
-    return body;
+    return working;
   }
 
   // ── MiniMax models ───────────────────────────────────────────────────────
   // Accepts none|minimal|low|medium|high. Clamp xhigh/max/ultra → high.
   if (MINIMAX_REASONING_PATTERN.test(modelStr)) {
+    // MiniMax M3.1 Flash accepts the graduated vocabulary low..max with always-on
+    // adaptive thinking (registry: low|medium|high|xhigh|max + alwaysReasons).
+    // Clamp ultra → max at the ceiling; with MINIMAX_M31_FORCE_ADAPTIVE_THINKING on,
+    // also raise none|off|minimal → low at the floor.
+    if (MINIMAX_M31_PATTERN.test(modelStr)) {
+      if (effortStr === "ultra") {
+        log?.info?.(
+          "REASONING_SANITIZE",
+          `${provider}/${modelStr}: clamped reasoning_effort ultra → max (MiniMax M3.1 ceiling)`
+        );
+        return writeEffortValue(working, "max", c);
+      }
+      if (forceM31Adaptive && MINIMAX_M31_FLOOR_EFFORTS.has(effortStr)) {
+        log?.info?.(
+          "REASONING_SANITIZE",
+          `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → low (MiniMax M3.1 floor)`
+        );
+        return writeEffortValue(working, "low", c);
+      }
+      return working;
+    }
     if (effortStr === "xhigh" || effortStr === "max" || effortStr === "ultra") {
       log?.info?.(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → high (MiniMax ceiling)`
       );
-      return writeEffortValue(b, "high", c);
+      return writeEffortValue(working, "high", c);
     }
-    return body;
+    return working;
   }
 
   // ── xAI Grok models ──────────────────────────────────────────────────────
@@ -471,9 +760,9 @@ export function sanitizeReasoningEffortForProvider(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → xhigh (Grok 4.6 ceiling)`
       );
-      return writeEffortValue(b, "xhigh", c);
+      return writeEffortValue(working, "xhigh", c);
     }
-    return body;
+    return working;
   }
   if (GROK_45_PATTERN.test(modelStr)) {
     if (effortStr === "xhigh" || effortStr === "max" || effortStr === "ultra") {
@@ -481,9 +770,9 @@ export function sanitizeReasoningEffortForProvider(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → high (Grok 4.5 ceiling)`
       );
-      return writeEffortValue(b, "high", c);
+      return writeEffortValue(working, "high", c);
     }
-    return body;
+    return working;
   }
 
   // ── Xiaomi MiMo V2.5 / V2.6 on OpenCode gateways ─────────────────────────
@@ -525,16 +814,16 @@ export function sanitizeReasoningEffortForProvider(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → high (MiMo ceiling)`
       );
-      return writeEffortValue(b, "high", c);
+      return writeEffortValue(working, "high", c);
     }
     if (effortStr === "minimal") {
       log?.info?.(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: clamped reasoning_effort minimal → low (MiMo floor)`
       );
-      return writeEffortValue(b, "low", c);
+      return writeEffortValue(working, "low", c);
     }
-    return body;
+    return working;
   }
 
   // `minimal` is a sub-`low` reasoning tier some catalogs advertise (e.g.
@@ -552,8 +841,24 @@ export function sanitizeReasoningEffortForProvider(
   // /provider/v1/responses (#14692), which DOES honor `reasoning.effort: "none"`
   // (verified live 2026-09-24: reasoning_tokens 0) — keep `none` there, or a
   // no-thinking request silently turns reasoning back on.
+  // The chat endpoint's own no-thinking value is `off`, accepted only by models
+  // that can turn thinking off (#22965). For those, `none` maps to `off`; `low`
+  // would leave thinking on. `minimal` still asks for some reasoning, so it
+  // stays on `low`.
   const commandCodeResponsesNone =
     effortStr === "none" && b.input !== undefined && b.messages === undefined;
+  if (
+    isCommandCodeProvider(provider) &&
+    effortStr === "none" &&
+    !commandCodeResponsesNone &&
+    commandCodeCanTurnThinkingOff(modelStr)
+  ) {
+    log?.info?.(
+      "REASONING_SANITIZE",
+      `${provider}/${modelStr}: mapped reasoning_effort none → off (model can turn thinking off)`
+    );
+    return writeEffortValue(working, "off", c);
+  }
   if (
     isCommandCodeProvider(provider) &&
     (effortStr === "minimal" || effortStr === "none") &&
@@ -563,7 +868,15 @@ export function sanitizeReasoningEffortForProvider(
       "REASONING_SANITIZE",
       `${provider}/${modelStr}: mapped reasoning_effort ${effortStr} → low`
     );
-    return writeEffortValue(b, "low", c);
+    return writeEffortValue(working, "low", c);
+  }
+
+  if (rejectsCloudflareNoneEffort(provider, modelStr, effortStr)) {
+    log?.info?.(
+      "REASONING_SANITIZE",
+      `${provider}/${modelStr}: clamped reasoning_effort none → low (rejected by this Workers AI model)`
+    );
+    return writeEffortValue(working, "low", c);
   }
 
   if (
@@ -574,7 +887,7 @@ export function sanitizeReasoningEffortForProvider(
       "REASONING_SANITIZE",
       `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} to high (SenseNova DeepSeek V4 Flash ceiling)`
     );
-    return writeEffortValue(b, "high", c);
+    return writeEffortValue(working, "high", c);
   }
 
   // Providers and model families whose top reasoning tier is `max` natively
@@ -599,12 +912,22 @@ export function sanitizeReasoningEffortForProvider(
       isOpencodeGoProvider(provider) ||
       MAX_TIER_REASONING_MODEL_PATTERN.test(modelStr));
 
-  if (isMaxTierTarget && effortStr === "xhigh") {
+  // When OmniRoute has already learned this provider+model's accepted set and
+  // it lacks `max` (e.g. a custom OpenAI-compatible host serving deepseek-v4-*
+  // with a {..., high, xhigh} menu), the static rewrite would 400 forever:
+  // skip it and let the learned set decide (port of decolua/9router#3939).
+  const maxTierLearnedSet =
+    isMaxTierTarget && effortStr === "xhigh" ? getLearnedReasoningEffort(provider, modelStr) : null;
+  const learnedRejectsMax =
+    maxTierLearnedSet !== null && maxTierLearnedSet.size > 0 && !maxTierLearnedSet.has("max");
+  if (learnedRejectsMax && maxTierLearnedSet.has("xhigh")) return working;
+
+  if (isMaxTierTarget && effortStr === "xhigh" && !learnedRejectsMax) {
     log?.info?.(
       "REASONING_SANITIZE",
       `${provider}/${modelStr}: normalized reasoning_effort xhigh → max`
     );
-    return writeEffortValue(b, "max", c);
+    return writeEffortValue(working, "max", c);
   }
 
   // Native DeepSeek (api.deepseek.com) — V4 Pro and Flash use the native
@@ -625,9 +948,9 @@ export function sanitizeReasoningEffortForProvider(
         "REASONING_SANITIZE",
         `deepseek/${modelStr}: normalized reasoning_effort ${effortStr} → ${mapped}`
       );
-      return writeEffortValue(b, mapped, c);
+      return writeEffortValue(working, mapped, c);
     }
-    return body;
+    return working;
   }
 
   // Generic learned clamp (downgrade-only: greatest accepted <= demand).
@@ -643,7 +966,7 @@ export function sanitizeReasoningEffortForProvider(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: clamped reasoning_effort ${effortStr} → ${clamped} (learned)`
       );
-      return writeEffortValue(b, clamped, c);
+      return writeEffortValue(working, clamped, c);
     }
   }
 
@@ -672,7 +995,7 @@ export function sanitizeReasoningEffortForProvider(
       "REASONING_SANITIZE",
       `${provider}/${modelStr}: mapped reasoning_effort ${effortStr} → ${nearest.tier} (model accepts ${declaredEfforts!.join("/")})`
     );
-    return writeEffortValue(b, nearest.tier, c);
+    return writeEffortValue(working, nearest.tier, c);
   }
 
   const supportsXHigh = supportsXHighEffort(provider, modelStr);
@@ -681,20 +1004,20 @@ export function sanitizeReasoningEffortForProvider(
   // ── xhigh handling ──────────────────────────────────────────────────────
   // xhigh is OmniRoute-internal. Map it to the best effort the model accepts.
   if (effortStr === "xhigh") {
-    if (supportsXHigh) return body; // model accepts xhigh natively
+    if (supportsXHigh) return working; // model accepts xhigh natively
     if (supportsMax) {
       log?.info?.(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: mapped reasoning_effort xhigh → max`
       );
-      return writeEffortValue(b, "max", c);
+      return writeEffortValue(working, "max", c);
     }
     // Model explicitly rejects xhigh — gracefully degrade to high (its highest standard tier)
     log?.info?.(
       "REASONING_SANITIZE",
       `${provider}/${modelStr}: downgraded reasoning_effort xhigh → high`
     );
-    return writeEffortValue(b, "high", c);
+    return writeEffortValue(working, "high", c);
   }
 
   // ── max handling ────────────────────────────────────────────────────────
@@ -705,7 +1028,7 @@ export function sanitizeReasoningEffortForProvider(
   // upstream, and if it 400s the user gets a clear signal. This prevents
   // new models from being unusable for weeks until they're whitelisted (#8057).
   if (effortStr === "max") {
-    if (supportsMax) return body; // explicitly known to accept max
+    if (supportsMax) return working; // explicitly known to accept max
 
     // A model that explicitly advertises its accepted tiers is safe to normalize.
     // Keep the default pass-through for absent metadata: an unlisted model might
@@ -728,20 +1051,20 @@ export function sanitizeReasoningEffortForProvider(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: downgraded reasoning_effort max → ${maxFallback} (explicit model capability)`
       );
-      return writeEffortValue(b, maxFallback, c);
+      return writeEffortValue(working, maxFallback, c);
     }
 
-    if (!supportsXHigh) {
+    if (!supportsXHighEffortForMaxNormalization(provider, modelStr)) {
       // Model is explicitly flagged as rejecting xhigh (and not in supportsMax) —
       // it likely only accepts standard tiers. Degrade to its highest: high.
       log?.info?.(
         "REASONING_SANITIZE",
         `${provider}/${modelStr}: downgraded reasoning_effort max → high (model rejects max/xhigh)`
       );
-      return writeEffortValue(b, "high", c);
+      return writeEffortValue(working, "high", c);
     }
-    return body;
+    return working;
   }
 
-  return body;
+  return working;
 }

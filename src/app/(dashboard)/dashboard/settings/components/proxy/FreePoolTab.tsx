@@ -1,7 +1,12 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/shared/components";
+import { DataTableShell } from "@omniroute/ui-kit/data-table-shell";
+import { Table, TableBody, TableHead, TableHeader, TableRow } from "@omniroute/ui-kit/table";
+import { TableLoadingState } from "@omniroute/ui-kit/table-loading";
+import { Button, EmptyState, Input, NumberInput, Pager, Select } from "@/shared/components";
+import { useResetTimeout } from "@/shared/hooks/useResetTimeout";
+import { fieldNumber, fieldText } from "../numberFieldText";
 import SourceToggleBar, {
   type SourceId,
   ALL_SOURCE_IDS,
@@ -18,7 +23,26 @@ type FreePoolStats = {
 };
 
 const PER_PAGE = 50;
-const MAX_VISIBLE_PAGES = 7;
+
+function freePoolParams(
+  disabledSources: ReadonlySet<SourceId>,
+  filterProtocol: string,
+  filterCountry: string,
+  minQuality: string,
+  page: number
+) {
+  const params = new URLSearchParams();
+  const enabledSources = ALL_SOURCE_IDS.filter((s) => !disabledSources.has(s));
+  if (enabledSources.length < ALL_SOURCE_IDS.length) {
+    params.set("sources", enabledSources.join(","));
+  }
+  if (filterProtocol) params.set("protocol", filterProtocol);
+  if (filterCountry) params.set("country", filterCountry);
+  if (minQuality) params.set("minQuality", minQuality);
+  params.set("limit", String(PER_PAGE));
+  params.set("offset", String((page - 1) * PER_PAGE));
+  return params;
+}
 
 export default function FreePoolTab() {
   const t = useTranslations("settings");
@@ -39,6 +63,7 @@ export default function FreePoolTab() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [addingIds, setAddingIds] = useState<Set<string>>(new Set());
   const [bulkProgress, setBulkProgress] = useState<string | null>(null);
+  const { schedule, clear } = useResetTimeout();
   // #5595: per-source sync errors so a "Total: 0" result is never silent.
   const [syncErrors, setSyncErrors] = useState<Record<string, string[]> | null>(null);
   // Pagination state
@@ -65,42 +90,52 @@ export default function FreePoolTab() {
     setPage(1);
   };
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    try {
-      const params = new URLSearchParams();
-      const enabledSources = ALL_SOURCE_IDS.filter((s) => !disabledSources.has(s));
-      if (enabledSources.length < ALL_SOURCE_IDS.length) {
-        params.set("sources", enabledSources.join(","));
-      }
-      if (filterProtocol) params.set("protocol", filterProtocol);
-      if (filterCountry) params.set("country", filterCountry);
-      if (minQuality) params.set("minQuality", minQuality);
-      params.set("limit", String(PER_PAGE));
-      params.set("offset", String((page - 1) * PER_PAGE));
+  const [revision, setRevision] = useState(0);
+  const refresh = () => setRevision((value) => value + 1);
 
-      const [proxiesRes, statsRes] = await Promise.all([
-        fetch(`/api/settings/free-proxies?${params.toString()}`),
-        fetch("/api/settings/free-proxies/stats"),
-      ]);
-      if (proxiesRes.ok) {
-        const body = await proxiesRes.json();
-        const payload = body?.data ?? body;
-        setProxies(payload.proxies ?? payload.items ?? []);
-        setTotal(payload.total ?? 0);
+  const loadData = useCallback(
+    async (signal: AbortSignal) => {
+      const options = { cache: "no-store", signal } as const;
+      setLoading(true);
+      try {
+        const params = freePoolParams(
+          disabledSources,
+          filterProtocol,
+          filterCountry,
+          minQuality,
+          page
+        );
+        const [proxiesRes, statsRes] = await Promise.all([
+          fetch(`/api/settings/free-proxies?${params.toString()}`, options),
+          fetch("/api/settings/free-proxies/stats", options),
+        ]);
+        if (proxiesRes.ok) {
+          const body = await proxiesRes.json();
+          if (signal.aborted) return;
+          const payload = body?.data ?? body;
+          setProxies(payload.proxies ?? payload.items ?? []);
+          setTotal(payload.total ?? 0);
+        }
+        if (statsRes.ok) {
+          const data = await statsRes.json();
+          if (signal.aborted) return;
+          setStats(data.stats || null);
+        }
+      } catch {
+        // Keep the last successful page if the request was cancelled or unavailable.
+      } finally {
+        if (!signal.aborted) setLoading(false);
       }
-      if (statsRes.ok) {
-        const data = await statsRes.json();
-        setStats(data.stats || null);
-      }
-    } catch {}
-    setLoading(false);
-  }, [disabledSources, filterProtocol, filterCountry, minQuality, page]);
+    },
+    [disabledSources, filterProtocol, filterCountry, minQuality, page]
+  );
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- async data fetch on filter change
-    loadData();
-  }, [loadData]);
+    const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- refresh the current filters after a write
+    void loadData(controller.signal);
+    return () => controller.abort();
+  }, [loadData, revision]);
 
   const handleSync = async () => {
     setSyncing(true);
@@ -127,7 +162,7 @@ export default function FreePoolTab() {
       } else if (!res.ok) {
         setSyncErrors(data?.errors ?? null);
       }
-      await loadData();
+      refresh();
     } catch {}
     setSyncing(false);
   };
@@ -142,18 +177,22 @@ export default function FreePoolTab() {
       const res = await fetch(`/api/settings/free-proxies/${id}/add-to-pool`, {
         method: "POST",
       });
-      if (res.ok) {
-        const body = await res.json();
-        if (body.ok !== true) return;
-        // Optimistic: remove from local list since it's now in pool
-        setProxies((prev) => prev.filter((p) => p.id !== id));
-      }
-    } catch {}
-    setAddingIds((prev) => {
-      const next = new Set(prev);
-      next.delete(id);
-      return next;
-    });
+      if (!res.ok || (await res.json()).success !== true) return;
+      setSelected((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+      refresh();
+    } catch {
+      // Keep the row available for a retry if the write could not be confirmed.
+    } finally {
+      setAddingIds((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }
   };
 
   const handleToggleSource = (source: SourceId) => {
@@ -177,6 +216,7 @@ export default function FreePoolTab() {
 
   const handleBulkAdd = async (ids: string[]) => {
     if (!ids.length) return;
+    clear();
     setBulkProgress(t("proxyFreePoolTesting"));
     try {
       const res = await fetch("/api/settings/free-proxies/bulk-add-to-pool", {
@@ -191,207 +231,199 @@ export default function FreePoolTab() {
           failed: data.failed ?? 0,
         })
       );
-      await loadData();
+      refresh();
       setSelected(new Set());
     } catch {}
-    setTimeout(() => setBulkProgress(null), 4000);
+    schedule(() => setBulkProgress(null), 4000);
   };
 
   const notInPoolProxies = proxies.filter((p) => !p.inPool);
   const totalPages = Math.max(1, Math.ceil(total / PER_PAGE));
-
-  // Build visible page range around current page
-  const buildPageRange = (): (number | "ellipsis")[] => {
-    if (totalPages <= MAX_VISIBLE_PAGES) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-    const pages: (number | "ellipsis")[] = [];
-    const half = Math.floor(MAX_VISIBLE_PAGES / 2);
-    let start = Math.max(1, page - half);
-    let end = Math.min(totalPages, page + half);
-
-    // Adjust if near start/end
-    if (page - half < 1) {
-      end = Math.min(totalPages, MAX_VISIBLE_PAGES);
-    }
-    if (page + half > totalPages) {
-      start = Math.max(1, totalPages - MAX_VISIBLE_PAGES + 1);
-    }
-
-    if (start > 1) {
-      pages.push(1);
-      if (start > 2) pages.push("ellipsis");
-    }
-    for (let i = start; i <= end; i++) pages.push(i);
-    if (end < totalPages) {
-      if (end < totalPages - 1) pages.push("ellipsis");
-      pages.push(totalPages);
-    }
-    return pages;
-  };
 
   const handlePageChange = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
     setPage(newPage);
   };
 
+  const columnLabels = [
+    translateOrFallback("proxyFreePoolSource", "Source"),
+    translateOrFallback("proxyFreePoolHostPort", "Host:Port"),
+    translateOrFallback("proxyFreePoolType", "Type"),
+    translateOrFallback("proxyFreePoolCountry", "Country"),
+    translateOrFallback("proxyFreePoolQuality", "Quality"),
+    translateOrFallback("proxyFreePoolLatency", "Latency"),
+  ];
+
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <SourceToggleBar disabledSources={disabledSources} onToggle={handleToggleSource} />
-        <div className="flex gap-2 ml-auto flex-wrap items-center">
-          <select
-            value={filterProtocol}
-            onChange={(e) => setFilterProtocol(e.target.value)}
-            className="text-xs bg-surface-alt border border-border rounded px-2 py-1"
-            aria-label={translateOrFallback("proxyFreePoolFilterProtocol", "Filter by protocol")}
-          >
-            <option value="">{translateOrFallback("proxyFreePoolProtocol", "Protocol")}</option>
-            {["http", "https", "socks4", "socks5"].map((p) => (
-              <option key={p} value={p}>
-                {p.toUpperCase()}
-              </option>
-            ))}
-          </select>
-          <input
-            type="text"
-            placeholder={translateOrFallback(
-              "proxyFreePoolCountryPlaceholder",
-              "Country (e.g. US)"
-            )}
-            value={filterCountry}
-            onChange={(e) => setFilterCountry(e.target.value.toUpperCase().slice(0, 2))}
-            className="text-xs bg-surface-alt border border-border rounded px-2 py-1 w-28"
-            aria-label={translateOrFallback("proxyFreePoolFilterCountry", "Filter by country")}
-          />
-          <input
-            type="number"
-            placeholder={translateOrFallback("proxyFreePoolMinQualityPlaceholder", "Min quality")}
-            value={minQuality}
-            onChange={(e) => setMinQuality(e.target.value)}
-            min={0}
-            max={100}
-            className="text-xs bg-surface-alt border border-border rounded px-2 py-1 w-24"
-            aria-label={translateOrFallback(
-              "proxyFreePoolMinQualityLabel",
-              "Minimum quality score"
-            )}
-          />
-          <Button size="sm" variant="secondary" icon="sync" onClick={handleSync} disabled={syncing}>
-            {syncing
-              ? translateOrFallback("syncing", "Syncing...")
-              : translateOrFallback("proxyFreePoolSyncAll", "Sync all")}
-          </Button>
-        </div>
-      </div>
-
-      {stats && (
-        <div className="text-xs text-text-muted flex gap-4 flex-wrap">
-          <span>
-            {translateOrFallback("proxyFreePoolTotal", "Total")}: {stats.total}
-          </span>
-          <span>
-            {translateOrFallback("proxyFreePoolInPool", "In pool")}: {stats.inPool}
-          </span>
-          {stats.avgQuality != null && (
-            <span>
-              {translateOrFallback("proxyFreePoolAvgQuality", "Average quality")}:{" "}
-              {stats.avgQuality}
-            </span>
+      <DataTableShell
+        filterAlignment="end"
+        filters={
+          <div className="flex w-full flex-wrap items-center gap-3">
+            <SourceToggleBar disabledSources={disabledSources} onToggle={handleToggleSource} />
+            <Select
+              native
+              compact
+              value={filterProtocol}
+              onChange={(e) => setFilterProtocol(e.target.value)}
+              aria-label={translateOrFallback("proxyFreePoolFilterProtocol", "Filter by protocol")}
+              options={[
+                { value: "", label: translateOrFallback("proxyFreePoolProtocol", "Protocol") },
+                ...["http", "https", "socks4", "socks5"].map((p) => ({
+                  value: p,
+                  label: p.toUpperCase(),
+                })),
+              ]}
+              className="w-32"
+            />
+            <Input
+              type="text"
+              placeholder={translateOrFallback(
+                "proxyFreePoolCountryPlaceholder",
+                "Country (e.g. US)"
+              )}
+              value={filterCountry}
+              onChange={(e) => setFilterCountry(e.target.value.toUpperCase().slice(0, 2))}
+              className="w-32"
+              aria-label={translateOrFallback("proxyFreePoolFilterCountry", "Filter by country")}
+            />
+            <NumberInput
+              placeholder={translateOrFallback("proxyFreePoolMinQualityPlaceholder", "Min quality")}
+              value={fieldNumber(minQuality)}
+              onValueChange={(value) => setMinQuality(fieldText(value))}
+              min={0}
+              max={100}
+              className="w-32"
+              aria-label={translateOrFallback(
+                "proxyFreePoolMinQualityLabel",
+                "Minimum quality score"
+              )}
+            />
+            <Button
+              size="sm"
+              variant="secondary"
+              icon="sync"
+              onClick={handleSync}
+              disabled={syncing}
+            >
+              {syncing
+                ? translateOrFallback("syncing", "Syncing...")
+                : translateOrFallback("proxyFreePoolSyncAll", "Sync all")}
+            </Button>
+          </div>
+        }
+        pagination={
+          totalPages > 1 ? (
+            <Pager
+              className="p-2"
+              page={page}
+              pageCount={totalPages}
+              onPageChange={handlePageChange}
+            />
+          ) : undefined
+        }
+      >
+        <div className="flex flex-col gap-3 px-3 pt-3 empty:hidden">
+          {stats && (
+            <div className="text-xs text-text-muted flex gap-4 flex-wrap">
+              <span>
+                {translateOrFallback("proxyFreePoolTotal", "Total")}: {stats.total}
+              </span>
+              <span>
+                {translateOrFallback("proxyFreePoolInPool", "In pool")}: {stats.inPool}
+              </span>
+              {stats.avgQuality != null && (
+                <span>
+                  {translateOrFallback("proxyFreePoolAvgQuality", "Average quality")}:{" "}
+                  {stats.avgQuality}
+                </span>
+              )}
+              {stats.lastSyncAt && (
+                <span suppressHydrationWarning>
+                  {translateOrFallback("lastSync", "Last sync")}:{" "}
+                  {new Date(stats.lastSyncAt).toLocaleTimeString()}
+                </span>
+              )}
+            </div>
           )}
-          {stats.lastSyncAt && (
-            <span suppressHydrationWarning>
-              {translateOrFallback("lastSync", "Last sync")}:{" "}
-              {new Date(stats.lastSyncAt).toLocaleTimeString()}
-            </span>
+
+          {syncErrors && (
+            <div
+              className="text-xs text-error flex flex-col gap-1"
+              role="alert"
+              data-testid="free-pool-sync-errors"
+            >
+              {Object.entries(syncErrors).map(([src, errs]) => (
+                <span key={src}>
+                  {src}: {errs.join("; ")}
+                </span>
+              ))}
+            </div>
+          )}
+
+          {selected.size > 0 && (
+            <div className="flex flex-wrap items-center gap-2 p-2 bg-bg-subtle rounded border border-border">
+              <span className="text-xs" role="status">
+                {translateOrFallback("proxyFreePoolSelected", `${selected.size} selected`, {
+                  count: selected.size,
+                })}
+              </span>
+              <Button
+                size="sm"
+                variant="primary"
+                onClick={() => handleBulkAdd(Array.from(selected))}
+              >
+                {translateOrFallback("proxyFreePoolAddSelected", "Add selected to pool")}
+              </Button>
+              {bulkProgress && (
+                <span className="text-xs text-text-muted" role="status">
+                  {bulkProgress}
+                </span>
+              )}
+            </div>
+          )}
+
+          {notInPoolProxies.length > 0 && selected.size === 0 && (
+            <div className="flex justify-end">
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => handleBulkAdd(notInPoolProxies.slice(0, 100).map((p) => p.id))}
+              >
+                {translateOrFallback("proxyFreePoolAddVisible", "Add all visible to pool")}
+              </Button>
+            </div>
           )}
         </div>
-      )}
 
-      {syncErrors && (
-        <div
-          className="text-xs text-red-500 flex flex-col gap-1"
-          role="alert"
-          data-testid="free-pool-sync-errors"
-        >
-          {Object.entries(syncErrors).map(([src, errs]) => (
-            <span key={src}>
-              {src}: {errs.join("; ")}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {selected.size > 0 && (
-        <div className="flex items-center gap-2 p-2 bg-primary/10 rounded border border-primary/20">
-          <span className="text-xs">
-            {translateOrFallback("proxyFreePoolSelected", `${selected.size} selected`, {
-              count: selected.size,
-            })}
-          </span>
-          <Button size="sm" variant="primary" onClick={() => handleBulkAdd(Array.from(selected))}>
-            {translateOrFallback("proxyFreePoolAddSelected", "Add selected to pool")}
-          </Button>
-          {bulkProgress && <span className="text-xs text-text-muted">{bulkProgress}</span>}
-        </div>
-      )}
-
-      {notInPoolProxies.length > 0 && selected.size === 0 && (
-        <div className="flex justify-end">
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => handleBulkAdd(notInPoolProxies.slice(0, 100).map((p) => p.id))}
+        {loading ? (
+          <TableLoadingState label={translateOrFallback("loading", "Loading...")} />
+        ) : proxies.length === 0 ? (
+          <EmptyState
+            icon="public"
+            title={translateOrFallback(
+              "proxyFreePoolEmpty",
+              "No proxies found. Click Sync all to fetch from sources."
+            )}
+          />
+        ) : (
+          <Table
+            scrollbarLabel={translateOrFallback("freePoolTab", "Free pool")}
+            scrollLabel={translateOrFallback("freePoolTab", "Free pool")}
           >
-            {translateOrFallback("proxyFreePoolAddVisible", "Add all visible to pool")}
-          </Button>
-        </div>
-      )}
-
-      <div className="overflow-x-auto rounded border border-border bg-surface">
-        <table className="w-full text-sm">
-          <thead className="bg-surface-alt text-text-muted text-xs">
-            <tr>
-              <th className="px-3 py-2 text-left w-8" scope="col"></th>
-              <th className="px-3 py-2 text-left" scope="col">
-                {translateOrFallback("proxyFreePoolSource", "Source")}
-              </th>
-              <th className="px-3 py-2 text-left" scope="col">
-                {translateOrFallback("proxyFreePoolHostPort", "Host:Port")}
-              </th>
-              <th className="px-3 py-2 text-left" scope="col">
-                {translateOrFallback("proxyFreePoolType", "Type")}
-              </th>
-              <th className="px-3 py-2 text-left" scope="col">
-                {translateOrFallback("proxyFreePoolCountry", "Country")}
-              </th>
-              <th className="px-3 py-2 text-left" scope="col">
-                {translateOrFallback("proxyFreePoolQuality", "Quality")}
-              </th>
-              <th className="px-3 py-2 text-left" scope="col">
-                {translateOrFallback("proxyFreePoolLatency", "Latency")}
-              </th>
-              <th className="px-3 py-2 text-left" scope="col"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-text-muted">
-                  {translateOrFallback("loading", "Loading...")}
-                </td>
-              </tr>
-            ) : proxies.length === 0 ? (
-              <tr>
-                <td colSpan={8} className="px-3 py-8 text-center text-text-muted">
-                  {translateOrFallback(
-                    "proxyFreePoolEmpty",
-                    "No proxies found. Click Sync all to fetch from sources."
-                  )}
-                </td>
-              </tr>
-            ) : (
-              proxies.map((p) => (
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-8" />
+                {columnLabels.map((label) => (
+                  <TableHead key={label}>{label}</TableHead>
+                ))}
+                <TableHead>
+                  <span className="sr-only">{tc("actions")}</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {proxies.map((p) => (
                 <FreeProxyRow
                   key={p.id}
                   proxy={p}
@@ -400,53 +432,11 @@ export default function FreePoolTab() {
                   onAddToPool={handleAddToPool}
                   adding={addingIds.has(p.id)}
                 />
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Page-number pagination */}
-      {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-1 pt-2">
-          <button
-            type="button"
-            onClick={() => handlePageChange(page - 1)}
-            disabled={page <= 1}
-            aria-label={tc("previousPage")}
-          >
-            &laquo;
-          </button>
-          {buildPageRange().map((p, i) =>
-            p === "ellipsis" ? (
-              <span key={`ellipsis-${i}`} className="px-1 text-text-muted text-xs">
-                ...
-              </span>
-            ) : (
-              <button
-                key={p}
-                type="button"
-                onClick={() => handlePageChange(p)}
-                className={`px-2.5 py-1 text-xs rounded ${
-                  p === page
-                    ? "bg-primary text-white font-medium"
-                    : "hover:bg-black/5 dark:hover:bg-white/5"
-                }`}
-              >
-                {p}
-              </button>
-            )
-          )}
-          <button
-            type="button"
-            onClick={() => handlePageChange(page + 1)}
-            disabled={page >= totalPages}
-            aria-label={tc("nextPage")}
-          >
-            &raquo;
-          </button>
-        </div>
-      )}
+              ))}
+            </TableBody>
+          </Table>
+        )}
+      </DataTableShell>
 
       {/* Per-page summary */}
       <div className="text-center text-xs text-text-muted">

@@ -26,34 +26,34 @@
 
 ---
 
-## Ìṣètò Ìpele-Òkè
+## Ètò Ìpele Òkè
 
 ```
 open-sse/
-├── index.ts              # Ojú-ọ̀nà ìwọlé gbogbo ènìyàn
-├── types.d.ts            # Àwọn ohun tí a kó jáde fún irú gbogbo ènìyàn
+├── index.ts              # Ojú-ọ̀nà ìwọlé gbogbogbò
+├── types.d.ts            # Àwọn ìkójáde irú gbogbogbò
 ├── package.json          # @omniroute/open-sse
-├── config/               # Àwọn àtòpọ̀ olupèsè, àwọn iye àìyípadà, àwọn àkọsílẹ̀
-├── executors/            # Àwọn olùṣiṣẹ́ HTTP fún olupèsè kọ̀ọ̀kan (67 + base.ts/index.ts)
+├── config/               # Àwọn àtúnṣe olùpèsè, àwọn iye àìyípadà, àwọn ìforúkọsílẹ̀
+├── executors/            # Àwọn amúlò HTTP fún olùpèsè kọ̀ọ̀kan (módù 150 + base.ts/index.ts)
 ├── handlers/             # Àwọn olùdarí ìbéèrè (chatCore, responses, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)
 ├── lib/                  # Àwọn ohun èlò inú
-├── mcp-server/           # Olupin Model Context Protocol
-├── services/             # Nǹkan bí módù iṣẹ́ 298
-├── transformer/          # Olùyípadà ìrísí Responses API
-├── translator/           # Ìtumọ̀ ìrísí (OpenAI ↔ Claude ↔ Gemini)
-└── utils/                # Àwọn ohun èlò àjọpín (ìkọsílẹ̀, àṣìṣe, ìṣànwọlé, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)
+├── mcp-server/           # Sẹ́ńfà Model Context Protocol
+├── services/             # ~298 módù iṣẹ́
+├── transformer/          # Olùyípadà àgbékalẹ̀ Responses API
+├── translator/           # Ìtumọ̀ àgbékalẹ̀ (OpenAI ↔ Claude ↔ Gemini)
+└── utils/                # Àwọn ohun èlò àjọpín (ìkọsílẹ̀, àṣìṣe, ìṣàn, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ)
 ```
 
 ### Iye Àwọn Módù
 
-| Àpò-ìtọ́sọ́nà | Àwọn Fáìlì | Ìdí |
-| `executors/` | 167 | Àwọn olùṣiṣẹ́ HTTP fún olupèsè kọ̀ọ̀kan (tí a ṣọ̀kan nípasẹ̀ factory DefaultExecutor) |
+| Àkójọ | Àwọn Fáìlì | Ìdí |
+| `executors/` | 167 | Àwọn amúlò HTTP fún olùpèsè kọ̀ọ̀kan (tí a ṣọ̀kan nípasẹ̀ ilé-iṣẹ́ DefaultExecutor) |
 | `handlers/` | 157 | Àwọn ojú-ọ̀nà ìwọlé ìbéèrè (chatCore, responses, embeddings) |
-| `services/` | ~536 | Ìdarí ọ̀nà, ìpamọ́ àkókò-kúkúrú, dídín ìwọ̀n ìbéèrè kù, ìsọdọ̀tun, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ |
-| `translator/` | 56 | Ìyípadà ìrísí (OpenAI ↔ Claude ↔ Gemini) |
-| `mcp-server/` | 44 | Àwọn irinṣẹ́ àti ọ̀nà ìgbéwọlé MCP |
-| `utils/` | ~108 | Àwọn ohun èlò tó kan gbogbo apá (ìkọsílẹ̀, àṣìṣe, ìṣànwọlé) |
-| `config/` | ~339 | Àwọn àtòpọ̀ olupèsè, àwọn iye àìyípadà, àwọn àkọsílẹ̀ |
+| `services/` | ~536 | Ìdarí ọ̀nà, ìfipamọ́, ìdíwọ̀n ìwọ̀n-ìbéèrè, ìsọdọ̀tun, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ |
+| `translator/` | 56 | Ìyípadà àgbékalẹ̀ (OpenAI ↔ Claude ↔ Gemini) |
+| `mcp-server/` | 44 | Àwọn ohun èlò àti ọ̀nà ìgbéka MCP |
+| `utils/` | ~108 | Àwọn ohun èlò tó ń ṣiṣẹ́ káàkiri (ìkọsílẹ̀, àṣìṣe, ìṣàn) |
+| `config/` | ~339 | Àwọn àtúnṣe olùpèsè, àwọn iye àìyípadà, àwọn ìforúkọsílẹ̀ |
 
 ---
 
@@ -165,30 +165,30 @@ Lẹ́yìn ìdáhùn (àṣeyọrí tàbí ìkùnà), a máa ń ṣàkọsílẹ
 
 ---
 
-## Ìtúpalẹ̀ Jinlẹ̀ Àwọn Fáìlì Pàtàkì
+## Awọn faili bọtini Jin-dive
 
-### chatCore.ts (àwọn ìlà 5977)
+### chatCore.ts (ila 5977)
 
-**Olùṣàmójútó ìbéèrè àkọ́kọ́**. Láìka bí ó ṣe tóbi tó, ó ní ìṣètò tó ṣe kedere:
+Awọn** akọkọ ìbéèrè olutọju** . Pelu iwọn rẹ, o ni eto ti o han gbangba:
 
 ```ts
-// Àwòrán ìṣètò chatCore.ts
+// Pseudo-structure of chatCore.ts
 export async function handleChat(request: NextRequest) {
-  // 1. Ìfàṣẹsí + CORS
+  // 1. Auth + CORS
   await authenticateRequest(request);
   applyCorsHeaders(response);
 
-  // 2. Ìfọwọ́sí body
+  // 2. Body validation
   const body = await parseRequestBody(request);
 
-  // 3. Ìṣàwárí fọ́ọ̀mù + ìtumọ̀
+  // 3. Format detection + translation
   const sourceFormat = detectFormat(request);
   const targetFormat = getTargetFormat(providerId);
   if (needsTranslation(sourceFormat, targetFormat)) {
     body = translateRequest(body, sourceFormat, targetFormat);
   }
 
-  // 4. Ìdarí combo
+  // 4. Combo routing
   const targets = await resolveComboTargets(comboId, body);
   for (const target of targets) {
     try {
@@ -196,20 +196,20 @@ export async function handleChat(request: NextRequest) {
       await recordUsage(result);
       return result;
     } catch (err) {
-      // Tẹ̀síwájú sí target tó kàn
+      // Continue to next target
     }
   }
 
-  // 5. Ọ̀nà àfirọ́pò pàjáwìrì
+  // 5. Emergency fallback
   return await emergencyFallback(body);
 }
 ```
 
-Bí ó tilẹ̀ jẹ́ pé iṣẹ́ ńlá kan ṣoṣo ni, a ṣètò rẹ̀ sí **àwọn abala tí a fi àlàyé sí** tí ó bá ìpele márùn-ún ti pipeline náà mu.
+Pelu jije iṣẹ nla kan, o ti ṣeto sinu** commented ruju** ti o maapu to 5-ipele opo.
 
 ### combo.ts (4456 LOC)
 
-**Ẹ́ńjìnnì ìdarí** tí ń yàn àwọn target tí a tò létòlétò fún combo kan.
+Awọn** afisona engine** ti o ṣe ipinnu konbo kan si awọn ibi-afẹde ti a paṣẹ.
 
 ```ts
 // services/combo.ts
@@ -226,135 +226,140 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 }
 ```
 
-Ó ṣe àtìlẹ́yìn fún **ọ̀nà ìdarí 19** (wo `src/shared/constants/routingStrategies.ts`):
+Awọn atilẹyin** 22 afisona ogbon** (wo `src/shared/constants/routingStrategies.ts`):
 
-| Ọ̀nà                 | Ìṣe                                                                       |
-| ------------------- | ------------------------------------------------------------------------- |
-| `priority`          | Àtòjọ tí a tò nípa fífi target àkọ́kọ́ síwájú                               |
-| `weighted`          | Ìṣeeṣe tí ó dá lórí ìwọ̀n target kọ̀ọ̀kan                                    |
-| `round-robin`       | Yí ká àwọn target létòlétò                                                |
-| `context-relay`     | Gbé context kọjá láàárín àwọn target                                      |
-| `fill-first`        | Kún quota kí a tó lọ sí èyí tó kàn                                        |
-| `p2c`               | Agbára yíyan láàárín méjì                                                 |
-| `random`            | Yíyan aláìlábòsí láìròtẹ́lẹ̀                                                |
-| `least-used`        | Yan èyí tí a lò ní ìgbà díẹ̀ jù lọ láìpẹ́                                   |
-| `cost-optimized`    | Target tó ní ìlera tó sì din owó jù lọ ni àkọ́kọ́                           |
-| `reset-aware`       | Mọ àwọn àkókò reset ti provider                                           |
-| `reset-window`      | Ìdarí tó dá lórí àkókò reset                                              |
-| `headroom`          | Èyí tó ní àyè quota tó kù jù lọ ni àkọ́kọ́                                  |
-| `strict-random`     | Aláìlábòsí ní tòótọ́ (kò sí fífi ìwọ̀n dídára sí i)                         |
-| `auto`              | Lo ìṣírò onífọ́kítà 16 (`autoCombo/`)                                      |
-| `lkgp`              | Provider tó kẹ́yìn tí a mọ̀ pé ó dára ni àkọ́kọ́                              |
-| `context-optimized` | Èyí tó dára jù lọ fún àwọn ìbéèrè context gígùn                           |
-| `fusion`            | Ránṣẹ́ sí ẹgbẹ́ kan ní ìṣọ̀kan, lẹ́yìn náà kí adájọ́ ṣàkójọpọ̀ rẹ̀ (`fusion.ts`) |
+| Ilana               | Iwa                                                                                     |
+| ------------------- | --------------------------------------------------------------------------------------- |
+| `priority`          | Akọkọ-afojusun paṣẹ akojọ                                                               |
+| `weighted`          | Iṣeeṣe nipasẹ iwuwo ibi-afẹde                                                           |
+| `round-robin`       | Yiyipo nipasẹ awọn ibi-afẹde ni ibere                                                   |
+| `context-relay`     | Fi ọrọ-ọrọ kuro lori awọn ibi-afẹde                                                     |
+| `fill-first`        | Fọwọsi ipin ṣaaju gbigbe si atẹle                                                       |
+| `p2c`               | Agbara ti awọn aṣayan meji                                                              |
+| `random`            | Alabapade Daarapọmọra fun ìbéèrè                                                        |
+| `least-used`        | Yan eyi ti o ni awọn ibeere ti o gbasilẹ ti o kere julọ                                 |
+| `cost-optimized`    | Ni asuwon ti owo igbewọle katalogi akọkọ                                                |
+| `reset-aware`       | Ajẹkù awọn ipin + atunto ijakadi                                                        |
+| `reset-window`      | Ferese ipin ti o tun bẹrẹ laipẹ ni akọkọ                                                |
+| `expiry-first`      | Na akọọlẹ ti ipin rẹ yoo pari ti ko lo ni akọkọ                                         |
+| `headroom`          | Julọ ti o ku ipin headroom akọkọ                                                        |
+| `quota-weighted`    | Rekọja awọn akọọlẹ ti o rẹwẹsi, lẹhinna fa nipasẹ pilẹṣẹ ti o ku ÷ ninu ẹru ọkọ ofurufu |
+| `strict-random`     | Dekini Shuffled: ibi-afẹde kọọkan ni ẹẹkan ṣaaju atunwi                                 |
+| `auto`              | Lo igbelewọn ifosiwewe 16 (`autoCombo/`)                                                |
+| `lkgp`              | Last mọ ti o dara olupese akọkọ                                                         |
+| `context-optimized` | Ferese ọrọ-ọrọ ti o tobi julọ ti a mọ ni akọkọ                                          |
+| `cache-optimized`   | Fẹ akọọlẹ ti o ṣee ṣe lati mu ìpele kiakia ni kaṣe                                      |
+| `fusion`            | Ṣe afẹfẹ jade si igbimọ kan ni afiwe, lẹhinna ṣajọpọ nipasẹ adajọ kan (`fusion.ts`)     |
+| `pipeline`          | Awọn igbesẹ pq — igbejade ti ibi-afẹde kọọkan jẹ ifunni ti atẹle                        |
+| `jev`               | Jade-ni: TypeSafe Jev jẹwọ eyi ti awọn titẹ sii ipo nṣiṣẹ; miiran ibere re              |
 
 ### base.ts (1170 LOC)
 
-**Olùṣiṣẹ́ abstract** tí gbogbo àwọn executor 107 ń jogún. Ó ní:
+Awọn** áljẹbrà executor** pe gbogbo kilasi adaṣe gbooro (taara tabi nipasẹ `DefaultExecutor` ati awọn ipin-ipin miiran). O ni:
 
-- `buildUrl()` — ìṣẹ̀dá URL àìyípadà (àwọn subclass lè ṣe override rẹ̀ fún àṣà tiwọn)
-- `buildHeaders()` — àwọn header àìyípadà (auth, content-type)
-- `transformRequest()` — pass-through nípa àìyípadà
-- `execute()` — loop HTTP àkọ́kọ́ pẹ̀lú retry/backoff/breaker
+- `buildUrl()` — aiyipada URL ikole (awọn ipin-ipin danu fun aṣa)
+- `buildHeaders()` — awọn akọle aiyipada (ifọwọsi, iru akoonu)
+- `transformRequest()` — kọja nipasẹ aiyipada
+- `execute()` — lupu HTTP akọkọ pẹlu retry/backoff/breaker
 
 ```ts
 // open-sse/executors/default.ts
 export class DefaultExecutor extends BaseExecutor {
-  // Ṣàkóso gbogbo àwọn provider tó bá OpenAI/Anthropic mu
-  // Àwọn provider forúkọsílẹ̀ àwọn àtúnṣe (URL, auth, headers), ṣùgbọ́n wọ́n pín logic executor kan náà
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
 }
 ```
 
-Ìṣe tó jẹ́ ti provider kan pàtó (àwọn auth header, base URL, àwọn version header) ni a ń ṣètò nípasẹ̀ registry provider, kì í ṣe àwọn class executor ọ̀tọ̀ọ̀tọ̀.
+Ihuwasi kan pato ti olupese (awọn akọle auth, URL mimọ, awọn akọle ẹya) ti tunto nipasẹ iforukọsilẹ olupese, kii ṣe awọn kilasi adaṣe lọtọ.
 
 ````
 
 ---
 
-## Àwọn Iṣẹ́ (módù 117)
+## Awọn iṣẹ (awọn modulu 117)
 
-Àwọn iṣẹ́ jẹ́ **àwọn módù tí wọ́n dojú kọ ohun kan ṣoṣo, tí wọ́n sì ní ète kan pàtó** tí àwọn olùmúṣẹ̀ ń ṣàkójọpọ̀. Àwọn ẹ̀ka pàtàkì ni:
+Awọn iṣẹ jẹ** lojutu, nikan-idi modulu** ti o handlers kq. Awọn ẹka nla:
 
-### Ìdarí Ọ̀nà & Àkójọpọ̀
+### Ipa ọna & Konbo
 
-- `combo.ts` — ibi ìbẹ̀rẹ̀ fún àwọn ìbéèrè tí a darí nípasẹ̀ àkójọpọ̀
-- `services/autoCombo/` — ìṣírò pẹ̀lú ifosiwewe 16, àwọn ọgbọ́n ìdarí ọ̀nà aládàáṣiṣẹ́ 8
-- `wildcardRouter.ts` — ń bá àwọn ọ̀nà wildcard mu (`gpt-*`)
-- `modelFamilyFallback.ts` — ìpadàṣèyìn T5 láàárín ìdílé kan náà
+- aaye titẹsi `combo.ts` — fun awọn ibeere ti o ni ipa ọna
+- `services/autoCombo/` — 16-ifosiwewe igbelewọn, 8 auto afisona ogbon
+- `wildcardRouter.ts` — bá àwọn ipa-ọ̀nà pálapàla ẹgan (`gpt-*`)
+- `modelFamilyFallback.ts` — T5 ninu-ebi fallback
 
-### Ìdínwọ̀n Oṣùwọ̀n & Ìpín
+### Iwọn Idiwọn & Quota
 
-- `rateLimitManager.ts` — àpò token fún kọ́kọ́rọ́+olùpèsè kọ̀ọ̀kan
-- `usage.ts` — ìkọsílẹ̀ lílò
-- `quotaCache.ts` — àwọn àwòrán-ìpamọ́ ìpín inú ìrántí
+- `rateLimitManager.ts` — fun bọtini + olupese
+- `usage.ts` — gbigbasilẹ lilo
+- `quotaCache.ts` — ni-iranti ipin snapshots
 
-### Àkọọ́lẹ̀ & Token
+### Account & Tokini
 
-- `tokenRefresh.ts` — ìsọdọ̀tun OAuth nígbà 401
-- `accountFallback.ts` — yípadà sí àkọọ́lẹ̀ mìíràn
-- `sessionManager.ts` — ipò sáà ìbánisọ̀rọ̀ ọ̀pọ̀-ìpele
+- `tokenRefresh.ts` — OAuth sọtun lori 401
+- `accountFallback.ts` — yipada si akọọlẹ miiran
+- `sessionManager.ts` — olona-Tan igba ipinle
 
-### Ọgbọ́n
+### Imọye
 
-- `intentClassifier.ts` — pín ète ìbéèrè sí ẹ̀ka
-- `taskAwareRouter.ts` — darí ọ̀nà nípasẹ̀ irú iṣẹ́
-- `thinkingBudget.ts` — pín àwọn token ìrònú
-- `contextManager.ts` — fi àyíká ìdarí ọ̀nà kún un
+- `intentClassifier.ts` — lẹtọ ìbéèrè idi
+- `taskAwareRouter.ts` — ipa-nipasẹ iru iṣẹ-ṣiṣe
+- `thinkingBudget.ts` — allocate ero àmi
+- `contextManager.ts` — itasi ipo ipa ọna
 
-### Ìfaradà
+### Resilience
 
-- `resilience.ts` — àtúnṣe ìgbìyànjú, ìdádúró díẹ̀díẹ̀, àti ìṣàkóso olùdáwọ́dúró
-- `emergencyFallback.ts` — ìpadàṣèyìn ìgbẹ̀yìn nígbà pàjáwìrì
-- `modelDeprecation.ts` — darí lọ́nà aládàáṣiṣẹ́ sí àwọn model arọ́pò
+- `resilience.ts` — tun gbiyanju, backoff, breaker orchestration
+- `emergencyFallback.ts` — kẹhin-asegbeyin fallback
+- `modelDeprecation.ts` — idojukọ-ọna si awọn awoṣe arọpo
 
-### Ipò
+### Ìpínlẹ̀
 
-- `signatureCache.ts` — yọ àwọn àdáwòkọ kúrò nípasẹ̀ ìfọwọ́sí ìbéèrè
-- `volumeDetector.ts` — dídín ẹrù kù
-- `contextHandoff.ts` — ṣíṣe sáà sí ọ̀nà serialization
+- `signatureCache.ts` — dedup nipa ìbéèrè Ibuwọlu
+- `volumeDetector.ts` — fifuye idasonu
+- `contextHandoff.ts` — igba serialization
 
-### Ìfúnpọ̀
+### Funmorawon
 
-- `compression/` (ìwé-àkójọpọ̀ abẹ́) — ìlànà ìfúnpọ̀ kíkún
-- Fáìlì 39 tó bo àwọn engine, àwọn àkójọpọ̀ òfin, àti àwọn adapter
+- `compression/` (subdirectory) — pipeline funmorawon
+- Awọn faili 39 ti o bo awọn ẹrọ, awọn akopọ ofin, awọn oluyipada
 
-### Àwọn Ọgbọ́n Iṣẹ́
+### Awọn ogbon
 
-- (a ṣàlàyé rẹ̀ nínú [SKILLS.md](./SKILLS.md))
+- (ti a bo ni [SKILLS.md](./SKILLS.md) )
 
-### Ìrántí
+### Iranti
 
-- (a ṣàlàyé rẹ̀ nínú [MEMORY.md](./MEMORY.md))
+- (ti a bo ni [MEMORY.md](./MEMORY.md) )
 
 ---
 
-## Àwọn Olùmúṣẹ̀ (fáìlì 75+)
+## Awọn alaṣẹ (awọn modulu 150)
 
-Fáìlì kan fún olùpèsè kọ̀ọ̀kan. Gbogbo wọn ń fa `BaseExecutor` gùn, wọ́n sì ń kọ ohun tó yàtọ̀ padà.
+Pupọ julọ faili kan fun olupese. Awọn kilasi adaṣe gbogbo fa `BaseExecutor` ati bori ohun ti o yatọ; awọn modulu miiran jẹ awọn oluranlọwọ olupese fun olupese (awọn eto irinṣẹ, awọn alamuuṣẹ fetch/TTS, awọn olutọju quirk).
 
-### Àwọn Àpẹẹrẹ Tí Ó Wọ́pọ̀
+### Awọn Ilana ti o wọpọ
 
-A ń yanjú àwọn olùpèsè nípasẹ̀ `getExecutor(providerId)`, èyí tó ń dá olùmúṣẹ̀ tí a ti ṣètò padà. Àwọn olùpèsè tó bá OpenAI/Anthropic mu ń lo `DefaultExecutor` (`executors/default.ts`). A ṣètò ìhùwàsí tó jẹ́ ti olùpèsè pàtó (URL ìpìlẹ̀, àwọn àkọlé ìfàṣẹsí, ẹ̀yà API) nínú `open-sse/config/providers/`, nígbà tí a ń bójú tó àwọn ìyípadà ara ìbéèrè nínú `open-sse/translator/`.
+Awọn olupese ti wa ni ipinnu nipasẹ `getExecutor(providerId)`, eyi ti o da oluṣeto ti a tunto pada. awọn olupese OpenAI/Anthropic-compatible lo `DefaultExecutor` (`executors/default.ts`). Ihuwasi kan pato ti olupese ( URL mimọ, awọn akọle auth, ẹya API ) ti tunto ni `open-sse/config/providers/`, lakoko ti awọn iyipada ara beere ni a mu ni `open-sse/translator/`.
 
-A ń ṣètò **URL Àkànṣe** nípasẹ̀ àtòjọ olùpèsè:
+**Aṣa URL** ti ṣeto nipasẹ iṣeto olupese:
 
 ```ts
-// Àtòjọ olùpèsè nínú open-sse/config/providers/
+// Provider config in open-sse/config/providers/
 export default {
   id: "together",
   baseURL: "https://api.together.xyz/v1/chat/completions",
 }
 ````
 
-A ń bójú tó **ìfàṣẹsí àkànṣe** nípasẹ̀ àtòjọ ìfàṣẹsí inú ìforúkọsílẹ̀ olùpèsè (kọ́kọ́rọ́ API, OAuth, àwọn àkópọ̀ àkọlé).
+**Aṣa afọwọsi** ti ni itọju nipasẹ iṣeto auth iforukọsilẹ ti olupese (bọtini API, OAuth, awọn profaili akọsori).
 
-A ń forúkọsílẹ̀ àwọn ìyípadà **ara ìbéèrè àkànṣe** (fún àpẹẹrẹ, bí Anthropic ṣe ń ya `system` sọ́tọ̀ kúrò nínú `messages`) fún olùpèsè kọ̀ọ̀kan nínú `open-sse/translator/`.
+**Aṣa ìbéèrè body** awọn iyipada (fun apẹẹrẹ, Anthropic yiya sọtọ `system` lati `messages`) jẹ iforukọsilẹ fun olupese ni `open-sse/translator/`.
 
 ````
 
-### Ilé-iṣẹ́ Olùmúṣẹ̀
+### The Executor Factory
 
-`executors/index.ts` ń ṣe àgbéjáde `getExecutor(providerId)`:
+`executors/index.ts` exports `getExecutor(providerId)`:
 
 ```ts
 import { getExecutor } from "@omniroute/open-sse/executors";
@@ -366,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-Ìyanjú ń kọjá nípasẹ̀ `ExecutorRegistry` (`executors/registry.ts`): a polongo gbogbo olùmúṣẹ̀ amọ̀ja nínú tábìlì àbínibí ti `executors/index.ts`, a sì forúkọsílẹ̀ wọn nípasẹ̀ `registerExecutor(alias, instance)` nígbà tí módù bá ń rù; `getExecutor()` ń ṣàyẹ̀wò ìforúkọsílẹ̀ náà, ó sì ń padà sí `DefaultExecutor` tí a fi sí ìpamọ́ memoized fún olùpèsè èyíkéyìí tí kò ní àkọsílẹ̀ amọ̀ja. Ìdánwò golden `tests/unit/executor-map-golden.test.ts` ló ń ṣàpèjúwe àwòrán ìbámu alias → executor ní kíkún.
+Ipinnu lọ nipasẹ `ExecutorRegistry` (`executors/registry.ts`): gbogbo oluṣe adaṣe pataki ni a kede ni tabili ti a ṣe sinu `executors/index.ts` ati forukọsilẹ nipasẹ `registerExecutor(alias, instance)` ni fifuye module; `getExecutor()` kan si iforukọsilẹ ti o si ṣubu pada si `DefaultExecutor` ti a ṣe akosilẹ fun eyikeyi olupese laisi titẹsi amọja. Kikun inagijẹ → imuse aworan agbaye jẹ ifihan nipasẹ idanwo goolu `tests/unit/executor-map-golden.test.ts`.
 
 ---
 
@@ -479,19 +484,19 @@ createResponsesApiTransformStream(): TransformStream
 
 ---
 
-## Ìṣètò
+## Iṣeto ni
 
-`open-sse/config/` ni ipele ìṣètò wà:
+`open-sse/config/` di Layer iṣeto ni:
 
-| Fáìlì                           | Ète                                            |
-| ------------------------------- | ---------------------------------------------- |
-| `providerRegistry.ts`           | Àkọsílẹ̀ chat-model lórí àkójọ àwọn olùpèsè 352 |
-| `providerModels.ts`             | Àwọn orúkọ àropò model, ìbámu ọ̀nà kika         |
-| `constants.ts`                  | Àwọn àkókò ìdádúró, ààlà, àwọn kóòdù ipò       |
-| `defaultThinkingSignature.ts`   | Ibuwọlu ìrònú Claude àiyipada                  |
-| `modelStrip.ts` (nínú services) | Yíyọ pápá kúrò gẹ́gẹ́ bí olùpèsè                 |
+| Faili                           | Idi                                                  |
+| ------------------------------- | ---------------------------------------------------- |
+| `providerRegistry.ts`           | Iforukọsilẹ-awoṣe iwiregbe lori katalogi olupese 541 |
+| `providerModels.ts`             | Awọn inagijẹ awoṣe, aworan atọka                     |
+| `constants.ts`                  | Awọn akoko ipari, awọn opin, awọn koodu ipo          |
+| `defaultThinkingSignature.ts`   | Ibuwọlu ero aiyipada Claude                          |
+| `modelStrip.ts` (ninu awọn iṣẹ) | Fun-olupese aaye idinku                              |
 
-### Schema Àkọsílẹ̀ Olùpèsè
+### Eto Iforukọsilẹ Olupese
 
 ```ts
 interface ProviderConfig {
@@ -506,7 +511,7 @@ interface ProviderConfig {
 }
 ```
 
-Ìfọwọ́sí Zod nígbà tí module bá ń kojọpọ̀ ń rí i dájú pé gbogbo àwọn ìṣètò olùpèsè péye.
+Zod afọwọsi ni fifuye module idaniloju gbogbo awọn atunto olupese wulo.
 
 ---
 

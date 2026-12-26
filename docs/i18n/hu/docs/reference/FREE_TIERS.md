@@ -4,370 +4,515 @@
 
 ---
 
-> **Felhasználóknak**: Egyszerű útmutatót keres? Lásd a [Ingyenes Szintek Útmutatót](../getting-started/FREE-TIERS-GUIDE.md) az ingyenes AI megszerzéséhez szükséges lépésről lépésre útmutatóért.
+> **Felhasználóknak** : Egyszerű útmutatót keres? Tekintse meg a [Free Tiers Guide](../getting-started/FREE-TIERS-GUIDE.md) lépésről lépésre szóló utasításait az ingyenes AI megszerzéséhez.
 
-> **Utoljára kutatva:** 2026-06-17 — szolgáltatónkénti webes kutatás (hivatalos dokumentáció + utolsó 7 nap hírei, 50 ügynökös ellenőrzés ellenséges hitelesítéssel) frissítve minden ingyenes szint kvótáját + ÁSZF-jét. **Részleges újraellenőrzés 2026-09-02** (`gemini`, `ollama-cloud`, `groq`, `nara`, `mistral` — lásd az alábbi dátumozott megjegyzést).
-> **Igazság forrása (katalógus):** `open-sse/config/freeModelCatalog.ts` (MODEL-enkénti költségvetések, pool-deduplikálva). Az alábbi token-költségvetési számok élő webes kutatásból származnak, és **közelítő értékek** — lásd a [Módszertan és figyelmeztetések](#methodology--caveats) részt.
+> **Utoljára auditált:** 2026-11-23. Azon a napon minden kvótával rendelkező sor, minden visszavont ajánlat és minden kártyakapu újra megnyílt a szolgáltató saját oldalán (`config/quality/free-catalog-evidence.json`). Korábbi átadások: 2026-06-17 szolgáltatónkénti kutatás és 2026-09-02 részleges újraaudit.** Az igazság forrása (katalógus):** `open-sse/config/freeModelCatalog.ts` (MODEL-onkénti költségkeretek, készlet-felhasználás nélkül). Az alábbi token-költségvetési számok élő internetes kutatásból származnak, és egy** közelítés** — lásd [Módszertan és figyelmeztetések](#methodology--caveats).
 
-## TL;DR — mennyi ingyenes következtetést aggregál valójában az OmniRoute?
+## TL;DR — valójában mennyi szabad következtetést von össze OmniRoute ?
 
-| Metrika                                             | Token / hónap          | Jelentés                                                                                                                                                                                                                                                                                                                          |
-| --------------------------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dokumentált ismétlődő támogatás (stabil)**        | **~1.62B**             | Ingyenes szintű **poolok** (modellkatalógusonként), minden megosztott pool **egyszer** számítva. Az `/api/free-tier/summary` mögötti élő forrás és a műszerfal Ingyenes Szint Költségvetés oldala. **Ezt a számot használja.**                                                                                                    |
-| **+ első hónap regisztrációs kreditekkel**          | **~2.22B**             | Stabil + egyszeri regisztrációs kreditek (Z.AI 20M, DeepSeek 5M, …), fiókonként deduplikálva. **Csak az első hónapra** — nem ismétlődik.                                                                                                                                                                                          |
-| **+ tartósan ingyenes, közzétett korlát nélkül**    | _nem számszerűsíthető_ | `siliconflow`, `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `ollama-cloud` — valós ismétlődő hozzáférés, sebesség-/egyidejűség-korlátozott, **nincs számszerűsíthető tokenkorlát**. Felsorolva, soha nem összegezve (az `RPM×24/7` szerinti számlálás az az infláció, amit elutasítunk). |
-| **+ befizetés-feloldó boost**                       | **+~24M**              | Egy egyszeri **$10** OpenRouter feltöltés 50-ről 1000 kérés/napra növeli az ingyenes poolját. Külön jelentve, hogy soha ne növelje a stabil számot.                                                                                                                                                                               |
-| **+ regionális személyazonosság-ellenőrzés mögött** | **+~6M**               | `modelscope` (Alibaba Cloud kötés + szárazföldi Kína valós névvel történő ellenőrzése). Valós ismétlődő kvóta, `gatedRecurringTokens` / `gatedProviders` néven és a műszerfalon is elérhető. Soha nem összegezve a főcímbe: +~6M regionális személyazonosság-ellenőrzés mögött.                                                   |
-| Elméleti plafon (minden sebességkorlát, 24/7)       | ~10B                   | Az összes szolgáltató sebességkorlátjának összege, non-stop használatra extrapolálva. **Nem garancia** — ne tegye ezt főcímbe.                                                                                                                                                                                                    |
+Ezek a számok külön harmadik fél fiókjait és jogosultsági feltételeit írják le a katalógusban. OmniRoute nem biztosítja ezt a költségvetést: be kell szereznie a szükséges fiókokat vagy hitelesítő adatokat, csatlakoztatnia kell a jogosult szolgáltatókat, és be kell tartania a korlátaikat. A tényleges felhasználható kapacitás alacsonyabb is lehet, beleértve a nullát egy olyan új telepítésnél, ahol nincs megfelelő útvonal. `tos: avoid` vel jelölt szolgáltatók alapértelmezés szerint ki vannak zárva az automatikus útválasztásból.
 
-**Őszinte főcím:** _Az OmniRoute **havonta ~1,62 milliárd dokumentált ingyenes tokent** aggregál (akár ~2,22 milliárdot az első hónapban regisztrációs kreditekkel) 35 ingyenes szintű poolból — plusz számos tartósan ingyenes, korlátlan szolgáltatót — és az RTK + Caveman tömörítés (15–95% tokenmegtakarítás) ezt tovább növeli._
+**Ellenőrizve: 2026-10-08:** [Cerebras](https://www.cerebras.ai/pricing) egyszeri 5 USD értékű promóciós jóváírást kínál, amely fizetési módot igényel, és 30 nap múlva jár le. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) közzéteszi project/model/tier sebességkorlátait; kívül marad a számszerűsített havi címsoron.
 
-> **Miért csökkent ez az előző ~1,94 milliárdról.** A 2026.06.17-i frissítés egy őszinteségi korrekció, nem veszteség: a `gemini` mostantól pool-deduplikált (felfújt volt azáltal, hogy minden Flash variánst külön számolt, 462M → 60M), a `cloudflare-ai` korrigálva a valós 10k-neuron/nap értékre (122M → 30M), a `doubao` egyszeri regisztrációs jóváírásként lett újraosztályozva (nem ismétlődő), és a leállított szintek eltávolítva (`chutes`/`phind`/`kluster` megszüntetve). Részben ellensúlyozta az `llm7` (helyes 5M/nap → 150M) és az új ingyenes szolgáltatók (Kilo, OpenCode Zen, Z.AI GLM-Flash).
+| Metrikus                                                | Tokenek / hónap        | Jelentése                                                                                                                                                                                                                                                                          |
+| ------------------------------------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dokumentált visszatérő támogatás (folyamatos)**       | **~ 135M**             | Szabadszintű** medencék** (modellenkénti katalógus), minden megosztott készlet számít** egyszer** . Az élő forrás `/api/free-tier/summary` mögött és az irányítópult Free-Tier Budget oldala.** Használja ezt a számot.**                                                          |
+| **+ első hónap regisztrációs jóváírásokkal**            | **~ 266M**             | Állandó + egyszeri regisztrációs jóváírások, számlánként levonva.** Csak az első hónapban** — nem ismétlődik.** Ma ez az állandó értéknek felel meg:** a katalógusban egyetlen regisztrációs jóváírásnak sincs nyilvános jelképes összege, így nincs hozzáadva.                    |
+| **+ véglegesen ingyenes, nincs közzétett sapka**        | _nem számszerűsíthető_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — valós visszatérő hozzáférés, rate/concurrency-limited,** nincs token cap számolni** . Felsorolva, soha nem összegezve (ezeket `RPM×24/7` -re számolva az az infláció, amelyet elutasítunk). |
+| **+ befizetés-feloldó boost**                           | **+~ 24M**             | Egy egyszeri** 10 dollár** OpenRouter feltöltés 50-ről emeli a szabad készletét → 1000 req/day. Külön jelentve, így soha nem növeli az állandó számot.                                                                                                                             |
+| **+ egy regionális személyazonosság-ellenőrzés mögött** | **+~ 12M**             | `modelscope` (Alibaba Cloud kötés + szárazföld-Kína valós név ellenőrzése). Valódi ismétlődő kvóta, `gatedRecurringTokens` / `gatedProviders` formátumban és az irányítópulton. Soha nem foglalták össze a címben: +~ 12M a regionális személyazonosság-ellenőrzés mögött.         |
+
+**Őszinte főcím:** _OmniRoute katalógusok**~ 135M ingyenes tokenek** egy hónap, amit ténylegesen felhasználhat, 34 készletből, közzétett kvótával, plusz hosszú ideig a tartósan ingyenes, korlátlan szolgáltatóktól. RTK + Caveman tömörítés (15–95%-os token megtakarítás) ezt tovább nyújtja._
+
+> _Történelmi feljegyzések. Az alábbi ábrák az akkori katalógust írják le; ezek nem a mai számok._
 >
-> **További korrekció ~1,37 milliárdra a v3.8.42-ben:** A `longcat` újraosztályozva lett egy 150M/hó ismétlődő támogatásból egy egyszeri 10M regisztrációs jóváírásra, miután az ingyenes előnézete véget ért. Ugyanaz az őszinteségi szabály — egyetlen szolgáltató sem került tévedésből törlésre.
+> **Miért csökkent ez a korábbi 1,94 milliárdról?** A 2026. 06. 17-i frissítés őszinte korrekció, nem veszteség: `gemini` immár pool-deuped (az egyes Flash-változatok külön-külön történő számlálásával felfújták, 462M → 60M), `cloudflare-ai` a valós 10k-Neurons/day -re korrigált (122M → 30M), `doubao` újrajelentkezés és a z (egyszeri besorolás) leállási szintek eltávolítva (`chutes`/`phind`/`kluster` megszűnt). Részben ellensúlyozva `llm7` (helyes 5M/day → 150M) és az új ingyenes szolgáltatók (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
-> **Frissítve 2026.08.26-án a Felo Web kivonása után:** A Felo Web kizárva, amíg a GPL-ből származó eredete/licencelése FÜGGŐBEN van; a forrás akkor 38 pool kulcsot jelentett. A pool számláló élő és CI-gátolt (`check:docs-counts` meghiúsítja a buildet, ha a fenti számok eltérnek a `computeFreeModelTotals()`-tól).
+> **Tovább korrigálva 1,37 milliárdra a 3.8.42-es verzióban:** `longcat` a 150M/mo ismétlődő támogatásból egyszeri 10 milliós regisztrációs jóváírásra került át, miután az ingyenes előnézet véget ért. Ugyanaz az őszinteségi szabály, — egyetlen szolgáltató sem került ki tévedésből.
 >
-> **Újra ellenőrizve 2026.09.02-án a szolgáltatók saját oldalain** (források: a `// evidence:` megjegyzések minden újra ellenőrzött bejegyzés mellett az `open-sse/config/freeModelCatalog.data.ts` fájlban): A `gemini` és az `ollama-cloud` már nem tesz közzé token adatot (a Google 2025.12.23-án eltávolította a modellenkénti ingyenes táblázatot; az Ollama ingyenes csomagja "kezdő használati kreditek") és mostantól **korlátlan**ként szerepelnek, soha nem összegezve (−80M); a `groq` öt **modellenkénti** 200K-TPD korlát (egyenként 6M, +15M) három kivont azonosítóval; a `nara` egy 7M/napos vödör (+60M, 210M). A `mistral` 1B-je csak a fiók konzoljában látható — lásd az _Evidence classes_ (Bizonyítékosztályok) részt a Módszertan alatt.
+> **Frissítve 2026. 08. 26-án a Felo Web nyugdíjba vonulása után:** A Felo Web ki van zárva, míg a GPL-ből származó provenance/licensing a HOLD n marad; a forrás akkor 38 pool kulcsról számolt be.
 >
-> **Javítva 2026.09.03-án (#11773):** A `cerebras` újraosztályozva lett egy 30M/hó ismétlődő támogatásból (régi kártya nélküli 1M token/nap próba) egy egyszeri 5 dolláros regisztrációs jóváírásra, amely fizetési módot igényel. Ugyanaz az őszinteségi szabály, mint a LongCat esetében.
+> **Újra auditálva 2026-09-02 a szolgáltatók saját oldalain** (források: a `// evidence:` megjegyzések `open-sse/config/freeModelCatalog.data.ts` egyes újraauditált bejegyzései mellett): `gemini` és `ollama-cloud` már nem tesz közzé jelképet (Google eltávolította a modellenkénti ingyenes táblát 2025. december 23-án; Ollama ingyenes csomagja „kezdő használati kreditek”), és most mint** fedetlen** , soha nem összegezve (− 80M); `groq` öt** modellenként** 200 K-TPD sapkák (egyenként 6 M, + 15 M) három visszavont IDs vel; `nara` egy 7M/day vödör (+ 60M, 210M). `mistral` 1B csak a fiókkonzolon látható. — lásd a _Bizonyítékosztályok_ részt a Módszertan alatt.
 >
-> **Plusz xKiro (2026.09.03):** Az új `xkiro-free` pool (150M/hó) hozzáad egy 35. ismétlődő pool kulcsot. A Felo Web továbbra is kizárva marad, amíg a GPL-ből származó eredete/licencelése FÜGGŐBEN van. A forrás most **35 ismétlődő pool kulcsot** és **~1,62 milliárd stabil** értéket jelent — az élő, CI-gátolt számot (`check:docs-counts` meghiúsítja a buildet, ha ez eltér a `computeFreeModelTotals()`-tól).
+> **Frissítve 2026-11-09 (#19334):** `ollama-cloud` eltávolították az ingyenes katalógusból, miután Ollama befejezte ingyenes szintjét, és az összes felhőmodellt felosztó-kirovó rendszerre állította át.
+>
+> **Javítva 2026-09-03 (#11773):** `cerebras` a 30M/mo ismétlődő támogatásból (régi kártya nélküli 1M tokens/day próbaverzió) átsorolták egy egyszeri, 5 USD értékű regisztrációs jóváírásra, amely fizetési módot igényel. Ugyanaz az őszinteségi szabály, mint LongCat.
+>
+> **Plusz xKiro (2026-09-03):** az új `xkiro-free` pool (150M/mo) hozzáad egy 35. ismétlődő készletkulcsot. A Felo Web kizárva marad, míg a GPL-ből származó provenance/licensing a HOLD marad. Akkoriban a forrás 34 pool kulcsot és 1,62 milliárd tokent havonta (állandó).
 
-A legnagyobb **dokumentált** hozzájárulók: `mistral` 1,00 milliárd, `nara` 210M, `llm7` 150M, `xkiro` 150M, `groq` 30M (öt modellenkénti korlát), `cloudflare-ai` 30M, `api-airforce` 24M. (`longcat` kizárva — a 10M LongCat-2.0 támogatása egy egyszeri, KYC-vel védett regisztrációs jóváírás, nem pedig ismétlődő havi költségvetés.)
+Legnagyobb** dokumentált** hozzájárulnak a mai valós számhoz: `groq` 24M (4 modellenkénti sapka), `cloudflare-ai` 23M, `xkiro` 15M, `plugsky` 7.5M. `api-airforce` már nem számít: a listán szereplő ingyenes modelljeit kivonták a katalógusból. `longcat` sem számít többé: LongCat-2.0 ajánlata megszűntnek van jelölve.
 
-> ⚠️ Az elméleti plafon (~10 milliárd) felfújt a csak sebességkorlátozással rendelkező szolgáltatók által, amelyeknek **nincs közzétett token korlátja** (`tencent`, `siliconflow`, `nvidia`, `baidu`, `glm-cn`, `sparkdesk`), akiknek az adatai `RPM/TPM × 24/7 × 30d` lennének — egy elméleti maximum, amit egyetlen fiók sem fog fenntartani. Ezek **ki vannak zárva** a védhető számból (helyette a "permanensen ingyenes, korlátlan" sorban szerepelnek). Ez ugyanaz a felfújás, ami a versenytársak több milliárdos állításait megbízhatatlanná teszi.
+## Helyesbítés, 2026. november
+
+A megjelenésig ez az oldal és a README havi 1,62 milliárd ingyenes tokenről szólt. Ez rossz volt. Négy pool hordozta a 93%-át, és mind a négy cserélt a szolgáltatónál, miközben a katalógusunk változatlan maradt. A valós szám ma ~ 135 millió ingyenes token havonta. A táblázat azt mutatja, hogy mi változott az egyes szolgáltatóknál, és azt, hogy mi hibázott.
+
+| Mi változott a szolgáltatónál (dátum, forrás)                                                                                                                      | Mit rontottunk el (mit, mióta)                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| Mistral: az ingyenes mód már nem tartalmazza API hozzáférést (docs.mistral.ai, olvassa el: 2026-11-18)                                                             | Folyamatosan havi 1 milliárd tokent számoltunk a 2026-09-02-i konzololvasásból, és soha többé nem ellenőriztük |
+| Nara: az ingyenes csomagban nem szerepelnek modellek (a szolgáltató `router.bynara.id/api/plans`, olvasható: 2026.11.18.)                                          | 210 millió tokent számoltunk havonta                                                                           |
+| xKiro: 500 000 token naponta fiókonként (xkiro.com, olvasás: 2026-11-18)                                                                                           | 30 már nem létező IDs modell maradt a katalógusban                                                             |
+| LLM7: a limits oldal eltűnt, és egyetlen hivatalos oldal sem tesz közzé ingyenes kvótát (2026-11-23)                                                               | Havi 150 millió tokent számoltunk, keltezett bizonyítékok nélkül                                               |
+| Groq: az ingyenes pool egyik modelljét visszavonták (2026-09-14)                                                                                                   | A medence megtartotta régi méretét                                                                             |
+| AgentRouter: a szolgáltató napi 25 dolláros bejelentkezési jóváírást és további 50 dollárt a meghívókra való feliratkozáshoz sorol fel (olvasható el: 2026.11.23.) | Felsoroltunk egy 200 dolláros regisztrációs jóváírást                                                          |
+| Predibase: a termék véget ért                                                                                                                                      | Még az első hónapban számoltuk a regisztrációs jóváírást                                                       |
+| (egyik sem)                                                                                                                                                        | 16 szolgáltató tartotta meg az ingyenes ajánlatot az ajánlat lejárta után                                      |
+| (egyik sem)                                                                                                                                                        | A README kéthetente ismételt ellenőrzést ígért. Utolsó ez előtt 2026-09-02 volt                                |
+| (egyik sem)                                                                                                                                                        | A dokumentumok ellenőrzése 0,05 milliárdos eltolódást engedélyezett, és nem tudta leolvasni a milliós számokat |
+
+Ha soronként egy kvótát összegzünk, akkor minden katalógust felfújunk, beleértve a miénket is. A README csillaggal jelöli a sorösszegzett ábrát, és mindkét ábrát megmagyarázza a lábjegyzetében.
+
+## Mi számít
+
+Egy sor beleszámít a szabad figurákba, ha mindez teljesül:
+
+- A kvóta megismétlődik, és a szolgáltató saját oldalán kerül közzétételre, a katalógus sora mellett dátumozott bizonyítékkal.
+- Szolgáltatónként egy fiók. Semmi olyat, amihez fizetés, kártya, letét vagy személyazonossági csekk (KYC) kellene. Azok a kvóták, amelyekhez telefonszámra, Telegram vagy Discord van szükség a regisztrációhoz, „társadalmi regisztrációval” külön szerepelnek a listában, soha nem a valós számban.
+- Egyetlen szolgáltató sem jelölte meg `tos: "avoid"`, és csak a szolgáltató hivatalos API.
+- Az egyszeri regisztrációs jóváírások csak az első hónapban számítanak bele, és csak akkor, ha nem kérnek kártyát. A kvótát emelő egyszeri befizetés külön lökést jelent. A promóciók soha nem számítanak a valós számban.
+- A keresési, hang- és médiaszolgáltatók kimaradnak a hozzáférés típusától és minden tokenfigurától. Ezen az oldalon kapják meg a saját számukat, saját egységeikben (eredmények, karakterek, képek), amikor egy újraszámlálás hozzáadja őket; ezeket soha nem adják hozzá egymáshoz, és nem alakítják tokenekké.
+
+Mit jelentenek az egyes nyilvános számok:
+
+- **Ingyenes hozzáféréssel rendelkező szolgáltatók** (78 ma: 75 API kulccsal, 1 kulcs nélkül, 2 eszközfiókon keresztül): szolgáltatók, amelyek legalább egy katalógussorral rendelkeznek, amely ingyenes hozzáférést biztosít, hogyan éri el.
+- **Katalógussorok ingyenes hozzáféréssel** (ma 214): szolgáltatónként és modellenként egy sor.
+- **Közzétett kvótával rendelkező medencék** (ma 12): a valós szám mögött megosztott kvóták, mindegyik egyszer számít.
+- **Különleges ingyenes modellek** (ma 185): a ID modell szerint csoportosított sorok.
+- **Ingyenes ajánlattal megjelölve** (140 + ma): minden szolgáltató, amelynek nyilvántartási bejegyzése `hasFree` hordoz, beleértve a keresési, hang- és médiaszolgáltatókat, a próbaverziókat és a regisztrációs jóváírásokat.
+
+Minden számot katalogizálnak, nem tesztelnek hívásonként: azt mondja ki, amit a katalógus felsorol, nem pedig azt, hogy minden útvonal éppen most válaszol.
+
+## Hogyan számolunk
+
+Három ábra ugyanabból a katalógusból származik, amelyet 2026-11-23-án auditáltak:
+
+- **Az igazi szám, ~ 135 millió ingyenes token havonta.** Minden megosztott kvótát egyszer számolnak, így egy napidíj mögött öt modell egy juttatás. Ez az, amit minden szolgáltatónál ténylegesen egy fiók használhat. A regisztrációs kreditek ma semmit sem tesznek hozzá.
+- **A nagy figura, ~ 11.8B soronként összegezve** , befejeződött ajánlatok tartalmazzák. Más katalógusok is így számítanak. Szinte minden történelem: 94,2%-a már nem létező ajánlatokból. A README ezt az ábrát csillaggal jelöli. Lábjegyzete megadja a sorösszeg címkét, a valós számot és egy hivatkozást ehhez a részhez.
+- **Az élő katalógus, ~ 680M élő soronként összegezve** : soronként ugyanaz az összeg a befejezett ajánlatok nélkül.
+
+A soronkénti módszer (`row-sum-v1`) négy szabályt követ:
+
+1. Minden felsorolt sor úgy kerül hozzáadásra, ahogy van, anélkül, hogy összevonná az egy készletet megosztó sorokat.
+2. Csak a tokenben közzétett kvóták kerülnek hozzáadásra. A kérésekben, kreditekben vagy neuronokban közzétett kvóta nullának számít (`FREE_QUOTA_UNIT` a `open-sse/config/freeModelCatalog.ts`-ben).
+3. A feliratkozási jóváírások, a befizetésemelések és a kikapcsolt sorok (`enabled: false`) kimaradnak.
+4. A nagy szám minden felsorolt sorban hozzáadja a befejezett ajánlatok főkönyvét (`open-sse/config/freeModelCatalog.retired.data.ts`) az utolsó kvótához. Csak `RETIRED_LEDGER_SINCE` óta visszavont sorok lépnek be, és minden sor kiesik 12 hónappal a vége után.
+
+Ha a soronkénti számolás megszűnik, vagy a karbantartó úgy dönt, a nagy figura minden oldalt elhagy, és csak a valós figura marad.
+
+## Eltávolítva / nincs szabad szint
+
+Providers whose free offer ended or could not be confirmed. They stay in the registry with `hasFree: false` (or are retired from the free catalog) and never count in any free figure. This is not the list of providers removed from OmniRoute on request (`docs/reference/REMOVED_PROVIDERS.md`).
+
+| Szolgáltató              | Mivel      | Miért                                                                                | Forrás                                              |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------ | --------------------------------------------------- |
+| `logfare`                | 2026-12-17 | A cég bezárása (a helyszín és API sötét); szolgáltató teljesen eltávolítva           | logfare.ai                                          |
+| `mistral`                | 2026-11-23 | Az ingyenes mód már nem tartalmazza API hozzáférést                                  | docs.mistral.ai (használati korlátok)               |
+| `nara`                   | 2026-11-23 | Az ingyenes terv nem tartalmaz modelleket                                            | `router.bynara.id/api/plans`                        |
+| `llm7`                   | 2026-11-23 | Egyetlen hivatalos oldal sem tesz közzé ingyenes kvótát                              | szolgáltató webhely                                 |
+| `navy`                   | 2026-11-23 | No free quota could be confirmed on the official pages                               | api.navy                                            |
+| `bluesminds`             | 2026-11-23 | A használathoz a szolgáltatótól vásárolt hitelre van szükség                         | `api.bluesminds.com/api/status`                     |
+| `arcee-ai`               | 2026-11-23 | Csak fizetett ár                                                                     | docs.arcee.ai (árképzés)                            |
+| `huggingface`            | 2026-11-23 | Az ingyenes fiókokhoz kreditet kell vásárolni, vagy frissíteni kell PRO ra           | huggingface.co (Következtetés-szolgáltatók árazása) |
+| `huggingchat`            | 2026-11-23 | Hugging Face inference needs purchased credits or PRO                                | huggingface.co (Következtetés-szolgáltatók árazása) |
+| `ainative`               | 2026-11-23 | A Hobbi csomag kifizetése 3 napos próbaidő után történik                             | szolgáltató árképzési oldala                        |
+| `stepfun`                | 2026-11-23 | Csak használati díjszabás                                                            | szolgáltató árképzési oldala                        |
+| `predibase`              | 2026-11-23 | A termék gyártása megszűnt                                                           | predibase.com                                       |
+| `poolside`               | 2026-10-31 | A közvetlen következtetés leáll                                                      | platform.poolside.ai                                |
+| `amazon-q`               | 2026-05-15 | Nincs új ingyenes regisztráció                                                       | szolgáltató oldala                                  |
+| `chat-oripe`             | 2026-11-23 | A API gazdagép HTTP 530-ra válaszol                                                  | API házigazda                                       |
+| `naga-ai`                | 2026-11-23 | A Naga.ac szolgáltató másolata                                                       | api.naga.ac                                         |
+| `dxnt`                   | 2026-11-23 | A regisztrációs bónusz létezik, de egyetlen modell sem fogadja el                    | dxnt.com                                            |
+| `ollama-cloud`           | 2026-11-09 | Cloud models are pay per token or covered by paid plans                              | ollama.com (#19334)                                 |
+| `chutes`                 | 2026-03    | A szabad szint véget ért                                                             | szolgáltató oldala                                  |
+| `phind`                  | 2026-01    | A cég bezárt                                                                         | szolgáltató oldala                                  |
+| `kluster`                | 2026-06-09 | Naplemente (áthelyezve a MITO)                                                       | szolgáltató oldala                                  |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo ingyenes visszavonva; Nemotron promotion ended 2026-06 (re-verified 2026-06-18) | szolgáltató oldala                                  |
+| `aimlapi`                | 2026-06-18 | Ingyenes szint szünetel                                                              | szolgáltató oldala                                  |
+| `yi`                     | 2026-06-18 | A Yi-Light nyugdíjas, felosztó-kirovó                                                | szolgáltató oldala                                  |
+| `featherless-ai`         | 2026-06    | Jelenleg nincs ingyenes szint                                                        | szolgáltató oldala                                  |
+| `chipotle`               | 2026-09-15 | The chat widget behind it answers 404 on every route (#13131, #4037)                 | amelia.chipotle.com                                 |
+
+`iflytek` / `sparkdesk` stay listed with a ToS-caution note: Spark Lite is free, but the ToS restricts proxy and relay use.
 
 ---
 
-## 2026-06-17 frissítés — mi változott azóta 2026-06-05
+## 2026-06-17 frissítés — mi változott 2026-06-05 óta
 
-Egy 50 ügynökös webes kutatási kör (hivatalos dokumentáció + az elmúlt 7 nap hírei, ellenőrzötten) frissítette a teljes katalógust. Főbb pontok:
+Egy 50 ügynök webkutatási igazolványa (hivatalos docs + last-7-days news, kontradiktóriusan ellenőrzött) frissítette az egész katalógust. Fénypontok:
 
-- **Eltávolítva / nincs ingyenes szint (2026):** `chutes` (az ingyenes szint 2026-03-ban megszűnt), `phind` (a cég 2026-01-ban bezárt), `kluster` (megszűnt 2026-06-09 → MITO), `gitlawb` + `gitlawb-gmi` (MiMo ingyenes hozzáférés visszavonva 2026-05-24, Nemotron promóció véget ért 2026-06 — újra ellenőrizve 2026-06-18), `aimlapi` (ingyenes szint szünetel — újra ellenőrizve 2026-06-18), `yi` (Yi-Light kivonva, fizetés használat alapján — újra ellenőrizve 2026-06-18), `featherless-ai` (jelenleg nincs ingyenes szint), `chipotle` (A Chipotle "Pepper AI"-ja — a visszafejtett `amelia.chipotle.com` Amelia chat widget, amellyel a szolgáltató beszélt, most 404-es hibát ad minden útvonalon, beleértve a gyökeret is; leszerelték/áthelyezték a backendet, megerősítve 2026-09-15 — teljesen eltávolítva a katalógusból, #13131/#4037). `iflytek` / `sparkdesk` listázva marad, de ToS-figyelmeztetéssel (a Spark Lite ingyenes; az ÁSZF korlátozza a proxy/relé használatát).
-- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` leállt 2026-06-01-én, és `2.5 Pro` elhagyta az ingyenes szintet (2026-04); az ingyenes szint mostantól **csak a Flash-család** (2.5/3/3.1/3.5 Flash + Gemma). A katalógus mostantól **összevonta** a Flash családot (korábban az egyes változatok külön számolása miatt volt felfújva: 462M → 60M).
-- **Javított számok:** `cloudflare-ai` 122M → **30M** (valós 10k-Neuron/nap), `doubao` átminősítve egyszeri regisztrációs jóváírásnak (nem ismétlődő), `llm7` 4M → **150M** (dokumentáltan 5M token/nap), `together` "-Free" végpontok megszűntek → $25 regisztrációs jóváírás is eltávolítva (minimum $5 vásárlást igényel, nincs ingyenes próba), `longcat` Az előzetes verzió véget ért + a Flash modellek kivonva → **csak LongCat-2.0**, átminősítve egyszeri **10M**-token regisztrációs jóváírásnak (KYC-hez kötött, nem ismétlődő).
-- **Új ingyenes szolgáltatók felfedezve:** ⭐ **Kilo Code** (`kilo-gateway` — forgó "Auto Free" készlet: NVIDIA Nemotron 3 család, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — 6 forgó ingyenes kódolási modell), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash tartósan ingyenes + 20M regisztrációs bónusz), és `arcee-ai` Trinity Large előzetes.
-- **Új, őszinte szintek** (lásd a Módszertant): egy _tartósan ingyenes, de korlátlan_ kategória (valódi ismétlődő hozzáférés, nincs tokenkorlát a számoláshoz) és egy _befizetés-feloldó boost_ (OpenRouter $10 → +24M/hó), mindkettő **külön** jelenik meg, így soha nem fújják fel a főcímet.
+- **Eltávolítva / nincs szabad szint:** [saját részlegébe](#removed--no-free-tier) költözött.
+- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` leállt 2026-06-01, és `2.5 Pro` elhagyta a szabad szintet (2026-04); ingyenes szint most** Csak Flash-család** (2.5/3/3.1/3.5 Flash + Gemma). Most a katalógus** medencék** a Flash család (az egyes változatok külön-külön számításával lett felfújva: 462M → 60M).
+- **Javított számok:** `cloudflare-ai` 122M →** 30 millió** (valódi 10k-Neurons/day), `doubao` átminősítve egyszeri regisztrációs jóváírássá (nem ismétlődő), `llm7` 4M →** 150 millió** (dokumentált 5M tokens/day), `together` "-Ingyenes" végpontok megszűnt → 25 dolláros regisztrációs jóváírás szintén eltávolítva (minimum 5 dolláros vásárlás szükséges, ingyenes próbaverzió nélkül), `longcat` Az előnézet véget ért + Flash modellek nyugdíjas →**LongCat-2.0** csak egyszerivé átminősítve** 10M**-token regisztrációs jóváírás (KYC-kapu, nem ismétlődő).
+- **A medence melletti közvetlen következtetés vége (ellenőrzött 2026-10-20):** a [hivatalos platform](https://platform.poolside.ai/) bejelenti a leállást** 2026-10-31** és arra utasítja a felhasználókat, hogy töltsék le modelljeit a Hugging Face webhelyről saját tárolás céljából. A közvetlen `poolside` szolgáltató hordozza ezt a figyelmeztetést. A kézzel készített ingyenes katalógus nem tartalmaz közvetlen Poolside bejegyzéseket; annak Poolside nevű bejegyzései `kilo-gateway` tartoznak. Ez a közlemény nem határozza meg a Kilo, Cline, NVIDIA vagy más átjárók által kiszolgált modellek elérhetőségét, így ezek a listák nem kerülnek visszavonásra ezen az alapon.
+- **Új ingyenes szolgáltatókat fedeztek fel:** ⭐** Kilo kód** (`kilo-gateway` — forgó "Auto Free" készlet: NVIDIA Nemotron 3 család, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode Zen** (`opencode-zen` — 10 forgó szabad kódolású modell, frissítve 2026-10-20), ⭐** Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash tartósan ingyenes + 20M regisztrációs bónusz), és `arcee-ai` Trinity Large előnézet.
+- **Új becsületes szintek** (lásd: Módszertan): egy _tartósan ingyenes, de nem korlátlan_ kategória (valódi ismétlődő hozzáférés, nincs token-korlát számít) és egy _befizetés-feloldó boost_ (OpenRouter $10 → +24M/mo), mindkettő megjelent** külön** így soha nem fújják fel a címet.
 
-> Az alábbi részletes szolgáltatói táblázat a **2026-06-05-i pillanatkép**; a fenti változások felülírják azt. Az élő, kanonikus forrás a modellenkénti katalógus: `open-sse/config/freeModelCatalog.ts`.
-
----
-
-## Két rendszer — számlálás vs döntés
-
-Az OmniRoute két, szándékosan eltérő forrásból olvasó rendszeren keresztül válaszolja meg a "ingyenes-e?" kérdést:
-
-| Rendszer                     | Igazság forrása                                                                                                                                                                           | Megjelenik                                                                                                                                 |
-| :--------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Számlálás / megjelenítés** | Feloldott katalógus — a szállított alapvonal, amelyet a Radar feed (`getRadarCatalog`) felülír                                                                                            | Ingyenes szint összesítése, költségkeret kártya, irányítópultok                                                                            |
-| **Döntés**                   | Csak a szállított katalógus (`FREE_MODEL_BUDGETS` az `open-sse/config/freeModelCatalog.data.ts` fájlban), plusz a helyi heurisztikák (`:free` utótag, nulla árképzés, `grantsFreeAccess`) | A `src/shared/utils/freeModels.ts` minden fogyasztója: modell importálás, `auto/*` útválasztás, `GET /v1/models`, és a böngésző előnézetek |
-
-A számlálás javulhat, amikor elérhető egy feed. A döntés a kiadási műterméken marad, így a válasz azonos a böngészőben és a szerveren, offline reprodukálható és adatbázis nélkül tesztelhető. Ha a böngésző előnézete egy forrásból olvasna, miközben a szerver importálása egy másikból, az olyan előnézetet eredményezne, amely nem egyezik azzal, ami kattintáskor történik — a felosztás szándékosan van fenntartva.
-
-## Módszertan és fenntartások
-
-- A számok az egyes szolgáltatók **2026-06-17-én dokumentált ingyenes csomagkorlátai alapján készült felső korlátos becslések**, amelyeket internetes kutatással gyűjtöttünk össze. Az ingyenes csomagok folyamatosan változnak — ellenőrizze újra az adatokat, mielőtt egy értékre támaszkodna.
-- **Mit tanúsít valójában egy bejegyzés.** Egyetlen bejegyzés sem rendelkezik soronkénti megbízhatósági besorolással, és az API sem szolgáltat ilyet — minden fenti értéket azonos, nem részletezett minőségű becslésként kezeljen. Két tény ettől eltér, mivel ezeket kézzel ellenőriztük, nem pedig következtetéssel állapítottuk meg: 44 bejegyzés rendelkezik függetlenül dokumentált, szigorú leállítási korláttal (ebből 39 az xKiro sorokhoz tartozik, amelyek mind ugyanazt a napi keretet használják), 13 bejegyzéshez pedig a promptok tanítási célú felhasználására vonatkozó tájékoztatás tartozik. A `hardStopGuaranteed` csak akkor van beállítva, ha a szolgáltató saját feltételei kimondják, hogy az ingyenes keret túllépésekor a kérés elutasításra kerül, nem pedig észrevétlenül elkezdődik a számlázás; a forrás a bejegyzés melletti megjegyzésben található. Az érték soha nem lesz alapértelmezetten `true`, és az ellenőrizetlen bejegyzéseknél nincs beállítva. A szigorú leállítási jelző hiánya tehát azt jelenti, hogy „nincs igazolva”, nem pedig azt, hogy „biztosan számlázni fog”. A **STRICT mód** (az opcionálisan bekapcsolható `freeAccessPolicy=strict` útválasztási védelem) kizárólag a jelzővel rendelkező bejegyzésekben bízik meg; minden más ingyenes csomagot `no-hard-stop` okkal kizár (lásd: `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Amikor a védelem megszűr egy készletet, az üzemeltetők számára látható napló az összes kizárt elem számát és a `no-hard-stop` okból kizárt elemek arányát egyaránt jelzi.
-- `estMonthlyFreeTokens` = kizárólag a havonta megújuló tokenek. Az **egyszeri regisztrációs jóváírások nem újulnak meg**, ezért 0-nak számítanak. A megszüntetett csomagok értéke szintén 0.
-- Napi tokenkorlát → `monthly = daily × 30`. Ha csak az RPD dokumentált → `RPD × ~800 kimeneti token × 30`. Ha csak RPM/TPM áll rendelkezésre (napi korlát nélkül) → **korlátlan** (lásd alább).
-- **Véglegesen ingyenes, de közzétett tokenkorlát nélküli szolgáltatások** (`siliconflow`, `glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `ollama-cloud`): ezek valódi, rendszeresen megújuló ingyenes hozzáférések, amelyekre sebességi/párhuzamossági korlátozások vonatkoznak. Ezeket `recurring-uncapped` kategóriába soroljuk, és **soha nem adjuk össze őket** — az `RPM × 24/7 × 30d` szorzás irreális felső korlátot eredményezne (az ilyen felduzzasztást elutasítjuk). Azért szerepelnek a listán, hogy tudjon a létezésükről.
-- **Befizetéssel feloldható növelés:** egyszeri, kis összegű feltöltés, amely tartósan megemeli az ingyenes kvótát (OpenRouter: $10 → napi 1000 kérés ≈ +24M/hó). Külön értékként tüntetjük fel, és nem számítjuk bele az állandó főösszegbe.
-- **Jogosultsághoz kötött kvóták** (`eligibilityGate: "regional-identity"`): valós, rendszeresen megújuló kvóta, amely csak régióhoz kötött személyazonosság-ellenőrzés után válik elérhetővé (jelenleg szárazföldi kínai, valódi névvel végzett ellenőrzés). Ugyanazzal a készletdeduplikációs szabállyal számítjuk bele egy külön értékbe (`gatedRecurringTokens`), az állandó főösszegbe azonban soha. A rendszer (`freeType`) változatlan marad, így az útválasztás sem változik.
-- **Bizonyítéktípusok.** A szabály: a katalógusban szereplő szám forrását a bejegyzés melletti `// evidence:` megjegyzés jelöli — `public-page` (bárki által elérhető szolgáltatói oldal), `api-public` (a szolgáltató hitelesítés nélkül elérhető végpontja, például a NaraRouter nyilvános csomagvégpontja a router.bynara.id címen), vagy `console-verified <date> por <who>` (az érték csak egy fiók kezelőfelületén belül látható; a megjegyzés rögzíti, hogy ki és mikor látta, valamint azt a nyilvános oldalt, amely szerint a korlát létezik). A jelenlegi állapot: a 2026-09-02-án újra auditált öt blokk tartalmazza ezt (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); a 2026-09-02-i újraauditálás előtti bejegyzések mindaddig a korábbi kutatási eredményeket öröklik, amíg hozzájuk nem nyúlnak; minden **új vagy módosított**, bizonyítékot megjelölő megjegyzés nélküli szám hibának minősül. Jelenleg csak a `mistral` konzolon ellenőrzött.
+> A lentebb található részletes szolgáltatónkénti táblázat a** 2026-06-05 pillanatkép** ; a fenti delták felülírják. Az élő, kanonikus forrás a `open-sse/config/freeModelCatalog.ts` modellenkénti katalógus.
 
 ---
 
-## Miért kisebb a számunk, mint más aggregátoroké?
+## 2026-10-18-i SiliconFlow ingyenesmodell-javítás (#17028)
 
-A legtöbb „ingyenes token havonta” adat ezen a területen modellenkénti címkék összege. A miénk nem az, szándékosan:
+Tíz, közzétett pozitív tokenenkénti árral rendelkező SiliconFlow csúcsmodellt tévesen
+`recurring-uncapped` ingyenes hozzáférésként adtunk ki. Ezt a tíz sort **eltávolítottuk** a
+statikus katalógusból, amely most **467 bejegyzést** tartalmaz. A SiliconFlow többé nem biztosít
+feltétel nélküli ingyenesmodell-sort vagy tartósan ingyenes szolgáltatót a statikus összesítésekhez.
 
-- **Minden megosztott készlet egyszer számít.** A Mistral ingyenes csomagja egy 1B/hónap keret szervezetenként; öt modell alatt felsorolva nem teszi azt 5B-vé. Modellenként összegezve a saját katalógusunk **~7.4B** lenne (újraszámolva 2026-09-03-án; ez az adat nem CI-ellenőrzött – mérje újra, amikor a katalógus változik) – a főcím **~1.47B**-t mond, mert ennyit költhet el valójában az egyes szolgáltatók egy-egy fiókja.
-- **A napi korlátok átváltásra kerülnek, az arányok nem.** Egy dokumentált tokens/nap korlát `× 30` lesz; egy dokumentált requests/nap korlát `RPD × ~800 tokens × 30` lesz; egy szolgáltató, amely csak kérések/perc adatot tesz közzé, **nem** rendelkezik havi adattal, és _korlátlanként_ van feltüntetve, soha nem összegezve. Az aránykorlát 24/7-tel való szorzása az az infláció, amit elutasítunk.
-- **A regionális személyazonosság-ellenőrzés mögötti kvóták külön vannak feltüntetve** (`+~6M behind regional identity verification`), mert a legtöbb olvasó nem tudja használni őket.
-- **A regisztrációs kreditek csak az első hónapra szólnak**, és második adatként vannak jelentve, soha nem olvadnak bele az állandó számba.
-- **Az adatot a CI érvényesíti.** Az `npm run check:docs-counts` újraszámolja az összegeket a katalógusból, és meghiúsítja a buildet, ha ez a fájl, a README vagy a költségvetési kártya eltér tőlük.
+Ez **nem** jelenti azt, hogy a SiliconFlow nem rendelkezik ingyenes modellekkel. A kizárólag ingyenes
+modellek importálásához és a Free jelvényhez mostantól **pozitív, modellenkénti bizonyíték szükséges az élő szolgáltatói modelladatokból**, például egy
+kifejezett logikai ingyenességi jelölő vagy mindkét tokenár nullás értéke. Egy kifejezett fizetős jelölő vagy bármilyen
+pozitív számértékű ár elsőbbséget élvez egy optimista ingyenességi jelölővel szemben. Egy modellt rendelkezésre álló
+élő bizonyíték nélkül **nem** tekintünk ingyenesnek; az új fiókhoz járó egyszeri jóváírás nem
+igazol ismétlődő ingyenes keretet. Ha a szolgáltató aktuális API-ja nem képes megbízható
+modellszintű árazást biztosítani, az útválasztás előtt ellenőrizze azt a szolgáltatói konzolon. Ez a konzervatív
+megközelítés megakadályozza a váratlan díjakat a kizárólag ingyenes modellek importálásakor és az automatikus kombinációk használatakor.
 
----
-
-## Általános Szerződési Feltételek (ÁSZF) figyelmeztető táblázat
-
-> **Az ÁSZF jelző csak tájékoztató jellegű, nem útválasztási kapu.** A `tos` jelölésű szolgáltatók alapértelmezetten továbbra is szerepelnek az útválasztásban és a kombinált/tartalék megoldásokban; a jelző csak a `/dashboard/free-tiers` és `/api/free-tier/summary` oldalakon jelenik meg. Az `excludeTosAvoid` lekérdezési paraméter csak az összefoglaló nézetet érinti, nem a globális útválasztást. Az ítélet az `open-sse/config/freeTierCatalog.ts` fájlban található (tájékoztató jellegű, az útválasztó motorok nem olvassák).
-
-> Gyors áttekintés az egyes szolgáltatók feltételeiről egy saját üzemeltetésű, egyfelhasználós személyes proxy esetében. `caution` = ellenőrzésre érdemes személyes használatra vagy proxyra vonatkozó záradék; `ambiguous` = nem egyértelmű; `ok` = kifejezetten engedélyezett. Tájékoztató jellegű, nem jogi tanács – Ön dönt.
-
-### ⚠️ Figyelem — ellenőrzésre érdemes személyes használatra / proxyra vonatkozó záradékok (16)
-
-> Ingyenes hozzáférésük valós, és az OmniRoute képes hozzájuk irányítani; az alábbi záradékokat egyszerűen érdemes ismerni. Az OAuth/kulcs nélküli megoldások nem token-kvantifikálhatók, ezért nem szerepelnek a főcímben (nem azért, mert használhatatlanok).
-
-| Provider         | Note                                                                                                                                                                                                                     |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `agy`            | A Google Antigravity ÁSZF kifejezetten tiltja harmadik féltől származó szoftverek, eszközök vagy szolgáltatások (beleértve a proxykat is) használatát a szolgáltatáshoz való OAuth-on keresztüli hozzáféréshez; ezáltal… |
-| `ai21`           | Az ÁSZF 4.2/8.2. szakasza tiltja az API-hozzáférés allicencbe adását vagy harmadik feleknek történő terjesztését; a 3.3. szakasz a próba-/értékelő termékeket „belső értékelésre” korlátozza…                            |
-| `amazon-q`       | A termék új regisztrációk számára megszűnt; a meglévő felhasználókra az AWS Ügyfélszerződés vonatkozik, amely a menedzselt szolgáltatások használatát szabályozza – saját üzemeltetésű pro…                              |
-| `blackbox`       | Az ÁSZF kifejezetten tiltja az allicencbe adást, viszonteladást, a szolgáltatás harmadik felek számára történő elérhetővé tételét, valamint származékos szolgáltatások építését – egy saját üzemeltetésű per…            |
-| `coze`           | A Coze ÁSZF kifejezetten „személyes és nem kereskedelmi célú felhasználásra” korlátozza a használatot, és tiltja a szolgáltatás bérbeadását, terjesztését, allicencbe adását vagy viszonteladását; a…                    |
-| `duckduckgo-web` | A Duck.ai ÁSZF (duckduckgo.com/duckai/privacy-terms) kifejezetten tiltja az „automatizált lekérdezést, valamint AI szolgáltatások fejlesztését vagy kínálását”, és a megkerülést…                                        |
-| `featherless-ai` | Az egyéni csomagok kifejezetten „interaktív használatra vagy a vásárló általi prototípus-készítésre és kísérletezésre” korlátozódnak – az inferencia viszonteladása és a proxy használata megköveteli…                   |
-| `fireworks`      | Az ÁSZF kifejezetten tiltja a proxy/közvetítő használatát, az API kulcsok átadását és az allicencbe adást (2.1 és 2.2(i)(j) szakaszok); a saját üzemeltetésű személyes proxyk nem…                                       |
-| `friendliai`     | Az ÁSZF 8(e) és 8(f) szakasza kifejezetten tiltja a FriendliAI proxyként való használatát vagy harmadik fél hozzáférésének engedélyezését önálló alapon, és tiltja a viszonteladást/…                                    |
-| `iflytek`        | Az iFlytek Spark LLM Szolgáltatási Szerződés 2.4(3) szakasza kifejezetten tiltja „bármilyen automatizált vagy programozott módszer használatát adatok vagy kimenetek kinyerésére…                                        |
-| `kiro`           | A Kiro GYIK kifejezetten tiltja az „OpenClaw és hasonló, harmadik féltől származó eszközöket használó eszközökkel” való használatot – egy saját üzemeltetésű AI proxy (mint az OmniRoute) útválaszt…                     |
-| `modal`          | Az ÁSZF 1.3. szakasza kifejezetten tiltja a „szolgáltatás bérbeadását, viszonteladását vagy bármely harmadik fél számára történő közvetlen hozzáférés vagy használat engedélyezését” – egy saját üzemeltetésű…           |
-| `muse-spark-web` | A Meta ÁSZF kifejezetten tiltja az automatizált hozzáférést előzetes engedély nélkül, a visszafejtést írásos engedély nélkül, és a technológiai megkerülést…                                                             |
-| `nlpcloud`       | Az ÁSZF kifejezetten tiltja „proxy vagy más olyan eszköz beállítását, amely lehetővé teszi mások számára a Szolgáltatáshoz való hozzáférést rajta keresztül”, és csak nem átruházható…                                   |
-| `opencode`       | Az ÁSZF (Anomaly Innovations, Inc.) kifejezetten „saját belső használatra, és nem harmadik fél nevében vagy javára” korlátozza a használatot – ope…                                                                      |
-| `t3-web`         | Az ÁSZF kifejezetten csak személyes használatra korlátozza a fiókokat, tiltja a hitelesítő adatok megosztását harmadik felekkel, és tiltja az automatizált/bot/scraping hozzáférést – egy s…                             |
-
-### ✅ Általában megengedő — caution / ambiguous / ok (a többi)
-
-| Szolgáltató      | ÁSZF       | Megjegyzés                                                                                                                                                                                    |
-| :--------------- | :--------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aimlapi`        | kétértelmű | Az ÁSZF nem kizárólagos használati engedélyt biztosít, de nem engedélyezi vagy tiltja kifejezetten az önállóan üzemeltetett proxyt vagy viszonteladást; nincs "személyes..."                  |
-| `baichuan`       | kétértelmű | Nincs kifejezett tiltás az önállóan üzemeltetett személyes proxyra vonatkozóan a nyilvánosan hozzáférhető dokumentumokban; azonban az M3 Plus ingyenes csomag...                              |
-| `bluesminds`     | kétértelmű | Nincsenek kifejezett ÁSZF záradékok az önállóan üzemeltetett proxyra vagy viszonteladásra vonatkozóan; az árképzési oldal a funkciókra/sebességkorlátokra összpontosít...                     |
-| `bytez`          | kétértelmű | Nincs hozzáférhető kifejezett ÁSZF oldal (404); nincsenek nyilvános, csak értékelésre vagy proxy nélküli záradékok a dokumentumokban, de a platform...                                        |
-| `doubao`         | kétértelmű | Nincs kifejezett proxy/viszonteladási tilalom a nyilvánosan indexelt dokumentációban; a Volcengine egy fejlesztő-orientált felhő...                                                           |
-| `gitlawb-gmi`    | kétértelmű | Nincs kifejezett ÁSZF záradék, amely tiltaná az önállóan üzemeltetett személyes proxy használatát; az ingyenes Nemotron modellhez NVIDIA diszkrét...                                          |
-| `monsterapi`     | kétértelmű | A MonsterAPI ÁSZF oldala (monsterapi.ai/terms-of-service) kutatás közben elérhetetlen volt; nincs specifikus proxy/viszonteladás/személyes...                                                 |
-| `nous-research`  | kétértelmű | A Nous Portal maga egy aggregátor/proxy szolgáltatás; ha ezt használjuk egy másik önállóan üzemeltetett proxy háttérrendszereként, az egy proxy-t hoz létre...                                |
-| `ollama-cloud`   | kétértelmű | Az ÁSZF tiltja a szolgáltatás "versengő termékek fejlesztésére" való használatát, de nincs kifejezett tilalom az önállóan üzemeltetett személyes proxykra...                                  |
-| `stepfun`        | kétértelmű | Nincs kifejezett tilalom az önállóan üzemeltetett személyes proxyra vonatkozóan, de a Step Plan ÁSZF a fejlesztőket célozza meg specifikus...                                                 |
-| `api-airforce`   | óvatos     | Az ÁSZF kifejezetten tiltja a "versengő szolgáltatások engedély nélküli építését" és a "hitelesítő adatok megosztását" – egy önállóan üzemeltetett személyes...                               |
-| `arcee-ai`       | óvatos     | Az ingyenes hozzáférés az OpenRouter :free útválasztási rétegén keresztül történik (nem az Arcee közvetlen API feltételei); az OpenRouter ÁSZF engedélyezi a személyes fejlesztést...         |
-| `baidu`          | óvatos     | Az ÁSZF-et nem vizsgálták kifejezetten a proxy/viszonteladási záradékok szempontjából, de a platform valós névvel történő hitelesítést igényel (általában kínai azonosító)...                 |
-| `baseten`        | óvatos     | Az ÁSZF a használatot "az Ügyfél belső üzleti céljaira" korlátozza, és kifejezetten tiltja az allicencbe adást, viszonteladást vagy engedélyezést...                                          |
-| `bazaarlink`     | óvatos     | Az ÁSZF kifejezetten tiltja az API kulcsok viszonteladását vagy allicencbe adását harmadik feleknek; egy önállóan üzemeltetett személyes proxy személyes célokra...                           |
-| `brave-search`   | óvatos     | Az ÁSZF tiltja a keresési eredmények újraosztását, viszonteladását és allicencbe adását; az API használatát "a szolgáltatás replikálására vagy replikálására tett kísérletre"...              |
-| `byteplus`       | óvatos     | A tokenek nem átruházhatók és csak egy fiókhoz tartoznak; nincs kifejezett proxy tilalom, de a BytePlus fenntartja a jogot...                                                                 |
-| `cerebras`       | óvatos     | Az ÁSZF nem kizárólagos, nem átruházható, nem allicencbe adható jogot biztosít személyes vagy üzleti használatra; tiltja a viszonteladást, a...                                               |
-| `cloudflare-ai`  | óvatos     | A Cloudflare Self-Serve ÁSZF 2.2.1(j) szakasza tiltja a Szolgáltatások használatát "virtuális magánhálózat vagy más hasonló szolgáltatás nyújtására"...                                       |
-| `cohere`         | óvatos     | A Cohere kifejezetten tiltja a próbakulcsok "termelési vagy kereskedelmi célokra" való használatát; egy önállóan üzemeltetett személyes proxy útválasztása...                                 |
-| `deepinfra`      | óvatos     | Az ÁSZF széles körben engedélyezi a jogszerű kereskedelmi használatot, de tiltja a használatot "közvetlenül vagy közvetve versengő módon a vállalat bármely üzleti tevékenységével"...        |
-| `deepseek`       | óvatos     | Az Open Platform ÁSZF (2026.04.29-től hatályos) széles körű használatot engedélyez, beleértve a "származékos termékfejlesztést" és a személyes/kereskedelmi...                                |
-| `dify`           | óvatos     | Az önállóan üzemeltetett egyfelhasználós személyes proxy engedélyezett a módosított Apache 2.0 licenc alatt; azonban a több bérlős telepítés...                                               |
-| `exa-search`     | óvatos     | Nincsenek kifejezett "nincs proxy" vagy "csak értékelés" záradékok; az Exa aktívan kínál viszonteladói partnerprogramot, amely lehetővé teszi az API...                                       |
-| `firecrawl`      | óvatos     | A Cloud API ÁSZF-ben nincs kifejezett személyes proxy tilalom, de a nyílt forráskódú önállóan üzemeltetett verzió AGPL-3.0 (újra...                                                           |
-| `gemini`         | óvatos     | Az ÁSZF kifejezetten kimondja, hogy az ingyenes szint "fejlesztők számára készült, akik a Google AI modelljeivel építenek professzionális vagy üzleti célokra"...                             |
-| `groq`           | óvatos     | A Szolgáltatási Szerződés 6.3 szakasza tiltja az API hozzáférés viszonteladását, allicencbe adását vagy terjesztését; a 3.2 szakasz tiltja a fiókok viszonteladását/bérbeadását...            |
-| `huggingchat`    | óvatos     | A Hugging Face ÁSZF nem tiltja kifejezetten a személyes önállóan üzemeltetett proxykat, de a kiegészítő feltételek (hivatkozva, de nem teljesen)...                                           |
-| `huggingface`    | óvatos     | Az ÁSZF korlátozott engedélyt biztosít a szolgáltatás elérésére/használatára; a dokumentum nem engedélyezi vagy tiltja kifejezetten az egyfelhasználós...                                     |
-| `hyperbolic`     | óvatos     | Az ÁSZF az API hozzáférést "kizárólag saját személyes vagy belső üzleti céljaira" biztosítja, és kifejezetten tiltja az engedélyezést,...                                                     |
-| `inference-net`  | óvatos     | Az ÁSZF kifejezetten tiltja az "allicencbe adást, viszonteladást, terjesztést" és az API kulcsok átruházását írásos beleegyezés nélkül; egy egyfelhasználós...                                |
-| `jina-ai`        | óvatos     | Az ingyenes 10M token kifejezetten nem kereskedelmi célú (CC-BY-NC 4.0 modell licenc); egy egyfelhasználós személyes proxy személyes L...                                                     |
-| `jina-reader`    | óvatos     | Az ÁSZF tiltja a kimenetek használatát versengő szolgáltatások építésére, és tiltja az "automatizált módszereket az információk scraping útján történő kinyerésére"...                        |
-| `llm7`           | óvatos     | Az ÁSZF a szolgáltatást "kísérletezésre, fejlesztésre és kutatásra" pozicionálja; nincs kifejezett tilalom az önállóan üzemeltetett személyes...                                              |
-| `longcat`        | óvatos     | Az API Platform Szolgáltatási Szerződés (longcat.chat/platform/private/) engedélyezi a kereskedelmi integrációt és az önállóan üzemeltetett alkalmazásokat...                                 |
-| `mistral`        | óvatos     | A Fogyasztói ÁSZF kifejezetten kimondja, hogy az API-k csak "személyes igényekre" használhatók, és tiltja az API kulcsok harmadik felek számára történő elérhetővé tételét...                 |
-| `morph`          | caution    | A ToS általában engedélyezi a kereskedelmi használatot; az önállóan üzemeltetett proxy telepítésekhez kifejezett megállapodás szükséges az értékesítéssel. 18. szakasz…                       |
-| `nebius`         | caution    | A ToS (5f. szakasz) kifejezetten tiltja a viszonteladást, újraforgalmazást, vagy a szolgáltatás "önálló alapon" történő felkínálását – egy önállóan…                                          |
-| `nomic`          | caution    | A ToS nem kizárólagos, nem átruházható API licencet biztosít; a 6.b szakasz tiltja a versengő szolgáltatás építését. A t… használata                                                          |
-| `novita`         | caution    | A ToS tiltja a viszonteladást és a versengő szolgáltatásokat, de nem foglalkozik kifejezetten a személyes, önállóan üzemeltetett proxykkal; a személyes használat…                            |
-| `nscale`         | caution    | Az AUP tiltja az "Nscale Platform egészének vagy bármely részének másolását, módosítását, sokszorosítását… keretbe foglalását, tükrözését, újrakiadását… terjesztését…"                       |
-| `nvidia`         | caution    | Az ingyenes szint kifejezetten csak prototípus-készítésre/fejlesztésre/kutatásra/értékelésre szolgál – a termelési használathoz (valódi végfelhasználók kiszolgálásához) szükséges…           |
-| `openrouter`     | caution    | A ToS kifejezetten tiltja az API hozzáférés viszonteladását vagy versengő szolgáltatás fejlesztését; az egyfelhasználós, önállóan üzemeltetett személyes proxy…                               |
-| `pollinations`   | caution    | Az API dokumentációban hivatkozott MIT License liberális újrafelhasználást sugall; nincs kifejezett tilalom az önállóan üzemeltetett proxyzásra. Azonban, u…                                  |
-| `predibase`      | caution    | A Predibase vállalati finomhangoló/kiszolgáló platformként van pozicionálva; az ingyenes próbaverzió kifejezetten felfedezésre szolgál és…                                                    |
-| `publicai`       | caution    | A ToS (publicai.co/tc) a szolgáltatásokat "elsősorban kutatási és oktatási célokra" jelöli meg; nincs kifejezett proxy vagy viszonteladási p…                                                 |
-| `qoder`          | caution    | A ToS oldal nem adott vissza olvasható tartalmat; a Qoder egy kódoló IDE kliens (nem nyilvános API), és harmadik féltől származó proxy burkolók…                                              |
-| `reka`           | caution    | Az üzleti feltételek tiltják az allicencbe adást vagy a hozzáférés harmadik feleknek történő terjesztését; egy személyes, egyfelhasználós proxy valószínűleg fi…                              |
-| `sambanova`      | caution    | A ToS 1.5(c) szakasza kifejezetten tiltja a viszonteladást, allicencbe adást, vagy a szolgáltatás harmadik felek számára történő elérhetővé tételét; egy se…                                  |
-| `sensenova`      | caution    | A felülvizsgált ToS-ben nem található kifejezett proxy vagy viszonteladási tilalom, de az ingyenes szint egy promóciós béta SLA nélkül, Sen…                                                  |
-| `serper-search`  | caution    | A ToS kifejezetten tiltja az "anyagok tükrözését bármely más szerveren, ahogy van, hozzáadott érték nélkül" – egy egyszerű átmenő pr…                                                         |
-| `siliconflow`    | caution    | A ToS (3.4(e)(f)(p) záradék) kifejezetten tiltja a szolgáltatás harmadik fél számára történő elérhetővé tételét, viszonteladását/allicencbe adását,…                                          |
-| `sparkdesk`      | caution    | A SparkDesk felhasználói megállapodás csak személyes, nem kereskedelmi használati jogokat biztosít; az API interfész szabályzat tiltja az automatizált adat…                                  |
-| `tavily-search`  | caution    | A ToS kifejezetten kimondja, hogy az API "nem ruházható át, nem engedhető át, nem osztható meg, vagy más módon nem tehető elérhetővé harmadik fél számára…                                    |
-| `tencent`        | caution    | A Tencent Cloud ToS kifejezetten tiltja az allicencbe adást vagy az API hozzáférés viszonteladását; egy önállóan üzemeltetett személyes proxy személyes…                                      |
-| `together`       | caution    | A ToS 4.3(d) szakasza kifejezetten tiltja a Szolgáltatások átruházását, terjesztését, viszonteladását, bérbeadását vagy felkínálását s…                                                       |
-| `uncloseai`      | caution    | A személyes proxy használat valószínű, de nincs kifejezetten engedélyezve; a ToS tiltja a "versengő gépi tanulási szolgáltatások építését wi…                                                 |
-| `veoaifree-web`  | caution    | A ToS kifejezetten tiltja az "emberfeletti sebességgel" futó automatizált botokat vagy szkripteket, és tiltja a platform másolását a… létrehozásához                                          |
-| `vertex`         | caution    | A Google Cloud szolgáltatási feltételei a viszonteladást csak engedélyezett viszonteladókra korlátozzák (a 14. szakasz viszonteladói megállapodást ír elő); egy s…                            |
-| `voyage-ai`      | caution    | A ToS "személyes, nem kereskedelmi használatot" biztosít a webhely tartalmára, és tiltja a hitelesítő adatok/fiók megosztását harmadik felekkel;…                                             |
-| `xkiro`          | caution    | A ToS (2026-07-30) tiltja a szolgáltatás viszonteladását/újraforgalmazását és a felsőbb szolgáltatók feltételeinek megsértését; személyes pro…                                                |
-| `360ai`          | unknown    | A fejlesztői API ToS-e regisztráció nélkül nem nyilvánosan hozzáférhető; a hozzáféréshez alkalmazás jóváhagyása szükséges, ami azt jelenti, hogy…                                             |
-| `chutes`         | unknown    | A ToS oldal létezik a chutes.ai/terms címen, de a tartalom nem volt elérhető a fetch-en keresztül; nem találtak kifejezett proxy/viszonteladási záradékokat a…                                |
-| `freemodel-dev`  | unknown    | A Szolgáltatási feltételek oldal (freemodel.dev/terms) csak egy fejlécet adott vissza olvasható tartalom nélkül a WebFetch-en keresztül; nincs záradék…                                       |
-| `gitlawb`        | unknown    | Nem találtak ToS-t vagy elfogadható használati szabályzatot; a proxy/viszonteladási korlátozások ismeretlenek – feltételezzük az óvatosságot az önállóan üzemeltetett proxy használat esetén. |
-| `liquid`         | unknown    | Nincs üzemeltetett API a proxyzáshoz; a nyílt forráskódú modell kereskedelmi használata ingyenes a 10 millió dollár alatti éves bevételű szervezetek számára. Nincs önállóan hosz…            |
-| `yi`             | unknown    | A ToS bejelentkezés nélkül nem nyilvánosan hozzáférhető; nem lehetett áttekinteni a proxy/viszonteladási záradékokat. Az önállóan üzemeltetett személyes proxy használat st…                  |
-| `comfyui`        | ok         | A GPL-3.0 nyílt forráskódú licenc kifejezetten engedélyezi az önállóan üzemeltetett személyes proxy használatát; a Comfy Org ToS megerősíti a kereskedelmi használatát…                       |
-| `scaleway`       | ok         | A Scaleway általános szolgáltatási feltételei egy szabványos kereskedelmi felhőmegállapodás, amely nem tartalmaz kifejezett tilalmat az önállóan hosz…                                        |
-| `sdwebui`        | ok         | AGPL-3.0 licenc: ingyenesen üzemeltethető személyes használatra, korlátozás nélkül a használati mennyiségre; egy személyes proxy, amely ezt használja…                                        |
-| `searxng-search` | ok         | Az AGPL-3.0 nyílt forráskódú licenc kifejezetten engedélyezi az önállóan üzemeltetett személyes proxy használatát, korlátozás nélkül a használat típusára, viszonteladásra…                   |
-
-## Szolgáltatói ingyenes szint (frissítve 2026-09-02 az újraellenőrzött sorokhoz; 2026-06-17 egyébként)
-
-> Újragenerálva a modellenkénti katalógusból (`open-sse/config/freeModelCatalog.ts`), készlet-deduplikálva. Rendezve az ismétlődő stabil tokenek/hó szerint. `uncapped*` = véglegesen ingyenes, de nincs közzétett tokenkorlát (sebesség-/egyidejűség-korlátozott) — valós hozzáférés, **nem** összegezve a főcímbe. `—` = csak kredit / kulcs nélküli / nem token-kvantifikálható.
-
-| Szolgáltató      | Ingyenes típus         | Állandó tokenek/hó | Első havi jóváírás | ÁSZF       | Modellek |
-| ---------------- | ---------------------- | ------------------ | ------------------ | ---------- | -------- |
-| `mistral`        | ismétlődő              | ~1.00B             | —                  | óvatosság  | 5        |
-| `nara`           | ismétlődő              | ~210M              | —                  | óvatosság  | 8        |
-| `llm7`           | ismétlődő              | ~150M              | —                  | óvatosság  | 4        |
-| `xkiro`          | ismétlődő              | ~150M              | —                  | óvatosság  | 39       |
-| `longcat`        | egyszeri               | —                  | 10M                | óvatosság  | 1        |
-| `cerebras`       | egyszeri               | —                  | $5 credit          | óvatosság  | 2        |
-| `cloudflare-ai`  | ismétlődő              | ~30M               | —                  | óvatosság  | 9        |
-| `groq`           | ismétlődő              | ~30M               | —                  | óvatosság  | 5        |
-| `api-airforce`   | ismétlődő              | ~24M               | —                  | óvatosság  | 7        |
-| `bluesminds`     | ismétlődő              | ~7M                | —                  | kétértelmű | 22       |
-| `sambanova`      | ismétlődő              | ~6M                | —                  | óvatosság  | 5        |
-| `arcee-ai`       | ismétlődő              | ~5M                | —                  | óvatosság  | 1        |
-| `bazaarlink`     | ismétlődő              | ~4M                | —                  | óvatosság  | 32       |
-| `openrouter`     | ismétlődő              | ~1M                | —                  | óvatosság  | 1        |
-| `cohere`         | ismétlődő              | ~800K              | —                  | óvatosság  | 6        |
-| `huggingchat`    | ismétlődő              | ~500K              | —                  | óvatosság  | 4        |
-| `morph`          | ismétlődő              | ~400K              | —                  | rendben    | 2        |
-| `huggingface`    | ismétlődő              | ~200K              | —                  | óvatosság  | 6        |
-| `kiro`           | ismétlődő              | ~25K               | —                  | kerülendő  | 12       |
-| `glm-cn`         | korlátlan              | korlátlan\*        | ~20M               | rendben    | 4        |
-| `baidu`          | korlátlan              | korlátlan\*        | —                  | óvatosság  | 1        |
-| `gemini`         | korlátlan              | korlátlan\*        | —                  | óvatosság  | 4        |
-| `kilo-gateway`   | korlátlan              | korlátlan\*        | —                  | óvatosság  | 7        |
-| `ollama-cloud`   | korlátlan              | korlátlan\*        | —                  | kétértelmű | 8        |
-| `opencode-zen`   | korlátlan              | korlátlan\*        | —                  | óvatosság  | 6        |
-| `siliconflow`    | korlátlan              | korlátlan\*        | —                  | óvatosság  | 10       |
-| `tencent`        | korlátlan              | korlátlan\*        | —                  | óvatosság  | 1        |
-| `vertex`         | regisztrációs jóváírás | —                  | ~300M              | óvatosság  | 10       |
-| `agentrouter`    | regisztrációs jóváírás | —                  | ~200M              | óvatosság  | 4        |
-| `predibase`      | regisztrációs jóváírás | —                  | ~25M               | óvatosság  | 1        |
-| `doubao`         | regisztrációs jóváírás | —                  | ~15M               | kétértelmű | 1        |
-| `ai21`           | regisztrációs jóváírás | —                  | ~10M               | kerülendő  | 2        |
-| `deepseek`       | regisztrációs jóváírás | —                  | ~5M                | rendben    | 2        |
-| `hyperbolic`     | regisztrációs jóváírás | —                  | ~5M                | rendben    | 8        |
-| `nscale`         | regisztrációs jóváírás | —                  | ~5M                | óvatosság  | 6        |
-| `bytez`          | regisztrációs jóváírás | —                  | ~1M                | kétértelmű | 3        |
-| `deepinfra`      | regisztrációs jóváírás | —                  | ~1M                | óvatosság  | 22       |
-| `fireworks`      | regisztrációs jóváírás | —                  | ~1M                | kerülendő  | 10       |
-| `nebius`         | regisztrációs jóváírás | —                  | ~1M                | óvatosság  | 1        |
-| `qoder`          | regisztrációs jóváírás | —                  | ~1M                | óvatosság  | 14       |
-| `scaleway`       | regisztrációs jóváírás | —                  | ~1M                | rendben    | 6        |
-| `novita`         | regisztrációs jóváírás | —                  | ~500K              | óvatosság  | 1        |
-| `agy`            | kulcs nélküli          | —                  | —                  | kerülendő  | 16       |
-| `baichuan`       | kulcs nélküli          | —                  | —                  | kétértelmű | 1        |
-| `blackbox`       | kulcs nélküli          | —                  | —                  | kerülendő  | 6        |
-| `coze`           | kulcs nélküli          | —                  | —                  | kerülendő  | 1        |
-| `duckduckgo-web` | kulcs nélküli          | —                  | —                  | kerülendő  | 6        |
-| `freemodel-dev`  | kulcs nélküli          | —                  | —                  | ismeretlen | 4        |
-| `friendliai`     | kulcs nélküli          | —                  | —                  | kerülendő  | 2        |
-| `iflytek`        | kulcs nélküli          | —                  | —                  | kerülendő  | 1        |
-| `inference-net`  | kulcs nélküli          | —                  | —                  | óvatosság  | 3        |
-| `liquid`         | kulcs nélküli          | —                  | —                  | ismeretlen | 1        |
-| `monsterapi`     | kulcs nélküli          | —                  | —                  | kétértelmű | 1        |
-| `muse-spark-web` | kulcs nélküli          | —                  | —                  | kerülendő  | 3        |
-| `nlpcloud`       | kulcs nélküli          | —                  | —                  | kerülendő  | 1        |
-| `nous-research`  | kulcs nélküli          | —                  | —                  | kétértelmű | 2        |
-| `nvidia`         | kulcs nélküli          | —                  | —                  | óvatosság  | 13       |
-| `opencode`       | kulcs nélküli          | —                  | —                  | kerülendő  | 7        |
-| `pollinations`   | kulcs nélküli          | —                  | —                  | óvatosság  | 31       |
-| `publicai`       | kulcs nélküli          | —                  | —                  | óvatosság  | 3        |
-| `reka`           | kulcs nélküli          | —                  | —                  | óvatosság  | 2        |
-| `sensenova`      | kulcs nélküli          | —                  | —                  | óvatosság  | 1        |
-| `sparkdesk`      | kulcs nélküli          | —                  | —                  | óvatosság  | 1        |
-| `stepfun`        | kulcs nélküli          | —                  | —                  | rendben    | 1        |
-| `t3-web`         | kulcs nélküli          | —                  | —                  | kerülni    | 23       |
-| `uncloseai`      | kulcs nélküli          | —                  | —                  | óvatosság  | 3        |
+Az alábbi korábbi szolgáltatói táblázat nem jelent aktuális rendelkezésre állási ígéretet. A korábbi
+SiliconFlow korlátlan/10 modelles bejegyzés szándékosan hiányzik, mert már nem
+képvisel igazolt, ismétlődő ingyenes keretet.
 
 ---
 
-## OpenCode Free: kliens-szerződés korlátozás (#14313)
+## 2026-10-15-i Bytez- és Nous-korrekció
 
-A kulcs nélküli `opencode` szolgáltató (nyilvános `https://opencode.ai/zen/v1`) elutasít minden olyan kérést,
-amely nem felel meg az OpenCode kliens-szerződésnek, **403 `FreeTierError`** hibával és a
-_"OpenCode's free tier can only be used from within OpenCode"_ mondattal. Ez egy
-kérés-specifikus elutasítás (ugyanaz a döntés minden fiókra ugyanazon kérésforma esetén), nem
-modell tiltás vagy kapcsolat hűtés — az OmniRoute `project_route_error` kategóriába sorolja,
-kihagyja a modell zárolását / hűtését, és (a szintetikus `noauth` útvonalon) rövid TTL-re
-szünetelteti az automatikus kombináció újra kiválasztását. Küldjön olyan kéréseket, amelyek
-nem üres eszköztárat, `stream: true` paramétert és az OpenCode session/UA fejléceket
-(`opencodeFreeTierContract.ts`) tartalmaznak, vagy számítson a 403-as hibára.
+A [Bytez számlázása](https://docs.bytez.com/model-api/docs/billing) az ingyenes csomagban
+elérhető nyílt modelleket 7B paraméterre korlátozza. A 70B és 72B bejegyzések
+megvásárolt kreditekkel történő feloldást igényelnek, ezért eltávolítottuk őket.
+A Mistral-7B továbbra is `recurring-credit`: a kreditek négyhetente megújulnak,
+de a számlázás következtetési másodpercenként történik, és nincs közzétett
+tokenkeret. A tokenszámlálói nullák, hogy ismeretlen mennyiséget jelöljenek,
+felváltva a nem alátámasztott 1M tokenes becslést; ez nem azt jelenti, hogy
+nincsenek ingyenes kreditek. A Nous változásait az alábbi szolgáltatói
+megjegyzés részletezi.
 
-## Mi változott a szállított katalógus (`freeNote`) óta
+## Két rezsim — számlálás és döntés
 
-> A v3.8.0-korszakbeli `freeNote` stringek elavultak. A kutatás által talált javítások (ezek vezérlik a katalógus frissítését a `_tasks/features-v3.8.12` fájlban):
+Az OmniRoute két rezsim alapján válaszolja meg az „ingyenes-e?” kérdést,
+amelyek szándékosan eltérő forrásokat olvasnak:
 
-- **`360ai`** — A szállított freeNote "Free 360 AI Brain models" elavultnak tűnik. A jelenlegi hozzáférés alkalmazás-alapú és fizetős. A 2023-as induláskori promóciós tokenek (100M–250M egyszeri) lehettek az alapjai…
-- **`agentrouter`** — A szállított freeNote-unk szerint „200 dollár ingyenes kredit regisztrációkor”. A jelenlegi valóság azt mutatja, hogy a standard (nem ajánlói) regisztrációk csak 100 dollárt kapnak; az ajánlói regisztrációk kaphatnak 200 dollárt, de egy közösségi hozzászólás 2026 áprilisából…
-- **`agy`** — A szállított freeNote-unk szerint "(nincs)", ami azt jelenti, hogy nincs ingyenes szint, de az Antigravity rendelkezik ingyenes OAuth-alapú szinttel. Azonban az Általános Szerződési Feltételek kifejezetten tiltják ennek az ingyenes szintnek a használatát proxy-n keresztül, mint például az OmniRoute…
-- **`ai21`** — Szűkített: a próbaidőszak "3 hónapról" 7 napra csökkent. A 10 dolláros kreditösszeg változatlan maradt, de az érvényesség drasztikusan, ~90 napról 7 napra esett.
-- **`aimlapi`** — Jelentősen megváltozott. A szállított freeNote "$0.025/nap ingyenes krediteket hirdetett – 200+ modell", de az ingyenes szint most szünetel/megszűnt. A $0.025/nap kredit kiosztás (50 000 kredit/nap, 10 kérés/nap…
-- **`amazon-q`** — A szállított freeNote-unk szerint "(nincs)" – a valóság rosszabb: a termék új regisztrációk számára megszűnt (2026. május 15.). Korábban az ingyenes szint 50 ügynöki kérést/hónap + korlátlan beágyazott…
-- **`api-airforce`** — A katalógusban a freeNote "(nincs)" szerepel, de létezik dokumentált ingyenes szint: 1 RPM / 1000 RPD ismétlődő, fiókregisztráció szükséges, alapmodellekre korlátozva.
-- **`arcee-ai`** — A szállított freeNote ("Ingyenes Trinity Large Thinking modell (262K kontextus)") részben pontos – a Trinity Large Thinking valóban ingyenes az OpenRouteren keresztül 262K kontextussal –, de a jegyzet kihagyja, hogy ez…
-- **`baichuan`** — A szállított freeNote-unk szerint "Ingyenes Baichuan modellek", ami folyamatos ingyenes hozzáférést sugall, de a jelenlegi valóság szerint csak egyszeri 80 CNY próbakredit jár az új felhasználóknak (3 hónapig érvényes). Nincsenek tartósan…
-- **`baidu`** — A katalógus szerint "Ingyenes ERNIE Speed/Lite modellek", ami nagyjából pontos, de alulbecsüli a hatókört: az ERNIE-Tiny és több kontextusablak-változat (8K és 128K) is ingyenes. Az ingyenes szint úgy tűnik…
-- **`bazaarlink`** — Nagyrészt egyezik — a szállított freeNote pontosan leírja az auto:free útválasztást a nulla költségű következtetéshez. Azonban a jelenlegi valóság explicit sebességkorlátokat (10-20 RPM, ~150 RPD) is tartalmaz, amelyek nincsenek említve a…
-- **`blackbox`** — A szállított freeNote-unk "korlátlan alap chat plusz Minimax-M2.5"-öt állít. A valóságban a korlátlan Minimax-M2.5 ügynökkérések fizetős csomag funkciói (Pro+), nem részei az ingyenes szintnek. Az ingyenes szint korlátozott…
-- **`bluesminds`** — A szállított freeNote-unk "(nincs)" volt – de a BluesMinds rendelkezik dokumentált ingyenes szinttel: 500 pi kredit, 20 RPM, 300 RPD, állandó ingyenes csomag. A katalógus jelentősen alulbecsüli az ajánlatot.
-- **`brave-search`** — A katalógus "(nincs)" megjegyzést tartalmaz, ami azt sugallja, hogy nem volt nyomon követett ingyenes szint, de a valóságban létezett egy ingyenes 5000 lekérdezés/hónap szint (kártya nélkül) 2026. február 12-ig, amelyet azóta egy 5 dolláros/hónap…
-- **`byteplus`** — A katalógusunk "(nincs)" megjegyzéssel érkezett, de a BytePlus ModelArk rendelkezik ingyenes szinttel: egyszeri próbakredit 500k token/LLM modell új fiókok számára. A katalógus alulértékeli ezt.
-- **`cerebras`** — A kártya nélküli 1M token/nap próbaidőszak megszűnt. A cerebras.ai/pricing (2026-09-03) egy egyszeri 5 dolláros regisztrációs kredit, fizetési mód szükséges, 30 napos érvényesség. Átsorolva `one-time-initial` (LongCat-alakú) kategóriába; kikerült a `LEGACY_FREE_PROVIDERS` és az ismétlődő költségvetésből.
-- **`chutes`** — A szállított freeNote szerint "Ingyenes szint elérhető", de 2026. március 15-től az ingyenes szintet hivatalosan megszüntették. A katalógus megjegyzése elavult, és frissíteni kellene, hogy tükrözze, nincs valós…
-- **`coze`** — A szállított "Ingyenes ByteDance ügynökplatform" megjegyzés irányadóan pontos, de kihagyja, hogy az ingyenes szint most szigorúan kreditkorlátos (10 kredit/nap ≈ 5–100 üzenet modelltől függően), ami egy korlátozás…
-- **`deepinfra`** — A szállított freeNote-unk szerint "Ingyenes regisztrációs kreditek API teszteléshez" – ez elavultnak tűnik. A hivatalos árképzési oldal most kártyát/előfizetést igényel, dokumentált általános ingyenes regisztrációs kredit nélkül. Az ingyenes szint…
-- **`deepseek`** — A szállított jegyzetünk szerint "5M ingyenes token regisztrációkor - hitelkártya nélkül" – ez még mindig pontos az egyszeri támogatás esetében, de fontos, hogy a kreditek 30 nap után lejárnak (ez nincs említve a szállított…
-- **`dify`** — A szállított freeNote ("Ingyenes nyílt forráskódú AI alkalmazáskészítő + RAG") irányadóan pontos, de hiányos. A felhőalapú ingyenes szint korlátozottabb, mint amire utal: 200 üzenetkredit egyszeri…
-- **`doubao`** — A szállított freeNote "Ingyenes Doubao modellek (ByteDance)" irányadóan helyes, de alulspecifikált. A jelenlegi valóság strukturáltabb: van egy számszerűsített ismétlődő napi ingyenes szint (2M token/nap v…
-- **duckduckgo-web** — Az alapvető "ingyenes anonim hozzáférés" leírás továbbra is érvényes, de a szolgáltatás jelentősen fejlődött: most már explicit fizetős szintekkel (Plus/Pro) rendelkezik, magasabb korlátokkal, ami azt jelenti, hogy az ingyenes szint sebességkorlátozott…
-- **`exa-search`** — A katalógusban a freeNote "(nincs)" szerepel, de az Exa rendelkezik dokumentált, ismétlődő ingyenes szinttel, havi 1000 kéréssel. Ez jelentős hiányosság – az ingyenes szint létezik és állandó.
-- **`featherless-ai`** — A szállított freeNote-unk szerint "Ingyenes szint elérhető", de nincs általános ingyenes szint. Az egyetlen ingyenes hozzáférés meghívás/jelentkezés alapú Builder Series programon keresztül lehetséges, ami nem standard ingyenes…
-- **`firecrawl`** — A katalógusunkban a freeNote "(nincs)" szerepelt, ami azt jelenti, hogy nincs ingyenes szint. A valóságban a Firecrawl rendelkezik dokumentált, ismétlődő ingyenes csomaggal, havi 1000 kredittel – a katalógus bejegyzése hibás.
-- **`freemodel-dev`** — A szállított freeNote-unk "(nincs)" – ez valószínűleg egy helyőrző volt, ami azt jelentette, hogy a szolgáltató még nem volt katalogizálva. A valóságban a szolgáltató rendelkezik 300 dolláros egyszeri próbakredit ajánlattal. Azonban ez egy o…
-- **`friendliai`** — A mellékelt freeNote ("Ingyenes szint szerver nélküli következtetéshez") részben pontos, de félrevezető. Van ingyenes hozzáférés a 0. szinten és ingyenesnek jelölt modelleken keresztül, de a sebességkorlátok nincsenek meghatározva és ada…
-- **`gemini`** — A mellékelt freeNote szerint "1500 kérés/nap a Gemini 2.5 Flash-hez" — ez 2025 decembere előtt pontos volt. A Google 2025 decemberében 50-80%-kal csökkentette az ingyenes szint korlátait, 1500 R-ről csökkentve a Gemini 2.5 Flash-t…
-- **`gitlawb`** — A mellékelt freeNote "Ingyenes szint elérhető" gyakorlatilag elavult. Az eredeti ingyenes MiMo hozzáférést 2026 májusában eltávolították; az egyetlen megmaradt "ingyenes" opció egy ideiglenes promóciós modell (Nemotron 3 U…
-- **`gitlawb-gmi`** — Részben még mindig pontos — az ingyenes szint létezik, de most már egyetlen modellre (Nemotron 3 Ultra) szűkült, miután a MiMo ingyenes hozzáférését 2026 május végén visszavonták. A mellékelt "Ingyenes szint elérhető" megjegyzés alul…
-- **`groq`** — A mellékelt freeNote "30 RPM / 14.4K RPD" csak a llama-3.1-8b-instant modellre pontos. A legtöbb más modell (beleértve a llama-3.3-70b-versatile-t is) sokkal alacsonyabb, 1K RPD korláttal rendelkezik. A megjegyzés kihagyja a modellspecifikus … **Megoldva 2026-09-02:** a `freeNote` most így szól: "Ingyenes csomag: modellenkénti korlátok (200K token/nap csevegő modellenként; lásd console.groq.com/docs/rate-limits az RPM/RPD-hez) — nincs fizetési mód megadva." és a katalógus öt modellenkénti 6M korlátot tartalmaz (a llama-3.3-70b-versatile 2026-08-16-án kikerült az ingyenes szintről) — lásd a [2026-09-02-i újraellenőrzési megjegyzést](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
-- **`huggingchat`** — A mellékelt freeNote ("Ingyenes LLM csevegés — nincs előfizetés szükséges. Sebességkorlátok érvényesek.") részben pontos, de jelentősen alábecsüli a korlátozásokat. Az ingyenes szint mostantól kemény $0.10/…
-- **`huggingface`** — Jelentősen szigorodott. A mellékelt freeNote ("Ingyenes következtetési API több ezer modellhez") korlátlan/nagylelkű ingyenes hozzáférést sugallt, de 2025 közepétől az ingyenes szint havi $0.10-ban van korlátozva ismétlődő…
-- **`hyperbolic`** — A mellékelt freeNote szerint "$1-5 próbahitel regisztrációkor" — az $1 próbahitel rész pontos, de az "$5" összeg a GPU bérlés feloldásához szükséges minimális befizetésre vonatkozik (nem ingyenes kreditek g…"
-- **`iflytek`** — A katalógus szerint "Ingyenes Spark Lite modellek" — ez általánosságban pontos. Azonban a jelenlegi valóság árnyaltabb: csak a Spark Lite ingyenes (a Max 100M token ajánlat egyszeri promóció volt, nem ismétlődő); …
-- **`inference-net`** — A mellékelt freeNote szerint "$25 ingyenes kredit regisztrációkor plusz kutatási támogatások." A jelenlegi árképzési oldal csak $1 ismétlődő havi kreditet mutat, $25 regisztrációs bónusz vagy kutatási támogatás említése nélkül…
-- **`jina-reader`** — A mellékelt freeNote "(nincs)" volt, ami helytelen. A Jina Reader a bevezetése óta nyilvánosan dokumentált ingyenes szinttel rendelkezik: kulcs nélküli hozzáférés 20 RPM-mel, plusz egy 10M egyszeri token juttatás ingyenes API kulccsal. …
-- **`kiro`** — A katalógus mellékelt freeNote "(nincs)" — de a Kiro dokumentált, örökös ingyenes szinttel rendelkezik, havi 50 kredittel. Az ingyenes szint a Kiro nyilvános bevezetése óta létezik (az árképzés ~2025 októberében formalizálódott). Ez egy …
-- **`llm7`** — A sebességkorlátok növekedtek a mellékelt freeNote-hoz képest (20 RPM / 100 kérés/óra → 40 RPM / 200 kérés/óra). A "nincs regisztráció szükséges" állítás mostanra elavult — most már ingyenes token szükséges a token.llm7.io-ról (tho…
-- **`longcat`** — A nyilvános előzetes/béta véget ért, és a Flash modelleket kivonták; csak a GA `LongCat-2.0` maradt. Az ingyenes szint egy **egyszeri 10M token juttatás**, amely a fiókregisztráció + **KYC ellenőrzés** után oldódik fel — **nem** áll vissza naponta vagy havonta. A juttatáson túl fizetős.
-- **`mistral`** — A mellékelt freeNote ("Ingyenes kísérleti szint: sebességkorlátozott hozzáférés minden modellhez") irányadóan helyes, de alábecsült. A jelenlegi valóság specifikus, dokumentált korlátokat ad hozzá: 2 RPM, 500K TPM, 1B token/…
-- **`monsterapi`** — A mellékelt freeNote szerint "Ingyenes kreditek decentralizált GPU következtetéshez", ami részben pontos — vannak egyszeri próbahitelek regisztrációkor. Azonban az ismétlődő ingyenes szint havi 0 kredittel rendelkezik…
-- **`morph`** — A mellékelt freeNote "250K kredit/hó" említést tesz, ami megegyezik a jelenlegi kredit kiosztással; azonban a jelentősebb korlátozás a havi 200 kérés, ami nem szerepelt az eredeti c…
-- **`muse-spark-web`** — A mellékelt freeNote ("Ingyenes bejelentkezéssel — Meta AI platform Llama modellekkel") általánosságban pontos a bejelentkezési követelmény és a Llama modell hozzáférés tekintetében. Az ingyenes szint szigorítását nem észlelték; az r…
-- **`nlpcloud`** — A mellékelt freeNote szerint "Próbahitelek új fiókokhoz", ami egyszeri próbát sugall. Valójában az NLP Cloud ingyenes szintje egy ismétlődő havi ingyenes csomag (10 000 kérés/hó), nem próbahitel…
-- **`nomic`** — A mellékelt freeNote szerint "Ingyenes Nomic Embed API" minősítés nélkül, ami folyamatos ingyenes hozzáférést sugall. A valóságban csak egy egyszeri 1M token próbahitel van — miután ez a token költségvetés elfogyott, fizetős előfizetés…
-- **`nous-research`** — A mellékelt freeNote ("Ingyenes szint: 50 RPM, 500 000 TPM") nem egyezik a jelenlegi Nous Portal termékkel. A portál 2026. április 27-én indult, és ingyenes szintjét havi $0.10 ismétlődő kreditként strukturálja…
-- **`nvidia`** — A "40 RPM, 70+ modell" sebességkorlát elem megegyezik a katalógussal, de a freeNote egyszerű fejlesztői hozzáférési szintként való keretezése alábecsüli, hogy a régi egyszeri kreditkészletet eltávolították — a hozzáférés most már valóban…
-- **`ollama-cloud`** — A mellékelt freeNote "(nincs)" — ez elavult. Az Ollama Cloud elindított egy felhőalapú következtetési terméket egy valódi ingyenes szinttel, amely könnyű, heti GPU-idő alapú hozzáférést biztosít a hosztolt nyílt modellekhez.
-- **`openrouter`** — Az RPD 200-ról 50-re csökkent a nulla kredittel rendelkező fiókok esetében (az RPM változatlanul 20 maradt). A katalógus megjegyzése pontos volt az RPM-re vonatkozóan, de az RPD-t 4x-esen túlbecsülte a kreditek nélküli alap szinten. **Futtatási idő követése (#6842)**: ez már nem csak egy statikus megjegyzés – az `open-sse/services/openrouterQuotaFetcher.ts` lekérdezi az `/api/v1/key` + `/api/v1/credits` végpontokat a kulcsonkénti kreditkorlát/maradék/visszaállítás és a napi/heti/havi USD költés tekintetében, az `open-sse/services/openrouterFreeWindow.ts` pedig helyileg követi a fent leírt `:free`-modell 50-vagy-1000-naponta + 20 RPM ablakokat (javítva a 429-es válaszok `X-RateLimit-*` fejlécéből), amelyek a Dashboard → Provider Quota alatt jelennek meg.
-- **`phind`** — A Phind 2026. január 16-án leállt. A szolgáltató **teljesen eltávolításra került** a katalógusból (regisztráció, végrehajtó, valamint a web-cookie és az API-kulcs katalógusbejegyzések is) – követve a halott szolgáltatások eltávolításának precedensét (#5246 Gemini CLI).
-- **`pollinations`** — Részben egyezik – a "nincs szükség API kulcsra" állítás továbbra is igaz az anonim hozzáférésre, de a katalógus freeNote-ja kihagyja, hogy: (1) sebességkorlátok érvényesülnek (kb. 1 kérés/6-15 mp intervallumú szabályozás anonim felhasználók számára…
-- **`predibase`** — A szállított freeNote (25 dollár ingyenes próbakredit, 30 napos érvényesség) továbbra is egyezik a jelenlegi dokumentációval. Azonban a katalógus kihagyja a párhuzamos 20 000 token/nap szerver nélküli sebességkorlátot, amely érvényes a…
-- **`publicai`** — A szállított freeNote ("Ingyenes közösségi következtetési szint") általánosságban pontos, de alulbecsüli a specifikusságot: a 20 RPM sebességkorlát most már dokumentált. Nem találtunk jelentős szigorítást; a szolgáltatás továbbra is ingyenes…
-- **`puter`** — **Teljesen eltávolítva** a katalógusból (regisztráció, végrehajtó, ingyenes modell katalógus és API-kulcs bejegyzés) a Puter tulajdonosának (Nariman Jelveh) kérésére – lásd a fenti halott szolgáltatás eltávolítási precedenst (`phind`).
-- **`qoder`** — Katalógusunk freeNote-ja "(nincs)"-et tartalmaz, de a Qodernek van ingyenes szintje: egy Community Edition korlátlan alapmodell-kiegészítésekkel (napi korlátozással, meg nem határozott limit) plusz egy egyszeri 14 napos/300 kredites Pr…
-- **`sambanova`** — Szállított megjegyzésünk csak az egyszeri 5 dolláros kreditet írta le (30 napos érvényesség). A jelenlegi valóság magában foglal egy állandóan ismétlődő ingyenes szintet dokumentált sebességkorlátokkal (20 RPM, 20 RPD, 200k TPD), amely…
-- **`sensenova`** — Szállított freeNote-unk szerint "Ingyenes SenseTime modellek", ami homályos, de irányadóan helyes – ingyenes hozzáférés valóban létezik. Azonban a valóság árnyaltabb: az ingyenes hozzáférés egy időkorlátos nyilvános béta (Token…
-- **`serper-search`** — A szállított freeNote "(nincs)"-et mond, ami részben pontos – nincs ismétlődő ingyenes csomag –, de a Serper 2500 egyszeri próbakreditet kínál regisztrációkor. A katalógus megjegyzése pontosabb lehetne…
-- **`siliconflow`** — Részben egyezik, de árnyaltabb: az 1 dolláros ingyenes kreditek egyszeri próba (nem ismétlődő), míg az "állandóan ingyenes modellek" komponens továbbra is érvényes – továbbra is léteznek ingyenes 0 dolláros modellek (Qwen3-8B, D…
-- **`sparkdesk`** — Részben egyezik – a szállított freeNote "Ingyenes iFlytek Spark modellek" pontos abban, hogy a Spark Lite állandóan ingyenes, de alulbecsüli a korlátozást (2 QPS App ID-nként) és túlbecsüli a hatókört (csak S…
-- **`stepfun`** — A szállított freeNote "Ingyenes Step-2 modellek" elavult. A Step-2 LLM ingyenes hozzáférés már nem elérhető; a platform áttért a Step 3.x modellekre tokenenkénti fizetéses alapon, ingyenes LLM szint nélkül. Csak…
-- **`t3-web`** — A szállított freeNote általánosságban pontos (korlátozott modell hozzáférés, a Pro 50+ modellt nyit meg 8 dollárért havonta), de két kulcsfontosságú frissítést kihagy: (1) az ingyenes szint mostantól naponta nullázódik havonta helyett (kb. ekkor változott…
-- **`tavily-search`** — A katalógus freeNote-ja "(nincs)"-et tartalmaz, ami azt sugallja, hogy nincs ingyenes szint, de a Tavily valójában kínál egy dokumentált, ismétlődő ingyenes szintet, havi 1000 kredittel, hitelkártya nélkül. Ez jelentős eltérés…
-- **`tencent`** — Nagyrészt egyezik – a szállított freeNote ("Ingyenes Hunyuan Lite modellek") pontos. A Hunyuan-lite 2024 májusa óta állandóan ingyenes, és 2026-ban is az marad. A katalógus megjegyzése alulértékeli a részleteket…
-- **`together`** — A szállított megjegyzés szerint "25 dollár regisztrációs kredit + 3 állandóan ingyenes modell", de a Together mostantól minimum 5 dolláros kreditvásárlást igényel, és nem kínál ingyenes próbaverziót. A 25 dolláros regisztrációs kreditet eltávolították a katalógusból (#12526). A szolgáltató továbbra is ~80 állandóan ingyenes modellt üzemeltet, de az ÁSZF (4.3(d) szakasz) kifejezetten tiltja a Szolgáltatások átruházását, terjesztését, viszonteladását vagy felajánlását.
-- **`uncloseai`** — Nagyrészt egyezik – továbbra is ingyenes örökre, regisztráció nélkül. Azonban az ÁSZF (terms-of-use.html) tisztázza, hogy az IP-alapú szabályozás létezik a túlzott használat esetén, és tiltja a versengő ML szolgáltatások építését anélkül, hogy…
-- **`veoaifree-web`** — A szállított freeNote szerint "6 kérés/óra", de ilyen explicit korlátozás jelenleg sehol sem dokumentált a veoaifree.com oldalon. Az oldal korlátlan ingyenes generálást ígér bejelentkezés nélkül. A felsorolt modellek…
-- **`voyage-ai`** — A szállított freeNote "200M ingyenes token beágyazásokhoz és újrarendezéshez" irányadóan helyes a tokenek számát illetően, de félrevezető – kihagyja, hogy ez egy egyszeri, fiókonkénti allokáció, nem pedig ismétlődő…
-- **`yi`** — A szállított freeNote "Ingyenes Yi-Light modellek" egy olyan modellnévre ("Yi-Light") hivatkozik, amely nem szerepel a 01.AI jelenlegi dokumentációjában vagy modellkatalógusában – ilyen modell nem szerepel a platform.01.ai oldalon,…
+| Rezsim                       | Hiteles forrás                                                                                                                                                                          | Felületek                                                                                                                                      |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Számlálás / megjelenítés** | Feloldott katalógus — a kiadott alapadatok a Radar-adatfolyammal felüldefiniálva (`getRadarCatalog`)                                                                                    | Ingyenes csomagok összesítései, költségkeretkártya, irányítópultok                                                                             |
+| **Döntés**                   | Csak a kiadott katalógus (`FREE_MODEL_BUDGETS` az `open-sse/config/freeModelCatalog.data.ts` fájlban), valamint a helyi heurisztikák (`:free` utótag, nulla árazás, `grantsFreeAccess`) | A `src/shared/utils/freeModels.ts` minden felhasználója: modellimportálás, `auto/*` útválasztás, `GET /v1/models` és a böngészőbeli előnézetek |
+
+A számlálás javulhat, amikor elérhető egy adatfolyam. A döntés továbbra is a
+kiadási műtermékre támaszkodik, így a válasz azonos a böngészőben és a
+szerveren, offline reprodukálható, és adatbázis nélkül tesztelhető. Ha a
+böngészőbeli előnézet más forrást olvasna, mint a szerveroldali importálás,
+akkor az előnézet nem egyezne meg azzal, ami kattintáskor történik — ezt a
+szétválasztást szándékosan tartjuk fenn.
+
+## Módszertan és figyelmeztetések
+
+- A számok vannak** felső határértékek** from each provider's documented free-tier limits, last checked on** 2026-11-23** minden kvótával rendelkező sorhoz. Free tiers change constantly — re-verify before relying on a figure.
+- **Mit garantál egy bejegyzés valójában.** No entry carries a per-row confidence rating, and the API serves none — treat every figure above as an estimate of the same, unstated quality. Két tény különbözik, mert kézzel gyűjtötték össze, nem pedig kikövetkeztetésből: 89 bejegyzés tartalmaz egy önállóan dokumentált kemény stopot (ebből 39 a xKiro sorok, amelyek mindegyike egy napidíjon osztozik), 67 bejegyzés pedig azonnali képzési nyilatkozatot tartalmaz. `hardStopGuaranteed` csak akkor van beállítva, ha a szolgáltató saját feltételei szerint az ingyenes juttatás túllépése visszautasítja a kérést, nem pedig csendben elkezdi a számlázást, a forrás megjegyzésben a bejegyzés mellett; it is never defaulted to `true`, and an entry nobody has verified stays unset. So a missing hard-stop flag means "not established", not "known to bill you".**STRICT mód** (the opt-in `freeAccessPolicy=strict` routing guard) only trusts entries that carry the flag; every other free tier is excluded as `no-hard-stop` (see `open-sse/services/autoCombo/strictZeroCostFilter.ts`). When the guard filters a pool, the operator-visible log reports both the exclusion count and its `no-hard-stop` share.
+- Csak `estMonthlyFreeTokens` = ismétlődő havi tokenek.** Az egyszeri regisztrációs jóváírások nem ismétlődnek** és 0-nak számít. A megszűnt szintek is 0.
+- Napi token cap → `monthly = daily × 30`. Csak RPD dokumentálta → `RPD × ~800 output tokens × 30`. Csak RPM/TPM (nincs napi felső határ) →** fedetlen** (lásd lent).
+- **Ingyenes hozzáférés, de nincs közzétett token cap** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): these are rate/concurrency-limited. We classify them `recurring-uncapped` and** soha ne összegezze őket** — multiplying `RPM × 24/7 × 30d` would produce a fantasy ceiling (the inflation we reject). NVIDIAAPI csak próbahasználatra használható; lásd alább a ToS figyelmeztetést.
+- **A befizetés feloldásának növelése:** a one-time small top-up that permanently raises a free quota (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Reported as a separate figure, kept out of the steady headline.
+- **Jogosultsághoz kötött kvóták** (`eligibilityGate: "regional-identity"`): a real recurring quota that only opens after a region-bound identity check (mainland-China real-name verification today). Counted with the same pool-dedupe rule into a separate figure (`gatedRecurringTokens`), never into the steady headline. The regime (`freeType`) is unchanged, so routing is unchanged.
+- **Bizonyítási osztályok.** A szabály: egy szám a katalógusban `// evidence:` megjegyzésben hivatkozik a forrására a — bejegyzés mellett `public-page` (bárki elolvashatja a szolgáltató oldalát), `api-public` (a szolgáltató nem hitelesített végpontja, pl. NaraRouter nyilvános terveinek végpontja a router.bynara.id címen), vagy `console-verified <date> por <who>` (az ábra csak akkor látható, ha a publikus oldalon szerepel, hogy a fiók cons, cap és a megjegyzésben szerepel létezik). The state today: the five blocks re-audited on 2026-09-02 carry it (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); a 2026-09-02 ismételt auditot megelőző bejegyzések érintésig öröklik a korábbi kutatást; bármilyen** új vagy megváltozott** szám bizonyíték nélküli megjegyzés egy hiba. Manapság csak `mistral` -t konzol ellenőrzi.
+
+---
+
+## Miért kisebb a számunk más aggregátoroknál
+
+A legtöbb „ingyenes tokenek havonta” száma ezen a területen a modellenkénti címkék összege. A miénk nem szándékosan:
+
+- **Minden megosztott medence egyszer számít.** Egy juttatás mögött öt modell egy juttatás, nem pedig öt. Ugyanannak a katalógusnak a soronkénti olvasata, és hogy miért nyomtatjuk ki, [a Hogyan számolunk](#how-we-count) oldalon található.
+- **A napi felső határokat átváltják, az árfolyamokat nem.** A dokumentált tokens/day sapka `× 30` lesz; a dokumentált requests/day sapka `RPD × ~800 tokens × 30` lesz; egy szolgáltató, amely csak percenkénti kéréseket tesz közzé** nem** havi adat, és _felfüggesztés nélküli_ként szerepel, soha nem összegzik. Egy díjkorlát 24/7 vel való szorzata az az infláció, amelyet elutasítunk.
+- **A regionális személyazonosság-ellenőrzés mögötti kvóták külön jelennek meg** (+~ 12M a regionális identitásellenőrzés mögött), mert a legtöbb olvasó nem tudja használni őket.
+- **A regisztrációs jóváírások csak az első hónapban érvényesek** és második számként jelentették, soha nem keveredve az állandó számmal.
+- **Mit csinál a dokiellenőrzés.** `npm run check:docs-counts` (kiadási mód) újraszámítja a valós számot, az első havi számot és a két soronkénti összeget a katalógusból, és meghiúsul, ha a README, ez az oldal vagy a Free Tiers Guide eltérő értéket nyomtat, vagy kinyomtatja a nagy figurát a címke és az igazi nélkül. A költségvetési kártya kiadáskor ugyanazokból a tényekből készült.
+
+---
+
+## ToS-figyelmeztetési táblázat
+
+> **A ToS-jelző tájékoztató jellegű, nem útválasztási kapu.** A `tos` jelölésű szolgáltatók alapértelmezés szerint továbbra is szerepelnek az útválasztásban és a kombinált/tartalék útvonalakban; a jelző csak a `/dashboard/free-tiers` és az `/api/free-tier/summary` felületeken jelenik meg. Az `excludeTosAvoid` lekérdezési paraméter csak az összegzési nézetre van hatással, a globális útválasztásra nem. A minősítés az `open-sse/config/freeTierCatalog.ts` fájlban található (tájékoztató jellegű, az útválasztó motorok nem olvassák).
+
+> Rövid áttekintés az egyes szolgáltatók feltételeiről egy saját üzemeltetésű, egyfelhasználós személyes proxyhoz. A `caution` = érdemes ellenőrizni egy személyes használatra vagy proxyra vonatkozó záradékot; az `ambiguous` = nem egyértelmű; az `ok` = kifejezetten engedélyezett. Tájékoztató jellegű, nem jogi tanácsadás — a döntés a tiéd.
+
+### ⚠️ Figyelem — ellenőrizendő személyes használatra / proxyra vonatkozó záradékok (16)
+
+> Az ingyenes hozzáférésük valódi, és az OmniRoute képes hozzájuk útvonalat választani; az alábbi záradékokat csupán érdemes ismerni. Az OAuth-/kulcs nélküli megoldások nem számszerűsíthetők tokenek alapján, ezért nem szerepelnek a kiemelt számban (nem azért, mert használhatatlanok).
+
+| Provider         | Note                                                                                                                                                                                                                                                   |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `agy`            | A Google Antigravity ToS kifejezetten tiltja harmadik féltől származó szoftverek, eszközök vagy szolgáltatások (beleértve a proxykat is) használatát a szolgáltatás OAuth-on keresztüli eléréséhez; ez…                                                |
+| `ai21`           | A ToS §4.2/§8.2 tiltja az API-hozzáférés harmadik feleknek történő továbbengedélyezését vagy terjesztését; a §3.3 a próba-/értékelési termékeket „belső értékelésre korlátozza…                                                                        |
+| `amazon-q`       | A termék új regisztrációk esetén megszűnt; a meglévő felhasználókra az AWS Customer Agreement vonatkozik, amely a felügyelt szolgáltatások használatát szabályozza — saját üzemeltetésű pro…                                                           |
+| `blackbox`       | A ToS kifejezetten tiltja a továbbengedélyezést, a viszonteladást, a szolgáltatás harmadik felek számára elérhetővé tételét és származtatott szolgáltatások létrehozását — egy saját üzemeltetésű, sze…                                                |
+| `coze`           | A Coze ToS kifejezetten „személyes és nem kereskedelmi használatra” korlátozza a használatot, és tiltja a szolgáltatás bérbeadását, terjesztését, továbbengedélyezését vagy viszonteladását; egy…                                                      |
+| `duckduckgo-web` | A Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) kifejezetten tiltja az „automatizált lekérdezést és AI-szolgáltatások fejlesztését vagy kínálását”, valamint a megkerülést…                                                                        |
+| `featherless-ai` | Az egyéni csomagok kifejezetten a „vásárló interaktív használatára, prototípus-készítésére és kísérletezésére” korlátozottak — az inference továbbértékesítése és a proxyhasználat…                                                                    |
+| `fireworks`      | A ToS kifejezetten tiltja a proxy- vagy közvetítői használatot, az API-kulcsok átadását és a továbbengedélyezést (a 2.1. és 2.2(i)(j) szakaszok); a saját üzemeltetésű személyes proxyk…                                                               |
+| `friendliai`     | A ToS 8(e) és 8(f) szakasza kifejezetten tiltja a FriendliAI proxyként való használatát vagy a harmadik felek önálló hozzáférésének engedélyezését, továbbá tiltja a viszonteladást/…                                                                  |
+| `iflytek`        | Az iFlytek Spark LLM Service Agreement 2.4(3) szakasza kifejezetten tiltja „bármilyen automatizált vagy programozott módszer használatát adatok vagy kimenet kinyerésére…                                                                              |
+| `kiro`           | A Kiro GYIK-je kifejezetten tiltja a használatot az „OpenClaw és az olyan hasonló eszközök esetén, amelyek harmadik féltől származó vezérlőrétegeket használnak” — egy saját üzemeltetésű AI-proxy (például az OmniRoute), amely…                      |
+| `modal`          | A ToS 1.3 szakasza kifejezetten tiltja „a szolgáltatás bérbeadását, viszonteladását vagy annak egyéb módon történő lehetővé tételét, hogy bármely harmadik fél közvetlenül hozzáférjen a szolgáltatáshoz vagy használja azt” — egy saját üzemeltetésű… |
+| `muse-spark-web` | A Meta ToS előzetes engedély nélkül kifejezetten tiltja az automatizált hozzáférést, írásos engedély nélkül a visszafejtést, valamint a technológiai…                                                                                                  |
+| `nlpcloud`       | A ToS kifejezetten tiltja „proxy vagy más olyan eszköz létrehozását, amely lehetővé teszi, hogy mások azon keresztül hozzáférjenek a szolgáltatáshoz”, és csak nem átruházható,…                                                                       |
+| `t3-web`         | A ToS kifejezetten kizárólag személyes használatra korlátozza a fiókokat, tiltja a hitelesítő adatok harmadik felekkel való megosztását, valamint az automatizált/botok általi/adatkaparó hozzáférést — egy…                                           |
+
+### ✅ Általában engedékeny — figyelem / nem egyértelmű / rendben (a többi)
+
+| Szolgáltató      | Felhasználási feltételek | Megjegyzés                                                                                                                                                                                                  |
+| ---------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aimlapi`        | nem egyértelmű           | A felhasználási feltételek nem kizárólagos használati licencet biztosítanak, de nem engedélyezik és nem is tiltják kifejezetten a saját üzemeltetésű proxyt vagy a viszonteladást; nincs „pers…             |
+| `baichuan`       | nem egyértelmű           | A nyilvánosan hozzáférhető dokumentációban nem találtunk kifejezett tiltást a saját üzemeltetésű személyes proxykra; azonban az M3 Plus ingyenes pl…                                                        |
+| `bluesminds`     | nem egyértelmű           | Nem találtunk kifejezett felhasználási feltételeket a saját üzemeltetésű proxyzásra vagy viszonteladásra vonatkozóan; az árképzési oldal a funkció- és sebességkorlátokra összpontosít…                     |
+| `bytez`          | nem egyértelmű           | Nem volt elérhető kifejezett felhasználási feltételeket tartalmazó oldal (404); a dokumentációban nem találtunk nyilvános, kizárólag értékelésre vonatkozó vagy proxyt tiltó kikötéseket, de a platform…    |
+| `doubao`         | nem egyértelmű           | A nyilvánosan indexelt dokumentációban nem találtunk kifejezett proxy- vagy viszonteladási tilalmat; a Volcengine fejlesztőközpontú felhő…                                                                  |
+| `gitlawb-gmi`    | nem egyértelmű           | Nem találtunk kifejezett, a saját üzemeltetésű személyes proxy használatát tiltó felhasználási feltételt; az ingyenes Nemotron modell NVIDIA-…                                                              |
+| `monsterapi`     | nem egyértelmű           | A MonsterAPI felhasználási feltételeket tartalmazó oldala (monsterapi.ai/terms-of-service) a kutatás idején nem volt elérhető; nem találtunk konkrét proxy-/viszonteladási-/személyes…                      |
+| `nous-research`  | nem egyértelmű           | Maga a Nous Portal aggregátor-/proxyszolgáltatás; egy másik saját üzemeltetésű proxy háttérrendszereként való használata proxy-…                                                                            |
+| `stepfun`        | nem egyértelmű           | Nem találtunk kifejezett, a saját üzemeltetésű személyes proxyt tiltó rendelkezést, de a Step Plan felhasználási feltételei meghatározott co…                                                               |
+| `api-airforce`   | óvatosság                | A felhasználási feltételek kifejezetten tiltják az „engedély nélküli versengő szolgáltatások létrehozását” és a „hitelesítő adatok megosztását” — egy saját üzemeltetésű személy…                           |
+| `arcee-ai`       | óvatosság                | Az ingyenes hozzáférés az OpenRouter :free routing rétegén keresztül érhető el (nem az Arcee közvetlen API-feltételei vonatkoznak rá); az OpenRouter felhasználási feltételei engedélyezik a személyes fej… |
+| `baidu`          | óvatosság                | A felhasználási feltételeket nem vizsgáltuk kifejezetten a proxyzásra/viszonteladásra vonatkozó kikötések szempontjából, de a platform valós névhez kötött hitelesítést igényel (jellemzően kínai személy…  |
+| `baseten`        | óvatosság                | A felhasználási feltételek a használatot az „Ügyfél belső üzleti céljaira” korlátozzák, és kifejezetten tiltják az allicencbe adást, viszonteladást vagy a…                                                 |
+| `bazaarlink`     | óvatosság                | A felhasználási feltételek kifejezetten tiltják az API-kulcsok harmadik felek részére történő viszonteladását vagy allicencbe adását; egy saját üzemeltetésű személyes proxy személyes…                     |
+| `brave-search`   | óvatosság                | A felhasználási feltételek tiltják a keresési eredmények újraterjesztését, viszonteladását és allicencbe adását; az API használata „a…                                                                      |
+| `byteplus`       | óvatosság                | A tokenek nem ruházhatók át, és csak egyetlen fiókhoz használhatók; kifejezett proxytilalom nincs, de a BytePlus fenntartja a jogot, hogy…                                                                  |
+| `cerebras`       | óvatosság                | A felhasználási feltételek nem kizárólagos, nem átruházható és nem allicencelhető jogot biztosítanak személyes vagy üzleti használatra; tiltják a viszonteladást, a…                                        |
+| `cloudflare-ai`  | óvatosság                | A Cloudflare Self-Serve felhasználási feltételeinek §2.2.1(j) pontja tiltja a Szolgáltatások használatát „virtuális magánhálózat vagy más hasonló pro…                                                      |
+| `cohere`         | óvatosság                | A Cohere kifejezetten tiltja a próbakulcsok használatát „éles üzemi vagy kereskedelmi célokra”; egy saját üzemeltetésű személyes proxy, amely továbbítja a…                                                 |
+| `deepinfra`      | óvatosság                | A felhasználási feltételek általánosságban engedélyezik a jogszerű kereskedelmi használatot, de tiltják az olyan használatot, amely „közvetlenül vagy közvetve versenyez a…                                 |
+| `deepseek`       | óvatosság                | Az Open Platform felhasználási feltételei (hatályos: 2026-04-29) széles körű használatot engedélyeznek, beleértve a „származékos termékek fejlesztését” és a személyes/kereskedelmi…                        |
+| `dify`           | óvatosság                | Az egyfelhasználós, személyes saját üzemeltetésű proxy engedélyezett a módosított Apache 2.0 licenc alapján; a több bérlős telep…                                                                           |
+| `exa-search`     | óvatosság                | Nem találtunk kifejezett „proxytiltó” vagy „csak értékelési célú” kikötéseket; az Exa aktívan kínál viszonteladói partnerprogramot, amely API-…                                                             |
+| `firecrawl`      | óvatosság                | A felhőalapú API felhasználási feltételeiben nem találtunk kifejezett, a személyes proxyt tiltó rendelkezést, de a nyílt forráskódú, saját üzemeltetésű verzió AGPL-3.0 licencű (ú…                         |
+| `gemini`         | óvatosság                | A felhasználási feltételek kifejezetten kimondják, hogy az ingyenes csomag „a Google AI-modellekkel szakmai vagy üzleti célokra fejlesztő fejlesztők számára…                                               |
+| `groq`           | óvatosság                | A Szolgáltatási megállapodás §6.3 pontja tiltja az API-hozzáférés viszonteladását, allicencbe adását vagy terjesztését; a §3.2 tiltja a fiókok viszonteladását/bér…                                         |
+| `huggingchat`    | óvatosság                | A Hugging Face felhasználási feltételei nem tiltják kifejezetten a személyes, saját üzemeltetésű proxykat, de a kiegészítő feltételek (amelyekre hivatkoznak, de nem teljes…                                |
+| `huggingface`    | óvatosság                | A felhasználási feltételek korlátozott licencet biztosítanak a szolgáltatás elérésére és használatára; a dokumentum nem engedélyezi és nem is tiltja kifejezetten az egyfelhasználós…                       |
+| `hyperbolic`     | óvatosság                | A felhasználási feltételek az API-hozzáférést „kizárólag saját személyes vagy belső üzleti célokra” biztosítják, és kifejezetten tiltják a licencelést, …                                                   |
+| `inference-net`  | óvatosság                | A felhasználási feltételek kifejezetten tiltják az „allicencbe adást, viszonteladást, terjesztést”, valamint az API-kulcsok írásos hozzájárulás nélküli átruházását; egy egyfelhasználós…                   |
+| `jina-ai`        | óvatosság                | Az ingyenes 10M token kifejezetten nem kereskedelmi célú (CC-BY-NC 4.0 modelllicenc); egy egyfelhasználós személyes proxy személyes L…                                                                      |
+| `jina-reader`    | óvatosság                | A felhasználási feltételek tiltják a kimenetek felhasználását versengő szolgáltatások létrehozására, valamint „automatizált módszerek alkalmazását az információk scraping…                                 |
+| `llm7`           | óvatosság                | A felhasználási feltételek a szolgáltatást „kísérletezésre, fejlesztésre és kutatásra” szánják; a saját üzemeltetésű személyes …                                                                            |
+| `longcat`        | óvatosság                | Az API Platform szolgáltatási megállapodása (longcat.chat/platform/private/) engedélyezi a kereskedelmi integrációt és a saját üzemeltetésű alkalmaz…                                                       |
+| `mistral`        | óvatosság                | A fogyasztói felhasználási feltételek kifejezetten kimondják, hogy az API-k csak „személyes szükségletekre” használhatók, és tiltják, hogy az API-kulcsokat elérhetővé tegyék más…                          |
+| `morph`          | óvatosság                | A felhasználási feltételek általánosságban engedélyezik a kereskedelmi használatot; a saját üzemeltetésű proxytelepítésekhez kifejezett egyeztetés szükséges az értékesítési részleggel. A 18. szakasz…     |
+| `nebius`         | caution                  | A ToS 5f. szakasza kifejezetten tiltja a viszonteladást, újraterjesztést vagy a szolgáltatás „önálló alapon” történő kínálását — egy személyes…                                                             |
+| `nomic`          | caution                  | A ToS nem kizárólagos, nem átruházható API-licencet biztosít; a 6.b szakasz tiltja versengő szolgáltatás létrehozását. Egy…                                                                                 |
+| `novita`         | caution                  | A ToS tiltja a viszonteladást és a versengő szolgáltatásokat, de nem tér ki kifejezetten a személyes, saját üzemeltetésű proxikra; a személyes használat…                                                   |
+| `nscale`         | caution                  | Az AUP tiltja a következőket: „másolás, módosítás, sokszorosítás... keretezés, tükrözés, újraközzététel... az Nscale Platform egészének vagy bármely részének terjesztése…                                  |
+| `nvidia`         | caution                  | Az ingyenes csomag kifejezetten csak prototípus-készítésre/fejlesztésre/kutatásra/értékelésre szolgál — éles használathoz (valós végfelhasználók kiszolgálásához)…                                          |
+| `openrouter`     | caution                  | A ToS kifejezetten tiltja az API-hozzáférés viszonteladását vagy versengő szolgáltatás fejlesztését; az egyfelhasználós, saját üzemeltetésű személyes proxy…                                                |
+| `pollinations`   | caution                  | Az API-dokumentációban hivatkozott MIT-licenc megengedő újrafelhasználást sugall; nem találtunk kifejezett tiltást a saját üzemeltetésű proxikra. Ugyanakkor…                                               |
+| `predibase`      | caution                  | A Predibase vállalati finomhangolási/kiszolgálási platformként pozicionálja magát; az ingyenes próbaidőszak kifejezetten felfedezésre és…                                                                   |
+| `publicai`       | caution                  | A ToS (publicai.co/tc) a szolgáltatásokat „elsősorban kutatási és oktatási célokra” szántként határozza meg; nincs kifejezett proxy- vagy viszonteladási…                                                   |
+| `qoder`          | caution                  | A ToS-oldal nem adott vissza olvasható tartalmat; a Qoder kódolási IDE-kliens (nem nyilvános API), és a harmadik féltől származó proxyburkolók…                                                             |
+| `reka`           | caution                  | Az üzleti feltételek tiltják a hozzáférés allicencbe adását vagy harmadik felek számára történő terjesztését; egy személyes, egyfelhasználós proxy valószínűleg fi…                                         |
+| `sambanova`      | caution                  | A ToS 1.5(c) szakasza kifejezetten tiltja a szolgáltatás viszonteladását, allicencbe adását vagy harmadik felek számára elérhetővé tételét; egy…                                                            |
+| `sensenova`      | caution                  | Az átvizsgált ToS-ban nem találtunk kifejezett proxy- vagy viszonteladási tilalmat, de az ingyenes csomag promóciós béta, SLA nélkül, és a Sen…                                                             |
+| `serper-search`  | caution                  | A ToS kifejezetten tiltja az „anyagok változtatás nélküli, hozzáadott érték nélküli tükrözését bármely más szerveren” — egy egyszerű továbbító pr…                                                          |
+| `siliconflow`    | caution                  | A ToS (3.4(e)(f)(p) pont) kifejezetten tiltja a szolgáltatás harmadik fél számára elérhetővé tételét, valamint a viszonteladást/allicencbe adást,…                                                          |
+| `sparkdesk`      | caution                  | A SparkDesk felhasználói megállapodása csak személyes, nem kereskedelmi használati jogokat biztosít; az API Interface Policy tiltja az automatizált adat…                                                   |
+| `tavily-search`  | caution                  | A ToS kifejezetten kimondja, hogy az API „nem ruházható át, nem engedményezhető, nem osztható meg, illetve más módon nem tehető elérhetővé harmadik fél…                                                    |
+| `tencent`        | caution                  | A Tencent Cloud ToS kifejezetten tiltja az API-hozzáférés allicencbe adását vagy viszonteladását; egy személyes célú, saját üzemeltetésű proxy személyes …                                                  |
+| `together`       | caution                  | A ToS 4.3(d) szakasza kifejezetten tiltja a Szolgáltatások átruházását, terjesztését, viszonteladását, bérbeadását vagy önálló szolgáltatásként való kínál…                                                 |
+| `uncloseai`      | caution                  | A személyes proxihasználat elképzelhető, de nem engedélyezett kifejezetten; a ToS tiltja „versengő gépi tanulási szolgáltatások létrehozását…                                                               |
+| `veoaifree-web`  | caution                  | A ToS kifejezetten tiltja az „embertelen sebességgel” futó automatizált botokat vagy szkripteket, és tiltja a platform lemásolását versengő…                                                                |
+| `vertex`         | caution                  | A Google Cloud szolgáltatási feltételei az újraértékesítést csak hivatalos viszonteladók számára engedélyezik (a 14. szakasz Viszonteladói Megállapodást ír elő); egy…                                      |
+| `voyage-ai`      | caution                  | A ToS „személyes, nem kereskedelmi használatot” biztosít az oldal tartalmához, és tiltja a hitelesítő adatok vagy fiókok harmadik felekkel való megosztását;…                                               |
+| `xkiro`          | caution                  | A ToS (2026-07-30) tiltja a szolgáltatás viszonteladását/újraterjesztését, valamint a upstream szolgáltatók feltételeinek megsértését; a személyes pro…                                                     |
+| `360ai`          | unknown                  | A fejlesztői API ToS-a regisztráció nélkül nem érhető el nyilvánosan; a hozzáféréshez kérelmezés és jóváhagyás szükséges, ami arra utal, hogy…                                                              |
+| `chutes`         | unknown                  | A ToS-oldal a chutes.ai/terms címen elérhető, de a tartalma nem volt lekérhető; az átvizsgált anyagban nem találtunk kifejezett proxy-/viszonteladási záradékokat…                                          |
+| `freemodel-dev`  | unknown                  | A Terms of Service oldal (freemodel.dev/terms) a WebFetch segítségével csak egy fejlécet adott vissza, olvasható tartalom nélkül; nem találtunk olyan záradékot…                                            |
+| `gitlawb`        | unknown                  | Nem találtunk ToS-t vagy elfogadható használatra vonatkozó szabályzatot; a proxy-/viszonteladási korlátozások ismeretlenek — saját üzemeltetésű proxy használata esetén…                                    |
+| `liquid`         | unknown                  | Nem létezik proxizható hosztolt API; a nyílt forráskódú modell kereskedelmi használata ingyenes a 10 millió USD alatti éves bevétellel rendelkező szervezetek számára. Nincs saját üzemelt…                 |
+| `yi`             | unknown                  | A ToS bejelentkezés nélkül nem érhető el nyilvánosan; nem lehetett áttekinteni a proxy-/viszonteladási záradékokat. A saját üzemeltetésű személyes proxy használata…                                        |
+| `comfyui`        | ok                       | A GPL-3.0 nyílt forráskódú licenc kifejezetten engedélyezi a saját üzemeltetésű személyes proxy használatát; a Comfy Org ToS-a megerősíti a kereskedelmi használat…                                         |
+| `scaleway`       | ok                       | A Scaleway Általános Szolgáltatási Feltételei szabványos kereskedelmi felhőmegállapodást alkotnak, amely nem tiltja kifejezetten a saját üzemeltetésű…                                                      |
+| `sdwebui`        | ok                       | AGPL-3.0 licenc: személyes használatra szabadon saját üzemeltetésbe vehető, a használat mennyiségére vonatkozó korlátozások nélkül; az ezt használó személyes proxy…                                        |
+| `searxng-search` | ok                       | Az AGPL-3.0 nyílt forráskódú licenc kifejezetten engedélyezi a saját üzemeltetésű személyes proxy használatát, a használat típusára, viszonteladására…                                                      |
+
+---
+
+## Szolgáltatónkénti ingyenes szint (katalógus auditált: 2026-12-16)
+
+> A modellenkénti katalógusból (`open-sse/config/freeModelCatalog.data.ts`) generált a származtatott frissítés. Egy sor módosításához módosítsa a katalógust; az itt végzett szerkesztések felül vannak írva. A nyilvános havi token végösszeggel rendelkező sorok az elsők, a legmagasabb összeg az első. Ezután következnek a nem felső korlátos ajánlatok a legmagasabb első havi hitellel, az ismétlődő ajánlatok nyilvános havi végösszeg nélkül ID szolgáltatónál, az ismétlődő hitelajánlatok ID szolgáltatónál, a regisztrációs jóváírások a legmagasabb első havi hitellel, és a kulcs nélküli ajánlatok ID szolgáltatónál. ID szolgáltató azonos összegeket rendel, a hiányzó kreditek utoljára. `uncapped*` ismétlődő ingyenes hozzáférést jelent közzétett token-korlát nélkül, és nem járul hozzá havi tokenekkel a nyilvános összmennyiséghez. `not counted` azt jelenti, hogy egy ismétlődő ajánlatnak nincs pozitív nyilvános havi kvótája a katalógusban. `not counted` majd (`avoid`) a ToS ítéletük által kizárt visszatérő kvótákat jelöli. `behind a … check` azt jelenti, hogy a szolgáltató minden ingyenes rekordja kapuzott, és az első megfelelő kapu látható. `—` azt jelenti, hogy a katalógusnak nincs nyilvános token mennyisége az adott cellához. Azok a szolgáltatók, akiknek ajánlata véget ért, [az Eltávolított / nincs ingyenes szint](#removed--no-free-tier).
+
+| Szolgáltató      | Szabad típus        | Igazi tokens/mo                               | Első havi hitel | ToS        | Modellek |
+| ---------------- | ------------------- | --------------------------------------------- | --------------- | ---------- | -------- |
+| `groq`           | visszatérő          | ~ 24M (4 sapka modellenként)                  | —               | Vigyázat   | 4        |
+| `cloudflare-ai`  | visszatérő          | ~ 23M                                         | —               | Vigyázat   | 6        |
+| `dreamprompting` | visszatérő          | ~ 15M                                         | —               | Vigyázat   | 1        |
+| `xkiro`          | visszatérő          | ~ 15M                                         | —               | Vigyázat   | 38       |
+| `plugsky`        | visszatérő          | ~ 7.5M                                        | —               | Vigyázat   | 2        |
+| `zylo-api`       | visszatérő          | ~ 6M                                          | —               | Vigyázat   | 10       |
+| `requesty`       | visszatérő          | ~ 4.8M                                        | —               | Vigyázat   | 5        |
+| `routeway`       | visszatérő          | ~ 4.8M                                        | —               | Vigyázat   | 7        |
+| `gitlawb`        | visszatérő          | ~ 3.6M                                        | —               | Rendben    | 1        |
+| `onomeo`         | visszatérő          | ~ 3.5M                                        | —               | Vigyázat   | 6        |
+| `jamaibase`      | visszatérő          | ~ 3M                                          | —               | kétértelmű | 1        |
+| `meldport`       | visszatérő          | ~ 3M                                          | —               | Vigyázat   | 6        |
+| `dgrid`          | visszatérő          | ~ 2.4M                                        | —               | Vigyázat   | 1        |
+| `naga-ac`        | visszatérő          | ~ 2.4M                                        | —               | Vigyázat   | 13       |
+| `bee-heossi`     | visszatérő          | ~ 2M                                          | —               | Vigyázat   | 1        |
+| `lucidity`       | visszatérő          | ~ 1.9M                                        | —               | Vigyázat   | 8        |
+| `synap`          | visszatérő          | ~ 1.5M                                        | —               | Vigyázat   | 1        |
+| `bazaarlink`     | visszatérő          | ~ 1.4M                                        | —               | Vigyázat   | 1        |
+| `hanzo`          | visszatérő          | ~ 1.2M                                        | —               | Vigyázat   | 1        |
+| `inferbase`      | visszatérő          | ~ 1.2M                                        | —               | Vigyázat   | 1        |
+| `kenari`         | visszatérő          | ~ 1.2M                                        | —               | Vigyázat   | 15       |
+| `kiosapi`        | visszatérő          | ~ 1.2M                                        | —               | Vigyázat   | 3        |
+| `meganova-ai`    | visszatérő          | ~ 1.2M                                        | —               | Vigyázat   | 8        |
+| `openrouter`     | visszatérő          | ~ 1.2M                                        | —               | Vigyázat   | 10       |
+| `septor`         | visszatérő          | ~ 1.2M                                        | —               | Vigyázat   | 47       |
+| `cohere`         | visszatérő          | ~ 800K                                        | —               | Vigyázat   | 6        |
+| `free-ai`        | visszatérő          | ~ 800K                                        | —               | Rendben    | 10       |
+| `sambanova`      | visszatérő          | ~ 480K                                        | —               | Vigyázat   | 2        |
+| `morph`          | visszatérő          | ~ 160K                                        | —               | Rendben    | 2        |
+| `rewind`         | visszatérő          | ~ 150K                                        | —               | Vigyázat   | 1        |
+| `miapi`          | visszatérő          | ~ 80K                                         | —               | Vigyázat   | 1        |
+| `agy`            | fedetlen            | fedetlen\*                                    | —               | elkerül    | 4        |
+| `aihubmix`       | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `anyapi`         | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 3        |
+| `bigmodel`       | fedetlen            | telefonos ellenőrzés mögött                   | —               | Vigyázat   | 6        |
+| `empiriolabs`    | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 3        |
+| `gemini`         | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 7        |
+| `gizmo`          | fedetlen            | régióellenőrzés mögött                        | —               | Vigyázat   | 6        |
+| `iflytek`        | fedetlen            | fedetlen\*                                    | —               | elkerül    | 1        |
+| `infron`         | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `kilo-gateway`   | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 4        |
+| `kilocode`       | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 12       |
+| `llm-kiwi`       | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `merkium`        | fedetlen            | fedetlen\*                                    | —               | Rendben    | 7        |
+| `mixlayer`       | fedetlen            | fedetlen\*                                    | —               | Rendben    | 1        |
+| `nlpcloud`       | fedetlen            | fedetlen\*                                    | —               | elkerül    | 1        |
+| `nvidia`         | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 7        |
+| `opper`          | fedetlen            | fedetlen\*                                    | —               | Rendben    | 4        |
+| `sealion`        | fedetlen            | fedetlen\*                                    | —               | Rendben    | 5        |
+| `siliconflow-cn` | fedetlen            | egy KYC csekk mögött                          | —               | Vigyázat   | 2        |
+| `sparkdesk`      | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `tokenharbor`    | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 2        |
+| `typhoon`        | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 1        |
+| `zai`            | fedetlen            | fedetlen\*                                    | —               | Vigyázat   | 3        |
+| `zro`            | fedetlen            | fedetlen\*                                    | —               | Rendben    | 1        |
+| `aion`           | visszatérő          | kártyaellenőrzés mögött                       | —               | Rendben    | 6        |
+| `gigachat`       | visszatérő          | telefonos ellenőrzés mögött                   | —               | Vigyázat   | 2        |
+| `gonka-broker`   | visszatérő          | telefonos ellenőrzés mögött                   | —               | Rendben    | 3        |
+| `kiro`           | visszatérő          | nem számítva (`avoid`)                        | —               | elkerül    | 7        |
+| `modelscope`     | visszatérő          | regionális személyazonosság-ellenőrzés mögött | —               | Vigyázat   | 2        |
+| `nabh-cloud`     | visszatérő          | nem számítva                                  | —               | Vigyázat   | 1        |
+| `nara`           | visszatérő          | egy Telegram csekk mögött                     | —               | Vigyázat   | 1        |
+| `navy`           | visszatérő          | egy Discord csekk mögött                      | —               | Vigyázat   | 5        |
+| `t3-web`         | visszatérő          | nem számítva (`avoid`)                        | —               | elkerül    | 23       |
+| `bytez`          | hitel (rec.)        | —                                             | —               | kétértelmű | 1        |
+| `dahl`           | regisztrációs hitel | —                                             | 100M            | Vigyázat   | 3        |
+| `regolo`         | regisztrációs hitel | —                                             | 30M             | Rendben    | 1        |
+| `gonkarouter`    | regisztrációs hitel | —                                             | 1M              | Vigyázat   | 3        |
+| `agentrouter`    | regisztrációs hitel | —                                             | —               | Vigyázat   | 1        |
+| `ai21`           | regisztrációs hitel | —                                             | —               | elkerül    | 2        |
+| `alibaba`        | regisztrációs hitel | —                                             | —               | Vigyázat   | 2        |
+| `alibaba-cn`     | regisztrációs hitel | —                                             | —               | Vigyázat   | 3        |
+| `byteplus`       | regisztrációs hitel | —                                             | —               | Vigyázat   | 14       |
+| `cerebras`       | regisztrációs hitel | —                                             | —               | Vigyázat   | 1        |
+| `crazyrouter`    | regisztrációs hitel | —                                             | —               | Vigyázat   | 1        |
+| `doubao`         | regisztrációs hitel | —                                             | —               | kétértelmű | 3        |
+| `freemodel-dev`  | regisztrációs hitel | —                                             | —               | ismeretlen | 4        |
+| `monsterapi`     | regisztrációs hitel | —                                             | —               | kétértelmű | 1        |
+| `publicai`       | regisztrációs hitel | —                                             | —               | Vigyázat   | 2        |
+| `qoder`          | regisztrációs hitel | —                                             | —               | Vigyázat   | 1        |
+| `scaleway`       | regisztrációs hitel | —                                             | —               | Rendben    | 3        |
+| `sensenova`      | regisztrációs hitel | —                                             | —               | Vigyázat   | 1        |
+| `vertex`         | regisztrációs hitel | —                                             | —               | Vigyázat   | 5        |
+| `aihorde`        | kulcs nélküli       | —                                             | —               | Rendben    | 2        |
+| `duckduckgo-web` | kulcs nélküli       | —                                             | —               | elkerül    | 6        |
+| `muse-spark-web` | kulcs nélküli       | —                                             | —               | elkerül    | 3        |
+
+---
+
+## Mi változott a katalógus kiszállítása óta (`freeNote`)
+
+> A v3.8.0-s korszak `freeNote` karakterláncai elavultak. A kutatás által talált javítások (ezek hajtják a `_tasks/features-v3.8.12` katalógusfrissítését):
+
+- **`360ai`** — A szállított freeNote "Free 360 AI Brain Models" elavultnak tűnik. A jelenlegi hozzáférés alkalmazásfüggő és fizetős. A 2023-as start-korszak promóciós tokenek (100–250 millió egyszeri) lehettek az alapja…
+- **`agentrouter`** — A kiszállított freeNote ez áll: „200 USD ingyenes kredit a regisztrációkor”. A jelenlegi valóságshow-k standard (nem ajánló) feliratkozásai csak 100 dollárt kapnak; Az ajánlásra jelentkezők 200 dollárt kaphatnak, de egy közösségi megjegyzés 2026 áprilisától…
+- **`agy`** — A kiszállított freeNote nkon a „(none)” felirat szerepel, ami azt jelenti, hogy nincs szabad szint, de Antigravity van egy ingyenes OAuth-kapuzott szintje. A ToS azonban kifejezetten tiltja ennek az ingyenes rétegnek a használatát olyan proxykon keresztül, mint OmniRoute …
+- **`ai21`** — Szigorított: a próbaidőszak "3 hónapról" 7 napra csökkent. A 10 dolláros jóváírás összege változatlan marad, de az érvényesség ~ csökkent 90 napról 7 napra.
+- **`aimlapi`** — Jelentősen megváltozott. A szállított freeNote azt hirdette, hogy „$0.025/day ingyenes kredit — 200 + modell”, de az ingyenes szint most paused/discontinued. A 0.025/day hitelkiosztás (50 000 credits/day, 10 req/d…
+- **`amazon-q`** — A kiszállított freeNote nkon az szerepel, hogy "(nincs)" — a valóság még ennél is rosszabb: a termék most már megszűnt az új regisztrációk miatt (2026. május 15.). Korábban az ingyenes szint 50 ügynöki requests/month + korlátlan befizetést kínált…
+- **`api-airforce`** — katalógusban freeNote "(none)" szerepel, de létezik egy dokumentált ingyenes szint: 1 RPM / 1000 RPD ismétlődő, fiókregisztráció szükséges, az alapmodellekre korlátozódik.
+- **`arcee-ai`** — A szállított freeNote ("Free Trinity Large Thinking Model (262K-környezet)") részben pontos. — Trinity Large Thinking valóban ingyenes OpenRouter keresztül 262K-kontextussal — de a megjegyzésből kimarad, hogy ez…
+- **`baichuan`** — A kiszállított freeNote „Ingyenes Baichuan modellek” felirat szerepel, ami folyamatos ingyenes hozzáférést jelent, de a jelenlegi valóságban csak egyszeri 80 CNY próbajóváírás új felhasználók számára (3 hónapig érvényes). Nincsenek tartósan…
+- **`baidu`** — A katalógusban az "Ingyenes ERNIE Speed/Lite modellek" szerepel, ami nagyjából pontos, de alábecsüli a hatókört: az ERNIE-Tiny és a több kontextusos ablakváltozat (8K és 128K) szintén ingyenes. Megjelenik az ingyenes szint…
+- **`bazaarlink`** — Általánosságban megegyezik a — a szállított freeNote pontosan leírja az auto:free routing-ot a nulla költségű következtetés érdekében. A jelenlegi valóság azonban explicit sebességkorlátokat tartalmaz (10-20 RPM, ~ 150 RPD), amelyeket nem említek…
+- **`blackbox`** — A szállított freeNote azt állítja, hogy "korlátlan alap chat plusz Minimax-M2.5." A valóságban a korlátlan számú Minimax-M2.5 ügynökkérelem egy fizetett terv szolgáltatás (Pro +), nem része az ingyenes szintnek. Az ingyenes szintnek li…
+- **`bluesminds`** — A szállított freeNote „(nincs)” — volt, de BluesMinds van dokumentált ingyenes szintje: 500 pi kredit, 20 RPM, 300 RPD, állandó ingyenes előfizetési csomag. A katalógus jelentősen alábecsüli a kínálatot.
+- **`brave-search`** — A katalógusban a "(nincs)" megjegyzés azt sugallja, hogy nem követték nyomon az ingyenes szintet, de valójában 2026. február 12-ig volt egy ingyenes 5000 queries/month szint (nincs kártya), amelyet azóta egy $5/month váltott fel…
+- **`byteplus`** — Katalógusunkat „(nincs)” szállítjuk, de BytePlus ModelArk rendelkezik egy ingyenes szinttel: egyszeri próbajóváírás 500 000 token LLM modellenként új fiókokhoz. A katalógus ezt alul számolja be.
+- **`cerebras`** — A kártya nélküli 1M tokens/day próbaidőszak elment. A Live cerebras.ai/pricing (2026-09-03) egy egyszeri, 5 USD értékű regisztrációs jóváírás, fizetési mód szükséges, érvényessége 30 nap. Átminősítve `one-time-initial` (LongCat alakú); kiesett `LEGACY_FREE_PROVIDERS` ből és az ismétlődő költségvetésből.
+- **`chutes`** — A szállított freeNote az áll, hogy „Free Tier available”, de 2026. március 15-től az ingyenes szint hivatalosan megszűnt. A katalógus megjegyzése elavult, és frissíteni kell, hogy tükrözze, nincs r…
+- **`coze`** — A szállított "Free ByteDance agent platform" megjegyzés iránypontos, de figyelmen kívül hagyja, hogy az ingyenes szint most szigorúan hitelkorlátozott (10 credits/day ≈ 5–100 üzenet a modelltől függően), ami megkötés…
+- **`deepinfra`** — A kiszállított freeNote az szerepel, hogy „Ingyenes regisztrációs jóváírások API teszteléshez” — ez elavultnak tűnik. A hivatalos árképzési oldalon mostantól card/prepayment szükséges, dokumentált általános ingyenes regisztrációs jóváírás nélkül. Az ingyenes ti…
+- **`deepseek`** — A kiszállított jegyzetünkön az áll, hogy "5 millió ingyenes token regisztrációkor – nincs szükség hitelkártyára" — ez még mindig pontos az egyszeri támogatásnál, de fontos, hogy a jóváírások 30 nap után lejárnak (nem szerepel a hajón…
+- **`dify`** — A szállított freeNote ("Ingyenes nyílt forráskódú AI alkalmazáskészítő + RAG") iránypontos, de hiányos. A felhőmentes szint a feltételezettnél korlátozottabb: 200 üzenetjóváírás egy-t…
+- **`doubao`** — A szállított freeNote "Free Doubao modellek (ByteDance)" iránya helyes, de alul meghatározott. A jelenlegi valóság strukturáltabb: van egy számszerűsített visszatérő napi ingyenes szint (2M tokens/day v…
+- **`duckduckgo-web`** — Az alapvető "ingyenes anonim hozzáférés" leírása továbbra is érvényes, de a szolgáltatás jelentősen fejlődött: immár kifejezetten fizetős szintjei (Plus/Pro) vannak, magasabb korlátokkal, ami azt jelenti, hogy az ingyenes szint a rate-constr…
+- **`exa-search`** — A katalógusban freeNote "(none)" szerepel, de az Exa dokumentáltan ismétlődő ingyenes szintje 1000 requests/month. Ez jelentős hiányosság — az ingyenes szint létezik és állandó.
+- **`featherless-ai`** — A kiszállított freeNote nkon az szerepel, hogy „Ingyenes szint áll rendelkezésre”, de nincs általános ingyenes szint. Az egyetlen ingyenes hozzáférés a invitation/application-based Builder Series programon keresztül érhető el, amely nem egy szabványos ingyenes…
+- **`firecrawl`** — Katalógusunkban freeNote "(none)" szöveget szállították, ami azt jelenti, hogy nincs ingyenes szint. A valóságban a Firecrawlnak van egy dokumentált ismétlődő ingyenes terve, 1000 credits/month — a katalógus bejegyzése hibás.
+- **`freemodel-dev`** — Az általunk szállított freeNote "(none)" — ez valószínűleg egy helyőrző volt, ami azt jelenti, hogy a szolgáltató még nem volt katalogizálva. Valójában a szolgáltatónak van egy 300 dolláros egyszeri próbahitel ajánlata. Ez azonban ao…
+- **`friendliai`** — A szállított freeNote ("Ingyenes szint a szerver nélküli következtetéshez") részben pontos, de félrevezető. Ingyenes hozzáférés van a Tier 0-n és a szabadon kijelölt modelleken keresztül, de a díjhatárok nincsenek meghatározva, és ada…
+- **`gemini`** — A szállított freeNote azt írja, hogy "1500 req/day Gemini 2.5 Flash-hez" — ez 2025 decembere előtt pontos volt. Google 50-80%-kal csökkentette a szabadszintű korlátokat 2025 decemberében, csökkentve Gemini 2.5 Flash-t 1500 R-ről…
+- **`gitlawb`** — A szállított freeNote "Free Tier available" gyakorlatilag elavult. Az eredeti ingyenes MiMo hozzáférést 2026 májusában eltávolították; az egyetlen fennmaradó "ingyenes" lehetőség egy ideiglenes promóciós modell (Nemotron 3 U…
+- **`gitlawb-gmi`** — Részben még mindig pontos — ingyenes szint létezik, de mára egyetlen modellre (Nemotron 3 Ultra) leszűkítve, miután MiMo ingyenes hozzáférését 2026 májusának végén visszavonták.
+- **`groq`** — A szállított freeNote "30 RPM / 14.4K RPD" csak llama-3.1-8b-instant esetén pontos. A legtöbb más modell (beleértve llama-3.3-70b-sokoldalú modelleket is) sokkal alacsonyabb 1K RPD sapkával rendelkezik. A megjegyzés mellőzi a modellspecifikus…** Megoldva 2026-09-02:** a `freeNote` most így szól: "Ingyenes csomag: modellenkénti korlátok (200 000 tokens/day chatmodellenként; lásd: console.groq.com/docs/rate-limits RPM/RPD) — nincs fizetési mód a fájlban." és a katalógus modellenként öt 6M sapkát tartalmaz (llama-3.3-70b – sokoldalú, 2026. 08. 16-án visszavonult az ingyenes szintről) — lásd a [2026. 09. 02-es újraellenőrzési megjegyzést](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
+- **`huggingchat`** — A szállított freeNote ("Ingyenes LLM chat — előfizetés nélkül. Rate limits for.") részben pontos, de jelentősen alábecsüli a korlátozásokat. Az ingyenes szint most kemény 0,10 USD/…
+- **`huggingface`** — Jelentősen meghúzták. A szállított freeNote ("Szabad következtetés API több ezer modellhez") unlimited/generous szabad hozzáférést tartalmazott, de mid-2025 től kezdve az ingyenes szint korlátja 0.10/month $ ismétlődően…
+- **`hyperbolic`** — A kiszállított freeNote az szerepel, — "1-5 dollár próbakredit GPU regisztrációkor"
+- **`iflytek`** — katalógusban az szerepel, hogy "Free Spark Lite modellek" — ez nagyjából pontos. A jelenlegi valóság azonban árnyaltabb: csak a Spark Lite ingyenes (a Max 100M token ajánlat egyszeri promóció volt, nem visszatérő); …
+- **`inference-net`** — A kiszállított freeNote az áll, hogy "25 dollár ingyenes kredit a regisztrációhoz plusz kutatási támogatások." A jelenlegi ároldalon csak 1 dolláros visszatérő havi jóváírás látható, 25 dolláros regisztrációs bónusz vagy kutatási támogatás nélkül…
+- **`jina-reader`** — Az általunk szállított freeNote "(none)" volt, ami hibás. A Jina Reader az indulás óta rendelkezik egy nyilvánosan dokumentált ingyenes szinttel: kulcs nélküli hozzáférés 20 RPM sebességgel, plusz 10 milliós egyszeri jogkivonat ingyenes API kulccsal. …
+- **`kiro`** — katalógus freeNote "(none)" — szállította, de Kiro dokumentált, örökös ingyenes szintje 50 credits/month. Az ingyenes szint Kiro nyilvános bevezetése óta létezik (az árazás ~ 2025. októberében formalizált). Ez egy…
+- **`llm7`** — A sebességkorlátok nőttek a szállított freeNote képest (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). A "nincs regisztráció szükséges" állítás már elavult — ingyenes tokenre van szükség a token.llm7.io webhelyről (tho…
+- **`logfare`** — Logfare 2026. december 17-én leállt: a honlapja azt írja, hogy „A Logfare leállt”, és hogy „2026. december 17-én a webhely és a API elsötétült”, és `GET /v1/models` most egyetlen `logfare/shut-down` sírkőmodellt ad vissza. A szolgáltató az volt** teljesen eltávolítva** a katalógusból (nyilvántartás, API-kulcs bejegyzés, felfedezési készlet és ingyenes modell katalógus); előtagja `RUNTIME_RETIRED_PROVIDER_IDS` -ben marad sírkőként, így az elavult csapok nem záródnak le, ahelyett, hogy visszakerülnének egy utótag kombinációjával vagy egy helyettesítő egyéni — csomóponthoz, amely megfelel a halott szolgáltatás eltávolításának precedensének (`phind`). Ez nem operátor eltávolítás, ezért nincs `REMOVED_PROVIDERS.md` bejegyzés.
+- **`longcat`** — A nyilvános preview/beta véget ért, és a Flash modelleket megszüntették; csak a GA `LongCat-2.0` marad. Az ingyenes szint a** egyszeri 10M token támogatás** feloldva a fiók regisztrációja után +**KYC ellenőrzés** — igen** nem** napi vagy havi alaphelyzetbe állítás. A támogatáson túl felosztó-kirovó.
+- **`mistral`** — A szállított freeNote ("Ingyenes kísérleti szint: sebességkorlátozott hozzáférés az összes modellhez") iránya helyes, de alábecsült. A jelenlegi valóság konkrét dokumentált korlátokat ad hozzá: 2 RPM, 500K TPM, 1B token/…
+- **`monsterapi`** — A szállított freeNote azt írja ki, hogy "Ingyenes kredit a decentralizált GPU következtetéshez", ami részben pontos — Az ismétlődő ingyenes szintnek azonban 0 credits/month…
+- **`morph`** — A szállított freeNote megemlíti a "250K credits/month" értéket, amely megfelel az aktuális hitelkiosztásnak; azonban a jelentősebb megszorítás a 200 requests/month, amely nem volt rögzítve az eredeti c…
+- **`muse-spark-web`** — A szállított freeNote ("Ingyenes bejelentkezéssel — Meta AI platform Llama modellekkel") nagyjából pontos a bejelentkezési követelmények és Llama modellel való hozzáférés tekintetében. Nem észlelték a szabad réteg meghúzását; ez r…
+- **`nlpcloud`** — A szállított freeNote az áll, hogy „Próbajóváírás új fiókokhoz”, ami egyszeri próbaverziót jelent. A valóságban NLP Cloud ingyenes szintje egy ismétlődő havi ingyenes előfizetés (10 000 requests/month), nem próbahitel…
+- **`nomic`** — A kiszállított freeNote a "Free Nomic Embed API" felirat olvasható, minősítés nélkül, ami folyamatos ingyenes hozzáférést jelent. A valóság egy egyszeri, 1 millió token próbakredit, amely csak a token-költségkeret felhasználása után —, fizetett előfizetések…
+- **`nous-research`** — Újraellenőrzött 2026. 10. 15.: a [Nous Portal Free csomag](https://portal.nousresearch.com/) ingyenes modelleket kínál 0 USD havi jóváírással, de nem biztosít ingyenes hozzáférést Hermes-4-405B vagy Hermes-4-70B számára. Mindkét ellenőrizetlen bejegyzés nem szerepel a szállított ingyenes katalógusban. Ez nem jelenti azt, hogy a Nousnak nincsenek ingyenes modelljei. Mivel #19562 a csak ingyenes importálás a Nous élő modelllistáját ugyanúgy olvassa, mint SiliconFlow-ét (#17028): egy olyan modellt, amelynek élő azonosítója `:free` -ra végződik, ingyenesként importálják, és egy kifejezett fizetett jelző vagy egy pozitív ár ugyanabban a bejegyzésben megvétózza. Hermes-4 csak akkor ingyenes, ha Nous saját modelllistája így jelöli.
+- **`nvidia`** — A két aktív, ingyenes katalógusú végpont (Gemma 4 31B és Nemotron 3.5 Super VL) `recurring-uncapped` besorolású: [NVIDIAFAQ-je](https://docs.api.nvidia.com/nim/docs/product) ingyenes API hozzáférést biztosít a fejlesztői program tagjainak prototípus-készítéshez, modelloldalaik pedig ingyenes végpontokat hirdetnek. Számla és API kulcs szükséges. A [katalógus díjkorlátozási közleménye](https://build.nvidia.com/search) legfeljebb 40 RPM és 10 000 requests/day tesz közzé, a modell és a forgalom korlátozásától függően; nem tesz közzé numerikus token engedményt. A nulla token/credit összeg számszerűsíthetetlen hozzáférést jelent, nem korlátlan átvitelt vagy számlázási garanciát. A próbahasználati korlátozások megmaradnak (`tos: caution`); a próbafeltételek engedélyezhetik a krediteket. A megszüntetett `openai/gpt-oss-120b` örökölt sort [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) külön kezeli, és kizárja a fenti két aktív modellből.
+- **`ollama-cloud`** — 2026. 11. 09-én újra auditálva (#19334): Ollama befejezte ingyenes szintjét, és az összes felhőmodellt átállította a tokenenkénti felosztó-kirovó rendszerre (https://ollama.com/pricing). Eltávolítva a szabadszintű katalógusból.
+- **`openrouter`** — RPD 200-ról 50-re szigorított a nulla hitelű számlák esetében (RPM változatlan, 20). A katalógus megjegyzése pontos volt RPM, de négyszeresen túlértékelte a RPD a jóváírás nélküli alapszint esetében.** Futásidejű követés (#6842)** : ez már nem csak egy statikus megjegyzés — `open-sse/services/openrouterQuotaFetcher.ts` lekérdezi `/api/v1/key` + `/api/v1/credits` kulcsonkénti jóváírást cap/remaining/reset és daily/weekly/monthly USD költést, és `open-sse/services/openrouterFreeWindow.ts` helyileg követi a `:free` -model napi 50 vagy 1000 + 20 RPM válaszfejjelet a fentiekben leírtaktól kezdve `X-RateLimit-*` 429s), megjelent a Dashboard → Szolgáltatói kvótában.
+- **`phind`** — Phind 2026. január 16-án leállt. A szolgáltató most az** teljesen eltávolítva** a katalógusból (nyilvántartás, végrehajtó, valamint a web-cookie és az API-kulcs katalógus bejegyzései) — amely megfelel a halott szolgáltatás eltávolításának precedensének (#5246 Gemini CLI).
+- **`pollinations`** — Részben egyezik a — a "nincs API kulcs szükséges" állítás továbbra is igaz az anonim hozzáférésre, de a freeNote katalógus figyelmen kívül hagyja, hogy: (1) érvényesek a sebességkorlátok ( ~ 1 req/6-15s intervallum a névtelen hozzáférésre…
+- **`predibase`** — A szállított freeNote (25 dollár ingyenes próbakredit, 30 napos érvényesség) továbbra is megfelel a jelenlegi dokumentációnak. A katalógus azonban figyelmen kívül hagyja az egyidejűleg érvényes 20 000 tokens/day szerver nélküli sebességkorlátot, amely a következő időszakokra vonatkozik…
+- **`publicai`** — A szállított freeNote ("Szabad közösség következtetési szint") nagyjából pontos, de alábecsüli a specifikusságot: a 20 RPM sebességkorlátot már dokumentálták. Nem találtunk jelentősebb szigorítást; a szolgáltatás továbbra is ingyenes…
+- **`puter`** —** Teljesen eltávolítva** a katalógusból (nyilvántartó, végrehajtó, szabad modell katalógus és API-kulcs bejegyzés) a Puter tulajdonosának (Nariman Jelveh) kérésére — lásd fent a holt szolgáltatás-eltávolító precedenst (`phind`).
+- **`qoder`** — Katalógusunkban freeNote "(none)" van, de Qoder van egy ingyenes szintje: a Community Edition korlátlan számú alapmodell-kiegészítéssel (napi korlát, nem meghatározott korlát), valamint egy egyszeri 14-day/300-credit Pr…
+- **`sambanova`** — Kiszállított jegyünk csak az egyszeri 5 USD-s jóváírást írta le (30 napos érvényesség). A jelenlegi valóságban egy állandó, visszatérő ingyenes szint dokumentált sebességkorlátokkal (20 RPM, 20 RPD, 200k TPD), amely személyenként…
+- **`sensenova`** — A kiszállított freeNote az "Ingyenes SenseTime modellek" felirat szerepel, ami homályos, de irányirányosan helyes — szabad hozzáférés létezik. A valóság azonban árnyaltabb: az ingyenes hozzáférés egy időben korlátozott nyilvános béta (Token…
+- **`serper-search`** — A szállított freeNote „(none)” felirat szerepel, ami részben pontos. — nincs ismétlődő ingyenes — csomag, de a Serper 2500 egyszeri próbakreditet kínál a regisztrációkor. A katalógus megjegyzése lehetne pontosabb…
+- **`siliconflow`** — Frissítve: 2026. 10. 18. (#17028): a regisztrációs jóváírás egyszeri próbaverzió, nem pedig ismétlődő ingyenes előfizetés. Tíz számlázható zászlóshajó-azonosítót eltávolítottak a statikus ingyenes katalógusból. Előfordulhat, hogy egyes modellek továbbra is ingyenesek a SiliconFlow élő modellenkénti katalógusában; az import és a Free badge megköveteli ezt a bizonyítékot (bármilyen pozitív ár megvétózásával). Nem igényel statikus, korlátozatlan ingyenes kvótát.
+- **`sparkdesk`** — Részben megegyezik a — a szállított freeNote "Free iFlytek Spark modellek" pontossággal annyiban, hogy a Spark Lite véglegesen ingyenes, de alábecsüli a korlátozást (2 QPS alkalmazásonként ID) és túlbecsüli a hatókört (csak S…
+- **`stepfun`** — A szállított freeNote "ingyenes Step-2 modellek" elavult. Step-2 LLM ingyenes hozzáférést már nem kínálnak; a platform áttért a Step 3.x modellekre, tokenenként fizetett alapon, ingyenes LLM szint nélkül. Csak…
+- **`t3-web`** — A szállított freeNote nagyjából pontos (korlátozott hozzáférés a modellekhez, a Pro 50 + modellt szabadít fel 8/month dollárért), de két fontos frissítés hiányzik: (1) az ingyenes szint mostantól naponta, nem pedig havonta (körülbelül változott…
+- **`tavily-search`** — katalógusban freeNote "(none)" felirat szerepel, ami azt jelenti, hogy nincs ingyenes szint, de a Tavily valójában egy dokumentált, ismétlődő, 1000 credits/month ingyenes szintet kínál hitelkártya nélkül. Ez egy jelentős diszkrét…
+- **`tencent`** — Nagyrészt megegyezik a — a szállított freeNote ("Free Hunyuan Lite modellek") pontos. A Hunyuan-lite 2024 májusa óta végleg ingyenes, és 2026-ig is az marad. A katalógus megjegyzése aláírja a részleteket…
+- **`together`** — A szállított jegyzet azt írja, hogy „25 USD értékű regisztrációs jóváírás + 3 tartósan ingyenes modellhez”, de Together most legalább 5 USD kreditet igényel, és nem kínál ingyenes próbaverziót. A 25 dolláros regisztrációs jóváírást eltávolítottuk a katalógusból (#12526). A szolgáltató továbbra is ~ 80 tartósan ingyenes modelleket tárol, de a ToS (4.3(d) szakasz) kifejezetten tiltja a Szolgáltatások átadását, terjesztését, viszonteladását vagy felajánlását.
+- **`uncloseai`** — Nagyrészt megegyezik — továbbra is örökké ingyenes regisztráció nélkül. A ToS (terms-of-use.html) azonban tisztázza, hogy túlzott használat esetén létezik IP-alapú szabályozás, és megtiltja a versengő ML szolgáltatások létrehozását anélkül, hogy…
+- **`veoaifree-web`** — A szállított freeNote "6 requests/hour"-t írja ki, de a veoaifree.com webhelyen jelenleg nincs ilyen kifejezett korlát. Az oldal korlátlan ingyenes generálást igényel bejelentkezés nélkül. The models listed …
+- **`voyage-ai`** — A szállított freeNote "200 millió ingyenes token a beágyazásokhoz és az újrarangsoroláshoz" a tokenek számának irányában helyes, de a félrevezető — figyelmen kívül hagyja, hogy ez egy fiókonkénti egyszeri kiosztás, nem pedig ismétlődő…
+- **`yi`** — A szállított freeNote "Free Yi-Light modellek" olyan modellnévre hivatkoznak ("Yi-Light"), amely nem szerepel egyetlen aktuális 01.AI dokumentációban vagy modellkatalógusban sem. — ilyen modell nem szerepel a platformon.01.ai, …
 
 ---
 
 ## Szójegyzék
 
-| Kifejezés               | Jelentés                                                                            |
-| :---------------------- | :---------------------------------------------------------------------------------- |
-| **RPM / RPD / RPH**     | Kérések percenként / naponta / óránként                                             |
-| **TPM / TPD**           | Tokenek percenként / naponta                                                        |
-| **Documented grant**    | A szolgáltató közzétesz egy explicit napi/havi tokenkorlátot (védhető költségvetés) |
-| **Theoretical ceiling** | `rate-limit × 24/7 × 30d` — egy maximum, nem egy garantált költségvetés             |
-| **Neuron**              | Cloudflare számítási egység (~1 kimeneti token)                                     |
+| Kifejezés                | Jelentés                                                                     |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| **RPM / RPD / RPH**      | Percenkénti / naponkénti / óránkénti kérések                                 |
+| **TPM / TPD**            | Percenkénti / naponkénti tokenek                                             |
+| **Dokumentált keret**    | A szolgáltató közzétesz egy explicit napi/havi tokenkorlátot (védhető keret) |
+| **Elméleti felső határ** | `rate-limit × 24/7 × 30d` — maximum, nem biztosított keret                   |
+| **Neuron**               | Cloudflare számítási egység (~1 kimeneti token)                              |
 
-> Szolgáltatónkénti kutatásból generálva 2026-06-05-én. Futtassa újra a kutatási munkafolyamatot (lásd: `_tasks/features-v3.8.12`) a frissítéshez.
+> Szolgáltatónkénti kutatás alapján generálva: 2026-06-05. A frissítéshez futtasd újra a kutatási munkafolyamatot (lásd: `_tasks/features-v3.8.12`).

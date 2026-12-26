@@ -1,10 +1,15 @@
 import { z } from "zod";
 import type { SafeOutboundFetchOptions } from "@/shared/network/safeOutboundFetch";
 import {
+  canStartBackgroundRefresh,
+  canStartClientVersionLookup,
+} from "@/shared/utils/backgroundRefresh";
+import {
   CODEX_CLI_RS_ORIGINATOR,
   DEFAULT_CODEX_CLIENT_VERSION,
   getCodexCliRsHeaders as buildCodexCliRsHeaders,
 } from "@/shared/constants/codexClient";
+import { getCliVersionOverride, type CliVersionSource } from "./cliVersions.ts";
 
 export {
   DEFAULT_CODEX_CLIENT_VERSION,
@@ -26,9 +31,12 @@ export type CodexClientVersionFetch = (
   init: SafeOutboundFetchOptions & { method: "GET"; headers: Record<string, string> }
 ) => Promise<Response>;
 
+type CodexClientVersionSource = "override" | "registry" | "pinned" | "fallback";
+
 let cachedCodexVersion: string | null = null;
 let codexVersionRefreshAt = 0;
 let codexVersionRefresh: Promise<string> | null = null;
+let codexVersionSource: CodexClientVersionSource = "fallback";
 const DEFAULT_CODEX_USER_AGENT_PLATFORM = "Windows 10.0.26200";
 const DEFAULT_CODEX_USER_AGENT_ARCH = "x64";
 const CODEX_VERSION_OVERRIDE_ENV = "CODEX_CLIENT_VERSION";
@@ -50,6 +58,44 @@ type FetchLike = typeof fetch;
 
 let versionCache: CodexVersionCache | null = null;
 let versionInFlight: Promise<string> | null = null;
+// A failed lookup caches nothing, so without this every hot-path call would retry it —
+// against an anonymous GitHub API budget of 60 requests/hour per IP.
+let versionLookupFailedAt = 0;
+export const CODEX_VERSION_RETRY_AFTER_FAILURE_MS = 15 * 60 * 1000;
+
+function describeError(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return String(error);
+}
+
+/**
+ * A silent fallback to the pinned version is indistinguishable from a healthy
+ * install: the live catalog just comes back short and #16714 has no trace to
+ * follow. Warn once per failed refresh so the operator can see why discovery
+ * stopped seeing new models.
+ */
+function reportCodexVersionFallback(reason: string): void {
+  codexVersionSource = "fallback";
+  console.warn(
+    `[codex] client version refresh failed (${reason}); discovery stays on ` +
+      `${getCodexClientVersion()} and may omit models the backend gates behind a newer client`
+  );
+}
+
+/**
+ * Which version the next upstream call will advertise. `fallback` means the
+ * last refresh failed and the catalog may be short (#16714); `registry` means
+ * the npm metadata was applied; `pinned` means the registry answered but is not
+ * newer than the built-in floor (healthy, nothing to fix); `override` means
+ * the dashboard override or CODEX_CLIENT_VERSION won (no refresh runs then).
+ * For the operator-facing layer name (settings/env/discovered/default) see
+ * getCodexAdvertisedVersionSource().
+ */
+export function getCodexClientVersionSource(): CodexClientVersionSource {
+  if (getCliVersionOverride("codex")) return "override";
+  if (getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)) return "override";
+  return codexVersionSource;
+}
 
 function getSafeEnvValue(name: string, pattern: RegExp): string | null {
   const raw = process.env[name];
@@ -68,7 +114,7 @@ function parseCodexReleaseTag(tagName: unknown): string | null {
   return match ? match[0] : null;
 }
 
-function compareDottedTriple(left: string, right: string): number {
+export function compareDottedTriple(left: string, right: string): number {
   const leftParts = left.split(".").map((part) => Number.parseInt(part, 10));
   const rightParts = right.split(".").map((part) => Number.parseInt(part, 10));
   for (let i = 0; i < 3; i += 1) {
@@ -77,11 +123,12 @@ function compareDottedTriple(left: string, right: string): number {
   return 0;
 }
 
-function pickCodexVersionAtLeastPin(candidate: string | null): string {
-  if (candidate && compareDottedTriple(candidate, DEFAULT_CODEX_CLIENT_VERSION) > 0) {
-    return candidate;
-  }
-  return DEFAULT_CODEX_CLIENT_VERSION;
+function pickCodexVersionAtLeastPin(...candidates: Array<string | null | undefined>): string {
+  return candidates.reduce<string>(
+    (newest, candidate) =>
+      candidate && compareDottedTriple(candidate, newest) > 0 ? candidate : newest,
+    DEFAULT_CODEX_CLIENT_VERSION
+  );
 }
 
 async function fetchCodexReleaseTag(fetchImpl: FetchLike): Promise<string | null> {
@@ -108,7 +155,7 @@ async function fetchCodexReleaseTag(fetchImpl: FetchLike): Promise<string | null
 /**
  * Refresh the advertised Codex CLI version from the latest GitHub release.
  * A fetched dotted triple newer than the pin replaces it; any failure, a
- * malformed tag, or an older release keeps the pin. Cached for six hours.
+ * malformed tag, or an older release keeps the last known version (or pin). Cached for six hours.
  */
 export function resolveCodexClientVersion(fetchImpl: FetchLike = fetch): Promise<string> {
   const now = Date.now();
@@ -119,9 +166,12 @@ export function resolveCodexClientVersion(fetchImpl: FetchLike = fetch): Promise
 
   versionInFlight = (async () => {
     const fetched = await fetchCodexReleaseTag(fetchImpl);
-    const version = pickCodexVersionAtLeastPin(fetched ?? versionCache?.version ?? null);
+    const version = pickCodexVersionAtLeastPin(fetched, versionCache?.version);
     if (fetched) {
       versionCache = { fetchedAt: Date.now(), version };
+      versionLookupFailedAt = 0;
+    } else {
+      versionLookupFailedAt = Date.now();
     }
     return version;
   })();
@@ -145,22 +195,39 @@ export function seedCodexClientVersionCache(version: string, fetchedAt = Date.no
 export function clearCodexClientVersionCache(): void {
   versionCache = null;
   versionInFlight = null;
+  versionLookupFailedAt = 0;
 }
 
 export function getCodexClientVersion(): string {
-  const override = getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN);
+  return currentCodexClientVersion(true);
+}
+
+/** Read the version used by the HTTP connector without starting a registry lookup. */
+export function peekCodexClientVersion(): string {
+  return currentCodexClientVersion(false);
+}
+
+function currentCodexClientVersion(allowRefresh: boolean): string {
+  const override =
+    getCliVersionOverride("codex") ||
+    getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN);
   if (override) return override;
-  // Discovery may cache a registry version, but never below the release pin.
+  const now = Date.now();
+  // Refresh expired caches too: long-lived inference traffic may never invoke
+  // model discovery again. Return the last known version while refreshing.
   if (
-    cachedCodexVersion &&
-    compareDottedTriple(cachedCodexVersion, DEFAULT_CODEX_CLIENT_VERSION) >= 0
+    allowRefresh &&
+    canStartBackgroundRefresh() &&
+    !process.env.NODE_TEST_CONTEXT &&
+    (!versionCache || now - versionCache.fetchedAt >= CODEX_VERSION_CACHE_TTL_MS) &&
+    !versionInFlight &&
+    !codexVersionRefresh &&
+    now - versionLookupFailedAt >= CODEX_VERSION_RETRY_AFTER_FAILURE_MS &&
+    canStartClientVersionLookup("codex-cli")
   ) {
-    return cachedCodexVersion;
-  }
-  if (!process.env.NODE_TEST_CONTEXT && !versionCache && !versionInFlight) {
     void resolveCodexClientVersion();
   }
-  return getCachedCodexClientVersion();
+  return pickCodexVersionAtLeastPin(cachedCodexVersion, versionCache?.version);
 }
 
 /** Bound registry body reads as well as the connection; a stalled body must not block discovery. */
@@ -194,9 +261,16 @@ async function readCodexVersionMetadata(response: Response, signal: AbortSignal)
   }
 }
 
-/** Refresh only during model discovery. Inference reads the validated cache synchronously. */
+/**
+ * Refresh the registry version, during model discovery only. Inference reads
+ * the cached versions synchronously through getCodexClientVersion(), which
+ * also starts a background refresh of the release version once that cache is
+ * missing or expired.
+ */
 export function refreshCodexClientVersion(fetchImpl: CodexClientVersionFetch): Promise<string> {
-  const override = getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN);
+  const override =
+    getCliVersionOverride("codex") ||
+    getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN);
   if (override || Date.now() < codexVersionRefreshAt) {
     return Promise.resolve(getCodexClientVersion());
   }
@@ -230,14 +304,24 @@ export function refreshCodexClientVersion(fetchImpl: CodexClientVersionFetch): P
               .find((part) => part !== 0) ?? 0;
           if (difference >= 0) {
             cachedCodexVersion = parsed.data.version;
+            codexVersionSource = "registry";
+            refreshAfter = CODEX_VERSION_CACHE_TTL_MS;
+          } else {
+            // The pin is a floor, so a registry that lags behind it is healthy:
+            // nothing failed, there is nothing to warn about and no reason to
+            // retry sooner than a successful refresh would.
+            if (!cachedCodexVersion) codexVersionSource = "pinned";
             refreshAfter = CODEX_VERSION_CACHE_TTL_MS;
           }
+        } else {
+          reportCodexVersionFallback("registry metadata did not match the expected shape");
         }
       } else {
         await response.body?.cancel();
+        reportCodexVersionFallback(`registry responded with HTTP ${response.status}`);
       }
-    } catch {
-      // Registry unavailable or invalid: retain the last-known-good version or offline pin.
+    } catch (error) {
+      reportCodexVersionFallback(`registry request failed: ${describeError(error)}`);
     }
     codexVersionRefreshAt = Date.now() + refreshAfter;
     return getCodexClientVersion();
@@ -253,6 +337,22 @@ export function resetCodexClientVersionCacheForTests(): void {
   cachedCodexVersion = null;
   codexVersionRefreshAt = 0;
   codexVersionRefresh = null;
+  codexVersionSource = "fallback";
+}
+
+/**
+ * Which layer produced `getCodexClientVersion()` right now. Resolution is
+ * dashboard override -> `CODEX_CLIENT_VERSION` env -> a discovered registry /
+ * release version newer than the pin ("discovered") -> the captured default.
+ * Side-effect free: unlike getCodexClientVersion() it never starts a refresh.
+ * Note this is the NON-caller-aware chain; see resolveCodexAdvertisedVersion for
+ * the inference path, which additionally forwards the caller's own version.
+ */
+export function getCodexAdvertisedVersionSource(): CliVersionSource {
+  if (getCliVersionOverride("codex")) return "settings";
+  if (getSafeEnvValue(CODEX_VERSION_OVERRIDE_ENV, SAFE_HEADER_TOKEN_PATTERN)) return "env";
+  const discovered = pickCodexVersionAtLeastPin(cachedCodexVersion, versionCache?.version);
+  return discovered !== DEFAULT_CODEX_CLIENT_VERSION ? "discovered" : "default";
 }
 
 /**
@@ -302,6 +402,59 @@ export function getCodexClientVersionFromHeaders(
 
   const version = match[1];
   return SAFE_HEADER_TOKEN_PATTERN.test(version) ? version : null;
+}
+
+/**
+ * The version to advertise on the chatgpt.com/backend-api inference face.
+ *
+ * Precedence, highest first:
+ *   1. the dashboard override (`settings.cliVersionOverrides.codex`), which is an
+ *      explicit operator choice and therefore outranks the caller;
+ *   2. the version the CALLER reported (see getCodexClientVersionFromHeaders);
+ *   3. `CODEX_CLIENT_VERSION` env;
+ *   4. a discovered registry/release version newer than the pin;
+ *   5. the captured default.
+ *
+ * Layer 2 exists because the ChatGPT backend gates newer models on the client
+ * version, so forwarding what the caller actually runs keeps a stale pin from
+ * locking operators out of a model their own CLI supports. Step 1 was added
+ * later so an operator can force one advertised version regardless of what the
+ * caller sends.
+ */
+export function resolveCodexAdvertisedVersion(
+  clientHeaders?: Record<string, string> | null
+): string {
+  return (
+    getCliVersionOverride("codex") ||
+    getCodexClientVersionFromHeaders(clientHeaders) ||
+    getCodexClientVersion()
+  );
+}
+
+const CODEX_STRICT_TRIPLE_PATTERN = /^\d+\.\d+\.\d+$/;
+
+/**
+ * True when a model refusal to this request must not teach the exact-model lock because of the
+ * client version it advertised upstream (see resolveCodexAdvertisedVersion): the caller sent its
+ * own version, and that version is not a plain x.y.z at least as new as the one OmniRoute sends
+ * by itself. The ChatGPT backend can refuse a model to an older or unrecognized client while it
+ * serves the model to current ones. With no caller version, OmniRoute's own version went
+ * upstream; a dashboard override replaces the caller's version. Both keep the lock.
+ */
+export function isCodexCallerVersionUntrustedForLock(
+  clientHeaders?: Record<string, string> | null
+): boolean {
+  if (getCliVersionOverride("codex")) return false;
+  const callerVersion = getCodexClientVersionFromHeaders(clientHeaders);
+  if (!callerVersion) return false;
+  const ownVersion = getCodexClientVersion();
+  if (
+    !CODEX_STRICT_TRIPLE_PATTERN.test(callerVersion) ||
+    !CODEX_STRICT_TRIPLE_PATTERN.test(ownVersion)
+  ) {
+    return true;
+  }
+  return compareDottedTriple(callerVersion, ownVersion) < 0;
 }
 
 export function getCodexUserAgent(versionOverride?: string | null): string {

@@ -17,112 +17,105 @@ UI/UX、i18n、CLI、資料庫和建置/部署變更對應到其合約、重點�
 
 ### 先決條件
 
-- **Node.js** `>=22.22.3 <23`，或 `>=24.0.0 <27`（建議：24 LTS）
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`或`>=24.0.0 <27` （建議：24 LTS）
+- **新專案管理**+
 
-> **npm v11+ 使用者（Node 24+）：** 在 `npm install` 之後，請驗證原生模組是否已安裝：
-> `node -e "require('better-sqlite3')"`。如果失敗並顯示 `MODULE_NOT_FOUND`，
-> 請執行 `npm approve-scripts better-sqlite3 && npm install`。請參閱
-> [疑難排解](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module)。
+> **Windows與節點 24：**使用目前的 24 LTS補丁版本（至少 24.20.0）。當`--test-force-exit`關閉進程時，早期版本可能會在成功測試後中止。 Node 的[Windows libuv 修復](https://github.com/nodejs/node/pull/61999)解決了這個運行時崩潰問題；保持測試斷言和執行程式退出檢查處於啟用狀態。
 
-- **Git**
+- **git**
 
-### 複製與安裝
+### 克隆並安裝
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+使用帶有自己的依賴關係樹的 checkout 進行安裝。若要符合CI的 npm 版本，請使用[config/ci/toolchain.json](../../../config/ci/toolchain.json)中的 pin。
+
+`setup:dev`準備鎖定的Bun可執行文件，驗證已安裝的本機運行時，同步`.env`並安裝 Husky 掛鉤。在本地運行整合套件之前準備OpenCode可執行檔。
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### 環境變數
 
-```bash
-# 從範本建立您的 .env 檔案
-cp .env.example .env
+運行`npm run env:sync`以從模板建立`.env`或新增缺少的條目。它為新環境產生機器ID salt 並保留現有值。伺服器在首次啟動時提供JWT和API密鑰。
 
-# 產生所需的密鑰
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+發展的關鍵變數：
 
-開發用的關鍵變數：
-
-| 變數                   | 開發預設值               | 說明             |
-| ---------------------- | ------------------------ | ---------------- |
-| `PORT`                 | `20128`                  | 伺服器連接埠     |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 前端的基礎 URL   |
-| `JWT_SECRET`           | （如上產生）             | JWT 簽章密鑰     |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | 首次登入密碼     |
-| `APP_LOG_LEVEL`        | `info`                   | 日誌詳細程度層級 |
+| 多變的                 | 發展預設                 | 描述                                                                 |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | 伺服器連接埠                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 前端基礎URL                                                          |
+| `JWT_SECRET`           | （啟動時產生）           | JWT簽名秘籍                                                          |
+| `INITIAL_PASSWORD`     | _（未設定）_             | 可選的首次啟動密碼；未設定入職精靈（日誌關閉環回中的一次性引導令牌） |
+| `APP_LOG_LEVEL`        | `info`                   | 日誌詳細級別                                                         |
 
 ### 儀表板設定
 
-儀表板提供可透過環境變數設定的功能切換開關：
+儀表板提供UI功能切換，也可以透過環境變數進行設定：
 
-| 設定位置    | 切換開關     | 說明                   |
-| ----------- | ------------ | ---------------------- |
-| 設定 → 進階 | 除錯模式     | 啟用除錯請求日誌（UI） |
-| 設定 → 一般 | 側邊欄可見性 | 顯示/隱藏側邊欄區段    |
+| 設定位置  | 切換         | 描述                   |
+| --------- | ------------ | ---------------------- |
+| 設定→高級 | 偵錯模式     | 啟用調試請求日誌（UI） |
+| 設定→常規 | 側邊欄可見性 | Show/hide側邊欄部分    |
 
-這些設定儲存在資料庫中，並在重新啟動後持續存在，設定後會覆蓋環境變數的預設值。
+這些設定儲存在資料庫中並在重新啟動後保留，並在設定時覆蓋環境變數預設值。
 
-### 在本機執行
+### 本地運行
 
 ```bash
-# 開發模式（熱重新載入）
+# Development mode (hot reload)
 npm run dev
 
-# 生產建置
-npm run build    # next build → .build/next/ 然後 assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# 快速後端/僅 API 編譯，適用於貢獻者變更
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# 發行建置（全新重建 + HEAD 哨兵 — 部署所需）
-npm run build:release   # rm -rf .build dist && build + 寫入 dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# 常見連接埠設定
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-貢獻者建置執行僅編譯的驗證：它不會組合獨立
-發行版或建置選用的原生封裝資產。當您需要驗證可出貨的套件時，請使用一般的生產建置。
+貢獻者建置執行僅編譯驗證：它不會組裝獨立發行版或建置可選的本機打包資產。當您需要驗證可交付的捆綁包時，請使用常規生產版本。
 
 ### 建置輸出佈局
 
-| 目錄      | 內容                                                             | 追蹤 |
-| --------- | ---------------------------------------------------------------- | ---- |
-| `src/`    | 應用程式原始碼（TypeScript / TSX）                               | 是   |
-| `.build/` | 中間產物 — `next build` 輸出（git忽略，`distDir = .build/next`） | 否   |
-| `dist/`   | 可出貨套件 — 由 `assembleStandalone` 組合（git忽略）             | 否   |
+| 目錄      | 內容                                                           | 履帶式 |
+| --------- | -------------------------------------------------------------- | ------ |
+| `src/`    | 申請來源（TypeScript / TSX）                                   | 是的   |
+| `.build/` | 中間— `next build`輸出（gitignored、 `distDir = .build/next`） | 不     |
+| `dist/`   | 由`assembleStandalone`組裝的可交付捆綁包— （gitignored）       | 不     |
 
-建置管線是單次傳遞：
+建置管道是單通道：
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js 輸出)
-  └─ assembleStandalone()                 (複製 standalone + static + public + 原生資產)
-       └─ 輸出： dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` 會額外先清理兩個目錄，並寫入
-`dist/BUILD_SHA`（= `git rev-parse --short HEAD`）作為部署完整性哨兵。
+`npm run build:release`另外先清理兩個目錄並寫入`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) 作為部署完整性哨兵。
 
-`npm run build:contributor` 使用僅後端的建置設定檔。它會在建置時暫時存根
-儀表板 UI 檔案，保留 API 路由處理常式，並在建置後還原原始檔案。
-對於影響儀表板 UI 的變更或完整的發行驗證，請使用 `npm run build`；
-貢獻者設定檔不能取代發行建置。
+`npm run build:contributor`使用僅後端建置設定檔。它在建置時暫時存根儀表板UI文件，保留API路由處理程序，並在建置後恢復原始檔案。使用`npm run build`進行影響儀表板UI變更或進行完整發布驗證；貢獻者設定檔不能取代發布版本。
 
-> **VPS 部署注意事項：** 遠端映像目錄 `/usr/lib/node_modules/omniroute/app/`
-> 保持不變。部署技能會將 `dist/` 的內容 rsync 到其中。
-> 只有儲存庫內的建置輸出路徑已移動（`app/` → `dist/`）。
+> **VPS部署注意事項：**遠端映像目錄`/usr/lib/node_modules/omniroute/app/`未更改。部署技能將`dist/`的內容rsync到其中。僅移動了倉庫內建置輸出路徑（`app/` → `dist/`）。
 
-預設 URL：
+預設URLs：
 
-- **儀表板**：`http://localhost:20128/dashboard`
-- **API**：`http://localhost:20128/v1`
+- **儀表板**： `http://localhost:20128/dashboard`
+- **API**: `http://localhost:20128/v1`
 
 ---
 
@@ -171,88 +164,88 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## 執行測試
+## 運行測試
 
 ```bash
-# 所有測試（單元 + vitest + ecosystem + e2e）
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# 單一測試檔案（Node.js 原生測試執行器 — 大多數測試使用這個）
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# 只執行受你的變更影響的單元測試（與 CI 閘門相同的 TIA 選擇器，#8084）
-npm run test:scoped            # 最後一次提交（或工作區）中的變更
-npm run test:scoped:staged     # 僅限已暫存的變更 — 很適合搭配 pre-commit 執行
-npm run test:scoped:full       # 先重建 import-graph 映射（在新增/移動檔案之後）
-# 結束碼 1 +「run the full suite」表示中樞檔案（tsconfig、package.json、…）或
-# 未對應的原始碼已變更 — 選擇器會安全地失敗，絕不會默默略過。
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest（MCP 伺服器、autoCombo、快取）
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E 測試（需要 Playwright）
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# 協定用戶端 E2E（MCP 傳輸、A2A）
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# 生態系統相容性測試
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# 覆蓋率閘門：60% 語句/行/函式/分支
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Lint + 格式檢查
+# Lint + format check
 npm run lint
 npm run check
 
-# 有閘門的真實上游 combo 煙霧測試（需要 VPS 存取 + 真實 provider 額度）
-# 會實際呼叫真實 provider — 會有一點成本。絕不在 CI 中執行。沒有閘門時會乾淨地略過。
-# 需要：ssh root@192.168.0.15 存取權（會從 VPS 取得唯讀 DB 快照）。
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# 第 3 階段 VPS 即時煙霧測試 — 純 Node ESM 指令碼，直接呼叫線上的 .15 伺服器。
-# 需要：ssh root@192.168.0.15 存取權（combo 會透過 SSH sqlite 建立/拆除）。
-# 會實際呼叫真實 provider（小幅成本）。只會建立/刪除 __live_test__* combo。絕不在 CI 中執行。
-# .15 上的 REQUIRE_API_KEY=false，因此不需要 API 金鑰，但若已設定，仍會採用 COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY。
-npm run test:combo:live:vps              # 7 個 HTTP 情境（priority/round-robin/weighted/cost/fusion/auto + health）
-npm run test:combo:live:vps:failover     # 新增真實的跨 provider 容錯移轉情境（共 8 個）
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-覆蓋率注意事項：
+覆蓋範圍註記：
 
-- `npm run test:coverage` 會測量主要單元測試套件的原始碼覆蓋率，排除 `tests/**`，並包含 `open-sse/**`
-- Pull Request 必須讓覆蓋率閘門維持在 **60%+** 語句/行/函式/分支
-- 如果 PR 變更了 `src/`、`open-sse/`、`electron/` 或 `bin/` 中的正式程式碼，就必須在同一個 PR 中新增或更新自動化測試
-- `npm run coverage:report` 會列印最近一次覆蓋率執行的詳細逐檔報告
-- `npm run test:coverage:legacy` 會保留舊指標，以供歷史比較
-- 請參閱 `docs/ops/COVERAGE_PLAN.md` 以了解分階段的覆蓋率改善藍圖
+- `npm run test:coverage`在運行`c8`之前清除`coverage/` 。它測量主要單元測試套件的來源覆蓋率，不包括`tests/**`，但包括`open-sse/**`。
+- 它的`--check-coverage`標誌強制執行 60% statements/lines/functions/branches.這是[`AGENTS.md`](../../../AGENTS.md)中硬規則 9 的絕對下限，而不是決定拉取請求的欄位。
+- 阻塞條是覆蓋棘輪： [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json)中的`coverage.*`指標，由CI判斷**覆蓋範圍**查看。從該文件而不是從文件中讀取當前值：該版本使用`npm run quality:ratchet -- --update`來收緊它們。通過 60% 下限的運轉仍可能導致棘輪失效。
+- 在典型的開發機器上，整體`npm run test:coverage`可能無法完成。整個套件寫入了數十 GB 的原始 V8 覆蓋範圍， `c8`在運行結束時折疊了所有這些內容。 CI不會那樣運作。每個單元分片都會折疊自己的覆蓋範圍，並且覆蓋作業將分片結果合併到一份報告中（ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ，「單元覆蓋範圍：每個分片合併」和「覆蓋範圍棘輪在`test-coverage`中運行」部分）。
+- 若要讀取決定拉取請求的結果，請開啟其**覆蓋範圍**查看。工作摘要包含覆蓋率報告和棘輪結果， `coverage-report`工件包含`coverage-summary.json`和`coverage-report.md`。只有當每個單元分片運行並通過時，作業才會運行。在草稿拉取請求中，在拉取請求中， CI分類為沒有代碼更改，或者在紅色分片之後，**覆蓋範圍**顯示為已跳過，沒有摘要或工件。在更改程式碼並從此儲存庫的分支開啟的非草稿拉取請求中，**PR覆蓋評論**作業將報告作為評論發布。當 Coverage 未運作時，此評論表示覆蓋工件不可用。
+- 如果PR更改`src/`、 `open-sse/`、 `electron/`或`bin/`中的生產代碼，則它必須在同一PR中新增或更新自動化測試
+- `npm run coverage:report`從最新的覆蓋運行中列印詳細的逐個文件報告
+- `npm run test:coverage:legacy`保留舊指標以進行歷史比較
+- 請參閱`docs/ops/COVERAGE_PLAN.md`以了解分階段覆蓋率改善路線圖
 
-### Pull Request 要求
+### 拉取請求要求
 
-在開啟 PR 之前，請使用
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) 針對
-你所變更的內容執行聚焦循環。完整單元測試套件（4 個 CI 分片）、Vitest、**60%+** 覆蓋率閘門，以及
-正式建置都是 CI 的責任 — 在本機執行它們不會帶來 PR
-檢查不會提供的額外訊號，而且在較小的機器上可能會讓主機飽和（#8084）：
+在打開PR之前，請使用[貢獻黃金路徑](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)針對您更改的內容執行聚焦循環。完整的單元套件（在CI中分片，請參閱[`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ）、 Vitest、覆蓋層和棘輪（請參閱上面的“覆蓋率註釋”）以及生產構建是CI的責任—在本地運行它們不會添加PR檢查不會給您的任何信號，並且在較小的機器上它可以使主機（#8084）：
 
-- 執行涵蓋你變更的測試檔案：`node --import tsx/esm --test tests/unit/<file>.test.ts`
-- 執行 `npm run lint`
-- 每當正式程式碼變更時，請在同一個 PR 中包含或更新自動化測試
-- 當正式程式碼變更時，請在 PR 描述中包含變更或新增的測試檔案
-- 當 CI 中已設定專案密鑰時，請檢查 PR 上的 SonarQube 結果
+- 運行涵蓋您的更改的測試文件： `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- 運行`npm run lint`
+- 每當生產程式碼發生變化時，在同一個PR中包含或更新自動化測試
+- 在`node:test`檔案中，將每個頂級`await` （例如`await import(...)`）放在第一個`test()` / `describe()`之前：在`--test-force-exit`下，在它之後註冊的測試永遠不會靜默運行（#18045；由`npm run check:test-tla-order`強制執行）
+- 當生產程式碼變更時，在PR描述中包含更改或新增的測試文件
+- 當在CI中配置項目機密時，在PR上檢查SonarQube結果
 
-目前測試狀態：**122 個單元測試檔案**，涵蓋：
+目前測試狀態：** 122個單元測試文件**覆蓋：
 
-- Provider 轉譯器與格式轉換
-- 速率限制、斷路器與韌性
+- 提供者翻譯器和格式轉換
+- 速率限制、斷路器和彈性
 - 語意快取、冪等性、進度追蹤
-- 資料庫操作與結構描述（21 個 DB 模組）
-- OAuth 流程與驗證
-- API 端點驗證（Zod v4）
-- MCP 伺服器工具與範圍強制執行
-- Memory 與 Skills 系統
+- 資料庫操作與架構（21個DB模組）
+- OAuth流程與身份驗證
+- API端點驗證（Zod v4）
+- MCP伺服器工具和範圍實施
+- 記憶和技能係統
 
 ---
 
@@ -290,69 +283,69 @@ npm run test:combo:live:vps:failover     # 新增真實的跨 provider 容錯移
 ## 專案結構
 
 ```
-src/                        # TypeScript（.ts / .tsx）
+src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # 儀表板頁面（23 個區段）
-│   ├── api/                # API 路由（51 個目錄）
-│   └── login/              # 驗證頁面（.tsx）
-├── domain/                 # 政策引擎（policyEngine、comboResolver、costRules 等）
-├── lib/                    # 核心業務邏輯（.ts）
-│   ├── a2a/                # Agent-to-Agent v0.3 協定伺服器
-│   ├── acp/                # Agent Communication Protocol 註冊表
-│   ├── compliance/         # 合規政策引擎
-│   ├── db/                 # SQLite 領域模組 + 130 個遷移
-│   ├── memory/             # 持久性對話記憶
-│   ├── oauth/              # OAuth 提供者、服務與工具
-│   ├── skills/             # 可擴展技能框架
-│   ├── usage/              # 使用量追蹤與成本計算
-│   └── localDb.ts          # 僅為重新匯出層 — 絕不在此加入邏輯
-├── middleware/              # 請求中介軟體（promptInjectionGuard）
-├── mitm/                   # MITM 代理（憑證、DNS、目標路由）
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React 元件（.tsx）
-│   ├── constants/          # 提供者定義（329）、MCP 範圍、19 種路由策略
-│   ├── utils/              # 斷路器、清理器、驗證輔助工具
-│   └── validation/         # Zod v4 schema
-└── sse/                    # SSE 代理管線
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse 工作區
-├── executors/              # 89 個執行器實作模組
-├── handlers/               # 11 個請求處理器（chat、responses、embeddings、images 等）
-├── mcp-server/             # MCP 伺服器（110 個獨特工具、3 種傳輸、33 個範圍）
-├── services/               # 178 個頂層服務（combo、autoCombo、rateLimitManager 等）
-├── translator/             # 格式轉換器（OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama）
-├── transformer/            # Responses API 轉換器
-└── utils/                  # 22 個工具模組（stream、TLS、proxy、logging）
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron 桌面應用程式（跨平台）
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js 測試執行器（1,574 個測試檔案）
-├── integration/            # 整合測試
-├── e2e/                    # Playwright 測試
-├── security/               # 安全性測試
-├── translator/             # 轉換器專用測試
-└── load/                   # 負載測試
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # 架構決策記錄
-├── architecture/            # 系統架構與韌性
-├── comparison/              # OmniRoute 與替代方案
-├── compression/             # 壓縮指南與規則
-├── dev/                     # 開發指南
-├── diagrams/                # 架構圖表
-├── frameworks/              # MCP、A2A、OpenCode、Memory、Skills
-├── guides/                  # 使用者指南、Docker、設定、疑難排解
-├── i18n/                    # 國際化 README 翻譯
-├── marketing/               # 行銷素材
-├── ops/                     # 部署、代理、覆蓋率、發布
-├── providers/               # 提供者專屬文件
-├── reference/               # API 參考、環境變數、CLI 工具、免費方案
-├── releases/                # 版本說明
-├── routing/                 # 自動組合引擎、推理重播
-├── screenshots/             # 儀表板螢幕截圖
-├── security/                # 護欄、合規、隱匿、權杖
-└── specs/                   # 設計規格
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -393,6 +386,32 @@ docs/
 
 ---
 
+## 10 分鐘內修復免費方案
+
+1. 開啟提供者的官方頁面。複製顯示更改的句子或JSON欄位。
+2. 尋找`open-sse/config/freeModelCatalog.data.ts`中的行。根據需要更新`monthlyTokens`、 `freeType`或IDs 。使用URL、日期和報價更新`// evidence:`註釋。將`FREE_CATALOG_CURATED_AT`設定為您檢查來源的日期。
+3. 對於仍授予免費存取權限的行，請使用更新的提供者和模型IDs以及官方來源URL運行幫助程式。
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   將JSON加入`config/quality/free-catalog-evidence.json`中的`evidence`數組，取代該行的任何條目。如果需要，請在每個`TODO`中填寫原始碼摘錄、摘要、限制以及您的姓名或GitHub句柄。從`debt`中刪除該行的舊金鑰（如果存在）。刪除已刪除、重新命名或標記為`discontinued`模型IDs的過時記錄。
+
+4. 在同一個PR中，更新`scripts/quality/catalog-drift/manifest.json`中提供者的探針。更新預期短語或JSON斷言、 `excerpt.sha256_16`和`backs`如果適用）。如果提供者沒有探測器，請新增探測器。使用公共GET存取提供者自己的網域上的頁面或API 。如果今天的來源與目錄相矛盾並且修復必須等待，請不要更改`backs`來隱藏它。在問題和PR描述中這麼說。如果在問題結束後偵測器仍然偵測到相同的更改，則偵測器會評論偵測器仍然看到舊的基線。
+5. 運行兩項檢查。
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. 打開PR並將`Closes #<issue>`添加到其描述中。
+
+[報告免費計劃的變更](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml)。啟用問題寫入後，每日偵測器會開啟任何人都可以擷取的`catalog-drift`問題。
+
+---
+
 ## Pull Request 檢查清單
 
 - [ ] 測試通過（`npm test`）
@@ -404,7 +423,7 @@ docs/
 - [ ] 錯誤回應透過 `buildErrorBody()` / `sanitizeErrorMessage()` 處理——回應主體中不得包含原始堆疊追蹤（請參閱 [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md)）
 - [ ] Shell 命令（`exec` / `spawn`）透過 `env` 傳遞執行階段值，而非使用字串插值
 - [ ] 所有輸入均使用 Zod schema 進行驗證
-- [ ] 若有面向使用者的變更，已在 `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 下新增變更日誌**片段**（請參閱 [`changelog.d/README.md`](./changelog.d/README.md)）——請**勿**直接編輯 `CHANGELOG.md`；片段會在發布時彙整，且各 PR 之間永遠不會發生衝突
+- [ ] 若有面向使用者的變更，已在 `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 下新增變更日誌**片段**（請參閱 [`changelog.d/README.md`](../../../changelog.d/README.md)）——請**勿**直接編輯 `CHANGELOG.md`；片段會在發布時彙整，且各 PR 之間永遠不會發生衝突
 - [ ] 已更新文件（如適用）
 - [ ] 未新增任何 CodeQL / Secret-Scanning 警示，或每個警示均已附上引用相關 `docs/security/` 文件的技術理由並予以駁回
 - [ ] 會產生子行程的路由（`/api/mcp/`、`/api/cli-tools/runtime/`）已在 `src/server/authz/routeGuard.ts` 中分類為 `isLocalOnlyPath()`——請參閱[硬性規則 #15](docs/security/ROUTE_GUARD_TIERS.md)
@@ -422,10 +441,10 @@ docs/
 
 ---
 
-## 取得協助
+## 尋求協助
 
-- **架構**：請參閱 [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API 參考**：請參閱 [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **安全性文件**：[`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md)、[`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md)、[`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md)、[`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **維運文件**：[`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **問題**：[github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **建築學**：參見[`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API參考**：參見[`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **安全文件**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **營運文件**： [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **問題**： [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

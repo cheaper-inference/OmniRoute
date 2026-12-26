@@ -4,13 +4,13 @@
 
 ---
 
-> **Kort fortalt**: Installer → Koble til en gratis leverandør → Pek IDE-en din mot OmniRoute. Ferdig.
+> **Kort fortalt**: Installer → Koble til en kvalifisert leverandør → Pek IDE-en din mot OmniRoute. Ferdig.
 
 ---
 
 ## Trinn 1: Installer OmniRoute
 
-Velg metoden du foretrekker:
+Velg din foretrukne metode:
 
 ### Alternativ A: npm (anbefalt)
 
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Alternativ B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` er den høyeste **publiserte**, stabile SemVer-versjonen. Den følger **ikke** git `main`. Fest versjonen til `diegosouzapw/omniroute:X.Y.Z` for GitOps. Se [Avbildningstagger / utgivelseskanaler](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` er den høyeste** publisert** stabil SemVer. Det gjør det** ikke** spor git `main`. Pin `cheaperinference/omniroute:X.Y.Z` for GitOps. Se [bildeetiketter/utgivelseskanaler](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Alternativ C: Fra kildekoden
+### Alternativ C: Fra kilde
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute starter på `http://localhost:20128`. Kontrollpanelet åpnes automatis
 
 ---
 
-## Trinn 3: Koble til en gratis leverandør
+## Trinn 3: Koble til en kvalifisert leverandør
 
-Du kan bruke OmniRoute **uten å betale noe** ved å koble til en gratis leverandør.
+Velg en leverandør med vilkår og kvote som passer dine behov. I **Dashboard → Providers** kobler du til din egen konto eller API-nøkkel, og tester deretter tilkoblingen. Gratis tilgang og tilgjengelighet uten nøkkel er ikke garantert.
 
-### Alternativ A: Kiro (gratis Claude — krever ikke betalingskort)
-
-1. Åpne kontrollpanelet på `http://localhost:20128`
-2. Gå til **Leverandører** → **Legg til leverandør**
-3. Velg **Kiro AI**
-4. Klikk på **Koble til** (ingen API-nøkkel kreves!)
-5. Ferdig! Du har nå gratis tilgang til Claude-modeller.
-
-### Alternativ B: OpenCode Free (ingen autentisering)
-
-1. Åpne kontrollpanelet på `http://localhost:20128`
-2. Gå til **Leverandører** → **Legg til leverandør**
-3. Velg **OpenCode Free**
-4. Klikk på **Koble til** (ingen API-nøkkel kreves!)
-5. Ferdig! Du har nå gratis tilgang til flere modeller.
-
-### Alternativ C: Pollinations (ingen nøkkel kreves)
-
-1. Åpne kontrollpanelet på `http://localhost:20128`
-2. Gå til **Leverandører** → **Legg til leverandør**
-3. Velg **Pollinations**
-4. Klikk på **Koble til** (ingen API-nøkkel kreves!)
-5. Ferdig! Du har nå gratis tilgang til GPT-5, Claude, Gemini og flere.
+`auto` utelukker som standard leverandører merket med `tos: avoid`, inkludert Kiro. Tilkobling av en konto endrer ikke denne policyen. Det aktive valget i **Dashboard → Combos** gjelder for alle automatiske kombinasjoner. Les [veiledningen om gratisnivåer](./FREE-TIERS-GUIDE.md) før du velger en leverandør.
 
 ---
 
@@ -89,22 +67,22 @@ Du skal se en liste over de tilkoblede modellene dine.
 
 ---
 
-## Trinn 5: Pek IDE-en eller CLI-verktøyet ditt mot OmniRoute
+## Trinn 5: Pek din IDE eller CLI til OmniRoute
 
-Angi følgende i IDE-en eller CLI-verktøyet ditt:
+I IDE eller CLI verktøyet, sett:
 
 ```
-Grunn-URL:  http://localhost:20128/v1
-API-nøkkel: [kopier fra Kontrollpanel → Endepunkter]
-Modell:     auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Det var alt! IDE-en din bruker nå OmniRoute med automatisk valg av leverandør.
+Det er det! Din IDE bruker nå OmniRoute med automatisk leverandørvalg.
 
-### IDE-eksempel: VSCode/Continue.dev
+### IDE Eksempel: VSCode/Continue.dev
 
 1. Installer utvidelsen [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) i VSCode.
-2. Oppdater `~/.continue/config.yaml` ved å legge til følgende linjer:
+2. Oppdater `~/.continue/config.yaml` for å legge til følgende linjer:
 
 ```
   - name: OmniRoute - Auto
@@ -114,47 +92,46 @@ Det var alt! IDE-en din bruker nå OmniRoute med automatisk valg av leverandør.
     apiKey: <YOUR_KEY>
 ```
 
-3. Velg `OmniRoute - Auto` i chattepanelet for Continue.dev for å sende forespørsler til OmniRoute.
-4. (Valgfritt) Oppgave til leseren – få IDE-en din til å oppdatere `config.yaml` med alle de andre forhåndsbygde konfigurasjonene 😊
+3. I Continue.dev chat-ruten velger du `OmniRoute - Auto` og du vil sende forespørsler til OmniRoute.
+4. (Valgfritt) Øvelse for leseren - få IDE til å oppdatere `config.yaml` med alle de andre forhåndsbygde konfigurasjonene 😊
 
-### CLI-eksempel: Codex CLI
+### CLI Eksempel: Codex CLI
 
-1. Angi miljøvariabelen permanent i operativsystemet ditt.
-   For macOS/Linux (legg den til i `~/.bashrc` eller `~/.zshrc`):
+1. Still inn miljøvariabelen vedvarende i operativsystemet ditt. For macOS/Linux (legg til i `~/.bashrc` eller `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-For Windows (Ledetekst):
+For Windows (kommandoprompt):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. La oss nå starte Codex, men konfigurert for OmniRoute. Kjør:
+2. La oss nå starte Codex, men konfigurert for OmniRoute. Løp:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Du kan gjøre dette manuelt via `codex` og kommandolinjeparametere for å angi endepunktet og API-nøkkelen, men med kommandoen ovenfor tar OmniRoute seg av alt for deg.
+Du kan gjøre dette manuelt via `codex` og kommandolinjeparametere for å spesifisere endepunkt og api-nøkkel, men med kommandoen ovenfor tar OmniRoute seg av alt for deg.
 
-Den samme oppstarten med én kommando fungerer for andre CLI-verktøy via den generiske startfunksjonen — `omniroute run <target>` støtter `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` og `gemini` (se [CLI-integrasjoner](../guides/CLI-INTEGRATIONS.md)).
+Den samme enkommando-lanseringen fungerer for andre CLIs via den generiske lanseringen — `omniroute run <target>` støtter `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` og `gemini` (se [CLI integrasjoner](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI-verktøyet skal nå sende forespørsler til OmniRoute.
+3. CLI skal sende forespørsler til OmniRoute nå.
 
-### Bekreft at verktøyet ditt ruter til OmniRoute
+### Bekreft at verktøyet ditt dirigerer til OmniRoute
 
-Du kan se detaljene for forespørselen ved å klikke på [Overvåking/Logger](http://localhost:20128/dashboard/logs) i venstre sidepanel. Ved å klikke deg videre kan du se flere detaljer. Du kan også se hvilken informasjon som sendes fra favorittverktøyet ditt. Dette er nyttig både for læring og feilsøking.
+Du kan se detaljene for forespørselen ved å klikke [Monitoring/Logs](http://localhost:20128/dashboard/logs) fra venstre sidefelt. Ved å klikke deg gjennom får du flere detaljer. Som en sidenotat kan du se hvilken informasjon som sendes opp fra favorittselen din. Dette er nyttig fra et pedagogisk og feilsøkingsperspektiv.
 
 ---
 
 ## Hva nå?
 
-- **[Veiledning for Auto-Combo](./AUTO-COMBO-GUIDE.md)** — La OmniRoute velge den beste KI-en for deg
+- **[Veiledning for automatisk kombinasjon](./AUTO-COMBO-GUIDE.md)** — La OmniRoute velge den beste KI-en for deg
 - **[Leverandørveiledning](./PROVIDERS-GUIDE.md)** — Koble til flere leverandører (gratis og betalte)
-- **[Veiledning for gratisnivåer](./FREE-TIERS-GUIDE.md)** — Få gratis KI uten betalingskort
+- **[Veiledning for gratisnivåer](./FREE-TIERS-GUIDE.md)** — Se gjennom leverandørvilkår og grenser for gratisnivåer
 - **[Feilsøking](../guides/TROUBLESHOOTING.md)** — Løs vanlige problemer
 
 ---
@@ -163,19 +140,19 @@ Du kan se detaljene for forespørselen ved å klikke på [Overvåking/Logger](ht
 
 ### «Trenger jeg en API-nøkkel?»
 
-**Nei!** Du kan bruke gratisleverandører (Kiro, OpenCode Free, Pollinations) uten noen API-nøkkel. Bare koble dem til i kontrollpanelet.
+OmniRoute API-nøkkelen autentiserer verktøyene dine. Tilgangsinformasjonen for oppstrømsleverandører avhenger av leverandøren: Noen krever en API-nøkkel eller kontopålogging. Gratis tilgang er ikke garantert.
 
 ### «Hva er `auto`?»
 
-`auto` ber OmniRoute om automatisk å velge den beste leverandøren for hver forespørsel. Den tar hensyn til hastighet, kostnad, kvalitet og tilgjengelighet. Se [veiledningen for Auto-Combo](./AUTO-COMBO-GUIDE.md) for mer informasjon.
+`auto` ber OmniRoute om automatisk å velge den beste leverandøren for hver forespørsel. Det tas hensyn til hastighet, kostnad, kvalitet og tilgjengelighet. Se [veiledningen for Auto-Combo](./AUTO-COMBO-GUIDE.md) for mer informasjon.
 
 ### «Hvor mye koster det?»
 
-Selve OmniRoute er **gratis og har åpen kildekode**. Du betaler bare for leverandørene du bruker. Mange leverandører har gratisnivåer — se [veiledningen for gratisnivåer](./FREE-TIERS-GUIDE.md).
+OmniRoute er i seg selv **gratis og basert på åpen kildekode**. Du betaler bare for leverandørene du bruker. Mange leverandører har gratisnivåer – se [veiledningen for gratisnivåer](./FREE-TIERS-GUIDE.md).
 
 ### «Kan jeg bruke det med Claude Code / Cursor / Copilot?»
 
-**Ja!** OmniRoute fungerer med alle verktøy som støtter OpenAI-formatet. Bare angi grunn-URL-en som `http://localhost:20128/v1`. Se [veiledningen for CLI-verktøy](../reference/CLI-TOOLS.md) for spesifikke konfigurasjonsinstruksjoner.
+**Ja!** OmniRoute fungerer med alle verktøy som støtter OpenAI-formatet. Bare sett basis-URL-en til `http://localhost:20128/v1`. Se [veiledningen for CLI-verktøy](../reference/CLI-TOOLS.md) for spesifikke oppsettsinstruksjoner.
 
 ### «Hva skjer hvis en leverandør blir utilgjengelig?»
 
@@ -185,6 +162,6 @@ OmniRoute hopper automatisk over leverandører som feiler, og prøver den neste.
 
 ## Trenger du hjelp?
 
-- **[Feilsøking](../guides/TROUBLESHOOTING.md)** — Vanlige problemer og løsninger
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Brukerstøtte fra fellesskapet
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Rapporter feil
+- **[Feilsøking](../guides/TROUBLESHOOTING.md)** — Vanlige problemer og rettinger
+- **[Discord](https://discord.gg/U47eFqAXCn)** — fellesskapsstøtte
+- **[GitHub problemer](https://github.com/cheaper-inference/OmniRoute/issues)** — Rapporter feil

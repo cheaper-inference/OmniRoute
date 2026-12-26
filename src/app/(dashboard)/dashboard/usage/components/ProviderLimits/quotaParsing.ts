@@ -148,7 +148,9 @@ function normalizeQuotaEntry(name: string, quota: any = {}, extras: any = {}) {
 }
 
 function parseGeneric(data: any) {
-  const quotas = quotaEntries(data).map(([name, quota]) => normalizeQuotaEntry(name, quota));
+  const quotas = quotaEntries(data).map(([name, quota]) =>
+    normalizeQuotaEntry(name, quota, typeof quota?.unit === "string" ? { unit: quota.unit } : {})
+  );
   const bankedResetCredits = Number(data?.bankedResetCredits);
   if (Number.isFinite(bankedResetCredits) && bankedResetCredits >= 0) {
     quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
@@ -157,9 +159,18 @@ function parseGeneric(data: any) {
 }
 
 function parseGithub(data: any) {
+  // The AI Credits row is an unbounded counter when no local limit is set —
+  // keep it even though it looks "unlimited & empty", and carry the figure.
   return quotaEntries(data)
-    .filter(([, quota]) => !isUnlimitedEmpty(quota))
-    .map(([name, quota]) => normalizeQuotaEntry(name, quota));
+    .filter(([, quota]) => quota?.creditsUsed !== undefined || !isUnlimitedEmpty(quota))
+    .map(([name, quota]) =>
+      quota?.creditsUsed !== undefined
+        ? normalizeQuotaEntry(name, quota, {
+            creditsUsed: Number(quota.creditsUsed) || 0,
+            unlimited: quota.unlimited === true,
+          })
+        : normalizeQuotaEntry(name, quota)
+    );
 }
 
 function parseGlmFamily(data: any) {
@@ -221,7 +232,7 @@ function parseAntigravity(data: any) {
     .filter(Boolean);
 }
 
-function buildBankedResetCreditsQuota(count: number) {
+function buildBankedResetCreditsQuota(count?: number) {
   return {
     name: "banked_reset_credits",
     used: 0,
@@ -232,6 +243,7 @@ function buildBankedResetCreditsQuota(count: number) {
     isResetCredits: true,
     remainingPercentage: 100,
     creditCount: count,
+    ...(count === undefined ? { resetCreditRedemptionPending: true } : {}),
   };
 }
 
@@ -243,9 +255,13 @@ function parseCodex(data: any) {
     })
   );
 
-  const bankedResetCredits = Number(data?.bankedResetCredits);
-  if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
-    quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
+  if (data?.resetCreditRedemptionPending === true) {
+    quotas.push(buildBankedResetCreditsQuota());
+  } else {
+    const bankedResetCredits = Number(data?.bankedResetCredits);
+    if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
+      quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
+    }
   }
 
   return quotas;
@@ -263,6 +279,9 @@ function buildClaudeExtraUsageQuota(extraUsage: any) {
   const scale = claudeExtraUsageScale(extraUsage);
   const monthlyLimit = Number(extraUsage?.monthly_limit ?? 0) / scale;
   const usedCredits = Number(extraUsage?.used_credits ?? 0) / scale;
+  const monthlySpendReported = [extraUsage?.monthly_limit, extraUsage?.used_credits].every(
+    (value) => typeof value === "number" && Number.isFinite(value) && value >= 0
+  );
   const utilization = Number(extraUsage?.utilization ?? 0);
   const remainingPercentage = Number.isFinite(utilization)
     ? Math.max(0, 100 - utilization)
@@ -273,6 +292,7 @@ function buildClaudeExtraUsageQuota(extraUsage: any) {
     used: Number.isFinite(usedCredits) ? usedCredits : 0,
     total: Number.isFinite(monthlyLimit) ? monthlyLimit : 0,
     currency: extraUsage?.currency,
+    monthlySpendReported,
   });
 }
 
@@ -288,14 +308,27 @@ function parseClaude(data: any) {
     quotas: Record<string, { fractionReported?: boolean } | null> | null | undefined
   ) =>
     Object.fromEntries(
-      Object.entries(quotas ?? {}).filter(([, quota]) => quota?.fractionReported !== false)
+      Object.entries(quotas ?? {}).filter(
+        ([, quota]) => quota != null && quota.fractionReported !== false
+      )
     );
   const quotas = quotaEntries({
     quotas: { ...visibleQuotas(data.quotas), ...visibleQuotas(data.modelQuotas) },
-  }).map(([name, quota]) => normalizeQuotaEntry(name, quota, { isPercentageOnly: true }));
+  }).map(([name, quota]) =>
+    normalizeQuotaEntry(name, quota, {
+      isPercentageOnly: true,
+      // usage/claudeQuota.ts puts weekly_scoped into modelQuotas, not account quotas.
+      modelScoped: Object.hasOwn(data.modelQuotas ?? {}, name),
+    })
+  );
 
   if (data?.extraUsage?.is_enabled) {
     quotas.push(buildClaudeExtraUsageQuota(data.extraUsage));
+  }
+
+  const bankedResetCredits = Number(data?.bankedResetCredits);
+  if (Number.isFinite(bankedResetCredits) && bankedResetCredits > 0) {
+    quotas.push(buildBankedResetCreditsQuota(bankedResetCredits));
   }
 
   return quotas;
@@ -336,6 +369,24 @@ function parseAgentrouter(data: any) {
   return quotaEntries(data).map(([quotaKey, quota]) => parseAgentrouterQuota(quotaKey, quota));
 }
 
+// Ollama Cloud `/api/balance` (open-sse/services/ollamaCloudBalance.ts) reports purchased
+// credits as a `credits` USD balance next to the monthly/session/weekly percent windows. Route
+// that row through buildCreditsQuota() so it renders as "$X.XX", not as a percentage bar.
+function normalizeOllamaWindow(name: string, quota: any) {
+  if (quota?.ollamaApiBalance !== true) return normalizeQuotaEntry(name, quota);
+  // A fresh API balance is authoritative even when the reported period end is in the past.
+  return normalizeQuotaEntry(name, { ...quota, resetAt: null }, { resetAt: quota.resetAt });
+}
+
+function parseOllamaCloud(data: any) {
+  return quotaEntries(data).map(([quotaKey, quota]) => {
+    if (quotaKey !== "credits") return normalizeOllamaWindow(quotaKey, quota);
+    const remaining = Math.max(0, Number(quota?.remaining ?? 0) || 0);
+    const currency = quota?.currency || "USD";
+    return buildCreditsQuota("credits", remaining, remaining > 0 ? 100 : 0, { currency });
+  });
+}
+
 // OpenRouter is credit-based, not subscription-based: the `credits` quota entry
 // (open-sse/services/usage/openrouter.ts) carries the account balance in
 // `remaining` + `currency: "USD"` with `unlimited: true` / total 0. The generic
@@ -368,6 +419,28 @@ function parseOpenrouterQuota(quotaKey: string, quota: any) {
 }
 function parseOpenrouter(data: any) {
   return quotaEntries(data).map(([quotaKey, quota]) => parseOpenrouterQuota(quotaKey, quota));
+}
+
+// A zero Vercel balance carries an explicit unfunded/auth message. Drop the
+// quota rows so the card shows that sentence instead of a generic 0% bar.
+// The raw quotas stay on the usage object for routing.
+function parseVercelCreditRow(quotaKey: string, quota: any) {
+  const remaining = Math.max(0, Number(quota?.remaining ?? 0));
+  const remainingPercentage =
+    safePercentage(quota?.remainingPercentage) ?? (remaining > 0 ? 100 : 0);
+  return buildCreditsQuota(quotaKey, remaining, remainingPercentage, {
+    currency: quota?.currency || "USD",
+    ...(quota?.displayName ? { displayName: String(quota.displayName) } : {}),
+    ...(quota?.resetAt ? { resetAt: quota.resetAt } : {}),
+  });
+}
+
+function parseVercelAiGateway(data: any) {
+  const entries = quotaEntries(data);
+  const message = typeof data?.message === "string" ? data.message : "";
+  const hasCredit = entries.some(([, quota]) => Number(quota?.remaining) > 0);
+  if (message && !hasCredit) return [];
+  return entries.map(([quotaKey, quota]) => parseVercelCreditRow(quotaKey, quota));
 }
 
 /**
@@ -505,12 +578,15 @@ function parseProviderQuotas(providerId: string, data: any) {
   if (providerId === "github") return parseGithub(data);
   if (GLM_FAMILY_PROVIDERS.includes(providerId)) return parseGlmFamily(data);
   if (providerId === "antigravity" || providerId === "agy") return parseAntigravity(data);
-  if (providerId === "codex") return parseCodex(data);
+  if (["codex", "codex-app-server"].includes(providerId)) return parseCodex(data);
   if (providerId === "claude") return parseClaude(data);
   if (providerId === "deepseek") return parseDeepseek(data);
   if (providerId === "kilocode") return parseKilocode(data);
-  if (providerId === "agentrouter") return parseAgentrouter(data);
+  // TokenRouter shares the `quotas.balance` USD credits-row shape (usage/tokenrouter.ts).
+  if (providerId === "agentrouter" || providerId === "tokenrouter") return parseAgentrouter(data);
+  if (providerId === "ollama-cloud") return parseOllamaCloud(data);
   if (providerId === "openrouter") return parseOpenrouter(data);
+  if (providerId === "vercel-ai-gateway") return parseVercelAiGateway(data);
   return parseGeneric(data);
 }
 

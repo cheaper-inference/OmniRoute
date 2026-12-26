@@ -32,127 +32,130 @@ Oníbàárà náà (`src/lib/obsidian/api.ts`) fi àwọ̀n yí Local REST API k
 
 ## Ìṣètò
 
-Kò sí **environment variable** fún token Obsidian tàbí base URL — a fi àwọn méjèèjì pamọ́
-sínú tábìlì SQLite `key_value` (namespace `obsidian`) nípasẹ̀
-`src/lib/db/obsidian.ts`. Token náà jẹ́ **ìfipamọ́ tó ní ìfẹnukò** (AES-256-GCM, pẹ̀lú
-plaintext fallback fún ìbámu sẹ́yìn). Ṣètò rẹ̀ láti taabu **Àwọn Orísun Àyíká-ọ̀rọ̀**
-lórí dashboard Endpoint (`ObsidianSourceCard`), tàbí nípasẹ̀ API REST ètò.
+Kò sí **oníyí àyíká kankan** fún àmì ìdánimọ̀ Obsidian tàbí URL ìpìlẹ̀ — àwọn méjèèjì ni a
+fi pamọ́ sínú tábìlì SQLite `key_value` (ààyè-orúkọ `obsidian`) nípasẹ̀
+`src/lib/db/obsidian.ts`. A **parọ́ mọ́ àmì ìdánimọ̀ náà níbi ìpamọ́** (AES-256-GCM, pẹ̀lú
+àsopọ̀ àfẹ́yìntì ìbámu fún ọ̀rọ̀ gbangba). Ṣètò rẹ̀ láti taabu **Context Sources** ti
+pátákó ìdarí Endpoint (`ObsidianSourceCard`), tàbí nípasẹ̀ API REST ti àwọn ààtò.
 
 > [!IMPORTANT]
-> Plugin **Obsidian Local REST API** gbọ́dọ̀ ti fi sílẹ̀, ó sì gbọ́dọ̀ máa ṣiṣẹ́. Interface REST
-> rẹ̀ ń tẹ́tí lórí **HTTP `127.0.0.1:27123`** (base URL àkọ́kọ́). Port `27124`
-> jẹ́ endpoint MCP/HTTPS _ọ̀tọ̀_, route ètò sì kọ̀ ọ́ ní kedere.
+> A gbọ́dọ̀ fi àfikún **Obsidian Local REST API** sí ẹ̀rọ, kí ó sì máa ṣiṣẹ́. Ojú-ọ̀nà REST
+> rẹ̀ ń fetí sí **HTTP `127.0.0.1:27123`** (URL ìpìlẹ̀ àiyipada). Port `27124`
+> jẹ́ ojú-ọ̀nà MCP/HTTPS _ọ̀tọ̀_, ipa-ọ̀nà àwọn ààtò sì kọ̀ ọ́ ní tààràtà.
 > Bí o bá ń sopọ̀ láti ẹ̀rọ mìíràn, lo `http://<tailscale-ip>:27123`.
 
-### Àwọn kọ́kọ́rọ́ ìṣètò (SQLite `key_value`, namespace `obsidian`)
+### Àwọn kọ́kọ́rọ́ ìṣètò (SQLite `key_value`, ààyè-orúkọ `obsidian`)
 
-| Kọ́kọ́rọ́            | Ète                                            | Ní ìfẹnukò |
-| ----------------- | ---------------------------------------------- | ---------- |
-| `api_key`         | Token bearer Local REST API                    | bẹ́ẹ̀ ni     |
-| `base_url`        | Base URL REST (àkọ́kọ́ `http://127.0.0.1:27123`) | bẹ́ẹ̀ kọ́     |
-| `vault_path`      | Path pípé sí directory vault (fún ìṣiṣẹ́pọ̀)     | bẹ́ẹ̀ kọ́     |
-| `webdav_username` | Orúkọ aṣàmúlò WebDAV tí a ṣẹ̀dá (ìṣiṣẹ́pọ̀ vault) | bẹ́ẹ̀ kọ́     |
-| `webdav_password` | Ọ̀rọ̀ aṣínà WebDAV tí a ṣẹ̀dá (ìṣiṣẹ́pọ̀ vault)     | bẹ́ẹ̀ ni     |
-| `webdav_enabled`  | Bóyá ìṣiṣẹ́pọ̀ vault WebDAV ti ṣiṣẹ́              | bẹ́ẹ̀ kọ́     |
+| Kọ́kọ́rọ́            | Ìdí                                                | Ti parọ́ mọ́ |
+| ----------------- | -------------------------------------------------- | ---------- |
+| `api_key`         | Àmì ìdánimọ̀ bearer ti Local REST API               | bẹ́ẹ̀ ni     |
+| `base_url`        | URL ìpìlẹ̀ REST (àiyipada `http://127.0.0.1:27123`) | bẹ́ẹ̀ kọ́     |
+| `vault_path`      | Ojú-ọ̀nà alákòóso sí àpò-ọ̀rọ̀ vault (fún ìmúdọ́gba)   | bẹ́ẹ̀ kọ́     |
+| `webdav_username` | Orúkọ aṣàmúlò WebDAV tí a ṣẹ̀dá (ìmúdọ́gba vault)    | bẹ́ẹ̀ kọ́     |
+| `webdav_password` | Ọ̀rọ̀ aṣínà WebDAV tí a ṣẹ̀dá (ìmúdọ́gba vault)        | bẹ́ẹ̀ ni     |
+| `webdav_enabled`  | Bóyá ìmúdọ́gba vault WebDAV ti ṣiṣẹ́                 | bẹ́ẹ̀ kọ́     |
 
 ### Ṣètò nípasẹ̀ REST
 
 ```bash
-# Fi token Local REST API pamọ́ + jẹ́rìí rẹ̀ (POST ń jẹ́rìí nípasẹ̀ àyẹ̀wò ipò)
+# Fi àmì ìdánimọ̀ Local REST API pamọ́ + ṣàyẹ̀wò rẹ̀ (POST ń fìdí rẹ̀ múlẹ̀ nípasẹ̀ àyẹ̀wò ipò)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# Ṣàyẹ̀wò ipò àsopọ̀ (ó dá connected, hasToken, baseUrl, vaultPath padà)
+# Ṣàyẹ̀wò ipò àsopọ̀ (ó ń dá connected, hasToken, baseUrl, vaultPath padà)
 curl http://localhost:20128/api/settings/obsidian
 
-# Gé àsopọ̀ (ó pa token tí a fi pamọ́ rẹ́)
+# Já àsopọ̀ (ó ń pa àmì ìdánimọ̀ tí a fi pamọ́ rẹ́)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Gbogbo àwọn method nílò ìfàṣẹsí dashboard. `POST` kọ URL èyíkéyìí lórí port `27124`
-ó sì jẹ́rìí token náà nípa pípè endpoint ipò Local REST API kí ó tó fi í pamọ́.
+Gbogbo àwọn ọ̀nà nílò ìfàṣẹsí pátákó ìdarí. `POST` kọ gbogbo URL lórí port `27124`
+ó sì ń fìdí àmì ìdánimọ̀ múlẹ̀ nípa pípe ojú-ọ̀nà ipò Local REST API kí ó tó fi í pamọ́.
 
-### Ìṣiṣẹ́pọ̀ vault WebDAV
+### Ìmúdọ́gba vault WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` ń ṣàkóso ìṣiṣẹ́pọ̀ vault tí WebDAV
-ṣe àtìlẹ́yìn fún, èyí tí kò pọndandan (tí `src/lib/obsidianSync.ts` ń darí). Ṣíṣe é ṣiṣẹ́
-ń tọ́ OmniRoute sí directory vault abẹ́lẹ̀ kan, ó sì ń ṣẹ̀dá orúkọ aṣàmúlò/ọ̀rọ̀ aṣínà
-WebDAV aláìlẹ́sẹẹsẹ kan:
+`src/app/api/settings/obsidian/webdav/route.ts` ń ṣàkóso ìmúdọ́gba vault àṣàyàn kan
+tí WebDAV ń ṣe àtìlẹ́yìn fún (tí `src/lib/obsidianSync.ts` ń darí). Ṣíṣiṣẹ́ rẹ̀ ń tọ́ka
+OmniRoute sí àkójọpọ̀ vault agbègbè, ó sì ń ṣẹ̀dá orúkọ aṣàmúlò/ọ̀rọ̀ aṣínà WebDAV láìròtẹ́lẹ̀:
 
 ```bash
-# Ṣí ìṣiṣẹ́pọ̀ WebDAV ṣiṣẹ́ fún directory vault kan (ó ṣẹ̀dá orúkọ aṣàmúlò/ọ̀rọ̀ aṣínà)
+# Ṣí ìmúdọ́gba WebDAV ṣiṣẹ́ fún àkójọpọ̀ vault kan (ó ń ṣẹ̀dá orúkọ aṣàmúlò/ọ̀rọ̀ aṣínà)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Gba ipò ìṣiṣẹ́pọ̀ WebDAV (a máa dá credentials padà nígbà tí ó bá ṣiṣẹ́ nìkan)
+# Gba ipò ìmúdọ́gba WebDAV (ìwé ẹ̀rí ni a máa dá padà nígbà tí ó bá ṣiṣẹ́ nìkan)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Pa ìṣiṣẹ́pọ̀ WebDAV (ó pa credentials + .stignore tí a ń ṣàkóso rẹ́)
+# Pa ìmúdọ́gba WebDAV (ó ń pa ìwé ẹ̀rí + .stignore tí a ṣàkóso rẹ́)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### Orísun àyíká-ọ̀rọ̀ fún kọ́kọ́rọ́ API kọ̀ọ̀kan (kò pọndandan)
+### Aabo & Transport
 
-A lè fi config Obsidian sí scope **fún kọ́kọ́rọ́ API kọ̀ọ̀kan** nípasẹ̀ tábìlì
+ìfàṣẹsí WebDAV fi ipa mu ipasẹ ipasẹ ikuna fun-IP ati titiipa (awọn igbiyanju 10 ti o kuna laarin ferese iṣẹju-aaya 60 nfa titiipa iṣẹju 5 pẹlu `429 Too Many Requests` ati `Retry-After`). Nitori WebDAV n gbejade awọn iwe-ẹri Ipilẹ Ipilẹ, ipari TLS (tabi ipa ọna oju eefin to ni aabo gẹgẹbi Tailscale tabi Cloudflare Tunnel) ni a gbaniyanju gidigidi nigbati o ba wọle si aaye ipari WebDAV ni ita loopback.
+
+### Orísun àyíká fún kọ́kọ́rọ́ API kọ̀ọ̀kan (àṣàyàn)
+
+A lè fi ààlà sí ìṣètò Obsidian **fún kọ́kọ́rọ́ API kọ̀ọ̀kan** nípasẹ̀ tábìlì
 `api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Nígbà tí ìpè MCP kan
-bá gbé id kọ́kọ́rọ́ API tí a ti fìdí rẹ̀ mú, `getObsidianConfigForApiKey()` máa kọ́kọ́
-yan token/base-URL/vault-path ti kọ́kọ́rọ́ náà fúnra rẹ̀ (`source: "api_key"`), bí kò bá
-sí bẹ́ẹ̀, yóò lo config àgbáyé gẹ́gẹ́ bí fallback (`source: "global"`).
+bá gbé id kọ́kọ́rọ́ API tí a ti fìdí rẹ̀ múlẹ̀, `getObsidianConfigForApiKey()` máa kọ́kọ́
+yan àmì ìdánimọ̀/URL-ìpìlẹ̀/ojú-ọ̀nà-vault tirẹ̀ (`source: "api_key"`), bí bẹ́ẹ̀ kọ́, yóò
+padà lo ìṣètò àgbáyé (`source: "global"`).
 
-## Àwọn irinṣẹ́ MCP (22)
+Àwọn irinṣẹ́ MCP tí kì í ṣe ti ìmúdọ́gba nílò ìdánimọ̀ olùpè tí a ti yanjú kí wọ́n tó ka
+ìṣètò yìí. Olùpè tí kò ní ìdánimọ̀ máa gba `Obsidian API token not configured`, kò sì ní
+sí ìbéèrè vault tí a ó fi ránṣẹ́. Àwọn olùpè HTTP ń yanjú rẹ̀ nípasẹ̀ ìwé ẹ̀rí ìbéèrè wọn;
+àwọn olùpè stdio lè yanjú rẹ̀ nípasẹ̀ `OMNIROUTE_API_KEY` tàbí `ROUTER_API_KEY`. Olùpè
+HTTP tí a kò lè yanjú kò lè jogún ìdánimọ̀ àyíká olupèsè. Àwọn ID afidípò nìkan kò fúnni
+láṣẹ láti wọlé; ìwé ẹ̀rí àyíká tó fẹsẹ̀ múlẹ̀, tí ó yanjú sí `env-key`, ṣì ń ṣiṣẹ́.
+Àwọn kọ́kọ́rọ́ tí a ti fìdí wọn múlẹ̀ tí kò ní ìṣètò Obsidian ti kọ́kọ́rọ́ náà ṣì lè lo
+àfẹ́yìntì àgbáyé. Àwọn irinṣẹ́ `obsidian_sync_*` mẹ́rin náà ṣì ń lo ìhùwàsí àmì ìdánimọ̀
+ìmúdọ́gba ọ̀tọ̀ tiwọn.
 
-A ṣàlàyé wọn nínú `open-sse/mcp-server/tools/obsidianTools.ts`. Token/base-URL ni a máa ń pinnu
-nígbà ìpè kọ̀ọ̀kan (ti kọ́kọ́rọ́ API kọ̀ọ̀kan lákọ̀ọ́kọ́, lẹ́yìn náà ti àgbáyé). Àwọn irinṣẹ́ tó ń lo ẹ̀rọ aṣàmúlò **ìṣiṣẹ́pọ̀**
-OmniRoute (àwọn irinṣẹ́ `obsidian_sync_*` mẹ́rin náà) tún nílò token ìfàṣẹsí ìṣiṣẹ́pọ̀ tí a ṣètò
-nínú àwọn ààtò OmniRoute.
+## irinṣẹ MCP (22)
 
-### Àwọn irinṣẹ́ kíkà (`read:obsidian`)
+Ti tumọ si ni `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL naa jẹ ipinnu fun ipe kan (fun-API-bọtini akọkọ, lẹhinna agbaye). Awọn irinṣẹ ti o lu OmniRoute** amuṣiṣẹpọ olupin** (awọn irinṣẹ `obsidian_sync_*` mẹrin) ni afikun nilo ami amuṣiṣẹpọ auth ti a tunto ni awọn eto OmniRoute.
 
-| Irinṣẹ́                       | Àpèjúwe                                                                                                      |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `obsidian_check_status`      | Ṣàyẹ̀wò bóyá Local REST API ṣeé dé àti pé a ti fi ìdánimọ̀ múlẹ̀.                                               |
-| `obsidian_search_simple`     | Ṣàwárí ọ̀rọ̀ kíkún nínú àkóónú àkọsílẹ̀; ó ń dá àwọn àjákù ọ̀rọ̀ padà pẹ̀lú àwọn ipa fáìlì.                        |
-| `obsidian_search_structured` | Ṣàwárí nípa lílo gbólóhùn JSON Logic (àwọn àsẹ and/or/regex/path).                                           |
-| `obsidian_read_note`         | Ka àkọsílẹ̀ nípasẹ̀ ipa tó jẹ́ mọ́ vault; ó lè jẹ́ àkọlé/block/frontmatter kan pàtó.                              |
-| `obsidian_list_vault`        | Ṣe àtòjọ àwọn fáìlì àti àwọn àpò inú vault (igi àwọn àkọsílẹ̀).                                               |
-| `obsidian_get_document_map`  | Gba ìṣètò àkọlé àkọsílẹ̀ náà gẹ́gẹ́ bí àwòrán àwọn àkọlé → àwọn nọ́ńbà ìlà.                                      |
-| `obsidian_get_note_metadata` | Gba frontmatter, àwọn tag, àwọn link, àti iye ẹyọ ọ̀rọ̀/ọ̀rọ̀ láìgba gbogbo àkóónú.                              |
-| `obsidian_get_active_file`   | Gba ipa + àkóónú fáìlì tó ń ṣiṣẹ́ lọ́wọ́lọ́wọ́ nínú Obsidian.                                                     |
-| `obsidian_get_periodic_note` | Gba àkọsílẹ̀ àsìkò ojoojúmọ́/ọ̀sọ̀ọ̀sẹ̀/oṣooṣù fún ọjọ́ kan (òní bí a kò bá sọ ọ́).                                  |
-| `obsidian_get_tags`          | Ṣe àtòjọ gbogbo tag inú vault pẹ̀lú iye ìgbà tí ọ̀kọ̀ọ̀kan farahàn.                                              |
-| `obsidian_list_commands`     | Ṣe àtòjọ àwọn ID àṣẹ Obsidian tó wà (lò ó pẹ̀lú `obsidian_execute_command`).                                  |
-| `obsidian_sync_status`       | Ipò ẹ̀rọ aṣàmúlò ìṣiṣẹ́pọ̀ OmniRoute: bóyá ó ń ṣiṣẹ́, orúkọ vault, port, àkókò tó ti ṣiṣẹ́, ìṣiṣẹ́pọ̀ tó ṣẹ̀ṣẹ̀ wáyé. |
-| `obsidian_sync_conflicts`    | Ṣe àtòjọ àwọn ìtakora ìṣiṣẹ́pọ̀ tí a kò tíì yanjú (ipa, ipa ìtakora, ìgbà tí a rí i).                          |
+### Awọn irinṣẹ kika (`read:obsidian`)
 
-### Àwọn irinṣẹ́ kíkọ (`write:obsidian`)
+| Irinṣẹ                       | Apejuwe                                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Ṣayẹwo boya agbegbe REST API jẹ eyiti o le de ọdọ ati ti jẹri.                               |
+| `obsidian_search_simple`     | Wiwa ọrọ-kikun ti akoonu akọsilẹ; pada snippets pẹlu awọn ọna faili.                         |
+| `obsidian_search_structured` | Ṣewadii nipa lilo ikosile JSON Logic kan (awọn asẹ and/or/regex/path ).                      |
+| `obsidian_read_note`         | Ka akọsilẹ nipasẹ ọna ifinkan-ojulumo; iyan kan pato heading/block/frontmatter.              |
+| `obsidian_list_vault`        | Ṣe atokọ awọn faili ati awọn ilana ninu ifinkan (igi ti awọn titẹ sii).                      |
+| `obsidian_get_document_map`  | Gba eto akọle akọsilẹ bi maapu awọn akọle → awọn nọmba laini.                                |
+| `obsidian_get_note_metadata` | Gba ọrọ iwaju, awọn afi, awọn ọna asopọ, kika char/word laisi akoonu kikun.                  |
+| `obsidian_get_active_file`   | Gba akoonu ọna + ti faili ti nṣiṣẹ lọwọlọwọ ni Obsidian.                                     |
+| `obsidian_get_periodic_note` | Gba akọsilẹ igbakọọkan daily/weekly/monthly fun ọjọ kan (loni ti o ba yọkuro).               |
+| `obsidian_get_tags`          | Ṣe atokọ gbogbo awọn aami ifinkan pẹlu awọn loorekoore wọn.                                  |
+| `obsidian_list_commands`     | Atokọ ti o wa Obsidian pipaṣẹ IDs (lo pẹlu `obsidian_execute_command`).                      |
+| `obsidian_sync_status`       | ipo olupin ìsiṣẹpọ OmniRoute : nṣiṣẹ, orukọ ifinkan, ibudo, akoko akoko, imuṣiṣẹpọ to kẹhin. |
+| `obsidian_sync_conflicts`    | Ṣe atokọ awọn ija amuṣiṣẹpọ ti ko yanju (ọna, ipa-ọna ija, ti a rii-ni).                     |
 
-| Irinṣẹ́                           | Àpèjúwe                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| `obsidian_write_note`            | Ṣẹ̀dá àkọsílẹ̀ tàbí kọ lé e lórí pẹ̀lú àkóónú Markdown tí a fún un.                     |
-| `obsidian_append_note`           | Fi àkóónú kún àkọsílẹ̀; ó lè jẹ́ sí àkọlé/block kan pàtó.                              |
-| `obsidian_patch_note`            | Fi kún lẹ́yìn/fi kún ṣáájú/rọ́pò ní àkọlé, block, tàbí ààyè frontmatter lọ́nà pípéye.   |
-| `obsidian_delete_note`           | Pa àkọsílẹ̀ rẹ́ pátápátá kúrò nínú vault.                                              |
-| `obsidian_move_note`             | Gbé àkọsílẹ̀ tàbí tún un lorúkọ nínú vault.                                           |
-| `obsidian_execute_command`       | Ṣàmúṣẹ àṣẹ Obsidian nípasẹ̀ ID àṣẹ rẹ̀.                                                |
-| `obsidian_open_file`             | Ṣí fáìlì kan nínú Obsidian (ó máa ṣẹ̀dá rẹ̀ bí kò bá sí).                              |
-| `obsidian_sync_trigger`          | Bẹ̀rẹ̀ ìṣiṣẹ́pọ̀ vault olójú-ọ̀nà-méjì desktop↔mobile lẹ́sẹ̀kẹsẹ̀.                           |
-| `obsidian_sync_resolve_conflict` | Yanjú ìtakora ìṣiṣẹ́pọ̀: pa `local` (mobile) mọ́, `remote` (desktop), tàbí `keep-both`. |
+### Awọn irinṣẹ kikọ (`write:obsidian`)
+
+| Irinṣẹ                           | Apejuwe                                                                                   |
+| -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Ṣẹda tabi tunkọ akọsilẹ pẹlu akoonu Markdown ti a fun.                                    |
+| `obsidian_append_note`           | Fi akoonu kun si akọsilẹ; iyan si kan pato heading/block.                                 |
+| `obsidian_patch_note`            | Ni abẹ append/prepend/replace ni aaye akọle, idina, tabi aaye iwaju.                      |
+| `obsidian_delete_note`           | Pa akọsilẹ rẹ patapata lati inu ifinkan.                                                  |
+| `obsidian_move_note`             | Gbe tabi fun lorukọ mii akọsilẹ laarin ile ifipamọ.                                       |
+| `obsidian_execute_command`       | Ṣiṣe pipaṣẹ Obsidian kan nipasẹ aṣẹ rẹ ID.                                                |
+| `obsidian_open_file`             | Ṣii faili ni Obsidian (ṣẹda rẹ ti ko ba si).                                              |
+| `obsidian_sync_trigger`          | Ṣe okunfa tabili onidari-ọna lẹsẹkẹsẹ ↔ amuṣiṣẹpọ vault alagbeka.                         |
+| `obsidian_sync_resolve_conflict` | Yanju rogbodiyan amuṣiṣẹpọ: tọju `local` (alagbeka), `remote` (tabili), tabi `keep-both`. |
 
 > [!NOTE]
-> Àwọn àfojúsùn `obsidian_patch_note` gba `targetType` ti `heading | block | frontmatter`
-> àti `operation` ti `append | prepend | replace`, pẹ̀lú
-> `createTargetIfMissing` tí kì í ṣe dandan. Àwọn irinṣẹ́ `obsidian_sync_*` mẹ́rin náà ń bá ẹ̀rọ aṣàmúlò ìṣiṣẹ́pọ̀ agbègbè
-> (`http://127.0.0.1:27781` nípa àìyípadà) sọ̀rọ̀, wọ́n sì nílò token ìṣiṣẹ́pọ̀.
+> awọn ibi-afẹde `obsidian_patch_note` gba `targetType` ti `heading | block | frontmatter` ati `operation` ti `append | prepend | replace`, pẹlu `createTargetIfMissing` yiyan. Awọn irinṣẹ `obsidian_sync_*` mẹrin naa sọrọ si olupin amuṣiṣẹpọ agbegbe (`http://127.0.0.1:27781` nipasẹ aiyipada) ati nilo ami amuṣiṣẹpọ.
 
-### Àwọn ààyè àṣẹ
+### Awọn aaye
 
-Àwọn irinṣẹ́ kíkà nílò `read:obsidian`; àwọn irinṣẹ́ kíkọ nílò `write:obsidian`. Ìmúṣẹ
-jẹ́ ọ̀nà kan náà pẹ̀lú Notion — `withScopeEnforcement()` nínú
-`open-sse/mcp-server/server.ts` ló ń bójú tó o, `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ló sì ń ṣàkóso rẹ̀, pẹ̀lú
-àwọn ààyè àṣẹ tí a gbà láti `OMNIROUTE_MCP_SCOPES` tàbí ọ̀rọ̀-àyíká ààyè àṣẹ kọ́kọ́rọ́ API náà. Wo
-[MCP-SERVER.md](./MCP-SERVER.md).
+Awọn irinṣẹ kika nilo `read:obsidian`; Awọn irinṣẹ kọ nilo `write:obsidian`. Imudaniloju jẹ aami kanna si Notion — ti o ni ọwọ nipasẹ `withScopeEnforcement()` ni `open-sse/mcp-server/server.ts`, ti a fi agbara mu lori `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ati fi agbara mu fun awọn olupe HTTP/SSE ti bọtini API ko ni `manage`/`admin`, pẹlu awọn aaye ti a gba laaye ti o jade lati `OMNIROUTE_MCP_SCOPES` tabi aaye aaye aaye API naa. Wo [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Àwọn endpoint
 

@@ -5,61 +5,79 @@
 ---
 
 > **Zdroj pravdy:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Poslední aktualizace:** 2026-06-28 — v3.8.40
 
-OmniRoute zaznamenává administrativní akce, události ověřování, změny životního cyklu přihlašovacích údajů poskytovatelů a volání nástrojů MCP do auditních tabulek využívajících SQLite. Tato stránka popisuje, co se zaznamenává, kde jsou data uložena, jak dlouho se uchovávají, jak mohou klíče API zvolit výjimku a jak data dotazovat.
+OmniRoute zaznamenává administrativní akce, události ověřování, změny životního cyklu pověření poskytovatele a vyvolání nástroje MCP do auditních tabulek podporovaných SQLite. Tato stránka popisuje, co se zaznamenává, kde to žije, jak dlouho je uchováváno, jak lze API klíče odhlásit a jak se dotazovat na data.
 
-Implementace se nachází v `src/lib/compliance/index.ts` (T-43 — „Kontroly souladu“) a `src/lib/compliance/providerAudit.ts`. Zápisy auditu nikdy nevyvolávají výjimky: při jakémkoli selhání je volání bez upozornění potlačeno, aby protokolování auditu nemohlo narušit hlavní tok požadavku.
+Implementace žije v `src/lib/compliance/index.ts` (T-43 — "Kontrola dodržování předpisů") a `src/lib/compliance/providerAudit.ts`. Audit zápisy nikdy nevyhazují: při jakémkoli selhání je hovor tiše spolknut, takže protokolování auditu nemůže přerušit hlavní tok požadavků.
 
 ## Co se zaznamenává
 
 ### Události administrativního auditu (`audit_log`)
 
-Každé volání `logAuditEvent({ action, actor, target, details, ... })` vytvoří jeden řádek. Řetězce akcí se řídí vzorem `domain.verb` (nebo `domain.verb.outcome`). Mezi typy akcí potvrzené ve zdrojovém stromu patří:
+Každé volání `logAuditEvent({ action, actor, target, details, ... })` vytvoří
+jeden řádek. Řetězce akcí se řídí vzorem
+`domain.verb` (nebo `domain.verb.outcome`). Potvrzené typy akcí ve stromu
+zdrojového kódu zahrnují:
 
-| Akce                                 | Zdroj                                   |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Akce                                 | Zdroj                                    |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Každý záznam obsahuje `action`, `actor` (výchozí hodnota je `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` a `timestamp`. Citlivé klíče (`apiKey`, `accessToken`, `refreshToken`, `password`, cokoli odpovídajícího `*token`/`*secret`/`*apikey` atd.) jsou před zápisem řádku rekurzivně nahrazeny hodnotou `"[redacted]"`.
+Každá položka zachycuje `action`, `actor` (výchozí hodnota je `"system"`),
+`target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` a `timestamp`. Citlivé klíče (`apiKey`, `accessToken`,
+`refreshToken`, `password`, vše odpovídající `*token`/`*secret`/`*apikey`
+apod.) jsou před zápisem řádku rekurzivně redigovány na `"[redacted]"`.
+
+Řádky `api_key.auth.touch` zaznamenávají úspěšná čtení metadat klíčů API
+a čtení pro zjišťování (GET/HEAD), která se nikdy nedostanou do protokolu
+požadavků: který klíč, kdy a normalizovaná cesta; záznamy jsou slučovány
+a jejich počet je omezen na 1 000 řádků. Klíče s `noLog` a klíč prostředí
+jsou vynechány. IP adresa a user-agent volajícího se přidávají pouze tehdy,
+když je zapnut příznak funkce `API_KEY_AUDIT_CLIENT_DETAILS_ENABLED`
+(ve výchozím nastavení je vypnutý).
 
 ### Volání nástrojů MCP (`mcp_tool_audit`)
 
-Každé volání nástroje MCP zapíše řádek prostřednictvím `open-sse/mcp-server/audit.ts`. Schéma (ze souboru `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Každé vyvolání nástroje MCP zapíše řádek prostřednictvím
+`open-sse/mcp-server/audit.ts`. Schéma (ze souboru
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Sloupec          | Poznámky                                 |
-| ---------------- | ---------------------------------------- |
-| `id`             | automaticky navyšovaná hodnota           |
-| `tool_name`      | identifikátor nástroje MCP               |
-| `input_hash`     | sha256 vstupu (datový obsah se neukládá) |
-| `output_summary` | krátké, zkrácené shrnutí                 |
-| `duration_ms`    | uplynulý reálný čas                      |
-| `api_key_id`     | volající (může mít hodnotu null)         |
-| `success`        | `1` / `0`                                |
-| `error_code`     | konečný chybový kód při selhání          |
-| `created_at`     | časové razítko ISO                       |
+| Sloupec          | Poznámky                            |
+| ---------------- | ----------------------------------- |
+| `id`             | automaticky inkrementované          |
+| `tool_name`      | identifikátor nástroje MCP          |
+| `input_hash`     | sha256 vstupu (payload se neukládá) |
+| `output_summary` | krátké, zkrácené shrnutí            |
+| `duration_ms`    | uplynulý čas                        |
+| `api_key_id`     | volající (může být prázdný)         |
+| `success`        | `1` / `0`                           |
+| `error_code`     | koncový kód chyby při selhání       |
+| `created_at`     | časové razítko ISO                  |
 
 ### Protokoly požadavků / využití
 
-Jedná se o provozní telemetrii (nikoli striktně o administrativní audit), ale používá stejný proces uchovávání:
+Jedná se o provozní telemetrii (nikoli striktně o administrativní audit),
+sdílejí však stejný proces uchovávání:
 
-- `usage_history` — agregované využití pro každý požadavek
+- `usage_history` — souhrn využití pro jednotlivé požadavky
 - `call_logs` — úplný protokol jednotlivých požadavků (podléhá omezení počtu řádků, viz níže)
 - `proxy_logs` — protokol provozu proxy (podléhá omezení počtu řádků)
-- `request_detail_logs` — starší podrobný protokol požadavků (pokud existuje, stále se pročišťuje)
+- `request_detail_logs` — starší podrobný protokol požadavků (pokud existuje, stále se čistí)
 
 ## Schéma úložiště
 
@@ -87,56 +105,48 @@ potřeby přidány pomocí příkazu `ALTER TABLE`.
 
 ## Uchovávání a čištění
 
-Jsou dodržována dvě samostatná období uchovávání:
+Jsou poctěna dvě samostatná retenční okna:
 
-| Proměnná prostředí          | Výchozí hodnota | Vztahuje se na                                                    |
-| --------------------------- | --------------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`             | `audit_log`, `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`             | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`        | Omezení počtu řádků pro `call_logs`                               |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`        | Omezení počtu řádků pro `proxy_logs`                              |
+| Env var                     | Výchozí  | Platí pro                                                         |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Trim pro `call_logs`                                              |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Trim pro `proxy_logs`                                             |
 
-Funkce `cleanupExpiredLogs()` spouští proces čištění podle pravidel uchovávání.
-Je volána při spuštění serveru ze souboru `src/instrumentation-node.ts`. Každé
-spuštění zaznamená auditní událost `compliance.cleanup` s počty odstraněných
-záznamů pro jednotlivé tabulky. Omezování protokolů proxy a volání se provádí
-v dávkách (`BATCH_SIZE = 5000`), aby se předešlo dlouhodobému uzamčení zápisu.
+`cleanupExpiredLogs()` spustí povolení pro uchování. Naplánuje se po spuštění serveru ze `src/instrumentation-node.ts` bez čekání, takže spuštění nečeká na shrnutí a odstranění velkého nevyřízeného `usage_history` jehož platnost vypršela. Průchod běží na pozadí jeden UTC den na příkaz a vede mezi dny (každý den se souhrn a odstranění stále provádějí synchronně na SQLite) a naplánovaný průchod uchovávání se serializuje za ním, místo aby se překrýval. Každé spuštění zaznamenává událost auditu `compliance.cleanup` s počty odstranění podle tabulky a průchod historie použití zaznamená jeden řádek průběhu za odstraněný den. Ořezávání protokolu proxy je dávkové (`BATCH_SIZE = 5000`), aby se zabránilo dlouhému blokování zápisu. Řádky `call_logs`, jejichž platnost vypršela, a řádky nad limitem `call_logs` se vymažou po 500 kusech. Průchod po každé z těchto dávek přejde do smyčky událostí, takže požadavky jsou obsluhovány mezi nimi.
 
-Ruční čištění historie požadavků je oddělené od automatického uchovávání.
-Stránka Protokoly požadavků volá `POST /api/settings/purge-request-history`,
-které odstraní záznamy z `call_logs`, starší tabulky `request_detail_logs`
-a místní artefakty požadavků v `${DATA_DIR}/call_logs/`.
+Ruční čištění historie požadavků je oddělené od uchovávání. Stránka Protokoly požadavků volá `POST /api/settings/purge-request-history`, která odstraní `call_logs`, starší `request_detail_logs` a místní artefakty požadavků pod `${DATA_DIR}/call_logs/`.
 
-Výchozí hodnoty jsou definovány v `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Výchozí hodnoty jsou definovány v `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Odhlášení z protokolování pomocí `noLog` (pro jednotlivé API klíče)
+## `noLog` Opt-Out (za klíč API )
 
-API klíče lze označit tak, aby se provoz jejich následných volání
-neprotokoloval. Příznak je uložen v tabulce `api_keys`
-(`no_log INTEGER DEFAULT 0`) a zrcadlen do sady v paměti pro rychlé
-vyhledávání na kritické cestě.
+Klíče API lze označit příznakem, aby se jejich provoz příchozích hovorů nezaprotokoloval. Příznak žije v tabulce `api_keys` (`no_log INTEGER DEFAULT 0`) a je zrcadlen do sady v paměti pro vyhledávání hot-path.
 
 ```bash
-# Vytvoření klíče bez protokolování (vyžaduje autentizaci pro správu)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Pomocné funkce (`src/lib/compliance/index.ts`):
+Pomocníci (`src/lib/compliance/index.ts`):
 
 - `setNoLog(apiKeyId, true|false)` — přepíná záznam v paměti
-- `isNoLog(apiKeyId)` — kontroluje se na cestě požadavku; pokud záznam není
-  nalezen, použije se čtení z `api_keys.no_log` uložené do mezipaměti na 30 s
-- `NO_LOG_API_KEY_IDS` (proměnná prostředí, hodnoty oddělené čárkami) — při
-  spuštění se předem načte do sady v paměti; je užitečná, pokud sloupec nelze
-  přepínat přímo
+- `isNoLog(apiKeyId)` — zkontrolováno na cestě požadavku; spadne zpět na 30 s uložené čtení z `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, oddělené čárkami) — předinstalované do sady v paměti při spouštění; užitečné, když nemůžete přímo přepínat sloupec
 
-Administrativní auditní události (přihlášení, změny poskytovatelů, volání
-nástrojů MCP atd.) nejsou nastavením `noLog` **ovlivněny** — odhlášení se
-vztahuje pouze na protokolování provozu jednotlivých požadavků.
+Události administrativního auditu (přihlášení, změny poskytovatele, volání nástroje MCP atd.) jsou** ne** ovlivněno `noLog` — je odhlášeno pouze protokolování provozu na základě požadavku.
+
+### Odhlášení na základě žádosti (`x-omniroute-no-log`)
+
+Klient může odhlásit jeden požadavek na odvození z perzistence užitečného zatížení bez vytvoření vyhrazeného klíče. Pošlete `x-omniroute-no-log: true` na žádost (`1` a `yes` jsou také přijímány, nerozlišují se malá a velká písmena). Platí pro každou rodinnou trasu chatu, která prochází obslužným programem chatu: Dokončení chatu, Odpovědi, Zprávy, Dokončení a cesta kompatibilní s Gemini. Řádek protokolu volání je stále zapsán s jeho časovým razítkem, modelem, poskytovatelem, stavem, trváním a počty tokenů, ale `request_body`, `response_body`, souhrny požadavků a artefakty kanálu jsou vynechány.
+
+Hlavička je ORed s příznakem klíče: klíč bez protokolu zůstane bez protokolu bez ohledu na hlavičku a hlavička nemůže znovu povolit protokolování pro klíč bez protokolu. Záhlaví je odstraněno před předáním požadavku proti proudu.
+
+Tato hlavička ano** ne** zakázat extrakci paměti nebo sémantickou mezipaměť. Pošlete `x-omniroute-no-memory: true` a `x-omniroute-no-cache: true` vedle něj, když požadavek nesmí přetrvávat ani v těchto subsystémech.
 
 ## REST API
 

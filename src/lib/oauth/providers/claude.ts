@@ -33,6 +33,8 @@ async function fetchClaudeBootstrap(accessToken) {
       organization_name: acct.organization_name || null,
       organization_type: acct.organization_type || null,
       organization_rate_limit_tier: acct.organization_rate_limit_tier || null,
+      user_rate_limit_tier: acct.user_rate_limit_tier || null,
+      seat_tier: acct.seat_tier || null,
     };
   } catch {
     return null;
@@ -191,7 +193,19 @@ export const claude = {
     if (bs.organization_type) providerSpecificData.organizationType = bs.organization_type;
     if (bs.organization_rate_limit_tier)
       providerSpecificData.organizationRateLimitTier = bs.organization_rate_limit_tier;
+    if (bs.user_rate_limit_tier) providerSpecificData.rateLimitTier = bs.user_rate_limit_tier;
+    if (bs.seat_tier) providerSpecificData.seatTier = bs.seat_tier;
     if (plan) providerSpecificData.plan = plan;
+    // When the login itself ends. Anthropic sends `refresh_token_expires_in` with the tokens
+    // (what Claude Code's own "Your login expires in N days" reads), and a refresh does not
+    // extend it, so whoever runs the connection can warn its owner before requests start
+    // failing. The lifetime varies between logins, so it is read, never assumed. A value past
+    // Date's range is dropped: toISOString would throw and lose the login's usable tokens.
+    const refreshTtlSeconds = Number(tokens.refresh_token_expires_in);
+    const loginEndsAt = new Date(Date.now() + refreshTtlSeconds * 1000);
+    if (refreshTtlSeconds > 0 && Number.isFinite(loginEndsAt.getTime())) {
+      providerSpecificData.refreshTokenExpiresAt = loginEndsAt.toISOString();
+    }
 
     const result: any = {
       accessToken: tokens.access_token,

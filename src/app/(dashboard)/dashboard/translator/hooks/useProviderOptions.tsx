@@ -10,28 +10,49 @@ import {
 } from "@/shared/constants/providers";
 import { compareTr } from "@/shared/utils/turkishText";
 
+type ProviderNode = { id: string; name?: string; prefix?: string };
+type ProviderNodeList = { nodes?: ProviderNode[] };
+
+/**
+ * KEA-10222: node names only refine the labels. A failed node lookup yields no nodes instead of
+ * failing the whole fetch, so a connection list that was read still decides `hasConnections`.
+ */
+async function fetchProviderNodes(): Promise<ProviderNodeList> {
+  try {
+    const res = await fetch("/api/provider-nodes");
+    return await res.json();
+  } catch {
+    return {};
+  }
+}
+
 /**
  * Hook to fetch and manage provider options for the Translator tools.
  * Fetches active providers from the API and builds a sorted list of options.
  * Falls back to the static AI_PROVIDERS list if the API is unreachable.
  *
  * @param {string} [initialProvider="openai"] - Initial provider value
- * @returns {{ provider: string, setProvider: Function, providerOptions: Array<{value: string, label: string}>, loading: boolean }}
+ * `hasConnections` is `false` when the instance has no active connection (the options are then
+ * the static catalog, which cannot send), `true` when it has one, and `null` while loading or
+ * when the connection list could not be read.
+ *
+ * @returns {{ provider: string, setProvider: Function, providerOptions: Array<{value: string, label: string}>, loading: boolean, hasConnections: boolean | null }}
  */
 export function useProviderOptions(initialProvider = "openai") {
   const t = useTranslations("translator");
   const [provider, setProvider] = useState(initialProvider);
   const [providerOptions, setProviderOptions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [hasConnections, setHasConnections] = useState<boolean | null>(null);
 
   useEffect(() => {
     const fetchProviders = async () => {
       try {
-        const [connRes, nodesRes] = await Promise.all([
+        const [connRes, nodesData] = await Promise.all([
           fetch("/api/providers"),
-          fetch("/api/provider-nodes"),
+          fetchProviderNodes(),
         ]);
-        const [connData, nodesData] = await Promise.all([connRes.json(), nodesRes.json()]);
+        const connData = await connRes.json();
         const nodeMap = new Map((nodesData.nodes || []).map((n) => [n.id, n]));
         const activeProviders = new Set(
           (connData.connections || []).filter((c) => c.isActive !== false).map((c) => c.provider)
@@ -39,7 +60,7 @@ export function useProviderOptions(initialProvider = "openai") {
         const options = [...activeProviders]
           .map((pid) => {
             const info = (AI_PROVIDERS as any)[pid as string];
-            const node: any = nodeMap.get(pid);
+            const node: any = nodeMap.get(pid as string);
             let label = info?.name || node?.name || pid;
             if (!info && (pid as string).startsWith(CLAUDE_CODE_COMPATIBLE_PREFIX))
               label = node?.name || "CC Compatible";
@@ -63,6 +84,7 @@ export function useProviderOptions(initialProvider = "openai") {
                 value: id,
                 label: info.name,
               }));
+        setHasConnections(connRes.ok ? options.length > 0 : null);
         setProviderOptions(nextOptions);
         if (nextOptions.length > 0) {
           setProvider((current: string): string =>
@@ -91,5 +113,5 @@ export function useProviderOptions(initialProvider = "openai") {
     fetchProviders();
   }, [t]);
 
-  return { provider, setProvider, providerOptions, loading };
+  return { provider, setProvider, providerOptions, loading, hasConnections };
 }

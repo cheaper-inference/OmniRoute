@@ -4,70 +4,55 @@
 
 ---
 
-`devin-cli-agentic` ļauj īstajai Claude Code izpildvidei izmantot OmniRoute lokālo Anthropic
-Messages galapunktu, kamēr oficiālā Devin CLI nodrošina modeļa atbildes, izmantojot ACP stdio. Tas
-nemaina esošos Anthropic, Claude OAuth, Claude Web vai `devin-cli` nodrošinātājus.
+`devin-cli-agentic` ļauj reālajam Claude koda izpildlaikam izmantot OmniRoute lokālo Anthropic ziņojumu galapunktu, savukārt oficiālais Devin CLI nodrošina modeļa atbildes, izmantojot ACP stdio. Tas nemaina esošos Anthropic, Claude OAuth, Claude Web vai `devin-cli` nodrošinātājus.
 
-> **Pašreizējais statuss: fiksēta Claude Code versija `2.1.258`; bezsaistes un tiešsaistes validācija pēdējoreiz reģistrēta
-> versijai `2.1.220`.** Fiksētā versija `2.1.220` pabeidza trīs izolētus scenārijus, izmantojot Devin CLI
-> `3000.2.17` un modeli `swe-1-7-lightning`; šī pēdējā tiešsaistes izpilde apstiprināja klienta pārvaldītus `Read`,
-> `Edit` un `Bash` soļus, veiksmīgus `npm test` rezultātus, projekta komandu un prasmju
-> atklāšanu, maršrutēšanu tikai caur Devin un nekādu datu nosūtīšanu uz Claude. Pēc tam fiksētā versija tika paaugstināta uz `2.1.258`
-> (CLI paaudzi, par kuru uzdodas OmniRoute Claude identitāte, un pirmo versiju, kas ietver
-> Fable 5.1 līmeni kā iebūvētu iespēju). Ar jauno fiksēto versiju instalācijas slānis un `claude --version` tika
-> pārbaudīti fiksētajā bāzes attēlā, un tilta vienībtestu komplekts, `compose config` un
-> statiskais izolācijas pierādījums tiek izpildīti sekmīgi, taču bezsaistes imitācijas scenārijs un tiešsaistes trīs scenāriju
-> komplekts vēl nav izpildīti atkārtoti. Pirms paļaušanās uz tiltu ar šo fiksēto versiju izpildiet tos atkārtoti
-> (skatiet „Fiksēto rīku atjaunināšana”).
+Klientam piederošo rīku izsaukumiem maršrutējiet caur `devin-cli-agentic` (alias `dva`), Claude formāta rīku nodrošinātāju. Mantotais `devin-cli` (`dv`) ACP izpildītājs ir paredzēts tikai tekstam: tas palaiž Devin bezrīku apkopotāju un nevar atgriezt rīku izsaukumus. Tā modeļa metadati ir attiecīgi marķēti, tāpēc, izmantojot rīkiem nepieciešamo kombinēto maršrutēšanu, no tiem izvairītos.
+
+> **Pašreizējais statuss: piesprausts Claude kods `2.1.337` un Devin CLI `3000.16.16`; bezsaistes un tiešraides validācija pēdējo reizi ierakstīta `2.1.220`.** `2.1.220` tapa pabeidza trīs izolētus scenārijus, izmantojot Devin CLI `3000.2.17` un modeli `swe-1-7-lightning`; pēdējā tiešraide pierādīja klienta īpašumā esošos `Read`, `Edit` un `Bash` pagriezienus, veiksmīgus `npm test` rezultātus, projekta komandu un prasmju atklāšanu, tikai Devin maršrutēšanu un nulles Claude izeju. Pēc tam tapas tika paceltas līdz `2.1.258` un vēlāk uz `2.1.337` ar Devin CLI `3000.16.16` un Node `26.15.1`. Iepriekšējā piespraustā bāzes attēla (linux/arm64) lokālā validācija aptvēra rīku instalēšanas slāņus, Devin arhīva kontrolsummu, `claude --version` / `devin --version` un `compose config`; Node `26.15.1` apstiprināšana joprojām tiek gaidīta. Bezsaistes izspēles scenārijs un tiešraides trīs scenāriju komplekts nav atkārtoti palaisti kopš `2.1.220`. Atkārtoti palaidiet tos (skatiet “Piesprausto rīku atjaunināšana”), pirms paļaujaties uz tiltu ar šīm tapām.
 
 ## Arhitektūra
 
 ```text
-Claude Code 2.1.258 (izolēts Linux konteiners bez root tiesībām)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (Claude formāts, nodrošinātājs bez autentifikācijas)
-  -> devin acp --agent-type summarizer (oficiālais ACP stdio, bez Devin rīkiem)
-  -> Devin konts īpašajā devin-auth sējumā
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Oficiālās CLI noklusējuma ACP aģents var izpildīt savus rīkus, tāpēc šis tilts to
-neizmanto. Tas palaiž fiksēto `summarizer` ACP aģentu, kura oficiālajam CLI režīmam nav rīku, un
-ietver serializēto Anthropic pieprasījumu izpildes trasē. Ja ir nepieciešama cita Claude pārvaldīta
-darbība, atbildē jābūt tieši vienai klienta rīka aploksnei. Jebkurš ACP
-`tool_call` vai `tool_call_update` tiek noraidīts, pirms atbildi var paziņot kā
-veiksmīgu.
+Oficiālais CLI noklusējuma ACP aģents var izpildīt savus rīkus, tāpēc šis tilts to neizmanto. Tas palaiž fiksēto `summarizer` ACP aģentu, kura oficiālajam CLI režīmam nav rīku, un ierāmē serializēto Anthropic pieprasījumu kā izpildes trasējumu. Ja ir nepieciešama cita Kloda darbība, atbildē ir jāietver tieši viena klienta rīka aploksne. Jebkurš ACP `tool_call` vai `tool_call_update` tiek noraidīts, pirms atbilde var tikt ziņots kā veiksmīga.
 
-Serializētājs failā `open-sse/executors/devin-agentic/serializer.ts` saglabā `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` un Claude Code
-nodrošinātos rīkus. Attēli un nezināmi bloki tiek nepārprotami noraidīti. Lieliem rīku rezultātiem
-tiek izmantots redzams saīsināšanas marķieris.
+Serializators programmā `open-sse/executors/devin-agentic/serializer.ts` saglabā `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` un rīkus, ko nodrošina Claude Code. Attēli un nezināmi bloki nepārprotami neizdodas. Lielos rīku rezultātos tiek izmantots redzams saīsināšanas marķieris.
 
-Parsētājs katrā modeļa solī pieņem vienu atsevišķu `<tool>{...}</tool>` aploksni. Tas pārbauda
-nosaukumu pret pieprasījuma rīku sarakstu, validē argumentus atbilstoši šī rīka JSON
-Schema, noraida jauktu stāstījumu un darbības un pieļauj vienu ierobežotu labojumu. Pēc tam Claude Code
-lokāli izpilda iegūto Anthropic `tool_use` un nosūta `tool_result` atpakaļ, izmantojot
-OmniRoute.
+Parsētājs pieņem vienu atsevišķu `<tool>{...}</tool>` aploksni katrā modeļa apgriezienā. Tas salīdzina nosaukumu ar pieprasījuma rīku sarakstu, pārbauda argumentus pret šī rīka JSON shēmu, noraida jaukto narrative/actions un atļauj vienu ierobežotu remontu. Claude kods pēc tam izpilda iegūto Anthropic `tool_use` lokāli un nosūta `tool_result` atpakaļ caur OmniRoute.
+
+## Automātiskā maršrutēšana
+
+Nodrošinātāju var iekļaut OmniRoute `auto/*` kandidātu kopās, ja tas nav bloķēts.
+Atbilstība kandidāta prasībām negarantē izvēli: kombinācijas maršrutēšanas stratēģija (piemēram,
+pēdējais zināmais darbspējīgais variants) var dot priekšroku citam nodrošinātājam. Izmantojiet `dva/<model>` vai kombināciju, kurā
+Devin ir pirmais, ja nepieciešams, lai katrs pieprasījums tiktu maršrutēts caur Devin.
 
 ## Izolācija un apdraudējumu modelis
 
 Resursdatora Claude instalācija, konts un konfigurācija neietilpst tvērumā un tiek uzskatīti par
 aizliegtiem. Compose pakalpojumi:
 
-- darbojas ar UID/GID `10001:10001`, izmanto tikai lasāmu saknes failu sistēmu, atmestas spējas un
+- darbojas ar UID/GID `10001:10001`, tikai lasāmu saknes failu sistēmu, noņemtām iespējām un
   `no-new-privileges`;
-- izmanto privātu `/home/bridge`, īpašu Claude konfigurācijas sējumu, izolētus OmniRoute datus
+- izmanto privātu `/home/bridge`, atsevišķu Claude konfigurācijas sējumu, izolētus OmniRoute datus
   un atsevišķu `devin-auth` sējumu;
-- montē tikai vienreizlietojamas `.sandbox` darbvietas un pierādījumus;
+- montē tikai vienreizlietojamas `.sandbox` darbvietas/pierādījumus;
 - nemontē resursdatora mājas direktoriju, Keychain, SSH, mākoņpakalpojumu akreditācijas datus vai Docker ligzdu;
-- izveido skaidri definētas vides un noņem Anthropic API/OAuth/maršrutēšanas mainīgos;
-- novirza Claude Code secinājumu pieprasījumus tikai uz `http://omniroute:20128`, izmantojot tikai lokālu atslēgu.
+- izveido precīzi definētas vides un noņem Anthropic API/OAuth/maršrutēšanas mainīgos;
+- novirza Claude Code secinājumu izpildi tikai uz `http://omniroute:20128`, izmantojot tikai lokālu atslēgu.
 
 Bezsaistes profils izmanto iekšēju tīklu. Tiešsaistes profilā OmniRoute sasniedz
-oficiālos Devin galapunktus tikai caur `network-guard`; nesaistīti galamērķi tiek bloķēti.
-Claude Code ir atsevišķs visu izejošo savienojumu bloķēšanas aizsargs, un tas var sasniegt tikai lokālo OmniRoute
-pakalpojumu, izmantojot `NO_PROXY`. Aizsargu audita failus montē tikai to attiecīgie aizsargu procesi.
-Skripti pārbauda failu īpašniekus, režīmu, saišu skaitu un katru lēmumu, pirms eksportē
-pierādījumus bez pilnvarām.
+oficiālos Devin galapunktus tikai caur `network-guard`; nesaistīti galamērķi tiek liegti.
+Claude Code ir atsevišķs visu izejošo savienojumu liegšanas aizsargs, un tas var sasniegt tikai lokālo OmniRoute
+pakalpojumu, izmantojot `NO_PROXY`. Aizsargu audita failus montē tikai attiecīgais aizsarga process.
+Skripti pārbauda failu īpašumtiesības, režīmu, saišu skaitu un katru lēmumu, pirms eksportē
+pierādījumus bez marķieriem.
 
 Izpildiet izolācijas pārbaudi neatkarīgi:
 
@@ -75,14 +60,14 @@ Izpildiet izolācijas pārbaudi neatkarīgi:
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Tā validē topoloģiju, nosauktos montējumus, iestatījumus darbībai bez root tiesībām un tikai lasāmā režīmā, nepārprotamu lokālo maršrutēšanu,
+Tā pārbauda topoloģiju, nosauktos montējumus, iestatījumus darbībai bez root tiesībām un tikai lasīšanas režīmā, precīzi definētu lokālo maršrutēšanu,
 sensitīvu vides mainīgo neesamību, Docker ligzdas neesamību, bloķētu piekļuvi
-`api.anthropic.com` un `claude.ai`, tikai Devin nodrošinātāja atlasi un nepārprotamu kļūmi, ja
+`api.anthropic.com` un `claude.ai`, tikai Devin nodrošinātāja atlasi un nepārprotamu kļūmi, kad
 ACP aizmugursistēma nav pieejama.
 
-## Sākotnējā iestatīšana un parastā lietošana
+## Sākotnējā iestatīšana un parasta lietošana
 
-Izveidojiet fiksēto attēlu:
+Izveidojiet piesaistīto attēlu:
 
 ```bash
 ./scripts/devin-bridge/build
@@ -94,7 +79,9 @@ Autentificējiet tikai izolēto Devin sējumu:
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/login-devin
 ```
 
-Pieteikšanās komanda izmanto oficiālo manuālā marķiera plūsmu, kas paredzēta attālām/konteineru vidēm. Vērtība tiek ievadīta tieši CLI uzvednē; tā netiek nodota kā procesa arguments, ierakstīta Git vai kopēta no resursdatora.
+Pieteikšanās komanda izmanto oficiālo manuālā marķiera plūsmu, kas paredzēta attālinātām/konteineru
+vidēm. Vērtība tiek ievadīta tieši CLI uzvednē; tā netiek nodota kā
+procesa arguments, ierakstīta Git vai kopēta no resursdatora.
 
 Palaidiet izolēto Claude Code izpildvidi:
 
@@ -102,11 +89,14 @@ Palaidiet izolēto Claude Code izpildvidi:
 ./scripts/devin-bridge/launch
 ```
 
-`launch` pirms konteinerizētā Claude Code palaišanas atkārtoti pārbauda izolāciju, Devin autentifikāciju un modeļu atrašanu. Tas nekad nepalaiž resursdatorā esošo Claude izpildāmo failu. Modeļu aizstājvārdus var iestatīt failā `.env.devin-bridge`; katrai konfigurētajai vērtībai jāsaglabā prefikss `devin-cli-agentic/`.
+`launch` pirms konteinerizētā Claude Code palaišanas atkārtoti pārbauda izolāciju, Devin autentifikāciju
+un modeļu atklāšanu. Tas nekad nepalaiž resursdatora Claude izpildāmo failu. Modeļu aizstājvārdus var
+iestatīt failā `.env.devin-bridge`; katrai konfigurētajai vērtībai jāsaglabā
+prefikss `devin-cli-agentic/`.
 
 ## Validācijas komandas
 
-Reproducējamajam bezsaistes ceļam nav nepieciešams Devin konts, un izpildlaikā tam nav piekļuves internetam:
+Reproducējamajam bezsaistes procesam nav nepieciešams Devin konts, un izpildes laikā tam nav piekļuves internetam:
 
 ```bash
 ./scripts/devin-bridge/test-unit
@@ -115,42 +105,50 @@ Reproducējamajam bezsaistes ceļam nav nepieciešams Devin konts, un izpildlaik
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Autentificētais brīvprātīgi iespējojamais tiešsaistes ceļš ir:
+Autentificētais, pēc izvēles aktivizējamais tiešsaistes process ir:
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 ```
 
-Tiešsaistes palaidējs nogaida starp scenārijiem, lai neatvērtu ACP sesijas vienā piegājienā, un validē strukturētus Claude straumes notikumus, nevis paļaujas uz tekstuāliem apgalvojumiem. Tā trīs scenāriji pierāda:
+Tiešsaistes izpildītājs nogaida starp scenārijiem, lai neatvērtu ACP sesijas straujā secībā, un
+validē strukturētus Claude straumes notikumus, nevis uzticas tekstuāliem apgalvojumiem. Tā trīs
+scenāriji pierāda:
 
-1. tiešu projekta lasīšanu un defektu analīzi;
-2. reālu `Edit`, klienta pārvaldītu `Bash` `npm test` un terminālu rezultātu;
-3. `/bridge-check` kopā ar `bridge-proof` atrašanu, projekta lasīšanu, vēl vienu sekmīgu klienta pārvaldītu `npm test` un pabeigšanu bez nepabeigtiem darbiem.
+1. tiešu projekta failu lasīšanu un defektu analīzi;
+2. īstu `Edit`, klienta pārvaldītu `Bash` komandu `npm test` un gala rezultātu;
+3. `/bridge-check` un `bridge-proof` atklāšanu, projekta failu lasīšanu, vēl vienu sekmīgu
+   klienta pārvaldītu `npm test` un pabeigšanu bez neizpildītiem darbiem.
 
-Noslēguma pārbaude pārbauda arī Devin tīkla auditu un pieprasa, lai Claude izejošās datplūsmas audits paliktu tukšs.
+Noslēguma pārbaude pārbauda arī Devin tīkla auditu un pieprasa, lai Claude izejošās datplūsmas audits
+paliktu tukšs.
 
-## Fiksēto rīku atjaunināšana
+## Piesprausto rīku atjaunināšana
 
-Attēlā ir fiksētas Node, Claude Code un Devin CLI versijas failā `docker/devin-bridge/Dockerfile`. Lai tās atjauninātu:
+Attēlā Node, Claude Code un Devin CLI versijas ir piespraustas failā
+`docker/devin-bridge/Dockerfile`. Lai tās atjauninātu:
 
 1. mainiet skaidri norādītās versijas;
-2. aizstājiet abu arhitektūru Devin arhīvu kontrolsummas ar oficiālajam artefaktam atbilstošām vērtībām;
-3. atkārtoti izveidojiet attēlu un palaidiet visas bezsaistes validācijas komandas;
-4. apstipriniet versijas attēla iekšienē;
-5. atkārtoti palaidiet autentificēto trīs scenāriju tiešsaistes testu kopu.
+2. aizstājiet abu arhitektūru Devin arhīvu kontrolsummas ar oficiālā
+   artefakta vērtībām;
+3. atkārtoti izveidojiet attēlu un izpildiet visas bezsaistes validācijas komandas;
+4. pārbaudiet versijas attēlā;
+5. atkārtoti palaidiet autentificēto trīs scenāriju tiešsaistes testu komplektu.
 
-Neinstalējiet nevienu no abiem CLI globāli resursdatorā un neaizstājiet kontrolsummu pārbaudi ar nepārbaudītu lejupielādi.
+Neinstalējiet nevienu no šiem CLI globāli resursdatorā un neaizstājiet kontrolsummu pārbaudi ar
+nepārbaudītu lejupielādi.
 
 ## Diagnostika un tīrīšana
 
 - `docker compose -f docker/devin-bridge/compose.yml --profile offline logs omniroute`
-  parāda lokālo maršrutēšanu un sanitizētas izpildītāja kļūdas.
-- `.sandbox/evidence/mock-acp.jsonl` reģistrē deterministiskas imitētās ACP darbības.
+  parāda lokālo maršrutēšanu un attīrītas izpildītāja kļūdas.
+- `.sandbox/evidence/mock-acp.jsonl` reģistrē deterministiskas imitētā ACP darbības.
 - `.sandbox/evidence/claude-stream.jsonl` reģistrē reālo Claude Code bezsaistes izpildi.
 - `.sandbox/evidence/live-*.jsonl` reģistrē trīs validētās tiešsaistes straumes.
-- `.sandbox/evidence/egress.jsonl` un `.sandbox/evidence/claude-egress.jsonl` ir validētas aizsarga auditu kopijas bez marķieriem.
+- `.sandbox/evidence/egress.jsonl` un `.sandbox/evidence/claude-egress.jsonl` ir validētas,
+  no marķieriem attīrītas aizsardzības auditu kopijas.
 
-Apturiet pārvaldītos konteinerus un tīklus, saglabājot pieteikšanās/konfigurācijas sējumus:
+Apturiet tiltam piederošos konteinerus un tīklus, saglabājot pieteikšanās/konfigurācijas sējumus:
 
 ```bash
 ./scripts/devin-bridge/clean
@@ -164,15 +162,9 @@ Noņemiet visu tiltam piederošo vidi, tostarp nosauktos sējumus:
 
 ## Ierobežojumi
 
-- Tilts izmanto fiksēto `summarizer` lomu bez rīkiem, jo Devin CLI `3000.2.17`
-  nenodrošina neitrālu ACP aģentu bez rīkiem. Adapteris kompensē kopsavilkumam līdzīgas
-  starpatbildes, tomēr viens ierobežots labošanas mēģinājums joprojām var nepārprotami neizdoties.
-- Reālie ACP izsaukumi var atgriezt īslaicīgas `502`/`504` atbildes. Testēšanas ietvars izsaukumus veic
-  ar intervāliem; pastāvīgas kļūmes gadījumā darbība tiek droši pārtraukta un cits pakalpojumu sniedzējs netiek izvēlēts.
-- ACP konteksts tiek rekonstruēts no katra Anthropic pieprasījuma; nav piesaistes
-  procesam vai sesijai.
-- Katrā modeļa atbildē tiek atbalstīts viens rīka izsaukums; paralēli izsaukumi tiek noraidīti.
-- Attēli nepārprotami netiek atbalstīti. Netiek deklarēts redzes atbalsts, domāšanas procesa izvade, piepūles vadīklas vai 1M
-  konteksta logs.
-- SSE izmanto derīgus Anthropic dzīves cikla notikumus, taču tie tiek nosūtīti pēc ierobežotā ACP cikla
-  pabeigšanas; ACP fragmenti netiek pārsūtīti pakāpeniski.
+- Tilts paļaujas uz fiksēto bezrīku `summarizer` lomu, jo Devin CLI (pārbaudīts `3000.2.17`) neatklāj neitrālu bezrīku ACP aģentu. Adapteris kompensē kopsavilkuma formas starpreakcijas, taču viens ierobežots remonts joprojām var nepārprotami neizdoties.
+- Tiešraides ACP zvani var atgriezt īslaicīgas `502`/`504` atbildes. Siksnas atstarpju scenāriji; pastāvīga kļūme paliek atteices aizvērta un nekad neizvēlas citu pakalpojumu sniedzēju.
+- ACP konteksts tiek rekonstruēts no katra Anthropic pieprasījuma; nav process/session afinitātes.
+- Katrai modeļa atbildei tiek atbalstīts viens rīka izsaukums; paralēlie zvani tiek noraidīti.
+- Attēli nepārprotami netiek atbalstīti. Vīzija, domāšanas rezultāti, piepūles kontrole un 1 miljons konteksta logs netiek reklamēti.
+- SSE izmanto derīgus Anthropic dzīves cikla notikumus, bet tiek izvadīts pēc tam, kad ir savākts ierobežotais ACP pagrieziens; ACP gabali netiek pārsūtīti pakāpeniski.

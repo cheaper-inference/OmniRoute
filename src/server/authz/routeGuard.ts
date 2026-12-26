@@ -25,12 +25,15 @@ import { getAuthzBypassSnapshot } from "@/lib/config/runtimeSettings";
 import {
   SPAWN_CAPABLE_PREFIXES,
   SPAWN_CAPABLE_PATTERNS,
+  isSpawnCapableBypassPrefix,
 } from "@/shared/constants/spawnCapablePrefixes";
 import { VNC_ROUTE_PREFIX } from "@/lib/vncSession/manifest";
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
 export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
+  "/api/rosebud/", // Official local CLI process execution and account authorization.
+
   "/api/mcp/",
   "/api/cli-tools/runtime/",
   "/api/cli-tools/omp-settings", // spawns `which omp` to detect the CLI install (Hard Rules #15 + #17, #6318)
@@ -50,6 +53,7 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/cli-tools/claude-settings", // spawns via getCliRuntimeStatus() to detect the `claude` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/cline-settings", // spawns via getCliRuntimeStatus() to detect the `cline` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/codewhale-settings", // spawns via getCliRuntimeStatus() to detect the `codewhale` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
+  "/api/cli-tools/codex-profiles", // PUT rebuilds the managed catalog and reloads the Codex daemon.
   "/api/cli-tools/codex-settings", // spawns via getCliRuntimeStatus() to detect the `codex` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/crush-settings", // spawns via getCliRuntimeStatus() to detect the `crush` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/deepseek-tui-settings", // spawns via getCliRuntimeStatus() to detect the `deepseek-tui` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
@@ -57,9 +61,12 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/cli-tools/droid-settings", // spawns via getCliRuntimeStatus() to detect the `droid` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/kilo-settings", // spawns via getCliRuntimeStatus() to detect the `kilo` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/openclaw-settings", // spawns via getCliRuntimeStatus() to detect the `openclaw` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373). Does NOT cover the non-spawning sibling /api/cli-tools/openclaw/auto-order (different segment).
+  "/api/providers/devin-cli-agentic/auth-status", // GET spawns `devin auth status` via getDevinAgenticAuthStatus() (src/lib/providers/devinAgenticAuthStatus.ts) — RCE-via-tunnel surface (Hard Rules #15 + #17, #15446). Narrow-scoped like /api/providers/cursor/agent-availability.
   "/api/cli-tools/pi-settings", // spawns via getCliRuntimeStatus() to detect the `pi` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/smelt-settings", // spawns via getCliRuntimeStatus() to detect the `smelt` CLI install (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
   "/api/cli-tools/status", // GET calls getCliRuntimeStatus() per CLI_TOOL_IDS entry (Hard Rules #15 + #17, GHSA-35fw-cv32-2373)
+  "/api/cli-tools/vibe-settings", // GET spawns via getCliRuntimeStatus("mistral-vibe"); writes $VIBE_HOME/config.toml and .env (Hard Rules #15 + #17)
+  "/api/cli-tools/whycodes-settings", // spawns via getCliRuntimeStatus() to detect the `whycodes` CLI install (Hard Rules #15 + #17, #14107)
   "/api/services/", // T-10: embedded service lifecycle (spawn child processes)
   "/api/version-manager/", // downloads, unpacks and runs the CLIProxyAPI binary, the same work as /api/services/cliproxy/ (Hard Rules #15 + #17); read-only GETs exempted below
   "/api/tunnels/cloudflared", // POST installs/starts/stops cloudflared; safe methods are exempted below
@@ -86,18 +93,22 @@ export const LOCAL_ONLY_API_PREFIXES: ReadonlyArray<string> = [
   "/api/headroom/stop", // Headroom token-saver proxy lifecycle: sends SIGTERM/SIGKILL to managed PID (Hard Rules #15 + #17)
   "/api/jobs", // JobRegistry control (enable/disable/run-now) + run history - runtime job administration, loopback-only (Hard Rules #15 + #17)
   "/api/jobs/", // sub-paths: /api/jobs/:id/{runs,enable,disable,run-now} (the bare `/api/jobs` above matches the list route; this matches children)
-  "/api/oauth/cursor/auto-import", // spawns execFile("which", argv-array-of-one-arg "cursor") to verify a local Cursor install before importing creds — RCE-via-tunnel surface (Hard Rules #15 + #17, found by 6A.8 route-guard gate). Specific path only: the rest of /api/oauth/ (browser redirect/callback flows) must stay remote-reachable. Note: this comment intentionally avoids a literal closing square bracket character — check-openapi-security-tiers.mjs's naive regex parser for this array stops at the first one it finds, silently truncating its view of every entry after this one.
+  "/api/oauth/cursor/auto-import", // spawns execFile("which", argv-array-of-one-arg "cursor") to verify a local Cursor install before importing creds — RCE-via-tunnel surface (Hard Rules #15 + #17, found by 6A.8 route-guard gate). Specific path only: the rest of /api/oauth/ (browser redirect/callback flows) must stay remote-reachable. Note: this comment avoids a literal closing square bracket character only as a leftover of an older parser; check-openapi-security-tiers.mjs now anchors on the closing line instead of the first bracket, so entries after this one are read reliably.
   "/api/oauth/kiro/auto-import", // reads host-local Kiro credential files (homedir kiro-cli data) — must reach the loopback-only gate, not the PUBLIC /api/oauth/ prefix (GHSA-wgwc-crjm-pmwv, GHSA-gxv4-955v-v6cm). Excluded from PUBLIC in publicApiRoutes.ts.
+  "/api/oauth/mistral-vibe/auto-import", // reads host-local $VIBE_HOME/.env (MISTRAL_API_KEY) — must reach the loopback-only gate, not the PUBLIC /api/oauth/ prefix. Excluded from PUBLIC in publicApiRoutes.ts.
+  "/api/oauth/cliproxy-import", // GET lists and POST imports the CLIProxyAPI auth files from the host home directory (~/.cli-proxy-api or CLIPROXYAPI_CONFIG_DIR) as provider connections — must reach the loopback-only gate, not the PUBLIC /api/oauth/ prefix. Excluded from PUBLIC in publicApiRoutes.ts.
   "/api/skills/collect/", // Skill Collector CLI detection: GET .../detect probes getCliRuntimeStatus() per CLI_TOOL_IDS entry, which spawns a child process to check each tool — RCE-via-tunnel surface (Hard Rules #15 + #17, PR #6294 review).
   "/api/skills/install", // POST stores the request's handlerCode verbatim as the skill handler with no allowlist; a value equal to the built-in `execute_command` / `eval_code` name aliases the real sandboxed built-in (src/lib/skills/executor.ts -> builtins.ts -> sandbox.ts childProcess.spawn). Transitive spawn the 6A.8 source-scan cannot see. Same class as /api/acp/agents (Hard Rules #15 + #17, GHSA-jx89-f37j-pq89)
   "/api/skills/executions", // POST runs skillExecutor.execute() on any global/system skill with caller-chosen input — reaches the container spawn in src/lib/skills/sandbox.ts; only isAuthenticated()-gated, which requireLogin=false waives (Hard Rules #15 + #17, GHSA-jx89-f37j-pq89). Registry list/delete, marketplace and skillssh stay remote-reachable.
   "/api/discovery/", // Discovery tool (opt-in provider scanner): the scan route makes outbound probes to provider endpoints (SSRF-adjacent) and the whole surface is an admin research tool — strict-loopback only, no manage-scope bypass (NOT in LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES). See _tasks/features-v3.8.42/gaps/DISCOVERY_TOOL_DESIGN.md.
   VNC_ROUTE_PREFIX, // #7892: /api/vnc-session/* spawns Docker containers via child_process.spawn (src/lib/vncSession/service.ts) — RCE-via-tunnel surface (Hard Rules #15 + #17), same CVE class (GHSA-fhh6-4qxv-rpqj).
   "/api/acp/agents", // ACP custom-agent registry: POST registers a client-chosen `binary`; GET / POST {action:"refresh"} runs detectInstalledAgents() -> execFileSync(probe.command, probe.args, { shell }) transitively (src/lib/acp/registry.ts) — RCE-via-tunnel surface (Hard Rules #15 + #17, #7948)
-  "/api/resilience/connections", // Per-account resilience state. NOTE: prefix matching also gates future /api/resilience/connections-* paths.
+  "/api/resilience/connections", // Per-account resilience state. Spawns nothing, so it is in the default manage-scope bypass list below: a remote caller needs an authenticated dashboard session or a manage-scope key, and an anonymous one still gets 403 (KEA-9357). NOTE: prefix matching also gates future /api/resilience/connections-* paths.
   // Dashboard HTML stays out of this list: a reverse proxy is not loopback, so
   // gating the page logged the session out. The JSON API above stays local-only.
+  "/api/providers/agy-auth/apply-local", // spawns `secret-tool` through detectLocalAgyTokenRaw() and reads host-local token files (Hard Rules #15 + #17). Exact entry on purpose: the sibling import, import-bulk and zip-extract routes only parse what the request carries, and tunnel-served dashboards use them.
   "/api/providers/cursor/agent-availability", // credential-free dashboard-nudge check: spawns `cursor-agent status --format json` via checkCursorAgentAvailability()/getCachedCursorAgentAvailability() (src/lib/cursor/renewal.ts) — RCE-via-tunnel surface (Hard Rules #15 + #17). Narrow-scoped like /login and /refresh-cursor, not the whole /api/providers/ tree. Placed under /api/providers/ rather than /api/oauth/ because /api/oauth/ is PUBLIC-classified and never reaches this LOCAL_ONLY gate.
+  "/api/providers/mistral-vibe/runtime-status", // probes local `vibe` / `vibe-acp` runtime via getCliRuntimeStatus("mistral-vibe") and checks $VIBE_HOME/.env presence (Hard Rules #15 + #17).
   "/api/modality-bridge/video/", // Video Bridge status + extraction broker; fixed ffmpeg/ffprobe subprocesses, strict loopback only (Hard Rules #15 + #17)
 ];
 
@@ -132,11 +143,15 @@ export const LOCAL_ONLY_API_PATTERNS: ReadonlyArray<RegExp> = [
   // S-01 (#15159): spawn(bin, ["acp", "--agent-type", "summarizer"], …) in
   // src/lib/providers/validation/webProvidersB.ts:535 — fixed binary list + fixed argv (not
   // caller-controlled RCE) but Hard Rules #15 + #17 still require loopback enforcement before
-  // any auth check. Exact paths only: the rest of /api/providers/ CRUD must stay
-  // remote-reachable. NOTE: keep this justification on its OWN line — a trailing `//` comment
-  // makes the pattern invisible to check-openapi-security-tiers.mjs, whose `//.*$` strip cannot
-  // match past a CRLF line ending.
-  /^\/api\/providers\/(validate|import|bulk)\/?$/,
+  // any auth check.
+  //
+  // S-01 (#15159): spawn-capable branch of /api/providers/{validate,import,bulk} is
+  // gated INSIDE each route (allowLocalSpawn from the trusted peer-locality header,
+  // #15766 shape), not by a path pattern — a blanket LOCAL_ONLY regex here locked
+  // remote/reverse-proxied dashboards (docker + nginx deployments) out of key
+  // validation for EVERY provider while only the devin CLI-key fallback can spawn.
+  // The routes must keep threading allowLocalSpawn; see
+  // tests/unit/authz/route-guard-providers-spawn-local-only.test.ts.
   // S-01 (#15159) second hop is deliberately NOT a path pattern: /api/providers/{id}/models
   // resolves `{id}` to an arbitrary CONNECTION id, and the spawn
   // (src/lib/providerModels/cursorAgent.ts:17, via fetchCursorAgentModels) only runs on the
@@ -164,11 +179,25 @@ export { SPAWN_CAPABLE_PREFIXES, SPAWN_CAPABLE_PATTERNS };
  * consult this constant — it reads `getAuthzBypassSnapshot().prefixes`,
  * which is hot-reloaded on every settings PATCH.
  */
-export const LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES: ReadonlyArray<string> = ["/api/mcp/"];
+export const LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES: ReadonlyArray<string> = [
+  "/api/mcp/",
+  // Read-only JSON behind Resilience > Connections. Without it the page can never
+  // load on a remote dashboard (managed instance, tunnel, reverse proxy): KEA-9357.
+  "/api/resilience/connections",
+];
 
 export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   "/api/shutdown",
+  // Skill writers. generate with prune=true deletes every non-catalog directory under
+  // skills/ on the host; the two install routes register a global, enabled, auto-mode
+  // skill that is injected into every key's requests. Their handlers checked auth only
+  // when login was on, so requireLogin=false left them anonymous.
+  "/api/agent-skills/generate",
+  "/api/skills/marketplace/install",
+  "/api/skills/skillssh/install",
   "/api/providers/health-autopilot/actions",
+  // Enabling daily check-in authorizes background writes to connected provider accounts.
+  "/api/settings/checkin",
   "/api/settings/database",
   // Full-database export/import: a credential dump and an irreversible replace.
   // Must stay authenticated even under requireLogin=false, for the same reason
@@ -181,6 +210,10 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   // which is false under requireLogin=false. (GHSA-v7g9-7f55-5g46)
   "/api/settings/export-json",
   "/api/settings/import-json",
+  // Selective provider-account transfer: export hands out the selected accounts'
+  // credentials (passphrase-sealed) and import writes connections. Same tier as
+  // the -json siblings above; the prefix covers catalog/export/preview/import.
+  "/api/settings/transfer",
   // Bulk log export: call_logs carries prompts and responses, proxy_logs carries
   // client/public IPs, and the handler only calls requireManagementAuth() with no
   // alwaysRequireAuth. Found sweeping the GHSA-5926-2w35-7h4q class.
@@ -191,9 +224,11 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   // which defaults to true), so a POST+PUT pair repoints the CLI at attacker
   // credentials or an attacker base URL. Found sweeping the same class.
   "/api/cli-tools/codex-profiles",
-  // Writes into ~/.gemini/antigravity-cli/antigravity-oauth-token. Same family
-  // as the {claude,codex}-auth/apply-local pattern below; a plain path because
-  // it carries no dynamic segment.
+  // Imports the host's local Antigravity login (token files, Linux keyring through
+  // `secret-tool`). Same family as the {claude,codex}-auth/apply-local pattern below;
+  // a plain path because it carries no dynamic segment. Also LOCAL_ONLY above, for
+  // the spawn; this entry keeps auth mandatory for loopback callers under
+  // requireLogin=false.
   "/api/providers/agy-auth/apply-local",
   // Obsidian integration. POST /webdav points the WebDAV file service — served by
   // the custom Node layer BEFORE Next.js, outside this pipeline — at a
@@ -213,6 +248,46 @@ export const ALWAYS_PROTECTED_API_PATHS: ReadonlyArray<string> = [
   // requireLogin=false (GHSA-qxg2-rm3h-4cxp). The dashboard consumers send the
   // session cookie, so ALWAYS_PROTECTED keeps them working through a tunnel.
   "/api/providers/client",
+  // Relay token management. POST mints a reusable inference credential and
+  // returns it in clear once, GET lists every token's id/prefix/limits, and the
+  // [id] child edits, toggles or revokes one. Credential issuance stays
+  // authenticated in open mode (requireLogin=false), like the WebDAV credentials
+  // above: "anonymous" is never the right audience for "mint me a token". The
+  // dashboard sends the session cookie and automation a manage-scoped key, so
+  // both keep working; the plain prefix covers the /{id} child routes.
+  "/api/relay/tokens",
+  // Sync token management. POST mints a token that opens GET /api/sync/bundle,
+  // which returns decrypted provider credentials and plaintext API keys — the
+  // material /api/settings/export-json above hands out — GET lists the tokens
+  // and the [id] child revokes one. Issuance already needed a dashboard session
+  // or the local CLI when login is on; in open mode it fell back to "anyone".
+  // The bundle itself stays a public route: it authenticates with the token.
+  "/api/sync/tokens",
+  // Host CLI config writers. /apply overwrites the operator's CLI config (for Claude the
+  // whole ~/.claude/settings.json) with a caller-supplied base URL and token, repointing
+  // the operator's CLI at that endpoint; guide-settings and hermes-agent-settings write
+  // the same kind of config and backups restores one. The handlers only call
+  // requireCliToolsAuth() and guardCliConfigWrite() (CLI_ALLOW_CONFIG_WRITES defaults to
+  // true), so with login disabled they were anonymous while their sibling
+  // /api/cli-tools/codex-profiles above was not. Read-only CLI tool routes stay as is.
+  "/api/cli-tools/apply",
+  "/api/cli-tools/guide-settings",
+  "/api/cli-tools/hermes-agent-settings",
+  "/api/cli-tools/backups",
+  // Log export destinations: a destination is a caller-chosen BigQuery project with its
+  // own service account, and /[id]/run ships call_logs (prompts, responses, key names)
+  // into it. Same data as /api/logs/export above; the prefix covers destinations, their
+  // run/test children, status and types.
+  "/api/log-export",
+  // SIGTERMs the process, like its twin /api/shutdown above.
+  "/api/restart",
+  // CLIProxyAPI management compatibility (also reached as /v0/management/* via the
+  // next.config.mjs rewrite and the classify.ts alias). api-call sends upstream requests
+  // with a connection's stored OAuth token, auth-files lists the OAuth accounts, and
+  // reset-quota lifts routing cooldowns: none of that is for an anonymous caller, so it
+  // stays authenticated under requireLogin=false. ALWAYS_PROTECTED rather than LOCAL_ONLY
+  // so a remote client holding a manage-scope key (the use case) keeps working.
+  "/api/v0/management",
 ];
 
 /**
@@ -306,14 +381,31 @@ export function isPrivateLanHost(hostHeader: string | null): boolean {
  * non-loopback clients when the request method is GET, HEAD, or OPTIONS.
  *
  * Rule: a path belongs here only when the read methods perform NO child-process
- * spawn and expose NO privileged mutation — only the write methods do.
+ * spawn for a non-local caller and expose NO privileged mutation — only the write
+ * methods do. A read handler that probes the host for loopback/LAN callers must
+ * gate that probe at its call site on `getRequestPeerLocality()`.
  *
  * Current exemptions:
  *   /api/system/version — GET reads package.json + npm registry; only POST
  *   triggers the auto-update flow (spawns git checkout + npm install + pm2).
  *   Hard Rules #15/#17 still apply to POST.
- *   /api/tunnels/cloudflared — GET reads tunnel status only; only POST
- *   spawns the cloudflared process (#11531).
+ *   /api/tunnels/cloudflared — GET reports tunnel status; only POST starts/stops
+ *   the cloudflared process (#11531). The status read resolves the binary with a
+ *   PATH lookup (`which cloudflared`), which runs only for loopback/LAN callers:
+ *   a remote caller gets the unprobed status (`probed: false`) with no spawn
+ *   (GHSA-35fw-cv32-2373 class, GHSA-jmq6-8j86-8xqj call-site gate).
+ *   /api/services/cliproxy/status — GET returns lifecycle/version metadata only;
+ *   its latest-version lookup is an HTTPS release query, never a child process.
+ *   Lifecycle mutations remain LOCAL_ONLY through the parent /api/services/
+ *   prefix. The other service status routes are deliberately NOT exempt:
+ *   bifrost/dario/mux/openwa call `getLatestVersion()` → `npm view` (execFile) on
+ *   a cache miss, which a remote caller must never trigger (Hard Rules #15/#17),
+ *   and 9router also supports `?reveal=key` (plaintext service credential).
+ *   /api/skills/executions — GET lists stored execution rows (two SQLite reads in
+ *   skillExecutor.listExecutions/countExecutions); only POST runs a skill and reaches
+ *   the sandbox container spawn (GHSA-jx89-f37j-pq89), and it stays LOCAL_ONLY.
+ *   Without the exemption Skills > Executions can never load on a remote dashboard
+ *   (KEA-9359). Same shape as the /api/mcp/audit exemption (#13941).
  */
 export const LOCAL_ONLY_API_GET_EXEMPTIONS: ReadonlySet<string> = new Set([
   "/api/system/version",
@@ -328,10 +420,16 @@ export const LOCAL_ONLY_API_GET_EXEMPTIONS: ReadonlySet<string> = new Set([
   // 403s the timeline MCP poll forever (#13941).
   "/api/mcp/audit",
   "/api/mcp/audit/stats",
+  "/api/services/cliproxy/status",
+  "/api/skills/executions",
 ]);
 
 /** Safe HTTP methods that can be exempted for read-only paths. */
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+const LOCAL_ONLY_API_METHODS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+  ["/api/cli-tools/codex-profiles", new Set(["PUT"])],
+]);
 
 /**
  * Returns true when `path` is a local-only route that must be blocked from
@@ -348,6 +446,9 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
  *                conservative classification used by `check-route-guard-membership`.
  */
 export function isLocalOnlyPath(path: string, method?: string): boolean {
+  const scopedMethods = LOCAL_ONLY_API_METHODS.get(path.replace(/\/$/, ""));
+  if (method && scopedMethods) return scopedMethods.has(method.toUpperCase());
+
   // Method-aware GET exemption: only exact-match paths in the exemption set
   // are eligible; prefix/wildcard matching is intentionally NOT used to avoid
   // accidentally opening sub-paths of a spawn-capable route.
@@ -366,9 +467,10 @@ export function isLocalOnlyPath(path: string, method?: string): boolean {
  *   - returns false if the global kill-switch is off
  *     (`localOnlyManageScopeBypassEnabled === false`),
  *   - returns true iff `path` matches one of the live bypass prefixes AND
- *     that prefix is not in `SPAWN_CAPABLE_PREFIXES` (defence-in-depth: the
- *     zod schema already rejects spawn-capable entries, but a malformed DB
- *     row should not be able to grant a bypass).
+ *     that prefix does not overlap `SPAWN_CAPABLE_PREFIXES` /
+ *     `SPAWN_CAPABLE_PATTERN_ANCESTORS` (defence-in-depth: the zod schema and
+ *     the snapshot loader already reject spawn-capable entries, but a
+ *     malformed DB row should not be able to grant a bypass).
  *
  * O(1) (no I/O, no async). Hot-reload SLA: <50 ms — satisfied structurally.
  */
@@ -384,17 +486,13 @@ export function isLocalOnlyBypassableByManageScope(path: string): boolean {
   if (!snapshot.enabled) return false;
   return snapshot.prefixes.some((p) => {
     // Defence-in-depth: reject a bypass prefix that is the same as, child of,
-    // OR PARENT of any spawn-capable prefix. The parent case catches e.g.
-    // `/api/cli-tools/` (parent of `/api/cli-tools/runtime/`) — a request to
-    // `/api/cli-tools/runtime/foo` would otherwise satisfy `path.startsWith(p)`
-    // and reach the spawn-capable surface without a loopback check.
-    if (
-      SPAWN_CAPABLE_PREFIXES.some(
-        (spawn) => p === spawn || p.startsWith(spawn) || spawn.startsWith(p)
-      )
-    ) {
-      return false;
-    }
+    // OR PARENT of any spawn-capable prefix (or pattern ancestor). The parent
+    // case catches e.g. `/api/cli-tools/` (parent of `/api/cli-tools/runtime/`)
+    // — a request to `/api/cli-tools/runtime/foo` would otherwise satisfy
+    // `path.startsWith(p)` and reach the spawn-capable surface without a
+    // loopback check. `normalizeAuthzBypass` already drops these entries when
+    // the snapshot is built; this re-check covers any other snapshot writer.
+    if (isSpawnCapableBypassPrefix(p)) return false;
     return path === p || path.startsWith(p);
   });
 }
@@ -403,5 +501,20 @@ export function isAlwaysProtectedPath(path: string): boolean {
   return (
     ALWAYS_PROTECTED_API_PATHS.some((p) => path === p || path.startsWith(p)) ||
     ALWAYS_PROTECTED_API_PATTERNS.some((re) => re.test(path))
+  );
+}
+
+/**
+ * Whether a caller that is not on loopback must authenticate on `path` even when login is
+ * off. LOCAL_ONLY lets private-LAN peers through, but being on the LAN says nothing about who
+ * the caller is: on the routes that spawn processes and on the MCP transport, open mode
+ * trusts only the loopback operator. The GETs that LOCAL_ONLY exempts stay open.
+ */
+export function requiresAuthOffLoopback(path: string, method?: string): boolean {
+  if (!isLocalOnlyPath(path, method)) return false;
+  return (
+    path.startsWith("/api/mcp/") ||
+    SPAWN_CAPABLE_PREFIXES.some((p) => path === p || path.startsWith(p)) ||
+    SPAWN_CAPABLE_PATTERNS.some((re) => re.test(path))
   );
 }

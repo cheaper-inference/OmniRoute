@@ -24,9 +24,15 @@ import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error.ts";
 export async function validateChatGptWebCodexProvider({
   apiKey,
   providerSpecificData = {},
+  allowLocalSpawn = true,
 }: {
   apiKey?: string;
   providerSpecificData?: Record<string, unknown>;
+  /**
+   * Whether this caller may make the host launch a browser. Remote-reachable routes pass
+   * `false` for non-loopback callers (Hard Rules #15/#17); internal callers keep the default.
+   */
+  allowLocalSpawn?: boolean;
 }) {
   try {
     const secrets = decodeChatGptWebCodexSecrets(String(apiKey || ""));
@@ -34,7 +40,7 @@ export async function validateChatGptWebCodexProvider({
       return {
         valid: false,
         error:
-          "Für die Browserprüfung ist ein frischer ChatGPT-Cookie oder ein gespeicherter Browserzustand erforderlich.",
+          "A fresh ChatGPT cookie or a saved browser state is required for browser validation.",
       };
     }
     const runtimeKey =
@@ -52,17 +58,26 @@ export async function validateChatGptWebCodexProvider({
     if (!connectorName) {
       return {
         valid: false,
-        error: "Der ChatGPT-Custom-Connector ist erforderlich.",
+        error: "The ChatGPT custom connector is required.",
       };
     }
     const tunnelConfigured = Boolean(runtimeKey || tunnelId);
     if (tunnelConfigured && (!runtimeKey || !/^tunnel_[a-f0-9]{32}$/.test(tunnelId))) {
       return {
         valid: false,
-        error: "Tunnel-ID und Runtime-Key müssen gemeinsam gültig konfiguriert werden.",
+        error: "Tunnel ID and runtime key must both be configured with valid values.",
       };
     }
     const cdpEndpoint = process.env.CHATGPT_WEB_CODEX_CDP_URL?.trim();
+    // Attaching to an operator-configured CDP endpoint starts nothing on this host; launching
+    // a local browser does, so a remote caller never gets that far.
+    if (!allowLocalSpawn && !cdpEndpoint) {
+      return {
+        valid: false,
+        error:
+          "ChatGPT Web (Codex) browser verification needs a request from this machine. Validate the connection locally, or configure CHATGPT_WEB_CODEX_CDP_URL.",
+      };
+    }
     const { detectChromeExecutable } =
       await import("@omniroute/open-sse/executors/chatgpt-web-codex.ts");
     const chromeExecutablePath = detectChromeExecutable(
@@ -74,7 +89,7 @@ export async function validateChatGptWebCodexProvider({
       return {
         valid: false,
         error:
-          "Kein unterstütztes Chrome oder Chromium gefunden. Installiere Chromium oder konfiguriere den Browserpfad.",
+          "No supported Chrome or Chromium was found. Install Chromium or configure the browser path.",
       };
     }
     const validationId = `validation-${randomBytes(12).toString("hex")}`;

@@ -4,86 +4,63 @@
 
 ---
 
-A v3.8.49 óta (a minőségi/sebességi terv WS3.2/WS3.4 pontjai) a felülvizsgált
-PR-ek `release/vX.Y.Z` ágba történő beolvasztásának alapértelmezett útja a
-**Mergify beolvasztási sora** (`.mergify.yml`); az alább dokumentált **kézi
-beolvasztási szerelvény** a TARTALÉKMEGOLDÁS — incidensek, kiadási befagyasztások
-során, vagy akkor használatos, ha a Mergify nyílt forráskódú csomagja valaha megváltozik.
+## Leszállás egy elengedő ágon
 
-## Alapértelmezett út: a Mergify-sor
+Az omni-queue szabályozza `release/vX.Y.Z` való leszállást. Olvassa el a legfelső szintű `mode` `config/merge-queue/config.json` -ben az alapértelmezett ágon, mielőtt a PR leállítaná. Lásd: [Omni-Queue](OMNI_QUEUE.md).
 
-1. A PR-t a kampányok felülvizsgálták és zöldre értékelték, valamint a tulajdonos
-   beolvasztás előtti ⭐ ellenőrzési kapuja jóváhagyta (a jelentés és az elemenkénti
-   döntés — lásd: `/merge-prs`, 0.75. lépés).
-2. A tulajdonos (vagy a tulajdonos döntése alapján eljáró munkamenet) hozzáadja a
-   **`queue`** címkét. A címke MAGA a beolvasztási jóváhagyás; a Mergify csak
-   végrehajtja azt.
-3. A Mergify legfeljebb 10 sorba állított PR-t fog össze egy kötegbe, ellenőrzi a
-   köteget a gyors ellenőrzési kapuk alapján, majd beolvasztja (squash). A piros
-   köteget **automatikusan felezi** — a hibás PR-t ~log2(N) újbóli ellenőrzéssel
-   elkülöníti és eltávolítja a sorból; a többi továbbhalad.
-4. A beolvasztás után a folyamatos kiadási zöldellenőrzési munkafolyamat push
-   hatására ellenőrzi az új csúcsot, és hozzárendelési hibajegyet nyit, ha a
-   kombináció regressziót okozott (soha nincs automatikus visszaállítás).
+- **`shadow`** lefuttatja az érvényesítést, és a leszállást kézi egyesítésre hagyja. Alkalmazza `omni-queue` a jóváhagyott PR a végső fejénél. Ellenőrizze a jogosultságot `npm run queue -- why <PR>` segítségével. Várd meg az ítéletet annak a fejnek a `npm run queue -- history --base <branch>`. Folytassa a `would-land`. `culprit-found` vagy `would-dequeue` billentyűn tartsa lenyomva az egyesítést, és javítsa ki az okot.
+- **Árnyék kivételek.** A jelenlegi alapcsúcs ellen zöld full CI rendelkező vonat külön soros ítélet nélkül is továbbhaladhat. Ugyanez a kivétel akkor érvényes, ha a PR fej már tartalmazza az aktuális alapcsúcsot.
+- **`live`** a `omni-queue` címkét használja a landolás kiváltására. A PR egyedül a sor hozza létre. Hagyja az egyesítési parancsokat és a leküldéseket a sorba irányítsa.
 
-Védőkorlátok (a `CLAUDE.md` 21./22. szigorú szabályát tükrözik):
+Minden leszálláshoz a tulajdonos engedélye és a szükséges ellenőrzések szükségesek. Csak akkor alkalmazza `omni-queue`, ha a tulajdonos engedélyezte a leszállást. A védett útvonalakat érintő sorban álló PRs esetén a tulajdonos `protected-approved` döntése is szükséges az adott PR.
 
-- **Kiadási befagyasztás van érvényben** → NE címkézz fel a befagyasztott ágat célzó
-  PR-eket; előbb irányítsd át őket az aktív `release/vX+1` ágra.
-- **Másik munkamenet folyamatban lévő PR-je** → soha ne címkézd fel; kizárólag a
-  tulajdonos munkamenet állítja sorba a saját munkáját.
-- A csak teszteket módosító diffek és a `hotfix` címkével ellátott PR-ek már eleve
-  csökkentett CI-t futtatnak (lásd: `RELEASE_CHECKLIST.md` → Gyorsított gyorsjavítási
-  útvonal); a sor feltételei az ellenőrzések ténylegesen lefutott készletét fogadják
-  el (`#check-failure=0` + `#check-pending=0`).
+A "Zöld kapuk megkövetelése az aktív kiadásnál" szabálykészlethez zöld `Gate / CI` és `Gate / Quality` szükséges a fejen. Soha ne használja `--admin` a piros kapu megkerülésére. A kioldó fagyblokkok egyesülnek a fagyott ágba. Lásd [a 21. kemény szabályt](HARD_RULES_DETAIL.md). Soha ne címkézze, egyesítse vagy küldje le lekérésre, hogy egy másik munkamenet működik. Lásd [a 22. kemény szabályt](HARD_RULES_DETAIL.md).
 
-## Tartalékmegoldás: a kézi beolvasztási szerelvény
+## A vonat vontatási kérelme
 
-Akkor használatos, amikor a sor nem érhető el. Ez formalizálja azt a gyakorlatot,
-amellyel a v3.8.47 ciklus során egyetlen nap alatt 33 PR-t dolgoztunk fel:
+1. Indítson el egy vonatágat az aktuális kioldó alapcsúcsnál. Integrálja a pontos jóváhagyott tagfejeket egyesítési véglegesítésekkel. Őrizze meg az elkövetési előzményeket azáltal, hogy kerüli a squash-t és a visszaesést.
+2. Nyisson meg egy lehívási kérelmet a vonatághoz. Érvényesítse ezt a PR a saját teljes CI jével az aktuális alapcsúcson. Leszállás előtt ellenőrizze újra az alapcsúcsot és a jóváhagyott tagfejeket. Frissítse a vonatot és annak CI, amikor az érvényesített jelölt megváltozik.
+3. Tegye le a vonatot PR összevonási kötelezettséggel a vonatkozó várakozási módban. Élő módban a sor `merge-ff` landing metódusa megőrzi az egyesítési véglegesítéseket. Az eredeti tagfejek elérhetővé válnak a kioldó ágból. GitHub a PRs tagot egyesítettként jelöli meg, és a véglegesítések megtartják szerzőiket.
 
-1. **Állítsd össze a köteget** (~10–30 felülvizsgált és jóváhagyott PR). Ellenőrizd
-   a `linked:` ütközéseket (azonos `tap.testFiles`, azonos CHANGELOG-részletek), és
-   ezeket egymás után dolgozd fel.
-2. **EGYSZER ellenőrizd**: a kiadási csúcsról létrehozott elkülönített worktree-ben
-   olvaszd be helyileg a köteg összes ágcsúcsát, majd futtasd a kiadással egyenértékű
-   tesztkészletet (`npm run check:release-green`, kiadás előtt kiegészítve a
-   `--with-build` kapcsolóval). A `scripts/release/merge-train.sh <base> <PR#>…`
-   automatizálja az 1–2. lépést (az ütköző PR-ek kiesnek, a szerelvény továbbhalad).
-   A teljes mód az `npm run test:unit` parancsot futtatja — a gépre hangolt futtatóval
-   (`--test-concurrency=20`), **nem** a két, egymás után futó, 4 magos CI-szilánkkal,
-   amelyek miatt a domináns fázis egy 16 magos gép kapacitásának csak ~25%-át
-   használta ki (javítva: 2026-07-18). A `--fast` (napközbeni óriásszerelvények
-   gyors feldolgozásához, tulajdonosi jóváhagyással: 2026-07-18) megtart minden
-   statikus ellenőrzési kaput és a vitestet, de csak a szerelvényre felvett PR-ek
-   által módosított node:test fájlokat futtatja; a TELJES tesztkészletet továbbra is
-   legalább naponta egyszer le kell futtatni a felhalmozott csúcson (egy szerelvény
-   `--fast` nélkül).
-3. **Zöld** → olvaszd be sorrendben a PR-eket (mindegyik előtt újra ellenőrizve a
-   `state,headRefOid` értékét — az a PR, amelynek az ágcsúcsa elmozdult, visszakerül
-   felülvizsgálatra). Bizonyítsd, hogy az egyes beolvasztások nettó diffje kizárólag
-   az adott PR saját módosítása (nincs automatikus feloldással történő visszavonás:
-   ellenőrizd a `git diff --stat` kimenetét a hatókörön kívüli törlések
-   kiszűréséhez).
-4. **Piros** → felezd a köteget (mindkét felet ellenőrizve) az egyenkénti újbóli
-   ellenőrzés helyett; a hibás PR-t a bizonyítékokkal együtt helyezd vissza a
-   felülvizsgálati sorba.
-5. **Soha ne**: olvassz be befagyasztás alatt a befagyasztott ágba; használj bárhol
-   `git stash` parancsot; indítsd válogatás nélkül újra a CI-t abban reménykedve,
-   hogy a piros eredmény eltűnik (szabály: a piros eredmény információ).
+Nyilvános példa a [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). A 18 tagú PRs egyesítette, és 2026-11-24-én egy egyesülési kötelezettségvállalással kötött ki.
 
-## Szintek (miért biztonságos a sor kizárólag gyors ellenőrzési kapukkal)
+A szinkronizálás `main` ról a következő kiadási ágra szintén egy összevonási véglegesítésen keresztül történik. `main` felmenőinek megőrzése szükséges a későbbi szinkronizáláshoz. Lásd: [Munkafa elkülönítése](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **PR-enként** (quality.yml gyors ellenőrzési kapuk): TIA által érintett tesztek +
-  teljes, 4 szilánkos egységteszt + vitest + lint-csomag + típusellenőrzés +
-  dokumentáció/CHANGELOG integritásának ellenőrzése.
-- **Kötegenként/csúcsonként** (folyamatos kiadási zöldellenőrzés): `--quick` SZIGORÚ
-  ellenőrzési kapuk a kiadási ágba történő minden push esetén; teljes
-  `--with-build --full-ci` ellenőrzések naponta 3×.
-- **Kiadásonként** (ci.yml a kiadási PR-en): a teljes mátrix, beleértve az E2E ×9-et,
-  a csomag-összeállítási terméket, a tarball rendszerindítási gyorstesztjét és a
-  lefedettséget/szigorításokat.
+## A helyi egyesítés-vonat érvényesítő
 
-Semmit sem ellenőrzünk kevésbé alaposan, mint korábban — a nagy erőforrásigényű
-felület egyszerűen kötegenként/csúcsonként fut PR-enként helyett, és ez szünteti meg
-az O(N) számú oda-vissza kört.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+A validátor lekéri az alapot és PR fejeket, és egy eldobható munkafában egyesíti őket. Egyszer lefuttatja a paritáskészletét a kapott fán. A sikertelen fejlekérés vagy egyesítési ütközés kidobja a PR, és a szkript a fennmaradó PRs vel folytatódik.
+
+- **`--plan`** kinyomtatja a kiválasztott mód lépéseit és kilép anélkül, hogy munkafát hozna létre vagy a távirányítóval kapcsolatba lépne. Kombinálja `--fast` vel a gyors terv ellenőrzéséhez.
+- **`--fast`** futtatja a közös statikus kapukat, a kiválasztott módosított `node:test` fájlokat `tests/unit/` és `npm run test:vitest` alatt. Gyors mód használatakor futtasson legalább naponta egyszer egy teljes helyi ellenőrzést a felhalmozott tippen.
+- **Teljes mód** hozzáadja a csak teljesen statikus kapukat, és futtatja `npm run test:unit` és `npm run test:vitest`.
+
+A meghibásodott statikus kapu újrafuttatása az érintetlen bázison, ha az alapszonda elérhető. A szkript jelenti az örökölt hibákat, és akkor folytatja, ha minden felismert szabálysértési sor megjelenik az alapon, és a teljes szám nem nőtt.
+
+| Kijárat | Jelentése                                                                                                                                       |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`     | Kinyomtatta a tervet vagy befejezte a csomagot. A csomag összefoglalója felsorolja az örökölt statikus hibákat és a kidobott PRs.               |
+| `1`     | Érvénytelen argumentumok, nincs Git checkout, sikertelen előzetes ellenőrzés, vagy nincs PR beszállás.                                          |
+| `2`     | Egy csomagellenőrzés sikertelen volt, és nem minősül örököltnek. Az operátor feloszthatja a köteget, kiadhatja a sértő PR, és újra futtathatja. |
+
+A helyi igazolvány csak a tulajdonos dossziéjához nyújt diagnosztikai bizonyítékot. Minden leszálláshoz továbbra is szükség van a tulajdonos engedélyére, a saját kötelező ellenőrzésekre, és adott esetben a shadow queue ítéletére.
+
+## Szintezés
+
+- **Per PR.** CI és a minőségkiválasztás a megváltozott útvonalak alapján ellenőrzi. A Code PRs gyors minőségi kapukat és hatásteszteket futtat, külön egység- és Vitest feladatokkal CI ben.
+- **Soronkénti jelöltenként.** CI és a Quality lefuttatja a teljes profilt az összeállított jelölt számára a ref. sorában.
+- **Kiadási tipp szerint.** A Release-Green gyors, kemény kaput futtat olyan lökések esetén, amelyek megfelelnek az útvonalszűrőinek. Napi három ütemezett futtatás használja a teljes sweepet a kiadási ághoz.
+- **Kiadásonként.** A teljes CI mátrix tartalmazza E2E szilánkokat, a csomag érvényesítését, a tarball rendszerindítási füstöt és a lefedettség ellenőrzéseket. Lásd a [Kiadási ellenőrzőlistát](RELEASE_CHECKLIST.md).
+
+## Friss kijelentkezés előfeltételei `merge-train.sh`-hoz
+
+Az elővizsgálat lefut a munkafák létrehozása előtt. Függőségek telepítése `npm ci` segítségével. Győződjön meg arról, hogy `node_modules/.bin/tsc` végrehajtható, és a `node_modules/node_modules` hiányzik. Ellenőrizze, hogy `node_modules/.bin/bun --version` sikeres-e.
+
+Ha a Bun utólagos telepítése kimaradt, futtassa `(cd node_modules/bun && node install.js)` parancsot. A szolgáltatói konzisztencia és az ismert szimbólumok ellenőrzése Bun használja. Az érvényesítő `npm run check:cycles:ratchet` blokkoló kapuként futtatja. Az önálló `npm run check:cycles` parancs tanácsadó jellegű.
+
+## Történelem
+
+Az Mergify egyesítési várólista 2026-11-19-én megszűnt.

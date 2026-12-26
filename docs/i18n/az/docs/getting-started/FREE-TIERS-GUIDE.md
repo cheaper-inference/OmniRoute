@@ -4,128 +4,119 @@
 
 ---
 
-> **Qısa xülasə**: OmniRoute 357 provayder ID-sini qeydiyyata alır və **provayder kataloqundakı 152 qeyd `hasFree` ilə işarələnib**. Daha ciddi şəkildə audit edilmiş pulsuz model kataloqu **35 təkrarlanan hovuz açarını / 482 qeydi** (475 aktiv + 7 dayandırılmış) əhatə edir. Daha geniş ehtiyat keçid imkanları üçün bir neçə uyğun provayderi qoşun; bütün kvotalar, təsdiq qaydaları, məxfilik siyasətləri və ödənişli limit aşımı şərtləri qüvvədə qalır.
+> **Qısa xülasə**: Uyğun provayder hesablarınızı özünüz təmin edin. OmniRoute konfiqurasiya etdiyiniz bağlantıları birləşdirir; elan edilən ümumi token büdcəsini özü təqdim etmir. Pulsuz giriş qeydiyyat, API açarı, təsdiq və ya ödəniş üsulu tələb edə bilər. Provayder limitləri, məxfilik siyasətləri və şərtləri qüvvədə qalır.
 
 ---
 
-## Pulsuz Tariflər Nədir?
+## Pulsuz Səviyyələr Nədir?
 
-Bir çox süni intellekt provayderi müəyyən formada **pulsuz giriş** təklif edir. Provayderdən asılı olaraq bu,
-autentifikasiya tələb etməyən son nöqtə, təkrarlanan kvota, sürət məhdudiyyətli limitsiz giriş, qeydiyyat bonusu,
-əl ilə təsdiq və ya müvəqqəti kampaniya ola bilər. Bəzi seçimlər hesab, API açarı,
-kredit kartı, KYC və ya provayderə xas şərtlərin qəbulunu tələb edir.
+Bir çox AI provayderi müəyyən formada **pulsuz giriş** təklif edir. Provayderdən asılı olaraq bu, autentifikasiya tələb etməyən son nöqtə, mütəmadi yenilənən kvota, sürət məhdudiyyətli limitsiz giriş, qeydiyyat bonusu, manual təsdiq və ya müvəqqəti kampaniya ola bilər. Bəzi seçimlər hesab, API açarı, kredit kartı, KYC və ya provayderə xas şərtlərin qəbul edilməsini tələb edir.
 
-OmniRoute bu pulsuz tarifləri vahid son nöqtədə **birləşdirir**. 10 müxtəlif xidmətdə qeydiyyatdan keçmək əvəzinə, onların hamısını OmniRoute-a qoşur və hər sorğu üçün ən yaxşı pulsuz seçimin avtomatik müəyyən edilməsi məqsədilə `model: "auto"` istifadə edirsiniz.
+OmniRoute konfiqurasiya edilmiş bağlantıları bir son nöqtədə **birləşdirir**. Hesab tələb edən hər bir provayderdə yenə də ayrıca qeydiyyatdan keçməlisiniz. Həmin hesabları qoşun və uyğun hədəflər arasında marşrutlaşdırma aparmaq üçün `model: "auto"` istifadə edin. Yeni quraşdırmada açarsız uyğun hədəf olmaya bilər; təkcə OmniRoute-un quraşdırılması uğurlu çat cavabına zəmanət vermir.
 
 ---
 
-## Pulsuz Giriş Təklif Edən Nümunəvi Provayderlər
+## Nümayəndə Sərbəst Giriş Provayderləri
 
-### Təkrarlanan, Açarsız və ya Limitsiz Giriş
+### Təkrarlanan, Açarsız və ya Qapaqsız Giriş
 
-Bu provayderlər auditdən keçirilmiş kataloqda təkrarlanan, açarsız və ya limitsiz pulsuz giriş imkanı təqdim edir. “Limitsiz” dərc edilmiş token limitinin olmaması deməkdir; sürət, paralellik, hesab, regional və siyasət məhdudiyyətləri yenə də tətbiq oluna bilər:
+Bu provayderlərin yoxlanılan kataloqda təkrarlanan, açarsız və ya qapaqsız sərbəst giriş yolu var. “Qapaqsız” heç bir dərc edilmiş nişan qapağı deməkdir; dərəcə, paralellik, hesab, regional və siyasət limitləri hələ də tətbiq oluna bilər:
 
-| Provayder         | Modellər                                                                           | Kvota                                                                                                                                            | Necə Qoşulmalı                                                                                          |
-| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 və digərləri                           | Auditdən keçirilmiş kataloq aylıq 25K tokenlik ortaq hovuz təxmin edir                                                                           | OAuth/hesab prosesi; ToS kataloqda `avoid` kimi işarələnib                                              |
-| **OpenCode Free** | Provayder reyestrindəki cari `*-free` model dəsti                                  | Açarsızdır; dərc edilmiş token limiti yoxdur                                                                                                     | Provayder giriş məlumatı tələb olunmur; ToS `avoid` kimi işarələnib                                     |
-| **Pollinations**  | Cari açarsız model dəsti; bəzi əvvəlki modellər dayandırılıb və ya açar tələb edir | Açarsızdır; dərc edilmiş token limiti yoxdur                                                                                                     | Açarsız modellər üçün provayder giriş məlumatı tələb olunmur                                            |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 və digərləri           | Pulsuz API açarı (sürət limiti və kart tələbi yoxdur); araşdırma məqsədilə **hər sorğu qeydə alınır** (logfare.ai/consent ünvanında imtina edin) | logfare.ai/register ünvanında dərhal açar əldə edin; ToS/məxfilik: logfare.ai/tos və logfare.ai/privacy |
-| **Cloudflare AI** | Workers AI kataloqu                                                                | Auditdən keçirilmiş hovuz dərc olunmuş istifadə vahidlərinə əsasən ayda ~30M token təxmin edir                                                   | Cloudflare hesabı və API giriş məlumatları                                                              |
-| **Gemini**        | Gemini Flash ailəsi                                                                | Auditdən keçirilmiş hovuz ayda ~60M token təxmin edir                                                                                            | Google AI Studio API açarı; sürət limitləri tətbiq olunur                                               |
-| **Groq**          | Llama, GPT-OSS və Qwen modelləri                                                   | Auditdən keçirilmiş hovuz ayda ~15M token təxmin edir                                                                                            | Groq API açarı; sürət limitləri tətbiq olunur                                                           |
-| **Cerebras**      | GLM 4.7 və GPT-OSS 120B                                                            | Auditdən keçirilmiş hovuz ayda ~30M token təxmin edir                                                                                            | Cerebras API açarı; sürət limitləri tətbiq olunur                                                       |
+| Provayder          | Modellər                                                                              | Kvota                                                                                                               | Necə Qoşulmaq olar                                               |
+| ------------------ | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 və s.                                     | Yoxlanılan kataloq 25K-token paylaşılan aylıq hovuzu təxmin edir                                                    | OAuth/account axını; ToS kataloqda `avoid` ilə işarələnmişdir    |
+| **Tozlandırmalar** | Hazırkı açarsız model dəsti; bəzi köhnə modellər dayandırılıb və ya açar tələb olunur | açarsız; dərc edilmiş nişan qapağı yoxdur                                                                           | Açarsız modellər üçün provayder etimadnaməsi yoxdur              |
+| **Cloudflare AI**  | İşçilər AI kataloqu                                                                   | Nəşr edilmiş istifadə vahidlərindən yoxlanılmış hovuz təxminləri ~ 23M tokens/month (kataloq 2026-11-23 yoxlanılıb) | Cloudflare hesabı və API etimadnaməsini                          |
+| **Gemini**         | Gemini Flash ailəsi                                                                   | Dəyişən project/model dərəcəsi məhdudiyyətləri; başlığa heç bir sabit aylıq token qrantı daxil edilmir              | Google AI Studio API açarı; layihənin aktiv limitlərini yoxlayın |
+| **Groq**           | Llama, GPT-OSS və Qwen modelləri                                                      | Audit edilmiş hovuz təxminləri ~ 24M tokens/month (hər model üçün 4 başlıq, kataloq yoxlanılıb 23.11.2026)          | Groq API açarı; tarif limitləri tətbiq edilir                    |
 
-### Qeydiyyat Bonusları və Provayderə Xas Kreditlər
+### Qeydiyyat Qrantları və Provayderə Xüsusi Kreditlər
 
-Bu provayderlər qeydiyyatdan keçdiyiniz zaman sizə **pulsuz kreditlər** verir:
+Bu provayderlər uyğunluq qaydalarına uyğun olaraq qeydiyyatdan keçmə qrantları və ya tanıtım kreditləri təklif edirlər. 08.10.2026 tarixində təsdiqləndiyi kimi, [Cerebras qiymətləri](https://www.cerebras.ai/pricing) 30 gündən sonra müddəti bitən birdəfəlik $5 kredit üçün ödəniş metodu tələb edir; bu təkrarlanan token kvotası deyil. [Gemini dərəcəsi məhdudiyyətləri](https://ai.google.dev/gemini-api/docs/rate-limits) layihə, model və səviyyəyə görə dəyişir, ona görə də onlar zəmanətli aylıq token qrantına çevrilmir.
 
-| Provayder     | Pulsuz Kreditlər                                                   | Modellər                    | Necə Əldə Etməli                                                |
-| ------------- | ------------------------------------------------------------------ | --------------------------- | --------------------------------------------------------------- |
-| **DeepSeek**  | 5M pulsuz token                                                    | DeepSeek V4                 | platform.deepseek.com ünvanında qeydiyyatdan keçin              |
-| **LongCat**   | 10M tokenlik birdəfəlik bonus                                      | LongCat 2.0                 | API açarı + KYC; bonus bitdikdən sonra istifadəyə görə ödəniş   |
-| **Vertex AI** | Büdcə modelində ~300M token kimi göstərilən $300 qeydiyyat krediti | Gemini və tərəfdaş modellər | Google Cloud hesabı; ödəniş və uyğunluq qaydaları tətbiq olunur |
+| Provayder     | Pulsuz Kreditlər                                                                 | Modellər                     | Necə əldə etmək olar                                                    |
+| ------------- | -------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------- |
+| **Cerebras**  | Birdəfəlik $5 promo kredit; 30 gündən sonra başa çatır                           | Cari nəticə kataloqu         | Hesab və etibarlı ödəniş üsulu                                          |
+| **DeepSeek**  | 5 milyon pulsuz token                                                            | DeepSeek V4                  | platform.deepseek.com saytında qeydiyyatdan keçin                       |
+| **LongCat**   | 10M-token birdəfəlik qrant                                                       | LongCat 2.0                  | API açarı + KYC; qrantdan sonra getdikcə ödəyin                         |
+| **Vertex AI** | Büdcə modelində ~ 300M ayələr kimi təmsil olunan 300 dollarlıq qeydiyyat krediti | Gemini və tərəfdaş modelləri | Google Cloud hesabı; faturalandırma və uyğunluq qaydaları tətbiq olunur |
 
-### Digər Məhdud Giriş Seçimləri
+### Digər Məhdud Giriş
 
-Bu provayderlərin müəyyən məhdudiyyətlərə malik **pulsuz tarifləri** var:
+Bu provayderlər var** pulsuz pillələr** xüsusi məhdudiyyətlərlə:
 
-| Provayder                  | Pulsuz limit                                                                                        | Modellər                                    | Ən uyğun istifadə sahəsi |
-| -------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------- | ------------------------ |
-| **GitHub Models**          | Audit edilmiş ortaq hovuz üzrə təxminən ayda 18M token                                              | Modellərin genişmiqyaslı qiymətləndirilməsi |                          |
-| **Hugging Face**           | Hər ay yenilənən kiçik hovuz                                                                        | Eksperimentlər və model müxtəlifliyi        |                          |
-| **OpenRouter free models** | Sorğu sayı ilə məhdudlaşdırılan ortaq hovuz; birdəfəlik əlavə balans yükləməsi dövri limiti artırır | Geniş ehtiyat model kataloqu                |                          |
-| **AI Horde**               | Açarsız icma resursları; əlçatanlıq dəyişir                                                         | Fürsət olduqda paylanmış inferensiya        |                          |
+| Provayder                      | Pulsuz Limit                                                                                  | Modellər                         | Üçün ən yaxşısı |
+| ------------------------------ | --------------------------------------------------------------------------------------------- | -------------------------------- | --------------- |
+| **GitHub modelləri**           | Audit edilmiş paylaşılan hovuz təxminləri ~ 18M tokens/month                                  | Geniş model qiymətləndirməsi     |
+| **Qucaqlayan Üz**              | Kiçik təkrarlanan aylıq hovuz                                                                 | Təcrübələr və model müxtəlifliyi |
+| **OpenRouter pulsuz modellər** | Paylaşılan sorğu-məhdud hovuz; isteğe bağlı birdəfəlik doldurma təkrarlanan müavinəti artırır | Geniş ehtiyat kataloqu           |
+| **AI Orda**                    | Açarsız icma qabiliyyəti; mövcudluğu dəyişir                                                  | Fürsətçi paylanmış nəticə        |
 
 ---
 
-## Pulsuz səviyyələri necə birləşdirmək olar
+## Pulsuz Səviyyələri Necə Birləşdirmək Olar
 
-OmniRoute-un əsas üstünlüyü **pulsuz səviyyələri birləşdirməkdir**. Tək bir provayderdən asılı olmaq əvəzinə, bir neçə pulsuz provayderi qoşur və OmniRoute-un hər sorğu üçün ən uyğun olanı avtomatik seçməsinə imkan verirsiniz.
+OmniRoute-un əsas üstünlüyü **pulsuz səviyyələri birləşdirməkdir**. Tək bir provayderə güvənmək əvəzinə, bir neçə pulsuz provayderi qoşur və OmniRoute-a hər sorğu üçün ən uyğun olanı avtomatik seçməyə imkan verirsiniz.
 
-### Nümunə: Daha geniş pulsuz səviyyə əhatəsi
+### Nümunə: Daha Geniş Pulsuz Səviyyə Əhatəsi
 
-Hər hansı tək kvotadan asılılığı azaltmaq üçün bir neçə provayder qoşun:
+Hər hansı bir kvotadan asılılığı azaltmaq üçün bir neçə provayder qoşun:
 
-1. **Gemini** — yenilənən API açarı kvotası
-2. **Groq** — yenilənən API açarı kvotası
-3. **Pollinations** — açarsız, sürət məhdudiyyətli giriş
-4. **LongCat** — qeydiyyat zamanı verilən birdəfəlik limit (KYC tələb olunur)
+1. **Gemini** — dövri API açarı kvotası
+2. **Groq** — dövri API açarı kvotası
+3. **Pollinations** — açarsız, sorğu tezliyi məhdudlaşdırılmış giriş
+4. **LongCat** — qeydiyyat zamanı birdəfəlik verilən kredit (KYC tələb olunur)
 
 Sonra `model: "auto"` istifadə edin və OmniRoute:
 
-- Əvvəlcə uyğun olan ən yüksək sıralı bağlantını sınayacaq
-- Onun kvotası tükənibsə və ya işləkliyin yoxlanması uğursuz olarsa → növbəti konfiqurasiya edilmiş provayderi sınayacaq
-- Açarsız provayder əlçatan deyilsə → qalan hədəfləri sınamağa davam edəcək
-- Hamısı uğursuz olarsa → ehtiyat variant kimi LongCat-dən istifadə edəcək
+- Əvvəlcə uyğun olan ən yüksək prioritetli bağlantını sınayacaq
+- Onun kvotası tükənərsə və ya sağlamlıq yoxlaması uğursuz olarsa → növbəti konfiqurasiya edilmiş provayderi sınayacaq
+- Açarsız provayder əlçatan olmazsa → qalan hədəfləri sınamağa davam edəcək
+- Heç bir uyğun bağlantı uğurlu olmazsa → xəta qaytaracaq; qeydiyyat kreditləri yalnız etibarlı və əlçatan olduğu müddətdə istifadə edilə bilər
 
-**Nəticə**: avtomatik ehtiyat keçidlə daha geniş pulsuz səviyyə əhatəsi — bu, qeyri-məhdud tutuma zəmanət vermir.
+**Nəticə**: avtomatik ehtiyat keçidlə daha geniş pulsuz səviyyə əhatəsi — qeyri-məhdud tutuma zəmanət deyil.
 
 ---
 
-## Pulsuz provayderləri necə qoşmaq olar
+## Pulsuz Provayderləri necə bağlamaq olar
 
-### Addım 1: İdarəetmə panelini açın
+### Addım 1: İdarə panelini açın
 
-Brauzerinizdə `http://localhost:20128` ünvanına keçin.
+Brauzerinizdə `http://localhost:20128` ya keçin.
 
-### Addım 2: Provayderlər bölməsinə keçin
+### Addım 2: Provayderlərə keçin
 
-Yan paneldə **Provayderlər** üzərinə klikləyin.
+basın** Provayderlər** yan paneldə.
 
-### Addım 3: Provayder əlavə et düyməsinə klikləyin
+### Addım 3: Provayder əlavə et klikləyin
 
-**+ Provayder əlavə et** düyməsinə klikləyin.
+üzərinə klikləyin**+ Provayder əlavə edin** düyməsi.
 
-### Addım 4: Pulsuz provayder seçin
+### Addım 4: Pulsuz Provayder seçin
 
-Kataloqa nəzər salın və hər bir provayderin cari `hasFree`, autentifikasiya, kvota, məxfilik
-və ToS metadatasını yoxlayın. Provayder kartı və
-[Pulsuz səviyyələr üzrə arayış](../reference/FREE_TIERS.md) yenilənən limitləri,
-məhdudiyyətsiz/açarsız girişi, qeydiyyat kreditlərini, dayandırılmış qeydləri və daha yüksək riskli mənbələri fərqləndirir.
+Kataloqa göz atın və hər bir provayderin cari `hasFree`, auth, kvota, məxfilik və ToS metadatasını yoxlayın. Provayder kartı və [Pulsuz Tier Referansı](../reference/FREE_TIERS.md) təkrarlanan hovuzları, uncapped/keyless girişini, qeydiyyat kreditlərini, dayandırılmış girişləri və daha yüksək riskli mənbələri fərqləndirir.
 
-### Addım 5: Qoşul düyməsinə klikləyin
+### Addım 5: Bağlan düyməsini basın
 
-`NOAUTH` provayderi üçün heç bir giriş məlumatı tələb olunmur. OAuth və API açarı istifadə edən provayderlərə
-onların sənədləşdirilmiş hesab prosesi vasitəsilə qoşulmaq lazımdır.
+Bir `NOAUTH` provayderi üçün OmniRoute yuxarı axın etimadnaməsini tələb etmir. Bu, yuxarı axının üçüncü tərəf müştərilərini qəbul etməsinə və ya mövcud imkanlara malik olduğuna zəmanət vermir. OAuth və API açarı təminatçıları onların sənədləşdirilmiş hesab axını vasitəsilə birləşdirilməlidir. Müştəriniz hələ də yaradılmış OmniRoute API açarından istifadə edir** İdarə paneli → API düymələri** marşrutlaşdırıcının autentifikasiyası aktiv olduqda (yalnız bir dəfə, yaradılarkən göstərilir).
 
-### Addım 6: Təkrarlayın
+### Addım 6: təkrarlayın
 
-Şərtləri və məxfilik modeli istifadə ssenarinizə uyğun olan bir neçə provayderi qoşun.
+Şərtləri və məxfilik modeli istifadə vəziyyətinizə uyğun gələn bir neçə provayderi birləşdirin.
 
 ---
 
 ## Kataloqu düzgün oxumaq
 
-- `NOAUTH` o deməkdir ki, OmniRoute sizdən provayderə aid giriş məlumatı istəmir; bu,
-  fasiləsiz işləməyə, məxfiliyə və ya qeyri-məhdud tutuma zəmanət vermir.
-- `hasFree` aşkarlama metadatasıdır. O, yenilənən kvotanı, açarsız girişi,
+- `NOAUTH` o deməkdir ki, OmniRoute sizdən provayder giriş məlumatı tələb etmir; bu,
+  fasiləsiz işləməyə, məxfiliyə və ya limitsiz tutuma zəmanət vermir.
+- `hasFree` aşkarlama metadatasıdır. Bu, təkrarlanan kvotanı, açarsız girişi,
   qeydiyyat kreditini, təsdiq proqramını və ya kampaniyanı ifadə edə bilər.
 - `recurring-uncapped` dərc edilmiş token limitinin mövcud olmadığını bildirir; sürət və
   paralellik məhdudiyyətləri yenə də tətbiq olunur.
-- `one-time-initial` qeydiyyat zamanı verilən limit istifadə edildikdən sonra yenilənmir.
-- `tos: avoid` istifadə etməzdən əvvəl provayderin şərtlərini və hesabla bağlı riskləri nəzərdən keçirmək üçün xəbərdarlıqdır.
-- `discontinued` kimi işarələnmiş qeydlər tarixi sübut kimi saxlanılır və hazırda
+- `one-time-initial` qeydiyyat zamanı verilən kredit istifadə edildikdən sonra təkrarlanmır.
+- `tos: avoid` provayderləri standart olaraq avtomatik marşrutlaşdırmadan çıxarılır (`excludeTosAvoid`). Hesabın qoşulması bu filtrdən yan keçmir. Operator tərəfindən edilən istənilən istisna provayderin şərtləri və hesab riski nəzərdən keçirildikdən sonra tətbiq olunmalıdır.
+- `discontinued` ilə işarələnmiş qeydlər tarixi sübut kimi saxlanılır və hazırda
   pulsuz kimi təqdim edilməməlidir.
 
 ---
@@ -158,21 +149,16 @@ giriş siyasətindən yayınmaq üçün əlavə hesablar yaratmayın.
 
 ---
 
-## Pulsuz Səviyyə Hesablamaları
+## Pulsuz səviyyəli riyaziyyat
 
-Canlı, hovuzlar üzrə dublikatları aradan qaldırılmış kataloq hazırda aşağıdakıları göstərir:
+Canlı, hovuzda təkrarlanan kataloq hazırda məlumat verir:
 
-| Metrika                                                       |                           Cari audit edilmiş dəyər | Şərh                                                                                                                                    |
-| ------------------------------------------------------------- | -------------------------------------------------: | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Təkrarlanan, kəmiyyətlə ifadə edilmiş kvota                   |                                **~1.62B token/ay** | Ortaq hovuzlar bir dəfə hesablanıb; limitsiz provayderlər cəmdən çıxarılıb                                                              |
-| Qeydiyyat kvotaları ilə ilk ay                                |                                   **~2.22B token** | Təkrarlanan cəm, üstəgəl birdəfəlik və təkrarlanan kreditlər                                                                            |
-| Audit edilmiş pulsuz model inventarı                          | **35 təkrarlanan hovuz açarı / 482 kataloq qeydi** | 475 aktiv + 7 dayandırılmış; 357 provayderlik kataloqdan fərqlidir                                                                      |
-| Təqdim olunan təkrarlanan/açarsız, həmişə pulsuz provayderlər |                                             **53** | Təkrarlanan gündəlik/aylıq/kredit/limitsiz və açarsız kataloq növləri üzrə unikal provayderlər; uyğunluq şərtli sətirlər istisna edilib |
-| `hasFree` ilə işarələnmiş provayder kataloqu qeydləri         |                                      **152 / 357** | Daha geniş provayder metadatası; hamısının kəmiyyətlə ifadə edilə bilən təkrarlanan kvotası yoxdur                                      |
+| Metrik                         |         Cari yoxlanılmış dəyər | Təfsir                                                                                    |
+| ------------------------------ | -----------------------------: | ----------------------------------------------------------------------------------------- |
+| Təkrarlanan kəmiyyətli qrant   | **~ 135M pulsuz tokens/month** | Paylaşılan hovuzlar bir dəfə sayılır; məbləğdən məhdudiyyətsiz provayderləri istisna edir |
+| Qeydiyyat qrantları ilə ilk ay |        **ilk ayınızda ~ 266M** | Təkrarlanan cəmi üstəgəl birdəfəlik və təkrarlanan kreditlər                              |
 
-Bu dəyərlər `open-sse/config/freeModelCatalog.ts` faylından hesablanır; hovuzlar üzrə dublikatların aradan qaldırılması, ToS işarələri,
-dayandırılmış qeydlər və qeydiyyat krediti metodologiyası üçün
-[Pulsuz Səviyyələr üzrə İstinad](../reference/FREE_TIERS.md) sənədinə baxın.
+Bunlar OmniRoute tərəfindən təmin edilən ehtiyat və ya yeni quraşdırma üçün proqnoz deyil, ayrı-ayrı uyğun hesablar üzrə kataloq miqyasında təxminlərdir. İstifadə qabiliyyətiniz qoşulduğunuz provayderlərdən və onların cari şərtlərindən asılıdır. Qiymətlər `open-sse/config/freeModelCatalog.ts` dən hesablanır; Hovuzun təkrarlanması, ToS bayraqları, dayandırılmış girişlər və qeydiyyat-kredit metodologiyası üçün [Pulsuz Səviyyə Referansına](../reference/FREE_TIERS.md) baxın.
 
 ---
 

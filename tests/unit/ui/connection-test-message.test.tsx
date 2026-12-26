@@ -3,8 +3,14 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+// The shared Modal is a kit Dialog (Radix) since KEA-7886: its content is portaled to
+// document.body, so queries start there (the container is a child of body).
+
 const translate = vi.hoisted(() => (key: string) => `translated:${key}`);
-vi.mock("next-intl", () => ({ useTranslations: () => translate }));
+vi.mock("next-intl", () => ({
+  useLocale: () => "en",
+  useTranslations: () => translate,
+}));
 const { default: ConnectionTestButton } =
   await import("../../../src/shared/components/ConnectionTestButton");
 const { default: ConnectionTestSettings } =
@@ -49,7 +55,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 function button(label: string) {
-  const found = [...container.querySelectorAll<HTMLButtonElement>("button")].find((b) => {
+  const found = [...document.body.querySelectorAll<HTMLButtonElement>("button")].find((b) => {
     const clone = b.cloneNode(true) as HTMLElement;
     clone.querySelectorAll(".material-symbols-outlined").forEach((icon) => icon.remove());
     return (
@@ -60,6 +66,43 @@ function button(label: string) {
   if (!found) throw new Error(`Missing button ${label}`);
   return found;
 }
+function defaultModelTrigger() {
+  const label = [...document.body.querySelectorAll("label")].find(
+    (element) => element.textContent === "translated:defaultModel"
+  );
+  const trigger = label && document.getElementById(label.htmlFor);
+  expect(trigger).toBeInstanceOf(HTMLButtonElement);
+  return trigger as HTMLButtonElement;
+}
+
+async function chooseDefaultModel(value: string, assertDraftOnly: () => void) {
+  const trigger = defaultModelTrigger();
+  const previousValue = trigger.getAttribute("data-value");
+  const requestCount = calls.length;
+  await act(async () => trigger.click());
+  const search = document.body.querySelector<HTMLInputElement>('input[role="combobox"]')!;
+  expect(search).not.toBeNull();
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      search,
+      value || "no matching model"
+    );
+    search.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  expect(trigger.getAttribute("data-value")).toBe(previousValue);
+  expect(calls).toHaveLength(requestCount);
+  assertDraftOnly();
+  const option = [...document.body.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (element) => element.getAttribute("data-value") === value
+  );
+  expect(option).toBeDefined();
+  await act(async () => option!.click());
+  expect(trigger.getAttribute("data-value")).toBe(value);
+  expect(document.body.querySelector('input[role="combobox"]')).toBeNull();
+  expect(calls).toHaveLength(requestCount);
+  assertDraftOnly();
+}
+
 async function open(disabled = false, onSent = vi.fn()) {
   await act(async () =>
     root.render(
@@ -73,7 +116,7 @@ async function open(disabled = false, onSent = vi.fn()) {
 it("opening and saving a model never sends; send targets the same account and displays escaped answer", async () => {
   const onSent = await open();
   expect(calls.map((c) => c.method)).toEqual(["GET", "GET"]);
-  const select = container.querySelector("select")!;
+  const select = document.body.querySelector("select")!;
   act(() => {
     select.value = "large";
     select.dispatchEvent(new Event("change", { bubbles: true }));
@@ -89,14 +132,14 @@ it("opening and saving a model never sends; send targets the same account and di
   expect(calls.filter((c) => c.method === "POST")).toEqual([
     { url: "/api/providers/account-a/test-message", method: "POST", body: undefined },
   ]);
-  expect(container.querySelector("pre")?.textContent).toBe("<b>Hello back</b>");
-  expect(container.querySelector("pre b")).toBeNull();
+  expect(document.body.querySelector("pre")?.textContent).toBe("<b>Hello back</b>");
+  expect(document.body.querySelector("pre b")).toBeNull();
   expect(onSent).toHaveBeenCalledOnce();
 });
 it("inactive accounts can configure a model but cannot send", async () => {
   await open(true);
   expect(button("send").disabled).toBe(true);
-  expect(container.textContent).toContain("activateFirst");
+  expect(document.body.textContent).toContain("activateFirst");
   expect(calls.every((c) => c.method === "GET")).toBe(true);
 });
 it("unavailable saved models cannot be sent", async () => {
@@ -109,12 +152,12 @@ it("unavailable saved models cannot be sent", async () => {
     )
   );
   await open();
-  expect(container.querySelector("select")?.value).toBe("retired");
+  expect(document.body.querySelector("select")?.value).toBe("retired");
   expect(button("send").disabled).toBe(true);
 });
 it("settings save only the global message without issuing an inference", async () => {
   await act(async () => root.render(<ConnectionTestSettings />));
-  const input = container.querySelector("textarea")!;
+  const input = document.body.querySelector("textarea")!;
   act(() => {
     Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
       input,
@@ -188,7 +231,7 @@ it.runIf(process.env.RUN_QUOTA_LAYOUT === "1")(
     );
     const dir = mkdtempSync(join(tmpdir(), "quota-layout-"));
     try {
-      writeFileSync(join(dir, "fixture.html"), container.innerHTML);
+      writeFileSync(join(dir, "fixture.html"), document.body.innerHTML);
       execFileSync(
         process.execPath,
         ["tests/helpers/assertQuotaCardLayout.cjs", join(dir, "fixture.html")],
@@ -224,15 +267,9 @@ it.each(["oauth", "apikey"])(
         />
       )
     );
-    const label = [...container.querySelectorAll("label")].find(
-      (l) => l.textContent === "translated:defaultModel"
-    )!;
-    const select = document.getElementById(label.htmlFor) as HTMLSelectElement;
-    expect(select.value).toBe("small"); // fresh API value, not the stale connection snapshot
-    act(() => {
-      select.value = "large";
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    // Fresh API value, not the stale connection snapshot.
+    expect(defaultModelTrigger().getAttribute("data-value")).toBe("small");
+    await chooseDefaultModel("large", () => expect(onSave).not.toHaveBeenCalled());
     expect(onSave).not.toHaveBeenCalled();
     expect(calls.every((c) => c.method === "GET")).toBe(true);
     await act(async () => button("save").click());
@@ -263,22 +300,13 @@ it("saving unrelated connection settings preserves newer server-side test model 
   await act(async () => render(true));
   await act(async () => button("save").click());
   expect(onSave.mock.calls[0][0].providerSpecificData).not.toHaveProperty("connectionTestModel");
-  const label = [...container.querySelectorAll("label")].find(
-    (l) => l.textContent === "translated:defaultModel"
-  )!;
-  const select = document.getElementById(label.htmlFor) as HTMLSelectElement;
-  act(() => {
-    select.value = "large";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  expect(defaultModelTrigger().getAttribute("data-value")).toBe("small");
+  await chooseDefaultModel("large", () => expect(onSave).toHaveBeenCalledOnce());
   act(() => button("cancel").click());
   expect(onSave).toHaveBeenCalledOnce();
   await act(async () => render(false));
   await act(async () => render(true));
-  const freshLabel = [...container.querySelectorAll("label")].find(
-    (l) => l.textContent === "translated:defaultModel"
-  )!;
-  expect((document.getElementById(freshLabel.htmlFor) as HTMLSelectElement).value).toBe("small");
+  expect(defaultModelTrigger().getAttribute("data-value")).toBe("small");
   await act(async () => button("save").click());
   expect(onSave.mock.calls[1][0].providerSpecificData).not.toHaveProperty("connectionTestModel");
 });
@@ -295,14 +323,10 @@ it("connection settings can clear the default with an explicit null", async () =
       />
     )
   );
-  const label = [...container.querySelectorAll("label")].find(
-    (l) => l.textContent === "translated:defaultModel"
-  )!;
-  const select = document.getElementById(label.htmlFor) as HTMLSelectElement;
-  act(() => {
-    select.value = "";
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+  expect(defaultModelTrigger().getAttribute("data-value")).toBe("small");
+  await chooseDefaultModel("", () => expect(onSave).not.toHaveBeenCalled());
+  expect(calls.every((call) => call.method === "GET")).toBe(true);
   await act(async () => button("save").click());
+  expect(onSave).toHaveBeenCalledOnce();
   expect(onSave.mock.calls[0][0].providerSpecificData.connectionTestModel).toBeNull();
 });

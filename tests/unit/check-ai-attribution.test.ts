@@ -123,26 +123,32 @@ test("scanRange + main: flags only the commits in the range that carry AI attrib
 test("inputsFromGithubEvent: pull_request payload → range + title + body; other events → null", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "ai-attr-ev-"));
   try {
+    git(dir, "init", "-q", "-b", "main");
+    git(dir, "commit", "-q", "--allow-empty", "-m", "root");
+    const base = git(dir, "rev-parse", "HEAD");
+    git(dir, "commit", "-q", "--allow-empty", "-m", "feature");
+    const head = git(dir, "rev-parse", "HEAD");
+    const options = { cwd: dir, env: { GITHUB_SHA: head } };
     const ev = path.join(dir, "event.json");
     fs.writeFileSync(
       ev,
       JSON.stringify({
         pull_request: {
-          base: { sha: "a".repeat(40) },
-          head: { sha: "b".repeat(40) },
+          base: { sha: base },
+          head: { sha: head },
           title: "t",
           body: "b",
         },
       })
     );
-    assert.deepEqual(inputsFromGithubEvent(ev), {
-      range: `${"a".repeat(40)}..${"b".repeat(40)}`,
+    assert.deepEqual(inputsFromGithubEvent(ev, options), {
+      range: `${base}..${head}`,
       prTitle: "t",
       prBody: "b",
     });
     fs.writeFileSync(ev, JSON.stringify({ workflow_dispatch: {} }));
-    assert.equal(inputsFromGithubEvent(ev), null);
-    assert.equal(inputsFromGithubEvent(path.join(dir, "missing.json")), undefined);
+    assert.equal(inputsFromGithubEvent(ev, options), null);
+    assert.equal(inputsFromGithubEvent(path.join(dir, "missing.json"), options), undefined);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -225,6 +231,21 @@ test("findAiAttribution: exempts only GitHub's own dependabot[bot] co-author tra
     "Co-authored-by: dependabot[bot] <bot@example.com>",
     "Co-authored-by: dependabot-preview[bot] <27856297+dependabot-preview[bot]@users.noreply.github.com>",
     "Co-authored-by: Claude <noreply@anthropic.com>",
+  ]) {
+    assert.deepEqual(findAiAttribution(`subject\n\n${c}\n`), [c], c);
+  }
+});
+
+test("findAiAttribution: exempts the Signed-off-by Dependabot writes on its own bump commits", () => {
+  // Since 2026-10 every Dependabot bump commit carries this sign-off (#17314, #17316, #17352), so the
+  // Lint job failed on every Dependabot PR.
+  const signoff = "Signed-off-by: dependabot[bot] <support@github.com>";
+  assert.deepEqual(findAiAttribution(`deps: bump x from 1.0.0 to 1.0.1\n\n${signoff}\n`), []);
+  // The address is exempt only together with the exact dependabot[bot] name.
+  for (const c of [
+    "Signed-off-by: renovate[bot] <support@github.com>",
+    "Signed-off-by: dependabot-preview[bot] <support@github.com>",
+    "Co-authored-by: Claude <support@github.com>",
   ]) {
     assert.deepEqual(findAiAttribution(`subject\n\n${c}\n`), [c], c);
   }

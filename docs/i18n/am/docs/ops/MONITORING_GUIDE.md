@@ -101,27 +101,27 @@ OmniRoute **3 የክትትል ንብርብሮች** አሉት፦
 
 ## የጤና ምርመራ API
 
-OmniRoute **ሁለት** የHTTP ጤና መከታተያ መገናኛዎችን ያቀርባል። ለኦርኬስትሬተሮች እርስ በርሳቸው ተለዋዋጭ አይደሉም።
+OmniRoute ያጋልጣል** ሁለት** HTTP የጤና ገጽታዎች. ለኦርኬስትራዎች የሚለዋወጡ አይደሉም።
 
-| ዱካ                           | ዓላማ                                                    | ክብደት                      | ለዚህ ይጠቀሙበት                                                   |
-| ---------------------------- | ------------------------------------------------------ | ------------------------- | ------------------------------------------------------------ |
-| `GET /healthz`               | የሕይወት ዑደት ሕያውነት/ዝግጁነት (`ok` / `starting` / `stopping`) | ቀላል (የደረጃ ምልክት ብቻ)        | የKubernetes **readiness**፤ HTTP መጠቀም ካለብዎት ለስላሳ **liveness** |
-| `GET /api/monitoring/health` | ጥልቅ የስርዓት + አቅራቢ ማጠቃለያ (DB፣ heap፣ የካታሎግ ብዛቶች፣ …)       | ከባድ (የተመሳሰለ DB / ክትትል ሥራ) | ዳሽቦርዶች፣ የblackbox ጥልቅ ምርመራዎች፣ የDocker አብሮገነብ healthcheck     |
+| መንገድ                         | ዓላማ                                                           | ክብደት                       | ተጠቀም ለ                                           |
+| ---------------------------- | ------------------------------------------------------------- | -------------------------- | ------------------------------------------------ |
+| `GET /healthz`               | የሕይወት ዑደት liveness/readiness (`ok` / `starting` / `stopping`) | ተራ (የደረጃ ባንዲራ ብቻ)          | ኩበርኔትስ** ዝግጁነት** ; ለስላሳ** መኖር** HTTP መጠቀም ካለብህ   |
+| `GET /api/monitoring/health` | ጥልቅ + አቅራቢ ማጠቃለያ (DB፣ ክምር፣ ካታሎግ ብዛት፣…)                        | ከባድ (የማመሳሰል DB / የክትትል ሥራ) | ዳሽቦርዶች፣ ጥቁር ቦክስ ጥልቅ ቼኮች፣ Docker አብሮገነብ የጤና ማረጋገጫ |
 
-> **ማስታወሻ፦** የአቅራቢ ጤና ማትሪክሶች፣ የautopilot ችግሮች፣ የquota መከታተያዎች፣ የtoken ጤና እና ከ`/api/monitoring/health` በላይ የሆነ የlatency ዝርዝር በ**MCP tool** `observability_snapshot` ወይም በ**dashboard** ገጾች በኩል ይገኛሉ — ለእነዚህ የተለዩ REST መስመሮች የሉም።
+> **ማስታወሻ፡-** የአቅራቢ የጤና ማትሪክስ፣ አውቶፓይሎት ጉዳዮች፣ የኮታ ተቆጣጣሪዎች፣ የቶከን ጤና እና `/api/monitoring/health` በላይ የቆይታ ዝርዝሮች በ**MCP መሳሪያ** `observability_snapshot` ወይም የ** ዳሽቦርድ** ገፆች — ለእነዚያ ምንም የተለየ REST መንገዶች የሉም።
 
-ሁለቱም መስመሮች ጥያቄዎችን ከሚያስተናግደው ጋር በ**ተመሳሳዩ የNode event loop** ላይ ይሰራሉ። CPUን አጥብቆ የሚጠቀም ዱካ (ትልቅ የ`GET /v1/models` ካታሎግ ሥራ፣ ረጅም-ዐውድ ማመቅ / token መቁጠር) `/healthz`ን ጨምሮ **ሁሉንም** HTTP handlers ሊያዘገይ ይችላል። event loop ሥራ በዝቶበታል ≠ process ሞቷል። ጫናውን የሚፈጥረውን ማስተካከል ይመረጣል፤ የprobe ማስተካከያ የተሳሳተ ማቋረጥን ብቻ ይቀንሳል።
+ሁለቱም መንገዶች የሚሄዱት በ** ተመሳሳይ የመስቀለኛ ክስተት ዑደት** እንደ ጥያቄ አያያዝ ። በሲፒዩ የታሰረ መንገድ (ትልቅ `GET /v1/models` ካታሎግ ሥራ፣ የረዥም አውድ መጭመቂያ/ቶከን ቆጠራ) ሊዘገይ ይችላል።** ሁሉም** `/healthz` ጨምሮ HTTP ተቆጣጣሪዎች. የክስተት-ሉፕ ስራ የበዛበት ≠ ሂደት ሞቷል። አሳማውን መጠገንን ይመርጣሉ; የፍተሻ ማስተካከያ የውሸት ግድያዎችን ብቻ ይቀንሳል።
 
-### ቀላል የorchestrator probe
+### ቀላል ክብደት ያለው ኦርኬስትራ ምርመራ
 
 ```bash
 GET /healthz
-# ወይም HEAD /healthz
+# or HEAD /healthz
 ```
 
-- የserver lifecycle phase ዝግጁ ሲሆን **200** + body `ok`
-- በመነሳት ወይም በመዘጋት ጊዜ **503** + `starting` / `stopping`
-- አተገባበር፦ `src/app/healthz/route.ts` (የDB ping የለም)
+- **200** + body `ok` የአገልጋዩ የሕይወት ዑደት ደረጃ ዝግጁ ሲሆን
+- **503** + `starting` / `stopping` በሚነሳበት ወይም በሚዘጋበት ጊዜ
+- ትግበራ `src/app/healthz/route.ts` ( DB ፒንግ የለም)
 
 ### የስርዓት ጤና (ጥልቅ)
 
@@ -129,7 +129,7 @@ GET /healthz
 GET /api/monitoring/health
 ```
 
-ምላሽ፦
+ምላሽ፡-
 
 ```json
 {
@@ -153,43 +153,35 @@ GET /api/monitoring/health
 }
 ```
 
-#### `credentialHealth`፦ probe-cache ከSQLite `test_status` ጋር
+#### `credentialHealth`: መመርመሪያ-መሸጎጫ vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` **በማህደረ ትውስታ ውስጥ ያለው የprobe-cache
-መለኪያ** እንጂ የ`provider_connections.test_status` የቀጥታ ውሂብ ማሳያ አይደለም። ከ#12532 በኋላ
-የrequest path `getCachedCredentialHealthSummary()`ን ብቻ ያነባል፤ background probes
-cacheን ከevent loop ውጪ ያድሳሉ።
+`GET /api/monitoring/health` → `credentialHealth` ነው።** የማህደረ ትውስታ መመርመሪያ-መሸጎጫ መለኪያ** የ `provider_connections.test_status` የቀጥታ መጣያ አይደለም። ከ #12532 በኋላ የጥያቄው መንገድ `getCachedCredentialHealthSummary()` ብቻ ያነባል; የጀርባ መመርመሪያዎች መሸጎጫውን ከክስተቱ ዑደት ያድሳሉ።
 
-| ንብርብር                | የት                                                                    | ትርጉሙ                                                                                                                                                                             |
-| -------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| የProbe-cache መለኪያ    | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | በprocess memory ውስጥ አሁንም የተያዙ የመጨረሻዎቹ የcredential-health probe ውጤቶች። `source` ሁልጊዜ `probe-cache` ነው።                                                                             |
-| የከሸፈ connection ዝርዝር | `credentialHealth.failedConnections`                                  | **`failed > 0` ሲሆን ብቻ** ይኖራል። `status=error` ያላቸው የcache rows የተገደበ ዝርዝር (`connectionId`፣ `status`፣ የተጣራ `lastError` / `lastErrorType`)። ዝርዝሩ ሲገደብ `failedOmitted` ይዘጋጃል።        |
-| SQLite sticky status | `credentialHealth.staleDbNonOkCount`                                  | በpersisted `test_status` ውስጥ የሚታወቅ non-ok (`error`፣ `expired`፣ `credits_exhausted`፣ `banned`፣ `deactivated`፣ `unavailable`) ያላቸው **active** (`is_active=1`) connection rows ብዛት። |
+| ንብርብር             | የት                                                                    | ምን ማለት ነው።                                                                                                                                                                     |
+| ----------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| የመመርመሪያ መሸጎጫ መለኪያ | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | የመጨረሻ ማረጋገጫ-የጤና ምርመራ ውጤቶች አሁንም በሂደት ትውስታ ውስጥ ይገኛሉ። `source` ሁል ጊዜ `probe-cache` ነው።                                                                                            |
+| ያልተሳካ የግንኙነት ዝርዝር | `credentialHealth.failedConnections`                                  | አቅርቡ** `failed > 0` ሲሆን ብቻ** . የታሰሩ የመሸጎጫ ረድፎች ዝርዝር በ `status=error` (`connectionId`፣ `status`፣ sanitized `lastError` / `lastErrorType`)። `failedOmitted` የተዘጋጀው ዝርዝሩ ሲያያዝ ነው። |
+| SQLite ተለጣፊ ሁኔታ   | `credentialHealth.staleDbNonOkCount`                                  | ብዛት** ንቁ** (`is_active=1`) የግንኙነቶች ረድፎች የማይታወቁ `test_status` እሺ ያልሆኑ (`error`፣ `expired`፣ `credits_exhausted`፣ `banned`፣ `deactivated`፣ `unavailable`)።                        |
 
-ሁለቱ ንብርብሮች ሆን ብለው ሊለያዩ ይችላሉ፦
+ሁለቱ ንብርብሮች ሆን ብለው ሊስማሙ ይችላሉ፡-
 
-- መለኪያው `failed=0` ሆኖ `staleDbNonOkCount>0` ሲሆን — SQLite አሁንም የተጣበቀ
-  `test_status` (ለምሳሌ `expired` ወይም `credits_exhausted`) አለው፤ የቅርብ ጊዜው
-  የprobe-cache snapshot ግን እንደ `status=error` አይቆጥረውም።
-- መለኪያው `failed>0` ሆኖ SQLite ጤናማ ሲመስል — የቅርብ ጊዜ probe ከሽፎ
-  cache ውስጥ ተቀምጧል፤ DB row አልተዘመነም ወይም በኋላ ተጠርጓል።
+- መለኪያ `failed=0` ሳለ `staleDbNonOkCount>0` — SQLite አሁንም ተለጣፊ `test_status` ሲኖረው (ለምሳሌ `expired` ወይም `credits_exhausted`) የቅርቡ መሸጎጫ ቅጽበታዊ እይታ እንደ `status=error` አይቆጠርም።
+- መለኪያ `failed>0` ሳለ SQLite ጤናማ ይመስላል — አንድ የቅርብ ጊዜ ምርመራ አልተሳካም እና የተሸጎጠ ነው; DB ረድፍ አልዘመነም ወይም በኋላ ጸድቷል።
 
-ይህን endpoint በመሰብሰብ ጊዜ በ`provider_connections.test_status` ላይ ብቻ ተመስርተው ማንቂያ አያስነሱ።
-ለቀጥታ የprobe ውድቀቶች `failed` + `failedConnections`ን፣ የተቀመጠውን
-የsticky-status ብዛት ሲፈልጉ ደግሞ `staleDbNonOkCount`ን ይጠቀሙ።
+ይህንን የመጨረሻ ነጥብ ሲቧጥጡ `provider_connections.test_status` ላይ ብቻ አያስጠነቅቁ። ለቀጥታ መፈተሻ አለመሳካቶች `failed` + `failedConnections` ተጠቀም፣ እና ቀጣይ ተለጣፊ-ሁኔታ ቆጠራ በምትፈልግበት ጊዜ `staleDbNonOkCount` ይጠቀሙ።
 
-### የKubernetes probe ምክሮች
+### የኩበርኔትስ መመርመሪያ ምክሮች
 
-OmniRoute **አንድ የNode process** (አንድ event loop) ነው። መደበኛው የDocker `HEALTHCHECK` ቀላሉን `/healthz` ዒላማ ያደርጋል። `/api/monitoring/health` ለkubelet liveness የጊዜ ክፍተቶች **በጣም ከባድ** ነው።
+OmniRoute ሀ** ነጠላ የመስቀለኛ መንገድ ሂደት** (አንድ ክስተት ዑደት)። የአክሲዮን Docker `HEALTHCHECK` ቀላል ክብደት `/healthz` ኢላማ አድርጓል። `/api/monitoring/health` ነው።** በጣም ከባድ** ለ kubelet liveness ክፍተቶች.
 
-| ፕሮብ              | የሚመከር ዒላማ                                                              | ማስታወሻዎች                                                                                                                                                                                                                                               |
-| ---------------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ማስጀመሪያ**       | HTTP `GET /healthz` ከረጅም `failureThreshold` (ወይም ትልቅ `startPeriod`) ጋር | ቀዝቃዛ ማስጀመር + SQLite ማዛወር ከጥቂት ሰከንዶች ሊበልጥ ይችላል                                                                                                                                                                                                         |
-| **ዝግጁነት**        | HTTP `GET /healthz`                                                    | የሕይወት ዑደት `ok` / `starting` / `stopping` (200 ከ503 ጋር ሲነጻጸር)። ሉፑ በCPU ከታገደ አሁንም ይዋዥቃል። **200 ከበርካታ ሰከንዶች በኋላ መመለሱ ጤናማ አይደለም** (#10303) — ይህም ባለ3-ባይት ተቆጣጣሪው ከመስራቱ በፊት የክስተት ሉፑ የማስኬጃ ጊዜ እንዳላገኘ ያሳያል                                                   |
-| **ሕያውነት**        | HTTP `GET /livez`፣ **ወይም TCP** በዋናው የአገልግሎት ወደብ (`PORT`፣ ነባሪ `20128`)  | `/livez` ሂደቱ ሕያው መሆኑን ብቻ ያረጋግጣል (ተቆጣጣሪው ከሰራ ሁልጊዜ 200)። አሁንም የክስተት ሉፑን ይጋራል — ሥራ የበዛበት ≠ የሞተ፣ እና የክስተት ሉፕ የማስኬጃ ጊዜ እጦትን (#10303) ከTCP በተሻለ አያገኝም። በካታሎግ/መጭመቅ ጫና ወቅት HTTP ፕሮቦች ጊዜያቸው ካለፈ **TCP**ን ይምረጡ፤ በሁለቱም ሁኔታ በአጭር የክስተት ሉፕ መቆም ምክንያት ፖዱን **አይግደሉ** |
-| **ጥልቅ የጤና ምርመራ** | `GET /api/monitoring/health` ከውጫዊ ፈታሽ                                  | ለkubelet `livenessProbe` / ተደጋጋሚ `readinessProbe` አይደለም                                                                                                                                                                                               |
+| መርማሪ       | የሚመከር ኢላማ                                                              | ማስታወሻዎች                                                                                                                                                                                                                                                           |
+| ---------- | ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ጅምር**    | HTTP `GET /healthz` ከረጅም `failureThreshold` (ወይም ትልቅ `startPeriod`) ጋር | የቀዝቃዛ ጅምር + SQLite ፍልሰት ከጥቂት ሰከንዶች ሊበልጥ ይችላል።                                                                                                                                                                                                                     |
+| **ዝግጁነት**  | HTTP `GET /healthz`                                                    | የሕይወት ዑደት `ok` / `starting` / `stopping` (200 vs 503)። ዑደቱ በሲፒዩ የታገደ ከሆነ አሁንም ይንቀጠቀጣል። ሀ** በበርካታ ሰከንዶች ውስጥ 200 ጤናማ አይደለም** (#10303) — ማለት ባለ 3-ባይት ተቆጣጣሪው ከመሮጡ በፊት የክስተት ሉፕ ተርቦ ነበር ማለት ነው።                                                                       |
+| **መኖር**    | HTTP `GET /livez`,** ወይም TCP** በዋናው አገልግሎት ወደብ (`PORT`፣ ነባሪ `20128`)   | `/livez` በሂደት-ህያው ብቻ ነው (ሁልጊዜ ተቆጣጣሪው ከሮጠ 200)። አሁንም ቢሆን የክስተት loop — ስራ የበዛበት ≠ የሞተ ያካፍላል፣ እና የክስተት-loop ረሃብን (#10303) ከ TCP የተሻለ አያገኝም። እመርጣለሁ።**TCP** HTTP በ catalog/compression ጭነት ስር ጊዜ ካለፈ; መ ስ ራ ት** አይደለም** በማንኛውም መንገድ ፖድውን በአጭር የክስተት-ሉፕ መሸጫዎች ላይ ይገድሉት |
+| **ጥልቅ ጤና** | `GET /api/monitoring/health` ከውጫዊ አረጋጋጭ                                | አይደለም ለ kubelet `livenessProbe` / ጥብቅ `readinessProbe`                                                                                                                                                                                                            |
 
-የምሳሌ ቅርጽ (ገደቦቹን ከቀዝቃዛ ማስጀመርዎ እና ከመጭመቅ ጫናዎ ጋር ያስተካክሉ)፦
+የምሳሌ ቅርጽ (ከቀዝቃዛ ጅምርዎ እና ከመጭመቂያ ጭነትዎ ጋር ጣራዎችን ያስተካክሉ)
 
 ```yaml
 ports:
@@ -215,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # የክስተት ሉፑ ሲቆም HTTP /livez አሁንም ጊዜው ሊያልፍ ይችላል። TCP
-  # ጥንቃቄ የተሞላበት አማራጭ ነው፦
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-የkubelet **ሕያውነት** ፕሮብን ወደ `/api/monitoring/health` **አታመልክቱ**። ይህ ዱካ እውነተኛ የDB/ክትትል ሥራ ያከናውናል፣ እና በጫና ወቅት በስህተት ችግር እንዳለ ያመለክታል።
+**አትሥራ** ነጥብ kubelet** መኖር** በ `/api/monitoring/health`. ያ መንገድ ትክክለኛ DB/monitoring ይሰራል እና በጭነት ውስጥ የውሸት አዎንታዊ ይሆናል።
 
-ተዛማጅ፦ [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (የክስተት ሉፑ ሥራ ሲበዛበት የሚደረጉ ፕሮቦች)፣ [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (የካታሎግ ዋጋ አሰጣጥ ግብዓት መቆጣጠር)፣ [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (የመጭመቅ ቶከን-ቆጠራ ግብዓት መቆጣጠር)።
+ተዛማጅ [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (የክስተቱ ምልልስ ስራ በሚበዛበት ጊዜ ይመረምራል)፣ [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (ካታሎግ ዋጋ hog)፣ [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (የመጭመቂያ ቶከን-ቆጠራ hog)።
 
-### አማራጭ የጥያቄ-ዱካ ሥራ (ማህደረ ትውስታ፣ ክህሎቶች፣ የቶከን ማደስ)
+### ሲስተምድ ጠባቂ (የቀዘቀዘ የክስተት ዑደት)
 
-የማህደረ ትውስታ ማውጣት፣ ክህሎቶችን ማስገባት እና የOAuth ቶከን ማደስ **ዋናውን Node የክስተት ሉፕ** ከ`/healthz` ጋር ይጋራሉ። እነዚህ የዳሽቦርድ አብራ/አጥፋ ባህሪያት (`memoryEnabled`፣ `skillsEnabled`) እንጂ የሠራተኛ ፑል አይደሉም። [አካባቢ — የማህደረ ትውስታ፣ ክህሎቶች እና ቶከን ማደስ የክስተት-ሉፕ ወጪ](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349)ን ይመልከቱ።
+በስርዓት የተሰራ አስተናጋጅ ላይ፣ OmniRoute ዝግጁ ሲሆን ለአገልግሎት አስተዳዳሪው ይነግረዋል እና ፒንግ ማድረጉን ይቀጥላል፣ስለዚህ የክስተት ምልክቱ የተጣበቀ አገልጋይ ተገድሎ ዝም ከማለት ይልቅ እንደገና ይጀምራል። ፒንግዎቹ የሚመጡት ከአገልጋዩ የክስተት ሉፕ ነው፡ ሲዘጋው ያቆማሉ፣ እና አንድ ጊዜ `WatchdogSec` ካለፈ በኋላ ሲስተምድ አገልግሎቱን እንደገና ይጀምራል።
 
-### የአቅራቢ ጤና
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) አስቀድሞ ከዚህ ጋር የተጠቃሚ ክፍል ይጽፋል። እርስዎ እራስዎ የሚጽፉበት ክፍል (ነባሪ `Type=simple`) ምንም ጠባቂ የለውም፣ ስለዚህ እነዚህን መስመሮች ወደ `[Service]` ክፍሉ ያክሉ
 
-> **የREST መዳረሻ የለም።** የአቅራቢ ጤና ውሂብ በMCP መሣሪያ `observability_snapshot` ወይም በዳሽቦርድ `/dashboard/providers` ገጽ በኩል ይገኛል።
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
+
+የተፈጠረው ክፍል `Restart=on-failure` ያዘጋጃል፣ ስለዚህ ያንን መስመር እንዲሁ — ያለሱ ተቆጣጣሪው እንደገና ከመጀመር ይልቅ የተቀረቀረ አገልግሎትን ብቻ ይገድላል።
+
+- `Type=notify`: አገልግሎቱ የሚጀመረው አገልጋዩ `READY=1` ሲልክ ነው እንጂ ሂደቱ ሲቀጣጠል አይደለም። `TimeoutStartSec` ቀስ ብሎ ጅምርን ይገድባል።
+- `NotifyAccess=all`: ፒንግዎቹ የሚላኩት በአገልጋዩ ሂደት ነው፣ እሱም `omniroute serve` ተቆጣጣሪ ልጅ ነው።
+- `WatchdogSec`: ፒንግ በየ60 ሰከንድ ይወጣል፣ ስለዚህ ይጠቀሙ** 120 ወይም ከዚያ በላይ** . አነስ ያሉ እሴቶች ጤናማ አገልጋይ ዳግም ያስጀምራሉ።
+- በግንባር ቀደምትነት `omniroute serve` አሂድ። `--daemon` አገልጋዩን ከክፍሉ ስብስብ ያላቅቃል እና የማሳወቂያው መጨባበጥ መቼም አይጠናቀቅም።
+
+ዳግም ከተጀመረ በኋላ ገባሪ መሆኑን ያረጋግጡ፡-
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` የተዋቀረውን መዘግየት ያሳያል እና `WatchdogTimestamp` በየደቂቃው ወደፊት ይሄዳል። በጠባቂው ምክንያት ዳግም ማስጀመር እንደ `Result=watchdog` ይመዘገባል። ክፍሉን እንደያዘው ሲቆይ ፒንግቹን ለማጥፋት `OMNIROUTE_DISABLE_SD_NOTIFY=1` ያዘጋጁ; ያለ `NOTIFY_SOCKET` (ተርሚናል፣ Docker፣ Electron፣ Windows) ምንም አይላክም።
+
+ጠባቂው የክስተቱ ምልልስ መስራቱን ብቻ ነው የሚያጣራው። ቀርፋፋ ግን አሁንም እየዞረ ያለው አገልጋይ እንደገና አልተጀመረም።
+
+### አማራጭ የጥያቄ-መንገድ ሥራ (ትውስታ፣ ችሎታ፣ ማስመሰያ ማደስ)
+
+የማህደረ ትውስታ ማውጣት፣ የክህሎት መርፌ እና OAuth ቶከን ማደስ ይጋራሉ።** ዋና መስቀለኛ ክስተት loop** ከ `/healthz` ጋር . እነሱ ዳሽቦርድ-መቀያየር ባህሪያት (`memoryEnabled`, `skillsEnabled`) እንጂ የሰራተኛ ገንዳ አይደሉም. [የአካባቢ — ክስተት-loop ወጪን](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349) ይመልከቱ።
+
+### አቅራቢ ጤና
+
+> **REST የመጨረሻ ነጥብ የለም።** የአቅራቢ የጤና መረጃ በ MCP መሣሪያ `observability_snapshot` ወይም በዳሽቦርድ `/dashboard/providers` ገጽ በኩል ይገኛል።
 
 ### የአቅራቢ ዝርዝር
 
-> **የREST መዳረሻ የለም።** የእያንዳንዱ አቅራቢ ዝርዝር በዳሽቦርድ `/dashboard/providers` ገጽ በኩል ይገኛል።
+> **REST የመጨረሻ ነጥብ የለም።** የአቅራቢው ዝርዝር በዳሽቦርድ `/dashboard/providers` ገጽ በኩል ይገኛል።
 
 ---
 

@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { prepareConnectionModelTest } from "@/lib/providerModels/prepareConnectionModelTest";
 import { POST as postChatCompletion } from "@/app/api/v1/chat/completions/route";
+import { POST as postAudioSpeech } from "@/app/api/v1/audio/speech/route";
 import { POST as postAudioTranscription } from "@/app/api/v1/audio/transcriptions/route";
 import { handleValidatedEmbeddingRequestBody } from "@/app/api/v1/embeddings/route";
 import { POST as postRerank } from "@/app/api/v1/rerank/route";
@@ -13,8 +14,13 @@ import {
 } from "@/lib/combos/testHealth";
 import { getCustomModels } from "@/lib/db/models";
 import { getProviderNodeById } from "@/lib/db/providers";
-import { requiresWebSessionCredential } from "@/shared/providers/webSessionCredentials";
+import {
+  CHAT_PROBE_NOT_ISOLATED_MESSAGE,
+  chatProbeLeavesNoConversation,
+  isChatProbeRefusal,
+} from "@/lib/providers/chatProbePolicy";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry";
 import { withRateLimit } from "@omniroute/open-sse/services/rateLimitManager";
 import {
   isCreditsExhausted,
@@ -24,28 +30,34 @@ import { looksLikeQuotaExhausted } from "@/shared/utils/classify429";
 import { getTrustedLocalRateLimitError } from "@omniroute/open-sse/services/rateLimitManager/errors";
 import { runAsProbe } from "@/shared/utils/probeOrigin";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
+import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
+import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
+import { buildChatGptWebCodexProbe } from "@omniroute/open-sse/executors/chatgpt-web-codex/probe";
+import { DEFAULT_CONNECTION_TEST_PROMPT } from "@/shared/constants/connectionTest";
 
 const INTERNAL_ORIGIN = "http://omniroute.internal";
 export const DEFAULT_MODEL_TEST_TIMEOUT_MS = 30_000;
-const CHATGPT_WEB_CLEAN_ROOM_PROVIDER_ID = "chatgpt-web";
 const DOLA_PRO_TEST_TIMEOUT_MS = 90_000;
 const DOUBAO_WEB_PROVIDER_ID = "doubao-web";
 const ZAI_WEB_PROVIDER_ID = "zai-web";
 const ZAI_WEB_TEST_TIMEOUT_MS = 60_000;
+const CHATGPT_WEB_PROVIDER_ID = "chatgpt-web";
+const CHATGPT_WEB_CODEX_PROVIDER_ID = "chatgpt-web-codex";
+const CHATGPT_WEB_TEST_TIMEOUT_MS = 90_000;
+const XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID = "xiaomi-mimo-token-plan";
+const XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS = 60_000;
 const SLOW_WEB_TEST_MODELS = new Set(["dola-pro"]);
-const STREAMING_CHAT_TEST_MAX_TOKENS = 64;
+// 64 was too small for a thinking model: the probe asks for no thinking, but a model that
+// cannot express "minimal" falls back to its own default level, and hidden thinking then
+// consumes the whole budget. The stream ends with `finish_reason: length`, no visible text,
+// and a healthy model is reported as "HTTP 200 but no text content". Measured against
+// Antigravity Gemini 4 (hydrogen/neon/carbon): 64 gave 1/5, 0/5 and 5/5 on the same prompt,
+// 256 gave 18/18 across the three.
+const STREAMING_CHAT_TEST_MAX_TOKENS = 256;
 // Responses calls the same budget `max_output_tokens`; `max_tokens` is silently
 // ignored on that endpoint, which would let a reasoning model spend the whole
 // default budget before emitting any visible text.
 const RESPONSES_TEST_MAX_OUTPUT_TOKENS = 256;
-
-export function shouldSkipWebSessionModelTest(providerId: unknown): boolean {
-  return (
-    requiresWebSessionCredential(providerId) &&
-    (typeof providerId !== "string" ||
-      providerId.trim().toLowerCase() !== CHATGPT_WEB_CLEAN_ROOM_PROVIDER_ID)
-  );
-}
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value)
@@ -134,6 +146,22 @@ export function resolveModelTestTimeoutMs(
     return Math.max(requestedTimeoutMs, ZAI_WEB_TEST_TIMEOUT_MS);
   }
 
+  if (
+    normalizedProviderId === CHATGPT_WEB_PROVIDER_ID ||
+    normalizedProviderId === CHATGPT_WEB_CODEX_PROVIDER_ID
+  ) {
+    return Math.max(requestedTimeoutMs, CHATGPT_WEB_TEST_TIMEOUT_MS);
+  }
+
+  if (normalizedProviderId === XIAOMI_MIMO_TOKEN_PLAN_PROVIDER_ID) {
+    return Math.max(requestedTimeoutMs, XIAOMI_MIMO_TOKEN_PLAN_TEST_TIMEOUT_MS);
+  }
+
+  // Muse Ember free endpoints can exceed the 60s probe timeout under load.
+  if (modelLeafId.includes("muse-ember")) {
+    return Math.max(requestedTimeoutMs, 180_000);
+  }
+
   return requestedTimeoutMs;
 }
 
@@ -178,8 +206,17 @@ export function buildInternalChatRequest(
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      // Reuse the existing strict-mode internal bypass for live health checks.
+      // In-process call: it never passes the authz proxy, and the /v1 handlers authenticate
+      // on their own (#16403). Present the per-process self-loop bearer so the test keeps
+      // working under REQUIRE_API_KEY=true for callers without a dashboard cookie.
+      Authorization: `Bearer ${resolveSelfLoopBearer()}`,
+      // The bearer gives the request a memory owner; a connection test must not receive
+      // injected memory/skills or feed memory extraction (same opt-out as #13139).
+      "x-omniroute-no-memory": "true",
+      // Reuse the existing strict-mode internal bypass for live health checks. The mark only
+      // counts next to the process token: this call never crosses fetch, so nothing stamps it.
       "X-Internal-Test": "combo-health-check",
+      [SELF_HOP_HEADER]: ownListenerSelfHopToken(),
       "X-OmniRoute-No-Cache": "true",
       // #6240: a connection test must be clean — never let the operator's globally-enabled
       // Output Styles (e.g. "Ultra terse") leak a system prompt into a test-model call.
@@ -195,13 +232,19 @@ export function buildInternalChatRequest(
 export function buildInternalResponsesRequest(
   testBody: Record<string, unknown>,
   signal: AbortSignal,
-  connectionId?: string
+  connectionId?: string,
+  extraHeaders: Record<string, string> = {}
 ) {
   return new Request(`${INTERNAL_ORIGIN}/v1/responses`, {
     method: "POST",
     headers: {
+      ...extraHeaders,
       "Content-Type": "application/json",
+      // Same in-process authentication and memory opt-out as buildInternalChatRequest.
+      Authorization: `Bearer ${resolveSelfLoopBearer()}`,
+      "x-omniroute-no-memory": "true",
       "X-Internal-Test": "combo-health-check",
+      [SELF_HOP_HEADER]: ownListenerSelfHopToken(),
       "X-OmniRoute-No-Cache": "true",
       "X-OmniRoute-Compression": "off",
       "X-Request-Id": `model-test-${randomUUID()}`,
@@ -269,6 +312,26 @@ export function buildInternalAudioTranscriptionRequest(
   });
 }
 
+export function buildInternalAudioSpeechRequest(
+  model: string,
+  signal: AbortSignal,
+  connectionId?: string
+) {
+  return new Request(`${INTERNAL_ORIGIN}/v1/audio/speech`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Internal-Test": "combo-health-check",
+      "X-OmniRoute-No-Cache": "true",
+      "X-OmniRoute-Compression": "off",
+      "X-Request-Id": `model-test-${randomUUID()}`,
+      ...(connectionId ? { "X-OmniRoute-Connection": connectionId } : {}),
+    },
+    body: JSON.stringify({ model, input: "Hi", voice: "alloy", response_format: "mp3" }),
+    signal,
+  });
+}
+
 export function detectTestKind(modelStr: string, customModel: any, nodeApiType?: string) {
   const supportedEndpoints = Array.isArray(customModel?.supportedEndpoints)
     ? customModel.supportedEndpoints
@@ -281,17 +344,33 @@ export function detectTestKind(modelStr: string, customModel: any, nodeApiType?:
   // "All AI backends exhausted for chat".
   const nodeType = typeof nodeApiType === "string" ? nodeApiType : "";
   const lowerModel = modelStr.toLowerCase();
+  // Only the model's own endpoint metadata counts as an explicit chat signal. The node
+  // apiType / apiFormat are fallbacks and must not override per-model detection or the
+  // name heuristics below (an embedding model can live on a chat-typed node).
+  const isExplicitChat =
+    supportedEndpoints.includes("chat") || supportedEndpoints.includes("responses");
   const isAudioTranscription =
-    apiFormat === "audio-transcriptions" ||
-    nodeType === "audio-transcriptions" ||
-    supportedEndpoints.includes("audio-transcriptions");
+    !isExplicitChat &&
+    (apiFormat === "audio-transcriptions" ||
+      nodeType === "audio-transcriptions" ||
+      supportedEndpoints.includes("audio-transcriptions"));
+  const isAudioSpeech =
+    !isExplicitChat &&
+    !isAudioTranscription &&
+    (supportedEndpoints.includes("audio-speech") ||
+      apiFormat === "audio-speech" ||
+      nodeType === "audio-speech");
   const isRerank =
+    !isAudioSpeech &&
+    !isExplicitChat &&
     !isAudioTranscription &&
     (apiFormat === "rerank" ||
       nodeType === "rerank" ||
       supportedEndpoints.includes("rerank") ||
       lowerModel.includes("rerank"));
   const isEmbedding =
+    !isAudioSpeech &&
+    !isExplicitChat &&
     !isAudioTranscription &&
     !isRerank &&
     (apiFormat === "embeddings" ||
@@ -321,19 +400,30 @@ export function detectTestKind(modelStr: string, customModel: any, nodeApiType?:
       nodeType === "responses" ||
       supportedEndpoints.includes("responses"));
   // Non-chat generation endpoints (image, music, video) should NOT be dispatched
-  // as chat completions — they incur billable generation costs (#13376).
+  // as chat completions — they incur billable generation costs (#13376). An explicit
+  // generation apiFormat, or an image-only registry model that chat.ts rejects
+  // (#6457), wins over the add-model form's default "chat" tick (#17071).
+  const isGenerationFormat = apiFormat === "images-generations" || apiFormat === "video";
+  const isGenerationOnlyTag =
+    !supportedEndpoints.includes("chat") &&
+    ["images", "images-generations", "music", "videos"].some((endpoint) =>
+      supportedEndpoints.includes(endpoint)
+    );
   const isNonChatGeneration =
     !isAudioTranscription &&
     !isRerank &&
     !isEmbedding &&
     !isResponses &&
-    supportedEndpoints.length > 0 &&
-    !supportedEndpoints.includes("chat") &&
-    (supportedEndpoints.includes("images") ||
-      supportedEndpoints.includes("music") ||
-      supportedEndpoints.includes("videos"));
+    (isGenerationFormat || isGenerationOnlyTag || isImageOnlyModel(modelStr));
 
-  return { isRerank, isEmbedding, isAudioTranscription, isResponses, isNonChatGeneration };
+  return {
+    isRerank,
+    isEmbedding,
+    isAudioTranscription,
+    isAudioSpeech,
+    isResponses,
+    isNonChatGeneration,
+  };
 }
 
 /**
@@ -366,6 +456,19 @@ export interface RunSingleModelTestOptions {
   streamChat?: boolean;
   /** A manual connection message; only supported for chat models. */
   prompt?: string;
+  /**
+   * Cap the answer length of a chat / Responses probe (chat `max_tokens`, Responses
+   * `max_output_tokens`). Used by background probes that only need the upstream to
+   * accept the request, e.g. the daily quota revalidation (one token).
+   */
+  maxOutputTokens?: number;
+  /** A 2xx with no text still proves the upstream accepted the request (tiny caps). */
+  acceptEmptyOutput?: boolean;
+  /**
+   * Keep every failure of this probe off the connection's state (cooldowns, terminal
+   * status, lockouts) even when the operator opted into `probeCanDisable`.
+   */
+  isolateFailures?: boolean;
 }
 
 export interface SingleModelTestResult {
@@ -402,9 +505,19 @@ export function classifyModelTestOutput(
 
 export async function extractModelTestResponseText(
   response: Response,
-  streamChat: boolean
+  streamChat: boolean,
+  isAudioSpeech = false
 ): Promise<ModelTestResponseText> {
   const contentType = (response.headers.get("content-type") || "").toLowerCase();
+  if (isAudioSpeech) {
+    const audio = await response.arrayBuffer();
+    return {
+      text:
+        contentType.startsWith("audio/") && audio.byteLength > 0
+          ? `Audio generated (${audio.byteLength} bytes)`
+          : "",
+    };
+  }
   if (streamChat && !contentType.includes("application/json")) {
     return extractComboTestStreamResult(await response.text());
   }
@@ -443,8 +556,10 @@ export function classifyTestErrorQuota(errorText: string): {
     return { isQuota: true, isTransient: true };
   }
 
-  // Credits-exhausted is terminal — isQuota but NOT isTransient.
-  if (isCreditsExhausted(trimmed)) {
+  // Credits-exhausted is terminal — isQuota but NOT isTransient. "Payment required"
+  // is the 402 wording: the routing signal list no longer carries it (there the 402
+  // status counts on its own), but a test result here only has the message.
+  if (isCreditsExhausted(trimmed) || /\bpayment required\b/i.test(trimmed)) {
     return { isQuota: true };
   }
 
@@ -463,6 +578,18 @@ export function classifyTestErrorQuota(errorText: string): {
  * `SingleModelTestResult` (not an HTTP Response) so the single-test and
  * batch-test endpoints can format it differently.
  */
+/** A probe the conversation-isolation policy kept off a signed-in account: never dispatched. */
+function skippedProbe(modelId: string): SingleModelTestResult {
+  return {
+    modelId,
+    status: "error",
+    latencyMs: 0,
+    httpStatus: 422,
+    skipped: true,
+    error: CHAT_PROBE_NOT_ISOLATED_MESSAGE,
+  };
+}
+
 export async function runSingleModelTest(
   options: RunSingleModelTestOptions
 ): Promise<SingleModelTestResult> {
@@ -473,6 +600,11 @@ export async function runSingleModelTest(
     timeoutMs = DEFAULT_MODEL_TEST_TIMEOUT_MS,
     streamChat = true,
   } = options;
+  const probeOptions = { isolateFailures: options.isolateFailures === true };
+  const maxOutputTokens =
+    typeof options.maxOutputTokens === "number" && options.maxOutputTokens > 0
+      ? Math.floor(options.maxOutputTokens)
+      : undefined;
 
   if (connectionId && (await isConnectionUnavailableToAuxiliaryActivity(connectionId))) {
     const fullModelId = modelId.includes("/") ? modelId : `${providerId}/${modelId}`;
@@ -489,17 +621,8 @@ export async function runSingleModelTest(
   if (!fullModelStr.includes("/")) {
     fullModelStr = `${providerId}/${modelId}`;
   }
-  if (shouldSkipWebSessionModelTest(providerId)) {
-    return {
-      modelId: fullModelStr,
-      status: "error",
-      latencyMs: 0,
-      httpStatus: 422,
-      skipped: true,
-      error:
-        "Skipped: web-session providers are excluded from chat probes to avoid creating provider conversations",
-    };
-  }
+  // Every probe kind asks the same policy the chat pipeline enforces (#14780).
+  if (!(await chatProbeLeavesNoConversation(providerId))) return skippedProbe(fullModelStr);
   const effectiveTimeoutMs = resolveModelTestTimeoutMs(providerId, fullModelStr, timeoutMs);
 
   const catalogError = await prepareConnectionModelTest(providerId, connectionId, fullModelStr);
@@ -517,8 +640,14 @@ export async function runSingleModelTest(
     findCustomModelMetadata(providerId, fullModelStr),
     findProviderNodeApiType(providerId),
   ]);
-  const { isRerank, isEmbedding, isAudioTranscription, isResponses, isNonChatGeneration } =
-    detectTestKind(fullModelStr, customModel, nodeApiType);
+  const {
+    isRerank,
+    isEmbedding,
+    isAudioTranscription,
+    isAudioSpeech,
+    isResponses,
+    isNonChatGeneration,
+  } = detectTestKind(fullModelStr, customModel, nodeApiType);
 
   // #13376: Skip image/music/video generation models — dispatching them as
   // chat completions incurs real billable generations the operator never asked for.
@@ -531,12 +660,16 @@ export async function runSingleModelTest(
       // model's modality cannot be exercised by a chat test. The route passes httpStatus
       // straight to NextResponse — omitting it made Next answer 200 for a skipped test.
       httpStatus: 422,
+      skipped: true,
       error:
         "Skipped: non-chat generation model (images/music/video) — use the corresponding generation endpoint instead",
     };
   }
 
-  if (options.prompt !== undefined && (isEmbedding || isRerank || isAudioTranscription)) {
+  if (
+    options.prompt !== undefined &&
+    (isEmbedding || isRerank || isAudioTranscription || isAudioSpeech)
+  ) {
     return {
       modelId: fullModelStr,
       status: "error",
@@ -546,7 +679,11 @@ export async function runSingleModelTest(
     };
   }
 
-  const testBody = isRerank
+  const codexProbe =
+    providerId === CHATGPT_WEB_CODEX_PROVIDER_ID
+      ? buildChatGptWebCodexProbe(fullModelStr, options.prompt ?? DEFAULT_CONNECTION_TEST_PROMPT)
+      : null;
+  const defaultTestBody = isRerank
     ? {
         model: fullModelStr,
         query: "What is OmniRoute?",
@@ -564,7 +701,7 @@ export async function runSingleModelTest(
             model: fullModelStr,
             // Responses takes `input`, not `messages`.
             input: buildComboTestPrompt(),
-            max_output_tokens: RESPONSES_TEST_MAX_OUTPUT_TOKENS,
+            max_output_tokens: maxOutputTokens ?? RESPONSES_TEST_MAX_OUTPUT_TOKENS,
             // Non-streaming on purpose: the SSE reader below understands Chat
             // Completions deltas and the `output_text`/`output[]` shapes, but not
             // Responses stream events (`response.output_text.delta`), so a
@@ -573,8 +710,11 @@ export async function runSingleModelTest(
           }
         : buildComboTestRequestBody(fullModelStr, isEmbedding, {
             stream: !isEmbedding && streamChat,
-            maxTokens: !isEmbedding && streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined,
+            maxTokens: isEmbedding
+              ? undefined
+              : (maxOutputTokens ?? (streamChat ? STREAMING_CHAT_TEST_MAX_TOKENS : undefined)),
           });
+  const testBody: Record<string, unknown> = codexProbe?.body ?? defaultTestBody;
 
   if (options.prompt !== undefined && "messages" in testBody) {
     testBody.messages = [{ role: "user", content: options.prompt }];
@@ -600,9 +740,18 @@ export async function runSingleModelTest(
     if (isRerank) {
       return postRerank(buildInternalRerankRequest(testBody, signal, connectionId));
     }
+    if (isAudioSpeech) {
+      return postAudioSpeech(buildInternalAudioSpeechRequest(fullModelStr, signal, connectionId));
+    }
+
     if (isAudioTranscription) {
       return postAudioTranscription(
         buildInternalAudioTranscriptionRequest(fullModelStr, signal, connectionId)
+      );
+    }
+    if (codexProbe) {
+      return postResponses(
+        buildInternalResponsesRequest(testBody, signal, connectionId, codexProbe.headers)
       );
     }
     if (isResponses) {
@@ -621,11 +770,11 @@ export async function runSingleModelTest(
         // T-PROBE: wrap the scheduled fn, not the withRateLimit call — a
         // queued Bottleneck job executes from its own async resource and
         // would otherwise run outside the probe context below.
-        (signal) => runAsProbe(() => runInner(signal)),
+        (signal) => runAsProbe(() => runInner(signal), probeOptions),
         controller.signal
       );
     } else {
-      res = await runAsProbe(() => runInner(controller.signal));
+      res = await runAsProbe(() => runInner(controller.signal), probeOptions);
     }
   } catch (error: unknown) {
     clearTimeout(timeoutHandle);
@@ -711,8 +860,14 @@ export async function runSingleModelTest(
       // error frame inside a 200 stream (Sentinel blocks, "account
       // deactivated") would run outside runAsProbe and could still reach
       // markAccountUnavailable (#9817).
-      const parsedResponse = await runAsProbe(() =>
-        extractModelTestResponseText(res, !isEmbedding && !isRerank && !isResponses && streamChat)
+      const parsedResponse = await runAsProbe(
+        () =>
+          extractModelTestResponseText(
+            res,
+            !isEmbedding && !isRerank && !isResponses && !codexProbe && streamChat,
+            isAudioSpeech
+          ),
+        probeOptions
       );
       responseText = parsedResponse.text;
       streamError = parsedResponse.error;
@@ -743,7 +898,11 @@ export async function runSingleModelTest(
         ...(quotaFlags.isQuota ? { isQuota: true } : {}),
       };
     }
-    const outputState = classifyModelTestOutput(timedOut, responseText, isEmbedding || isRerank);
+    const outputState = classifyModelTestOutput(
+      timedOut,
+      responseText,
+      isEmbedding || isRerank || options.acceptEmptyOutput === true
+    );
     // A streaming response can yield partial text just as the test timeout
     // aborts the underlying request. Partial output does not make an aborted
     // request healthy: the call log correctly records that race as 499, so
@@ -789,6 +948,8 @@ export async function runSingleModelTest(
   let errorMsg = "";
   try {
     const errBody = await res.json();
+    // A probe that reached a non-isolated target indirectly (e.g. through a combo).
+    if (isChatProbeRefusal(errBody)) return skippedProbe(fullModelStr);
     errorMsg = extractProviderErrorMessage(errBody, res.statusText);
   } catch {
     errorMsg = res.statusText;

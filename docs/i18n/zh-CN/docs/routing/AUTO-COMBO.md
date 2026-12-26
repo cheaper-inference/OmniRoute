@@ -8,136 +8,155 @@
 
 > 具有自适应评分和零配置自动路由能力的自管理模型链
 
-## 零配置自动路由（`auto/` 前缀）
+## 零配置自动路由（`auto/`前缀）
 
-> **新增：** 无需创建组合。可直接在任何客户端中使用 `auto/` 前缀。
+不需要创建组合。直接在客户端中使用`auto`或`auto/`变体。
 
 ### 快速示例
 
-| 模型 ID        | 变体    | 行为                                               |
-| -------------- | ------- | -------------------------------------------------- |
-| `auto`         | default | 所有已连接的提供者、LKGP 策略、均衡权重            |
-| `auto/coding`  | coding  | 质量优先权重，适合代码生成                         |
-| `auto/fast`    | fast    | 低延迟加权选择                                     |
-| `auto/cheap`   | cheap   | 成本优化路由（最低成本优先）                       |
-| `auto/offline` | offline | 优先选择配额可用性最高的提供者                     |
-| `auto/smart`   | smart   | 质量优先 + 更高的探索率（10%），以便发现更好的模型 |
-| `auto/lkgp`    | lkgp    | 显式使用 LKGP（与默认的 `auto` 相同）              |
-| `auto/chaos`   | chaos   | 并行扇出，每个提供者选择一个模型（并非故障注入）   |
+| 型号ID              | 行为                                                                                           |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `auto`              | 合格的提供者模型、 LKGP策略和平衡权重                                                          |
+| `auto/coding`       | 编码任务的质量优先权重                                                                         |
+| `auto/fast`         | 有利于较低延迟和健康的提供者                                                                   |
+| `auto/cheap`        | 节省成本的权重：有利于较低的目录价格；保持LKGP粘性，而不是严格的最便宜优先排序                 |
+| `auto/subscription` | 仅计划包含的配额，实时验证；空池返回HTTP 503，绝不是计费后备                                   |
+| `auto/thrifty`      | 订阅→无钥匙→免费→便宜→高级版，一次一档；可以计费                                               |
+| `auto/offline`      | 有利于配额可用性和提供者健康状况（`offline-friendly` pack）；非离线推理—请求仍发送至远程提供者 |
+| `auto/smart`        | 质量第一的权重，探索率 10%                                                                     |
+| `auto/lkgp`         | 显式LKGP，与默认`auto`具有相同的权重                                                           |
+| `auto/chaos`        | 每个提供者一个模型的并行面板，默认情况下最多五个，返回一个答案                                 |
 
-### 类别 × 层级组合（`auto/<category>:<tier>`）
+权重变体保留了LKGP粘性，因此`fast`和`cheap`表达偏好，而不是保证每个请求的最低延迟或价格。 `auto/chaos`进行多个上游调用。 `auto/thrifty`可以使用付费容量；恢复计划配额取决于更新资格和连接冷却时间，而不仅仅是重置时间。请参阅[订阅优先路由](./SUBSCRIPTION_LADDER.md)。
 
-OpenRouter 风格的后缀将**使用哪类路由**（类别）与**如何优化路由**（层级）分开，因此你可以自由组合它们（#4235 Phase B，`open-sse/services/autoCombo/suffixComposition.ts`）：
+### 类别×层级构成 (`auto/<category>:<tier>`)
 
-- **类别**（按能力筛选候选池）：`coding` · `reasoning` · `vision` · `chat` · `multimodal`。`vision`/`multimodal` 保留支持视觉的模型；`reasoning` 保留推理/思考模型。
-- **层级**（选择评分权重/候选池过滤器）：`fast`（快速交付）· `cheap`（别名 `floor`，节省成本）· `reliable`（断路器健康状态 + 延迟稳定性）· `free` / `pro`（通过 `classifyTier` 按模型层级筛选候选池——免费层级与高级层级）。
+OpenRouter 风格的后缀分隔**什么样的路线**（类别）来自**如何优化它**（层），因此您可以自由组合它们（#4235 B 阶段， `open-sse/services/autoCombo/suffixComposition.ts`）：
 
-| 示例                   | 解析结果                                         |
-| ---------------------- | ------------------------------------------------ |
-| `auto/coding:fast`     | 编码候选池，低延迟权重                           |
-| `auto/coding:cheap`    | 编码候选池，成本优化（别名 `auto/coding:floor`） |
-| `auto/reasoning:pro`   | 仅限推理/思考模型，高级层级                      |
-| `auto/vision`          | 支持视觉的模型（无层级 → 均衡权重）              |
-| `auto/multimodal:free` | 支持多模态的模型，仅限免费层级                   |
+- **类别**： `coding` · `reasoning` · `vision` · `chat` · `multimodal`。 `vision`/`multimodal`保留具有视觉能力的模型； `reasoning`保留reasoning/thinking模型。 `coding`和`chat`不添加能力过滤器。非聊天类别在任何层覆盖之前选择质量优先的权重。
+- **层级**（选择评分权重/池过滤器）： `fast` （快速发货）· `cheap` （别名`floor`，成本节约器）· `reliable` （断路器运行状况+延迟稳定性）· `free` / `pro` （通过`classifyTier` —免费层与高级层按模型层过滤池）。 `subscription`和`thrifty`采用基于连接的[订阅阶梯](./SUBSCRIPTION_LADDER.md)。
 
-任何有效的 `auto/<category>[:<tier>]` 都会按需解析；其中精心挑选的子集会在 `/v1/models` 和仪表板中公布（`open-sse/services/autoCombo/builtinCatalog.ts` 中的 `AUTO_SUFFIX_VARIANTS`）。筛选采用**失败时开放**策略——如果某项约束无法匹配任何已连接模型，则会使用完整候选池，确保路由不会中断。核心评分器（`combo.ts`）保持不变；类别/层级过滤器在 `buildAutoCandidates` 中应用。
+| 例子                   | 决心                                              |
+| ---------------------- | ------------------------------------------------- |
+| `auto/coding:fast`     | 合格池，低延迟权重                                |
+| `auto/coding:cheap`    | 合格池，节省成本的权重（别名`auto/coding:floor`） |
+| `auto/reasoning:pro`   | 仅限reasoning/thinking型号，高级                  |
+| `auto/vision`          | 具有质量第一权重的视觉模型                        |
+| `auto/multimodal:free` | 支持多式联运的型号，仅限免费套餐                  |
 
-> **实时模型智能：** 启用 `ARENA_ELO_SYNC_ENABLED` 标志后，自动路由适配度将参考实时 **Arena ELO** 排名和 **models.dev** 层级数据（否则回退到静态适配度映射）。
+任何有效的`auto/<category>[:<tier>]`都会按需解析；精选子集在`/v1/models`和仪表板（ `open-sse/services/autoCombo/builtinCatalog.ts`中的`AUTO_SUFFIX_VARIANTS` ）中进行广告。 Category/tier过滤是**默认失败关闭**：如果没有符合条件的模型匹配，则虚拟组合有一个空池，并且聊天解析器返回HTTP 503 (`src/sse/handlers/chatHelpers.ts`)。过滤器是`narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`。
+
+当过滤器不匹配任何内容时，`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true`将旧版category/tier恢复到完整池；这可以丢弃所请求的层或能力约束。模型系列过滤器从不使用该后备，并且仅限订阅的路由仍然需要经过验证的计划包含的容量。
+
+> **实时模型智能：**自动路由健康度由实时通知**竞技场ELO**排名+**模型开发**当`ARENA_ELO_SYNC_ENABLED`标志打开时分层数据（否则回落到静态适应度图）。
 
 **使用方法：**
 
 ```bash
-# 任何支持 OpenAI 格式的 IDE 或 CLI 工具
-基础 URL: http://localhost:20128/v1
-API 密钥:  <your-endpoint-key>
+# Any IDE or CLI tool that supports OpenAI format
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# 在代码/配置中，将模型设置为：
-model: "auto"                 # 均衡默认值
-model: "auto/coding"          # 最适合编码任务
-model: "auto/fast"            # 可用选项中速度最快
-model: "auto/cheap"           # 每个 token 的成本最低
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**运行过程：**
+**会发生什么：**
 
-1. OmniRoute 在 `src/sse/handlers/chat.ts` 中检测 `auto/` 前缀
-2. 从数据库查询所有**活跃的提供者连接**
-3. 筛选出具有有效凭据（API 密钥或 OAuth 令牌）的连接
-4. 确定每个连接使用的模型（`connection.defaultModel` 或提供者的第一个模型）
-5. 在内存中构建**虚拟组合**（不存储在数据库中）
-6. 使用所选变体的权重配置文件 + LKGP 策略进行路由
+1. OmniRoute检测`src/sse/handlers/chat.ts`中的`auto/`前缀
+2. 查询全部**活跃的提供者连接**从数据库中
+3. 应用凭证、模型可见性和资格过滤器
+4. 从可用模型构建逻辑provider/model候选者，保留符合条件的帐户许可名单以供调度
+5. 建立一个**虚拟组合**内存中（不存储在DB中）
+6. 使用所选变体的权重配置文件+ LKGP策略的路线
 
-**关键特性：**
+**主要特性：**
 
-- ✅ **始终启用：** 无需开关、无需创建组合、无需配置
-- ✅ **动态：** 自动反映当前已连接的提供者
-- ✅ **会话粘性：** LKGP 确保优先使用上一次成功的提供者
-- ✅ **支持多账户：** 每个提供者连接都会成为独立候选项
-- ✅ **不写入数据库：** 虚拟组合仅在请求期间存在，持久化开销为零
+- ✅**始终开启：**无需切换，无需创建组合，无需配置
+- ✅**动态的：**自动反映当前连接的提供者
+- ✅**会话粘性：** LKGP确保优先考虑最后一个成功的提供者
+- ✅**多账户感知：**逻辑provider/model候选者保留符合条件的账户白名单
+- ✅**无需保存组合：**虚拟配置保留在内存中；正常的路由指标和运行时状态仍然可以保留
 
-### 按密钥控制候选项（#7819，Level 1+2）
+### 每键候选控制（#7819，级别 1 + 2）
 
-`GET /v1/auto-combo/{channel}/candidates`（`{channel}` = `auto/` 后的后缀，基础通道则使用字面值 `auto`）是一个**只读**端点，用于列出 `auto/*` 通道当前的候选池，并附带实时可达性信息；它会复用现有的弹性机制读取结果（绝不直接读取断路器的 `state`）：
+`GET /v1/auto-combo/{channel}/candidates` （`{channel}` = `auto/`之后的后缀，或基本通道的文字`auto` ）是**只读**列出`auto/*`通道的当前候选池的端点，用实时可达性装饰，重用现有的弹性读取（绝不是原始断路器`state`）：
 
-- 提供者断路器——`getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- 连接冷却——已解析的 `provider_connections` 行中的 `rateLimitedUntil` / `testStatus`
-- 模型锁定——`isModelLocked(provider, connectionId, model)`
+- 供应商断路器— `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- 已解析`provider_connections`行上的连接冷却— `rateLimitedUntil` / `testStatus`
+- 型号锁定— `isModelLocked(provider, connectionId, model)`
 
-每个候选项还会包含此 API 密钥对应的 `excluded` 标志。排除项按 API 密钥存储（`auto_candidate_overrides` 表，迁移 `128`）——OmniRoute 是单租户系统，没有 `users` 表，因此 `apiKeyId` 是最接近真实调用方身份的标识——并通过纯函数且经过单元测试的 `filterExcludedCandidates()`（`open-sse/services/autoCombo/candidateOverrides.ts`），在 `open-sse/services/autoCombo/virtualFactory.ts` 的候选池汇聚点强制执行。该过滤器采用**失败时开放**策略：未设置 apiKeyId/channel 或数据库查询失败时，都会保留未过滤的候选池，因此未配置任何覆盖项的运维人员所看到的路由行为与引入此功能之前逐字节完全一致。
+每个候选者还携带该API密钥的`excluded`标志。排除项按 API 密钥存储（`auto_candidate_overrides`表、迁移`128`） — OmniRoute是单租户，没有`users`表，因此`apiKeyId`是最接近的真实每个调用者身份— ，并通过纯粹的、经过单元测试的`filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`) 在`open-sse/services/autoCombo/virtualFactory.ts`中的候选池阻塞点强制执行。过滤器是**故障开放**：未设置的apiKeyId/channel或DB查找失败都会使池不被过滤，因此未配置覆盖的操作员会看到与此功能之前相同的路由字节。
 
-**推迟到后续 issue：** 每个候选项的权重 + 显式排序（Level 3
-— 接入现有的加权/优先级策略路径），以及为每个 `auto/*` 通道固定特定的
-`combo.ts` 策略（Level 4）。关于在单租户模型下，覆盖配置应继续按 API key 维护还是改为全局配置这一待定问题，请参阅 #7819 计划。
+**推迟到后续问题：**每个候选者权重+显式排序（第 3 级—馈入现有weighted/priority策略路径）并为每个`auto/*`通道固定特定的`combo.ts`策略（第 4 级）。请参阅#7819计划，了解有关在单租户模型下覆盖是否应保留每个 API 密钥或成为全局的悬而未决的问题。
 
-**幕后流程：**
+**幕后花絮：**
 
 ```txt
-请求：{ model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts 检测前缀
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → 从活动连接生成 candidatePool
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat（与持久化组合使用相同的引擎）
+handleComboChat (same engine as persisted combos)
    ↓
-自动评分机制为每个请求选择最佳提供者/模型
+Auto-scoring selects best provider/model per request
 ```
 
-**实现文件：**
+**实施文件：**
 
-| 文件                                                      | 用途                             |
-| --------------------------------------------------------- | -------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | 前缀解析器（`parseAutoPrefix`）  |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | 创建虚拟 `AutoComboConfig` 对象  |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | 用于模拟提供者注册表的测试钩子   |
-| `src/sse/handlers/chat.ts`                                | 集成：自动前缀短路处理           |
-| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` 系统条目 |
+| 文件                                                      | 目的                            |
+| --------------------------------------------------------- | ------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | 前缀解析器 (`parseAutoPrefix`)  |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | 创建虚拟`AutoComboConfig`对象   |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | 用于模拟提供者注册表的测试钩子  |
+| `src/sse/handlers/chat.ts`                                | 集成：自动前缀短路              |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto`系统入口 |
 
-## 与真实模型 ID 匹配的组合名称
+## 保存的自动组合的帐户首选项
 
-`name` 与裸模型 ID 相同的组合（例如名为 `gpt-5.5` 的组合）是一种**有意设计且受支持的模式**，并非错误：这是 [#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940) 中记录的按模型 ID 进行提供者回退的机制。由于组合解析先于裸模型 ID 解析执行（`src/sse/services/model.ts` 中的 `getComboForModel()`），对裸 ID `gpt-5.5` 的请求会通过该组合的目标（例如 `acme-responses/gpt-5.5`、`backup-responses/gpt-5.5`）进行路由，而不是直接路由到单个提供者——这复用了为 [#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227) 构建的“组合先于重写”优先级，并通过 `tests/unit/responses-combo-resolution-3227.test.ts` 和 `tests/unit/combo-name-codex-responses-rewrite.test.ts` 进行回归测试。
+智能自动编辑器提供了一个可选的**账户偏好**部分。每个连接都可以是首选、正常（默认）、保留或排除。多个连接可以共享一个层。自动在第一个符合条件的层中选择，保留其scoring/router行为；失败的尝试会落入剩余的具体账户，优先于正常账户，然后再保留。此组合从不使用排除的连接。
 
-创建组合或对组合重命名，使其名称遮蔽真实模型 ID 时，**绝不会被拒绝**——否则会破坏这一已有文档说明的工作流程。相反（#8530），当（新）名称与真实模型 ID 冲突时，`POST /api/combos` 和 `PUT /api/combos/[id]` 会在响应中附加一个非阻塞的 `warning` 字段：
+该设置存储为`config.accountPreferences`，由连接ID键入：
 
 ```json
 {
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
+  "accountPreferences": {
+    "connection-a": "preferred",
+    "connection-b": "preferred",
+    "connection-c": "reserve",
+    "connection-d": "excluded"
   }
 }
 ```
 
-启动时，`scanComboModelNameCollisionsAtBoot()`（`src/instrumentation-node.ts`）还会记录一条单行 `[STARTUP]` 警告，列出每个遮蔽模型 ID 的现有组合，以便意外触发此情况（而非按照 #6940 有意为之）的运维人员能够注意到。检测辅助函数位于 `src/lib/combos/modelNameCollision.ts`。
+省略或空的地图会保留现有的路线。首选项不会启用已禁用的连接、授予 API 密钥访问权限、恢复配额阻止的候选者或绕过预算检查。每次尝试都仅限于其具体连接，因此帐户后备无法跳转组合路由器后面的层。现有的会话关联性可能会保留符合条件的帐户；排除绑定到本机回合的帐户会停止该回合，而不是默默地更改帐户。
+
+配置的首选项使用帐户感知自动路径：未调度未绑定的上下文缓存、智能管道、混乱和影子快捷方式。这些请求的投机对冲被禁用，因此储备账户无法与首选账户竞争。其他组合策略不解释此设置。将组合从“自动”更改为保留已保存的首选项以供以后切换回来。
+
+## 与真实型号 ID 匹配的组合名称
+
+`name`与裸模型 id 相同的组合（例如名为`gpt-5.5`组合）是一个**有意的、支持的模式**，不是一个错误：它是[#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940)中记录的每个模型 ID 提供程序回退的机制。由于组合解析在裸模型 ID 解析（ `src/sse/services/model.ts`中的`getComboForModel()` ）之前进行检查，因此对裸 ID `gpt-5.5`的请求将通过组合的目标（例如`acme-responses/gpt-5.5`、 `backup-responses/gpt-5.5`）进行路由，而不是直接发送到单个提供者—这会重用为[#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227)构建的组合重写前优先级，并由`tests/unit/responses-combo-resolution-3227.test.ts`和`tests/unit/combo-name-codex-responses-rewrite.test.ts`进行回归测试。
+
+创建组合或将组合重命名为隐藏真实模型 ID 的名称是**从未拒绝过**—这样做会破坏这个记录的工作流程。相反（#8530），当（新）名称与真实模型 ID 冲突时， `POST /api/combos`和`PUT /api/combos/[id]`将非阻塞`warning`字段附加到响应：
+
+```json
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
+```
+
+启动时， `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) 还会记录一条单行`[STARTUP]`警告，枚举隐藏模型 id 的每个现有组合，因此意外命中此警告的操作员（而不是按照#6940故意命中）会收到信号。检测助手位于`src/lib/combos/modelNameCollision.ts`中。
 
 ## 从客户端调用自定义组合
 
-持久化组合（设置 → 组合）仅在客户端的 `model` 字段中发送组合的**精确名称**时使用——不会对组合名称进行模糊或部分匹配，也不涉及 `auto/` 前缀。解析顺序（`src/sse/services/model.ts` 中的 `getComboForModel()`）：
+持久组合（设置→组合）仅在客户端发送组合的**确切的名字**在`model`字段—中，组合名称没有模糊或部分匹配，并且不涉及`auto/`前缀。解析顺序（`getComboForModel()` in `src/sse/services/model.ts`）：
 
-1. 精确匹配组合名称（`model: "my-combo"`），
-2. `combo/<name>` 前缀（`model: "combo/my-combo"`），
-3. 模型→组合的 glob 映射（`/api/model-combo-mappings`）。
+1. 精确的组合名称匹配（`model: "my-combo"`），
+2. `combo/<name>`前缀 (`model: "combo/my-combo"`),
+3. 模型→组合 glob 映射 (`/api/model-combo-mappings`)。
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -146,89 +165,93 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-两个常见陷阱：
+两个常见的陷阱：
 
-- **`auto` 不会使用你的组合。** `auto`/`auto/*` 会构建自己的零配置候选池，且仅当某个组合的名称恰好为 `auto` 时才会查询持久化组合（不建议这样做）。要通过组合进行路由，请发送其精确名称，而不是 `auto`。
-- **`openrouter/auto` 是真实的付费 OpenRouter 产品**（“自动选择最佳可用模型”），并非 OmniRoute 别名。它是 OpenRouter 注册表（`open-sse/config/providers/registry/openrouter/index.ts`）中的单个静态模型条目，并单独计费。使用“设置 → 路由 → 隐藏付费模型”可将其从 `auto` 候选池中排除。
+- **`auto`不使用你的连击。** `auto`/`auto/*`构建自己的零配置候选池，并且仅在组合字面名称为`auto`时才参考持久组合（不推荐）。要通过组合进行路由，请发送其确切名称—而不是`auto`。
+- **`openrouter/auto`是真正的付费OpenRouter产品**（“自动最佳可用”），而不是OmniRoute别名。它是OpenRouter注册表 (`open-sse/config/providers/registry/openrouter/index.ts`) 的单个静态模型条目，并且单独计费。使用设置→路由→隐藏付费模型将其从`auto`池中排除。
 
-有关本文所记录的最初困惑，请参阅 [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) 和 [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111)。
+请参阅[#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992)和[#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111)以了解此文档的原始混淆。
 
-## 工作原理（持久化自动组合）
+## 它是如何工作的（持久自动组合）
 
-自动组合引擎使用一个**包含 16 个因素的评分函数**（定义于 `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`），为每个请求动态选择最佳提供者/模型。默认权重之和为 `1.0`；自定义权重由 `normalizeScoringWeights()` 重新归一化。在这 16 个因素中，`cacheAffinity` 和 `resetWindowAffinity` 的默认权重为 `0`；`reliability` 在 `DEFAULT_WEIGHTS` 中为 `0`，但在通用包中为 `0.03`，在 `reliability-first` 中为 `0.04`；而 `quality` 在包中为 `0.02`（在 `quality-first` 中为 `0.03`）：系统仍会为每个候选项计算这些因素，并且 `cacheAffinity` 会在评分之外控制提示词缓存去重，因此默认权重为零的因素默认不参与评分，而在包中则会参与。
+自动组合引擎使用以下方式动态对provider/model候选者进行评分**16 个声明因素**（在`open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`中定义）。默认权重总和为`1.0`；自定义权重由`normalizeScoringWeights()`重新规范化。默认情况下，三个因素的权重为零： `cacheAffinity`、 `resetWindowAffinity`和`reliability`。模式包为`reliability`赋予`0.03`权重，或`reliability-first`中的`0.04` ； `quality`默认情况下在`quality-first`中携带`0.03` ，在其他包中则携带`0.02` 。 `cacheAffinity`还在加权分数之外控制提示缓存重复数据删除。
 
-![自动组合的 16 因素评分](../diagrams/exported/auto-combo-scoring.svg)
+![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> 来源：[diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd)（通过 `npm run docs:render-diagrams` 重新生成）。文件名是历史遗留名称；源文件和渲染后的图表展示了 `DEFAULT_WEIGHTS` 中声明的全部 16 个因素。
+> 来源： [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) （通过`npm run docs:render-diagrams`重新生成）。文件名是历史的；源图和渲染图显示了`DEFAULT_WEIGHTS`中声明的所有 16 个因素。
 
-| 因素                  | 默认权重 | 说明                                                                                                                                                  |
-| :-------------------- | :------- | :---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429   | 剩余配额/速率限制余量 [0..1]                                                                                                                          |
-| `health`              | 0.1605   | 来自断路器的健康评分（CLOSED=1.0、HALF_OPEN=0.5、OPEN=0.0）                                                                                           |
-| `costInv`             | 0.1429   | **混合**成本的倒数（60% 输入 token 价格 + 40% 输出 token 价格，并进行归一化）— 越便宜，评分越高                                                       |
-| `latencyInv`          | 0.1143   | 相对于候选池进行归一化的 p95 延迟倒数 — 越快，评分越高                                                                                                |
-| `taskFit`             | 0.0762   | 任务类型适配度（编码、审查、规划、分析、调试、文档）                                                                                                  |
-| `stability`           | 0.0476   | 基于延迟标准差计算的方差稳定性 — 响应时间波动越大的候选项评分越低                                                                                     |
-| `tierPriority`        | 0.0476   | 账户层级优先级 — Ultra=1.0、Pro=0.67、Standard=0.33、Free=0.0                                                                                         |
-| `tierAffinity`        | 0.0476   | 候选项层级与清单建议层级之间的亲和度                                                                                                                  |
-| `specificityMatch`    | 0.0476   | 请求特异性（清单提示）与模型层级之间的匹配度                                                                                                          |
-| `contextAffinity`     | 0.0476   | 请求所需上下文窗口与模型上下文窗口之间的亲和度                                                                                                        |
-| `sessionAvailability` | 0.0476   | 当前会话中候选连接的 OAuth 会话可用性（`getOAuthSessionAvailability()`；非 OAuth 连接的评分为 1.0）                                                   |
-| `connectionDensity`   | 0.0476   | 将负载分散到同一提供者的不同连接上（避免集中）                                                                                                        |
-| `cacheAffinity`       | 0.00     | 通过 Rendezvous 哈希，使请求倾向于选择最有可能已保存该请求提示词缓存前缀的连接（`open-sse/services/combo/promptCacheAffinity.ts`）；默认禁用（#8008） |
-| `resetWindowAffinity` | 0.00     | 倾向于选择配额重置窗口更有利的连接（默认禁用）                                                                                                        |
-| `quality`             | 0.03     | 来自路由事件质量跟踪器、由反馈驱动的输出质量信号；没有观测数据的候选项会获得中性值 0.5                                                                |
-| `reliability`         | 0.00     | 基于过去 24 小时使用历史记录，在至少十个样本的门槛下计算观测成功占比 `1 - failureRate`（否则使用实时指标）；没有观测数据的候选项视为 1.0。默认禁用    |
+| 因素                  | 默认重量 | 描述                                                                                                                                       |
+| :-------------------- | :------- | :----------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429   | 剩余配额/速率限制空间 [0..1]                                                                                                               |
+| `health`              | 0.1605   | 断路器的健康评分（CLOSED= 1.0、 HALF_OPEN= 0.5、 OPEN= 0.0）                                                                               |
+| `costInv`             | 0.1429   | 逆**混合**成本（60% 输入+ 40% 输出代币价格，标准化） —更便宜=得分更高                                                                      |
+| `latencyInv`          | 0.1143   | 反向 p95 延迟归一化为池—更快=得分更高                                                                                                      |
+| `taskFit`             | 0.0762   | 任务类型适应性（编码、审查、规划、分析、调试、文档）                                                                                       |
+| `stability`           | 0.0476   | 基于延迟标准差的基于方差的稳定性—响应时间波动得分较低的候选者                                                                              |
+| `tierPriority`        | 0.0476   | 账户级别优先级— Ultra = 1.0、Pro = 0.67、Standard = 0.33、Free = 0.0                                                                       |
+| `tierAffinity`        | 0.0476   | 候选人层级与清单推荐层级之间的亲和度                                                                                                       |
+| `specificityMatch`    | 0.0476   | 请求特异性（清单提示）和模型层之间的匹配                                                                                                   |
+| `contextAffinity`     | 0.0476   | 请求的上下文窗口需求与模型的上下文窗口之间的关联性                                                                                         |
+| `sessionAvailability` | 0.0476   | 此会话的候选连接的OAuth会话可用性（`getOAuthSessionAvailability()`；非 OAuth 连接得分 1.0）                                                |
+| `connectionDensity`   | 0.0476   | 在同一提供者的连接之间分散负载（反集中）                                                                                                   |
+| `cacheAffinity`       | 0.00     | 与最有可能已持有此请求的提示缓存前缀 (`open-sse/services/combo/promptCacheAffinity.ts`) 的连接的 Rendezvous-hash 亲和力；默认禁用（#8008） |
+| `resetWindowAffinity` | 0.00     | 偏向于配额重置窗口有利的连接（默认禁用）                                                                                                   |
+| `quality`             | 0.03     | 来自路由事件质量跟踪器的反馈驱动的输出质量信号；没有观察结果的候选人得到中性 0.5                                                           |
+| `reliability`         | 0.00     | 从 10 个样本楼层后面 24 小时的使用历史记录中观察到的成功份额`1 - failureRate`（否则为实时指标）；没有观察结果的候选读作 1.0。默认禁用      |
 
-**总和：** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0`，与 `DEFAULT_WEIGHTS` 中的声明一致；用户配置的权重在评分前会由 `normalizeScoringWeights()` 重新归一化为一个分布。
+冷启动后，内存中的`quality`跟踪器 (`open-sse/services/routing/quality.ts`) 为空，因此每个候选者都会获得中立的`0.5`分数，直到第一个观察结果落地。
+
+> **无法读取的配额 (#15347)。**当提供者有配额获取器但它返回任何可读内容（获取失败、缺少凭据、仅使用消息或没有可解析`windows`且没有有限`percentUsed`格式错误快照，包括`percentUsed: null`）时，候选者在`quota`轴上对`0`进行评分，其最终得分乘以`UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0.5, `autoStrategy.ts`)，与连接状态惩罚相同的软惩罚模式。失败的使用读取是有关遥测的证据，而不是提供者的证据，因此它的排名严格低于任何实际读取，包括已确认的 100%-used读取，但绝不会被硬阻止或驱逐。没有上限的提供者将`unlimited: true`和分数报告为完整配额；没有注册配额获取器的提供者根本没有遥测源，并保留默认值`100`。
+
+**和：** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0`如`DEFAULT_WEIGHTS`中声明的那样；用户配置的权重在评分之前由`normalizeScoringWeights()`重新归一化为分布。
 
 ## 模式包
 
-`open-sse/services/autoCombo/modePacks.ts` 中预定义了 6 个权重配置。每个模式包都会完全替换默认权重，使选择偏向某一目标。每个模式包的权重总和都已达到 `1.0`（保留四位小数时显示为 `0.9999`），因此当模式包处于活动状态时，`normalizeScoringWeights()` 没有任何实质性内容需要校正——在舍入误差范围内，以下值就是评分器实际应用的值。
+`open-sse/services/autoCombo/modePacks.ts`中有 6 个预定义的权重配置文件。每个包都会完全替换默认权重，以使选择偏向于一个目标。每个包的总和已等于`1.0` （`0.9999`以四位小数打印），因此当包处于活动状态时， `normalizeScoringWeights()`没有任何意义需要纠正—以下值是四舍五入后记分器应用的值。
 
-| 因素                  | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| 因素                  | 快速发货   | 节省成本   | 质量第一   | 离线友好   | 可靠性第一 | 混沌模式   |
+| :-------------------- | :--------- | :--------- | :--------- | :--------- | :--------- | :--------- |
+| `quota`               | 0.1133     | 0.1133     | 0.0752     | **0.3324** | 0.1133     | 0.0376     |
+| `health`              | 0.2667     | 0.1810     | 0.1714     | 0.2667     | **0.3524** | **0.4000** |
+| `costInv`             | 0.0276     | **0.3324** | 0.0276     | 0.0752     | 0.0181     | 0.0140     |
+| `latencyInv`          | **0.3048** | 0.0476     | 0.0476     | 0.0476     | 0.0476     | 0.0186     |
+| `taskFit`             | 0.0952     | 0.0952     | **0.3524** | 0.0000     | 0.0952     | 0.1905     |
+| `stability`           | 0.0000     | 0.0476     | 0.1429     | 0.0952     | 0.1905     | 0.1714     |
+| `tierPriority`        | 0.0376     | 0.0376     | 0.0276     | 0.0376     | 0.0276     | 0.0040     |
+| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000     | 0.0000     | 0.0000     | 0.0000     |
+| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000     | 0.0000     | 0.0000     | 0.0000     |
+| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000     | 0.0000     | 0.0000     | 0.0186     |
+| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476     | 0.0476     | 0.0476     | 0.0476     |
+| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000     | 0.0000     | 0.0000     | 0.0000     |
+| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476     | 0.0476     | 0.0476     | 0.0476     |
+| `quality`             | 0.02       | 0.02       | **0.03**   | 0.02       | 0.02       | 0.02       |
+| `reliability`         | 0.03       | 0.03       | 0.03       | 0.03       | **0.04**   | 0.03       |
 
-说明：
+笔记：
 
-- **模式包包含 `quality` 和 `reliability`**（`quality 0.02`，`quality-first 0.03`；`reliability 0.03`，`reliability-first 0.04`），并会整体替换权重映射（`weights = pack`，而不是合并）。`DEFAULT_WEIGHTS` 包含 `quality 0.03 / reliability 0`；选择 `balanced`/`default` 会保留这些默认值，而选择模式包则会使用上方列出的模式包值。对于冷池（尚无观测数据，因此 `quality 0.5` 且 `reliability 1`），这两个因素在通用模式包下会增加 `+0.04`（`0.03 + 0.01`），在 `quality-first` 下会增加 `+0.045`，在 `reliability-first` 下会增加 `+0.05`。
-- 在每个模式包中，`tierAffinity`、`specificityMatch` 和 `resetWindowAffinity` 都被显式设置为 `0`。
-- 各模式包的侧重点一览：
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667（低延迟、健康的连接）
-  - **cost-saver** → costInv 0.3324（成本最低的 token 胜出）
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03，为所有模式包中的最高值（最适合任务且表现稳定的模型）
-  - **offline-friendly** → quota 0.3324 + health 0.2667（不考虑速度/成本，最大化余量）
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04，为所有模式包中的最高值（最大限度减少意外情况）
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905（权重包 `auto/chaos` 为其面板成员分配的权重；并行扇出不会读取这些权重，而且这不是故障注入配置，参见 [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out)）
+- **包带有`quality`和`reliability`** （`quality 0.02`， `quality-first 0.03`； `reliability 0.03`， `reliability-first 0.04`）并批量替换权重图（`weights = pack`，不是合并）。 `DEFAULT_WEIGHTS`携带`quality 0.03 / reliability 0`；选择`balanced`/`default`保留这些默认值，选择包使用上面包的值。在冷池上（还没有观察，所以`quality 0.5`和`reliability 1`）这两个因素在通用包（`0.03 + 0.01`）下添加`+0.04` ，在`quality-first`下`+0.045` ，在`reliability-first`下添加`+0.05` 。
+- `tierAffinity`、 `specificityMatch`和`resetWindowAffinity`在每个包中都明确为`0` 。
+- 每个包的重点一目了然：
+  - **快速发货**→ latencyInv 0.3048 + health 0.2667（低延迟、健康连接）
+  - **节省成本**→ costInv 0.3324（最便宜的代币获胜）
+  - **质量第一**→ taskFit 0.3524 +稳定性 0.1429 +质量 0.03，所有包中最高的（任务的最佳模型，一致）
+  - **离线友好**→配额 0.3324 +运行状况 0.2667（最大净空，与speed/cost无关）
+  - **可靠性第一**→健康度 0.3524 +稳定性 0.1905 +可靠性 0.04，所有包中最高（意外最少）
+  - **混沌模式**→ health 0.4000 + taskFit 0.1905（权重包`auto/chaos`分配给其面板成员；并行扇出不读取这些权重，这不是故障注入配置文件，请参阅[CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) ）
 
-### 每请求控制（请求头）— #6023 / #6024 / #6025 / #3470
+### 每个请求控制（标头） — #6023 / #6024 / #6025 / #3470
 
-可以通过三个请求头**按请求**控制 `auto` 组合，而无需修改该组合已存储的配置。这些请求头仅适用于 `auto` 策略，并且只对携带它们的请求生效；如果请求头不存在，则使用组合已保存的 `modePack`/`budgetCap`/`budgetFallback`。
+可以操纵`auto`组合**根据要求**通过三个标头，而不改变组合的存储配置。这些仅适用于`auto`策略并且仅适用于携带它们的请求；当标头不存在时，使用组合保存的`modePack`/`budgetCap`/`budgetFallback` 。
 
-| 请求头                        | 接受的值                                                                                                                                                                     | 作用                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| :---------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | 预设别名（`fast`、`balanced`、`quality`、`cheap`、`reliable`、`offline`）或原始包名称（`ship-fast`、`cost-saver`、`quality-first`、`offline-friendly`、`reliability-first`） | 覆盖此请求的评分权重。`balanced`/`default` 强制使用默认权重（不使用包）。未知值将被忽略（保留配置）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `X-OmniRoute-Budget`          | 正数（每个请求的最高美元金额）                                                                                                                                               | 硬性成本上限：在选择之前，将过滤掉估算成本超过该上限的候选项。当**所有**候选项都超过上限时，具体行为由下方的 `X-OmniRoute-Budget-Fallback` 控制。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `X-OmniRoute-Budget-Fallback` | `cheapest`（默认，别名：`cheapest-viable`、`soft`）或 `strict`（别名：`block`、`hard`）                                                                                      | `cheapest`：回退到全局成本最低的候选项，即使其成本仍然超过上限（旧版行为）。`strict`：拒绝选择——请求会立即失败并返回 `HTTP 402`，而不是在未提示的情况下超支。未知值将被忽略。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `X-OmniRoute-Effort`          | `auto`（其他值保留）                                                                                                                                                         | 自适应思考预算：当请求不包含任何形式的推理字段（`reasoning_effort`、`reasoning`、`thinking`）时，网关会根据确定性的请求形态信号（最后一条用户消息的长度、截至最后一条用户消息的上下文大小、先前的工具结果、工具循环深度）将 `auto` 解析为 `low`/`medium`/`high`。这些信号仅限于当前轮次——最后一条用户消息之后的所有内容都会被忽略——因此，工具循环中的每个请求都会解析为相同级别（每轮无状态固定，不保留会话状态，也不会在循环中途升级，以免破坏上游提示词缓存前缀）。客户端显式指定的推理字段始终优先。仅适用于上游分派解析为 OpenAI Chat Completions 形态（`targetFormat === FORMATS.OPENAI`）的请求——`reasoning_effort` 是 OpenAI 形态的字段，因此对于面向 Claude 或 Gemini 的请求，此请求头不会产生任何作用（参见 `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`）。 |
+| 标头                          | 接受                                                                                                                                                                                  | 影响                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | 预设别名（`fast`、 `balanced`、 `quality`、 `cheap`、 `reliable`、 `offline`）或原始包名称（`ship-fast`、 `cost-saver`、 `quality-first`、 `offline-friendly`、 `reliability-first`） | 覆盖此请求的评分权重。 `balanced`/`default`强制使用默认权重（无包）。未知值将被忽略（保留配置）。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Budget`          | 正数（每个请求的最大USD ）                                                                                                                                                            | 硬成本上限：估计成本超过该上限的候选人将在选择前被过滤。当发生什么**每一个**候选人超过它由下面的`X-OmniRoute-Budget-Fallback`控制。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` （默认，别名： `cheapest-viable`、 `soft`）或`strict` （别名： `block`、 `hard`）                                                                                          | `cheapest`：回落到全球最便宜的候选者，即使它仍然超出上限（遗留行为）。 `strict`：拒绝选择—使用`HTTP 402`请求会快速失败，而不是默默地超支。未知值将被忽略。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Effort`          | `auto` （保留其他值）                                                                                                                                                                 | 在OpenAI聊天完成目标上，网关根据当前回合之前的最后一条用户消息、上下文长度和工具结果将`auto`解析为`low`、 `medium`或`high` 。它会忽略最后一条用户消息之后的事件，以保持工具循环中的工作稳定。显式客户端控制优先。仅包含布尔值`exclude` `reasoning`对象控制可见性，因此每个组合目标仍然可以发挥其作用。网关保留`exclude`并将`reasoning.effort`添加到接受该对象的目标上。标头对Claude或Gemini目标没有影响（请参阅`open-sse/handlers/chatCore/adaptiveEffortWiring.ts`）。例如，对于`reasoning: {"exclude": true}`， `-medium`主要和`-xhigh`后备都请求隐藏推理，但使用不同的工作级别。发送`reasoning: {"exclude": true, "effort": "low"}`会在两次尝试中保留`low` 。单独的可见性标志永远不会将请求选择为自适应工作。 |
 
 ```bash
-# 强制使用最快配置，将此请求的费用上限设为 $0.05，并在超支时直接阻止，而不是继续超支
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -237,53 +260,101 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-解析过程是一个纯函数（`open-sse/services/autoCombo/requestControls.ts`）；解析后的值会传入引擎现有的 `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` 输入。组合中存储的 `config.budgetFallback`（"strict" |
-"cheapest"）用于设置持久策略；请求头则会针对单个请求覆盖该策略。
+分辨率是一个纯函数（`open-sse/services/autoCombo/requestControls.ts`）；解析后的值将提供给引擎现有的`config.modePack` / `config.budgetCap` / `config.budgetFallback`输入。组合的存储`config.budgetFallback` （“严格” | “最便宜”）设置持久策略；对于单个请求，标头会覆盖它。
+
+对于软预算，无论路由器策略如何，都会使用同一组合格模型进行初始选择和重试。如果至少有一个模型适合，则失败的尝试不会落入估计成本超过上限的模型。如果没有一个初始候选模型适合，则只有最低估计模型保留在初始重试顺序中。符合条件的同族恢复仍然可以使用组合中未列出的兄弟姐妹，但只能使用上限内的已知估计值（或在软回退应用时不高于最低估计值）。在严格的预算下，恢复也必须在上限内有一个已知的估计。
 
 ## 所有路由策略
 
-OmniRoute 的组合引擎支持 **19 种路由策略**（在 `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES` 中声明）。Auto Combo 引擎本身通过 `auto` 策略提供；其他策略可用于持久化组合。
+OmniRoute的组合引擎支持**22种路由策略**（在`src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`中声明）。 Auto Combo引擎本身暴露在`auto`策略下；其他可用于持久组合。
 
-| 策略                | 描述                                                                                                                            |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------ |
-| `priority`          | 按明确优先级排列的首选目标有序列表                                                                                              |
-| `weighted`          | 根据各目标权重进行加权随机选择                                                                                                  |
-| `round-robin`       | 按顺序循环使用目标（分批进行；见下文）                                                                                          |
-| `context-relay`     | 在目标之间传递上下文（适用于长对话）                                                                                            |
-| `fill-first`        | 先用满每个目标的配额，再转到下一个目标                                                                                          |
-| `p2c`               | 二选一随机负载均衡                                                                                                              |
-| `random`            | 均匀随机选择                                                                                                                    |
-| `least-used`        | 选择当前负载最低的目标                                                                                                          |
-| `cost-optimized`    | 根据目录定价，最大限度降低每次请求的费用                                                                                        |
-| `reset-aware` ⭐    | 按配额重置时间确定优先级——重置窗口较短的目标排名更高                                                                            |
-| `reset-window`      | 优先选择配额窗口最早重置的目标                                                                                                  |
-| `headroom`          | 选择剩余配额余量最多的目标                                                                                                      |
-| `strict-random`     | 随机选择，不对重复项去重                                                                                                        |
-| `auto`              | 使用 Auto Combo 评分（16 项因素）——**推荐**                                                                                     |
-| `lkgp`              | 最近已知可用路径（固定使用最近成功的提供者，然后按规则回退）                                                                    |
-| `context-optimized` | 选择最适合当前上下文大小的目标                                                                                                  |
-| `cache-optimized`   | 按提示缓存亲和性重新排列目标——最可能已缓存此请求前缀的连接会最先尝试（`open-sse/services/combo/promptCacheAffinity.ts`，#8008） |
-| `fusion` 🧬         | 并行分发给一组模型，然后由评判模型综合生成一个答案（见下文）                                                                    |
-| `pipeline`          | 依次运行各目标，将每一步的输出传入下一步作为输入；仅返回最终答案（#6396）                                                       |
+| 战略                | 描述                                                                                                                                                                                                                                                   |
+| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | 具有明确优先级的第一目标有序列表                                                                                                                                                                                                                       |
+| `weighted`          | 根据目标重量按比例随机抽取；其他目标成为后备目标（见下文）                                                                                                                                                                                             |
+| `round-robin`       | 按粘性批次按顺序循环浏览目标（默认情况下每个目标 3 次成功；见下文）                                                                                                                                                                                    |
+| `context-relay`     | 当对话转移到另一个帐户时，优先顺序加上移交摘要                                                                                                                                                                                                         |
+| `fill-first`        | 完成每个目标的配额，然后再转到下一个目标                                                                                                                                                                                                               |
+| `p2c`               | 对两个目标进行采样，并选择更健康、更快的一个                                                                                                                                                                                                           |
+| `random`            | 根据要求提供新鲜的 Fisher-Yates 洗牌；连续请求可以从同一目标开始                                                                                                                                                                                       |
+| `least-used`        | 选择此组合中记录请求最少的目标（每个模型+帐户）                                                                                                                                                                                                        |
+| `cost-optimized`    | 首先尝试最低的目录输入代币价格；未知价格排在最后（不是最终请求成本）                                                                                                                                                                                   |
+| `reset-aware` ⭐    | 对剩余会话和每周配额以及重置紧急程度进行评分；近关系轮换                                                                                                                                                                                               |
+| `reset-window`      | 优先选择配额窗口重置最快的目标                                                                                                                                                                                                                         |
+| `expiry-first`      | 首先使用其配额将过期的账户，未使用的—最接近重置截止日期的最高剩余金额先行                                                                                                                                                                              |
+| `headroom`          | 选择剩余配额空间最多的目标                                                                                                                                                                                                                             |
+| `quota-weighted`    | 按配额可用性和飞行负载分配请求；保留会话关联性                                                                                                                                                                                                         |
+| `strict-random`     | 每个组合洗牌：每个目标在洗牌前使用一次；一个周期的最后一个永远不会开始下一个周期                                                                                                                                                                       |
+| `auto`              | 使用自动组合评分（16 因素） —**受到推崇的**                                                                                                                                                                                                            |
+| `lkgp`              | 最后已知的良好路径（固定到最后一个成功的提供者，然后退回到规则）                                                                                                                                                                                       |
+| `context-optimized` | 首先尝试最大的已知上下文窗口（已解决模型能力限制）                                                                                                                                                                                                     |
+| `cache-optimized`   | 优先选择可能在缓存中保存提示前缀的合格连接（`open-sse/services/combo/promptCacheAffinity.ts`、 #8008）                                                                                                                                                 |
+| `fusion` 🧬         | 并行地扇出一组模型，然后通过法官综合一个答案（见下文）                                                                                                                                                                                                 |
+| `pipeline`          | 按顺序运行目标，将每个步骤的输出线程化到下一步的输入中；只返回最终答案（#6396）                                                                                                                                                                        |
+| `jev`               | 用户偏好列表； TypeSafe Jev 承认哪些条目针对此请求运行。获胜者优先，其他承认的目标保留您的顺序。选择加入并付费：仅在`COMBO_JEV_STRATEGY_ENABLED`打开时调用（默认关闭）；每个调用都会向 api.typesafe.ai 发送有界摘录。当不可用时返回到您的订单 (#15276) |
 
-⭐ = v3.8.0 新增 · 🧬 = v3.8.36 新增
+⭐ = v3.8.0 新增功能 · 🧬 = v3.8.36 新增功能
 
-### `weighted` 语义
+`jev`策略仅在启用`COMBO_JEV_STRATEGY_ENABLED`时才会进行付费TypeSafe调用。单独存储的TypeSafe密钥并不能启用它。当标志关闭时，组合保持操作员的命令，而不进行该调用（`open-sse/services/combo/jevAsk.ts`）。
 
-`weighted` 是**按请求进行的比例随机抽取**
-（`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`），并非均衡器：
+### 优先顺序和请求兼容性
 
-- 每个请求按照 `weight / totalWeight` 的概率抽取**一个**步骤；其余步骤按权重降序排列，作为该请求的回退链。
-- 当任何其他步骤的权重 > 0 时，权重为 `0`（或未设置）的步骤**永远不会被抽中**——它只能在被抽中的步骤失败后作为回退。只有当**所有**权重均为 0 时，选择才会变为均匀随机。
-- 目标全部不可用的步骤——提供者断路器为 `OPEN`、连接处于冷却状态、模型被锁定——会在抽取前被移除（`open-sse/services/combo/targetResolution.ts`），因此单个健康步骤可能暂时赢得每个请求。
-- `stickyWeightedLimit`（组合配置，默认值为 `1`，表示关闭）会将抽中的步骤固定用于指定次数的连续成功请求，然后重新抽取。
+`priority`从组合中保存的顺序开始。这是基线，而不是对每个请求都会尝试第一个配置的目标的承诺。
 
-如需严格轮换，请使用 `round-robin`；在 `weighted` 中使用相同权重只能实现统计意义上的均衡，而非严格均衡。
+例如，短请求可以保留已保存的顺序，而长请求可以首先尝试排名较低的模型。如果估计请求超出目标的已知上下文限制并且仍然存在多个候选者，则兼容性过滤器可以提升看起来合适的目标。估算可以包括输入预算和请求的输出预算。提升的目标保持其保存的顺序，上下文窗口过小或未知的目标也按照保存的顺序跟随它们。过小的或未知的上下文窗口本身并不是硬性排除。一种情况仍然对拟合目标重新排序：当估计值高于手动上下文覆盖但不超过其五倍时，首先是具有存储覆盖的拟合目标，然后是手动覆盖目标，然后是其限制仅来自目录的拟合目标。存储的覆盖可以来自自动模型发现以及操作员编辑。
 
-### 智能体式流水线模式
+默认情况下关闭的组合选项`demoteZeroOutputHeadroom`也允许请求的输出更改顺序。启用此功能后，当请求要求推理并且推理目标的已知输出上限等于`max_tokens`时，会在其之前尝试具有已知较大上限的后续目标，因为推理可以在答案开始之前使用整个预算。在组合的高级设置中将其打开（“首先尝试具有更多输出空间的模型”）或在组合的`config`中设置它。全局组合默认值和提供者覆盖拒绝它。
 
-两步式 `pipeline` 组合可以通过 `config.agenticOrchestration.enabled` 启用规划器/执行器路由。第一个目标负责规划和最终回答；第二个目标发出客户端原生工具调用。OmniRoute 会从请求协议中检测工具结果续接，询问规划器是否需要再进行一轮工具调用，并动态选择执行器或规划器作为面向客户端的最终步骤。
+该选项仅更改顺序。它永远不会提高客户端的`max_tokens`，因此它本身会向具有较大上限（`open-sse/services/reasoningTokenBuffer.ts`）的目标发送相同的值。较大的天花板用于两种情况：
+
+- OpenAI 格式的请求会发送到带有数字思维预算的 Claude 格式的目标。翻译器将该预算添加到`max_tokens`，直到目标上限 (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`)。
+- `OMNIROUTE_REASONING_MIN_BUDGET`设置为高于请求值。然后OmniRoute将`max_tokens`提升到该楼层，直到目标的上限。
+
+有四件事限制了这种变化：
+
+- 仅在配额耗尽时才推进的目标将保留其位置，并且后续目标不会提前。
+- 在`weighted`组合中，步数为`0`的目标永远不会向前移动。它仍然是一个后备。
+- 具有未知上下文窗口的目标永远不会通过已知适合的目标。
+- `outputLimitAdvisory: true`保留保存的顺序。
+
+该选项在`round-robin`、 `jev`、 `fusion`和`pipeline`组合中无效。它也不会重新排序使用`nestedComboMode: "execute"`运行嵌套组合的组合的条目； the nested combo follows its own setting.在`cost-optimized`、 `least-used`和`random`等策略中，提示缓存关联稍后运行，并且可以再次对目标重新排序。
+
+另外，如果启用了`evalRouting` ，则符合条件的最近评估结果可以在兼容性过滤器运行之前对目标重新排序。
+
+调查顺序更改时，请将实际请求的尝试目标与已保存的列表进行比较。检查评估驱动的路由以及目标的上下文窗口和覆盖。 `Trying model N/M`日志给出了请求尝试顺序中的位置，而不是配置的槽位。 MCP工具`omniroute_simulate_route`报告配置列表中的后备树。它接受用于成本计算的令牌估计，而不是请求正文，并且不运行实时请求兼容性过滤器。因此，短探测或模拟可以显示与长请求不同的顺序。
+
+### `weighted`语义
+
+`weighted`是一个**proportional random draw per request** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), not an equalizer:
+
+- 每个请求都会吸引**一**step with probability `weight / totalWeight`;其余步骤按权重降序排列，作为该请求的后备链。
+- A step whose weight is `0` (or missing) is**从未画过**虽然任何其他步骤的权重为> 0 —但它只能在绘制的步骤失败后作为后备。仅当**全部**weights are 0 does selection become uniform.
+- 目标全部不可用的—提供者断路器`OPEN`、连接冷却、模型锁定—的步骤都会在发生之前从抽签中删除（`open-sse/services/combo/targetResolution.ts`），因此单个健康的步骤可以暂时赢得每个请求。
+- `stickyWeightedLimit` （组合配置，默认`1` =关闭）在重新绘制之前固定多次连续成功的绘制步骤。
+
+For strict rotation use `round-robin`; `weighted`上的相同权重给出了统计—而不是严格的—平衡。
+
+### 代理管道模式
+
+具有至少两个模型的`pipeline`组合可以选择使用`config.agenticOrchestration.enabled`进行planner/executor路由。第一个目标有规划和最终答案；第二个目标发出客户端本机工具调用。 OmniRoute从请求协议中检测工具结果延续，询问规划器是否需要另一轮工具，并动态地使执行器或规划器成为面向客户端的最后一步。
+
+可选的`config.agenticOrchestration.contextCompaction`在每个计划者或执行者调度之前应用单独的有效负载预算。显式启用它：
+
+```json
+{
+  "enabled": true,
+  "defaultMaxChars": 400000,
+  "targetRatio": 0.72,
+  "toolResultMaxChars": 24000,
+  "modelMaxChars": { "provider/planner": 175000, "provider/executor": 300000 }
+}
+```
+
+这些是操作员选择的序列化JSON字符预算，而不是令牌上下文窗口或保证的上游限制。精确模型IDs覆盖默认值。高于阈值时，压缩会删除相同的工具定义，通过摘要修剪过大的工具证据，并根据目标比率删除旧的完整历史记录组。它保留了system/developer指令、最新的用户请求、最后一轮工具（包括并行calls/results）和Gemini的领先路由指令。保留顶级指令和工具设置。遗漏标记记录删除的历史记录；这是确定性的修剪，而不是语义总结。如果固定上下文仍然超出预算，则请求在联系模型之前返回 413。当禁用压缩或压缩低于阈值时，请求将保持不变地通过。
+
+在工具结果延续上，当两个连续完成的轮次重复相同的工具调用但结果不变时，或者当两个连续轮次中每个显式标记的结果失败时， OmniRoute也会停止执行。更改的结果允许重复调用（例如轮询）。该防护根据新的用户请求进行重置，将并行调用分组为一轮，并支持Anthropic、聊天完成、响应和Gemini历史记录。规划者收到原因并拥有最终答案，即使它请求另一轮工具也是如此。
+
+第二个目标之后的其他模型是有序执行程序备份。失败的HTTP响应或传输异常将前进到下一个执行器，携带相同的规划器决策和本机工具，但该执行器自己的步骤提示和已解决的连接。第一个成功的响应原样返回，包括SSE流；成功的流启动后的失败无法在此处重试。如果所有执行器都失败，则返回最后一个失败的执行器。客户端中止停止调度。
 
 ```json
 {
@@ -295,17 +366,61 @@ OmniRoute 的组合引擎支持 **19 种路由策略**（在 `src/shared/constan
 }
 ```
 
-执行器可以在一次响应中发出多个相互独立的调用。依赖调用会在客户端后续的工具结果轮次中处理，并由规划器审核每个结果。`maxToolRounds` 默认为 `8`，接受 `1`–`32`；达到上限后，规划器必须生成当前可得的最佳最终回答。内部规划器决策会被缓冲，而所选的面向客户端响应会保留原始流式传输偏好。
+执行器可以在一个响应中发出多个独立的调用。相关调用在稍后的客户端工具结果轮流中进行处理，规划人员会审查每个结果。 `maxToolRounds`默认为`8`并接受`1`–`32`；一旦达成，规划者必须给出最佳的最终答案。内部计划者决策被缓冲，而选定的面向客户的响应保留原始的流首选项。
 
-### `round-robin` 粘性批处理与账户扩展
+### `round-robin`粘性批次和账户扩展
 
-轮询采用批处理方式，而不是每个步骤处理一个请求：
+循环是批量的，而不是每一步一个请求：
 
-- `stickyRoundRobinLimit`（依次取组合配置、`comboStickyRoundRobinLimit`、`settings.stickyRoundRobinLimit`，默认值为 **3**）会让同一目标连续成功指定次数后再轮换。将组合覆盖值设置为 `1` 可实现每个请求轮换一次。组合编辑器会显示生效值及其来源层级。
-- `connectionAwareExpansion`（依次取组合配置、设置，默认值为 **false**）会在轮换前将每个提供者级步骤扩展为按账户划分的目标。在启用此选项之前，B 组策略（priority、weighted、round-robin、random、p2c、least-used、cost-optimized、lkgp、fill-first、strict-random、context-optimized、cache-optimized、context-relay、fusion、pipeline）会保持提供者级视图。组合编辑器提供继承 / 开启 / 关闭选项；继承使用全局默认值（关闭）。
-- 提示词缓存亲和性路由（`promptCacheAffinityEnabled`，默认值为 **true**）会对固定连接重新排序，使匹配缓存键的请求留在同一账户上。对于固定到具体账户的步骤，它的优先级高于轮询和加权轮换。如果需要严格轮换，请在 Settings → Combo defaults 下将其关闭。此选项不支持按组合覆盖。
+- `stickyRoundRobinLimit` （组合配置，然后`comboStickyRoundRobinLimit`，然后`settings.stickyRoundRobinLimit`，默认**3** ）在轮换之前连续多次成功保持相同的目标。将组合覆盖设置为`1`以进行单请求轮换。组合编辑器显示有效值及其来自哪一层。
+- `connectionAwareExpansion` （组合配置，然后设置，默认**错误的**）在轮换之前将每个提供者级别的步骤扩展为每个帐户的目标。 B 组策略（优先级、加权、循环、随机、p2c、最少使用、成本优化、lkgp、填充优先、严格随机、上下文优化、缓存优化、上下文中继、融合、管道、jev）保持提供者级别的视图，直到开启。组合编辑器公开了继承/开/关；继承使用全局默认值（关闭）。
+- 提示缓存局部路由（`promptCacheAffinityEnabled`，默认**真的**) 对固定连接重新排序，以便匹配的缓存密钥保留在一个帐户上。它优先于固定的每个帐户步骤的循环法和加权轮换。如果您需要严格旋转，请在“设置→组合默认值”下将其关闭。没有每个组合的覆盖。
 
-若要在一个模型的多个账户间进行轮换，建议使用**一个动态账户步骤**（`connectionId` 为空，使用整个账户池）并将粘性限制设为 `1`，而不要使用三个固定的 `connectionId`。即使 RR 计数器持续递增，固定步骤加上亲和性机制仍会集中到同一个账户上。
+对于一种模型上的多账户轮换，首选**一个动态帐户步骤**（空`connectionId`，整个池）具有粘性限制`1`，而不是三个固定的`connectionId`。即使RR计数器前进，固定步骤加上亲和力也会折叠到同一帐户上。
+
+### 推理阻碍（选择加入）
+
+默认情况下，组合在其第一个事件携带推理时提交流目标。原因一段时间然后被切断的目标已经提交了流，因此组合无法干净地进行故障转移。对于需要它的组合来说，阻碍缩小了这一差距：
+
+- 它需要功能标志`COMBO_REASONING_HOLDBACK_ENABLED` （默认**离开**) 和`retainReasoningBeforeAnswer: true`在组合中**自己的**配置。设置→ Combo 默认从不授予它。
+- 范围：流式单选聊天完成请求，具有纯文本历史记录（无工具、工具结果或媒体）、无绑定会话或固定模型以及顺序调度（无对冲、无受保护的优先级目标）。其他任何事情都会保持今天的行为。它在每个目标的第一输出门内运行，因此它还需要高于`0`每个目标超时：禁用超时后，不会应用保留（推理流照常），并且运行程序会记录一条命名目标的警告。
+- 当目标仅发送推理、角色事件或评论时，流将被保留。第一个应答令牌、工具调用、拒绝、完成原因或无法识别的帧提交它，并且每个保存的字节按顺序到达客户端一次。最多**第64 KiB**举行，目标剩余的第一产出预算仍然适用。
+- 如果推理时目标被切断、超时或超出上限，则组合将移动到下一个目标。仅在推理后，当回合在输出限制（`finish_reason` `length`或原始`max_tokens`）上关闭时，会发生同样的情况：该目标没有任何内容到达客户端，并且当没有后续目标应答时，组合将返回其聚合的`502`错误。只有切入或暂停才会留下草稿；溢出和输出限制永远不会向前一。该草稿仅转发到其提供者在组合的`reasoningCheckpointProviders`中列出的目标，在领先的系统消息中引用为不受信任的JSON数据，并编辑了凭证形状的字符串。未列出的目标或可以调用工具的请求将获取原始正文。签名、加密或隐藏的推理绝不是草稿的一部分。
+- 草稿仅针对请求而存在于内存中。它永远不会被记录，转发它的调度就像无日志请求一样处理：没有调用日志、管道捕获或保留的请求有效负载保留携带它的正文（仍然记录使用计数器和结果）。
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### 恢复剪切流（选择加入）
+
+上面的保留处理推理过程中的中断。在部分答案到达客户端后进行剪切是一种不同的情况：组合可以在下一个目标处恢复它。
+
+- 它需要功能标志`COMBO_STREAM_CHECKPOINT_ENABLED` （默认**离开**), `resumeStreamFromCheckpoint: true`在组合中**自己的**配置和非空`reasoningCheckpointProviders`；只有列出的提供者的后续目标才能接管。它不需要`retainReasoningBeforeAnswer`。
+- 范围与保留相同（流式传输、单选聊天完成、纯文本历史记录、无绑定会话或固定模型、顺序调度）。
+- 每次切割一次更换，由普通门允许，使用`maxGlobalAttempts`的一个插槽。它必须与所传递的文本中的精确锚点相呼应；然后客户端仅收到以下内容。如果没有匹配的锚点，或者发生任何故障，客户端将保留其前缀并获取原始故障。
+
+相同目标延续的详细信息、限制和优先级： [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in) 。
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## 融合策略
 
@@ -377,19 +492,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 然后像调用其他组合一样调用它：`{"model":"fusion-panel","messages":[...]}`。
 
-## 虚拟 Auto-Combo 工厂
+## 虚拟汽车组合工厂
 
-Auto Combo 引擎不需要预定义组合。相反，`open-sse/services/autoCombo/virtualFactory.ts` 会动态构建候选项：
+自动组合引擎不需要预定义的组合。相反， `open-sse/services/autoCombo/virtualFactory.ts`即时构建候选：
 
-1. 获取 `getProviderConnections({ isActive: true })`（所有已启用的连接）
-2. 筛选出凭据有效的连接（API 密钥，或通过 `hasUsableOAuthToken()` 验证的未过期 OAuth 令牌）
-3. 与 `getProviderRegistry()` 交叉引用，以获取模型可用性和定价
-4. 针对每个元组 `(provider, model, connection)` 构建一个 `VirtualAutoComboCandidate`
-5. 选择 `connection.defaultModel`（或注册表中的第一个模型）作为分发目标
-6. 使用 16 因子的 `scorePool()` 和变体的权重包为每个候选项评分
-7. 返回生成的内存中 `AutoComboConfig`，供 `handleComboChat()` 使用——永远不会持久化到数据库
+1. 拉取`getProviderConnections({ isActive: true })` （所有已启用的连接）
+2. 过滤具有有效凭证的用户（API密钥或通过`hasUsableOAuthToken()`的未过期OAuth令牌）
+3. 与`getProviderRegistry()`交叉引用模型可用性+定价
+4. 对于每个元组`(provider, model, connection)`，构建一个`VirtualAutoComboCandidate`
+5. 选择`connection.defaultModel` （或注册中心的第一个模型）作为调度目标
+6. 使用 16 因素`scorePool()`和变体的权重包对每个候选者进行评分
+7. 返回`handleComboChat()`内存中`AutoComboConfig`的结果—从未持久化到DB
 
-这意味着，**添加启用了 `auto/*` 的新提供者时，候选池会自动扩展**——无需手动编辑组合。虚拟组合会针对每个请求重新构建，因此新添加或刚恢复健康的连接能够立即被选中。
+这意味着**添加启用`auto/*`的新提供者会自动扩展候选池**—无需手动组合编辑。虚拟组合是根据请求重建的，因此新添加的或新健康的连接会立即被拾取。
+
+仅当当前SQLite值未更改时，候选构建器才会重用已解码的同步和自定义目录行。它不会缓存候选池，因此目录编辑和删除会反映在下一个构建中。
 
 ## 自愈
 
@@ -404,54 +521,47 @@ Auto Combo 引擎不需要预定义组合。相反，`open-sse/services/autoComb
 
 ## API
 
-**不存在专用的 `POST /api/combos/auto` 端点**——Auto-Combo 可通过以下两种方式使用：
+有**没有专用的`POST /api/combos/auto`端点**— Auto-Combo 有两种消耗方式：
 
-1. **零配置（推荐）：** 发送任意聊天补全请求，并将 `model` 设置为 `"auto"` 或 `"auto/<variant>"`。虚拟工厂会针对每个请求构建组合——无需持久化，也无需额外调用 API。
+1. **零配置（推荐）：**使用`model: "auto"`或`model: "auto/<variant>"`发送任何聊天完成请求。虚拟工厂根据—请求构建组合，无需持久性，无需API调用。
 
-2. **使用 `strategy: "auto"` 的持久化组合：** 通过 `POST /api/combos` 创建常规组合，并设置 `strategy: "auto"`，同时配置 `config.auto.weights` / `config.auto.candidatePool`。系统会使用相同的评分引擎；该组合将存储在 `combos` 中，并可通过 ID 重复使用。
+2. **与`strategy: "auto"`持久组合：**通过`POST /api/combos`创建常规组合并设置`strategy: "auto"`加`config.auto.weights` / `config.auto.candidatePool`。使用相同的评分引擎；该组合存储在`combos`中并可由ID重用。
 
-对于发现功能，`GET /api/combos/auto` 会列出每个变体及其解析后的候选池，并包含 `context_length` / `max_output_tokens`——其值为候选池各上下文窗口中的最大值。客户端（例如 opencode 插件）必须公布这些值，而不是 `0`：上下文为零会完全禁用 opencode 的自动压缩，导致会话不断增长，直至网关的历史记录清理机制破坏上下文。公布最大值是安全的，因为 Auto-Combo 的上下文预筛选会将超大请求路由到拥有大窗口的候选项。
+为了发现， `GET /api/combos/auto`列出了每个变体及其解析的候选池以及候选池窗口中的`context_length` / `max_output_tokens` — MAX 。客户端（例如 opencode 插件）必须通告这些值而不是`0`：零上下文完全禁用 opencode 的自动压缩，让会话增长，直到网关的历史清除破坏上下文。 MAX可以安全地进行广告，因为自动组合上下文预过滤器会将超大请求路由到大窗口候选者。
 
 ```bash
-# 零配置用法（无需创建组合）
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# 通过常规组合端点创建持久化自动组合
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### 自动路由器策略
+### 自动布线策略
 
-持久化的 `strategy: "auto"` 组合可将 `config.routerStrategy`（或旧版
-`config.auto.routerStrategy`）设置为以下值之一：
+持久的`strategy: "auto"`组合可以将`config.routerStrategy` （或旧版`config.auto.routerStrategy`）设置为以下之一：
 
-- `rules` — 默认的加权评分
-- `score` — 选择配置的加权分数最高的候选项。分数完全相同时，保持配置中的
-  候选项顺序；现有的 `explorationRate` 会从完整的排序池中采样。
-- `cost` / `eco` — 最便宜的健康提供者
-- `latency` / `fast` — p95 延迟最低，并带有可靠性惩罚
-- `sla-aware` / `sla` — 优先选择满足 p95 延迟、错误率和可选
-  成本 SLO 的候选项
-- `lkgp` — 优先选择最近一次已知可用的提供者
+- `rules` —默认加权评分
+- `score` —选择最高配置的加权分数。精确的关系保留配置的候选顺序；来自完整排名池的现有`explorationRate`样本。
+- `cost` / `eco` —最便宜的健康提供者
+- `latency` / `fast` —最低的 p95 延迟，但具有可靠性损失
+- `sla-aware` / `sla` —更喜欢满足 p95 延迟、错误率和可选成本的候选者SLOs
+- `lkgp` —最后已知的良好提供者优先
+- `nadir` —询问[Nadir](https://getnadir.com)的决定API提示需要池中的哪个模型；选择加入，失败时向`rules`开放
+- `decision` —询问配置的决策者（TypeSafe System One、您自己的决策URL或组合自己的模型之一）池中的哪个模型适合请求；在默认关闭`COMBO_DECISION_ROUTER_ENABLED`标志后面，失败打开到`rules`
 
-### 路由器策略详解
+### 路由器策略详细信息
 
-Auto-Combo 引擎提供 6 种可插拔的 **RouterStrategy** 实现，
-你可以通过 `config.routerStrategy`（或旧版 `config.auto.routerStrategy`）切换。
-每种策略都会根据 `RoutingContext`
-（任务类型、工具/视觉提示、令牌估算、可选的 SLA 策略、可选的
-最近一次已知可用提供者）从候选池中选择一个提供者。
+自动组合引擎公开了 7 个可插拔**RouterStrategy**您可以通过`config.routerStrategy` （或旧版`config.auto.routerStrategy`）交换的实现。每个策略都会从候选池中选择一个提供者，并给出`RoutingContext` （任务类型、 tool/vision提示、令牌估计、可选的SLA策略、可选的最后已知的良好提供者）。
 
-#### 1. `rules`（默认）— 16 因子加权评分
+#### 1. `rules` （默认） — 16因素加权评分
 
-封装现有的评分引擎。首先筛除熔断器状态为 `OPEN` 的
-候选项，然后使用当前任务类型和 `getTaskFitness()` 运行 `scorePool()`，
-选择得分最高的提供者。
+包装现有的评分引擎。过滤掉`OPEN`断路器候选者，然后使用当前任务类型和`getTaskFitness()`运行`scorePool()` ，选择得分最高的提供者。
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -471,16 +581,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**适用场景**：默认策略。适用于希望在所有信号之间实现均衡权衡的情况。
+**何时使用**： 默认。当您想要在所有信号之间进行平衡权衡时使用。
 
-**别名**：`rules`（无其他别名）
+**别名**： `rules` （无别名）
 
 ---
 
-#### 2. `cost` / `eco` — 最便宜的健康提供者
+#### 2. `cost` / `eco` —最便宜的健康提供者
 
-按 `costPer1MTokens` 对候选池进行升序排序，并选择最便宜的候选项。
-首先筛除状态为 `OPEN` 的候选项。
+按`costPer1MTokens` （升序）对候选池进行排序，并选择最便宜的。首先过滤掉`OPEN`候选者。
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -495,15 +604,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**适用场景**：成本敏感型工作负载、批处理或后台任务。
+**何时使用**：成本敏感的工作负载、批处理或后台作业。
 
-**别名**：`cost`、`eco`
+**别名**: `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — p95 延迟最低，并带有可靠性惩罚
+#### 3. `latency` / `fast` —最低的 p95 延迟，但具有可靠性损失
 
-按 `p95LatencyMs + (errorRate * 1000)` 排序。错误率惩罚机制可确保不可靠的提供者排名更低，即使其标称延迟很低。
+按`p95LatencyMs + (errorRate * 1000)`排序。错误率惩罚可确保不可靠的提供者排名较低，即使其标称延迟较低。
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -520,25 +629,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**适用场景**：对延迟敏感的工作负载，例如实时聊天、自动补全或交互式编码助手。
+**何时使用**：对延迟敏感的工作负载，例如实时聊天、自动完成或交互式编码助手。
 
-**别名**：`latency`、`fast`
+**别名**: `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — 延迟/错误/成本 SLO 合规性
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO合规性
 
-根据每个候选项满足已配置 SLO 策略的程度对其评分：
+根据每个候选者满足配置的SLO策略的程度对其进行评分：
 
-| 因素       | 权重 | 公式                                               |
-| ---------- | ---- | -------------------------------------------------- |
-| 延迟分数   | 35%  | `threshold / max(value, ε)`                        |
-| 错误分数   | 35%  | `threshold / max(value, ε)`                        |
-| 健康分数   | 15%  | `1.0`（CLOSED）/ `0.5`（HALF_OPEN）/ `0.0`（OPEN） |
-| 成本分数   | 10%  | `threshold / max(value, ε)` 或反向归一化           |
-| 稳定性分数 | 5%   | 延迟标准差的反向归一化值                           |
+| 因素       | 重量 | 公式                                              |
+| ---------- | ---- | ------------------------------------------------- |
+| 延迟分数   | 35%  | `threshold / max(value, ε)`                       |
+| 错误分数   | 35%  | `threshold / max(value, ε)`                       |
+| 健康评分   | 15%  | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN) |
+| 成本分数   | 10%  | `threshold / max(value, ε)`或逆归一化             |
+| 稳定性得分 | 5%   | 逆归一化延迟 stddev                               |
 
-当 `hardConstraints: true` 时，候选项首先按**违规分数**（超出任意 SLO 的程度）排序，然后按综合分数排序。否则仅按综合分数排序。
+当`hardConstraints: true`时，候选者主要按以下顺序排序**违规分数**（他们超过任何SLO程度），然后按综合分数。否则就只是综合分数。
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -547,12 +656,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... 根据策略对每个候选项评分：{ targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA 字段**（在组合配置中设置）：
+**SLA字段**（在组合配置上设置）：
 
 ```json
 {
@@ -567,15 +676,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**适用场景**：具有严格延迟、错误率或成本预算的生产工作负载。
+**何时使用**：具有严格延迟、错误率或成本预算的生产工作负载。
 
-**别名**：`sla-aware`、`sla`
+**别名**: `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — 最后一个已知良好的提供者优先
+#### 5. `lkgp` —最后已知的良好提供者优先
 
-首先尝试**最后一个已知良好的提供者**（如果已设置），然后回退到 `rules` 策略。适用于会话粘性——由同一提供者处理对话中的后续请求。
+尝试**最后已知的良好提供者**（如果设置）首先，然后退回到`rules`策略。对于会话粘性很有用—同一提供者处理对话中的后续请求。
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -596,21 +705,105 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // 回退到 rules 策略
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**适用场景**：希望由同一提供者处理后续请求的多轮对话（例如，为了保持缓存、上下文连续性或定价一致性）。
+**何时使用**：多轮对话，您希望同一提供者处理后续请求（例如，为了缓存、上下文连续性或定价一致性）。
 
-**别名**：`lkgp`（无其他别名）
+**别名**： `lkgp` （无别名）
 
 ---
 
-### 自定义路由策略
+#### 6. `nadir` —通过 Nadir 提示感知模型选择
 
-你可以通过公共 API 注册自己的 `RouterStrategy` 实现：
+上述每个策略都根据候选人自己的遥测数据对候选人进行排名；他们都没有读取该请求。 `nadir`将最后一个用户回合加上池的模型 ID 发送给[Nadir](https://getnadir.com)的决策API (`POST /v1/bucket`)，并路由到 Nadir 从该菜单中选择的模型（`simple` →最便宜的模型， `complex` →前沿模型）。为该模型提供服务的连接仍然由`rules`选择，因此配额、运行状况和成本不断决定哪个帐户。
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "nadir",
+    "nadir": {
+      "apiKey": "ndr_...",
+      "baseUrl": "https://api.getnadir.com",
+      "timeoutMs": 2000
+    }
+  }
+}
+```
+
+`OMNIROUTE_NADIR_API_KEY`和`OMNIROUTE_NADIR_BASE_URL`是两个字符串的 env 后备。仅自托管最低点需要`baseUrl` （允许尾随`/v1` ）。无密钥呼叫位于 Nadir 的匿名层，该层按IP进行速率限制。使用密钥（[创建一个](https://app.getnadir.com/dashboard/api-keys)），每个决定都会记录到您的 Nadir 仪表板中，并算作一个 Nadir 请求：每月前 50 个免费，然后每个决定从预付余额（[当前价格](https://getnadir.com/pricing)）中提取每个请求的费用。在余额为空时，Nadir 回答HTTP 402，日志行包含其`balance_empty`原因，并且组合路由`rules`直到您充值。完整设置和验证： [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/) 。
+
+剩下的内容是：最后一条用户消息的文本（前 16k 个字符）、候选模型 ID 和`source: "omniroute"`通道标签。没有系统提示、历史记录、工具或标题。
+
+故障行为是故障开放：超时（默认 2000 毫秒）、 non-2xx、无法访问的主机、格式错误的响应或池外的选择解析为`rules`决策，原因以`NadirStrategy: fallback (…)`为前缀。调用失败后，策略会跳过网络 30 秒，因此中断会导致每 30 秒超时一次，而不是每个请求一次；出现 401、402 或 403（钥匙损坏或余额为空）后，它会等待 5 分钟。仅当 Nadir 实际做出选择时，路由事件才会报告`strategy: "nadir"` 。
+
+**何时使用**：跨模型层（小型、中型和前沿模型）的池上的混合难度流量，其中始终前沿是您想要削减的成本。
+
+**别名**： `nadir` （无别名）
+
+---
+
+#### 7. `decision` —可插入决策器选择模型
+
+`decision`问一个**决定者**池中的哪个模型适合请求，然后将池缩小到该模型，并让`rules`选择连接（配额、运行状况和成本仍然选择帐户）。当路由器旋钮位于`config` （仪表板所写的内容）顶部或`config.auto.routerStrategy`旁边的`config.auto.decision`时，决策器在组合的决策块— `config.decision`中设置：
+
+| `decider`     | 谁回答                                                                                                  | 需求                                 |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------ |
+| `systemone`   | TypeSafe系统一（`POST https://api.typesafe.ai/v1/systemone`），默认型号`jev-latest`                     | `typesafe`连接或 env key             |
+| `http`        | 您自己的`baseUrl`决策者： `wire: "systemone"` (`{baseUrl}/v1/systemone`) 或`"openai-chat"` （聊天完成） | `baseUrl` + `model`;关键可选         |
+| `combo-model` | 您的提供者模型之一，像融合法官一样在过程中调用                                                          | `model`为`provider/model` （无组合） |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+字段（在保存时通过严格模式验证，并在请求时再次验证）：
+
+- `decider` — `systemone`、 `http`或`combo-model`。
+- `model` — TypeSafe模型、 URL处的决策模型或组合模型调用的`provider/model` （最多 200 个字符）。
+- 仅限`baseUrl` — `http` ： `http(s)` URL最多 500 个字符，没有凭证、查询或片段。指向此OmniRoute （环回+ `PORT`）的URL被拒绝。
+- 仅`wire` — `http` ： `systemone` （默认）或`openai-chat`。
+- `connectionId` —使用其密钥的存储连接（仅在调用API密钥的允许连接内）。如果没有它， `systemone`会读取`typesafe`连接，并且每个网络决策者都会回退到`OMNIROUTE_DECISION_API_KEY`。没有`apiKey`字段：密钥永远不会存储在组合中。
+- `timeoutMs` —整数，100–5000，默认 2000。
+- `minConfidence` — 0–1；置信度较低的答案会回退到`rules` （报告没有置信度的决策者计为 0）。
+- `descriptions` —最多 50 个条目（密钥最多 300 个，文本最多 1000 个字符），由型号 id 或`provider/model`键入；未设置的条目会获得生成的成本排名描述。
+
+**旗帜。** `COMBO_DECISION_ROUTER_ENABLED` （默认`false`）控制每个决策者。当它关闭时， `decision`组合不会读取凭证，不会进行呼叫并使用`rules`进行路由；日志显示`fallback (disabled)`。单独存储的钥匙永远不会打开它。没有决策块的组合根本不受影响。
+
+**盒子里剩下什么。**仅最后一条用户消息的文本（最多 8000 个字符； chat/Claude `messages`或 Responses `input`）以及模型 ID 菜单及其描述。绝不是系统提示、响应`instructions`、工具、历史记录、标题或帐户数据。网络调用通过提供者出站防护，无需重试，无需重定向，并且有 64 个KB响应上限。 `combo-model`调用是非流式、免工具的`temperature: 0`，预算为 256 个代币；在决策调用中开始的决策被拒绝。
+
+**Failure behavior** is fail-open: any failure resolves to the `rules` decision, and the reason reads `decision(<decider>): fallback (<reason>)`, with `<reason>` one of `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` or `no_user_text`. After a timeout, HTTP error or network error the endpoint is skipped for 30 s. A successful pick reads `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. No URL, key, prompt or upstream body reaches the log.
+
+当路由器策略为`decision`时，组合构建器显示这些字段，并使用生成的描述作为占位符和**测试决策**使用未保存的设置调用`POST /api/combos/decision-preview`一次的按钮（相同标志）。
+
+**何时使用**：混合难度流量，您希望由您选择的分类器（而不是专门由 Nadir）根据请求选择层。
+
+**别名**： `decision` （无别名）
+
+---
+
+### 自定义路由器策略
+
+您可以通过公共API注册您自己的`RouterStrategy`实现：
 
 ```ts
 import {
@@ -623,7 +816,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // 在此处添加你的路由逻辑
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -651,17 +844,19 @@ registerStrategy("my-custom", new MyCustomStrategy());
 
 ---
 
-### 路由策略选择指南
+### 路由器策略选择指南
 
-| 使用场景       | 策略        | 原因                           |
-| -------------- | ----------- | ------------------------------ |
-| 均衡型工作负载 | `rules`     | 默认策略——综合考虑所有因素     |
-| 最小化成本     | `cost`      | 始终选择最便宜的提供者         |
-| 最小化延迟     | `latency`   | 选择最快且可靠的提供者         |
-| 严格的 SLO     | `sla-aware` | 按 p95/错误率/成本阈值进行筛选 |
-| 多轮聊天       | `lkgp`      | 会话粘性                       |
+| 使用案例           | 战略        | 原因                     |
+| ------------------ | ----------- | ------------------------ |
+| 平衡工作量         | `rules`     | 默认—考虑所有因素        |
+| 成本最小化         | `cost`      | 总是选最便宜的           |
+| 最大限度地减少延迟 | `latency`   | 选择最快可靠的提供者     |
+| 严格SLOs           | `sla-aware` | 按p95/error/cost阈值过滤 |
+| 多轮聊天           | `lkgp`      | 会话粘性                 |
+| 混合难度           | `nadir`     | 根据提示选择模型层       |
+| 自己的分类器       | `decision`  | 您的决策者选择模型       |
 
-SLA 感知字段：
+SLA 感知领域：
 
 ```json
 {
@@ -680,13 +875,13 @@ SLA 感知字段：
 
 30 多个模型在 6 种任务类型（`coding`、`review`、`planning`、`analysis`、`debugging`、`documentation`）中进行评分。支持通配符模式（例如，`*-coder` → 较高的编码分数）。
 
-## Auto 变体概述
+## 汽车变体回顾
 
-包括不带变体的 `auto`（默认值），以及 `autoPrefix.ts` 中声明的 6 个 `AutoVariant` 值，共有 **7 个可调用的模型 ID**：
+`AutoVariant`在`autoPrefix.ts`中声明**7 个值**（`coding`、 `fast`、 `cheap`、 `offline`、 `smart`、 `lkgp`、 `chaos`）。 Together与裸`auto` （由`parseAutoPrefix()`处理为`variant: undefined`）和两个平面层覆盖`auto/subscription`和`auto/thrifty` （ `builtinCatalog.ts`中的`FLAT_TIER_OVERLAY_IDS` ），有**10平款IDs** ：
 
-`auto`、`auto/coding`、`auto/fast`、`auto/cheap`、`auto/offline`、`auto/smart`、`auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-（`AutoVariant` 本身枚举了 6 个值；第 7 个选项是“不使用变体”——即不带后缀的 `auto`——由 `parseAutoPrefix()` 处理为 `variant: undefined`。）
+除此之外， `auto/<category>[:<tier>]`组合、模型系列IDs （例如`auto/claude-opus`）和`builtinCatalog.ts`中的`auto/best-*` / `auto/pro-*`别名也可以解析。
 
 ## 层级如何适配 Auto-Combo
 
@@ -705,46 +900,41 @@ SLA 感知字段：
 
 有关层级定义和提供者分类，请参阅 [`docs/guides/TIERS.md`](../guides/TIERS.md)。
 
-## 测试与覆盖范围
+## 测试和覆盖范围
 
-### 确定性路由决策矩阵（`npm run test:combo:matrix`）
+### 确定性路由决策矩阵 (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` 通过模拟的上游，在真实组合管线中对全部 19 种
-公开策略的路由**决策**进行端到端验证。
-覆盖范围包括：
+`tests/integration/combo-matrix/*.test.ts`证明路由**决定**它通过真实的组合管道与模拟的上游覆盖端到端的公共策略。承保范围包括：
 
-- 全部 19 种 `ROUTING_STRATEGY_VALUES` 策略（ordered、weighted、cost、context、fusion 等）。
-- `quota-share`（内部）端到端测试：通过真实的 `selectQuotaShareTarget` 接缝（`registerQuotaFetcher` / `setLKGP` /
-  `__setHeadroomSaturationFetcherForTests`），验证 DRR 公平性与饱和时降权。
-- 覆盖各种目标数量下的 `context-relay` 通用交接行为。
+- 22 种公共`ROUTING_STRATEGY_VALUES`策略中的 18 种（有序、加权、成本、上下文、融合……）； `quota-weighted`、 `cache-optimized`、 `pipeline`和`jev`不由矩阵执行，而是依赖于它们自己的单元测试。
+- `quota-share` （内部）端到端：通过真正的`selectQuotaShareTarget`接缝（`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`）进行DRR公平性+饱和度去优先级化。
+- `context-relay`通用切换覆盖每个目标计数。
 
-此测试套件在 CI（`test:integration` 作业）中使用 `--test-concurrency=1` 和
-`--test-force-exit` 运行，因此具有确定性，且不需要实时凭据。
+该套件在CI （`test:integration`作业）中与`--test-concurrency=1`和`--test-force-exit`一起运行，因此它是确定性的，不需要实时凭据。
 
-### 受控的实时冒烟测试（不在 CI 中——使用真实提供者）
+### 门控现场烟雾（NOT中的CI —真实提供者）
 
-| 命令                                   | 功能                                                                        |
-| :------------------------------------- | :-------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | 使用 `RUN_COMBO_LIVE=1` 进行进程内真实路由；创建实时 OmniRoute 数据库的快照 |
-| `npm run test:combo:live:vps`          | 对实时 OmniRoute 服务器发起 HTTP 调用（设置 `COMBO_LIVE_BASE_URL`）         |
-| `npm run test:combo:live:vps:failover` | 同上，但包含刻意设计的故障转移场景                                          |
+| 命令                                   | 它的作用                                                       |
+| :------------------------------------- | :------------------------------------------------------------- |
+| `npm run test:combo:live`              | 使用`RUN_COMBO_LIVE=1`进行进程内真实路由；快照实时OmniRoute DB |
+| `npm run test:combo:live:vps`          | HTTP调用实时OmniRoute服务器（设置`COMBO_LIVE_BASE_URL`）       |
+| `npm run test:combo:live:vps:failover` | 同样，有故意的故障转移场景                                     |
 
-这些冒烟测试会验证真实的线缆路径（组合 → 提供者 → 补全）。它们被有意
-排除在 CI 之外，因为需要实时凭据和 VPS 访问权限。
+这些冒烟测试练习真实的线路路径（组合→提供者→完成）。他们被有意排除在CI之外，因为他们需要实时凭证和VPS访问权限。
 
 ---
 
 ## 文件
 
-| 文件                                                      | 用途                                                                                                  |
-| :-------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
-| `open-sse/services/autoCombo/scoring.ts`                  | 16 因子评分函数、`DEFAULT_WEIGHTS`、池归一化                                                          |
-| `open-sse/services/autoCombo/taskFitness.ts`              | 模型 × 任务适配度查找                                                                                 |
-| `open-sse/services/autoCombo/engine.ts`                   | 选择逻辑、多臂老虎机、预算上限                                                                        |
-| `open-sse/services/autoCombo/selfHealing.ts`              | 排除、探测、事件模式                                                                                  |
-| `open-sse/services/autoCombo/modePacks.ts`                | 6 个权重配置（ship-fast、cost-saver、quality-first、offline-friendly、reliability-first、chaos-mode） |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/` 前缀解析器 + 6 种变体                                                                         |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | 根据实时连接在内存中构建 `AutoComboConfig`                                                            |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | 用于模拟提供者注册表的测试钩子                                                                        |
-| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES`（19 种策略）                                                                |
-| `src/sse/handlers/chat.ts`                                | 集成：auto-prefix 短路逻辑                                                                            |
+| 文件                                                      | 目的                                                                             |
+| :-------------------------------------------------------- | :------------------------------------------------------------------------------- |
+| `open-sse/services/autoCombo/scoring.ts`                  | 16 因素评分函数、 `DEFAULT_WEIGHTS`、池范数                                      |
+| `open-sse/services/autoCombo/taskFitness.ts`              | 模型×任务适应度查找                                                              |
+| `open-sse/services/autoCombo/engine.ts`                   | 选择逻辑、强盗、预算上限                                                         |
+| `open-sse/services/autoCombo/selfHealing.ts`              | 排除、探测、事件模式                                                             |
+| `open-sse/services/autoCombo/modePacks.ts`                | 6 种重量配置文件（快速运输、节省成本、质量第一、离线友好、可靠性第一、混沌模式） |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/`前缀解析器+ 6 个变体                                                      |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | 从实时连接构建内存中的`AutoComboConfig`                                          |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | 用于模拟提供者注册表的测试钩子                                                   |
+| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` （22个策略）                                           |
+| `src/sse/handlers/chat.ts`                                | 集成：自动前缀短路                                                               |

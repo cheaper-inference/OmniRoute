@@ -4,63 +4,64 @@
 
 ---
 
-> Model Context Protocol-server med 110 verktyg för routning, cache, komprimering, minne, färdigheter, proxy, pool, Radar och kontextkällåtgärder.
+> Model Context Protocol-server med 129 verktyg för routning, cache, komprimering, minne, färdigheter, proxy, pool, Radar och kontextkällåtgärder.
 >
-> Sanningskälla: `open-sse/mcp-server/server.ts` beräknar **110 unika verktyg** med `countUniqueMcpTools()`: 45 kanoniska definitioner (inklusive de sex CCR-livscykelverktygen, trion med agentfärdigheter, `omniroute_radar_catalog` och `omniroute_x_search`), plus minne (3), färdigheter (4), GitHub-färdigheter (3), pool (6), spelifiering (8), insticksprogram (8), Notion (6), Obsidian (22), lokal korpus (3) och två komprimeringsverktyg enbart för RTK.
+> Sanningens källa: `open-sse/mcp-server/server.ts` räknar distinkta verktygsnamn med `countUniqueMcpTools()`. Den förenar de kanoniska definitionerna i `schemas/tools.ts` med modulerna minne, färdigheter, agentfärdigheter, GitHub färdigheter, pool, gamification, plugin, Notion, Obsidian, lokal korpus, komprimering och Rosebud. Ett verktyg definierat i mer än en modul räknas en gång. För det aktuella numret, kör `npm run facts -- --key=code.mcpTools` från en källutcheckning.
 
 ## Installation
 
-OmniRoute MCP är inbyggt. Starta det med:
+OmniRoute MCP är inbyggd. Börja med:
 
 ```bash
 omniroute --mcp
 ```
 
-Eller via open-sse-transporten:
+Eller via open-sse transport:
 
 ```bash
-# HTTP-transport med strömning (port 20130)
-omniroute --dev  # MCP startas automatiskt på /mcp-slutpunkten
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-HTTP-transporterna (`sse` / `streamable-http`, som tillhandahålls i samma process av instrumentpanelens server) är
-inaktiverade som standard och kunde tidigare endast aktiveras eller inaktiveras från sidan `/dashboard/mcp`. Från och med v3.8.51
-har CLI:n motsvarande funktionalitet:
+HTTP transporterna (`sse` / `streamable-http`, betjänas av instrumentpanelens server) är avstängda som standard och var tidigare endast växlande från `/dashboard/mcp` sidan. Från v3.8.51 har CLI paritet:
 
 ```bash
-omniroute mcp status                                  # aktiverad/online, transport, antal verktyg
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # återställer aktiva sse/streamable-http-sessioner
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` skickar PATCH för samma inställning `mcpEnabled` (och valfritt `mcpTransport`)
-som instrumentpanelen växlar via `/api/settings`. `mcp restart` anropar `POST /api/mcp/restart`: det avslutar
-aktiva `sse`/`streamable-http`-sessioner så att nästa begäran initieras om på ett rent sätt, returnerar
-`409` om MCP är inaktiverat och `501` för transporten `stdio` (stdio-klienter äger sin egen
-underprocess — det finns inget handtag i processen att starta om).
+`mcp enable`/`mcp disable` PATCH samma `mcpEnabled` (och valfritt `mcpTransport`) inställning instrumentpanelen växlar via `/api/settings`. `mcp restart` anropar `POST /api/mcp/restart`: det river ned aktiva `sse`/`streamable-http` -sessioner så att nästa begäran återinitieras rent, returnerar `409` om MCP är inaktiverat och `501` för `stdio` -transporten (stdio-klienter äger sin egen underprocess — det finns inget handtag under processen att starta om).
 
 ## Transporter
 
-MCP-servern exponerar tre transporter, alla baserade på samma `createMcpServer()`-fabrik:
+MCP servern exponerar tre transporter, alla med stöd av samma `createMcpServer()` fabrik:
 
-| Transport         | Var                                         | När den ska användas                                        |
-| :---------------- | :------------------------------------------ | :---------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`             | IDE-integrationer (Claude Desktop, Cursor osv.)             |
-| `sse`             | `POST/GET /api/mcp/sse` via `httpTransport` | Webbläsar-/agentklienter som behöver en händelseström       |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | HTTP-klienter med flera sessioner (`mcp-session-id`-header) |
+| Transport         | Där                                         | När ska användas                                      |
+| :---------------- | :------------------------------------------ | :---------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`             | IDE -integrationer (Claude Desktop, Cursor, etc.)     |
+| `sse`             | `POST/GET /api/mcp/sse` via `httpTransport` | Browser/agent -klienter som behöver en händelseström  |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | Multi-session HTTP klienter (`mcp-session-id` header) |
 
-Den aktiva HTTP-transporten (`sse` eller `streamable-http`) väljs med inställningen `mcpTransport`. När du byter transport stängs befintliga sessioner för den andra transporten.
+Den aktiva HTTP transporten (`sse` eller `streamable-http`) väljs av `mcpTransport` inställningen. Byte av transporter stänger befintliga sessioner på den andra transporten.
 
-### Fjärråtkomst (förbigång med manage-behörighet)
+### Fjärråtkomst (manage-scope bypass)
 
-`/api/mcp/*` finns på nivån LOCAL_ONLY (`src/server/authz/routeGuard.ts`) — som standard kan endast loopback-värdar (`localhost`, `127.0.0.1`, `::1`) nå den. Sedan v3.8.2 kan klienter som inte använder loopback ansluta om de skickar en `Authorization: Bearer <api-key>` vars nyckel har behörigheten `manage`. Detta är det enda sättet att nå MCP-fjärrservern genom en tunnel, omvänd proxy eller ett offentligt värdnamn.
+[Rosebud-tillgången och spelverktygen](../providers/ROSEBUD.md) kräver hanteringsuppgifter och en lokal eller LAN -anropare. Anslutningsbegränsningar för API nyckeln gäller också.
+
+`/api/mcp/*` är i LOCAL_ONLY nivån (`src/server/authz/routeGuard.ts`). Rutvakten känner igen loopback och betrodda privata LAN-kamrater. Andra klienter kan nå transporterna när den konfigurerade `/api/mcp/` bypassen är aktiverad och de presenterar en `Authorization: Bearer <api-key>` med `mcp:connect`, `manage` eller `admin`. En autentiserad instrumentpanelsession kan också uppfylla denna förbikoppling.
+
+För en fjärransluten MCP-klient, bevilja `mcp:connect` plus omfattningen av de verktyg den behöver; till exempel tillåter `mcp:connect` och `read:health` att ansluta och anropa `omniroute_get_health`. Enbart anslutningsomfånget tillåter inte verktygsoperationer. Verktygsomfattningskontroller är obligatoriska för HTTP/SSE nycklar utan `manage` eller `admin`, oavsett `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Bevilja manage-behörighet: öppna sidan API Keys i instrumentpanelen och aktivera
-# "Management Access" för nyckeln, eller ange POST scopes:["manage"] när den skapas.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Anslut sedan från en MCP-fjärrklient:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +71,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-En nyckel utan `manage` (eller utan Bearer) returnerar `403 LOCAL_ONLY`. Syskonprefixet `/api/cli-tools/runtime/*` går avsiktligen INTE att kringgå — se [Nivåer för routningsskydd — undantag för manage-behörighet](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+En extern klient som inte kan uppfylla den aktiverade förbikopplingen returnerar `403 LOCAL_ONLY`. Om du inaktiverar `localOnlyManageScopeBypassEnabled` eller tar bort `/api/mcp/` prefixet inaktiveras den externa ruttåtkomsten även för en hanteringsnyckel. Syskonprefixet `/api/cli-tools/runtime/*` är avsiktligt inte förbipassbart — se [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Ursprungsvalidering
+
+Efter autentisering har varje begäran om att `/api/mcp/*` — transporterna och hanteringsvägarna som `status`, `tools`, `audit` och `restart` — sin `Origin` rubrik validerad, oavsett anroparen (API nyckel, CLI token, instrumentpanelsession eller anonym återgång med inloggning inaktiverad). Detta är DNS-återbindningsskyddet som MCP Streamable HTTP specifikationen kräver.
+
+- **Ingen `Origin` header** → tillåtet. OmniRoute CLI, SDK och IDE -klienterna skickar inte någon.
+- **Tillåtet `Origin`** → `localhost`, `127.0.0.1` eller `[::1]` på valfri port, eller OmniRoute eget offentliga ursprung: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, en betrodd omvänd proxys vidarebefordrade ursprung (`OMNIROUTE_TRUST_PROXY`, endast när ingen bas URL är inställd), eller en direkt loopback/LAN IP värd. Enbart `Host` huvudet gör aldrig ett ursprung pålitligt.
+- **Alla andra `Origin`, inklusive `null`** → `403` med en JSON-RPC-felkropp: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. En dashboard-session som presenterar en giltig CSRF token accepteras fortfarande, som för andra dashboard-skrivningar.
+
+En webbläsares MCP -klient som serveras bakom en omvänd proxy behöver `OMNIROUTE_PUBLIC_BASE_URL`; det finns ingen tillåtelselista för andra ursprung. CORS preflight (`OPTIONS`) är inte ursprungskontrollerad; begäran som följer är.
 
 ## IDE-konfiguration
 
@@ -121,55 +132,42 @@ Cursor, Cline och kompatibla MCP-klienter.
 | `omniroute_cache_stats` | `read:cache`  | Statistik för semantisk cache, promptcache och idempotens |
 | `omniroute_cache_flush` | `write:cache` | Töm cachen globalt eller efter signatur/modell            |
 
-## Komprimeringsverktyg (13)
+## Kompressionsverktyg (13)
 
-| Verktyg                             | Behörigheter        | Beskrivning                                                                                                                                  |
-| :---------------------------------- | :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | Komprimeringsinställningar, analyssammanfattning och cachemedveten statistik (inkluderar metadata för `analytics.mcpDescriptionCompression`) |
-| `omniroute_compression_configure`   | `write:compression` | Konfigurera komprimeringsläge, tröskelvärde, målförhållande, bevarande av systemprompt och växling av MCP-beskrivningskomprimering           |
-| `omniroute_set_compression_engine`  | `write:compression` | Välj aktiv motor (off/caveman/rtk/stacked) och intensitet för Caveman/RTK                                                                    |
-| `omniroute_list_compression_combos` | `read:compression`  | Lista namngivna komprimeringskombinationer och deras motorpipelines                                                                          |
-| `omniroute_compression_combo_stats` | `read:compression`  | Analys grupperad efter komprimeringskombination och motor                                                                                    |
-| `omniroute_ccr_store`               | `write:compression` | Lagra anroparisolerat innehåll i det storleksbegränsade CCR-minnet och returnera en markör samt en `ccr://`-referens                         |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Hämta CCR-innehåll i sin helhet eller med lägen för början, slutet, rader, grep och statistik                                                |
-| `omniroute_ccr_inspect`             | `read:compression`  | Inspektera anroparägd CCR-metadata utan att returnera innehåll                                                                               |
-| `omniroute_ccr_list`                | `read:compression`  | Lista sidindelad metadata för anroparägda CCR-block                                                                                          |
-| `omniroute_ccr_delete`              | `write:compression` | Ta bort ett anroparägt CCR-block                                                                                                             |
-| `omniroute_ccr_stats`               | `read:compression`  | Rapportera anroparspecifik minnesanvändning, livscykelräknare och lagringsgränser                                                            |
-| `omniroute_rtk_discover`            | `read:compression`  | Upptäck återkommande brus i frivilligt tillhandahållna RTK-utdataexempel                                                                     |
-| `omniroute_rtk_learn`               | `read:compression`  | Generera ett granskningsbart utkast till RTK-filter från frivilligt tillhandahållna exempel                                                  |
+| Verktyg                             | Omfattningar        | Beskrivning                                                                                                                              |
+| :---------------------------------- | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Komprimeringsinställningar, analyssammanfattning och cachemedveten statistik (inkluderar `analytics.mcpDescriptionCompression` metadata) |
+| `omniroute_compression_configure`   | `write:compression` | Konfigurera komprimeringsläge, tröskelvärde, målförhållande, systempromptbevarande, MCP beskrivningskompressionsväxling                  |
+| `omniroute_set_compression_engine`  | `write:compression` | Välj den aktiva motorn (off/caveman/rtk/stacked) och Caveman/RTK -intensiteten                                                           |
+| `omniroute_list_compression_combos` | `read:compression`  | Lista namngivna kompressionskombinationer och deras motorrörledningar                                                                    |
+| `omniroute_compression_combo_stats` | `read:compression`  | Analyser grupperade efter kompressionskombination och motor                                                                              |
+| `omniroute_ccr_store`               | `write:compression` | Lagra uppringarisolerat innehåll i den avgränsade CCR -butiken i minnet och returnera en markör plus `ccr://` referens                   |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Hämta CCR innehåll i sin helhet eller med lägen huvud, svans, linjer, grep och statistik                                                 |
+| `omniroute_ccr_inspect`             | `read:compression`  | Inspektera samtalsägd CCR -metadata utan att returnera innehåll                                                                          |
+| `omniroute_ccr_list`                | `read:compression`  | Lista sidnumrerade metadata för anroparägda CCR block                                                                                    |
+| `omniroute_ccr_delete`              | `write:compression` | Ta bort ett anropsägt CCR block                                                                                                          |
+| `omniroute_ccr_stats`               | `read:compression`  | Rapportera minnesanvändning för ringer, livscykelräknare och lagringsgränser                                                             |
+| `omniroute_rtk_discover`            | `read:compression`  | Upptäck återkommande brus i opt-in RTK -utgångsprover                                                                                    |
+| `omniroute_rtk_learn`               | `read:compression`  | Generera ett utkast till RTK -filter som går att granska från prover på opt-in                                                           |
 
-CCR-poster lagras endast i minnet och försvinner vid omstart. Varje block är begränsat till 2 MiB, varje
-huvudman till 16 MiB och det globala lagret till 64 MiB. Poster har som standard en TTL på 24 timmar (högst
-sju dagar). Fullständig hämtning via MCP är begränsad till 256 KiB; större block förblir tillgängliga via
-intervall- och grep-lägena. Lagring, hämtning, listning, inspektion, borttagning och statistik isoleras efter
-den autentiserade API-nyckelns huvudman. Granskningsposter innehåller hashvärden och storleksmetadata, aldrig innehåll.
+CCR -poster använder en tvåskiktsbutik: en het minnesnivå som backas upp, på lokala körtider som inte är moln, av en hållbar SQLite nivå (`ccr_blocks`, på som standard) så ett block överlever vräkning eller omstart tills dess TTL tar slut — förutom blockerar över 512 KB, som förblir i `COMPRESSION_CCR_DURABLE_STORE=false`, som förblir i molntid. Den hållbara skrivningen är bästa möjliga ansträngning: den släpps medan 1 000 skrivningar redan väntar, och en misslyckad SQLite skrivning loggas, görs inte om, så att blocket går förlorat vid omstart. Varje block är begränsat till 2 MiB, varje princip till 16 MiB och det globala lagret till 64 MiB. Poster som standard är en 24-timmars TTL (högst sju dagar). Full MCP hämtning är begränsad till 256 KiB; större block förblir tillgängliga via avstånds- och grep-lägena. Lagring, hämtning, listning, inspektion, radering och statistik isoleras av den autentiserade API-nyckelns principal. Granskningsposter innehåller hash- och storleksmetadata, aldrig innehåll. Operatörsvända detaljer (de två markörerna, klientförutsättningar, `codemode:false`, omfattningar per verktyg, paginering och en diagnostisk matris) finns i [Compression Engines → Prerequisites / operatörsguide](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` rapporterar komprimering av MCP-beskrivningar separat under
-`analytics.mcpDescriptionCompression`. Dessa värden är uppskattningar av metadatastorleken för
-listbara MCP-beskrivningar (`tools`, `prompts`, `resources` och `resourceTemplates`); de är inte
-leverantörskvitton för användning och är markerade med `source: "mcp_metadata_estimate"`.
+`omniroute_compression_status` rapporterar MCP -beskrivningskomprimering separat under `analytics.mcpDescriptionCompression`. Dessa värden är uppskattningar av metadatastorlek för MCP listbara beskrivningar (`tools`, `prompts`, `resources` och `resourceTemplates`); de är inte leverantörskvitton och är markerade med `source: "mcp_metadata_estimate"`.
 
-### MCP-filter för tillgänglighetsträd (v3.8.0)
+### MCP Accessibility Tree Filter (v3.8.0)
 
-Utöver komprimeringsverktygen ovan innehåller OmniRoute ett filter efter körning som
-komprimerar **verktygsresultaten** från MCP-webbläsar-/tillgänglighetsverktyg innan de returneras till
-agenten. Detta filter är inte i sig ett verktyg — det körs transparent på alla verktygsresultat som innehåller
-utförlig text från tillgänglighetsträd eller webbläsarögonblicksbilder (≥2000 tecken).
+Separat från komprimeringsverktygen ovan inkluderar OmniRoute ett efterexekveringsfilter som komprimerar** verktygsresultat** av MCP browser/accessibility verktyg innan de returneras till agenten. Detta filter är inte i sig ett verktyg — det körs transparent på alla verktygsresultat som innehåller utförlig tillgänglighetsträd eller webbläsarögonblicksbildtext (≥ 2000 tecken).
 
-Viktiga beteenden:
+Nyckelbeteenden:
 
-- Komprimerar ≥30 efterföljande upprepade syskonrader till en sammanfattning med början + slut
-- Bevarar `[ref=eXX]`-ankare som krävs av Playwright/datoranvändning
-- Hårdkapning av överdimensionerad text (>50 000 tecken) med en navigeringstips
-- Förväntad besparing: **60–80 %** för nyttolaster med webbläsarögonblicksbilder
+- Komprimerar ≥ 30 på varandra följande upprepade syskonrader till head + tail sammanfattning
+- Bevarar `[ref=eXX]` -ankare som krävs av Playwright/computer-use
+- Hårt trunkerat överdimensionerad text (> 50 000 tecken) med en navigeringstips
+- Förväntade besparingar:** 60–80 %** på nyttolaster för ögonblicksbilder av webbläsare
 
-Konfiguration: `compression.mcpAccessibility` i globala inställningar (migrering 056).
-Implementering: `open-sse/services/compression/engines/mcpAccessibility/`.
-Fullständig dokumentation: [Komprimeringsmotorer — MCP-filter för tillgänglighetsträd](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Konfiguration: `compression.mcpAccessibility` i globala inställningar (migrering 056). Implementering: `open-sse/services/compression/engines/mcpAccessibility/`. Fullständiga dokument: [Kompressionsmotorer — MCP Accessibility Tree Filter](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Se [Komprimeringsmotorer](../compression/COMPRESSION_ENGINES.md) och [RTK-komprimering](../compression/RTK_COMPRESSION.md) för
-modellen för körningskomprimering bakom dessa verktyg.
+Se [Compression Engines](../compression/COMPRESSION_ENGINES.md) och [RTK Compression](../compression/RTK_COMPRESSION.md) för körtidskomprimeringsmodellen bakom dessa verktyg.
 
 ## 1Proxy-verktyg (3)
 
@@ -242,9 +240,7 @@ Se [AGENT-SKILLS.md](./AGENT-SKILLS.md) för hela katalogen och hur externa agen
 
 ## Relaterade ramverk (v3.8.0)
 
-Inventeringen av MCP-verktyg ovan (110 unika verktyg, beräknat av `countUniqueMcpTools()`) är avsiktligt
-avgränsad till åtgärder för routning, cachelagring, komprimering, minne, färdigheter, proxy och kontextkällor under körning. Två närliggande
-ramverk levereras tillsammans med MCP-servern i v3.8.0 och dokumenteras separat:
+MCP -verktygets inventering ovan (räknat av `countUniqueMcpTools()`) är avsiktligt omfånget till runtime routing/cache/compression/memory/skills/proxy/context-source operationer. Två intilliggande ramverk levereras tillsammans med MCP servern i v3.8.0 och dokumenteras separat:
 
 ### Molnagenter
 
@@ -289,104 +285,71 @@ Både SSE- och strömningsbara HTTP-transporter blockeras tills MCP-servern akti
 
 ---
 
-## Autentisering & Omfattningar
+## Autentisering och omfång
 
-MCP-verktyget läser omfångssträngar från anroparen. Den kontrollen är en av tre
-oberoende namnrymder. Ett godkännande från en kontrollant är inte ett godkännande från de andra.
-Reglerna finns under [Tre omfångsnamnrymder](#tre-omfangsnamnrymder).
-Verktygskatalogen finns under [MCP-verktygsomfång](#mcp-verktygsomfang).
+MCP -verktyget anropar läsa scope-strängar från den som ringer. Den kontrollen är en av tre oberoende namnområden. Ett pass från en checkare är inte ett pass från de andra. Reglerna är [namnutrymmen med tre omfattningar](#three-scope-namespaces). Verktygskatalogen är [MCP tool scopes](#mcp-tool-scopes).
 
-### Tre omfångsnamnrymder
+### Tre omfattningsnamnområden
 
-`manage` på en API-nyckel, `read:compression` på ett MCP-verktyg, och `read` på en
-`oma_live_…` åtkomsttoken är tre olika beviljanden. Anropare som skickar en `read`
-åtkomsttoken till en muterande hanteringsrutt får HTTP 403
-`Access token scope 'read' is insufficient; 'write' required.`
-Den rangen är `scopeSatisfies`. Den konsulterar inte MCP-tabellen, och MCP-matcharen
-konsulterar inte den.
+`manage` på en API nyckel, `read:compression` på ett MCP -verktyg och `read` på en `oma_live_…` åtkomsttoken är tre olika tillstånd. Uppringare som skickar en `read` -åtkomsttoken till en muterande hanteringsrutt får HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Den rangen är `scopeSatisfies`. Den konsulterar inte MCP tabellen, och MCP matcharen konsulterar den inte.
 
-| Namnrymd            | Autentiseringsuppgift                                          | Kontrollant               | Ett godkännande tillåter                                 |
-| :------------------ | :------------------------------------------------------------- | :------------------------ | :------------------------------------------------------- |
-| API-nyckelhantering | `api_keys.scopes`                                              | `hasManageScope`          | Hanterings-REST för den Bearer-nyckeln                   |
-| API-nyckel additiv  | samma array, en exakt sträng                                   | hjälparen namngiven nedan | Endast den specifika förmågan                            |
-| MCP-verktygsomfång  | samma array, annars MCP `_meta`, annars `OMNIROUTE_MCP_SCOPES` | `scopeMatches`            | Det verktyget, när verkställighet är på                  |
-| Åtkomsttoken        | `oma_live_…`                                                   | `scopeSatisfies`          | Hanteringsrutten vars metod och sökväg kräver den rangen |
+| Namnutrymme         | Inloggningsuppgifter                                                          | Checker          | Ett pass tillåter                                      |
+| :------------------ | :---------------------------------------------------------------------------- | :--------------- | :----------------------------------------------------- |
+| API-nyckelhantering | `api_keys.scopes`                                                             | `hasManageScope` | Management REST för den bärarnyckeln                   |
+| API-nyckeltillsats  | samma array, en exakt sträng                                                  | hjälparen nedan  | Bara den ena förmågan                                  |
+| MCP verktygskopor   | samma array, else MCP `_meta` (endast HTTP/SSE ), else `OMNIROUTE_MCP_SCOPES` | `scopeMatches`   | Det verktyget, när verkställighet är på                |
+| Tillgångstoken      | `oma_live_…`                                                                  | `scopeSatisfies` | Förvaltningsvägen vars metod och väg kräver den rangen |
 
-Att skapa varje autentiseringsuppgift behandlas i
-[Hanteringsautentisering](../guides/MANAGEMENT-AUTH.md).
+Minting av varje referens täcks av [Management Authentication](../guides/MANAGEMENT-AUTH.md).
 
 #### API-nyckelomfång
 
-En `api_keys.scopes`-array matar två jobb. De använder olika funktioner.
+En `api_keys.scopes` matris matar två jobb. De använder olika funktioner.
 
-**Hanterings-REST.** `manage` och `admin` är medlemmarna i
-`MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`).
-`hasManageScope` är det som auktoriserar hanteringsrutter för den nyckeln. `admin` är
-hanteringskapabel på dessa rutter. Ordet `admin` här är inte
-åtkomsttoken-rangen och det expanderar inte till MCP-verktygsomfång.
+**Management REST.** `manage` och `admin` är medlemmarna i `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` är det som auktoriserar hanteringsvägar för den nyckeln. `admin` kan hanteras på dessa rutter. Ordet `admin` här är inte åtkomsttokens rankning och det expanderar inte till MCP -verktygsomfång.
 
-**Additiva strängar.** Var och en är ett exakt medlemskapstest, och var och en stannar
-utanför `MANAGEMENT_API_KEY_SCOPES`.
+**Tillsatssträngar.** Var och en är ett exakt medlemskapstest, och var och en stannar utanför `MANAGEMENT_API_KEY_SCOPES`.
 
-| Omfattning                     | Ett godkännande tillåter                                                                                                                                                        |
-| :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `mcp:connect`                  | Endast den icke-loopback `/api/mcp/` LOCAL_ONLY-undantaget (`hasMcpConnectOrManageScope`). En nyckel med `manage` eller `admin` passerar fortfarande det undantaget.            |
-| `self:usage`                   | `GET /api/v1/me/status` för denna nyckel (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` lägger till detta omfång vid skapande (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Uppströms kontokvoter inom den statusnyttolasten (`src/lib/usage/apiKeySelfService.ts`). Statusrutten kräver fortfarande `self:usage`.                                          |
-| `policy:bypass-provider-quota` | Denna nyckels inferensanrop hoppar över leverantörskvotspolicyn (`hasProviderQuotaBypassScope` i `src/sse/handlers/chat.ts`).                                                   |
+| Omfattning                     | Ett pass tillåter                                                                                                                                                            |
+| :----------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mcp:connect`                  | Den icke-loopback `/api/mcp/` LOCAL_ONLY carve-out endast (`hasMcpConnectOrManageScope`). En nyckel med `manage` eller `admin` passerar fortfarande den utskärningen.        |
+| `self:usage`                   | `GET /api/v1/me/status` för denna nyckel (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` lägger till detta omfång på create (`normalizeSelfServiceScopesForCreate`). |
+| `self:account-quota`           | Uppströmskontokvoter inom den statusnyttolasten (`src/lib/usage/apiKeySelfService.ts`). Statusvägen kräver fortfarande `self:usage`.                                         |
+| `policy:bypass-provider-quota` | Den här nyckelns slutledningsanrop hoppar över leverantörskvotpolicyn (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                                         |
 
-#### Matchning
+#### Motsvarande
 
-Katalogen är tabellen under [MCP-verktygsomfång](#mcp-verktygsomfang). Behandla inte
-`MCP_SCOPE_LIST` i `src/shared/constants/mcpScopes.ts` som den katalogen:
-det är den ursprungliga typade delmängden. Senare verktyg deklarerar ytterligare omfång bredvid den
-(`read:notion`, `read:skills`, `read:local-corpus`, och resten av tabellen).
+Katalogen är tabellen under [MCP -verktygsomfång](#mcp-tool-scopes). Behandla inte `MCP_SCOPE_LIST` i `src/shared/constants/mcpScopes.ts` som den katalogen: det är den ursprungliga skrivna delmängden. Senare verktyg förklarar ytterligare omfång bredvid (`read:notion`, `read:skills`, `read:local-corpus` och resten av tabellen).
 
-`evaluateToolScopes` i `open-sse/mcp-server/scopeEnforcement.ts` tillåter ett anrop
-när varje obligatoriskt omfång matchar något beviljat omfång:
+`evaluateToolScopes` i `open-sse/mcp-server/scopeEnforcement.ts` tillåter ett anrop när varje erforderlig omfattning matchar någon beviljad omfattning:
 
-- `*` matchar varje obligatoriskt omfång.
-- Ett beviljat omfång som slutar med `*` matchar ett obligatoriskt omfång som börjar med
-  prefixet före stjärnan. `read:*` matchar `read:compression`.
-- Varje annat beviljat omfång matchar endast den identiska obligatoriska strängen.
+- `*` matchar alla nödvändiga omfattningar.
+- Ett beviljat scope som slutar på `*` matchar ett obligatoriskt scope som börjar med prefixet före stjärnan. `read:*` matchar `read:compression`.
+- Varannan beviljad omfattning matchar endast den identiska nödvändiga strängen.
 
-En nyckel vars omfång är `["manage"]` misslyckas med `scopeMatches` för `read:compression`.
-Samma anrop misslyckas för `admin`, `mcp:connect`, `read` och `write` när dessa
-är de enda beviljade strängarna. Det finns ingen hierarki bland MCP-verktygsomfång
-utöver den avslutande `*`.
+En nyckel vars omfattning är `["manage"]` misslyckas med `scopeMatches` för `read:compression`. Samma anrop misslyckas för `admin`, `mcp:connect`, `read` och `write` när dessa är de enda beviljade strängarna. Det finns ingen hierarki bland MCP verktygsomfången utöver den efterföljande `*`.
 
-Verkställighet är avstängd om inte `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (standard
-`false`). Medan den är avstängd tillåter `evaluateToolScopes` anropet och hoppar över
-katalogen. Medan den är på använder HTTP Bearer-nyckelns `api_keys.scopes` som
-`authInfo` (se [Per-nyckel HTTP-omfångsbinding](#per-key-http-scope-binding-7895)).
-När inga nyckelomfång löses, faller den beviljade uppsättningen igenom till MCP `_meta`, sedan
-`OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` möjliggör verkställighet globalt (standard `false`). Tillämpning är också obligatorisk när HTTP/SSE löser en nyckels scopes från `authInfo` och nyckeln saknar `manage` eller `admin`, inklusive förfrågningar som görs över loopback. I de återstående flödena styr den globala flaggan om `evaluateToolScopes` kontrollerar katalogen. HTTP/SSE binder bärarnyckelns `api_keys.scopes` till `authInfo` oberoende av den flaggan (se [Per-key HTTP scope binding](#per-key-http-scope-binding-7895) ). När inga nyckelomfång löser sig, faller den beviljade uppsättningen igenom till MCP `_meta` (gäller endast för HTTP/SSE anropare, i ett HTTP -auth-kontext; en stdio-anropares `_meta` ignoreras eftersom klienten kontrollerar den och den har ingen identitet per-uppringare), sedan `OMNIROUTE_MCP_SCOPES`.
 
-#### Åtkomsttoken-omfång
+#### Omfattningar för åtkomsttoken
 
-`oma_live_…` tokens (`src/lib/accessTokens/scopes.ts`) bär `read`, `write`,
-eller `admin`. `scopeSatisfies` är en rang: `admin` täcker `write` och `read`, och
-`write` täcker `read`. Okända omfång täcker ingenting.
+`oma_live_…` tokens (`src/lib/accessTokens/scopes.ts`) bär `read`, `write` eller `admin`. `scopeSatisfies` är en rangordning: `admin` täcker `write` och `read`, och `write` täcker `read`. Okända omfång täcker ingenting.
 
-`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) jämför den
-rangen med `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
+`evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) jämför den rangordningen med `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
 
 - `GET`, `HEAD` och `OPTIONS` kräver `read`.
-- Varje annan metod kräver `write`.
-- Sökvägar i `ADMIN_SCOPE_PREFIXES` kräver `admin` för varje metod. `/api/mcp`
-  finns på den listan, så en `write` åtkomsttoken kan fortfarande inte anropa MCP HTTP-ytan.
-- Sökvägar i `ADMIN_MUTATION_PREFIXES` kräver `admin` endast för mutationer.
+- Alla andra metoder kräver `write`.
+- Sökvägar i `ADMIN_SCOPE_PREFIXES` kräver `admin` för varje metod. `/api/mcp` finns på den listan, så en `write` åtkomsttoken kan fortfarande inte anropa MCP HTTP ytan.
+- Vägar i `ADMIN_MUTATION_PREFIXES` kräver endast `admin` för mutationer.
+- Sökvägar i `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) kräver `admin` endast för mutationer, och endast på den exakta vägen — andra `/api/settings/*` -subrutter behåller `write`.
 
-`PATCH /api/keys/{id}` är en mutation och finns inte på de administratörslistorna, så en `read`-token får 403
-`Access token scope 'read' is insufficient; 'write' required.`
-En `write`- eller `admin`-åtkomsttoken uppfyller den rutten. En dashboard-JWT, loopback CLI machine-id-tokenen och en API-nyckel med `manage` eller `admin` tar andra vägar och begränsas inte av denna rang.
+`PATCH /api/keys/{id}` är en mutation och finns inte på dessa administratörslistor, så en `read` token får 403 `Access token scope 'read' is insufficient; 'write' required.` En `write` eller `admin` åtkomsttoken uppfyller den vägen. En instrumentbräda JWT, loopback CLI maskin-id-token och en API nyckel med `manage` eller `admin` tar andra grenar och begränsas inte av denna rang.
 
-En åtkomsttoken som klarar `scopeSatisfies` för `/api/mcp` har endast passerat hanteringsgrinden. Verktygsanrop kör fortfarande `scopeMatches` mot API-nyckelns scopes. Åtkomsttokenens rang är inte en indata till `scopeMatches`.
+En åtkomsttoken som passerar `scopeSatisfies` för `/api/mcp` har endast rensat hanteringsporten. Verktygsanrop körs fortfarande `scopeMatches` mot API-nyckelomfång. Access-token-rankningen är inte en indata till `scopeMatches`.
 
-### MCP-verktygsscope
+### MCP verktygskopor
 
-Scope-tillämpning är centraliserad i `open-sse/mcp-server/scopeEnforcement.ts`.
-Varje verktyg kräver specifika scopes:
+Tillämpningen av omfattningen är centraliserad i `open-sse/mcp-server/scopeEnforcement.ts`. Varje verktyg kräver specifika omfattningar:
 
 | Omfattning            | Verktyg                                                                                                                                                                      |
 | :-------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -424,53 +387,35 @@ Varje verktyg kräver specifika scopes:
 | `write:obsidian`      | 9 skrivverktyg — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …              |
 | `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                            |
 
-Wildcard-omfattningar stöds: `read:*` ger alla läs-omfattningar, `*` ger full åtkomst.
+Wildcard-omfång stöds: `read:*` ger alla läs-omfång, `*` ger full åtkomst.
 
-### `mcp:connect` — smal ruttkapacitet (#7895)
+### `mcp:connect` — kapacitet för smal väg (#7895)
 
-För att nå HTTP/SSE MCP-transporten (`/api/mcp/*`) från icke-loopback krävs
-`/api/mcp/` LOCAL_ONLY-undantaget (se `docs/security/ROUTE_GUARD_TIERS.md`). Historiskt
-accepterade det undantaget endast en fullständig `manage`/`admin`-omfattnings-API-nyckel — för bred för en
-anropare som bara behöver prata MCP. `src/shared/constants/managementScopes.ts` exporterar nu
-`MCP_CONNECT_SCOPE = "mcp:connect"`: en additiv, smal omfattning (samma prejudikat som
-`SELF_USAGE_SCOPE`) som ENDAST auktoriserar `/api/mcp/`-förbikopplingen i
-`src/server/authz/policies/management.ts` — den ger ingen annan åtkomst till hanteringsrutter
-och hålls medvetet UTANFÖR `MANAGEMENT_API_KEY_SCOPES`. En nyckel som innehar `manage`/`admin`
-passerar fortfarande undantaget oförändrat; `mcp:connect` är ett alternativ med lägre privilegier för
-fjärranslutna MCP-endast-anropare, kontrollerat via `hasMcpConnectOrManageScope()`.
+För att nå HTTP/SSE MCP -transporten (`/api/mcp/*`) från en extern loopback eller den betrodda LAN kräver `/api/mcp/` LOCAL_ONLY -utskärningen (se `docs/security/ROUTE_GUARD_TIERS.md`). Historiskt sett accepterade denna utskärning bara en fullständig `manage`/`admin` -scope API nyckel — för bred för en uppringare som bara behöver prata MCP. `src/shared/constants/managementScopes.ts` exporterar nu `MCP_CONNECT_SCOPE = "mcp:connect"`: en additiv, snäv omfattning (samma prejudikat som `SELF_USAGE_SCOPE`) som tillåter ONLY `/api/mcp/` bypass i `src/server/authz/policies/management.ts` — den ger ingen annan hanteringsruttåtkomst och hålls medvetet OUT av `MANAGEMENT_API_KEY_SCOPES`. En nyckel som håller `manage`/`admin` passerar fortfarande utskärningen oförändrad; `mcp:connect` är ett alternativ med lägre privilegier för fjärranropare som endast använder MCP, kontrollerat via `hasMcpConnectOrManageScope()`.
 
-### HTTP-omfattningsbindning per nyckel (#7895)
+### Per nyckel HTTP scope bindning (#7895)
 
-Över HTTP/SSE löser `open-sse/mcp-server/httpTransport.ts` nu anroparens verkliga
-`api_keys.scopes` via `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`)
-och skickar det till MCP SDK:s `transport.handleRequest(req, { authInfo })`, så
-`extra.authInfo.scopes` som når varje verktygsanrop återspeglar Bearer-nyckelns egna omfattningar.
-`scopeEnforcement.ts`s `resolveCallerScopeContext()` prioriterade redan `authInfo` över
-`_meta` och `OMNIROUTE_MCP_SCOPES` env-fallback — detta fyller bara den första,
-högst prioriterade källan, som tidigare var ofylld över HTTP. När ingen API-nyckel löses (ingen header, ogiltig nyckel),
-förblir `authInfo` `undefined` och upplösningen faller igenom till den befintliga
-`meta`/env-kedjan oförändrad. Detta vänder INTE `OMNIROUTE_MCP_ENFORCE_SCOPES`s
-standard — verkställighet måste fortfarande uttryckligen aktiveras; denna ändring gör bara att
-sökvägen per nyckel får företräde när den väl är aktiverad. stdio har ingen identitet per anropare (se
-`mcpCallerIdentity.ts`) och påverkas inte — den stannar på `_meta`/env-fallback-kedjan.
+Över HTTP/SSE löser `open-sse/mcp-server/httpTransport.ts` nu anroparens verkliga `api_keys.scopes` via `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) och skickar den till MCP SDK `transport.handleRequest(req, { authInfo })`, så att `extra.authInfo.scopes` når varje verktygsanrop reflekterar bärarnyckelns egna omfång. `scopeEnforcement.ts`:s `resolveCallerScopeContext()` har redan prioriterat `authInfo` över `_meta` och `OMNIROUTE_MCP_SCOPES` env fallback — detta fyller bara på den första källan med högst prioritet, som tidigare inte matades över HTTP. När ingen API nyckel löser sig (ingen rubrik, ogiltig nyckel), förblir `authInfo` `undefined` och upplösningen faller igenom till den befintliga `meta`/env-kedjan oförändrad. stdio har ingen identitet per anropare (se `mcpCallerIdentity.ts`) och är opåverkad av per-nyckel-bindning — det hoppar över `_meta` steget (`_meta` hedras endast i en HTTP auth-kontext, #15159) och löser enbart från `OMNIROUTE_MCP_SCOPES` env-nyckeln.
+
+**Verkställighet tvingas på för HTTP/SSE -anropare med snäv omfattning oavsett `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` aktiverar villkorslöst tillämpning av omfattning per verktyg (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) närhelst `resolveCallerScopeContext()` löst `source === "authInfo"` (dvs. en verklig per-nyckel HTTP auktoriseringshuvud, HTTP/SSE-only) AND den nyckeln har inte hela `manage`/`admin` omfånget. Detta täpper till luckan där en nyckel som håller ONLY det smala `mcp:connect` bypass-omfattningen — som dokumenterats ovan som inte godkänner något annat än `/api/mcp/` LOCAL_ONLY carve-out — annars skulle kunna anropa varje MCP verktyg när en operatör aktiverade remote/non-loopback MCP åtkomst, helt enkelt för att `OMNIROUTE_MCP_ENFORCE_SCOPES` skickar `false` som standard. En `manage`/`admin` nyckel över HTTP, stdio-anropare och HTTP flöden utan `authInfo` per nyckel behåller den globala flaggans beteende. Localhost undantar inte en HTTP anropare med smala nyckelomfång från den obligatoriska kontrollen.
 
 ---
 
 ## Miljövariabler
 
-| Variabel                                | Standardvärde                           | Syfte                                                                                                                                   |
-| :-------------------------------------- | :-------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                | Bas-URL som MCP-servern använder vid anrop till OmniRoutes interna API:er                                                               |
-| `OMNIROUTE_API_KEY`                     | (tomt)                                  | API-nyckel som vidarebefordras som `Authorization: Bearer` till interna API-anrop                                                       |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (endast `"true"` aktiverar det) | När detta är aktiverat nekas verktygsanrop om omfång saknas, och `scope_denied:<reason>` loggas i granskningsloggen                     |
-| `OMNIROUTE_MCP_SCOPES`                  | (tomt)                                  | Kommaseparerad lista över omfång som betraktas som ”tillgängliga” som standard (används när anroparen inte tillhandahåller egna omfång) |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (ej angivet = på)                       | När värdet anges som `0/false/off/no` inaktiveras komprimering av MCP-beskrivningar vid registrering                                    |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (ej angivet = på)                       | Alternativt alias för samma inställning som ovan                                                                                        |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                 | Tidsgräns för avbrott vid interna administrationsläsningar (hälsa, motståndskraft, kombinationer, kvot, användning)                     |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                 | Tidsgräns för avbrott vid hopp som väntar på en leverantör (`route_request`, `web_search`, `web_fetch`)                                 |
-| `MCP_TOOL_DENY`                         | (ej angivet = inget filter)             | Kommaseparerade verktygsnamn som ska tas bort från `tools/list` (minskning av antalet verktyg — se nedan)                               |
-| `MCP_TOOL_ALLOW`                        | (ej angivet = inget filter)             | Kommaseparerade verktygsnamn som exklusivt ska behållas (tillåtelseläge — se nedan)                                                     |
-| `DATA_DIR`                              | `~/.omniroute`                          | Heartbeat-filen skrivs till `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                    |
+| Variabel                                | Standard                                | Ändamål                                                                                                                                                                                                                                                     |
+| :-------------------------------------- | :-------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`                | Basen URL som MCP -servern använder när den anropar OmniRoute intern APIs                                                                                                                                                                                   |
+| `OMNIROUTE_API_KEY`                     | (tömma)                                 | API -nyckeln vidarebefordras som `Authorization: Bearer` till interna API -samtal                                                                                                                                                                           |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (endast `"true"` aktiverar det) | Möjliggör globala kontroller av verktygsomfattning; avslag log `scope_denied:<reason>`. Kontroller upprätthålls alltid för HTTP/SSE anropare med `authInfo` per nyckel som saknar `manage`/`admin`, även över loopback. Andra flöden använder denna flagga. |
+| `OMNIROUTE_MCP_SCOPES`                  | (tömma)                                 | Kommaseparerad godkännandelista över omfattningar som anses "tillgängliga" som standard (används när den som ringer inte tillhandahåller sina egna omfång)                                                                                                  |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (avstängd = på)                         | När den är inställd på `0/false/off/no` inaktiveras MCP beskrivningskomprimering vid registreringstidpunkten                                                                                                                                                |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (avstängd = på)                         | Alternativt alias för samma växling som ovan                                                                                                                                                                                                                |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                                 | Avbryt budget för intern ledningsläsning (hälsa, motståndskraft, kombinationer, kvot, användning)                                                                                                                                                           |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                                 | Avbryt budget för humle som väntar på en leverantör (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                            |
+| `MCP_TOOL_DENY`                         | (avstängd = inget filter)               | Kommaseparerade verktygsnamn att släppa från `tools/list` (verktyg-kardinalitetsreduktion — se nedan)                                                                                                                                                       |
+| `MCP_TOOL_ALLOW`                        | (avstängd = inget filter)               | Kommaseparerade verktygsnamn att behålla uteslutande (tillåtelseläge — se nedan)                                                                                                                                                                            |
+| `DATA_DIR`                              | `~/.omniroute`                          | Heartbeat-fil skrivs till `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                          |
 
 ---
 
@@ -489,7 +434,7 @@ MCP-register för verktyg, prompter och resurser kan komprimera beskrivningar vi
 
 Beskrivningskomprimering minskar metadata för varje verktyg; **minskning av verktygskardinalitet** går ett steg längre genom att minska _hur många_ verktyg som över huvud taget annonseras. Genom att annonsera färre verktyg i manifestet `tools/list` minskar tokenkostnaden per begäran som klientens modell betalar för verktygskatalogen (komprimering på ”lager 5”). Implementationen är ett rent, tillståndslöst filter i `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrerat i registreringsloopen i `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Aktiveras uttryckligen och är inaktiverat som standard.** Filtret körs endast när minst en av två miljövariabler har angetts. Om ingen av dem har angetts annonseras alla 110 verktyg oförändrade.
+**Aktiveras uttryckligen och är inaktiverat som standard.** Filtret körs endast när minst en av två miljövariabler har angetts. Om ingen av dem har angetts annonseras alla 129 verktyg oförändrade.
 
 | Variabel         | Läge                                                                                      |
 | :--------------- | :---------------------------------------------------------------------------------------- |

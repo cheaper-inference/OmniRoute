@@ -4,11 +4,11 @@
 
 ---
 
-> **Kurzfassung**: Installieren → Einen kostenlosen Anbieter verbinden → Ihre IDE auf OmniRoute verweisen. Fertig.
+> **Kurz gesagt**: Installieren → Einen berechtigten Anbieter verbinden → Ihre IDE auf OmniRoute verweisen. Fertig.
 
 ---
 
-## Schritt 1: OmniRoute installieren
+## Schritt 1: Installieren Sie OmniRoute
 
 Wählen Sie Ihre bevorzugte Methode:
 
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Option B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` ist die höchste **veröffentlichte** stabile SemVer-Version. Das Tag folgt **nicht** dem Git-Branch `main`. Verwenden Sie für GitOps eine feste Version wie `diegosouzapw/omniroute:X.Y.Z`. Siehe [Image-Tags/Release-Kanäle](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` ist der höchste** veröffentlicht** stabiles SemVer. Das tut es** nicht** Verfolgen Sie Git `main`. Pin `cheaperinference/omniroute:X.Y.Z` für GitOps. Siehe [Bild-Tags/Veröffentlichungskanäle](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Option C: Aus dem Quellcode
+### Option C: Von der Quelle
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute startet unter `http://localhost:20128`. Das Dashboard wird automatisch
 
 ---
 
-## Schritt 3: Einen kostenlosen Anbieter verbinden
+## Schritt 3: Einen geeigneten Anbieter verbinden
 
-Sie können OmniRoute **völlig kostenlos** verwenden, indem Sie einen kostenlosen Anbieter verbinden.
+Wählen Sie einen Anbieter, dessen Bedingungen und Kontingent Ihren Anforderungen entsprechen. Verbinden Sie unter **Dashboard → Providers** Ihr eigenes Konto oder Ihren API-Schlüssel und testen Sie anschließend die Verbindung. Kostenloser Zugriff und eine Verfügbarkeit ohne Schlüssel sind nicht garantiert.
 
-### Option A: Kiro (kostenloses Claude — keine Kreditkarte)
-
-1. Öffnen Sie das Dashboard unter `http://localhost:20128`
-2. Gehen Sie zu **Anbieter** → **Anbieter hinzufügen**
-3. Wählen Sie **Kiro AI**
-4. Klicken Sie auf **Verbinden** (kein API-Schlüssel erforderlich!)
-5. Fertig! Sie haben jetzt kostenlosen Zugriff auf Claude-Modelle.
-
-### Option B: OpenCode Free (keine Authentifizierung)
-
-1. Öffnen Sie das Dashboard unter `http://localhost:20128`
-2. Gehen Sie zu **Anbieter** → **Anbieter hinzufügen**
-3. Wählen Sie **OpenCode Free**
-4. Klicken Sie auf **Verbinden** (kein API-Schlüssel erforderlich!)
-5. Fertig! Sie haben jetzt kostenlosen Zugriff auf mehrere Modelle.
-
-### Option C: Pollinations (kein Schlüssel erforderlich)
-
-1. Öffnen Sie das Dashboard unter `http://localhost:20128`
-2. Gehen Sie zu **Anbieter** → **Anbieter hinzufügen**
-3. Wählen Sie **Pollinations**
-4. Klicken Sie auf **Verbinden** (kein API-Schlüssel erforderlich!)
-5. Fertig! Sie haben jetzt kostenlosen Zugriff auf GPT-5, Claude, Gemini und weitere Modelle.
+`auto` schließt Anbieter, die mit `tos: avoid` gekennzeichnet sind, darunter Kiro, standardmäßig aus. Das Verbinden eines Kontos ändert diese Richtlinie nicht. Die Einwilligung unter **Dashboard → Combos** gilt für alle automatischen Kombinationen. Lesen Sie den [Leitfaden zu kostenlosen Kontingenten](./FREE-TIERS-GUIDE.md), bevor Sie einen Anbieter auswählen.
 
 ---
 
@@ -89,22 +67,22 @@ Ihre verbundenen Modelle sollten nun aufgelistet werden.
 
 ---
 
-## Schritt 5: Ihre IDE oder CLI auf OmniRoute verweisen
+## Schritt 5: Richten Sie Ihr IDE oder CLI auf OmniRoute
 
-Legen Sie in Ihrer IDE oder Ihrem CLI-Tool Folgendes fest:
+Legen Sie in Ihrem IDE oder CLI -Tool Folgendes fest:
 
 ```
-Basis-URL:    http://localhost:20128/v1
-API-Schlüssel: [aus Dashboard → Endpunkte kopieren]
-Modell:        auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-Das war's! Ihre IDE verwendet nun OmniRoute mit automatischer Anbieterauswahl.
+Das ist es! Ihr IDE verwendet jetzt OmniRoute mit automatischer Anbieterauswahl.
 
-### IDE-Beispiel: VSCode/Continue.dev
+### IDE Beispiel: VSCode/Continue.dev
 
 1. Installieren Sie in VSCode die Erweiterung [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
-2. Aktualisieren Sie Ihre Datei `~/.continue/config.yaml`, indem Sie die folgenden Zeilen hinzufügen:
+2. Aktualisieren Sie Ihre `~/.continue/config.yaml`, um die folgenden Zeilen hinzuzufügen:
 
 ```
   - name: OmniRoute - Auto
@@ -114,13 +92,12 @@ Das war's! Ihre IDE verwendet nun OmniRoute mit automatischer Anbieterauswahl.
     apiKey: <YOUR_KEY>
 ```
 
-3. Wählen Sie im Chatbereich von Continue.dev `OmniRoute - Auto` aus, um Anfragen an OmniRoute zu senden.
-4. (Optional) Übung für die Leser: Lassen Sie Ihre IDE die Datei `config.yaml` mit allen anderen vorkonfigurierten Konfigurationen aktualisieren 😊
+3. Wählen Sie im Chat-Bereich von Continue.dev `OmniRoute - Auto` aus und Sie werden Anfragen an OmniRoute stellen.
+4. (Optional) Übung für den Leser: Lassen Sie Ihren IDE den `config.yaml` mit allen anderen vorgefertigten Konfigurationen 😊 aktualisieren
 
-### CLI-Beispiel: Codex CLI
+### CLI Beispiel: Codex CLI
 
-1. Legen Sie die Umgebungsvariable dauerhaft in Ihrem Betriebssystem fest.
-   Für macOS/Linux (zu Ihrer `~/.bashrc` oder `~/.zshrc` hinzufügen):
+1. Legen Sie in Ihrem Betriebssystem die Umgebungsvariable dauerhaft fest. Für macOS/Linux (zu Ihrem `~/.bashrc` oder `~/.zshrc` hinzufügen):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
@@ -132,30 +109,30 @@ Für Windows (Eingabeaufforderung):
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Starten wir nun Codex, allerdings für OmniRoute konfiguriert. Führen Sie Folgendes aus:
+2. Jetzt starten wir Codex, aber konfiguriert für OmniRoute. Laufen:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Sie können dies manuell über `codex` und Befehlszeilenparameter erledigen, um Endpunkt und API-Schlüssel anzugeben. Mit dem obigen Befehl übernimmt OmniRoute jedoch alles für Sie.
+Sie können dies manuell über `codex` und Befehlszeilenparameter tun, um Endpunkt und API-Schlüssel anzugeben, aber mit dem obigen Befehl erledigt OmniRoute alles für Sie.
 
-Der Start mit einem einzigen Befehl funktioniert über den generischen Launcher auch für andere CLIs: `omniroute run <target>` unterstützt `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` und `gemini` (siehe [CLI-Integrationen](../guides/CLI-INTEGRATIONS.md)).
+Derselbe Ein-Befehl-Start funktioniert für andere CLIs über den generischen Launcher — `omniroute run <target>` unterstützt `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` und `gemini` (siehe [CLI Integrationen](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Die CLI sollte nun Anfragen an OmniRoute senden.
+3. Das CLI sollte jetzt Anfragen an OmniRoute senden.
 
-### Prüfen, ob Ihr Tool Anfragen an OmniRoute weiterleitet
+### Bestätigen Sie, dass Ihr Tool an OmniRoute weiterleitet
 
-Sie können die Details der Anfrage einsehen, indem Sie in der linken Seitenleiste auf [Überwachung/Protokolle](http://localhost:20128/dashboard/logs) klicken. Durch Anklicken der Einträge werden weitere Details angezeigt. Nebenbei können Sie sehen, welche Informationen von Ihrem bevorzugten Tool übertragen werden. Dies ist sowohl zu Lern- als auch zu Debugging-Zwecken hilfreich.
+Sie können die Details der Anfrage anzeigen, indem Sie in der linken Seitenleiste auf [Monitoring/Logs](http://localhost:20128/dashboard/logs) klicken. Wenn Sie sich durchklicken, werden Ihnen weitere Details angezeigt. Als Randbemerkung können Sie sehen, welche Informationen von Ihrem Lieblingsgeschirr gesendet werden. Dies ist aus pädagogischer und Debugging-Perspektive hilfreich.
 
 ---
 
 ## Wie geht es weiter?
 
 - **[Auto-Combo-Leitfaden](./AUTO-COMBO-GUIDE.md)** — Lassen Sie OmniRoute die beste KI für Sie auswählen
-- **[Anbieterleitfaden](./PROVIDERS-GUIDE.md)** — Weitere Anbieter verbinden (kostenlos und kostenpflichtig)
-- **[Leitfaden zu kostenlosen Tarifen](./FREE-TIERS-GUIDE.md)** — Kostenlose KI ohne Kreditkarte nutzen
-- **[Fehlerbehebung](../guides/TROUBLESHOOTING.md)** — Häufige Probleme beheben
+- **[Anbieterleitfaden](./PROVIDERS-GUIDE.md)** — Verbinden Sie weitere Anbieter (kostenlos und kostenpflichtig)
+- **[Leitfaden zu kostenlosen Tarifen](./FREE-TIERS-GUIDE.md)** — Prüfen Sie die Bedingungen der Anbieter und die Limits der kostenlosen Tarife
+- **[Fehlerbehebung](../guides/TROUBLESHOOTING.md)** — Beheben Sie häufige Probleme
 
 ---
 
@@ -163,28 +140,28 @@ Sie können die Details der Anfrage einsehen, indem Sie in der linken Seitenleis
 
 ### „Benötige ich einen API-Schlüssel?“
 
-**Nein!** Sie können kostenlose Anbieter (Kiro, OpenCode Free, Pollinations) ohne API-Schlüssel verwenden. Verbinden Sie diese einfach im Dashboard.
+Der OmniRoute-API-Schlüssel authentifiziert Ihre Tools. Die Anmeldedaten für vorgelagerte Dienste hängen vom jeweiligen Anbieter ab: Einige erfordern einen API-Schlüssel oder eine Kontoanmeldung. Ein kostenloser Zugriff ist nicht garantiert.
 
 ### „Was ist `auto`?“
 
-`auto` weist OmniRoute an, automatisch den besten Anbieter für jede Anfrage auszuwählen. Dabei werden Geschwindigkeit, Kosten, Qualität und Verfügbarkeit berücksichtigt. Weitere Informationen finden Sie im [Auto-Combo-Leitfaden](./AUTO-COMBO-GUIDE.md).
+`auto` weist OmniRoute an, für jede Anfrage automatisch den besten Anbieter auszuwählen. Dabei werden Geschwindigkeit, Kosten, Qualität und Verfügbarkeit berücksichtigt. Weitere Informationen finden Sie im [Auto-Combo-Leitfaden](./AUTO-COMBO-GUIDE.md).
 
 ### „Wie viel kostet es?“
 
-OmniRoute selbst ist **kostenlos und quelloffen**. Sie zahlen lediglich für die von Ihnen verwendeten Anbieter. Viele Anbieter bieten kostenlose Tarife an — siehe den [Leitfaden zu kostenlosen Tarifen](./FREE-TIERS-GUIDE.md).
+OmniRoute selbst ist **kostenlos und quelloffen**. Sie zahlen nur für die Anbieter, die Sie nutzen. Viele Anbieter bieten kostenlose Tarife an – siehe den [Leitfaden zu kostenlosen Tarifen](./FREE-TIERS-GUIDE.md).
 
 ### „Kann ich es mit Claude Code / Cursor / Copilot verwenden?“
 
-**Ja!** OmniRoute funktioniert mit jedem Tool, das das OpenAI-Format unterstützt. Legen Sie die Basis-URL einfach auf `http://localhost:20128/v1` fest. Spezifische Einrichtungsanweisungen finden Sie im [Leitfaden zu CLI-Tools](../reference/CLI-TOOLS.md).
+**Ja!** OmniRoute funktioniert mit jedem Tool, das das OpenAI-Format unterstützt. Setzen Sie einfach die Basis-URL auf `http://localhost:20128/v1`. Konkrete Einrichtungsanweisungen finden Sie im [Leitfaden für CLI-Tools](../reference/CLI-TOOLS.md).
 
 ### „Was passiert, wenn ein Anbieter ausfällt?“
 
-OmniRoute überspringt fehlgeschlagene Anbieter automatisch und versucht es mit dem nächsten. Sie müssen nichts unternehmen. Weitere Informationen finden Sie im [Auto-Combo-Leitfaden](./AUTO-COMBO-GUIDE.md).
+OmniRoute überspringt fehlgeschlagene Anbieter automatisch und versucht es mit dem nächsten. Sie müssen nichts tun. Weitere Informationen finden Sie im [Auto-Combo-Leitfaden](./AUTO-COMBO-GUIDE.md).
 
 ---
 
-## Benötigen Sie Hilfe?
+## Brauchen Sie Hilfe?
 
-- **[Fehlerbehebung](../guides/TROUBLESHOOTING.md)** — Häufige Probleme und Lösungen
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Unterstützung durch die Community
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Fehler melden
+- **[Fehlerbehebung](../guides/TROUBLESHOOTING.md)** — Häufige Probleme und Korrekturen
+- **[Discord](https://discord.gg/U47eFqAXCn)** — Community-Unterstützung
+- **[GitHub Probleme](https://github.com/cheaper-inference/OmniRoute/issues)** — Fehler melden

@@ -38,34 +38,34 @@ Studio med tre flikar som förenar webbsökning, webbskrapning och jämförelse 
 
 ### Sökfliken
 
-Vidareutvecklar befintliga `SearchForm` + `ResultsPanel` + `RerankPanel` till en flik:
+Utvecklar den befintliga `SearchForm` + `ResultsPanel` + `RerankPanel` till en flik:
 
 - Fråga → resultat (titel, URL, utdrag, relevanspoäng).
-- Leverantörsmetadata i konfigurationspanelen (kostnad, kvot, status).
-- Omrankningsavsnitt: välj en omrankningsmodell, ordna om resultaten och visa `positionDelta`.
-- Tomt tillstånd med uppmaning när inga sökleverantörer har konfigurerats.
+- Leverantörsmetadata i konfigurationsfönstret (kostnad, kvot, status).
+- Rangordna om sektionen: välj en omrankningsmodell, ordna om resultat, visa `positionDelta`.
+- Tomt tillstånd med CTA när inga sökleverantörer är konfigurerade.
 - Sökhistorik via `SearchHistory.tsx`.
 - Anropar `POST /v1/search` (befintlig slutpunkt, inga ändringar).
 
-### Skrapningsfliken
+### Skrapa Tab
 
 Ny flik för att extrahera innehåll från en URL via `POST /v1/web/fetch` (skapad i plan 05):
 
-- Indata: URL + växlingsknapp för hela sidan + formatväljare (markdown/text/HTML).
-- Skicka → hämta → rendera `ScrapeResult.tsx`.
-- `ScrapeResult` renderar en förhandsgranskning av markdown samt en växlingsknapp för rådata.
-- Gräns: om svarstexten är större än **256 kB** visar gränssnittet `(avkortad, visa rådata)` och öppnar rådata i en Monaco-modal (D21).
-- Metadatapanel: leverantör (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), latens, kostnad, svarsstorlek, antal länkar.
-- Använder hooken `useScrapeFetch.ts`.
+- Inmatning: URL + helsida växla + -formatväljare (markdown / text / HTML).
+- Skicka → fetch → render `ScrapeResult.tsx`.
+- `ScrapeResult` renderar markdown förhandsvisning + raw växla.
+- Cap: if response body >** 256 KB** , UI visar `(truncated, view raw)` och öppnar rå i en Monaco-modal (D21).
+- Metadatapanel: leverantör (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latens, kostnad, svarsstorlek, antal länkar.
+- Använder `useScrapeFetch.ts` krok.
 
-### Jämförelsefliken
+### Jämför Tab
 
-Kör samma fråga/URL parallellt hos upp till **4 leverantörer** (D22):
+Kör samma query/URL över upp till** 4 leverantörer parallellt** (D22):
 
-- Kolumner sida vid sida för varje leverantör.
-- Mätvärden: latens, kostnad, antal resultat, svarsstorlek.
-- Beräkning av URL-överlappning för sökning (antalet delade URL:er jämfört med det ursprungliga resultatet).
-- Anropar `POST /v1/search` (sökning) eller `POST /v1/web/fetch` (skrapning) för varje leverantör.
+- Sida vid sida kolumner per leverantör.
+- Mätvärden: latens, kostnad, resultatantal, svarsstorlek.
+- URL -överlappsberäkning för sökning (antal delade URLs vs initialt resultat).
+- Ringer `POST /v1/search` (sökning) eller `POST /v1/web/fetch` (skrapa) per leverantör.
 
 ---
 
@@ -100,13 +100,27 @@ Kör samma fråga/URL parallellt hos upp till **4 leverantörer** (D22):
 
 ## Leverantörskatalog
 
-`ProviderCatalog.tsx` visar den fullständiga leverantörslistan från `GET /api/search/providers`
-(utökad i F4 för att inkludera hämtningsleverantörer):
+### DeepSeek Sök och hämta
 
-| `kind` | `"search"` (20 leverantörer) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+De**DeepSeek Sök** kort hör under** Sök leverantörer** på `/dashboard/providers`, med både sök- och hämta-funktioner. Den använder de fristående DeepSeek verktygen APIs, oberoende av DeepSeek chattmodellen. Lägg till en DeepSeek API nyckel till `deepseek-search`, eller låt sök- och hämtarutter återanvända en aktiv `deepseek` -chattanslutning. Restriktioner för API-nyckelanslutningar gäller fortfarande för denna reserv.
 
-Statusen **härleds vid tidpunkten för begäran** genom att kontrollera om autentiseringsuppgifter finns och om
-alla nycklar för närvarande befinner sig i en vänteperiod.
+`POST /v1/search` använder bara DeepSeek Search när begäran namnger den. En begäran utan `provider` fortsätter att välja bland de andra sökleverantörerna, även när en DeepSeek anslutning är aktiv.
+
+Använd `provider: "deepseek-search"` med `POST /v1/search` eller `POST /v1/web/fetch` (även tillgängligt via de befintliga MCP webbverktygen). Sök accepterar dessutom begäran alias `deepseek`. Sökning stöder webbresultat, 1–50 resultat och frågor med 1–128 Unicode-tecken inklusive filter. `domain_filter`, `language` och day/week/month/year `time_range` mappar till frågeoperatorer. Befintliga frågeoperatorer bevaras. `provider_options` stöder `need_content`, `ori_question` och IP-baserad `localization`; `content_options.full_page` aktiverar också `need_content`.
+
+Land, pagineringsförskjutning, timintervall och `content_options.max_characters` avvisas snarare än ignoreras tyst. Fetch accepterar HTTP(S) URLs utan inbäddade referenser, returnerar endast Markdown, begränsar returnerat innehåll till 100 000 tecken och stöder inte genomsökningsdjup eller väntan på väljare. Båda uppströmsändpunkterna är fasta och omdirigeringar är inaktiverade för att skydda API nyckeln.
+
+Varje framgångsrik icke-tom uppströmsbegäran kostar** 0,00075 USD** , oberoende av resultaträkning. Tomma sökresultat och misslyckanden kostar noll; cachade söksvar gör inte ett annat uppströmssamtal. Detta är fristående API prissättning: sökningar som modellen körs genom DeepSeek verktyg på serversidan faktureras inte per begäran (endast modelltokens är det). Se den [officiella sök- och hämta-guiden](https://api-docs.deepseek.com/guides/search/).
+
+### Katalogsvar
+
+`ProviderCatalog.tsx` exponerar hela leverantörslistan från `GET /api/search/providers` (utökad i F4 för att inkludera hämtningsleverantörer):
+
+| `kind` | `"search"` (24 leverantörer) eller `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallell-search, keenable-search) |
+
+Status är** härleds på begäran** genom att kontrollera om autentiseringsuppgifter finns och om alla nycklar för närvarande är i nedkylning.
+
+`codex-search` (Codex Web Search) har ingen egen nyckel: den återanvänder ett anslutet Codex (ChatGPT)-konto, så varje sökning spenderar ChatGPT prenumerationskvot och tar cirka 10–40 s. Den körs när en begäran namnger den; automatiskt val behöver `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` -funktionsflaggan (av som standard).
 
 ---
 
@@ -118,18 +132,18 @@ Platshållaren för API-nyckeln är alltid `$OMNIROUTE_API_KEY` (D11, delas med 
 
 ---
 
-## Ändringar i backend
+## Backend ändringar
 
-Endast en ändring i backend krävdes för den här funktionen:
+Endast en backend-ändring behövdes för den här funktionen:
 
-### Utökad `GET /api/search/providers`
+### Förlängd `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` utökades för att:
+`src/app/api/search/providers/route.ts` utökades till:
 
-- Inkludera samtliga 6 hämtningsleverantörer (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) i arrayen.
-- Lägga till `kind: "search" | "fetch"` för varje objekt.
-- Lägga till `status: "configured" | "missing" | "rate_limited"`, härledd från aktuella autentiseringsuppgifter.
-- Bibehålla bakåtkompatibilitet — befintliga fält (`id`, `name` osv.) är oförändrade.
+- Inkludera alla hämtningsleverantörer (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) i arrayen.
+- Lägg till `kind: "search" | "fetch"` till varje objekt.
+- Lägg till `status: "configured" | "missing" | "rate_limited"` härledd från levande legitimationsstatus.
+- Behåll bakåtkompatibiliteten — befintliga fält (`id`, `name`, etc.) oförändrad.
 
 ---
 

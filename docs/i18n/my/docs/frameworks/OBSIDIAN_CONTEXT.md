@@ -33,131 +33,138 @@ Client (`src/lib/obsidian/api.ts`) သည် Local REST API ကို အော�
   **"Obsidian သို့ ဆက်သွယ်၍မရပါ" အကြံပြုချက်**။
 - space/slash များပါဝင်သည့် note path များကို ဘေးကင်းစေရန် vault-relative **path encoding**။
 
-## စတင်ပြင်ဆင်ခြင်း
+## စနစ်ထည့်သွင်းခြင်း
 
 Obsidian token သို့မဟုတ် base URL အတွက် **environment variable မရှိပါ** — နှစ်ခုစလုံးကို
-`src/lib/db/obsidian.ts` မှတစ်ဆင့် SQLite `key_value` table (namespace `obsidian`) ထဲတွင်
-သိမ်းဆည်းထားသည်။ Token ကို **သိမ်းဆည်းထားစဉ် encryption ပြုလုပ်ထားသည်**
-(AES-256-GCM၊ plaintext backward-compat fallback ပါဝင်သည်)။ Endpoint dashboard ၏
+`src/lib/db/obsidian.ts` မှတစ်ဆင့် SQLite `key_value` table (namespace `obsidian`) တွင်
+သိမ်းဆည်းထားသည်။ Token ကို **သိမ်းဆည်းထားစဉ် ကုဒ်ဝှက်ထားသည်** (AES-256-GCM၊
+plaintext နောက်ပြန်လိုက်ဖက်ညီမှု fallback ပါဝင်သည်)။ Endpoint dashboard ၏
 **Context Sources** tab (`ObsidianSourceCard`) မှဖြစ်စေ၊ settings REST API မှတစ်ဆင့်ဖြစ်စေ
-ပြင်ဆင်သတ်မှတ်ပါ။
+စီစဉ်သတ်မှတ်ပါ။
 
 > [!IMPORTANT]
-> **Obsidian Local REST API** plugin ကို ထည့်သွင်းထားပြီး လည်ပတ်နေစေရမည်။ ၎င်း၏ REST
-> interface သည် **HTTP `127.0.0.1:27123`** (မူလ base URL) တွင် ချိတ်ဆက်မှုများကို
-> လက်ခံသည်။ Port `27124` သည် _သီးခြား_ MCP/HTTPS endpoint ဖြစ်ပြီး settings route
-> က ၎င်းကို အတိအလင်း ငြင်းပယ်သည်။ အခြား device တစ်ခုမှ ချိတ်ဆက်ပါက
-> `http://<tailscale-ip>:27123` ကို အသုံးပြုပါ။
+> **Obsidian Local REST API** plugin ကို ထည့်သွင်းပြီး လည်ပတ်နေစေရမည်။ ၎င်း၏ REST
+> interface သည် **HTTP `127.0.0.1:27123`** (မူလ base URL) တွင် နားထောင်သည်။ Port `27124`
+> သည် _သီးခြား_ MCP/HTTPS endpoint တစ်ခုဖြစ်ပြီး settings route က အတိအလင်း ငြင်းပယ်သည်။
+> အခြား device တစ်ခုမှ ချိတ်ဆက်ပါက `http://<tailscale-ip>:27123` ကို အသုံးပြုပါ။
 
-### Configuration key များ (SQLite `key_value`, namespace `obsidian`)
+### စီစဉ်သတ်မှတ်မှု key များ (SQLite `key_value`, namespace `obsidian`)
 
-| Key               | ရည်ရွယ်ချက်                                     | Encryption ပြုလုပ်ထားမှု |
-| ----------------- | ----------------------------------------------- | ------------------------ |
-| `api_key`         | Local REST API bearer token                     | ရှိ                      |
-| `base_url`        | REST base URL (မူလ `http://127.0.0.1:27123`)    | မရှိ                     |
-| `vault_path`      | vault directory သို့ absolute path (sync အတွက်) | မရှိ                     |
-| `webdav_username` | ထုတ်ပေးထားသော WebDAV username (vault sync)      | မရှိ                     |
-| `webdav_password` | ထုတ်ပေးထားသော WebDAV password (vault sync)      | ရှိ                      |
-| `webdav_enabled`  | WebDAV vault sync ကို ဖွင့်ထားခြင်း ရှိ/မရှိ    | မရှိ                     |
+| Key               | ရည်ရွယ်ချက်                                     | ကုဒ်ဝှက်ထားမှု |
+| ----------------- | ----------------------------------------------- | -------------- |
+| `api_key`         | Local REST API bearer token                     | ဟုတ်သည်        |
+| `base_url`        | REST base URL (မူလ `http://127.0.0.1:27123`)    | မဟုတ်ပါ        |
+| `vault_path`      | Vault directory သို့ absolute path (sync အတွက်) | မဟုတ်ပါ        |
+| `webdav_username` | ထုတ်ပေးထားသော WebDAV username (vault sync)      | မဟုတ်ပါ        |
+| `webdav_password` | ထုတ်ပေးထားသော WebDAV password (vault sync)      | ဟုတ်သည်        |
+| `webdav_enabled`  | WebDAV vault sync ကို ဖွင့်ထားခြင်း ရှိ၊ မရှိ   | မဟုတ်ပါ        |
 
-### REST မှတစ်ဆင့် ပြင်ဆင်သတ်မှတ်ခြင်း
+### REST မှတစ်ဆင့် စီစဉ်သတ်မှတ်ခြင်း
 
 ```bash
-# Local REST API token ကို သိမ်းဆည်းပြီး အတည်ပြုပါ (POST သည် status စစ်ဆေးခြင်းဖြင့် အတည်ပြုသည်)
+# Local REST API token ကို သိမ်းဆည်းပြီး စစ်ဆေးပါ (POST သည် status စစ်ဆေးမှုမှတစ်ဆင့် အတည်ပြုသည်)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# ချိတ်ဆက်မှု status ကို စစ်ဆေးပါ (connected, hasToken, baseUrl, vaultPath တို့ကို ပြန်ပေးသည်)
+# ချိတ်ဆက်မှုအခြေအနေကို စစ်ဆေးပါ (connected, hasToken, baseUrl, vaultPath ကို ပြန်ပေးသည်)
 curl http://localhost:20128/api/settings/obsidian
 
 # ချိတ်ဆက်မှုဖြုတ်ပါ (သိမ်းဆည်းထားသော token ကို ရှင်းလင်းသည်)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Method အားလုံးအတွက် dashboard authentication လိုအပ်သည်။ `POST` သည် port `27124`
-ပေါ်ရှိ မည်သည့် URL ကိုမဆို ငြင်းပယ်ပြီး သိမ်းဆည်းခြင်းမပြုမီ Local REST API status endpoint
-ကို ခေါ်ခြင်းဖြင့် token ကို အတည်ပြုသည်။
+Method အားလုံးသည် dashboard authentication လိုအပ်သည်။ `POST` သည် port `27124` ရှိ
+မည်သည့် URL ကိုမဆို ငြင်းပယ်ပြီး သိမ်းဆည်းခြင်းမပြုမီ Local REST API status endpoint ကို
+ခေါ်ဆိုခြင်းဖြင့် token ကို အတည်ပြုသည်။
 
 ### WebDAV vault sync
 
-`src/app/api/settings/obsidian/webdav/route.ts` သည် `src/lib/obsidianSync.ts` ဖြင့်
-မောင်းနှင်သော ရွေးချယ်နိုင်သည့် WebDAV-backed vault sync ကို စီမံသည်။ ၎င်းကို ဖွင့်ထားပါက
-OmniRoute ကို local vault directory တစ်ခုသို့ ညွှန်ပြပြီး ကျပန်း WebDAV username/password
-တစ်စုံကို ထုတ်ပေးသည်-
+`src/app/api/settings/obsidian/webdav/route.ts` သည် ရွေးချယ်အသုံးပြုနိုင်သော WebDAV အခြေပြု
+vault sync ကို စီမံသည် (`src/lib/obsidianSync.ts` က လုပ်ဆောင်ပေးသည်)။ ၎င်းကို ဖွင့်ခြင်းဖြင့်
+OmniRoute ကို local vault directory တစ်ခုသို့ ညွှန်ပေးပြီး ကျပန်း WebDAV username/password
+အတွဲတစ်ခုကို ထုတ်ပေးသည်-
 
 ```bash
-# vault directory တစ်ခုအတွက် WebDAV sync ကို ဖွင့်ပါ (username/password ထုတ်ပေးသည်)
+# Vault directory တစ်ခုအတွက် WebDAV sync ကို ဖွင့်ပါ (username/password ထုတ်ပေးသည်)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# WebDAV sync status ကို ရယူပါ (ဖွင့်ထားသည့်အချိန်တွင်သာ credentials များကို ပြန်ပေးသည်)
+# WebDAV sync အခြေအနေကို ရယူပါ (ဖွင့်ထားချိန်တွင်သာ credentials ကို ပြန်ပေးသည်)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# WebDAV sync ကို ပိတ်ပါ (credentials + စီမံထားသော .stignore ကို ရှင်းလင်းသည်)
+# WebDAV sync ကို ပိတ်ပါ (credentials နှင့် စီမံထားသော .stignore ကို ရှင်းလင်းသည်)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
+
+### လုံခြုံရေးနှင့် သယ်ယူပို့ဆောင်ရေး
+
+WebDAV authentication သည် per-IP ပျက်ကွက်မှုကို ခြေရာခံခြင်းနှင့် လော့ခ်ချခြင်းကို တွန်းအားပေးသည် (10 စက္ကန့် 60 ဝင်းဒိုးအတွင်း မအောင်မြင်သောကြိုးစားမှုသည် `429 Too Many Requests` နှင့် `Retry-After` ဖြင့် 5 မိနစ်ကြာ လော့ခ်ချခြင်းကို အစပျိုးစေသည်။ WebDAV အခြေခံစစ်မှန်ကြောင်းအထောက်အထားများကို ပို့လွှတ်သောကြောင့် TLS (သို့မဟုတ် Tailscale သို့မဟုတ် Cloudflare Tunnel ကဲ့သို့သော လုံခြုံသောဥမင်လိုဏ်ခေါင်းတစ်ခုပေါ်တွင် လမ်းကြောင်းပြောင်းခြင်း) ကို လှည့်ပတ်အပြင်ဘက် WebDAV အဆုံးမှတ်ကို ဝင်ရောက်သည့်အခါတွင် ပြင်းထန်စွာအကြံပြုထားသည်။
 
 ### API key တစ်ခုချင်းစီအလိုက် context source (ရွေးချယ်နိုင်သည်)
 
 Obsidian config ကို `api_key_context_sources` table
-(`src/lib/db/apiKeyContextSources.ts`) မှတစ်ဆင့် **API key တစ်ခုချင်းစီအလိုက်** scope
-သတ်မှတ်နိုင်သည်။ MCP call တစ်ခုတွင် authentication ပြုလုပ်ထားသော API key id ပါရှိသည့်အခါ
+(`src/lib/db/apiKeyContextSources.ts`) မှတစ်ဆင့် **API key တစ်ခုချင်းစီအလိုက်** သတ်မှတ်နိုင်သည်။
+MCP call တစ်ခုတွင် authentication အတည်ပြုပြီးသော API key id ပါရှိသည့်အခါ
 `getObsidianConfigForApiKey()` သည် ထို key ၏ ကိုယ်ပိုင် token/base-URL/vault-path
-(`source: "api_key"`) ကို ဦးစားပေးပြီး မရှိပါက global config (`source: "global"`) ကို
+(`source: "api_key"`) ကို ဦးစားပေးပြီး၊ မရှိပါက global config (`source: "global"`) ကို
 fallback အဖြစ် အသုံးပြုသည်။
 
-## MCP ကိရိယာများ (22)
+Sync မဟုတ်သော MCP tool များသည် ဤ configuration ကို မဖတ်မီ ခေါ်ဆိုသူ၏ identity ကို
+ဖြေရှင်းသတ်မှတ်ထားရန် လိုအပ်သည်။ Identity မရှိသော ခေါ်ဆိုသူသည်
+`Obsidian API token not configured` ကို လက်ခံရရှိပြီး vault request ကို ပေးပို့မည်မဟုတ်ပါ။
+HTTP ခေါ်ဆိုသူများ၏ identity ကို ၎င်းတို့၏ request credentials မှတစ်ဆင့် ဖြေရှင်းသည်။
+stdio ခေါ်ဆိုသူများအတွက် `OMNIROUTE_API_KEY` သို့မဟုတ် `ROUTER_API_KEY` မှတစ်ဆင့်
+ဖြေရှင်းနိုင်သည်။ Identity ကို မဖြေရှင်းနိုင်သော HTTP ခေါ်ဆိုသူသည် server ၏ environment
+identity ကို ဆက်ခံအသုံးပြု၍ မရပါ။ Placeholder ID များသက်သက်ဖြင့် access ကို ခွင့်ပြုမည်
+မဟုတ်ပါ။ `env-key` သို့ resolve လုပ်ပေးနိုင်သော အကျုံးဝင်သည့် environment credential ကိုမူ
+ဆက်လက် ပံ့ပိုးထားသည်။ API key တစ်ခုချင်းစီအလိုက် Obsidian configuration မရှိသော
+authenticated key များသည် global fallback ကို ဆက်လက်အသုံးပြုသည်။ `obsidian_sync_*`
+tool လေးခုသည် ၎င်းတို့၏ သီးခြား sync-token လုပ်ဆောင်ပုံကို ဆက်လက်အသုံးပြုသည်။
 
-`open-sse/mcp-server/tools/obsidianTools.ts` တွင် သတ်မှတ်ထားသည်။ token/base-URL ကို ခေါ်ဆိုမှုတစ်ခုချင်းစီအလိုက် ဖြေရှင်းသတ်မှတ်သည် (API key အလိုက် ဦးစွာ၊ ထို့နောက် global)။ OmniRoute **sync server** ကို အသုံးပြုသည့် ကိရိယာများ (`obsidian_sync_*` ကိရိယာလေးခု) သည် OmniRoute settings တွင် စီစဉ်သတ်မှတ်ထားသော sync auth token ကိုလည်း ထပ်မံလိုအပ်သည်။
+## MCP ကိရိယာ (၂၂) ခု၊
 
-### ဖတ်ရှုရေးကိရိယာများ (`read:obsidian`)
+`open-sse/mcp-server/tools/obsidianTools.ts` တွင်သတ်မှတ်ထားသည်။ token/base-URL ခေါ်ဆိုမှုတစ်ခုအတွက် ဖြေရှင်းပေးသည် (per-API-key ပထမ၊ ထို့နောက် ဂလိုဘယ်)။ OmniRoute ကို ထိသော ကိရိယာများ** စင့်ခ်ဆာဗာ** ( `obsidian_sync_*` ကိရိယာလေးခု) ထို့အပြင် OmniRoute ဆက်တင်များတွင် ပြင်ဆင်ထားသော ထပ်တူပြုမှုဆိုင်ရာ စစ်မှန်ကြောင်း တိုကင်ကို လိုအပ်သည်။
+
+### ဖတ်ရန်ကိရိယာများ (`read:obsidian`)
 
 | ကိရိယာ                       | ဖော်ပြချက်                                                                                                           |
 | ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Local REST API ကို ဆက်သွယ်အသုံးပြုနိုင်ခြင်းနှင့် အထောက်အထားစိစစ်ပြီးဖြစ်ခြင်း ရှိမရှိ စစ်ဆေးသည်။                    |
-| `obsidian_search_simple`     | note အကြောင်းအရာကို စာသားအပြည့်အစုံ ရှာဖွေပြီး file path များပါဝင်သည့် စာသားအပိုင်းအစများကို ပြန်ပေးသည်။             |
-| `obsidian_search_structured` | JSON Logic expression (and/or/regex/path filter များ) ကို အသုံးပြု၍ ရှာဖွေသည်။                                       |
-| `obsidian_read_note`         | vault-relative path ဖြင့် note တစ်ခုကို ဖတ်ရှုသည်၊ သတ်မှတ်ထားသော heading/block/frontmatter ကိုလည်း ရွေးချယ်နိုင်သည်။ |
-| `obsidian_list_vault`        | vault အတွင်းရှိ file များနှင့် directory များကို စာရင်းပြုစုသည် (entry tree)။                                        |
-| `obsidian_get_document_map`  | note ၏ heading ဖွဲ့စည်းပုံကို heading များ → line number များပါဝင်သည့် map အဖြစ် ရယူသည်။                             |
-| `obsidian_get_note_metadata` | အကြောင်းအရာအပြည့်အစုံမပါဘဲ frontmatter၊ tag များ၊ link များနှင့် character/word အရေအတွက်ကို ရယူသည်။                  |
-| `obsidian_get_active_file`   | Obsidian တွင် လက်ရှိအသုံးပြုနေသော file ၏ path နှင့် အကြောင်းအရာကို ရယူသည်။                                           |
-| `obsidian_get_periodic_note` | ရက်စွဲတစ်ခုအတွက် နေ့စဉ်/အပတ်စဉ်/လစဉ် periodic note ကို ရယူသည် (ချန်လှပ်ထားပါက ယနေ့ရက်စွဲ)။                           |
-| `obsidian_get_tags`          | vault tag အားလုံးကို ၎င်းတို့၏ အသုံးပြုမှုအကြိမ်ရေများနှင့်အတူ စာရင်းပြုစုသည်။                                       |
-| `obsidian_list_commands`     | ရရှိနိုင်သော Obsidian command ID များကို စာရင်းပြုစုသည် (`obsidian_execute_command` နှင့် အသုံးပြုရန်)။              |
-| `obsidian_sync_status`       | OmniRoute sync server ၏ အခြေအနေ—လည်ပတ်နေခြင်း၊ vault အမည်၊ port၊ uptime နှင့် နောက်ဆုံး sync ကို ရယူသည်။             |
-| `obsidian_sync_conflicts`    | မဖြေရှင်းရသေးသော sync conflict များကို စာရင်းပြုစုသည် (path၊ conflict path၊ တွေ့ရှိသည့်အချိန်)။                      |
+| `obsidian_check_status`      | Local REST API ဆက်သွယ်၍ စစ်မှန်ကြောင်း အတည်ပြုနိုင်ခြင်း ရှိ၊ မရှိ စစ်ဆေးပါ။                                         |
+| `obsidian_search_simple`     | မှတ်စုအကြောင်းအရာ၏ စာသားအပြည့်အစုံ ရှာဖွေမှု။ ဖိုင်လမ်းကြောင်းများဖြင့် အတိုအထွာများကို ပြန်ပေးသည်။                  |
+| `obsidian_search_structured` | JSON Logic expression (and/or/regex/path filters) ကို အသုံးပြု၍ ရှာဖွေပါ။                                            |
+| `obsidian_read_note`         | vault-relative path ဖြင့် မှတ်စုကိုဖတ်ပါ။ သီးခြား heading/block/frontmatter. ရွေးချယ်နိုင်သည်။                       |
+| `obsidian_list_vault`        | ဖိုင်များနှင့် လမ်းညွှန်များကို ခန်း (ထည့်သွင်းမှုသစ်ပင်) တွင် စာရင်းပြုစုပါ။                                        |
+| `obsidian_get_document_map`  | ခေါင်းစဉ် → လိုင်းနံပါတ်များမြေပုံအဖြစ် မှတ်စု၏ ခေါင်းစီးတည်ဆောက်ပုံကို ရယူပါ။                                       |
+| `obsidian_get_note_metadata` | အကြောင်းအရာအပြည့်အစုံမပါဘဲ ရှေ့မျက်နှာစာ၊ တဂ်များ၊ လင့်ခ်များ၊ char/word အရေအတွက်ကို ရယူပါ။                          |
+| `obsidian_get_active_file`   | Obsidian တွင် လက်ရှိအသုံးပြုနေသော ဖိုင်၏လမ်းကြောင်း + အကြောင်းအရာကို ရယူပါ။                                          |
+| `obsidian_get_periodic_note` | ရက်စွဲတစ်ခုအတွက် daily/weekly/monthly အချိန်အပိုင်းအခြားမှတ်စု (ယနေ့ချန်လှပ်ထားလျှင်) ရယူပါ။                         |
+| `obsidian_get_tags`          | vault tag အားလုံးကို ၎င်းတို့၏ ကြိမ်နှုန်းများဖြင့် စာရင်းပြုစုပါ။                                                   |
+| `obsidian_list_commands`     | ရနိုင်သော Obsidian အမိန့်ကို IDs ( `obsidian_execute_command` ဖြင့်သုံးပါ)။                                          |
+| `obsidian_sync_status`       | OmniRoute စင့်ခ်ဆာဗာအခြေအနေ- လည်ပတ်နေသည်၊ ခန်းအမည်၊ ဆိပ်ကမ်း၊ အလုပ်ချိန်၊ နောက်ဆုံးစင့်ခ်လုပ်ခြင်း။                  |
+| `obsidian_sync_conflicts`    | မဖြေရှင်းရသေးသော ထပ်တူထပ်မျှသော ပဋိပက္ခများကို စာရင်းပြုစုပါ (လမ်းကြောင်း၊ ပဋိပက္ခလမ်းကြောင်း၊ စစ်ဆေးတွေ့ရှိထားသည်)။ |
 
-### ရေးသားရေးကိရိယာများ (`write:obsidian`)
+### စာရေးကိရိယာများ (`write:obsidian`)
 
-| ကိရိယာ                           | ဖော်ပြချက်                                                                                                           |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | ပေးထားသော Markdown အကြောင်းအရာဖြင့် note တစ်ခုကို ဖန်တီးသည် သို့မဟုတ် ထပ်ရေးသည်။                                     |
-| `obsidian_append_note`           | note တစ်ခုသို့ အကြောင်းအရာကို ဖြည့်စွက်သည်၊ သတ်မှတ်ထားသော heading/block သို့လည်း ဖြည့်စွက်နိုင်သည်။                  |
-| `obsidian_patch_note`            | heading၊ block သို့မဟုတ် frontmatter field တစ်ခုတွင် အကြောင်းအရာကို တိကျစွာ ဖြည့်စွက်/ရှေ့တွင်ဖြည့်စွက်/အစားထိုးသည်။ |
-| `obsidian_delete_note`           | vault မှ note တစ်ခုကို အပြီးအပိုင် ဖျက်သည်။                                                                          |
-| `obsidian_move_note`             | vault အတွင်း note တစ်ခုကို ရွှေ့သည် သို့မဟုတ် အမည်ပြောင်းသည်။                                                        |
-| `obsidian_execute_command`       | Obsidian command တစ်ခုကို ၎င်း၏ command ID ဖြင့် လုပ်ဆောင်သည်။                                                       |
-| `obsidian_open_file`             | Obsidian တွင် file တစ်ခုကို ဖွင့်သည် (မရှိပါက ဖန်တီးသည်)။                                                            |
-| `obsidian_sync_trigger`          | desktop↔mobile vault နှစ်ဖက်အပြန်အလှန် sync ကို ချက်ချင်း စတင်လုပ်ဆောင်သည်။                                          |
-| `obsidian_sync_resolve_conflict` | sync conflict တစ်ခုကို ဖြေရှင်းသည်—`local` (mobile)၊ `remote` (desktop) သို့မဟုတ် `keep-both` ကို ထိန်းသိမ်းထားသည်။  |
+| ကိရိယာ                           | ဖော်ပြချက်                                                                                                   |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `obsidian_write_note`            | ပေးထားသော Markdown အကြောင်းအရာဖြင့် မှတ်စုတစ်ခုကို ဖန်တီးပါ သို့မဟုတ် ထပ်ရေးပါ။                              |
+| `obsidian_append_note`           | အကြောင်းအရာကို မှတ်စုတစ်ခုတွင် ထပ်ထည့်ပါ။ သီးခြား heading/block. ကိုရွေးချယ်နိုင်သည်။                        |
+| `obsidian_patch_note`            | ခေါင်းစီး၊ ပိတ်ဆို့ခြင်း သို့မဟုတ် ရှေ့မျက်နှာစာအကွက်တွင် append/prepend/replace ။                           |
+| `obsidian_delete_note`           | မှတ်စုကို အခန်းတွင်းမှ အပြီးတိုင်ဖျက်ပါ။                                                                     |
+| `obsidian_move_note`             | အခန်းအတွင်း မှတ်စုကို ရွှေ့ပါ သို့မဟုတ် အမည်ပြောင်းပါ။                                                       |
+| `obsidian_execute_command`       | ၎င်း၏ command ID ဖြင့် Obsidian အမိန့်ကို လုပ်ဆောင်ပါ။                                                       |
+| `obsidian_open_file`             | Obsidian တွင် ဖိုင်တစ်ခုကိုဖွင့်ပါ (၎င်းမရှိပါက ၎င်းကိုဖန်တီးပါ)။                                            |
+| `obsidian_sync_trigger`          | ချက်ခြင်း နှစ်လမ်းညွန် ဒက်စတော့↔ မိုဘိုင်းလ်တဲ စင့်ခ်လုပ်ခြင်းကို အစပျိုးပါ။                                 |
+| `obsidian_sync_resolve_conflict` | ထပ်တူကျသော ပဋိပက္ခကို ဖြေရှင်းပါ- `local` (မိုဘိုင်း)၊ `remote` (ဒက်စ်တော့) သို့မဟုတ် `keep-both` ကို ထားပါ။ |
 
 > [!NOTE]
-> `obsidian_patch_note` ၏ target များသည် `heading | block | frontmatter`
-> ဟူသော `targetType` နှင့် `append | prepend | replace` ဟူသော `operation` ကို
-> လက်ခံပြီး `createTargetIfMissing` ကို ရွေးချယ်ထည့်သွင်းနိုင်သည်။ `obsidian_sync_*`
-> ကိရိယာလေးခုသည် local sync server (`http://127.0.0.1:27781` ကို မူလသတ်မှတ်ချက်အဖြစ်)
-> နှင့် ဆက်သွယ်ကာ sync token ကို လိုအပ်သည်။
+> `obsidian_patch_note` ပစ်မှတ်များသည် `heading | block | frontmatter` ၏ `targetType` နှင့် `append | prepend | replace`၏ `operation` ၊ ရွေးချယ်နိုင်သော `createTargetIfMissing` ဖြင့် လက်ခံသည်။ `obsidian_sync_*` ကိရိယာလေးခုသည် ဒေသဆိုင်ရာ ချိန်ကိုက်ခြင်းဆာဗာ (မူရင်းအားဖြင့်`http://127.0.0.1:27781` ) နှင့် စကားပြောပြီး ချိန်ကိုက်ခြင်းတိုကင်ကို လိုအပ်သည်။
 
-### Scope များ
+### နယ်ပယ်များ
 
-ဖတ်ရှုရေးကိရိယာများသည် `read:obsidian` ကို လိုအပ်ပြီး ရေးသားရေးကိရိယာများသည် `write:obsidian` ကို လိုအပ်သည်။ Enforcement
-သည် Notion နှင့် တူညီပြီး `open-sse/mcp-server/server.ts` ရှိ `withScopeEnforcement()` က
-ကိုင်တွယ်သည်။ ၎င်းကို `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ဖြစ်သည့်အခါ အသက်ဝင်စေပြီး
-ခွင့်ပြုထားသော scope များကို `OMNIROUTE_MCP_SCOPES` သို့မဟုတ် API key ၏ scope context မှ ရယူသည်။ အသေးစိတ်ကို
-[MCP-SERVER.md](./MCP-SERVER.md) တွင် ကြည့်ပါ။
+Read tools require `read:obsidian`; write tools require `write:obsidian`. Enforcement is identical to Notion — handled by `withScopeEnforcement()` in `open-sse/mcp-server/server.ts`, gated on `OMNIROUTE_MCP_ENFORCE_SCOPES=true` and forced on for HTTP/SSE callers whose API key lacks `manage`/`admin`, with allowed scopes sourced from `OMNIROUTE_MCP_SCOPES` or the API key's scope context. See [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Endpoint များ
 

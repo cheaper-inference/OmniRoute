@@ -1,3 +1,5 @@
+import { requireRosebudLocalPeer, requireRosebudSyncAccess } from "@/lib/rosebud/authorization";
+import { discoverRosebud } from "@/lib/rosebud/provider";
 import { NextResponse } from "next/server";
 import { defaultLogger as log } from "@omniroute/open-sse/utils/logger";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
@@ -12,17 +14,22 @@ import {
   importManagedModels,
   type ManagedModelImportMode,
 } from "@/lib/providerModels/managedModelImport";
+import { createModelSyncTimings } from "@/lib/providerModels/modelSyncTimings";
 import { saveCallLog } from "@/lib/usage/callLogs";
-import { isAuthenticated } from "@/shared/utils/apiAuth";
+import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
+import { getProcessStore } from "@/shared/utils/processSingleton";
 import {
   buildModelSyncInternalHeaders,
   fetchModelSyncInternal,
   getModelSyncInternalBaseUrl,
   isModelSyncInternalRequest,
+  isModelSyncLocalSpawnDenied,
 } from "@/shared/services/modelSyncScheduler";
 import { autoSyncCodexProfilesFromLiveCatalog } from "@/lib/cli-helper/codexProfileAutoSync";
 import { autoSyncClaudeProfilesFromLiveCatalog } from "@/lib/cli-helper/claudeProfileAutoSync";
 import { getSearchProvider } from "@omniroute/open-sse/config/searchRegistry.ts";
+import { selectPrefixOnlyModelIds } from "@omniroute/open-sse/services/model.ts";
 import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
 import {
   fetchVolcPlanModels,
@@ -38,6 +45,7 @@ import {
   pruneStaleComboModelRefs,
 } from "@/lib/combos/staleModelPrune";
 import { logAuditEvent } from "@/lib/compliance/index";
+import { recordSyncedModelsForInbox } from "@/lib/newModelsInbox";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -117,6 +125,19 @@ async function readJsonResponse(response: Response): Promise<{
       parseError: "Invalid JSON response from /models",
     };
   }
+}
+
+/** The ids `after` holds and `before` lacks, in the order `after` lists them. */
+function modelIdsMissingFrom(before: unknown[], after: unknown[]): string[] {
+  const known = new Set(
+    before.map((model) => toNonEmptyString(asRecord(model).id)).filter(Boolean) as string[]
+  );
+  const ids: string[] = [];
+  for (const model of after) {
+    const id = toNonEmptyString(asRecord(model).id);
+    if (id && !known.has(id) && !ids.includes(id)) ids.push(id);
+  }
+  return ids;
 }
 
 function summarizeModelChanges(previousModels: unknown, nextModels: unknown) {
@@ -366,15 +387,25 @@ export async function selfFetchWithRetry(
 // fetchProviderModelsForSync — private orchestrator (uses selfFetchWithRetry)
 // ---------------------------------------------------------------------------
 
-async function fetchProviderModelsForSync(request: Request, connectionId: string) {
+async function fetchProviderModelsForSync(
+  request: Request,
+  connectionId: string,
+  mode: ManagedModelImportMode
+) {
   const safeOrigin = getModelSyncInternalBaseUrl();
   const modelsPath =
     `/api/providers/${encodeURIComponent(connectionId)}/models` +
     "?refresh=true&excludeCustom=true";
+  const peerLocality = request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) || "remote";
+  const denyLocalSpawn = peerLocality !== "loopback" || isModelSyncLocalSpawnDenied(request);
+  // A scheduled sync reads the chat surface only. An explicit import ("merge")
+  // reads every surface: importManagedModels still keeps the synced list to chat
+  // models, and stores the models that serve only non-chat endpoints as imported
+  // rows, which is how a media-only provider's catalog reaches the dashboard.
   const headers = {
     cookie: request.headers.get("cookie") || "",
-    "x-omniroute-model-surface": "chat",
-    ...buildModelSyncInternalHeaders(),
+    ...(mode === "merge" ? {} : { "x-omniroute-model-surface": "chat" }),
+    ...buildModelSyncInternalHeaders({ denyLocalSpawn }),
   };
 
   const targetUrl = `${safeOrigin}${modelsPath}`;
@@ -390,11 +421,26 @@ async function fetchProviderModelsForSync(request: Request, connectionId: string
       getProviderModels(
         new Request(new URL(modelsPath, "http://localhost").href, {
           method: "GET",
-          headers,
+          // This direct call bypasses the pipeline that normally stamps trusted locality.
+          headers: { ...headers, [AUTHZ_HEADER_PEER_LOCALITY]: peerLocality },
         }),
         { params: { id: connectionId } }
       ),
   });
+}
+
+// Discovery itself can write a connection catalog, and managed imports also write
+// provider-wide custom models and aliases. Order both phases against scheduled syncs.
+async function acquireProviderSync(provider: string): Promise<() => void> {
+  const queue = getProcessStore("providerModelSync.queue", () => new Map<string, Promise<void>>());
+  const previous = queue.get(provider);
+  const { promise, resolve } = Promise.withResolvers<void>();
+  queue.set(provider, promise);
+  await previous;
+  return () => {
+    if (queue.get(provider) === promise) queue.delete(provider);
+    resolve();
+  };
 }
 
 /**
@@ -412,6 +458,9 @@ async function fetchProviderModelsForSync(request: Request, connectionId: string
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const start = Date.now();
+  const timings = createModelSyncTimings();
+  const saveTimedCallLog = (entry: Parameters<typeof saveCallLog>[0]) =>
+    timings.measure("call-log", () => saveCallLog(entry));
   const { id } = await params;
   const requestUrl = new URL(request.url);
   const mode = (
@@ -421,13 +470,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   const quiet = requestUrl.searchParams.get("quiet") === "1";
   let logProvider = "unknown";
   let channelLabel: string | null = null;
+  let releaseSync: (() => void) | undefined;
 
   try {
-    if (!(await isAuthenticated(request)) && !isModelSyncInternalRequest(request)) {
-      return NextResponse.json(
-        { error: { message: "Authentication required", type: "invalid_api_key" } },
-        { status: 401 }
-      );
+    if (!isModelSyncInternalRequest(request)) {
+      const authError = await requireManagementAuth(request);
+      if (authError) return authError;
     }
 
     const connection = await getCachedProviderConnectionById(id);
@@ -435,8 +483,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
+    if (connection.provider === "rosebud") {
+      const denied = await requireRosebudSyncAccess(request, id);
+      if (denied) return denied;
+      const remote = requireRosebudLocalPeer(request);
+      if (remote) return remote;
+      const catalog = await discoverRosebud(id);
+      const images = catalog.models.filter((model) => model.type === "image");
+      return NextResponse.json({
+        ok: true,
+        provider: "rosebud",
+        syncedModels: images.length,
+        availableModelsCount: catalog.models.length,
+        importedModels: images,
+      });
+    }
     logProvider = toNonEmptyString(connection.provider) || "unknown";
     channelLabel = getModelSyncChannelLabel(connection);
+    releaseSync = await acquireProviderSync(logProvider);
 
     // Volcano Ark plan providers: discover models live from the console API
     // (cookie+csrf captured at bind time). The chat API has no /models
@@ -455,7 +519,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         discovered = await fetchVolcPlanModels(volcPlanKind, cookie, csrf);
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : String(err);
-        await saveCallLog({
+        await saveTimedCallLog({
           method: "POST",
           path: `/api/providers/${id}/sync-models`,
           status: 401,
@@ -475,12 +539,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       }
       const previous = await getSyncedAvailableModelsForConnection(logProvider, id);
       const synced = await replaceSyncedAvailableModelsForConnection(logProvider, id, discovered);
+      recordSyncedModelsForInbox(logProvider, synced);
       const prevIds = new Set(previous.map((m) => String(m.id)));
       const added = synced.filter((m) => !prevIds.has(String(m.id))).length;
       const removed = previous.filter(
         (m) => !synced.some((n) => String(n.id) === String(m.id))
       ).length;
-      await saveCallLog({
+      await saveTimedCallLog({
         method: "GET",
         path: `/api/providers/${id}/models`,
         status: 200,
@@ -511,6 +576,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         syncedModels: synced.length,
         availableModelsCount: synced.length,
         modelChanges: { added, removed, total: added + removed },
+        addedModelIds: modelIdsMissingFrom(previous, synced),
+        removedModelIds: modelIdsMissingFrom(synced, previous),
         models: synced,
       });
     }
@@ -540,18 +607,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       id
     );
 
-    const modelsRes = await fetchProviderModelsForSync(request, id);
+    const modelsRes = await timings.measure("discovery", () =>
+      fetchProviderModelsForSync(request, id, mode)
+    );
 
     const duration = Date.now() - start;
-    const { data: modelsData, parseError } = await readJsonResponse(modelsRes);
+    const { data: modelsData, parseError } = await timings.measure("discovery-body", () =>
+      readJsonResponse(modelsRes)
+    );
     const payloadError = getErrorMessageFromPayload(modelsData);
 
-    if (!modelsRes.ok || parseError) {
+    if (modelsRes.ok === false || parseError) {
       const responseStatus = modelsRes.ok ? 502 : modelsRes.status;
       const logError = payloadError || parseError || `HTTP ${modelsRes.status}`;
       const responseError = payloadError || parseError || "Failed to fetch models";
       // Log the failed attempt
-      await saveCallLog({
+      await saveTimedCallLog({
         method: "GET",
         path: `/api/providers/${id}/models`,
         status: modelsRes.status,
@@ -583,10 +654,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const modelSource = toNonEmptyString(modelsData.source)?.toLowerCase() || "unknown";
     const modelWarning = toNonEmptyString(modelsData.warning);
-    if (isDegradedDiscovery(modelsData)) {
+    // The reason of the failed discovery travels with the refusal: the operator
+    // sees WHY the catalog could not be synced, not only that it was not.
+    const modelCause = toNonEmptyString(modelsData.error);
+    const discoveryFailure = asRecord(modelsData.discoveryFailure);
+    const hasDiscoveryFailure = Object.keys(discoveryFailure).length > 0;
+    if (isDegradedDiscovery(modelsData, logProvider)) {
       const responseError =
-        modelWarning || "Remote model discovery failed; catalog fallback not synced";
-      await saveCallLog({
+        modelCause || modelWarning || "Remote model discovery failed; catalog fallback not synced";
+      await saveTimedCallLog({
         method: "GET",
         path: `/api/providers/${id}/models`,
         status: 502,
@@ -600,6 +676,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         responseBody: {
           source: modelSource,
           warning: modelWarning,
+          ...(hasDiscoveryFailure ? { discoveryFailure } : {}),
           provider: logProvider,
           channel: channelLabel,
         },
@@ -610,12 +687,24 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           error: responseError,
           source: modelSource,
           ...(modelWarning ? { warning: modelWarning } : {}),
+          ...(hasDiscoveryFailure ? { discoveryFailure } : {}),
         },
         { status: 502 }
       );
     }
 
-    const allFetchedModels = modelsData.models || [];
+    const allFetchedModels = Array.isArray(modelsData.models)
+      ? modelsData.models
+          .map((model) => {
+            const record = asRecord(model);
+            const id =
+              toNonEmptyString(record.id) ||
+              toNonEmptyString(record.name) ||
+              toNonEmptyString(record.model);
+            return { ...record, id };
+          })
+          .filter((model): model is JsonRecord & { id: string } => typeof model.id === "string")
+      : [];
     const importFreeOnly = Boolean(
       (connection.providerSpecificData as Record<string, unknown> | undefined)?.importFreeModelsOnly
     );
@@ -633,14 +722,28 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       syncedAvailableModels,
       syncedAliases,
       importedChanges,
-    } = await importManagedModels({
-      providerId: logProvider,
-      connectionId: id,
-      fetchedModels,
-      mode,
-      previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
-    });
+    } = await timings.measure("managed-import", () =>
+      importManagedModels({
+        providerId: logProvider,
+        connectionId: id,
+        fetchedModels,
+        mode,
+        previousSyncedAvailableModels: previousSyncedAvailableModelsForConnection,
+        baseUrl: asRecord(connection.providerSpecificData).baseUrl,
+      })
+    );
 
+    recordSyncedModelsForInbox(logProvider, allFetchedModels);
+    if (freeFilterEmpty) {
+      // A free-only connection whose listing holds no free model has nothing
+      // callable. The report already cuts the stale snapshot
+      // (resolveEffectiveAvailableModels); the stored catalog must say the same,
+      // or routing and auto-combo pools keep serving the paid rows the
+      // discovery refresh stored as cached, non-free entries.
+      await timings.measure("free-filter-cut", () =>
+        replaceSyncedAvailableModelsForConnection(logProvider, id, [])
+      );
+    }
     const effectiveAvailableModels = resolveEffectiveAvailableModels(
       freeFilterEmpty,
       discoveredModels,
@@ -725,14 +828,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     let staleComboRefs: StaleComboModelRef[] = [];
     let prunedComboRefs: StaleComboModelRef[] = [];
     try {
-      staleComboRefs = await findStaleComboModelRefs(logProvider);
+      staleComboRefs = await timings.measure("stale-combo", () =>
+        findStaleComboModelRefs(logProvider)
+      );
       if (
         staleComboRefs.length > 0 &&
         !importFreeOnly &&
         !freeFilterEmpty &&
         isStaleComboAutoPruneEnabled()
       ) {
-        prunedComboRefs = await pruneStaleComboModelRefs(staleComboRefs);
+        prunedComboRefs = await timings.measure("stale-combo-prune", () =>
+          pruneStaleComboModelRefs(staleComboRefs)
+        );
         for (const ref of prunedComboRefs) {
           logAuditEvent({
             action: "combo.stale_model_ref.pruned",
@@ -769,7 +876,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     }
 
     if (shouldLog) {
-      await saveCallLog({
+      await saveTimedCallLog({
         method: "GET",
         path: `/api/providers/${id}/models`,
         status: 200,
@@ -794,10 +901,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       });
     }
 
+    // What the import changed, by model id, across both stores it writes: the
+    // synced list and the imported custom rows.
+    const catalogBefore = [...previousSyncedAvailableModels, ...previousModels];
+    const catalogAfter = [...effectiveAvailableModels, ...persistedModels];
+    const addedModelIds = modelIdsMissingFrom(catalogBefore, catalogAfter);
+
     return NextResponse.json({
       ok: true,
       provider: logProvider,
       mode,
+      source: modelSource,
+      ...(modelsData.intentional === true ? { intentional: true } : {}),
+      ...(modelWarning ? { warning: modelWarning } : {}),
+      addedModelIds,
+      prefixOnlyModelIds: selectPrefixOnlyModelIds(logProvider, addedModelIds),
+      removedModelIds: modelIdsMissingFrom(catalogAfter, catalogBefore),
       importFreeOnly,
       freeFilterEmpty,
       syncedModels: syncedModelsCount,
@@ -815,30 +934,37 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       prunedComboRefs,
     });
   } catch (error: any) {
-    // Log error
-    await saveCallLog({
-      method: "POST",
-      path: `/api/providers/${id}/sync-models`,
-      status: 500,
-      model: "model-sync",
-      provider: logProvider,
-      sourceFormat: "-",
-      connectionId: id,
-      duration: Date.now() - start,
-      error: error.message || "Sync failed",
-      requestType: "model-sync",
-      ...(channelLabel
-        ? {
-            responseBody: {
-              channel: channelLabel,
-            },
-          }
-        : {}),
-    }).catch(() => {});
+    // Keep the audit sink explicit for the call-scoped error-helper gate.
+    await timings
+      .measure("call-log", () =>
+        saveCallLog({
+          method: "POST",
+          path: `/api/providers/${id}/sync-models`,
+          status: 500,
+          model: "model-sync",
+          provider: logProvider,
+          sourceFormat: "-",
+          connectionId: id,
+          duration: Date.now() - start,
+          error: error.message || "Sync failed",
+          requestType: "model-sync",
+          ...(channelLabel
+            ? {
+                responseBody: {
+                  channel: channelLabel,
+                },
+              }
+            : {}),
+        })
+      )
+      .catch(() => {});
 
     return NextResponse.json(
       { error: sanitizeErrorMessage(error) || "Failed to sync models" },
       { status: 500 }
     );
+  } finally {
+    releaseSync?.();
+    timings.finish();
   }
 }

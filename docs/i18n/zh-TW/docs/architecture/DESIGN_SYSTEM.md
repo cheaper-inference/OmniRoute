@@ -4,228 +4,85 @@
 
 ---
 
-> **狀態：** 參考 — 此處描述的標準化工作已**完成實作**（階段 1–6：網格桌布、基礎元件、狀態色彩集中化、等寬字型權杖、DataTable 權杖遷移、focus-ring → accent、Checkbox/Textarea 基礎元件、`cn()` → tailwind-merge、每個獨立畫面皆套用網格、流動式 4K 內容外殼、不透明的資料表表面）。本文件是儀表板設計權杖、元件與慣例的標準說明；下方的階段劃分保留作為各項決策的依據。
-> **範圍：** OmniRoute 儀表板（`src/`）與行銷網站（`_mono_repo/omnirouteSite/`）共用**同一套視覺識別**——相同的方格紙網格背景（32px）、相同的色彩權杖，以及標準化元件。
->
-> 給維護人員的實務注意事項：
->
-> - 其餘若干硬編碼十六進位值是**刻意保留的**（永遠使用深色的主控台終端機、ReactFlow SVG 描邊），**不得**將它們一併轉換為權杖。
-> - 執行中實例若顯示「較大」的網格，代表使用了過期的建置，而非程式碼有誤——網格大小為 32px，與網站完全相同。
-> - 深色主題的 `--table-*` 值與遷移前硬編碼的 rgba 逐位元組完全相同；淺色主題則已修正（先前因無效的 `var()` 後備值而錯誤地始終呈現深色）。
+> **地位：**儀表板是建立在**Keak CI UI套件**(`@keak/cheaper-inference-ui-kit`)，作為工作區`packages/ui-kit` (`@omniroute/ui-kit`；上游快照固定在`packages/ui-kit/UPSTREAM.md`中並由`npm run check:ui-kit-snapshot`保護) 提供。光是典型的主題；預設首選項是`system`。預設調色板是套件的**版本**外觀（暖色紙質和銅色`#e5ac82`、 `packages/ui-kit/src/ci-editions.css`）；設定→外觀→調色板提供**經典的**，該套件的帶有石灰口音的基本標記。 UI和顯示文字使用自託管的 Inter，包括其西里爾語、希臘語和越南語子集。阿拉伯文字的後備版本是`src/app/globals.css`中`html[dir="rtl"]`下的 Vazirmatn。程式碼使用`--ci-font-code`等寬堆疊。每個圖示都是 Lucide 字形。
 
----
+## 1. 事物存在的地方
 
-## 1. 目的
+- **成套工具。** `packages/ui-kit/src`是從`packages/ui-kit/UPSTREAM.md`中固定的提交提供的，它記錄了同步期間應用的許可證授權和排版更改。該套件作為源使用，無需構建： `next.config.mjs`對其進行轉譯， `tsconfig.json`映射`@omniroute/ui-kit` → `packages/ui-kit/src`和`@omniroute/ui-kit/*` → `packages/ui-kit/src/*` （`vitest.config.ts`和`vitest.mcp.config.ts`具有相同的別名）。透過其子路徑（`@omniroute/ui-kit/table`、 `@omniroute/ui-kit/page-header`...）導入套件元件，而不是透過`@omniroute/ui-kit`桶：桶將每個元件（包括日期選擇器）拉入每個導入器。套件樣式表透過`src/app/globals.css` （`@import "../../packages/ui-kit/src/ci-styles.css"`，完整的表：核心`ci-ui.css`加上每個模式系列）進入。
+- **代幣。** `packages/ui-kit/src/ci-tokens.css`聲明`--ci-*`代幣； `src/app/globals.css`將它們橋接到舊的OmniRoute名稱（`--color-*`、 `--radius-*`、 `--font-sans`/`--font-mono`、 `--table-*`、 `--orch-status-*`、 `--color-fd-*`），因此現有的`var(--color-*)`讀取和Tailwind實用程式繼續工作。新程式碼使用Tailwind實用程式（`bg-surface`、 `text-text-muted`、 `border-border`、 `text-success`、 `bg-success-bg`、 `bg-chart-1`…）或套件類別—從不使用十六進位值（`tests/unit/design-kit-bridge.test.ts`強制橋接）。 `text-primary`透過`--text-color-primary`解析為`--color-primary-ink` ，因此主要文字保持可讀，而`bg-primary`/`border-primary`保留重音表面：在版本下，它是套件的`--ci-color-accent-active` （淺色深銅`#99562f` ，深色銅重音）；在經典下， lime-800在淺色下，石灰口音在深色下。圖表系列使用`--color-chart-1` … `--color-chart-8`，每個都有一個文字安全的`--color-chart-N-ink`和一個不透明的`--color-chart-N-subtle`晶片色調，按套件系列順序（`ciChartSeriesOrder`）分配。
+- **主題。** `<html className="ci-theme ci-scrollbars">` (`src/app/layout.tsx`) 選擇將文件放入套件主題和套件捲軸中（`--ci-scrollbar-*`令牌； `globals.css`沒有自己的捲軸規則，元素不得設定`scrollbar-width`或`scrollbar-color`，這會在 Chromium 和 Safari 中刪除套件樣式； `tests/unit/design-kit-bridge.test.ts`保護兩者）。優選的是`light`、 `dark`或`system` （`THEME_CONFIG.defaultTheme = "system"`位於`src/shared/constants/appConfig.ts`中； `system`跟隨`prefers-color-scheme`）。 `src/store/themeStore.ts`中的`applyTheme()` （由`THEME_BOOT_SCRIPT`鏡像，內聯在`src/app/layout.tsx`中，在水合之前運行）設定`data-theme="dark"|"light"`並一起切換`<html>`上的`.dark`類別。此套件的暗令牌集以`data-theme="dark"` (`packages/ui-kit/src/ci-tokens.css`) 為金鑰； OmniRoute自己的暗覆蓋（ `globals.css`中的`.dark`區塊）和`.dark`類別上的舊Tailwind `dark:`實用程式鍵。沒有強調色預設：強調色始終來自套件，並且在商店加載時會刪除舊版本中保留的預設。
+- **調色板。**兩個，均來自套件 (`src/shared/constants/appearancePalette.ts`)：預設值`editions`和`classic`。 Editions 是`<html>`上套件的`data-ci-appearance="editions"`屬性， `ci-editions.css` （由`ci-ui.css`導入）與`data-theme`組合；經典就是該屬性的缺失。根佈局伺服器渲染屬性，因此沒有儲存任何內容（或沒有JS）的訪客在每個表面—儀表板、登入、 `/status`、錯誤頁面、 `/docs`和PWA上獲得版本。該選擇將保留在同一個`theme`存儲中的主題旁邊（`palette`、 `setPalette()`、 `src/store/themeStore.ts`中的`applyPalette()` ），並在`THEME_BOOT_SCRIPT`繪製之前應用（`src/shared/utils/themeBootScript.ts`，內聯在佈局的`<head>`中），僅當存儲的調色板為`"classic"`時才會刪除該屬性； `src/app/global-error.tsx`位於同一佈局它時才會刪除該屬性；不要將`data-ci-appearance`放在任何其他元素上：該套件將其與`html:root:has([data-ci-appearance="editions"])`匹配，因此一個後代將切換整個文件。 Editions `data-ci-editions-variant="landing"`變體適用於行銷頁面，而不是儀表板。瀏覽器 chrome：伺服器在`viewport.themeColor`中呈現預設版本（每個`prefers-color-scheme`一個標籤），並在`src/shared/constants/pwaThemeColors.ts`中呈現 Web 清單— `PWA_THEME_COLORS` ，這是版本`--ci-color-background` (`#f3f1e9` / `#11120f`) 的一個鏡像，由`tests/unit/pwa-theme-colors.test.ts`固定到`ci-editions.css` 。然後，即時`<meta name="theme-color">`遵循儲存的調色板和模式： `THEME_BOOT_SCRIPT`在繪製之前重寫標籤，主題商店的操作在每次變更時執行此操作（ `src/shared/utils/themeColorMeta.ts`中的`resolveThemeColor()` / `applyThemeColor()` ，其中`CLASSIC_PAGE_BACKGROUND`從套件的`ciTokens`讀取）。明確的light/dark主題將每個標籤設定為該模式； `system`為每個方案保留一種顏色。清單保留版本：每次安裝都會取得一次，沒有首選項。摩納哥從探針（`monacoKitTheme.ts`）讀取顏色；在版本下，探針讀取會翻轉一次同步傳遞的根`data-theme` ，因為該套件從根解析版本light/dark 。
+- **組件（適配器）。** `src/shared/components/index.tsx`保留OmniRoute元件API （相同的名稱、預設導出和 props），其背後的原語是套件上的適配器`InfoTooltip`表單（`Button`、 `Input`、 `Textarea`、 `Checkbox`、 `Select`、 `Toggle`、 `Badge`、 `Card`）、覆蓋和`Loading` `Modal` `ConfirmModal`結構（`Collapsible`、 `NotificationToast`、 `CollapsibleSection`、 `SegmentedControl`、 `Breadcrumbs` `Avatar`和表（`DataTable`、 `FilterBar`、 `ColumnToggle` `EmptyState` `FilterPills`、 `PresetSlider`） `Tooltip`適配器透過`warning`路徑導入 kit 元件，並將舊版 props 映射到它—上，例如`Button variant="primary"`是 kit `default`按鈕（`--ci-button-primary-*`：亮色下的反面，暗色下帶有`--ci-color-accent-foreground`墨水的重音）， `danger` ， `destructive`是 kit `warning` 。 `Badge`狀態變體是套件音調，帶有`<option>`子項的`Select`呈現套件`NativeSelect`。一個適配器是透過路徑導入的，而不是從索引導入的： `CodePreview` (`src/shared/components/CodePreview.tsx`)，即翻譯了其副本標籤的套件程式碼區塊。可點擊的表格行沒有適配器：它是帶有`onActivate`和`selected`套件`TableRow` 。 `tests/unit/ui/adapters/*.test.tsx`引腳每個適配器。
+- **殼。** `src/app/(dashboard)/layout.tsx`渲染`DashboardLayout`，它將 shell 包裝在`KitLabelsProvider` （為每個螢幕設定一次的套件文字：命名表的持久滾動條的翻譯句子）並渲染`src/shared/components/layouts/DashboardShell.tsx`：套件`SidebarProvider` / `Sidebar` / `SidebarInset` (`packages/ui-kit/src/sidebar.tsx`)，其中OmniRoute的導航邏輯在`src/shared/components/Sidebar.tsx`中。指向`#main-content` 「跳到內容」連結是第一個可聚焦元素。 `src/shared/components/Header.tsx`包含工具包`SidebarTrigger` （shell 唯一的側邊欄切換開關）、Keak `ProductSwitcher`和命令面板打開器；它僅在`#main-content`內沒有安裝套件`PageHeader` (`.ci-page-header`) 時顯示路由標題，因此具有自己的`PageHeader`頁面有一個`h1`。 `src/shared/components/CommandPalette.tsx`是`Dialog`一個套件。
+- **圖示.** `<Icon name="material_name">` (`src/shared/components/Icon.tsx`) 透過`ICON_MAP` (`src/shared/constants/iconMap.ts`) 將名稱（螢幕使用的材質符號詞彙表）解析為 Lucide 字形。材質符號字體和套件消失了：地圖中缺少的名稱會呈現中性佔位符字形 (`data-icon-missing="true"`) 並在生產之外記錄控制台警告。 `npm run gen:icon-map`列印地圖中缺少的正在使用的名稱（`tests/unit/icon-map-coverage.test.ts`在沒有 Lucide 圖示的任何名稱上失敗； `tests/unit/icon-map-object-values.test.ts`涵蓋儲存在尋找物件中的名稱）； `scripts/dev/codemod-material-icons.mjs <dir|file>... [--write]`將文字`<span className="material-symbols-outlined">` spans 重寫為`<Icon>`。
+- **品牌。** `src/shared/components/OmniRouteLogo.tsx`包裝套件：預設導出`OmniRouteLogo`呈現`ProductIcon product="omniroute" variant="glyph"` （內聯SVG、 `basePath` -safe）， `OmniRouteLockup`呈現`ProductLockup product="omniroute"` （可訪問名稱“Keak OmniRoute”），或者，對於白標籤運營商，他們自己的`name`/`logoSrc`。產品切換器目標位於`src/shared/constants/keakProducts.ts` （`KEAK_PRODUCT_LINKS`、 `KEAK_ACTIVE_PRODUCT`）。獨立螢幕— `src/app/login/page.tsx`、 `src/app/status/page.tsx`、 `src/app/maintenance/page.tsx`、 `src/app/offline/page.tsx`、 `src/app/not-found.tsx`和`src/shared/components/ErrorPageScaffold.tsx` —顯示鎖定； `tests/unit/brand-pages-static.test.ts`守護著它。
 
-行銷網站（`viral.omniroute.online`、`why.omniroute.online`、`omniroute.online`）與產品儀表板應呈現為**同一個產品**。網站已從儀表板沿用其色彩配置——其 `css/tokens.css` 甚至寫著 _「色盤對應 OmniRoute 儀表板（src/app/globals.css）」_。因此，兩者在色彩層面已約有 80% 一致。儀表板目前缺少的是：
+## 2. 規則
 
-1. 網站在每個頁面使用的**方格紙網格桌布**。
-2. 網站已有、但儀表板缺少的少數**共用設計權杖**（圓角尺度、品牌漸層、`surface-2`、等寬字型）。
-3. **元件層級的一致性**——若干儀表板元件以硬編碼的 hex/rgba 繞過主題權杖。
+1. 令牌，絕不是字面意思。刻意保留的例外：始終黑暗的控制台終端和`STATUS_HEX` (`src/shared/constants/statusColors.ts`)，工具包狀態調色板的解析十六進位鏡像，供需要文字十六進制的呼叫者使用。分類調色板不再例外：它們依賴套件的八個圖表標記（`--color-chart-1..8`，加上`-ink`/`-subtle`），按照套件系列順序，透過`src/shared/utils/categoricalPalette.ts` ，以及用於路由策略的`src/app/(dashboard)/dashboard/combos/strategyPalette.ts`； ReactFlow邊緣和編排畫布讀取主題感知的`--orch-status-*`變數 (`src/shared/components/flow/edgeStyles.ts`)。
+2. 切勿手動修補`packages/ui-kit/src` ：與`scripts/dev/sync-ui-kit.sh <commit>`同步；預先提交門`npm run check:ui-kit-snapshot` (`.husky/pre-commit`) 在與固定的上游提交不同的任何位元組上失敗（當上游克隆`UI_KIT_CLONE`或`_references/cheaper-inference-ui-kit`不存在時，它會跳過並發出警告）。當套件缺少某些內容時，請在適配器或螢幕中解決它並向上游詢問。
+3. 套件文字預設為英文（`label = "Loading"`、 `loadingLabel = "Loading table"`...） 每當套件元件呈現文字時， —都會傳遞來自`useTranslations(...)`的翻譯字串。
+4. Tailwind實用程式勝過套件元件類別（套件宣告`@layer theme, base, components, utilities`及其規則位於`components`） —使用公用程式進行間距和佈局，而不是重新著色套件元件。版式是例外： `packages/ui-kit/src/ci-typography.css`在任何層之外導入，因此其標籤預設為beat實用程式。 Weight、 `tracking-*`和`leading-*`類別對`h1`沒有影響 –`h6`、weight 和`tracking-*`對表格單元格沒有影響，而weight 對按鈕沒有影響（`tests/unit/dead-typography-classes.test.ts`在那裡拒絕它們）； `font-mono`對`th`、 `td`、 `button`、 `input`和`textarea`沒有影響。尺寸、顏色和`uppercase`實用程式仍然適用。標籤預設有兩個出口，並且都不使實用程式成為設定權重或追蹤的方式：
+   - 標籤預設值會跳過帶有套件類型類別的元素，因此該類別在任何標籤上讀取的內容都是相同的。角色類別（`type-heading`、 `type-body`、 `type-reading`、 `type-control`、 `type-data`、 `type-caption`）也是分層的，因此實用程式仍然會落後於它們。 `ci-eyebrow`是`components`規則： `<h3 className="ci-eyebrow">`現在獲取眉毛類型，並且其上的實用程式確實適用（守衛不會標記它），但更喜歡眉毛自己的`data-size`和`data-weight`。 `ci-heading`不是退出：標題預設值仍然適用。
+   - 容器上的`data-ci-type-roles="layered"`將其下所有內容的標記預設值移至主機實用程式下方的`@layer utilities.ci-type-roles`中。儀表板沒有設定它：設定它會使其下的每個權重、追蹤和引導實用程式立即生效，因此需要在同一變更中審查此規則和守衛（當該屬性出現在`src/`下時守衛失敗）。
+5. 標題： `.ci-heading`用於頁面和章節標題； `.ci-dashboard-display`僅適用於大而稀疏的顯示文本，例如錯誤頁面狀態代碼。兩人都使用國際米蘭。
+6. `tests/unit/dashboard-kit-sweep.test.ts`保護套件採用： `src/app`或`src/shared/components`下沒有材料結紮跨度；在儀表板樹（`src/app/(dashboard)`和`src/shared/components`）中，沒有原始`<select>`、 `<textarea>`或`<table>` ，並且在列出的例外之外沒有手工製作的`role="dialog"` （ `Select`的本機分支具有`dark:` `RequestLoggerDetail` `kit-exception:` `<button>` `<input>`測試列出的檔案中。
+7. 在PR之前驗證兩個主題和 390 px 視口（螢幕截圖）； `tests/e2e/a11y.spec.ts`運行斧頭。
+8. 顏色實用程式必須在`src/app/globals.css`中命名`@theme`區塊的標記：不存在的名稱（`text-text`、 `bg-bg-muted`、 `text-danger`...）不會產生CSS且元素保留繼承的顏色（`tests/unit/theme-color-classes.test.ts`）。沒有`card`類別：使用`Card`適配器 (`tests/unit/no-bare-card-class.test.ts`)。圖表顏色中的文字使用`text-chart-N-ink`； `text-chart-N`用於圖示和筆畫 (`tests/unit/chart-ink-for-text.test.ts`)。半透明顏色是使用`color-mix`建構的，而不是透過將十六進位 alpha 附加到可能是`var()` (`tests/unit/color-alpha-concatenation.test.ts`) 的值來建構。
+9. 表：每個套件`Table`都會在繪製持久滾動條（`tests/unit/kit-tables-have-accessible-name.test.ts`）時傳遞`scrollLabel`（其滾動區域的名稱）和`scrollbarLabel` 。可點擊的行是套件`<TableRow onActivate>` （製表位、單擊、Enter 和空格；行內的控制項、從中開啟的門戶以及結束文字選擇的單擊不會啟動它），其中`selected`代表所選行，而不是僅指針的`<TableRow onClick>` (`tests/unit/table-row-click-needs-keyboard.test.ts`)。卡片內或任何有邊框的盒子內的表格都會掉落自己的框架： `variant="plain"`位於套件`Table`或`DataTableShell`上， `framed={false}`位於`DataTable`適配器上（`containerClassName="rounded-none border-0"`是較舊的拼寫，仍然被接受）（`tests/unit/datatable-not-framed-inside-card.test.ts`）。
+10. 顯示金額的條是套件`Progress`，或當套件條無法繪製它時（`tests/unit/progress-bars-have-semantics.test.ts`），則帶有帶有名稱和值的`role="progressbar"` 。選單、彈出視窗和工具提示來自套件（`Popover`、 `SearchableSelect`、 `Tooltip`適配器），而不是來自本地狀態開啟的絕對定位面板（`tests/unit/hand-positioned-overlays.test.ts`）。
+11. 在`Input`適配器上`className`樣式化欄位包裝器；用於控制的類別位於`inputClassName` (`tests/unit/input-adapter-classname-destination.test.ts`) 中。
 
-本文件包含相關分析與計畫。
+## 3.添加螢幕
 
----
+1. 開啟包含套件`PageHeader` （儀表板內的`@omniroute/ui-kit/page-header`、 `compact` ） —標題、描述和`actions`頁面。然後 shell 標頭會刪除自己的標題，並將其隱藏在 1024 px 以下，因此沒有`PageHeader`路由在手機上沒有標題 (`tests/unit/dashboard-page-header-coverage.test.ts`)。沒有自己頁面的路徑段進入`src/shared/utils/breadcrumbTrail.ts`中的`ROUTE_PREFIXES_WITHOUT_PAGE` ，因此它的碎片是文字而不是死連結（`tests/unit/breadcrumb-trail-routes.test.ts`）。
+2. 從`@/shared/components` （適配器）建立控件，並透過不存在適配器的子路徑使用套件元件（`Table`/`TableScrollArea`/`DataTableShell`、 `Field`、 `Alert`、 `Tabs`、 `RadioGroup`、 `Slider`…）。
+3. 圖示： `<Icon name="…" />`。 `ICON_MAP`中加入了一個新名稱，其語義上與 Lucide 組件相符； `npm run gen:icon-map`列出了仍然失踪的名字。
+4. 顏色：語意實用程式（`text-success`、 `bg-warning-bg`、 `border-border`…）和`var(--color-chart-N)`用於圖表系列；沒有十六進位值，也沒有僅重複顏色的`dark:`變體。
+5. 文字：每個字串，包括傳遞給套件組件的標籤，都來自`useTranslations`。新金鑰僅進入`src/i18n/messages/en.json` ；發布刷新填充其他區域設定（`tests/_helpers/localeParityMode.ts`描述了兩種模式）。安裝真正的非英語目錄的測試會像運行時一樣建立其訊息，使用`src/i18n/request.ts`中的`deepMergeFallback` ，因此仍然僅英語的鍵會回退而不是拋出。
+6. 在PR之前運行守衛： `tests/unit/dashboard-kit-sweep.test.ts`、 `tests/unit/icon-map-coverage.test.ts`、 `tests/unit/icon-map-object-values.test.ts`、 `npm run check:dashboard-typecheck` （捕獲`iconMap.ts`中重複導入的唯一檢查）、 `npm run check:ui-icu`、規則 4 和 8-11 中指定的守衛以及屏幕自己的測試。
 
-## 2. 原則
+## 4. 新增或變更轉接器
 
-- **單一真實來源 = `src/app/globals.css`。** 網站以儀表板為準，絕不反向進行。新的權杖會先加入 `globals.css`。
-- **使用權杖，絕不使用常值。** 元件使用語意化權杖（`bg-surface`、`text-primary`、`border-border`），絕不直接使用原始 `#hex`。
-- **細緻，不喧賓奪主。** 網格是位於內容後方的淡雅桌布——絕不能降低文字對比度或干擾 UI。
-- **支援主題。** 所有內容皆須在 `.dark`（產品的標誌性外觀）與淺色主題中正常運作。
-- **精準分階段推出。** 先發布網格與權杖（低風險、高能見度），再分批清理元件。
+1. 維持 `src/shared/components/index.tsx` 的公開 API：相同的匯出名稱、預設匯出以及接受的 props。在轉接器內部將舊有 props 對應到 kit（參考 `Button.tsx`：`VARIANT_TO_KIT`、`SIZE_TO_KIT`）。
+2. 以子路徑匯入 kit（`@omniroute/ui-kit/<component>`）。
+3. 針對 kit 缺口的變通做法應放在轉接器中（若修正屬於樣式，則放在 `globals.css` 的 `@layer components`），絕不放在 `packages/ui-kit/src`。
+4. 新增或更新 `tests/unit/ui/adapters/<name>.test.tsx`。對於有許多呼叫方的轉接器，請比較變更前後渲染出的標記——內距或包裝層的變動會擴散到每個畫面。
 
----
+## 5. 更新套件
 
-## 3. 目前狀態——哪些部分已一致，哪些尚未一致
+`npm run check:ui-kit-upstream`將`packages/ui-kit/UPSTREAM.md`中固定的版本與上游儲存庫的最新`v*`標籤進行比較，並在發佈時列印同步命令。
 
-### 3.1 色彩——已統一 ✅
+每日`UI Kit upstream watch`工作流程 (`.github/workflows/ui-kit-upstream-watch.yml`) 執行相同的檢查。當 pin 位於後面時， `scripts/ci/ui-kit-sync-pr.sh`會在滾動分支`chore/ui-kit-sync-latest`上針對最高`release/vX.Y.Z`分支保持一個同步PR開啟。它永遠不會合併：每個套件版本仍然需要對本地VPS進行目視檢查。當新版本發佈時，分支會被重建，否則就不會發生。手動提交的開放PR不會被覆蓋，並且維護者關閉未合併的版本的PR將保持關閉狀態，直到新版本發布。
 
-所有品牌色彩與表面色彩在**數值上**都已與網站一致（只有名稱不同——儀表板使用 `--color-` 前綴）。已在 `src/app/globals.css:30-128` 中驗證：
+當無法開啟PR時（目標版本被凍結、 PR已手動提交、 PR已關閉或未設定PR令牌），工作流程會保持一個追蹤問題處於開啟狀態，並說明原因。
 
-| 概念                      | 網站權杖（`tokens.css`）                    | 儀表板權杖（`globals.css`）     | 是否相符         |
-| ------------------------- | ------------------------------------------- | ------------------------------- | ---------------- |
-| primary                   | `--primary #e54d5e`                         | `--color-primary #e54d5e`       | ✅               |
-| primary-hover             | `--primary-hover #c93d4e`                   | `--color-primary-hover #c93d4e` | ✅               |
-| accent                    | `--accent #6366f1`                          | `--color-accent #6366f1`        | ✅               |
-| accent-2                  | `--accent-2 #8b5cf6`                        | `--color-accent-hover #8b5cf6`  | ✅（已重新命名） |
-| accent-3                  | `--accent-3 #a855f7`                        | `--color-accent-light #a855f7`  | ✅（已重新命名） |
-| success / warning / error | `#22c55e / #f59e0b / #ef4444`               | 完全相同                        | ✅               |
-| 號誌燈                    | `#ff5f56 / #ffbd2e / #27c93f`               | 完全相同                        | ✅               |
-| 深色背景 / 表面 / 邊框    | `#0b0e14 / #161b22 / rgba(255,255,255,.08)` | 完全相同                        | ✅               |
-| 淺色背景 / 表面 / 文字    | `#f9f9fb / #fff / #1a1a2e`                  | 完全相同                        | ✅               |
+這個工作流程使用兩個秘密：
 
-**結論：** 無需進行色彩遷移。視覺識別早已共用；我們是在_完成_它，而不是重新打造它。
+- `secrets.UI_KIT_READ_TOKEN`：私有上游儲存庫的唯讀令牌。當工作流程無法讀取上游（沒有令牌、令牌停止工作或GitHub無法存取）時，運行將保持綠色，但會寫入一條警告並保持一個單獨的問題處於開啟狀態，一旦稍後的運行可以再次讀取上游，該問題就會自行關閉。
+- `secrets.UI_KIT_SYNC_PR_TOKEN`：此儲存庫上的細粒度令牌，具有內容和拉取請求寫入權限。預設的`GITHUB_TOKEN`不能在這裡建立PRs ，而且它開啟的PR不會觸發CI。如果沒有此令牌，工作流程只會推送分支。
 
-### 3.2 差距——儀表板目前缺少的項目
+`scripts/dev/sync-ui-kit.sh <commit|latest> [clone]`將該提交處的上游`src/` （`latest` =最新的`v*`標記）複製到`packages/ui-kit/src`中，應用單一允許的轉換（它從相對導入中刪除`.js`後綴），並將`packages/ui-kit/package.json`和`package-lock.json`中的工作區版本設定為上游版本。然後：檢視`git diff packages/ui-kit`，對兩個主題中的提供者、設定、組合、用法和端點進行視覺化傳遞，運行`npm run check:ui-kit-snapshot`和`npm run test:vitest:ui`，並使用上游變更日誌開啟PR 。
 
-| 差距                         | 網站現有項目                                                              | 儀表板                                               | 行動                  |
-| ---------------------------- | ------------------------------------------------------------------------- | ---------------------------------------------------- | --------------------- |
-| **網格桌布**                 | `body::before` 方格紙、`--grid-line`、`--grid-size 32px`、`--section-alt` | **✅ 已新增（階段 1）**                              | **Part A**            |
-| **圓角比例**                 | `--radius 14px`、`--radius-sm 9px`                                        | 已新增 `--radius 14px`；`-sm` + 元件重新指向仍待處理 | **Part B / 階段 2**   |
-| **品牌漸層**                 | `--grad-brand 135deg primary→accent-3`                                    | **✅ 已新增權杖（階段 1）**；於階段 2 中使用         | **Part B**            |
-| **巢狀表面**                 | `--surface-2 #1c2230`                                                     | **✅ 已新增（階段 1）**                              | **Part B**            |
-| **等寬字型**                 | `--font-mono`（ui-monospace 字型堆疊）                                    | 待處理（階段 4，連同使用端一併處理）                 | **Part B**            |
-| **`text-muted`（深色模式）** | `#8b8b9e`                                                                 | `#a1a1aa`（zinc-400）                                | 協調一致 — **Part B** |
+## README圖
 
-### 3.3 主題機制（確保我們不會破壞任何功能）
+根`README.md`嵌入的 12 個圖表 (`docs/diagrams/*.svg`) 是應用於靜態圖像的套件，它們是生成的，而不是手工繪製的： `scripts/docs/gen-readme-*.mjs`上的 13 個生成器檔案（12 個圖表加上`gen-readme-diagrams.mjs`驅動程式）和`tests/unit/docs/readme-*-svg.test.ts`上的 12 個過時測試，每個圖表一個，每個位元組將提交的檔案與其生成器的輸出作業（ `test-unit`）。
 
-- **Tailwind v4，CSS 優先**（無 `tailwind.config.*`）。權杖定義於 `:root`/`.dark`，並透過 `@theme inline` 暴露給工具類別（`globals.css:130-179`）。
-- **透過 `<html>` 上的 `.dark` 類別啟用深色模式**（`globals.css:22` 的 `@custom-variant dark`），由自訂 Zustand store（`src/store/themeStore.ts`）切換，預設主題 = `system`（`src/shared/constants/appConfig.ts:11`）。網站則使用 `html[data-theme="light"]` — **兩者機制不同且不會相遇**（來源分離），因此不會發生衝突。我們會保留儀表板的 `.dark` 機制。
-- **執行階段主要色彩覆寫**已存在（`themeStore.ts:85-97`，預設組合位於 `COLOR_THEMES`）— 使用者可以替換 `--color-primary`。任何參照 `--color-primary` 的新權杖（漸層等）都會自動繼承這些覆寫。✅
-- **Tailwind v4 保留的圓角名稱：**`--radius-sm/md/lg/...` 是 `rounded-*` 工具類別的底層依據。重新定義它們會回溯性地改變所有現有的 `rounded-*`（例如，`rounded-sm` 使用於 12 個檔案中）。因此，小圓角值與元件重新指向會刻意延後至階段 2，屆時會連同使用端一起變更。
+- **代幣。** `scripts/docs/readme-diagram-theme.mjs`從`packages/ui-kit/src/ci-editions.css`複製版本調色板（預設外觀）（由`tests/unit/docs/readme-diagram-theme.test.ts`固定在該檔案上，它還會檢查WCAG AA兩種方案中每個表面上的每種文字顏色；一個例外，淺色`warn`，是套件警告變暗 10 %，因為套件在畫布上的值為 4.46:1），並在字體上定義的文字比例為 4.46:1） (`ci-tokens.css`字體。 Inter 使用套件的權重（400/500/600，顯示為 500）並追蹤所有內容，但程式碼角色（`.cmd`、 `.term`、 `.term-lg`、 `.mono`、 `.mono-sm`、 `.mono-xs`）除外，它們是IBM Plex Mono，僅適用於命令、 URLs、識別碼和終端螢幕。檔案內的亮值位於`:root`上，暗值位於`prefers-color-scheme: dark`後面，因此每個影像都遵循檢視者在GitHub上的方案。
+- **字體。** GitHub的圖像代理會阻止外部字體請求。每個生成器使用`scripts/docs/readme-outline.mjs`透過HarfBuzz塑造 Inter 並將其繪製為向量輪廓（`<defs>`路徑和`<use>`）。渲染器繪製國際米蘭拉丁子集中缺少的箭頭和符號。使用從圖表字元 (`scripts/docs/readme-fonts.mjs`) 建立的嵌入式OFL IBM Plex Mono 子集，程式碼保持文字形式。如果生成器無法嵌入程式碼字形，則生成器將失敗。
+- **再生。** `npm run docs:readme-diagrams`按README順序重寫所有 12 個文件，並為每個文件列印一行及其大小。單一生成器也可以獨立運作（`node scripts/docs/gen-readme-<name>.mjs`； `free-tier-budget`需要`node --import tsx/esm`因為它的資料來自`open-sse/config/freeModelCatalog.ts`中的即時目錄載入器；目錄變更的CI結果位於`docs/architecture/QUALITY_GATES.md` → `docs-sync-strict`中）。將生成器和SVG一起提交。過時的SVG在發布模式下失敗；在功能PR中， `npm run check:generated-artifacts`僅判斷PR編輯的SVG （`docs/architecture/QUALITY_GATES.md` → “生成的文件和派生基線”）。
+- **證明。** `scripts/docs/readme-svg-shots.mjs <file.svg> <outdir>`以GitHub服務的方式渲染檔案（ `<img>`標籤、camo 的`Content-Security-Policy`、 `image/svg+xml`），捕捉淺色和深色框架並報告頁面發出的外部字體請求（必須為 0）。
+- **預算。**每個檔案低於 200 個KB （每個過時測試都斷言這一點）； 500 KB是任何README鏡像的硬上限（ SVG studio 驗證器的規則）。
+- **複製不變，從門開始計數。**品牌重塑改變了類型和調色板，而不是單字：每個生成器在`*_COPY`常數中攜帶其圖表的副本（或從實時目錄構建它），該常數既是繪製的文本也是大綱步驟的輸入。規範圖形保留在`<text>`節點中（輪廓一旦勾勒就不可見， `fill-opacity:0`），由`check:docs-counts` (`scripts/check/check-docs-counts-sync.mjs`) 讀取；門讀取的圖表的陳舊性測試也在生成的文件上運行其驗證器，因此與代碼漂移的數字無法通過測試—修復門讀取的源，而不是生成器中的數字。
 
----
+## 七、參考指標
 
-## 4. A 部分 — 方格紙網格背景（主要需求）— 已實作（階段 1）
-
-### 4.1 內容說明
-
-網站中的確切作法（`_mono_repo/omnirouteSite/css/base.css`）：使用一個**固定、覆蓋整個視窗的偽元素**繪製兩個 1px 線條漸層，並以 `z-index:-1` 放置於所有內容後方。
-
-```css
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image:
-    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
-  background-size: var(--grid-size) var(--grid-size);
-}
-```
-
-**即使 `body` 具有不透明的 `background-color`，此作法仍然有效的原因：**使用 `z-index:-1` 的 `::before` 會繪製在元素本身的背景_上方_，但位於其正常流內容的_下方_。因此，`--color-bg` 是基礎填色，網格疊加於其上，而應用程式則渲染於網格上方。
-
-### 4.2 程式碼庫中已有的先例
-
-`src/app/landing/page.tsx:16-26` **已經在每個頁面的層級實作相同網格**，但使用的是 **紅色**線條（`#E54D5E`，不透明度 `0.06`），間距為 **50px**，並搭配動畫光球。因此，此模式已在產品中獲得驗證；這項工作會將其提升為**全域、可感知主題**的桌布。
-
-### 4.3 新增的權杖（位於 `globals.css`）
-
-```css
-:root {
-  /* 淺色 — 將網格不透明度從網站的 0.045 調高，讓桌布在密集的儀表板上
-     確實可見（卡片／介面框架覆蓋了視窗的大部分區域） */
-  --grid-line: rgba(0, 0, 0, 0.07);
-  --grid-size: 32px;
-  --section-alt: rgba(0, 0, 0, 0.022);
-}
-.dark {
-  /* 深色 — 基於相同原因，從 0.035 調高 */
-  --grid-line: rgba(255, 255, 255, 0.06);
-  --section-alt: rgba(255, 255, 255, 0.018);
-}
-```
-
-### 4.4 唯一的阻礙 — 已移除
-
-此網格在設計上就是全域的（會一次涵蓋面板、`auth`/`login`、錯誤頁面以及所有路由）。面板內部恰好有**一個**元素將其遮住：
-
-- `src/shared/components/layouts/DashboardLayout.tsx` — 最外層包裝器繪製了不透明的 `bg-bg`。其下方的所有元素都已經是透明的（`<main>`、捲動容器、`max-w-7xl` 內層），因此**移除 `bg-bg`** 即可讓 body 網格透過內容區域顯示（body 的 `--color-bg` 仍然作為基礎填色）。
-
-  ```diff
-  - <div className="flex h-dvh min-h-0 w-full overflow-hidden bg-bg">
-  + <div className="flex h-dvh min-h-0 w-full overflow-hidden">
-  ```
-
-### 4.5 介面框架互動（側邊欄／頁首）
-
-- `Header`（`Header.tsx:207`，`bg-bg`）與 `Sidebar`（`Sidebar.tsx:430`，`bg-sidebar`）維持**不透明** → 網格僅顯示於**內容區域**，由純色介面框架包圍。這是沉穩的預設呈現方式，也符合網站區隔介面框架與畫布的方式（決策 D3 = 純色）。
-
-### 4.6 登入／驗證／錯誤頁面
-
-這些頁面直接渲染於 `<body>` 之下（沒有面板介面框架），因此全域網格應會自動顯示在其後方。**階段 5 — 已完成：**獨立的全螢幕包裝器實際上是不透明的（`min-h-screen … bg-bg`，其中 `bg-bg` 與 `<body>` 使用相同的純色填色），因此網格會在所有非儀表板畫面上被遮住，而不只是登入頁面。現在這些包裝器全都已改為透明，讓共用桌布可以透出：`login`、`forgot-password`、`callback`、`maintenance`、`offline`、`status`、`terms`、`privacy`、`onboarding`，以及 `ErrorPageScaffold`（涵蓋 `400`/`401`）。這完成了 **D4**（從僅限登入頁面擴展至所有獨立畫面）。由 `tests/unit/design-grid-background.test.ts` 提供防護。
-
-### 4.7 登陸頁面
-
-`landing/page.tsx` 保留其更豐富的動畫背景（光球 + 暈影）— 這是其專屬的行銷視覺首頁（決策 D5 = 維持原樣）。
-
----
-
-## 5. B 部分 — Token 統一
-
-第 1 階段新增惰性且無衝突的識別 Token（`--surface-2`/`--color-surface-2`、`--grad-brand`、`--radius`）。第 2 階段將圓角尺度接入 Tailwind 並重新指向元件；第 4 階段新增 `--font-mono` 及其使用端。
-
-| Token                      | 原因                                                 | 階段                          |
-| -------------------------- | ---------------------------------------------------- | ----------------------------- |
-| `--radius` / `--radius-sm` | 採用單一圓角尺度（14/9），取代臨時拼湊的 6/8/12      | 1（值）/ 2（接入 + 重新指向） |
-| `--grad-brand`             | 用於主要 CTA 的品牌漸層（紅→紫羅蘭），與網站風格一致 | 1（Token）/ 2（Button）       |
-| `--surface-2`              | 巢狀面板／表格標題列／內嵌資料列                     | 1                             |
-| `--font-mono`              | 程式碼區塊、終端機、ID、端點                         | 4                             |
-| `--text-muted` 協調        | 在網站↔面板之間選定單一值（建議使用 `#a1a1aa`）      | 2                             |
-
-**D2（text-muted）：**網站為 `#8b8b9e`，儀表板為 `#a1a1aa`。建議保留**儀表板的 `#a1a1aa`**，並更新_網站_以保持一致。此為視覺層面的調整。
-
----
-
-## 6. C 部分 — 元件標準化（第 2–4 階段）
-
-自訂元件（未使用 shadcn/Radix）、Tailwind v4，且**大致上**已採用語意化 Token（195 個檔案匯入共用 barrel）。目前的工作是移除**繞過 Token 的用法**。所在位置：`src/shared/components/`。
-
-| #   | 項目                               | 檔案                                                                                                                        | 問題 → 目標                                                                                              | 階段 |
-| --- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---- |
-| C1  | **圓角對齊**                       | `Button.tsx:14-18`、`Card.tsx:39`、`Modal.tsx`、`Input.tsx`、`Select.tsx`                                                   | 混用 6/8/12px → `--radius`/`--radius-sm`（14/9）                                                         | 2    |
-| C2  | **Button 漸層 + `accent` 變體**    | `Button.tsx:5-12`                                                                                                           | primary 為單調的紅→紅；改為與 `--grad-brand` 對齊；新增缺少的 `accent` 變體。約 195 個匯入端——可見度最高 | 2    |
-| C3  | **表格**                           | `DataTable.tsx:122-176`、`logTableStyles.ts`、`globals.css:405-414`                                                         | 100% 使用行內硬編碼 rgba + 不存在的變數；遷移至 Token，淘汰分歧的樣式                                    | 3    |
-| C4  | **集中管理狀態顏色**               | `flow/edgeStyles.ts`、`TokenHealthBadge.tsx`、`DegradationBadge.tsx`、`ProviderCascadeNode.tsx`、`Badge.tsx` + 5 個輔助程式 | 同一組十六進位色碼重複出現 6 次以上 → 建立一個基於 `--color-success/warning/error` 的模組                | 3    |
-| C5  | **Card 邊框**                      | `Card.tsx:39`                                                                                                               | `border-white/5` → 品牌色 `/8`                                                                           | 2    |
-| C6  | **協調焦點環** ✅ 已完成           | `globals.css` 的 `--focus-ring`（accent）與表單控制項的 `ring-primary/30`                                                   | 統一使用 **accent（紫羅蘭）**，以符合全域焦點環，並與紅色錯誤環明確區分；錯誤狀態維持紅色                | 4    |
-| C7  | **新增 `Checkbox` + `Textarea`**   | 原始 `<input>`/`<textarea>` 搭配行內 `accentColor:#6366f1`                                                                  | 改為 Token 驅動的基礎元件                                                                                | 4    |
-| C8  | **清查硬編碼十六進位色碼**         | `ConsoleLogViewer.tsx:240`、`ComboLiveStudio.tsx:306`、Modal 圓點、約 14 個圖表檔案                                         | 常值 → Token                                                                                             | 4    |
-| C9  | **`cn()` → clsx + tailwind-merge** | `src/shared/utils/cn.ts`                                                                                                    | 衝突的 class 會堆疊；C1 覆寫需要此調整                                                                   | 2    |
-
-**已符合品牌樣式（由 Token 驅動，僅需調整圓角）：**`Badge`、`Toggle`、`SegmentedControl`、`Input`、`Select`。
-
----
-
-## 7. 推出計畫
-
-- **階段 1 — 網格 + 識別權杖（此 PR）。** `globals.css` 網格 + `--surface-2`/`--grad-brand`/`--radius` 權杖；`body::before` 桌布；移除造成阻擋的 `bg-bg`；靜態防護測試。風險低，可透過單一提交還原。
-- **階段 2 — 基礎元件（C1、C2、C5）— 已在此 PR 中完成。** 透過 `@theme` 新增語意化圓角工具 `rounded-card`（14px）/ `rounded-control`（9px）（使用自訂名稱，因此預設的 `rounded-sm/md/lg/xl` 不受影響，不會波及 400 個檔案）；Card/Modal → 14px，Button/Input/Select → 9px；Button primary → `--grad-brand`（紅→紫）+ 新增 `accent` 變體；Card 邊框 → `border-border` 權杖（0.08）。**延後處理：** `cn()`→tailwind-merge（C9）需要新增相依套件；臨時使用的 `rounded-lg` 全面清理（326 個檔案）維持原狀，因為基礎元件已涵蓋大部分介面。
-- **階段 3 — 狀態色彩 + 表格（C3、C4）— 已在此 PR 中完成。** ✅ **C4**（`src/shared/constants/statusColors.ts` — 以 `STATUS_HEX` 作為單一來源；`flow/edgeStyles.ts` + `TokenHealthBadge` 已改為使用該來源，忠實保留相同的十六進位色碼）。✅ **`--font-mono`** 權杖。✅ **C3（DataTable）** — 將所有行內 rgba，以及無效的 `var(--bg-table-header)` / `var(--text-secondary)` 備援值，替換為一組 `--table-*` 權杖（`--table-header-bg/-row-zebra/-row-hover/-cell-border/-row-selected`），其**深色模式值與舊有硬編碼 rgba 完全相同**（深色模式逐位元組一致），而淺色模式值則修正了先前始終呈現深色的淺色主題。表頭邊框 → `--color-border`，次要文字 → `--color-text-muted`。**合併前需要進行視覺檢查。**（未調整：`logTableStyles.ts` 與舊版 Ant `.ant-table` 規則；這些項目獨立處理且優先級較低。）
-- **階段 4 — 清理（C6、C7、C9 已完成；C8 待處理）。** ✅ **C9** `cn()` → `twMerge(clsx(...))`（新增 clsx + tailwind-merge 作為相依套件）— 呼叫端的 `className` 現在會正確地_取代_基礎元件中有衝突的 class，而不是疊加。✅ **C7** 新增 `Checkbox` + `Textarea` 基礎元件（由權杖驅動，並從 barrel 匯出；屬於新增功能，32 個原生 checkbox / 41 個原生 textarea 可於後續逐步採用）。✅ **C6** 統一 focus ring — 表單控制項（`Input`/`Select`/`Textarea`/`Toggle`/`Checkbox`）現在聚焦時會使用 **accent（紫色）**外框，以符合全域 `--focus-ring`，並避免與紅色錯誤外框衝突；紅色錯誤狀態維持不變。⏳ **C8 十六進位色碼清理並非盲目尋找/取代** — 已確認下列項目是_刻意設計_且必須保留：`ConsoleLogViewer.tsx:240`（永遠使用深色模式的終端機）、`TokenHealthBadge` 彈出視窗、ReactFlow SVG 筆畫。僅遷移確實應配合主題變化的十六進位色碼。
-
-每個階段：`npm run lint` + `npm run typecheck:core` + 視覺檢查。
-
----
-
-## 8. 待決事項（建議）
-
-- **D1 — Button primary：**維持紅→紅，或切換為**紅→紫的 `--grad-brand`**？建議：**紅→紫**（階段 2）。
-- **D2 — 網格線色彩：****中性色**（網站風格）— 已選定 — 或品牌紅。大小為 **32px**（根據負責人的回饋，從原本的 46px 縮小約 30% — 在儀表板版面中，46px 的網格看起來太大）。
-- **D3 — Chrome 鮮明度：**側邊欄/頁首使用**純色** — 已選定。
-- **D4 — Auth/login 網格：**✅ **已完成（階段 5）** — 已從每個獨立的全螢幕包裝器中移除不透明的 `bg-bg`（不僅限於 login），因此網格現在會顯示於所有畫面。請參閱 §4.6。
-- **D5 — 登陸頁面：**維持動畫啟動畫面原樣。已選定。
-- **D6 — 全產品採用 14/9 圓角：**建議：是（階段 2）。
-- **D7 — 階段 1 優先發布：**已選定。
-- **D8 — 版面寬度（階段 5）：**儀表板內容外殼原本限制為 `max-w-7xl`（1280px），在大型顯示器上會置中並於兩側留下大片空白。✅ **已完成** — 提升為流動式 `max-w-[3840px]`（真正的 4K）：內容現在會跟隨視窗寬度延伸至約 4K，只有超過該寬度後才會置中（`DashboardLayout.tsx`）。刻意設計為窄版的頁面仍依設計維持窄版（`ProviderOnboardingWizard` max-w-5xl、`Rtk`/`CavemanContextPageClient` max-w-6xl）。
-- **D9 — 不透明資料表格（階段 6）：**儀表板內容區域現在為透明（讓網格桌布能透出，階段 5），因此容器_並非_不透明表面的資料表格，會讓網格從透明的偶數列/低 alpha 斑馬紋列中透出。✅ **已完成** — 所有不含 Card 的表格現在都會繪製 `bg-surface`（或對 `<DataTable>` 基礎元件而言，在其捲動容器上使用 `background: var(--color-surface)`）。已修正：`DataTable`（基礎元件）、`ProxyLogger`/`RequestLoggerV2`（其 `<Card>` 的 `bg-black/5 dark:bg-black/20` 色調透過 tailwind-merge 優先於 Card 的 `bg-surface` → 約 95% 透明）、`BatchListTab`/`FilesListTab`/`CacheEntriesTab`/`ReasoningCacheTab`/`cache page`/`FreePoolTab`/`ModelMappingTable`/`HeaderTable`，以及 cache 檢視中的兩個 CSS-grid「表格」（`bg-surface/35` → `bg-surface`）。已確認位於 `<Card>`/Modal 內的表格皆為不透明，並刻意維持不變（在該處使用 bg-surface 只是多餘且無實際效果）。網格本身**不需要任何變更** — 儀表板的 `body::before` 與網站逐位元組一致（`--grid-size: 32px`）；執行中實例上看到的任何「較大網格」，都是 `#4143` 之前的過時建置版本，而非程式碼所致。由 `tests/unit/design-grid-background.test.ts` 提供防護（階段 6 區塊）。
-
----
-
-## 9. 範圍外項目／風險
-
-- **不變更調色盤** — 顏色已相符；我們只新增缺少的 token。產品不會有任何重新著色的風險。
-- **不變更主題引擎** — 保留 `.dark` + Zustand store。
-- **圓角調整（階段 2）影響範圍廣泛** — 會影響每個卡片／按鈕／輸入欄位；合併前請目視檢查資訊密集的畫面（表格、彈出式視窗）。
-- **表格（C3）**包含最多的硬編碼樣式，且迴歸風險範圍最高 — 請將其隔離至獨立的 PR。
-
----
-
-## 10. 參考索引
-
-| 區域                         | 路徑                                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| 儀表板 token                 | `src/app/globals.css`（`:root`、`.dark`、`@theme inline`、`body`、`body::before`）                                   |
-| 主題 store                   | `src/store/themeStore.ts`、`src/shared/components/ThemeProvider.tsx`、`src/shared/constants/appConfig.ts:9-11`       |
-| 面板外框（在此解除網格阻礙） | `src/shared/components/layouts/DashboardLayout.tsx`                                                                  |
-| 介面框架                     | `src/shared/components/Header.tsx:207`、`src/shared/components/Sidebar.tsx:430`                                      |
-| 網格先例                     | `src/app/landing/page.tsx:16-26`                                                                                     |
-| 基礎元件                     | `src/shared/components/{Button,Card,Input,Select,Badge,Modal,Toggle,SegmentedControl,Loading,Tooltip,DataTable}.tsx` |
-| 狀態顏色來源                 | `flow/edgeStyles.ts`、`TokenHealthBadge.tsx`、`DegradationBadge.tsx`、`logTableStyles.ts`                            |
-| `cn` 工具                    | `src/shared/utils/cn.ts`                                                                                             |
-| 階段 1 防護測試              | `tests/unit/design-grid-background.test.ts`                                                                          |
-| 網站參考                     | `_mono_repo/omnirouteSite/css/tokens.css`、`css/base.css`                                                            |
+- `src/app/globals.css` —令牌橋、 `.dark`覆蓋、 OmniRoute `@layer components`擴展
+- `packages/ui-kit/UPSTREAM.md` —固定上游提交、許可證授權和同步轉換
+- `packages/ui-kit/PATCHES.md` —異常本地補丁
+- `packages/ui-kit/src/ci-tokens.css`, `packages/ui-kit/src/ci-editions.css`, `packages/ui-kit/src/ci-ui.css`, `packages/ui-kit/src/keak-brand.tsx`
+- `src/shared/components/index.tsx`及其旁邊的適配器； , , , , , `src/shared/components/Header.tsx` `src/shared/components/Sidebar.tsx` `src/shared/components/layouts/DashboardShell.tsx`, , , , , `src/shared/components/CommandPalette.tsx`
+- `src/shared/components/Icon.tsx`, `src/shared/constants/iconMap.ts`, `scripts/dev/gen-icon-map.mjs`, `scripts/dev/codemod-material-icons.mjs`
+- `src/shared/components/OmniRouteLogo.tsx`, `src/shared/constants/keakProducts.ts`
+- `src/store/themeStore.ts`, `src/shared/utils/themeBootScript.ts`, `src/shared/constants/appearancePalette.ts`, `src/shared/constants/pwaThemeColors.ts`, `src/shared/constants/appConfig.ts`, `src/shared/constants/statusColors.ts`
+- `tests/unit/design-kit-bridge.test.ts`, `tests/unit/dashboard-kit-sweep.test.ts`, `tests/unit/icon-map-coverage.test.ts`, `tests/unit/icon-map-object-values.test.ts`, `tests/unit/brand-pages-static.test.ts`, `tests/unit/ui/adapters/*.test.tsx`

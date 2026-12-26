@@ -3,7 +3,11 @@ import React, { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 
+// The shared Modal is a kit Dialog (Radix) since KEA-7886: its content is portaled to
+// document.body, so queries start there (the container is a child of body).
+
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string) => key,
 }));
 
@@ -64,7 +68,7 @@ function renderModal(rateLimitOverrides: Record<string, unknown> | null, onSave 
       />
     );
   });
-  const toggle = container.querySelector(
+  const toggle = document.body.querySelector(
     'button[aria-controls="edit-connection-advanced-settings"]'
   ) as HTMLButtonElement | null;
   expect(toggle).not.toBeNull();
@@ -73,7 +77,7 @@ function renderModal(rateLimitOverrides: Record<string, unknown> | null, onSave 
 }
 
 function modelConcurrencyInput(): HTMLTextAreaElement {
-  const input = container.querySelector(
+  const input = document.body.querySelector(
     '[data-testid="model-concurrency-input"]'
   ) as HTMLTextAreaElement | null;
   expect(input).not.toBeNull();
@@ -92,7 +96,7 @@ async function typeInto(input: HTMLTextAreaElement, value: string) {
 }
 
 async function clickSave() {
-  const button = Array.from(container.querySelectorAll("button")).find(
+  const button = Array.from(document.body.querySelectorAll("button")).find(
     (b) => b.textContent === "save"
   );
   expect(button).toBeTruthy();
@@ -100,6 +104,20 @@ async function clickSave() {
 }
 
 describe("EditConnectionModal — per-model concurrency caps", () => {
+  it("loads and saves the fresh-session threshold beside the hard cap", async () => {
+    const onSave = renderModal({ newSessionMaxConcurrent: 2, maxConcurrent: 4 });
+    const input = document.body.querySelector(
+      'input[aria-label="newSessionMaxConcurrentLabel"]'
+    ) as HTMLInputElement | null;
+    expect(input).not.toBeNull();
+    expect(input!.value).toBe("2");
+    await clickSave();
+    expect(onSave.mock.calls[0][0].rateLimitOverrides).toEqual({
+      newSessionMaxConcurrent: 2,
+      maxConcurrent: 4,
+    });
+  });
+
   it("loads the stored map into the editor", () => {
     renderModal({ modelConcurrency: { "glm-5": 1, "glm-4.7": 3 } });
     expect(modelConcurrencyInput().value).toBe("glm-4.7=3\nglm-5=1");
@@ -120,7 +138,7 @@ describe("EditConnectionModal — per-model concurrency caps", () => {
     await typeInto(modelConcurrencyInput(), "glm-5=0");
     await clickSave();
     expect(onSave).not.toHaveBeenCalled();
-    expect(container.textContent).toContain("rateLimitOverridesModelConcurrencyInvalid");
+    expect(document.body.textContent).toContain("rateLimitOverridesModelConcurrencyInvalid");
   });
 
   it("keeps an API-set executionMaxWaitMs when saving from the dashboard", async () => {

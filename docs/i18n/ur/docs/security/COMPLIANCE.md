@@ -4,62 +4,80 @@
 
 ---
 
-> **مستند ماخذ:** `src/lib/compliance/`، `src/app/api/compliance/`
-> **آخری تازہ کاری:** 2026-06-28 — v3.8.40
+> **سچائی کا ماخذ:** `src/lib/compliance/`، `src/app/api/compliance/`
 
-OmniRoute انتظامی کارروائیوں، توثیقی واقعات، فراہم کنندہ کی اسناد کے دورِ حیات میں تبدیلیوں، اور MCP ٹول کی طلبیوں کو SQLite سے تقویت یافتہ آڈٹ ٹیبلز میں ریکارڈ کرتا ہے۔ یہ صفحہ وضاحت کرتا ہے کہ کیا لاگ کیا جاتا ہے، یہ کہاں محفوظ ہوتا ہے، کتنی مدت تک برقرار رکھا جاتا ہے، API کلیدیں اس سے کیسے خارج ہو سکتی ہیں، اور ڈیٹا کو کیسے استفسار کیا جا سکتا ہے۔
+OmniRoute انتظامی کارروائیوں، تصدیقی واقعات، فراہم کنندہ کی اسنادی لائف سائیکل تبدیلیاں، اور MCP ٹول کی درخواستوں کو SQLite کی حمایت یافتہ آڈٹ ٹیبلز پر ریکارڈ کرتا ہے۔ یہ صفحہ اس بات کا احاطہ کرتا ہے کہ کیا لاگ ان ہوتا ہے، یہ کہاں رہتا ہے، اسے کتنی دیر تک برقرار رکھا جاتا ہے، کس طرح API کیز آپٹ آؤٹ کرسکتی ہیں، اور ڈیٹا سے استفسار کرنے کا طریقہ۔
 
-اس کا نفاذ `src/lib/compliance/index.ts` (T-43 — "تعمیل کے کنٹرولز") اور `src/lib/compliance/providerAudit.ts` میں موجود ہے۔ آڈٹ رائٹس کبھی استثنا نہیں پھینکتیں: کسی بھی ناکامی کی صورت میں کال کو خاموشی سے نظر انداز کر دیا جاتا ہے تاکہ آڈٹ لاگنگ مرکزی درخواست کے بہاؤ میں خلل نہ ڈال سکے۔
+نفاذ `src/lib/compliance/index.ts` (T-43 — "تعمیل کنٹرولز") اور `src/lib/compliance/providerAudit.ts` میں رہتا ہے۔ آڈٹ لکھتا ہے کبھی نہ پھینکو: کسی بھی ناکامی پر کال خاموشی سے نگل جاتی ہے لہذا آڈٹ لاگنگ بنیادی درخواست کے بہاؤ کو نہیں توڑ سکتی۔
 
 ## کیا لاگ کیا جاتا ہے
 
-### انتظامی آڈٹ واقعات (`audit_log`)
+### انتظامی آڈٹ ایونٹس (`audit_log`)
 
-`logAuditEvent({ action, actor, target, details, ... })` کی ہر کال ایک قطار بناتی ہے۔ کارروائی کی اسٹرنگز `domain.verb` (یا `domain.verb.outcome`) پیٹرن کی پیروی کرتی ہیں۔ سورس ٹری میں تصدیق شدہ کارروائی کی اقسام میں درج ذیل شامل ہیں:
+`logAuditEvent({ action, actor, target, details, ... })` کو ہر بار کال کرنے پر
+ایک قطار تیار ہوتی ہے۔ ایکشن اسٹرنگز `domain.verb` (یا `domain.verb.outcome`)
+پیٹرن کی پیروی کرتی ہیں۔ درخت میں تصدیق شدہ ایکشن کی اقسام میں شامل ہیں:
 
-| کارروائی                             | ماخذ                                    |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| ایکشن                                | ماخذ                                     |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-ہر اندراج `action`، `actor` (جس کی ڈیفالٹ قدر `"system"` ہے)، `target`، `details`/`metadata` (JSON)، `ip_address`، `resource_type`، `status`، `request_id`، اور `timestamp` محفوظ کرتا ہے۔ حساس کلیدوں (`apiKey`، `accessToken`، `refreshToken`، `password`، `*token`/`*secret`/`*apikey` سے مطابقت رکھنے والی ہر چیز، وغیرہ) کو قطار لکھے جانے سے پہلے تکراری طور پر `"[redacted]"` سے تبدیل کر دیا جاتا ہے۔
+ہر اندراج میں `action`، `actor` (پہلے سے طے شدہ قدر `"system"`)، `target`،
+`details`/`metadata` (JSON)، `ip_address`، `resource_type`، `status`،
+`request_id`، اور `timestamp` شامل ہوتے ہیں۔ حساس کیز (`apiKey`، `accessToken`،
+`refreshToken`، `password`، `*token`/`*secret`/`*apikey` سے مطابقت رکھنے والی
+کوئی بھی چیز وغیرہ) قطار لکھے جانے سے پہلے بازگشتی طور پر `"[redacted]"` سے
+چھپا دی جاتی ہیں۔
+
+`api_key.auth.touch` قطاریں کامیاب API-key میٹا ڈیٹا اور دریافت سے متعلق
+ریڈز (GET/HEAD) ریکارڈ کرتی ہیں جو کبھی ریکوئسٹ لاگ تک نہیں پہنچتیں: کون سی
+کی استعمال ہوئی، کب، اور معمول کے مطابق بنایا گیا پاتھ؛ ان اندراجات کو یکجا
+کیا جاتا ہے اور زیادہ سے زیادہ 1,000 قطاروں تک محدود رکھا جاتا ہے۔ `noLog` والی
+کیز اور ماحول کی کی کو نظرانداز کیا جاتا ہے۔ کال کرنے والے کا IP ایڈریس اور
+user-agent صرف اسی وقت شامل کیے جاتے ہیں جب
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` فیچر فلیگ فعال ہو (پہلے سے غیر فعال)۔
 
 ### MCP ٹول کالز (`mcp_tool_audit`)
 
-ہر MCP ٹول کی طلبی `open-sse/mcp-server/audit.ts` کے ذریعے ایک قطار لکھتی ہے۔ اسکیما (`src/lib/db/migrations/002_mcp_a2a_tables.sql` سے):
+ہر MCP ٹول انوکیشن `open-sse/mcp-server/audit.ts` کے ذریعے ایک قطار لکھتی ہے۔
+اسکیما (از
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| کالم             | نوٹس                                     |
-| ---------------- | ---------------------------------------- |
-| `id`             | خودکار اضافہ                             |
-| `tool_name`      | MCP ٹول کا شناخت کنندہ                   |
-| `input_hash`     | ان پٹ کا sha256 (پے لوڈ محفوظ نہیں ہوتا) |
-| `output_summary` | مختصر، تراشی ہوئی تلخیص                  |
-| `duration_ms`    | حقیقی گزرا ہوا وقت                       |
-| `api_key_id`     | کال کرنے والا (کالعدم ہو سکتا ہے)        |
-| `success`        | `1` / `0`                                |
-| `error_code`     | ناکامی کی صورت میں آخری خرابی کا کوڈ     |
-| `created_at`     | ISO ٹائم اسٹیمپ                          |
+| کالم             | نوٹس                                         |
+| ---------------- | -------------------------------------------- |
+| `id`             | خودکار اضافہ                                 |
+| `tool_name`      | MCP ٹول شناخت کنندہ                          |
+| `input_hash`     | ان پٹ کا sha256 (پے لوڈ محفوظ نہیں کیا جاتا) |
+| `output_summary` | مختصر، مختصر کیا گیا خلاصہ                   |
+| `duration_ms`    | دیواری وقت                                   |
+| `api_key_id`     | کال کرنے والا (nullable)                     |
+| `success`        | `1` / `0`                                    |
+| `error_code`     | ناکامی کی صورت میں حتمی خرابی کا کوڈ         |
+| `created_at`     | ISO ٹائم اسٹیمپ                              |
 
-### درخواست / استعمال کے لاگز
+### ریکوئسٹ / استعمال کے لاگز
 
-یہ عملی ٹیلی میٹری ہیں (سختی سے انتظامی آڈٹ نہیں)، لیکن برقرار رکھنے کے اسی پائپ لائن کو استعمال کرتے ہیں:
+یہ آپریشنل ٹیلی میٹری ہیں (سخت معنوں میں انتظامی آڈٹ نہیں)، لیکن یہی
+برقراری پائپ لائن استعمال کرتے ہیں:
 
-- `usage_history` — فی درخواست استعمال کا مجموعی خلاصہ
-- `call_logs` — مکمل فی درخواست لاگ (قطاروں کی حد کے تابع، ذیل میں دیکھیے)
+- `usage_history` — فی ریکوئسٹ استعمال کا مجموعی ریکارڈ
+- `call_logs` — فی ریکوئسٹ مکمل لاگ (قطاروں کی حد کے تابع، نیچے دیکھیں)
 - `proxy_logs` — پراکسی ٹریفک لاگ (قطاروں کی حد کے تابع)
-- `request_detail_logs` — سابقہ تفصیلی درخواست لاگ (اگر موجود ہو تو اب بھی حذف کیا جاتا ہے)
+- `request_detail_logs` — پرانا تفصیلی ریکوئسٹ لاگ (اگر موجود ہو تو اب بھی صاف کیا جاتا ہے)
 
 ## اسٹوریج اسکیما
 
@@ -83,42 +101,50 @@ CREATE TABLE IF NOT EXISTS audit_log (
 
 `timestamp`، `action`، `actor`، `resource_type`، `status`، اور `request_id` پر انڈیکس بنائے جاتے ہیں۔ پرانے DBs میں موجود نہ ہونے والے کالم ضرورت پڑنے پر `ALTER TABLE` کے ذریعے شامل کیے جاتے ہیں۔
 
-## برقرار رکھنا اور صفائی
+## برقرار رکھنے اور صفائی
 
-برقرار رکھنے کی دو الگ مدتوں کا لحاظ رکھا جاتا ہے:
+دو الگ الگ برقرار رکھنے والی ونڈوز کا اعزاز حاصل ہے:
 
-| ماحول کا متغیر              | طے شدہ قدر | اطلاق                                                             |
-| --------------------------- | ---------- | ----------------------------------------------------------------- |
-| `APP_LOG_RETENTION_DAYS`    | `7`        | `audit_log`، `mcp_tool_audit`                                     |
-| `CALL_LOG_RETENTION_DAYS`   | `7`        | `usage_history`، `call_logs`، `proxy_logs`، `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000`   | `call_logs` کے لیے قطاروں کی زیادہ سے زیادہ حد                    |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000`   | `proxy_logs` کے لیے قطاروں کی زیادہ سے زیادہ حد                   |
+| Env var                     | طے شدہ   | پر لاگو ہوتا ہے۔                                                  |
+| --------------------------- | -------- | ----------------------------------------------------------------- |
+| `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
+| `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | `call_logs` کے لیے قطار کیپ ٹرم                                   |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | `proxy_logs` کے لیے قطار کیپ ٹرم                                  |
 
-`cleanupExpiredLogs()` برقرار رکھنے کا عمل چلاتا ہے۔ اسے سرور شروع ہونے پر `src/instrumentation-node.ts` سے طلب کیا جاتا ہے۔ ہر عمل، ہر ٹیبل سے حذف شدہ ریکارڈز کی تعداد کے ساتھ ایک `compliance.cleanup` آڈٹ ایونٹ لاگ کرتا ہے۔ طویل رائٹ لاکس سے بچنے کے لیے پراکسی/کال لاگز کی تراش خراش بیچز میں کی جاتی ہے (`BATCH_SIZE = 5000`)۔
+`cleanupExpiredLogs()` ریٹینشن پاس چلاتا ہے۔ یہ بغیر انتظار کیے `src/instrumentation-node.ts` سے سرور کے آغاز کے بعد طے کیا گیا ہے، اس لیے سٹارٹ اپ ایک بڑی میعاد ختم ہونے والے `usage_history` بیک لاگ کے رول اپ اور حذف ہونے کا انتظار نہیں کرتا ہے۔ پاس بیک گراؤنڈ میں ایک UTC دن فی بیان چلتا ہے اور دنوں کے درمیان حاصل ہوتا ہے (ہر دن کا رول اپ اور ڈیلیٹ اب بھی SQLite پر مطابقت پذیر طور پر عمل میں آتا ہے)، اور طے شدہ برقراری پاس اوور لیپنگ کے بجائے اس کے پیچھے سیریلائز ہوتا ہے۔ ہر رن فی ٹیبل ڈیلیٹ کی گنتی کے ساتھ ایک `compliance.cleanup` آڈٹ ایونٹ کو لاگ کرتا ہے، اور استعمال کی تاریخ پاس ہر حذف شدہ دن ایک پروگریس لائن کو لاگ کرتا ہے۔ طویل تحریری تالے سے بچنے کے لیے پراکسی لاگ ٹرمنگ کو بیچ (`BATCH_SIZE = 5000`) کیا جاتا ہے۔ `call_logs` کیپ کے اوپر ختم ہونے والی `call_logs` قطاروں اور قطاروں کو ایک وقت میں 500 حذف کر دیا جاتا ہے۔ پاس ان بیچوں میں سے ہر ایک کے بعد ایونٹ لوپ کو حاصل کرتا ہے، لہذا درخواستیں درمیان میں پیش کی جاتی ہیں۔
 
-درخواستوں کی تاریخ کی دستی صفائی برقرار رکھنے کے عمل سے الگ ہے۔ Request Logs صفحہ `POST /api/settings/purge-request-history` کو کال کرتا ہے، جو `call_logs`، پرانے `request_detail_logs`، اور `${DATA_DIR}/call_logs/` کے تحت مقامی درخواست آرٹیفیکٹس کو حذف کرتا ہے۔
+دستی درخواست کی تاریخ کی صفائی برقرار رکھنے سے الگ ہے۔ Request Logs صفحہ `POST /api/settings/purge-request-history` کال کرتا ہے، جو `${DATA_DIR}/call_logs/` کے تحت `call_logs`، لیگیسی `request_detail_logs`، اور مقامی درخواست کے نمونے حذف کر دیتا ہے۔
 
-طے شدہ اقدار `src/lib/logEnv.ts` میں متعین ہیں (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`، `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`)۔
+ڈیفالٹس کی وضاحت `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) میں کی گئی ہے۔
 
 ## `noLog` آپٹ آؤٹ (فی API کلید)
 
-API کلیدوں کو اس طرح فلیگ کیا جا سکتا ہے کہ ان کی ڈاؤن اسٹریم کال ٹریفک لاگ نہ ہو۔ یہ فلیگ `api_keys` ٹیبل (`no_log INTEGER DEFAULT 0`) میں موجود ہوتا ہے اور فوری راستے پر تلاش کے لیے ایک اِن-میموری سیٹ میں بھی نقل کیا جاتا ہے۔
+API کیز کو جھنڈا لگایا جا سکتا ہے تاکہ ان کی ڈاؤن اسٹریم کال ٹریفک لاگ ان نہ ہو۔ جھنڈا `api_keys` ٹیبل (`no_log INTEGER DEFAULT 0`) پر رہتا ہے اور اسے ہاٹ پاتھ تلاش کے لیے ان میموری سیٹ میں عکس بند کیا جاتا ہے۔
 
 ```bash
-# لاگ نہ کرنے والی کلید بنائیں (انتظامی تصدیق درکار ہے)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-معاون فنکشنز (`src/lib/compliance/index.ts`):
+مددگار (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — اِن-میموری اندراج کو فعال یا غیر فعال کرتا ہے
-- `isNoLog(apiKeyId)` — درخواست کے راستے پر جانچا جاتا ہے؛ بصورت دیگر `api_keys.no_log` سے 30 سیکنڈ کے لیے کیش شدہ ریڈ استعمال کرتا ہے
-- `NO_LOG_API_KEY_IDS` (ماحولیاتی متغیر، کاما سے علیحدہ) — بوٹ کے وقت اِن-میموری سیٹ میں پہلے سے لوڈ کیا جاتا ہے؛ اس وقت مفید جب آپ کالم کو براہِ راست تبدیل نہ کر سکیں
+- `setNoLog(apiKeyId, true|false)` — ان میموری اندراج کو ٹوگل کریں۔
+- `isNoLog(apiKeyId)` — درخواست کے راستے پر چیک کیا گیا؛ `api_keys.no_log` سے پڑھے گئے 30 s کیشڈ پر واپس آتا ہے۔
+- `NO_LOG_API_KEY_IDS` (env، کوما سے الگ کیا گیا) — بوٹ پر ان میموری سیٹ میں پہلے سے لوڈ ہو گیا؛ مفید ہے جب آپ کالم کو براہ راست ٹوگل نہیں کرسکتے ہیں۔
 
-انتظامی آڈٹ ایونٹس (لاگ اِن، فراہم کنندہ کی تبدیلیاں، MCP ٹول کالز، وغیرہ) `noLog` سے **متاثر نہیں** ہوتے — صرف فی درخواست ٹریفک لاگنگ سے آپٹ آؤٹ کیا جاتا ہے۔
+انتظامی آڈٹ کے واقعات (لاگ ان، فراہم کنندہ کی تبدیلیاں، MCP ٹول کالز، وغیرہ) ہیں** نہیں** `noLog` — سے متاثر صرف فی درخواست ٹریفک لاگنگ آپٹ آؤٹ ہے۔
+
+### فی درخواست آپٹ آؤٹ (`x-omniroute-no-log`)
+
+ایک کلائنٹ بغیر کسی وقف شدہ کلید کو بنائے بغیر پے لوڈ استقامت سے ایک ہی انفرنس کی درخواست کا انتخاب کرسکتا ہے۔ درخواست پر `x-omniroute-no-log: true` بھیجیں (`1` اور `yes` بھی قبول ہیں، کیس غیر حساس)۔ یہ چیٹ ہینڈلر کے ذریعے چلنے والے ہر چیٹ فیملی روٹ پر لاگو ہوتا ہے: چیٹ کی تکمیل، جوابات، پیغامات، تکمیلات اور جیمنی کے موافق راستہ۔ کال لاگ قطار اب بھی اس کے ٹائم اسٹیمپ، ماڈل، فراہم کنندہ، حیثیت، دورانیہ اور ٹوکن شمار کے ساتھ لکھی جاتی ہے، لیکن `request_body`، `response_body`، درخواست کے خلاصے اور پائپ لائن کے نمونے کو چھوڑ دیا گیا ہے۔
+
+ہیڈر کلیدی پرچم کے ساتھ ORed ہے: ہیڈر سے قطع نظر بغیر لاگ کی کلید نو لاگ ہی رہتی ہے، اور ہیڈر بغیر لاگ کی کلید کے لیے لاگنگ کو دوبارہ فعال نہیں کر سکتا۔ درخواست کو اوپر کی طرف بھیجنے سے پہلے ہیڈر کو چھین لیا جاتا ہے۔
+
+یہ ہیڈر کرتا ہے۔** نہیں** میموری نکالنے یا سیمنٹک کیشے کو غیر فعال کریں۔ اس کے ساتھ `x-omniroute-no-memory: true` اور `x-omniroute-no-cache: true` بھیجیں جب درخواست کو ان سب سسٹمز میں بھی مواد برقرار نہیں رہنا چاہئے۔
 
 ## REST API
 

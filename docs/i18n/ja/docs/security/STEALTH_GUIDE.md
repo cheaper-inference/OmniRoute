@@ -4,11 +4,9 @@
 
 ---
 
-> **信頼できる唯一の情報源:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **最終更新:** 2026-09-02 — v3.8.51
-> **対象読者:** プロバイダー固有のステルス統合を保守するエンジニア。
+> **真実の情報源:** `open-sse/utils/tlsClient.ts`、 `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`、 `open-sse/config/cliFingerprints.ts`、 `src/mitm/`**観客：**プロバイダー固有のステルス統合を維持するエンジニア。
 
-OmniRoute は、非公式クライアントを能動的にフィンガープリントするエッジ（TLS JA3/JA4、ヘッダー順序、JSON ボディ形状、整合性トークン）を持つプロバイダーと統合します。このページでは、OmniRoute が公開するステルス機能の対象領域と、それらの実装場所について説明します。
+OmniRoute 、エッジが非公式クライアント (TLS JA3/JA4、ヘッダー順序付け、 JSONボディ形状、整合性トークン) を積極的にフィンガープリントするプロバイダーと統合します。このページでは、 OmniRoute公開するステルス サーフェスと、それらが実装されている場所について説明します。
 
 ## 法的および倫理的な注意事項
 
@@ -20,136 +18,208 @@ OmniRoute は、非公式クライアントを能動的にフィンガープリ�
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js（Chrome 124）
 
-永続的な `wreq-js` セッションは、アカウントスコープと解決済みプロキシの組み合わせごとに遅延作成されます。プロセス全体で共有される `TlsClient` は、Cloudflare の背後にあるアップストリーム向けに **macOS 上の Chrome 124** を偽装するセッションを最大 128 個プールします。ネイティブランタイムが利用できない場合、`TlsClient.fetch()` はフェイルクローズします。呼び出し元は、このラッパーの外部でフォールバックを明示的に選択できます。
+永続的な `wreq-js` セッションは、アカウントスコープと解決済みプロキシごとに遅延作成されます。
+プロセス全体の `TlsClient` は、Cloudflare の背後にあるアップストリーム向けに **macOS 上の Chrome 124** を偽装するセッションを最大 128 個プールします。
+ネイティブランタイムが利用できない場合、`TlsClient.fetch()` はフェイルクローズします。呼び出し元は、このラッパーの外部でフォールバックを明示的に選択できます。
 
 - セッションプロファイル: `browser: "chrome_124", os: "macos"`
 - プロキシ解決（優先順）: `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY`（小文字も対象）
-- タイムアウト: `TLS_CLIENT_TIMEOUT_MS`（`FETCH_TIMEOUT_MS` を継承、デフォルトは 600000）
-- `wreq-js` の Response は fetch と互換性があります（`headers`、`text()`、`json()`、`clone()`、`body`）。
-- 最初のバイトのウォッチドッグ（`open-sse/utils/tlsFirstByteWatchdog.ts`、#12656）: `TlsClient.fetch()` はアップストリームのヘッダーが到着するとすぐに解決されるため、`TLS_CLIENT_TIMEOUT_MS` だけでは最初のバイトを一切返さないボディを制限できません。`guardTlsFirstByte()` は、ボディの最初の `read()` と `TLS_FIRST_BYTE_WATCHDOG_MS`（デフォルトは `10000`、`0` で無効）の完了を競合させます。正常なボディには影響しませんが、停止したボディでは wreq リーダーをキャンセルし、`proxyFetch` の既存の TLS フォールバックロジックによって直接／プロキシディスパッチャーへフォールスルーできるようにします（ボディ付き POST など、再実行が安全ではないリクエストについては、サイレントに再試行せず、引き続き例外をスローします）。
+- タイムアウト: `TLS_CLIENT_TIMEOUT_MS`（`FETCH_TIMEOUT_MS` から継承、デフォルトは 600000）
+- `wreq-js` の Response は fetch 互換です（`headers`、`text()`、`json()`、`clone()`、`body`）。
+- 最初のバイトのウォッチドッグ（`open-sse/utils/tlsFirstByteWatchdog.ts`、#12656）: `TlsClient.fetch()` は
+  アップストリームのヘッダーが到着するとすぐに解決されるため、`TLS_CLIENT_TIMEOUT_MS` だけでは、
+  最初のバイトをまったく返さないボディを制限できません。`guardTlsFirstByte()` はボディの最初の `read()` と
+  `TLS_FIRST_BYTE_WATCHDOG_MS`（デフォルトは `10000`、`0` で無効化）を競合させます。正常なボディには
+  影響しませんが、停止したボディでは wreq リーダーをキャンセルし、`proxyFetch` の既存の
+  TLS フォールバックロジックが直接／プロキシディスパッチャーへフォールスルーできるようにします（たとえば、
+  ボディを持つ POST のようなリプレイセーフでないリクエストは、暗黙的に再試行される代わりに引き続き例外をスローします）。
 
 ### Web Cookie プロバイダートランスポート — wreq-js 3.2.0
 
-`open-sse/services/tlsClientBase.ts` は、以下に示す 5 つの専用 Web Cookie トランスポートで共有されるアダプターです。各プロバイダーの薄いラッパーが、ブラウザー／OS プロファイルを選択します。このアダプターは、`open-sse/utils/tlsClient.ts` 内の単一の wreq ランタイムローダーとトランスポートプールを使用し、プロファイル + OS + 解決済みプロキシをキーとします。一方、各リクエストでは `cookieMode: "ephemeral"` を使用します。そのため、アカウントとリクエストはトランスポートレベルの接続を共有しますが、wreq セッションや Cookie jar を共有することはありません。
+`open-sse/services/tlsClientBase.ts` は、以下の 5 つの専用
+Web Cookie トランスポートで共有されるアダプターです。各軽量プロバイダーラッパーがブラウザー／OS プロファイルを選択します。このアダプターは、
+`open-sse/utils/tlsClient.ts` 内の単一の wreq ランタイムローダーとトランスポートプールを使用し、
+プロファイル + OS + 解決済みプロキシをキーとします。一方、すべてのリクエストは `cookieMode: "ephemeral"` を使用します。そのため、
+アカウントとリクエストはトランスポートレベルの接続を共有しますが、wreq セッションや Cookie jar は一切共有しません。
 
-| プロバイダー | プロファイル  | エミュレートする OS | ストリーム EOF ポリシー                 |
-| ------------ | ------------- | ------------------- | --------------------------------------- |
-| Claude       | `chrome_146`  | Linux               | `[DONE]` を含める                       |
-| Perplexity   | `firefox_148` | macOS               | `event: end_of_stream` を含める         |
-| Grok         | `chrome_146`  | Linux               | `[DONE]` を除外                         |
-| Notion       | `chrome_146`  | Windows             | `[DONE]` を含める                       |
-| LMArena      | `chrome_146`  | Windows             | センチネルなし。ネイティブ EOF で閉じる |
+| プロバイダー | プロファイル  | エミュレートする OS | ストリーム EOF ポリシー                   |
+| ------------ | ------------- | ------------------- | ----------------------------------------- |
+| Claude       | `chrome_146`  | Linux               | `[DONE]` を含める                         |
+| Perplexity   | `firefox_151` | macOS               | `event: end_of_stream` を含める           |
+| Grok         | `chrome_146`  | Linux               | `[DONE]` を除外                           |
+| Notion       | `chrome_146`  | Windows             | `[DONE]` を含める                         |
+| LMArena      | `chrome_146`  | Windows             | センチネルなし。ネイティブ EOF でクローズ |
 
-- ストリーミングでは、ネイティブレスポンスの `ReadableStream` を直接消費します。一時ファイルやサイドカーは作成されません。
-- ストリームを公開する前に、先頭の最大 256 バイトが検査されます。SSE プロバイダーでは SSE ではないエラーをバッファリングします。Grok/LMArena は、Cloudflare チャレンジを `403` に、HTML 中間ページを `502` にマッピングします。
-- ネイティブリクエストのタイムアウトは、絶対時間に基づく JS のハードデッドラインで引き続きラップされます。ハングが発生すると、影響を受けたプロファイル／OS／プロキシのトランスポートのみが無効化およびクローズされ、次のリクエスト時に再作成されます。
-- プロキシ解決の優先順は、呼び出しごとの `proxyUrl` → リクエストスコープのアカウント／ダッシュボードコンテキスト → `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY`（小文字のバリアントを含む）です。解決エラー時には、直接接続が漏れることなくフェイルクローズします。LMArena は意図的に `arena.ai` を基準として解決します。
-- `byteResponse` は、UTF-8 破損なしで Content-Type が指定された `data:` URL を返します。
-- エラーは、`TlsClientUnavailableError`（パッケージ／アドオンが利用不可）、`TlsClientHangError`（デッドライン超過）、および 128 個に制限されたプロファイル／OS／プロキシスロットがすべて使用中またはクローズ中の場合の `WreqTransportCapacityError`（共有セッション容量エラーコード）です。
+- ストリーミングはネイティブレスポンスの `ReadableStream` を直接消費します。一時ファイルやサイドカーは
+  作成されません。
+- ストリームを公開する前に、先頭から最大 256 バイトが検査されます。SSE プロバイダーは SSE ではない
+  エラーをバッファリングします。Grok/LMArena は Cloudflare チャレンジを `403` に、HTML インタースティシャルを `502` にマッピングします。
+- ネイティブリクエストのタイムアウトは、引き続き絶対的な JS ハードデッドラインでラップされます。ハングが発生すると、
+  影響を受けたプロファイル／OS／プロキシのトランスポートのみが無効化されて閉じられ、次のリクエスト時に再作成されます。
+- プロキシ解決の優先順位は、呼び出しごとの `proxyUrl` → リクエストスコープのアカウント／ダッシュボードコンテキスト →
+  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY`（小文字のバリアントを含む）です。解決エラーは、
+  直接接続が漏洩するのを防ぐためフェイルクローズします。LMArena は意図的に `arena.ai` に対して解決します。
+- `byteResponse` は、UTF-8 の破損なしで Content-Type が指定された `data:` URL を返します。
+- エラーは、`TlsClientUnavailableError`（パッケージ／アドオンが利用不可）、`TlsClientHangError`
+  （デッドライン超過）、および 128 個に制限されたプロファイル／OS／プロキシスロットがすべて使用中またはクローズ中の場合の
+  `WreqTransportCapacityError`（共有セッション容量エラーコード）です。
 
-上記の汎用 `TlsClient` セッションは、ブラウザーに保持される永続的な Cookie 状態に引き続き特化しています。両方の経路は、キャッシュされた単一の wreq モジュールローダーとプロセスライフサイクルフックを再利用します。ただし、Cookie の有効期間が意図的に異なるため、それぞれのプールは分離されています。
+上記の汎用 `TlsClient` セッションは、ブラウザーにより維持される永続的な Cookie 状態専用のままです。
+両方のパスは、キャッシュされた単一の wreq モジュールローダーとプロセスライフサイクルフックを再利用しますが、Cookie の有効期間が
+意図的に異なるため、それぞれのプールは分離されたままです。
 
-これらのプロファイルは固定されたパッケージでサポートされていますが、実際の WAF による受け入れ可否は、ローカルのコントラクトテストとは無関係に変化する可能性があります。アップストリームブラウザーとの同等性を主張する前に、明示的に使用許可を得た実アカウントに対してフィンガープリントの変更を検証してください。
+これらのプロファイルは固定されたパッケージでサポートされていますが、実際の WAF による受け入れ可否は、
+ローカルのコントラクトテストとは無関係に変化する可能性があります。アップストリームブラウザーとの同等性を主張する前に、
+明示的に許可された実アカウントを使用してフィンガープリントの変更を検証してください。
 
 ---
 
-## Claude Code ステルスバンドル
+## Claudeコード ステルス バンドル
 
-`cliCompatMode` が有効な場合、OmniRoute は送信する Claude リクエストを変形し、`claude-cli` のトラフィックと見分けがつかないようにします。以下の 3 つのモジュールが連携します。
+`cliCompatMode`がオンの場合、 OmniRoute発信Claudeリクエストを再形成して、 `claude-cli`トラフィックと区別できなくなります。 3 つのモジュールが連携します。
 
 ### `claudeCodeFingerprint.ts`
 
-課金ヘッダーに埋め込まれる 3 文字の `cc_version` フィンガープリントを計算します。
+請求ヘッダーに埋め込まれた 3 文字の`cc_version`フィンガープリントを計算します。
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"`（ハードコード済み。公式クライアントと一致）
-- 入力: 最初のユーザーメッセージ本文のインデックス 4、7、20 にある文字 + バージョン文字列
-- 出力: 3 文字の 16 進数プレフィックス
+- `FINGERPRINT_SALT = "59cf53e54c78"` (ハードコード; 公式クライアントと一致)
+- 入力: 最初のユーザー メッセージ テキストのインデックス 4、7、20 の文字+バージョン文字列
+- 出力: 3 文字の 16 進接頭辞
 
-### `claudeCodeCCH.ts`（クライアントコンテンツハッシュ）
+### `claudeCodeCCH.ts` (クライアント コンテンツ ハッシュ)
 
-公式 Claude Code CLI が Bun/Zig を介して計算する、サーバー側の整合性チェックです。OmniRoute はこれを `xxhash-wasm` で再実装しています。
+公式Claudeコードのサーバー側整合性チェックCLI Bun/Zig.経由で計算しますOmniRouteは`xxhash-wasm`で再実装されます。
 
-1. `cch=00000;` プレースホルダーを使用して本文をシリアライズ
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. 5 文字になるようゼロ埋めした小文字の 16 進数
-4. `cch=00000;` を計算済みトークンに置換
+1. `cch=00000;`プレースホルダーを使用して本文をシリアル化する
+2. 2 つのプレーンテキスト置換をこの順序で使用してハッシュ ビューを構築します (`hashView()`)。
+   - `/"model":"[^"]*"/g`のすべての一致は`"model":""` —になります。一致は最初の`"`で停止します。そのため、エスケープされた引用符 (`"model":"a\"b"`) を含む値は、クライアントと同様に、その引用符までのみ空になります。
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g`の一致はすべて削除されます。 —任意の深さの数値のみです。
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. ゼロ埋めされた 5 文字の小文字 16 進数
+5. `cch=00000;`計算されたトークンに置き換えます
 
 定数:
 
-- シード: `0x6e52736ac806831e`
+- シード: `0x4d659218e32a3268` ( Claudeコード 2.1.252 および 2.1.322 のループバック キャプチャと一致)
 - パターン: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-「機密性の高い」クライアント名の最初の文字の後に Unicode の**ゼロ幅接合子**（`U+200D`）を挿入し、上流のフィルターが grep できないようにします。デフォルトの単語リスト:
+Unicodeを挿入します**ゼロ幅ジョイナー**(`U+200D`) が「機密」クライアント名の最初の文字の後ろにあるため、上流のフィルターはそれらを grep できません。デフォルトの単語リスト:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-適用対象: `system` ブロック、すべての `messages[].content`、および `tools[].description` / `tools[].function.description`。オペレーターは `setSensitiveWords()` を使用して上書きできます。
+適用対象: `system`ブロック、すべての`messages[].content`、および`tools[].description` / `tools[].function.description`。 `setSensitiveWords()`を介して演算子でオーバーライド可能。
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` プロバイダー
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*`プロバイダー
 
-「本物の Claude Code」トラフィックのみを受け入れるサードパーティー製 Anthropic リレー向け:
+「実際のClaudeコード」トラフィックのみを受け入れるサードパーティのAnthropicリレーの場合:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- デフォルトでは `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- 接続ごとの「Enable redact-thinking beta」トグルは、CC Compatible の上流が編集済み思考ストリームを明示的に必要とする場合に、`redact-thinking-2026-02-12` を追加します
-- 接続ごとの「Enable summarized thinking display」トグルは `providerSpecificData.requestDefaults.summarizeThinking` を保存し、表示モードがまだ設定されていない CC Compatible の思考リクエストに `display: "summarized"` を追加します
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"`（Opus/Sonnet 4.x ファミリー）
-- デフォルトパス: `/v1/messages?beta=true`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- デフォルトでは`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- CC互換のアップストリームが特に編集された思考ストリームを必要とする場合、接続ごとの「編集思考ベータを有効にする」トグルにより`redact-thinking-2026-02-12`が追加されます。
+- 接続ごとの「要約された思考表示を有効にする」トグルは、 `providerSpecificData.requestDefaults.summarizeThinking`を保存し、 `display: "summarized"` CCに追加します まだ表示モードが設定されていない互換性のある思考リクエスト
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x ファミリ)
+- デフォルトのパス: `/v1/messages?beta=true`
 
-同じバンドル内の関連モジュール:
+同じバンドル内の姉妹モジュール:
 
-- `claudeCodeConstraints.ts` — temperature + cache-control のルール
-- `claudeCodeToolRemapper.ts` — ツール名の再マッピング
-- `claudeCodeExtraRemap.ts` — 追加のペイロード正規化
+- `claudeCodeConstraints.ts` —温度+キャッシュ制御ルール
+- `claudeCodeToolRemapper.ts` —ツール名の再マッピング
+- `claudeCodeExtraRemap.ts` —追加ペイロードの正規化
 
 ---
 
-## Antigravity ステルス
+## Antigravityステルス
 
-Antigravity リクエストは、呼び出し元のテキストをバイト単位でそのまま保持します。OmniRoute は、IDE クライアントを模倣する目的でプロンプトにゼロ幅文字を挿入したり、ツールの名前変更や注入を行ったりしません。
+Antigravityリクエストは、呼び出し元のテキストをバイト単位で保持します。 OmniRoute 、 IDEクライアントを模倣するためにプロンプトまたはrename/injectツールにゼロ幅文字を挿入しません。
 
 ### `antigravityHeaderScrub.ts`
 
-転送前に Stainless SDK マーカー（`x-stainless-lang`、`x-stainless-package-version`、`x-stainless-os`、`x-stainless-arch`、`x-stainless-runtime`、`x-stainless-runtime-version`、`x-stainless-timeout`、`x-stainless-retry-count`、`x-stainless-helper-method`）を削除します。
+転送前にステンレスSDKマーカー (`x-stainless-lang`、 `x-stainless-package-version`、 `x-stainless-os`、 `x-stainless-arch`、 `x-stainless-runtime`、 `x-stainless-runtime-version`、 `x-stainless-timeout`、 `x-stainless-retry-count`、 `x-stainless-helper-method`) を除去します。
 
-### ⚠️ リスク: `ANTIGRAVITY_CREDITS=always`（アカウント停止が多発する要注意箇所）
+### ⚠️リスク: `ANTIGRAVITY_CREDITS=always` (アカウント禁止ホット スポット)
 
-`ANTIGRAVITY_CREDITS=always`（`open-sse/executors/antigravity.ts` が使用）は、Google の無料枠クォータによる制限を受ける代わりに、**すべての**リクエストを Antigravity AI Credit Overages（有料の Google クレジット）経由でルーティングします。これは機能として文書化されていますが、**私たちが確認している中で最も一般的な ToS 違反報告の原因です**。複数の Google Ultra アカウントが `=always` で数時間実行した後、`403 / "service disabled for ToS violation" / insufficient_quota` により停止されています。
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts`によって消費される) ルート**毎**Googleの無料枠クォータによって処理を制御するのではなく、 Antigravity AIクレジット超過 (有料のGoogleクレジット) を介してリクエストします。これは機能として文書化されていますが、**私たちが目にする最も一般的な ToS 違反レポート**—複数のGoogle Ultra アカウントは、 `=always`で数時間実行した後、 `403 / "service disabled for ToS violation" / insufficient_quota`で禁止されました。
 
-上流での取り締まりは **Google 側**で行われるものであり、OmniRoute が防止できるものではありません。環境変数名と既存のドキュメントからは、安全に切り替えられる設定のように見えますが、実際にはそうではありません。
+アップストリームの強制がオンになっています**Google側**、 OmniRoute阻止できるものは何もありません。環境変数名と既存のドキュメントを見ると、ノブを安全に切り替えることができるように思えます。そうではありません。
 
-**無料枠のみの使用よりも積極的に不正利用検出の対象となる理由:**
+**これが無料枠のみの使用よりも積極的に不正行為の検出を行う理由:**
 
-- 単一の Google アカウントで自動化された継続的な支出が発生すると、無料枠を使い切って停止する場合とは異なる形でフラグが立ちます。
-- クレジット超過にはレート上限がないため、設定ミスのあるクライアントが数分で数百 USD を消費し、API キーの転売やボットトラフィックのように見える可能性があります。
-- 同じ外部 IP から複数の OmniRoute ユーザーが並行して超過クレジットを使用すると、そのシグナルがさらに強まります。
+- 単一のGoogleアカウントでの継続的な自動支出は、無料枠のヒットクォータ アンド ストップとは異なるフラグを立てます。
+- クレジット超過にはレートの上限がないため、設定を誤ったクライアントは数分で数百のUSDを使い果たし、API キーの再販またはボット トラフィックのように見える可能性があります。
+- 複数のOmniRouteユーザーが同じ外部IPから並行して超過クレジットに達すると、信号が複雑になります。
 
-**推奨される運用方針:**
+**推奨姿勢：**
 
-1. オペレーターが有料クレジットとアカウント取り締まりのリスクを明示的に受け入れない限り、デフォルトの `ANTIGRAVITY_CREDITS=off` を維持してください。`retry` は最初に通常のリクエストを送信し、対象となるクォータの 429 が返された場合に限り、最大 1 回クレジットを注入します。`always` は最初のリクエストからクレジットを注入します。
-2. 単一の Antigravity アカウントに負荷を集中させるのではなく、**Auto-Combo を介してプロバイダー間に負荷を分散してください**（`model: "auto"` または `kr/glm/etc`-combo）。
-3. Antigravity プロバイダーの編集ページ（Dashboard → Providers → Antigravity → connection → rate limit）で、**接続ごとの RPM 制限を設定してください**。継続的な使用では 30～60 RPM が妥当な上限です。
-4. **オペレーターが管理する安定した上流ネットワークを使用し**、無関係なユーザーやワークロード間で 1 つのアカウントを共有しないでください。
-5. **停止された場合**: `support.google.com` →「Restore Workspace/Account access」から、Google が送信した正確な `quota_exceeded` / `service disabled` レスポンス本文を添えて異議申し立てを行ってください。復旧は保証されません。
+1. オペレータが有料クレジットとアカウント強制のリスクを明示的に受け入れる場合を除き、デフォルトの`ANTIGRAVITY_CREDITS=off`維持します。 `retry`最初に通常のリクエストを送信し、適格なクォータ 429 の後に最大 1 回クレジットを注入します。 `always`最初のリクエストでクレジットを挿入します。
+2. **自動コンボを介してプロバイダー間で負荷を分散します。** (`model: "auto"`または`kr/glm/etc` -combo) 単一のAntigravityアカウントを飽和させる代わりに。
+3. **接続ごとのRPM制限を設定する**Antigravityプロバイダーの編集ページ (ダッシュボード→プロバイダー→ Antigravity →接続→レート制限)。 30 ～ 60 RPMが、継続的な使用に対する防御可能な上限です。
+4. **安定したオペレータ制御の上流ネットワーキングを使用する**また、無関係なユーザーやワークロード間で 1 つのアカウントを共有することは避けてください。
+5. **禁止されている場合**: Google送信した正確な`quota_exceeded` / `service disabled`応答本文を使用して、 `support.google.com` → 「 Workspace/Accountアクセスを復元」経由でアピールします。復元は保証されません。
 
-環境変数リファレンスには、各クレジットモードがアカウントと支出に与える影響が記載されています。
+環境リファレンスには、各クレジット モードのアカウントと支出への影響が文書化されています。
 
-関連箇所:
+#### `=always`: Antigravity OAuthルーティング全般だけではありません
 
-- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` を読み込み
-- `src/lib/oauth/providers/antigravity.ts` — 認証情報の受け渡し
-- 元のインシデント報告: Discussion [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+停止はクレジット超過に限定されません。 2026 年 11 月のレポート (#19223、 #19266) では、 `antigravity`および`agy` (Antigravity CLI) プロバイダーを介したルーティング中に一時停止されたいくつかのGoogleアカウントについて説明しています。
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+どちらのプロバイダーも、 Antigravity製品OAuthセッションで認証します。これは、接続が追加される前に、ダッシュボードのリスク通知 (「このプロバイダーは、 proxy/router使用が許可されていない公式製品session/OAuth使用しています」) で警告される場合です。上記の推奨事項のいずれも、その使用を許可するものではありません。 1 つのアカウントが運ぶトラフィック量を減らすだけです。
+
+**Geminiモデル用の承認されたAPIインターフェイス。** Google 、 APIsを介してGeminiへのプログラムによるアクセスを提供します。 OmniRouteこれを通常の API キー プロバイダーとしてサポートします。
+
+| プロバイダーID | ダッシュボード名           | 資格情報                                                                                 |
+| -------------- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| `gemini`       | Gemini (Google AIスタジオ) | Google AI Studio のGemini APIキー (無料利用枠あり)                                       |
+| `vertex`       | 頂点AI                     | サービス アカウントJSON、 OAuthアクセス トークン、または Vertex Express APIキー (Gemini) |
+
+これらのプロバイダーは、 Antigravity製品セッションとは異なり、 APIアクセスに資格情報Google発行を使用します。これらは、すべての使用法を準拠させたり、施行のリスクを排除したりするものではありません。それぞれの使用法には独自の条件が適用され、運用者はその使用条件を確認する必要があります。たとえば、 [Gemini API追加利用規約で](https://ai.google.dev/gemini-api/terms)は、 APIクライアントが欧州経済領域、スイス、または英国のユーザーに利用可能になっている場合、有料サービスのみが許可されており、無料サービスに送信されたコンテンツはGoogleの製品を改善するために使用される場合があります。 Vertex AI 、代わりにGoogle Cloud 規約 ([サービス固有の規約](https://cloud.google.com/terms/service-terms)) に該当します。価格と割り当ては、 Antigravityサブスクリプションではなく、 API条件に従います。
+
+上記のAntigravity一時停止を回避したい事業者は、その使用がプロバイダーの条件に適合していることを確認した後、 `antigravity` / `agy`の代わりにこれらのプロバイダーのいずれかを介してGeminiトラフィックをルーティングする必要があります。
+
+タッチポイント:
+
+- `open-sse/executors/antigravity.ts` —は`process.env.ANTIGRAVITY_CREDITS`を読み取ります
+- `src/lib/oauth/providers/antigravity.ts` —資格情報の配管
+- 元のインシデント レポート: ディスカッション[#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli`プロファイル用のオプションの Go TLSサイドカー
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED`機能フラグ (デフォルトは`false`) は、小さな Go ヘルパーを通じて`antigravity`および`agy`プロバイダーの`cli`クライアント プロファイルのアウトバウンドHTTPリクエストを送信します。そのため、 TLSハンドシェイクとHTTP/1.1フレーミングは、 Antigravity CLI自体の場合と同様に、Go の標準ライブラリから取得されます。他のクライアント プロファイルやプロバイダーはこれを使用しません。これはオプトイントランスポートとして#21477で出荷され (サポートレビュー: #22565)、上記のアカウントリスクに関する注意事項は変更されません。
+
+**サポートされている環境**
+
+- ヘルパーは、ビルド ホストのプラットフォームが x64 または arm64 上のLinux、 macOS 、またはWindowsである場合、Go 1.22 以降で`open-sse/native/antigravity-go-tls/`からビルドされた別個のバイナリです。 `npm run build` 、 `go` PATH上にあるときにそれをビルドし、スタンドアロン バンドルにコピーします。 Go を使用しない場合、ビルドは`Antigravity Go TLS sidecar skipped`記録して続行されます。ソース チェックアウトでは、 `npm run build:native:antigravity-go-tls`それを適切な場所に構築します。
+- 起動時に、 OmniRouteアプリ ルート`next.config.mjs`に設定されたプロジェクト ルート、またはスタンドアロン ビルドの`server.js`のディレクトリ) で`open-sse/native/antigravity-go-tls/build/antigravity-go-tls` ( Windows上の`antigravity-go-tls.exe` ) を検索します。
+- ビルドステージには Go ツールチェーンがないため、リポジトリ`Dockerfile`からビルドされたイメージにはヘルパーが含まれません。そこではフラグは何の効果もありません。
+
+**既知の制限事項**
+
+- ヘルパーはサーバーの起動時にのみ開始されるため、フラグをオンにするには再起動が必要です。
+- バイナリが見つからない場合、5 秒以内に準備完了と報告されない場合、または後で終了する場合、リクエストは標準の`fetch`パスを使用します。 OmniRoute 、サーバーが再起動するまでヘルパーを再起動しません。
+- A request also uses the standard `fetch` path when it goes through a relay proxy or a proxy whose scheme is not `http`, `https`, `socks5` or `socks5h`, when its body is a stream or `FormData`, or when it needs a custom dispatcher or DNS pinning.
+- リクエストがヘルパーに到達しなかった場合、またはアップストリームに何も送信されなかったことを示すエラーがヘルパーから報告された場合、リクエストは標準の`fetch`パスにフォールバックします。つまり、接続が拒否された、ホストが見つからない、拒否されたTLS証明書、使用できないプロキシ設定、または読み取れないリクエストのメタデータです。呼び出し元がキャンセルしたリクエスト、アウトバウンド ガードによって宛先がブロックされた場合、およびリクエストで許可されていないリダイレクトは代わりに失敗します。タイムアウトを含むその他のエラーの後は、 `GET`、 `HEAD` 、および`OPTIONS`リクエストのみが再試行されます。チャット`POST`などの他のリクエストは 2 回送信されずに失敗します。
+- ヘルパーは、 OSが割り当てたポートで`127.0.0.1`のみをリッスンし、起動時にOmniRoute渡すトークンを運ぶリクエストのみを受け入れます。
+
+タッチポイント:
+
+- `open-sse/utils/antigravityGoFetch.ts` —どのリクエストがヘルパーを使用するか、およびフォールバック ルール
+- `open-sse/utils/antigravityGoTlsStartup.ts` —バイナリ ルックアップと起動
+- `scripts/build/build-antigravity-go-tls.mjs` —オプションのビルド
 
 ---
 
@@ -218,19 +288,20 @@ interface CliFingerprint {
 
 ---
 
-## User-Agent のオーバーライド — 環境変数（`.env.example` セクション 12）
+## ユーザーエージェントによる—環境変数のオーバーライド (`.env.example`セクション 12)
 
-| 変数                     | デフォルト値                                                    |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| 変数                | デフォルト                                    |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(未設定; 以下の注を参照)_                    |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-`open-sse/executors/base.ts::buildHeaders()` によって動的ルックアップを介して使用されます。**プロバイダーが新しい CLI バージョンをリリースした際は、これらを更新してください** — 古い UA 文字列は、旧式のクライアントとして拒否されるようになります。
+動的検索を介して`open-sse/executors/base.ts::buildHeaders()`によって消費されます。**プロバイダーが新しいCLIバージョンをリリースするときにこれらをバンプします**—古いUA文字列は、古いクライアントとして拒否され始めます。
+
+Kiro `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`、 machineIdアカウント識別子のハッシュ) で ID を構築し、ピンよりも新しいKiro IDEバージョンに名前を付ける場合にのみ、 `open-sse/executors/kiro.ts`で`KIRO_USER_AGENT`を適用します。 Kiroバージョンフロアのバンプに従うには、代わりに`KIRO_IDE_VERSION`を設定します。
 
 ## CLI 互換モードの切り替え（`.env.example` セクション 13）
 

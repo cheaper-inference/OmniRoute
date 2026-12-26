@@ -4,11 +4,11 @@
 
 ---
 
-> **TL;DR**: इन्स्टॉल करा → मोफत प्रोव्हायडर कनेक्ट करा → तुमचा IDE OmniRoute कडे निर्देशित करा. झाले.
+> **थोडक्यात**: इंस्टॉल करा → पात्र प्रदाता कनेक्ट करा → तुमच्या IDE ला OmniRoute कडे निर्देशित करा. झाले.
 
 ---
 
-## पायरी 1: OmniRoute इन्स्टॉल करा
+## पायरी 1: OmniRoute स्थापित करा
 
 तुमची पसंतीची पद्धत निवडा:
 
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### पर्याय B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` ही सर्वाधिक आवृत्तीची **प्रकाशित** स्थिर SemVer आहे. ती git `main` चा मागोवा घेत **नाही**. GitOps साठी `diegosouzapw/omniroute:X.Y.Z` निश्चित करा. [इमेज टॅग्ज / रिलीज चॅनेल्स](../guides/DOCKER_GUIDE.md#release-channels) पहा.
+`:latest` सर्वोच्च आहे** प्रकाशित** स्थिर SemVer. ते करतो** नाही** ट्रॅक git `main`. GitOps साठी `cheaperinference/omniroute:X.Y.Z` पिन करा. [इमेज टॅग / रिलीझ चॅनेल](../guides/DOCKER_GUIDE.md#release-channels) पहा.
 
-### पर्याय C: सोर्समधून
+### पर्याय C: स्त्रोताकडून
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute `http://localhost:20128` येथे सुरू होते. ड�
 
 ---
 
-## पायरी 3: मोफत प्रोव्हायडर कनेक्ट करा
+## पायरी 3: पात्र प्रदात्याशी कनेक्ट करा
 
-मोफत प्रोव्हायडर कनेक्ट करून तुम्ही OmniRoute **कोणतेही पैसे न देता** वापरू शकता.
+ज्या प्रदात्याच्या अटी आणि कोटा तुमच्या गरजांशी सुसंगत आहेत असा प्रदाता निवडा. **Dashboard → Providers** मध्ये, तुमचे स्वतःचे खाते किंवा API key कनेक्ट करा आणि त्यानंतर कनेक्शनची चाचणी करा. मोफत प्रवेश आणि keyless उपलब्धतेची हमी दिली जात नाही.
 
-### पर्याय A: Kiro (मोफत Claude — क्रेडिट कार्डची आवश्यकता नाही)
-
-1. `http://localhost:20128` येथे डॅशबोर्ड उघडा
-2. **Providers** → **Add Provider** येथे जा
-3. **Kiro AI** निवडा
-4. **Connect** वर क्लिक करा (API key आवश्यक नाही!)
-5. झाले! आता तुम्हाला Claude मॉडेल्सचा मोफत ॲक्सेस मिळाला आहे.
-
-### पर्याय B: OpenCode Free (ऑथेंटिकेशन नाही)
-
-1. `http://localhost:20128` येथे डॅशबोर्ड उघडा
-2. **Providers** → **Add Provider** येथे जा
-3. **OpenCode Free** निवडा
-4. **Connect** वर क्लिक करा (API key आवश्यक नाही!)
-5. झाले! आता तुम्हाला अनेक मॉडेल्सचा मोफत ॲक्सेस मिळाला आहे.
-
-### पर्याय C: Pollinations (की आवश्यक नाही)
-
-1. `http://localhost:20128` येथे डॅशबोर्ड उघडा
-2. **Providers** → **Add Provider** येथे जा
-3. **Pollinations** निवडा
-4. **Connect** वर क्लिक करा (API key आवश्यक नाही!)
-5. झाले! आता तुम्हाला GPT-5, Claude, Gemini आणि इतर मॉडेल्सचा मोफत ॲक्सेस मिळाला आहे.
+`auto` डीफॉल्टनुसार Kiro सह `tos: avoid` म्हणून चिन्हांकित केलेले प्रदाते वगळते. खाते कनेक्ट केल्याने हे धोरण बदलत नाही. **Dashboard → Combos** मधील opt-in सर्व auto combos वर लागू होते. प्रदाता निवडण्यापूर्वी [मोफत स्तर मार्गदर्शक](./FREE-TIERS-GUIDE.md) पहा.
 
 ---
 
@@ -89,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## पायरी 5: तुमचा IDE किंवा CLI OmniRoute कडे निर्देशित करा
+## पायरी 5: तुमचे IDE किंवा CLI OmniRoute कडे निर्देशित करा
 
-तुमच्या IDE किंवा CLI टूलमध्ये पुढील सेटिंग्ज करा:
+तुमच्या IDE किंवा CLI टूलमध्ये, सेट करा:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-इतकेच! आता तुमचा IDE स्वयंचलित प्रोव्हायडर निवडीसह OmniRoute वापरतो.
+बस्स! तुमचे IDE आता स्वयंचलित प्रदाता निवडीसह OmniRoute वापरते.
 
 ### IDE उदाहरण: VSCode/Continue.dev
 
-1. VSCode मध्ये [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) एक्स्टेंशन इन्स्टॉल करा.
-2. पुढील ओळी जोडण्यासाठी तुमची `~/.continue/config.yaml` फाइल अपडेट करा:
+1. VSCode मध्ये, [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) विस्तार स्थापित करा.
+2. खालील ओळी जोडण्यासाठी तुमचे `~/.continue/config.yaml` अपडेट करा:
 
 ```
   - name: OmniRoute - Auto
@@ -114,47 +92,46 @@ Model:    auto
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev चॅट पेनमध्ये `OmniRoute - Auto` निवडा आणि त्यानंतर तुम्ही OmniRoute ला विनंत्या पाठवाल.
-4. (पर्यायी) वाचकांसाठी सराव — इतर सर्व पूर्वनिर्मित कॉन्फिगरेशन्ससह `config.yaml` अपडेट करण्यास तुमच्या IDE ला सांगा 😊
+3. Continue.dev चॅट उपखंडात, `OmniRoute - Auto` निवडा आणि तुम्ही OmniRoute ला विनंती कराल.
+4. (पर्यायी) वाचकासाठी व्यायाम - तुमच्या IDE इतर सर्व पूर्वनिर्मित कॉन्फिगरेशन 😊 सह `config.yaml` अपडेट करा.
 
 ### CLI उदाहरण: Codex CLI
 
-1. तुमच्या ऑपरेटिंग सिस्टीममध्ये एन्व्हायर्नमेंट व्हेरिएबल कायमस्वरूपी सेट करा.
-   macOS/Linux साठी (तुमच्या `~/.bashrc` किंवा `~/.zshrc` मध्ये जोडा):
+1. तुमच्या ऑपरेटिंग सिस्टीममध्ये, पर्यावरण व्हेरिएबल सतत सेट करा. macOS/Linux साठी (तुमच्या `~/.bashrc` किंवा `~/.zshrc` मध्ये जोडा):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows साठी (Command Prompt):
+Windows (कमांड प्रॉम्प्ट) साठी:
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. आता OmniRoute साठी कॉन्फिगर केलेले Codex सुरू करूया. हे चालवा:
+2. आता Codex लाँच करूया, पण OmniRoute साठी कॉन्फिगर केले आहे. चालवा:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-एंडपॉइंट आणि API key निर्दिष्ट करण्यासाठी तुम्ही `codex` व कमांड-लाइन पॅरामीटर्सद्वारे हे मॅन्युअली करू शकता; मात्र वरील कमांड वापरल्यास OmniRoute तुमच्यासाठी सर्व गोष्टींची काळजी घेते.
+एंडपॉईंट आणि एपीआय की निर्दिष्ट करण्यासाठी तुम्ही हे `codex` आणि कमांड लाइन पॅरामीटर्सद्वारे मॅन्युअली करू शकता, परंतु वरील कमांडसह, OmniRoute तुमच्या सर्व गोष्टींची काळजी घेते.
 
-जेनेरिक लाँचरद्वारे इतर CLI साठीही हीच एक-कमांड लाँच पद्धत कार्य करते — `omniroute run <target>` हे `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, आणि `gemini` यांना सपोर्ट करते ([CLI इंटिग्रेशन्स](../guides/CLI-INTEGRATIONS.md) पहा).
+समान एक-कमांड लाँच इतर CLIs साठी जेनेरिक लाँचरद्वारे कार्य करते — `omniroute run <target>` `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, आणि `gemini` ( [CLI इंटिग्रेशन्स](../guides/CLI-INTEGRATIONS.md) पहा) ला समर्थन देते.
 
-3. आता CLI ने OmniRoute कडे विनंत्या पाठवल्या पाहिजेत.
+3. CLI आता OmniRoute ला विनंत्या पाठवल्या पाहिजेत.
 
-### तुमचे टूल OmniRoute कडे रूट करत असल्याची खात्री करा
+### तुमचे साधन OmniRoute कडे राउटिंग करत असल्याची पुष्टी करा
 
-डाव्या साइडबारमधील [Monitoring/Logs](http://localhost:20128/dashboard/logs) वर क्लिक करून तुम्ही विनंतीचे तपशील पाहू शकता. पुढे क्लिक केल्यावर तुम्हाला अधिक तपशील दिसतील. यासोबतच, तुमच्या आवडत्या हार्नेसमधून कोणती माहिती पाठवली जाते हेही तुम्ही पाहू शकता. शैक्षणिक आणि डीबगिंगच्या दृष्टीने हे उपयुक्त आहे.
+तुम्ही डाव्या साइडबारमधून [Monitoring/Logs](http://localhost:20128/dashboard/logs) वर क्लिक करून विनंतीचे तपशील पाहू शकता. क्लिक करून तुम्हाला अधिक तपशील दाखवतो. साइड टीप म्हणून, तुमच्या आवडत्या हार्नेसमधून कोणती माहिती पाठवली जाते ते तुम्ही पाहू शकता. हे शैक्षणिक आणि डीबगिंग दृष्टीकोनातून उपयुक्त आहे.
 
 ---
 
 ## पुढे काय?
 
-- **[Auto-Combo मार्गदर्शक](./AUTO-COMBO-GUIDE.md)** — OmniRoute ला तुमच्यासाठी सर्वोत्तम AI निवडू द्या
-- **[प्रोव्हायडर्स मार्गदर्शक](./PROVIDERS-GUIDE.md)** — आणखी प्रोव्हायडर्स कनेक्ट करा (मोफत आणि सशुल्क)
-- **[मोफत टियर्स मार्गदर्शक](./FREE-TIERS-GUIDE.md)** — क्रेडिट कार्डशिवाय मोफत AI मिळवा
+- **[ऑटो-कॉम्बो मार्गदर्शक](./AUTO-COMBO-GUIDE.md)** — OmniRoute ला तुमच्यासाठी सर्वोत्तम AI निवडू द्या
+- **[प्रदाते मार्गदर्शक](./PROVIDERS-GUIDE.md)** — अधिक प्रदाते जोडा (विनामूल्य आणि सशुल्क)
+- **[विनामूल्य स्तर मार्गदर्शक](./FREE-TIERS-GUIDE.md)** — प्रदात्यांच्या अटी आणि विनामूल्य स्तराच्या मर्यादा तपासा
 - **[समस्यानिवारण](../guides/TROUBLESHOOTING.md)** — सामान्य समस्यांचे निराकरण करा
 
 ---
@@ -163,28 +140,28 @@ omniroute launch-codex --model auto
 
 ### "मला API key ची आवश्यकता आहे का?"
 
-**नाही!** तुम्ही कोणत्याही API key शिवाय मोफत प्रोव्हायडर्स (Kiro, OpenCode Free, Pollinations) वापरू शकता. त्यांना फक्त डॅशबोर्डमध्ये कनेक्ट करा.
+OmniRoute API key तुमच्या साधनांचे प्रमाणीकरण करते. अपस्ट्रीम क्रेडेन्शियल्स प्रदात्यावर अवलंबून असतात: काहींना API key किंवा खात्यात लॉगिन करणे आवश्यक असते. मोफत प्रवेशाची हमी नाही.
 
 ### "`auto` म्हणजे काय?"
 
-`auto` हे OmniRoute ला प्रत्येक विनंतीसाठी सर्वोत्तम प्रोव्हायडर आपोआप निवडण्यास सांगते. ते वेग, खर्च, गुणवत्ता आणि उपलब्धता विचारात घेते. तपशीलांसाठी [Auto-Combo मार्गदर्शक](./AUTO-COMBO-GUIDE.md) पहा.
+`auto` OmniRoute ला प्रत्येक विनंतीसाठी सर्वोत्तम प्रदाता स्वयंचलितपणे निवडण्यास सांगते. ते वेग, खर्च, गुणवत्ता आणि उपलब्धता यांचा विचार करते. तपशीलांसाठी [Auto-Combo मार्गदर्शिका](./AUTO-COMBO-GUIDE.md) पहा.
 
 ### "यासाठी किती खर्च येतो?"
 
-OmniRoute स्वतः **मोफत आणि ओपन-सोर्स** आहे. तुम्ही फक्त वापरत असलेल्या प्रोव्हायडर्ससाठी पैसे देता. अनेक प्रोव्हायडर्सकडे मोफत टियर्स आहेत — [मोफत टियर्स मार्गदर्शक](./FREE-TIERS-GUIDE.md) पहा.
+OmniRoute स्वतः **मोफत आणि मुक्त-स्रोत** आहे. तुम्ही केवळ वापरत असलेल्या प्रदात्यांसाठी पैसे देता. अनेक प्रदात्यांकडे मोफत स्तर आहेत — [मोफत स्तर मार्गदर्शिका](./FREE-TIERS-GUIDE.md) पहा.
 
-### "मी हे Claude Code / Cursor / Copilot सोबत वापरू शकतो का?"
+### "मी ते Claude Code / Cursor / Copilot सोबत वापरू शकतो का?"
 
-**होय!** OpenAI फॉरमॅटला सपोर्ट करणाऱ्या कोणत्याही टूलसोबत OmniRoute कार्य करते. फक्त बेस URL `http://localhost:20128/v1` वर सेट करा. विशिष्ट सेटअप सूचनांसाठी [CLI टूल्स मार्गदर्शक](../reference/CLI-TOOLS.md) पहा.
+**होय!** OpenAI स्वरूपाला समर्थन देणाऱ्या कोणत्याही साधनासोबत OmniRoute कार्य करते. फक्त मूळ URL `http://localhost:20128/v1` वर सेट करा. विशिष्ट सेटअप सूचनांसाठी [CLI साधने मार्गदर्शिका](../reference/CLI-TOOLS.md) पहा.
 
-### "एखादा प्रोव्हायडर बंद पडला तर काय होईल?"
+### "एखादा प्रदाता बंद पडल्यास काय होते?"
 
-OmniRoute अयशस्वी प्रोव्हायडर्सना आपोआप वगळते आणि पुढील प्रोव्हायडर वापरून पाहते. तुम्हाला काहीही करण्याची आवश्यकता नाही. तपशीलांसाठी [Auto-Combo मार्गदर्शक](./AUTO-COMBO-GUIDE.md) पहा.
+OmniRoute अयशस्वी प्रदात्यांना स्वयंचलितपणे वगळते आणि पुढील प्रदात्याचा प्रयत्न करते. तुम्हाला काहीही करण्याची आवश्यकता नाही. तपशीलांसाठी [Auto-Combo मार्गदर्शिका](./AUTO-COMBO-GUIDE.md) पहा.
 
 ---
 
 ## मदत हवी आहे?
 
-- **[समस्यानिवारण](../guides/TROUBLESHOOTING.md)** — सामान्य समस्या आणि त्यांचे निराकरण
-- **[Discord](https://discord.gg/U47eFqAXCn)** — समुदाय सहाय्य
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — बग्सची तक्रार करा
+- **[समस्यानिवारण](../guides/TROUBLESHOOTING.md)** — सामान्य समस्या आणि निराकरणे
+- **[Discord](https://discord.gg/U47eFqAXCn)** — समुदाय समर्थन
+- **[GitHub समस्या](https://github.com/cheaper-inference/OmniRoute/issues)** — बग नोंदवा

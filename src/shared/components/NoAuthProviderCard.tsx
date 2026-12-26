@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import Icon from "./Icon";
 import { NOAUTH_PROVIDERS } from "@/shared/constants/providers/noauth";
 import Card from "./Card";
 import NoAuthProviderToggle from "./NoAuthProviderToggle";
@@ -22,10 +23,10 @@ export function resolveNoAuthBannerDescription(
     providerId && providerId in NOAUTH_PROVIDERS
       ? NOAUTH_PROVIDERS[providerId as keyof typeof NOAUTH_PROVIDERS]
       : undefined;
-  const requirement =
-    provider && "notice" in provider && typeof provider.notice?.text === "string"
-      ? provider.notice.text.trim()
-      : undefined;
+  // Not every no-auth provider declares a notice.
+  const notice =
+    provider && "notice" in provider ? (provider.notice as { text?: unknown }) : undefined;
+  const requirement = typeof notice?.text === "string" ? notice.text.trim() : undefined;
   return requirement ? `${fallback} ${requirement}` : fallback;
 }
 
@@ -43,8 +44,8 @@ export default function NoAuthProviderCard({
     <Card>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-3">
-          <div className="inline-flex shrink-0 items-center justify-center w-10 h-10 rounded-full bg-green-500/10 text-green-500">
-            <span className="material-symbols-outlined text-[20px]">lock_open</span>
+          <div className="inline-flex shrink-0 items-center justify-center w-10 h-10 rounded-full bg-success/10 text-success">
+            <Icon name="lock_open" size={20} />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-medium">{t("title")}</p>

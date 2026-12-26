@@ -1,7 +1,11 @@
+import { kiroApiKeyRuntimeHost } from "@omniroute/open-sse/services/kiroRegion.ts";
+import { buildKiroIdentityHeaders } from "@omniroute/open-sse/shared/kiroIdentity.ts";
+import { recordValidationResponse } from "./upstreamRejection";
+
 // Kiro runtime probe — falls back to a generateAssistantResponse call when an API key
 // cannot list profiles. Extracted from validation.ts (god-file decomposition) — top-level
-// function with no dispatcher-state captures; behavior is byte-identical to the original
-// inline def.
+// function with no dispatcher-state captures.
+
 export async function validateKiroApiKeyRuntimeProbe({
   apiKey,
   region,
@@ -11,10 +15,9 @@ export async function validateKiroApiKeyRuntimeProbe({
   region: string;
   profileArn?: string | null;
 }) {
-  const endpoint =
-    region === "us-east-1"
-      ? "https://codewhisperer.us-east-1.amazonaws.com/generateAssistantResponse"
-      : `https://q.${region}.amazonaws.com/generateAssistantResponse`;
+  // API keys only work on the regional Amazon Q host (q.<region>), us-east-1 included —
+  // codewhisperer.us-east-1 answers REQUEST_BODY_INVALID for API-key payloads.
+  const endpoint = `${kiroApiKeyRuntimeHost(region)}/generateAssistantResponse`;
 
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15_000);
@@ -48,10 +51,14 @@ export async function validateKiroApiKeyRuntimeProbe({
         Accept: "application/vnd.amazon.eventstream",
         "Amz-Sdk-Request": "attempt=1; max=3",
         "Amz-Sdk-Invocation-Id": crypto.randomUUID(),
+        ...buildKiroIdentityHeaders({ apiKey }, "streaming"),
       },
       body: JSON.stringify(body),
       signal: controller.signal,
     });
+    // Direct fetch (not the shared transport): record it for the verdict
+    // refinement + sanitized log line before the body is discarded.
+    await recordValidationResponse(endpoint, res);
 
     await res.body?.cancel().catch(() => undefined);
 

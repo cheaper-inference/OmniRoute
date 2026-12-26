@@ -8,169 +8,155 @@
 
 > Jerin samfura masu sarrafa kansu tare da kimantawa mai daidaituwa + tura buƙatu ta atomatik ba tare da saiti ba
 
-## Tura-Hanya ta Atomatik Ba Tare da Saitawa Ba (prefix na `auto/`)
+## Sifili-Config Auto-Routing ( prefix `auto/` )
 
-> **SABO:** Ba a buƙatar ƙirƙirar combo. Yi amfani da prefix na `auto/` kai tsaye a kowace client.
+Ba a buƙatar ƙirƙirar haɗin kai. Yi amfani da `auto` ko bambance-bambancen `auto/` kai tsaye a cikin abokin cinikin ku.
 
-### Misalai Masu Sauri
+### Misalai masu sauri
 
-| ID na Model    | Nau'i   | Halayya                                                                        |
-| -------------- | ------- | ------------------------------------------------------------------------------ |
-| `auto`         | default | Duk providers da aka haɗa, dabarar LKGP, daidaitattun nauyi                    |
-| `auto/coding`  | coding  | Nauyin da ke fifita inganci, ya dace da samar da code                          |
-| `auto/fast`    | fast    | Zaɓi mai nauyi wanda ke da ƙarancin jinkiri                                    |
-| `auto/cheap`   | cheap   | Tura-hanya da aka inganta don rage kuɗi (mafi ƙarancin kuɗi da farko)          |
-| `auto/offline` | offline | Yana fifita providers masu mafi yawan wadatar quota                            |
-| `auto/smart`   | smart   | Fifita inganci + ƙarin adadin bincike (10%) don gano ingantattun models        |
-| `auto/lkgp`    | lkgp    | LKGP kai tsaye (daidai da default `auto`)                                      |
-| `auto/chaos`   | chaos   | Rarrabawa a layi ɗaya, model ɗaya ga kowane provider (ba shigar da matsala ba) |
+| Model ID            | Hali                                                                                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `auto`              | Samfuran masu bada cancanta, dabarun LKGP da ma'aunin nauyi                                                                                                        |
+| `auto/coding`       | Kyakkyawan-nauyin farko don ayyukan coding                                                                                                                         |
+| `auto/fast`         | Fa'idodin ƙananan latency da masu samar da lafiya                                                                                                                  |
+| `auto/cheap`        | Ma'auni mai ceton kuɗi: yana son ƙananan farashin kasida; yana kiyaye LKGP mannewa, ba mai tsananin arha-na farko ba                                               |
+| `auto/subscription` | Ƙididdigar da ta haɗa da shirin kawai, an tabbatar da kai tsaye; wani tafkin fanko ya dawo HTTP 503, ba a taɓa samun koma baya ba                                  |
+| `auto/thrifty`      | biyan kuɗi → mara maɓalli → kyauta → mai rahusa → premium, gudu ɗaya a lokaci guda; iya lissafin                                                                   |
+| `auto/offline`      | Abubuwan da ke da alaƙa da wadatar keɓaɓɓu da lafiyar mai bayarwa ( fakitin `offline-friendly` ); ba a layi ba buƙatun — har yanzu suna zuwa ga masu samar da nesa |
+| `auto/smart`        | Ingancin-nauyin farko tare da ƙimar bincike 10%.                                                                                                                   |
+| `auto/lkgp`         | Bayyanar LKGP, tare da ma'auni iri ɗaya da `auto` na asali                                                                                                         |
+| `auto/chaos`        | Parallel panel tare da ƙira ɗaya kowane mai bayarwa, har zuwa biyar ta tsohuwa, mai da amsa ɗaya                                                                   |
 
-### Haɗin Category × Tier (`auto/<category>:<tier>`)
+Bambance-bambancen nauyi suna riƙe da mannewa LKGP, don haka `fast` da `cheap` suna bayyana abubuwan da ake so maimakon ba da garantin ƙarancin jinkiri ko farashi akan kowace buƙata. `auto/chaos` yana yin kiraye-kiraye masu yawa na sama. `auto/thrifty` na iya amfani da damar da aka biya; komawa ga keɓaɓɓen shirin ya dogara da sabunta cancanta da yanayin sanyi, ba kawai lokacin sake saiti ba. Dubi [Biyan kuɗi-hanyar hanyar farko](./SUBSCRIPTION_LADDER.md).
 
-Suffixes irin na OpenRouter suna ware **irin hanyar da ake so** (category) daga **yadda za a inganta ta** (tier), saboda haka za ka iya haɗa su yadda kake so (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Rukunin × Tier Composition (`auto/<category>:<tier>`)
 
-- **Categories** (tace tarin candidates bisa capability): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` suna barin models masu capability na vision; `reasoning` yana barin models na reasoning/thinking.
-- **Tiers** (zaɓi nauyin ƙididdiga / tace tarin): `fast` (ship-fast) · `cheap` (alias `floor`, mai rage kuɗi) · `reliable` (lafiyar circuit-breaker + daidaiton latency) · `free` / `pro` (tace tarin bisa tier na model ta hanyar `classifyTier` — free-tier da premium).
+Salon salon OpenRouter daban** wace irin hanya ce** (category) daga** yadda za a inganta shi** (tier), don haka zaku iya tsara su kyauta (#4235 Phase B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Misali                 | Yana warwarewa zuwa                                                |
-| ---------------------- | ------------------------------------------------------------------ |
-| `auto/coding:fast`     | tarin coding, nauyin ƙarancin latency                              |
-| `auto/coding:cheap`    | tarin coding, ingantacce don rage kuɗi (alias `auto/coding:floor`) |
-| `auto/reasoning:pro`   | models na reasoning/thinking kawai, tier na premium                |
-| `auto/vision`          | models masu capability na vision (babu tier → daidaitattun nauyi)  |
-| `auto/multimodal:free` | models masu capability na multimodal, free tier kawai              |
+- **Categories** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` kiyaye samfura masu iya hangen nesa; `reasoning` yana kiyaye samfuran reasoning/thinking. `coding` da `chat` basa ƙara tace iya aiki. Rukunin marasa taɗi suna zaɓar ma'aunin inganci-farko kafin kowane matakin sokewa.
+- **Tiers** (zaɓi ma'aunin ma'auni / tafki): `fast` (jigi mai sauri) · `cheap` (alias `floor`, mai ceton farashi) · `reliable` (lafiya mai karyawa + kwanciyar hankali) · `free` / `pro` (tace tafkin ta hanyar ƙirar ƙira ta hanyar `classifyTier` — free-tier vs. premium). `subscription` da `thrifty` suna amfani da [matakan haɗin kai](./SUBSCRIPTION_LADDER.md) na tushen haɗin gwiwa.
 
-Duk wani ingantaccen `auto/<category>[:<tier>]` ana warware shi lokacin da ake buƙata; ana tallata zaɓaɓɓun nau'uka a `/v1/models` da dashboard (`AUTO_SUFFIX_VARIANTS` a cikin `open-sse/services/autoCombo/builtinCatalog.ts`). Tacewar tana da tsarin **fail-open** — idan wani sharadi bai dace da ko ɗaya daga cikin models da aka haɗa ba, za a yi amfani da cikakken tarin domin kada tura-hanya ta taɓa lalacewa. Babban scorer (`combo.ts`) bai canza ba; ana amfani da tacewar category/tier a cikin `buildAutoCandidates`.
+| Misali                 | Yanke shawara ga                                                              |
+| ---------------------- | ----------------------------------------------------------------------------- |
+| `auto/coding:fast`     | wurin shakatawa masu cancanta, ƙananan ma'aunin nauyi                         |
+| `auto/coding:cheap`    | wurin waha mai cancanta, ma'aunin nauyi mai tsada (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | reasoning/thinking model kawai, premium matakin                               |
+| `auto/vision`          | samfurori masu iya hangen nesa tare da ma'aunin inganci-na farko              |
+| `auto/multimodal:free` | samfura masu ƙarfi na multimodal, matakin kyauta kawai                        |
 
-> **Bayanan model kai tsaye:** dacewar tura-hanya ta atomatik tana amfani da matsayi na **Arena ELO** kai tsaye + bayanan tier na **models.dev** lokacin da aka kunna flag na `ARENA_ELO_SYNC_ENABLED` (idan ba haka ba, tana komawa ga static fitness map).
+Duk wani ingantaccen `auto/<category>[:<tier>]` yana warwarewa akan buƙata; Ana tallata wani yanki da aka tsara a cikin `/v1/models` da dashboard (`AUTO_SUFFIX_VARIANTS` a cikin `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier tace** gaza-rufe ta tsohuwa** : idan babu samfuran da suka cancanta da suka dace, haɗin gwiwar kama-da-wane yana da wurin waha mara kyau kuma mai warware taɗi ya dawo HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Tace tana `narrowPoolByCategoryTier` a cikin `open-sse/services/autoCombo/virtualFactory.ts`.
 
-**Yadda ake amfani da shi:**
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` tana mayar da gadar category/tier koma baya ga cikakken tafkin lokacin da tace babu wani abu; wannan na iya watsar da matakin da ake buƙata ko ƙuntata iya aiki. Matattarar iyali ba sa amfani da wannan koma baya, kuma tsarin biyan kuɗi kawai yana buƙatar ingantacciyar ƙarfin da ya haɗa da tsari.
+
+> **Hankalin samfurin kai tsaye:** Ana sanar da dacewa ta atomatik ta hanyar kai tsaye** Arena ELO** Babban darajar +** model.dev** bayanan matakin lokacin da tutar `ARENA_ELO_SYNC_ENABLED` ke kunne (ya koma taswirar motsa jiki a tsaye in ba haka ba).
+
+**Yadda ake amfani da:**
 
 ```bash
-# Duk wani IDE ko kayan aikin CLI da ke goyon bayan tsarin OpenAI
+# Any IDE or CLI tool that supports OpenAI format
 Base URL: http://localhost:20128/v1
 API Key:  <your-endpoint-key>
 
-# A cikin code/config ɗinka, saita model zuwa:
-model: "auto"                 # daidaitaccen default
-model: "auto/coding"          # mafi dacewa da ayyukan coding
-model: "auto/fast"            # mafi sauri da ake da shi
-model: "auto/cheap"           # mafi arha ga kowane token
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**Abin da ke faruwa:**
+**Me ZE faru:**
 
-1. OmniRoute yana gano prefix na `auto/` a cikin `src/sse/handlers/chat.ts`
-2. Yana tambayar duk **active provider connections** daga database
-3. Yana tace su zuwa waɗanda ke da ingantattun credentials (API key ko OAuth token)
-4. Yana tantance model ga kowane connection (`connection.defaultModel` ko model na farko na provider)
-5. Yana gina **virtual combo** a cikin memory (ba a adana shi a DB)
-6. Yana tura hanya ta amfani da weight profile na variant da aka zaɓa + dabarar LKGP
+1. OmniRoute tana gano prefix `auto/` a cikin `src/sse/handlers/chat.ts`
+2. Tambayoyi duka** hanyoyin sadarwa masu aiki** daga database
+3. Yana aiki da ƙididdiga, ƙira-gani da masu tace cancanta
+4. Yana gina ƴan takarar provider/model masu ma'ana daga samfuran da ake da su, tare da adana lissafin izini masu cancanta don aikawa
+5. Gina a** kama-da-wane haduwa** in-memory (ba a adana shi a cikin DB)
+6. Hanyoyi ta amfani da zaɓaɓɓen bayanin martabar nauyi + LKGP dabarun
 
-**Muhimman siffofi:**
+**Maɓalli masu mahimmanci:**
 
-- ✅ **Kullum a kunne:** Ba a buƙatar toggle, ƙirƙirar combo, ko configuration
-- ✅ **Mai sauyawa:** Yana nuna providers da aka haɗa a halin yanzu ta atomatik
-- ✅ **Mannewar session:** LKGP yana tabbatar da cewa ana fifita provider na ƙarshe da ya yi nasara
-- ✅ **Yana gane asusu da yawa:** Kowane provider connection yana zama candidate daban
-- ✅ **Babu rubutu a DB:** Virtual combo yana wanzuwa ne kawai don request ɗin, babu ƙarin nauyin persistence
+- ✅** Koyaushe-akan:** Babu juyawa, babu ƙirƙirar haɗin kai, ba a buƙatar saiti
+- ✅** Mai ƙarfi:** Yana Nuna masu ba da haɗin kai na yanzu ta atomatik
+- ✅** Tsayawa zaman:** LKGP yana tabbatar da fifikon mai bada nasara na ƙarshe
+- ✅** Multi-account sani:** 'Yan takarar provider/model masu ma'ana suna riƙe da cancantar lissafin izini
+- ✅** Ba a buƙatar haɗa haɗin da aka ajiye:** Tsarin tsari yana tsayawa a cikin ƙwaƙwalwar ajiya; Ma'aunin kewayawa na yau da kullun da yanayin lokacin aiki na iya ci gaba
 
-### Sarrafa candidate ga kowane key (#7819, Level 1+2)
+### Ikon kowane maɓalli na ɗan takara (#7819, Level 1 + 2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = suffix da ke bayan `auto/`, ko
-ainihin `auto` don base channel) endpoint ne na **read-only** wanda ke jera
-tarin candidates na yanzu na channel na `auto/*`, tare da bayanan reachability kai tsaye, yana sake amfani da
-resilience reads da ke akwai (ba ya taɓa amfani da raw breaker `state`):
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = ma'anar bayan `auto/`, ko kuma ainihin `auto` na tashar tushe) shine** karanta-kawai** ƙarshen ƙarshen wanda ya jera tafkin ɗan takarar tashar `auto/*` na yanzu wanda aka ƙawata tare da iya kaiwa ga rayuwa, yana sake amfani da ƙarfin ƙarfin da ake karantawa (ba zai taɓa ɗanɗanar `state` ba):
 
-- circuit breaker na provider — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- cooldown na connection — `rateLimitedUntil` / `testStatus` a kan row na
-  `provider_connections` da aka warware
-- kulle model — `isModelLocked(provider, connectionId, model)`
+- mai bada da'ira — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- haɗi cooldown — `rateLimitedUntil` / `testStatus` akan layin `provider_connections` da aka warware
+- model lockout — `isModelLocked(provider, connectionId, model)`
 
-Kowane candidate kuma yana ɗauke da flag na `excluded` na wannan API key. Ana adana exclusions
-bisa kowane API key (`auto_candidate_overrides` table, migration `128`) — OmniRoute
-tsari ne na single-tenant ba tare da `users` table ba, don haka `apiKeyId` shi ne ainihin
-shaida mafi kusa ta kowane caller — kuma ana tilasta su a mashigar candidate-pool a cikin
-`open-sse/services/autoCombo/virtualFactory.ts` ta hanyar `filterExcludedCandidates()` mai tsabta kuma
-wanda aka yi wa unit test (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Tacewar tana da tsarin **fail-open**: apiKeyId/channel da ba a saita ba ko gazawar duba DB duka
-suna barin tarin ba tare da tacewa ba, saboda haka operator wanda ba shi da overrides da aka saita yana ganin tura-hanya
-mai bytes daidai da yadda take kafin wannan fasalin.
+Kowane ɗan takara kuma yana ɗauke da tutar API `excluded` wannan maɓalli. Ana adana abubuwan keɓance kowane-API-key (teburin `auto_candidate_overrides`, ƙaura `128`) — OmniRoute ɗan haya ne guda ɗaya ba tare da tebur `users` ba, don haka `apiKeyId` shine ainihin mai kira na ainihi — kuma ana aiwatar da shi a wurin ɗan takara-pool chokepoint a `open-sse/services/autoCombo/virtualFactory.ts` ta hanyar tsarkakakken, ɗayan-gwajin `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`). Tace shine** kasa-bude** : rashin saita apiKeyId/channel ko gazawar neman DB duk suna barin tafkin ba a tace su ba, don haka ma'aikacin da ba a daidaita shi ba yana ganin yana tafiya ta byte daidai kafin wannan fasalin.
 
-**An ɗage zuwa batun da za a biyo baya:** nauyin kowane ɗan takara + fayyace jerantawa (Mataki na 3
-— yana shiga cikin hanyoyin dabarun nauyi/fifiko da ake da su) da kuma ɗaure takamaiman
-dabarar `combo.ts` ga kowane tashar `auto/*` (Mataki na 4). Duba shirin #7819 don tambayar da har yanzu
-ba a warware ba kan ko ya kamata keɓancewar saituna su ci gaba da kasancewa na kowane API-key ko kuma su zama na gama-gari bisa la’akari da
-samfurin mai haya guda ɗaya.
+**An jinkirta zuwa batun na gaba:** ma'aunin kowane ɗan takara + bayyani bayyani (Mataki na 3 — yana ciyarwa cikin hanyoyin dabarun weighted/priority da ake da su) da liƙa takamaiman dabarar `combo.ts` ta tashar `auto/*` (Mataki na 4). Dubi shirin #7819 don buɗaɗɗen tambaya kan ko ya kamata soke sokewa ya kasance kowane-API-key ko ya zama na duniya idan aka ba da samfurin mai haya ɗaya.
 
-**A bayan fage:**
+**Bayan fage:**
 
 ```txt
-Buƙata: { model: "auto/coding" }
+Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts yana gano prefix
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → tarin ƴan takara daga haɗin da ke aiki
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (inji iri ɗaya da na combo da aka adana)
+handleComboChat (same engine as persisted combos)
    ↓
-Ƙididdigar atomatik tana zaɓar mafi kyawun mai samarwa/samfuri ga kowace buƙata
+Auto-scoring selects best provider/model per request
 ```
 
 **Fayilolin aiwatarwa:**
 
-| Fayil                                                     | Manufa                                                   |
-| --------------------------------------------------------- | -------------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Mai fassara prefix (`parseAutoPrefix`)                   |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Yana ƙirƙirar abubuwan `AutoComboConfig` na kama-da-wane |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Hanyar gwaji don kwaikwayon rajistar masu samarwa        |
-| `src/sse/handlers/chat.ts`                                | Haɗawa: gajeriyar hanyar prefix na atomatik              |
-| `src/shared/constants/providers.ts`                       | Shigarwar tsarin `SYSTEM_PROVIDERS.auto`                 |
+| Fayil                                                     | Manufar                                           |
+| --------------------------------------------------------- | ------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Prefix parser (`parseAutoPrefix`)                 |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Yana ƙirƙira abubuwan `AutoComboConfig` na zahiri |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Gwajin ƙugiya don yin rajistar mai bada ba'a      |
+| `src/sse/handlers/chat.ts`                                | Haɗin kai: auto prefix short-circuit              |
+| `src/shared/constants/providers.ts`                       | shiga tsarin `SYSTEM_PROVIDERS.auto`              |
 
-## Sunayen Combo Masu Daidai da Ainihin Model Id
+## Zaɓuɓɓukan asusu don ajiyayyun combos ta atomatik
 
-Combo wanda `name` ɗinsa yake daidai da ainihin model id kai tsaye (misali, combo mai suna
-`gpt-5.5`) wani **tsari ne da aka yi da gangan kuma ake tallafawa**, ba bug ba ne: shi ne
-hanyar komawa ga wani provider daban bisa kowane model id da aka rubuta a
-[#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940). Saboda ana duba warware combo
-kafin warware model id kai tsaye
-(`getComboForModel()` a cikin `src/sse/services/model.ts`), buƙatar ainihin
-id `gpt-5.5` za ta bi ta cikin targets na combo (misali,
-`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) maimakon a tura ta kai tsaye zuwa
-provider guda ɗaya — wannan yana sake amfani da fifikon combo-kafin-rewrite da aka gina domin
-[#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227), kuma ana yi masa
-gwajin regression ta `tests/unit/responses-combo-resolution-3227.test.ts` da
-`tests/unit/combo-name-codex-responses-rewrite.test.ts`.
+Editan atomatik mai hankali yana ba da zaɓi na zaɓi** Abubuwan da ake so asusu** sashe. Kowace haɗin za a iya Fi so, Na al'ada (tsoho), Ajiye, ko Keɓe. Haɗin kai da yawa na iya raba matakin. Auto yana zaɓar tsakanin matakin farko na cancanta, yana riƙe da halayen scoring/router a can; yunƙurin da suka gaza sun faɗo zuwa sauran asusun kankare, waɗanda aka fi so kafin al'ada kafin ajiya. Wannan haɗakarwa ba ta taɓa amfani da haɗin da ba a haɗa ba.
 
-Ƙirƙira ko sake sanya wa combo suna wanda zai rufe ainihin model id
-**ba a taɓa ƙin yarda da shi** — yin hakan zai karya wannan tsarin aiki da aka rubuta. A maimakon haka
-(#8530), `POST /api/combos` da `PUT /api/combos/[id]` suna haɗa filin
-`warning` wanda ba ya hana aiki cikin response idan (sabon) sunan ya yi karo da ainihin
-model id:
+Ana adana saitin azaman `config.accountPreferences`, an buɗe ta hanyar haɗin ID:
 
 ```json
 {
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
+  "accountPreferences": {
+    "connection-a": "preferred",
+    "connection-b": "preferred",
+    "connection-c": "reserve",
+    "connection-d": "excluded"
   }
 }
 ```
 
-A lokacin farawa, `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) yana kuma rubuta gargaɗin `[STARTUP]` na layi guda
-wanda ke jera duk combo da ke rufe model id, domin masu gudanarwa waɗanda
-suka ci karo da wannan bisa kuskure (maimakon da gangan, bisa #6940) su sami sanarwa.
-Helper na ganowa yana cikin `src/lib/combos/modelNameCollision.ts`.
+Taswirar da aka tsallake ko babu komai tana riƙe da hanyoyin da ke akwai. Zaɓuɓɓuka ba sa kunna haɗin haɗin da aka kashe, ba da damar maɓalli na API, maido da ƴan takarar da aka katange keɓaɓɓu, ko ketare binciken kasafin kuɗi. Kowane yunƙuri yana iyakance ga haɗin kai na kankare, don haka faɗuwar asusun ba zai iya tsallake matakan bayan na'ura mai ba da hanya tsakanin hanyoyin sadarwa ba. Dangantakar zaman na iya riƙe da asusun da ya cancanta; ban da asusun da ke daure zuwa juyi na asali yana tsayawa wanda ya juya maimakon yin shiru yana canza asusun.
 
-## Kiran Custom Combo Daga Client
+Zaɓuɓɓukan da aka tsara suna amfani da hanyar sane da asusu: ba a aika mahallin mahallin mara iyaka, bututu mai wayo, hargitsi da gajerun hanyoyin inuwa. An kashe shingen hasashe don waɗannan buƙatun don haka ajiyar asusun ba zai iya tseren waɗanda aka fi so ba. Sauran dabarun haɗin gwiwa ba sa fassara wannan saitin. Canza haduwa daga Atomatik yana adana abubuwan da aka ajiye don juyawa baya.
 
-Persisted combos (Saituna → Combos) ana amfani da su ne kawai idan client ya aika da **ainihin sunan** combo a cikin filin `model` — babu fuzzy ko partial matching na sunan combo, kuma ba a amfani da prefix na `auto/`. Jerin warwarewa (`getComboForModel()` a cikin `src/sse/services/model.ts`):
+## Sunayen Haɗaɗɗen Waɗanda Suka Yi Daidai da Id ɗin Samfura na Gaskiya
 
-1. daidaituwar ainihin sunan combo (`model: "my-combo"`),
-2. prefix na `combo/<name>` (`model: "combo/my-combo"`),
-3. glob mappings na model→combo (`/api/model-combo-mappings`).
+Haɗin wanda `name` yayi daidai da ƙirar ƙira (misali haɗaɗɗen mai suna `gpt-5.5`) shine** na ganganci, tsarin tallafi** , ba kwaro ba: shine tsarin don kowane-model-id mai bada baya da aka rubuta a cikin [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940). Domin ana duba ƙudurin haɗakarwa kafin ƙudurin bare-model-id (`getComboForModel()` a `src/sse/services/model.ts`), buƙatar da bare id `gpt-5.5` ana tura shi ta hanyar maƙasudin haɗin gwiwar (misali `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) maimakon kai tsaye zuwa ga mai bayarwa guda ɗaya — wannan yana sake yin amfani da riga-kafin-kafin-sake rubutawa da aka gina don [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) `tests/unit/responses-combo-resolution-3227.test.ts` `tests/unit/combo-name-codex-responses-rewrite.test.ts`.
+
+Ƙirƙirar ko sake suna haɗin haɗin gwiwa zuwa sunan da ke inuwar ainihin ƙirar ƙira shine** taba kin yarda ba** — haka zai karya wannan daftarin aiki. Madadin haka (#8530), `POST /api/combos` da `PUT /api/combos/[id]` suna haɗa filin `warning` mara toshewa zuwa martani lokacin da (sabon) suna ya ci karo da ainihin ƙirar ƙira:
+
+```json
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
+```
+
+A boot, `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) kuma yana yin rajistar gargaɗin `[STARTUP]` mai layi ɗaya wanda ke ƙididdige kowane haɗaɗɗiyar haɗaɗɗiyar da ke inuwar ƙirar ƙira, don haka ma'aikatan da suka buga wannan ta hanyar haɗari (maimakon da gangan, kowane #6940) suna da sigina. Mai taimakon ganowa yana zaune a cikin `src/lib/combos/modelNameCollision.ts`.
+
+## Kiran Haɗin Haɗin Kai Daga Abokin ciniki
+
+Abubuwan da aka dage-zage (Saituna → Combos) ana amfani da su ne kawai lokacin da abokin ciniki ya aika abubuwan haɗin** ainihin suna** a cikin filin `model` — babu wani juzu'i ko juzu'i na daidaitaccen sunan haduwa, kuma babu prefix `auto/` da ke ciki. Tsarin ƙuduri (`getComboForModel()` a `src/sse/services/model.ts`):
+
+1. daidai haduwa-suna wasa (`model: "my-combo"`),
+2. `combo/<name>` prefix (`model: "combo/my-combo"`),
+3. samfurin → combo glob mappings (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -179,89 +165,93 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   -d '{"model":"my-combo","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Kurakurai biyu da aka fi yi:
+Matsalolin gama gari guda biyu:
 
-- **`auto` ba ya amfani da combos ɗinka.** `auto`/`auto/*` yana gina nasa candidate pool na zero-config kuma yana duba persisted combos ne kawai idan akwai combo da ainihin sunansa yake `auto` (ba a ba da shawarar hakan). Domin a yi routing ta combo, aika ainihin sunansa — ba `auto` ba.
-- **`openrouter/auto` ainihin samfurin OpenRouter ne mai kuɗi** ("Auto Best Available"), ba alias na OmniRoute ba ne. Shi ne model entry guda ɗaya tak na OpenRouter registry (`open-sse/config/providers/registry/openrouter/index.ts`) kuma ana cajinsa daban. Yi amfani da Saituna → Routing → Ɓoye models masu kuɗi domin cire shi daga `auto` pools.
+- **`auto` baya amfani da combos ɗin ku.** `auto`/`auto/*` yana gina nasa wurin zama na ɗan takara na sifili kuma yana tuntuɓar abubuwan da aka dage dagewa idan ana kiran haɗakarwa a zahiri `auto` (ba a ba da shawarar ba). Don hanya ta hanyar haɗin gwiwa, aika ainihin sunansa — ba `auto`.
+- **`openrouter/auto` samfurin OpenRouter ne na gaske da aka biya** ("Mafi kyawun samuwa ta atomatik"), ba sunan OmniRoute ba. Shi ne madaidaicin ƙirar ƙira ɗaya na rajistar OpenRouter (`open-sse/config/providers/registry/openrouter/index.ts`) kuma ana cajin shi daban. Yi amfani da Saituna → Roting → Ɓoye samfurin da aka biya don keɓe shi daga wuraren tafki `auto`.
 
-Duba [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) da [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) domin ruɗanin farko da wannan rubutun ke fayyacewa.
+Duba [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) da [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) don ainihin ruɗewar waɗannan takaddun.
 
-## Yadda Yake Aiki (Auto-Combos Masu Dorewa)
+## Yadda Yake Aiki (Nau'i na Auto-Combos)
 
-Injin Auto-Combo yana zaɓar mafi kyawun mai samarwa/samfuri a kai a kai ga kowace buƙata ta amfani da **aikin ƙididdiga mai ma'auni 16** (wanda aka ayyana a `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Jimillar tsoffin nauye-nauyen ita ce `1.0`; ana sake daidaita nauye-nauyen da aka keɓance ta hanyar `normalizeScoringWeights()`. Biyu daga cikin goma sha shida ɗin — `cacheAffinity` da `resetWindowAffinity` — suna da tsohon nauyi na `0`; `reliability` yana da `0` a cikin `DEFAULT_WEIGHTS` amma `0.03` a cikin fakiti na gama-gari da `0.04` a cikin `reliability-first`, sannan `quality` yana da `0.02` a cikin fakiti (`0.03` a cikin `quality-first`): duk da haka ana ƙididdige su ga kowane ɗan takara, kuma `cacheAffinity` yana sarrafa cire maimaituwar prompt-cache a wajen makin, don haka abubuwan da tsohon nauyinsu sifili ne kawai ba sa bayar da tasiri ta tsohuwa, yayin da fakiti suke yi.
+Injin Haɗin Haɗin Kai-Auto yana ba da ƙima ga ƴan takarar provider/model ta amfani da su** Abubuwa 16 da aka bayyana** (an bayyana a cikin `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). Tsohuwar ma'aunin nauyi zuwa `1.0`; ana sabunta ma'aunin nauyi na al'ada ta hanyar `normalizeScoringWeights()`. Abubuwa uku basu da nauyin sifili ta tsohuwa: `cacheAffinity`, `resetWindowAffinity` da `reliability`. Fakitin yanayi suna ba `reliability` nauyin `0.03`, ko `0.04` a cikin `reliability-first`; `quality` yana ɗaukar `0.03` ta tsohuwa kuma a cikin `quality-first`, da `0.02` a cikin sauran fakitin. `cacheAffinity` kuma yana ba da ƙofofin cirewa da sauri-cache a waje da ma'auni mai nauyi.
 
-![Ƙididdigar Auto-Combo mai ma'auni 16](../diagrams/exported/auto-combo-scoring.svg)
+![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> Tushe: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (sake samarwa ta hanyar `npm run docs:render-diagrams`). Sunan fayil ɗin na tarihi ne; tushen da zanen da aka samar suna nuna dukkan ma'aunai 16 da aka ayyana a cikin `DEFAULT_WEIGHTS`.
+> Source: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (sake haifuwa ta hanyar `npm run docs:render-diagrams`). Sunan fayil na tarihi ne; tushen da zanen da aka yi ya nuna duk abubuwan 16 da aka bayyana a cikin `DEFAULT_WEIGHTS`.
 
-| Ma'auni               | Tsohon Nauyi | Bayani                                                                                                                                                                                                                                                               |
-| :-------------------- | :----------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429       | Ragowar kaso / sararin iyakar ƙimar amfani [0..1]                                                                                                                                                                                                                    |
-| `health`              | 0.1605       | Makin lafiya daga circuit breaker (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                                              |
-| `costInv`             | 0.1429       | Akasin kuɗin da aka **haɗa** (60% farashin token na shigarwa + 40% farashin token na fitarwa, an daidaita) — mafi arha = mafi girman maki                                                                                                                            |
-| `latencyInv`          | 0.1143       | Akasin jinkirin p95 da aka daidaita da rukunin — mafi sauri = mafi girman maki                                                                                                                                                                                       |
-| `taskFit`             | 0.0762       | Dacewa da nau'in aiki (rubuta lamba, bita, tsarawa, nazari, gyaran kurakurai, takardu)                                                                                                                                                                               |
-| `stability`           | 0.0476       | Kwanciyar hankali bisa bambanci daga daidaitaccen karkatar jinkiri — ɗan takarar da lokacin amsawarsa ke yawan canzawa yana samun ƙaramin maki                                                                                                                       |
-| `tierPriority`        | 0.0476       | Fifikon matakin asusu — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                                                 |
-| `tierAffinity`        | 0.0476       | Dacewa tsakanin matakin ɗan takara da matakin da manifest ya ba da shawara                                                                                                                                                                                           |
-| `specificityMatch`    | 0.0476       | Daidaituwa tsakanin takamaiman buƙatar (alamu daga manifest) da matakin samfurin                                                                                                                                                                                     |
-| `contextAffinity`     | 0.0476       | Dacewa tsakanin buƙatar girman taga mahallin da tagar mahallin samfurin                                                                                                                                                                                              |
-| `sessionAvailability` | 0.0476       | Samuwar zaman OAuth na haɗin ɗan takara ga wannan zaman (`getOAuthSessionAvailability()`; haɗe-haɗen da ba na OAuth ba suna samun maki 1.0)                                                                                                                          |
-| `connectionDensity`   | 0.0476       | Yana rarraba nauyi tsakanin haɗe-haɗen mai samarwa ɗaya (hana taruwa a wuri guda)                                                                                                                                                                                    |
-| `cacheAffinity`       | 0.00         | Dacewar rendezvous-hash zuwa haɗin da ya fi yiwuwa ya riga ya riƙe prefix na prompt-cache na wannan buƙatar (`open-sse/services/combo/promptCacheAffinity.ts`); a kashe yake ta tsohuwa (#8008)                                                                      |
-| `resetWindowAffinity` | 0.00         | Nuna fifiko ga haɗe-haɗen da tagar sake saita kasonsu ta fi dacewa (a kashe yake ta tsohuwa)                                                                                                                                                                         |
-| `quality`             | 0.03         | Alamar ingancin fitarwa bisa ra'ayoyin masu amfani daga mai bin diddigin ingancin routing-event; 'yan takarar da ba su da bayanan lura suna karɓar matsakaicin 0.5                                                                                                   |
-| `reliability`         | 0.00         | Adadin nasarar da aka lura, `1 - failureRate`, daga tarihin amfani na awa 24 bayan cika mafi ƙarancin samfura goma (in ba haka ba ana amfani da ma'aunin ainihin lokaci); 'yan takarar da ba su da bayanan lura ana ɗaukarsu a matsayin 1.0. A kashe yake ta tsohuwa |
+| Factor                | Nauyi na asali | Bayani                                                                                                                                                                                                                       |
+| :-------------------- | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `quota`               | 0.1429         | Matsayin da ya rage / iyakan iyaka [0..1]                                                                                                                                                                                    |
+| `health`              | 0.1605         | Makin lafiya daga mai watsewar da'ira (CLOSED= 1.0, HALF_OPEN= 0.5, OPEN= 0.0)                                                                                                                                               |
+| `costInv`             | 0.1429         | Juyawa** hade** farashi (60% shigar da + 40% farashin alamar fitarwa, an daidaita shi) — mai rahusa = mafi girman maki                                                                                                       |
+| `latencyInv`          | 0.1143         | Inverse p95 latency an daidaita shi zuwa tafkin — da sauri = mafi girman maki                                                                                                                                                |
+| `taskFit`             | 0.0762         | Nau'in dacewa da aiki (bayani, bita, tsarawa, bincike, gyara kuskure, takardu)                                                                                                                                               |
+| `stability`           | 0.0476         | Kwanciyar hankali na tushen bambance-bambance daga ma'aunin latency — ɗan takara wanda lokacin amsawa ya yi ƙasa da ƙasa                                                                                                     |
+| `tierPriority`        | 0.0476         | fifikon matakin lissafi — Ultra = 1.0, Pro = 0.67, Standard = 0.33,= kyauta 0.0                                                                                                                                              |
+| `tierAffinity`        | 0.0476         | Dangantaka tsakanin matakin ɗan takara da matakin da aka ba da shawarar bayyananne                                                                                                                                           |
+| `specificityMatch`    | 0.0476         | Daidaita tsakanin ƙayyadaddun buƙata (bayyanannun alamar) da matakin ƙirar ƙira                                                                                                                                              |
+| `contextAffinity`     | 0.0476         | Dangantaka tsakanin buƙatun mahallin-taga na buƙatar da taga mahallin samfurin                                                                                                                                               |
+| `sessionAvailability` | 0.0476         | kasancewar zaman OAuth na haɗin ɗan takara na wannan zaman (`getOAuthSessionAvailability()`; maki 1.0 ba na OAuth)                                                                                                           |
+| `connectionDensity`   | 0.0476         | Yana yada kaya a kan haɗin kai na mai bada iri ɗaya (anti-natsuwa)                                                                                                                                                           |
+| `cacheAffinity`       | 0.00           | Rendezvous-hash kusanci zuwa haɗin yana yiwuwa ya riga ya riƙe prefix ɗin cache na wannan buƙatar (`open-sse/services/combo/promptCacheAffinity.ts`); nakasa ta tsohuwa (#8008)                                              |
+| `resetWindowAffinity` | 0.00           | Nuna son haɗin kai waɗanda taga sake saitin keɓaɓɓun keɓaɓɓen ke da kyau (an kashe su ta tsohuwa)                                                                                                                            |
+| `quality`             | 0.03           | Sigina mai inganci mai fitar da martani daga mai bin diddigin ingancin aukuwa; 'yan takara ba tare da lura ba suna karɓar tsaka tsaki 0.5                                                                                    |
+| `reliability`         | 0.00           | An lura da rabon nasara, `1 - failureRate`, daga 24h na tarihin amfani a bayan bene na samfurin goma (ma'auni na ainihin lokacin in ba haka ba); 'yan takarar da ba su lura da su sun karanta kamar 1.0. An kashe ta tsohuwa |
 
-**Jimilla:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` kamar yadda aka ayyana a cikin `DEFAULT_WEIGHTS`; ana sake daidaita nauye-nauyen da mai amfani ya saita zuwa rabon ƙididdiga ta hanyar `normalizeScoringWeights()` kafin a ƙididdige maki.
+`quality` tracker in-memory (`open-sse/services/routing/quality.ts`) ba komai bane bayan an sake farawa sanyi, don haka kowane ɗan takara ya ƙirƙiri `0.5` tsaka tsaki har sai abin lura na farko ya sauka.
 
-## Fakitin Yanayi
+> **Ƙididdigar da ba za a iya karantawa ba (#15347).** Lokacin da mai bayarwa yana da ɗab'i mai ƙima amma bai dawo da wani abu da za'a iya karantawa ba (wanda aka kasa debo, bayanan da aka rasa, amfani da saƙo kawai, ko hoto mara kyau ba tare da `windows` da za'a iya kwatantawa ba kuma babu iyaka `percentUsed`, `autoStrategy.ts` da `percentUsed: null`), ɗan takara ya ƙididdige `0` akan madaidaicin `quota` kuma ana ninka makin ƙarshe ta `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` -pen. hukuncin haɗin kai-halin. Karatun rashin amfani shine shaida game da na'urar sadarwa, ba mai bayarwa ba, don haka yana da matsayi a ƙasa da kowane karatu na gaske, gami da tabbataccen 100%-used ɗaya, amma ba a taɓa toshewa ko fitar dashi ba. Mai badawa wanda bashi da hula yayi rahoton `unlimited: true` da maki a matsayin cikakken keɓe; mai bada wanda ba shi da madaidaicin keɓaɓɓen rajista ba shi da tushen telemetry kwata-kwata kuma yana kiyaye tsohowar `100`.
 
-Akwai bayanan ma'auni guda 6 da aka riga aka ayyana a cikin `open-sse/services/autoCombo/modePacks.ts`. Kowanne fakiti yana maye gurbin tsoffin ma'aunai gaba ɗaya domin karkatar da zaɓi zuwa ga manufa guda. Jimillar kowane fakiti ta riga ta kai `1.0` (`0.9999` idan aka nuna zuwa guraben adadi huɗu), don haka `normalizeScoringWeights()` ba shi da wani abu mai ma'ana da zai gyara lokacin da fakiti yake aiki — ƙimomin da ke ƙasa, bayan zagaye, su ne waɗanda mai ƙididdigar maki yake amfani da su.
+**Jimlar:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` kamar yadda aka bayyana a cikin `DEFAULT_WEIGHTS`; an canza ma'aunin ma'aunin mai amfani zuwa rarraba ta `normalizeScoringWeights()` kafin zura kwallo.
 
-| Ma'auni               | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+## Fakitin Yanayin
+
+Bayanan martaba 6 da aka riga aka ayyana a cikin `open-sse/services/autoCombo/modePacks.ts`. Kowane fakitin yana maye gurbin tsoffin ma'aunin nauyi kai tsaye zuwa zaɓin son zuciya zuwa manufa ɗaya. Kowane fakitin ya riga ya tara zuwa `1.0` (`0.9999` kamar yadda aka buga a adadi huɗu), don haka `normalizeScoringWeights()` ba shi da wani abu mai ma'ana don gyara lokacin fakitin yana aiki — ƙimar da ke ƙasa sune, don zagaye, waɗanda mai ƙira ya nema.
+
+| Factor                | jirgi-sauri | mai kashe kudi | inganci-na farko | offline-friendly | dogara-na farko | yanayin hargitsi |
+| :-------------------- | :---------- | :------------- | :--------------- | :--------------- | :-------------- | :--------------- |
+| `quota`               | 0.1133      | 0.1133         | 0.0752           | **0.3324**       | 0.1133          | 0.0376           |
+| `health`              | 0.2667      | 0.1810         | 0.1714           | 0.2667           | **0.3524**      | **0.4000**       |
+| `costInv`             | 0.0276      | **0.3324**     | 0.0276           | 0.0752           | 0.0181          | 0.0140           |
+| `latencyInv`          | **0.3048**  | 0.0476         | 0.0476           | 0.0476           | 0.0476          | 0.0186           |
+| `taskFit`             | 0.0952      | 0.0952         | **0.3524**       | 0.0000           | 0.0952          | 0.1905           |
+| `stability`           | 0.0000      | 0.0476         | 0.1429           | 0.0952           | 0.1905          | 0.1714           |
+| `tierPriority`        | 0.0376      | 0.0376         | 0.0276           | 0.0376           | 0.0276          | 0.0040           |
+| `tierAffinity`        | 0.0000      | 0.0000         | 0.0000           | 0.0000           | 0.0000          | 0.0000           |
+| `specificityMatch`    | 0.0000      | 0.0000         | 0.0000           | 0.0000           | 0.0000          | 0.0000           |
+| `contextAffinity`     | 0.0095      | 0.0000         | 0.0000           | 0.0000           | 0.0000          | 0.0186           |
+| `sessionAvailability` | 0.0476      | 0.0476         | 0.0476           | 0.0476           | 0.0476          | 0.0476           |
+| `resetWindowAffinity` | 0.0000      | 0.0000         | 0.0000           | 0.0000           | 0.0000          | 0.0000           |
+| `connectionDensity`   | 0.0476      | 0.0476         | 0.0476           | 0.0476           | 0.0476          | 0.0476           |
+| `quality`             | 0.02        | 0.02           | **0.03**         | 0.02             | 0.02            | 0.02             |
+| `reliability`         | 0.03        | 0.03           | 0.03             | 0.03             | **0.04**        | 0.03             |
 
 Bayanan kula:
 
-- **Fakitoci suna ɗauke da `quality` da `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) kuma suna maye gurbin taswirar ma'auni gaba ɗaya (`weights = pack`, ba haɗawa ba). `DEFAULT_WEIGHTS` yana ɗauke da `quality 0.03 / reliability 0`; zaɓin `balanced`/`default` yana riƙe waɗannan tsoffin ƙimomi, yayin da zaɓin fakiti ke amfani da ƙimomin fakitin da ke sama. A kan tafki mai sanyi (ba a samu abubuwan lura ba tukuna, don haka `quality 0.5` da `reliability 1`) waɗannan ma'aunai biyu suna ƙara `+0.04` a ƙarƙashin fakiti na gama-gari (`0.03 + 0.01`), `+0.045` a ƙarƙashin `quality-first`, da `+0.05` a ƙarƙashin `reliability-first`.
-- `tierAffinity`, `specificityMatch` da `resetWindowAffinity` an saita su a sarari zuwa `0` a cikin kowane fakiti.
-- Abin da kowane fakiti ya fi mayar da hankali a kai a taƙaice:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (haɗe-haɗe masu ƙarancin jinkiri kuma lafiyayyu)
-  - **cost-saver** → costInv 0.3324 (alamu mafi arha ne suke yin nasara)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, mafi girma a cikin dukkan fakitoci (samfurin da ya fi dacewa da aikin, mai daidaito)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (mafi girman sararin ajiya ba tare da la'akari da sauri/farashi ba)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, mafi girma a cikin dukkan fakitoci (mafi ƙarancin abubuwan ba-zata)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (fakitin ma'aunin da `auto/chaos` ke sanya wa mambobin rukuninsa; yaɗawa a layi ɗaya ba ya karanta waɗannan ma'aunai, kuma wannan ba bayanin martabar shigar da matsala ba ne, duba [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+- **Fakitin suna ɗaukar `quality` da `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) da maye gurbin taswirar nauyi Jumla (`weights = pack`, ba haɗe ba). `DEFAULT_WEIGHTS` yana ɗaukar `quality 0.03 / reliability 0`; zabar `balanced`/`default` yana kiyaye waɗancan ɓangarorin, zaɓar fakitin yana amfani da ƙimar fakitin da ke sama. A kan tafki mai sanyi (ba a lura ba tukuna, don haka `quality 0.5` da `reliability 1`) waɗannan abubuwa biyu suna ƙara `+0.04` ƙarƙashin fakitin gamayya (`0.03 + 0.01`), `+0.045` ƙarƙashin `quality-first` da `+0.05` ƙarƙashin `reliability-first`.
+- `tierAffinity`, `specificityMatch` da `resetWindowAffinity` an bayyana `0` a cikin kowane fakitin.
+- Kowane fakitin yana ba da fifiko a kallo:
+  - **jirgi-sauri** → latencyInv 0.3048 + kiwon lafiya 0.2667 (ƙananan jinkiri, haɗin lafiya)
+  - **mai kashe kudi** → costInv 0.3324 (alamu mafi arha nasara)
+  - **inganci-na farko** → taskFit 0.3524 + kwanciyar hankali 0.1429 + inganci 0.03, mafi girman kowane fakitin (mafi kyawun samfuri don ɗawainiya, daidaito)
+  - **offline-friendly** → adadin 0.3324 + lafiya 0.2667 (max headroom ko da kuwa speed/cost)
+  - **dogara-na farko** lafiyar → 0.3524 + kwanciyar hankali 0.1905 Amintaccen + 0.04, mafi girman kowane fakiti (ƙananan abubuwan mamaki)
+  - **yanayin hargitsi** lafiyar → 0.4000 + taskFit 0.1905 (nauyin fakitin `auto/chaos` yana ba wa membobin kwamitin sa; mai layi daya fan-out ba ya karanta waɗannan ma'aunin nauyi, kuma wannan ba bayanin bayanin allura ba ne, duba [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Sarrafawar Kowace Buƙata (headers) — #6023 / #6024 / #6025 / #3470
+### Ikon Neman-ko-da-kai (masu kai) — #6023 / #6024 / #6025 / #3470
 
-Ana iya jagorantar haɗin `auto` **ga kowace buƙata** ta hanyar headers guda uku, ba tare da sauya saitunan haɗin da aka adana ba. Waɗannan suna aiki ne kawai ga dabarar `auto`, kuma ga buƙatar da ke ɗauke da su kawai; ana amfani da `modePack`/`budgetCap`/`budgetFallback` da aka adana na haɗin idan header ɗin ba ya nan.
+Za a iya tuƙi combo `auto`** kowace bukata** ta hanyar masu kai guda uku, ba tare da canza tsarin haɗin haɗin gwiwar da aka adana ba. Waɗannan suna aiki ne kawai ga dabarun `auto` kuma kawai ga buƙatar da ke ɗauke da su; Ana amfani da abubuwan da aka adana `modePack`/`budgetCap`/`budgetFallback` lokacin da taken ba ya nan.
 
-| Kanun Bayani                  | Abubuwan da yake karɓa                                                                                                                                                                                        | Tasiri                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | sunan laƙabi da aka riga aka saita (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) ko ɗanyen sunan pack (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Yana maye gurbin ma'aunin makin wannan buƙatar. `balanced`/`default` suna tilasta amfani da tsoffin ma'aunai (babu pack). Ana yin watsi da ƙimomin da ba a sani ba (ana kiyaye saitunan).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `X-OmniRoute-Budget`          | lamba mai kyau (iyakar USD ga kowace buƙata)                                                                                                                                                                  | Tsayayyen iyakar kuɗi: ana tace 'yan takarar da ƙiyasin kuɗinsu ya wuce ta kafin zaɓe. Abin da zai faru idan **duk** 'yan takara sun wuce ta yana ƙarƙashin ikon `X-OmniRoute-Budget-Fallback` da ke ƙasa.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (tsoho, sunayen laƙabi: `cheapest-viable`, `soft`) ko `strict` (sunayen laƙabi: `block`, `hard`)                                                                                                   | `cheapest`: yana koma wa ɗan takara mafi arha gaba ɗaya duk da cewa har yanzu ya wuce iyakar (tsohuwar ɗabi'a). `strict`: yana ƙin yin zaɓi — buƙatar tana gaza nan take tare da `HTTP 402` maimakon kashe kuɗi fiye da kima a ɓoye. Ana yin watsi da ƙimomin da ba a sani ba.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Effort`          | `auto` (an keɓe sauran ƙimomi)                                                                                                                                                                                | Kasafin tunani mai daidaitawa: idan buƙatar ba ta ƙunshi **kowane** filin tunani na kowace siga ba (`reasoning_effort`, `reasoning`, `thinking`), gateway zai fassara `auto` zuwa `low`/`medium`/`high` bisa ƙayyadaddun alamomin tsarin buƙata (tsawon saƙon mai amfani na ƙarshe, girman mahallin har zuwa saƙon mai amfani na ƙarshe, sakamakon kayan aiki na baya, zurfin madaukin kayan aiki). Alamomin sun taƙaita ga zagayen yanzu — ana watsi da duk abin da ke bayan saƙon mai amfani na ƙarshe — don haka kowace buƙata a cikin madaukin kayan aiki tana samun mataki iri ɗaya (ɗaurewar mataki marar yanayin zaman da aka keɓe ga kowane zagaye, babu yanayin zaman, babu ƙarin mataki a tsakiyar madauki wanda zai karya prefixes na prompt-cache na upstream). Filin tunani da abokin ciniki ya fayyace a sarari koyaushe shi ke da fifiko. Wannan ya taƙaita ga buƙatun da turawar upstream ɗinsu ta koma tsarin OpenAI Chat Completions (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` fili ne mai tsarin OpenAI, don haka header ɗin ba ya yin komai kan buƙatar da aka nufa ga Claude ko Gemini (duba `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Kai                           | Karba                                                                                                                                                                                     | Tasiri                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | sunan saiti (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) ko danyen fakitin sunan (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Ya soke ma'aunin maki don wannan buƙatar. `balanced`/`default` tilasta ma'aunin tsoho (babu fakitin). An yi watsi da ƙimar da ba a sani ba (an kiyaye saiti).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-OmniRoute-Budget`          | tabbataccen lamba (max USD kowace buƙata)                                                                                                                                                 | Rufin tsada mai wuya: ƴan takarar da ƙimar kuɗin da aka ƙididdige su ya wuce ana tace su kafin zaɓi. Me ke faruwa lokacin** kowane** dan takara ya wuce `X-OmniRoute-Budget-Fallback` ne ke sarrafa shi.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (tsoho, laƙabi: `cheapest-viable`, `soft`) ko `strict` (laƙabi: `block`, `hard`)                                                                                               | `cheapest`: ya koma ga ɗan takara mafi arha a duniya duk da cewa har yanzu ya wuce iyaka (halayen gado). `strict`: ya ƙi zaɓar — buƙatar ta gaza da sauri tare da `HTTP 402` maimakon yin sama da ƙasa shiru. An yi watsi da ƙimar da ba a sani ba.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Effort`          | `auto` (sauran ƙimar da aka tanada)                                                                                                                                                       | A kan maƙasudin Ƙarshen Taɗi OpenAI, ƙofa tana warware `auto` zuwa `low`, `medium` ko `high` daga saƙon mai amfani na ƙarshe, tsayin mahallin da sakamakon kayan aiki daga gaban juzu'i na yanzu. Yana watsi da abubuwan da suka faru bayan saƙon mai amfani na ƙarshe don ci gaba da kwanciyar hankali a cikin madauki na kayan aiki. Bayyanannen sarrafawar abokin ciniki suna ɗaukar fifiko. Abu `reasoning` mai dauke da boolean `exclude` kawai yana sarrafa ganuwa, don haka kowane maƙasudin haɗaka na iya amfani da ƙoƙarinsa. Ƙofar tana kiyaye `exclude` kuma tana ƙara `reasoning.effort` akan maƙasudan da suka karɓi wannan abu. Kan kai ba shi da wani tasiri akan Claude ko Gemini hari (duba `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Misali, tare da `reasoning: {"exclude": true}`, firamare `-medium` da faɗuwar `-xhigh` duka suna buƙatar buƙatuwar tunani amma suna amfani da matakan ƙoƙari daban-daban. Aika `reasoning: {"exclude": true, "effort": "low"}` yana kiyaye `low` akan duka ƙoƙarin. Tutar gani ita kaɗai ba ta taɓa barin buƙata cikin ƙoƙarin daidaitawa. |
 
 ```bash
-# Tilasta amfani da profile mafi sauri, iyakance wannan buƙatar zuwa $0.05, sannan a toshe ta gaba ɗaya maimakon wuce kasafin
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -270,67 +260,101 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-Warwarewar tsantsar aiki ce (`open-sse/services/autoCombo/requestControls.ts`); ƙimomin da aka
-warware suna shiga shigarwar `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` da engine ɗin ke da su. `config.budgetFallback` da aka adana na combo ("strict" |
-"cheapest") yana saita manufofin dindindin; header ɗin yana soke shi don buƙata guda ɗaya.
+Ƙaddamarwa aiki ne mai tsabta (`open-sse/services/autoCombo/requestControls.ts`); Ƙimar da aka warware suna ciyar da abubuwan shigar `config.modePack` / `config.budgetCap` / `config.budgetFallback` na injin. Kundin da aka adana `config.budgetFallback` ("mafi arha" | "mafi arha") yana tsara manufofin dagewa; rubutun ya soke shi don buƙatu ɗaya.
 
-## Duk Dabarun Sarrafa Hanya
+Don kasafin kuɗi mai laushi, ana amfani da nau'ikan nau'ikan samfuran da suka dace don zaɓin farko da sake gwadawa, ba tare da la'akari da dabarun na'ura mai ba da hanya tsakanin hanyoyin sadarwa ba. Idan aƙalla ƙira ɗaya ya dace, yunƙurin da bai yi nasara ba ba zai faɗo ba ga ƙirar waɗanda ƙimar ƙimar su ta wuce rufin. Idan babu ɗaya daga cikin ƴan takarar farko da ya dace, ƙima (s) mafi ƙanƙanta kaɗai ya rage a cikin odar sake gwadawa ta farko. In ba haka ba wanda ya cancanci farfadowa na iyali ɗaya zai iya amfani da ɗan'uwan da ba a jera su a cikin haɗin gwiwa ba, amma tare da sanannen ƙididdiga a cikin rufin (ko ba mafi girma fiye da mafi ƙasƙanci ƙididdigewa lokacin da mai laushi ya shafi). Tare da ƙaƙƙarfan kasafin kuɗi, farfadowa dole ne ya sami sanannun ƙididdiga a cikin rufin.
 
-Injin haɗaɗɗun OmniRoute yana goyon bayan **dabarun sarrafa hanya 19** (waɗanda aka ayyana a `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Ana samar da injin Auto Combo kansa a ƙarƙashin dabarar `auto`; sauran kuma suna samuwa ga haɗaɗɗun da aka adana.
+## Duk Dabarun Dabaru
 
-| Dabara              | Bayani                                                                                                                                                                                                           |
-| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Jerin manufa ta farko da aka tsara tare da fifiko bayyananne                                                                                                                                                     |
-| `weighted`          | Zaɓin bazuwar mai nauyi bisa nauyin kowace manufa                                                                                                                                                                |
-| `round-robin`       | Bi ta cikin manufofi a jere (a rukuni-rukuni; duba ƙasa)                                                                                                                                                         |
-| `context-relay`     | Miƙa mahalli tsakanin manufofi (dogayen tattaunawa)                                                                                                                                                              |
-| `fill-first`        | Cika ƙason kowace manufa kafin matsawa zuwa ta gaba                                                                                                                                                              |
-| `p2c`               | Daidaita nauyi ta zaɓin bazuwar Power-of-2-choices                                                                                                                                                               |
-| `random`            | Zaɓin bazuwar da ke da damar zaɓuwa iri ɗaya                                                                                                                                                                     |
-| `least-used`        | Zaɓi manufa mai mafi ƙarancin nauyin aiki na yanzu                                                                                                                                                               |
-| `cost-optimized`    | Rage $ na kowace buƙata bisa farashin kundin bayanai                                                                                                                                                             |
-| `reset-aware` ⭐    | Ba da fifiko bisa lokacin sake saita ƙaso — ana ba wa gajerun tagogin sake saiti matsayi mafi girma                                                                                                              |
-| `reset-window`      | Fi son manufofin da tagar ƙasarsu za ta sake saitawa da wuri                                                                                                                                                     |
-| `headroom`          | Zaɓi manufa mai mafi yawan sararin ƙaso da ya rage                                                                                                                                                               |
-| `strict-random`     | Zaɓin bazuwar ba tare da cire maimaitawa ba                                                                                                                                                                      |
-| `auto`              | Yi amfani da ƙididdigar Auto Combo (dalilai 16) — **ana ba da shawara**                                                                                                                                          |
-| `lkgp`              | Last-Known-Good Path (yana manne wa mai samarwa na ƙarshe da ya yi nasara, sannan ya koma ga ƙa'idoji idan hakan bai yiwu ba)                                                                                    |
-| `context-optimized` | Zaɓi manufa mafi dacewa da girman mahalli na yanzu                                                                                                                                                               |
-| `cache-optimized`   | Sake tsara manufofi bisa kusancin ma'ajiyar prompt — haɗin da ya fi yiwuwa ya riga ya riƙe prefix ɗin wannan buƙata a ma'ajiyarsa shi ake fara gwadawa (`open-sse/services/combo/promptCacheAffinity.ts`, #8008) |
-| `fusion` 🧬         | Aika buƙata zuwa rukunin model a lokaci guda, sannan a haɗa amsa guda ta hanyar mai tantancewa (duba ƙasa)                                                                                                       |
-| `pipeline`          | Gudanar da manufofi ɗaya bayan ɗaya, ana shigar da fitowar kowane mataki cikin shigarwar mataki na gaba; amsar ƙarshe kawai ake mayarwa (#6396)                                                                  |
+Injin combo na OmniRoute yana goyan bayan** 22 dabarun kwatance** (an bayyana a cikin `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). Injin Combo da kansa yana fallasa a ƙarƙashin dabarun `auto` ; sauran suna samuwa don dagewar combos.
 
-⭐ = Sabo a v3.8.0 · 🧬 = Sabo a v3.8.36
+| Dabarun             | Bayani                                                                                                                                                                                                                                                                                                                                                                                                    |
+| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Jerin umarni na farko tare da fifiko bayyananne                                                                                                                                                                                                                                                                                                                                                           |
+| `weighted`          | Matsakaicin zane na bazuwar kowane buƙatu ta nauyin manufa; sauran makasudin sun zama koma baya (duba ƙasa)                                                                                                                                                                                                                                                                                               |
+| `round-robin`       | Zagayowar ta hanyar maƙasudi cikin tsari, a cikin batches masu ɗorewa (nasara 3 kowane manufa ta tsohuwa; duba ƙasa)                                                                                                                                                                                                                                                                                      |
+| `context-relay`     | Odar fifiko tare da taƙaitaccen bayani lokacin da tattaunawar ta motsa zuwa wani asusu                                                                                                                                                                                                                                                                                                                    |
+| `fill-first`        | Cika kewayon kowane manufa kafin matsawa zuwa gaba                                                                                                                                                                                                                                                                                                                                                        |
+| `p2c`               | Misali biyu hari kuma fi son mafi koshin lafiya, sauri daya                                                                                                                                                                                                                                                                                                                                               |
+| `random`            | Fresh Fisher-Yates shuffle kowace bukata; buƙatun jere na iya farawa akan manufa ɗaya                                                                                                                                                                                                                                                                                                                     |
+| `least-used`        | Zaɓi maƙasudin tare da mafi ƙarancin buƙatun da aka yi rikodin a cikin wannan haɗin gwiwa (kowane asusun + samfurin)                                                                                                                                                                                                                                                                                      |
+| `cost-optimized`    | Gwada mafi ƙasƙanci mafi ƙasƙanci farashin shigarwa-alama; Farashin da ba a sani ba ya ƙare (ba farashin buƙatun ƙarshe ba)                                                                                                                                                                                                                                                                               |
+| `reset-aware` ⭐    | Maki ragowar zaman da adadin mako-mako tare da sake saitin gaggawa; kusanci-ƙulla juya                                                                                                                                                                                                                                                                                                                    |
+| `reset-window`      | Zaɓi maƙasudai waɗanda taga keɓaɓɓiyar ta sake saitawa da wuri                                                                                                                                                                                                                                                                                                                                            |
+| `expiry-first`      | Ku ciyar da asusun wanda adadin sa ba zai ƙare ba na farko — mafi girman ragowar tare da ƙarshen sake saiti mafi kusa zai fara farawa.                                                                                                                                                                                                                                                                    |
+| `headroom`          | Zaɓi maƙasudi tare da mafi saura ɗakin ɗakin keɓaɓɓu                                                                                                                                                                                                                                                                                                                                                      |
+| `quota-weighted`    | Rarraba buƙatun ta hanyar samun keɓaɓɓun keɓaɓɓu da nauyin cikin jirgin; kiyaye zaman zumunci                                                                                                                                                                                                                                                                                                             |
+| `strict-random`     | Shuffled bene a kowace haduwa: ana amfani da kowane manufa sau ɗaya kafin a sake fasalin; na karshen daya sake zagayowar baya farawa na gaba                                                                                                                                                                                                                                                              |
+| `auto`              | Yi amfani da maƙirarin haɗakarwa ta atomatik (factor 16) —** shawarar**                                                                                                                                                                                                                                                                                                                                   |
+| `lkgp`              | Kyakkyawar Hanya ta Ƙarshe-Known-Kyakkyawan (hanyoyi zuwa ga mai bada nasara na ƙarshe, sannan ya koma ga ƙa'idodi)                                                                                                                                                                                                                                                                                       |
+| `context-optimized` | Gwada mafi girman sanannen taga mahallin farko (matsalolin iyakan ƙira)                                                                                                                                                                                                                                                                                                                                   |
+| `cache-optimized`   | An fi son haɗin da ya dace ya riƙe prefix na gaggawa a cikin cache (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                                                              |
+| `fusion` 🧬         | Fita zuwa rukunin samfuran a layi daya, sannan haɗa amsa ɗaya ta hanyar alkali (duba ƙasa)                                                                                                                                                                                                                                                                                                                |
+| `pipeline`          | Guda manufa bi-da-bi-da-bi, zare abubuwan fitar kowane mataki zuwa shigarwar mataki na gaba; Amsar karshe kawai ake mayarwa (#6396)                                                                                                                                                                                                                                                                       |
+| `jev`               | Jerin fifikon masu amfani; TypeSafe Jev ya yarda da waɗanne shigarwar ke gudana don wannan buƙatar. Na farko wanda ya ci nasara, sauran abubuwan da aka yarda da su suna kiyaye odar ku. Shiga da biya: ana kiran shi kawai lokacin da `COMBO_JEV_STRATEGY_ENABLED` ke kunne (default off); kowane kira yana aika da iyakacin iyaka zuwa api.typesafe.ai. Yana komawa ga odar ku lokacin da babu (#15276) |
 
-### Ma'anar `weighted`
+⭐ = Sabo a cikin v3.8.0 · 🧬 = Sabo a cikin v3.8.36
 
-`weighted` **zaɓin bazuwar ne gwargwadon nauyi ga kowace buƙata**
-(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), ba mai daidaitawa ba ne:
+Dabarar `jev` tana yin kiran TypeSafe da aka biya kawai lokacin da aka kunna `COMBO_JEV_STRATEGY_ENABLED`. Maɓallin TypeSafe da aka adana shi kaɗai baya kunna shi. Tare da kashe tutar, haɗin haɗin yana kiyaye odar mai aiki ba tare da yin wannan kiran ba (`open-sse/services/combo/jevAsk.ts`).
 
-- Kowace buƙata tana zaɓar mataki **guda ɗaya** da yiwuwar `weight / totalWeight`; sauran matakan
-  ana tsara su bisa nauyi daga mafi girma zuwa mafi ƙanƙanta a matsayin jerin madadin wannan buƙatar.
-- Matakin da nauyinsa yake `0` (ko babu shi) **ba a taɓa zaɓarsa ba** muddin wani mataki yana da
-  nauyi > 0 — zai iya zama madadin kawai bayan matakin da aka zaɓa ya gaza. Sai idan nauyin **duk**
-  matakan ya zama 0 ne zaɓin zai zama mai damar zaɓuwa iri ɗaya.
-- Matakan da dukkan manufofinsu ba sa samuwa — circuit breaker na mai samarwa yana `OPEN`, haɗi
-  yana lokacin jira, ko an kulle model — ana cire su daga zaɓin kafin a yi shi
-  (`open-sse/services/combo/targetResolution.ts`), don haka mataki guda mai lafiya zai iya
-  lashe kowace buƙata na ɗan lokaci.
-- `stickyWeightedLimit` (tsarin combo, tsohon ƙima `1` = a kashe) yana manne wa matakin da aka zaɓa na
-  nasarori masu jere na wannan adadin kafin a sake yin zaɓi.
+### Oda mai fifiko da kuma buƙatar dacewa
 
-Don juyawa mai tsauri, yi amfani da `round-robin`; daidaitattun nauyi a kan `weighted` suna samar da
-daidaito na ƙididdiga — ba mai tsauri ba.
+`priority` yana farawa da odar da aka ajiye a cikin haɗin. Wannan shine tushen tushe, ba alƙawarin da aka tsara na farko ba ne za a yi ƙoƙarin yin ƙoƙari don kowace buƙata.
 
-### Yanayin pipeline mai aikin agentic
+Misali, gajeriyar buƙatu na iya kiyaye odar da aka ajiye, yayin da dogon buƙatu na iya gwada ƙirar ƙima ta farko. Idan an kiyasta buƙatar ta zarce iyakar sanannen mahallin mahallin kuma ƴan takara da yawa sun rage, tacewar dacewa na iya haɓaka maƙasudin da suka dace. Ƙididdiga na iya haɗawa da shigarwar da kuma kasafin fitar da ake nema. Makasudin da aka haɓaka suna kiyaye tsarin da aka adana, kuma maƙasudin da ke da ƙarancin girman ko mahallin mahallin da ba a san su ba suna bin su, kuma cikin tsari da aka adana. Tagar mahallin da ba ta da girma ko ba a san shi ba, ita kaɗai, ba mai wuyar cirewa ba ce. Har ila yau shari'a ɗaya tana sake yin odar maƙasudin da suka dace: lokacin da ƙididdigewa ya kasance sama da mahallin mahallin ya soke amma bai fi sau biyar ba, maƙasudin dacewa tare da abin da aka adana ya fara farawa, sannan waccan abin da aka soke da hannu, sannan madaidaicin maƙasudin wanda iyaka ya zo ne kawai daga kasidar. Ƙimar jujjuyawar da aka adana tana iya zuwa daga gano samfurin atomatik da kuma gyara mai aiki.
 
-Haɗin `pipeline` mai matakai biyu zai iya zaɓar amfani da karkatarwar mai tsarawa/mai aiwatarwa ta hanyar
-`config.agenticOrchestration.enabled`. Manufa ta farko ce ke da alhakin tsarawa da amsoshin ƙarshe;
-manufa ta biyu kuma tana fitar da kiran kayan aiki na asalin abokin ciniki. OmniRoute yana gano ci gaba
-na sakamakon kayan aiki daga ƙa'idar buƙata, yana tambayar mai tsarawa ko ana buƙatar wani zagayen kayan aiki,
-sannan yana sanya ko dai mai aiwatarwa ko mai tsarawa ya zama matakin ƙarshe da abokin ciniki zai gani
-ta hanyar sauyawa mai ƙarfi.
+Zaɓin haɗaɗɗiyar `demoteZeroOutputHeadroom`, kashe ta tsohuwa, yana barin abin da ake nema ya canza tsari kuma. Tare da shi, lokacin da buƙatun ya nemi dalili da maƙasudin manufa sanannen silin fitarwa daidai `max_tokens`, ana gwada maƙasudin na baya tare da sanannen rufin da aka sani a gabansa, saboda tunani na iya amfani da duk kasafin kuɗi kafin amsar ta fara. Kunna shi a cikin saitunan ci-gaba na haɗin gwiwa ("Gwaɗa samfuri tare da ƙarin ɗakin fitarwa da farko") ko saita shi a cikin haɗin haɗin `config`. Haɗin haɗaɗɗiyar duniya kuma mai samarwa ya ƙi shi.
+
+Zaɓin yana canza tsari kawai. Ba zai taɓa ɗaga `max_tokens` na abokin ciniki ba, don haka ta kanta yana aika ƙimar daidai da maƙasudi tare da babban rufi (`open-sse/services/reasoningTokenBuffer.ts`). Ana amfani da rufi mafi girma a lokuta biyu:
+
+- Buɗewar tsarin buɗaɗɗen AI yana zuwa maƙasudin tsarin Claude tare da kasafin tunani na lamba. Mai fassarar ya ƙara da cewa kasafin kuɗi zuwa `max_tokens`, har zuwa rufin da aka yi niyya (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- an saita `OMNIROUTE_REASONING_MIN_BUDGET` sama da ƙimar da aka nema. OmniRoute sai ya daga `max_tokens` zuwa wancan bene, har zuwa silin da aka nufa.
+
+Abubuwa hudu suna iyakance canji:
+
+- Maƙasudin da aka saita don ci gaba kawai a kan gajiyar ƙididdiga yana kiyaye wurinsa, kuma babu wani abin da ake nufi da zai ci gaba da gaba da shi.
+- A cikin haɗaɗɗen `weighted`, maƙasudin wanda matakinsa yana da nauyi `0` ba ya ci gaba. Ya tsaya koma baya.
+- Maƙasudin da taga mahallin da ba a sani ba baya wuce wanda aka san ya dace.
+- `outputLimitAdvisory: true` tana kiyaye odar da aka ajiye.
+
+Zaɓin ba shi da tasiri a cikin `round-robin`, `jev`, `fusion` da `pipeline` combos. Hakanan baya sake yin odar shigarwar haɗaɗɗiyar haɗaɗɗiyar da ke gudanar da haɗaɗɗen gida tare da `nestedComboMode: "execute"`; haɗaɗɗen gida yana bin tsarin kansa. A cikin dabaru irin su `cost-optimized`, `least-used` da `random`, kusancin cache na gaggawa yana gudana daga baya kuma yana iya sake tsara maƙasudin.
+
+Na dabam, idan an kunna `evalRouting`, ƙwararrun sakamakon kimantawa na baya-bayan nan na iya sake tsara maƙasudi kafin tacewar dacewa ta gudana.
+
+Lokacin bincika canji cikin tsari, kwatanta maƙasudin yunƙurin don ainihin buƙatar da lissafin da aka ajiye. Bincika don hanyar da ba ta dace ba da kuma maƙasudin mahallin tagogi da masu wuce gona da iri. Log ɗin `Trying model N/M` yana ba da matsayi a cikin odar yunƙurin buƙatar, ba wurin da aka saita ba. MCP kayan aikin `omniroute_simulate_route` yana ba da rahoton bishiyar faduwa daga jeri da aka tsara. Yana karɓar ƙididdigar alamar don ƙididdige farashi, ba jikin buƙatun ba, kuma baya gudanar da tacewar buƙatar buƙatar kai tsaye. Don haka ɗan gajeren bincike ko simulation na iya nuna wani tsari daban fiye da doguwar buƙata.
+
+### ilimin `weighted`
+
+`weighted` a** daidaitaccen zane na bazuwar kowane buƙata** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), ba mai daidaitawa ba:
+
+- Kowace bukata ta zana** daya** mataki tare da yuwuwar `weight / totalWeight`; Ana ba da umarnin sauran matakan ta hanyar saukowa nauyi azaman sarkar fadowa don wannan buƙatar.
+- Matakin da nauyinsa ya kasance `0` (ko ya ɓace).** taba zana** yayin da kowane mataki yana da nauyin > 0 — zai iya zama koma baya bayan matakin da aka zana ya kasa. Sai lokacin** duka** Ma'aunin nauyi ne 0 zaɓin ya zama iri ɗaya.
+- Matakan da burinsu ba su samuwa — mai ba da kewayawa `OPEN`, sanyin haɗi, ƙirar kulle — ana cire su daga zane kafin ya faru (`open-sse/services/combo/targetResolution.ts`), don haka mataki ɗaya mai lafiya zai iya cin nasara na ɗan lokaci kowane buƙatu.
+- `stickyWeightedLimit` (tsarin haduwa, tsoho `1` = kashe) yana sanya matakin da aka zana don nasarorin da yawa a jere kafin sake zana.
+
+Don tsananin jujjuya amfani da `round-robin`; daidai ma'auni akan `weighted` suna ba da ƙididdiga — ba ma'aunin — mai tsauri ba.
+
+### Yanayin bututun mai
+
+Haɗin `pipeline` tare da aƙalla samfura biyu na iya fita zuwa hanyar planner/executor tare da `config.agenticOrchestration.enabled`. Makasudin farko yana da tsare-tsare da amsoshi na ƙarshe; manufa ta biyu tana fitar da kiran kayan aiki na abokin ciniki. OmniRoute yana gano ci gaba da sakamakon kayan aiki daga ƙa'idar buƙatar, ya tambayi mai tsara ko ana buƙatar wani zagaye na kayan aiki, kuma yana mai da ko dai mai zartarwa ko mai tsarawa matakin ƙarshe na fuskantar abokin ciniki.
+
+`config.agenticOrchestration.contextCompaction` na zaɓi yana aiki daban-daban kasafin kuɗin biya kafin kowane mai tsarawa ko mai zartarwa aika. Kunna shi a sarari:
+
+```json
+{
+  "enabled": true,
+  "defaultMaxChars": 400000,
+  "targetRatio": 0.72,
+  "toolResultMaxChars": 24000,
+  "modelMaxChars": { "provider/planner": 175000, "provider/executor": 300000 }
+}
+```
+
+Waɗannan su ne jerin kasafin kuɗin halin JSON da mai aiki ya zaɓa, ba alamar mahallin mahallin windows ko garantin iyakoki na sama ba. Daidaitaccen samfurin IDs ya soke tsohowar. Sama da bakin kofa, ƙaddamarwa yana kawar da ma'anar kayan aiki iri ɗaya, yana gyara manyan shaidun kayan aiki tare da narkar da narke, kuma yana kawar da tsoffin rukunonin tarihi gabaɗaya zuwa maƙasudin manufa. Yana riƙe umarnin system/developer, buƙatun mai amfani na baya-bayan nan, zagayen kayan aiki na ƙarshe gami da layi ɗaya calls/results, da jagorar jagorar hanyar Gemini. Ana adana umarnin matakin sama da saitunan kayan aiki. Alamar tsallake bayanan da aka cire tarihin; wannan yanke hukunci ne, ba taƙaitaccen ma'ana ba. Idan mahallin da aka liƙa har yanzu ya wuce kasafin kuɗi, buƙatar ta dawo 413 kafin tuntuɓar samfurin. Tare da naƙasasshen ƙaddamarwa ko ƙasa da bakin kofa buƙatun ya wuce ba canzawa.
+
+A ci gaba da sakamakon kayan aiki, OmniRoute kuma yana dakatar da aiwatarwa lokacin da zagaye biyu da aka kammala a jere suna maimaita kiran kayan aiki iri ɗaya tare da sakamakon da bai canza ba, ko kuma lokacin da kowane sakamako da aka yiwa alama a zagaye biyu jere ya gaza. Canje-canjen sakamako yana ba da izinin kira akai-akai (misali, zabe). Mai gadin yana sake saita sabon buƙatun mai amfani, ƙungiyoyi masu layi ɗaya suna kira zuwa zagaye ɗaya, kuma suna goyan bayan Anthropic, Ƙarshen Taɗi, Amsoshi da tarihin Gemini. Mai tsarawa yana karɓar dalili kuma ya mallaki amsar ƙarshe ko da ta nemi wani zagaye na kayan aiki.
+
+Ƙarin samfura bayan manufa ta biyu ana ba da odar madaidaitan zartarwa. Amsar HTTP da ta gaza ko kuma keɓanta jigilar jigilar kayayyaki zuwa ga mai zartarwa na gaba, ɗauke da shawarar mai tsara iri ɗaya da kayan aikin ɗan ƙasa amma matakin mai aiwatar da kansa ya yi gaggawar warware haɗin gwiwa. An mayar da martanin nasara na farko ba canzawa, gami da yawo na SSE ; Ba za a iya sake gwada gazawar bayan rafi mai nasara ba a nan. Idan duk masu zartarwa sun gaza, za a dawo da gazawar ƙarshe. Abokin zubar da ciki yana dakatar da aikawa.
 
 ```json
 {
@@ -342,35 +366,61 @@ ta hanyar sauyawa mai ƙarfi.
 }
 ```
 
-Mai aiwatarwa na iya fitar da kira masu zaman kansu da yawa a cikin amsa ɗaya. Ana
-sarrafa kiran da suka dogara da juna a zagayen sakamakon kayan aiki na abokin ciniki na gaba, yayin da mai tsarawa
-ke duba kowane sakamako. Tsohon ƙimar `maxToolRounds` ita ce `8`, kuma yana karɓar `1`–`32`; da zarar an kai iyakar,
-dole ne mai tsarawa ya samar da mafi kyawun amsar ƙarshe da ake da ita. Ana tara shawarwarin mai tsarawa na ciki,
-yayin da amsar da aka zaɓa don abokin ciniki take kiyaye zaɓin asali na watsawa kai tsaye.
+Mai aiwatarwa na iya aika kiraye-kiraye masu zaman kansu da yawa a cikin amsa ɗaya. Ana sarrafa kira masu dogara a cikin juyi sakamakon kayan aikin abokin ciniki daga baya, tare da mai tsarawa yana duba kowane sakamako. `maxToolRounds` ya sabawa `8` kuma ya karɓi `1`–`32`; da zarar an kai, dole ne mai tsarawa ya samar da mafi kyawun amsa ta ƙarshe. An kayyade yanke shawara mai tsarawa na ciki, yayin da zaɓin amsawar abokin ciniki yana kiyaye ainihin zaɓin yawo.
 
-### Rukunin manne na `round-robin` da faɗaɗa asusu
+### `round-robin` m batch da fadada asusu
 
-Ana gudanar da round-robin ne a rukuni-rukuni, ba buƙata ɗaya ga kowane mataki ba:
+An shirya zagaye-robin, ba buƙatu ɗaya-kowane-mataki ba:
 
-- `stickyRoundRobinLimit` (saitin combo, sannan `comboStickyRoundRobinLimit`, sannan
-  `settings.stickyRoundRobinLimit`, tsohon ƙima **3**) yana riƙe manufa ɗaya na wannan adadin
-  nasarori masu jere kafin ya juya. Saita ƙimar combo zuwa `1` don juyawa bayan kowace buƙata.
-  Editan combo yana nuna ƙimar da ake amfani da ita da kuma matakin da ta fito daga gare shi.
-- `connectionAwareExpansion` (saitin combo, sannan settings, tsohon ƙima **false**) yana faɗaɗa
-  kowane mataki na matakin mai samarwa zuwa manufofin kowane asusu kafin juyawa. Dabarun Group-B
-  (priority, weighted, round-robin, random, p2c, least-used, cost-optimized, lkgp,
-  fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion,
-  pipeline) suna riƙe hangen matakin mai samarwa har sai an kunna wannan. Editan combo yana ba da
-  inherit / on / off; inherit yana amfani da tsohon saitin gama-gari (off).
-- Karkatarwar da ke kiyaye kusancin ma'ajiyar prompt (`promptCacheAffinityEnabled`, tsohon ƙima **true**) tana sake jera
-  haɗin da aka kafe domin maɓallan cache masu dacewa su ci gaba da kasancewa a asusu ɗaya. Tana da fifiko a kan
-  juyawar round-robin da weighted a tsakanin matakan kowane asusu da aka kafe. Kashe ta a ƙarƙashin
-  Settings → Combo defaults idan kana buƙatar juyawa mai tsauri. Babu saitin musamman na kowane combo.
+- `stickyRoundRobinLimit` (combo config, sa'an nan `comboStickyRoundRobinLimit`, sa'an nan `settings.stickyRoundRobinLimit`, tsoho** 3** ) yana kiyaye manufa iri ɗaya don nasarorin da yawa a jere kafin juyawa. Saita jujjuyawar haɗakarwa zuwa `1` don jujjuyawar buƙatu ɗaya. Editan haɗakarwa yana nuna ingantaccen ƙima da wane Layer ya fito.
+- `connectionAwareExpansion` (saitin combo, sannan saituna, tsoho** karya** ) yana faɗaɗa kowane mataki-matakin mai bayarwa zuwa kowane maƙasudin asusun kafin juyawa. Dabarun rukuni-B (fififi, ma'auni, zagaye-robin, bazuwar, p2c, mafi ƙarancin amfani, ingantaccen farashi, lkgp, cika-farko, tsantsa-bazuwar, ingantaccen mahallin, ingantaccen cache-ingantacciyar hanya, mahallin-relay, fusion, bututun, jev) kiyaye matakin matakin samarwa har sai an kunna wannan. Editan haduwa yana fallasa gadon / kunnawa / kashewa; gado yana amfani da tsohowar duniya (kashe).
+- Sauƙaƙan wuri na cache (`promptCacheAffinityEnabled`, tsoho** gaskiya** ) yana sake yin odar haɗin haɗin gwiwa don haka maɓallan cache masu dacewa su tsaya akan asusu ɗaya. Yana ɗaukar fifiko akan zagaye-robin da jujjuya nauyi a kan matakan da aka liƙa kowane-asusu. Kashe shi a ƙarƙashin Saitunan → Combo Predefinicións idan kuna buƙatar jujjuyawa mai ƙarfi. Babu jujjuyawar kowane-hada.
 
-Don juyawa tsakanin asusu da yawa a kan model ɗaya, fi son **mataki ɗaya na dynamic-account** (`connectionId`
-mara komai, dukkan pool) tare da sticky limit `1`, maimakon `connectionId` guda uku da aka kafe.
-Matakan da aka kafe tare da affinity suna haɗuwa zuwa asusu ɗaya ko da kuwa ma'aunin RR
-yana ci gaba.
+Don jujjuya asusu da yawa akan ƙira ɗaya, fi so** mataki ɗaya mai ƙarfi-asusu** ( `connectionId` mara komai , dukan tafkin) tare da iyakacin `1`, ba ukun `connectionId` s ba. Matakan da aka liƙa tare da alaƙa suna rugujewa akan asusu ɗaya ko da yayin da lissafin RR ya ci gaba.
+
+### Dakatar da hankali (ficewa)
+
+Ta hanyar tsohuwa haɗin gwiwa yana aiwatar da manufa mai yawo a lokacin da abin da ya faru na farko ke ɗaukar hankali. Maƙasudin da ke haifar da ɗan lokaci kuma an yanke shi ya riga ya ƙaddamar da rafi, don haka haɗin gwiwar ba zai iya yin kasala a tsafta ba. Riƙewar yana rufe wannan rata don combos waɗanda ke neman sa:
+
+- Yana buƙatar alamar alamar `COMBO_REASONING_HOLDBACK_ENABLED` (default** kashe** ) da `retainReasoningBeforeAnswer: true` a cikin haɗe-haɗe** nasa** saita Saitunan → Combo Predefinicións ba su taɓa ba shi ba.
+- Iyakar iyaka: buƙatun yawo, buƙatun kammala Taɗi guda ɗaya tare da bayyanannen tarihin rubutu (babu kayan aiki, sakamakon kayan aiki ko kafofin watsa labarai), babu zaman ɗaure ko ƙirar ƙira, da aika jeri (ba shinge, babu fifikon fifiko). Wani abu kuma yana kiyaye halin yau. Yana gudana a cikin ƙofar fitarwa ta farko, don haka yana buƙatar lokacin ƙare kowane manufa sama da `0`: tare da kashe lokaci ba a yi amfani da riƙewa ba (rafukan tunani kamar yadda aka saba) kuma mai gudu ya rubuta gargaɗin da ke sanya sunan manufa.
+- Yayin da maƙasudin ke aika da tunani kawai, abubuwan rawa ko sharhi, ana gudanar da rafi. Alamar amsa ta farko, kiran kayan aiki, ƙi, ƙare dalili ko firam ɗin da ba a gane shi ba yana aikata shi kuma kowane byte da aka riƙe ya isa ga abokin ciniki sau ɗaya, cikin tsari. A mafi yawa** 64 KiB** ana gudanar da shi, kuma sauran kasafin fitar farko na manufa har yanzu yana aiki.
+- Idan an yanke maƙasudin, lokaci ya ƙare ko ya zarce hula yayin tunani, haɗin gwiwar yana motsawa zuwa manufa ta gaba. Hakanan yana faruwa idan juzu'i ya rufe akan iyakar fitarwa (`finish_reason` `length`, ko danyen `max_tokens`) bayan tunani kawai: babu wani abu daga cikin wannan manufa da ya isa abokin ciniki, kuma idan ba a ba da amsa ba daga baya sai haduwar ta dawo da taramin kuskuren `502`. Yankewa ko ƙarewar lokaci kawai ya bar daftarin; ambaliya kuma iyakar fitarwa ba ta taɓa tura ɗaya ba. Ana isar da daftarin ne kawai zuwa ga maƙasudi wanda aka jera mai bada sa a cikin haɗin gwiwar `reasoningCheckpointProviders`, wanda aka nakalto shi azaman bayanan JSON mara aminci a cikin babban saƙon tsarin tare da canza sifofin sahihanci. Makasudin da ba a lissafa ba, ko buƙatun da zai iya kiran kayan aiki, yana samun ainihin jikin. Hannun da aka sa hannu, rufaffen ko ɓoyayyun dalili ba ya zama wani ɓangare na daftarin aiki.
+- Daftarin yana rayuwa cikin ƙwaƙwalwar ajiya don buƙatar kawai. Ba a taɓa shigar da shi ba, kuma aika da ke tura shi ana sarrafa shi kamar buƙatun buƙatun: babu rajistan kira, kama bututun bututu ko ɗaukar nauyin buƙatun da ke riƙe jikin da ke ɗauke da shi (har yanzu ana rubuta ƙididdiga masu amfani da sakamako).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Ci gaba da yanke rafi (ficewa)
+
+Riƙewar da ke sama tana ɗaukar yanke yayin tunani. Yanke bayan wani ɓangare na amsar ya kai ga abokin ciniki wani lamari ne na daban: haɗakarwa na iya ci gaba da shi a manufa ta gaba.
+
+- Yana buƙatar alamar alamar `COMBO_STREAM_CHECKPOINT_ENABLED` (default** kashe** ), `resumeStreamFromCheckpoint: true` a cikin haɗin gwiwa** nasa** config da `reasoningCheckpointProviders` mara amfani; kawai manufa daga baya na mai bada da aka jera zai iya ɗauka. Ba ya buƙatar `retainReasoningBeforeAnswer`.
+- Matsakaicin daidai yake da riƙewa (fitowa, Cikakkun Taɗi guda ɗaya, tarihin rubutu a sarari, babu zaman da aka ɗaure ko ƙirar ƙira, aika jeri).
+- Sauya ɗaya a kowane yanke, shigar da ƙofofin al'ada, ta amfani da rami ɗaya na `maxGlobalAttempts`. Dole ne ya maimaita ainihin anka daga rubutun da aka aika; abokin ciniki sai ya karɓi abin da ya biyo baya kawai. Ba tare da anga madaidaici ba, ko akan kowace gazawa, abokin ciniki yana kiyaye prefix ɗin sa kuma ya sami gazawar ta asali.
+
+Cikakkun bayanai, iyaka da fifiko akan ci gaba da manufa iri ɗaya: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Dabarar Fusion
 
@@ -443,19 +493,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Sannan kira shi kamar kowane combo: `{"model":"fusion-panel","messages":[...]}`.
 
-## Masana'antar Virtual Auto-Combo
+## Ma'aikatar Haɗaɗɗiyar Auto-Combo
 
-Injin Auto Combo ba ya buƙatar combos da aka riga aka ayyana. Maimakon haka, `open-sse/services/autoCombo/virtualFactory.ts` yana ƙirƙirar zaɓuɓɓuka nan take:
+Injin Combo na Auto baya buƙatar takamaiman haɗe-haɗe. Madadin haka, `open-sse/services/autoCombo/virtualFactory.ts` tana gina ƴan takara akan tashi:
 
-1. Yana ɗauko `getProviderConnections({ isActive: true })` (duk haɗin da aka kunna)
-2. Yana tace waɗanda ke da ingantattun bayanan shaidar shiga (API key ko OAuth token wanda bai ƙare ba ta hanyar `hasUsableOAuthToken()`)
-3. Yana kwatanta su da `getProviderRegistry()` don samuwar model + farashi
-4. Ga kowane tuple `(provider, model, connection)`, yana ƙirƙirar `VirtualAutoComboCandidate`
-5. Yana zaɓar `connection.defaultModel` (ko model na farko a registry) a matsayin makasudin aikawa
-6. Yana ƙididdige maki ga kowane zaɓi ta amfani da `scorePool()` mai abubuwa 16 da kunshin nauyin variant ɗin
-7. Yana dawo da `AutoComboConfig` da aka samar a cikin ƙwaƙwalwa don `handleComboChat()` — ba a taɓa adana shi a DB ba
+1. Yana jan `getProviderConnections({ isActive: true })` (duk haɗin da aka kunna)
+2. Tace ga waɗanda ke da ingantattun takaddun shaida (maɓallin API ko alamar OAuth mara ƙarewa ta hanyar `hasUsableOAuthToken()`)
+3. Nassoshi tare da `getProviderRegistry()` don samfurin samuwan farashin +
+4. Ga kowane tuple `(provider, model, connection)`, yana gina `VirtualAutoComboCandidate`
+5. Zaɓa `connection.defaultModel` (ko samfurin farko na wurin yin rajista) azaman maƙasudin aika
+6. Maki kowane ɗan takara ta amfani da 16 factor `scorePool()` da fakitin nauyin bambance-bambancen
+7. Yana mayar da sakamakon ƙwaƙwalwar ajiyar `AutoComboConfig` don `handleComboChat()` — bai taɓa dagewa zuwa DB ba
 
-Wannan yana nufin **ƙara sabon provider wanda aka kunna masa `auto/*` zai faɗaɗa tarin zaɓuɓɓuka kai tsaye** — ba sai an gyara combo da hannu ba. Ana sake gina virtual combo ga kowace request, don haka sabbin haɗin da aka ƙara ko waɗanda suka dawo cikin koshin lafiya ana gano su nan take.
+Nufin wannan** ƙara sabon mai bayarwa tare da kunna `auto/*` yana faɗaɗa tafkin ɗan takara ta atomatik** — babu gyara haɗin haɗin gwiwar hannu da ake buƙata. Ana sake gina haɗin gwiwar kama-da-wane bisa ga buƙatu, don haka sabbin-ƙara ko sabbin hanyoyin haɗin gwiwa ana ɗaukarsu nan da nan.
+
+Maginin ɗan takarar yana sake yin amfani da gyare-gyaren da aka daidaita da kuma layukan kasida na al'ada kawai lokacin da darajar SQLite ta yanzu ba ta canza ba. Baya cache tafkin ɗan takara, don haka gyare-gyaren kasida da cirewa ana nunawa akan gini na gaba.
 
 ## Gyaran Kai Tsaye
 
@@ -470,54 +522,47 @@ Ana tura 5% na requests (ana iya saita adadin) zuwa providers na bazata domin ex
 
 ## API
 
-**Babu keɓantaccen endpoint na `POST /api/combos/auto`** — ana amfani da Auto-Combo ta hanyoyi biyu:
+Akwai** babu sadaukarwa `POST /api/combos/auto` karshen** Ana amfani da — Auto-Combo ta hanyoyi biyu:
 
-1. **Ba tare da saiti ba (ana ba da shawara):** Aika kowace chat completion request tare da `model: "auto"` ko `model: "auto/<variant>"`. Virtual factory yana gina combo ga kowace request — babu adanawa, kuma ba a buƙatar kiran API.
+1. **Sifili-config (an bada shawarar):** Aika kowane buƙatun kammala taɗi tare da `model: "auto"` ko `model: "auto/<variant>"`. Masana'antar kama-da-wane tana gina haɗin kowane buƙatun — babu juriya, babu kiran API da ake buƙata.
 
-2. **Combo da aka adana mai `strategy: "auto"`:** Ƙirƙiri combo na yau da kullum ta hanyar `POST /api/combos` sannan ka saita `strategy: "auto"` tare da `config.auto.weights` / `config.auto.candidatePool`. Ana amfani da injin ƙididdige maki iri ɗaya; ana adana combo ɗin a cikin `combos` kuma ana iya sake amfani da shi ta ID.
+2. **Dagewar haduwa tare da `strategy: "auto"`:** Ƙirƙiri haɗin kai na yau da kullun ta hanyar `POST /api/combos` kuma saita `strategy: "auto"` da `config.auto.weights` / `config.auto.candidatePool`. Ana amfani da injin maki iri ɗaya; Ana adana haɗin haɗin a cikin `combos` kuma ana iya sake amfani da shi ta hanyar ID.
 
-Domin ganowa, `GET /api/combos/auto` yana jera kowane variant tare da candidate pool da aka warware, haɗe da `context_length` / `max_output_tokens` — wato MAX a dukkan windows na candidate pool. Clients (misali opencode plugin) dole ne su sanar da waɗannan ƙimomi maimakon `0`: context mai sifili yana kashe auto-compaction na opencode gaba ɗaya, yana barin sessions su ci gaba da girma har sai history purge na gateway ya lalata context. Sanar da MAX ba shi da haɗari saboda context pre-filter na auto-combo yana tura requests masu girma fiye da kima zuwa candidates masu manyan windows.
+Don ganowa, `GET /api/combos/auto` tana lissafin kowane bambance-bambancen wurin da aka yanke shawarar ɗan takara tare da `context_length` / `max_output_tokens` — MAX a saman tagogin tafkin ɗan takara. Abokan ciniki (misali plugin ɗin buɗaɗɗen lambar) dole ne su tallata waɗannan dabi'u maimakon `0`: mahallin sifili yana hana haɓakar lambar buɗewa gaba ɗaya, barin zaman girma har sai tarihin ƙofa ya share mahallin. MAX ba shi da haɗari don talla saboda mahallin haɗakarwa ta atomatik yana sarrafa manyan buƙatun zuwa manyan ƴan takarar taga.
 
 ```bash
-# Amfani ba tare da saiti ba (ba a ƙirƙiri combo ba)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Auto combo da aka adana ta hanyar endpoint na combos na yau da kullum
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Dabarun auto router
+### Dabarun na'ura mai ba da hanya tsakanin hanyoyin sadarwa
 
-Combos da aka adana masu `strategy: "auto"` za su iya saita `config.routerStrategy` (ko tsohon
-`config.auto.routerStrategy`) zuwa ɗaya daga cikin:
+Dagewar `strategy: "auto"` combos na iya saita `config.routerStrategy` (ko gadon `config.auto.routerStrategy`) zuwa ɗayan:
 
-- `rules` — ƙididdige maki mai nauyi na asali
-- `score` — yana zaɓar mafi girman configured weighted score. Daidaitattun maki gaba ɗaya suna kiyaye configured
-  candidate order; `explorationRate` da ke akwai yana ɗaukar samfur daga cikakken ranked pool.
-- `cost` / `eco` — provider mafi arha da ke cikin koshin lafiya
-- `latency` / `fast` — p95 latency mafi ƙanƙanta tare da reliability penalty
-- `sla-aware` / `sla` — fifita candidates waɗanda suka cika p95 latency, error-rate, da optional
-  cost SLOs
-- `lkgp` — provider na ƙarshe da aka san yana aiki da kyau da farko
+- `rules` — tsoho mai ma'auni
+- `score` — yana zaɓar mafi girman ma'aunin da aka saita. Daidaitaccen haɗin kai yana kiyaye tsarin ɗan takara da aka tsara; samfurorin `explorationRate` na yanzu daga cikakken tafkin ruwa.
+- `cost` / `eco` — mai ba da lafiya mafi arha
+- `latency` / `fast` — mafi ƙasƙanci p95 latency tare da amintacce hukunci
+- `sla-aware` / `sla` — sun fi son ƴan takara waɗanda suka gamsar da jinkirin p95, ƙimar kuskure, da SLOs na zaɓi
+- `lkgp` — na ƙarshe sananne mai bayarwa na farko
+- `nadir` — tambayi shawarar [Nadir](https://getnadir.com) API wane samfurin a cikin tafkin da gaggawa ke bukata; ficewa, kasa-bude zuwa `rules`
+- `decision` — tambayi mai yanke hukunci (TypeSafe System One, naka yanke shawara URL, ko ɗaya daga cikin nau'in haɗin kai) wanda samfurin a cikin tafkin ya dace da buƙatar; a bayan tutar-kashe `COMBO_DECISION_ROUTER_ENABLED`, kasa-buɗe zuwa `rules`
 
-### Cikakken bayani kan dabarun router
+### Dabarun na'ura mai ba da hanya tsakanin hanyoyin sadarwa daki-daki
 
-Injin auto-combo yana samar da aiwatarwar **RouterStrategy** guda 6 masu sauƙin musanyawa waɗanda
-za ka iya sauyawa ta hanyar `config.routerStrategy` (ko tsohon `config.auto.routerStrategy`).
-Kowace dabara tana zaɓar provider guda ɗaya daga candidate pool, bisa wani `RoutingContext`
-(nau'in task, alamun tool/vision, kiyasin token, optional SLA policy, optional
-provider na ƙarshe da aka san yana aiki da kyau).
+Injin haɗakarwa ta atomatik yana fallasa 7 pluggable**RouterStrategy** aiwatarwa waɗanda zaku iya musanya ta hanyar `config.routerStrategy` (ko gadon `config.auto.routerStrategy`). Kowace dabara tana zabar mai bayarwa ɗaya daga tafkin ɗan takara, wanda aka ba da `RoutingContext` (nau'in ɗawainiya, alamun tool/vision, ƙididdigar alama, manufar SLA na zaɓi, zaɓin sanannen mai bayarwa na ƙarshe).
 
-#### 1. `rules` (na asali) — ƙididdige maki mai nauyi na abubuwa 16
+#### 1. `rules` (default) — maki 16 mai nauyi
 
-Yana naɗe injin ƙididdige maki da ake da shi. Yana tace candidates masu circuit-breaker
-`OPEN`, sannan yana gudanar da `scorePool()` tare da nau'in task na yanzu da `getTaskFitness()`,
-yana zaɓar provider mai maki mafi girma.
+Kunna injin ci gaba da ke akwai. Tace ƴan takarar da'irar `OPEN`, sannan ta gudanar da `scorePool()` tare da nau'in ɗawainiya na yanzu da `getTaskFitness()`, yana ɗaukar babban mai bada maki.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -537,16 +582,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Lokacin amfani**: Na asali. Yi amfani da shi idan kana son daidaitaccen musaya tsakanin dukkan signals.
+**Lokacin amfani** : Tsohuwar. Yi amfani da lokacin da kuke son daidaiton ciniki a duk sigina.
 
-**Alias**: `rules` (babu alias)
+**Laƙabi** : `rules` (ba alias)
 
 ---
 
-#### 2. `cost` / `eco` — provider mafi arha da ke cikin koshin lafiya
+#### 2. `cost` / `eco` — mai bada lafiya mafi arha
 
-Yana tsara candidate pool bisa `costPer1MTokens` (daga ƙarami zuwa babba) sannan ya zaɓi mafi arha.
-Da farko yana cire candidates masu `OPEN`.
+Yana rarraba tafkin ɗan takara ta hanyar `costPer1MTokens` (hawan hawa) kuma ya zaɓi mafi arha. Tace yan takarar `OPEN` tukun.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -561,16 +605,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Lokacin amfani**: Workloads masu la'akari da tsada, batch processing, ko ayyukan baya.
+**Lokacin amfani** : Ayyukan aiki masu tsada, sarrafa tsari, ko ayyukan baya.
 
-**Aliases**: `cost`, `eco`
+**Laƙabi** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — p95 latency mafi ƙanƙanta tare da reliability penalty
+#### 3. `latency` / `fast` — mafi ƙasƙanci p95 latency tare da amintacce hukunci
 
-Ana jerantawa bisa `p95LatencyMs + (errorRate * 1000)`. Hukuncin ƙimar kuskure yana tabbatar da cewa
-ana sanya masu samar da sabis marasa dogaro a ƙasa ko da kuwa latency ɗinsu na asali ya yi ƙasa.
+An tsara ta `p95LatencyMs + (errorRate * 1000)`. Hukuncin-kuskure yana tabbatar da masu samar da abin dogaro ba su da matsayi ƙasa ko da ƙarancin lat ɗin su ya yi ƙasa.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -587,28 +630,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Lokacin amfani**: Ayyukan da latency ke da matuƙar muhimmanci kamar hira ta ainihin lokaci, cika rubutu ta atomatik, ko
-mataimakan rubuta lamba masu mu'amala.
+**Lokacin amfani** : Ayyukan aiki masu lanƙwasa kamar hira ta ainihi, cikawa ta atomatik, ko mataimakan coding na mu'amala.
 
-**Sunaye na madadi**: `latency`, `fast`
+**Laƙabi** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — bin ƙa'idodin SLO na latency/kuskure/kuɗi
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO yarda
 
-Yana ba kowane ɗan takara maki bisa yadda yake cika manufar SLO da aka saita:
+Ya ba kowane ɗan takara maki ta yadda ya gamsar da ƙaƙƙarfan manufofin SLO :
 
-| Ma'auni                 | Nauyi | Tsari                                               |
-| ----------------------- | ----- | --------------------------------------------------- |
-| Makin latency           | 35%   | `threshold / max(value, ε)`                         |
-| Makin kuskure           | 35%   | `threshold / max(value, ε)`                         |
-| Makin lafiya            | 15%   | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)   |
-| Makin kuɗi              | 10%   | `threshold / max(value, ε)` ko daidaitaccen akasi   |
-| Makin kwanciyar hankali | 5%    | daidaitaccen akasin karkatar daidaitacciyar latency |
+| Factor                  | Nauyi | Formula                                           |
+| ----------------------- | ----- | ------------------------------------------------- |
+| Makin latency           | 35%   | `threshold / max(value, ε)`                       |
+| Makin kuskure           | 35%   | `threshold / max(value, ε)`                       |
+| Maki lafiya             | 15%   | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN) |
+| Sakamakon farashi       | 10%   | `threshold / max(value, ε)` ko akasin haka        |
+| Makin kwanciyar hankali | 5%    | inverse normalized latency stddev                 |
 
-Lokacin da `hardConstraints: true`, ana fara jeranta 'yan takara ne bisa **maki na karya ƙa'ida**
-(gwargwadon yadda suka wuce kowane SLO), sannan bisa jimillar maki. In ba haka ba, kawai
-ana amfani da jimillar maki.
+Lokacin `hardConstraints: true`, ƴan takara ana jera su da farko ta** cin zarafi** (nawa suka wuce kowane SLO), sannan ta hanyar maki mai yawa. In ba haka ba shine kawai maki mai hade.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -617,12 +657,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... yana ba kowane ɗan takara maki bisa manufar: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**Filayen SLA** (ana saita su a kan tsarin haɗin):
+**filayen SLA** (saita kan tsarin haɗawa):
 
 ```json
 {
@@ -637,17 +677,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Lokacin amfani**: Ayyukan samarwa masu tsauraran iyakokin latency, ƙimar kuskure, ko kuɗi.
+**Lokacin amfani** : Ƙirƙirar ayyukan aiki tare da tsattsauran ra'ayi, ƙimar kuskure, ko kasafin kuɗi.
 
-**Sunaye na madadi**: `sla-aware`, `sla`
+**Laƙabi** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — fara da mai samar da sabis na ƙarshe da aka tabbatar yana aiki
+#### 5. `lkgp` — sanannen mai bayarwa na ƙarshe
 
-Yana fara gwada **mai samar da sabis na ƙarshe da aka tabbatar yana aiki** (idan an saita shi), sannan ya koma kan
-dabarar `rules`. Yana da amfani wajen manne zaman aiki — mai samar da sabis ɗaya ne yake sarrafa
-buƙatun ci gaba a cikin tattaunawa.
+Gwada da** na ƙarshe sanannun mai bada sabis** (idan an saita) da farko, sannan ya koma ga dabarar `rules`. Mai amfani don tsayawa tsayin lokaci — mai bada sabis iri ɗaya yana ɗaukar buƙatun biyo baya a cikin tattaunawa.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -668,22 +706,105 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Komawa kan dabarar rules
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Lokacin amfani**: Tattaunawa mai zagaye da yawa inda ake son mai samar da sabis ɗaya ya sarrafa
-buƙatun ci gaba (misali, don caching, ci gaban mahallin bayani, ko daidaiton farashi).
+**Lokacin amfani** : Tattaunawar juyi da yawa inda kuke son mai bada iri ɗaya ya kula da buƙatun biyo baya (misali, don caching, ci gaban mahallin, ko daidaiton farashi).
 
-**Sunan madadi**: `lkgp` (babu wani sunan madadi)
+**Laƙabi** : `lkgp` (ba alias)
 
 ---
 
-### Dabarun na'ura mai ba da hanya na musamman
+#### 6. `nadir` — zabin samfurin gaggawa-sane ta hanyar Nadir
 
-Za ka iya yin rajistar aiwatarwar `RouterStrategy` taka ta hanyar API na jama'a:
+Kowace dabarar da ke sama tana ba ƴan takara matsayi ta hanyar na'urar wayar hannu; babu daya daga cikinsu da ya karanta bukatar. `nadir` tana aika juzu'in mai amfani na ƙarshe tare da ids samfurin tafkin zuwa shawarar [Nadir](https://getnadir.com) API (`POST /v1/bucket`) da hanyoyi zuwa ƙirar Nadir ya zaɓi daga wannan menu (`simple` → mafi arha samfurin iyawa, `complex` → iyaka ɗaya). Haɗin da ke hidimar wannan ƙirar har yanzu ana ɗauka ta `rules`, don haka adadin, lafiya da farashi ci gaba da yanke shawarar wane asusu.
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "nadir",
+    "nadir": {
+      "apiKey": "ndr_...",
+      "baseUrl": "https://api.getnadir.com",
+      "timeoutMs": 2000
+    }
+  }
+}
+```
+
+`OMNIROUTE_NADIR_API_KEY` da `OMNIROUTE_NADIR_BASE_URL` su ne env fallbacks ga igiyoyin biyu. `baseUrl` kawai ake buƙata don Nadir mai ɗaukar nauyi (an yi haƙuri da `/v1` mai bin sawu). Maɓalli mara waya yana kiran ƙasa akan matakin Nadir wanda ba a bayyana sunansa ba, wanda ke iyakantacce ga IP. Tare da maɓalli ( [ƙirƙira ɗaya](https://app.getnadir.com/dashboard/api-keys) ), kowane yanke shawara yana shiga cikin dashboard ɗin ku na Nadir kuma ana ƙidaya azaman buƙatar Nadir: 50 na farko a wata kyauta ne, sannan kowanne yana zana kuɗin nema na kowane ma'auni ( [farashin yanzu](https://getnadir.com/pricing) ). A kan ma'auni mara komai Nadir ya amsa HTTP 402, layin log ɗin yana ɗauke da dalilin `balance_empty`, da hanyoyin haɗin gwal tare da `rules` har sai kun cika. Cikakken saiti da tabbatarwa: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+
+Abin da ya bar akwatin: rubutun saƙon mai amfani na ƙarshe (haruffa 16k na farko), ƙirar ƙirar ɗan takara da alamar tashar `source: "omniroute"`. Babu tsarin faɗakarwa, tarihi, kayan aiki ko rubutun kai.
+
+Halin gazawa ya gaza-bude: ƙarewar lokaci (tsohuwar 2000 ms), non-2xx, mai masaukin baki da ba za a iya kaiwa ba, amsa mara kyau ko zaɓi a wajen tafkin ya yanke shawarar yanke shawara `rules` kuma dalilin yana prefixed `NadirStrategy: fallback (…)`. Bayan rashin nasarar kira dabarar ta tsallake hanyar sadarwar tsawon s30, don haka kashewa yana kashe lokaci ɗaya a cikin 30 s maimakon ɗaya kowace buƙata; bayan 401, 402 ko 403 (mummunan maɓalli ko ma'auni mara kyau) yana jira mintuna 5. Abubuwan da ke gudana suna ba da rahoton `strategy: "nadir"` kawai lokacin da Nadir ya yi zaɓin gaske.
+
+**Lokacin amfani** : gauraye-wahala zirga-zirga a kan wani tafkin da ke kewaye da matakan ƙira (ƙanami, matsakaici da ƙirar iyaka), inda koyaushe-iyaka shine farashin da kuke son yanke.
+
+**Laƙabi** : `nadir` (ba alias)
+
+---
+
+#### 7. `decision` — pluggable yanke shawara ya ɗauki samfurin
+
+`decision` ta tambaya a** mai yanke hukunci** wane samfurin a cikin tafkin ya dace da buƙatun, sa'an nan kuma ya rage tafkin zuwa wannan samfurin kuma ya bar `rules` ya zaɓi haɗin (ƙididdiga, lafiya da farashi har yanzu zabar asusun). An saita mai yanke hukunci a cikin tsarin yanke shawara na haɗin haɗin — `config.decision` lokacin da kullin na'ura mai ba da hanya tsakanin hanyoyin sadarwa ke zaune a saman `config` (abin da dashboard ɗin ya rubuta), ko `config.auto.decision` kusa da `config.auto.routerStrategy`:
+
+| `decider`     | Wanene ya amsa                                                                                                  | Bukatu                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), tsoho samfurin `jev-latest`                  | haɗin `typesafe` ko maɓallin env       |
+| `http`        | Mai yanke hukunci a `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) ko `"openai-chat"` (kammala taɗi) | `baseUrl` + `model`; maɓalli na zaɓi   |
+| `combo-model` | ɗaya daga cikin samfuran ku, wanda ake kira a cikin tsari kamar alƙalin fusion                                  | `model` as `provider/model` (ba combo) |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Filaye (tabbataccen tsari mai tsauri akan adanawa da sake lokacin buƙata):
+
+- `decider` — `systemone`, `http` or `combo-model`.
+- `model` — TypeSafe samfuri, ƙirar yanke shawara a URL, ko `provider/model` na kiran ƙirar ƙira (har zuwa haruffa 200).
+- `baseUrl` — `http` kawai: `http(s)` URL har zuwa haruffa 500, ba tare da takaddun shaida, tambaya ko guntu ba. An ƙi URL mai nuni ga wannan OmniRoute (loopback + `PORT`).
+- `wire` — `http` kawai: `systemone` (tsoho) ko `openai-chat`.
+- `connectionId` — haɗin da aka adana wanda aka yi amfani da maɓalli (cikin maɓallin kiran API kawai da aka yarda da haɗin haɗin). Ba tare da shi ba, `systemone` yana karanta haɗin `typesafe` kuma kowane mai yanke shawara na cibiyar sadarwa yana komawa zuwa `OMNIROUTE_DECISION_API_KEY`. Babu filin `apiKey` : maɓalli ba ya taɓa adanawa a cikin haɗin gwiwa.
+- — `timeoutMs` 100-5000, tsoho 2000.
+- `minConfidence` — 0–1; Amsar ƙarancin amincewa tana komawa zuwa `rules` (mai yanke shawara wanda ba ya bayar da rahoton rashin amincewa yana ƙidaya kamar 0).
+- `descriptions` — har zuwa shigarwar 50 (maɓalli har zuwa 300, rubutu har zuwa haruffa 1000), maɓalli ta hanyar id ko `provider/model`; shigarwar da ba a saita ba suna samun bayanin ƙimar ƙimar da aka samar.
+
+**Tuta** `COMBO_DECISION_ROUTER_ENABLED` (default `false`) tana kofa ga kowane mai yanke hukunci. Yayin da yake kashewa, haɗakar `decision` ba ta karanta takardar shaidar ba, ba ta yin kira da hanyoyi tare da `rules`; gungu yana cewa `fallback (disabled)`. Maɓallin da aka adana shi kaɗai ba ya kunna shi. Combos ba tare da toshe yanke shawara ba ya shafa kwata-kwata.
+
+**Abin da ya bar akwatin.** Sai kawai rubutun saƙon mai amfani na ƙarshe (har zuwa haruffa 8000; chat/Claude `messages` ko Amsoshi `input`) da menu na ids samfuri tare da kwatancensu. Kada a taɓa tsarin ya faɗakar da martani, Amsoshi `instructions`, kayan aiki, tarihi, kanun labarai ko bayanan asusu. Kiran hanyar sadarwa yana tafiya ta hanyar mai badawa mai fita mai fita ba tare da sake gwadawa ba, babu juyar da kai da madaidaicin amsa 64 KB. Kiran `combo-model` ba yawo ba ne, ba shi da kayan aiki, `temperature: 0`, tare da kasafin kuɗi na 256-alama; An ƙi yanke shawara da aka fara a cikin kiran yanke shawara.
+
+**Halin gazawa** ya `network_error`- `cooldown` `http_error` `timeout` `low_confidence` gazawa ta yanke hukuncin `rules`, `not_configured` `missing_credential` `recursion` `no_user_text` `decision(<decider>): fallback (<reason>)`, `out_of_menu` `refused` `<reason>` `invalid_response` `single_option` `disabled` Bayan ƙarewar lokaci, kuskuren HTTP ko kuskuren hanyar sadarwa an tsallake ƙarshen ƙarshen har tsawon s30. Zaɓi mai nasara yana karanta `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Babu URL, maɓalli, faɗakarwa ko jikin sama da ya isa wurin log ɗin.
+
+Maginin haɗin gwiwar yana nuna waɗannan filayen lokacin da dabarun na'ura mai ba da hanya tsakanin hanyoyin sadarwa shine `decision`, tare da kwatancen da aka samar azaman masu riƙe da wuri da** Gwajin yanke shawara** maɓallin da ke kiran `POST /api/combos/decision-preview` sau ɗaya tare da saitunan da ba a adana ba (tuta ɗaya).
+
+**Lokacin amfani** : cakuɗen zirga-zirgar zirga-zirga inda kuke son zaɓin matakin kowane buƙatu ta mai ƙira da kuka zaɓa, ba ta Nadir musamman ba.
+
+**Laƙabi** : `decision` (ba alias)
+
+---
+
+### Dabarun na'ura mai ba da hanya tsakanin hanyoyin sadarwa
+
+Kuna iya yin rijistar aiwatar da `RouterStrategy` ɗin ku ta hanyar jama'a API:
 
 ```ts
 import {
@@ -696,7 +817,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Sanya dabararka ta bayar da hanya a nan
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -711,7 +832,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Sannan yi amfani da ita:
+Sannan a yi amfani da shi:
 
 ```json
 {
@@ -724,17 +845,19 @@ Sannan yi amfani da ita:
 
 ---
 
-### Jagorar zaɓen dabarar na'ura mai ba da hanya
+### Jagoran zaɓi dabarun na'ura mai ba da hanya tsakanin hanyoyin sadarwa
 
-| Yanayin amfani          | Dabara      | Dalili                                                    |
-| ----------------------- | ----------- | --------------------------------------------------------- |
-| Aiki mai daidaito       | `rules`     | Tsoho — yana la'akari da dukkan ma'aunai                  |
-| Rage kuɗi               | `cost`      | Koyaushe yana zaɓar mafi arha                             |
-| Rage latency            | `latency`   | Yana zaɓar mai samar da sabis mafi sauri kuma abin dogaro |
-| Tsauraran SLO           | `sla-aware` | Yana tacewa bisa iyakokin p95/kuskure/kuɗi                |
-| Hira mai zagaye da yawa | `lkgp`      | Manne zaman aiki                                          |
+| Amfani da harka          | Dabarun     | Dalili                                     |
+| ------------------------ | ----------- | ------------------------------------------ |
+| Daidaitaccen nauyin aiki | `rules`     | Tsohuwar — tana la'akari da duk dalilai    |
+| Rage farashi             | `cost`      | Koyaushe yana karɓar mafi arha             |
+| Rage jinkiri             | `latency`   | Yana zaɓar mai bada mafi sauri abin dogaro |
+| Tsananin SLOs            | `sla-aware` | Tace ta mashigin p95/error/cost            |
+| Hira mai juyawa da yawa  | `lkgp`      | Tsayawa zaman                              |
+| Wahala mai gauraya       | `nadir`     | Yana zaɓar matakin ƙirar kowane sa'a       |
+| Nasu classifier          | `decision`  | Mai yanke shawara ya zaɓi samfurin         |
 
-Filayen da ke la'akari da SLA:
+Filayen SLA-ware:
 
 ```json
 {
@@ -753,13 +876,13 @@ Filayen da ke la'akari da SLA:
 
 An tantance samfura sama da 30 a nau'ikan ayyuka 6 (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Yana goyan bayan tsarin alamar wildcard (misali, `*-coder` → babban makin coding).
 
-## Taƙaitaccen Bayanin Auto Variants
+## Matsala ta atomatik
 
-Idan aka haɗa `auto` kai tsaye (tsoho) da ƙimomin `AutoVariant` guda 6 da aka ayyana a cikin `autoPrefix.ts`, akwai **ID na samfura guda 7 da za a iya kira**:
+`AutoVariant` in `autoPrefix.ts` ayyana** 7 dabi'u** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). Together da bare `auto` (wanda `parseAutoPrefix()` ke sarrafa shi a matsayin `variant: undefined`) da benaye biyu masu lebur sun lulluɓe `auto/subscription` da `auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` a cikin `builtinCatalog.ts`), akwai** 10 m model IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` kansa yana lissafa ƙimomi 6; zaɓi na 7 shi ne "babu variant" — `auto` kai tsaye — wanda `parseAutoPrefix()` ke sarrafawa a matsayin `variant: undefined`.)
+Bayan waɗancan, ƙungiyoyin `auto/<category>[:<tier>]`, samfurin-iyali IDs (misali `auto/claude-opus`) da kuma laƙabin `auto/best-*` / `auto/pro-*` a cikin `builtinCatalog.ts` suma suna warwarewa.
 
 ## Yadda tiers ke dacewa da Auto-Combo
 
@@ -780,47 +903,41 @@ Don fifita Tier 1 (biyan kuɗin rajista) sosai, ƙara nauyin `tierPriority`:
 
 Duba [`docs/guides/TIERS.md`](../guides/TIERS.md) don ma’anonin tier da rarrabuwar masu samarwa.
 
-## Gwaji da Faɗin Rufewa
+## Gwaji & Rufewa
 
-### Matrix ɗin yanke shawarar routing mai tabbataccen sakamako (`npm run test:combo:matrix`)
+### Matrix mai ƙayyadaddun ra'ayi (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` yana tabbatar da **shawarar** routing ta dukkan dabarun
-jama'a guda 19 daga farko zuwa ƙarshe ta hanyar ainihin combo pipeline tare da upstream na kwaikwayo.
-Rufewar ta haɗa da:
+`tests/integration/combo-matrix/*.test.ts` ta tabbatar da hanya** yanke shawara** na dabarun jama'a yana rufe ƙarshen zuwa ƙarshe ta hanyar bututun haɗin gwiwa na gaske tare da izgili a sama. Rubutun ya ƙunshi:
 
-- Dukkan dabarun `ROUTING_STRATEGY_VALUES` guda 19 (ordered, weighted, cost, context, fusion, …).
-- `quota-share` (na ciki) daga farko zuwa ƙarshe: adalcin DRR + rage fifikon saturation ta hanyar
-  ainihin mashigar `selectQuotaShareTarget` (`registerQuotaFetcher` / `setLKGP` /
-  `__setHeadroomSaturationFetcherForTests`).
-- Rufewar universal-handoff ta `context-relay` a dukkan adadin targets.
+- 18 daga cikin dabarun `ROUTING_STRATEGY_VALUES` na jama'a 22 (an yi oda, ma'auni, farashi, mahallin, hadewa,…); `quota-weighted`, `cache-optimized`, `pipeline` da `jev` basa yin amfani da matrix kuma sun dogara da nasu gwajin naúrar.
+- `quota-share` (na ciki) ƙarshen-zuwa-ƙarshe: DRR adalci + ƙaddamar da jikewar jikewa ta hanyar kabu na ainihin `selectQuotaShareTarget` (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
+- `context-relay` ɗaukar hoto na duniya-hannu a cikin kowane ƙidayar manufa.
 
-Wannan rukunin gwaje-gwaje yana gudana a CI (aikin `test:integration`) tare da `--test-concurrency=1` da
-`--test-force-exit` domin ya kasance mai tabbataccen sakamako kuma baya buƙatar live credentials.
+Wannan rukunin yana gudana a cikin CI (aikin `test:integration` ) tare da `--test-concurrency=1` da `--test-force-exit` don haka yana da ƙayyadaddun ƙayyadaddun bayanai kuma baya buƙatar takaddun shaida.
 
-### Gated live smoke (BA ya cikin CI — providers na gaske)
+### Gated hayaki mai rai (NOT a cikin CI — masu samar da gaske)
 
-| Command                                | Abin da yake yi                                                                                        |
-| :------------------------------------- | :----------------------------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | Routing na gaske a cikin process tare da `RUN_COMBO_LIVE=1`; yana ɗaukar snapshot na live OmniRoute DB |
-| `npm run test:combo:live:vps`          | Kiran HTTP zuwa live OmniRoute server (saita `COMBO_LIVE_BASE_URL`)                                    |
-| `npm run test:combo:live:vps:failover` | Haka nan, tare da yanayin failover da aka shirya da gangan                                             |
+| Umurni                                 | Abin da yake yi                                                                |
+| :------------------------------------- | :----------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | In-prouting na gaske tare da `RUN_COMBO_LIVE=1`; hotuna kai tsaye OmniRoute DB |
+| `npm run test:combo:live:vps`          | HTTP kira akan sabar OmniRoute kai tsaye (saitin `COMBO_LIVE_BASE_URL`)        |
+| `npm run test:combo:live:vps:failover` | Haka, tare da gangan gazawar al'amuran                                         |
 
-Waɗannan smoke tests suna gwada ainihin wire path (combo → provider → completion). An
-cire su daga CI da gangan saboda suna buƙatar live credentials da damar shiga VPS.
+Waɗannan gwaje-gwajen hayaki suna aiki da ainihin hanyar waya (combo → mai bada → kammalawa). An cire su da gangan daga CI saboda suna buƙatar takaddun shaidar rayuwa da samun damar VPS.
 
 ---
 
 ## Fayiloli
 
-| Fayil                                                     | Manufa                                                                                                           |
-| :-------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------- |
-| `open-sse/services/autoCombo/scoring.ts`                  | Aikin ƙididdiga mai abubuwa 16, `DEFAULT_WEIGHTS`, daidaita pool                                                 |
-| `open-sse/services/autoCombo/taskFitness.ts`              | Binciken dacewar model × aiki                                                                                    |
-| `open-sse/services/autoCombo/engine.ts`                   | Dabarar zaɓi, bandit, iyakar kasafin kuɗi                                                                        |
-| `open-sse/services/autoCombo/selfHealing.ts`              | Warewa, gwaje-gwajen bincike, yanayin aukuwar matsala                                                            |
-| `open-sse/services/autoCombo/modePacks.ts`                | Bayanan martabar nauyi 6 (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode) |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Mai fassara prefix na `auto/` + nau'o'i 6                                                                        |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Yana gina `AutoComboConfig` na cikin ƙwaƙwalwa daga haɗin kai masu aiki                                          |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Mahaɗin gwaji don kwaikwayon rajistar mai samarwa                                                                |
-| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (dabaru 19)                                                                            |
-| `src/sse/handlers/chat.ts`                                | Haɗawa: gajeriyar hanyar auto-prefix                                                                             |
+| Fayil                                                     | Manufar                                                                                                                       |
+| :-------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| `open-sse/services/autoCombo/scoring.ts`                  | 16-factor maki aiki, `DEFAULT_WEIGHTS`, pool normal                                                                           |
+| `open-sse/services/autoCombo/taskFitness.ts`              | Model × aikin duba dacewa                                                                                                     |
+| `open-sse/services/autoCombo/engine.ts`                   | Dabarun zaɓi, ɗan fashi, kasafin kuɗi                                                                                         |
+| `open-sse/services/autoCombo/selfHealing.ts`              | Keɓewa, bincike, yanayin aukuwa                                                                                               |
+| `open-sse/services/autoCombo/modePacks.ts`                | Bayanan martaba 6 (mai sauri-jigi, mai tanadin farashi, inganci-farko, sada zumuncin layi, aminci-na farko, yanayin hargitsi) |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/` prefix parser + 6 bambance-bambancen karatu                                                                           |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Yana gina `AutoComboConfig` a cikin ƙwaƙwalwar ajiya daga haɗin kai kai tsaye                                                 |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Gwajin ƙugiya don yin rajistar mai bada ba'a                                                                                  |
+| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (22 dabarun)                                                                                        |
+| `src/sse/handlers/chat.ts`                                | Haɗin kai: auto-prefix short-circuit                                                                                          |

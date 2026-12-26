@@ -34,91 +34,89 @@ Richiesta del client
 
 ### Disattivata
 
-Non viene applicata alcuna compressione. Tutti i messaggi vengono inoltrati senza modifiche.
+Nessuna compressione applicata. Tutti i messaggi passano senza modifiche.
 
-### Modalità leggera (~15% di risparmio, latenza <1 ms)
+### Modalità Lite (~15% di risparmio, <1ms di latenza)
 
-La modalità più sicura: nessuna modifica semantica, solo pulizia della formattazione:
+La modalità più sicura — pulizia della formattazione. Il troncamento dei risultati degli strumenti è con perdita di dati, quindi il percorso predefinito
+(senza `allow-lossy`, `engine:lite` o l'opt-in per una combinazione denominata) esegue Lite con
+`compressToolResults: false`: i risultati degli strumenti precedenti raggiungono il provider senza modifiche.
 
-| Tecnica                  | Descrizione                                           |
-| ------------------------ | ----------------------------------------------------- |
-| `collapseWhitespace`     | Unisce righe vuote consecutive e spazi finali         |
-| `dedupSystemPrompt`      | Rimuove i messaggi di sistema duplicati               |
-| `compressToolResults`    | Comprime gli output dettagliati di strumenti/funzioni |
-| `removeRedundantContent` | Elimina le istruzioni ripetute                        |
-| `replaceImageUrls`       | Accorcia gli URI di dati delle immagini in base64     |
+| Tecnica                  | Descrizione                                                                                                      |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Unisce le righe vuote consecutive e gli spazi finali                                                             |
+| `dedupSystemPrompt`      | Rimuove i messaggi di sistema duplicati                                                                          |
+| `compressToolResults`    | Tronca i risultati degli strumenti precedenti al limite Lite (con perdita di dati: solo con un opt-in esplicito) |
+| `removeRedundantContent` | Rimuove le istruzioni ripetute                                                                                   |
+| `replaceImageUrls`       | Riduce la lunghezza dei data URI delle immagini codificati in base64                                             |
 
-**Ideale per:** utilizzo continuo e flussi di lavoro critici per la sicurezza.
+**Ideale per:** utilizzo sempre attivo, flussi di lavoro critici per la sicurezza.
 
-### Modalità standard (~30% di risparmio)
+### Modalità Standard (~30% di risparmio)
 
-Ispirata a [Caveman](https://github.com/JuliusBrussee/caveman): rimuove le parole superflue e le formulazioni prolisse preservandone il significato:
+Ispirata a [Caveman](https://github.com/JuliusBrussee/caveman) — rimuove parole riempitive e formulazioni prolisse preservando il significato:
 
-- Rimuove le parole superflue ("per favore", "penso", "fondamentalmente", "in realtà")
-- Condensa le espressioni prolisse ("al fine di" → "per", "come risultato di" → "a causa di")
-- Elimina le formule di cortesia attenuanti ("Ti dispiacerebbe...", "Se potessi...")
+- Rimuove le parole riempitive ("per favore", "penso", "in pratica", "in realtà")
+- Condensa le espressioni prolisse ("al fine di" → "per", "come conseguenza di" → "perché")
+- Elimina le attenuazioni cortesi ("Ti dispiacerebbe...", "Se potessi eventualmente...")
 - Oltre 30 regole regex ottimizzate per i prompt di programmazione
 
-**Ideale per:** flussi di lavoro quotidiani di programmazione e team attenti ai costi.
+**Ideale per:** flussi di lavoro quotidiani di programmazione, team attenti ai costi.
 
-### Modalità aggressiva (~50% di risparmio)
+### Modalità Aggressive (~50% di risparmio)
 
 Gestione intelligente della cronologia per sessioni lunghe:
 
-- **Invecchiamento dei messaggi** — i messaggi meno recenti vengono progressivamente compressi
-- **Compressione dei risultati degli strumenti** — gli output lunghi degli strumenti vengono troncati od omessi (prime/ultime righe,
-  filtraggio delle righe corrispondenti, compattazione delle chiavi JSON)
-- **Protezioni dell'integrità strutturale** — garantiscono che le coppie `tool_use` + `tool_result` rimangano coerenti
-- **Consapevolezza della finestra di contesto** — rispetta i limiti di token di ciascun modello
+- **Invecchiamento dei messaggi** — i messaggi più vecchi vengono compressi progressivamente
+- **Compressione dei risultati degli strumenti** — gli output lunghi vengono troncati o omessi (prime/ultime righe,
+  filtraggio per righe corrispondenti, compattazione delle chiavi JSON)
+- **Protezione dell'integrità strutturale** — garantisce la coerenza delle coppie `tool_use` + `tool_result`
+- **Consapevolezza della finestra di contesto** — rispetta i limiti di token per modello
 
-**Ideale per:** sessioni di debug prolungate e codebase di grandi dimensioni.
+**Ideale per:** sessioni di debug prolungate, codebase di grandi dimensioni.
 
-### Modalità ultra (~75% di risparmio)
+### Modalità Ultra (~75% di risparmio)
 
-Compressione massima per gli scenari in cui i token sono una risorsa critica:
+Compressione massima per gli scenari in cui i token sono critici:
 
-- **Sfoltimento euristico** — sfoltimento del testo basato sul punteggio dei token
-- **Conservazione della struttura** — i blocchi di codice delimitati, il codice inline, gli URL e gli identificatori vengono
-  sostituiti da segnaposto e reinseriti testualmente, senza mai essere eliminati
-- **Livello SLM opzionale** — un piccolo modello locale può perfezionare lo sfoltimento quando configurato
-- Indipendente dalla modalità aggressiva: non esegue l'invecchiamento dei messaggi, la compressione dei risultati degli strumenti
-  o il riepilogatore di fallback (solo un errore del livello SLM può instradare un passaggio di fallback attraverso
-  la modalità aggressiva)
+- **Potatura euristica** — potatura dei token della prosa basata su punteggi
+- **Preservazione della struttura** — i blocchi di codice delimitati, il codice inline, gli URL e gli identificatori vengono
+  contrassegnati e reinseriti verbatim, senza mai essere potati
+- **Livello SLM opzionale** — un piccolo modello locale può perfezionare la potatura quando configurato
+- Indipendente dalla modalità Aggressive: non esegue l'invecchiamento dei messaggi, la compressione dei risultati degli strumenti
+  né il riepilogatore di fallback (solo un errore del livello SLM può instradare un passaggio di fallback attraverso Aggressive)
 
 **Ideale per:** quando si raggiungono ripetutamente i limiti di contesto.
 
 ### Modalità RTK (intervallo upstream del 60-90%)
 
-La modalità RTK è ottimizzata per gli output dettagliati degli strumenti che compaiono nelle sessioni degli agenti di programmazione:
+La modalità RTK è ottimizzata per gli output prolissi degli strumenti che compaiono nelle sessioni con agenti di programmazione:
 
-- Rileva classi di comandi/output come `git status`, `git diff`, `git log`, strumenti di esecuzione dei test,
-  build TypeScript/Vite/Webpack, ESLint/Biome/Prettier, audit/installazioni npm, log Docker, output
-  dell'infrastruttura e output generico della shell
-- Applica i pacchetti di filtri JSON da `open-sse/services/compression/engines/rtk/filters/`
-- Importa i filtri dello schema TOML v1 di RTK dai file `filters.toml` del progetto o globali, con convalida
-  dei test inline e controllo dell'attendibilità per i file di progetto
-- Include 55 filtri integrati con esempi di verifica inline
-- Rimuove sequenze di controllo ANSI, barre di avanzamento, righe ripetute e informazioni non utili
-- Conserva errori, avvisi, file modificati, riepiloghi e la parte finale degli output lunghi
-- Supporta filtri di progetto soggetti a verifica dell'attendibilità, filtri globali e il recupero facoltativo dell'output grezzo con dati sensibili oscurati
+- Rileva classi di comandi/output come `git status`, `git diff`, `git log`, runner di test,
+  build TypeScript/Vite/Webpack, ESLint/Biome/Prettier, audit/installazioni npm, log Docker, output dell'infrastruttura
+  e output generico della shell
+- Applica pacchetti di filtri JSON da `open-sse/services/compression/engines/rtk/filters/`
+- Importa i filtri dello schema TOML RTK v1 dai file `filters.toml` del progetto o globali, con
+  convalida dei test inline e controllo dell'affidabilità per i file del progetto
+- Include 56 filtri integrati con esempi di verifica inline
+- Rimuove sequenze di controllo ANSI, barre di avanzamento, righe ripetute e rumore non operativo
+- Preserva errori, avvisi, file modificati, riepiloghi e la parte finale degli output lunghi
+- Supporta filtri del progetto soggetti a controllo dell'affidabilità, filtri globali e il recupero opzionale dell'output grezzo redatto
 
-**Ideale per:** sessioni di agenti con trascrizioni di shell, build, test, git, grep e output di file.
+**Ideale per:** sessioni con agenti che includono trascrizioni di shell, build, test, git, grep e output di file.
 
-### Modalità combinata (intervallo idoneo del 78-95%)
+### Modalità Stacked (intervallo idoneo del 78-95%)
 
-La modalità combinata esegue più motori di compressione in un ordine deterministico. La pipeline predefinita è:
+La modalità Stacked esegue più motori di compressione in un ordine deterministico. La pipeline predefinita è:
 
 ```txt
 RTK -> Caveman
 ```
 
-Questo ordine compatta prima l'output del terminale/degli strumenti, quindi applica la condensazione semantica di Caveman
-al prompt rimanente in linguaggio naturale. Le pipeline combinate possono essere configurate globalmente o tramite
-combinazioni di compressione assegnate alle combinazioni di instradamento.
+Questo ordine mantiene innanzitutto compatto l'output del terminale/degli strumenti, quindi applica la condensazione semantica di Caveman
+al prompt in linguaggio naturale rimanente. Le pipeline Stacked possono essere configurate globalmente o tramite combinazioni di compressione assegnate alle combinazioni di instradamento.
 
-**Ideale per:** contesti misti con log degli strumenti di grandi dimensioni insieme a istruzioni umane o riepiloghi dell'assistente.
-
----
+**Ideale per:** contesti misti con log estesi degli strumenti e istruzioni umane o riepiloghi dell'assistente.
 
 ## Calcolo dei risparmi upstream
 
@@ -188,46 +186,69 @@ Con Stacked:        10K-2.5K token inviati     (intervallo idoneo RTK+Caveman de
 
 ### Dashboard
 
-Vai a `Dashboard → Contesto e cache`:
+Vai a `Dashboard → Context & Cache`:
 
-- **Caveman** — selezione della modalità, pacchetti lingua, anteprima e impostazioni predefinite globali
+- **Caveman** — selezione della modalità, pacchetti linguistici, anteprima e impostazioni predefinite globali
 - **RTK** — anteprima dei filtri dei comandi, impostazioni di sicurezza RTK e catalogo dei filtri
-- **Combinazioni di compressione** — pipeline di motori denominate assegnate alle combinazioni di instradamento
-- **Soglia di attivazione automatica** — attiva automaticamente la compressione quando il numero di token supera la soglia
+- **Compression Combos** — pipeline di motori denominate assegnate alle combinazioni di routing
+- **Auto-Trigger Threshold** — attiva automaticamente la compressione quando il numero di token supera la soglia
 
-### Sostituzione per combinazione
+### Override per combo
 
-In `Dashboard → Contesto e cache → Combinazioni di compressione`, assegna una combinazione di compressione a una combinazione di instradamento:
+In `Dashboard → Context & Cache → Compression Combos`, assegna una combinazione di compressione a una
+combinazione di routing:
 
 ```txt
-Combinazione: "free-tier-fallback"
-  Combinazione di compressione: "coding-agent-stack"
+Combo: "free-tier-fallback"
+  Compression Combo: "coding-agent-stack"
   Pipeline: RTK -> Caveman
-  Destinazioni:
+  Targets:
     1. if/kimi-k2.7-code
     2. if/qwen3.8-max-preview
 ```
 
-Ciò consente di utilizzare la compressione concatenata con i provider gratuiti/per la programmazione, mantenendo al contempo la modalità lite per gli abbonamenti a pagamento.
+Questo consente di usare la compressione combinata con i provider gratuiti/per la programmazione, mantenendo
+la modalità lite sugli abbonamenti a pagamento.
 
-Questa assegnazione di "Sostituzione per combinazione" è un controllo diverso dalla sostituzione della **modalità di compressione della combinazione di instradamento** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lo schema del campo accetta anche `rtk`, `stacked` e `omniglyph`) — tale sostituzione non seleziona una pipeline di combinazione di compressione denominata; imposta semplicemente il campo `compressionMode` consultato da `resolveCompressionPlan`. Può essere configurata nella scheda della combinazione (`Dashboard → Combinazioni`) oppure, a partire dalla versione #6760, per ogni combinazione di instradamento nell'elenco "Assegna all'instradamento" in `Dashboard → Contesto e cache → Combinazioni di compressione`, proprio accanto alla casella di controllo per l'assegnazione della pipeline documentata sopra. Entrambe le interfacce salvano le modifiche tramite lo stesso endpoint `PUT /api/combos/{id}`.
+Questa assegnazione di "Override per combo" è un controllo diverso dall'override della **modalità di
+compressione della combinazione di routing** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — lo schema del campo accetta anche
+`rtk`, `stacked` e `omniglyph`) — tale override non seleziona una pipeline di combinazione di compressione
+denominata; imposta semplicemente il campo `compressionMode` consultato da
+`resolveCompressionPlan`. Può essere impostato sulla scheda della combinazione (`Dashboard → Combos`) oppure, a partire da
+#6760, per ciascuna combinazione di routing nell'elenco "Assign to routing" in
+`Dashboard → Context & Cache → Compression Combos`, proprio accanto alla casella di controllo per l'assegnazione della pipeline
+documentata sopra. Entrambe le superfici persistono tramite lo stesso endpoint
+`PUT /api/combos/{id}`.
 
-### Sostituzione per richiesta
+### Override per richiesta
 
-Invia l'header di richiesta `x-omniroute-compression` per sostituire il piano di compressione per una singola richiesta. Ha la precedenza più alta: prevale sulla sostituzione della combinazione di instradamento, sul profilo attivo, sull'attivazione automatica e sull'impostazione Default del pannello. I valori sconosciuti vengono ignorati (la richiesta non viene mai rifiutata) e l'interruttore generale globale continua a controllare tutto: quando la compressione è disattivata globalmente, l'header non può attivarla. Valori:
+Invia l'header di richiesta `x-omniroute-compression` per sovrascrivere il piano di compressione per una singola
+richiesta. Ha la precedenza massima: prevale sull'override della combinazione di routing, sul profilo attivo,
+sull'attivazione automatica e sul valore predefinito del pannello. I valori sconosciuti vengono ignorati (la richiesta non viene mai rifiutata) e
+l'interruttore master globale continua a governare tutto: quando la compressione è disattivata globalmente, l'header non può
+attivarla. Valori:
 
-| Valore        | Effetto                                                                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `off`         | Nessuna compressione per questa richiesta.                                                                                     |
-| `default`     | Il profilo Default derivato dal pannello (ignora il profilo attivo). I motori con perdita restano disattivati.                 |
-| `safe`        | Equivale a omettere l'header: solo deduplicazione e compattazione degli spazi.                                                 |
-| `allow-lossy` | Mantiene il piano dell'operatore per questa richiesta, inclusi riepiloghi, filtri di pertinenza e riscritture stilistiche.     |
-| `engine:<id>` | Un singolo motore, se abilitato, ad esempio `engine:rtk`. Rappresenta l'adesione esplicita a quel motore per questa richiesta. |
-| `<combo>`     | Una combinazione denominata, cercata prima per nome (senza distinzione tra maiuscole e minuscole), poi per ID.                 |
+| Valore        | Effetto                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Nessuna compressione per questa richiesta.                                                                                |
+| `default`     | Il profilo Default derivato dal pannello (ignora il profilo attivo). I motori con perdita restano disattivati.            |
+| `safe`        | Uguale a omettere l'header.                                                                                               |
+| `allow-lossy` | Mantiene il piano dell'operatore per questa richiesta, inclusi riepiloghi, filtri di rilevanza e riscritture dello stile. |
+| `engine:<id>` | Un singolo motore quando abilitato, ad esempio `engine:rtk`. È l'abilitazione esplicita per richiesta di quel motore.     |
+| `<combo>`     | Una combinazione denominata, identificata prima per nome (senza distinzione tra maiuscole e minuscole), quindi per ID.    |
 
-Senza `allow-lossy`, `engine:<id>` o una combinazione denominata, i motori con perdita non vengono applicati. Se la compressione è attiva, alla richiesta vengono comunque applicate la deduplicazione della sessione e la compattazione degli spazi.
+Senza `allow-lossy`, `engine:<id>` o una combinazione denominata, i motori con perdita non vengono applicati. Quando un
+Default con perdita, un'attivazione automatica o un override di routing viene declassato, OmniRoute mantiene i
+passaggi senza perdita riconosciuti dalla pipeline combinata configurata, nell'ordine configurato. Ripiega su
+`session-dedup → lite` solo quando nessun passaggio senza perdita configurato rimane disponibile.
 
-Il piano applicato viene restituito nell'header di risposta `X-OmniRoute-Compression: <mode>; source=<source>`, dove `<source>` può essere `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` oppure `off`.
+L'anteprima **Effective pipeline** del pannello Settings mostra il piano ordinario persistente. Quando è possibile
+eseguire un'attivazione automatica, la stessa anteprima mostra anche la relativa pipeline effettiva condizionale, così
+il pannello e la risoluzione runtime senza header restano allineati.
+
+Il piano applicato viene restituito nell'header di risposta
+`X-OmniRoute-Compression: <mode>; source=<source>`, dove `<source>` è uno tra `request-header`,
+`routing-override`, `active-profile`, `auto-trigger`, `default` o `off`.
 
 ### API
 
@@ -240,7 +261,7 @@ curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Visualizza l'anteprima di un payload RTK/stacked specifico
+# Visualizza in anteprima un payload RTK/stacked specifico
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
@@ -248,7 +269,7 @@ curl -X POST http://localhost:20128/api/compression/preview \
 # Elenca i pacchetti di filtri RTK
 curl http://localhost:20128/api/context/rtk/filters
 
-# Testa direttamente RTK con metadati facoltativi del comando
+# Testa direttamente RTK con metadati facoltativi sul comando
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -315,34 +336,22 @@ La modalità RTK si ispira a **[RTK - Rust Token Killer](https://github.com/rtk-
 
 ## Sistemi di compressione avanzati
 
-Oltre alle 7 modalità descritte sopra (il codice sorgente accetta anche le modalità `codex-responses` e
-`omniglyph`, che questa guida non tratta), le sezioni seguenti descrivono funzionalità
-che operano all'interno o a fianco di tali modalità: la compressione dei risultati degli strumenti e l'invecchiamento progressivo
-sono i passaggi 1 e 2 del motore aggressivo (modalità Aggressive e passaggio `aggressive` di una
-pipeline impilata), la pipeline impilata è il modo in cui viene eseguita la modalità Stacked, la compressione sensibile alla cache
-riduce `aggressive` e `ultra` a `standard` per i provider con funzionalità di caching mentre la compressione
-è attiva, mentre la modalità di output Caveman e gli stili di output sono istruzioni facoltative del prompt di sistema,
-disattivate per impostazione predefinita, che modellano l'output del modello anziché comprimere la richiesta.
+Oltre alle 7 modalità descritte sopra (la sorgente accetta anche le modalità `codex-responses` e `omniglyph`, che questa guida non tratta), le sezioni seguenti coprono le funzionalità che funzionano all'interno o insieme a tali modalità: Compressione dei risultati dello strumento e Invecchiamento progressivo sono i passaggi 1 e 2 del motore aggressivo (modalità aggressiva e un passaggio `aggressive` di una pipeline in pila), Stacked Pipeline è il modo in cui viene eseguita la modalità in pila, Cache-Aware Compression esegue il downgrade `aggressive` e `ultra` a `standard` per i provider di memorizzazione nella cache mentre la compressione è attiva e la modalità di output Caveman e gli stili di output sono istruzioni di prompt del sistema attivabili, disattivate per impostazione predefinita, che modellano l'output del modello invece di comprimere la richiesta.
 
-### Compressione sensibile alla cache
+### Compressione con riconoscimento della cache
 
-Alcuni provider (come Anthropic con la memorizzazione nella cache dei prompt) supportano la **memorizzazione nella cache dei prompt**,
-che consente loro di memorizzare nella cache parti del prompt per ridurre i costi e la latenza. Quando
-la memorizzazione nella cache è abilitata, la compressione aggressiva può in realtà **peggiorare** le prestazioni
-perché modifica i token memorizzati nella cache, invalidandola.
+Alcuni provider (come Anthropic con memorizzazione nella cache immediata) supportano** memorizzazione nella cache tempestiva** , che consente loro di memorizzare nella cache parti del prompt per ridurre costi e latenza. Quando la memorizzazione nella cache è abilitata, la compressione aggressiva può effettivamente** male** prestazioni perché modifica i token memorizzati nella cache, invalidando la cache.
 
-Il modulo `cachingAware.ts` risolve il problema **rilevando il contesto di caching** e
-**adattando di conseguenza la strategia di compressione**.
+Il modulo `cachingAware.ts` risolve questo problema** rilevamento del contesto di memorizzazione nella cache** E** aggiustare la strategia di compressione** di conseguenza.
 
 #### Come funziona
 
-1. **Rileva il contesto di caching** — Analizza il corpo della richiesta alla ricerca di marcatori `cache_control`
-2. **Identifica i provider con funzionalità di caching** — Verifica se il provider di destinazione supporta il caching
-3. **Adatta la strategia** — Riduce `aggressive`/`ultra` a `standard` per i provider con funzionalità di caching
-4. **Ignora il prompt di sistema** — I prompt di sistema vengono solitamente memorizzati nella cache, quindi non vengono compressi
+1. **Rileva il contesto della memorizzazione nella cache** — Esegue la scansione del corpo della richiesta per i marcatori `cache_control`
+2. **Identificare i provider di memorizzazione nella cache** — Controlla se il provider di destinazione supporta la memorizzazione nella cache
+3. **Adattare la strategia** — Downgrade `aggressive`/`ultra` a `standard` per i provider di caching
+4. **Salta il prompt del sistema** — I prompt di sistema vengono solitamente memorizzati nella cache, quindi non comprimerli
 
-La funzione helper della strategia restituisce anche un flag `deterministicOnly`, ma il generatore del piano utilizza
-solo la strategia: attualmente nessun componente a valle legge il flag.
+Anche l'assistente della strategia restituisce un flag `deterministicOnly`, ma il costruttore del piano consuma solo la strategia — oggi niente a valle legge il flag.
 
 #### Esempio di codice
 
@@ -355,7 +364,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Marcatore della cache
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -365,28 +374,25 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### Quando utilizzarla
+#### Quando usarlo
 
-La compressione sensibile alla cache è **sempre attiva** — non è necessaria alcuna configurazione. Si attiva ogni volta che
-la compressione è attiva e il provider di destinazione supporta la memorizzazione nella cache dei prompt (Anthropic, OpenAI,
-ecc.); non sono richiesti marcatori `cache_control` espliciti — un provider con funzionalità di caching è sufficiente
-per attivare la riduzione, mentre i soli marcatori non la attivano mai (il rilevamento dei marcatori alimenta la telemetria
-della cache, non la decisione sulla strategia).
+La compressione in grado di riconoscere la cache è** sempre acceso** — nessuna configurazione necessaria. Si attiva ogni volta che la compressione è attiva e il provider di destinazione supporta la memorizzazione nella cache dei prompt (Anthropic, OpenAI, ecc.); non sono richiesti marcatori `cache_control` espliciti — un provider di memorizzazione nella cache da solo attiva il downgrade e i marcatori da soli non lo fanno mai (il rilevamento dei marcatori alimenta la telemetria della cache, non la decisione sulla strategia).
+
+OpenRouter conta come provider di caching solo per i modelli `anthropic/*` : le richieste di codice Claude mantengono i loro breakpoint `cache_control` (4 al massimo) e la guardia protegge il prefisso, mentre ogni altra famiglia OpenRouter (`openai/`, `google/`, `qwen/`, ...) rimane spoglia e incustodita.
+
+#### Stabilità del prefisso (punti di interruzione mobili)
+
+Un provider abbina un prefisso memorizzato nella cache in base al contenuto, non in base a dove si trova il punto di interruzione — ma il punto di interruzione decide quale prefisso viene memorizzato nella cache** affatto** . Quando un client sposta il proprio punto di interruzione a ogni turno (il codice Claude contrassegna il penultimo messaggio), una trasformazione che si comporta in modo diverso su un blocco contrassegnato produce un corpo i cui primi messaggi cambiano man mano che il marcatore avanza. Il fornitore quindi corrisponde solo fino all'ultimo punto di interruzione che corrisponde ancora — di solito il sistema richiede — e rifattura tutto dopo di esso.
+
+La compressione quindi deve rimanere a** pura funzione del contenuto** : `cache_control` sono metadati che vengono trasportati intatti, mai un motivo per saltare un blocco. Questa regola vincola i motori per messaggio; `session-dedup` (contenuto già inviato in questa sessione), `read-lifecycle` (solo dopo che un successivo read/write tocca lo stesso percorso) e l'invecchiamento progressivo (distanza di svolta) non sono funzioni del solo messaggio, motivo per cui questi ID sono al di fuori della whitelist dei memo deterministici (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` comprime uno `tool_result` contrassegnato esattamente come uno non contrassegnato per questo motivo (regressione: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) e la zona live (`liveZone.ts`) applica la stessa regola di un livello superiore riutilizzando un prefisso congelato, stabile ai byte e sovrapponendo solo i marcatori della richiesta corrente.
 
 ### Invecchiamento progressivo
 
-Le conversazioni lunghe accumulano molti turni di messaggi, ma i turni più vecchi diventano meno
-rilevanti. Il modulo `progressiveAging.ts` **degrada i messaggi in base alla distanza del turno**
-(distanza misurata dalla fine della conversazione). Con i valori predefiniti forniti
-(`verbatim: 2, light: 2, moderate: 3`):
+Le conversazioni lunghe accumulano molti turni di messaggi, ma i turni più vecchi diventano meno rilevanti. Il modulo `progressiveAging.ts`** degrada i messaggi in base alla distanza di svolta** (distanza misurata dalla fine della conversazione). Con le impostazioni predefinite fornite (`verbatim: 2, light: 2, moderate: 3`):
 
-- **Ultimi 2 turni (distanza ≤ 2)**: mantenuti integralmente
-- **Distanza 3**: compressione caveman (rimozione dei riempitivi)
-- **Distanza 4+**: i messaggi dell'assistente vengono riassunti; i messaggi dell'utente vengono ridotti alla prima
-  riga, con un limite di 120 caratteri; gli altri ruoli rimangono invariati. I prompt di sistema, i
-  messaggi già sottoposti ad aging e il messaggio utente più recente vengono sempre mantenuti integralmente,
-  indipendentemente dalla distanza. Nulla viene eliminato del tutto e la fascia `light`
-  non è raggiungibile con i valori predefiniti forniti (`light` equivale a `verbatim`).
+- **Ultimi 2 giri (distanza ≤ 2)** : Mantenuto alla lettera
+- **Distanza 3** : Compressione cavernicola (rimozione del riempitivo)
+- **Distanza 4 +** : Riepilogo dei messaggi dell'assistente; messaggi utente ridotti alla prima riga, con un limite di 120 caratteri; altri ruoli intatti. I messaggi di sistema, i messaggi già obsoleti e l'ultimo messaggio utente vengono sempre mantenuti alla lettera, indipendentemente dalla distanza. Nulla viene eliminato completamente e la banda `light` non è raggiungibile con le impostazioni predefinite fornite (`light` equals `verbatim`).
 
 #### Esempio di codice
 
@@ -397,67 +403,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... altri 50 turni ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // ultimi 3 turni: integrali
-  light: 8, // distanza <= 8: compressione leggera
-  moderate: 20, // distanza <= 20: compressione caveman
-  fullSummary: 5, // richiesto dal tipo, non letto dal codice di suddivisione in fasce
-  // distanza > 20: riassunto (assistente) / prima riga mantenuta (utente)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = numero di token risparmiati
+// saved = number of tokens saved
 ```
 
-#### Quando utilizzarlo
+#### Quando usarlo
 
-L'aging progressivo è **sempre attivo** per la modalità `aggressive`: è il passaggio 2 di
-`compressAggressive()`. La modalità Ultra non lo esegue. È particolarmente efficace per:
+L'invecchiamento progressivo lo è** sempre acceso** per la modalità `aggressive` — è il passaggio 2 di `compressAggressive()`. La modalità Ultra non la esegue. È particolarmente efficace per:
 
-- Sessioni di programmazione di lunga durata
-- Conversazioni che si protraggono per più giorni
-- Flussi di lavoro agentici con molte chiamate agli strumenti
+- Sessioni di codifica di lunga durata
+- Conversazioni di più giorni
+- Flussi di lavoro agenti con molte chiamate di strumenti
 
-### Modalità di output Caveman
+### Modalità di uscita cavernicolo
 
-La modalità di output caveman aggiunge **istruzioni al prompt di sistema** che chiedono al modello stesso
-di produrre un output conciso: il livello `lite` richiede risposte concise che mantengano frasi complete, `full`
-gli chiede di "rispondere in modo conciso come un cavernicolo intelligente" e `ultra` richiede un output telegrafico;
-le istruzioni si limitano a richiederlo, senza poterlo garantire. Le richieste le ricevono tramite
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` risolve prima la selezione con lo shim di compatibilità
-con le versioni precedenti (`resolveOutputStyleSelection()` in
-`open-sse/services/compression/outputStyles/backCompat.ts`), che, quando `outputStyles`
-è vuoto, associa un `cavemanOutputMode` abilitato allo stile di output `terse-prose` con
-`cavemanOutputMode.intensity` (vedere Compatibilità con le versioni precedenti qui sotto); una selezione
-`outputStyles` non vuota viene utilizzata così com'è, quindi `cavemanOutputMode.enabled` e `intensity`
-non hanno alcun effetto, mentre l'opzione `autoClarity` continua ad applicarsi. `outputMode.ts` contiene i
-testi delle istruzioni (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), il bypass dei contenuti e la
-funzione ausiliaria di posizionamento utilizzata dall'iniezione; il relativo iniettore `applyCavemanOutputMode()`
-non ha chiamanti in produzione.
+Aggiunta la modalità di output Caveman** istruzioni tempestive del sistema** che chiedono al modello stesso un output conciso — il livello `lite` richiede risposte concise che mantengano frasi complete, `full` gli chiede di "rispondere conciso come un uomo delle caverne intelligente" e `ultra` richiede un output telegrafico; le istruzioni chiedono solo, non possono garantirlo. Le richieste le ricevono tramite `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` risolve prima la selezione con lo shim di retrocompatibilità (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), che, mentre `outputStyles` è vuoto, mappa uno `cavemanOutputMode` abilitato allo stile di output `terse-prose` su `cavemanOutputMode.intensity` (vedere Retrocompat di seguito); una selezione `outputStyles` non vuota viene utilizzata così com'è, e `cavemanOutputMode.enabled` e `intensity` non hanno alcun effetto, mentre la sua attivazione/disattivazione `autoClarity` è ancora valida. `outputMode.ts` contiene i testi delle istruzioni (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), il bypass del contenuto e l'helper di posizionamento utilizzato dall'iniezione; il proprio iniettore `applyCavemanOutputMode()` non ha alcun chiamante di produzione.
 
 #### Come funziona
 
-Questa modalità non comprime l'input. Aggiunge un blocco di istruzioni al prompt di sistema
-(vedere Come funziona l'iniezione qui sotto) e qualsiasi modalità di compressione dell'input selezionata per la richiesta
-viene comunque eseguita successivamente, sul corpo che ora contiene il blocco. Prima della clausola condivisa
-sui limiti con cui termina ogni livello, il livello inglese `full` recita:
+Questa modalità non comprime l'input. Aggiunge un blocco di istruzioni al prompt del sistema (vedere Come funziona l'iniezione di seguito) e qualsiasi modalità di compressione dell'input selezionata per la richiesta viene comunque eseguita successivamente, sul corpo che ora trasporta il blocco. Prima della clausola sui confini condivisi con cui termina ogni livello, il livello inglese `full` recita:
 
-> "Rispondi in modo conciso come un cavernicolo intelligente. Ometti articoli (a/an/the), riempitivi (just/really/basically/actually/simply), convenevoli e formule dubitative. Frammenti ammessi. Sinonimi brevi (big anziché extensive, fix anziché implement). Mantieni esatti tutti i contenuti tecnici, il codice, gli errori, gli URL e gli identificatori."
+> "Rispondi in modo conciso come un uomo delle caverne intelligente. Elimina articoli (a/an/the), riempitivi (just/really/basically/actually/simply), convenevoli, coperture. Frammenti OK. Sinonimi brevi (grande non esteso, correggi non implementa). Mantieni tutta la sostanza tecnica, il codice, gli errori, URLs, gli identificatori esatti."
 
 Funziona particolarmente bene per:
 
-- Generazione di codice (output più conciso = meno token)
-- Domande e risposte rapide (non servono spiegazioni elaborate)
-- Elaborazione in batch (massimizza il throughput)
+- Generazione del codice (output più conciso = meno token)
+- Domande e risposte rapide (non sono necessarie spiegazioni elaborate)
+- Elaborazione batch (massimizzare la produttività)
 
-#### Quando utilizzarla
+#### Quando usarlo
 
-La modalità di output caveman è **facoltativa**. Con la compressione attiva (`enabled: true`, l'interruttore
-principale nella pagina Compression Settings), attivala con `cavemanOutputMode.enabled`; `intensity`
-seleziona `lite`, `full` o `ultra`:
+La modalità di output Caveman è** opt-in** . Con la compressione attivata (`enabled: true`, l'interruttore principale nella pagina Impostazioni di compressione), attivala con `cavemanOutputMode.enabled`; `intensity` seleziona `lite`, `full` o `ultra`:
 
 ```json
 {
@@ -469,96 +455,46 @@ seleziona `lite`, `full` o `ultra`:
 }
 ```
 
-L'interruttore **Output Mode** di una combinazione di compressione (`outputMode`, con il livello in `outputModeIntensity`)
-imposta la stessa opzione per le richieste a cui si applica tale combinazione, mentre lo strumento MCP
-`omniroute_set_compression_engine` la imposta tramite il proprio argomento booleano `outputMode`.
-Una selezione `outputStyles` non vuota ha la precedenza su questa opzione. Nella
-dashboard, l'attivazione dello stile di output **Terse prose** inserisce lo stesso blocco (vedere Stili di
-output qui sotto).
+Una combinazione di compressione** Modalità di uscita** toggle (`outputMode`, level in `outputModeIntensity`) imposta lo stesso interruttore per le richieste a cui si applica la combinazione e lo strumento `omniroute_set_compression_engine` MCP lo scrive tramite il suo argomento booleano `outputMode`. Una selezione `outputStyles` non vuota ha la precedenza su questo interruttore. Nella dashboard, abilitando il** Prosa concisa** lo stile di output inserisce lo stesso blocco (vedi Stili di output di seguito).
 
 ### Stili di output (catalogo)
 
-La modalità di output caveman descritta sopra è il **percorso legacy a stile singolo**. La fase 4 l'ha generalizzata
-in un catalogo di stili di output componibili: `OUTPUT_STYLE_CATALOG` in
-`open-sse/services/compression/outputStyles/catalog.ts`. Ogni stile è un'istruzione del prompt di sistema
-che chiede al modello stesso di produrre un output meno costoso; gli stili possono essere abilitati
-insieme e vengono inseriti nell'ordine del catalogo.
+La modalità di output Caveman sopra è la** percorso legacy a stile singolo** . La Fase 4 lo ha generalizzato in un catalogo di stili di output componibili: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Ogni stile è un'istruzione di sistema che richiede al modello stesso un output più economico; gli stili possono essere abilitati insieme e vengono inseriti nell'ordine del catalogo.
 
-| Stile                                       | `id`          | Cosa fa                                                                                                                                                                                                                                                             | Lingue delle istruzioni                             |
-| ------------------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| Prosa concisa                               | `terse-prose` | Elimina riempitivi/articoli/esitazioni; mantiene esatto il contenuto tecnico. Stesso testo della modalità di output legacy caveman (a cui si fa riferimento, senza riscriverlo).                                                                                    | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi       |
-| Meno codice                                 | `less-code`   | Scala YAGNI: la modifica funzionante più piccola, senza astrazioni non richieste.                                                                                                                                                                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi       |
-| Coda di cavallo (sviluppatore senior pigro) | `ponytail`    | "Il codice migliore è quello che non viene mai scritto": riuso > riscrittura, causa principale > sintomo, diff funzionante più breve.                                                                                                                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi       |
-| Ho l'ADHD (azione prima di tutto)           | `i-have-adhd` | Prima l'azione (comando/percorso/snippet prima della prosa), passaggi numerati e circoscritti, UN solo passaggio successivo concreto, nessun preambolo/riepilogo/formula conclusiva. Adattato da [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi       |
-| CJK conciso (文言)                          | `terse-cjk`   | Risposta `full`/`ultra` in cinese classico (文言); `lite` richiede soltanto risposte brevi senza parole funzionali, convenevoli o abbellimenti.                                                                                                                     | zh (vincolato alle impostazioni locali, vedi sotto) |
+| Stile                                       | `id`            | Cosa fa                                                                                                                                                                                                                                                                                     | Linguaggi di istruzione                       |
+| ------------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Prosa concisa                               | `terse-prose`   | Lascia cadere filler/articles/hedging; mantenere esatta la sostanza tecnica. Stesso testo della modalità di output legacy Caveman (riferito, non riscritto).                                                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Meno codice                                 | `less-code`     | YAGNI ladder: il minimo cambiamento lavorativo, nessuna astrazioni non richieste.                                                                                                                                                                                                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Coda di cavallo (sviluppatore senior pigro) | `ponytail`      | "Il codice migliore è il codice mai scritto": riutilizzo della riscrittura >, causa principale del sintomo >, differenza di funzionamento più breve.                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ho ADHD (prima l'azione)                    | `i-have-adhd`   | Prima l'azione (command/path/snippet prima della prosa), passi delimitati e numerati, ONE passo successivo concreto, no preamble/recap/closers. Adattato da [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                                              | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Filtro UI antisdrucciolo                    | `antislop-ui`   | Ogni tecnica visiva deve superare un test di finalità (gerarchia, identità, leggibilità); nessuna gradients/glass/glow predefinita, tavolozza limitata, nessun layout di modello. Entrambi gli stili antislop aggiungono un limite senza controlli morti/nessuna rivendicazione fabbricata. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Copia antislop e filtro umano               | `antislop-copy` | Testo specifico (nessun trattino, CTAs generico, parole d'ordine, chiusure di chatbot, fatti inventati) più regole relative alle persone: contrasto WCAG AA, focus visibile, portata della tastiera, stati empty/loading/error, riflusso mobile.                                            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| CJK conciso (文言)                          | `terse-cjk`     | risposta `full`/`ultra` in cinese classico (文言); `lite` chiede solo risposte brevi senza parole funzionali, convenevoli o abbellimenti.                                                                                                                                                   | zh (dipendente dalla locale, vedi sotto)      |
 
-Ogni stile include tre livelli di intensità — `lite`, `full`, `ultra` — e ogni livello
-termina con la clausola condivisa sui limiti (`SHARED_BOUNDARIES` in `outputMode.ts`), che
-mantiene esatti blocchi di codice, percorsi dei file, comandi, errori e URL. I testi dei livelli
-di `terse-prose` e `terse-cjk` aggiungono gli identificatori a tale elenco.
+Ogni stile fornisce tre livelli di intensità — `lite`, `full`, `ultra` — e ogni livello termina con la clausola dei confini condivisi (`SHARED_BOUNDARIES` in `outputMode.ts`), che mantiene esatti blocchi di codice, percorsi di file, comandi, errori e URLs. I testi di livello `terse-prose` e `terse-cjk` aggiungono identificatori a tale elenco.
 
-`terse-cjk` è vincolato alle impostazioni locali `zh` in due punti. La pagina Impostazioni di compressione mostra
-la relativa riga solo quando la lingua dell'interfaccia della dashboard è il cinese (`zh-CN` o `zh-TW`), mentre
-`applyOutputStyles()` lo inserisce solo quando la lingua risolta della richiesta (vedi Selezione della
-lingua più avanti) è `zh`. Nascondere la riga non elimina una selezione `terse-cjk` salvata:
-l'API delle impostazioni accetta qualsiasi id di stile e il salvataggio di altri stili nella pagina la mantiene. Al
-momento della richiesta, il controllo della lingua di `applyOutputStyles()` è l'unico vincolo relativo alle impostazioni locali.
+`terse-cjk` è vincolato alle impostazioni locali di `zh` in due posti. La pagina Impostazioni di compressione elenca la sua riga solo quando la lingua UI del dashboard è cinese (`zh-CN` o `zh-TW`) e `applyOutputStyles()` la inserisce solo quando la lingua risolta della richiesta (vedi Selezione della lingua di seguito) è `zh`. Nascondere la riga non cancella una selezione `terse-cjk` salvata: le impostazioni API accettano qualsiasi ID di stile e il salvataggio di altri stili sulla pagina lo mantiene. Al momento della richiesta, il controllo della lingua `applyOutputStyles()` è l'unica porta locale.
 
-#### Come funziona l'inserimento
+#### Come funziona l'iniezione
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) risolve
-la selezione rispetto al catalogo (gli id sconosciuti e gli stili non compatibili con le impostazioni locali vengono
-ignorati, senza mai generare un errore; una selezione che non si risolve in alcuno stile lascia il corpo
-invariato, con stato `no_styles`), concatena le istruzioni selezionate nell'ordine del catalogo,
-aggiunge la clausola sui limiti **una sola volta** (oltre alla clausola di sicurezza, `SAFETY_BOUNDARIES` o la sua
-traduzione, quando è selezionato `less-code` o `ponytail`) e fa iniziare il blocco con un
-singolo marcatore di idempotenza (`[OmniRoute Output Styles]`), così una nuova applicazione non produce effetti. Quando
-la lingua risolta (vedi Selezione della lingua più avanti) dispone di una traduzione, viene inserita l'istruzione
-localizzata anziché quella in inglese.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) risolve la selezione rispetto al catalogo (gli ID sconosciuti e gli stili non corrispondenti alle impostazioni locali vengono eliminati, non viene mai generato un errore; una selezione che non si risolve in nessuno stile lascia il corpo invariato, saltato come `no_styles`), concatena le istruzioni selezionate nell'ordine del catalogo, aggiunge la clausola dei limiti** una volta** (più la clausola di sicurezza, `SAFETY_BOUNDARIES` o la sua traduzione, quando è selezionato `less-code` o `ponytail` ) e avvia il blocco con un singolo indicatore di idempotenza (`[OmniRoute Output Styles]`), quindi riapplicare è una no-op. Quando la lingua risolta (vedere Selezione della lingua di seguito) ha una traduzione, viene inserita l'istruzione localizzata al posto dell'inglese.
 
-In un corpo con un array `messages` non vuoto, il controllo dell'idempotenza viene eseguito prima
-dell'esclusione basata sul contenuto: quando il marcatore `[OmniRoute Output Styles]` è già presente nel campo
-`system` di primo livello (una stringa o un array di blocchi di contenuto) oppure in un messaggio di sistema con contenuto
-stringa, il corpo viene lasciato invariato con stato `already_applied` e non viene eseguito alcun controllo delle parole chiave.
-In caso contrario, un'esclusione basata sul contenuto (`shouldBypassCavemanOutputMode()` in
-`open-sse/services/compression/outputMode.ts`) controlla il testo degli ultimi tre
-messaggi, indipendentemente dal loro ruolo, e ignora gli stili per l'intero turno quando quel testo
-corrisponde alle parole chiave relative a sicurezza, azioni irreversibili o richieste di chiarimento, oppure a una
-sequenza sensibile all'ordine: `first`, `then`, `after that`, `before`, `rollback` o
-`backup` seguiti entro 240 caratteri da `delete`, `drop`, `migrate`, `deploy` o
-`release`. L'esclusione viene eseguita finché l'interruttore **Esclusione automatica per chiarezza**
-(`cavemanOutputMode.autoClarity`, attivo per impostazione predefinita) è attivo; disattivandolo si evita il
-controllo delle parole chiave.
+Il controllo di idempotenza viene eseguito prima del bypass del contenuto. Se il marcatore `[OmniRoute Output Styles]` appare già nel campo `system` di livello superiore, in un messaggio di sistema con contenuto di tipo stringa o nel campo Risposte `instructions` per il formato di richiesta corrispondente, il corpo viene lasciato invariato come `already_applied`. IL** Bypass automatico della chiarezza** toggle (`cavemanOutputMode.autoClarity`, attivo per impostazione predefinita) controlla il testo dell'utente umano per parole chiave di sicurezza, azione irreversibile, chiarimento o sensibili all'ordine. Salta le risposte dell'assistente, l'output dello strumento e i segmenti `<system-reminder>` sfruttati all'interno del testo dell'utente. Il testo del promemoria originale raggiunge ancora il modello. Per impostazione predefinita, ad ogni turno decide l'ultimo testo umano. Con `cavemanOutputMode.cacheStableDecision` attivo (disattivato per impostazione predefinita; impostalo tramite `PUT /api/settings/compression`), una richiesta la cui destinazione supporta la memorizzazione nella cache dei prompt o che trasporta un indicatore di cache consente al primo prompt umano di impostare la scelta per la conversazione. I messaggi di testo successivi mantengono lo stesso prefisso di sistema e i limiti di sicurezza esistenti dello stile. La disattivazione della chiarezza automatica salta il controllo delle parole chiave. Le richieste che trasportano supporti saltano ancora l'iniezione di stile per preservare la messa a terra multimodale.
 
-Quando l'esclusione consente l'elaborazione del turno, `placeSystemInstruction()` (nello stesso file), che
-non crea mai un nuovo `messages[0]`, colloca il blocco nel primo elemento corrispondente tra i seguenti:
+Quando la tangenziale consente il passaggio dei messaggi, `placeSystemInstruction()` utilizza la prima posizione corrispondente:
 
-1. Un messaggio di sistema iniziale con contenuto stringa: il blocco viene aggiunto dopo il relativo testo.
-2. Il campo `system` di primo livello: il blocco viene aggiunto dopo il testo di una stringa oppure
-   aggiunto come nuovo blocco di testo a un array di blocchi di contenuto.
-3. Il primo messaggio di sistema successivo con contenuto stringa: il blocco viene aggiunto dopo il relativo
-   testo.
-4. Nessuno dei precedenti: il blocco viene inserito in un nuovo messaggio di sistema alla fine di `messages`.
+1. Un messaggio di sistema iniziale con contenuto di stringa: il blocco viene aggiunto dopo il testo.
+2. Il campo `system` di livello superiore: il blocco viene aggiunto dopo il testo di una stringa o aggiunto come nuovo blocco di testo a un array di blocchi di contenuto.
+3. Il primo messaggio di sistema successivo con contenuto di tipo stringa: il blocco viene aggiunto dopo il testo.
+4. Una richiesta di messaggi Claude memorizzabile nella cache senza un prompt di sistema, con `cacheStableDecision` abilitato: il nuovo campo `system` di livello superiore mantiene il blocco nel prefisso.
+5. Una richiesta di completamento chat memorizzabile nella cache senza un prompt di sistema, con `cacheStableDecision` abilitato: un messaggio di sistema iniziale mantiene il blocco nella stessa posizione.
+6. Altrimenti aggiungi un messaggio di sistema finale. La traduzione Claude lo gestisce in base alla politica di svolta del sistema del percorso.
 
-In un corpo privo di un array `messages` (o con un array vuoto), non viene eseguita alcuna esclusione basata sul contenuto e
-il campo `system` di primo livello non viene consultato. Il blocco viene aggiunto dopo il testo di un
-campo `instructions` stringa, a meno che tale campo non contenga già il
-marcatore `[OmniRoute Output Styles]`, nel qual caso il corpo viene lasciato invariato con stato
-`already_applied`. Quando il corpo non contiene un campo `instructions` stringa ma include `input`
-(una stringa o un array), il blocco diventa `instructions`, sostituendo qualsiasi valore non stringa
-precedentemente contenuto in tale campo. Un corpo privo sia di un campo `instructions` stringa sia di un
-`input` stringa o array viene lasciato invariato e ignorato con stato `no_messages`.
+Per il corpo di una risposta, Auto-Clarity controlla la stringa `input` oppure l'utente umano trasforma un array `input`. Il blocco viene aggiunto alla stringa `instructions` o diventa `instructions` se il corpo porta `input` e non ha una stringa `instructions`. Un corpo senza un campo stringa `instructions` né una stringa o un array `input` viene lasciato invariato e ignorato come `no_messages`.
 
 #### Come abilitare
 
-Nella dashboard: **Compression Context → Compression Settings**
-(`/dashboard/context/settings`), sezione Output styles: una riga per ogni stile con un
-interruttore on/off e un selettore del livello. Gli stili vengono inseriti mentre la
-compressione è attiva (l'interruttore principale della pagina, `enabled`). L'interruttore
-**Auto-Clarity Bypass** si trova nella pagina **Caveman**
-(`/dashboard/context/caveman`), nella relativa scheda **Output Mode**. A livello
-programmatico, la configurazione della compressione rende persistente la selezione come
-segue:
+Nel cruscotto:** Contesto di compressione → Impostazioni di compressione** (`/dashboard/context/settings`), sezione Stili di output: una riga per stile con un interruttore on/off e un selettore di livello. Gli stili vengono inseriti mentre la compressione stessa è attiva (l'interruttore principale della pagina, `enabled`). IL** Bypass automatico della chiarezza** l'interruttore è su** Cavernicolo** pagina (`/dashboard/context/caveman`), nella sua** Modalità di uscita** carta. A livello di programmazione, la configurazione di compressione mantiene la selezione come:
 
 ```json
 {
@@ -569,142 +505,50 @@ segue:
 }
 ```
 
-Compatibilità con le versioni precedenti: finché `outputStyles` è vuoto, l'impostazione
-legacy `cavemanOutputMode.enabled` viene mappata a `terse-prose` con il valore di
-`cavemanOutputMode.intensity`. Il blocco inizia quindi con il marcatore
-`[OmniRoute Output Styles]`, mentre l'iniettore legacy `applyCavemanOutputMode()`
-inseriva `[OmniRoute Caveman Output Mode]`. Sotto il marcatore, il testo corrisponde
-all'inserimento legacy in en, pt-BR, es, de, fr, it, ru, id e vi; in ja e zh presenta
-uno spazio aggiuntivo prima della clausola sui limiti. `terse-prose` è tradotto in
-pt-BR, es, de, fr, it, ru, zh, ja, id e vi, pertanto una richiesta la cui lingua
-risolta è `hu` riceve il testo inglese, mentre l'iniettore legacy utilizzava quello
-ungherese.
+Retrocompatibilità: mentre `outputStyles` è vuoto, l'impostazione `cavemanOutputMode.enabled` legacy viene mappata a `terse-prose` in `cavemanOutputMode.intensity`. Il blocco inizia quindi con il marcatore `[OmniRoute Output Styles]`, dove l'iniettore `applyCavemanOutputMode()` legacy ha scritto `[OmniRoute Caveman Output Mode]`. Sotto il marcatore, il testo corrisponde all'inserimento legacy in en, pt-BR, es, de, fr, it, ru, id e vi; in ja e zh porta uno spazio in più prima della clausola dei confini. `terse-prose` si traduce in pt-BR, es, de, fr, it, ru, zh, ja, id e vi, quindi una richiesta la cui lingua risolta è `hu` ottiene il testo inglese laddove l'iniettore legacy utilizzava quello ungherese.
 
-Selezione della lingua dello stile di output (`resolveOutputStyleLanguage()` in
-`outputStyles/apply.ts`): con `languageConfig.enabled` attivo, `autoDetect` esamina
-l'ultimo messaggio utente nell'array `messages` della richiesta che contiene testo
-(contenuto stringa oppure il campo `text` delle relative parti di contenuto) ed esegue
-su di esso il rilevatore del motore Caveman (`detectCompressionLanguage()`). Il
-rilevatore restituisce `zh` per il testo con caratteri Han e senza kana; altrimenti
-restituisce quella tra `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` e `id` con il
-maggior numero di corrispondenze con gli indizi linguistici, oppure `en` quando non ne
-trova alcuna: il testo che non riesce a classificare viene trattato come inglese, mai
-come `defaultLanguage`, e `vi` non viene mai rilevato, sebbene gli stili includano testo
-in `vi`. Il corpo di una Responses API conserva i propri turni in `input`, che non
-viene esaminato, quindi utilizza `defaultLanguage` e successivamente l'inglese. Quando
-nessun messaggio utente in `messages` contiene testo, oppure con `autoDetect`
-disattivato, si applica `defaultLanguage` e successivamente l'inglese. Con
-`languageConfig.enabled` disattivato, la lingua è l'inglese, a meno che alla richiesta
-non si applichi una combo di compressione (una combo assegnata alla combo di routing
-della richiesta oppure la combo di compressione predefinita su cui chatCore ripiega per
-la pipeline integrata in stack): l'applicazione di una combo attiva
-`languageConfig.enabled` per tale richiesta e imposta `defaultLanguage` in base ai
-language pack della combo (il valore salvato, se è uno dei pack della combo, altrimenti
-il primo pack della combo, che per impostazione predefinita è `en`), mentre continua ad
-applicarsi il valore salvato di `autoDetect` (attivo per impostazione predefinita). Il
-motore di input Caveman seleziona la lingua del proprio rule pack in modo diverso: per
-ogni parte di testo e, con il rilevamento automatico disattivato, subordinatamente a
-`enabledPacks`.
+Selezione della lingua in stile output (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): con `languageConfig.enabled` attivato, `autoDetect` campiona il testo dell'utente umano da `messages` o Responses `input` ed esegue il rilevatore di lingua del motore Caveman (`detectCompressionLanguage()`). Legge l'ultimo prompt utente contenente testo o il primo su una richiesta memorizzabile nella cache quando `cavemanOutputMode.cacheStableDecision` è attivo. Il rilevatore restituisce `zh` per testo con caratteri Han e senza kana; altrimenti restituisce quello tra `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` e `id` ha il maggior numero di corrispondenze di suggerimenti e `en` quando nessuno corrisponde al testo — che non può classificare diventa inglese, mai `defaultLanguage` e `vi` non viene mai rilevato sebbene gli stili spediscano testo `vi`. Quando la richiesta non contiene testo utente umano o con `autoDetect` disattivato, si applica `defaultLanguage`, quindi l'inglese. Con `languageConfig.enabled` disattivato, la lingua è l'inglese — a meno che alla richiesta non si applichi una combo di compressione (una combo assegnata alla combo di routing della richiesta o la combo di compressione predefinita chatCore ricorre per la pipeline in pila integrata): l'applicazione di una combo attiva `languageConfig.enabled` per quella richiesta e imposta `defaultLanguage` dai pacchetti di lingua della combo (il valore salvato se è uno dei pacchetti della combo, altrimenti il primo pacchetto della combo, che per impostazione predefinita è `en`), mentre il valore salvato `autoDetect` (attivato per impostazione predefinita) è ancora applicabile. Il motore di input di Caveman sceglie il linguaggio del pacchetto di regole in modo diverso — per parte di testo e, con il rilevamento automatico disattivato, viene bloccato su `enabledPacks`.
 
-La matrice stile × lingua è vincolata da
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: ogni stile del catalogo deve
-avere una voce nel `BASELINE_LANGUAGES` del test; uno stile che non è vincolato alla
-lingua deve includere una traduzione pt-BR (il `terse-cjk`, vincolato alla lingua, è
-esente da questa regola), a meno che non sia elencato in `KNOWN_ENGLISH_ONLY`, che può
-contenere soltanto stili completamente privi di traduzioni: uno stile elencato che
-dispone di una qualsiasi traduzione non supera il test; inoltre, uno stile non supera
-il test quando perde una lingua elencata nella relativa voce di `BASELINE_LANGUAGES`.
-Per aggiungere uno stile, consultare
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+La matrice del linguaggio di stile × è fissata da `tests/unit/compression/output-styles-i18n-matrix.test.ts`: ogni stile di catalogo necessita di una voce nello `BASELINE_LANGUAGES` del test; uno stile che non è locale deve fornire una traduzione pt-BR (lo `terse-cjk` locale è esente da questa regola) a meno che non sia elencato in `KNOWN_ENGLISH_ONLY`, che può contenere solo stili senza alcuna traduzione — uno stile elencato che ha qualche traduzione non supera il test; e uno stile fallisce il test quando perde una lingua elencata nella sua voce `BASELINE_LANGUAGES`. Per aggiungere uno stile, vedere [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Compressione dei risultati degli strumenti
+### Compressione dei risultati dello strumento
 
-`compressToolResult()` in `open-sse/services/compression/toolResultCompressor.ts`
-comprime il testo dei risultati degli strumenti utilizzando **5 strategie**. Le prova
-nel seguente ordine e la prima strategia abilitata il cui controllo corrisponde al
-contenuto determina il risultato:
+`compressToolResult()` in `open-sse/services/compression/toolResultCompressor.ts` comprime il testo dei risultati dello strumento con** 5 strategie** . Li prova in questo ordine e la prima strategia abilitata il cui controllo corrisponde al contenuto decide il risultato:
 
-1. **`fileContent`**: il contenuto di 3 o più righe in cui almeno una riga, ignorando
-   l'indentazione iniziale, inizia con `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` o `return ` (la parola chiave seguita da uno spazio), oppure con `if`,
-   `for` o `while` seguito da `(` o ` (`, mantiene le prime 20 e le ultime 5 righe, con
-   la parte centrale omessa contrassegnata.
-2. **`grepSearch`**: il contenuto con almeno una riga nel formato `<path>:<digits>:`,
-   in cui il testo prima dei primi due punti non contiene spazi, mantiene solo tali righe, al
-   massimo 30, seguite dal conteggio delle eventuali ulteriori corrispondenze e dall'elenco dei file corrispondenti;
-   ogni altra riga viene eliminata. Una sola riga di questo tipo è sufficiente per attivare la strategia, quindi anche una
-   riga di log che inizia con un timestamp come `12:30:45` viene considerata.
-3. **`shellOutput`**: l'output che contiene una sequenza ANSI CSI (`ESC[` seguito da cifre o
-   punti e virgola e poi da una lettera, come nei codici colore) oppure un `$` seguito da uno spazio
-   in qualsiasi punto del testo perde tali sequenze (altri escape, come `ESC[?25l` o una
-   sequenza OSC per il titolo della finestra, vengono mantenuti) e conserva le ultime 50 righe, comprimendo
-   le righe consecutive ripetute. Poiché questo controllo viene eseguito prima di `json` e `errorMessage`,
-   l'output JSON o di errore che contiene un `$` di questo tipo non li raggiunge mai quando
-   `shellOutput` è attivo.
-4. **`json`**: un payload JSON di oltre 2.000 caratteri che inizia con `{` o `[` (dopo
-   eventuali spazi) e viene analizzato correttamente è riepilogato: un array con più di 7 elementi mantiene
-   i primi 5 e gli ultimi 2 elementi e il conteggio totale, mentre un oggetto mantiene le prime 20
-   chiavi, sostituendo ciascun valore costituito da un oggetto o array annidato con un segnaposto `{…N keys}`
-   (per un array, N è la sua lunghezza) e con un indicatore `_remaining_<N>_keys` che conta le chiavi
-   eliminate oltre le prime 20. I valori scalari vengono copiati integralmente, quindi un oggetto con 20 chiavi
-   o meno e senza valori annidati viene soltanto reindentato: se è minificato, aumenta il numero di caratteri
-   e rimane invariato.
-5. **`errorMessage`**: l'output che contiene, in qualsiasi punto e indipendentemente da maiuscole e minuscole, `error:`,
-   `error ` (la parola seguita da uno spazio, come in `no error found`), `[error]`,
-   `exception:`, `exception `, `[exception]` o `traceback` mantiene la prima riga, le
-   10 righe successive e le ultime 3, con un indicatore `… [N frames elided] …` al posto delle
-   righe intermedie. L'indicatore compare solo quando la prima riga è seguita da più di 13 righe,
-   quindi un output di errore di 14 righe o meno non viene abbreviato (con 12 o 13 righe, le
-   ultime 3 ripetono righe già mantenute).
+1. **`fileContent`** : contenuto di 3 o più righe in cui almeno una riga, ignorando il rientro iniziale, inizia con `import `, `export `, `function `, `class `, `const `, `let `, `var ` o `return ` (la parola chiave più uno spazio), o con `if`, `for` o `while` seguita da `(` o ` (`, mantiene le prime 20 e le ultime 5 righe, con il centro eliso contrassegnato.
+2. **`grepSearch`** : il contenuto con almeno una riga nella forma `<path>:<digits>:`, dove il testo prima dei primi due punti non ha spazi bianchi, mantiene solo quelle righe, al massimo 30, seguite dal conteggio di eventuali ulteriori corrispondenze e dall'elenco dei file corrispondenti; ogni altra riga viene eliminata. Una di queste righe è sufficiente per attivare la strategia, quindi conta anche una riga di registro che inizia con un timestamp come `12:30:45`.
+3. **`shellOutput`** : l'output che contiene una sequenza ANSI CSI (`ESC[` quindi cifre o punto e virgola quindi una lettera, come nei codici colore) o uno `$` seguito da spazi bianchi in qualsiasi punto del testo perde quelle sequenze (altri escape, come `ESC[?25l` o una sequenza di titoli di finestra OSC, vengono mantenuti) e mantiene le sue ultime 50 righe, con le righe ripetute consecutive compresse. Poiché questo controllo viene eseguito prima `json` e `errorMessage`, JSON o l'output di errore che contiene tale `$` non li raggiunge mai mentre `shellOutput` è attivo.
+4. **`json`** : un payload JSON di oltre 2.000 caratteri che inizia con `{` o `[` (dopo spazi bianchi opzionali) e viene analizzato: un array di più di 7 elementi mantiene i suoi primi 5 e gli ultimi 2 elementi e il relativo conteggio totale, e un oggetto mantiene le sue prime 20 chiavi, con ogni oggetto nidificato o valore di array sostituito da un segnaposto `{…N keys}` (per un array, N è la sua lunghezza) e un indicatore `_remaining_<N>_keys` che conta le chiavi rilasciate oltre le prime 20. I valori scalari vengono copiati interi, quindi un oggetto di 20 chiavi o meno senza valori annidati viene solo rientrato — uno minimizzato ottiene caratteri e rimane invariato.
+5. **`errorMessage`** : output che contiene, ovunque e in qualsiasi lettera, `error:`, `error ` (la parola seguita da uno spazio, come in `no error found`), `[error]`, `exception:`, `exception `, `[exception]` o `traceback` mantiene la sua prima riga, le successive 10 righe e le ultime 3, con un indicatore `… [N frames elided] …` al posto delle righe tra di loro. Il contrassegno appare solo quando più di 13 righe seguono la prima riga, quindi l'output di errore di 14 righe o meno non viene accorciato (a 12 o 13 righe le ultime 3 righe ripetute sono già mantenute).
 
-Dopo che una strategia trova una corrispondenza, anche se non consente alcun risparmio, le strategie successive non
-vengono provate. Quando la strategia corrispondente non consente di risparmiare token stimati (lunghezza ÷ 4, arrotondata per eccesso) —
-ad esempio un file simile a codice di 25 righe o meno oppure un array JSON di oltre 2.000
-caratteri con 7 elementi o meno — il motore aggressivo mantiene il risultato originale dello strumento:
-entrambi i chiamanti (`compressAggressive()` e `compressAnthropicToolResultBlock()`)
-mantengono l'originale quando `saved` è pari o inferiore a 0, mentre `compressToolResult()` continua
-a restituire l'output di tale strategia. Il passaggio relativo al risultato dello strumento non è definitivo:
-il riepilogatore di fallback del motore può comunque abbreviare un messaggio `tool` o `function` più lungo
-di 8.192 caratteri (`maxTokensPerMessage`, 2.048, moltiplicato per 4).
+Dopo che una strategia corrisponde, anche se non salva nulla, le strategie successive non vengono provate. Quando la strategia di corrispondenza non salva token stimati (lunghezza ÷ 4, arrotondata per eccesso) — ad esempio un file simile a un codice di 25 righe o meno, o un array JSON di oltre 2.000 caratteri con 7 elementi o meno — il motore aggressivo mantiene il risultato originale dello strumento: entrambi i chiamanti (`compressAggressive()` e `compressAnthropicToolResultBlock()`) mantengono l'originale quando `saved` è 0 o inferiore, mentre `compressToolResult()` stesso restituisce comunque l'output di quella strategia. Il passaggio del risultato dello strumento non è l'ultima parola: il riepilogo di fallback del motore può comunque abbreviare un messaggio `tool` o `function` più lungo di 8.192 caratteri (`maxTokensPerMessage`, 2.048, volte 4).
 
-#### Quando usarla
+#### Quando usarlo
 
-La compressione dei risultati degli strumenti è il passaggio 1 del motore aggressivo (`compressAggressive()` in
-`open-sse/services/compression/aggressive.ts`), quindi viene eseguita in modalità Aggressive e in un
-passaggio `aggressive` di una pipeline concatenata. Comprime i messaggi `tool` e `function` nel formato OpenAI
-e il testo all'interno dei blocchi Anthropic `tool_result`. Ogni strategia dispone del proprio
-interruttore in `aggressive.toolStrategies`, tutti attivi per impostazione predefinita. Nella dashboard, gli
-interruttori si trovano nella vista **Advanced** della pagina Caveman quando la compressione è attiva e la
-modalità predefinita è Aggressive.
+La compressione dei risultati dello strumento è il passaggio 1 del motore aggressivo (`compressAggressive()` in `open-sse/services/compression/aggressive.ts`), quindi viene eseguito in modalità Aggressive e in un passaggio `aggressive` di una pipeline in pila. Comprime i messaggi `tool` e `function` in forma OpenAI e il testo all'interno dei blocchi Anthropic `tool_result`. Ogni strategia ha il proprio interruttore sotto `aggressive.toolStrategies`, tutto attivo per impostazione predefinita. Nella dashboard, gli interruttori si trovano nella pagina Caveman** Avanzato** visualizzare mentre la compressione è attiva e la modalità predefinita è Aggressiva.
 
-### Pipeline concatenata
+### Conduttura impilata
 
-La modalità concatenata esegue **più motori in sequenza** — in genere prima RTK
-(risparmio del 60-90% sull'output degli strumenti), quindi Caveman sul testo rimanente (~46% di
-risparmio sull'input). La loro composizione produce un **intervallo idoneo del 78-95%** (vedere sopra
-Calcolo del risparmio upstream): `1 - (1 - 0.60..0.90) × (1 - 0.46)` dà in media ≈89%.
+Viene eseguita la modalità in pila** più motori in sequenza** — di solito prima RTK (risparmio del 60-90% sull'output dello strumento), quindi Caveman sul testo rimanente (~ risparmio del 46% sull'input). Composto, questo è il** Intervallo idoneo 78-95%.** (vedere i calcoli sui risparmi upstream sopra): `1 - (1 - 0.60..0.90) × (1 - 0.46)` in media ≈ 89%.
 
 #### Come funziona
 
 ```
-Input (1000 token)
-  → RTK (filtro basato sui comandi) → 200 token
-    → Caveman (rimozione dei riempitivi) → 108 token
-  → Output (108 token, ~89% di risparmio)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
-#### Quando usarla
+#### Quando usarlo
 
-Usa la modalità concatenata per:
+Utilizza la modalità in pila per:
 
-- Flussi di lavoro con un uso intensivo degli strumenti (programmazione agentica, ricerca)
-- Elaborazione in batch sensibile ai costi
-- Quando è necessario il massimo risparmio di token
+- Flussi di lavoro ricchi di strumenti (codifica degli agenti, ricerca)
+- Elaborazione batch sensibile ai costi
+- Quando hai bisogno del massimo risparmio in gettoni
 
-Le pipeline concatenate vengono configurate tramite l'impostazione globale di compressione `stackedPipeline`
-oppure tramite una combinazione di compressione denominata assegnata a una combinazione di routing (vedere
-Sostituzione per combinazione sopra), non tramite un `modePack` di una combinazione automatica (tale campo
-ripesa soltanto la selezione del modello della combinazione automatica e `stacked` non è un nome di pacchetto valido).
+Le pipeline in pila vengono configurate tramite l'impostazione di compressione globale `stackedPipeline` o tramite una combinazione di compressione denominata assegnata a una combinazione di routing (vedere Override per combo sopra) — non tramite una combinazione automatica `modePack` (quel campo ripondera solo la selezione del modello di combinazione automatica e `stacked` non è un nome di pacchetto valido).
 
 ---
 

@@ -32,93 +32,92 @@ Požiadavka klienta
 
 ## Režimy kompresie
 
-### Vypnutý
+### Vypnuté
 
-Nepoužije sa žiadna kompresia. Všetky správy prejdú bez zmien.
+Nepoužíva sa žiadna kompresia. Všetky správy prechádzajú nezmenené.
 
-### Ľahký režim (úspora ~15 %, latencia <1 ms)
+### Ľahký režim (~15 % úspora, <1 ms latencia)
 
-Najbezpečnejší režim — nulová zmena významu, iba vyčistenie formátovania:
+Najbezpečnejší režim — čistenie formátovania. Skrátenie výsledkov nástrojov spôsobuje stratu údajov, preto predvolená
+cesta (bez `allow-lossy`, `engine:lite` alebo explicitného povolenia pomenovanej kombinácie) spúšťa ľahký režim s
+`compressToolResults: false`: predchádzajúce výsledky nástrojov sa poskytovateľovi odovzdajú nezmenené.
 
-| Technika                 | Opis                                                       |
-| ------------------------ | ---------------------------------------------------------- |
-| `collapseWhitespace`     | Zlúči po sebe nasledujúce prázdne riadky a koncové medzery |
-| `dedupSystemPrompt`      | Odstráni duplicitné systémové správy                       |
-| `compressToolResults`    | Komprimuje rozsiahle výstupy nástrojov/funkcií             |
-| `removeRedundantContent` | Odstráni opakované pokyny                                  |
-| `replaceImageUrls`       | Skráti dátové URI obrázkov vo formáte base64               |
+| Technika                 | Opis                                                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Zlúčenie po sebe idúcich prázdnych riadkov a koncových medzier                                                               |
+| `dedupSystemPrompt`      | Odstránenie duplicitných systémových správ                                                                                   |
+| `compressToolResults`    | Skrátenie skorších výsledkov nástrojov na limit ľahkého režimu (so stratou údajov: iba s explicitným povolením v požiadavke) |
+| `removeRedundantContent` | Odstránenie opakujúcich sa pokynov                                                                                           |
+| `replaceImageUrls`       | Skrátenie dát URI obrázkov v kódovaní base64                                                                                 |
 
-**Najvhodnejšie pre:** Neustále používanie a pracovné postupy s kritickými požiadavkami na bezpečnosť.
+**Vhodné pre:** Používanie vždy, kriticky dôležité pracovné postupy.
 
-### Štandardný režim (úspora ~30 %)
+### Štandardný režim (~30 % úspora)
 
-Inšpirovaný nástrojom [Caveman](https://github.com/JuliusBrussee/caveman) — odstraňuje výplňové slová a rozvláčne formulácie, pričom zachováva význam:
+Inšpirovaný projektom [Caveman](https://github.com/JuliusBrussee/caveman) — odstraňuje výplňové slová a príliš rozvláčne formulácie pri zachovaní významu:
 
-- Odstraňuje výplňové slová („prosím“, „myslím si“, „v podstate“, „vlastne“)
-- Skracuje rozvláčne frázy („s cieľom“ → „na“, „v dôsledku“ → „pretože“)
-- Odstraňuje zdvorilé zmierňujúce formulácie („Nevadilo by vám...“, „Ak by ste mohli...“)
-- Viac ako 30 pravidiel regulárnych výrazov vyladených pre programátorské prompty
+- Odstraňuje výplňové slová („please“, „I think“, „basically“, „actually“)
+- Skracuje rozvláčne formulácie („in order to“ → „to“, „as a result of“ → „because“)
+- Odstraňuje zdvorilé zmierňovanie („Would you mind...“, „If you could possibly...“)
+- Viac než 30 regulárnych výrazov vyladených pre programátorské zadania
 
-**Najvhodnejšie pre:** Každodenné programátorské pracovné postupy a tímy, ktoré dbajú na náklady.
+**Vhodné pre:** Každodenné programátorské pracovné postupy, tímy zamerané na úsporu nákladov.
 
-### Agresívny režim (úspora ~50 %)
+### Agresívny režim (~50 % úspora)
 
 Inteligentná správa histórie pre dlhé relácie:
 
-- **Starnutie správ** — staršie správy sa postupne komprimujú
+- **Starnutie správ** — staršie správy sa postupne viac komprimujú
 - **Kompresia výsledkov nástrojov** — dlhé výstupy nástrojov sa skracujú alebo vynechávajú (prvé/posledné riadky,
-  filtrovanie zhodujúcich sa riadkov, kompakcia kľúčov JSON)
-- **Ochrany štrukturálnej integrity** — zaisťujú konzistentnosť párov `tool_use` + `tool_result`
+  filtrovanie podľa zhodných riadkov, kompaktné kľúče JSON)
+- **Strážcovia štrukturálnej integrity** — zaisťujú konzistentnosť dvojíc `tool_use` + `tool_result`
 - **Zohľadnenie kontextového okna** — rešpektuje limity tokenov jednotlivých modelov
 
-**Najvhodnejšie pre:** Dlhé relácie ladenia a veľké kódové základne.
+**Vhodné pre:** Dlhšie relácie ladenia, rozsiahle kódové základne.
 
-### Režim Ultra (úspora ~75 %)
+### Ultra režim (~75 % úspora)
 
-Maximálna kompresia pre scenáre s kritickým obmedzením tokenov:
+Maximálna kompresia pre scenáre kritické z hľadiska počtu tokenov:
 
-- **Heuristické prerezávanie** — prerezávanie tokenov prózy na základe skóre
-- **Zachovanie štruktúry** — ohraničené bloky kódu, kód v riadku, URL adresy a identifikátory sa
-  nahradia zástupnými značkami a následne sa znova vložia bez zmeny; nikdy sa neprerezávajú
-- **Voliteľná úroveň SLM** — ak je nakonfigurovaná, malé lokálne modely môžu prerezávanie spresniť
-- Nezávisí od agresívneho režimu: nevykonáva starnutie správ, kompresiu výsledkov nástrojov
-  ani záložnú sumarizáciu (iba zlyhanie na úrovni SLM môže nasmerovať záložný priechod cez
-  agresívny režim)
+- **Heuristické orezávanie** — orezávanie tokenov prózy na základe skóre
+- **Zachovanie štruktúry** — bloky kódu s ohraničením, vložený kód, URL a identifikátory sa označia a následne
+  znovu vložia doslovne, nikdy sa neorezávajú
+- **Voliteľná úroveň SLM** — malý lokálny model môže pri nakonfigurovaní spresniť orezanie
+- Nezávislé od agresívneho režimu: nespúšťa starnutie správ, kompresiu výsledkov nástrojov
+  ani záložný sumarizátor (iba zlyhanie úrovne SLM môže presmerovať spracovanie cez agresívny režim)
 
-**Najvhodnejšie pre:** Situácie, keď opakovane narážate na limity kontextu.
+**Vhodné pre:** Situácie, keď opakovane narážate na limity kontextu.
 
-### Režim RTK (rozsah 60 – 90 % pre nadradeného poskytovateľa)
+### Režim RTK (60 – 90 % v rámci upstreamu)
 
-Režim RTK je optimalizovaný pre rozsiahle výstupy nástrojov, ktoré sa objavujú v reláciách programátorských agentov:
+Režim RTK je optimalizovaný pre rozvláčne výstupy nástrojov, ktoré sa objavujú v reláciách s programátorskými agentmi:
 
-- Rozpoznáva triedy príkazov/výstupov, ako sú `git status`, `git diff`, `git log`, nástroje na spúšťanie testov,
-  zostavenia TypeScript/Vite/Webpack, ESLint/Biome/Prettier, audity/inštalácie npm, protokoly Docker, výstup infraštruktúry
-  a všeobecný výstup shellu
+- Rozpoznáva triedy príkazov/výstupov, ako sú `git status`, `git diff`, `git log`, spúšťače testov,
+  zostavenia TypeScript/Vite/Webpack, ESLint/Biome/Prettier, npm audit/inštalácie, protokoly Docker, výstupy infraštruktúry
+  a všeobecné výstupy shellu
 - Používa balíky filtrov JSON z `open-sse/services/compression/engines/rtk/filters/`
-- Importuje filtre schémy RTK TOML v1 z projektových alebo globálnych súborov `filters.toml`, s overením
-  vložených testov a kontrolou dôveryhodnosti projektových súborov
-- Obsahuje 55 vstavaných filtrov s vloženými overovacími vzorkami
-- Odstraňuje riadiace sekvencie ANSI, indikátory priebehu, opakované riadky a šum, ktorý nevyžaduje zásah
+- Importuje filtre schémy RTK TOML v1 zo súborov `filters.toml` projektu alebo globálnych súborov s overením inline testov
+  a riadením dôveryhodnosti súborov projektu
+- Obsahuje 56 vstavaných filtrov s inline overovacími vzorkami
+- Odstraňuje riadiace sekvencie ANSI, indikátory priebehu, opakujúce sa riadky a nerelevantný šum
 - Zachováva zlyhania, chyby, upozornenia, zmenené súbory, súhrny a koniec dlhého výstupu
-- Podporuje projektové filtre s kontrolou dôveryhodnosti, globálne filtre a voliteľné obnovenie redigovaného nespracovaného výstupu
+- Podporuje filtre projektu s riadením dôveryhodnosti, globálne filtre a voliteľnú obnovu redigovaného nespracovaného výstupu
 
-**Najvhodnejšie pre:** Relácie agentov s prepismi shellu, zostavení, testov, gitu, grepu a súborových výstupov.
+**Vhodné pre:** Relácie agentov s výstupmi shellu, zostavení, testov, git, grep a súborov.
 
-### Vrstvený režim (rozsah 78 – 95 % vhodného obsahu)
+### Skladaný režim (78 – 95 % v rámci vhodného rozsahu)
 
-Vrstvený režim spúšťa viacero kompresných enginov v deterministickom poradí. Predvolený pipeline je:
+Skladaný režim spúšťa viacero kompresných nástrojov v deterministickom poradí. Predvolený kanál je:
 
 ```txt
 RTK -> Caveman
 ```
 
-Toto poradie najskôr skomprimuje výstup terminálu/nástrojov a potom použije sémantickú kondenzáciu Caveman na
-zostávajúci prompt v prirodzenom jazyku. Vrstvené pipeline možno konfigurovať globálne alebo prostredníctvom
-kombinácií kompresie priradených ku kombináciám smerovania.
+Toto poradie najprv zjednotí terminálový výstup/výstup nástrojov, potom použije sémantickú kondenzáciu Caveman na
+zostávajúce zadanie v prirodzenom jazyku. Skladané kanály možno konfigurovať globálne alebo prostredníctvom
+kompresných kombinácií priradených ku kombináciám smerovania.
 
-**Najvhodnejšie pre:** Zmiešaný kontext s veľkými protokolmi nástrojov spolu s ľudskými pokynmi alebo súhrnmi asistenta.
-
----
+**Vhodné pre:** Zmiešaný kontext s rozsiahlymi protokolmi nástrojov a ľudskými pokynmi alebo zhrnutiami asistenta.
 
 ## Výpočet úspor z upstream projektov
 
@@ -186,86 +185,92 @@ So Stacked:          10K-2.5K odoslaných tokenov     (rozsah 78-95% pre vhodné
 
 ## Konfigurácia
 
-### Ovládací panel
+### Panel
 
 Prejdite na `Dashboard → Context & Cache`:
 
 - **Caveman** — výber režimu, jazykové balíky, náhľad a globálne predvolené nastavenia
-- **RTK** — náhľad filtrovania príkazov, bezpečnostné nastavenia RTK a katalóg filtrov
-- **Compression Combos** — pomenované postupnosti enginov priradené ku kombináciám smerovania
-- **Auto-Trigger Threshold** — automaticky zapne kompresiu, keď počet tokenov prekročí prahovú hodnotu
+- **RTK** — náhľad filtrovania príkazov, nastavenia bezpečnosti RTK a katalóg filtrov
+- **Compression Combos** — pomenované pipeline nástrojov priradené ku kombináciám smerovania
+- **Auto-Trigger Threshold** — automatické zapnutie kompresie, keď počet tokenov prekročí prahovú hodnotu
 
-### Prepísanie pre konkrétnu kombináciu
+### Prepísanie pre kombináciu
 
-V časti `Dashboard → Context & Cache → Compression Combos` priraďte kombináciu kompresie ku kombinácii
+V časti `Dashboard → Context & Cache → Compression Combos` priraďte kompresnú kombináciu ku kombinácii
 smerovania:
 
 ```txt
-Kombinácia: "free-tier-fallback"
-  Kombinácia kompresie: "coding-agent-stack"
-  Postupnosť: RTK -> Caveman
-  Ciele:
+Combo: "free-tier-fallback"
+  Compression Combo: "coding-agent-stack"
+  Pipeline: RTK -> Caveman
+  Targets:
     1. if/kimi-k2.7-code
     2. if/qwen3.8-max-preview
 ```
 
-Vďaka tomu môžete používať vrstvenú kompresiu pre bezplatných poskytovateľov alebo poskytovateľov
-určených na programovanie a súčasne zachovať režim Lite pre platené predplatné.
+To vám umožní používať vrstvenú kompresiu u bezplatných poskytovateľov a poskytovateľov na programovanie,
+pričom v platených predplatných zostane zapnutý odľahčený režim.
 
-Toto priradenie „Prepísanie pre konkrétnu kombináciu“ je iný ovládací prvok než prepísanie
-**režimu kompresie kombinácie smerovania** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses —
-schéma poľa podporuje aj hodnoty `rtk`, `stacked` a `omniglyph`) — toto prepísanie nevyberá pomenovanú
-postupnosť kombinácie kompresie; iba nastavuje pole `compressionMode`, ktoré používa
-`resolveCompressionPlan`. Možno ho nastaviť buď na karte kombinácie (`Dashboard → Combos`), alebo od
-verzie #6760 pre každú kombináciu smerovania v zozname „Assign to routing“ v časti
+Toto priradenie „Prepísanie pre kombináciu“ je iné nastavenie než prepísanie **režimu kompresie
+kombinácie smerovania** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schéma poľa
+akceptuje aj `rtk`, `stacked` a `omniglyph`) — toto prepísanie nevyberá pomenovanú pipeline kompresnej
+kombinácie; iba nastavuje pole `compressionMode`, ktoré používa
+`resolveCompressionPlan`. Dá sa nastaviť buď na karte kombinácie (`Dashboard → Combos`), alebo od
+#6760 pre každú kombináciu smerovania v zozname „Assign to routing“ v časti
 `Dashboard → Context & Cache → Compression Combos`, hneď vedľa začiarkavacieho políčka na priradenie
-postupnosti, ktoré je zdokumentované vyššie. Obe rozhrania ukladajú nastavenia prostredníctvom rovnakého
-koncového bodu `PUT /api/combos/{id}`.
+pipeline opísaného vyššie. Obe rozhrania ukladajú údaje prostredníctvom rovnakého koncového bodu
+`PUT /api/combos/{id}`.
 
-### Prepísanie pre konkrétnu požiadavku
+### Prepísanie pre jednotlivú požiadavku
 
-Odošlite hlavičku požiadavky `x-omniroute-compression`, ak chcete prepísať plán kompresie pre jednu
-požiadavku. Má najvyššiu prioritu — má prednosť pred prepísaním kombinácie smerovania, aktívnym profilom,
-automatickým spustením aj nastavením Default na paneli. Neznáme hodnoty sa ignorujú (požiadavka sa nikdy
-neodmietne) a globálny hlavný prepínač má naďalej rozhodujúcu úlohu: keď je kompresia globálne vypnutá,
+Odošlite hlavičku požiadavky `x-omniroute-compression`, ktorou prepíšete plán kompresie pre jednu
+požiadavku. Má najvyššiu prioritu — prepisuje nastavenie kombinácie smerovania, aktívny profil,
+automatické spustenie aj predvolené nastavenie panela. Neznáme hodnoty sa ignorujú (požiadavka sa
+nikdy nezamietne) a globálny hlavný prepínač stále riadi všetko: keď je kompresia globálne vypnutá,
 hlavička ju nemôže zapnúť. Hodnoty:
 
-| Hodnota       | Účinok                                                                                                                |
-| ------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `off`         | Pre túto požiadavku sa nepoužije žiadna kompresia.                                                                    |
-| `default`     | Profil Default odvodený z panela (ignoruje aktívny profil). Stratové enginy zostanú vypnuté.                          |
-| `safe`        | Rovnaké ako vynechanie hlavičky: iba deduplikácia a zlučovanie bielych znakov.                                        |
-| `allow-lossy` | Zachová plán operátora tejto požiadavky vrátane súhrnov, filtrov relevantnosti a úprav štýlu.                         |
-| `engine:<id>` | Jeden engine, ak je povolený, napr. `engine:rtk`. Toto je explicitné zapnutie daného enginu pre konkrétnu požiadavku. |
-| `<combo>`     | Pomenovaná kombinácia; najprv sa vyhľadáva podľa názvu (bez rozlišovania veľkosti písmen) a potom podľa ID.           |
+| Hodnota       | Účinok                                                                                                                   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `off`         | Pre túto požiadavku sa nepoužije žiadna kompresia.                                                                       |
+| `default`     | Profil Default odvodený z panela (ignoruje aktívny profil). Strátové nástroje zostanú vypnuté.                           |
+| `safe`        | To isté ako pri vynechaní hlavičky.                                                                                      |
+| `allow-lossy` | Zachová plán operátora pre túto požiadavku vrátane súhrnov, filtrov relevantnosti a prepisov štýlu.                      |
+| `engine:<id>` | Jeden nástroj, ak je povolený, napr. `engine:rtk`. Ide o explicitné povolenie daného nástroja pre jednotlivú požiadavku. |
+| `<combo>`     | Pomenovaná kombinácia, najskôr porovnaná podľa názvu (bez rozlišovania veľkých a malých písmen), potom podľa ID.         |
 
-Bez hodnoty `allow-lossy`, `engine:<id>` alebo pomenovanej kombinácie sa stratové enginy nepoužijú.
-Ak je kompresia zapnutá, požiadavka naďalej využíva deduplikáciu relácie a zlučovanie bielych znakov.
+Bez `allow-lossy`, `engine:<id>` alebo pomenovanej kombinácie sa strátové nástroje nepoužijú. Keď sa
+strátové nastavenie Default, automatického spustenia alebo prepísania smerovania zníži, OmniRoute
+zachová rozpoznané bezstrátové kroky z nakonfigurovanej vrstvenej pipeline v nakonfigurovanom poradí.
+Na `session-dedup → lite` sa prejde iba vtedy, keď neprežije žiadny nakonfigurovaný bezstrátový krok.
 
-Použitý plán sa zopakuje v hlavičke odpovede `X-OmniRoute-Compression: <mode>; source=<source>`,
-kde `<source>` je jedna z hodnôt `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default` alebo `off`.
+Náhľad **Effective pipeline** na paneli Nastavenia zobrazuje bežný plán uložený v konfigurácii. Keď
+je možné spustiť automatické spustenie, rovnaký náhľad zobrazí aj jeho podmienenú efektívnu pipeline,
+aby rozlíšenie počas behu v paneli aj bez hlavičky zostalo zosúladené.
+
+Použitý plán sa vracia v hlavičke odpovede
+`X-OmniRoute-Compression: <mode>; source=<source>`, kde `<source>` je jedna z hodnôt
+`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default` alebo `off`.
 
 ### API
 
 ```bash
-# Získanie nastavení kompresie
+# Získať nastavenia kompresie
 curl http://localhost:20128/api/settings/compression
 
-# Aktualizácia nastavení kompresie
+# Aktualizovať nastavenia kompresie
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Náhľad konkrétneho obsahu RTK/stacked
+# Zobraziť náhľad konkrétneho payloadu RTK/stacked
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Zobrazenie zoznamu balíkov filtrov RTK
+# Zobraziť zoznam balíkov filtrov RTK
 curl http://localhost:20128/api/context/rtk/filters
 
-# Priame testovanie RTK s voliteľnými metadátami príkazu
+# Priamo otestovať RTK s voliteľnými metadátami príkazu
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -330,36 +335,24 @@ Režim RTK je inšpirovaný projektom **[RTK - Rust Token Killer](https://github
 
 ---
 
-## Pokročilé systémy kompresie
+## Pokročilé kompresné systémy
 
-Okrem 7 režimov opísaných vyššie (zdroj podporuje aj režimy `codex-responses` a
-`omniglyph`, ktorým sa táto príručka nevenuje) sa nasledujúce časti zaoberajú funkciami,
-ktoré fungujú v rámci týchto režimov alebo súbežne s nimi: kompresia výsledkov nástrojov a progresívne starnutie
-sú kroky 1 a 2 agresívneho mechanizmu (režim Aggressive a krok `aggressive` v
-skladanom spracovateľskom reťazci), skladaný spracovateľský reťazec určuje fungovanie režimu Stacked, kompresia
-zohľadňujúca vyrovnávaciu pamäť zníži pri zapnutej kompresii úroveň `aggressive` a `ultra` na `standard`
-pri poskytovateľoch s podporou ukladania do vyrovnávacej pamäte a výstupný režim Caveman a štýly výstupu sú voliteľné inštrukcie systémového promptu,
-ktoré sú predvolene vypnuté a namiesto kompresie požiadavky formujú výstup modelu.
+Okrem 7 režimov opísaných vyššie (zdroj akceptuje aj režimy `codex-responses` a `omniglyph`, ktoré táto príručka nepokrýva), nižšie uvedené časti pokrývajú funkcie, ktoré fungujú v rámci týchto režimov alebo popri nich: Kompresia výsledkov nástroja a progresívne starnutie sú kroky 1 a 2 agresívneho motora (agresívny režim a krok `aggressive` stohovaného potrubia), režim Cachegraded Pipeline je spustený `aggressive` a `ultra` až `standard` pre poskytovateľov ukladania do vyrovnávacej pamäte, keď je kompresia zapnutá, a režim výstupu a štýly výstupu Caveman sú voliteľné systémové pokyny, ktoré sú predvolene vypnuté a ktoré tvarujú výstup modelu namiesto kompresie požiadavky.
 
-### Kompresia zohľadňujúca vyrovnávaciu pamäť
+### Cache-Aware Compression
 
-Niektorí poskytovatelia (napríklad Anthropic s ukladaním promptov do vyrovnávacej pamäte) podporujú **ukladanie promptov do vyrovnávacej pamäte**,
-čo im umožňuje ukladať časti promptu do vyrovnávacej pamäte a znižovať tak náklady a latenciu. Keď
-je ukladanie do vyrovnávacej pamäte zapnuté, agresívna kompresia môže výkon v skutočnosti **zhoršiť**,
-pretože mení tokeny uložené vo vyrovnávacej pamäti, čím ju zneplatňuje.
+Niektorí poskytovatelia (napríklad Anthropic s rýchlym ukladaním do vyrovnávacej pamäte) podporujú** rýchle ukladanie do vyrovnávacej pamäte** , čo im umožňuje uložiť časti výzvy do vyrovnávacej pamäte, aby sa znížili náklady a oneskorenie. Keď je povolené ukladanie do vyrovnávacej pamäte, môže v skutočnosti agresívna kompresia** ublížiť** výkon, pretože zmení tokeny uložené vo vyrovnávacej pamäti, čím zruší platnosť vyrovnávacej pamäte.
 
-Modul `cachingAware.ts` tento problém rieši **detekciou kontextu ukladania do vyrovnávacej pamäte** a
-zodpovedajúcou **úpravou stratégie kompresie**.
+Modul `cachingAware.ts` to rieši pomocou** zisťovanie kontextu ukladania do vyrovnávacej pamäte** a** úprava stratégie kompresie** podľa toho.
 
 #### Ako to funguje
 
-1. **Detekcia kontextu ukladania do vyrovnávacej pamäte** — Prehľadá telo požiadavky a vyhľadá značky `cache_control`
-2. **Identifikácia poskytovateľov s ukladaním do vyrovnávacej pamäte** — Overí, či cieľový poskytovateľ podporuje ukladanie do vyrovnávacej pamäte
-3. **Úprava stratégie** — Zníži úroveň `aggressive`/`ultra` na `standard` pri poskytovateľoch s ukladaním do vyrovnávacej pamäte
-4. **Vynechanie systémového promptu** — Systémové prompty sa zvyčajne ukladajú do vyrovnávacej pamäte, preto ich nekomprimuje
+1. **Zistiť kontext ukladania do vyrovnávacej pamäte** — Skenuje telo požiadavky na značky `cache_control`
+2. **Identifikujte poskytovateľov ukladania do vyrovnávacej pamäte** — Skontroluje, či cieľový poskytovateľ podporuje ukladanie do vyrovnávacej pamäte
+3. **Upravte stratégiu** — Downgrade `aggressive`/`ultra` na `standard` pre poskytovateľov ukladania do vyrovnávacej pamäte
+4. **Preskočiť výzvu systému** Systémové výzvy — sa zvyčajne ukladajú do vyrovnávacej pamäte, takže ich nekomprimujte
 
-Pomocná funkcia stratégie vracia aj príznak `deterministicOnly`, ale zostavovač plánu používa
-iba stratégiu — v súčasnosti tento príznak nič v nadväzujúcom spracovaní nečíta.
+Pomocník stratégie tiež vráti príznak `deterministicOnly`, ale tvorca plánu spotrebuje iba stratégiu — nič po prúde nečíta príznak dnes.
 
 #### Príklad kódu
 
@@ -372,7 +365,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Značka vyrovnávacej pamäte
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -384,26 +377,23 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 #### Kedy použiť
 
-Kompresia zohľadňujúca vyrovnávaciu pamäť je **vždy zapnutá** — nevyžaduje žiadnu konfiguráciu. Aktivuje sa vždy,
-keď je kompresia zapnutá a cieľový poskytovateľ podporuje ukladanie promptov do vyrovnávacej pamäte (Anthropic, OpenAI
-atď.); explicitné značky `cache_control` nie sú potrebné — zníženie úrovne spustí už samotný poskytovateľ
-s podporou ukladania do vyrovnávacej pamäte, zatiaľ čo samotné značky ho nikdy nespustia (detekcia značiek poskytuje údaje
-pre telemetriu vyrovnávacej pamäte, nie pre rozhodovanie o stratégii).
+Cache-aware kompresia je** vždy zapnuté** — nie je potrebná žiadna konfigurácia. Spustí sa vždy, keď je zapnutá kompresia a cieľový poskytovateľ podporuje rýchle ukladanie do vyrovnávacej pamäte (Anthropic, OpenAI atď.); explicitné značky `cache_control` sa nevyžadujú — downgrade spúšťa samotný poskytovateľ vyrovnávacej pamäte a samotné značky to nikdy nerobia (detekcia značiek dodáva telemetriu vyrovnávacej pamäte, nie rozhodnutie o stratégii).
+
+OpenRouter sa počíta ako poskytovateľ ukladania do vyrovnávacej pamäte iba pre modely `anthropic/*` : Žiadosti o kód Claude si zachovávajú svoje body prerušenia `cache_control` (najviac 4) a strážca chráni predponu, zatiaľ čo každá ďalšia rodina OpenRouter (`openai/`, `google/`, `qwen/`, ...) zostáva zbavená a nestrážená.
+
+#### Stabilita predpony (rotačné body)
+
+Poskytovateľ priraďuje predponu vo vyrovnávacej pamäti podľa obsahu, nie podľa miesta, kde sa nachádza bod prerušenia —, ale bod prerušenia rozhoduje o tom, ktorá predpona sa uloží do vyrovnávacej pamäte** vôbec** . Keď klient posunie svoj bod prerušenia každé kolo (kód Claude označuje predposlednú správu), transformácia, ktorá sa správa inak na označenom bloku, vytvorí telo, ktorého prvé správy sa menia s postupovaním značky. Poskytovateľ sa potom zhoduje iba do posledného bodu prerušenia, ktorý sa stále zhoduje — zvyčajne systém vyzve — a všetko preúčtuje po ňom.
+
+Kompresia preto musí zostať a** čistá funkcia obsahu** : `cache_control` sú metadáta, ktoré sa prenášajú nedotknuté, nikdy nie sú dôvodom na preskočenie bloku. Toto pravidlo spája moduly pre jednotlivé správy; `session-dedup` (obsah už odoslaný v tejto relácii), `read-lifecycle` (iba potom, čo sa neskôr read/write dotkne rovnakej cesty) a progresívne starnutie (vzdialenosť odbočenia) nie sú funkciami samotnej správy, a preto sú tieto identifikátory mimo deterministického zoznamu povolených poznámok (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` z tohto dôvodu komprimuje označený `tool_result` presne ako neoznačený (regresia: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) a živá zóna (`liveZone.ts`) presadí rovnaké pravidlo o úroveň vyššie opätovným použitím zmrazenej, bajtovo stabilnej predpony a prekrytím iba značiek aktuálnej požiadavky.
 
 ### Progresívne starnutie
 
-V dlhých konverzáciách sa hromadí veľa správ, ale staršie časti sa stávajú menej
-relevantnými. Modul `progressiveAging.ts` **zjednodušuje správy podľa vzdialenosti od konca konverzácie**
-(vzdialenosť sa meria od konca konverzácie). S dodávanými predvolenými hodnotami
-(`verbatim: 2, light: 2, moderate: 3`):
+Dlhé konverzácie hromadia veľa správ, ale staršie odbočky sú menej relevantné. Modul `progressiveAging.ts`** degraduje správy podľa vzdialenosti otočenia** (vzdialenosť meraná od konca rozhovoru). S dodanými predvolenými nastaveniami (`verbatim: 2, light: 2, moderate: 3`):
 
-- **Posledné 2 výmeny (vzdialenosť ≤ 2)**: Zachované doslovne
-- **Vzdialenosť 3**: Jaskynná kompresia (odstránenie výplňových slov)
-- **Vzdialenosť 4+**: Správy asistenta sú zhrnuté; správy používateľa sú skrátené na prvý
-  riadok, najviac na 120 znakov; ostatné roly zostávajú nedotknuté. Systémové výzvy, už zostarnuté
-  správy a najnovšia správa používateľa sú vždy zachované doslovne bez ohľadu na vzdialenosť.
-  Nič sa úplne nevynechá a pásmo `light`
-  nie je s dodávanými predvolenými nastaveniami dosiahnuteľné (`light` sa rovná `verbatim`).
+- **Posledné 2 otáčky (vzdialenosť ≤ 2)** : Doslovne
+- **Vzdialenosť 3** : Stlačenie jaskynného muža (odstránenie výplne)
+- **Vzdialenosť 4 +** : Súhrn správ asistenta; správy používateľov zredukované na prvý riadok s obmedzením na 120 znakov; ostatné role nedotknuté. Systémové výzvy, už zastarané správy a najnovšie správy používateľa sa vždy uchovávajú doslovne bez ohľadu na vzdialenosť. Nič nie je úplne vypustené a pásmo `light` je nedosiahnuteľné s dodanými predvolenými nastaveniami (`light` sa rovná `verbatim`).
 
 #### Príklad kódu
 
@@ -414,68 +404,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... ďalších 50 výmen ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // posledné 3 výmeny: doslovne
-  light: 8, // vzdialenosť <= 8: ľahká kompresia
-  moderate: 20, // vzdialenosť <= 20: jaskynná kompresia
-  fullSummary: 5, // vyžadované typom, kód na priraďovanie pásiem ho nečíta
-  // vzdialenosť > 20: zhrnuté (asistent) / zachovaný prvý riadok (používateľ)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = počet ušetrených tokenov
+// saved = number of tokens saved
 ```
 
 #### Kedy použiť
 
-Progresívne starnutie je v režime `aggressive` **vždy zapnuté** — ide o 2. krok
-`compressAggressive()`. Režim Ultra ho nespúšťa. Je
-obzvlášť účinné pri:
+Progresívne starnutie je** vždy zapnuté** pre režim `aggressive` — je to krok 2 `compressAggressive()`. Ultra režim ho nespustí. Je obzvlášť účinný pri:
 
-- Dlhotrvajúcich reláciách programovania
-- Viacdňových konverzáciách
-- Agentných pracovných postupoch s mnohými volaniami nástrojov
+- Dlhotrvajúce relácie kódovania
+- Viacdňové rozhovory
+- Agentné pracovné postupy s mnohými volaniami nástrojov
 
-### Režim jaskynného výstupu
+### Výstupný režim jaskynného muža
 
-Režim jaskynného výstupu pridáva **pokyny systémovej výzvy**, ktoré od samotného modelu žiadajú
-stručný výstup — úroveň `lite` žiada stručné odpovede zachovávajúce celé vety, úroveň `full`
-žiada, aby „odpovedal stručne ako múdry jaskynný človek“, a úroveň `ultra` žiada telegrafický výstup;
-pokyny iba žiadajú, nemôžu ho zaručiť. Požiadavky ich dostávajú prostredníctvom
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` najprv určí výber pomocou vrstvy spätnej kompatibility
-(`resolveOutputStyleSelection()` v
-`open-sse/services/compression/outputStyles/backCompat.ts`), ktorá, pokiaľ je `outputStyles`
-prázdne, mapuje povolený `cavemanOutputMode` na výstupný štýl `terse-prose` s intenzitou
-`cavemanOutputMode.intensity` (pozri časť Spätná kompatibilita nižšie); neprázdny výber `outputStyles`
-sa použije bez zmeny a `cavemanOutputMode.enabled` ani `intensity` potom nemajú žiadny
-vplyv, zatiaľ čo jeho prepínač `autoClarity` sa uplatňuje naďalej. `outputMode.ts` obsahuje
-texty pokynov (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), obídenie podľa obsahu a
-pomocnú funkciu umiestnenia, ktorú používa vkladanie; jeho vlastný injektor `applyCavemanOutputMode()` nemá
-žiadneho volajúceho v produkcii.
+Režim výstupu Caveman pridáva** systémové pokyny** ktoré žiadajú samotný model o stručný výstup — úroveň `lite` žiada stručné odpovede, ktoré zachovávajú celé vety, `full` ho žiada, aby „odpovedal stručne ako inteligentný jaskynný muž“ a `ultra` žiada telegrafický výstup; návod len pýta, nevedia to zaručiť. Požiadavky ich prijímajú cez `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` najskôr vyrieši výber pomocou back-compat shim (`resolveOutputStyleSelection()` v `open-sse/services/compression/outputStyles/backCompat.ts`), ktorý, keď je `outputStyles` prázdny, mapuje povolený `cavemanOutputMode` na štýl výstupu `terse-prose` na `cavemanOutputMode.intensity` (pozri Back-compat nižšie); neprázdny výber `outputStyles` sa použije tak, ako je, a `cavemanOutputMode.enabled` a `intensity` potom nemajú žiadny účinok, zatiaľ čo jeho prepínač `autoClarity` stále platí. `outputMode.ts` obsahuje texty inštrukcií (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), vynechanie obsahu a pomocníka umiestnenia, ktorý injekcia používa; jeho vlastný injektor `applyCavemanOutputMode()` nemá žiadne výrobné vyvolávanie.
 
 #### Ako to funguje
 
-Tento režim nekomprimuje vstup. Pridáva blok pokynov do systémovej výzvy
-(pozri časť Ako funguje vkladanie nižšie) a každý režim kompresie vstupu vybraný pre požiadavku
-sa následne naďalej spustí nad telom, ktoré už obsahuje tento blok. Pred spoločnou
-klauzulou o hraniciach, ktorou sa končí každá úroveň, anglická úroveň `full` uvádza:
+Tento režim nekomprimuje vstup. Do systémovej výzvy pridá inštrukčný blok (pozri Ako funguje injekcia nižšie) a akýkoľvek režim kompresie vstupu vybraný pre požiadavku sa potom stále spúšťa v tele, ktoré teraz nesie blok. Pred klauzulou o zdieľaných hraniciach, ktorou sa končí každá úroveň, anglická úroveň `full` znie:
 
-> „Odpovedaj stručne ako múdry jaskynný človek. Vynechávaj členy (a/an/the), výplňové slová (just/really/basically/actually/simply), zdvorilostné frázy a zmierňujúce formulácie. Fragmenty sú v poriadku. Používaj krátke synonymá (big namiesto extensive, fix namiesto implement). Zachovaj presne všetok technický obsah, kód, chyby, adresy URL a identifikátory.“
+> "Odpovedajte stručne ako inteligentný jaskynný muž. Zahoďte články (a/an/the), výplň (just/really/basically/actually/simply), zdvorilosti, hedging. Fragmenty OK. Krátke synonymá (veľké nie rozsiahle, oprava nie implementácia). Udržujte všetku technickú podstatu, kód, chyby, URLs, identifikátory presné."
 
-Funguje to obzvlášť dobre pri:
+Toto funguje obzvlášť dobre pre:
 
-- Generovaní kódu (stručnejší výstup = menej tokenov)
-- Rýchlych otázkach a odpovediach (nie sú potrebné podrobné vysvetlenia)
-- Dávkovom spracovaní (maximalizácia priepustnosti)
+- Generovanie kódu (terser výstup = menej tokenov)
+- Rýchle otázky a odpovede (nie sú potrebné zložité vysvetlenia)
+- Dávkové spracovanie (maximalizácia výkonu)
 
 #### Kedy použiť
 
-Režim jaskynného výstupu je **voliteľný**. Keď je kompresia zapnutá (`enabled: true`, hlavný prepínač
-na stránke Compression Settings), zapnite ho pomocou `cavemanOutputMode.enabled`; `intensity`
-vyberá `lite`, `full` alebo `ultra`:
+Výstupný režim Caveman je** prihlásiť sa** . Keď je kompresia zapnutá (`enabled: true`, hlavný prepínač na stránke Nastavenia kompresie), zapnite ju pomocou `cavemanOutputMode.enabled`; `intensity` vyberie `lite`, `full` alebo `ultra`:
 
 ```json
 {
@@ -487,94 +456,46 @@ vyberá `lite`, `full` alebo `ultra`:
 }
 ```
 
-Prepínač **Output Mode** kombinácie kompresie (`outputMode`, úroveň v `outputModeIntensity`)
-nastavuje rovnaký prepínač pre požiadavky, na ktoré sa daná kombinácia vzťahuje, a nástroj MCP
-`omniroute_set_compression_engine` ho zapisuje prostredníctvom svojho booleovského argumentu `outputMode`.
-Neprázdny výber `outputStyles` má pred týmto prepínačom prednosť. Na
-ovládacom paneli povolenie výstupného štýlu **Terse prose** vloží rovnaký blok (pozri časť Výstupné
-štýly nižšie).
+Kompresné kombinácie** Výstupný režim** toggle (`outputMode`, úroveň v `outputModeIntensity`) nastaví rovnaký prepínač pre požiadavky, na ktoré sa vzťahuje combo, a nástroj `omniroute_set_compression_engine` MCP ho zapíše cez svoj booleovský argument `outputMode`. Neprázdny výber `outputStyles` má prednosť pred týmto prepínačom. Na prístrojovej doske povoľte** Krátka próza** výstupný štýl vstrekuje rovnaký blok (pozri Štýly výstupu nižšie).
 
-### Výstupné štýly (katalóg)
+### Štýly výstupu (katalóg)
 
-Vyššie opísaný režim jaskynného výstupu je **staršia cesta s jedným štýlom**. Fáza 4 ho zovšeobecnila
-na katalóg kombinovateľných výstupných štýlov: `OUTPUT_STYLE_CATALOG` v
-`open-sse/services/compression/outputStyles/catalog.ts`. Každý štýl je pokynom systémovej výzvy,
-ktorý od samotného modelu žiada úspornejší výstup; štýly možno povoliť
-spoločne a vkladajú sa v poradí katalógu.
+Výstupný režim Caveman uvedený vyššie je** starú jednoštýlovú cestu** . Fáza 4 to zovšeobecnila do katalógu skladateľných výstupných štýlov: `OUTPUT_STYLE_CATALOG` v `open-sse/services/compression/outputStyles/catalog.ts`. Každý štýl je systémová inštrukcia, ktorá od samotného modelu požaduje lacnejší výstup; štýly môžu byť povolené spolu a sú vstrekované v katalógovom poradí.
 
-| Štýl                                    | `id`          | Čo robí                                                                                                                                                                                                                      | Jazyky inštrukcií                                       |
-| --------------------------------------- | ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| Stručná próza                           | `terse-prose` | Odstraňuje výplňové slová/členy/váhanie; zachováva presný technický obsah. Rovnaký text ako v staršom režime výstupu caveman (odkazuje sa naň, neopakuje sa).                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi           |
-| Menej kódu                              | `less-code`   | Rebrík YAGNI: najmenšia funkčná zmena, žiadne nevyžiadané abstrakcie.                                                                                                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi           |
-| Konský chvost (lenivý seniorný vývojár) | `ponytail`    | „Najlepší kód je ten, ktorý nikdy nebol napísaný“: opätovné použitie > prepisovanie, základná príčina > symptóm, najkratší funkčný diff.                                                                                     | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi           |
-| Mám ADHD (najprv akcia)                 | `i-have-adhd` | Najprv akcia (príkaz/cesta/úryvok pred prózou), očíslované kroky s jasným rozsahom, JEDEN konkrétny ďalší krok, bez úvodu/zhrnutia/záveru. Upravené podľa [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi           |
-| Stručná CJK (文言)                      | `terse-cjk`   | Odpoveď `full`/`ultra` v klasickej čínštine (文言); `lite` iba požaduje stručné odpovede bez funkčných slov, zdvorilostí či ozdôb.                                                                                           | zh (obmedzené podľa miestneho nastavenia, pozri nižšie) |
+| štýl                             | `id`            | Čo to robí                                                                                                                                                                                                                                                        | Jazyky výučby                                 |
+| -------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Krátka próza                     | `terse-prose`   | Drop filler/articles/hedging; dodržujte presnú technickú podstatu. Rovnaký text ako v starom režime výstupu jaskynného muža (odkazovaný, neprepisovaný).                                                                                                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Menej kódu                       | `less-code`     | YAGNI rebrík: najmenšia pracovná zmena, žiadne nevyžiadané abstrakcie.                                                                                                                                                                                            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (lenivý starší vývojár) | `ponytail`      | „Najlepší kód je kód, ktorý sa nikdy nenapísal“: opätovné použitie prepísania >, symptóm hlavnej príčiny >, najkratší pracovný rozdiel.                                                                                                                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Mám ADHD (prvá akcia)            | `i-have-adhd`   | Najprv akcia (command/path/snippet pred prózou), očíslované ohraničené kroky, ONE konkrétny ďalší krok, žiadne preamble/recap/closers. Upravené z [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                              | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI filter               | `antislop-ui`   | Každá vizuálna technika musí prejsť testom účelu (hierarchia, identita, čitateľnosť); žiadna predvolená gradients/glass/glow, obmedzená paleta, žiadne rozloženia šablón. Oba antislop štýly pridávajú hranicu bez mŕtveho ovládania / bez fabrikovaných nárokov. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop kópia a ľudský filter   | `antislop-copy` | Špecifická kópia (bez pomlčky, generické CTAs, módne slová, približovače chatbotov, vymyslené fakty) plus pravidlá pre ľudí: kontrast WCAG AA, viditeľné zameranie, dosah klávesnice, stavy empty/loading/error, preformátovanie mobilu.                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| stručné CJK (文言)               | `terse-cjk`     | `full`/`ultra` odpoveď v klasickej čínštine (文言); `lite` žiada iba stručné odpovede bez funkčných slov, zdvorilosti alebo zdobenia.                                                                                                                             | zh (miestne s bránou, pozri nižšie)           |
 
-Každý štýl sa dodáva s tromi úrovňami intenzity — `lite`, `full`, `ultra` — a každá úroveň
-sa končí zdieľanou klauzulou obmedzení (`SHARED_BOUNDARIES` v `outputMode.ts`), ktorá
-zachováva bloky kódu, cesty k súborom, príkazy, chyby a adresy URL v presnom znení. Texty úrovní
-`terse-prose` a `terse-cjk` pridávajú do tohto zoznamu identifikátory.
+Každý štýl dodáva tri úrovne intenzity — `lite`, `full`, `ultra` — a každá úroveň končí klauzulou zdieľaných hraníc (`SHARED_BOUNDARIES` v `outputMode.ts`), ktorá udržuje presné bloky kódu, cesty k súborom, príkazy, chyby a URLs. Texty na úrovni `terse-prose` a `terse-cjk` pridávajú identifikátory do tohto zoznamu.
 
-`terse-cjk` je na dvoch miestach obmedzený na miestne nastavenie `zh`. Stránka Nastavenia kompresie zobrazuje
-jeho riadok iba vtedy, keď je jazyk používateľského rozhrania ovládacieho panela čínština (`zh-CN` alebo `zh-TW`), a
-`applyOutputStyles()` ho vloží iba vtedy, keď je určený jazyk požiadavky (pozri Výber
-jazyka nižšie) `zh`. Skrytie riadka nevymaže uložený výber `terse-cjk`:
-API nastavení akceptuje ľubovoľné id štýlu a uloženie iných štýlov na stránke ho zachová. Pri
-spracovaní požiadavky je kontrola jazyka v `applyOutputStyles()` jediným obmedzením podľa miestneho nastavenia.
+`terse-cjk` je lokálna brána na `zh` na dvoch miestach. Stránka Nastavenia kompresie uvádza svoj riadok iba vtedy, keď je jazyk UI ovládacieho panela čínština (`zh-CN` alebo `zh-TW`), a `applyOutputStyles()` ho vloží iba vtedy, keď je jazykom vyriešenia požiadavky (pozri Výber jazyka nižšie) `zh`. Skrytím riadka sa nevymaže uložený výber `terse-cjk` : nastavenia API akceptujú akékoľvek ID štýlu a uloženie iných štýlov na stránke ho zachová. V čase požiadavky je kontrola jazyka `applyOutputStyles()` jedinou bránou miestneho nastavenia.
 
-#### Ako funguje vkladanie
+#### Ako funguje injekcia
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) porovná
-výber s katalógom (neznáme id a štýly nezodpovedajúce miestnemu nastaveniu sa
-zahodia bez chyby; výber, z ktorého sa neurčí žiadny štýl, ponechá telo
-nezmenené a preskočí sa ako `no_styles`), spojí vybrané inštrukcie v poradí podľa katalógu,
-pripojí klauzulu obmedzení **raz** (plus bezpečnostnú klauzulu, `SAFETY_BOUNDARIES` alebo jej
-preklad, keď je vybraný `less-code` alebo `ponytail`) a začne blok
-jedinou značkou idempotencie (`[OmniRoute Output Styles]`), takže opätovné použitie nič nezmení. Keď
-má určený jazyk (pozri Výber jazyka nižšie) preklad, vloží sa lokalizovaná
-inštrukcia namiesto anglickej.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) rieši výber podľa katalógu (neznáme identifikátory a štýly nezhodné s miestnym nastavením sú vypustené, nikdy nedôjde k chybe; výber, ktorý nevyrieši žiadny štýl, ponechá telo nezmenené, preskočí sa ako `no_styles`), zreťazí vybraté inštrukcie v poradí katalógu, pripojí klauzulu hraníc** raz** (plus bezpečnostná klauzula, `SAFETY_BOUNDARIES` alebo jej preklad, keď je vybraté `less-code` alebo `ponytail` ) a začína blok s jednou značkou idempotencie (`[OmniRoute Output Styles]`), takže opätovné podanie žiadosti nie je možné. Keď má rozlíšený jazyk (pozri Výber jazyka nižšie) preklad, namiesto angličtiny sa vloží lokalizovaná inštrukcia.
 
-V tele s neprázdnym poľom `messages` sa kontrola idempotencie vykoná pred
-obídením podľa obsahu: keď sa značka `[OmniRoute Output Styles]` už nachádza v poli
-`system` najvyššej úrovne (ako reťazec alebo pole blokov obsahu) alebo v systémovej správe s reťazcovým
-obsahom, telo zostane nezmenené ako `already_applied` a nevykoná sa žiadna kontrola kľúčových slov.
-V opačnom prípade obídenie podľa obsahu (`shouldBypassCavemanOutputMode()` v
-`open-sse/services/compression/outputMode.ts`) skontroluje text posledných troch
-správ bez ohľadu na ich rolu a preskočí štýly pre celý ťah, keď tento text
-zodpovedá kľúčovým slovám týkajúcim sa bezpečnosti, nezvratnej akcie alebo objasnenia, prípadne
-sekvencii citlivej na poradie: `first`, `then`, `after that`, `before`, `rollback` alebo
-`backup`, po ktorých do 240 znakov nasleduje `delete`, `drop`, `migrate`, `deploy` alebo
-`release`. Obídenie sa vykonáva, keď je zapnutý prepínač **Automatické obídenie kvôli zrozumiteľnosti**
-(`cavemanOutputMode.autoClarity`, predvolene zapnutý); vypnutie prepínača preskočí
-kontrolu kľúčových slov.
+Kontrola idempotencie prebieha pred obchádzaním obsahu. Ak sa značka `[OmniRoute Output Styles]` už zobrazuje v poli `system` najvyššej úrovne, systémovej správe s obsahom reťazca alebo v poli Responses `instructions` pre príslušný formát požiadavky, telo zostane nezmenené ako `already_applied`. The** Obtok automatickej jasnosti** toggle (`cavemanOutputMode.autoClarity`, predvolene zapnuté) kontroluje bezpečnosť, nevratnú akciu, objasnenie alebo kľúčové slová citlivé na objednávku. Preskakuje odpovede asistenta, výstup nástroja a spája segmenty `<system-reminder>` v texte používateľa. Pôvodný text pripomienky sa stále dostane k modelu. V predvolenom nastavení rozhoduje o každom kroku najnovší ľudský text. Keď je `cavemanOutputMode.cacheStableDecision` zapnuté (štandardne vypnuté; nastavte ho cez `PUT /api/settings/compression`), požiadavka, ktorej cieľ podporuje rýchle ukladanie do vyrovnávacej pamäte alebo ktorá nesie značku vyrovnávacej pamäte, umožňuje prvému ľudskému výzve nastaviť voľbu pre konverzáciu. Neskoršie textové výzvy si potom ponechajú rovnakú predponu systému a existujúce bezpečnostné hranice štýlu. Vypnutím funkcie Auto-Clarity sa preskočí kontrola kľúčových slov. Požiadavky prenášajúce médiá stále preskakujú vstrekovanie štýlu, aby sa zachovalo multimodálne uzemnenie.
 
-Keď obídenie povolí spracovanie ťahu, `placeSystemInstruction()` (ten istý súbor), ktorý
-nikdy nevytvára nový `messages[0]`, umiestni blok na prvé z týchto nájdených miest:
+Keď obtok umožňuje odbočenie so správami, `placeSystemInstruction()` použije prvé zodpovedajúce miesto:
 
-1. Úvodná systémová správa s reťazcovým obsahom: blok sa pripojí za jej text.
-2. Pole `system` najvyššej úrovne: blok sa pripojí za text reťazca alebo
-   sa pridá ako nový textový blok do poľa blokov obsahu.
-3. Prvá neskoršia systémová správa s reťazcovým obsahom: blok sa pripojí za jej
-   text.
-4. Žiadna z uvedených možností: blok sa vloží do novej systémovej správy na konci `messages`.
+1. Hlavná systémová správa s obsahom reťazca: blok je pripojený za jeho text.
+2. Pole `system` najvyššej úrovne: blok sa pridá za text reťazca alebo sa pridá ako nový textový blok do poľa blokov obsahu.
+3. Prvá neskoršia systémová správa s obsahom reťazca: blok sa pripojí za jeho text.
+4. Žiadosť o správy Claude, ktorú možno uložiť do vyrovnávacej pamäte, bez systémovej výzvy, s povoleným `cacheStableDecision` : nové pole `system` najvyššej úrovne uchováva blok v predpone.
+5. Žiadosť o dokončenie rozhovoru uložená do vyrovnávacej pamäte bez systémovej výzvy so zapnutým `cacheStableDecision` : hlavná systémová správa udržuje blok na rovnakej pozícii.
+6. V opačnom prípade pripojte koncovú systémovú správu. Claude translation to spracuje podľa systémovej politiky odbočenia trasy.
 
-V tele bez poľa `messages` (alebo s prázdnym poľom) sa nevykoná obídenie podľa obsahu a
-pole `system` najvyššej úrovne sa nezohľadňuje. Blok sa pripojí za text
-reťazcového poľa `instructions`, pokiaľ už toto pole neobsahuje značku
-`[OmniRoute Output Styles]`; v takom prípade telo zostane nezmenené ako
-`already_applied`. Keď telo nemá reťazcové pole `instructions`, ale obsahuje `input`
-(reťazec alebo pole), blok sa stane hodnotou `instructions` a nahradí akúkoľvek nereťazcovú hodnotu,
-ktorú toto pole obsahovalo. Telo, ktoré nemá ani reťazcové pole `instructions`, ani reťazcový či poľový
-`input`, zostane nezmenené a preskočí sa ako `no_messages`.
+Pre telo odpovedí funkcia Auto-Clarity skontroluje reťazec `input` alebo ľudský používateľ zadá pole `input`. Blok sa pripojí k reťazcu `instructions` alebo sa zmení `instructions`, ak telo nesie `input` a nemá reťazec `instructions`. Telo bez poľa reťazca `instructions` ani reťazca alebo poľa `input` zostane nezmenené a preskočí sa ako `no_messages`.
 
 #### Ako povoliť
 
-Na ovládacom paneli: **Kontext kompresie → Nastavenia kompresie**
-(`/dashboard/context/settings`), sekcia Štýly výstupu: jeden riadok pre každý štýl s prepínačom
-zapnutia/vypnutia a výberom úrovne. Štýly sa vkladajú, keď je zapnutá samotná kompresia (hlavný
-prepínač stránky, `enabled`). Prepínač **Automatické obídenie zrozumiteľnosti** sa nachádza na stránke **Caveman**
-(`/dashboard/context/caveman`) na jej karte **Režim výstupu**. Konfigurácia
-kompresie programovo ukladá výber takto:
+Na palubnej doske:** Kontext kompresie → Nastavenia kompresie** (`/dashboard/context/settings`), časť Výstupné štýly: jeden riadok na štýl s prepínačom on/off a voličom úrovne. Štýly sa vkladajú, keď je samotná kompresia zapnutá (hlavný prepínač stránky, `enabled`). The** Obtok automatickej jasnosti** prepínač je zapnutý** Jaskyniar** strana (`/dashboard/context/caveman`), vo svojom** Výstupný režim** kartu. Programovo konfigurácia kompresie zachová výber ako:
 
 ```json
 {
@@ -585,140 +506,50 @@ kompresie programovo ukladá výber takto:
 }
 ```
 
-Spätná kompatibilita: kým je `outputStyles` prázdne, staršie nastavenie
-`cavemanOutputMode.enabled` sa mapuje na `terse-prose` s intenzitou
-`cavemanOutputMode.intensity`. Blok potom začína značkou `[OmniRoute Output Styles]`,
-zatiaľ čo starší injektor `applyCavemanOutputMode()` vkladal
-`[OmniRoute Caveman Output Mode]`. Pod značkou sa text zhoduje so staršou vloženou
-verziou v jazykoch en, pt-BR, es, de, fr, it, ru, id a vi; v ja a zh obsahuje jednu
-medzeru navyše pred klauzulou o hraniciach. `terse-prose` je preložený do pt-BR, es, de,
-fr, it, ru, zh, ja, id a vi, takže požiadavka, ktorej určeným jazykom je `hu`, dostane
-anglický text, hoci starší injektor používal maďarský.
+Back-compat: zatiaľ čo `outputStyles` je prázdne, staré nastavenie `cavemanOutputMode.enabled` sa mapuje na `terse-prose` na `cavemanOutputMode.intensity`. Blok potom začína značkou `[OmniRoute Output Styles]`, kde starý injektor `applyCavemanOutputMode()` napísal `[OmniRoute Caveman Output Mode]`. Pod značkou sa text zhoduje so staršou injekciou v en, pt-BR, es, de, fr, it, ru, id a vi; v ja a zh obsahuje jednu medzeru navyše pred klauzulou hraníc. `terse-prose` sa prekladá do pt-BR, es, de, fr, it, ru, zh, ja, id a vi, takže žiadosť, ktorej vyriešený jazyk je `hu` dostane anglický text, kde starý injektor použil svoj maďarský.
 
-Výber jazyka štýlu výstupu (`resolveOutputStyleLanguage()` v
-`outputStyles/apply.ts`): keď je `languageConfig.enabled` zapnuté, `autoDetect` vyberie
-najnovšiu správu používateľa v poli `messages` požiadavky, ktorá obsahuje text (reťazcový
-obsah alebo `text` jej častí obsahu), a spustí na nej detektor enginu Caveman
-(`detectCompressionLanguage()`). Detektor vráti `zh` pre text so znakmi Han
-a bez kany; inak vráti ten z jazykov `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu`
-a `id`, ktorý má najviac zhôd s indíciami, a `en`, ak sa nezhoduje žiadny — text, ktorý
-nedokáže klasifikovať, dostane angličtinu, nikdy nie `defaultLanguage`, a `vi` sa nikdy
-nedeteguje, hoci štýly obsahujú text vo `vi`. Telo Responses API uchováva svoje repliky
-v `input`, z ktorého sa vzorka neodoberá, takže dostane `defaultLanguage` a potom
-angličtinu. Keď žiadna používateľská správa v `messages` neobsahuje text alebo keď je
-`autoDetect` vypnuté, použije sa `defaultLanguage` a potom angličtina. Keď je
-`languageConfig.enabled` vypnuté, jazykom je angličtina — pokiaľ sa na požiadavku
-nevzťahuje kompresná kombinácia (kombinácia priradená smerovacej kombinácii požiadavky
-alebo predvolená kompresná kombinácia, ku ktorej sa chatCore uchýli pri vstavanom
-vrstvenom kanáli spracovania): použitie kombinácie zapne pre danú požiadavku
-`languageConfig.enabled` a nastaví `defaultLanguage` z jazykových balíkov kombinácie
-(uložená hodnota, ak patrí medzi balíky kombinácie, inak prvý balík kombinácie, ktorého
-predvolená hodnota je `en`), pričom uložené nastavenie `autoDetect` (predvolene zapnuté)
-sa naďalej uplatňuje. Vstupný engine Caveman vyberá jazyk balíka pravidiel odlišne —
-pre každú textovú časť samostatne a pri vypnutej automatickej detekcii je výber
-obmedzený nastavením `enabledPacks`.
+Výber jazyka v štýle výstupu (`resolveOutputStyleLanguage()` v `outputStyles/apply.ts`): so zapnutým `languageConfig.enabled` `autoDetect` vzorkuje ľudský užívateľský text z `messages` alebo odpovedí `input` a spúšťa detektor jazyka motora Caveman (`detectCompressionLanguage()`). Keď je zapnuté `cavemanOutputMode.cacheStableDecision`, prečíta najnovšiu používateľskú výzvu s textom alebo prvú pri požiadavke uloženej do vyrovnávacej pamäte. Detektor vráti `zh` pre text so znakmi Han a bez kana; v opačnom prípade vráti čokoľvek z `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` a `id` ktoré má najviac zhodných tipov, a `en` keď sa žiadna nezhoduje s textom —, ktorý nemôže klasifikovať, dostane angličtinu, nikdy `defaultLanguage` a `vi` sa nikdy nezistí, hoci štýly dodávajú text `vi`. Ak žiadosť neobsahuje ľudský používateľský text alebo ak je `autoDetect` vypnuté, použije sa `defaultLanguage`, potom angličtina. Keď `languageConfig.enabled` vypnuté, jazykom je angličtina — pokiaľ sa na požiadavku nevzťahuje kombo pre kompresiu (kombo priradené k smerovaciemu kombu požiadavky alebo predvolené kombo pre kompresiu chatCore pre vstavaný skladaný kanál): použitím komba sa pre danú požiadavku zapne `languageConfig.enabled` a nastaví sa `defaultLanguage` z jazykových balíkov komba (uložená hodnota combo pack, inak je to predvolená hodnota combo pack, ktorá je predvolená). na `en`), zatiaľ čo uložené `autoDetect` (štandardne zapnuté) stále platí. Vstupný modul Caveman vyberá svoj jazyk balíka pravidiel odlišne — na textovú časť a pri vypnutej automatickej detekcii je hradlovaný na `enabledPacks`.
 
-Matica štýl × jazyk je pevne stanovená testom
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: každý štýl katalógu musí mať
-záznam v `BASELINE_LANGUAGES` daného testu; štýl, ktorý nie je obmedzený podľa miestneho
-nastavenia, musí obsahovať preklad do pt-BR (štýl `terse-cjk`, obmedzený podľa miestneho
-nastavenia, je z tohto pravidla vyňatý), pokiaľ nie je uvedený v `KNOWN_ENGLISH_ONLY`,
-ktoré môže obsahovať iba štýly úplne bez prekladov — ak má uvedený štýl akýkoľvek
-preklad, test zlyhá; štýl zlyhá v teste aj vtedy, keď stratí jazyk uvedený v jeho zázname
-`BASELINE_LANGUAGES`. Informácie o pridaní štýlu nájdete v dokumente
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Jazyková matica štýlu × je pripnutá pomocou `tests/unit/compression/output-styles-i18n-matrix.test.ts`: každý štýl katalógu potrebuje záznam v `BASELINE_LANGUAGES` testu; štýl, ktorý nie je chránený miestnym nastavením, musí dodať preklad pt-BR ( `terse-cjk` s miestnym nastavením je vyňatý z tohto pravidla), pokiaľ nie je uvedený v `KNOWN_ENGLISH_ONLY`, ktorý môže obsahovať iba štýly bez akýchkoľvek prekladov — uvedený štýl, ktorý má akýkoľvek preklad, neprejde testom; a štýl zlyhá v teste, keď stratí jazyk, ktorý obsahuje jeho položka `BASELINE_LANGUAGES`. Ak chcete pridať štýl, pozrite si [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Kompresia výsledkov nástrojov
+### Kompresia výsledku nástroja
 
-`compressToolResult()` v `open-sse/services/compression/toolResultCompressor.ts`
-komprimuje text výsledkov nástrojov pomocou **5 stratégií**. Skúša ich v tomto poradí
-a o výsledku rozhodne prvá povolená stratégia, ktorej kontrola zodpovedá obsahu:
+`compressToolResult()` v `open-sse/services/compression/toolResultCompressor.ts` komprimuje text výsledku nástroja pomocou** 5 stratégií** . Skúša ich v tomto poradí a prvá povolená stratégia, ktorej kontrola sa zhoduje s obsahom, rozhodne o výsledku:
 
-1. **`fileContent`**: obsah s 3 alebo viacerými riadkami, v ktorom aspoň jeden riadok po
-   odignorovaní úvodného odsadenia začína reťazcom `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` alebo `return ` (kľúčové slovo nasledované medzerou), prípadne
-   reťazcom `if`, `for` alebo `while`, po ktorom nasleduje `(` alebo ` (`, zachová prvých
-   20 a posledných 5 riadkov, pričom vynechaný stred označí.
-2. **`grepSearch`**: obsah s aspoň jedným riadkom v tvare `<path>:<digits>:`,
-   kde text pred prvou dvojbodkou neobsahuje žiadne medzery, zachová iba tieto riadky,
-   najviac 30, za ktorými nasleduje počet všetkých ďalších zhôd a zoznam súborov so
-   zhodami; každý iný riadok sa odstráni. Na spustenie stratégie stačí jeden takýto
-   riadok, takže sa započítava aj riadok protokolu začínajúci časovou pečiatkou, napríklad
-   `12:30:45`.
-3. **`shellOutput`**: výstup, ktorý obsahuje sekvenciu ANSI CSI (`ESC[`, po ktorom
-   nasledujú číslice alebo bodkočiarky a potom písmeno, ako pri farebných kódoch) alebo
-   znak `$` nasledovaný medzerou kdekoľvek v texte, stratí tieto sekvencie (iné únikové
-   sekvencie, napríklad `ESC[?25l` alebo sekvencia OSC s názvom okna, sa zachovajú)
-   a zachová posledných 50 riadkov, pričom po sebe idúce opakované riadky zlúči. Keďže
-   sa táto kontrola vykonáva pred stratégiami `json` a `errorMessage`, výstup JSON alebo
-   chybový výstup obsahujúci takýto znak `$` sa k nim pri zapnutej stratégii
-   `shellOutput` nikdy nedostane.
-4. **`json`**: dátová časť JSON dlhšia ako 2 000 znakov, ktorá sa začína znakom `{` alebo
-   `[` (po voliteľných medzerách) a ktorú možno analyzovať, sa zhrnie: pole s viac ako
-   7 položkami zachová prvých 5 a posledné 2 položky a svoj celkový počet a objekt
-   zachová prvých 20 kľúčov, pričom každá hodnota vnoreného objektu alebo poľa sa nahradí
-   zástupným symbolom `{…N keys}` (pri poli je N jeho dĺžka) a značka
-   `_remaining_<N>_keys` uvádza počet kľúčov vynechaných za prvými 20. Skalárne hodnoty
-   sa skopírujú celé, takže objekt s najviac 20 kľúčmi bez vnorených hodnôt sa iba
-   preodsadí — minifikovaný objekt tak získa znaky a zostane nezmenený.
-5. **`errorMessage`**: výstup, ktorý kdekoľvek a bez ohľadu na veľkosť písmen obsahuje
-   `error:`, `error ` (slovo nasledované medzerou, napríklad v `no error found`),
-   `[error]`, `exception:`, `exception `, `[exception]` alebo `traceback`, zachová svoj
-   prvý riadok, nasledujúcich 10 riadkov a posledné 3, pričom riadky medzi nimi nahradí
-   značkou `… [N frames elided] …`. Značka sa zobrazí iba vtedy, keď za prvým riadkom
-   nasleduje viac ako 13 riadkov, takže chybový výstup so 14 alebo menej riadkami sa
-   neskráti (pri 12 alebo 13 riadkoch posledné 3 zopakujú už zachované riadky).
+1. **`fileContent`** : obsah 3 alebo viacerých riadkov, v ktorých aspoň jeden riadok, bez ohľadu na zarážku na začiatku, začína znakmi `import `, `export `, `function `, `class `, `const `, `let `, `var ` alebo `return ` (kľúčové slovo plus medzera), alebo `if`, `for` alebo `while`, za ktorými nasleduje `(` alebo ` (` 2, pričom posledných 5 riadkov je označených 2, pričom jeho posledných 5 sa ponecháva.
+2. **`grepSearch`** : obsah s aspoň jedným riadkom vo forme `<path>:<digits>:`, kde text pred prvou dvojbodkou neobsahuje medzery, ponecháva len tieto riadky, maximálne 30, za ktorými nasleduje počet prípadných ďalších zhôd a zoznam zhodných súborov; každý druhý riadok je vypustený. One such line is enough to trigger the strategy, so a log line starting with a timestamp such as `12:30:45` also counts.
+3. **`shellOutput`** : výstup, ktorý obsahuje sekvenciu ANSI CSI (`ESC[` potom číslice alebo bodkočiarky a potom písmeno, ako vo farebných kódoch) alebo `$` za ktorým nasleduje medzera kdekoľvek v texte, tieto sekvencie stratia (ostatné únikové znaky, ako napríklad `ESC[?25l` alebo OSC sekvencia názvu okna, sa zachovajú) a zachová si posledných 50 riadkov so zbalenými po sebe idúcimi opakovanými riadkami. Because this check runs before `json` and `errorMessage`, JSON or error output that contains such a `$` never reaches them while `shellOutput` is on.
+4. **`json`** : užitočné zaťaženie JSON viac ako 2 000 znakov, ktoré sa začína `{` alebo `[` (po voliteľnej medzere) a analyzuje je zhrnuté: pole s viac ako 7 položkami si uchováva prvých 5 a posledné 2 položky a svoj celkový počet a objekt si uchováva svojich prvých 20 kľúčov, pričom každý vnorený objekt alebo hodnota poľa je nahradený znakom `{…N keys}`, prvý zástupný znak `_remaining_<N>_keys` je vynechaný za pole a jeho dĺžka je vynechaná 20. Skalárne hodnoty sa skopírujú celé, takže objekt s 20 kľúčmi alebo menej bez vnorených hodnôt sa iba presunie — a minimovaný získa znaky a zostane nezmenený.
+5. **`errorMessage`** : výstup, ktorý obsahuje kdekoľvek a v ľubovoľnom formáte písmen, `error:`, `error ` (slovo, za ktorým nasleduje medzera, ako v `no error found`), `[error]`, `exception:`, `exception `, `[exception]` alebo `traceback` si ponechá svoj prvý riadok, ďalších 10 riadkov a posledné 3 so značkou `… [N frames elided] …` na mieste riadkov medzi nimi. Značka sa zobrazí iba vtedy, keď za prvým riadkom nasleduje viac ako 13 riadkov, takže chybový výstup 14 alebo menej riadkov sa neskráti (pri 12 alebo 13 riadkoch už zostávajú zachované posledné 3 opakujúce sa riadky).
 
-Keď stratégia nájde zhodu, neskoršie stratégie sa už neskúšajú, a to ani vtedy, ak sa
-nič neušetrí. Keď zodpovedajúca stratégia neušetrí žiadne odhadované tokeny (dĺžka ÷ 4,
-zaokrúhlená nahor) — napríklad súbor podobný kódu s najviac 25 riadkami alebo pole JSON
-dlhšie ako 2 000 znakov s najviac 7 položkami — agresívny mechanizmus zachová pôvodný
-výsledok nástroja: obe volajúce funkcie (`compressAggressive()` a
-`compressAnthropicToolResultBlock()`) zachovajú originál, keď je hodnota `saved` rovná
-0 alebo nižšia, zatiaľ čo samotná funkcia `compressToolResult()` stále vráti výstup
-danej stratégie. Krok spracovania výsledku nástroja nie je konečný: záložný sumarizátor
-mechanizmu môže stále skrátiť správu `tool` alebo `function` dlhšiu ako 8 192 znakov
-(`maxTokensPerMessage`, 2 048, krát 4).
+After a strategy matches, even one that saves nothing, the later strategies are not tried. When the matching strategy saves no estimated tokens (length ÷ 4, rounded up) — for example a code-like file of 25 lines or fewer, or a JSON array over 2,000 characters with 7 items or fewer — the aggressive engine keeps the original tool result: both callers (`compressAggressive()` and `compressAnthropicToolResultBlock()`) keep the original when `saved` is 0 or below, while `compressToolResult()` itself still returns that strategy's output. The tool-result step is not the last word: the engine's fallback summarizer can still shorten a `tool` or `function` message longer than 8,192 characters (`maxTokensPerMessage`, 2,048, times 4).
 
 #### Kedy použiť
 
-Kompresia výsledkov nástrojov je krokom 1 agresívneho mechanizmu
-(`compressAggressive()` v `open-sse/services/compression/aggressive.ts`), takže sa
-spúšťa v režime Aggressive a v kroku `aggressive` vrstveného kanála. Komprimuje správy
-`tool` a `function` vo formáte OpenAI a text v blokoch Anthropic `tool_result`. Každá
-stratégia má vlastný prepínač pod `aggressive.toolStrategies`; všetky sú predvolene
-zapnuté. Na ovládacom paneli sa prepínače nachádzajú v zobrazení **Advanced** na stránke
-Caveman, keď je kompresia zapnutá a predvoleným režimom je Aggressive.
+Kompresia výsledku nástroja je krokom 1 agresívneho motora (`compressAggressive()` v `open-sse/services/compression/aggressive.ts`), takže beží v agresívnom režime a v kroku `aggressive` naskladaného potrubia. Komprimuje správy `tool` a `function` v tvare OpenAI a text vo vnútri blokov Anthropic `tool_result`. Každá stratégia má svoj vlastný prepínač pod `aggressive.toolStrategies`, všetky sú predvolene zapnuté. Na prístrojovej doske sú prepínače na stránke Caveman** Pokročilé** zobraziť, keď je kompresia zapnutá a predvolený režim je Agresívny.
 
-### Vrstvený kanál
+### Skladané potrubie
 
-Vrstvený režim spúšťa **viacero mechanizmov za sebou** — zvyčajne najprv RTK
-(úspora 60–90 % vo výstupe nástrojov) a potom Caveman na zostávajúcom texte (úspora
-vstupu ~46 %). V kombinácii ide o **rozsah 78–95 % pri vhodných dátach** (pozri
-výpočet úspor vyššie): `1 - (1 - 0.60..0.90) × (1 - 0.46)` má priemer ≈89 %.
+Spustí sa skladaný režim** viacero motorov za sebou** — zvyčajne najprv RTK (60-90% úspora na výstupe nástroja), potom Caveman na zvyšný text (~ 46% úspora na vstupe). Zložené, to je** 78 – 95 % prípustný rozsah** (pozrite si vyššie uvedenú matematickú matematiku úspor na začiatku): priemer `1 - (1 - 0.60..0.90) × (1 - 0.46)` ≈ 89 %.
 
 #### Ako to funguje
 
 ```
-Vstup (1000 tokenov)
-  → RTK (filter zohľadňujúci príkazy) → 200 tokenov
-    → Caveman (odstránenie výplne) → 108 tokenov
-  → Výstup (108 tokenov, úspora ~89 %)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
 #### Kedy použiť
 
-Vrstvený režim použite na:
+Použite skladaný režim pre:
 
-- Pracovné postupy s intenzívnym využívaním nástrojov (agentné programovanie, výskum)
-- Dávkové spracovanie citlivé na náklady
-- Prípady, keď potrebujete maximálnu úsporu tokenov
+- Pracovné postupy náročné na nástroje (agentné kódovanie, výskum)
+- Nákladovo citlivé dávkové spracovanie
+- Keď potrebujete maximálnu úsporu tokenov
 
-Vrstvené kanály sa konfigurujú prostredníctvom globálneho nastavenia kompresie
-`stackedPipeline` alebo prostredníctvom pomenovanej kombinácie kompresie priradenej ku
-kombinácii smerovania (pozri prepísanie podľa kombinácie vyššie) — nie prostredníctvom
-`modePack` automatickej kombinácie (toto pole iba mení váhy výberu modelu automatickej
-kombinácie a `stacked` nie je platný názov balíka).
+Skladané potrubia sa konfigurujú prostredníctvom globálneho nastavenia kompresie `stackedPipeline` alebo pomocou pomenovaného komba kompresie priradeného k smerovaciemu kombu (pozri Prepísanie jednotlivých kombinácií vyššie) — nie prostredníctvom automatického komba `modePack` (toto pole prehodnocuje iba výber modelu automatického komba a `stacked` nie je platný názov balíka).
 
 ---
 

@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Talen:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
-_Laatst bijgewerkt: 2026-06-28_
+## Samenvatting voor bestuurders
 
-## Samenvatting
+OmniRoute is een lokale AI-routeringsgateway en dashboard, gebouwd met Next.js.
+Het biedt één OpenAI-compatibel eindpunt (`/v1/*`) en routeert verkeer via meerdere upstreamproviders, met vertaling, fallback, tokenvernieuwing en gebruiksregistratie.
 
-OmniRoute is een lokale AI-routeringsgateway en een dashboard, gebouwd met Next.js.
-Het biedt één OpenAI-compatibel endpoint (`/v1/*`) en routeert verkeer over meerdere upstreamproviders met vertaling, fallback, tokenvernieuwing en gebruiksregistratie.
+Belangrijkste mogelijkheden:
 
-Kernfunctionaliteiten:
-
-- OpenAI-compatibel API-oppervlak voor CLI/tools (355 providers, 108 executors)
-- Vertaling van requests/responses tussen providerformaten
-- Modelcombo-fallback (reeks van meerdere modellen)
-- Gestructureerde combostappen (`provider + model + connection`) met runtimevolgorde op basis van `compositeTiers`
+- OpenAI-compatibel API-oppervlak voor CLI's/tools (541 providers, 159 executormodules)
+- Vertaling van aanvragen/reacties tussen providerindelingen
+- Fallback voor modelcombinaties (reeks met meerdere modellen)
+- Gestructureerde combinatiestappen (`provider + model + connection`) met runtimevolgorde via `compositeTiers`
 - Fallback op accountniveau (meerdere accounts per provider)
-- Quotumcontrole vooraf en quotumbewuste P2C-accountselectie in het hoofdpad voor chats
-- Beheer van providerverbindingen via OAuth en API-sleutels (22 OAuth-providermodules)
+- Quota-preflight en quota-bewuste P2C-accountselectie in het hoofdchatpad
+- Beheer van OAuth- en API-key-providerverbindingen (27 OAuth-providermodules)
 - Genereren van embeddings via `/v1/embeddings` (18 providers)
-- Genereren van afbeeldingen via `/v1/images/generations` (10+ providers, 20+ modellen)
+- Afbeeldingsgeneratie via `/v1/images/generations` (10+ providers, 20+ modellen)
 - Audiotranscriptie via `/v1/audio/transcriptions` (18 providers)
 - Tekst-naar-spraak via `/v1/audio/speech` (24 ingebouwde providers)
-- Genereren van video's via `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Genereren van muziek via `/v1/music/generations` (ComfyUI)
+- Videogeneratie via `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Muziekgeneratie via `/v1/music/generations` (ComfyUI)
 - Zoeken op het web via `/v1/search` (20 providers)
-- Moderatie via `/v1/moderations`
-- Herrangschikking via `/v1/rerank`
-- Parseren van think-tags (`<think>...</think>`) voor redeneermodellen
-- Opschonen van responses voor strikte compatibiliteit met de OpenAI SDK
+- Moderations via `/v1/moderations`
+- Herordening via `/v1/rerank`
+- Parseren van denktags (`<think>...</think>`) voor redeneermodellen
+- Sanitisatie van reacties voor strikte compatibiliteit met de OpenAI SDK
 - Normalisatie van rollen (developer→system, system→user) voor compatibiliteit tussen providers
 - Conversie van gestructureerde uitvoer (json_schema → Gemini responseSchema)
-- Lokale persistentie voor providers, sleutels, aliassen, combo's, instellingen en prijzen (122 DB-modules)
-- Registratie van gebruik/kosten en logging van requests
-- Optionele cloudsynchronisatie voor synchronisatie tussen meerdere apparaten en van status
-- IP-allowlist/blocklist voor API-toegangsbeheer
-- Beheer van denkbudgetten (passthrough/automatisch/aangepast/adaptief)
+- Lokale persistentie voor providers, sleutels, aliassen, combinaties, instellingen en prijzen (122 databasemodules)
+- Registratie van gebruik/kosten en aanvragen
+- Optionele cloudsynchronisatie voor synchronisatie van meerdere apparaten en statussen
+- IP-allowlist/blocklist voor toegangsbeheer van de API
+- Beheer van denkbudgetten (passthrough/auto/custom/adaptive)
 - Globale injectie van systeemprompts
-- Sessietracking en fingerprinting
-- Verbeterde snelheidsbeperking per account met providerspecifieke profielen
-- Circuit-breakerpatroon voor robuustheid van providers
-- Bescherming tegen thundering herd met mutexvergrendeling
-- Deduplicatiecache voor requests op basis van handtekeningen
-- Domeinlaag: kostenregels, fallbackbeleid, uitsluitingsbeleid
+- Sessieregistratie en fingerprinting
+- Verbeterde snelheidsbeperking per account met provider-specifieke profielen
+- Circuit-breakerpatroon voor providerweerbaarheid
+- Bescherming tegen de thundering herd met mutexvergrendeling
+- Cache voor deduplicatie van aanvragen op basis van handtekeningen
+- Domeinlaag: kostenregels, fallbackbeleid en uitsluitingsbeleid
 - Context Relay: samenvattingen voor sessieoverdracht ten behoeve van continuïteit bij accountrotatie
-- Persistentie van domeinstatus (SQLite-write-throughcache voor fallbacks, budgetten, uitsluitingen en circuit breakers)
-- Beleidsengine voor gecentraliseerde evaluatie van requests (uitsluiting → budget → fallback)
-- Requesttelemetrie met aggregatie van p50/p95/p99-latentie
-- Telemetrie voor combodoelen en historische status van combodoelen via `combo_execution_key` / `combo_step_id`
-- Correlatie-ID (X-Request-Id) voor end-to-endtracering
-- Logging voor compliance-audits met opt-out per API-sleutel
-- Evaluatieframework voor kwaliteitsborging van LLM's
-- Statusdashboard met realtime circuit-breakerstatus van providers
-- MCP-server (110 tools) met 3 transporten (stdio/SSE/Streamable HTTP)
-- A2A-server (JSON-RPC 2.0 + SSE) met vaardigheden en taaklevenscyclus
-- Geheugensysteem (extractie, injectie, ophalen, samenvatten)
-- Vaardighedensysteem (register, executor, sandbox, ingebouwde vaardigheden)
+- Persistentie van domeinstatus (SQLite write-through-cache voor fallbacks, budgetten, uitsluitingen en circuit breakers)
+- Beleidsengine voor gecentraliseerde evaluatie van aanvragen (uitsluiting → budget → fallback)
+- Telemetrie van aanvragen met aggregatie van p50/p95/p99-latentie
+- Telemetrie van combinatiedoelen en historische gezondheid van combinatiedoelen via `combo_execution_key` / `combo_step_id`
+- Correlatie-ID (X-Request-Id) voor end-to-end-tracering
+- Compliance-auditlogging met opt-out per API-key
+- Eval-framework voor kwaliteitsborging van LLM's
+- Gezondheidsdashboard met realtime status van provider-circuit breakers
+- MCP-server (110 tools) met 3 transports (stdio/SSE/Streamable HTTP)
+- A2A-server (JSON-RPC 2.0 + SSE) met vaardigheden en levenscyclus van taken
+- Geheugensysteem (extractie, injectie, ophalen en samenvatten)
+- Vaardighedensysteem (register, executor, sandbox en ingebouwde vaardigheden)
 - MITM-proxy met certificaatbeheer en DNS-afhandeling
-- Middleware ter bescherming tegen promptinjectie
-- Pipeline voor promptcompressie met Caveman, RTK, gestapelde pipelines, compressiecombo's, taalpakketten en analyses
+- Middleware voor bescherming tegen promptinjectie
+- Promptcompressiepijplijn met Caveman, RTK, gestapelde pijplijnen, compressiecombinaties, taalpakketten en analyses
 - ACP-register (Agent Communication Protocol)
 - Modulaire OAuth-providers (22 afzonderlijke modules onder `src/lib/oauth/providers/`)
-- Scripts voor verwijderen/volledig verwijderen
-- Actie voor herstel van de OAuth-omgeving
+- Scripts voor verwijdering en volledige verwijdering
+- Actie voor reparatie van de OAuth-omgeving
 - WebSocket-bridge voor OpenAI-compatibele WS-clients (`/v1/ws`)
-- Beheer van synchronisatietokens (uitgeven/intrekken, downloaden van ETag-geversioneerde configuratiebundels)
-- GLM Thinking (`glmt`) als volwaardige providerpreset
-- Hybride tokentelling (`/messages/count_tokens` aan providerzijde met geschatte telling als fallback)
-- Automatisch vooraf vullen van modelaliassen (30+ normalisaties van dialecten tussen proxy's bij het opstarten)
-- Veilig uitgaand ophalen met SSRF-beveiliging, blokkering van privé-URL's en configureerbare nieuwe pogingen
-- Cooldownbewuste nieuwe chatpogingen met configureerbare `requestRetry` en `maxRetryIntervalSec`
+- Beheer van synchronisatietokens (uitgeven/intrekken, downloaden van een ETag-versioneerde configuratiebundel)
+- GLM Thinking (`glmt`) als eersteklas providerpreset
+- Hybride tokentelling (provider-side `/messages/count_tokens` met fallback naar schatting)
+- Automatisch seeden van modelaliassen (30+ normalisaties van dialecten tussen proxy's bij het opstarten)
+- Veilige uitgaande fetch met SSRF-beveiliging, blokkering van privé-URL's en configureerbare retry
+- Chatretries die rekening houden met cooldowns, met configureerbare `requestRetry` en `maxRetryIntervalSec`
 - Validatie van de runtimeomgeving met Zod bij het opstarten
-- Compliance-audit v2 met paginering, CRUD-events voor providers en validatielogging voor door SSRF geblokkeerde requests
+- Compliance-audit v2 met paginering, CRUD-gebeurtenissen voor providers en logging van SSRF-geblokkeerde validatie
 
-Primair runtimemodel:
+Primair runtime-model:
 
 - Next.js-app-routes onder `src/app/api/*` implementeren zowel dashboard-API's als compatibiliteits-API's
-- Een gedeelde SSE-/routeringskern in `src/sse/*` + `open-sse/*` verwerkt provideruitvoering, vertaling, streaming, fallback en gebruik
+- Een gedeelde SSE-/routeringskern in `src/sse/*` + `open-sse/*` verzorgt provideruitvoering, vertaling, streaming, fallback en gebruiksregistratie
 
 ## Referentiediagrammen
 
@@ -114,43 +112,51 @@ de overige zijn gekoppeld vanuit hun domeinspecifieke handleidingen.
 - SLA/control plane van de provider buiten het lokale proces
 - De externe CLI-binaire bestanden zelf (Claude CLI, Codex CLI, enz.)
 
-## Dashboardonderdelen (huidig)
+## Dashboardoppervlak (huidig)
 
 Hoofdpagina's onder `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — snelstart + provideroverzicht
-- `/dashboard/endpoint` — endpointproxy + MCP + A2A + API-endpointtabbladen
-- `/dashboard/providers` — providerverbindingen en referenties
-- `/dashboard/combos` — combostrategieën, sjablonen, stapsgewijze builder, modelrouteringsregels, handmatig opgeslagen volgorde
-- `/dashboard/auto-combo` — Auto Combo Engine: scoringsgewichten, moduspakketten, voorinstellingen voor virtuele fabrieken, telemetrie
+- `/dashboard` — snel aan de slag + overzicht van providers
+- `/dashboard/endpoint` — endpointproxy + tabbladen voor MCP-, A2A- en API-endpoints
+- `/dashboard/providers` — providerverbindingen en aanmeldgegevens
+- `/dashboard/combos` — combinatiestrategieën, sjablonen, stapsgewijze builder, modelrouteringsregels, handmatig opgeslagen volgorde
+- `/dashboard/auto-combo` — Auto Combo Engine: scoringsgewichten, moduspakketten, virtuele fabrieksvoorinstellingen, telemetrie
 - `/dashboard/costs` — kostenaggregatie en inzicht in prijzen
-- `/dashboard/analytics` — gebruiksanalyses, evaluaties, status van combodoelen
-- `/dashboard/limits` — quota- en frequentiebeheer
+- `/dashboard/analytics` — gebruiksanalyses, evaluaties, status van combinatiedoelen
+- `/dashboard/limits` — quota- en snelheidslimieten
 - `/dashboard/cli-tools` — CLI-onboarding, runtimedetectie, configuratiegeneratie
 - `/dashboard/agents` — gedetecteerde ACP-agents + registratie van aangepaste agents
-- `/dashboard/cloud-agents` — in de cloud gehoste agenttaken (Codex Cloud, Devin, Jules) en taaklevenscyclus
-- `/dashboard/skills` — A2A-vaardighedenregister, uitvoering in sandbox, ingebouwde vaardighedencatalogus
-- `/dashboard/memory` — inspectie en ophalen van persistent gespreksgeheugen
-- `/dashboard/webhooks` — uitgaande webhookabonnementen, rotatie van geheimen, statistieken voor nieuwe pogingen
+- `/dashboard/cloud-agents` — taken voor in de cloud gehoste agents (Codex Cloud, Devin, Jules) en taaklevenscyclus
+- `/dashboard/skills` — A2A-skillregister, uitvoering in sandbox, ingebouwde skillcatalogus
+- `/dashboard/memory` — inspectie en opvraging van persistent gespreksgeheugen
+- `/dashboard/webhooks` — uitgaande webhookabonnementen, rotatie van geheimen, statistieken over nieuwe pogingen
 - `/dashboard/batch` — indienen van batchtaken en voortgang
-- `/dashboard/cache` — statistieken voor read-through- en redeneercache, beheer voor verwijdering
-- `/dashboard/playground` — interactieve chatomgeving voor elke geconfigureerde combo of elk geconfigureerd model
-- `/dashboard/changelog` — changelogviewer in de app (geeft `CHANGELOG.md` weer)
+- `/dashboard/cache` — statistieken voor read-through- en redeneercaches, beheer voor het verwijderen van cache-items
+- `/dashboard/playground` — interactieve chatomgeving voor elke geconfigureerde combinatie of elk model
+- `/dashboard/changelog` — changelogviewer in de app (rendert `CHANGELOG.md`)
 - `/dashboard/system` — runtimediagnostiek, versie-informatie, interface voor omgevingsvalidatie
-- `/dashboard/onboarding` — wizard voor de eerste configuratie van nieuwe installaties
-- `/dashboard/media` — experimenteeromgeving voor afbeeldingen, video en muziek
-- `/dashboard/search-tools` — testen van zoekproviders en zoekgeschiedenis
-- `/dashboard/health` — uptime, circuitbreakers, frequentielimieten, sessies met quotabewaking
+- `/dashboard/onboarding` — installatiewizard voor nieuwe installaties bij de eerste uitvoering
+- `/dashboard/media` — playground voor afbeeldingen, video en muziek
+- `/dashboard/search-tools` — testen van zoekproviders en geschiedenis
+- `/dashboard/health` — uptime, circuitbreakers, snelheidslimieten, sessies met quotabewaking
 - `/dashboard/logs` — aanvraag-, proxy-, audit- en consolelogboeken
-- `/dashboard/settings` — tabbladen voor systeeminstellingen (algemeen, routering, standaardwaarden voor combo's, enz.)
+- `/dashboard/settings` — tabbladen met systeeminstellingen (algemeen, routering, standaardwaarden voor combinaties, enz.)
 - `/dashboard/context/caveman` — Caveman-compressieregels, taalpakketten, voorbeeldweergave en uitvoermodus
-- `/dashboard/context/rtk` — RTK-filters voor opdrachtuitvoer, voorbeeldweergave en instellingen voor runtimeveiligheid
-- `/dashboard/context/combos` — benoemde compressiepijplijnen die aan routeringscombo's zijn toegewezen
+- `/dashboard/context/rtk` — RTK-filters voor opdrachtuitvoer, voorbeeldweergave en runtimeveiligheidsinstellingen
+- `/dashboard/context/combos` — benoemde compressiepijplijnen die aan routeringscombinaties zijn toegewezen
 - `/dashboard/translator` — inspectie van de vertaler en voorbeeldweergave van conversie van aanvraagindelingen
-- `/dashboard/audit` — browser voor compliance-auditlogboeken met paginering en gestructureerde metadata
+- `/dashboard/audit` — browser voor nalevingsauditlogboeken met paginering en gestructureerde metagegevens
 - `/dashboard/usage` — gebruiksbrowser per aanvraag, gekoppeld aan `usage_history`
-- `/dashboard/compression` — compressieanalyses, statistieken en pijplijntoewijzing
+- `/dashboard/compression` — compressieanalyses, statistieken en toewijzing van pijplijnen
 - `/dashboard/api-manager` — levenscyclus van API-sleutels en modelmachtigingen
+
+UI-laag: elke pagina wordt binnen één shell gerenderd — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
+van de kit en `Sidebar.tsx` en `Header.tsx` van OmniRoute). Pagina's importeren hun
+bouwstenen uit `@/shared/components` (adapters voor de meegeleverde Keak CI UI Kit in
+`packages/ui-kit`) of uit subpaden van kitcomponenten (`@omniroute/ui-kit/table`, `…/page-header`), en
+pictogrammen via `<Icon>` (`ICON_MAP` → Lucide). Het thema (standaard `system`, licht/donker) en de tokens zijn
+afkomstig uit de kit via de bridge in `src/app/globals.css`. Details: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Systeemcontext op hoog niveau
 
@@ -258,72 +264,72 @@ Beheerdomeinen:
 - Configuratiebundel: `src/app/api/sync/bundle` (GET, met ETag geversioneerde momentopname van instellingen/providers/combinaties/sleutels)
 - WebSocket: `src/app/api/v1/ws/route.ts` — Upgrade-handler voor OpenAI-compatibele WS-clients
 
-## 2) SSE + vertaalkern
+## 2) SSE + Vertaalkern
 
 Hoofdstroommodules:
 
-- Ingang: `src/sse/handlers/chat.ts`
+- Invoer: `src/sse/handlers/chat.ts`
 - Kernorkestratie: `open-sse/handlers/chatCore.ts`
-- Uitvoeringsadapters voor providers: `open-sse/executors/*`
-- Formaatdetectie/providerconfiguratie: `open-sse/services/provider.ts`
-- Modelparsering/-resolutie: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Logica voor accountfallback: `open-sse/services/accountFallback.ts`
+- Uitvoeringsadapters van provider: `open-sse/executors/*`
+- Formaat detection/provider -configuratie: `open-sse/services/provider.ts`
+- Model parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Terugvallogica voor accounts: `open-sse/services/accountFallback.ts`
 - Vertaalregister: `open-sse/translator/index.ts`
-- Streamtransformaties: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Extractie/normalisatie van gebruiksgegevens: `open-sse/utils/usageTracking.ts`
-- Parser voor denktags: `open-sse/utils/thinkTagParser.ts`
-- Handler voor embeddings: `open-sse/handlers/embeddings.ts`
-- Providerregister voor embeddings: `open-sse/config/embeddingRegistry.ts`
+- Stroomtransformaties: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- Gebruik extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Denk aan tag-parser: `open-sse/utils/thinkTagParser.ts`
+- Inbeddingshandler: `open-sse/handlers/embeddings.ts`
+- Register van insluitende provider: `open-sse/config/embeddingRegistry.ts`
 - Handler voor het genereren van afbeeldingen: `open-sse/handlers/imageGeneration.ts`
-- Providerregister voor afbeeldingen: `open-sse/config/imageRegistry.ts`
-- Opschoning van responsen: `open-sse/handlers/responseSanitizer.ts`
+- Register van beeldaanbieder: `open-sse/config/imageRegistry.ts`
+- Reactie sanering: `open-sse/handlers/responseSanitizer.ts`
 - Rolnormalisatie: `open-sse/services/roleNormalizer.ts`
 
-Services (bedrijfslogica):
+Diensten (bedrijfslogica):
 
-- Accountselectie/-scoring: `open-sse/services/accountSelector.ts`
-- Beheer van de contextlevenscyclus: `open-sse/services/contextManager.ts`
-- Handhaving van IP-filters: `open-sse/services/ipFilter.ts`
-- Sessietracking: `open-sse/services/sessionManager.ts`
-- Ontdubbeling van aanvragen: `open-sse/services/signatureCache.ts`
-- Injectie van systeemprompts: `open-sse/services/systemPrompt.ts`
-- Beheer van denkbudgetten: `open-sse/services/thinkingBudget.ts`
-- Modelroutering met jokertekens: `open-sse/services/wildcardRouter.ts`
-- Beheer van snelheidslimieten: `open-sse/services/rateLimitManager.ts`
-- Circuitonderbreker: `src/shared/utils/circuitBreaker.ts`
-- Contextoverdracht: `open-sse/services/contextHandoff.ts` — genereren en injecteren van overdrachtssamenvattingen voor de contextdoorgiftestrategie
-- Compressie: `open-sse/services/compression/*` — proactieve compressie vóór vertaling door de provider;
-  omvat Caveman-regels, RTK-filters, gestapelde pijplijnen, compressiecombinaties, statistieken en validatie
-- Codex-quotumophaler: `open-sse/services/codexQuotaFetcher.ts` — haalt het Codex-quotum op voor beslissingen over contextdoorgifte
-- Afkoelingsbewuste nieuwe poging: `src/sse/services/cooldownAwareRetry.ts` — nieuwe pogingen per model na een afkoelingsperiode, met configureerbare `requestRetry` / `maxRetryIntervalSec`
-- Veilig uitgaand ophalen: `src/shared/network/safeOutboundFetch.ts` — beveiligde provider-/modelophaling met SSRF-beveiliging, blokkering van privé-URL's, nieuwe pogingen en time-out
-- Bewaking van uitgaande URL's: `src/shared/network/outboundUrlGuard.ts` — valideert provider-URL's aan de hand van privé-/localhost-CIDR-bereiken
-- Standaardwaarden voor provideraanvragen: `open-sse/services/providerRequestDefaults.ts` — standaardwaarden op providerniveau voor `maxTokens`, `temperature`, `thinkingBudgetTokens`
-- GLM-providerconstanten: `open-sse/config/glmProvider.ts` — gedeelde GLM-modellen, quotum-URL's en GLMT-time-out/-standaardwaarden
-- Antigravity-upstream: `open-sse/config/antigravityUpstream.ts` — constanten voor de basis-URL en het detectiepad
-- Codex-clientconstanten: `open-sse/config/codexClient.ts` — geversioneerde waarden voor user-agent en clientversie
-- Initiële modelaliassen: `src/lib/modelAliasSeed.ts` — initialiseert bij het opstarten meer dan 30 dialectaliassen voor verschillende proxy's
+- Rekening selection/scoring: `open-sse/services/accountSelector.ts`
+- Contextlevenscyclusbeheer: `open-sse/services/contextManager.ts`
+- IP -filterhandhaving: `open-sse/services/ipFilter.ts`
+- Sessie volgen: `open-sse/services/sessionManager.ts`
+- Ontdubbeling aanvragen: `open-sse/services/signatureCache.ts`
+- Systeemprompt injectie: `open-sse/services/systemPrompt.ts`
+- Denken aan budgetbeheer: `open-sse/services/thinkingBudget.ts`
+- Routering van wildcardmodellen: `open-sse/services/wildcardRouter.ts`
+- Beheer van tarieflimieten: `open-sse/services/rateLimitManager.ts`
+- Stroomonderbreker: `src/shared/utils/circuitBreaker.ts`
+- Contextoverdracht: het genereren en injecteren van `open-sse/services/contextHandoff.ts` — overdrachtssamenvattingen voor context-relay-strategie
+- Compressie: `open-sse/services/compression/*` — proactieve compressie vóór vertaling door de provider; omvat Caveman-regels, RTK filters, gestapelde pijplijnen, compressiecombo's, statistieken en validatie
+- Codex quota ophalen: `open-sse/services/codexQuotaFetcher.ts` — haalt Codex quota op voor context-relay overdrachtsbeslissingen
+- Cooldown-bewuste nieuwe poging: `src/sse/services/cooldownAwareRetry.ts` — cooldown-pogingen per model met configureerbare `requestRetry` / `maxRetryIntervalSec`
+- Veilig uitgaand ophalen: `src/shared/network/safeOutboundFetch.ts` — bewaakt provider/model ophalen met SSRF guard, privé-URL-blokkering, opnieuw proberen en time-out
+- Uitgaande URL bewaking: `src/shared/network/outboundUrlGuard.ts` — host controleert provider URLs; `src/shared/network/outboundUrlGuardPolicy.ts` kiest de modus uit `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` en hun dashboard schakelt (zie `docs/reference/ENVIRONMENT.md`)
+- Standaardwaarden voor providerverzoeken: `open-sse/services/providerRequestDefaults.ts` — standaardwaarden `maxTokens`, `temperature`, `thinkingBudgetTokens` op providerniveau
+- GLM provider constanten: `open-sse/config/glmProvider.ts` — gedeelde GLM modellen, quota URLs, GLMT timeout/defaults
+- Antigravity stroomopwaarts: `open-sse/config/antigravityUpstream.ts` — basis URL en ontdekkingspadconstanten
+- Codex clientconstanten: `open-sse/config/codexClient.ts` — versie-gebruikersagent- en clientversiewaarden
+- Modelalias Seed: `src/lib/modelAliasSeed.ts` — seeds 30 + cross-proxy dialectaliassen bij opstarten
 
 Domeinlaagmodules:
 
-- Kostenregels/-budgetten: `src/domain/costRules.ts`
-- Fallbackbeleid: `src/domain/fallbackPolicy.ts`
-- Combinatieresolver: `src/domain/comboResolver.ts`
+- Kosten rules/budgets: `src/domain/costRules.ts`
+- Terugvalbeleid: `src/domain/fallbackPolicy.ts`
+- Gereserveerd combo-resolutiecontract: `src/domain/comboResolver.ts`; live routing maakt gebruik van `open-sse/services/combo.ts`
 - Uitsluitingsbeleid: `src/domain/lockoutPolicy.ts`
-- Beleidsengine: `src/domain/policyEngine.ts` — gecentraliseerde evaluatie van uitsluiting → budget → fallback
-- Catalogus met foutcodes: `src/shared/constants/errorCodes.ts`
-- Aanvraag-ID: `src/shared/utils/requestId.ts`
-- Ophaaltime-out: `src/shared/utils/fetchTimeout.ts`
-- Aanvraagtelemetrie: `src/shared/utils/requestTelemetry.ts`
+- Gereserveerd beleidsevaluatiecontract: `src/domain/policyEngine.ts`; het verzoekpad dwingt API-sleutelbeleid af via `src/shared/utils/apiKeyPolicy.ts` en autorisatie voor opgeloste doelen via `src/sse/handlers/chat/resolvedModelPolicy.ts`
+- Foutcodes catalogus: `src/shared/constants/errorCodes.ts`
+- Verzoek ID: `src/shared/utils/requestId.ts`
+- Time-out ophalen: `src/shared/utils/fetchTimeout.ts`
+- Telemetrie aanvragen: `src/shared/utils/requestTelemetry.ts`
 - Compliance/audit: `src/lib/compliance/index.ts`
-- Evaluatierunner: `src/lib/evals/evalRunner.ts`
-- Persistentie van domeinstatus: `src/lib/db/domainState.ts` — SQLite-CRUD voor fallbackketens, budgetten, kostengeschiedenis, uitsluitingsstatus en circuitonderbrekers
+- Evaluatie loper: `src/lib/evals/evalRunner.ts`
+- Persistentie van domeinstatus: `src/lib/db/domainState.ts` — SQLite CRUD voor fallback-ketens, budgetten, kostengeschiedenis, uitsluitingsstatus, stroomonderbrekers
 
-OAuth-providermodules (22 afzonderlijke bestanden onder `src/lib/oauth/providers/`):
+OAuth providermodules (27 individuele bestanden onder `src/lib/oauth/providers/`):
 
 - Registerindex: `src/lib/oauth/providers/index.ts`
-- Afzonderlijke providers: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Dunne wrapper: `src/lib/oauth/providers.ts` — exporteert opnieuw vanuit afzonderlijke modules
+- Individuele aanbieders: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
+- Gedeelde helpers: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl device flow), `museCodeDeviceResponse.ts`
+- Dunne verpakking: `src/lib/oauth/providers.ts` — exporteert opnieuw vanuit individuele modules
 
 ## 5) Ingebedde services (v3.8.4)
 
@@ -340,150 +346,126 @@ Verdieping: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 ## Belangrijke subsystemen (v3.8.0)
 
-### A. Auto Combo-engine
+### A. Automatische combomotor
 
-Auto Combo scoort en selecteert routeringsdoelen dynamisch op het moment van een verzoek, in plaats van op een statische combo-definitie te vertrouwen. Het vormt de basis voor de familie modelvoorvoegsels `auto/*`.
+Auto Combo scoort en kiest op verzoek dynamisch routeringsdoelen, in plaats van te vertrouwen op een statische combo-definitie. Het drijft de `auto/*` modelvoorvoegselfamilie aan.
 
-- Engine-ingang: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Resolver: `src/domain/comboResolver.ts` (automatische detectie van het voorvoegsel `auto/`)
+- Motorinvoer: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Live combo-invoer: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), aangeroepen door `src/sse/handlers/chat.ts`
 - Dashboard: `/dashboard/auto-combo`
-- Telemetrie: SQLite-tabel `auto_combo_decisions`
+- Telemetrie: `auto_combo_decisions` SQLite -tabel
 
 Belangrijkste mogelijkheden:
 
-- **19 routeringsstrategieën** (prioriteit, gewogen, eerst vullen, round-robin, P2C, willekeurig, minst gebruikt, kostengeoptimaliseerd, resetbewust, resetvenster, vrije capaciteit, strikt willekeurig, **auto**, lkgp, contextgeoptimaliseerd, contextdoorgifte, **fusion**, plus een fallbackpad) — auto is de belangrijkste toevoeging in v3.8.0; `fusion` (uitwaaiering naar een panel + synthese door een beoordelaar, `open-sse/services/fusion.ts`) is nieuw in v3.8.36.
-- **Scoring op basis van 16 factoren**: quotum, status, omgekeerde kosten, omgekeerde latentie, taakgeschiktheid en nog tien andere. De canonieke tabel met factoren en hun standaardgewichten staat in [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — deze hier herhalen zou een tweede plek creëren waar de informatie verouderd kan raken.
-- **Virtuele factory** materialiseert tijdelijke combo's wanneer er geen overeenkomende benoemde combo bestaat, waarbij kandidaten uit gezonde, actieve providerverbindingen worden gehaald.
-- **Auto-voorvoegsels**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — elk ondersteund door een afgestemd gewichtsprofiel.
-- **6 moduspakketten**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` en `chaos-mode` — vooraf ingestelde gewichtsconfiguraties die vanuit het dashboard kunnen worden aangeroepen. (Niet te verwarren met de bovenstaande `auto/*`-voorvoegsels, die varianten tijdens de verwerking van verzoeken zijn.)
+- **22 routeringsstrategieën** (prioriteit, gewogen, eerst vullen, round-robin, P2C, willekeurig, minst gebruikt, kostengeoptimaliseerd, bewust van reset, venster opnieuw instellen, eerst vervaldatum, vrije ruimte, quotumgewogen, strikt willekeurig,** auto** , lkgp, context-geoptimaliseerd, cache-geoptimaliseerd, context-relay,** fusie** , pipeline, jev) — auto is de belangrijkste toevoeging in v3.8.0; `fusion` (panel fan-out + rechter synthese, `open-sse/services/fusion.ts`) is nieuw in v3.8.36.
+- **Scoren met 16 factoren** : quota, gezondheid, inverse kosten, inverse latentie, taakgeschiktheid en nog tien meer. De canonieke tabel van factoren en hun standaardgewichten leeft in [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — Als u deze hier herhaalt, zou deze op de tweede plaats komen te staan.
+- **Virtuele fabriek** materialiseert kortstondige combo's wanneer er geen overeenkomende benoemde combo bestaat, waarbij kandidaten worden gezocht uit gezonde, actieve providerverbindingen.
+- **Automatische voorvoegsels** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — elk ondersteund door een afgestemd gewichtsprofiel.
+- **6 moduspakketten** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` en `chaos-mode` — vooraf ingestelde gewichtsconfiguraties opvraagbaar vanaf het dashboard. (Niet te verwarren met de `auto/*` voorvoegsels hierboven, dit zijn varianten op verzoektijd.)
 
-Zie voor alle algoritmische details (factorformules, afstemming van gewichten)
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+Zie [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) voor volledige algoritmische details (factorformules, gewichtsafstemming).
 
-### B. Cloud Agents
+### B. Cloudagenten
 
-Cloud Agents plaatst door derden gehoste codeagentplatforms (Codex Cloud, Devin, Jules) achter een uniforme, databasegestuurde taaklevenscyclus. Alle endpoints voor het aanmaken en inspecteren van taken vereisen beheerauthenticatie.
+Cloud Agents omhult door derden gehoste codeagentplatforms (Codex Cloud, Devin, Jules) achter een uniforme, door DB ondersteunde taaklevenscyclus. Voor alle creation/inspection eindpunten van taken is beheerverificatie vereist.
 
-- Moduledirectory: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, plus agentspecifieke subdirectory's onder `agents/`)
-- Agentspecifieke implementaties: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Openbare endpoints: `/api/v1/agents/tasks/*` (weergeven/aanmaken/ophalen/annuleren)
-- Beheerendpoints: `/api/cloud/*` (provisioning, status, batchverwerking)
+- Module root: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, plus submappen per agent onder `agents/`)
+- Implementaties per agent: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Openbare eindpunten: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Beheereindpunten: `/api/cloud/*` (provisioning, status, batch)
 - Dashboard: `/dashboard/cloud-agents`
-- Opslag: tabel `cloud_agent_tasks`
+- Opbergruimte: `cloud_agent_tasks` tafel
 
-Zie voor agentspecifieke provisioning en OAuth-details
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Zie [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) voor inrichting per agent en OAuth specificaties.
 
-### C. Guardrails
+### C. Vangrails
 
-De guardrails-module is een hot-reloadbare middlewarelaag die verzoeken en antwoorden inspecteert op persoonsgegevens, promptinjectie en onveilige visuele inhoud. Bij overtredingen wordt het verzoek onmiddellijk afgebroken met HTTP **503** plus een gestructureerde foutcode, zodat aanroepende systemen verderop in de keten het opnieuw kunnen proberen of een andere tak kunnen volgen.
+De Guardrails-module is een hot-reloadable middleware-laag die verzoeken en reacties op PII, snelle injectie en onveilige zichtinhoud inspecteert. Overtredingen veroorzaken kortsluiting in het verzoek met HTTP** 503** plus een gestructureerde foutcode, waardoor downstream-bellers het opnieuw kunnen proberen of kunnen vertakken.
 
-- Moduledirectory: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Hot reload: het register let op configuratiewijzigingen en bouwt de keten ter plaatse opnieuw op
-- Integratiepunten: ingang van de chathandler, handler voor afbeeldingsgeneratie, antwoordopschoning
-- HTTP-contract: overtredingen worden weergegeven als `503` met `error.code = "GUARDRAIL_VIOLATION"`
+- Modulewortel: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Heet herladen: het register let op configuratiewijzigingen en bouwt de keten opnieuw op
+- Aansluitpunten: invoer van chat-handler, handler voor het genereren van afbeeldingen, respons-sanitizer
+- HTTP contract: schendingen komen naar voren als `503` met `error.code = "GUARDRAIL_VIOLATION"`
 
-Zie voor het opstellen van regelsets en het afstemmen van drempelwaarden
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Zie [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) voor het schrijven van regelsets en het afstemmen van drempels.
 
 ### D. Domeinlaag
 
-De namespace `src/domain/` centraliseert beleidsbeslissingen, zodat routehandlers de logica voor blokkering/budget/fallback niet zelf hoeven samen te stellen.
+De `src/domain/` naamruimte bevat domeinservices en gereserveerde evaluatiecontracten. Het is niet één verplicht beleidsingangspunt voor elk verzoek.
 
-- Beleidsengine: `src/domain/policyEngine.ts` — één ingangspunt voor evaluatie vóór uitvoering (volgorde: blokkering → budget → fallback)
+Het livechatpad roept `enforceApiKeyPolicy()` aan vanuit `src/shared/utils/apiKeyPolicy.ts`; autorisatie van opgeloste modellen en combo-leden is geïmplementeerd in `src/sse/handlers/chat/resolvedModelPolicy.ts`. De zelf-gehoste vermelding in `src/app/api/v1/chat/completions/route.ts` dwingt ook het API-sleutelbeleid af vóór verzending. De comboresolutie loopt via `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` en `src/lib/container.ts` blijven geteste contracten, niet de bedrading van dat verzoekpad. De container registreert de beleidsengine, maar het geïnspecteerde productieaanvraagpad lost dit niet op. Het wijzigen van deze contracten alleen verandert niets aan het livechatbeleid of de combo-routing; het aansluiten of verwijderen ervan vergt een aparte ontwerpbeslissing.
+
+- Gereserveerde beleidsengine: `src/domain/policyEngine.ts` — lockout → budget → fallback evaluatie
 - Kostenregels: `src/domain/costRules.ts`
-- Fallbackbeleid: `src/domain/fallbackPolicy.ts`
-- Blokkeringsbeleid: `src/domain/lockoutPolicy.ts`
-- Taggebaseerde routering: `src/domain/tagRouter.ts`
-- Combo-resolver: `src/domain/comboResolver.ts` — zet combenamen, auto/\*-voorvoegsels en modeldoelen met jokertekens om in concrete uitvoeringsplannen
-- Koppeling van verbindings- en modelregels: `src/domain/connectionModelRules.ts`
+- Terugvalbeleid: `src/domain/fallbackPolicy.ts`
+- Uitsluitingsbeleid: `src/domain/lockoutPolicy.ts`
+- Op tags gebaseerde routering: `src/domain/tagRouter.ts`
+- Gereserveerde combo-resolver: `src/domain/comboResolver.ts` — standalone selectiecontract; live combo-routering is geïmplementeerd in `open-sse/services/combo.ts`
+- Connection/model regel-joiner: `src/domain/connectionModelRules.ts`
 - Momentopnamen van modelbeschikbaarheid: `src/domain/modelAvailability.ts`
-- Bijhouden van providerverloop: `src/domain/providerExpiration.ts`
-- Quotumcache: `src/domain/quotaCache.ts`
-- Degradatiestatus: `src/domain/degradation.ts`
+- Bijhouden van vervaldatum van provider: `src/domain/providerExpiration.ts`
+- Quotumcache: `src/domain/quotaCache.ts`. Providers voegen quotavensters toe en verwijderen deze (OpenAI heeft voor sommige abonnementen het Codex venster van 5 uur laten vallen), dus een gebruik dat de adapter van de provider als compleet leest (`quotasComplete`, zie `src/lib/usage/usageReading.ts`) is de volledige vensterset van het account: een eerder bekend maar afwezig venster is buiten gebruik gesteld, in de cache, in de `quota_snapshots` wordt een herstart gerehydrateerd (een bijgevoegd pensioenrecord), in de persistente Codex quotumstatus en in de verzadigingsbuckets van Claude. Gedeeltelijk bewijsmateriaal (antwoordkoppen, verouderde kopieën) werkt alleen de vensters bij die het bevat.
+- Afbraaktoestand: `src/domain/degradation.ts`
 - Configuratie-audit: `src/domain/configAudit.ts`
-- Builder voor OmniRoute-antwoordmetadata: `src/domain/omnirouteResponseMeta.ts`
-- Beoordelingssubsysteem: `src/domain/assessment/` — periodieke evaluatietaken
+- OmniRoute -antwoord-metadatabouwer: `src/domain/omnirouteResponseMeta.ts`
+- Beoordelingssubsysteem: `src/domain/assessment/` — periodieke evaluatiefuncties
 
-### E. Autorisatiepipeline
+### E. Autorisatiepijplijn
 
-De autorisatiepijplijn classificeert elk binnenkomend verzoek en past de
-juiste beleidsketen toe voordat het verzoek wordt doorgestuurd.
+De autorisatiepijplijn classificeert elk binnenkomend verzoek en past de juiste beleidsketen toe vóór verzending.
 
-- Beginpunt van de pijplijn: `src/server/authz/pipeline.ts`
-- Verzoekclassificatie: `src/server/authz/classify.ts` — onderscheidt openbare
-  compatibiliteitsroutes van beheerroutes
-- Inventaris van openbare routes: `src/shared/constants/publicApiRoutes.ts`
-- Beleidsregels: `src/server/authz/policies/` — combineerbare predicaten
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth`, enz.)
+- Pijpleidinginvoer: `src/server/authz/pipeline.ts`
+- Classificatie van aanvragen: `src/server/authz/classify.ts` — maakt onderscheid tussen openbare compatibiliteitsroutes en beheerroutes
+- Inventarisatie openbare routes: `src/shared/constants/publicApiRoutes.ts`
+- Beleid: `src/server/authz/policies/` — samenstelbare predikaten (`requireApiKey`, `requireManagement`, `requireFreshAuth`, etc.)
 - Hulpprogramma's voor headers: `src/server/authz/headers.ts`
-- Hulpfunctie voor assertions: `src/server/authz/assertAuth.ts`
+- Assertiehulp: `src/server/authz/assertAuth.ts`
 - Verzoekcontext: `src/server/authz/context.ts`
 
-Openbare routes en beheerroutes worden strikt van elkaar gescheiden: API's voor
-agents/cooldowns en providerwijzigingen vereisen beheerauthenticatie (HTTP 401
-indien deze ontbreekt).
+Publieke versus beheerroutes vormen een harde grens: agent/cooldown APIs en providermutaties vereisen beheerauthenticatie (HTTP 401 indien ontbreekt).
 
-Zie voor de volledige regels voor routeclassificatie
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+Voor de volledige routeclassificatieregels, zie [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. Workflow-FSM en taakbewuste router
+### F. Workflow FSM en taakbewuste router
 
-Een door een eindigetoestandsmachine aangestuurde router die boven op de
-comboselectie is opgebouwd om verkeer te routeren op basis van de gedetecteerde
-workflowfase (planning, uitvoering, beoordeling) en affiniteit met achtergrondtaken.
+Een door een eindige machine aangedreven router, gelaagd boven comboselectie, om verkeer te leiden op basis van de gedetecteerde workflowfase (planning, uitvoering, beoordeling) en achtergrondtaakaffiniteit.
 
-- Workflow-FSM: `open-sse/services/workflowFSM.ts`
+- Werkstroom FSM: `open-sse/services/workflowFSM.ts`
 - Taakbewuste router: `open-sse/services/taskAwareRouter.ts`
-- Detector voor achtergrondtaken: `open-sse/services/backgroundTaskDetector.ts`
-- Intentieclassificatie: `open-sse/services/intentClassifier.ts`
+- Achtergrondtaakdetector: `open-sse/services/backgroundTaskDetector.ts`
+- Intentieclassificator: `open-sse/services/intentClassifier.ts`
 
-De FSM-overgangen worden meegenomen in de scoreberekening van Auto Combo,
-waarbij goedkopere modellen de voorkeur krijgen voor achtergrond- en
-automatiseringstaken en krachtigere modellen voor interactieve plannings- en
-beoordelingsbeurten.
+De FSM overgangen worden meegenomen in de score van Auto Combo, waarbij de nadruk ligt op goedkopere modellen voor background/automation taken en op sterkere modellen voor interactieve planning/review beurten.
 
 ### G. Providerspecifieke veerkracht
 
-Verschillende providers leveren speciale modules voor veerkracht en verhulling
-die voortbouwen op de globale lagen voor circuitonderbreking, verbindingscooldown
-en modelvergrendeling:
+Verschillende providers leveren speciale veerkracht- en stealth-modules die meeliften op de wereldwijde stroomonderbreker-/verbindingsafkoel-/modelvergrendelingslagen:
 
-- Antigravity 429-engine: `open-sse/services/antigravity429Engine.ts` (roteert
-  de identiteit, schoont responsheaders op en beheert het bijhouden van credits en
-  versies via `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- ModelScope-quotabeleid: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (compatibiliteitskanaal-handshake): `open-sse/services/claudeCodeCCH.ts`,
-  plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Vormgeving van Claude Code-vingerafdrukken: `open-sse/services/claudeCodeFingerprint.ts`
-- Verhulling van Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- Antigravity 429-engine: `open-sse/services/antigravity429Engine.ts` (roteert identiteit, scrubt responsheaders, stuurt credits/version -tracking aan via `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (budget per verzoek van upstream 429s voor alle hosts, `ANTIGRAVITY_MAX_429_ATTEMPTS`; een identieke herverzending van een geweigerde instantie wordt lokaal beantwoord; `src/sse/handlers/chat.ts` start een dergelijk verzoek niet opnieuw via de cooldown-bewuste nieuwe poging)
+- ModelScope quotabeleid: `open-sse/services/modelscopePolicy.ts`
+- Claude -code CCH (compatibiliteitskanaalhandshake): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Codering van vingerafdrukken: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Codeverduistering: `open-sse/services/claudeCodeObfuscation.ts`
 
-Zie voor het volledige draaiboek voor verhulling en de operationele richtlijnen
-`docs/security/STEALTH_GUIDE.md` (git; niet gecompileerd in `/docs`).
+Voor het volledige stealth-playbook en operationele richtlijnen, zie `docs/security/STEALTH_GUIDE.md` (git; niet gecompileerd in `/docs`).
 
-### H. Webhooks, redeneercache, leescache
+### H. Webhooks, Redeneren Cache, Leescache
 
-- **Webhooks** — uitgaande verzending voor provider-, account- en taakgebeurtenissen.
-  - Dispatcher: `src/lib/webhookDispatcher.ts`
-  - Opslag: SQLite-tabel `webhooks` (via `src/lib/db/webhooks.ts`)
-  - Dashboard: `/dashboard/webhooks` (abonnementen, geheimen, geschiedenis van nieuwe pogingen)
-  - Zie voor de gebeurtenistaxonomie en semantiek van nieuwe pogingen [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Redeneercache** — opnieuw afspeelbare redeneerblokken voor providers die
-  denktokens genereren (Claude, GLMT, enz.), zodat opeenvolgende beurten het opnieuw redeneren kunnen overslaan.
-  - Databaselaag: `src/lib/db/reasoningCache.ts`
+- **Webhaken** — uitgaande verzending voor provider/account/task -evenementen.
+  - Verzender: `src/lib/webhookDispatcher.ts`
+  - Opslag: `webhooks` SQLite tabel (via `src/lib/db/webhooks.ts`)
+  - Dashboard: `/dashboard/webhooks` (abonnementen, geheimen, geschiedenis van opnieuw proberen)
+  - Zie [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) voor gebeurtenistaxonomie en semantiek voor nieuwe pogingen.
+- **Redeneringscache** — herspeelbare redeneerblokken voor aanbieders die denktokens uitzenden (Claude, GLMT, etc.) zodat opeenvolgende beurten heroverwegen kunnen overslaan.
+  - DB -laag: `src/lib/db/reasoningCache.ts`
   - Servicelaag: `open-sse/services/reasoningCache.ts`
-  - Zie voor de semantiek van opnieuw afspelen [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Leescache** — kortstondige responscache die op handtekening is gebaseerd en
-  wordt gebruikt om identieke nieuwe pogingen van defecte upstream-SDK's samen te voegen.
-  - Databaselaag: `src/lib/db/readCache.ts`
-  - Statistiekenendpoint: `GET /api/cache/stats`, dashboard op `/dashboard/cache`
+  - Zie [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) voor de semantiek van opnieuw afspelen.
+- **Lees cache** — kortstondige responscache, gecodeerd door handtekening en gebruikt om identieke nieuwe pogingen van kapotte upstream SDKs samen te vouwen.
+  - DB -laag: `src/lib/db/readCache.ts`
+  - Statistiekeindpunt: `GET /api/cache/stats`, dashboard op `/dashboard/cache`
 
 ## 3) Persistentielaag
 
@@ -507,23 +489,25 @@ Domeinstatusdatabase (SQLite):
 - Tabellen (aangemaakt in `src/lib/db/core.ts`): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - Write-through-cachepatroon: Maps in het geheugen zijn tijdens runtime leidend; wijzigingen worden synchroon naar SQLite geschreven; de status wordt bij een koude start vanuit de database hersteld
 
-## 4) Authenticatie- en beveiligingsoppervlakken
+## 4) Auth + beveiligingsoppervlakken
 
 - Dashboardauthenticatie via cookies: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Generatie/verificatie van API-sleutels: `src/shared/utils/apiKey.ts`
 - Providergeheimen worden opgeslagen in `providerConnections`-vermeldingen
 - Ondersteuning voor uitgaande proxy's via `open-sse/utils/proxyFetch.ts` (omgevingsvariabelen) en `open-sse/utils/networkProxy.ts` (configureerbaar per provider of globaal)
-- SSRF-/uitgaande-URL-beveiliging: `src/shared/network/outboundUrlGuard.ts` — blokkeert privé-, loopback- en link-local-bereiken voor alle provideraanroepen
-- Validatie van de runtime-omgeving: `src/lib/env/runtimeEnv.ts` — Zod-schema voor alle omgevingsvariabelen, weergegeven als opstartfouten/-waarschuwingen
+- SSRF-/uitgaande-URL-beveiliging: `src/shared/network/outboundUrlGuard.ts` — hostcontroles voor provideraanroepen en webhookdoelen; de modus is afkomstig uit `src/shared/network/outboundUrlGuardPolicy.ts` (vlaggen in `docs/reference/ENVIRONMENT.md`)
+- Validatie van de runtimeomgeving: `src/lib/env/runtimeEnv.ts` — Zod-schema voor alle omgevingsvariabelen, weergegeven als opstartfouten/-waarschuwingen
 - Synchronisatietokens: `src/lib/db/syncTokens.ts` — tokens met een beperkt bereik voor eindpunten voor het downloaden van configuratiebundels; ondersteund door de SQLite-tabel `sync_tokens` (migratie `024_create_sync_tokens.sql`)
-- Authenticatie bij de WebSocket-handshake: `src/lib/ws/handshake.ts` — valideert WS-upgradeverzoeken via een API-sleutel of sessiecookie
+- Authenticatie tijdens de WebSocket-handshake: `src/lib/ws/handshake.ts` — valideert WS-upgradeverzoeken via een API-sleutel of sessiecookie
+- WebSocket-authenticatie voor het live dashboard: `src/server/ws/liveServer.ts` — de sidecar (poort `LIVE_WS_PORT`) accepteert een dashboardsessiecookie of een Bearer API-sleutel met een beheerbereik (`manage`/`admin`); sleutels die uitsluitend voor inferentie zijn bedoeld, worden geweigerd. Het interne publisher-eindpunt `POST /__omniroute_event` accepteert alleen loopback-peers wanneer er geen proxy-hop-header (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) aanwezig is
 
 ## 5) Cloudsynchronisatie
 
 - Initialisatie van de scheduler: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Periodieke taak: `src/shared/services/cloudSyncScheduler.ts`
 - Periodieke taak: `src/shared/services/modelSyncScheduler.ts`
-- Beheerroute: `src/app/api/sync/cloud/route.ts`
+- Periodieke taak (optioneel per verbinding): `src/shared/services/modelHealthCheckScheduler.ts` — test de modellen van een verbinding, verbergt fouten automatisch en herstelt alleen wat de taak zelf heeft verborgen (`src/lib/db/modelHealthAutoHidden.ts`)
+- Controleroute: `src/app/api/sync/cloud/route.ts`
 
 ## Levenscyclus van een verzoek (`/v1/chat/completions`)
 
@@ -782,21 +766,21 @@ Fysieke opslagbestanden:
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[Host van ontwikkelaar]
+        CLI[CLI-tools]
+        Browser[Dashboardbrowser]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[OmniRoute-runtime]
+        Next[Next.js-server\nPORT=20128]
+        Core[SSE-kern + uitvoerders]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(gebruikstabellen + logboekartefacten)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[Externe services]
+        Providers[AI-providers]
+        SyncCloud[Cloudsynchronisatieservice]
     end
 
     CLI --> Next
@@ -867,41 +851,47 @@ flowchart LR
 - `src/lib/db/*`: importeer specifieke modules rechtstreeks — geen barrel (de oude herexportlaag `localDb.ts` is verwijderd)
 - `src/lib/usageDb.ts`: façade voor gebruiksgeschiedenis en aanroeplogboeken boven op SQLite-tabellen
 
-## Dekking van provider-executors (Strategy-patroon)
+## Dekking van de uitvoerder van de aanbieder (strategiepatroon)
 
-Elke provider heeft een gespecialiseerde executor die `BaseExecutor` uitbreidt (in `open-sse/executors/base.ts`), die URL-opbouw, headerconstructie, nieuwe pogingen met exponentiële back-off, hooks voor het vernieuwen van referenties en de orchestratiemethode `execute()` biedt.
+Elke provider heeft een gespecialiseerde uitvoerder die `BaseExecutor` uitbreidt (in `open-sse/executors/base.ts`), die zorgt voor het bouwen URL, headerconstructie, opnieuw proberen met exponentiële backoff, hooks voor het vernieuwen van referenties en de `execute()` -orkestratiemethode.
 
-| Executor                  | Provider(s)                                                                                                                                                 | Speciale afhandeling                                                                   |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, enz. | Dynamische URL-/headerconfiguratie per provider                                        |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | Aangepaste project-/sessie-ID's, verwerking van Retry-After, verhulling van 429-fouten |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | Routering op basis van implementaties, afdwingen van api-version-queryparameter        |
-| `BlackboxWebExecutor`     | Blackbox AI (webmodus)                                                                                                                                      | Reverse-engineering van websessies met emulatie van TLS-vingerafdrukken                |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH-pad)                                                                                                                                         | Pijplijnen voor beperkingen en hertoewijzing van tools, vormgeving van vingerafdrukken |
-| `CliProxyApiExecutor`     | CLIProxyAPI-compatibele providers                                                                                                                           | Aangepaste authenticatie en protocolafhandeling                                        |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                       | Injectie van account-ID, op Neurons gebaseerde gebruiksregistratie                     |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | Injecteert systeeminstructies, dwingt redeneerinspanning af                            |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                         | Responses API-brug voor browsersessies met vastzetten van thread/beurt                 |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                | OAuth + headerrotatie per sessie                                                       |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | ConnectRPC-protocol, Protobuf-codering, ondertekening van verzoeken via checksum       |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | Koppeling van de levenscyclus van Devin-taken via een cloudagentmodule                 |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Vernieuwing van Copilot-token, headers die VSCode nabootsen                            |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | GitLab OAuth + projectgebonden routering                                               |
-| `GlmExecutor`             | Z.AI GLM (incl. `glmt`-preset)                                                                                                                              | Houdt rekening met denkbudget, constanten voor GLMT-preset                             |
-| `GrokWebExecutor`         | xAI Grok-web                                                                                                                                                | Reverse-engineering van websessies, modusselectie (denken/standaard)                   |
-| `KieExecutor`             | KIE                                                                                                                                                         | Aangepaste tokenuitgifte met roterende sessieankers                                    |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | Binair AWS EventStream-formaat → SSE-conversie                                         |
-| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                            | Reverse-engineering van websessies met koppeling voor afbeeldingsberichten             |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                   | Providerspecifieke structuur van verzoekbody                                           |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | AI SDK-compatibele providerconfiguratie                                                |
-| `PerplexityWebExecutor`   | Perplexity-web                                                                                                                                              | Reverse-engineering van websessies voor het voortzetten van chats                      |
-| `PetalsExecutor`          | Gedistribueerde inferentie van Petals                                                                                                                       | Gedecentraliseerde zwermroutering                                                      |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                             | Geen API-sleutel vereist, verzoeken met snelheidsbeperking                             |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                    | Ondersteuning voor PAT en OAuth, gratis niveau met meerdere modellen                   |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                            | Authenticatie met serviceaccount, regiogebonden eindpunten                             |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                               | Geïmporteerde API-sleutel + chatstreaming via Connect-protobuf                         |
+| Uitvoerder                | Aanbieder(s)                                                                                                                                                   | Speciale behandeling                                                                            |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Verbijstering, Together, Fireworks, Cerebras, Cohere, NVIDIA, enz. | Dynamische URL/header -configuratie per provider                                                |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                             | Aangepaste project/session IDs, opnieuw proberen na parseren, 429 verduistering                 |
+| `AzureOpenAIExecutor`     | Azuur OpenAI                                                                                                                                                   | Op implementatie gebaseerde routering, afdwinging van query's op API-versie                     |
+| `BlackboxWebExecutor`     | Blackbox AI (webmodus)                                                                                                                                         | Websessie omkeren met TLS vingerafdrukemulatie                                                  |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH pad)                                                                                                                                            | Beperking + -tools voor het opnieuw toewijzen van pijpleidingen, vormgeving van vingerafdrukken |
+| `CliProxyApiExecutor`     | CLIProxyAPI-compatibele providers                                                                                                                              | Aangepaste authenticatie en protocolafhandeling                                                 |
+| `CloudflareAiExecutor`    | Cloudflare Werknemers AI                                                                                                                                       | Account ID injectie, op neuronen gebaseerd gebruik volgen                                       |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                   | Injecteert systeeminstructies, dwingt redeneerinspanning af                                     |
+| `ChatGptWebCodexExecutor` | ChatGPT web (Codex)                                                                                                                                            | Browsersessie Reacties API bridge met thread/turn pinning                                       |
+| `CommandCodeExecutor`     | Commandocode                                                                                                                                                   | OAuth + koprotatie per sessie                                                                   |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                     | ConnectRPC protocol, Protobuf-codering, ondertekening aanvragen via checksum                    |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                      | Devin taaklevenscyclusoverbrugging via cloudagentmodule                                         |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                                 | Copilot token vernieuwen, VSCode-nabootsende headers                                            |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                     | GitLab OAuth + projectgerichte routering                                                        |
+| `GlmExecutor`             | Z.AI GLM (incl. `glmt` voorinstelling)                                                                                                                         | Budgetbewust denkend, GLMT vooraf ingestelde constanten                                         |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                   | Websessie omkeren, modusselectie (think/standard)                                               |
+| `KieExecutor`             | KIE                                                                                                                                                            | Aangepaste tokenuitgifte met roterende sessie-ankers                                            |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                         | AWS EventStream binair formaat → SSE conversie                                                  |
+| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                               | Omgekeerde websessie met overbrugging van beeldberichten                                        |
+| `NlpCloudExecutor`        | NLP Wolk                                                                                                                                                       | Aanbiederspecifiek verzoek lichaamsvorm                                                         |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                       | AI SDK compatibele providerconfiguratie                                                         |
+| `PerplexityWebExecutor`   | Verbijstering web                                                                                                                                              | Websessie omkeren voor voortzetting van de chat                                                 |
+| `PetalsExecutor`          | Bloemblaadjes verdeelde gevolgtrekking                                                                                                                         | Gedecentraliseerde zwermroutering                                                               |
+| `PollinationsExecutor`    | Bestuivingen AI                                                                                                                                                | Geen API sleutel vereist, verzoeken met beperkte snelheid                                       |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                       | PAT en OAuth ondersteuning, gratis laag met meerdere modellen                                   |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                               | Verificatie van serviceaccounts, op regio gebaseerde eindpunten                                 |
+| `DevinDesktopExecutor`    | Devin -bureaublad                                                                                                                                              | Geïmporteerde API sleutel + Connect-protobuf chatstreaming                                      |
 
-Alle andere providers (inclusief aangepaste compatibele nodes) gebruiken de `DefaultExecutor`.
+Alle andere providers (inclusief op maat compatibele knooppunten) gebruiken de `DefaultExecutor`.
+
+### Geautomatiseerde onderzoeken en websessie-accounts
+
+Modeltesten, Alles testen, combotesten en assessments sturen echte chatverzoeken. Een websessieprovider fungeert als de ingelogde gebruiker, dus elk van deze verzoeken wordt opgeslagen als een gesprek op dat account; Bij geautomatiseerde onderzoeken die dergelijke gesprekken achterlieten, werd een account opgeschort (#14780). De chatpijplijn weigert daarom elk doel dat door een geautomatiseerde sonde wordt bereikt en waarvan de provider een inloggegevens voor een websessie gebruikt, zodra de provider van het doel is opgelost en voordat er een inloggegevens worden gekozen (`src/lib/providers/chatProbePolicy.ts`). De weigering is `422` met `error.code` `chat_probe_not_isolated`, en de probe-runners rapporteren dit als een overslaan en niet als een mislukking.
+
+Een uitvoerder die elke chat uitvoert in de eigen modus zonder geschiedenis van de provider, declareert deze met `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); Sondes naar die provider zijn dan toegestaan. ChatGPT Web declareert `temporary-chat`. Maak een declaratie vast aan het mechanisme met een test, zodat de claim de code die de claim waar maakt niet kan overleven.
 
 ## Compatibiliteitsmatrix voor providers
 
@@ -1064,11 +1054,11 @@ De oudere bestandsgebaseerde verzoeklogger (`open-sse/utils/requestLogger.ts`) w
 - SQLite-schemamigraties en hooks voor automatische upgrades bij het opstarten
 - compatibiliteitspad voor migratie van verouderde JSON → SQLite
 
-## 6) SSRF-/uitgaande-URL-beveiliging
+## 6) SSRF / uitgaande URL bewaking
 
-- `src/shared/network/outboundUrlGuard.ts` blokkeert alle privé-, loopback- en link-local-doel-URL's voordat ze providerexecutors bereiken
-- Routes voor detectie en validatie van providermodellen gebruiken `src/shared/network/safeOutboundFetch.ts`, dat de beveiliging vóór elk uitgaand verzoek toepast
-- Beveiligingsfouten worden weergegeven als `URL_GUARD_BLOCKED` met HTTP 422 en via `providerAudit.ts` vastgelegd in het compliance-auditspoor
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) past `src/shared/network/outboundUrlGuard.ts` toe op chatverzoeken die via `BaseExecutor.execute()` worden verzonden. In de alleen-openbare modus (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` met de privévlag uit) blokkeert het privé- en loopback-hosts en 169.254.0.0/16; in elke andere modus blokkeert het hosts met cloud-metadata. Het controleert de hostnaam of de letterlijke IP zoals geschreven, vóór elke DNS zoekopdracht. Ingebouwde lokale providers slaan dit over.
+- De routes voor het ontdekken en valideren van providermodellen maken gebruik van `src/shared/network/safeOutboundFetch.ts`, dat de beveiliging vóór elk uitgaand verzoek toepast
+- Bewakingsfouten komen naar voren als `URL_GUARD_BLOCKED` met HTTP 503 (`getSafeOutboundFetchErrorStatus`; de modelontdekkingsroute retourneert 400), en echte SSRF blokken worden tijdens validatie in het audittraject geregistreerd als `provider.validation.ssrf_blocked` -gebeurtenissen
 
 ## Observeerbaarheid en operationele signalen
 

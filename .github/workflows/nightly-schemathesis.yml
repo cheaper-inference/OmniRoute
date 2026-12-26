@@ -9,18 +9,20 @@ permissions:
 
 jobs:
   schemathesis:
-    if: ${{ github.event_name != 'schedule' || github.repository == 'diegosouzapw/OmniRoute' }}
+    if: ${{ github.event_name != 'schedule' || github.repository == 'cheaper-inference/OmniRoute' }}
     name: Schemathesis — OpenAPI contract fuzz (advisory)
     # #11965: this job runs a backend-only `next build`; the hosted 7 GB runner cannot build
     # release/v3.8.51 (VM shutdown ~7 min in), so it targets the box's light pool (`omni-light`:
     # two listeners, jobs ≤ ~6 GB). Falls back to hosted when USE_VPS_RUNNER is off.
     runs-on: ${{ (vars.USE_VPS_RUNNER == 'true' && fromJSON('["self-hosted","omni-light"]')) || 'ubuntu-latest' }}
-    timeout-minutes: 30
+    # 2026-10-17: the webpack backend-only build alone took >25 min on the busy .113 and the
+    # old 30-minute cap cancelled the job before the probes started (run 38982564979).
+    timeout-minutes: 120
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with: { node-version: "24", cache: npm }
       - name: Prepare isolated runtime state
         id: runtime
@@ -31,11 +33,14 @@ jobs:
             echo "DATA_DIR=$data_dir"
             echo "OMNIROUTE_PLUGINS_DIR=$data_dir/plugins"
           } >> "$GITHUB_ENV"
-      - run: npm ci
+      - uses: ./.github/actions/npm-ci-retry
+        with:
+          cache: "false"
       - name: Build CLI bundle
         env:
           JWT_SECRET: ci-build-secret-with-sufficient-length-for-validation
           OMNIROUTE_BUILD_BACKEND_ONLY: "1"
+          OMNIROUTE_USE_TURBOPACK: "0"
         run: npm run build:cli
       - name: Start OmniRoute (background)
         env:
@@ -64,10 +69,10 @@ jobs:
           done
           echo "::error::OmniRoute did not become healthy after 30 attempts; see server.log."
           exit 1
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with: { python-version: "3.12" }
       - name: Install schemathesis
-        run: pip install schemathesis
+        run: pip install --disable-pip-version-check schemathesis==4.34.0
       - name: Schemathesis contract fuzz (advisory)
         # Advisory gate: never fails the job. `continue-on-error` covers a crash of the
         # step itself; `|| true` covers schemathesis exiting non-zero when it finds spec
@@ -96,7 +101,7 @@ jobs:
           fi
       - name: Upload schemathesis report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: schemathesis-report
           path: |

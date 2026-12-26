@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐 **Γλώσσες:** 🇺🇸 [Αγγλικά](./ARCHITECTURE.md) | 🇪🇹 [Αμχαρικά](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Αραβικά](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Αζερικά](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Βουλγαρικά](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Μπενγκάλι](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Βοσνιακά](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Τσεχικά](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Δανικά](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Γερμανικά](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Ισπανικά](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Εσθονικά](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Περσικά](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Φινλανδικά](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Γαλλικά](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Ιρλανδικά](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Γκουτζαρατικά](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Χάουσα](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Εβραϊκά](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Χίντι](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Κροατικά](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Ουγγρικά](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Αρμενικά](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Ινδονησιακά](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Ίγκμπο](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Ιταλικά](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Ιαπωνικά](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Γεωργιανά](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Χμερ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Κανάντα](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Κορεατικά](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Λιθουανικά](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Λετονικά](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Μαλαγιαλαμικά](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Μαραθικά](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Μαλαισιανά](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Μαλτεζικά](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Βιρμανικά](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Νεπαλικά](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Ολλανδικά](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Νορβηγικά](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Οντίγια](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Παντζαμπικά](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Φιλιππινέζικα](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Πολωνικά](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Πορτογαλικά (Πορτογαλία)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Πορτογαλικά (Βραζιλία)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Ρουμανικά](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Ρωσικά](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Σινχαλεζικά](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Σλοβακικά](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Σλοβενικά](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Σερβικά](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Σουηδικά](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Σουαχίλι](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Ταμίλ](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Τελούγκου](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Ταϊλανδικά](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Τουρκικά](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Ουκρανικά](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Ουρντού](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Ουζμπεκικά](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Βιετναμικά](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Γιορούμπα](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Κινεζικά (Απλοποιημένα)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Κινεζικά (Παραδοσιακά)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-_Τελευταία ενημέρωση: 2026-06-28_
+## Εκτελεστική σύνοψη
 
-## Σύνοψη Εκτελεστικής Επισκόπησης
-
-Το OmniRoute είναι μια τοπική πύλη δρομολόγησης AI και ταμπλό ελέγχου βασισμένο στο Next.js.
-Παρέχει ένα ενιαίο τελικό σημείο συμβατό με OpenAI (`/v1/*`) και δρομολογεί κίνηση μεταξύ πολλαπλών upstream παρόχων με μετάφραση, εναλλακτική δρομολόγηση, ανανέωση token και παρακολούθηση χρήσης.
+Το OmniRoute είναι μια τοπική πύλη δρομολόγησης AI και ένας πίνακας ελέγχου, βασισμένα στο Next.js.
+Παρέχει ένα ενιαίο endpoint συμβατό με το OpenAI (`/v1/*`) και δρομολογεί την κίνηση μεταξύ πολλών upstream παρόχων, με μετάφραση, εφεδρική λειτουργία, ανανέωση token και παρακολούθηση χρήσης.
 
 Βασικές δυνατότητες:
 
-- Επιφάνεια API συμβατή με OpenAI για CLI/εργαλεία (355 πάροχοι, 108 εκτελεστές)
-- Μετάφραση αιτήματος/απόκρισης μεταξύ μορφών παρόχων
-- Εναλλακτική δρομολόγηση συνδυασμού μοντέλων (ακολουθία πολλαπλών μοντέλων)
-- Δομημένα βήματα συνδυασμού (`provider + model + connection`) με ταξινόμηση χρόνου εκτέλεσης βάσει `compositeTiers`
-- Εναλλακτική δρομολόγηση σε επίπεδο λογαριασμού (πολλαπλοί λογαριασμοί ανά πάροχο)
-- Προέλεγχος ορίου χρήσης και επιλογή λογαριασμού P2C με ενημερότητα ορίου στην κύρια διαδρομή συνομιλίας
-- Διαχείριση σύνδεσης παρόχων μέσω OAuth και κλειδιού API (22 μονάδες παρόχων OAuth)
-- Δημιουργία ενσωματώσεων μέσω `/v1/embeddings` (18 πάροχοι)
-- Δημιουργία εικόνων μέσω `/v1/images/generations` (10+ πάροχοι, 20+ μοντέλα)
-- Μεταγραφή ήχου μέσω `/v1/audio/transcriptions` (18 πάροχοι)
-- Μετατροπή κειμένου σε ομιλία μέσω `/v1/audio/speech` (24 ενσωματωμένοι πάροχοι)
-- Δημιουργία βίντεο μέσω `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Δημιουργία μουσικής μέσω `/v1/music/generations` (ComfyUI)
-- Αναζήτηση ιστού μέσω `/v1/search` (20 πάροχοι)
-- Εποπτεία περιεχομένου μέσω `/v1/moderations`
-- Επαναταξινόμηση μέσω `/v1/rerank`
+- Επιφάνεια API συμβατή με το OpenAI για CLI/εργαλεία (541 πάροχοι, 159 modules εκτέλεσης)
+- Μετάφραση αιτημάτων/απαντήσεων μεταξύ μορφών παρόχων
+- Εφεδρική λειτουργία συνδυασμού μοντέλων (ακολουθία πολλαπλών μοντέλων)
+- Δομημένα βήματα συνδυασμού (`provider + model + connection`) με δυναμική ταξινόμηση κατά τον χρόνο εκτέλεσης μέσω του `compositeTiers`
+- Εφεδρική λειτουργία σε επίπεδο λογαριασμού (πολλαπλοί λογαριασμοί ανά πάροχο)
+- Προέλεγχος quota και επιλογή λογαριασμού P2C με επίγνωση του quota στην κύρια διαδρομή συνομιλίας
+- Διαχείριση συνδέσεων παρόχων μέσω OAuth και API key (27 modules παρόχων OAuth)
+- Δημιουργία embeddings μέσω του `/v1/embeddings` (18 πάροχοι)
+- Δημιουργία εικόνων μέσω του `/v1/images/generations` (10+ πάροχοι, 20+ μοντέλα)
+- Μεταγραφή ήχου μέσω του `/v1/audio/transcriptions` (18 πάροχοι)
+- Μετατροπή κειμένου σε ομιλία μέσω του `/v1/audio/speech` (24 ενσωματωμένοι πάροχοι)
+- Δημιουργία βίντεο μέσω του `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Δημιουργία μουσικής μέσω του `/v1/music/generations` (ComfyUI)
+- Αναζήτηση στον ιστό μέσω του `/v1/search` (20 πάροχοι)
+- Εποπτείες μέσω του `/v1/moderations`
+- Επανακατάταξη μέσω του `/v1/rerank`
 - Ανάλυση ετικετών σκέψης (`<think>...</think>`) για μοντέλα συλλογισμού
-- Εξυγίανση απόκρισης για αυστηρή συμβατότητα με το OpenAI SDK
-- Κανονικοποίηση ρόλων (developer→system, system→user) για διαλειτουργικότητα μεταξύ παρόχων
+- Εξυγίανση απαντήσεων για αυστηρή συμβατότητα με το OpenAI SDK
+- Κανονικοποίηση ρόλων (developer→system, system→user) για συμβατότητα μεταξύ παρόχων
 - Μετατροπή δομημένης εξόδου (json_schema → Gemini responseSchema)
-- Τοπική αποθήκευση για παρόχους, κλειδιά, ψευδώνυμα, συνδυασμούς, ρυθμίσεις, τιμολόγηση (122 μονάδες DB)
+- Τοπική διατήρηση για παρόχους, κλειδιά, ψευδώνυμα, συνδυασμούς, ρυθμίσεις και τιμολόγηση (122 modules βάσης δεδομένων)
 - Παρακολούθηση χρήσης/κόστους και καταγραφή αιτημάτων
-- Προαιρετικός συγχρονισμός cloud για συγχρονισμό κατάστασης μεταξύ πολλαπλών συσκευών
-- Λίστα αδειοδοτημένων/αποκλεισμένων IP για έλεγχο πρόσβασης API
+- Προαιρετικός συγχρονισμός cloud για συγχρονισμό πολλών συσκευών/κατάστασης
+- Λίστα επιτρεπόμενων/αποκλεισμένων IP για έλεγχο πρόσβασης API
 - Διαχείριση προϋπολογισμού σκέψης (passthrough/auto/custom/adaptive)
-- Καθολική έγχυση προτροπής συστήματος
-- Παρακολούθηση συνεδρίας και δακτυλοσκόπηση
-- Προηγμένος περιορισμός ρυθμού ανά λογαριασμό με προφίλ ανά πάροχο
-- Μοτίβο διακόπτη κυκλώματος για ανθεκτικότητα παρόχου
-- Προστασία από φαινόμενο thundering herd με κλείδωμα mutex
-- Κρυφή μνήμη αποκλεισμού διπλότυπων αιτημάτων βάσει υπογραφής
-- Επίπεδο τομέα: κανόνες κόστους, πολιτική εναλλακτικής δρομολόγησης, πολιτική αποκλεισμού
-- Context Relay: περιλήψεις παράδοσης συνεδρίας για συνέχεια εναλλαγής λογαριασμών
-- Επιμονή κατάστασης τομέα (κρυφή μνήμη εγγραφής SQLite για εναλλακτικές δρομολογήσεις, προϋπολογισμούς, αποκλεισμούς, διακόπτες κυκλώματος)
-- Μηχανή πολιτικής για κεντρική αξιολόγηση αιτημάτων (αποκλεισμός → προϋπολογισμός → εναλλακτική δρομολόγηση)
-- Τηλεμετρία αιτημάτων με συγκέντρωση καθυστέρησης p50/p95/p99
-- Τηλεμετρία στόχου συνδυασμού και ιστορική υγεία στόχου συνδυασμού μέσω `combo_execution_key` / `combo_step_id`
-- Αναγνωριστικό συσχέτισης (X-Request-Id) για ιχνηλάτηση από άκρο σε άκρο
-- Καταγραφή ελέγχου συμμόρφωσης με δυνατότητα εξαίρεσης ανά κλειδί API
+- Έγχυση καθολικού prompt συστήματος
+- Παρακολούθηση συνεδριών και δημιουργία fingerprint
+- Ενισχυμένος περιορισμός ρυθμού ανά λογαριασμό με προφίλ ειδικά για κάθε πάροχο
+- Μοτίβο circuit breaker για ανθεκτικότητα παρόχων
+- Προστασία από το φαινόμενο thundering herd με κλείδωμα mutex
+- Cache αποδιπλοποίησης αιτημάτων βάσει υπογραφής
+- Επίπεδο domain: κανόνες κόστους, πολιτική εφεδρικής λειτουργίας, πολιτική αποκλεισμού
+- Context Relay: περιλήψεις παράδοσης συνεδριών για συνέχεια κατά την εναλλαγή λογαριασμών
+- Διατήρηση κατάστασης domain (cache write-through SQLite για εφεδρείες, προϋπολογισμούς, αποκλεισμούς και circuit breakers)
+- Μηχανή πολιτικών για κεντρική αξιολόγηση αιτημάτων (αποκλεισμός → προϋπολογισμός → εφεδρική λειτουργία)
+- Τηλεμετρία αιτημάτων με συγκέντρωση λανθάνοντος χρόνου p50/p95/p99
+- Τηλεμετρία στόχων συνδυασμών και ιστορική κατάσταση υγείας στόχων συνδυασμών μέσω των `combo_execution_key` / `combo_step_id`
+- ID συσχέτισης (X-Request-Id) για ανίχνευση από άκρο σε άκρο
+- Καταγραφή ελέγχων συμμόρφωσης με δυνατότητα εξαίρεσης ανά API key
 - Πλαίσιο αξιολόγησης για διασφάλιση ποιότητας LLM
-- Ταμπλό ελέγχου υγείας με κατάσταση διακόπτη κυκλώματος παρόχου σε πραγματικό χρόνο
-- MCP Server (110 εργαλεία) με 3 μεταφορές (stdio/SSE/Streamable HTTP)
+- Πίνακας ελέγχου υγείας με κατάσταση circuit breaker παρόχων σε πραγματικό χρόνο
+- MCP Server (110 εργαλεία) με 3 transports (stdio/SSE/Streamable HTTP)
 - A2A Server (JSON-RPC 2.0 + SSE) με δεξιότητες και κύκλο ζωής εργασιών
-- Σύστημα μνήμης (εξαγωγή, έγχυση, ανάκτηση, περίληψη)
-- Σύστημα δεξιοτήτων (μητρώο, εκτελεστής, sandbox, ενσωματωμένες δεξιότητες)
-- Μεσολαβητής MITM με διαχείριση πιστοποιητικών και χειρισμό DNS
-- Middleware φύλαξης έναντι έγχυσης προτροπών
-- Αγωγός συμπίεσης προτροπών με Caveman, RTK, στοιβαγμένους αγωγούς, συνδυασμούς συμπίεσης, γλωσσικά πακέτα και αναλυτικά στοιχεία
-- Μητρώο ACP (Πρωτόκολλο Επικοινωνίας Πρακτόρων)
-- Αρθρωτοί πάροχοι OAuth (22 μεμονωμένες μονάδες στο `src/lib/oauth/providers/`)
-- Σενάρια απεγκατάστασης/πλήρους απεγκατάστασης
-- Ενέργεια επισκευής περιβάλλοντος OAuth
-- Γέφυρα WebSocket για πελάτες WS συμβατούς με OpenAI (`/v1/ws`)
-- Διαχείριση token συγχρονισμού (έκδοση/ανάκληση, λήψη πακέτου ρύθμισης με έκδοση ETag)
-- Ενσωματωμένη προεπιλογή παρόχου GLM Thinking (`glmt`)
-- Υβριδική μέτρηση token (πλευρά παρόχου `/messages/count_tokens` με εναλλακτική εκτίμηση)
-- Αυτόματη σπορά ψευδωνύμων μοντέλων (30+ κανονικοποιήσεις διαλέκτου cross-proxy κατά την εκκίνηση)
-- Ασφαλής εξερχόμενη ανάκτηση με φύλαξη SSRF, αποκλεισμό ιδιωτικών URL και διαμορφώσιμες επαναλήψεις
-- Επαναλήψεις συνομιλίας με ενημερότητα περιόδου ψύξης με διαμορφώσιμα `requestRetry` και `maxRetryIntervalSec`
-- Επικύρωση περιβάλλοντος χρόνου εκτέλεσης με Zod κατά την εκκίνηση
-- Ελέγχος συμμόρφωσης v2 με σελιδοποίηση, συμβάντα CRUD παρόχου και καταγραφή επικύρωσης αποκλεισμένη από SSRF
+- Σύστημα μνήμης (εξαγωγή, έγχυση, ανάκτηση, σύνοψη)
+- Σύστημα δεξιοτήτων (registry, executor, sandbox, ενσωματωμένες δεξιότητες)
+- MITM proxy με διαχείριση πιστοποιητικών και χειρισμό DNS
+- Middleware προστασίας από έγχυση prompt
+- Pipeline συμπίεσης prompt με Caveman, RTK, στοιβαγμένα pipelines, συνδυασμούς συμπίεσης, πακέτα γλωσσών και αναλυτικά στοιχεία
+- Registry ACP (Agent Communication Protocol)
+- Modular πάροχοι OAuth (22 μεμονωμένα modules κάτω από το `src/lib/oauth/providers/`)
+- Scripts απεγκατάστασης/πλήρους απεγκατάστασης
+- Ενέργεια επιδιόρθωσης περιβάλλοντος OAuth
+- Γέφυρα WebSocket για clients WS συμβατούς με το OpenAI (`/v1/ws`)
+- Διαχείριση token συγχρονισμού (έκδοση/ανάκληση, λήψη πακέτου διαμόρφωσης με έκδοση ETag)
+- Πρώτης τάξης preset παρόχου GLM Thinking (`glmt`)
+- Υβριδική καταμέτρηση token (πλευρά παρόχου `/messages/count_tokens` με εφεδρική εκτίμηση)
+- Αυτόματη αρχικοποίηση ψευδωνύμων μοντέλων (30+ κανονικοποιήσεις διαλέκτων μεταξύ proxy κατά την εκκίνηση)
+- Ασφαλές outbound fetch με προστασία SSRF, αποκλεισμό ιδιωτικών URL και ρυθμιζόμενες επαναλήψεις
+- Επαναλήψεις συνομιλίας με επίγνωση cooldown, με ρυθμιζόμενα `requestRetry` και `maxRetryIntervalSec`
+- Επικύρωση περιβάλλοντος εκτέλεσης με Zod κατά την εκκίνηση
+- Έλεγχος συμμόρφωσης v2 με σελιδοποίηση, συμβάντα CRUD παρόχων και καταγραφή επικύρωσης αποκλεισμού SSRF
 
-Κύριο μοντέλο χρόνου εκτέλεσης:
+Κύριο μοντέλο εκτέλεσης:
 
-- Οι διαδρομές εφαρμογής Next.js στο `src/app/api/*` υλοποιούν τόσο API ταμπλό ελέγχου όσο και API συμβατότητας
-- Ένας κοινόχρηστος πυρήνας SSE/δρομολόγησης στο `src/sse/*` + `open-sse/*` διαχειρίζεται την εκτέλεση παρόχου, τη μετάφραση, τη ροή, την εναλλακτική δρομολόγηση και τη χρήση
+- Τα app routes του Next.js κάτω από το `src/app/api/*` υλοποιούν τόσο τα API του πίνακα ελέγχου όσο και τα API συμβατότητας
+- Ένας κοινόχρηστος πυρήνας SSE/δρομολόγησης στα `src/sse/*` + `open-sse/*` χειρίζεται την εκτέλεση παρόχων, τη μετάφραση, τη ροή, την εφεδρική λειτουργία και τη χρήση
 
 ## Διαγράμματα Αναφοράς
 
@@ -114,43 +112,51 @@ _Τελευταία ενημέρωση: 2026-06-28_
 - SLA παρόχου/control plane εκτός τοπικής διεργασίας
 - Τα ίδια τα εξωτερικά δυαδικά CLI (Claude CLI, Codex CLI, κ.λπ.)
 
-## Επιφάνεια Dashboard (Τρέχουσα)
+## Επιφάνεια πίνακα ελέγχου (Τρέχουσα)
 
-Κύριες σελίδες στο `src/app/(dashboard)/dashboard/`:
+Κύριες σελίδες στον κατάλογο `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — γρήγορη εκκίνηση + επισκόπηση παρόχου
-- `/dashboard/endpoint` — καρτέλες endpoint proxy + MCP + A2A + API endpoint
+- `/dashboard` — γρήγορη εκκίνηση + επισκόπηση παρόχων
+- `/dashboard/endpoint` — διακομιστής μεσολάβησης τελικών σημείων + καρτέλες τελικών σημείων MCP + A2A + API
 - `/dashboard/providers` — συνδέσεις παρόχων και διαπιστευτήρια
-- `/dashboard/combos` — στρατηγικές combo, πρότυπα, builder βάσει βημάτων, κανόνες δρομολόγησης μοντέλου, μη αυτόματη επίμονη διάταξη
-- `/dashboard/auto-combo` — Auto Combo Engine: βάρη βαθμολόγησης, πακέτα λειτουργίας, προεπιλογές εικονικού εργοστασίου, τηλεμετρία
-- `/dashboard/costs` — συνάθροιση κόστους και ορατότητα τιμολόγησης
-- `/dashboard/analytics` — αναλυτικά χρήσης, αξιολογήσεις, υγεία στόχου combo
-- `/dashboard/limits` — έλεγχοι ποσόστωσης/ρυθμού
-- `/dashboard/cli-tools` — εισαγωγή CLI, ανίχνευση runtime, δημιουργία ρυθμίσεων
-- `/dashboard/agents` — ανιχνευμένοι ACP agents + εγγραφή προσαρμοσμένου agent
-- `/dashboard/cloud-agents` — εργασίες agent φιλοξενούμενες στο cloud (Codex Cloud, Devin, Jules) και κύκλος ζωής εργασίας
-- `/dashboard/skills` — μητρώο A2A skill, εκτέλεση σε sandbox, ενσωματωμένος κατάλογος skill
-- `/dashboard/memory` — επισκόπηση και ανάκτηση επίμονης συνομιλιακής μνήμης
-- `/dashboard/webhooks` — εξερχόμενες συνδρομές webhook, εναλλαγή secret, στατιστικά επανάληψης
-- `/dashboard/batch` — υποβολή μαζικής εργασίας και πρόοδος
-- `/dashboard/cache` — στατιστικά read-through και cache συλλογισμού, έλεγχοι εκκαθάρισης
-- `/dashboard/playground` — διαδραστικό playground συνομιλίας έναντι οποιουδήποτε διαμορφωμένου combo/μοντέλου
-- `/dashboard/changelog` — πρόγραμμα προβολής changelog εντός εφαρμογής (αποδίδει το `CHANGELOG.md`)
-- `/dashboard/system` — διαγνωστικά runtime, πληροφορίες έκδοσης, επιφάνεια επαλήθευσης περιβάλλοντος
-- `/dashboard/onboarding` — οδηγός πρώτης εγκατάστασης για νέες εγκαταστάσεις
-- `/dashboard/media` — playground εικόνας/βίντεο/μουσικής
-- `/dashboard/search-tools` — δοκιμή παρόχου αναζήτησης και ιστορικό
-- `/dashboard/health` — uptime, circuit breakers, όρια ρυθμού, συνεδρίες με παρακολούθηση ποσόστωσης
-- `/dashboard/logs` — αρχεία καταγραφής αιτημάτων/proxy/ελέγχου/κονσόλας
-- `/dashboard/settings` — καρτέλες ρυθμίσεων συστήματος (γενικές, δρομολόγηση, προεπιλογές combo, κ.λπ.)
-- `/dashboard/context/caveman` — κανόνες συμπίεσης Caveman, πακέτα γλώσσας, προεπισκόπηση και λειτουργία εξόδου
-- `/dashboard/context/rtk` — φίλτρα εξόδου εντολών RTK, προεπισκόπηση και ρυθμίσεις ασφαλείας runtime
-- `/dashboard/context/combos` — ονομαστικές αγωγοί συμπίεσης αντιστοιχισμένοι σε combo δρομολόγησης
-- `/dashboard/translator` — επισκόπηση μεταφραστή και προεπισκόπηση μετατροπής μορφής αιτήματος
-- `/dashboard/audit` — πρόγραμμα περιήγησης αρχείου καταγραφής ελέγχου συμμόρφωσης με σελιδοποίηση και δομημένα μεταδεδομένα
-- `/dashboard/usage` — πρόγραμμα περιήγησης χρήσης ανά αίτημα συνδεδεμένο στο `usage_history`
-- `/dashboard/compression` — αναλυτικά συμπίεσης, στατιστικά και ανάθεση αγωγού
-- `/dashboard/api-manager` — κύκλος ζωής κλειδιού API και δικαιώματα μοντέλου
+- `/dashboard/combos` — στρατηγικές συνδυασμών, πρότυπα, εργαλείο δημιουργίας βάσει βημάτων, κανόνες δρομολόγησης μοντέλων, μη αυτόματη διατηρούμενη σειρά
+- `/dashboard/auto-combo` — Μηχανή Αυτόματων Συνδυασμών: βάρη βαθμολόγησης, πακέτα λειτουργιών, προκαθορισμένες ρυθμίσεις εικονικού εργοστασίου, τηλεμετρία
+- `/dashboard/costs` — συγκέντρωση κόστους και προβολή τιμολόγησης
+- `/dashboard/analytics` — αναλυτικά στοιχεία χρήσης, αξιολογήσεις, κατάσταση στόχων συνδυασμών
+- `/dashboard/limits` — έλεγχοι ορίων χρήσης/ρυθμού
+- `/dashboard/cli-tools` — αρχική ρύθμιση CLI, ανίχνευση περιβάλλοντος εκτέλεσης, δημιουργία ρυθμίσεων
+- `/dashboard/agents` — ανιχνευμένοι πράκτορες ACP + καταχώριση προσαρμοσμένων πρακτόρων
+- `/dashboard/cloud-agents` — εργασίες πρακτόρων που φιλοξενούνται στο cloud (Codex Cloud, Devin, Jules) και κύκλος ζωής εργασιών
+- `/dashboard/skills` — μητρώο δεξιοτήτων A2A, εκτέλεση σε απομονωμένο περιβάλλον, κατάλογος ενσωματωμένων δεξιοτήτων
+- `/dashboard/memory` — επιθεώρηση και ανάκτηση μόνιμης μνήμης συνομιλιών
+- `/dashboard/webhooks` — συνδρομές εξερχόμενων webhook, εναλλαγή μυστικών, στατιστικά επαναλήψεων
+- `/dashboard/batch` — υποβολή μαζικών εργασιών και πρόοδος
+- `/dashboard/cache` — στατιστικά κρυφής μνήμης ανάγνωσης και συλλογισμού, έλεγχοι εκκαθάρισης
+- `/dashboard/playground` — διαδραστικό περιβάλλον συνομιλίας με οποιονδήποτε διαμορφωμένο συνδυασμό/μοντέλο
+- `/dashboard/changelog` — προβολή αρχείου αλλαγών εντός της εφαρμογής (αποδίδει το `CHANGELOG.md`)
+- `/dashboard/system` — διαγνωστικά περιβάλλοντος εκτέλεσης, πληροφορίες έκδοσης, επιφάνεια επικύρωσης περιβάλλοντος
+- `/dashboard/onboarding` — οδηγός αρχικής ρύθμισης για νέες εγκαταστάσεις
+- `/dashboard/media` — περιβάλλον πειραματισμού με εικόνες/βίντεο/μουσική
+- `/dashboard/search-tools` — δοκιμή παρόχων αναζήτησης και ιστορικό
+- `/dashboard/health` — χρόνος λειτουργίας, διακόπτες κυκλώματος, όρια ρυθμού, περίοδοι σύνδεσης με παρακολούθηση ορίων χρήσης
+- `/dashboard/logs` — αρχεία καταγραφής αιτημάτων/διακομιστή μεσολάβησης/ελέγχου/κονσόλας
+- `/dashboard/settings` — καρτέλες ρυθμίσεων συστήματος (γενικές, δρομολόγηση, προεπιλογές συνδυασμών κ.λπ.)
+- `/dashboard/context/caveman` — κανόνες συμπίεσης Caveman, πακέτα γλωσσών, προεπισκόπηση και λειτουργία εξόδου
+- `/dashboard/context/rtk` — φίλτρα εξόδου εντολών RTK, προεπισκόπηση και ρυθμίσεις ασφάλειας περιβάλλοντος εκτέλεσης
+- `/dashboard/context/combos` — επώνυμες διοχετεύσεις συμπίεσης που έχουν εκχωρηθεί σε συνδυασμούς δρομολόγησης
+- `/dashboard/translator` — επιθεώρηση μεταφραστή και προεπισκόπηση μετατροπής μορφής αιτήματος
+- `/dashboard/audit` — πρόγραμμα περιήγησης αρχείων καταγραφής ελέγχου συμμόρφωσης με σελιδοποίηση και δομημένα μεταδεδομένα
+- `/dashboard/usage` — πρόγραμμα περιήγησης χρήσης ανά αίτημα, συνδεδεμένο με το `usage_history`
+- `/dashboard/compression` — αναλυτικά στοιχεία συμπίεσης, στατιστικά και εκχώρηση διοχετεύσεων
+- `/dashboard/api-manager` — κύκλος ζωής κλειδιών API και δικαιώματα μοντέλων
+
+Επίπεδο UI: κάθε σελίδα αποδίδεται μέσα σε ένα ενιαίο κέλυφος — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (τα
+`SidebarProvider`/`SidebarInset` του κιτ και τα `Sidebar.tsx` και `Header.tsx` του OmniRoute). Οι σελίδες εισάγουν τα
+δομικά στοιχεία τους από το `@/shared/components` (προσαρμογείς πάνω από το ενσωματωμένο Keak CI UI Kit στο
+`packages/ui-kit`) ή από υποδιαδρομές στοιχείων του κιτ (`@omniroute/ui-kit/table`, `…/page-header`), και
+εικονίδια μέσω του `<Icon>` (`ICON_MAP` → Lucide). Το θέμα (`system` από προεπιλογή, φωτεινό/σκοτεινό) και τα διακριτικά σχεδίασης προέρχονται
+από το κιτ μέσω της γέφυρας στο `src/app/globals.css`. Λεπτομέρειες: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Πλαίσιο Συστήματος Υψηλού Επιπέδου
 
@@ -258,72 +264,72 @@ flowchart LR
 - Πακέτο ρυθμίσεων: `src/app/api/sync/bundle` (GET, στιγμιότυπο ρυθμίσεων/παρόχων/συνδυασμών/κλειδιών με έκδοση ETag)
 - WebSocket: `src/app/api/v1/ws/route.ts` — Χειριστής Αναβάθμισης για πελάτες WS συμβατούς με OpenAI
 
-## 2) SSE + Πυρήνας Μετάφρασης
+## 2) Πυρήνας μετάφρασης SSE +
 
-Κύρια modules ροής:
+Κύρια ενότητες ροής:
 
 - Είσοδος: `src/sse/handlers/chat.ts`
-- Κεντρική ενορχήστρωση: `open-sse/handlers/chatCore.ts`
+- Βασική ενορχήστρωση: `open-sse/handlers/chatCore.ts`
 - Προσαρμογείς εκτέλεσης παρόχου: `open-sse/executors/*`
-- Ανίχνευση μορφής/διαμόρφωση παρόχου: `open-sse/services/provider.ts`
-- Ανάλυση/επίλυση μοντέλου: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Λογική εναλλακτικού λογαριασμού: `open-sse/services/accountFallback.ts`
+- Μορφοποίηση διαμόρφωσης detection/provider : `open-sse/services/provider.ts`
+- Μοντέλο parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Εφεδρική λογική λογαριασμού: `open-sse/services/accountFallback.ts`
 - Μητρώο μετάφρασης: `open-sse/translator/index.ts`
 - Μετασχηματισμοί ροής: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Εξαγωγή/κανονικοποίηση χρήσης: `open-sse/utils/usageTracking.ts`
-- Αναλυτής ετικέτας think: `open-sse/utils/thinkTagParser.ts`
+- Χρήση extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Think tag parser: `open-sse/utils/thinkTagParser.ts`
 - Χειριστής ενσωμάτωσης: `open-sse/handlers/embeddings.ts`
-- Μητρώο παρόχων ενσωμάτωσης: `open-sse/config/embeddingRegistry.ts`
-- Χειριστής δημιουργίας εικόνων: `open-sse/handlers/imageGeneration.ts`
-- Μητρώο παρόχων εικόνων: `open-sse/config/imageRegistry.ts`
-- Εξυγίανση απόκρισης: `open-sse/handlers/responseSanitizer.ts`
-- Κανονικοποίηση ρόλων: `open-sse/services/roleNormalizer.ts`
+- Μητρώο παρόχου ενσωμάτωσης: `open-sse/config/embeddingRegistry.ts`
+- Χειριστής δημιουργίας εικόνας: `open-sse/handlers/imageGeneration.ts`
+- Μητρώο παρόχου εικόνων: `open-sse/config/imageRegistry.ts`
+- Απολύμανση απόκρισης: `open-sse/handlers/responseSanitizer.ts`
+- Ομαλοποίηση ρόλων: `open-sse/services/roleNormalizer.ts`
 
 Υπηρεσίες (επιχειρηματική λογική):
 
-- Επιλογή/βαθμολόγηση λογαριασμού: `open-sse/services/accountSelector.ts`
-- Διαχείριση κύκλου ζωής πλαισίου: `open-sse/services/contextManager.ts`
-- Επιβολή φίλτρου IP: `open-sse/services/ipFilter.ts`
+- Λογαριασμός selection/scoring: `open-sse/services/accountSelector.ts`
+- Διαχείριση κύκλου ζωής περιβάλλοντος: `open-sse/services/contextManager.ts`
+- Ενίσχυση φίλτρου IP : `open-sse/services/ipFilter.ts`
 - Παρακολούθηση συνεδρίας: `open-sse/services/sessionManager.ts`
-- Αποπαραλληλισμός αιτημάτων: `open-sse/services/signatureCache.ts`
-- Έγχυση προτροπής συστήματος: `open-sse/services/systemPrompt.ts`
-- Διαχείριση προϋπολογισμού σκέψης: `open-sse/services/thinkingBudget.ts`
-- Δρομολόγηση μοντέλου με wildcard: `open-sse/services/wildcardRouter.ts`
-- Διαχείριση ορίου ρυθμού: `open-sse/services/rateLimitManager.ts`
+- Αίτημα κατάργησης διπλότυπων: `open-sse/services/signatureCache.ts`
+- Άμεση έγχυση συστήματος: `open-sse/services/systemPrompt.ts`
+- Σκεπτόμενη διαχείριση προϋπολογισμού: `open-sse/services/thinkingBudget.ts`
+- Δρομολόγηση μοντέλου μπαλαντέρ: `open-sse/services/wildcardRouter.ts`
+- Διαχείριση ορίων ποσοστού: `open-sse/services/rateLimitManager.ts`
 - Διακόπτης κυκλώματος: `src/shared/utils/circuitBreaker.ts`
-- Παράδοση πλαισίου: `open-sse/services/contextHandoff.ts` — δημιουργία και έγχυση περίληψης παράδοσης για τη στρατηγική context-relay
-- Συμπίεση: `open-sse/services/compression/*` — προληπτική συμπίεση πριν από τη μετάφραση παρόχου·
-  περιλαμβάνει κανόνες Caveman, φίλτρα RTK, σωρευμένες αγωγούς, συνδυασμούς συμπίεσης, στατιστικά και επικύρωση
-- Λήπτης ποσοστώσεων Codex: `open-sse/services/codexQuotaFetcher.ts` — ανακτά την ποσόστωση Codex για αποφάσεις παράδοσης context-relay
-- Επανάληψη με γνώση αναμονής: `src/sse/services/cooldownAwareRetry.ts` — επαναλήψεις αναμονής ανά μοντέλο με ρυθμιζόμενα `requestRetry` / `maxRetryIntervalSec`
-- Ασφαλής εξερχόμενη ανάκτηση: `src/shared/network/safeOutboundFetch.ts` — φρουρούμενη ανάκτηση παρόχου/μοντέλου με προστασία SSRF, αποκλεισμό ιδιωτικών URL, επανάληψη και χρονικό όριο
-- Φύλακας εξερχόμενων URL: `src/shared/network/outboundUrlGuard.ts` — επικυρώνει URL παρόχων έναντι ιδιωτικών/localhost εύρους CIDR
-- Προεπιλογές αιτήματος παρόχου: `open-sse/services/providerRequestDefaults.ts` — προεπιλογές `maxTokens`, `temperature`, `thinkingBudgetTokens` σε επίπεδο παρόχου
-- Σταθερές παρόχου GLM: `open-sse/config/glmProvider.ts` — κοινά μοντέλα GLM, URL ποσοστώσεων, χρονικά όρια/προεπιλογές GLMT
-- Upstream Antigravity: `open-sse/config/antigravityUpstream.ts` — σταθερές βασικού URL και διαδρομής ανακάλυψης
-- Σταθερές πελάτη Codex: `open-sse/config/codexClient.ts` — εκδοχοποιημένες τιμές user-agent και client-version
-- Σπόρος ψευδωνύμων μοντέλου: `src/lib/modelAliasSeed.ts` — σπέρνει 30+ ψευδώνυμα διαλέκτου cross-proxy κατά την εκκίνηση
+- Context handoff: `open-sse/services/contextHandoff.ts` — handoff δημιουργία σύνοψης και ένεση για τη στρατηγική αναμετάδοσης περιβάλλοντος
+- Συμπίεση: `open-sse/services/compression/*` — προληπτική συμπίεση πριν από τη μετάφραση του παρόχου. περιλαμβάνει κανόνες Caveman, φίλτρα RTK, στοιβαγμένες σωληνώσεις, συνδυασμούς συμπίεσης, στατιστικά και επικύρωση
+- Λήψη ορίου Codex : `open-sse/services/codexQuotaFetcher.ts` — ανακτά το όριο Codex για αποφάσεις μεταβίβασης αναμετάδοσης περιβάλλοντος
+- Επανάληψη προσπάθειας με επίγνωση του χρόνου: `src/sse/services/cooldownAwareRetry.ts` — επαναλήψεις ανά μοντέλο ψύξης με ρυθμιζόμενο `requestRetry` / `maxRetryIntervalSec`
+- Ασφαλής λήψη εξερχόμενων: `src/shared/network/safeOutboundFetch.ts` — φυλασσόμενη λήψη provider/model με προστασία SSRF, αποκλεισμός ιδιωτικής διεύθυνσης URL, επανάληψη και χρονικό όριο λήξης
+- Εξερχόμενος φρουρός URL : `src/shared/network/outboundUrlGuard.ts` — έλεγχος κεντρικού υπολογιστή στον πάροχο URLs; `src/shared/network/outboundUrlGuardPolicy.ts` επιλέγει τη λειτουργία από `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` και εναλλάσσει τον πίνακα ελέγχου τους (δείτε `docs/reference/ENVIRONMENT.md`)
+- Προεπιλογές αιτήματος παρόχου: `open-sse/services/providerRequestDefaults.ts` — σε επίπεδο παρόχου `maxTokens`, `temperature`, `thinkingBudgetTokens` προεπιλογές
+- σταθερές παρόχου GLM : `open-sse/config/glmProvider.ts` — κοινόχρηστα μοντέλα GLM, quota URLs, GLMT timeout/defaults
+- Antigravity ανάντη: `open-sse/config/antigravityUpstream.ts` — βάση URL και σταθερές διαδρομής ανακάλυψης
+- Codex σταθερές πελάτη: `open-sse/config/codexClient.ts` — εκδόσεις user-agent και client-version τιμές
+- Model alias seed: `src/lib/modelAliasSeed.ts` — seeds 30 + διαλεκτικά ψευδώνυμα cross-proxy κατά την εκκίνηση
 
-Modules επιπέδου domain:
+Ενότητες επιπέδου τομέα:
 
-- Κανόνες κόστους/προϋπολογισμοί: `src/domain/costRules.ts`
-- Πολιτική εναλλακτικής: `src/domain/fallbackPolicy.ts`
-- Επιλυτής συνδυασμών: `src/domain/comboResolver.ts`
-- Πολιτική αποκλεισμού: `src/domain/lockoutPolicy.ts`
-- Μηχανή πολιτικών: `src/domain/policyEngine.ts` — κεντρικοποιημένη αξιολόγηση αποκλεισμού → προϋπολογισμού → εναλλακτικής
-- Κατάλογος κωδικών σφάλματος: `src/shared/constants/errorCodes.ts`
-- Αναγνωριστικό αιτήματος: `src/shared/utils/requestId.ts`
-- Χρονικό όριο ανάκτησης: `src/shared/utils/fetchTimeout.ts`
-- Τηλεμετρία αιτήματος: `src/shared/utils/requestTelemetry.ts`
-- Συμμόρφωση/έλεγχος: `src/lib/compliance/index.ts`
-- Εκτελεστής αξιολόγησης: `src/lib/evals/evalRunner.ts`
-- Μόνιμη αποθήκευση κατάστασης domain: `src/lib/db/domainState.ts` — SQLite CRUD για αλυσίδες εναλλακτικών, προϋπολογισμούς, ιστορικό κόστους, κατάσταση αποκλεισμού, διακόπτες κυκλώματος
+- Κόστος rules/budgets: `src/domain/costRules.ts`
+- Εφεδρική πολιτική: `src/domain/fallbackPolicy.ts`
+- Δεσμευμένο συμβόλαιο συνδυαστικής ανάλυσης: `src/domain/comboResolver.ts`; Η ζωντανή δρομολόγηση χρησιμοποιεί `open-sse/services/combo.ts`
+- Πολιτική κλειδώματος: `src/domain/lockoutPolicy.ts`
+- Με δεσμευμένο συμβόλαιο αξιολόγησης πολιτικής: `src/domain/policyEngine.ts`; η διαδρομή αιτήματος επιβάλλει την πολιτική κλειδιού API μέσω `src/shared/utils/apiKeyPolicy.ts` και την εξουσιοδότηση επίλυσης στόχου μέσω `src/sse/handlers/chat/resolvedModelPolicy.ts`
+- Κατάλογος κωδικών σφαλμάτων: `src/shared/constants/errorCodes.ts`
+- Αίτημα ID: `src/shared/utils/requestId.ts`
+- Λήψη χρονικού ορίου: `src/shared/utils/fetchTimeout.ts`
+- Ζητήστε τηλεμετρία: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval runner: `src/lib/evals/evalRunner.ts`
+- Εμμονή κατάστασης τομέα: `src/lib/db/domainState.ts` — SQLite CRUD για εναλλακτικές αλυσίδες, προϋπολογισμοί, ιστορικό κόστους, κατάσταση κλειδώματος, διακόπτες κυκλώματος
 
-Modules παρόχων OAuth (22 μεμονωμένα αρχεία στον κατάλογο `src/lib/oauth/providers/`):
+Ενότητες παρόχου OAuth (27 μεμονωμένα αρχεία στο `src/lib/oauth/providers/`):
 
 - Ευρετήριο μητρώου: `src/lib/oauth/providers/index.ts`
-- Μεμονωμένοι πάροχοι: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Λεπτός περιτυλιγμένος: `src/lib/oauth/providers.ts` — επανεξάγει από μεμονωμένα modules
+- `muse-code.ts` πάροχοι: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts` `zed.ts` `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`
+- Κοινόχρηστοι βοηθοί: `codebuddyDeviceAuth.ts` ( ροή συσκευής CodeBuddy CN/intl ), `museCodeDeviceResponse.ts`
+- Λεπτό περιτύλιγμα: `src/lib/oauth/providers.ts` — επανεξάγει από μεμονωμένες μονάδες
 
 ## 5) Ενσωματωμένες Υπηρεσίες (v3.8.4)
 
@@ -350,166 +356,126 @@ Modules παρόχων OAuth (22 μεμονωμένα αρχεία στον κα
 
 ## Κύρια υποσυστήματα (v3.8.0)
 
-### A. Μηχανή Auto Combo
+### A. Auto Combo Engine
 
-Το Auto Combo βαθμολογεί δυναμικά και επιλέγει στόχους δρομολόγησης κατά τον χρόνο του αιτήματος, αντί να
-βασίζεται σε έναν στατικό ορισμό combo. Τροφοδοτεί την οικογένεια προθεμάτων μοντέλων `auto/*`.
+Το Auto Combo βαθμολογεί δυναμικά και επιλέγει στόχους δρομολόγησης σε χρόνο αιτήματος, αντί να βασίζεται σε έναν στατικό σύνθετο ορισμό. Τροφοδοτεί την οικογένεια προθέματος μοντέλων `auto/*`.
 
-- Σημείο εισόδου μηχανής: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Επίλυση: `src/domain/comboResolver.ts` (αυτόματη ανίχνευση του προθέματος `auto/`)
-- Πίνακας ελέγχου: `/dashboard/auto-combo`
-- Τηλεμετρία: πίνακας SQLite `auto_combo_decisions`
+- Είσοδος κινητήρα: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Ζωντανή σύνθετη καταχώρηση: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), καλείται από `src/sse/handlers/chat.ts`
+- Ταμπλό: `/dashboard/auto-combo`
+- Τηλεμετρία: τραπέζι `auto_combo_decisions` SQLite
 
 Βασικές δυνατότητες:
 
-- **19 στρατηγικές δρομολόγησης** (προτεραιότητα, σταθμισμένη, πρώτα-η-πλήρωση, κυκλική εναλλαγή, P2C, τυχαία,
-  λιγότερο χρησιμοποιημένη, βελτιστοποιημένη ως προς το κόστος, με επίγνωση επαναφοράς, παράθυρο επαναφοράς, διαθέσιμο περιθώριο, αυστηρά τυχαία,
-  **auto**, lkgp, βελτιστοποιημένη ως προς το πλαίσιο, αναμετάδοση πλαισίου, **fusion**, καθώς και μια διαδρομή εφεδρείας) —
-  το auto είναι η σημαντικότερη προσθήκη στην v3.8.0· το `fusion` (διασπορά σε πάνελ + σύνθεση από κριτή,
-  `open-sse/services/fusion.ts`) είναι νέο στην v3.8.36.
-- **Βαθμολόγηση 16 παραγόντων**: ποσόστωση, υγεία, αντίστροφο κόστος, αντίστροφη καθυστέρηση, καταλληλότητα για την εργασία και
-  δέκα ακόμη. Ο κανονικός πίνακας παραγόντων και τα προεπιλεγμένα βάρη τους βρίσκονται στο
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — η επανάληψή του εδώ θα
-  δημιουργούσε ένα δεύτερο σημείο όπου θα μπορούσε να καταστεί παρωχημένος.
-- Το **εικονικό εργοστάσιο** υλοποιεί προσωρινά combos όταν δεν
-  υπάρχει αντίστοιχο επώνυμο combo, αντλώντας υποψηφίους από υγιείς ενεργές συνδέσεις παρόχων.
-- **Προθέματα auto**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — καθένα υποστηρίζεται από ένα βελτιστοποιημένο προφίλ βαρών.
-- **6 πακέτα λειτουργίας**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` και `chaos-mode` — προκαθορισμένες διαμορφώσεις βαρών που μπορούν να κληθούν από
-  τον πίνακα ελέγχου. (Δεν πρέπει να συγχέονται με τα παραπάνω προθέματα `auto/*`, τα οποία είναι
-  παραλλαγές κατά τον χρόνο του αιτήματος.)
+- **22 στρατηγικές δρομολόγησης** (προτεραιότητα, σταθμισμένο, γέμισμα πρώτος, στρογγυλή, P2C, τυχαία, λιγότερο χρησιμοποιούμενη, βελτιστοποιημένη ως προς το κόστος, επαναφορά, παράθυρο επαναφοράς, πρώτα στη λήξη, ελεύθερος χώρος, στάθμιση ποσόστωσης, αυστηρά τυχαία,** αυτο** , lkgp, βελτιστοποιημένο ως προς το περιβάλλον, βελτιστοποιημένο για προσωρινή μνήμη, αναμετάδοση περιβάλλοντος,** συγχώνευση** , pipeline, jev) — auto είναι η προσθήκη στην επικεφαλίδα στην έκδοση 3.8.0. `fusion` (panel fan-out + juris synthesis, `open-sse/services/fusion.ts`) είναι νέο στην έκδοση 3.8.36.
+- **Σκορ 16 παραγόντων** : ποσόστωση, υγεία, αντίστροφο κόστος, αντίστροφη καθυστέρηση, προσαρμογή εργασιών και δέκα ακόμη. Ο κανονικός πίνακας των παραγόντων και τα προεπιλεγμένα βάρη τους ζουν στο [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — αν τον επαναλάβουμε εδώ θα του έδινε μια δεύτερη θέση για να μείνει μπαγιάτικο.
+- **Εικονικό εργοστάσιο** υλοποιεί εφήμερους συνδυασμούς όταν δεν υπάρχει συνδυασμός που να ταιριάζουν με το όνομα, προμηθεύοντας υποψήφιους από υγιείς ενεργές συνδέσεις παρόχου.
+- **Αυτόματα προθέματα** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — το καθένα υποστηρίζεται από ένα συντονισμένο προφίλ βάρους.
+- **6 πακέτα λειτουργίας** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` και `chaos-mode` — προκαθορισμένες διαμορφώσεις βάρους που μπορούν να καλούνται από το ταμπλό. (Δεν πρέπει να συγχέεται με τα προθέματα `auto/*` παραπάνω, τα οποία είναι παραλλαγές χρόνου αιτήματος.)
 
-Για πλήρεις λεπτομέρειες του αλγορίθμου (τύποι παραγόντων, ρύθμιση βαρών), ανατρέξτε στο
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+Για πλήρεις αλγοριθμικές λεπτομέρειες (τύποι παραγόντων, συντονισμός βάρους), δείτε [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
-### B. Πράκτορες cloud
+### Β. Cloud Agents
 
-Το Cloud Agents περιτυλίγει πλατφόρμες φιλοξενούμενων πρακτόρων κώδικα τρίτων (Codex Cloud, Devin,
-Jules) πίσω από έναν ομοιόμορφο κύκλο ζωής εργασιών που υποστηρίζεται από βάση δεδομένων. Όλα τα τελικά σημεία δημιουργίας/επιθεώρησης
-εργασιών απαιτούν έλεγχο ταυτότητας διαχείρισης.
+Το Cloud Agents τυλίγει πλατφόρμες κωδικοποιημένων αντιπροσώπων που φιλοξενούνται από τρίτους (Codex Cloud, Devin, Jules) πίσω από έναν ομοιόμορφο κύκλο ζωής εργασιών που υποστηρίζεται από DB. Όλα τα τελικά σημεία creation/inspection εργασιών απαιτούν έλεγχο ταυτότητας διαχείρισης.
 
-- Ρίζα μονάδας: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, καθώς και υποκατάλογοι ανά πράκτορα κάτω από το `agents/`)
-- Υλοποιήσεις ανά πράκτορα: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Δημόσια τελικά σημεία: `/api/v1/agents/tasks/*` (παράθεση/δημιουργία/ανάκτηση/ακύρωση)
-- Τελικά σημεία διαχείρισης: `/api/cloud/*` (παροχή, κατάσταση, μαζική επεξεργασία)
-- Πίνακας ελέγχου: `/dashboard/cloud-agents`
-- Αποθήκευση: πίνακας `cloud_agent_tasks`
+- Ρίζα ενότητας: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, συν υποκαταλόγους ανά παράγοντα κάτω από `agents/`)
+- Υλοποιήσεις ανά παράγοντα: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Δημόσια τελικά σημεία: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Καταληκτικά σημεία διαχείρισης: `/api/cloud/*` (παροχή, κατάσταση, παρτίδα)
+- Ταμπλό: `/dashboard/cloud-agents`
+- Αποθήκευση: τραπέζι `cloud_agent_tasks`
 
-Για λεπτομέρειες σχετικά με την παροχή και το OAuth ανά πράκτορα, ανατρέξτε στο
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Για την παροχή ανά παράγοντα και τις λεπτομέρειες OAuth, ανατρέξτε [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. Μηχανισμοί προστασίας
+### Γ. Προστατευτικά κιγκλιδώματα
 
-Η μονάδα μηχανισμών προστασίας είναι ένα επίπεδο middleware με δυνατότητα δυναμικής επαναφόρτωσης, το οποίο επιθεωρεί αιτήματα
-και αποκρίσεις για PII, εισαγωγή κακόβουλων προτροπών και μη ασφαλές οπτικό περιεχόμενο. Οι παραβιάσεις
-τερματίζουν πρόωρα το αίτημα με HTTP **503** μαζί με έναν δομημένο κωδικό σφάλματος, επιτρέποντας
-στους μεταγενέστερους καλούντες να επαναλάβουν το αίτημα ή να ακολουθήσουν διαφορετικό κλάδο.
+Η μονάδα προστατευτικών κιγκλιδωμάτων είναι ένα στρώμα ενδιάμεσου λογισμικού με δυνατότητα επαναφόρτωσης εν θερμώ που επιθεωρεί αιτήματα και απαντήσεις για περιεχόμενο PII, άμεσης έγχυσης και μη ασφαλές περιεχόμενο όρασης. Οι παραβιάσεις βραχυκυκλώνουν το αίτημα με HTTP** 503** συν έναν δομημένο κωδικό σφάλματος, που επιτρέπει στους μεταγενέστερους καλούντες να δοκιμάσουν ξανά ή να διακλαδώσουν.
 
-- Ρίζα μονάδας: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Δυναμική επαναφόρτωση: το μητρώο παρακολουθεί αλλαγές διαμόρφωσης και αναδομεί την αλυσίδα επιτόπου
-- Σημεία ενσωμάτωσης: είσοδος χειριστή συνομιλίας, χειριστής δημιουργίας εικόνων, εξυγιαντής αποκρίσεων
-- Σύμβαση HTTP: οι παραβιάσεις εμφανίζονται ως `503` με `error.code = "GUARDRAIL_VIOLATION"`
+- Ρίζα ενότητας: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Ενεργή επαναφόρτωση: το μητρώο παρακολουθεί για αλλαγές στις ρυθμίσεις παραμέτρων και αναδομεί την αλυσίδα στη θέση της
+- Σημεία σύνδεσης: είσοδος προγράμματος χειρισμού συνομιλίας, χειριστής δημιουργίας εικόνας, απολυμαντικό απόκρισης
+- HTTP συμβόλαιο: οι παραβάσεις εμφανίζονται ως `503` με `error.code = "GUARDRAIL_VIOLATION"`
 
-Για τη σύνταξη συνόλων κανόνων και τη ρύθμιση ορίων, ανατρέξτε στο
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Για τη σύνταξη συνόλου κανόνων και τη ρύθμιση κατωφλίου, ανατρέξτε [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
-### D. Επίπεδο τομέα
+### Δ. Επίπεδο τομέα
 
-Ο χώρος ονομάτων `src/domain/` συγκεντρώνει τις αποφάσεις πολιτικής, ώστε οι χειριστές διαδρομών να μην
-χρειάζεται να συνθέτουν μόνοι τους τη λογική αποκλεισμού/προϋπολογισμού/εφεδρείας.
+Ο χώρος ονομάτων `src/domain/` περιέχει υπηρεσίες τομέα και δεσμευμένες συμβάσεις αξιολόγησης. Δεν είναι ένα υποχρεωτικό σημείο εισόδου πολιτικής για κάθε αίτημα.
 
-- Μηχανή πολιτικής: `src/domain/policyEngine.ts` — ενιαίο σημείο εισόδου για
-  αξιολόγηση πριν από την εκτέλεση (αποκλεισμός → προϋπολογισμός → σειρά εφεδρείας)
+Η διαδρομή ζωντανής συνομιλίας καλεί `enforceApiKeyPolicy()` από `src/shared/utils/apiKeyPolicy.ts`. Η εξουσιοδότηση επίλυσης μοντέλων και μελών συνδυασμού υλοποιείται στο `src/sse/handlers/chat/resolvedModelPolicy.ts`. Η αυτο-φιλοξενούμενη καταχώριση στο `src/app/api/v1/chat/completions/route.ts` επιβάλλει επίσης την πολιτική κλειδιού API πριν από την αποστολή. Η σύνθετη ανάλυση διατρέχει `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` και `src/lib/container.ts` παραμένουν δοκιμασμένες συμβάσεις, όχι η καλωδίωση αυτής της διαδρομής αιτήματος. Το κοντέινερ καταγράφει τη μηχανή πολιτικής, αλλά η ελεγμένη διαδρομή αιτήματος παραγωγής δεν το επιλύει. Η αλλαγή αυτών των συμβολαίων από μόνη της δεν αλλάζει την πολιτική ζωντανής συνομιλίας ή τη συνδυαστική δρομολόγηση. Η σύνδεση ή η αφαίρεσή τους απαιτεί ξεχωριστή απόφαση σχεδιασμού.
+
+- Μηχανή δεσμευμένης πολιτικής: κλείδωμα `src/domain/policyEngine.ts` — → προϋπολογισμός → εναλλακτική αξιολόγηση
 - Κανόνες κόστους: `src/domain/costRules.ts`
-- Πολιτική εφεδρείας: `src/domain/fallbackPolicy.ts`
-- Πολιτική αποκλεισμού: `src/domain/lockoutPolicy.ts`
+- Εφεδρική πολιτική: `src/domain/fallbackPolicy.ts`
+- Πολιτική κλειδώματος: `src/domain/lockoutPolicy.ts`
 - Δρομολόγηση βάσει ετικετών: `src/domain/tagRouter.ts`
-- Επίλυση combo: `src/domain/comboResolver.ts` — επιλύει ονόματα combo, προθέματα auto/\*
-  και στόχους μοντέλων με χαρακτήρες μπαλαντέρ σε συγκεκριμένα σχέδια εκτέλεσης
-- Σύνδεση κανόνων σύνδεσης/μοντέλου: `src/domain/connectionModelRules.ts`
-- Στιγμιότυπα διαθεσιμότητας μοντέλων: `src/domain/modelAvailability.ts`
-- Παρακολούθηση λήξης παρόχων: `src/domain/providerExpiration.ts`
-- Κρυφή μνήμη ποσόστωσης: `src/domain/quotaCache.ts`
+- Δεσμευμένος συνδυασμός επίλυσης: `src/domain/comboResolver.ts` — αυτόνομη σύμβαση επιλογής. Η ζωντανή συνδυαστική δρομολόγηση υλοποιείται στο `open-sse/services/combo.ts`
+- Ξυλουργός κανόνα Connection/model : `src/domain/connectionModelRules.ts`
+- Στιγμιότυπα διαθεσιμότητας μοντέλου: `src/domain/modelAvailability.ts`
+- Παρακολούθηση λήξης παρόχου: `src/domain/providerExpiration.ts`
+- Προσωρινή μνήμη ποσόστωσης: `src/domain/quotaCache.ts`. Οι πάροχοι προσθέτουν και αφαιρούν παράθυρα ορίου (OpenAI απέρριψε το παράθυρο Codex των 5 ωρών για ορισμένα σχέδια), επομένως η χρήση που διαβάζει τον προσαρμογέα του παρόχου βεβαιώνεται ως πλήρης (`quotasComplete`, βλ. `src/lib/usage/usageReading.ts`) είναι το πλήρες σετ παραθύρων του λογαριασμού: ένα παράθυρο γνωστό νωρίτερα αλλά απουσιάζει από αυτό αποσύρεται, στην κρυφή `quota_snapshots`, στην εφαρμογή rehydrates (rehydrates a) διατηρήθηκε η κατάσταση ποσόστωσης Codex και στους κάδους κορεσμού του Claude. Μερικά στοιχεία (κεφαλίδες απόκρισης, παλιό αντίγραφο) ενημερώνουν μόνο τα παράθυρα που φέρουν.
 - Κατάσταση υποβάθμισης: `src/domain/degradation.ts`
 - Έλεγχος διαμόρφωσης: `src/domain/configAudit.ts`
-- Δημιουργός μεταδεδομένων αποκρίσεων OmniRoute: `src/domain/omnirouteResponseMeta.ts`
-- Υποσύστημα αξιολόγησης: `src/domain/assessment/` — περιοδικές εργασίες αξιολόγησης
+- Πρόγραμμα δημιουργίας μεταδεδομένων απόκρισης OmniRoute : `src/domain/omnirouteResponseMeta.ts`
+- Υποσύστημα αξιολόγησης: θέσεις εργασίας περιοδικής αξιολόγησης `src/domain/assessment/` —
 
-### E. Διοχέτευση εξουσιοδότησης
+### Ε. Αγωγός εξουσιοδότησης
 
-Η διοχέτευση εξουσιοδότησης ταξινομεί κάθε εισερχόμενο αίτημα και εφαρμόζει την
-κατάλληλη αλυσίδα πολιτικών πριν από την αποστολή.
+Ο αγωγός εξουσιοδότησης ταξινομεί κάθε εισερχόμενο αίτημα και εφαρμόζει την κατάλληλη αλυσίδα πολιτικής πριν από την αποστολή.
 
-- Σημείο εισόδου διοχέτευσης: `src/server/authz/pipeline.ts`
-- Ταξινομητής αιτημάτων: `src/server/authz/classify.ts` — διακρίνει τις δημόσιες
-  διαδρομές συμβατότητας από τις διαδρομές διαχείρισης
-- Κατάλογος δημόσιων διαδρομών: `src/shared/constants/publicApiRoutes.ts`
-- Πολιτικές: `src/server/authz/policies/` — συνθέσιμα κατηγορήματα
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` κ.λπ.)
-- Βοηθητικά εργαλεία κεφαλίδων: `src/server/authz/headers.ts`
-- Βοηθητική συνάρτηση επιβεβαίωσης: `src/server/authz/assertAuth.ts`
+- Είσοδος αγωγού: `src/server/authz/pipeline.ts`
+- Ταξινομητής αιτήματος: `src/server/authz/classify.ts` — διακρίνει τις διαδρομές δημόσιας συμβατότητας από τις διαδρομές διαχείρισης
+- Απογραφή δημόσιας διαδρομής: `src/shared/constants/publicApiRoutes.ts`
+- Πολιτικές: `src/server/authz/policies/` — συνθέσιμα κατηγορήματα (`requireApiKey`, `requireManagement`, `requireFreshAuth`, κ.λπ.)
+- Βοηθητικά προγράμματα κεφαλίδας: `src/server/authz/headers.ts`
+- Βοηθός διεκδίκησης: `src/server/authz/assertAuth.ts`
 - Πλαίσιο αιτήματος: `src/server/authz/context.ts`
 
-Οι δημόσιες διαδρομές και οι διαδρομές διαχείρισης διαχωρίζονται από ένα αυστηρό όριο: τα API πρακτόρων/περιόδου αναμονής και
-οι μεταβολές παρόχων απαιτούν έλεγχο ταυτότητας διαχείρισης (HTTP 401 αν απουσιάζει).
+Οι διαδρομές δημόσιας έναντι διαχείρισης είναι ένα δύσκολο όριο: οι μεταλλάξεις agent/cooldown APIs και παρόχου απαιτούν έλεγχο ταυτότητας διαχείρισης (HTTP 401 εάν λείπει).
 
-Για τους πλήρεις κανόνες ταξινόμησης διαδρομών, ανατρέξτε στο
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+Για τους πλήρεις κανόνες ταξινόμησης διαδρομών, δείτε [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. FSM ροής εργασιών και δρομολογητής με επίγνωση εργασιών
+### ΣΤ. Ροή εργασιών FSM και Task-Aware Router
 
-Ένας δρομολογητής καθοδηγούμενος από μηχανή πεπερασμένων καταστάσεων, τοποθετημένος πάνω από την επιλογή combo, για να κατευθύνει
-την κίνηση βάσει του ανιχνευμένου σταδίου της ροής εργασιών (σχεδιασμός, εκτέλεση,
-ανασκόπηση) και της συνάφειας με εργασίες παρασκηνίου.
+Ένας δρομολογητής πεπερασμένης κατάστασης που οδηγείται από μηχανή τοποθετημένος πάνω από την επιλογή συνδυασμού για να κατευθύνει την κυκλοφορία με βάση το στάδιο της ροής εργασίας που ανιχνεύτηκε (σχεδιασμός, εκτέλεση, αναθεώρηση) και τη συνάφεια εργασίας παρασκηνίου.
 
-- FSM ροής εργασίας: `open-sse/services/workflowFSM.ts`
+- Ροή εργασίας FSM: `open-sse/services/workflowFSM.ts`
 - Δρομολογητής με επίγνωση εργασιών: `open-sse/services/taskAwareRouter.ts`
-- Ανιχνευτής εργασιών παρασκηνίου: `open-sse/services/backgroundTaskDetector.ts`
-- Ταξινομητής προθέσεων: `open-sse/services/intentClassifier.ts`
+- Ανιχνευτής εργασιών φόντου: `open-sse/services/backgroundTaskDetector.ts`
+- Ταξινομητής πρόθεσης: `open-sse/services/intentClassifier.ts`
 
-Οι μεταβάσεις του FSM τροφοδοτούν τη βαθμολόγηση του Auto Combo, ευνοώντας τα οικονομικότερα μοντέλα
-για εργασίες παρασκηνίου/αυτοματισμού και τα ισχυρότερα μοντέλα για διαδραστικούς
-κύκλους σχεδιασμού/αναθεώρησης.
+Οι μεταβάσεις FSM τροφοδοτούν τη βαθμολογία του Auto Combo, προσανατολίζοντας προς φθηνότερα μοντέλα για εργασίες background/automation και προς ισχυρότερα μοντέλα για διαδραστικές στροφές planning/review.
 
-### G. Ανθεκτικότητα ανά πάροχο
+### Ζ. Ειδική Ανθεκτικότητα Παρόχου
 
-Αρκετοί πάροχοι διαθέτουν εξειδικευμένες μονάδες ανθεκτικότητας και απόκρυψης που αξιοποιούν
-τα καθολικά επίπεδα διακόπτη κυκλώματος / χρόνου αναμονής σύνδεσης / αποκλεισμού μοντέλου:
+Αρκετοί πάροχοι αποστέλλουν αποκλειστικές μονάδες ανθεκτικότητας και stealth που επιστρέφουν στον παγκόσμιο διακόπτη κυκλώματος / ψύξη σύνδεσης / επίπεδα κλειδώματος μοντέλων:
 
-- Μηχανή Antigravity 429: `open-sse/services/antigravity429Engine.ts` (εναλλάσσει
-  ταυτότητα, αφαιρεί κεφαλίδες απόκρισης, διαχειρίζεται την παρακολούθηση πιστώσεων/εκδόσεων μέσω
-  των `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- Πολιτική ορίων χρήσης ModelScope: `open-sse/services/modelscopePolicy.ts`
-- CCH (Χειραψία Καναλιού Συμβατότητας) του Claude Code: `open-sse/services/claudeCodeCCH.ts`,
-  καθώς και `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Διαμόρφωση αποτυπώματος Claude Code: `open-sse/services/claudeCodeFingerprint.ts`
-- Συσκότιση Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- Μηχανή Antigravity 429: `open-sse/services/antigravity429Engine.ts` (περιστρέφει την ταυτότητα, καθαρίζει τις κεφαλίδες απόκρισης, οδηγεί την παρακολούθηση credits/version μέσω `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (προϋπολογισμός ανά αίτημα των upstream 429 σε όλους τους κεντρικούς υπολογιστές, `ANTIGRAVITY_MAX_429_ATTEMPTS`, μια πανομοιότυπη εκ νέου αποστολή ενός απορριφθέντος σώματος απαντάται τοπικά. `src/sse/handlers/chat.ts` δεν επανεκκινεί ένα τέτοιο αίτημα μέσω της επανάληψης προσπάθειας cooldown-aware)
+- Πολιτική ποσοστώσεων ModelScope : `open-sse/services/modelscopePolicy.ts`
+- Κωδικός Claude CCH (Χειραψία καναλιού συμβατότητας): `open-sse/services/claudeCodeCCH.ts`, συν `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Διαμόρφωση δακτυλικού αποτυπώματος κωδικού Claude : `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Συσκότιση κωδικού: `open-sse/services/claudeCodeObfuscation.ts`
 
-Για το πλήρες εγχειρίδιο απόκρυψης και τις οδηγίες λειτουργίας, ανατρέξτε στο
-`docs/security/STEALTH_GUIDE.md` (git· δεν μεταγλωττίζεται στο `/docs`).
+Για το πλήρες βιβλίο stealth και τη λειτουργική καθοδήγηση, ανατρέξτε `docs/security/STEALTH_GUIDE.md` (git; δεν έχει μεταγλωττιστεί σε `/docs`).
 
-### H. Webhooks, προσωρινή μνήμη συλλογισμού, προσωρινή μνήμη ανάγνωσης
+### H. Webhooks, Reasoning Cache, Read Cache
 
-- **Webhooks** — εξερχόμενη αποστολή συμβάντων παρόχων/λογαριασμών/εργασιών.
-  - Διεκπεραιωτής: `src/lib/webhookDispatcher.ts`
-  - Αποθήκευση: πίνακας SQLite `webhooks` (μέσω του `src/lib/db/webhooks.ts`)
-  - Πίνακας ελέγχου: `/dashboard/webhooks` (συνδρομές, μυστικά, ιστορικό επαναλήψεων)
-  - Για την ταξινομία συμβάντων και τη σημασιολογία επαναλήψεων, ανατρέξτε στο [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Προσωρινή μνήμη συλλογισμού** — επαναλήψιμα τμήματα συλλογισμού για παρόχους που εκπέμπουν
-  διακριτικά σκέψης (Claude, GLMT κ.λπ.), ώστε οι διαδοχικοί κύκλοι να μπορούν να παραλείπουν τον εκ νέου συλλογισμό.
-  - Επίπεδο βάσης δεδομένων: `src/lib/db/reasoningCache.ts`
-  - Επίπεδο υπηρεσίας: `open-sse/services/reasoningCache.ts`
-  - Για τη σημασιολογία αναπαραγωγής, ανατρέξτε στο [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Προσωρινή μνήμη ανάγνωσης** — βραχύβια προσωρινή μνήμη αποκρίσεων με κλειδί την υπογραφή, η οποία χρησιμοποιείται για
-  τη συγχώνευση πανομοιότυπων επαναλήψεων από προβληματικά SDK ανάντη.
-  - Επίπεδο βάσης δεδομένων: `src/lib/db/readCache.ts`
-  - Τελικό σημείο στατιστικών: `GET /api/cache/stats`, πίνακας ελέγχου στη διεύθυνση `/dashboard/cache`
+- **Webhooks** εξερχόμενη αποστολή — για συμβάντα provider/account/task.
+  - Αποστολέας: `src/lib/webhookDispatcher.ts`
+  - Αποθήκευση: πίνακας `webhooks` SQLite (μέσω `src/lib/db/webhooks.ts`)
+  - Πίνακας ελέγχου: `/dashboard/webhooks` (συνδρομές, μυστικά, ιστορικό επανάληψης)
+  - Για ταξινόμηση συμβάντων και επανάληψη της σημασιολογίας, δείτε [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Cache αιτιολογίας** Μπλοκ συλλογισμού με δυνατότητα αναπαραγωγής — για παρόχους που εκπέμπουν διακριτικά σκέψης (Claude, GLMT, κ.λπ.), έτσι ώστε οι διαδοχικές στροφές να μπορούν να παραλείψουν την επανεξέταση.
+  - στρώση DB : `src/lib/db/reasoningCache.ts`
+  - Επίπεδο εξυπηρέτησης: `open-sse/services/reasoningCache.ts`
+  - Για τη σημασιολογία της επανάληψης, ανατρέξτε [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **Διαβάστε την προσωρινή μνήμη** Η κρυφή μνήμη βραχύβιας απόκρισης — πληκτρολογείται με υπογραφή και χρησιμοποιείται για τη σύμπτυξη πανομοιότυπων επαναλήψεων από κατεστραμμένες ανάντη SDKs.
+  - στρώση DB : `src/lib/db/readCache.ts`
+  - Τελικό σημείο στατιστικών: `GET /api/cache/stats`, ταμπλό στο `/dashboard/cache`
 
 ## 3) Επίπεδο Επιμονής (Persistence Layer)
 
@@ -533,22 +499,24 @@ Jules) πίσω από έναν ομοιόμορφο κύκλο ζωής εργ�
 - Πίνακες (δημιουργούνται στο `src/lib/db/core.ts`): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - Μοτίβο write-through cache: τα in-memory Maps είναι αυθεντικά κατά τη διάρκεια εκτέλεσης· οι μεταλλάξεις εγγράφονται συγχρονισμένα στη SQLite· η κατάσταση αποκαθίσταται από τη ΒΔ σε ψυχρή εκκίνηση
 
-## 4) Επιφάνειες Αυθεντικοποίησης + Ασφάλειας
+## 4) Επιφάνειες Ελέγχου Ταυτότητας + Ασφάλειας
 
-- Αυθεντικοποίηση cookie του dashboard: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- Έλεγχος ταυτότητας του dashboard μέσω cookie: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Δημιουργία/επαλήθευση κλειδιών API: `src/shared/utils/apiKey.ts`
-- Τα μυστικά του παρόχου αποθηκεύονται στις εγγραφές `providerConnections`
-- Υποστήριξη εξερχόμενου proxy μέσω `open-sse/utils/proxyFetch.ts` (μεταβλητές περιβάλλοντος) και `open-sse/utils/networkProxy.ts` (ρυθμιζόμενο ανά πάροχο ή καθολικά)
-- Φύλακας SSRF / εξερχόμενων URL: `src/shared/network/outboundUrlGuard.ts` — αποκλείει ιδιωτικές/loopback/link-local περιοχές για όλες τις κλήσεις παρόχων
-- Επικύρωση περιβάλλοντος χρόνου εκτέλεσης: `src/lib/env/runtimeEnv.ts` — σχήμα Zod για όλες τις μεταβλητές περιβάλλοντος, εμφανίζεται ως σφάλματα/προειδοποιήσεις εκκίνησης
-- Tokens συγχρονισμού: `src/lib/db/syncTokens.ts` — εξειδικευμένα tokens για endpoints λήψης δέσμης ρυθμίσεων· υποστηρίζονται από τον πίνακα SQLite `sync_tokens` (migration `024_create_sync_tokens.sql`)
-- Αυθεντικοποίηση χειραψίας WebSocket: `src/lib/ws/handshake.ts` — επικυρώνει αιτήματα αναβάθμισης WS μέσω κλειδιού API ή cookie συνόδου
+- Τα μυστικά των παρόχων αποθηκεύονται στις εγγραφές `providerConnections`
+- Υποστήριξη εξερχόμενου proxy μέσω του `open-sse/utils/proxyFetch.ts` (μεταβλητές περιβάλλοντος) και του `open-sse/utils/networkProxy.ts` (δυνατότητα ρύθμισης ανά πάροχο ή καθολικά)
+- Προστασία SSRF / εξερχόμενων URL: `src/shared/network/outboundUrlGuard.ts` — έλεγχοι κεντρικού υπολογιστή στις κλήσεις προς παρόχους και στους προορισμούς webhook· η λειτουργία καθορίζεται από το `src/shared/network/outboundUrlGuardPolicy.ts` (σημαίες στο `docs/reference/ENVIRONMENT.md`)
+- Επικύρωση περιβάλλοντος κατά τον χρόνο εκτέλεσης: `src/lib/env/runtimeEnv.ts` — σχήμα Zod για όλες τις μεταβλητές περιβάλλοντος, με τα προβλήματα να εμφανίζονται ως σφάλματα/προειδοποιήσεις κατά την εκκίνηση
+- Διακριτικά συγχρονισμού: `src/lib/db/syncTokens.ts` — διακριτικά περιορισμένου πεδίου για τα τελικά σημεία λήψης πακέτων ρυθμίσεων· υποστηρίζονται από τον πίνακα SQLite `sync_tokens` (μετεγκατάσταση `024_create_sync_tokens.sql`)
+- Έλεγχος ταυτότητας κατά τη χειραψία WebSocket: `src/lib/ws/handshake.ts` — επικυρώνει αιτήματα αναβάθμισης WS μέσω κλειδιού API ή cookie συνεδρίας
+- Έλεγχος ταυτότητας WebSocket του dashboard σε πραγματικό χρόνο: `src/server/ws/liveServer.ts` — το sidecar (θύρα `LIVE_WS_PORT`) αποδέχεται cookie συνεδρίας του dashboard ή κλειδί Bearer API που διαθέτει πεδίο διαχείρισης (`manage`/`admin`)· τα κλειδιά μόνο για inference απορρίπτονται. Το εσωτερικό τελικό σημείο δημοσίευσης `POST /__omniroute_event` αποδέχεται ομότιμους loopback μόνο όταν δεν υπάρχει κεφαλίδα διέλευσης μέσω proxy (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
 ## 5) Συγχρονισμός Cloud
 
-- Αρχικοποίηση χρονοπρογραμματιστή: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Αρχικοποίηση scheduler: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Περιοδική εργασία: `src/shared/services/cloudSyncScheduler.ts`
 - Περιοδική εργασία: `src/shared/services/modelSyncScheduler.ts`
+- Περιοδική εργασία (προαιρετική ενεργοποίηση ανά σύνδεση): `src/shared/services/modelHealthCheckScheduler.ts` — ελέγχει τα μοντέλα μιας σύνδεσης, αποκρύπτει αυτόματα τις αποτυχίες και επαναφέρει μόνο όσα απέκρυψε η ίδια (`src/lib/db/modelHealthAutoHidden.ts`)
 - Διαδρομή ελέγχου: `src/app/api/sync/cloud/route.ts`
 
 ## Κύκλος Ζωής Αιτήματος (`/v1/chat/completions`)
@@ -893,41 +861,47 @@ flowchart LR
 - `src/lib/db/*`: απευθείας εισαγωγή συγκεκριμένων ενοτήτων — χωρίς barrel (το παλιό επίπεδο επανεξαγωγής `localDb.ts` αφαιρέθηκε)
 - `src/lib/usageDb.ts`: πρόσοψη ιστορικού χρήσης/καταγραφών κλήσεων πάνω από πίνακες SQLite
 
-## Κάλυψη Εκτελεστών Παρόχου (Μοτίβο Στρατηγικής)
+## Κάλυψη φορέα παροχής υπηρεσιών (Μοτίβο στρατηγικής)
 
-Κάθε πάροχος διαθέτει έναν εξειδικευμένο εκτελεστή που επεκτείνει τον `BaseExecutor` (στο `open-sse/executors/base.ts`), ο οποίος παρέχει κατασκευή URL, κατασκευή κεφαλίδων, επανάληψη με εκθετική υποχώρηση, άγκιστρα ανανέωσης διαπιστευτηρίων και τη μέθοδο ενορχήστρωσης `execute()`.
+Κάθε πάροχος έχει έναν εξειδικευμένο εκτελεστή που επεκτείνει `BaseExecutor` (σε `open-sse/executors/base.ts`), ο οποίος παρέχει κτίσμα URL, κατασκευή κεφαλίδας, επανάληψη δοκιμής με εκθετικό backoff, άγκιστρα ανανέωσης διαπιστευτηρίων και τη μέθοδο ενορχήστρωσης `execute()`.
 
-| Εκτελεστής                | Πάροχος/Πάροχοι                                                                                                                                              | Ειδικός Χειρισμός                                                                         |
+| Εκτελεστής διαθήκης       | Πάροχος(οι)                                                                                                                                                  | Ειδικός χειρισμός                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, κ.λπ. | Δυναμική διαμόρφωση URL/κεφαλίδων ανά πάροχο                                              |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                           | Προσαρμοσμένα ID έργου/συνεδρίας, ανάλυση Retry-After, συγκάλυψη 429                      |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                 | Δρομολόγηση βάσει ανάπτυξης, επιβολή ερωτήματος api-version                               |
-| `BlackboxWebExecutor`     | Blackbox AI (web-mode)                                                                                                                                       | Αντίστροφη web-συνεδρίας με εξομοίωση αποτυπώματος TLS                                    |
-| `ClaudeIdentityExecutor`  | Claude.ai (διαδρομή CCH)                                                                                                                                     | Αγωγοί περιορισμού + αναχαρτογράφησης εργαλείων, διαμόρφωση αποτυπώματος                  |
-| `CliProxyApiExecutor`     | Πάροχοι συμβατοί με CLIProxyAPI                                                                                                                              | Προσαρμοσμένος χειρισμός ταυτοποίησης και πρωτοκόλλου                                     |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                        | Έγχυση ID λογαριασμού, παρακολούθηση χρήσης βάσει Neurons                                 |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                 | Εγχέει οδηγίες συστήματος, επιβάλλει προσπάθεια συλλογισμού                               |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                          | Γέφυρα Responses API συνεδρίας προγράμματος περιήγησης με καρφίτσωμα νήματος/στροφής      |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                 | OAuth + εναλλαγή κεφαλίδων ανά συνεδρία                                                   |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, κ.λπ. | Δυναμική διαμόρφωση URL/header ανά πάροχο                                                 |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                           | Προσαρμοσμένο project/session IDs, Επανάληψη-Μετά την ανάλυση, 429 συσκότιση              |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                 | Δρομολόγηση βάσει ανάπτυξης, επιβολή ερωτημάτων έκδοσης api                               |
+| `BlackboxWebExecutor`     | Blackbox AI (κατάσταση ιστού)                                                                                                                                | Αντίστροφη συνεδρία Ιστού με εξομοίωση δακτυλικών αποτυπωμάτων TLS                        |
+| `ClaudeIdentityExecutor`  | Claude.ai ( μονοπάτι CCH )                                                                                                                                   | Περιορισμός αγωγών + tool-remap, διαμόρφωση δακτυλικών αποτυπωμάτων                       |
+| `CliProxyApiExecutor`     | Παροχείς συμβατοί με CLIProxyAPI                                                                                                                             | Προσαρμοσμένη ταυτότητα και χειρισμός πρωτοκόλλου                                         |
+| `CloudflareAiExecutor`    | Cloudflare Εργάτες AI                                                                                                                                        | Έγχυση λογαριασμού ID, παρακολούθηση χρήσης με βάση τους νευρώνες                         |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                 | Εισάγει οδηγίες συστήματος, επιβάλλει συλλογιστική προσπάθεια                             |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                          | Browser-session Απαντήσεις API bridge με pinning thread/turn                              |
+| `CommandCodeExecutor`     | Κωδικός εντολών                                                                                                                                              | OAuth + περιστροφή κεφαλίδας ανά περίοδο σύνδεσης                                         |
 | `CursorExecutor`          | Cursor IDE                                                                                                                                                   | Πρωτόκολλο ConnectRPC, κωδικοποίηση Protobuf, υπογραφή αιτήματος μέσω αθροίσματος ελέγχου |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                    | Γεφύρωση κύκλου ζωής εργασίας Devin μέσω ενότητας πράκτορα νέφους                         |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                               | Ανανέωση token Copilot, κεφαλίδες που μιμούνται το VSCode                                 |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                   | GitLab OAuth + δρομολόγηση βάσει έργου                                                    |
-| `GlmExecutor`             | Z.AI GLM (συμπεριλ. προεπιλογής `glmt`)                                                                                                                      | Αντίληψη προϋπολογισμού σκέψης, σταθερές προεπιλογής GLMT                                 |
-| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                 | Αντίστροφη web-συνεδρίας, επιλογή λειτουργίας (think/standard)                            |
-| `KieExecutor`             | KIE                                                                                                                                                          | Προσαρμοσμένη έκδοση token με εναλλασσόμενες άγκυρες συνεδρίας                            |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                    | Γεφύρωση κύκλου ζωής εργασιών Devin μέσω της μονάδας πράκτορα cloud                       |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                               | Ανανέωση διακριτικού Copilot, κεφαλίδες που μιμούνται VSCode                              |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                   | GitLab OAuth + δρομολόγηση εμβέλειας έργου                                                |
+| `GlmExecutor`             | Z.AI GLM (συμπ. `glmt` προεπιλογή)                                                                                                                           | Με επίγνωση του προϋπολογισμού, προκαθορισμένες σταθερές GLMT                             |
+| `GrokWebExecutor`         | web xAI Grok                                                                                                                                                 | Αντίστροφη συνεδρία Ιστού, επιλογή τρόπου λειτουργίας (think/standard)                    |
+| `KieExecutor`             | KIE                                                                                                                                                          | Έκδοση προσαρμοσμένου διακριτικού με περιστρεφόμενες αγκυρώσεις συνεδρίας                 |
 | `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                       | Μετατροπή δυαδικής μορφής AWS EventStream → SSE                                           |
-| `MuseSparkWebExecutor`    | Muse Spark (web)                                                                                                                                             | Αντίστροφη web-συνεδρίας με γεφύρωση μηνυμάτων εικόνας                                    |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                    | Σχήμα σώματος αιτήματος ειδικό για τον πάροχο                                             |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                     | Ρύθμιση παρόχου συμβατή με AI SDK                                                         |
-| `PerplexityWebExecutor`   | Perplexity web                                                                                                                                               | Αντίστροφη web-συνεδρίας για συνέχιση συνομιλίας                                          |
-| `PetalsExecutor`          | Petals distributed inference                                                                                                                                 | Αποκεντρωμένη δρομολόγηση σμήνους                                                         |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                              | Δεν απαιτείται κλειδί API, αιτήματα με περιορισμό ρυθμού                                  |
+| `MuseSparkWebExecutor`    | Muse Spark (ιστός)                                                                                                                                           | Αντίστροφη συνεδρία Ιστού με γεφύρωση εικόνας-μηνυμάτων                                   |
+| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                    | Σχήμα σώματος αιτήματος για συγκεκριμένο πάροχο                                           |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                     | Ρύθμιση παρόχου συμβατής AI SDK                                                           |
+| `PerplexityWebExecutor`   | Ιστός αμηχανίας                                                                                                                                              | Αντίστροφη συνεδρία Ιστού για συνέχιση συνομιλίας                                         |
+| `PetalsExecutor`          | Πέταλα κατανεμημένο συμπέρασμα                                                                                                                               | Αποκεντρωμένη δρομολόγηση σμήνους                                                         |
+| `PollinationsExecutor`    | Επικονίαση AI                                                                                                                                                | Δεν απαιτείται κλειδί API, αιτήματα περιορισμένης τιμής                                   |
 | `QoderExecutor`           | Qoder AI                                                                                                                                                     | Υποστήριξη PAT και OAuth, δωρεάν βαθμίδα πολλαπλών μοντέλων                               |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                             | Ταυτοποίηση λογαριασμού υπηρεσίας, τελικά σημεία βάσει περιοχής                           |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                | Εισαγόμενο κλειδί API + ροή συνομιλίας Connect-protobuf                                   |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                             | Εξουσιοδότηση λογαριασμού υπηρεσίας, τελικά σημεία βάσει περιοχής                         |
+| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                | Εισαγωγή κλειδιού API + Συνδεθείτε-protobuf ροή συνομιλίας                                |
 
-Όλοι οι υπόλοιποι πάροχοι (συμπεριλαμβανομένων των προσαρμοσμένων συμβατών κόμβων) χρησιμοποιούν τον `DefaultExecutor`.
+Όλοι οι άλλοι πάροχοι (συμπεριλαμβανομένων προσαρμοσμένων συμβατών κόμβων) χρησιμοποιούν το `DefaultExecutor`.
+
+### Αυτοματοποιημένοι έλεγχοι και λογαριασμοί περιόδων ιστού
+
+Οι δοκιμές μοντέλων, το Test All, οι συνδυαστικές δοκιμές και οι αξιολογήσεις στέλνουν πραγματικά αιτήματα συνομιλίας. Ένας πάροχος περιόδων σύνδεσης ιστού ενεργεί ως ο συνδεδεμένος χρήστης, επομένως κάθε ένα από αυτά τα αιτήματα θα αποθηκευτεί ως συνομιλία σε αυτόν τον λογαριασμό. Οι αυτοματοποιημένοι ανιχνευτές που άφησαν τέτοιες συνομιλίες ανέστειλαν έναν λογαριασμό (#14780). Επομένως, ο αγωγός συνομιλίας απορρίπτει κάθε στόχο που φτάνει ένας αυτοματοποιημένος ανιχνευτής του οποίου ο πάροχος παίρνει ένα διαπιστευτήριο περιόδου σύνδεσης ιστού, μόλις επιλυθεί ο πάροχος του στόχου και προτού επιλεγεί ένα διαπιστευτήριο (`src/lib/providers/chatProbePolicy.ts`). Η άρνηση είναι `422` με `error.code` `chat_probe_not_isolated`, και οι δρομείς ανιχνευτή την αναφέρουν ως παράλειψη και όχι ως αποτυχία.
+
+Ένας εκτελεστής που εκτελεί κάθε συνομιλία στη λειτουργία χωρίς ιστορικό του ίδιου του παρόχου, τη δηλώνει με `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`). Στη συνέχεια, επιτρέπονται οι έρευνες σε αυτόν τον πάροχο. ChatGPT Web δηλώνει `temporary-chat`. Καρφιτσώστε μια δήλωση στον μηχανισμό της με μια δοκιμή, έτσι ώστε η αξίωση να μην μπορεί να υπερβεί τον κώδικα που την κάνει αληθινή.
 
 ## Πίνακας Συμβατότητας Παρόχων
 
@@ -1090,11 +1064,11 @@ Source Format → OpenAI (hub) → Target Format
 - μεταναστεύσεις σχήματος SQLite και άγκιστρα αυτόματης αναβάθμισης κατά την εκκίνηση
 - διαδρομή συμβατότητας μετανάστευσης από JSON → SQLite
 
-## 6) Φύλακας SSRF / Εξερχόμενων URL
+## 6) SSRF / Outbound URL Guard
 
-- Το `src/shared/network/outboundUrlGuard.ts` αποκλείει όλες τις ιδιωτικές/loopback/link-local διευθύνσεις-στόχους πριν φτάσουν στους εκτελεστές παρόχων
-- Οι διαδρομές ανακάλυψης και επικύρωσης μοντέλων παρόχου χρησιμοποιούν το `src/shared/network/safeOutboundFetch.ts`, το οποίο εφαρμόζει τον φύλακα πριν από κάθε εξερχόμενο αίτημα
-- Τα σφάλματα φύλακα εμφανίζονται ως `URL_GUARD_BLOCKED` με HTTP 422 και καταγράφονται στο αρχείο ελέγχου συμμόρφωσης μέσω του `providerAudit.ts`
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) εφαρμόζει `src/shared/network/outboundUrlGuard.ts` σε αιτήματα συνομιλίας που αποστέλλονται μέσω `BaseExecutor.execute()`. Σε λειτουργία μόνο δημόσιου (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` με απενεργοποιημένη την ιδιωτική σημαία) αποκλείει τους ιδιωτικούς και loopback κεντρικούς υπολογιστές και 169.254.0.0/16. σε κάθε άλλη λειτουργία αποκλείει κεντρικούς υπολογιστές μεταδεδομένων cloud. Ελέγχει το όνομα κεντρικού υπολογιστή ή IP κυριολεκτικά όπως είναι γραμμένο, πριν από οποιαδήποτε αναζήτηση DNS. Οι ενσωματωμένοι τοπικοί πάροχοι το παραλείπουν.
+- Οι διαδρομές ανακάλυψης και επικύρωσης μοντέλων παρόχου χρησιμοποιούν `src/shared/network/safeOutboundFetch.ts` που εφαρμόζει το φύλακα πριν από κάθε εξερχόμενο αίτημα
+- Τα σφάλματα προστασίας εμφανίζονται ως `URL_GUARD_BLOCKED` με HTTP 503 (`getSafeOutboundFetchErrorStatus`, η διαδρομή εντοπισμού μοντέλου επιστρέφει 400) και τα γνήσια μπλοκ SSRF κατά την επικύρωση καταγράφονται στην διαδρομή ελέγχου ως συμβάντα `provider.validation.ssrf_blocked`
 
 ## Παρατηρησιμότητα και Λειτουργικά Σήματα
 

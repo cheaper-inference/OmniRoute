@@ -1,4 +1,15 @@
+import { transformStreamWithCancel } from "../utils/cancelableTransformStream.ts";
+import { RESPONSES_DEFERRED_COMPLETION_GRACE_MS } from "../config/constants.ts";
 import { appendToolCallArgumentDelta } from "../utils/toolCallArguments.ts";
+import {
+  findToolCallSchema,
+  findToolCallSchemaFor,
+  hasToolCallSchemaRepair,
+  repairToolCallJson,
+} from "../translator/helpers/toolCallShim.ts";
+import { mergeCacheCreationFields } from "../utils/cacheWriteUsage.ts";
+import { ToolCallLifecycle } from "../translator/response/openai-responses/toolCallLifecycle.ts";
+import { stripEmptyOptionalToolArgs } from "../translator/response/openai-responses/pureHelpers.ts";
 import { shouldParseTextualReasoningTags } from "../handlers/responseSanitizer.ts";
 import { getReadableReasoningValue } from "../utils/reasoningFields.ts";
 import {
@@ -7,9 +18,10 @@ import {
 } from "../utils/reasoningPlaceholder.ts";
 import * as fs from "fs";
 import * as path from "path";
-import { resolveRequestToolIdentity } from "../translator/response/openai-responses/requestToolIdentity.ts";
 import { plaintextCollaborationFields } from "../translator/response/openai-responses/collaborationPlaintextMarker.ts";
 import { finalizeResponsesTerminalStatus } from "../translator/helpers/responsesTerminalStatus.ts";
+import { normalizeResponsesContextUsage } from "../utils/normalizeResponsesContextUsage.ts";
+import { sanitizeErrorMessage } from "../utils/error.ts";
 
 // #10223: threshold for detecting corrupted request_id fields. Normal
 // request IDs are <100 chars. DeepSeek's SSE encoder bug produces 200+
@@ -57,8 +69,54 @@ function usageRecord(value: unknown): UsageRecord {
     : {};
 }
 
+// Codex deserializes usage counts as i64, so a float (even `5.0`), a numeric
+// string, a non-finite value or a negative count must never reach the client.
+// Non-negative finite numbers and numeric strings become integers; anything else
+// is treated as unknown.
 function usageNumber(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+  const number =
+    typeof value === "number"
+      ? value
+      : typeof value === "string" && value.trim() !== ""
+        ? Number(value)
+        : Number.NaN;
+  return Number.isFinite(number) && number >= 0 ? Math.round(number) : undefined;
+}
+
+/** Deep copy of a usage object with every numeric leaf a non-negative integer. */
+function integerUsageLeaves(value: unknown): unknown {
+  if (typeof value === "number" || (typeof value === "string" && /^\s*-?[\d.]/.test(value))) {
+    return usageNumber(value);
+  }
+  if (Array.isArray(value)) return value.map(integerUsageLeaves);
+  if (typeof value !== "object" || value === null) return value;
+  const out: UsageRecord = {};
+  for (const [key, inner] of Object.entries(value)) {
+    const cleaned = integerUsageLeaves(inner);
+    if (cleaned !== undefined) out[key] = cleaned;
+  }
+  return out;
+}
+
+/**
+ * Final Responses usage for a terminal event: an object Codex can deserialize
+ * (integer input/output/total, integer cached/reasoning details) or null.
+ */
+function terminalResponsesUsage(usage: UsageRecord | null): UsageRecord | null {
+  if (!usage) return null;
+  const safe = integerUsageLeaves(normalizeResponsesContextUsage(usage)) as UsageRecord;
+  for (const key of ["input_tokens", "output_tokens", "total_tokens"]) {
+    if (typeof safe[key] !== "number") return null;
+  }
+  for (const [detailsKey, countKey] of [
+    ["input_tokens_details", "cached_tokens"],
+    ["output_tokens_details", "reasoning_tokens"],
+  ]) {
+    const details = safe[detailsKey];
+    if (details === undefined) continue;
+    if (typeof usageRecord(details)[countKey] !== "number") delete safe[detailsKey];
+  }
+  return safe;
 }
 
 function usageDetails(record: UsageRecord, ...keys: string[]): UsageRecord {
@@ -72,9 +130,25 @@ function usageDetails(record: UsageRecord, ...keys: string[]): UsageRecord {
 /** Normalize Chat Completions and Responses usage into the Responses API shape. */
 function normalizeResponsesUsage(previous: unknown, raw: unknown): UsageRecord | null {
   const source = usageRecord(raw);
-  if (Object.keys(source).length === 0) return usageRecord(previous);
-
   const before = usageRecord(previous);
+  const keepPrevious = Object.keys(before).length > 0 ? before : null;
+  if (Object.keys(source).length === 0) return keepPrevious;
+  // a usage object with no readable token count (details only, NaN, garbage)
+  // must not turn into fabricated zeros; keep what we had, or null.
+  const sourceHasCounts = [
+    source.input_tokens,
+    source.prompt_tokens,
+    source.inputTokens,
+    source.promptTokens,
+    source.output_tokens,
+    source.completion_tokens,
+    source.outputTokens,
+    source.completionTokens,
+    source.total_tokens,
+    source.totalTokens,
+  ].some((value) => usageNumber(value) !== undefined);
+  if (!sourceHasCounts && !keepPrevious) return null;
+
   const beforeInputDetails = usageDetails(before, "input_tokens_details", "prompt_tokens_details");
   const beforeOutputDetails = usageDetails(
     before,
@@ -145,10 +219,13 @@ function normalizeResponsesUsage(previous: unknown, raw: unknown): UsageRecord |
     usageNumber(source.total_tokens) ??
     usageNumber(source.totalTokens) ??
     inputTokens + outputTokens;
+  const cacheFields = mergeCacheCreationFields(previous, raw);
 
   return {
+    ...cacheFields,
     input_tokens: inputTokens,
     input_tokens_details: {
+      ...cacheFields,
       cached_tokens: cachedTokens,
       ...(cacheCreationTokens !== undefined ? { cache_creation_tokens: cacheCreationTokens } : {}),
       ...(cacheCreationTokens !== undefined && cacheCreationInPrompt !== undefined
@@ -213,16 +290,11 @@ export function createResponsesApiTransformStream(
   keepaliveIntervalMs = 3000,
   options: {
     customToolNames?: Iterable<string>;
+    toolSchemas?: ReadonlyMap<string, unknown> | null;
     requestToolIdentityMap?: ReadonlyMap<string, unknown> | null;
   } = {}
 ) {
-  const customToolNames = new Set(options.customToolNames || []);
-  // #14154 — #7936-style {namespace, name} identity restoration was missing
-  // entirely on this emitter (unlike the streaming translator / non-streaming
-  // client translator). Carried through so function_call/custom_tool_call
-  // items round-trip their namespace, and so the collaboration plaintext
-  // marker below can be gated on the restored namespace.
-  const requestToolIdentityMap = options.requestToolIdentityMap ?? null;
+  const lifecycle = new ToolCallLifecycle(options);
   const state = {
     seq: 0,
     responseId: `resp_${Date.now()}`,
@@ -234,6 +306,9 @@ export function createResponsesApiTransformStream(
     msgItemDone: {},
     reasoningId: "",
     reasoningIndex: -1,
+    // Every output_index a reasoning item has used. A reopened reasoning item must not take
+    // the index (and so the id) of an earlier one that is already done.
+    reasoningIndexes: new Set<number>(),
     reasoningBuf: "",
     reasoningPartAdded: false,
     reasoningDone: false,
@@ -243,7 +318,6 @@ export function createResponsesApiTransformStream(
     funcNames: {},
     funcCallIds: {},
     funcItemAdded: {},
-    funcItemTypes: {},
     funcArgsDone: {},
     funcItemDone: {},
     // Cached at first computation (see toolCallOutputIndexBase) so every
@@ -252,20 +326,28 @@ export function createResponsesApiTransformStream(
     // message state used to derive the base is no longer meaningful to
     // recompute — shares exactly the same output_index.
     funcOutputIndex: {} as Record<string, number>,
+    // Requested message index -> the index its message item really lives at, once text is
+    // re-homed past a done message or a tool call. Later deltas of that message reuse it.
+    msgIndexAlias: {} as Record<string, number>,
     completedOutputItems: [] as Array<{
       output_index: number;
       item: Record<string, unknown>;
       seq: number;
     }>,
     buffer: "",
+    pendingCr: false,
     completedSent: false,
     usage: null,
+    // set from an upstream `error` field or finish_reason "error"; the single
+    // terminal event then becomes response.failed instead of response.completed.
+    upstreamError: null as unknown,
     finishReason: null as string | null,
     keepaliveTimer: null,
     // #6906: true once a finish_reason chunk closed all output items but deferred
     // response.completed — a trailing usage-only chunk (choices: [], usage: {...}) may
     // still arrive for stream_options.include_usage=true upstreams.
     awaitingTrailingUsage: false,
+    completionTimer: null as ReturnType<typeof setTimeout> | null,
   };
 
   const encoder = new TextEncoder();
@@ -314,10 +396,24 @@ export function createResponsesApiTransformStream(
   };
 
   // Helper to start reasoning
-  const startReasoning = (controller, idx) => {
-    if (!state.reasoningId) {
+  const startReasoning = (controller, requestedIdx) => {
+    // A done item takes no new deltas: reasoning that returns after content opens a new item at a
+    // free output_index (the old one already went out, and a delta on it would be lost).
+    const reopen = !!state.reasoningId && state.reasoningDone;
+    if (!state.reasoningId || reopen) {
+      // Reasoning that follows a tool call must not reuse the tool call's output_index.
+      const idx =
+        reopen || isToolOutputIndex(requestedIdx)
+          ? nextFreeMessageIndex(requestedIdx)
+          : requestedIdx;
+      if (reopen) {
+        state.reasoningBuf = "";
+        state.reasoningDone = false;
+        state.reasoningPartAdded = false;
+      }
       state.reasoningId = `rs_${state.responseId}_${idx}`;
       state.reasoningIndex = idx;
+      state.reasoningIndexes.add(normalizeOutputIndex(idx));
 
       emit(controller, "response.output_item.added", {
         type: "response.output_item.added",
@@ -395,15 +491,16 @@ export function createResponsesApiTransformStream(
   // CLI aborts on "OutputTextDelta without active item". Allocate the next
   // free output_index instead, avoiding reasoning, messages and cached
   // tool-call indexes.
+  const isToolOutputIndex = (i) =>
+    Object.values(state.funcOutputIndex || {}).some((v) => normalizeOutputIndex(v) === i);
+
   const nextFreeMessageIndex = (requestedIdx) => {
     let candidate = normalizeOutputIndex(requestedIdx);
     const allocatedToolIndexes = new Set(
       Object.values(state.funcOutputIndex || {}).map((v) => normalizeOutputIndex(v))
     );
     const claimed = (i) =>
-      state.msgItemAdded[i] ||
-      allocatedToolIndexes.has(i) ||
-      (state.reasoningId && i === normalizeOutputIndex(state.reasoningIndex));
+      state.msgItemAdded[i] || allocatedToolIndexes.has(i) || state.reasoningIndexes.has(i);
     while (claimed(candidate)) candidate += 1;
     return candidate;
   };
@@ -471,30 +568,54 @@ export function createResponsesApiTransformStream(
     return state.funcOutputIndex[tcIdx];
   };
 
-  const emitToolCallAdded = (controller, idx) => {
-    if (state.funcItemAdded[idx] || !state.funcCallIds[idx]) return false;
-
-    const customTool = customToolNames.has(state.funcNames[idx] || "");
-    const itemType = customTool ? "custom_tool_call" : "function_call";
-    state.funcItemTypes[idx] = itemType;
+  const emitToolCallAdded = (controller, idx, terminal = false) => {
+    if (state.funcItemAdded[idx] || !state.funcCallIds[idx]) return;
+    const selection = lifecycle.select(idx, state.funcNames[idx] || "", terminal);
+    if (!selection) return;
     state.funcItemAdded[idx] = true;
-    const name = state.funcNames[idx] || "";
-    const identity = resolveRequestToolIdentity(requestToolIdentityMap, name);
-
     emit(controller, "response.output_item.added", {
       type: "response.output_item.added",
       output_index: state.funcOutputIndex[idx],
       item: {
         id: `fc_${state.funcCallIds[idx]}`,
-        type: itemType,
-        ...(customTool ? { input: "" } : { arguments: "" }),
+        type: selection.custom ? "custom_tool_call" : "function_call",
+        ...(selection.custom ? { input: "" } : { arguments: "" }),
         call_id: state.funcCallIds[idx],
-        name: identity?.name ?? name,
-        ...(identity ? { namespace: identity.namespace } : {}),
+        name: selection.name,
+        ...(selection.namespace ? { namespace: selection.namespace } : {}),
         status: "in_progress",
       },
     });
-    return true;
+    if (state.funcArgsBuf[idx] && !selection.custom) {
+      const bufferedSchema = findToolCallSchemaFor(selection, options.toolSchemas);
+      if (!hasToolCallSchemaRepair(bufferedSchema)) {
+        emit(controller, "response.function_call_arguments.delta", {
+          type: "response.function_call_arguments.delta",
+          item_id: `fc_${state.funcCallIds[idx]}`,
+          output_index: state.funcOutputIndex[idx],
+          delta: state.funcArgsBuf[idx],
+        });
+      }
+    }
+  };
+
+  // A shimmed call buffered its arguments; repair them and release the single delta the
+  // client never received, so the delta stream and the completed item carry the same text.
+  const emitShimmedArguments = (controller, idx, rawArgs, selection) => {
+    if (selection.custom) return rawArgs;
+    const toolSchema = findToolCallSchemaFor(selection, options.toolSchemas);
+    // The Responses path applies the schema repair only: registered Claude Code shims
+    // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
+    if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
+    const args = repairToolCallJson(rawArgs, toolSchema);
+    state.funcArgsBuf[idx] = args;
+    emit(controller, "response.function_call_arguments.delta", {
+      type: "response.function_call_arguments.delta",
+      item_id: `fc_${state.funcCallIds[idx]}`,
+      output_index: state.funcOutputIndex[idx],
+      delta: args,
+    });
+    return args;
   };
 
   const closeToolCall = (controller, idx, recordAsCompleted = true) => {
@@ -502,32 +623,26 @@ export function createResponsesApiTransformStream(
     if (callId && !state.funcItemDone[idx]) {
       const normalizedIndex = state.funcOutputIndex[idx];
       let args = state.funcArgsBuf[idx] || "{}";
-      const toolName = state.funcNames[idx] || "";
-      emitToolCallAdded(controller, idx);
-      const isCustomTool = state.funcItemTypes[idx] === "custom_tool_call";
+      emitToolCallAdded(controller, idx, true);
+      const selection = lifecycle.get(idx)!;
+      const isCustomTool = selection.custom;
 
-      // Fix #1674 & #1852: Final cleanup of empty string and empty array placeholders.
+      // Fix #1674 & #1852: drop empty placeholders only where the declared tool schema allows it.
+      // The helper keeps a required empty string or array, and removes nothing without a schema.
       // Custom-tool input is intentionally allowed to be an empty string.
       if (!isCustomTool) {
-        try {
-          const parsed = JSON.parse(args);
-          if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-            let modified = false;
-            for (const [k, v] of Object.entries(parsed)) {
-              if (v === "" || (Array.isArray(v) && v.length === 0)) {
-                delete parsed[k];
-                modified = true;
-              }
-            }
-            if (modified) {
-              args = JSON.stringify(parsed);
-              state.funcArgsBuf[idx] = args;
-            }
-          }
-        } catch (e) {
-          // Ignore malformed JSON
+        const cleaned = stripEmptyOptionalToolArgs(
+          args,
+          selection.name,
+          options.toolSchemas?.get(selection.name)
+        );
+        if (typeof cleaned === "string" && cleaned !== args) {
+          args = cleaned;
+          state.funcArgsBuf[idx] = args;
         }
       }
+
+      args = emitShimmedArguments(controller, idx, args, selection);
 
       let funcItem;
       if (isCustomTool) {
@@ -556,7 +671,8 @@ export function createResponsesApiTransformStream(
           type: "custom_tool_call",
           input: rawInput,
           call_id: callId,
-          name: toolName,
+          name: selection.name,
+          ...(selection.namespace ? { namespace: selection.namespace } : {}),
           status: "completed",
         };
       } else {
@@ -571,20 +687,13 @@ export function createResponsesApiTransformStream(
           type: "function_call",
           arguments: args,
           call_id: callId,
-          name: toolName,
+          name: selection.name,
+          ...(selection.namespace ? { namespace: selection.namespace } : {}),
           status: "completed",
         };
       }
 
-      // #14154 — restore the request-declared {namespace, name} identity (matching
-      // the streaming translator / non-streaming client translator, #7936) and, when
-      // the restored identity is a Codex collaboration call, stamp the
-      // encrypted_function_args:[] plaintext-delivery marker Codex requires.
-      const identity = resolveRequestToolIdentity(requestToolIdentityMap, toolName);
-      if (identity) {
-        funcItem.namespace = identity.namespace;
-        funcItem.name = identity.name;
-      }
+      // Preserve the published identity when adding the collaboration plaintext marker.
       Object.assign(funcItem, plaintextCollaborationFields(funcItem.namespace, funcItem.name));
 
       emit(controller, "response.output_item.done", {
@@ -604,7 +713,15 @@ export function createResponsesApiTransformStream(
     }
   };
 
+  const clearCompletionTimer = () => {
+    if (state.completionTimer) {
+      clearTimeout(state.completionTimer);
+      state.completionTimer = null;
+    }
+  };
+
   const sendCompleted = (controller) => {
+    clearCompletionTimer();
     if (!state.completedSent) {
       state.completedSent = true;
 
@@ -622,11 +739,31 @@ export function createResponsesApiTransformStream(
         output,
       };
 
-      if (state.usage) {
-        response.usage = state.usage;
-      }
+      // Keep aggregation in upstream units; only emitted Responses usage includes cache writes.
+      // always present on the terminal event, as a Codex-safe object or null.
+      response.usage = terminalResponsesUsage(state.usage);
 
-      const eventType = finalizeResponsesTerminalStatus(response, state.finishReason);
+      const hasUpstreamError = state.upstreamError !== null;
+      const eventType = finalizeResponsesTerminalStatus(
+        response,
+        state.finishReason,
+        hasUpstreamError
+      );
+      if (eventType === "response.failed") {
+        const upstream = usageRecord(state.upstreamError);
+        const code = upstream.code ?? upstream.type;
+        response.status = "failed";
+        response.error = {
+          code:
+            (typeof code === "string" && code.trim() !== "") || typeof code === "number"
+              ? String(code)
+              : "upstream_error",
+          message:
+            sanitizeErrorMessage(
+              typeof state.upstreamError === "string" ? state.upstreamError : upstream.message
+            ) || "Upstream stream failed",
+        };
+      }
       emit(controller, eventType, {
         type: eventType,
         response,
@@ -634,7 +771,12 @@ export function createResponsesApiTransformStream(
     }
   };
 
-  return new TransformStream(
+  // Fed to transform() from flush() so a message left in the buffer without its
+  // blank-line terminator (upstream closed right after the last `data:` line) still
+  // goes through the normal per-message path instead of being silently dropped.
+  const SSE_MESSAGE_TERMINATOR = encoder.encode("\n\n");
+
+  return transformStreamWithCancel<Uint8Array, Uint8Array>(
     {
       start(controller) {
         // Periodic keepalive heartbeat to prevent client timeouts (Codex CLI #2544)
@@ -658,8 +800,14 @@ export function createResponsesApiTransformStream(
       },
       transform(chunk, controller) {
         const text = decoder.decode(chunk, { stream: true });
-        logger?.logInput(text.trim());
-        state.buffer += text;
+        if (text.trim()) logger?.logInput(text.trim());
+        // CRLF framing (\r\n\r\n) would otherwise never split: normalize to LF before buffering.
+        // A CR that ends this chunk may be the first half of a CRLF pair cut across two writes,
+        // so it is held back (state.pendingCr) and rejoined with the next chunk.
+        let incoming = (state.pendingCr ? "\r" : "") + text;
+        state.pendingCr = incoming.endsWith("\r");
+        if (state.pendingCr) incoming = incoming.slice(0, -1);
+        state.buffer += incoming.replace(/\r\n/g, "\n");
 
         const messages = state.buffer.split("\n\n");
         state.buffer = messages.pop() || "";
@@ -667,11 +815,18 @@ export function createResponsesApiTransformStream(
         for (const msg of messages) {
           if (!msg.trim()) continue;
 
-          const dataMatch = msg.match(/^data:\s*(.+)$/m);
-          if (!dataMatch) continue;
-
-          const dataStr = dataMatch[1].trim();
-          if (dataStr === "[DONE]") continue;
+          const dataStr = msg
+            .split("\n")
+            .filter((line) => line.startsWith("data:"))
+            .map((line) => line.slice(5))
+            .join("\n")
+            .trim();
+          if (!dataStr) continue;
+          if (dataStr === "[DONE]") {
+            // Items are already closed once completion was deferred for trailing usage.
+            if (state.awaitingTrailingUsage && !state.completedSent) sendCompleted(controller);
+            continue;
+          }
 
           let parsed;
           try {
@@ -696,10 +851,30 @@ export function createResponsesApiTransformStream(
           }
 
           if (parsed.usage) {
-            state.usage = normalizeResponsesUsage(state.usage, parsed.usage);
+            // Some upstreams put zeros (or {}) on every chunk. That is a placeholder: keep the
+            // earlier value, or none, so the real trailing usage chunk is still awaited.
+            const next = normalizeResponsesUsage(state.usage, parsed.usage);
+            // Judge the usage the client will see: cache writes kept out of input_tokens
+            // (cache_creation_in_prompt: false) are folded back in at the Responses boundary.
+            const visible = next ? normalizeResponsesContextUsage(next) : null;
+            const visibleTokens = visible
+              ? (usageNumber(visible.input_tokens) ?? 0) + (usageNumber(visible.output_tokens) ?? 0)
+              : 0;
+            if (visibleTokens > 0) {
+              state.usage = next;
+            }
+          }
+
+          if (parsed.error && !state.completedSent) {
+            state.upstreamError = parsed.error;
           }
 
           if (!parsed.choices?.length) {
+            // an error-only chunk ends the response now, as one response.failed.
+            if (state.upstreamError !== null && !state.completedSent) {
+              sendCompleted(controller);
+              continue;
+            }
             // #6906: trailing usage-only chunk after finish_reason already deferred
             // completion — send it now with the usage just captured above.
             if (state.awaitingTrailingUsage && !state.completedSent) {
@@ -805,31 +980,38 @@ export function createResponsesApiTransformStream(
 
                 if (state.inThinking && content) {
                   emitReasoningDelta(controller, content);
-                  // Pre-existing behaviour (unrelated to #8081): a still-open
-                  // textual <think> block ends this message's handling early.
-                  continue;
+                  // Keep processing this chunk: reasoning text can arrive in
+                  // the same delta as a tool call and/or finish_reason.
+                  content = "";
                 }
               }
 
               // Regular text content
+              // Use a distinct output_index for the message when reasoning was
+              // emitted, so the message item does not collide with the
+              // reasoning item's output_index.
+              const requestedIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
+              let msgIdx = state.msgIndexAlias[requestedIdx] ?? requestedIdx;
+              // #13693: a done item must never receive new deltas — re-home
+              // the text on a fresh message item instead. Same for an index that a tool call
+              // already owns: a tool call that comes first closes no message, so nothing
+              // else keeps the text off its output_index.
+              if (
+                state.msgItemDone[msgIdx] ||
+                (!state.msgItemAdded[msgIdx] && isToolOutputIndex(msgIdx))
+              ) {
+                msgIdx = nextFreeMessageIndex(msgIdx);
+                state.msgIndexAlias[requestedIdx] = msgIdx;
+              }
+
+              // Fix for #1211: Strip leading double-newlines / blank spaces from the very first
+              // text chunk. Trim before the guard below, and do not `continue` on a blank chunk:
+              // that would skip this chunk's tool_calls and finish_reason.
+              if (!state.msgTextBuf[msgIdx]) {
+                content = content.trimStart();
+              }
+
               if (content) {
-                // Use a distinct output_index for the message when reasoning was
-                // emitted, so the message item does not collide with the
-                // reasoning item's output_index.
-                let msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
-                // #13693: a done item must never receive new deltas — re-home
-                // the text on a fresh message item instead.
-                if (state.msgItemDone[msgIdx]) {
-                  msgIdx = nextFreeMessageIndex(msgIdx);
-                }
-
-                // Fix for #1211: Strip leading double-newlines / blank spaces from the very first text chunk
-                if (!state.msgTextBuf[msgIdx]) {
-                  content = content.trimStart();
-                }
-
-                if (!content) continue;
-
                 if (!state.msgItemAdded[msgIdx]) {
                   state.msgItemAdded[msgIdx] = true;
                   const msgId = `msg_${state.responseId}_${msgIdx}`;
@@ -882,7 +1064,7 @@ export function createResponsesApiTransformStream(
               closeReasoning(controller);
             }
             const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
-            closeMessage(controller, msgIdx);
+            closeMessage(controller, state.msgIndexAlias[msgIdx] ?? msgIdx);
 
             for (const tc of delta.tool_calls) {
               const tcIdx = tc.index ?? 0;
@@ -899,7 +1081,7 @@ export function createResponsesApiTransformStream(
                 delete state.funcNames[tcIdx];
                 delete state.funcArgsBuf[tcIdx];
                 delete state.funcItemAdded[tcIdx];
-                delete state.funcItemTypes[tcIdx];
+                lifecycle.reset(tcIdx);
                 delete state.funcArgsDone[tcIdx];
                 delete state.funcItemDone[tcIdx];
                 // Deliberately keep funcOutputIndex[tcIdx]: the replacement call
@@ -908,67 +1090,51 @@ export function createResponsesApiTransformStream(
                 // msgItemAdded state shifted mid-turn).
               }
 
-              if (funcName) state.funcNames[tcIdx] = funcName;
-
-              if (!state.funcCallIds[tcIdx] && newCallId) {
-                state.funcCallIds[tcIdx] = newCallId;
+              if (funcName) {
+                state.funcNames[tcIdx] = lifecycle.appendName(
+                  tcIdx,
+                  state.funcNames[tcIdx],
+                  funcName
+                );
               }
-
-              // The provider may send the call id before the function name. Defer the
-              // lifecycle item until the name is available so custom calls are not first
-              // announced as function calls.
-              if (state.funcCallIds[tcIdx] && state.funcNames[tcIdx]) {
-                const itemAdded = emitToolCallAdded(controller, tcIdx);
-                if (
-                  itemAdded &&
-                  state.funcItemTypes[tcIdx] !== "custom_tool_call" &&
-                  state.funcArgsBuf[tcIdx]
-                ) {
-                  emit(controller, "response.function_call_arguments.delta", {
-                    type: "response.function_call_arguments.delta",
-                    item_id: `fc_${state.funcCallIds[tcIdx]}`,
-                    output_index: outputIndex,
-                    delta: state.funcArgsBuf[tcIdx],
-                  });
-                }
-              }
+              if (!state.funcCallIds[tcIdx] && newCallId) state.funcCallIds[tcIdx] = newCallId;
+              emitToolCallAdded(controller, tcIdx);
 
               if (!state.funcArgsBuf[tcIdx]) state.funcArgsBuf[tcIdx] = "";
 
               if (tc.function?.arguments) {
                 const refCallId = state.funcCallIds[tcIdx] || newCallId;
-                let deltaStr = tc.function.arguments;
-
-                // Fix #1674 & #1852: Strip empty strings and empty arrays from streaming deltas
-                if (
-                  deltaStr.includes('""') ||
-                  deltaStr.includes("[]") ||
-                  deltaStr.includes("[ ]")
-                ) {
-                  deltaStr = deltaStr
-                    .replace(/,"[a-zA-Z0-9_]+":""/g, "")
-                    .replace(/"[a-zA-Z0-9_]+":"",/g, "")
-                    .replace(/,"[a-zA-Z0-9_]+":\s*\[\s*\]/g, "")
-                    .replace(/"[a-zA-Z0-9_]+":\s*\[\s*\],?/g, "");
-                }
+                const deltaStr = tc.function.arguments;
 
                 const existingArgs = state.funcArgsBuf[tcIdx] || "";
                 const nextArgs = appendToolCallArgumentDelta(existingArgs, deltaStr);
-                const emittedDelta = nextArgs.slice(existingArgs.length);
+                // Tail of the short fragment, not a slice of the grown buffer (a slice pins the old prefix).
+                const emittedDelta = deltaStr.slice(
+                  deltaStr.length - (nextArgs.length - existingArgs.length)
+                );
                 state.funcArgsBuf[tcIdx] = nextArgs;
 
                 if (
                   refCallId &&
                   emittedDelta &&
                   state.funcItemAdded[tcIdx] &&
-                  state.funcItemTypes[tcIdx] !== "custom_tool_call"
+                  lifecycle.get(tcIdx)?.custom !== true
                 ) {
-                  emit(controller, "response.function_call_arguments.delta", {
-                    type: "response.function_call_arguments.delta",
-                    item_id: `fc_${refCallId}`,
-                    output_index: outputIndex,
-                    delta: emittedDelta,
-                  });
+                  const tcSelection = lifecycle.get(tcIdx);
+                  const emittedName = tcSelection?.name || state.funcNames[tcIdx] || "";
+                  // A shimmed call's raw deltas are withheld; closeToolCall emits the
+                  // repaired arguments once so the client never sees the malformed text.
+                  const emittedSchema = tcSelection
+                    ? findToolCallSchemaFor(tcSelection, options.toolSchemas)
+                    : findToolCallSchema(emittedName, options.toolSchemas);
+                  if (!hasToolCallSchemaRepair(emittedSchema)) {
+                    emit(controller, "response.function_call_arguments.delta", {
+                      type: "response.function_call_arguments.delta",
+                      item_id: `fc_${refCallId}`,
+                      output_index: outputIndex,
+                      delta: emittedDelta,
+                    });
+                  }
                 }
               }
             }
@@ -981,17 +1147,35 @@ export function createResponsesApiTransformStream(
             for (const i in state.msgItemAdded) closeMessage(controller, i);
             closeReasoning(controller);
             for (const i in state.funcCallIds) closeToolCall(controller, i);
-            if (state.usage) {
+            if (choice.finish_reason === "error" && state.upstreamError === null) {
+              state.upstreamError = { code: "upstream_error" };
+            }
+            if (state.usage || state.upstreamError !== null) {
               // Usage already captured — either it arrived in this same chunk, or an
               // earlier usage-bearing chunk already populated state.usage. Either way
-              // there is nothing left to wait for, so complete right away.
+              // there is nothing left to wait for, so complete right away. An upstream
+              // error has nothing left to wait for either (one response.failed).
               sendCompleted(controller);
             } else {
               // #6906: defer response.completed — a trailing usage-only chunk may
               // still arrive (stream_options.include_usage=true). The empty-choices
               // branch above (or flush() at stream end, as a fallback) actually
-              // calls sendCompleted().
+              // calls sendCompleted(). An upstream that sends neither usage nor
+              // [DONE] and keeps the connection open must not hold the client until
+              // the stall watchdog fires, so a short timer completes the response.
               state.awaitingTrailingUsage = true;
+              clearCompletionTimer();
+              state.completionTimer = setTimeout(() => {
+                state.completionTimer = null;
+                try {
+                  sendCompleted(controller);
+                } catch (error) {
+                  // flush() and cancel() clear this timer, so a failure here happened on a live
+                  // stream: report it to the client. error() is a no-op on a closed stream.
+                  controller.error(error);
+                }
+              }, RESPONSES_DEFERRED_COMPLETION_GRACE_MS);
+              (state.completionTimer as { unref?: () => void })?.unref?.();
             }
           }
         }
@@ -1002,12 +1186,21 @@ export function createResponsesApiTransformStream(
         // still holding. With { stream:true } complete multi-byte chars are
         // emitted within transform(), so normally there is nothing left; this
         // only releases a terminating truncated byte and frees the decoder.
-        state.buffer += decoder.decode();
+        state.buffer += (state.pendingCr ? "\n" : "") + decoder.decode();
+        state.pendingCr = false;
+        // Drain a final message that arrived without its "\n\n" terminator — typically
+        // the last text delta, the finish_reason chunk or the usage chunk. Must run
+        // BEFORE the close/complete calls below; sendCompleted() is idempotent
+        // (completedSent guard), so a drained finish_reason+usage chunk that already
+        // completes the response does not produce a second response.completed.
+        // Web Streams invokes transformer methods with `this` = the transformer object.
+        if (state.buffer.trim()) this.transform(SSE_MESSAGE_TERMINATOR, controller);
         // Clear keepalive timer
         if (state.keepaliveTimer) {
           clearInterval(state.keepaliveTimer);
           state.keepaliveTimer = null;
         }
+        clearCompletionTimer();
         for (const i in state.msgItemAdded) closeMessage(controller, i);
         closeReasoning(controller);
         for (const i in state.funcCallIds) closeToolCall(controller, i);
@@ -1026,6 +1219,7 @@ export function createResponsesApiTransformStream(
           clearInterval(state.keepaliveTimer);
           state.keepaliveTimer = null;
         }
+        clearCompletionTimer();
       },
     },
     { highWaterMark: 16384 },

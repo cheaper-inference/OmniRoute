@@ -2,14 +2,14 @@
  * Codex Responses-over-WebSocket prompt-compression parity (#8052).
  *
  * The HTTP/SSE chat pipeline (open-sse/handlers/chatCore.ts) runs every request through the
- * modular compression pipeline (settings → strategy selection → applyCompressionAsync →
+ * modular compression pipeline (settings → plan selection → applyCompressionAsync →
  * compression_analytics/compression_engine_breakdown writes) before dispatching upstream. The
  * Codex Responses WebSocket bridge (`prepare()` in ./route.ts) never called any of that — it
  * authenticated, injected memory, applied reasoning-routing, then went straight to
  * `executor.transformRequest()`.
  *
- * This module wires the same core pipeline (settings resolution, mode selection via
- * `selectCompressionStrategy`, `applyCompressionAsync`, analytics persistence) into the WS
+ * This module wires the same core pipeline (settings resolution, plan selection via
+ * `selectCompressionPlan`, `applyCompressionAsync`, analytics persistence) into the WS
  * bridge's per-turn `prepare()` call, using `adaptBodyForCompression`'s existing Responses-API
  * (`input[]`) adapter so the same engines that already understand chat `messages[]` bodies work
  * unmodified here too. Deliberately scoped to the core pipeline (settings → mode → engines →
@@ -23,9 +23,14 @@ import { adaptBodyForCompression } from "@omniroute/open-sse/services/compressio
 import { resolveOmniGlyphTransport } from "@omniroute/open-sse/services/compression/imageTransportPolicy.ts";
 import type {
   CompressionConfig,
+  CompressionEngineId,
   CompressionResult,
 } from "@omniroute/open-sse/services/compression/types.ts";
-import { resolveCompressionSettings } from "@omniroute/open-sse/handlers/chatCore/compressionSettings.ts";
+import {
+  resolveCompressionSettings,
+  resolveKeyCompressionPlan,
+} from "@omniroute/open-sse/handlers/chatCore/compressionSettings.ts";
+import { isCompressionExcluded } from "@omniroute/open-sse/services/compression/exclusions.ts";
 import {
   writeCompressionAnalytics,
   writeCompressionSkip,
@@ -40,6 +45,9 @@ export type ResponsesWsCompressionContext = {
   model: string;
   /** Distinct per logical turn — feeds the compression_analytics.request_id column. */
   requestId: string;
+  compressionEnabled?: boolean;
+  compressionEngines?: readonly CompressionEngineId[] | null;
+  compressionHeader?: string | null;
 };
 
 /**
@@ -47,13 +55,20 @@ export type ResponsesWsCompressionContext = {
  * (possibly rewritten) body. Best-effort: any resolution/engine failure logs and returns the
  * original body untouched — a broken compression path must never break the WS turn.
  */
+/** The API key disabled compression, or the request asked for it to be off. */
+function keyOptsOutOfCompression(ctx: ResponsesWsCompressionContext): boolean {
+  return ctx.compressionEnabled === false || ctx.compressionHeader?.trim().toLowerCase() === "off";
+}
+
 export async function applyResponsesWsCompression(
   responseBody: JsonRecord,
   ctx: ResponsesWsCompressionContext
 ): Promise<JsonRecord> {
   try {
+    if (keyOptsOutOfCompression(ctx)) return responseBody;
     const { settings, enabled } = await resolveCompressionSettings(log);
     if (!enabled || !settings) return responseBody;
+    if (isCompressionExcluded(ctx, settings.exclusions)) return responseBody;
 
     const adapter = adaptBodyForCompression(responseBody);
     if (
@@ -64,7 +79,7 @@ export async function applyResponsesWsCompression(
       return responseBody;
     }
 
-    const { selectCompressionStrategy, applyCompressionAsync } =
+    const { selectCompressionPlan, applyCompressionAsync } =
       await import("@omniroute/open-sse/services/compression/strategySelector.ts");
 
     const estimatedTokens = estimateTokens(adapter.body.messages);
@@ -74,22 +89,24 @@ export async function applyResponsesWsCompression(
       model: ctx.model,
       connectionCacheOverride: null,
     };
-    const mode = selectCompressionStrategy(
-      settings,
-      null,
-      estimatedTokens,
-      adapter.body,
-      cachingContext,
-      {},
-      null
-    );
+    const plan =
+      resolveKeyCompressionPlan(settings, ctx.compressionEngines, ctx.compressionHeader ?? null) ??
+      selectCompressionPlan(settings, null, estimatedTokens, adapter.body, cachingContext);
+    const mode = plan.mode as CompressionConfig["defaultMode"];
     if (mode === "off") return responseBody;
+    const effectiveConfig: CompressionConfig =
+      mode === "stacked"
+        ? {
+            ...settings,
+            stackedPipeline: plan.stackedPipeline as CompressionConfig["stackedPipeline"],
+          }
+        : settings;
 
     const result = await applyCompressionAsync(adapter.body, mode, {
       model: ctx.model,
       ...resolveOmniGlyphTransport(ctx.provider),
       provider: ctx.provider,
-      config: settings as CompressionConfig,
+      config: effectiveConfig,
       cachingContext,
     });
 

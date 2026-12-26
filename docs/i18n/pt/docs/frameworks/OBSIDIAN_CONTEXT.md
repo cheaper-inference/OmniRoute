@@ -35,35 +35,33 @@ O cliente (`src/lib/obsidian/api.ts`) encapsula a Local REST API com:
 
 ## Configuração
 
-Não existe **qualquer variável de ambiente** para o token ou URL base do Obsidian —
-ambos são armazenados na tabela SQLite `key_value` (namespace `obsidian`) através de
-`src/lib/db/obsidian.ts`. O token é **encriptado quando armazenado** (AES-256-GCM, com
-compatibilidade retroativa para texto simples). Configure-o no separador **Fontes de
-contexto** do painel de endpoints (`ObsidianSourceCard`) ou através da API REST de
-definições.
+**Não existe nenhuma variável de ambiente** para o token ou URL base do Obsidian — ambos são
+armazenados na tabela SQLite `key_value` (namespace `obsidian`) através de
+`src/lib/db/obsidian.ts`. O token é **encriptado em repouso** (AES-256-GCM, com
+mecanismo de contingência retrocompatível para texto simples). Configure a partir do separador **Context Sources** do
+painel de controlo do Endpoint (`ObsidianSourceCard`) ou através da API REST de definições.
 
 > [!IMPORTANT]
-> O plugin **Obsidian Local REST API** tem de estar instalado e em execução. A respetiva
-> interface REST escuta em **HTTP `127.0.0.1:27123`** (a URL base predefinida). A porta
-> `27124` é um endpoint MCP/HTTPS _separado_ e é explicitamente rejeitada pela rota de
-> definições. Se estabelecer a ligação a partir de outro dispositivo, utilize
-> `http://<tailscale-ip>:27123`.
+> O plugin **Obsidian Local REST API** tem de estar instalado e em execução. A respetiva interface
+> REST fica à escuta em **HTTP `127.0.0.1:27123`** (o URL base predefinido). A porta `27124`
+> é um endpoint MCP/HTTPS _separado_ e é explicitamente rejeitada pela rota de definições.
+> Se estabelecer ligação a partir de outro dispositivo, utilize `http://<tailscale-ip>:27123`.
 
 ### Chaves de configuração (SQLite `key_value`, namespace `obsidian`)
 
-| Chave             | Finalidade                                                      | Encriptada |
+| Chave             | Finalidade                                                      | Encriptado |
 | ----------------- | --------------------------------------------------------------- | ---------- |
-| `api_key`         | Token bearer da Local REST API                                  | sim        |
-| `base_url`        | URL base REST (predefinição `http://127.0.0.1:27123`)           | não        |
+| `api_key`         | Token bearer da API REST local                                  | sim        |
+| `base_url`        | URL base REST (predefinição: `http://127.0.0.1:27123`)          | não        |
 | `vault_path`      | Caminho absoluto para o diretório do cofre (para sincronização) | não        |
 | `webdav_username` | Nome de utilizador WebDAV gerado (sincronização do cofre)       | não        |
 | `webdav_password` | Palavra-passe WebDAV gerada (sincronização do cofre)            | sim        |
-| `webdav_enabled`  | Indica se a sincronização do cofre via WebDAV está ativada      | não        |
+| `webdav_enabled`  | Indica se a sincronização do cofre por WebDAV está ativada      | não        |
 
 ### Configurar através de REST
 
 ```bash
-# Guardar + validar o token da Local REST API (o POST valida através de uma verificação de estado)
+# Guardar e validar o token da API REST local (POST valida através de uma verificação de estado)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
@@ -75,16 +73,14 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Todos os métodos exigem autenticação no painel. O `POST` rejeita qualquer URL na porta
-`27124` e valida o token chamando o endpoint de estado da Local REST API antes de o
-armazenar.
+Todos os métodos exigem autenticação no painel de controlo. `POST` rejeita qualquer URL na porta `27124`
+e valida o token chamando o endpoint de estado da API REST local antes de o guardar.
 
-### Sincronização do cofre via WebDAV
+### Sincronização do cofre por WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` gere uma sincronização opcional do cofre
-através de WebDAV (controlada por `src/lib/obsidianSync.ts`). Ao ativá-la, o OmniRoute
-é configurado para utilizar um diretório de cofre local e gera um par aleatório de nome
-de utilizador/palavra-passe WebDAV:
+`src/app/api/settings/obsidian/webdav/route.ts` gere uma sincronização opcional do
+cofre através de WebDAV (controlada por `src/lib/obsidianSync.ts`). A respetiva ativação direciona o OmniRoute para um
+diretório de cofre local e gera um par aleatório de nome de utilizador/palavra-passe WebDAV:
 
 ```bash
 # Ativar a sincronização WebDAV para um diretório de cofre (gera nome de utilizador/palavra-passe)
@@ -95,70 +91,72 @@ curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
 # Obter o estado da sincronização WebDAV (as credenciais só são devolvidas enquanto estiver ativada)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Desativar a sincronização WebDAV (remove as credenciais + o ficheiro .stignore gerido)
+# Desativar a sincronização WebDAV (remove as credenciais e o ficheiro .stignore gerido)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### Segurança e Transporte
+
+A autenticação WebDAV impõe o rastreio e o bloqueio de falhas por IP (10 tentativas falhadas numa janela de 60 segundos desencadeiam um bloqueio de 5 minutos com `429 Too Many Requests` e `Retry-After`). Uma vez que WebDAV transmite credenciais de autenticação básica, terminar TLS (ou encaminhar através de um túnel seguro como Tailscale ou Cloudflare Tunnel) é altamente recomendado quando se acede ao endpoint WebDAV fora do loopback.
+
 ### Fonte de contexto por chave de API (opcional)
 
-A configuração do Obsidian pode ser definida **por chave de API** através da tabela
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Quando uma chamada MCP
-inclui o id de uma chave de API autenticada, `getObsidianConfigForApiKey()` dá preferência
-ao token/URL base/caminho do cofre próprios dessa chave (`source: "api_key"`) e, caso
-contrário, recorre à configuração global (`source: "global"`).
+A configuração do Obsidian pode ser definida **por chave de API** através da tabela `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Quando uma chamada MCP inclui o ID de uma chave de API
+autenticada, `getObsidianConfigForApiKey()` dá preferência ao token/URL-base/caminho-do-cofre
+da própria chave (`source: "api_key"`) e, caso contrário, recorre à configuração global (`source: "global"`).
 
-## Ferramentas MCP (22)
+As ferramentas MCP sem sincronização exigem uma identidade do autor da chamada resolvida antes de lerem esta configuração.
+Um autor de chamada sem identidade recebe `Obsidian API token not configured` e não é enviado qualquer pedido
+ao cofre. Os autores de chamadas HTTP são resolvidos através das credenciais dos respetivos pedidos; os autores de chamadas stdio
+podem ser resolvidos através de `OMNIROUTE_API_KEY` ou `ROUTER_API_KEY`. Um autor de chamada HTTP não resolvido
+não pode herdar a identidade de ambiente do servidor. Os IDs de marcador de posição, por si só, não autorizam
+o acesso; continua a ser suportada uma credencial de ambiente válida que seja resolvida como `env-key`.
+As chaves autenticadas sem configuração do Obsidian específica por chave mantêm o recurso à configuração global.
+As quatro ferramentas `obsidian_sync_*` mantêm o seu comportamento distinto relativo ao token de sincronização.
 
-Definidas em `open-sse/mcp-server/tools/obsidianTools.ts`. O token/URL base são resolvidos
-por chamada (primeiro por chave de API e depois globalmente). As ferramentas que acedem ao **servidor de sincronização**
-do OmniRoute (as quatro ferramentas `obsidian_sync_*`) requerem adicionalmente o token de autenticação de sincronização configurado
-nas definições do OmniRoute.
+## ferramentas MCP (22)
+
+Definido em `open-sse/mcp-server/tools/obsidianTools.ts`. Os token/base-URL são resolvidos por chamada (primeiro por chave API e depois global). Ferramentas que atingiram o OmniRoute** servidor de sincronização** (as quatro ferramentas `obsidian_sync_*` ) requerem adicionalmente o token de autenticação de sincronização configurado nas definições OmniRoute.
 
 ### Ferramentas de leitura (`read:obsidian`)
 
-| Ferramenta                   | Descrição                                                                                                                       |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Verificar se a API REST local está acessível e autenticada.                                                                     |
-| `obsidian_search_simple`     | Pesquisa de texto integral no conteúdo das notas; devolve excertos com caminhos de ficheiros.                                   |
-| `obsidian_search_structured` | Pesquisar utilizando uma expressão JSON Logic (filtros and/or/regex/path).                                                      |
-| `obsidian_read_note`         | Ler uma nota pelo caminho relativo ao cofre; opcionalmente, um cabeçalho/bloco/frontmatter específico.                          |
-| `obsidian_list_vault`        | Listar ficheiros e diretórios no cofre (árvore de entradas).                                                                    |
-| `obsidian_get_document_map`  | Obter a estrutura de cabeçalhos da nota como um mapa de cabeçalhos → números de linha.                                          |
-| `obsidian_get_note_metadata` | Obter frontmatter, etiquetas, ligações e contagem de caracteres/palavras sem o conteúdo integral.                               |
-| `obsidian_get_active_file`   | Obter o caminho e o conteúdo do ficheiro atualmente ativo no Obsidian.                                                          |
-| `obsidian_get_periodic_note` | Obter a nota periódica diária/semanal/mensal de uma data (hoje, caso seja omitida).                                             |
-| `obsidian_get_tags`          | Listar todas as etiquetas do cofre com as respetivas frequências.                                                               |
-| `obsidian_list_commands`     | Listar os IDs dos comandos disponíveis do Obsidian (utilizar com `obsidian_execute_command`).                                   |
-| `obsidian_sync_status`       | Estado do servidor de sincronização do OmniRoute: em execução, nome do cofre, porta, tempo de atividade e última sincronização. |
-| `obsidian_sync_conflicts`    | Listar conflitos de sincronização não resolvidos (caminho, caminho do conflito e data/hora de deteção).                         |
+| Ferramenta                   | Descrição                                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Verifique se o REST API local está acessível e autenticado.                                                                  |
+| `obsidian_search_simple`     | Pesquisa de texto integral do conteúdo da nota; devolve trechos com caminhos de ficheiros.                                   |
+| `obsidian_search_structured` | Pesquise utilizando uma expressão lógica JSON (filtros and/or/regex/path ).                                                  |
+| `obsidian_read_note`         | Leia uma nota por caminho relativo ao cofre; opcionalmente um heading/block/frontmatter. específico                          |
+| `obsidian_list_vault`        | Lista ficheiros e diretórios no vault (árvore de entradas).                                                                  |
+| `obsidian_get_document_map`  | Obtenha a estrutura do título da nota como um mapa dos títulos → números de linha.                                           |
+| `obsidian_get_note_metadata` | Obtenha frontmatter, tags, links e contagem char/word sem o conteúdo completo.                                               |
+| `obsidian_get_active_file`   | Obter o conteúdo do caminho + do ficheiro atualmente ativo em Obsidian.                                                      |
+| `obsidian_get_periodic_note` | Obtenha a nota periódica daily/weekly/monthly para uma data (hoje, se for omitida).                                          |
+| `obsidian_get_tags`          | Liste todas as tags do Vault com as suas frequências.                                                                        |
+| `obsidian_list_commands`     | Lista o comando Obsidian disponível IDs (utilizar com `obsidian_execute_command`).                                           |
+| `obsidian_sync_status`       | Estado do servidor de sincronização OmniRoute : em execução, nome do cofre, porta, tempo de atividade, última sincronização. |
+| `obsidian_sync_conflicts`    | Listar conflitos de sincronização não resolvidos (caminho, caminho do conflito, detetado em).                                |
 
-### Ferramentas de escrita (`write:obsidian`)
+### Ferramentas de gravação (`write:obsidian`)
 
-| Ferramenta                       | Descrição                                                                                                        |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Criar ou substituir uma nota com o conteúdo Markdown indicado.                                                   |
-| `obsidian_append_note`           | Acrescentar conteúdo a uma nota; opcionalmente, a um cabeçalho/bloco específico.                                 |
-| `obsidian_patch_note`            | Acrescentar, antepor ou substituir de forma precisa num cabeçalho, bloco ou campo de frontmatter.                |
-| `obsidian_delete_note`           | Eliminar permanentemente uma nota do cofre.                                                                      |
-| `obsidian_move_note`             | Mover ou mudar o nome de uma nota no cofre.                                                                      |
-| `obsidian_execute_command`       | Executar um comando do Obsidian através do respetivo ID.                                                         |
-| `obsidian_open_file`             | Abrir um ficheiro no Obsidian (cria-o caso não exista).                                                          |
-| `obsidian_sync_trigger`          | Acionar uma sincronização bidirecional imediata do cofre entre computador↔dispositivo móvel.                     |
-| `obsidian_sync_resolve_conflict` | Resolver um conflito de sincronização: manter `local` (dispositivo móvel), `remote` (computador) ou `keep-both`. |
+| Ferramenta                       | Descrição                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Crie ou substitua uma nota com determinado conteúdo Markdown.                                       |
+| `obsidian_append_note`           | Anexar conteúdo a uma nota; opcionalmente para um heading/block. específico                         |
+| `obsidian_patch_note`            | Cirurgicamente append/prepend/replace num campo de título, bloco ou frontmatter.                    |
+| `obsidian_delete_note`           | Apague permanentemente uma nota do cofre.                                                           |
+| `obsidian_move_note`             | Mover ou renomear uma nota dentro do cofre.                                                         |
+| `obsidian_execute_command`       | Execute um comando Obsidian pelo seu comando ID.                                                    |
+| `obsidian_open_file`             | Abra um ficheiro no Obsidian (crie-o se não existir).                                               |
+| `obsidian_sync_trigger`          | Acione uma sincronização bidirecional imediata do cofre móvel ↔ para desktop.                       |
+| `obsidian_sync_resolve_conflict` | Resolva um conflito de sincronização: mantenha `local` (mobile), `remote` (desktop) ou `keep-both`. |
 
 > [!NOTE]
-> Os destinos de `obsidian_patch_note` aceitam um `targetType` de `heading | block | frontmatter`
-> e uma `operation` de `append | prepend | replace`, com um
-> `createTargetIfMissing` opcional. As quatro ferramentas `obsidian_sync_*` comunicam com o servidor de sincronização
-> local (`http://127.0.0.1:27781` por predefinição) e requerem o token de sincronização.
+> Os alvos `obsidian_patch_note` aceitam `targetType` de `heading | block | frontmatter` e `operation` de `append | prepend | replace`, com um `createTargetIfMissing` opcional. As quatro ferramentas `obsidian_sync_*` comunicam com o servidor de sincronização local (`http://127.0.0.1:27781` por defeito) e requerem o token de sincronização.
 
-### Âmbitos
+### Escopos
 
-As ferramentas de leitura requerem `read:obsidian`; as ferramentas de escrita requerem `write:obsidian`. A aplicação
-é idêntica à do Notion — gerida por `withScopeEnforcement()` em
-`open-sse/mcp-server/server.ts`, condicionada a `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, com os
-âmbitos permitidos obtidos de `OMNIROUTE_MCP_SCOPES` ou do contexto de âmbito da chave de API. Consulte
-[MCP-SERVER.md](./MCP-SERVER.md).
+As ferramentas de leitura requerem `read:obsidian`; ferramentas de gravação requerem `write:obsidian`. A aplicação é idêntica à Notion — manipulada por `withScopeEnforcement()` em `open-sse/mcp-server/server.ts`, bloqueada em `OMNIROUTE_MCP_ENFORCE_SCOPES=true` e forçada para os chamadores HTTP/SSE cuja chave API não tem `manage`/`admin`, com escopos permitidos provenientes de `OMNIROUTE_MCP_SCOPES` ou do contexto de escopo da chave API. Veja [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Endpoints
 

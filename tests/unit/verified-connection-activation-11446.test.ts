@@ -24,6 +24,9 @@ import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { makeManagementSessionRequest } from "../helpers/managementSession.ts";
+import { settleConnectionFollowUpsAfterEachTest } from "../helpers/connectionFollowUps.ts";
+
+settleConnectionFollowUpsAfterEachTest();
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-connection-activation-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -37,8 +40,11 @@ process.env.DISABLE_SQLITE_AUTO_BACKUP = "true";
 // /api/providers) gets a harmless 404 instead of touching the network.
 const VALIDATION_BASE_URL = "https://proxy.activation-11446.example.com/v1";
 let nextModelsProbeStatus: number | null = 200;
+// Initialize the global wrapper before stubbing probes; the first route import
+// must not replace this stub and send synthetic credentials to a real proxy.
+await import("../../open-sse/utils/proxyFetch.ts");
 const originalFetch = globalThis.fetch;
-globalThis.fetch = (async (input: string | URL | Request) => {
+const probeFetch = (async (input: string | URL | Request) => {
   const url =
     typeof input === "string" ? input : input instanceof Request ? input.url : input.toString();
   if (url === `${VALIDATION_BASE_URL}/models`) {
@@ -51,6 +57,7 @@ globalThis.fetch = (async (input: string | URL | Request) => {
 }) as typeof fetch;
 
 const core = await import("../../src/lib/db/core.ts");
+const { createProviderConnection } = await import("../../src/lib/db/providers.ts");
 const providerNodesRoute = await import("../../src/app/api/provider-nodes/route.ts");
 const providersRoute = await import("../../src/app/api/providers/route.ts");
 const { testSingleConnection } = await import("../../src/app/api/providers/[id]/test/route.ts");
@@ -102,6 +109,27 @@ async function createConnection(
   return { id: connection.id as string, isActive: connection.isActive };
 }
 
+// The creation route starts its own probe. Seed an inactive row when the probe
+// under test is the explicit testSingleConnection() call.
+async function createInactiveConnection(nodeId: string, name: string): Promise<string> {
+  const row = await createProviderConnection({
+    provider: nodeId,
+    authType: "apikey",
+    name,
+    apiKey: "sk-activation-test",
+    providerSpecificData: { baseUrl: VALIDATION_BASE_URL },
+    isActive: false,
+    testStatus: "unknown",
+  });
+  assert.equal(row.isActive, false, "precondition: connection must start inactive");
+  assert.equal(typeof row.id, "string");
+  return row.id as string;
+}
+
+// Importing the routes installs the patched fetch. Put the probe in its place afterwards, so a
+// test reaches it directly and does not depend on the real lookup of a fake host failing first.
+globalThis.fetch = probeFetch;
+
 test.after(() => {
   globalThis.fetch = originalFetch;
   core.resetDbInstance();
@@ -122,11 +150,7 @@ test("#11446: POST /api/providers creates a new connection inactive until verifi
 
 test("#11446: testSingleConnection activates a connection once a test actually passes", async () => {
   const nodeId = await createCompatibleNode("activation-pass");
-  const { id: connectionId, isActive: createdActive } = await createConnection(
-    nodeId,
-    "Activation Pass Connection"
-  );
-  assert.equal(createdActive, false, "precondition: connection must start inactive");
+  const connectionId = await createInactiveConnection(nodeId, "Activation Pass Connection");
 
   nextModelsProbeStatus = 200; // the probe will succeed
   const result = await testSingleConnection(connectionId);
@@ -145,11 +169,7 @@ test("#11446: testSingleConnection activates a connection once a test actually p
 
 test("#11446: testSingleConnection never activates a connection whose test genuinely fails", async () => {
   const nodeId = await createCompatibleNode("activation-fail");
-  const { id: connectionId, isActive: createdActive } = await createConnection(
-    nodeId,
-    "Activation Fail Connection"
-  );
-  assert.equal(createdActive, false, "precondition: connection must start inactive");
+  const connectionId = await createInactiveConnection(nodeId, "Activation Fail Connection");
 
   nextModelsProbeStatus = 401; // the probe will report an invalid credential
   const result = await testSingleConnection(connectionId);

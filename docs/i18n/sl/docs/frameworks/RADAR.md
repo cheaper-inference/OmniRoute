@@ -4,265 +4,169 @@
 
 ---
 
-> **Vir resnice:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Nazadnje posodobljeno:** 2026-09-01 — v3.8.51
-> **Meja dokazov za gostovano storitev:** tukaj opisana pravila na strani strežnika so bila preverjena
-> 2026-09-01 glede na namenoma zasebni strežnik Radar pri točno določeni reviziji
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed`. Ta implementacija ni vključena v
-> ta repozitorij OSS; razpoložljivost gostovanja ostaja ločeno operativno stanje.
+> **Vir resnice:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Meja dokazov gostujoče storitve:** Tukaj opisana pravila na strani strežnika so bila preverjena dne 2026-12-18 glede na namenoma zasebni strežnik Radar pri natančni reviziji `main@13c768c1649439566a4979a67dc0b388df09d224`. Ta izvedba ni distribuirana v tem repozitoriju OSS ; gostovana razpoložljivost ostaja ločeno operativno stanje.
+>
+> **Javna stran:** [radar.omniroute.online](https://radar.omniroute.online/) prikazuje katalog v živo v angleščini, s celotno tabelo na [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Portugalska stran je [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar je **izbirni dodatek**, ki prek izhodiščnega kataloga izdaje (`FREE_MODEL_BUDGETS` v
-`open-sse/config/freeModelCatalog.data.ts`) naloži podpisan, sproti skrbno posodobljen katalog
-brezplačnih modelov. Obstaja zato, ker se področje brezplačnih ravni spreminja hitreje od
-pogostosti izdaj — ponudniki med izdajami dodajajo, zmanjšujejo ali ukinjajo brezplačne kvote,
-izhodiščni katalog pa je mogoče osvežiti šele ob izdaji nove različice.
+Radar je** izbirni dodatek** ki prekriva podpisan, sveže kuriran katalog brezplačnih modelov na vrhu osnovne linije izdaje (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). Obstaja, ker se pokrajina brezplačne ravni premika hitreje, kot kadenca izdaje — ponudniki dodajajo, krčijo ali ukinjajo brezplačne kvote med izdajami, osnovni katalog pa je mogoče osvežiti šele, ko je poslana nova različica.
 
-**Nič, kar je danes brezplačno, zaradi oddaljenega vira ne preneha biti brezplačno.** Radar
-nikoli ne postavi izhodiščnega vnosa za plačilni zid; ob branju samo osveži polja omejitev/stanja
-in lahko med izdajami doda novo odkrite brezplačne modele. Upravljavec lahko model še vedno
-lokalno skrije in ga z iste nadzorne plošče tudi obnovi. Sam izhodiščni katalog se na disku
-nikoli ne spremeni — glejte spodaj
-[Pravila združevanja prekrivne plasti ob branju](#read-time-overlay-merge-rules).
+Katalog izdaj je na voljo brez zvezdice GitHub. Radar osveži omejitve in status v času branja in lahko med izdajami doda novo odkrite modele. Operaterji lahko lokalno skrijejo in obnovijo modele. Glejte [pravila spajanja prekrivanja v času branja](#read-time-overlay-merge-rules).
 
 ---
 
-## Stanje dobave v v3.8.51
+## Stanje dostave
 
-Naslednje stanje razlikuje med tem, kar implementira ta izdaja OSS, in poznejšimi delovnimi
-tokovi Radar. Gre za stanje na ravni kode in ne za obljubo, da je določena gostovana uvedba
-ali zunanja integracija trenutno na voljo.
-
-| Področje                             | Stanje v tej izdaji                                                                                                                                                                                                                                  |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Odjemalec podpisanega kataloga       | Implementiran za `RADAR_ENABLED`, z ločeno izrecno privolitvijo, preverjanjem Ed25519, lokalnimi šifriranimi nastavitvami/predpomnilnikom, trajnimi preglasitvami prikaza/omogočenosti, povratnimi nagrobniki, razporejevalnikom in nadzorno ploščo. |
-| Aktivacija sodelujočih               | Nadzorna plošča vsebuje povezavo do postopka za uveljavljanje prek GitHub, ki ga gosti strežnik, in sprejme obstoječi ključ `omr_…`. Upravičenost sodelujočega določi zasebna storitev; odjemalec OSS ne vsebuje žetona GitHub ali logike izdajanja. |
-| Aktivacija s ključem podpornika      | Implementirana. Neobdelani ključ se preveri, šifrira pri mirovanju, ob branju prikrije in pošlje samo med sinhronizacijo na strani strežnika. Sprememba ali odstranitev ključa razveljavi vse štiri predpomnilnike virov, občutljive na upravičenja. |
-| Napotitvene povezave                 | Implementirane kot ločen, podpisan vir, ki se osvežuje vsako uro. Fiksne povezave so ravni skupnosti na voljo takoj; omejene kampanje ostajajo podatki sprotne ravni.                                                                                |
-| Ponudbe za podpornike                | Implementirane kot ločen, podpisan vir, ki je na voljo samo v živo, in stran nadzorne plošče. Odjemalec znova preveri zaprto shemo ugodnosti, ohrani zadnji veljavni predpomnilnik, filtrira potekle vnose in izrecno označi partnerske ponudbe.     |
-| Informacije in priznanje podpornikov | Implementirano kot strog, podpisan vir, ki je na voljo samo v živo, z ELO v lasti Radarja, dejansko svežino/trendom kataloga, preverjeno lokalno značko podpornika, stranjo nadzorne plošče ter ukazi CLI za stanje/sinhronizacijo samo lokalno.     |
-| Plačila in transakcijska e-pošta     | Niso implementirani v odjemalcu OSS. Nakup, donacija, pregled potrdil, obnovitev in dostava pošte sodijo v zasebno storitev; razpoložljivost gostovanja je še vedno odvisna od njenega nadzorovanega uvajanja in konfiguracije ponudnika.            |
-| Delovni tok raziskovalnega agenta    | Ni del te izdaje odjemalca. Skrbno izbrana vsebina virov ostaja med podatki na strani strežnika; v namestitvi OmniRoute ne deluje noben avtonomni raziskovalni agent.                                                                                |
+| Področje            | Vedenje odjemalca                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Podpisan katalog    | `RADAR_ENABLED` omogoči Radar. Izrecna vključitev začne strežniške prenose s preverjanjem Ed25519, lokalnim predpomnjenjem in preglasitvami modela ob branju. |
+| Referenčne povezave | Ločeno podpisan vir zagotavlja stalne povezave in kampanje po lastnem urniku osveževanja.                                                                     |
+| Promocije           | Podpisan vir zagotavlja stran Promocije. Kartice prikazujejo znesek, pogoje, datume in stanje preverjanja.                                                    |
+| Intel               | Ločeno podpisan vir zagotavlja razvrstitve, svežino kataloga in premike v katalogu. Stran Radar se poveže z Intelom, ko je predpomnilnik na voljo.            |
+| CLI                 | Ukaza `omniroute radar status` in `omniroute radar sync` uporabljata lokalni API.                                                                             |
 
 ---
 
 ## Bralnik javnih obvestil
 
-Splošni bralnik obvestil je ločen od funkcijske zastavice Radar. Domača stran nadzorne plošče in
-pregledovalnik dnevnika sprememb pridobivata javno datoteko `news.json` repozitorija z navadno zahtevo `GET` na
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ne pošiljata nobene nastavitve Radar, poziva, konfiguracije
-ponudnika, zapisa o uporabi ali lokalnega stanja opustitve.
+Generični bralnik obvestil je ločen od zastavice funkcije Radar. Začetna stran nadzorne plošče in
+pregledovalnik dnevnika sprememb pridobita javni `news.json` repozitorija prek navadnega
+`GET` na `NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Ne pošiljata nobene nastavitve
+Radar, poziva, konfiguracije ponudnika, zapisa uporabe ali lokalnega stanja opustitve.
 
-`news.json` uporablja zaprto shemo v2, implementirano s `parseNewsPayload()`:
+`news.json` uporablja zaprto shemo v2, ki jo implementira `parseNewsPayload()`:
 
-- `schemaVersion: 2` in omejena zbirka `items[]`;
-- stabilne, enolične vrednosti `id` obvestil;
-- eksplicitni polji `active` in `publishedAt` v obliki ISO;
-- obvezno angleško besedilo z neobveznimi lokaliziranimi različicami;
-- neobvezne povezave HTTPS brez poverilnic in ikona s seznama dovoljenih;
-- izbor najnovejšega aktivnega obvestila, uporaba angleščine kot nadomestnega jezika in lokalna opustitev za posamezni ID.
+- `schemaVersion: 2` in omejeno zbirko `items[]`;
+- stabilne, enolične vrednosti `id` za obvestila;
+- izrecni polji `active` in `publishedAt` v obliki ISO;
+- zahtevano angleško besedilo z neobveznim lokaliziranim besedilom;
+- neobvezne povezave HTTPS brez poverilnic in ikono s seznama dovoljenih;
+- izbiro najnovejšega aktivnega obvestila, krajevno nadomestno različico z angleščino in lokalno opustitev po posameznem ID-ju.
 
-Razčlenjevalnik začasno sprejema prejšnjo edninsko obliko `{ active, title, message, ... }`, da se
-lahko starejše razvejitve preselijo brez nedelujočega pogleda dnevnika sprememb. Neveljavni viri so nedejavni. Vnos ob
-zagonu Radar je dobavljen z `active: false`; sprememba na `true` je ločeno dejanje izdaje po združitvi in uvedbi
-ter ne spremeni `RADAR_ENABLED` ali neodvisne privolitve za sinhronizacijo vira.
+Razčlenjevalnik začasno sprejema nekdanjo posamično obliko `{ active, title, message, ... }`, da
+se lahko starejše veje preselijo brez nedelujočega pogleda dnevnika sprememb. Neveljavni viri
+ostanejo neaktivni. Vnos za zagon Radar je objavljen z `active: false`; sprememba v `true` je ločeno
+dejanje izdaje po združitvi in objavi ter ne spremeni `RADAR_ENABLED` ali neodvisne privolitve za
+sinhronizacijo vira.
+
+### Resnost in potek veljavnosti (v3, izbirno)
+
+Ko je zastavica funkcije `ANNOUNCEMENT_SEVERITY_ENABLED` vklopljena (privzeto je izklopljena),
+bralnik razume tudi predstavitev v3 istega kanala, objavljeno na
+`public/announcements/v3.json` (`NEWS_V3_JSON_URL` v `src/shared/utils/releaseNotes.ts`). Ko je
+zastavica izklopljena, nadzorna plošča bere samo `news.json`, natanko kot zgoraj, in datoteke v3
+nikoli ne zahteva.
+
+`parseSeverityNewsPayload()` preverja zaprto shemo v3:
+
+- `schemaVersion: 3`, ista polja elementov kot pri v2 ter zahtevano polje `severity` z vrednostjo
+  `info`, `warning` ali `critical` in neobvezni `expiresAt` (datum-čas ISO, poznejši od
+  `publishedAt`);
+- vnos `critical` mora vsebovati `expiresAt`; modalno okno, ki bi blokiralo uporabo, ne obstaja,
+  kritični vnos pa je poudarjena pasica, ki jo je mogoče opustiti;
+- iste omejitve kot pri v2: enolični ID-ji, povezave HTTPS brez poverilnic, ikona s seznama
+  dovoljenih in zahtevano angleško besedilo.
+
+Pravila branja (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
+
+- zahteva v3 je `GET` brez poverilnic z omejitvijo velikosti v bajtih (64 KiB) in časovno omejitvijo
+  (5 s);
+- veljaven vir v3 je avtoritativen, tudi če je prazen, zato preklic, objavljen v v3, ne prikaže
+  znova vnosa v2; nedosegljiva, prevelika ali neveljavna datoteka v3 se nadomesti z `news.json`;
+- v2 in nekdanja posamična oblika ohranita svoje vedenje in se obravnavata kot `info`;
+- vnos je viden, dokler velja `publishedAt <= now < expiresAt`; nadzorna plošča ga znova ovrednoti
+  ob naslednjem trenutku objave ali poteka veljavnosti (`nextNewsTransitionMs()`), zato časovno
+  omejeno obvestilo zapusti odprto stran brez ponovnega nalaganja ali nove zahteve;
+- začetna stran prikaže eno obvestilo, razvrščeno po resnosti in nato po datumu, pri čemer preskoči
+  ID-je, ki so bili opuščeni (opustitev ostane vezana na posamezni ID); zavihek novic v dnevniku
+  sprememb ohrani kronološki vrstni red in pri vsakem vnosu navede njegovo resnost.
+
+Datoteka v3 mora ohraniti iste ID-je in stanje aktivacije kot `news.json` (vnosi Radar ostanejo
+`active: false`); to preverja `tests/unit/news-feed-contract.test.ts`.
 
 ---
 
-## Zastavica: `RADAR_ENABLED` (privzeto izklopljena)
+<a id="flag-radar_enabled-default-off"></a>
 
-Radar je od začetka do konca omejen s funkcijsko zastavico `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, kategorija `policies`,
-`defaultValue: "false"`).
+## Zastavica: `RADAR_ENABLED` (zasloni so privzeto omogočeni; sinhronizacija z izrecno vključitvijo)
 
-**Ko je zastavica izklopljena, ta površina ne obstaja:**
+Zastavica funkcije `RADAR_ENABLED` privzeto prikaže zaslone Radar
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, kategorija `policies`,
+`defaultValue: "true"`). Za prenose virov je potrebno ločeno soglasje.
 
-- Vse končne točke `/api/radar/*`, vključno z lokalnimi branji in zapisi stanja modela,
-  vrnejo `404`, preden dostopijo do katerega koli modula Radar.
-- Zasloni nadzorne plošče (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) izvedejo
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) vrne nespremenjeno izhodiščno zbirko —
-  enako število vnosov, enake vrednosti in vsak vnos označen z `origin: "baseline"` — ter nikoli
-  ne bere predpomnilnika vira.
-- Noben omrežni klic Radar se nikoli ne izvede; vsak modul za sinhronizacijo vrne `{ status: "disabled" }`,
-  preden dostopi do `fetch`.
+**Ko je zastavica izrecno izklopljena:**
 
-To je stroga nadrejena zapora: vklop zastavice odklene samo _zaslone_ in ničesar
-drugega. Ne naloži podatkov, ne zažene sinhronizacije v ozadju ter ne spremeni
-usmerjanja ali izbire modela — glejte ločeno privolitev spodaj.
+- Branja in zapisovanja Radar API-ja vrnejo `404` pred preverjanjem pristnosti, vključno z
+  lokalnimi končnimi točkami stanja modela.
+- Katalog Radar, kombinacije, ponudbe in strani Intel izvedejo `notFound()`.
+  Vodena nastavitev prikaže sporočilo, da je zastavica onemogočena, ko poskuša naložiti ponudnika.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) vrne nespremenjeno osnovo —
+  z enakim številom vnosov in enakimi vrednostmi, pri čemer je vsak vnos označen z
+  `origin: "baseline"` — ter nikoli ne bere predpomnilnika vira.
+- Vsak modul za sinhronizacijo vrne `{ status: "disabled" }`, preden vzpostavi stik s storitvijo vira.
 
 ---
 
-## Sinhronizacija podatkov je LOČENA privolitev — obljuba glede zasebnosti
+## Sinhronizacija podatkov je LOČENA možnost — obljuba glede zasebnosti
 
-Vklop `RADAR_ENABLED` samo odklene uporabniški vmesnik. Sinhronizacija vira zahteva drugo,
-neodvisno privolitev, shranjeno v `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-selitev `136_radar_cache_settings.sql`). `syncRadar()` preveri zastavico _in_
-privolitev, preden izvede kakršen koli omrežni klic:
+Možnost privolitve v sinhronizacijo je shranjena v `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migracija `136_radar_cache_settings.sql`). `syncRadar()` preveri zastavico in privolitev, preden vzpostavi stik s storitvijo virov:
 
 ```
-Zastavica izklopljena → { status: "disabled" } — brez omrežnega klica
-Brez privolitve       → { status: "opt_out" }  — brez omrežnega klica
+Flag off      → { status: "disabled" }   — no network call
+Opt-in false  → { status: "opt_out" }    — no network call
 ```
 
-Ko sta obe vklopljeni, je pot sinhronizacije naslednja:
+Pred privolitvijo razporejevalnik ostane nedejaven, katalog uporablja osnovo izdaje, bralniki virov pa ne posredujejo predpomnjenih podatkov in metapodatkov.
 
-1. `GET <osnovni URL vira>/v1/catalog/latest` z `x-omniroute-radar-schema: 2` in neobvezno
-   glavo `Authorization: Bearer <ključ podpornika>` (glejte spodaj). Če glava sheme ni prisotna,
-   strežniki privzeto uporabijo ločeno podpisani prehodni artefakt v1, zato starejši nameščeni odjemalci še naprej
-   prejemajo posodobitve.
-2. To je aplikacijski tok samo za prenos, vendar gre še vedno za zahtevo HTTPS. Gostovana
-   infrastruktura prejme običajne metapodatke povezave, kot je izvorni naslov IP. Ko je konfiguriran ključ podpornika,
-   sinhronizacija pošlje tudi ta ključ v glavi Bearer, da lahko storitev določi
-   upravičenost. Pri natančni reviziji zasebnega strežnika, navedeni v zgornji meji dokazov,
-   obračunavanje zahtev za vir uporablja zgoščene vrednosti ključev, agregirano uporabo in dnevno menjavan okrnjen HMAC
-   naslova IP za ročni pregled zlorab; te tabele ne hranijo niti ključa niti naslova IP v neobdelani obliki.
-   Dnevniki dostopa do infrastrukture in šifrirana odhodna vrsta za dostavo so ločene operativne
-   meje.
-3. OmniRoute storitvi Radar nikoli ne pošilja pozivov, odgovorov, pogovorov, poverilnic ponudnikov, prometa modelov,
-   časa delovanja, zakasnitve ali lokalne konfiguracije ponudnika.
-4. Odgovor se preveri, validira in lokalno shrani v predpomnilnik (glejte
-   [Varnostni model](#security-model)). Radar ima natanko štiri omrežne poti na strani strežnika:
-   `syncRadar()` za katalog, `syncRadarReferrals()` za napotitve ter
-   `syncRadarOffers()` / `syncRadarIntel()` za ponudbe in Intel, namenjene samo podpornikom.
+Ko sta zastavica in privolitev omogočeni, sinhronizacija na strani strežnika prek HTTPS prenese objavljene vire Radar. Zahteva za katalog uporablja `x-omniroute-radar-schema: 2`. Uporabniki lastnega gostovanja lahko objavijo ločeno podpisan artefakt v1 za odjemalce, ki izpustijo glavo sheme.
 
-**Ključ podpornika** je neobvezen žeton Bearer (`radar_settings.supporter_key`),
-ki storitvi vira omogoča odločitev, katero raven naj ponudi (glejte
-[Ravni](#tiers-community-and-live)). Ključ je:
+Storitev virov vidi izvorni IP-naslov. Če avtorizirate [odklepanje Star](#star-unlock), OmniRoute pošlje žeton GitHubu v Radar samo za preverjanje zvezdice. Ob vsaki sinhronizaciji kataloga, promocij, ponudb ali Intel pošlje shranjeno prepustnico, ki vsebuje vaš uporabniški ID in prijavno ime GitHub. Zahtevi za stanje in napotitve ne vsebujeta prepustnice.
 
-- **Šifrirano shranjen** z istimi pomožnimi funkcijami AES-256-GCM `encrypt()`/`decrypt()`
-  (`src/lib/db/encryption.ts`), ki se uporabljajo za poverilnice ponudnikov.
-- Nastavljen prek `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) in
-  **nikoli vrnjen v odgovoru** — odgovor vrne zakrito obliko (`omr_****abcd`).
-- Njegova sprememba ali odstranitev atomsko razveljavi predpomnilnike kataloga, napotitev, ponudb in Intel. Naslednja
-  sinhronizacija oziroma branje na strani strežnika določi novo upravičenost; shranjevanje ključa samo po sebi ne izvede
-  omrežne zahteve in ne porabi aktivacijskega ključa za enkratno uporabo.
-- Poslan storitvi vira kot žeton Bearer v sinhronizacijski zahtevi GET — nič drugega o
-  ključu nikoli ne zapusti odjemalca.
+Sinhronizacija Radar nikoli ne pošlje pozivov, odgovorov, pogovorov, poverilnic ponudnika, prometa modela, časa delovanja, zakasnitve ali lokalne konfiguracije ponudnika. OmniRoute pred predpomnjenjem vsebine preveri vsak odgovor vira. Glejte [varnostni model](#security-model).
+
+Razporejevalnik približno enkrat na dan preveri katalog, stare ponudbe in Intel. Pri teh virih lahko ujemajoča se različica posodobi `fetchedAt`, ne da bi zamenjala predpomnjeno vsebino. Napotitve in promocije imajo šesturni rok veljavnosti. Napotitve se lahko osvežijo tudi ob branju. Izklop sinhronizacije izbriše podpisane predpomnilnike virov, prepustnico Star in žeton GitHub. Lokalni preglasi modelov se ohranijo.
 
 ---
 
 ## Pravila dostopa in varnosti, prikazana pred privolitvijo
 
-Neaktivna nadzorna plošča prikaže ta pravila iz
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **pred** katerim koli dejanjem aktivacije.
-Kanonična lestvica dostopa je:
-
-| Raven                    | Upravičenost                                                                                    | Dostop                                                    | Pravilo ponovitve/poteka                                            |
-| ------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------- |
-| Skupnost                 | Kdor koli; brez ključa                                                                          | Celoten katalog z zamikom približno 30 dni                | Vedno na voljo; brez izdaje                                         |
-| Zvezdica + spremljanje   | GitHub OAuth preveri tako zvezdico za repozitorij kot spremljanje lastnika                      | En vpogled v katalog v živo, nato Skupnost                | Ena izdaja na prijavo; brez ponovne izdaje                          |
-| Prispevalec Top 10       | Mesta 1–10 na najnovejši popolni tedenski lestvici                                              | 365 dni dostopa v živo                                    | Prevzem na zahtevo; izpad z lestvice ne skrajša dodeljenega obdobja |
-| Prispevalec Top 100      | Mesta 11–100 na tej lestvici                                                                    | 90 dni dostopa v živo                                     | Enako pravilo prevzema na zahtevo/idempotentnega prevzema           |
-| Nakup podpornika         | Enkratni nakup za 6 mesecev, 1 leto ali doživljenjsko                                           | Katalog v živo, podpisane ponudbe v živo in Intel         | Brez samodejnega podaljšanja                                        |
-| Donacija/ročna dodelitev | Donacija, ki jo pregleda lastnik, ali lastnikova dodelitev za izrecno število dni/doživljenjsko | Enaka upravičenost do dostopa v živo za dodeljeno obdobje | Revidirana, idempotentna dodelitev                                  |
-
-Združeni PR-ji, uveljavitve in spremenjene vrstice so **samo vhodni podatki za razvrščanje**. Prijava zunaj Top 100 ne prejme
-nobene dodelitve za prispevalce ne glede na število PR-jev. Nakupi za določen čas, donacije, obdobja za prispevalce in
-ročne dodelitve se prištevajo od trenutnega datuma poteka; doživljenjski dostop prevlada. Sprememba uvrstitve nikoli
-ne prekliče ali skrajša že dodeljenega časa za nazaj.
-
-Gostovana licenca je osebna, uporabniško pravilo pa dovoljuje eno aktivno namestitev naenkrat. Ta
-izdaja **ne** trdi, da uporablja strojno zaklepanje: odprtokodna sinhronizacija ne zajema prstnih odtisov strojne opreme in ne vzdržuje
-kriptografskega zakupa naprave. Pri zgoraj navedeni preverjeni reviziji zasebnega strežnika uveljavljeni nadzor
-obsega preverjanje upravičenosti in signal za ročni pregled, ko je isti aktivni ključ zaznan s četrtega
-različnega naslova IP v 24 urah. Ta signal nikoli samodejno ne blokira ali prekliče ključa. Obnovitev
-prekliče in nadomesti izgubljeni ključ, pri čemer ohrani obstoječi datum poteka; ne začne znova
-kupljenega ali dodeljenega obdobja.
-
-Ponudbe v živo so ročno kurirane in se lahko spremenijo ali potečejo. Zaslon za privolitev navaja tudi natančno
-mejo zasebnosti: prenesejo se podpisani metapodatki kataloga/napotitev; veljaven ključ dodatno odklene
-podpisane ponudbe in Intel; ključ Bearer in običajni metapodatki povezave dosežejo gostovano storitev;
-pozivi, odgovori, pogovori, poverilnice ponudnikov, promet modelov, čas delovanja, zakasnitev in lokalna
-konfiguracija ponudnikov pa ne.
+Neaktivna nadzorna plošča prikazuje pravila dostopa do sinhronizacije in zasebnosti pred gumbom za privolitev. Za pravila dostopa strežnika vira glejte [odklepanje z zvezdico](#star-unlock).
+Promocije z datumom konca potečejo ob času, navedenem v viru.
 
 ---
 
-## Pridobitev ključa podpornika
+## Aktivacija od začetka do konca in vodena nastavitev
 
-Aktivacijski zaslon (`/dashboard/radar`) vsebuje povezavi do dveh postopkov za **pridobitev**
-ključa podpornika. Sam repozitorij OSS ključev nikoli ne izdaja, ne izvaja kode za plačila in
-**nikoli ne navaja cene** — cene so določene in prikazane izključno na
-ciljnih straneh, ne v tem repozitoriju (odločitev specifikacije D14).
+1. Odprite `/dashboard/radar` in izberite **Ohrani katalog posodobljen**, ali pa sprejmite
+   posodobitve v živo na `/dashboard/free-tiers`. Obe dejanji shranita soglasje z
+   `POST /api/radar/settings` in `{ optIn: true }`.
+2. Počakajte, da stran sinhronizira katalog, ali izberite **Sinhroniziraj zdaj**, nato pa potrdite prikazano
+   različico in čas pridobivanja. Overjeni `GET /api/radar/status` prikaže privolitev
+   in stanje predpomnilnika za vsak vir. `POST /api/radar/sync-all` lahko osveži vse vire.
+3. Odprite `/dashboard/radar/setup?provider=<provider>` in upoštevajte vodnik za nastavitev ponudnika. Povezavo shranite prek nadzorne plošče ponudnikov, vrnite se v Radar in izberite **Preizkusi povezavo**.
+4. Ko so aktivne združljive povezave ponudnikov, odprite `/dashboard/radar/combos`.
+   Preglejte predlagano družino in ustvarite kombinacijo.
+5. Znova naložite Radar in stran z nastavitvijo ter potrdite, da se privolitev, predpomnjeni katalog in
+   povezava s ponudnikom ohranijo.
 
-- **"Sem sodelavec"** — odpre `RADAR_CONTRIBUTOR_CLAIM_URL` (privzeto
-  `https://radar.omniroute.online/auth/github`), postopek uveljavljanja prek GitHub OAuth, ki gostuje na
-  zasebnem strežniku Radar. Preveri najnovejšo zaključeno tedensko razvrstitev: najboljših 10 prejme 365 dni,
-  uvrščeni na mesta 11–100 pa prejmejo 90 dni. Zunaj najboljših 100 število PR-jev nikoli ne zagotavlja dostopa; postopek
-  namesto tega preveri ločeno raven za enkratno uporabo, ki zahteva zvezdico in sledenje.
-- **"Podprite projekt"** — odpre `RADAR_SUPPORTER_PLANS_URL` (privzeto
-  `https://radar.omniroute.online/planos`), gostovano stran z možnostmi enkratnega nakupa za 6 mesecev, 1 leto in
-  doživljenjski dostop. Stran OSS še vedno ne prikazuje nobene denarne vrednosti.
+## Povezava do zasebne skrbniške plošče
 
-Oba URL-ja se razrešita na strani strežnika (`src/lib/radar/links.ts`, enak vzorec
-preglasitve z okoljskimi spremenljivkami kot pri `RADAR_FEED_URL`) in se posredujeta nadzorni plošči prek obstoječega
-odgovora `GET /api/radar/settings` (`contributorClaimUrl`, `supporterPlansUrl`) —
-odjemalska komponenta nikoli sama ne bere `process.env`.
+`RADAR_ADMIN_URL` neobvezno doda **Radar Admin ↗** neposredno za uporabniško vidnim
+elementom Radar v razdelku stranske vrstice Stroški. Privzeta vrednost namerno ne obstaja:
+ko spremenljivka ni nastavljena ali je neveljavna, statična stranska vrstica, ukazna paleta in
+zaslon za prilagajanje stranske vrstice ne vsebujejo skrbniškega elementa ali zasebnega URL-ja.
 
-| Spremenljivka                 | Namen                                                                                            |
-| ----------------------------- | ------------------------------------------------------------------------------------------------ |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Preglasi URL za uveljavljanje sodelavca (privzeto `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Preglasi URL za pakete podpornikov (privzeto `https://radar.omniroute.online/planos`).           |
+Vrednost se razreši na strežniški strani in prek odziva
+`GET /api/settings`, preverjenega z avtentikacijo za upravljanje, posreduje samo
+avtenticirani seji nadzorne plošče ali zaupanja vrednemu lastniku povratne zanke med lokalnim
+zagonom brez prijave. Avtentikacija CLI, notranjih storitev in ključev API z obsegom za
+upravljanje te vrednosti ne prejme. Brskalnik odziv pred ustvarjanjem zunanje povezave znova
+preveri; povezava se odpre z `noopener noreferrer`.
 
-### Obnovitev izgubljenega ključa podpornika
-
-Vstopna točka za obnovitev v gostovani storitvi je `https://radar.omniroute.online/recover`; povezava do nje je tudi
-na strani s paketi. Obnovitev ostaja v celoti zunaj odjemalca OSS, ker lokalna
-namestitev nikoli ne prejme e-poštnega naslova kupca/sodelavca in iz
-šifriranih nastavitev ne more rekonstruirati neobdelanega ključa.
-
-1. Pošljite e-poštni naslov, povezan s ključem. Storitev vrne enako stran s potrditvijo ne glede na to, ali
-   obnovljiva licenca obstaja ali ne, zato obrazec ne razkriva računov.
-2. Če je uporabnik upravičen, dostavni proces pošlje kratkotrajno povezavo za enkratno uporabo. Ko jo odprete, se
-   žeton nemudoma premakne v začasni šifrirani piškotek `HttpOnly`/`Secure`, nato pa sledi preusmeritev na čisti
-   URL `/recover`; stran ne vsebuje žetona, e-poštnega naslova, starega ključa ali nadomestnega ključa.
-3. Potrdite preklic. Zasebna storitev prekliče prejšnji ključ, ustvari nadomestnega z
-   enakim paketom/datumom poteka in ga v eni transakciji uvrsti v čakalno vrsto za pošiljanje po e-pošti. Nadomestni ključ se nikoli
-   ne vrne brskalniku.
-4. Prilepite nadomestni ključ v `/dashboard/radar`. Stari ključ se mora zdaj znižati na `community`;
-   nadomestni ključ pa mora omogočiti preverjeno sinhronizacijo `live`. Ponovno odpiranje iste povezave za obnovitev mora spodleteti
-   s splošnim odgovorom o neveljavni ali potekli povezavi.
-
-Gostovana pot za obnovitev in proces za pošiljanje e-pošte sta lahko prisotna v kodi, vendar v določeni
-uvedbi še vedno nista na voljo. Postopka ne označite kot pripravljenega za produkcijo, dokler strežnik ni uveden, ponudnik
-dostave ni konfiguriran z nadzorovanim prejemnikom in celotna povezava za enkratno uporabo ni preizkušena.
-
-Ko ima obiskovalec ključ (`omr_` + 40 šestnajstiških znakov), aktivacijski zaslon
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) kot primarni postopek ponudi vnosno polje za
-lepljenje ključa: ko ključ prilepite in oddate, se v enem klicu pošlje `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) — lepljenje ključa ga nastavi in hkrati omogoči sodelovanje,
-s čimer se zaslon odklene. Oblika (`omr_` + 40 šestnajstiških znakov) se zaradi boljše uporabniške izkušnje najprej preveri
-na strani odjemalca s skupnim pomožnim programom `isValidSupporterKeyFormat()` (`src/lib/radar/supporterKey.ts`);
-strežniška shema Zod je v vsakem primeru merodajna preverba. Ko je
-ključ nastavljen, aktivacijski zaslon namesto praznega vnosnega polja prikaže zakrito obliko (`supporterKeyMasked` iz
-`GET /api/radar/settings`) in kontrolnik »spremeni ključ«, ki omogoča
-lepljenje novega ključa — neobdelani ključ se nikoli več ne prikaže. Zgornja gumba za uveljavljanje/pakete
-ostajata način za prvotno _pridobitev_ ključa; v tem vnosnem polju ga
-upravljavec, ki ga že ima, aktivira.
-
-### Aktivacija od začetka do konca in vodena nastavitev
-
-Zasebna storitev za vir in ta odjemalec OSS imata namerno ozko ločnico: storitev
-izda in preverja ključ podpornika, lokalna namestitev OmniRoute pa ključ šifrira,
-na strani strežnika sinhronizira podpisane artefakte ter vodi nastavitev ponudnika. Vrstni red podprtega preverjanja je:
-
-1. Pridobite novo izdan ali obnovljen ključ prek postopka uveljavljanja pravic sodelujočega uporabnika, strani plans/checkout, postopka obnovitve ali od pooblaščenega upravljavca zasebnega strežnika. Ne lepite neobdelanega ključa v dnevnike, posnetke zaslona, komentarje težav ali argumente ukazne vrstice.
-2. Omogočite zastavico funkcije `RADAR_ENABLED` v lokalni namestitvi OmniRoute. S tem omogočite uporabniški vmesnik, vendar ta ostane omrežno nedejaven, dokler ne shranite ločene privolitve.
-3. Odprite `/dashboard/radar`, prilepite ključ in ga aktivirajte. Brskalnik pošlje eno lokalno zahtevo `POST /api/radar/settings` z vsebino `{ optIn: true, supporterKey }`; ključ se lokalno šifrira, odgovor pa vsebuje samo `omr_****<last4>`.
-4. Počakajte, da zaslon za aktivacijo izvede sinhronizacijo kataloga, ali izberite **Sinhroniziraj zdaj**. Preverite, ali stran prikazuje `live`, različico vira in čas pridobitve. Za lokalno diagnostiko s preverjeno pristnostjo `GET /api/radar/status` sporoči stanje privolitve/prisotnosti ključa in štiri stanja predpomnilnika, ne da bi vrnil ključ. `POST /api/radar/sync-all` lahko izrecno osveži katalog, napotitve, ponudbe in Intel.
-5. Odprite `/dashboard/radar/setup?provider=<provider>`. Sledite URL-ju za poverilnice, ki ga upravlja ponudnik, izberite **Dodaj ključ API**, shranite prek pravega ponudnikovega obrazca, vrnite se v vodnik in zaženite **Preizkusi povezavo**. Vodnik uporablja običajne poti `/api/providers` in `/api/providers/<connection-id>/test`; ne ustvari vzporedne poverilnice Radar.
-6. Ko sta aktivni vsaj dve združljivi povezavi s ponudnikoma, odprite `/dashboard/radar/combos`. Preglejte predlagano družino in ustvarite kombinacijo prek obstoječega API-ja za kombinacije. Ponudbe in Intel ostanejo ločeni podpisani predpomnilniki samo za raven `live` ter jih je mogoče preveriti na namenskih straneh Radar.
-7. Znova naložite `/dashboard/radar` in stran za nastavitev. Privolitev, stanje zakritega ključa, preverjeni predpomnilnik, shranjena povezava s ponudnikom in dejanje preizkusa se morajo ohraniti po ponovnem nalaganju. Dokazila zajemite šele, ko neobdelani ključ in poverilnica ponudnika nista več vidna.
-
-Shranitev ključa sama po sebi ni dokaz upravičenosti do ravni `live`. Dokaz je kombinacija rezultata `GET /v1/license/check` zasebne storitve, ravni `live`, ki jo posreduje katalog OSS, preverjenega podpisanega predpomnilnika ter dejanskega postopka povezave s ponudnikom in njenega preizkusa. Neveljaven, potekel ali preklican ključ varno preklopi katalog na `community`; to ne sme biti navedeno kot uspešno preverjanje ključa za raven `live`.
-
-### Povezava do zasebne skrbniške plošče
-
-`RADAR_ADMIN_URL` po izbiri doda **Skrbništvo Radar ↗** neposredno za uporabniško postavko Radar v razdelku Stroški stranske vrstice. Privzete vrednosti namenoma nima: če spremenljivka ni nastavljena ali ni veljavna, statična stranska vrstica, ukazna paleta in zaslon za prilagajanje stranske vrstice ne vsebujejo skrbniške postavke niti zasebnega URL-ja.
-
-Vrednost se razreši na strežniku in se prek odgovora `GET /api/settings`, ki zahteva preverjanje pristnosti za upravljanje, posreduje samo preverjeni seji nadzorne plošče ali zaupanja vrednemu lokalnemu lastniku med lokalnim začetnim zagonom brez prijave. Preverjanje pristnosti prek CLI-ja, notranje storitve in ključa API z obsegom manage te vrednosti ne prejme. Brskalnik znova preveri odgovor, preden ustvari zunanjo povezavo, ki se odpre z `noopener noreferrer`.
-
-Uporabite URL tunela HTTPS ali tailneta brez poverilnic. Goli HTTP je sprejet samo za povratno zanko SSH, kot je `http://127.0.0.1:9351`; druge sheme, vdelane poverilnice, nepravilno oblikovani URL-ji in oddaljeni cilji HTTP se varno zavrnejo, krmarjenje pa ostane nedejavno.
+Uporabite URL tunela HTTPS ali tailneta brez poverilnic. Navadni HTTP je sprejet samo za
+posredovanje SSH prek povratne zanke, kot je `http://127.0.0.1:9351`; druge sheme, vdelane
+poverilnice, neveljavni URL-ji in oddaljeni cilji HTTP se varno zavrnejo, navigacija pa ostane
+onemogočena.
 
 ---
 
@@ -270,500 +174,409 @@ Uporabite URL tunela HTTPS ali tailneta brez poverilnic. Goli HTTP je sprejet sa
 
 ### Podpis Ed25519 nad natančnimi bajti
 
-Vsebina vira je podpisana z Ed25519. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) preveri podpis nad **natančnimi bajti odziva**,
-prejetimi prek omrežja — vsebina se pred preverjanjem nikoli znova ne serializira, zato
-ponovno kodiranje bajt za bajtom ne more neopazno razveljaviti ali obiti preverjanja podpisa.
-Neuspešno preverjanje (`invalid_signature`) prekine sinhronizacijo, še preden je vsebina
-razčlenjena ali predpomnjena.
+Tovor vira je podpisan z Ed25519. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) preveri podpis nad** bajti natančnega odgovora** prejet po žici — koristni tovor ni nikoli ponovno serializiran pred preverjanjem, tako da ponovno kodiranje bajt za bajtom ne more tiho razveljaviti ali obiti preverjanja podpisa. Napaka preverjanja (`invalid_signature`) prekine sinhronizacijo, preden je koristni tovor sploh razčlenjen ali predpomnjen.
 
-### Pripet javni ključ in rotacija
+### Vrtenje + pripetega javnega ključa
 
-Javni ključ za preverjanje je pripet v `src/lib/radar/pinnedKeys.ts`
-(`PINNED_FEED_PUBLIC_KEYS`), ki je polje, da je mogoče pred rotacijo na začetek
-dodati nov ključ, medtem ko stari predpomnjeni viri, podpisani s prejšnjim ključem,
-ostanejo veljavni do ponovne sinhronizacije.
+Javni ključi za preverjanje so pripeti v `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Ključ, ki se danes podpiše, je prvi, rezervni ključ brez povezave pa je že pripet za njim, tako da rotacija ne čaka na sprostitev odjemalca. Vir preveri, kdaj kateri koli pripeti ključ sprejme njegov podpis. Pri rotaciji se novi ključ za podpisovanje premakne naprej, stari pa ostane, dokler ni vsak predpomnjeni vir znova podpisan. `RADAR_FEED_PUBKEY` nadomesti celotno matriko, tako da fork ne podeduje rezervnega ključa.
 
-### Okoljske preglasitve, prijazne razvejitvam
+### Vilicam prijazne preglasitve env
 
-Dve okoljski spremenljivki omogočata, da razvejitve in samostojno gostovane namestitve
-odjemalca usmerijo na svoj vir namesto na privzeto storitev OmniRoute — glejte
-[Kako samostojno gostiti vir](#how-to-self-host-a-feed) spodaj:
+Dve spremenljivki env omogočata, da forks in samogostitelji usmerijo odjemalca na svoj vir namesto na privzeto storitev OmniRoute — spodaj si oglejte [Kako sami gostite vir](#how-to-self-host-a-feed) :
 
-| Spremenljivka       | Namen                                                                                                           |
-| ------------------- | --------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Preglasi osnovni URL vira (privzeto `https://radar.omniroute.online`).                                          |
-| `RADAR_FEED_PUBKEY` | Preglasi pripeti javni ključ (SPKI v obliki base64-DER ali PEM) in vgrajeno polje nadomesti s tem enim ključem. |
+| var                 | Namen                                                                                                    |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Preglasi vir URL (privzeto `https://radar.omniroute.online`).                                            |
+| `RADAR_FEED_PUBKEY` | Preglasi pripeti javni ključ (base64-DER SPKI ali PEM) in nadomesti vgrajeno matriko s tem enim ključem. |
 
-### Najnižja različica
+### Različica tla
 
-`syncRadar()` zavrne preneseni vir, katerega `version` ni strogo novejša od
-trenutno predpomnjene različice (`compareVersions()`, primerjava s pikami ločenega
-zapisa `YYYY.MM.DD.n`) — `{ status: "stale" }`. To preprečuje, da bi ogrožena ali
-napačno konfigurirana končna točka vira odjemalca povrnila na starejšo, drugače
-podpisano vsebino.
+`syncRadar()` primerja podpisani `version` prenesenega kataloga s predpomnjeno različico. `compareVersions()` bere `YYYY.MM.DD.n` eno numerično komponento naenkrat. Višja različica nadomesti predpomnilnik. Starejša ali enaka različica vrne `{ status: "stale" }` in predpomnjena vsebina ostane. To preprečuje, da bi ogrožena ali napačno konfigurirana končna točka vira vrnila odjemalca nazaj na starejšo obremenitev. Enaka različica, postrežena z isto stopnjo, še vedno obnavlja `fetchedAt`.
 
-### Dva datuma in zakaj se ohranita oba
+Dva primera združljivosti nadomestita predpomnilnik na ali pod tlemi:
 
-Predpomnjeni vir vsebuje dva ločena datuma, razlog za ohranjanje obeh pa je prav
-preprečevanje njune zamenjave:
+- Katalog, ki služi kot `community` nadomesti predpomnjeni katalog `live`, tudi če je njegova različica starejša.
+- Katalog sheme v2 nadomesti predpomnjeni katalog sheme v1 z isto različico in streženo plastjo.
 
-| Polje         | Izvor               | Kaj pove                               |
-| ------------- | ------------------- | -------------------------------------- |
-| `generatedAt` | podpisano telo vira | kako stari so **podatki**              |
-| `fetchedAt`   | ura te namestitve   | kdaj jih je ta namestitev **prenesla** |
+### Dva datuma in zakaj sta oba ohranjena
 
-Vir, prenesen pred nekaj minutami, lahko vsebuje več tednov stare podatke, zato
-`fetchedAt` sam po sebi skrbniku ne pove, ali je prekrivna plast novejša od osnovnih
-podatkov, na katerih temelji. Oba datuma sta shranjena v `radar_feed_cache`, vrnjena
-prek `getRadarCatalog().meta` in ločeno navedena v `GET /api/radar/status`. Vrstica,
-predpomnjena, preden je obstajal stolpec `generated_at` (selitev 163), se prebere kot
-`null` — neznano ostane neznano, namesto da bi prevzelo čas prenosa.
-`radar_referrals_cache` hrani svoj `generated_at` že od selitve 142.
+Predpomnjeni vir vsebuje dva različna datuma in zmešnjava je bistvo ohranjanja obeh:
 
-Zgoraj opisana najnižja različica primerja `version`, ne katerega koli od datumov.
+| Polje         | Prihaja iz          | odgovori                                            |
+| ------------- | ------------------- | --------------------------------------------------- |
+| `generatedAt` | podpisano telo vira | koliko je star** podatke** je                       |
+| `fetchedAt`   | ura te namestitve   | ko je ta namestitev nazadnje potrdila predpomnilnik |
 
-Dve vrzeli ostajata, obe namenoma: nadzorna plošča še vedno prikazuje samo `Last fetched`,
-zato je za prikaz datuma gradnje potrebna nova oznaka (in njenih 41 lokaliziranih vnosov);
-predpomnilnika ponudb in obveščevalnih podatkov pa datuma gradnje sploh ne hranita, čeprav
-ga njuni shemi vira vsebujeta — `GET /api/radar/status` zato za ta dva vira polje izpusti,
-namesto da bi vrnil `null`, kar bi bilo razumljeno kot »neznano«.
+Vir, pridobljen pred nekaj minutami, lahko vsebuje tedne stare številke, zato `fetchedAt` sam ne more povedati operaterju, ali je prekrivanje bolj sveže od osnovne črte, na kateri se nahaja. Oba sta vztrajana v `radar_feed_cache`, vrnjena z `getRadarCatalog().meta` in poročana ločeno z `GET /api/radar/status`. Vrstica, ki je bila predpomnjena, preden je obstajal stolpec `generated_at` (migracija 163), se prebere nazaj kot `null` — unknown ostane neznan, namesto da bi si izposodil čas pridobivanja. `radar_referrals_cache` je ohranil svoj `generated_at` od selitve 142.
+
+Zgornja različica primerja `version`, ne nobenega datuma.
+
+Nadzorna plošča prikazuje `Last fetched`. Ponudbe in predpomnilniki Intel shranjujejo samo `fetchedAt`, zato njihovi vnosi v `GET /api/radar/status` izpustijo `generatedAt`.
 
 ### Preverjanje sheme
 
-Preneseni bajti se razčlenijo in preverijo glede na `RadarFeedSchema`
-(`src/lib/radar/feedSchema.ts`, shema Zod) **po** preverjanju podpisa.
-Neujemanje s shemo vrne `{ status: "invalid_schema" }`, predpomnilnik pa ostane
-nespremenjen. Predpomnjena vsebina se zaradi zaščite znova preveri ob vsakem branju
-(`getRadarCatalog()`) — ob poškodovani ali ročno urejeni vrstici predpomnilnika se
-uporabi osnovni vir, namesto da bi bila taka vrstica posredovana.
+Preneseni bajti so razčlenjeni in potrjeni glede na `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, shema Zod )** po** overitev podpisa. Neujemanje sheme vrne `{ status: "invalid_schema" }` in predpomnilnik ostane nedotaknjen. Predpomnjena koristna obremenitev se obrambno ponovno preveri pri vsakem branju (`getRadarCatalog()`). — poškodovana ali ročno urejena vrstica predpomnilnika pade nazaj na osnovno linijo, namesto da bi bila postrežena.
 
 ### Omejitev velikosti odziva (10 MB)
 
-`syncRadar()` uveljavlja **strogo omejitev 10 MB** za telo odziva vira — podpisani
-vir je dokument JSON velikosti nekaj KB, zato vse, kar presega to mejo, kaže na napačno
-konfiguriran ali sovražen `RADAR_FEED_URL` (oziroma na izvorni strežnik, ki vrača
-neuporabne podatke), ne pa na veljaven katalog. Omejitev se uveljavlja na dveh ravneh:
+`syncRadar()` uveljavlja a** 10 MB trda kapica** v telesu odziva dovoda — je podpisani dovod dokument JSON v merilu KB, tako da vse, kar presega to, kaže na napačno konfiguriran ali sovražen `RADAR_FEED_URL` (ali smeti, ki streže navzgor), ne na zakonit katalog. Izvršba je dvoplastna:
 
-1. Predhodno preverjanje `Content-Length` v celoti preskoči branje telesa, če
-   glava že navaja vrednost nad omejitvijo.
-2. Preverjanje sprotne vsote med branjem telesa uveljavi omejitev tudi, kadar
-   `Content-Length` manjka ali navaja manjšo vrednost od dejanske velikosti — sami
-   glavi se nikoli ne zaupa. Združevanje zbranih kosov ohrani natančne bajte,
-   potrebne za poznejše preverjanje podpisa Ed25519.
+1. Preverjanje pred tiskom `Content-Length` v celoti preskoči branje telesa, ko je v glavi že deklarirana vrednost nad zgornjo mejo.
+2. Tekoče skupno preverjanje med branjem telesa uveljavi zgornjo mejo, tudi če `Content-Length` ni ali je podcenjena dejanska velikost — glavi nikoli ne zaupamo sami. Združevanje nakopičenih kosov ohrani natančne bajte, potrebne za naknadno preverjanje podpisa Ed25519.
 
-Preseganje omejitve vrne `{ status: "too_large" }` in pusti predpomnilnik
-nespremenjen, skladno z enakim nedestruktivnim vzorcem kot pri vseh drugih napakah
-sinhronizacije (`invalid_signature`, `invalid_schema`, `stale`).
+Preseganje zgornje meje vrne `{ status: "too_large" }` in pusti predpomnilnik nedotaknjen, po istem nedestruktivnem vzorcu kot vsaka druga napaka pri sinhronizaciji (`invalid_signature`, `invalid_schema`, `stale`).
 
 ---
 
-## Ravni: `community` in `live`
+## Pogodba o gostovanju in krmi
 
-Shema vira vsebuje polje `tier: "community" | "live"`, ki ga **na strani strežnika**
-določi storitev vira na podlagi zahteve (prisotnosti in veljavnosti ključa podpornika)
-— odjemalec nikoli ne določa svoje ravni.
+Uradni gostitelj Radarja je statično spletno mesto. Objavlja podpisane datoteke JSON in ne sprejema nobenih odločitev glede njihove vsebine na zahtevo. OmniRoute preveri podpis Ed25519 nad natančnimi bajti odziva, preden razčleni ali predpomni vir. Glejte [Varnostni model](#security-model).
 
-- **`community`** — brezplačni katalog, ki za približno 30 dni zaostaja za najnovejšimi
-  podatki. To prejme neoverjena zahteva ali zahteva z neveljavnim ključem.
-- **`live`** — najnovejši katalog, ki se posreduje zahtevam z veljavnim ključem
-  podpornika.
+Gostitelj vira odgovori na te zahteve. Potreben je samo katalog.
 
-**Neveljaven ali potekel ključ podpornika povzroči prehod na `community` — nikoli ne
-povzroči napake.** Pot sinhronizacije razlikuje samo napake podpisa/sheme/različice (vse
-so odpravljive in nobena ni usodna za predpomnjeno stanje) od uspešnega rezultata `{ status:
-"updated", version, tier }`. Odjemalcu ni treba obravnavati nobene poti napake, specifične
-za raven.
+| Zahteva                     | Kaj OmniRoute                                              |
+| --------------------------- | ---------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Podpisani katalog brezplačnih modelov.                     |
+| `GET /v1/referrals/latest`  | Vir podpisanih napotitvenih povezav.                       |
+| `GET /v1/promotions/latest` | Vir podpisanih promocij.                                   |
+| `GET /v1/offers/latest`     | Podpisana dediščina ponuja krmo.                           |
+| `GET /v1/intel/latest`      | Podpisani vir Intel.                                       |
+| `GET /health`               | Stanje zvezdnih vrat v `starGate`. Ta odgovor ni podpisan. |
 
-### Posredovana raven izvira iz glave odgovora, ne iz podpisanega telesa
+Pogodba uporablja tri glave.
 
-Polje `tier` v **telesu** podpisanega vira je vedno `"live"` — storitev vira objavi
-**dva podpisana artefakta za vsako različico**: artefakt live vključuje trenutne kampanje,
-artefakt community pa jih izpusti. Vsak artefakt je podpisan na podlagi svojih natančnih bajtov.
-Telo še vedno ne predstavlja odločitve o upravičenosti; raven, ki je dejansko izbrana za zahtevo,
-je navedena v **glavi odgovora `x-omniroute-feed-tier`**, o njej pa strežnik odloči na podlagi
-ključa `Authorization` v zahtevi.
+| Glava                        | Smer                | Pogodba                                                                              |
+| ---------------------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `x-omniroute-feed-signature` | Odziv               | Podpis Base64 Ed25519 natančnih bajtov telesa na vsakem podpisanem viru.             |
+| `x-omniroute-feed-tier`      | Odziv               | Oznaka združljivosti. Glejte [Stopnje](#tiers-community-and-live).                   |
+| `x-omniroute-radar-schema`   | Zahteva po katalogu | OmniRoute pošlje `2`. Uradni gostitelj streže isto datoteko sheme v2 z ali brez nje. |
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) je edino mesto,
-ki razreši raven, ki ji mora odjemalec zaupati:
+### Različice in kadenca objav
 
-1. Razčleni `x-omniroute-feed-tier` s `RadarTierSchema` (Zod) — manjkajoča glava ali
-   vrednost, ki ni natančno `"community"` ali `"live"`, se obravnava kot **neprisotna**
-   (nikoli se ji ne zaupa tako, kot je, in se ne shrani v predpomnilnik/uporabniški vmesnik;
-   to zajema tudi starejše strežnike vira, ki so obstajali pred uvedbo te glave).
-2. Na polje `tier` podpisanega telesa (vedno `"live"`) se opre samo, če 1. korak
-   ne vrne ničesar.
-3. Razrešena raven je tista, ki se predpomni in vrne kot `{ status: "updated",
-version, tier }` — nadzorna plošča prikazuje to vrednost, nikoli neobdelanega polja
-   telesa.
+Uradni založnik izpelje katalog `version` iz UTC minute objave. Format je `YYYY.MM.DD.n`, kjer je `n` 100 plus minute, pretekle od polnoči UTC. Kasnejša minuta poda višjo različico, tako da vsaka publikacija preide [prag različice](#version-floor), tudi če se podatki kataloga niso spremenili. Uradni gostitelj objavi vsaj enkrat na dan.
+
+Po prijavi OmniRoute vsako uro preveri starost svojih predpomnilnikov. Po 24 urah ponovno prenese katalog, stare ponudbe in Intel. Napotitve in promocije imajo šesturno okno.
+
+### Dodatna polja kataloga
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` in `priceReference` so neobvezni dodatki k katalogu. Če eden od njih ne prestane preverjanja, ga odjemalec obravnava kot odsotnega in še vedno sprejme vir. `priceReference` je objekt z dvema pozitivnima številoma, `yearlyUsd` in `lifetimeUsd`, ter z datumom `checkedAt` v formatu `YYYY-MM-DD`.
+
+### Vrstice z vrati
+
+Uradni založnik daje kataloško vrstico, ki navaja `gates` in `budget.kind` od `rate_only`, ki nima mesečne dodelitve. Ko je omejena kvota znana, jo vrstica prenese ločeno v `gatedTokensPerMonth` z neobveznim `gatedPoolId`. OmniRoute uporabi to količino le, če ima vrstica vrata, ki niso `new-accounts-only`.
 
 ---
 
-## Pravila združevanja prekrivne plasti ob branju
+## Stopnje: `community` in `live`
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) združi predpomnjeni vir **prek**
-statičnega izhodišča **ob branju** znotraj `getRadarCatalog()`. Izhodiščna tabela
+Statični gostitelj objavi eno podpisano datoteko na vir. Vsaka stranka, ki lahko pridobi vir, prejme enako vsebino. Stopnja je oznaka združljivosti. Gostitelj pošlje `community` s katalogom in priporočili, `live` pa s promocijami, podedovanimi ponudbami in Intelom. Shema kataloga še vedno sprejema obe vrednosti.
+
+Ko je uveljavljanje zvezdic aktivno, zahteva za vir z zvezdicami potrebuje veljavno prepustnico. Če storitev zavrne zahtevo zaradi pomanjkanja veljavnega prehoda, lahko sinhronizacija vrne `star_required` in obdrži obstoječi predpomnilnik.
+
+### Kako OmniRoute bere postreženo raven
+
+Servirana raven prihaja iz glave odgovora `x-omniroute-feed-tier`. Na uradnem gostitelju je podpisano telo kataloga `live`, glava pa `community`. OmniRoute zaupa glavi.
+
+Za katalog in priporočila `parseServedTierHeader()` sprejema `community` ali `live`. Če glava manjka ali je neveljavna, bralnik kataloga uporabi polje `tier` podpisanega telesa, bralnik napotitev pa `community`. OmniRoute predpomni razrešeno vrednost in jo prikaže na nadzorni plošči.
+
+Promocije zahtevajo `live` v glavi in vrnejo `wrong_tier` za katero koli drugo vrednost. Podedovane ponudbe in Intel ne berejo glave. Ko sprejmejo podpisani vir, shranijo `live`.
+
+---
+
+## Odklepanje zvezdice
+
+`GET /health` vira poroča `starGate` z `mode` (`off` ali `enforce`) in `enforceAfter` (časovni žig ali `null`). Dostop se spremeni le, ko strežnik podajanja nastavi `mode` na `enforce` in je dosežen kateri koli časovni žig `enforceAfter`. Če je `enforceAfter` nastavljen na `null`, se uveljavljanje začne takoj.
+
+Ko se uveljavljanje začne, posodobitve kataloga v živo, promocije, ponudbe in Intel zahtevajo zvezdico na [repozitoriju OmniRoute GitHub](https://github.com/cheaper-inference/OmniRoute). Javne strani, vsote in metodologija kataloga, priporočila in zdravstveno stanje krme so odprti brez zvezdice. Tudi katalog izdaje ostaja na voljo. Routing, `/v1/models` in `auto` uporabljajo katalog izdaj.
+
+### Pooblasti in preveri
+
+1. Izberite** Odkleni z GitHub** na nadzorni plošči Radar ali Free Tiers, ko se prikaže kartica za odklepanje. V terminalu zaženite `omniroute radar star`.
+2. Vnesite prikazano kodo na [github.com/login/device](https://github.com/login/device) in avtorizirajte napravo. Tok naprave GitHub ne zahteva obsegov OAuth.
+3. OmniRoute pošlje žeton strežniku Radar feed. Radar preveri vašo zvezdico in vrne podpisano izkaznico. Nadzorna plošča znova poskusi sinhronizirati, ko je preverjanje uspešno in je sinhronizacija omogočena. Če Radar ne najde zvezdice, označite repozitorij z zvezdico in izberite** Preverite znova** ali uporabite `--recheck` za ponovno uporabo shranjenega žetona.
+
+OmniRoute pokliče `POST https://github.com/login/device/code`, da zahteva kodo, in `POST https://github.com/login/oauth/access_token` da poišče žeton. Radar obravnava preverjanje zvezdic repozitorija na svojem virnem strežniku. Med sinhronizacijo poskuša OmniRoute obnoviti izkaznico, ki je blizu izteka ali po tem, ko vir sporoči, da je potekla.
+
+### Shranjevanje in odstranitev
+
+OmniRoute shrani prepustnico, žeton GitHub, prijavo in iztek prepustnice v lokalno tabelo SQLite `radar_settings`. Šifrira prehod in žeton v mirovanju, ko je `STORAGE_ENCRYPTION_KEY` konfiguriran. Brez tega ključa jih shrani kot golo besedilo. Podajalni strežnik ne obdrži žetona ali prehoda.
+
+Če želite odstraniti avtorizacijo, zaženite `omniroute radar star --forget` ali pošljite overjen `DELETE /api/radar/star` na nadzorno ploščo. Oba počistita shranjeno prepustnico in žeton, skupaj s prijavo in potekom prepustnice. Če izklopite radarsko sinhronizacijo, jih tudi počistite.
+
+### možnosti CLI
+
+| Možnost     | Vedenje                                                       |
+| ----------- | ------------------------------------------------------------- |
+| `--status`  | Prikaži trenutno stanje odklepanja.                           |
+| `--forget`  | Počistite lokalno pooblastilo.                                |
+| `--recheck` | Znova preverite zvezdico s shranjenim žetonom.                |
+| `--json`    | Rezultat zapišite kot JSON. Pošljite poziv naprave na stderr. |
+
+Uporabite enega od `--status`, `--forget` ali `--recheck` na poziv. `--json` je mogoče kombinirati s katerim koli od njih.
+
+### Lokalne poti na nadzorni plošči
+
+Te poti zahtevajo avtentikacijo in omogočeno zastavico `RADAR_ENABLED`.
+
+| Metoda   | Pot                       | Vedenje                                              |
+| -------- | ------------------------- | ---------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Začni avtorizacijo naprave in vrni uporabniško kodo. |
+| `POST`   | `/api/radar/star/poll`    | Anketa za avtorizacijo in preverjanje zvezdice.      |
+| `POST`   | `/api/radar/star/recheck` | Preverite zvezdico s shranjenim žetonom.             |
+| `DELETE` | `/api/radar/star`         | Počistite shranjeno avtorizacijo.                    |
+
+---
+
+## Pravila združevanja prekrivanja ob branju
+
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) združi predpomnjeni vir **čez**
+statično osnovo **ob branju**, znotraj `getRadarCatalog()`. Osnovno polje
 (`FREE_MODEL_BUDGETS`) se nikoli ne spremeni — ob vsakem klicu se na novo izračuna
 `MergedEntry[]`.
 
-Štiri pravila po prednostnem vrstnem redu:
+Štiri pravila po vrstnem redu prednosti:
 
-1. **Vir nikoli ne prepiše lokalne preglasitve.** Za vsako polje posebej: če je
-   operater prilagodil polje vnosa (zemljevid `localOverrides`, indeksiran z
-   `provider:modelId`), se vrednost vira za to specifično polje preskoči — prevlada
-   operaterjeva vrednost.
-2. **`enabled: false` onemogoči vnos in zabeleži izvor.** Vnos vira, ki izklopi
-   vnos, v združenem rezultatu nastavi `enabled: false` in `disabledBy: "radar"`,
-   da lahko uporabniški vmesnik pojasni, _zakaj_ se je vnos iz razpoložljivega
-   spremenil v onemogočenega.
-3. **Vnos, ki ga je dodal uporabnik in ga ni v viru, ostane nespremenjen.** Vnosi,
-   ki obstajajo samo v izhodišču (ali so bili dodani lokalno) in nimajo ustreznega
-   vnosa v viru, ostanejo nespremenjeni.
-4. **Označeni izbrisani vnos ni nikoli obnovljen.** Če je operater izrecno izbrisal
-   vnos (množica `tombstones`), ga vir s ponovno dodanim `provider:modelId` v poznejši
-   različici ne obnovi.
+1. **Vir nikoli ne prepiše lokalne preglasitve.** Za posamezno polje: če je upravljavec prilagodil polje vnosa (zemljevid `localOverrides`, katerega ključ je `provider:modelId`), se vrednost vira za to določeno polje preskoči — zmaga vrednost upravljavca.
+2. **`enabled: false` onemogoči vnos z navedbo izvora.** Vnos vira, ki vnos izklopi, v združenem rezultatu nastavi `enabled: false` in `disabledBy: "radar"`, tako da lahko uporabniški vmesnik pojasni, _zakaj_ je vnos prešel iz razpoložljivega v onemogočenega.
+3. **Vnos, ki ga je dodal uporabnik in ga ni v viru, ostane nespremenjen.** Vnosi, ki obstajajo samo v osnovi (ali so bili dodani lokalno) in nimajo ustreznega vnosa v viru, se posredujejo naprej nespremenjeni.
+4. **Vnos s tombstonom se nikoli ne oživi.** Če je upravljavec vnos izrecno izbrisal (množica `tombstones`), ga vnovična dodaja `provider:modelId` v poznejši različici ne povrne.
 
-Polja, ki jih je mogoče urejati, in oznake izbrisa so trajno shranjeni v
-`radar_local_model_state` (migracija `153_radar_local_model_state.sql`). Javni vmesnik
-za podatkovno zbirko (`src/lib/db/radar.ts`) pretvori te vrstice v zemljevid
-`localOverrides` in množico `tombstones`, ki ju uporablja `applyFeed()`; produkcijski
-`getRadarCatalog()` naloži to stanje po uspešnem prehodu preverjanj zastavice,
-predpomnilnika in sheme. Operater lahko ureja samo `displayName` in `enabled`.
-Identitete ponudnika/modela, izvora vira, kvote, zmožnosti, pogojev uporabe in podatkov
-za nastavitev ni mogoče zapisovati prek tega vmesnika.
+Urejljiva polja in tombstoni se shranjujejo v
+`radar_local_model_state` (migracija `153_radar_local_model_state.sql`). Javni adapter DB
+(`src/lib/db/radar.ts`) te vrstice pretvori v zemljevid `localOverrides` in množico
+`tombstones`, ki ju uporablja `applyFeed()`; produkcijski `getRadarCatalog()` naloži to stanje
+po uspešnem preverjanju zastavice, predpomnilnika in sheme. Upravljavec lahko ureja samo
+`displayName` in `enabled`. Identitete ponudnika/modela, izvor vira, kvota, zmožnosti, pogoji uporabe,
+podatki za nastavitev in drugi podatki se prek tega vmesnika ne morejo zapisovati.
 
-Nadzorna plošča ponuja štiri lokalna dejanja:
+Nadzorna plošča omogoča štiri lokalna dejanja:
 
 - **Uredi** spremeni lokalno prikazno ime in stanje omogočenosti.
-- **Ponastavi lokalne spremembe** počisti obe polji, ki ju je mogoče urejati, ne da bi
-  spremenil oznako izbrisa.
-- **Skrij** ustvari oznako izbrisa, zato poznejše posodobitve vira ne morejo znova
-  ustvariti vrstice.
-- **Obnovi** odstrani oznako izbrisa; vsaka ločeno shranjena preglasitev ostane
-  veljavna.
+- **Ponastavi lokalne spremembe** počisti obe urejljivi polji, ne da bi spremenil tombston.
+- **Skrij** ustvari tombston, zato poznejše posodobitve vira ne morejo znova ustvariti vrstice.
+- **Obnovi** odstrani tombston; morebitna ločeno shranjena preglasitev ostane v veljavi.
 
-Nastavitev vira `enabled: false` ostaja varnostna izjema: prevlada nad zastarelo lokalno
-nastavitvijo `enabled: true`, ohrani združeni vnos onemogočen in zabeleži
+Vrednost vira `enabled: false` ostaja varnostna izjema: ima prednost pred zastarelo lokalno
+vrednostjo `enabled: true`, združeni vnos ostane onemogočen in zabeleži
 `disabledBy: "radar"`.
 
-Objave kataloga uporabljajo `schemaVersion: 2`. `contextWindow` ter vsako izmed polj `tools`, `vision` in
-`thinking` so neodvisno `number | null` / `boolean | null`: `null` pomeni neznano, medtem ko
-`false` pomeni, da uradni vir ponudnika, potrjen z D16, izrecno navaja, da zmožnost ni na voljo.
-Notranje zastavice registra/specifikacij modelov OmniRoute se nikoli neposredno ne pretvorijo v dejstva vira. Odjemalec
-še vedno sprejema posnetke v1; ker je stari gradnik uporabljal `false` kot označevalnik odsotnosti, se vrednost v1 `false`
-normalizira v neznano, medtem ko v1 `true` ostane dejstvo. Neznane različice sheme se varno zavrnejo, zadnji
-veljavni predpomnilnik pa ostane na voljo. Vsak model v2 z neničelno vrednostjo konteksta/zmožnosti mora vsebovati
-`metadataEvidenceUrls[]` HTTPS brez poverilnic; sicer preverjanje veljavnosti sheme ne uspe in predpomnilnik
-se ne zamenja. Tabela kataloga prikazuje vsa tri stanja kot `✓`, `✕` in `?`.
+Objave kataloga uporabljajo `schemaVersion: 2`. `contextWindow` in vsak od polj `tools`, `vision` in
+`thinking` so neodvisno tipa `number | null` / `boolean | null`: `null` pomeni neznano, medtem ko
+`false` pomeni, da uradni vir ponudnika, potrjen z D16, izrecno navaja, da zmožnost ni prisotna.
+Zastavice notranjega registra OmniRoute/specifikacije modela se nikoli neposredno ne promovirajo v dejstva vira. Odjemalec
+še vedno sprejema posnetke v1; ker je stari graditelj uporabljal `false` kot označbo odsotnosti,
+se vrednost v1 `false` normalizira v neznano, medtem ko vrednost v1 `true` ostane dejstvo. Neznane različice sheme se obravnavajo varno z zavrnitvijo, zadnji veljavni predpomnilnik pa ostane na voljo. Vsak model v2 z nepraznim kontekstom/zmožnostjo mora vsebovati
+`metadataEvidenceUrls[]` brez poverilnic in s HTTPS; sicer preverjanje sheme ne uspe in predpomnilnik
+ni zamenjan. Tabela kataloga vsa tri stanja prikazuje kot `✓`, `✕` in `?`.
 
 ### Vodene kombinacije in dostop MCP
 
-Potrjene vrednosti `familyId` se ohranijo skozi prekrivanje ob branju in poganjajo čisti
-modul `buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Družina je predlagana
-samo, če imata vsaj dva različna ponudnika aktivne povezave in ponujata natančno določen, skrbno izbran ID modela.
-Onemogočeni modeli, neaktivni ponudniki, manjkajoči ID-ji modelov, družine z enim članom in dvoumna
-ujemanja vzdevkov/predpon se varno zavrnejo. Predlogi uporabljajo obstoječo strategijo `priority`, pri čemer je
-največji ponavljajoči se mesečni proračun naveden prvi; uporabniški vmesnik jih ustvari samo prek `POST /api/combos`.
+Potrjene vrednosti `familyId` se ohranijo pri prekrivanju ob branju in usmerjajo čisti modul
+`buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Družina je predlagana
+samo, če imata vsaj dva različna ponudnika aktivne povezave in izpostavljata točen kurirani ID modela.
+Onemogočeni modeli, neaktivni ponudniki, manjkajoči ID-ji modelov, enočlanske družine in dvoumna ujemanja
+vzdevkov/predpon se obravnavajo varno z zavrnitvijo. Predlogi uporabljajo obstoječo strategijo `priority`,
+pri čemer je najprej razvrščen največji ponavljajoči se mesečni proračun; uporabniški vmesnik jih ustvari samo prek
+`POST /api/combos`.
 
-Vodeni uporabniški vmesnik je na voljo na poti `/dashboard/radar/combos`. Bere samo lokalni
-končni točki `GET /api/radar/catalog` in `GET /api/combos/builder/options`. Nikoli ne sproži sinhronizacije Radar,
-ne bere poverilnic ponudnika in ne zapisuje neposredno v podatkovno zbirko kombinacij.
+Vodeni uporabniški vmesnik je na `/dashboard/radar/combos`. Bere samo lokalni končni točki
+`GET /api/radar/catalog` in `GET /api/combos/builder/options`. Nikoli ne sproži sinhronizacije Radar,
+ne bere poverilnic ponudnikov in ne zapisuje neposredno v zbirko podatkov kombinacij.
 
-Odjemalci MCP lahko berejo isto lokalno projekcijo z `omniroute_radar_catalog` (`read:radar`). Izbirni
-filtri `provider`, `familyId` in `enabledOnly` se ovrednotijo po enem lokalnem branju
-`GET /api/radar/catalog`. Njegov omejeni izhod vključuje metapodatke kataloga ter ponudnika/model,
-prikazno ime, `familyId`, kvoto, zmogljivosti, stanje omogočenosti, izvor in `disabledBy`; URL-ji za nastavitev,
-koraki, povezave, e-poštni naslovi, ključi in napotitveni podatki niso nikoli vrnjeni. To orodje je
-samo za branje in nikoli ne prikliče `/api/radar/sync`.
+Odjemalci MCP lahko preberejo isto lokalno projekcijo z `omniroute_radar_catalog` (`read:radar`). Izbirna filtra
+`provider`, `familyId` in `enabledOnly` se ovrednotijo po enem lokalnem branju
+`GET /api/radar/catalog`. Njegov zaprt izhod vključuje metapodatke kataloga ter ponudnika/model,
+prikazno ime, `familyId`, kvoto, zmožnosti, stanje omogočenosti, izvor in `disabledBy`; URL-ji za nastavitev,
+koraki, povezave, e-poštni naslovi, ključi in podatki o priporočilih se nikoli ne vrnejo. To orodje je
+samo za branje in nikoli ne pokliče `/api/radar/sync`.
+Ko je predpomnjeni vir starejši od nameščenega kataloga, je `meta.olderThanRelease` nastavljen na `true` in
+orodje vrne modele iz nameščenega kataloga z upoštevanimi lokalnimi preglasitvami in tombstoni.
 
 ### Oznake izvora
 
 Vsak združeni vnos vsebuje polje `origin`, ki ga uporabniški vmesnik prikaže kot značko:
 
-- `"baseline"` — nespremenjeno glede na statični katalog izdaje.
+- `"baseline"` — nespremenjeno iz statičnega kataloga izdaje.
 - `"radar"` — eno ali več polj je bilo osveženih iz vira.
 - `"local"` — upravljavec ima za ta vnos vsaj eno lokalno preglasitev (lokalne
-  preglasitve imajo v skladu s pravilom 1 vedno prednost pred virom, ne glede na to, kaj navaja vir).
+  preglasitve imajo vedno prednost pred virom v skladu s 1. pravilom, ne glede na to, kaj navaja vir).
 
 ---
 
-## Lokalne površine — nikoli posredniški strežnik za vire
+## Lokalne površine — nikoli niso vir proxy
 
-Spodnje družine lokalnih poti Radar podpirajo uporabniški vmesnik v `src/app/api/radar/`:
+Družine lokalnih radarskih poti pod zadaj UI pod `src/app/api/radar/`:
 
-| Pot                            | Metoda | Namen                                                                                                                               |
-| ------------------------------ | ------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Vrne združeni katalog (`getRadarCatalog()`) iz lokalnega predpomnilnika.                                                            |
-| `/api/radar/sync`              | POST   | Sproži `syncRadar()` na strani strežnika in vrne končno stanje.                                                                     |
-| `/api/radar/settings`          | GET    | Vrne `{ optIn, hasSupporterKey, supporterKeyMasked }` — nikoli neobdelanega ključa.                                                 |
-| `/api/radar/settings`          | POST   | Nastavi privolitev in/ali (šifrirani) ključ podpornika.                                                                             |
-| `/api/radar/referrals`         | GET    | Vrne `{ fixed, campaigns, tier }` iz lokalnega predpomnilnika — glejte [Napotitvene povezave](#referral-links-free-credits) spodaj. |
-| `/api/radar/offers`            | GET    | Vrne aktivne ponudbe iz preverjenega lokalnega sprotnega predpomnilnika; nikoli ne vrne ključa podpornika.                          |
-| `/api/radar/offers/sync`       | POST   | Sproži strežniški cevovod `syncRadarOffers()`, ki uporablja samo sprotni ključ.                                                     |
-| `/api/radar/intel`             | GET    | Vrne preverjene lokalne sprotne podatke Intel in logično vrednost prepoznave podpornika; nikoli identitete ali ključa.              |
-| `/api/radar/intel/sync`        | POST   | Sproži strežniški cevovod `syncRadarIntel()`, ki uporablja samo sprotni ključ.                                                      |
-| `/api/radar/status`            | GET    | Vrne lokalne nastavitve samo za branje in stanje predpomnilnika za katalog, napotitve, ponudbe ter Intel, brez skrivnosti.          |
-| `/api/radar/sync-all`          | POST   | Zažene vse štiri strežniške module za sinhronizacijo in vrne ločeno stanje za vsak vir.                                             |
-| `/api/radar/local-model-state` | GET    | Navede trajno shranjene preglasitve in nagrobnike za kontrolnike urejanja/obnavljanja.                                              |
-| `/api/radar/local-model-state` | PATCH  | Nastavi ali počisti preverjeni polji preglasitve `displayName`/`enabled`.                                                           |
-| `/api/radar/local-model-state` | PUT    | Ustvari ali odstrani nagrobnik z `{ provider, modelId, tombstoned }`.                                                               |
-| `/api/radar/local-model-state` | DELETE | Počisti polja preglasitve, ki jih je mogoče urejati, pri tem pa ohrani morebitni nagrobnik.                                         |
+| Pot                                   | Metoda | Namen                                                                                                                                |
+| ------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `/api/radar/catalog`                  | GET    | Vrne združeni katalog (`getRadarCatalog()`) iz lokalnega predpomnilnika.                                                             |
+| `/api/radar/sync`                     | POST   | Sproži `syncRadar()` na strani strežnika; vrne nastalo stanje.                                                                       |
+| `/api/radar/settings`                 | GET    | Vrne `{ optIn }`.                                                                                                                    |
+| `/api/radar/settings`                 | POST   | Nastavi privolitev iz `{ optIn: boolean }`.                                                                                          |
+| `/api/radar/referrals`                | GET    | Vrne `{ fixed, campaigns, tier }` iz lokalnega predpomnilnika — glejte spodnje [napotitvene povezave](#referral-links-free-credits). |
+| `/api/radar/promotions`               | GET    | Vrne `{ promotions, meta }` iz predpomnilnika lokalnih promocij.                                                                     |
+| `/api/radar/promotions/sync`          | POST   | Zažene `syncRadarPromotions()` na strani strežnika, ko je izbrana.                                                                   |
+| `/api/radar/promotions/{id}/feedback` | POST   | Odda anonimni glas `works` ali `ended`, ko je izbran za Radar sync.                                                                  |
+| `/api/radar/offers`                   | GET    | Vrne aktivne vnose iz starega predpomnilnika ponudb.                                                                                 |
+| `/api/radar/offers/sync`              | POST   | Zažene `syncRadarOffers()` na strani strežnika, ko je izbrana.                                                                       |
+| `/api/radar/intel`                    | GET    | Vrne preverjeni lokalni Intel in njegove metapodatke predpomnilnika.                                                                 |
+| `/api/radar/intel/sync`               | POST   | Sproži `syncRadarIntel()` na strani strežnika, ko je izbrana.                                                                        |
+| `/api/radar/status`                   | GET    | Vrne lokalni status settings/cache samo za branje za katalog, priporočila, ponudbe in Intel, brez skrivnosti.                        |
+| `/api/radar/sync-all`                 | POST   | Izvaja strežniško sinhronizacijo za katalog, priporočila, podedovane ponudbe, promocije in Intel. Vrne stanje za vsak vir.           |
+| `/api/radar/local-model-state`        | GET    | Seznami trajnih preglasitev in nagrobnikov za kontrole edit/restore.                                                                 |
+| `/api/radar/local-model-state`        | PATCH  | Nastavi ali počisti potrjena polja za preglasitev `displayName`/`enabled`.                                                           |
+| `/api/radar/local-model-state`        | PUT    | Ustvari ali odstrani nagrobnik z `{ provider, modelId, tombstoned }`.                                                                |
+| `/api/radar/local-model-state`        | DELETE | Počisti polja za preglasitev, ki jih je mogoče urejati, hkrati pa ohrani vse nagrobnike.                                             |
 
-**Strogo pravilo: te poti nikoli ne posredujejo zahtev storitvi za vire.** Brskalnik vedno komunicira
-samo z lokalnim strežnikom OmniRoute. Štirje moduli, ki dostopajo do storitve Radar, so
-`src/lib/radar/sync.ts` (katalog), `src/lib/radar/referralsSync.ts` (napotitve) in
-`src/lib/radar/offersSync.ts` (ponudbe) ter `src/lib/radar/intelSync.ts` (Intel); vsi se izvajajo
-na strani strežnika, nikoli na strani odjemalca. Tako URL vira in morebitni ključ
-podpornika v celoti ostaneta zunaj omrežnega prometa, vidnega odjemalcu.
+Brskalnik se pogovarja z lokalnim strežnikom OmniRoute. Prenosi virov potekajo na strani strežnika v `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` in `intelSync.ts`.
 
-Vse končne točke Radar vrnejo `404`, ko je `RADAR_ENABLED` izklopljen (glejte
-[Zastavica](#flag-radar_enabled-default-off) zgoraj), odzive z napakami poti pa obdelajo prek
-`buildErrorBody()`/`sanitizeErrorMessage()` skladno s pravilom repozitorija za čiščenje napak
-(`docs/security/ERROR_SANITIZATION.md`).
+Vse radarske končne točke vrnejo `404` ko je `RADAR_ENABLED` izklopljen (glejte [zastavico](#flag-radar_enabled-default-off) zgoraj), in usmerjajo odzive na napake prek `buildErrorBody()`/`sanitizeErrorMessage()` v skladu s pravilom sanacije napak za celotno repo (`docs/security/ERROR_SANITIZATION.md`).
 
 ### Preverjanje pristnosti
 
-Vse končne točke Radar zahtevajo preverjanje pristnosti prek `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) — piškotek seje nadzorne plošče ali ključ API z obsegom
-upravljanja, kar je enaka zaščita kot pri preostalih poteh `/api/settings/*`. Preverjanje
-`404` pri izklopljeni zastavici se vedno izvede **pred** preverjanjem pristnosti, zato namestitev
-z izklopljenim `RADAR_ENABLED` ostane bajtno enaka (brez poziva za preverjanje pristnosti zgolj
-zato, da bi izvedeli, da površina ne obstaja); ko je zastavica vklopljena, zahteva brez preverjene
-pristnosti prejme `401` pred kakršnim koli branjem iz zbirke podatkov ali pisanjem vanjo.
-`GET /api/radar/settings` ne glede na stanje preverjanja pristnosti nikoli ne vrne neobdelanega
-ključa podpornika — vrne samo njegovo zakrito obliko in logično vrednost `hasSupporterKey`.
+Vse končne točke Radar zahtevajo avtentikacijo prek `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — piškotka seje na nadzorni plošči ali ključa API z obsegom upravljanja, istih vrat, ki ščitijo preostali del `/api/settings/*`. Preverjanje zastavice `404` se vedno izvaja** prej** preverjanje avtenzije, tako da namestitev z izklopljenim `RADAR_ENABLED` ostane bajtno identična (brez poziva za avtentifikacijo samo zato, da ugotovimo, da površina ne obstaja); ko je zastavica vklopljena, neoverjena zahteva prejme `401` pred branjem ali pisanjem DB.
+
+`GET /api/free-tier/summary` služi brezplačnemu katalogu, ki ga uporablja nadzorna plošča. Vsakemu kličočemu je na voljo trenutni Radar overlay. Katalog izdaj služi kot rezerva, ko trenutna prekrivna plast ni na voljo. Obstoječe vsote in `perModel` upoštevajo `?excludeTosAvoid=1`. Uporaba primerka in preostali žetoni so na voljo samo s preverjanjem pristnosti.
+
+- `source` podaja `kind` kataloga (`release` ali `radar`), `version`, `generatedAt` in `servedAt` v UTC. Za izdajo je `version` `null`, `generatedAt` pa datum kuriranja kataloga izdaje.
+- `realTokens` šteje primerne ponavljajoče se žetone, pri čemer se vsaka skupna kvota šteje enkrat, razen vnosov ToS-`avoid`. `socialGatedTokens` poroča o ločeni vsoti za socialnimi vrati. Oba uporabljata postreženi katalog in uporabljata pravila javnega naslova ne glede na filter poizvedbe.
+- `rowSum` vsebuje metodo `row-sum-v1`, `liveTokens`, `retiredTokens`, `totalTokens` in `retiredShare`. Dodaja ponavljajoče se kvote vrstico za vrstico, vključno z upravičenimi končanimi ponudbami. `rowSumSource` identificira izračun podajanja ali izpusta. Manjkajoča ali nepodprta metoda podajanja uporablja izračun izdaje. Odjemalci naj prikažejo vsoto vrstice poleg `realTokens` le, če se `rowSumSource` ujema `source.kind`.
+- `priceReference` je `{ yearlyUsd, lifetimeUsd, checkedAt }` če postreženi radarski vir vključuje veljavno referenco. Drugače je `null`. `checkedAt` uporablja `YYYY-MM-DD`.
+- Vsaka vrstica `perModel` vključuje `inRelease` za članstvo v odposlanem katalogu brezplačnih modelov in `routable` za članstvo ponudnika v lokalnem registru.
+- `activePromotions` poroča `{ tokens, count, nextExpiry, asOf }` iz predpomnilnika lokalnih promocij. Ko je radar onemogočen ali predpomnilnik ni na voljo, je `null`. Pravila o upravičenosti so navedena pod [Promocije](#promotions).
+
+### Kako poslati potencialno stranko za promocijo
+
+Uporabite [obrazec za promocijo Radar na GitHub](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml), da nam sporočite ponudbo ponudnika. Vnesite ime ponudnika, povezavo do ponudbe na njegovem spletnem mestu in vsebino ponudbe. Če ponudnik nima strani s ponudbo, se povežite z njegovo domačo stranjo in v podrobnostih razložite, kje ste videli ponudbo.
+
+Dodajte končni datum, če ga poznate, kje ste videli ponudbo in ločeno povezavo do vira, če jo imate. Izpolnite obe potrditvi. Potrditveno polje za nagrado ni obvezno. Polji s pogoji napotitvene povezave in napotitvenega programa so neobvezni in javni.
+
+Oseba preveri vsako potencialno stranko, preden se katera koli ponudba objavi.
+
+### Politika kluba ponudb
+
+1. Objava je namig, ne dokaz. Vsako ponudbo preverimo preden gre na seznam. Če ga najdemo na spletnem mestu ponudnika, dobi oznako »Preverjeno« in datum, ki smo ga preverili. Če ga tam ne najdemo, je še vedno lahko na seznamu, označen kot nepreverjen.
+2. Kaj prejmete: dobroimetje za prijavo, ponavljajoče se dobroimetje, časovno omejene promocije, modeli, ki so brezplačni za omejen čas, bonusi iz uradnega programa priporočil ponudnika in ponudbe, za katere smo se dogovorili sami.
+3. Kaj nikoli ne pride noter: kode tretjih oseb, ključi v skupni rabi, skrajšane povezave, povezave zunaj domene ponudnika, triki z več računi, vrzeli pri obračunavanju, ponudbe »povežite svojo denarnico« in vse, kar potrebuje programsko opremo tretjih oseb. Samo prave ponudbe. Brez trikov.
+4. Nekatere povezave so napotitvene povezave. Večina je naših. Če predlagate ponudbo, ki jo odobrimo, in z njo pošljete vašo referenčno povezavo, vašo povezavo prikažemo v tej ponudbi 7 dni, dokler pogoji programa dovoljujejo javno objavo. Po tem se ponudba vrne na našo povezavo ali na uradno stran. Na vsaki referenčni povezavi je poleg gumba napisano "Referral link", zraven pa uradna povezava. Navajamo samo referenčne programe, katerih pogoji dovoljujejo javno objavo.
+5. Promocije ne spremenijo naših brezplačnih številk žetonov. Medtem ko je promocija aktivna, se prikaže kot označen dodatek na vrhu uradne številke in izgine, ko se promocija konča. Samo promocije, ki jih ponudnik navede v žetonih, se štejejo k temu dodatku. Dolarski krediti ostanejo v dolarjih.
+6. Boti najdejo samo ponudbe. Oseba odobri vsakega, enega za drugim. Bot umakne ponudbo šele, ko poteče ali ko stran, ki smo jo preverili, ne deluje dvakrat zapored.
+7. Privzeto ne hranimo imena, naslova ali besedila osebe, ki je poslala potencialno stranko. Želite nagrado? Potrdite polje v obrazcu za potencialne stranke, dodajte svojo referenčno povezavo ali oboje. Prva oseba, ki pošlje ponudbo, za katero se izkaže, da je veljavna, prejme nagrado, ko je ponudba objavljena. Priporočena povezava, ki jo pošljete, ostane v ponudbi 7 dni (glejte točko 4) in vse, kar program plača za prijave prek nje, gre vam. Obe referenčni polji sta javni, tako kot preostala izdaja.
+8. Vsakdo lahko ponudbo označi z »Deluje« ali »Končano«. Štetje se pojavi na kartici in se ponastavi, ko se ponudba spremeni ali jo član ekipe znova odobri. Trije ali več glasov »Končano«, ki presegajo število »Deluje«, premaknite ponudbo na začetek naših čekov in dodajte opombo »Preverjamo«. Glasovi nikoli ne zavrnejo ponudbe. Kdo je glasoval, ne shranjujemo. Glasovanje obdrži samo kodirano ID, omejitev proti zlorabi pa 10 minut hrani kodirano obliko vašega naslova IP.
 
 ---
 
-## Ponudbe za podpornike
+## Promocije
 
-Ponudbe uporabljajo lasten podpisan artefakt, `GET /v1/offers/latest`, in si nikoli ne delijo predpomnilnika kataloga ali
-napotitev. Strežniška končna točka zahteva veljaven aktivni podpornikov ključ Bearer; nadomestna možnost
-za skupnost ne obstaja. `syncRadarOffers()` se zato ustavi pred dostopom do omrežja, kadar je zastavica funkcije
-izklopljena, upravljavec ni podal soglasja ali pa ni konfiguriran noben podpornikov ključ.
+Odpri** Promocije** v Radarju za ogled ponudb iz podpisanega vira `GET /v1/promotions/latest`. Stran nadzorne plošče je `/dashboard/radar/offers`. Skrije vnose ob njihovem končnem času in prikaže začetne in končne datume, ko jih posreduje vir.
 
-Po uspešni zahtevi GET odjemalec preveri podpis Ed25519 nad natančnimi bajti odgovora,
-validira `RadarOffersFeedSchema`, zahteva, da tako podpisano telo kot tudi
-glava `x-omniroute-feed-tier` vsebujeta vrednost `live`, uveljavi strogo novejšo različico s pikami in šele nato
-atomsko zamenja `radar_offers_cache` (migracija `144_radar_offers_cache.sql`). Velja enaka omejitev 10 MB
-za glavo in tok skupaj kot pri drugih virih. Napake podpisa, sheme, ravni, ponovitve, velikosti, HTTP
-in omrežja ohranijo zadnji preverjeni predpomnilnik.
+Na vsaki kartici so navedeni pogoji, vključno z vrati, kot je zahtevana kartica ali telefonska številka. Ponudbe, ki so na voljo samo v orodju ponudnika, nosijo** Samo znotraj orodja** značka. Prikaz kart** Preverjeno na strani ponudnika** oz** Ni preverjeno** temelji na `verified`. Datum preverjanja je prikazan ločeno po** Preverjeno na strani ponudnika na** oz** Preverjeno ročno na** , odvisno od načina preverjanja. Dobroimetja, navedena v dolarjih, so prikazana v dolarjih. Ko ima kartica napotitveno povezavo,** Napotitvena povezava** se pojavi poleg** Prijavite se** . The** Uradna stran (brez napotitve)** povezava je zraven.
 
-Zaprta oblika ponudbe podpira tri primerljive vrste ugodnosti: odstotek v bazičnih točkah, dobropis
-v manjših denarnih enotah ali dneve preizkusnega obdobja. Partnerska ponudba mora vključevati javno osnovo iste vrste,
-njena ugodnost pa mora biti strogo večja; uradne ponudbe nimajo partnerske osnove. URL-ji morajo uporabljati HTTPS
-in ne smejo vsebovati poverilnic. `getRadarOffers()` pri vsakem lokalnem branju preventivno ponovno validira predpomnjeno koristno vsebino in izloči
-potekle vnose; `/dashboard/radar/offers` pred prikazom znova izloči potekle vnose,
-uporabi portugalsko besedilo, kadar je na voljo, sicer pa angleško, in partnerske ponudbe izrecno označi.
+Brskalnik prebere `GET /api/radar/promotions`, da naloži lokalni predpomnilnik. Zahteva lahko osvežitev prek `POST /api/radar/promotions/sync`. `syncRadarPromotions()` prenese vir po prijavi in preveri podpis pred razčlenjevanjem in predpomnjenjem koristnega tovora. Urni razporejevalnik osveži predpomnilnik promocij, ko je star vsaj šest ur. Enaka različica vira posodobi čas pridobivanja. Neuspela osvežitev pusti predpomnilnik na voljo.
 
-Brskalnik kliče samo lokalne poti: prebere maskiran posnetek nastavitev, zahteva
-osvežitev na strežniški strani prek `POST /api/radar/offers/sync`, nato pa prebere `GET /api/radar/offers`. Če
-ključa ni, namesto poskusa zahteve do vira prikaže obstoječe povezave za sodelujoče in podporo. Zunanje
-povezave do ponudb se odprejo v novem zavihku z `noopener noreferrer`. V tej izdaji ni izpostavljeno nobeno orodje MCP
-`radar_offers`.
+`GET /api/free-tier/summary` ločeno šteje aktivne promocije v `activePromotions`. Ponudba izpolnjuje pogoje, če se je začela, ima končni datum v prihodnosti, zagotavlja žetone API in nima izhodov. Vsota sprejema dnevne, mesečne in enkratne žetonske zneske. Dnevne količine porabite 30 dni. Za vsakega ponudnika seštevek zajema največji upravičeni znesek. Obe državi preverjanja lahko izpolnjujeta pogoje. Ponavljajoča se številka `rowSum` in `socialGatedTokens` se izračunata iz kataloga brezplačnih stopenj.
+
+Ponudbe uporabljajo lasten podpisan artefakt `GET /v1/offers/latest` in ločen predpomnilnik. `syncRadarOffers()` prenese vir, ko je zastavica funkcije omogočena in se je operater odločil. Po prekinitvi vir zahteva tudi veljavno radarsko prepustnico.
 
 ---
 
 ## Radar Intel, značka podpornika in CLI
 
-Intel je podpisan artefakt na `GET /v1/intel/latest`. Zaprta shema `RadarIntelFeedSchema` sprejema
-samo razvrstitve ELO v lasti storitve Radar, ki jih zasebni skrbnik izpelje iz potrjenih primerjav, ter dejanske
-razlike v starosti/številu kataloga, izpeljane iz podpisanih posnetkov kataloga. Metodologija je določena na začetno
-oceno 1000 in K=32. Prazna razvrstitev je veljavna, kadar ni bila potrjena nobena primerjava; odjemalec
-je nikoli ne ustvari sintetično.
+Intel je podpisan artefakt pri `GET /v1/intel/latest`. Zaprti `RadarIntelFeedSchema` sprejema le lestvice ELO v lasti Radarja, ki jih zasebni kustos izpelje iz potrjenih primerjav in delta age/count dejanskega kataloga, ki izhajajo iz podpisanih posnetkov kataloga. Metodologija je fiksirana na začetno oceno 1000 in K = 32. Prazna uvrstitev je veljavna, če ni bila potrjena nobena primerjava; stranka nikoli ne sintetizira enega.
 
-`syncRadarIntel()` uporablja enake zahteve kot ponudbe: strežniški Bearer, 30-sekundno časovno omejitev, omejitev pretočnih podatkov na 10 MiB,
-preverjanje Ed25519 nad natančnimi bajti, strogo shemo, zahtevo po vrednosti `live` v telesu/glavi, spodnjo mejo različice in
-ohranitev zadnjega veljavnega predpomnilnika. Ko je preverjeni aktivni posnetek trajno shranjen, odjemalec
-izpelje `radar:<sha256(supporter key)>`, shrani samo to enosmerno identiteto in odda namenski
-dogodek priznanja `radar_supporter`. Njegova značka `radar-supporter` je idempotentna in dodeli nič XP;
-nikoli ne posodablja lestvic najboljših ali ponovno uporabi `token_share`. `/dashboard/radar/intel` prikaže značko
-samo na podlagi preverjenih metapodatkov lokalnega predpomnilnika.
+`syncRadarIntel()` prenese vir po prijavi in preveri točne bajte odgovora z Ed25519 pred validacijo sheme. Po prekinitvi je za vir potrebna tudi veljavna radarska prepustnica. Novejša različica nadomesti lokalni posnetek, enaka različica pa posodobi samo svoj čas pridobivanja. Zgornji `404` vrne `{ status: "unpublished" }` in počisti Intelov predpomnilnik. Druge napake HTTP ohranjajo predpomnilnik. Glavna stran Radar prikazuje povezavo Intel, ko lokalno stanje poroča o razpoložljivem predpomnilniku. Odpiranje `/dashboard/radar/intel` neposredno prikaže prazno stanje, ko ni na voljo nobenega posnetka.
 
-CLI ponuja `omniroute radar status` in `omniroute radar sync`. Oba komunicirata samo z
-lokalnim API-jem OmniRoute. `status` izvede zahtevo samo za branje `GET /api/radar/status`; `sync` pošlje eno
-zahtevo `POST /api/radar/sync-all` in izpiše rezultat za vsak vir. Noben ukaz ne bere, sprejema ali izpisuje
-podpornikovega ključa in noben ne vzpostavlja neposrednega stika s storitvijo Radar.
+Značka `radar-supporter` prepoznava zgodnje podpornike Radarja. Obstoječe nagrade ostanejo zabeležene. Radarska sinhronizacija ne izda več značke.
+
+CLI razkriva `omniroute radar status` in `omniroute radar sync`. Oba komunicirata z lokalnim OmniRoute API. `status` se bere `GET /api/radar/status`. `sync` pošlje en `POST /api/radar/sync-all` in natisne rezultat za vsak vir.
 
 ---
 
 ## Napotitvene povezave (brezplačni krediti)
 
-Napotitvene povezave se zagotavljajo iz **samostojnega, vedno aktualnega** vira —
-`GET /v1/referrals/latest` — ločeno od kataloškega vira. To je namerno: kataloški vir
-na skupnostni ravni je posnetek, ki je lahko star do 30 dni, zato je napotitvena
-povezava, pridobljena iz njega, za dejanskim seznamom povezav na strežniku zaostajala
-za enako obdobje (novo dodana napotitvena povezava brezplačnega/skupnostnega uporabnika
-ni dosegla tudi do enega meseca). Vir napotitev to zamudo odpravlja z lastnim,
-bistveno pogostejšim sinhroniziranjem.
+Radar sinhronizira napotitvene povezave iz samostojnega vira `GET /v1/referrals/latest` po svojem urniku. Vir je odprt brez zvezdice GitHub.
 
 ```ts
-// Telo odgovora GET /v1/referrals/latest (podpisano z Ed25519, isti pripeti ključ kot
-// pri kataloškem viru):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministično: max(updatedAt) vseh napotitvenih
-                                  // povezav, zato dve enaki zahtevi ustvarita povsem enake
-                                  // podpisane bajte/podpis
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
-    fixed: RadarReferral[],      // prisotno na VSEH ravneh, vključno z brez avtentikacije/skupnostno
-    campaigns: RadarReferral[],  // izpolnjeno samo za veljaven aktivni (podporniški) ključ Bearer;
-                                  // zahteve brez avtentikacije/s pretečenim ključem prejmejo []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Za razliko od kataloškega vira to telo sploh ne vsebuje polja `tier` — strežnik se
-za vsako zahtevo odloči, kaj vključiti, na podlagi ključa `Authorization`, zato je
-glava odgovora `x-omniroute-feed-tier` EDINI vir podatka o zagotovljeni ravni
-(`referralsSync.ts::syncRadarReferrals`); manjkajoča ali neprepoznana glava se obravnava
-kot `"community"`, kar je predpostavka z najmanj pravicami. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) preveri veljavnost celotnega telesa in ponovno
-uporabi isto shemo `RadarReferralSchema` za posamezno napotitev, izvoženo iz
-`feedSchema.ts`, tako da oba vira posamezne napotitve preverjata enako. Vsak
-`RadarReferral.url` mora uporabljati `https://` — URL z `http://` ne prestane
-preverjanja veljavnosti sheme.
+Telo nima `tier` polja. Glava odgovora `x-omniroute-feed-tier` je vir za postreženo raven (`referralsSync.ts::syncRadarReferrals`); glava absent/unrecognized se spremeni v `"community"`, najmanj privilegirano predpostavko. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) validira celotno telo. Oba seznama uporabljata `RadarReferralWithDisclosureSchema`, ki razširja `RadarReferralSchema` z neobveznimi polji `officialUrl`, `userBenefit`, `projectBenefit` in `termsUrl`. Razčlenjevalnik prezre napačno oblikovano izbirno polje in obdrži preostali del vnosa. Vsak referenčni URL mora uporabljati HTTPS.
 
-STARO polje `referrals`, vdelano v katalog v `RadarFeedSchema` (`feedSchema.ts`), je
-ohranjeno zaradi združljivosti za nazaj z že predpomnjenimi kataloškimi viri, vendar ga
-`getRadarReferrals()` ne bere več — glejte [Dostopnik](#accessor) spodaj.
+Polje `referrals`, vdelano v katalog OLD, na `RadarFeedSchema` (`feedSchema.ts`) je shranjeno za povratno združljivost z že predpomnjenimi viri kataloga, vendar ga `getRadarReferrals()` ne bere več — glejte [Accessor](#accessor) spodaj.
 
 ### Sinhronizacija
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) je EDINI modul, ki za
-napotitve dostopa do omrežja, in natančno posnema pogodbo funkcije `syncRadar()`:
-izklopljena zastavica → `disabled`; zavrnjena privolitev → `opt_out`; prenese
-`${RADAR_FEED_URL}/v1/referrals/latest` (z enakimi razvejitvenimi preglasitvami
-`RADAR_FEED_URL`/`RADAR_FEED_PUBKEY` kot katalog), preveri podpis Ed25519 nad točnimi
-bajti odgovora (`verifyFeedBytes`), preveri veljavnost glede na
-`RadarReferralsFeedSchema` in vsebino predpomni v tabelo `radar_referrals_cache`
-(migracija `142_radar_referrals_cache.sql`) — tabelo, ki je popolnoma ločena od
-kataloške tabele `radar_feed_cache`. Omejitev odgovora na 10 MB in spodnja meja
-`generatedAt` zavrneta dohodni vir, ki je starejši od predpomnjenega, s čimer
-preprečujeta ponovno predvajanje starejšega podpisanega artefakta. Enak časovni žig je
-sprejet: strežnik različicama napotitev za skupnostne in aktivne uporabnike namerno
-dodeli isti deterministični `generatedAt`, zato se lahko podpisana koristna vsebina in
-zagotovljena raven po spremembi podporniškega ključa spremenita, ne da bi se spremenil
-osnovni nabor povezav. Nikoli ne sproži izjeme — vedno vrne objekt stanja; napake v
-polju `reason` nikoli ne vsebujejo sledi sklada.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) obravnava omrežne zahteve za napotitve. Vrne `disabled`, ko je zastavica izklopljena, in `opt_out` ko je sinhronizacija izklopljena. `${RADAR_FEED_URL}/v1/referrals/latest` prenese z istimi preglasitvami `RADAR_FEED_URL` in `RADAR_FEED_PUBKEY` fork kot katalog. Vir priporočil ostane odprt brez prehoda Radar. Odjemalec preveri podpis Ed25519 nad natančnimi bajti odziva (`verifyFeedBytes`), preveri vir glede na `RadarReferralsFeedSchema` in ga predpomni v tabeli `radar_referrals_cache` (migracija `142_radar_referrals_cache.sql`), ločeno od `radar_feed_cache`. Zgornja meja odziva 10 MB in dno `generatedAt` zavrneta dohodni vir, ki je starejši od predpomnjenega, in tako ščitita pred ponovnim predvajanjem starejšega podpisanega artefakta. Sprejet je enak časovni žig: uradni gostitelj objavi eno napotitveno datoteko na objavo, postreženo s stopnjo `community` in žigosano z `generatedAt` te objave, tako da ponovno pridobivanje iste objave vrne isti časovni žig. Nikoli ne vrže — vedno vrne statusni objekt; napake nikoli ne prenašajo sledi sklada v `reason`.
 
-Predpomnilnik napotitev ohranjata aktualen dva sprožilca, oba neodvisna od lastnega
-24-urnega intervala kataloga:
+Dva sprožilca ohranjata predpomnilnik napotitev topel, oba neodvisna od lastne 24-urne kadence kataloga:
 
-- **Sinhronizacija ob branju** — `GET /api/radar/referrals` sam pokliče
-  `syncRadarReferrals()` neposredno, kadar predpomnilnik manjka ali je starejši od
-  `REFERRALS_STALE_MS` (1h, `shouldSyncReferralsOnRead()`), preden postreže odgovor.
-  Tako so fiksne povezave »vedno aktualne« že ob naslednjem nalaganju nadzorne plošče,
-  brez čakanja na časovnik v ozadju.
-- **Stranska sinhronizacija razporejevalnika** — `radarSchedulerTick()` (`scheduler.ts`)
-  neodvisno oceni zastarelost napotitev ob istem urnem koraku, ki se uporablja za
-  katalog, in po potrebi pokliče `syncRadarReferrals()`. To se izvede ne glede na to,
-  ali je bil v tem koraku čas za katalog, in nikoli ne vpliva na obliko
-  `RadarTickResult` (le stranski učinek po najboljših močeh, ki ob napaki ne ukrepa).
+- **Sinhronizacija ob branju** — po privolitvi `GET /api/radar/referrals` pokliče `syncRadarReferrals()` inline vsakič, ko manjka predpomnilnik ali vsaj star `REFERRALS_STALE_MS` (6h, `shouldSyncReferralsOnRead()`), preden postreže odgovor. Zaradi tega so fiksne povezave "vedno aktualne" za takojšnje nalaganje nadzorne plošče, ne da bi morali čakati na časovnik v ozadju.
+- **Stranska sinhronizacija razporejevalnika** — `radarSchedulerTick()` (`scheduler.ts`) neodvisno oceni zastarelost napotitev na isti urni kljukici, ki se uporablja za katalog, in pokliče `syncRadarReferrals()` ob zapadlosti. To se izvaja ne glede na to, ali je bil sam katalog posledica te kljukice, in nikoli ne vpliva na obliko `RadarTickResult`(samo stranski učinek najboljšega truda, pogoltnjeno ob napaki).
 
-### Dostopnik
+### Pripomoček
 
-`src/lib/radar/index.ts` izvaža dva dostopnika samo za branje, od katerih nobeden
-nikoli ne sproži izjeme (enaka obrambna pogodba kot pri `getRadarCatalog()` —
-izklopljena zastavica, odsoten predpomnilnik ali poškodovana predpomnjena koristna
-vsebina vedno vrnejo prazno obliko namesto napake):
+`src/lib/radar/index.ts` izvozi dva dostopnika samo za branje. Vrnejo prazne rezultate, ko je zastavica izklopljena, sinhronizacija nima soglasja ali če predpomnilnik manjka ali je neveljaven.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  ki bere iz `radar_referrals_cache` (prek `getRadarReferralsCache()`) in preverja
-  veljavnost z `RadarReferralsFeedSchema` — **ne** iz kataloškega predpomnilnika.
-- `getDefaultReferralFor(provider)` → napotitev `fixed` z `isDefault: true` za tega
-  ponudnika ali `null`. Pregleduje samo `fixed` — kampanja se nikoli ne uporabi kot
-  »privzeta« povezava ponudnika.
+- `getRadarReferrals()` prebere fiksne povezave in kampanje iz `radar_referrals_cache` in jih potrdi z `RadarReferralsFeedSchema`. `filterLiveCampaigns()` hrani kampanje brez končnega datuma in tiste, katerih `validUntil` je v prihodnosti. Kampanja izpade iz odgovora ob končnem času.
+- `getDefaultReferralFor(provider)` → napotitev `fixed` z `isDefault: true` za tega ponudnika ali `null`. Gleda samo `fixed` — oglaševalska akcija se nikoli ne uporablja kot "privzeta" povezava ponudnika.
 
-Dejansko pravilo za določanje, »katera napotitev je privzeta za ponudnika«, je v
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), majhni čisti funkciji **brez
-uvoza podatkovne zbirke** — varno jo je uvoziti v komponento `"use client"`.
-`getRadarReferrals`/`getDefaultReferralFor` (v `index.ts`) uvozita `@/lib/db/radar`
-in zato ostaneta omejena na strežnik; nadzorna plošča ponudnikov namesto `index.ts`
-neposredno uvozi `referrals.ts` (glejte spodaj), da prepreči vključitev
-`better-sqlite3` v paket za brskalnik.
+Dejansko pravilo "katera napotitev je privzeta za ponudnika" živi v `findDefaultReferral()` (`src/lib/radar/referrals.ts`), majhni čisti funkciji z** brez uvoza DB** — je varno uvoziti v komponento `"use client"`. `getRadarReferrals`/ `getDefaultReferralFor` (v `index.ts`) potegne `@/lib/db/radar` in tako ostane samo strežnik; nadzorna plošča ponudnika uvozi `referrals.ts` neposredno namesto `index.ts` (glejte spodaj), da se izognete povezovanju `better-sqlite3` v brskalnik.
 
 ### `GET /api/radar/referrals`
 
-Sledi popolnoma enakemu vrstnemu redu preverjanj kot vse druge poti Radar: `RADAR_ENABLED` je izklopljen →
-`404` (preverjeno najprej, bajtno identično obnašanje); uporabnik ni preverjen → `401`; sicer
-ob zastarelosti sproži sinhronizacijo ob branju (glejte zgoraj), nato pa vrne `200` z
-`{ fixed, campaigns, tier }` — `tier` prihaja neposredno iz (morebiti pravkar osvežene)
-vrstice predpomnilnika in je zgolj informativen (uporablja se za spodnje nevsiljivo
-promocijsko besedilo v uporabniškem vmesniku). Nikoli ne posreduje zahtev neposredno
-strežniku vira — izvorna koda same poti ne vsebuje klica `fetch(`; omrežna komunikacija
-vedno poteka samo znotraj `syncRadarReferrals()`, po enakem načelu uporabe izključno
-lokalnega predpomnilnika kot pri `/api/radar/catalog`.
+Sledi popolnoma enakemu vrstnemu redu vrat kot vsaka druga radarska pot: `RADAR_ENABLED` off → `404` (najprej označeno, bajtno enaka vztrajnost); nepotrjen → `401`; sicer sproži sinhronizacijo ob branju (glejte zgoraj), ko je zastarel, potem `200` z `{ fixed, campaigns, tier }` — `tier` prihaja naravnost iz (morda pravkar osvežene) vrstice predpomnilnika in je zgolj informativen. Nikoli ne posreduje posredniškega strežnika neposredno — lastni vir poti ne vsebuje klica `fetch(` ; omrežje se zgodi samo znotraj `syncRadarReferrals()`, enako načelo samo lokalnega predpomnilnika kot `/api/radar/catalog`.
 
-### Uporabniški vmesnik nadzorne plošče — zavihek »Brezplačni dobroimetji« na `/dashboard/radar`
+### Nadzorna plošča UI — Zavihek »Brezplačni krediti« na `/dashboard/radar`
 
-Obstoječo stran Radar (`src/app/(dashboard)/dashboard/radar/page.tsx`) ponovno uporabi
-kot drugi zavihek, namesto da bi uvedel novo pot — tako je obseg usmerjanja/i18n manjši
-za funkcionalnost, ki je različica podatkov, ki jih stran že pridobiva. Po privolitvi
-vrstica z zavihki ponuja **Katalog** (obstoječa tabela) in **Brezplačni dobroimetji**:
+Ponovno uporabi obstoječo stran Radar (`src/app/(dashboard)/dashboard/radar/page.tsx`) kot drugi zavihek namesto nove poti — manj routing/i18n površine za funkcijo, ki je različica podatkov, ki jih stran že pridobi. Ko ste izbrani, vrstica z zavihki ponuja** Katalog** (obstoječa tabela) in** Brezplačni krediti** :
 
-- Fiksne povezave so združene po ponudnikih, pri čemer vsaka prikazuje `requiredAction`
-  (če je prisoten) in gumb z `target="_blank" rel="noopener noreferrer"` do napotitvenega
-  URL-ja.
-- Kampanje prikazujejo enako, poleg tega pa še `validUntil`, če je prisoten.
-- Ko je `campaigns` prazen **in** je posredovana raven `community`, uporabniški vmesnik
-  prikaže kratko promocijsko opombo (»časovno omejene kampanje so dodatek za podpornike«)
-  — ta **nikoli** ne skrije ali omeji seznama fiksnih povezav, ki ostane v celoti
-  zapolnjen za vsako raven. Promocija je zgolj nevsiljivo sporočilo, nikoli ovira.
+- Prikazane so kartice, katerih `requiredAction` se začne z `Referral link · Prefer no referral?`** Napotitvena povezava** poleg** Prijavite se** , z** Uradna stran (brez napotitve)** zraven. Uradna povezava je primarna, ko je `userBenefit` odsoten ali `null`. Pogoji programa imajo svojo povezavo, ko so na voljo.
+- Kartice, katerih dejanje se začne z `No referral ·` prikazujejo samo uradno povezavo. Podedovane kartice prikazujejo njihova obstoječa navodila in a** Zahtevaj kredite** povezava.
+- Oglaševalske akcije prikazujejo končni datum, če je prisoten. Povezave se odprejo v novem zavihku z `noopener noreferrer`.
 
-### Napotitvena povezava na imenu ponudnika (nadzorna plošča ponudnikov)
+### Glava ponudnika
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-je ime ponudnika že povezoval s `providerInfo.website`, kadar je bil ta prisoten, z enim
-obstoječim primerom monetizirane povezave: opombo ob partnerski povezavi Kimi
-(Moonshot AI) (ključ i18n `providers.kimiPartnerLinkNote`). D28 za privzete napotitvene
-povezave Radar ponovno uporabi natanko enak vzorec diskretne opombe, namesto da bi
-uvedel nov ključ.
+Ime ponudnika vodi do uradne spletne strani. Ko je priporočilo na voljo, se prikaže `ReferralDisclosure`** Napotitvena povezava** poleg** Prijavite se** . Uradna stran je primarno dejanje. Pogoji programa imajo svojo povezavo, ko so na voljo.
 
-Ohlapna sklopljenost po zasnovi:
+`ProviderDetailPageClient` prebere fiksni seznam iz `GET /api/radar/referrals`. Radarski vnos zagotavlja povezave glave, če je njegova vrsta `fixo`, `isDefault` je resničen, `referralDisclosureOf(requiredAction)` vrne `"referral"` in je prisoten `officialUrl`. Njegov uradni URL in napotitev imata prednost pred povezavami na katalog.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  je **čista** funkcija — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — brez odvisnosti od `@/lib/radar` ali `@/lib/db/*`. Datoteka `providerPageUtils.ts`
-  kot celota ostane brez teh uvozov (kar preverja
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (komponenta `"use client"`) je edino mesto, kjer je
-  dovoljeno pridobivati podatke Radar — prek `fetch("/api/radar/referrals")`, po istem
-  vzorcu lokalne poti, ki ga uporablja tudi sama stran nadzorne plošče Radar — privzeto
-  napotitveno povezavo pa izračuna na strani odjemalca s `findDefaultReferral()` iz
-  datoteke `src/lib/radar/referrals.ts`, ki ni odvisna od podatkovne zbirke.
-- Ko je `RADAR_ENABLED` izklopljen, zahteva vrne 404, `referralUrl` ostane `null`,
-  `resolveProviderHeaderLink()` pa vrne nespremenjeni statični `website` iz kataloga —
-  stran ponudnika je bajtno identična stanju pred uvedbo te funkcionalnosti. Enak rezultat
-  je dosežen, kadar predpomnilnik še ne obstaja ali za določenega ponudnika ni privzete
-  napotitvene povezave.
-- Ko se privzeta napotitvena povezava uporabi, `ProviderPageHeader` prejme
-  `isReferralLink` in prikaže enako diskretno opombo/namig kot pri partnerski povezavi
-  Kimi (s ponovno uporabo ključa `providers.kimiPartnerLinkNote`) — nikoli nove,
-  ločene vizualne obravnave.
+Če noben vnos Radar ne izpolnjuje pogojev, `resolveProviderHeaderLinks()` uporabi katalog `website` in izbirni `referral`. To zajema onemogočen radar, sinhronizacijo brez soglasja, prazen predpomnilnik in ponudnika brez privzete napotitve. Podedovane sponzorske povezave uporabljajo katalog URL.
+
+`ProviderSchema` potrdi neobvezno polje `referral` na konstantah ponudnika:
+
+- `url` je napotnica HTTPS URL
+- `userBenefitKey` je ključ v angleškem sporočilu UI ali `null`.
+- `termsUrl` je zahtevani HTTPS URL za pogoje programa.
 
 ---
 
-## Kako samostojno gostiti vir
+## Kako sami gostiti vir
 
-Razcep ali uporabnik, ki želi samostojno gostovanje in popoln nadzor nad katalogom, lahko zažene lastno storitev vira, ne da bi spreminjal kodo odjemalca:
+Razcep ali samogostitelj, ki želi popoln nadzor nad katalogom, lahko objavi svoj vir, ne da bi se dotaknil kode odjemalca. Vsak statični gostitelj, ki nastavi glave odgovorov na pot, ga lahko uporablja.
 
-1. Zagotovite končno točko `GET /v1/catalog/latest`, ki vrne telo JSON, skladno s shemo `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — na vrhnji ravni mora vsebovati `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`, `quirks` in `totals`. Upoštevajte `x-omniroute-radar-schema: 2`; strežnik, združljiv s prehodnim obdobjem, mora zahteve brez te glave privzeto preusmeriti na ločeno podpisan artefakt v1.
-2. Natančne bajte odgovora podpišite s parom ključev Ed25519 in vrnite podpis v zapisu base64 v glavi odgovora `x-omniroute-feed-signature`.
-3. Nastavite `RADAR_FEED_URL` na novi osnovni URL in `RADAR_FEED_PUBKEY` na ustrezni javni ključ (SPKI v zapisu base64-DER ali PEM) — glejte [referenco okoljskih spremenljivk](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Omogočite `RADAR_ENABLED` in sodelovanje potrdite prek `POST /api/radar/settings` (`{ optIn: true }`).
+1. Zgradite katalog JSON, ki izpolnjuje `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) z `schemaVersion: 2`. Vsakemu novemu posnetku dajte višji `version` kot prejšnjemu. Glej [Version floor](#version-floor).
+2. Podpišite natančne bajte datoteke s parom ključev Ed25519. Postrezite datoteko na `GET /v1/catalog/latest` s podpisom base64 v glavi odgovora `x-omniroute-feed-signature`. Objavite datoteko in njen podpis skupaj, ker OmniRoute zavrne telo, ki se ne ujema z njegovim podpisom. Nastavite tudi `x-omniroute-feed-tier` na `community`. Brez te glave OmniRoute uporablja polje `tier` podpisanega telesa. OmniRoute pošlje `x-omniroute-radar-schema: 2` z zahtevo po katalogu in statični gostitelj jo lahko prezre.
+3. Nastavite `RADAR_FEED_URL` na novo osnovo URL in `RADAR_FEED_PUBKEY` na ustrezni javni ključ (base64-DER SPKI ali PEM) — glejte [referenco env var](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Ko so omogočeni radarski zasloni, se prijavite prek `POST /api/radar/settings` (`{ optIn: true }`).
 
-Druge spremembe kode niso potrebne — `verifyFeedBytes()` samodejno uporabi nadomestno nastavitev (`getFeedPublicKeys()` v `src/lib/radar/pinnedKeys.ts`), primerjava različic, preverjanje sheme in pravila združevanja pa se za samostojno gostovani vir uporabijo na enak način.
+Druge spremembe kode niso potrebne — `verifyFeedBytes()` samodejno izbere preglasitev (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`), primerjava različic, preverjanje veljavnosti sheme in pravila združevanja pa veljajo enako za vir, ki ga gosti sam.
 
-Napotitvene povezave (glejte [Napotitvene povezave (brezplačno dobroimetje)](#referral-links-free-credits) zgoraj) so ločen, neobvezen artefakt: razcep, ki zagotavlja samo `/v1/catalog/latest`, še vedno deluje v celoti — `syncRadarReferrals()` ob odgovoru `404` iz `/v1/referrals/latest` varno preide v `{ status: "error" }`, predpomnilnik pa preprosto ostane prazen, zato `GET /api/radar/referrals` še naprej vrača `{ fixed: [], campaigns: [], tier: null }`, namesto da bi povzročil napako na preostanku strani. Če želite ponujati tudi napotitvene povezave, zagotovite `GET /v1/referrals/latest`, ki je skladen s shemo `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`), in ga podpišite z istim parom ključev Ed25519 kot vir kataloga.
+Napotitvene povezave (glejte [Napotitvene povezave (brezplačni krediti)](#referral-links-free-credits) zgoraj) so ločen, izbirni artefakt: fork, ki služi samo `/v1/catalog/latest`, še vedno popolnoma deluje — `syncRadarReferrals()` se na `{ status: "error" }` z `/v1/referrals/latest` poslabša na `404` in predpomnilnik preprosto ostane prazen, tako da `GET /api/radar/referrals` vrača `{ fixed: [], campaigns: [], tier: null }` namesto da bi odpovedal preostali del strani. Če želite ponuditi tudi napotitvene povezave, servirajte `GET /v1/referrals/latest` ki ustreza `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`), in ga podpišite z istim parom ključev Ed25519 kot vir kataloga.
 
-Ponudbe za podpornike so še en neobvezen artefakt. Če jih želite zagotavljati, implementirajte `GET /v1/offers/latest` z zaprto shemo `RadarOffersFeedSchema` (`src/lib/radar/offersFeedSchema.ts`), zahtevajte aktivno upravičenost, vrnite `x-omniroute-feed-tier: live` in natančne bajte podpišite z istim ključem. Če razcep izpusti to končno točko, obnašanje kataloga in napotitev ostane nespremenjeno; osvežitev ponudb ne uspe na nedestruktiven način, zadnji preverjeni lokalni predpomnilnik ponudb pa ostane na voljo.
+Promocije uporabljajo izbirni artefakt `GET /v1/promotions/latest`. Postrezite obliko, ki jo sprejme `parseRadarPromotionsFeed()` v `src/lib/radar/promotionsSchema.ts`. Nastavite glavo odgovora `x-omniroute-feed-tier` na `live` in podpišite natančne bajte z istim ključem.
 
-Intel je na enak način neobvezen. Uporabnik samostojnega gostovanja lahko zagotovi `GET /v1/intel/latest` z uporabo sheme `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), zahteva aktivno upravičenost, vrne `x-omniroute-feed-tier: live` in natančne bajte podpiše s skupnim ključem Ed25519. Če je končna točka izpuščena, katalog, napotitve in ponudbe ostanejo nespremenjeni; osvežitev Intel ohrani morebitni zadnji preverjeni lokalni posnetek.
+Intel je neobvezen na enak način. Samogostitelj lahko streže `GET /v1/intel/latest` z uporabo `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) in podpiše natančne bajte s ključem Ed25519 v skupni rabi. `404` iz te končne točke počisti lokalni predpomnilnik Intel.
 
 ---
 

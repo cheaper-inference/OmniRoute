@@ -5,9 +5,12 @@
  */
 "use client";
 
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
+import Icon from "@/shared/components/Icon";
+
 import { useState, useEffect, useRef } from "react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/shared/components";
+import { Button, Card, Textarea, IconChip } from "@/shared/components";
 
 // ── Pure validator (exported for unit tests) ──────────────────────────────────
 
@@ -146,18 +149,16 @@ export function CliproxyModelMappingEditor() {
   return (
     <Card padding="md">
       <div className="flex items-center gap-3 mb-4">
-        <div className="size-8 rounded-lg flex items-center justify-center bg-violet-500/10">
-          <span className="material-symbols-outlined text-violet-500 text-xl">account_tree</span>
-        </div>
+        <IconChip size="sm">
+          <Icon name="account_tree" />
+        </IconChip>
         <div>
-          <h3 className="font-medium text-sm">{t("modelMapping")}</h3>
+          <h3 className="ci-heading" data-size="sm">
+            {t("modelMapping")}
+          </h3>
           <p className="text-xs text-text-muted">
             {t.rich("modelMappingDescription", {
-              example: () => (
-                <code className="font-mono bg-bg-subtle px-1 rounded">
-                  {'"gpt-4o": "openai-gpt-4o"'}
-                </code>
-              ),
+              example: () => <InlineCode>{'"gpt-4o": "openai-gpt-4o"'}</InlineCode>,
             })}
           </p>
         </div>
@@ -166,24 +167,18 @@ export function CliproxyModelMappingEditor() {
       {msg && (
         <div
           className={`flex items-center gap-1.5 mb-3 px-2 py-1.5 rounded text-xs ${
-            msg.ok
-              ? "bg-green-500/10 text-green-600 dark:text-green-400"
-              : "bg-red-500/10 text-red-600 dark:text-red-400"
+            msg.ok ? "bg-success/10 text-success" : "bg-error/10 text-error"
           }`}
         >
-          <span className="material-symbols-outlined text-[12px]">
-            {msg.ok ? "check_circle" : "error"}
-          </span>
+          <Icon name={msg.ok ? "check_circle" : "error"} size={12} />
           {msg.text}
         </div>
       )}
 
-      <textarea
-        className={`w-full font-mono text-xs rounded border px-3 py-2 resize-y min-h-[120px] bg-bg-subtle focus:outline-none focus:ring-1 transition-colors ${
-          !isValid && rawText !== EMPTY_MAPPING
-            ? "border-red-400 focus:ring-red-400"
-            : "border-border focus:ring-primary"
-        }`}
+      <Textarea
+        mono
+        className="min-h-[120px] resize-y"
+        error={!isValid && rawText !== EMPTY_MAPPING}
         value={rawText}
         onChange={(e) => {
           setRawText(e.target.value);
@@ -194,29 +189,16 @@ export function CliproxyModelMappingEditor() {
       />
 
       {validationMessage && rawText !== EMPTY_MAPPING && (
-        <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 flex items-start gap-1">
-          <span className="material-symbols-outlined text-[12px] mt-0.5 shrink-0">error</span>
+        <p className="mt-1.5 text-xs text-error flex items-start gap-1">
+          <Icon name="error" size={12} className="mt-0.5" />
           {validationMessage}
         </p>
       )}
 
       <div className="mt-3 flex justify-end">
-        <button
-          onClick={handleSave}
-          disabled={!canSave}
-          className={`inline-flex items-center gap-1.5 rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-            canSave
-              ? "bg-primary text-primary-foreground hover:bg-primary/90"
-              : "bg-bg-subtle text-text-muted cursor-not-allowed"
-          }`}
-        >
-          {saving && (
-            <span className="material-symbols-outlined animate-spin text-[14px]">
-              progress_activity
-            </span>
-          )}
+        <Button size="sm" onClick={handleSave} disabled={!canSave} loading={saving}>
           {t("save")}
-        </button>
+        </Button>
       </div>
     </Card>
   );

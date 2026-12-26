@@ -6,6 +6,8 @@
  * directories out of the staged dist/ tree and out of the final tarball.
  */
 
+import { compareStringsByCodeUnit } from "../lib/compare-strings-by-code-unit.mjs";
+
 const STAGING_FORBIDDEN_DIRECTORIES = [
   "app.__qa_backup",
   "coverage",
@@ -29,6 +31,11 @@ export const APP_STAGING_REMOVAL_PATHS: string[] = [
   // past the registry 413 limit for npm.org.  It's only needed on systems
   // with a CUDA GPU — users install CUDA providers separately.
   "node_modules/onnxruntime-node/bin/napi-v6/linux/x64/libonnxruntime_providers_cuda.so",
+  // 2026-11-17 (owner decision): the translated /docs mirrors (~397 MB unpacked, ~96 MB of the
+  // packed tarball) pushed omniroute 3.8.54 to 206.1 MB and the registry answered 413. npm
+  // installs serve /docs in English (docsI18nRender falls back when a mirror is missing);
+  // Docker and Electron keep the mirrors, since they ship the standalone build directly.
+  "docs/i18n",
 ];
 
 export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
@@ -44,6 +51,7 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // #7065: imported by dist/server-ws.mjs; assembleStandalone copies it but without
   // this bare entry the prepublish prune deleted it → every `omniroute` boot of the
   // published 3.8.47 crashed with ERR_MODULE_NOT_FOUND (same class as tls-options/3.8.41).
+  "h2c-upgrade-guard.cjs",
   "head-response-guard.cjs",
   "http-method-guard.cjs",
   "open-sse/mcp-server/server.js",
@@ -53,7 +61,16 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   "open-sse/services/compression/engines/llmlingua/onnxWorker.js",
   "open-sse/services/compression/compressionWorker.js",
   "src/lib/usage/callLogArtifactWorker.js",
+  "src/lib/logExport/exportChild.js",
+  // Scoped ESM package survives pruning beneath a CommonJS standalone root.
+  "src/lib/logExport/package.json",
   "src/lib/db/healthCheckWorker.js",
+  "src/lib/db/readQueryWorker.js",
+  "src/lib/db/exportCopyWorker.js",
+  // ESM scope for the three db worker bundles above (same reason as logExport/package.json).
+  "src/lib/db/package.json",
+  "src/lib/db/cleanup/vacuumSnapshotWorker.js",
+  "src/lib/db/cleanup/package.json",
   "package.json",
   "peer-stamp.mjs",
   // #13636/#14064: server-ws.mjs imports ./httpClientAbortGuard.mjs (process crash
@@ -66,6 +83,9 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // tests/unit/pack-artifact-server-ws-closure.test.ts.
   "systemd-notify.mjs",
   "responses-ws-proxy.mjs",
+  "responses-pii.mjs",
+  // Emitted by assembleStandalone; the loader imports it instead of esbuild.
+  "responses-pii.bundle.mjs",
   "bin/chatgpt-web-codex-mcp.mjs",
   "scripts/dev/sync-env.mjs",
   "scripts/dev/tls-options.mjs",
@@ -77,6 +97,9 @@ export const APP_STAGING_ALLOWED_EXACT_PATHS: string[] = [
   // crashes with ERR_MODULE_NOT_FOUND (regressed in the published 3.8.41 tarball).
   "tls-options.mjs",
   "webdav-handler.mjs",
+  // Optional Antigravity Go crypto/tls HTTP/1.1 sidecar binary (present when built with Go).
+  "open-sse/native/antigravity-go-tls/build/antigravity-go-tls",
+  "open-sse/native/antigravity-go-tls/build/antigravity-go-tls.exe",
 ];
 
 export const APP_STAGING_ALLOWED_PATH_PREFIXES: string[] = [
@@ -93,6 +116,13 @@ export const APP_STAGING_ALLOWED_PATH_PREFIXES: string[] = [
   "src/mitm/",
 ];
 
+/**
+ * Allowed paths that are neither one exact file nor a whole prefix. Empty since 2026-11-17:
+ * it used to admit the translated docs mirrors (2026-11-03), which now stay out of the npm
+ * package entirely (see the docs/i18n entry in APP_STAGING_REMOVAL_PATHS).
+ */
+export const APP_STAGING_ALLOWED_PATH_MATCHERS: Array<(filePath: string) => boolean> = [];
+
 export const PACK_ARTIFACT_ALLOWED_EXACT_PATHS: string[] = APP_STAGING_ALLOWED_EXACT_PATHS.map(
   (filePath: string) => `dist/${filePath}`
 );
@@ -100,6 +130,26 @@ export const PACK_ARTIFACT_ALLOWED_EXACT_PATHS: string[] = APP_STAGING_ALLOWED_E
 export const PACK_ARTIFACT_ALLOWED_PATH_PREFIXES: string[] = APP_STAGING_ALLOWED_PATH_PREFIXES.map(
   (directoryPath: string) => `dist/${directoryPath}`
 );
+
+export const PACK_ARTIFACT_ALLOWED_PATH_MATCHERS: Array<(filePath: string) => boolean> =
+  APP_STAGING_ALLOWED_PATH_MATCHERS.map(
+    (matches) => (filePath: string) => filePath.startsWith("dist/") && matches(filePath.slice(5))
+  );
+
+/**
+ * Packed-size ceiling for the npm tarball. The registry rejected omniroute 3.8.54 with E413 at
+ * 206.1 MB packed, after 3.8.53 went through at 193.6 MB, and the package grows ~12 MB per
+ * release. Failing check:pack-artifact below that limit catches the growth before the last
+ * step of a release does.
+ */
+export const PACK_ARTIFACT_MAX_PACKED_BYTES = 190_000_000;
+
+export function exceedsPackedSizeBudget(
+  packedBytes: number,
+  maxBytes: number = PACK_ARTIFACT_MAX_PACKED_BYTES
+): boolean {
+  return Number.isFinite(packedBytes) && packedBytes > maxBytes;
+}
 
 export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   ".env.example",
@@ -111,7 +161,8 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "config/release/wreq-js-rust-notices.md",
   "bin/aliasResolver.mjs",
   // #14006: Antigravity MITM bridge (operator tool for the Antigravity IDE/CLI).
-  // Pure node:* imports, shipped via package.json "files": ["bin/"].
+  // Shipped via package.json "files": ["bin/"]; its only local import is the CJS shim
+  // ../src/mitm/_internal/bridgeCert.cjs (shipped via "src/mitm/").
   "bin/antigravity-bridge.mjs",
   "bin/chatgpt-web-codex-mcp.mjs",
   // #7808: ESM loader hook split out of bin/aliasResolver.mjs to silence CodeQL
@@ -126,6 +177,9 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   "bin/mcpStdioConsoleGuard.mjs",
   "bin/nodeRuntimeSupport.mjs",
   "bin/omniroute.mjs",
+  // #23822: env-backed os.userInfo() guard imported by bin/omniroute.mjs before
+  // tsx/esm; shipped via package.json "files": ["bin/"], so it must be allowed.
+  "bin/os-user-info-fallback.mjs",
   "bin/reset-password.mjs",
   // Operator incident-recovery / cold-start shell tooling (rollback, snapshot,
   // restore, cold-start bench) shipped in bin/ for self-hosters — not imported by
@@ -156,10 +210,17 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   // shipped via package.json "files", so it must be allowed in the tarball.
   "open-sse/utils/setupPolyfill.ts",
   "package.json",
+  // OpenCode free-tier Bun relay, spawned by src/lib/opencodeFreeRelay.ts; shipped via package.json "files".
+  "scripts/ops/opencode-free-relay.ts",
   "scripts/build/assembleStandalone.mjs",
+  "scripts/build/publicOpenApi.mjs",
   "scripts/build/backendOnlyPages.mjs",
   "scripts/build/build-tproxy-native.mjs",
+  "scripts/build/build-antigravity-go-tls.mjs",
   "scripts/build/build-next-isolated.mjs",
+  "scripts/build/colocate-standalone.mjs",
+  "scripts/build/buildToolRunner.mjs",
+  "scripts/i18n/generate-global-error-messages.mjs",
   "scripts/check/check-supported-node-runtime.ts",
   "scripts/build/native-binary-compat.mjs",
   "scripts/build/wreqJsNative.mjs",
@@ -167,19 +228,24 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_EXACT_PATHS: string[] = [
   // Imported by scripts/build/postinstall.mjs to pick the better-sqlite3 prebuild target.
   "scripts/build/betterSqlitePrebuildTarget.mjs",
   "scripts/build/postinstallSupport.mjs",
+  // Used by the explicit consumer SQLite repair to scope the source build.
+  "scripts/build/sqliteRebuildPlan.mjs",
   "scripts/build/colocateOptionals.mjs",
   // #8859: imported by scripts/build/postinstall.mjs to repair playwright-core's
   // browser resolution on Termux/Android (no glibc, no bundled browsers).
   "scripts/build/fixPlaywrightAndroid.mjs",
   // #5227: imported at runtime by bin/cli/commands/serve.mjs (heap auto-calibration).
   "scripts/build/runtime-env.mjs",
+  // Run by `omniroute uninstall` (bin/cli/commands/uninstall.mjs).
+  "scripts/build/uninstall.mjs",
   // #10382: imported at runtime by bin/cli/commands/packs.mjs (optional ML/browser
   // runtime pack management) — shipped via package.json "files", so must be allowed.
   "scripts/packs/optionalPackInstaller.mjs",
   "scripts/packs/optionalPackManifest.mjs",
   "scripts/build/sync-env.mjs",
   "scripts/dev/responses-ws-proxy.mjs",
-  // Imported by scripts/dev/responses-ws-proxy.mjs.
+  // Imported by scripts/dev/responses-ws-proxy.mjs (esbuild entry for the PII layer).
+  "scripts/dev/responses-pii.mjs",
   "scripts/dev/peer-stamp.mjs",
   "scripts/dev/sync-env.mjs",
   // #5361: imported at runtime by bin/cli/commands/serve.mjs + the standalone
@@ -212,12 +278,24 @@ export const PACK_ARTIFACT_ROOT_ALLOWED_PATH_PREFIXES: string[] = [
 export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "dist/open-sse/services/compression/engines/rtk/filters/generic-output.json",
   "dist/src/lib/usage/callLogArtifactWorker.js",
+  "dist/src/lib/logExport/exportChild.js",
+  "dist/src/lib/logExport/package.json",
+  // Unbundled destination helper also ships through package.json's src/lib/ prefix.
+  "src/lib/logExport/destinations/otlpRequestHeaders.ts",
   "dist/src/lib/db/healthCheckWorker.js",
+  "dist/src/lib/db/readQueryWorker.js",
+  "dist/src/lib/db/exportCopyWorker.js",
+  "dist/src/lib/db/package.json",
+  "dist/src/lib/db/cleanup/vacuumSnapshotWorker.js",
+  "dist/src/lib/db/cleanup/package.json",
   "dist/open-sse/vendor/codex-chatgpt-web/adapters/chatgpt-web/mcp-server.js",
   "dist/open-sse/services/compression/rules/en/filler.json",
   "dist/server.js",
   "dist/server-ws.mjs",
   "dist/responses-ws-proxy.mjs",
+  // Imported by dist/responses-ws-proxy.mjs (PII layer loader) — closure test.
+  "dist/responses-pii.mjs",
+  "dist/responses-pii.bundle.mjs",
   "dist/peer-stamp.mjs",
   "dist/main-server-timeouts.mjs",
   // server-ws.mjs import (sd_notify helper) — enforced by the closure test.
@@ -230,6 +308,8 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "dist/tls-options.mjs",
   // #7065: regression guard for the HEAD response guard (dist/server-ws.mjs import).
   "dist/head-response-guard.cjs",
+  // Cleartext h2c upgrade guard (dist/server-ws.mjs import) — same boot-crash class as above.
+  "dist/h2c-upgrade-guard.cjs",
   "dist/webdav-handler.mjs",
   "bin/cli/program.mjs",
   // Direct imports of bin/omniroute.mjs — bin/cli/ is only an allowlist PREFIX, so a
@@ -237,11 +317,22 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   // required entries make its absence loud (#7065 class; derived + enforced by
   // tests/unit/pack-artifact-entrypoint-closures.test.ts).
   "bin/cli/data-dir.mjs",
+  "bin/cli/launch-env.mjs",
+  "bin/cli/npm-exec.mjs",
+  "bin/cli/runtime/nativeDeps.mjs",
+  "bin/cli/runtime/sqliteRuntime.mjs",
+  "scripts/build/fixPlaywrightAndroid.mjs",
   // GHSA-2pg2-xm9r-8544: private-by-default DATA_DIR / .env modes, called on every boot.
   "bin/cli/privateDataDir.mjs",
   "bin/cli/utils/ensureAndroidCacheDir.mjs",
+  // `formatCliError` — the top-level CLI failure handler (OMNIROUTE_DEBUG_STACK opt-in).
+  "bin/cli/utils/formatCliError.mjs",
   "bin/cli/utils/parseEnvValue.mjs",
   "bin/cli/utils/storageKeyProvision.mjs",
+  // `isStdoutData` — decides the stderr console redirect on every CLI boot.
+  "bin/cli/utils/stdoutIsData.mjs",
+  // The allowlist of keys a working-directory .env may set; read on every CLI boot.
+  "bin/cli/utils/untrustedCwdEnv.mjs",
   "bin/cli/utils/versionFastPath.mjs",
   // #11437 import — `describeVolatileEnvWarning`, called on every CLI boot.
   "bin/cli/utils/volatileEnvPath.mjs",
@@ -252,6 +343,9 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "bin/mcpStdioConsoleGuard.mjs",
   "bin/nodeRuntimeSupport.mjs",
   "bin/omniroute.mjs",
+  // #23822: imported by bin/omniroute.mjs before tsx/esm; list it REQUIRED so its
+  // disappearance from the tarball fails the gate loudly (#7065 class).
+  "bin/os-user-info-fallback.mjs",
   // #7808: aliasResolver + its hook file. bin/omniroute.mjs imports
   // bin/aliasResolver.mjs at startup, which in turn registers
   // bin/aliasResolverHook.mjs as the ESM loader. Both must ship in the tarball
@@ -270,8 +364,12 @@ export const PACK_ARTIFACT_REQUIRED_PATHS: string[] = [
   "scripts/build/native-binary-compat.mjs",
   "scripts/build/postinstall.mjs",
   "scripts/build/postinstallSupport.mjs",
+  // Imported by the consumer CLI at startup for explicit native preparation.
+  "scripts/build/sqliteRebuildPlan.mjs",
   "scripts/build/colocateOptionals.mjs",
   "scripts/build/runtime-env.mjs",
+  // Run by `omniroute uninstall`, so a tarball without it breaks the command.
+  "scripts/build/uninstall.mjs",
   "scripts/build/wreqJsNative.mjs",
   // #10382: runtime imports of bin/cli/commands/packs.mjs (optional packs CLI) —
   // listed REQUIRED so their absence from the tarball fails loudly.
@@ -369,10 +467,14 @@ export function findUnexpectedArtifactPaths(
     // DB-backed route in packaged boots while /api/monitoring/health stayed green.
     // The PUBLISH gate (validate-pack-artifact) keeps the strict default.
     neverAllowedSegments = PACK_ARTIFACT_NEVER_ALLOWED_SEGMENTS,
+    // Path predicates for allowed sets that are neither exact files nor whole prefixes
+    // (APP_STAGING_ALLOWED_PATH_MATCHERS / PACK_ARTIFACT_ALLOWED_PATH_MATCHERS).
+    pathMatchers = [],
   }: {
     exactPaths?: string[];
     prefixPaths?: string[];
     neverAllowedSegments?: string[];
+    pathMatchers?: Array<(filePath: string) => boolean>;
   } = {}
 ): string[] {
   const normalizedExact = new Set(exactPaths.map(normalizeArtifactPath));
@@ -388,7 +490,8 @@ export function findUnexpectedArtifactPaths(
       (filePath) =>
         hasForbiddenSegment(filePath) ||
         (!normalizedExact.has(filePath) &&
-          !normalizedPrefixes.some((prefix) => filePath.startsWith(prefix)))
+          !normalizedPrefixes.some((prefix) => filePath.startsWith(prefix)) &&
+          !pathMatchers.some((matches) => matches(filePath)))
     )
     .sort();
 }
@@ -403,4 +506,33 @@ export function findMissingArtifactPaths(
     .filter(Boolean)
     .filter((requiredPath) => !normalizedPaths.has(requiredPath))
     .sort();
+}
+
+/**
+ * #20439: Turbopack names the server chunk of each full locale catalog
+ * (src/i18n/messages/<locale>.json) `src_i18n_messages_<locale>_json_[json]_cjs_<hash>._.js`.
+ * One per locale belongs to the page renderers (`server/chunks/ssr/`). npm 3.8.54 shipped a
+ * second copy of all 67 under `server/chunks/` (~79 MB unpacked) because the /authorize route
+ * handler — compiled in its own chunking context — reached src/i18n/request.ts through
+ * next-intl/server. Route handlers now translate through src/i18n/routeHandlerTranslations.ts;
+ * this returns every catalog chunk of a locale that has more than one, so check:pack-artifact
+ * fails if any server context starts bundling the catalogs again.
+ */
+const LOCALE_CATALOG_CHUNK = /(?:^|\/)src_i18n_messages_(.+?)_json_\[json\]_cjs_[^/]*\.js$/;
+
+export function localeCatalogChunkLocale(filePath: string): string | null {
+  return LOCALE_CATALOG_CHUNK.exec(normalizeArtifactPath(filePath))?.[1] ?? null;
+}
+
+export function findDuplicatedLocaleCatalogChunks(filePaths: string[]): string[] {
+  const byLocale = new Map<string, string[]>();
+  for (const filePath of filePaths.map(normalizeArtifactPath)) {
+    const locale = localeCatalogChunkLocale(filePath);
+    if (!locale) continue;
+    byLocale.set(locale, [...(byLocale.get(locale) ?? []), filePath]);
+  }
+  return [...byLocale.values()]
+    .filter((paths) => paths.length > 1)
+    .flat()
+    .sort(compareStringsByCodeUnit);
 }

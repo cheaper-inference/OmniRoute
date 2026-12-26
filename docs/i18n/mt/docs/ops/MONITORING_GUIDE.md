@@ -99,37 +99,37 @@ Għal kull combo:
 
 ---
 
-## API tal-Kontroll tas-Saħħa
+## Health Check API
 
-OmniRoute jesponi **żewġ** endpoints HTTP tas-saħħa. Dawn ma jistgħux jintużaw minflok xulxin mill-orkestraturi.
+OmniRoute jesponi** tnejn** uċuħ tas-saħħa HTTP. Mhumiex interkambjabbli għall-orkestraturi.
 
-| Mogħdija                     | Għan                                                                      | Piż                                          | Uża għal                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------- | -------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `GET /healthz`               | Vitalità/prontezza taċ-ċiklu tal-ħajja (`ok` / `starting` / `stopping`)   | Trivjali (il-bandiera tal-fażi biss)         | **readiness** ta’ Kubernetes; **liveness** mhux stretta jekk bilfors trid tuża HTTP |
-| `GET /api/monitoring/health` | Sommarju profond tas-sistema + fornituri (DB, heap, għadd tal-katalgu, …) | Tqil (xogħol sinkroniku tad-DB / monitoraġġ) | Dashboards, kontrolli profondi blackbox, il-healthcheck integrat ta’ Docker         |
+| Mogħdija                     | Għan                                                                             | Piż                                                 | Uża għal                                                        |
+| ---------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------- |
+| `GET /healthz`               | Lifecycle liveness/readiness (`ok` / `starting` / `stopping`)                    | Trivjali (bandiera tal-fażi biss)                   | Kubernetes** prontezza** ; artab** ħajja** jekk trid tuża HTTP  |
+| `GET /api/monitoring/health` | Sommarju tal-fornitur + tas-sistema profonda (DB, borġ, għadd ta' katalogu, ...) | Tqil (sinkronizzazzjoni DB / xogħol ta' monitoraġġ) | Dashboards, blackbox deep checks, Docker's built-in healthcheck |
 
-> **Nota:** Il-matriċi tas-saħħa tal-fornituri, il-problemi tal-autopilot, il-monitors tal-kwoti, is-saħħa tat-tokens, u d-dettalji tal-latenza lil hinn minn `/api/monitoring/health` huma disponibbli permezz tal-**għodda MCP** `observability_snapshot` jew il-paġni tad-**dashboard** — ma hemmx rotot REST dedikati għalihom.
+> **Nota:** Il-matriċi tas-saħħa tal-fornitur, il-kwistjonijiet tal-awtopilota, il-monitors tal-kwoti, is-saħħa tat-tokens, u d-dettall tal-latency lil hinn minn `/api/monitoring/health` huma disponibbli permezz tal-** għodda MCP** `observability_snapshot` jew il** dashboard** paġni — m'hemmx rotot REST apposta għal dawk.
 
-Iż-żewġ rotot jaħdmu fuq l-**istess event loop ta’ Node** bħall-ipproċessar tat-talbiet. Mogħdija li tuża s-CPU b’mod intensiv (xogħol fuq katalgu kbir ta’ `GET /v1/models`, kompressjoni ta’ kuntest twil / għadd ta’ tokens) tista’ ddewwem **il-handlers HTTP kollha**, inkluż `/healthz`. Event loop okkupat ≠ proċess mejjet. Huwa preferibbli li tirranġa dak li qed jikkonsma r-riżorsi; l-irfinar tal-probe jnaqqas biss l-għeluq falz.
+Iż-żewġ rotot jimxu fuq il-** istess linja ta 'avveniment Node** bħala trattament tat-talba. Mogħdija marbuta mas-CPU (xogħol ta' katalogu `GET /v1/models` kbir, kompressjoni ta' kuntest twil / għadd ta' tokens) tista' tittardja** kollha** HTTP handlers, inkluż `/healthz`. Event-loop busy ≠ proċess mejjet. Jippreferi li jiffissa l-hog; irfinar tas-sonda inaqqas biss qtil falz.
 
-### Probe ħafif għall-orkestratur
+### Sonda orkestratur ħafifa
 
 ```bash
 GET /healthz
-# jew HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + il-body `ok` meta l-fażi taċ-ċiklu tal-ħajja tas-server tkun lesta
-- **503** + `starting` / `stopping` waqt l-istartjar jew l-għeluq
-- Implimentazzjoni: `src/app/healthz/route.ts` (mingħajr ping lid-DB)
+- **200** + body `ok` meta l-fażi taċ-ċiklu tal-ħajja tas-server tkun lesta
+- **503** + `starting` / `stopping` waqt boot jew shutdown
+- Implimentazzjoni: `src/app/healthz/route.ts` (l-ebda DB ping)
 
-### Saħħa tas-Sistema (profonda)
+### Saħħa tas-Sistema (fond)
 
 ```bash
 GET /api/monitoring/health
 ```
 
-Rispons:
+Risposta:
 
 ```json
 {
@@ -153,44 +153,35 @@ Rispons:
 }
 ```
 
-#### `credentialHealth`: cache tal-probe kontra `test_status` ta’ SQLite
+#### `credentialHealth`: probe-cache vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` huwa l-**gauge tal-cache tal-probe fil-memorja**,
-mhux dump dirett ta’ `provider_connections.test_status`. Wara #12532, il-mogħdija
-tat-talba taqra `getCachedCredentialHealthSummary()` biss; probes fl-isfond
-jaġġornaw il-cache barra mill-event loop.
+`GET /api/monitoring/health` → `credentialHealth` huwa l** fil-memorja sonda-cache gauge** , mhux miżbla ħaj ta `provider_connections.test_status`. Wara #12532 il-mogħdija tat-talba taqra `getCachedCredentialHealthSummary()` biss; sondi fl-isfond jġedded il-cache barra mill-loop tal-avveniment.
 
-| Saff                             | Fejn                                                                  | Xi jfisser                                                                                                                                                                                                                        |
-| -------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Gauge tal-cache tal-probe        | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | L-aħħar riżultati tal-probe tas-saħħa tal-kredenzjali li għadhom miżmuma fil-memorja tal-proċess. `source` huwa dejjem `probe-cache`.                                                                                             |
-| Dettalji ta’ konnessjoni falluta | `credentialHealth.failedConnections`                                  | Preżenti **biss meta `failed > 0`**. Lista limitata ta’ ringieli tal-cache b’`status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` sanitizzati). `failedOmitted` jiġi ssettjat meta l-lista tkun ġiet limitata. |
-| Status persistenti ta’ SQLite    | `credentialHealth.staleDbNonOkCount`                                  | Għadd ta’ ringieli ta’ konnessjonijiet **attivi** (`is_active=1`) li l-`test_status` persistit tagħhom huwa valur magħruf mhux ok (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).              |
+| Saff                           | Fejn                                                                  | Xi jfisser                                                                                                                                                                                                                     |
+| ------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Probe-cache gauge              | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | L-aħħar riżultati tas-sonda tal-kredenzjali tas-saħħa għadhom miżmuma fil-memorja tal-proċess. `source` huwa dejjem `probe-cache`.                                                                                             |
+| Dettall tal-konnessjoni fallut | `credentialHealth.failedConnections`                                  | Preżenti** biss meta `failed > 0`** . Lista delimitata ta' ringieli tal-cache `status=error` (`connectionId`, `status`, sanitized `lastError` / `lastErrorType`). `failedOmitted` huwa stabbilit meta l-lista kienet limitata. |
+| SQLite status twaħħal          | `credentialHealth.staleDbNonOkCount`                                  | Għadd ta'** attiv** (`is_active=1`) ringieli ta’ konnessjoni li `test_status` persistenti tagħhom huwa mhux ok magħruf (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                      |
 
 Iż-żewġ saffi jistgħu ma jaqblux apposta:
 
-- Gauge `failed=0` waqt li `staleDbNonOkCount>0` — SQLite għad għandu
-  `test_status` persistenti (pereżempju `expired` jew `credits_exhausted`) li
-  l-aħħar snapshot tal-cache tal-probe ma jgħoddx bħala `status=error`.
-- Gauge `failed>0` waqt li SQLite jidher f’saħħtu — probe riċenti falla u
-  jinsab fil-cache; ir-ringiela tad-DB ma ġietx aġġornata, jew tneħħiet aktar tard.
+- Gauge `failed=0` filwaqt `staleDbNonOkCount>0` — SQLite għad għandu `test_status` li jwaħħal (per eżempju `expired` jew `credits_exhausted`) li l-aħħar snapshot probe-cache ma jgħoddx bħala `status=error`.
+- Gauge `failed>0` filwaqt li SQLite jidher b'saħħtu — sonda riċenti falliet u hija mħaddma fil-cache; ir-ringiela DB ma ġietx aġġornata, jew aktar tard ġiet approvata.
 
-Toħloqx twissija abbażi ta’ `provider_connections.test_status` biss meta tkun qed
-tiġbor data minn dan l-endpoint. Uża `failed` + `failedConnections` għal fallimenti
-attwali tal-probes, u `staleDbNonOkCount` meta jkollok bżonn l-għadd persistit
-tal-istatus persistenti.
+Twissiex biss fuq `provider_connections.test_status` meta tobrox dan l-endpoint. Uża `failed` + `failedConnections` għal fallimenti tas-sonda ħajjin, u `staleDbNonOkCount` meta jkollok bżonn l-għadd persistenti tal-istatus li jwaħħal.
 
-### Rakkomandazzjonijiet għall-probes ta’ Kubernetes
+### Rakkomandazzjonijiet tas-sonda Kubernetes
 
-OmniRoute huwa **proċess Node wieħed** (event loop wieħed). Id-Docker `HEALTHCHECK` standard jimmira lejn `/healthz`, li huwa ħafif. `/api/monitoring/health` huwa **tqil wisq** għall-intervalli tal-liveness ta’ kubelet.
+OmniRoute hija a** proċess Node wieħed** (linja ta' avveniment wieħed). Stock Docker `HEALTHCHECK` jimmira `/healthz` ħafif . `/api/monitoring/health` huwa** tqil wisq** għall-intervalli tal-ħajja tal-kubelet.
 
-| Sonda              | Mira rakkomandata                                                                                 | Noti                                                                                                                                                                                                                                                                                                                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Bidu**           | HTTP `GET /healthz` b’`failureThreshold` twil (jew `startPeriod` kbir)                            | Bidu kiesaħ + migrazzjoni ta’ SQLite jistgħu jieħdu aktar minn ftit sekondi                                                                                                                                                                                                                                                                                                     |
-| **Prontezza**      | HTTP `GET /healthz`                                                                               | Iċ-ċiklu tal-ħajja `ok` / `starting` / `stopping` (200 kontra 503). Xorta jvarja jekk il-loop ikun imblukkat mis-CPU. **200 wara diversi sekondi mhuwiex stat tajjeb** (#10303) — ifisser li l-event loop kien imċaħħad mir-riżorsi qabel ma tħaddem il-handler ta’ 3 bytes                                                                                                     |
-| **Vitalità**       | HTTP `GET /livez`, **jew TCP** fuq il-port tas-servizz ewlieni (`PORT`, valur predefinit `20128`) | `/livez` jindika biss li l-proċess għadu ħaj (dejjem 200 jekk il-handler jitħaddem). Xorta jaqsam l-event loop — okkupat ≠ mejjet, u ma jindividwax iċ-ċaħda tar-riżorsi tal-event loop (#10303) aħjar minn TCP. Ippreferi **TCP** jekk is-sondi HTTP jiskadu waqt tagħbija tal-katalgu/kompressjoni; **toqtolx** il-pod minħabba waqfiet qosra tal-event loop fi kwalunkwe każ |
-| **Saħħa profonda** | `GET /api/monitoring/health` minn kontrollur estern                                               | Mhux għal `livenessProbe` tal-kubelet / `readinessProbe` bi frekwenza għolja                                                                                                                                                                                                                                                                                                    |
+| Sonda              | Mira rakkomandata                                                                        | Noti                                                                                                                                                                                                                                                                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **L-istartjar**    | HTTP `GET /healthz` `failureThreshold` twil (jew `startPeriod` kbir)                     | Cold start + SQLite migration tista 'taqbeż ftit sekondi                                                                                                                                                                                                                                                                          |
+| **Prontezza**      | HTTP `GET /healthz`                                                                      | Lifecycle `ok` / `starting` / `stopping` (200 vs 503). Xorta flaps jekk il-linja hija mblukkata mis-CPU. A** 200 f'diversi sekondi mhix b'saħħitha** (#10303) — dan ifisser li l-linja ta' l-avvenimenti tneħħa bil-ġuħ qabel ma dam il-handler ta' 3 byte                                                                        |
+| **Ħajja**          | HTTP `GET /livez`,** jew TCP** fuq il-port tas-servizz ewlieni (`PORT`, default `20128`) | `/livez` huwa proċess-alive biss (dejjem 200 jekk il-handler jaħdem). Għadu jaqsam l-avveniment loop — busy ≠ dead, u ma jiskoprix event-loop starvation (#10303) aħjar minn TCP. Jippreferi**TCP** jekk HTTP sondi time out taħt tagħbija catalog/compression ; tagħmel** le** joqtlu l-powd fuq tilari qasir event-loop jew mod |
+| **Saħħa profonda** | `GET /api/monitoring/health` minn kontrollur estern                                      | Mhux ghal kubelet `livenessProbe` / tight `readinessProbe`                                                                                                                                                                                                                                                                        |
 
-Eżempju tal-istruttura (aġġusta l-limiti skont it-tagħbija tal-bidu kiesaħ u tal-kompressjoni tiegħek):
+Eżempju ta' għamla (aġġusta l-limiti għat-tagħbija tal-bidu kiesaħ u l-kompressjoni tiegħek):
 
 ```yaml
 ports:
@@ -216,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Meta l-event loop jieqaf, HTTP /livez xorta jista’ jiskadi. TCP huwa
-  # l-alternattiva konservattiva:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Tippuntax** il-**liveness** tal-kubelet lejn `/api/monitoring/health`. Dik il-mogħdija twettaq xogħol reali tad-DB/monitoraġġ u tagħti pożittivi foloz taħt tagħbija.
+**M'għandekx** punt kubelet** ħajja** `/api/monitoring/health`. Dik it-triq tagħmel xogħol DB/monitoring reali u se tkun pożittiva falza taħt tagħbija.
 
-Relatat: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (sondi waqt li l-event loop ikun okkupat), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (il-prezzijiet tal-katalgu jaħtfu r-riżorsi), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (l-għadd tat-tokens tal-kompressjoni jaħtaf ir-riżorsi).
+Relatati: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (sondi waqt li l-linja tal-avvenimenti hija okkupata), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (hog tal-ipprezzar tal-katalgu), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (hog ta 'kompressjoni ta' token-count).
 
-### Xogħol fakultattiv fil-mogħdija tat-talba (memorja, ħiliet, tiġdid tat-token)
+### systemd watchdog (linja ta' avveniment iffriżat)
 
-L-estrazzjoni tal-memorja, l-injezzjoni tal-ħiliet, u t-tiġdid tat-token OAuth jaqsmu l-**event loop ewlieni ta’ Node** ma’ `/healthz`. Dawn huma funzjonalitajiet li jistgħu jinxtegħlu jew jintfew mid-dashboard (`memoryEnabled`, `skillsEnabled`), mhux pool ta’ workers. Ara [Ambjent — spiża tal-event loop](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Fuq host systemd, OmniRoute jgħid lill-maniġer tas-servizz meta jkun lest u jibqa’ jagħmel ping, għalhekk server li l-loop tal-avvenimenti tiegħu huwa mwaħħal jinqatel u jerġa’ jinbeda minflok ma jibqa’ wieqaf u sieket. Il-pings jiġu mill-loop tal-avveniment tas-server stess: meta jimblokka, jieqfu, u systemd jerġa 'jibda s-servizz ladarba `WatchdogSec` jgħaddi mingħajr wieħed.
+
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) diġà jikteb user unit b'dan. Unità li tikteb lilek innifsek (iż- `Type=simple` default) ma tieħu l-ebda għassies, għalhekk żid dawn il-linji mat-taqsima `[Service]` tagħha:
+
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
+
+L-unità ġġenerata tissettja `Restart=on-failure`, għalhekk żid dik il-linja wkoll — mingħajrha l-għassies joqtol biss is-servizz imwaħħal minflok jerġa' jibda.
+
+- `Type=notify`: is-servizz "jinbeda" meta s-server jibgħat `READY=1`, mhux meta l-proċess jitbaxxa. `TimeoutStartSec` jillimita bidu bil-mod.
+- `NotifyAccess=all`: il-pings jintbagħtu mill-proċess tas-server, li huwa tifel tas-superviżur `omniroute serve`.
+- `WatchdogSec`: pings johorgu kull 60 sekonda, allura uża** 120 jew aktar** . Valuri iżgħar jerġgħu jibdew server b'saħħtu.
+- Mexxi `omniroute serve` fil-foreground. `--daemon` jinqata 's-server mill-cgroup tal-unità u l-handshake notify qatt ma jitlesta.
+
+Iċċekkja li hija attiva wara bidu mill-ġdid:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` juri d-dewmien konfigurat u `WatchdogTimestamp` jimxi 'l quddiem kull minuta. Startjar mill-ġdid ikkawżat mill-għassa huwa rreġistrat bħala `Result=watchdog`. Biex itfi l-pings waqt li żżomm l-unità kif inhi, issettja `OMNIROUTE_DISABLE_SD_NOTIFY=1`; mingħajr `NOTIFY_SOCKET` (terminal, Docker, Electron, Windows) ma jintbagħat xejn.
+
+L-għassies jiċċekkja biss li l-loop tal-avveniment jibqa' għaddej. Server li jkun bil-mod iżda li għadu jdur ma jerġax jinbeda.
+
+### Xogħol fakultattiv fit-triq talba (memorja, ħiliet, aġġornament tat-token)
+
+L-estrazzjoni tal-memorja, l-injezzjoni tal-ħiliet, u l-aġġornament tat-token OAuth jaqsmu l-** ċirku ta 'avveniment Node prinċipali** ma `/healthz`. Huma karatteristiċi ta' dashboard-toggle (`memoryEnabled`, `skillsEnabled`), mhux grupp ta' ħaddiema. Ara [Ambjent — event-loop cost](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
 
 ### Saħħa tal-Fornitur
 
-> **L-ebda endpoint REST.** Id-data dwar is-saħħa tal-fornituri hija disponibbli permezz tal-għodda MCP `observability_snapshot` jew il-paġna `/dashboard/providers` tad-dashboard.
+> **L-ebda endpoint REST.** Id-dejta dwar is-saħħa tal-fornitur hija disponibbli permezz tal-għodda MCP `observability_snapshot` jew il-paġna tad-dashboard `/dashboard/providers`.
 
-### Dettalji tal-Fornitur
+### Dettall tal-Fornitur
 
-> **L-ebda endpoint REST.** Id-dettalji għal kull fornitur huma disponibbli permezz tal-paġna `/dashboard/providers` tad-dashboard.
+> **L-ebda endpoint REST.** Dettall għal kull fornitur huwa disponibbli permezz tal-paġna `/dashboard/providers` tad-dashboard.
 
 ---
 

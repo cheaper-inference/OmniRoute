@@ -44,37 +44,37 @@ kompyuta yako                            OmniRoute ya mbali (VPS)
 
 ---
 
-## Kuunganisha
+## Inaunganisha
 
-### Kwa nenosiri la usimamizi (uanzishaji)
+### Na nenosiri la usimamizi (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Nenosiri la usimamizi la http://192.168.0.15:20128: ********
-# ✔ Imeunganishwa na http://192.168.0.15:20128 — muktadha '192.168.0.15' (upeo: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Mtiririko wa nenosiri hutengeneza tokeni ya **admin** kwa chaguo-msingi (unalo nenosiri, kwa hiyo
-tayari una udhibiti kamili). Punguza upeo kwa `--scope`:
+Mtiririko wa nenosiri huweka sawa** admin** ishara kwa chaguo-msingi (unashikilia nenosiri, kwa hivyo tayari una udhibiti kamili). Upeo wa chini na `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Chaguo: `--port <p>` (wakati host haina port), `--name <ctx>` (jina la muktadha),
-`--scope read|write|admin`. URL kamili inatumika kama ilivyo:
-`omniroute connect https://omni.example.com`.
+Chaguzi: `--port <p>` (wakati mwenyeji hana), `--name <ctx>` (jina la muktadha), `--scope read|write|admin`. URL kamili inaheshimiwa kama-ilivyo: `omniroute connect https://omni.example.com`.
 
-### Kwa tokeni iliyotengenezwa mapema
+Seva inapowasha uthibitishaji wa dashibodi wa vipengele viwili (Mipangilio → Usalama), nenosiri pekee limekataliwa: CLI kisha huuliza msimbo kutoka kwa programu ya uthibitishaji (au msimbo wa kurejesha). Ipitishe mbele na `--totp <code>` kwa matumizi yasiyo ya mwingiliano.
 
-Tengeneza tokeni yenye upeo kwenye dashibodi (au kwa `omniroute tokens create`) na
-uibandike — hakuna nenosiri linalohitajika:
+Mtiririko wa nenosiri hufuata sera ya kuingia katika dashibodi. Wakati OIDC ndiyo njia pekee ya kuingia, au kuingia kwa ufunguo pekee kumewashwa, `omniroute connect` inakataliwa na `403` kwa njia sawa na kuingia kwa nenosiri la dashibodi; katika hali ya nenosiri pekee bado inafanya kazi kutoka kwa seva pangishi yenyewe. Tumia tokeni iliyotayarishwa awali badala yake (sehemu inayofuata).
+
+### Na ishara iliyotengenezwa hapo awali
+
+Tengeneza tokeni iliyopangwa kwenye dashibodi (au na `omniroute tokens create`) na ubandike — hakuna nenosiri linalohitajika:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI huihalalisha kupitia `GET /api/cli/whoami` na kuihifadhi kama muktadha unaotumika.
+CLI huithibitisha kupitia `GET /api/cli/whoami` na kuihifadhi kama muktadha amilifu.
 
 ---
 
@@ -198,155 +198,125 @@ hivyo hakuna port ya pili inayomhusu mtoa huduma ambayo inahitaji handaki.
 
 ---
 
-## Kuunganisha Codex / Grok kwenye usakinishaji wa mbali (watoa huduma wenye loopback isiyobadilika)
+## Inaunganisha Codex / Grok kwenye usakinishaji wa mbali (watoa huduma za kitanzi kisichobadilika)
 
-Codex, xAI (`xai-oauth`) na Grok CLI (`grok-cli`) husajili `redirect_uri` ya
-loopback **isiyobadilika** kwenye programu yao ya OAuth ya upstream. OmniRoute haiwezi kuibadilisha — mtoa huduma
-daima hurejesha kivinjari kwenye anwani ileile iliyowekwa moja kwa moja:
+Codex, xAI (`xai-oauth`) na Grok CLI (`grok-cli`) kusajili a** fasta** loopback `redirect_uri` na programu yao ya juu ya OAuth. OmniRoute haiwezi kuibadilisha — mtoa huduma hutuma kivinjari kila mara kwa anwani ile ile yenye msimbo mgumu:
 
-| Mtoa huduma | Callback isiyobadilika ambako mtoa huduma huelekeza |
-| ----------- | --------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`               |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                   |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                   |
+| Mtoa huduma | Upigaji simu usiobadilika mtoa huduma anaelekeza kwa |
+| ----------- | ---------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                    |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                    |
 
-`localhost` hapo humaanisha **mashine inayoendesha kivinjari**, ilhali seva ya callback ya PKCE ya OmniRoute
-husikiliza kwenye loopback ya **seva**. Fungua dashibodi kupitia anwani ya LAN
-kama `http://192.168.0.15:20128` na hizo mbili hazitawahi kuungana: msimbo wa uidhinishaji
-unawasilishwa kwenye `localhost:1455` ya kompyuta yako mwenyewe, ambako hakuna kinachosikiliza,
-na mtoa huduma hushindwa kuingia bila kuonyesha hitilafu.
+`localhost` hapo maana yake** mashine inayoendesha kivinjari** , wakati seva ya kurudi nyuma ya OmniRoute ya PKCE inasikiliza kwenye** seva** kitanzi nyuma. Fungua dashibodi kwenye anwani ya LAN kama `http://192.168.0.15:20128` na hizo mbili hazikutana kamwe: nambari ya uidhinishaji inawasilishwa kwa kompyuta yako ndogo `localhost:1455`, ambapo hakuna kitu kinachosikilizwa, na mtoa huduma anashindwa kuingia bila kuibua hitilafu.
 
-Dashibodi hutambua hili kabla ya kufungua dirisha ibukizi na huonyesha amri ya tunnel
-badala ya kuruhusu kuingia kushindwe kimya kimya (#8046).
+Dashibodi hutambua hili kabla ya kufungua dirisha ibukizi na kuonyesha amri ya handaki badala ya kuruhusu kuingia kushindwe kimya kimya (#8046).
 
-### Suluhisho — sambaza milango **yote miwili**
+### Rekebisha — mbele** zote mbili** bandari
 
 ```bash
-# Kwenye mashine inayoendesha KIVINJARI:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# kisha nenda kwenye http://localhost:20128 na uunganishe Codex kutoka hapo
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Usambazaji wa milango miwili unahitajika, na kusambaza mmoja pekee bado kutashindwa:
+Wachezaji wawili wa mbele wanahitajika, na kusambaza moja tu bado kunashindwa:
 
-- **`20128`** (mlango wa dashibodi) hufanya origin kuwa localhost halisi, jambo ambalo
-  hufanya OmniRoute ianzishe seva ya callback ya PKCE — origin ya LAN kamwe
-  haifikii tawi hilo.
-- **`1455`** (mlango wa callback usiobadilika wa mtoa huduma) ndipo kivinjari kinaporejeshwa;
-  ni lazima upitie kwenye tunnel hadi loopback ya seva.
+- **`20128`** (bandari ya dashibodi) hufanya asili ya kweli-mwenyeji wa ndani, ambayo ndiyo hufanya OmniRoute ianzishe seva ya kurudi nyuma PKCE hata kidogo — asili LAN haifikii tawi hilo kamwe.
+- **`1455`** (mlango maalum wa kurudi nyuma wa mtoaji) ni mahali ambapo kivinjari kinatumwa tena; lazima ipitie kwa kitanzi cha seva.
 
-Badilisha `1455` kuwa `56121`/`56122` unapounganisha xAI au Grok CLI, na `20128` kuwa
-mlango halisi wa dashibodi yako. Weka tunnel wazi hadi muunganisho uonekane kuwa
-amilifu.
+Badilisha `1455` kwa `56121`/`56122` unapounganisha xAI au Grok CLI, na `20128` kwa mlango wako halisi wa dashibodi. Weka handaki wazi hadi muunganisho uonekane kuwa amilifu.
 
-> **Huna ufikiaji wa SSH?** Codex na Grok CLI pia hukubali tokeni iliyobandikwa — kichupo cha **Bandika API
-> Key** / **Leta auth.json** kwenye kidirisha cha kuunganisha. Njia hiyo haina callback ya loopback,
-> kwa hivyo hufanya kazi kutoka origin yoyote. Codex pia hukubali access
-> token tupu au blob ya kipindi ya `~/.codex/auth.json`.
+> **Hakuna ufikiaji wa SSH ?** Codex na Grok CLI pia hukubali ishara iliyobandikwa — the** Bandika Ufunguo wa API** /** Ingiza auth.json** tab kwenye kidirisha cha kuunganisha. Njia hiyo haina kurudi nyuma kwa kitanzi, kwa hivyo inafanya kazi kutoka kwa asili yoyote. Codex pia inakubali ishara ya ufikiaji wazi au blob ya kipindi cha `~/.codex/auth.json`. Ishara isiyo wazi ya ufikiaji ya kibinafsi Codex (`at-...`) huenda kwenye** Tokeni ya ufikiaji** kichupo. Akaunti inaangaliwa kabla tokeni kuhifadhiwa. Tokeni ina maisha marefu na inapaswa kuzungushwa, hata wakati mtoaji hajatoa muda wa kuisha. Kufuta muunganisho wa ndani hakubatilishi tokeni ya juu ya mkondo. Batilisha kwa https://chatgpt.com/admin/access-tokens. Huu ni uoanifu na kitambulisho rasmi cha uwekaji wa faragha unaoaminika, si uidhinishaji. Ukurasa mahususi wa ishara za ufikiaji kwa sasa unaelezea nafasi za kazi za Biashara na Biashara; hati za uthibitishaji za jumla Codex bado zinaelezea Enterprise.
 
 ---
 
-## Kudhibiti tokeni
+## Kusimamia tokens
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ huchapisha siri MARA MOJA — inakili sasa
-omniroute tokens list                 # imefichwa: id, jina, scope, prefix, hali, muda wa kuisha
+#   ↳ inaonyesha siri MARA MOJA; ikili sasa
+omniroute tokens list                 # imefichwa: id, name, scope, prefix, status, expiry
 omniroute tokens revoke <id|prefix>   # batilisha mara moja
-omniroute tokens scopes               # eleza scope tatu
+omniroute tokens scopes               # eleza wigo tatu
 ```
 
-Amri za `tokens` zinahitaji kitambulisho cha **admin**. Unaweza pia kudhibiti tokeni kwenye
-dashibodi chini ya **Mipangilio → Tokeni za Ufikiaji** (unda, batilisha, nakili mara moja).
+Amri za `tokens` zinahitaji kitambulisho cha **admin**. Unaweza pia kusimamia tokens kwenye dashboard chini ya **Settings → Access Tokens** (unda, batilisha, nakili-mara-moja).
+
+Token haiwezi kamwe kutengenezwa ikiwa na haki zaidi kuliko muumbaji wake anazo. Token ya `admin` inaweza kuundwa tu na operator: kipindi cha dashboard, CLI ya ndani kwenye server yenyewe, au `omniroute connect` pamoja na nenosiri. Credentials za mashine (access token ya `admin`, au ufunguo wa API wenye wigo wa `manage`/`admin`) zinaweza kutengeneza tokens za `write` na `read` pekee. Zikiomba `--scope admin`, zinarudisha `403`. Kuzima kuingia hakufungui utengenezaji: access token ya wigo wowote ni credential ambayo njia zinazohitaji uthibitishaji kila wakati zinaikubali, kwa hiyo wito usiojulikana unapata `401` katika wigo wowote.
 
 ---
 
-## Kusanidi CLI ya uandishi wa msimbo kutoka katalogi ya mbali
+## Kusanidi CLI ya usimbaji kutoka katalogi ya mbali
 
-`omniroute configure` husoma katalogi ya moja kwa moja ya modeli ya **seva amilifu** na kuandika
-usanidi kwenye mashine **yako**.
+`omniroute configure` inasoma katalogi hai ya modeli ya **server inayotumika** na kuandika config kwenye mashine **yako**.
 
 ```bash
 omniroute configure codex
 #   Watoa huduma: glm, kmc, ollamacloud, opencode-go, …
-#   Mtoa huduma: glm
+#   Provider: glm
 #   Model id: glm/glm-5.2
 #   ✔ Imeandika ~/.codex/glm52.config.toml
 #   Itumie:  codex --profile glm52
 
-# isiyoingiliana
+# bila mwingiliano
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# weka modeli inayotumiwa mara kwa mara juu ya kichaguzi shirikishi
+# weka modeli inayotumika mara kwa mara juu kabisa ya kichaguzi cha mwingiliano
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Kichaguzi huhifadhi vitambulisho vya modeli pekee (kamwe si URLs au vitambulisho vya ufikiaji) kwenye faili ya ndani ya
-`model-preferences.json`, vikiwa na upeo kulingana na muktadha na lengo la CLI. Vipendwa
-huonyeshwa kabla ya chaguo za hivi karibuni; tumia `--unfavorite` ili kuondoa modeli iliyochaguliwa
-kwenye orodha hiyo ya muktadha/lengo.
+Kichaguzi kinahifadhi model IDs pekee (kamwe si URLs wala credentials) kwenye faili ya ndani `model-preferences.json`, kikigawanywa kwa muktadha na lengo la CLI. Vipendwa vinaonyeshwa kabla ya chaguo za hivi karibuni; tumia `--unfavorite` kuondoa modeli iliyochaguliwa kutoka orodha ya muktadha/lengo hilo.
 
-Wasifu ulioandikwa hurejelea ufunguo wa inference kupitia env var
-(`OMNIROUTE_API_KEY`) — siri haiandikwi kamwe kwenye diski. Kwa usanidi wa msingi wa Codex wa mara moja
-(kizuizi cha `[model_providers.omniroute]`), angalia
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Profile iliyoandikwa inarejelea ufunguo wa inference kupitia env var (`OMNIROUTE_API_KEY`). Siri haiandikwi kwenye diski kamwe. Kwa usanidi wa msingi wa Codex wa mara moja (kizuizi cha `[model_providers.omniroute]`), tazama [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Kuanzisha CLI dhidi ya seva ya mbali (hakuna usanidi unaoandikwa)
+### Kuzindua CLI dhidi ya mbali (bila kuandika config)
 
-`omniroute run <target>` pia huheshimu muktadha amilifu: URL ya msingi ya mbali
-na kitambulisho cha ufikiaji cha muktadha huingizwa kwenye mchakato ulioanzishwa pekee.
+`omniroute run <target>` pia inaheshimu muktadha unaotumika: base URL ya mbali na credential ya muktadha huingizwa kwenye mchakato uliozinduliwa pekee.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → seva ya mbali
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → remote
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Hakiki kwa usahihi kile ambacho kingeanzishwa (MAJINA YA KEY za env pekee, kamwe si thamani):
+# Onyesha kwa usahihi kile kitakachozinduliwa (majina ya env KEY pekee, si thamani):
 omniroute run codex --dry-run --json
 ```
 
-Malengo: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(chanzo kimoja: `bin/cli/cli-manifest.mjs`). Qwen na Gemini huendeshwa kwa kutumia
-home ya muda iliyotengwa ambayo huondolewa wakati wa kuondoka, kwa hivyo uzinduzi haugusi kamwe —
-wala kuvuja hadi kwenye — usanidi wako binafsi wa zana.
+Malengo: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (chanzo kimoja: `bin/cli/cli-manifest.mjs`). Qwen na Gemini zinaendeshwa kwenye nyumba ya muda iliyotengwa inayofutwa wakati wa kutoka, kwa hiyo uzinduzi hauguswi kamwe, wala haumwagi kwenye, usanidi wako binafsi wa zana.
 
 ### Amri za usanidi kwa kila CLI
 
-Kila CLI inayotumika ina amri ya usanidi inayotambua seva ya mbali (zote huheshimu
-muktadha amilifu, au `--remote <url> --api-key <key>`):
+Kila CLI inayoungwa mkono ina amri ya usanidi inayofahamu mbali (zote zinaheshimu muktadha unaotumika, au `--remote <url> --api-key <key>`):
 
 | CLI         | Amri                       | Inachoandika                                                                                                                                                                                        |
 | ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | wasifu wa `~/.codex/<name>.config.toml` (kwa kila modeli)                                                                                                                                           |
+| Codex       | `omniroute setup-codex`    | profaili za `~/.codex/<name>.config.toml` (kwa kila modeli)                                                                                                                                         |
 | Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (kwa kila modeli)                                                                                                                                         |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — mtoa huduma `omniroute` anayeoana na OpenAI akiwa na kila modeli ya katalogi (endesha `opencode -m omniroute/<model>`)                                         |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (hali ya CLI) + huchapisha mipangilio ya kiendelezi cha VS Code ya kubandika (inayoana na OpenAI, Base URL **bila** `/v1`)                               |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + mipangilio ya VS Code ya `kilocode.*` — inayoana na OpenAI, Base URL **ikiwa na** `/v1`                                                                     |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **ikiwa na** `/v1`, ufunguo kupitia `${{ secrets.OMNIROUTE_API_KEY }}`                                     |
-| Cursor      | `omniroute setup-cursor`   | huchapisha hatua za ndani ya programu (Settings → Models → Override OpenAI Base URL **ikiwa na** `/v1` + ufunguo + modeli). Usanidi wa Cursor ni SQLite isiyo wazi — paneli ya gumzo pekee          |
-| Roo Code    | `omniroute setup-roo`      | huandika JSON ya kuleta mipangilio ya Roo (`~/.omniroute/roo-settings.json`) + huweka `roo-cline.autoImportSettingsPath` + huchapisha hatua za UI (inayoana na OpenAI, Base URL **ikiwa na** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — mtoa huduma wa `openai-compat`, `base_url` **ikiwa na** `/v1`, ufunguo kupitia `$OMNIROUTE_API_KEY`                                                                  |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **bila** `/v1` + `GOOSE_MODEL`) + maelekezo ya env                                                                           |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **bila** `/v1` + `model: openai/<id>`) + maelekezo ya env (`aider --message --yes`)                                                                          |
-| Qwen Code   | `omniroute setup-qwen`     | ingizo la V4 `modelProviders.openai` katika `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` katika `~/.qwen/.env`                                                                                     |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: mtoa huduma `omniroute` anayeoana na openai pamoja na kila modeli ya katalogi (endesha `opencode -m omniroute/<model>`)                                         |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (hali ya CLI) + inachapisha mipangilio ya kiendelezi cha VS Code ya kubandika (inayooana na OpenAI, Base URL **bila** `/v1`)                             |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + mipangilio ya VS Code `kilocode.*`: inayooana na OpenAI, Base URL **pamoja na** `/v1`                                                                       |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI): `provider: openai`, `apiBase` **pamoja na** `/v1`, ufunguo kupitia `${{ secrets.OMNIROUTE_API_KEY }}`                                     |
+| Cursor      | `omniroute setup-cursor`   | inachapisha hatua za ndani ya programu (Settings → Models → Override OpenAI Base URL **pamoja na** `/v1` + ufunguo + modeli). Config ya Cursor ni SQLite isiyoeleweka, kwa hiyo ni chat panel pekee |
+| Roo Code    | `omniroute setup-roo`      | inaandika JSON ya kuingiza ya Roo (`~/.omniroute/roo-settings.json`) + inaweka `roo-cline.autoImportSettingsPath` + inachapisha hatua za UI (inayooana na OpenAI, Base URL **pamoja na** `/v1`)     |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: mtoa huduma `openai-compat`, `base_url` **pamoja na** `/v1`, ufunguo kupitia `$OMNIROUTE_API_KEY`                                                                     |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`, `api_url` **pamoja na** `/v1`, Zed inasoma ufunguo kutoka `$OMNIROUTE_API_KEY` (haujawahi kuandikwa)                  |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **bila** `/v1` + `GOOSE_MODEL`) + env recipe                                                                                 |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **bila** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                                |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` ingizo la V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` katika `~/.qwen/.env`                                                                                            |
 
 ```bash
-# OpenCode (mtoa huduma anayeoana na OpenAI, modeli zote za katalogi, VPS ya mbali)
+# OpenCode (mtoa huduma anayeoana na openai, modeli zote za katalogi, VPS ya mbali)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
 omniroute setup-opencode --only glm,kimi        # weka modeli zinazolingana pekee
-opencode -m omniroute/glm/glm-5.2 "..."          # kwanza hamisha OMNIROUTE_API_KEY
+opencode -m omniroute/glm/glm-5.2 "..."          # hamisha OMNIROUTE_API_KEY kwanza
 ```
 
-> OpenCode pia ina muunganisho wa **plugin** wenye uwezo zaidi: `omniroute setup opencode`
-> (sasa unatambua mazingira ya mbali kupitia `--remote`) husakinisha `@omniroute/opencode-plugin`.
-> `setup-opencode` ni chaguo jepesi linalooana na OpenAI. Ufunguo wa API
-> hurejelewa kupitia `{env:OMNIROUTE_API_KEY}` — hauandikwi kamwe kwenye diski.
+> OpenCode pia ina integration tajiri zaidi ya **plugin**: `omniroute setup opencode` (sasa inazingatia mbali kupitia `--remote`) husakinisha `@omniroute/opencode-plugin`.
+> `setup-opencode` ni mbadala mwepesi unaooana na OpenAI. Ufunguo wa API unarejelewa kupitia `{env:OMNIROUTE_API_KEY}`, haujawahi kuandikwa kwenye diski.
 >
-> Kwenye OpenCode v2, tumia `@omniroute/opencode-plugin-v2` badala yake: katalogi ileile,
-> mkataba tofauti wa kipakiaji. Husoma ufunguo kutoka kwenye hifadhi ya vitambulisho
-> ya OpenCode yenyewe wakati muunganisho umeunganishwa, kwa hivyo lango la mbali halihitaji ufunguo wowote katika
-> `opencode.json`.
+> Kwenye OpenCode v2, tumia `@omniroute/opencode-plugin-v2` badala yake: orodha ile ile ya modeli, mkataba tofauti wa loader. Inasoma ufunguo kutoka kwenye hifadhi ya credentials ya OpenCode yenyewe pale integration inapounganishwa, kwa hiyo gateway ya mbali haihitaji ufunguo wowote ndani ya `opencode.json`.
 
 ---
 
@@ -453,14 +423,14 @@ omniroute contexts remove 192-168-0-15 --yes   # futa muktadha wa ndani (hata uk
 
 ---
 
-## Endpoint za API (marejeleo)
+## Vituo vya API (rejeleo)
 
-| Mbinu  | Njia                  | Uthibitishaji         | Upeo                                |
-| ------ | --------------------- | --------------------- | ----------------------------------- |
-| POST   | `/api/cli/connect`    | nenosiri la usimamizi | — (ya umma, inalindwa kwa nenosiri) |
-| GET    | `/api/cli/whoami`     | token ya ufikiaji     | kusoma                              |
-| GET    | `/api/cli/tokens`     | token ya ufikiaji     | usimamizi                           |
-| POST   | `/api/cli/tokens`     | token ya ufikiaji     | usimamizi                           |
-| DELETE | `/api/cli/tokens/:id` | token ya ufikiaji     | usimamizi                           |
+| Mbinu  | Njia                  | Uthibitishaji                 | Wigo                                  |
+| ------ | --------------------- | ----------------------------- | ------------------------------------- |
+| POST   | `/api/cli/connect`    | nenosiri; 2FA ikiwa imewashwa | — (ya umma, inayolindwa kwa nenosiri) |
+| GET    | `/api/cli/whoami`     | tokeni ya ufikiaji            | kusoma                                |
+| GET    | `/api/cli/tokens`     | tokeni ya ufikiaji            | msimamizi                             |
+| POST   | `/api/cli/tokens`     | tokeni ya ufikiaji            | msimamizi                             |
+| DELETE | `/api/cli/tokens/:id` | tokeni ya ufikiaji            | msimamizi                             |
 
-Tazama [openapi.yaml](../openapi.yaml) kwa schema kamili.
+Tazama [openapi.yaml](../openapi.yaml) kwa miundo kamili.

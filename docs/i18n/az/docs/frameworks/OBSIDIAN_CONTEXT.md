@@ -34,126 +34,135 @@ Klient (`src/lib/obsidian/api.ts`) Local REST API-ni aşağıdakı imkanlarla ə
 
 ## Quraşdırma
 
-Obsidian tokenu və ya əsas URL üçün **heç bir mühit dəyişəni yoxdur** — hər ikisi
-`src/lib/db/obsidian.ts` vasitəsilə SQLite `key_value` cədvəlində (`obsidian` ad sahəsi)
-saxlanılır. Token **saxlanma zamanı şifrələnir** (AES-256-GCM, açıq mətnlə geriyə
-uyğunluq üçün ehtiyat mexanizmi ilə). Endpoint idarəetmə panelinin **Context Sources**
-vərəqindən (`ObsidianSourceCard`) və ya parametrlər REST API-si vasitəsilə konfiqurasiya edin.
+Obsidian tokeni və ya baza URL-i üçün **heç bir mühit dəyişəni yoxdur** — hər ikisi
+`src/lib/db/obsidian.ts` vasitəsilə SQLite `key_value` cədvəlində (`obsidian` ad fəzasında)
+saxlanılır. Token **saxlanma zamanı şifrələnir** (AES-256-GCM, açıq mətnlə geriyə uyğunluq
+ehtiyat mexanizmi ilə). Endpoint idarəetmə panelinin **Context Sources** vərəqindən
+(`ObsidianSourceCard`) və ya parametrlər REST API-si vasitəsilə konfiqurasiya edin.
 
 > [!IMPORTANT]
-> **Obsidian Local REST API** plaqini quraşdırılmış və işlək olmalıdır. Onun REST
-> interfeysi **HTTP `127.0.0.1:27123`** ünvanını dinləyir (standart əsas URL). `27124`
-> portu _ayrıca_ MCP/HTTPS son nöqtəsidir və parametrlər marşrutu tərəfindən açıq şəkildə
-> rədd edilir. Başqa cihazdan qoşulursunuzsa, `http://<tailscale-ip>:27123` istifadə edin.
+> **Obsidian Local REST API** plagini quraşdırılmış və işlək olmalıdır. Onun REST
+> interfeysi **HTTP `127.0.0.1:27123`** ünvanını dinləyir (standart baza URL-i). `27124`
+> portu _ayrıca_ MCP/HTTPS son nöqtəsidir və parametrlər marşrutu tərəfindən açıq şəkildə rədd edilir.
+> Başqa cihazdan qoşularkən `http://<tailscale-ip>:27123` ünvanından istifadə edin.
 
-### Konfiqurasiya açarları (SQLite `key_value`, `obsidian` ad sahəsi)
+### Konfiqurasiya açarları (SQLite `key_value`, `obsidian` ad fəzası)
 
-| Açar              | Təyinatı                                                  | Şifrələnir |
+| Açar              | Məqsəd                                                    | Şifrələnib |
 | ----------------- | --------------------------------------------------------- | ---------- |
-| `api_key`         | Local REST API daşıyıcı tokenu                            | bəli       |
-| `base_url`        | REST əsas URL-i (standart `http://127.0.0.1:27123`)       | xeyr       |
-| `vault_path`      | Anbar qovluğuna mütləq yol (sinxronizasiya üçün)          | xeyr       |
-| `webdav_username` | Yaradılmış WebDAV istifadəçi adı (anbar sinxronizasiyası) | xeyr       |
-| `webdav_password` | Yaradılmış WebDAV parolu (anbar sinxronizasiyası)         | bəli       |
-| `webdav_enabled`  | WebDAV anbar sinxronizasiyasının aktiv olub-olmaması      | xeyr       |
+| `api_key`         | Local REST API daşıyıcı tokeni                            | bəli       |
+| `base_url`        | REST baza URL-i (standart `http://127.0.0.1:27123`)       | xeyr       |
+| `vault_path`      | Kassa qovluğuna mütləq yol (sinxronizasiya üçün)          | xeyr       |
+| `webdav_username` | Yaradılmış WebDAV istifadəçi adı (kassa sinxronizasiyası) | xeyr       |
+| `webdav_password` | Yaradılmış WebDAV parolu (kassa sinxronizasiyası)         | bəli       |
+| `webdav_enabled`  | WebDAV kassa sinxronizasiyasının aktiv olub-olmaması      | xeyr       |
 
 ### REST vasitəsilə konfiqurasiya
 
 ```bash
-# Local REST API tokenunu yadda saxla + doğrula (POST status yoxlaması vasitəsilə doğrulayır)
+# Local REST API tokenini yadda saxlayın və doğrulayın (POST status yoxlaması ilə doğrulayır)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# Bağlantı statusunu yoxla (connected, hasToken, baseUrl, vaultPath qaytarır)
+# Bağlantı statusunu yoxlayın (connected, hasToken, baseUrl, vaultPath qaytarır)
 curl http://localhost:20128/api/settings/obsidian
 
-# Bağlantını kəs (saxlanmış tokenu silir)
+# Bağlantını kəsin (saxlanmış tokeni təmizləyir)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Bütün metodlar idarəetmə panelində autentifikasiya tələb edir. `POST` `27124` portundakı
-istənilən URL-i rədd edir və tokenu yadda saxlamazdan əvvəl Local REST API status son
-nöqtəsinə sorğu göndərərək onu doğrulayır.
+Bütün metodlar idarəetmə paneli autentifikasiyasını tələb edir. `POST`, `27124`
+portundakı istənilən URL-i rədd edir və tokeni saxlamazdan əvvəl Local REST API status
+son nöqtəsini çağıraraq doğrulayır.
 
-### WebDAV anbar sinxronizasiyası
+### WebDAV kassa sinxronizasiyası
 
 `src/app/api/settings/obsidian/webdav/route.ts`, `src/lib/obsidianSync.ts` tərəfindən
-idarə olunan, istəyə bağlı WebDAV əsaslı anbar sinxronizasiyasını idarə edir. Bu funksiya
-aktivləşdirildikdə OmniRoute lokal anbar qovluğuna yönəldilir və təsadüfi WebDAV istifadəçi
-adı/parol cütü yaradılır:
+idarə olunan, WebDAV əsaslı istəyə bağlı kassa sinxronizasiyasını idarə edir. Onun
+aktivləşdirilməsi OmniRoute-u lokal kassa qovluğuna yönəldir və təsadüfi WebDAV
+istifadəçi adı/parol cütü yaradır:
 
 ```bash
-# Anbar qovluğu üçün WebDAV sinxronizasiyasını aktivləşdir (istifadəçi adı/parol yaradır)
+# Kassa qovluğu üçün WebDAV sinxronizasiyasını aktivləşdirin (istifadəçi adı/parol yaradır)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# WebDAV sinxronizasiya statusunu əldə et (giriş məlumatları yalnız aktiv olduqda qaytarılır)
+# WebDAV sinxronizasiya statusunu əldə edin (identifikasiya məlumatları yalnız aktiv olduqda qaytarılır)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# WebDAV sinxronizasiyasını deaktiv et (giriş məlumatlarını + idarə olunan .stignore faylını silir)
+# WebDAV sinxronizasiyasını deaktiv edin (identifikasiya məlumatlarını və idarə olunan .stignore faylını təmizləyir)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### Hər API açarı üçün kontekst mənbəyi (istəyə bağlı)
+### Təhlükəsizlik və Nəqliyyat
+
+WebDAV autentifikasiyası hər IP xətasının izlənilməsini və kilidlənməsini tətbiq edir (60 saniyəlik pəncərədə 10 uğursuz cəhd `429 Too Many Requests` və `Retry-After` ilə 5 dəqiqəlik blokadaya səbəb olur). WebDAV Əsas autentifikasiya etimadnaməsini ötürdüyünə görə, geri döngədən kənar WebDAV son nöqtəsinə daxil olarkən TLS dayandırılması (və ya Tailscale və ya Cloudflare Tunnel kimi təhlükəsiz tunel üzərindən marşrutlaşdırma) şiddətlə tövsiyə olunur.
+
+### Hər API açarı üzrə kontekst mənbəyi (istəyə bağlı)
 
 Obsidian konfiqurasiyası `api_key_context_sources` cədvəli
-(`src/lib/db/apiKeyContextSources.ts`) vasitəsilə **hər API açarı üçün** ayrıca əhatə
-dairəsinə salına bilər. MCP çağırışı autentifikasiya olunmuş API açarı identifikatoru
-daşıdıqda, `getObsidianConfigForApiKey()` həmin açarın öz tokenuna/əsas URL-inə/anbar yoluna
-(`source: "api_key"`) üstünlük verir, bunlar olmadıqda isə qlobal konfiqurasiyadan
-(`source: "global"`) istifadə edir.
+(`src/lib/db/apiKeyContextSources.ts`) vasitəsilə **hər API açarı üzrə** əhatələndirilə
+bilər. MCP çağırışı autentifikasiya edilmiş API açarı identifikatoru daşıdıqda,
+`getObsidianConfigForApiKey()` həmin açarın öz tokeninə/baza URL-inə/kassa yoluna
+(`source: "api_key"`) üstünlük verir, əks halda isə qlobal konfiqurasiyaya
+(`source: "global"`) geri qayıdır.
+
+Sinxronizasiya ilə bağlı olmayan MCP alətləri bu konfiqurasiyanı oxumazdan əvvəl
+çağıranın müəyyən edilmiş identikliyini tələb edir. İdentikliyi olmayan çağıran
+`Obsidian API token not configured` mesajını alır və kassaya heç bir sorğu göndərilmir.
+HTTP çağıranları öz sorğu identifikasiya məlumatları vasitəsilə müəyyən edilir; stdio
+çağıranları isə `OMNIROUTE_API_KEY` və ya `ROUTER_API_KEY` vasitəsilə müəyyən edilə bilər.
+Müəyyən edilməmiş HTTP çağıranı serverin mühit identikliyini miras ala bilməz. Təkcə
+doldurucu identifikatorlar giriş icazəsi vermir; `env-key` ilə əlaqələndirilən etibarlı
+mühit identifikasiya məlumatı dəstəklənməyə davam edir. Hər açar üzrə Obsidian
+konfiqurasiyası olmayan autentifikasiya edilmiş açarlar qlobal ehtiyat variantını
+saxlayır. Dörd `obsidian_sync_*` aləti öz ayrıca sinxronizasiya tokeni davranışını
+qoruyur.
 
 ## MCP alətləri (22)
 
-`open-sse/mcp-server/tools/obsidianTools.ts` faylında müəyyən edilib. Token/baza URL-i hər çağırış üçün müəyyənləşdirilir (əvvəlcə API açarına aid olan, sonra qlobal). OmniRoute **sinxronizasiya serverinə** müraciət edən alətlər (dörd `obsidian_sync_*` aləti) əlavə olaraq OmniRoute parametrlərində konfiqurasiya edilmiş sinxronizasiya autentifikasiya tokenini tələb edir.
+`open-sse/mcp-server/tools/obsidianTools.ts` ilə müəyyən edilmişdir. token/base-URL hər zəng üzrə həll edilir (əvvəlcə hər bir API açarı, sonra qlobal). OmniRoute yə çatan alətlər** sinxronizasiya serveri** (dörd `obsidian_sync_*` aləti) əlavə olaraq OmniRoute parametrlərində konfiqurasiya edilmiş sinxronizasiya auth tokenini tələb edir.
 
-### Oxuma alətləri (`read:obsidian`)
+### Oxu alətləri (`read:obsidian`)
 
-| Alət                         | Təsvir                                                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Local REST API-nin əlçatan və autentifikasiya edilmiş olub-olmadığını yoxlayır.                                     |
-| `obsidian_search_simple`     | Qeyd məzmununda tam mətn axtarışı aparır; fayl yolları ilə birlikdə fraqmentləri qaytarır.                          |
-| `obsidian_search_structured` | JSON Logic ifadəsindən istifadə edərək axtarış aparır (and/or/regex/path filtrləri).                                |
-| `obsidian_read_note`         | Anbara nəzərən nisbi yol ilə qeydi oxuyur; istəyə görə konkret başlığı/bloku/frontmatter-i oxuyur.                  |
-| `obsidian_list_vault`        | Anbardakı fayl və qovluqları siyahıya alır (elementlər ağacı).                                                      |
-| `obsidian_get_document_map`  | Qeydin başlıq strukturunu başlıqlar → sətir nömrələri xəritəsi kimi əldə edir.                                      |
-| `obsidian_get_note_metadata` | Tam məzmun olmadan frontmatter-i, teqləri, keçidləri, simvol/söz sayını əldə edir.                                  |
-| `obsidian_get_active_file`   | Hazırda Obsidian-da aktiv olan faylın yolunu və məzmununu əldə edir.                                                |
-| `obsidian_get_periodic_note` | Verilmiş tarix üçün gündəlik/həftəlik/aylıq dövri qeydi əldə edir (buraxılarsa, bu gün).                            |
-| `obsidian_get_tags`          | Bütün anbar teqlərini istifadə tezlikləri ilə birlikdə siyahıya alır.                                               |
-| `obsidian_list_commands`     | Mövcud Obsidian əmr ID-lərini siyahıya alır (`obsidian_execute_command` ilə istifadə üçün).                         |
-| `obsidian_sync_status`       | OmniRoute sinxronizasiya serverinin statusu: işləmə vəziyyəti, anbar adı, port, işləmə müddəti, son sinxronizasiya. |
-| `obsidian_sync_conflicts`    | Həll olunmamış sinxronizasiya münaqişələrini siyahıya alır (yol, münaqişə yolu, aşkarlanma vaxtı).                  |
+| Alət                         | Təsvir                                                                                                    |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Yerli REST API əlçatan olub-olmadığını və doğruluğunu yoxlayın.                                           |
+| `obsidian_search_simple`     | Qeyd məzmununun tam mətn axtarışı; fayl yolları olan fraqmentləri qaytarır.                               |
+| `obsidian_search_structured` | JSON Məntiq ifadəsindən istifadə edərək axtarış edin (and/or/regex/path filtrləri).                       |
+| `obsidian_read_note`         | Tonoz-nisbi yolla qeydi oxuyun; isteğe bağlı olaraq xüsusi bir heading/block/frontmatter.                 |
+| `obsidian_list_vault`        | Kassadakı faylları və qovluqları sadalayın (girişlər ağacı).                                              |
+| `obsidian_get_document_map`  | Qeydin başlıq strukturunu → sətir nömrələrinin başlıqlarının xəritəsi kimi əldə edin.                     |
+| `obsidian_get_note_metadata` | Tam məzmun olmadan frontmatter, teqlər, keçidlər, char/word sayı əldə edin.                               |
+| `obsidian_get_active_file`   | Obsidian-də hazırda aktiv olan faylın yolunun + məzmununu əldə edin.                                      |
+| `obsidian_get_periodic_note` | Tarix üçün daily/weekly/monthly dövri qeydini əldə edin (buraxılmayıbsa, bu gün).                         |
+| `obsidian_get_tags`          | Bütün kassa teqlərini tezlikləri ilə sadalayın.                                                           |
+| `obsidian_list_commands`     | Mövcud Obsidian komanda IDs siyahısı ( `obsidian_execute_command` ilə istifadə edin).                     |
+| `obsidian_sync_status`       | OmniRoute sync server statusu: çalışır, kassa adı, port, iş vaxtı, son sinxronizasiya.                    |
+| `obsidian_sync_conflicts`    | Həll edilməmiş sinxronizasiya konfliktlərinin siyahısını sadalayın (yol, münaqişə yolu, aşkar olunduqda). |
 
-### Yazma alətləri (`write:obsidian`)
+### Yazı alətləri (`write:obsidian`)
 
-| Alət                             | Təsvir                                                                                                                           |
-| -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Verilmiş Markdown məzmunu ilə qeyd yaradır və ya mövcud qeydin üzərinə yazır.                                                    |
-| `obsidian_append_note`           | Qeydə məzmun əlavə edir; istəyə görə konkret başlığa/bloka.                                                                      |
-| `obsidian_patch_note`            | Başlıq, blok və ya frontmatter sahəsində dəqiq şəkildə sona/əvvələ əlavə edir və ya əvəzləyir.                                   |
-| `obsidian_delete_note`           | Qeydi anbardan birdəfəlik silir.                                                                                                 |
-| `obsidian_move_note`             | Anbar daxilində qeydi köçürür və ya adını dəyişir.                                                                               |
-| `obsidian_execute_command`       | Obsidian əmrini onun əmr ID-si ilə icra edir.                                                                                    |
-| `obsidian_open_file`             | Obsidian-da faylı açır (mövcud deyilsə, yaradır).                                                                                |
-| `obsidian_sync_trigger`          | Dərhal ikitərəfli masaüstü↔mobil anbar sinxronizasiyasını başladır.                                                              |
-| `obsidian_sync_resolve_conflict` | Sinxronizasiya münaqişəsini həll edir: `local` (mobil), `remote` (masaüstü) saxlayır və ya `keep-both` ilə hər ikisini saxlayır. |
+| Alət                             | Təsvir                                                                                                  |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Verilmiş Markdown məzmunu ilə qeyd yaradın və ya üzərinə yazın.                                         |
+| `obsidian_append_note`           | Qeydə məzmun əlavə edin; isteğe bağlı olaraq xüsusi heading/block.                                      |
+| `obsidian_patch_note`            | Başlıq, blok və ya ön maddə sahəsində cərrahi olaraq append/prepend/replace.                            |
+| `obsidian_delete_note`           | Anbardan qeydi həmişəlik silin.                                                                         |
+| `obsidian_move_note`             | Anbarda qeydi köçürün və ya adını dəyişin.                                                              |
+| `obsidian_execute_command`       | ID əmri ilə Obsidian əmrini yerinə yetirin.                                                             |
+| `obsidian_open_file`             | Obsidian -da faylı açın (əgər mövcud deyilsə onu yaradır).                                              |
+| `obsidian_sync_trigger`          | Dərhal iki istiqamətli iş masası ↔ mobil kassa sinxronizasiyasını işə salın.                            |
+| `obsidian_sync_resolve_conflict` | Sinxronizasiya münaqişəsini həll edin: `local` (mobil), `remote` (masaüstü) və ya `keep-both` saxlayın. |
 
 > [!NOTE]
-> `obsidian_patch_note` hədəfləri `heading | block | frontmatter` `targetType`-ını
-> və `append | prepend | replace` `operation`-ını, həmçinin istəyə bağlı
-> `createTargetIfMissing` parametrini qəbul edir. Dörd `obsidian_sync_*` aləti yerli sinxronizasiya
-> serveri ilə əlaqə saxlayır (standart olaraq `http://127.0.0.1:27781`) və sinxronizasiya tokenini tələb edir.
+> `obsidian_patch_note` hədəfləri isteğe bağlı `createTargetIfMissing` ilə `targetType` `heading | block | frontmatter` və `operation` `append | prepend | replace` qəbul edir. Dörd `obsidian_sync_*` aləti yerli sinxronizasiya serveri ilə danışır (defolt olaraq `http://127.0.0.1:27781` ) və sinxronizasiya nişanı tələb edir.
 
 ### Əhatə dairələri
 
-Oxuma alətləri `read:obsidian`, yazma alətləri isə `write:obsidian` tələb edir. Tətbiqetmə
-Notion ilə eynidir — `open-sse/mcp-server/server.ts` faylındakı `withScopeEnforcement()`
-tərəfindən idarə olunur, `OMNIROUTE_MCP_ENFORCE_SCOPES=true` ilə aktivləşdirilir və icazə verilən
-əhatə dairələri `OMNIROUTE_MCP_SCOPES` dəyişənindən və ya API açarının əhatə dairəsi kontekstindən əldə edilir. Baxın:
-[MCP-SERVER.md](./MCP-SERVER.md).
+Oxu alətləri `read:obsidian` tələb edir; yazma alətləri `write:obsidian` tələb edir. Tətbiqetmə `open-sse/mcp-server/server.ts`-də `withScopeEnforcement()` tərəfindən idarə olunan Notion — ilə eynidir, `OMNIROUTE_MCP_ENFORCE_SCOPES=true` də qapalıdır və API açarında `manage`/`admin` olmayan HTTP/SSE zəng edənlər üçün məcburi aktivləşdirilir, icazə verilən əhatə dairələri `OMNIROUTE_MCP_SCOPES` və ya API açarının əhatə dairəsi kontekstindən qaynaqlanır. [MCP-SERVER.md](./MCP-SERVER.md) baxın.
 
 ## Son nöqtələr
 

@@ -22,8 +22,27 @@ const {
   GITHUB_COPILOT_MODEL_ALLOWLIST,
   GITHUB_COPILOT_STATIC_FALLBACK_MODELS,
   parseGitHubCopilotModels,
+  parseGheCopilotModels,
   fetchGitHubCopilotModels,
 } = await import("../../open-sse/services/githubCopilotModels.ts");
+const { normalizeDiscoveredModels } =
+  await import("../../src/lib/providerModels/modelDiscovery.ts");
+const { getModelSpec } = await import("../../src/shared/constants/modelSpecs.ts");
+const { getModelContextLimit } = await import("../../src/lib/modelCapabilities.ts");
+const { resolveTokenLimit } = await import("../../open-sse/services/contextManager.ts");
+import type { ModelCapabilityResolutionSnapshot } from "../../src/lib/modelCapabilityResolutionSnapshot.ts";
+
+const EMPTY_CAPABILITY_SNAPSHOT: ModelCapabilityResolutionSnapshot = {
+  synced: new Map(),
+  maxTokenOverrides: new Map(),
+  maxInputTokenOverrides: new Map(),
+  reasoningEffortsOverrides: new Map(),
+  booleanCapabilityOverrides: new Map(),
+  contextOverrides: new Map(),
+  customVisionOverrides: new Map(),
+  compatVisionOverrides: new Map(),
+  syncedAvailableModelVision: new Map(),
+};
 
 // A representative slice of a real Copilot /models response. The upstream list
 // includes selectable chat models plus utility/legacy models; discovery now
@@ -195,6 +214,7 @@ test("#3120 fetchGitHubCopilotModels does a live fetch and returns parsed models
   // Copilot chat headers must be present (e.g. copilot-integration-id).
   assert.ok(capturedHeaders["copilot-integration-id"], "must send Copilot integration header");
   assert.equal(result.source, "api");
+  assert.equal(result.failure, undefined);
   const ids = result.models.map((m) => m.id);
   assert.deepEqual(ids, ["gpt-6-astra", "claude-sonnet-5", "grok-4.6"]);
   assert.ok(!ids.includes("gemini-3.1-pro-preview"));
@@ -215,6 +235,12 @@ test("#3120/#3121 fetch falls back to static catalog when the live fetch fails",
   });
 
   assert.equal(result.source, "fallback");
+  assert.deepEqual(result.failure, {
+    kind: "http_status",
+    upstreamStatus: 503,
+    contentType: "text/plain",
+    bodyShape: "text",
+  });
   assert.deepEqual(
     result.models.map((m) => m.id),
     ["gpt-6-astra"],
@@ -235,8 +261,9 @@ test("static fallback catalog is the alias of the allowlist and covers the appro
     "claude-opus-4.8",
     "gemini-3.8-flash",
     "gpt-6-astra",
+    "gpt-6-luna",
     "grok-4.6",
-    "mai-code-1.1-flash",
+    "mai-code-2-flash",
   ]) {
     assert.ok(set.has(id), `static fallback must include ${id}`);
   }
@@ -278,8 +305,231 @@ test("fetch falls back when no token is provided (unauthed refresh stays safe)",
 
   assert.equal(called, false, "must not fetch without a token");
   assert.equal(result.source, "fallback");
+  assert.deepEqual(result.failure, { kind: "missing_token" });
   assert.deepEqual(
     result.models.map((m) => m.id),
     ["gpt-6-astra"]
   );
+});
+
+test("Copilot discovery classifies invalid JSON without retaining upstream body text", async () => {
+  const upstreamSecret = "upstream-body-secret-should-never-escape";
+  const result = await fetchGitHubCopilotModels({
+    token: "token-secret-should-never-escape",
+    fetchImpl: (async () =>
+      new Response(`<html>${upstreamSecret}</html>`, {
+        status: 200,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      })) as typeof fetch,
+  });
+
+  assert.equal(result.source, "fallback");
+  assert.deepEqual(result.failure, {
+    kind: "invalid_json",
+    upstreamStatus: 200,
+    contentType: "text/html",
+    bodyShape: "unparseable",
+  });
+  const serialized = JSON.stringify(result);
+  assert.doesNotMatch(serialized, /upstream-body-secret|token-secret/);
+});
+
+test("Copilot discovery classifies an empty parsed catalog by safe JSON shape", async () => {
+  const result = await fetchGitHubCopilotModels({
+    token: "copilot-token",
+    fetchImpl: (async () =>
+      Response.json({ data: [], diagnostic: "private upstream detail" })) as typeof fetch,
+  });
+
+  assert.equal(result.source, "fallback");
+  assert.deepEqual(result.failure, {
+    kind: "empty_catalog",
+    upstreamStatus: 200,
+    contentType: "application/json",
+    bodyShape: "object.data_array",
+  });
+  assert.doesNotMatch(JSON.stringify(result), /private upstream detail/);
+});
+
+test("Copilot discovery classifies network failures without retaining exception text", async () => {
+  const result = await fetchGitHubCopilotModels({
+    token: "copilot-token-secret",
+    fetchImpl: (async () => {
+      throw new Error("network failed with token copilot-token-secret and upstream body secret");
+    }) as typeof fetch,
+  });
+
+  assert.equal(result.source, "fallback");
+  assert.deepEqual(result.failure, { kind: "network" });
+  assert.doesNotMatch(JSON.stringify(result), /copilot-token-secret|upstream body secret/);
+});
+
+test("Copilot HTTP diagnostics retain status and safe shape but redact body and malformed headers", async () => {
+  const result = await fetchGitHubCopilotModels({
+    token: "copilot-token-secret",
+    fetchImpl: (async () =>
+      new Response('{"secret":"raw-upstream-body"}', {
+        status: 429,
+        headers: {
+          "content-type": "application/json; charset=utf-8",
+        },
+      })) as typeof fetch,
+  });
+
+  assert.deepEqual(result.failure, {
+    kind: "http_status",
+    upstreamStatus: 429,
+    contentType: "application/json",
+    bodyShape: "json",
+  });
+  assert.doesNotMatch(JSON.stringify(result), /copilot-token-secret|raw-upstream-body/);
+
+  const malformedHeaderResult = await fetchGitHubCopilotModels({
+    token: "copilot-token-secret",
+    fetchImpl: (async () =>
+      new Response("private body", {
+        status: 502,
+        headers: { "content-type": "not a media type with private-header-detail" },
+      })) as typeof fetch,
+  });
+  assert.deepEqual(malformedHeaderResult.failure, {
+    kind: "http_status",
+    upstreamStatus: 502,
+  });
+  assert.doesNotMatch(JSON.stringify(malformedHeaderResult), /private-header-detail|private body/);
+});
+
+test("parseGitHubCopilotModels preserves capabilities.limits and capabilities.supports", () => {
+  const payload = {
+    data: [
+      {
+        id: "gemini-4-neon",
+        name: "Gemini 4 Neon",
+        model_picker_enabled: true,
+        capabilities: {
+          type: "chat",
+          limits: {
+            max_context_window_tokens: 1048576,
+            max_prompt_tokens: 1000000,
+            max_output_tokens: 65536,
+          },
+          supports: {
+            vision: true,
+            tool_calls: true,
+            reasoning_effort: ["low", "medium", "high", "xhigh"],
+          },
+        },
+      },
+      {
+        id: "future-1m-model",
+        name: "Future 1M Model",
+        model_picker_enabled: true,
+        capabilities: {
+          type: "chat",
+          limits: {
+            max_context_window_tokens: 1000000,
+            max_prompt_tokens: 0,
+            max_output_tokens: -1,
+          },
+          supports: {
+            vision: false,
+            tool_calls: false,
+            max_thinking_budget: 32768,
+          },
+        },
+      },
+    ],
+  };
+
+  const models = parseGitHubCopilotModels(payload);
+  assert.deepEqual(models, [
+    {
+      id: "gemini-4-neon",
+      name: "Gemini 4 Neon",
+      owned_by: "github",
+      max_context_window_tokens: 1048576,
+      max_input_tokens: 1000000,
+      max_output_tokens: 65536,
+      supportsVision: true,
+      supportsTools: true,
+      supportsThinking: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh"],
+    },
+    {
+      id: "future-1m-model",
+      name: "Future 1M Model",
+      owned_by: "github",
+      max_context_window_tokens: 1000000,
+      supportsTools: false,
+      supportsThinking: true,
+    },
+  ]);
+
+  const normalized = normalizeDiscoveredModels(models, "github");
+  const neon = normalized.find((m) => m.id === "gemini-4-neon");
+  assert.ok(neon);
+  assert.equal(neon.inputTokenLimit, 1048576);
+  assert.equal(neon.outputTokenLimit, 65536);
+  assert.equal(neon.supportsVision, true);
+  assert.equal(neon.supportsTools, true);
+  assert.equal(neon.supportsThinking, true);
+  assert.deepEqual(neon.supportedThinkingEfforts, ["low", "medium", "high", "xhigh"]);
+});
+
+test("parseGheCopilotModels preserves capabilities.limits and capabilities.supports", () => {
+  const payload = {
+    data: [
+      {
+        id: "gemini-4-neon",
+        name: "Gemini 4 Neon",
+        model_picker_enabled: true,
+        capabilities: {
+          type: "chat",
+          limits: {
+            max_context_window_tokens: 1048576,
+            max_prompt_tokens: 1000000,
+            max_output_tokens: 65536,
+          },
+          supports: {
+            vision: true,
+            tool_calls: true,
+            reasoning_effort: ["low", "medium", "high", "xhigh"],
+          },
+        },
+      },
+    ],
+  };
+
+  const models = parseGheCopilotModels(payload);
+  assert.deepEqual(models, [
+    {
+      id: "gemini-4-neon",
+      name: "Gemini 4 Neon",
+      owned_by: "ghe-copilot",
+      max_context_window_tokens: 1048576,
+      max_input_tokens: 1000000,
+      max_output_tokens: 65536,
+      supportsVision: true,
+      supportsTools: true,
+      supportsThinking: true,
+      supportedThinkingEfforts: ["low", "medium", "high", "xhigh"],
+    },
+  ]);
+});
+
+test("gemini-4-neon resolves to 1M context window in specs, capabilities, and contextManager", () => {
+  const spec = getModelSpec("gemini-4-neon");
+  assert.ok(spec, "MODEL_SPECS must include gemini-4-neon");
+  assert.equal(spec.contextWindow, 1048576);
+  assert.equal(spec.maxOutputTokens, 65536);
+  assert.equal(spec.supportsVision, true);
+  assert.equal(spec.supportsTools, true);
+  assert.equal(spec.supportsThinking, true);
+  assert.deepEqual(spec.geminiThinkingLevels, ["low", "medium", "high", "xhigh"]);
+
+  assert.equal(getModelContextLimit("github", "gemini-4-neon", EMPTY_CAPABILITY_SNAPSHOT), 1048576);
+  assert.deepEqual(resolveTokenLimit("github", "gemini-4-neon", EMPTY_CAPABILITY_SNAPSHOT), {
+    limit: 1048576,
+    specific: true,
+  });
 });

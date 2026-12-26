@@ -1,14 +1,12 @@
 ---
 title: "Guardrails"
-version: 3.8.51
-lastUpdated: 2026-08-29
+version: 3.8.52
+lastUpdated: 2026-10-17
 ---
 
 # Guardrails
 
 > **Source of truth:** `src/lib/guardrails/`
-> **Last updated:** 2026-08-29 — v3.8.51 (Video Bridge transcript provenance is caller-declared,
-> not yet server-verified — clarified per #11661)
 
 Guardrails enforce safety, policy, and content transformations at the boundary
 between OmniRoute and upstream providers. Each guardrail can inspect (and
@@ -18,24 +16,38 @@ upstream responses (`postCall`).
 The system is **fail-open**: if a guardrail throws while executing, the registry
 records the error and continues with the next guardrail rather than failing the
 request. Blocking is an explicit decision (`block: true`), never an accident.
+The one exception is an aborted request: when the caller's `signal` is aborted,
+a throwing guardrail rejects the hook run instead of being skipped.
+
+The hooks do **not** run on every route or every response. Read
+[Coverage and limits](#coverage-and-limits) before relying on a guardrail as a
+security control.
 
 ## Built-in Guardrails
 
-The registry auto-loads six guardrails in priority order on import
+The registry auto-loads these guardrails in priority order on import
 (see `registry.ts` → `registerDefaultGuardrails()`):
 
-| Priority | Name                | Stage(s)       | File                  |
-| -------- | ------------------- | -------------- | --------------------- |
-| `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`     |
-| `6`      | `audio-bridge`      | `preCall`      | `audioBridge.ts`      |
-| `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`      |
-| `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`        |
-| `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`  |
-| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts` |
+| Priority | Name                | Stage(s)       | File                      |
+| -------- | ------------------- | -------------- | ------------------------- |
+| `1`      | `agent-guard`       | `preCall`      | `agentGuard/guardrail.ts` |
+| `5`      | `vision-bridge`     | `preCall`      | `visionBridge.ts`         |
+| `6`      | `audio-bridge`      | `preCall`      | `audioBridge.ts`          |
+| `7`      | `video-bridge`      | `preCall`      | `videoBridge.ts`          |
+| `10`     | `pii-masker`        | `pre` + `post` | `piiMasker.ts`            |
+| `20`     | `prompt-injection`  | `preCall`      | `promptInjection.ts`      |
+| `95`     | `credential-masker` | `pre` + `post` | `credentialMasker.ts`     |
 
 Lower priority numbers run **first**.
 
 ### Vision Bridge (`visionBridge.ts`) — Modality Bridge PR-1
+
+The GLM 5.3 base model and `glm-5.3-{low,high,max}` have explicit
+`supportsVision:false` registry/spec metadata. The GLM 5.3 Flash variants
+remain native-vision models. Claude Code's `/v1/messages` route enters the
+shared `handleChat` pre-call guardrail chain **before** Claude-to-OpenAI
+translation; nested `Read` tool-result images must be described or handled
+before that translation lifts them into OpenAI `image_url` content (#17069).
 
 Intercepts image-bearing requests aimed at **non-vision models** and either
 reroutes the whole request to a vision-capable model or replaces the image
@@ -51,11 +63,13 @@ Flow:
    (`visionBridgeHelpers.ts`), which delegates to the **unified media
    detector** `detectMediaParts()` in `open-sse/utils/mediaParts.ts` — the
    single source of truth shared with the combo compatibility filter.
-   Extraction is allowlisted to top-level parts of the shapes
-   `replaceImageParts` can splice back (the extract↔replace contract): OpenAI
-   `image_url`, Anthropic base64 `source.type:"base64"`, Anthropic URL
-   `source.type:"url"`, and Responses API `input_image`. Nested hits and
-   indicator-only shapes are combo-filter material and are never extracted.
+   Extraction is allowlisted to the shapes `replaceImageParts` can splice
+   back (the extract↔replace contract): OpenAI `image_url`, Anthropic base64
+   `source.type:"base64"`, Anthropic URL `source.type:"url"`, and Responses
+   API `input_image`. Matching images nested inside Claude Code
+   `tool_result.content` and Responses tool outputs are also extracted and
+   replaced at their original paths; indicator-only shapes are combo-filter
+   material and are not extracted.
    Skip if none found.
 3. Resolve runtime config via `resolveVisionBridgeRuntimeSettings()`
    (`src/shared/constants/modalityBridgeDefaults.ts`): new `modalityBridge*`
@@ -65,26 +79,56 @@ Flow:
 4. Mode selector (`modalityBridgeVisionMode`, see table below) decides
    reroute vs describe. Reroute returns `modifiedPayload` with only `model`
    swapped, plus meta `{ rerouted, fromModel, toModel, imagesKept }`.
+   When a request for `auto/vision` resolves back to `auto/vision` in auto or
+   reroute mode, the selected model receives the original image. The router
+   requires native image support on the selected model and on any fallback,
+   including a model chosen by a connection default. For a remote image URL,
+   the router treats third-party Claude-format transports and MiniMax Code as
+   inline-only and can try a URL-capable fallback. Anthropic's own API can
+   receive the URL directly. Explicit describe mode still uses the caption path.
 5. Describe path: cap images at `maxImages`, compose the task-aware prompt,
    consult the describe cache, call the vision model **in parallel**
    (`Promise.allSettled`), and inject `[Image N]: <description>` text parts in
-   their place. A failed describe yields `null` and the original image part is
-   **preserved** (#4012) — except on the combo describe path when every
-   describe failed, where a confirmed non-vision upstream gets an
-   `(unavailable — no vision-capable provider connected)` stub instead (#8430).
+   their place. A failed describe yields `null`: the raw image is preserved for
+   unknown/vision-capable targets (#4012), but a **confirmed text-only direct
+   target** or zero-vision combo gets an explicit
+   `(unavailable — no vision-capable provider connected)` text stub for
+   every undescribed image, including partial failures and images beyond the
+   describe-call cap (#17069). The existing all-failed combo describe fallback
+   remains in place (#8430).
 6. Return `modifiedPayload` + meta (`imagesProcessed`, `descriptions`,
    `processingTimeMs`, `visionModel`).
 
 #### Mode selector (`modalityBridgeVisionMode`)
 
-| Mode       | Default | Behavior                                                                                                                                                                                                                                                |
-| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `auto`     | ✔       | Legacy heuristic, untouched (#6640/#7204): non-combo/`auto/` models reroute to the best vision model unless the original model already has usable credentials (then describe); combo targets always describe.                                           |
-| `describe` |         | Always describe — the reroute block is skipped entirely; the user's chosen model always answers.                                                                                                                                                        |
-| `reroute`  |         | Force reroute: the keep-credentialed-model guard is bypassed. The reroute-**target** credential guard still applies — when no usable vision target exists, the request falls through to describe so raw images never reach a text-only backend (#8430). |
+| Mode       | Default | Behavior                                                                                                                                                                                                                                                            |
+| ---------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`     | ✔       | Legacy heuristic, untouched (#6640/#7204): non-combo/`auto/` models reroute to the best vision model unless the original model already has usable credentials (then describe); combo targets always describe.                                                       |
+| `describe` |         | Always describe — the reroute block is skipped entirely; the user's chosen model always answers.                                                                                                                                                                    |
+| `reroute`  |         | Force reroute: the keep-credentialed-model guard is bypassed. The reroute-**target** credential guard still applies — when no usable vision target exists, the bridge blocks with a clear error rather than describing or sending raw images to a text-only target. |
 
 Forced modes short-circuit **before** the auto heuristic runs; `auto` behavior
 is byte-identical to the pre-PR-1 guardrail.
+
+#### API-key scope (`visionBridgeKeyScope.ts`)
+
+When the caller's API key restricts `allowedConnections`, quota pools
+(`allowedQuotas`) or models (`allowedModels` / `blockedModels` /
+`modelAccessMode: "restricted"` / `disableNonPublicModels`), the bridge only
+picks reroute and describe models the key may use, on connections the key may
+use. The describe call then always goes through the OmniRoute self-loop with
+the `x-omniroute-self-loop-key-id` header, so the receiving chat request
+enforces that key's connection and model policy again. `enforceApiKeyPolicy()`
+honors that header only together with the self-loop bearer, so it can only
+narrow access, and an id that does not resolve is rejected.
+
+If no vision model is permitted for the key, a **confirmed text-only
+target** rejects the image request locally with a clear HTTP 400 instead of
+forwarding image bytes to an incapable upstream (#17069). For targets with
+unknown or native vision capability, the describe path retains its previous
+fail-open behavior (meta `{ skipped: true, reason: "no_permitted_vision_model" }`).
+Requests without a key, and keys without these restrictions, behave exactly as
+before.
 
 #### Task-aware describe prompt (`modalityBridgeVisionTaskAware`)
 
@@ -130,11 +174,12 @@ the "unset" default.
 #### Describe cache (`modalityBridge/bridgeCache.ts`)
 
 In-memory LRU + TTL cache for describe outputs, shared process-wide.
-Key = `sha256(imageRef + composedPrompt + configuredBridgeModel)` with
-length-prefix framing (no field-boundary collisions). The model component is
-the **configured** bridge model, not the model that actually answered —
-`callVisionModel` may fall back internally, and keying per attempt would
-fragment the cache. Failed describes are never cached. Settings:
+The vision key hashes the serialized image reference, base prompt, and
+configured bridge model. It does not include the task-aware prompt or the
+model that actually answered, which can differ after a fallback, so an
+unchanged image that a client resends in a later turn reuses its description.
+A model name without a provider prefix that resolves to a concrete destination
+uses the same shared cache. Failed descriptions are never cached. Settings:
 
 | Key                             | Default | Range   |
 | ------------------------------- | ------- | ------- |
@@ -309,9 +354,9 @@ metrics/abort/cleanup — is hidden behind `processVideoPart` in
 That module also defines the explicit port boundaries `VideoMediaBrokerPort`
 (acquiring bytes and extracting sampled frames), `VideoAudioTranscriptionPort`
 (fusing a caller-declared audio transcript with the sampled captions), and
-`VideoDrilldownPort` (the frame drill-down persistence boundary; not yet wired
-into `processVideoPart` — only the separate `/api/modality-bridge/video/drilldown`
-route writes drill-down entries today).
+`VideoDrilldownPort` (the legacy raw-store shape). Production STT and frame retention
+are composed around the describing port through `createVideoSttAdapter` and
+`createVideoDrilldownAdapter`; the latter uses the shared opaque-handle lifecycle.
 
 The public `/v1` request path never imports or invokes a subprocess. Remote
 videos are downloaded under a 50 MiB bound; inline base64 videos have a
@@ -446,6 +491,41 @@ harness makes no network or paid model call unless `--execute-real` is passed an
 that explicit real run, its machine-readable verdict remains `HOLD`; synthetic
 payload/call-count measurements alone are not promotion evidence.
 
+The separate `scripts/perf/video-bridge-promotion-eval.ts` consumes FU-07 or
+FU-09 observations. Promotion admission requires all eight synthetic scenario
+kinds plus a sanitized real clip, at least three measured repetitions per role
+and case, all ten declared metrics, frozen media/prompt/expected-fact/settings
+digests, unique observation IDs and verified seeded A/B order. The execution
+receipt binds the corpus digest, exact candidate SHA and model revision. Missing
+or invalid measurements remain `HOLD`, including CPU above 30 s, peak RSS above
+512 MiB or pre-analysis above 30 s. These are evidence-admission caps, not a new
+runtime RSS enforcement guarantee.
+
+FU-07 requires at least 98% quality retention and p95 latency no more than 1.2x
+baseline, plus either a 0.05 absolute case-balanced mean recall improvement at
+equivalent mean caption calls, or at least 10% fewer mean post-dedup caption
+calls. FU-09 requires at least 0.85 quality, 95% retention, 20% median latency
+reduction and 10% token reduction. Critical-fact loss, injection compliance or
+missing usage prevents promotion. One execution cannot promote anything:
+`--previous-report` confirms two distinct, non-overlapping, consecutively
+eligible executions of the same policy/model revision/candidate/corpus. A
+sampling experiment cannot confirm a contact-sheet experiment.
+
+Collectors should score responses in memory and save `responseDigest` plus
+metrics and observation bindings, never response text. The consumer also reads
+legacy raw observations but never copies that text into its reports. Exactly
+one of `responseDigest` or `rawResponseText` is accepted for each observation.
+The versioned allowlist remains empty with an immutable `hold` default. An
+eligible entry requires its evidence reference, policy, model revision, exact
+candidate SHA, manifest digest and two distinct run IDs; conflicting contexts
+are rejected. These metadata are an audit contract, not proof that a referenced
+file contains genuine measurements. Review the actual receipts before adding
+any entry. The management stats endpoint and Video dashboard expose conservative
+readiness. A configured model alias alone does not establish its revision or
+the running candidate SHA, so the current dashboard reports `HOLD` rather than
+reusing eligibility from another execution context. Explicit experimental
+selection remains separate from promotion; no default is automatically changed.
+
 Callers may attach an optional `transcript.cues` array to a supported video
 part when they already possess aligned text. Each cue must carry `text`, a
 finite `start`/`end` interval inside the probed duration, and a whitelisted
@@ -455,15 +535,16 @@ OmniRoute never starts transcription from this metadata: validated cues are
 copied into the described result with source, confidence, and interval, and
 are rendered as untrusted observations alongside the frame captions. Invalid,
 out-of-range, or provenance-free text is rejected rather than mixed into the
-caption stream. The `source` field is presently caller-declared, not
-server-verified: OmniRoute enforces that the value is one of the three
-allowed strings, but does not yet cryptographically confirm that an
-`embedded` or `audio-bridge` label actually came from a server-owned
-extraction. Treat `source` as an untrusted hint until that verification
-lands; do not build authorization decisions on it.
+caption stream. Both request-body transcript channels normalize supplied
+provenance to `client`, including self-asserted `embedded` or `audio-bridge`
+labels. Only a server-owned adapter can assign those trusted labels through
+the code-only `trustedSource` argument; a request JSON field cannot reach
+that argument. Transcript text remains untrusted media-derived content,
+regardless of its provenance, and must never determine authorization.
 
-An advanced caller may provide an already-authorized `audioTranscript` track
-for the same video. The fusion seam runs visual and audio observations under
+An advanced caller may provide an `audioTranscript` track for the same video;
+it is treated as client-provided text, not proof of server transcription.
+The fusion seam runs visual and audio observations under
 one deadline and abort signal, orders them on a common timeline, collapses
 exact duplicates, and reports a partial result when only one side succeeds.
 An invalid `audioTranscript` degrades to that partial result — the visual
@@ -495,7 +576,23 @@ body sent upstream to the model is unchanged. An observed request also populates
 no durable Memory (both request- and response-derived extraction are skipped),
 so the model's own reply cannot echo transcript text into Memory.
 
-**Raw video fields (#12430).** When the bridge is enabled and native video support is unknown or absent, defined `transcript`/`audioTranscript` fields also activate `videoBridgeObserved`, even after description failure or a `maxVideos` limit. `null` and empty strings count; absent fields and non-video metadata do not. Retained copies redact these fields or omit the request, and caches/Memory are bypassed. The provider payload stays unchanged.
+**Raw video fields (#12430).** When the bridge is enabled and native video support is unknown or absent, defined `transcript`/`audioTranscript` fields also activate `videoBridgeObserved`, even after description failure or a `maxVideos` limit. `null` and empty strings count; absent fields and non-video metadata do not. Retained copies redact these fields or omit the request, and caches/Memory are bypassed.
+
+On those fallback paths, valid caller cues become supported `text`/`input_text`
+parts rather than nonstandard provider fields. Both request-supplied tracks
+remain untrusted `client` observations, with an explicit warning that the video
+was not described and timestamps were not verified against the media. The existing
+256-cue/64-KiB total and per-cue budgets apply across the two tracks together;
+timestamps must fit the broker's 600-second ceiling and any supplied focus
+window. Invalid tracks are discarded, not forwarded as arbitrary text; a valid
+sibling may still be used unless their combined budget is exceeded. Null/empty
+fields add no text. No media fetch or transcription is added by this fallback.
+Transcript extension fields are removed from the fallback video carrier and its
+`video_url`/`source` objects. The OpenAI wire allowlist stays strict; unknown-native
+video carriers remain available and known text-only targets keep safe markers.
+Structured redaction shadows protect the appended transcript text, while the
+original caller-owned request remains unchanged. Native-supported targets and
+disabled bridges retain their existing bypass behavior.
 
 Additional retained copies use the same observed-request signal. The raw
 pre-guardrail client-request snapshot, in-memory pending request, and early
@@ -550,11 +647,48 @@ derivation version, creation time, server-computed content hash, and hashed pare
 reference plus the trusted caller's parent-content hash. Cancellation is checked
 between asynchronous decode/hash phases before the atomic cache commit.
 
-This tranche does not yet connect a production producer to the route and does not
-provide multi-resolution variant selection. The transparent Video Bridge request
-path therefore incurs no added work, while tenant-bound principal derivation and
-the full FU-08 multi-resolution lifecycle remain explicit follow-up work rather
-than documented as complete behavior.
+The production producer reuses already-derived broker frames only after successful
+visual analysis, with no second video download/extraction. It requires operator
+`modalityBridgeVideoDrilldownEnabled=true`, strict per-part `drilldown: true`, and
+an authenticated API-key record ID. Client-declared principal/session values never
+establish ownership. Without all three conditions it does not hash, resize or retain
+additional frames. Retention failure preserves the usable visual response. Consented
+requests bypass the whole-video result cache so cached results never replay handles.
+
+Successful JSON and SSE responses expose at most four opaque handles in the bounded
+`x-omniroute-video-drilldown` header. Authorized browser origins can read that header
+without broadening the CORS origin policy. New handles use `v1.<32-byte random base64url
+token>`, and the registry retains only
+their SHA-256 hashes. The reader/header parser also accepts legacy 64-hex tokens.
+The authenticated public consumer is
+`GET /api/v1/video-bridge/drilldown?handle=...`, independently gated by
+`modalityBridgeVideoDrilldownRemoteEnabled=true`. Explicit persisted false revokes
+access even when the legacy `OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_REMOTE_ENABLED` env
+fallback is enabled. Production retention has the analogous legacy
+`OMNIROUTE_VIDEO_BRIDGE_DRILLDOWN_ENABLED` fallback. Both fallbacks default off.
+
+The consumer derives ownership from the authenticated key and applies key policy:
+both GET and DELETE belong to the `video` endpoint category, including the `/v1`
+and `/api/v1` aliases. Keys with a nonempty endpoint allowlist must include `video`;
+unrestricted keys remain compatible. The consumer
+returns the same 404 for unknown, expired and another key's handles. It accepts
+`variant=preview|standard|detail` (maximum JPEG dimension 320/640/1280, never upscaled),
+`limit=1..8` (or the legacy `frames` alias, never both), zero-based `page`, and optional
+`start`/`end` focus seconds. Duplicate
+query keys and reversed focus windows are rejected. Each returned variant has a hash
+of its actual content and actual resolution metadata, linked to the retained source.
+Variants are derived on read rather than stored as extra retained copies. The JSON
+response, including Base64/envelope, is capped at 32 MiB; an oversized page returns
+413 and the client must request fewer frames. Reads check cancellation around each
+resize and recheck handle validity before returning. `DELETE` by owner is idempotent;
+deletion or TTL expiry releases the retained source and usage accounting.
+
+The shared store is process-local: handles expire on restart and are not transferable
+between independent OmniRoute processes. Management stats expose effective retention/
+remote policy and aggregate retained entries/bytes only, never media, references,
+principal IDs or handles. The Video settings panel shows those values and can persist
+both consent switches. This implementation documentation is not live deployment or
+promotion evidence; real-model acceptance is tracked separately.
 
 Frames are captioned sequentially with the configured Video model. An empty
 Video override inherits the Vision setting; if both are empty, the Vision
@@ -583,7 +717,8 @@ The guardrail extracts every supported video part but describes no more than
 `modalityBridgeVideoMaxVideos`. For a target proven to have
 `supportsVideo === false`, failed and over-limit videos become explicit safe
 text markers so no raw video survives. When capability is unknown, those parts
-remain untouched. Targets with `supportsVideo === true` bypass the bridge.
+retain their video carrier; any fallback transcript follows the bounded text
+conversion above. Targets with `supportsVideo === true` bypass the bridge.
 The client request abort signal propagates through download, broker queue,
 subprocesses, and caption calls; aborts stop between videos and never fail open
 to raw media.
@@ -627,8 +762,119 @@ Runs on **both** stages.
   `output_text` and `output[].content[].text`). If any redaction occurs, the
   modified response replaces the original.
 
-The guardrail never blocks; it only annotates (`meta.detections`,
-`meta.redacted`) or rewrites.
+The guardrail never blocks a request; it only annotates (`meta.detections`,
+`meta.redacted`) or rewrites. It blocks a non-streaming response, which then gets a
+`400`, when `PII_RESPONSE_SANITIZATION_MODE=block` finds a match and when the
+response cannot be checked. In that mode a response from the semantic cache goes
+through the post-call hooks before it is replayed. If one of them blocks or changes it,
+the request goes to the provider.
+
+**Reversible vault (`PII_REVERSIBLE_VAULT_ENABLED`, default `false`).** When both
+`PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on (DB override >
+env > default, read once per request), `handleChat` opens one vault per client
+request (`src/lib/pii/requestTokenVaultScope.ts`) and passes it to the pre-call
+pass as `GuardrailContext.tokenVault`. The masker then writes surrogate tokens
+such as `<<PII_EMAIL_QWERTYUI_1>>` instead of `[EMAIL_REDACTED]`, for built-in,
+validated (GDPR/POPIA) and custom rules alike. The nonce is 8 random uppercase
+letters per request, and the same value gets the same token within the request.
+Only the masker mints: the prompt-injection guard and `/api/guardrails/test` run
+without a vault and keep the placeholders.
+
+- The provider, every combo leg, retry, fusion panel member and the fusion judge
+  see tokens only. The tokens are restored once, on the 2xx response that leaves
+  `handleChat`: per field on the parsed SSE (a token split across events still
+  resolves; tool-call arguments are JSON-escaped) or per field on a JSON body,
+  with a recomputed `Content-Length`. Content and reasoning text and tool-call
+  arguments are restored. Error bodies (4xx/5xx) keep the tokens.
+- Failures stay private: if minting fails or the vault refuses a value (1000
+  entries, 256 characters per value, 64 KB in total), the placeholder is written
+  instead; a token the vault cannot resolve, or a restore that fails, stays
+  literal and only a count is logged. The vault holds no timers and no global
+  state; it is cleared when the response stream ends, is cancelled or errors.
+- When a request minted tokens, memory extraction, the idempotency save and both
+  semantic-cache writes are skipped, because no later request could resolve
+  those tokens. In call logs the provider request and response carry tokens; the
+  logged client request body is still the raw client input, as with plain
+  redaction.
+- Tokens use a per-request random nonce, so the prompt prefix changes on every
+  turn: provider-side prompt caching does not hit for masked turns, and a token
+  that comes back in a later turn (for example via `previous_response_id`)
+  belongs to an old request and stays literal.
+
+#### Per-type selection, custom patterns and detection counters
+
+**Dashboard → Settings → Security → PII masking** chooses _what_ is masked. It
+does not switch masking on: that is still `PII_REDACTION_ENABLED` (request) and
+`PII_RESPONSE_SANITIZATION` (response + SSE), both off by default.
+
+- **Per-type selection** — the built-in ids are listed in
+  `src/shared/constants/piiTypes.ts` (`PII_BUILTIN_TYPES`). Unset means every
+  type (the behaviour before this setting existed). The request engine's
+  `ssn_us` pattern maps to `ssn`. Templates (Minimal, Standard, Financial,
+  Brazilian, USA, GDPR, POPIA, Full) only fill the checkboxes in the UI.
+- **GDPR and POPIA identifiers** — twelve built-in ids covering EU and South
+  African personal identifiers (table below). Their regexes, validators and
+  jurisdiction tags live in one table, `src/shared/utils/piiPatterns.ts`, which
+  both the response sanitizer (`src/lib/piiSanitizer.ts`) and the request
+  masker (`src/shared/utils/inputSanitizer.ts`) consume. A match is redacted
+  only when its validator accepts it; a bare run of digits is never enough. An
+  operator who saved a narrowed selection before these ids existed keeps the
+  behaviour it had until the new ids are ticked.
+- **Custom patterns** — up to 20 regex or wildcard patterns (`*` = up to 64
+  non-whitespace characters, `?` = one). Matches become `[CUSTOM_REDACTED]`.
+  Every pattern goes through `compilePiiCustomPattern()`
+  (`src/shared/utils/piiCustomPatterns.ts`): at most 500 characters, flags limited
+  to `g i m s u`, must compile, must pass `safe-regex` (catastrophic
+  backtracking), and must not match an empty string or a redaction placeholder.
+  A pattern that fails is refused when saved and when tested, and a stored row
+  that fails is skipped at runtime instead of being compiled. Custom patterns only
+  run while masking is on.
+- **Detection counters** — per-type counts (never matched values), held in
+  memory and reset on restart (`src/lib/pii/piiDetectionStats.ts`). They only
+  increase while masking is on.
+
+The settings live in the `key_value` table (namespace `pii_settings`,
+`src/lib/db/piiSettings.ts`) and are read through a 1 s cache. API:
+
+| Method | Path                     | Purpose                                                                 |
+| ------ | ------------------------ | ----------------------------------------------------------------------- |
+| `GET`  | `/api/settings/pii`      | Flag state, `enabledTypes`, `customPatterns`, detection counters        |
+| `PUT`  | `/api/settings/pii`      | Replace `enabledTypes` (`null` = all) and/or `customPatterns`           |
+| `POST` | `/api/settings/pii/test` | Dry-run one pattern against a sample of at most 8 KB; nothing is stored |
+
+All three require management auth and validate the body with Zod
+(`src/shared/validation/schemas/piiSettings.ts`). With login disabled
+(`requireLogin=false`) `GET` and the test endpoint are open, but `PUT` still
+needs a dashboard session, a `manage`-scope API key, an `oma_` access token
+with write scope or higher, or the CLI token or internal-service token sent
+from loopback.
+
+#### GDPR (EU) and POPIA (South Africa) identifiers
+
+| Id                  | Identifier               | Validation                                                                           |
+| ------------------- | ------------------------ | ------------------------------------------------------------------------------------ |
+| `iban`              | IBAN                     | Known country, exact length for that country, ISO 13616 MOD-97-10                    |
+| `eu_vat`            | EU VAT number            | Known member-state prefix and that state's number format (no VIES lookup)            |
+| `es_dni_nie`        | Spanish DNI / NIE        | Control letter (value mod 23); NIE is `X/Y/Z` + 7 digits                             |
+| `it_codice_fiscale` | Italian Codice Fiscale   | Control letter from the odd/even position tables                                     |
+| `pl_pesel`          | Polish PESEL             | Weighted checksum and an encoded birth date that exists                              |
+| `nl_bsn`            | Dutch BSN                | 11-proof (weights 9..2, -1)                                                          |
+| `de_steuer_id`      | German Steuer-ID         | ISO 7064 Mod 11,10 plus the digit-structure rules (no leading 0)                     |
+| `se_personnummer`   | Swedish personnummer     | Luhn over the last ten digits and a plausible birth date (10 or 12 digits)           |
+| `za_id`             | South African ID number  | Luhn over all 13 digits, valid birth month/day, citizenship digit 0 or 1             |
+| `za_phone`          | South African phone      | `+27` / `27` prefix, or the national `0..` form written with a space or hyphen       |
+| `za_vat`            | South African VAT number | 10 digits starting with `4` **and** "VAT" / "BTW" in the 48 characters before        |
+| `za_tax_ref`        | South African tax ref.   | 10 digits starting `0`-`3`, Luhn, **and** "tax" / "SARS" in the 48 characters before |
+
+Because the digit-only formats collide with order numbers, build numbers and
+timestamps, the weakest ones (`za_vat`, `za_tax_ref`) need the keyword cue, and
+a bare ten-digit `0..` number is not treated as a South African phone number.
+Spaced IBANs (`GB29 NWBK ...`) are not matched. On the streaming path the cue is
+looked up inside the current chunk only. The ids sit ahead of the generic phone
+patterns, so a validated identifier keeps its own placeholder
+(`[IBAN_REDACTED]`, `[NL_BSN_REDACTED]`, ...). The `gdpr` and `popia` templates
+select the EU and South African ids respectively. Masking itself stays opt-in
+(Hard Rule #20): nothing here changes a feature-flag default.
 
 ### Prompt Injection (`promptInjection.ts`)
 
@@ -642,7 +888,7 @@ options:
 | Mode            | `INJECTION_GUARD_MODE` / `INPUT_SANITIZER_MODE`                                                       | `warn`  | Injection policy: `block`, `warn`, or `log`. (`redact` is accepted for back-compat but does **not** strip injection text; request PII rewrite is controlled by `PII_REDACTION_ENABLED`.) |
 | Block threshold | `blockThreshold` option / `INPUT_SANITIZER_BLOCK_THRESHOLD` (alias `INJECTION_GUARD_BLOCK_THRESHOLD`) | `high`  | Minimum severity required to block. Medium is observe-only at default.                                                                                                                   |
 
-**Mode precedence** (`getMode`): caller `options.mode` →
+**Mode precedence** (`resolveInjectionMode`): caller `options.mode` →
 `INJECTION_GUARD_MODE` **DB feature-flag override** (Dashboard → Settings →
 Feature Flags) → `INJECTION_GUARD_MODE` env → `INPUT_SANITIZER_MODE` env →
 `warn`. A dashboard override therefore wins over the env vars, so the Feature
@@ -665,13 +911,11 @@ suspicious content detected" }`. In `warn`/`log` modes the guardrail logs but
 allows the call. The shared helper `evaluatePromptInjection()` is also exported
 for callers that need to evaluate prompts without going through the registry.
 
-**Scan bound (v3.8.20):** the detector only inspects the **first 16 KB** of
-joined prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 bytes) in
-`src/shared/utils/inputSanitizer.ts`. Both `detectInjection()` and
-`evaluatePromptInjection()` `slice(0, MAX_INJECTION_SCAN_BYTES)` before running
-the pattern loop. Injection directives sit near the top of an input, so this
-caps regex CPU/GC on multi-hundred-KB payloads without weakening detection (cf.
-#3932, #4041).
+**Scan bound (v3.8.20):** the detector inspects at most **16 KB** of joined
+prompt text — `MAX_INJECTION_SCAN_BYTES = 16 * 1024` (16 384 characters) in
+`src/shared/utils/inputSanitizer.ts`. A longer text is reduced to its first and
+last 8 KB before the pattern loop. This caps regex CPU/GC on multi-hundred-KB
+payloads (cf. #3932, #4041).
 
 ### Credential Masker (`credentialMasker.ts`)
 
@@ -698,10 +942,189 @@ to the upstream provider or back to the client.
   pattern. Header-shaped keys (`authorization`, `x-api-key`, `api-key`,
   `apikey`) are redacted structurally (value only, scheme prefix like
   `Bearer `/`Basic ` preserved) rather than via the generic text regex.
-- The guardrail never blocks; it only rewrites (`modifiedPayload` /
-  `modifiedResponse`) and annotates (`meta.credentialsRedacted`, `meta.count`).
+- A value behind a label is masked even when it has no provider prefix:
+  `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `client_secret: …`, `?api_key=…`
+  (labels: `password`, `passwd`, `secret`, `secret_key`, `secret_access_key`,
+  `api_key`, `access_token`, `refresh_token`, `auth_token`, with any prefix such
+  as `DB_`). The label and separator stay and the value becomes
+  `[REDACTED:secret]`. The value needs 12 or more characters, so prose such as
+  `password: required` stays readable; a value that starts with `$` or `%` (a
+  variable reference) is left alone.
+- The guardrail rewrites (`modifiedPayload` / `modifiedResponse`) and annotates
+  (`meta.credentialsRedacted`, `meta.count`). It blocks in one case only: a payload nested
+  deeper than 64 levels cannot be checked for credentials, so it is refused rather than
+  forwarded unmasked.
 
 Regression guard: `tests/unit/credential-masker-guardrail.test.ts`.
+
+### Agent Guard (`agentGuard/`)
+
+The agent guard classifies the client behind a request to the `claude` or
+`anthropic` provider from its headers. `AGENT_GUARD_MODE` takes three values:
+`off` (default), `monitor` and `block`. With `off`, no header is read and
+nothing is logged.
+
+Official agents are recognised by these headers (compared case-insensitively):
+
+- Claude Code: a `User-Agent` starting with `claude-cli/` or `claude-code/`, or
+  `x-app: cli` together with an `anthropic-beta` header or a `User-Agent` that
+  contains `claude`.
+- Anthropic SDKs: a `User-Agent` starting with `Anthropic/`, `AsyncAnthropic/`,
+  `anthropic-typescript/` or `anthropic-python/`.
+
+The logger's default level in production (`info`) shows both kinds of line.
+With `APP_LOG_LEVEL=warn` only the known third-party lines remain.
+
+Log fields: `agent`, `thirdParty`, `provider`, `model`, `apiKeyId`,
+`userAgent`, `xApp`, `anthropicBeta`, `xTitle`, `referer`, `stainless`. Header
+values and the model string are capped at 200 characters. The referer is logged
+without its query string, fragment and userinfo. The API key, `Authorization`,
+`x-api-key` and cookies are never read.
+
+Files: `src/lib/guardrails/agentGuard/classifier.ts`,
+`src/lib/guardrails/agentGuard/policy.ts`,
+`src/lib/guardrails/agentGuard/guardrail.ts`,
+`src/lib/guardrails/agentGuard/settings.ts`,
+`src/lib/guardrails/agentGuard/logLine.ts`,
+`src/lib/guardrails/agentGuard/enforcement.ts`,
+`src/sse/handlers/chat/agentGuardGate.ts`.
+
+**Classification limits (both modes):**
+
+- An agent built on an official SDK that sends no `X-Title`, `HTTP-Referer` or
+  own `User-Agent` looks like the SDK. `x-stainless-*` headers alone do not
+  make a client official.
+- Third-party agents are matched by whole-word tokens in `User-Agent`,
+  `X-Title` and `HTTP-Referer` (or `Referer`). Unlisted clients show up as
+  `unknown`.
+- Requests from browser-based clients carry the browser's own `User-Agent` and
+  show up as unidentified, unless `X-Title` or the referer carries a known
+  third-party token.
+- One log line per observed request: expect volume on busy instances.
+
+#### Monitor
+
+With `AGENT_GUARD_MODE=monitor`, requests whose model string names the `claude`
+or `anthropic` provider are classified by their client headers. When the client
+is not an official agent, one log line with `tag: "AGENT_GUARD"` is written. It
+is `warn` for a known third-party agent and `info` for an unidentified client.
+Priority `1`: the guardrail only reads headers and never changes the payload,
+so it runs before the media bridges. `monitor` never blocks.
+
+**Limits of `monitor`:**
+
+- Every signal is a client-controlled header. This is observation, not access
+  control.
+- The provider is read from the model string before the model is resolved:
+  `provider/model`, a provider alias such as `cc/…`, and quota-share ids
+  (`qtSd/<group>/<provider>/<model>`). Bare model ids, model aliases, combos
+  and later routing normalization are not followed. Those requests are not
+  observed.
+- A caller can skip it per request through the registry disable channels (see
+  [Disabling Guardrails Per-Request](#disabling-guardrails-per-request)).
+  Skipped requests are not observed.
+- It runs only where `runPreCallHooks` runs (see
+  [Coverage and limits](#coverage-and-limits)).
+
+#### Block
+
+With `AGENT_GUARD_MODE=block`, the pre-call guardrail does nothing. The chat
+handler makes the decision instead:
+
+1. The decision is made when a target is about to be dispatched, on the
+   provider the request resolved to. Provider aliases, bare model ids,
+   quota-share ids and every combo target are covered.
+2. It does not run in the guardrail registry, so the per-request disable
+   channels do not apply to it.
+3. A known third-party agent is refused. An unidentified client is logged as in
+   `monitor`, and refused only with `AGENT_GUARD_STRICT=true`. Claude Code and
+   the official Anthropic SDKs are never refused.
+4. The refusal is HTTP 403 with `error.type` `permission_error` and
+   `error.code` `client_agent_not_allowed`. The body is an OpenAI-style error.
+   On Anthropic-format requests it also carries `type: "error"` at the top
+   level. There is no `Retry-After` header, and the refusal is returned before
+   any stream starts.
+5. A refusal is not a provider failure. It does not touch the provider circuit
+   breaker, connection cooldowns or model lockouts.
+6. In a combo, a refused target is skipped and the remaining targets run. The
+   request fails with the policy error when at least one target was refused and
+   no target got past the guard. The combo keeps its own error when a top-level
+   entry names another known provider, by a prefix or by the step's provider id.
+   A refused priority target with `fallbackOnlyOnQuotaExhaustion` is skipped the
+   same way and does not stop the combo. A shadow target is checked and logged, but it never
+   counts as a target that got past the guard.
+7. A `fusion` combo fails before the panel runs when the judge the fusion
+   service will use would be refused. That judge comes from the combo's
+   configuration or from the global combo defaults. The same check runs when a
+   fusion combo is reached through the safety-net redirect.
+8. One log line per request and provider, with `tag: "AGENT_GUARD"`, `warn`
+   for a refusal, and the same fields as `monitor`.
+9. On an internal error the guard fails open. The request proceeds and one
+   `warn` line `agent guard failed open` is logged.
+
+**Limits of `block`:**
+
+- Every signal is a client-controlled header. A client that sends
+  `User-Agent: claude-cli/…` is treated as Claude Code. `block` deters
+  unmodified third-party agents. It is not access control.
+- A proxy that strips the identifying headers turns any client into an
+  unidentified one. Such a client is served without `AGENT_GUARD_STRICT` and
+  refused with it. Run the guard on the instance that faces the clients. A
+  second OmniRoute instance behind the first sees the first one's headers.
+- `AGENT_GUARD_STRICT` refuses every client on those providers that is not
+  Claude Code or an official SDK. That includes browser-based clients and the
+  dashboard playground. The dashboard combo live test is exempt, also through
+  the safety-net redirect.
+- Some features build their own chat request instead of passing the client's
+  request on. Four of them send it back through OmniRoute's `/v1/...` routes:
+  - batch jobs (`src/lib/batches/dispatch.ts`)
+  - the MCP inference tools (`open-sse/mcp-server/tools/inferenceTools.ts`)
+  - A2A smart routing (`src/lib/a2a/skills/smartRouting.ts`)
+  - the vision bridge when it describes an image through OmniRoute
+    (`src/lib/guardrails/visionBridgeHelpers.ts`)
+- The Telegram chat proxy (`src/lib/telegram/chatProxy.ts`) builds its request
+  in process and calls the chat handler directly.
+- Those inner requests carry OmniRoute's own headers, not the headers of the
+  client that started them. The guard classifies them as unidentified clients.
+- Without `AGENT_GUARD_STRICT`, those inner requests are served on the guarded
+  providers whoever the original client was. A third-party agent that reaches
+  Claude through them is not refused.
+- With `AGENT_GUARD_STRICT`, those inner requests are refused on the guarded
+  providers whoever started them, Claude Code included.
+- Only requests that go through the chat handler are gated. Model validation
+  (`src/lib/modelValidation/runner.ts`) calls the request core directly and is
+  not gated.
+- Only the `claude` and `anthropic` providers are covered. Claude models served
+  by another provider are not covered, and neither is the `claude-web`
+  provider.
+- Some combos name their remaining targets without a provider prefix, as bare
+  model ids or nested combos. When those targets are unavailable for an
+  unrelated reason (open breaker, cooldown, lockout), the request fails with
+  the policy error.
+- A skipped combo target clears that target's last-known-good pin, as any
+  skipped target does.
+- A fusion judge named with a guarded provider prefix is refused before the
+  panel runs. That covers `anthropic/…`, `claude/…`, an alias such as `cc/…`,
+  a context suffix such as `[1m]`, and quota-share names on those providers.
+- A fusion judge written as a bare model id, or as a model alias that resolves
+  to a guarded provider, is refused only when it is dispatched. The panel has
+  already run by then. Naming the judge with its provider prefix avoids that.
+  No judge spelling reaches a guarded provider unrefused.
+- The pre-check refuses a configured Claude judge even when the fusion service
+  would drop that judge at run time. The service drops a judge the operator
+  hid, and a judge that cannot take the request's media. The second case covers
+  unconfirmed vision support and other media the judge does not accept. Both
+  combo paths behave this way.
+- On the safety-net redirect, the combo service receives empty settings. A
+  judge set only in the global combo defaults is never used there.
+- While `block` is on, a client the guard would refuse on a guarded provider
+  does not use the sidecar fast path, for any model. Under `AGENT_GUARD_STRICT`
+  that is every unidentified client. After its relay token check,
+  `POST /v1/relay/chat/completions/bifrost` answers those requests with a 503
+  and the `X-Bifrost-Fallback` header.
+- `POST /v1/messages/count_tokens` gives the local estimate to a client the
+  guard would refuse on the provider the model resolves to.
+- There is no per-key exemption.
 
 ## Base Contract (`base.ts`)
 
@@ -769,26 +1192,56 @@ useful for tracing.
 
 `resolveDisabledGuardrails({ apiKeyInfo, body, headers })` aggregates a
 de-duplicated list of guardrail names that should be skipped for the current
-request. Sources (all optional, all merged):
+request. There are five channels, read in this order and merged into one list
+(first occurrence wins when de-duplicating):
 
-- `apiKeyInfo.disabledGuardrails`
-- Request body `disabledGuardrails` (top-level)
-- Request body `metadata.disabledGuardrails`
-- Header `x-omniroute-disabled-guardrails` (or legacy
-  `x-disabled-guardrails`)
+1. `apiKeyInfo.disabledGuardrails` (read, but no setting stores it today)
+2. Request body `disabledGuardrails` (top-level)
+3. Request body `metadata.disabledGuardrails` (only when `metadata` is an object)
+4. Header `x-omniroute-disabled-guardrails`
+5. Legacy header `x-disabled-guardrails`
 
-Values may be arrays of strings or a comma-separated string; names are
-normalized to lowercase kebab-case (`pii_masker` → `pii-masker`). The result
-is passed through `context.disabledGuardrails` to the registry, which skips
-matching guardrails (`skipped: true` in `results`).
+All five channels are merged, the two headers included: sending both
+`x-omniroute-disabled-guardrails` and `x-disabled-guardrails` skips the union of
+their lists, and an empty modern header no longer hides the legacy one
+([#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412), fixed in
+[#16805](https://github.com/cheaper-inference/OmniRoute/pull/16805)).
+
+Values may be arrays of strings or a comma-separated string; names are trimmed
+and normalized to lowercase kebab-case (`pii_masker` → `pii-masker`), and empty
+entries are dropped. The result is passed through `context.disabledGuardrails`
+to the registry, which skips matching guardrails (`skipped: true` in `results`).
+
+In `block` mode the operator's choice wins: `prompt-injection` is dropped from
+channels 2 to 5, the ones a request can fill. As nothing stores channel 1 today, there
+is no exception per API key: a server that needs one uses `warn` or `log` mode. In those
+modes, and for every other guardrail, the channels work as described above.
+
+The disable list only affects the **registry**. Prompt-injection `block` mode is
+a mandatory boundary: the injection-guard middleware
+(`src/middleware/promptInjectionGuard.ts`) calls `evaluatePromptInjection()`
+without any caller-controlled disable list (the dead
+`resolveDisabledGuardrails({ body })` call it used to make was removed in
+[#16934](https://github.com/cheaper-inference/OmniRoute/pull/16934)), so a request
+that disables `prompt-injection` is still rejected in `block` mode. This is by
+design. The disable channels are caller-controlled (request body,
+metadata, headers), and a caller must not be able to switch off a security
+control the operator set
+([#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413)). The header
+union from [#16412](https://github.com/cheaper-inference/OmniRoute/issues/16412)
+changes only which registry guardrails are skipped; it does not let a client
+bypass the middleware. Mandatory per-key and per-group guardrail policies are
+tracked in the v4 RFC [#16417](https://github.com/cheaper-inference/OmniRoute/issues/16417).
+See [Coverage and limits](#coverage-and-limits).
 
 ## Execution Order
 
 For each request flowing through `src/sse/handlers/chat.ts` and
-`open-sse/handlers/chatCore.ts`:
+`open-sse/handlers/chatCore.ts` (the chat-family routes listed under
+[Coverage and limits](#coverage-and-limits)):
 
 1. `resolveDisabledGuardrails(...)` builds the skip list from API key, body,
-   and headers.
+   and headers (without `prompt-injection` from body and headers in `block` mode).
 2. `guardrailRegistry.runPreCallHooks(body, ctx)` runs guardrails in ascending
    priority order:
    - Disabled guardrails are recorded as `skipped`.
@@ -797,26 +1250,84 @@ For each request flowing through `src/sse/handlers/chat.ts` and
      a guardrail rejection response.
 3. The (potentially rewritten) payload flows into combo routing and upstream
    dispatch.
-4. After the response is assembled, `guardrailRegistry.runPostCallHooks(...)`
-   runs the same chain on the response. `block: true` here drops the upstream
-   response.
+4. **Non-streaming only:** after the response is assembled,
+   `guardrailRegistry.runPostCallHooks(...)` runs the same chain on the
+   response. `block: true` here drops the upstream response and returns HTTP 400. Streamed responses skip this step entirely.
+5. **Reversible vault only:** when the request minted tokens, `handleChat`
+   restores them on the 2xx response it returns, after the post-call hooks and
+   the streaming PII transform, so `PII_RESPONSE_SANITIZATION` sees tokens and
+   model-generated PII, never a restored original.
 
 Guardrails that throw are recorded with `error: <message>` and logged via
 `logger.warn`, but the chain continues — fail-open by design.
+
+## Coverage and limits
+
+The guardrail registry is wired into the chat pipeline only. These limits are
+pinned by `tests/unit/guardrail-pipeline-wiring-characterization.test.ts` and
+`tests/unit/guardrail-pipeline-characterization.test.ts`; update those tests
+deliberately when the behavior changes.
+
+### Where the hooks run
+
+| Hook / control                      | Runs on                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `runPreCallHooks`                   | Requests handled by `handleChat` (`src/sse/handlers/chat.ts`): `/v1/chat/completions`, `/v1/completions`, `/v1/messages`, `/v1/responses` (and `/v1/responses/*`), `/v1/relay/chat/completions`, `/v1/providers/{provider}/chat/completions`, `/v1/api/chat`, `/v1/antigravity`, `/v1beta/models/*`, and the Telegram chat proxy. Also the dashboard test endpoint `/api/guardrails/test`. A pre-call block returns HTTP 400. |
+| `runPostCallHooks`                  | **Non-streaming** chat responses only (`open-sse/handlers/chatCore/nonStreamingResponse.ts`), and semantic cache entries when the PII filter is in `block` mode (`postCallGuardrailContext.ts`). Streamed responses never reach it.                                                                                                                                                                                           |
+| Streaming PII                       | `createPiiSseTransform` (`src/lib/streamingPiiTransform.ts`), piped in `streamingPipeline.ts` when `PII_RESPONSE_SANITIZATION` is on. It is not a guardrail, so the disable channels don't affect it.                                                                                                                                                                                                                         |
+| Reversible PII vault                | Requests handled by `handleChat` only, when `PII_REDACTION_ENABLED` and `PII_REVERSIBLE_VAULT_ENABLED` are on. Tokens are minted by the `pii-masker` pre-call and restored at the `handleChat` exit (`src/lib/pii/requestTokenVaultScope.ts`). Disabling `pii-masker` for a request means nothing is minted.                                                                                                                  |
+| Injection-guard middleware (legacy) | Every prompt-bearing `/v1` route, chat-family included (see [route coverage](#injection-guard-route-coverage--red-team-phase-8--block-d)). Prompt injection only.                                                                                                                                                                                                                                                             |
+
+### What is not covered
+
+- **Media, embeddings and data routes** (`/v1/images/*`, `/v1/embeddings`,
+  `/v1/audio/*`, `/v1/videos/generations`, `/v1/music/generations`,
+  `/v1/rerank`, `/v1/search`, `/v1/moderations`) never reach the registry. No
+  PII masking, credential masking or modality bridge runs there. Their only
+  check is the legacy injection-guard middleware.
+- **Streamed responses** get no post-call guardrails: no `pii-masker` or
+  `credential-masker` post-call, and no post-call block. Only the streaming PII
+  transform applies (when `PII_RESPONSE_SANITIZATION` is on). A credential
+  echoed back in a streamed response is not redacted.
+- **Disable channels vs. the middleware (by design):** the middleware evaluates
+  prompt injection with its own call to `evaluatePromptInjection()`, without
+  passing any caller-controlled disable list. `block` mode is a mandatory
+  boundary that caller-controlled disables cannot bypass, including on chat-family routes
+  ([#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413)). Disabling
+  `prompt-injection` only skips the registry guardrail.
+
+### What sees a response before post-call
+
+On the non-streaming path the order is: memory extraction → built-in tool
+execution → post-call guardrails → post-call block exit → semantic-cache store.
+
+- **Memory extraction** and **tool execution** see the response before post-call
+  guardrails can rewrite or block it. Since
+  [#16401](https://github.com/cheaper-inference/OmniRoute/pull/16401), memory
+  extraction runs the extracted text through `sanitizePII` when
+  `PII_RESPONSE_SANITIZATION` is on (both streaming and non-streaming), but a
+  response that post-call later blocks has still been offered to memory and
+  tools.
+- **The semantic cache** stores the response after post-call, so it stores the
+  rewritten response, and a blocked response is never cached. Cache entries are
+  keyed per API key.
 
 ## Configuration
 
 Environment variables read by the built-in guardrails:
 
-| Variable                              | Used by                   | Effect                                                                                              |
-| ------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------- |
-| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`        | Set `false` to disable detection entirely.                                                          |
-| `INPUT_SANITIZER_MODE`                | `prompt-injection`        | Injection policy: `warn`, `block`, or `log`. Legacy value `redact` does not rewrite injection text. |
-| `INJECTION_GUARD_MODE`                | `prompt-injection`        | Mode for the injection guard; also a DB feature flag that **overrides** the env vars (DB > ENV).    |
-| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`        | Minimum severity that `MODE=block` rejects: `high` (default), `medium`, or `low`.                   |
-| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`        | Legacy alias for `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                 |
-| `PII_REDACTION_ENABLED`               | `pii-masker`              | When `true`, request PII is redacted (independent of injection mode).                               |
-| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (downstream) | Controls response-side masker behavior.                                                             |
+| Variable                              | Used by                    | Effect                                                                                                           |
+| ------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `INPUT_SANITIZER_ENABLED`             | `prompt-injection`         | Set `false` to disable detection entirely.                                                                       |
+| `INPUT_SANITIZER_MODE`                | `prompt-injection`         | Injection policy: `warn`, `block`, or `log`. Legacy value `redact` does not rewrite injection text.              |
+| `INJECTION_GUARD_MODE`                | `prompt-injection`         | Mode for the injection guard; also a DB feature flag that **overrides** the env vars (DB > ENV).                 |
+| `INPUT_SANITIZER_BLOCK_THRESHOLD`     | `prompt-injection`         | Minimum severity that `MODE=block` rejects: `high` (default), `medium`, or `low`.                                |
+| `INJECTION_GUARD_BLOCK_THRESHOLD`     | `prompt-injection`         | Legacy alias for `INPUT_SANITIZER_BLOCK_THRESHOLD`.                                                              |
+| `PII_REDACTION_ENABLED`               | `pii-masker`               | When `true`, request PII is redacted (independent of injection mode).                                            |
+| `PII_REVERSIBLE_VAULT_ENABLED`        | `pii-masker`, `handleChat` | With `PII_REDACTION_ENABLED`, mint reversible tokens and restore them in 2xx responses.                          |
+| `PII_RESPONSE_SANITIZATION` / `_MODE` | `pii-masker` (downstream)  | Controls response-side masker behavior.                                                                          |
+| `AGENT_GUARD_MODE`                    | `agent-guard`              | `off` (default), `monitor` or `block`. Also a DB feature flag (DB > ENV).                                        |
+| `AGENT_GUARD_STRICT`                  | `agent-guard`              | `false` (default) or `true`. With `block`, also refuses unidentified clients. Also a DB feature flag (DB > ENV). |
 
 The Modality Bridge guardrails read runtime config from the DB-backed settings
 store (`getSettings()`), not env vars. Vision's primary keys are
@@ -911,11 +1422,14 @@ that accept user prompts. It respects `INJECTION_GUARD_MODE` (default `warn` = l
 | Data            | `/v1/embeddings`, `/v1/rerank`, `/v1/search`, `/v1/moderations`                                                                                      | warn         |
 
 Text extraction (`extractMessageContents`) covers `messages`/`input`/`prompt`/`query`+`documents`/`instructions`/`system`.
+Tool results are read in the three request formats: Chat `role: "tool"` messages, Claude `tool_result` blocks, and
+Responses items (the `output` field of `*_output` items, `mcp_call`, `file_search_call`, `code_interpreter_call`; see `src/shared/utils/responsesToolOutput.ts`).
 
 **Red-team (nightly, `nightly-llm-security.yml`):** promptfoo validates that each route blocks
 the OWASP-LLM corpus in `INJECTION_GUARD_MODE=block`; garak runs probes (skips without secret).
-`moderations` is included for consistency — operators in block-mode can exempt it via
-`resolveDisabledGuardrails`.
+`moderations` is included for consistency. Block mode is a mandatory boundary: `evaluatePromptInjection()`
+ignores the per-request disable list the middleware passes it, so `disabledGuardrails` does
+**not** exempt a route from it ([#16413](https://github.com/cheaper-inference/OmniRoute/issues/16413)).
 
 The nightly workflow (`.github/workflows/nightly-llm-security.yml`, cron + manual
 dispatch) has two jobs:

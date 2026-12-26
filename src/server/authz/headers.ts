@@ -84,6 +84,12 @@ export const CLIENT_IP_HEADER = "x-omniroute-client-ip";
 export const AUTHZ_HEADER_PEER_LOCALITY = "x-omniroute-peer-locality";
 
 /**
+ * Whether the LOCAL_ONLY gate sees a dashboard page request as local or remote.
+ * The pipeline sets this for the layout after stripping caller-supplied values.
+ */
+export const AUTHZ_HEADER_DASHBOARD_LOCAL_ACCESS = "x-omniroute-dashboard-local-access";
+
+/**
  * The resolved real peer IP, stamped by the pipeline AFTER verifying the
  * token-stamped PEER_IP_HEADER. This is the trusted, non-spoofable IP that
  * route handlers (e.g. login rate-limit key) should use instead of re-deriving
@@ -92,6 +98,21 @@ export const AUTHZ_HEADER_PEER_LOCALITY = "x-omniroute-peer-locality";
  * Stripped from incoming requests like all other trusted headers.
  */
 export const AUTHZ_HEADER_TRUSTED_PEER_IP = "x-omniroute-trusted-peer-ip";
+
+/**
+ * The resolved client address, stamped by the pipeline AFTER verifying the
+ * token-stamped CLIENT_IP_HEADER: the TCP peer on a direct connection, or the
+ * client a trusted proxy reported for it (loopback / private-network /
+ * Cloudflare proxies and OMNIROUTE_TRUSTED_PROXIES — see peer-stamp.mjs). This
+ * is what the IP allow/deny list judges, and what route handlers that key a
+ * per-client control on "who is calling" (e.g. the relay throttle) must read
+ * instead of X-Forwarded-For / X-Real-IP, which a direct caller controls.
+ * Unlike AUTHZ_HEADER_TRUSTED_PEER_IP it does not collapse every client behind
+ * a reverse proxy into the proxy's address. Set only when the stamp token is
+ * configured and validates; absent otherwise. Stripped from incoming requests
+ * like all other trusted headers.
+ */
+export const AUTHZ_HEADER_TRUSTED_CLIENT_IP = "x-omniroute-trusted-client-ip";
 
 /**
  * Headers the pipeline must NEVER trust on incoming requests. They are
@@ -104,5 +125,7 @@ export const AUTHZ_TRUSTED_HEADERS: ReadonlyArray<string> = [
   AUTHZ_HEADER_AUTH_LABEL,
   AUTHZ_HEADER_AUTH_SCOPES,
   AUTHZ_HEADER_PEER_LOCALITY,
+  AUTHZ_HEADER_DASHBOARD_LOCAL_ACCESS,
   AUTHZ_HEADER_TRUSTED_PEER_IP,
+  AUTHZ_HEADER_TRUSTED_CLIENT_IP,
 ];

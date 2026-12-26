@@ -1,3 +1,5 @@
+import { readResponseTextWithinCap } from "../utils/responseBodyCap.ts";
+import { sanitizeErrorMessage } from "../utils/error.ts";
 import {
   BaseExecutor,
   mergeUpstreamExtraHeaders,
@@ -19,25 +21,43 @@ import {
   flushPendingThinking,
   type KiroThinkingState,
 } from "./kiroThinking.ts";
-import { ByteQueue, TEXT_ENCODER, parseEventFrame } from "./kiro/eventstream.ts";
+import { ByteQueue, TEXT_ENCODER, parseEventFrame, readFrameFailure } from "./kiro/eventstream.ts";
 import { readKiroReasoningText } from "./kiro/reasoning.ts";
-import { kiroRuntimeHost, resolveKiroRuntimeRegion } from "../services/kiroRegion.ts";
+import {
+  kiroApiKeyRuntimeHost,
+  kiroRuntimeHost,
+  resolveKiroRuntimeRegion,
+} from "../services/kiroRegion.ts";
 import {
   KIRO_TOOL_CALL_WRAPPER,
   appendBufferedKiroToolInput,
   encodeSse,
   getBufferedKiroToolInput,
-  validateKiroToolCallWrapperInput,
+  kiroRequestDeclaresToolCallWrapperName,
+  normalizeKiroToolCallWrapperInput,
   validateKiroToolName,
   validateKiroToolUse,
   type PendingKiroWrapperToolCall,
 } from "./kiroToolCallValidation.ts";
+import { addKiroCredits } from "./kiroCredits.ts";
+import {
+  buildKiroIdentityHeaders,
+  KIRO_VERSION_GATE_TEXT,
+  kiroVersionGateHint,
+  resolveKiroUserAgentOverride,
+} from "../shared/kiroIdentity.ts";
+import {
+  createKiroToolCallRepairStream,
+  isKiroToolCallRepairEnabled,
+} from "./kiro/toolCallRepair.ts";
 
 export { validateKiroToolUse } from "./kiroToolCallValidation.ts";
 
 type JsonRecord = Record<string, unknown>;
 
 type UsageSummary = {
+  provider_credits?: number;
+  cost_in_usd_ticks?: number;
   prompt_tokens: number;
   completion_tokens: number;
   total_tokens: number;
@@ -50,6 +70,7 @@ type KiroStreamState = {
   finishEmitted: boolean;
   startEmitted: boolean;
   stopSeen: boolean;
+  stopReason?: string;
   hasToolCalls: boolean;
   toolCallIndex: number;
   seenToolIds: Map<string, number>;
@@ -119,6 +140,64 @@ export function flushBufferedToolArgs(
   state.toolArgsBuffered.clear();
 }
 
+/**
+ * Give argument-less tool calls a parseable `"{}"` before the stream finishes.
+ *
+ * A tool call starts with `arguments: ""`. When Kiro sends no input for it (a
+ * tool with no parameters, or one whose parameters are all optional and the
+ * model passed none), nothing replaces that empty string, so the client
+ * reassembles `""` — which strict OpenAI clients reject as a malformed call.
+ * OpenAI itself sends `"{}"` for these, so match that.
+ *
+ * Only call this at the terminal flush: injecting `"{}"` earlier could be
+ * followed by a late argument fragment for the same call.
+ */
+export function flushEmptyToolCallArgs(
+  state: Pick<KiroStreamState, "seenToolIds" | "toolArgsEmitted">,
+  controller: { enqueue: (chunk: Uint8Array) => void },
+  ctx: { responseId: string; created: number; model: string }
+): void {
+  if (!state.seenToolIds || state.seenToolIds.size === 0) return;
+  const { responseId, created, model } = ctx;
+  for (const [toolCallId, toolIndex] of state.seenToolIds) {
+    const emitted = state.toolArgsEmitted.get(toolCallId) || "";
+    if (emitted.trim() !== "") continue;
+    const argsChunk: JsonRecord = {
+      id: responseId,
+      object: "chat.completion.chunk",
+      created,
+      model,
+      choices: [
+        {
+          index: 0,
+          delta: {
+            tool_calls: [{ index: toolIndex, function: { arguments: "{}" } }],
+          },
+          finish_reason: null,
+        },
+      ],
+    };
+    controller.enqueue(TEXT_ENCODER.encode(`data: ${JSON.stringify(argsChunk)}\n\n`));
+    state.toolArgsEmitted.set(toolCallId, emitted + "{}");
+  }
+}
+
+// Kiro puts the stop reason in a metadataEvent (or a Bedrock-style messageStopEvent).
+const KIRO_STOP_REASON_FINISH: Record<string, string> = {
+  TOOL_USE: "tool_calls",
+  MAX_TOKENS: "length",
+  MODEL_CONTEXT_WINDOW_EXCEEDED: "length",
+  CONTENT_FILTERED: "content_filter",
+  GUARDRAIL_INTERVENED: "content_filter",
+};
+
+function readKiroStopReason(payload: unknown): string | undefined {
+  const p = payload as JsonRecord | null | undefined;
+  const nested = (p?.metadataEvent ?? p?.messageStopEvent) as JsonRecord | undefined;
+  const value = p?.stopReason ?? nested?.stopReason;
+  return typeof value === "string" && value ? value.toUpperCase() : undefined;
+}
+
 function buildKiroFinishChunk(
   state: KiroStreamState,
   responseId: string,
@@ -135,7 +214,9 @@ function buildKiroFinishChunk(
       {
         index: 0,
         delta: {},
-        finish_reason: state.hasToolCalls ? "tool_calls" : "stop",
+        finish_reason:
+          KIRO_STOP_REASON_FINISH[state.stopReason ?? ""] ??
+          (state.hasToolCalls ? "tool_calls" : "stop"),
       },
     ],
   };
@@ -160,9 +241,10 @@ const KIRO_DEFAULT_MAX_INPUT_TOKENS = 200000;
  *
  * Kiro reports only a percentage, so the budget it is a percentage OF decides the
  * result. A fixed 200000 undercounts every model with a larger window by the
- * ratio of the two windows — claude-sonnet-5 (1M) by 5x, gpt-5.6-* (272k) by
- * ~26% — and those numbers land in usage_history and the API-key token-limit
- * counters.
+ * ratio of the two windows — claude-sonnet-5 and gpt-5.6-* (both 1M) by 5x —
+ * and those numbers land in usage_history and the API-key token-limit counters,
+ * and drive clients' compaction decisions. The registry `contextLength` must
+ * therefore track provider-side window changes.
  */
 function resolveKiroMaxInputTokens(model: string): number {
   const entry = getRegistryEntry("kiro");
@@ -197,7 +279,14 @@ function ensureKiroUsage(state: KiroStreamState, model: string) {
       ? Math.floor((state.contextUsagePercentage * resolveKiroMaxInputTokens(model)) / 100)
       : 0;
 
-  if (estimatedTotalTokens <= 0 && estimatedOutputTokens <= 0) return;
+  if (estimatedTotalTokens <= 0 && estimatedOutputTokens <= 0) {
+    // A credit-only response still needs explicit zero token counts so the
+    // usage block is well-formed and its credits reach billing.
+    if (state.usage?.provider_credits !== undefined) {
+      state.usage = { ...state.usage, prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 };
+    }
+    return;
+  }
   // Without a percentage there is no total to split, so the output estimate is
   // all that is known and stands on its own.
   if (estimatedTotalTokens <= 0) {
@@ -265,6 +354,10 @@ const KIRO_ENDPOINT_FALLBACK_STATUSES = new Set([401, 403, 404]);
  * `generateAssistantResponse` from `codewhisperer.us-east-1.amazonaws.com` —
  * confirmed both against a live Builder ID kiro-cli session and against the
  * production accounts that were surfacing this 400 to end users.
+ * Keep that host for us-east-1 (see kiroRuntimeHost): `q.us-east-1` answers a
+ * profileArn-less Builder ID token with the same 400, so moving the fallback
+ * there leaves Builder ID with no working host (#19748, Windows Builder ID
+ * report on a 3.8.53 install patched with the #19607 hotfix).
  *
  * A plain 400 is deliberately excluded from KIRO_ENDPOINT_FALLBACK_STATUSES
  * above (a malformed request body cannot be fixed by resending it to another
@@ -290,13 +383,35 @@ const KIRO_IMPROPERLY_FORMED_MESSAGE = "Improperly formed request";
 async function isBrandedGatewayProfileArnRejection(response: Response): Promise<boolean> {
   if (response.status !== 400) return false;
   try {
-    const text = await response.clone().text();
+    const text = await readResponseTextWithinCap(response.clone());
     return (
       text.includes(KIRO_PROFILE_ARN_REQUIRED_MESSAGE) ||
       text.includes(KIRO_IMPROPERLY_FORMED_MESSAGE)
     );
   } catch {
     return false;
+  }
+}
+
+/** Kiro's version-gate answer (403 until 2026-11-12, 400 since, same message). */
+async function isKiroVersionGateResponse(response: Response): Promise<boolean> {
+  if (response.status !== 400 && response.status !== 403) return false;
+  try {
+    const text = await readResponseTextWithinCap(response.clone());
+    return text.includes(KIRO_VERSION_GATE_TEXT);
+  } catch {
+    return false;
+  }
+}
+
+/** Logs how to recover when Kiro answered with its version gate. */
+async function warnOnKiroVersionGate(
+  response: Response,
+  userAgent: unknown,
+  log?: ExecutorLog | null
+): Promise<void> {
+  if (await isKiroVersionGateResponse(response)) {
+    log?.warn?.("KIRO", kiroVersionGateHint(userAgent));
   }
 }
 
@@ -311,22 +426,20 @@ export class KiroExecutor extends BaseExecutor {
 
   buildHeaders(credentials: ProviderCredentials, stream = true) {
     void stream;
+    const providerSpecificData = credentials.providerSpecificData;
+    const authMethod = providerSpecificData?.authMethod;
+    const isApiKey = authMethod === "api_key";
+    const token = isApiKey
+      ? credentials.apiKey || credentials.accessToken
+      : credentials.accessToken;
     const headers = {
       ...this.config.headers,
+      ...buildKiroIdentityHeaders({ accessToken: token, providerSpecificData }, "streaming"),
       "Amz-Sdk-Request": "attempt=1; max=3",
       "Amz-Sdk-Invocation-Id": uuidv4(),
       "x-amzn-bedrock-cache-control": "enable",
       "anthropic-beta": "prompt-caching-2024-07-31",
     };
-
-    const authMethod =
-      typeof credentials.providerSpecificData?.authMethod === "string"
-        ? credentials.providerSpecificData.authMethod
-        : undefined;
-    const isApiKey = authMethod === "api_key";
-    const token = isApiKey
-      ? credentials.apiKey || credentials.accessToken
-      : credentials.accessToken;
 
     if (token) {
       headers["Authorization"] = `Bearer ${token}`;
@@ -343,6 +456,13 @@ export class KiroExecutor extends BaseExecutor {
         headers[KIRO_EXTERNAL_IDP_TOKEN_TYPE_HEADER] = KIRO_EXTERNAL_IDP_TOKEN_TYPE_VALUE;
       }
     }
+
+    // <PROVIDER>_USER_AGENT override, as BaseExecutor applies it for other providers. Kiro
+    // overrides buildHeaders, so it never reached Kiro requests before; it is honored only
+    // when it carries a Kiro IDE version newer than the pin (see resolveKiroUserAgentOverride).
+    const envKey = `${this.provider.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_USER_AGENT`;
+    const override = resolveKiroUserAgentOverride(process.env[envKey]);
+    if (override) headers["User-Agent"] = override;
 
     return headers;
   }
@@ -391,20 +511,24 @@ export class KiroExecutor extends BaseExecutor {
     // Center accounts (e.g. eu-central-1) are rejected by the default us-east-1 host; only the
     // regional endpoint accepts the region-bound token + profileArn.
     const region = resolveKiroRegion(credentials);
-    const regionalUrl = `${kiroRuntimeHost(region)}/generateAssistantResponse`;
-
-    // The Kiro IDE's own branded gateway (runtime.*.kiro.dev) only exists for
-    // us-east-1 and only accepts Kiro OIDC/social tokens — it rejects
-    // TokenType=API_KEY and external-IdP/IdC SSO tokens outright (403 "bearer
-    // token invalid"), so those auth methods go straight to the region-resolved
-    // CodeWhisperer/Amazon Q surface (mirrors 9router's getOrderedBaseUrls in
-    // open-sse/executors/kiro.js). For everything else, try the branded gateway
-    // first — it is the surface the native Kiro IDE itself talks to — and fall
-    // back to the raw AWS host on an auth/profile-shaped failure.
     const authMethod =
       typeof credentials.providerSpecificData?.authMethod === "string"
         ? credentials.providerSpecificData.authMethod
         : undefined;
+    // Long-lived API keys only work on the regional Amazon Q host (q.<region>), including
+    // us-east-1 where codewhisperer.us-east-1 rejects API-key payloads with
+    // REQUEST_BODY_INVALID. Every other auth method keeps codewhisperer.us-east-1 in
+    // us-east-1 (see kiroRuntimeHost). One persisted region, no surface rotation.
+    const runtimeHost =
+      authMethod === "api_key" ? kiroApiKeyRuntimeHost(region) : kiroRuntimeHost(region);
+    const regionalUrl = `${runtimeHost}/generateAssistantResponse`;
+
+    // The Kiro branded gateway (runtime.*.kiro.dev) is only used for us-east-1. It rejects
+    // TokenType=API_KEY and external-IdP org tokens (403 "bearer token invalid"), so those
+    // go straight to the region-resolved host. IdC also stays on that single host, as before
+    // #19607: Kiro's version gate checks the User-Agent, not the host (live, 2026-11-10).
+    // Everything else tries the gateway first — the surface the native Kiro IDE talks to —
+    // and falls back to the region-resolved host on an auth/profile-shaped failure.
     const isCodeWhispererOnly =
       authMethod === "api_key" || authMethod === "idc" || isExternalIdpAuthMethod(authMethod);
     const candidateUrls =
@@ -415,27 +539,33 @@ export class KiroExecutor extends BaseExecutor {
     const headers = this.buildHeaders(credentials, stream);
     mergeUpstreamExtraHeaders(headers, upstreamExtraHeaders);
     const transformedBody = await this.transformRequest(model, body, stream, credentials);
-    const requestBody = JSON.stringify(transformedBody);
 
-    let response!: Response;
-    let url = candidateUrls[0];
-    for (let i = 0; i < candidateUrls.length; i++) {
-      url = candidateUrls[i];
-      response = await fetch(url, {
-        method: "POST",
-        headers,
-        body: requestBody,
-        signal,
-      });
-      const hasFallback = i + 1 < candidateUrls.length;
-      if (response.ok || !hasFallback) break;
-      const shouldFallback =
-        KIRO_ENDPOINT_FALLBACK_STATUSES.has(response.status) ||
-        (await isBrandedGatewayProfileArnRejection(response));
-      if (!shouldFallback) break;
-    }
+    // Branded gateway first, raw CodeWhisperer host on an auth/profile-shaped failure.
+    // Shared with the one-shot tool_call repair retry so it takes the same path.
+    const send = async (payload: unknown, sendSignal: AbortSignal | null | undefined) => {
+      let res!: Response;
+      let target = candidateUrls[0];
+      for (let i = 0; i < candidateUrls.length; i++) {
+        target = candidateUrls[i];
+        res = await fetch(target, {
+          method: "POST",
+          headers,
+          body: JSON.stringify(payload),
+          signal: sendSignal,
+        });
+        const hasFallback = i + 1 < candidateUrls.length;
+        if (res.ok || !hasFallback) break;
+        const shouldFallback =
+          KIRO_ENDPOINT_FALLBACK_STATUSES.has(res.status) ||
+          (await isBrandedGatewayProfileArnRejection(res));
+        if (!shouldFallback) break;
+      }
+      return { res, target };
+    };
+    const { res: response, target: url } = await send(transformedBody, signal);
 
     if (!response.ok) {
+      await warnOnKiroVersionGate(response, headers["User-Agent"], log);
       return { response, url, headers, transformedBody };
     }
 
@@ -459,9 +589,26 @@ export class KiroExecutor extends BaseExecutor {
         )?.userInputMessage as Record<string, unknown>
       )?.content as string) || "";
     const thinkingExpected = userContent.includes("<thinking_mode>enabled</thinking_mode>");
-    const transformedResponse = this.transformEventStreamToSSE(response, model, {
+    // A client tool named `tool_call` is not the Kiro MCP wrapper (#18675). Read the
+    // pre-allowlist body: it carries the names openai-to-kiro synthesized from history.
+    const sseOpts = {
       thinkingExpected,
-    });
+      clientDeclaresWrapperName: kiroRequestDeclaresToolCallWrapperName(body),
+    };
+    // A non-streaming turn is repaired too: nothing reaches its client before the turn
+    // ends, so the repair holds each attempt back and can replay it after text (#18303).
+    const transformedResponse = isKiroToolCallRepairEnabled()
+      ? createKiroToolCallRepairStream({
+          upstream: response,
+          transform: (raw, opts) =>
+            this.transformEventStreamToSSE(raw, model, { ...sseOpts, ...opts }),
+          retry: async (payload, retrySignal) => (await send(payload, retrySignal)).res,
+          transformedBody,
+          signal,
+          log,
+          bufferAttempts: !stream,
+        })
+      : this.transformEventStreamToSSE(response, model, sseOpts);
 
     return { response: transformedResponse, url, headers, transformedBody };
   }
@@ -483,12 +630,22 @@ export class KiroExecutor extends BaseExecutor {
   transformEventStreamToSSE(
     response: Response,
     model: string,
-    opts: { thinkingExpected?: boolean } = {}
+    opts: {
+      thinkingExpected?: boolean;
+      /**
+       * The request declared its own tool named `tool_call`: treat those events as
+       * ordinary client tool calls instead of the Kiro MCP wrapper (#18675).
+       */
+      clientDeclaresWrapperName?: boolean;
+      /** Return true to suppress the error frame (the one-shot repair will retry). */
+      onInvalidToolCall?: (message: string) => boolean;
+      responseId?: string;
+    } = {}
   ) {
     const thinkingExpected = !!opts.thinkingExpected;
     const buffer = new ByteQueue();
     let chunkIndex = 0;
-    const responseId = `chatcmpl-${Date.now()}`;
+    const responseId = opts.responseId || `chatcmpl-${Date.now()}`;
     const created = Math.floor(Date.now() / 1000);
     const state: KiroStreamState = {
       endDetected: false,
@@ -573,15 +730,49 @@ export class KiroExecutor extends BaseExecutor {
     };
 
     const failInvalidToolCall = (controller: TransformStreamDefaultController, message: string) => {
+      const safeMessage = sanitizeErrorMessage(message);
       const error = {
         error: {
-          message,
+          message: safeMessage,
           type: "invalid_request_error",
           code: "invalid_kiro_tool_call",
         },
       };
       state.invalidToolCall = true;
       state.finishEmitted = true;
+      if (!opts.onInvalidToolCall?.(safeMessage)) {
+        controller.enqueue(encodeSse(`data: ${JSON.stringify(error)}\n\n`));
+        controller.enqueue(encodeSse("data: [DONE]\n\n"));
+      }
+      controller.terminate();
+    };
+
+    // An AWS exception/error frame (e.g. ThrottlingException) or a MALFORMED stop ends the turn as
+    // an error, not as a normal stop with whatever text arrived before it.
+    const failStream = (
+      controller: TransformStreamDefaultController,
+      failure: { code: string; message: string; status: number; type?: string }
+    ) => {
+      const error = {
+        error: {
+          message: sanitizeErrorMessage(failure.message),
+          type: failure.type ?? (failure.status === 429 ? "rate_limit_error" : "upstream_error"),
+          code: failure.code,
+          status: failure.status,
+          status_code: failure.status,
+        },
+      };
+      state.finishEmitted = true;
+      // The call is billed and logged from the usage Kiro sent: put it ahead of the error frame.
+      ensureKiroUsage(state, model);
+      if (state.usage) {
+        const usageChunk = { id: responseId, object: "chat.completion.chunk", created, model };
+        controller.enqueue(
+          encodeSse(
+            `data: ${JSON.stringify({ ...usageChunk, choices: [], usage: state.usage })}\n\n`
+          )
+        );
+      }
       controller.enqueue(encodeSse(`data: ${JSON.stringify(error)}\n\n`));
       controller.enqueue(encodeSse("data: [DONE]\n\n"));
       controller.terminate();
@@ -591,9 +782,10 @@ export class KiroExecutor extends BaseExecutor {
       controller: TransformStreamDefaultController
     ): boolean => {
       for (const toolCall of state.pendingWrapperToolCalls.values()) {
-        const toolInput = getBufferedKiroToolInput(toolCall);
+        let argumentsStr: string;
         try {
-          validateKiroToolCallWrapperInput(toolInput);
+          const input = normalizeKiroToolCallWrapperInput(getBufferedKiroToolInput(toolCall));
+          argumentsStr = typeof input === "string" ? input : JSON.stringify(input);
         } catch (error) {
           failInvalidToolCall(controller, error instanceof Error ? error.message : String(error));
           return false;
@@ -602,9 +794,8 @@ export class KiroExecutor extends BaseExecutor {
         const toolIndex = state.toolCallIndex++;
         state.seenToolIds.set(toolCall.toolCallId, toolIndex);
         emitToolCallStart(controller, toolCall.toolCallId, toolCall.toolName, toolIndex);
-        const argumentsStr =
-          typeof toolInput === "string" ? toolInput : JSON.stringify(toolInput ?? {});
-        if (argumentsStr) emitToolCallArguments(controller, toolIndex, argumentsStr);
+        emitToolCallArguments(controller, toolIndex, argumentsStr);
+        state.toolArgsEmitted.set(toolCall.toolCallId, argumentsStr);
       }
       state.pendingWrapperToolCalls.clear();
       return true;
@@ -629,6 +820,11 @@ export class KiroExecutor extends BaseExecutor {
 
             const event = parseEventFrame(eventData);
             if (!event) continue;
+
+            // Before the start chunk: a stream whose first frame is an exception stays
+            // un-started, so the readiness gate can still fail over to another account.
+            const failure = readFrameFailure(event);
+            if (failure) return failStream(controller, failure);
 
             // Emit a role-only start chunk on the FIRST successfully-parsed AWS
             // EventStream frame. CodeWhisperer sends framing/metadata events before
@@ -830,7 +1026,7 @@ export class KiroExecutor extends BaseExecutor {
                 const toolCallId = getToolCallId(singleToolUse);
                 const toolInput = singleToolUse.input;
 
-                if (toolName === KIRO_TOOL_CALL_WRAPPER) {
+                if (toolName === KIRO_TOOL_CALL_WRAPPER && !opts.clientDeclaresWrapperName) {
                   let pending = state.pendingWrapperToolCalls.get(toolCallId);
                   if (!pending) {
                     if (state.seenToolIds.has(toolCallId)) {
@@ -928,6 +1124,10 @@ export class KiroExecutor extends BaseExecutor {
               flushBufferedToolArgs(state, controller, { responseId, created, model });
               state.stopSeen = true;
             }
+            if (eventType === "messageStopEvent" || eventType === "metadataEvent") {
+              const stopReason = readKiroStopReason(event.payload);
+              if (stopReason) state.stopReason = stopReason;
+            }
 
             // Handle contextUsageEvent to extract contextUsagePercentage
             if (eventType === "contextUsageEvent") {
@@ -946,6 +1146,16 @@ export class KiroExecutor extends BaseExecutor {
             // Handle meteringEvent - mark that we received it
             if (eventType === "meteringEvent") {
               state.hasMeteringEvent = true;
+              // A metering frame without a `usage` figure has nothing to add and is
+              // skipped. With KIRO_REQUIRE_CREDITS every frame is validated, so a
+              // malformed one fails the stream; a stream with no credits at all is
+              // rejected in flush().
+              if (
+                event.payload?.usage !== undefined ||
+                process.env.KIRO_REQUIRE_CREDITS === "true"
+              ) {
+                state.usage = addKiroCredits(state.usage, event.payload);
+              }
             }
 
             // Handle token usage. Kiro reports it under more than one frame: the
@@ -990,11 +1200,13 @@ export class KiroExecutor extends BaseExecutor {
                 const cacheCreationTokens = readNumber(
                   (metrics as JsonRecord).cacheWriteInputTokens,
                   (metrics as JsonRecord).cacheCreationTokens,
-                  (metrics as JsonRecord).cache_creation_input_tokens
+                  (metrics as JsonRecord).cache_creation_input_tokens,
+                  (metrics as JsonRecord).cacheCreationInputTokens
                 );
 
                 if (inputTokens > 0 || outputTokens > 0) {
                   state.usage = {
+                    ...state.usage,
                     prompt_tokens: inputTokens,
                     completion_tokens: outputTokens,
                     total_tokens: inputTokens + outputTokens,
@@ -1035,6 +1247,8 @@ export class KiroExecutor extends BaseExecutor {
           // Flush any buffered tool arguments (partial-object payloads) before finishing —
           // idempotent against toolArgsEmitted if messageStopEvent already flushed them.
           flushBufferedToolArgs(state, controller, { responseId, created, model });
+          // A tool call that never received input still has `arguments: ""`; send "{}".
+          flushEmptyToolCallArgs(state, controller, { responseId, created, model });
 
           // Drain any pending inline-thinking tag fragment so we don't drop
           // trailing characters when the stream ends mid-tag (e.g. `<thi`).
@@ -1069,6 +1283,23 @@ export class KiroExecutor extends BaseExecutor {
                 controller.enqueue(TEXT_ENCODER.encode(`data: ${JSON.stringify(chunk)}\n\n`));
               }
             );
+          }
+
+          if (
+            process.env.KIRO_REQUIRE_CREDITS === "true" &&
+            state.usage?.provider_credits === undefined
+          ) {
+            throw new Error("Kiro response ended without credit metering");
+          }
+
+          if (state.stopReason?.startsWith("MALFORMED")) {
+            failStream(controller, {
+              status: 502,
+              code: "kiro_malformed_stop",
+              message: `Kiro stopped: ${state.stopReason}`,
+              type: "server_error",
+            });
+            return;
           }
 
           // Emit finish chunk if not already sent

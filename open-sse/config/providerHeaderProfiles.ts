@@ -1,5 +1,10 @@
-import { getAntigravityContentHeaders } from "../services/antigravityHeaders.ts";
 import type { AntigravityClientProfile } from "@/shared/constants/antigravityClientProfile";
+import {
+  BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS,
+  canStartBackgroundRefresh,
+  canStartClientVersionLookup,
+} from "@/shared/utils/backgroundRefresh";
+import { getAntigravityContentHeaders } from "../services/antigravityHeaders.ts";
 
 // GitHub Copilot request identity. Ported to match the GitHub Copilot CLI
 // (`copilot` npm package) wire identity that Hermes captured live, NOT the
@@ -7,11 +12,11 @@ import type { AntigravityClientProfile } from "@/shared/constants/antigravityCli
 // id is the catalog-unlock lever: it exposes the full entitled model set
 // (gemini-3.x, gpt-5.4-nano, the full opus reasoning range) where `vscode-chat`
 // returns a narrower list. The default version tracks the supported CLI
-// package (1.0.91) and follows a newer `@github/copilot` publish when the
+// package (1.0.126) and follows a newer `@github/copilot` publish when the
 // registry answers. Copilot gates models on that version and 400s a pin
 // that is behind.
 export const GITHUB_COPILOT_API_VERSION = "2026-08-01";
-export const GITHUB_COPILOT_CLI_VERSION = "1.0.91";
+export const GITHUB_COPILOT_CLI_VERSION = "1.0.126";
 const GITHUB_COPILOT_VERSION_OVERRIDE_ENV = "GITHUB_COPILOT_CLI_VERSION";
 const SAFE_COPILOT_VERSION_PATTERN = /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/;
 const COPILOT_DOTTED_TRIPLE_PATTERN = /^\d+\.\d+\.\d+$/;
@@ -23,6 +28,9 @@ type CopilotFetchLike = typeof fetch;
 
 let copilotVersionCache: { fetchedAt: number; version: string } | null = null;
 let copilotVersionInFlight: Promise<string> | null = null;
+// Earliest time the getter may start another background lookup: one TTL after any answer
+// (the cache only keeps versions newer than the pin), the retry window after a failure.
+let copilotNextRefreshAt = 0;
 
 function getSafeCopilotEnvValue(name: string, pattern: RegExp): string | null {
   const raw = typeof process === "undefined" ? undefined : process.env?.[name];
@@ -65,7 +73,7 @@ function readFreshCopilotVersionCache(now = Date.now()): string | null {
 
 /**
  * Refresh the advertised Copilot CLI version from `@github/copilot` on npm.
- * A dotted triple newer than 1.0.91 replaces it; any failure, a non-triple,
+ * A dotted triple newer than the pin replaces it; any failure, a non-triple,
  * or an older publish keeps the pin. Cached for six hours. The fetch aborts
  * at 20s — registry responses from this host regularly exceed a few seconds.
  */
@@ -102,6 +110,9 @@ export function resolveGitHubCopilotCliVersion(
     if (resolved && compareCopilotDottedTriple(resolved, GITHUB_COPILOT_CLI_VERSION) > 0) {
       copilotVersionCache = { fetchedAt: Date.now(), version: resolved };
     }
+    copilotNextRefreshAt =
+      Date.now() +
+      (resolved ? GITHUB_COPILOT_VERSION_CACHE_TTL_MS : BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS);
     return pickCopilotVersionAtLeastPin(resolved ?? readFreshCopilotVersionCache());
   })();
 
@@ -114,6 +125,7 @@ export function resolveGitHubCopilotCliVersion(
 
 /** Test seam: drop the registry cache so the next resolve hits the network. */
 export function resetGitHubCopilotCliVersionCache(): void {
+  copilotNextRefreshAt = 0;
   copilotVersionCache = null;
   copilotVersionInFlight = null;
 }
@@ -125,7 +137,14 @@ export function getGitHubCopilotCliVersion(): string {
     SAFE_COPILOT_VERSION_PATTERN
   );
   if (override) return override;
-  if (!process.env.NODE_TEST_CONTEXT && !readFreshCopilotVersionCache() && !copilotVersionInFlight)
+  if (
+    canStartBackgroundRefresh() &&
+    !process.env.NODE_TEST_CONTEXT &&
+    !readFreshCopilotVersionCache() &&
+    !copilotVersionInFlight &&
+    Date.now() >= copilotNextRefreshAt &&
+    canStartClientVersionLookup("copilot-cli")
+  )
     void resolveGitHubCopilotCliVersion();
   return pickCopilotVersionAtLeastPin(readFreshCopilotVersionCache());
 }
@@ -177,7 +196,7 @@ export function getGitHubCopilotMachineId(): string {
   return _copilotMachineId;
 }
 
-export const QWEN_CLI_VERSION = "0.19.3";
+export const QWEN_CLI_VERSION = "0.30.0";
 export const QWEN_STAINLESS_LANG = "js";
 
 export const QODER_DEFAULT_USER_AGENT = "Qoder-Cli";
@@ -189,10 +208,40 @@ export const QODER_DEFAULT_USER_AGENT = "Qoder-Cli";
 // single account's auth vs. chat calls is exactly the kind of internally-inconsistent
 // client fingerprint Tencent's WAF flags as anomalous (#12702). Request paths read
 // getCodeBuddyCnUserAgent(), which may replace both numbers with a newer npm publish.
-export const CODEBUDDY_CN_USER_AGENT = "CLI/2.108.1 CodeBuddy/2.108.1";
+export const CODEBUDDY_CN_USER_AGENT = "CLI/2.191.1 CodeBuddy/2.191.1";
 
 // CodeBuddy International (codebuddy.ai) - single source of truth for intl profile.
-export const CODEBUDDY_INTL_USER_AGENT = "IDE/2.108.1 CodeBuddy/2.108.1";
+// Shape captured from the official CLI (CLI/2.175.0, version now 2.191.1), NOT the IDE: the intl gateway's
+// channel verification keys on the CLI agent/IDE headers, and the IDE profile was
+// the reason the wire shape drifted. Keep this in lockstep with
+// open-sse/executors/codebuddy-intl/cliProfile.ts (CODEBUDDY_INTL_CLI).
+export const CODEBUDDY_INTL_USER_AGENT = "CLI/2.191.1 CodeBuddy/2.191.1";
+
+// WorkBuddy gateway identity shared by chat and authenticated model discovery.
+// Discovery intentionally omits the chat-only X-Agent-* intent headers.
+export const WORKBUDDY_UA_VERSION = "5.12.5";
+export const WORKBUDDY_USER_AGENT = `WorkBuddy/${WORKBUDDY_UA_VERSION}`;
+
+export function getWorkbuddyClientHeaders(): Record<string, string> {
+  return {
+    "User-Agent": WORKBUDDY_USER_AGENT,
+    "X-Product": "SaaS",
+    "X-IDE-Type": "WorkBuddy",
+    "X-IDE-Name": "WorkBuddy",
+    "X-IDE-Version": WORKBUDDY_UA_VERSION,
+    "X-Requested-With": "XMLHttpRequest",
+    "X-Domain": "www.workbuddy.ai",
+  };
+}
+
+export function getWorkbuddyChatHeaders(): Record<string, string> {
+  return {
+    ...getWorkbuddyClientHeaders(),
+    "X-Agent-Intent": "craft",
+    "X-Agent-Purpose": "conversation",
+    "X-Agent-Type": "main",
+  };
+}
 
 const QWEN_DOTTED_TRIPLE_PATTERN = /^\d+\.\d+\.\d+$/;
 const NPM_QWEN_CODE_LATEST_URL = "https://registry.npmjs.org/@qwen-code/qwen-code/latest";
@@ -210,6 +259,9 @@ let qwenVersionCache: VersionCache | null = null;
 let qwenVersionInFlight: Promise<string> | null = null;
 let codeBuddyVersionCache: VersionCache | null = null;
 let codeBuddyVersionInFlight: Promise<string> | null = null;
+// Earliest time each getter may start another background lookup (see refreshNpmDottedTriple).
+let qwenNextRefreshAt = 0;
+let codeBuddyNextRefreshAt = 0;
 
 function parseDottedTriple(value: unknown): string | null {
   if (typeof value !== "string") return null;
@@ -237,7 +289,7 @@ function readFreshVersionCache(
 }
 
 function shouldAutoRefreshCliVersion(): boolean {
-  if (typeof process === "undefined") return false;
+  if (!canStartBackgroundRefresh()) return false;
   return !process.env.NODE_TEST_CONTEXT;
 }
 
@@ -256,6 +308,8 @@ function refreshNpmDottedTriple(options: {
   setCache: (next: VersionCache) => void;
   readInFlight: () => Promise<string> | null;
   setInFlight: (next: Promise<string> | null) => void;
+  /** Records when a getter may start the next background lookup. */
+  setNextRefreshAt: (at: number) => void;
   fetchImpl: NpmFetchLike;
 }): Promise<string> {
   const fresh = readFreshVersionCache(options.readCache(), options.ttlMs);
@@ -285,6 +339,11 @@ function refreshNpmDottedTriple(options: {
       clearTimeout(timeoutId);
     }
 
+    // Any answer counts as checked for the TTL — the cache only keeps newer-than-pin versions,
+    // so an answer equal to the pin would otherwise be re-fetched on every call.
+    options.setNextRefreshAt(
+      Date.now() + (resolved ? options.ttlMs : BACKGROUND_REFRESH_RETRY_AFTER_FAILURE_MS)
+    );
     if (resolved && compareDottedTriple(resolved, options.pin) > 0) {
       options.setCache({ fetchedAt: Date.now(), version: resolved });
       return resolved;
@@ -303,7 +362,7 @@ function refreshNpmDottedTriple(options: {
 
 /** Sync hot path. Cache if newer than the pin, else the pin. Never waits. */
 export function getQwenCliVersion(): string {
-  if (shouldAutoRefreshCliVersion() && !qwenVersionInFlight) {
+  if (shouldAutoRefreshCliVersion() && !qwenVersionInFlight && Date.now() >= qwenNextRefreshAt) {
     const fresh = readFreshVersionCache(qwenVersionCache, QWEN_CLI_VERSION_CACHE_TTL_MS);
     if (!fresh || compareDottedTriple(fresh, QWEN_CLI_VERSION) <= 0) {
       void refreshQwenCliVersion();
@@ -329,11 +388,15 @@ export function refreshQwenCliVersion(fetchImpl: NpmFetchLike = fetch): Promise<
     setInFlight: (next) => {
       qwenVersionInFlight = next;
     },
+    setNextRefreshAt: (at) => {
+      qwenNextRefreshAt = at;
+    },
     fetchImpl,
   });
 }
 
 export function resetQwenCliVersionCache(): void {
+  qwenNextRefreshAt = 0;
   qwenVersionCache = null;
   qwenVersionInFlight = null;
 }
@@ -342,9 +405,21 @@ function formatCodeBuddyCnUserAgent(version: string): string {
   return `CLI/${version} CodeBuddy/${version}`;
 }
 
-/** Sync hot path. Both numbers move together, or the captured pin stays. */
+/**
+ * Sync hot path. Both numbers move together, or the captured pin stays. Every CodeBuddy CN
+ * request path (OAuth, chat, usage, daily check-in, model discovery) reads this one value, so
+ * one account never shows two versions to the gateway (#12702). CODEBUDDY_CN_CLI_VERSION pins
+ * an exact version and turns the npm lookup off.
+ */
 export function getCodeBuddyCnUserAgent(): string {
-  if (shouldAutoRefreshCliVersion() && !codeBuddyVersionInFlight) {
+  const raw = typeof process === "undefined" ? undefined : process.env?.CODEBUDDY_CN_CLI_VERSION;
+  const pinned = parseDottedTriple(raw);
+  if (pinned) return formatCodeBuddyCnUserAgent(pinned);
+  if (
+    shouldAutoRefreshCliVersion() &&
+    !codeBuddyVersionInFlight &&
+    Date.now() >= codeBuddyNextRefreshAt
+  ) {
     const fresh = readFreshVersionCache(codeBuddyVersionCache, CODEBUDDY_CN_VERSION_CACHE_TTL_MS);
     if (!fresh) void refreshCodeBuddyCnUserAgent();
   }
@@ -369,21 +444,23 @@ export function refreshCodeBuddyCnUserAgent(fetchImpl: NpmFetchLike = fetch): Pr
     setInFlight: (next) => {
       codeBuddyVersionInFlight = next;
     },
+    setNextRefreshAt: (at) => {
+      codeBuddyNextRefreshAt = at;
+    },
     fetchImpl,
   }).then((version) => formatCodeBuddyCnUserAgent(version));
 }
 
 export function resetCodeBuddyCnVersionCache(): void {
+  codeBuddyNextRefreshAt = 0;
   codeBuddyVersionCache = null;
   codeBuddyVersionInFlight = null;
 }
 
-export const KIRO_SDK_USER_AGENT = "AWS-SDK-JS/3.0.0 kiro-ide/1.0.0";
-export const KIRO_AMZ_USER_AGENT = "aws-sdk-js/3.0.0 kiro-ide/1.0.0";
 export const KIRO_STREAMING_TARGET =
   "AmazonCodeWhispererStreamingService.GenerateAssistantResponse";
 
-export const CURSOR_REGISTRY_VERSION = "3.9";
+export const CURSOR_REGISTRY_VERSION = "3.34.23";
 
 export function getGitHubCopilotChatHeaders(
   accept = "application/json",
@@ -527,8 +604,6 @@ export function getKiroServiceHeaders(
     "Content-Type": "application/json",
     Accept: accept,
     "X-Amz-Target": KIRO_STREAMING_TARGET,
-    "User-Agent": KIRO_SDK_USER_AGENT,
-    "X-Amz-User-Agent": KIRO_AMZ_USER_AGENT,
   };
 }
 

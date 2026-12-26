@@ -4,172 +4,174 @@
 
 ---
 
-Վերջին թարմացումը՝ 2026-08-23
+OmniRoute ինտեգրվում է CLI գործիքների երեք կատեգորիաների հետ, որոնք տարածված են երեք հատուկ վահանակի էջերում.
 
-OmniRoute-ը ինտեգրվում է CLI գործիքների երեք կատեգորիաների հետ, որոնք բաշխված են կառավարման վահանակի երեք հատուկ էջերում.
+| Էջ                  | Երթուղի                 | Հայեցակարգ                                                                                     | հաշվել            |
+| ------------------- | ----------------------- | ---------------------------------------------------------------------------------------------- | ----------------- |
+| **CLI ծածկագիր**    | `/dashboard/cli-code`   | Կոդավորման գործիքներ, որոնք մատնանշում եք OmniRoute (Հաճախորդ → CLI → OmniRoute → մատակարար)   | 26                |
+| **CLI Գործակալներ** | `/dashboard/cli-agents` | Ինքնավար գործակալները, որոնք դուք մատնանշում եք OmniRoute ին (նույն հոսքը, ավելի լայն շրջանակ) | 11                |
+| **ACP Գործակալներ** | `/dashboard/acp-agents` | CLIs որը OmniRoute առաջանում է որպես հետնամաս stdio/ACP միջոցով (հակադարձ հոսք)                | տես գրանցամատյանը |
 
-| Էջ             | Ուղի                    | Հայեցակարգ                                                                                        | Քանակ        |
-| -------------- | ----------------------- | ------------------------------------------------------------------------------------------------- | ------------ |
-| **CLI Code's** | `/dashboard/cli-code`   | Կոդավորման գործիքներ, որոնք ուղղորդում եք դեպի OmniRoute (Հաճախորդ → CLI → OmniRoute → Մատակարար) | 26           |
-| **CLI Agents** | `/dashboard/cli-agents` | Ինքնավար գործակալներ, որոնք ուղղորդում եք դեպի OmniRoute (նույն հոսքը, ավելի լայն ընդգրկում)      | 10           |
-| **ACP Agents** | `/dashboard/acp-agents` | CLI-ներ, որոնք OmniRoute-ը գործարկում է որպես հետնամաս՝ stdio/ACP-ի միջոցով (հակադարձ հոսք)       | տե՛ս ռեեստրը |
-
-Հնացած ուղիները վերահղվում են 308 կոդով՝ `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`։
+Ժառանգական երթուղիները վերահղվում են 308-ի միջոցով՝ `/dashboard/cli-tools` → `/dashboard/cli-code`, `/dashboard/agents` → `/dashboard/acp-agents`:
 
 ---
 
 ## Ինչպես է այն աշխատում
 
 ```
-CLI Code's / CLI Agents (սպառման հոսք).
+CLI Code's / CLI Agents (սպառման հոսք)․
 Claude / Codex / OpenCode / Cline / KiloCode / Continue / Hermes Agent / Goose / ...
            │
-           ▼  (բոլորն ուղղված են դեպի OmniRoute)
+           ▼  (բոլորն ուղղորդվում են դեպի OmniRoute)
     http://YOUR_SERVER:20128/v1
            │
-           ▼  (OmniRoute-ն ուղղորդում է դեպի համապատասխան մատակարար)
+           ▼  (OmniRoute-ն ուղղորդում է դեպի համապատասխան մատակարարը)
     Anthropic / OpenAI / Gemini / DeepSeek / Groq / Mistral / ...
 
-ACP Agents (գործարկման հակադարձ հոսք).
+ACP Agents (հակադարձ գործարկման հոսք)․
     Հաճախորդի հարցում → OmniRoute → գործարկում է CLI-ն stdio/ACP-ի միջոցով → պատասխան
 ```
 
-**Առավելություններ.**
+**Առավելություններ․**
 
 - Մեկ API բանալի՝ բոլոր գործիքները կառավարելու համար
-- Բոլոր CLI-ների ծախսերի հետևում կառավարման վահանակում
+- Ծախսերի հետևում բոլոր CLI-ների համար՝ կառավարման վահանակում
 - Մոդելի փոխարկում՝ առանց յուրաքանչյուր գործիքը վերակազմաձևելու
 - Աշխատում է տեղային և հեռակա սերվերներում (VPS, Docker, Akamai, Cloudflare Tunnel)
 
 ---
 
-## Ավտոմատ կոնֆիգուրացիա `setup-*`-ի միջոցով
+## Ավտոմատ կարգավորել `setup-*` հետ
 
-Դուք ստիպված չեք յուրաքանչյուր գործիքի կոնֆիգուրացիան ձեռքով գրել։ OmniRoute-ը տրամադրում է `setup-*` հրաման յուրաքանչյուր աջակցվող CLI-ի համար, որը կարդում է **կենդանի** մոդելների կատալոգը գործող OmniRoute-ից (տեղական կամ հեռակա) և գրում է գործիքի սեփական կոնֆիգուրացիան ձեր մեքենայի վրա.
+Պետք չէ յուրաքանչյուր գործիքի կոնֆիգուրացիա գրել ձեռքով: OmniRoute ուղարկում է `setup-*` հրամանը աջակցվող CLI, որը կարդում է** ապրել** մոդելի կատալոգը գործող OmniRoute ից (տեղական կամ հեռավոր) և ձեր մեքենայի վրա գրում է գործիքի սեփական կազմաձևը.
 
 ```bash
 omniroute setup-codex        omniroute setup-claude       omniroute setup-opencode
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-Յուրաքանչյուրը ընդունում է `--remote <url> --api-key <key>` (տեղական գործիքի կոնֆիգուրացիա հեռակա OmniRoute-ի դեմ), `--dry-run` (նախադիտում առանց գրելու) և `--port`: Գործիքները առանց մոդելի ավտոմատ հայտնաբերման (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive) ընդունում են `--model <id>` (և `--yes` ոչ ինտերակտիվ գործարկումների համար)։ `setup-5dive`-ը միակ բաղադրատոմսն է, որը չի գրում `$HOME`-ի տակ. այն կոնֆիգուրացնում է 5dive գործակալների նավատորմը՝ գրելով արմատական սեփականության վավերացման պրոֆիլ նավատորմի հոսթի վրա, ուստի այն նորից կատարվում է `sudo`-ի միջոցով և չունի իր սեփական հեռակա ռեժիմը։ CLI-ն ճիշտ միջավայրով գործարկելու համար և առանց որևէ կոնֆիգուրացիայի գրելու, օգտագործեք ընդհանուր `omniroute run <target>` գործարկիչը (claude, codex, aider, goose, opencode, qwen, gemini — թիրախները և կեղծանունները գալիս են `bin/cli/cli-manifest.mjs`-ից)։ Հին գործիքների գործարկիչները `omniroute launch` (Claude Code) և `omniroute launch-codex` (Codex) մնում են հասանելի։ Gemini CLI-ն միայն գործարկման համար է. այն `omniroute run` թիրախ է, բայց չունի `setup-*`/`configure` բաղադրատոմս։
+Յուրաքանչյուրն ընդունում է `--remote <url> --api-key <key>` (կարգավորել տեղական գործիքը հեռավոր OmniRoute դեմ), `--dry-run` (նախադիտում առանց գրելու) և `--port`: Գործիքները առանց մոդելի ավտոմատ հայտնաբերման (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive, WhyCodes) վերցնում են `--model <id>` (և `--yes` ոչ ինտերակտիվ վազքերի համար): `setup-5dive` այն միակ բաղադրատոմսն է, որը չի գրում `$HOME` տակ. այն կարգավորում է 5 dive գործակալների նավատորմը՝ գրելով նավատորմի հոսթինգի արմատին պատկանող auth պրոֆիլը, այնպես որ այն վերագործարկվում է `sudo` միջոցով և չունի սեփական հեռավոր ռեժիմ: CLI ներարկված ճիշտ env-ով և ընդհանրապես գրված կազմաձևով գործարկելու համար օգտագործեք ընդհանուր `omniroute run <target>` գործարկիչը (claude, codex, aider, goose, opencode, qwen, gemini, Whycodes, omp — թիրախները և անունները գալիս են `bin/cli/cli-manifest.mjs` ից); ժառանգված մեկ գործիքի գործարկիչները `omniroute launch` (Claude Code) և `omniroute launch-codex` (Codex) մնում են հասանելի: Gemini CLI միայն գործարկման համար է. այն `omniroute run` թիրախ է, բայց չունի `setup-*`/`configure` բաղադրատոմս:
 
-> **Ամբողջական տեղեկատու:** հիմնական աղյուսակը՝ թե ինչ է գրում յուրաքանչյուր հրաման, յուրաքանչյուր դրոշ, տեղական ընդդեմ հեռակա, և որ գործիքներն են ցանկանում `/v1` վերջածանցը, գտնվում է **[CLI Integrations](../guides/CLI-INTEGRATIONS.md)**-ում։
+> **Ամբողջական հղում.** գլխավոր աղյուսակը — թե ինչ է գրում յուրաքանչյուր հրամանը, յուրաքանչյուր դրոշ, տեղական ընդդեմ հեռակառավարման, և որ գործիքներն են ուզում `/v1` վերջածանցը, որտեղ ապրում է —** [CLI ինտեգրումներ](../guides/CLI-INTEGRATIONS.md)** .
 
-### Դրանք կոնտեյների ներսում գործարկելը
+### Աշխատում են դրանք կոնտեյների մեջ
 
-OmniRoute կոնտեյների ներսում կատարված `setup-*` հրամանը գրում է կոնտեյների սեփական տան մեջ, որը ոչ մի հոսթ CLI չի կարդում և որը անհետանում է կոնտեյների հետ միասին։ OmniRoute-ը հայտնաբերում է դա և դուրս է գալիս `2` հրահանգներով, այլ ոչ թե գրում։ Երկու աջակցվող ճանապարհ՝ տեղադրել CLI-ն հոսթի վրա և `omniroute connect` կոնտեյներին, կամ կապել կոնֆիգուրացիայի թղթապանակները և սահմանել `CLI_CONFIG_HOME` (compose `host` պրոֆիլը)։ Յուրաքանչյուր `setup-*` հրաման, գումարած `omniroute configure` և `omniroute config set`, ընդունում է `--allow-container-write`, երբ կոնտեյների սեփական CLI-ների կոնֆիգուրացիան այն է, ինչ դուք իրականում նկատի ունեիք. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true`-ն անում է նույնը սերվերի համար։ Տես [Docker Guide → Configuring host CLI tools](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker)։
+`setup-*` հրամանը, որը կատարվում է OmniRoute կոնտեյների ներսում, գրում է կոնտեյների սեփական տանը, որը ոչ մի CLI հյուրընկալող չի կարդում և որը անհետանում է կոնտեյների հետ: OmniRoute հայտնաբերում է դա և դուրս է գալիս `2` հրահանգներով, այլ ոչ թե գրելով: Երկու աջակցվող ուղիներ — տեղադրեք CLI հոսթի վրա, իսկ `omniroute connect` կոնտեյների մեջ, կամ կապեք-մոնտաժեք կազմաձևման դիրեկտորները և սահմանեք `CLI_CONFIG_HOME` (կազմել `host` պրոֆիլը): Յուրաքանչյուր `setup-*` հրաման, գումարած `omniroute configure` և `omniroute config set`, ընդունում է `--allow-container-write`, երբ կարգավորեք կոնտեյների սեփական CLIs այն է, ինչ իրականում նկատի ունեիք. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` նույնն է անում սերվերի համար: Տես [Docker ուղեցույց → Հյուրընկալող CLI գործիքների կազմաձևում](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) :
 
-Կառավարման վահանակի **կիրառման վերջնակետը** (`POST /api/cli-tools/apply`) կիրառում է նույն պաշտպանությունը. կոնտեյների ներսում, գրառումը, որի թիրախը կապված չէ հոսթից, պատասխանում է **`422`** `containerEphemeralTarget: true`-ով, անվտանգ սխալի տեքստով և — այն գործիքների համար, որոնք ունեն հոսթի բաղադրատոմս (claude, codex, opencode, cline, kilo, continue) — `hostSetupCommand`-ով (օրինակ՝ `omniroute setup-opencode`), որը պետք է գործարկվի հոսթի վրա. ոչինչ չի գրվում։ `dryRun: true`-ը շարունակում է աշխատել կոնտեյների ռեժիմում և վերադարձնում է խմբագրված նախադիտում + թիրախային ուղի՝ առանց սկավառակին դիպչելու։ Նախադիտման բովանդակությունը չի հանդիսանում հավատարմագրեր պարունակող կոնֆիգուրացիա՝ պատճենելու կամ ներմուծելու համար։ Կիրառեք բնօրինակ գործիքով/հիմնական URL-ով/API բանալիով/մոդելի մուտքերով հոսթի վրա, կամ օգտագործեք նշված հոսթի կողմից կարգավորման հրամանը։ Տես [CLI configuration security](../security/CLI-CONFIGURATION.md) նախադիտման վերնագրի և հարցման պայմանագրի համար։ Այս վարքագիծը միտումնավոր է և պաշտպանված է ռեգրեսիայից `tests/unit/api/cli-tools/apply-container-guard.test.ts`-ի կողմից. երբեք մի «շտկեք» 422-ը՝ հեռացնելով պաշտպանությունը։
+Վահանակի վահանակը** կիրառել վերջնակետը** (`POST /api/cli-tools/apply`) պարտադրում է նույն պահակը. կոնտեյների մեջ պատասխանում է գրությունը, որի թիրախը ամրացված չէ հյուրընկալողից**`422`** `containerEphemeralTarget: true` ով, անվտանգ սխալի տեքստով և — հյուրընկալող բաղադրատոմսով գործիքների համար (claude, codex, opencode, cline, kilo, շարունակել) — a `hostSetupCommand` (օր. `omniroute setup-opencode`) փոխարենը հոսթինգի վրա գործարկելու համար; ոչինչ գրված չէ. `dryRun: true` շարունակում է աշխատել կոնտեյների ռեժիմում և վերադարձնում է նախադիտման խմբագրված + թիրախային ուղին՝ առանց սկավառակի դիպչելու: Նախադիտման բովանդակությունը պատճենելու կամ ներմուծելու համար հավատարմագրային կոնֆիգուրացիա չէ: Կիրառեք սկզբնական tool/base URL/API key/model մուտքագրումներով հոսթի վրա կամ օգտագործեք նշված հյուրընկալող կողմի տեղադրման հրամանը: Տես [CLI կոնֆիգուրացիայի անվտանգությունը](../security/CLI-CONFIGURATION.md) նախադիտման վերնագրի և հարցման պայմանագրի համար: Այս վարքագիծը դիտավորյալ է և հետընթացով պահպանվում է `tests/unit/api/cli-tools/apply-container-guard.test.ts` — ն երբեք մի «շտկեք» 422-ը՝ հեռացնելով պահակը։
 
 ---
 
-## Ճշմարտության հիմնական աղբյուրը
+## Ճշմարտության աղբյուր
 
-Միասնական կատալոգը գտնվում է `src/shared/constants/cliTools.ts`-ում՝ որպես `CLI_TOOLS: Record<string, CliCatalogEntry>`։
+Միասնական կատալոգը գտնվում է `src/shared/constants/cliTools.ts` ֆայլում՝ որպես `CLI_TOOLS: Record<string, CliCatalogEntry>`։
 
-Յուրաքանչյուր գրառում ունի հետևյալ դաշտերը (սահմանված են `src/shared/schemas/cliCatalog.ts`-ում)․
+Յուրաքանչյուր գրառում ունի հետևյալ դաշտերը (սահմանված են `src/shared/schemas/cliCatalog.ts`-ում).
 
-| Դաշտ                                            | Տիպ                                                          | Նկարագրություն                                                      |
-| ----------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------- |
-| `category`                                      | `"code" \| "agent"`                                          | Որ էջում է ցուցադրվում գործիքը                                      |
-| `vendor`                                        | `string`                                                     | Գործիքի ծագումը ("Anthropic", "OSS (P. Gauthier)")                  |
-| `acpSpawnable`                                  | `boolean`                                                    | Կարող է նաև օգտագործվել որպես ACP Agent (ցուցադրվում է նշան)        |
-| `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | Հատուկ վերջնակետի աջակցման մակարդակը։ `"none"` = MITM-ի հերթացուցակ |
-| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | Կազմաձևման մեխանիզմը                                                |
-| `id`, `name`, `color`, `description`, `docsUrl` | ստանդարտ                                                     | Ցուցադրման հիմնական դաշտերը                                         |
+| Դաշտ                                            | Տիպ                                                          | Նկարագրություն                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------- |
+| `category`                                      | `"code" \| "agent"`                                          | Որ էջում է ցուցադրվում գործիքը                                  |
+| `vendor`                                        | `string`                                                     | Գործիքի ծագումը («Anthropic», «OSS (P. Gauthier)»)              |
+| `acpSpawnable`                                  | `boolean`                                                    | Կարող է օգտագործվել նաև որպես ACP Agent (ցուցադրվում է նշան)    |
+| `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | Հատուկ վերջնակետի աջակցման մակարդակը։ `"none"` = MITM-ի պլաններ |
+| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | Կազմաձևման մեխանիզմը                                            |
+| `id`, `name`, `color`, `description`, `docsUrl` | ստանդարտ                                                     | Ցուցադրման հիմնական դաշտերը                                     |
 
-`baseUrlSupport: "none"` ունեցող գրառումները **չեն ցուցադրվում** կառավարման վահանակի էջերում․ դրանք գրանցված են 11-րդ պլանի MITM-ի հերթացուցակում (տե՛ս `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md`)։
+`baseUrlSupport: "none"` ունեցող գրառումները **չեն ցուցադրվում** կառավարման վահանակի էջերում. դրանք գրանցված են 11-րդ պլանի MITM-ի պլաններում (տե՛ս `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md`)։
 
 ### Հնարավորությունների մակարդակներ (կատալոգավորված × հայտնաբերվող × կազմաձևվող × գործարկվող)
 
-Կատալոգավորված ոչ բոլոր գործիքներն են հայտնաբերվող, կազմաձևվող կամ գործարկվող։ Յուրաքանչյուր մակարդակ ունի այն սահմանող մեկ աղբյուր, իսկ շեղումների թեստը դրանք համահունչ է պահում․
+Կատալոգավորված ոչ բոլոր գործիքներն են հայտնաբերվող, կազմաձևվող կամ գործարկվող։ Յուրաքանչյուր մակարդակ ունի այն հայտարարող մեկ աղբյուր, իսկ շեղումների ստուգումը պահպանում է դրանց համապատասխանեցվածությունը.
 
-| Մակարդակ           | Նշանակություն                                                                                                | Որտեղ է սահմանված                                                    |
-| ------------------ | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| **Կատալոգավորված** | Հայտնվում է կառավարման վահանակի կատալոգում (անուն, մատակարար, փաստաթղթեր, կազմաձևման տեսակ)                  | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                     |
-| **Հայտնաբերվող**   | Երկուական ֆայլի/կազմաձևման հայտնաբերում, վիճակի ստուգումներ, կազմաձևման ուղիներ                              | `src/shared/services/cliRuntime.ts` (`CLI_TOOLS` գործարկման կատալոգ) |
-| **Կազմաձևվող**     | Աջակցվում է `omniroute configure <cli>`-ի կողմից (առկա է կարգավորման բաղադրատոմս)                            | `bin/cli/cli-manifest.mjs` (`configure: true`)                       |
-| **Գործարկվող**     | Աջակցվում է `omniroute run <target>`-ի կողմից (սահմանված է միջավայրի փոփոխականների/արգումենտների ներարկումը) | `bin/cli/cli-manifest.mjs` (`run: true`)                             |
+| Մակարդակ           | Իմաստը                                                                                         | Հայտարարված է                                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **Կատալոգավորված** | Ցուցադրվում է կառավարման վահանակի կատալոգում (անուն, մատակարար, փաստաթղթեր, կազմաձևման տեսակ)  | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                     |
+| **Հայտնաբերվող**   | Երկուական ֆայլի/կազմաձևի հայտնաբերում, վիճակի ստուգումներ, կազմաձևի ուղիներ                    | `src/shared/services/cliRuntime.ts` (`CLI_TOOLS` գործարկման կատալոգ) |
+| **Կազմաձևվող**     | Աջակցվում է `omniroute configure <cli>` հրամանով (առկա է կարգաբերման բաղադրատոմս)              | `bin/cli/cli-manifest.mjs` (`configure: true`)                       |
+| **Գործարկվող**     | Աջակցվում է `omniroute run <target>` հրամանով (սահմանված է միջավայրի/արգումենտների ներարկումը) | `bin/cli/cli-manifest.mjs` (`run: true`)                             |
 
-`bin/cli/cli-manifest.mjs`-ը CLI հրամանների հասանելի մակերեսների կանոնական գործարկվող մանիֆեստն է․ `run`, `configure` և shell-ի ավտոլրացման գեներատորները դրանից են ստանում իրենց թիրախների ցուցակները, այլանունների լուծումը (օրինակ՝ `kilocode`/`kilo-code`/`kilo_cli` → `kilo`) և `--model` դրոշի կապակցումը։ Շեղումների պաշտպանիչ թեստը՝ `tests/unit/cli/cli-manifest-drift.test.ts`, հաստատում է, որ մանիֆեստը, գործարկման կատալոգը, UI կատալոգը և օգտագործող բոլոր մակերեսները մնում են համաժամացված․ միայն մեկ մակերեսում ավելացված թիրախը ձախողում է թեստերի փաթեթը՝ լուռ շեղվելու փոխարեն։
+`bin/cli/cli-manifest.mjs`-ը CLI հրամանների միջերեսների կանոնական գործարկելի մանիֆեստն է. `run`, `configure` և shell-ի ինքնալրացման գեներատորներն իրենց թիրախների ցանկերը, այլանունների լուծումը (օրինակ՝ `kilocode`/`kilo-code`/`kilo_cli` → `kilo`) և `--model` դրոշի կապակցումը ստանում են դրանից։ Շեղումների պաշտպանիչ ստուգումը՝ `tests/unit/cli/cli-manifest-drift.test.ts`, հաստատում է, որ մանիֆեստը, գործարկման կատալոգը, UI կատալոգը և օգտագործող բոլոր միջերեսները մնում են համաժամեցված. մի միջերեսում առանց մյուսների ավելացված թիրախը հանգեցնում է թեստերի փաթեթի ձախողմանը՝ լուռ շեղման փոխարեն։
 
 ---
 
-## 1. CLI Code-ի կատալոգ (26 գործիք)
+## 1. CLI Code-ի կատալոգ (28 գործիք)
 
-Բոլոր գործիքները, որոնք հայտնվում են `/dashboard/cli-code`-ում։ Նրանք, որոնք ունեն `baseUrlSupport: none`, միացված են MITM-ի կամ ձեռնարկի միջոցով՝ փոխարեն հատուկ բազային URL-ի.
+Բոլոր գործիքները, որոնք հայտնվում են `/dashboard/cli-code` ում: Նրանք, ովքեր ունեն `baseUrlSupport: none` միացված են MITM կամ ձեռնարկի ուղեցույցի միջոցով՝ սովորական URL բազայի փոխարեն:
 
-| id           | name                    | vendor              | baseUrlSupport | configType     | acpSpawnable |
-| ------------ | ----------------------- | ------------------- | -------------- | -------------- | ------------ |
-| claude       | Claude Code             | Anthropic           | full           | env            | true         |
-| codex        | OpenAI Codex CLI        | OpenAI              | full           | custom         | true         |
-| zcode        | ZCode (GLM Coding Plan) | Z.ai                | none           | custom         | false        |
-| cline        | Cline                   | OSS (ex-Claude Dev) | full           | custom         | true         |
-| kilo         | Kilo Code               | Kilo-Org            | full           | custom         | false        |
-| roo          | Roo Code                | Roo (OSS)           | full           | guide          | false        |
-| continue     | Continue                | continue.dev        | full           | guide          | false        |
-| aider        | Aider                   | OSS (P. Gauthier)   | full           | guide          | true         |
-| forge        | ForgeCode               | Antinomy HQ         | full           | custom         | true         |
-| jcode        | jcode                   | 1jehuang (OSS)      | full           | custom         | false        |
-| deepseek-tui | DeepSeek TUI            | Hunter Bown (OSS)   | full           | custom         | false        |
-| codewhale    | CodeWhale               | Hmbown (OSS)        | full           | custom         | false        |
-| opencode     | OpenCode                | Anomaly (ex-SST)    | full           | guide          | true         |
-| droid        | Factory Droid           | Factory AI          | partial        | guide          | false        |
-| copilot      | GitHub Copilot CLI      | GitHub/MS           | full           | custom         | false        |
-| cursor-cli   | Cursor CLI              | Anysphere           | partial        | guide          | true         |
-| smelt        | Smelt                   | leonardcser (OSS)   | full           | custom         | false        |
-| pi           | Pi (pi-coding-agent)    | M. Zechner (OSS)    | full           | custom         | false        |
-| grok-build   | Grok Build              | xAI                 | full           | custom         | false        |
-| crush        | Crush                   | OSS (Charm)         | full           | custom         | false        |
-| qwen         | Qwen Code               | Alibaba             | full           | guide          | true         |
-| cursor       | Cursor                  | Anysphere           | none           | guide          | false        |
-| antigravity  | Antigravity             | Google              | none           | mitm           | false        |
-| hermes       | Hermes                  | Nous Research       | none           | guide          | false        |
-| kiro         | Kiro AI                 | Amazon              | none           | mitm           | false        |
-| custom       | Custom CLI              | —                   | full           | custom-builder | false        |
+| id               | անունը                      | վաճառող               | baseUrlSupport | configType       | acpSpawnable |
+| ---------------- | --------------------------- | --------------------- | -------------- | ---------------- | ------------ |
+| Կլոդ             | Claude ծածկագիր             | Anthropic             | լիքը           | նախանձ           | ճշմարիտ      |
+| կոդեքս           | OpenAI Codex CLI            | OpenAI                | լիքը           | սովորություն     | ճշմարիտ      |
+| zcode            | ZCode (GLM կոդավորման պլան) | Զ.աի                  | ոչ մեկը        | սովորություն     | կեղծ         |
+| cline            | Cline                       | OSS (նախկին Կլոդ Դև)  | լիքը           | սովորություն     | ճշմարիտ      |
+| կիլոգրամ         | Կիլոյի կոդը                 | կիլո-օրգ              | լիքը           | սովորություն     | կեղծ         |
+| roo              | Roo Code                    | Ռո (OSS)              | լիքը           | ուղեցույց        | կեղծ         |
+| շարունակել       | Շարունակեք                  | շարունակել.dev        | լիքը           | ուղեցույց        | կեղծ         |
+| օգնական          | Աիդեր                       | OSS (P. Gauthier)     | լիքը           | ուղեցույց        | ճշմարիտ      |
+| կեղծել           | ForgeCode                   | Անտինոմիա HQ          | լիքը           | սովորություն     | ճշմարիտ      |
+| jcode            | jcode                       | 1jehuang (OSS)        | լիքը           | սովորություն     | կեղծ         |
+| խորը փնտրել-տուի | DeepSeek TUI                | Հանթեր Բոուն (OSS)    | լիքը           | սովորություն     | կեղծ         |
+| կոդեկոր          | CodeWhale                   | Հմբաուն (OSS)         | լիքը           | սովորություն     | կեղծ         |
+| բաց կոդ          | OpenCode                    | Անոմալիա (նախկին SST) | լիքը           | ուղեցույց        | ճշմարիտ      |
+| դրոիդ            | Գործարանային Droid          | Գործարանային AI       | մասնակի        | ուղեցույց        | կեղծ         |
+| օդաչու           | GitHub Copilot CLI          | GitHub/MS             | լիքը           | սովորություն     | կեղծ         |
+| կուրսոր-cli      | Cursor CLI                  | Անիսֆերա              | մասնակի        | ուղեցույց        | ճշմարիտ      |
+| հոտոտել          | Smelt                       | leonardcser (OSS)     | լիքը           | սովորություն     | կեղծ         |
+| պի               | Pi (pi-կոդավորման գործակալ) | M. Zechner (OSS)      | լիքը           | սովորություն     | կեղծ         |
+| գրոկ-կառուց      | Grok Կառուցել               | xAI                   | լիքը           | սովորություն     | կեղծ         |
+| ջախջախել         | Ջախջախել                    | OSS (հմայքը)          | լիքը           | սովորություն     | կեղծ         |
+| qwen             | Qwen ծածկագիր               | Alibaba               | լիքը           | ուղեցույց        | ճշմարիտ      |
+| openclaude       | OpenClaude                  | Gitlawb (OSS)         | լիքը           | ուղեցույց        | կեղծ         |
+| զեդ              | Zed                         | Zed Industries        | լիքը           | ուղեցույց        | կեղծ         |
+| կուրսորը         | Cursor                      | Անիսֆերա              | ոչ մեկը        | ուղեցույց        | կեղծ         |
+| հակագրավիտացիա   | Antigravity                 | Google                | ոչ մեկը        | միտմ             | կեղծ         |
+| հերմես           | Հերմես                      | Nous Research         | ոչ մեկը        | ուղեցույց        | կեղծ         |
+| կիրո             | Kiro AI                     | Amazon                | ոչ մեկը        | միտմ             | կեղծ         |
+| սովորություն     | Պատվերով CLI                | —                     | լիքը           | պատվերով շինարար | կեղծ         |
 
-`baseUrlSupport: "partial"` ունեցող գործիքները վահանակի քարտում ցույց են տալիս "⚠ Base URL parcial" նշանը։
+`baseUrlSupport: "partial"` ով գործիքները վահանակի քարտում ցույց են տալիս «⚠ Base URL parcial» նշանը:
 ---
 
-## 2. CLI գործակալների կատալոգ (10 գործիք)
+## 2. CLI գործակալների կատալոգ (11 գործիքներ)
 
-Ինքնավար գործակալներ, որոնք ցուցադրվում են `/dashboard/cli-agents`-ում․
+Ինքնավար գործակալներ, որոնք հայտնվում են `/dashboard/cli-agents` ում.
 
-| id           | անուն            | մատակարար                | baseUrlSupport | acpSpawnable |
-| ------------ | ---------------- | ------------------------ | -------------- | ------------ |
-| hermes-agent | Hermes Agent     | Nous Research            | ամբողջական     | false        |
-| openclaw     | OpenClaw         | OSS (P. Steinberger)     | ամբողջական     | true         |
-| goose        | Goose            | Block / Linux Foundation | ամբողջական     | true         |
-| interpreter  | Open Interpreter | OSS                      | ամբողջական     | true         |
-| warp         | Warp AI          | Warp Inc.                | մասնակի        | true         |
-| agent-deck   | Agent Deck       | asheshgoplani (OSS)      | ամբողջական     | false        |
-| omp          | Oh My Pi         | OSS                      | ամբողջական     | true         |
-| letta        | Letta CLI        | Letta                    | ամբողջական     | false        |
-| prime-agent  | Prime Agent      | Prime Intellect (OSS)    | ամբողջական     | false        |
-| 5dive        | 5dive            | OSS (5dive-ai)           | ամբողջական     | false        |
+| id                  | անունը              | վաճառող                 | baseUrlSupport | acpSpawnable |
+| ------------------- | ------------------- | ----------------------- | -------------- | ------------ |
+| հերմես-գործակալ     | Hermes գործակալ     | Nous Research           | լիքը           | կեղծ         |
+| բաց ճանկ            | OpenClaw            | OSS (Պ. Շտայնբերգեր)    | լիքը           | ճշմարիտ      |
+| սագ                 | Սագ                 | Block / Linux հիմնադրամ | լիքը           | ճշմարիտ      |
+| թարգմանիչ           | Բացեք թարգմանիչը    | OSS                     | լիքը           | ճշմարիտ      |
+| աղավաղել            | Warp AI             | Warp Inc.               | մասնակի        | ճշմարիտ      |
+| գործակալ-տախտակամած | Գործակալ տախտակամած | աշեշգոպլանի (OSS)       | լիքը           | կեղծ         |
+| omp                 | Oh My Pi            | OSS                     | լիքը           | ճշմարիտ      |
+| լետտա               | Letta CLI           | Լետտա                   | լիքը           | կեղծ         |
+| գլխավոր գործակալ    | Վարչապետ գործակալ   | Պրայմ Ինտելեկտ (OSS)    | լիքը           | կեղծ         |
+| 5 սուզվել           | 5 սուզվել           | OSS (5 dive-ai)         | լիքը           | կեղծ         |
+| ինչու կոդերը        | WhyCodes            | Ինչու կորպորացիա        | լիքը           | կեղծ         |
 
 ---
 
 ## 3. ACP գործակալներ (/dashboard/acp-agents)
 
-Այս էջը (վերանվանված է `/dashboard/agents`-ից) ցուցադրում է այն CLI-ները, որոնք OmniRoute-ը կարող է **գործարկել** որպես հետնամասային կատարման շարժիչներ՝ stdio/ACP արձանագրության միջոցով։ Կատալոգն առանձին պահպանվում է `src/lib/acp/registry.ts`-ում և **նույնը չէ**, ինչ `CLI_TOOLS`-ը։
+Այս էջը (վերանվանված է `/dashboard/agents`-ից) ցուցադրում է այն CLI-ները, որոնք OmniRoute-ը կարող է **գործարկել** որպես backend կատարման շարժիչներ՝ stdio/ACP արձանագրության միջոցով։ Կատալոգն առանձին պահպանվում է `src/lib/acp/registry.ts`-ում և **նույնը չէ**, ինչ `CLI_TOOLS`-ը։
 
 ---
 
-## 4. MITM-ի չկատարված աշխատանքների ցանկ (կառավարման վահանակում չի ցուցադրվում)
+## 4. MITM չկատարված աշխատանքներ (չեն ցուցադրվում վահանակում)
 
-Հետևյալ CLI-ները չեն աջակցում հատուկ բազային URL-ին ներկառուցված եղանակով և **ցուցակված չեն** CLI Code-ի կամ CLI Agents-ի էջերում։ Դրանք պլան 11-ում MITM գաղտնալսման թեկնածուներ են․
+Հետևյալ CLI-ները չեն աջակցում հատուկ բազային URL-ին ներկառուցված ձևով և **ցուցակված չեն** CLI Code կամ CLI Agents էջերում։ Դրանք պլան 11-ում MITM միջամտության թեկնածուներ են.
 
-| CLI                 | Պատճառ                                                                  |
-| ------------------- | ----------------------------------------------------------------------- |
-| windsurf            | BYOK-ը սահմանափակված է ընտրված Claude մոդելներով + կորպորատիվ URL/թոքեն |
-| amp                 | Փակ էկոհամակարգ (Sourcegraph)                                           |
-| amazon-q / kiro-cli | AWS SSO նույնականացում, հատուկ URL չկա                                  |
-| cowork              | Anthropic Desktop, կարգավորվող վերջնակետ չկա                            |
+| CLI                 | Պատճառ                                                                    |
+| ------------------- | ------------------------------------------------------------------------- |
+| windsurf            | BYOK-ը սահմանափակված է Claude-ի ընտրված մոդելներով + կորպորատիվ URL/token |
+| amp                 | Փակ էկոհամակարգ (Sourcegraph)                                             |
+| amazon-q / kiro-cli | AWS SSO նույնականացում, հատուկ URL չկա                                    |
+| cowork              | Anthropic Desktop, կարգավորվող endpoint չկա                               |
 
 Ամբողջական խաչաձև հղումների համար տե՛ս `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md`։
 
@@ -177,16 +179,16 @@ OmniRoute կոնտեյների ներսում կատարված `setup-*` հրա�
 
 ## 5. Փաթեթային հայտնաբերման API
 
-Բոլոր գործիքների հայտնաբերումը միավորված է մեկ վերջնակետի միջոցով․
+Բոլոր գործիքների հայտնաբերումը համախմբվում է մեկ endpoint-ի միջոցով.
 
 **`GET /api/cli-tools/all-statuses`**
 
-- Նույնականացում՝ `requireCliToolsAuth(request)` (նույնը, ինչ մյուս `/api/cli-tools/` երթուղիների համար)
+- Նույնականացում՝ `requireCliToolsAuth(request)` (նույնը, ինչ `/api/cli-tools/` մյուս երթուղիների համար)
 - Վերադարձնում է՝ `Record<toolId, ToolBatchStatus>` (տիպ՝ `src/shared/types/cliBatchStatus.ts`)
-- Ռազմավարություն՝ `Promise.all` բոլոր գործիքների համար, յուրաքանչյուր գործիքի համար՝ 5 վրկ․ սպասման ժամանակի սահմանաչափ
-- Քեշ՝ հիշողության մեջ գտնվող LRU, որը ինդեքսավորվում է կազմաձևման ֆայլի `mtime`-ով։ Քեշը անվավեր է դառնում, երբ mtime-ը փոխվում է։ Վերակայվում է սերվերի վերագործարկման ժամանակ։
+- Ռազմավարություն՝ `Promise.all` բոլոր գործիքների համար, յուրաքանչյուր գործիքի համար՝ 5 վրկ. ժամանակային սահմանափակում
+- Քեշ՝ հիշողության մեջ պահվող LRU՝ ինդեքսավորված կազմաձևման ֆայլի `mtime`-ով։ Քեշը անվավեր է դառնում, երբ `mtime`-ը փոխվում է։ Վերակայվում է սերվերի վերագործարկման ժամանակ։
 
-Յուրաքանչյուր գործիքի պատասխանի կառուցվածքը․
+Յուրաքանչյուր գործիքի պատասխանի կառուցվածքը.
 
 ```ts
 interface ToolBatchStatus {
@@ -203,34 +205,34 @@ interface ToolBatchStatus {
     endpoint?: string | null;
     lastConfiguredAt?: string | null;
   };
-  error?: string; // մաքրված է, ստեկի հետագծումներ չկան
+  error?: string; // մաքրված է, stack trace-ներ չկան
 }
 ```
 
 ---
 
-## 6. Նոր գործիքների կարգավորումների մշակիչներ
+## 6. Կարգավորումների կարգավորիչներ նոր գործիքների համար
 
-`configType: "custom"` ունեցող նոր գործիքներն ունեն կարգավորումների API-ի առանձին երթուղիներ․
+`configType: "custom"` հետ նոր գործիքներն ունեն հատուկ կարգավորումներ API երթուղիներ.
 
-| Երթուղի                                     | Գործիք                                                                 |
-| ------------------------------------------- | ---------------------------------------------------------------------- |
-| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                                |
-| `POST /api/cli-tools/jcode-settings`        | jcode (--base-url դրոշակ)                                              |
-| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL, հին տարբերակ)                           |
-| `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL, հիմնական + հին `~/.deepseek` համաժամացում) |
-| `POST /api/cli-tools/smelt-settings`        | Smelt                                                                  |
-| `POST /api/cli-tools/pi-settings`           | Pi ծրագրավորման գործակալ                                               |
-| `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)                  |
-| `POST /api/cli-tools/qwen-settings`         | Qwen Code (`~/.qwen/settings.json` + առանձին `.env` բանալի)            |
+| Երթուղի                                     | Գործիք                                                                            |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                                           |
+| `POST /api/cli-tools/jcode-settings`        | jcode (--base-url դրոշ)                                                           |
+| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL, ժառանգություն)                                     |
+| `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL, առաջնային + ժառանգություն `~/.deepseek` համաժամեցում) |
+| `POST /api/cli-tools/smelt-settings`        | Smelt                                                                             |
+| `POST /api/cli-tools/pi-settings`           | Pi կոդավորման գործակալ (`~/.pi/agent/models.json`, `providers.omniroute`)         |
+| `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)                             |
+| `POST /api/cli-tools/qwen-settings`         | Qwen կոդ (`~/.qwen/settings.json` + նվիրված `.env` բանալի)                        |
 
-Բոլոր երթուղիները սխալների պատասխանների համար օգտագործում են `sanitizeErrorMessage()`-ը (Խիստ կանոն #12)։
+Բոլոր երթուղիները օգտագործում են `sanitizeErrorMessage()` սխալի պատասխանների համար (Դժվար կանոն #12):
 
 ---
 
-## 7. Վահանակի էջերի ճարտարապետություն
+## 7. Կառավարման վահանակի էջերի ճարտարապետություն
 
-### CLI Code (`/dashboard/cli-code`)
+### CLI Code-ի (`/dashboard/cli-code`)
 
 - `src/app/(dashboard)/dashboard/cli-code/page.tsx` — սերվերային բաղադրիչ
 - `src/app/(dashboard)/dashboard/cli-code/CliCodePageClient.tsx` — հաճախորդային ցանց
@@ -241,7 +243,7 @@ interface ToolBatchStatus {
 
 - `src/app/(dashboard)/dashboard/cli-agents/page.tsx` — սերվերային բաղադրիչ
 - `src/app/(dashboard)/dashboard/cli-agents/CliAgentsPageClient.tsx` — հաճախորդային ցանց
-- `src/app/(dashboard)/dashboard/cli-agents/[id]/page.tsx` — կրկին օգտագործում է `ToolDetailClient`-ը
+- `src/app/(dashboard)/dashboard/cli-agents/[id]/page.tsx` — վերաօգտագործում է `ToolDetailClient`-ը
 
 ### ACP գործակալներ (`/dashboard/acp-agents`)
 
@@ -249,16 +251,16 @@ interface ToolBatchStatus {
 
 ### Համօգտագործվող UI բաղադրիչներ (`src/shared/components/cli/`)
 
-| Ֆայլ                    | Նպատակ                                                     |
-| ----------------------- | ---------------------------------------------------------- |
-| `CliToolCard.tsx`       | Խելացի վիճակի քարտ (հայտնաբերում + կազմաձևում + վերջնակետ) |
-| `CliConceptCard.tsx`    | Յուրաքանչյուր էջի հայեցակարգի բացատրության քարտ            |
-| `CliComparisonCard.tsx` | Եռասյուն համեմատություն CLI տեսակների միջև                 |
-| `BaseUrlSelect.tsx`     | Վերջնակետի բացվող ցանկ (Տեղային/Ամպային/Հատուկ)            |
-| `ApiKeySelect.tsx`      | API բանալու ընտրիչ                                         |
-| `ManualConfigModal.tsx` | Պատճենվող կազմաձևման հատվածով մոդալ պատուհան               |
+| Ֆայլ                    | Նպատակ                                                          |
+| ----------------------- | --------------------------------------------------------------- |
+| `CliToolCard.tsx`       | Խելացի կարգավիճակի քարտ (հայտնաբերում + կազմաձևում + վերջնակետ) |
+| `CliConceptCard.tsx`    | Յուրաքանչյուր էջի հայեցակարգի բացատրության քարտ                 |
+| `CliComparisonCard.tsx` | CLI տեսակների եռասյուն համեմատություն                           |
+| `BaseUrlSelect.tsx`     | Վերջնակետի բացվող ցանկ (տեղային/ամպային/հատուկ)                 |
+| `ApiKeySelect.tsx`      | API բանալու ընտրիչ                                              |
+| `ManualConfigModal.tsx` | Պատճենելի կազմաձևման հատվածի մոդալ պատուհան                     |
 
-### Համօգտագործվող Hook (`src/shared/hooks/cli/`)
+### Համօգտագործվող հուկ (`src/shared/hooks/cli/`)
 
 | Ֆայլ                      | Նպատակ                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------ |
@@ -268,16 +270,16 @@ interface ToolBatchStatus {
 
 ## 8. i18n
 
-14 F9 պլանում ավելացվել են նոր անվանատարածքներ․
+14 F9 պլանում ավելացվել են նոր անվանատարածքներ՝
 
 | Անվանատարածք | Նպատակ                                                                                                      |
 | ------------ | ----------------------------------------------------------------------------------------------------------- |
 | `cliCommon`  | Ընդհանուր տողեր (քարտերի պիտակներ, հասկացությունների/համեմատությունների տեքստեր, մանրամասների էջի պիտակներ) |
-| `cliCode`    | CLI Code-ի էջի տողերը                                                                                       |
-| `cliAgents`  | CLI Agents-ի էջի տողերը                                                                                     |
-| `acpAgents`  | ACP Agents-ի էջի տողերը                                                                                     |
+| `cliCode`    | CLI Code-ի էջի տողեր                                                                                        |
+| `cliAgents`  | CLI Agents-ի էջի տողեր                                                                                      |
+| `acpAgents`  | ACP Agents-ի էջի տողեր                                                                                      |
 
-Տրամադրված են ամբողջական PT-BR և EN թարգմանություններ։ Մնացած 39 տեղայնացումներն ավտոմատ կերպով օգտագործում են EN-ը՝ `src/i18n/request.ts`-ում անվանատարածքի մակարդակով միաձուլման միջոցով։
+Տրամադրվում են ամբողջական PT-BR և EN թարգմանություններ։ Մնացած 39 տեղայնացումներն ավտոմատ կերպով օգտագործում են EN-ը՝ `src/i18n/request.ts`-ում անվանատարածքի մակարդակով միաձուլման միջոցով։
 
 ---
 
@@ -285,17 +287,17 @@ interface ToolBatchStatus {
 
 ### Քայլ 1 — Ստացեք OmniRoute API բանալի
 
-1. Բացեք `/dashboard/api-manager` → **Ստեղծել API բանալի**
-2. Անվանեք այն (օրինակ՝ `cli-tools`) և ընտրեք բոլոր թույլտվությունները
-3. Պատճենեք բանալին. այն անհրաժեշտ կլինի ստորև նշված յուրաքանչյուր CLI-ի համար
+1. Բաց `/dashboard/api-manager` →** Ստեղծեք API բանալին**
+2. Անուն տվեք (օր. `cli-tools`) և ընտրեք բոլոր թույլտվությունները
+3. Պատճենեք — բանալին, որը ձեզ անհրաժեշտ կլինի ստորև բերված յուրաքանչյուր CLI համար
 
-> Ձեր բանալին ունի հետևյալ տեսքը՝ `sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
+> Ձեր բանալին նման է՝ `sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
 
 ---
 
 ### Քայլ 2 — Տեղադրեք CLI գործիքները
 
-npm-ի վրա հիմնված բոլոր գործիքները պահանջում են Node.js 22.22.2+ կամ 24.x․
+npm-ի վրա հիմնված բոլոր գործիքները պահանջում են Node.js 22.22.2 + կամ 24.x:
 
 ```bash
 # Claude Code (Anthropic)
@@ -316,58 +318,60 @@ npm install -g kilocode
 # Qwen Code
 npm install -g @qwen-code/qwen-code
 
-# Google Gemini CLI (գործարկվում է `omniroute run gemini`-ի միջոցով → /v1beta մակերես)
+# Google Gemini CLI (launchable via `omniroute run gemini` → /v1beta surface)
 npm install -g @google/gemini-cli
 
 # Aider
 pip install aider-chat
 
 # Smelt
-cargo install smelt  # Rust-ի վրա հիմնված
+cargo install smelt  # Rust-based
 
-# Pi ծրագրավորման գործակալ
-# տեղադրման համար տե՛ս https://github.com/zechnerj/pi-coding-agent
+# Pi coding agent
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
 
 # jcode
-# տեղադրման համար տե՛ս https://github.com/1jehuang/jcode
+# see https://github.com/1jehuang/jcode for install
 ```
 
 ---
 
-### Քայլ 3 — Կարգավորեք կառավարման վահանակի միջոցով
+### Քայլ 3 — Կարգավորեք վահանակի միջոցով
 
-1. Անցեք `http://localhost:20128/dashboard/cli-code`
-2. Ցանցում գտեք ձեր գործիքը
-3. Սեղմեք քարտի վրա՝ գործիքի մանրամասների էջը բացելու համար
-4. Ընտրեք ձեր API բանալին և բազային URL-ը
-5. Սեղմեք **Կիրառել կազմաձևումը** կամ պատճենեք ձեռքով կազմաձևման հատվածը
+1. Գնացեք `http://localhost:20128/dashboard/cli-code`
+2. Գտեք ձեր գործիքը ցանցում
+3. Սեղմեք քարտը՝ գործիքի մանրամասների էջը բացելու համար
+4. Ընտրեք ձեր API բանալին և բազային URL
+5. Սեղմեք** Կիրառել Config** կամ պատճենեք ձեռքով կազմաձևման հատվածը
 
 ---
 
-### Քայլ 4 — Սահմանեք միջավայրի գլոբալ փոփոխականները
+### Քայլ 4 — Սահմանել գլոբալ շրջակա միջավայրի փոփոխականները
 
 ```bash
-# OmniRoute-ի համընդհանուր վերջնակետ
+# OmniRoute Universal Endpoint
 export OPENAI_BASE_URL="http://localhost:20128/v1"
 export OPENAI_API_KEY="sk-your-omniroute-key"
 export ANTHROPIC_BASE_URL="http://localhost:20128"
 export ANTHROPIC_AUTH_TOKEN="sk-your-omniroute-key"
-# Gemini CLI-ն կարդում է GOOGLE_GEMINI_BASE_URL-ը ԱՐՄԱՏԱՅԻՆ մակարդակում (դրա SDK-ն ինքն է ավելացնում /v1beta/...)
+# Gemini CLI reads GOOGLE_GEMINI_BASE_URL at the ROOT (its SDK appends /v1beta/... itself)
 export GOOGLE_GEMINI_BASE_URL="http://localhost:20128"
 export GEMINI_API_KEY="sk-your-omniroute-key"
 ```
 
-> **Հեռակա սերվերի** դեպքում `localhost:20128`-ը փոխարինեք սերվերի IP հասցեով կամ դոմենով,
-> օրինակ՝ `http://<your-server-ip>:20128`։
+> Համար ա** հեռավոր սերվեր** փոխարինել `localhost:20128` սերվերով IP կամ տիրույթով, օրինակ `http://<your-server-ip>:20128`.
 
 ---
 
-### Քայլ 4 — Կարգավորեք յուրաքանչյուր գործիքը
+### Քայլ 4 — Կազմաձևեք յուրաքանչյուր գործիք
 
-#### Claude Code
+#### Claude ծածկագիր
 
 ```bash
-# Ստեղծեք ~/.claude/settings.json ֆայլը․
+# Create ~/.claude/settings.json:
 mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 {
   "env": {
@@ -378,18 +382,15 @@ mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 EOF
 ```
 
-Claude Code-ի համար օգտագործեք Anthropic-ի միասնական դարպասի արմատային հասցեն։ Այստեղ մի՛ ավելացրեք `/v1`։
+Օգտագործեք Anthropic gateway արմատը Claude կոդի համար: Մի ավելացրեք `/v1` այստեղ:
 
-**Փորձարկում՝** `claude "say hello"`
+**Փորձարկում:** `claude "say hello"`
 
 ---
 
 #### OpenAI Codex
 
-Ժամանակակից Codex-ը (v0.137+) կարդում է միայն `~/.codex/config.toml`-ը. հին
-`config.yaml`-ը պատկանում է հնացած npm CLI-ին և անաղմուկ անտեսվում է։ API
-բանալին մնում է `OMNIROUTE_API_KEY` միջավայրի փոփոխականում (`env_key`) և երբեք
-չի պահվում ֆայլի ներսում․
+Ժամանակակից Codex (v0.137 +) կարդում է `~/.codex/config.toml` միայն — հին `config.yaml` պատկանում է ժառանգության npm CLI ին և լուռ անտեսվում է: API ստեղնը մնում է `OMNIROUTE_API_KEY` միջավայրի փոփոխականում (`env_key`), երբեք ֆայլի ներսում.
 
 ```bash
 mkdir -p ~/.codex && cat > ~/.codex/config.toml << EOF
@@ -404,9 +405,9 @@ EOF
 export OMNIROUTE_API_KEY="sk-your-omniroute-key"
 ```
 
-Ամբողջական տեղեկատու (պրոֆիլներ, `wire_api`, համատեքստի պատուհաններ)՝ [CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md)։
+Ամբողջական հղում (պրոֆիլներ, `wire_api`, համատեքստային պատուհաններ). [CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md).
 
-**Փորձարկում՝** `codex "what is 2+2?"`
+**Փորձարկում:** `codex "what is 2+2?"`
 
 ---
 
@@ -435,16 +436,104 @@ mkdir -p ~/.config/opencode && cat > ~/.config/opencode/opencode.json << EOF
 EOF
 ```
 
-**Փորձարկում՝** `opencode`
+**Փորձարկում:** `opencode`
 
-> Մտածողության տարբերակներ ուղարկելու համար օգտագործեք
-> `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high`։
+> Օգտագործեք `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` մտածողության տարբերակներ ուղարկելու համար:
 
 ---
 
-#### Cline (CLI կամ VS Code)
+#### Oh My Pi (omp)
 
-**CLI ռեժիմ՝**
+[Oh My Pi-](https://github.com/can1357/oh-my-pi) ը տերմինալային կոդավորման գործակալ է, որը կարդում է սովորական OpenAI-ի հետ համատեղելի մատակարարներ `~/.omp/agent/models.yml` ից: Ավտոմատացված բաղադրատոմսը `omniroute setup-omp` է (նաև հասանելի է որպես `omniroute configure omp`, որը նախ ավելացնում է յուրաքանչյուր դերային մոդելի ընտրիչ): `~/.omp/agent/` ի տակ գրում է երկու ֆայլ.
+
+- `models.yml` — `providers.omniroute` բլոկ `api: openai-completions`, `baseUrl` ներառյալ `/v1`, `authHeader: true`, `apiKey: OMNIROUTE_API_KEY` (շրջակա միջավայրի փոփոխական NAME — հիմնական արժեքը երբեք չի ընկնում սկավառակի վրա) և հայտնաբերման կառուցվածքային կոնֆիգուրացիա, ուստի կատալոգի մոդելները հայտնվում են ինքնաբերաբար: Առկա պրովայդերները պահպանվում են, ժառանգված `models.json` տեղափոխվում է `models.yml` (երբեք չի խճճվում), և անվերլուծելի `models.yml` մերժվում է, այլ ոչ թե վերագրվում:
+- `config.yml` — կամընտիր `modelRoles` միաձուլում: Գրված են միայն ձեր ընտրած դերերը. չընտրված դերերը և անկապ կարգավորումների ստեղները մնում են անձեռնմխելի:
+
+**Տեղադրեք** (ընտրեք մեկը; պաշտոնական մեթոդներ [oh-my-pi-](https://github.com/can1357/oh-my-pi) ից):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+Տասը դերերը և ինչպես ամրացնել յուրաքանչյուրը (արժեքները `omniroute/<id>` են կամընտիր `:thinking` վերջածանցով, `@alias` հղումներն ընդունվում և մեջբերում են YAML ում):
+
+| Դեր       | Ամրացրեք այն                            |
+| --------- | --------------------------------------- |
+| `default` | `--model <id>` (կամ `--role default=…`) |
+| `smol`    | `--role smol=<id>`                      |
+| `slow`    | `--role slow=<id>`                      |
+| `vision`  | `--role vision=<id>`                    |
+| `plan`    | `--role plan=<id>`                      |
+| `memory`  | `--role memory=<id>`                    |
+| `commit`  | `--role commit=<id>`                    |
+| `tiny`    | `--role tiny=<id>`                      |
+| `task`    | `--role task=<id>`                      |
+| `advisor` | `--role advisor=<id>`                   |
+
+`--roles-all` նշանակում է `--model` ընտրությունը յուրաքանչյուր դերի մեկ անցումով: `--dry-run` նախադիտում է երկու ֆայլերն առանց գրելու; `models.yml` (և `config.yml` ի, երբ դերերը միաձուլվում են դրա մեջ) պահուստավորված ժամանակի կնիքով, գրվում է յուրաքանչյուր վերագրումից առաջ (`--no-backup` հրաժարվում է):
+
+**Ստուգել՝**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**Փորձարկում:** `omp -p "reply with the single word OK"` (կամ `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` առանց գրելու գործարկման համար նետվող մեկուսացված OMP տան դեմ):
+
+**Անսարքությունների վերացում.**
+
+- **Լուռ հետադարձ.** եթե `models.yml` անվավեր է, omp-ը պահում է իր ներկառուցված մատակարարներին առանց սխալի — run `omp models omniroute`; դատարկ ցուցակը նշանակում է, որ OmniRoute մատակարարը բեռնված չէ: Վերագործարկեք `omniroute setup-omp` վերանորոգելու համար:
+- `omniroute run omp` երկարատև ոչինչ չի գրում. այն նյութականացնում է ժամանակավոր մեկուսացված OMP տունը (հեռացվում է ելքի ժամանակ) և մաքրում է երեխայի միջավայրից հակասող `OPENAI_*` / `ANTHROPIC_*` փոփոխականները:
+- **Ինչ է տեսնում Omp-ը.** հայտնաբերումը արտացոլում է OmniRoute ի `/v1/models` մեկ առ մեկ, ուստի `/model` ընտրիչը թվարկում է բոլոր մոդելները, որոնք սերվերը թվարկում է —, ներառյալ image/no-auth կատալոգները և համակցված անունները: Կոմբոները և պրովայդերները, որոնց կատալոգում բացակայում է `max_output_tokens` (օրինակ `grok-cli`), ցույց են տալիս omp-ի կանխադրվածները առավելագույն և մտածող մակարդակների համար: Նեղացրեք ցանկը `omp models find <pattern>` և pin դերերով բացահայտորեն. մեկ մատակարարի կողմից ընտրված `models:` անտեսումը դեռ հարգվում է, եթե ձեռքով ավելացնեք մեկը:
+
+---
+
+#### Pi կոդավորման գործակալ
+
+Տեղադրեք Pi Coding Agent-ի պաշտոնական փաթեթը `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` ով: Pi-ն կարդում է մաքսային պրովայդերներ `~/.pi/agent/models.json` ից; սահմանել `PI_CODING_AGENT_DIR` գործակալի ամբողջ գրացուցակը տեղափոխելու համար: Վահանակը հետևում է այդ անտեսմանը: Pi-ն չի հայտնաբերում մոդելներ հատուկ վերջնակետերից, ուստի OmniRoute ընտրված մոդելը գրում է `models[]`, օգտագործելով Pi-ի `openai-completions` API և OmniRoute OpenAI-ին համապատասխան `/v1` վերջնակետը:
+
+Մեջ**CLI Գործիքներ → Pi** , ընտրեք վերջնակետ, API բանալի և մոդել, վերանայեք մատակարարի նախադիտումը, ապա կիրառեք: Նախադիտումը մատակարարի հատված է. միաձուլեք `providers.omniroute` ձեր գոյություն ունեցող `models.json` մեջ Pi-ն ձեռքով կարգավորելիս, որպեսզի մյուս մատակարարներն ու կարգավորումները մնան անփոփոխ:
+
+```json
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "omniroute": {
+      "baseUrl": "http://localhost:20128/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-your-omniroute-key",
+      "omnirouteManaged": true,
+      "models": [{ "id": "auto/best-coding", "name": "auto/best-coding" }]
+    }
+  }
+}
+```
+
+Pi-ն վերաբեռնում է `models.json` երբ բացում եք `/model`: Փորձարկեք կազմաձևված երթուղին ձեր ընտրած մատակարարի և մոդելի ID-ով.
+
+```bash
+pi --provider omniroute --model auto/best-coding --print "Reply with a short greeting."
+```
+
+Հղումներ՝ [Pi մոդելներ և մաքսային մատակարարներ](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md), [Pi միջավայրի փոփոխականներ](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md), [Pi տեղադրման հրահանգներ](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md) :
+
+---
+
+#### Cline (CLI կամ VS ծածկագիր)
+
+**CLI ռեժիմ.**
 
 ```bash
 mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
@@ -456,22 +545,21 @@ mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
 EOF
 ```
 
-**VS Code ռեժիմ՝**
-Cline ընդլայնման կարգավորումներ → API Provider՝ `OpenAI Compatible` → Base URL՝ `http://localhost:20128/v1`
+**VS Code ռեժիմ.** Cline ընդլայնման կարգավորումներ → API Մատակարար. `OpenAI Compatible` → Base URL: `http://localhost:20128/v1`
 
-Կամ օգտագործեք OmniRoute-ի կառավարման վահանակը → **CLI գործիքներ → Cline → Կիրառել կազմաձևումը**։
+Կամ օգտագործեք OmniRoute վահանակը →**CLI Գործիքներ → Cline → Կիրառել Կարգ** .
 
 ---
 
-#### KiloCode (CLI կամ VS Code)
+#### KiloCode (CLI կամ VS ծածկագիր)
 
-**CLI ռեժիմ՝**
+**CLI ռեժիմ.**
 
 ```bash
 kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 ```
 
-**VS Code-ի կարգավորումներ՝**
+**VS կոդի կարգավորումներ.**
 
 ```json
 {
@@ -480,13 +568,13 @@ kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 }
 ```
 
-Կամ օգտագործեք OmniRoute-ի կառավարման վահանակը → **CLI գործիքներ → KiloCode → Կիրառել կազմաձևումը**։
+Կամ օգտագործեք OmniRoute վահանակը →**CLI Գործիքներ → KiloCode → Կիրառել Կարգ** .
 
 ---
 
-#### Continue (VS Code ընդլայնում)
+#### Շարունակել (VS Code Extension)
 
-Խմբագրեք `~/.continue/config.yaml`-ը․
+Խմբագրել `~/.continue/config.yaml`:
 
 ```yaml
 models:
@@ -498,20 +586,20 @@ models:
     default: true
 ```
 
-Խմբագրելուց հետո վերագործարկեք VS Code-ը։
+Խմբագրելուց հետո վերագործարկեք VS կոդը:
 
 ---
 
 #### VS Code Insiders (`chatLanguageModels.json`)
 
-Օգտագործեք սա, երբ VS Code Insiders-ը կարգավորված է հատուկ վերջնակետի մոդելների համար, և ցանկանում եք, որ OmniRoute-ն աշխատի առանց վերնագրի հատուկ դաշտի։
+Օգտագործեք սա, երբ VS Code Insiders-ը կազմաձևված է մաքսային վերջնակետի մոդելների համար, և դուք ցանկանում եք, որ OmniRoute աշխատի առանց հատուկ վերնագրի դաշտի:
 
-**Առաջարկվող տեղադրություն՝**
+**Առաջարկվող գտնվելու վայրը.**
 
-- Linux՝ `~/.config/Code - Insiders/User/chatLanguageModels.json`
-- Windows՝ `%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
+- Linux: `~/.config/Code - Insiders/User/chatLanguageModels.json`
+- Windows: `%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
 
-**OmniRoute-ի թոքենավորված կեղծանվան օգտագործման օրինակ՝**
+**Օրինակ՝ օգտագործելով նշանավորված OmniRoute կեղծանունը՝**
 
 ```json
 [
@@ -533,222 +621,247 @@ models:
 ]
 ```
 
-**Նշումներ՝**
+**Նշումներ:**
 
-- `sk-your-omniroute-key`-ը փոխարինեք OmniRoute-ում ստեղծված API բանալիով։
-- `url` դաշտը պետք է մատնանշի `/api/v1/vscode/{token}/chat/completions`։
-- `modelsUrl` դաշտը պետք է մատնանշի `/api/v1/vscode/{token}/models`։
-- Երբ հաճախորդը աջակցում է հատուկ վերնագրեր, նախընտրեք սովորական `/v1` + Bearer վերնագրի հոսքը։
-- URL-ում ներդրված թոքենները համատեղելիության պահուստային տարբերակ են և կարող են հայտնվել խմբագրիչի մատյաններում կամ պրոքսիի պատմության մեջ։
+- Փոխարինեք `sk-your-omniroute-key` OmniRoute ում ստեղծված API ստեղնով:
+- `url` դաշտը պետք է ցույց տա `/api/v1/vscode/{token}/chat/completions`:
+- `modelsUrl` դաշտը պետք է ցույց տա `/api/v1/vscode/{token}/models`:
+- Նախընտրեք `/v1` + Bearer վերնագրի նորմալ հոսքը, երբ հաճախորդն աջակցում է հատուկ վերնագրերին:
+- URL-ում ներկառուցված նշանները համատեղելիության հետադարձ կապ են և կարող են հայտնվել խմբագրի տեղեկամատյաններում կամ վստահված անձի պատմության մեջ:
 
 ---
 
 #### Kiro CLI (Amazon)
 
 ```bash
-# Մուտք գործեք ձեր AWS/Kiro հաշիվ՝
+# Login to your AWS/Kiro account:
 kiro-cli login
 
-# CLI-ն օգտագործում է սեփական նույնականացումը. OmniRoute-ը որպես հետնամաս անհրաժեշտ չէ հենց Kiro CLI-ի համար։
-# Այլ գործիքների համար օգտագործեք kiro-cli-ն OmniRoute-ի հետ միասին։
+# The CLI uses its own auth — OmniRoute is not needed as backend for Kiro CLI itself.
+# Use kiro-cli alongside OmniRoute for other tools.
 kiro-cli status
 ```
 
-**Kiro IDE** աշխատասեղանի հավելվածի համար օգտագործեք OmniRoute-ի տրամադրած MITM վերջնակետը՝
-`/dashboard/cli-tools → Kiro` բաժնում։
+Համար**Kiro IDE** աշխատասեղանի հավելված, օգտագործեք MITM վերջնակետը, որը ցուցադրվում է OmniRoute ի կողմից `/dashboard/cli-tools → Kiro` տակ:
 
 ---
 
 ## 10. Ներքին OmniRoute CLI
 
-`omniroute` գործարկվող ֆայլը տրամադրում է հրամաններ սերվերի կենսափուլի, սկզբնական կարգավորման, ախտորոշման և մատակարարների կառավարման համար։ Մուտքի կետ՝ `bin/omniroute.mjs`։
+`omniroute` երկուականը հրամաններ է տալիս սերվերի կյանքի ցիկլի, տեղադրման, ախտորոշման և մատակարարի կառավարման համար: Մուտքի կետ՝ `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # Գործարկել սերվերը (կանխադրված պորտը՝ 20128)
-omniroute setup                        # Ինտերակտիվ կարգավորման օգնական
-omniroute doctor                       # Ստուգել կազմաձևումը, DB-ն, պորտերը և գործարկման միջավայրը
-omniroute providers list               # Կազմաձևված մատակարարների կապերը
-omniroute providers test-all           # Փորձարկել յուրաքանչյուր ակտիվ կապ
-omniroute reset-password               # Վերակայել ադմինիստրատորի գաղտնաբառը
-omniroute logs                         # Հոսքային կերպով ցուցադրել հարցումների մատյանները
-omniroute health                       # Մանրամասն առողջական վիճակ (անջատիչներ, քեշ, հիշողություն)
-omniroute --version                    # Տպել տարբերակը
-omniroute --help                       # Ցուցադրել բոլոր հրամանները
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### Կարգավորում և սկզբնարժեքավորում
+### Կարգավորում և սկզբնավորում
 
 ```bash
-omniroute setup                        # Ինտերակտիվ կարգավորման օգնական
-omniroute setup --non-interactive      # CI/ավտոմատացման ռեժիմ (կարդում է միջավայրի փոփոխականներն ու դրոշակները)
-omniroute setup --password '<value>'   # Ուղղակիորեն սահմանել ադմինիստրատորի գաղտնաբառը
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # Մեկ գործողությամբ ավելացնել և փորձարկել մատակարարին
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-Ոչ ինտերակտիվ կարգավորման համար ճանաչվող միջավայրի փոփոխականները՝
+Ճանաչված միջավայրի փոփոխականներ ոչ ինտերակտիվ տեղադրման համար.
 
-| Փոփոխական           | Նպատակ                                                                         |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `OMNIROUTE_API_KEY` | Մատակարարի API բանալի (Commander-ի `.env()`-ի միջոցով կապված է `--api-key`-ին) |
-| `DATA_DIR`          | Վերասահմանել OmniRoute-ի տվյալների գրացուցակը                                  |
+| Վար                 | Նպատակը                                                                  |
+| ------------------- | ------------------------------------------------------------------------ |
+| `OMNIROUTE_API_KEY` | Մատակարար API բանալի (կապված է `--api-key` Commander `.env()` ի միջոցով) |
+| `DATA_DIR`          | Անտեսել OmniRoute տվյալների գրացուցակը                                   |
 
-Մնացած բոլոր ոչ ինտերակտիվ մուտքային տվյալները փոխանցվում են որպես դրոշակներ, այլ ոչ թե միջավայրի փոփոխականներ՝
-`--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model`
-(տե՛ս վերևում ներկայացված `omniroute setup` ընտրանքները)։
+Բոլոր այլ ոչ ինտերակտիվ մուտքերը փոխանցվում են որպես դրոշներ, այլ ոչ թե շրջակա միջավայրի փոփոխականներ՝ `--password`, `--provider`, `--provider-name`, `--provider-base-url`, `--default-model` (տե՛ս `omniroute setup` տարբերակները վերևում)։
 
 ### Ախտորոշում
 
 ```bash
-omniroute doctor                       # Ստուգել կազմաձևումը, DB-ն, պորտերը, գործարկման միջավայրը, հիշողությունը և հասանելիությունը
-omniroute doctor --json                # Մեքենայորեն ընթեռնելի JSON
-omniroute doctor --no-liveness         # Բաց թողնել HTTP առողջական վիճակի ստուգումը
-omniroute doctor --host 0.0.0.0        # Վերասահմանել հասանելիության հոսթը
-omniroute doctor --liveness-url <url>  # Վերասահմանել առողջական վիճակի վերջնակետի ամբողջական URL-ը
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-Doctor-ը կատարում է հետևյալ ստուգումները՝ `Config`, `Database`, `Storage/encryption`,
-`Port availability`, `Node runtime`, `Native binary` (better-sqlite3),
-`Memory` և `Server liveness`։ Այն ավարտվում է զրոյից տարբեր կոդով, եթե որևէ ստուգման արդյունքը `fail` է։
+Բժիշկը կատարում է այս ստուգումները՝ `Config`, `Database`, `Storage/encryption`, `Port availability`, `Node runtime`, `Native binary` (better-sqlite3), `Memory` և `Server liveness`: Այն դուրս է գալիս ոչ զրոյից, եթե որևէ ստուգում `fail` է:
 
 ### Մատակարարների կառավարում
 
 ```bash
-omniroute providers available                       # OmniRoute-ի մատակարարների կատալոգը
-omniroute providers available --search openai       # Զտել կատալոգն ըստ ID-ի/անվան/այլանվան/կատեգորիայի
-omniroute providers available --category api-key    # Զտել ըստ կատեգորիայի (api-key, oauth, free, ...)
-omniroute providers available --json                # Մեքենայորեն ընթեռնելի JSON
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # Կազմաձևված մատակարարների կապերը
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # Փորձարկել կազմաձևված մեկ կապ
-omniroute providers test-all                        # Փորձարկել յուրաքանչյուր ակտիվ կապ
-omniroute providers validate                        # Միայն տեղային կառուցվածքային վավերացում
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # Գոյություն ունեցող OAuth հոսք
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-`providers add/import/auth/edit/remove` հրամաններն API-ն առաջնահերթ օգտագործող են և, հետևաբար, աշխատում են
-ակտիվ տեղային կամ հեռավար համատեքստի հետ։ Հավաստագրային տվյալները պետք է մուտքագրել
-`--credential-stdin` կամ `--credential-env` հրամանով․ `--dry-run --json`-ը հաղորդում է միայն
-քողարկված առկայությունն ու կառուցվածքը։ `providers available`-ը կարդում է OmniRoute-ի կատալոգը,
-իսկ `providers list/test/test-all/validate`-ը պահպանում են իրենց տեղային SQLite վարքագիծը և
-չեն պահանջում, որ սերվերը գործարկված լինի։
+`providers add/import/auth/edit/remove` առաջինն է API-ում և, հետևաբար, աշխատում է ակտիվ տեղական կամ հեռավոր համատեքստի դեմ: Հավատարմագրերի մուտքագրումը պետք է օգտագործի `--credential-stdin` կամ `--credential-env`; `--dry-run --json` հաղորդում է միայն խմբագրված presence/shape. `providers available` կարդում է OmniRoute կատալոգը; `providers list/test/test-all/validate` պահպանում է իր տեղական SQLite վարքը և չի պահանջում, որ սերվերը աշխատի:
 
-### Վերականգնում և վերակայում
+Հատուկ OpenAI-ի կամ Anthropic-ի հետ համատեղելի հանգույցի համար կցեք հավատարմագրերը `omniroute nodes add` կողմից վերադարձված ID հանգույցին, օգտագործելով `omniroute keys add "$NODE_ID" --stdin`: Սա պահանջում է գործող սերվեր և կառավարման նույնականացում ակտիվ համատեքստի համար: CLI ն օգտագործում է `POST /api/providers`, որը վավերացնում է հանգույցը և պատճենում է դրա վերջնակետի կարգավորումները կապի մեջ: Բացակայող հանգույցը, թույլտվության ձախողումը կամ անհասանելի սերվերը վերադարձնում է սխալ՝ առանց տեղական հետադարձ հավատարմագիր ստեղծելու:
 
-```bash
-omniroute reset-password                # Վերակայել ադմինիստրատորի գաղտնաբառը (նաև՝ omniroute-reset-password)
-omniroute reset-encrypted-columns       # Ցուցադրել նախազգուշացում և փորձնական գործարկում՝ կոդավորված հավաստագրային տվյալների վերակայման համար
-omniroute reset-encrypted-columns --force  # Իրականում SQLite-ում կոդավորված հավաստագրային տվյալները դարձնել null
-```
+`nodes add --base-url` սահմանում է հանգույցի վերջնակետը; այն տարբերվում է `OMNIROUTE_BASE_URL` ի սերվերի հասցեից: OpenAPI ֆայլերի համար օգտագործեք `omniroute openapi dump --format json --out ./openapi.json`; գլոբալ `--output` ընտրում է CLI ցուցադրման ձևաչափումը, այլ ոչ թե նպատակակետ ֆայլի անունը:
 
-### Հավաստագրային տվյալների արտահանում (⚠ զգույշ վարվեք)
+### Վերականգնում և վերականգնում
 
 ```bash
-omniroute auth export                                 # Ցուցադրել նախազգուշացում և հաստատման քայլ՝ առանց DB-ին հասանելիության
-omniroute auth export --force                          # ԲՈԼՈՐ կապերի ԱՊԱԿՈԴԱՎՈՐՎԱԾ հավաստագրային տվյալներն արտահանել stdout՝ որպես JSON
-omniroute auth export --force --id <id>                 # Արտահանել միայն համապատասխանող կապը
-omniroute auth export --force --format env               # Արտածել OMNIROUTE_<PROVIDER>_<FIELD>=<value> տողեր
-omniroute auth export --force --out creds.json           # Գրել ֆայլում (ստեղծվում է 0600 թույլտվություններով)
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-`auth export`-ը գործում է **միայն տեղային եղանակով** (SQLite-ի ուղղակի ընթերցում՝ առանց HTTP երթուղու) և դիտավորյալ տպում/գրում է
-**բաց տեքստով** `apiKey`/`accessToken`/`refreshToken`/`idToken` արժեքները․ դա գործառույթ է, ոչ թե
-սխալ։ Առանց `--force`-ի տվյալների շտեմարանից ոչինչ չի ընթերցվում և ոչինչ չի ապակոդավորվում։ Նախքան որևէ բաց տեքստ արտածելը՝
-stderr-ում միշտ տպվում է նախազգուշացնող բաններ։ Պահանջվում է, որ `STORAGE_ENCRYPTION_KEY`-ը
-սահմանված լինի։ Ապակոդավորման ձախողման դեպքում (հնացած բանալի, վնասված գաղտնագիր) դաշտը ներկայացվում է որպես
-`<field>DecryptFailed: true`՝ ամբողջ արտահանումը դադարեցնելու կամ հիմքում ընկած սխալը բացահայտելու փոխարեն։
+### Հավատարմագրերի արտահանում (⚠ կարգավորել խնամքով)
+
+```bash
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
+```
+
+`auth export` է** միայն տեղական** (ուղղակի SQLite կարդալ, ոչ HTTP երթուղի) և միտումնավոր prints/writes** պարզ տեքստ** `apiKey`/`accessToken`/`refreshToken`/`idToken` արժեքները —, որը հատկանիշն է, ոչ թե վրիպակ: Ոչինչ չի կարդացվում տվյալների բազայից և ոչինչ չի վերծանվում առանց `--force`: Stderr նախազգուշացնող դրոշակը միշտ տպվում է նախքան որևէ պարզ տեքստի արտանետումը: Պահանջում է `STORAGE_ENCRYPTION_KEY` սահմանել: Դաշտը, որը չի կարողանում վերծանել (հնացած բանալի, կոռումպացված գաղտնագրված տեքստ) հաղորդում է որպես `<field>DecryptFailed: true` ՝ ամբողջ արտահանումը ընդհատելու կամ հիմքում ընկած սխալը բաց թողնելու փոխարեն:
 
 ### Այլ ենթահրամաններ
 
-Սրանք ենթադրում են, որ OmniRoute սերվերը գործարկված է, եթե այլ բան նշված չէ։
+Սրանք ենթադրում են գործող OmniRoute սերվեր, եթե այլ բան նշված չէ.
 
 ```bash
-omniroute status                       # Կատարման միջավայրի համապարփակ կարգավիճակ
-omniroute logs                         # Հարցումների մատյանների հոսքային ցուցադրում (--json, --search, --follow)
-omniroute config list                  # Ցուցադրել կարգավորված CLI գործիքները
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # Ցուցադրել հասանելի մատակարարները (providers list-ի այլանունը)
-omniroute provider add                 # Գրանցել OmniRoute-ը որպես մատակարար որևէ գործիքում
-omniroute keys add | list | remove     # Կառավարել API բանալիները
-omniroute models [provider]            # Ցուցադրել մոդելները (--json, --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # Ստեղծել կարգավորումների և DB-ի պահուստային պատկերը
-omniroute restore                      # Վերականգնել նախորդ պահուստային պատկերից
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # Առողջական վիճակի մանրամասներ (անջատիչներ, քեշ, հիշողություն)
-omniroute quota                        # Մատակարարի քվոտայի օգտագործումը
-omniroute cache                        # Քեշի կարգավիճակը
-omniroute cache clear                  # Մաքրել իմաստային և ստորագրությունների քեշերը
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # MCP սերվերի կարգավիճակ / վերագործարկում
-omniroute a2a status | card            # A2A սերվերի կարգավիճակ / գործակալի քարտ
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # Կառավարել թունելները (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # Դիտել / սահմանել միջավայրի փոփոխականները (ժամանակավոր)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # Մատակարարի կապակցման արագ ստուգում
-omniroute update                       # Ստուգել թարմացումների առկայությունը
-omniroute completion                   # Ստեղծել shell-ի ինքնալրացում
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### Հաճախ օգտագործվող դրոշակներ
+### Ընդհանուր դրոշներ
 
-| Դրոշակ              | Նկարագրություն                                                 |
-| ------------------- | -------------------------------------------------------------- |
-| `--no-open`         | Մեկնարկի ժամանակ ինքնաբերաբար չբացել զննարկիչը                 |
-| `--port <n>`        | Փոխարինել API պորտը (լռելյայն՝ 20128)                          |
-| `--mcp`             | Գործարկել որպես MCP սերվեր stdio-ի միջոցով (IDE-ների համար)    |
-| `--non-interactive` | CI ռեժիմ (առանց հուշումների, կարդում է միջավայրից/դրոշակներից) |
-| `--json`            | Մեքենայաընթեռնելի JSON ելք (doctor, providers և այլն)          |
-| `--help`, `-h`      | Ցուցադրել հրամանին հատուկ օգնությունը                          |
-| `--version`, `-v`   | Տպել տեղադրված տարբերակը                                       |
+| Դրոշ                | Նկարագրություն                                         |
+| ------------------- | ------------------------------------------------------ |
+| `--no-open`         | Մի բացեք զննարկիչը սկզբից                              |
+| `--port <n>`        | Չեղարկել API նավահանգիստը (կանխադրված 20128)           |
+| `--mcp`             | Գործարկել որպես MCP սերվեր stdio-ի վրա ( IDEs համար)   |
+| `--non-interactive` | CI ռեժիմ (ոչ մի հուշում, կարդում է env/flags ից)       |
+| `--json`            | Մեքենայով ընթեռնելի JSON ելք (բժիշկ, մատակարար և այլն) |
+| `--help`, `-h`      | Ցույց տալ հրահանգներին հատուկ օգնություն               |
+| `--version`, `-v`   | Տպել տեղադրված տարբերակը                               |
 
 ---
 
 ## Հասանելի API վերջնակետեր
 
-| Վերջնակետ                  | Նկարագրություն                        | Օգտագործման նպատակը                     |
-| -------------------------- | ------------------------------------- | --------------------------------------- |
-| `/v1/chat/completions`     | Ստանդարտ զրույց (բոլոր մատակարարները) | Բոլոր ժամանակակից գործիքները            |
-| `/v1/responses`            | Responses API (OpenAI ձևաչափ)         | Codex, գործակալային աշխատանքային հոսքեր |
-| `/v1/completions`          | Հնացած տեքստային լրացումներ           | `prompt:` օգտագործող հին գործիքներ      |
-| `/v1/embeddings`           | Տեքստային վեկտորային ներկայացումներ   | RAG, որոնում                            |
-| `/v1/images/generations`   | Պատկերների ստեղծում                   | GPT-Image, Flux և այլն                  |
-| `/v1/audio/speech`         | Տեքստից խոսք                          | ElevenLabs, OpenAI TTS                  |
-| `/v1/audio/transcriptions` | Խոսքից տեքստ                          | Deepgram, AssemblyAI                    |
+| Վերջնակետ                  | Նկարագրություն                        | Օգտագործեք For                              |
+| -------------------------- | ------------------------------------- | ------------------------------------------- |
+| `/v1/chat/completions`     | Ստանդարտ զրույց (բոլոր մատակարարները) | Բոլոր ժամանակակից գործիքները                |
+| `/v1/responses`            | Պատասխաններ API (OpenAI ձևաչափ)       | Codex, գործակալական աշխատանքային հոսքեր     |
+| `/v1/completions`          | Ժառանգական տեքստի լրացումներ          | Ավելի հին գործիքներ, օգտագործելով `prompt:` |
+| `/v1/embeddings`           | Տեքստի ներկառուցումներ                | RAG, որոնում                                |
+| `/v1/images/generations`   | Պատկերի գեներացիա                     | GPT-Image, Flux և այլն:                     |
+| `/v1/audio/speech`         | Տեքստ-խոսք                            | ElevenLabs, OpenAI TTS                      |
+| `/v1/audio/transcriptions` | Խոսք դեպի տեքստ                       | Deepgram, AssemblyAI                        |
 
-Պատրաստի պատճենման օրինակներ՝ թոքենացված OmniRoute URL-ով.
+Կպցնելու պատրաստ օրինակներ նշանավորված OmniRoute URL ով.
 
 ```txt
-Թոքենի օրինակ՝ sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-Ստանդարտ OpenAI հիմք՝ http://localhost:20128/v1
-VS Code մոդելներ՝ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-VS Code զրույց՝ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-VS Code պատասխաններ՝ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-Ollama թեգեր՝ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-Ollama զրույց՝ http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---
 
 ## Խնդիրների լուծում
 
-| Սխալ                                                      | Պատճառ                        | Լուծում                                                 |
-| --------------------------------------------------------- | ----------------------------- | ------------------------------------------------------- |
-| `Connection refused`                                      | OmniRoute-ը գործարկված չէ     | `omniroute serve`                                       |
-| `401 Unauthorized`                                        | Սխալ API բանալի               | Ստուգեք `/dashboard/api-manager`-ում                    |
-| `No combo configured`                                     | Ակտիվ երթուղավորման combo չկա | Կարգավորեք `/dashboard/combos`-ում                      |
-| CLI-ը ցույց է տալիս «տեղադրված չէ»                        | Երկուական ֆայլը PATH-ում չէ   | Ստուգեք `which <command>`                               |
-| Տեղադրումից հետո վահանակը ցույց է տալիս «չի հայտնաբերվել» | Քեշը հնացած է                 | Վահանակում սեղմեք «⟳ Թարմացնել հայտնաբերումը»           |
-| Հին հղում՝ `/dashboard/cli-tools`                         | Մինչև v3.8.6 տարբերակի էջանիշ | Ավտոմատ վերահղվում է դեպի `/dashboard/cli-code` (308)   |
-| Հին հղում՝ `/dashboard/agents`                            | Մինչև v3.8.6 տարբերակի էջանիշ | Ավտոմատ վերահղվում է դեպի `/dashboard/acp-agents` (308) |
+| Սխալ                                                     | Պատճառ                                | Լուծում                                                 |
+| -------------------------------------------------------- | ------------------------------------- | ------------------------------------------------------- |
+| `Connection refused`                                     | OmniRoute-ը գործարկված չէ             | `omniroute serve`                                       |
+| `401 Unauthorized`                                       | Սխալ API բանալի                       | Ստուգեք `/dashboard/api-manager` բաժնում                |
+| `No combo configured`                                    | Ակտիվ երթուղավորման համակցություն չկա | Կարգավորեք `/dashboard/combos` բաժնում                  |
+| CLI-ն ցուցադրում է «տեղադրված չէ»                        | Երկուական ֆայլը PATH-ում չէ           | Ստուգեք `which <command>`                               |
+| Վահանակը տեղադրումից հետո ցուցադրում է «չի հայտնաբերվել» | Քեշը հնացած է                         | Վահանակում սեղմեք «⟳ Թարմացնել հայտնաբերումը»           |
+| Հին հղում՝ `/dashboard/cli-tools`                        | Մինչև v3.8.6 տարբերակի էջանիշ         | Ավտոմատ վերահղվում է դեպի `/dashboard/cli-code` (308)   |
+| Հին հղում՝ `/dashboard/agents`                           | Մինչև v3.8.6 տարբերակի էջանիշ         | Ավտոմատ վերահղվում է դեպի `/dashboard/acp-agents` (308) |
+
+## Կառավարեք inference բանալու քաղաքականությունը OmniRoute CLI-ի միջոցով
+
+Օգտագործեք նույնականացված կառավարման համատեքստ (տես [Հեռակա ռեժիմ](../guides/REMOTE-MODE.md))
+՝ գոյություն ունեցող inference բանալին իր ID-ով ստուգելու կամ թարմացնելու համար.
+
+```bash
+omniroute --output json keys policy show KEY_ID
+omniroute keys policy set KEY_ID --unrestricted
+omniroute --output json keys policy show KEY_ID
+```
+
+`--unrestricted`-ը `--model-access-mode all`-ի այլանունն է։ Թարմացումը մաքրում է
+մոդելների թույլատրելի ցանկը։ Այն պահպանում է շրջանակները, կապի կանոնները, արգելափակված մոդելները, հաճախականության սահմանաչափերը
+և ծախսերի սահմանաչափերը, ուստի այդ մյուս վերահսկիչները դեռ կարող են մերժել հարցումը։ Հստակ նշված
+`--allowed-models ""`-ը նույնպես ընտրում է `all`․ համադրեք այն
+`--model-access-mode restricted`-ի հետ՝ սահմանափակված բանալին առանց թույլատրված մոդելների պահելու համար։
+Ստորակետերով բաժանված ոչ դատարկ ցանկն ընտրում է `restricted`, եթե այլ բան հստակ նշված չէ։
+Հակասական `all`-ը՝ ոչ դատարկ թույլատրելի ցանկի հետ, մերժվում է նախքան հարցումն ուղարկելը։
+
+`--rate-limit 30`-ը սահմանում է րոպեում հարցումների քանակը և պահպանում այլ ժամանակային
+պատուհանների կանոնները։ `--max-cost 5`-ը միացնում է օրական USD սահմանաչափը՝ առանց շաբաթական սահմանաչափը փոխելու․
+`--max-cost 0`-ն հեռացնում է օրական սահմանաչափը և պահպանում օգտագործման սահմանաչափի առկա փոխարկիչը
+և շաբաթական սահմանաչափը։ Քաղաքականության բաց թողնված դաշտերը մնում են անփոփոխ։ Հաճախականության փոփոխությունները նախ կարդում են
+ընթացիկ քաղաքականությունը․ խուսափեք միևնույն բանալու հաճախականության սահմանաչափերի զանգվածը զուգահեռ խմբագրելուց։
+
+Քաղաքականության հրամաններն օգտագործում են նույնականացված `GET`/`PATCH /api/keys/{id}` հարցումներ և հաշվի են առնում ակտիվ
+համատեքստն ու գլոբալ `--api-key` տարբերակը։ JSON ելքը պարունակում է միայն քաղաքականության դաշտերը՝
+առանց պահված բանալու կամ դրա քողարկված ներկայացման։ Միայն inference-ի համար նախատեսված հավատարմագիրը
+չի կարող թույլատրել կառավարման փոփոխությունները։ 401/403 պատասխանը պահանջում է ստուգել կառավարման
+հավատարմագիրն ու համատեքստը․ այն չի հաստատում տեղային CLI տոկենի կամ salt-ի խափանումը։
+Տեղային նույնականացման առանձին պայմանագրի համար տես [CLI տոկեն](../security/CLI_TOKEN.md)։

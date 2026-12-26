@@ -4,577 +4,629 @@
 
 ---
 
-> **Descriere într-un singur rând pentru fiecare director și fișier rădăcină.**
-> Ultima actualizare: 2026-06-28 — OmniRoute v3.8.40
+> **Ce trăiește unde: fiecare director de nivel superior urmărit și fișier rădăcină, cu un scop de o singură linie.**
 >
-> Folosiți această hartă pentru a naviga rapid prin baza de cod. Pentru informații detaliate, urmați linkurile către documentația dedicată.
+> Utilizați această hartă pentru a vă găsi drumul în baza de cod, apoi urmați linkurile către documentele dedicate. Numărul de fișiere provine de la `git ls-files` și se modifică cu aproape fiecare lansare. Tratează-le ca ordine de mărime.
 
 ## Arborele de nivel superior
 
 ```
 OmniRoute/
-├── src/                  # Aplicație Next.js 16 (interfață + rute API + biblioteci + domeniu + server)
-├── open-sse/             # Spațiu de lucru pentru motorul de streaming (gestionari, executori, translator, server MCP)
-├── electron/             # Înveliș desktop (Electron 41 + electron-builder 26.10)
-├── bin/                  # Punct de intrare CLI și gestionari de comenzi
-├── scripts/              # Scripturi pentru compilare, verificare, sincronizare și operațiuni punctuale
-├── docs/                 # Documentație publică (vă aflați aici)
-├── tests/                # Toate suitele de teste (unitare, de integrare, e2e, clienți de protocol)
-├── public/               # Resurse statice Next.js, manifest PWA, service worker, pictograme
-├── config/               # Configurație statică + starea pragurilor de calitate (i18n, payloadRules, quality/)
-├── images/               # Resurse grafice pentru marketing / README
-├── @omniroute/           # Pachete complementare publicabile (opencode-plugin, opencode-provider)
-├── skills/               # Pachete de abilități pentru CLI/agenți (cli-* + omni-* + config-codex-cli)
-├── examples/             # Pluginuri demonstrative + proiect inițial omniroute-cmd-hello
-├── contrib/              # Contribuții ale comunității (podman/)
-├── .source/              # Configurație sursă Fumadocs (source.config.mjs + server/browser/dynamic)
-├── .github/              # Fluxuri de lucru GitHub Actions + șabloane pentru probleme + șablon PR
-├── .husky/               # Hook-uri Git (pre-commit, pre-push)
-├── .claude/              # Comenzi slash Claude Code (specifice proiectului)
-├── .agents/              # Fluxuri de lucru + abilități pentru Codex / agenți generici (oglindă a .claude/)
-├── .vscode/              # Setări pentru spațiul de lucru VS Code
-├── _ideia/               # Note de planificare (informale; nelivrate)
-├── _mono_repo/           # Subproiecte istorice (cloud, site, vscode-extension)
-├── _references/          # Clone de referință doar în citire din proiecte OSS asociate
-├── _tasks/               # Fișiere de urmărire a sarcinilor pentru fiecare versiune (informale)
-├── .build/ .worktrees/ dist/   # Zone temporare locale pentru compilare / git-worktree / rezultate de compilare (ignorate de Git)
-├── .issues/              # Cache local pentru probleme (ignorat de Git)
-├── .playwright-mcp/      # Artefacte de testare Playwright MCP
-├── coverage/             # Rezultate de acoperire c8 (ignorate de Git)
-├── logs/                 # Jurnale de execuție (ignorate de Git)
-├── node_modules/         # Dependențe (ignorate de Git)
-├── package/              # Zonă intermediară pentru npm pack (artefact de compilare)
-├── .next/                # Rezultatele compilării Next.js (ignorate de Git)
-└── (fișiere rădăcină — vedeți mai jos)
+├── src/              # Next.js 16 app: dashboard, /api and /v1 routes, server libs, domain, i18n
+├── open-sse/         # Streaming engine workspace (@omniroute/open-sse): handlers, executors, translator, services, MCP server
+├── packages/         # npm workspaces: ui-kit (vendored Keak CI UI Kit) and browser-pool
+├── @omniroute/       # Separately published npm packages (OpenCode plugins and provider)
+├── bin/              # Published `omniroute` CLI, MCP/bridge entry points, self-host ops scripts (*.sh)
+├── electron/         # Desktop app (Electron main/preload + helpers + icons)
+├── public/           # Static assets served by Next.js (provider logos, PWA icons, sw.js, openapi.yaml copy)
+├── skills/           # Agent Skills (SKILL.md) served by /api/agent-skills, MCP and A2A
+├── tests/            # All test suites: unit, integration, e2e, homolog, fixtures, snapshots
+├── scripts/          # Build, quality gates, i18n, release, ops, perf and one-off scripts (allow-listed subfolders)
+├── config/           # Versioned config: i18n, payload rules, CLI manifest, quality-gate baselines, release inventories
+├── changelog.d/      # Per-PR changelog fragments, aggregated into CHANGELOG.md at release time
+├── docs/             # Public documentation (served at /docs via Fumadocs) + translated mirrors in docs/i18n/
+├── examples/         # Example plugins and quickstart clients
+├── deploy/           # Kubernetes deployment: Helm chart + Kustomize base/overlays
+├── docker/           # Auxiliary container images (not the main image, which is the root Dockerfile)
+├── contrib/          # Community recipes: Podman quadlets, VPS compose, Windows launchers, session-sync note
+├── .github/          # GitHub Actions workflows, composite actions, issue/PR templates, CODEOWNERS, labels
+├── .husky/           # Tracked git hooks: commit-msg, pre-commit, pre-push
+├── .vale/            # Vale prose-lint vocabulary (styles/Vocab/OmniRoute/accept.txt)
+├── .vscode/          # Shared VS Code workspace settings (settings.json)
+└── (root files — see below)
+```
+
+Căi locale, generate sau private (toate gitignorate, niciodată comise, nedescrise în continuare):
+
+```
+node_modules/            # npm dependencies
+.build/                  # Next.js build output (default distDir .build/next, see next.config.mjs)
+dist/                    # npm staging directory assembled by scripts/build/prepublish.ts
+.source/                 # fumadocs-mdx output that feeds the /docs viewer
+.husky/_/                # Husky runtime generated on install (core.hooksPath target)
+coverage/ logs/ test-results/ playwright-report/   # coverage, runtime logs, Playwright output
+.env                     # local secrets generated from .env.example
+_*/                      # private local-only folders (anchored /_* ignore); never tracked
+.claude/ .agents/        # local AI-assistant state and skills; never tracked
 ```
 
 ---
 
-## Fișiere rădăcină
+## Fișierele rădăcină
 
-| Fișier                                      | Scop                                                                                                                      |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **README.md**                               | Pagină de prezentare pentru marketing + pornire rapidă + matrice de funcționalități (consultați și `llm.txt`)             |
-| **CHANGELOG.md**                            | Jurnal de modificări pentru fiecare versiune (generat automat de skill-ul `/version-bump-cc`)                             |
-| **LICENSE**                                 | Textul licenței MIT                                                                                                       |
-| **CLAUDE.md**                               | Reguli de proiect pentru agenții Claude Code (reguli stricte, convenții, scenarii)                                        |
-| **AGENTS.md**                               | Același conținut ca CLAUDE.md, dar pentru agenții AI non-Claude (Codex, Cursor etc.)                                      |
-| **GEMINI.md**                               | Reguli concise pentru agenții bazați pe Gemini (subset al CLAUDE.md)                                                      |
-| **CONTRIBUTING.md**                         | Ghid pentru contribuitori: configurare, commituri convenționale, testare, fluxul PR                                       |
-| **SECURITY.md**                             | Politica de raportare a vulnerabilităților, versiunile acceptate, modelul de amenințări                                   |
-| **CODE_OF_CONDUCT.md**                      | Contributor Covenant — așteptări privind comportamentul în comunitate                                                     |
-| **llm.txt**                                 | Pagină de prezentare în text simplu, optimizată pentru crawlere LLM (SEO pentru asistenți AI)                             |
-| **package.json**                            | Manifest npm, scripturi, dependențe, motoare, prag de acoperire c8                                                        |
-| **package-lock.json**                       | Arbore de dependențe blocat                                                                                               |
-| **tsconfig.json**                           | Configurația TypeScript rădăcină                                                                                          |
-| **tsconfig.typecheck-core.json**            | Configurație de verificare a tipurilor pentru nucleul `src/`                                                              |
-| **tsconfig.typecheck-noimplicit-core.json** | Verificare strictă a tipurilor (`noImplicitAny`)                                                                          |
-| **tsconfig.tsbuildinfo**                    | Cache pentru compilarea incrementală TS (ignorat de git)                                                                  |
-| **next.config.mjs**                         | Configurație de compilare Next.js 16 (ieșire autonomă)                                                                    |
-| **next-env.d.ts**                           | Tipuri de mediu generate automat de Next.js                                                                               |
-| **eslint.config.mjs**                       | Configurație ESLint de tip flat (reguli pentru fiecare zonă a proiectului)                                                |
-| **prettier.config.mjs**                     | Reguli de formatare Prettier                                                                                              |
-| **postcss.config.mjs**                      | Configurație PostCSS pentru fluxul Tailwind/CSS                                                                           |
-| **playwright.config.ts**                    | Configurație pentru testele E2E Playwright                                                                                |
-| **vitest.config.ts**                        | Configurație Vitest (suita implicită)                                                                                     |
-| **vitest.mcp.config.ts**                    | Configurație Vitest pentru suitele serverului MCP / autoCombo / cache                                                     |
-| **sonar-project.properties**                | Configurație SonarQube/SonarCloud (calitatea codului)                                                                     |
-| **Dockerfile**                              | Compilare Docker în mai multe etape (builder → runner-base → runner-cli)                                                  |
-| **docker-compose.yml**                      | Compose pentru dezvoltare cu 4 profiluri (base, cli, host, cliproxyapi) + serviciu auxiliar redis                         |
-| **docker-compose.prod.yml**                 | Compose pentru producție (portul 20130, redis, volume denumite)                                                           |
-| **.dockerignore**                           | Fișiere excluse din contextul Docker                                                                                      |
-| **fly.toml**                                | Configurație de implementare Fly.io (regiunea `sin`, portul 20128, volumul /data)                                         |
-| **.env.example**                            | Șablon de fișier de mediu (copiat automat în `.env` la prima instalare)                                                   |
-| **.gitignore**                              | Modele de ignorare Git                                                                                                    |
-| **.npmignore**                              | Listă de excluderi pentru publicarea npm                                                                                  |
-| **.npmrc**                                  | Configurație npm (registru, politica fișierului de blocare)                                                               |
-| **.node-version**                           | Versiune Node fixată (utilizată de instrumentele compatibile cu nvm)                                                      |
-| **.nvmrc**                                  | Versiune Node fixată pentru nvm                                                                                           |
-| **eslint.complexity.config.mjs**            | Configurație ESLint pentru mecanismul gradual de limitare a complexității (`scripts/check/check-complexity.mjs --config`) |
-| **eslint.sonarjs.config.mjs**               | Configurație ESLint pentru regulile SonarJS (complexitate cognitivă / duplicare)                                          |
-| **source.config.ts**                        | Configurație sursă Fumadocs `defineDocs` (furnizează date către `.source/`)                                               |
-| **knip.json**                               | Configurație Knip — fișiere/exporturi/dependențe neutilizate (alimentează pragul pentru cod nefolosit)                    |
-| **stryker.conf.json**                       | Configurație Stryker pentru testarea prin mutații                                                                         |
-| **.size-limit.json**                        | Configurația bugetului pentru dimensiunea bundle-ului, utilizată de size-limit                                            |
-| **promptfooconfig.yaml**                    | Configurația evaluărilor promptfoo                                                                                        |
-| **.gitleaks.toml**                          | Setul de reguli gitleaks pentru scanarea secretelor                                                                       |
-| **.zizmor.yml**                             | Configurația zizmor pentru analiza de securitate a GitHub Actions                                                         |
-| **socket.yml**                              | Configurația Socket.dev pentru lanțul de aprovizionare                                                                    |
-| **news.json**                               | Flux localizat de anunțuri v2; elementul de lansare Radar este livrat inactiv                                             |
-| **flake.nix** / **flake.lock**              | Definiția shell-ului de dezvoltare Nix + fișierul de blocare                                                              |
-| **.env**                                    | Secrete locale (ignorate de git — generate din `.env.example`)                                                            |
+Toate fișierele urmărite la rădăcina depozitului (`git ls-files | grep -v /`), grupate după funcție.
 
-> **Mutate din rădăcină în v3.8.26 (pentru simplificare):**
->
-> - **→ `config/quality/`:** `quality-baseline.json`, `complexity-baseline.json`, `duplication-baseline.json`, `file-size-baseline.json`, `test-discovery-baseline.json`, `dependency-allowlist.json`, `.license-allowlist.json` și fișierul generat `quality-metrics.json` (ignorat de git). Consultați [`## config/`](#config--static-configs--quality-gate-state).
+### Documentatia proiectului
+
+| Fişier                   | Scop                                                                                               |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| `README.md`              | Pagina de destinație: prezentare generală a caracteristicilor, pornire rapidă, metode de instalare |
+| `CHANGELOG.md`           | Jurnalul de modificări per lansare (fragmentele din `changelog.d/` sunt pliate aici)               |
+| `ROADMAP.md`             | Foaia de parcurs public                                                                            |
+| `LICENSE`                | licență MIT                                                                                        |
+| `THIRD_PARTY_NOTICES.md` | Notificări pentru codul grupat terță parte (de exemplu, legările wreq-js)                          |
+| `CONTRIBUTING.md`        | Ghid pentru colaboratori: configurare, comiteri convenționale, matrice de testare, flux PR         |
+| `SECURITY.md`            | Politica de raportare a vulnerabilităților                                                         |
+| `CODE_OF_CONDUCT.md`     | Așteptările de comportament ale comunității                                                        |
+| `llm.txt`                | Rezumat al proiectului în text simplu pentru crawlerele și asistenții LLM                          |
+
+### Instrucțiuni pentru asistentul AI
+
+| Fişier      | Scop                                                                                            |
+| ----------- | ----------------------------------------------------------------------------------------------- |
+| `AGENTS.md` | Sursă unică de adevăr pentru fiecare asistent AI : convenții, porți de calitate, reguli stricte |
+| `CLAUDE.md` | Claude Code-delte specifice; importuri `AGENTS.md`                                              |
+| `GEMINI.md` | Delte specifice gemenilor; indică înapoi la `AGENTS.md`                                         |
+
+Ghiduri imbricate există și lângă codul pe care îl descriu: `open-sse/services/AGENTS.md` și `src/lib/db/AGENTS.md`.
+
+### Manifestele pachetului și lanțul de instrumente Node
+
+| Fişier                     | Scop                                                                                      |
+| -------------------------- | ----------------------------------------------------------------------------------------- |
+| `package.json`             | Manifest npm: scripturi, dependențe, `engines`, `workspaces`, `files` publicat            |
+| `package-lock.json`        | Arborele de dependență blocat                                                             |
+| `pnpm-workspace.yaml`      | Lista de spațiu de lucru pnpm (`packages/*`, `open-sse`) și lista de permise native-build |
+| `.npmrc` / `.npmignore`    | npm config și publică excluderi                                                           |
+| `.node-version` / `.nvmrc` | Pinuri pentru versiunea nodului pentru managerii de versiuni                              |
+| `flake.nix` / `flake.lock` | Nix dev shell și blocarea acestuia                                                        |
+| `Makefile`                 | Comenzi rapide `make` care deleg script-urile npm                                         |
+
+### TypeScript, Next.js și docs build
+
+| Fişier                                    | Scop                                                                                     |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `tsconfig.json`                           | Configurația TypeScript de bază și aliasurile de cale (`@/*`, `@omniroute/open-sse`)     |
+| `tsconfig.typecheck-core.json`            | `npm run typecheck:core` felie                                                           |
+| `tsconfig.typecheck-noimplicit-core.json` | `npm run typecheck:noimplicit:core` (strict `noImplicitAny`) felie                       |
+| `tsconfig.typecheck-api.json`             | Secțiune de verificare a tipului rutei API (`scripts/check/check-api-typecheck.mjs`)     |
+| `tsconfig.typecheck-dashboard.json`       | Secțiune de verificare a tipului tabloului de bord (`npm run check:dashboard-typecheck`) |
+| `tsconfig.build.json`                     | Verificare tip producție (`npm run typecheck:build`, `check:build-typecheck`)            |
+| `tsconfig.mitm.json`                      | MITM build config folosit de `scripts/build/buildMitm.mjs`                               |
+| `next.config.mjs`                         | Next.js 16 config (ieșire independentă, aliasuri de profil de compilare)                 |
+| `source.config.ts`                        | Fumadocs `defineDocs` config: care secțiuni `docs/` sunt compilate în `/docs`            |
+| `postcss.config.mjs`                      | conductă PostCSS / Tailwind                                                              |
+
+### Lint și formatare
+
+| Fişier                                    | Scop                                                                                                                  |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `eslint.config.mjs`                       | Configurație plată principală ESLint (`npm run lint`, cu `config/quality/eslint-suppressions.json`)                   |
+| `eslint.complexity-ratchets.config.mjs`   | Configurație autonomă utilizată de clichetele de complexitate și complexitate cognitivă într-o singură trecere ESLint |
+| `eslint.complexity.config.mjs`            | Configurație autonomă cu numai `complexity` + `max-lines-per-function` de bază (utilizat de teste)                    |
+| `prettier.config.mjs` / `.prettierignore` | regulile și excluderile Prettier                                                                                      |
+| `.editorconfig`                           | Valori implicite ale editorului (indentație cu două spații)                                                           |
+| `.markdownlint.json`                      | Reducere de scame (`npm run lint:md`)                                                                                 |
+| `.vale.ini`                               | Advisory prose lint (`npm run lint:prose`), vocabular în `.vale/`                                                     |
+
+### Teste, evaluare și acoperire
+
+| Fişier                        | Scop                                                                                               |
+| ----------------------------- | -------------------------------------------------------------------------------------------------- |
+| `vitest.config.ts`            | jsdom Vitest suite: `npm run test:vitest:ui` (tabloul de bord `.tsx`, hooks, teste memory/skills ) |
+| `vitest.mcp.config.ts`        | Suită Node Vitest : `npm run test:vitest` (server MCP, autoCombo, combo, API `.spec.ts`)           |
+| `vitest.quarantine.config.ts` | Rulează fișierele puse în carantină listate în `config/quality/vitest-exclusions.json`             |
+| `vitest.e2e-live.config.ts`   | Suite Vitest server live (`tests/e2e/ecosystem.test.ts`, `tests/e2e/protocol-clients.test.ts`)     |
+| `playwright.config.ts`        | Playwright E2E (`tests/e2e/**/*.spec.ts`, `npm run test:e2e`)                                      |
+| `stryker.conf.mjs`            | Testarea mutației Stryker (`npm run test:mutation`; calculează `tap.testFiles` din `mutate`)       |
+| `stryker.disablebail.mjs`     | Varianta Stryker fără cauțiune, pentru măsurarea redundanței test                                  |
+| `promptfooconfig.yaml`        | promptfoo LLM-suite de securitate                                                                  |
+| `codecov.yml`                 | Setări de acoperire a patch-urilor Codecov                                                         |
+
+### Docker și desfășurare
+
+| Fişier                            | Scop                                                                                  |
+| --------------------------------- | ------------------------------------------------------------------------------------- |
+| `Dockerfile`                      | Imagine în mai multe etape (`builder` → `runner-base` → `runner-web` / `runner-cli*`) |
+| `Dockerfile.bun`                  | Imagine alternativă pe Bun runtime (construită de `docker-publish.yml`)               |
+| `docker-compose.yml`              | Compunere implicită cu profiluri (bază, web, cli, gazdă, memorie, cliproxyapi, …)     |
+| `docker-compose.prod.yml`         | Instanță separată de instantaneu de producție pe portul 20130                         |
+| `docker-compose.selfhost.yml`     | Auto-gazdă loopback cu o singură comandă (perechi cu `.env.selfhost.example`)         |
+| `docker-compose.ollama-local.yml` | Docker OmniRoute vorbește cu un Ollama nativ gazdă                                    |
+| `.dockerignore`                   | Docker excluderi de context de compilare                                              |
+| `fly.toml`                        | Configurare aplicație Fly.io (port 20128, volum `/data` )                             |
+
+### Securitate, lanț de aprovizionare și roboți de depozit
+
+| Fişier                                       | Scop                                                                                              |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `.gitleaks.toml`                             | regulile de scanare secretă și listele permise gitleaks                                           |
+| `.trivyignore`                               | Suprimarea riscurilor acceptate pentru scanarea imaginii containerului                            |
+| `.zizmor.yml`                                | zizmor GitHub Acțiuni config. audit de securitate                                                 |
+| `socket.yml`                                 | Configurarea aplicației Socket.dev (calea ignoră; nu o poartă CI )                                |
+| `sonar-project.properties`                   | Configurarea proiectului SonarQube/SonarCloud                                                     |
+| `knip.json`                                  | Knip files/exports/deps config neutilizat (alimentează `npm run check:dead-code`)                 |
+| `.size-limit.json`                           | Bugete de dimensiunea pachetului                                                                  |
+| `.mergify.yml`                               | Îmbinați configurația cozii de îmbinare                                                           |
+| `.coderabbit.yaml`                           | CodeRabbit review config                                                                          |
+| `.cbmignore`                                 | Ignorați lista pentru indexul codului codebase-memory-mcp                                         |
+| `.gitignore` / `.gitattributes` / `.mailmap` | Ignorați regulile, sfârșiturile de linie LF pentru scripturi, identitățile canonice ale autorului |
+
+### Șabloane de mediu, stare și fluxuri
+
+| Fişier                      | Scop                                                                  |
+| --------------------------- | --------------------------------------------------------------------- |
+| `.env.example`              | Șablon copiat în `.env` la prima instalare; lista de referință a vars |
+| `.env.selfhost.example`     | Șablon pentru `docker-compose.selfhost.yml`                           |
+| `.env.homolog.example`      | Șablon pentru omologare alergător (`npm run homolog`)                 |
+| `.env.devin-bridge.example` | Exemplu de fișier env pentru configurarea podului Devin               |
+| `.i18n-state.json`          | Stare de traducere incrementală (hash sursă pe document și local)     |
+| `news.json`                 | Flux de anunțuri localizat (schema v2) citit de tabloul de bord       |
 
 ---
 
-## `src/` — Aplicația Next.js
+## aplicație `src/` — Next.js
+
+Aproximativ 4.550 de fișiere urmărite. Alias de cale `@/*` → `src/*`.
 
 ```
 src/
-├── app/                 # App Router (pagini + rute API + pagini de stare + pagina de destinație)
-├── lib/                 # Biblioteci de bază / module de domeniu (80 de subdirectoare + ~70 de fișiere la nivel superior)
-├── domain/              # Logică pură de domeniu (motor de politici, fallback, cost, blocare, comboResolver, evaluare)
-├── server/              # Module exclusiv pentru server (flux de autorizare, CORS, middleware de autentificare) — nu pot fi importate de client
-├── shared/              # Partajate în siguranță între server și client (constante, tipuri, validare, contracte, utilitare)
-├── i18n/                # Configurație next-intl + mesaje JSON pentru fiecare localizare (42 de localizări)
-├── middleware/          # Middleware Next.js (îmbogățirea cererilor, detectarea localizării)
-├── mitm/                # Nucleul proxy-ului MITM: generare/instalare certificate, gestionari, ținte, inspector, măști, transmitere directă
-│   ├── handlers/        # 9 clase de gestionare pentru agenți IDE care extind MitmHandlerBase (antigravity, kiro, copilot, codex, cursor, zed, claudeCode, openCode, trae)
-│   └── inspector/       # Strat de capturare a traficului: buffer (inel în memorie), sseMerger, conversationNormalizer, kindDetector, contextKey, httpProxyServer, systemProxyConfig
-├── models/              # Strat de integrare pentru adaptoarele de modele (compatibilitate moștenită)
-├── scripts/             # Scripturi de mentenanță incluse în arbore (de ex., backfillAggregation)
-├── sse/                 # Gestionari/servicii SSE moștenite (chat.ts, chatHelpers.ts, services/auth.ts)
-├── store/               # Depozit moștenit în memorie (în curs de înlocuire cu src/lib/db)
-├── types/               # Fișiere de tipuri TS partajate
-├── instrumentation.ts   # Hook de telemetrie Next.js (browser + edge)
-├── instrumentation-node.ts  # Instrumentare exclusiv pentru Node
-└── proxy.ts             # Strat de compatibilitate pentru punctul de intrare al proxy-ului HTTP
+├── app/                  # App Router: pages, layouts and route handlers (file-convention loaded)
+│   ├── (dashboard)/      # Route group for the dashboard: dashboard/<section>/ pages + home widgets
+│   ├── api/              # HTTP routes: v1/ (OpenAI-compatible), v1beta/ (Gemini-style), management routes
+│   ├── docs/             # Embedded docs viewer (lib/openapi.generated.ts is generated)
+│   ├── a2a/ .well-known/ # A2A JSON-RPC entry point and Agent Card discovery
+│   ├── healthz/ livez/ readyz/ status/   # Health probes and status page
+│   ├── landing/ login/ auth/ authorize/ callback/ connect/   # Public, auth and OAuth pages
+│   ├── miniapp/          # Telegram Mini App page
+│   └── 400/ … 503/       # Static HTTP error pages
+├── lib/                  # Server-side libraries and domain modules (largest folder)
+├── shared/               # Code shared by server and client: components, constants, validation, utils
+├── sse/                  # Next.js side of the SSE pipeline: handlers/ (chat*), services/ (auth, leases, quotas)
+├── mitm/                 # MITM / TPROXY capture: cert/, dns/, handlers/, targets/, inspector/, tproxy/ (C addon)
+├── server/               # Server-only: authz/ (route guard pipeline), auth/, cors/, origin/, ws/
+├── domain/               # Policy engine, fallback, cost rules, lockout, quota cache, assessment/
+├── i18n/                 # next-intl: messages/ (67 locales), global-error-messages/ (generated), routeNamespaces.generated.json
+├── store/                # Zustand client stores (theme, notifications, …)
+├── hooks/                # Client hooks (live dashboard, compression preview, breaker health)
+├── types/                # Ambient and shared type declarations
+├── models/               # Compatibility barrel re-exporting db functions
+├── middleware/           # promptInjectionGuard.ts (facade over the guardrail system)
+├── scripts/              # backfillAggregation.ts (`npm run backfill-aggregation`)
+├── proxy.ts              # Next.js 16 proxy: headless gate + authz pipeline for dashboard, /api and /v1-style paths
+├── instrumentation.ts    # Next.js instrumentation hook (delegates Node-only work)
+└── instrumentation-node.ts   # Node-only startup work
 ```
 
-### `src/app/` — App Router (Next.js 16)
+### `src/app/` — App Router
 
-| Cale                                                                         | Scop                                                                                                                                                                                                                                                                                                                         |
-| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app/api/v1/`                                                                | API public compatibil cu OpenAI (~25 de subrute: chat, completions, embeddings, files, batches, audio, images, videos, music, rerank, moderations, search, ws, agents, accounts, providers etc.)                                                                                                                             |
-| `app/api/v1beta/`                                                            | Endpointuri API în stil Gemini                                                                                                                                                                                                                                                                                               |
-| `app/api/playground/`                                                        | Rute Playground Studio: `improve-prompt/` (POST — rescriere a prompturilor cu LLM), `presets/` (GET pentru listare / POST pentru creare), `presets/[id]/` (GET / PUT / DELETE) — consultați `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                                           |
-| `app/api/` (non-v1)                                                          | Rute de administrare/management (~60 de directoare: providers, combos, settings, mcp, a2a, evals, memory, skills, webhooks, compliance, resilience, monitoring, tunnels, cli-tools etc.)                                                                                                                                     |
-| `app/api/tools/agent-bridge/`                                                | API REST AgentBridge — 12 rute (controlul serverului, starea agentului/DNS/mapări, ocolire, certificat, CA din amonte). LOCAL_ONLY + SPAWN_CAPABLE. Consultați `docs/frameworks/AGENTBRIDGE.md §7`.                                                                                                                          |
-| `app/api/tools/traffic-inspector/`                                           | API REST + WS Traffic Inspector — peste 16 rute (cereri, sesiuni, gazde, moduri de capturare, export, ws). LOCAL_ONLY + SPAWN_CAPABLE. Consultați `docs/frameworks/TRAFFIC_INSPECTOR.md §8`.                                                                                                                                 |
-| `app/a2a/`                                                                   | Punct de intrare A2A JSON-RPC 2.0 (`POST /a2a`)                                                                                                                                                                                                                                                                              |
-| `app/.well-known/agent.json/`                                                | Card de agent A2A (descoperire)                                                                                                                                                                                                                                                                                              |
-| `app/(dashboard)/dashboard/`                                                 | Pagini UI pentru tabloul de bord (peste 50 de secțiuni, ~118 fișiere page.tsx: providers, combos, settings, memory, skills, webhooks, evals, audit, batch, cache, costs, health, system, activity etc.)                                                                                                                      |
-| `app/(dashboard)/dashboard/search-tools/`                                    | Interfața Search Tools Studio (3 file: Search/Scrape/Compare + SearchConceptCard + ProviderCatalog) — consultați `docs/frameworks/SEARCH_TOOLS_STUDIO.md`                                                                                                                                                                    |
-| `app/(dashboard)/dashboard/memory/`                                          | Memory Studio (planul 21): `page.tsx` (structură cu 3 file), `components/` (MemoryConceptCard, MemoryEngineStatus, EmbeddingSourceSelector, EditMemoryModal, RetrievePreview, QdrantConfigCard, RerankConfigCard), `components/tabs/` (MemoriesTab, PlaygroundTab, EngineTab), `hooks/` (useEngineStatus, useMemorySettings) |
-| `app/(dashboard)/dashboard/tools/agent-bridge/`                              | Pagina de tablou de bord AgentBridge — card pentru server, 9 carduri pentru agenți, expert de configurare, maparea modelelor, listă de ocolire. i18n PT-BR + EN. Consultați `docs/frameworks/AGENTBRIDGE.md`.                                                                                                                |
-| `app/(dashboard)/dashboard/tools/traffic-inspector/`                         | Pagina de tablou de bord Traffic Inspector — vizualizare divizată DevTools, 7 file cu detalii, 4 comutatoare pentru modul de capturare, înregistrator de sesiuni, colorizare contextuală. i18n PT-BR + EN. Consultați `docs/frameworks/TRAFFIC_INSPECTOR.md`.                                                                |
-| `app/(dashboard)/dashboard/activity/`                                        | Pagina fluxului de activitate (Grupul B): `page.tsx` (server) + `ActivityFeedClient.tsx` + `components/{ActivityFeed,ActivityItem,DayHeader,EventTypeFilter}.tsx` — consultați `docs/architecture/MONITORING_SECTIONS.md`                                                                                                    |
-| `app/(dashboard)/dashboard/costs/quota-share/`                               | Pagina de partajare a cotelor (Grupul B): `QuotaSharePageClient.tsx` + `components/{PoolCard,DimensionBar,AllocationTable,BurnRateChart,QuotaConceptCard,CreatePoolModal,EditAllocationsModal}.tsx` + `hooks/{usePools,usePoolUsage,useLocalStoragePoolMigration}.ts`                                                        |
-| `app/(dashboard)/dashboard/costs/quota-share/plans/`                         | Pagina de configurare a planului furnizorului (Grupul B): `page.tsx` + `ProviderPlanConfigClient.tsx` — suprascrierea dimensiunilor cotelor pentru fiecare conexiune                                                                                                                                                         |
-| `app/docs/`                                                                  | Vizualizator de documentație încorporat (redă `docs/*.md`)                                                                                                                                                                                                                                                                   |
-| `app/landing/`                                                               | Pagina de destinație pentru marketing                                                                                                                                                                                                                                                                                        |
-| `app/login/`, `forgot-password/`, `forbidden/`                               | Pagini legate de autentificare                                                                                                                                                                                                                                                                                               |
-| `app/{400,401,403,408,429,500,502,503}/`                                     | Pagini de eroare HTTP                                                                                                                                                                                                                                                                                                        |
-| `app/maintenance/`, `offline/`, `status/`, `privacy/`, `terms/`, `callback/` | Pagini statice/de stare                                                                                                                                                                                                                                                                                                      |
-| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`                   | Aspect rădăcină, pagina principală, manifest PWA, CSS global                                                                                                                                                                                                                                                                 |
-| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx`          | Limite de eroare                                                                                                                                                                                                                                                                                                             |
+| Cale                                                                | Scop                                                                                                                                                                                                 |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `app/api/v1/`                                                       | API public compatibil cu OpenAI: chat, completări, răspunsuri, mesaje, încorporare, imagini, audio, videoclipuri, muzică, reclasificare, moderare, căutare, fișiere, loturi, ws, modele, …           |
+| `app/api/v1beta/`                                                   | Puncte finale în stil Gemeni                                                                                                                                                                         |
+| `app/api/` (alte foldere)                                           | Rute de gestionare și administrare: furnizori, combo-uri, setări, chei, utilizare, jurnale, mcp, a2a, acp, memorie, competențe, evaluări, webhook-uri, tuneluri, plugin-uri, radar, instrumente, ... |
+| `app/api/tools/agent-bridge/`                                       | AgentBridge REST API — vezi [AGENTBRIDGE.md](../frameworks/AGENTBRIDGE.md)                                                                                                                           |
+| `app/api/tools/traffic-inspector/`                                  | Inspector de trafic REST API — vezi [TRAFFIC_INSPECTOR.md](../frameworks/TRAFFIC_INSPECTOR.md)                                                                                                       |
+| `app/(dashboard)/dashboard/`                                        | Un folder per secțiune de tablou de bord (furnizori, combo-uri, jurnale, utilizare, costuri, cache, compresie, memorie, loc de joacă, instrumente de căutare, setări, instrumente etc.)              |
+| `app/(dashboard)/home/`                                             | Ecranul de pornire și widgeturile acestuia                                                                                                                                                           |
+| `app/docs/`                                                         | Vizualizatorul de documente care redă secțiunile Fumadocs enumerate în `source.config.ts`                                                                                                            |
+| `app/layout.tsx`, `page.tsx`, `manifest.ts`, `globals.css`          | Aspect rădăcină, intrare rădăcină (redirecționări), manifest PWA, CSS global                                                                                                                         |
+| `app/error.tsx`, `global-error.tsx`, `not-found.tsx`, `loading.tsx` | Limite de eroare și alternative                                                                                                                                                                      |
 
-### `src/lib/` — Biblioteci de bază (~50 de module)
+rutele API urmează `Route → CORS → Zod validation → optional auth → policy → handler`; vezi [ARCHITECTURE.md](ARCHITECTURE.md) si [API_REFERENCE.md](../reference/API_REFERENCE.md).
 
-| Modul                                              | Scop                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`                                             | Manager de sarcini pentru protocolul A2A, abilități (5), streaming                                                                                                                                                                                                                                                                      |
-| `acp/`                                             | Registru de agenți CLI (descoperire CLI locală — consultați `docs/frameworks/AGENT_PROTOCOLS_GUIDE.md`)                                                                                                                                                                                                                                 |
-| `api/`                                             | Utilitare API partajate (`requireManagementAuth`, validare)                                                                                                                                                                                                                                                                             |
-| `auth/`                                            | Sesiune, hashing al parolelor, validarea tokenurilor                                                                                                                                                                                                                                                                                    |
-| `batches/`                                         | Handlere pentru API-ul OpenAI Batches                                                                                                                                                                                                                                                                                                   |
-| `catalog/`                                         | Validare Zod pentru catalogul de furnizori + rezolvarea capabilităților                                                                                                                                                                                                                                                                 |
-| `cloudAgent/`                                      | Agenți cloud (Codex Cloud, Devin, Jules) — consultați `docs/frameworks/CLOUD_AGENT.md`                                                                                                                                                                                                                                                  |
-| `combos/`                                          | Rezolvarea combinațiilor + utilitare pentru reordonare                                                                                                                                                                                                                                                                                  |
-| `audit/`                                           | Utilitare pentru fluxul de activitate: `highLevelActions.ts` (listă de permisiuni + `isHighLevelAction()`), `activityIcons.ts` (mapare acțiune → pictogramă/verb), `timeline.ts` (groupByDay/relativeTime) — consultați `docs/architecture/MONITORING_SECTIONS.md`                                                                      |
-| `compliance/`                                      | Jurnal de audit + auditarea furnizorilor — consultați `docs/security/COMPLIANCE.md`                                                                                                                                                                                                                                                     |
-| `compression/`                                     | Cod de integrare pentru motorul de compresie (motoarele se află în `open-sse/services/compression/`)                                                                                                                                                                                                                                    |
-| `config/`                                          | Utilitare pentru configurarea la momentul execuției                                                                                                                                                                                                                                                                                     |
-| `db/`                                              | Peste 120 de module DB de domeniu + 168 de migrări (pentru SQLite, accesul se face întotdeauna prin acestea)                                                                                                                                                                                                                            |
-| `quota/`                                           | Motor de partajare a cotelor: `dimensions.ts` (tipuri/Zod), `types.ts` (interfața QuotaStore), `sqliteQuotaStore.ts`, `redisQuotaStore.ts`, `storeFactory.ts`, `fairShare.ts`, `burnRate.ts`, `planResolver.ts`, `planRegistry.ts`, `saturationSignals.ts`, `enforce.ts`, `spendRecorder.ts` — consultați `docs/routing/QUOTA_SHARE.md` |
-| `radar/`                                           | Client pentru catalogul de modele gratuite Radar: `feedSchema.ts`, `pinnedKeys.ts`, `verify.ts`, `sync.ts`, `applyFeed.ts`, `index.ts` (`getRadarCatalog()`) — consultați `docs/frameworks/RADAR.md`                                                                                                                                    |
-| `display/`                                         | Funcții auxiliare pentru formatarea interfeței (cost, latență etc.)                                                                                                                                                                                                                                                                     |
-| `embeddings/`                                      | Funcții auxiliare pentru serviciul de înglobări                                                                                                                                                                                                                                                                                         |
-| `env/`                                             | Analizarea și validarea variabilelor de mediu                                                                                                                                                                                                                                                                                           |
-| `evals/`                                           | Cadru de evaluare (suite, executor, mediu de execuție) — consultați `docs/frameworks/EVALS.md`                                                                                                                                                                                                                                          |
-| `guardrails/`                                      | Mascare PII, protecție împotriva injectării de prompturi, punte pentru procesarea imaginilor — consultați `docs/security/GUARDRAILS.md`                                                                                                                                                                                                 |
-| `jobs/`                                            | Sarcini în fundal (similare cu cron)                                                                                                                                                                                                                                                                                                    |
-| `memory/`                                          | Memorie conversațională (RRF hibrid cu SQLite FTS5 + sqlite-vec și nivelul 2 Qdrant) — consultați `docs/frameworks/MEMORY.md`                                                                                                                                                                                                           |
-| `memory/embedding/`                                | Strat de înglobare cu surse multiple: `index.ts` (rezolvator), `remote.ts`, `staticPotion.ts`, `transformersLocal.ts`, `cache.ts`, `types.ts` (planul 21)                                                                                                                                                                               |
-| `memory/vectorStore.ts`                            | Wrapper pentru sqlite-vec v0.1.9 — căutare KNN prin forță brută + RRF hibrid (FTS5 + vector, k=60). Inițializare întârziată, cu degradare controlată când sqlite-vec nu este disponibil. (planul 21)                                                                                                                                    |
-| `memory/reindex.ts`                                | `runReindexBatch()` — procesează în fundal memoriile cu `needs_reindex=1`; apelată de `POST /api/memory/reindex` și de mecanismul de completare întârziată. (planul 21)                                                                                                                                                                 |
-| `monitoring/`                                      | Verificări de stare, emiterea metricilor                                                                                                                                                                                                                                                                                                |
-| `oauth/`                                           | Fluxuri OAuth/de import pentru 22 de module de furnizori (agy, antigravity, claude, cline, codebuddy-cn, codex, cursor, devin-desktop, ghe-copilot, github, gitlab-duo, grok-cli-oauth, grok-cli, kilocode, kimi-coding, kiro, openference, qoder, trae, xai-oauth, zed-hosted, zed)                                                    |
-| `plugins/`                                         | Registru de pluginuri                                                                                                                                                                                                                                                                                                                   |
-| `promptCache/`                                     | Puncte de întrerupere pentru memoria cache a prompturilor în stil Anthropic                                                                                                                                                                                                                                                             |
-| `skills/`                                          | Cadru pentru abilități (încorporate + marketplace + SkillsSH) — consultați `docs/frameworks/SKILLS.md`                                                                                                                                                                                                                                  |
-| `playground/`                                      | Utilitare partajate pentru Playground Studio: `codeExport.ts` (generator curl/Python/TS), `promptImprover.ts` (constructor de meta-prompturi), `streamMetrics.ts` (TTFT/TPS pur), `types.ts` (tabel de prețuri) — consultați `docs/frameworks/PLAYGROUND_STUDIO.md`                                                                     |
-| `webhookDispatcher.ts`                             | Livrare de webhook-uri cu HMAC — consultați `docs/frameworks/WEBHOOKS.md`                                                                                                                                                                                                                                                               |
-| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`           | Manageri de tuneluri — consultați `docs/ops/TUNNELS_GUIDE.md`                                                                                                                                                                                                                                                                           |
-| `cloudSync.ts`, `initCloudSync.ts`                 | Sincronizare opțională a stării în cloud                                                                                                                                                                                                                                                                                                |
-| `localDb.ts`                                       | Modul de reexportare pentru modulele bazei de date (fără logică — doar reexportări)                                                                                                                                                                                                                                                     |
-| `cacheLayer.ts`, `idempotencyLayer.ts`             | Memorarea în cache a cererilor + idempotentă                                                                                                                                                                                                                                                                                            |
-| (încă aproximativ 30 de fișiere de nivel superior) | Utilitare specializate (logEnv, modelsDevSync, piiSanitizer etc.)                                                                                                                                                                                                                                                                       |
+Ecranele radar sunt vizibile implicit. Sincronizarea fluxului începe după acordul din ecranul Radar sau Niveluri gratuite. Consultați [Activarea radarului](../frameworks/RADAR.md#flag-radar_enabled-default-off).
 
-### `src/lib/db/` — Bază de date (137 de module + 193 de migrări)
+### biblioteci de server `src/lib/` —
 
-| Subdirector               | Scop                                                                                                                                                                                     |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `db/core.ts`              | Instanță singleton `getDbInstance()` cu jurnalizare WAL                                                                                                                                  |
-| `db/migrations/`          | Fișiere SQL versionate (idempotente, tranzacționale). `073_memory_vec.sql` adaugă tabelul `memory_vec_meta` + coloana `needs_reindex` (planul 21).                                       |
-| `db/playgroundPresets.ts` | Modul CRUD pentru presetările Playground Studio (`listPlaygroundPresets`, `getPlaygroundPreset`, `createPlaygroundPreset`, `updatePlaygroundPreset`, `deletePlaygroundPreset`)           |
-| `db/memoryVec.ts`         | Operații CRUD pentru `memory_vec_meta` (active_dim, embedding_signature, last_reset_at, vec_loaded) + `markMemoryNeedsReindex`, `getMemoryReindexQueue` etc. (planul 21)                 |
-| `db/<domain>.ts`          | Câte un modul pentru fiecare domeniu: providers, combos, apiKeys, users, sessions, usage, audit*log, webhooks, skills, memory_entries, cloud_agent_tasks, evals*\*, reasoning_cache etc. |
+Aproximativ 90 de subfoldere plus aproximativ 90 de module de nivel superior. Grupe principale:
 
-### `src/domain/`
+| Zonă                          | Foldere / fișiere                                                                                                   | Scufundare adâncă                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Baza de date                  | module de domeniu `db/` —, `migrations/`, `adapters/`, `repositories/`, `migrationRunner/`                          | [`src/lib/db/AGENTS.md`](../../src/lib/db/AGENTS.md), [DATABASE_GUIDE.md](../ops/DATABASE_GUIDE.md)                                            |
+| Utilizare, cotă și cheltuieli | `usage/`, `quota/`, `spend/`                                                                                        | [QUOTA_SHARE.md](../routing/QUOTA_SHARE.md), [COST_TRACKING.md](../guides/COST_TRACKING.md)                                                    |
+| Furnizori și modele           | `providers/`, `providerModels/`, `modelValidation/`, `catalog/`, `radar/`, `freeProxyProviders/`                    | [RADAR.md](../frameworks/RADAR.md), [MODEL-VALIDATION.md](../guides/MODEL-VALIDATION.md)                                                       |
+| OAuth și acreditările         | `oauth/` (furnizori/, servicii/, utils/), `zed-oauth/`, `copilot/`, `cursor/`, `credentialHealth/`                  | `resolvePublicCred()` (document de operator, nu este difuzat public)                                                                           |
+| Siguranță și guvernare        | `guardrails/`, `compliance/`, `pii/`, `security/`                                                                   | [GUARDRAILS.md](../security/GUARDRAILS.md), [COMPLIANCE.md](../security/COMPLIANCE.md)                                                         |
+| Caracteristicile agentului    | `a2a/`, `acp/`, `cloudAgent/`, `memory/`, `skills/`, `agentSkills/`                                                 | [AGENT_PROTOCOLS_GUIDE.md](../frameworks/AGENT_PROTOCOLS_GUIDE.md), [MEMORY.md](../frameworks/MEMORY.md), [SKILLS.md](../frameworks/SKILLS.md) |
+| Pluginuri și servicii         | `plugins/`, `services/` (instalatori și supervizor de servicii încorporate)                                         | [PLUGINS.md](../frameworks/PLUGINS.md), [EMBEDDED-SERVICES.md](../frameworks/EMBEDDED-SERVICES.md)                                             |
+| Rutare și rezistență          | `combos/`, `routing/`, `resilience/`, `reasoningRouting/`, `promptCache/`                                           | [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                                                     |
+| Proxy și rețele               | `proxyHealth/`, `proxySubscription/`, `proxyRelay/`, `proxyEvents/`, module de tunel                                | [PROXY_GUIDE.md](../ops/PROXY_GUIDE.md), [TUNNELS_GUIDE.md](../ops/TUNNELS_GUIDE.md)                                                           |
+| Locuri de munca si programare | `jobs/`, `jobRegistry/`, `warmupScheduler/`                                                                         |                                                                                                                                                |
+| Observabilitate și export     | `monitoring/`, `logExport/`, `webhooks/`, `audit/`, `events/`                                                       | [LOG-EXPORT.md](../frameworks/LOG-EXPORT.md), [WEBHOOKS.md](../frameworks/WEBHOOKS.md)                                                         |
+| integrarea CLI și IDE         | `cliTools/`, `cli-helper/`, `vscode/`, `inspector/`, `versionManager/`                                              | [CLI-TOOLS.md](../reference/CLI-TOOLS.md), [VSCODE-COPILOT.md](../guides/VSCODE-COPILOT.md)                                                    |
+| Surse de context              | `localCorpus/`, `notion/`, `obsidian/`                                                                              | [LOCAL_CORPUS_CONTEXT.md](../frameworks/LOCAL_CORPUS_CONTEXT.md)                                                                               |
+| Alte caracteristici           | `evals/`, `playground/`, `gamification/`, `telegram/`, `conductor/`, `batches/`, `deploy/`, `transfer/`, `sync/`, … | [EVALS.md](../frameworks/EVALS.md), [PLAYGROUND_STUDIO.md](../frameworks/PLAYGROUND_STUDIO.md)                                                 |
 
-| Modul                  | Scop                                                          |
-| ---------------------- | ------------------------------------------------------------- |
-| `policy.ts`            | Motor de politici                                             |
-| `fallbackPolicy.ts`    | Arbore decizional de rezervă                                  |
-| `costRules.ts`         | Reguli de calculare a costurilor                              |
-| `lockoutPolicy.ts`     | Politică de blocare a modelelor/conexiunilor                  |
-| `tagRouter.ts`         | Rutare bazată pe etichete                                     |
-| `comboResolver.ts`     | Rezolvarea combinațiilor (utilizată de motorul de combinații) |
-| `modelAvailability.ts` | Verificarea disponibilității pentru fiecare model             |
-| `assessment/`          | Evaluarea modelelor (faza 1 din RFC-AUTO-ASSESSMENT)          |
+Module de nivel superior care merită cunoscute:
 
-### `src/server/`
+| Fişier                                                         | Scop                                                                          |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `cacheLayer.ts`, `idempotencyLayer.ts`, `semanticCache.ts`     | Cacheul de răspuns și idempotenta                                             |
+| `webhookDispatcher.ts`                                         | Livrare webhook semnat HMAC                                                   |
+| `cloudflaredTunnel.ts`, `ngrokTunnel.ts`, `tailscaleTunnel.ts` | Administratorii de tuneluri                                                   |
+| `tokenHealthCheck*.ts`, `tokenRefreshCircuit.ts`               | Verificări de sănătate a acreditărilor de fundal și circuit de reîmprospătare |
+| `streamingPiiTransform.ts`, `streamingCredentialTransform.ts`  | Dezinfectanți de răspuns în flux                                              |
+| `gracefulShutdown.ts`, `serverLifecycle.ts`                    | Ciclul de viață al procesului                                                 |
+| `*.stub.ts`                                                    | Stub-uri de profil de compilare schimbate prin aliasuri în `next.config.mjs`  |
 
-| Modul    | Scop                                                                                                    |
-| -------- | ------------------------------------------------------------------------------------------------------- |
-| `authz/` | Flux de autorizare: `classify` → `policies` → `enforce` — consultați `docs/architecture/AUTHZ_GUIDE.md` |
-| `cors/`  | Configurare CORS                                                                                        |
-| `auth/`  | Middleware de sesiune                                                                                   |
+### baza de date `src/lib/db/` —
 
-### `src/shared/`
+| Cale                  | Scop                                                                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `db/core.ts`          | `getDbInstance()` singleton (înregistrare WAL )                                                                                   |
+| `db/migrations/`      | Migrații `.sql` numerotate, idempotente (236 de fișiere la momentul scrierii; numerotarea `check-migration-numbering.mjs` guards) |
+| `db/migrationRunner/` | alergător de migrație                                                                                                             |
+| `db/adapters/`        | adaptoare driver SQLite (better-sqlite3, node:sqlite, bun:sqlite, sql.js)                                                         |
+| `db/repositories/`    | Implementări ale depozitului SQLite (combo, presetări pentru teren de joacă, configurație de rutare)                              |
+| `db/<domain>.ts`      | Aproximativ 175 de module de domeniu (furnizori, combo, apiKeys, setări, utilizare, …) — le importă întotdeauna direct            |
 
-| Modul                            | Scop                                                                             |
-| -------------------------------- | -------------------------------------------------------------------------------- |
-| `constants/providers.ts`         | **355 de furnizori** cu validare Zod (sursa de adevăr)                           |
-| `constants/cliTools.ts`          | Registru de instrumente CLI externe                                              |
-| `constants/routingStrategies.ts` | **19 strategii de rutare** cu priorități                                         |
-| `constants/publicApiRoutes.ts`   | Rute care necesită autentificare Bearer (față de cea de administrare)            |
-| `constants/upstreamHeaders.ts`   | Listă de antete interzise pentru cererile upstream                               |
-| `validation/schemas.ts`          | ~80 de scheme Zod (sursa unică de adevăr pentru contractele API)                 |
-| `validation/helpers.ts`          | Funcții auxiliare pentru validarea Zod (`validateBody` etc.)                     |
-| `types/`                         | Tipuri TS partajate                                                              |
-| `contracts/`                     | Contracte API publice (utilizate de `files:` în `package.json`)                  |
-| `utils/circuitBreaker.ts`        | Disjunctor pentru furnizori (consultați `docs/architecture/RESILIENCE_GUIDE.md`) |
-| `utils/apiAuth.ts`               | Validarea cheilor API, verificarea domeniului de acces                           |
-| `utils/fetchTimeout.ts`          | Wrappere pentru timeout/anulare pentru fetch upstream                            |
-| `utils/releaseNotes.ts`          | Parser pentru anunțuri închise v2/legacy, localizare și închidere după ID        |
+### `src/domain/`, `src/server/`, `src/shared/`
+
+| Cale                                                           | Scop                                                                                                                                                   |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `domain/policyEngine.ts`                                       | Motor de politici                                                                                                                                      |
+| `domain/fallbackPolicy.ts`, `lockoutPolicy.ts`, `costRules.ts` | Deciziile de rezervă, politica de blocare, regulile de cost                                                                                            |
+| `domain/quotaCache*.ts`, `quotaSnapshot*.ts`                   | Cote cache și persistență instantanee                                                                                                                  |
+| `domain/assessment/`                                           | Evaluare model (evaluator, clasificator, auto-vindecător)                                                                                              |
+| `server/authz/`                                                | Autorizare conductă și pază traseu (`routeGuard.ts`) — vezi [AUTHZ_GUIDE.md](AUTHZ_GUIDE.md), [ROUTE_GUARD_TIERS.md](../security/ROUTE_GUARD_TIERS.md) |
+| `server/origin/`, `server/cors/`                               | rezoluția originii Public/MCP/WS și CORS — vezi [CORS.md](../security/CORS.md)                                                                         |
+| `server/ws/`                                                   | Tabloul de bord live WebSocket server                                                                                                                  |
+| `shared/components/`                                           | Componentele tabloului de bord și adaptoarele peste `packages/ui-kit` — vezi [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md)                                      |
+| `shared/constants/`                                            | Catalog de furnizori (`providers.ts`), strategii de rutare, instrumente CLI, hartă cu pictograme, listă de respingere a antetului în amonte, …         |
+| `shared/validation/`                                           | scheme Zod și ajutoare de validare                                                                                                                     |
+| `shared/utils/`                                                | Întrerupător de circuit, autentificare cheie API, expirări de preluare, semnalizatoare de caracteristică,...                                           |
+| `shared/middleware/`, `network/`, `services/`, `hooks/`        | Middleware de admitere chat, ajutoare de rețea, servicii pentru clienți, cârlige React                                                                 |
 
 ---
 
-## `open-sse/` — Spațiul de lucru al motorului de streaming
+## `open-sse/` — motor de streaming spațiu de lucru
 
-Spațiu de lucru npm separat (`@omniroute/open-sse`). Gestionează procesarea cererilor și execuția furnizorilor.
+npm workspace `@omniroute/open-sse` (aproximativ 2.390 de fișiere urmărite). Ea face procesarea cererii și executarea furnizorului. Prezentare generală: [OPEN_SSE_ARCHITECTURE.md](../frameworks/OPEN_SSE_ARCHITECTURE.md).
 
 ```
 open-sse/
-├── handlers/            # 16 fișiere (12 gestionari + 4 funcții auxiliare): chatCore, responsesHandler, embeddings, audio, image, video, music, rerank, moderations, search etc.
-├── executors/           # 67 de executori specifici furnizorilor (extind BaseExecutor)
-├── translator/          # Convertoare de format (9 pentru cereri, 9 pentru răspunsuri, 9 funcții auxiliare)
-├── transformer/         # Responses API ↔ Chat Completions (TransformStream)
-├── services/            # ~80+ module de servicii (combo, accountFallback, autoCombo, reasoningCache, claude code/chatgpt stealth, modelDeprecation, taskAwareRouter, workflowFSM etc.)
-├── mcp-server/          # Server MCP (110 instrumente, 3 transporturi, 33 de domenii)
-├── config/              # Registre de furnizori/modele, configurarea anteturilor, aliasuri de modele
-├── utils/               # Client TLS, fetch/dispecer proxy, funcții auxiliare de rețea
-├── index.ts             # Punct de intrare al spațiului de lucru
-├── package.json         # Manifestul spațiului de lucru
-├── tsconfig.json        # Configurația TS a spațiului de lucru
-└── types.d.ts           # Declarațiile de tipuri ale spațiului de lucru
+├── handlers/       # Request handlers: chatCore.ts + chatCore/, responses, embeddings, audio, imageGeneration/,
+│                   #   videoGeneration/, search/, fal/, mediaGeneration/, sseParser/, responseSanitizer/, …
+├── executors/      # Provider-specific HTTP dispatch, registered in executors/registry.ts; base/ holds shared recovery helpers
+├── translator/     # Format conversion: request/, response/, helpers/, image/, registry.ts, bootstrap.ts
+├── transformer/    # responsesTransformer.ts (Responses API ↔ Chat Completions TransformStream)
+├── services/       # Combo routing, rate limits, fallback, caching, usage, token refresh, compression (see below)
+├── config/         # Provider registry (config/providers/registry/<id>/), constants, model/media registries
+├── mcp-server/     # MCP server: tools/, schemas/, toolSearch/, transports, audit, scopes, __tests__/
+├── utils/          # Stream, error, TLS, proxy-fetch and logging utilities
+├── vendor/         # codex-chatgpt-web/ — vendored adapter (provenance in vendor.json)
+├── lib/            # DeepSeek proof-of-work worker and hash
+├── shared/         # zedAuth.ts
+├── index.ts        # Workspace entry
+└── package.json · tsconfig.json · types.d.ts
 ```
+
+### `open-sse/services/`
+
+| Cale                                                                                           | Scop                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `combo.ts` + `combo/`                                                                          | Strategii de rutare combinate — vezi [AUTO-COMBO.md](../routing/AUTO-COMBO.md)                                                                                       |
+| `autoCombo/`                                                                                   | Pachete de scoruri și moduri auto-combo                                                                                                                              |
+| `accountFallback.ts` + `accountFallback/`                                                      | Răcirea conexiunii și blocarea modelului — vezi [RESILIENCE_GUIDE.md](RESILIENCE_GUIDE.md)                                                                           |
+| `rateLimitManager.ts` + `rateLimitManager/`                                                    | Urmărirea limitelor de rată și analizarea antetului                                                                                                                  |
+| `compression/`                                                                                 | Motoare de compresie (`engines/`), pachete de reguli (`rules/`), `eval/`, `harness/`, `riskGate/` — vezi [COMPRESSION_GUIDE.md](../compression/COMPRESSION_GUIDE.md) |
+| `tokenRefresh/`, `usage/`, `cache/`, `admission/`, `sessionPool/`, `codexAccount/`, `routing/` | Reîmprospătare jetoane, contabilitate de utilizare, stocare în cache, benzi de admitere, grupuri de sesiuni, conturi Codex, ajutoare de rutare                       |
+| `__tests__/`                                                                                   | Suite Vitest amplasate în comun (colectate de configurațiile Vitest )                                                                                                |
+| `AGENTS.md`                                                                                    | Ghidul agentului pentru acest folder                                                                                                                                 |
+
+Model: un modul mare `X.ts` lângă un folder `X/` înseamnă că modulul a fost împărțit în fișiere mai mici (`handlers/chatCore.ts` + `handlers/chatCore/`, `services/combo.ts` + `services/combo/`).
 
 ### `open-sse/mcp-server/`
 
-| Cale                        | Scop                                                                                           |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `server.ts`                 | Ciclul de viață al serverului MCP (transporturi stdio + HTTP)                                  |
-| `httpTransport.ts`          | Transporturi HTTP Streamable + SSE (`/api/mcp/sse`, `/api/mcp/stream`)                         |
-| `audit.ts`                  | Jurnalizare de audit în tabelul `mcp_tool_audit`                                               |
-| `scopeEnforcement.ts`       | Validarea domeniului pentru fiecare instrument                                                 |
-| `runtimeHeartbeat.ts`       | Semnal periodic de stare către `DATA_DIR/runtime/mcp-heartbeat.json`                           |
-| `descriptionCompressor.ts`  | Comprimă metadatele descrierilor instrumentelor pentru a economisi context                     |
-| `schemas/tools.ts`          | 36 de definiții de bază ale instrumentelor + domenii                                           |
-| `tools/advancedTools.ts`    | Implementări avansate ale instrumentelor                                                       |
-| `tools/memoryTools.ts`      | 3 instrumente de memorie (căutare/adăugare/ștergere)                                           |
-| `tools/skillTools.ts`       | 4 instrumente pentru abilități (listare/activare/executare/execuții)                           |
-| `tools/compressionTools.ts` | 5 instrumente de compresie                                                                     |
-| `README.md`                 | README intern al serverului MCP (cu referință încrucișată din `docs/frameworks/MCP-SERVER.md`) |
+| Cale                  | Scop                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------- |
+| `server.ts`           | Ciclul de viață al serverului MCP                                                                   |
+| `httpTransport.ts`    | Transporturi HTTP și SSE care pot fi transmise în flux                                              |
+| `scopeEnforcement.ts` | Verificări ale domeniului per instrument                                                            |
+| `audit.ts`            | Jurnalul de auditare a apelurilor de instrumente                                                    |
+| `schemas/`            | Definiții și domenii de aplicare a instrumentelor                                                   |
+| `tools/`              | Implementări de instrumente (memorie, abilități, compresie, ...)                                    |
+| `toolSearch/`         | Căutare instrument                                                                                  |
+| `README.md`           | Note de arhitectură internă; catalogul complet este în [MCP-SERVER.md](../frameworks/MCP-SERVER.md) |
 
 ---
 
-## `electron/` — Wrapper pentru desktop
+## `packages/` — npm spații de lucru
 
-| Fișier           | Scop                                                                                                         |
-| ---------------- | ------------------------------------------------------------------------------------------------------------ |
-| `main.js`        | Procesul principal Electron (BrowserWindow, server Next.js încorporat, tavă de sistem, actualizare automată) |
-| `preload.js`     | Punte IPC (contextBridge → `window.omniroute`)                                                               |
-| `package.json`   | Configurația electron-builder + dependențele Electron 41 + electron-builder 26.10                            |
-| `assets/`        | Pictogramele aplicației (Windows .ico, macOS .icns, Linux .png)                                              |
-| `dist-electron/` | Rezultatul compilării (ignorat de git)                                                                       |
-| `types.d.ts`     | Declarații de tipuri pentru puntea rendererului                                                              |
-| `README.md`      | README intern pentru Electron (consultați și `docs/guides/ELECTRON_GUIDE.md`)                                |
+| Cale                     | Scop                                                                                                                                                                                                                                                                                                                             |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `packages/ui-kit/`       | `@omniroute/ui-kit`: instantaneu vândut al kit-ului Keak CI UI, consumat ca sursă. `UPSTREAM.md` fixează commit-ul din amonte, `PATCHES.md` listează patch-urile locale. `src/` este sincronizat numai de `scripts/dev/sync-ui-kit.sh` și protejat de `npm run check:ui-kit-snapshot`. Vezi [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
+| `packages/browser-pool/` | `@omniroute/browser-pool`: interfețe și implementare browser-pool (`packages/browser-pool/src/index.ts`, `packages/browser-pool/src/interfaces.ts`). Listate în `workspaces`; pool-ul de browser de rulare utilizat de gateway se află în `open-sse/services/`                                                                   |
 
----
+## `@omniroute/` — pachete publicate separat
 
-## `bin/` — CLI
+Acestea nu sunt spații de lucru npm. Fiecare are propriul `package.json` și fișierul de blocare; folderul este livrat în tarball-ul `omniroute` (`files: ["@omniroute/"]`).
 
-| Fișier                                                                                                      | Scop                                                                                                                                        |
-| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute.mjs`                                                                                             | Punctul principal de intrare CLI — `omniroute serve`, `omniroute setup`, `omniroute doctor`, `omniroute providers`, `omniroute combos` etc. |
-| `reset-password.mjs`                                                                                        | CLI independent pentru resetarea parolei                                                                                                    |
-| `cli/commands/setup.mjs`                                                                                    | Expert de configurare interactiv și neinteractiv                                                                                            |
-| `cli/commands/doctor.mjs`                                                                                   | Diagnosticarea stării sistemului (peste 8 verificări)                                                                                       |
-| `cli/commands/providers.mjs`                                                                                | Listarea/testarea/validarea furnizorilor                                                                                                    |
-| `cli/{args,data-dir,encryption,io,provider-catalog,provider-store,provider-test,settings-store,sqlite}.mjs` | Module auxiliare CLI                                                                                                                        |
-| `cli/tray/tray.ts`                                                                                          | Integrare în zona de notificare a sistemului (multiplatformă: NotifyIcon pe Windows, systray2 pe macOS/Linux)                               |
-| `cli/tray/tray.ps1`                                                                                         | Backend PowerShell NotifyIcon (Windows, fără binare noi)                                                                                    |
-| `cli/tray/autostart.ts`                                                                                     | Pornire automată multiplatformă (LaunchAgent / .desktop / registry)                                                                         |
-| `cli/runtime/sqliteRuntime.mjs`                                                                             | Lanț în 5 pași pentru rezolvarea driverului SQLite (inclus → runtime → instalare întârziată → node:sqlite → sql.js)                         |
-| `cli/runtime/magicBytes.mjs`                                                                                | Validarea octeților magici ai fișierelor binare (ELF / Mach-O / Mach-O fat / PE)                                                            |
-| `cli/runtime/index.mjs`                                                                                     | `warmUpRuntimes()` — rezolvă în prealabil driverele la postinstall / prima pornire                                                          |
-| `nodeRuntimeSupport.mjs`                                                                                    | Validează versiunea Node.js acceptată la instalare                                                                                          |
+| Cale                             | Scop                                                                                                                                                  |
+| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@omniroute/opencode-plugin/`    | plugin OpenCode (descoperire model, autentificare `/connect` ); folosit de `omniroute setup-opencode` — vezi [OPENCODE.md](../frameworks/OPENCODE.md) |
+| `@omniroute/opencode-plugin-v2/` | OpenCode plugin pentru v2 Promise API — vezi [OPENCODE-V2-PLUGIN.md](../guides/OPENCODE-V2-PLUGIN.md)                                                 |
+| `@omniroute/opencode-provider/`  | Generator de configurare statică; marcat ca depreciat în propria `package.json` în favoarea `opencode-plugin`                                         |
 
 ---
 
-## `skills/` — Abilități publice pentru agenți
+## `bin/` — CLI și scripturi ops
 
-| Fișier                       | Scop                                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------------------- |
-| `skills/omniroute*/SKILL.md` | 10 manifeste de abilități pentru agenți AI externi (Claude Desktop, ChatGPT, Cursor, Cline) |
+| Cale                                                                        | Scop                                                                                                        |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `omniroute.mjs`                                                             | Intrarea principală CLI (`omniroute serve`, `setup`, `doctor`, `providers`, `combo`, …)                     |
+| `reset-password.mjs`                                                        | `omniroute-reset-password` binar                                                                            |
+| `mcp-server.mjs`                                                            | punctul de intrare MCP stdio                                                                                |
+| `antigravity-bridge.mjs`, `chatgpt-web-codex-mcp.mjs`                       | Pod auxiliar / puncte de intrare MCP                                                                        |
+| `aliasResolver.mjs`, `aliasResolverHook.mjs`                                | ESM resolve hook care mapează aliasurile căii tsconfig pentru instalări globale                             |
+| `nodeRuntimeSupport.mjs`                                                    | Verificare versiune Node.js acceptată                                                                       |
+| `snapshot-data.sh`, `restore-data.sh`, `restore-policies.sh`, `rollback.sh` | Scripturi de recuperare a incidentelor de auto-găzduire (share `_ops-common.sh`)                            |
+| `cold-start-bench.sh`                                                       | Benchmark la pornire la rece — vezi [PERF_BASELINE.md](../ops/PERF_BASELINE.md)                             |
+| `cli/commands/`                                                             | Un modul pentru fiecare comandă CLI (aproximativ 100, inclusiv integrările `setup-*` )                      |
+| `cli/api-commands/`                                                         | Generat din `docs/openapi.yaml` de `npm run build:cli-api` — nu editați                                     |
+| `cli/locales/`                                                              | cataloage de mesaje CLI (67 de localuri)                                                                    |
+| `cli/tui/`, `cli/tui-components/`                                           | Terminalul UI                                                                                               |
+| `cli/tray/`                                                                 | Tava de sistem și pornire automată (backend Windows PowerShell, systray pe macOS/Linux)                     |
+| `cli/runtime/`                                                              | Rezoluție nativă de rulare (`sqliteRuntime.mjs`, `magicBytes.mjs`), supervizor de proces                    |
+| `cli/*.mjs`                                                                 | Ajutoare partajate (args, client API, director de date, criptare, magazin furnizor, magazin de setări etc.) |
+| `cli/README.md`, `cli/CONVENTIONS.md`                                       | CLI interne și convenții                                                                                    |
 
----
+Vezi [CLI-TOOLS.md](../reference/CLI-TOOLS.md) și [CLI-COMPANION.md](../guides/CLI-COMPANION.md).
 
-## `scripts/` — Scripturi de compilare și verificare
+## aplicația desktop `electron/` —
 
-| Script                              | Scop                                                                                               |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `run-next.mjs`                      | Rulare pentru dezvoltare/pornire cu încărcarea variabilelor de mediu                               |
-| `build-next-isolated.mjs`           | Compilare autonomă (modul autonom Next.js 16)                                                      |
-| `prepublish.ts`                     | Pregătirea pachetului înainte de `npm pack`                                                        |
-| `postinstall.mjs`                   | Creează automat `.env` din `.env.example` la prima instalare                                       |
-| `sync-env.mjs`                      | Resincronizează cheile din `.env` cu `.env.example`                                                |
-| `check-cycles.mjs`                  | Detectează dependențele circulare                                                                  |
-| `check-route-validation.mjs`        | Validează că toate rutele API folosesc validarea Zod                                               |
-| `check-t11-any-budget.mjs`          | Impune o limită explicită pentru `any` per fișier                                                  |
-| `check-docs-sync.mjs`               | Validează sincronizarea versiunilor din documentație (pre-commit existent)                         |
-| **`check-env-doc-sync.mjs`**        | NOU: verifică încrucișat variabilele de mediu din cod, `.env.example` și `ENVIRONMENT.md`          |
-| **`check-docs-counts-sync.mjs`**    | NOU: validează că numărul de executori, strategii, OAuth și abilități A2A corespunde documentației |
-| **`check-deprecated-versions.mjs`** | NOU: semnalează versiunile/datele învechite din documentație                                       |
-| `check-supported-node-runtime.ts`   | Validează că versiunea curentă de Node este acceptată                                              |
-| `check-pr-test-policy.mjs`          | Impune regula „teste obligatorii” pentru modificările aduse codului de producție                   |
-| **`gen-provider-reference.ts`**     | NOU: generează automat `docs/reference/PROVIDER_REFERENCE.md` din catalog                          |
-| `i18n/generate-multilang.mjs`       | Traduce șirurile interfeței și documentația prin Google Translate                                  |
-| `i18n_autotranslate.py`             | Flux de traducere a documentației bazat pe LLM                                                     |
-| `validate_translation.py`           | Validarea traducerii pentru fiecare localizare                                                     |
-| `check_translations.py`             | Verificarea cheilor i18n din cod                                                                   |
-| `run-playwright-tests.mjs`          | Rulare a testelor E2E Playwright                                                                   |
-| `run-protocol-clients-tests.mjs`    | Rulare a testelor E2E MCP/A2A                                                                      |
-| `run-ecosystem-tests.mjs`           | Teste de ecosistem (integrarea furnizorilor)                                                       |
-| `test-report-summary.mjs`           | Generează un rezumat Markdown al acoperirii                                                        |
-| `smoke-electron-packaged.mjs`       | Test rapid al compilării Electron împachetate                                                      |
-| `native-binary-compat.mjs`          | Validează că dependențele native (`better-sqlite3`) corespund versiunii Node din Electron          |
-| `validate-pack-artifact.ts`         | Validează rezultatul împachetării npm                                                              |
-| `responses-ws-proxy.mjs`            | Punte WebSocket pentru API-ul Codex Responses                                                      |
-| `v1-ws-bridge.mjs`                  | Punte WebSocket pentru endpoint-ul `/api/v1/ws`                                                    |
-| `standalone-server-ws.mjs`          | Rulare autonomă a serverului WS                                                                    |
-| `system-info.mjs`                   | Afișează informații despre sistem/mediul de execuție pentru asistență                              |
-| `healthcheck.mjs`                   | Verificare unică a stării de funcționare (utilizată de Docker HEALTHCHECK)                         |
-| `uninstall.mjs`                     | Script de dezinstalare completă                                                                    |
+| Cale                                                       | Scop                                                                                                                 |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `main.js`                                                  | Procesul principal Electron (fereastră, server încorporat, tavă, actualizări)                                        |
+| `preload.js`                                               | IPC pod expus la redare                                                                                              |
+| `lib/`                                                     | Ciclul de viață al ferestrei, pregătirea serverului, supravegherea sănătății, preferințele serverului de la distanță |
+| `remoteServerPrompt*.js`, `assets/remoteServerPrompt.html` | Fereastra de prompt pentru server la distanță                                                                        |
+| `processTree.js`, `sqlite-inspection.js`                   | Ajutoare pentru curățarea procesului de copii și inspecția SQLite                                                    |
+| `package.json` / `package-lock.json`                       | config. electron-builder și dependențele Electron                                                                    |
+| `assets/`                                                  | Pictograme pentru aplicații și tavă (`.ico`, `.icns`, `.png`)                                                        |
+| `README.md`                                                | Note interne — vezi [ELECTRON_GUIDE.md](../guides/ELECTRON_GUIDE.md)                                                 |
 
----
+## `public/` — active statice
 
-## `docs/` — Documentație publică (7 fișiere rădăcină + 17 subdirectoare)
+| Cale                                        | Scop                                                                                                                           |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `providers/`                                | Siglele furnizorului încărcate de id (`/providers/<id>.svg`); proveniența în `config/quality/provider-assets-provenance.jsonl` |
+| `favicon.*`, `apple-touch-icon.*`, `icon-*` | Pictogramele browser și PWA                                                                                                    |
+| `sw.js`                                     | Lucrator service — vezi [PWA_GUIDE.md](../guides/PWA_GUIDE.md)                                                                 |
+| `openapi.yaml`                              | Copie a `docs/openapi.yaml` generată de `npm run gen:public-openapi`                                                           |
+| `images/`, `sponsors/`, `deyin.svg`         | Diagrame de flux de niveluri, banner sponsor, opera de artă README                                                             |
 
-### Ghiduri principale
+## `skills/` — Abilități de agent
 
-| Document                    | Scop                                                                                           |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| `ARCHITECTURE.md`           | Arhitectură de nivel înalt, hartă a subsistemelor, suprafața panoului de control               |
-| `CODEBASE_DOCUMENTATION.md` | Referință tehnică: directoare, module, convenții                                               |
-| `FEATURES.md`               | Matrice de funcționalități cu noutățile v3.8                                                   |
-| `USER_GUIDE.md`             | Manual pentru utilizatorii finali (configurare, modele, combinații, CLI-uri, audio etc.)       |
-| `API_REFERENCE.md`          | Referință pentru endpoint-urile API, inclusiv modelul de autentificare                         |
-| `openapi.yaml`              | Specificație OpenAPI 3.0 (121 de căi)                                                          |
-| `SETUP_GUIDE.md`            | Metode de instalare (npm, npx, Docker, Electron, Termux, din sursă)                            |
-| `ENVIRONMENT.md`            | Toate variabilele de mediu (~800 documentate, ~3.050 de linii în `.env.example`)               |
-| `TROUBLESHOOTING.md`        | Erori frecvente + probleme cunoscute în v3.8.0                                                 |
-| `RELEASE_CHECKLIST.md`      | Flux complet de lansare (abilități, husky, commituri convenționale, implementare)              |
-| `COVERAGE_PLAN.md`          | Obiectivele privind acoperirea și starea actuală                                               |
-| `FREE_TIERS.md`             | Furnizori selectați cu nivel gratuit (peste 48 gratuiți + 11 OAuth)                            |
-| `CLI-TOOLS.md`              | Integrări CLI externe + CLI-ul intern OmniRoute                                                |
-| `I18N.md`                   | Arhitectura i18n, adăugarea unei limbi, 42 de localizări                                       |
-| `UNINSTALL.md`              | Pași pentru o dezinstalare completă                                                            |
-| `PROVIDER_REFERENCE.md`     | Catalog **generat automat** cu 355 de furnizori (regenerare: `npm run gen:provider-reference`) |
-
-### Analize detaliate ale subsistemelor
-
-| Document                                    | Scop                                                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `MCP-SERVER.md`                             | Server MCP: 110 instrumente, 3 transporturi, 33 de domenii, endpoint-uri REST                |
-| `A2A-SERVER.md`                             | A2A v0.3: JSON-RPC, 6 abilități, utilitare REST, fișa agentului                              |
-| `AGENT_PROTOCOLS_GUIDE.md`                  | Ghid unificat: A2A vs. ACP vs. agenți cloud                                                  |
-| `CLOUD_AGENT.md`                            | Orchestrarea Codex Cloud / Devin / Jules                                                     |
-| `SKILLS.md`                                 | Cadru pentru abilități (încorporate + marketplace + SkillsSH + sandbox)                      |
-| `RADAR.md`                                  | Suprapunere peste catalogul Radar de modele gratuite (`RADAR_ENABLED`, dezactivată implicit) |
-| `MEMORY.md`                                 | Sistem de memorie (SQLite FTS5 + Qdrant)                                                     |
-| `EVALS.md`                                  | Cadru de evaluare (suite, rulări, grile de evaluare)                                         |
-| `GUARDRAILS.md`                             | Mascarea PII, injectarea de prompturi, punte pentru procesare vizuală                        |
-| `COMPLIANCE.md`                             | Jurnal de audit, păstrare, dezactivare prin noLog                                            |
-| `WEBHOOKS.md`                               | Livrarea webhook-urilor semnate cu HMAC                                                      |
-| `REASONING_REPLAY.md`                       | Cache hibrid în memorie/SQLite pentru `reasoning_content`                                    |
-| `AUTHZ_GUIDE.md`                            | Flux de autorizare (`classify` → `policies` → `enforce`)                                     |
-| `RESILIENCE_GUIDE.md`                       | Întrerupător de circuit + perioadă de așteptare + blocarea modelului                         |
-| `docs/security/STEALTH_GUIDE.md` (doar git) | Amprentare TLS (JA3/JA4), Claude Code CCH, certificat MITM                                   |
-| `AUTO-COMBO.md`                             | Motorul Auto Combo (scor bazat pe 16 factori, 6 pachete de moduri, fabrică virtuală)         |
-
-### Comprimare
-
-| Document                        | Scop                                                             |
-| ------------------------------- | ---------------------------------------------------------------- |
-| `COMPRESSION_GUIDE.md`          | Prezentare generală a modurilor de comprimare + foaie de parcurs |
-| `COMPRESSION_ENGINES.md`        | Motoarele Caveman + RTK, contractul registrului                  |
-| `COMPRESSION_RULES_FORMAT.md`   | Schema JSON a pachetului de reguli Caveman                       |
-| `COMPRESSION_LANGUAGE_PACKS.md` | Inventarul pachetelor de reguli pentru fiecare limbă             |
-| `RTK_COMPRESSION.md`            | Flux declarativ RTK (49 de filtre)                               |
-
-### Implementare
-
-| Document                     | Scop                                                                             |
-| ---------------------------- | -------------------------------------------------------------------------------- |
-| `DOCKER_GUIDE.md`            | Compilare Docker, profiluri (base/cli/host/cliproxyapi), serviciu auxiliar Redis |
-| `VM_DEPLOYMENT_GUIDE.md`     | Implementare generică pe VM/VPS (Ubuntu/Debian + nginx + systemd)                |
-| `FLY_IO_DEPLOYMENT_GUIDE.md` | Implementare pe Fly.io (momentan disponibilă doar în chineză)                    |
-| `TERMUX_GUIDE.md`            | Android fără interfață grafică prin Termux                                       |
-| `PWA_GUIDE.md`               | Instalarea aplicației web progresive + service worker                            |
-| `ELECTRON_GUIDE.md`          | Compilarea + semnarea + distribuirea aplicației desktop                          |
-| `TUNNELS_GUIDE.md`           | Cloudflared + ngrok + Tailscale Funnel                                           |
-| `PROXY_GUIDE.md`             | Proxy de ieșire pe 4 niveluri + marketplace-ul 1proxy                            |
-
-### Subdirectoare
-
-| Subdirector           | Scop                                                                                                                                                                                                                                       |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `docs/i18n/`          | Traduceri localizate ale documentației (41 de limbi)                                                                                                                                                                                       |
-| `docs/screenshots/`   | Resurse de imagine pentru ghiduri                                                                                                                                                                                                          |
-| `_tasks/superpowers/` | Planuri/specificații din superpowers (`writing-plans`/`brainstorming`) + cercetare — depozit izolat, cu versiuni gestionate separat, ignorat de git în arborele principal. Consultați CLAUDE.md → „Artefacte de planificare și cercetare”. |
+46 de abilități, câte un folder cu un `SKILL.md` (`cli-*`, `omni-*`, `config-codex-cli`, `ponytail`), plus `skills/README.md`. `src/lib/agentSkills/catalog.ts` le citește în timpul execuției și le expune prin `/api/agent-skills`, MCP și A2A. Majoritatea manifestelor sunt generate de `src/lib/agentSkills/generator.ts` (`scripts/skills/generate-agent-skills.mjs`; `npm run check:agent-skills-sync` verifică derive). Vezi [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md).
 
 ---
 
-## `tests/` — Suite de teste
+## `scripts/` — build, porți și scule
 
-| Subdirector                          | Tip                                                | Executor                                      |
-| ------------------------------------ | -------------------------------------------------- | --------------------------------------------- |
-| `tests/unit/`                        | Teste unitare (~4.800 de fișiere, cele mai rapide) | Executorul nativ de teste Node                |
-| `tests/integration/`                 | Teste de integrare cu module multiple + DB         | Executorul nativ de teste Node (concurență 1) |
-| `tests/e2e/`                         | E2E pentru UI + fluxuri de lucru                   | Playwright                                    |
-| `tests/e2e/protocol-clients.test.ts` | E2E cu clienți reali MCP + A2A                     | Clienți de protocol personalizați             |
-| `tests/e2e/ecosystem.test.ts`        | Integrarea furnizorilor (cu acces la rețea)        | Executorul nativ de teste Node                |
+Aproximativ 435 de fișiere urmărite. Scripturile noi merg într-unul dintre subfolderele permise de `AGENTS.md`; codul unic merge în `scripts/ad-hoc/`.
 
----
+```
+scripts/
+├── check-permissions.sh   # Container ENTRYPOINT (copied to /app by the Dockerfile)
+├── postinstall.mjs        # Native-runtime warm-up run after scripts/build/postinstall.mjs
+├── start-ws-server.mjs    # Starts the live-dashboard WebSocket server as a separate process
+├── build/                 # Build, standalone assembly, npm pack/publish, postinstall, MITM, Electron prep
+├── check/                 # Quality gates behind most `npm run check:*` scripts; lib/ holds shared helpers
+├── quality/               # Ratchets, gate manifest, impact map, mutation tooling, release acceptance
+├── ci/                    # Steps invoked only by workflows (Docker publish, Release-Green, scanners)
+├── dev/                   # Dev runners (run-next, Playwright/protocol/ecosystem runners) and runtime helpers shipped in the package
+├── docs/                  # README SVG/diagram generators, OpenAPI module, provider reference, wiki sync
+├── i18n/                  # UI and docs translation pipeline, coverage checks, glossary/, lib/
+├── release/               # Changelog aggregation, contributors, merge train, LTS cut, publish verification
+├── ops/                   # Canary deploy, OpenCode free relay, runner janitor, allowlist sync
+├── perf/                  # Benchmarks and one-off performance A/B scripts
+├── cli/                   # CLI tooling (API-command generator, SSO, CLI smoke tests, media MCP)
+├── homolog/               # Homologation against a running instance + promptfoo config generation
+├── features/              # Feature-triage engine and its lib/
+├── router-eval/           # Offline router evaluation (`npm run eval:router*`)
+├── compression/           # Compression benchmark (`npm run bench:compression`, runs on Bun)
+├── compression-eval/      # Compression quality evaluation (`npm run eval:compression`)
+├── devin-bridge/          # Shell entry points for the Devin bridge (build, launch, tests)
+├── docker/                # Base-path patching for the standalone server inside containers
+├── integrations/          # MarkItDown MCP launchers — see docs/integrations/MARKITDOWN_MCP.md
+├── launchers/             # Double-click launchers and desktop-shortcut creators (Windows/macOS/Linux)
+├── packs/                 # Optional-pack manifest and installer (shipped in the npm package)
+├── test/                  # Live smoke scripts (combo-live, OpenCode/ChatGPT Web)
+├── sre/                   # On-call rotation, log redaction, TCP close analyzer
+├── vps/                   # Start/stop the release runner
+├── skills/                # Agent Skills generator CLI
+├── research/              # Free-tier budget card SVG generator
+└── ad-hoc/                # One-shot diagnostics and migrations
+```
 
-## `public/` — Resurse statice
+Puncte de intrare utilizate frecvent:
 
-| Cale                 | Scop                                                                  |
-| -------------------- | --------------------------------------------------------------------- |
-| `public/` (rădăcină) | Favicoane, robots.txt, manifest, service worker, imagini de marketing |
-| `public/providers/`  | Sigle PNG/SVG ale furnizorilor (utilizate în panoul de control)       |
+| Scenariul                                                           | Scop                                                                                                         |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `dev/run-next.mjs`                                                  | `npm run dev` / `npm start` alergător                                                                        |
+| `build/build-next-isolated.mjs`                                     | Construiește Next.js după verificarea nativă a dependenței în `npm run build` și `npm run build:fast`        |
+| `build/colocate-standalone.mjs`                                     | Grupează lucrători autonomi după ce Next.js reușește în `npm run build`                                      |
+| `build/prepublish.ts`                                               | `npm run build:cli`: asamblează npm `dist/`                                                                  |
+| `build/postinstall.mjs`                                             | npm `postinstall` cârlig                                                                                     |
+| `build/publicOpenApi.mjs`                                           | `npm run gen:public-openapi`                                                                                 |
+| `docs/gen-provider-reference.ts`                                    | `npm run gen:provider-reference` (regenerează PROVIDER_REFERENCE.md)                                         |
+| `docs/gen-openapi-module.mjs`                                       | `npm run build:docs` (generează `src/app/docs/lib/openapi.generated.ts`)                                     |
+| `i18n/run-translation.mjs`                                          | `npm run i18n:run` (oglinzi documente)                                                                       |
+| `i18n/generate-route-namespaces.mjs`                                | `npm run gen:i18n-routes`                                                                                    |
+| `release/aggregate-changelog.mjs`                                   | Pliază fragmentele `changelog.d/` în `CHANGELOG.md`                                                          |
+| `check/check-fabricated-docs.mjs`                                   | `npm run check:fabricated-docs` (poarta de precizie a documentului)                                          |
+| `check/check-tracked-artifacts.mjs`                                 | `npm run check:tracked-artifacts` (blochează căile `_*` rădăcină urmărite)                                   |
+| `quality/check-quality-ratchet.mjs`                                 | `npm run quality:ratchet` (clichet metric față de `config/quality/`)                                         |
+| `dev/run-playwright-tests.mjs`                                      | `npm run test:e2e`                                                                                           |
+| `dev/run-protocol-clients-tests.mjs`, `dev/run-ecosystem-tests.mjs` | `npm run test:protocols:e2e`, `npm run test:ecosystem`                                                       |
+| `dev/new-worktree.sh`                                               | Creează un arbore de lucru de dezvoltare izolat — vezi [WORKTREE_ISOLATION.md](../ops/WORKTREE_ISOLATION.md) |
+| `dev/sync-ui-kit.sh`                                                | Sincronizează `packages/ui-kit/src` cu o comitere fixată în amonte                                           |
 
----
+Inventar porți și politici: [QUALITY_GATES.md](QUALITY_GATES.md).
 
-## `config/` — Configurații statice + starea pragurilor de calitate
+## `config/` — versiunea configurație și starea porții
 
-Șabloane de configurare distribuite, împreună cu valorile de referință salvate pentru pragurile de calitate
-(mutate aici din rădăcina depozitului în v3.8.26 pentru a menține rădăcina aerisită).
+| Cale                                     | Scop                                                                                                                                                               |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `i18n.json` / `i18n-schema.json`         | Localizări acceptate (sursa numărului de localități) și schema acestora                                                                                            |
+| `payloadRules.json`                      | Reguli de încărcare utilă în amonte (`open-sse/services/payloadRules.ts`)                                                                                          |
+| `cli-tools-manifest.json`                | Manifestul instrumentelor integrabile CLI (`bin/cli/cli-manifest.mjs`)                                                                                             |
+| `alibaba-free-tier-allowlist.json`       | Lista permisă de modele de nivel gratuit Alibaba                                                                                                                   |
+| `ci/toolchain.json`                      | versiuni CI toolchain                                                                                                                                              |
+| `quality/quality-baseline.json`          | Linia de bază cu clichet multimetric (acoperire, avertismente, duplicare, …)                                                                                       |
+| `quality/*-baseline.json`                | Linii de bază înghețate pentru porțile individuale (complexitate, duplicare, dimensiunea fișierului, secțiuni de verificare a tipului, descoperirea testului, ...) |
+| `quality/*-allowlist.json`               | Listele permise de porți (dependențe, licențe, atribuire AI, teste de frați uitați, ...)                                                                           |
+| `quality/eslint-suppressions.json`       | Suprimarea ESLint înghețată aplicată de `npm run lint`                                                                                                             |
+| `quality/gate-manifest.json`             | Manifestul poarta verificat de `scripts/quality/gate-manifest.mjs`                                                                                                 |
+| `quality/vitest-exclusions.json`         | Inventar de carantină pentru `vitest.quarantine.config.ts`                                                                                                         |
+| `quality/release-acceptance.schema.json` | Schema dovezi de eliberare-acceptare — vezi [QUALITY_EVIDENCE_CONTRACT.md](QUALITY_EVIDENCE_CONTRACT.md)                                                           |
+| `release/`                               | Reconcilieri din jurnalul de modificări și manifestul nativ wreq-js, inventarul de licențe și notificări                                                           |
 
-| Cale                                          | Scop                                                                                                   |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `config/i18n.json`                            | Lista limbilor regionale + metadate (sursa canonică pentru numărul de 42 de limbi regionale)           |
-| `config/i18n-schema.json`                     | Schema JSON care validează `i18n.json`                                                                 |
-| `config/payloadRules.json`                    | Reguli de igienizare a sarcinilor utile din amonte                                                     |
-| `config/quality/quality-baseline.json`        | Valoare de referință progresivă pentru mai multe metrici (`scripts/quality/check-quality-ratchet.mjs`) |
-| `config/quality/complexity-baseline.json`     | Valoare de referință fixă pentru complexitatea ESLint (`check-complexity.mjs`)                         |
-| `config/quality/duplication-baseline.json`    | Valoare de referință fixă pentru duplicarea jscpd (`check-duplication.mjs`)                            |
-| `config/quality/file-size-baseline.json`      | Valoare de referință fixă pentru dimensiunea fiecărui fișier (`check-file-size.mjs`)                   |
-| `config/quality/test-discovery-baseline.json` | Valoare de referință fixă pentru testele orfane (`check-test-discovery.mjs`)                           |
-| `config/quality/dependency-allowlist.json`    | Lista dependențelor aprobate (`check-deps.mjs`)                                                        |
-| `config/quality/.license-allowlist.json`      | Lista licențelor SPDX permise (`check-licenses.mjs`)                                                   |
-| `config/quality/quality-metrics.json`         | Metrici efemere colectate (generate de `collect-metrics.mjs`; **ignorate de git**)                     |
+## `changelog.d/` — fragmente de jurnal de modificări
 
----
-
-## `.github/` — Integrare GitHub
-
-| Cale                               | Scop                                                                             |
-| ---------------------------------- | -------------------------------------------------------------------------------- |
-| `.github/workflows/`               | Fluxuri de lucru GitHub Actions pentru CI/CD (lint, testare, acoperire, lansare) |
-| `.github/ISSUE_TEMPLATE/`          | Șabloane de probleme pentru erori/funcționalități                                |
-| `.github/pull_request_template.md` | Șablon pentru PR                                                                 |
-| `.github/dependabot.yml`           | Configurația actualizării dependențelor                                          |
-
----
-
-## `.husky/` — Hook-uri Git
-
-| Fișier       | Scop                                                               |
-| ------------ | ------------------------------------------------------------------ |
-| `pre-commit` | Rulează `lint-staged + check-docs-sync + check:any-budget:t11`     |
-| `pre-push`   | Dezactivat momentan (comentat). Rulați manual `npm run test:unit`. |
-| `_/`         | Componente interne Husky                                           |
-
----
-
-## `.claude/` — Comenzi slash Claude Code
-
-| Fișier                                              | Scop                                                                        |
-| --------------------------------------------------- | --------------------------------------------------------------------------- |
-| `commands/version-bump-cc.md`                       | `/version-bump-cc` — incrementarea versiunii + jurnal automat de modificări |
-| `commands/generate-release-cc.md`                   | `/generate-release-cc` — flux complet de lansare                            |
-| `commands/deploy-vps-{local,akamai,both}-cc.md`     | Implementare pe VPS                                                         |
-| `commands/capture-release-evidences-cc.md`          | Înregistrarea în browser a noilor funcționalități ca WebP                   |
-| `commands/review-{prs,discussions}-cc.md`           | Trierea PR-urilor/discuțiilor GitHub                                        |
-| `commands/{review-issues,implement-features}-cc.md` | Fluxuri de lucru pentru probleme                                            |
-| `settings.local.json`                               | Setări Claude Code specifice proiectului                                    |
-
----
-
-## `.agents/` — Fluxuri de lucru generice pentru agenți (Codex / Cursor / etc.)
-
-| Cale                     | Scop                                                             |
-| ------------------------ | ---------------------------------------------------------------- |
-| `workflows/*-ag.md`      | 11 definiții de fluxuri de lucru (oglindă a `.claude/commands/`) |
-| `skills/<name>/SKILL.md` | 9 definiții de abilități cu note de execuție pentru Codex        |
-
-> **Notă:** Fluxurile de lucru și comenzile sunt momentan identice octet cu octet. Dacă `.agents/` este destinat unui mediu de execuție diferit pentru agenți (Codex), variantele trebuie să difere în mod semnificativ.
-
----
-
-## `_ideia/`, `_mono_repo/`, `_references/`, `_tasks/` — În afara arborelui
-
-Aceste directoare cu prefix de subliniere conțin materiale care nu sunt distribuite:
-
-- **`_ideia/`** — note de proiectare (categorii defer / notfit / viable)
-- **`_mono_repo/`** — subproiecte istorice (omnirouteCloud, omnirouteSite, vscode-extension)
-- **`_references/`** — clone numai pentru citire ale proiectelor OSS conexe (LiteLLM, 9router, ClawRouter, CLIProxyAPI, modelrelay, new-api etc.), pentru referințe încrucișate în timpul dezvoltării
-- **`_tasks/`** — fișiere de urmărire a sarcinilor pentru fiecare lansare (informale)
-
-Nu sunt incluse în rezultatul `npm pack`. Consultați `.npmignore`.
+Un PR adaugă un fragment în loc să editeze `CHANGELOG.md`: `features/`, `fixes/` sau `maintenance/`, numit `<PR-number>-<slug>.md`. La momentul lansării, `scripts/release/aggregate-changelog.mjs` le pliează în `CHANGELOG.md` și le șterge; `npm run check:changelog-integrity` le valideaza. Detalii în `changelog.d/README.md`.
 
 ---
 
-## Generate / Ignorate de Git
+## `docs/` — documentație publică
 
-| Cale                   | Scop                             |
-| ---------------------- | -------------------------------- |
-| `node_modules/`        | Dependențe npm                   |
-| `.next/`               | Rezultatul compilării Next.js    |
-| `coverage/`            | Rapoarte de acoperire c8         |
-| `logs/`                | Jurnale de execuție              |
-| `package/`             | Pregătire pentru npm pack        |
-| `.playwright-mcp/`     | Artefacte de test Playwright MCP |
-| `.issues/`             | Cache local pentru probleme      |
-| `tsconfig.tsbuildinfo` | Cache incremental TS             |
+Secțiunile enumerate în `source.config.ts` se compilează pe site-ul `/docs` (cu excepția câtorva pagini de securitate numai pentru operator); `docs/meta.json` stabilește ordinea barei laterale. Începe de la [README.md](../README.md).
+
+| Cale                     | Cuprins                                                                                                                                                      |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `getting-started/`       | Pornire rapidă, auto-găzduire, furnizori, niveluri gratuite, Auto-Combo și ghiduri de cookie-uri web                                                         |
+| `guides/`                | Ghiduri pentru operator și dezvoltatori: configurare, Docker, Electron, PWA, Termux, CLIs, i18n, depanare, ghid de utilizare                                 |
+| `architecture/`          | Arhitectură, referință de bază de cod, rețete de modificare, authz, rezistență, porți de calitate, sistem de proiectare, această hartă                       |
+| `reference/`             | referință API, variabile de mediu, semnalizatoare de caracteristică, instrumente CLI, niveluri gratuite, referință generată de furnizor, furnizori eliminați |
+| `frameworks/`            | MCP, A2A, ACP, competențe, memorie, plugin-uri, agenți cloud, webhook-uri, evals, export jurnal, radar, teren de joacă, …                                    |
+| `routing/`               | Combo automat, raționament replay/routing, cotă, scară de abonament, cost zero strict, …                                                                     |
+| `security/`              | Balustrade, dezinfectare erori, CORS, SSO, politică de ieșire, niveluri de protecție a rutei, lanț de aprovizionare, …                                       |
+| `compression/`           | Ghid de compresie, motoare, RTK, format de reguli, pachete de limbi, editare de context                                                                      |
+| `ops/`                   | Flux de lansare, ramificare, tren de îmbinare, implementare (VM, Fly.io, Kubernetes), bază de date, proxy, arbori de lucru, detalii Hard Rules               |
+| `providers/`             | Ghiduri pentru fiecare furnizor (Claude Code, ChatGPT Web, Cursor, GitHub Copilot, …)                                                                        |
+| `comparison/`            | OmniRoute în comparație cu alternative                                                                                                                       |
+| `integrations/`          | Note de integrare (fal.ai native, MarkItDown MCP); nu este compilat în `/docs`                                                                               |
+| `openapi.yaml`           | sursa OpenAPI ; furnizează `src/app/docs/lib/openapi.generated.ts`, `public/openapi.yaml` și `bin/cli/api-commands/`                                         |
+| `diagrams/`              | Surse sirene (`.mmd`), redate SVGs (`exported/`) și README SVGs din `scripts/docs/gen-readme-*`                                                              |
+| `assets/`                | Limbă-steagul SVGs și alte active README                                                                                                                     |
+| `screenshots/`           | Capturi de ecran utilizate de README și ghiduri                                                                                                              |
+| `i18n/`                  | Oglinzi traduse: un folder per local (66) cu documente rădăcină și un subset `docs/` ; produs de `npm run i18n:run` — vezi [I18N.md](../guides/I18N.md)      |
+| `*.md` de nivel superior | `README.md` (index document), `DEVELOPER-ENVIRONMENT.md` și câteva note de sine stătătoare                                                                   |
+
+Puncte cheie de intrare: [ARCHITECTURE.md](ARCHITECTURE.md), [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md), [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md), [ENVIRONMENT.md](../reference/ENVIRONMENT.md), [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md) (generat de `npm run gen:provider-reference`).
+
+---
+
+## suite de testare `tests/` —
+
+Aproximativ 9.670 de fișiere urmărite. Fișierele de testare aparțin aici, nu în rădăcina proiectului. Excepții: folderele `__tests__/` colocate în `src/` și `open-sse/` pe care le colectează configurațiile Vitest.
+
+| Cale                                                   | Cuprins                                                                                                                                                                                       | Alergător                                                                               |
+| ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `tests/unit/`                                          | Teste unitare (peste 9.000 de fișiere): multe la nivelul superior, plus foldere de domeniu (`ui/`, `compression/`, `build/`, `guardrails/`, `db/`, `cli/`, `api/`, `dashboard/`, `combo/`, …) | Runner de testare nod (`npm run test:unit`); `*.tsx` prin `test:vitest:ui`              |
+| `tests/unit/serial/`                                   | Testele sensibile la CPU rulează cu concurența 1                                                                                                                                              | `npm run test:unit:serial`                                                              |
+| `tests/unit/autoCombo/`, `tests/unit/api/**/*.spec.ts` | Vitest suites în interiorul arborelui unității                                                                                                                                                | `npm run test:vitest`                                                                   |
+| `tests/integration/`                                   | Teste de integrare multi-module și DB ; `combo-matrix/`, `combo-live/`, `services/`                                                                                                           | `npm run test:integration`, `test:combo:matrix`, `test:combo:live`, `test:services:int` |
+| `tests/e2e/`                                           | Playwright `*.spec.ts` + live suites `ecosystem.test.ts`, `protocol-clients.test.ts`                                                                                                          | `npm run test:e2e`, `test:ecosystem`, `test:protocols:e2e`                              |
+| `tests/boundary/`                                      | `*.live.test.ts` împotriva unei instanțe care rulează                                                                                                                                         | `npm run test:boundary:live`                                                            |
+| `tests/homolog/`                                       | Suite de omologare (`api/`, `ui/` cu propria configurație Playwright )                                                                                                                        | `npm run homolog` — vezi [HOMOLOGATION.md](../ops/HOMOLOGATION.md)                      |
+| `tests/load/`                                          | Încărcați și absorbiți scripturi (k6)                                                                                                                                                         | Flux de lucru de reziliență nocturn                                                     |
+| `tests/_setup/`                                        | `--import` / fișiere de configurare (dir date izolate, gardă de ieșire, Vitest UI polyfills)                                                                                                  | Încărcat de alergători                                                                  |
+| `tests/_helpers/`, `tests/helpers/`                    | Ajutoare de testare partajate (instantanee de aur, sesiune de management, …)                                                                                                                  | Importat prin teste                                                                     |
+| `tests/fixtures/`                                      | Date de fixare și dispozitive de procesare copil                                                                                                                                              | Importat prin teste                                                                     |
+| `tests/snapshots/`                                     | Fișiere de aur pentru `tests/helpers/goldenSnapshot.ts`                                                                                                                                       | Importat prin teste                                                                     |
+| `tests/manual/`                                        | fișiere `.http` pentru apeluri manuale REST                                                                                                                                                   | Manual                                                                                  |
+| `tests/security/`                                      | Scripturi shell de securitate                                                                                                                                                                 | Dispozitive manuale / test unitar                                                       |
+| `tests/types/`                                         | Fixări contractuale la nivel de tip                                                                                                                                                           | —                                                                                       |
+
+Matrice completă: `CONTRIBUTING.md` → „Running Tests” și [COVERAGE_PLAN.md](../ops/COVERAGE_PLAN.md).
+
+---
+
+## `deploy/` — Kubernetes
+
+| Cale                                               | Scop                                                                                                                |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `deploy/helm/omniroute/`                           | Diagramă Helm (`Chart.yaml`, `values.yaml`, șabloane pentru implementare, service, ingress, PVC, secret, configmap) |
+| `deploy/kubernetes/base/`                          | Personalizați baza (spațiu de nume, implementare, serviciu, PVC, configmap, `secret.example.yaml`)                  |
+| `deploy/kubernetes/overlays/k3s/`, `overlays/k8s/` | Suprapuneri specifice clusterului (intrare, clasă de stocare, resurse, sonde)                                       |
+
+Vezi [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+## imagini auxiliare `docker/` —
+
+| Cale                                | Scop                                                                                                                           |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `docker/chatgpt-web-codex-browser/` | Imagine de browser fără cap cu un proxy CDP pentru executorul web ChatGPT — vezi [CHATGPT_WEB.md](../providers/CHATGPT_WEB.md) |
+| `docker/devin-bridge/`              | Devin bridge imagine, compune fișier, mocks și network guard                                                                   |
+| `docker/vnc-browser/`               | Chromium cu VNC pentru sesiuni interactive de browser                                                                          |
+
+Imaginea principală este rădăcina `Dockerfile`; vezi [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md).
+
+## Rețete ale comunității `contrib/` — (nu sunt acceptate oficial)
+
+| Cale                    | Scop                                                                                                                                                     |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `contrib/podman/`       | Cvadlete Podman (container, volum, rețea, Redis)                                                                                                         |
+| `contrib/vps/`          | VPS `compose.yaml` + `.env.example`                                                                                                                      |
+| `contrib/windows/`      | Lansatoare `.bat` pentru rularea de la o casă Windows                                                                                                    |
+| `contrib/session-sync/` | README pentru o extensie de browser de sincronizare a sesiunii terță parte — consultați [SESSION-SYNC-EXTENSION.md](../guides/SESSION-SYNC-EXTENSION.md) |
+
+## `examples/`
+
+| Cale                            | Scop                                                                          |
+| ------------------------------- | ----------------------------------------------------------------------------- |
+| `examples/omniroute-cmd-hello/` | Plugin de comandă minim — vezi [PLUGINS.md](../frameworks/PLUGINS.md)         |
+| `examples/plugins/`             | Exemple de pluginuri: langfuse, request-logger, theme-manager, welcome-banner |
+| `examples/quickstart/`          | Fragmente de client: curl, Node.js (axios), PHP, Python                       |
+
+---
+
+## integrare `.github/` — GitHub
+
+| Cale                                                         | Scop                                                                                                                                                                                                                                                                                         |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/`                                         | CI (`ci.yml`, `quality.yml`, `build.yml`), scanări de securitate (`codeql.yml`, `semgrep.yml`, `scorecard.yml`, `dast-smoke.yml`), suite `nightly-*.yml` programate, publicare (`npm-publish.yml`, `docker-publish.yml`, `electron-release.yml`), fluxuri de lucru de lansare și întreținere |
+| `.github/actions/npm-ci-retry/`                              | Acțiune compusă: `npm ci` cu cache și reîncercați                                                                                                                                                                                                                                            |
+| `.github/actions/prepare-unit-storage/`                      | Acțiune compusă: eliberează spațiu pe disc runner, apoi instalează dependențe                                                                                                                                                                                                                |
+| `.github/ISSUE_TEMPLATE/`                                    | Formulare pentru erori, caracteristici și acoperire a testelor                                                                                                                                                                                                                               |
+| `.github/pull_request_template.md`, `PULL_REQUEST_TEMPLATE/` | Șablon PR implicit plus variante bugfix/feature                                                                                                                                                                                                                                              |
+| `.github/CODEOWNERS`, `FUNDING.yml`, `dependabot.yml`        | Proprietari de coduri, linkuri de sponsorizare, actualizări de dependențe                                                                                                                                                                                                                    |
+| `.github/labels.yml`                                         | Definițiile etichetelor aplicate de `npm run labels:sync`                                                                                                                                                                                                                                    |
+| `.github/copilot-instructions.md`                            | GitHub Copilot instructions (o suprafață de instrucțiuni agent)                                                                                                                                                                                                                              |
+
+Harta locurilor de munca CI : [QUALITY_GATES.md](QUALITY_GATES.md).
+
+## `.husky/` — git hooks
+
+| Fişier       | Scop                                                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pre-commit` | Verificare identității Git, cu scame, manifest de poartă, sincronizare documente, orice buget, clichet la scară de tip, artefacte urmărite și verificări instantanee ui-kit |
+| `commit-msg` | `scripts/check/check-ai-attribution.mjs` pe mesajul de confirmare                                                                                                           |
+| `pre-push`   | Lumină intenționată: o verificare a sanității PATH/npm care iese 0                                                                                                          |
+
+Timpul de rulare a cârligului în `.husky/_/` este generat la instalare și nu este urmărit.
 
 ---
 
 ## Sfaturi de navigare
 
-- **Contribuitor nou?** Citiți `CONTRIBUTING.md` → `CLAUDE.md` → `docs/architecture/ARCHITECTURE.md` → `docs/architecture/CODEBASE_DOCUMENTATION.md`.
-- **Adăugați un furnizor?** Urmați `docs/architecture/ARCHITECTURE.md § Adding a New Provider` și verificați informațiile în raport cu `docs/reference/PROVIDER_REFERENCE.md`.
-- **Adăugați o rută?** Consultați `docs/architecture/ARCHITECTURE.md § Adding a New API Route` și `src/shared/validation/schemas.ts`.
-- **Adăugați un instrument MCP?** Consultați `docs/frameworks/MCP-SERVER.md § Adding a Tool`.
-- **Adăugați o abilitate A2A?** Consultați `docs/frameworks/A2A-SERVER.md § Adding a New Skill`.
-- **Rulați local?** Consultați `docs/guides/SETUP_GUIDE.md`.
-- **Implementați?** Consultați `docs/guides/DOCKER_GUIDE.md` / `docs/ops/VM_DEPLOYMENT_GUIDE.md` / `docs/ops/FLY_IO_DEPLOYMENT_GUIDE.md`.
-- **Publicați o versiune?** Consultați `docs/ops/RELEASE_CHECKLIST.md` (și abilitatea Claude Code `/generate-release-cc`).
+- **Colaborator nou?** `CONTRIBUTING.md` → `AGENTS.md` → [ARCHITECTURE.md](ARCHITECTURE.md) → [CODEBASE_DOCUMENTATION.md](CODEBASE_DOCUMENTATION.md).
+- **Schimbarea a ceva comun** (furnizor, rută, modul DB, instrument MCP, abilitate A2A )? Urmăriți [MODIFICATION_SCENARIOS.md](MODIFICATION_SCENARIOS.md).
+- **Adăugarea unui furnizor?** Verificați mai întâi [REMOVED_PROVIDERS.md](../reference/REMOVED_PROVIDERS.md), apoi verificați [PROVIDER_REFERENCE.md](../reference/PROVIDER_REFERENCE.md).
+- **Alergați la nivel local?** [SETUP_GUIDE.md](../guides/SETUP_GUIDE.md).
+- **Desfășurare?** [DOCKER_GUIDE.md](../guides/DOCKER_GUIDE.md), [SELF_HOST_GUIDE.md](../getting-started/SELF_HOST_GUIDE.md), [VM_DEPLOYMENT_GUIDE.md](../ops/VM_DEPLOYMENT_GUIDE.md), [FLY_IO_DEPLOYMENT_GUIDE.md](../ops/FLY_IO_DEPLOYMENT_GUIDE.md), [KUBERNETES_DEPLOYMENT_GUIDE.md](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+- **Eliberarea?** [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md).
+- **O poartă de calitate a eșuat?** [QUALITY_GATES.md](QUALITY_GATES.md) și [QUALITY_GATE_PLAYBOOK.md](../ops/QUALITY_GATE_PLAYBOOK.md).

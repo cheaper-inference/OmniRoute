@@ -2,6 +2,9 @@
 // Extracted verbatim from codex.ts. Self-contained (console.debug only).
 
 import { stripUnsupportedRegexPatterns } from "../../translator/helpers/schemaCoercion.ts";
+import { coerceSchemaValueShapes } from "../../translator/helpers/schemaValueShapes.ts";
+import { readToolStrict, restoreToolStrict } from "../../translator/helpers/toolStrict.ts";
+import { normalizeOpenAIToolSchema } from "../../services/toolSchemaSanitizer.ts";
 
 // Responses-API hosted tool types that OpenAI/Codex executes server-side.
 // These arrive shaped as `{ type, ...params }` with no `function` object and no `name` —
@@ -36,6 +39,8 @@ export function isCodexFreePlan(providerSpecificData: unknown): boolean {
 }
 
 type JsonRecord = Record<string, unknown>;
+
+const CODEX_SCHEMA_VALUE_OPTIONS = { coerceContainsCounts: true, stripUniqueItems: true };
 
 const REDUNDANT_ONEOF_OBJECT_MAP_FIELDS = [
   "properties",
@@ -143,6 +148,25 @@ function isPlainObject(value: unknown): value is JsonRecord {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+function normalizeAdditionalToolSchemas(tool: unknown): unknown {
+  if (!isPlainObject(tool)) return tool;
+  if (tool.type === "namespace" && Array.isArray(tool.tools)) {
+    return { ...tool, tools: tool.tools.map(normalizeAdditionalToolSchemas) };
+  }
+  if (tool.type !== "function" || !isPlainObject(tool.parameters)) return tool;
+  const parameters = coerceSchemaValueShapes(tool.parameters, CODEX_SCHEMA_VALUE_OPTIONS);
+  return parameters === tool.parameters ? tool : { ...tool, parameters };
+}
+
+function normalizeAdditionalTools(input: unknown): void {
+  if (!Array.isArray(input)) return;
+  for (const item of input) {
+    if (isPlainObject(item) && item.type === "additional_tools" && Array.isArray(item.tools)) {
+      item.tools = item.tools.map(normalizeAdditionalToolSchemas);
+    }
+  }
+}
+
 export function normalizeCodexTools(
   body: Record<string, unknown>,
   options?: {
@@ -152,6 +176,7 @@ export function normalizeCodexTools(
     preserveWebSearchPreviewVersion?: boolean;
   }
 ): void {
+  normalizeAdditionalTools(body.input);
   if (!Array.isArray(body.tools)) return;
 
   const hostedToolTypes = new Set(CODEX_HOSTED_TOOL_TYPES);
@@ -175,6 +200,12 @@ export function normalizeCodexTools(
             const subTool = st as Record<string, unknown>;
             const name = typeof subTool.name === "string" ? subTool.name.trim().slice(0, 128) : "";
             if (name) validToolNames.add(name);
+            if (isPlainObject(subTool.parameters)) {
+              subTool.parameters = coerceSchemaValueShapes(
+                subTool.parameters,
+                CODEX_SCHEMA_VALUE_OPTIONS
+              );
+            }
           }
         }
       }
@@ -198,6 +229,9 @@ export function normalizeCodexTools(
       const hasName = typeof tool.name === "string";
       if (!toolType || hasFunctionObject || hasName) {
         return false;
+      }
+      if (toolType === "video_read") {
+        return tool.execution === "server" || tool.execution === "client";
       }
       if (hostedToolTypes.has(toolType)) {
         // #2980: drop the CLI-injected image_generation tool for free-plan
@@ -249,20 +283,33 @@ export function normalizeCodexTools(
             !Array.isArray(functionObject.parameters)
           ? functionObject.parameters
           : { type: "object", properties: {} };
+    // Keep the client-declared strict (boolean or LangChain's `null` opt-out): an omitted
+    // strict means strict-normalized on Responses, so only fall back when undeclared.
+    const declaredStrict = readToolStrict(tool);
     const strict =
-      typeof tool.strict === "boolean"
-        ? tool.strict
-        : typeof functionObject?.strict === "boolean"
-          ? functionObject.strict
-          : typeof options?.defaultFunctionStrict === "boolean"
-            ? options.defaultFunctionStrict
-            : undefined;
+      declaredStrict !== undefined
+        ? declaredStrict
+        : typeof options?.defaultFunctionStrict === "boolean"
+          ? options.defaultFunctionStrict
+          : undefined;
+    const deferLoading =
+      typeof tool.defer_loading === "boolean"
+        ? tool.defer_loading
+        : typeof functionObject?.defer_loading === "boolean"
+          ? functionObject.defer_loading
+          : undefined;
 
     // Codex/OpenAI Responses API rejects `pattern` fields using regex lookaround
     // (e.g. `^(?=.*@).+$`) with a 400 "regex lookaround is not supported" error.
     // Strip those before the schema reaches upstream (9router#1556).
-    const sanitizedParameters = stripRedundantOneOfConstEnum(
-      stripUnsupportedRegexPatterns(parameters)
+    // Bare type names / tuple `items` fail the Responses validator for every
+    // account ("'object' is not of type 'object', 'boolean'"), so coerce first.
+    const sanitizedParameters = normalizeOpenAIToolSchema(
+      stripRedundantOneOfConstEnum(
+        stripUnsupportedRegexPatterns(
+          coerceSchemaValueShapes(parameters, CODEX_SCHEMA_VALUE_OPTIONS)
+        )
+      )
     );
 
     // Rewrite in-place to Responses format
@@ -273,7 +320,8 @@ export function normalizeCodexTools(
     tool.name = name.slice(0, 128);
     if (description) tool.description = description;
     tool.parameters = sanitizedParameters;
-    if (strict !== undefined) tool.strict = strict;
+    restoreToolStrict(tool, strict);
+    if (deferLoading !== undefined) tool.defer_loading = deferLoading;
 
     validToolNames.add(name);
     return true;

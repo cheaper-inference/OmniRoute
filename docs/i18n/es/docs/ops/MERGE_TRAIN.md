@@ -4,68 +4,63 @@
 
 ---
 
-Desde v3.8.49 (WS3.2/WS3.4 del plan de calidad/velocidad), la ruta de fusión predeterminada para
-los PR revisados en `release/vX.Y.Z` es la **cola de fusión de Mergify** (`.mergify.yml`);
-el **tren de fusiones manual** documentado a continuación es la ALTERNATIVA: se utiliza durante incidentes,
-congelaciones de versiones o si el plan Open Source de Mergify cambia alguna vez.
+## Aterrizando en una rama de liberación
 
-## Ruta predeterminada: la cola de Mergify
+La omnicola gobierna los aterrizajes en `release/vX.Y.Z`. Lea el `mode` de nivel superior en `config/merge-queue/config.json` en la rama predeterminada antes de obtener un PR. Consulte [Omni-Cola](OMNI_QUEUE.md).
 
-1. El PR es revisado/validado por las campañas y aprobado por la puerta ⭐ previa a la
-   fusión del propietario (el informe + la decisión por elemento; consulta el paso 0.75 de `/merge-prs`).
-2. El propietario (o la sesión que actúa según la decisión del propietario) aplica la etiqueta **`queue`**.
-   La etiqueta ES la aprobación de la fusión; Mergify solo la ejecuta.
-3. Mergify agrupa hasta 10 PR en cola, valida el lote con las comprobaciones rápidas
-   y los fusiona (squash). Un lote en rojo se **divide automáticamente**: el PR infractor
-   se aísla en ~log2(N) revalidaciones y se retira de la cola; el resto continúa.
-4. Después de la fusión, el flujo de trabajo continuo de validación de la versión valida el nuevo extremo al hacer push
-   y abre una incidencia de atribución si la combinación ha provocado una regresión (nunca revierte automáticamente).
+- **`shadow`** ejecuta la validación y deja el aterrizaje para una combinación manual. Aplicar `omni-queue` al PR aprobado en su cabecera final. Verifique la elegibilidad con `npm run queue -- why <PR>`. Espere el veredicto para ese jefe en `npm run queue -- history --base <branch>`. Continúe con `would-land`. En `culprit-found` o `would-dequeue`, mantenga la combinación y solucione la causa.
+- **Excepciones de sombra.** Un tren con CI verde completo contra la punta base actual puede continuar sin un veredicto de cola separado. La misma excepción se aplica cuando el cabezal PR ya contiene la punta base actual.
+- **`live`** utiliza la etiqueta `omni-queue` para activar el aterrizaje. La cola por sí sola aterriza el PR. Deje los comandos de combinación y los envíos directos a la cola.
 
-Medidas de protección (reflejan las reglas estrictas n.º 21/n.º 22 de `CLAUDE.md`):
+Todo desembarque requiere la autorización del propietario y los controles correspondientes. Aplicar `omni-queue` sólo después de que el propietario haya autorizado el aterrizaje. PRs en cola que tocan rutas protegidas también requieren la decisión `protected-approved` del propietario para ese PR.
 
-- **Congelación de versión activa** → NO etiquetes PR dirigidos a la rama congelada; redirígelos primero a
-  la rama `release/vX+1` activa.
-- **PR en curso de otra sesión** → nunca lo etiquetes; únicamente la sesión propietaria pone en cola
-  su propio trabajo.
-- Los diffs exclusivamente de pruebas y los PR con la etiqueta `hotfix` ya ejecutan una CI reducida (consulta
-  `RELEASE_CHECKLIST.md` → Vía rápida para hotfixes); las condiciones de la cola aceptan cualquier
-  conjunto de comprobaciones que se haya ejecutado realmente (`#check-failure=0` + `#check-pending=0`).
+El conjunto de reglas "Requerir puertas verdes en la versión activa" requiere `Gate / CI` y `Gate / Quality` verdes en la cabeza. Nunca use `--admin` para evitar una puerta roja. Una liberación de bloques congelados se fusiona con la rama congelada. Véase [la regla estricta 21](HARD_RULES_DETAIL.md). Nunca etiquete, combine ni envíe una solicitud de extracción de que otra sesión está funcionando. Véase [la regla estricta 22](HARD_RULES_DETAIL.md).
 
-## Alternativa: el tren de fusiones manual
+## La solicitud de atracción del tren
 
-Se utiliza cuando la cola no está disponible. Esto formaliza la práctica que procesó 33 PR
-en un día durante el ciclo v3.8.47:
+1. Inicie una rama de tren en la punta de la base de lanzamiento actual. Integre los jefes de miembros aprobados exactos mediante confirmaciones de fusión. Preserve su historial de confirmaciones evitando el squash y el rebase.
+2. Abra una solicitud de extracción para la rama del tren. Valide ese PR con su propio CI completo en la punta base actual. Vuelva a verificar la punta de la base y las cabezas de los miembros aprobados antes de aterrizar. Actualiza el tren y su CI cuando cambie el candidato validado.
+3. Aterriza el tren PR con una confirmación de fusión en el modo de cola aplicable. En modo en vivo, el método de aterrizaje `merge-ff` de la cola conserva las confirmaciones de fusión. Los jefes de miembros originales se vuelven accesibles desde la rama de lanzamiento. GitHub marca al miembro PRs como fusionado y las confirmaciones conservan a sus autores.
 
-1. **Prepara el lote** (~10–30 PR revisados+aprobados). Comprueba las colisiones de `linked:`
-   (mismos `tap.testFiles`, mismos fragmentos de CHANGELOG) y serialízalas.
-2. **Valida UNA SOLA VEZ**: en un worktree aislado a partir del extremo de la rama de versión, fusiona localmente todas las
-   cabeceras del lote y, a continuación, ejecuta la suite equivalente a la de versión
-   (`npm run check:release-green`; añade `--with-build` antes de una versión).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatiza los pasos 1–2 (los PR
-   con conflictos se expulsan y el tren continúa). El modo completo ejecuta `npm run test:unit`: el
-   ejecutor ajustado para la máquina (`--test-concurrency=20`), **no** los dos shards secuenciales de CI
-   de 4 núcleos, que hacían que la fase dominante utilizara solo ~25 % de una máquina de 16 núcleos (corregido el
-   2026-07-18). `--fast` (procesamiento de megatrenes durante el día, aprobado por el propietario el 2026-07-18)
-   mantiene todas las comprobaciones estáticas + vitest, pero ejecuta únicamente los archivos de node:test modificados por los
-   PR incorporados; la suite COMPLETA debe seguir ejecutándose al menos una vez al día sobre el
-   extremo acumulado (un tren sin `--fast`).
-3. **Verde** → fusiona los PR en secuencia (volviendo a comprobar `state,headRefOid` antes de cada uno;
-   un PR cuya cabecera haya cambiado vuelve a revisión). Demuestra que el diff neto de cada fusión es el
-   cambio propio del PR (sin reversiones por resolución automática: audita `git diff --stat` para detectar
-   eliminaciones fuera del alcance).
-4. **Rojo** → divide el lote en mitades (valida cada mitad) en lugar de volver a validar
-   uno por uno; devuelve el PR infractor a la cola de revisión junto con las pruebas.
-5. **Nunca**: fusiones durante una congelación en la rama congelada; uses `git stash` en ningún lugar;
-   vuelvas a ejecutar la CI de forma indiscriminada esperando que un rojo desaparezca (regla: un rojo aporta información).
+Un ejemplo público es [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Combinó PRs de 18 miembros y aterrizó con un compromiso de fusión el 24 de noviembre de 2026.
 
-## Niveles (por qué la cola es segura solo con comprobaciones rápidas)
+Una sincronización de `main` a la siguiente rama de lanzamiento también se realiza a través de una confirmación de fusión. Es necesario preservar la ascendencia `main` para posteriores sincronizaciones. Consulte [Aislamiento del árbol de trabajo](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Por PR** (comprobaciones rápidas de quality.yml): pruebas afectadas por TIA + unidad completa en 4 shards +
-  vitest + conjunto de lint + comprobación de tipos + integridad de documentación/changelog.
-- **Por lote/extremo** (validación continua de la versión): comprobaciones ESTRICTAS `--quick` en cada push a
-  la rama de versión; barridos completos `--with-build --full-ci` 3 veces/día.
-- **Por versión** (ci.yml en el PR de la versión): la matriz completa, incluidos E2E ×9,
-  artefacto de paquete + prueba rápida de arranque del tarball, cobertura/umbrales progresivos.
+## El validador local de trenes de fusión
 
-Nada se valida menos que antes: la parte pesada simplemente se ejecuta por lote/extremo
-en lugar de por PR, que es lo que elimina los recorridos de ida y vuelta O(N).
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+El validador busca las cabezas base y PR y las combina en un árbol de trabajo desechable. Ejecuta su suite de paridad una vez en el árbol resultante. Un conflicto de fusión o recuperación de cabecera fallido expulsa ese PR y el script continúa con el PRs restante.
+
+- **`--plan`** imprime los pasos del modo seleccionado y sale sin crear un árbol de trabajo ni contactar el control remoto. Combínelo con `--fast` para inspeccionar el plan rápido.
+- **`--fast`** ejecuta las puertas estáticas comunes, los archivos `node:test` modificados seleccionados en `tests/unit/` y `npm run test:vitest`. Ejecute una validación local completa al menos una vez al día en la propina acumulada cuando utilice el modo rápido.
+- **Modo completo** Agrega las puertas estáticas completas y ejecuta `npm run test:unit` y `npm run test:vitest`.
+
+Una puerta estática defectuosa se vuelve a ejecutar en la base intacta si la sonda de base está disponible. El script informa fallas heredadas y continúa cuando cada línea de infracción reconocida también aparece en la base y el recuento total no ha aumentado.
+
+| Salida | Significado                                                                                                                                            |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `0`    | Imprimió el plano o completó la suite. El resumen de la suite enumera cualquier falla estática heredada y PRs expulsado.                               |
+| `1`    | Argumentos no válidos, falta de verificación de Git, verificación previa fallida o ningún PR abordado.                                                 |
+| `2`    | Una verificación de suite falló y no calificó como heredada. El operador puede dividir el lote en dos, expulsar el PR infractor y volver a ejecutarlo. |
+
+Un pase local proporciona pruebas de diagnóstico únicamente para el expediente del propietario. Cada aterrizaje aún requiere la autorización del propietario, sus propias verificaciones requeridas y el veredicto de la cola de espera cuando corresponda.
+
+## niveles
+
+- **Por PR.** CI y controles de selección de calidad basados en las rutas modificadas. Code PRs ejecuta puertas de calidad rápidas y pruebas afectadas, con trabajos unitarios y Vitest separados en CI.
+- **Candidato por cola.** CI y Quality ejecutan el perfil completo del candidato compuesto en su cola ref.
+- **Por consejo de lanzamiento.** Release-Green ejecuta puertas rápidas y duras al presionarlas que coinciden con sus filtros de ruta. Tres ejecuciones programadas por día utilizan el barrido completo para la rama de lanzamiento.
+- **Por lanzamiento.** La matriz CI completa incluye fragmentos E2E, validación de paquetes, humo de arranque tarball y comprobaciones de cobertura. Consulte la [lista de verificación de liberación](RELEASE_CHECKLIST.md).
+
+## Requisitos previos de pago nuevo para `merge-train.sh`
+
+La verificación previa se ejecuta antes de crear árboles de trabajo. Instalar dependencias con `npm ci`. Confirme que `node_modules/.bin/tsc` sea ejecutable y que `node_modules/node_modules` esté ausente. Compruebe que `node_modules/.bin/bun --version` tenga éxito.
+
+Si se omitió la postinstalación Bun, ejecute `(cd node_modules/bun && node install.js)`. Las comprobaciones de coherencia del proveedor y de símbolos conocidos utilizan Bun. El validador ejecuta `npm run check:cycles:ratchet` como puerta de bloqueo. El comando `npm run check:cycles` independiente es de asesoramiento.
+
+## Historia
+
+La cola de fusión Mergify se retiró el 19/11/2026.

@@ -31,125 +31,128 @@ OmniRoute एक **Obsidian** वॉल्ट से **संदर्भ स्
 
 ## सेटअप
 
-Obsidian टोकन या बेस URL के लिए **कोई एनवायरनमेंट वेरिएबल नहीं है** — दोनों को
-`src/lib/db/obsidian.ts` के माध्यम से SQLite `key_value` तालिका (नेमस्पेस `obsidian`) में
-संग्रहीत किया जाता है। टोकन **स्थिर अवस्था में एन्क्रिप्टेड** रहता है (AES-256-GCM, प्लेनटेक्स्ट
-पश्च-संगतता फ़ॉलबैक के साथ)। इसे Endpoint डैशबोर्ड के **Context Sources** टैब
-(`ObsidianSourceCard`) से या सेटिंग्स REST API के माध्यम से कॉन्फ़िगर करें।
+Obsidian टोकन या बेस URL के लिए **कोई environment variable नहीं है** — दोनों को
+`src/lib/db/obsidian.ts` के माध्यम से SQLite की `key_value` टेबल (namespace `obsidian`) में
+संग्रहीत किया जाता है। टोकन **संग्रहित अवस्था में एन्क्रिप्टेड** होता है (AES-256-GCM,
+plaintext backward-compat fallback के साथ)। इसे Endpoint डैशबोर्ड के **Context Sources**
+टैब (`ObsidianSourceCard`) से या settings REST API के माध्यम से कॉन्फ़िगर करें।
 
 > [!IMPORTANT]
 > **Obsidian Local REST API** प्लगइन इंस्टॉल और चालू होना चाहिए। इसका REST
 > इंटरफ़ेस **HTTP `127.0.0.1:27123`** (डिफ़ॉल्ट बेस URL) पर सुनता है। पोर्ट `27124`
-> एक _अलग_ MCP/HTTPS एंडपॉइंट है और सेटिंग्स रूट द्वारा स्पष्ट रूप से अस्वीकार किया जाता है।
-> किसी अन्य डिवाइस से कनेक्ट करते समय `http://<tailscale-ip>:27123` का उपयोग करें।
+> एक _अलग_ MCP/HTTPS endpoint है और settings route द्वारा स्पष्ट रूप से अस्वीकार किया जाता है।
+> यदि किसी अन्य डिवाइस से कनेक्ट कर रहे हैं, तो `http://<tailscale-ip>:27123` का उपयोग करें।
 
-### कॉन्फ़िगरेशन कुंजियाँ (SQLite `key_value`, नेमस्पेस `obsidian`)
+### कॉन्फ़िगरेशन कुंजियाँ (SQLite `key_value`, namespace `obsidian`)
 
-| कुंजी             | उद्देश्य                                          | एन्क्रिप्टेड |
-| ----------------- | ------------------------------------------------- | ------------ |
-| `api_key`         | Local REST API बेयरर टोकन                         | हाँ          |
-| `base_url`        | REST बेस URL (डिफ़ॉल्ट `http://127.0.0.1:27123`)  | नहीं         |
-| `vault_path`      | वॉल्ट डायरेक्टरी का पूर्ण पाथ (सिंक के लिए)       | नहीं         |
-| `webdav_username` | जनरेट किया गया WebDAV उपयोगकर्ता नाम (वॉल्ट सिंक) | नहीं         |
-| `webdav_password` | जनरेट किया गया WebDAV पासवर्ड (वॉल्ट सिंक)        | हाँ          |
-| `webdav_enabled`  | WebDAV वॉल्ट सिंक सक्षम है या नहीं                | नहीं         |
+| कुंजी             | उद्देश्य                                         | एन्क्रिप्टेड |
+| ----------------- | ------------------------------------------------ | ------------ |
+| `api_key`         | Local REST API bearer टोकन                       | हाँ          |
+| `base_url`        | REST बेस URL (डिफ़ॉल्ट `http://127.0.0.1:27123`) | नहीं         |
+| `vault_path`      | vault डायरेक्टरी का absolute path (sync के लिए)  | नहीं         |
+| `webdav_username` | जनरेट किया गया WebDAV username (vault sync)      | नहीं         |
+| `webdav_password` | जनरेट किया गया WebDAV password (vault sync)      | हाँ          |
+| `webdav_enabled`  | WebDAV vault sync सक्षम है या नहीं               | नहीं         |
 
 ### REST के माध्यम से कॉन्फ़िगर करें
 
 ```bash
-# Local REST API टोकन सहेजें + सत्यापित करें (POST स्थिति जाँच के माध्यम से सत्यापन करता है)
+# Local REST API टोकन सहेजें + सत्यापित करें (POST एक status check के माध्यम से सत्यापन करता है)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# कनेक्शन स्थिति जाँचें (connected, hasToken, baseUrl, vaultPath लौटाता है)
+# कनेक्शन status जाँचें (connected, hasToken, baseUrl, vaultPath लौटाता है)
 curl http://localhost:20128/api/settings/obsidian
 
-# डिस्कनेक्ट करें (संग्रहीत टोकन हटाता है)
+# डिस्कनेक्ट करें (संग्रहीत टोकन साफ़ करता है)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-सभी विधियों के लिए डैशबोर्ड प्रमाणीकरण आवश्यक है। `POST`, पोर्ट `27124` वाले किसी भी URL को
-अस्वीकार करता है और सहेजने से पहले Local REST API स्थिति एंडपॉइंट को कॉल करके टोकन सत्यापित करता है।
+सभी methods के लिए dashboard authentication आवश्यक है। `POST`, पोर्ट `27124` वाले किसी भी URL
+को अस्वीकार करता है और संग्रहीत करने से पहले Local REST API status endpoint को कॉल करके टोकन सत्यापित करता है।
 
-### WebDAV वॉल्ट सिंक
+### WebDAV vault sync
 
 `src/app/api/settings/obsidian/webdav/route.ts`, एक वैकल्पिक WebDAV-समर्थित
-वॉल्ट सिंक (`src/lib/obsidianSync.ts` द्वारा संचालित) प्रबंधित करता है। इसे सक्षम करने पर OmniRoute को
-स्थानीय वॉल्ट डायरेक्टरी पर इंगित किया जाता है और एक यादृच्छिक WebDAV उपयोगकर्ता नाम/पासवर्ड जोड़ी बनाई जाती है:
+vault sync (`src/lib/obsidianSync.ts` द्वारा संचालित) प्रबंधित करता है। इसे सक्षम करने पर OmniRoute को एक
+स्थानीय vault डायरेक्टरी की ओर इंगित किया जाता है और एक random WebDAV username/password जोड़ी बनाई जाती है:
 
 ```bash
-# किसी वॉल्ट डायरेक्टरी के लिए WebDAV सिंक सक्षम करें (उपयोगकर्ता नाम/पासवर्ड बनाता है)
+# किसी vault डायरेक्टरी के लिए WebDAV sync सक्षम करें (username/password बनाता है)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# WebDAV सिंक स्थिति प्राप्त करें (क्रेडेंशियल केवल सक्षम रहने के दौरान लौटाए जाते हैं)
+# WebDAV sync status प्राप्त करें (credentials केवल सक्षम होने पर लौटाए जाते हैं)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# WebDAV सिंक अक्षम करें (क्रेडेंशियल + प्रबंधित .stignore हटाता है)
+# WebDAV sync अक्षम करें (credentials + प्रबंधित .stignore साफ़ करता है)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### प्रति-API-कुंजी संदर्भ स्रोत (वैकल्पिक)
+### सुरक्षा एवं परिवहन
 
-Obsidian कॉन्फ़िगरेशन को `api_key_context_sources` तालिका
-(`src/lib/db/apiKeyContextSources.ts`) के माध्यम से **प्रति API कुंजी** स्कोप किया जा सकता है। जब कोई MCP कॉल एक प्रमाणित API
-कुंजी id के साथ आती है, तो `getObsidianConfigForApiKey()` उस कुंजी के अपने टोकन/बेस-URL/वॉल्ट-पाथ
-(`source: "api_key"`) को प्राथमिकता देता है और अन्यथा वैश्विक कॉन्फ़िगरेशन (`source: "global"`) पर फ़ॉलबैक करता है।
+WebDAV प्रमाणीकरण प्रति-आईपी विफलता ट्रैकिंग और लॉकआउट को लागू करता है (60-सेकंड विंडो के भीतर 10 असफल प्रयास `429 Too Many Requests` और `Retry-After` के साथ 5 मिनट के लॉकआउट को ट्रिगर करता है)। चूँकि WebDAV बुनियादी प्रमाणीकरण क्रेडेंशियल प्रसारित करता है, लूपबैक के बाहर WebDAV समापन बिंदु तक पहुँचने पर TLS समाप्त करना (या Tailscale या Cloudflare Tunnel जैसी सुरक्षित सुरंग पर रूट करना) की दृढ़ता से अनुशंसा की जाती है।
 
-## MCP टूल्स (22)
+### प्रति-API-key context source (वैकल्पिक)
 
-`open-sse/mcp-server/tools/obsidianTools.ts` में परिभाषित। टोकन/base-URL को
-प्रत्येक कॉल के लिए हल किया जाता है (पहले प्रति-API-key, फिर ग्लोबल)। OmniRoute **sync server**
-से संपर्क करने वाले टूल्स (चार `obsidian_sync_*` टूल्स) को इसके अतिरिक्त OmniRoute सेटिंग्स
-में कॉन्फ़िगर किए गए sync auth token की आवश्यकता होती है।
+Obsidian config को `api_key_context_sources` टेबल
+(`src/lib/db/apiKeyContextSources.ts`) के माध्यम से **प्रति API key** सीमित किया जा सकता है। जब कोई MCP call एक authenticated API
+key id साथ लाता है, तो `getObsidianConfigForApiKey()` उस key के स्वयं के token/base-URL/vault-path
+(`source: "api_key"`) को प्राथमिकता देता है और अन्यथा global config (`source: "global"`) पर fallback करता है।
 
-### रीड टूल्स (`read:obsidian`)
+Non-sync MCP tools को यह configuration पढ़ने से पहले एक resolved caller identity चाहिए।
+बिना identity वाले caller को `Obsidian API token not configured` प्राप्त होता है और कोई vault
+request नहीं भेजा जाता। HTTP callers को उनकी request credentials के माध्यम से resolve किया जाता है; stdio callers
+को `OMNIROUTE_API_KEY` या `ROUTER_API_KEY` के माध्यम से resolve किया जा सकता है। कोई unresolved HTTP caller
+server की environment identity inherit नहीं कर सकता। केवल placeholder IDs access को authorize नहीं करते;
+`env-key` में resolve होने वाला एक valid environment credential अभी भी supported है।
+बिना per-key Obsidian configuration वाली authenticated keys के लिए global fallback बना रहता है।
+चार `obsidian_sync_*` tools अपना अलग sync-token व्यवहार बनाए रखते हैं।
 
-| टूल                          | विवरण                                                                                         |
-| ---------------------------- | --------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | जाँचें कि Local REST API पहुँच योग्य और प्रमाणीकृत है या नहीं।                                |
-| `obsidian_search_simple`     | नोट सामग्री में पूर्ण-पाठ खोज; file paths सहित स्निपेट लौटाता है।                             |
-| `obsidian_search_structured` | JSON Logic एक्सप्रेशन (and/or/regex/path फ़िल्टर्स) का उपयोग करके खोजें।                      |
-| `obsidian_read_note`         | vault-relative path द्वारा नोट पढ़ें; वैकल्पिक रूप से कोई विशिष्ट heading/block/frontmatter।  |
-| `obsidian_list_vault`        | vault में फ़ाइलों और डायरेक्टरीज़ को सूचीबद्ध करें (एंट्रीज़ का ट्री)।                        |
-| `obsidian_get_document_map`  | नोट की heading संरचना को headings → line numbers के मैप के रूप में प्राप्त करें।              |
-| `obsidian_get_note_metadata` | पूर्ण सामग्री के बिना frontmatter, टैग्स, लिंक्स और char/word count प्राप्त करें।             |
-| `obsidian_get_active_file`   | Obsidian में वर्तमान में सक्रिय फ़ाइल का path + content प्राप्त करें।                         |
-| `obsidian_get_periodic_note` | किसी तारीख़ के लिए दैनिक/साप्ताहिक/मासिक periodic note प्राप्त करें (छोड़ने पर आज की तारीख़)। |
-| `obsidian_get_tags`          | सभी vault tags को उनकी frequencies के साथ सूचीबद्ध करें।                                      |
-| `obsidian_list_commands`     | उपलब्ध Obsidian command IDs सूचीबद्ध करें (`obsidian_execute_command` के साथ उपयोग करें)।     |
-| `obsidian_sync_status`       | OmniRoute sync server की स्थिति: चालू, vault name, port, uptime, अंतिम sync।                  |
-| `obsidian_sync_conflicts`    | अनसुलझे sync conflicts सूचीबद्ध करें (path, conflict path, detected-at)।                      |
+## MCP उपकरण (22)
 
-### राइट टूल्स (`write:obsidian`)
+`open-sse/mcp-server/tools/obsidianTools.ts` में परिभाषित। token/base-URL प्रति कॉल हल किया जाता है (प्रति-एपीआई-कुंजी पहले, फिर वैश्विक)। उपकरण जो OmniRoute को प्रभावित करते हैं** सिंक सर्वर** (चार `obsidian_sync_*` उपकरण) को अतिरिक्त रूप से OmniRoute सेटिंग्स में कॉन्फ़िगर किए गए सिंक ऑथ टोकन की आवश्यकता होती है।
 
-| टूल                              | विवरण                                                                                |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| `obsidian_write_note`            | दी गई Markdown सामग्री के साथ नोट बनाएँ या ओवरराइट करें।                             |
-| `obsidian_append_note`           | नोट में सामग्री जोड़ें; वैकल्पिक रूप से किसी विशिष्ट heading/block में।              |
-| `obsidian_patch_note`            | किसी heading, block या frontmatter field पर सटीक रूप से append/prepend/replace करें। |
-| `obsidian_delete_note`           | vault से किसी नोट को स्थायी रूप से हटाएँ।                                            |
-| `obsidian_move_note`             | vault के भीतर किसी नोट को स्थानांतरित करें या उसका नाम बदलें।                        |
-| `obsidian_execute_command`       | किसी Obsidian command को उसकी command ID द्वारा निष्पादित करें।                      |
-| `obsidian_open_file`             | Obsidian में कोई फ़ाइल खोलें (यदि वह मौजूद नहीं है, तो उसे बनाता है)।                |
-| `obsidian_sync_trigger`          | तत्काल द्विदिशात्मक desktop↔mobile vault sync ट्रिगर करें।                           |
-| `obsidian_sync_resolve_conflict` | sync conflict हल करें: `local` (mobile), `remote` (desktop), या `keep-both` रखें।    |
+### उपकरण पढ़ें (`read:obsidian`)
+
+| औजार                         | विवरण                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | जांचें कि क्या स्थानीय REST API पहुंच योग्य और प्रमाणित है।                                 |
+| `obsidian_search_simple`     | नोट सामग्री की पूर्ण-पाठ खोज; फ़ाइल पथों के साथ स्निपेट लौटाता है।                          |
+| `obsidian_search_structured` | JSON लॉजिक एक्सप्रेशन (and/or/regex/path फ़िल्टर) का उपयोग करके खोजें।                      |
+| `obsidian_read_note`         | वॉल्ट-सापेक्ष पथ द्वारा एक नोट पढ़ें; वैकल्पिक रूप से एक विशिष्ट heading/block/frontmatter. |
+| `obsidian_list_vault`        | वॉल्ट (प्रविष्टियों का पेड़) में फ़ाइलों और निर्देशिकाओं की सूची बनाएं।                     |
+| `obsidian_get_document_map`  | नोट की शीर्षक संरचना को शीर्षकों → पंक्ति संख्याओं के मानचित्र के रूप में प्राप्त करें।     |
+| `obsidian_get_note_metadata` | पूर्ण सामग्री के बिना फ्रंटमैटर, टैग, लिंक, char/word गिनती प्राप्त करें।                   |
+| `obsidian_get_active_file`   | Obsidian में वर्तमान में सक्रिय फ़ाइल का पथ + सामग्री प्राप्त करें।                         |
+| `obsidian_get_periodic_note` | किसी तारीख के लिए daily/weekly/monthly आवधिक नोट प्राप्त करें (आज यदि छोड़ा गया हो)।        |
+| `obsidian_get_tags`          | सभी वॉल्ट टैग को उनकी आवृत्तियों के साथ सूचीबद्ध करें।                                      |
+| `obsidian_list_commands`     | उपलब्ध Obsidian कमांड IDs की सूची बनाएं ( `obsidian_execute_command` के साथ प्रयोग करें)।   |
+| `obsidian_sync_status`       | OmniRoute सिंक सर्वर स्थिति: चल रहा है, वॉल्ट नाम, पोर्ट, अपटाइम, अंतिम सिंक।               |
+| `obsidian_sync_conflicts`    | अनसुलझे सिंक विवादों की सूची बनाएं (पथ, संघर्ष पथ, पता लगाया गया)।                          |
+
+### उपकरण लिखें (`write:obsidian`)
+
+| औजार                             | विवरण                                                                                  |
+| -------------------------------- | -------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | दी गई मार्कडाउन सामग्री के साथ एक नोट बनाएं या अधिलेखित करें।                          |
+| `obsidian_append_note`           | किसी नोट में सामग्री जोड़ें; वैकल्पिक रूप से एक विशिष्ट heading/block. के लिए          |
+| `obsidian_patch_note`            | किसी शीर्षक, ब्लॉक, या फ्रंटमैटर फ़ील्ड पर सर्जिकल रूप से append/prepend/replace ।     |
+| `obsidian_delete_note`           | तिजोरी से किसी नोट को स्थायी रूप से हटा दें।                                           |
+| `obsidian_move_note`             | किसी नोट को तिजोरी में स्थानांतरित करें या उसका नाम बदलें।                             |
+| `obsidian_execute_command`       | एक Obsidian कमांड को उसके कमांड ID द्वारा निष्पादित करें।                              |
+| `obsidian_open_file`             | Obsidian में एक फ़ाइल खोलें (यदि यह मौजूद नहीं है तो इसे बनाएं)।                       |
+| `obsidian_sync_trigger`          | एक तत्काल द्विदिश डेस्कटॉप ↔ मोबाइल वॉल्ट सिंक ट्रिगर करें।                            |
+| `obsidian_sync_resolve_conflict` | सिंक विरोध का समाधान करें: `local` (मोबाइल), `remote` (डेस्कटॉप), या `keep-both` रखें। |
 
 > [!NOTE]
-> `obsidian_patch_note` targets, `heading | block | frontmatter` के `targetType`
-> और `append | prepend | replace` के `operation` को स्वीकार करते हैं, साथ ही वैकल्पिक
-> `createTargetIfMissing`। चार `obsidian_sync_*` टूल्स स्थानीय sync
-> server (डिफ़ॉल्ट रूप से `http://127.0.0.1:27781`) से संपर्क करते हैं और उन्हें sync token की आवश्यकता होती है।
+> `obsidian_patch_note` लक्ष्य वैकल्पिक `createTargetIfMissing` के साथ, `heading | block | frontmatter` के `targetType` और `append | prepend | replace` के `operation` स्वीकार करते हैं। चार `obsidian_sync_*` उपकरण स्थानीय सिंक सर्वर (डिफ़ॉल्ट रूप से`http://127.0.0.1:27781` ) से बात करते हैं और सिंक टोकन की आवश्यकता होती है।
 
-### स्कोप्स
+### कार्यक्षेत्र
 
-रीड टूल्स के लिए `read:obsidian` आवश्यक है; राइट टूल्स के लिए `write:obsidian` आवश्यक है। प्रवर्तन
-Notion के समान है — इसे `open-sse/mcp-server/server.ts` में `withScopeEnforcement()` द्वारा
-संभाला जाता है, जो `OMNIROUTE_MCP_ENFORCE_SCOPES=true` पर निर्भर है, और अनुमत
-स्कोप्स `OMNIROUTE_MCP_SCOPES` या API key के scope context से प्राप्त होते हैं। देखें
-[MCP-SERVER.md](./MCP-SERVER.md)।
+पढ़ने के उपकरणों के लिए `read:obsidian` आवश्यकता होती है; लेखन उपकरण के लिए `write:obsidian` आवश्यकता होती है। प्रवर्तन `open-sse/mcp-server/server.ts` में `withScopeEnforcement()` द्वारा प्रबंधित Notion — के समान है, `OMNIROUTE_MCP_ENFORCE_SCOPES=true` पर गेट किया गया है और HTTP/SSE कॉल करने वालों के लिए मजबूर किया गया है जिनकी API कुंजी में `manage`/`admin` अभाव है, `OMNIROUTE_MCP_SCOPES` या API कुंजी के स्कोप संदर्भ से प्राप्त अनुमत स्कोप के साथ। [MCP-SERVER.md](./MCP-SERVER.md) देखें।
 
 ## एंडपॉइंट्स
 

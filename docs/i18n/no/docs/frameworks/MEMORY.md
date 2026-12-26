@@ -4,30 +4,13 @@
 
 ---
 
-> **Sannhetskilde:** `src/lib/memory/` og `src/app/api/memory/`
-> **Sist oppdatert:** 2026-06-28 — v3.8.40 (deaktivert som standard + etterinnhenting med int8-kvantisering)
+> **Kilde til sannhet:** `src/lib/memory/` og `src/app/api/memory/`
 
-OmniRoute tilbyr vedvarende samtaleminne knyttet til API-nøkkel (og
-eventuelt økt-ID). Minner trekkes automatisk ut fra LLM-svar
-via enkel mønstergjenkjenning med regulære uttrykk og settes inn igjen i etterfølgende
-forespørsler som en innledende systemmelding (eller den første brukermeldingen for leverandører som
-avviser systemrollen).
+OmniRoute gir vedvarende samtaleminne tastet av API nøkkelen (og eventuelt økt-ID). Minner trekkes automatisk ut fra LLM -svar via lett regex-mønstertilpasning og injiseres tilbake i påfølgende forespørsler som en ledende systemmelding (eller første brukermelding for leverandører som avviser systemrollen).
 
-> **Minne er AV som standard (v3.8.30+).** `DEFAULT_MEMORY_SETTINGS.enabled` er
-> nå `false` (`src/lib/memory/settings.ts`). Aktivering av minne setter inn opptil
-> `maxTokens` (~2k) med hentet kontekst i **hver** chatforespørsel, noe som
-> faktureres — en overraskende kostnad for nye installasjoner og klienter som håndterer sin
-> egen kontekst. Aktiver det eksplisitt under **Innstillinger → Minne** (`MemorySkillsTab`
-> viser en advarsel om tokenkostnader når minne er aktivert).
-> En klient kan velge bort minne for én enkelt forespørsel med
-> forespørselshodet `x-omniroute-no-memory` (`true`/`1`/`yes`) — se tabellen over forespørselshoder i
-> [API_REFERENCE.md](../reference/API_REFERENCE.md). En forespørsel uten minne setter
-> `memoryOwnerId = null`, noe som deaktiverer **både** innsetting av minne og ferdigheter for
-> den aktuelle forespørselen (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **Minne er OFF som standard (v3.8.30 +).** `DEFAULT_MEMORY_SETTINGS.enabled` er nå `false` (`src/lib/memory/settings.ts`). Aktivering av minne injiserer opptil `maxTokens` (~ 2k) med hentet kontekst inn** hver eneste** chat-forespørsel, som faktureres — en overraskende kostnad for nye installasjoner og for klienter som administrerer sin egen kontekst. Meld deg på eksplisitt under** Innstillinger → Minne** ( `MemorySkillsTab` viser en token-kostnad advarselsmelding når minnet er aktivert). En klient kan velge bort en enkelt forespørsel med `x-omniroute-no-memory` request header (`true`/`1`/`yes`) — se request-header tabellen i [API_REFERENCE.md](../reference/API_REFERENCE.md). En forespørsel uten minne setter `memoryOwnerId = null`, som deaktiverer** både** minne og ferdighetsinjeksjon for den forespørselen (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Minne er **avgrenset per API-nøkkel**, ikke per bruker — alle forespørsler som autentiseres
-med samme API-nøkkel, deler den samme minnepoolen, med valgfri ytterligere
-avgrensning etter `sessionId`.
+Minne er** omfang per API nøkkel** , ikke per bruker — hver forespørsel som er autentisert med samme API nøkkel deler samme minnepool, med valgfri ytterligere scoping av `sessionId`.
 
 ## Arkitektur
 
@@ -162,36 +145,37 @@ Tabellen `memory_vec_meta` (migrering `083_memory_vec.sql`) lagrer:
 
 ## Innstillingsutvidelse
 
-Ni innebyggings- og vektorfelter er tilgjengelige i `MemorySettingsExtended` i
+Ni innebyggings- og vektorfelt er tilgjengelige i `MemorySettingsExtended` i
 `src/shared/schemas/memory.ts`, og lagres via `src/lib/db/settings.ts`:
 
 | Felt                     | Type                                               | Standardverdi | Beskrivelse                                                     |
 | ------------------------ | -------------------------------------------------- | ------------- | --------------------------------------------------------------- |
 | `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`      | Hvilken innebyggingskilde som skal brukes                       |
 | `embeddingProviderModel` | `string \| null`                                   | `null`        | Leverandør/modell i formatet `provider/model`                   |
-| `customBaseUrl`          | `string \| null`                                   | `null`        | Basis-URL for et OpenAI-kompatibelt endepunkt kun for Memory    |
-| `customModelId`          | `string \| null`                                   | `null`        | Modell-ID sendt til det egendefinerte endepunktet               |
-| `transformersEnabled`    | `boolean`                                          | `false`       | Aktivt tilvalg for Transformers.js (MiniLM, ~400MB)             |
-| `staticEnabled`          | `boolean`                                          | `false`       | Aktivt tilvalg for den lokale statiske modellen potion-base-8M  |
+| `customBaseUrl`          | `string \| null`                                   | `null`        | Basis-URL for OpenAI-kompatibelt endepunkt kun for Memory       |
+| `customModelId`          | `string \| null`                                   | `null`        | Modell-ID som sendes til det egendefinerte endepunktet          |
+| `transformersEnabled`    | `boolean`                                          | `false`       | Aktiver Transformers.js (MiniLM, ~400MB)                        |
+| `staticEnabled`          | `boolean`                                          | `false`       | Aktiver den lokale statiske modellen potion-base-8M             |
 | `rerankEnabled`          | `boolean`                                          | `false`       | Aktiver omrangeringstrinnet (legger til +200-500ms/forespørsel) |
 | `rerankProviderModel`    | `string \| null`                                   | `null`        | Leverandør/modell for omrangering i formatet `provider/model`   |
 
-`rerankProviderModel` løses av `POST /v1/rerank` (kalt via loopback), så det godtar alt denne ruten godtar: en kuratert omrangeringsmodell i skyen (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) eller en OpenAI-kompatibel leverandørnode som `<node-prefix>/<model>` (f.eks. `skilled-mini/bge-reranker-v2-m3` for en TEI/Infinity-instans). Loopback-noder er alltid kvalifisert; en node på en annen vert (LAN, Tailscale) krever i tillegg funksjonsflagget `RERANK_REMOTE_PROVIDER_NODES` og må bestå leverandørens policy for utgående URL-er — se [Funksjonsflagg](../reference/FEATURE_FLAGS.md). Velgeren i kontrollpanelet viser kuraterte leverandører samt lokale noder; enhver gyldig `provider/model`-streng kan angis direkte via `PUT /api/settings/memory`.
+`rerankProviderModel` løses av `POST /v1/rerank` (kalt via loopback), så den godtar alt som denne ruten godtar: en utvalgt skybasert omrangeringsmodell (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) eller en OpenAI-kompatibel leverandørnode som `<node-prefix>/<model>` (f.eks. `skilled-mini/bge-reranker-v2-m3` for en TEI/Infinity-instans). Loopback-noder og vertsnavn oppført i `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (f.eks. et Docker/Compose-tjenestenavn) er alltid kvalifiserte. En node på en annen vert (LAN, Tailscale) krever i tillegg funksjonsflagget `RERANK_REMOTE_PROVIDER_NODES` og må godkjennes av policyen for utgående leverandør-URL-er – se [Funksjonsflagg](../reference/FEATURE_FLAGS.md). Velgeren i kontrollpanelet viser utvalgte leverandører samt lokale noder. Enhver gyldig `provider/model`-streng kan angis direkte via `PUT /api/settings/memory`.
 | `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Hvilken vektorbackend som skal brukes |
 
-Disse eksponeres via `GET /PUT /api/settings/memory` (skjema `MemorySettingsExtendedSchema`).
+Disse eksponeres via `GET /PUT /api/settings/memory` (skjemaet `MemorySettingsExtendedSchema`).
 
 For kilden `remote` godtar Memory også de valgfrie innstillingene `customBaseUrl` og
 `customModelId`. Sammen velger de et OpenAI-kompatibelt `/embeddings`-endepunkt
 og en modell uten å endre det globale innebyggingsregisteret. Endepunktet
-normaliseres før bruk og kontrolleres av leverandørens policy for utgående URL-er: HTTP(S)
-er påkrevd, innebygd påloggingsinformasjon og spørringsstrenger avvises, og adresser
-for skymetadata forblir blokkert. Tomme verdier beholder den valgte registerleverandøren. Feil
-som returneres til kontrollpanelet, renses, og påloggingsinformasjon for endepunktet logges aldri.
+normaliseres før bruk og kontrolleres av policyen for utgående leverandør-URL-er:
+HTTP(S) kreves, innebygd påloggingsinformasjon og spørringsstrenger avvises, og
+adresser for skymetadata forblir blokkert. Tomme verdier beholder den valgte
+registerleverandøren. Feil som returneres til kontrollpanelet, renses, og
+påloggingsinformasjon for endepunktet logges aldri.
 
 > **TODO (D20):** Omfanget `global` (deling av minner på tvers av alle API-nøkler) er ikke
-> implementert i denne utgaven. Det krever skjemaendringer og en global innhentingsbane.
-> Spor dette separat.
+> implementert i denne utgaven. Det krever skjemaendringer og en global hentebane.
+> Følg opp separat.
 
 ## Lagringslag
 
@@ -530,45 +514,38 @@ metadata?}` → kapsler inn `createMemory()`. Godtar bare de fire kanoniske type
 
 Se [MCP-SERVER.md](./MCP-SERVER.md) for detaljer om transport og omfang.
 
-## Kontrollpanel (Memory Studio)
+## Dashboard (Memory Studio)
 
-`src/app/(dashboard)/dashboard/memory/page.tsx` er nå et **Studio med 3 faner**:
+`src/app/(dashboard)/dashboard/memory/page.tsx` er nå en** Studio med 3 faner** :
 
 ### Fane: Minner
 
-- Konseptkort (sammenleggbar forklaring av «Slik fungerer det»).
-- Sanntidsliste, søk og paginering (300 ms forsinkelse).
-- Typefilter (`factual` / `episodic` / `procedural` / `semantic` / alle).
-- Dialogvindu for å legge til minne (nøkkel, innhold, type).
+- Konseptkort (sammenleggbar "Hvordan fungerer det"-forklaring).
+- Sanntidsliste, søk og paginering (avvist 300 ms).
+- Skriv filter (`factual` / `episodic` / `procedural` / `semantic` / all).
+- Add-minne modal (nøkkel, innhold, type).
 - Innebygd redigering (blyantknapp → `PUT /api/memory/[id]`).
-- Sletting per rad (med bekreftelsesdialog).
-- JSON-eksport av gjeldende side; JSON-import via filvelger.
-- Statistikkort: `totalEntries`, `tokensUsed`, `hitRate`.
-- «Komprimer gamle»-knapp → `POST /api/memory/summarize` (prøvekjøring viser først
-  antall kandidater og ber deretter om bekreftelse).
-- En grønn/rød helsestatusindikator drevet av `GET /api/memory/health`.
+- Slett per rad (med bekreftelsesdialog).
+- JSON eksport av gjeldende side; JSON import via filvelger.
+- Statiske kort: `totalEntries`, `tokensUsed`, `hitRate`.
+- "Kompakt gammel"-knapp → `POST /api/memory/summarize` (tørrkjøring viser først antall kandidater, deretter bekrefter).
+- En green/red helseprikk drevet av `GET /api/memory/health`.
 
-### Fane: Testområde
+### Fane: Lekeplass
 
-- Spørringsfelt + strategivelger (Eksakt / Semantisk / Hybrid) + tokenbudsjett.
-- «Simuler» → `POST /api/memory/retrieve-preview` — viser rangerte resultater med
-  `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Løsningspanel som viser hvilken kilde for innebygginger / hvilket vektorlager som ble brukt, og
-  om det ble brukt en reserveløsning.
+- Spørringsinndata + -strategivelger (Eksakt / Semantisk / Hybrid) + -tokenbudsjett.
+- "Simuler" → `POST /api/memory/retrieve-preview` — viser rangerte resultater med `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Oppløsningspanel som viser hvilken innbyggingskilde/vektorlager som ble brukt og om en fallback skjedde.
 
 ### Fane: Motor
 
-- Statuspanel for motoren (brikke for nøkkelord-FTS5, brikke for innebygginger, brikke for vektorlager,
-  brikke for Qdrant-status, brikke for omrangering).
-- «Indekser på nytt nå»-knapp → `POST /api/memory/reindex`.
-- Velger for innebyggingskilde (auto / ekstern / statisk / transformers + brytere).
-- Qdrant-konfigurasjonskort (aktiveringsbryter, vert/port/samling/nøkkel, test av tilkobling,
-  test av semantisk søk, opprydding).
-- Konfigurasjonskort for omrangering (aktiveringsbryter, leverandør-/modellvelger).
+- Motorstatuspanel (søkeord FTS5 brikke, innebyggingsbrikke, vektorlagerbrikke, Qdrant -helsebrikke, omrangeringsbrikke).
+- "Reindex Now"-knapp → `POST /api/memory/reindex`.
+- Innebygging av kildevelger (automatisk / fjernkontroll / statisk / transformatorer + veksler).
+- Qdrant config-kort (aktiver toggle, host/port/collection/key, testtilkobling, semantisk søketest, opprydding).
+- Ranger konfigurasjonskortet på nytt (aktiver veksle, provider/model -velger).
 
-Innstillinger for minne og Qdrant finnes også under
-`/dashboard/settings → Minne og ferdigheter` (`MemorySkillsTab.tsx`) for
-den eldre/globale innstillingsflaten.
+Minne- og Qdrant innstillinger lever også under `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) for legacy/global innstillingsoverflaten.
 
 ## Hurtigbufring
 
@@ -706,22 +683,22 @@ Ytelsestest på en typisk 4-kjerners x86-server (tekster på ~100 tokener hver):
 
 ---
 
-## Mønstre for faktauttrekking (v3.8.16+)
+## Faktaekstraksjonsmønstre (v3.8.16 +)
 
-Modulen `extraction.ts` (`src/lib/memory/extraction.ts`) bruker **mønstergjenkjenning med regulære uttrykk** for å trekke ut strukturerte fakta fra samtalemeldinger. Når du forstår disse mønstrene, kan du finjustere kvaliteten på uttrekkingen for ditt bruksområde.
+`extraction.ts` modulen (`src/lib/memory/extraction.ts`) bruker** matching av regex-mønster** å trekke ut strukturerte fakta fra samtalemeldinger. Å forstå disse mønstrene hjelper deg med å justere ekstraksjonskvaliteten for ditt bruk.
 
-### Standardkategorier for mønstre
+### Standard mønsterkategorier
 
-| Kategori            | Eksempelmønster                                                            | Fanger opp                      |
-| ------------------- | -------------------------------------------------------------------------- | ------------------------------- |
-| PREFERENCE_PATTERNS | `"Jeg foretrekker <X>"`, `"Jeg liker <X>"`, `"Jeg hater <X>"`              | Brukerpreferanser               |
-| DECISION_PATTERNS   | `"Jeg skal bruke <X>"`, `"Jeg bestemte meg for å <X>"`, `"Jeg valgte <X>"` | Brukerbeslutninger (episodiske) |
-| PATTERN_PATTERNS    | `"Jeg pleier å <X>"`, `"Jeg gjør alltid <X>"`, `"Jeg gjør aldri <X>"`      | Vedvarende atferdsmønstre       |
+| Kategori            | Eksempel mønster                                            | Fanger                        |
+| ------------------- | ----------------------------------------------------------- | ----------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Brukerpreferanser             |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Brukeravgjørelser (episodisk) |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Vedvarende atferdsmønstre     |
 
 ### Eksempelmønstre (forenklet)
 
 ```ts
-// Fra src/lib/memory/extraction.ts
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -734,36 +711,28 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### Hva som trekkes ut
+### Hva blir ekstrahert
 
 Når en bruker sier:
 
-> "Jeg foretrekker TypeScript. Jeg skal bruke Postgres til dette prosjektet. Jeg committer alltid før jeg pusher. Jeg liker ikke Python."
-> Uttrekkingen produserer 4 minner:
+> "Jeg foretrekker TypeScript. Jeg vil bruke Postgres for dette prosjektet. Jeg forplikter meg alltid før jeg presser. Jeg liker ikke Python." Ekstraksjon produserer 4 minner:
 >
-> | Nøkkel                               | Kategori   | Type     | Innhold                         |
-> | ------------------------------------ | ---------- | -------- | ------------------------------- |
-> | `preference:typescript`              | preference | factual  | "TypeScript"                    |
-> | `decision:postgres_for_this_project` | decision   | episodic | "Postgres for dette prosjektet" |
-> | `pattern:commit_before_pushing`      | pattern    | factual  | "commit før pushing"            |
-> | `preference:python`                  | preference | factual  | "Python"                        |
+> | Key | Category | Type | Content | | ------------------------------------ | ---------- | -------- | --------------------------- | | `preference:typescript` | preference | factual | "TypeScript" | | `decision:postgres_for_this_project` | decision | episodic | "Postgres for this project" | | `pattern:commit_before_pushing` | pattern | factual | "commit before pushing" | | `preference:python` | preference | factual | "Python" |
 
-### Begrensninger for uttrekking
+### Utvinningsgrenser
 
-For å forhindre ukontrollert uttrekking gjelder følgende grenser:
+For å forhindre løpsk utvinning gjelder følgende grenser:
 
-| Minste innholdslengde | 3 tegn |
-| Største innholdslengde | 500 tegn |
+| Min innholdslengde | 3 tegn |
+| Maks innholdslengde | 500 tegn |
 
-### Når uttrekking bør deaktiveres
+### Når du skal deaktivere utvinning
 
-Uttrekking kjøres automatisk når minne er aktivert. Det finnes ingen egen
-bryter kun for uttrekking. Hvis du vil slå det av, må du deaktivere minne helt (`enabled: false`
-via `PUT /api/settings/memory`). Vurder å gjøre dette når:
+Utvinning kjører automatisk når minnet er aktivert; det er ingen separat bryter for kun utvinning. For å slå den av, deaktiver minnet helt (`enabled: false` via `PUT /api/settings/memory`). Vurder å gjøre det når:
 
-- Du har et høyt meldingsvolum og kostnaden ved uttrekking ikke er ubetydelig
-- Samtalene dine stort sett er midlertidige (chat, feilsøking) uten langsiktig verdi
-- Du allerede registrerer kontekst via egendefinerte programtillegg
+- Du har høyt meldingsvolum og utvinningskostnaden er ikke-triviell
+- Samtalene dine er stort sett forbigående (chat, feilsøking) uten langsiktig verdi
+- Du fanger allerede kontekst via tilpassede plugins
 
 ---
 
@@ -897,12 +866,12 @@ For å la den være deaktivert beholder du ganske enkelt standardverdien (`false
 
 ---
 
-## Leverandørmønsteret MemoryBackend
+## MemoryBackend-leverandørmønster
 
 > **Sannhetskilde:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
 > **Tester:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-Leverandørmønsteret MemoryBackend introduserer et **utskiftbart abstraksjonslag for bakend** over den eksisterende minnemotoren. I stedet for å være bundet til én enkelt lagringsimplementasjon støtter minnesystemet nå flere bakender (SQLite, Obsidian, Notion og egendefinerte HTTP-bakender) med konfigurerbar ruting til primær- og reserveløsninger.
+MemoryBackend-leverandørmønsteret introduserer et **utskiftbart abstraksjonslag for backender** over den eksisterende minnemotoren. I stedet for å være bundet til én enkelt lagringsimplementasjon støtter minnesystemet nå flere backender (SQLite, Obsidian, Notion, egendefinerte HTTP-backender) med konfigurerbar ruting til primærbackend og reservebackender.
 
 ### Arkitektur
 
@@ -916,29 +885,29 @@ Leverandørmønsteret MemoryBackend introduserer et **utskiftbart abstraksjonsla
 │                   MemoryManager                           │
 │           Singleton-orkestrator (manager.ts)              │
 │                                                          │
-│  Primær ───► Bakend A  (f.eks. SQLite)                   │
-│  Reserve ──► Bakend B  (f.eks. Obsidian)                 │
-│              Bakend C  (f.eks. Notion via GenericBackend) │
+│  Primær ───► Backend A  (f.eks. SQLite)                  │
+│  Reserve ──► Backend B  (f.eks. Obsidian)                │
+│             Backend C  (f.eks. Notion via GenericBackend) │
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
         ▼              ▼              ▼
 ┌────────────┐ ┌────────────┐ ┌──────────────────┐
 │ SQLite-    │ │ Obsidian-  │ │ GenericMemory-   │
-│ bakend     │ │ bakend     │ │ bakend (HTTP)    │
+│ backend    │ │ backend    │ │ backend (HTTP)   │
 └────────────┘ └────────────┘ └──────────────────┘
 ```
 
 #### Kjernegrensesnitt (`backend.ts`)
 
-Hver bakend må implementere grensesnittet `MemoryBackend`:
+Hver backend må implementere grensesnittet `MemoryBackend`:
 
 ```typescript
 interface MemoryBackend {
   readonly id: string;
   readonly displayName: string;
 
-  // CRUD-operasjoner
+  // CRUD
   create(input: CreateMemoryInput): Promise<Memory>;
   get(id: string): Promise<Memory | null>;
   update(id: string, updates: Partial<...>): Promise<boolean>;
@@ -961,21 +930,21 @@ interface MemoryBackend {
 
 Singleton-orkestrator som:
 
-- **Registrerer** bakender via `register(backend)` — kalles ved oppstart fra `index.ts`
-- **Konfigurerer** primær- og reserveløsninger via `configure(primary, fallbacks)`
-- **Ruter** CRUD-operasjoner/søk til primærløsningen, med en reservekjede ved feil
-- **Kontrollerer tilstanden** til alle bakender regelmessig
+- **Registrerer** backender via `register(backend)` — kalles ved oppstart fra `index.ts`
+- **Konfigurerer** primærbackend og reservebackender via `configure(primary, fallbacks)`
+- **Ruter** CRUD-operasjoner og søk til primærbackenden, med en kjede av reservebackender ved feil
+- **Tilstandskontrollerer** alle backender regelmessig
 
 **Reserveatferd:**
 
-| Operasjon | Primær               | Reserveløsninger           |
-| --------- | -------------------- | -------------------------- |
-| `create`  | ✅ Kun primær        | ❌                         |
-| `get`     | ✅ Prøv primær først | ✅ Reserve hvis null       |
-| `update`  | ✅ Kun primær        | ✅ Asynkron synkronisering |
-| `delete`  | ✅ Kun primær        | ✅ Asynkron synkronisering |
-| `list`    | ✅ Kun primær        | ❌                         |
-| `search`  | ✅ Primær først      | ✅ Reserve ved feil        |
+| Operasjon | Primærbackend               | Reservebackender                       |
+| --------- | --------------------------- | -------------------------------------- |
+| `create`  | ✅ Kun primærbackend        | ❌                                     |
+| `get`     | ✅ Prøv primærbackend først | ✅ Reserve hvis resultatet er null     |
+| `update`  | ✅ Kun primærbackend        | ✅ Synkronisering uten å vente på svar |
+| `delete`  | ✅ Kun primærbackend        | ✅ Synkronisering uten å vente på svar |
+| `list`    | ✅ Kun primærbackend        | ❌                                     |
+| `search`  | ✅ Primærbackend først      | ✅ Reserve ved feil                    |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
@@ -983,7 +952,7 @@ En generell HTTP-kobling som tilpasser ethvert REST-API til en MemoryBackend. Ny
 
 - **Notion** — koble til via Notion API
 - **Obsidian** — koble til via Obsidian Local REST API
-- **Egendefinerte bakender** — enhver tjeneste som eksponerer et REST-basert minne-API
+- **Egendefinerte backender** — enhver tjeneste som tilbyr et REST-basert minne-API
 
 **Konfigurasjon:**
 
@@ -995,7 +964,7 @@ interface GenericBackendConfig {
   timeout?: number;          // Tidsavbrudd for forespørsel (standard: 30000ms)
   backendType?: string;      // For logging
 
-  // Overstyringer av endepunkter (standardverdiene følger REST-konvensjoner)
+  // Overstyringer av endepunkter (standardverdier følger REST-konvensjoner)
   endpoints?: {
     search?: string;   // standard: "/memories/search"
     create?: string;   // standard: "/memories"
@@ -1021,15 +990,15 @@ interface GenericBackendConfig {
 **Kjente backender** er forhåndskonfigurert i `KNOWN_BACKENDS`:
 
 ```typescript
-createKnownBackend("obsidian"); // → GenericMemoryBackend som peker til localhost:27123
-createKnownBackend("notion"); // → GenericMemoryBackend som peker til api.notion.com/v1
+createKnownBackend("obsidian"); // → GenericMemoryBackend som peker på localhost:27123
+createKnownBackend("notion"); // → GenericMemoryBackend som peker på api.notion.com/v1
 ```
 
 #### Innebygde backender
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
-Standard primærbackend. Pakker inn det eksisterende SQLite-baserte minnelageret ved hjelp av `src/lib/memory/store.ts`. Registreres automatisk ved oppstart.
+Standard primærbackend. Omslutter det eksisterende SQLite-baserte minnelageret ved hjelp av `src/lib/memory/store.ts`. Registreres automatisk ved oppstart.
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
@@ -1038,19 +1007,78 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-Pakker inn den eksisterende Obsidian-integrasjonen (`src/lib/memory/obsidianBackend.ts`). Kobler til et Obsidian-hvelv via Obsidian Local REST API.
+Omslutter den eksisterende Obsidian-integrasjonen (`src/lib/memory/obsidianBackend.ts`). Kobler til et Obsidian-hvelv via Obsidian Local REST API.
+
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
+
+Adapter for en lokal [claude-mem](https://github.com/thedotmack/claude-mem)-worker — minneprogramtillegget for
+Claude Code / Codex / Cursor som registrerer kodeøkter som «observasjoner».
+Når den er registrert, kan REST-rutene under `/api/memory` og A2A-minnesøk lese fra og skrive til
+det samme lageret som fylles av claude-mems hooks.
+
+Workeren lytter bare på loopback, noe SSRF-beskyttelsen i `GenericMemoryBackend` avviser med hensikt.
+Denne adapteren svekker ikke denne beskyttelsen: verten er hardkodet til `127.0.0.1`, og konfigurasjons-
+skjemaet (`ClaudeMemBackendConfigSchema`, `.strict()`) godtar bare:
+
+| Nøkkel      | Type   | Standard | Merknader                                                                                                                 |
+| ----------- | ------ | -------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | number | —        | Påkrevd, 1024–65535. claude-mem-workerporten fra innstillingsfilen (standard `37700 + uid % 100`).                        |
+| `project`   | string | —        | claude-mem-prosjektet som skal brukes. Ikke angitt → hver OmniRoute-API-nøkkel tilordnes sitt eget prosjekt (`apiKeyId`). |
+| `timeoutMs` | number | `5000`   | Tidsavbrudd per forespørsel, 100–30000.                                                                                   |
+
+Aktiver den via `PUT /api/settings/memory`, og start OmniRoute på nytt (bakendene registreres
+én gang i `initMemoryBackends()`):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+Bruk `"primaryBackend": "claude-mem"` i stedet for å gjøre den til lageret for REST-API-et. En ugyldig
+konfigurasjon loggføres (`claude-mem.backend.invalid_config`) og hoppes over, slik at SQLite forblir primær.
+
+Tilordning og begrensninger:
+
+- ID-er er `claude-mem:<observationId>`; `get`/`delete` ignorerer ID-er fra andre bakender uten et
+  nettverkskall.
+- `create` → `POST /api/memory/save`; OmniRoute-feltene (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) legges i claude-mems `metadata.omniroute` og bevares gjennom en skrive-/leserunde.
+- `search` → `GET /api/search?format=json&type=observations`, avkortet til `maxTokens`
+  (tegn / 4). `list` → workerens paginerte endepunkt for observasjoner (`total` er en nedre grense — workeren
+  returnerer `hasMore`, ikke et antall).
+- Observasjoner registrert av hooks tilordnes `discovery` → `factual`, `decision` → `procedural`, og
+  `bugfix`/`feature`/`refactor`/`change` → `episodic`.
+- **Ingen oppdateringer** (`update()` returnerer `false`; observasjoner er uforanderlige) og **ingen TTL**
+  (`expiresAt` ignoreres). claude-mem dedupliserer identiske lagringer i stedet for å oppdatere eller sette inn basert på `key`.
+- Prompt-injisering (`retrieval.ts`) og MCP-verktøyene `omniroute_memory_*` leser fortsatt SQLite
+  direkte — de går ikke gjennom `memoryManager`, så denne bakenden leverer ikke data til dem.
+
+**Ruting av claude-mems egne LLM-kall gjennom OmniRoute.** claude-mem komprimerer observasjoner
+med en LLM (standard: Claude Agent SDK). Leverandøren `openai-compatible` kan i stedet peke mot
+OmniRoute og dermed få kombinasjonsreserve og kostnadssporing. I `~/.claude-mem/settings.json`:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<OmniRoute API-nøkkel>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<OmniRoute-modell eller -kombinasjon>"
+}
+```
 
 ### Innstillinger
 
-Innstillinger for minnebackender lagres i appens innstillingstabell og administreres via `src/lib/memory/settings.ts`:
+Innstillinger for minnebakenden lagres i appens innstillingstabell og administreres via `src/lib/memory/settings.ts`:
 
-| Innstilling            | Miljø-/konfigurasjonsnøkkel | Standard   | Beskrivelse                             |
-| ---------------------- | --------------------------- | ---------- | --------------------------------------- |
-| Primærbackend          | `memoryPrimaryBackend`      | `"sqlite"` | ID-en til primærbackenden               |
-| Reservebackender       | `memoryFallbackBackends`    | `[]`       | Sorterte ID-er for reservebackender     |
-| Backendkonfigurasjoner | `memoryBackendConfigs`      | `{}`       | Konfigurasjonsoverstyringer per backend |
+| Innstilling           | Miljø-/konfigurasjonsnøkkel | Standard   | Beskrivelse                            |
+| --------------------- | --------------------------- | ---------- | -------------------------------------- |
+| Primær bakend         | `memoryPrimaryBackend`      | `"sqlite"` | ID-en til den primære bakenden         |
+| Reservebakender       | `memoryFallbackBackends`    | `[]`       | Sorterte ID-er for reservebakender     |
+| Bakendkonfigurasjoner | `memoryBackendConfigs`      | `{}`       | Konfigurasjonsoverstyringer per bakend |
 
-Innstillingene normaliseres via `normalizeMemorySettings()` og bufres i `getMemorySettings()`.
+Innstillingene normaliseres via `normalizeMemorySettings()` og hurtigbufres i `getMemorySettings()`.
 
 ### Initialiseringsflyt
 
@@ -1059,20 +1087,21 @@ Oppstart av appen
   → index.ts-importer (sideeffekt): registrerer SQLiteBackend
   → initMemoryBackends() kalles fra appens livssyklus:
       1. Last inn innstillinger (getMemorySettings)
-      2. Konfigurer primærbackend + reservebackender
-      3. Initialiser alle backender (helsesjekk)
+      1b. Registrer valgfrie bakender som finnes i backendConfigs (claude-mem)
+      2. Konfigurer primær + reserve
+      3. Initialiser alle bakender (helsesjekk)
       4. Klar for forespørsler
 ```
 
-### Legge til en ny backend
+### Legge til en ny bakend
 
 1. **Implementer `MemoryBackend`**-grensesnittet i `src/lib/memory/<name>Backend.ts`
 2. **Eksporter** fra `src/lib/memory/index.ts`
 3. **Registrer** med `memoryManager.register(yourBackend)` ved oppstart
-4. **Konfigurer** via innstillingene: sett `memoryPrimaryBackend` til ID-en for backenden din
+4. **Konfigurer** via innstillingene: sett `memoryPrimaryBackend` til ID-en for bakenden din
 5. **Test** med `src/lib/memory/__tests__/generic-backend.test.ts` som referanse
 
-#### Eksempel: Brain-backend
+#### Eksempel: Brain-bakend
 
 ```typescript
 import { createGenericMemoryBackend } from "./genericBackend";
@@ -1098,13 +1127,13 @@ memoryManager.register(brainBackend);
 npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbose
 ```
 
-Forventet utdata: **35 tester, alle bestått**, som dekker:
+Forventet resultat: **35 tester, alle bestått**, som dekker:
 
 - Konstruktør (2)
-- Helsesjekk (4) — vellykket, feil 500, nettverksfeil, latenstid
-- Initialisering (2) — vellykket, feil
+- Helsesjekk (4) — vellykket, feil 500, nettverksfeil, ventetid
+- Initialisering (2) — vellykket, mislykket
 - Oppretting (2) — standardendepunkt, egendefinert endepunkt
-- Henting (4) — vellykket, 404 → null, ikke-404 utløser unntak, egendefinerte baneparametere
+- Henting (4) — vellykket, 404 → null, andre feil enn 404 kastes, egendefinerte baneparametere
 - Oppdatering (2) — vellykket, 404 → false
 - Sletting (2) — vellykket, 404 → false
 - Listing (2) — spørringsparametere, egendefinerte parameternavn

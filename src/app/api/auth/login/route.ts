@@ -7,9 +7,12 @@ import {
   ensurePersistentManagementPasswordHash,
   getStoredManagementPassword,
   isKnownInsecureManagementPassword,
+  isStoredManagementPasswordKnownInsecure,
   verifyManagementPassword,
 } from "@/lib/auth/managementPassword";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { isNextBuildPhase } from "@/lib/buildPhase";
+import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
+import { getPasskeyLoginState } from "@/lib/auth/passkeyMode";
 import { loginSchema } from "@/shared/validation/schemas";
 import { isValidationFailure, validateBody } from "@/shared/validation/helpers";
 import {
@@ -20,9 +23,14 @@ import {
 } from "@/server/auth/loginGuard";
 import { AUTHZ_HEADER_TRUSTED_PEER_IP } from "@/server/authz/headers";
 import {
+  MFA_PENDING_COOKIE,
   getDashboardJwtSecret,
   mintDashboardSessionToken,
+  mintMfaPendingToken,
+  dashboardSessionMaxAgeSeconds,
 } from "@/shared/utils/dashboardSessionToken";
+import { isMfaRequiredForRequest } from "@/server/auth/dashboardMfa";
+import { mfaPendingCookieOptions } from "@/server/auth/mfaRouteSupport";
 import {
   getLoginLockoutKey,
   getLoginSourceScope,
@@ -30,14 +38,27 @@ import {
 } from "@/server/auth/loginPeer";
 import { getRequestPeerLocality } from "@/shared/utils/apiAuth";
 
+/**
+ * Whether the module-level missing-JWT_SECRET warning should fire. It is
+ * suppressed while `next build` imports this route to collect page data, where
+ * the secret is legitimately absent (the operator supplies it at container
+ * start) and the FATAL wording is misleading rather than actionable (#16320).
+ * The POST handler still fails closed when the secret is missing at runtime.
+ */
+function shouldWarnMissingJwtSecret(): boolean {
+  return !process.env.JWT_SECRET && !isNextBuildPhase();
+}
+
 // SECURITY: No hardcoded fallback — JWT_SECRET must be configured.
-if (!process.env.JWT_SECRET) {
+if (shouldWarnMissingJwtSecret()) {
   console.error("[SECURITY] FATAL: JWT_SECRET is not set. Login authentication is disabled.");
 }
 
 // Test seam for cookie store injection without affecting runtime behavior.
 export const authRouteInternals = {
   getCookieStore: cookies,
+  /** True when the module-level missing-JWT_SECRET warning should fire (#16320). */
+  shouldWarnMissingJwtSecret,
 };
 
 export async function POST(request: NextRequest) {
@@ -95,14 +116,8 @@ export async function POST(request: NextRequest) {
       : null;
     const clientIp = trustedPeerIp || auditContext.ipAddress || null;
     const lockoutKey = getLoginLockoutKey(request, auditContext.ipAddress);
-    const oidcDisabledPassword =
-      settings.oidcEnabled === true &&
-      (settings.oidcDisablePasswordLogin === true ||
-        isFeatureFlagEnabled("OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN") ||
-        process.env.OMNIROUTE_OIDC_DISABLE_PASSWORD_LOGIN === "true" ||
-        process.env.OIDC_DISABLE_PASSWORD_LOGIN === "true");
 
-    if (oidcDisabledPassword) {
+    if (isOidcPasswordLoginDisabled(settings)) {
       logAuditEvent({
         action: "auth.login.password_disabled_by_oidc",
         actor: "anonymous",
@@ -145,6 +160,28 @@ export async function POST(request: NextRequest) {
     holdsSlot = true;
     heldSlotKey = lockoutKey;
 
+    // Passkey-only: refuse a remote password before any bcrypt or hash migration.
+    // Loopback stays open so the owner can recover from the host. A stored "only"
+    // with no remote passkey is already downgraded to "on" inside getPasskeyLoginState.
+    // This is a policy refusal, not a bad password, so it does not count as a failure.
+    const passkeyState = await getPasskeyLoginState();
+    if (passkeyState.effectiveMode === "only" && !isHostOperatorRequest(request)) {
+      logAuditEvent({
+        action: "auth.login.password_disabled_by_passkey",
+        actor: "anonymous",
+        target: "dashboard-auth",
+        resourceType: "auth_session",
+        status: "failed",
+        ipAddress: clientIp || undefined,
+        requestId: auditContext.requestId,
+        metadata: { reason: "passkey_only_remote", peerLocality: getRequestPeerLocality(request) },
+      });
+      return NextResponse.json(
+        { error: "Password login is disabled. Sign in with a passkey.", passkeyOnly: true },
+        { status: 403, headers: { "Cache-Control": "no-store" } }
+      );
+    }
+
     const passwordState = await ensurePersistentManagementPasswordHash({
       settings,
       source: "auth.login",
@@ -185,7 +222,14 @@ export async function POST(request: NextRequest) {
     // to rotate the password from a trusted local console first. Locality comes
     // from the socket peer the authz pipeline stamped, not from forwarding
     // headers: a remote caller can send `X-Forwarded-For: 127.0.0.1` at will.
-    if (isValid && isKnownInsecureManagementPassword(password) && !isHostOperatorRequest(request)) {
+    // The match is decided on the STORED hash as well as the submitted string: bcrypt
+    // accepts inputs other than the placeholder itself, and those must be refused too.
+    if (
+      isValid &&
+      !isHostOperatorRequest(request) &&
+      (isKnownInsecureManagementPassword(password) ||
+        (await isStoredManagementPasswordKnownInsecure(storedHash)))
+    ) {
       logAuditEvent({
         action: "auth.login.insecure_default_blocked",
         actor: "anonymous",
@@ -217,6 +261,31 @@ export async function POST(request: NextRequest) {
       const isHttpsRequest = forwardedProto === "https" || request.nextUrl?.protocol === "https:";
       const useSecureCookie = forceSecureCookie || isHttpsRequest;
 
+      // Opt-in TOTP: the password is only the first factor. Hand back a short-lived pending
+      // token (no session claim) that /api/auth/mfa/verify trades for the session. The
+      // failure counter is deliberately NOT cleared here — the login is not complete, and
+      // resetting it would hand a fresh lockout budget to whoever brute-forces the code.
+      if (isMfaRequiredForRequest(request)) {
+        const pendingToken = await mintMfaPendingToken(getDashboardJwtSecret()!);
+        const pendingCookieStore = await authRouteInternals.getCookieStore();
+        pendingCookieStore.set(
+          MFA_PENDING_COOKIE,
+          pendingToken,
+          mfaPendingCookieOptions(useSecureCookie)
+        );
+        logAuditEvent({
+          action: "auth.login.mfa_required",
+          actor: "anonymous",
+          target: "dashboard-auth",
+          resourceType: "auth_session",
+          status: "pending",
+          ipAddress: auditContext.ipAddress || undefined,
+          requestId: auditContext.requestId,
+          metadata: { sourceScope },
+        });
+        return NextResponse.json({ success: false, mfaRequired: true });
+      }
+
       const token = await mintDashboardSessionToken(getDashboardJwtSecret()!);
 
       const cookieStore = await authRouteInternals.getCookieStore();
@@ -225,9 +294,11 @@ export async function POST(request: NextRequest) {
         secure: useSecureCookie,
         sameSite: "lax",
         path: "/",
-        // 30 days — bound the cookie lifetime to the JWT's 30d expiry so the browser
-        // drops it on the same schedule the token stops being valid (Seg3 hardening).
-        maxAge: 60 * 60 * 24 * 30,
+        // Bound the cookie lifetime to the JWT's expiry so the browser drops it
+        // on the same schedule the token stops being valid (Seg3 hardening).
+        // Both read dashboardSessionMaxAgeSeconds: 30 d unless
+        // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
+        maxAge: dashboardSessionMaxAgeSeconds(),
       });
 
       logAuditEvent({

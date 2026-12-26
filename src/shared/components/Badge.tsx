@@ -1,68 +1,70 @@
 "use client";
 
+import { Badge as KitBadge, type BadgeChartTone } from "@omniroute/ui-kit/badge";
 import { cn } from "@/shared/utils/cn";
+import Icon from "./Icon";
 
-const variants = {
-  default: "bg-black/5 dark:bg-white/10 text-text-muted",
-  primary: "bg-primary/10 text-primary",
-  success: "bg-green-500/10 text-green-600 dark:text-green-400",
-  warning: "bg-yellow-500/10 text-yellow-600 dark:text-yellow-400",
-  error: "bg-red-500/10 text-red-600 dark:text-red-400",
-  info: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-};
+// OmniRoute's status variants are kit tones on the borderless `secondary` badge.
+const TONES = {
+  default: null,
+  primary: "accent",
+  success: "success",
+  warning: "warning",
+  error: "danger",
+  info: "info",
+} as const;
+// `sm` and `md` are the kit's own sizes (20px and 24px tall, both with 12px text). The kit has
+// no large badge, so `lg` stays a utility override (utilities win over kit components).
+const SIZES = {
+  sm: { kit: "sm", className: "" },
+  md: { kit: "md", className: "" },
+  lg: { kit: "md", className: "text-sm px-3 py-1.5" },
+} as const;
 
-const sizes = {
-  sm: "px-2 py-0.5 text-[10px]",
-  md: "px-2.5 py-1 text-xs",
-  lg: "px-3 py-1.5 text-sm",
-};
-
-interface BadgeProps {
+interface BadgeProps extends Omit<React.HTMLAttributes<HTMLSpanElement>, "children"> {
   children?: React.ReactNode;
-  variant?: keyof typeof variants;
-  size?: keyof typeof sizes;
+  variant?: keyof typeof TONES;
+  size?: keyof typeof SIZES;
+  /**
+   * Kit chart-series colour (`chart-1`…`chart-8`), for a badge that names a series drawn in a
+   * chart. It replaces the variant's tone.
+   */
+  tone?: BadgeChartTone;
   dot?: boolean;
+  /** ICON_MAP name (rendered through <Icon>) or any node. */
   icon?: React.ReactNode;
   className?: string;
 }
 
+/** Badge — adapter over the kit Badge (pill shape, like the legacy badge). */
 export default function Badge({
   children,
   variant = "default",
   size = "md",
+  tone,
   dot = false,
   icon,
   className,
+  ...props
 }: BadgeProps) {
+  const kitSize = SIZES[size] ?? SIZES.md;
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1.5 rounded-full font-semibold",
-        variants[variant],
-        sizes[size],
-        className
-      )}
+    <KitBadge
+      {...props}
+      variant="secondary"
+      shape="pill"
+      size={kitSize.kit}
+      tone={tone ?? TONES[variant] ?? undefined}
+      icon={typeof icon === "string" ? <Icon name={icon} size={14} /> : icon}
+      className={cn(kitSize.className, className)}
     >
       {dot && (
         <span
           aria-hidden="true"
-          className={cn(
-            "size-1.5 rounded-full",
-            variant === "success" && "bg-green-500",
-            variant === "warning" && "bg-yellow-500",
-            variant === "error" && "bg-red-500",
-            variant === "info" && "bg-blue-500",
-            variant === "primary" && "bg-primary",
-            variant === "default" && "bg-gray-500"
-          )}
+          className="oi-badge-dot inline-block size-1.5 rounded-full bg-current"
         />
       )}
-      {icon && (
-        <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-          {icon}
-        </span>
-      )}
       {children}
-    </span>
+    </KitBadge>
   );
 }

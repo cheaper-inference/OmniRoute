@@ -1,18 +1,31 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { getCachedSettings } from "../../lib/db/readCache";
+import { getCachedBodySizeSettings } from "../../lib/db/readCache";
 import { isDraining } from "../../lib/gracefulShutdown";
 import { checkBodySize, getBodySizeLimit } from "../../shared/middleware/bodySizeGuard";
+import { resolveIncomingCorrelationId } from "../../shared/utils/correlationPreserve";
 import {
   verifyDashboardSessionToken,
   mintDashboardSessionToken,
   DASHBOARD_SESSION_COOKIE,
   getDashboardJwtSecret,
+  dashboardSessionMaxAgeSeconds,
+  DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS,
 } from "@/shared/utils/dashboardSessionToken";
 import { generateRequestId } from "../../shared/utils/requestId";
+import {
+  buildAnthropicErrorBody,
+  isAnthropicMessagesPath,
+} from "../../shared/utils/anthropicErrorEnvelope";
 import { applyCorsHeaders } from "../cors/origins";
+import {
+  buildMcpInvalidOriginBody,
+  isMcpOriginGuardedPath,
+  validateMcpRequestOrigin,
+} from "../origin/mcpOrigin";
 import { validateBrowserMutationOrigin } from "../origin/publicOrigin";
 import { classifyRoute } from "./classify";
 import { validateDashboardCsrfToken } from "./csrf";
+import { isLoopbackRequest, isPrivateLanRequest } from "./peerContext";
 import {
   classifyStampedPeerLocality,
   resolveStampedPeer,
@@ -20,6 +33,8 @@ import {
 } from "./peerStamp";
 import { checkRequestIP } from "@omniroute/open-sse/services/ipFilter.ts";
 import { clientApiPolicy } from "./policies/clientApi";
+import { getPresentedApiKeyStatus } from "@/lib/db/apiKeys";
+import { extractApiKeyCandidates } from "@/sse/services/clientApiKeyResolver";
 import { managementPolicy } from "./policies/management";
 import { publicPolicy } from "./policies/public";
 import {
@@ -27,6 +42,7 @@ import {
   AUTHZ_HEADER_AUTH_KIND,
   AUTHZ_HEADER_AUTH_LABEL,
   AUTHZ_HEADER_AUTH_SCOPES,
+  AUTHZ_HEADER_DASHBOARD_LOCAL_ACCESS,
   AUTHZ_HEADER_PEER_LOCALITY,
   AUTHZ_HEADER_REQUEST_ID,
   AUTHZ_HEADER_ROUTE_CLASS,
@@ -36,7 +52,9 @@ import {
   PEER_IP_HEADER,
   VIA_PROXY_HEADER,
   CLIENT_IP_HEADER,
+  AUTHZ_HEADER_TRUSTED_CLIENT_IP,
 } from "./headers";
+import { isLocalOnlyPath } from "./routeGuard";
 import type { AuthSubject, RouteClass, RouteClassification } from "./types";
 import type { AuthOutcome, RoutePolicy } from "./context";
 
@@ -64,14 +82,22 @@ function rejectionResponse(
   classification: RouteClassification,
   requestId: string
 ): NextResponse {
+  // Claude Code only shows a /v1/messages 401 in Anthropic's error envelope;
+  // the correlation id stays on the x-request-id header.
+  const anthropicAuthError =
+    outcome.status === 401 &&
+    classification.routeClass === "CLIENT_API" &&
+    isAnthropicMessagesPath(classification.normalizedPath);
   const response = NextResponse.json(
-    {
-      error: {
-        code: outcome.code,
-        message: outcome.message,
-        correlation_id: requestId,
-      },
-    },
+    anthropicAuthError
+      ? buildAnthropicErrorBody("authentication_error", outcome.message)
+      : {
+          error: {
+            code: outcome.code,
+            message: outcome.message,
+            correlation_id: requestId,
+          },
+        },
     { status: outcome.status }
   );
   response.headers.set(AUTHZ_HEADER_REQUEST_ID, requestId);
@@ -149,12 +175,23 @@ async function refreshDashboardSessionIfNeeded(
     }
     const exp = typeof payload.exp === "number" ? payload.exp : null;
     if (!exp) return;
+    // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session: an absolute cap, so no sliding refresh.
+    if (dashboardSessionMaxAgeSeconds() < DASHBOARD_SESSION_DEFAULT_MAX_AGE_SECONDS) return;
 
     const now = Math.floor(Date.now() / 1000);
     const refreshWindowSeconds = 7 * 24 * 60 * 60;
     if (exp - now >= refreshWindowSeconds) return;
 
-    const freshToken = await mintDashboardSessionToken(secret);
+    // Refresh the same session, not a new independently revocable login. Keep iat
+    // so a concurrent password-change cutoff still rejects every refreshed copy.
+    // Legacy cookies acquire an identity through a fresh sign-in, not silent renewal.
+    if (typeof payload.jti !== "string" || !payload.jti || typeof payload.iat !== "number") return;
+    // Carry the passkey binding over: deleting the passkey must still end a refreshed session.
+    const freshToken = await mintDashboardSessionToken(secret, {
+      jti: payload.jti,
+      iat: payload.iat,
+      passkeyId: payload.passkeyId,
+    });
 
     response.cookies.set(DASHBOARD_SESSION_COOKIE, freshToken, {
       httpOnly: true,
@@ -162,8 +199,8 @@ async function refreshDashboardSessionIfNeeded(
       sameSite: "lax",
       path: "/",
     });
-  } catch (error) {
-    console.error("[Authz] JWT auto-refresh failed:", error);
+  } catch {
+    console.warn("[Authz] Dashboard session renewal unavailable; retry or sign in again");
   }
 }
 
@@ -208,6 +245,12 @@ function invalidOriginResponse(requestId: string): NextResponse {
   return response;
 }
 
+function mcpInvalidOriginResponse(requestId: string): NextResponse {
+  const response = NextResponse.json(buildMcpInvalidOriginBody(requestId), { status: 403 });
+  response.headers.set(AUTHZ_HEADER_REQUEST_ID, requestId);
+  return response;
+}
+
 function isUnsafeMutationMethod(method: string): boolean {
   return !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase());
 }
@@ -224,7 +267,7 @@ function stampRouteResponse(
 
 async function getBodySizeSettings(): Promise<Record<string, unknown> | undefined> {
   try {
-    return await getCachedSettings();
+    return await getCachedBodySizeSettings();
   } catch (error) {
     console.warn(
       "[Authz] Failed to load request body limit settings:",
@@ -232,6 +275,14 @@ async function getBodySizeSettings(): Promise<Record<string, unknown> | undefine
     );
     return undefined;
   }
+}
+
+/**
+ * Paths whose bodies are capped before any handler parses them: every `/api/*` route (the `/v1`
+ * aliases normalize into it) plus the `/a2a` JSON-RPC endpoint, which keeps its own path (#19832).
+ */
+function isBodySizeGuardedPath(pathname: string): boolean {
+  return pathname.startsWith("/api/") || pathname === "/a2a" || pathname.startsWith("/a2a/");
 }
 
 export async function runAuthzPipeline(
@@ -291,7 +342,7 @@ export async function runAuthzPipeline(
     return response;
   }
 
-  if (guardedPathname.startsWith("/api/") && method !== "GET" && method !== "OPTIONS") {
+  if (isBodySizeGuardedPath(guardedPathname) && method !== "GET" && method !== "OPTIONS") {
     const bodySizeSettings = await getBodySizeSettings();
     const bodySizeRejection = checkBodySize(
       request,
@@ -316,7 +367,12 @@ export async function runAuthzPipeline(
   requestHeaders.delete(CLIENT_IP_HEADER);
 
   requestHeaders.set(AUTHZ_HEADER_ROUTE_CLASS, classification.routeClass);
-  requestHeaders.set(AUTHZ_HEADER_REQUEST_ID, requestId);
+  // Client API handlers can use the supplied X-Request-Id as an idempotency key.
+  const clientRequestId =
+    classification.routeClass === "CLIENT_API"
+      ? resolveIncomingCorrelationId(requestHeaders.get(AUTHZ_HEADER_REQUEST_ID))
+      : null;
+  requestHeaders.set(AUTHZ_HEADER_REQUEST_ID, clientRequestId ?? requestId);
   // Stamp a trusted, non-secret locality verdict derived from the real stamped
   // peer IP AND the via-proxy marker. Route handlers (e.g. cliTokenAuth) read
   // this instead of re-deriving locality from the spoofable Host header. The
@@ -342,6 +398,18 @@ export async function runAuthzPipeline(
   if (trustedPeerIp) {
     requestHeaders.set(AUTHZ_HEADER_TRUSTED_PEER_IP, trustedPeerIp);
   }
+  // The server stamps the client address to judge (the peer, or what a trusted proxy
+  // reported for it). Forward it too, so route handlers that key a per-client control on
+  // "who is calling" (e.g. the relay throttle) read the same resolution as the IP filter
+  // below — a direct caller cannot move it with X-Forwarded-For, and clients behind one
+  // reverse proxy are still told apart. Requests without that stamp get no header.
+  const stampedClientIp = resolveStampedPeer(
+    request.headers.get(CLIENT_IP_HEADER),
+    process.env.OMNIROUTE_PEER_STAMP_TOKEN
+  );
+  if (stampedClientIp) {
+    requestHeaders.set(AUTHZ_HEADER_TRUSTED_CLIENT_IP, stampedClientIp);
+  }
   // Local CLI-token auth is decided centrally above. Preserve that trusted
   // decision for route-level requireManagementAuth without forwarding the
   // machine token itself: custom client auth headers are stripped before the
@@ -357,6 +425,22 @@ export async function runAuthzPipeline(
   }
 
   if (!options.enforce) {
+    // Server-owned credentials are refused even when client auth is advisory.
+    if (classification.routeClass === "CLIENT_API") {
+      const path = classification.normalizedPath;
+      const allowUrl = path !== "/a2a" && !path.startsWith("/a2a/");
+      for (const credential of extractApiKeyCandidates(request, { allowUrl })) {
+        if ((await getPresentedApiKeyStatus(credential)) !== "system") continue;
+        const response = rejectionResponse(
+          { allow: false, status: 401, code: "AUTH_002", message: "Invalid API key" },
+          classification,
+          requestId
+        );
+        applyCorsHeaders(response, request, corsRelaxOrigin);
+        return response;
+      }
+    }
+
     const response = NextResponse.next({ request: { headers: requestHeaders } });
     response.headers.set(AUTHZ_HEADER_REQUEST_ID, requestId);
     response.headers.set(AUTHZ_HEADER_ROUTE_CLASS, classification.routeClass);
@@ -384,12 +468,8 @@ export async function runAuthzPipeline(
       request.headers.get(VIA_PROXY_HEADER),
       process.env.OMNIROUTE_PEER_STAMP_TOKEN
     );
-    // The server stamps the client address to judge (the peer, or what a trusted proxy
-    // reported for it). Requests without that stamp keep the earlier rule.
-    const stampedClientIp = resolveStampedPeer(
-      request.headers.get(CLIENT_IP_HEADER),
-      process.env.OMNIROUTE_PEER_STAMP_TOKEN
-    );
+    // The stamped client address (resolved above) is judged; requests without that stamp
+    // keep the earlier rule.
     const ipVerdict = checkRequestIP(request, stampedClientIp ?? (viaProxy ? null : trustedPeerIp));
     if (!ipVerdict.allowed) {
       const blocked = NextResponse.json(
@@ -403,7 +483,8 @@ export async function runAuthzPipeline(
   }
 
   const policy = POLICIES[classification.routeClass];
-  const outcome = await policy.evaluate({ request, classification, requestId });
+  const context = { request, classification, requestId };
+  const outcome = await policy.evaluate(context);
 
   if (!outcome.allow) {
     if (managementDashboardRoute) {
@@ -411,18 +492,60 @@ export async function runAuthzPipeline(
     }
 
     const rejection = rejectionResponse(outcome, classification, requestId);
+    // Rejections keep the presence-based relax: their bodies are fixed error
+    // envelopes (no data), and browser/Electron clients with a revoked or
+    // mistyped key must still be able to read the 401 instead of an opaque
+    // CORS failure (#5242).
     applyCorsHeaders(rejection, request, corsRelaxOrigin);
     return rejection;
   }
 
+  // MCP Streamable HTTP spec: Origin MUST be validated on every connection, for
+  // every caller — API key, CLI token, dashboard session or anonymous loopback
+  // (requireLogin=false). Runs here, not in the route handlers, because only the
+  // original request still carries the token-stamped peer headers the trusted
+  // proxy / direct-LAN origin candidates are derived from. A dashboard session
+  // that proves same-origin with its CSRF token keeps the fallback it already has
+  // for mutations below (tunnel-served dashboards without a configured base URL).
+  if (isMcpOriginGuardedPath(guardedPathname)) {
+    const mcpOriginVerdict = validateMcpRequestOrigin(request);
+    const csrfOriginFallback =
+      !mcpOriginVerdict.ok &&
+      outcome.subject.kind === "dashboard_session" &&
+      validateDashboardCsrfToken(request);
+    if (!mcpOriginVerdict.ok && !csrfOriginFallback) {
+      const rejection = mcpInvalidOriginResponse(requestId);
+      rejection.headers.set(AUTHZ_HEADER_ROUTE_CLASS, classification.routeClass);
+      applyCorsHeaders(rejection, request);
+      return rejection;
+    }
+  }
+
+  // Browser-origin check for management mutations. Dashboard sessions have run it since
+  // the CSRF hardening; anonymous callers (requireLogin=false) run it too, because nothing
+  // else stops a web page the operator visits from driving the management API: a
+  // cross-site page posting to the loopback port, or a DNS-rebinding page whose Host and
+  // Origin both carry the attacker's domain. Callers that send no Origin (CLI, curl) are
+  // unaffected. Only a session can prove same-origin with a CSRF token, so the fallback
+  // stays session-only.
+  //
+  // /api/mcp/* is the exception for anonymous callers: the MCP Origin guard above already
+  // judged their Origin (it refuses DNS rebinding and non-localhost origins, and admits
+  // localhost on any port for local tools such as the MCP Inspector, per the MCP
+  // transport spec). Applying the dashboard rule on top would break that contract.
+  const anonymousMcpRequest =
+    outcome.subject.kind === "anonymous" && isMcpOriginGuardedPath(guardedPathname);
   if (
     classification.routeClass === "MANAGEMENT" &&
-    outcome.subject.kind === "dashboard_session" &&
+    (outcome.subject.kind === "dashboard_session" ||
+      (outcome.subject.kind === "anonymous" && !anonymousMcpRequest)) &&
     isUnsafeMutationMethod(method)
   ) {
     const originVerdict = validateBrowserMutationOrigin(request);
     const csrfOriginFallback =
-      originVerdict.reason === "invalid-origin" && validateDashboardCsrfToken(request);
+      outcome.subject.kind === "dashboard_session" &&
+      originVerdict.reason === "invalid-origin" &&
+      validateDashboardCsrfToken(request);
     if (!originVerdict.ok && !csrfOriginFallback) {
       const rejection = invalidOriginResponse(requestId);
       rejection.headers.set(AUTHZ_HEADER_ROUTE_CLASS, classification.routeClass);
@@ -431,12 +554,32 @@ export async function runAuthzPipeline(
     }
   }
 
+  // The dashboard prefix also contains LOCAL_ONLY embedded-service proxy handlers
+  // that never render the layout. Keep the layout verdict out of those requests.
+  if (isDashboardPath(guardedPathname) && !isLocalOnlyPath(guardedPathname, method)) {
+    // Match the LOCAL_ONLY policy while the original request's trusted stamps are available.
+    const isLocal = isLoopbackRequest(context) || isPrivateLanRequest(context);
+    requestHeaders.set(AUTHZ_HEADER_DASHBOARD_LOCAL_ACCESS, isLocal ? "local" : "remote");
+  }
   stampSubject(requestHeaders, outcome.subject);
 
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set(AUTHZ_HEADER_REQUEST_ID, requestId);
   response.headers.set(AUTHZ_HEADER_ROUTE_CLASS, classification.routeClass);
-  applyCorsHeaders(response, request, corsRelaxOrigin);
+  // Only relax CORS for a CLIENT_API request whose credential actually
+  // validated. requestCarriesTokenOrPreflight() looks at header presence, and on
+  // a keyless install (REQUIRE_API_KEY=false) clientApiPolicy serves an
+  // unvalidated credential as anonymous; an anonymous response keeps the
+  // fail-closed origin policy.
+  const relaxForValidatedCredential =
+    corsRelaxOrigin &&
+    (classification.routeClass !== "CLIENT_API" || outcome.subject.kind !== "anonymous");
+  applyCorsHeaders(response, request, relaxForValidatedCredential);
+  if (corsRelaxOrigin && !relaxForValidatedCredential) {
+    // The anonymous response still negotiates content-encoding: keep the
+    // `Vary: Accept-Encoding` that applyCorsHeaders() stamps on this surface (#6737).
+    response.headers.append("Vary", "Accept-Encoding");
+  }
   if (managementDashboardRoute) {
     await refreshDashboardSessionIfNeeded(response, request);
   }

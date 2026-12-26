@@ -30,30 +30,30 @@
 
 ```
 open-sse/
-├── index.ts              # Genel kullanıma açık giriş noktası
-├── types.d.ts            # Genel kullanıma açık tür dışa aktarımları
+├── index.ts              # Genel giriş noktası
+├── types.d.ts            # Genel tür dışa aktarımları
 ├── package.json          # @omniroute/open-sse
-├── config/               # Sağlayıcı yapılandırmaları, sabitler, kayıtlar
-├── executors/            # Sağlayıcı başına HTTP yürütücüleri (67 + base.ts/index.ts)
+├── config/               # Sağlayıcı yapılandırmaları, sabitler, kayıt defterleri
+├── executors/            # Sağlayıcı başına HTTP yürütücüleri (150 modül + base.ts/index.ts)
 ├── handlers/             # İstek işleyicileri (chatCore, responses vb.)
 ├── lib/                  # Dahili yardımcı araçlar
 ├── mcp-server/           # Model Context Protocol sunucusu
-├── services/             # Yaklaşık 298 servis modülü
+├── services/             # ~298 hizmet modülü
 ├── transformer/          # Responses API biçim dönüştürücüsü
 ├── translator/           # Biçim çevirisi (OpenAI ↔ Claude ↔ Gemini)
-└── utils/                # Paylaşılan yardımcı araçlar (günlük kaydı, hata, akış vb.)
+└── utils/                # Paylaşılan yardımcı araçlar (günlükleme, hata, akış vb.)
 ```
 
 ### Modül Sayıları
 
 | Dizin | Dosyalar | Amaç |
-| `executors/` | 167 | Sağlayıcı başına HTTP yürütücüleri (DefaultExecutor fabrikası aracılığıyla birleştirilir) |
+| `executors/` | 167 | Sağlayıcı başına HTTP yürütücüleri (DefaultExecutor fabrikası aracılığıyla birleştirilmiş) |
 | `handlers/` | 157 | İstek giriş noktaları (chatCore, responses, embeddings) |
 | `services/` | ~536 | Yönlendirme, önbelleğe alma, hız sınırlama, yenileme vb. |
 | `translator/` | 56 | Biçim dönüştürme (OpenAI ↔ Claude ↔ Gemini) |
 | `mcp-server/` | 44 | MCP araçları ve aktarımları |
-| `utils/` | ~108 | Birden fazla alanı ilgilendiren yardımcı araçlar (günlük kaydı, hata, akış) |
-| `config/` | ~339 | Sağlayıcı yapılandırmaları, sabitler, kayıtlar |
+| `utils/` | ~108 | Birden fazla alanı ilgilendiren yardımcı araçlar (günlükleme, hata, akış) |
+| `config/` | ~339 | Sağlayıcı yapılandırmaları, sabitler, kayıt defterleri |
 
 ---
 
@@ -165,30 +165,30 @@ Yanıttan sonra (başarılı veya başarısız), kullanım kaydedilir:
 
 ---
 
-## Temel Dosyalara Derinlemesine Bakış
+## Anahtar Dosyalara Derin Bakış
 
 ### chatCore.ts (5977 satır)
 
-**Ana istek işleyicisi**. Boyutuna rağmen net bir yapıya sahiptir:
+**ana istek işleyicisi** . Boyutuna rağmen net bir yapıya sahiptir:
 
 ```ts
-// chatCore.ts dosyasının sözde yapısı
+// Pseudo-structure of chatCore.ts
 export async function handleChat(request: NextRequest) {
-  // 1. Kimlik doğrulama + CORS
+  // 1. Auth + CORS
   await authenticateRequest(request);
   applyCorsHeaders(response);
 
-  // 2. Gövde doğrulaması
+  // 2. Body validation
   const body = await parseRequestBody(request);
 
-  // 3. Biçim algılama + dönüştürme
+  // 3. Format detection + translation
   const sourceFormat = detectFormat(request);
   const targetFormat = getTargetFormat(providerId);
   if (needsTranslation(sourceFormat, targetFormat)) {
     body = translateRequest(body, sourceFormat, targetFormat);
   }
 
-  // 4. Kombinasyon yönlendirmesi
+  // 4. Combo routing
   const targets = await resolveComboTargets(comboId, body);
   for (const target of targets) {
     try {
@@ -196,20 +196,20 @@ export async function handleChat(request: NextRequest) {
       await recordUsage(result);
       return result;
     } catch (err) {
-      // Sonraki hedefle devam et
+      // Continue to next target
     }
   }
 
-  // 5. Acil durum yedeği
+  // 5. Emergency fallback
   return await emergencyFallback(body);
 }
 ```
 
-Tek ve devasa bir fonksiyon olmasına rağmen, 5 aşamalı işlem hattıyla eşleşen **yorumlarla belirtilmiş bölümler** hâlinde düzenlenmiştir.
+Devasa bir işlev olmasına rağmen, şu şekilde organize edilmiştir:** yorumlanan bölümler** 5 aşamalı boru hattının haritası.
 
-### combo.ts (4456 kod satırı)
+### combo.ts (4456 LOC)
 
-Bir kombinasyonu sıralı hedeflere çözümleyen **yönlendirme motoru**.
+**yönlendirme motoru** bu, bir komboyu sıralı hedeflere çözer.
 
 ```ts
 // services/combo.ts
@@ -219,142 +219,147 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
     try {
       return await handleSingleModel(target, body);
     } catch (err) {
-      log.warn("hedef başarısız oldu, sonraki deneniyor", { target, err });
+      log.warn("target failed, trying next", { target, err });
     }
   }
-  throw new ComboExhaustedError("Tüm hedefler başarısız oldu");
+  throw new ComboExhaustedError("All targets failed");
 }
 ```
 
-**19 yönlendirme stratejisini** destekler (bkz. `src/shared/constants/routingStrategies.ts`):
+Destekler** 22 yönlendirme stratejisi** (bkz. `src/shared/constants/routingStrategies.ts`):
 
-| Strateji            | Davranış                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------- |
-| `priority`          | İlk hedefe öncelik veren sıralı liste                                                               |
-| `weighted`          | Hedef başına ağırlığa göre olasılıksal seçim                                                        |
-| `round-robin`       | Hedefler arasında sırayla döngü                                                                     |
-| `context-relay`     | Bağlamı hedefler arasında aktarır                                                                   |
-| `fill-first`        | Sonraki hedefe geçmeden önce kotayı doldurur                                                        |
-| `p2c`               | İki seçenekten güçlü olanı                                                                          |
-| `random`            | Eşit olasılıklı rastgele seçim                                                                      |
-| `least-used`        | Son zamanlarda en az kullanılanı seçer                                                              |
-| `cost-optimized`    | Önce en ucuz ve sağlıklı hedef                                                                      |
-| `reset-aware`       | Sağlayıcı sıfırlama pencerelerini dikkate alır                                                      |
-| `reset-window`      | Sıfırlama penceresine dayalı yönlendirme                                                            |
-| `headroom`          | Önce en fazla kalan kota kapasitesine sahip olan                                                    |
-| `strict-random`     | Gerçek anlamda eşit olasılıklı (kalite ağırlığı yok)                                                |
-| `auto`              | 16 faktörlü puanlamayı kullanır (`autoCombo/`)                                                      |
-| `lkgp`              | Önce bilinen son iyi sağlayıcı                                                                      |
-| `context-optimized` | Uzun bağlamlı istekler için en iyisi                                                                |
-| `fusion`            | Paralel olarak bir panele dağıtır, ardından bir değerlendirici aracılığıyla sentezler (`fusion.ts`) |
+| Strateji            | Davranış                                                                                               |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `priority`          | İlk hedef sıralı liste                                                                                 |
+| `weighted`          | Hedef ağırlığa göre olasılıksal                                                                        |
+| `round-robin`       | Hedefler arasında sırayla geçiş yapın                                                                  |
+| `context-relay`     | Hedefler arasında bağlamı dağıtın                                                                      |
+| `fill-first`        | Bir sonraki aşamaya geçmeden önce kotayı doldurun                                                      |
+| `p2c`               | İki seçeneğin gücü                                                                                     |
+| `random`            | Talep üzerine taze karıştırma                                                                          |
+| `least-used`        | En az kayıtlı talebe sahip olanı seçin                                                                 |
+| `cost-optimized`    | Önce en düşük katalog giriş fiyatı                                                                     |
+| `reset-aware`       | Kalan kota + sıfırlama aciliyeti                                                                       |
+| `reset-window`      | En kısa sürede ilk önce sıfırlanan kota penceresi                                                      |
+| `expiry-first`      | İlk önce kotası kullanılmadan dolacak hesabı harcayın                                                  |
+| `headroom`          | Kalan kota payının büyük kısmı ilk sırada                                                              |
+| `quota-weighted`    | Tükenen hesapları atlayın ve uçuş sırasında kalan ÷ kotasına göre çekim yapın                          |
+| `strict-random`     | Karıştırılmış deste: her hedef tekrarlanmadan önce bir kez                                             |
+| `auto`              | 16 faktörlü puanlamayı kullanın (`autoCombo/`)                                                         |
+| `lkgp`              | En son bilinen iyi sağlayıcı ilk sırada                                                                |
+| `context-optimized` | Bilinen en büyük bağlam penceresi ilk sırada                                                           |
+| `cache-optimized`   | İstem ön ekini önbellekte tutabilecek hesabı tercih edin                                               |
+| `fusion`            | Paralel olarak bir panele yayın, ardından bir jüri (`fusion.ts`) aracılığıyla sentezleyin              |
+| `pipeline`          | Zincir adımları — her hedefin çıktısı bir sonrakini besler                                             |
+| `jev`               | Katılma: TypeSafe Jev, hangi sıralamalı girişlerin çalıştığını kabul ediyor; aksi takdirde siparişiniz |
 
-### base.ts (1170 kod satırı)
+### base.ts (1170 LOC)
 
-107 yürütücünün tamamının genişlettiği **soyut yürütücü**. Şunları içerir:
+**soyut uygulayıcı** her uygulayıcı sınıfının genişletildiği (doğrudan veya `DefaultExecutor` ve diğer alt sınıflar aracılığıyla). Şunları içerir:
 
-- `buildUrl()` — varsayılan URL oluşturma (alt sınıflar özel davranış için geçersiz kılar)
-- `buildHeaders()` — varsayılan üstbilgiler (kimlik doğrulama, içerik türü)
-- `transformRequest()` — varsayılan olarak değişiklik yapmadan geçirir
-- `execute()` — yeniden deneme/artan bekleme/devre kesici özellikli ana HTTP döngüsü
+- `buildUrl()` — varsayılan URL yapısı (özel için alt sınıfların geçersiz kılınması)
+- `buildHeaders()` — varsayılan üstbilgileri (kimlik doğrulama, içerik türü)
+- `transformRequest()` — varsayılan olarak doğrudan geçiş
+- `execute()` — retry/backoff/breaker ile ana HTTP döngüsü
 
 ```ts
 // open-sse/executors/default.ts
 export class DefaultExecutor extends BaseExecutor {
-  // OpenAI/Anthropic uyumlu tüm sağlayıcıları işler
-  // Sağlayıcılar yapılandırmaları (URL, kimlik doğrulama, üstbilgiler) kaydeder ancak yürütücü mantığını paylaşır
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
 }
 ```
 
-Sağlayıcıya özgü davranışlar (kimlik doğrulama üstbilgileri, temel URL, sürüm üstbilgileri) ayrı yürütücü sınıfları üzerinden değil, sağlayıcı kayıt defteri aracılığıyla yapılandırılır.
+Sağlayıcıya özgü davranış (kimlik doğrulama üstbilgileri, temel URL, sürüm üstbilgileri), ayrı yürütücü sınıfları tarafından değil, sağlayıcı kayıt defteri aracılığıyla yapılandırılır.
 
 ````
 
 ---
 
-## Servisler (117 modül)
+## Hizmetler (117 modül)
 
-Servisler, işleyicilerin bir araya getirdiği **odaklanmış, tek amaçlı modüllerdir**. Başlıca kategoriler:
+Hizmetler:** odaklı, tek amaçlı modüller** bu işleyiciler oluşturur. Büyük kategoriler:
 
-### Yönlendirme ve Combo
+### Yönlendirme ve Kombinasyon
 
-- `combo.ts` — combo ile yönlendirilen istekler için giriş noktası
+- Birleşik yönlendirmeli istekler için `combo.ts` — giriş noktası
 - `services/autoCombo/` — 16 faktörlü puanlama, 8 otomatik yönlendirme stratejisi
-- `wildcardRouter.ts` — joker karakterli rotaları (`gpt-*`) eşleştirir
-- `modelFamilyFallback.ts` — T5 aile içi geri dönüşü
+- `wildcardRouter.ts` — joker karakterli rotalarla eşleşir (`gpt-*`)
+- `modelFamilyFallback.ts` — T5 aile içi yedek
 
-### Hız Sınırlama ve Kota
+### Hız Sınırlaması ve Kota
 
-- `rateLimitManager.ts` — anahtar+sağlayıcı başına token kovası
+- `rateLimitManager.ts` — anahtar başına jeton paketi + sağlayıcısı
 - `usage.ts` — kullanım kaydı
 - `quotaCache.ts` — bellek içi kota anlık görüntüleri
 
-### Hesap ve Token
+### Hesap ve Jeton
 
-- `tokenRefresh.ts` — 401 durumunda OAuth yenileme
+- 401'de `tokenRefresh.ts` — OAuth yenilemesi
 - `accountFallback.ts` — alternatif hesaba geçiş
 - `sessionManager.ts` — çok turlu oturum durumu
 
-### Akıllı İşlemler
+### İstihbarat
 
-- `intentClassifier.ts` — istek amacını sınıflandırır
-- `taskAwareRouter.ts` — görev türüne göre yönlendirir
-- `thinkingBudget.ts` — düşünme token'larını tahsis eder
-- `contextManager.ts` — yönlendirme bağlamı ekler
+- `intentClassifier.ts` — istek amacını sınıflandırmak
+- Görev türüne göre `taskAwareRouter.ts` — rotası
+- `thinkingBudget.ts` — düşünme jetonlarını tahsis eder
+- `contextManager.ts` — yönlendirme bağlamını enjekte ediyor
 
 ### Dayanıklılık
 
-- `resilience.ts` — yeniden deneme, geri çekilme ve devre kesici orkestrasyonu
+- `resilience.ts` — yeniden deneme, geri çekilme, kesici düzenleme
 - `emergencyFallback.ts` — son çare geri dönüşü
 - `modelDeprecation.ts` — ardıl modellere otomatik yönlendirme
 
 ### Durum
 
-- `signatureCache.ts` — istek imzasına göre yinelenenleri kaldırır
-- `volumeDetector.ts` — yük azaltma
-- `contextHandoff.ts` — oturum serileştirme
+- `signatureCache.ts` — istek imzasıyla tekilleştirildi
+- `volumeDetector.ts` — yük atma
+- `contextHandoff.ts` — oturumu serileştirme
 
 ### Sıkıştırma
 
-- `compression/` (alt dizin) — eksiksiz sıkıştırma işlem hattı
-- Motorları, kural paketlerini ve adaptörleri kapsayan 39 dosya
+- `compression/` (alt dizin) — tam sıkıştırma hattı
+- Motorları, kural paketlerini ve bağdaştırıcıları kapsayan 39 dosya
 
-### Beceriler
+### Yetenekler
 
-- ([SKILLS.md](./SKILLS.md) dosyasında ele alınmıştır)
+- ( [SKILLS.md](./SKILLS.md) kapsamındadır)
 
-### Bellek
+### Hafıza
 
-- ([MEMORY.md](./MEMORY.md) dosyasında ele alınmıştır)
+- ( [MEMORY.md](./MEMORY.md) kapsamındadır)
 
 ---
 
-## Yürütücüler (75+ dosya)
+## Yürütücüler (150 modül)
 
-Her sağlayıcı için bir dosya bulunur. Bunların tümü `BaseExecutor` sınıfını genişletir ve farklı olan davranışları geçersiz kılar.
+Çoğunlukla sağlayıcı başına bir dosya. Yürütücü sınıfların tümü `BaseExecutor` genişletir ve farklı olanı geçersiz kılar; diğer modüller sağlayıcı başına yardımcılardır (araç şemaları, fetch/TTS bağdaştırıcıları, tuhaf işleyiciler).
 
-### Yaygın Kalıplar
+### Ortak Desenler
 
-Sağlayıcılar, yapılandırılmış yürütücüyü döndüren `getExecutor(providerId)` aracılığıyla çözümlenir. OpenAI/Anthropic uyumlu sağlayıcılar `DefaultExecutor` (`executors/default.ts`) kullanır. Sağlayıcıya özgü davranışlar (temel URL, kimlik doğrulama başlıkları, API sürümü) `open-sse/config/providers/` içinde yapılandırılırken istek gövdesi dönüşümleri `open-sse/translator/` içinde gerçekleştirilir.
+Sağlayıcılar, yapılandırılmış yürütücüyü döndüren `getExecutor(providerId)` aracılığıyla çözümlenir. OpenAI/Anthropic-compatible sağlayıcıları `DefaultExecutor` (`executors/default.ts`) kullanır. Sağlayıcıya özgü davranış (temel URL, kimlik doğrulama başlıkları, API sürümü) `open-sse/config/providers/` yapılandırılırken, istek gövdesi dönüşümleri `open-sse/translator/` işlenir.
 
-**Özel URL**, sağlayıcı yapılandırması aracılığıyla ayarlanır:
+**Özel URL** sağlayıcı yapılandırması aracılığıyla ayarlanır:
 
 ```ts
-// open-sse/config/providers/ içindeki sağlayıcı yapılandırması
+// Provider config in open-sse/config/providers/
 export default {
   id: "together",
   baseURL: "https://api.together.xyz/v1/chat/completions",
 }
 ````
 
-**Özel kimlik doğrulama**, sağlayıcı kayıt sisteminin kimlik doğrulama yapılandırması (API anahtarı, OAuth, başlık profilleri) üzerinden gerçekleştirilir.
+**Özel kimlik doğrulama** sağlayıcı kayıt defterinin kimlik doğrulama yapılandırması (API anahtarı, OAuth, başlık profilleri) aracılığıyla gerçekleştirilir.
 
-**Özel istek gövdesi** dönüşümleri (ör. Anthropic'in `system` öğesini `messages` öğesinden ayırması), `open-sse/translator/` içinde sağlayıcı bazında kaydedilir.
+**Özel istek gövdesi** dönüşümler (örneğin, `system` `messages` ayıran Anthropic ), `open-sse/translator/` sağlayıcı başına kaydedilir.
 
 ````
 
-### Yürütücü Fabrikası
+### The Executor Factory
 
-`executors/index.ts`, `getExecutor(providerId)` fonksiyonunu dışa aktarır:
+`executors/index.ts` exports `getExecutor(providerId)`:
 
 ```ts
 import { getExecutor } from "@omniroute/open-sse/executors";
@@ -366,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-Çözümleme, `ExecutorRegistry` (`executors/registry.ts`) üzerinden gerçekleştirilir: her özelleştirilmiş yürütücü, `executors/index.ts` içindeki yerleşik tabloda bildirilir ve modül yüklenirken `registerExecutor(alias, instance)` aracılığıyla kaydedilir; `getExecutor()`, kayıt sistemine başvurur ve özelleştirilmiş girdisi bulunmayan herhangi bir sağlayıcı için belleğe alınmış bir `DefaultExecutor` örneğine geri döner. Tam alias → yürütücü eşlemesi, `tests/unit/executor-map-golden.test.ts` altın testiyle tanımlanır.
+Çözüm `ExecutorRegistry` (`executors/registry.ts`) üzerinden geçer: her özel uygulayıcı `executors/index.ts` yerleşik tablosunda bildirilir ve modül yükünde `registerExecutor(alias, instance)` aracılığıyla kaydedilir; `getExecutor()` kayıt defterine danışır ve özel bir girişi olmayan herhangi bir sağlayıcı için not edilmiş bir `DefaultExecutor` geri döner. Tam takma ad → yürütücü eşlemesi, altın test `tests/unit/executor-map-golden.test.ts` ile karakterize edilir.
 
 ---
 
@@ -481,17 +486,17 @@ Bu, şunları işler:
 
 ## Yapılandırma
 
-`open-sse/config/`, yapılandırma katmanını barındırır:
+`open-sse/config/` konfigürasyon katmanını tutar:
 
-| Dosya                         | Amaç                                                           |
-| ----------------------------- | -------------------------------------------------------------- |
-| `providerRegistry.ts`         | 352 sağlayıcılı katalog üzerindeki sohbet modeli kayıt defteri |
-| `providerModels.ts`           | Model takma adları, format eşleme                              |
-| `constants.ts`                | Zaman aşımları, sınırlar, durum kodları                        |
-| `defaultThinkingSignature.ts` | Varsayılan Claude düşünme imzası                               |
-| `modelStrip.ts` (hizmetlerde) | Sağlayıcı bazında alan kaldırma                                |
+| Dosya                         | Amaç                                                 |
+| ----------------------------- | ---------------------------------------------------- |
+| `providerRegistry.ts`         | 541 sağlayıcı kataloğu üzerinden sohbet modeli kaydı |
+| `providerModels.ts`           | Model takma adları, format eşleme                    |
+| `constants.ts`                | Zaman aşımları, sınırlar, durum kodları              |
+| `defaultThinkingSignature.ts` | Varsayılan Claude düşünme imzası                     |
+| `modelStrip.ts` (hizmetlerde) | Sağlayıcı başına alan ayırma                         |
 
-### Sağlayıcı Kayıt Defteri Şeması
+### Sağlayıcı Kayıt Şeması
 
 ```ts
 interface ProviderConfig {
@@ -506,7 +511,7 @@ interface ProviderConfig {
 }
 ```
 
-Modül yüklenirken gerçekleştirilen Zod doğrulaması, tüm sağlayıcı yapılandırmalarının geçerli olmasını sağlar.
+Modül yükünde Zod doğrulaması, tüm sağlayıcı yapılandırmalarının geçerli olmasını sağlar.
 
 ---
 

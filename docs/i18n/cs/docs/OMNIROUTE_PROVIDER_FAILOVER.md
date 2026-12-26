@@ -4,10 +4,33 @@
 
 ---
 
-Selhání jsou klasifikována před rozhodnutím o opakování pokusu.
+Selhání jsou klasifikována před rozhodnutím o opakování.
 
-Při přechodných selháních, jako jsou vypršení časového limitu, síťové chyby, překročení limitu požadavků a odpovědi poskytovatele 5xx, může dojít k přepnutí na jiného poskytovatele. Chyby ověřování, chyby oprávnění, neplatné požadavky, nedostupné modely a neznámá selhání nejsou slepě opakována.
+Přechodná selhání, jako jsou časové limity, chyby sítě, rychlostní limity a odpovědi poskytovatele 5xx, mohou selhat. Vyčerpaná kvóta nebo kredit (kvóta 429 nebo 402 Je vyžadována platba) se nikdy nezkusí znovu u stejného poskytovatele, ale dojde k selhání u jiného poskytovatele, jehož kvóta je samostatná. Chyby autentizace, chyby oprávnění, neplatné požadavky, nedostupné modely a neznámá selhání nejsou slepě opakována.
 
-Výchozí zásady pro více poskytovatelů umožňují až tři pokusy u poskytovatelů, opakují pokusy při překročení limitu požadavků a vypršení časového limitu a oddělují administrativní deaktivaci od dočasného stavu jističe.
+Výchozí zásada mezi poskytovateli umožňuje až tři pokusy poskytovatelů, limity počtu opakování a časové limity, selhání při vyčerpání kvóty a udržuje zákaz správy oddělený od stavu dočasného okruhu.
 
-Stavy jističe jsou `closed`, `open` a `half_open`. Po uplynutí doby zklidnění je naplánováno omezené ověření; úspěšné ověření jistič uzavře a neúspěšné jej znovu otevře.
+## Kde platí
+
+- **Kombinace** selhání mezi jejich cíli podle vlastní strategie a nastavení komba.
+- **Holé ID modelu** (bez předpony `provider/` ), kterou obsluhuje několik aktivních poskytovatelů, bez komba tohoto přesného názvu, se nejprve odešle do výběrů odvozených poskytovatelů. Pokud tento pokus selže tak, že zásady selžou, stejný požadavek je odeslán dalšímu aktivnímu poskytovateli, který poskytuje id. Odpověď nese `x-omniroute-fallback-attempts` s počtem vyzkoušených poskytovatelů před tím, který odpověděl.
+  - Každý náhradník je autorizován přesně tak, jako by jej vybrala inference. Cíl, který klíč API zablokuje nebo nepřizná, je přeskočen bez upstream volání a klient dostane skutečnou upstream chybu, nikoli odmítnutí zásady pro cíl, který nikdy nepojmenoval.
+  - Pouze neúspěšná odpověď se posune dál: po prvním streamovaném bajtu se nic nepřeruší.
+  - Nouzová záměna záložního modelu se použije pouze v případě, že selhal každý poskytovatel požadovaného modelu.
+  - Požadavek připojený k připojení (`x-omniroute-connection`) na něm zůstane.
+  - Předpona id (`provider/model`) není nikdy přesměrována k jinému poskytovateli.
+
+## Jak si holé ID modelu vybírá svého poskytovatele
+
+ID modelu bez předpony `provider/` jde k vlastnímu prodejci modelu, kde OmniRoute může zjistit. Pravidla žijí v `resolveModelByProviderInference` (`open-sse/services/model.ts`) a pojmenovávají pouze Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic a Gemini. Žádné pravidlo nejmenuje poskytovatele sponzora; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` selže, pokud ano.
+
+- ID v katalogu OpenAI, jako je `gpt-5.5`, přejde na OpenAI, i když nemáte žádné připojení OpenAI. Výjimkou je Codex. S aktivním připojením Codex přejdou výchozí modely Codex CLI, jako je `gpt-5.5`, na Codex, i když je také připojeno OpenAI, a ostatní ID, které oba katalogy sdílejí, přejdou na Codex když OpenAI není připojeno.
+- Kód Claude získá holá ID `claude-*` pouze při zapnutí** Výchozí kód Claude** přepněte na stránce poskytovatele kódu Claude. Ve výchozím nastavení je vypnuto.
+- ID kódu Claude pomlčkou, jako je `claude-sonnet-4-6`, se také shodují s tečkovanou formou, kterou používají jiné katalogy (`claude-sonnet-4.6`). Pokud jeden aktivní poskytovatel obslouží tečkovaný formulář, obdrží požadavek. Pokud to udělá několik a Anthropic je jedním z nich, získá to Anthropic. V opačném případě jej získá poskytovatel, kterého jste připojili jako první, a ostatní se stanou cíli převzetí služeb při selhání. Připojení vytvořená ve stejné milisekundě zachovávají pořadí katalogu. Pokud není žádné aktivní, ID je nejednoznačné a vyžaduje předponu.
+- Pokud neplatí žádné pravidlo, první aktivní poskytovatel v pořadí katalogu zobrazí id: pořadí vestavěného katalogu modelů OmniRoute a poté poskytovatelé, jejichž seznam synchronizovaných modelů má id. Ostatní aktivní poskytovatelé, kteří jej obsluhují, se stanou cíli převzetí služeb při selhání (viz výše). Pokud je několik kandidátů a žádný není aktivní, požadavek selže jako nejednoznačný.
+- Poskytovatelé, kteří uvádějí ID pouze ve svém seznamu synchronizovaných nebo vlastních modelů, jsou seřazeny podle vašeho nejstaršího aktivního připojení ke každému z nich, takže vede poskytovatel, kterého jste připojili jako první.
+- Předpona `provider/model` vždy vyhrává.
+
+Stavy obvodu jsou `closed`, `open` a `half_open`. Cooldown naplánuje ohraničenou sondu; úspěšná sonda uzavře obvod a neúspěšná sonda jej znovu otevře.
+
+Přepnutí při selhání poskytovatele běží uvnitř brány. Chování klienta během výpadku brány najdete [v části Když je samotný OmniRoute nedostupný](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable).

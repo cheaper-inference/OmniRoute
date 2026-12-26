@@ -4,7 +4,7 @@
 
 ---
 
-> **Kwa ufupi**: Sakinisha → Unganisha mtoa huduma wa bure → Elekeza IDE yako kwa OmniRoute. Imekamilika.
+> **Kwa ufupi**: Sakinisha → Unganisha mtoa huduma anayestahiki → Elekeza IDE yako kwenye OmniRoute. Imekamilika.
 
 ---
 
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### Chaguo B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` ndiyo SemVer thabiti ya juu zaidi **iliyochapishwa**. Haifuatilii git `main`. Bainisha `diegosouzapw/omniroute:X.Y.Z` kwa GitOps. Tazama [Lebo za Image / Vituo vya Matoleo](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` ni ya juu zaidi** iliyochapishwa** SemVer imara. Inafanya** sivyo** fuatilia git `main`. Bandika `cheaperinference/omniroute:X.Y.Z` kwa GitOps. Tazama [Lebo za Picha / Idhaa za Kutolewa](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Chaguo C: Kutoka kwenye Msimbo Chanzo
+### Chaguo C: Kutoka Chanzo
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute huanza kwenye `http://localhost:20128`. Dashibodi hufunguka kiotomatik
 
 ---
 
-## Hatua ya 3: Unganisha Mtoa Huduma wa Bure
+## Hatua ya 3: Unganisha Mtoa Huduma Anayestahiki
 
-Unaweza kutumia OmniRoute **bila kulipa chochote** kwa kuunganisha mtoa huduma wa bure.
+Chagua mtoa huduma ambaye masharti na kiwango chake cha matumizi yanakidhi mahitaji yako. Katika **Dashboard → Providers**, unganisha akaunti yako mwenyewe au ufunguo wa API, kisha ujaribu muunganisho. Ufikiaji wa bila malipo na upatikanaji usiohitaji ufunguo havijahakikishwa.
 
-### Chaguo A: Kiro (Claude ya Bure — Hakuna Kadi ya Malipo)
-
-1. Fungua dashibodi kwenye `http://localhost:20128`
-2. Nenda kwenye **Watoa Huduma** → **Ongeza Mtoa Huduma**
-3. Chagua **Kiro AI**
-4. Bofya **Unganisha** (ufunguo wa API hauhitajiki!)
-5. Imekamilika! Sasa unaweza kutumia modeli za Claude bila malipo.
-
-### Chaguo B: OpenCode Free (Hakuna Uthibitishaji)
-
-1. Fungua dashibodi kwenye `http://localhost:20128`
-2. Nenda kwenye **Watoa Huduma** → **Ongeza Mtoa Huduma**
-3. Chagua **OpenCode Free**
-4. Bofya **Unganisha** (ufunguo wa API hauhitajiki!)
-5. Imekamilika! Sasa unaweza kutumia modeli nyingi bila malipo.
-
-### Chaguo C: Pollinations (Ufunguo Hauhitajiki)
-
-1. Fungua dashibodi kwenye `http://localhost:20128`
-2. Nenda kwenye **Watoa Huduma** → **Ongeza Mtoa Huduma**
-3. Chagua **Pollinations**
-4. Bofya **Unganisha** (ufunguo wa API hauhitajiki!)
-5. Imekamilika! Sasa unaweza kutumia GPT-5, Claude, Gemini na nyingine zaidi bila malipo.
+Kwa chaguo-msingi, `auto` haiwajumuishi watoa huduma waliowekewa alama ya `tos: avoid`, ikiwa ni pamoja na Kiro. Kuunganisha akaunti hakubadilishi sera hiyo. Idhini ya kujumuishwa katika **Dashboard → Combos** inatumika kwa michanganyiko yote ya kiotomatiki. Pitia [Mwongozo wa Viwango vya Bila Malipo](./FREE-TIERS-GUIDE.md) kabla ya kuchagua mtoa huduma.
 
 ---
 
@@ -89,19 +67,19 @@ Unapaswa kuona modeli ulizounganisha zikiwa zimeorodheshwa.
 
 ---
 
-## Hatua ya 5: Elekeza IDE au CLI Yako kwa OmniRoute
+## Hatua ya 5: Elekeza IDE au CLI yako kwa OmniRoute
 
-Katika IDE au zana yako ya CLI, weka:
+Katika zana yako IDE au CLI, weka:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
-Ni hayo tu! Sasa IDE yako inatumia OmniRoute pamoja na uteuzi wa kiotomatiki wa mtoa huduma.
+Ni hayo tu! IDE yako sasa inatumia OmniRoute na uteuzi wa mtoaji kiotomatiki.
 
-### Mfano wa IDE: VSCode/Continue.dev
+### IDE Mfano: VSCode/Continue.dev
 
 1. Katika VSCode, sakinisha kiendelezi cha [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
 2. Sasisha `~/.continue/config.yaml` yako ili kuongeza mistari ifuatayo:
@@ -114,77 +92,76 @@ Ni hayo tu! Sasa IDE yako inatumia OmniRoute pamoja na uteuzi wa kiotomatiki wa 
     apiKey: <YOUR_KEY>
 ```
 
-3. Katika kidirisha cha gumzo cha Continue.dev, chagua `OmniRoute - Auto` na utatuma maombi kwa OmniRoute.
-4. (Si lazima) Zoezi kwa msomaji—ruhusu IDE yako isasishe `config.yaml` kwa usanidi mwingine wote uliotayarishwa mapema 😊
+3. Katika kidirisha cha gumzo cha Continue.dev, chagua `OmniRoute - Auto` na utafanya maombi OmniRoute.
+4. (Hiari) Zoezi la msomaji - fanya IDE yako isasishe `config.yaml` na usanidi mwingine wote uliojengwa awali 😊
 
-### Mfano wa CLI: Codex CLI
+### CLI Mfano: Codex CLI
 
-1. Katika mfumo wako wa uendeshaji, weka kigeu cha mazingira kwa kudumu.
-   Kwa macOS/Linux (ongeza kwenye `~/.bashrc` au `~/.zshrc` yako):
+1. Katika mfumo wako wa uendeshaji, weka mabadiliko ya mazingira kwa kuendelea. Kwa macOS/Linux (ongeza kwa `~/.bashrc` yako au `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Kwa Windows (Command Prompt):
+Kwa Windows (Amri ya Amri):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Sasa tuanzishe Codex, lakini ikiwa imesanidiwa kwa ajili ya OmniRoute. Tekeleza:
+2. Sasa wacha tuzindue Codex, lakini tumesanidiwa kwa ajili ya OmniRoute. Endesha:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Unaweza kufanya hivi mwenyewe kupitia `codex` na vigezo vya mstari wa amri ili kubainisha endpoint na ufunguo wa API, lakini kwa amri iliyo hapo juu, OmniRoute hushughulikia kila kitu kwa niaba yako.
+Unaweza kufanya hivyo kwa mikono kupitia `codex` na vigezo vya mstari wa amri ili kutaja mwisho na ufunguo wa api, lakini kwa amri iliyo hapo juu, OmniRoute inakuhudumia kila kitu.
 
-Uzinduzi huo huo wa amri moja hufanya kazi kwa CLI nyingine kupitia kizinduzi cha jumla—`omniroute run <target>` hutumia `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` na `gemini` (tazama [Miunganisho ya CLI](../guides/CLI-INTEGRATIONS.md)).
+Uzinduzi huo wa amri moja hufanya kazi kwa CLIs nyingine kupitia kizindua generic — `omniroute run <target>` inaauni `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, na `gemini` (ona [CLI Integrations](../guides/CLI-INTEGRATIONS.md) ).
 
-3. Sasa CLI inapaswa kuwa inatuma maombi kwa OmniRoute.
+3. CLI inapaswa kutuma maombi kwa OmniRoute sasa.
 
-### Thibitisha kuwa zana yako inaelekeza maombi kwa OmniRoute
+### Thibitisha kuwa zana yako inaelekeza kwa OmniRoute
 
-Unaweza kuona maelezo ya ombi kwa kubofya [Ufuatiliaji/Kumbukumbu](http://localhost:20128/dashboard/logs) kutoka kwenye utepe wa kushoto. Ukibofya zaidi utaona maelezo ya ziada. Pia, unaweza kuona taarifa zinazotumwa kutoka kwenye harness unayoipendelea. Hili ni muhimu kwa madhumuni ya kujifunza na utatuzi.
+Unaweza kuona maelezo ya ombi kwa kubofya [Monitoring/Logs](http://localhost:20128/dashboard/logs) kutoka utepe wa kushoto. Kubofya hukuonyesha maelezo zaidi. Kama dokezo la kando, unaweza kuona ni maelezo gani yanatumwa kutoka kwenye waya unayopenda. Hii ni muhimu kutoka kwa mtazamo wa elimu na utatuzi.
 
 ---
 
-## Hatua Inayofuata ni Ipi?
+## Nini Kinafuata?
 
 - **[Mwongozo wa Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Ruhusu OmniRoute ikuchagulie AI bora zaidi
-- **[Mwongozo wa Watoa Huduma](./PROVIDERS-GUIDE.md)** — Unganisha watoa huduma zaidi (wa bure na wa kulipia)
-- **[Mwongozo wa Viwango vya Bure](./FREE-TIERS-GUIDE.md)** — Pata AI ya bure bila kadi ya malipo
-- **[Utatuzi](../guides/TROUBLESHOOTING.md)** — Rekebisha matatizo ya kawaida
+- **[Mwongozo wa Watoa Huduma](./PROVIDERS-GUIDE.md)** — Unganisha watoa huduma zaidi (bila malipo na wa kulipia)
+- **[Mwongozo wa Viwango vya Bure](./FREE-TIERS-GUIDE.md)** — Kagua masharti ya watoa huduma na vikomo vya viwango vya bure
+- **[Utatuzi wa Matatizo](../guides/TROUBLESHOOTING.md)** — Tatua matatizo ya kawaida
 
 ---
 
-## Maswali ya Kawaida
+## Maswali Yanayoulizwa Mara kwa Mara
 
 ### "Je, ninahitaji ufunguo wa API?"
 
-**Hapana!** Unaweza kutumia watoa huduma wa bure (Kiro, OpenCode Free, Pollinations) bila ufunguo wowote wa API. Waunganishe tu kwenye dashibodi.
+Ufunguo wa API wa OmniRoute huthibitisha zana zako. Vitambulisho vya huduma za nje hutegemea mtoa huduma: baadhi huhitaji ufunguo wa API au kuingia katika akaunti. Ufikiaji wa bila malipo haujahakikishwa.
 
 ### "`auto` ni nini?"
 
-`auto` huiambia OmniRoute ichague kiotomatiki mtoa huduma bora zaidi kwa kila ombi. Huzingatia kasi, gharama, ubora na upatikanaji. Tazama [Mwongozo wa Auto-Combo](./AUTO-COMBO-GUIDE.md) kwa maelezo.
+`auto` huiambia OmniRoute ichague kiotomatiki mtoa huduma bora kwa kila ombi. Huzingatia kasi, gharama, ubora na upatikanaji. Tazama [Mwongozo wa Auto-Combo](./AUTO-COMBO-GUIDE.md) kwa maelezo zaidi.
 
 ### "Inagharimu kiasi gani?"
 
-OmniRoute yenyewe ni **ya bure na ya chanzo huria**. Unalipia tu watoa huduma unaotumia. Watoa huduma wengi wana viwango vya bure—tazama [Mwongozo wa Viwango vya Bure](./FREE-TIERS-GUIDE.md).
+OmniRoute yenyewe ni **bila malipo na ya chanzo huria**. Unalipia tu watoa huduma unaotumia. Watoa huduma wengi wana viwango vya matumizi ya bila malipo — tazama [Mwongozo wa Viwango vya Bila Malipo](./FREE-TIERS-GUIDE.md).
 
 ### "Je, ninaweza kuitumia na Claude Code / Cursor / Copilot?"
 
-**Ndiyo!** OmniRoute hufanya kazi na zana yoyote inayotumia muundo wa OpenAI. Weka tu URL ya msingi kuwa `http://localhost:20128/v1`. Tazama [Mwongozo wa Zana za CLI](../reference/CLI-TOOLS.md) kwa maelekezo mahususi ya usanidi.
+**Ndiyo!** OmniRoute hufanya kazi na zana yoyote inayotumia umbizo la OpenAI. Weka tu URL ya msingi kuwa `http://localhost:20128/v1`. Tazama [Mwongozo wa Zana za CLI](../reference/CLI-TOOLS.md) kwa maelekezo mahususi ya usanidi.
 
-### "Itakuwaje ikiwa mtoa huduma hatapatikana?"
+### "Itakuwaje ikiwa mtoa huduma atapatwa na hitilafu?"
 
-OmniRoute huwaruka kiotomatiki watoa huduma walioshindwa na kujaribu anayefuata. Huhitaji kufanya chochote. Tazama [Mwongozo wa Auto-Combo](./AUTO-COMBO-GUIDE.md) kwa maelezo.
+OmniRoute huwaruka kiotomatiki watoa huduma walioshindwa na kujaribu anayefuata. Huhitaji kufanya chochote. Tazama [Mwongozo wa Auto-Combo](./AUTO-COMBO-GUIDE.md) kwa maelezo zaidi.
 
 ---
 
-## Unahitaji Usaidizi?
+## Je, unahitaji Msaada?
 
-- **[Utatuzi](../guides/TROUBLESHOOTING.md)** — Matatizo ya kawaida na marekebisho yake
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Usaidizi wa jumuiya
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Ripoti hitilafu
+- **[Kutatua matatizo](../guides/TROUBLESHOOTING.md)** — Masuala ya kawaida na marekebisho
+- **[Discord](https://discord.gg/U47eFqAXCn)** Msaada wa Jumuiya ya —
+- **[GitHub Masuala](https://github.com/cheaper-inference/OmniRoute/issues)** — Ripoti hitilafu

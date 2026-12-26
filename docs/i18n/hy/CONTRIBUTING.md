@@ -13,117 +13,109 @@ UI/UX-ի, i18n-ի, CLI-ի, տվյալների բազայի և կառուցման
 
 ---
 
-## Մշակման միջավայրի կարգավորում
+## Զարգացման կարգավորում
 
-### Նախապայմաններ
+### Նախադրյալներ
 
-- **Node.js** `>=22.22.3 <23` կամ `>=24.0.0 <27` (խորհուրդ է տրվում՝ 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` կամ `>=24.0.0 <27` (խորհուրդ է տրվում՝ 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ օգտագործողներ (Node 24+).** `npm install`-ից հետո ստուգեք, որ բնիկ մոդուլները տեղադրվել են.
-> `node -e "require('better-sqlite3')"`։ Եթե այն ձախողվում է `MODULE_NOT_FOUND` սխալով,
-> գործարկեք `npm approve-scripts better-sqlite3 && npm install`։ Տե՛ս
-> [Խնդիրների լուծում](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module)։
+> **Windows հանգույց 24-ով:** օգտագործեք ընթացիկ 24 LTS կարկատանի թողարկումը (առնվազն 24.20.0): Ավելի վաղ թողարկումները կարող են ընդհատվել հաջող փորձարկումներից հետո, երբ `--test-force-exit` փակում է գործընթացը: Node-ի [Windows libuv շտկումը](https://github.com/nodejs/node/pull/61999) հասցեագրում է այս գործարկման խափանումը; միացված պահեք թեստի պնդումները և վազորդի ելքի ստուգումները:
 
 - **Git**
 
 ### Կլոնավորում և տեղադրում
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Միջավայրի փոփոխականներ
+Տեղադրման համար օգտագործեք դրամարկղ իր սեփական կախվածության ծառով: CI ի npm տարբերակին համապատասխանելու համար օգտագործեք փին [config/ci/toolchain.json](../../../config/ci/toolchain.json) ում:
+
+`setup:dev` պատրաստում է կողպված Bun գործարկիչը, ստուգում է տեղադրված բնիկ գործարկման ժամանակները, համաժամացնում է `.env` և տեղադրում Husky կեռիկներ: Նախքան տեղական ինտեգրացիոն փաթեթը գործարկելը, պատրաստեք OpenCode գործարկիչը:
 
 ```bash
-# Ստեղծեք ձեր .env-ը ձևանմուշից
-cp .env.example .env
-
-# Գեներացրեք անհրաժեշտ գաղտնիքները
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-Մշակման համար հիմնական փոփոխականները.
+### Շրջակա միջավայրի փոփոխականներ
 
-| Փոփոխական              | Մշակման լռելյայն արժեք   | Նկարագրություն                      |
-| ---------------------- | ------------------------ | ----------------------------------- |
-| `PORT`                 | `20128`                  | Սերվերի պորտ                        |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Առջևի մասի հիմնական URL             |
-| `JWT_SECRET`           | (գեներացնել վերևում)     | JWT-ի ստորագրման գաղտնիք            |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Առաջին մուտքի գաղտնաբառ             |
-| `APP_LOG_LEVEL`        | `info`                   | Մատյանների մանրամասնության մակարդակ |
+Գործարկեք `npm run env:sync` կաղապարից `.env` ստեղծելու կամ բացակայող գրառումները ավելացնելու համար: Այն առաջացնում է մեքենայի ID աղը նոր միջավայրի համար և պահպանում է առկա արժեքները: Սերվերը տրամադրում է JWT և API հիմնական գաղտնիքները առաջին մեկնարկին:
 
-### Կառավարման վահանակի կարգավորումներ
+Զարգացման հիմնական փոփոխականները.
 
-Կառավարման վահանակը տրամադրում է UI փոխարկիչներ այն գործառույթների համար, որոնք կարող են կարգավորվել նաև միջավայրի փոփոխականների միջոցով.
+| Փոփոխական              | Զարգացման լռելյայն              | Նկարագրություն                                                                                                                                     |
+| ---------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                         | Սերվերի նավահանգիստ                                                                                                                                |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`        | Հիմք URL ճակատային մասի համար                                                                                                                      |
+| `JWT_SECRET`           | (ստեղծվել է գործարկման ժամանակ) | JWT ստորագրման գաղտնիք                                                                                                                             |
+| `INITIAL_PASSWORD`     | _(չսահմանված)_                  | Ընտրովի առաջին բեռնման գաղտնաբառ; թողնել չկարգավորված ներբեռնման հրաշագործի համար (մեկանգամյա bootstrap թոքեն տեղեկամատյաններում անջատված օղակում) |
+| `APP_LOG_LEVEL`        | `info`                          | Մատյանների խոսակցական մակարդակը                                                                                                                    |
 
-| Կարգավորման տեղադրություն   | Փոխարկիչ                  | Նկարագրություն                                   |
-| --------------------------- | ------------------------- | ------------------------------------------------ |
-| Կարգավորումներ → Ընդլայնված | Վրիպազերծման ռեժիմ        | Միացնել հարցումների վրիպազերծման մատյանները (UI) |
-| Կարգավորումներ → Ընդհանուր  | Կողագոտու տեսանելիություն | Ցուցադրել/թաքցնել կողագոտու բաժինները            |
+### Վահանակի կարգավորումներ
 
-Այս կարգավորումները պահվում են տվյալների բազայում և պահպանվում են վերագործարկումների ընթացքում՝ սահմանված լինելու դեպքում վերագրելով միջավայրի փոփոխականների լռելյայն արժեքները։
+Վահանակի վահանակը տրամադրում է UI անջատիչներ այն հնարավորությունների համար, որոնք կարող են կազմաձևվել նաև շրջակա միջավայրի փոփոխականների միջոցով.
 
-### Տեղային գործարկում
+| Տեղադրության կարգավորում    | Փոխարկել                         | Նկարագրություն                                   |
+| --------------------------- | -------------------------------- | ------------------------------------------------ |
+| Կարգավորումներ → Ընդլայնված | Վրիպազերծման ռեժիմ               | Միացնել վրիպազերծման հարցումների մատյանները (UI) |
+| Կարգավորումներ → Ընդհանուր  | Կողային վահանակի տեսանելիություն | Show/hide կողագոտի հատվածներ                     |
+
+Այս կարգավորումները պահվում են տվյալների բազայում և պահպանվում են վերագործարկումների ընթացքում՝ վերացնելով env var կանխադրվածները, երբ սահմանված է:
+
+### Վազում տեղական
 
 ```bash
-# Մշակման ռեժիմ (թեժ վերաբեռնում)
+# Development mode (hot reload)
 npm run dev
 
-# Արտադրական կառուցում
-npm run build    # next build → .build/next/, ապա assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Արագ՝ միայն հետնամասի/API-ի կոմպիլյացիա ներդրողների փոփոխությունների համար
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Թողարկման կառուցում (մաքուր վերակառուցում + HEAD ստուգիչ — պարտադիր է տեղակայման համար)
-npm run build:release   # rm -rf .build dist && կառուցում + գրանցում է dist/BUILD_SHA-ը
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Պորտի տարածված կարգավորում
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Ներդրողի կառուցումը կատարում է միայն կոմպիլյացիոն վավերացում. այն չի հավաքում ինքնուրույն
-բաշխումը և չի կառուցում ընտրովի բնիկ փաթեթավորման ռեսուրսները։ Օգտագործեք սովորական արտադրական կառուցումը, երբ
-անհրաժեշտ է վավերացնել առաքման համար պատրաստ փաթեթը։
+Աջակցողի կառուցումը կատարում է միայն կոմպիլյացիայի վավերացում. այն չի հավաքում ինքնուրույն բաշխումը կամ չի ստեղծում կամընտիր բնիկ փաթեթավորման ակտիվներ: Օգտագործեք սովորական արտադրության կառուցվածքը, երբ ձեզ անհրաժեշտ է վավերացնել առաքվող փաթեթը:
 
-### Կառուցման արդյունքի կառուցվածքը
+### Կառուցեք ելքային դասավորությունը
 
-| Գրացուցակ | Բովանդակություն                                                                                | Հետագծվում է |
-| --------- | ---------------------------------------------------------------------------------------------- | ------------ |
-| `src/`    | Հավելվածի սկզբնաղբյուր (TypeScript / TSX)                                                      | Այո          |
-| `.build/` | Միջանկյալ ֆայլեր՝ `next build`-ի արդյունքը (անտեսվում է Git-ի կողմից, `distDir = .build/next`) | Ոչ           |
-| `dist/`   | Առաքելի փաթեթ՝ հավաքված `assembleStandalone`-ի միջոցով (անտեսվում է Git-ի կողմից)              | Ոչ           |
+| տեղեկատու | Բովանդակություն                                                       | Հետևվել է |
+| --------- | --------------------------------------------------------------------- | --------- |
+| `src/`    | Հավելվածի աղբյուրը (TypeScript / TSX)                                 | Այո՛      |
+| `.build/` | Միջանկյալներ — `next build` ելք (gitignored, `distDir = .build/next`) | Ոչ        |
+| `dist/`   | Առաքվող — փաթեթ՝ հավաքված `assembleStandalone` ի կողմից (անտեսված)    | Ոչ        |
 
-Կառուցման շղթան մեկ անցումով է.
+Կառուցման խողովակաշարը մեկ անցուղի է.
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js-ի արդյունք)
-  └─ assembleStandalone()                 (պատճենում է ինքնուրույն փաթեթը + ստատիկ ֆայլերը + հանրային ֆայլերը + բնիկ ռեսուրսները)
-       └─ արդյունք՝ dist/                 (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release`-ը լրացուցիչ նախ մաքրում է երկու գրացուցակներն էլ և գրում է
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`)՝ որպես տեղակայման ամբողջականության ստուգիչ։
+`npm run build:release` լրացուցիչ մաքրում է երկու դիրեկտորիաները և գրում է `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) որպես տեղակայման ամբողջականության պահակ:
 
-`npm run build:contributor`-ն օգտագործում է միայն հետնամասի կառուցման պրոֆիլը։ Կառուցման ընթացքում այն ժամանակավորապես փոխարինում է
-կառավարման վահանակի UI ֆայլերը ժամանակավոր տարբերակներով, պահպանում է API երթուղիների մշակիչները և կառուցումից հետո վերականգնում է սկզբնական ֆայլերը։
-Կառավարման վահանակի UI-ի վրա ազդող փոփոխությունների կամ թողարկման ամբողջական վավերացման համար օգտագործեք `npm run build`։
-Ներդրողի պրոֆիլը չի փոխարինում թողարկման կառուցմանը։
+`npm run build:contributor` օգտագործում է միայն backend-ի կառուցման պրոֆիլը: Այն ժամանակավորապես փակում է վահանակի UI ֆայլերը կառուցման ընթացքում, պահում է API երթուղու մշակողները և վերականգնում է սկզբնական ֆայլերը կառուցումից հետո: Օգտագործեք `npm run build` փոփոխությունների համար, որոնք ազդում են UI վահանակի վրա կամ ամբողջական թողարկման վավերացման համար. ներդրողի պրոֆիլը չի փոխարինում թողարկման կառուցմանը:
 
-> **VPS տեղակայման նշում.** հեռակա պատկերի `/usr/lib/node_modules/omniroute/app/`
-> գրացուցակը չի փոխվել։ Տեղակայման գործիքները rsync-ի միջոցով `dist/`-ի բովանդակությունը համաժամացնում են դրա մեջ։
-> Փոխվել է միայն ռեպոզիտորիայի ներսում կառուցման արդյունքի ուղին (`app/` → `dist/`)։
+> **VPS deploy նշում.** հեռակառավարվող պատկերի տեղեկատու `/usr/lib/node_modules/omniroute/app/` անփոփոխ է: Տեղակայման հմտությունները համաժամեցնում են `dist/` ի բովանդակությունը դրա մեջ: Միայն ռեպո կառուցման ելքային ուղին է տեղափոխվել (`app/` → `dist/`):
 
-Լռելյայն URL-ներ.
+Կանխադրված URLs:
 
-- **Կառավարման վահանակ**՝ `http://localhost:20128/dashboard`
-- **API**՝ `http://localhost:20128/v1`
+- **Վահանակ** ՝ `http://localhost:20128/dashboard`
+- **API**: `http://localhost:20128/v1`
 
 ---
 
@@ -171,88 +163,88 @@ refactor(db): consolidate rate limit tables
 
 ---
 
-## Թեստերի գործարկում
+## Վազքային թեստեր
 
 ```bash
-# Բոլոր թեստերը (մոդուլային + vitest + էկոհամակարգային + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Մեկ թեստային ֆայլ (Node.js-ի ներկառուցված թեստային գործարկիչ. թեստերի մեծ մասն օգտագործում է սա)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Միայն ձեր փոփոխությունից ազդված մոդուլային թեստերը (նույն TIA ընտրիչը, ինչ CI դարպասում, #8084)
-npm run test:scoped            # վերջին commit-ի (կամ աշխատանքային ծառի) փոփոխությունները
-npm run test:scoped:staged     # միայն staged փոփոխությունները. հարմար է pre-commit գործարկման հետ
-npm run test:scoped:full       # նախ վերակառուցեք import-ների գրաֆի քարտեզը (ֆայլեր ավելացնելուց/տեղափոխելուց հետո)
-# Exit 1 + «գործարկեք ամբողջ հավաքակազմը» նշանակում է, որ փոխվել է առանցքային ֆայլ
-# (tsconfig, package.json, …) կամ չքարտեզագրված աղբյուր. ընտրիչն անվտանգ կերպով ձախողվում է և երբեք անձայն բաց չի թողնում։
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP սերվեր, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E թեստեր (պահանջում է Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# Արձանագրային հաճախորդների E2E (MCP փոխադրամիջոցներ, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Էկոհամակարգի համատեղելիության թեստեր
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Ծածկույթի շեմ՝ 60% հրահանգներ/տողեր/ֆունկցիաներ/ճյուղեր
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Lint + ձևաչափի ստուգում
+# Lint + format check
 npm run lint
 npm run check
 
-# Իրական upstream combo-ի պայմանական smoke թեստ (պահանջում է VPS հասանելիություն + իրական մատակարարի կրեդիտներ)
-# Դիմում է ԻՐԱԿԱՆ մատակարարներին՝ փոքր ծախսով։ ԵՐԲԵՔ չի գործարկվում CI-ում։ Առանց պայմանը միացնելու՝ մաքուր կերպով բաց է թողնվում։
-# Պահանջվում է՝ ssh root@192.168.0.15 հասանելիություն (VPS-ից օգտագործում է DB-ի միայն ընթերցման snapshot)։
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS-ի կենդանի smoke թեստ՝ պարզ Node ESM սկրիպտներ, որոնք անմիջապես դիմում են կենդանի .15 սերվերին։
-# Պահանջվում է՝ ssh root@192.168.0.15 հասանելիություն (combo-ները ստեղծվում/քանդվում են SSH sqlite-ի միջոցով)։
-# Դիմում է ԻՐԱԿԱՆ մատակարարներին (փոքր ծախսով)։ Ստեղծում/ջնջում է միայն __live_test__* combo-ներ։ ԵՐԲԵՔ չի գործարկվում CI-ում։
-# .15-ում REQUIRE_API_KEY=false է, ուստի API key չի պահանջվում, բայց սահմանված լինելու դեպքում հաշվի է առնում COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY։
-npm run test:combo:live:vps              # 7 HTTP սցենար (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # ավելացնում է մատակարարների միջև իրական failover սցենար (ընդամենը՝ 8)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Ծածկույթի նշումներ՝
+Ծածկույթի նշումներ.
 
-- `npm run test:coverage`-ը չափում է հիմնական մոդուլային թեստերի հավաքակազմի աղբյուրային ծածկույթը, բացառում է `tests/**`-ը և ներառում է `open-sse/**`-ը
-- Pull request-ները պետք է պահպանեն հրահանգների/տողերի/ֆունկցիաների/ճյուղերի ծածկույթի **60%+** շեմը
-- Եթե PR-ը փոխում է արտադրական կոդը `src/`, `open-sse/`, `electron/` կամ `bin/` ուղիներում, ապա նույն PR-ում պետք է ավելացնի կամ թարմացնի ավտոմատացված թեստերը
-- `npm run coverage:report`-ը տպում է ծածկույթի վերջին գործարկման մանրամասն՝ ըստ ֆայլերի հաշվետվությունը
-- `npm run test:coverage:legacy`-ն պահպանում է հին չափանիշը՝ պատմական համեմատության համար
-- Ծածկույթի փուլային բարելավման ճանապարհային քարտեզը տե՛ս `docs/ops/COVERAGE_PLAN.md`-ում
+- `npm run test:coverage` մաքրում է `coverage/` `c8` գործարկելուց առաջ: Այն չափում է աղբյուրի ծածկույթը հիմնական միավորի թեստային փաթեթի համար, բացառում է `tests/**` և ներառում է `open-sse/**`:
+- Նրա `--check-coverage` դրոշներն ապահովում են 60% statements/lines/functions/branches. Դա [`AGENTS.md`](../../../AGENTS.md) ում Hard Rule 9-ի բացարձակ հատակն է, ոչ թե այն բարը, որը որոշում է ձգման հարցումը:
+- Արգելափակող գիծը ծածկույթն է. `coverage.*` չափումները [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ում, դատված CI ով** Ծածկույթ** ստուգել. Կարդացեք ընթացիկ արժեքները այդ ֆայլից, այլ ոչ թե փաստաթղթից. թողարկումը խստացնում է դրանք `npm run quality:ratchet -- --update` ով: Վազքը, որն անցնում է 60% հատակը, դեռևս կարող է ձախողել արգելանիվը:
+- Տիպիկ զարգացման մեքենայի վրա մոնոլիտ `npm run test:coverage` կարող է չավարտվել: Ամբողջ հավաքակազմը գրում է տասնյակ գիգաբայթ հում V8 ծածկույթ, և `c8` ամբողջը ծալում է վազքի վերջում: CI այդպես չի աշխատում: Յուրաքանչյուր միավորի բեկորը ծալում է իր ծածկույթը, և Ծածկույթի աշխատանքը միավորում է բեկորի արդյունքները մեկ հաշվետվության մեջ ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), բաժիններ «Միավորի ծածկույթ. միաձուլված յուրաքանչյուր բեկորի համար» և «Ծածկույթի արգելանիվն աշխատում է `test-coverage` ով»):
+- Արդյունքը կարդալու համար, որը որոշում է ձգման հարցումը, բացեք այն** Ծածկույթ** ստուգել. Աշխատանքի ամփոփագիրը պարունակում է լուսաբանման հաշվետվությունը և զրահի արդյունքը, իսկ `coverage-report` արտեֆակտը պարունակում է `coverage-summary.json` և `coverage-report.md`: Աշխատանքն աշխատում է միայն այն ժամանակ, երբ յուրաքանչյուր միավորի բեկորը վազեց և անցավ: Նախագծի ձգման հարցումի դեպքում, pull-ի հարցումով, CI ը դասակարգվում է որպես կոդի փոփոխություններ չունեցող կամ կարմիր բեկորից հետո,** Ծածկույթ** ցուցադրվում է որպես բաց թողնված՝ առանց ամփոփագրի կամ արտեֆակտի: Ոչ սևագիր քաշելու հարցումով, որը փոխում է կոդը և բացվել է այս պահոցի մասնաճյուղից,**PR Ծածկույթ Մեկնաբանություն** Աշխատանքը հրապարակում է հաշվետվությունը որպես մեկնաբանություն: Երբ Coverage-ը չաշխատեց, այդ մեկնաբանությունն ասում է, որ ծածկույթի արտեֆակտը հասանելի չէր:
+- Եթե PR փոխում է արտադրության կոդը `src/`, `open-sse/`, `electron/` կամ `bin/` ում, այն պետք է ավելացնի կամ թարմացնի ավտոմատ թեստերը նույն PR ում:
+- `npm run coverage:report` տպում է մանրամասն ֆայլ առ ֆայլ հաշվետվություն վերջին լուսաբանման գործարկումից
+- `npm run test:coverage:legacy` պահպանում է ավելի հին չափանիշը պատմական համեմատության համար
+- Ծածկույթի փուլային բարելավման ճանապարհային քարտեզի համար տես `docs/ops/COVERAGE_PLAN.md`
 
-### Pull Request-ի պահանջներ
+### Քաշեք խնդրանքի պահանջները
 
-Նախքան PR բացելը, օգտագործեք
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)-ը՝ ձեր կատարած փոփոխությունների համար
-կենտրոնացված ցիկլը գործարկելու նպատակով։ Ամբողջական մոդուլային հավաքակազմը (CI-ի 4 shard), Vitest-ը, ծածկույթի **60%+** շեմը և
-արտադրական build-ը CI-ի պատասխանատվությունն են. դրանք տեղային գործարկելը լրացուցիչ օգտակար ազդանշան չի տալիս, որը PR-ի
-ստուգումներն արդեն չեն տրամադրի, իսկ ավելի փոքր մեքենաներում կարող է ամբողջությամբ ծանրաբեռնել host-ը (#8084)՝
+Նախքան PR բացելը, օգտագործեք [Contribution Golden Path-ը](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ՝ ձեր փոխածի համար կենտրոնացված օղակը գործարկելու համար: Ամբողջ միավորի փաթեթը (հատված CI ով, տե՛ս [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, ծածկույթի հատակը և զրահը (տես վերևում գտնվող «Ծածկույթի նշումները») և արտադրության կառուցումը CI ի պատասխանատվությունն է, — դրանք տեղական գործարկելը ազդանշան չի տալիս, որ PR ստուգումները արդեն չեն տա ձեզ, իսկ ավելի փոքր մեքենաներում այն կարող է հագեցնել հյուրընկալողը (#8084):
 
-- Գործարկեք ձեր փոփոխությունը ծածկող թեստային ֆայլերը՝ `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- Գործարկեք `npm run lint`
-- Երբ արտադրական կոդը փոխվում է, նույն PR-ում ներառեք կամ թարմացրեք ավտոմատացված թեստերը
-- Երբ արտադրական կոդը փոխվել է, PR-ի նկարագրության մեջ ներառեք փոփոխված կամ ավելացված թեստային ֆայլերը
-- Ստուգեք PR-ի SonarQube արդյունքը, երբ նախագծի secrets-ը կարգավորված են CI-ում
+- Գործարկեք փորձնական ֆայլերը, որոնք ծածկում են ձեր փոփոխությունը՝ `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Run `npm run lint`
+- Ներառեք կամ թարմացրեք ավտոմատ թեստերը նույն PR ում, երբ արտադրության ծածկագիրը փոխվում է
+- `node:test` ֆայլերում դրեք ամեն վերին մակարդակի `await` (օրինակ՝ `await import(...)`) առաջին `test()` / `describe()` առաջ: `--test-force-exit` տակ, այն հետո գրանցված թեստերը երբեք չեն կարող լուռ գործարկել (#18045, ուժի մեջ է `npm run check:test-tla-order` կողմից)
+- Ներառեք փոփոխված կամ ավելացված թեստային ֆայլերը PR նկարագրության մեջ, երբ արտադրության կոդը փոխվի
+- Ստուգեք SonarQube արդյունքը PR ում, երբ նախագծի գաղտնիքները կազմաձևված են CI ում
 
-Թեստերի ընթացիկ վիճակը՝ **122 մոդուլային թեստային ֆայլ**, որոնք ընդգրկում են՝
+Թեստի ընթացիկ կարգավիճակը.** 122 միավոր թեստային ֆայլեր** ծածկում:
 
-- Մատակարարների translator-ներ և ձևաչափի փոխակերպում
-- Հարցումների հաճախականության սահմանափակում, circuit breaker և դիմակայունություն
-- Իմաստային cache, idempotency և առաջընթացի հետևում
-- Տվյալների բազայի գործողություններ և schema (DB-ի 21 մոդուլ)
-- OAuth հոսքեր և նույնականացում
-- API endpoint-ների վավերացում (Zod v4)
-- MCP սերվերի գործիքներ և scope-ի պարտադրում
-- Memory և Skills համակարգեր
+- Մատակարարի թարգմանիչներ և ձևաչափի փոխակերպում
+- Փոխարժեքի սահմանափակում, անջատիչ և ճկունություն
+- Իմաստային քեշ, անզորություն, առաջընթացի հետևում
+- Տվյալների բազայի գործառնություններ և սխեման (21 DB մոդուլ)
+- OAuth հոսքերը և նույնականացումը
+- API վերջնակետի վավերացում (Zod v4)
+- MCP սերվերի գործիքներ և շրջանակի կիրարկում
+- Հիշողության և հմտությունների համակարգեր
 
 ---
 
@@ -291,72 +283,72 @@ npm run test:combo:live:vps:failover     # ավելացնում է մատակա�
 
 ---
 
-## Նախագծի կառուցվածքը
+## Ծրագրի կառուցվածքը
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Վահանակի էջեր (23 բաժին)
-│   ├── api/                # API երթուղիներ (51 գրացուցակ)
-│   └── login/              # Նույնականացման էջեր (.tsx)
-├── domain/                 # Քաղաքականությունների շարժիչ (policyEngine, comboResolver, costRules և այլն)
-├── lib/                    # Հիմնական բիզնես տրամաբանություն (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3 արձանագրության սերվեր
-│   ├── acp/                # Agent Communication Protocol ռեեստր
-│   ├── compliance/         # Համապատասխանության քաղաքականությունների շարժիչ
-│   ├── db/                 # SQLite տիրույթի մոդուլներ + 130 միգրացիա
-│   ├── memory/             # Մշտական խոսակցական հիշողություն
-│   ├── oauth/              # OAuth մատակարարներ, ծառայություններ և օգտակար գործիքներ
-│   ├── skills/             # Ընդլայնվող հմտությունների շրջանակ
-│   ├── usage/              # Օգտագործման հետևում և ծախսերի հաշվարկ
-│   └── localDb.ts          # Միայն վերաարտահանման շերտ է՝ երբեք այստեղ տրամաբանություն մի ավելացրեք
-├── middleware/              # Հարցումների միջնաշերտ (promptInjectionGuard)
-├── mitm/                   # MITM միջնորդ սերվեր (վկայագիր, DNS, նպատակային երթուղավորում)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React բաղադրիչներ (.tsx)
-│   ├── constants/          # Մատակարարների սահմանումներ (329), MCP շրջանակներ, երթուղավորման 19 ռազմավարություն
-│   ├── utils/              # Ավտոմատ անջատիչ, մաքրիչ, նույնականացման օժանդակ գործառույթներ
-│   └── validation/         # Zod v4 սխեմաներ
-└── sse/                    # SSE միջնորդավորման խողովակաշար
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # @omniroute/open-sse աշխատանքային տարածք
-├── executors/              # Կատարիչների իրականացման 89 մոդուլ
-├── handlers/               # Հարցումների 11 մշակիչ (զրույց, պատասխաններ, ներդրումներ, պատկերներ և այլն)
-├── mcp-server/             # MCP սերվեր (110 եզակի գործիք, 3 փոխադրամիջոց, 33 շրջանակ)
-├── services/               # Վերին մակարդակի 178 ծառայություն (combo, autoCombo, rateLimitManager և այլն)
-├── translator/             # Ձևաչափերի փոխարկիչներ (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Responses API փոխակերպիչ
-└── utils/                  # 22 օգտակար մոդուլ (հոսք, TLS, միջնորդ սերվեր, գրանցում)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron աշխատասեղանի հավելված (բազմահարթակ)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js թեստերի գործարկիչ (1,574 թեստային ֆայլ)
-├── integration/            # Ինտեգրացիոն թեստեր
-├── e2e/                    # Playwright թեստեր
-├── security/               # Անվտանգության թեստեր
-├── translator/             # Փոխարկիչին հատուկ թեստեր
-└── load/                   # Բեռնվածության թեստեր
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Ճարտարապետական որոշումների գրառումներ
-├── architecture/            # Համակարգի ճարտարապետություն և դիմակայունություն
-├── comparison/              # OmniRoute-ն այլընտրանքների համեմատ
-├── compression/             # Սեղմման ուղեցույցներ և կանոններ
-├── dev/                     # Մշակման ուղեցույցներ
-├── diagrams/                # Ճարտարապետական գծապատկերներ
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Օգտագործողի ուղեցույց, Docker, կարգավորում, անսարքությունների վերացում
-├── i18n/                    # Միջազգայնացված README թարգմանություններ
-├── marketing/               # Մարքեթինգային նյութեր
-├── ops/                     # Տեղակայում, միջնորդ սերվեր, ծածկույթ, թողարկումներ
-├── providers/               # Մատակարարներին հատուկ փաստաթղթեր
-├── reference/               # API տեղեկատու, միջավայրի փոփոխականներ, CLI գործիքներ, անվճար մակարդակներ
-├── releases/                # Թողարկումների նշումներ
-├── routing/                 # Ավտոմատ համակցման շարժիչ, դատողության վերարտադրում
-├── screenshots/             # Վահանակի սքրինշոթներ
-├── security/                # Պաշտպանիչ սահմանափակումներ, համապատասխանություն, գաղտնիություն, նշաններ
-└── specs/                   # Նախագծման տեխնիկական բնութագրեր
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -397,6 +389,32 @@ docs/
 
 ---
 
+## Ամրագրեք անվճար պլանը 10 րոպեում
+
+1. Բացեք մատակարարի պաշտոնական էջը: Պատճենեք նախադասությունը կամ JSON դաշտը, որը ցույց է տալիս փոփոխությունը:
+2. Գտեք տողը `open-sse/config/freeModelCatalog.data.ts` ում: Անհրաժեշտության դեպքում թարմացրեք `monthlyTokens`, `freeType` կամ IDs : Թարմացրեք `// evidence:` մեկնաբանությունը URL ով, ամսաթվով և մեջբերումով: Սահմանեք `FREE_CATALOG_CURATED_AT` ամսաթիվը, երբ ստուգել եք աղբյուրը:
+3. Մի շարքի համար, որը դեռևս տրամադրում է անվճար մուտք, գործարկեք օգնականը թարմացված մատակարարի և մոդելի IDs ի և URL պաշտոնական աղբյուրի հետ:
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   JSON ավելացրեք `evidence` զանգվածին `config/quality/free-catalog-evidence.json` ում՝ փոխարինելով այդ տողի ցանկացած մուտք: Լրացրեք յուրաքանչյուր `TODO` աղբյուրի քաղվածքով, եթե պահանջվում է, ամփոփումով, սահմանափակումներով և ձեր անունով կամ GitHub բռնակով: Հեռացրեք տողի հին բանալին `debt` ից, եթե առկա է: Հեռացրեք IDs մոդելի հնացած գրառումները, որոնք հեռացվել, վերանվանվել կամ նշվել են `discontinued`:
+
+4. Նույն PR ում թարմացրեք մատակարարի հետաքննությունը `scripts/quality/catalog-drift/manifest.json` ում: Թարմացրեք ակնկալվող արտահայտությունը կամ JSON պնդումը, `excerpt.sha256_16` և `backs` ըստ անհրաժեշտության: Ավելացրեք հետաքննություն, եթե մատակարարը չունի: Օգտագործեք հանրային GET էջի կամ API մատակարարի սեփական տիրույթում: Եթե այսօրվա աղբյուրը հակասում է կատալոգին, և շտկումը պետք է սպասել, մի փոխեք `backs` թաքցնելու համար: Այդպես ասեք թողարկման մեջ և PR նկարագրության մեջ։ Եթե խնդիրն ավարտվելուց հետո զոնդը դեռ հայտնաբերում է նույն փոփոխությունը, դետեկտորը մեկնաբանում է, որ զոնդը դեռ տեսնում է հին ելակետը:
+5. Գործարկել երկու ստուգումները:
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Բացեք PR ն և ավելացրեք `Closes #<issue>` դրա նկարագրությանը:
+
+[Հաղորդեք անվճար պլանի փոփոխության մասին](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml) : Երբ խնդիրների գրումը միացված է, ամենօրյա դետեկտորը բացում է `catalog-drift` խնդիրները, որոնք յուրաքանչյուրը կարող է վերցնել:
+
+---
+
 ## Pull Request-ի ստուգաթերթ
 
 - [ ] Թեստերն անցնում են (`npm test`)
@@ -408,7 +426,7 @@ docs/
 - [ ] Սխալների պատասխաններն անցնում են `buildErrorBody()` / `sanitizeErrorMessage()`-ի միջոցով. պատասխանների մարմիններում չկան չմշակված stack trace-եր (տե՛ս [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Shell հրամանները (`exec` / `spawn`) կատարման ժամանակի արժեքները փոխանցում են `env`-ի միջոցով, ոչ թե տողային ինտերպոլյացիայով
 - [ ] Բոլոր մուտքային տվյալները վավերացված են Zod սխեմաներով
-- [ ] Օգտատերերին տեսանելի փոփոխությունների համար `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md`-ում ավելացվել է փոփոխությունների մատյանի **հատված** (տե՛ս [`changelog.d/README.md`](./changelog.d/README.md)). մի՛ խմբագրեք `CHANGELOG.md`-ն անմիջապես. թողարկման ժամանակ հատվածները համախմբվում են և երբեք չեն հակասում տարբեր PR-ների միջև
+- [ ] Օգտատերերին տեսանելի փոփոխությունների համար `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md`-ում ավելացվել է փոփոխությունների մատյանի **հատված** (տե՛ս [`changelog.d/README.md`](../../../changelog.d/README.md)). մի՛ խմբագրեք `CHANGELOG.md`-ն անմիջապես. թողարկման ժամանակ հատվածները համախմբվում են և երբեք չեն հակասում տարբեր PR-ների միջև
 - [ ] Փաստաթղթերը թարմացվել են (եթե կիրառելի է)
 - [ ] CodeQL-ի / Secret-Scanning-ի նոր զգուշացումներ չեն բացվել, կամ յուրաքանչյուրն անտեսվել է՝ համապատասխան `docs/security/` փաստաթղթին հղում կատարող տեխնիկական հիմնավորմամբ
 - [ ] Դուստր պրոցեսներ գործարկող երթուղիները (`/api/mcp/`, `/api/cli-tools/runtime/`) դասակարգված են որպես `isLocalOnlyPath()`՝ `src/server/authz/routeGuard.ts`-ում. տե՛ս [Խիստ կանոն #15](docs/security/ROUTE_GUARD_TIERS.md)
@@ -428,8 +446,8 @@ VPS-ում տեղակայելու համար օգտագործեք `npm run build
 
 ## Օգնություն ստանալը
 
-- **Ճարտարապետություն**: Տե՛ս [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **API տեղեկատու**: Տե՛ս [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Անվտանգության փաստաթղթեր**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Շահագործման փաստաթղթեր**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Խնդիրներ**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Ճարտարապետություն** Տե՛ս [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API Հղում** Տե՛ս [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Անվտանգության փաստաթղթեր** ՝ [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Գործողությունների փաստաթղթեր** ՝ [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Հարցեր** ՝ [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

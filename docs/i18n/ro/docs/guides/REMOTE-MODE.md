@@ -44,37 +44,37 @@ laptopul dvs.                            OmniRoute la distanță (VPS)
 
 ---
 
-## Conectarea
+## Conectare
 
-### Cu parola de administrare (inițializare)
+### Cu parola de management (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Parola de administrare pentru http://192.168.0.15:20128: ********
-# ✔ Conectat la http://192.168.0.15:20128 — contextul '192.168.0.15' (domeniu: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-Fluxul bazat pe parolă emite implicit un token **admin** (dețineți parola, deci
-aveți deja control deplin). Restrângeți domeniul cu `--scope`:
+Fluxul de parole menționează an** admin** simbol în mod implicit (dețineți parola, deci aveți deja controlul total). Downscope cu `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Opțiuni: `--port <p>` (când gazda nu include niciun port), `--name <ctx>` (numele contextului),
-`--scope read|write|admin`. Un URL complet este utilizat ca atare:
-`omniroute connect https://omni.example.com`.
+Opțiuni: `--port <p>` (când gazda nu are niciuna), `--name <ctx>` (nume context), `--scope read|write|admin`. Un URL complet este onorat așa cum este: `omniroute connect https://omni.example.com`.
 
-### Cu un token generat în prealabil
+Când serverul are activată autentificarea cu doi factori de bord (Setări → Security), doar parola este refuzată: CLI cere apoi codul din aplicația de autentificare (sau un cod de recuperare). Transmiteți-l în față cu `--totp <code>` pentru utilizare non-interactivă.
 
-Generați un token cu domeniu de aplicare în panoul de control (sau cu `omniroute tokens create`) și
-inserați-l — nu este necesară nicio parolă:
+Fluxul de parole urmează politica de conectare a tabloului de bord. Când OIDC este singura cale de conectare sau autentificarea numai cu cheie de acces este activată, `omniroute connect` este refuzat cu `403` în același mod în care este autentificarea cu parola de la tabloul de bord; în modul doar cu cheie de acces, încă funcționează de la gazdă în sine. Folosiți în schimb un simbol pregenerat (secțiunea următoare).
+
+### Cu un token pregenerat
+
+Generați un token cu scop în tabloul de bord (sau cu `omniroute tokens create`) și inserați-l — fără a fi nevoie de parolă:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI-ul îl validează prin `GET /api/cli/whoami` și îl salvează drept context activ.
+CLI îl validează prin `GET /api/cli/whoami` și îl salvează ca context activ.
 
 ---
 
@@ -188,51 +188,36 @@ port specific furnizorului care să trebuiască redirecționat prin tunel.
 
 ---
 
-## Conectarea Codex / Grok la o instalare la distanță (furnizori cu loopback fix)
+## Conectarea Codex / Grok la o instalare de la distanță (furnizori de loopback fix)
 
-Codex, xAI (`xai-oauth`) și Grok CLI (`grok-cli`) înregistrează un **`redirect_uri` fix** de loopback
-în aplicația OAuth din amonte. OmniRoute nu îl poate modifica — furnizorul
-trimite întotdeauna browserul înapoi la aceeași adresă codificată direct:
+Codex, xAI (`xai-oauth`) și Grok CLI (`grok-cli`) înregistrează a** fix** loopback `redirect_uri` cu aplicația lor OAuth în amonte. OmniRoute nu îl poate schimba — furnizorul trimite întotdeauna browserul înapoi la aceeași adresă codificată:
 
-| Furnizor    | Callback fix către care redirecționează furnizorul |
-| ----------- | -------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`              |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                  |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                  |
+| Furnizor    | S-a soluționat apel invers către care furnizorul redirecționează |
+| ----------- | ---------------------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                            |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                                |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                                |
 
-Acolo, `localhost` înseamnă **mașina pe care rulează browserul**, în timp ce serverul
-de callback PKCE al OmniRoute ascultă pe interfața de loopback a **serverului**. Dacă deschideți panoul de control la o
-adresă LAN precum `http://192.168.0.15:20128`, cele două nu se întâlnesc niciodată: codul de autorizare
-este livrat către `localhost:1455` al propriului laptop, unde nu ascultă nimic,
-iar furnizorul nu reușește să finalizeze autentificarea fără să afișeze vreo eroare.
+`localhost` înseamnă** mașina care rulează browserul** , în timp ce serverul de apel invers PKCE al lui OmniRoute ascultă pe** ale serverului** loopback. Deschideți tabloul de bord la o adresă LAN precum `http://192.168.0.15:20128` și cele două nu se întâlnesc niciodată: codul de autorizare este livrat la propriul laptop `localhost:1455`, unde nu ascultă nimic, iar furnizorul nu reușește conectarea fără să apară o eroare.
 
-Panoul de control detectează această situație înainte de a deschide fereastra pop-up și afișează comanda pentru tunel
-în loc să permită autentificării să eșueze fără niciun mesaj (#8046).
+Tabloul de bord detectează acest lucru înainte de a deschide fereastra pop-up și arată comanda tunel în loc să lase autentificarea să eșueze în tăcere (#8046).
 
-### Remediere — redirecționați **ambele** porturi
+### Remediați — înainte** ambele** porturi
 
 ```bash
-# Pe mașina pe care rulează BROWSERUL:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# apoi accesați http://localhost:20128 și conectați Codex de acolo
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Sunt necesare două redirecționări, iar redirecționarea doar a uneia tot va eșua:
+Sunt necesare două redirecționări, iar redirecționarea doar una nu reușește în continuare:
 
-- **`20128`** (portul panoului de control) face ca originea să fie cu adevărat localhost, ceea ce
-  determină OmniRoute să pornească serverul de callback PKCE — o origine LAN nu
-  ajunge niciodată la acea ramură.
-- **`1455`** (portul de callback fix al furnizorului) este locul către care este trimis înapoi browserul;
-  acesta trebuie să treacă prin tunel până la interfața de loopback a serverului.
+- **`20128`** (portul tabloului de bord) face ca originea să fie true-localhost, ceea ce face ca OmniRoute să pornească serverul de apel PKCE — o origine LAN nu ajunge niciodată la acea ramură.
+- **`1455`** (portul fix de apel invers al furnizorului) este locul unde browserul este trimis înapoi; trebuie să treacă prin tunel până la loopback-ul serverului.
 
-Înlocuiți `1455` cu `56121`/`56122` atunci când conectați xAI sau Grok CLI și `20128` cu
-portul real al panoului de control. Păstrați tunelul deschis până când conexiunea apare ca
-activă.
+Schimbați `1455` cu `56121`/`56122` atunci când conectați xAI sau Grok CLI și `20128` pentru portul real al tabloului de bord. Păstrați tunelul deschis până când conexiunea este activă.
 
-> **Nu aveți acces SSH?** Codex și Grok CLI acceptă și un token lipit — fila **Lipiți cheia API
-> ** / **Importați auth.json** din dialogul de conectare. Această metodă nu are callback de loopback,
-> deci funcționează de la orice origine. În plus, Codex acceptă un token de acces simplu
-> sau un blob de sesiune `~/.codex/auth.json`.
+> **Fără acces SSH ?** Codex și Grok CLI acceptă, de asemenea, un simbol lipit — the** Lipiți cheia API** /** Import auth.json** fila din dialogul de conectare. Acea cale nu are apel invers, așa că funcționează de la orice origine. Codex acceptă, în plus, un token de acces complet sau un blob de sesiune `~/.codex/auth.json`. Un token de acces personal Codex opac (`at-...`) merge în** Jeton de acces** fila. Contul este verificat înainte ca tokenul să fie salvat. Tokenul are o durată de viață limitată și ar trebui să fie rotit, chiar și atunci când emitentul nu oferă nicio expirare. Ștergerea conexiunii locale nu revocă jetonul din amonte. Revocați-l la https://chatgpt.com/admin/access-tokens. Aceasta este compatibilitatea cu o acreditare oficială pentru o implementare privată de încredere, nu o aprobare. Pagina dedicată token-ului de acces descrie în prezent spațiile de lucru Business și Enterprise; documentele generice de autentificare Codex încă descriu Enterprise.
 
 ---
 
@@ -240,103 +225,86 @@ activă.
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ afișează secretul O SINGURĂ DATĂ — copiați-l acum
+#   ↳ afișează secretul O SINGURĂ DATĂ — copiază-l imediat
 omniroute tokens list                 # mascat: id, nume, domeniu, prefix, stare, expirare
-omniroute tokens revoke <id|prefix>   # revocă imediat
+omniroute tokens revoke <id|prefix>   # revocare imediată
 omniroute tokens scopes               # explică cele trei domenii
 ```
 
-Comenzile `tokens` necesită o acreditare de **administrator**. De asemenea, puteți gestiona tokenurile în
-panoul de control, la **Setări → Tokenuri de acces** (creare, revocare, copiere unică).
+Comenzile `tokens` necesită o credențială de **admin**. Poți gestiona tokenurile și în panou, la **Settings → Access Tokens** (creare, revocare, copiere o singură dată). Un token nu poate fi emis niciodată cu mai multe privilegii decât are creatorul său. Un token `admin` poate fi creat doar de operator — o sesiune de panou, CLI-ul local de pe serverul însuși sau `omniroute connect` cu parola. Credențialele de tip mașină (un token de acces `admin` sau o cheie API cu domeniul `manage`/`admin`) pot emite doar tokenuri `write` și `read`; cererea unui `--scope admin` din partea lor returnează `403`. Dezactivarea autentificării nu deschide emiterea: un token de acces de orice domeniu este o credențială pe care o acceptă rutele care cer mereu autentificare, deci un apel anonim primește `401` la orice domeniu.
 
 ---
 
 ## Configurarea unui CLI de programare din catalogul de la distanță
 
-`omniroute configure` citește catalogul actual de modele al **serverului activ** și scrie
-o configurație pe mașina **dumneavoastră**.
+`omniroute configure` citește catalogul live de modele al **serverului activ** și scrie o configurație pe **mașina ta**.
 
 ```bash
 omniroute configure codex
 #   Furnizori: glm, kmc, ollamacloud, opencode-go, …
 #   Furnizor: glm
 #   ID model: glm/glm-5.2
-#   ✔ S-a scris ~/.codex/glm52.config.toml
-#   Utilizați-l:  codex --profile glm52
+#   ✔ Scris ~/.codex/glm52.config.toml
+#   Utilizare:  codex --profile glm52
 
-# neinteractiv
+# non-interactiv
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# păstrați un model utilizat frecvent în partea de sus a selectorului interactiv
+# păstrează un model folosit frecvent în topul selectorului interactiv
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Selectorul păstrează numai ID-urile modelelor (niciodată URL-uri sau acreditări) în fișierul local
-`model-preferences.json`, delimitate în funcție de context și destinația CLI. Favoritele sunt
-afișate înaintea selecțiilor recente; utilizați `--unfavorite` pentru a elimina un model selectat
-din lista contextului/destinației respective.
+Selectorul păstrează în fișierul local `model-preferences.json` doar ID-urile modelelor (niciodată URL-uri sau credențiale), limitate la contextul și ținta CLI-ului. Favoritele apar înaintea selecțiilor recente; folosește `--unfavorite` pentru a elimina un model selectat din lista contextului/țintei respective.
 
-Profilul scris face referire la cheia de inferență prin variabila de mediu
-(`OMNIROUTE_API_KEY`) — secretul nu este scris niciodată pe disc. Pentru configurarea inițială
-unică a Codex (blocul `[model_providers.omniroute]`), consultați
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+Profilul scris referă cheia de inferență prin variabila de mediu (`OMNIROUTE_API_KEY`) — secretul nu este scris niciodată pe disc. Pentru configurarea de bază, o singură dată, a Codex-ului (blocul `[model_providers.omniroute]`), vezi [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### Lansarea unui CLI către sistemul de la distanță (fără a scrie configurația)
+### Lansarea unui CLI împotriva serverului de la distanță (fără scriere de configurație)
 
-`omniroute run <target>` respectă, de asemenea, contextul activ: URL-ul de bază de la distanță
-și acreditarea contextului sunt injectate numai în procesul pornit.
+`omniroute run <target>` respectă și contextul activ: URL-ul de bază de la distanță și credențiala contextului sunt injectate doar în procesul lansat.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → sistemul de la distanță
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → de la distanță
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Previzualizați exact ce ar fi pornit (numai NUMELE CHEILOR de mediu, niciodată valorile):
+# Previzualizează exact ce ar fi lansat (doar NUMELE variabilelor de mediu, niciodată valorile):
 omniroute run codex --dry-run --json
 ```
 
-Destinații: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(sursă unică: `bin/cli/cli-manifest.mjs`). Qwen și Gemini rulează cu un
-director personal temporar izolat, care este eliminat la ieșire, astfel încât lansarea nu atinge —
-și nici nu transferă date în — configurația personală a instrumentelor dumneavoastră.
+Ținte: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (sursă unică: `bin/cli/cli-manifest.mjs`). Qwen și Gemini rulează într-un director home temporar izolat, care este șters la ieșire, astfel încât lansarea nu atinge și nu scurge nimic în configurația ta personală a uneltei.
 
 ### Comenzi de configurare pentru fiecare CLI
 
-Fiecare CLI acceptat are o comandă de configurare compatibilă cu sistemul de la distanță (toate respectă contextul
-activ sau `--remote <url> --api-key <key>`):
+Fiecare CLI suportat are o comandă de configurare care știe de serverul de la distanță (toate respectă contextul activ sau `--remote <url> --api-key <key>`):
 
-| CLI         | Comandă                    | Ce scrie                                                                                                                                                                                    |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | profiluri `~/.codex/<name>.config.toml` (pentru fiecare model)                                                                                                                              |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (pentru fiecare model)                                                                                                                            |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — furnizorul `omniroute` compatibil cu OpenAI, cu fiecare model din catalog (rulați `opencode -m omniroute/<model>`)                                     |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (mod CLI) + afișează setările extensiei VS Code care trebuie lipite (compatibil cu OpenAI, URL de bază **fără** `/v1`)                           |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + setările VS Code `kilocode.*` — compatibil cu OpenAI, URL de bază **cu** `/v1`                                                                      |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI-ul `cn`) — `provider: openai`, `apiBase` **cu** `/v1`, cheie prin `${{ secrets.OMNIROUTE_API_KEY }}`                                     |
-| Cursor      | `omniroute setup-cursor`   | afișează pașii din aplicație (Settings → Models → Override OpenAI Base URL **cu** `/v1` + cheie + model). Configurația Cursor este un SQLite opac — doar panoul de chat                     |
-| Roo Code    | `omniroute setup-roo`      | scrie un JSON pentru import în Roo (`~/.omniroute/roo-settings.json`) + setează `roo-cline.autoImportSettingsPath` + afișează pașii din UI (compatibil cu OpenAI, URL de bază **cu** `/v1`) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — furnizor `openai-compat`, `base_url` **cu** `/v1`, cheie prin `$OMNIROUTE_API_KEY`                                                                           |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **fără** `/v1` + `GOOSE_MODEL`) + instrucțiuni pentru variabilele de mediu                                           |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **fără** `/v1` + `model: openai/<id>`) + instrucțiuni pentru variabilele de mediu (`aider --message --yes`)                                          |
-| Qwen Code   | `omniroute setup-qwen`     | intrare V4 `modelProviders.openai` în `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` în `~/.qwen/.env`                                                                                       |
+| CLI         | Comandă                    | Ce scrie                                                                                                                                                                                 |
+| ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | profiluri `~/.codex/<name>.config.toml` (per model)                                                                                                                                      |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (per model)                                                                                                                                    |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — furnizorul `omniroute` compatibil cu openai, cu fiecare model din catalog (rulează `opencode -m omniroute/<model>`)                                 |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (modul CLI) + afișează setările extensiei VS Code de lipit (compatibil cu OpenAI, Base URL **fără** `/v1`)                                    |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + setările VS Code `kilocode.*` — compatibil cu OpenAI, Base URL **cu** `/v1`                                                                      |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI-ul `cn`) — `provider: openai`, `apiBase` **cu** `/v1`, cheia prin `${{ secrets.OMNIROUTE_API_KEY }}`                                  |
+| Cursor      | `omniroute setup-cursor`   | afișează pașii din aplicație (Settings → Models → Override OpenAI Base URL **cu** `/v1` + cheie + model). Configurația Cursor este un SQLite opac — doar panoul de chat                  |
+| Roo Code    | `omniroute setup-roo`      | scrie un JSON de import pentru Roo (`~/.omniroute/roo-settings.json`), setează `roo-cline.autoImportSettingsPath` și afișează pașii din UI (compatibil cu OpenAI, Base URL **cu** `/v1`) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — furnizorul `openai-compat`, `base_url` **cu** `/v1`, cheia prin `$OMNIROUTE_API_KEY`                                                                      |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **cu** `/v1`, cheia este citită de Zed din `$OMNIROUTE_API_KEY` (nu se scrie niciodată)         |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **fără** `/v1` + `GOOSE_MODEL`) + rețetă de mediu                                                                 |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **fără** `/v1` + `model: openai/<id>`) + rețetă de mediu (`aider --message --yes`)                                                                |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` intrarea V4 `modelProviders.openai` + `OMNIROUTE_API_KEY` în `~/.qwen/.env`                                                                                      |
 
 ```bash
-# OpenCode (furnizor compatibil cu OpenAI, toate modelele din catalog, VPS la distanță)
+# OpenCode (furnizor compatibil cu openai, toate modelele din catalog, VPS de la distanță)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # păstrează doar modelele care corespund
-opencode -m omniroute/glm/glm-5.2 "..."          # exportați mai întâi OMNIROUTE_API_KEY
+omniroute setup-opencode --only glm,kimi        # păstrează doar modelele potrivite
+opencode -m omniroute/glm/glm-5.2 "..."          # exportă mai întâi OMNIROUTE_API_KEY
 ```
 
-> OpenCode are și o integrare mai bogată prin **plugin**: `omniroute setup opencode`
-> (acum compatibilă cu accesul la distanță prin `--remote`) instalează `@omniroute/opencode-plugin`.
-> `setup-opencode` este alternativa simplificată, compatibilă cu OpenAI. Cheia API
-> este referențiată prin `{env:OMNIROUTE_API_KEY}` — nu este scrisă niciodată pe disc.
+> OpenCode are și o integrare mai bogată sub formă de **plugin**: `omniroute setup opencode` (acum conștient de serverul de la distanță prin `--remote`) instalează `@omniroute/opencode-plugin`.
+> `setup-opencode` este alternativa ușoară, compatibilă cu openai. Cheia API este referită prin `{env:OMNIROUTE_API_KEY}` — nu este scrisă niciodată pe disc.
 >
-> În OpenCode v2, utilizați în schimb `@omniroute/opencode-plugin-v2`: același catalog,
-> un contract de încărcare diferit. Acesta citește cheia din propriul depozit de acreditări
-> al OpenCode atunci când integrarea este conectată, astfel încât un gateway la distanță nu
-> necesită deloc o cheie în `opencode.json`.
+> Pe OpenCode v2, folosește în schimb `@omniroute/opencode-plugin-v2`: același catalog, alt contract al loader-ului. Citește cheia din propriul depozit de credențiale al OpenCode atunci când integrarea este conectată, astfel încât o poartă de la distanță nu are nevoie de nicio cheie în `opencode.json`.
 
 ---
 
@@ -445,12 +413,12 @@ omniroute contexts remove 192-168-0-15 --yes   # elimină contextul local (chiar
 
 ## Endpointuri API (referință)
 
-| Metodă | Rută                  | Autentificare        | Domeniu                          |
-| ------ | --------------------- | -------------------- | -------------------------------- |
-| POST   | `/api/cli/connect`    | parola de gestionare | — (public, protejat prin parolă) |
-| GET    | `/api/cli/whoami`     | token de acces       | read                             |
-| GET    | `/api/cli/tokens`     | token de acces       | admin                            |
-| POST   | `/api/cli/tokens`     | token de acces       | admin                            |
-| DELETE | `/api/cli/tokens/:id` | token de acces       | admin                            |
+| Metodă | Rută                  | Autentificare                  | Domeniu de aplicare              |
+| ------ | --------------------- | ------------------------------ | -------------------------------- |
+| POST   | `/api/cli/connect`    | parolă; 2FA dacă este activată | — (public, protejat prin parolă) |
+| GET    | `/api/cli/whoami`     | token de acces                 | citire                           |
+| GET    | `/api/cli/tokens`     | token de acces                 | administrare                     |
+| POST   | `/api/cli/tokens`     | token de acces                 | administrare                     |
+| DELETE | `/api/cli/tokens/:id` | token de acces                 | administrare                     |
 
 Consultați [openapi.yaml](../openapi.yaml) pentru schemele complete.

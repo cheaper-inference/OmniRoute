@@ -1,4 +1,6 @@
 import { buildErrorBody } from "@omniroute/open-sse/utils/error.ts";
+import { markLocalProcessPressureResponse } from "@omniroute/open-sse/utils/localPressureResponse.ts";
+import { BACKGROUND_SHED_REASON } from "@omniroute/open-sse/utils/requestPriority.ts";
 
 import { CORS_HEADERS } from "../utils/cors";
 
@@ -63,18 +65,45 @@ export function bodyExceedsBudgetResponse(maxInflightBytes: number): Response {
   );
 }
 
-export function resourcePressureRejectionResponse(): Response {
+/**
+ * Content-Encoding the admission cannot decode: 415 for an encoding it does not support,
+ * 400 for a body that is not valid data for its declared encoding. The zlib error is never
+ * echoed (Hard Rule #12).
+ */
+export function contentEncodingRejectionResponse(reason: "unsupported" | "invalid"): Response {
+  const unsupported = reason === "unsupported";
+  const status = unsupported ? 415 : 400;
+  const message = unsupported
+    ? "Unsupported Content-Encoding (supported: gzip, br, deflate, zstd, identity)."
+    : "Request body could not be decoded according to its Content-Encoding.";
   return new Response(
+    JSON.stringify(
+      buildErrorBody(status, message, undefined, {
+        type: "invalid_request_error",
+        code: unsupported ? "unsupported_content_encoding" : "invalid_content_encoding",
+      })
+    ),
+    { status, headers: JSON_HEADERS }
+  );
+}
+
+export function resourcePressureRejectionResponse(background = false): Response {
+  const response = new Response(
     JSON.stringify(
       buildErrorBody(
         503,
         "Service temporarily unavailable due to resource pressure. Retry shortly.",
         undefined,
-        { type: "server_error", code: "resource_pressure" }
+        {
+          type: "server_error",
+          code: "resource_pressure",
+          reason: background ? BACKGROUND_SHED_REASON : undefined,
+        }
       )
     ),
     { status: 503, headers: { ...JSON_HEADERS, "Retry-After": "2" } }
   );
+  return markLocalProcessPressureResponse(response);
 }
 
 export function structuralRejectionResponse(

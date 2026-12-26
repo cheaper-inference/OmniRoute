@@ -4,13 +4,13 @@
 
 ---
 
-> **簡而言之**：安裝 → 連接免費提供者 → 將 IDE 指向 OmniRoute。完成。
+> **重點摘要**：安裝 → 連接符合資格的提供者 → 將您的 IDE 指向 OmniRoute。完成。
 
 ---
 
-## 步驟 1：安裝 OmniRoute
+## 第1步：安裝OmniRoute
 
-選擇您偏好的方式：
+選擇您喜歡的方法：
 
 ### 選項 A：npm（建議）
 
@@ -18,18 +18,18 @@
 npm install -g omniroute
 ```
 
-### 選項 B：Docker
+### 選項B： Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` 是已**發布**且版本號最高的穩定 SemVer。它**不會**追蹤 git `main`。若用於 GitOps，請固定使用 `diegosouzapw/omniroute:X.Y.Z`。請參閱[映像標籤／發布通道](../guides/DOCKER_GUIDE.md#release-channels)。
+`:latest`是最高的**發表**穩定SemVer。確實如此**不是**追蹤 git `main`。將`cheaperinference/omniroute:X.Y.Z`固定為GitOps。請參閱[圖像標籤/發布管道](../guides/DOCKER_GUIDE.md#release-channels)。
 
-### 選項 C：從原始碼安裝
+### 選項 C：來自源頭
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute 會在 `http://localhost:20128` 啟動。儀表板將自動開啟。
 
 ---
 
-## 步驟 3：連接免費提供者
+## 步驟 3：連線至符合資格的提供者
 
-您可以連接免費提供者，**無須支付任何費用**即可使用 OmniRoute。
+選擇其條款與配額符合您需求的提供者。在 **Dashboard → Providers** 中，連結您自己的帳戶或 API 金鑰，然後測試連線。不保證能免費存取或無須金鑰即可使用。
 
-### 選項 A：Kiro（免費 Claude — 無須信用卡）
-
-1. 在 `http://localhost:20128` 開啟儀表板
-2. 前往 **提供者** → **新增提供者**
-3. 選取 **Kiro AI**
-4. 按一下 **連接**（無須 API 金鑰！）
-5. 完成！您現在可以免費使用 Claude 模型。
-
-### 選項 B：OpenCode Free（無須驗證）
-
-1. 在 `http://localhost:20128` 開啟儀表板
-2. 前往 **提供者** → **新增提供者**
-3. 選取 **OpenCode Free**
-4. 按一下 **連接**（無須 API 金鑰！）
-5. 完成！您現在可以免費使用多種模型。
-
-### 選項 C：Pollinations（無須金鑰）
-
-1. 在 `http://localhost:20128` 開啟儀表板
-2. 前往 **提供者** → **新增提供者**
-3. 選取 **Pollinations**
-4. 按一下 **連接**（無須 API 金鑰！）
-5. 完成！您現在可以免費使用 GPT-5、Claude、Gemini 等模型。
+`auto` 預設會排除標記為 `tos: avoid` 的提供者，包括 Kiro。連結帳戶不會變更此政策。**Dashboard → Combos** 中的選擇加入設定適用於所有自動組合。選擇提供者前，請先閱讀[免費方案指南](./FREE-TIERS-GUIDE.md)。
 
 ---
 
@@ -89,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## 步驟 5：將您的 IDE 或 CLI 指向 OmniRoute
+## 步驟 5：將您的IDE或CLI指向OmniRoute
 
-在您的 IDE 或 CLI 工具中設定：
+在您的IDE或CLI工具中，設定：
 
 ```
-基礎 URL：http://localhost:20128/v1
-API 金鑰：[從儀表板 → 端點複製]
-模型：    auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-就是這樣！您的 IDE 現在會使用 OmniRoute，並自動選擇提供者。
+就是這樣！您的IDE現在使用OmniRoute進行自動提供者選擇。
 
-### IDE 範例：VSCode/Continue.dev
+### IDE範例： VSCode/Continue.dev
 
-1. 在 VSCode 中安裝 [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) 擴充功能。
-2. 更新您的 `~/.continue/config.yaml`，加入以下內容：
+1. 在VSCode中，安裝[Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue)擴充。
+2. 更新您的`~/.continue/config.yaml`以新增以下行：
 
 ```
   - name: OmniRoute - Auto
@@ -114,47 +92,46 @@ API 金鑰：[從儀表板 → 端點複製]
     apiKey: <YOUR_KEY>
 ```
 
-3. 在 Continue.dev 聊天窗格中選取 `OmniRoute - Auto`，之後的請求就會傳送至 OmniRoute。
-4. （選用）留給讀者的練習：讓您的 IDE 使用所有其他預先建置的組態更新 `config.yaml` 😊
+3. 在Continue.dev聊天窗格中，選擇`OmniRoute - Auto` ，您將向OmniRoute發出請求。
+4. （可選）讀者練習 - 讓您的IDE使用所有其他預建配置更新`config.yaml` 😊
 
-### CLI 範例：Codex CLI
+### CLI範例： Codex CLI
 
-1. 在您的作業系統中永久設定環境變數。
-   若使用 macOS/Linux（加入您的 `~/.bashrc` 或 `~/.zshrc`）：
+1. 在您的作業系統中，永久設定環境變數。對於macOS/Linux （添加到您的`~/.bashrc`或`~/.zshrc`）：
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-若使用 Windows（命令提示字元）：
+對於Windows （命令提示字元）：
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. 現在讓我們啟動 Codex，並將其設定為使用 OmniRoute。請執行：
+2. 現在讓我們啟動Codex，但配置為OmniRoute。跑步：
 
 ```
 omniroute launch-codex --model auto
 ```
 
-您也可以透過 `codex` 和命令列參數手動指定端點與 API 金鑰；不過，使用上述命令時，OmniRoute 會為您處理一切。
+您可以透過`codex`和命令列參數手動執行此操作以指定端點和 api 金鑰，但使用上述命令， OmniRoute會為您處理一切。
 
-透過通用啟動器，其他 CLI 也支援相同的單一命令啟動方式——`omniroute run <target>` 支援 `claude`、`codex`、`aider`、`goose`、`opencode`、`qwen` 和 `gemini`（請參閱 [CLI 整合](../guides/CLI-INTEGRATIONS.md)）。
+透過通用啟動`omniroute run <target>` — CLIs支援`claude`、 `codex`、 `aider`、 `goose`、 `opencode`、 `qwen`和`gemini` （請參閱[CLI整合](../guides/CLI-INTEGRATIONS.md)）。
 
-3. CLI 現在應該會將請求傳送至 OmniRoute。
+3. CLI現在應該向OmniRoute發送請求。
 
-### 確認您的工具正透過 OmniRoute 路由
+### 確認您的工具正在路由到OmniRoute
 
-您可以按一下左側邊欄中的[監控／日誌](http://localhost:20128/dashboard/logs)，查看請求的詳細資訊。按進去即可查看更多詳細內容。順帶一提，您也可以查看自己偏好的工具框架傳送了哪些資訊。這對於學習和偵錯很有幫助。
+您可以透過點擊左側邊欄中的[Monitoring/Logs](http://localhost:20128/dashboard/logs)查看請求的詳細資訊。點擊後會顯示更多詳細資訊。作為旁注，您可以看到從您最喜歡的安全帶發送了哪些訊息。從教育和調試的角度來看，這很有幫助。
 
 ---
 
 ## 接下來呢？
 
-- **[Auto-Combo 指南](./AUTO-COMBO-GUIDE.md)** — 讓 OmniRoute 為您選擇最佳 AI
-- **[提供者指南](./PROVIDERS-GUIDE.md)** — 連接更多提供者（免費及付費）
-- **[免費方案指南](./FREE-TIERS-GUIDE.md)** — 無須信用卡即可免費使用 AI
+- **[自動組合指南](./AUTO-COMBO-GUIDE.md)** — 讓 OmniRoute 為您挑選最佳的 AI
+- **[提供者指南](./PROVIDERS-GUIDE.md)** — 連接更多提供者（免費與付費）
+- **[免費方案指南](./FREE-TIERS-GUIDE.md)** — 查看提供者條款與免費方案限制
 - **[疑難排解](../guides/TROUBLESHOOTING.md)** — 修正常見問題
 
 ---
@@ -163,28 +140,28 @@ omniroute launch-codex --model auto
 
 ### 「我需要 API 金鑰嗎？」
 
-**不需要！** 您可以使用免費提供者（Kiro、OpenCode Free、Pollinations），無須任何 API 金鑰。只需在儀表板中連接它們即可。
+OmniRoute API 金鑰用於驗證您的工具。上游憑證則取決於提供者：有些需要 API 金鑰或登入帳戶。不保證可免費存取。
 
 ### 「`auto` 是什麼？」
 
-`auto` 會指示 OmniRoute 為每個請求自動選擇最佳提供者。它會考量速度、成本、品質及可用性。詳細資訊請參閱 [Auto-Combo 指南](./AUTO-COMBO-GUIDE.md)。
+`auto` 會讓 OmniRoute 自動為每個請求選擇最佳提供者。它會考量速度、成本、品質和可用性。詳情請參閱[自動組合指南](./AUTO-COMBO-GUIDE.md)。
 
 ### 「費用是多少？」
 
-OmniRoute 本身是**免費且開放原始碼**的。您只需為所使用的提供者付費。許多提供者都提供免費方案——請參閱[免費方案指南](./FREE-TIERS-GUIDE.md)。
+OmniRoute 本身是**免費且開放原始碼的**。您只需為所使用的提供者付費。許多提供者提供免費方案——請參閱[免費方案指南](./FREE-TIERS-GUIDE.md)。
 
-### 「我可以搭配 Claude Code／Cursor／Copilot 使用嗎？」
+### 「我可以將它與 Claude Code / Cursor / Copilot 搭配使用嗎？」
 
-**可以！** OmniRoute 可搭配任何支援 OpenAI 格式的工具使用。只需將基礎 URL 設定為 `http://localhost:20128/v1`。如需特定設定說明，請參閱 [CLI 工具指南](../reference/CLI-TOOLS.md)。
+**可以！** OmniRoute 可與任何支援 OpenAI 格式的工具搭配使用。只需將基礎 URL 設為 `http://localhost:20128/v1`。具體設定說明請參閱 [CLI 工具指南](../reference/CLI-TOOLS.md)。
 
-### 「如果提供者中斷服務怎麼辦？」
+### 「如果提供者停止服務，該怎麼辦？」
 
-OmniRoute 會自動略過失敗的提供者，並嘗試下一個。您無須進行任何操作。詳細資訊請參閱 [Auto-Combo 指南](./AUTO-COMBO-GUIDE.md)。
+OmniRoute 會自動略過失敗的提供者，並嘗試下一個。您不需要進行任何操作。詳情請參閱[自動組合指南](./AUTO-COMBO-GUIDE.md)。
 
 ---
 
-## 需要協助嗎？
+## 需要幫助嗎？
 
-- **[疑難排解](../guides/TROUBLESHOOTING.md)** — 常見問題與修正方式
-- **[Discord](https://discord.gg/U47eFqAXCn)** — 社群支援
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — 回報錯誤
+- **[故障排除](../guides/TROUBLESHOOTING.md)**—常見問題和修復
+- **[Discord](https://discord.gg/U47eFqAXCn)** —社區支持
+- **[GitHub問題](https://github.com/cheaper-inference/OmniRoute/issues)**報告—

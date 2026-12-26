@@ -46,35 +46,35 @@ az Ön laptopja                           távoli OmniRoute (VPS)
 
 ## Csatlakozás
 
-### A kezelési jelszóval (kezdeti beállítás)
+### A felügyeleti jelszóval (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# Kezelési jelszó ehhez: http://192.168.0.15:20128: ********
-# ✔ Csatlakoztatva ehhez: http://192.168.0.15:20128 — környezet: '192.168.0.15' (hatókör: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-A jelszavas folyamat alapértelmezés szerint **admin** tokent hoz létre (mivel Önnél van a jelszó,
-már eleve teljes hozzáféréssel rendelkezik). A hatókört a `--scope` kapcsolóval szűkítheti:
+A jelszófolyamat an** admin** alapértelmezésben a token (megtartod a jelszót, így már teljes irányításod van). Downscope a `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-Lehetőségek: `--port <p>` (ha a gazdagép nincs porttal megadva), `--name <ctx>` (a környezet neve),
-`--scope read|write|admin`. A teljes URL változtatás nélkül lesz használva:
-`omniroute connect https://omni.example.com`.
+Opciók: `--port <p>` (ha a gazdagépnek nincs), `--name <ctx>` (kontextusnév), `--scope read|write|admin`. A teljes URL úgy tekinti, ahogy van: `omniroute connect https://omni.example.com`.
 
-### Előre létrehozott tokennel
+Ha a kiszolgálón engedélyezve van az irányítópult kéttényezős hitelesítése (Settings → Security), a jelszó önmagában elutasításra kerül: a CLI ezután kéri a kódot a hitelesítő alkalmazástól (vagy egy helyreállítási kódot). Adja előre `--totp <code>` -vel a nem interaktív használatra.
 
-Hozzon létre egy adott hatókörű tokent az irányítópulton (vagy az `omniroute tokens create` paranccsal), majd
-illessze be — nincs szükség jelszóra:
+A jelszófolyamat az irányítópult bejelentkezési szabályzatát követi. Ha OIDC az egyetlen bejelentkezési útvonal, vagy a csak jelszóval történő bejelentkezés be van kapcsolva, `omniroute connect` `403` -vel ugyanúgy elutasításra kerül, mint az irányítópult jelszavas bejelentkezéskor; csak jelszót használó módban továbbra is magától a gazdagéptől működik. Használjon helyette egy előre generált tokent (következő szakasz).
+
+### Előre generált tokennel
+
+Hozzon létre egy hatókörű tokent az irányítópulton (vagy `omniroute tokens create` segítségével), és illessze be — jelszó nélkül:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-A CLI a `GET /api/cli/whoami` útvonalon ellenőrzi a tokent, majd aktív környezetként menti.
+A CLI `GET /api/cli/whoami` keresztül érvényesíti és elmenti aktív kontextusként.
 
 ---
 
@@ -162,51 +162,36 @@ Az alábbi, rögzített loopbacket használó szolgáltatóktól eltérően itt 
 
 ---
 
-## A Codex / Grok csatlakoztatása távoli telepítéshez (rögzített visszacsatolási címet használó szolgáltatók)
+## Codex / Grok csatlakoztatása távoli telepítéssel (fix hurok szolgáltatók)
 
-A Codex, az xAI (`xai-oauth`) és a Grok CLI (`grok-cli`) egy **rögzített** loopback
-`redirect_uri` címet regisztrál a külső OAuth-alkalmazásában. Az OmniRoute ezt nem tudja módosítani — a
-szolgáltató mindig ugyanarra a beégetett címre irányítja vissza a böngészőt:
+Codex, xAI (`xai-oauth`) és Grok CLI (`grok-cli`) regiszter a** rögzített** loopback `redirect_uri` az upstream OAuth alkalmazásukkal. OmniRoute nem tudja megváltoztatni — a szolgáltató mindig ugyanarra a kódolt címre küldi vissza a böngészőt:
 
-| Szolgáltató | Rögzített visszahívási cím, amelyre a szolgáltató átirányít |
-| ----------- | ----------------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                       |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                           |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                           |
+| Szolgáltató | Javított visszahívás, amelyre a szolgáltató átirányít |
+| ----------- | ----------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`                 |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                     |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                     |
 
-A `localhost` itt **a böngészőt futtató gépet** jelenti, miközben az OmniRoute PKCE
-visszahívási szervere a **szerver** loopback interfészén figyel. Ha az irányítópultot egy LAN-címen,
-például a `http://192.168.0.15:20128` címen nyitja meg, a kettő soha nem találkozik: az engedélyezési
-kód a saját laptopja `localhost:1455` címére érkezik, ahol semmi sem figyel,
-és a szolgáltató hiba megjelenítése nélkül megszakítja a bejelentkezést.
+`localhost` ott azt jelenti** a böngészőt futtató gép** , míg OmniRoutePKCE visszahívási kiszolgálója a** szerveré** loopback. Nyissa meg az irányítópultot egy LAN -címen, mint `http://192.168.0.15:20128`, és a kettő soha nem találkozik: az engedélyezési kód a saját laptopja `localhost:1455` jére érkezik, ahol semmi sem figyel, és a szolgáltató meghiúsítja a bejelentkezést anélkül, hogy hibát észlelne.
 
-Az irányítópult ezt még a felugró ablak megnyitása előtt észleli, és a bejelentkezés
-csendes meghiúsulása helyett megjeleníti az alagút létrehozására szolgáló parancsot (#8046).
+A műszerfal ezt észleli a felugró ablak megnyitása előtt, és a bejelentkezés csendes meghiúsulása helyett az tunnel parancsot jeleníti meg (#8046).
 
-### Javítás — **mindkét** port továbbítása
+### Javítsa ki — előre** mindkét** portok
 
 ```bash
-# A BÖNGÉSZŐT futtató gépen:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ezután nyissa meg a http://localhost:20128 címet, és onnan csatlakoztassa a Codexet
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-Két továbbítás szükséges; ha csak az egyiket továbbítja, a folyamat továbbra is sikertelen lesz:
+Két továbbítás szükséges, és csak az egyik továbbítása továbbra is sikertelen:
 
-- A **`20128`** (az irányítópult portja) valódi helyi localhost eredetet biztosít, ami
-  szükséges ahhoz, hogy az OmniRoute egyáltalán elindítsa a PKCE visszahívási szervert — LAN-eredet esetén
-  ez az ág soha nem érhető el.
-- A **`1455`** (a szolgáltató rögzített visszahívási portja) az a cím, ahová a böngészőt visszairányítják;
-  ezt alagúton keresztül továbbítani kell a szerver loopback interfészére.
+- **`20128`** (a műszerfal portja) az eredetet true-localhost-ra állítja, ami miatt OmniRoute egyáltalán elindítja a PKCE visszahívási kiszolgálót — a LAN origin soha nem éri el ezt az ágat.
+- **`1455`** (a szolgáltató fix visszahívási portja) az a hely, ahová a böngésző visszaküldésre kerül; át kell jutnia a szerver visszahurkolásához.
 
-xAI vagy Grok CLI csatlakoztatásakor cserélje le a `1455` értéket `56121`/`56122` értékre, a `20128` értéket pedig
-az irányítópult tényleges portjára. Tartsa nyitva az alagutat, amíg a kapcsolat aktívként
-nem jelenik meg.
+Cserélje le `1455` `56121`/`56122` -re xAI vagy Grok CLI csatlakoztatásakor, `20128` pedig a tényleges műszerfali portra. Tartsa nyitva az alagutat, amíg a kapcsolat aktívként nem jelenik meg.
 
-> **Nincs SSH-hozzáférése?** A Codex és a Grok CLI beillesztett tokent is elfogad — használja a csatlakozási
-> párbeszédpanel **Paste API Key** / **Import auth.json** lapját. Ez a módszer nem használ loopback
-> visszahívást, ezért bármilyen eredetről működik. A Codex emellett önálló hozzáférési
-> tokent vagy `~/.codex/auth.json` munkamenetadat-blokkot is elfogad.
+> **Nincs SSH hozzáférés?** Codex és Grok CLI is elfogad beillesztett tokent — the** Illessze be API kulcsot** /** auth.json importálása** fület a csatlakozási párbeszédpanelen. Ennek az elérési útnak nincs visszahívása, így bármilyen forrásból működik. Codex emellett elfogad egy csupasz hozzáférési jogkivonatot vagy egy `~/.codex/auth.json` munkamenet-blobot. Egy átlátszatlan Codex személyes hozzáférési jogkivonat (`at-...`) kerül be a** Hozzáférési token** lapon. A fiók ellenőrzése a token mentése előtt megtörténik. A token élettartama véges, és akkor is el kell forgatni, ha a kibocsátó nem kínál lejáratot. A helyi kapcsolat törlése nem vonja vissza az upstream tokent. Visszavonás https://chatgpt.com/admin/access-tokens. nél Ez a megbízható magántelepítés hivatalos hitelesítő adataival való kompatibilitás, nem pedig jóváhagyás. A dedikált hozzáférési token oldal jelenleg az üzleti és vállalati munkaterületeket írja le; az általános Codex hitelesítési dokumentumok továbbra is leírják az Enterprise-t.
 
 ---
 
@@ -214,103 +199,89 @@ nem jelenik meg.
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ a titkos értéket EGYSZER írja ki — másolja ki most
+#   ↳ egyszer írja ki a titkot — másolja ki most
 omniroute tokens list                 # maszkolva: azonosító, név, hatókör, előtag, állapot, lejárat
 omniroute tokens revoke <id|prefix>   # azonnali visszavonás
-omniroute tokens scopes               # a három hatókör ismertetése
+omniroute tokens scopes               # a három hatókör magyarázata
 ```
 
-A `tokens` parancsokhoz **admin** hitelesítő adat szükséges. A tokeneket
-az irányítópult **Settings → Access Tokens** részében is kezelheti (létrehozás, visszavonás, egyszeri másolás).
+A `tokens` parancsokhoz **admin** hitelesítő adat szükséges. A tokeneket az irányítópulton is kezelheti a **Beállítások → Hozzáférési tokenek** menüpontban (létrehozás, visszavonás, egyszeri másolás).
+
+Egy token soha nem kaphat több jogosultságot, mint a létrehozója. `admin` tokent csak az operátor hozhat létre: az irányítópult-munkamenet, a szerveren futó helyi CLI, vagy az `omniroute connect` jelszóval. A gépi hitelesítő adatok (`admin` hozzáférési token, vagy `manage`/`admin` hatókörű API-kulcs) csak `write` és `read` tokeneket hozhatnak létre; ha `--scope admin` hatókört kérnek, `403`-at kapnak. A bejelentkezés kikapcsolása nem nyitja meg a létrehozást: bármilyen hatókörű hozzáférési token olyan hitelesítő adat, amelyet a mindig hitelesített útvonalak elfogadnak, így egy névtelen hívás bármilyen hatókörnél `401`-et kap.
 
 ---
 
-## Kódolási CLI konfigurálása a távoli katalógusból
+## Kódoló CLI konfigurálása a távoli katalógusból
 
-Az `omniroute configure` beolvassa az **aktív szerver** élő modellkatalógusát, és konfigurációt ír
-az **Ön** gépére.
+Az `omniroute configure` az **aktív szerver** élő modellkatalógusát olvassa, és konfigurációt ír a **saját** gépére.
 
 ```bash
 omniroute configure codex
-#   Providers: glm, kmc, ollamacloud, opencode-go, …
-#   Provider: glm
-#   Model id: glm/glm-5.2
-#   ✔ Létrehozva: ~/.codex/glm52.config.toml
+#   Szolgáltatók: glm, kmc, ollamacloud, opencode-go, …
+#   Szolgáltató: glm
+#   Modellazonosító: glm/glm-5.2
+#   ✔ Megírva: ~/.codex/glm52.config.toml
 #   Használat:  codex --profile glm52
 
 # nem interaktív
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# egy gyakran használt modell megtartása az interaktív választó tetején
+# gyakran használt modell tartása az interaktív választó tetején
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-A választó kizárólag modellazonosítókat (URL-eket vagy hitelesítő adatokat soha) tárol a helyi
-`model-preferences.json` fájlban, kontextus és CLI-cél szerint elkülönítve. A kedvencek
-a legutóbbi választások előtt jelennek meg; a `--unfavorite` használatával távolíthat el egy kiválasztott modellt
-az adott kontextus-/céllistából.
+A választó csak modellazonosítókat tart meg (soha URL-t vagy hitelesítő adatot) a helyi `model-preferences.json` fájlban, kontextus és CLI-cél szerint elkülönítve. A kedvencek a legutóbbi választások elé kerülnek. A `--unfavorite` kapcsolóval eltávolítható a kiválasztott modell az adott kontextus/cél listájáról.
 
-A létrehozott profil környezeti változóval hivatkozik a következtetési kulcsra
-(`OMNIROUTE_API_KEY`) — a titkos érték soha nem kerül lemezre. A Codex egyszeri
-alapbeállításával (a `[model_providers.omniroute]` blokkal) kapcsolatban lásd:
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+A megírt profil a következtetési kulcsra környezeti változóval (`OMNIROUTE_API_KEY`) hivatkozik — a titkos kulcs soha nem kerül lemezre. Az egyszeri alapvető Codex-beállításhoz (a `[model_providers.omniroute]` blokk) lásd: [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
 
-### CLI indítása a távoli példányhoz (konfiguráció írása nélkül)
+### CLI indítása a távoli szerveren (nem ír konfigurációt)
 
-Az `omniroute run <target>` szintén figyelembe veszi az aktív kontextust: a távoli alap-URL
-és a kontextus hitelesítő adatai csak az elindított folyamatba kerülnek be.
+Az `omniroute run <target>` is tiszteletben tartja az aktív kontextust: a távoli alap-URL és a kontextus hitelesítő adata csak az elindított folyamatba kerül.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → távoli példány
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → távoli
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# Annak pontos előnézete, hogy mi indulna el (csak a környezeti változók KULCSNEVEI, az értékek soha):
+# Pontos előnézet arról, mi indulna el (csak környezeti változó NEVEK, soha az értékek):
 omniroute run codex --dry-run --json
 ```
 
-Célok: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(egyetlen forrás: `bin/cli/cli-manifest.mjs`). A Qwen és a Gemini ideiglenes,
-elkülönített kezdőkönyvtárral fut, amely kilépéskor törlődik, így az indítás soha nem módosítja —
-és nem is szivárogtatja ki — a személyes eszközkonfigurációját.
+Célok: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (egyetlen forrás: `bin/cli/cli-manifest.mjs`). A Qwen és a Gemini ideiglenes, elkülönített kezdőkönyvtárral fut, amely kilépéskor törlődik, így az indítás soha nem érinti — és nem szivárog bele — a személyes eszközkonfigurációba.
 
-### CLI-nkénti beállítási parancsok
+### CLI-nkénti beállítóparancsok
 
-Minden támogatott CLI rendelkezik távoli környezetet kezelő beállítási paranccsal (mindegyik figyelembe veszi az aktív
-kontextust, illetve a `--remote <url> --api-key <key>` beállítást):
+Minden támogatott CLI-hez van távoli szervert ismerő beállítóparancs (mindegyik tiszteletben tartja az aktív kontextust, vagy a `--remote <url> --api-key <key>` megadást):
 
-| CLI         | Parancs                    | Amit ír                                                                                                                                                                                                |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profilok (modellenként)                                                                                                                                                  |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (modellenként)                                                                                                                                               |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — az `omniroute` OpenAI-kompatibilis szolgáltató az összes katalógusmodellel (futtatás: `opencode -m omniroute/<model>`)                                            |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mód) + kiírja a beillesztendő VS Code-bővítménybeállításokat (OpenAI-kompatibilis, alap-URL `/v1` **nélkül**)                                          |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` beállítások — OpenAI-kompatibilis, alap-URL `/v1` **értékkel**                                                                            |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` `/v1` **értékkel**, kulcs a `${{ secrets.OMNIROUTE_API_KEY }}` használatával                                  |
-| Cursor      | `omniroute setup-cursor`   | kiírja az alkalmazáson belüli lépéseket (Settings → Models → Override OpenAI Base URL `/v1` **értékkel** + kulcs + modell). A Cursor konfigurációja átlátszatlan SQLite — csak a csevegőpanel          |
-| Roo Code    | `omniroute setup-roo`      | Roo-importálási JSON-t ír (`~/.omniroute/roo-settings.json`) + beállítja a `roo-cline.autoImportSettingsPath` értékét + kiírja a felületi lépéseket (OpenAI-kompatibilis, alap-URL `/v1` **értékkel**) |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` szolgáltató, `base_url` `/v1` **értékkel**, kulcs a `$OMNIROUTE_API_KEY` használatával                                                                  |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` `/v1` **nélkül** + `GOOSE_MODEL`) + környezetbeállítási recept                                                                  |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` `/v1` **nélkül** + `model: openai/<id>`) + környezetbeállítási recept (`aider --message --yes`)                                                                 |
-| Qwen Code   | `omniroute setup-qwen`     | V4-es `modelProviders.openai` bejegyzés a `~/.qwen/settings.json` fájlban + `OMNIROUTE_API_KEY` a `~/.qwen/.env` fájlban                                                                               |
+| CLI         | Parancs                    | Mit ír                                                                                                                                                                                                   |
+| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profilok (modellenként)                                                                                                                                                    |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (modellenként)                                                                                                                                                 |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — az `omniroute` openai-kompatibilis szolgáltató az összes katalógusmodellel (futtatás: `opencode -m omniroute/<model>`)                                              |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mód) + kiírja a beillesztendő VS Code bővítmény-beállításokat (OpenAI-kompatibilis, alap-URL **`/v1` végződés nélkül**)                                  |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` beállítások — OpenAI-kompatibilis, alap-URL **`/v1` végződéssel**                                                                           |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **`/v1` végződéssel**, a kulcs `${{ secrets.OMNIROUTE_API_KEY }}` hivatkozással                                 |
+| Cursor      | `omniroute setup-cursor`   | kiírja az alkalmazáson belüli lépéseket (Beállítások → Modellek → OpenAI Base URL felülírása **`/v1` végződéssel** + kulcs + modell). A Cursor konfigurációja átlátszatlan SQLite — csak a csevegőpanel  |
+| Roo Code    | `omniroute setup-roo`      | Roo importáló JSON-t ír (`~/.omniroute/roo-settings.json`), beállítja a `roo-cline.autoImportSettingsPath` értéket, és kiírja a felületi lépéseket (OpenAI-kompatibilis, alap-URL **`/v1` végződéssel**) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` szolgáltató, `base_url` **`/v1` végződéssel**, a kulcs `$OMNIROUTE_API_KEY` változóból                                                                    |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **`/v1` végződéssel**, a kulcsot a Zed olvassa a `$OMNIROUTE_API_KEY` változóból (soha nem íródik ki)           |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **`/v1` végződés nélkül** + `GOOSE_MODEL`) + környezeti recept                                                                    |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **`/v1` végződés nélkül** + `model: openai/<id>`) + környezeti recept (`aider --message --yes`)                                                                   |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` bejegyzés + `OMNIROUTE_API_KEY` a `~/.qwen/.env` fájlban                                                                                              |
 
 ```bash
-# OpenCode (OpenAI-kompatibilis szolgáltató, minden katalógusmodell, távoli VPS)
+# OpenCode (OpenAI-kompatibilis szolgáltató, az összes katalógusmodell, távoli VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # csak az egyező modellek megtartása
+omniroute setup-opencode --only glm,kimi        # csak az egyezőket tartja meg
 opencode -m omniroute/glm/glm-5.2 "..."          # előbb exportálja az OMNIROUTE_API_KEY változót
 ```
 
-> Az OpenCode gazdagabb **bővítményes** integrációval is rendelkezik: `omniroute setup opencode`
-> (mostantól távoli használatot is támogat a `--remote` kapcsolóval), amely telepíti az `@omniroute/opencode-plugin` csomagot.
-> A `setup-opencode` a könnyűsúlyú, OpenAI-kompatibilis alternatíva. Az API-kulcsra
-> a `{env:OMNIROUTE_API_KEY}` hivatkozik — soha nem írja lemezre.
+> Az OpenCode-nak gazdagabb **bővítmény**-integrációja is van: az `omniroute setup opencode` (már ismeri a távoli szervert a `--remote` kapcsolón keresztül) telepíti az `@omniroute/opencode-plugin` csomagot.
 >
-> OpenCode v2 esetén használja helyette az `@omniroute/opencode-plugin-v2` csomagot: ugyanaz a katalógus,
-> eltérő betöltői szerződés. Amikor az integráció csatlakoztatva van, a kulcsot az OpenCode saját hitelesítőadat-tárolójából
-> olvassa be, így egy távoli átjáró esetén egyáltalán nincs szükség kulcsra az
-> `opencode.json` fájlban.
+> A `setup-opencode` a könnyebb, OpenAI-kompatibilis alternatíva. Az API-kulcsra a `{env:OMNIROUTE_API_KEY}` hivatkozik — soha nem kerül lemezre.
+>
+> OpenCode v2 alatt helyette a `@omniroute/opencode-plugin-v2` csomagot használja: ugyanaz a katalógus, eltérő betöltési szerződés. Ha az integráció csatlakoztatva van, a kulcsot az OpenCode saját hitelesítő-tárából olvassa, így a távoli átjárónak egyáltalán nem kell kulcs az `opencode.json` fájlban.
 
 ---
 
@@ -423,12 +394,12 @@ omniroute contexts remove 192-168-0-15 --yes   # törli a helyi kontextust (akt�
 
 ## API-végpontok (referencia)
 
-| Metódus | Útvonal               | Hitelesítés       | Hatókör                     |
-| ------- | --------------------- | ----------------- | --------------------------- |
-| POST    | `/api/cli/connect`    | kezelési jelszó   | — (nyilvános, jelszóvédett) |
-| GET     | `/api/cli/whoami`     | hozzáférési token | olvasás                     |
-| GET     | `/api/cli/tokens`     | hozzáférési token | rendszergazdai              |
-| POST    | `/api/cli/tokens`     | hozzáférési token | rendszergazdai              |
-| DELETE  | `/api/cli/tokens/:id` | hozzáférési token | rendszergazdai              |
+| Metódus | Útvonal               | Hitelesítés                  | Hatókör                         |
+| ------- | --------------------- | ---------------------------- | ------------------------------- |
+| POST    | `/api/cli/connect`    | jelszó; 2FA, ha engedélyezve | — (nyilvános, jelszóval védett) |
+| GET     | `/api/cli/whoami`     | hozzáférési token            | olvasás                         |
+| GET     | `/api/cli/tokens`     | hozzáférési token            | adminisztráció                  |
+| POST    | `/api/cli/tokens`     | hozzáférési token            | adminisztráció                  |
+| DELETE  | `/api/cli/tokens/:id` | hozzáférési token            | adminisztráció                  |
 
 A teljes sémákért lásd az [openapi.yaml](../openapi.yaml) fájlt.

@@ -15,6 +15,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
 }));
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: (ns?: string) => (k: string) => (ns ? `${ns}.${k}` : k),
 }));
 
@@ -29,7 +30,9 @@ function renderModal(node: React.ReactElement) {
     act(() => root.unmount());
     container.remove();
   });
-  return container;
+  // The shared Modal is a kit Dialog (Radix) since KEA-7886: its content is portaled to
+  // document.body, so queries start there (the container is a child of body).
+  return document.body;
 }
 
 function nameInputValue(container: HTMLElement): string | null {

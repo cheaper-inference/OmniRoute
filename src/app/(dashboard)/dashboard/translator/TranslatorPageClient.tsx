@@ -1,8 +1,13 @@
 "use client";
 
+import Icon from "@/shared/components/Icon";
+
 import { Suspense, useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Badge, Card, SegmentedControl } from "@/shared/components";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { Badge, Card, SegmentedControl, SegmentedPanel, SegmentedTabs } from "@/shared/components";
+// Imported from its module (not the barrel) so the page's barrel stubs in tests stay as they were.
+import KitButton from "@/shared/components/Button";
 import TranslatorConceptCard from "./components/TranslatorConceptCard";
 import TranslateTab from "./components/TranslateTab";
 import MonitorTab from "./components/MonitorTab";
@@ -15,7 +20,7 @@ import TestBenchAccordion from "./components/advanced/TestBenchAccordion";
 import CompressionPreviewAccordion from "./components/advanced/CompressionPreviewAccordion";
 import { useTranslateDeepLink } from "./hooks/useTranslateDeepLink";
 import { useTranslateSession } from "./hooks/useTranslateSession";
-import type { AdvancedSlug, TranslatorTab } from "./types";
+import type { AdvancedSlug, RawJsonSeed, TranslatorTab } from "./types";
 
 export default function TranslatorPageClient() {
   return (
@@ -32,11 +37,31 @@ function TranslatorLoading() {
 
 function TranslatorPageClientInner() {
   const t = useTranslations("translator");
+  const tSidebar = useTranslations("sidebar");
+  const tHeader = useTranslations("header");
   const [sharedInputContent, setSharedInputContent] = useState("");
   const { state, setTab, setAdvanced } = useTranslateDeepLink();
 
   // Lift session to shell so PipelineView can receive real steps
   const session = useTranslateSession();
+
+  // KEA-10222: "see translated JSON" opens the Raw JSON panel on the request the session translated
+  // and its output (not the live draft). Each request gets a new id, used as the panel's key, so the
+  // editors start from it and stay editable.
+  const [rawJsonSeed, setRawJsonSeed] = useState<{ id: number; seed: RawJsonSeed } | null>(null);
+  const handleSeeTranslatedJson = useCallback(() => {
+    const r = session.result;
+    if (!r.translatedJson || !r.request) return;
+    const seed: RawJsonSeed = {
+      input: r.request.json,
+      output: r.translatedJson,
+      intermediate: r.intermediateJson,
+      sourceFormat: r.request.source,
+      targetFormat: r.target,
+      path: r.pipelinePath,
+    };
+    setRawJsonSeed((prev) => ({ id: (prev?.id ?? 0) + 1, seed }));
+  }, [session.result]);
 
   const makeOpenHandler = (slug: AdvancedSlug) => (open: boolean) => {
     if (open) {
@@ -128,6 +153,8 @@ function TranslatorPageClientInner() {
   const advancedSlot = (
     <AdvancedSection forceOpenSlug={state.advanced}>
       <RawJsonPanel
+        key={rawJsonSeed?.id ?? 0}
+        seed={rawJsonSeed?.seed ?? null}
         slug="rawjson"
         forceOpen={state.advanced === "rawjson"}
         onOpenChange={makeOpenHandler("rawjson")}
@@ -160,35 +187,45 @@ function TranslatorPageClientInner() {
   ];
 
   return (
-    <div className="space-y-6 min-w-0">
+    <SegmentedTabs
+      value={state.tab}
+      onChange={(v) => setTab(v as TranslatorTab)}
+      className="min-w-0 gap-6"
+    >
+      <PageHeader
+        compact
+        title={tSidebar("translator")}
+        description={tHeader("translatorDescription")}
+      />
       <TranslatorConceptCard />
 
       <AutoFeaturesCard />
 
       <div className="flex justify-end min-w-0 overflow-x-auto">
         <SegmentedControl
+          semantics="tabs"
           options={tabOptions}
-          value={state.tab}
-          onChange={(v) => setTab(v as TranslatorTab)}
           size="md"
           aria-label={t("tabTranslateAriaLabel")}
           className="min-w-max"
         />
       </div>
 
-      {state.tab === "translate" && (
+      <SegmentedPanel value="translate" className="space-y-6">
         <TranslateTab
           forceOpenAdvancedSlug={state.advanced}
           onAdvancedSlugChange={(slug) => setAdvanced(slug)}
           session={session}
           onInputChange={setSharedInputContent}
+          onSeeTranslatedJson={handleSeeTranslatedJson}
         />
-      )}
+        {advancedSlot}
+      </SegmentedPanel>
 
-      {state.tab === "translate" && advancedSlot}
-
-      {state.tab === "monitor" && <MonitorTab onGoToTranslate={() => setTab("translate")} />}
-    </div>
+      <SegmentedPanel value="monitor">
+        <MonitorTab onGoToTranslate={() => setTab("translate")} />
+      </SegmentedPanel>
+    </SegmentedTabs>
   );
 }
 
@@ -198,24 +235,28 @@ function AutoFeaturesCard() {
 
   return (
     <Card className="border-primary/10 bg-primary/5">
-      <button
-        type="button"
+      <KitButton
+        variant="ghost"
         onClick={() => setShowFeatures((prev) => !prev)}
         aria-expanded={showFeatures}
         aria-controls="auto-features-grid"
-        className="flex w-full items-center justify-between p-4 text-left"
+        className="h-auto w-full justify-between p-4 text-left"
       >
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-[20px] text-primary">auto_fix_high</span>
-          <h3 className="text-sm font-semibold text-text-main">{t("autoFeaturesTitle")}</h3>
+          <Icon name="auto_fix_high" size={20} className="text-primary" />
+          <h3 className="ci-heading" data-size="sm">
+            {t("autoFeaturesTitle")}
+          </h3>
           <Badge variant="primary" size="sm">
             {t("autoFeaturesCount")}
           </Badge>
         </div>
-        <span className="material-symbols-outlined text-[18px] text-text-muted">
-          {showFeatures ? "expand_less" : "expand_more"}
-        </span>
-      </button>
+        <Icon
+          name={showFeatures ? "expand_less" : "expand_more"}
+          size={18}
+          className="text-text-muted"
+        />
+      </KitButton>
 
       {showFeatures && (
         <div
@@ -288,48 +329,25 @@ function FeatureChip({
   description: string;
   color: "purple" | "blue" | "amber" | "emerald" | "cyan" | "orange" | "pink" | "indigo";
 }) {
+  // Categorical chip accents on the kit chart/status tokens (theme-aware).
   const colorMap = {
-    purple: {
-      shell: "border-purple-500/20 bg-purple-500/5",
-      icon: "text-purple-500",
-    },
-    blue: {
-      shell: "border-blue-500/20 bg-blue-500/5",
-      icon: "text-blue-500",
-    },
-    amber: {
-      shell: "border-amber-500/20 bg-amber-500/5",
-      icon: "text-amber-500",
-    },
-    emerald: {
-      shell: "border-emerald-500/20 bg-emerald-500/5",
-      icon: "text-emerald-500",
-    },
-    cyan: {
-      shell: "border-cyan-500/20 bg-cyan-500/5",
-      icon: "text-cyan-500",
-    },
-    orange: {
-      shell: "border-orange-500/20 bg-orange-500/5",
-      icon: "text-orange-500",
-    },
-    pink: {
-      shell: "border-pink-500/20 bg-pink-500/5",
-      icon: "text-pink-500",
-    },
-    indigo: {
-      shell: "border-indigo-500/20 bg-indigo-500/5",
-      icon: "text-indigo-500",
-    },
+    purple: { shell: "border-chart-3/20 bg-chart-3/5", icon: "text-chart-3" },
+    blue: { shell: "border-chart-2/20 bg-chart-2/5", icon: "text-chart-2" },
+    amber: { shell: "border-warning/20 bg-warning/5", icon: "text-warning" },
+    emerald: { shell: "border-chart-4/20 bg-chart-4/5", icon: "text-chart-4" },
+    cyan: { shell: "border-info/20 bg-info/5", icon: "text-info" },
+    orange: { shell: "border-chart-5/20 bg-chart-5/5", icon: "text-chart-5" },
+    pink: { shell: "border-chart-5/20 bg-chart-5/5", icon: "text-chart-5" },
+    indigo: { shell: "border-chart-3/20 bg-chart-3/5", icon: "text-chart-3" },
   }[color];
 
   return (
     <div className={`rounded-lg border p-3 ${colorMap.shell}`} data-testid="feature-chip">
       <div className="mb-1 flex items-center gap-2">
-        <span className={`material-symbols-outlined text-[16px] ${colorMap.icon}`}>{icon}</span>
+        <Icon name={icon} size={16} className={colorMap.icon} />
         <p className="text-xs font-semibold text-text-main">{title}</p>
       </div>
-      <p className="text-[10px] leading-relaxed text-text-muted">{description}</p>
+      <p className="text-xs leading-relaxed text-text-muted">{description}</p>
     </div>
   );
 }

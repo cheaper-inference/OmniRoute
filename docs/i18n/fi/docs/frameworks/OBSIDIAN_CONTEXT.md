@@ -32,53 +32,54 @@ Asiakas (`src/lib/obsidian/api.ts`) paketoi Local REST API -rajapinnan seuraavil
 
 ## Määritys
 
-Obsidian-tunnukselle tai perus-URL:lle **ei ole ympäristömuuttujaa** — molemmat
+Obsidian-tunnukselle tai perus-URL-osoitteelle **ei ole ympäristömuuttujaa** — molemmat
 tallennetaan SQLiten `key_value`-tauluun (nimiavaruus `obsidian`) tiedoston
-`src/lib/db/obsidian.ts` kautta. Tunnus **salataan levossa** (AES-256-GCM,
-taaksepäin yhteensopivalla selväkielisen tekstin varavaihtoehdolla). Määritä asetukset
-Endpoint-hallintapaneelin **Kontekstilähteet**-välilehdeltä (`ObsidianSourceCard`) tai
-asetusten REST-rajapinnan kautta.
+`src/lib/db/obsidian.ts` kautta. Tunnus on **salattu levossa** (AES-256-GCM sekä
+taaksepäin yhteensopiva varavaihtoehto salaamattomalle tekstille). Määritä asetukset
+Endpoint-hallintapaneelin **Context Sources** -välilehdeltä (`ObsidianSourceCard`) tai
+asetusten REST API:n kautta.
 
 > [!IMPORTANT]
 > **Obsidian Local REST API** -lisäosan on oltava asennettuna ja käynnissä. Sen REST-
-> rajapinta kuuntelee osoitteessa **HTTP `127.0.0.1:27123`** (oletusarvoinen perus-URL). Portti `27124`
-> on _erillinen_ MCP/HTTPS-päätepiste, jonka asetusreitti nimenomaisesti hylkää.
-> Jos yhteys muodostetaan toisesta laitteesta, käytä osoitetta `http://<tailscale-ip>:27123`.
+> rajapinta kuuntelee osoitteessa **HTTP `127.0.0.1:27123`** (oletusarvoinen perus-URL).
+> Portti `27124` on _erillinen_ MCP/HTTPS-päätepiste, ja asetusreitti hylkää sen
+> nimenomaisesti. Jos muodostat yhteyden toisesta laitteesta, käytä osoitetta
+> `http://<tailscale-ip>:27123`.
 
 ### Määritysavaimet (SQLiten `key_value`, nimiavaruus `obsidian`)
 
-| Avain             | Tarkoitus                                         | Salattu |
-| ----------------- | ------------------------------------------------- | ------- |
-| `api_key`         | Local REST API -rajapinnan bearer-tunnus          | kyllä   |
-| `base_url`        | REST-perus-URL (oletus `http://127.0.0.1:27123`)  | ei      |
-| `vault_path`      | Holvikansion absoluuttinen polku (synkronointiin) | ei      |
-| `webdav_username` | Luotu WebDAV-käyttäjänimi (holvisynkronointi)     | ei      |
-| `webdav_password` | Luotu WebDAV-salasana (holvisynkronointi)         | kyllä   |
-| `webdav_enabled`  | Onko WebDAV-holvisynkronointi käytössä            | ei      |
+| Avain             | Tarkoitus                                               | Salattu |
+| ----------------- | ------------------------------------------------------- | ------- |
+| `api_key`         | Local REST API -rajapinnan bearer-tunnus                | kyllä   |
+| `base_url`        | REST-perus-URL (oletus `http://127.0.0.1:27123`)        | ei      |
+| `vault_path`      | Holvikansion absoluuttinen polku (synkronointia varten) | ei      |
+| `webdav_username` | Luotu WebDAV-käyttäjänimi (holvin synkronointi)         | ei      |
+| `webdav_password` | Luotu WebDAV-salasana (holvin synkronointi)             | kyllä   |
+| `webdav_enabled`  | Onko holvin WebDAV-synkronointi käytössä                | ei      |
 
 ### Määritys REST-rajapinnan kautta
 
 ```bash
-# Tallenna ja vahvista Local REST API -tunnus (POST vahvistaa sen tilantarkistuksella)
+# Tallenna ja vahvista Local REST API -tunnus (POST vahvistaa tilantarkistuksella)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# Tarkista yhteyden tila (palauttaa connected-, hasToken-, baseUrl- ja vaultPath-kentät)
+# Tarkista yhteyden tila (palauttaa connected-, hasToken-, baseUrl- ja vaultPath-arvot)
 curl http://localhost:20128/api/settings/obsidian
 
 # Katkaise yhteys (poistaa tallennetun tunnuksen)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Kaikki menetelmät edellyttävät hallintapaneelin todennusta. `POST` hylkää kaikki porttia `27124`
-käyttävät URL-osoitteet ja vahvistaa tunnuksen kutsumalla Local REST API -rajapinnan
-tilapäätepistettä ennen tallennusta.
+Kaikki metodit edellyttävät hallintapaneelin todennusta. `POST` hylkää kaikki porttia
+`27124` käyttävät URL-osoitteet ja vahvistaa tunnuksen kutsumalla Local REST API:n
+tilapäätepistettä ennen tallentamista.
 
-### WebDAV-holvisynkronointi
+### Holvin WebDAV-synkronointi
 
-`src/app/api/settings/obsidian/webdav/route.ts` hallitsee valinnaista WebDAV-pohjaista
-holvisynkronointia (jonka toteuttaa `src/lib/obsidianSync.ts`). Sen käyttöönotto ohjaa
+`src/app/api/settings/obsidian/webdav/route.ts` hallinnoi valinnaista WebDAV-taustaista
+holvin synkronointia (jota ohjaa `src/lib/obsidianSync.ts`). Sen käyttöönotto osoittaa
 OmniRouten paikalliseen holvikansioon ja luo satunnaisen WebDAV-käyttäjänimi- ja
 salasanaparin:
 
@@ -88,73 +89,78 @@ curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Hae WebDAV-synkronoinnin tila (tunnistetiedot palautetaan vain sen ollessa käytössä)
+# Hae WebDAV-synkronoinnin tila (tunnistetiedot palautetaan vain, kun synkronointi on käytössä)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Poista WebDAV-synkronointi käytöstä (poistaa tunnistetiedot ja hallitun .stignore-tiedoston)
+# Poista WebDAV-synkronointi käytöstä (poistaa tunnistetiedot ja hallinnoidun .stignore-tiedoston)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
+
+### Turvallisuus ja liikenne
+
+WebDAV -todennus pakottaa IP-virheiden seurannan ja lukituksen (10 epäonnistunutta yritystä 60 sekunnin ikkunassa laukaisee 5 minuutin lukituksen `429 Too Many Requests` ja `Retry-After` kanssa). Koska WebDAV lähettää perustodennustiedot, TLS päättäminen (tai suojatun tunnelin, kuten Tailscale tai Cloudflare Tunnel reititys) on erittäin suositeltavaa käytettäessä WebDAV -päätepistettä takaisinsilmukan ulkopuolella.
 
 ### API-avainkohtainen kontekstilähde (valinnainen)
 
 Obsidian-määritys voidaan rajata **API-avainkohtaisesti** `api_key_context_sources`-taulun
 kautta (`src/lib/db/apiKeyContextSources.ts`). Kun MCP-kutsu sisältää todennetun API-
-avaimen tunnisteen, `getObsidianConfigForApiKey()` käyttää ensisijaisesti kyseisen avaimen
-omaa tunnusta, perus-URL:ää ja holvipolkua (`source: "api_key"`) ja käyttää muussa tapauksessa
-yleistä määritystä (`source: "global"`).
+avaimen tunnuksen, `getObsidianConfigForApiKey()` käyttää ensisijaisesti kyseisen avaimen
+omaa tunnusta, perus-URL-osoitetta ja holvipolkua (`source: "api_key"`) ja muussa
+tapauksessa yleistä määritystä (`source: "global"`).
 
-## MCP-työkalut (22)
+Muut kuin synkronointiin tarkoitetut MCP-työkalut edellyttävät kutsujan selvitettyä
+identiteettiä ennen tämän määrityksen lukemista. Kutsuja, jolla ei ole identiteettiä, saa
+vastauksen `Obsidian API token not configured`, eikä holvipyyntöä lähetetä. HTTP-kutsujat
+selvitetään niiden pyyntötunnistetietojen kautta; stdio-kutsujat voidaan selvittää
+muuttujan `OMNIROUTE_API_KEY` tai `ROUTER_API_KEY` kautta. Selvittämätön HTTP-kutsuja ei
+voi periä palvelimen ympäristöidentiteettiä. Pelkät paikkamerkkitunnukset eivät oikeuta
+käyttöön; kelvollista ympäristötunnistetietoa, joka selvitetään tunnukseksi `env-key`,
+tuetaan edelleen. Todennetut avaimet, joilla ei ole avainkohtaista Obsidian-määritystä,
+käyttävät edelleen yleistä varamääritystä. Neljä `obsidian_sync_*`-työkalua säilyttävät
+erillisen synkronointitunnustoimintansa.
 
-Määritelty tiedostossa `open-sse/mcp-server/tools/obsidianTools.ts`. Tunnus/base-URL selvitetään
-kutsukohtaisesti (ensin API-avaimelle määritetty, sitten yleinen). OmniRouten **synkronointipalvelimeen**
-yhteyttä ottavat työkalut (neljä `obsidian_sync_*`-työkalua) edellyttävät lisäksi OmniRouten
-asetuksissa määritettyä synkronoinnin todennustunnusta.
+## MCP työkalut (22)
+
+Määritelty kielellä `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL ratkaistaan puhelua kohden (per-API-avain ensin, sitten globaali). Työkalut, jotka osuivat OmniRoute** synkronointipalvelin** (neljä `obsidian_sync_*` työkalua) vaativat lisäksi OmniRoute -asetuksissa määritetyn synkronointitodennustunnisteen.
 
 ### Lukutyökalut (`read:obsidian`)
 
-| Työkalu                      | Kuvaus                                                                                                                                   |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Tarkista, onko Local REST API saavutettavissa ja todennettu.                                                                             |
-| `obsidian_search_simple`     | Muistiinpanojen sisällön kokotekstihaku; palauttaa katkelmat tiedostopolkuineen.                                                         |
-| `obsidian_search_structured` | Hae JSON Logic -lausekkeella (and/or/regex/path-suodattimet).                                                                            |
-| `obsidian_read_note`         | Lue muistiinpano säilöön suhteutetun polun perusteella; valinnaisesti tietty otsikko, lohko tai frontmatter.                             |
-| `obsidian_list_vault`        | Listaa säilön tiedostot ja hakemistot (merkintäpuuna).                                                                                   |
-| `obsidian_get_document_map`  | Hae muistiinpanon otsikkorakenne karttana, jossa otsikot → rivinumerot.                                                                  |
-| `obsidian_get_note_metadata` | Hae frontmatter, tunnisteet, linkit sekä merkki- ja sanamäärä ilman koko sisältöä.                                                       |
-| `obsidian_get_active_file`   | Hae Obsidianissa parhaillaan aktiivisen tiedoston polku ja sisältö.                                                                      |
-| `obsidian_get_periodic_note` | Hae tietyn päivämäärän päivittäinen, viikoittainen tai kuukausittainen jaksottainen muistiinpano (tänään, jos päivämäärä jätetään pois). |
-| `obsidian_get_tags`          | Listaa kaikki säilön tunnisteet esiintymismäärineen.                                                                                     |
-| `obsidian_list_commands`     | Listaa käytettävissä olevat Obsidian-komentotunnukset (käytettäväksi työkalun `obsidian_execute_command` kanssa).                        |
-| `obsidian_sync_status`       | OmniRouten synkronointipalvelimen tila: käynnissäolo, säilön nimi, portti, käyntiaika ja viimeisin synkronointi.                         |
-| `obsidian_sync_conflicts`    | Listaa ratkaisemattomat synkronointiristiriidat (polku, ristiriitapolku ja havaitsemisaika).                                             |
+| Työkalu                      | Kuvaus                                                                                                         |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Tarkista, onko paikallinen REST API tavoitettavissa ja todennettu.                                             |
+| `obsidian_search_simple`     | Muistiinpanon sisällön kokotekstihaku; palauttaa katkelmia tiedostopoluilla.                                   |
+| `obsidian_search_structured` | Hae käyttämällä JSON Logic-lauseketta (and/or/regex/path -suodattimet).                                        |
+| `obsidian_read_note`         | Lue muistiinpano holvin suhteen polun mukaan; valinnaisesti tietty heading/block/frontmatter.                  |
+| `obsidian_list_vault`        | Listaa tiedostoja ja hakemistoja varastoon (merkintöjen puu).                                                  |
+| `obsidian_get_document_map`  | Hanki muistiinpanon otsikkorakenne otsikoiden → rivinumeroiden karttana.                                       |
+| `obsidian_get_note_metadata` | Hanki frontmatter, tunnisteet, linkit ja char/word -määrä ilman koko sisältöä.                                 |
+| `obsidian_get_active_file`   | Hae tällä hetkellä aktiivisen tiedoston polun + sisältö Obsidian:ssä.                                          |
+| `obsidian_get_periodic_note` | Hanki daily/weekly/monthly -säännöllinen muistiinpano päivämäärää varten (jos jätetään pois tänään).           |
+| `obsidian_get_tags`          | Listaa kaikki holvitunnisteet niiden taajuuksilla.                                                             |
+| `obsidian_list_commands`     | Listaa käytettävissä oleva Obsidian -komento IDs (käytä `obsidian_execute_command` kanssa).                    |
+| `obsidian_sync_status`       | OmniRoute synkronointipalvelimen tila: käynnissä, varaston nimi, portti, käytettävyys, viimeisin synkronointi. |
+| `obsidian_sync_conflicts`    | Listaa ratkaisemattomat synkronointiristiriidat (polku, ristiriitapolku, havaittu-at).                         |
 
 ### Kirjoitustyökalut (`write:obsidian`)
 
-| Työkalu                          | Kuvaus                                                                                              |
-| -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Luo tai korvaa muistiinpano annetulla Markdown-sisällöllä.                                          |
-| `obsidian_append_note`           | Lisää sisältöä muistiinpanon loppuun; valinnaisesti tiettyyn otsikkoon tai lohkoon.                 |
-| `obsidian_patch_note`            | Lisää kirurgisen tarkasti otsikon, lohkon tai frontmatter-kentän loppuun tai alkuun tai korvaa sen. |
-| `obsidian_delete_note`           | Poista muistiinpano pysyvästi säilöstä.                                                             |
-| `obsidian_move_note`             | Siirrä muistiinpano tai nimeä se uudelleen säilön sisällä.                                          |
-| `obsidian_execute_command`       | Suorita Obsidian-komento sen komentotunnuksen perusteella.                                          |
-| `obsidian_open_file`             | Avaa tiedosto Obsidianissa (luo sen, jos sitä ei ole olemassa).                                     |
-| `obsidian_sync_trigger`          | Käynnistä välitön kaksisuuntainen työpöytä↔mobiili-säilösynkronointi.                               |
-| `obsidian_sync_resolve_conflict` | Ratkaise synkronointiristiriita: säilytä `local` (mobiili), `remote` (työpöytä) tai `keep-both`.    |
+| Työkalu                          | Kuvaus                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `obsidian_write_note`            | Luo tai korvaa muistiinpano tietyllä Markdown-sisällöllä.                                        |
+| `obsidian_append_note`           | Liitä sisältö muistiinpanoon; valinnaisesti tiettyyn heading/block.                              |
+| `obsidian_patch_note`            | Kirurgisesti append/prepend/replace otsikossa, lohkossa tai frontmatter-kentässä.                |
+| `obsidian_delete_note`           | Poista muistiinpano pysyvästi varastosta.                                                        |
+| `obsidian_move_note`             | Siirrä muistiinpano tai nimeä se uudelleen holvissa.                                             |
+| `obsidian_execute_command`       | Suorita Obsidian -komento sen komennolla ID.                                                     |
+| `obsidian_open_file`             | Avaa tiedosto Obsidian (luo sen, jos sitä ei ole olemassa).                                      |
+| `obsidian_sync_trigger`          | Käynnistä välitön kaksisuuntainen työpöydän ↔ Mobile Vault -synkronointi.                        |
+| `obsidian_sync_resolve_conflict` | Ratkaise synkronointiristiriita: säilytä `local` (mobiili), `remote` (työpöytä) tai `keep-both`. |
 
 > [!NOTE]
-> Työkalun `obsidian_patch_note` kohteiden `targetType` voi olla `heading | block | frontmatter`
-> ja `operation` voi olla `append | prepend | replace`; valinnainen asetus on
-> `createTargetIfMissing`. Neljä `obsidian_sync_*`-työkalua käyttävät paikallista
-> synkronointipalvelinta (oletuksena `http://127.0.0.1:27781`) ja edellyttävät synkronointitunnusta.
+> `obsidian_patch_note` -kohteet hyväksyvät `targetType` n `heading | block | frontmatter` :stä ja `operation` :n `append | prepend | replace` valinnaisen `createTargetIfMissing` kanssa. Neljä `obsidian_sync_*` työkalua keskustelevat paikallisen synkronointipalvelimen kanssa (oletuksena `http://127.0.0.1:27781` ) ja vaativat synkronointitunnuksen.
 
-### Käyttöoikeusalueet
+### Soveltamisalat
 
-Lukutyökalut edellyttävät käyttöoikeusaluetta `read:obsidian`; kirjoitustyökalut edellyttävät käyttöoikeusaluetta `write:obsidian`. Valvonta
-toimii samoin kuin Notionissa — sen käsittelee `withScopeEnforcement()` tiedostossa
-`open-sse/mcp-server/server.ts`, ja se otetaan käyttöön asetuksella `OMNIROUTE_MCP_ENFORCE_SCOPES=true`.
-Sallitut käyttöoikeusalueet haetaan muuttujasta `OMNIROUTE_MCP_SCOPES` tai API-avaimen käyttöoikeusaluekontekstista. Katso
-[MCP-SERVER.md](./MCP-SERVER.md).
+Lukutyökalut vaativat `read:obsidian`; kirjoitustyökalut vaativat `write:obsidian`. Täytäntöönpano on identtinen `open-sse/mcp-server/server.ts` `withScopeEnforcement()` käsittelemän Notion — kanssa, portitettu `OMNIROUTE_MCP_ENFORCE_SCOPES=true` lle ja pakotettu päälle HTTP/SSE -soittajille, joiden API -näppäimestä puuttuu `manage`/`admin`, sallituilla laajuuksilla, jotka on peräisin `OMNIROUTE_MCP_SCOPES` tai API -avaimen laajuuskontekstista. Katso [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Päätepisteet
 

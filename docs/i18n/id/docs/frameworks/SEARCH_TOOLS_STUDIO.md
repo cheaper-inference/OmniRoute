@@ -34,38 +34,38 @@ Studio dengan tiga tab yang menyatukan pencarian web, scraping web, dan perbandi
 
 ---
 
-## Tab
+## tab
 
 ### Tab Pencarian
 
-Mengembangkan `SearchForm` + `ResultsPanel` + `RerankPanel` yang sudah ada menjadi sebuah tab:
+Mengembangkan `SearchForm` + `ResultsPanel` + `RerankPanel` yang ada menjadi sebuah tab:
 
-- Kueri → hasil (judul, URL, cuplikan, skor relevansi).
+- Hasil kueri → (judul, URL, cuplikan, skor relevansi).
 - Metadata penyedia di panel Konfigurasi (biaya, kuota, status).
-- Bagian rerank: pilih model rerank, urutkan ulang hasil, tampilkan `positionDelta`.
-- Status kosong dengan CTA saat tidak ada penyedia pencarian yang dikonfigurasi.
-- Riwayat pencarian melalui `SearchHistory.tsx`.
-- Memanggil `POST /v1/search` (endpoint yang sudah ada, tanpa perubahan).
+- Bagian pemeringkatan ulang: pilih model pemeringkatan ulang, susun ulang hasil, tampilkan `positionDelta`.
+- Status kosong dengan CTA ketika tidak ada penyedia pencarian yang dikonfigurasi.
+- Cari riwayat melalui `SearchHistory.tsx`.
+- Memanggil `POST /v1/search` (titik akhir yang ada, tidak ada perubahan).
 
-### Tab Scrape
+### Tab Goresan
 
-Tab baru untuk mengekstrak konten dari URL melalui `POST /v1/web/fetch` (dibuat dalam paket 05):
+Tab baru untuk mengekstraksi konten dari URL melalui `POST /v1/web/fetch` (dibuat pada rencana 05):
 
-- Input: URL + sakelar halaman penuh + pemilih format (markdown / teks / HTML).
-- Kirim → ambil → render `ScrapeResult.tsx`.
-- `ScrapeResult` merender pratinjau markdown + sakelar mentah.
-- Batas: jika isi respons > **256 KB**, UI menampilkan `(dipotong, lihat data mentah)` dan membuka data mentah dalam modal Monaco (D21).
-- Panel metadata: penyedia (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), latensi, biaya, ukuran respons, jumlah tautan.
-- Menggunakan hook `useScrapeFetch.ts`.
+- Masukan: URL + halaman penuh beralih pemilih format + (penurunan harga / teks / HTML).
+- Kirimkan → ambil → render `ScrapeResult.tsx`.
+- `ScrapeResult` merender pratinjau penurunan harga + beralih mentah.
+- Cap: jika badan respons >** 256 KB** , UI menampilkan `(truncated, view raw)` dan dibuka mentah dalam modal Monaco (D21).
+- Panel metadata: penyedia (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latensi, biaya, ukuran respons, jumlah tautan.
+- Menggunakan kait `useScrapeFetch.ts`.
 
-### Tab Perbandingan
+### Bandingkan Tab
 
-Menjalankan kueri/URL yang sama di hingga **4 penyedia secara paralel** (D22):
+Menjalankan query/URL yang sama hingga** 4 penyedia secara paralel** (H22):
 
-- Kolom berdampingan untuk setiap penyedia.
+- Kolom berdampingan per penyedia.
 - Metrik: latensi, biaya, jumlah hasil, ukuran respons.
-- Perhitungan tumpang tindih URL untuk pencarian (jumlah URL yang sama dibandingkan dengan hasil awal).
-- Memanggil `POST /v1/search` (pencarian) atau `POST /v1/web/fetch` (scrape) untuk setiap penyedia.
+- perhitungan URL tumpang tindih untuk pencarian (jumlah URLs bersama vs hasil awal).
+- Memanggil `POST /v1/search` (pencarian) atau `POST /v1/web/fetch` (mengikis) per penyedia.
 
 ---
 
@@ -100,13 +100,27 @@ Menjalankan kueri/URL yang sama di hingga **4 penyedia secara paralel** (D22):
 
 ## Katalog Penyedia
 
-`ProviderCatalog.tsx` menampilkan daftar lengkap penyedia dari `GET /api/search/providers`
-(diperluas pada F4 untuk menyertakan penyedia pengambilan):
+### DeepSeek Cari dan Ambil
 
-| `kind` | `"search"` (20 penyedia) atau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+Itu** pencarian DeepSeek** kartu milik di bawah** Penyedia Pencarian** di `/dashboard/providers`, dengan kemampuan Pencarian dan Ambil. Ia menggunakan alat DeepSeek mandiri APIs, terlepas dari model obrolan DeepSeek. Tambahkan kunci DeepSeek API ke `deepseek-search`, atau biarkan rute pencarian dan pengambilan menggunakan kembali koneksi obrolan `deepseek` yang aktif. Pembatasan koneksi kunci API masih berlaku untuk fallback tersebut.
 
-Status **ditentukan pada saat permintaan** dengan memeriksa apakah kredensial tersedia dan apakah
-semua kunci sedang dalam masa jeda.
+`POST /v1/search` hanya menggunakan DeepSeek Search ketika permintaan menyebutkan namanya. Permintaan tanpa `provider` tetap memilih di antara penyedia pencarian lainnya, bahkan ketika koneksi DeepSeek aktif.
+
+Gunakan `provider: "deepseek-search"` dengan `POST /v1/search` atau `POST /v1/web/fetch` (juga tersedia melalui alat web MCP yang ada). Pencarian juga menerima permintaan alias `deepseek`. Pencarian mendukung hasil web, 1–50 hasil, dan kueri 1–128 karakter Unicode termasuk filter. `domain_filter`, `language`, dan day/week/month/year `time_range` dipetakan ke operator kueri. Operator kueri yang ada dipertahankan. `provider_options` mendukung `need_content`, `ori_question`, dan `localization` berbasis IP; `content_options.full_page` juga mengaktifkan `need_content`.
+
+Negara, offset penomoran halaman, rentang per jam, dan `content_options.max_characters` ditolak, bukan diabaikan secara diam-diam. Ambil menerima HTTP(S) URLs tanpa kredensial tertanam, hanya mengembalikan Markdown, membatasi konten yang dikembalikan sebanyak 100.000 karakter, dan tidak mendukung kedalaman perayapan atau menunggu penyeleksi. Kedua titik akhir upstream telah diperbaiki dan pengalihan dinonaktifkan untuk melindungi kunci API.
+
+Setiap permintaan hulu yang tidak kosong akan dikenakan biaya** $0,00075** , tidak bergantung pada jumlah hasil. Hasil pencarian yang kosong dan kegagalan tidak memerlukan biaya; tanggapan pencarian yang di-cache tidak membuat panggilan upstream lainnya. Ini adalah harga API yang berdiri sendiri: penelusuran yang dijalankan model melalui alat sisi server DeepSeek tidak ditagih per permintaan (hanya token model yang dikenakan). Lihat [panduan resmi Pencarian & Ambil](https://api-docs.deepseek.com/guides/search/).
+
+### Tanggapan katalog
+
+`ProviderCatalog.tsx` memperlihatkan daftar penyedia lengkap dari `GET /api/search/providers` (diperluas di F4 untuk menyertakan penyedia pengambilan):
+
+| `kind` | `"search"` (24 penyedia) atau `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search, parallel-search, keenable-search) |
+
+Statusnya adalah** diperoleh pada waktu permintaan** dengan memeriksa apakah kredensial ada dan apakah semua kunci sedang dalam masa cooldown.
+
+`codex-search` (Codex Web Search) tidak memiliki kuncinya sendiri: ia menggunakan kembali akun Codex (ChatGPT) yang terhubung, sehingga setiap pencarian menghabiskan kuota langganan ChatGPT dan memerlukan waktu sekitar 10–40 detik. Ini berjalan ketika permintaan menamainya; pemilihan otomatis memerlukan tanda fitur `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (dinonaktifkan secara default).
 
 ---
 
@@ -118,18 +132,18 @@ Placeholder kunci API selalu `$OMNIROUTE_API_KEY` (D11, digunakan bersama Playgr
 
 ---
 
-## Perubahan Backend
+## Perubahan Bagian Belakang
 
-Hanya satu perubahan backend yang diperlukan untuk fitur ini:
+Hanya diperlukan satu perubahan backend untuk fitur ini:
 
-### `GET /api/search/providers` yang Diperluas
+### `GET /api/search/providers` yang diperluas
 
-`src/app/api/search/providers/route.ts` diperluas untuk:
+`src/app/api/search/providers/route.ts` diperluas ke:
 
-- Menyertakan semua 6 penyedia pengambilan (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) dalam array.
-- Menambahkan `kind: "search" | "fetch"` ke setiap item.
-- Menambahkan `status: "configured" | "missing" | "rate_limited"` yang ditentukan dari status kredensial secara langsung.
-- Mempertahankan kompatibilitas mundur — field yang sudah ada (`id`, `name`, dll.) tidak berubah.
+- Sertakan setiap penyedia pengambilan (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) dalam array.
+- Tambahkan `kind: "search" | "fetch"` ke setiap item.
+- Tambahkan `status: "configured" | "missing" | "rate_limited"` yang berasal dari status kredensial aktif.
+- Pertahankan kompatibilitas mundur — bidang yang ada (`id`, `name`, dll.) tidak berubah.
 
 ---
 

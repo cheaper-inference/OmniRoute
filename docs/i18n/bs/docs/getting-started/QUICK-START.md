@@ -4,17 +4,15 @@
 
 ---
 
-# Brzi početak: Pokrenite OmniRoute za 3 minute
-
-> **TL;DR**: Instalirajte → Povežite besplatnog provajdera → Usmjerite svoj IDE na OmniRoute. Gotovo.
+> **Ukratko**: Instalirajte → Povežite odgovarajućeg pružaoca usluga → Usmjerite svoj IDE na OmniRoute. Gotovo.
 
 ---
 
 ## Korak 1: Instalirajte OmniRoute
 
-Odaberite željeni metod:
+Odaberite željenu metodu:
 
-### Opcija A: npm (Preporučeno)
+### Opcija A: npm (preporučeno)
 
 ```bash
 npm install -g omniroute
@@ -23,15 +21,15 @@ npm install -g omniroute
 ### Opcija B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` je najviša **objavljena** stabilna SemVer verzija. Ona **ne** prati git `main`. Fiksirajte (pin) `diegosouzapw/omniroute:X.Y.Z` za GitOps. Pogledajte [Image Tags / Release Channels](../guides/DOCKER_GUIDE.md#release-channels).
+`:latest` je najviša** objavljeno** stabilan SemVer. Ima** ne** track git `main`. Pin `cheaperinference/omniroute:X.Y.Z` za GitOps. Pogledajte [Oznake slika / Kanali izdanja](../guides/DOCKER_GUIDE.md#release-channels).
 
-### Opcija C: Iz izvornog koda
+### Opcija C: Iz izvora
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -49,33 +47,11 @@ OmniRoute se pokreće na `http://localhost:20128`. Kontrolna tabla se otvara aut
 
 ---
 
-## Korak 3: Povežite besplatnog provajdera
+## Korak 3: Povežite odgovarajućeg pružaoca usluga
 
-Možete koristiti OmniRoute **bez ikakvog plaćanja** povezivanjem besplatnog provajdera.
+Odaberite pružaoca usluga čiji uslovi i kvota odgovaraju vašim potrebama. U odjeljku **Kontrolna tabla → Pružaoci usluga** povežite vlastiti račun ili API ključ, a zatim testirajte vezu. Besplatan pristup i dostupnost bez ključa nisu zagarantovani.
 
-### Opcija A: Kiro (Besplatni Claude — Bez kreditne kartice)
-
-1. Otvorite kontrolnu tablu na `http://localhost:20128`
-2. Idite na **Providers** → **Add Provider**
-3. Odaberite **Kiro AI**
-4. Kliknite na **Connect** (nije potreban API ključ!)
-5. Gotovo! Sada imate besplatan pristup Claude modelima.
-
-### Opcija B: OpenCode Free (Bez autorizacije)
-
-1. Otvorite kontrolnu tablu na `http://localhost:20128`
-2. Idite na **Providers** → **Add Provider**
-3. Odaberite **OpenCode Free**
-4. Kliknite na **Connect** (nije potreban API ključ!)
-5. Gotovo! Sada imate besplatan pristup više modela.
-
-### Opcija C: Pollinations (Nije potreban ključ)
-
-1. Otvorite kontrolnu tablu na `http://localhost:20128`
-2. Idite na **Providers** → **Add Provider**
-3. Odaberite **Pollinations**
-4. Kliknite na **Connect** (nije potreban API ključ!)
-5. Gotovo! Sada imate besplatan pristup GPT-5, Claude, Gemini i drugim modelima.
+`auto` prema zadanim postavkama isključuje pružaoce usluga označene sa `tos: avoid`, uključujući Kiro. Povezivanje računa ne mijenja ta pravila. Uključivanje u odjeljku **Kontrolna tabla → Kombinacije** primjenjuje se na sve automatske kombinacije. Prije odabira pružaoca usluga pregledajte [Vodič za besplatne pakete](./FREE-TIERS-GUIDE.md).
 
 ---
 
@@ -93,20 +69,20 @@ Trebali biste vidjeti listu povezanih modela.
 
 ## Korak 5: Usmjerite svoj IDE ili CLI na OmniRoute
 
-U svom IDE-u ili CLI alatu, podesite:
+U svom IDE ili CLI alatu postavite:
 
 ```
 Base URL: http://localhost:20128/v1
-API Key:  [copy from Dashboard → Endpoints]
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
 Model:    auto
 ```
 
 To je to! Vaš IDE sada koristi OmniRoute sa automatskim odabirom provajdera.
 
-### Primjer za IDE: VSCode/Continue.dev
+### IDE Primjer: VSCode/Continue.dev
 
-1. U VSCode-u, instalirajte [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) ekstenziju.
-2. Ažurirajte svoj `~/.continue/config.yaml` dodavanjem sljedećih linija:
+1. U VSCode, instalirajte nastavak [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue).
+2. Ažurirajte svoj `~/.continue/config.yaml` da dodate sljedeće redove:
 
 ```
   - name: OmniRoute - Auto
@@ -116,77 +92,76 @@ To je to! Vaš IDE sada koristi OmniRoute sa automatskim odabirom provajdera.
     apiKey: <YOUR_KEY>
 ```
 
-3. U Continue.dev prozoru za razgovor, odaberite `OmniRoute - Auto` i slaćete zahtjeve ka OmniRoute-u.
-4. (Opciono) Vježba za čitaoca - neka vaš IDE ažurira `config.yaml` sa svim ostalim unaprijed napravljenim konfiguracijama 😊
+3. U oknu za ćaskanje Continue.dev izaberite `OmniRoute - Auto` i uputićete zahteve za OmniRoute.
+4. (Opciono) Vježba za čitača - neka vaš IDE ažurira `config.yaml` sa svim ostalim unaprijed izgrađenim konfiguracijama 😊
 
-### Primjer za CLI: Codex CLI
+### CLI Primjer: Codex CLI
 
-1. U svom operativnom sistemu, trajno podesite varijablu okruženja.
-   Za macOS/Linux (dodajte u svoj `~/.bashrc` ili `~/.zshrc`):
+1. U svom operativnom sistemu stalno postavite varijablu okruženja. Za macOS/Linux (dodajte u svoj `~/.bashrc` ili `~/.zshrc`):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Za Windows (Command Prompt):
+Za Windows (komandni redak):
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. Sada pokrenimo Codex, ali konfigurisan za OmniRoute. Pokrenite:
+2. Sada pokrenimo Codex, ali konfiguriran za OmniRoute. trčanje:
 
 ```
 omniroute launch-codex --model auto
 ```
 
-Ovo možete uraditi ručno putem `codex` i parametara komandne linije kako biste naveli endpoint i api ključ, ali sa gornjom komandom, OmniRoute se brine o svemu za vas.
+Ovo možete učiniti ručno preko `codex` i parametara komandne linije da biste odredili krajnju tačku i api ključ, ali uz gornju naredbu OmniRoute će se pobrinuti za sve umjesto vas.
 
-Isto pokretanje jednom komandom radi i za druge CLI alate putem generičkog pokretača — `omniroute run <target>` podržava `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` i `gemini` (pogledajte [CLI Integrations](../guides/CLI-INTEGRATIONS.md)).
+Isto pokretanje s jednom komandom radi za druge CLIs preko generičkog pokretača — `omniroute run <target>` podržava `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen` i `gemini` (pogledajte [CLI integracije](../guides/CLI-INTEGRATIONS.md) ).
 
-3. CLI bi sada trebao slati zahtjeve ka OmniRoute-u.
+3. CLI bi sada trebao slati zahtjeve OmniRoute.
 
-### Potvrdite da vaš alat usmjerava ka OmniRoute-u
+### Potvrdite da vaš alat usmjerava na OmniRoute
 
-Detalje zahtjeva možete vidjeti klikom na [Monitoring/Logs](http://localhost:20128/dashboard/logs) u lijevoj bočnoj traci. Klikom na njih prikazuju se dodatni detalji. Uzgred, možete vidjeti koje informacije se šalju iz vašeg omiljenog alata. Ovo je korisno iz edukativne i perspektive otklanjanja grešaka (debugging).
+Detalje zahtjeva možete vidjeti klikom [Monitoring/Logs](http://localhost:20128/dashboard/logs) na lijevoj bočnoj traci. Klikom na njih možete vidjeti više detalja. Kao sporedna napomena, možete vidjeti koje informacije se šalju iz vašeg omiljenog pojasa. Ovo je korisno iz obrazovne perspektive i perspektive otklanjanja grešaka.
 
 ---
 
-## Šta dalje?
+## Šta slijedi?
 
-- **[Vodič za Auto-Combo](./AUTO-COMBO-GUIDE.md)** — Neka OmniRoute odabere najbolji AI za vas
-- **[Vodič za provajdere](./PROVIDERS-GUIDE.md)** — Povežite više provajdera (besplatnih i plaćenih)
-- **[Vodič za besplatne pakete](./FREE-TIERS-GUIDE.md)** — Dobijte besplatan AI bez kreditne kartice
-- **[Rješavanje problema](../guides/TROUBLESHOOTING.md)** — Popravite uobičajene probleme
+- **[Vodič za automatsko kombinovanje](./AUTO-COMBO-GUIDE.md)** — Prepustite OmniRouteu da odabere najbolju umjetnu inteligenciju za vas
+- **[Vodič za pružaoce usluga](./PROVIDERS-GUIDE.md)** — Povežite više pružalaca usluga (besplatnih i plaćenih)
+- **[Vodič za besplatne pakete](./FREE-TIERS-GUIDE.md)** — Pregledajte uslove pružalaca usluga i ograničenja besplatnih paketa
+- **[Rješavanje problema](../guides/TROUBLESHOOTING.md)** — Riješite uobičajene probleme
 
 ---
 
 ## Česta pitanja
 
-### "Da li mi treba API ključ?"
+### "Da li mi je potreban API ključ?"
 
-**Ne!** Možete koristiti besplatne provajdere (Kiro, OpenCode Free, Pollinations) bez ikakvog API ključa. Samo ih povežite na kontrolnoj tabli.
+OmniRoute API ključ autentificira vaše alate. Pristupni podaci za vanjske servise zavise od pružaoca usluge: neki zahtijevaju API ključ ili prijavu na račun. Besplatan pristup nije zagarantovan.
 
 ### "Šta je `auto`?"
 
-`auto` govori OmniRoute-u da automatski odabere najboljeg provajdera za svaki zahtjev. Uzima u obzir brzinu, cijenu, kvalitet i dostupnost. Pogledajte [Vodič za Auto-Combo](./AUTO-COMBO-GUIDE.md) za detalje.
+`auto` govori OmniRouteu da automatski odabere najboljeg pružaoca usluge za svaki zahtjev. Uzima u obzir brzinu, cijenu, kvalitet i dostupnost. Za više detalja pogledajte [Vodič za Auto-Combo](./AUTO-COMBO-GUIDE.md).
 
-### "Koliko to košta?"
+### "Koliko košta?"
 
-Sam OmniRoute je **besplatan i otvorenog koda**. Plaćate samo provajdere koje koristite. Mnogi provajderi imaju besplatne pakete — pogledajte [Vodič za besplatne pakete](./FREE-TIERS-GUIDE.md).
+Sam OmniRoute je **besplatan i otvorenog koda**. Plaćate samo pružaoce usluga koje koristite. Mnogi pružaoci usluga nude besplatne pakete — pogledajte [Vodič za besplatne pakete](./FREE-TIERS-GUIDE.md).
 
-### "Mogu li ga koristiti sa Claude Code / Cursor / Copilot?"
+### "Mogu li ga koristiti s Claude Codeom / Cursorom / Copilotom?"
 
-**Da!** OmniRoute radi sa bilo kojim alatom koji podržava OpenAI format. Samo postavite osnovni URL na `http://localhost:20128/v1`. Pogledajte [Vodič za CLI alate](../reference/CLI-TOOLS.md) za specifična uputstva za podešavanje.
+**Da!** OmniRoute radi sa svakim alatom koji podržava OpenAI format. Samo postavite osnovni URL na `http://localhost:20128/v1`. Za konkretne upute za podešavanje pogledajte [Vodič za CLI alate](../reference/CLI-TOOLS.md).
 
-### "Šta ako provajder prestane sa radom?"
+### "Šta ako neki pružalac usluge prestane raditi?"
 
-OmniRoute automatski preskače neuspjele provajdere i pokušava sa sljedećim. Ne morate ništa raditi. Pogledajte [Vodič za Auto-Combo](./AUTO-COMBO-GUIDE.md) za detalje.
+OmniRoute automatski preskače pružaoce usluga kod kojih je došlo do greške i pokušava sa sljedećim. Ne morate ništa poduzimati. Za više detalja pogledajte [Vodič za Auto-Combo](./AUTO-COMBO-GUIDE.md).
 
 ---
 
 ## Trebate pomoć?
 
-- **[Rješavanje problema](../guides/TROUBLESHOOTING.md)** — Uobičajeni problemi i rješenja
-- **[Discord](https://discord.gg/U47eFqAXCn)** — Podrška zajednice
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — Prijavite greške
+- **[Rješavanje problema](../guides/TROUBLESHOOTING.md)** — Uobičajeni problemi i popravci
+- **[Discord](https://discord.gg/U47eFqAXCn)** — podrška zajednice
+- **[GitHub Issues](https://github.com/cheaper-inference/OmniRoute/issues)** — Prijavite greške

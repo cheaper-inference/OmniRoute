@@ -36,36 +36,36 @@ kolme vahekaardiga Studioks, mis ühendab veebiotsingu, veebisisu kraapimise ja 
 
 ## Vahekaardid
 
-### Otsingu vahekaart
+### Otsi vahekaart
 
-Muudab olemasolevad `SearchForm` + `ResultsPanel` + `RerankPanel` vahekaardiks:
+Muudab olemasoleva `SearchForm` + `ResultsPanel` + `RerankPanel` vaheleheks:
 
-- Päring → tulemused (pealkiri, URL, katkend, asjakohasuse skoor).
-- Teenusepakkuja metaandmed seadistuspaanil (kulu, kvoot, olek).
-- Ümberjärjestuse jaotis: valige ümberjärjestuse mudel, järjestage tulemused ümber ja kuvage `positionDelta`.
-- Tühi olek koos tegevuskutsega, kui ühtegi otsinguteenuse pakkujat pole seadistatud.
-- Otsinguajalugu komponendi `SearchHistory.tsx` kaudu.
-- Kutsub `POST /v1/search` (olemasolev lõpp-punkt, muudatusteta).
+- Päringu → tulemused (pealkiri, URL, väljavõte, asjakohasuse skoor).
+- Pakkuja metaandmed konfiguratsioonipaanil (kulu, kvoot, olek).
+- Ümberpaigutamise jaotis: valige ümberpaigutusmudel, järjestage tulemusi, kuvage `positionDelta`.
+- Tühja olek CTA kui otsingupakkujaid pole konfigureeritud.
+- Otsinguajalugu `SearchHistory.tsx` kaudu.
+- Kutsub välja `POST /v1/search` (olemasolev lõpp-punkt, muudatusi pole).
 
-### Kraapimise vahekaart
+### Kraapimiskaart
 
-Uus vahekaart URL-ilt sisu eraldamiseks päringu `POST /v1/web/fetch` kaudu (loodud plaanis 05):
+Uus vahekaart sisu ekstraheerimiseks URL `POST /v1/web/fetch` kaudu (loodud plaanis 05):
 
-- Sisend: URL + kogu lehe lüliti + vormingu valija (markdown / tekst / HTML).
-- Esitamine → hankimine → komponendi `ScrapeResult.tsx` renderdamine.
-- `ScrapeResult` renderdab markdown-eelvaate ja toorvaate lüliti.
-- Piirang: kui vastuse keha on suurem kui **256 KB**, kuvab kasutajaliides teksti `(kärbitud, vaata toorandmeid)` ja avab toorandmed Monaco modaalaknas (D21).
-- Metaandmete paneel: teenusepakkuja (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), latentsus, kulu, vastuse suurus, linkide arv.
-- Kasutab hook'i `useScrapeFetch.ts`.
+- Sisend: URL + täislehekülg, + vormingu valija (markdown / text / HTML).
+- Esitage → tõmba → render `ScrapeResult.tsx`.
+- `ScrapeResult` renderdab allahindluse eelvaate + töötlemata lüliti.
+- Kork: kui vastuse keha >** 256 KB** , UI näitab `(truncated, view raw)` ja avaneb Monaco modaalis (D21) töötlemata kujul.
+- Metaandmete paneel: pakkuja (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latentsusaeg, hind, vastuse suurus, linkide arv.
+- Kasutab `useScrapeFetch.ts` konksu.
 
-### Võrdluse vahekaart
+### Võrdle Tab
 
-Käitab sama päringut/URL-i paralleelselt kuni **4 teenusepakkuja kaudu** (D22):
+Jookseb sama query/URL risti kuni** 4 pakkujat paralleelselt** (D22):
 
-- Kõrvuti veerud iga teenusepakkuja kohta.
-- Mõõdikud: latentsus, kulu, tulemuste arv, vastuse suurus.
-- URL-ide kattuvuse arvutamine otsingu puhul (jagatud URL-ide arv võrreldes esialgse tulemusega).
-- Kutsub iga teenusepakkuja kohta `POST /v1/search` (otsing) või `POST /v1/web/fetch` (kraapimine).
+- Kõrvuti veerud pakkuja kohta.
+- Mõõdikud: latentsusaeg, hind, tulemuste arv, vastuse suurus.
+- URL kattuvuse arvutamine otsingu jaoks (jagatud URLs arv vs esialgsed tulemused).
+- Kutsub `POST /v1/search` (otsing) või `POST /v1/web/fetch` (scrape) teenusepakkuja kohta.
 
 ---
 
@@ -98,15 +98,29 @@ Käitab sama päringut/URL-i paralleelselt kuni **4 teenusepakkuja kaudu** (D22)
 
 ---
 
-## Teenusepakkujate kataloog
+## Pakkujate kataloog
 
-`ProviderCatalog.tsx` kuvab täieliku teenusepakkujate loendi lõpp-punktist `GET /api/search/providers`
-(laiendatud F4-s, et hõlmata sisu hankimise teenusepakkujaid):
+### DeepSeek ja too
 
-| `kind` | `"search"` (20 teenusepakkujat) või `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+The**DeepSeek otsing** kaart kuulub alla** Otsingupakkujad** `/dashboard/providers`, millel on nii otsingu kui ka toomise võimalused. See kasutab eraldiseisvaid DeepSeek tööriistu APIs, sõltumata DeepSeek vestlusmudelist. Lisage `deepseek-search` DeepSeek API või laske marsruutidel otsingul ja toomisel aktiivset `deepseek` vestlusühendust uuesti kasutada. Selle tagavara puhul kehtivad endiselt API-võtme ühenduse piirangud.
 
-Olek **tuletatakse päringu tegemise ajal**, kontrollides, kas mandaat on olemas ja kas
-kõik võtmed on parajasti ooteajal.
+`POST /v1/search` kasutab DeepSeek Searchi ainult siis, kui päring nimetab selle. Päring ilma `provider` valib jätkuvalt teiste otsingupakkujate hulgast, isegi kui DeepSeek ühendus on aktiivne.
+
+Kasutage `provider: "deepseek-search"` koos `POST /v1/search` või `POST /v1/web/fetch` (saadaval ka olemasolevate MCP veebitööriistade kaudu). Otsing aktsepteerib ka päringu alias `deepseek`. Otsing toetab veebitulemusi, 1–50 tulemust ja 1–128 Unicode-märgist koosnevaid päringuid, sealhulgas filtreid. `domain_filter`, `language` ja day/week/month/year `time_range` kaardistavad päringuoperaatorid. Olemasolevad päringuoperaatorid säilivad. `provider_options` toetab `need_content`, `ori_question` ja IP-põhist `localization`; `content_options.full_page` võimaldab ka `need_content`.
+
+Riik, lehekülgede arvu nihe, tunnivahemikud ja `content_options.max_characters` pigem lükatakse tagasi kui vaikselt ignoreeritakse. Tõmbamine aktsepteerib HTTP(S) URLs ilma manustatud mandaatideta, tagastab ainult Markdowni, piirab tagastatud sisu 100 000 tähemärgiga ega toeta roomamise sügavust ega valijate ootamist. Mõlemad ülesvoolu lõpp-punktid on fikseeritud ja ümbersuunamised on API -võtme kaitsmiseks keelatud.
+
+Iga edukas mittetühi ülesvoolu päring maksab** 0,00075 dollarit** , sõltumata tulemuste arvust. Tühjad otsingutulemused ja tõrked maksavad nulli; vahemällu salvestatud otsinguvastused ei tee teist ülesvoolu kõnet. See on eraldiseisev API hinnakujundus: DeepSeek serveripoolsete tööriistade kaudu tehtud otsingute puhul ei võeta arvet päringu kohta (ainult mudelimärgid). Vaadake [ametlikku Otsi ja toomise juhendit](https://api-docs.deepseek.com/guides/search/).
+
+### Kataloogi vastus
+
+`ProviderCatalog.tsx` paljastab `GET /api/search/providers` täieliku pakkujate loendi (laiendatud F4-s, et hõlmata hankimise pakkujad):
+
+| `kind` | `"search"` (24 pakkujat) või `"fetch"` (firecrawl, jina-lugeja, tavily-otsing, tinyfish, krapsakas otsing, anysearch-search, paralleelotsing, teravdatud otsing) |
+
+Seisukord on** tuletatud päringu ajal** kontrollides, kas mandaadid on olemas ja kas kõik võtmed on hetkel jahtunud.
+
+`codex-search` (Codex Web Search) pole oma võtit: see kasutab uuesti ühendatud Codex (ChatGPT) kontot, nii et iga otsing kulutab ChatGPT tellimiskvoodi ja võtab aega umbes 10–40 sekundit. See käivitatakse, kui päring annab sellele nime; automaatne valik vajab `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` funktsiooni lippu (vaikimisi väljas).
 
 ---
 
@@ -118,18 +132,18 @@ API-võtme kohatäide on alati `$OMNIROUTE_API_KEY` (D11, jagatud Playground Stu
 
 ---
 
-## Taustsüsteemi muudatused
+## Taustaprogrammi muudatused
 
-Selle funktsiooni jaoks oli vaja ainult üht taustsüsteemi muudatust:
+Selle funktsiooni jaoks oli vaja ainult ühte taustaprogrammi muudatust:
 
 ### Laiendatud `GET /api/search/providers`
 
-Faili `src/app/api/search/providers/route.ts` laiendati järgmiselt:
+`src/app/api/search/providers/route.ts` laiendati kuni:
 
-- Massiivi lisati kõik 6 sisu hankimise teenusepakkujat (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`).
-- Igale elemendile lisati `kind: "search" | "fetch"`.
-- Lisati `status: "configured" | "missing" | "rate_limited"`, mis tuletatakse mandaatide reaalajas olekust.
-- Säilitati tagasiühilduvus — olemasolevad väljad (`id`, `name` jne) jäid muutmata.
+- Kaasake massiivi kõik toomise pakkujad (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`).
+- Lisage igale kaubale `kind: "search" | "fetch"`.
+- Lisage reaalajas mandaadi olekust tuletatud `status: "configured" | "missing" | "rate_limited"`.
+- Säilitage tagasiühilduvus — olemasolevate väljade (`id`, `name` jne) muutmata kujul.
 
 ---
 

@@ -6,203 +6,156 @@
 
 ## Prehľad
 
-Všetky trasy správcovského API OmniRoute sú zaradené do jednej z troch úrovní
-ochrany. Klasifikácia je statická, definovaná v `src/server/authz/routeGuard.ts`
-a vyhodnocuje sa pred spustením akejkoľvek inej vetvy autentifikácie.
+Všetky cesty OmniRoute manažmentu API sú klasifikované do jednej z troch úrovní ochrany. Klasifikácia je statická, definovaná v `src/server/authz/routeGuard.ts` a vyhodnotená pred spustením akejkoľvek inej autorizačnej vetvy.
 
-## Úrovne
+Vo vydaní Microsoft Store politika správy najprv aplikuje `LOCAL_ONLY` a potom vráti `403 STORE_EDITION_DISABLED` pre obmedzené trasy. Blokuje každú metódu vo vstavaných obslužných programoch služieb pod `/api/services` vrátane čítania stavu a modelu a pri vyhľadávaní aktualizácie CLIProxyAPI pod `/api/version-manager/check-update`. Blokuje tiež mutácie pod `/api/local` (spúšťače miestnych služieb), `/api/vnc-session`, `/api/system/version` (aktualizácie palubnej dosky) a `/api/plugins/marketplace/install`, spolu s obmedzenými operáciami MITM, dopravnej inšpekcie, binárneho tunela a správcu verzií. Autorizačný kanál odpovedá priamo na predbežné výstupy CORS. Vstavané zručnosti `eval_code` a `execute_command` vynucujú obmedzenie vydania pred vyvolaním sandbox runnera.
+
+## Vrstvy
 
 ### Úroveň 1 — LOCAL_ONLY
 
-**Vynucuje:** `isLocalOnlyPath(path)` → kontrola hostiteľa spätnej slučky
-**Obídenie:** Predvolene žiadne. Úzko vymedzená výnimka pre cesty v
-`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, keď požiadavka obsahuje platný
-kľúč API s rozsahom `manage` (pozrite si [Výnimku pre rozsah manage](#manage-scope-carve-out)).
+**Vynútené:** `isLocalOnlyPath(path)` → kontrola hostiteľa spätnej slučky** Obtok:** Štandardne žiadne. Úzke vyčlenenie pre cesty v `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` keď požiadavka obsahuje platný kľúč API s rozsahom `manage` (pozrite si [časť Manage-scope carve-out](#manage-scope-carve-out) ).
 
-Tieto trasy spúšťajú podradené procesy alebo vykonávajú kód za behu. Ich
-sprístupnenie prenosom mimo spätnej slučky by útočníkovi, ktorý získal platný JWT
-(napr. prostredníctvom tunela Cloudflared/Ngrok), umožnilo spúšťať procesy — ide
-o známu triedu CVE
-([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
+Tieto cesty vytvárajú podriadené procesy alebo spúšťajú runtime kód. Ich vystavenie prevádzke bez spätnej slučky by umožnilo útočníkovi, ktorý získal platné JWT (napr. cez tunel Cloudflared/Ngrok ), spustiť proces vytvárania — známej triedy CVE ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Čo je GHSA-fhh6-4qxv-rpqj (trieda útoku):** server na správu/agent
-sprístupňuje koncový bod, ktorý spúšťa podproces (`npm install`, `node`, prehliadač,
-proxy, `git`, `tar`, …). Ak je tento koncový bod dostupný mimo hostiteľa — pretože
-prevádzkovateľ umiestnil OmniRoute za tunel nginx/Cloudflare/Tailscale a došlo
-k úniku JWT alebo bolo overovanie nesprávne nakonfigurované — útočník zmení
-„volanie API“ na „spustenie príkazu na hostiteľovi“ (vzdialené spustenie kódu).
-OmniRoute tomu zabraňuje **bezpodmienečným vynútením kontroly hostiteľa spätnej
-slučky pred akoukoľvek kontrolou overenia** na každej trase schopnej spúšťať
-procesy: uniknutý token použitý cez tunel sa k spusteniu napriek tomu nedostane.
+**Čo je to GHSA-fhh6-4qxv-rpqj (trieda útoku):** server management/agent odhaľuje koncový bod, ktorý spúšťa podproces (`npm install`, `node`, prehliadač, proxy, `git`, `tar`, ...). Ak je tento koncový bod dosiahnuteľný z mimohostiteľského —, pretože operátor umiestnil OmniRoute za tunel nginx/Cloudflare/Tailscale a JWT unikol alebo auth bolo nesprávne nakonfigurované — útočník zmení „volanie API“ na „spustenie príkazu na hostiteľovi“ (spustenie kódu na diaľku). OmniRoute to uzavrie vynútením a** bezpodmienečnú kontrolu hostiteľa spätnej slučky pred akoukoľvek kontrolou overenia** , na každej ceste schopnej spawnu: uniknutý token cez tunel sa stále nemôže dostať k spawnu.
 
-**Úplná množina LOCAL_ONLY.** Autoritatívnym zdrojom sú
-`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` v
-`src/server/authz/routeGuard.ts`; tabuľka nižšie odzrkadľuje aktuálny stav.
-Kontrola `check-route-guard-membership` enumeruje každý súbor `route.ts` pod
-prefixmi umožňujúcimi spúšťanie procesov a spôsobí zlyhanie CI, ak niektorý
-z nich nie je klasifikovaný ako iba lokálny.
+**Kompletná súprava LOCAL_ONLY.** Smerodajným zdrojom je `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` v `src/server/authz/routeGuard.ts`; tabuľka nižšie zobrazuje aktuálny stav. Brána `check-route-guard-membership` vymenuje každý `route.ts` pod predponami schopnými spawn a CI ak niektorý nie je klasifikovaný len lokálne.
 
-| Prefix / vzor                                                                                            | Prečo je dostupný iba lokálne                                                                                                     |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | Server MCP — spúšťa mosty stdio + obslužné rutiny SSE                                                                             |
-| `/api/cli-tools/runtime/`                                                                                | Runtime nástrojov CLI — vykonáva ľubovoľný kód pluginov                                                                           |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Zápis nastavení jednotlivých nástrojov, ktorý môže meniť binárne súbory/konfiguráciu na hostiteľovi                               |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Rovnaké spustenie `getCliRuntimeStatus()` ako pri šiestich vyššie uvedených nástrojoch (GHSA-35fw-cv32-2373)                      |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | Kontroly inventára CLI — pre každý nástroj spúšťajú `command -v` / `--version` (GHSA-35fw-cv32-2373)                              |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Ovládanie MITM proxy Antigravity (spúšťa/nastavuje systémový proxy server)                                                        |
-| `/api/modality-bridge/video/`                                                                            | Striktná kontrola runtime Video Bridge cez dôveryhodné loopback rozhranie a interný extrakčný most                                |
-| `/api/services/`                                                                                         | Vstavané služby (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spustenie                                          |
-| `/dashboard/providers/services/`                                                                         | Reverzný proxy server pre používateľské rozhrania vstavaných služieb                                                              |
-| `/api/tunnels/cloudflared`                                                                               | Inštaluje/spúšťa binárny súbor cloudflared                                                                                        |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Inštaluje/ovláda tailscaled na hostiteľovi                                                                                        |
-| `/api/copilot/`                                                                                          | Neautentifikovaný ovládač LLM — predvolene iba cez CLI                                                                            |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — spúšťa server MITM + upravuje DNS                                                                                   |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — listener http-proxy + systémový proxy server                                                                  |
-| `/api/settings/mitm`                                                                                     | Povoľuje zachytávanie MITM (stav proxy servera na úrovni systému)                                                                 |
-| `/api/issue-agent/`                                                                                      | Agent pre problémy — spúšťa lokálne nástroje nad repozitárom                                                                      |
-| `/api/plugins/`, `/api/plugins`                                                                          | Pluginy — načítavajú/vykonávajú sa cez `worker_threads` + `child_process`                                                         |
-| `/api/middleware/`                                                                                       | Používateľský middleware — načítava/vykonáva kód operátora v rámci procesu                                                        |
-| `/api/system/version`                                                                                    | Automatická aktualizácia (iba POST; GET/HEAD/OPTIONS sú vyňaté) — spúšťa `git checkout` + `npm install`                           |
-| `/api/db-backups/exportAll`                                                                              | Spúšťa `tar` na vytvorenie exportného archívu                                                                                     |
-| `/api/local/`                                                                                            | Lokálne spúšťače na jedno kliknutie (aktuálne Redis) — spúšťajú podman/docker                                                     |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Životný cyklus proxy servera Headroom — spúšťa python CLI / odosiela signály procesu podľa PID                                    |
-| `/api/jobs`, `/api/jobs/`                                                                                | Ovládanie vykonávača úloh — vykonáva naplánované úlohy na strane hostiteľa                                                        |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` pred importovaním prihlasovacích údajov                                                           |
-| `/api/oauth/kiro/auto-import`                                                                            | Číta súbory prihlasovacích údajov Kiro CLI z hostiteľa                                                                            |
-| `/api/skills/collect/`                                                                                   | Zhromažďovanie zručností — zisťuje/inštaluje lokálne nástroje                                                                     |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Registrácia + vykonávanie obslužných rutín zručností — dosahujú spustenie sandboxového kontajnera (GHSA-jx89)                     |
-| `/api/discovery/`                                                                                        | Kontroly zisťovania lokálnej siete/poskytovateľov                                                                                 |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Spustí prehliadač s grafickým rozhraním + reláciu VNC na interaktívne prihlasovanie                                               |
-| `/api/acp/agents`                                                                                        | ACP — vyhľadáva a spúšťa binárne súbory lokálnych agentov CLI                                                                     |
-| `/api/resilience/connections`                                                                            | JSON odolnosti pre jednotlivé účty (cooldown, breaker, lockout). HTML ovládacieho panela nie je obmedzené iba na lokálny prístup. |
-| `/api/providers/cursor/agent-availability`                                                               | Kontrola ovládacieho panela s výzvou na inštaláciu — spúšťa `cursor-agent status --format json`                                   |
-| `/api/providers/{id}/login` (regulárny výraz)                                                            | Spustí Playwright Chromium s grafickým rozhraním na prihlásenie pomocou webových súborov cookie                                   |
-| `/api/providers/volcengine-plan/connect` (regulárny výraz)                                               | Manuálny postup s grafickým rozhraním + automatické prihlásenie pomocou telefónu/SMS založené na relácii (spúšťa Playwright)      |
-| `/api/providers/{id}/refresh-cursor` (regulárny výraz)                                                   | Manuálne obnovenie relácie Cursor — aktivuje `cursor-agent`                                                                       |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regulárny výraz)                                         | Diagnostikuje lokálnu inštaláciu Codex CLI (spúšťa binárny súbor)                                                                 |
+| Predpona / vzor                                                                                          | Prečo je to len lokálne                                                                                             |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP server — vytvára stdio mosty + SSE handlery                                                                     |
+| `/api/cli-tools/runtime/`                                                                                | Runtime nástroja CLI — spúšťa ľubovoľný kód zásuvného modulu                                                        |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Zapisovatelia nastavení jednotlivých nástrojov, ktorí sa môžu dotknúť nástroja binaries/config na hostiteľovi       |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Rovnaký `getCliRuntimeStatus()` spawn ako šesť súrodencov vyššie (GHSA-35fw-cv32-2373)                              |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI inventarizačné sondy — spawn `command -v` / `--version` na nástroj (GHSA-35fw-cv32-2373)                        |
+| `/api/cli-tools/antigravity-mitm`                                                                        | ovládanie proxy Antigravity MITM (systém proxy spawns/points )                                                      |
+| `/api/modality-bridge/video/`                                                                            | Prísna prevádzková sonda video mosta s dôveryhodnou slučkou a interný extrakčný most                                |
+| `/api/services/`                                                                                         | Vstavané služby (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn                                |
+| `/dashboard/providers/services/`                                                                         | Obrátiť proxy na vstavanú službu UIs                                                                                |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns cloudflared binárne                                                                                 |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls tailscaled na hostiteľovi                                                                         |
+| `/api/copilot/`                                                                                          | Predvolene neautentizovaný ovládač LLM — CLI-only                                                                   |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — vytvorí MITM server + DNS úpravy                                                                      |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy listener + systémový proxy                                                           |
+| `/api/settings/mitm`                                                                                     | Povolí zachytávanie MITM (stav servera proxy na úrovni systému)                                                     |
+| `/api/issue-agent/`                                                                                      | Vydavateľský agent — vytvára miestne nástroje proti repo                                                            |
+| `/api/plugins/`, `/api/plugins`                                                                          | Pluginy — load/execute cez `worker_threads` + `child_process`                                                       |
+| `/api/middleware/`                                                                                       | Prebieha spracovanie kódu operátora — loads/executes používateľa                                                    |
+| `/api/system/version`                                                                                    | Automatická aktualizácia (iba POST ; výnimka GET/HEAD/OPTIONS ) — sa vytvorí `git checkout` + `npm install`         |
+| `/api/db-backups/exportAll`                                                                              | Vytvorí `tar` pre exportný archív                                                                                   |
+| `/api/local/`                                                                                            | Lokálne spúšťače jedným kliknutím (Redis dnes) — spustí podman/docker                                               |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Životný cyklus proxy servera — vytvára python CLI / signály PID                                                     |
+| `/api/jobs`, `/api/jobs/`                                                                                | Riadenie úlohy — vykonáva naplánovanú prácu na strane hostiteľa                                                     |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` pred dovozom kreditov                                                               |
+| `/api/oauth/kiro/auto-import`                                                                            | Číta súbory poverení Kiro CLI z hostiteľa                                                                           |
+| `/api/oauth/cliproxy-import`                                                                             | Číta CLIProxyAPI auth súbory z hostiteľa a importuje ich ako pripojenia                                             |
+| `/api/skills/collect/`                                                                                   | Zber zručností — detects/installs miestne nástroje                                                                  |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Registrácia obsluhovača zručností vykonanie + — dosiahnutie splodenia kontajnera karantény (GHSA-jx89)              |
+| `/api/discovery/`                                                                                        | Lokálne network/provider objavné sondy                                                                              |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Vytvorí náročnú reláciu prehliadača + VNC na interaktívne prihlásenie                                               |
+| `/api/acp/agents`                                                                                        | ACP — objaví a vytvorí binárne súbory miestnych agentov CLI                                                         |
+| `/api/resilience/connections`                                                                            | Odolnosť jednotlivých účtov JSON (vychladnutie, prerušenie, uzamknutie). Prístrojová doska HTML nie je len lokálna. |
+| `/api/providers/cursor/agent-availability`                                                               | Dashboard install-nudge check — vytvorí `cursor-agent status --format json`                                         |
+| `/api/providers/{id}/login` (regulárny výraz)                                                            | Spúšťa rýchly Playwright Chromium na prihlásenie do webových súborov cookie                                         |
+| `/api/providers/volcengine-plan/connect` (regulárny výraz)                                               | Manuálne rýchle prihlásenie + na základe relácie phone/SMS (vytvorí sa Playwright)                                  |
+| `/api/providers/{id}/refresh-cursor` (regulárny výraz)                                                   | Manuálne obnovenie relácie Cursor — štuchnutie `cursor-agent`                                                       |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regulárny výraz)                                         | Diagnostikuje lokálnu inštaláciu Codex CLI (vytvorí binárny súbor)                                                  |
 
-**Odpoveď pri porušení:** `403 LOCAL_ONLY`
+**Reakcia na porušenie:** `403 LOCAL_ONLY`
 
-#### Výnimka pre rozsah manage
+#### Spravujte rozsah vyňatia
 
-K podmnožine ciest LOCAL_ONLY MOŽNO pristupovať aj z adries mimo loopback, ak a
-iba ak požiadavka obsahuje `Authorization: Bearer <api-key>`, ktorého
-metadáta zahŕňajú rozsah `manage` (alebo `admin`). Výnimka sa povoľuje
-explicitne pre každú cestu prostredníctvom `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, takže
-predvolené správanie každej novej cesty LOCAL_ONLY zostáva striktne obmedzené na loopback. Neautentifikované
-požiadavky a požiadavky s kľúčmi bez rozsahu manage sú naďalej odmietané s
-`403 LOCAL_ONLY`.
+K podmnožine ciest LOCAL_ONLY MAY možno pristupovať aj bez spätnej slučky vtedy a len vtedy, ak požiadavka nesie `Authorization: Bearer <api-key>` ktorého metadáta zahŕňajú rozsah `manage` (alebo `admin`). Vyčlenenie je explicitne hradené pre každú cestu cez `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, takže predvolená hodnota pre každú novú cestu LOCAL_ONLY zostáva striktná-loopback. Neoverené požiadavky a požiadavky s nespravovacími kľúčmi sú stále odmietané pomocou `403 LOCAL_ONLY`.
 
-V súčasnosti je jediným prefixom s možnosťou výnimky `/api/mcp/`. `/api/cli-tools/runtime/` a
-`/api/services/` sú zámerne vylúčené, pretože môžu spúšťať ľubovoľné
-podprocesy (`npm install`, `node`), čo je presne trieda CVE, ktorej má
-úroveň LOCAL_ONLY zabrániť.
+Predvolené obíditeľné predpony sú `/api/mcp/` a `/api/resilience/connections`. Druhý je JSON len na čítanie, ktorý nevytvára nič; je na zozname, aby sa pripojenia Resilience > načítali na vzdialenom dashboarde (spravovaná inštancia, tunel, reverzný proxy) pre overenú reláciu dashboardu alebo kľúč `manage`, zatiaľ čo anonymný vzdialený volajúci stále dostáva `403 LOCAL_ONLY` — aj keď `requireLogin=false`. Inštalácia, ktorá uložila svoj vlastný zoznam, tento zoznam uchováva. `/api/cli-tools/runtime/` a `/api/services/` sú zámerne vylúčené, pretože môžu vytvárať ľubovoľné podprocesy (`npm install`, `node`), čo je presná trieda CVE ktorej vrstva LOCAL_ONLY má zabrániť.
 
-**#7895 — úzky rozsah `mcp:connect`:** výnimka pre `/api/mcp/` AKCEPTUJE AJ
-kľúč Bearer s úzkym rozsahom `mcp:connect`
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), overovaným pomocou
-`hasMcpConnectOrManageScope()` v `src/server/authz/policies/management.ts`.
-Toto je obmedzené IBA na `/api/mcp/` — `mcp:connect` neudeľuje žiadne oprávnenia na žiadnej inej
-správcovskej trase (vrátane každého ďalšieho prefixu s výnimkou LOCAL_ONLY, ak by bol
-niekedy pridaný) a je zámerne vylúčený z
-`MANAGEMENT_API_KEY_SCOPES`. Kľúč s rozsahom `manage`/`admin` naďalej využije
-výnimku presne ako predtým; `mcp:connect` je alternatíva s nižšími oprávneniami
-pre vzdialených klientov používajúcich iba MCP, ktorí by nemali potrebovať široký správcovský prístup.
+#### Výnimky z metódy čítania
 
-| Požiadavka                                       | Cesta                      | Výsledok                  |
-| ------------------------------------------------ | -------------------------- | ------------------------- |
-| Mimo loopback, bez Bearer                        | `/api/mcp/*`               | 403 LOCAL_ONLY            |
-| Mimo loopback, Bearer s rozsahom `manage`        | `/api/mcp/*`               | Povoliť                   |
-| Mimo loopback, Bearer s rozsahom `mcp:connect`   | `/api/mcp/*`               | Povoliť                   |
-| Mimo loopback, Bearer bez `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY            |
-| Mimo loopback, Bearer s rozsahom `mcp:connect`   | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
-| Mimo loopback, Bearer s rozsahom `manage`        | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY            |
-| Loopback, s ľubovoľným/žiadnym Bearer            | ľubovoľná cesta LOCAL_ONLY | Povoliť (kontrola prejde) |
+Niekoľko ciest LOCAL_ONLY je vyňatých iba pre `GET`/`HEAD`/`OPTIONS`, a to presnou cestou (`LOCAL_ONLY_API_GET_EXEMPTIONS`): čítanie nevykonáva žiadne spawnovanie, metódy zápisu áno. `GET /api/skills/executions` je jedným z nich — vypisuje uložené riadky spustenia (dva čítania SQLite ), takže spustenie > sa načíta na vzdialenom dashboarde, zatiaľ čo `POST /api/skills/executions`, ktorý spúšťa zručnosť a dosiahne spawn kontajnera v karanténe, zostane iba spätnou slučkou. Vyňaté čítanie spadá do úrovne MANAGEMENT.
 
-#### Pokyny pre prevádzkovateľov a auditovanie
+**#7895 — `mcp:connect` úzky rozsah:** vyňatie `/api/mcp/` ALSO akceptuje nosný kľúč, ktorý drží úzky rozsah `mcp:connect` (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), kontrolovaný cez `hasMcpConnectOrManageScope()` v `src/server/authz/policies/management.ts`. Toto sa vzťahuje na dopravné cesty MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` v politike) — každá ďalšia trasa `/api/mcp/*` vrátane `/api/mcp/restart` potrebuje `manage`/`admin`. `mcp:connect` neposkytuje nič na žiadnej inej ceste riadenia (vrátane každej ďalšej predpony LOCAL_ONLY premostenia, ak by sa niekedy pridala), a je zámerne vylúčená zo `MANAGEMENT_API_KEY_SCOPES`. Kľúč, ktorý drží `manage`/`admin` stále prechádza vyrezaním presne ako predtým; `mcp:connect` je alternatíva s nižšími privilégiami pre vzdialených volajúcich len MCP, ktorí by nemali potrebovať široký prístup k správe.
 
-Ak prevádzkujete OmniRoute za reverzným proxy serverom alebo tunelom (nginx, Caddy, Cloudflare
-Tunnel, Tailscale, Ngrok), kontrola loopback naďalej chráni vyššie uvedené
-trasy schopné spúšťať procesy — požiadavka, ktorej adresa klienta nie je loopback, je odmietnutá s
-`403 LOCAL_ONLY` **pred spustením autentifikácie**, takže uniknutý JWT nemôže spustiť proces. Zostávajú dve
-povinnosti prevádzkovateľa:
+| Žiadosť                                        | Cesta                                | Výsledok                  |
+| ---------------------------------------------- | ------------------------------------ | ------------------------- |
+| Non-loopback, žiadny nosič                     | `/api/mcp/*`                         | 403 LOCAL_ONLY            |
+| Bez slučky, nosič s rozsahom `manage`          | `/api/mcp/*`                         | Povoliť                   |
+| Bez slučky, nosič s rozsahom `mcp:connect`     | `/api/mcp/{stream,sse,status,tools}` | Povoliť                   |
+| Bez slučky, nosič s rozsahom `mcp:connect`     | iné `/api/mcp/*` (napr. `restart`)   | 403 LOCAL_ONLY            |
+| Non-loopback, Nosič bez `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY            |
+| Bez slučky, nosič s rozsahom `mcp:connect`     | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY            |
+| Bez slučky, nosič s rozsahom `manage`          | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY            |
+| Loopback, any/no nosič                         | akékoľvek LOCAL_ONLY                 | Povoliť (brána prechádza) |
 
-- **„Neopravujte“ chybu 403 podvrhnutím adresy IP klienta ako loopback.** Nastavenie
-  `X-Forwarded-For: 127.0.0.1` alebo proxy server, ktorý prepíše zdrojovú adresu na
-  loopback, opätovne sprístupní presne tú triedu RCE, ktorú táto úroveň blokuje. Cez
-  proxy server sprístupnite ovládací panel/API — nikdy nie trasy schopné spúšťať procesy.
-- **Výnimku pre rozsah manage udržiavajte minimálnu.** Výnimku možno použiť iba pre `/api/mcp/`, a
-  iba s API kľúčom s rozsahom `manage`. Hodnoty `SPAWN_CAPABLE_PREFIXES` nemožno nikdy
-  pridať do zoznamu výnimiek — schéma zod ich odmietne a
-  `isLocalOnlyBypassableByManageScope` ich zamietne za behu (hĺbková ochrana),
-  čo ovládací panel označuje textom „nemožno povoliť výnimku“. Trasy schopné spúšťať procesy s dynamickými segmentmi
-  a statickými cestami pod `/api/providers/` (napr. `/login`,
-  `/refresh-cursor`) pokrýva sprievodná dvojica založená na regulárnych výrazoch `SPAWN_CAPABLE_PATTERNS` /
-  `SPAWN_CAPABLE_PATTERN_ANCESTORS` v
-  `src/shared/constants/spawnCapablePrefixes.ts`, nie ploché pole
-  `SPAWN_CAPABLE_PREFIXES` — na ich zachytenie by ploché pole muselo pokrývať
-  celý prefix `/api/providers/`, čím by príliš rozšírilo obmedzenie na strom trás,
-  ktorý vzdialené ovládacie panely oprávnene používajú na operácie CRUD s poskytovateľmi.
+#### Usmernenie a audit operátora
 
-**Auditovanie prístupu** — ak chcete overiť, že sa k týmto trasám nepristupuje mimo hostiteľa:
+Ak spustíte OmniRoute za reverzným proxy serverom alebo tunelom (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), kontrola spätnej slučky stále chráni trasy schopné spúšťania nad — požiadavka, ktorej adresa klienta nie je spätnou slučkou, je odmietnutá pomocou `403 LOCAL_ONLY`** pred spustením autorizácie** , takže uniknutý JWT nemôže dosiahnuť spawn. Zostávajú dve povinnosti prevádzkovateľa:
 
-- Otvorte **Inventár autorizácie** na `/dashboard/settings/security`: zobrazuje
-  aktuálny zoznam prefixov LOCAL_ONLY, prefixy, pri ktorých možno ochranu obísť, a množinu
-  schopnú spúšťať procesy určenú pri kompilácii („nemožno pri nej povoliť obídenie ochrany“).
-- Vyhľadajte vo svojich protokoloch reverzného proxy servera/prístupových protokoloch prefixy
-  uvedené vyššie spolu s adresou klienta, ktorá nie je adresou spätnej slučky. Každý takýto
-  záznam, ktorý vrátil `200` namiesto `403 LOCAL_ONLY`, znamená, že proxy maskuje skutočnú
-  IP adresu klienta — opravte proxy.
-- Odpoveď `403 LOCAL_ONLY` v protokoloch OmniRoute pre jednu z týchto ciest znamená, že ochrana
-  funguje správne, a nejde o chybu, ktorú treba potlačiť.
+- **„Neopravujte“ 403 falšovaním klienta IP ako spätnej slučky.** Nastavenie `X-Forwarded-For: 127.0.0.1` alebo proxy, ktorý prepíše zdrojovú adresu na spätnú slučku, znovu otvorí presne tú triedu RCE ktorú táto vrstva uzatvára. Odhaľte dashboard/API cez proxy — nikdy nie cez cesty schopné spúšťania.
+- **Obídenie rozsahu správy udržujte minimálne.** V predvolenom nastavení je možné obísť iba `/api/mcp/` a `/api/resilience/connections` len na čítanie, a to iba pomocou kľúča `manage` -scoped API alebo overenej relácie dashboardu. `SPAWN_CAPABLE_PREFIXES` nemožno nikdy pridať do zoznamu vynechaných — schéma zod ich zamietne a `isLocalOnlyBypassableByManageScope` zamietne za behu (defence-in-depth), čo je to, čo palubná doska znamená „nemožno ju obísť“. Rovnaký zoznam odmietnutí obsahuje aj niekoľko trás LOCAL_ONLY, ktoré sa netvoria, ale nikdy nesmú byť vzdialene dosiahnuteľné buď — `/api/oauth/kiro/auto-import` (číta súbory poverení Kiro lokálneho hostiteľa), `/api/oauth/cliproxy-import` (číta CLIProxyAPI auth adresár na hostiteľovi), `/api/discovery/` a `/api/issue-agent/`. Runtime snapshot loader tiež ruší takéto položky z riadku uložených nastavení a starý import JSON (`/api/settings/import-json`) nikdy nezapisuje kľúče pre obchádzanie. Každý záznam `LOCAL_ONLY_API_PREFIXES` musí byť buď v zozname odmietnutí, alebo musí byť skontrolovaný ako vhodný na obídenie (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Trasy schopné vytvárať dynamický segment a statickú cestu pod `/api/providers/` (napr. `/login`, `/refresh-cursor`) sú pokryté spoločníkom `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` založeným na regulárnych výrazoch v `src/shared/constants/spawnCapablePrefixes.ts`, nie plochým poľom `SPAWN_CAPABLE_PREFIXES` — ploché pole by muselo pokryť celú predponu `/api/providers/`, aby ich zachytilo, nadmerné rozšírenie dosky trás legitímne použitie stromu trás pre CRUD použitie.
+
+**Auditovanie prístupu** — na overenie, že nič mimo hostiteľa nedosahuje tieto trasy:
+
+- Otvorte** Autorizačný inventár** na `/dashboard/settings/security`: vykresľuje živý zoznam predpôn LOCAL_ONLY, ktorých predpony je možné obísť, a sadu s možnosťou spúšťania v čase kompilácie („nedá sa obísť“).
+- Grep vaše reverzné proxy / protokoly prístupu pre vyššie uvedené predpony spárované s adresou klienta bez spätnej slučky. Každý takýto zásah, ktorý vrátil `200` namiesto `403 LOCAL_ONLY` znamená, že proxy maskuje skutočného klienta IP — opraviť proxy.
+- `403 LOCAL_ONLY` v protokoloch OmniRoute pre jednu z týchto ciest znamená, že strážca pracuje podľa plánu, nie chyba, ktorú treba potlačiť.
+
+#### Diaľkovo dostupné trasy so sondou na volanie
+
+Niektoré trasy musia zostať dostupné zo vzdialeného ovládacieho panela, ale pre miestnych volajúcich musia spustiť sondu na strane hostiteľa (`which <binary>`, `<binary> --version`, `tailscale status --json`). Nie sú LOCAL_ONLY za `GET`; namiesto toho handler prečíta verdikt dôveryhodného partnera pomocou `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) a spustí len sondu pre volajúcich `loopback` / `lan`. Volajúci `remote` dostane rovnaký tvar odozvy vytvorený z negenerujúcich sa zdrojov (trvalý stav, nastavenia, kontroly fs), označený príznakom `probed: false`.
+
+| Trasa                                                            | Pre vzdialených volajúcich bola sonda preskočená                             |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime sonda (`allowLocalRuntimeProbe`) a návrat CLI                    |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI objav katalógu; vzdialený volajúci dostane 403                   |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generácia; vzdialený volajúci dostane 403 pred akoukoľvek prácou |
+| `GET /api/headroom/status`                                       | `which headroom` a python `--version` sondy                                  |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`            |
+| `GET /api/tunnels/cloudflared` (GET-vyňaté z LOCAL_ONLY)         | `which cloudflared` PATH vyhľadávanie                                        |
+
+Nová trasa čítania, ktorá testuje hostiteľa, má rovnaký vzor alebo je klasifikovaná priamo LOCAL_ONLY.
 
 ### Úroveň 2 — ALWAYS_PROTECTED
 
-**Vynucuje:** `isAlwaysProtectedPath(path)` → preskočenie obídenia cez `requireLogin=false`
-**Obídenie:** Žiadne pri `requireLogin=false`; JWT sa vyžaduje vždy
+**Vynútené:** `isAlwaysProtectedPath(path)` → preskočiť `requireLogin=false` bypass** Obtok:** Žiadne, keď `requireLogin=false`; JWT sa vždy vyžaduje
 
-Tieto trasy vykonávajú deštruktívne alebo nezvratné operácie. Ich povolenie v inštalácii
-„bez hesla“ by znamenalo, že ktokoľvek v rovnakej sieti LAN by mohol vymazať databázu alebo
-ukončiť proces servera.
+Tieto cesty sú deštruktívne alebo nezvratné. Povoliť im inštaláciu bez hesla by znamenalo, že ktokoľvek na rovnakom LAN by mohol vymazať databázu alebo zabiť proces servera.
 
-| Cesta                                     | Dôvod                                                                     |
-| ----------------------------------------- | ------------------------------------------------------------------------- |
-| `/api/shutdown`                           | Ukončí proces servera                                                     |
-| `/api/settings/database`                  | Export, import a vymazanie databázy                                       |
-| `/api/db-backups`                         | Prístup k úplnému archívu zálohy databázy                                 |
-| `/api/settings/export-json`               | Exportuje celý blok nastavení (vrátane tajomstiev)                        |
-| `/api/settings/import-json`               | Nahradí celý blok nastavení                                               |
-| `/api/providers/health-autopilot/actions` | Vykoná nápravné akcie autopilota                                          |
-| `/api/settings/obsidian`                  | Vytvorí opakovane použiteľné poverenia WebDAV pre ľubovoľný koreň trezora |
+| Cesta                                     | Dôvod                                                                  |
+| ----------------------------------------- | ---------------------------------------------------------------------- |
+| `/api/shutdown`                           | Ukončí proces servera                                                  |
+| `/api/settings/database`                  | Export, import a vymazanie databázy                                    |
+| `/api/db-backups`                         | Úplný prístup k zálohe databázy                                        |
+| `/api/settings/export-json`               | Exportuje celý blob nastavení (vrátane tajných kľúčov)                 |
+| `/api/settings/import-json`               | Nahrádza blob s úplnými nastaveniami                                   |
+| `/api/providers/health-autopilot/actions` | Vykonáva nápravné akcie autopilota                                     |
+| `/api/settings/obsidian`                  | Mincovne opakovane použiteľné WebDAV credy pre akýkoľvek koreň trezoru |
+| `/api/relay/tokens`                       | Mintuje, uvádza, upravuje a ruší tokeny prenosu                        |
+| `/api/agent-skills/generate`              | Zapisuje a orezáva zložky zručností na hostiteľovi                     |
+| `/api/skills/marketplace/install`         | Inštaluje globálnu zručnosť pre každý kľúč                             |
+| `/api/skills/skillssh/install`            | Inštaluje globálnu zručnosť pre každý kľúč                             |
+| `/api/cli-tools/apply`                    | Prepíše hostiteľskú konfiguráciu CLI operátora                         |
+| `/api/cli-tools/guide-settings`           | Zapisuje konfiguračné súbory CLI riadené sprievodcom                   |
+| `/api/cli-tools/hermes-agent-settings`    | Zapíše konfiguráciu agenta Hermes                                      |
+| `/api/cli-tools/backups`                  | Obnovuje a odstraňuje zálohy konfigurácie CLI                          |
+| `/api/log-export`                         | Odošle denníky hovorov do nakonfigurovaného cieľa                      |
+| `/api/restart`                            | Reštartuje proces servera                                              |
 
-**Odpoveď pri porušení:** `401 Authentication required`
+**Reakcia na porušenie:** `401 Authentication required`
 
-`/api/settings/obsidian` zahŕňa svoju podradenú cestu `/webdav`: požiadavka `POST` nasmeruje
-súborovú službu WebDAV — obsluhovanú vlastnou vrstvou Node pred Next.js, mimo tejto spracovateľskej
-linky — na koreň zvolený volajúcim a vráti novovytvorené poverenia Basic, požiadavka `DELETE` ich
-obmení a nadradená požiadavka `POST` uloží token rozhrania Obsidian REST API. GHSA-62vw iba
-zamaskovalo odhalenie hesla cez `GET`; vydávanie poverení stále patrilo do úrovne, ktorá pri
-zlyhaní povoľovala prístup (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` navyše odmietne
-trezor, ktorý je dátovým adresárom, nachádza sa v ňom alebo ho obsahuje.
+`/api/settings/obsidian` pokrýva svoje podriadené `/webdav` : `POST` nasmeruje WebDAV súborovú službu — obsluhovanú vlastnou vrstvou uzla pred Next.js, mimo tohto kanála — v koreňovom adresári zvolenom volajúcim a odráža čerstvo vyrazené základné poverenia, `DELETE` ich otáča a nadradený `POST` ukladá token Obsidian REST API. GHSA-62vw iba zamaskoval odhalenie hesla `GET` ; emisia bola stále na úrovni otvoreného zlyhania (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` navyše odmietne trezor, ktorý je umiestnený vo vnútri alebo obsahuje dátový adresár.
 
-### Inicializácia novej inštalácie je dostupná iba zo spätnej slučky — podľa skutočného partnera, nie podľa `Host`
+#### Exporty a obnovy poverení sú len pre operátora
 
-Ak nie je nakonfigurované heslo na správu (ani `INITIAL_PASSWORD`), funkcia `isAuthRequired()` v
-`src/shared/utils/apiAuth.ts` ponechá anonymnú inicializáciu otvorenú **iba pre partnerov zo spätnej
-slučky**. Spätná slučka sa určuje z dôveryhodných signálov partnera v tomto poradí: skutočný partner
-TCP označený tokenom (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, teda to, čo vidí politika), vlastné
-rozhodnutie spracovateľskej linky `AUTHZ_HEADER_PEER_LOCALITY` (teda to, čo vidia obslužné rutiny
-trás; dôveryhodné iba vtedy, keď je nastavené `OMNIROUTE_PEER_STAMP_TOKEN`) alebo skutočný partner
-soketu pri priamych volaniach. `Host` / `nextUrl.hostname` sa nikdy neberú do úvahy a zápis prvého
-hesla (`POST /api/settings/require-login`) podlieha rovnakému obmedzeniu namiesto toho, aby bol
-otvorený každému sieťovému partnerovi (GHSA-7pq4-8pvv-rx7r). `managementPolicy` odovzdáva svoje
-vlastné rozhodnutie `peerContext` explicitne ďalej, takže o ňom nikdy nerozhodujú hlavičky
-PÔVODNEJ požiadavky (pred ich odstránením).
+Vyššie uvedená úroveň rozhoduje iba o tom, či sú potrebné _nejaké_ poverenia. Trasy, ktoré sťahujú uložené poverenia, pridávajú druhú kontrolu v obslužnom programe: `GET /api/settings/export-json` (dešifrované pripojenia poskytovateľa a nespracované kľúče API ), `GET /api/db-backups/export` (súbor SQLite ) a `GET /api/db-backups/exportAll` (úplný archív) volajú `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Prijíma reláciu dashboardu, miestny predmet CLI alebo inštanciu so zakázaným prihlásením a odpovedá `403` na kľúče API akéhokoľvek rozsahu (vrátane `manage` a `admin`) a na prístupové tokeny `oma_`. Deštruktívne náprotivky majú rovnakú hranicu: `POST /api/db-backups/import` (nahrané `.sqlite` vrátane `dryRun=true` ), `POST /api/db-backups` (obnovenie uloženej zálohy podľa id) a `POST /api/settings/import-json` (obnovenie starého JSON ) nahradia živú databázu alebo celú sadu settings/connections/API-key, takže ich nemôže spustiť ani poverenie počítača. Zničenie bodov obnovenia má rovnakú hranicu: `DELETE /api/db-backups` (vyčistenie — zachová najnovšie N/kvapka staršia ako D dní) a `PATCH /api/db-backups` (nastavenia uchovávania), pretože trvalé uchovávanie je presne to, čo `cleanupDbBackups()` platí po každom automatickom zálohovaní (`src/lib/db/backup.ts`), takže poverenia počítača, ktoré by mohli uložiť `keepLatest: 1`, by pri ďalšej snímke orezali všetko. Výpis a vytváranie záloh (`GET`/`PUT /api/db-backups`) zachováva obyčajnú autorizáciu správy. Vydanie synchronizačného tokenu (`POST /api/sync/tokens`) používa rovnakého pomocníka plus dôveryhodný token internej služby spätnej slučky.
 
-### Úroveň 3 — MANAGEMENT (predvolená)
+### Fresh-install bootstrap is loopback-only — by real peer, not `Host`
 
-Všetky ostatné trasy správy. Overenie sa vyžaduje, ak nie je nakonfigurované
-`requireLogin=false`. Tokeny CLI môžu overiť prístup k týmto trasám (spätná slučka + platný HMAC).
+Bez nakonfigurovaného hesla pre správu (a bez `INITIAL_PASSWORD`), `isAuthRequired()` v `src/shared/utils/apiAuth.ts` ponecháva anonymný bootstrap otvorený** iba pre rovesníkov so spätnou väzbou** . Spätná slučka sa rozhoduje na základe dôveryhodných signálov partnera v tomto poradí: skutočný peer TCP označený tokenom (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, čo vidí politika), vlastný verdikt `AUTHZ_HEADER_PEER_LOCALITY` potrubia (čo vidia obslužné nástroje trasy, dôveryhodné iba vtedy, keď je nastavené `OMNIROUTE_PEER_STAMP_TOKEN` ) alebo skutočný partner soketu pre priamych volajúcich. `Host` / `nextUrl.hostname` sa nikdy nekonzultujú a zápis prvého hesla (`POST /api/settings/require-login`) je pod rovnakým obmedzením a nie je otvorený pre každého sieťového partnera (GHSA-7pq4-8pvv-rx7r). `managementPolicy` explicitne odovzdá svoj vlastný verdikt `peerContext`, takže hlavičky požiadavky ORIGINAL (pre-strip) o tom nikdy nerozhodujú.
+
+### Úroveň 3 — MANAGEMENT (predvolené)
+
+Všetky ostatné riadiace cesty. Vyžaduje sa overenie, pokiaľ nie je nakonfigurované `requireLogin=false`. Tokeny CLI môžu autentifikovať tieto trasy (loopback + platné HMAC).
 
 ## Poradie vyhodnocovania
 
@@ -229,16 +182,12 @@ managementPolicy.evaluate(ctx)
 
 Vetva s rozsahom manage v kroku 1 je jedinou autentifikovanou cestou, ktorá môže vyhovieť trase LOCAL_ONLY; režim zlyhania autentifikačného backendu vráti 503 (nie 403), aby exspirovaná databáza potichu neprešla na „zamietnuť“.
 
-## Pridanie novej trasy schopnej spúšťať procesy
+## Pridáva sa nová trasa, ktorá je schopná spawnovať
 
-1. Pridajte prefix cesty do `LOCAL_ONLY_API_PREFIXES` v
-   `src/server/authz/routeGuard.ts`
-2. Pridajte test do `tests/unit/authz/routeGuard.test.ts`, ktorý overí, že
-   `isLocalOnlyPath()` vráti pre nový prefix hodnotu true
-3. **Tento krok nikdy nevynechávajte** — pozrite si pevné pravidlo č. 15 v `CLAUDE.md`
-4. Rozhodnite: patrí táto trasa AJ do `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`?
-   Predvolená odpoveď je **nie**. Povoľte to iba vtedy, keď je bezpečné sprístupniť
-   trasu držiteľovi rozsahu manage (t. j. NESMIE spúšťať ľubovoľný kód riadený používateľom).
+1. Pridajte predponu cesty k `LOCAL_ONLY_API_PREFIXES` v `src/server/authz/routeGuard.ts`
+2. Pridajte test do `tests/unit/authz/routeGuard.test.ts` ktorý potvrdzuje, že `isLocalOnlyPath()` vráti hodnotu true pre novú predponu
+3. **Tento krok nikdy nepreskočte** — pozri Tvrdé pravidlo #15 v `CLAUDE.md`
+4. Rozhodnite sa: patrí táto trasa ALSO do `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`? Predvolená odpoveď je** č** . Zapojte sa iba vtedy, keď je trasa bezpečná na vystavenie držiteľovi rozsahu správy (tj NOT vytvorí ľubovoľný kód ovládaný používateľom).
 
 ## Pridanie cesty, ktorú možno obísť pomocou rozsahu manage
 
@@ -261,34 +210,32 @@ Vetva s rozsahom manage v kroku 1 je jedinou autentifikovanou cestou, ktorá mô
 | `tests/unit/authz/routeGuard.test.ts`        | Jednotkové testy pomocných funkcií úrovní |
 | `tests/unit/authz/management-policy.test.ts` | Jednotkové testy pre evaluate()           |
 
-## Dokumentovanie bezpečnostných úrovní v OpenAPI
+## Dokumentácia bezpečnostných úrovní v OpenAPI
 
-Pri pridávaní novej trasy do `docs/openapi.yaml` použite zodpovedajúce
-rozšírenie dodávateľa, ak je trasa klasifikovaná v `routeGuard.ts`:
+Pri pridávaní novej trasy do `docs/openapi.yaml` použite zodpovedajúce rozšírenie dodávateľa, ak je trasa klasifikovaná podľa `routeGuard.ts`:
 
-| Klasifikácia v routeGuard.ts               | Anotácia YAML              | Vynucovanie                                            |
-| ------------------------------------------ | -------------------------- | ------------------------------------------------------ |
-| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`    | Bezpodmienečne blokované pre požiadavky mimo loopbacku |
-| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true` | Autentifikácia sa vyžaduje aj pri `requireLogin=false` |
-| Interná admin/debug trasa                  | `x-internal: true`         | Predvolene skrytá v /dashboard/api-endpoints           |
-| Žiadna (verejná/štandardná autentifikácia) | (anotácia nie je potrebná) | Štandardný prístup riadený pomocou `requireLogin`      |
+| klasifikácia routeGuard.ts             | anotácia YAML                 | Presadzovanie                                                           |
+| -------------------------------------- | ----------------------------- | ----------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`              | `x-loopback-only: true`       | Pokiaľ nie je vyňatá, uplatňuje sa úroveň lokality                      |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`        | žiadne na oslobodenú operáciu | Bezpečné metódy (GET/HEAD/OPTIONS) zostávajú na týchto cestách dostupné |
+| `ALWAYS_PROTECTED_API_PATHS`           | `x-always-protected: true`    | Vyžaduje sa autorizácia aj so `requireLogin=false`                      |
+| Vnútorná cesta admin/debug             | `x-internal: true`            | V predvolenom nastavení skryté z /dashboard/api-endpoints               |
+| Žiadne (verejné / štandardné overenie) | (nie je potrebná anotácia)    | Štandardný prístup `requireLogin` -controlled                           |
 
-### Overovanie
+### Validácia
 
-Konzistenciu medzi anotáciami YAML a `routeGuard.ts` vynucujú dva skripty:
+Dva skripty vynucujú konzistenciu medzi anotáciami YAML a `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — zlyhá, ak je pokrytie < 99 %
-- `scripts/check/check-openapi-security-tiers.mjs` — zlyhá, ak sa anotácie
-  `x-loopback-only` alebo `x-always-protected` líšia od konštánt pri kompilácii
+- `scripts/check/check-openapi-coverage.mjs` — zlyhá, ak pokrytie < 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — zlyhá, ak sa anotácie `x-loopback-only` alebo `x-always-protected` líšia od konštánt v čase kompilácie
 
-Oba skripty sa spúšťajú v pre-commit hooku aj v CI.
+Oba skripty bežia v háku pred vykonaním a v CI.
 
-### Pravidlo pre falošne pozitívne výsledky
+### Falošne pozitívne pravidlo
 
-Ak je trasa anotovaná pomocou `x-always-protected` alebo `x-loopback-only`, ale NIE JE
-uvedená v konštante v `routeGuard.ts`, skript pokrytia zlyhá. Riešením je vždy zosúladiť
-YAML s tým, čo `routeGuard.ts` skutočne vynucuje — nie pridávať trasy do `routeGuard.ts`
-bez súčasnej implementácie logiky vynucovania.
+Cesta uvedená v `LOCAL_ONLY_API_GET_EXEMPTIONS` nesmie niesť `x-loopback-only` pri svojich operáciách s bezpečným spôsobom: runtime ich udržiava v dosahu zámerne (informačný panel obsluhovaný tunelom ich zisťuje), takže anotácia by bola prehnaná. Kontrolór presadzuje aj tento smer.
+
+Ak je `x-always-protected` alebo `x-loopback-only` anotovaný na trase, ktorá je NOT v konštante `routeGuard.ts`, skript pokrytia zlyhá. Oprava je vždy zosúladiť YAML s tým, čo `routeGuard.ts` skutočne vynucuje — nepridávať trasy do `routeGuard.ts` bez implementácie logiky presadzovania.
 
 ---
 

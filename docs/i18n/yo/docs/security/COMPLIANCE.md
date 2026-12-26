@@ -4,64 +4,80 @@
 
 ---
 
-> **Orísun òtítọ́:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Ìgbà ìmúdójúìwọ̀n tó gbẹ̀yìn:** 2026-06-28 — v3.8.40
+> **Orisun otitọ:** `src/lib/compliance/`, `src/app/api/compliance/`
 
-OmniRoute ń ṣàkọsílẹ̀ àwọn ìṣe ìṣàkóso, àwọn ìṣẹ̀lẹ̀ ìfàṣẹsí, àwọn ìyípadà ìgbésí-ayé ẹ̀rí ìdánimọ̀ olùpèsè, àti àwọn ìpè irinṣẹ́ MCP sínú àwọn tábìlì àyẹ̀wò tí SQLite ń ṣe àtìlẹ́yìn fún. Ojú-ewé yìí ṣàlàyé ohun tí a ń ṣàkọsílẹ̀, ibi tí a ti ń tọ́jú rẹ̀, bí a ṣe ń pẹ́ tó láti pa á mọ́, bí àwọn kọ́kọ́rọ́ API ṣe lè jáde kúrò nínú rẹ̀, àti bí a ṣe lè ṣe ìbéèrè sí dátà náà.
+OmniRoute ṣe igbasilẹ awọn iṣe iṣakoso, awọn iṣẹlẹ ijẹrisi, awọn ayipada igbesi aye ijẹrisi olupese, ati awọn ẹbẹ ohun elo MCP si awọn tabili iṣayẹwo ti SQLite ṣe atilẹyin. Oju-iwe yii ni wiwa ohun ti n wọle, nibiti o ngbe, bawo ni o ṣe pẹ to, bawo ni awọn bọtini API ṣe le jade, ati bii o ṣe le beere data naa.
 
-Ìmúlò náà wà nínú `src/lib/compliance/index.ts` (T-43 — "Àwọn Ìṣàkóso Ìbámu") àti `src/lib/compliance/providerAudit.ts`. Àwọn ìkọ̀wé àyẹ̀wò kì í dá àṣìṣe jáde láé: nígbà ìkùnà èyíkéyìí, a máa foju kọ ìpè náà láìsọ ohunkóhun kí ṣíṣe àkọsílẹ̀ àyẹ̀wò má bàa dá ìṣàn ìbéèrè pàtàkì dúró.
+Imuse n gbe ni `src/lib/compliance/index.ts` (T-43 — "Awọn iṣakoso Ibamu") ati `src/lib/compliance/providerAudit.ts`. Audit kọwe maṣe jabọ: ni eyikeyi ikuna ipe naa ti gbe ni idakẹjẹ nitorina gedu iṣayẹwo ko le fọ sisan ibeere akọkọ.
 
-## Ohun Tí A Ń Ṣàkọsílẹ̀
+## Ohun Tí A Ń Kọ Sílẹ̀
 
 ### Àwọn ìṣẹ̀lẹ̀ àyẹ̀wò ìṣàkóso (`audit_log`)
 
-Gbogbo ìpè sí `logAuditEvent({ action, actor, target, details, ... })` máa ń ṣẹ̀dá ìlà kan. Àwọn ọ̀rọ̀ ìṣe ń tẹ̀lé àpẹẹrẹ `domain.verb` (tàbí `domain.verb.outcome`). Àwọn irú ìṣe tí a ti fìdí rẹ̀ múlẹ̀ nínú igi orísun pẹ̀lú:
+Gbogbo ìpè sí `logAuditEvent({ action, actor, target, details, ... })` máa ń ṣe
+ìlà kan. Àwọn ọ̀rọ̀ ìṣe máa ń tẹ̀lé àpẹẹrẹ
+`domain.verb` (tàbí `domain.verb.outcome`). Àwọn irú ìṣe tí a ti fìdí rẹ̀
+múlẹ̀ nínú kóòdù ni:
 
-| Ìṣe                                  | Orísun                                  |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Action                               | Source                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Àkọsílẹ̀ kọ̀ọ̀kan máa ń gba `action`, `actor` (tí iye àìyípadà rẹ̀ jẹ́ `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id`, àti `timestamp`. Àwọn kọ́kọ́rọ́ tó ní ìmọ̀ ìkọ̀kọ̀ (`apiKey`, `accessToken`, `refreshToken`, `password`, ohunkóhun tó bá ìlànà `*token`/`*secret`/`*apikey` mu, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) ni a máa ń fi `"[redacted]"` rọ́pò lọ́nà àtúnṣe-jinlẹ̀ kí a tó kọ ìlà náà.
+Àkọsílẹ̀ kọ̀ọ̀kan máa ń gba `action`, `actor` (àìpẹ̀yà sí `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id`, àti `timestamp`. Àwọn kọ́kọ́rọ́ tó ní ìmọ̀lára (`apiKey`, `accessToken`,
+`refreshToken`, `password`, ohunkóhun tó bá `*token`/`*secret`/`*apikey`
+mu, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ) máa ń ṣe àtúnkọ̀ pẹ̀lú ọ̀nà àtúnkọ̀ àtẹ̀gùn sí
+`"[redacted]"` kí a tó kọ ìlà náà sílẹ̀.
 
-### Àwọn ìpè irinṣẹ́ MCP (`mcp_tool_audit`)
+Àwọn ìlà `api_key.auth.touch` máa ń ṣe àkọsílẹ̀ àṣeyọrí metadata kọ́kọ́rọ́ API àti àwọn
+ìkàwé ìṣàwárí (GET/HEAD) tí kò dé ìwé ìbéèrè: kọ́kọ́rọ́ wo, ìgbà wo, àti ọ̀nà tí a
+ṣe ìṣọ̀kan, tí a sì kó jọ tí a sì fi opin sí ìlà 1,000. Àwọn kọ́kọ́rọ́ pẹ̀lú
+`noLog` àti kọ́kọ́rọ́ àyíká ni a máa ń fo kọjá. Adirẹsi IP àti aṣojú-olùmúlò ẹni tó
+ń pè ni a máa ń fi kún un nìkan nígbà tí asia àfidámọ̀
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` bá wà ní titan (ó wà ní pipa ní àkọ́kọ́).
 
-Gbogbo ìpè irinṣẹ́ MCP máa ń kọ ìlà kan nípasẹ̀
-`open-sse/mcp-server/audit.ts`. Àwòrán ètò (láti
+### Àwọn ìpè irinṣẹ MCP (`mcp_tool_audit`)
+
+Gbogbo ìpè irinṣẹ MCP máa ń kọ ìlà kan nípasẹ̀
+`open-sse/mcp-server/audit.ts`. Àtòkọ̀ (gẹ́gẹ́ bí ó ti wà nínú
 `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
-| Kọ́lámù           | Àwọn àkíyèsí                        |
-| ---------------- | ----------------------------------- |
-| `id`             | ń pọ̀ sí i fúnra rẹ̀                  |
-| `tool_name`      | àmì ìdánimọ̀ irinṣẹ́ MCP              |
-| `input_hash`     | sha256 ti ìwọlé (a kò tọ́jú payload) |
-| `output_summary` | àkótán kúkúrú tí a gé kù            |
-| `duration_ms`    | àkókò gidi tí ó lò                  |
-| `api_key_id`     | olùpè (ó lè jẹ́ òfo)                 |
-| `success`        | `1` / `0`                           |
-| `error_code`     | kóòdù àṣìṣe ìkẹyìn nígbà ìkùnà      |
-| `created_at`     | àmì-àkókò ISO                       |
+| Column           | Notes                                           |
+| ---------------- | ----------------------------------------------- |
+| `id`             | àfikún aládàáṣe                                 |
+| `tool_name`      | ìdánimọ̀ irinṣẹ MCP                              |
+| `input_hash`     | sha256 ti àbájáde àkóónú (a kò fi payload pamọ́) |
+| `output_summary` | àkótán kúkúrú tí a gé kúrú                      |
+| `duration_ms`    | àkókò gidi                                      |
+| `api_key_id`     | ẹni tó pè (ó lè jẹ́ asán)                        |
+| `success`        | `1` / `0`                                       |
+| `error_code`     | kóòdù àṣìṣe ìkẹyìn nígbà ìkùnà                  |
+| `created_at`     | àmì àkókò ISO                                   |
 
-### Àwọn àkọsílẹ̀ ìbéèrè / lílò
+### Àwọn àkọsílẹ̀ ìbéèrè / ìlò
 
-Ìwọ̀nyí jẹ́ tẹlémẹ́trì iṣẹ́ (kì í ṣe àyẹ̀wò ìṣàkóso ní kíkún) ṣùgbọ́n wọ́n ń lo ìlànà ìtọ́jú kan náà:
+Wọ̀nyí jẹ́ telemetry iṣẹ́ (kì í ṣe àyẹ̀wò ìṣàkóso ní ìtumọ̀ kíkún) ṣùgbọ́n wọ́n ń
+pín ìlànà ìpamọ́ àkọsílẹ̀ kan náà:
 
-- `usage_history` — àkójọpọ̀ lílò fún ìbéèrè kọ̀ọ̀kan
-- `call_logs` — àkọsílẹ̀ kíkún fún ìbéèrè kọ̀ọ̀kan (ó wà lábẹ́ òpin iye ìlà, wo ìsàlẹ̀)
-- `proxy_logs` — àkọsílẹ̀ ìrìn-àjò proxy (ó wà lábẹ́ òpin iye ìlà)
-- `request_detail_logs` — àkọsílẹ̀ ìbéèrè alálàyé àtijọ́ (a ṣì máa ń yọ àwọn ti kò ṣe pàtàkì kúrò bí ó bá wà)
+- `usage_history` — àkójọpọ̀ ìlò fún ìbéèrè kọ̀ọ̀kan
+- `call_logs` — àkọsílẹ̀ kíkún fún ìbéèrè kọ̀ọ̀kan (ó wà lábẹ́ ìdíwọ́ iye ìlà, wo nísàlẹ̀)
+- `proxy_logs` — àkọsílẹ̀ ìrìnàjò proxy (ó wà lábẹ́ ìdíwọ́ iye ìlà)
+- `request_detail_logs` — àkọsílẹ̀ ìbéèrè ẹ̀kúnrẹ́rẹ́ àtijọ́ (a ṣì máa ń gé e kúrò bí ó bá wà)
 
 ## Ẹ̀dà Ìṣètò Ibi Ìpamọ́
 
@@ -87,57 +103,50 @@ A dá àwọn atọ́ka sílẹ̀ lórí `timestamp`, `action`, `actor`, `resour
 `status`, àti `request_id`. Àwọn àwọ̀n tí kò sí nínú àwọn DB àtijọ́ ni a máa ń
 fi kún un nípasẹ̀ `ALTER TABLE` nígbà tí a bá nílò wọn.
 
-## Ìpamọ́ & Ìfọ̀mọ́
+## Idaduro & afọmọ
 
-A ń tẹ̀lé sáà ìpamọ́ méjì ọ̀tọ̀ọ̀tọ̀:
+Awọn window idaduro ọtọtọ meji ni ola:
 
-| Àyípadà àyíká               | Àìyípadà | Ibi tí ó ti wúlò                                                  |
+| Env var                     | Aiyipada | Kan si                                                            |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Dín iye ìlà kù sí ààlà fún `call_logs`                            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Dín iye ìlà kù sí ààlà fún `proxy_logs`                           |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Igi-fila gige fun `call_logs`                                     |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Igi-fila gige fun `proxy_logs`                                    |
 
-`cleanupExpiredLogs()` ń ṣe ìgbésẹ̀ ìpamọ́ náà. A máa ń pè é nígbà ìbẹ̀rẹ̀ olupín
-láti `src/instrumentation-node.ts`. Ṣíṣe kọ̀ọ̀kan máa ń kọ ìṣẹ̀lẹ̀ àyẹ̀wò
-`compliance.cleanup` sílẹ̀ pẹ̀lú iye àwọn ohun tí a parẹ́ nínú tábìlì kọ̀ọ̀kan. A ń ṣe
-dídín àwọn àkọsílẹ̀ aṣojú/ìpè kù ní ìpele (`BATCH_SIZE = 5000`) láti yẹra fún
-dídìmọ́ kíkọ fún ìgbà pípẹ́.
+`cleanupExpiredLogs()` nṣiṣẹ idaduro idaduro. O ti ṣe eto lẹhin ibẹrẹ olupin lati `src/instrumentation-node.ts` lai duro de, nitorinaa ibẹrẹ ko duro fun apoeyin `usage_history` ti o tobi lati yiyi ati paarẹ. Iwe-iwọle naa n ṣiṣẹ ni abẹlẹ ni ọjọ UTC kan fun alaye ati awọn eso laarin awọn ọjọ (yipo ọjọ kọọkan ati paarẹ si tun ṣiṣẹ ni iṣiṣẹpọ lori SQLite), ati idaduro idaduro ti a ṣeto ṣe tẹlera lẹhin rẹ dipo agbekọja. Ṣiṣe kọọkan ṣe igbasilẹ iṣẹlẹ iṣayẹwo `compliance.cleanup` kan pẹlu awọn iṣiro piparẹ fun tabili kọọkan, ati iwe-ipamọ itan-akọọlẹ lilo ṣe igbasilẹ laini ilọsiwaju kan fun ọjọ paarẹ. Aṣoju gige iwe aṣoju jẹ ipele (`BATCH_SIZE = 5000`) lati yago fun awọn titiipa kikọ gigun. Awọn ori ila `call_logs` ti o ti pari ati awọn ori ila lori fila `call_logs` ti paarẹ 500 ni akoko kan. Iwe-iwọle naa jẹ eso si iṣẹlẹ iṣẹlẹ lẹhin ọkọọkan awọn ipele wọnyi, nitorinaa awọn ibeere wa laarin.
 
-Ìfọ̀mọ́ ìtàn ìbéèrè pẹ̀lú ọwọ́ yàtọ̀ sí ìpamọ́. Ojú-ìwé Àwọn Àkọsílẹ̀ Ìbéèrè
-ń pe `POST /api/settings/purge-request-history`, èyí tí ó ń pa `call_logs`,
-`request_detail_logs` àtijọ́, àti àwọn ohun èlò ìbéèrè agbègbè lábẹ́
-`${DATA_DIR}/call_logs/`.
+Ibere ifọwọyi-itan mimọ jẹ iyatọ si idaduro. Oju-iwe Awọn iwe ibeere ibeere n pe `POST /api/settings/purge-request-history`, eyiti o npa `call_logs`, ogún `request_detail_logs`, ati awọn ohun-ini ibeere agbegbe labẹ `${DATA_DIR}/call_logs/`.
 
-Àwọn iye àìyípadà ni a ṣàlàyé nínú `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Awọn aiyipada ni asọye ni `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
-## Yíyan Kúrò nínú `noLog` (fún kọ́kọ́rọ́ API kọ̀ọ̀kan)
+## Jade-jade `noLog` (fun bọtini API )
 
-A lè fi àmì sí àwọn kọ́kọ́rọ́ API kí a má ba kọ ìrìnwọlé ìpè wọn sílẹ̀. Àmì náà
-wà lórí tábìlì `api_keys` (`no_log INTEGER DEFAULT 0`), a sì tún ṣe àfihàn rẹ̀
-sínú àkójọpọ̀ inú ìrántí fún àwọn àwárí ojú-ọ̀nà tó yára.
+awọn bọtini API le ṣe afihan nitoribẹẹ ijabọ ipe isalẹ wọn ko wọle. Flag naa n gbe lori tabili `api_keys` (`no_log INTEGER DEFAULT 0`) ati pe o ṣe afihan sinu eto-iranti fun awọn iwo oju-ọna gbona.
 
 ```bash
-# Ṣẹ̀dá kọ́kọ́rọ́ tí kò ní àkọsílẹ̀ (a nílò ìfàṣẹ̀sí ìṣàkóso)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Àwọn olùrànlọ́wọ́ (`src/lib/compliance/index.ts`):
+Awọn oluranlọwọ (`src/lib/compliance/index.ts`):
 
-- `setNoLog(apiKeyId, true|false)` — yí àkọọ́lẹ̀ inú ìrántí padà
-- `isNoLog(apiKeyId)` — a máa ń yẹ̀ ẹ́ wò lójú-ọ̀nà ìbéèrè; tí kò bá rí bẹ́ẹ̀, yóò lo kíkà
-  tí a ti fi pamọ́ fún 30 s láti `api_keys.no_log`
-- `NO_LOG_API_KEY_IDS` (àyíká, tí a fi àmì-kọ́má yà sọ́tọ̀) — a máa ń kó wọn sínú
-  àkójọpọ̀ inú ìrántí nígbà ìbẹ̀rẹ̀; ó wúlò nígbà tí o kò bá lè yí àwọ̀n náà padà
-  ní tààrà
+- `setNoLog(apiKeyId, true|false)` — yiyipada titẹsi inu-iranti
+- `isNoLog(apiKeyId)` — ṣayẹwo lori ọna ibeere; ṣubu pada si 30 s cache kika lati `api_keys.no_log`
+- `NO_LOG_API_KEY_IDS` (env, koma-yapa) — ti kojọ tẹlẹ sinu eto-iranti lori bata; wulo nigba ti o ko ba le yi awọn iwe taara
 
-Àwọn ìṣẹ̀lẹ̀ àyẹ̀wò ìṣàkóso (ìwọlé, àwọn ìyípadà olùpèsè, àwọn ìpè irinṣẹ́ MCP, abbl.)
-**kò** ní ipa láti ọ̀dọ̀ `noLog` — kìkì kíkọ ìrìnwọlé ìbéèrè kọ̀ọ̀kan sílẹ̀ ni a yàn
-láti má ṣe.
+Awọn iṣẹlẹ iṣayẹwo iṣakoso (iwọle, awọn ayipada olupese, awọn ipe irinṣẹ MCP, ati bẹbẹ lọ) jẹ** kii ṣe** fowo nipasẹ `noLog` — nikan-ibeere ijabọ wiwakọ ti yọ kuro.
+
+### Jade jade fun-ibere (`x-omniroute-no-log`)
+
+Onibara le jade ibeere ifọkasi ẹyọkan kuro ninu itẹramọṣẹ fifuye isanwo laisi ṣiṣẹda bọtini iyasọtọ kan. Firanṣẹ `x-omniroute-no-log: true` lori ibeere (`1` ati `yes` tun jẹ itẹwọgba, ọran-aibikita). O kan si gbogbo ipa ọna-ẹbi iwiregbe ti o nṣiṣẹ nipasẹ oluṣakoso iwiregbe: Iwiregbe Ipari, Awọn idahun, Awọn ifiranṣẹ, Awọn ipari ati ọna ibaramu Gemini. Laini ipe-ipe ti wa ni kikọ pẹlu aami igba rẹ, awoṣe, olupese, ipo, iye akoko ati iye tokini, ṣugbọn `request_body`, `response_body`, awọn akojọpọ ibeere ati awọn ohun elo opo gigun ti yọkuro.
+
+Akọsori naa jẹ ORed pẹlu asia bọtini: bọtini no-log kan duro ko si log laibikita akọsori, ati pe akọsori ko le tun mu gedu ṣiṣẹ fun bọtini no-log. Akọsori ti yọ kuro ṣaaju ki o to dari ibeere naa ni oke.
+
+Akọsori yii ṣe** kii ṣe** mu isediwon Memory tabi kaṣe atunmọ. Firanṣẹ `x-omniroute-no-memory: true` ati `x-omniroute-no-cache: true` lẹgbẹẹ rẹ nigbati ibeere naa ko gbọdọ tẹsiwaju akoonu ninu awọn eto abẹlẹ yẹn boya.
 
 ## REST API
 

@@ -9,6 +9,7 @@ import React from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StoreEditionProvider } from "@/shared/hooks/useStoreEdition";
 
 const STORAGE_KEY = "omniroute-vscode-copilot-banner-dismissed-v1";
 const MARKETPLACE_URL =
@@ -16,7 +17,7 @@ const MARKETPLACE_URL =
 
 vi.mock("next-intl", () => ({ useTranslations: () => (k: string) => k }));
 
-async function renderBanner(): Promise<HTMLDivElement> {
+async function renderBanner(storeEdition = false): Promise<HTMLDivElement> {
   const { default: VscodeCopilotBanner } =
     await import("../../../src/app/(dashboard)/dashboard/VscodeCopilotBanner");
 
@@ -24,7 +25,10 @@ async function renderBanner(): Promise<HTMLDivElement> {
   document.body.appendChild(container);
   const root = createRoot(container);
   act(() => {
-    root.render(<VscodeCopilotBanner />);
+    const banner = <VscodeCopilotBanner />;
+    root.render(
+      storeEdition ? <StoreEditionProvider value={true}>{banner}</StoreEditionProvider> : banner
+    );
   });
   return container;
 }
@@ -54,9 +58,31 @@ describe("VscodeCopilotBanner", () => {
     expect(link?.getAttribute("rel")).toContain("noopener");
   });
 
+  it("tints the banner with the partner brand and leaves the CTA to the kit button", async () => {
+    const container = await renderBanner();
+    const banner = container.querySelector<HTMLElement>("[role='complementary']");
+    expect(banner?.classList.contains("ci-brand-tint")).toBe(true);
+    expect(banner?.style.getPropertyValue("--ci-brand")).toBe("#007acc");
+    const cta = container.querySelector("a[href]");
+    expect(cta?.className).toContain("ci-button");
+    expect(cta?.className).not.toMatch(/#[0-9a-fA-F]{3,8}/);
+    expect(cta?.className).not.toContain("text-white");
+  });
+
+  it("renders nothing in the Microsoft Store edition", async () => {
+    const container = await renderBanner(true);
+    expect(container.innerHTML).toBe("");
+  });
+
   it("shows the Open VSX secondary note near the CTA", async () => {
     const container = await renderBanner();
     expect(container.textContent).toContain("secondaryNote");
+    const note = Array.from(container.querySelectorAll("span")).find(
+      (el) => el.textContent === "secondaryNote"
+    );
+    // AA (KEA-7886 P7): was text-[9px] text-text-muted/70.
+    expect(note?.className).toContain("text-text-muted");
+    expect(note?.className).not.toMatch(/text-\[9px\]|text-text-muted\/\d+/);
   });
 
   it("dismiss button hides the banner and persists the dismissal to localStorage", async () => {

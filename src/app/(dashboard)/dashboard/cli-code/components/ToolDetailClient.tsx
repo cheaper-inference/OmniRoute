@@ -1,8 +1,12 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, type ComponentType } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { Skeleton } from "@omniroute/ui-kit/skeleton";
+import Badge from "@/shared/components/Badge";
+import Icon from "@/shared/components/Icon";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
 import { PROVIDER_ID_TO_ALIAS, getModelsByProviderId } from "@/shared/constants/models";
 import {
@@ -16,8 +20,11 @@ import {
   DroidToolCard,
   HermesAgentToolCard,
   GrokBuildToolCard,
+  MistralVibeToolCard,
   KiloToolCard,
   OpenClawToolCard,
+  OmpToolCard,
+  PiToolCard,
 } from "./index";
 
 export interface ToolDetailClientProps {
@@ -26,6 +33,23 @@ export interface ToolDetailClientProps {
 }
 
 const CLOUD_URL = process.env.NEXT_PUBLIC_CLOUD_URL;
+
+/** Cards that take only the shared card props; Claude and the fallbacks stay in renderCard. */
+const CARD_BY_TOOL: Record<string, ComponentType<any>> = {
+  codex: CodexToolCard,
+  droid: DroidToolCard,
+  openclaw: OpenClawToolCard,
+  cline: ClineToolCard,
+  kilo: KiloToolCard,
+  pi: PiToolCard,
+  copilot: CopilotToolCard,
+  "hermes-agent": HermesAgentToolCard,
+  "grok-build": GrokBuildToolCard,
+  "mistral-vibe": MistralVibeToolCard,
+  antigravity: AntigravityToolCard,
+  omp: OmpToolCard,
+  custom: CustomCliCard,
+};
 
 export default function ToolDetailClient({ toolId, category }: ToolDetailClientProps) {
   const t = useTranslations("cliCommon");
@@ -234,7 +258,8 @@ export default function ToolDetailClient({ toolId, category }: ToolDetailClientP
   const cardProps: any = {
     tool,
     isExpanded: true,
-    onToggle: () => {},
+    // No collapse on the detail page: without a toggle the card header is not a button.
+    onToggle: undefined,
     baseUrl: getBaseUrl(),
     apiKeys,
     batchStatus: null,
@@ -247,80 +272,54 @@ export default function ToolDetailClient({ toolId, category }: ToolDetailClientP
   };
 
   const renderCard = () => {
-    switch (toolId) {
-      case "claude":
-        return (
-          <ClaudeToolCard
-            {...cardProps}
-            modelMappings={modelMappings}
-            onModelMappingChange={handleModelMappingChange}
-          />
-        );
-      case "codex":
-        return <CodexToolCard {...cardProps} />;
-      case "droid":
-        return <DroidToolCard {...cardProps} />;
-      case "openclaw":
-        return <OpenClawToolCard {...cardProps} />;
-      case "cline":
-        return <ClineToolCard {...cardProps} />;
-      case "kilo":
-        return <KiloToolCard {...cardProps} />;
-      case "copilot":
-        return <CopilotToolCard {...cardProps} />;
-      case "hermes-agent":
-        return <HermesAgentToolCard {...cardProps} />;
-      case "grok-build":
-        return <GrokBuildToolCard {...cardProps} />;
-      case "antigravity":
-        return <AntigravityToolCard {...cardProps} />;
-      case "custom":
-        return <CustomCliCard {...cardProps} />;
-      default:
-        if (tool.configType === "mitm") {
-          return <AntigravityToolCard {...cardProps} />;
-        }
-        return <DefaultToolCard toolId={toolId} {...cardProps} />;
+    if (toolId === "claude") {
+      return (
+        <ClaudeToolCard
+          {...cardProps}
+          modelMappings={modelMappings}
+          onModelMappingChange={handleModelMappingChange}
+        />
+      );
     }
+    const Card = CARD_BY_TOOL[toolId];
+    if (Card) return <Card {...cardProps} />;
+    if (tool.configType === "mitm") return <AntigravityToolCard {...cardProps} />;
+    return <DefaultToolCard toolId={toolId} {...cardProps} />;
   };
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Back navigation */}
-      <div className="flex items-center gap-2">
-        <Link
-          href={backCategory}
-          className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-primary transition-colors"
-        >
-          <span className="material-symbols-outlined text-[16px]">arrow_back</span>
-          {category === "code" ? t("concept.code.title") : t("concept.agent.title")}
-        </Link>
-        <span className="text-text-muted">/</span>
-        <span className="text-sm font-medium">{tool.name}</span>
-      </div>
-
-      {/* Tool header */}
-      <div className="flex items-center gap-3 flex-wrap">
-        {tool.vendor && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-surface border border-border text-text-muted">
-            {tool.vendor}
+      <PageHeader
+        compact
+        eyebrow={
+          <Link
+            href={backCategory}
+            className="inline-flex items-center gap-1.5 text-sm text-text-muted hover:text-primary transition-colors"
+          >
+            <Icon name="arrow_back" size={16} />
+            {category === "code" ? t("concept.code.title") : t("concept.agent.title")}
+          </Link>
+        }
+        title={tool.name}
+        description={
+          <span className="flex flex-wrap items-center gap-2">
+            {tool.vendor && <Badge>{tool.vendor}</Badge>}
+            <Badge variant="primary">
+              {category === "code" ? t("comparison.code.title") : t("comparison.agent.title")}
+            </Badge>
+            {tool.baseUrlSupport && tool.baseUrlSupport !== "none" && (
+              <Badge variant="success" icon="link">
+                {tool.baseUrlSupport === "full" ? t("card.baseUrlFull") : t("card.baseUrlPartial")}
+              </Badge>
+            )}
           </span>
-        )}
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary">
-          {category === "code" ? t("comparison.code.title") : t("comparison.agent.title")}
-        </span>
-        {tool.baseUrlSupport && tool.baseUrlSupport !== "none" && (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-500/10 text-green-600 dark:text-green-400">
-            <span className="material-symbols-outlined text-[12px]">link</span>
-            {tool.baseUrlSupport === "full" ? t("card.baseUrlFull") : t("card.baseUrlPartial")}
-          </span>
-        )}
-      </div>
+        }
+      />
 
       {/* Specialized card — always expanded */}
       {loading ? (
         <div className="flex flex-col gap-4">
-          <div className="h-24 rounded-xl bg-surface animate-pulse" />
+          <Skeleton className="h-24 rounded-xl" />
         </div>
       ) : (
         renderCard()

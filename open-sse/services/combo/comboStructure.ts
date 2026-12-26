@@ -21,15 +21,33 @@ import {
   normalizeComboStep,
 } from "../../../src/lib/combos/steps.ts";
 import { getProviderByAlias, getProviderById } from "../../../src/shared/constants/providers.ts";
+import { resolveSearchProvider } from "../../config/searchRegistry.ts";
 import { estimateTokens } from "../contextManager.ts";
 import { containsMediaKind } from "../../utils/mediaParts.ts";
+import {
+  requestMediaRequirements,
+  nonImageMediaFailures,
+  hasMediaRequirements,
+  type MediaRequirements,
+} from "./mediaCompatibility.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
 import { parseModel, stripContextWindowSuffix } from "../model.ts";
 import { dedupeTargetsByExecutionKey, isRecord } from "./comboData.ts";
-import { resolveComboTargetModelStr } from "./opencodeTargetAlias.ts";
 import { isComboModelVisible } from "./comboVisibility.ts";
 import { getTargetProvider, MAX_COMBO_DEPTH } from "./comboPredicates.ts";
-import { evaluateContextLimit, getModelContextOverrideValue } from "./contextOverrideGate.ts";
+import {
+  evaluateContextLimit,
+  getModelContextOverrideSource,
+  getModelContextOverrideValue,
+} from "./contextOverrideGate.ts";
+import {
+  contextRequirementsForTarget,
+  exceedsKnownOutputLimit,
+  hasKnownCompatibleContextLimit,
+  getAutomaticOutputCapFallback,
+  type CompatFilterOptions,
+} from "./outputLimitPolicy.ts";
+import { createOutputHeadroomOrder } from "./outputHeadroomOrder.ts";
 import {
   normalizeModelEntry,
   orderTargetsForWeightedFallback,
@@ -46,6 +64,17 @@ import type {
   ResolvedComboTarget,
   ResolvedComboUnit,
 } from "./types.ts";
+
+export { getComboModelString, normalizeComboStep };
+export type { CompatFilterOptions } from "./outputLimitPolicy.ts";
+export type { ComboStep } from "../../../src/lib/combos/steps.ts";
+
+/** Resolve a provider alias to the id used by the capability registries. */
+export function resolveComboProviderId(raw: string): string {
+  return (
+    (getProviderById(raw) || getProviderByAlias(raw))?.id || resolveSearchProvider(raw)?.id || raw
+  );
+}
 
 /**
  * #8488 / #5240: web-cookie (and similar) providers honestly advertise
@@ -95,13 +124,13 @@ function buildExecutionKey(path: string[], stepId: string): string {
 
 function normalizeRuntimeStep(
   entry: unknown,
-  comboName: string,
+  combo: ComboLike,
   index: number,
   allCombos: ComboCollectionLike,
   path: string[] = []
 ): ComboRuntimeStep | null {
   const step = normalizeComboStep(entry, {
-    comboName,
+    comboName: combo.name,
     index,
     allCombos,
   });
@@ -123,13 +152,18 @@ function normalizeRuntimeStep(
     };
   }
 
-  const declaredModelStr = getComboModelString(step);
-  if (!declaredModelStr) return null;
-  // #11912: rewrite an ambiguous "opencode/<model>" target to the "oc/" alias
-  // so it stays distinct from an explicit "opencode-zen/<model>" sibling
-  // instead of both collapsing onto the same provider — see
-  // opencodeTargetAlias.ts for the full rationale.
-  const modelStr = resolveComboTargetModelStr(declaredModelStr);
+  return normalizeRuntimeModelStep(step, combo, executionKey, weight, label);
+}
+
+function normalizeRuntimeModelStep(
+  step: Exclude<NonNullable<ReturnType<typeof normalizeComboStep>>, { kind: "combo-ref" }>,
+  combo: ComboLike,
+  executionKey: string,
+  weight: number,
+  label: string | null
+): ResolvedComboTarget | null {
+  const modelStr = getComboModelString(step);
+  if (!modelStr) return null;
 
   const connectionId = toTrimmedString(step.connectionId);
   const allowedConnectionIds = implicitPinAllowlist(connectionId, step.allowedConnectionIds);
@@ -142,6 +176,9 @@ function normalizeRuntimeStep(
     provider: getTargetProvider(modelStr, step.providerId),
     providerId: step.providerId || null,
     connectionId,
+    ...(connectionId && combo.config?.respectPinnedSessionAdmission === true
+      ? { pinnedSessionAdmission: true }
+      : {}),
     // #3266: a per-step account allowlist scopes round-robin/weighted selection
     // to a subset of the provider's connections. This is the second writer of
     // `allowedConnectionIds` (tag routing is the first); both feed the existing
@@ -182,7 +219,7 @@ function getTopLevelRuntimeSteps(
   path: string[] = []
 ): ComboRuntimeStep[] {
   return (combo.models || [])
-    .map((entry, index) => normalizeRuntimeStep(entry, combo.name, index, allCombos, path))
+    .map((entry, index) => normalizeRuntimeStep(entry, combo, index, allCombos, path))
     .filter((entry): entry is ComboRuntimeStep => entry !== null);
 }
 
@@ -309,7 +346,7 @@ export function resolveNestedComboTargets(
   maxDepth: number = MAX_COMBO_DEPTH
 ): ResolvedComboTarget[] {
   const directTargets = (combo.models || [])
-    .map((entry, index) => normalizeRuntimeStep(entry, combo.name, index, null, path))
+    .map((entry, index) => normalizeRuntimeStep(entry, combo, index, null, path))
     .filter((entry): entry is ResolvedComboTarget => entry?.kind === "model");
 
   if (depth > maxDepth) return directTargets;
@@ -464,7 +501,7 @@ export function getModelContextLimitForModelString(modelStr: string) {
   return getModelContextLimit(provider, model);
 }
 
-export type RequestCompatibilityRequirements = {
+export type RequestCompatibilityRequirements = MediaRequirements & {
   requiresTools: boolean;
   requiresVision: boolean;
   requiresStructuredOutput: boolean;
@@ -519,32 +556,13 @@ export function deriveRequestCompatibilityRequirements(
   );
   return {
     requiresTools: requestRequiresTools(body),
+    ...requestMediaRequirements(body),
     requiresVision: valueContainsImagePart(body.messages) || valueContainsImagePart(body.input),
     requiresStructuredOutput: requestRequiresStructuredOutput(body),
     estimatedInputTokens,
     requestedOutputTokens,
     requiredContextTokens: estimatedInputTokens + requestedOutputTokens,
   };
-}
-
-function exceedsKnownOutputLimit(
-  requestedOutputTokens: number,
-  maxOutputTokens: number | null
-): boolean {
-  if (requestedOutputTokens <= 0 || maxOutputTokens === null) return false;
-  return maxOutputTokens < requestedOutputTokens;
-}
-
-function hasKnownCompatibleContextLimit(
-  target: ResolvedComboTarget,
-  requirements: RequestCompatibilityRequirements
-): boolean {
-  if (requirements.requiredContextTokens <= 0) return false;
-  const capabilities = getResolvedModelCapabilities({
-    provider: target.providerId || target.provider || null,
-    model: target.modelStr,
-  });
-  return evaluateContextLimit(capabilities, requirements, target.modelStr) === true;
 }
 
 /**
@@ -565,6 +583,13 @@ const OVERRIDE_REJECT_TRUST_MARGIN = 5;
  * that rejected it is a heuristic known to overstate repetitive content by a
  * similar multiple — so a near-boundary override rejection is more likely
  * estimate noise than a genuine overflow.
+ *
+ * Only a `manual` (operator-declared) override carries that trust. An
+ * `auto:discovery` override is a machine measurement of the same upstream
+ * window a catalog entry describes, so it must not outrank a sibling that is
+ * known to FIT the request: doing so routed a measured 465k-token request to a
+ * 262k-window target (1.78x over, inside the 5x trust margin), which then had to
+ * purge 66% of the conversation via `purify_history` to fit (#21027).
  */
 function isNearBoundaryOverrideReject(
   target: ResolvedComboTarget,
@@ -573,22 +598,35 @@ function isNearBoundaryOverrideReject(
   if (requirements.requiredContextTokens <= 0) return false;
   const override = getModelContextOverrideValue(target.modelStr);
   if (override == null || override <= 0) return false;
+  if (getModelContextOverrideSource(target.modelStr) !== "manual") return false;
   if (override >= requirements.requiredContextTokens) return false;
   return requirements.requiredContextTokens <= override * OVERRIDE_REJECT_TRUST_MARGIN;
 }
 
-const HARD_COMPAT_REASONS = new Set(["tools", "vision", "structured_output", "output_tokens"]);
+const HARD_COMPAT_REASONS = new Set([
+  "tools",
+  "vision",
+  "audio",
+  "video",
+  "pdf",
+  "file",
+  "structured_output",
+  "output_tokens",
+]);
 
 /**
- * #8332: vision is a hard requirement, not a soft preference — a target whose vision
- * support is not confirmed can never succeed on an image_url request. Callers
- * reconsidering compat-rejected targets (fallback tiers, degrade-to-unfiltered) MUST
- * exclude these via this predicate.
+ * #8332: rejected fallback tiers must never resurrect a target whose vision
+ * support was not confirmed. #17289 allows unknown support only in the initial
+ * eligible pool, AFTER proven vision targets, not in a rejected-target bypass.
+ * Explicitly unsupported models are never eligible for an image request.
+ * This predicate stays strict (`!== true`) on purpose: it also gates the fusion
+ * panel (dispatchPrelude.ts), which still requires confirmed vision.
  */
 export function isVisionIncompatibleTarget(
-  target: ResolvedComboTarget,
+  target: Pick<ResolvedComboTarget, "provider" | "providerId" | "modelStr" | "connectionId">,
   requirements: RequestCompatibilityRequirements
 ): boolean {
+  if (nonImageMediaFailures(target, requirements).length > 0) return true;
   if (!requirements.requiresVision) return false;
   const capabilities = getResolvedModelCapabilities({
     provider: target.providerId || target.provider || null,
@@ -614,6 +652,7 @@ export function computeCompatRejectedTargets(
   );
 }
 
+/** Collect capability mismatches for a target, including required media inputs. */
 function getTargetCompatibilityFailures(
   target: ResolvedComboTarget,
   requirements: RequestCompatibilityRequirements
@@ -622,7 +661,7 @@ function getTargetCompatibilityFailures(
     provider: target.providerId || target.provider || null,
     model: target.modelStr,
   });
-  const failures: string[] = [];
+  const failures: string[] = nonImageMediaFailures(target, requirements);
 
   if (
     requirements.requiresTools &&
@@ -633,13 +672,10 @@ function getTargetCompatibilityFailures(
     failures.push("tools");
   }
 
-  // For a request that carries an image, only route to a target whose vision
-  // support is *confirmed* (`=== true`). Treat `false` AND `null` (unknown) as
-  // incompatible: an unknown-capability model receiving the image is exactly how
-  // a text-only model (e.g. ministral) ended up answering "image not provided".
-  // #8488: when none qualify the filter fails closed (empty list) unless the
-  // operator opts into compatFilterFailOpen.
-  if (requirements.requiresVision && capabilities.supportsVision !== true) {
+  // #17289: metadata gaps are not proof of incompatibility. Explicit false
+  // remains a hard exclusion; null (unknown) can be tried only after confirmed
+  // vision models, so a provider that accepts images is not wrongly vetoed.
+  if (requirements.requiresVision && capabilities.supportsVision === false) {
     failures.push("vision");
   }
 
@@ -658,15 +694,6 @@ function getTargetCompatibilityFailures(
 
   return failures;
 }
-
-export type CompatFilterOptions = {
-  /**
-   * Opt-in legacy behavior (#8488): when every target fails a hard capability
-   * requirement (tools / vision / structured_output), restore the full pool
-   * instead of returning an empty list. Default is fail-closed.
-   */
-  failOpen?: boolean;
-};
 
 function highestKnownOutputLimit(targets: ResolvedComboTarget[]): number {
   let ceiling = 0;
@@ -720,7 +747,7 @@ export function describeCapabilityFilterExhaustion(
   if (primary === "tools") {
     message = `No target in combo ${name} supports tool calling; request carried ${toolCount} tools`;
   } else if (primary === "vision") {
-    message = `No target in combo ${name} has confirmed vision support for this image request`;
+    message = `No target in combo ${name} accepts image input: every target is explicitly marked non-vision for this image request`;
   } else if (primary === "output_tokens") {
     // #12229: name the real reason. Collapsing this into the structured-output
     // message sent operators chasing response_format when the request's
@@ -747,26 +774,110 @@ export function describeCapabilityFilterExhaustion(
   };
 }
 
+/**
+ * Stable split of an image request's targets into confirmed-vision (`=== true`)
+ * and unknown-capability tiers (#17289). Neither tier includes explicitly
+ * non-vision targets: the hard filter already removed those. `confirmedCount`
+ * is the length of the confirmed prefix of `targets`, or 0 when no tiering
+ * applies (not an image request, or one of the tiers is empty).
+ */
+export function partitionConfirmedVisionTargets<
+  T extends Pick<ResolvedComboTarget, "provider" | "providerId" | "modelStr">,
+>(
+  targets: T[],
+  requirements: RequestCompatibilityRequirements
+): { targets: T[]; confirmedCount: number } {
+  if (!requirements.requiresVision || targets.length <= 1) return { targets, confirmedCount: 0 };
+  const confirmed: T[] = [];
+  const unknown: T[] = [];
+  for (const target of targets) {
+    const verdict = getResolvedModelCapabilities({
+      provider: target.providerId || target.provider || null,
+      model: target.modelStr,
+    }).supportsVision;
+    if (verdict === true) confirmed.push(target);
+    else unknown.push(target);
+  }
+  if (confirmed.length === 0 || unknown.length === 0) return { targets, confirmedCount: 0 };
+  return { targets: [...confirmed, ...unknown], confirmedCount: confirmed.length };
+}
+
+/**
+ * Keep image-capable targets ahead of unknown-capability fallbacks regardless
+ * of strategy order or context-size tiering. Strategies that rotate the result
+ * afterwards (round-robin) must rotate WITHIN each tier — see
+ * `partitionConfirmedVisionTargets` and roundRobinCombo.ts.
+ */
+function preferConfirmedVisionTargets(
+  targets: ResolvedComboTarget[],
+  requirements: RequestCompatibilityRequirements
+): ResolvedComboTarget[] {
+  return partitionConfirmedVisionTargets(targets, requirements).targets;
+}
+
+type RequestCompatibilityDetails = {
+  contextRequirementsByTarget: Map<ResolvedComboTarget, RequestCompatibilityRequirements>;
+  usedAutomaticOutputCapFallback: boolean;
+};
+
+/** Filter incompatible targets without restoring unsupported media through fail-open routing. */
 export function filterTargetsByRequestCompatibility(
   targets: ResolvedComboTarget[],
   body: Record<string, unknown>,
   log: ComboLogger,
-  label = "Context-aware fallback",
+  label?: string,
   options?: CompatFilterOptions
 ): ResolvedComboTarget[] {
+  return filterTargetsWithCompatibilityDetails(targets, body, log, label, options);
+}
+
+/** Keep the per-target reservation and any automatic fallback decision with the pool. */
+export function resolveTargetRequestCompatibility(
+  targets: ResolvedComboTarget[],
+  body: Record<string, unknown>,
+  log: ComboLogger,
+  label?: string,
+  options?: CompatFilterOptions
+) {
+  const details: RequestCompatibilityDetails = {
+    contextRequirementsByTarget: new Map(),
+    usedAutomaticOutputCapFallback: false,
+  };
+  return {
+    targets: filterTargetsWithCompatibilityDetails(targets, body, log, label, options, details),
+    ...details,
+  };
+}
+
+function filterTargetsWithCompatibilityDetails(
+  targets: ResolvedComboTarget[],
+  body: Record<string, unknown>,
+  log: ComboLogger,
+  label = "Context-aware fallback",
+  options?: CompatFilterOptions,
+  details?: RequestCompatibilityDetails
+): ResolvedComboTarget[] {
   if (targets.length === 0) return targets;
+  const outputLimitAdvisory = options?.outputLimitAdvisory === true;
+  const isHardReason = (reason: string) =>
+    HARD_COMPAT_REASONS.has(reason) && !(outputLimitAdvisory && reason === "output_tokens");
   const requirements = deriveRequestCompatibilityRequirements(body);
   const needsFiltering =
     requirements.requiresTools ||
-    requirements.requiresVision ||
+    hasMediaRequirements(requirements) ||
     requirements.requiresStructuredOutput ||
     requirements.requiredContextTokens > 0;
   if (!needsFiltering) return targets;
 
   const rejected: Array<{ target: ResolvedComboTarget; reasons: string[] }> = [];
   const targetReasons = new Map<ResolvedComboTarget, string[]>();
+  const targetRequirements = details?.contextRequirementsByTarget ?? new Map();
+  const requirementsFor = (target: ResolvedComboTarget) =>
+    targetRequirements.get(target) ?? requirements;
   for (const target of targets) {
-    const reasons = getTargetCompatibilityFailures(target, requirements);
+    const adjusted = contextRequirementsForTarget(target, requirements, outputLimitAdvisory);
+    if (adjusted !== requirements) targetRequirements.set(target, adjusted);
+    const reasons = getTargetCompatibilityFailures(target, adjusted);
     targetReasons.set(target, reasons);
     if (reasons.length > 0) rejected.push({ target, reasons });
   }
@@ -776,18 +887,28 @@ export function filterTargetsByRequestCompatibility(
   // never remove the only target that could accept the request at runtime.
   const compatible = targets.filter((target) => {
     const reasons = targetReasons.get(target) || [];
-    return !reasons.some((reason) => HARD_COMPAT_REASONS.has(reason));
+    return !reasons.some(isHardReason);
   });
   const hadKnownTooSmallContextTarget = rejected.some((entry) =>
     entry.reasons.includes("context_window")
   );
+  // Without context tiering the compatible pool is a single subtier.
+  let contextSubtiers: ResolvedComboTarget[][] = [compatible];
+  const orderByOutputHeadroom = createOutputHeadroomOrder({
+    body,
+    requestedOutputTokens: requirements.requestedOutputTokens,
+    options,
+    fitsContext: (target) => hasKnownCompatibleContextLimit(target, requirementsFor(target)),
+    log,
+    label,
+  });
   if (
     requirements.requiredContextTokens > 0 &&
     hadKnownTooSmallContextTarget &&
     compatible.length > 1
   ) {
     const knownContextCompatible = compatible.filter((target) =>
-      hasKnownCompatibleContextLimit(target, requirements)
+      hasKnownCompatibleContextLimit(target, requirementsFor(target))
     );
     // #13870: an operator-verified override must not be outranked by a
     // catalog-only "known compatible" target (e.g. a large but unconfirmed
@@ -808,13 +929,17 @@ export function filterTargetsByRequestCompatibility(
       (target) =>
         !knownContextCompatible.includes(target) &&
         (targetReasons.get(target) || []).includes("context_window") &&
-        isNearBoundaryOverrideReject(target, requirements)
+        isNearBoundaryOverrideReject(target, requirementsFor(target))
     );
-    const preferredTier = [
-      ...overrideVerifiedCompatible,
-      ...overrideTrustedRejects,
-      ...catalogOnlyCompatible,
-    ];
+    // #19257: Auto keeps score order among confirmed-fitting targets unless a
+    // near-boundary override reject needs the #13870 protection above.
+    const keepFitOrder =
+      options?.preserveStrategyOrder === true && overrideTrustedRejects.length === 0;
+    const preferredSubtiers = keepFitOrder
+      ? [knownContextCompatible]
+      : [overrideVerifiedCompatible, overrideTrustedRejects, catalogOnlyCompatible];
+    const preferredTier = preferredSubtiers.flat();
+    contextSubtiers = preferredSubtiers;
     if (preferredTier.length > 0) {
       const preferredSet = new Set(preferredTier);
       const reordered = [
@@ -827,12 +952,42 @@ export function filterTargetsByRequestCompatibility(
       // filter over `targets`) is already correct and re-wrapping it would be
       // a no-op.
       const changedOrder = reordered.some((target, index) => target !== compatible[index]);
-      if (changedOrder) return reordered;
+      if (changedOrder) {
+        log.info(
+          "COMBO",
+          `${label}: ${keepFitOrder ? "context-fit" : "override-first context"} tiering reordered targets to ${reordered
+            .map((target) => target.modelStr)
+            .join(", ")}`
+        );
+        return preferConfirmedVisionTargets(
+          orderByOutputHeadroom(reordered, contextSubtiers),
+          requirements
+        );
+      }
     }
   }
 
-  if (compatible.length === targets.length) return targets;
+  if (compatible.length === targets.length) {
+    return preferConfirmedVisionTargets(
+      orderByOutputHeadroom(compatible, contextSubtiers),
+      requirements
+    );
+  }
   if (compatible.length === 0) {
+    const capFallback = getAutomaticOutputCapFallback(body, rejected, requirements, options);
+    if (capFallback?.size) {
+      if (details) {
+        details.usedAutomaticOutputCapFallback = true;
+        for (const [target, adjusted] of capFallback) targetRequirements.set(target, adjusted);
+      }
+      log.debug?.(
+        "COMBO",
+        `${label}: using model output caps for the Anthropic max_tokens ceiling (${capFallback.size}/${targets.length} targets)`
+      );
+      return preferConfirmedVisionTargets([...capFallback.keys()], requirements);
+    }
+    // Do not let the legacy media-only recovery undo a failed safe-cap check.
+    if (capFallback !== null) return [];
     const hardRejected = rejected.some((entry) => hasHardCapabilityFailure(entry.reasons));
     const failOpen = options?.failOpen === true;
 
@@ -844,7 +999,7 @@ export function filterTargetsByRequestCompatibility(
     );
 
     // #8332: vision is never safe to guess — never resurrect vision-rejected targets.
-    if (requirements.requiresVision) {
+    if (hasMediaRequirements(requirements)) {
       const visionSafe = targets.filter(
         (target) => !isVisionIncompatibleTarget(target, requirements)
       );
@@ -893,7 +1048,7 @@ export function filterTargetsByRequestCompatibility(
     (targetReasons.get(compatible[0]) || []).includes("context_window")
   ) {
     // #8332: never restore a confirmed-non-vision target onto an image request.
-    const restored = requirements.requiresVision
+    const restored = hasMediaRequirements(requirements)
       ? targets.filter((target) => !isVisionIncompatibleTarget(target, requirements))
       : targets;
     if (restored.length > compatible.length) {
@@ -926,7 +1081,10 @@ export function filterTargetsByRequestCompatibility(
         .join(", ")}`
     );
   }
-  return compatible;
+  return preferConfirmedVisionTargets(
+    orderByOutputHeadroom(compatible, contextSubtiers),
+    requirements
+  );
 }
 
 export function sortTargetsByContextSize(targets: ResolvedComboTarget[]) {

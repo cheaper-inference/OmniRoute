@@ -4,186 +4,198 @@
 
 ---
 
-آخرین بهروزرسانی: 2026-08-23
+OmniRoute با سه دسته از ابزارهای CLI که در سه صفحه اختصاصی داشبورد پخش شده اند ادغام می شود:
 
-OmniRoute با سه دسته از ابزارهای CLI که در سه صفحهٔ اختصاصی داشبورد قرار دارند، یکپارچه میشود:
+| صفحه              | مسیر                    | مفهوم                                                                                 | بشمار             |
+| ----------------- | ----------------------- | ------------------------------------------------------------------------------------- | ----------------- |
+| **کد CLI**        | `/dashboard/cli-code`   | ابزارهای کدنویسی که به OmniRoute اشاره میکنید (ارائهدهنده مشتری → CLI → OmniRoute → ) | 26                |
+| **نمایندگان CLI** | `/dashboard/cli-agents` | عوامل مستقلی که به OmniRoute اشاره میکنید (جریان یکسان، دامنه وسیعتر)                 | 11                |
+| **نمایندگان ACP** | `/dashboard/acp-agents` | CLIs که OmniRoute به عنوان backend از طریق stdio/ACP (جریان معکوس) تولید می شود       | رجیستری را ببینید |
 
-| صفحه           | مسیر                    | مفهوم                                                                                        | تعداد             |
-| -------------- | ----------------------- | -------------------------------------------------------------------------------------------- | ----------------- |
-| **CLI Code's** | `/dashboard/cli-code`   | ابزارهای کدنویسی که به OmniRoute متصل میکنید (Client → CLI → OmniRoute → Provider)           | 26                |
-| **CLI Agents** | `/dashboard/cli-agents` | عاملهای خودمختاری که به OmniRoute متصل میکنید (همان جریان، با دامنهای گستردهتر)              | 10                |
-| **ACP Agents** | `/dashboard/acp-agents` | ابزارهای CLI که OmniRoute آنها را از طریق stdio/ACP بهعنوان backend اجرا میکند (جریان معکوس) | رجیستری را ببینید |
-
-مسیرهای قدیمی با کد 308 هدایت میشوند: `/dashboard/cli-tools` → `/dashboard/cli-code`، `/dashboard/agents` → `/dashboard/acp-agents`.
+مسیرهای قدیمی از طریق 308 تغییر مسیر می دهند: `/dashboard/cli-tools` → `/dashboard/cli-code`، `/dashboard/agents` → `/dashboard/acp-agents`.
 
 ---
 
 ## نحوه کار
 
 ```
-کدهای CLI / نمایندگان CLI (جریان مصرف):
+CLI Code's / CLI Agents (جریان مصرف):
 Claude / Codex / OpenCode / Cline / KiloCode / Continue / Hermes Agent / Goose / ...
            │
-           ▼  (همه به OmniRoute اشاره می‌کنند)
+           ▼  (همگی به OmniRoute متصل میشوند)
     http://YOUR_SERVER:20128/v1
            │
-           ▼  (OmniRoute به ارائه‌دهنده صحیح هدایت می‌کند)
+           ▼  (OmniRoute درخواست را به ارائهدهنده مناسب هدایت میکند)
     Anthropic / OpenAI / Gemini / DeepSeek / Groq / Mistral / ...
 
-نمایندگان ACP (جریان ایجاد معکوس):
-    درخواست مشتری → OmniRoute → CLI را از طریق stdio/ACP ایجاد می‌کند → پاسخ
+ACP Agents (جریان اجرای معکوس):
+    درخواست Client → OmniRoute → اجرای CLI از طریق stdio/ACP → پاسخ
 ```
 
 **مزایا:**
 
 - یک کلید API برای مدیریت همه ابزارها
-- ردیابی هزینه‌ها در تمام CLIها در داشبورد
-- تغییر مدل بدون نیاز به پیکربندی مجدد هر ابزار
-- کارکرد محلی و بر روی سرورهای از راه دور (VPS، Docker، Akamai، Cloudflare Tunnel)
+- ردیابی هزینه همه CLIها در داشبورد
+- تغییر مدل بدون پیکربندی مجدد تکتک ابزارها
+- قابل استفاده بهصورت محلی و روی سرورهای راه دور (VPS، Docker، Akamai، Cloudflare Tunnel)
 
 ---
 
 ## پیکربندی خودکار با `setup-*`
 
-لازم نیست پیکربندی هر ابزار را به صورت دستی بنویسید. OmniRoute برای هر CLI پشتیبانی شده یک دستور `setup-*` ارائه میدهد که کاتالوگ مدل **زنده** را از یک OmniRoute در حال اجرا (محلی یا از راه دور) میخواند و پیکربندی خود ابزار را روی دستگاه شما مینویسد:
+لازم نیست پیکربندی هر ابزار را با دست بنویسید. OmniRoute یک فرمان `setup-*` را به ازای CLI پشتیبانی شده ارسال می کند که دستور را می خواند** زندگی می کنند** کاتالوگ مدل از یک OmniRoute در حال اجرا (محلی یا راه دور) و پیکربندی خود ابزار را روی دستگاه شما می نویسد:
 
 ```bash
 omniroute setup-codex        omniroute setup-claude       omniroute setup-opencode
 omniroute setup-cline        omniroute setup-kilo         omniroute setup-continue
 omniroute setup-cursor       omniroute setup-roo          omniroute setup-crush
 omniroute setup-goose        omniroute setup-qwen         omniroute setup-aider
-omniroute setup-5dive
+omniroute setup-5dive        omniroute setup-zed          omniroute setup-whycodes
+omniroute setup-omp
 ```
 
-هر کدام `--remote <url> --api-key <key>` (پیکربندی یک ابزار محلی در برابر یک OmniRoute از راه دور)، `--dry-run` (پیشنمایش بدون نوشتن) و `--port` را میپذیرد. ابزارهایی که قابلیت کشف خودکار مدل را ندارند (Cline, Kilo, Roo, Goose, Aider, Qwen, 5dive) از `--model <id>` (و `--yes` برای اجرای غیرتعاملی) استفاده میکنند. `setup-5dive` تنها دستورالعملی است که در `$HOME` نمینویسد: این دستور با نوشتن یک پروفایل احراز هویت متعلق به روت روی هاست فلیت، یک فلیت عامل 5dive را پیکربندی میکند، بنابراین از طریق `sudo` مجدداً اجرا میشود و حالت از راه دور خاص خود را ندارد. برای راهاندازی یک CLI با تزریق محیط صحیح و بدون نوشتن هیچ پیکربندی، از راهانداز عمومی `omniroute run <target>` استفاده کنید (claude, codex, aider, goose, opencode, qwen, gemini — اهداف و نامهای مستعار از `bin/cli/cli-manifest.mjs` میآیند)؛ راهاندازهای قدیمیتر برای هر ابزار `omniroute launch` (Claude Code) و `omniroute launch-codex` (Codex) همچنان در دسترس هستند. Gemini CLI فقط برای راهاندازی است: این یک هدف `omniroute run` است اما دستورالعمل `setup-*`/`configure` ندارد.
+هر کدام `--remote <url> --api-key <key>` (پیکربندی یک ابزار محلی در برابر OmniRoute راه دور)، `--dry-run` (پیش نمایش بدون نوشتن) و `--port` را می پذیرد. ابزارهای بدون کشف خودکار مدل (Cline، Kilo، Roo، Goose، Aider، Qwen، 5dive، WhyCodes) `--model <id>` (و `--yes` برای اجراهای غیر تعاملی) می گیرند. `setup-5dive` تنها دستور العملی است که زیر `$HOME` نمی نویسد: یک ناوگان عامل 5 dive را با نوشتن یک نمایه اعتبار متعلق به ریشه در میزبان ناوگان پیکربندی می کند، بنابراین از طریق `sudo` مجددا اجرا می شود و هیچ حالت راه دوری ندارد. برای راهاندازی یک CLI با env مناسب و بدون پیکربندی نوشته شده، از لانچر عمومی `omniroute run <target>` استفاده کنید (claude، codex، aider، goose، opencode، qwen، gemini، Whycodes، اهداف omp — و نامهای مستعار از `bin/cli/cli-manifest.mjs` آمدهاند). لانچرهای قدیمی `omniroute launch` (Claude Code) و `omniroute launch-codex` (Codex) در دسترس هستند. Gemini CLI فقط راه اندازی است: یک هدف `omniroute run` است اما دستور `setup-*`/`configure` ندارد.
 
-> **مرجع کامل:** جدول اصلی — آنچه هر دستور مینویسد، هر پرچم، محلی در مقابل از راه دور، و کدام ابزارها به پسوند `/v1` نیاز دارند — در **[CLI Integrations](../guides/CLI-INTEGRATIONS.md)** قرار دارد.
+> **مرجع کامل:** جدول اصلی — آنچه که هر دستور می نویسد، هر پرچم، محلی در مقابل راه دور، و کدام ابزارها می خواهند پسوند `/v1` در آن زندگی می کند —** [ادغام CLI](../guides/CLI-INTEGRATIONS.md)** .
 
-### اجرای این موارد در داخل یک کانتینر
+### اینها را داخل یک ظرف اجرا کنید
 
-یک دستور `setup-*` که در داخل کانتینر OmniRoute اجرا میشود، در دایرکتوری خانگی خود کانتینر مینویسد، که هیچ CLI هاست آن را نمیخواند و با حذف کانتینر ناپدید میشود. OmniRoute این را تشخیص میدهد و به جای نوشتن، با کد `2` و دستورالعملها خارج میشود. دو راه حل پشتیبانی شده وجود دارد — CLI را روی هاست نصب کنید و با `omniroute connect` به کانتینر متصل شوید، یا دایرکتوریهای پیکربندی را bind-mount کرده و `CLI_CONFIG_HOME` را تنظیم کنید (پروفایل `host` کامپوز). هر دستور `setup-*`، به علاوه `omniroute configure` و `omniroute config set`، پرچم `--allow-container-write` را میپذیرد، زمانی که منظور شما واقعاً پیکربندی CLIهای خود کانتینر است؛ `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` همین کار را برای سرور انجام میدهد. به [Docker Guide → Configuring host CLI tools](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) مراجعه کنید.
+یک دستور `setup-*` که در داخل کانتینر OmniRoute اجرا می شود، در خانه خود کانتینر می نویسد که هیچ میزبان CLI آن را نمی خواند و با ظرف ناپدید می شود. OmniRoute آن را تشخیص می دهد و به جای نوشتن، از `2` خارج می شود. دو راه پشتیبانی شده به جلو — CLI را روی هاست و `omniroute connect` به کانتینر نصب کنید، یا پیکربندیها را متصل کنید و `CLI_CONFIG_HOME` را تنظیم کنید (پروفایل نوشتن `host` ). هر دستور `setup-*` ، به اضافه `omniroute configure` و `omniroute config set`، `--allow-container-write` را هنگام پیکربندی CLIs خود ظرف، همان چیزی است که در واقع منظور شما بود. `OMNIROUTE_ALLOW_CONTAINER_CONFIG_WRITE=true` همین کار را برای سرور انجام می دهد. [راهنمای Docker → پیکربندی ابزار CLI میزبان را](../guides/DOCKER_GUIDE.md#configuring-host-cli-tools-when-omniroute-runs-in-docker) ببینید.
 
-نقطه پایانی **apply** داشبورد (`POST /api/cli-tools/apply`) همان محافظ را اعمال میکند: در یک کانتینر، یک عملیات نوشتن که هدف آن از هاست bind-mount نشده باشد، با کد **`422`** و `containerEphemeralTarget: true`، متن خطای ایمن و — برای ابزارهایی با دستورالعمل هاست (claude, codex, opencode, cline, kilo, continue) — یک `hostSetupCommand` (مثلاً `omniroute setup-opencode`) برای اجرا روی هاست به جای آن پاسخ میدهد؛ چیزی نوشته نمیشود. `dryRun: true` در حالت کانتینر به کار خود ادامه میدهد و یک پیشنمایش ویرایششده + مسیر هدف را بدون دست زدن به دیسک برمیگرداند. محتوای پیشنمایش یک پیکربندی حاوی اعتبارنامه برای کپی یا وارد کردن نیست. با ابزار اصلی/URL پایه/کلید API/ورودیهای مدل روی هاست اعمال کنید، یا از دستور راهاندازی سمت هاست که نشان داده شده است استفاده کنید. برای هدر پیشنمایش و قرارداد درخواست، به [CLI configuration security](../security/CLI-CONFIGURATION.md) مراجعه کنید. این رفتار عمدی است و توسط `tests/unit/api/cli-tools/apply-container-guard.test.ts` در برابر رگرسیون محافظت میشود — هرگز یک خطای 422 را با حذف محافظ "رفع" نکنید.
+مال داشبورد** نقطه پایانی را اعمال کنید** (`POST /api/cli-tools/apply`) همان محافظ را اجرا می کند: در یک ظرف، نوشته ای که هدف آن از میزبان متصل نشده است، پاسخ می دهد.**`422`** با `containerEphemeralTarget: true`، متن خطای ایمن و — برای ابزارها با دستور میزبان (کلود، کدکس، کد باز، کلین، کیلو، ادامه) — a `hostSetupCommand` (مثلا `omniroute setup-opencode`) برای اجرا در میزبان به جای آن. چیزی نوشته نشده است `dryRun: true` در حالت کانتینر به کار خود ادامه می دهد و یک مسیر هدف + پیش نمایش ویرایش شده را بدون دست زدن به دیسک برمی گرداند. محتوای پیشنمایش یک پیکربندی حاوی اعتبار برای کپی یا وارد کردن نیست. با ورودیهای tool/base URL/API key/model اصلی روی میزبان اعمال کنید یا از دستور تنظیم سمت میزبان استفاده کنید. [امنیت پیکربندی CLI](../security/CLI-CONFIGURATION.md) برای هدر پیش نمایش و قرارداد درخواست ببینید. این رفتار عمدی است و توسط `tests/unit/api/cli-tools/apply-container-guard.test.ts` — محافظت می شود و هرگز 422 را با برداشتن گارد "تعمیر" نکنید.
 
 ---
 
 ## منبع حقیقت
 
-کاتالوگ یکپارچه در `src/shared/constants/cliTools.ts` به عنوان `CLI_TOOLS: Record<string, CliCatalogEntry>` وجود دارد.
+کاتالوگ یکپارچه در `src/shared/constants/cliTools.ts` و بهصورت `CLI_TOOLS: Record<string, CliCatalogEntry>` قرار دارد.
 
-هر ورودی دارای این فیلدها است (تعریف شده در `src/shared/schemas/cliCatalog.ts`):
+هر ورودی دارای فیلدهای زیر است (که در `src/shared/schemas/cliCatalog.ts` تعریف شدهاند):
 
-| فیلد                                            | نوع                                                          | توضیحات                                                      |
-| ----------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------ |
-| `category`                                      | `"code" \| "agent"`                                          | کدام صفحه ابزار را نمایش می‌دهد                              |
-| `vendor`                                        | `string`                                                     | منبع ابزار ("Anthropic"، "OSS (P. Gauthier)")                |
-| `acpSpawnable`                                  | `boolean`                                                    | همچنین به عنوان یک عامل ACP قابل استفاده است (نشان داده شده) |
-| `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | سطح پشتیبانی از نقطه پایانی سفارشی. `"none"` = MITM backlog  |
-| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | مکانیزم پیکربندی                                             |
-| `id`, `name`, `color`, `description`, `docsUrl` | استاندارد                                                    | فیلدهای اصلی نمایش                                           |
+| فیلد                                            | نوع                                                          | توضیحات                                                               |
+| ----------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `category`                                      | `"code" \| "agent"`                                          | ابزار در کدام صفحه نمایش داده میشود                                   |
+| `vendor`                                        | `string`                                                     | منشأ ابزار ("Anthropic"، "OSS (P. Gauthier)")                         |
+| `acpSpawnable`                                  | `boolean`                                                    | آیا بهعنوان یک ACP Agent نیز قابل استفاده است (نشان نمایش داده میشود) |
+| `baseUrlSupport`                                | `"full" \| "partial" \| "none"`                              | سطح پشتیبانی از نقطه پایانی سفارشی. `"none"` = فهرست انتظار MITM      |
+| `configType`                                    | `"env" \| "custom" \| "guide" \| "custom-builder" \| "mitm"` | سازوکار پیکربندی                                                      |
+| `id`, `name`, `color`, `description`, `docsUrl` | استاندارد                                                    | فیلدهای اصلی نمایش                                                    |
 
-ورودی‌هایی با `baseUrlSupport: "none"` در صفحات داشبورد **نمایش داده نمی‌شوند** — آنها در MITM backlog برای طرح 11 ثبت شده‌اند (به `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` مراجعه کنید).
+ورودیهای دارای `baseUrlSupport: "none"` در صفحات داشبورد **نمایش داده نمیشوند** — آنها برای طرح 11 در فهرست انتظار MITM ثبت شدهاند (به `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` مراجعه کنید).
 
-### سطوح قابلیت (کاتالوگ شده × قابل شناسایی × قابل پیکربندی × قابل راه‌اندازی)
+### سطوح قابلیت (کاتالوگشده × قابلشناسایی × قابلپیکربندی × قابلاجرا)
 
-هر ابزار کاتالوگ شده قابل شناسایی، قابل پیکربندی یا قابل راه‌اندازی نیست. هر سطح یک منبع اعلام کننده دارد و یک تست انحراف آنها را هم‌راستا نگه می‌دارد:
+هر ابزار کاتالوگشده لزوماً قابلشناسایی، قابلپیکربندی یا قابلاجرا نیست. هر سطح یک
+منبع تعریفکننده دارد و یک آزمون انحراف، همراستایی آنها را حفظ میکند:
 
-| سطح                 | معنی                                                                               | اعلام شده در                                                      |
-| ------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| **کاتالوگ شده**     | در کاتالوگ داشبورد ظاهر می‌شود (نام، فروشنده، مستندات، نوع پیکربندی)               | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                  |
-| **قابل شناسایی**    | شناسایی باینری/پیکربندی، بررسی سلامت، مسیرهای پیکربندی                             | `src/shared/services/cliRuntime.ts` (`CLI_TOOLS` runtime catalog) |
-| **قابل پیکربندی**   | توسط `omniroute configure <cli>` پشتیبانی می‌شود (دستورالعمل راه‌اندازی وجود دارد) | `bin/cli/cli-manifest.mjs` (`configure: true`)                    |
-| **قابل راه‌اندازی** | توسط `omniroute run <target>` پشتیبانی می‌شود (تزریق env/args تعریف شده)           | `bin/cli/cli-manifest.mjs` (`run: true`)                          |
+| سطح              | معنا                                                                              | محل تعریف                                                            |
+| ---------------- | --------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| **کاتالوگشده**   | در کاتالوگ داشبورد ظاهر میشود (نام، ارائهدهنده، مستندات، نوع پیکربندی)            | `src/shared/constants/cliTools.ts` (`CLI_TOOLS`)                     |
+| **قابلشناسایی**  | شناسایی فایل اجرایی/پیکربندی، بررسیهای سلامت، مسیرهای پیکربندی                    | `src/shared/services/cliRuntime.ts` (کاتالوگ زمان اجرای `CLI_TOOLS`) |
+| **قابلپیکربندی** | توسط `omniroute configure <cli>` پشتیبانی میشود (دستورالعمل راهاندازی موجود است)  | `bin/cli/cli-manifest.mjs` (`configure: true`)                       |
+| **قابلاجرا**     | توسط `omniroute run <target>` پشتیبانی میشود (تزریق محیط/آرگومانها تعریف شده است) | `bin/cli/cli-manifest.mjs` (`run: true`)                             |
 
-`bin/cli/cli-manifest.mjs` مانفیست اجرایی رسمی برای دستورات CLI است: `run`، `configure` و تولیدکنندگان تکمیل شل همه لیست‌های هدف، حل نام مستعار (به عنوان مثال `kilocode`/`kilo-code`/`kilo_cli` → `kilo`) و اتصال پرچم `--model` را از آن استخراج می‌کنند. نگهبان انحراف
-`tests/unit/cli/cli-manifest-drift.test.ts` تأیید می‌کند که مانفیست، کاتالوگ زمان اجرا، کاتالوگ UI و هر سطح مصرف‌کننده در همگام بمانند — هدفی که به یک سطح اضافه می‌شود بدون اینکه به دیگران اضافه شود، به جای انحراف بی‌صدا، آزمون را شکست می‌دهد.
-
-## 1. کاتالوگ کد CLI (۲۶ ابزار)
-
-تمام ابزارهایی که در `/dashboard/cli-code` ظاهر می‌شوند. آن‌هایی که `baseUrlSupport: none` دارند از طریق MITM یا یک راهنمای دستی به جای یک URL پایه سفارشی متصل شده‌اند:
-
-| id           | name                     | vendor                      | baseUrlSupport | configType     | acpSpawnable |
-| ------------ | ------------------------ | --------------------------- | -------------- | -------------- | ------------ |
-| claude       | کد کلاود                 | Anthropic                   | full           | env            | true         |
-| codex        | CLI کد OpenAI            | OpenAI                      | full           | custom         | true         |
-| zcode        | ZCode (برنامه نویسی GLM) | Z.ai                        | none           | custom         | false        |
-| cline        | Cline                    | OSS (توسعه‌دهنده ex-Claude) | full           | custom         | true         |
-| kilo         | کد کیلو                  | Kilo-Org                    | full           | custom         | false        |
-| roo          | کد رو                    | Roo (OSS)                   | full           | guide          | false        |
-| continue     | ادامه                    | continue.dev                | full           | guide          | false        |
-| aider        | Aider                    | OSS (P. Gauthier)           | full           | guide          | true         |
-| forge        | ForgeCode                | Antinomy HQ                 | full           | custom         | true         |
-| jcode        | jcode                    | 1jehuang (OSS)              | full           | custom         | false        |
-| deepseek-tui | DeepSeek TUI             | Hunter Bown (OSS)           | full           | custom         | false        |
-| codewhale    | CodeWhale                | Hmbown (OSS)                | full           | custom         | false        |
-| opencode     | OpenCode                 | Anomaly (ex-SST)            | full           | guide          | true         |
-| droid        | Factory Droid            | Factory AI                  | partial        | guide          | false        |
-| copilot      | CLI کد GitHub Copilot    | GitHub/MS                   | full           | custom         | false        |
-| cursor-cli   | CLI کد Cursor            | Anysphere                   | partial        | guide          | true         |
-| smelt        | Smelt                    | leonardcser (OSS)           | full           | custom         | false        |
-| pi           | Pi (عامل کدگذاری pi)     | M. Zechner (OSS)            | full           | custom         | false        |
-| grok-build   | Grok Build               | xAI                         | full           | custom         | false        |
-| crush        | Crush                    | OSS (Charm)                 | full           | custom         | false        |
-| qwen         | کد Qwen                  | Alibaba                     | full           | guide          | true         |
-| cursor       | Cursor                   | Anysphere                   | none           | guide          | false        |
-| antigravity  | ضد جاذبه                 | Google                      | none           | mitm           | false        |
-| hermes       | هرمس                     | Nous Research               | none           | guide          | false        |
-| kiro         | Kiro AI                  | Amazon                      | none           | mitm           | false        |
-| custom       | CLI سفارشی               | —                           | full           | custom-builder | false        |
-
-ابزارهایی که `baseUrlSupport: "partial"` دارند در کارت داشبورد نشان "⚠ Base URL parcial" را نمایش می‌دهند.
----
-
-## 2. کاتالوگ ابزارهای CLI (8 ابزار)
-
-عامل‌های خودمختار که در `/dashboard/cli-agents` ظاهر می‌شوند:
-
-| id           | name             | vendor                   | baseUrlSupport | acpSpawnable |
-| ------------ | ---------------- | ------------------------ | -------------- | ------------ |
-| hermes-agent | عامل هرمس        | Nous Research            | full           | false        |
-| openclaw     | OpenClaw         | OSS (P. Steinberger)     | full           | true         |
-| goose        | Goose            | Block / Linux Foundation | full           | true         |
-| interpreter  | Open Interpreter | OSS                      | full           | true         |
-| warp         | Warp AI          | Warp Inc.                | partial        | true         |
-| agent-deck   | Agent Deck       | asheshgoplani (OSS)      | full           | false        |
-| omp          | Oh My Pi         | OSS                      | full           | true         |
-| letta        | Letta CLI        | Letta                    | full           | false        |
+`bin/cli/cli-manifest.mjs` مانیفست اجرایی مرجع برای سطوح فرمان CLI است:
+`run`، `configure` و مولدهای تکمیل خودکار پوسته، همگی فهرست اهداف، تفکیک نامهای مستعار
+(برای مثال `kilocode`/`kilo-code`/`kilo_cli` → `kilo`) و سیمکشی پرچم `--model`
+را از آن استخراج میکنند. محافظ انحراف
+`tests/unit/cli/cli-manifest-drift.test.ts` بررسی میکند که مانیفست، کاتالوگ زمان اجرا،
+کاتالوگ رابط کاربری و تمام سطوح مصرفکننده همگام باقی بمانند — اگر هدفی بدون افزودن
+به سایر سطوح به یک سطح اضافه شود، مجموعه آزمون بهجای ایجاد انحراف خاموش با شکست مواجه میشود.
 
 ---
 
-## 3. عامل‌های ACP (/dashboard/acp-agents)
+## 1. کاتالوگ کد CLI (28 ابزار)
 
-این صفحه (که از `/dashboard/agents` تغییر نام داده است) CLIهایی را نشان می‌دهد که OmniRoute می‌تواند به عنوان موتورهای اجرایی backend از طریق پروتکل stdio/ACP **ایجاد** کند. کاتالوگ به طور جداگانه در `src/lib/acp/registry.ts` نگهداری می‌شود و **همانند** `CLI_TOOLS` نیست.
+همه ابزارهایی که در `/dashboard/cli-code` ظاهر می شوند. آنهایی که `baseUrlSupport: none` دارند به جای URL پایه سفارشی از طریق MITM یا یک راهنمای دستی متصل می شوند:
+
+| شناسه       | نام                      | فروشنده             | baseUrlSupport | configType | acpSpawnable |
+| ----------- | ------------------------ | ------------------- | -------------- | ---------- | ------------ |
+| کلود        | کد Claude                | Anthropic           | پر             | env        | درست است     |
+| کدکس        | OpenAI Codex CLI         | OpenAI              | پر             | سفارشی     | درست است     |
+| zcode       | ZCode (طرح کدگذاری GLM ) | Z.ai                | هیچ کدام       | سفارشی     | نادرست       |
+| cline       | Cline                    | OSS (کلود دیو سابق) | پر             | سفارشی     | درست است     |
+| کیلو        | کد کیلویی                | کیلو ارگ            | پر             | سفارشی     | نادرست       |
+| رو          | رو کد                    | رو (OSS)            | پر             | راهنمای    | نادرست       |
+| ادامه       | ادامه دهید               | continue.dev        | پر             | راهنمای    | نادرست       |
+| کمک کننده   | ایدر                     | OSS (P. Gauthier)   | پر             | راهنمای    | درست است     |
+| جعل کردن    | ForgeCode                | ضدیت HQ             | پر             | سفارشی     | درست است     |
+| jcode       | jcode                    | 1jehuang (OSS)      | پر             | سفارشی     | نادرست       |
+| جستجوی عمیق | DeepSeek TUI             | شکارچی باون (OSS)   | پر             | سفارشی     | نادرست       |
+| نهنگ کد     | CodeWhale                | همبون (OSS)         | پر             | سفارشی     | نادرست       |
+| کد باز      | OpenCode                 | ناهنجاری (SST سابق) | پر             | راهنمای    | درست است     |
+| خوانده      | Factory Droid            | کارخانه AI          | جزئی           | راهنمای    | نادرست       |
+| خلبان       | GitHub Copilot CLI       | GitHub/MS           | پر             | سفارشی     | نادرست       |
+| نشانگر-کلی  | Cursor CLI               | Anysphere           | جزئی           | راهنمای    | درست است     |
+| بو کردن     | بو کنید                  | leonardcser (OSS)   | پر             | سفارشی     | نادرست       |
+| پی          | Pi (عامل کدگذاری pi)     | M. Zechner (OSS)    | پر             | سفارشی     | نادرست       |
+| grok-build  | ساخت Grok                | xAI                 | پر             | سفارشی     | نادرست       |
+| خرد کردن    | خرد کردن                 | OSS (افسون)         | پر             | سفارشی     | نادرست       |
+| qwen        | کد Qwen                  | Alibaba             | پر             | راهنمای    | درست است     |
+| openclaude  | OpenClaude               | گیتلاوب (OSS)       | پر             | راهنمای    | نادرست       |
+| زد          | Zed                      | صنایع Zed           | پر             | راهنمای    | نادرست       |
+| مکان نما    | Cursor                   | Anysphere           | هیچ کدام       | راهنمای    | نادرست       |
+| ضد جاذبه    | Antigravity              | Google              | هیچ کدام       | mitm       | نادرست       |
+| هرمس        | هرمس                     | تحقیق نوس           | هیچ کدام       | راهنمای    | نادرست       |
+| کیرو        | Kiro AI                  | Amazon              | هیچ کدام       | mitm       | نادرست       |
+| سفارشی      | CLI سفارشی               | —                   | پر             | سفارشی ساز | نادرست       |
+
+ابزارهای دارای `baseUrlSupport: "partial"` نشان "⚠ Base URL parcial" را در کارت داشبورد نشان میدهند.
+---
+
+## 2. کاتالوگ نمایندگان CLI (11 ابزار)
+
+عوامل مستقلی که در `/dashboard/cli-agents` ظاهر می شوند:
+
+| شناسه     | نام               | فروشنده              | baseUrlSupport | acpSpawnable |
+| --------- | ----------------- | -------------------- | -------------- | ------------ |
+| عامل هرمس | نماینده هرمس      | تحقیق نوس            | کامل           | نادرست       |
+| پنجه باز  | OpenClaw          | OSS (P. Steinberger) | کامل           | درست است     |
+| غاز       | غاز               | بنیاد بلوک / Linux   | کامل           | درست است     |
+| مترجم     | مترجم را باز کنید | OSS                  | کامل           | درست است     |
+| پیچ و تاب | Warp AI           | Warp                 | جزئی           | درست است     |
+| عامل-عرشه | عرشه مامور        | اششگوپلانی (OSS)     | کامل           | نادرست       |
+| omp       | اوه من پی         | OSS                  | کامل           | درست است     |
+| letta     | لتا CLI           | لتا                  | کامل           | نادرست       |
+| عامل اصلی | مامور اصلی        | عقل نخست (OSS)       | کامل           | نادرست       |
+| 5 شیرجه   | 5 شیرجه           | OSS (5dive-ai)       | کامل           | نادرست       |
+| چرا کدها  | WhyCodes          | چرا شرکت             | کامل           | نادرست       |
 
 ---
 
-## 4. لیست معوقه MITM (در داشبورد نمایش داده نمی‌شود)
+## 3. عاملهای ACP (/dashboard/acp-agents)
 
-CLIهای زیر به طور طبیعی از URL پایه سفارشی پشتیبانی نمی‌کنند و در صفحات کد CLI یا عامل‌های CLI **فهرست نشده‌اند**. آن‌ها نامزدهای مداخله MITM در طرح 11 هستند:
-
-| CLI                 | دلیل                                                   |
-| ------------------- | ------------------------------------------------------ |
-| windsurf            | BYOK محدود به مدل‌های انتخابی Claude + URL/token شرکتی |
-| amp                 | اکوسیستم بسته (Sourcegraph)                            |
-| amazon-q / kiro-cli | احراز هویت AWS SSO، بدون URL سفارشی                    |
-| cowork              | Anthropic Desktop، بدون نقطه پایانی قابل تنظیم         |
-
-برای مرجع کامل به `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` مراجعه کنید.
+این صفحه (که نام آن از `/dashboard/agents` تغییر کرده است) رابطهای خط فرمانی را نمایش میدهد که OmniRoute میتواند آنها را از طریق پروتکل stdio/ACP بهعنوان موتورهای اجرای بکاند **راهاندازی** کند. این فهرست بهصورت جداگانه در `src/lib/acp/registry.ts` نگهداری میشود و با `CLI_TOOLS` **یکسان نیست**.
 
 ---
 
-## 5. API تشخیص دسته‌ای
+## 4. فهرست کارهای باقیمانده MITM (در داشبورد نمایش داده نمیشود)
 
-تمام تشخیص ابزارها از طریق یک نقطه پایانی واحد تجمیع می‌شود:
+رابطهای خط فرمان زیر بهصورت بومی از URL پایهٔ سفارشی پشتیبانی نمیکنند و در صفحات CLI Code یا CLI Agents **فهرست نشدهاند**. آنها گزینههایی برای رهگیری MITM در طرح ۱۱ هستند:
+
+| CLI                 | دلیل                                                       |
+| ------------------- | ---------------------------------------------------------- |
+| windsurf            | BYOK محدود به مدلهای منتخب Claude بههمراه URL/توکن سازمانی |
+| amp                 | اکوسیستم بسته (Sourcegraph)                                |
+| amazon-q / kiro-cli | احراز هویت AWS SSO، بدون URL سفارشی                        |
+| cowork              | Anthropic Desktop، بدون نقطهٔ پایانی قابل پیکربندی         |
+
+برای ارجاع متقابل کامل، به `_tasks/features-v3.8.6/refactorpages/_orchestration/_plan11-mitm-backlog.md` مراجعه کنید.
+
+---
+
+## 5. API تشخیص دستهای
+
+تشخیص همهٔ ابزارها از طریق یک نقطهٔ پایانی واحد تجمیع میشود:
 
 **`GET /api/cli-tools/all-statuses`**
 
-- Auth: `requireCliToolsAuth(request)` (همانند سایر مسیرهای `/api/cli-tools/`)
-- Returns: `Record<toolId, ToolBatchStatus>` (نوع: `src/shared/types/cliBatchStatus.ts`)
-- Strategy: `Promise.all` بر روی تمام ابزارها، 5 ثانیه زمان محدود برای هر ابزار
-- Cache: در حافظه LRU با ایندکس فایل پیکربندی `mtime`. کش زمانی که mtime تغییر کند، نامعتبر می‌شود. در زمان راه‌اندازی مجدد سرور بازنشانی می‌شود.
+- احراز هویت: `requireCliToolsAuth(request)` (همانند سایر مسیرهای `/api/cli-tools/`)
+- خروجی: `Record<toolId, ToolBatchStatus>` (نوع: `src/shared/types/cliBatchStatus.ts`)
+- راهبرد: اجرای `Promise.all` برای همهٔ ابزارها، با مهلت زمانی ۵ ثانیه برای هر ابزار
+- حافظهٔ نهان: LRU درونحافظهای که با `mtime` فایل پیکربندی نمایهسازی میشود. با تغییر mtime، حافظهٔ نهان نامعتبر میشود. با راهاندازی مجدد سرور بازنشانی میشود.
 
-شکل پاسخ برای هر ابزار:
+ساختار پاسخ برای هر ابزار:
 
 ```ts
 interface ToolBatchStatus {
@@ -200,95 +212,99 @@ interface ToolBatchStatus {
     endpoint?: string | null;
     lastConfiguredAt?: string | null;
   };
-  error?: string; // sanitized, no stack traces
+  error?: string; // پاکسازیشده، بدون ردپای پشته
 }
 ```
 
-## ۶. مدیریت تنظیمات برای ابزارهای جدید
+---
 
-ابزارهای جدید با `configType: "custom"` دارای مسیرهای API تنظیمات اختصاصی هستند:
+## 6. Setting Handlers for New Tools
 
-| مسیر                                        | ابزار                                                            |
-| ------------------------------------------- | ---------------------------------------------------------------- |
-| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                          |
-| `POST /api/cli-tools/jcode-settings`        | jcode (--base-url flag)                                          |
-| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL, legacy)                           |
-| `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL, primary + legacy `~/.deepseek` sync) |
-| `POST /api/cli-tools/smelt-settings`        | Smelt                                                            |
-| `POST /api/cli-tools/pi-settings`           | Pi coding agent                                                  |
-| `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)            |
-| `POST /api/cli-tools/qwen-settings`         | Qwen Code (`~/.qwen/settings.json` + dedicated `.env` key)       |
+ابزارهای جدید با `configType: "custom"` دارای تنظیمات اختصاصی مسیرهای API هستند:
 
-تمام مسیرها از `sanitizeErrorMessage()` برای پاسخ‌های خطا استفاده می‌کنند (قانون سخت شماره ۱۲).
+| مسیر                                        | ابزار                                                               |
+| ------------------------------------------- | ------------------------------------------------------------------- |
+| `POST /api/cli-tools/forge-settings`        | ForgeCode (.forge.toml)                                             |
+| `POST /api/cli-tools/jcode-settings`        | jcode (پرچم --base-url )                                            |
+| `POST /api/cli-tools/deepseek-tui-settings` | DeepSeek TUI (OPENAI_BASE_URL، میراث)                               |
+| `POST /api/cli-tools/codewhale-settings`    | CodeWhale (OPENAI_BASE_URL، همگام سازی `~/.deepseek` میراث + اولیه) |
+| `POST /api/cli-tools/smelt-settings`        | بو کنید                                                             |
+| `POST /api/cli-tools/pi-settings`           | عامل کدگذاری Pi (`~/.pi/agent/models.json`, `providers.omniroute`)  |
+| `POST /api/cli-tools/grok-build-settings`   | Grok Build (~/.grok/config.toml, `[model.omniroute]`)               |
+| `POST /api/cli-tools/qwen-settings`         | کد Qwen (کلید `.env` اختصاصی + `~/.qwen/settings.json` )            |
+
+همه مسیرها `sanitizeErrorMessage()` برای پاسخ به خطا استفاده می کنند (قانون سخت #12).
 
 ---
 
 ## ۷. معماری صفحات داشبورد
 
-### کد CLI (`/dashboard/cli-code`)
+### CLI Code's (`/dashboard/cli-code`)
 
-- `src/app/(dashboard)/dashboard/cli-code/page.tsx` — کامپوننت سرور
-- `src/app/(dashboard)/dashboard/cli-code/CliCodePageClient.tsx` — گرید کلاینت
+- `src/app/(dashboard)/dashboard/cli-code/page.tsx` — مؤلفه سرور
+- `src/app/(dashboard)/dashboard/cli-code/CliCodePageClient.tsx` — شبکه سمت کلاینت
 - `src/app/(dashboard)/dashboard/cli-code/[id]/page.tsx` — صفحه جزئیات ابزار
-- `src/app/(dashboard)/dashboard/cli-code/components/` — ۱۲ کارت ابزار تخصصی + `ToolDetailClient.tsx`
+- `src/app/(dashboard)/dashboard/cli-code/components/` — ۱۲ کارت تخصصی ابزار + `ToolDetailClient.tsx`
 
-### عوامل CLI (`/dashboard/cli-agents`)
+### عاملهای CLI (`/dashboard/cli-agents`)
 
-- `src/app/(dashboard)/dashboard/cli-agents/page.tsx` — کامپوننت سرور
-- `src/app/(dashboard)/dashboard/cli-agents/CliAgentsPageClient.tsx` — گرید کلاینت
-- `src/app/(dashboard)/dashboard/cli-agents/[id]/page.tsx` — استفاده مجدد از `ToolDetailClient`
+- `src/app/(dashboard)/dashboard/cli-agents/page.tsx` — مؤلفه سرور
+- `src/app/(dashboard)/dashboard/cli-agents/CliAgentsPageClient.tsx` — شبکه سمت کلاینت
+- `src/app/(dashboard)/dashboard/cli-agents/[id]/page.tsx` — از `ToolDetailClient` مجدداً استفاده میکند
 
-### عوامل ACP (`/dashboard/acp-agents`)
+### عاملهای ACP (`/dashboard/acp-agents`)
 
-- `src/app/(dashboard)/dashboard/acp-agents/page.tsx` — کامپوننت سرور (انتقال یافته از `agents/`)
+- `src/app/(dashboard)/dashboard/acp-agents/page.tsx` — مؤلفه سرور (از `agents/` منتقل شده است)
 
-### کامپوننت‌های UI مشترک (`src/shared/components/cli/`)
+### مؤلفههای رابط کاربری مشترک (`src/shared/components/cli/`)
 
-| فایل                    | هدف                                               |
-| ----------------------- | ------------------------------------------------- |
-| `CliToolCard.tsx`       | کارت وضعیت هوشمند (تشخیص + تنظیمات + نقطه پایانی) |
-| `CliConceptCard.tsx`    | کارت توضیح مفهوم در هر صفحه                       |
-| `CliComparisonCard.tsx` | مقایسه سه ستونی بین انواع CLI                     |
-| `BaseUrlSelect.tsx`     | منوی کشویی نقطه پایانی (محلی/ابری/سفارشی)         |
-| `ApiKeySelect.tsx`      | انتخاب‌کننده کلید API                             |
-| `ManualConfigModal.tsx` | مدال قطعه کد تنظیمات قابل کپی                     |
+| فایل                    | هدف                                                |
+| ----------------------- | -------------------------------------------------- |
+| `CliToolCard.tsx`       | کارت هوشمند وضعیت (تشخیص + پیکربندی + نقطه پایانی) |
+| `CliConceptCard.tsx`    | کارت توضیح مفهوم برای هر صفحه                      |
+| `CliComparisonCard.tsx` | مقایسه سهستونه میان انواع CLI                      |
+| `BaseUrlSelect.tsx`     | فهرست کشویی نقطه پایانی (محلی/ابری/سفارشی)         |
+| `ApiKeySelect.tsx`      | انتخابگر کلید API                                  |
+| `ManualConfigModal.tsx` | پنجره محاورهای قطعه پیکربندی قابل کپی              |
 
 ### هوک مشترک (`src/shared/hooks/cli/`)
 
-| فایل                      | هدف                                                                    |
-| ------------------------- | ---------------------------------------------------------------------- |
-| `useToolBatchStatuses.ts` | دریافت `/api/cli-tools/all-statuses`، مدیریت حالت بارگذاری/به‌روزرسانی |
+| فایل                      | هدف                                                                             |
+| ------------------------- | ------------------------------------------------------------------------------- |
+| `useToolBatchStatuses.ts` | `/api/cli-tools/all-statuses` را دریافت و وضعیت بارگذاری/نوسازی را مدیریت میکند |
 
-## 8. i18n
+---
 
-فضاهای نام جدید در طرح 14 F9 اضافه شده‌اند:
+## 8. بینالمللیسازی
 
-| Namespace   | Purpose                                                                   |
-| ----------- | ------------------------------------------------------------------------- |
-| `cliCommon` | رشته‌های مشترک (برچسب‌های کارت، متون مفهوم/مقایسه، برچسب‌های صفحه جزئیات) |
-| `cliCode`   | رشته‌های صفحه CLI Code                                                    |
-| `cliAgents` | رشته‌های صفحه CLI Agents                                                  |
-| `acpAgents` | رشته‌های صفحه ACP Agents                                                  |
+فضاهای نام جدید اضافهشده در طرح 14 F9:
 
-ترجمه‌های کامل PT-BR و EN ارائه شده‌اند. 39 زبان دیگر به طور خودکار از طریق ادغام سطح فضای نام در `src/i18n/request.ts` به EN برمی‌گردند.
+| فضای نام    | هدف                                                                          |
+| ----------- | ---------------------------------------------------------------------------- |
+| `cliCommon` | رشتههای مشترک (برچسبهای کارت، متنهای مفهومی/مقایسهای، برچسبهای صفحهٔ جزئیات) |
+| `cliCode`   | رشتههای صفحهٔ CLI Code                                                       |
+| `cliAgents` | رشتههای صفحهٔ CLI Agents                                                     |
+| `acpAgents` | رشتههای صفحهٔ ACP Agents                                                     |
+
+ترجمههای کامل PT-BR و EN ارائه شدهاند. 39 زبان دیگر از طریق ادغام در سطح فضای نام در `src/i18n/request.ts` بهطور خودکار از EN استفاده میکنند.
 
 ---
 
 ## 9. شروع سریع
 
-### مرحله 1 — دریافت کلید API OmniRoute
+### مرحله 1 — یک کلید OmniRoute API دریافت کنید
 
-1. به `/dashboard/api-manager` بروید → **ایجاد کلید API**
-2. یک نام به آن بدهید (مثلاً `cli-tools`) و تمام مجوزها را انتخاب کنید
-3. کلید را کپی کنید — شما به آن برای هر CLI زیر نیاز خواهید داشت
+1. `/dashboard/api-manager` → را باز کن** کلید API را ایجاد کنید**
+2. نامی به آن بدهید (مثلا `cli-tools`) و همه مجوزها را انتخاب کنید
+3. کلید — را برای هر CLI زیر کپی کنید
 
-> کلید شما به شکل زیر است: `sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
+> کلید شما شبیه این است: `sk-xxxxxxxxxxxxxxxx-xxxxxxxxx`
 
 ---
 
-### مرحله 2 — نصب ابزارهای CLI
+### مرحله 2 — ابزار CLI را نصب کنید
 
-تمام ابزارهای مبتنی بر npm به Node.js 22.22.2+ یا 24.x نیاز دارند:
+همه ابزارهای مبتنی بر npm Node.js 22.22.2 + یا 24.x نیاز دارند:
 
 ```bash
 # Claude Code (Anthropic)
@@ -309,58 +325,60 @@ npm install -g kilocode
 # Qwen Code
 npm install -g @qwen-code/qwen-code
 
-# Google Gemini CLI (قابل راه‌اندازی از طریق `omniroute run gemini` → /v1beta surface)
+# Google Gemini CLI (launchable via `omniroute run gemini` → /v1beta surface)
 npm install -g @google/gemini-cli
 
 # Aider
 pip install aider-chat
 
 # Smelt
-cargo install smelt  # مبتنی بر Rust
+cargo install smelt  # Rust-based
 
 # Pi coding agent
-# برای نصب به https://github.com/zechnerj/pi-coding-agent مراجعه کنید
+npm install -g --ignore-scripts @earendil-works/pi-coding-agent
+
+# Oh My Pi (omp)
+npm install -g @oh-my-pi/pi-coding-agent
 
 # jcode
-# برای نصب به https://github.com/1jehuang/jcode مراجعه کنید
+# see https://github.com/1jehuang/jcode for install
 ```
 
 ---
 
-### مرحله 3 — پیکربندی از طریق داشبورد
+### مرحله 3 — را از طریق داشبورد پیکربندی کنید
 
-1. به `http://localhost:20128/dashboard/cli-code` بروید
+1. به `http://localhost:20128/dashboard/cli-code` برو
 2. ابزار خود را در شبکه پیدا کنید
-3. بر روی کارت کلیک کنید تا صفحه جزئیات ابزار باز شود
+3. روی کارت کلیک کنید تا صفحه جزئیات ابزار باز شود
 4. کلید API و URL پایه خود را انتخاب کنید
-5. بر روی **اعمال پیکربندی** کلیک کنید یا قطعه کد پیکربندی دستی را کپی کنید
+5. کلیک کنید** Config را اعمال کنید** یا قطعه پیکربندی دستی را کپی کنید
 
 ---
 
-### مرحله 4 — تنظیم متغیرهای محیطی جهانی
+### مرحله 4 — متغیرهای محیطی جهانی را تنظیم کنید
 
 ```bash
-# نقطه پایانی جهانی OmniRoute
+# OmniRoute Universal Endpoint
 export OPENAI_BASE_URL="http://localhost:20128/v1"
 export OPENAI_API_KEY="sk-your-omniroute-key"
 export ANTHROPIC_BASE_URL="http://localhost:20128"
 export ANTHROPIC_AUTH_TOKEN="sk-your-omniroute-key"
-# Gemini CLI در ROOT متغیر GOOGLE_GEMINI_BASE_URL را می‌خواند (SDK آن به طور خودکار /v1beta/... را اضافه می‌کند)
+# Gemini CLI reads GOOGLE_GEMINI_BASE_URL at the ROOT (its SDK appends /v1beta/... itself)
 export GOOGLE_GEMINI_BASE_URL="http://localhost:20128"
 export GEMINI_API_KEY="sk-your-omniroute-key"
 ```
 
-> برای **سرور از راه دور** `localhost:20128` را با IP یا دامنه سرور جایگزین کنید،
-> مثلاً `http://<your-server-ip>:20128`.
+> برای یک** سرور راه دور** `localhost:20128` با سرور IP یا دامنه جایگزین کنید، به عنوان مثال `http://<your-server-ip>:20128`.
 
 ---
 
 ### مرحله 4 — پیکربندی هر ابزار
 
-#### Claude Code
+#### کد Claude
 
 ```bash
-# ایجاد ~/.claude/settings.json:
+# Create ~/.claude/settings.json:
 mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 {
   "env": {
@@ -371,15 +389,15 @@ mkdir -p ~/.claude && cat > ~/.claude/settings.json << EOF
 EOF
 ```
 
-از ریشه دروازه یکپارچه Anthropic برای Claude Code استفاده کنید. در اینجا `/v1` را اضافه نکنید.
+از ریشه دروازه یکپارچه Anthropic برای کد Claude استفاده کنید. `/v1` اینجا اضافه نکنید.
 
-**آزمایش:** `claude "say hello"`
+**تست:** `claude "say hello"`
 
 ---
 
 #### OpenAI Codex
 
-Codex مدرن (v0.137+) فقط `~/.codex/config.toml` را می‌خواند — `config.yaml` قدیمی متعلق به CLI قدیمی npm است و به طور خاموش نادیده گرفته می‌شود. کلید API در متغیر محیطی `OMNIROUTE_API_KEY` (`env_key`) باقی می‌ماند و هرگز در داخل فایل نیست:
+Codex مدرن (v0.137 +) `~/.codex/config.toml` فقط — می خواند `config.yaml` قدیمی به میراث npm CLI تعلق دارد و بی سر و صدا نادیده گرفته می شود. کلید API در متغیر محیط `OMNIROUTE_API_KEY` (`env_key`) باقی میماند و هرگز داخل فایل نیست:
 
 ```bash
 mkdir -p ~/.codex && cat > ~/.codex/config.toml << EOF
@@ -394,9 +412,9 @@ EOF
 export OMNIROUTE_API_KEY="sk-your-omniroute-key"
 ```
 
-مرجع کامل (پروفایل‌ها، `wire_api`، پنجره‌های زمینه): [CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md).
+مرجع کامل (پروفایل، `wire_api`، پنجره های زمینه): [CODEX-CLI-CONFIGURATION.md](../guides/CODEX-CLI-CONFIGURATION.md).
 
-**آزمایش:** `codex "what is 2+2?"`
+**تست:** `codex "what is 2+2?"`
 
 ---
 
@@ -425,16 +443,104 @@ mkdir -p ~/.config/opencode && cat > ~/.config/opencode/opencode.json << EOF
 EOF
 ```
 
-**آزمایش:** `opencode`
+**تست:** `opencode`
 
-> از `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high`
-> برای ارسال واریانت‌های تفکر استفاده کنید.
+> `opencode run "your prompt" --model omniroute/claude-sonnet-4-5-thinking --variant high` برای ارسال انواع تفکر استفاده کنید.
 
 ---
 
-#### Cline (CLI یا VS Code)
+#### Oh My Pi (omp)
 
-**حالت CLI:**
+[Oh My Pi](https://github.com/can1357/oh-my-pi) یک عامل کدگذاری ترمینال است که ارائه دهندگان سفارشی سازگار با OpenAI را از `~/.omp/agent/models.yml` می خواند. دستور العمل خودکار `omniroute setup-omp` است (همچنین به صورت `omniroute configure omp` قابل دسترسی است، که ابتدا یک انتخابگر مدل برای هر نقش اضافه می کند). دو فایل زیر `~/.omp/agent/` می نویسد:
+
+- `models.yml` — یک بلوک `providers.omniroute` با `api: openai-completions`، `baseUrl` شامل `/v1`، `authHeader: true`، `apiKey: OMNIROUTE_API_KEY` (متغیر محیطی NAME — مقدار کلید هرگز روی دیسک قرار نمیگیرد) و یک پیکربندی کشف ساختاریافته، بنابراین مدلهای کاتالوگ بهطور خودکار ظاهر میشوند. ارائه دهندگان موجود حفظ می شوند، `models.json` قدیمی به `models.yml` منتقل می شود (هرگز clobbered) و `models.yml` غیرقابل تجزیه به جای بازنویسی رد می شود.
+- `config.yml` — اختیاری `modelRoles` ادغام. فقط نقش هایی که انتخاب می کنید نوشته می شوند. نقش های انتخاب نشده و کلیدهای تنظیمات نامرتبط دست نخورده می مانند.
+
+**نصب کنید** (یکی را انتخاب کنید؛ روش های رسمی از [oh-my-pi](https://github.com/can1357/oh-my-pi) ):
+
+```bash
+# macOS / Linux
+curl -fsSL https://omp.sh/install | sh
+
+# Homebrew
+brew install can1357/tap/omp
+
+# bun (recommended) or npm
+bun install -g @oh-my-pi/pi-coding-agent
+npm install -g @oh-my-pi/pi-coding-agent
+
+# Windows (PowerShell)
+irm https://omp.sh/install.ps1 | iex
+```
+
+ده نقش و نحوه پین کردن هر کدام (مقادیر `omniroute/<id>` با پسوند `:thinking` اختیاری هستند؛ ارجاعات `@alias` پذیرفته شده و در YAML نقل شده است):
+
+| نقش       | آن را با آن سنجاق کنید                 |
+| --------- | -------------------------------------- |
+| `default` | `--model <id>` (یا `--role default=…`) |
+| `smol`    | `--role smol=<id>`                     |
+| `slow`    | `--role slow=<id>`                     |
+| `vision`  | `--role vision=<id>`                   |
+| `plan`    | `--role plan=<id>`                     |
+| `memory`  | `--role memory=<id>`                   |
+| `commit`  | `--role commit=<id>`                   |
+| `tiny`    | `--role tiny=<id>`                     |
+| `task`    | `--role task=<id>`                     |
+| `advisor` | `--role advisor=<id>`                  |
+
+`--roles-all` انتخاب `--model` را به هر نقش در یک پاس اختصاص می دهد. `--dry-run` هر دو فایل را بدون نوشتن پیش نمایش می کند. یک نسخه پشتیبان با مهر زمانی از `models.yml` (و از `config.yml` وقتی نقشها در آن ادغام میشوند) قبل از هر بازنویسی نوشته میشود (`--no-backup` انصراف میدهد).
+
+**تأیید کنید:**
+
+```bash
+omniroute setup-omp --dry-run --model <id>          # preview, writes nothing
+omp models omniroute                                # list discovered OmniRoute models
+```
+
+**تست:** `omp -p "reply with the single word OK"` (یا `omniroute run omp --model glm/glm-5.2 -- -p "reply OK"` برای راه اندازی بدون نوشتن در برابر خانه OMP ایزوله دور ریخته شده).
+
+**عیب یابی:**
+
+- **بازگشت بی صدا:** اگر `models.yml` نامعتبر باشد، omp ارائه دهندگان داخلی خود را بدون خطا نگه می دارد — run `omp models omniroute`. یک لیست خالی به این معنی است که ارائه دهنده OmniRoute بارگیری نشده است. برای تعمیر `omniroute setup-omp` دوباره اجرا کنید.
+- `omniroute run omp` هیچ چیز بادوام نمی نویسد: یک خانه OMP ایزوله موقت (در هنگام خروج حذف می شود) را تحقق می بخشد و متغیرهای متضاد `OPENAI_*` / `ANTHROPIC_*` را از محیط کودک پاک می کند.
+- **آنچه Omp می بیند:** Discovery OmniRoute `/v1/models` را یک به یک منعکس میکند، بنابراین انتخابکننده `/model` هر مدلی را که سرور — برمیشمارد از جمله کاتالوگهای image/no-auth و نامهای مستعار ترکیبی را فهرست میکند. ترکیبکنندهها و ارائهدهندگانی که فهرستشان `max_output_tokens` حذف میکند (مثلا `grok-cli`)، پیشفرضهای omp را برای سطوح حداکثر و تفکر نشان میدهند. فهرست را با نقش های `omp models find <pattern>` و پین به صراحت محدود کنید. اگر به صورت دستی یکی را اضافه کنید، یک نادیده گرفتن `models:` انتخاب شده به ازای هر ارائه دهنده همچنان مورد احترام قرار می گیرد.
+
+---
+
+#### عامل کدگذاری Pi
+
+بسته رسمی Pi Coding Agent را با `npm install -g --ignore-scripts @earendil-works/pi-coding-agent` نصب کنید. Pi ارائه دهندگان سفارشی را از `~/.pi/agent/models.json` می خواند. `PI_CODING_AGENT_DIR` را برای جابجایی کل دایرکتوری عامل تنظیم کنید. داشبورد از این لغو پیروی می کند. Pi مدلهایی را از نقاط پایانی سفارشی کشف نمیکند، بنابراین OmniRoute مدل انتخابشده `models[]` با استفاده از `openai-completions` API Pi و نقطه پایانی `/v1` سازگار با OpenAI OmniRoute مینویسد.
+
+در**CLI Tools → Pi** ، یک نقطه پایانی، کلید API و مدل را انتخاب کنید، پیش نمایش ارائه دهنده را بررسی کنید، سپس اعمال کنید. پیش نمایش یک قطعه ارائه دهنده است: هنگام پیکربندی دستی Pi `providers.omniroute` در `models.json` موجود خود ادغام کنید تا سایر ارائه دهندگان و تنظیمات دست نخورده باقی بمانند.
+
+```json
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "omniroute": {
+      "baseUrl": "http://localhost:20128/v1",
+      "api": "openai-completions",
+      "apiKey": "sk-your-omniroute-key",
+      "omnirouteManaged": true,
+      "models": [{ "id": "auto/best-coding", "name": "auto/best-coding" }]
+    }
+  }
+}
+```
+
+وقتی `/model` را باز میکنید، Pi `models.json` دوباره بارگیری میکند. مسیر پیکربندی شده را با شناسه ارائه دهنده و شناسه مدلی که انتخاب کرده اید آزمایش کنید:
+
+```bash
+pi --provider omniroute --model auto/best-coding --print "Reply with a short greeting."
+```
+
+منابع: [مدلهای Pi و ارائهدهندگان سفارشی](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/models.md) ، [متغیرهای محیطی Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/environment-variables.md) ، [دستورالعملهای نصب Pi](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/README.md).
+
+---
+
+#### Cline (کد CLI یا VS )
+
+**حالت CLI :**
 
 ```bash
 mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
@@ -446,22 +552,21 @@ mkdir -p ~/.cline/data && cat > ~/.cline/data/globalState.json << EOF
 EOF
 ```
 
-**حالت VS Code:**
-تنظیمات افزونه Cline → ارائه‌دهنده API: `OpenAI Compatible` → URL پایه: `http://localhost:20128/v1`
+**حالت کد VS :** تنظیمات افزونه Cline → API ارائه دهنده: `OpenAI Compatible` → پایه URL: `http://localhost:20128/v1`
 
-یا از داشبورد OmniRoute استفاده کنید → **CLI Tools → Cline → Apply Config**.
+یا از داشبورد OmniRoute → استفاده کنید** ابزار CLI → Cline → اعمال پیکربندی** .
 
 ---
 
-#### KiloCode (CLI یا VS Code)
+#### KiloCode (کد CLI یا VS )
 
-**حالت CLI:**
+**حالت CLI :**
 
 ```bash
 kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 ```
 
-**تنظیمات VS Code:**
+**تنظیمات کد VS :**
 
 ```json
 {
@@ -470,13 +575,13 @@ kilocode --api-base http://localhost:20128/v1 --api-key sk-your-omniroute-key
 }
 ```
 
-یا از داشبورد OmniRoute استفاده کنید → **CLI Tools → KiloCode → Apply Config**.
+یا از داشبورد OmniRoute → استفاده کنید** ابزار CLI → KiloCode → اعمال پیکربندی** .
 
 ---
 
-#### Continue (افزونه VS Code)
+#### ادامه ( افزونه کد VS )
 
-فایل `~/.continue/config.yaml` را ویرایش کنید:
+ویرایش `~/.continue/config.yaml`:
 
 ```yaml
 models:
@@ -488,20 +593,20 @@ models:
     default: true
 ```
 
-پس از ویرایش، VS Code را دوباره راه‌اندازی کنید.
+پس از ویرایش کد VS را مجددا راه اندازی کنید.
 
 ---
 
 #### VS Code Insiders (`chatLanguageModels.json`)
 
-از این مورد زمانی استفاده کنید که VS Code Insiders برای مدل‌های نقطه پایانی سفارشی پیکربندی شده و می‌خواهید OmniRoute بدون فیلد هدر سفارشی کار کند.
+وقتی VS Code Insiders برای مدلهای نقطه پایانی سفارشی پیکربندی شده است از این استفاده کنید و میخواهید OmniRoute بدون فیلد هدر سفارشی کار کند.
 
-**محل توصیه شده:**
+**مکان پیشنهادی:**
 
-- لینوکس: `~/.config/Code - Insiders/User/chatLanguageModels.json`
-- ویندوز: `%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
+- Linux: `~/.config/Code - Insiders/User/chatLanguageModels.json`
+- Windows: `%APPDATA%/Code - Insiders/User/chatLanguageModels.json`
 
-**مثال با استفاده از نام مستعار توکن‌شده OmniRoute:**
+**مثال با استفاده از نام مستعار OmniRoute نشانه گذاری شده:**
 
 ```json
 [
@@ -523,221 +628,231 @@ models:
 ]
 ```
 
-**نکات:**
+**یادداشت ها:**
 
-- `sk-your-omniroute-key` را با کلید API ایجاد شده در OmniRoute جایگزین کنید.
+- `sk-your-omniroute-key` با یک کلید API که در OmniRoute ایجاد شده است جایگزین کنید.
 - فیلد `url` باید به `/api/v1/vscode/{token}/chat/completions` اشاره کند.
 - فیلد `modelsUrl` باید به `/api/v1/vscode/{token}/models` اشاره کند.
-- در صورت پشتیبانی کلاینت از هدرهای سفارشی، از جریان معمول `/v1` + هدر Bearer استفاده کنید.
-- توکن‌های جاسازی شده در URL یک بازگشت سازگاری هستند و ممکن است در لاگ‌های ویرایشگر یا تاریخچه پروکسی ظاهر شوند.
+- هنگامی که مشتری از هدرهای سفارشی پشتیبانی می کند، جریان هدر حامل `/v1` + معمولی را ترجیح دهید.
+- نشانههای تعبیهشده در URL یک نسخه بازگشتی سازگاری هستند و ممکن است در گزارشهای ویرایشگر یا سابقه پراکسی ظاهر شوند.
 
 ---
 
-#### Kiro CLI (آمازون)
+#### Kiro CLI (Amazon)
 
 ```bash
-# به حساب AWS/Kiro خود وارد شوید:
+# Login to your AWS/Kiro account:
 kiro-cli login
 
-# CLI از احراز هویت خود استفاده می‌کند — OmniRoute به عنوان backend برای Kiro CLI خود لازم نیست.
-# از kiro-cli در کنار OmniRoute برای ابزارهای دیگر استفاده کنید.
+# The CLI uses its own auth — OmniRoute is not needed as backend for Kiro CLI itself.
+# Use kiro-cli alongside OmniRoute for other tools.
 kiro-cli status
 ```
 
-برای برنامه دسکتاپ **Kiro IDE**، از نقطه پایانی MITM که توسط OmniRoute در زیر `/dashboard/cli-tools → Kiro` در دسترس است استفاده کنید.
+برای**Kiro IDE** برنامه دسکتاپ، از نقطه پایانی MITM که توسط OmniRoute در زیر `/dashboard/cli-tools → Kiro` در معرض دید قرار گرفته است استفاده کنید.
 
 ---
 
-## 10. رابط خط فرمان داخلی OmniRoute
+## 10. CLIOmniRoute باطنی
 
-فایل اجرایی `omniroute` فرمانهایی را برای چرخه عمر سرور، راهاندازی، عیبیابی و مدیریت ارائهدهندگان فراهم میکند. نقطه ورود: `bin/omniroute.mjs`.
+باینری `omniroute` دستوراتی را برای چرخه عمر سرور، راه اندازی، تشخیص و مدیریت ارائه دهنده ارائه می کند. نقطه ورود: `bin/omniroute.mjs`.
 
 ```bash
-omniroute                              # راهاندازی سرور (پورت پیشفرض 20128)
-omniroute setup                        # جادوگر راهاندازی تعاملی
-omniroute doctor                       # بررسی پیکربندی، پایگاه داده، پورتها و محیط اجرا
-omniroute providers list               # اتصالهای پیکربندیشده ارائهدهندگان
-omniroute providers test-all           # آزمایش همه اتصالهای فعال
-omniroute reset-password               # بازنشانی گذرواژه مدیر
-omniroute logs                         # پخش زنده گزارشهای درخواست
-omniroute health                       # جزئیات سلامت (مدارشکنها، حافظه نهان، حافظه)
-omniroute --version                    # نمایش نسخه
-omniroute --help                       # نمایش همه فرمانها
+omniroute                              # Start server (default port 20128)
+omniroute setup                        # Interactive setup wizard
+omniroute doctor                       # Check config, DB, ports, runtime
+omniroute providers list               # Configured provider connections
+omniroute providers test-all           # Test every active connection
+omniroute reset-password               # Reset the admin password
+omniroute logs                         # Stream request logs
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute --version                    # Print version
+omniroute --help                       # Show all commands
 ```
 
-### راهاندازی و مقداردهی اولیه
+### راه اندازی و راه اندازی
 
 ```bash
-omniroute setup                        # جادوگر راهاندازی تعاملی
-omniroute setup --non-interactive      # حالت CI/خودکارسازی (خواندن متغیرهای محیطی و فلگها)
-omniroute setup --password '<value>'   # تنظیم مستقیم گذرواژه مدیر
+omniroute setup                        # Interactive setup wizard
+omniroute setup --non-interactive      # CI/automation mode (reads env vars + flags)
+omniroute setup --password '<value>'   # Set admin password directly
 omniroute setup --add-provider \
   --provider openai \
   --api-key '<value>' \
-  --test-provider                      # افزودن و آزمایش یک ارائهدهنده در یک مرحله
+  --test-provider                      # Add and test a provider in one shot
 ```
 
-متغیرهای محیطی شناختهشده برای راهاندازی غیرتعاملی:
+متغیرهای محیطی شناسایی شده برای راه اندازی غیرتعاملی:
 
-| متغیر               | هدف                                                                   |
-| ------------------- | --------------------------------------------------------------------- |
-| `OMNIROUTE_API_KEY` | کلید API ارائهدهنده (اتصال به `--api-key` از طریق Commander `.env()`) |
-| `DATA_DIR`          | بازنویسی مسیر پوشه داده OmniRoute                                     |
+| Var                 | هدف                                                                          |
+| ------------------- | ---------------------------------------------------------------------------- |
+| `OMNIROUTE_API_KEY` | کلید API ارائه دهنده (از طریق Commander `.env()` به `--api-key` متصل می شود) |
+| `DATA_DIR`          | فهرست راهنمای داده OmniRoute را لغو کنید                                     |
 
-سایر ورودیهای غیرتعاملی بهصورت فلگ ارسال میشوند، نه متغیر محیطی:
-`--password`، `--provider`، `--provider-name`، `--provider-base-url`، `--default-model`
-(گزینههای `omniroute setup` در بالا را ببینید).
+همه ورودیهای غیر تعاملی دیگر بهعنوان پرچم ارسال میشوند، نه متغیرهای محیطی: `--password`، `--provider`، `--provider-name`، `--provider-base-url`، `--default-model` (گزینههای `omniroute setup` را در بالا ببینید).
 
-### عیبیابی
+### تشخیص
 
 ```bash
-omniroute doctor                       # بررسی پیکربندی، پایگاه داده، پورتها، محیط اجرا، حافظه و زندهبودن
-omniroute doctor --json                # JSON قابلخواندن توسط ماشین
-omniroute doctor --no-liveness         # رد کردن کاوش سلامت HTTP
-omniroute doctor --host 0.0.0.0        # بازنویسی میزبان بررسی زندهبودن
-omniroute doctor --liveness-url <url>  # بازنویسی کامل URL نقطه پایانی سلامت
+omniroute doctor                       # Check config, DB, ports, runtime, memory, liveness
+omniroute doctor --json                # Machine-readable JSON
+omniroute doctor --no-liveness         # Skip the HTTP health probe
+omniroute doctor --host 0.0.0.0        # Override liveness host
+omniroute doctor --liveness-url <url>  # Full health endpoint URL override
 ```
 
-فرمان doctor این بررسیها را اجرا میکند: `Config`، `Database`، `Storage/encryption`،
-`Port availability`، `Node runtime`، `Native binary` (better-sqlite3)،
-`Memory` و `Server liveness`. اگر هر یک از بررسیها دارای وضعیت `fail` باشد، با کد خروج غیرصفر خاتمه مییابد.
+دکتر این چک ها را انجام می دهد: `Config`، `Database`، `Storage/encryption`، `Port availability`، `Node runtime`، `Native binary` (better-sqlite3)، `Memory` و `Server liveness`. اگر چک `fail` باشد غیر صفر خارج می شود.
 
-### مدیریت ارائهدهندگان
+### مدیریت ارائه دهنده
 
 ```bash
-omniroute providers available                       # کاتالوگ ارائهدهندگان OmniRoute
-omniroute providers available --search openai       # فیلتر کردن کاتالوگ بر اساس شناسه/نام/نام مستعار/دسته
-omniroute providers available --category api-key    # فیلتر بر اساس دسته (api-key، oauth، free، ...)
-omniroute providers available --json                # JSON قابلخواندن توسط ماشین
+omniroute providers available                       # OmniRoute provider catalog
+omniroute providers available --search openai       # Filter catalog by id/name/alias/category
+omniroute providers available --category api-key    # Filter by category (api-key, oauth, free, ...)
+omniroute providers available --json                # Machine-readable JSON
 
-omniroute providers list                            # اتصالهای پیکربندیشده ارائهدهندگان
+omniroute providers list                            # Configured provider connections
 omniroute providers list --json
 
-omniroute providers test <id|name>                  # آزمایش یک اتصال پیکربندیشده
-omniroute providers test-all                        # آزمایش همه اتصالهای فعال
-omniroute providers validate                        # اعتبارسنجی ساختاری صرفاً محلی
+omniroute providers test <id|name>                  # Test one configured connection
+omniroute providers test-all                        # Test every active connection
+omniroute providers validate                        # Local-only structural validation
 omniroute providers add <provider> --credential-env PROVIDER_KEY
 omniroute providers import ./providers.json --dry-run --json
-omniroute providers auth <provider>                 # جریان OAuth موجود
+omniroute providers auth <provider>                 # Existing OAuth flow
 omniroute providers edit <id|name> --default-model <model>
 omniroute providers remove <id|name> --yes
 ```
 
-فرمانهای `providers add/import/auth/edit/remove` در درجه اول مبتنی بر API هستند و بنابراین روی
-بافت فعال محلی یا راه دور کار میکنند. برای ورود اطلاعات اعتبارنامه باید از
-`--credential-stdin` یا `--credential-env` استفاده شود؛ `--dry-run --json` فقط
-وجود/ساختار سانسورشده را گزارش میکند. `providers available` کاتالوگ OmniRoute را میخواند؛
-`providers list/test/test-all/validate` رفتار محلی SQLite خود را حفظ میکنند و
-به در حال اجرا بودن سرور نیاز ندارند.
+`providers add/import/auth/edit/remove` اولین API هستند و بنابراین در برابر زمینه فعال محلی یا راه دور کار می کنند. ورودی اعتبارنامه باید `--credential-stdin` یا `--credential-env` استفاده کند. `--dry-run --json` گزارش فقط ویرایش شده presence/shape. `providers available` کاتالوگ OmniRoute را می خواند. `providers list/test/test-all/validate` رفتار SQLite محلی خود را حفظ می کند و نیازی به اجرای سرور ندارد.
 
-### بازیابی و بازنشانی
+برای یک گره سفارشی سازگار با OpenAI یا سازگار با Anthropic، اعتبارنامه را به گره ID که توسط `omniroute nodes add` بازگردانده شده است، با استفاده از `omniroute keys add "$NODE_ID" --stdin` متصل کنید. این به یک سرور در حال اجرا و احراز هویت مدیریت برای زمینه فعال نیاز دارد. CLI از `POST /api/providers` استفاده می کند که گره را اعتبارسنجی می کند و تنظیمات نقطه پایانی آن را در اتصال کپی می کند. یک گره از دست رفته، خرابی مجوز، یا سرور غیرقابل دسترس، یک خطا را بدون ایجاد اعتبار بازگشتی محلی برمیگرداند.
+
+`nodes add --base-url` نقطه پایانی گره را تنظیم می کند. از آدرس سرور در `OMNIROUTE_BASE_URL` متمایز است. برای فایل های OpenAPI ، `omniroute openapi dump --format json --out ./openapi.json` استفاده کنید. `--output` جهانی قالب بندی نمایش CLI را انتخاب می کند، نه نام فایل مقصد.
+
+### بازیابی و تنظیم مجدد
 
 ```bash
-omniroute reset-password                # بازنشانی گذرواژه مدیر (همچنین: omniroute-reset-password)
-omniroute reset-encrypted-columns       # نمایش هشدار و اجرای آزمایشی برای بازنشانی اعتبارنامههای رمزگذاریشده
-omniroute reset-encrypted-columns --force  # تهی کردن واقعی اعتبارنامههای رمزگذاریشده در SQLite
+omniroute reset-password                # Reset the admin password (also: omniroute-reset-password)
+omniroute reset-encrypted-columns       # Show warning + dry-run for encrypted credential reset
+omniroute reset-encrypted-columns --force  # Actually null out encrypted credentials in SQLite
 ```
 
-### صدور اعتبارنامهها (⚠ با احتیاط استفاده کنید)
+### صدور گواهینامه (⚠ با دقت رسیدگی کنید)
 
 ```bash
-omniroute auth export                                 # نمایش هشدار و درخواست تأیید — بدون دسترسی به پایگاه داده
-omniroute auth export --force                          # صدور اعتبارنامههای رمزگشاییشده همه اتصالها به stdout در قالب JSON
-omniroute auth export --force --id <id>                 # صدور فقط اتصال منطبق
-omniroute auth export --force --format env               # تولید خطوط OMNIROUTE_<PROVIDER>_<FIELD>=<value>
-omniroute auth export --force --out creds.json           # نوشتن در فایل (ایجادشده با مجوزهای 0600)
+omniroute auth export                                 # Show warning + confirmation gate — no DB access
+omniroute auth export --force                          # Export ALL connections' DECRYPTED credentials to stdout as JSON
+omniroute auth export --force --id <id>                 # Export only the matching connection
+omniroute auth export --force --format env               # Emit OMNIROUTE_<PROVIDER>_<FIELD>=<value> lines
+omniroute auth export --force --out creds.json           # Write to a file (created with 0600 permissions)
 ```
 
-`auth export` **صرفاً محلی** است (خواندن مستقیم SQLite، بدون مسیر HTTP) و عمداً مقادیر
-**متن ساده** `apiKey`/`accessToken`/`refreshToken`/`idToken` را نمایش میدهد یا مینویسد — این یک قابلیت است، نه
-اشکال. بدون `--force` هیچ چیزی از پایگاه داده خوانده و هیچ چیزی رمزگشایی نمیشود. پیش از تولید
-هرگونه متن ساده، همیشه یک نوار هشدار در stderr نمایش داده میشود. لازم است `STORAGE_ENCRYPTION_KEY`
-تنظیم شده باشد. فیلدی که رمزگشایی آن ناموفق باشد (کلید قدیمی، متن رمز خراب) بهجای متوقف کردن
-کل فرایند صدور یا افشای خطای زیربنایی، بهصورت `<field>DecryptFailed: true` گزارش میشود.
+`auth export` است** فقط محلی** (خواندن مستقیم SQLite ، بدون مسیر HTTP ) و عمدا prints/writes** متن ساده** `apiKey`/`accessToken`/`refreshToken`/`idToken` — را ارزش گذاری می کند که ویژگی است، نه یک اشکال. هیچ چیزی از پایگاه داده خوانده نمی شود و هیچ چیزی بدون `--force` رمزگشایی نمی شود. یک بنر هشدار stderr همیشه قبل از انتشار هر متن ساده چاپ می شود. نیاز به تنظیم `STORAGE_ENCRYPTION_KEY` دارد. فیلدی که رمزگشایی نمیشود (کلید قدیمی، متن رمز خراب) بهجای لغو کل صادرات یا افشای خطای اساسی، بهعنوان `<field>DecryptFailed: true` گزارش میشود.
 
-### سایر زیرفرمانها
+### سایر دستورات فرعی
 
-این فرمانها، مگر آنکه خلاف آن ذکر شده باشد، مستلزم در حال اجرا بودن سرور OmniRoute هستند:
+اینها یک سرور OmniRoute را در حال اجرا فرض میکنند، مگر اینکه طور دیگری ذکر شده باشد:
 
 ```bash
-omniroute status                       # وضعیت جامع زمان اجرا
-omniroute logs                         # پخش زندهٔ گزارش درخواستها (--json، --search، --follow)
-omniroute config list                  # نمایش ابزارهای CLI پیکربندیشده
+omniroute status                       # Comprehensive runtime status
+omniroute logs                         # Stream request logs (--json, --search, --follow)
+omniroute config list                  # Display configured CLI tools
+omniroute config disconnect claude     # Point Claude Code back to its own provider; works with OmniRoute stopped
+omniroute config disconnect codex      # Same for Codex
+omniroute config reconnect claude      # Point Claude Code back to OmniRoute from the saved settings; works with OmniRoute stopped
+omniroute config reconnect codex       # Same for Codex
 
-omniroute provider list                # فهرست ارائهدهندگان موجود (نام مستعار providers list)
-omniroute provider add                 # ثبت OmniRoute بهعنوان ارائهدهنده در یک ابزار
-omniroute keys add | list | remove     # مدیریت کلیدهای API
-omniroute models [provider]            # فهرست مدلها (--json، --search)
+omniroute provider list                # List available providers (alias of providers list)
+omniroute provider add                 # Register OmniRoute as a provider on a tool
+omniroute keys add | list | remove     # Manage API keys
+omniroute models [provider]            # List models (--json, --search)
 omniroute combo list | switch | create | delete
 
-omniroute backup                       # تهیهٔ اسنپشات از پیکربندی و DB
-omniroute restore                      # بازیابی از یک اسنپشات قبلی
+omniroute backup                       # Snapshot config + DB
+omniroute restore                      # Restore from a previous snapshot
 
-omniroute health                       # جزئیات سلامت (قطعکنندهها، کش، حافظه)
-omniroute quota                        # میزان استفاده از سهمیهٔ ارائهدهنده
-omniroute cache                        # وضعیت کش
-omniroute cache clear                  # پاکسازی کشهای معنایی و امضا
+omniroute health                       # Detailed health (breakers, cache, memory)
+omniroute quota                        # Provider quota usage
+omniroute cache                        # Cache status
+omniroute cache clear                  # Clear semantic + signature caches
 
-omniroute mcp status | restart         # وضعیت / راهاندازی مجدد سرور MCP
-omniroute a2a status | card            # وضعیت سرور A2A / کارت عامل
+omniroute mcp status | restart         # MCP server status / restart
+omniroute a2a status | card            # A2A server status / agent card
 
-omniroute tunnel list | create | stop  # مدیریت تونلها (cloudflare/tailscale/ngrok)
-omniroute env show | get <k> | set <k> <v>  # بررسی / تنظیم متغیرهای محیطی (موقت)
+omniroute tunnel list | create | stop  # Manage tunnels (cloudflare/tailscale/ngrok)
+omniroute env show | get <k> | set <k> <v>  # Inspect / set env vars (temporary)
 
-omniroute test                         # آزمون سریع اتصال به ارائهدهنده
-omniroute update                       # بررسی بهروزرسانیها
-omniroute completion                   # تولید تکمیل خودکار پوسته
+omniroute test                         # Provider connectivity smoke test
+omniroute update                       # Check for updates
+omniroute completion                   # Generate shell completion
 ```
 
-### پرچمهای متداول
+### پرچم های مشترک
 
-| پرچم                | توضیحات                                                     |
-| ------------------- | ----------------------------------------------------------- |
-| `--no-open`         | جلوگیری از باز شدن خودکار مرورگر هنگام شروع                 |
-| `--port <n>`        | بازنویسی پورت API (پیشفرض 20128)                            |
-| `--mcp`             | اجرا بهعنوان سرور MCP از طریق stdio (برای IDEها)            |
-| `--non-interactive` | حالت CI (بدون اعلان؛ خواندن از متغیرهای محیطی/پرچمها)       |
-| `--json`            | خروجی JSON قابلخواندن توسط ماشین (doctor، providers و غیره) |
-| `--help`, `-h`      | نمایش راهنمای مختص فرمان                                    |
-| `--version`, `-v`   | چاپ نسخهٔ نصبشده                                            |
+| پرچم                | توضیحات                                                       |
+| ------------------- | ------------------------------------------------------------- |
+| `--no-open`         | هنگام شروع مرورگر را به صورت خودکار باز نکنید                 |
+| `--port <n>`        | لغو پورت API (پیشفرض 20128)                                   |
+| `--mcp`             | به عنوان سرور MCP روی stdio اجرا شود (برای IDEs)              |
+| `--non-interactive` | حالت CI (بدون درخواست، خواندن از env/flags)                   |
+| `--json`            | خروجی JSON قابل خواندن با ماشین (پزشک، ارائه دهندگان، و غیره) |
+| `--help`, `-h`      | نمایش راهنمای خاص فرمان                                       |
+| `--version`, `-v`   | نسخه نصب شده را چاپ کنید                                      |
 
 ---
 
 ## نقاط پایانی API موجود
 
-| نقطه پایانی                | توضیحات                          | استفاده برای                                   |
-| -------------------------- | -------------------------------- | ---------------------------------------------- |
-| `/v1/chat/completions`     | چت استاندارد (همه ارائه‌دهندگان) | همه ابزارهای مدرن                              |
-| `/v1/responses`            | API پاسخ‌ها (فرمت OpenAI)        | Codex، جریان‌های عاملی                         |
-| `/v1/completions`          | تکمیل متن قدیمی                  | ابزارهای قدیمی که از `prompt:` استفاده می‌کنند |
-| `/v1/embeddings`           | جاسازی‌های متنی                  | RAG، جستجو                                     |
-| `/v1/images/generations`   | تولید تصویر                      | GPT-Image، Flux و غیره                         |
-| `/v1/audio/speech`         | تبدیل متن به گفتار               | ElevenLabs، OpenAI TTS                         |
-| `/v1/audio/transcriptions` | تبدیل گفتار به متن               | Deepgram، AssemblyAI                           |
+| نقطه پایانی                | توضیحات                          | استفاده کنید برای                      |
+| -------------------------- | -------------------------------- | -------------------------------------- |
+| `/v1/chat/completions`     | چت استاندارد (همه ارائه دهندگان) | تمام ابزار مدرن                        |
+| `/v1/responses`            | پاسخ های API (قالب OpenAI )      | Codex، گردش کار عاملی                  |
+| `/v1/completions`          | تکمیل متن قدیمی                  | ابزارهای قدیمی با استفاده از `prompt:` |
+| `/v1/embeddings`           | جاسازی متن                       | RAG، جستجو کنید                        |
+| `/v1/images/generations`   | تولید تصویر                      | GPT-Image، Flux و غیره                 |
+| `/v1/audio/speech`         | تبدیل متن به گفتار               | ElevenLabs, OpenAI TTS                 |
+| `/v1/audio/transcriptions` | گفتار به متن                     | دیپ گرام، AssemblyAI                   |
 
-نمونه‌های آماده برای چسباندن با یک URL OmniRoute توکن‌شده:
+نمونه های آماده برای چسباندن با OmniRoute URL توکنیزه شده:
 
 ```txt
-مثال توکن: sk-a3ab3c080beaee3a-69f4a4-070d71af
+Token example: sk-your-omniroute-api-key
 
-پایه استاندارد OpenAI: http://localhost:20128/v1
-مدل‌های VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/models
-چت VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/chat/completions
-پاسخ‌های VS Code: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/responses
-برچسب‌های Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/tags
-چت Ollama: http://localhost:20128/api/v1/vscode/sk-a3ab3c080beaee3a-69f4a4-070d71af/api/chat
+Standard OpenAI base: http://localhost:20128/v1
+VS Code models: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/models
+VS Code chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/chat/completions
+VS Code responses: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/responses
+Ollama tags: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/tags
+Ollama chat: http://localhost:20128/api/v1/vscode/sk-your-omniroute-api-key/api/chat
 ```
 
 ---
 
-## عیب‌یابی
+## عیبیابی
 
-| خطا                                           | علت                                 | راه حل                                                  |
-| --------------------------------------------- | ----------------------------------- | ------------------------------------------------------- |
-| `Connection refused`                          | OmniRoute در حال اجرا نیست          | `omniroute serve`                                       |
-| `401 Unauthorized`                            | کلید API اشتباه                     | بررسی در `/dashboard/api-manager`                       |
-| `No combo configured`                         | هیچ ترکیب مسیریابی فعالی وجود ندارد | تنظیم در `/dashboard/combos`                            |
-| CLI نشان می‌دهد "not installed"               | باینری در PATH نیست                 | بررسی `which <command>`                                 |
-| داشبورد بعد از نصب نشان می‌دهد "not detected" | کش قدیمی                            | کلیک بر روی "⟳ Refresh detection" در داشبورد            |
-| لینک قدیمی `/dashboard/cli-tools`             | بوکمارک پیش از v3.8.6               | به طور خودکار به `/dashboard/cli-code` (308) هدایت شد   |
-| لینک قدیمی `/dashboard/agents`                | بوکمارک پیش از v3.8.6               | به طور خودکار به `/dashboard/acp-agents` (308) هدایت شد |
+| خطا                                                 | علت                                 | راهحل                                                      |
+| --------------------------------------------------- | ----------------------------------- | ---------------------------------------------------------- |
+| `Connection refused`                                | OmniRoute در حال اجرا نیست          | `omniroute serve`                                          |
+| `401 Unauthorized`                                  | کلید API اشتباه است                 | در `/dashboard/api-manager` بررسی کنید                     |
+| `No combo configured`                               | هیچ ترکیب مسیریابی فعالی وجود ندارد | در `/dashboard/combos` تنظیم کنید                          |
+| CLI عبارت «نصب نشده» را نشان میدهد                  | فایل اجرایی در PATH نیست            | `which <command>` را بررسی کنید                            |
+| داشبورد پس از نصب عبارت «شناسایی نشد» را نشان میدهد | حافظه نهان قدیمی است                | در داشبورد روی «⟳ تازهسازی شناسایی» کلیک کنید              |
+| پیوند قدیمی `/dashboard/cli-tools`                  | نشانک مربوط به پیش از v3.8.6        | بهصورت خودکار به `/dashboard/cli-code` هدایت میشود (308)   |
+| پیوند قدیمی `/dashboard/agents`                     | نشانک مربوط به پیش از v3.8.6        | بهصورت خودکار به `/dashboard/acp-agents` هدایت میشود (308) |
+
+## مدیریت خطمشی کلید استنتاج با CLI مربوط به OmniRoute
+
+برای بررسی یا بهروزرسانی یک کلید استنتاج موجود با استفاده از شناسه آن، از یک زمینه مدیریتی احراز هویتشده استفاده کنید ([حالت راه دور](../guides/REMOTE-MODE.md) را ببینید):
+
+```bash
+omniroute --output json keys policy show KEY_ID
+omniroute keys policy set KEY_ID --unrestricted
+omniroute --output json keys policy show KEY_ID
+```
+
+`--unrestricted` نام مستعاری برای `--model-access-mode all` است. این بهروزرسانی فهرست مجاز مدلها را پاک میکند. دامنهها، قوانین اتصال، مدلهای مسدودشده، محدودیتهای نرخ و محدودیتهای هزینه حفظ میشوند؛ بنابراین این کنترلهای دیگر همچنان میتوانند یک درخواست را رد کنند. تعیین صریح `--allowed-models ""` نیز حالت `all` را انتخاب میکند؛ آن را با `--model-access-mode restricted` ترکیب کنید تا کلید محدودشدهای بدون هیچ مدل مجازی حفظ شود. یک فهرست غیرخالی جداشده با ویرگول، مگر اینکه صراحتاً خلاف آن مشخص شود، حالت `restricted` را انتخاب میکند. ترکیب متناقض `all` با یک فهرست مجاز غیرخالی، پیش از ارسال درخواست رد میشود.
+
+`--rate-limit 30` تعداد درخواست در دقیقه را تنظیم میکند و قوانین سایر بازههای زمانی را حفظ میکند. `--max-cost 5` سقف هزینه روزانه برحسب USD را بدون تغییر سقف هفتگی فعال میکند؛ `--max-cost 0` سقف روزانه را حذف کرده و وضعیت فعلی فعالسازی محدودیت مصرف و سقف هفتگی را حفظ میکند. فیلدهای خطمشی که مشخص نشدهاند بدون تغییر باقی میمانند. تغییرات نرخ ابتدا خطمشی فعلی را میخوانند؛ از ویرایش همزمان آرایه محدودیت نرخ یک کلید یکسان خودداری کنید.
+
+فرمانهای خطمشی از `GET`/`PATCH /api/keys/{id}` احراز هویتشده استفاده میکنند و زمینه فعال و گزینه سراسری `--api-key` را رعایت میکنند. خروجی JSON فقط شامل فیلدهای خطمشی است و کلید ذخیرهشده یا نمایش پوشاندهشده آن را شامل نمیشود. یک اعتبارنامه صرفاً مخصوص استنتاج نمیتواند تغییرات مدیریتی را مجاز کند. خطای 401/403 مستلزم بررسی اعتبارنامه و زمینه مدیریتی است؛ این خطا نشاندهنده خرابی توکن محلی CLI یا salt نیست. برای قرارداد جداگانه احراز هویت محلی، [توکن CLI](../security/CLI_TOKEN.md) را ببینید.

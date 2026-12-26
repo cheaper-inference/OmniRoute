@@ -13,116 +13,108 @@ UI/UX፣ i18n፣ CLI፣ database እና build/deploy ለውጦችን ከውሎ�
 
 ---
 
-## የልማት ማዋቀር
+## የእድገት ማዋቀር
 
-### ቅድመ ሁኔታዎች
+### ቅድመ-ሁኔታዎች
 
-- **Node.js** `>=22.22.3 <23`፣ ወይም `>=24.0.0 <27` (የሚመከር፦ 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`፣ ወይም `>=24.0.0 <27` (የሚመከር፡ 24 LTS)
+- **npm** 10 +
 
-> **የnpm v11+ ተጠቃሚዎች (Node 24+):** ከ`npm install` በኋላ native modules መጫናቸውን ያረጋግጡ፦
-> `node -e "require('better-sqlite3')"`. በ`MODULE_NOT_FOUND` ካልተሳካ፣
-> `npm approve-scripts better-sqlite3 && npm install` ያስኪዱ።
-> [መላ ፍለጋ](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module)ን ይመልከቱ።
+> **Windows በኖድ 24** የአሁኑን 24 LTS patch ልቀት ተጠቀም (ቢያንስ 24.20.0)። ቀደም ሲል የተለቀቁት ስኬታማ ሙከራዎች `--test-force-exit` ሂደቱን ሲዘጋው ፅንስ ማስወረድ ይችላሉ። የመስቀለኛ መንገድ [Windows libuv መጠገኛ](https://github.com/nodejs/node/pull/61999) ይህን የአሂድ ጊዜ ብልሽት አድራሻዎች፤ የሙከራ ማረጋገጫዎችን እና የሯጭ መውጫ ፍተሻዎችን እንደነቃ ያቆዩ።
 
-- **Git**
+- **ጊት**
 
-### Clone ማድረግ እና መጫን
+### ክሎን እና ጫን
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+ለመጫን የራሱ የጥገኝነት ዛፍ ያለው ቼክ አውት ይጠቀሙ። CI's npm ስሪትን ለማዛመድ በ [config/ci/toolchain.json](../../../config/ci/toolchain.json) ውስጥ ያለውን ፒን ይጠቀሙ።
+
+`setup:dev` የተቆለፈውን Bun executable ያዘጋጃል፣ የተጫኑትን ቤተኛ Runtimes ያረጋግጣል፣ `.env` ያመሳስላል እና Husky hooks ይጭናል። የውህደት ክፍሉን በአገር ውስጥ ከማስኬድዎ በፊት የ OpenCode executable ያዘጋጁ።
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### የአካባቢ ተለዋዋጮች
 
-```bash
-# .envዎን ከአብነቱ ይፍጠሩ
-cp .env.example .env
+ከአብነት `.env` ለመፍጠር `npm run env:sync` ያሂዱ ወይም የጎደሉ ግቤቶችን ያክሉ። ለአዲስ አካባቢ ማሽኑ ID ጨው ያመነጫል እና ያሉትን እሴቶች ይጠብቃል. አገልጋዩ በመጀመሪያ ጅምር ላይ የ JWT እና API ቁልፍ ሚስጥሮችን ያቀርባል።
 
-# አስፈላጊ ሚስጥሮችን ይፍጠሩ
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+ለልማት ቁልፍ ተለዋዋጮች
 
-ለልማት ቁልፍ ተለዋዋጮች፦
+| ተለዋዋጭ                  | የልማት ነባሪ                 | መግለጫ                                                                                     |
+| ---------------------- | ------------------------ | ---------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | የአገልጋይ ወደብ                                                                               |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ቤዝ URL ለግንባር                                                                             |
+| `JWT_SECRET`           | (ጅምር ላይ የተፈጠረ)           | JWT የመፈረሚያ ሚስጥር                                                                          |
+| `INITIAL_PASSWORD`     | _(ያልተቀናበረ)_              | አማራጭ የመጀመሪያ-ቡት የይለፍ ቃል; ለቦርዲንግ ጠንቋዩ እንዳልተዋቀረ ይተዉት (የአንድ ጊዜ የማስነሻ ማስመሰያ በሎፕ ሎግ ሎግ ሎግ ውስጥ) |
+| `APP_LOG_LEVEL`        | `info`                   | የቃል ደረጃን ይመዝግቡ                                                                           |
 
-| ተለዋዋጭ                  | ነባሪ የልማት እሴት             | መግለጫ                |
-| ---------------------- | ------------------------ | ------------------- |
-| `PORT`                 | `20128`                  | የሰርቨር ወደብ           |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | የfrontend መሠረታዊ URL |
-| `JWT_SECRET`           | (ከላይ ይፍጠሩ)               | የJWT ፊርማ ሚስጥር       |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | የመጀመሪያ መግቢያ የይለፍ ቃል |
-| `APP_LOG_LEVEL`        | `info`                   | የlog ዝርዝርነት ደረጃ     |
+### ዳሽቦርድ ቅንብሮች
 
-### የDashboard ቅንብሮች
+ዳሽቦርዱ በአካባቢ ተለዋዋጮች በኩል ሊዋቀሩ ለሚችሉ ባህሪያት UI መቀያየሪያዎችን ያቀርባል፡-
 
-Dashboardው በአካባቢ ተለዋዋጮችም ሊዋቀሩ ለሚችሉ ባህሪያት የUI ማብሪያ/ማጥፊያዎችን ያቀርባል፦
+| አካባቢን ማቀናበር   | ቀያይር         | መግለጫ                            |
+| ------------- | ------------ | ------------------------------- |
+| ቅንብሮች → የላቀ   | ማረም ሁነታ      | የማረም ጥያቄ ምዝግብ ማስታወሻዎችን አንቃ (UI) |
+| ቅንብሮች → አጠቃላይ | የጎን አሞሌ ታይነት | Show/hide የጎን አሞሌ ክፍሎች          |
 
-| የቅንብር መገኛ           | ማብሪያ/ማጥፊያ          | መግለጫ                          |
-| ------------------- | ------------------ | ----------------------------- |
-| Settings → Advanced | Debug Mode         | የdebug request logsን አንቃ (UI) |
-| Settings → General  | Sidebar Visibility | የsidebar ክፍሎችን አሳይ/ደብቅ        |
+እነዚህ ቅንብሮች በመረጃ ቋቱ ውስጥ ይቀመጣሉ እና እንደገና ሲጀመሩ የ env var ነባሪዎችን በመሻር ይቀጥላሉ
 
-እነዚህ ቅንብሮች በdatabase ውስጥ ይከማቻሉ፣ እና ሲቀናበሩ የenv var ነባሪ እሴቶችን በመሻር ከዳግም ማስጀመር በኋላም ይቆያሉ።
-
-### በአካባቢያዊ ሁኔታ ማስኬድ
+### በአካባቢው መሮጥ
 
 ```bash
-# የልማት ሁነታ (ፈጣን ዳግም ጭነት)
+# Development mode (hot reload)
 npm run dev
 
-# የምርት build
-npm run build    # next build → .build/next/ ከዚያ assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# ለአስተዋጽኦ አድራጊ ለውጦች ፈጣን backend/API-ብቻ compile
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# የrelease build (ንጹሕ ዳግም build + HEAD sentinel — ለdeploy ያስፈልጋል)
-npm run build:release   # rm -rf .build dist && build + dist/BUILD_SHAን ይጽፋል
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# የተለመደ የወደብ ውቅር
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-የአስተዋጽኦ አድራጊው build compile-ብቻ ማረጋገጫን ያከናውናል፦ standalone
-ስርጭቱን ወይም አማራጭ native packaging assetsን አይገነባም። ሊላክ የሚችለውን bundle
-ማረጋገጥ ሲፈልጉ መደበኛውን የምርት build ይጠቀሙ።
+የአስተዋጽዖ አበርካች ግንባታ የማጠናቀር-ብቻ ማረጋገጫን ያከናውናል፡ ራሱን የቻለ ስርጭትን አይሰበስብም ወይም አማራጭ ቤተኛ ማሸጊያ ንብረቶችን አይገነባም። ሊላክ የሚችል ጥቅል ማረጋገጥ ሲፈልጉ መደበኛውን የምርት ግንባታ ይጠቀሙ።
 
-### የBuild ውጤት አቀማመጥ
+### የውጤት አቀማመጥን ይገንቡ
 
-| ማውጫ       | ይዘቶች                                                                 | በGit የሚከታተል |
-| --------- | -------------------------------------------------------------------- | ----------- |
-| `src/`    | የመተግበሪያ ምንጭ (TypeScript / TSX)                                       | አዎ          |
-| `.build/` | መካከለኛ ውጤቶች — የ`next build` ውጤት (gitignored፣ `distDir = .build/next`) | አይ          |
-| `dist/`   | ሊላክ የሚችል bundle — በ`assembleStandalone` የሚገነባ (gitignored)           | አይ          |
+| ማውጫ       | ይዘቶች                                                            | ክትትል ተደርጓል |
+| --------- | --------------------------------------------------------------- | ---------- |
+| `src/`    | የመተግበሪያ ምንጭ (TypeScript / TSX)                                  | አዎ         |
+| `.build/` | መካከለኛ — `next build` ውፅዓት (gitignored፣ `distDir = .build/next`) | አይ         |
+| `dist/`   | ሊላክ የሚችል ቅርቅብ — በ `assembleStandalone` ተሰብስቦ (ጊቲግኖይድ)           | አይ         |
 
-የbuild pipeline አንድ ዙር ብቻ ነው፦
+የግንባታ ቧንቧው አንድ ነጠላ ማለፊያ ነው-
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (የNext.js ውጤት)
-  └─ assembleStandalone()                 (standalone + static + public + native assetsን ይቀዳል)
-       └─ ውጤት፦ dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` በተጨማሪ በመጀመሪያ ሁለቱንም ማውጫዎች ያጸዳል፣ እና
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`)ን እንደ deploy integrity sentinel ይጽፋል።
+`npm run build:release` በተጨማሪ ሁለቱንም ማውጫዎች መጀመሪያ ያጸዳል እና `dist/BUILD_SHA` (= `git rev-parse --short HEAD`)ን እንደ ማሰማራት ታማኝነት ይጽፋል።
 
-`npm run build:contributor` backend-ብቻ የሆነውን build profile ይጠቀማል። በbuild ጊዜ
-የdashboard UI ፋይሎችን ለጊዜው stub ያደርጋል፣ የAPI route handlersን ያቆያል፣ እና ከbuild በኋላ
-ዋናዎቹን ፋይሎች ወደነበሩበት ይመልሳል። Dashboard UIን ለሚነኩ ለውጦች ወይም ለሙሉ
-release ማረጋገጫ `npm run build`ን ይጠቀሙ፤ የአስተዋጽኦ አድራጊው profile የrelease build ምትክ አይደለም።
+`npm run build:contributor` ከኋላ-ብቻ የግንባታ መገለጫ ይጠቀማል። በሚገነባበት ጊዜ ዳሽቦርድ UI ፋይሎችን ለጊዜው ያቆማል፣ API ራውተር ተቆጣጣሪዎችን ያስቀምጣቸዋል እና ከግንባታው በኋላ ኦሪጅናል ፋይሎችን ወደነበረበት ይመልሳል። በዳሽቦርድ UI ተጽዕኖ ለሚያደርጉ ለውጦች ወይም ለሙሉ ልቀት ማረጋገጫ `npm run build` ይጠቀሙ; የአስተዋጽዖ አድራጊው መገለጫ የመልቀቂያ ግንባታ ምትክ አይደለም።
 
-> **የVPS deploy ማስታወሻ፦** የሩቅ image ማውጫ `/usr/lib/node_modules/omniroute/app/`
-> አልተለወጠም። የdeploy skills የ`dist/`ን ይዘቶች ወደዚያ rsync ያደርጋሉ።
-> የተለወጠው በrepo ውስጥ ያለው የbuild ውጤት ዱካ ብቻ ነው (`app/` → `dist/`)።
+> **VPS አሰማር ማስታወሻ፡-** የርቀት ምስል ማውጫ `/usr/lib/node_modules/omniroute/app/` አልተለወጠም። የማሰማራት ችሎታው የ `dist/` ይዘቶችን ወደ እሱ ያመሳስለዋል። የውስጠ-repo ግንባታ ውፅዓት መንገድ ብቻ ተንቀሳቅሷል (`app/` → `dist/`)።
 
-ነባሪ URLs፦
+ነባሪ URLs
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **ዳሽቦርድ** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,86 +164,88 @@ Scopes (v3.8)፦ `db`፣ `sse`፣ `oauth`፣ `dashboard`፣ `api`፣ `cli`፣ `d
 
 ---
 
-## ሙከራዎችን ማስኬድ
+## የሩጫ ሙከራዎች
 
 ```bash
-# ሁሉም ሙከራዎች (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# አንድ የሙከራ ፋይል (የNode.js ቤተኛ test runner — አብዛኞቹ ሙከራዎች ይህን ይጠቀማሉ)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# በለውጥዎ የተነኩት unit tests ብቻ (ከCI gate ጋር ተመሳሳይ TIA selector፣ #8084)
-npm run test:scoped            # በመጨረሻው commit (ወይም በworking tree) ውስጥ ያሉ ለውጦች
-npm run test:scoped:staged     # staged ለውጦች ብቻ — ከpre-commit ማስኬድ ጋር በሚገባ ይጣመራል
-npm run test:scoped:full       # በመጀመሪያ import-graph mapን እንደገና ይገነባል (ፋይሎችን ካከሉ/ካንቀሳቀሱ በኋላ)
-# Exit 1 + "run the full suite" ማለት hub file (tsconfig፣ package.json፣ …) ወይም
-# unmapped source ተለውጧል ማለት ነው — selector በደህንነት ሁኔታ ይወድቃል፤ በጭራሽ ያለማሳወቅ አይዘልም።
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (MCP server፣ autoCombo፣ cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E ሙከራዎች (Playwrightን ይፈልጋል)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# የProtocol clients E2E (MCP transports፣ A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# የEcosystem ተኳኋኝነት ሙከራዎች
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# የCoverage gate፦ 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Lint + የቅርጸት ማረጋገጫ
+# Lint + format check
 npm run lint
 npm run check
 
-# Gated real-upstream combo smoke (የVPS መዳረሻ + የእውነተኛ provider credits ይፈልጋል)
-# እውነተኛ providersን ይጠቀማል — ትንሽ ወጪ አለው። በCI ውስጥ በፍጹም አይሰራም። gate ከሌለ በአግባቡ ይዘላል።
-# የሚያስፈልገው፦ ssh root@192.168.0.15 መዳረሻ (ከVPS የread-only DB snapshot ይጭናል)።
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS live smoke — ተራ Node ESM scripts፤ live .15 serverን በቀጥታ ይጠቀማሉ።
-# የሚያስፈልገው፦ ssh root@192.168.0.15 መዳረሻ (combos በSSH sqlite በኩል ይፈጠራሉ/ይወገዳሉ)።
-# እውነተኛ providersን ይጠቀማል (አነስተኛ ወጪ)። __live_test__* combosን ብቻ ይፈጥራል/ይሰርዛል። በCI ውስጥ በፍጹም አይሰራም።
-# REQUIRE_API_KEY=false በ.15 ላይ ስለሆነ API key አያስፈልግም፤ ነገር ግን COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY ከተዋቀሩ ያከብራቸዋል።
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
 npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # እውነተኛ cross-provider failover scenario ይጨምራል (በድምሩ 8)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-የCoverage ማስታወሻዎች፦
+የሽፋን ማስታወሻዎች፡-
 
-- `npm run test:coverage` ለዋናው unit test suite የsource coverageን ይለካል፣ `tests/**`ን ያስወግዳል፣ እና `open-sse/**`ን ያካትታል
-- Pull requests የcoverage gateን በ**60%+** statements/lines/functions/branches ማቆየት አለባቸው
-- PR በ`src/`፣ `open-sse/`፣ `electron/`፣ ወይም `bin/` ውስጥ ያለ production codeን ከለወጠ፣ በዚያው PR ውስጥ automated testsን ማከል ወይም ማዘመን አለበት
-- `npm run coverage:report` ከቅርብ ጊዜው coverage run የተገኘውን ዝርዝር የፋይል-በ-ፋይል ሪፖርት ያትማል
-- `npm run test:coverage:legacy` ለታሪካዊ ንጽጽር የቀድሞውን metric ይጠብቃል
-- ደረጃ በደረጃ የcoverage ማሻሻያ roadmapን ለማየት `docs/ops/COVERAGE_PLAN.md`ን ይመልከቱ
+- `npm run test:coverage` ከመሮጥዎ በፊት `coverage/` ያጸዳል `c8` ለዋናው ክፍል የሙከራ ስብስብ የምንጭ ሽፋን ይለካል፣ `tests/**` አያካትትም እና `open-sse/**` ያካትታል።
+- የእሱ `--check-coverage` ባንዲራዎች 60% statements/lines/functions/branches. ያስፈጽማሉ ይህ በ [`AGENTS.md`](../../../AGENTS.md) ውስጥ ያለው የሃርድ ደንብ 9 ፍፁም ወለል ነው እንጂ የመጎተት ጥያቄን የሚወስን ባር አይደለም።
+- የማገጃው ባር የሽፋን ማጭበርበሪያ ነው፡ የ `coverage.*` መለኪያዎች በ [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) ፣ በ CI ተፈረደ።** ሽፋን** ማረጋገጥ. የወቅቱን ዋጋዎች ከዶክ ሳይሆን ከፋይል ያንብቡ፡ መውጣቱ በ `npm run quality:ratchet -- --update` ያጠነክራቸዋል። 60% ወለሉን የሚያልፍ ሩጫ አሁንም መሮጥ ሊወድቅ ይችላል።
+- በተለመደው የእድገት ማሽን ላይ ሞኖሊቲክ `npm run test:coverage` ላይጨርስ ይችላል. ሙሉው ስብስብ በአስር ጊጋባይት ጥሬ ቪ8 ሽፋን ይጽፋል፣ እና `c8` ሁሉንም በሩጫው መጨረሻ ላይ ያጠፋል። CI በዚያ መንገድ አያሄድም። እያንዳንዱ ክፍል ሻርድ የራሱን ሽፋን ያጠፋል፣ እና የሽፋን ስራው የሻርዱን ውጤት ወደ አንድ ዘገባ ያዋህዳል ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ፣ ክፍሎች "Unit cover: merged per shard" እና "The cover ratchet runs in `test-coverage`").
+- የመጎተት ጥያቄን የሚወስነውን ውጤት ለማንበብ ይክፈቱት።** ሽፋን** ማረጋገጥ. የሥራው ማጠቃለያ የሽፋን ዘገባውን እና የውጤቱን ውጤት ይይዛል, እና `coverage-report` አርቲፊኬቱ `coverage-summary.json` እና `coverage-report.md` ይይዛል. ስራው የሚሰራው እያንዳንዱ ክፍል ሲሮጥ እና ሲያልፍ ብቻ ነው። በረቂቅ ጎትት ጥያቄ ላይ፣በመጎተት ጥያቄ ላይ CI ምንም ኮድ እንዳልተለወጠ ወይም ከቀይ ሻርድ በኋላ፣** ሽፋን** ምንም ማጠቃለያ ወይም ቅርስ ሳይኖር እንደ ተዘለለ ያሳያል። ኮድን የሚቀይር እና ከዚህ ማከማቻ ቅርንጫፍ በተከፈተ ረቂቅ ባልሆነ የመጎተት ጥያቄ ላይ፣ እ.ኤ.አ**PR ሽፋን አስተያየት** ስራ ሪፖርቱን እንደ አስተያየት ይለጥፋል. ሽፋን በማይሰራበት ጊዜ ያ አስተያየት የሽፋን ቅርስ አልተገኘም ይላል።
+- PR በ `src/`፣ `open-sse/`፣ `electron/` ወይም `bin/` ውስጥ የምርት ኮድ ከቀየረ፣ በተመሳሳይ PR ውስጥ አውቶማቲክ ሙከራዎችን ማከል ወይም ማዘመን አለበት።
+- `npm run coverage:report` ዝርዝር የፋይል-በ-ፋይል ዘገባን ከቅርብ ጊዜ የሽፋን ሂደት ያትማል
+- `npm run test:coverage:legacy` ለታሪካዊ ንጽጽር የቆየውን መለኪያ ይጠብቃል።
+- ደረጃውን የጠበቀ የሽፋን ማሻሻያ ፍኖተ ካርታ ለማግኘት `docs/ops/COVERAGE_PLAN.md` ይመልከቱ
 
-### የPull Request መስፈርቶች
+### የመጎተት ጥያቄ መስፈርቶች
 
-PR ከመክፈትዎ በፊት፣ ለለወጡት ነገር ያተኮረውን loop ለማስኬድ
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)ን ይጠቀሙ። ሙሉው unit suite (4 CI shards)፣ Vitest፣ **60%+** coverage gate፣ እና
-production build የCI ኃላፊነት ናቸው — እነዚህን በአካባቢዎ ማስኬድ PR checks አስቀድመው ከሚሰጡት ውጭ ተጨማሪ መረጃ አይሰጥም፣ እና አነስተኛ ማሽኖች ላይ hostን ሊያጨናንቅ ይችላል (#8084)፦
+PR ከመክፈትዎ በፊት፣ ለቀየሩት ነገር ትኩረት የተደረገበትን ዙር ለማሄድ [አስተዋፅዖ ወርቃማ መንገድን](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) ይጠቀሙ። የሙሉ ክፍል ስብስብ (በ CI ውስጥ የተከፋፈለ ፣ [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ይመልከቱ) ፣ Vitest፣ የሽፋኑ ወለል እና ራትቼት (ከላይ ያለውን "የሽፋን ማስታወሻዎችን" ይመልከቱ) እና የምርት ግንባታው CI ሃላፊነት ነው — እነሱን በአካባቢው ማስኬድ ምንም ምልክት አይጨምርም የ PR ቼኮች ቀድሞውኑ አይሰጡዎትም ፣ እና በትንሽ ማሽኖች ላይ አስተናጋጁን (#8084):
 
-- ለውጥዎን የሚሸፍኑ የሙከራ ፋይሎችን ያስኪዱ፦ `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- `npm run lint`ን ያስኪዱ
-- production code በተለወጠ ቁጥር automated testsን በዚያው PR ውስጥ ያካትቱ ወይም ያዘምኑ
-- production code ሲለወጥ የተለወጡትን ወይም የታከሉትን የሙከራ ፋይሎች በPR መግለጫ ውስጥ ያካትቱ
-- የproject secrets በCI ውስጥ ሲዋቀሩ በPR ላይ ያለውን የSonarQube ውጤት ያረጋግጡ
+- ለውጥዎን የሚሸፍኑትን የሙከራ ፋይሎችን ያሂዱ `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- `npm run lint`
+- የምርት ኮድ በተለወጠ ቁጥር በተመሳሳይ PR ውስጥ አውቶማቲክ ሙከራዎችን ያካትቱ ወይም ያዘምኑ
+- በ `node:test` ፋይሎች ውስጥ፣ እያንዳንዱን ከፍተኛ ደረጃ `await` (እንደ `await import(...)` ያሉ) ከመጀመሪያው `test()` / `describe()` በፊት ያስቀምጡ `--test-force-exit` ስር፣ ከሱ በኋላ የተመዘገቡ ሙከራዎች በጸጥታ በጭራሽ ሊሄዱ አይችሉም (#18045፣ በ `npm run check:test-tla-order` ተፈጻሚ)
+- የምርት ኮድ ሲቀየር የተቀየሩትን ወይም የተጨመሩትን የሙከራ ፋይሎችን በ PR መግለጫ ውስጥ ያካትቱ
+- የፕሮጀክቱ ሚስጥሮች በ CI ሲዋቀሩ PR ላይ ያለውን SonarQube ውጤት ያረጋግጡ
 
-የአሁኑ የሙከራ ሁኔታ፦ **122 unit test files** የሚከተሉትን ይሸፍናሉ፦
+አሁን ያለው የሙከራ ሁኔታ፡-** 122 ዩኒት የሙከራ ፋይሎች** መሸፈኛ፡
 
-- የProvider translators እና የቅርጸት ልወጣ
-- Rate limiting፣ circuit breaker፣ እና resilience
-- Semantic cache፣ idempotency፣ እና progress tracking
-- የDatabase operations እና schema (21 DB modules)
-- OAuth flows እና authentication
-- የAPI endpoint validation (Zod v4)
-- የMCP server tools እና scope enforcement
-- የMemory እና Skills systems
+- የአቅራቢ ተርጓሚዎች እና የቅርጸት ልወጣ
+- የደረጃ መገደብ፣ የወረዳ ተላላፊ እና የመቋቋም ችሎታ
+- የትርጓሜ መሸጎጫ፣ ራስን አቅም፣ የሂደት ክትትል
+- የውሂብ ጎታ ክወናዎች እና ንድፍ (21 DB ሞጁሎች)
+- OAuth ፍሰቶች እና ማረጋገጫ
+- API የመጨረሻ ነጥብ ማረጋገጫ (Zod v4)
+- MCP አገልጋይ መሳሪያዎች እና ወሰን ማስፈጸም
+- የማህደረ ትውስታ እና የችሎታ ስርዓቶች
 
 ---
 
@@ -295,67 +289,67 @@ production build የCI ኃላፊነት ናቸው — እነዚህን በአካ�
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # የዳሽቦርድ ገጾች (23 ክፍሎች)
-│   ├── api/                # የAPI መንገዶች (51 ማውጫዎች)
-│   └── login/              # የማረጋገጫ ገጾች (.tsx)
-├── domain/                 # የፖሊሲ ሞተር (policyEngine, comboResolver, costRules, ወዘተ)
-├── lib/                    # ዋና የንግድ ሥራ አመክንዮ (.ts)
-│   ├── a2a/                # Agent-to-Agent v0.3 ፕሮቶኮል ሰርቨር
-│   ├── acp/                # Agent Communication Protocol መዝገብ
-│   ├── compliance/         # የተገዢነት ፖሊሲ ሞተር
-│   ├── db/                 # የSQLite ዶሜይን ሞጁሎች + 130 ፍልሰቶች
-│   ├── memory/             # ቀጣይነት ያለው የውይይት ማህደረ ትውስታ
-│   ├── oauth/              # የOAuth አቅራቢዎች፣ አገልግሎቶች እና መገልገያዎች
-│   ├── skills/             # ሊሰፋ የሚችል የክህሎት ማዕቀፍ
-│   ├── usage/              # የአጠቃቀም ክትትል እና ወጪ ስሌት
-│   └── localDb.ts          # ዳግም-ወደውጭ-መላኪያ ንብርብር ብቻ — እዚህ አመክንዮ ፈጽሞ አይጨምሩ
-├── middleware/              # የጥያቄ middleware (promptInjectionGuard)
-├── mitm/                   # MITM ፕሮክሲ (የምስክር ወረቀት፣ DNS፣ የዒላማ ማዞሪያ)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React ኮምፖነንቶች (.tsx)
-│   ├── constants/          # የአቅራቢ ትርጓሜዎች (329)፣ MCP ወሰኖች፣ 19 የማዞሪያ ስልቶች
-│   ├── utils/              # Circuit breaker፣ sanitizer፣ የማረጋገጫ አጋዥ ተግባራት
-│   └── validation/         # የZod v4 ንድፎች
-└── sse/                    # የSSE ፕሮክሲ pipeline
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # 89 የexecutor ትግበራ ሞጁሎች
-├── handlers/               # 11 የጥያቄ handlers (ውይይት፣ ምላሾች፣ embeddings፣ ምስሎች፣ ወዘተ)
-├── mcp-server/             # MCP ሰርቨር (110 ልዩ መሳሪያዎች፣ 3 transports፣ 33 ወሰኖች)
-├── services/               # 178 ከፍተኛ-ደረጃ አገልግሎቶች (combo, autoCombo, rateLimitManager, ወዘተ)
-├── translator/             # የቅርጸት ተርጓሚዎች (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
-└── utils/                  # 22 የመገልገያ ሞጁሎች (ዥረት፣ TLS፣ ፕሮክሲ፣ ሎግ ማድረግ)
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron የዴስክቶፕ መተግበሪያ (ብዙ-መድረክ)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (1,574 የሙከራ ፋይሎች)
-├── integration/            # የውህደት ሙከራዎች
-├── e2e/                    # Playwright ሙከራዎች
-├── security/               # የደህንነት ሙከራዎች
-├── translator/             # ተርጓሚ-ተኮር ሙከራዎች
-└── load/                   # የጭነት ሙከራዎች
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # የሥነ-ሕንፃ ውሳኔ መዝገቦች
-├── architecture/            # የስርዓት ሥነ-ሕንፃ እና የመቋቋም አቅም
-├── comparison/              # OmniRoute ከአማራጮች ጋር
-├── compression/             # የመጭመቂያ መመሪያዎች እና ደንቦች
-├── dev/                     # የልማት መመሪያዎች
-├── diagrams/                # የሥነ-ሕንፃ ንድፎች
-├── frameworks/              # MCP፣ A2A፣ OpenCode፣ ማህደረ ትውስታ፣ ክህሎቶች
-├── guides/                  # የተጠቃሚ መመሪያ፣ Docker፣ ቅንብር፣ መላ ፍለጋ
-├── i18n/                    # ወደ ዓለም አቀፍ ቋንቋዎች የተተረጎሙ README ትርጉሞች
-├── marketing/               # የግብይት ቁሳቁሶች
-├── ops/                     # ማሰማራት፣ ፕሮክሲ፣ ሽፋን፣ ልቀቶች
-├── providers/               # ለአቅራቢ-ተኮር ሰነዶች
-├── reference/               # የAPI ማጣቀሻ፣ env vars፣ CLI መሳሪያዎች፣ ነጻ ደረጃዎች
-├── releases/                # የልቀት ማስታወሻዎች
-├── routing/                 # Auto-combo ሞተር፣ የአመክንዮ ዳግም ማጫወት
-├── screenshots/             # የዳሽቦርድ ቅጽበታዊ ገጽ ዕይታዎች
-├── security/                # የመከላከያ ገደቦች፣ ተገዢነት፣ ድብቅነት፣ tokens
-└── specs/                   # የንድፍ ዝርዝር መግለጫዎች
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -396,6 +390,32 @@ docs/
 
 ---
 
+## በ 10 ደቂቃዎች ውስጥ ነፃ እቅድ ያስተካክሉ
+
+1. የአቅራቢውን ኦፊሴላዊ ገጽ ይክፈቱ። ለውጡን የሚያሳየውን ዓረፍተ ነገር ወይም JSON መስክ ይቅዱ።
+2. ረድፉን በ `open-sse/config/freeModelCatalog.data.ts` ውስጥ ይፈልጉ። እንደ አስፈላጊነቱ `monthlyTokens`፣ `freeType` ወይም IDs ያዘምኑ። የ `// evidence:` አስተያየትን በ URL፣ ቀን እና ጥቅስ ያዘምኑ። ምንጩን ባረጋገጡበት ቀን `FREE_CATALOG_CURATED_AT` ያዘጋጁ።
+3. አሁንም ነፃ መዳረሻን ለሚሰጥ ረድፍ ረዳቱን ከዘመነው አቅራቢ እና ሞዴል IDs እና ከኦፊሴላዊው ምንጭ URL ጋር ያሂዱ።
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   ለዚያ ረድፍ ማንኛውንም ግቤት በመተካት JSON ወደ `evidence` ድርድር በ `config/quality/free-catalog-evidence.json` ያክሉ። እያንዳንዱን `TODO` ከተጠየቀ ከምንጩ የተቀነጨበ፣ ማጠቃለያ፣ ውስንነቶች፣ እና የእርስዎን ስም ወይም GitHub እጀታ ይሙሉ። ካለ የረድፉን የድሮ ቁልፍ ከ `debt` ያስወግዱ። የተወገዱ፣ የተሰየሙ ወይም `discontinued` ምልክት የተደረገባቸውን ሞዴል IDs ያረጁ መዝገቦችን ያስወግዱ።
+
+4. በተመሳሳዩ PR የአቅራቢውን መጠይቅ በ `scripts/quality/catalog-drift/manifest.json` ያዘምኑ። የሚጠበቀውን ሀረግ ወይም JSON ማረጋገጫ፣ `excerpt.sha256_16`, እና `backs` እንደ አስፈላጊነቱ ያዘምኑ። አቅራቢው ከሌለው መጠይቅን ያክሉ። የወል GET ወደ ገጽ ወይም API በአቅራቢው በራሱ ጎራ ይጠቀሙ። የዛሬው ምንጭ ከካታሎግ ጋር የሚጋጭ ከሆነ እና ማስተካከያው መጠበቅ ካለበት ለመደበቅ `backs` አይቀይሩት። በችግሩ ውስጥ እና በ PR መግለጫ ውስጥ እንዲህ ይበሉ. መመርመሪያው ችግሩ እንደተጠናቀቀ ከተዘጋ በኋላ ተመሳሳይ ለውጥ ካገኘ፣ መርማሪው አሁንም የድሮውን መነሻ መስመር እንደሚያይ ፈላጊው አስተያየት ሰጥቷል።
+5. ሁለቱንም ቼኮች ያሂዱ.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR ይክፈቱ እና `Closes #<issue>` ወደ መግለጫው ያክሉ።
+
+[ለውጡን ወደ ነጻ እቅድ ሪፖርት ያድርጉ](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml) ። ጉዳይ መፃፍ ሲነቃ ዕለታዊ ፈላጊው ማንኛውም ሰው ሊያነሳቸው የሚችላቸውን `catalog-drift` ጉዳዮችን ይከፍታል።
+
+---
+
 ## የPull Request ማረጋገጫ ዝርዝር
 
 - [ ] ሙከራዎች ያልፋሉ (`npm test`)
@@ -407,7 +427,7 @@ docs/
 - [ ] የስህተት ምላሾች በ`buildErrorBody()` / `sanitizeErrorMessage()` በኩል ያልፋሉ — በምላሽ bodies ውስጥ raw stack traces የሉም ([`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) ይመልከቱ)
 - [ ] Shell commands (`exec` / `spawn`) የruntime valuesን በstring interpolation ሳይሆን በ`env` በኩል ያስተላልፋሉ
 - [ ] ሁሉም inputs በZod schemas ተረጋግጠዋል
-- [ ] በተጠቃሚ ላይ ለሚታዩ ለውጦች የChangelog **fragment** በ`changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` ስር ታክሏል ([`changelog.d/README.md`](./changelog.d/README.md) ይመልከቱ) — `CHANGELOG.md`ን በቀጥታ **አርትዕ አያድርጉ**፤ fragments በrelease ጊዜ ይሰባሰባሉ እና በPRs መካከል በፍጹም አይጋጩም
+- [ ] በተጠቃሚ ላይ ለሚታዩ ለውጦች የChangelog **fragment** በ`changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` ስር ታክሏል ([`changelog.d/README.md`](../../../changelog.d/README.md) ይመልከቱ) — `CHANGELOG.md`ን በቀጥታ **አርትዕ አያድርጉ**፤ fragments በrelease ጊዜ ይሰባሰባሉ እና በPRs መካከል በፍጹም አይጋጩም
 - [ ] Documentation ዘምኗል (አስፈላጊ ከሆነ)
 - [ ] አዲስ CodeQL / Secret-Scanning alerts አልተከፈቱም፣ ወይም እያንዳንዳቸው ተዛማጅ `docs/security/` docን በሚጠቅስ ቴክኒካዊ ምክንያት ውድቅ ተደርገዋል
 - [ ] Child processes የሚጀምሩ routes (`/api/mcp/`, `/api/cli-tools/runtime/`) በ`src/server/authz/routeGuard.ts` ውስጥ እንደ `isLocalOnlyPath()` ተመድበዋል — [ጥብቅ ደንብ #15](docs/security/ROUTE_GUARD_TIERS.md)ን ይመልከቱ
@@ -425,10 +445,10 @@ docs/
 
 ---
 
-## እገዛ ማግኘት
+## እርዳታ በማግኘት ላይ
 
-- **አርክቴክቸር**፦ [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)ን ይመልከቱ
-- **የAPI ማጣቀሻ**፦ [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)ን ይመልከቱ
-- **የደህንነት ሰነዶች**፦ [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md)፣ [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md)፣ [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md)፣ [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **የክወና ሰነዶች**፦ [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **ችግሮች**፦ [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **አርክቴክቸር** [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) ተመልከት
+- **API ማጣቀሻ** ፦ [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) ተመልከት
+- **የደህንነት ሰነዶች** [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **ኦፕ ሰነዶች** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **ጉዳዮች** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

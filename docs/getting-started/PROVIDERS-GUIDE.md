@@ -16,17 +16,59 @@ Think of a provider like a **phone carrier**. Just as you need a phone carrier t
 
 ### Types of Providers
 
-| Type           | What It Is                | Examples                          | Cost                   |
-| -------------- | ------------------------- | --------------------------------- | ---------------------- |
-| **Free**       | No payment required       | Kiro, OpenCode Free, Pollinations | $0                     |
-| **API Key**    | You need an API key       | OpenAI, Anthropic, Google         | Pay per use            |
-| **OAuth**      | Login with your account   | Claude Code, GitHub Copilot       | Subscription           |
-| **Web Cookie** | Uses your browser session | ChatGPT Web (Codex), Gemini Web   | $0 (uses your account) |
+| Type           | What It Is                | Examples                        | Cost                   |
+| -------------- | ------------------------- | ------------------------------- | ---------------------- |
+| **Free**       | No payment required       | Kiro, Pollinations              | $0                     |
+| **API Key**    | You need an API key       | OpenAI, Anthropic, Google       | Pay per use            |
+| **OAuth**      | Login with your account   | Claude Code, GitHub Copilot     | Subscription           |
+| **Web Cookie** | Uses your browser session | ChatGPT Web (Codex), Gemini Web | $0 (uses your account) |
 
 ### Web Cookie Providers
 
 See **[WEB-COOKIE-GUIDE.md](./WEB-COOKIE-GUIDE.md)** for general setup instructions, limitations, troubleshooting, and provider-specific authentication guidance.
 ---
+
+## Kimi API compatibility
+
+The Moonshot Open Platform API uses the provider ID and model prefix `kimi`,
+for example `kimi/k3`. Existing `moonshot/...` requests still work.
+Kimi Code, Kimi Code API-key and Kimi Web remain separate integrations.
+
+Kimi Code and Kimi Code API-key connections can also use Kimi's Responses endpoint. Edit the
+connection and set **API protocol** to **Responses-compatible**. Connections without that choice
+keep their current protocol.
+
+On upgrade, migration `20261115232030_canonical_kimi_provider` preserves connection
+IDs, credentials and custom base URLs while merging saved API provider settings,
+routing targets, access rules and provider budgets. Historical usage and call
+logs keep their recorded names.
+Explicit Kimi settings win ordinary conflicts; manual model overrides retain
+priority. Provider token budgets retain spent usage and the stricter enabled cap.
+Model token policies keep exact scope strings, IDs, caps, schedules, counters and
+reset logs independently. Incompatible enabled provider reset schedules, conflicting
+active Kimi quota windows, or a Chaos selector conflict that would broaden account
+selection stop the migration atomically; resolve those conflicts before retrying
+the upgrade. Unreadable legacy JSON remains preserved. A stored Chaos override
+named `kimi` or `moonshot` also stops migration when a connection ID matches that
+name and another pre-upgrade connection uses the same raw provider name, including disabled overrides
+and inactive connections; rename the colliding connection or resolve the override
+before retrying.
+
+Model discovery uses the selected connection's base URL, including CN endpoints.
+Both stream and nonstream clients use upstream SSE; nonstream clients receive
+buffered JSON.
+
+## Providers used by prefix
+
+These providers use an API key connection, and their chat models need the provider prefix:
+
+- **LunaRoute** (`lunaroute/` or `lr/`) covers chat, Responses, Messages, embeddings, reranking,
+  audio transcription, image generation and image editing with one key. For example,
+  `lunaroute/glm-5.3-flash` works on `/v1/chat/completions`. Image editing accepts up to 4 reference
+  images. Its decision models are listed under
+  [Typed Decisions](../reference/API_REFERENCE.md#typed-decisions).
+- **ScaleDown** (`scaledown/`) offers `scaledown/summarize` and `scaledown/extract` on
+  `/v1/chat/completions`.
 
 ## Quick Start: Connect Your First Provider
 
@@ -48,7 +90,6 @@ safely retry only the failures after a partial result.
 2. Go to **Providers** → **Add Provider**
 3. Select one of these free providers:
    - **Kiro AI** — Free Claude models (no auth needed)
-   - **OpenCode Free** — Free GPT models (no auth needed)
    - **Pollinations** — Free GPT-5, Claude, Gemini (no key needed)
    - **LongCat** — 10M tokens free (one-time grant, requires account + KYC)
    - **Cloudflare AI** — 50+ models, 10K neurons/day
@@ -178,7 +219,6 @@ These providers offer **free access** with no credit card:
 | Provider          | Free Quota       | Models                                   | How to Connect |
 | ----------------- | ---------------- | ---------------------------------------- | -------------- |
 | **Kiro AI**       | 50 credits/month | Claude Sonnet 4.5, Haiku 4.5, Opus 4.6   | No auth needed |
-| **OpenCode Free** | Unlimited        | GPT-4o, Claude, Gemini                   | No auth needed |
 | **Pollinations**  | No key needed    | GPT-5, Claude, Gemini, DeepSeek, Llama 4 | No auth needed |
 | **LongCat**       | 10M one-time     | LongCat-2.0                              | API key + KYC  |
 | **Cloudflare AI** | 10K neurons/day  | 50+ models                               | No auth needed |
@@ -251,7 +291,7 @@ OmniRoute works best with **multiple providers**. This gives you:
 
 Connect at least **3 providers** for the best experience:
 
-1. **One free provider** (Kiro, OpenCode Free, or Pollinations) — Always available
+1. **One free provider** (Kiro or Pollinations) — Always available
 2. **One fast provider** (Groq, Cerebras) — For quick responses
 3. **One quality provider** (OpenAI, Anthropic, Google) — For complex tasks
 
@@ -337,7 +377,7 @@ and a configurable timeout are separate enhancements; this behavior does not pro
 
 ### "Do I need to pay to use OmniRoute?"
 
-**No!** OmniRoute is free and open-source. You can use free providers (Kiro, OpenCode Free, Pollinations) without paying anything. You only pay if you choose to use paid providers.
+**No!** OmniRoute is free and open-source. You can use free providers (Kiro, Pollinations) without paying anything. You only pay if you choose to use paid providers.
 
 ### "Which provider should I start with?"
 

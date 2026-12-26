@@ -30,95 +30,95 @@ Ombi la Mteja
 
 ---
 
-## Hali za Ukandamizaji
+## Hali za Mfinyazo
 
-### Off
+### Imezimwa
 
-Hakuna ukandamizaji unaotumika. Ujumbe wote hupitishwa bila kubadilishwa.
+Hakuna mfinyazo unaotumika. Ujumbe wote hupitishwa bila kubadilishwa.
 
-### Hali ya Lite (uokoaji wa ~15%, ucheleweshaji wa <1ms)
+### Hali ya Lite (~15% ya kuokoa, ucheleweshaji <1ms)
 
-Hali salama zaidi — hakuna mabadiliko ya maana, ni usafishaji wa uumbizaji pekee:
+Hali salama zaidi — usafishaji wa uumbizaji. Ufupishaji wa matokeo ya zana hupoteza data, kwa hivyo njia chaguo-msingi
+(bila `allow-lossy`, `engine:lite` au kujijumuisha kwa combo iliyopewa jina) huendesha Lite ikiwa na
+`compressToolResults: false`: matokeo ya awali ya zana humfikia mtoa huduma bila kubadilishwa.
 
-| Mbinu                    | Maelezo                                                 |
-| ------------------------ | ------------------------------------------------------- |
-| `collapseWhitespace`     | Unganisha mistari tupu inayofuatana na nafasi za mwisho |
-| `dedupSystemPrompt`      | Ondoa ujumbe wa mfumo unaojirudia                       |
-| `compressToolResults`    | Kandamiza matokeo marefu ya zana/vitendakazi            |
-| `removeRedundantContent` | Ondoa maagizo yanayorudiwa                              |
-| `replaceImageUrls`       | Fupisha URI za data za picha za base64                  |
+| Mbinu                    | Maelezo                                                                                                 |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Unganisha mistari tupu inayofuatana na nafasi za mwisho                                                 |
+| `dedupSystemPrompt`      | Ondoa ujumbe wa mfumo unaojirudia                                                                       |
+| `compressToolResults`    | Fupisha matokeo ya awali ya zana kufikia kikomo cha Lite (hupoteza data: ni kwa ombi lililoruhusiwa tu) |
+| `removeRedundantContent` | Ondoa maagizo yanayojirudia                                                                             |
+| `replaceImageUrls`       | Fupisha data za picha za base64 kwenye URI                                                              |
 
-**Inafaa zaidi kwa:** Matumizi ya kudumu, mitiririko ya kazi inayozingatia sana usalama.
+**Inafaa kwa:** Matumizi ya kila wakati, mtiririko wa kazi muhimu kwa usalama.
 
-### Hali ya Standard (uokoaji wa ~30%)
+### Hali ya Standard (~30% ya kuokoa)
 
-Imechochewa na [Caveman](https://github.com/JuliusBrussee/caveman) — huondoa maneno ya ziada na vifungu virefu huku ikihifadhi maana:
+Imechochewa na [Caveman](https://github.com/JuliusBrussee/caveman) — huondoa maneno ya kujaza na misemo mirefu huku ikihifadhi maana:
 
-- Huondoa maneno ya ziada ("tafadhali", "nadhani", "kimsingi", "kwa hakika")
-- Hufupisha vifungu virefu ("ili kuweza" → "ili", "kutokana na ukweli kwamba" → "kwa sababu")
-- Huondoa lugha ya tahadhari yenye adabu ("Je, ungejali...", "Ikiwa ungeweza tafadhali...")
-- Zaidi ya kanuni 30 za regex zilizoboreshwa kwa prompt za uandishi wa msimbo
+- Huondoa maneno ya kujaza ("please", "I think", "basically", "actually")
+- Hufupisha misemo mirefu ("in order to" → "to", "as a result of" → "because")
+- Huondoa lugha ya heshima yenye masharti ("Would you mind...", "If you could possibly...")
+- Kanuni zaidi ya 30 za regex zilizoboreshwa kwa maelekezo ya uandishi wa msimbo
 
-**Inafaa zaidi kwa:** Mitiririko ya kila siku ya uandishi wa msimbo, timu zinazozingatia gharama.
+**Inafaa kwa:** Mitiririko ya kila siku ya uandishi wa msimbo, timu zinazozingatia gharama.
 
-### Hali ya Aggressive (uokoaji wa ~50%)
+### Hali ya Aggressive (~50% ya kuokoa)
 
 Usimamizi mahiri wa historia kwa vipindi virefu:
 
-- **Uchakavu wa Ujumbe** — ujumbe wa zamani hukandamizwa hatua kwa hatua
-- **Ukandamizaji wa Matokeo ya Zana** — matokeo marefu ya zana hukatwa au kuachwa (mistari ya kwanza/mwisho,
-  uchujaji wa mistari inayolingana, ufupishaji wa funguo za JSON)
-- **Vilinzi vya Uadilifu wa Muundo** — huhakikisha jozi za `tool_use` + `tool_result` zinabaki thabiti
-- **Uelewa wa Dirisha la Muktadha** — huzingatia vikomo vya tokeni vya kila modeli
+- **Uzee wa Ujumbe** — ujumbe wa zamani hubanwa hatua kwa hatua
+- **Mfinyazo wa Matokeo ya Zana** — matokeo marefu ya zana hufupishwa au kuondolewa (mistari ya kwanza/mwisho,
+  uchujaji wa mistari inayolingana, ubanaji wa funguo za JSON)
+- **Walinda Uadilifu wa Muundo** — huhakikisha jozi za `tool_use` + `tool_result` zinabaki thabiti
+- **Uelewa wa Dirisha la Muktadha** — huzingatia vikomo vya tokeni kwa kila modeli
 
-**Inafaa zaidi kwa:** Vipindi virefu vya utatuzi, hazina kubwa za msimbo.
+**Inafaa kwa:** Vipindi virefu vya utatuzi wa hitilafu, misimbo mikubwa.
 
-### Hali ya Ultra (uokoaji wa ~75%)
+### Hali ya Ultra (~75% ya kuokoa)
 
-Ukandamizaji wa juu zaidi kwa hali ambazo tokeni ni muhimu sana:
+Mfinyazo wa juu zaidi kwa hali zinazohitaji tokeni kwa kiwango kikubwa:
 
-- **Upogoaji wa Kiheuristiki** — upogoaji wa tokeni za nathari kulingana na alama
-- **Uhifadhi wa Muundo** — vizuizi vya msimbo vilivyozungushiwa uzio, msimbo wa ndani, URL na vitambulishi
-  huwekewa alama za muda na kuunganishwa upya kama zilivyo, bila kupogolewa kamwe
-- **Kiwango cha hiari cha SLM** — modeli ndogo ya ndani inaweza kuboresha upogoaji inaposanidiwa
-- Hujitegemea kutoka kwa hali ya Aggressive: haiendeshi uchakavu wa ujumbe, ukandamizaji wa matokeo ya zana
-  au kifupishaji cha dharura (ni hitilafu ya kiwango cha SLM pekee inayoweza kuelekeza upitishaji wa dharura kupitia
-  aggressive)
+- **Upunguzaji wa Kiheuristiki** — upunguzaji wa tokeni za nathari kulingana na alama
+- **Uhifadhi wa Muundo** — vizuizi vya msimbo vilivyowekwa mipaka, msimbo wa ndani, URL na vitambulishi
+  huwekwa alama na kuunganishwa tena kihalisi, na havipunguzwi kamwe
+- **Ngazi ya SLM ya Hiari** — modeli ndogo ya ndani inaweza kuboresha upunguzaji inapowekwa
+- Huru dhidi ya hali ya Aggressive: haiendeshi uzee wa ujumbe, mfinyazo wa matokeo ya zana
+  wala muhtasari wa akiba (ni kushindwa tu kwa ngazi ya SLM kunaweza kuelekeza upitishaji wa akiba kupitia
+  Aggressive)
 
-**Inafaa zaidi kwa:** Unapofikia vikomo vya muktadha mara kwa mara.
+**Inafaa kwa:** Unapokumbana na vikomo vya muktadha mara kwa mara.
 
-### Hali ya RTK (kiwango cha 60-90% kwa mtoa huduma wa juu)
+### Hali ya RTK (60-90% ya kiwango cha juu)
 
-Hali ya RTK imeboreshwa kwa matokeo marefu ya zana yanayotokea katika vipindi vya mawakala wa uandishi wa msimbo:
+Hali ya RTK imeboreshwa kwa matokeo marefu ya zana yanayoonekana katika vipindi vya mawakala wa uandishi wa msimbo:
 
-- Hutambua aina za amri/matokeo kama vile `git status`, `git diff`, `git log`, viendeshaji vya majaribio,
-  miundo ya TypeScript/Vite/Webpack, ESLint/Biome/Prettier, ukaguzi/usakinishaji wa npm, kumbukumbu za Docker, matokeo ya infra
-  na matokeo ya kawaida ya shell
+- Hutambua madarasa ya amri/matokeo kama `git status`, `git diff`, `git log`, waendeshaji wa majaribio,
+  miundo ya TypeScript/Vite/Webpack, ESLint/Biome/Prettier, ukaguzi/usakinishaji wa npm, kumbukumbu za Docker, matokeo ya miundombinu,
+  na matokeo ya jumla ya shell
 - Hutumia vifurushi vya vichujio vya JSON kutoka `open-sse/services/compression/engines/rtk/filters/`
-- Huleta vichujio vya RTK TOML schema v1 kutoka faili za mradi au za jumla za `filters.toml`, pamoja na uthibitishaji wa
-  majaribio ya ndani na uzuiaji unaotegemea uaminifu kwa faili za mradi
-- Huja na vichujio 55 vilivyojengewa ndani pamoja na sampuli za uthibitishaji za ndani
-- Huondoa mifuatano ya udhibiti ya ANSI, pau za maendeleo, mistari inayojirudia na kelele zisizoweza kufanyiwa kazi
-- Huhifadhi hitilafu, makosa, maonyo, faili zilizobadilishwa, mihtasari na mwisho wa matokeo marefu
-- Husaidia vichujio vya mradi vinavyodhibitiwa kwa uaminifu, vichujio vya jumla na urejeshaji wa hiari wa matokeo ghafi yaliyofichwa
+- Huagiza vichujio vya schema ya RTK TOML v1 kutoka faili za `filters.toml` za mradi au za kimataifa, ikiwa na
+  uthibitishaji wa majaribio ya ndani na udhibiti wa uaminifu kwa faili za mradi
+- Huja na vichujio 56 vilivyojengeka ndani vyenye sampuli za uthibitishaji wa ndani
+- Huondoa mfuatano wa udhibiti wa ANSI, pau za maendeleo, mistari inayojirudia, na kelele zisizo na hatua
+- Huhifadhi kushindwa, hitilafu, maonyo, faili zilizobadilishwa, muhtasari, na mwisho wa matokeo marefu
+- Huunga mkono vichujio vya mradi vinavyodhibitiwa kwa uaminifu, vichujio vya kimataifa, na urejeshaji wa hiari wa matokeo ghafi yaliyofichwa
 
-**Inafaa zaidi kwa:** Vipindi vya mawakala vyenye shell, build, test, git, grep na nakala za matokeo ya faili.
+**Inafaa kwa:** Vipindi vya mawakala vilivyo na nakala za shell, ujenzi, majaribio, git, grep na matokeo ya faili.
 
-### Hali ya Stacked (kiwango cha 78-95% ya inayostahiki)
+### Hali ya Stacked (78-95% ya kiwango kinachostahili)
 
-Hali ya Stacked huendesha injini nyingi za ukandamizaji kwa mpangilio thabiti. Mtiririko chaguo-msingi ni:
+Hali ya Stacked huendesha injini nyingi za mfinyazo kwa mpangilio wa kiamuzi. Bomba chaguo-msingi ni:
 
 ```txt
 RTK -> Caveman
 ```
 
-Mpangilio huo huweka matokeo ya terminal/zana yakiwa mafupi kwanza, kisha hutumia ufupishaji wa kimaana wa Caveman kwa
-prompt iliyosalia ya lugha asilia. Mitiririko ya Stacked inaweza kusanidiwa kwa ujumla au kupitia
-combo za ukandamizaji zilizogawiwa kwa combo za uelekezaji.
+Mpangilio huo huweka kwanza matokeo ya terminali/zana katika ukubwa mdogo, kisha hutumia mfinyazo wa kisemantiki wa Caveman kwa
+maelekezo ya nathari yaliyosalia. Mabomba ya Stacked yanaweza kusanidiwa kimataifa au kupitia mchanganyiko ya mfinyazo
+iliyowekwa kwa mchanganyiko wa uelekezaji.
 
-**Inafaa zaidi kwa:** Muktadha mchanganyiko wenye kumbukumbu nyingi za zana pamoja na maagizo ya binadamu au mihtasari ya msaidizi.
-
----
+**Inafaa kwa:** Muktadha mchanganyiko wenye kumbukumbu kubwa za zana pamoja na maelekezo ya binadamu au muhtasari wa msaidizi.
 
 ## Hesabu ya Uokoaji wa Upstream
 
@@ -188,83 +188,91 @@ Kwa Stacked:              tokeni 10K-2.5K zimetumwa     (kiwango cha RTK+Caveman
 
 ### Dashibodi
 
-Nenda kwenye `Dashibodi → Muktadha na Akiba`:
+Nenda kwenye `Dashboard → Context & Cache`:
 
-- **Caveman** — uteuzi wa modi, vifurushi vya lugha, onyesho la kukagua, na chaguo-msingi za jumla
-- **RTK** — onyesho la kukagua kichujio cha amri, mipangilio ya usalama ya RTK, na katalogi ya vichujio
-- **Michanganyiko ya Mfinyazo** — mifuatano ya injini iliyopewa majina na kukabidhiwa michanganyiko ya uelekezaji
-- **Kiwango cha Uanzishaji Kiotomatiki** — anzisha mfinyazo kiotomatiki idadi ya tokeni inapozidi kiwango kilichowekwa
+- **Caveman** — uteuzi wa hali, pakiti za lugha, onyesho la awali, na chaguo-msingi za kimataifa
+- **RTK** — onyesho la awali la kichujio cha amri, mipangilio ya usalama ya RTK, na katalogi ya vichujio
+- **Compression Combos** — mabomba ya injini yaliyopewa majina yanayogawiwa kwa mchanganyiko wa uelekezaji
+- **Auto-Trigger Threshold** — huwasha ukandamizaji kiotomatiki idadi ya tokeni inapozidi kikomo
 
-### Ubatilishaji kwa Kila Mchanganyiko
+### Ubatilishaji kwa kila mchanganyiko
 
-Katika `Dashibodi → Muktadha na Akiba → Michanganyiko ya Mfinyazo`, kabidhi mchanganyiko wa mfinyazo kwa mchanganyiko wa
-uelekezaji:
+Katika `Dashboard → Context & Cache → Compression Combos`, gawa mchanganyiko wa ukandamizaji kwa
+mchanganyiko wa uelekezaji:
 
 ```txt
-Mchanganyiko: "free-tier-fallback"
-  Mchanganyiko wa Mfinyazo: "coding-agent-stack"
-  Mfuatano: RTK -> Caveman
-  Malengo:
+Combo: "free-tier-fallback"
+  Compression Combo: "coding-agent-stack"
+  Pipeline: RTK -> Caveman
+  Targets:
     1. if/kimi-k2.7-code
     2. if/qwen3.8-max-preview
 ```
 
-Hii hukuruhusu kutumia mfinyazo uliopangwa kwa safu kwa watoa huduma wa bila malipo/uwekaji msimbo huku ukidumisha modi nyepesi kwenye
-usajili unaolipiwa.
+Hii hukuruhusu kutumia ukandamizaji uliopangwa kwa safu kwa watoa huduma wa kiwango cha bure/programu,
+huku ukiweka hali lite kwenye usajili unaolipiwa.
 
-Ukabidhi huu wa "Ubatilishaji kwa Kila Mchanganyiko" ni kidhibiti tofauti na ubatilishaji wa **modi ya mfinyazo ya mchanganyiko wa uelekezaji**
-(Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — skima ya sehemu hiyo
-pia inakubali `rtk`, `stacked` na `omniglyph`) — ubatilishaji huo hauchagui mfuatano wa mchanganyiko wa mfinyazo
-uliopewa jina; unaweka tu sehemu ya `compressionMode` inayotumiwa na
-`resolveCompressionPlan`. Inaweza kuwekwa ama kwenye kadi ya mchanganyiko (`Dashibodi → Michanganyiko`) au, tangu
-#6760, kwa kila mchanganyiko wa uelekezaji katika orodha ya "Kabidhi kwa uelekezaji" kwenye
-`Dashibodi → Muktadha na Akiba → Michanganyiko ya Mfinyazo`, karibu kabisa na kisanduku tiki cha ukabidhi wa mfuatano
-kilichoelezwa hapo juu. Sehemu zote mbili huhifadhi kupitia endpoint ileile ya `PUT /api/combos/{id}`.
+Ugawaji huu wa "Per-Combo Override" ni udhibiti tofauti na ubatilishaji wa **hali ya ukandamizaji ya
+mchanganyiko wa uelekezaji** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schema ya
+uga huu pia inakubali `rtk`, `stacked` na `omniglyph`) — ubatilishaji huo hauchagui bomba la
+mchanganyiko wa ukandamizaji lililopewa jina; huweka tu uga wa `compressionMode` unaoshauriwa na
+`resolveCompressionPlan`. Unaweza kuwekwa kwenye kadi ya mchanganyiko (`Dashboard → Combos`) au,
+tangu #6760, kwa kila mchanganyiko wa uelekezaji katika orodha ya "Assign to routing" kwenye
+`Dashboard → Context & Cache → Compression Combos`, karibu kabisa na kisanduku cha kuteua cha
+ugawaji wa bomba kilichoelezwa hapo juu. Maeneo yote mawili huhifadhiwa kupitia endpoint ileile ya
+`PUT /api/combos/{id}`.
 
 ### Ubatilishaji kwa kila ombi
 
-Tuma kichwa cha ombi cha `x-omniroute-compression` ili kubatilisha mpango wa mfinyazo kwa ombi moja.
-Kina kipaumbele cha juu zaidi — kinashinda ubatilishaji wa mchanganyiko wa uelekezaji, wasifu unaotumika,
-uanzishaji kiotomatiki, na chaguo-msingi la paneli. Thamani zisizojulikana hupuuzwa (ombi halikataliwi kamwe), na
-swichi kuu ya jumla bado hudhibiti kila kitu: mfinyazo unapozimwa kwa ujumla, kichwa hakiwezi
-kuuwasha. Thamani:
+Tuma kichwa cha ombi cha `x-omniroute-compression` ili ubatilishe mpango wa ukandamizaji kwa ombi
+moja. Kina kipaumbele cha juu zaidi — hushinda ubatilishaji wa mchanganyiko wa uelekezaji, wasifu
+unaotumika, kichochezi otomatiki, na Default ya paneli. Thamani zisizojulikana hupuuzwa (ombi
+halikataliwi kamwe), na swichi kuu ya kimataifa bado hudhibiti kila kitu: ukandamizaji ukiwa
+umezimwa kimataifa, kichwa hakiwezi kuwasha. Thamani:
 
-| Thamani       | Athari                                                                                                           |
-| ------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `off`         | Hakuna mfinyazo kwa ombi hili.                                                                                   |
-| `default`     | Wasifu Chaguo-msingi unaotokana na paneli (hupuuza wasifu unaotumika). Injini zenye upotevu huachwa zimezimwa.   |
-| `safe`        | Sawa na kutotuma kichwa: kuondoa nakala rudufu na kukunja nafasi tupu pekee.                                     |
-| `allow-lossy` | Dumisha mpango wa opereta wa ombi hili, ikijumuisha muhtasari, vichujio vya umuhimu, na uandishi upya wa mtindo. |
-| `engine:<id>` | Injini moja inapowezeshwa, k.m. `engine:rtk`. Hili ndilo chaguo la kujiunga la kila ombi kwa injini hiyo.        |
-| `<combo>`     | Mchanganyiko uliopewa jina, unaolinganishwa kwanza kwa jina (bila kujali herufi kubwa au ndogo), kisha kwa id.   |
+| Thamani       | Athari                                                                                                              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Hakuna ukandamizaji kwa ombi hili.                                                                                  |
+| `default`     | Wasifu wa Default unaotokana na paneli (hupuuza wasifu unaotumika). Injini zinazopoteza taarifa huachwa zimezimwa.  |
+| `safe`        | Sawa na kuacha kichwa bila kuwekwa.                                                                                 |
+| `allow-lossy` | Huhifadhi mpango wa opereta wa ombi hili, ikijumuisha muhtasari, vichujio vya umuhimu, na uandikaji upya wa mtindo. |
+| `engine:<id>` | Injini moja inapowashwa, kwa mfano `engine:rtk`. Hii ndiyo ruhusa ya wazi kwa kila ombi ya kutumia injini hiyo.     |
+| `<combo>`     | Mchanganyiko uliopewa jina, unaolinganishwa kwanza kwa jina (bila kujali ukubwa wa herufi), kisha kwa kitambulisho. |
 
-Bila `allow-lossy`, `engine:<id>`, au mchanganyiko uliopewa jina, injini zenye upotevu hazitumiki.
-Ombi bado hupata uondoaji wa nakala rudufu wa kipindi na ukunja wa nafasi tupu wakati mfinyazo umewashwa.
+Bila `allow-lossy`, `engine:<id>`, au mchanganyiko uliopewa jina, injini zinazopoteza taarifa
+hazitumiki. Default, kichochezi otomatiki, au ubatilishaji wa uelekezaji unaopoteza taarifa
+unapopunguzwa, OmniRoute huhifadhi hatua zinazotambuliwa zisizopoteza taarifa kutoka kwenye bomba
+la safu lililosanidiwa, kwa mpangilio uliosanidiwa. Hurudi kwenye
+`session-dedup → lite` tu wakati hakuna hatua iliyosanidiwa isiyopoteza taarifa inayosalia.
 
-Mpango uliotumika hurejeshwa katika kichwa cha jibu cha `X-OmniRoute-Compression: <mode>; source=<source>`,
-ambapo `<source>` ni mojawapo ya `request-header`, `routing-override`, `active-profile`,
-`auto-trigger`, `default`, au `off`.
+Onyesho la **Bomba linalotumika** kwenye paneli ya Mipangilio huonyesha mpango wa kawaida uliopo.
+Kichochezi otomatiki kinapoweza kutekelezwa, onyesho hilo pia huonyesha bomba lake la masharti
+linalotumika, ili utatuzi wa paneli na wa wakati wa utekelezaji usio na kichwa viende sambamba.
+
+Mpango uliotumika hurudishwa katika kichwa cha jibu cha
+`X-OmniRoute-Compression: <mode>; source=<source>`, ambapo `<source>` ni mojawapo ya
+`request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`, au `off`.
 
 ### API
 
 ```bash
-# Pata mipangilio ya mfinyazo
+# Pata mipangilio ya ukandamizaji
 curl http://localhost:20128/api/settings/compression
 
-# Sasisha mipangilio ya mfinyazo
+# Sasisha mipangilio ya ukandamizaji
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Kagua payload mahususi ya RTK/stacked
+# Onyesha awali mzigo mahususi wa RTK/stacked
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Orodhesha vifurushi vya vichujio vya RTK
+# Orodhesha pakiti za vichujio vya RTK
 curl http://localhost:20128/api/context/rtk/filters
 
-# Jaribu RTK moja kwa moja kwa metadata ya hiari ya amri
+# Jaribu RTK moja kwa moja kwa metadata ya amri ya hiari
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -329,38 +337,26 @@ Hali ya RTK imehamasishwa na **[RTK - Rust Token Killer](https://github.com/rtk-
 
 ---
 
-## Mifumo ya Kina ya Ubanaji
+## Mifumo ya Ukandamizaji wa hali ya juu
 
-Zaidi ya hali 7 zilizoelezwa hapo juu (chanzo pia kinakubali hali za `codex-responses` na
-`omniglyph`, ambazo mwongozo huu haujumuishi), sehemu zilizo hapa chini zinaeleza vipengele
-vinavyofanya kazi ndani ya hali hizo au sambamba nazo: Ubanaji wa Matokeo ya Zana na Kuzeeka kwa Hatua
-ni hatua ya 1 na ya 2 za injini ya aggressive (hali ya Aggressive na hatua ya `aggressive` katika
-bomba lililopangwa kwa safu), Bomba Lililopangwa kwa Safu ndilo linaloendesha hali ya Stacked, Ubanaji
-Unaozingatia Akiba hushusha `aggressive` na `ultra` hadi `standard` kwa watoa huduma wanaotumia uhifadhi
-wa akiba wakati ubanaji umewashwa, na Hali ya Matokeo ya Caveman pamoja na Mitindo ya Matokeo ni maagizo
-ya hiari ya mfumo, ambayo kwa chaguo-msingi yamezimwa, yanayounda matokeo ya modeli badala ya kubana ombi.
+Zaidi ya aina 7 zilizofafanuliwa hapo juu (chanzo pia kinakubali hali za `codex-responses` na `omniglyph`, ambazo mwongozo huu hauzingatii), sehemu zilizo hapa chini vipengele vya jalada vinavyofanya kazi ndani au kando ya aina hizo: Mfinyazo wa Matokeo ya Zana na Uzee Unaoendelea ni hatua ya 1 na 2 ya injini yenye fujo (Njia ya Uchokozi na hatua ya `aggressive` ya bomba la Rundo lililopangwa kwa Randi), Mfinyazo hushusha daraja `aggressive` na `ultra` hadi `standard` kwa watoa huduma wa akiba wakati ukandamizaji umewashwa, na Njia ya Pato ya Caveman na Mitindo ya Pato ni maagizo ya kuingia kwenye mfumo, ambayo yamezimwa kwa chaguo-msingi, ambayo hutengeneza pato la modeli badala ya kubana ombi.
 
-### Ubanaji Unaozingatia Akiba
+### Mfinyazo wa Cache-Aware
 
-Baadhi ya watoa huduma (kama Anthropic iliyo na uhifadhi wa akiba wa maelekezo) wanaauni **uhifadhi wa akiba wa maelekezo**,
-ambao huwawezesha kuhifadhi sehemu za maelekezo katika akiba ili kupunguza gharama na muda wa kusubiri. Wakati
-uhifadhi wa akiba umewashwa, ubanaji mkali unaweza kwa kweli **kudhoofisha** utendaji
-kwa sababu hubadilisha tokeni zilizohifadhiwa katika akiba, hivyo kubatilisha akiba hiyo.
+Baadhi ya watoa huduma (kama vile Anthropic yenye uakibishaji wa papo hapo) usaidizi** uhifadhi wa haraka** , ambayo huwaruhusu kuweka akiba ya sehemu za arifa ili kupunguza gharama na muda wa kusubiri. Wakati uakibishaji umewashwa, mgandamizo mkali unaweza kweli** kuumiza** utendaji kwa sababu inabadilisha tokeni zilizohifadhiwa, kubatilisha kache.
 
-Moduli ya `cachingAware.ts` hutatua hili kwa **kutambua muktadha wa uhifadhi wa akiba** na
-**kurekebisha mkakati wa ubanaji** ipasavyo.
+Moduli `cachingAware.ts` hutatua hili kwa** kugundua muktadha wa kache** na** kurekebisha mkakati wa compression** ipasavyo.
 
 #### Jinsi inavyofanya kazi
 
-1. **Tambua muktadha wa uhifadhi wa akiba** — Huchanganua kiini cha ombi kutafuta viashiria vya `cache_control`
-2. **Tambua watoa huduma wa uhifadhi wa akiba** — Hukagua ikiwa mtoa huduma lengwa anaauni uhifadhi wa akiba
-3. **Rekebisha mkakati** — Hushusha `aggressive`/`ultra` hadi `standard` kwa watoa huduma wa uhifadhi wa akiba
-4. **Ruka agizo la mfumo** — Kwa kawaida maagizo ya mfumo huhifadhiwa katika akiba, kwa hivyo usiyabane
+1. **Tambua muktadha wa akiba** — Huchanganua ombi la vialamisho vya `cache_control`
+2. **Tambua watoa huduma za akiba** — Huangalia kama mtoa huduma lengwa anaauni akiba
+3. **Rekebisha mkakati** — Inashusha `aggressive`/`ultra` hadi `standard` kwa watoa huduma wa akiba
+4. **Ruka arifa ya mfumo** — Vidokezo vya Mfumo kawaida huhifadhiwa, kwa hivyo usizifinyaze
 
-Kisaidizi cha mkakati pia hurejesha alama ya `deterministicOnly`, lakini kiundaji cha mpango hutumia
-mkakati pekee — kwa sasa hakuna kitu katika hatua za baadaye kinachosoma alama hiyo.
+Msaidizi wa mkakati pia hurejesha bendera `deterministicOnly`, lakini mjenzi wa mpango hutumia tu mkakati — hakuna kinachosoma bendera leo.
 
-#### Mfano wa msimbo
+#### Mfano wa kanuni
 
 ```ts
 import {
@@ -371,7 +367,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Kiashiria cha akiba
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -383,28 +379,25 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 
 #### Wakati wa kutumia
 
-Ubanaji unaozingatia akiba **umewashwa kila wakati** — hakuna usanidi unaohitajika. Huanza kufanya kazi wakati wowote
-ubanaji umewashwa na mtoa huduma lengwa anaauni uhifadhi wa akiba wa maelekezo (Anthropic, OpenAI,
-n.k.); viashiria dhahiri vya `cache_control` havihitajiki — mtoa huduma wa uhifadhi wa akiba pekee
-husababisha kushushwa kwa kiwango, na viashiria pekee kamwe havifanyi hivyo (utambuzi wa viashiria hulisha telemetria ya akiba,
-siyo uamuzi wa mkakati).
+Ukandamizaji unaofahamu kache ni** daima** — hakuna usanidi unaohitajika. Huingia wakati mbano huwashwa na mtoa huduma lengwa aauni uhifadhi wa papo hapo (Anthropic, OpenAI, nk.); vialamisho dhahiri `cache_control` hazihitajiki — mtoa huduma wa akiba peke yake huchochea upunguzaji kiwango, na vialamisho pekee havifanyi kamwe (ugunduzi wa alama hulisha akiba ya telemetry, si uamuzi wa mkakati).
 
-### Kuzeeka kwa Hatua
+OpenRouter huhesabiwa kama mtoa huduma wa akiba kwa miundo ya `anthropic/*` pekee: Maombi ya msimbo wa Claude huweka viambatisho vyake `cache_control` (4 zaidi) na mlinzi hulinda kiambishi awali, huku kila familia nyingine OpenRouter (`openai/`, `google/`, `qwen/`, …) hubaki bila kuvuliwa nguo na bila kulindwa.
 
-Mazungumzo marefu hukusanya zamu nyingi za ujumbe, lakini zamu za zamani hupungua
-umuhimu. Moduli ya `progressiveAging.ts` **hupunguza ubora wa ujumbe kulingana na umbali wa zamu**
-(umbali hupimwa kutoka mwisho wa mazungumzo). Kwa chaguo-msingi zilizotolewa
-(`verbatim: 2, light: 2, moderate: 3`):
+#### Uthabiti wa kiambishi awali (vigezo vinavyoendelea)
 
-- **Zamu 2 za mwisho (umbali ≤ 2)**: Huwekwa kama zilivyo
-- **Umbali 3**: Mfinyazo wa caveman (uondoaji wa maneno ya kujaza)
-- **Umbali 4+**: Ujumbe wa msaidizi hufupishwa; ujumbe wa mtumiaji hupunguzwa hadi mstari wake wa kwanza,
-  ukiwekewa kikomo cha herufi 120; majukumu mengine hayaathiriwi. Vidokezo vya mfumo, ujumbe ambao tayari
-  umezeeshwa na ujumbe wa hivi karibuni wa mtumiaji huwekwa kama ulivyo bila kujali umbali.
-  Hakuna kinachoondolewa kabisa, na bendi ya `light`
-  haiwezi kufikiwa kwa chaguo-msingi zinazotolewa (`light` ni sawa na `verbatim`).
+Mtoa huduma analinganisha kiambishi awali kilichoakibishwa kulingana na yaliyomo, sio mahali ambapo sehemu ya kuvunja inakaa — lakini sehemu ya kukauka huamua kiambishi awali kipi kimeakibishwa.** hata kidogo** . Wakati mteja anasogeza sehemu yake ya kukatika kila kukicha ( Msimbo wa Claude unaashiria ujumbe wa pili hadi wa mwisho), badiliko ambalo hufanya kazi kwa njia tofauti kwenye kizuizi kilichowekwa alama hutoa mwili ambao ujumbe wake wa mapema hubadilika kadiri alama inavyosonga mbele. Kisha mtoa huduma analinganisha hadi sehemu ya mwisho ya kukiuka ambayo bado inalingana na — kwa kawaida mfumo wa kidokezo — na hutoza tena kila kitu baada yake.
 
-#### Mfano wa msimbo
+Kwa hivyo ukandamizaji unapaswa kubaki a** kazi safi ya yaliyomo** : `cache_control` ni metadata ambayo hupitishwa bila kuguswa, kamwe sio sababu ya kuruka kizuizi. Sheria hiyo inafunga injini za kila ujumbe; `session-dedup` (yaliyomo tayari yametumwa kipindi hiki), `read-lifecycle` (baada tu ya read/write ya baadaye kugusa njia ile ile) na uzee unaoendelea (umbali wa kugeuza) sio vitendaji vya ujumbe pekee, ndiyo maana vitambulisho hivyo viko nje ya orodha iliyoidhinishwa ya memo (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` hubana `tool_result` iliyo na alama sawasawa na isiyo na alama kwa sababu hii ( regression: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), na eneo la moja kwa moja (`liveZone.ts`) hutekeleza sheria ile ile kupanda ngazi moja kwa kutumia tena kiambishi awali kilichogandishwa na kisichobadilika na kufunika tu alama za ombi la sasa.
+
+### Kuzeeka Kuendelea
+
+Mazungumzo marefu hukusanya zamu nyingi za ujumbe, lakini zamu za zamani hazifai. Moduli `progressiveAging.ts`** inashusha hadhi ya ujumbe kwa umbali wa zamu** (umbali uliopimwa kutoka mwisho wa mazungumzo). Na chaguo-msingi zilizosafirishwa (`verbatim: 2, light: 2, moderate: 3`):
+
+- **Zamu 2 za mwisho (umbali ≤ 2)** : Imehifadhiwa kwa neno
+- **Umbali 3** : Mgandamizo wa Caveman (kuondolewa kwa kichungi)
+- **Umbali 4 +** : Ujumbe wa Mratibu umefupishwa; jumbe za watumiaji zimepunguzwa hadi mstari wao wa kwanza, zikiwa na herufi 120; majukumu mengine bila kuguswa. Vidokezo vya mfumo, ujumbe ambao tayari umezeeka na ujumbe wa hivi punde zaidi wa mtumiaji huwekwa kila mara kwa neno moja bila kujali umbali. Hakuna kitu kinachoangushwa moja kwa moja, na bendi `light` haiwezi kufikiwa na chaguo-msingi zilizosafirishwa (`light` ni sawa na `verbatim`).
+
+#### Mfano wa kanuni
 
 ```ts
 import { applyAging } from "@omniroute/open-sse/services/compression/progressiveAging";
@@ -413,68 +406,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... zamu 50 zaidi ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // zamu 3 za mwisho: kama zilivyo
-  light: 8, // umbali <= 8: mfinyazo mwepesi
-  moderate: 20, // umbali <= 20: mfinyazo wa caveman
-  fullSummary: 5, // inahitajika na aina, haisomwi na msimbo wa kugawa bendi
-  // umbali > 20: hufupishwa (msaidizi) / mstari wa kwanza huhifadhiwa (mtumiaji)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = idadi ya tokeni zilizookolewa
+// saved = number of tokens saved
 ```
 
 #### Wakati wa kutumia
 
-Uzeeshaji endelevu **umewashwa kila wakati** kwa modi ya `aggressive` — ni hatua ya 2 ya
-`compressAggressive()`. Modi ya Ultra haiutekelezi. Unafaa
-hasa kwa:
+Kuzeeka kwa kasi ni** daima** kwa hali ya `aggressive` — ni hatua ya 2 ya `compressAggressive()`. Hali ya juu haiendeshi. Inafaa hasa kwa:
 
-- Vipindi virefu vya uandishi wa msimbo
-- Mazungumzo yanayoendelea kwa siku nyingi
-- Mitiririko ya kazi ya kiwakala yenye miito mingi ya zana
+- Vipindi vya usimbaji vya muda mrefu
+- Mazungumzo ya siku nyingi
+- Mitiririko ya kazi ya mawakala na simu nyingi za zana
 
-### Modi ya Matokeo ya Caveman
+### Njia ya Pato la Caveman
 
-Modi ya matokeo ya caveman huongeza **maelekezo ya kidokezo cha mfumo** yanayoiomba modeli yenyewe kutoa
-matokeo mafupi — kiwango cha `lite` huomba majibu mafupi yanayohifadhi sentensi kamili, `full`
-huiomba "ijibu kwa ufupi kama caveman mwenye akili", na `ultra` huomba matokeo ya kitelegrafu;
-maelekezo huomba tu, hayawezi kuhakikisha hilo. Maombi huyapokea kupitia
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` kwanza hutatua uteuzi kwa kutumia safu ya upatanifu wa nyuma
-(`resolveOutputStyleSelection()` katika
-`open-sse/services/compression/outputStyles/backCompat.ts`), ambayo, wakati `outputStyles`
-ni tupu, huelekeza `cavemanOutputMode` iliyowezeshwa kwenye mtindo wa matokeo wa `terse-prose` kwa
-`cavemanOutputMode.intensity` (tazama Upatanifu wa nyuma hapa chini); uteuzi wa `outputStyles`
-usio tupu hutumiwa kama ulivyo, kisha `cavemanOutputMode.enabled` na `intensity` hazina
-athari, huku kigeuzi chake cha `autoClarity` kikiendelea kutumika. `outputMode.ts` huhifadhi
-maandishi ya maelekezo (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), njia ya kukwepa maudhui na
-kisaidizi cha uwekaji kinachotumiwa na udungaji; kidungaji chake chenyewe cha `applyCavemanOutputMode()` hakina
-mwitaji wa uzalishaji.
+Njia ya pato ya Caveman inaongeza** maagizo ya haraka ya mfumo** ambayo inauliza modeli yenyewe kwa pato fupi — kiwango cha `lite` kinauliza majibu mafupi ambayo huweka sentensi kamili, `full` inaiuliza "ijibu kwa ufupi kama smart caveman", na `ultra` inauliza pato la telegrafia; maagizo huuliza tu, hawawezi kuihakikishia. Maombi yapokee kupitia `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` kwanza husuluhisha uteuzi kwa shim ya nyuma-compat (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), ambayo, wakati `outputStyles` ni tupu, huweka `cavemanOutputMode` iliyowezeshwa kwa mtindo wa matokeo `terse-prose` katika `cavemanOutputMode.intensity` (ona Back-compat hapa chini); uteuzi usio tupu `outputStyles` hutumika kama ulivyo, na `cavemanOutputMode.enabled` na `intensity` basi hazina athari, wakati ugeuzaji wake `autoClarity` bado unatumika. `outputMode.ts` inashikilia maandishi ya maagizo (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), kupita kwa yaliyomo na msaidizi wa uwekaji ambao sindano hutumia; injector yake ya `applyCavemanOutputMode()` haina mpigaji simu wa uzalishaji.
 
 #### Jinsi inavyofanya kazi
 
-Modi hii haifinyazi ingizo. Huongeza kizuizi cha maelekezo kwenye kidokezo cha mfumo
-(tazama Jinsi udungaji unavyofanya kazi hapa chini), na modi yoyote ya mfinyazo wa ingizo iliyochaguliwa kwa ombi
-bado hutekelezwa baadaye, kwenye mwili ambao sasa una kizuizi hicho. Kabla ya kifungu cha pamoja cha
-mipaka ambacho kila kiwango huishia nacho, kiwango cha Kiingereza cha `full` kinasema:
+Hali hii haibana ingizo. Inaongeza kizuizi cha maagizo kwenye kidokezo cha mfumo (tazama Jinsi sindano inavyofanya kazi hapa chini), na modi yoyote ya mgandamizo ya ingizo iliyochaguliwa kwa ombi bado itaendeshwa baadaye, kwenye mwili ambao sasa umebeba kizuizi. Mbele ya kifungu cha mipaka iliyoshirikiwa ambacho kila kiwango huisha nacho, kiwango `full` cha Kiingereza kinasomeka:
 
-> "Jibu kwa ufupi kama caveman mwenye akili. Ondoa vihisishi (a/an/the), maneno ya kujaza (just/really/basically/actually/simply), maneno ya adabu, na kauli za tahadhari. Vipande vya sentensi vinaruhusiwa. Visawe vifupi (big badala ya extensive, fix badala ya implement). Hifadhi maudhui yote ya kiufundi, msimbo, hitilafu, URL na vitambulishi bila mabadiliko."
+> "Jibu kwa ufupi kama mtu mahiri wa pango. Dondosha makala (a/an/the), kichungi (just/really/basically/actually/simply), vitu vya kupendeza, ua. Vipande OK. Visawe vifupi (vikubwa si vya kina, rekebisha halitekelezwi). Weka nyenzo zote za kiufundi, msimbo, hitilafu, URLs, vitambulishi kwa usahihi."
 
-Hii hufanya kazi vizuri hasa kwa:
+Hii inafanya kazi vizuri hasa kwa:
 
-- Uzalishaji wa msimbo (matokeo mafupi zaidi = tokeni chache)
-- Maswali na majibu ya haraka (hakuna haja ya maelezo marefu)
-- Uchakataji wa makundi (ongeza kiwango cha uchakataji)
+- Uzalishaji wa msimbo (tokeo la terser = tokeni chache)
+- Maswali na Majibu ya haraka (hakuna haja ya maelezo ya kina)
+- Usindikaji wa bechi (ongeza upitishaji)
 
 #### Wakati wa kutumia
 
-Modi ya matokeo ya caveman ni ya **kujiunga kwa hiari**. Mfinyazo ukiwa umewashwa (`enabled: true`, kigeuzi kikuu
-kwenye ukurasa wa Mipangilio ya Mfinyazo), iwashe kwa `cavemanOutputMode.enabled`; `intensity`
-huchagua `lite`, `full` au `ultra`:
+Caveman pato mode ni** chagua kuingia** . Ukiwasha mbano (`enabled: true`, geuza bwana kwenye ukurasa wa Mipangilio ya Mfinyazo), iwashe kwa `cavemanOutputMode.enabled`; `intensity` huchagua `lite`, `full` au `ultra`:
 
 ```json
 {
@@ -486,94 +458,46 @@ huchagua `lite`, `full` au `ultra`:
 }
 ```
 
-Kigeuzi cha **Modi ya Matokeo** cha mchanganyiko wa mfinyazo (`outputMode`, huku kiwango kikiwa katika `outputModeIntensity`)
-huweka swichi hiyo hiyo kwa maombi ambayo mchanganyiko huo unatumika kwayo, na zana ya MCP ya
-`omniroute_set_compression_engine` huiandika kupitia hoja yake ya boolean ya `outputMode`.
-Uteuzi wa `outputStyles` usio tupu hupewa kipaumbele kuliko swichi hii. Katika
-dashibodi, kuwezesha mtindo wa matokeo wa **Nathari fupi** hudunga kizuizi hicho hicho (tazama Mitindo ya
-Matokeo hapa chini).
+Mchanganyiko wa compression** Modi ya Pato** toggle (`outputMode`, level in `outputModeIntensity`) huweka swichi sawa kwa maombi ambayo mseto hutumika, na zana ya `omniroute_set_compression_engine` MCP huiandika kupitia hoja yake ya boolean `outputMode`. Uteuzi wa `outputStyles` usio tupu huchukua nafasi ya kwanza juu ya swichi hii. Katika dashibodi, kuwezesha** Terse nathari** mtindo wa pato huingiza kizuizi sawa (tazama Mitindo ya Pato hapa chini).
 
-### Mitindo ya Matokeo (katalogi)
+### Mitindo ya Pato (katalogi)
 
-Modi ya matokeo ya caveman hapo juu ni **njia ya zamani ya mtindo mmoja**. Awamu ya 4 iliipanua
-kuwa katalogi ya mitindo ya matokeo inayoweza kuunganishwa: `OUTPUT_STYLE_CATALOG` katika
-`open-sse/services/compression/outputStyles/catalog.ts`. Kila mtindo ni agizo la kidokezo cha mfumo
-linaloiomba modeli yenyewe kutoa matokeo yenye gharama ndogo; mitindo inaweza kuwezeshwa
-kwa pamoja na hudungwa kwa mpangilio wa katalogi.
+Njia ya pato la Caveman hapo juu ndio** njia ya urithi wa mtindo mmoja** . Awamu ya 4 iliifanya kwa ujumla kuwa orodha ya mitindo inayoweza kutungwa: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Kila mtindo ni maagizo ya haraka ya mfumo ambayo yanauliza mfano wenyewe kwa pato la bei nafuu; mitindo inaweza kuwezeshwa kwa pamoja na hudungwa kwa mpangilio wa katalogi.
 
-| Mtindo                              | `id`          | Kazi yake                                                                                                                                                                                                                                        | Lugha za maagizo                                |
-| ----------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------- |
-| Maandishi mafupi                    | `terse-prose` | Ondoa maneno ya ziada/vibainishi/kauli za kusita; hifadhi maudhui ya kiufundi kwa usahihi. Maandishi sawa na hali ya zamani ya matokeo ya caveman (yamerejelewa, hayajaandikwa upya).                                                            | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi   |
-| Msimbo mchache                      | `less-code`   | Ngazi ya YAGNI: mabadiliko madogo zaidi yanayofanya kazi, bila miundo ya kufikirika ambayo haijaombwa.                                                                                                                                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi   |
-| Mkia wa farasi (msanidi mkuu mvivu) | `ponytail`    | "Msimbo bora zaidi ni msimbo ambao haujawahi kuandikwa": kutumia tena > kuandika upya, chanzo kikuu > dalili, tofauti fupi zaidi inayofanya kazi.                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi   |
-| Nina ADHD (hatua kwanza)            | `i-have-adhd` | Hatua kwanza (amri/njia/kijisehemu kabla ya maelezo), hatua zenye nambari na mipaka, hatua MOJA madhubuti inayofuata, bila utangulizi/muhtasari/hitimisho. Imetoholewa kutoka [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi   |
-| CJK fupi (文言)                     | `terse-cjk`   | Jibu la `full`/`ultra` kwa Kichina cha Kale (文言); `lite` huomba tu majibu mafupi bila maneno ya kisarufi, kauli za adabu au mapambo.                                                                                                           | zh (imedhibitiwa kwa locale, tazama hapa chini) |
+| Mtindo                                    | `id`            | Inafanya nini                                                                                                                                                                                                                                                                       | Lugha za kufundishia                          |
+| ----------------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Terse nathari                             | `terse-prose`   | Kuacha filler/articles/hedging; weka nyenzo za kiufundi kwa usahihi. Maandishi sawa na hali ya awali ya pato la caveman (imerejelewa, haijachapishwa tena).                                                                                                                         | sw, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Msimbo mdogo                              | `less-code`     | YAGNI ngazi: mabadiliko madogo zaidi ya kufanya kazi, hakuna vifupisho visivyoombwa.                                                                                                                                                                                                | sw, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (dev mwandamizi mvivu)           | `ponytail`      | "Msimbo bora zaidi ni msimbo ambao haujawahi kuandikwa": tumia tena > kuandika upya, dalili ya chanzo cha >, tofauti fupi zaidi ya kufanya kazi.                                                                                                                                    | sw, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Nina ADHD (kitendo-kwanza)                | `i-have-adhd`   | Kitendo kwanza (command/path/snippet kabla ya nathari), hatua zilizo na nambari, zege ONE hatua inayofuata, hakuna preamble/recap/closers. Imenakiliwa kutoka [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                                                    | sw, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Kichujio cha Antislop UI                  | `antislop-ui`   | Kila mbinu ya kuona lazima ipitishe jaribio la kusudi (idara, utambulisho, usomaji); hakuna chaguo-msingi gradients/glass/glow, palette iliyofungwa, hakuna mipangilio ya kiolezo. Mitindo yote miwili ya antislop huongeza mpaka wa madai-ya-hakuna-kufa / madai yasiyotengenezwa. | sw, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| nakala ya Antislop na chujio cha binadamu | `antislop-copy` | Nakala mahususi (no em dash, CTAs generic , buzzwords, chatbot closers, facts invented) pamoja na sheria za watu: WCAG AA utofautishaji, ulengaji unaoonekana, ufikiaji wa kibodi, hali za empty/loading/error, utiririshaji wa simu ya rununu.                                     | sw, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Terse CJK (文言)                          | `terse-cjk`     | `full`/`ultra` jibu katika Kichina cha Kawaida (文言); `lite` inauliza tu majibu mafupi bila maneno ya utendaji, mambo ya kupendeza au urembo.                                                                                                                                      | zh (ya kienyeji, tazama hapa chini)           |
 
-Kila mtindo una viwango vitatu vya ukali — `lite`, `full`, `ultra` — na kila kiwango
-huishia kwa kifungu cha mipaka kinachoshirikiwa (`SHARED_BOUNDARIES` katika `outputMode.ts`), ambacho
-huhifadhi vizuizi vya msimbo, njia za faili, amri, hitilafu na URL bila mabadiliko. Maandishi ya viwango vya
-`terse-prose` na `terse-cjk` huongeza vitambulishi kwenye orodha hiyo.
+Kila mtindo husafirisha viwango vitatu vya ukubwa — `lite`, `full`, `ultra` — na kila ngazi huishia na kifungu cha mipaka iliyoshirikiwa (`SHARED_BOUNDARIES` katika `outputMode.ts`), ambayo huweka vizuizi vya msimbo, njia za faili, amri, hitilafu na URLs kwa usahihi. Maandishi ya kiwango cha `terse-prose` na `terse-cjk` huongeza vitambulishi kwenye orodha hiyo.
 
-`terse-cjk` imedhibitiwa kwa locale ya `zh` katika sehemu mbili. Ukurasa wa Mipangilio ya Mfinyazo huorodhesha
-safu yake tu wakati lugha ya UI ya dashibodi ni Kichina (`zh-CN` au `zh-TW`), na
-`applyOutputStyles()` huiingiza tu wakati lugha iliyobainishwa ya ombi (tazama Uteuzi wa Lugha
-hapa chini) ni `zh`. Kuficha safu hakuondoi uteuzi wa `terse-cjk` uliohifadhiwa:
-API ya mipangilio hukubali id yoyote ya mtindo, na kuhifadhi mitindo mingine kwenye ukurasa huiweka. Wakati
-wa ombi, ukaguzi wa lugha wa `applyOutputStyles()` ndio kizuizi pekee cha locale.
+`terse-cjk` imewekwa kwa `zh` katika sehemu mbili. Ukurasa wa Mipangilio ya Mfinyazo huorodhesha safu mlalo yake tu wakati dashibodi lugha ya UI ni Kichina (`zh-CN` au `zh-TW`), na `applyOutputStyles()` inaiingiza tu wakati lugha iliyosuluhishwa ya ombi (tazama uteuzi wa Lugha hapa chini) ni `zh`. Kuficha safu hakuondoi uteuzi wa `terse-cjk` uliohifadhiwa: mipangilio API inakubali kitambulisho chochote cha mtindo, na kuhifadhi mitindo mingine kwenye ukurasa huihifadhi. Wakati wa ombi, ukaguzi wa lugha ya `applyOutputStyles()` ndio lango pekee la eneo.
 
-#### Jinsi uingizaji unavyofanya kazi
+#### Jinsi sindano inavyofanya kazi
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) hulinganisha
-uteuzi na katalogi (id zisizojulikana na mitindo isiyolingana na locale
-huondolewa, kamwe si hitilafu; uteuzi ambao haulengi mtindo wowote huacha body
-bila kubadilishwa, ukirukwa kama `no_styles`), huunganisha maagizo yaliyochaguliwa kwa mpangilio wa katalogi,
-huongeza kifungu cha mipaka **mara moja** (pamoja na kifungu cha usalama, `SAFETY_BOUNDARIES` au
-tafsiri yake, wakati `less-code` au `ponytail` imechaguliwa), na huanzisha kizuizi kwa
-alama moja ya kutorudia utekelezaji (`[OmniRoute Output Styles]`), hivyo kukitumia tena hakufanyi chochote. Wakati
-lugha iliyobainishwa (tazama Uteuzi wa Lugha hapa chini) ina tafsiri, agizo lililotafsiriwa
-huingizwa badala ya Kiingereza.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) husuluhisha uteuzi dhidi ya katalogi (vitambulisho visivyojulikana na mitindo isiyolingana ya eneo huondolewa, kamwe si kosa; uteuzi ambao hausuluhishi bila mtindo huacha mwili bila kubadilika, kurukwa kama `no_styles`), huambatanisha maagizo yaliyochaguliwa kwa mpangilio wa katalogi, huambatisha kifungu cha mipaka.** mara moja** (pamoja na kifungu cha usalama, `SAFETY_BOUNDARIES` au tafsiri yake, wakati `less-code` au `ponytail` imechaguliwa), na huanza kizuizi kwa alama moja ya ufahamu (`[OmniRoute Output Styles]`), kwa hivyo kutuma tena maombi ni hakuna-op. Wakati lugha iliyotatuliwa (tazama uteuzi wa Lugha hapa chini) ina tafsiri, maagizo yaliyojanibishwa huingizwa badala ya Kiingereza.
 
-Kwenye body yenye safu ya `messages` isiyo tupu, ukaguzi wa kutorudia utekelezaji hufanyika kabla ya
-urukaji kulingana na maudhui: wakati alama ya `[OmniRoute Output Styles]` tayari ipo katika uga wa kiwango cha juu wa
-`system` (string au safu ya vizuizi vya maudhui) au katika ujumbe wa mfumo wenye maudhui ya string,
-body huachwa bila kubadilishwa kama `already_applied` na hakuna ukaguzi wa maneno muhimu unaofanyika.
-Vinginevyo, urukaji kulingana na maudhui (`shouldBypassCavemanOutputMode()` katika
-`open-sse/services/compression/outputMode.ts`) hukagua maandishi ya jumbe tatu za mwisho,
-bila kujali role zake, na huruka mitindo kwa zamu nzima wakati maandishi hayo
-yanalingana na maneno yake muhimu ya usalama, kitendo kisichoweza kutenduliwa au ufafanuzi, au
-mfuatano unaotegemea mpangilio: `first`, `then`, `after that`, `before`, `rollback` au
-`backup` ikifuatiwa ndani ya herufi 240 na `delete`, `drop`, `migrate`, `deploy` au
-`release`. Urukaji hufanya kazi wakati kiteuzi cha **Auto-Clarity Bypass**
-(`cavemanOutputMode.autoClarity`, kimewashwa kwa chaguo-msingi) kimewashwa; kuzima kiteuzi
-huruka ukaguzi wa maneno muhimu.
+Ukaguzi wa kutokuwa na uwezo hutekelezwa kabla ya maudhui kupita. Ikiwa alama ya `[OmniRoute Output Styles]` tayari inaonekana katika uga wa `system` wa kiwango cha juu, ujumbe wa mfumo wenye maudhui ya kamba, au sehemu ya Majibu `instructions` kwa umbizo la ombi linalolingana, mwili huachwa bila kubadilishwa kama `already_applied`. The** Bypass ya Uwazi wa Kiotomatiki** toggle (`cavemanOutputMode.autoClarity`, on by default) hukagua maandishi ya mtumiaji wa binadamu kwa usalama, kitendo kisichoweza kutenduliwa, ufafanuzi au maneno muhimu yanayozingatia kuagiza. Huruka majibu ya msaidizi, matokeo ya zana, na kuunganisha sehemu za `<system-reminder>` ndani ya maandishi ya mtumiaji. Maandishi asilia ya ukumbusho bado yanafikia kielelezo. Kwa chaguo-msingi maandishi ya hivi punde ya mwanadamu huamua kila upande. `cavemanOutputMode.cacheStableDecision` ikiwa imewashwa (ikizimwa kwa chaguo-msingi; iweke kupitia `PUT /api/settings/compression`), ombi ambalo lengo lake linaauni uhifadhi wa papo hapo au ambalo hubeba kialama cha kache huruhusu ombi la kwanza la mwanadamu kuweka chaguo la mazungumzo. Vidokezo vya maandishi vya baadaye basi weka kiambishi awali cha mfumo sawa na mipaka ya usalama iliyopo ya mtindo. Kuzima Uwazi wa Kiotomatiki kunaruka ukaguzi wa maneno muhimu. Maombi yanayobeba midia bado yanaruka sindano ya mtindo ili kuhifadhi msingi wa aina nyingi.
 
-Wakati urukaji unaruhusu zamu iendelee, `placeSystemInstruction()` (faili hiyo hiyo), ambayo
-kamwe haiundi `messages[0]` mpya, huweka kizuizi katika sehemu ya kwanza kati ya hizi inayopata:
+Njia ya kupita inaporuhusu zamu iliyo na ujumbe kupitia, `placeSystemInstruction()` hutumia eneo la kwanza linalolingana:
 
-1. Ujumbe wa mfumo wa mwanzo wenye maudhui ya string: kizuizi huongezwa baada ya maandishi yake.
-2. Uga wa kiwango cha juu wa `system`: kizuizi huongezwa baada ya maandishi ya string, au
-   huongezwa kama kizuizi kipya cha maandishi kwenye safu ya vizuizi vya maudhui.
-3. Ujumbe wa kwanza wa mfumo unaofuata wenye maudhui ya string: kizuizi huongezwa baada ya
-   maandishi yake.
-4. Hakuna kati ya yaliyo hapo juu: kizuizi huwekwa katika ujumbe mpya wa mfumo mwishoni mwa `messages`.
+1. Ujumbe wa mfumo unaoongoza na maudhui ya kamba: kizuizi kinaongezwa baada ya maandishi yake.
+2. Sehemu ya `system` ya kiwango cha juu: kizuizi huongezwa baada ya maandishi ya mfuatano, au kuongezwa kama kizuizi kipya cha maandishi kwenye safu ya kizuizi cha yaliyomo.
+3. Ujumbe wa kwanza wa mfumo wa baadaye na maudhui ya kamba: kizuizi kinaongezwa baada ya maandishi yake.
+4. Ombi la Claude Messages linaloweza kuakibishwa bila ari ya mfumo, `cacheStableDecision` ikiwa imewashwa: sehemu mpya ya kiwango cha juu `system` huweka kizuizi kwenye kiambishi awali.
+5. Ombi la Kukamilisha Gumzo linaloweza kuakibishwa bila ari ya mfumo, `cacheStableDecision` ikiwa imewashwa: ujumbe unaoongoza wa mfumo huweka kizuizi katika nafasi sawa.
+6. Vinginevyo ongeza ujumbe wa mfumo unaofuata. Claude tafsiri huishughulikia kulingana na sera ya njia ya kubadilisha mfumo.
 
-Kwenye body isiyo na safu ya `messages` (au yenye safu tupu), hakuna urukaji kulingana na maudhui unaofanyika na
-uga wa kiwango cha juu wa `system` hauzingatiwi. Kizuizi huongezwa baada ya maandishi ya
-uga wa string wa `instructions`, isipokuwa uga huo tayari una alama ya
-`[OmniRoute Output Styles]`, ambapo body huachwa bila kubadilishwa kama
-`already_applied`. Wakati body haina uga wa string wa `instructions` lakini ina `input`
-(string au safu), kizuizi huwa `instructions`, kikibadilisha thamani yoyote isiyo string
-ambayo uga huo ulikuwa nayo. Body isiyo na uga wa string wa `instructions` wala `input`
-ya string au safu huachwa bila kubadilishwa na kurukwa kama `no_messages`.
+Kwa kitengo cha Majibu, Uwazi wa Kiotomatiki hukagua mfuatano `input` au mtumiaji wa binadamu anageuka katika safu ya `input`. Kizuizi kinaambatishwa kwa mfuatano wa `instructions`, au inakuwa `instructions` ikiwa mwili utabeba `input` na hauna uzi `instructions`. Mwili usio na uga wa `instructions` wala uzi au safu `input` huachwa bila kubadilika na kurukwa kama `no_messages`.
 
 #### Jinsi ya kuwezesha
 
-Katika dashibodi: **Muktadha wa Ubanaji → Mipangilio ya Ubanaji**
-(`/dashboard/context/settings`), sehemu ya Mitindo ya matokeo: safu mlalo moja kwa kila mtindo yenye
-kibadilishaji cha kuwasha/kuzima na kiteuzi cha kiwango. Mitindo huingizwa wakati ubanaji wenyewe umewashwa (kibadilishaji
-kikuu cha ukurasa, `enabled`). Kibadilishaji cha **Upitaji wa Ufafanuzi Kiotomatiki** kiko kwenye ukurasa wa **Caveman**
-(`/dashboard/context/caveman`), katika kadi yake ya **Hali ya Matokeo**. Kiprogramu, usanidi wa
-ubanaji huhifadhi chaguo kama:
+Katika dashibodi:** Muktadha wa Mfinyazo → Mipangilio ya Mfinyazo** (`/dashboard/context/settings`), sehemu ya mitindo ya pato: safu mlalo moja kwa kila mtindo na kigeuzi cha on/off na kichagua kiwango. Mitindo hudunga wakati mbano yenyewe imewashwa (kigeuzi kikuu cha ukurasa, `enabled`). The** Bypass ya Uwazi wa Kiotomatiki** kugeuza iko kwenye** Caveman** ukurasa (`/dashboard/context/caveman`), ndani yake** Modi ya Pato** kadi. Kiutaratibu, usanidi wa ukandamizaji unaendelea uteuzi kama:
 
 ```json
 {
@@ -584,141 +508,50 @@ ubanaji huhifadhi chaguo kama:
 }
 ```
 
-Uoanifu wa nyuma: wakati `outputStyles` ni tupu, mpangilio wa zamani wa `cavemanOutputMode.enabled`
-hulinganishwa na `terse-prose` katika `cavemanOutputMode.intensity`. Kisha kizuizi huanza
-na kialamisho cha `[OmniRoute Output Styles]`, ambapo kiingizaji cha zamani cha `applyCavemanOutputMode()`
-kiliandika `[OmniRoute Caveman Output Mode]`. Chini ya kialamisho hicho, maandishi yanafanana na
-uingizaji wa zamani katika en, pt-BR, es, de, fr, it, ru, id na vi; katika ja na zh yana
-nafasi moja ya ziada kabla ya kishazi cha mipaka. `terse-prose` hutafsiriwa katika pt-BR, es, de,
-fr, it, ru, zh, ja, id na vi, kwa hivyo ombi ambalo lugha yake iliyotatuliwa ni `hu` hupata
-maandishi ya Kiingereza ambapo kiingizaji cha zamani kilitumia maandishi yake ya Kihungaria.
+Back-compat: wakati `outputStyles` ni tupu, `cavemanOutputMode.enabled` urithi inaweka ramani `terse-prose` saa `cavemanOutputMode.intensity`. Kizuizi kisha huanza na kialama `[OmniRoute Output Styles]`, ambapo kiingiza `applyCavemanOutputMode()` urithi kiliandika `[OmniRoute Caveman Output Mode]`. Chini ya alama, maandishi yanalingana na sindano ya urithi katika en, pt-BR, es, de, fr, it, ru, id na vi; katika ja na zh hubeba nafasi moja ya ziada kabla ya kifungu cha mipaka. `terse-prose` hutafsiriwa katika pt-BR, es, de, fr, it, ru, zh, ja, id na vi, kwa hivyo ombi ambalo lugha yake iliyosuluhishwa ni `hu` hupata maandishi ya Kiingereza ambapo kichongeo cha urithi kilitumia lugha yake ya Kihungaria.
 
-Uteuzi wa lugha ya mtindo wa matokeo (`resolveOutputStyleLanguage()` katika
-`outputStyles/apply.ts`): `languageConfig.enabled` ikiwa imewashwa, `autoDetect` huchukua sampuli ya
-ujumbe wa hivi karibuni wa mtumiaji katika safu ya ombi ya `messages` ambao una maandishi (maudhui ya
-mfuatano, au `text` ya sehemu zake za maudhui) na kuendesha kigunduzi cha injini ya Caveman
-(`detectCompressionLanguage()`) juu yake. Kigunduzi hurejesha `zh` kwa maandishi yenye herufi za Han
-na yasiyo na kana; vinginevyo hurejesha lugha yoyote kati ya `it`, `pt-BR`, `es`, `de`,
-`fr`, `ru`, `ja`, `hu` na `id` iliyo na ulinganifu mwingi zaidi wa vidokezo, na `en` wakati hakuna
-inayolingana — maandishi ambayo hakiwezi kuainisha hupata Kiingereza, kamwe si `defaultLanguage`, na `vi`
-haigunduliwi kamwe ingawa mitindo husambazwa ikiwa na maandishi ya `vi`. Mwili wa Responses API huhifadhi
-zamu zake katika `input`, ambayo haichukuliwi kama sampuli, kwa hivyo hupata `defaultLanguage`, kisha Kiingereza.
-Wakati hakuna ujumbe wa mtumiaji katika `messages` wenye maandishi, au `autoDetect` ikiwa imezimwa,
-`defaultLanguage` hutumika, kisha Kiingereza. `languageConfig.enabled` ikiwa imezimwa, lugha ni Kiingereza —
-isipokuwa mchanganyiko wa ubanaji utumike kwa ombi (mchanganyiko uliokabidhiwa kwa mchanganyiko wa uelekezaji wa
-ombi, au mchanganyiko chaguo-msingi wa ubanaji ambao chatCore hutumia kama mbadala kwa bomba lililopangwa kwa
-tabaka lililojengewa ndani): kutumia mchanganyiko huwasha `languageConfig.enabled` kwa ombi hilo na kuweka
-`defaultLanguage` kutoka kwa vifurushi vya lugha vya mchanganyiko (thamani iliyohifadhiwa ikiwa ni mojawapo ya
-vifurushi vya mchanganyiko, vinginevyo kifurushi cha kwanza cha mchanganyiko, ambacho chaguo-msingi ni `en`), huku
-`autoDetect` iliyohifadhiwa (iliyowashwa kwa chaguo-msingi) ikiendelea kutumika. Injini ya ingizo ya Caveman huchagua
-lugha ya kifurushi chake cha kanuni kwa njia tofauti — kwa kila sehemu ya maandishi na, utambuzi otomatiki ukiwa
-umezimwa, kwa kutegemea `enabledPacks`.
+Uteuzi wa lugha ya mtindo wa towe (`resolveOutputStyleLanguage()` katika `outputStyles/apply.ts`): ikiwa `languageConfig.enabled` imewashwa, `autoDetect` husampuli maandishi ya mtumiaji kutoka `messages` au Majibu `input` na huendesha kitambua lugha cha injini ya Caveman (`detectCompressionLanguage()`). Husoma kidokezo cha hivi punde cha mtumiaji chenye maandishi, au cha kwanza kwenye ombi linaloweza kuakibishwa wakati `cavemanOutputMode.cacheStableDecision` imewashwa. Kigunduzi hurejesha `zh` kwa maandishi yenye herufi za Han na hakuna kana; la sivyo inarejesha yoyote kati ya `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` na `id` ina dokezo nyingi zaidi, na `en` wakati hakuna maandishi — yanayolingana ambayo haiwezi kuainisha hupata Kiingereza, kamwe `defaultLanguage`, na maandishi `vi` `vi` kamwe hayatambuliwi. Wakati ombi halina maandishi ya mtumiaji wa kibinadamu, au `autoDetect` ikiwa imezimwa, `defaultLanguage` inatumika, kisha Kiingereza. `languageConfig.enabled` ikiwa imezimwa, lugha ni — ya Kiingereza isipokuwa mseto wa mfinyazo utatumika kwa ombi (mseto uliopewa mseto wa uelekezaji wa ombi, au mseto chaguomsingi wa chatCore unarudishwa kwa bomba lililowekwa ndani): kutumia mchanganyiko huwasha `languageConfig.enabled` kwa ombi hilo na kuweka `defaultLanguage` thamani ya lugha iliyohifadhiwa kutoka kwa pakiti ya 'combo'. pakiti, vinginevyo kifurushi cha kwanza cha mseto, ambacho hubadilika kuwa `en`), wakati `autoDetect` iliyohifadhiwa (imewashwa kwa chaguo-msingi) bado inatumika. Injini ya kuingiza data ya Caveman huchagua lugha yake ya kifurushi cha sheria kwa njia tofauti — kwa kila sehemu ya maandishi na, ikiwa imezimwa kugundua kiotomatiki, imefungwa kwenye `enabledPacks`.
 
-Matriki ya mtindo × lugha imewekwa na
-`tests/unit/compression/output-styles-i18n-matrix.test.ts`: kila mtindo wa katalogi unahitaji ingizo
-katika `BASELINE_LANGUAGES` ya jaribio; mtindo usiodhibitiwa kwa lugha ya eneo lazima utoe
-tafsiri ya pt-BR (mtindo wa `terse-cjk` unaodhibitiwa kwa lugha ya eneo hauhusishwi na kanuni hii) isipokuwa uwe
-umeorodheshwa katika `KNOWN_ENGLISH_ONLY`, ambayo inaweza kuwa na mitindo isiyo na tafsiri zozote tu —
-mtindo ulioorodheshwa ambao una tafsiri yoyote hufeli jaribio; na mtindo hufeli jaribio unapopoteza
-lugha ambayo ingizo lake la `BASELINE_LANGUAGES` linaorodhesha. Ili kuongeza mtindo, angalia
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Mtindo wa muundo wa lugha ya × umebandikwa na `tests/unit/compression/output-styles-i18n-matrix.test.ts`: kila mtindo wa katalogi unahitaji ingizo katika `BASELINE_LANGUAGES` ya jaribio; mtindo ambao haujawekwa kienyeji lazima upeleke tafsiri ya pt-BR ( `terse-cjk` ya eneo-gated imeondolewa kwenye sheria hii) isipokuwa ikiwa imeorodheshwa katika `KNOWN_ENGLISH_ONLY`, ambayo inaweza kushikilia tu mitindo isiyo na tafsiri kabisa — mtindo ulioorodheshwa ambao una tafsiri yoyote hushindwa majaribio; na mtindo hushindwa mtihani unapopoteza lugha ambayo ingizo lake `BASELINE_LANGUAGES` linaorodhesha. Ili kuongeza mtindo, angalia [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Ubanaji wa Matokeo ya Zana
+### Ukandamizaji wa Matokeo ya Zana
 
-`compressToolResult()` katika `open-sse/services/compression/toolResultCompressor.ts`
-hubana maandishi ya matokeo ya zana kwa kutumia **mikakati 5**. Huijaribu kwa mpangilio huu, na
-mkakati wa kwanza uliowashwa ambao ukaguzi wake unalingana na maudhui huamua matokeo:
+`compressToolResult()` katika `open-sse/services/compression/toolResultCompressor.ts` inabana maandishi ya tokeo la zana kwa** 5 mikakati** . Huzijaribu kwa mpangilio huu, na mkakati wa kwanza uliowezeshwa ambao hundi yake inalingana na maudhui huamua matokeo:
 
-1. **`fileContent`**: maudhui ya mistari 3 au zaidi ambapo angalau mstari mmoja, ukipuuza
-   ujongezaji wa mwanzo, huanza na `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` au `return ` (neno kuu pamoja na nafasi), au na `if`,
-   `for` au `while` ikifuatwa na `(` au ` (`, huhifadhi mistari yake 20 ya kwanza na 5
-   ya mwisho, huku sehemu ya katikati iliyoondolewa ikiwekewa alama.
-2. **`grepSearch`**: maudhui yenye angalau mstari mmoja wa muundo `<path>:<digits>:`,
-   ambapo maandishi yaliyo kabla ya koloni ya kwanza hayana nafasi nyeupe, huhifadhi
-   mistari hiyo pekee, isiyozidi 30, ikifuatwa na idadi ya ulinganifu wowote zaidi na
-   orodha ya faili zilizolingana; kila mstari mwingine huondolewa. Mstari mmoja kama
-   huo unatosha kuanzisha mkakati, kwa hivyo mstari wa kumbukumbu unaoanza na muhuri wa
-   muda kama `12:30:45` pia huhesabiwa.
-3. **`shellOutput`**: matokeo yenye mfuatano wa ANSI CSI (`ESC[` kisha tarakimu au
-   nukta mkato na baadaye herufi, kama ilivyo katika misimbo ya rangi) au `$`
-   inayofuatwa na nafasi nyeupe mahali popote katika maandishi hupoteza mifuatano hiyo
-   (mifuatano mingine ya uepukaji, kama `ESC[?25l` au mfuatano wa kichwa cha dirisha wa
-   OSC, huhifadhiwa) na huhifadhi mistari yake 50 ya mwisho, huku mistari inayofuatana
-   na kujirudia ikiunganishwa. Kwa sababu ukaguzi huu huendeshwa kabla ya `json` na
-   `errorMessage`, matokeo ya JSON au hitilafu yenye `$` kama hiyo hayafikii mikakati
-   hiyo wakati `shellOutput` imewashwa.
-4. **`json`**: data ya JSON yenye zaidi ya vibambo 2,000 inayoanza na `{` au `[`
-   (baada ya nafasi nyeupe ya hiari) na inayochanganuliwa hufupishwa: safu yenye zaidi
-   ya vipengee 7 huhifadhi vipengee vyake 5 vya kwanza na 2 vya mwisho pamoja na idadi
-   yake yote, na kipengee huhifadhi funguo zake 20 za kwanza, huku kila thamani ya
-   kipengee au safu iliyopachikwa ikibadilishwa na kishikilia nafasi cha `{…N keys}`
-   (kwa safu, N ni urefu wake) na alama ya `_remaining_<N>_keys` inayohesabu funguo
-   zilizoondolewa baada ya 20 za kwanza. Thamani skala hunakiliwa nzima, kwa hivyo
-   kipengee chenye funguo 20 au chache zaidi kisicho na thamani zilizopachikwa
-   hupangwa upya ujongezaji pekee — kilichobanwa hupata vibambo zaidi na kubaki bila
-   kubadilishwa.
-5. **`errorMessage`**: matokeo yaliyo na, mahali popote na bila kujali herufi kubwa au
-   ndogo, `error:`, `error ` (neno likifuatwa na nafasi, kama katika `no error found`),
-   `[error]`, `exception:`, `exception `, `[exception]` au `traceback` huhifadhi mstari
-   wake wa kwanza, mistari 10 inayofuata na mistari 3 ya mwisho, huku alama ya
-   `… [N frames elided] …` ikiwekwa badala ya mistari iliyo katikati. Alama huonekana
-   tu wakati zaidi ya mistari 13 inafuata mstari wa kwanza, kwa hivyo matokeo ya
-   hitilafu yenye mistari 14 au michache zaidi hayafupishwi (katika mistari 12 au 13,
-   mistari 3 ya mwisho hurudia mistari ambayo tayari imehifadhiwa).
+1. **`fileContent`** : maudhui ya mistari 3 au zaidi ambayo angalau mstari mmoja, ukipuuza ujongezaji unaoongoza, huanza na `import `, `export `, `function `, `class `, `const `, `let `, `var ` au `return ` (neno kuu pamoja na nafasi), au kwa `if`, `for` au `while`, na kufuatiwa na `(` yake ya kwanza na ` (`. mistari 5 ya mwisho, iliyo na alama ya katikati.
+2. **`grepSearch`** : maudhui yaliyo na angalau mstari mmoja wa fomu `<path>:<digits>:`, ambapo maandishi kabla ya koloni ya kwanza hayana nafasi nyeupe, huweka tu mistari hiyo, isiyozidi 30, ikifuatiwa na hesabu ya uwiano wowote zaidi na orodha ya faili zinazolingana; kila mstari mwingine umeshuka. Mstari mmoja kama huo unatosha kuanzisha mkakati, kwa hivyo laini ya kumbukumbu inayoanza na muhuri wa muda kama vile `12:30:45` pia inahesabiwa.
+3. **`shellOutput`** : pato ambalo lina mfuatano wa ANSI CSI (`ESC[` kisha tarakimu au nusukoloni kisha herufi, kama ilivyo katika misimbo ya rangi) au `$` ikifuatwa na nafasi nyeupe popote kwenye maandishi hupoteza mfuatano huo (njia zingine, kama vile `ESC[?25l` au mfuatano wa kichwa cha dirisha OSC, huwekwa) na huhifadhi mistari yake 50 mfululizo mfululizo. Kwa sababu hundi hii hutangulia `json` na `errorMessage`, JSON au matokeo ya makosa ambayo yana `$` kama haya hayafikii wakati `shellOutput` imewashwa.
+4. **`json`** : mzigo wa JSON zaidi ya herufi 2,000 unaoanza na `{` au `[` (baada ya nafasi nyeupe ya hiari) na vichanganuzi vinafupishwa: safu ya zaidi ya vitu 7 huweka vitu vyake 5 na 2 vya mwisho na hesabu yake ya jumla, na kitu huhifadhi funguo zake 20 za kwanza, na kila kitu kilichowekwa kiota kikibadilishwa na array array. urefu) na alama `_remaining_<N>_keys` `{…N keys}` funguo zilizodondoshwa kupita zile 20 za kwanza. Thamani za Scalar zimenakiliwa nzima, kwa hivyo kitu cha funguo 20 au chache kisicho na thamani zilizowekwa kiota huingizwa ndani tu — iliyopunguzwa hupata herufi na kubaki bila kubadilika.
+5. **`errorMessage`** : pato ambalo lina, popote na katika hali yoyote ya herufi, `error:`, `error ` (neno linalofuatwa na nafasi, kama katika `no error found`), `[error]`, `exception:`, `exception `, `[exception]` au `traceback` huweka mstari wake wa kwanza, mistari 10 inayofuata na 3 ya mwisho, ikiwa na alama ya `… [N frames elided] …` badala ya mistari. Alama inaonekana tu wakati zaidi ya mistari 13 inafuata mstari wa kwanza, kwa hivyo matokeo ya makosa ya mistari 14 au chini hayafupishwi (katika mistari 12 au 13 mistari 3 ya mwisho ya marudio tayari imehifadhiwa).
 
-Baada ya mkakati kulingana, hata ule usiookoa chochote, mikakati ya baadaye
-haijaribiwi. Wakati mkakati unaolingana hauokoi tokeni zozote zilizokadiriwa (urefu ÷ 4,
-ukikokotolewa kwenda juu) — kwa mfano faili inayofanana na msimbo yenye mistari 25 au
-michache zaidi, au safu ya JSON yenye zaidi ya vibambo 2,000 na vipengee 7 au vichache
-zaidi — injini kali huhifadhi matokeo asili ya zana: viitaji vyote viwili
-(`compressAggressive()` na `compressAnthropicToolResultBlock()`) huhifadhi matokeo
-asili wakati `saved` ni 0 au chini, ilhali `compressToolResult()` yenyewe bado hurudisha
-matokeo ya mkakati huo. Hatua ya matokeo ya zana si uamuzi wa mwisho: kifupishaji cha
-akiba cha injini bado kinaweza kufupisha ujumbe wa `tool` au `function` wenye urefu wa
-zaidi ya vibambo 8,192 (`maxTokensPerMessage`, 2,048, mara 4).
+Baada ya mechi za mkakati, hata moja ambayo haiokoi chochote, mikakati ya baadaye haijaribu. Wakati mkakati wa kulinganisha hauhifadhi tokeni zilizokadiriwa (urefu ÷ 4, zikiwa zimezungushwa) — kwa mfano faili inayofanana na msimbo ya mistari 25 au chache, au safu ya JSON zaidi ya herufi 2,000 yenye vipengee 7 au — chache zaidi injini fujo huhifadhi matokeo ya zana asili: wapigaji simu (`compressAggressive()` 0 ) chini na `compressAnthropicToolResultBlock()` weka asili ( `saved` au zq chini ya zq , zq au zq. `compressToolResult()` yenyewe bado inarudisha matokeo ya mkakati huo. Hatua ya matokeo ya zana sio neno la mwisho: muhtasari wa nyuma wa injini bado unaweza kufupisha ujumbe wa `tool` au `function` zaidi ya herufi 8,192 (`maxTokensPerMessage`, 2,048, mara 4).
 
 #### Wakati wa kutumia
 
-Ubanaji wa matokeo ya zana ni hatua ya 1 ya injini kali (`compressAggressive()` katika
-`open-sse/services/compression/aggressive.ts`), kwa hivyo huendeshwa katika hali ya
-Aggressive na katika hatua ya `aggressive` ya mchakato uliopangwa kwa mfuatano.
-Hubana ujumbe wa `tool` na `function` wenye muundo wa OpenAI na maandishi yaliyo ndani
-ya vizuizi vya Anthropic vya `tool_result`. Kila mkakati una swichi yake chini ya
-`aggressive.toolStrategies`, zote zikiwa zimewashwa kwa chaguo-msingi. Katika dashibodi,
-swichi zipo katika mwonekano wa **Advanced** wa ukurasa wa Caveman wakati ubanaji
-umewashwa na hali chaguo-msingi ni Aggressive.
+Ukandamizaji wa matokeo ya zana ni hatua ya 1 ya injini ya uchokozi (`compressAggressive()` katika `open-sse/services/compression/aggressive.ts`), kwa hivyo inaendeshwa katika hali ya Aggressive na kwa hatua ya `aggressive` ya bomba lililopangwa. Inabana ujumbe wa `tool` na `function` wenye umbo la OpenAI na maandishi ndani ya vizuizi vya Anthropic `tool_result`. Kila mkakati una swichi yake chini ya `aggressive.toolStrategies`, yote huwashwa kwa chaguo-msingi. Kwenye dashibodi, swichi ziko kwenye ukurasa wa Caveman** Advanced** tazama wakati mbano umewashwa na hali chaguo-msingi ni Fujo.
 
-### Mchakato Uliopangwa kwa Mfuatano
+### Bomba Lililopangwa kwa Rafu
 
-Hali iliyopangwa kwa mfuatano huendesha **injini nyingi kwa mfuatano** — kwa kawaida RTK
-kwanza (uokoaji wa 60-90% kwenye matokeo ya zana), kisha Caveman kwenye maandishi
-yaliyobaki (~46% ya uokoaji wa ingizo). Zikiunganishwa, huo ni **wigo unaostahiki wa
-78-95%** (angalia Hesabu ya Uokoaji wa Mfumo wa Juu hapo juu):
-`1 - (1 - 0.60..0.90) × (1 - 0.46)` huwa na wastani wa ≈89%.
+Hali iliyopangwa huendesha** injini nyingi kwa mlolongo** — kawaida huwa RTK kwanza (akiba 60-90% kwenye pato la zana), kisha Caveman kwenye maandishi yaliyosalia (~ 46% ya akiba ya pembejeo). Iliyoundwa, hiyo ndiyo** 78-95% ya anuwai inayostahiki** (angalia Hisabati ya Akiba ya Mkondo wa Juu hapo juu): `1 - (1 - 0.60..0.90) × (1 - 0.46)` ni wastani ≈ 89%.
 
 #### Jinsi inavyofanya kazi
 
 ```
-Ingizo (tokeni 1000)
-  → RTK (kichujio kinachotambua amri) → tokeni 200
-    → Caveman (uondoaji wa maneno ya kujazia) → tokeni 108
-  → Matokeo (tokeni 108, ~89% ya uokoaji)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
 #### Wakati wa kutumia
 
-Tumia hali iliyopangwa kwa mfuatano kwa:
+Tumia hali iliyopangwa kwa:
 
-- Mitiririko ya kazi inayotumia zana kwa wingi (uandishi wa msimbo unaoendeshwa na ajenti, utafiti)
-- Uchakataji wa makundi unaozingatia gharama
-- Unapohitaji uokoaji wa kiwango cha juu zaidi wa tokeni
+- Mitiririko ya kazi nzito ya zana (usimbuaji wa wakala, utafiti)
+- Usindikaji wa bechi unaozingatia gharama
+- Wakati unahitaji akiba ya juu ya ishara
 
-Michakato iliyopangwa kwa mfuatano husanidiwa kupitia mpangilio wa jumla wa ubanaji wa
-`stackedPipeline`, au kupitia mchanganyiko wa ubanaji wenye jina uliogawiwa kwa
-mchanganyiko wa uelekezaji (angalia Ubatilishaji kwa Kila Mchanganyiko hapo juu) — si
-kupitia `modePack` ya mchanganyiko otomatiki (sehemu hiyo husawazisha upya tu uteuzi wa
-muundo wa mchanganyiko otomatiki, na `stacked` si jina halali la kifurushi).
+Mabomba yaliyopangwa kwa rafu husanidiwa kupitia mpangilio wa mbano `stackedPipeline` wa kimataifa, au kupitia mseto wa mbanaji uliopewa jina la mseto wa kuelekeza (ona Upitishaji wa Per-Combo hapo juu) — si kupitia `modePack` ya kuchana kiotomatiki (uga huo hupima tena uzani wa uteuzi wa kielelezo cha mchanganyiko otomatiki, na `stacked` si jina halali la pakiti).
 
 ---
 

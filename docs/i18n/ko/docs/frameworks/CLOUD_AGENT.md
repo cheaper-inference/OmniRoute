@@ -4,19 +4,13 @@
 
 ---
 
-> **신뢰할 수 있는 원본:** `src/lib/cloudAgent/` 및 `src/app/api/v1/agents/tasks/`
-> **최종 업데이트:** 2026-06-28 — v3.8.40 (frontmatter 갱신, cursor-cloud를 포함한 에이전트 4개)
+> **진실의 출처:** `src/lib/cloudAgent/` 와 `src/app/api/v1/agents/tasks/`
 
-OmniRoute는 타사 클라우드 호스팅 코딩 에이전트(Codex Cloud, Cursor,
-Devin, Jules)를 장기 실행 작업으로 오케스트레이션합니다. 각 에이전트는 통일된 인터페이스로 래핑되므로
-클라이언트는 제공자별 API를 직접 다루지 않고도 프롬프트와 저장소 URL을 제출하고
-결과를 받을 수 있습니다.
+OmniRoute 타사 클라우드 호스팅 코딩 에이전트(Codex Cloud, Cursor, Devin, Jules)를 장기 실행 작업으로 조정합니다. 각 에이전트는 균일한 인터페이스 뒤에 래핑되어 클라이언트가 + repo URL 프롬프트를 제출하고 공급자별 APIs 를 처리하지 않고도 결과를 받을 수 있습니다.
 
-Cloud Agent 작업은 일반적인 채팅 완성이 **아닙니다**. 이는 완료하는 데 수분에서 수 시간이
-걸릴 수 있는 지속적인 다단계 작업 단위이며, Pull Request를 결과물로 생성할 수 있고
-후속 메시지와 일부 제공자의 경우 계획 승인 단계를 지원합니다.
+클라우드 에이전트 작업은 다음과 같습니다.** ~ 아니다** 일반 채팅 완료. 이는 몇 분에서 몇 시간까지 걸릴 수 있는 내구성이 있는 다단계 작업 단위이며, 끌어오기 요청을 아티팩트로 생성할 수 있고 후속 메시지 및 (일부 공급자의 경우) 계획 승인 게이트를 지원합니다.
 
-![Cloud Agent 작업 수명 주기](../diagrams/exported/cloud-agent-flow.svg)
+![Cloud Agent task lifecycle](../diagrams/exported/cloud-agent-flow.svg)
 
 > 출처: [diagrams/cloud-agent-flow.mmd](../diagrams/cloud-agent-flow.mmd)
 

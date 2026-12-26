@@ -40,16 +40,35 @@ const PROVIDERS_WITHOUT_SYSTEM_ROLE = new Set([
  * Operators can still force preservation per-model via the dashboard
  * "Compatibility → preserveOpenAIDeveloperRole = true" toggle.
  */
-const PROVIDERS_PRESERVING_DEVELOPER_ROLE = new Set(["openai", "azure-openai", "azure", "github"]);
+const PROVIDERS_PRESERVING_DEVELOPER_ROLE = new Set(["openai", "azure-openai", "azure"]);
+
+// Custom OpenAI-compatible nodes point at arbitrary gateways (MiniMax, DeepSeek, …)
+// that commonly reject `developer` (#2281); they must opt in via the compat toggle.
+const CUSTOM_OPENAI_COMPATIBLE_PREFIX = "openai-compatible-";
 
 function defaultPreserveDeveloperForProvider(provider: string): boolean {
   const id = provider.trim().toLowerCase();
   if (!id) return false;
   if (PROVIDERS_PRESERVING_DEVELOPER_ROLE.has(id)) return true;
-  // Treat any provider id containing "openai" as OpenAI-compatible enough
+  if (id.startsWith(CUSTOM_OPENAI_COMPATIBLE_PREFIX)) return false;
+  // Treat any other provider id containing "openai" as OpenAI-compatible enough
   // to preserve developer role by default (e.g. "azure-openai-gov").
   if (id.includes("openai")) return true;
   return false;
+}
+
+/**
+ * Single source of truth for "does an OpenAI-format target keep the `developer` role?".
+ * An explicit per-model compat value wins; otherwise the provider default applies.
+ * Shared by {@link normalizeDeveloperRole} and the final `filterToOpenAIFormat` pass so
+ * the two can never disagree.
+ */
+export function resolvePreserveDeveloperRole(
+  preserveDeveloperRole: boolean | undefined,
+  provider: string | null | undefined
+): boolean {
+  if (preserveDeveloperRole !== undefined) return preserveDeveloperRole;
+  return defaultPreserveDeveloperForProvider(provider ?? "");
 }
 
 /**
@@ -99,7 +118,7 @@ interface NormalizedMessage {
   [key: string]: unknown;
 }
 
-function extractTextFromContent(content: unknown): string {
+function extractTextFromContent(content: unknown, renderNonText = false): string {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return "";
   return content
@@ -108,9 +127,24 @@ function extractTextFromContent(content: unknown): string {
         !!part &&
         typeof part === "object" &&
         "type" in part &&
-        (part as MessageContentPart).type === "text"
+        (renderNonText || (part as MessageContentPart).type === "text")
     )
-    .map((part) => (typeof part.text === "string" ? part.text : ""))
+    .map((part) => {
+      if (part.type === "text") return typeof part.text === "string" ? part.text : "";
+      // Keep a readable trace of a non-text part when the target cannot carry it.
+      const type = typeof part.type === "string" && part.type ? part.type : "unknown";
+      if (type !== "image_url" && type !== "input_image") return `[${type}]`;
+      const field = part.image_url;
+      const url =
+        typeof field === "string"
+          ? field
+          : field && typeof field === "object" && "url" in field && typeof field.url === "string"
+            ? field.url
+            : "";
+      // An inline data: URI would copy the whole base64 payload into the prompt text.
+      if (!url || /^data:/i.test(url.trim())) return "[Image]";
+      return `[Image: ${url}]`;
+    })
     .join("\n");
 }
 
@@ -163,11 +197,7 @@ export function normalizeDeveloperRole(
   if (!Array.isArray(messages)) return messages;
 
   if (targetFormat === "openai") {
-    const effectivePreserve =
-      preserveDeveloperRole !== undefined
-        ? preserveDeveloperRole
-        : defaultPreserveDeveloperForProvider(provider ?? "");
-    if (effectivePreserve) return messages;
+    if (resolvePreserveDeveloperRole(preserveDeveloperRole, provider)) return messages;
   }
 
   return messages.map((msg: NormalizedMessage) => {
@@ -221,7 +251,7 @@ export function normalizeSystemRole(
 
   // Build system content string
   const systemContent = systemMessages
-    .map((message: NormalizedMessage) => extractTextFromContent(message.content))
+    .map((message: NormalizedMessage) => extractTextFromContent(message.content, true))
     .filter(Boolean)
     .join("\n\n");
 
@@ -242,12 +272,34 @@ export function normalizeSystemRole(
   );
   if (firstUserIdx >= 0) {
     const userMsg = nonSystemMessages[firstUserIdx];
-    const userContent = extractTextFromContent(userMsg.content);
-
-    nonSystemMessages[firstUserIdx] = {
-      ...userMsg,
-      content: `[System Instructions]\n${systemContent}\n\n[User Message]\n${userContent}`,
-    };
+    // Structure-preserving fold: when the first user message carries non-text
+    // content parts (images, tool payloads), flattening it to a text string
+    // would silently destroy every non-text part — on exactly the
+    // vision-capable models that need the fold. Prepend the system
+    // instructions as a leading text part instead of re-serializing the
+    // message. String-content and text-only array turns keep the historical
+    // flat fold (their wire shape is unchanged for string-only upstreams).
+    if (
+      Array.isArray(userMsg.content) &&
+      userMsg.content.some((part: { type?: string } | null | undefined) => part?.type !== "text")
+    ) {
+      nonSystemMessages[firstUserIdx] = {
+        ...userMsg,
+        content: [
+          {
+            type: "text",
+            text: `[System Instructions]\n${systemContent}\n\n[User Message]`,
+          },
+          ...userMsg.content,
+        ],
+      };
+    } else {
+      const userContent = extractTextFromContent(userMsg.content);
+      nonSystemMessages[firstUserIdx] = {
+        ...userMsg,
+        content: `[System Instructions]\n${systemContent}\n\n[User Message]\n${userContent}`,
+      };
+    }
   } else {
     // No user message found — insert as a user message at the beginning
     nonSystemMessages.unshift({

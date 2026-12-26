@@ -4,11 +4,9 @@
 
 ---
 
-> **အမှန်တရား၏ မူလရင်းမြစ်:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **နောက်ဆုံးမွမ်းမံသည့်ရက်:** 2026-09-02 — v3.8.51
-> **ရည်ရွယ်ဖတ်ရှုသူများ:** Provider တစ်ခုချင်းစီအလိုက် stealth integration များကို ထိန်းသိမ်းနေသော အင်ဂျင်နီယာများ။
+> **အမှန်တရားအရင်းအမြစ်-** `open-sse/utils/tlsClient.ts`၊ `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`၊ `open-sse/config/cliFingerprints.ts`၊ `src/mitm/`** ပရိသတ်-** အင်ဂျင်နီယာများသည် ဝန်ဆောင်မှုပေးသူ-သီးသန့် ကိုယ်ပျောက်ပေါင်းစပ်မှုများကို ထိန်းသိမ်းထားသည်။
 
-OmniRoute သည် တရားဝင်မဟုတ်သော client များကို ၎င်းတို့၏ edge များက တက်ကြွစွာ fingerprint ပြုလုပ်သည့် provider များနှင့် ချိတ်ဆက်ပေါင်းစည်းထားသည် (TLS JA3/JA4၊ header အစီအစဉ်၊ JSON body ပုံသဏ္ဌာန်၊ integrity token များ)။ ဤစာမျက်နှာတွင် OmniRoute က ဖော်ထုတ်ပေးထားသော stealth မျက်နှာပြင်များနှင့် ၎င်းတို့ကို အကောင်အထည်ဖော်ထားသည့်နေရာများကို မှတ်တမ်းတင်ထားသည်။
+OmniRoute လက်ဗွေမဟုတ်သော တရားဝင်မဟုတ်သော ဖောက်သည်များ (TLS JA3/JA4၊ ခေါင်းစီးမှာယူမှု၊ JSON ကိုယ်ထည်ပုံသဏ္ဍာန်၊ ခိုင်မာမှုတိုကင်များ) ဖြင့် ပံ့ပိုးပေးသူများနှင့် ပေါင်းစပ်ထားသည်။ ဤစာမျက်နှာတွင် ကိုယ်ပျောက်မျက်နှာပြင်များ OmniRoute ဖော်ထုတ်ပြီး ၎င်းတို့ကို အကောင်အထည်ဖော်သည့်နေရာတွင် မှတ်တမ်းတင်ထားသည်။
 
 ## ဥပဒေနှင့် ကျင့်ဝတ်ဆိုင်ရာ အသိပေးချက်
 
@@ -16,140 +14,207 @@ Stealth အင်္ဂါရပ်များသည် သုံးစွဲ�
 
 ---
 
-## TLS Fingerprinting Layer
+## TLS လက်ဗွေခွဲခြားမှုအလွှာ
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-တည်တံ့သော `wreq-js` session များကို account scope တစ်ခုချင်းစီနှင့် ဖြေရှင်းသတ်မှတ်ပြီးသော proxy တစ်ခုချင်းစီအလိုက် လိုအပ်သည့်အချိန်မှသာ ဖန်တီးသည်။ Process တစ်ခုလုံးအတိုင်းအတာရှိ `TlsClient` သည် Cloudflare နောက်ကွယ်ရှိ upstream များအတွက် **macOS ပေါ်ရှိ Chrome 124** အဖြစ် အယောင်ဆောင်သော session အများဆုံး 128 ခုကို pool ပြုလုပ်ထားသည်။ Native runtime ကို မရရှိနိုင်သည့်အခါ `TlsClient.fetch()` သည် fail closed ဖြစ်သည်။ ခေါ်ယူသူသည် ဤ wrapper ၏ အပြင်ဘက်တွင် fallback တစ်ခုကို အတိအလင်း ရွေးချယ်နိုင်သည်။
+အကောင့် scope နှင့် ဖြေရှင်းသတ်မှတ်ထားသော proxy တစ်ခုစီအတွက် အမြဲတမ်းအသုံးပြုသည့် `wreq-js` session များကို လိုအပ်သည့်အချိန်မှသာ ဖန်တီးသည်။ Process တစ်ခုလုံးအတိုင်းအတာရှိ `TlsClient` သည် Cloudflare နောက်ကွယ်ရှိ upstream များအတွက် **macOS ပေါ်ရှိ Chrome 124** အဖြစ် အတုယူလုပ်ဆောင်သော session အများဆုံး 128 ခုကို pool ထဲတွင် ထိန်းသိမ်းထားသည်။ Native runtime မရရှိနိုင်သည့်အခါ `TlsClient.fetch()` သည် လုံခြုံစွာပိတ်ဆို့ပြီး ပျက်ကွက်သည်။ ခေါ်ယူသူသည် ဤ wrapper အပြင်ဘက်ရှိ fallback တစ်ခုကို အတိအလင်း ရွေးချယ်နိုင်သည်။
 
 - Session profile: `browser: "chrome_124", os: "macos"`
-- Proxy ဖြေရှင်းသတ်မှတ်မှု (ဦးစားပေးအစီအစဉ်): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (စာလုံးအသေးပုံစံများလည်း ပါဝင်သည်)
-- Timeout: `TLS_CLIENT_TIMEOUT_MS` (`FETCH_TIMEOUT_MS` မှ အမွေဆက်ခံပြီး မူလတန်ဖိုးမှာ 600000 ဖြစ်သည်)
-- `wreq-js` Response သည် fetch နှင့် ကိုက်ညီသည် (`headers`, `text()`, `json()`, `clone()`, `body`)။
-- ပထမ byte စောင့်ကြည့်စနစ် (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): Upstream header များရောက်ရှိသည်နှင့် `TlsClient.fetch()` သည် ဖြေရှင်းပြီးဖြစ်သောကြောင့် `TLS_CLIENT_TIMEOUT_MS` တစ်ခုတည်းဖြင့် ပထမ byte ကို လုံးဝမပေးသော body တစ်ခုကို အချိန်ကန့်သတ်၍ မရနိုင်ပါ။ `guardTlsFirstByte()` သည် body ၏ ပထမဆုံး `read()` နှင့် `TLS_FIRST_BYTE_WATCHDOG_MS` (မူလတန်ဖိုး `10000`၊ `0` ဖြင့် ပိတ်နိုင်သည်) တို့ကို အပြိုင်လုပ်ဆောင်စေသည်။ အခြေအနေကောင်းမွန်သော body ကို သက်ရောက်မှုမရှိသော်လည်း ရပ်တန့်နေသော body အတွက် wreq reader ကို ပယ်ဖျက်ပြီး `proxyFetch` ၏ ရှိပြီးသား TLS-fallback logic ကို direct/proxy dispatcher သို့ ဆက်လက်ကျရောက်စေသည် (ပြန်လည်ပေးပို့ရန် မလုံခြုံသော request၊ ဥပမာ body ပါသည့် POST သည် အသံတိတ်ပြန်လည်ကြိုးစားခြင်းမရှိဘဲ error ပစ်ဆဲဖြစ်သည်)။
+- Proxy ဖြေရှင်းသတ်မှတ်မှု (ဦးစားပေးအစဉ်): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (စာလုံးအသေးပုံစံများလည်း ပါဝင်သည်)
+- Timeout: `TLS_CLIENT_TIMEOUT_MS` (`FETCH_TIMEOUT_MS` ထံမှ ဆက်ခံသည်၊ မူလတန်ဖိုး 600000)
+- `wreq-js` Response သည် fetch နှင့် ကိုက်ညီမှုရှိသည် (`headers`, `text()`, `json()`, `clone()`, `body`)။
+- ပထမ byte စောင့်ကြည့်ကိရိယာ (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): Upstream header များ ရောက်ရှိသည်နှင့် `TlsClient.fetch()`
+  သည် ဖြေရှင်းပြီးဆုံးသွားသောကြောင့် `TLS_CLIENT_TIMEOUT_MS` တစ်ခုတည်းဖြင့် ပထမ byte လုံးဝမထုတ်ပေးသည့်
+  body တစ်ခုကို အချိန်ကန့်သတ်၍ မရနိုင်ပါ။ `guardTlsFirstByte()` သည် body ၏ ပထမဆုံး `read()` ကို
+  `TLS_FIRST_BYTE_WATCHDOG_MS` (မူလတန်ဖိုး `10000`၊ `0` က ၎င်းကို ပိတ်သည်) နှင့် ပြိုင်တူလုပ်ဆောင်စေသည်။ ပုံမှန် body တစ်ခုကို
+  သက်ရောက်မှုမရှိသော်လည်း ရပ်တန့်နေသော body တစ်ခုသည် wreq reader ကို ပယ်ဖျက်ပြီး `proxyFetch` ၏ ရှိပြီးသား
+  TLS-fallback logic ကို direct/proxy dispatcher သို့ ဆက်လက်ကျရောက်စေသည် (ပြန်လည်ပေးပို့ရန် မလုံခြုံသော request၊ ဥပမာ
+  body ပါသည့် POST သည် အသံတိတ်ပြန်လည်ကြိုးစားခြင်းအစား error ပစ်နေဆဲဖြစ်သည်)။
 
-### Web-cookie provider transport — wreq-js 3.2.0
+### Web-cookie provider သယ်ယူပို့ဆောင်မှု — wreq-js 3.2.0
 
-`open-sse/services/tlsClientBase.ts` သည် အောက်ပါ အထူးပြု web-cookie transport ငါးခုအတွက် မျှဝေအသုံးပြုသော adapter ဖြစ်သည်။ ပါးလွှာသော provider wrapper တစ်ခုချင်းစီသည် browser/OS profile တစ်ခုကို ရွေးချယ်သည်။ Adapter သည် `open-sse/utils/tlsClient.ts` ထဲရှိ တစ်ခုတည်းသော wreq runtime loader နှင့် transport pool ကို အသုံးပြုပြီး profile + OS + ဖြေရှင်းသတ်မှတ်ပြီးသော proxy ဖြင့် key သတ်မှတ်ထားကာ request တိုင်းတွင် `cookieMode: "ephemeral"` ကို အသုံးပြုသည်။ ထို့ကြောင့် account များနှင့် request များသည် transport အဆင့် connection များကို မျှဝေသော်လည်း wreq session သို့မဟုတ် cookie jar ကို မည်သည့်အခါမျှ မမျှဝေပါ။
+`open-sse/services/tlsClientBase.ts` သည် အောက်ပါ အထူးပြု web-cookie သယ်ယူပို့ဆောင်မှု ငါးခုအတွက် မျှဝေသုံး adapter ဖြစ်သည်။ ပါးလွှာသော provider wrapper တစ်ခုစီသည် browser/OS profile တစ်ခုကို ရွေးချယ်သည်။ Adapter သည် `open-sse/utils/tlsClient.ts` ရှိ တစ်ခုတည်းသော wreq runtime loader နှင့် transport pool ကို အသုံးပြုပြီး
+profile + OS + ဖြေရှင်းသတ်မှတ်ထားသော proxy အလိုက် key သတ်မှတ်ထားသည်။ Request တစ်ခုစီက `cookieMode: "ephemeral"` ကို အသုံးပြုသည်။ ထို့ကြောင့် အကောင့်များနှင့်
+request များသည် transport အဆင့် connection များကို မျှဝေသော်လည်း wreq session သို့မဟုတ် cookie jar ကို မည်သည့်အခါမျှ မမျှဝေပါ။
 
 | Provider   | Profile       | အတုယူထားသော OS | Stream EOF မူဝါဒ                        |
 | ---------- | ------------- | -------------- | --------------------------------------- |
 | Claude     | `chrome_146`  | Linux          | `[DONE]` ကို ထည့်သွင်းသည်               |
-| Perplexity | `firefox_148` | macOS          | `event: end_of_stream` ကို ထည့်သွင်းသည် |
+| Perplexity | `firefox_151` | macOS          | `event: end_of_stream` ကို ထည့်သွင်းသည် |
 | Grok       | `chrome_146`  | Linux          | `[DONE]` ကို ဖယ်ထုတ်သည်                 |
 | Notion     | `chrome_146`  | Windows        | `[DONE]` ကို ထည့်သွင်းသည်               |
 | LMArena    | `chrome_146`  | Windows        | sentinel မရှိ၊ native EOF တွင် ပိတ်သည်  |
 
-- Streaming သည် native response `ReadableStream` ကို တိုက်ရိုက်သုံးစွဲသည်။ ယာယီဖိုင် သို့မဟုတ် sidecar ကို မဖန်တီးပါ။
-- Stream ကို ဖော်ထုတ်မပေးမီ ကနဦး byte 256 ခုအထိ စစ်ဆေးသည်။ SSE provider များသည် SSE မဟုတ်သော error များကို buffer လုပ်သည်။ Grok/LMArena သည် Cloudflare challenge များကို `403` သို့လည်းကောင်း၊ HTML interstitial များကို `502` သို့လည်းကောင်း ချိတ်ဆက်သတ်မှတ်သည်။
-- Native request timeout ကို အကြွင်းမဲ့ JS hard deadline ဖြင့် ဆက်လက် wrap လုပ်ထားသည်။ Hang ဖြစ်ခြင်းသည် သက်ရောက်မှုရှိသော profile/OS/proxy transport ကိုသာ ပျက်ပြယ်စေပြီး ပိတ်သည်။ ထို့နောက် နောက် request မတိုင်မီ ၎င်းကို ပြန်လည်ဖန်တီးသည်။
-- Proxy ဖြေရှင်းသတ်မှတ်မှု၏ ဦးစားပေးအစီအစဉ်မှာ ခေါ်ယူမှုတစ်ခုချင်းစီ၏ `proxyUrl` → request အလိုက် account/dashboard context → `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (စာလုံးအသေးပုံစံများ အပါအဝင်) ဖြစ်သည်။ ဖြေရှင်းသတ်မှတ်မှု error များသည် direct connection တစ်ခု ပေါက်ကြားသွားခြင်းမရှိစေရန် fail closed ဖြစ်သည်။ LMArena သည် ရည်ရွယ်ချက်ရှိရှိ `arena.ai` နှင့် ဆက်စပ်၍ ဖြေရှင်းသတ်မှတ်သည်။
-- `byteResponse` သည် UTF-8 ပျက်စီးမှုမရှိဘဲ content type သတ်မှတ်ထားသော `data:` URL တစ်ခုကို ပြန်ပေးသည်။
-- Error များမှာ `TlsClientUnavailableError` (package/addon ကို မရရှိနိုင်ခြင်း)၊ `TlsClientHangError` (deadline ကျော်လွန်ခြင်း) နှင့် ကန့်သတ်ထားသော profile/OS/proxy slot 128 ခုလုံး အသုံးပြုနေသည် သို့မဟုတ် ပိတ်နေဆဲဖြစ်သည့်အခါ `WreqTransportCapacityError` (မျှဝေအသုံးပြုသော session-capacity error code) တို့ဖြစ်သည်။
+- Streaming သည် native response `ReadableStream` ကို တိုက်ရိုက်သုံးစွဲသည်။ ယာယီ file သို့မဟုတ် sidecar ကို
+  မဖန်တီးပါ။
+- Stream ကို ထုတ်ဖော်မပေးမီ ကနဦး byte 256 အထိ စစ်ဆေးသည်။ SSE provider များသည် SSE မဟုတ်သော
+  error များကို buffer ပြုလုပ်သည်။ Grok/LMArena သည် Cloudflare challenge များကို `403` အဖြစ်နှင့် HTML interstitial များကို `502` အဖြစ် ပြောင်းလဲသတ်မှတ်သည်။
+- Native request timeout ကို အကြွင်းမဲ့ JS hard deadline တစ်ခုဖြင့် ဆက်လက်ခြုံငုံထားသည်။ Hang ဖြစ်ပါက
+  သက်ရောက်မှုရှိသော profile/OS/proxy transport ကိုသာ မမှန်ကန်တော့ကြောင်း သတ်မှတ်ပြီး ပိတ်ကာ နောက် request တွင် ၎င်းကို ပြန်လည်ဖန်တီးသည်။
+- Proxy ဖြေရှင်းသတ်မှတ်မှု၏ ဦးစားပေးအစဉ်မှာ ခေါ်ယူမှုတစ်ခုချင်းစီ၏ `proxyUrl` → request အလိုက် account/dashboard context →
+  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (စာလုံးအသေးပုံစံများ အပါအဝင်) ဖြစ်သည်။ ဖြေရှင်းသတ်မှတ်မှု error များသည်
+  direct connection မပေါက်ကြားစေရန် လုံခြုံစွာပိတ်ဆို့ပြီး ပျက်ကွက်သည်။ LMArena သည် ရည်ရွယ်ချက်ရှိရှိ `arena.ai` ကို အခြေခံ၍ ဖြေရှင်းသတ်မှတ်သည်။
+- `byteResponse` သည် UTF-8 ပျက်စီးမှုမရှိသော content type သတ်မှတ်ထားသည့် `data:` URL တစ်ခုကို ပြန်ပေးသည်။
+- Error များမှာ `TlsClientUnavailableError` (package/addon မရရှိနိုင်ခြင်း)၊ `TlsClientHangError`
+  (deadline ကျော်လွန်ခြင်း) နှင့် လက်ရှိအသုံးပြုနေသော သို့မဟုတ် ပိတ်နေဆဲဖြစ်သော profile/OS/proxy slot 128 ခုလုံး ပြည့်နေသည့်အခါ
+  `WreqTransportCapacityError` (မျှဝေထားသော session စွမ်းရည်ဆိုင်ရာ error code) တို့ဖြစ်သည်။
 
-အထက်ပါ ယေဘုယျ `TlsClient` session သည် တည်တံ့သော browser-backed cookie state အတွက် အထူးပြုထားဆဲဖြစ်သည်။ လမ်းကြောင်းနှစ်ခုလုံးသည် cache လုပ်ထားသော wreq module loader တစ်ခုနှင့် process lifecycle hook တစ်ခုကို ပြန်လည်အသုံးပြုသည်။ သို့သော် ၎င်းတို့၏ cookie သက်တမ်းများကို ရည်ရွယ်ချက်ရှိရှိ မတူညီအောင် သတ်မှတ်ထားသောကြောင့် ၎င်းတို့၏ pool များကို သီးခြားထားသည်။
+အထက်ပါ ယေဘုယျ `TlsClient` session သည် အမြဲတမ်းသိမ်းဆည်းထားသော browser-backed cookie
+state အတွက် အထူးပြုထားဆဲဖြစ်သည်။ လမ်းကြောင်းနှစ်ခုစလုံးသည် cache လုပ်ထားသော wreq module loader တစ်ခုနှင့် process lifecycle hook တစ်ခုကို ပြန်လည်အသုံးပြုသည်။ သို့သော် ၎င်းတို့၏ cookie သက်တမ်းများကို ရည်ရွယ်ချက်ရှိရှိ ကွဲပြားစွာထားသောကြောင့် pool များကို သီးခြားထားသည်။
 
-Profile များကို pin လုပ်ထားသော package က ပံ့ပိုးပေးသော်လည်း တကယ့် WAF လက်ခံနိုင်မှုသည် local contract test များနှင့် သီးခြားစီ ပြောင်းလဲနိုင်သည်။ Upstream browser တစ်ခုနှင့် တူညီမှုရှိကြောင်း မဆိုမီ fingerprint ပြောင်းလဲမှုများကို အတိအလင်း ခွင့်ပြုထားသော live account တစ်ခုဖြင့် စစ်ဆေးအတည်ပြုပါ။
+Profile များကို pin လုပ်ထားသော package က ပံ့ပိုးပေးသော်လည်း အမှန်တကယ် WAF လက်ခံမှုသည်
+local contract test များနှင့် မသက်ဆိုင်ဘဲ ပြောင်းလဲနိုင်သည်။ Upstream browser နှင့် တူညီမှုရှိကြောင်း မပြောဆိုမီ
+အတိအလင်း ခွင့်ပြုထားသော live account တစ်ခုဖြင့် fingerprint ပြောင်းလဲမှုများကို အတည်ပြုစစ်ဆေးပါ။
 
 ---
 
 ## Claude Code Stealth Bundle
 
-`cliCompatMode` ကို ဖွင့်ထားသည့်အခါ OmniRoute သည် အပြင်သို့ပို့မည့် Claude တောင်းဆိုမှုများကို `claude-cli` traffic နှင့် ခွဲခြားမရအောင် ပြန်လည်ပုံဖော်ပေးသည်။ Module သုံးခုက ပူးပေါင်းလုပ်ဆောင်သည်-
+`cliCompatMode` ကိုဖွင့်ထားသောအခါ၊ OmniRoute အထွက် Claude တောင်းဆိုမှုများကို ပြန်လည်ပြင်ဆင်ပေးသောကြောင့် ၎င်းတို့သည် `claude-cli` အသွားအလာမှ ခွဲခြား၍မရပေ။ မော်ဂျူးသုံးခု ပူးပေါင်းဆောင်ရွက်သည်-
 
 ### `claudeCodeFingerprint.ts`
 
-Billing header ထဲတွင် ထည့်သွင်းထားသည့် စာလုံး 3 လုံးပါ `cc_version` fingerprint ကို တွက်ချက်သည်-
+ငွေတောင်းခံလွှာခေါင်းစီးတွင် ထည့်သွင်းထားသော 3-char `cc_version` လက်ဗွေကို တွက်ချက်သည်-
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
-- `FINGERPRINT_SALT = "59cf53e54c78"` (code ထဲတွင် အတိအကျသတ်မှတ်ထားပြီး တရားဝင် client နှင့် ကိုက်ညီသည်)
-- Input များ- ပထမဆုံး user message စာသား၏ index 4၊ 7၊ 20 ရှိ စာလုံးများ + version string
-- Output- စာလုံး 3 လုံးပါ hex prefix
+- `FINGERPRINT_SALT = "59cf53e54c78"` (ဟာ့ဒ်ကုတ်လုပ်ထားသော၊ တရားဝင်ဖောက်သည်နှင့် ကိုက်ညီသည်)
+- ထည့်သွင်းမှုများ- အညွှန်း 4၊ 7၊ 20 တွင် ပထမဆုံးအသုံးပြုသူ စာတိုစာသား + ဗားရှင်းစာကြောင်း
+- အထွက်- 3-char hex ရှေ့ဆက်
 
 ### `claudeCodeCCH.ts` (Client Content Hash)
 
-တရားဝင် Claude Code CLI က Bun/Zig မှတစ်ဆင့် တွက်ချက်သည့် server-side integrity check ဖြစ်သည်။ OmniRoute က ၎င်းကို `xxhash-wasm` ဖြင့် ပြန်လည်အကောင်အထည်ဖော်ထားသည်-
+ဆာဗာဘက်ခြမ်း သမာဓိရှိမှု Bun/Zig. OmniRoute ပြန်လည်ပြင်ဆင်မှုများမှတစ်ဆင့် တရားဝင် Claude ကုဒ် CLI တွက်ချက်မှုများကို `xxhash-wasm` ဖြင့် စစ်ဆေးပါ။
 
-1. Body ကို `cch=00000;` placeholder ဖြင့် serialize လုပ်ပါ
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. အရှေ့တွင် သုညဖြည့်ထားသည့် စာလုံး 5 လုံးပါ lowercase hex
-4. `cch=00000;` ကို တွက်ချက်ရရှိသည့် token ဖြင့် အစားထိုးပါ
+1. `cch=00000;` placeholder ဖြင့် ခန္ဓာကိုယ်ကို အမှတ်အသားပြုပါ။
+2. ဤအစီအစဥ်တွင် (`hashView()`):
+   - `/"model":"[^"]*"/g` ၏ ပွဲစဉ်တိုင်းသည် `"model":""` — ဖြစ်လာပြီး ပထမ `"` တွင် ကိုက်ညီမှု ရပ်သွားသည်၊ ထို့ကြောင့် ကိုးကားချက် (`"model":"a\"b"`) ပါသော တန်ဖိုးသည် ကလိုင်းယင့်ကဲ့သို့ ကိုးကားချက်အထိသာ လွတ်သွားသည်
+   - `/"max_tokens":\d+,|,?"max_tokens":\d+/g` ၏ကိုက်ညီမှုတိုင်းသည် မည်သည့်အနက်မဆို — ဂဏန်းတန်ဖိုးများကိုသာ ဖယ်ရှားသည်။
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. Zero-padded 5-char စာလုံးအသေး hex
+5. `cch=00000;` တွက်ချက်ထားသောတိုကင်ဖြင့်အစားထိုးပါ။
 
 ကိန်းသေများ-
 
-- Seed: `0x6e52736ac806831e`
-- Pattern: `/\bcch=([0-9a-f]{5});/`
+- မျိုးစေ့- `0x4d659218e32a3268` ( Claude ကုဒ် 2.1.252 နှင့် 2.1.322 ၏ လှည့်ပတ်ဖမ်းယူမှုများကို ကိုက်ညီသည်)
+- ပုံစံ- `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Upstream filter များက grep ဖြင့် ရှာမတွေ့နိုင်စေရန် "အရေးကြီးသော" client အမည်များ၏ ပထမစာလုံးနောက်တွင် Unicode **zero-width joiner** (`U+200D`) တစ်ခု ထည့်သွင်းသည်။ မူလ word list-
+ယူနီကုဒ်ကို ထည့်သွင်းပါ။** သုညအကျယ် ချိတ်ကိရိယာ** (`U+200D`) "sensitive" client names ၏ ပထမစာလုံးနောက်တွင်၊ ထို့ကြောင့် upstream filter များသည် ၎င်းတို့ကို grep လုပ်၍မရပါ။ မူရင်းစကားလုံးစာရင်း-
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-အသုံးချသည့်နေရာများ- `system` block များ၊ `messages[].content` အားလုံးနှင့် `tools[].description` / `tools[].function.description`။ Operator က `setSensitiveWords()` မှတစ်ဆင့် လိုသလို အစားထိုးသတ်မှတ်နိုင်သည်။
+`system` လုပ်ကွက်များ၊ `messages[].content` နှင့် `tools[].description` / `tools[].function.description` အားလုံးတွင် အသုံးချသည်။ `setSensitiveWords()` မှတစ်ဆင့် အော်ပရေတာ- ကျော်ဖြတ်နိုင်သော။
 
-### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` provider များ
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` ပံ့ပိုးပေးသည်။
 
-"Claude Code အစစ်" traffic ကိုသာ လက်ခံသည့် third-party Anthropic relay များအတွက်-
+"အစစ်အမှန် Claude ကုဒ်" အသွားအလာကိုသာလက်ခံသည့် Third-party Anthropic relay များအတွက်-
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- မူလအတိုင်း `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
-- CC Compatible upstream တစ်ခုက redacted thinking stream များကို အထူးလိုအပ်သည့်အခါ connection တစ်ခုချင်းစီအလိုက် "Enable redact-thinking beta" toggle သည် `redact-thinking-2026-02-12` ကို ထည့်ပေးသည်
-- Connection တစ်ခုချင်းစီအလိုက် "Enable summarized thinking display" toggle သည် `providerSpecificData.requestDefaults.summarizeThinking` ကို သိမ်းဆည်းပြီး display mode မသတ်မှတ်ရသေးသော CC Compatible thinking တောင်းဆိုမှုများတွင် `display: "summarized"` ကို ထည့်ပေးသည်
-- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x မျိုးဆက်)
-- မူလ path- `/v1/messages?beta=true`
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- မူရင်းအားဖြင့်`anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"`
+- ချိတ်ဆက်မှုတစ်ခုချင်းအလိုက် "ပြန်လည်ပြင်ဆင်ထားသော တွေးခေါ်မှု ဘီတာဖွင့်ရန်" အဖွင့်အပိတ်သည် CC လိုက်ဖက်နိုင်သော အထက်ရေစီးကြောင်းတွင် အထူးပြင်ဆင်ထားသော တွေးခေါ်မှုများ လိုအပ်သည့်အခါ `redact-thinking-2026-02-12` ပေါင်းထည့်သည်
+- ချိတ်ဆက်မှုတစ်ခုစီတွင် "အကျဉ်းချုပ်တွေးခေါ်မှုပြသမှုကို ဖွင့်ပါ" သည် `providerSpecificData.requestDefaults.summarizeThinking` ကို သိမ်းဆည်းကာ CC ကို ပြသသည့်မုဒ်ကို မသတ်မှတ်ရသေးသော လိုက်ဖက်ညီသော တွေးခေါ်မှုတောင်းဆိုချက်များသို့ `display: "summarized"` ကို ပေါင်းထည့်သည်
+- `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (Opus/Sonnet 4.x မိသားစု)
+- မူရင်းလမ်းကြောင်း- `/v1/messages?beta=true`
 
-Bundle တစ်ခုတည်းထဲရှိ ဆက်စပ် module များ-
+တူညီသောအစုအဝေးရှိ ညီမ မော်ဂျူးများ-
 
-- `claudeCodeConstraints.ts` — temperature + cache-control စည်းမျဉ်းများ
-- `claudeCodeToolRemapper.ts` — tool အမည် ပြန်လည် mapping လုပ်ခြင်း
-- `claudeCodeExtraRemap.ts` — နောက်ထပ် payload normalization
+- `claudeCodeConstraints.ts` — အပူချိန် + cache-control စည်းမျဉ်းများ
+- `claudeCodeToolRemapper.ts` — တူးလ်အမည်ကို ပြန်လည်ပုံဖော်ခြင်း။
+- `claudeCodeExtraRemap.ts` — အပို payload normalization
 
 ---
 
-## Antigravity Stealth
+## Antigravity ကိုယ်ပျောက်
 
-Antigravity တောင်းဆိုမှုများသည် ခေါ်ဆိုသူ၏စာသားကို byte-for-byte မပြောင်းလဲဘဲ ထိန်းသိမ်းထားသည်။ OmniRoute သည် prompt များထဲသို့ zero-width စာလုံးများ မထည့်သွင်းသလို IDE client တစ်ခုကို တုပရန် tool များ၏အမည်ကို ပြောင်းခြင်း/ထည့်သွင်းခြင်းလည်း မပြုလုပ်ပါ။
+Antigravity သည် ခေါ်ဆိုသူစာသား byte-for-byte ကို ထိန်းသိမ်းထားသည်။ OmniRoute IDE client ကိုတုပရန် prompts သို့မဟုတ် rename/inject ကိရိယာများတွင် သုညအကျယ်အက္ခရာများကို မထည့်ပါ။
 
 ### `antigravityHeaderScrub.ts`
 
-Forward မလုပ်မီ Stainless SDK marker များ (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`) ကို ဖယ်ရှားသည်။
+ထပ်ဆင့်မပို့မီတွင် Stainless SDK အမှတ်အသားများ (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`)။
 
-### ⚠️ အန္တရာယ်- `ANTIGRAVITY_CREDITS=always` (account ပိတ်ပင်ခံရနိုင်ခြေ အလွန်မြင့်သောနေရာ)
+### ⚠️ အန္တရာယ်- `ANTIGRAVITY_CREDITS=always` (အကောင့်-ပိတ်ပင်တားဆီးမှု hot spot)
 
-`ANTIGRAVITY_CREDITS=always` (`open-sse/executors/antigravity.ts` က အသုံးပြုသည်) သည် Google ၏ free-tier quota ဖြင့် ကန့်သတ်ခွင့်ပြုမည့်အစား တောင်းဆိုမှု **တိုင်းကို** Antigravity AI Credit Overages (အခပေး Google credit များ) မှတစ်ဆင့် route လုပ်သည်။ ၎င်းကို feature တစ်ခုအဖြစ် မှတ်တမ်းတင်ထားသော်လည်း **ကျွန်ုပ်တို့တွေ့ရသည့် ToS ချိုးဖောက်မှုဆိုင်ရာ report များထဲတွင် အဖြစ်အများဆုံး တစ်ခုတည်းသောအကြောင်းရင်းဖြစ်သည်** — `=always` ဖြင့် နာရီအနည်းငယ် အသုံးပြုပြီးနောက် Google Ultra account အများအပြားသည် `403 / "service disabled for ToS violation" / insufficient_quota` ဖြင့် ပိတ်ပင်ခံခဲ့ရသည်။
+`ANTIGRAVITY_CREDITS=always` ( `open-sse/executors/antigravity.ts`) လမ်းကြောင်းများဖြင့် စားသုံးသည်။** တိုင်း** Antigravity AI Credit Overages (paid Google ခရက်ဒစ်များ) မှတဆင့် Google၏ အခမဲ့အဆင့်ခွဲတမ်း gate များကို ခွင့်မပြုဘဲ တောင်းဆိုပါ။ ၎င်းကို အင်္ဂါရပ်တစ်ခုအဖြစ် မှတ်တမ်းတင်ထားသော်လည်း ၎င်းသည် ဖြစ်၏။** ကျွန်ုပ်တို့တွေ့မြင်ရသော အဖြစ်အများဆုံး ToS-ချိုးဖောက်မှုအစီရင်ခံစာ** — အများအပြား Google Ultra အကောင့်များကို `=always` ဖြင့် နာရီအနည်းငယ်ကြာ အသုံးပြုပြီးနောက် `403 / "service disabled for ToS violation" / insufficient_quota` ဖြင့် ပိတ်ပင်ထားသည်။
 
-Upstream enforcement သည် OmniRoute က ကာကွယ်နိုင်သည့်အရာမဟုတ်ဘဲ **Google ဘက်တွင်** ဖြစ်သည်။ Env var အမည်နှင့် ရှိပြီးသား docs များကြောင့် ၎င်းသည် ဘေးကင်းစွာ ပြောင်းဖွင့်နိုင်သည့် setting တစ်ခုဟု ထင်ရသော်လည်း အမှန်မှာ မဟုတ်ပါ။
+အထက်ပိုင်း ဥပဒေစိုးမိုးမှု ဖွင့်ထားသည်။**Google၏ဘေးထွက်** OmniRoute မည်သည့်အရာမှ တားဆီးနိုင်မည်မဟုတ်ပေ။ env var အမည်နှင့် ရှိပြီးသားစာရွက်စာတမ်းများသည် လှန်ရန် ဘေးကင်းသောခလုတ်တစ်ခုကဲ့သို့ အသံထွက်စေသည်။ မဟုတ်ဘူး။
 
-**ဤအရာက free-tier သီးသန့်အသုံးပြုမှုထက် abuse detection ကို ပိုမိုပြင်းထန်စွာ ဖြစ်စေသည့်အကြောင်းရင်းများ-**
+**၎င်းသည် အခမဲ့အဆင့်သီးသန့်အသုံးပြုမှုထက် အလွဲသုံးစားပြုမှုကို ထောက်လှမ်းခြင်းထက် ပိုမိုပြင်းထန်စွာ အဘယ်ကြောင့်ဆွဲယူသနည်း-**
 
-- Google account တစ်ခုတည်းတွင် အလိုအလျောက် ငွေသုံးစွဲမှုကို ဆက်တိုက်လုပ်ဆောင်ခြင်းသည် free-tier က quota ပြည့်ပြီး ရပ်သွားခြင်းနှင့်မတူဘဲ အခြားပုံစံဖြင့် flag လုပ်ခံရသည်။
-- Credit overage များတွင် rate အမြင့်ဆုံးကန့်သတ်ချက် မရှိသောကြောင့် မှားယွင်းစွာ configure လုပ်ထားသည့် client တစ်ခုသည် မိနစ်ပိုင်းအတွင်း USD ရာပေါင်းများစွာ ကုန်ဆုံးစေနိုင်ပြီး API key ပြန်လည်ရောင်းချခြင်း သို့မဟုတ် bot traffic ကဲ့သို့ မြင်ရနိုင်သည်။
-- တူညီသော external IP မှ OmniRoute user အများအပြားက overage credit များကို ပြိုင်တူအသုံးပြုခြင်းသည် သံသယဖြစ်စေသည့် signal ကို ပိုမိုပြင်းထန်စေသည်။
+- အခမဲ့အဆင့် hits-quota-and-stops များထက် မတူညီသော Google အကောင့်အလံတစ်ခုအတွက် စဉ်ဆက်မပြတ် အလိုအလျောက် သုံးစွဲမှု။
+- ခရက်ဒစ်ပိုလျှံမှုများတွင် နှုန်းထားမျက်နှာကျက်မရှိသောကြောင့် သတ်မှတ်ပုံစံမှားထားသော client သည် မိနစ်အနည်းငယ်အတွင်း USD ရာနှင့်ချီပြီးလောင်ကျွမ်းနိုင်ပြီး API-key ပြန်လည်ရောင်းချခြင်း သို့မဟုတ် bot လမ်းကြောင်းကဲ့သို့ဖြစ်သည်။
+- တူညီသောပြင်ပ IP မှ သက်တမ်းလွန်ခရက်ဒစ်များကို အပြိုင်နှိပ်သော OmniRoute သုံးစွဲသူအများအပြားသည် အချက်ပြမှုကို ပေါင်းစပ်ပေးသည်။
 
-**အကြံပြုထားသော ရပ်တည်ချက်-**
+**အကြံပြုထားသော ကိုယ်ဟန်အနေအထား**
 
-1. Operator က အခပေး credit နှင့် account enforcement အန္တရာယ်ကို အတိအကျ လက်ခံထားခြင်းမရှိပါက မူလ `ANTIGRAVITY_CREDITS=off` ကို ဆက်ထားပါ။ `retry` သည် ပုံမှန်တောင်းဆိုမှုကို ဦးစွာပို့ပြီး သတ်မှတ်ချက်ပြည့်မီသည့် quota 429 ရရှိပြီးနောက် အများဆုံးတစ်ကြိမ်သာ credit များ ထည့်သွင်းသည်။ `always` သည် ပထမဆုံးတောင်းဆိုမှုတွင်ပင် credit များကို ထည့်သွင်းသည်။
-2. Antigravity account တစ်ခုတည်းကို အပြည့်အဝ ဖိအားပေးမည့်အစား **Auto-Combo မှတစ်ဆင့် provider များအကြား load ကို ဖြန့်ဝေပါ** (`model: "auto"` သို့မဟုတ် `kr/glm/etc`-combo)။
-3. Antigravity provider ၏ edit page တွင် **connection တစ်ခုချင်းစီအလိုက် RPM ကန့်သတ်ချက်များ သတ်မှတ်ပါ** (Dashboard → Providers → Antigravity → connection → rate limit)။ ဆက်တိုက်အသုံးပြုမှုအတွက် 30–60 RPM သည် ကာကွယ်ပြောဆိုနိုင်သော အမြင့်ဆုံးကန့်သတ်ချက်ဖြစ်သည်။
-4. **Operator က ထိန်းချုပ်ထားသည့် တည်ငြိမ်သော upstream networking ကို အသုံးပြုပါ**၊ ထို့အပြင် ဆက်စပ်မှုမရှိသည့် user များ သို့မဟုတ် workload များကြားတွင် account တစ်ခုတည်းကို မျှဝေခြင်းမှ ရှောင်ကြဉ်ပါ။
-5. **ပိတ်ပင်ခံရပါက**- Google က ပေးပို့သည့် `quota_exceeded` / `service disabled` response body အတိအကျနှင့်အတူ `support.google.com` → "Restore Workspace/Account access" မှတစ်ဆင့် အယူခံဝင်ပါ။ ပြန်လည်ဖွင့်ပေးမည်ဟု အာမခံချက်မရှိပါ။
+1. အော်ပရေတာမှ အခပေးခရက်ဒစ်နှင့် အကောင့်စိုးမိုးရေးအန္တရာယ်ကို ပြတ်သားစွာ လက်မခံပါက မူရင်း `ANTIGRAVITY_CREDITS=off` ထားရှိပါ။ `retry` သည် ပုံမှန်တောင်းဆိုချက်အား ဦးစွာပေးပို့ပြီး သတ်မှတ်ချက်ပြည့်မီသော ခွဲတမ်း 429 ပြီးနောက် တစ်ကြိမ်တွင် ခရက်ဒစ်ကို အများဆုံး ထည့်သွင်းပါသည်။ `always` သည် ပထမတောင်းဆိုချက်တွင် ခရက်ဒစ်ကို ထိုးသွင်းသည်။
+2. **Auto-Combo မှတစ်ဆင့် ဝန်ဆောင်မှုပေးသူများအကြား ဝန်ကို ဖြန့်ကြက်ပါ။** Antigravity အကောင့်တစ်ခုတည်းကို ပြည့်နှက်မည့်အစား (`model: "auto"` သို့မဟုတ် `kr/glm/etc` -combo)။
+3. **ချိတ်ဆက်မှု RPM န့်သတ်ချက်များကို သတ်မှတ်ပါ။** Antigravity ဝန်ဆောင်မှုပေးသူ၏ တည်းဖြတ်စာမျက်နှာ (ဒက်ရှ်ဘုတ် → ဝန်ဆောင်မှုပေးသူများ → Antigravity → ချိတ်ဆက်မှု → နှုန်းကန့်သတ်ချက်)။ 30-60 RPM သည် စဉ်ဆက်မပြတ်အသုံးပြုမှုအတွက် ခုခံကာကွယ်နိုင်သော အထက်ဘောင်တစ်ခုဖြစ်သည်။
+4. **တည်ငြိမ်သော၊ အော်ပရေတာထိန်းချုပ်ထားသော အထက်စီးကြောင်းကွန်ရက်ကို အသုံးပြုပါ။** နှင့် မသက်ဆိုင်သော အသုံးပြုသူများ သို့မဟုတ် အလုပ်တာဝန်များကြားတွင် အကောင့်တစ်ခုမျှဝေခြင်းကို ရှောင်ကြဉ်ပါ။
+5. **တားမြစ်ရင်** : `support.google.com` → မှတဆင့် အယူခံဝင်သည် " Workspace/Account ဝင်ရောက်မှုကို ပြန်လည်ရယူပါ " အတိအကျ `quota_exceeded` / `service disabled` တုံ့ပြန်မှုကိုယ်ထည် Google ပို့လိုက်သည် ။ ပြန်လည်ထူထောင်ခြင်းကို အာမမခံနိုင်ပါ။
 
-Environment reference တွင် credits mode တစ်ခုချင်းစီ၏ account နှင့် ငွေသုံးစွဲမှုဆိုင်ရာ သက်ရောက်မှုများကို မှတ်တမ်းတင်ထားသည်။
+ပတ်ဝန်းကျင်သည် အကောင့်ကို ကိုးကားပြီး ခရက်ဒစ်မုဒ်တစ်ခုစီ၏ သက်ရောက်မှုများကို သုံးစွဲသည်။
 
-သက်ဆိုင်ရာနေရာများ-
+#### `=always`: Antigravity OAuth routing ယေဘုယျအားဖြင့်သာမက
 
-- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` ကို ဖတ်သည်
-- `src/lib/oauth/providers/antigravity.ts` — credential ချိတ်ဆက်စီမံမှု
-- မူရင်း incident report- Discussion [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+ဆိုင်းငံ့ခြင်းများသည် အကြွေးပိုတောင်းခြင်းအတွက် အကန့်အသတ်မရှိပါ။ 2026 ခုနှစ် နိုဝင်ဘာလတွင် အစီရင်ခံစာများ (#19223, #19266) သည် `antigravity` နှင့် `agy` (Antigravity CLI) ဝန်ဆောင်မှုပေးသူများမှတဆင့် လမ်းကြောင်းပြနေစဉ် ဆိုင်းငံ့ထားသည့် Google အကောင့်များစွာကို ဖော်ပြသည်-
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+ဝန်ဆောင်မှုပေးသူနှစ်ဦးစလုံးသည် Antigravity ထုတ်ကုန် OAuth စက်ရှင်ဖြင့် စစ်မှန်ကြောင်းသက်သေပြပြီး ယင်းမှာ ဒက်ရှ်ဘုတ်၏ အန္တရာယ်သတိပေးချက် ("ဤဝန်ဆောင်မှုပေးသူသည် သင်၏တရားဝင်ထုတ်ကုန် session/OAuth အသုံးပြုသည်၊ proxy/router အသုံးပြုမှုအတွက် အခွင့်မသာသော") ချိတ်ဆက်မှုမထည့်မီ သတိပေးထားသည်။ အထက်ဖော်ပြပါ အကြံပြုချက်တစ်ခုမှ အဆိုပါအသုံးပြုမှုကို တရားဝင်ခွင့်ပြုထားခြင်းမရှိပါ။ ၎င်းတို့သည် အကောင့်တစ်ခုတွင် ယာဉ်အသွားအလာမည်မျှကိုသာ လျှော့ချပေးသည်။
+
+**Gemini မော်ဒယ်များအတွက် ခွင့်ပြုထားသော API အင်တာဖေ့စ်များ။** Google OmniRoute APIs မှတဆင့် Gemini သို့ ပရိုဂရမ်စနစ်ဖြင့် ဝင်ရောက်ခွင့် ပေးသည်
+
+| ပံ့ပိုးသူ ID | ဒက်ရှ်ဘုတ်အမည်              | ယုံကြည်ချက်                                                                                    |
+| ------------ | --------------------------- | ---------------------------------------------------------------------------------------------- |
+| `gemini`     | Gemini (Google AI စတူဒီယို) | Google AI Studio မှGemini API သော့ (အခမဲ့အဆင့်ရရှိနိုင်သည်)                                    |
+| `vertex`     | Vertex AI                   | ဝန်ဆောင်မှုအကောင့် JSON၊ OAuth ဝင်ရောက်ခွင့် တိုကင် သို့မဟုတ် Vertex Express API သော့ (Gemini) |
+
+ဤဝန်ဆောင်မှုပေးသူများသည် Antigravity ထုတ်ကုန်စက်ရှင်နှင့်မတူဘဲ API ဝင်ရောက်မှုအတွက် အထောက်အထားများ Google ပြဿနာများကို အသုံးပြုသည်။ ၎င်းတို့သည် အသုံးပြုမှုတိုင်းကို လိုက်လျောညီထွေဖြစ်စေရန် သို့မဟုတ် ပြဋ္ဌာန်းခြင်း၏အန္တရာယ်ကို ဖယ်ရှားခြင်းမပြုပါ- တစ်ခုစီကို ၎င်းတို့၏ ဖြန့်ကျက်မှုအတွက် စစ်ဆေးရန် အော်ပရေတာက ၎င်း၏ကိုယ်ပိုင်သတ်မှတ်ချက်များဖြင့် အုပ်ချုပ်ထားသည်။ ဥပမာအားဖြင့်၊ [Gemini API အပိုဝန်ဆောင်မှုစည်းမျဥ်းစည်းကမ်းများသည်](https://ai.google.dev/gemini-api/terms) API ဖောက်သည်များကို ဥရောပစီးပွားရေးဧရိယာ၊ ဆွစ်ဇာလန် သို့မဟုတ် United Kingdom ရှိ သုံးစွဲသူများထံ ပေးဆောင်သည့်အခါတွင်သာ အခပေးဝန်ဆောင်မှုများကို ခွင့်ပြုပေးပြီး Google၏ ထုတ်ကုန်များကို ပိုမိုကောင်းမွန်စေရန်အတွက် ပေးပို့သည့်အကြောင်းအရာကို အသုံးပြုနိုင်ပါသည်။ Vertex AI သည် Google Cloud စည်းကမ်းချက်များ ( [Service Specific Terms](https://cloud.google.com/terms/service-terms) ) တွင် ကျရောက်သည်။ စျေးနှုန်းနှင့် ခွဲတမ်းများသည် Antigravity စာရင်းသွင်းခြင်းထက် ထို API စည်းကမ်းချက်များကို လိုက်နာသည်။
+
+အထက်တွင်ဖော်ပြထားသော Antigravity ဆိုင်းငံ့မှုများကို ရှောင်ရှားလိုသော အော်ပရေတာများသည် ၎င်းတို့၏အသုံးပြုမှုသည် ဝန်ဆောင်မှုပေးသူ၏ သတ်မှတ်ချက်များနှင့် ကိုက်ညီမှု `agy` စစ်ဆေးပြီးနောက် ဤဝန်ဆောင်မှုပေးသူများအနက်မှ တစ်ခုမှတစ်ဆင့် Gemini အသွားအလာကို လမ်းကြောင်းပေးသင့်သည် `antigravity`
+
+ထိရန်အချက်များ-
+
+- `open-sse/executors/antigravity.ts` — `process.env.ANTIGRAVITY_CREDITS` ဖတ်သည်။
+- `src/lib/oauth/providers/antigravity.ts` — ယုံကြည်စိတ်ချရသော ပိုက်ဆက်ခြင်း။
+- မူရင်းအဖြစ်အပျက်အစီရင်ခံစာ- ဆွေးနွေးချက် [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### `cli` ပရိုဖိုင်အတွက် ရွေးချယ်နိုင်သော Go TLS ဘေးတွဲကား
+
+`ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` အင်္ဂါရပ်အလံ (မူလ `false`) သည် `antigravity` ကလိုင်းယင့်ပရိုဖိုင်၏ `cli` ကလိုင်းယ `agy` ပရိုဖိုင်၏ အပြင်ဘက် HTTP တောင်းဆိုမှုများကို Go helper အသေးတစ်ခုမှတစ်ဆင့် ပေးပို့သည်၊ ထို့ကြောင့် TLS လက်ဆွဲနှုတ်ဆက်ခြင်းနှင့် HTTP/1.1 ဘောင်များသည် Go ၏ စံပြစာကြည့်တိုက်မှ ဆင်းသက်လာသည်၊ ၎င်းတို့သည် Antigravity CLI ကိုယ်တိုင်အတွက် လုပ်ဆောင်သည်။ အခြား client ပရိုဖိုင်များနှင့် အခြားဝန်ဆောင်မှုပေးသူများသည် ၎င်းကို မည်သည့်အခါမျှ အသုံးမပြုပါ။ ၎င်းသည် ရွေးချယ်မှုတွင် သယ်ယူပို့ဆောင်ရေး (ပံ့ပိုးမှုပြန်လည်သုံးသပ်ခြင်း- #22565) အဖြစ် #21477 ဖြင့် တင်ပို့ခဲ့ပြီး အထက်ဖော်ပြပါ အကောင့်အန္တရာယ်မှတ်စုများကို မပြောင်းလဲပါ။
+
+**ပံ့ပိုးထားသောပတ်ဝန်းကျင်များ**
+
+- အကူအညီပေးသူသည် Linux၊ macOS သို့မဟုတ် Windows x64 သို့မဟုတ် arm64 တွင် တည်ဆောက်သူ၏ပလပ်ဖောင်းအတွက် တည်ဆောက်သူ၏ပလပ်ဖောင်းအတွက် Go 1.22 သို့မဟုတ် ၎င်းထက်ပိုမိုသော `open-sse/native/antigravity-go-tls/` မှ သီးခြားဒွိနရီတစ်ခုဖြစ်သည်။ `npm run build` `go` PATH ပေါ်ရှိသောအခါ ၎င်းကို တည်ဆောက်ပြီး သီးခြားအစုအဝေးတွင် မိတ္တူကူးသည်။ Go မပါဘဲ၊ တည်ဆောက်မှုမှတ်တမ်းများသည် `Antigravity Go TLS sidecar skipped` နှင့် ဆက်သွားနေသည်။ အရင်းအမြစ်ငွေရှင်းမှုတွင် `npm run build:native:antigravity-go-tls` ၎င်းကို နေရာတွင် တည်ဆောက်သည်။
+- စတင်ချိန်တွင်၊ OmniRoute app root အောက်တွင် `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` on Windows) ကိုရှာဖွေသည်- `next.config.mjs` တွင်သတ်မှတ်ထားသောပရောဂျက် root သို့မဟုတ် standalone build ရှိ `server.js` ၏လမ်းညွှန်ကိုရှာဖွေသည်။
+- repository `Dockerfile` မှတည်ဆောက်ထားသောပုံများတွင် helper မပါဝင်ပါ၊ အကြောင်းမှာ build stage တွင် Go toolchain မရှိပါ။ အဲဒီမှာ အလံက သက်ရောက်မှုမရှိဘူး။
+
+**ကန့်သတ်ချက်များကို သိရှိသည်။**
+
+- ကူညီသူသည် ဆာဗာစတင်ဖွင့်သောအခါမှသာ စတင်သည်၊ ထို့ကြောင့် အလံကိုဖွင့်၍ ပြန်လည်စတင်ရန် လိုအပ်ပါသည်။
+- binary ပျောက်ဆုံးနေပါက 5 စက္ကန့်အတွင်း အဆင်သင့်အစီရင်ခံခြင်းမရှိပါက သို့မဟုတ် နောက်မှထွက်ပါက၊ တောင်းဆိုချက်များသည် standard `fetch` လမ်းကြောင်းကို အသုံးပြုပါ။ OmniRoute ဆာဗာပြန်လည်စတင်သည်အထိ အကူအညီပေးသူကို ပြန်လည်စတင်မည်မဟုတ်ပါ။
+- တောင်းဆိုချက်တစ်ခုသည် ထပ်လောင်းပရောက်စီမှတဆင့် သို့မဟုတ် `http`၊ `https`၊ `socks5` သို့မဟုတ် `socks5h` မဟုတ်သော၊ ၎င်း၏ကိုယ်ထည်သည် stream သို့မဟုတ် `FormData` ဖြစ်သည့်အခါ သို့မဟုတ် ၎င်းသည် စိတ်ကြိုက်ပေးပို့သူ သို့မဟုတ် DNS ပင်ထိုးရန် လိုအပ်သည့်အခါ တောင်းဆိုချက်တစ်ခုသည်လည်း စံ `fetch` လမ်းကြောင်းကို အသုံးပြုသည်။
+- တောင်းဆိုချက်တစ်ခုသည် အကူအညီပေးသူထံ မရောက်သည့်အခါ သို့မဟုတ် တစ်စုံတစ်ရာကို အထက်သို့ ပို့ထားသည်ကို မပြသသည့် အမှားတစ်ခု TLS `fetch` ၊ အသုံးမပြုနိုင်သော ပရောက်စီဆက်တင်တစ်ခု သို့မဟုတ် ၎င်းသည် ဖတ်မရသော မက်တာဒေတာကို တောင်းဆိုပါသည်။ ခေါ်ဆိုသူအား ပယ်ဖျက်လိုက်သော တောင်းဆိုချက်တစ်ခု၊ ပြင်ပအစောင့်တပ်မှ ပိတ်ဆို့ထားသည့် ဦးတည်ရာတစ်ခုနှင့် တောင်းဆိုချက်အား ပြန်ညွှန်းသည့်အစား ပျက်ကွက်ခြင်းကို ခွင့်မပြုပါ။ အခြားသော အမှားအယွင်းတစ်ခုခုပြီးနောက်၊ အချိန်ကုန်ဆုံးမှုများပါဝင်သည်၊ `GET`၊ `HEAD` နှင့် `OPTIONS` တောင်းဆိုချက်များကိုသာ ပြန်စမ်းကြည့်ပါ။ ချတ် `POST` ကဲ့သို့သော အခြားတောင်းဆိုမှုမှန်သမျှကို နှစ်ကြိမ် ပို့မည့်အစား မအောင်မြင်ပါ။
+- ကူညီသူသည် `127.0.0.1` တွင်သာ၊ OS သတ်မှတ်ပေးထားသည့် ဆိပ်ကမ်းတစ်ခုပေါ်တွင်သာ နားထောင်ပြီး စတင်ချိန်တွင် ၎င်းထံသို့ တိုကင် OmniRoute ဖြတ်သွားသည့် တောင်းဆိုချက်များကိုသာ လက်ခံသည်။
+
+ထိရန်အချက်များ-
+
+- အကူအညီပေးသူကို အသုံးပြုရန် တောင်းဆိုသည့်`open-sse/utils/antigravityGoFetch.ts` — နှင့် အစားထိုး စည်းမျဉ်းများ
+- `open-sse/utils/antigravityGoTlsStartup.ts` — ဒွိရှာဖွေမှုနှင့် စတင်မှု
+- `scripts/build/build-antigravity-go-tls.mjs` — စိတ်ကြိုက်တည်ဆောက်မှု
 
 ---
 
@@ -218,19 +283,20 @@ MITM endpoint အားလုံးတွင် စီမံခန့်ခွ�
 
 ---
 
-## User-Agent အစားထိုးသတ်မှတ်ချက်များ — env vars (`.env.example` အပိုင်း 12)
+## အသုံးပြုသူ-အေးဂျင့်သည် — env vars ကို အစားထိုးသည် (`.env.example` အပိုင်း 12)
 
-| Variable                 | မူလတန်ဖိုး                                                      |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| ပြောင်းလဲနိုင်သော   | ပုံသေ                                              |
+| ------------------- | -------------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`               |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)`      |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                        |
+| `KIRO_USER_AGENT`   | _(မသတ်မှတ်ထားဘဲ၊ အောက်ဖော်ပြပါမှတ်ချက်ကိုကြည့်ပါ)_ |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                        |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                                   |
 
-Dynamic lookup မှတစ်ဆင့် `open-sse/executors/base.ts::buildHeaders()` က အသုံးပြုသည်။ **Provider များက CLI version အသစ်များ ထုတ်လွှင့်သည့်အခါ ဤတန်ဖိုးများကို မြှင့်တင်ပါ** — ခေတ်မမီတော့သော UA string များကို client အဟောင်းများအဖြစ် စတင်ငြင်းပယ်လာမည်ဖြစ်သည်။
+ရွေ့လျားရှာဖွေမှုမှတစ်ဆင့် `open-sse/executors/base.ts::buildHeaders()` မှစားသုံးသည်။** ဝန်ဆောင်မှုပေးသူများသည် CLI ဗားရှင်းအသစ်များထုတ်သည့်အခါ ၎င်းတို့ကို ဆောင့်ကန်ပါ။** — stale UA strings များသည် ခေတ်မမီတော့သော ဖောက်သည်များအဖြစ် ငြင်းပယ်ခံရတော့သည်။
+
+Kiro `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`၊ machineId a hash a account identifier) တွင်၎င်း၏ဝိသေသလက္ခဏာကိုတည်ဆောက်ပြီး pin ထက် Kiro IDE ဗားရှင်းအသစ်ကို နာမည်ပေးမှသာ `open-sse/executors/kiro.ts` တွင် `KIRO_USER_AGENT` အသုံးပြုပါသည်။ Kiro ဗားရှင်း-ကြမ်းပြင် အဖုအထစ်ကို လိုက်နာရန်၊ ၎င်းအစား `KIRO_IDE_VERSION` ကို သတ်မှတ်ပါ။
 
 ## CLI လိုက်ဖက်ညီမှုမုဒ် Toggle များ (`.env.example` အပိုင်း 13)
 

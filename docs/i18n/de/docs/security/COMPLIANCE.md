@@ -5,61 +5,80 @@
 ---
 
 > **Quelle der Wahrheit:** `src/lib/compliance/`, `src/app/api/compliance/`
-> **Zuletzt aktualisiert:** 2026-06-28 — v3.8.40
 
-OmniRoute protokolliert administrative Aktionen, Authentifizierungsereignisse, Änderungen am Lebenszyklus von Anbieterzugangsdaten und Aufrufe von MCP-Tools in SQLite-gestützten Audit-Tabellen. Diese Seite beschreibt, was protokolliert wird, wo die Daten gespeichert werden, wie lange sie aufbewahrt werden, wie API-Schlüssel die Protokollierung deaktivieren können und wie die Daten abgefragt werden können.
+OmniRoute zeichnet Verwaltungsaktionen, Authentifizierungsereignisse, Änderungen im Lebenszyklus von Anbieteranmeldeinformationen und Aufrufe MCP Tools in SQLite-gestützten Prüftabellen auf. Auf dieser Seite erfahren Sie, was protokolliert wird, wo es gespeichert wird, wie lange es aufbewahrt wird, wie sich API Schlüssel abmelden können und wie die Daten abgefragt werden.
 
-Die Implementierung befindet sich in `src/lib/compliance/index.ts` (T-43 — „Compliance-Kontrollen“) und `src/lib/compliance/providerAudit.ts`. Audit-Schreibvorgänge lösen niemals Ausnahmen aus: Bei einem Fehler wird dieser stillschweigend abgefangen, damit die Audit-Protokollierung den eigentlichen Anfrageablauf nicht unterbrechen kann.
+Die Implementierung befindet sich in `src/lib/compliance/index.ts` (T-43 — „Compliance Controls“) und `src/lib/compliance/providerAudit.ts`. Audit-Schreibvorgänge lösen nie aus: Bei jedem Fehler wird der Aufruf stillschweigend verschluckt, sodass die Audit-Protokollierung den Hauptanforderungsfluss nicht unterbrechen kann.
 
 ## Was protokolliert wird
 
 ### Administrative Audit-Ereignisse (`audit_log`)
 
-Jeder Aufruf von `logAuditEvent({ action, actor, target, details, ... })` erzeugt eine Zeile. Aktionszeichenfolgen folgen dem Muster `domain.verb` (oder `domain.verb.outcome`). Zu den im Quellcode bestätigten Aktionstypen gehören:
+Jeder Aufruf von `logAuditEvent({ action, actor, target, details, ... })` erzeugt
+eine Zeile. Aktionszeichenfolgen folgen dem Muster
+`domain.verb` (oder `domain.verb.outcome`). Bestätigte Aktionstypen im
+Quellbaum sind:
 
-| Aktion                               | Quelle                                  |
-| ------------------------------------ | --------------------------------------- |
-| `auth.login.success`                 | `src/app/api/auth/login/route.ts`       |
-| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`       |
-| `auth.login.error`                   | `src/app/api/auth/login/route.ts`       |
-| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`       |
-| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`       |
-| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`      |
-| `provider.credentials.created`       | `src/app/api/providers/route.ts`        |
-| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`   |
-| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`        |
-| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`      |
-| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts` |
-| `compliance.cleanup`                 | `src/lib/compliance/index.ts`           |
+| Aktion                               | Quelle                                   |
+| ------------------------------------ | ---------------------------------------- |
+| `auth.login.success`                 | `src/app/api/auth/login/route.ts`        |
+| `auth.login.failed`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.locked`                  | `src/app/api/auth/login/route.ts`        |
+| `auth.login.error`                   | `src/app/api/auth/login/route.ts`        |
+| `auth.login.misconfigured`           | `src/app/api/auth/login/route.ts`        |
+| `auth.login.setup_required`          | `src/app/api/auth/login/route.ts`        |
+| `auth.logout.success`                | `src/app/api/auth/logout/route.ts`       |
+| `provider.credentials.created`       | `src/app/api/providers/route.ts`         |
+| `provider.credentials.updated`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.revoked`       | `src/app/api/providers/[id]/route.ts`    |
+| `provider.credentials.batch_revoked` | `src/app/api/providers/route.ts`         |
+| `sync.token.created`                 | `src/app/api/sync/tokens/route.ts`       |
+| `sync.token.revoked`                 | `src/app/api/sync/tokens/[id]/route.ts`  |
+| `compliance.cleanup`                 | `src/lib/compliance/index.ts`            |
+| `api_key.auth.touch`                 | `src/server/authz/policies/clientApi.ts` |
 
-Jeder Eintrag erfasst `action`, `actor` (standardmäßig `"system"`), `target`, `details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`, `request_id` und `timestamp`. Vertrauliche Schlüssel (`apiKey`, `accessToken`, `refreshToken`, `password`, alle mit `*token`/`*secret`/`*apikey` übereinstimmenden Schlüssel usw.) werden rekursiv durch `"[redacted]"` ersetzt, bevor die Zeile geschrieben wird.
+Jeder Eintrag erfasst `action`, `actor` (Standardwert ist `"system"`), `target`,
+`details`/`metadata` (JSON), `ip_address`, `resource_type`, `status`,
+`request_id` und `timestamp`. Sensible Schlüssel (`apiKey`, `accessToken`,
+`refreshToken`, `password`, alle Schlüssel, die auf `*token`/`*secret`/`*apikey`
+passen, usw.) werden rekursiv zu `"[redacted]"` redigiert, bevor die Zeile
+geschrieben wird.
+
+Zeilen mit `api_key.auth.touch` erfassen erfolgreiche API-Key-Metadaten- und
+Discovery-Lesevorgänge (GET/HEAD), die niemals das Request-Log erreichen:
+welcher Schlüssel wann und welcher normalisierte Pfad verwendet wurde,
+zusammengeführt und auf 1.000 Zeilen begrenzt. Schlüssel mit `noLog` sowie der
+Umgebungsschlüssel werden übersprungen. Die IP-Adresse und der User-Agent des
+Aufrufers werden nur hinzugefügt, wenn das Feature-Flag
+`API_KEY_AUDIT_CLIENT_DETAILS_ENABLED` aktiviert ist (standardmäßig deaktiviert).
 
 ### MCP-Tool-Aufrufe (`mcp_tool_audit`)
 
-Jeder Aufruf eines MCP-Tools schreibt über `open-sse/mcp-server/audit.ts` eine Zeile. Schema (aus `src/lib/db/migrations/002_mcp_a2a_tables.sql`):
+Jeder MCP-Tool-Aufruf schreibt über
+`open-sse/mcp-server/audit.ts` eine Zeile. Schema (aus
+`src/lib/db/migrations/002_mcp_a2a_tables.sql`):
 
 | Spalte           | Hinweise                                         |
 | ---------------- | ------------------------------------------------ |
 | `id`             | automatisch inkrementiert                        |
-| `tool_name`      | MCP-Tool-Kennung                                 |
+| `tool_name`      | MCP-Tool-Bezeichner                              |
 | `input_hash`     | sha256 der Eingabe (keine Nutzdaten gespeichert) |
 | `output_summary` | kurze, gekürzte Zusammenfassung                  |
 | `duration_ms`    | verstrichene Zeit                                |
-| `api_key_id`     | Aufrufer (kann NULL sein)                        |
+| `api_key_id`     | Aufrufer (nullable)                              |
 | `success`        | `1` / `0`                                        |
-| `error_code`     | abschließender Fehlercode bei einem Fehler       |
+| `error_code`     | Endfehlercode bei einem Fehler                   |
 | `created_at`     | ISO-Zeitstempel                                  |
 
-### Anfrage-/Nutzungsprotokolle
+### Request- / Nutzungsprotokolle
 
-Dabei handelt es sich um operative Telemetriedaten (nicht ausschließlich um administrative Audit-Daten), sie verwenden jedoch dieselbe Aufbewahrungspipeline:
+Dies sind operative Telemetriedaten (kein strikt administratives Audit), nutzen
+aber dieselbe Aufbewahrungspipeline:
 
-- `usage_history` — aggregierte Nutzung pro Anfrage
-- `call_logs` — vollständiges Protokoll pro Anfrage (unterliegt einer Zeilenobergrenze, siehe unten)
-- `proxy_logs` — Proxy-Datenverkehrsprotokoll (unterliegt einer Zeilenobergrenze)
-- `request_detail_logs` — veraltetes detailliertes Anfrageprotokoll (wird weiterhin bereinigt, sofern vorhanden)
+- `usage_history` — Nutzungszusammenfassung pro Request
+- `call_logs` — vollständiges Protokoll pro Request (unterliegt der Zeilenbegrenzung, siehe unten)
+- `proxy_logs` — Proxy-Datenverkehrsprotokoll (unterliegt der Zeilenbegrenzung)
+- `request_detail_logs` — älteres detailliertes Request-Protokoll (wird weiterhin bereinigt, falls vorhanden)
 
 ## Speicherschema
 
@@ -85,40 +104,48 @@ Indizes werden für `timestamp`, `action`, `actor`, `resource_type`, `status` un
 
 ## Aufbewahrung und Bereinigung
 
-Es werden zwei separate Aufbewahrungszeiträume berücksichtigt:
+Es werden zwei separate Aufbewahrungsfenster berücksichtigt:
 
-| Umgebungsvariable           | Standard | Gilt für                                                          |
+| Umgebungsvar                | Standard | Gilt für                                                          |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Zeilenbegrenzung für `call_logs`                                  |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Zeilenbegrenzung für `proxy_logs`                                 |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Reihenkappenverkleidung für `call_logs`                           |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Reihenkappenverkleidung für `proxy_logs`                          |
 
-`cleanupExpiredLogs()` führt die Aufbewahrungsbereinigung aus. Die Funktion wird beim Serverstart von `src/instrumentation-node.ts` aufgerufen. Bei jedem Durchlauf wird ein `compliance.cleanup`-Audit-Ereignis mit der Anzahl der gelöschten Einträge pro Tabelle protokolliert. Das Kürzen der Proxy-/Aufrufprotokolle erfolgt stapelweise (`BATCH_SIZE = 5000`), um lange Schreibsperren zu vermeiden.
+`cleanupExpiredLogs()` führt den Retention Pass aus. Es wird nach dem Serverstart von `src/instrumentation-node.ts` ohne Warten geplant, sodass der Start nicht darauf wartet, dass ein großer abgelaufener `usage_history` Rückstand zusammengerollt und gelöscht wird. Der Durchlauf läuft einen UTC Tag pro Anweisung im Hintergrund und gibt zwischen den Tagen nach (das Rollup und Löschen jedes Tages wird weiterhin synchron auf SQLite ausgeführt), und der geplante Aufbewahrungsdurchlauf wird dahinter serialisiert, anstatt sich zu überlappen. Bei jedem Lauf wird ein `compliance.cleanup` Überwachungsereignis mit den Löschzahlen pro Tabelle protokolliert, und der Nutzungsverlaufsdurchlauf protokolliert eine Fortschrittszeile pro gelöschtem Tag. Das Trimmen des Proxy-Protokolls erfolgt stapelweise (`BATCH_SIZE = 5000`), um lange Schreibsperren zu vermeiden. Abgelaufene `call_logs` Zeilen und Zeilen über der `call_logs` Obergrenze werden jeweils 500 Mal gelöscht. Nach jedem dieser Stapel geht der Durchgang in die Ereignisschleife über, sodass zwischendurch Anfragen bedient werden.
 
-Die manuelle Bereinigung des Anfrageverlaufs erfolgt unabhängig von der Aufbewahrungsbereinigung. Die Seite „Anfrageprotokolle“ ruft `POST /api/settings/purge-request-history` auf, wodurch `call_logs`, ältere `request_detail_logs` sowie lokale Anfrageartefakte unter `${DATA_DIR}/call_logs/` gelöscht werden.
+Die manuelle Bereinigung des Anforderungsverlaufs erfolgt unabhängig von der Aufbewahrung. Die Seite „Anforderungsprotokolle“ ruft `POST /api/settings/purge-request-history` auf, wodurch `call_logs`, Legacy `request_detail_logs` und lokale Anforderungsartefakte unter `${DATA_DIR}/call_logs/` gelöscht werden.
 
-Die Standardwerte sind in `src/lib/logEnv.ts` definiert (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Standardwerte werden in `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`) definiert.
 
-## `noLog`-Opt-out (pro API-Schlüssel)
+## `noLog` -Opt-Out (pro API -Schlüssel)
 
-API-Schlüssel können so gekennzeichnet werden, dass der Datenverkehr ihrer nachgelagerten Aufrufe nicht protokolliert wird. Das Flag befindet sich in der Tabelle `api_keys` (`no_log INTEGER DEFAULT 0`) und wird für schnelle Abfragen im Verarbeitungspfad in eine In-Memory-Menge gespiegelt.
+API -Schlüssel können gekennzeichnet werden, sodass ihr Downstream-Anrufverkehr nicht protokolliert wird. Das Flag befindet sich in der `api_keys` Tabelle (`no_log INTEGER DEFAULT 0`) und wird in einen In-Memory-Satz für Hot-Path-Lookups gespiegelt.
 
 ```bash
-# Einen Schlüssel ohne Protokollierung erstellen (Verwaltungsauthentifizierung erforderlich)
+# Create a no-log key (management auth required)
 curl -X POST http://localhost:20128/api/keys \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"name": "Privacy key", "noLog": true}'
 ```
 
-Hilfsfunktionen (`src/lib/compliance/index.ts`):
+Helfer (`src/lib/compliance/index.ts`):
 
 - `setNoLog(apiKeyId, true|false)` — schaltet den In-Memory-Eintrag um
-- `isNoLog(apiKeyId)` — wird im Anfragepfad geprüft; greift ersatzweise auf einen für 30 s zwischengespeicherten Lesezugriff auf `api_keys.no_log` zurück
-- `NO_LOG_API_KEY_IDS` (Umgebungsvariable, kommagetrennt) — wird beim Start in die In-Memory-Menge vorgeladen; nützlich, wenn die Spalte nicht direkt geändert werden kann
+- `isNoLog(apiKeyId)` — überprüfte den Anforderungspfad; greift auf einen 30 s lang zwischengespeicherten Lesevorgang von `api_keys.no_log` zurück
+- `NO_LOG_API_KEY_IDS` (env, durch Kommas getrennt) — wird beim Booten vorab in den In-Memory-Satz geladen; nützlich, wenn Sie die Spalte nicht direkt umschalten können
 
-Administrative Audit-Ereignisse (Anmeldung, Anbieteränderungen, MCP-Tool-Aufrufe usw.) sind **nicht** von `noLog` betroffen — nur die Protokollierung des Datenverkehrs einzelner Anfragen wird deaktiviert.
+Administrative Prüfereignisse (Anmeldung, Anbieteränderungen, MCP Tool-Aufrufe usw.) sind** nicht** Von `noLog` — betroffen ist nur die Protokollierung des Datenverkehrs pro Anfrage deaktiviert.
+
+### Opt-out pro Anfrage (`x-omniroute-no-log`)
+
+Ein Client kann eine einzelne Inferenzanforderung aus der Nutzlastpersistenz ausschließen, ohne einen dedizierten Schlüssel zu erstellen. Senden Sie `x-omniroute-no-log: true` auf die Anfrage (`1` und `yes` werden ebenfalls akzeptiert, Groß- und Kleinschreibung wird nicht beachtet). Es gilt für jede Chat-Familienroute, die über den Chat-Handler verläuft: Chat-Abschlüsse, Antworten, Nachrichten, Abschlüsse und den Gemini-kompatiblen Pfad. Die Anrufprotokollzeile wird weiterhin mit Zeitstempel, Modell, Anbieter, Status, Dauer und Tokenanzahl geschrieben, aber `request_body`, `response_body`, Anforderungszusammenfassungen und Pipeline-Artefakte werden weggelassen.
+
+Der Header ist ORed mit dem Schlüsselflag: Ein No-Log-Schlüssel bleibt unabhängig vom Header No-Log, und der Header kann die Protokollierung für einen No-Log-Schlüssel nicht erneut aktivieren. Der Header wird entfernt, bevor die Anfrage stromaufwärts weitergeleitet wird.
+
+Dieser Header tut es** nicht** Deaktivieren Sie die Speicherextraktion oder den semantischen Cache. Senden Sie `x-omniroute-no-memory: true` und `x-omniroute-no-cache: true` daneben, wenn die Anforderung den Inhalt auch in diesen Subsystemen nicht beibehalten darf.
 
 ## REST-API
 

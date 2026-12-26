@@ -7,6 +7,9 @@
  */
 
 import { markServerReady, markServerStarting } from "@/lib/serverLifecycle";
+import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
+import { isNextBuildPhase } from "@/lib/buildPhase";
+import { isStoreEdition } from "@/lib/env/storeEdition";
 import { normalizeBootError } from "@/lib/instrumentationBootError";
 import { isHeadless, skipInHeadless } from "@/lib/system/headless";
 
@@ -103,10 +106,28 @@ export async function ensureDbReadyForBoot(
   }
 }
 
-export function isBackgroundServicesDisabled(): boolean {
-  const raw = process.env.OMNIROUTE_DISABLE_BACKGROUND_SERVICES;
-  if (!raw) return false;
-  return new Set(["1", "true", "yes", "on"]).has(raw.trim().toLowerCase());
+export { isBackgroundServicesDisabled };
+
+/**
+ * The batch rate-limit E2E server needs the batch polling worker, but must not
+ * enable the broad collection of production background schedulers just to get
+ * it. This is deliberately narrower than the normal startup path: it is only
+ * available to the development custom server under the existing explicit E2E
+ * open-bootstrap mode, with a second test-harness-only opt-in.
+ */
+export function shouldStartE2EBatchProcessor(env: NodeJS.ProcessEnv = process.env): boolean {
+  return (
+    isBackgroundServicesDisabled(env) &&
+    env.NODE_ENV === "development" &&
+    env.OMNIROUTE_E2E_BOOTSTRAP_MODE === "open" &&
+    env.OMNIROUTE_E2E_ENABLE_BATCH_PROCESSOR === "1"
+  );
+}
+
+async function startBatchProcessor(): Promise<void> {
+  const { initBatchProcessor } = await import("@omniroute/open-sse/services/batchProcessor");
+  initBatchProcessor();
+  console.log("[STARTUP] Batch processor started");
 }
 
 async function ensureSecrets(): Promise<void> {
@@ -152,34 +173,17 @@ async function ensureSecrets(): Promise<void> {
 }
 
 /**
- * Warm the model catalog's durable, apiKey-independent sub-caches at startup
- * so real /v1/models traffic (any client, any API key) avoids paying their
- * cold-build cost on first use. Fire-and-forget from the caller, non-fatal.
+ * Build and cache the default /v1/models base at startup so callers with new
+ * API keys can reuse it. The internal warmup skips request authentication
+ * and works on password-protected installs. The OpenRouter disk cache is
+ * also warmed when an active OpenRouter connection exists.
  *
- * getUnifiedModelsResponse()'s own top-level Response cache (`catalogCache`
- * in catalog.ts) is keyed by prefix/isCodex/apiKey AND has only a 1.5s TTL
- * (CATALOG_CACHE_TTL_MS — a burst-dedup window added for #6408 to coalesce
- * concurrent SDK/dashboard requests, not a startup-warm cache). Warming that
- * cache with an unauthenticated dummy request has essentially no lasting
- * effect: real traffic almost never arrives within 1.5s of this warmup
- * completing, regardless of whether its cache key happens to match a real
- * client's apiKey. The one genuinely durable, apiKey-independent cost in the
- * catalog build is getOpenRouterCatalog()'s 24h disk-cached network fetch
- * (src/lib/catalog/openrouterCatalog.ts) — buildUnifiedModelsResponseCore()
- * calls it unconditionally whenever an OpenRouter connection is configured,
- * decoupled from the per-key Response cache entirely, so warming it directly
- * here benefits every subsequent /v1/models request regardless of that
- * request's own apiKey. Only fetched when an OpenRouter connection actually
- * exists, so deployments that never use OpenRouter don't pay an unconditional
- * third-party network call at every boot.
- *
- * Exported (rather than left inline in registerNodejs()) so it can be unit
- * tested directly without exercising the rest of the startup sequence.
+ * Called without awaiting it at startup; failures are non-fatal.
  */
 export async function warmModelCatalogCache(): Promise<void> {
   try {
-    const { getUnifiedModelsResponse } = await import("@/app/api/v1/models/catalog");
-    await getUnifiedModelsResponse(new Request("http://127.0.0.1/v1/models"));
+    const { warmUnifiedModelsCatalogBase } = await import("@/app/api/v1/models/catalog");
+    await warmUnifiedModelsCatalogBase({ refreshAiHorde: !isStoreEdition() });
     console.log("[STARTUP] Model catalog cache warmed");
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
@@ -287,9 +291,11 @@ export async function registerQuotaFetchers(): Promise<void> {
     { registerCrofUsageFetcher },
     { registerDeepseekQuotaFetcher },
     { registerMoonshotQuotaFetcher, registerMoonshotFetchersForNodes },
+    { registerSensenovaQuotaFetcher, registerSensenovaFetchersForNodes },
     { registerOpenrouterQuotaFetcher },
     { registerOpencodeQuotaFetcher },
     { registerGrokWebQuotaFetcher },
+    { registerGoogleAiUltraQuotaFetcher },
     { registerGenericQuotaFetchers },
   ] = await Promise.all([
     import("@omniroute/open-sse/services/codexQuotaFetcher"),
@@ -298,9 +304,11 @@ export async function registerQuotaFetchers(): Promise<void> {
     import("@omniroute/open-sse/services/crofUsageFetcher"),
     import("@omniroute/open-sse/services/deepseekQuotaFetcher"),
     import("@omniroute/open-sse/services/moonshotQuotaFetcher"),
+    import("@omniroute/open-sse/services/sensenovaQuotaFetcher"),
     import("@omniroute/open-sse/services/openrouterQuotaFetcher"),
     import("@omniroute/open-sse/services/opencodeQuotaFetcher"),
     import("@omniroute/open-sse/services/grokQuotaFetcher"),
+    import("@/lib/usage/googleAiUltraQuotaFetcher"),
     import("@omniroute/open-sse/services/genericQuotaFetcher"),
   ]);
 
@@ -310,22 +318,24 @@ export async function registerQuotaFetchers(): Promise<void> {
   registerCrofUsageFetcher();
   registerDeepseekQuotaFetcher();
   registerMoonshotQuotaFetcher();
+  registerSensenovaQuotaFetcher();
   try {
     const { getProviderNodes } = await import("@/lib/db/providers");
     const nodes = await getProviderNodes();
-    registerMoonshotFetchersForNodes(
-      (Array.isArray(nodes) ? nodes : []).map((node) => ({
-        id: typeof node.id === "string" ? node.id : null,
-        prefix: typeof node.prefix === "string" ? node.prefix : null,
-        baseUrl: typeof node.baseUrl === "string" ? node.baseUrl : null,
-      }))
-    );
+    const nodeList = (Array.isArray(nodes) ? nodes : []).map((node) => ({
+      id: typeof node.id === "string" ? node.id : null,
+      prefix: typeof node.prefix === "string" ? node.prefix : null,
+      baseUrl: typeof node.baseUrl === "string" ? node.baseUrl : null,
+    }));
+    registerMoonshotFetchersForNodes(nodeList);
+    registerSensenovaFetchersForNodes(nodeList);
   } catch (error) {
-    console.warn("[STARTUP] Moonshot custom-node fetcher scan skipped:", error);
+    console.warn("[STARTUP] Custom-node quota fetcher scan skipped:", error);
   }
   registerOpenrouterQuotaFetcher();
   registerOpencodeQuotaFetcher();
   registerGrokWebQuotaFetcher();
+  registerGoogleAiUltraQuotaFetcher();
   registerGenericQuotaFetchers();
 
   console.log("[STARTUP] Quota fetchers registered");
@@ -433,8 +443,8 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
         }),
   },
   // OpenRouter provider stats sync: provider directory + popularity enrichment
-  // for the dashboard Providers page. On by default; opt out with
-  // OPENROUTER_PROVIDER_STATS_ENABLED=false. Non-blocking, never fatal.
+  // for the dashboard Providers page. On by default outside the Store edition;
+  // opt out with OPENROUTER_PROVIDER_STATS_ENABLED=false. Non-blocking, never fatal.
   {
     name: "openrouter-provider-stats",
     start: () =>
@@ -463,6 +473,22 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
           console.warn("[STARTUP] models.dev sync failed to start (non-fatal):", msg);
         }),
   },
+  // OpenCode free-tier Bun relay: self-gated on OPENCODE_FREE_TIER_RELAY_URL. Non-blocking,
+  // never fatal.
+  {
+    name: "opencode-free-relay",
+    start: () =>
+      import("@/lib/opencodeFreeRelay")
+        .then(async (m) => {
+          const result = await m.startOpencodeFreeRelay();
+          if (result.status !== "disabled")
+            console.log(`[STARTUP] OpenCode free relay: ${result.status} ${result.detail ?? ""}`);
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn("[STARTUP] OpenCode free relay failed to start (non-fatal):", msg);
+        }),
+  },
   // Real-time dashboard WebSocket daemon (port 20132): powers Combo Studio Live,
   // the Home live-pulse, and Live Compression. Side-effect import triggers the
   // flag-gated auto-start (OMNIROUTE_ENABLE_LIVE_WS, default ON).
@@ -479,6 +505,20 @@ export const OPTIONAL_BOOT_SUBSYSTEMS: ReadonlyArray<OptionalBootSubsystem> = [
             "[STARTUP] Live dashboard WebSocket daemon failed to start (non-fatal):",
             msg
           );
+        }),
+  },
+  // Host wake recovery: opt-in (OMNIROUTE_WAKE_RECOVERY=1). Flushes pooled upstream sockets once
+  // after the host resumes from sleep. Self-gated: the flag-off boot stays timer-free.
+  {
+    name: "wake-recovery",
+    start: () =>
+      import("@/lib/wakeRecovery")
+        .then((m) => {
+          if (m.startWakeRecovery()) console.log("[STARTUP] Wake recovery heartbeat started");
+        })
+        .catch((err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.warn("[STARTUP] Wake recovery failed to start (non-fatal):", msg);
         }),
   },
 ];
@@ -509,12 +549,40 @@ export async function startOptionalBootSubsystems(
     .map((subsystem) => subsystem.name);
 }
 
+async function startAntigravityGoTls(): Promise<void> {
+  if (isNextBuildPhase()) return;
+  // Install the DB-backed resolver before startup reads the flag.
+  await import("@/shared/utils/featureFlags");
+  const { startAntigravityGoTlsAtBoot } =
+    await import("@omniroute/open-sse/utils/antigravityGoTlsStartup.ts");
+  await startAntigravityGoTlsAtBoot();
+}
+
 export async function registerNodejs(): Promise<void> {
   markServerStarting();
 
   // Rename the process title so OmniRoute is identifiable in ps/htop instead
   // of the generic "next-server" standalone server name.
   process.title = renameProcessTitle(process.title);
+
+  // Record event-loop stalls (silent multi-minute freezes otherwise leave no
+  // trace): a 1s monotonic timer logs one line at resume past the threshold
+  // with memory + in-flight counts, and the counter/maximum surface on the
+  // monitoring health payload. Threshold via
+  // OMNIROUTE_EVENT_LOOP_STALL_THRESHOLD_MS (default 5000, 0 disables).
+  // Same process as scripts/dev/standalone-server-ws.mjs (it imports
+  // ./server.js, which runs this instrumentation hook), so this covers that
+  // entry point without touching the .mjs. Dynamic import: no new static edge
+  // in the boot graph (requestDedup never imports healthzLag — 0d proof).
+  try {
+    const { startEventLoopStallRecorder } = await import("@/lib/healthzLag");
+    // Sample real in-flight requests (pendingById), not the dedup map.
+    const { getInflightRequestCount } = await import("@/lib/usage/usageHistory");
+    startEventLoopStallRecorder({ sampler: () => getInflightRequestCount() });
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[STARTUP] Event loop stall recorder failed to start (non-fatal):", msg);
+  }
 
   // #13695: the inference API and `/v1/models` follow DIFFERENT auth settings,
   // so `GET /v1/models` answering 401 does not mean inference is protected.
@@ -527,6 +595,10 @@ export async function registerNodejs(): Promise<void> {
   // Initialize proxy fetch patch FIRST (before any HTTP requests)
   await import("@omniroute/open-sse/utils/proxyFetch.ts");
   console.log("[STARTUP] Global fetch proxy patch initialized");
+
+  void import("@/lib/observability/usageMetrics")
+    .then(({ startUsageMetrics }) => startUsageMetrics())
+    .catch(() => console.warn("[STARTUP] Usage metrics failed to start"));
 
   // Subscribe the proxy set-aside webhook bridge (side-effect import only).
   await import("@/lib/proxyEvents/proxyTransitionBridge");
@@ -541,6 +613,11 @@ export async function registerNodejs(): Promise<void> {
   // scoring for generic providers in the App Router production runtime.
   await registerQuotaFetchers();
 
+  // Register local CLI and browser runtime readiness before serving auto/* requests.
+  const { registerNoAuthAutoRoutingReadiness } =
+    await import("@/lib/providers/noAuthAutoRoutingReadiness");
+  await registerNoAuthAutoRoutingReadiness();
+
   // Guarantee the SQLite singleton — including a sql.js WASM pre-init when
   // both synchronous drivers (better-sqlite3, node:sqlite) are unavailable —
   // is ready before ANY other startup step reaches getDbInstance(). This
@@ -554,13 +631,33 @@ export async function registerNodejs(): Promise<void> {
   // free no-op re-read of the same connection — no double-init cost.
   await ensureDbReadyForBoot();
 
+  if (isStoreEdition()) {
+    try {
+      const { registerStoreEditionClientVersionLookupGate } =
+        await import("@/lib/storeEdition/clientVersionLookupGate");
+      registerStoreEditionClientVersionLookupGate();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn(
+        "[STARTUP] Could not register the Store client version lookup gate (non-fatal):",
+        msg
+      );
+    }
+  }
+
   await ensureSecrets();
+  await startAntigravityGoTls();
   await Promise.all([
     import("@/lib/env/runtimeEnv").then(({ enforceWebRuntimeEnv }) => enforceWebRuntimeEnv()),
     // Warn loudly at boot if STORAGE_ENCRYPTION_KEY is missing in production.
     // Do not exit: an empty key is the documented encryption-disabled contract.
-    import("@/lib/db/encryption").then(({ assertEncryptionKeyConfiguredForProduction }) =>
-      assertEncryptionKeyConfiguredForProduction()
+    import("@/lib/db/encryption").then(
+      async ({ assertEncryptionKeyConfiguredForProduction, probeStoredSecrets }) => {
+        assertEncryptionKeyConfiguredForProduction();
+        // One decrypt of a stored secret: a wrong key logs once here, not once per provider.
+        const { getDbInstance } = await import("@/lib/db/core");
+        probeStoredSecrets(getDbInstance());
+      }
     ),
     import("@/lib/usage/migrations"),
     import("@/lib/consoleInterceptor").then(({ initConsoleInterceptor }) =>
@@ -573,13 +670,20 @@ export async function registerNodejs(): Promise<void> {
   // that cause every connection to be skipped by getProviderCredentials(), making
   // all subsequent requests time out at Bottleneck's maxWaitMs (120 s default).
   // Terminal states (banned / expired / credits_exhausted) are intentionally kept.
-  // See: https://github.com/diegosouzapw/OmniRoute/issues/3625 (Part A)
+  // See: https://github.com/cheaper-inference/OmniRoute/issues/3625 (Part A)
   try {
-    const { clearStaleCrashCooldowns } = await import("@/lib/db/providers");
+    const { clearStaleCrashCooldowns, clearCoolingForOptedOutConnections } =
+      await import("@/lib/db/providers");
     const { cleared } = clearStaleCrashCooldowns();
     if (cleared > 0) {
       console.log(
         `[STARTUP] Cleared ${cleared} stale transient connection cooldown(s) from prior crash (#3625)`
+      );
+    }
+    const optedOut = clearCoolingForOptedOutConnections().cleared;
+    if (optedOut > 0) {
+      console.log(
+        `[STARTUP] Cleared transient cooling on ${optedOut} disableCooling connection(s)`
       );
     }
   } catch (err: unknown) {
@@ -587,8 +691,42 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not clear stale crash cooldowns (non-fatal):", msg);
   }
 
+  // Restore in-memory model lockouts from the persisted snapshot, then keep it
+  // refreshed. Lockout maps are module state — without this, every restart
+  // wiped them and the first request after boot re-entered each still-cooling
+  // target once (wasted upstream call, escalation reset to failureCount 1).
+  // Connection-level cooldowns already survive via DB rate_limited_until
+  // (#3625); this is the model-level counterpart. Non-fatal: a failed restore
+  // only costs the one re-hit the old behavior already paid.
+  try {
+    const { restoreModelLockoutsFromDb, startModelLockoutSnapshotInterval } =
+      await import("@/sse/services/modelLockoutPersistence");
+    const restored = restoreModelLockoutsFromDb();
+    if (restored > 0) {
+      console.log(`[STARTUP] Restored ${restored} model lockout(s) from persisted state`);
+    }
+    startModelLockoutSnapshotInterval();
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.warn("[STARTUP] Could not restore model lockouts (non-fatal):", msg);
+  }
+
   await scanComboModelNameCollisionsAtBoot();
+  try {
+    const { warnProviderPrefixCollisionsAtBoot } =
+      await import("@/lib/providers/providerPrefixCollision");
+    await warnProviderPrefixCollisionsAtBoot();
+  } catch {
+    console.warn("[STARTUP] Could not scan provider-prefix collisions (non-fatal).");
+  }
   await warmAdaptiveVirtualLanesIntoRuntime();
+  try {
+    const { warnResilienceEnvOverridesAtBoot } =
+      await import("@/lib/resilience/envOverrideWarning");
+    await warnResilienceEnvOverridesAtBoot();
+  } catch {
+    console.warn("[STARTUP] Could not check resilience env overrides (non-fatal).");
+  }
 
   const [
     { initGracefulShutdown },
@@ -605,6 +743,7 @@ export async function registerNodejs(): Promise<void> {
     { ensurePersistentManagementPasswordHash },
     { skillExecutor },
     { registerBuiltinSkills },
+    { initPreRequestRegistry },
   ] = await Promise.all([
     import("@/lib/gracefulShutdown"),
     import("@/lib/apiBridgeServer"),
@@ -620,6 +759,7 @@ export async function registerNodejs(): Promise<void> {
     import("@/lib/auth/managementPassword"),
     import("@/lib/skills/executor"),
     import("@/lib/skills/builtins"),
+    import("@/lib/middleware/registry"),
   ]);
 
   // Proxy health scheduler (auto-removes dead proxies on interval)
@@ -636,17 +776,43 @@ export async function registerNodejs(): Promise<void> {
   startSpendBatchWriter();
   registerDefaultGuardrails();
   registerBuiltinSkills(skillExecutor);
+  initPreRequestRegistry();
   console.log("[STARTUP] Spend batch writer started");
   console.log("[STARTUP] Guardrail registry initialized");
   console.log("[STARTUP] Builtin skill handlers registered");
+  console.log("[STARTUP] Pre-request middleware registry initialized");
+  // Request-path gate (not a background service): with "auto-apply banked resets" off it
+  // defers to the per-account autoLimitReset toggle, so behavior is unchanged.
+  const { registerClaudeSessionResetPolicy } = await import("@/lib/usage/claudeSessionResetPolicy");
+  registerClaudeSessionResetPolicy();
+  console.log("[STARTUP] Claude session-reset policy gate registered");
   if (!isBackgroundServicesDisabled()) {
     startBackgroundRefresh();
     console.log("[STARTUP] Quota cache background refresh started");
     startProviderLimitsSyncScheduler();
     console.log("[STARTUP] Provider limits sync scheduler started");
+    const { startQuotaSessionRecovery } = await import("@/lib/quota/quotaSessionRecovery");
+    startQuotaSessionRecovery();
+    console.log("[STARTUP] Quota session recovery scheduler started (opt-in)");
     const { startQuotaAutoPing } = await import("@/lib/services/quotaAutoPing");
     startQuotaAutoPing();
     console.log("[STARTUP] Quota auto-ping scheduler started (opt-in, no-op until enabled)");
+    const { startDailyCheckIn } = await import("@/lib/services/dailyCheckIn");
+    startDailyCheckIn();
+    const { startBankedResetAutoApply } = await import("@/lib/services/bankedResetAutoApply");
+    startBankedResetAutoApply();
+    console.log(
+      "[STARTUP] Banked-reset auto-apply scheduler started (opt-in, no-op until enabled)"
+    );
+    const { startCodexWakeups } = await import("@/lib/services/codexWakeups");
+    startCodexWakeups();
+    console.log("[STARTUP] Codex wakeup scheduler started (no-op until a task is created)");
+    const { startCodexResetCreditAutospend } =
+      await import("@/lib/services/codexResetCreditAutospend");
+    startCodexResetCreditAutospend();
+    console.log(
+      "[STARTUP] Codex reset-credit auto-spend scheduler started (opt-in, no-op until enabled)"
+    );
     // Optional: cloud/model sync is skipped in headless mode (src/lib/system/headless.ts).
     if (!skipInHeadless("cloud-sync")) {
       const cloudSyncInitialized = await ensureCloudSyncInitialized();
@@ -654,9 +820,9 @@ export async function registerNodejs(): Promise<void> {
         `[STARTUP] Cloud/model sync background bootstrap ${cloudSyncInitialized ? "initialized" : "skipped"}`
       );
     }
-    const { initBatchProcessor } = await import("@omniroute/open-sse/services/batchProcessor");
-    initBatchProcessor();
-    console.log("[STARTUP] Batch processor started");
+    await startBatchProcessor();
+  } else if (shouldStartE2EBatchProcessor()) {
+    await startBatchProcessor();
   }
 
   try {
@@ -704,6 +870,19 @@ export async function registerNodejs(): Promise<void> {
       console.log("[STARTUP] Thinking-Budget config restored from settings");
     }
 
+    // Restore the operator's CLI client-version overrides. `settings.cliVersionOverrides`
+    // feeds the Claude Code / Codex identity presets through a module-level map on the
+    // per-request hot path, and those presets are also consumed by compatibility bridges
+    // that never see a settings write — so cold-boot hydration is explicit here rather
+    // than relying on applyRuntimeSettings alone (same shape as the two restores above,
+    // and for the same #5312 RC-A reason: an in-memory map with no boot read reverts to
+    // "no override" on every restart).
+    const { hydrateCliVersionOverrides } =
+      await import("@omniroute/open-sse/config/cliVersions.ts");
+    if (hydrateCliVersionOverrides(settings)) {
+      console.log("[STARTUP] CLI client-version overrides restored from settings");
+    }
+
     // Restore the Task-Aware Smart Routing config (#8601). It lives in
     // `settings.taskRouting` (written as a JSON string by PUT /api/settings/task-routing)
     // and is NOT covered by applyRuntimeSettings, so without this the feature silently
@@ -743,6 +922,14 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not restore runtime settings:", msg);
   }
 
+  // open-sse handlers renew OAuth tokens through a registered refresher (the Grok media
+  // routes load no other src/sse module), so it must be in place before the first request.
+  await import("@/sse/services/tokenRefresh");
+  // open-sse makes SSRF-guarded calls (QwenWork) through the registered safe outbound fetch.
+  await import("@/shared/network/safeOutboundFetch");
+  // chatCore resolves DotHoosh model formats and limits through a registered lookup.
+  await import("@/lib/providerModels/dothoosh");
+
   // Proactively start the credential-health sweep at boot so stale web-session
   // connections (cookies that expired overnight) get re-probed and recovered on
   // startup — instead of staying red until the first real request lazily imports
@@ -763,53 +950,46 @@ export async function registerNodejs(): Promise<void> {
     console.warn("[STARTUP] Could not start credential health scheduler:", msg);
   }
 
+  let scheduleBootLogCleanup: (() => void) | null = null;
   try {
-    const { initAuditLog, cleanupExpiredLogs } = await import("@/lib/compliance/index");
-    initAuditLog();
+    const compliance = await import("@/lib/compliance/index");
+    compliance.initAuditLog();
+    scheduleBootLogCleanup = compliance.scheduleBootLogCleanup;
     console.log("[COMPLIANCE] Audit log table initialized");
-
-    const cleanup = await cleanupExpiredLogs();
-    if (
-      cleanup.deletedUsage ||
-      cleanup.deletedCallLogs ||
-      cleanup.deletedProxyLogs ||
-      cleanup.deletedRequestDetailLogs ||
-      cleanup.deletedAuditLogs ||
-      cleanup.deletedMcpAuditLogs
-    ) {
-      console.log("[COMPLIANCE] Expired log cleanup:", cleanup);
-    }
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : String(err);
     console.warn("[COMPLIANCE] Could not initialize audit log:", msg);
   }
 
-  // Storage-configured scheduled VACUUM (#4437): registers the timer from
-  // Settings > System & Storage and persists lastVacuumAt for the UI.
-  try {
-    const { initVacuumScheduler } = await import("@/lib/db/vacuumScheduler");
-    initVacuumScheduler();
-    console.log("[STARTUP] Scheduled VACUUM initialized (#4437)");
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.warn("[STARTUP] Could not initialize vacuum scheduler (non-fatal):", msg);
-  }
+  if (!isBackgroundServicesDisabled()) {
+    // Storage-configured scheduled VACUUM (#4437): registers the timer from
+    // Settings > System & Storage and persists lastVacuumAt for the UI.
+    try {
+      const { initVacuumScheduler } = await import("@/lib/db/vacuumScheduler");
+      initVacuumScheduler();
+      console.log("[STARTUP] Scheduled VACUUM initialized (#4437)");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("[STARTUP] Could not initialize vacuum scheduler (non-fatal):", msg);
+    }
 
-  // Retention cleanup scheduler (#4691/#6988, #9624): runs the general retention
-  // cleanup once after startup and then every 6 hours. Previously this was only
-  // wired into the unused src/server-init.ts, so telemetry tables grew unboundedly
-  // even with retention.autoCleanupEnabled=true. Idempotent (guarded internally).
-  try {
-    startCleanupScheduler();
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    console.warn("[STARTUP] Could not start cleanup scheduler (non-fatal):", msg);
+    // Retention cleanup scheduler (#4691/#6988, #9624): runs the general retention
+    // cleanup once after startup and then every 6 hours. Previously this was only
+    // wired into the unused src/server-init.ts, so telemetry tables grew unboundedly
+    // even with retention.autoCleanupEnabled=true. Idempotent (guarded internally).
+    try {
+      startCleanupScheduler();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("[STARTUP] Could not start cleanup scheduler (non-fatal):", msg);
+    }
+  } else {
+    console.log("[STARTUP] Background schedulers disabled (vacuum, cleanup)");
   }
 
   if (!isBackgroundServicesDisabled()) {
-    // Warm the model catalog's durable, apiKey-independent sub-caches at
-    // startup — see warmModelCatalogCache() for why the top-level Response
-    // cache alone doesn't deliver this. Fire-and-forget, non-fatal.
+    // Warm the catalog base shared by API keys and the OpenRouter disk cache.
+    // Fire-and-forget, non-fatal.
     void warmModelCatalogCache();
 
     // All services are independent — run in parallel for faster cold start.
@@ -879,5 +1059,27 @@ export async function registerNodejs(): Promise<void> {
     ]);
   }
 
+  // Loading the dispatcher registers the open-sse refresh-failure alert (no open-sse -> src import).
+  await import("@/lib/webhookDispatcher").catch(() =>
+    console.warn("[STARTUP] Webhook dispatcher failed to load")
+  );
+  await import("@/lib/webhooks/webhookQueue")
+    .then(({ startWebhookDeliveryWorker }) => startWebhookDeliveryWorker())
+    .catch(() => console.warn("[STARTUP] Webhook delivery worker failed to start"));
+
   markServerReady();
+
+  // The retention pass can spend minutes clearing a large expired
+  // usage_history backlog, and it yields one UTC day at a time. Schedule it
+  // only after all startup awaits and readiness, so its timer cannot fire
+  // before startup completes (#23792); registerNodejs() never awaits the pass,
+  // and the scheduled cleanup waits for it to finish instead of overlapping.
+  if (scheduleBootLogCleanup) {
+    try {
+      scheduleBootLogCleanup();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn("[COMPLIANCE] Could not schedule expired log cleanup:", msg);
+    }
+  }
 }

@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Nuashonraithe an uair dheireanach: 2026-06-28_
+🌐 **Teangacha:** 🇺🇸 [Béarla](./ARCHITECTURE.md) | 🇪🇹 [Amáiris](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [Araibis](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Asarbaiseáinis](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Bulgáiris](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [Beangáilis](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Boisnis](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Seicis](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Danmhairgis](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Gearmáinis](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Gréigis](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Spáinnis](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eastóinis](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [Peirsis](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Fionlainnis](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Fraincis](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Gúisearáitis](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hása](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [Eabhrais](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Hiondúis](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Cróitis](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Ungáiris](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Airméinis](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Indinéisis](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Iodáilis](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [Seapáinis](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [Seoirsis](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [Ciméiris](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Cannadais](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [Cóiréis](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Liotuáinis](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Laitvis](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Mailéalaimis](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Maraitis](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Malaeis](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Máltais](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [Burmais](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [Neipeáilis](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Ollainnis](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Ioruais](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Oidia](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Puinseáibis](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipínis](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polainnis](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Portaingéilis (an Phortaingéil)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Portaingéilis (an Bhrasaíl)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Rómáinis](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Rúisis](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [Siolainnis](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slóvaicis](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slóivéinis](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Seirbis](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Sualainnis](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Svahaílis](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Tamailis](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [Teileagúis](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [Téalainnis](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Tuircis](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Úcráinis](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [Urdais](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Úisbéicis](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Vítneaimis](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Iarúibis](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [Sínis (Shimplithe)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [Sínis (Thraidisiúnta)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Achoimre Feidhmiúcháin
 
-Is geata ródaithe IS áitiúil agus deais é OmniRoute atá tógtha ar Next.js.
-Soláthraíonn sé críochphointe aonair atá comhoiriúnach le OpenAI (`/v1/*`) agus ródaíonn sé trácht thar roinnt soláthraithe réamhtheachtacha, le haistriúchán, cúltaca, athnuachan comharthaí agus rianú úsáide.
+Is geata ródaithe agus painéal AI áitiúil é OmniRoute atá tógtha ar Next.js.
+Soláthraíonn sé pointe deiridh aonair atá comhoiriúnach le OpenAI (`/v1/*`) agus rianaíonn sé trácht thar ilsholáthraithe réamhtheachtacha le haistriúchán, aischur, athnuachan comharthaí agus rianú úsáide.
 
 Príomhchumais:
 
-- Dromchla API atá comhoiriúnach le OpenAI le haghaidh CLI/uirlisí (355 soláthraí, 108 seiceadóir)
-- Aistriú iarrataí/freagraí idir formáidí soláthraithe
-- Cúltaca teaglama samhlacha (seicheamh ilsamhla)
-- Céimeanna struchtúrtha teaglama (`provider + model + connection`) le hordú ag am rite de réir `compositeTiers`
-- Cúltaca ar leibhéal an chuntais (ilchuntais in aghaidh an tsoláthraí)
-- Réamhsheiceáil cuóta agus roghnú cuntais P2C atá feasach ar chuóta i bpríomhchonair an chomhrá
-- Bainistiú nasc soláthraithe trí OAuth + eochair API (22 modúl soláthraí OAuth)
+- Dromchla API atá comhoiriúnach le OpenAI do CLI/uirlisí (541 soláthraí, 159 modúl forghníomhaithe)
+- Aistriú iarratas/freagraí idir formáidí soláthraithe
+- Aischur teaglaim samhlacha (seicheamh ilshamhail)
+- Céimeanna struchtúrtha teaglaim (`provider + model + connection`) le hordú rite ama ag `compositeTiers`
+- Aischur ar leibhéal cuntais (ilchuntais in aghaidh an tsoláthraí)
+- Réamhsheiceáil cuóta agus roghnú cuntais P2C a chuireann cuóta san áireamh sa phríomhchosán comhrá
+- Bainistiú nasc soláthraithe OAuth + eochracha API (27 modúl soláthraithe OAuth)
 - Giniúint leabaithe trí `/v1/embeddings` (18 soláthraí)
 - Giniúint íomhánna trí `/v1/images/generations` (10+ soláthraí, 20+ samhail)
 - Tras-scríobh fuaime trí `/v1/audio/transcriptions` (18 soláthraí)
 - Téacs-go-hurlabhra trí `/v1/audio/speech` (24 soláthraí ionsuite)
-- Giniúint físeáin trí `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Giniúint físe trí `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Giniúint ceoil trí `/v1/music/generations` (ComfyUI)
 - Cuardach gréasáin trí `/v1/search` (20 soláthraí)
-- Modhnóireacht trí `/v1/moderations`
+- Modhnuithe trí `/v1/moderations`
 - Athrangú trí `/v1/rerank`
-- Parsáil clibeanna machnaimh (`<think>...</think>`) le haghaidh samhlacha réasúnaithe
-- Sláintiú freagraí ar mhaithe le comhoiriúnacht dhocht le OpenAI SDK
-- Normalú ról (developer→system, system→user) ar mhaithe le comhoiriúnacht idir soláthraithe
+- Parsáil clibeanna smaointeoireachta (`<think>...</think>`) do shamhlacha réasúnaíochta
+- Sláintíocht freagraí le haghaidh comhoiriúnacht dhian le SDK OpenAI
+- Normalú róil (developer→system, system→user) le haghaidh comhoiriúnacht idir soláthraithe
 - Tiontú aschuir struchtúrtha (json_schema → Gemini responseSchema)
-- Marthanacht áitiúil do sholáthraithe, eochracha, ailiasanna, teaglamaí, socruithe agus praghsáil (122 modúl DB)
-- Rianú úsáide/costais agus logáil iarrataí
-- Sioncronú néil roghnach le haghaidh sioncronú ilghléas/stáit
-- Liosta ceada/liosta coiscthe IP le haghaidh rialú rochtana API
-- Bainistiú buiséid machnaimh (pasáil tríd/uathoibríoch/saincheaptha/oiriúnaitheach)
+- Stóráil áitiúil do sholáthraithe, eochracha, ailiasanna, teaglamaí, socruithe agus praghsáil (122 modúl DB)
+- Rianú úsáide/costais agus logáil iarratas
+- Sioncronú roghnach scamall le haghaidh sioncronú ilfheistí/stáit
+- Liosta ceadaithe/liosta blocáilte IP le haghaidh rialú rochtana API
+- Bainistiú buiséid smaointeoireachta (passthrough/uathoibríoch/saincheaptha/oiriúnaitheach)
 - Instealladh leid chórais dhomhanda
-- Rianú seisiún agus méarlorgú
-- Teorannú ráta feabhsaithe in aghaidh an chuntais le próifílí a bhaineann go sonrach le soláthraithe
-- Patrún scoradáin chiorcaid ar mhaithe le hathléimneacht soláthraithe
-- Cosaint ar thréad toirní le glasáil mutex
-- Taisce dí-dhúblála iarrataí atá bunaithe ar shíniú
-- Sraith fearainn: rialacha costais, beartas cúltaca, beartas frithdhúnadh
-- Athsheachadadh Comhthéacs: achoimrí aistrithe seisiúin chun leanúnachas a choinneáil le linn rothlú cuntas
-- Marthanacht staide fearainn (taisce scríofa-tríd SQLite le haghaidh cúltacaí, buiséad, frithdhúnadh agus scoradán ciorcaid)
-- Inneall beartais le haghaidh meastóireacht láraithe iarrataí (frithdhúnadh → buiséad → cúltaca)
-- Teiliméadracht iarrataí le comhiomlánú aga folaigh p50/p95/p99
-- Teiliméadracht sprice teaglama agus sláinte stairiúil sprice teaglama trí `combo_execution_key` / `combo_step_id`
-- Aitheantas comhghaolúcháin (X-Request-Id) le haghaidh rianú ó cheann ceann
-- Logáil iniúchta comhlíontachta le rogha díliostála in aghaidh na heochrach API
+- Rianú seisiún agus méarlorgaireacht
+- Teorannú feabhsaithe ráta in aghaidh an chuntais le próifílí a bhaineann go sonrach le soláthraithe
+- Patrún scoradáin chiorcaid le haghaidh athléimneacht soláthraithe
+- Cosaint ar thaisce iomarcach iarratas le glasáil mutex
+- Taisce dídhúblála iarratas bunaithe ar shíniú
+- Ciseal fearainn: rialacha costais, beartas aischuir, beartas glasála amach
+- Relay Comhthéacs: achoimrí ar aistriú seisiúin le haghaidh leanúnachas rothlú cuntas
+- Buanseasmhacht staid an fhearainn (taisce SQLite write-through le haghaidh aischuir, buiséid, glasálacha amach agus scoradáin chiorcaid)
+- Inneall beartais le haghaidh meastóireacht láraithe iarratas (glasáil amach → buiséad → aischur)
+- Teiliméadracht iarratas le comhiomlánú latency p50/p95/p99
+- Teiliméadracht spriocanna teaglaim agus sláinte stairiúil spriocanna teaglaim trí `combo_execution_key` / `combo_step_id`
+- Aitheantas comhghaolaithe (X-Request-Id) le haghaidh rianú ceann go ceann
+- Logáil iniúchta comhlíonta le rogha an diúltaithe in aghaidh na heochrach API
 - Creat meastóireachta le haghaidh dearbhú cáilíochta LLM
-- Deais sláinte le stádas fíor-ama scoradáin chiorcaid soláthraithe
-- Freastalaí MCP (110 uirlis) le 3 mhodh iompair (stdio/SSE/Streamable HTTP)
+- Painéal sláinte le stádas fíorama scoradáin chiorcaid na soláthraithe
+- Freastalaí MCP (110 uirlis) le 3 iompar (stdio/SSE/Streamable HTTP)
 - Freastalaí A2A (JSON-RPC 2.0 + SSE) le scileanna agus saolré tascanna
 - Córas cuimhne (eastóscadh, instealladh, aisghabháil, achoimriú)
-- Córas scileanna (clárlann, seiceadóir, bosca gainimh, scileanna ionsuite)
-- Seachfhreastalaí MITM le bainistiú teastas agus láimhseáil DNS
-- Lár-earraí cosanta ar instealladh leid
-- Píblíne comhbhrúite leid le Caveman, RTK, píblínte cruachta, teaglamaí comhbhrúite, pacáistí teanga agus anailísíocht
+- Córas scileanna (clárlann, forghníomhaí, bosca gainimh, scileanna ionsuite)
+- Seachfhreastalaí MITM le bainistiú deimhnithe agus láimhseáil DNS
+- Meán-earraí cosanta ar instealladh leideanna
+- Píblíne chomhbhrú leideanna le Caveman, RTK, píblínte cruachta, teaglamaí comhbhrúite, pacáistí teanga agus anailísíocht
 - Clárlann ACP (Agent Communication Protocol)
-- Soláthraithe modúlacha OAuth (22 modúl aonair faoi `src/lib/oauth/providers/`)
+- Soláthraithe OAuth modúlacha (22 modúl aonair faoi `src/lib/oauth/providers/`)
 - Scripteanna díshuiteála/díshuiteála iomláine
-- Gníomh deisiúcháin timpeallachta OAuth
+- Gníomh deisithe timpeallachta OAuth
 - Droichead WebSocket do chliaint WS atá comhoiriúnach le OpenAI (`/v1/ws`)
-- Bainistiú comharthaí sioncronaithe (eisiúint/cúlghairm, íoslódáil cuachta cumraíochta le leaganú ETag)
-- GLM Thinking (`glmt`) mar réamhshocrú soláthraí den chéad scoth
-- Comhaireamh hibrideach comharthaí (`/messages/count_tokens` ar thaobh an tsoláthraí le cúltaca meastacháin)
-- Réamhshíolú uathoibríoch ailiasanna samhlacha (30+ normalú canúna tras-seachfhreastalaí ag am tosaithe)
-- Aisghabháil shábháilte amach le cosaint SSRF, blocáil URL príobháideach agus atriail inchumraithe
-- Atrialacha comhrá atá feasach ar thréimhse mharbhánta le `requestRetry` agus `maxRetryIntervalSec` inchumraithe
+- Bainistiú comharthaí sioncronaithe (eisiúint/cúlghairm, íoslódáil beart cumraíochta le leaganú ETag)
+- Réamhshocrú soláthraí GLM Thinking (`glmt`) mar shaoránach den chéad scoth
+- Comhaireamh hibrideach comharthaí (`/messages/count_tokens` ar thaobh an tsoláthraí le haischur meastacháin)
+- Síolú uathoibríoch ailiasanna samhlacha (30+ normalú canúna tras-seachfhreastalaí ag am tosaithe)
+- Fetch sábháilte amach le garda SSRF, blocáil URLanna príobháideacha agus athiarracht inchumraithe
+- Athiarrachtaí comhrá a chuireann tréimhse fhuaraithe san áireamh le `requestRetry` agus `maxRetryIntervalSec` inchumraithe
 - Bailíochtú timpeallachta rite le Zod ag am tosaithe
-- Iniúchadh comhlíontachta v2 le huimhriú leathanach, teagmhais CRUD soláthraithe agus logáil bailíochtaithe arna blocáil ag SSRF
+- Iniúchadh comhlíonta v2 le leathanachú, imeachtaí CRUD soláthraithe agus logáil bhailíochtaithe blocáilte ag SSRF
 
-Príomhmhúnla rite:
+Príomhshamhail rite:
 
-- Cuireann bealaí feidhmchláir Next.js faoi `src/app/api/*` APIanna deaise agus APIanna comhoiriúnachta araon i bhfeidhm
-- Láimhseálann croílár comhroinnte SSE/ródaithe in `src/sse/*` + `open-sse/*` cur i gcrích soláthraithe, aistriú, sruthú, cúltaca agus úsáid
+- Cuireann bealaí aipe Next.js faoi `src/app/api/*` APIanna an phainéil agus APIanna comhoiriúnachta araon i bhfeidhm
+- Láimhseálann croí comhroinnte SSE/ródaithe in `src/sse/*` + `open-sse/*` forghníomhú soláthraithe, aistriúchán, sruthú, aischur agus úsáid
 
 ## Léaráidí Tagartha
 
@@ -114,43 +112,50 @@ tá na cinn eile nasctha óna dtreoracha sainiúla fearainn.
 - SLA/eitleán rialaithe an tsoláthraí lasmuigh den phróiseas áitiúil
 - Na dénártha seachtracha CLI féin (Claude CLI, Codex CLI, etc.)
 
-## Dromchla an Phainéil (Reatha)
+## Dromchla an Deais (Reatha)
 
 Na príomhleathanaigh faoi `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — tús tapa + forbhreathnú ar sholáthraithe
-- `/dashboard/endpoint` — seachfhreastalaí críochphointe + MCP + A2A + cluaisíní críochphointe API
+- `/dashboard` — tús tapa + forléargas ar sholáthraithe
+- `/dashboard/endpoint` — seachfhreastalaí críochphointe + cluaisíní críochphointe MCP + A2A + API
 - `/dashboard/providers` — naisc agus dintiúir soláthraithe
-- `/dashboard/combos` — straitéisí teaglama, teimpléid, tógálaí céimbhunaithe, rialacha ródaithe samhlacha, ord buanaithe de láimh
-- `/dashboard/auto-combo` — Inneall Uath-Theaglama: ualuithe scórála, pacáistí móid, réamhshocruithe monarchan fíorúla, teiliméadracht
+- `/dashboard/combos` — straitéisí teaglama, teimpléid, tógálaí céim-bhunaithe, rialacha ródaithe samhlacha, ordú láimhe marthanach
+- `/dashboard/auto-combo` — Inneall Uath-theaglama: ualuithe scórála, pacáistí mód, réamhshocruithe monarchan fíorúla, teiliméadracht
 - `/dashboard/costs` — comhiomlánú costas agus infheictheacht praghsála
 - `/dashboard/analytics` — anailísíocht úsáide, meastóireachtaí, sláinte spriocanna teaglama
 - `/dashboard/limits` — rialuithe cuóta/ráta
-- `/dashboard/cli-tools` — ionduchtú CLI, brath ama rite, giniúint cumraíochta
+- `/dashboard/cli-tools` — ionduchtú CLI, brath am rite, giniúint cumraíochta
 - `/dashboard/agents` — gníomhairí ACP braite + clárú gníomhairí saincheaptha
 - `/dashboard/cloud-agents` — tascanna gníomhairí néalóstáilte (Codex Cloud, Devin, Jules) agus saolré tascanna
-- `/dashboard/skills` — clárlann scileanna A2A, rith i mbosca gainimh, catalóg scileanna ionsuite
+- `/dashboard/skills` — clárlann scileanna A2A, rith bosca gainimh, catalóg scileanna ionsuite
 - `/dashboard/memory` — iniúchadh agus aisghabháil cuimhne comhrá marthanaí
-- `/dashboard/webhooks` — síntiúis webhook amach, rothlú rún, staitisticí atrialacha
-- `/dashboard/batch` — cur isteach baiscphost agus dul chun cinn
+- `/dashboard/webhooks` — síntiúis webhook amach, rothlú rúin, staitisticí atrialach
+- `/dashboard/batch` — cur isteach jabanna baisce agus dul chun cinn
 - `/dashboard/cache` — staitisticí taisce léite tríd agus taisce réasúnaíochta, rialuithe díshealbhaithe
-- `/dashboard/playground` — clós súgartha comhrá idirghníomhach in aghaidh aon teaglama/samhla cumraithe
-- `/dashboard/changelog` — amharcán loga athruithe laistigh den aip (rindreálann sé `CHANGELOG.md`)
-- `/dashboard/system` — diagnóisic ama rite, faisnéis leagain, dromchla bailíochtaithe timpeallachta
-- `/dashboard/onboarding` — treoraí socraithe céadrite le haghaidh suiteálacha nua
-- `/dashboard/media` — clós súgartha íomhánna/físeáin/ceoil
+- `/dashboard/playground` — clós súgartha idirghníomhach comhrá in aghaidh aon teaglama/samhla cumraithe
+- `/dashboard/changelog` — amharcóir loga athruithe san aip (rindreálann sé `CHANGELOG.md`)
+- `/dashboard/system` — diagnóisic am rite, faisnéis leagain, dromchla bailíochtaithe timpeallachta
+- `/dashboard/onboarding` — treoraí socraithe céadrite do shuiteálacha nua
+- `/dashboard/media` — clós súgartha íomhá/físeáin/ceoil
 - `/dashboard/search-tools` — tástáil soláthraithe cuardaigh agus stair
-- `/dashboard/health` — aga fónaimh, scoradáin chiorcaid, teorainneacha ráta, seisiúin faoi mhonatóireacht cuóta
-- `/dashboard/logs` — logaí iarratais/seachfhreastalaí/iniúchta/consóil
-- `/dashboard/settings` — cluaisíní socruithe córais (ginearálta, ródú, réamhshocruithe teaglama, etc.)
-- `/dashboard/context/caveman` — rialacha comhbhrúite Caveman, pacáistí teanga, réamhamharc, agus mód aschuir
-- `/dashboard/context/rtk` — scagairí aschuir orduithe RTK, réamhamharc, agus socruithe sábháilteachta ama rite
+- `/dashboard/health` — aga fónaimh, scoradáin chiorcaid, teorainneacha ráta, seisiúin a ndéantar monatóireacht cuóta orthu
+- `/dashboard/logs` — logaí iarratais/seachfhreastalaí/iniúchóireachta/consóil
+- `/dashboard/settings` — cluaisíní socruithe córais (ginearálta, ródú, réamhshocruithe teaglama, srl.)
+- `/dashboard/context/caveman` — rialacha comhbhrúite Caveman, pacáistí teanga, réamhamharc agus mód aschuir
+- `/dashboard/context/rtk` — scagairí aschuir orduithe RTK, réamhamharc agus socruithe sábháilteachta am rite
 - `/dashboard/context/combos` — píblínte comhbhrúite ainmnithe a shanntar do theaglamaí ródaithe
 - `/dashboard/translator` — iniúchadh aistritheora agus réamhamharc ar thiontú formáide iarratais
-- `/dashboard/audit` — brabhsálaí loga iniúchta comhlíontachta le huimhriú leathanach agus meiteashonraí struchtúrtha
+- `/dashboard/audit` — brabhsálaí loga iniúchóireachta comhlíontachta le huimhriú leathanach agus meiteashonraí struchtúrtha
 - `/dashboard/usage` — brabhsálaí úsáide de réir iarratais atá ceangailte le `usage_history`
-- `/dashboard/compression` — anailísíocht comhbhrúite, staitisticí, agus sannadh píblínte
+- `/dashboard/compression` — anailísíocht comhbhrúite, staitisticí agus sannadh píblínte
 - `/dashboard/api-manager` — saolré eochracha API agus ceadanna samhlacha
+
+Ciseal UI: rindreáiltear gach leathanach laistigh d'aon bhlaosc amháin — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset` na foirne, `Sidebar.tsx` agus `Header.tsx` OmniRoute). Iompórtálann leathanaigh a
+mbloic thógála ó `@/shared/components` (cuibheoirí thar Keak CI UI Kit atá cuachta in
+`packages/ui-kit`) nó ó fhochosáin chomhpháirteanna na foirne (`@omniroute/ui-kit/table`, `…/page-header`), agus
+deilbhíní trí `<Icon>` (`ICON_MAP` → Lucide). Tagann an téama (`system` de réir réamhshocraithe, geal/dorcha) agus na comharthaí
+ón bhfoireann tríd an droichead in `src/app/globals.css`. Sonraí: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Comhthéacs Ardleibhéil an Chórais
 
@@ -258,72 +263,72 @@ Fearainn bhainistíochta:
 - Beart cumraíochta: `src/app/api/sync/bundle` (GET, seat den leagan arna shainaithint le ETag de shocruithe/soláthraithe/teaglamaí/eochracha)
 - WebSocket: `src/app/api/v1/ws/route.ts` — láimhseálaí Upgrade do chliaint WS atá comhoiriúnach le OpenAI
 
-## 2) SSE + Croílár Aistriúcháin
+## 2) Croílár Aistriúcháin SSE +
 
-Príomh-mhodúil an tsreafa:
+Modúil príomhshreafa:
 
-- Pointe iontrála: `src/sse/handlers/chat.ts`
-- Croí-cheolfhoireann: `open-sse/handlers/chatCore.ts`
-- Cuibheoirí rite soláthraithe: `open-sse/executors/*`
-- Brath formáide/cumraíocht soláthraí: `open-sse/services/provider.ts`
-- Parsáil/réiteach samhla: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Iontráil: `src/sse/handlers/chat.ts`
+- Ceolfhoireann lárnach: `open-sse/handlers/chatCore.ts`
+- Adapters forghníomhaithe soláthraí: `open-sse/executors/*`
+- Formáid detection/provider config: `open-sse/services/provider.ts`
+- Múnla parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
 - Loighic chúltaca cuntais: `open-sse/services/accountFallback.ts`
-- Clárlann aistriúcháin: `open-sse/translator/index.ts`
-- Claochluithe srutha: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Aistarraingt/normalú úsáide: `open-sse/utils/usageTracking.ts`
-- Parsálaí clibe smaointeoireachta: `open-sse/utils/thinkTagParser.ts`
+- Clár aistriúcháin: `open-sse/translator/index.ts`
+- Trasfhoirmiúcháin srutha: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- Úsáid extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Smaoinigh parsálaí chlib: `open-sse/utils/thinkTagParser.ts`
 - Láimhseálaí leabaithe: `open-sse/handlers/embeddings.ts`
-- Clárlann soláthraithe leabaithe: `open-sse/config/embeddingRegistry.ts`
-- Láimhseálaí giniúna íomhánna: `open-sse/handlers/imageGeneration.ts`
-- Clárlann soláthraithe íomhánna: `open-sse/config/imageRegistry.ts`
-- Sláintiú freagartha: `open-sse/handlers/responseSanitizer.ts`
-- Normalú ról: `open-sse/services/roleNormalizer.ts`
+- Clárlann an tsoláthraí á neadú: `open-sse/config/embeddingRegistry.ts`
+- Láimhseálaí giniúna íomhá: `open-sse/handlers/imageGeneration.ts`
+- Clárlann soláthraí íomhánna: `open-sse/config/imageRegistry.ts`
+- Sláintíocht freagartha: `open-sse/handlers/responseSanitizer.ts`
+- Ról normalú: `open-sse/services/roleNormalizer.ts`
 
-Seirbhísí (loighic ghnó):
+Seirbhísí (loighic gnó):
 
-- Roghnú/scóráil cuntas: `open-sse/services/accountSelector.ts`
-- Bainistiú shaolré an chomhthéacs: `open-sse/services/contextManager.ts`
-- Forfheidhmiú scagaire IP: `open-sse/services/ipFilter.ts`
-- Rianú seisiún: `open-sse/services/sessionManager.ts`
-- Dí-dhúbailt iarratas: `open-sse/services/signatureCache.ts`
-- Instealladh leid chórais: `open-sse/services/systemPrompt.ts`
-- Bainistiú bhuiséad smaointeoireachta: `open-sse/services/thinkingBudget.ts`
-- Ródú samhlacha saoróige: `open-sse/services/wildcardRouter.ts`
-- Bainistiú teorann ráta: `open-sse/services/rateLimitManager.ts`
+- Cuntas selection/scoring: `open-sse/services/accountSelector.ts`
+- Bainistíocht saolré comhthéacs: `open-sse/services/contextManager.ts`
+- forfheidhmiú scagaire IP : `open-sse/services/ipFilter.ts`
+- Rianú seisiúin: `open-sse/services/sessionManager.ts`
+- Iarraidh dídúbláil: `open-sse/services/signatureCache.ts`
+- Córas instealladh pras: `open-sse/services/systemPrompt.ts`
+- Bainistíocht buiséid ag smaoineamh: `open-sse/services/thinkingBudget.ts`
+- Ródú samhail saoróg: `open-sse/services/wildcardRouter.ts`
+- Bainistíocht teorainn rátaí: `open-sse/services/rateLimitManager.ts`
 - Scoradán ciorcaid: `src/shared/utils/circuitBreaker.ts`
-- Aistriú comhthéacs: `open-sse/services/contextHandoff.ts` — achoimre aistrithe a ghiniúint agus a instealladh don straitéis athsheachadta comhthéacs
-- Comhbhrú: `open-sse/services/compression/*` — comhbhrú réamhghníomhach roimh aistriú an tsoláthraí;
-  áirítear rialacha Caveman, scagairí RTK, píblínte cruachta, teaglamaí comhbhrúcháin, staitisticí agus bailíochtú
-- Aisghabhálaí cuóta Codex: `open-sse/services/codexQuotaFetcher.ts` — aisghabhann sé cuóta Codex le haghaidh cinntí aistrithe athsheachadta comhthéacs
-- Atriail atá feasach ar an tréimhse mharbhánta: `src/sse/services/cooldownAwareRetry.ts` — atrialacha tréimhse marbhánta in aghaidh na samhla le `requestRetry` / `maxRetryIntervalSec` inchumraithe
-- Aisghabháil shábháilte amach: `src/shared/network/safeOutboundFetch.ts` — aisghabháil chosanta soláthraí/samhla le cosaint SSRF, blocáil URLanna príobháideacha, atriail agus teorainn ama
-- Garda URL amach: `src/shared/network/outboundUrlGuard.ts` — bailíochtaíonn sé URLanna soláthraithe i gcoinne raonta CIDR príobháideacha/localhost
-- Réamhshocruithe iarratais soláthraí: `open-sse/services/providerRequestDefaults.ts` — réamhshocruithe `maxTokens`, `temperature`, `thinkingBudgetTokens` ar leibhéal an tsoláthraí
-- Tairisigh sholáthraí GLM: `open-sse/config/glmProvider.ts` — samhlacha comhroinnte GLM, URLanna cuóta, teorainn ama/réamhshocruithe GLMT
-- Réamhtheagmhas Antigravity: `open-sse/config/antigravityUpstream.ts` — bun-URL agus tairisigh chonair aimsithe
-- Tairisigh chliaint Codex: `open-sse/config/codexClient.ts` — luachanna gníomhaire úsáideora agus leagan cliaint a bhfuil leagan sonraithe acu
-- Síol ailias samhla: `src/lib/modelAliasSeed.ts` — síolaíonn sé breis agus 30 ailias canúna tras-seachfhreastalaí ag am tosaithe
+- Handoff comhthéacs: `open-sse/services/contextHandoff.ts` — handoff giniúint achomair agus instealladh do straitéis comhthéacs sealaíochta
+- Comhbhrú: `open-sse/services/compression/*` — comhbhrú réamhghníomhach roimh aistriúchán soláthraí; folaíonn sé rialacha Caveman, scagairí RTK, píblínte cruachta, teaglama comhbhrú, stats, agus bailíochtú
+- fetcher cuóta Codex : faigheann `open-sse/services/codexQuotaFetcher.ts` — cuóta Codex le haghaidh cinntí aistrithe comhthéacs sealaíochta
+- Atriail faoin bhfionnuar: `src/sse/services/cooldownAwareRetry.ts` — per-model cooldown iarracht le `requestRetry` / `maxRetryIntervalSec` inchumraithe
+- Gabháil amach sábháilte: gabháil `src/shared/network/safeOutboundFetch.ts` cosanta provider/model — garda SSRF, blocáil URL príobháideach, bain triail eile as agus am istigh
+- Garda URL amach: seiceálacha óstach `src/shared/network/outboundUrlGuard.ts` — ar an soláthraí URLs; Roghnaíonn `src/shared/network/outboundUrlGuardPolicy.ts` an mód ó `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`, agus scoránaigh an painéal (féach `docs/reference/ENVIRONMENT.md`)
+- Réamhshocrú iarratais soláthraí: `open-sse/services/providerRequestDefaults.ts` — soláthraí-leibhéal `maxTokens`, `temperature`, `thinkingBudgetTokens` réamhshocraithe
+- tairisigh soláthraí GLM : samhlacha GLM roinnte `open-sse/config/glmProvider.ts` — cuóta URLs, GLMT timeout/defaults
+- Antigravity in aghaidh an tsrutha: bonn `open-sse/config/antigravityUpstream.ts` — URL agus tairisigh conair fhionnachtana
+- tairisigh cliant Codex : luachanna úsáideora-gníomhaire agus cliant-leagan arna leagan síos ag `open-sse/config/codexClient.ts` —
+- Síl ailias múnla: síolta `src/lib/modelAliasSeed.ts` — 30 ailiasanna tras-seachfhreastalaí + ag am tosaithe
 
-Modúil shraith an fhearainn:
+Modúil ciseal fearainn:
 
-- Rialacha costais/buiséid: `src/domain/costRules.ts`
+- Costas rules/budgets: `src/domain/costRules.ts`
 - Beartas cúltaca: `src/domain/fallbackPolicy.ts`
-- Réiteoir teaglamaí: `src/domain/comboResolver.ts`
+- Conradh comhréitigh in áirithe: `src/domain/comboResolver.ts`; úsáideann ródú beo `open-sse/services/combo.ts`
 - Beartas frithdhúnadh: `src/domain/lockoutPolicy.ts`
-- Inneall beartais: `src/domain/policyEngine.ts` — meastóireacht láraithe frithdhúnadh → buiséad → cúltaca
-- Catalóg cód earráide: `src/shared/constants/errorCodes.ts`
-- Aitheantas iarratais: `src/shared/utils/requestId.ts`
-- Teorainn ama aisghabhála: `src/shared/utils/fetchTimeout.ts`
-- Teiliméadracht iarratais: `src/shared/utils/requestTelemetry.ts`
-- Comhlíonadh/iniúchadh: `src/lib/compliance/index.ts`
-- Riteoir meastóireachta: `src/lib/evals/evalRunner.ts`
-- Marthanacht staid an fhearainn: `src/lib/db/domainState.ts` — SQLite CRUD le haghaidh slabhraí cúltaca, buiséad, stair costais, staid frithdhúnadh agus scoradáin chiorcaid
+- Conradh meastóireachta beartais in áirithe: `src/domain/policyEngine.ts`; cuireann cosán an iarratais polasaí eochair-API i bhfeidhm trí `src/shared/utils/apiKeyPolicy.ts` agus údarú sprice-réiteach trí `src/sse/handlers/chat/resolvedModelPolicy.ts`
+- Catalóg cóid earráide: `src/shared/constants/errorCodes.ts`
+- Iarratas ID: `src/shared/utils/requestId.ts`
+- Faigh Teorainn Ama: `src/shared/utils/fetchTimeout.ts`
+- Teiliméadracht a iarraidh: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Rádala eval: `src/lib/evals/evalRunner.ts`
+- Marthanacht an stáit fearainn: `src/lib/db/domainState.ts` — SQLite CRUD le haghaidh slabhraí cúlaithe, buiséid, stair chostais, stát frithdhúnadh, scoradáin chiorcaid
 
-Modúil soláthraithe OAuth (22 chomhad aonair faoi `src/lib/oauth/providers/`):
+modúil soláthraí OAuth (27 comhad aonair faoi `src/lib/oauth/providers/`):
 
 - Innéacs clárlainne: `src/lib/oauth/providers/index.ts`
-- Soláthraithe aonair: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Cumhdach tanaí: `src/lib/oauth/providers.ts` — athonnmhairíonn sé ó na modúil aonair
+- Soláthraithe aonair `trae.ts` `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts` `workbuddy.ts` `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts` `zed.ts` `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `muse-code.ts` `github.ts`, `xai-oauth.ts`, `zed-hosted.ts`
+- Cúntóirí roinnte: `codebuddyDeviceAuth.ts` (sreabhadh gléas CodeBuddy CN/intl ), `museCodeDeviceResponse.ts`
+- Fillteán tanaí: ath-onnmhairí `src/lib/oauth/providers.ts` — ó mhodúil aonair
 
 ## 5) Seirbhísí Leabaithe (v3.8.4)
 
@@ -348,167 +353,127 @@ Sraitheanna ailtireachta:
 
 Mionléargas: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-## Príomh-Fhochórais (v3.8.0)
+## Príomhfhochórais (v3.8.0)
 
-### A. Inneall Auto Combo
+### A. Inneall Teaglama Auto
 
-Scórálann agus roghnaíonn Auto Combo spriocanna ródaithe go dinimiciúil tráth an iarratais, seachas
-a bheith ag brath ar shainmhíniú statach teaglama. Cumhachtaíonn sé teaghlach réimíreacha samhlacha `auto/*`.
+Déanann Auto Combo scóir dinimiciúil agus piocann sé spriocanna ródaithe ag am iarratais, seachas a bheith ag brath ar shainmhíniú teaglama statach. Cumhachtaíonn sé an teaghlach réimír múnla `auto/*`.
 
-- Pointe iontrála an innill: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Réiteoir: `src/domain/comboResolver.ts` (uathbhraiteadh na réimíre `auto/`)
-- Deais: `/dashboard/auto-combo`
-- Teiliméadracht: tábla SQLite `auto_combo_decisions`
+- Iontráil innill: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Iontráil teaglama beo: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), ar a dtugtar `src/sse/handlers/chat.ts`
+- Painéal na nIonstraimí: `/dashboard/auto-combo`
+- Teiliméadracht: tábla `auto_combo_decisions` SQLite
 
 Príomhchumais:
 
-- **19 straitéis ródaithe** (tosaíocht, ualaithe, líonadh ar dtús, spideog bhabhta, P2C, randamach,
-  is lú úsáide, optamaithe ó thaobh costais de, feasach ar athshocrú, fuinneog athshocraithe, spás breise, dianrandamach,
-  **auto**, lkgp, optamaithe don chomhthéacs, athsheoladh comhthéacs, **fusion**, chomh maith le conair chúltaca) —
-  is é auto an príomhbhreisiú in v3.8.0; tá `fusion` (scaipeadh chuig painéal + sintéis ó bhreitheamh,
-  `open-sse/services/fusion.ts`) nua in v3.8.36.
-- **Scóráil 16 fhachtóir**: cuóta, sláinte, costas inbhéartach, aga folaigh inbhéartach, oiriúnacht don tasc agus
-  deich gcinn eile. Tá tábla canónach na bhfachtóirí agus a meáchain réamhshocraithe le fáil in
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — dá n-athluafaí anseo é,
-  bheadh an dara háit ann ina bhféadfadh sé dul as dáta.
-- **Monarcha fhíorúil** a chruthaíonn teaglamaí sealadacha nuair nach bhfuil aon teaglama ainmnithe comhoiriúnach
-  ann, agus iarrthóirí á bhfáil aici ó naisc shláintiúla ghníomhacha soláthraithe.
-- **Réimíreanna uathoibríocha**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — próifíl mheáchain mhionchoigeartaithe mar bhonn le gach ceann acu.
-- **6 phaca móid**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` agus `chaos-mode` — cumraíochtaí réamhshocraithe meáchain is féidir a ghlaoch ón
-  deais. (Ná measc iad seo leis na réimíreanna `auto/*` thuas, ar malairtí iad
-  a úsáidtear tráth an iarratais.)
+- **22 straitéis ródaithe** (tosaíocht, ualaithe, líonadh an chéad, bhabhta-robín, P2C, randamach, is lú úsáid, optamaithe le costas, athshocrú-fheasach, athshocrú-fhuinneog, dul in éag-an chéad, spás cloigeann, cuóta-ualaithe, docht-randamach,** gluaisteán** , lkgp, optamaithe le comhthéacs, optamaithe le taisce, sealaíocht comhthéacs,** comhleá** , píblíne, jev) is é — auto an ceannlíne breise i v3.8.0; Tá `fusion` (lucht leanúna painéil sintéis breitheamh +, `open-sse/services/fusion.ts`) nua in v3.8.36.
+- **Scóráil 16-fachtóir** : cuóta, sláinte, costas inbhéartach, latency inbhéartach, feistiú tascanna agus deich gcinn eile. Sa tábla canónta fachtóirí agus a gcuid meáchain réamhshocraithe, is i [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — é a athlua anseo thabharfadh sé an dara háit le dul i léig.
+- **Monarcha fíorúil** éiríonn sé teaglama gearrshaolacha nuair nach bhfuil aon teaglama ainmnithe comhoiriúnaithe ann, agus iarrthóirí á bhfoinsiú ó naisc shláintiúla soláthraithe gníomhacha.
+- **Réimíreanna uathoibríocha** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — gach ceann acu tacaithe ag próifíl meáchain tiúnta.
+- **6 pacáiste mod** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` agus `chaos-mode` cumraíochtaí meáchain réamhshocraithe — atá inghlaoite ón deais. (Gan a mheascadh suas leis na réimíreanna `auto/*` thuas, ar leaganacha iarratas-am.)
 
-Le haghaidh sonraí iomlána algartamacha (foirmlí fachtóirí, mionchoigeartú meáchain), féach
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+Le haghaidh sonraí algartamacha iomlána (foirmlí fachtóir, tiúnadh meáchain), féach [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
-### B. Gníomhairí Néalríomhaireachta
+### B. Gníomhairí Scamall
 
-Cuireann Cloud Agents ardáin óstáilte tríú páirtí do ghníomhairí códála (Codex Cloud, Devin,
-Jules) taobh thiar de shaolré aonfhoirmeach tascanna a bhfuil bunachar sonraí mar thaca aici. Teastaíonn fíordheimhniú bainistíochta
-ó gach críochphointe a chruthaíonn nó a iniúchann tascanna.
+Déanann Cloud Agents ardáin códghníomhaire óstaithe tríú páirtí (Codex Cloud , Devin, Jules) a chumhdach taobh thiar de shaolré tasc aonfhoirmeach le tacaíocht DB. Tá fíordheimhniú bainistíochta ag teastáil ó gach críochphointe tasc creation/inspection.
 
-- Fréamh an mhodúil: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, chomh maith le fochomhadlanna do gach gníomhaire faoi `agents/`)
-- Cur chun feidhme de réir gníomhaire: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Críochphointí poiblí: `/api/v1/agents/tasks/*` (liostú/cruthú/fáil/cealú)
+- Fréamh an mhodúil: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, móide fochomhadlanna in aghaidh an ghníomhaire faoi `agents/`)
+- Feidhmithe in aghaidh an ghníomhaire: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Críochphointí poiblí: `/api/v1/agents/tasks/*` (list/create/get/cancel)
 - Críochphointí bainistíochta: `/api/cloud/*` (soláthar, stádas, baisc)
-- Deais: `/dashboard/cloud-agents`
-- Stóras: tábla `cloud_agent_tasks`
+- Painéal na nIonstraimí: `/dashboard/cloud-agents`
+- Stóráil: tábla `cloud_agent_tasks`
 
-Le haghaidh sonraí faoi sholáthar agus OAuth de réir gníomhaire, féach
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Le haghaidh soláthar in aghaidh an ghníomhaire agus na sonraí OAuth, féach [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. Ráillí Cosanta
+### C. Ráillí garda
 
-Is sraith mheánearraí in-athluchtaithe gan stad é modúl na ráillí cosanta, a scrúdaíonn iarratais
-agus freagraí chun PII, instealladh leide agus ábhar amhairc neamhshábháilte a bhrath. I gcás sáruithe,
-gearrtar an t-iarratas go gairid le HTTP **503** mar aon le cód earráide struchtúrtha, rud a ligeann
-do ghlaoiteoirí iartheachtacha triail eile a bhaint as nó brainse eile a roghnú.
+Is ciseal meánearraí te-in-athlódála é modúl na ráillí cosanta a dhéanann iniúchadh ar iarratais agus ar fhreagraí ar PII, instealladh pras, agus ábhar radhairc neamhshábháilte. Sáruithe gearr-chuaird an t-iarratas le HTTP** 503** chomh maith le cód earráide struchtúrtha, a ligeann do ghlaoiteoirí iartheachtacha triail eile a bhaint as nó brainse a dhéanamh.
 
-- Fréamh an mhodúil: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Athluchtú gan stad: déanann an chlárlann faire ar athruithe cumraíochta agus atógann sí an slabhra ina áit
-- Pointí nasctha: iontráil láimhseálaí comhrá, láimhseálaí giniúna íomhánna, sláintitheoir freagraí
-- Conradh HTTP: tagann sáruithe chun cinn mar `503` le `error.code = "GUARDRAIL_VIOLATION"`
+- Fréamh an mhodúil: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Athlódáil te: déanann an clárlann faire ar athruithe cumraíochta agus atógann sí an slabhra atá i bhfeidhm
+- Pointí sreang isteach: iontráil láimhseálaí comhrá, láimhseálaí giniúna íomhá, sláintitheoir freagartha
+- conradh HTTP : dromchla sáruithe mar `503` le `error.code = "GUARDRAIL_VIOLATION"`
 
-Le haghaidh rialacha a chumadh agus tairseacha a mhionchoigeartú, féach
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Le haghaidh údarú tacar rialacha agus tiúnadh tairsí, féach [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
-### D. Sraith Fearainn
+### D. Ciseal Fearainn
 
-Láraíonn an t-ainmspás `src/domain/` cinntí beartais ionas nach gá do láimhseálaithe bealaí
-loighic frithdhúnadh/buiséid/chúltaca a chur le chéile iad féin.
+Tá seirbhísí fearainn agus conarthaí meastóireachta forchoimeádta san ainmspás `src/domain/`. Ní pointe iontrála éigeantach polasaí amháin é do gach iarratas.
 
-- Inneall beartais: `src/domain/policyEngine.ts` — pointe iontrála aonair le haghaidh
-  meastóireachta réamhfheidhmithe (frithdhúnadh → buiséad → ord cúltaca)
+Glaonn an chonair comhrá beo `enforceApiKeyPolicy()` ó `src/shared/utils/apiKeyPolicy.ts`; cuirtear údarú samhlacha réitithe agus baill teaglama i bhfeidhm in `src/sse/handlers/chat/resolvedModelPolicy.ts`. Forfheidhmíonn an iontráil féin-óstach in `src/app/api/v1/chat/completions/route.ts` beartas API-eochair freisin roimh é a sheoladh. Ritheann taifeach teaglama trí `open-sse/services/combo.ts`.
+
+Tá conarthaí á dtástáil i gcónaí `src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` agus `src/lib/container.ts`, ní sreangú an chonair iarratais sin. Cláraíonn an coimeádán an t-inneall beartais, ach ní réitíonn an cosán iarratais táirgeachta iniúchta é. Ní athraítear beartas comhrá beo ná ródú teaglama trí na conarthaí sin a athrú amháin; teastaíonn cinneadh dearaidh ar leith chun iad a nascadh nó a bhaint.
+
+- Inneall beartais in áirithe: `src/domain/policyEngine.ts` — lockout → budget → fallback meastóireacht
 - Rialacha costais: `src/domain/costRules.ts`
 - Beartas cúltaca: `src/domain/fallbackPolicy.ts`
 - Beartas frithdhúnadh: `src/domain/lockoutPolicy.ts`
-- Ródú bunaithe ar chlibeanna: `src/domain/tagRouter.ts`
-- Réiteoir teaglama: `src/domain/comboResolver.ts` — réitíonn sé ainmneacha teaglamaí, réimíreanna auto/\*,
-  agus spriocanna samhlacha saoróige ina bpleananna nithiúla feidhmithe
-- Nascóir rialacha naisc/samhla: `src/domain/connectionModelRules.ts`
-- Seatanna d'infhaighteacht samhlacha: `src/domain/modelAvailability.ts`
-- Rianú éagtha soláthraithe: `src/domain/providerExpiration.ts`
-- Taisce cuóta: `src/domain/quotaCache.ts`
+- Ródú bunaithe ar chlib: `src/domain/tagRouter.ts`
+- Réiteach teaglama in áirithe: conradh roghnúcháin neamhspleách `src/domain/comboResolver.ts` — ; cuirtear ródú teaglama beo i bhfeidhm i `open-sse/services/combo.ts`
+- Connection/model riail siúinéir: `src/domain/connectionModelRules.ts`
+- Grianghraif infhaighteachta múnla: `src/domain/modelAvailability.ts`
+- Rianú éaga an tsoláthraí: `src/domain/providerExpiration.ts`
+- Cuóta taisce: `src/domain/quotaCache.ts`. Cuireann soláthraithe agus bainfidh siad fuinneoga cuóta (thit OpenAI an fhuinneog Codex 5-uair an chloig le haghaidh roinnt pleananna), mar sin de réir úsáide a fhianaíonn oiriúntóir an tsoláthraí mar chomhlánú (`quotasComplete`, féach `src/lib/usage/usageReading.ts`) is sraith fuinneoige iomlán an chuntais: fuinneog ar a dtugtar níos luaithe ach nach bhfuil sé ar scor, sa taisce, sa `quota_snapshots` athhiodráití atosaithe (staid scoir a cheanglaítear), sa taifead scoir Codex agus Claude buicéid sáithiúcháin. Ní dhéanann fianaise pháirteach (ceanntásca freagartha, seanchóipeanna) ach na fuinneoga a iompraíonn sí a nuashonrú.
 - Staid díghrádaithe: `src/domain/degradation.ts`
 - Iniúchadh cumraíochta: `src/domain/configAudit.ts`
-- Tógálaí meiteashonraí freagraí OmniRoute: `src/domain/omnirouteResponseMeta.ts`
-- Fochóras measúnaithe: `src/domain/assessment/` — jabanna meastóireachta tréimhsiúla
+- tógálaí meiteashonraí freagartha OmniRoute : `src/domain/omnirouteResponseMeta.ts`
+- Fochóras measúnaithe: `src/domain/assessment/` — post meastóireachta tréimhsiúla
 
 ### E. Píblíne Údaraithe
 
-Aicmíonn an phíblíne údaraithe gach iarratas isteach agus cuireann sí an
-slabhra beartais cuí i bhfeidhm sula seoltar ar aghaidh é.
+Déanann an píblíne údaraithe gach iarratas a thagann isteach a rangú agus cuirtear an slabhra beartais iomchuí i bhfeidhm roimh é a sheoladh.
 
-- Iontráil na píblíne: `src/server/authz/pipeline.ts`
-- Aicmitheoir iarratas: `src/server/authz/classify.ts` — déanann sé idirdhealú idir bealaí poiblí
-  comhoiriúnachta agus bealaí bainistíochta
-- Fardal na mbealaí poiblí: `src/shared/constants/publicApiRoutes.ts`
-- Beartais: `src/server/authz/policies/` — preideacáidí inchumtha
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth`, etc.)
+- Iontráil píblíne: `src/server/authz/pipeline.ts`
+- Aicmitheoir iarratais: Déanann `src/server/authz/classify.ts` — idirdhealú a dhéanamh ar bhealaí comhoiriúnachta poiblí ó bhealaí bainistíochta
+- Fardal bealaí poiblí: `src/shared/constants/publicApiRoutes.ts`
+- Beartais: `src/server/authz/policies/` — predicates in-chomhchodach (`requireApiKey`, `requireManagement`, `requireFreshAuth`, etc.)
 - Fóntais ceanntásca: `src/server/authz/headers.ts`
 - Cúntóir dearbhaithe: `src/server/authz/assertAuth.ts`
 - Comhthéacs iarratais: `src/server/authz/context.ts`
 
-Is teorainn dhocht í an teorainn idir bealaí poiblí agus bealaí bainistíochta: teastaíonn fíordheimhniú bainistíochta ó APIanna
-gníomhaire/tréimhse shuaimhnithe agus ó athruithe soláthraí (HTTP 401 má tá sé ar iarraidh).
+Is teorainn chrua iad bealaí poiblí vs bealaí bainistíochta: tá údarás bainistíochta ag teastáil ó agent/cooldown APIs agus sócháin soláthraí (HTTP 401 má tá sé in easnamh).
 
-Le haghaidh rialacha iomlána aicmithe na mbealaí, féach
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+Le haghaidh na rialacha iomlána maidir le haicmiú bealaigh, féach [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. Meaisín Staide Críochta Sreafa Oibre agus Ródaire atá Feasach ar Thascanna
+### F. Sreabhadh Oibre FSM agus Ródaire Tasc-Aware
 
-Ródaire faoi stiúir meaisín staide críochta, atá cisealta os cionn roghnú teaglama, chun
-trácht a stiúradh bunaithe ar chéim braite an tsreafa oibre (pleanáil, cur i gcrích,
-athbhreithniú) agus ar chleamhnas le tascanna cúlra.
+Ródaire faoi thiomáint meaisín-staid chríochnaithe atá cisealta os cionn an roghnúcháin teaglama chun trácht a threorú bunaithe ar an gcéim sreafa oibre braite (pleanáil, forghníomhú, athbhreithniú) agus cleamhnas tasc cúlra.
 
-- Meaisín staide críochta an tsreafa oibre: `open-sse/services/workflowFSM.ts`
-- Ródaire atá feasach ar thascanna: `open-sse/services/taskAwareRouter.ts`
-- Brathadóir tascanna cúlra: `open-sse/services/backgroundTaskDetector.ts`
-- Aicmitheoir intinne: `open-sse/services/intentClassifier.ts`
+- Sreabhadh oibre FSM: `open-sse/services/workflowFSM.ts`
+- Ródaire ar an eolas faoi thasc: `open-sse/services/taskAwareRouter.ts`
+- Brathadóir tasc cúlra: `open-sse/services/backgroundTaskDetector.ts`
+- Aicmitheoir intinn: `open-sse/services/intentClassifier.ts`
 
-Cuirtear aistrithe an mheaisín staide críochta san áireamh i scóráil Auto Combo, rud a chlaonann i dtreo samhlacha níos saoire
-le haghaidh tascanna cúlra/uathoibrithe agus i dtreo samhlacha níos cumhachtaí le haghaidh
-babhtaí idirghníomhacha pleanála/athbhreithnithe.
+Cuireann na haistrithe FSM isteach ar scóráil Auto Combo, ag claonadh i dtreo samhlacha níos saoire le haghaidh tascanna background/automation agus i dtreo samhlacha níos láidre le haghaidh casadh idirghníomhach planning/review.
 
-### G. Athléimneacht a Bhaineann go Sonrach le Soláthraithe
+### G. Athléimneacht Sholáthraí Sonrach
 
-Tagann roinnt soláthraithe le modúil thiomnaithe athléimneachta agus ceilteachta a bhaineann leas as
-na sraitheanna domhanda scoradáin chiorcaid / tréimhse shuaimhnithe naisc / frithdhúnadh samhla:
+Seolfaidh roinnt soláthraithe modúil tiomnaithe athléimneachta agus stealth a thugann cúl ar an scoradán ciorcaid dhomhanda / fuarú nasc / sraitheanna frithdhúnadh samhlacha:
 
-- Inneall Antigravity 429: `open-sse/services/antigravity429Engine.ts` (rothlaíonn sé
-  aitheantas, glanann sé ceanntásca freagartha, agus rialaíonn sé rianú creidmheasanna/leaganacha trí
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- Beartas cuóta ModelScope: `open-sse/services/modelscopePolicy.ts`
-- CCH Claude Code (Croitheadh Láimhe Cainéil Comhoiriúnachta): `open-sse/services/claudeCodeCCH.ts`,
-  chomh maith le `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Múnlú méarloirg Claude Code: `open-sse/services/claudeCodeFingerprint.ts`
-- Doiléiriú Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- inneall Antigravity 429: `open-sse/services/antigravity429Engine.ts` (rothlaíonn sé aitheantas, scrobarnaítear ceanntásca freagartha, tiomáineann sé rianú credits/version trí `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- garda Antigravity 429: `open-sse/services/antigravity429Guard.ts` (buiséad in aghaidh an iarratais de 429s in aghaidh an tsrutha ar fud na n-óstach go léir, `ANTIGRAVITY_MAX_429_ATTEMPTS`; freagraítear athsheoladh comhionann comhlachta diúltaithe go háitiúil; ní atosaíonn `src/sse/handlers/chat.ts` iarratas den sórt sin tríd an atriail atá feasach ar an bhfiosrúchán)
+- polasaí cuóta ModelScope : `open-sse/services/modelscopePolicy.ts`
+- Cód Claude CCH (Comhoiriúnacht Croith Láimhe Cainéal): `open-sse/services/claudeCodeCCH.ts`, móide `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Múnlú méarloirg Cód: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Cód obfuscation: `open-sse/services/claudeCodeObfuscation.ts`
 
-Le haghaidh an lámhleabhair iomláin ceilteachta agus treorach oibríochtúla, féach
-`docs/security/STEALTH_GUIDE.md` (git; ní thiomsaítear é isteach in `/docs`).
+Chun an leabhar súgartha stealth iomlán agus an treoir oibriúcháin a fháil, féach `docs/security/STEALTH_GUIDE.md` (git; nár tiomsaíodh i `/docs`).
 
-### H. Crúcaí Gréasáin, Taisce Réasúnaíochta, Taisce Léite
+### H. Webhooks, Réasúnaíocht Cache, Read Cache
 
-- **Crúcaí Gréasáin** — seoladh amach le haghaidh imeachtaí soláthraí/cuntais/taisce.
+- **Crúcaí gréasáin** seoladh amach — le haghaidh imeachtaí provider/account/task.
   - Seoltóir: `src/lib/webhookDispatcher.ts`
-  - Stóráil: tábla SQLite `webhooks` (trí `src/lib/db/webhooks.ts`)
-  - Painéal: `/dashboard/webhooks` (síntiúis, rúin, stair atrialacha)
-  - Le haghaidh thacsanomaíocht na n-imeachtaí agus shéimeantaic na n-atrialacha, féach [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Taisce Réasúnaíochta** — bloic réasúnaíochta in-athsheinnte do sholáthraithe a astaíonn
-  comharthaí smaointeoireachta (Claude, GLMT, etc.) ionas gur féidir le babhtaí comhleanúnacha athmhachnamh a sheachaint.
-  - Sraith DB: `src/lib/db/reasoningCache.ts`
-  - Sraith seirbhíse: `open-sse/services/reasoningCache.ts`
-  - Le haghaidh shéimeantaic na hathsheanma, féach [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Taisce Léite** — taisce freagartha gearrshaolach a bhfuil síniú mar eochair air agus a úsáidtear chun
-  atrialacha comhionanna ó SDKanna réamhtheachtacha lochtacha a chomhdhlúthú.
-  - Sraith DB: `src/lib/db/readCache.ts`
+  - Stóráil: tábla `webhooks` SQLite (trí `src/lib/db/webhooks.ts`)
+  - Deais: `/dashboard/webhooks` (síntiúis, rúin, atriail stair)
+  - Le haghaidh tacsanomaíocht imeachtaí agus athiarracht shéimeantaic, féach [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Taisce Réasúnúcháin** bloic réasúnaíochta inathsheolta — do sholáthróirí a astaíonn comharthaí smaointeoireachta (Claude, GLMT, etc.) ionas gur féidir le sealanna leanúnacha gan bacadh le hathmhachnamh.
+  - ciseal DB : `src/lib/db/reasoningCache.ts`
+  - Ciseal seirbhíse: `open-sse/services/reasoningCache.ts`
+  - Le haghaidh shéimeantaic athimeartha, féach [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **Léigh Taisce** — taisce freagartha gearrshaolaithe arna eochrú ag síniú agus a úsáidtear chun atriail chomhionanna a laghdú ó SDKs briste suas an tsrutha .
+  - ciseal DB : `src/lib/db/readCache.ts`
   - Críochphointe staitisticí: `GET /api/cache/stats`, painéal ag `/dashboard/cache`
 
 ## 3) Ciseal Marthanachta
@@ -535,20 +500,22 @@ Bunachar Sonraí Staide Fearainn (SQLite):
 
 ## 4) Dromchlaí Fíordheimhnithe + Slándála
 
-- Fíordheimhniú painéil trí fhianán: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- Fíordheimhniú fianán an deais: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Giniúint/fíorú eochracha API: `src/shared/utils/apiKey.ts`
-- Rúin soláthraithe a mharthanaítear in iontrálacha `providerConnections`
+- Rúin soláthraithe arna marthanú in iontrálacha `providerConnections`
 - Tacaíocht do sheachfhreastalaí amach trí `open-sse/utils/proxyFetch.ts` (athróga timpeallachta) agus `open-sse/utils/networkProxy.ts` (inchumraithe de réir soláthraí nó go domhanda)
-- Garda SSRF / URL amach: `src/shared/network/outboundUrlGuard.ts` — blocálann sé raonta príobháideacha/aislúbtha/nasc-áitiúla do gach glao soláthraí
-- Bailíochtú timpeallachta ag am rite: `src/lib/env/runtimeEnv.ts` — scéimre Zod do gach athróg timpeallachta, a léirítear mar earráidí/rabhaidh tosaithe
-- Comharthaí sioncronaithe: `src/lib/db/syncTokens.ts` — comharthaí scópáilte do chríochphointí íoslódála beart cumraíochta; tacaítear leo leis an tábla SQLite `sync_tokens` (ascnamh `024_create_sync_tokens.sql`)
-- Fíordheimhniú cumarsáide tosaigh WebSocket: `src/lib/ws/handshake.ts` — bailíochtaíonn sé iarrataí uasghrádaithe WS trí eochair API nó fianán seisiúin
+- Cosaint SSRF / URL amach: `src/shared/network/outboundUrlGuard.ts` — seiceálacha óstaigh ar ghlaonna soláthraithe agus ar spriocanna crúcaí gréasáin; tagann an mód ó `src/shared/network/outboundUrlGuardPolicy.ts` (bratacha in `docs/reference/ENVIRONMENT.md`)
+- Bailíochtú na timpeallachta ag am rite: `src/lib/env/runtimeEnv.ts` — scéimre Zod do gach athróg timpeallachta, arna nochtadh mar earráidí/rabhaidh tosaithe
+- Comharthaí sioncronaithe: `src/lib/db/syncTokens.ts` — comharthaí le raon feidhme do chríochphointí íoslódála beart cumraíochta; le tacaíocht ón tábla SQLite `sync_tokens` (aistriú `024_create_sync_tokens.sql`)
+- Fíordheimhniú croitheadh láimhe WebSocket: `src/lib/ws/handshake.ts` — bailíochtaíonn sé iarratais uasghrádaithe WS trí eochair API nó fianán seisiúin
+- Fíordheimhniú WebSocket beo na deaise: `src/server/ws/liveServer.ts` — glacann an taobhcharr (port `LIVE_WS_PORT`) le fianán seisiúin deaise nó le heochair API Bearer a bhfuil raon feidhme bainistíochta (`manage`/`admin`) aici; diúltaítear d’eochracha tátail amháin. Ní ghlacann a chríochphointe inmheánach foilsitheora `POST /__omniroute_event` ach le piaraí aisbhacála nuair nach bhfuil aon cheanntásc leannlus seachfhreastalaí (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) i láthair
 
-## 5) Sioncronú Néalríomhaireachta
+## 5) Sioncronú néil
 
-- Túsú sceidealóra: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- Túsú an sceidealóra: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Tasc tréimhsiúil: `src/shared/services/cloudSyncScheduler.ts`
 - Tasc tréimhsiúil: `src/shared/services/modelSyncScheduler.ts`
+- Tasc tréimhsiúil (roghnach in aghaidh na nasc): `src/shared/services/modelHealthCheckScheduler.ts` — déanann sé samhail naisc a thástáil, cuireann sé teipeanna i bhfolach go huathoibríoch agus ní athbhunaíonn sé ach na cinn a chuir sé féin i bhfolach (`src/lib/db/modelHealthAutoHidden.ts`)
 - Bealach rialaithe: `src/app/api/sync/cloud/route.ts`
 
 ## Saolré Iarratais (`/v1/chat/completions`)
@@ -893,41 +860,47 @@ flowchart LR
 - `src/lib/db/*`: iompórtáil modúil shonracha go díreach — gan aon bharaille (baineadh an tseanchiseal athonnmhairithe `localDb.ts`)
 - `src/lib/usageDb.ts`: comhéadain le stair úsáide/logaí glaonna anuas ar tháblaí SQLite
 
-## Clúdach Fheidhmitheoirí na Soláthraithe (Patrún Straitéise)
+## Clúdach Seiceadóir Soláthraí (Patrún Straitéise)
 
-Tá feidhmitheoir speisialaithe ag gach soláthraí a shíneann `BaseExecutor` (in `open-sse/executors/base.ts`), lena soláthraítear tógáil URLanna, cumadh ceanntásca, atriail le cúlú easpónantúil, crúcaí athnuachana dintiúr, agus an modh comhordaithe `execute()`.
+Tá seiceadóir speisialaithe ag gach soláthraí a shíneann `BaseExecutor` (i `open-sse/executors/base.ts`), a sholáthraíonn foirgneamh URL, tógáil ceanntásca, atriail le cúlú easpónantúil, crúcaí athnuachana creidiúnacha, agus an modh ceolfhoirne `execute()`.
 
-| Forghníomhaitheoir        | Soláthraí                                                                                                                                                   | Láimhseáil Speisialta                                                                  |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, etc. | Cumraíocht dhinimiciúil URL/ceanntáisc de réir soláthraí                               |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | Aitheantais saincheaptha tionscadail/seisiúin, parsáil Retry-After, doiléiriú 429      |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | Ródú bunaithe ar imscaradh, forfheidhmiú iarratas api-version                          |
-| `BlackboxWebExecutor`     | Blackbox AI (mód gréasáin)                                                                                                                                  | Cúl-innealtóireacht seisiúin gréasáin le haithris méarloirg TLS                        |
-| `ClaudeIdentityExecutor`  | Claude.ai (cosán CCH)                                                                                                                                       | Píblínte srianta + athmhapála uirlisí, múnlú méarloirg                                 |
-| `CliProxyApiExecutor`     | Soláthraithe atá comhoiriúnach le CLIProxyAPI                                                                                                               | Láimhseáil saincheaptha fíordheimhnithe agus prótacail                                 |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                       | Instealladh aitheantais cuntais, rianú úsáide bunaithe ar Neurons                      |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | Insteallann sé treoracha córais, cuireann sé leibhéal iarrachta réasúnaithe i bhfeidhm |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                         | Droichead Responses API seisiúin brabhsálaí le snáithe/cas a fheannadh                 |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                | OAuth + rothlú ceanntásca de réir seisiúin                                             |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | Prótacal ConnectRPC, ionchódú Protobuf, síniú iarratais trí shuim sheiceála            |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | Droicheadú shaolré thasc Devin trí mhodúl néalghníomhaire                              |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | Athnuachan chomhartha Copilot, ceanntásca a dhéanann aithris ar VSCode                 |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | GitLab OAuth + ródú ar scóip tionscadail                                               |
-| `GlmExecutor`             | Z.AI GLM (réamhshocrú `glmt` san áireamh)                                                                                                                   | Feasach ar bhuiséad smaointeoireachta, tairisigh réamhshocraithe GLMT                  |
-| `GrokWebExecutor`         | Gréasán xAI Grok                                                                                                                                            | Cúl-innealtóireacht seisiúin gréasáin, roghnú móid (smaoineamh/caighdeánach)           |
-| `KieExecutor`             | KIE                                                                                                                                                         | Eisiúint saincheaptha comharthaí le hancairí rothlacha seisiúin                        |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | Formáid dhénártha AWS EventStream → tiontú SSE                                         |
-| `MuseSparkWebExecutor`    | Muse Spark (gréasán)                                                                                                                                        | Cúl-innealtóireacht seisiúin gréasáin le droicheadú teachtaireachtaí íomhá             |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                   | Cruth choirp iarratais a bhaineann go sonrach leis an soláthraí                        |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | Socrú soláthraí atá comhoiriúnach le AI SDK                                            |
-| `PerplexityWebExecutor`   | Gréasán Perplexity                                                                                                                                          | Cúl-innealtóireacht seisiúin gréasáin chun comhrá a leanúint                           |
-| `PetalsExecutor`          | Tátal dáilte Petals                                                                                                                                         | Ródú díláraithe saithí                                                                 |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                             | Níl eochair API de dhíth, iarratais faoi theorainn ráta                                |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                    | Tacaíocht PAT agus OAuth, sraith saor in aisce ilmhúnla                                |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                            | Fíordheimhniú cuntais seirbhíse, críochphointí bunaithe ar réigiúin                    |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                               | Eochair API iompórtáilte + sruthú comhrá Connect-protobuf                              |
+| seiceadóir                | Soláthraí                                                                                                                                                    | Láimhseáil Speisialta                                                    |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity , Together, Fireworks, Cerebras, Cohere, NVIDIA, etc. | config dinimiciúil URL/header in aghaidh an tsoláthraí                   |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                           | Saincheaptha project/session IDs, Retry-Tar éis parsáil, 429 obfuscation |
+| `AzureOpenAIExecutor`     | Maith go OpenAI                                                                                                                                              | Ródú bunaithe ar imscaradh, forfheidhmiú fiosrúcháin api-leagan          |
+| `BlackboxWebExecutor`     | Blackbox AI (mód gréasáin)                                                                                                                                   | Seisiún Gréasáin droim ar ais le aithris méarloirg TLS                   |
+| `ClaudeIdentityExecutor`  | Claude.ai ( cosán CCH )                                                                                                                                      | Srianadh píblínte uirlis-remap +, múnlú méarloirg                        |
+| `CliProxyApiExecutor`     | Soláthraithe atá comhoiriúnach le CLIProxyAPI                                                                                                                | Údar saincheaptha agus láimhseáil prótacail                              |
+| `CloudflareAiExecutor`    | Cloudflare AI                                                                                                                                                | Cuntas ID instealladh, rianú úsáide bunaithe ar néaróin                  |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                 | Instealladh treoracha córais, fórsaí iarracht réasúnaíocht               |
+| `ChatGptWebCodexExecutor` | gréasán ChatGPT (Codex)                                                                                                                                      | Freagraí seisiún brabhsálaí API bridge le feannadh thread/turn           |
+| `CommandCodeExecutor`     | Cód Ordú                                                                                                                                                     | OAuth + rothlú ceanntásc in aghaidh an tseisiúin                         |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                   | ConnectRPC prótacal, ionchódú Protobuf, iarr síniú trí sheiceálacha      |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                    | idirlinne saolré tasc Devin trí mhodúl gníomhaire néil                   |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                               | Copilot token refresh, ceanntásca a dhéanann aithris ar Chóid VSC        |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                   | GitLab OAuth + ródú scóip tionscadail                                    |
+| `GlmExecutor`             | Z.AI GLM (réamhshocraithe `glmt` san áireamh)                                                                                                                | Smaointeoireacht-buiséad feasach, GLMT tairisigh réamhshocraithe         |
+| `GrokWebExecutor`         | gréasáin xAI Grok                                                                                                                                            | Seisiún Gréasáin droim ar ais, roghnú mód (think/standard)               |
+| `KieExecutor`             | KIE                                                                                                                                                          | Eisiúint sainchomhartha saincheaptha le ancairí seisiúin rothlacha       |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                       | formáid dhénártha AWS EventStream → SSE chomhshó                         |
+| `MuseSparkWebExecutor`    | Muse Spark (gréasáin)                                                                                                                                        | Seisiún Gréasáin droim ar ais le idirlinne íomhá-teachtaireacht          |
+| `NlpCloudExecutor`        | NLP                                                                                                                                                          | Cruth comhlacht iarratais a bhaineann go sonrach le soláthraí            |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                     | Socrú soláthraí comhoiriúnach AI SDK                                     |
+| `PerplexityWebExecutor`   | Gréasáin perplexity                                                                                                                                          | Seisiún Gréasáin droim ar ais chun leanúint leis an gcomhrá              |
+| `PetalsExecutor`          | Peitil dáilte tátal                                                                                                                                          | Ródú swarm díláraithe                                                    |
+| `PollinationsExecutor`    | Pailniú AI                                                                                                                                                   | Níl eochair API ag teastáil, iarratais a bhfuil teorainn an ráta leo     |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                     | tacaíocht PAT agus OAuth, sraith saor in aisce il-mhúnla                 |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                             | Údar cuntais seirbhíse, críochphointí bunaithe ar an réigiún             |
+| `DevinDesktopExecutor`    | Devin Deasc                                                                                                                                                  | Iompórtáilte API eochair + comhrá protobuf Connect-                      |
 
-Úsáideann gach soláthraí eile (lena n-áirítear nóid chomhoiriúnacha saincheaptha) an `DefaultExecutor`.
+Úsáideann gach soláthraí eile (lena n-áirítear nóid shainoiriúnaithe) an `DefaultExecutor`.
+
+### Taiscéalaithe uathoibrithe agus cuntais seisiúin ghréasáin
+
+Seolann tástálacha múnla, Test All, tástálacha teaglama agus measúnuithe fíor-iarratais chomhrá. Feidhmíonn soláthraí seisiúin gréasáin mar an t-úsáideoir sínithe isteach, agus mar sin bheadh gach ceann de na hiarratais sin sábháilte mar chomhrá ar an gcuntas sin; cuireadh cuntas ar fionraí (#14780) ar thaiscéalaithe uathoibrithe a d'fhág comhráite den sórt sin Mar sin, diúltaíonn an píblíne comhrá gach sprioc a shroicheann taiscéalaí uathoibrithe a ndéanann a soláthraí dintiúr don seisiún gréasáin, a luaithe a bhíonn soláthraí an sprice réitithe agus sula roghnaítear dintiúir (`src/lib/providers/chatProbePolicy.ts`). Is é an diúltú `422` le `error.code` `chat_probe_not_isolated`, agus tuairiscíonn na reathaithe taiscéalaithe mar scipeáil, ní teip.
+
+Dearbhaíonn seiceadóir a ritheann gach comhrá i mód gan stair an tsoláthraí féin é le `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); ceadaítear tóireadóirí don soláthraí sin ansin. Dearbhaíonn ChatGPT Web `temporary-chat`. Pinn dearbhú ar a mheicníocht le tástáil, mar sin ní féidir leis an éileamh a bheith níos faide ná an cód a fhágann go bhfuil sé fíor.
 
 ## Maitrís Comhoiriúnachta Soláthraithe
 
@@ -1091,11 +1064,11 @@ comhoiriúnacht leagáide amháin. Úsáideann an conradh reatha ama rite:
 - ascnaimh scéimre SQLite agus crúcaí uathuasghrádaithe ag an am tosaithe
 - conair chomhoiriúnachta ascnaimh ó JSON leagáide → SQLite
 
-## 6) Garda SSRF / URL Amach
+## 6) SSRF / Garda URL Amach
 
-- cuireann `src/shared/network/outboundUrlGuard.ts` bac ar gach sprioc-URL príobháideach/aischasta/nasc-áitiúil sula sroicheann siad seiceadóirí soláthraí
-- úsáideann bealaí aimsithe agus bailíochtaithe samhlacha soláthraí `src/shared/network/safeOutboundFetch.ts`, a chuireann an garda i bhfeidhm roimh gach iarratas amach
-- taispeántar earráidí garda mar `URL_GUARD_BLOCKED` le HTTP 422 agus logáiltear iad sa rian iniúchta comhlíontachta trí `providerAudit.ts`
+- Baineann `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) `src/shared/network/outboundUrlGuard.ts` le hiarratais chomhrá a sheoltar trí `BaseExecutor.execute()`. I mód poiblí amháin (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` leis an mbratach phríobháideach as) blocálann sé óstaigh príobháideacha agus loopback agus 169.254.0.0/16; i ngach modh eile cuireann sé bac ar óstaigh scamall-meiteashonraí. Seiceálann sé an t-óstainm nó IP litriúil mar atá scríofa, roimh aon chuardach DNS. Ní féidir le soláthraithe áitiúla ionsuite é.
+- Úsáideann bealaí fionnachtana agus bailíochtaithe samhail an tsoláthraí `src/shared/network/safeOutboundFetch.ts` a chuireann an garda i bhfeidhm roimh gach iarratas amach
+- Tá dromchla earráidí garda mar `URL_GUARD_BLOCKED` le HTTP 503 (`getSafeOutboundFetchErrorStatus`; filleann an bealach fionnachtana múnla 400 ), agus déantar fíor-bloic SSRF le linn bailíochtaithe a logáil don rian iniúchta mar imeachtaí `provider.validation.ssrf_blocked`
 
 ## Inbhraiteacht agus Comharthaí Oibríochtúla
 

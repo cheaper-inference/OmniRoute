@@ -4,82 +4,77 @@
 
 ---
 
-> **Qisqacha**: OmniRoute 357 ta provayder ID sini roʻyxatdan oʻtkazadi, ulardan **152 ta provayder katalogi yozuvi `hasFree` bilan belgilangan**. Qatʼiyroq auditdan oʻtkazilgan bepul modellar katalogi **35 ta takrorlanuvchi pul kaliti / 482 ta yozuvni** (475 ta faol + 7 ta toʻxtatilgan) qamrab oladi. Kengroq zaxira imkoniyati uchun bir nechta mos provayderni ulang; barcha kvotalar, tasdiqlash qoidalari, maxfiylik siyosatlari va pullik limitdan oshish shartlari amal qilishda davom etadi.
+> **Qisqacha**: Talablarga mos provayder hisoblaringizdan foydalaning. OmniRoute siz sozlagan ulanishlarni birlashtiradi; u eʼlon qilingan umumiy token budjetini taqdim etmaydi. Bepul foydalanish uchun roʻyxatdan oʻtish, API kaliti, tasdiqlash yoki toʻlov usuli talab qilinishi mumkin. Provayder cheklovlari, maxfiylik siyosatlari va foydalanish shartlari hamon amal qiladi.
 
 ---
 
 ## Bepul tariflar nima?
 
-Koʻplab AI provayderlari qandaydir shaklda **bepul foydalanish imkoniyatini** taklif qiladi. Provayderga qarab, bu
-autentifikatsiyasiz endpoint, takroriy kvota, tezlik chekloviga ega limitsiz foydalanish, roʻyxatdan oʻtish bonusi,
-qoʻlda tasdiqlash yoki vaqtinchalik aksiya boʻlishi mumkin. Ayrim variantlar hisob, API kaliti,
-kredit karta, KYC yoki provayderga xos shartlarni qabul qilishni talab qiladi.
+Koʻplab AI provayderlari qandaydir shaklda **bepul foydalanish** imkoniyatini taqdim etadi. Provayderga qarab, bu autentifikatsiyasiz endpoint, davriy kvota, soʻrovlar tezligi cheklangan, ammo umumiy hajmi cheklanmagan foydalanish, roʻyxatdan oʻtish uchun beriladigan bonus, qoʻlda tasdiqlash yoki vaqtinchalik aksiya boʻlishi mumkin. Ayrim variantlar hisob, API kaliti, kredit karta, KYC yoki provayderga xos shartlarni qabul qilishni talab qiladi.
 
-OmniRoute ushbu bepul tariflarni bitta endpointda **birlashtiradi**. 10 ta turli xizmatda alohida roʻyxatdan oʻtish oʻrniga, ularning barchasini OmniRoute’ga ulaysiz va har bir soʻrov uchun eng yaxshi bepul variantni avtomatik tanlash maqsadida `model: "auto"` dan foydalanasiz.
+OmniRoute sozlangan ulanishlarni bitta endpointda **birlashtiradi**. Hisob talab qiladigan har bir provayderda baribir alohida roʻyxatdan oʻtishingiz kerak. Ushbu hisoblarni ulang va mos maqsadlar orasida yoʻnaltirish uchun `model: "auto"` dan foydalaning. Yangi oʻrnatishda kalitsiz foydalanish mumkin boʻlgan birorta ham mos maqsad boʻlmasligi mumkin; faqat OmniRouteʼni oʻrnatishning oʻzi chatdan muvaffaqiyatli javob olinishini kafolatlamaydi.
 
 ---
 
-## Bepul foydalanishni taklif qiluvchi asosiy provayderlar
+## Erkin kirish provayderlari vakili
 
-### Takroriy, kalitsiz yoki limitsiz foydalanish
+### Takroriy, kalitsiz yoki cheksiz kirish
 
-Ushbu provayderlar auditdan oʻtgan katalogda takroriy, kalitsiz yoki limitsiz bepul foydalanish yoʻliga ega. “Limitsiz” eʼlon qilingan token chegarasi yoʻqligini anglatadi; tezlik, parallel soʻrovlar, hisob, hududiy va siyosat cheklovlari baribir amal qilishi mumkin:
+Ushbu provayderlar tekshirilgan katalogda takrorlanuvchi, kalitsiz yoki yopilmagan erkin kirish yo'liga ega. “Qopqoqsiz” nashr etilgan token qopqog'i yo'qligini bildiradi; stavka, parallellik, hisob, mintaqaviy va siyosat cheklovlari hali ham amal qilishi mumkin:
 
-| Provayder         | Modellar                                                                                      | Kvota                                                                                                                                                                 | Qanday ulash mumkin                                                                                                           |
-| ----------------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Kiro AI**       | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 va boshqalar                                      | Auditdan oʻtgan katalog hisobiga koʻra, oyiga 25K-tokenlik umumiy pul                                                                                                 | OAuth/hisob jarayoni; katalogda ToS `avoid` deb belgilangan                                                                   |
-| **OpenCode Free** | Provayder reyestridagi joriy `*-free` modellar toʻplami                                       | Kalitsiz; eʼlon qilingan token chegarasi yoʻq                                                                                                                         | Provayder hisob maʼlumotlari talab qilinmaydi; ToS `avoid` deb belgilangan                                                    |
-| **Pollinations**  | Joriy kalitsiz modellar toʻplami; ayrim avvalgi modellar toʻxtatilgan yoki kalit talab qiladi | Kalitsiz; eʼlon qilingan token chegarasi yoʻq                                                                                                                         | Kalitsiz modellar uchun provayder hisob maʼlumotlari talab qilinmaydi                                                         |
-| **Logfare**       | kimi-k3, deepseek-v4-pro, glm-5.2, gpt-5.6-luna, minimax-m3 va boshqalar                      | Bepul API kaliti (tezlik cheklovi va karta talab qilinmaydi); tadqiqot uchun **har bir soʻrov qayd etiladi** (logfare.ai/consent manzilida bundan voz kechish mumkin) | Kalitni logfare.ai/register manzilida darhol oling; ToS/maxfiylik qoidalari logfare.ai/tos va logfare.ai/privacy manzillarida |
-| **Cloudflare AI** | Workers AI katalogi                                                                           | Auditdan oʻtgan pul hisobiga koʻra, eʼlon qilingan foydalanish birliklari asosida oyiga ~30M token                                                                    | Cloudflare hisobi va API hisob maʼlumotlari                                                                                   |
-| **Gemini**        | Gemini Flash oilasi                                                                           | Auditdan oʻtgan pul hisobiga koʻra, oyiga ~60M token                                                                                                                  | Google AI Studio API kaliti; tezlik cheklovlari amal qiladi                                                                   |
-| **Groq**          | Llama, GPT-OSS va Qwen modellari                                                              | Auditdan oʻtgan pul hisobiga koʻra, oyiga ~15M token                                                                                                                  | Groq API kaliti; tezlik cheklovlari amal qiladi                                                                               |
-| **Cerebras**      | GLM 4.7 va GPT-OSS 120B                                                                       | Auditdan oʻtgan pul hisobiga koʻra, oyiga ~30M token                                                                                                                  | Cerebras API kaliti; tezlik cheklovlari amal qiladi                                                                           |
+| Provayder          | Modellar                                                                                        | Kvota                                                                                                                     | Qanday ulanish kerak                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Kiro AI**        | Claude Sonnet 4.5, Haiku 4.5, DeepSeek V3.2 va boshqalar                                        | Tekshirilgan katalog 25K tokenli umumiy oylik pulni taxmin qiladi                                                         | OAuth/account oqimi; ToS katalogda `avoid` bilan belgilangan          |
+| **Changlanishlar** | Hozirgi kalitsiz modellar to'plami; ba'zi sobiq modellar to'xtatilgan yoki kalit talab qilinadi | Kalitsiz; eʼlon qilingan token qopqogʻi yoʻq                                                                              | Kalitsiz modellar uchun provayder hisob ma'lumotlari yo'q             |
+| **Cloudflare AI**  | Ishchilar AI katalogi                                                                           | Nashr qilingan foydalanish birliklaridan ~ 23M tokens/month tekshirilgan pul baholari (katalog tekshirilgan 2026-11-23)   | Cloudflare hisobi va API hisob ma'lumotlari                           |
+| **Gemini**         | Gemini Flash oilasi                                                                             | O'zgaruvchan project/model stavkalari chegaralari; sarlavhaga qat'iy oylik token granti kiritilmagan                      | Google AI Studio API kaliti; loyihaning faol chegaralarini tekshiring |
+| **Groq**           | Llama, GPT-OSS va Qwen modellari                                                                | Tekshiruvdan o'tgan pul hisoblari ~ 24M tokens/month (har bir model uchun 4 ta kattalik, katalog tekshirilgan 2026-11-23) | Groq API kaliti; tarif cheklovlari qo'llaniladi                       |
 
-### Roʻyxatdan oʻtish bonuslari va provayderga xos kreditlar
+### Ro'yxatdan o'tish uchun grantlar va provayderga xos kreditlar
 
-Ushbu provayderlar roʻyxatdan oʻtganingizda sizga **bepul kreditlar** beradi:
+Ushbu provayderlar o'zlarining muvofiqlik qoidalariga muvofiq ro'yxatdan o'tish grantlari yoki reklama kreditlarini taklif qilishadi. 2026-10-08da tasdiqlanganidek, [Cerebras narxi](https://www.cerebras.ai/pricing) 30 kundan keyin tugaydigan bir martalik $5 kredit uchun toʻlov usulini talab qiladi; bu takrorlanuvchi token kvotasi emas. [Gemini stavkalari chegaralari](https://ai.google.dev/gemini-api/docs/rate-limits) loyiha, model va darajaga qarab farq qiladi, shuning uchun ular kafolatlangan oylik token grantiga aylantirilmaydi.
 
-| Provayder     | Bepul kreditlar                                                                     | Modellar                   | Qanday olish mumkin                                              |
-| ------------- | ----------------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------- |
-| **DeepSeek**  | 5M ta bepul token                                                                   | DeepSeek V4                | platform.deepseek.com saytida roʻyxatdan oʻting                  |
-| **LongCat**   | Bir martalik 10M-tokenlik bonus                                                     | LongCat 2.0                | API kaliti + KYC; bonus tugagach, foydalanishga qarab toʻlanadi  |
-| **Vertex AI** | Budjet modelida ~300M token sifatida ifodalangan $300 lik roʻyxatdan oʻtish krediti | Gemini va hamkor modellari | Google Cloud hisobi; billing va muvofiqlik qoidalari amal qiladi |
+| Provayder     | Bepul kreditlar                                                                                      | Modellar                   | Qanday qilib olish mumkin                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------- | -------------------------- | --------------------------------------------------------------------- |
+| **Cerebras**  | Bir martalik 5 dollarlik reklama krediti; 30 kundan keyin tugaydi                                    | Joriy xulosalar katalogi   | Hisob va yaroqli to'lov usuli                                         |
+| **DeepSeek**  | 5 million bepul tokenlar                                                                             | DeepSeek V4                | platform.deepseek.com saytida ro'yxatdan o'ting                       |
+| **LongCat**   | 10M-token bir martalik grant                                                                         | LongCat 2.0                | API kaliti + KYC; grantdan so'ng to'lash                              |
+| **Vertex AI** | 300 dollarlik ro'yxatdan o'tish krediti byudjet modelida ~ 300 million token sifatida taqdim etiladi | Gemini va hamkor modellari | Google Cloud hisobi; hisob-kitob va muvofiqlik qoidalari qo'llaniladi |
 
-### Boshqa cheklangan foydalanish imkoniyatlari
+### Boshqa cheklangan kirish
 
-Ushbu provayderlarda muayyan cheklovlarga ega **bepul tariflar** mavjud:
+Bu provayderlar bor** bepul qatlamlar** maxsus chegaralar bilan:
 
-| Provayder                      | Bepul limit                                                                                         | Modellar                                   | Eng mos keladigan holatlar |
-| ------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------ | -------------------------- |
-| **GitHub Models**              | Auditdan o‘tgan umumiy hovuz taxminan oyiga 18M token                                               | Modellarni keng ko‘lamda baholash          |
-| **Hugging Face**               | Har oy yangilanadigan kichik hajmdagi hovuz                                                         | Tajribalar va model xilma-xilligi          |
-| **OpenRouter bepul modellari** | So‘rovlar soni cheklangan umumiy hovuz; ixtiyoriy bir martalik to‘ldirish muntazam limitni oshiradi | Keng qamrovli zaxira katalogi              |
-| **AI Horde**                   | Kalitsiz hamjamiyat resurslari; mavjudlik o‘zgarib turadi                                           | Imkoniyatga qarab taqsimlangan inferensiya |
+| Provayder                     | Bepul chegara                                                                                   | Modellar                                 | Eng yaxshi uchun |
+| ----------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------- | ---------------- |
+| **GitHub modellari**          | Auditdan o'tgan umumiy hovuz taxminlari ~ 18M tokens/month                                      | Keng modelni baholash                    |
+| **Quchoqlashgan yuz**         | Kichik takrorlanadigan oylik hovuz                                                              | Tajribalar va modellarning xilma-xilligi |
+| **OpenRouter bepul modellar** | Umumiy so'rovlar cheklangan hovuz; ixtiyoriy bir martalik to'ldirish takroriy nafaqani oshiradi | Keng zaxira katalogi                     |
+| **AI O'rda**                  | Kalitsiz jamoa qobiliyati; mavjudligi farq qiladi                                               | Oportunistik taqsimlangan xulosa         |
 
 ---
 
 ## Bepul tariflarni qanday birlashtirish mumkin
 
-OmniRoute’ning asosiy afzalligi — **bepul tariflarni birlashtirish**. Bitta provayderga tayanish o‘rniga, bir nechta bepul provayderni ulaysiz va OmniRoute’ga har bir so‘rov uchun eng yaxshisini avtomatik ravishda tanlash imkonini berasiz.
+OmniRoute’ning afzalligi — **bepul tariflarni birlashtirish**. Bitta provayderga tayanish o‘rniga, bir nechta bepul provayderni ulaysiz va OmniRoute’ga har bir so‘rov uchun eng yaxshisini avtomatik ravishda tanlash imkonini berasiz.
 
-### Misol: Bepul tariflardan kengroq foydalanish
+### Misol: Bepul tariflar qamrovini kengaytirish
 
 Bitta kvotaga qaramlikni kamaytirish uchun bir nechta provayderni ulang:
 
-1. **Gemini** — davriy API kaliti kvotasi
-2. **Groq** — davriy API kaliti kvotasi
-3. **Pollinations** — kalitsiz, so‘rovlar tezligi cheklangan foydalanish
-4. **LongCat** — ro‘yxatdan o‘tishda bir marta beriladigan grant (KYC talab qilinadi)
+1. **Gemini** — muntazam yangilanadigan API kaliti kvotasi
+2. **Groq** — muntazam yangilanadigan API kaliti kvotasi
+3. **Pollinations** — kalitsiz, so‘rovlar tezligi cheklangan kirish
+4. **LongCat** — ro‘yxatdan o‘tishda bir marta beriladigan grant (KYC talab etiladi)
 
-So‘ng `model: "auto"` dan foydalaning va OmniRoute:
+So‘ng `model: "auto"` parametridan foydalaning va OmniRoute:
 
 - Avval reytingi eng yuqori bo‘lgan mos ulanishni sinab ko‘radi
-- Agar uning kvotasi tugagan yoki holat tekshiruvi muvaffaqiyatsiz bo‘lsa → keyingi sozlangan provayderni sinab ko‘radi
-- Agar kalitsiz provayder ishlamasa → qolgan manbalarni sinashda davom etadi
-- Agar barchasi muvaffaqiyatsiz bo‘lsa → LongCat’dan zaxira sifatida foydalanadi
+- Agar uning kvotasi tugagan yoki ishlash holati tekshiruvi muvaffaqiyatsiz bo‘lsa → keyingi sozlangan provayderni sinab ko‘radi
+- Agar kalitsiz provayder mavjud bo‘lmasa → qolgan maqsadlar bo‘yicha davom etadi
+- Agar hech bir mos ulanish muvaffaqiyatli ishlamasa → xatolik qaytaradi; ro‘yxatdan o‘tish kreditlaridan faqat ular amal qilayotgan va mavjud bo‘lgan paytda foydalanish mumkin
 
-**Natija**: avtomatik zaxira mexanizmi bilan bepul tariflardan kengroq foydalanish — bu cheklanmagan quvvat kafolati emas.
+**Natija**: avtomatik zaxira variantiga ega kengroq bepul tarif qamrovi — ammo bu cheksiz quvvat kafolati emas.
 
 ---
 
@@ -87,46 +82,42 @@ So‘ng `model: "auto"` dan foydalaning va OmniRoute:
 
 ### 1-qadam: Boshqaruv panelini oching
 
-Brauzeringizda `http://localhost:20128` manziliga o‘ting.
+Brauzeringizda `http://localhost:20128` -ga o'ting.
 
-### 2-qadam: Provayderlar bo‘limiga o‘ting
+### 2-qadam: Provayderlarga o'ting
 
-Yon paneldagi **Provayderlar** bandini bosing.
+bosing** Provayderlar** yon panelda.
 
-### 3-qadam: Provayder qo‘shish tugmasini bosing
+### 3-qadam: Provayderni qo'shish tugmasini bosing
 
-**+ Provayder qo‘shish** tugmasini bosing.
+ni bosing**+ Provayderni qo'shish** tugmasi.
 
 ### 4-qadam: Bepul provayderni tanlang
 
-Katalogni ko‘rib chiqing va har bir provayderning joriy `hasFree`, autentifikatsiya, kvota, maxfiylik
-hamda ToS metama’lumotlarini tekshiring. Provayder kartasi va
-[Bepul tariflar ma’lumotnomasi](../reference/FREE_TIERS.md) davriy resurslar,
-cheklanmagan/kalitsiz foydalanish, ro‘yxatdan o‘tish kreditlari, to‘xtatilgan yozuvlar va yuqori xavfli manbalarni bir-biridan ajratib ko‘rsatadi.
+Katalogni ko'rib chiqing va har bir provayderning joriy `hasFree`, auth, kvota, maxfiylik va ToS metama'lumotlarini tekshiring. Provayder kartasi va [bepul darajalar ma'lumotnomasi](../reference/FREE_TIERS.md) takroriy pullar, uncapped/keyless kirish, ro'yxatdan o'tish kreditlari, to'xtatilgan yozuvlar va yuqori xavf manbalarini ajratib turadi.
 
 ### 5-qadam: Ulanish tugmasini bosing
 
-`NOAUTH` provayderi uchun hisobga olish ma’lumotlari talab qilinmaydi. OAuth va API kalitidan foydalanadigan provayderlar
-ularning hujjatlarida ko‘rsatilgan hisob ulash jarayoni orqali ulanishi kerak.
+`NOAUTH` provayderi uchun OmniRoute yuqori oqim hisob ma'lumotlarini talab qilmaydi. Bu yuqori oqim uchinchi tomon mijozlarini qabul qilishiga yoki mavjud imkoniyatlarga ega ekanligiga kafolat bermaydi. OAuth va API-kalit provayderlari hujjatlashtirilgan hisob oqimi orqali ulanishi kerak. Sizning mijozingiz hali ham yaratilgan OmniRoute API kalitidan foydalanadi** Boshqaruv paneli → API tugmalari** (yaratishda faqat bir marta ko'rsatiladi) marshrutizatorning autentifikatsiyasi yoqilganda.
 
-### 6-qadam: Takrorlang
+### 6-qadam: takrorlang
 
-Shartlari va maxfiylik modeli foydalanish holatingizga mos keladigan bir nechta provayderni ulang.
+Shartlari va maxfiylik modeli sizning foydalanish holatlaringizga mos keladigan bir nechta provayderlarni ulang.
 
 ---
 
-## Katalogni to‘g‘ri talqin qilish
+## Katalogni toʻgʻri talqin qilish
 
-- `NOAUTH` OmniRoute sizdan provayder hisobga olish ma’lumotlarini so‘ramasligini anglatadi; bu
-  uzluksiz ishlash, maxfiylik yoki cheklanmagan quvvatni kafolatlamaydi.
-- `hasFree` — aniqlash metama’lumoti. U davriy kvota, kalitsiz foydalanish,
-  ro‘yxatdan o‘tish krediti, tasdiqlash dasturi yoki aksiyani anglatishi mumkin.
-- `recurring-uncapped` e’lon qilingan token chegarasi mavjud emasligini anglatadi; so‘rovlar tezligi va
-  parallel so‘rovlar soniga oid cheklovlar baribir amal qiladi.
-- `one-time-initial` ro‘yxatdan o‘tishda berilgan grant sarflangach, qayta berilmaydi.
-- `tos: avoid` — foydalanishdan oldin provayder shartlari va hisob bilan bog‘liq xavflarni ko‘rib chiqish kerakligi haqidagi ogohlantirish.
-- `discontinued` deb belgilangan yozuvlar tarixiy dalil sifatida saqlanadi va ularni
-  hozirda bepul deb ko‘rsatish mumkin emas.
+- `NOAUTH` OmniRoute sizdan provayder hisob maʼlumotlarini soʻramasligini anglatadi; bu ish vaqti, maxfiylik yoki cheklanmagan sigʻimni
+  kafolatlamaydi.
+- `hasFree` — topish uchun moʻljallangan metadata. U davriy kvota, kalitsiz kirish,
+  roʻyxatdan oʻtish krediti, tasdiqlash dasturi yoki aksiyani anglatishi mumkin.
+- `recurring-uncapped` eʼlon qilingan token chegarasi mavjud emasligini anglatadi; tezlik va
+  parallel ishlash cheklovlari baribir amal qiladi.
+- `one-time-initial` roʻyxatdan oʻtishda berilgan grant sarflangach, qayta berilmaydi.
+- `tos: avoid` provayderlari birlamchi holatda avtomatik marshrutlashdan chiqarib tashlanadi (`excludeTosAvoid`). Hisobni ulash bu filtrni chetlab oʻtmaydi. Operator tomonidan qilinadigan har qanday istisno provayder shartlari va hisob xavfi koʻrib chiqilgandan keyin amalga oshirilishi kerak.
+- `discontinued` deb belgilangan yozuvlar tarixiy dalil sifatida saqlanadi va hozirda
+  bepul deb taqdim etilmasligi kerak.
 
 ---
 
@@ -158,21 +149,16 @@ chetlab o‘tish uchun qo‘shimcha hisoblar yaratmang.
 
 ---
 
-## Bepul tarif hisob-kitobi
+## Bepul darajali matematika
 
-Jonli, havzalar bo‘yicha takrorlari olib tashlangan katalog hozirda quyidagilarni ko‘rsatadi:
+Hozirda jonli, hovuzda nusxalangan katalog xabar beradi:
 
-| Ko‘rsatkich                                              |                             Joriy tekshirilgan qiymat | Talqin                                                                                                                                          |
-| -------------------------------------------------------- | ----------------------------------------------------: | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| Davriy hisoblangan limit                                 |                                   **~1.62B token/oy** | Umumiy havzalar bir marta hisoblangan; cheklanmagan provayderlar yig‘indiga kiritilmagan                                                        |
-| Ro‘yxatdan o‘tish limitlari bilan birinchi oy            |                                      **~2.22B token** | Davriy jami miqdor hamda bir martalik va davriy kreditlar                                                                                       |
-| Tekshirilgan bepul modellar ro‘yxati                     | **35 ta davriy havza kaliti / 482 ta katalog yozuvi** | 475 tasi faol + 7 tasi to‘xtatilgan; 357 ta provayderdan iborat katalogdan farq qiladi                                                          |
-| Taqdim etilgan davriy/kalitsiz doimiy bepul provayderlar |                                                **53** | Davriy kunlik/oylik/kreditli/cheklanmagan va kalitsiz katalog turlaridagi noyob provayderlar; muvofiqlik bilan cheklangan qatorlar kiritilmagan |
-| `hasFree` bilan belgilangan provayder katalogi yozuvlari |                                         **152 / 357** | Kengroq provayder metama’lumotlari; ularning barchasida ham miqdoriy baholash mumkin bo‘lgan davriy kvota mavjud emas                           |
+| Metrik                                        |     Joriy tekshirilgan qiymat | Izoh                                                                                               |
+| --------------------------------------------- | ----------------------------: | -------------------------------------------------------------------------------------------------- |
+| Takroriy miqdoriy grant                       | **~ 135M bepul tokens/month** | Umumiy hovuzlar bir marta hisobga olinadi; summadan cheklanmagan provayderlarni chiqarib tashlaydi |
+| Ro'yxatdan o'tish grantlari bilan birinchi oy |      **birinchi oyda ~ 266M** | Takroriy jami va bir martalik va takroriy kreditlar                                                |
 
-Bu qiymatlar `open-sse/config/freeModelCatalog.ts` asosida hisoblangan; havzalar bo‘yicha takrorlarni olib tashlash, ToS bayroqlari,
-to‘xtatilgan yozuvlar va ro‘yxatdan o‘tish kreditlarini hisoblash metodologiyasi uchun
-[Bepul tariflar ma’lumotnomasi](../reference/FREE_TIERS.md)ga qarang.
+Bular OmniRoute tomonidan taqdim etilgan chegirma yoki yangi oʻrnatish uchun bashorat emas, balki alohida mos hisoblar boʻyicha katalog boʻyicha taxminlardir. Foydalanish imkoniyati siz ulagan provayderlarga va ularning joriy shartlariga bog'liq. Qiymatlar `open-sse/config/freeModelCatalog.ts` dan hisoblanadi; Hovuzni deuplikatsiya qilish, ToS bayroqlari, to'xtatilgan yozuvlar va ro'yxatdan o'tish-kredit metodologiyasi uchun [bepul darajalar ma'lumotnomasiga](../reference/FREE_TIERS.md) qarang.
 
 ---
 

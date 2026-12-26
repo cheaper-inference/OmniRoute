@@ -3,24 +3,29 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-const SAMPLE_INPUT = {
-  model: "modality-bridge/self-test",
-  messages: [
-    {
-      role: "user",
-      content: [
-        { type: "text", text: "Transcribe this audio clip." },
-        {
-          type: "input_audio",
-          input_audio: {
-            data: "UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=",
-            format: "wav",
+import Button from "@/shared/components/Button";
+import { createSilentAudioProbeWav } from "@/shared/utils/silentAudioProbe";
+
+function createSampleInput() {
+  return {
+    model: "modality-bridge/self-test",
+    messages: [
+      {
+        role: "user",
+        content: [
+          { type: "text", text: "Transcribe this audio clip." },
+          {
+            type: "input_audio",
+            input_audio: {
+              data: btoa(String.fromCharCode(...createSilentAudioProbeWav())),
+              format: "wav",
+            },
           },
-        },
-      ],
-    },
-  ],
-};
+        ],
+      },
+    ],
+  };
+}
 
 const DISABLED_GUARDRAILS = [
   "vision-bridge",
@@ -60,7 +65,10 @@ export default function ModalityBridgeAudioTestButton() {
       const response = await fetch("/api/guardrails/test", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ input: SAMPLE_INPUT, disabledGuardrails: DISABLED_GUARDRAILS }),
+        body: JSON.stringify({
+          input: createSampleInput(),
+          disabledGuardrails: DISABLED_GUARDRAILS,
+        }),
       });
       const body: unknown = await response.json().catch(() => null);
       if (!response.ok) throw new Error(readErrorMessage(body) ?? `HTTP ${response.status}`);
@@ -86,14 +94,16 @@ export default function ModalityBridgeAudioTestButton() {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <button
-        type="button"
-        className="rounded-control border border-border px-3 py-2 text-sm font-medium hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50"
+      <Button
+        variant="outline"
+        size="sm"
+        icon="play_arrow"
+        loading={running}
         disabled={running}
         onClick={() => void runTest()}
       >
         {t(running ? "modalityBridgeAudioTestRunning" : "modalityBridgeAudioTestButton")}
-      </button>
+      </Button>
       {result && (
         <p className="text-xs text-text-muted" role="status">
           {result}

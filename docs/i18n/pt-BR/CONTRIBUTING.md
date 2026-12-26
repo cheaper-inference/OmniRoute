@@ -13,116 +13,108 @@ e etapas de reconciliação.
 
 ---
 
-## Configuração do Ambiente de Desenvolvimento
+## Configuração de desenvolvimento
 
 ### Pré-requisitos
 
-- **Node.js** `>=22.22.3 <23` ou `>=24.0.0 <27` (recomendado: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` ou `>=24.0.0 <27` (recomendado: 24 LTS)
+- **npm** 10 +
 
-> **Usuários do npm v11+ (Node 24+):** Após executar `npm install`, verifique se os módulos nativos foram instalados:
-> `node -e "require('better-sqlite3')"`. Se ocorrer uma falha com `MODULE_NOT_FOUND`,
-> execute `npm approve-scripts better-sqlite3 && npm install`. Consulte
-> [Solução de problemas](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows com Nó 24:** use a versão atual do patch 24 LTS (pelo menos 24.20.0). Versões anteriores podem ser abortadas após testes bem-sucedidos quando `--test-force-exit` fecha o processo. [A correção Windows libuv](https://github.com/nodejs/node/pull/61999) do Node resolve essa falha de tempo de execução; mantenha as asserções de teste e as verificações de saída do executor habilitadas.
 
 - **Git**
 
-### Clonar e Instalar
+### Clonar e instalar
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Variáveis de Ambiente
+Use um checkout com sua própria árvore de dependências para instalação. Para corresponder à versão npm do CI, use o pin em [config/ci/toolchain.json](../../../config/ci/toolchain.json).
+
+`setup:dev` prepara o executável Bun bloqueado, verifica os tempos de execução nativos instalados, sincroniza `.env` e instala ganchos Husky. Prepare o executável OpenCode antes de executar o conjunto de integração localmente.
 
 ```bash
-# Crie seu arquivo .env a partir do modelo
-cp .env.example .env
-
-# Gere os segredos obrigatórios
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-Principais variáveis para desenvolvimento:
+### Variáveis de ambiente
 
-| Variável               | Padrão de Desenvolvimento | Descrição                           |
-| ---------------------- | ------------------------- | ----------------------------------- |
-| `PORT`                 | `20128`                   | Porta do servidor                   |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | URL base do frontend                |
-| `JWT_SECRET`           | (gerar conforme acima)    | Segredo de assinatura do JWT        |
-| `INITIAL_PASSWORD`     | `CHANGEME`                | Senha do primeiro acesso            |
-| `APP_LOG_LEVEL`        | `info`                    | Nível de detalhamento dos registros |
+Execute `npm run env:sync` para criar `.env` a partir do modelo ou adicionar entradas ausentes. Ele gera a máquina ID salt para um novo ambiente e preserva os valores existentes. O servidor provisiona os segredos das chaves JWT e API na primeira inicialização.
 
-### Configurações do Painel
+Variáveis-chave para o desenvolvimento:
 
-O painel oferece controles de interface para recursos que também podem ser configurados por meio de variáveis de ambiente:
+| Variável               | Padrão de desenvolvimento | Descrição                                                                                                                                         |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                   | Porta do servidor                                                                                                                                 |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Base URL para front-end                                                                                                                           |
+| `JWT_SECRET`           | (gerado na inicialização) | segredo de assinatura JWT                                                                                                                         |
+| `INITIAL_PASSWORD`     | _(desativado)_            | Senha opcional de primeira inicialização; deixe sem definição para o assistente de integração (token de inicialização único em logs off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                    | Nível de detalhamento do log                                                                                                                      |
 
-| Local da Configuração    | Controle                      | Descrição                                           |
-| ------------------------ | ----------------------------- | --------------------------------------------------- |
-| Configurações → Avançado | Modo de Depuração             | Habilita registros de depuração de requisições (UI) |
-| Configurações → Geral    | Visibilidade da Barra Lateral | Exibe/oculta seções da barra lateral                |
+### Configurações do painel
 
-Essas configurações são armazenadas no banco de dados e persistem após reinicializações, substituindo os valores padrão das variáveis de ambiente quando definidas.
+O painel fornece alternâncias UI para recursos que também podem ser configurados por meio de variáveis de ambiente:
 
-### Execução Local
+| Definir localização       | Alternar                      | Descrição                                       |
+| ------------------------- | ----------------------------- | ----------------------------------------------- |
+| Configurações → avançadas | Modo de depuração             | Habilitar logs de solicitação de depuração (UI) |
+| Configurações → Geral     | Visibilidade da barra lateral | seções da barra lateral Show/hide               |
+
+Essas configurações são armazenadas no banco de dados e persistem durante as reinicializações, substituindo os padrões env var quando definidos.
+
+### Executando localmente
 
 ```bash
-# Modo de desenvolvimento (recarregamento automático)
+# Development mode (hot reload)
 npm run dev
 
-# Build de produção
-npm run build    # next build → .build/next/ e, em seguida, assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Compilação rápida somente do backend/API para alterações de colaboradores
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Build de lançamento (recompilação limpa + sentinela HEAD — obrigatório para deploy)
-npm run build:release   # rm -rf .build dist && build + grava dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Configuração comum de porta
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-O build para colaboradores realiza uma validação somente de compilação: ele não monta a
-distribuição autônoma nem compila recursos opcionais de empacotamento nativo. Use o build normal de produção quando
-precisar validar o pacote pronto para distribuição.
+A compilação do contribuidor executa validação somente de compilação: ela não monta a distribuição autônoma nem cria ativos de empacotamento nativos opcionais. Use a compilação de produção regular quando precisar validar o pacote entregável.
 
-### Estrutura da Saída do Build
+### Construir layout de saída
 
-| Diretório | Conteúdo                                                                            | Rastreado |
-| --------- | ----------------------------------------------------------------------------------- | --------- |
-| `src/`    | Código-fonte da aplicação (TypeScript / TSX)                                        | Sim       |
-| `.build/` | Intermediários — saída de `next build` (ignorada pelo Git, `distDir = .build/next`) | Não       |
-| `dist/`   | Pacote distribuível — montado por `assembleStandalone` (ignorado pelo Git)          | Não       |
+| Diretório | Conteúdo                                                                 | Rastreado |
+| --------- | ------------------------------------------------------------------------ | --------- |
+| `src/`    | Fonte do aplicativo (TypeScript / TSX)                                   | Sim       |
+| `.build/` | Saída intermediária — `next build` (gitignored, `distDir = .build/next`) | Não       |
+| `dist/`   | Pacote entregável — montado por `assembleStandalone` (gitignored)        | Não       |
 
-O pipeline de build é executado em uma única passagem:
+O pipeline de build é uma passagem única:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (saída do Next.js)
-  └─ assembleStandalone()                 (copia o pacote autônomo + arquivos estáticos + públicos + recursos nativos)
-       └─ saída: dist/                    (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` também limpa ambos os diretórios primeiro e grava
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) como uma sentinela de integridade do deploy.
+Além disso,`npm run build:release` limpa primeiro os dois diretórios e grava `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) como um sentinela de integridade de implantação.
 
-`npm run build:contributor` usa o perfil de build exclusivo do backend. Ele substitui temporariamente por stubs
-os arquivos da interface do painel durante o build, preserva os manipuladores de rotas da API e restaura os arquivos originais
-após o build. Use `npm run build` para alterações que afetem a interface do painel ou para a validação completa
-do lançamento; o perfil de colaborador não substitui o build de lançamento.
+`npm run build:contributor` usa o perfil de construção somente backend. Ele faz stubs temporariamente dos arquivos UI do painel durante a construção, mantém os manipuladores de rota API e restaura os arquivos originais após a construção. Use `npm run build` para alterações que afetam o painel UI ou para validação completa da versão; o perfil do contribuidor não substitui a versão da versão.
 
-> **Observação sobre deploy em VPS:** o diretório remoto da imagem `/usr/lib/node_modules/omniroute/app/`
-> permanece inalterado. As rotinas de deploy sincronizam o conteúdo de `dist/` com ele usando rsync.
-> Somente o caminho da saída do build dentro do repositório foi alterado (`app/` → `dist/`).
+> **Nota de implantação VPS :** o diretório de imagem remota `/usr/lib/node_modules/omniroute/app/` permanece inalterado. As habilidades de implantação sincronizam novamente o conteúdo do `dist/` nele. Somente o caminho de saída da compilação no repositório foi movido (`app/` → `dist/`).
 
 URLs padrão:
 
-- **Painel**: `http://localhost:20128/dashboard`
+- **Painel** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,88 +164,88 @@ Escopos (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`,
 
 ---
 
-## Execução de testes
+## Executando testes
 
 ```bash
-# Todos os testes (unitários + vitest + ecossistema + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Um único arquivo de teste (executor de testes nativo do Node.js — a maioria dos testes usa este)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Somente os testes unitários afetados pela sua alteração (mesmo seletor TIA que o gate da CI, #8084)
-npm run test:scoped            # alterações no último commit (ou na árvore de trabalho)
-npm run test:scoped:staged     # somente alterações em staging — combina bem com uma execução de pre-commit
-npm run test:scoped:full       # primeiro reconstrói o mapa do grafo de imports (após adicionar/mover arquivos)
-# Exit 1 + "run the full suite" significa que um arquivo central (tsconfig, package.json, …) ou uma
-# fonte não mapeada foi alterada — o seletor falha de forma segura e nunca ignora nada silenciosamente.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest (servidor MCP, autoCombo, cache)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Testes E2E (requer Playwright)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# E2E dos clientes de protocolo (transportes MCP, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Testes de compatibilidade do ecossistema
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Gate de cobertura: 60% de instruções/linhas/funções/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Verificação de lint + formatação
+# Lint + format check
 npm run lint
 npm run check
 
-# Smoke test combinado com upstream real, protegido por gate (requer acesso ao VPS + créditos reais de provedores)
-# Acessa provedores REAIS — custa um pouco. NUNCA é executado na CI. É ignorado de forma limpa sem o gate.
-# Requer: acesso via ssh root@192.168.0.15 (obtém um snapshot somente leitura do banco de dados a partir do VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Smoke test ao vivo da Fase 3 no VPS — scripts Node ESM simples, acessam diretamente o servidor .15 ao vivo.
-# Requer: acesso via ssh root@192.168.0.15 (combos criados/removidos via SSH sqlite).
-# Acessa provedores REAIS (baixo custo). Cria/exclui somente combos __live_test__*. NUNCA é executado na CI.
-# REQUIRE_API_KEY=false em .15, portanto nenhuma chave de API é necessária, mas respeita COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY se definidas.
-npm run test:combo:live:vps              # 7 cenários HTTP (prioridade/round-robin/ponderado/custo/fusão/automático + integridade)
-npm run test:combo:live:vps:failover     # adiciona um cenário real de failover entre provedores (8 no total)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Observações sobre cobertura:
+Notas de cobertura:
 
-- `npm run test:coverage` mede a cobertura do código-fonte para a suíte principal de testes unitários, exclui `tests/**` e inclui `open-sse/**`
-- Os Pull Requests devem manter o gate de cobertura em **60%+** para instruções/linhas/funções/branches
-- Se um PR alterar código de produção em `src/`, `open-sse/`, `electron/` ou `bin/`, ele deverá adicionar ou atualizar testes automatizados no mesmo PR
-- `npm run coverage:report` exibe o relatório detalhado, arquivo por arquivo, da execução de cobertura mais recente
-- `npm run test:coverage:legacy` preserva a métrica anterior para comparação histórica
-- Consulte `docs/ops/COVERAGE_PLAN.md` para conhecer o roteiro de melhoria gradual da cobertura
+- `npm run test:coverage` limpa `coverage/` antes de executar `c8`. Ele mede a cobertura da fonte para o conjunto de testes de unidade principal, exclui `tests/**` e inclui `open-sse/**`.
+- Seus sinalizadores `--check-coverage` impõem 60% statements/lines/functions/branches. Esse é o piso absoluto da Hard Rule 9 em [`AGENTS.md`](../../../AGENTS.md), não a barra que decide uma solicitação pull.
+- A barra de bloqueio é a catraca de cobertura: as métricas `coverage.*` em [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), julgadas pelo CI** Cobertura** verificar. Leia os valores atuais desse arquivo, não de um documento: o lançamento os restringe com `npm run quality:ratchet -- --update`. Uma corrida que ultrapassa o piso de 60% ainda pode falhar na catraca.
+- Em uma máquina de desenvolvimento típica, o `npm run test:coverage` monolítico pode não terminar. Todo o conjunto grava dezenas de gigabytes de cobertura bruta do V8, e `c8` dobra tudo no final da execução. CI não funciona dessa maneira. Cada fragmento de unidade dobra sua própria cobertura, e o trabalho Cobertura combina os resultados do fragmento em um relatório ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), seções "Cobertura da unidade: mesclada por fragmento" e "A catraca de cobertura é executada em `test-coverage`").
+- Para ler o resultado que decide uma solicitação pull, abra seu** Cobertura** verificar. O resumo do trabalho contém o relatório de cobertura e o resultado da catraca, e o artefato `coverage-report` contém `coverage-summary.json` e `coverage-report.md`. O trabalho é executado somente quando cada fragmento da unidade é executado e aprovado. Em uma solicitação pull de rascunho, em uma solicitação pull, o CI classifica como sem alterações de código ou após um fragmento vermelho,** Cobertura** aparece como ignorado, sem resumo ou artefato. Em uma solicitação pull não rascunho que altera o código e foi aberta em uma ramificação deste repositório, o** Comentário de cobertura PR** job publica o relatório como um comentário. Quando a Cobertura não foi executada, esse comentário indica que o artefato de cobertura não estava disponível.
+- Se um PR alterar o código de produção em `src/`, `open-sse/`, `electron/` ou `bin/`, ele deverá adicionar ou atualizar testes automatizados no mesmo PR
+- `npm run coverage:report` imprime o relatório detalhado arquivo por arquivo da última execução de cobertura
+- `npm run test:coverage:legacy` preserva a métrica mais antiga para comparação histórica
+- Consulte `docs/ops/COVERAGE_PLAN.md` para obter o roteiro de melhoria de cobertura em fases
 
-### Requisitos do Pull Request
+### Requisitos de solicitação pull
 
-Antes de abrir um PR, use o
-[Caminho ideal de contribuição](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para executar o ciclo focado no
-que você alterou. A suíte completa de testes unitários (4 shards da CI), o Vitest, o gate de cobertura de **60%+** e
-o build de produção são responsabilidade da CI — executá-los localmente não fornece nenhum sinal que as
-verificações do PR já não forneçam e, em máquinas menores, isso pode saturar o host (#8084):
+Antes de abrir um PR, use o [Caminho Dourado de Contribuição](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) para executar o loop focado para o que você alterou. O conjunto completo de unidades (fragmentado em CI, consulte [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, o piso de cobertura e a catraca (consulte "Notas de cobertura" acima) e a construção de produção são de responsabilidade do CI— executá-los localmente não adiciona nenhum sinal que as verificações PR ainda não fornecerão, e em máquinas menores pode saturar o host (#8084):
 
 - Execute os arquivos de teste que cobrem sua alteração: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Execute `npm run lint`
-- Inclua ou atualize testes automatizados no mesmo PR sempre que o código de produção for alterado
-- Inclua os arquivos de teste alterados ou adicionados na descrição do PR quando o código de produção for alterado
-- Verifique o resultado do SonarQube no PR quando os segredos do projeto estiverem configurados na CI
+- Incluir ou atualizar testes automatizados no mesmo PR sempre que o código de produção for alterado
+- Em arquivos `node:test`, coloque cada `await` de nível superior (como `await import(...)`) antes do primeiro `test()` / `describe()`: em `--test-force-exit`, os testes registrados depois dele nunca poderão ser executados silenciosamente (#18045; aplicado por `npm run check:test-tla-order`)
+- Incluir os arquivos de teste alterados ou adicionados na descrição PR quando o código de produção for alterado
+- Verifique o resultado SonarQube no PR quando os segredos do projeto são configurados no CI
 
-Status atual dos testes: **122 arquivos de testes unitários** cobrindo:
+Status atual do teste:** 122 arquivos de teste de unidade** cobertura:
 
-- Tradutores de provedores e conversão de formatos
-- Limitação de taxa, circuit breaker e resiliência
-- Cache semântico, idempotência e acompanhamento de progresso
-- Operações e esquema do banco de dados (21 módulos de banco de dados)
-- Fluxos OAuth e autenticação
-- Validação de endpoints da API (Zod v4)
-- Ferramentas do servidor MCP e aplicação de escopos
-- Sistemas de Memória e Skills
+- Provedores de tradutores e conversão de formatos
+- Limitação de taxa, disjuntor e resiliência
+- Cache semântico, idempotência, rastreamento de progresso
+- Operações e esquema de banco de dados (21 módulos DB )
+- fluxos e autenticação OAuth
+- Validação de endpoint API (Zod v4)
+- ferramentas de servidor MCP e aplicação de escopo
+- Sistemas de memória e habilidades
 
 ---
 
@@ -293,72 +285,72 @@ Consulte `open-sse/utils/stream.ts` e `open-sse/utils/streamHandler.ts` para ver
 
 ---
 
-## Estrutura do projeto
+## Estrutura do Projeto
 
 ```
 src/                        # TypeScript (.ts / .tsx)
-├── app/                    # App Router do Next.js 16
-│   ├── (dashboard)/        # Páginas do dashboard (23 seções)
-│   ├── api/                # Rotas da API (51 diretórios)
-│   └── login/              # Páginas de autenticação (.tsx)
-├── domain/                 # Mecanismo de políticas (policyEngine, comboResolver, costRules etc.)
-├── lib/                    # Lógica de negócios principal (.ts)
-│   ├── a2a/                # Servidor do protocolo Agent-to-Agent v0.3
-│   ├── acp/                # Registro do Agent Communication Protocol
-│   ├── compliance/         # Mecanismo de políticas de conformidade
-│   ├── db/                 # Módulos de domínio SQLite + 130 migrações
-│   ├── memory/             # Memória conversacional persistente
-│   ├── oauth/              # Provedores, serviços e utilitários OAuth
-│   ├── skills/             # Framework extensível de habilidades
-│   ├── usage/              # Rastreamento de uso e cálculo de custos
-│   └── localDb.ts          # Apenas camada de reexportação — nunca adicione lógica aqui
-├── middleware/              # Middleware de solicitações (promptInjectionGuard)
-├── mitm/                   # Proxy MITM (certificado, DNS, roteamento de destino)
+├── app/                    # Next.js 16 App Router
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Componentes React (.tsx)
-│   ├── constants/          # Definições de provedores (329), escopos MCP, 19 estratégias de roteamento
-│   ├── utils/              # Circuit breaker, sanitizador, auxiliares de autenticação
-│   └── validation/         # Esquemas do Zod v4
-└── sse/                    # Pipeline de proxy SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # Workspace @omniroute/open-sse
-├── executors/              # 89 módulos de implementação de executores
-├── handlers/               # 11 manipuladores de solicitações (chat, respostas, embeddings, imagens etc.)
-├── mcp-server/             # Servidor MCP (110 ferramentas únicas, 3 transportes, 33 escopos)
-├── services/               # 178 serviços de nível superior (combo, autoCombo, rateLimitManager etc.)
-├── translator/             # Tradutores de formato (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Transformador da Responses API
-└── utils/                  # 22 módulos utilitários (stream, TLS, proxy, logging)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Aplicativo desktop Electron (multiplataforma)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Executor de testes do Node.js (1.574 arquivos de teste)
-├── integration/            # Testes de integração
-├── e2e/                    # Testes do Playwright
-├── security/               # Testes de segurança
-├── translator/             # Testes específicos de tradução
-└── load/                   # Testes de carga
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Registros de Decisões de Arquitetura
-├── architecture/            # Arquitetura e resiliência do sistema
-├── comparison/              # OmniRoute vs. alternativas
-├── compression/             # Guias e regras de compressão
-├── dev/                     # Guias de desenvolvimento
-├── diagrams/                # Diagramas de arquitetura
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Guia do usuário, Docker, configuração, solução de problemas
-├── i18n/                    # Traduções internacionalizadas do README
-├── marketing/               # Materiais de marketing
-├── ops/                     # Implantação, proxy, cobertura, lançamentos
-├── providers/               # Documentação específica dos provedores
-├── reference/               # Referência da API, variáveis de ambiente, ferramentas CLI, camadas gratuitas
-├── releases/                # Notas de versão
-├── routing/                 # Mecanismo de combinação automática, repetição de raciocínio
-├── screenshots/             # Capturas de tela do dashboard
-├── security/                # Barreiras de proteção, conformidade, furtividade, tokens
-└── specs/                   # Especificações de design
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -399,22 +391,48 @@ Escreva testes unitários em `tests/unit/` que cubram, no mínimo:
 
 ---
 
-## Checklist do Pull Request
+## Conserte um plano gratuito em 10 minutos
 
-- [ ] Os testes passam (`npm test`)
-- [ ] O lint passa (`npm run lint`)
-- [ ] O build é concluído com sucesso (`npm run build`)
-- [ ] Tipos TypeScript adicionados para novas funções e interfaces públicas
-- [ ] Nenhum segredo ou valor de fallback codificado diretamente
-- [ ] Credenciais públicas upstream incorporadas por meio de `resolvePublicCred()` (consulte [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md)), nunca como literais
-- [ ] Respostas de erro passam por `buildErrorBody()` / `sanitizeErrorMessage()` — nenhum stack trace bruto nos corpos das respostas (consulte [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
-- [ ] Comandos de shell (`exec` / `spawn`) passam valores de runtime por meio de `env`, não por interpolação de strings
-- [ ] Todas as entradas são validadas com esquemas Zod
-- [ ] **Fragmento** do changelog adicionado em `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` para alterações visíveis aos usuários (consulte [`changelog.d/README.md`](./changelog.d/README.md)) — **não** edite `CHANGELOG.md` diretamente; os fragmentos são agregados no momento do lançamento e nunca geram conflitos entre PRs
+1. Abra a página oficial do provedor. Copie a frase ou campo JSON que mostra a alteração.
+2. Encontre a linha em `open-sse/config/freeModelCatalog.data.ts`. Atualize `monthlyTokens`, `freeType` ou IDs conforme necessário. Atualize o comentário `// evidence:` com URL, data e citação. Defina `FREE_CATALOG_CURATED_AT` como a data em que você verificou a fonte.
+3. Para uma linha que ainda conceda acesso gratuito, execute o auxiliar com o provedor e o modelo atualizados IDs e a fonte oficial URL.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Adicione JSON ao array `evidence` em `config/quality/free-catalog-evidence.json`, substituindo qualquer entrada dessa linha. Preencha cada `TODO` com o trecho da fonte, se solicitado, um resumo, as limitações e seu nome ou identificador GitHub. Remova a chave antiga da linha do `debt`, se presente. Remova registros obsoletos do modelo IDs que foram removidos, renomeados ou marcados como `discontinued`.
+
+4. No mesmo PR, atualize o probe do provedor em `scripts/quality/catalog-drift/manifest.json`. Atualize a frase esperada ou a asserção JSON, `excerpt.sha256_16` e `backs` conforme aplicável. Adicione uma investigação se o provedor não tiver nenhuma. Use um GET público para uma página ou API no próprio domínio do provedor. Se a fonte de hoje contradizer o catálogo e a correção tiver que esperar, não altere `backs` para ocultá-lo. Diga isso na edição e na descrição PR. Se o probe ainda detectar a mesma alteração depois que um problema for resolvido como concluído, o detector comentará que o probe ainda verá a linha de base antiga.
+5. Execute ambas as verificações.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Abra o PR e adicione `Closes #<issue>` à sua descrição.
+
+[Informar uma alteração em um plano gratuito](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Quando a gravação de problemas está habilitada, o detector diário abre problemas `catalog-drift` que qualquer pessoa pode detectar.
+
+---
+
+## Lista de verificação de solicitação pull
+
+- [ ] Aprovação nos testes (`npm test`)
+- [ ] Passes de linting (`npm run lint`)
+- [ ] A compilação foi bem-sucedida (`npm run build`)
+- [ ] tipos TypeScript adicionados para novas funções e interfaces públicas
+- [ ] Sem segredos codificados ou valores alternativos
+- [ ] Credenciais upstream públicas incorporadas via `resolvePublicCred()` (consulte [`docs/security/PUBLIC_CREDS.md`](./docs/security/PUBLIC_CREDS.md) ), nunca como literais
+- [ ] As respostas de erro são roteadas por meio de `buildErrorBody()` / `sanitizeErrorMessage()` — sem rastreamentos de pilha brutos nos corpos de resposta (consulte [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) )
+- [ ] Comandos shell (`exec` / `spawn`) passam valores de tempo de execução via `env`, não via interpolação de string
+- [ ] Todas as entradas validadas com esquemas Zod
+- [ ] Registro de alterações** fragmento** adicionado em `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` para alterações voltadas ao usuário (consulte [`changelog.d/README.md`](../../../changelog.d/README.md) ) — do** não** edite `CHANGELOG.md` diretamente; fragmentos são agregados no momento do lançamento e nunca entram em conflito entre PRs
 - [ ] Documentação atualizada (se aplicável)
-- [ ] Nenhum novo alerta do CodeQL / Secret-Scanning foi aberto, ou cada alerta foi descartado com uma justificativa técnica que faça referência ao documento relevante em `docs/security/`
-- [ ] Rotas que iniciam processos filhos (`/api/mcp/`, `/api/cli-tools/runtime/`) classificadas como `isLocalOnlyPath()` em `src/server/authz/routeGuard.ts` — consulte a [Regra Rígida nº 15](docs/security/ROUTE_GUARD_TIERS.md)
-- [ ] Nenhum trailer `Co-authored-by` de IA/bot nas mensagens de commit (Regra Rígida nº 16) — colaboradores humanos cujo trabalho for reutilizado recebem crédito com trailers padrão `Co-authored-by: Name <email>`
+- [ ] Nenhum novo alerta CodeQL /verificação secreta foi aberto ou cada um deles foi descartado com justificativa técnica referenciando o documento `docs/security/` relevante
+- [ ] Rotas que geram processos filhos (`/api/mcp/`, `/api/cli-tools/runtime/`) classificados como `isLocalOnlyPath()` em `src/server/authz/routeGuard.ts` — consulte [Hard Rule #15](docs/security/ROUTE_GUARD_TIERS.md)
+- [ ] Não há trailers AI/bot `Co-authored-by` em mensagens de commit (regra rígida #16) Os colaboradores humanos — cujo trabalho é reutilizado são creditados com trailers `Co-authored-by: Name <email>` padrão
 
 ---
 
@@ -430,8 +448,8 @@ Em seguida, use as skills `/deploy-vps-*-cc`, que sincronizam `dist/` via rsync 
 
 ## Obtendo ajuda
 
-- **Arquitetura**: Consulte [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Referência da API**: Consulte [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Documentação de segurança**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Documentação de operações**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Problemas**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Arquitetura** : Veja [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **Referência API** : Veja [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **Documentos de segurança** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Documentos de operações** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Problemas** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

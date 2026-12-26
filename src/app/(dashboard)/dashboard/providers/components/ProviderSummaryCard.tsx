@@ -1,9 +1,15 @@
 "use client";
 
-import { Button, Card, Input } from "@/shared/components";
+import { Button, Card, Input, Select } from "@/shared/components";
 import type { ProviderDisplayMode } from "../providerPageStorage";
+import {
+  parseProviderConnectionStatus,
+  type ProviderConnectionStatusFilter,
+} from "../providerPageUtils";
 import { CategoryDot } from "./CategoryDot";
 import ProviderDisplayModeControl from "./ProviderDisplayModeControl";
+import ProviderBulkModelSync, { type ProviderBulkModelSyncProps } from "./ProviderBulkModelSync";
+import NewModelsButton from "./NewModelsButton";
 
 type ProviderMessageTranslator = ((key: string, values?: Record<string, unknown>) => string) & {
   has?: (key: string) => boolean;
@@ -34,8 +40,10 @@ export interface ProviderSummaryStats {
 interface ProviderSummaryCardProps {
   activeCategory: string | null;
   activeServiceKind: string | null;
+  connectionStatus: ProviderConnectionStatusFilter;
+  onConnectionStatusChange(status: ProviderConnectionStatusFilter): void;
   onServiceKindChange(kind: string | null): void;
-  disabledConfigured: boolean;
+  catalogSync: ProviderBulkModelSyncProps;
   displayMode: ProviderDisplayMode;
   modelSearchQuery: string;
   onBatchTest(mode: string): void;
@@ -43,6 +51,7 @@ interface ProviderSummaryCardProps {
   onDisplayModeChange(mode: ProviderDisplayMode): void;
   onNewProvider(): void;
   onImportFromFile(): void;
+  onImportOAuthExport?(): void;
   searchQuery: string;
   setModelSearchQuery(value: string): void;
   setSearchQuery(value: string): void;
@@ -89,8 +98,10 @@ const SERVICE_KIND_CHIPS: Array<{ key: string; icon: string; labelKey: string; f
 export default function ProviderSummaryCard({
   activeCategory,
   activeServiceKind,
+  connectionStatus,
+  onConnectionStatusChange,
   onServiceKindChange,
-  disabledConfigured,
+  catalogSync,
   displayMode,
   modelSearchQuery,
   onBatchTest,
@@ -98,6 +109,7 @@ export default function ProviderSummaryCard({
   onDisplayModeChange,
   onNewProvider,
   onImportFromFile,
+  onImportOAuthExport,
   searchQuery,
   setModelSearchQuery,
   setSearchQuery,
@@ -108,69 +120,59 @@ export default function ProviderSummaryCard({
   testingMode,
 }: ProviderSummaryCardProps) {
   const categories = [
-    { key: null, color: null, label: t("providerSummaryAll"), stat: summaryStats.all },
-    { key: "oauth", color: "bg-blue-500", label: t("oauthLabel"), stat: summaryStats.oauth },
+    { key: null, label: t("providerSummaryAll"), stat: summaryStats.all },
+    { key: "oauth", label: t("oauthLabel"), stat: summaryStats.oauth },
     {
       key: "ide",
-      color: "bg-cyan-500",
       label: providerText(t, "categoryIde", "IDE"),
       stat: summaryStats.ide,
     },
     {
       key: "free",
-      color: "bg-green-500",
       label: t("freeTier"),
       stat: summaryStats.free,
       title: t("freeAggregated"),
     },
-    { key: "no-auth", color: "bg-stone-500", label: t("noAuthLabel"), stat: summaryStats.noauth },
+    { key: "no-auth", label: t("noAuthLabel"), stat: summaryStats.noauth },
     {
       key: "upstream-proxy",
-      color: "bg-indigo-500",
       label: t("upstreamProxyLabel"),
       stat: summaryStats.upstreamproxy,
     },
-    { key: "apikey", color: "bg-amber-500", label: t("apiKeyLabel"), stat: summaryStats.apikey },
+    { key: "apikey", label: t("apiKeyLabel"), stat: summaryStats.apikey },
     {
       key: "compatible",
-      color: "bg-orange-500",
       label: t("compatibleLabel"),
       stat: summaryStats.compatible,
     },
     {
       key: "webcookie",
-      color: "bg-purple-500",
       label: providerText(t, "categoryWebCookie", "Web Cookie"),
       stat: summaryStats.webcookie,
     },
     {
       key: "search",
-      color: "bg-teal-500",
       label: providerText(t, "categorySearch", "Search"),
       stat: summaryStats.search,
     },
     {
       key: "webfetch",
-      color: "bg-orange-500",
       label: t("webFetch"),
       stat: summaryStats.webfetch,
       title: t("webFetchTooltip"),
     },
     {
       key: "audio",
-      color: "bg-rose-500",
       label: providerText(t, "categoryAudio", "Audio"),
       stat: summaryStats.audio,
     },
     {
       key: "local",
-      color: "bg-emerald-500",
       label: providerText(t, "categoryLocal", "Local"),
       stat: summaryStats.local,
     },
     {
       key: "cloudagent",
-      color: "bg-violet-500",
       label: providerText(t, "categoryCloudAgent", "Cloud Agent"),
       stat: summaryStats.cloudagent,
     },
@@ -190,13 +192,15 @@ export default function ProviderSummaryCard({
               inputClassName={searchQuery ? "pr-9" : ""}
             />
             {searchQuery && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                tone="muted"
+                icon="close"
                 onClick={() => setSearchQuery("")}
-                className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-text-muted hover:text-text-primary transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
                 aria-label={tc("clear")}
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
+              />
             )}
           </div>
           <div className="relative flex-1 min-w-[160px]">
@@ -209,17 +213,33 @@ export default function ProviderSummaryCard({
               inputClassName={modelSearchQuery ? "pr-9" : ""}
             />
             {modelSearchQuery && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                tone="muted"
+                icon="close"
                 onClick={() => setModelSearchQuery("")}
-                className="absolute inset-y-0 right-0 flex items-center pr-2.5 text-text-muted hover:text-text-primary transition-colors"
+                className="absolute right-1 top-1/2 -translate-y-1/2"
                 aria-label={tc("clear")}
-              >
-                <span className="material-symbols-outlined text-[18px]">close</span>
-              </button>
+              />
             )}
           </div>
+          <Select
+            className="w-full sm:w-auto"
+            aria-label={t("connectionStatusFilter")}
+            value={connectionStatus}
+            onChange={(event) =>
+              onConnectionStatusChange(parseProviderConnectionStatus(event.target.value))
+            }
+            nativeSize="sm"
+          >
+            <option value="all">{t("connectionStatusAll")}</option>
+            <option value="active">{tc("active")}</option>
+            <option value="inactive">{tc("inactive")}</option>
+            <option value="no-connection">{t("noConnections")}</option>
+          </Select>
           <ProviderDisplayModeControl
-            disabledConfigured={disabledConfigured}
+            disabledConfigured={catalogSync.connections.length === 0}
             mode={displayMode}
             onChange={onDisplayModeChange}
             t={t}
@@ -230,24 +250,27 @@ export default function ProviderSummaryCard({
           <Button size="sm" variant="secondary" icon="upload_file" onClick={onImportFromFile}>
             {providerText(t, "importFromFile", "Import from file")}
           </Button>
-          <button
+          <NewModelsButton />
+          <ProviderBulkModelSync {...catalogSync} />
+          {onImportOAuthExport && (
+            <Button size="sm" variant="secondary" icon="key_vertical" onClick={onImportOAuthExport}>
+              {providerText(t, "importOAuthExport", "Import OAuth export")}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            variant="outline"
+            icon="play_arrow"
+            loading={testingMode === "all"}
             onClick={() => onBatchTest("all")}
             disabled={!!testingMode}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              testingMode === "all"
-                ? "bg-primary/20 border-primary/40 text-primary animate-pulse"
-                : "bg-bg-subtle border-border text-text-muted hover:text-text-primary hover:border-primary/40"
-            }`}
             title={t("testAll")}
           >
-            <span className="material-symbols-outlined text-[14px]">
-              {testingMode === "all" ? "sync" : "play_arrow"}
-            </span>
             {testingMode === "all" ? t("testing") : t("testAll")}
-          </button>
+          </Button>
         </div>
 
-        <div className="border-t border-border pt-3 flex flex-wrap items-center gap-2">
+        <div className="border-t border-border pt-3 flex flex-wrap items-center gap-2 [&>button]:grow [&>button]:justify-center sm:[&>button]:grow-0">
           {categories.map((cat) => {
             const isActive =
               (cat.key === null && !activeCategory && !showFreeOnly) ||
@@ -257,56 +280,58 @@ export default function ProviderSummaryCard({
                 !showFreeOnly &&
                 activeCategory === cat.key);
             return (
-              <button
+              <Button
                 key={cat.key ?? "all"}
+                size="sm"
+                variant={isActive ? "secondary" : "ghost"}
+                aria-pressed={isActive}
                 onClick={() => onCategoryChange(cat.key, cat.key === "free")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors ${
-                  isActive
-                    ? "bg-primary text-white border-primary"
-                    : "bg-bg-subtle border-border text-text-muted hover:text-text-primary hover:border-primary/30"
-                }`}
+                className="gap-1.5"
                 title={cat.title || cat.label}
               >
-                {cat.color && <CategoryDot color={cat.color} label={cat.label} />}
+                {cat.key && <CategoryDot category={cat.key} label={cat.label} />}
                 <span>{cat.label}</span>
-                <span className={`text-[11px] ${isActive ? "text-white/80" : "text-text-muted"}`}>
+                {/* Full-opacity muted ink: the old opacity-70 "/total" fell to 3.28:1 on the kit
+                    button (axe color-contrast, F4). */}
+                <span className="text-2xs text-text-muted">
                   {cat.stat.configured}
-                  <span className="opacity-70">/{cat.stat.total}</span>
+                  <span>/{cat.stat.total}</span>
                 </span>
-              </button>
+              </Button>
             );
           })}
         </div>
 
-        <div className="border-t border-border pt-3 flex flex-wrap items-center gap-2">
-          <span className="text-[11px] font-medium uppercase tracking-wide text-text-muted mr-1">
+        <div className="border-t border-border pt-3 flex flex-wrap items-center gap-2 [&>button]:grow [&>button]:justify-center sm:[&>button]:grow-0">
+          <span className="ci-eyebrow mr-1" data-size="2xs" data-weight="medium">
             {providerText(t, "filterByMedia", "Media")}
           </span>
           {SERVICE_KIND_CHIPS.map((chip) => {
             const isActive = activeServiceKind === chip.key;
             return (
-              <button
+              <Button
                 key={chip.key}
+                size="sm"
+                variant={isActive ? "secondary" : "ghost"}
+                icon={chip.icon}
                 onClick={() => onServiceKindChange(isActive ? null : chip.key)}
                 aria-pressed={isActive}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors ${
-                  isActive
-                    ? "bg-primary text-white border-primary"
-                    : "bg-bg-subtle border-border text-text-muted hover:text-text-primary hover:border-primary/30"
-                }`}
+                className="gap-1.5"
               >
-                <span className="material-symbols-outlined text-[14px]">{chip.icon}</span>
                 <span>{providerText(t, chip.labelKey, chip.fallback)}</span>
-              </button>
+              </Button>
             );
           })}
           {activeServiceKind && (
-            <button
+            <Button
+              size="sm"
+              variant="ghost"
+              tone="muted"
               onClick={() => onServiceKindChange(null)}
-              className="text-[11px] text-text-muted hover:text-text-primary underline-offset-2 hover:underline"
+              className="underline-offset-2 hover:underline"
             >
               {providerText(t, "clearMediaFilter", "Clear")}
-            </button>
+            </Button>
           )}
         </div>
       </div>

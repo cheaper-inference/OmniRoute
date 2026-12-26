@@ -14,7 +14,8 @@ for (const [id, alias] of Object.entries(PROVIDER_ID_TO_ALIAS)) {
 // Manual alias overrides — maps slug-style prefixes to canonical provider IDs.
 // These live outside the registry because they represent multiple providers
 // or backward-compatible slug changes, not a single provider's display name.
-// opencode/ → opencode-zen (the main free/open tier; opencode-go is a separate paid tier)
+// opencode/ → opencode-zen (OpenCode Zen; opencode-go is a separate tier)
+ALIAS_TO_PROVIDER_ID["moonshot"] = "kimi";
 ALIAS_TO_PROVIDER_ID["opencode"] = "opencode-zen";
 // xiaomi/ is the user-visible prefix for MiMo models; register it so
 // parseModel("xiaomi/mimo-v2-flash") resolves provider = "xiaomi-mimo" instead
@@ -25,12 +26,27 @@ ALIAS_TO_PROVIDER_ID["xiaomi"] = "xiaomi-mimo";
 // prefix is "llamacpp". Register it so parseModel("llamacpp/<model>") resolves
 // provider = "llama-cpp" instead of the identity fallback ("llamacpp").
 ALIAS_TO_PROVIDER_ID["llamacpp"] = "llama-cpp";
+// These short prefixes are published by the dashboard for chat models.
+ALIAS_TO_PROVIDER_ID["mdl"] = "modal";
+ALIAS_TO_PROVIDER_ID["copilot"] = "copilot-web";
+ALIAS_TO_PROVIDER_ID["azure"] = "azure-openai";
+ALIAS_TO_PROVIDER_ID["ven"] = "venice-web";
+ALIAS_TO_PROVIDER_ID["ollama"] = "ollama-local";
+ALIAS_TO_PROVIDER_ID["lmstudio"] = "lm-studio";
+ALIAS_TO_PROVIDER_ID["dmr"] = "docker-model-runner";
+ALIAS_TO_PROVIDER_ID["ooba"] = "oobabooga";
+ALIAS_TO_PROVIDER_ID["cpa"] = "cliproxyapi";
+ALIAS_TO_PROVIDER_ID["nr"] = "9router";
 // agy/ is the short alias for antigravity provider.
 ALIAS_TO_PROVIDER_ID["agy"] = "antigravity";
 // aq/ is the user-visible prefix for the Amazon Q (AWS Builder ID) provider.
 // The canonical provider ID is "amazon-q". Register it so parseModel("aq/<model>")
 // resolves provider = "amazon-q" instead of falling through to the identity fallback.
 ALIAS_TO_PROVIDER_ID["aq"] = "amazon-q";
+// wbai/ is the user-visible prefix for WorkBuddy AI (Issue #16978).
+ALIAS_TO_PROVIDER_ID["wbai"] = "workbuddy";
+// horde/ is the AI Horde prefix used by the dashboard and combo builder.
+ALIAS_TO_PROVIDER_ID["horde"] = "aihorde";
 
 /**
  * Resolve provider alias to provider ID
@@ -39,10 +55,9 @@ export function resolveProviderAlias(aliasOrId: string | null | undefined): stri
   if (typeof aliasOrId !== "string") return null;
   // Follow the alias chain transitively so intermediate alias-only hops resolve
   // to the final target, but STOP as soon as a hop lands on a registered
-  // provider id (#2901): "oc" must resolve to the no-auth "opencode" provider,
-  // NOT continue through the manual "opencode" → "opencode-zen" slug override —
-  // that override is for user-typed `opencode/` prefixes only. Without this
-  // boundary the no-auth provider becomes unreachable by any prefix.
+  // provider id (#2901): an alias that names a registered provider must not
+  // continue through a manual slug override meant for user-typed prefixes only.
+  // Without this boundary such a provider becomes unreachable by any prefix.
   // Guarded against infinite loops with both a depth limit and a seen-set.
   let current = aliasOrId;
   const seen = new Set<string>();

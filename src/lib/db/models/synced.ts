@@ -1,9 +1,13 @@
+import { readAstraMetadata, type CodexModelMetadata } from "@/shared/services/codexModelMetadata";
+import { isAntigravityClientOnlyModelId } from "@omniroute/open-sse/config/antigravityModelAliases.ts";
 import { isRetiredGitHubCopilotModelId } from "@omniroute/open-sse/config/providers/registry/github/retiredModels.ts";
+import { readDotHooshFormats } from "@omniroute/open-sse/config/providers/registry/dothoosh/index.ts";
+import { isUnverifiedCheaperInferenceBatchVariant } from "@omniroute/open-sse/config/providers/registry/cheaperinference/modelPolicy.ts";
 import type { VertexModelMetadataProvenance } from "@/lib/providerModels/vertexModelMetadata";
 
 import { asRecord, toNonEmptyString } from "./shared";
 
-export interface SyncedAvailableModel {
+export interface SyncedAvailableModel extends CodexModelMetadata {
   id: string;
   name: string;
   source: "imported";
@@ -14,12 +18,20 @@ export interface SyncedAvailableModel {
    * the syncedAvailableModels snapshot.
    */
   catalogOrigin?: "registry";
+  /** Upstream picker visibility; does not restrict explicit inference requests. */
+  visibility?: "hide" | "list";
+  supportedInApi?: boolean;
+  minimalClientVersion?: string;
   apiFormat?: string;
   targetFormat?: string;
   upstreamProtocol?: string;
+  supportedFormats?: string[];
   supportedEndpoints?: string[];
+  endpointCapabilitySource?: "declared" | "inferred" | "defaulted" | "operator";
   supportedThinkingEfforts?: string[];
   defaultThinkingEffort?: string;
+  /** Cursor AvailableModels parameter id for the effort control. */
+  effortParameterId?: "effort" | "reasoning" | "reasoning_effort";
   inputTokenLimit?: number;
   contextWindow?: number;
   outputTokenLimit?: number;
@@ -29,7 +41,8 @@ export interface SyncedAvailableModel {
   alwaysThinking?: boolean;
   supportsTools?: boolean;
   supportsVideo?: boolean;
-  /** Discovery payload supplied free-economics evidence for this model. */
+  supportsAudio?: boolean;
+  /** Discovery economics verdict; false preserves explicit paid evidence. */
   isFree?: boolean;
   // #4264: image-input capability captured at sync time (e.g. OpenRouter
   // `architecture.input_modalities`/`modality`) so the catalog can surface vision.
@@ -43,8 +56,13 @@ export type SyncedAvailableModelInput = Omit<SyncedAvailableModel, "source"> & {
   source?: string;
 };
 
-function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | null {
+function normalizeSyncedAvailableModel(
+  model: unknown,
+  providerId?: string
+): SyncedAvailableModel | null {
   const record = asRecord(model);
+  // Virtual Antigravity aliases are projections, never evidence of a native catalog.
+  if (record.virtualModel === "antigravity-client-effort") return null;
   const id =
     toNonEmptyString(record.id) || toNonEmptyString(record.name) || toNonEmptyString(record.model);
   if (!id) return null;
@@ -64,10 +82,22 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       ).sort()
     : undefined;
 
+  const supportedFormats = readDotHooshFormats(record.supportedFormats);
+
   return {
     id,
     name,
     source: "imported",
+    ...(providerId === "codex" ? readAstraMetadata(id, record) : {}),
+    ...(record.visibility === "hide" || record.visibility === "list"
+      ? { visibility: record.visibility }
+      : {}),
+    ...(typeof record.supportedInApi === "boolean"
+      ? { supportedInApi: record.supportedInApi }
+      : {}),
+    ...(toNonEmptyString(record.minimalClientVersion)
+      ? { minimalClientVersion: toNonEmptyString(record.minimalClientVersion)! }
+      : {}),
     ...(toNonEmptyString(record.apiFormat)
       ? { apiFormat: toNonEmptyString(record.apiFormat)! }
       : {}),
@@ -81,6 +111,15 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       ? { upstreamProtocol: toNonEmptyString(record.upstreamProtocol)! }
       : {}),
     ...(supportedEndpoints && supportedEndpoints.length > 0 ? { supportedEndpoints } : {}),
+    ...(supportedFormats.length > 0 ? { supportedFormats } : {}),
+    ...(["declared", "inferred", "defaulted", "operator"].includes(
+      String(record.endpointCapabilitySource)
+    )
+      ? {
+          endpointCapabilitySource:
+            record.endpointCapabilitySource as SyncedAvailableModel["endpointCapabilitySource"],
+        }
+      : {}),
     ...(Array.isArray(record.supportedThinkingEfforts)
       ? {
           supportedThinkingEfforts: record.supportedThinkingEfforts.filter(
@@ -90,6 +129,11 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       : {}),
     ...(toNonEmptyString(record.defaultThinkingEffort)
       ? { defaultThinkingEffort: toNonEmptyString(record.defaultThinkingEffort)! }
+      : {}),
+    ...(record.effortParameterId === "effort" ||
+    record.effortParameterId === "reasoning" ||
+    record.effortParameterId === "reasoning_effort"
+      ? { effortParameterId: record.effortParameterId }
       : {}),
     ...(typeof record.inputTokenLimit === "number"
       ? { inputTokenLimit: record.inputTokenLimit }
@@ -109,9 +153,12 @@ function normalizeSyncedAvailableModel(model: unknown): SyncedAvailableModel | n
       : {}),
     ...(record.alwaysThinking === true ? { alwaysThinking: true } : {}),
     ...(typeof record.supportsTools === "boolean" ? { supportsTools: record.supportsTools } : {}),
+    ...(record.supportsAudio === true ? { supportsAudio: true } : {}),
     ...(typeof record.supportsVideo === "boolean" ? { supportsVideo: record.supportsVideo } : {}),
-    ...(record.isFree === true ? { isFree: true } : {}),
-    ...(record.supportsVision === true ? { supportsVision: true } : {}),
+    ...(typeof record.isFree === "boolean" ? { isFree: record.isFree } : {}),
+    ...(typeof record.supportsVision === "boolean"
+      ? { supportsVision: record.supportsVision }
+      : {}),
     ...(typeof record.dimensions === "number" && record.dimensions > 0
       ? { dimensions: record.dimensions }
       : {}),
@@ -135,8 +182,13 @@ export function normalizeSyncedAvailableModels(
   if (!Array.isArray(models)) return [];
   const deduped = new Map<string, SyncedAvailableModel>();
   for (const model of models) {
-    const normalized = normalizeSyncedAvailableModel(model);
-    if (normalized && !isRetiredGitHubCopilotModelId(providerId, normalized.id)) {
+    const normalized = normalizeSyncedAvailableModel(model, providerId);
+    if (
+      normalized &&
+      !isRetiredGitHubCopilotModelId(providerId, normalized.id) &&
+      !isAntigravityClientOnlyModelId(providerId, normalized.id) &&
+      !isUnverifiedCheaperInferenceBatchVariant(providerId, normalized)
+    ) {
       deduped.set(normalized.id, normalized);
     }
   }

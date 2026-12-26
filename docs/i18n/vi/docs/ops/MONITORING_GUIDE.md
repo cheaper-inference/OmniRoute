@@ -99,37 +99,37 @@ Theo từng combo:
 
 ---
 
-## API kiểm tra tình trạng
+## Kiểm tra sức khỏe API
 
-OmniRoute cung cấp **hai** bề mặt kiểm tra tình trạng qua HTTP. Chúng không thể được sử dụng thay thế cho nhau trong các trình điều phối.
+OmniRoute vạch trần** hai** bề mặt sức khỏe HTTP. Chúng không thể thay thế cho nhau đối với người dàn nhạc.
 
-| Đường dẫn                    | Mục đích                                                                       | Mức tải                                | Dùng cho                                                                            |
-| ---------------------------- | ------------------------------------------------------------------------------ | -------------------------------------- | ----------------------------------------------------------------------------------- |
-| `GET /healthz`               | Trạng thái sống/sẵn sàng của vòng đời (`ok` / `starting` / `stopping`)         | Không đáng kể (chỉ cờ giai đoạn)       | **Readiness** của Kubernetes; **liveness** nhẹ nếu buộc phải dùng HTTP              |
-| `GET /api/monitoring/health` | Tóm tắt chuyên sâu về hệ thống + nhà cung cấp (DB, heap, số lượng danh mục, …) | Nặng (công việc DB đồng bộ / giám sát) | Bảng điều khiển, kiểm tra chuyên sâu kiểu blackbox, healthcheck tích hợp của Docker |
+| Con đường                    | Mục đích                                                             | Cân nặng                               | Sử dụng cho                                                                    |
+| ---------------------------- | -------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------ |
+| `GET /healthz`               | Vòng đời liveness/readiness (`ok` / `starting` / `stopping`)         | Tầm thường (chỉ cờ giai đoạn)          | Kubernetes** sẵn sàng** ; mềm mại** sự sống động** nếu bạn phải sử dụng HTTP   |
+| `GET /api/monitoring/health` | Tóm tắt nhà cung cấp + hệ thống sâu (DB, heap, số lượng danh mục, …) | Nặng (đồng bộ DB / công việc giám sát) | Bảng điều khiển, kiểm tra sâu hộp đen, kiểm tra tình trạng tích hợp của Docker |
 
-> **Lưu ý:** Ma trận tình trạng nhà cung cấp, sự cố autopilot, trình giám sát hạn ngạch, tình trạng token và chi tiết độ trễ ngoài `/api/monitoring/health` có thể được truy cập thông qua **công cụ MCP** `observability_snapshot` hoặc các trang **bảng điều khiển** — không có route REST chuyên dụng cho những nội dung này.
+> **Ghi chú:** Ma trận tình trạng nhà cung cấp, các vấn đề về chế độ lái tự động, giám sát hạn ngạch, tình trạng mã thông báo và chi tiết về độ trễ ngoài `/api/monitoring/health` đều có sẵn thông qua** công cụ MCP** `observability_snapshot` hoặc** bảng điều khiển** các trang — không có tuyến đường REST dành riêng cho những trang đó.
 
-Cả hai route đều chạy trên **cùng một vòng lặp sự kiện Node** với quá trình xử lý yêu cầu. Một đường dẫn bị giới hạn bởi CPU (công việc danh mục lớn của `GET /v1/models`, nén ngữ cảnh dài / đếm token) có thể làm chậm **tất cả** trình xử lý HTTP, bao gồm `/healthz`. Vòng lặp sự kiện bận ≠ tiến trình đã chết. Nên ưu tiên khắc phục tác vụ chiếm dụng tài nguyên; việc tinh chỉnh probe chỉ giúp giảm các lần kết thúc tiến trình nhầm.
+Cả hai tuyến đều chạy trên** cùng một vòng lặp sự kiện Node** như xử lý yêu cầu. Đường dẫn giới hạn CPU (công việc danh mục `GET /v1/models` lớn, nén/đếm mã thông báo theo ngữ cảnh dài) có thể bị trì hoãn** tất cả** trình xử lý HTTP, bao gồm `/healthz`. Quá trình ≠ bận của vòng lặp sự kiện đã chết. Thích sửa con lợn hơn; điều chỉnh đầu dò chỉ làm giảm số lần giết sai.
 
-### Probe nhẹ dành cho trình điều phối
+### Đầu dò dàn nhạc nhẹ
 
 ```bash
 GET /healthz
-# hoặc HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + nội dung `ok` khi giai đoạn vòng đời của máy chủ đã sẵn sàng
-- **503** + `starting` / `stopping` trong quá trình khởi động hoặc tắt
-- Phần triển khai: `src/app/healthz/route.ts` (không ping DB)
+- **200** + body `ok` khi giai đoạn vòng đời máy chủ đã sẵn sàng
+- **503** + `starting` / `stopping` trong khi khởi động hoặc tắt máy
+- Triển khai: `src/app/healthz/route.ts` (không có ping DB )
 
-### Tình trạng hệ thống (chuyên sâu)
+### Tình trạng hệ thống (sâu)
 
 ```bash
 GET /api/monitoring/health
 ```
 
-Phản hồi:
+Phản ứng:
 
 ```json
 {
@@ -153,43 +153,35 @@ Phản hồi:
 }
 ```
 
-#### `credentialHealth`: bộ nhớ đệm probe so với `test_status` của SQLite
+#### `credentialHealth`: bộ đệm thăm dò và SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` là **chỉ số gauge từ bộ nhớ đệm probe trong bộ nhớ**,
-không phải kết xuất trực tiếp của `provider_connections.test_status`. Sau #12532, đường dẫn
-yêu cầu chỉ đọc `getCachedCredentialHealthSummary()`; các probe nền
-làm mới bộ nhớ đệm bên ngoài vòng lặp sự kiện.
+`GET /api/monitoring/health` → `credentialHealth` là** máy đo bộ đệm thăm dò trong bộ nhớ** , không phải là kết xuất trực tiếp của `provider_connections.test_status`. Sau #12532 đường dẫn yêu cầu chỉ đọc `getCachedCredentialHealthSummary()` ; các đầu dò nền làm mới bộ đệm khỏi vòng lặp sự kiện.
 
-| Lớp                               | Vị trí                                                                | Ý nghĩa                                                                                                                                                                                                                                |
-| --------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chỉ số gauge của bộ nhớ đệm probe | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Các kết quả probe tình trạng thông tin xác thực gần nhất vẫn được giữ trong bộ nhớ tiến trình. `source` luôn là `probe-cache`.                                                                                                         |
-| Chi tiết kết nối thất bại         | `credentialHealth.failedConnections`                                  | Chỉ xuất hiện **khi `failed > 0`**. Danh sách có giới hạn gồm các hàng bộ nhớ đệm có `status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` đã được làm sạch). `failedOmitted` được đặt khi danh sách đã bị giới hạn. |
-| Trạng thái cố định của SQLite     | `credentialHealth.staleDbNonOkCount`                                  | Số lượng hàng kết nối **đang hoạt động** (`is_active=1`) có `test_status` được lưu bền vững là một trạng thái không ổn đã biết (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                      |
+| Lớp                               | Ở đâu                                                                 | Nó có nghĩa là gì                                                                                                                                                                                                      |
+| --------------------------------- | --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Máy đo bộ đệm thăm dò             | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Kết quả thăm dò tình trạng chứng chỉ cuối cùng vẫn được lưu giữ trong bộ nhớ quy trình. `source` luôn là `probe-cache`.                                                                                                |
+| Chi tiết kết nối không thành công | `credentialHealth.failedConnections`                                  | Hiện tại** chỉ khi `failed > 0`** . Danh sách giới hạn các hàng bộ đệm có `status=error` (`connectionId`, `status`, `lastError` / `lastErrorType` được khử trùng). `failedOmitted` được đặt khi danh sách bị giới hạn. |
+| trạng thái dính SQLite            | `credentialHealth.staleDbNonOkCount`                                  | Số lượng** tích cực** (`is_active=1`) các hàng kết nối có `test_status` vẫn tồn tại được coi là không ổn định (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                       |
 
-Hai lớp có thể chủ đích không khớp nhau:
+Hai lớp có thể không đồng ý về mục đích:
 
-- Chỉ số gauge `failed=0` trong khi `staleDbNonOkCount>0` — SQLite vẫn có một
-  `test_status` cố định (ví dụ `expired` hoặc `credits_exhausted`) mà ảnh chụp nhanh
-  mới nhất của bộ nhớ đệm probe không tính là `status=error`.
-- Chỉ số gauge `failed>0` trong khi SQLite có vẻ bình thường — một probe gần đây đã thất bại và
-  được lưu vào bộ nhớ đệm; hàng DB chưa được cập nhật hoặc đã được xóa sau đó.
+- Đo `failed=0` trong khi `staleDbNonOkCount>0` — SQLite vẫn có `test_status` dính (ví dụ `expired` hoặc `credits_exhausted`) mà ảnh chụp nhanh bộ đệm thăm dò mới nhất không được tính là `status=error`.
+- Đo `failed>0` trong khi SQLite trông khỏe mạnh — một thăm dò gần đây không thành công và được lưu vào bộ nhớ đệm; hàng DB chưa được cập nhật hoặc sau đó đã bị xóa.
 
-Không cảnh báo chỉ dựa trên `provider_connections.test_status` khi thu thập dữ liệu từ
-endpoint này. Dùng `failed` + `failedConnections` cho các lỗi probe trực tiếp và
-`staleDbNonOkCount` khi bạn cần số lượng trạng thái cố định được lưu bền vững.
+Đừng chỉ cảnh báo về `provider_connections.test_status` khi quét điểm cuối này. Sử dụng `failed` + `failedConnections` cho các lỗi thăm dò trực tiếp và `staleDbNonOkCount` khi bạn cần số lượng trạng thái cố định liên tục.
 
-### Khuyến nghị về probe Kubernetes
+### Đề xuất thăm dò Kubernetes
 
-OmniRoute là một **tiến trình Node duy nhất** (một vòng lặp sự kiện). `HEALTHCHECK` mặc định của Docker nhắm tới `/healthz` nhẹ. `/api/monitoring/health` **quá nặng** đối với khoảng thời gian liveness của kubelet.
+OmniRoute là một** quá trình nút đơn** (một vòng lặp sự kiện). Cổ phiếu Docker `HEALTHCHECK` mục tiêu `/healthz` nhẹ. `/api/monitoring/health` là** quá nặng** cho khoảng thời gian hoạt động của kubelet.
 
-| Probe                   | Mục tiêu được khuyến nghị                                                          | Ghi chú                                                                                                                                                                                                                                                                                                                                                                                               |
-| ----------------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Khởi động**           | HTTP `GET /healthz` với `failureThreshold` dài (hoặc `startPeriod` lớn)            | Khởi động nguội + di chuyển SQLite có thể mất hơn vài giây                                                                                                                                                                                                                                                                                                                                            |
-| **Sẵn sàng**            | HTTP `GET /healthz`                                                                | Vòng đời `ok` / `starting` / `stopping` (200 so với 503). Vẫn dao động nếu vòng lặp bị chặn bởi CPU. **Phản hồi 200 mất nhiều giây không phải là trạng thái khỏe mạnh** (#10303) — điều đó có nghĩa là vòng lặp sự kiện đã bị thiếu tài nguyên trước khi trình xử lý 3 byte chạy                                                                                                                      |
-| **Còn sống**            | HTTP `GET /livez`, **hoặc TCP** trên cổng dịch vụ chính (`PORT`, mặc định `20128`) | `/livez` chỉ cho biết tiến trình còn sống (luôn trả về 200 nếu trình xử lý chạy). Nó vẫn dùng chung vòng lặp sự kiện — bận ≠ chết, và không phát hiện tình trạng vòng lặp sự kiện bị thiếu tài nguyên (#10303) tốt hơn TCP. Ưu tiên **TCP** nếu probe HTTP hết thời gian chờ khi chịu tải danh mục/nén; dù dùng cách nào cũng **không** hủy pod khi vòng lặp sự kiện bị đình trệ trong thời gian ngắn |
-| **Sức khỏe chuyên sâu** | `GET /api/monitoring/health` từ một trình kiểm tra bên ngoài                       | Không dành cho `livenessProbe` của kubelet / `readinessProbe` có tần suất cao                                                                                                                                                                                                                                                                                                                         |
+| thăm dò              | Mục tiêu được đề xuất                                                               | Ghi chú                                                                                                                                                                                                                                                                                                                                                                         |
+| -------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Khởi động**        | HTTP `GET /healthz` với `failureThreshold` dài (hoặc `startPeriod` lớn)             | Quá trình di chuyển + SQLite khởi động nguội có thể vượt quá vài giây                                                                                                                                                                                                                                                                                                           |
+| **Sẵn sàng**         | HTTP `GET /healthz`                                                                 | Vòng đời `ok` / `starting` / `stopping` (200 so với 503). Vẫn hoạt động nếu vòng lặp bị chặn CPU. MỘT** 200 trong nhiều giây là không tốt cho sức khỏe** (#10303) — nó có nghĩa là vòng lặp sự kiện đã bị bỏ đói trước khi trình xử lý 3 byte chạy                                                                                                                              |
+| **Sự sống động**     | HTTP `GET /livez`,** hoặc TCP** trên cổng dịch vụ chính (`PORT`, `20128` mặc định ) | `/livez` chỉ hoạt động trong quá trình (luôn là 200 nếu trình xử lý chạy). Nó vẫn chia sẻ vòng lặp sự kiện — bận ≠ chết và nó không phát hiện tình trạng đói của vòng lặp sự kiện (#10303) tốt hơn TCP. Thích hơn**TCP** nếu HTTP thăm dò hết thời gian dưới tải catalog/compression ; LÀM** không** Dù sao đi nữa, hãy tiêu diệt nhóm trên các quầy hàng vòng lặp sự kiện ngắn |
+| **Sức khỏe sâu sắc** | `GET /api/monitoring/health` từ trình kiểm tra bên ngoài                            | Không dành cho kubelet `livenessProbe` / `readinessProbe` chặt chẽ                                                                                                                                                                                                                                                                                                              |
 
-Cấu hình mẫu (điều chỉnh các ngưỡng theo tải khởi động nguội và tải nén của bạn):
+Hình dạng ví dụ (điều chỉnh ngưỡng cho tải khởi động nguội và tải nén):
 
 ```yaml
 ports:
@@ -215,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Khi vòng lặp sự kiện bị đình trệ, HTTP /livez vẫn có thể hết thời gian chờ. TCP là
-  # phương án thay thế thận trọng hơn:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Không** trỏ **liveness** của kubelet đến `/api/monitoring/health`. Đường dẫn đó thực hiện công việc DB/giám sát thực sự và sẽ báo dương tính giả khi chịu tải.
+**Đừng** điểm kubelet** sự sống động** tại `/api/monitoring/health`. Đường dẫn đó thực sự DB/monitoring hoạt động và sẽ dương tính giả khi tải.
 
-Liên quan: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (các probe khi vòng lặp sự kiện đang bận), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (tác vụ định giá danh mục chiếm dụng tài nguyên), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (tác vụ đếm token nén chiếm dụng tài nguyên).
+Liên quan: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (thăm dò trong khi vòng lặp sự kiện đang bận), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (hog định giá danh mục), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (hog đếm mã thông báo nén).
 
-### Công việc tùy chọn trên đường dẫn yêu cầu (bộ nhớ, kỹ năng, làm mới token)
+### cơ quan giám sát systemd (vòng lặp sự kiện bị đóng băng)
 
-Việc trích xuất bộ nhớ, chèn kỹ năng và làm mới token OAuth dùng chung **vòng lặp sự kiện Node chính** với `/healthz`. Đây là các tính năng bật/tắt trên bảng điều khiển (`memoryEnabled`, `skillsEnabled`), không phải một worker pool. Xem [Môi trường — chi phí vòng lặp sự kiện](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Trên máy chủ systemd, OmniRoute thông báo cho người quản lý dịch vụ khi nó sẵn sàng và tiếp tục ping nó, do đó, máy chủ có vòng lặp sự kiện bị kẹt sẽ bị dừng và khởi động lại thay vì ở trạng thái im lặng. Các ping đến từ vòng lặp sự kiện của chính máy chủ: khi nó chặn, chúng sẽ dừng và systemd khởi động lại dịch vụ sau khi `WatchdogSec` trôi qua mà không có sự kiện nào.
+
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) đã viết một đơn vị người dùng bằng cái này. Đơn vị bạn tự viết (mặc định `Type=simple`) không có cơ quan giám sát, vì vậy hãy thêm các dòng này vào phần `[Service]` của nó:
+
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
+
+Đơn vị được tạo đặt `Restart=on-failure`, vì vậy hãy thêm dòng đó — mà không có nó, cơ quan giám sát chỉ giết dịch vụ bị kẹt thay vì khởi động lại nó.
+
+- `Type=notify`: dịch vụ được "bắt đầu" khi máy chủ gửi `READY=1`, không phải khi quá trình phân nhánh. `TimeoutStartSec` giới hạn một khởi đầu chậm.
+- `NotifyAccess=all`: các ping được gửi bởi tiến trình máy chủ, là tiến trình con của người giám sát `omniroute serve`.
+- `WatchdogSec`: ping sẽ tắt cứ sau 60 giây, vì vậy hãy sử dụng** 120 hoặc hơn** . Giá trị nhỏ hơn sẽ khởi động lại một máy chủ khỏe mạnh.
+- Chạy `omniroute serve` ở phía trước. `--daemon` tách máy chủ khỏi nhóm của đơn vị và quá trình bắt tay thông báo không bao giờ hoàn tất.
+
+Kiểm tra xem nó có hoạt động sau khi khởi động lại không:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` hiển thị độ trễ được định cấu hình và `WatchdogTimestamp` di chuyển về phía trước mỗi phút. Việc khởi động lại do cơ quan giám sát gây ra sẽ được ghi lại là `Result=watchdog`. Để tắt ping trong khi vẫn giữ nguyên thiết bị, hãy đặt `OMNIROUTE_DISABLE_SD_NOTIFY=1`; không có `NOTIFY_SOCKET` (terminal, Docker, Electron, Windows) thì không có gì được gửi.
+
+Cơ quan giám sát chỉ kiểm tra xem vòng lặp sự kiện có tiếp tục chạy hay không. Máy chủ chậm nhưng vẫn quay sẽ không được khởi động lại.
+
+### Công việc đường dẫn yêu cầu tùy chọn (bộ nhớ, kỹ năng, làm mới mã thông báo)
+
+Trích xuất bộ nhớ, chèn kỹ năng và làm mới mã thông báo OAuth chia sẻ** vòng lặp sự kiện nút chính** với `/healthz`. Chúng là các tính năng chuyển đổi bảng điều khiển (`memoryEnabled`, `skillsEnabled`), không phải là nhóm công nhân. Xem [Chi phí vòng lặp sự kiện — của Môi trường](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
 
 ### Sức khỏe nhà cung cấp
 
-> **Không có endpoint REST.** Dữ liệu sức khỏe nhà cung cấp có sẵn thông qua công cụ MCP `observability_snapshot` hoặc trang `/dashboard/providers` trên bảng điều khiển.
+> **Không có điểm cuối REST.** Dữ liệu sức khỏe của nhà cung cấp có sẵn thông qua công cụ MCP `observability_snapshot` hoặc trang `/dashboard/providers` của bảng điều khiển.
 
 ### Chi tiết nhà cung cấp
 
-> **Không có endpoint REST.** Chi tiết theo từng nhà cung cấp có sẵn thông qua trang `/dashboard/providers` trên bảng điều khiển.
+> **Không có điểm cuối REST.** Chi tiết về mỗi nhà cung cấp có sẵn thông qua trang `/dashboard/providers` của bảng điều khiển.
 
 ---
 

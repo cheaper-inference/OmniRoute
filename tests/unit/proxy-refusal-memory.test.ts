@@ -124,6 +124,29 @@ test("the memory keeps at most 1000 entries and evicts the oldest", () => {
   assert.equal(memory.isProxyAvoided("http://@h:11000", START_MS + 1), true);
 });
 
+test("an expired entry is evicted before the oldest active one", () => {
+  const active = "http://@active:8080";
+  const oldestExpired = "http://@expired-0:8080";
+  const newest = "http://@newest:8080";
+  const expiredWriteAt = START_MS - 30_001;
+  const expiredUntil = START_MS + 29_999; // CHECK - 1, one 60 000 ms period after the write.
+  const check = START_MS + 30_000;
+
+  // The active entry is the oldest by insertion order but still in force at the check.
+  memory.noteProxyRefusal(active, "proxy_unreachable", START_MS);
+  for (let i = 0; i < 999; i++) {
+    memory.noteProxyRefusal(`http://@expired-${i}:8080`, "proxy_unreachable", expiredWriteAt);
+  }
+  // Reaching the bound must drop an expired entry, not the oldest active one.
+  memory.noteProxyRefusal(newest, "proxy_unreachable", check);
+
+  assert.equal(memory.__proxyRefusalMemorySizeForTesting(), 1000);
+  assert.equal(memory.isProxyAvoided(active, check), true);
+  // Just before the check this entry was still in force: only eviction can remove it.
+  assert.equal(memory.isProxyAvoided(oldestExpired, expiredUntil - 1), false);
+  assert.equal(memory.isProxyAvoided(newest, check + 1), true);
+});
+
 test("the key matches the one derived from the dispatcher's normalized proxy URL", async () => {
   // The memory module computes keys without importing the proxy dispatcher (so the DB layer
   // can consult it cheaply). Guard against drift from proxyConfigToUrl() normalization.
@@ -216,4 +239,25 @@ test("set-aside events are ordered, and only the one in force is reported", () =
 
   // Once every period is over nothing is in force.
   assert.equal(memory.proxySetAsideSeq(b, START_MS + 4 + 5 * MIN), null);
+});
+
+test("entry and member snapshots share newest-event selection without mixing their states", () => {
+  const key = "http://@snapshot.example:8080";
+  const member = "member one";
+  memory.noteProxyRefusal(key, "transport", START_MS);
+  memory.noteProxyMemberRefusal(key, member, "transport", START_MS);
+  const period = memory.noteProxyRefusal(key, "ip_quota_429", START_MS + 10);
+  memory.noteProxyMemberRefusal(key, member, "ip_quota_429", START_MS + 10);
+  assert.ok(period !== null);
+  const expected = {
+    kind: "ip_quota_429",
+    setAsideAt: START_MS + 10,
+    endsAt: START_MS + 10 + period,
+    streak: 1,
+  };
+  assert.deepEqual(memory.snapshotProxySetAside(key, START_MS + 11), expected);
+  assert.deepEqual(memory.snapshotMemberSetAside(key, member, START_MS + 11), expected);
+  assert.equal(memory.snapshotMemberSetAside(key, "other", START_MS + 11), null);
+  assert.equal(memory.snapshotProxySetAside(null, START_MS + 11), null);
+  assert.equal(memory.snapshotMemberSetAside(key, null, START_MS + 11), null);
 });

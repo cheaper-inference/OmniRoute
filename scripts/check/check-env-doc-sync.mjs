@@ -26,7 +26,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { execSync } from "node:child_process";
+import { realpathSync } from "node:fs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
@@ -39,6 +39,7 @@ const IGNORE_FROM_CODE = new Set([
   "PATH",
   "HOME",
   "USER",
+  "USERNAME",
   "LOGNAME",
   "XDG_CURRENT_DESKTOP",
   "PWD",
@@ -50,10 +51,28 @@ const IGNORE_FROM_CODE = new Set([
   "LC_MESSAGES",
   "CI",
   "GITHUB_ACTIONS",
+  // Desktop release uploader context supplied by electron-release.yml (#18165).
+  // GITHUB_REPOSITORY is runner-owned; VERSION is the validated release tag.
+  // Neither is OmniRoute application configuration or belongs in a user's .env.
+  "GITHUB_REPOSITORY",
+  "VERSION",
   "RUNNER_OS",
+  // Electron packaging targets set per release leg by electron-release.yml and read by
+  // scripts/build/prepare-electron-standalone.mjs to verify the SQLite prebuilds of the
+  // installer targets. Packaging-time knobs, never OmniRoute runtime config or user .env.
+  "ELECTRON_TARGET_PLATFORM",
+  "ELECTRON_TARGET_ARCHS",
   // Quality-gate harness knobs (optional cache/report paths for CI scripts — not product config).
   "ESLINT_RESULTS_JSON",
   "COMPLEXITY_ESLINT_REPORT",
+  // Back-off unit (ms) between `docker buildx imagetools inspect` retries in
+  // scripts/ci/docker-image-complete.mjs (#18749). Lets tests set 0; a CI-script tuning knob
+  // with a built-in default, never OmniRoute runtime config.
+  "DOCKER_IMAGE_COMPLETE_RETRY_DELAY_MS",
+  // Per-spawn handshake token the desktop shell hands its embedded server child so the child's
+  // private-IPC bind report can be matched to the right attempt (electron/lib/localServerStartup.js).
+  // Generated at runtime for each spawn and consumed by the child; never user configuration.
+  "OMNIROUTE_EMBEDDED_BIND_TOKEN",
   // Agent environment / system execution paths.
   "PROJECT_ROOT",
   "ARTIFACTS_DIR",
@@ -69,6 +88,10 @@ const IGNORE_FROM_CODE = new Set([
   // Claude Code's own config-root variable: the CLI only SETS it for the child `claude`
   // process (bin/cli/commands/launch.mjs, setup-claude hint, #12161) — never product config.
   "CLAUDE_CONFIG_DIR",
+  // Sentinel values scripts/ci/platform-install-smoke.mjs passes through with-env.mjs to its
+  // child process to prove the assignments arrive; test-only, never OmniRoute config.
+  "SMOKE_A",
+  "SMOKE_B",
   // systemd-injected notify socket path (sd_notify protocol, see
   // scripts/dev/systemd-notify.mjs) — set by systemd only when running under
   // a unit, never user config.
@@ -91,6 +114,9 @@ const IGNORE_FROM_CODE = new Set([
   // bundler is active — framework-internal. The OmniRoute-facing knob is
   // OMNIROUTE_USE_TURBOPACK (scripts/dev/run-next.mjs), which IS documented.
   "TURBOPACK",
+  // Electron sets this on its embedded Node server; children must preserve Node mode.
+  // Runtime-owned context, never a user-facing OmniRoute setting (#16454).
+  "ELECTRON_RUN_AS_NODE",
   "NODE_TEST_CONTEXT",
   "VITEST",
   // Instruction snippet shown to users (Traffic Inspector HttpProxySnippetCard) — not OmniRoute config.
@@ -103,6 +129,13 @@ const IGNORE_FROM_CODE = new Set([
   // CI providers (set by the runner).
   "GITHUB_BASE_REF",
   "GITHUB_BASE_SHA",
+  // The pull request's head branch: check-pr-test-policy.mjs compares it with the nightly
+  // refresh branch. Runner-owned, never OmniRoute runtime config.
+  "GITHUB_HEAD_REF",
+  // The ref the job checked out: the new-code gates (check-complexity-ratchets.mjs,
+  // check-dead-code.mjs) hand it to newCodeMode.resolveMergeBase to tell an omni-queue/**
+  // candidate from a PR merge ref. Runner-owned, never OmniRoute runtime config.
+  "GITHUB_REF",
   // Actions-owned output file used by scripts/ci/release-green-result.mjs.
   // A runner protocol path, not user-configurable OmniRoute environment.
   "GITHUB_OUTPUT",
@@ -124,6 +157,9 @@ const IGNORE_FROM_CODE = new Set([
   // Same class as BASE_REF: CI passes the PR base ref to the ts7 diagnostics ratchet
   // (scripts/check/check-ts7-diagnostics-ratchet.mjs) — a check signal, not runtime config (#9985).
   "TS7_BASE_REF",
+  // ci.yml / quality.yml set it on the CodeQL ratchet step: how long the PR scope waits for the
+  // head's CodeQL analysis (scripts/check/check-codeql-ratchet.mjs). A CI knob, not runtime config.
+  "CODEQL_RATCHET_WAIT_SECONDS",
   // CI passes BASE_REF=${{ github.base_ref }} to the OpenAPI breaking-change gate
   // (scripts/check/check-openapi-breaking.mjs) — a build/check signal, not OmniRoute runtime config.
   "BASE_REF",
@@ -142,6 +178,12 @@ const IGNORE_FROM_CODE = new Set([
   // PR body injected by GitHub Actions into the pr-evidence gate (github.event.pull_request.body);
   // a CI-only signal, never an OmniRoute runtime config (Phase 7.10).
   "PR_BODY",
+  // The sensitive-content step of the PR Test Policy job (scripts/check/check-pr-sensitive-content.mjs)
+  // gets the PR head and number from the pull_request event and the job token, which it uses only
+  // to read the PR's labels. CI-only signals, never OmniRoute runtime config.
+  "PR_HEAD_SHA",
+  "PR_NUMBER",
+  "GH_TOKEN",
   // CLI machine-id token opt-out (server-side flag; not user-configurable via .env).
   "OMNIROUTE_DISABLE_CLI_TOKEN",
   // Gated combo live-smoke harness (scripts/test/_vpsClient.mjs) — override the VPS HTTP
@@ -267,7 +309,9 @@ const IGNORE_FROM_CODE = new Set([
 // Used for past-tense documentation (Audit / Dead vars section), legacy aliases
 // with no runtime hook, and section anchors that look like vars to the regex.
 const DOC_ONLY_ALLOWLIST = new Set([
-  // Audit history (Removed / Dead Variables section).
+  // Named in ENVIRONMENT.md §14 as examples of the generic {CANONICAL_ID}_API_KEY
+  // resolver. The runtime reads them through process.env[name], which this
+  // scanner does not see, and .env.example documents the pattern once.
   "CEREBRAS_API_KEY",
   "COHERE_API_KEY",
   "FIREWORKS_API_KEY",
@@ -356,21 +400,110 @@ export function parseEnvDocVars(text) {
   return vars;
 }
 
+/** Roots scanned for `process.env.X` references, relative to the repo root. */
+export const CODE_SCAN_ROOTS = [
+  "src",
+  "open-sse",
+  "bin",
+  "scripts",
+  "electron/main.js",
+  "electron/preload.js",
+];
+
+const CODE_ENV_REF = /process\.env\.([A-Z][A-Z0-9_]+)/g;
+
+// Environment references that are not product configuration are scoped by file.
+const SCOPED_NON_CONTRACT_ENV_REFS = new Map([
+  // Compatibility guard only: the selector belongs to #20342, not this branch.
+  // Its own references still require documentation if that feature is integrated.
+  [
+    path.join("open-sse", "config", "antigravityClientEffort.ts"),
+    new Set(["ANTIGRAVITY_EFFORT_TIER_SELECTION"]),
+  ],
+  [
+    path.join("scripts", "ci", "atomic-tsx-cache.mjs"),
+    new Set(["OMNIROUTE_CI_SYNC_TSX_CACHE", "TMPDIR"]),
+  ],
+  [path.join("scripts", "ci", "native-worker-v8-layout.mjs"), new Set(["NODE_V8_COVERAGE"])],
+  // Verification threads of the coverage preparer; 1 forces the serial path.
+  [path.join("scripts", "ci", "prepare-v8-coverage.mjs"), new Set(["V8_PREPARE_WORKERS"])],
+  [
+    path.join("scripts", "check", "migration-commutation.ts"),
+    new Set(["NODE_V8_COVERAGE", "OMNIROUTE_CI_SYNC_TSX_CACHE"]),
+  ],
+  [path.join("scripts", "perf", "messages-route-memory-profile.ts"), new Set(["NODE_V8_COVERAGE"])],
+  // Set by ci.yml on omni-queue candidate pushes only; a CI switch, never runtime config.
+  [
+    path.join("scripts", "ci", "run-tests-with-retry.mjs"),
+    new Set(["OMNI_TEST_RETRY", "OMNI_TEST_RETRY_BUDGET_SECONDS"]),
+  ],
+  // R1 uses a repository Actions variable and a read-only runner token.
+  [
+    path.join("scripts", "release", "derived-refresh-autoland.mjs"),
+    new Set(["DERIVED_REFRESH_AUTOLAND", "DERIVED_REFRESH_READ_TOKEN"]),
+  ],
+  // The nightly refresh reads reach metrics with a repository variable and a read-only secret.
+  [
+    path.join("scripts", "release", "reach-facts.mjs"),
+    new Set(["TRACKER_EXPORT_READ_TOKEN", "TRACKER_EXPORT_REPOSITORY"]),
+  ],
+]);
+
 /**
- * Collect environment variable references in source code via grep against
- * the `process.env` member access pattern.
+ * Collect environment variable references in source code.
+ *
+ * Pure Node on purpose. This used to shell out to
+ * `grep -rhoE … 2>/dev/null || true`; on Windows that line runs through cmd.exe,
+ * where `2>/dev/null` is an invalid path, so the command printed an error,
+ * `|| true` swallowed it, and the scan returned ZERO variables — the
+ * "in code but missing from .env.example" check then passed vacuously.
+ *
+ * Mirrors the grep it replaces: recursive, symlinks not followed, files that
+ * contain a NUL byte (binary) skipped, missing roots ignored.
+ *
+ * @param {{ cwd?: string, roots?: readonly string[] }} [options]
+ * @returns {Set<string>}
  */
-function scanCodeVars({ cwd } = {}) {
+export function scanCodeVars({ cwd, roots = CODE_SCAN_ROOTS } = {}) {
   const repoRoot = cwd ?? REPO_ROOT;
-  const stdout = execSync(
-    "grep -rhoE 'process\\.env\\.[A-Z][A-Z0-9_]+' " +
-      "src/ open-sse/ bin/ scripts/ electron/main.js electron/preload.js 2>/dev/null || true",
-    { cwd: repoRoot, encoding: "utf8", maxBuffer: 20 * 1024 * 1024 }
-  );
   const vars = new Set();
-  for (const line of stdout.split("\n")) {
-    const m = line.match(/^process\.env\.([A-Z][A-Z0-9_]+)$/);
-    if (m) vars.add(m[1]);
+  const scanFile = (file) => {
+    let text;
+    try {
+      text = fs.readFileSync(file, "utf8");
+    } catch {
+      return;
+    }
+    if (text.includes("\0")) return;
+    const nonContractRefs = SCOPED_NON_CONTRACT_ENV_REFS.get(path.relative(repoRoot, file));
+    for (const match of text.matchAll(CODE_ENV_REF)) {
+      const name = match[1];
+      if (!nonContractRefs?.has(name)) vars.add(name);
+    }
+  };
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (entry.isFile()) scanFile(full);
+    }
+  };
+  for (const root of roots) {
+    const full = path.join(repoRoot, root);
+    let stat;
+    try {
+      stat = fs.lstatSync(full);
+    } catch {
+      continue;
+    }
+    if (stat.isDirectory()) walk(full);
+    else if (stat.isFile()) scanFile(full);
   }
   return vars;
 }
@@ -488,15 +621,16 @@ function main() {
  * contains characters the URL form percent-encodes (e.g. a space), which made
  * the CLI exit 0 without running anything.
  */
-export function isMainEntry(argv1, moduleUrl) {
+export function isMainEntry(argv1 = process.argv[1], moduleUrl = import.meta.url) {
   if (!argv1) return false;
+  let resolved = argv1;
   try {
-    return pathToFileURL(argv1).href === moduleUrl;
+    resolved = realpathSync(argv1);
   } catch {
-    return false;
+    // keep the path as invoked; it may not exist on this machine
   }
+  return pathToFileURL(path.resolve(resolved)).href === moduleUrl;
 }
-
-if (isMainEntry(process.argv[1], import.meta.url)) {
+if (isMainEntry()) {
   main();
 }

@@ -26,7 +26,8 @@ test("Gemini -> OpenAI maps generation config, system instructions and tools", (
   );
 
   assert.equal(result.stream, false);
-  assert.equal(result.max_tokens, 32000);
+  // Explicit maxOutputTokens is honored even with tools (no tool-floor bump).
+  assert.equal(result.max_tokens, 200);
   assert.equal(result.temperature, 0.4);
   assert.equal(result.top_p, 0.8);
   assert.deepEqual(result.messages, [{ role: "system", content: "Rules" }]);
@@ -303,4 +304,16 @@ test("Gemini -> OpenAI preserves custom response objects without result key", ()
   assert.equal(result.messages.length, 1);
   assert.equal(result.messages[0].role, "tool");
   assert.equal(result.messages[0].content, '{"output":"value","success":false}');
+});
+
+test("Gemini -> OpenAI maps generationConfig.stopSequences to stop", () => {
+  const result = geminiToOpenAIRequest(
+    "gpt-4o",
+    { generationConfig: { stopSequences: ["END", "", null, "STOP"] } },
+    false
+  );
+  assert.deepEqual(result.stop, ["END", "STOP"]);
+
+  const none = geminiToOpenAIRequest("gpt-4o", { generationConfig: { stopSequences: [] } }, false);
+  assert.equal(Object.hasOwn(none, "stop"), false);
 });

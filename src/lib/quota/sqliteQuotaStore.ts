@@ -17,10 +17,21 @@
 
 import { getPool } from "@/lib/db/quotaPools";
 import { getBucket, incrementBucket, getPair, sumPoolDimension } from "@/lib/db/quotaConsumption";
+import {
+  addPercentLedgerTokens,
+  commitPercentLedger,
+  readPercentLedger,
+} from "@/lib/db/quotaPercentLedger";
 import { WINDOW_MS, dimensionKeyToString } from "./dimensions";
 import type { DimensionKey } from "./dimensions";
-import type { QuotaStore, PoolUsageSnapshot } from "./types";
-import { computeBurnRateFromWindow } from "./burnRate";
+import type {
+  LedgerKey,
+  LedgerSnapshot,
+  LedgerState,
+  QuotaStore,
+  PoolUsageSnapshot,
+} from "./types";
+import { buildPoolUsageSnapshot } from "./poolUsageSnapshot";
 
 // ---------------------------------------------------------------------------
 // In-memory mutex (anti-thundering-herd, same pattern as auth.ts)
@@ -177,75 +188,13 @@ export class SqliteQuotaStore implements QuotaStore {
       };
     }
 
-    const { allocations } = pool;
-    const totalWeight = allocations.reduce((sum, a) => sum + a.weight, 0);
-
-    const dimensionSnapshots: PoolUsageSnapshot["dimensions"] = [];
-
-    for (const planDim of planDimensions) {
-      const windowMs = WINDOW_MS[planDim.window as keyof typeof WINDOW_MS];
-      if (!windowMs) continue;
-
-      let consumedTotal = 0;
-      const perKey: PoolUsageSnapshot["dimensions"][number]["perKey"] = [];
-
-      for (const alloc of allocations) {
-        const dim: DimensionKey = {
-          poolId,
-          unit: planDim.unit as DimensionKey["unit"],
-          window: planDim.window as DimensionKey["window"],
-        };
-        const consumed = await this.peek(alloc.apiKeyId, dim);
-        consumedTotal += consumed;
-
-        // Equal-split fallback, matching enforce.ts: when every allocation in the
-        // pool has weight 0, each counts as an equal share, so the snapshot
-        // describes the budget enforcement actually grants. The old ternary could
-        // not do this -- totalWeight === 0 implies every alloc.weight is 0, so both
-        // arms returned 0 -- and every key rendered as borrowing all it consumed.
-        const effectiveWeight =
-          totalWeight > 0 ? alloc.weight : allocations.length > 0 ? 100 / allocations.length : 0;
-        const fairShare = (effectiveWeight / 100) * planDim.limit;
-        const deficit = consumed - fairShare;
-        const borrowing = consumed > fairShare;
-
-        perKey.push({
-          apiKeyId: alloc.apiKeyId,
-          consumed,
-          fairShare,
-          deficit,
-          borrowing,
-        });
-      }
-
-      dimensionSnapshots.push({
-        unit: planDim.unit as PoolUsageSnapshot["dimensions"][number]["unit"],
-        window: planDim.window as PoolUsageSnapshot["dimensions"][number]["window"],
-        limit: planDim.limit,
-        consumedTotal,
-        perKey,
-      });
-    }
-
-    // Burn rate: derive from the sliding window (single-snapshot, no history needed).
-    const tokenDim = dimensionSnapshots.find((d) => d.unit === "tokens");
-    let burnRate: PoolUsageSnapshot["burnRate"];
-    if (tokenDim && tokenDim.consumedTotal > 0) {
-      const windowMs = WINDOW_MS[tokenDim.window as keyof typeof WINDOW_MS];
-      const remaining = tokenDim.limit - tokenDim.consumedTotal;
-      const rateResult = computeBurnRateFromWindow(tokenDim.consumedTotal, windowMs, remaining);
-      burnRate = {
-        tokensPerSecond: rateResult.tokensPerSecond,
-        timeToExhaustionMs: rateResult.timeToExhaustionMs,
-      };
-    }
-
-    return {
+    return buildPoolUsageSnapshot(
       poolId,
-      generatedAt: new Date(nowMs).toISOString(),
-      dimensions: dimensionSnapshots,
-      burnRate,
-    };
+      pool.allocations,
+      planDimensions,
+      (key, dim) => this.peek(key, dim),
+      nowMs
+    );
   }
 
   /**
@@ -275,6 +224,27 @@ export class SqliteQuotaStore implements QuotaStore {
         incrementBucket(apiKeyId, dimKey, prevBucket, -prevVal, nowMs);
       }
     });
+  }
+
+  // Percent attribution book: the database module does the work, including refusing amounts and
+  // states with unusable numbers; the single-statement UPSERT and compare-and-set need no mutex.
+
+  async ledgerRecordTokens(
+    poolId: string,
+    connectionId: string,
+    apiKeyId: string,
+    tokens: number,
+    nowMs: number
+  ): Promise<void> {
+    addPercentLedgerTokens(poolId, connectionId, apiKeyId, tokens, nowMs);
+  }
+
+  async ledgerRead(key: LedgerKey): Promise<LedgerSnapshot> {
+    return readPercentLedger(key);
+  }
+
+  async ledgerCommit(key: LedgerKey, next: LedgerState): Promise<boolean> {
+    return commitPercentLedger(key, next);
   }
 }
 

@@ -14,36 +14,36 @@ AgentBridge ialah proksi MITM (Man-in-the-Middle) OmniRoute yang memintas trafik
 
 ## §1 Gambaran Keseluruhan
 
-### Apakah itu AgentBridge?
+### Apa itu AgentBridge?
 
-Apabila ejen IDE (cth., GitHub Copilot, Cursor, Claude Code) membuat panggilan API, ia bersambung secara langsung kepada penyedia AI huluan (OpenAI, Anthropic, dll.). AgentBridge memintas sambungan tersebut secara telus pada peringkat TLS — tanpa memerlukan sebarang perubahan konfigurasi ejen — dan menulis semula permintaan melalui OmniRoute.
+Apabila ejen IDE (cth, GitHub Copilot, Cursor, Claude Code) membuat panggilan API, ia bersambung terus kepada penyedia AI huluan (OpenAI, Anthropic, dsb.). AgentBridge memintas sambungan itu secara telus pada tahap TLS — tanpa memerlukan sebarang perubahan konfigurasi ejen — dan menulis semula permintaan melalui OmniRoute.
 
 Ini bermakna anda boleh:
 
-- **Halakan semula mana-mana ejen kepada mana-mana penyedia**: Copilot berkomunikasi dengan OpenAI? Alihkan ia kepada Anthropic Claude, Gemini atau mana-mana daripada 352 penyedia OmniRoute.
-- **Gunakan pemetaan model**: `gemini-3-flash` → `claude-sonnet-4.7` secara telus pada peringkat pengendali.
-- **Pantau semua trafik ejen**: setiap permintaan yang dipintas diterbitkan kepada [Pemeriksa Trafik](./TRAFFIC_INSPECTOR.md).
-- **Gunakan daya tahan OmniRoute**: penghalaan kombo, pemutus litar, sandaran dan penjejakan kos turut berfungsi untuk trafik ejen IDE.
+- **Halakan semula mana-mana ejen kepada mana-mana pembekal** : Copilot bercakap dengan OpenAI? Ubah hala ke Anthropic Claude, Gemini, atau mana-mana pembekal 541 OmniRoute.
+- **Gunakan pemetaan model** : `gemini-3-flash` → `claude-sonnet-4.7` secara telus di peringkat pengendali.
+- **Perhatikan semua trafik ejen** : setiap permintaan yang dipintas diterbitkan kepada [Pemeriksa Trafik](./TRAFFIC_INSPECTOR.md).
+- **Terapkan ketahanan OmniRoute** : penghalaan kombo, pemutus litar, sandaran dan kerja pengesanan kos untuk trafik ejen IDE juga.
 
 ### Kedudukan berbanding pasaran
 
-| Ciri                 | 9router | anti-api | llm-interceptor | **OmniRoute AgentBridge** |
-| -------------------- | :-----: | :------: | :-------------: | :-----------------------: |
-| Antigravity          |    ✓    |    ✓     |        —        |             ✓             |
-| GitHub Copilot       |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)           |    ✓    |    ✓     |        —        |             ✓             |
-| OpenAI Codex         |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE           |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries       |    —    |    ✓     |        —        |             ✓             |
-| Claude Code          |    —    |    —     |        ✓        |             ✓             |
-| Open Code            |    —    |    —     |        ✓        |             ✓             |
-| Trae                 |    —    |    —     |        —        |    🔍 Sedang disiasat     |
-| UI papan pemuka      |    ✓    |    ✗     |        ✗        |             ✓             |
-| Pemeriksa Trafik     |    ✗    |    ✗     |        ✓        |             ✓             |
-| Penghalaan OmniRoute |    ✗    |    ✗     |        ✗        |             ✓             |
-| UI pemetaan model    |    ✗    |    ✗     |        ✗        |             ✓             |
-| Senarai pintasan     |    ✗    |    ✗     |        ✓        |             ✓             |
-| Sijil CA huluan      |    ✗    |    ✗     |        ✓        |             ✓             |
+| Ciri                 | 9penghala | anti-api | llm-pemintas | **OmniRoute AgentBridge** |
+| -------------------- | :-------: | :------: | :----------: | :-----------------------: |
+| Antigravity          |     ✓     |    ✓     |      —       |             ✓             |
+| GitHub Copilot       |     ✓     |    ✓     |      —       |             ✓             |
+| Kiro (AWS)           |     ✓     |    ✓     |      —       |             ✓             |
+| OpenAI Codex         |     —     |    ✓     |      —       |             ✓             |
+| Cursor IDE           |     ✓     |    ✓     |      —       |             ✓             |
+| Zed Industries       |     —     |    ✓     |      —       |             ✓             |
+| Kod Claude           |     —     |    —     |      ✓       |             ✓             |
+| Buka Kod             |     —     |    —     |      ✓       |             ✓             |
+| Trae                 |     —     |    —     |      —       |       🔍 Menyiasat        |
+| Papan pemuka UI      |     ✓     |    ✗     |      ✗       |             ✓             |
+| Pemeriksa Trafik     |     ✗     |    ✗     |      ✓       |             ✓             |
+| penghalaan OmniRoute |     ✗     |    ✗     |      ✗       |             ✓             |
+| Pemetaan model UI    |     ✗     |    ✗     |      ✗       |             ✓             |
+| Senarai pintasan     |     ✗     |    ✗     |      ✓       |             ✓             |
+| Sijil CA hulu        |     ✗     |    ✗     |      ✓       |             ✓             |
 
 ---
 
@@ -185,22 +185,22 @@ senarai larangan hop-demi-hop/pembingkaian yang dikongsi (termasuk pengesahan pr
 
 ## §3 Persediaan
 
-### 3.1 Mulakan/hentikan pelayan MITM
+### 3.1 Start/stop pelayan MITM
 
 Gunakan Kad Pelayan AgentBridge di `/dashboard/tools/agent-bridge`:
 
-| Tindakan               | Penerangan                                                                              |
-| ---------------------- | --------------------------------------------------------------------------------------- |
-| Mulakan Pelayan        | Menghasilkan proses `src/mitm/server.cjs` pada port 443                                 |
-| Hentikan Pelayan       | Menghentikan proses anak dengan baik                                                    |
-| Mulakan Semula Pelayan | Hentikan + mulakan (mengambil perubahan sasaran)                                        |
-| Percayai Sijil         | Memasang `DATA_DIR/mitm/ca.crt` ke dalam stor kepercayaan OS                            |
-| Muat Turun Sijil       | Memuat turun `ca.crt` untuk pemasangan manual                                           |
-| Jana Semula Sijil      | Mencipta pasangan kunci CA baharu (semua sijil sedia ada setiap ejen menjadi tidak sah) |
+| Tindakan               | Penerangan                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Mulakan Pelayan        | Melahirkan `src/mitm/server.cjs` pada port 443. Di bawah model root-CA ia mencipta `ca.crt` pada permulaan pertama dan mempercayai sijil aktif apabila kata laluan sudo tersedia                                                                                                                                                                                                                           |
+| Hentikan Pelayan       | Anggun menutup proses kanak-kanak                                                                                                                                                                                                                                                                                                                                                                          |
+| Mulakan semula Pelayan | Hentikan + mula (mengambil perubahan sasaran dan sijil yang dijana semula)                                                                                                                                                                                                                                                                                                                                 |
+| Sijil Amanah           | Memasang sijil aktif ke dalam kedai amanah OS : `DATA_DIR/mitm/ca.crt` di bawah model akar-CA, `DATA_DIR/mitm/server.crt` pada pemasangan daun legasi                                                                                                                                                                                                                                                      |
+| Muat turun Sijil       | Memuat turun sijil aktif untuk pemasangan manual (`omniroute-mitm-ca.crt` = `ca.crt`, atau `omniroute-mitm.crt` = `server.crt` pada pemasangan legasi-leaf)                                                                                                                                                                                                                                                |
+| Menjana semula Sijil   | Jangan sekali-kali menukar model sijil. Pemasangan legacy-leaf: mencetak `server.crt`/`server.key` baharu (mulakan semula pelayan untuk menyampaikannya). Model Root-CA: berputar `ca.crt`/`ca.key`, ditolak semasa pelayan berjalan; CA lama yang dipercayai tidak dipercayai dahulu (memerlukan kata laluan sudo), atau penggiliran dibatalkan. Pelanggan mesti mempercayai CA baharu semula selepas itu |
 
-### 3.2 Percayai sijil
+### 3.2 Mempercayai sijil
 
-Sijil CA AgentBridge mesti dipercayai oleh OS sebelum IDE menerima sambungan MITM.
+Sijil AgentBridge CA mesti dipercayai oleh OS sebelum IDEs akan menerima sambungan MITM.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -208,7 +208,7 @@ Sijil CA AgentBridge mesti dipercayai oleh OS sebelum IDE menerima sambungan MIT
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Rantai Kunci):**
+**macOS (Rantai kunci):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
@@ -221,34 +221,23 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Atau gunakan butang "Percayai Sijil" dalam papan pemuka (menjalankan perintah yang sesuai untuk OS anda, dengan gesaan sudo jika diperlukan).
+Atau gunakan butang "Sijil Amanah" dalam papan pemuka (jalankan arahan yang sesuai untuk OS anda , dengan sudo prompt jika perlu).
 
-#### IDE berasaskan Electron mengabaikan stor kepercayaan OS (`NODE_EXTRA_CA_CERTS`)
+#### IDEs berasaskan elektron mengabaikan kedai amanah OS (`NODE_EXTRA_CA_CERTS`)
 
-Sesetengah IDE — terutamanya **Antigravity IDE**, serta aplikasi lain yang berasaskan Electron / VS Code — menyertakan
-masa jalan Node.js mereka sendiri yang **tidak merujuk stor kepercayaan OS** untuk
-`fetch`/HTTPS keluar. Mempercayai CA pada peringkat OS/NSS memadai untuk **bahagian belakang** asli IDE
-(contohnya pelayan bahasa Go, yang menggunakan berkas CA OS), tetapi **bahagian hadapan Electron** masih akan
-gagal dalam TLS — ini kelihatan seperti aplikasi telah _dilog keluar_ atau memaparkan _"ralat sambungan"_
-walaupun log MITM menunjukkan panggilan but permulaan bahagian belakang mengembalikan `200`. Dua langkah
-diperlukan dan kedua-duanya penting:
+Beberapa IDEs — terutamanya**Antigravity IDE** , dan apl terbitan kod Electron / VS lain — menggabungkan masa jalan Node.js mereka sendiri yang** tidak berunding dengan kedai amanah OS** untuk `fetch`/HTTPS keluar . Mempercayai CA pada tahap OS/NSS sudah cukup untuk orang asli IDE itu** hujung belakang** (cth pelayan bahasa Go yang menggunakan himpunan OS CA. Yang dalam Antigravity 2.25.0 pada macOS dilaporkan menolak CA yang dipercayai OS , lihat Pengehadan yang diketahui dalam §5), tetapi**Electron bahagian hadapan** masih akan gagal TLS — ia muncul apabila apl sedang _log keluar_ atau menunjukkan _"ralat sambungan"_ walaupun log MITM menunjukkan panggilan bootstrap bahagian belakang mengembalikan `200`. Dua langkah diperlukan, dan kedua-duanya penting:
 
-1. Halakan masa jalan kepada CA secara eksplisit:
+1. Halakan masa jalan pada CA secara eksplisit:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Lancarkan IDE daripada shell tersebut.** Memulakannya daripada ikon desktop / Dock / menu Mula
-   **tidak** mewarisi eksport shell dan `~/.config/environment.d/*.conf` hanya digunakan selepas
-   log masuk grafik yang baharu. Keluar sepenuhnya daripada IDE terlebih dahulu — kunci tika tunggal Electron bermaksud pelancaran
-   kedua hanya memfokuskan proses sedia ada dan persekitaran baharu diabaikan.
+2. **Lancarkan IDE dari cangkerang itu.** Memulakannya dari ikon desktop / Dok / menu Mula** bukan** mewarisi eksport shell, dan `~/.config/environment.d/*.conf` hanya digunakan selepas log masuk grafik baharu. Berhenti sepenuhnya dari kunci tunggal IDE pertama — Electron bermakna pelancaran kedua hanya memfokuskan proses sedia ada dan persekitaran baharu diabaikan.
 
-Langkah kepercayaan OS + NSS di atas masih diperlukan (tindanan rangkaian Chromium yang digunakan oleh sesetengah aliran
-pengesahan membaca stor NSS setiap pengguna dan mempunyai sematan statiknya sendiri untuk `*.googleapis.com` yang
-diatasi oleh CA yang dipercayai secara setempat). `NODE_EXTRA_CA_CERTS` turut meliputi laluan `fetch` Node.
+Langkah + NSS OS-trust di atas tetap diperlukan (tindanan rangkaian Chromium yang digunakan oleh sesetengah aliran pengesahan membaca stor NSS setiap pengguna dan mempunyai pin statik sendiri untuk `*.googleapis.com` yang ditindih oleh CA yang dipercayai tempatan). `NODE_EXTRA_CA_CERTS` meliputi laluan `fetch` Nod di atasnya.
 
-### 3.3 Penghalaan DNS
+### 3.3 penghalaan DNS
 
-Bagi setiap ejen yang ingin anda pintas, hos APInya mesti ditetapkan kepada `127.0.0.1`. AgentBridge mengurus entri `/etc/hosts` secara automatik apabila anda menogol DNS untuk ejen dalam Bestari Persediaan.
+Untuk setiap ejen yang ingin anda pintas, hos API mesti menyelesaikan kepada `127.0.0.1`. AgentBridge mengurus entri `/etc/hosts` secara automatik apabila anda menogol DNS untuk ejen dalam Wizard Persediaan.
 
 Contoh entri `/etc/hosts` untuk GitHub Copilot:
 
@@ -259,74 +248,60 @@ Contoh entri `/etc/hosts` untuk GitHub Copilot:
 
 ### 3.4 Pemetaan model
 
-Gunakan Jadual Pemetaan Model dalam setiap kad ejen untuk menentukan pemetaan sumber → sasaran:
+Gunakan Jadual Pemetaan Model dalam setiap kad ejen untuk menentukan pemetaan sasaran → sumber:
 
-| Model sumber (asli ejen) | Model sasaran (OmniRoute) |
+| Model sumber (agen asli) | Model sasaran (OmniRoute) |
 | ------------------------ | ------------------------- |
 | `gpt-4o`                 | `claude-sonnet-4.7`       |
-| `*` (kad bebas)          | `claude-haiku-4.7`        |
+| `*` (kad liar)           | `claude-haiku-4.7`        |
 
-Kad bebas `*` memetakan mana-mana model yang tidak dikenali kepada sasaran yang ditentukan. Disimpan dalam jadual `agent_bridge_mappings`.
+`*` kad liar memetakan mana-mana model yang tidak dikenali kepada sasaran yang ditentukan. Berterusan dalam jadual `agent_bridge_mappings`.
 
-> **Petua — kenal pasti ID model sebenar ejen.** IDE mungkin menghantar nama model yang berbeza daripada
-> label UI-nya dan yang berubah antara versi utama. Contohnya, **Antigravity 2** menghantar
-> `gemini-3.1-pro-low`, `gemini-pro-agent` dan `gemini-3.1-flash-lite` melalui rangkaian — bukannya
-> `gemini-2.5-pro` yang ditunjukkan dalam dokumentasi lama. Hantar satu sembang tanpa pemetaan yang sepadan: MITM
-> merekodkan `model:` masuk yang tepat dan meneruskan permintaan tersebut. Petakan nilai literal itu, kemudian
-> permintaan seterusnya akan dipintas dan dihalakan kepada sasaran anda.
+> **Petua — temui model sebenar ejen IDs.** IDE boleh menghantar nama model yang berbeza daripada label UI dan yang berubah antara versi utama. Contohnya**Antigravity 2** menghantar `gemini-3.1-pro-low`, `gemini-pro-agent` dan `gemini-3.1-flash-lite` melalui wayar — bukan `gemini-2.5-pro` yang ditunjukkan dalam dokumen lama. Hantar satu sembang tanpa pemetaan yang sepadan: MITM merekodkan `model:` masuk yang tepat dan meneruskan permintaan. Petakan nilai literal itu, kemudian permintaan seterusnya dipintas dan dihalakan ke sasaran anda.
 
 ### 3.5 Notis risiko
 
-AgentBridge memintas bukti kelayakan (token OAuth, kunci API) yang digunakan oleh IDE untuk mengesahkan identiti dengan penyedia huluan. Maklumat ini **disamarkan sebelum dilog** (lihat §2.7), tetapi boleh dilihat oleh lapisan MITM OmniRoute. Pengaktifan pertama setiap ejen memaparkan modal notis risiko yang boleh ditutup.
+AgentBridge memintas bukti kelayakan ( token OAuth, kunci API ) yang IDE gunakan untuk mengesahkan dengan penyedia huluan. Ini adalah** bertopeng sebelum pembalakan** (lihat §2.7) tetapi boleh dilihat oleh lapisan MITM OmniRoute. Pengaktifan pertama setiap ejen menunjukkan modal notis risiko yang boleh ditolak.
 
 ### 3.6 Penyelenggaraan & Diagnostik
 
-Papan pemuka menyediakan kad **Penyelenggaraan & Diagnostik** (`AgentBridgeMaintenanceCard`, dalam `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) yang menampilkan laluan operasi MITM yang sebelum ini tidak mempunyai UI. Sarikata kad tersebut: _"Uji sendiri saluran tangkapan, buat asal keadaan sistem yang berbaki dan pindahkan persediaan anda antara mesin."_ Pembantu klien kad tersebut terletak dalam `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Papan pemuka mendedahkan a** Penyelenggaraan & Diagnostik** kad (`AgentBridgeMaintenanceCard`, dalam `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) yang memaparkan laluan MITM operasi yang sebelum ini tidak mempunyai UI. Sari kata: _"Uji sendiri saluran paip tangkapan, buat asal keadaan sistem yang tinggal dan alihkan persediaan anda antara mesin."_ Pembantu pelanggan kad tinggal di `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Butang                  | Laluan                                 | Fungsinya                                                                                                                                                                                                     |
-| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Diagnosis**           | `GET /api/tools/agent-bridge/diagnose` | Menjalankan ujian kendiri saluran tangkapan dan memaparkan laporan bagi setiap semakan (✓/✗ + petunjuk pemulihan).                                                                                            |
-| **Baiki**               | `POST /api/tools/agent-bridge/repair`  | Membatalkan keadaan sistem MITM yatim (entri pemalsuan DNS, CA akar, proksi sistem) yang ditinggalkan akibat ranap atau SIGKILL. Idempoten — melaporkan "Tiada apa-apa untuk dibaiki" apabila keadaan bersih. |
-| **Alih keluar CA**      | `DELETE /api/tools/agent-bridge/cert`  | Menyahpercayai dan mengalih keluar CA akar MITM daripada gedung amanah OS (secara eksplisit, idempoten). Dipaparkan hanya apabila CA sedang dipercayai; memerlukan pengesahan sebaris "Alih keluar CA?".      |
-| **Eksport konfigurasi** | `GET /api/tools/agent-bridge/config`   | Memuat turun JSON konfigurasi mudah alih (lihat §3.7).                                                                                                                                                        |
-| **Import konfigurasi**  | `POST /api/tools/agent-bridge/config`  | Memuat naik JSON konfigurasi yang telah dieksport sebelum ini (lihat §3.7).                                                                                                                                   |
+| Butang                  | Laluan                                 | Apa yang dilakukannya                                                                                                                                                                                              |
+| ----------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Diagnosis**           | `GET /api/tools/agent-bridge/diagnose` | Menjalankan ujian kendiri saluran paip tangkapan dan menunjukkan laporan setiap semakan ( petunjuk pemulihan ✓/✗ + ).                                                                                              |
+| **baiki**               | `POST /api/tools/agent-bridge/repair`  | Membuat asal keadaan sistem MITM yatim ( entri spoof DNS, CA akar , proksi sistem) yang ditinggalkan oleh ranap sistem atau SIGKILL. Idempotent — melaporkan "Tiada apa-apa untuk dibaiki" apabila keadaan bersih. |
+| **Keluarkan CA**        | `DELETE /api/tools/agent-bridge/cert`  | Tidak mempercayai dan mengalih keluar CA akar MITM daripada kedai amanah OS (eksplisit, idempoten). Ditunjukkan hanya apabila CA sedang dipercayai; memerlukan sebaris "Alih keluar CA?" pengesahan.               |
+| **Konfigurasi eksport** | `GET /api/tools/agent-bridge/config`   | Memuat turun JSON konfigurasi mudah alih (lihat §3.7).                                                                                                                                                             |
+| **Import konfigurasi**  | `POST /api/tools/agent-bridge/config`  | Memuat naik JSON konfigurasi yang dieksport sebelum ini (lihat §3.7).                                                                                                                                              |
 
-Setiap kad ejen juga mempunyai butang **Pulihkan lalai** tersendiri (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — tindakan buat asal satu klik bagi setiap ejen yang hanya menyahpalsukan
-hos ejen tersebut, mengosongkan pemetaan modelnya yang disimpan, dan menetapkan semula keadaan `dns_enabled`/`setup_completed`,
-supaya IDE berkomunikasi semula dengan huluan sebenar selepas dimulakan semula sepenuhnya. Tindakan ini **tidak** menyentuh
-pelayan MITM atau CA akar yang dikongsi (ejen lain mungkin masih bergantung padanya) — kedua-duanya kekal boleh dicapai
-melalui Kad Pelayan dan tindakan **Alih keluar CA** di atas. Pada Windows, tindakan ini juga cuba menjalankan
-`ipconfig /flushdns` atas dasar usaha terbaik, kerana Klien DNS Windows menyimpan entri fail hos dalam cache dan tidak akan
-menggugurkan entri palsu yang baru sahaja dialih keluar jika tidak berbuat demikian.
+Setiap kad ejen juga mempunyai kadnya sendiri** Pulihkan lalai** butang (`POST /api/tools/agent-bridge/agents/{id}/reset`) — satu klik, setiap ejen membuat asal yang tidak menipu hanya hos ejen itu, mengosongkan pemetaan model yang disimpan dan menetapkan semula keadaan `dns_enabled`/`setup_completed`, jadi IDE bercakap dengan huluan sebenar sekali lagi setelah dimulakan semula sepenuhnya. Ia berlaku** bukan** sentuh pelayan MITM kongsi atau root CA (ejen lain mungkin masih bergantung kepada mereka) — mereka kekal boleh dihubungi melalui Kad Pelayan dan** Keluarkan CA** tindakan di atas. Pada Windows ia juga usaha terbaik dijalankan `ipconfig /flushdns`, memandangkan Windows DNS Klien menyimpan entri fail hos dan tidak akan menjatuhkan spoof yang baru dialih keluar sebaliknya.
 
-**Semakan diagnostik** (`summarizeDiagnostics()` dalam `src/mitm/inspector/diagnostics.ts`). Laluan ini menjalankan siasatan yang mempunyai kesan bagi setiap semakan dan menyalurkan nilai boolean kepada peringkas tulen; satu keputusan `healthy` berserta petunjuk bagi setiap kegagalan dikembalikan:
+**Pemeriksaan diagnostik** (`summarizeDiagnostics()` dalam `src/mitm/inspector/diagnostics.ts`). Laluan menjalankan siasatan berkesan untuk setiap satu dan menyuap boolean ke dalam ringkasan tulen; keputusan `healthy` tunggal ditambah petunjuk setiap kegagalan dikembalikan:
 
-| Nama semakan       | Perkara yang disahkan                                       | Petunjuk apabila gagal                                                                                                                               |
-| ------------------ | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | Proses pelayan MITM sedang aktif                            | "Pelayan MITM tidak berjalan. Mulakannya daripada tab AgentBridge."                                                                                  |
-| `server-reachable` | Pelayan MITM menerima sambungan pada portnya (siasatan TCP) | "Pelayan MITM tidak menerima sambungan pada portnya. Pastikan port tersebut bebas dan anda mempunyai keistimewaan untuk mengikatnya."                |
-| `cert-exists`      | Sijil MITM telah dijana pada cakera                         | "Belum ada sijil MITM yang dijana. Jana satu daripada tab AgentBridge."                                                                              |
-| `cert-trusted`     | CA akar MITM berada dalam gedung amanah OS                  | "CA akar MITM tidak dipercayai oleh gedung OS, maka pemintasan TLS akan gagal. Percayai sijil tersebut daripada tab AgentBridge."                    |
-| `dns-configured`   | Nama hos sasaran dipalsukan dalam `/etc/hosts`              | "Nama hos sasaran tidak dipalsukan dalam /etc/hosts, maka trafik tidak pernah sampai kepada proksi. Dayakan DNS untuk ejen yang ingin anda tangkap." |
+| Semak nama         | Perkara yang disahkan                                     | Petunjuk tentang kegagalan                                                                                                                  |
+| ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Proses pelayan MITM sedang aktif                          | "Pelayan MITM tidak berjalan. Mulakannya dari tab AgentBridge."                                                                             |
+| `server-reachable` | Pelayan MITM menerima sambungan pada portnya ( kuar TCP ) | "Pelayan MITM tidak menerima sambungan pada portnya. Semak sama ada port itu percuma dan anda mempunyai keistimewaan untuk mengikatnya."    |
+| `cert-exists`      | Sijil MITM telah dijana pada cakera                       | "Belum ada sijil MITM dijana. Hasilkan satu daripada tab AgentBridge."                                                                      |
+| `cert-trusted`     | MITM root CA berada di kedai amanah OS                    | "Akar MITM CA tidak dipercayai oleh kedai OS, jadi pemintasan TLS akan gagal. Percayai sijil daripada tab AgentBridge."                     |
+| `dns-configured`   | Nama hos sasaran ditipu dalam `/etc/hosts`                | "Nama hos sasaran tidak ditipu dalam /etc/hosts, jadi trafik tidak pernah sampai ke proksi. Dayakan DNS untuk ejen yang anda mahu tangkap." |
 
-**Sepanduk keadaan yatim:** apabila halaman mengesan keadaan yang ditinggalkan akibat ranap (pemalsuan DNS / CA / proksi sistem), kad memaparkan sepanduk kuning jingga — _"Sesi terdahulu meninggalkan keadaan sistem (pemalsuan DNS, CA atau proksi sistem). Jalankan Baiki untuk membersihkannya."_ — dan menyerlahkan butang **Baiki**. `Repair` ialah analog lapisan aplikasi bagi bendera `--cleanup` ProxyBridge (ia mewakilkan tugas kepada `repairMitm()` dalam `src/mitm/manager.ts`).
+**Sepanduk negara yatim piatu:** apabila halaman mengesan keadaan tertinggal akibat ranap sistem (DNS spoof / CA / proksi sistem), kad menunjukkan sepanduk ambar — _"Sesi sebelumnya meninggalkan keadaan sistem di belakang (DNS spoof, CA, atau proksi sistem). Jalankan Pembaikan untuk membersihkannya."_ — dan menyerlahkan** baiki** butang. `Repair` ialah analog lapisan aplikasi bagi bendera `--cleanup` ProxyBridge(ia mewakilkan kepada `repairMitm()` dalam `src/mitm/manager.ts`).
 
-> CA akar MITM dikekalkan pemasangannya merentasi henti/mula untuk mengelakkan gesaan sudo
-> berulang (tingkah laku yang sama seperti mitmproxy/Charles), maka pengalihannya ialah tindakan
-> **Alih keluar CA** yang eksplisit dan bukannya sesuatu yang berlaku secara automatik apabila dihentikan.
+> Akar MITM CA disimpan dipasang merentas stop/start untuk mengelakkan gesaan sudo berulang (tingkah laku yang sama seperti mitmproxy/Charles), jadi mengalih keluarnya adalah satu tindakan yang jelas.** Keluarkan CA** tindakan dan bukannya sesuatu yang berlaku secara automatik semasa berhenti.
 
-### 3.7 Import/eksport konfigurasi mudah alih
+### 3.7 import/export konfigurasi mudah alih
 
-AgentBridge boleh mensirikan keadaan yang **boleh ditala oleh pengendali** menjadi blob JSON berversi supaya persediaan boleh direplikasi merentasi mesin. Pensiri tersebut ialah `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), yang disahkan oleh `AgentBridgeConfigSchema`.
+AgentBridge boleh bersiri** boleh dilaras pengendali** nyatakan ke dalam gumpalan JSON versi supaya persediaan boleh direplikasi merentas mesin. Penyeri bersiri ialah `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), disahkan oleh `AgentBridgeConfigSchema`.
 
-Eksport tersebut merangkumi tepat tiga bahagian (lalai terbina dalam sengaja **TIDAK** dieksport, supaya proses import tidak akan menduplikasi atau bercanggah dengannya):
+Eksport termasuk tepat tiga keping (lalai terbina dalam sengaja**NOT** dieksport, jadi pengimportan tidak sekali-kali menduplikasi atau melawannya):
 
-| Medan            | Sumber                                                    | Nota                                                                            |
-| ---------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `bypassPatterns` | corak pintasan takrifan pengguna (`agent_bridge_bypass`)  | corak lalai bank/gov/okta dikecualikan                                          |
-| `customHosts`    | hos tersuai Traffic Inspector (`inspector_custom_hosts`)  | setiap satu: `{ host, kind: "llm"\|"app"\|"custom", label? }`                   |
-| `agentMappings`  | pemetaan model bagi setiap ejen (`agent_bridge_mappings`) | `{ [agentId]: [{ source, target }] }` untuk setiap ejen yang mempunyai pemetaan |
+| Padang           | Sumber                                                          | Nota                                                                            |
+| ---------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| `bypassPatterns` | corak pintasan yang ditentukan pengguna (`agent_bridge_bypass`) | corak bank/gov/okta lalai dikecualikan                                          |
+| `customHosts`    | Hos tersuai Pemeriksa Trafik (`inspector_custom_hosts`)         | masing-masing: `{ host, kind: "llm"\|"app"\|"custom", label? }`                 |
+| `agentMappings`  | pemetaan model setiap ejen (`agent_bridge_mappings`)            | `{ [agentId]: [{ source, target }] }` untuk setiap ejen yang mempunyai pemetaan |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +309,17 @@ Eksport tersebut merangkumi tepat tiga bahagian (lalai terbina dalam sengaja **T
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Tingkah laku import** (`POST /api/tools/agent-bridge/config`): corak pintasan dan pemetaan bagi setiap ejen **digantikan sepenuhnya**; hos tersuai ditambahkan secara **idempoten** (`INSERT OR IGNORE`). Respons melaporkan bilangan setiap item yang telah diterapkan:
+**Tingkah laku import** (`POST /api/tools/agent-bridge/config`): pintasan corak dan pemetaan setiap ejen** ganti borong** ; hos tersuai ditambah** secara idempoten** (`INSERT OR IGNORE`). Respons melaporkan bilangan setiap satu telah digunakan:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Perkara yang **TIDAK** terdapat dalam konfigurasi: keadaan pelayan sedang berjalan, laluan sijil, keadaan DNS bagi setiap ejen, laluan CA huluan dan tetapan TPROXY — semua itu ialah keadaan hos/masa jalan, bukan keutamaan mudah alih.
+Apa itu**NOT** dalam konfigurasi: keadaan berjalan pelayan, laluan sijil, keadaan DNS setiap ejen, laluan CA huluan, dan tetapan TPROXY — adalah keadaan host/runtime, bukan pilihan mudah alih.
 
 ---
 
@@ -387,86 +360,81 @@ Pengesanan menggunakan laluan khusus OS dan semakan binari (contohnya, `code --l
 
 ## §5 Keselamatan
 
-### Peraturan Tegas yang digunakan
+### Peraturan Keras digunakan
 
-| Peraturan                         | Penggunaan                                                                                                   |
+| peraturan                         | Permohonan                                                                                                   |
 | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **#12** `sanitizeErrorMessage`    | Semua ralat pengendali dibersihkan sebelum respons atau kemasukan penimbal                                   |
-| **#13** Penghantaran env shell    | Suntingan `/etc/hosts` menggunakan pilihan `env` — tiada interpolasi rentetan bagi laluan                    |
+| **#12** `sanitizeErrorMessage`    | Semua ralat pengendali dibersihkan sebelum maklum balas atau kemasukan penimbal                              |
+| **#13** Shell env-passing         | suntingan `/etc/hosts` menggunakan pilihan `env` — tiada interpolasi rentetan laluan                         |
 | **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` ialah LOCAL_ONLY + SPAWN_CAPABLE — gelung balik dikuatkuasakan sebelum pengesahan |
 
-### Senarai pintasan untuk hos sensitif
+### Pintasan senarai untuk hos sensitif
 
-Senarai pintasan memastikan institusi kewangan, penyedia OAuth/SSO dan hos sensitif lain **tidak pernah dinyahsulitkan**. Trafik TLS mereka melalui terowong TCP telus — OmniRoute tidak pernah melihat teks biasa.
+Senarai pintasan memastikan bahawa institusi kewangan, penyedia OAuth/SSO dan hos sensitif lain adalah** tidak pernah dinyahsulit** . Trafik TLS mereka melalui sebagai terowong TCP telus — OmniRoute tidak pernah melihat plaintext.
 
 Corak pintasan lalai termasuk:
 
-- `*.bank.*`, `*.gov.*` (kewangan/kerajaan)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identiti)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
 - `*.apple.com`, `*.icloud.com` (perkhidmatan sistem Apple)
 
-Corak pintasan yang ditambahkan pengguna disimpan dalam jadual `agent_bridge_bypass` dan mengatasi segala-galanya.
+Corak pintasan yang ditambah pengguna disimpan dalam jadual `agent_bridge_bypass` dan diutamakan daripada segala-galanya.
 
-### Penyamaran rahsia
+### Topeng rahsia
 
 `maskSecrets()` daripada `src/mitm/maskSecrets.ts` digunakan:
 
-- Pada setiap isi permintaan sebelum `TrafficBuffer.push()`
-- Pada setiap pengepala sebelum pengelogan atau penyiaran
+- Pada setiap badan permintaan sebelum `TrafficBuffer.push()`
+- Pada setiap tajuk sebelum log atau penyiaran
 
-Corak: token berawalan `sk-`/`ak-`/`pk-`, token `Bearer` dan token generik ≥40 aksara.
+Corak: token awalan `sk-`/`ak-`/`pk-`, token `Bearer` dan token generik ≥ 40 aksara.
 
-### Sijil CA huluan
+### Sijil CA hulu
 
-Apabila `AGENTBRIDGE_UPSTREAM_CA_CERT` ditetapkan, fail dibaca semasa permulaan. Jika laluan wujud tetapi fail tidak boleh dibaca, AgentBridge merekodkan ralat yang jelas dan enggan dimulakan (menghalang kegagalan TLS senyap dalam persekitaran korporat).
+Apabila `AGENTBRIDGE_UPSTREAM_CA_CERT` ditetapkan, fail dibaca semasa permulaan. Jika laluan wujud tetapi fail tidak boleh dibaca, AgentBridge mencatat ralat yang jelas dan enggan memulakan (menghalang kegagalan TLS senyap dalam persekitaran korporat).
 
 ### Batasan yang diketahui
 
-- **Port 443 memerlukan keistimewaan**: Pada Linux, AgentBridge memerlukan `setcap 'cap_net_bind_service=+ep'` pada binari Node atau dijalankan melalui `authbind`. Wizard Persediaan memaparkan arahan khusus OS.
-- **IDE perlu dimulakan semula**: Selepas pengalihan DNS, IDE mesti dimulakan semula agar resolusi hos baharu berkuat kuasa.
-- **Token OAuth berkod keras**: Sesetengah ejen (Kiro, Antigravity) menyimpan token segar semula OAuth secara setempat. Token ini telus kepada AgentBridge — ia melihat token Bearer dalam setiap permintaan, yang disamarkan sebelum pengelogan.
-- **Antara muka Electron memerlukan `NODE_EXTRA_CA_CERTS`**: IDE yang antara mukanya berjalan pada masa jalan Node/Electron terbundel mengabaikan gedung amanah OS/NSS dan mesti dilancarkan daripada shell dengan `NODE_EXTRA_CA_CERTS` ditetapkan (lihat §3.2). Gejala apabila tiada: bahagian belakang IDE berjaya disahkan (MITM menunjukkan `200`) tetapi UI kekal dilog keluar.
-- **Berbilang pemasangan IDE yang sama adalah bebas**: pemasangan sistem (contohnya `/usr/share/antigravity/antigravity`) dan pemasangan "Full" setempat pengguna (contohnya `~/AntigravityIDE_Full/antigravity-ide`) ialah proses berasingan dengan masa jalan masing-masing — setiap satunya mesti dilancarkan semula dengan CA disuntik. Kenal pasti pemasangan yang sedang berjalan berdasarkan laluan binarinya sebelum melancarkannya semula.
-- **Identiti ditetapkan oleh gesaan sistem ejen, bukan model yang dihalakan**: apabila anda memetakan semula model ejen kepada penyedia lain, balasan masih mendakwa identiti asal ejen tersebut (contohnya Antigravity menjawab "Saya dikuasakan oleh Gemini") kerana IDE menyuntik perkara itu ke dalam gesaan sistem. Sahkan bahagian belakang sebenar dalam `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), bukan dengan bertanya kepada model tentang identitinya.
+- **Port 443 memerlukan keistimewaan** : Pada Linux, AgentBridge memerlukan `setcap 'cap_net_bind_service=+ep'` pada binari Nod, atau dijalankan melalui `authbind`. Wizard Persediaan memaparkan arahan khusus OS.
+- **IDE restart diperlukan** : Selepas ubah hala DNS, IDE mesti dimulakan semula untuk resolusi hos baharu berkuat kuasa.
+- **Token OAuth berkod keras** : Sesetengah ejen (Kiro, Antigravity) menyimpan token muat semula OAuth secara tempatan. Ini adalah telus kepada AgentBridge — ia melihat token Pembawa dalam setiap permintaan, yang bertopeng sebelum log.
+- **Electron frontends memerlukan `NODE_EXTRA_CA_CERTS`** : IDEs yang bahagian hadapannya dijalankan pada masa jalan Node/Electron yang digabungkan mengabaikan kedai amanah OS/NSS dan mesti dilancarkan daripada cangkerang dengan set `NODE_EXTRA_CA_CERTS` (lihat §3.2). Gejala apabila tiada: bahagian belakang IDE mengesahkan (MITM menunjukkan `200` s) tetapi UI kekal log keluar.
+- **Antigravity 2.25.0 pada macOS: pelayan bahasa tidak menerima CA jambatan** : dalam laporan pada Antigravity 2.25.0 (#18016), `language_server` Go gagal dengan `x509: certificate signed by unknown authority` manakala `security verify-cert` dan `curl` menerima sijil jambatan pada mesin yang sama. Binari membawa senarai akar Google terbenam dan tidak mempunyai bendera untuk akar tersuai. Rentetannya menamakan medan `ca_cert_path`, tetapi tiada apa yang ditemui yang menetapkannya. Tiada cara yang disokong untuk membuat binaan itu menerima jambatan CA diketahui, jadi AgentBridge tidak boleh memintasnya. Versi Antigravity lain dan platform lain tidak disemak.
+- **Pemasangan berbilang IDE yang sama adalah bebas** : pemasangan sistem (cth `/usr/share/antigravity/antigravity`) dan pemasangan "Penuh" setempat pengguna (cth `~/AntigravityIDE_Full/antigravity-ide`) adalah proses berasingan dengan masa jalannya sendiri — setiap satunya mesti dilancarkan semula dengan CA yang disuntik. Kenal pasti yang mana yang dijalankan melalui laluan binarinya sebelum melancarkan semula.
+- **Identiti ditetapkan oleh gesaan sistem ejen, bukan model yang dihalakan** : apabila anda memetakan semula model ejen kepada pembekal lain, balasan itu masih menuntut identiti asal ejen (cth Antigravity menjawab "Saya dikuasakan oleh Gemini") kerana IDE menyuntiknya ke dalam gesaan sistem. Sahkan bahagian belakang sebenar dalam `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), bukan dengan bertanya model itu siapa.
 
 ---
 
 ## §6 Penyelesaian masalah
 
-### Konflik port 443
+### Konflik Port 443
 
-Jika proses lain sudah mendengar pada port 443 (pelayan web, VPN, dan sebagainya):
+Jika proses lain sudah mendengar pada port 443 (pelayan web, VPN, dsb.):
 
 ```bash
-lsof -i :443          # cari proses
-sudo fuser -k 443/tcp  # paksa hentikan (gunakan dengan berhati-hati)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Sebagai alternatif, konfigurasikan port tanpa keistimewaan dalam tetapan AgentBridge dan sediakan peraturan pengalihan `iptables` / `pf`.
+Sebagai alternatif, konfigurasikan port bukan istimewa dalam tetapan AgentBridge dan sediakan peraturan ubah hala `iptables` / `pf`.
 
 ### Sijil tidak dipercayai
 
-Jika IDE memaparkan ralat TLS selepas memulakan AgentBridge:
+Jika IDE menunjukkan ralat TLS selepas memulakan AgentBridge:
 
 1. Sahkan sijil telah dipasang: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) atau `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Sesetengah aplikasi mengekalkan stor kepercayaan mereka sendiri (Firefox, Chrome pada Linux). Jalankan "Trust Cert" sekali lagi dan semak stor sijil khusus NSS/Firefox.
-3. Mulakan semula IDE selepas mempercayai sijil — sesi TLS yang sedang berlangsung menggunakan keadaan kepercayaan lama.
+2. Sesetengah apl mengekalkan kedai amanah mereka sendiri (Firefox, Chrome pada Linux). Jalankan "Trust Cert" sekali lagi dan semak kedai sijil NSS/Firefox-specific.
+3. Mulakan semula IDE selepas mempercayai — dalam penerbangan sesi TLS menggunakan keadaan amanah lama.
 
-### IDE dilog keluar / "ralat sambungan" walaupun CA dipercayai
+### IDE log keluar / "ralat sambungan" walaupun CA yang dipercayai
 
-Gejala: selepas mengubah hala DNS dan mempercayai CA, IDE berasaskan Electron (contohnya Antigravity)
-dibuka dalam keadaan **dilog keluar** atau memaparkan ralat pengesahan/sambungan, namun log MITM menunjukkan
-panggilan pemula (`loadCodeAssist`, `fetchAvailableModels`, …) mengembalikan `200`.
+Gejala: selepas mengubah hala DNS dan mempercayai CA, IDE berasaskan Elektron (cth Antigravity) dibuka** log keluar** atau menunjukkan ralat authentication/connection, namun log MITM menunjukkan panggilan bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) mengembalikan `200`.
 
-Punca: masa jalan **Node/Electron terbina dalam IDE mengabaikan stor kepercayaan OS**. Bahagian belakang
-asli (pelayan bahasa Go) mempercayai CA OS dan berjaya membuat pengesahan, tetapi bahagian hadapan Electron
-tidak — oleh itu UI menganggap ia berada di luar talian.
+Punca: IDE's** masa jalan Node/Electron yang dibundel mengabaikan kedai amanah OS** . Bahagian belakang asli (pelayan bahasa Go) mempercayai OS CA dan mengesahkan, tetapi bahagian hadapan Electron tidak — jadi UI percaya ia berada di luar talian.
 
-Penyelesaian (kedua-dua langkah): eksport `NODE_EXTRA_CA_CERTS=<ca.crt>` **dan lancarkan semula IDE daripada
-shell tersebut**, bukan daripada ikon desktop. Tutup IDE sepenuhnya terlebih dahulu — kunci tika tunggal Electron
-menyebabkan pelancaran kedua hanya memfokuskan proses sedia ada dan persekitaran baharu diabaikan. Lihat §3.2.
-Ini mencerminkan laporan huluan terbuka yang menyatakan bahawa ejen kendiri berfungsi melalui MITM tetapi varian IDE
-gagal dalam persediaan yang sama.
+Jika log pelayan bahasa (`~/Library/Logs/Antigravity/language_server.log` pada macOS) menunjukkan `x509: certificate signed by unknown authority`, bahagian belakang itu sendiri menolak CA dan pembetulan di bawah tidak digunakan. Lihat Had yang diketahui dalam §5.
+
+Betulkan (kedua-dua langkah): eksport `NODE_EXTRA_CA_CERTS=<ca.crt>`** dan lancarkan semula IDE daripada cangkerang itu** , bukan dari ikon desktop. Berhenti sepenuhnya dari kunci tunggal IDE pertama — Electron bermakna pelancaran kedua hanya memfokuskan proses sedia ada dan persekitaran baharu diabaikan. Lihat §3.2. Ini mencerminkan laporan huluan terbuka yang mana ejen kendiri berfungsi melalui MITM tetapi varian IDE gagal di bawah persediaan yang sama.
 
 ### DNS tidak disebarkan
 
@@ -476,7 +444,7 @@ Semak bahawa `/etc/hosts` telah dikemas kini:
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Kosongkan cache DNS:
+Siram cache DNS :
 
 ```bash
 # macOS
@@ -489,18 +457,18 @@ ipconfig /flushdns
 
 ### IDE tidak dikesan
 
-Pengesanan automatik menggunakan laluan pemasangan lazim. Jika pengesanan gagal tetapi IDE telah dipasang:
+Pengesanan automatik menggunakan laluan pemasangan biasa. Jika pengesanan gagal tetapi IDE dipasang:
 
-- Semak sama ada binari IDE berada di lokasi bukan standard
-- Wizard Persediaan masih berfungsi — kegagalan pengesanan hanya bermakna lencana tidak akan menunjukkan laluan pemasangan
+- Semak jika binari IDE berada di lokasi yang tidak standard
+- Wizard Persediaan masih berfungsi kegagalan pengesanan — hanya bermakna lencana tidak akan menunjukkan laluan pemasangan
 
-### Ralat pengendali (pengambilan huluan gagal)
+### Ralat pengendali (pengambilan hulu gagal)
 
-Jika AgentBridge berjaya memintas tetapi semua permintaan gagal:
+Jika AgentBridge memintas tetapi semua permintaan gagal:
 
-1. Sahkan sekurang-kurangnya satu penyedia disambungkan di `/dashboard/providers`
-2. Semak log pelayan OmniRoute: `APP_LOG_LEVEL=debug` dalam `.env`
-3. Sahkan `OMNIROUTE_BASE_URL` menghala ke titik akhir penghala yang betul (lalai: `http://127.0.0.1:20128`)
+1. Sahkan sekurang-kurangnya satu pembekal disambungkan di `/dashboard/providers`
+2. Semak log pelayan OmniRoute : `APP_LOG_LEVEL=debug` dalam `.env`
+3. Sahkan mata `OMNIROUTE_BASE_URL` ke titik akhir penghala yang betul (lalai: `http://127.0.0.1:20128`)
 
 ---
 
@@ -512,57 +480,57 @@ Laluan asas: `/api/tools/agent-bridge/`
 
 | Kaedah              | Laluan                                         | Penerangan                                                                                                                 |
 | ------------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Keadaan pelayan global + pengesanan/status setiap ejen                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents`               | Senaraikan ejen berdaftar (id, nama, hos, kebolehlaksanaan, keadaan)                                                       |
+| GET                 | `/api/tools/agent-bridge/state`                | Keadaan pelayan global + pengesanan/status bagi setiap ejen                                                                |
+| GET                 | `/api/tools/agent-bridge/agents`               | Senaraikan ejen berdaftar (id, nama, hos, kebolehgunaan, keadaan)                                                          |
 | GET                 | `/api/tools/agent-bridge/agents/{id}`          | Keadaan satu ejen (konfigurasi sasaran + pengesanan + keadaan tersimpan)                                                   |
 | PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Kemas kini `setup_completed` untuk ejen                                                                                    |
 | GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Jalankan prob pengesanan untuk ejen (`installed`, `version?`, `path?`)                                                     |
 | POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Dayakan/nyahdayakan DNS untuk ejen (`{enabled: boolean}`)                                                                  |
 | GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Pemetaan model untuk ejen                                                                                                  |
 | PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Gantikan pemetaan model                                                                                                    |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Pulihkan lalai: batalkan penyamaran DNS ejen ini, kosongkan pemetaannya, tetapkan semula keadaannya (lihat §3.6)           |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Pulihkan lalai: batalkan penyamaran DNS ejen ini, kosongkan pemetaannya dan tetapkan semula keadaannya (lihat §3.6)        |
 | POST                | `/api/tools/agent-bridge/server`               | Mulakan/hentikan/mulakan semula pelayan (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)            |
 | GET                 | `/api/tools/agent-bridge/cert`                 | Status sijil (`exists`, `trusted`, `path`)                                                                                 |
 | POST                | `/api/tools/agent-bridge/cert`                 | Percayai (pasang) CA akar MITM                                                                                             |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Nyahpercayai (alih keluar) CA akar MITM — idempoten (lihat §3.6)                                                           |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Jana semula sijil MITM yang ditandatangani sendiri                                                                         |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Strim sijil PEM untuk dimuat turun                                                                                         |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Batalkan kepercayaan (alih keluar) CA akar MITM — idempoten (lihat §3.6)                                                   |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Jana semula sijil aktif tanpa mengubah model sijil (daun legasi atau putaran CA akar — lihat §3.1)                         |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Strim sijil PEM aktif untuk dimuat turun (`ca.crt` bagi model CA akar, `server.crt` pada pemasangan daun legasi)           |
 | GET                 | `/api/tools/agent-bridge/bypass`               | Senaraikan corak pintasan (`default` + `user`)                                                                             |
 | POST                | `/api/tools/agent-bridge/bypass`               | Gantikan semua corak pintasan yang ditakrifkan pengguna                                                                    |
 | DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Alih keluar satu corak pintasan yang ditakrifkan pengguna                                                                  |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Ujian kendiri saluran tangkapan (lihat §3.6)                                                                               |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Ujian kendiri saluran paip tangkapan (lihat §3.6)                                                                          |
 | POST                | `/api/tools/agent-bridge/repair`               | Batalkan keadaan sistem MITM yatim (lihat §3.6)                                                                            |
-| GET                 | `/api/tools/agent-bridge/config`               | Eksport JSON konfigurasi mudah alih (lihat §3.7)                                                                           |
-| POST                | `/api/tools/agent-bridge/config`               | Import JSON konfigurasi mudah alih (lihat §3.7)                                                                            |
+| GET                 | `/api/tools/agent-bridge/config`               | Eksport konfigurasi JSON mudah alih (lihat §3.7)                                                                           |
+| POST                | `/api/tools/agent-bridge/config`               | Import konfigurasi JSON mudah alih (lihat §3.7)                                                                            |
 | GET                 | `/api/tools/agent-bridge/upstream-ca`          | Dapatkan laluan CA huluan yang dikonfigurasikan                                                                            |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Sahkan + simpan laluan CA huluan                                                                                           |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Sahkan sahaja (larian kering) laluan CA huluan — tidak menyimpan                                                           |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Sahkan + kekalkan laluan CA huluan                                                                                         |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Sahkan sahaja (larian kering) laluan CA huluan — tidak dikekalkan                                                          |
 | GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Mod tangkapan nyahsulit telus TPROXY — lihat `docs/security/MITM-TPROXY-DECRYPT.md` (git; tidak dikompil ke dalam `/docs`) |
 
 Skema OpenAPI penuh: `docs/openapi.yaml` → tag `AgentBridge`.
 
 ---
 
-## §8 Hala Tuju
+## §8 Pelan Hala Tuju
 
 ### Siasatan Trae
 
 Trae ialah pembantu pengekodan AI yang agak baharu. Sebelum melaksanakan pengendali:
 
-1. Kenal pasti binari/sambungan dalam gedung VS Code / JetBrains atau sebagai aplikasi kendiri
-2. Tangkap trafik dengan mitmproxy untuk mengenal pasti hos API dan bentuk titik akhir
+1. Kenal pasti binary/extension dalam Kod VS / pasaran JetBrains atau sebagai apl kendiri
+2. Tangkap trafik dengan mitmproxy untuk menemui hos API dan bentuk titik akhir
 3. Tentukan mekanisme pengesahan
-4. Nilai teruskan/hentikan berdasarkan TOS dan kebolehkesanan API
+4. Menilai go/no-go berdasarkan kebolehtemuan TOS dan API
 
-Sehingga siasatan selesai, kad Trae dalam papan pemuka memaparkan lencana "Sedang Disiasat" dengan pautan "Laporkan kebolehlaksanaan". Rangka pengendali di `src/mitm/handlers/trae.ts` melontarkan ralat berstruktur `Belum dilaksanakan`.
+Sehingga siasatan selesai, kad Trae dalam papan pemuka menunjukkan lencana "Menyiasat" dengan pautan "Laporkan daya maju". Rintisan pengendali pada `src/mitm/handlers/trae.ts` melemparkan ralat `Not yet implemented` berstruktur.
 
-### Ejen tertunggak (MITM diperlukan — tiada sokongan URL asas tersuai)
+### Ejen backlog (MITM memerlukan — tiada sokongan URL asas tersuai)
 
-Alat berikut tidak menyokong URL asas tersuai dalam versi semasa, menjadikan MITM satu-satunya laluan pemintasan. Penilaian kebolehlaksanaan masih belum selesai:
+Alat berikut tidak menyokong URLs asas tersuai dalam versi semasanya, menjadikan MITM satu-satunya laluan pemintas. Penilaian daya maju belum selesai:
 
 - **Windsurf** (Codeium/Cognition)
-- **Amp** (Sourcegraph)
-- **Amazon Q / Kiro CLI** (AWS Bedrock — berasingan daripada Kiro IDE)
-- **Cowork** (desktop Anthropic)
+- **Amp** (Sumber)
+- **Amazon Q / Kiro CLI** (AWS Batuan dasar — berasingan daripada Kiro IDE)
+- **Kerja bersama** ( desktop Anthropic )
 
-Nota: GitHub Copilot CLI ≥v1.0.19 menyokong `COPILOT_PROVIDER_BASE_URL` — gunakan konfigurasi langsung dan bukannya MITM untuk alat tersebut.
+Nota: GitHub Copilot CLI ≥ v1.0.19 menyokong `COPILOT_PROVIDER_BASE_URL` — menggunakan konfigurasi langsung dan bukannya MITM untuk alat itu.

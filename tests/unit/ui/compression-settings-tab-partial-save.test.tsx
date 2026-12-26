@@ -4,6 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import CompressionSettingsTab from "@/app/(dashboard)/dashboard/settings/components/CompressionSettingsTab";
 import CavemanContextPageClient from "@/app/(dashboard)/dashboard/context/caveman/CavemanContextPageClient";
+import { KIT_ALERT_DISMISS } from "./helpers/kitAlert";
 
 // next-intl echoes the key, so labels are the translation keys.
 vi.mock("next-intl", () => ({
@@ -144,14 +145,22 @@ async function settle() {
 }
 
 function inputFor(labelKey: string): HTMLInputElement {
-  const input = screen.getByText(labelKey).closest("label")?.querySelector("input");
-  if (!input) throw new Error(`no input next to ${labelKey}`);
+  // Kit Field: the <label for> names the input (no longer a <label> wrapping it).
+  const input = screen.getByLabelText(labelKey);
+  if (!(input instanceof HTMLInputElement)) throw new Error(`no input labelled ${labelKey}`);
   return input;
 }
 
 async function renderTab() {
   render(<CompressionSettingsTab />);
   await settle();
+}
+
+// A numeric setting follows the typing locally and saves once when the edit ends (blur or
+// Enter), with the value already inside the field's bounds.
+function edit(input: HTMLInputElement, value: string) {
+  fireEvent.change(input, { target: { value } });
+  fireEvent.blur(input);
 }
 
 afterEach(() => {
@@ -178,7 +187,7 @@ describe("CompressionSettingsTab saves only what changed", () => {
 
     const view = render(<CompressionSettingsTab />);
     await settle();
-    fireEvent.change(inputFor("compressionCacheTTL"), { target: { value: "10" } });
+    edit(inputFor("compressionCacheTTL"), "10");
     await settle();
     expect(badgeTimers).toHaveLength(1);
 
@@ -187,6 +196,21 @@ describe("CompressionSettingsTab saves only what changed", () => {
   });
 
   // Rendering the whole caveman page takes over 5 seconds on a cold run.
+  it(
+    "keeps the master-switch warning on the caveman page, with no dismiss control",
+    { timeout: 30_000 },
+    async () => {
+      const server = startServer();
+      server.write({ enabled: false });
+      render(<CavemanContextPageClient />);
+      await settle();
+
+      const warning = screen.getByText("masterDisabledWarning").closest('[data-slot="alert"]');
+      expect(warning).toBeTruthy();
+      expect(warning!.querySelector(KIT_ALERT_DISMISS)).toBeNull();
+    }
+  );
+
   it(
     "shows one Auto-Clarity control on the caveman page and keeps it off when the embedded tab saves",
     { timeout: 30_000 },
@@ -208,7 +232,7 @@ describe("CompressionSettingsTab saves only what changed", () => {
       await settle();
       expect(server.stored.cavemanOutputMode).toMatchObject({ autoClarity: false });
 
-      fireEvent.change(inputFor("compressionCacheTTL"), { target: { value: "10" } });
+      edit(inputFor("compressionCacheTTL"), "10");
       await settle();
 
       expect(server.stored.cacheMinutes).toBe(10);
@@ -366,12 +390,43 @@ describe("CompressionSettingsTab saves only what changed", () => {
     );
   }
 
+  it("saves a numeric setting once when the edit ends, not on each keystroke", async () => {
+    const server = startServer();
+    await renderTab();
+    const cache = inputFor("compressionCacheTTL");
+    const putsBefore = server.puts.length;
+
+    fireEvent.change(cache, { target: { value: "1" } });
+    fireEvent.change(cache, { target: { value: "12" } });
+    await settle();
+    expect(cache.value).toBe("12");
+    expect(server.puts).toHaveLength(putsBefore);
+
+    fireEvent.blur(cache);
+    await settle();
+    expect(server.puts.slice(putsBefore)).toEqual([{ cacheMinutes: 12 }]);
+    expect(cache.value).toBe("12");
+  });
+
+  it("brings a numeric setting into its bounds before saving", async () => {
+    const server = startServer();
+    await renderTab();
+    const cache = inputFor("compressionCacheTTL");
+
+    fireEvent.change(cache, { target: { value: "999" } });
+    fireEvent.keyDown(cache, { key: "Enter" });
+    await settle();
+
+    expect(server.puts.at(-1)).toEqual({ cacheMinutes: 60 });
+    expect(cache.value).toBe("60");
+  });
+
   it("leaves outputStyles saved from another tab in place", async () => {
     const server = startServer();
     await renderTab();
     server.write({ outputStyles: [{ id: "caveman", level: "full" }] });
 
-    fireEvent.change(inputFor("compressionCacheTTL"), { target: { value: "10" } });
+    edit(inputFor("compressionCacheTTL"), "10");
     await settle();
 
     expect(server.stored.outputStyles).toEqual([{ id: "caveman", level: "full" }]);
@@ -391,7 +446,7 @@ describe("CompressionSettingsTab saves only what changed", () => {
       },
     });
 
-    fireEvent.change(inputFor("full Summary"), { target: { value: "7" } });
+    edit(inputFor("full Summary"), "7");
     await settle();
 
     expect(server.stored.aggressive).toEqual({
@@ -408,7 +463,7 @@ describe("CompressionSettingsTab saves only what changed", () => {
     await renderTab();
     const cache = inputFor("compressionCacheTTL");
 
-    fireEvent.change(cache, { target: { value: "10" } });
+    edit(cache, "10");
     await settle();
 
     expect(cache.value).toBe("5");
@@ -421,8 +476,8 @@ describe("CompressionSettingsTab saves only what changed", () => {
     const cache = inputFor("compressionCacheTTL");
     const autoTrigger = inputFor("compressionAutoTrigger");
 
-    fireEvent.change(cache, { target: { value: "10" } });
-    fireEvent.change(autoTrigger, { target: { value: "100" } });
+    edit(cache, "10");
+    edit(autoTrigger, "100");
     await settle();
 
     expect(cache.value).toBe("5");
@@ -433,7 +488,7 @@ describe("CompressionSettingsTab saves only what changed", () => {
     expect(screen.queryByText("saved")).toBeNull();
 
     // The next edit starts a new save, which clears the error.
-    fireEvent.change(autoTrigger, { target: { value: "200" } });
+    edit(autoTrigger, "200");
     await settle();
     expect(screen.getByText("saved")).toBeTruthy();
     expect(cache.value).toBe("5");
@@ -444,11 +499,11 @@ describe("CompressionSettingsTab saves only what changed", () => {
     startServer((body) => "autoTriggerTokens" in body);
     await renderTab();
 
-    fireEvent.change(inputFor("compressionCacheTTL"), { target: { value: "10" } });
+    edit(inputFor("compressionCacheTTL"), "10");
     await settle();
     expect(screen.getByText("saved")).toBeTruthy();
 
-    fireEvent.change(inputFor("compressionAutoTrigger"), { target: { value: "100" } });
+    edit(inputFor("compressionAutoTrigger"), "100");
     await settle();
     expect(screen.getByText("saveFailed")).toBeTruthy();
 

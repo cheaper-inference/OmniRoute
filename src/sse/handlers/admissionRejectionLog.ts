@@ -8,9 +8,12 @@
  * turn a rejection into a second failure. Fire-and-forget on purpose:
  * awaiting disk I/O here would hold the rejection path.
  */
-import { saveCallLog } from "@/lib/usageDb";
+import { HTTP_STATUS } from "@omniroute/open-sse/config/constants.ts";
+import { errorResponse } from "@omniroute/open-sse/utils/error.ts";
+import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 import { cloneLogPayload } from "@/lib/logPayloads";
 import { redactVideoTranscriptFieldsForLog } from "@/lib/guardrails/videoBridgeSnapshotRedaction";
+import * as log from "../utils/logger";
 
 export interface AdmissionRejectionLogEntry {
   path: string;
@@ -54,6 +57,28 @@ export async function logAdmissionRejection(
       correlationId: entry.correlationId,
       sessionTag: null,
     });
+    // A rejection that names an API key also counts against that key in usage_history
+    // (success:false), as recordRejectedRequestUsage does; the per-key usage report reads this
+    // table, so a key whose traffic is all rejected would otherwise show zero requests.
+    // One call per rejected request, so the natural-key dedup (meant for replays of one
+    // write) is off: two rejections in the same millisecond are two requests.
+    if (entry.apiKeyId) {
+      await saveRequestUsage(
+        {
+          provider: "-",
+          model: entry.model,
+          apiKeyId: entry.apiKeyId,
+          apiKeyName: entry.apiKeyName,
+          tokens: {},
+          serviceTier: "standard",
+          status: String(rejection.status),
+          success: false,
+          latencyMs: 0,
+          endpoint: entry.path,
+        },
+        { deduplicate: false }
+      );
+    }
   } catch {}
 }
 
@@ -63,4 +88,89 @@ export function logHandlerRejection(
 ): Response {
   void logAdmissionRejection(rejection, entry);
   return rejection;
+}
+
+type ChatPayloadRequest = { url: string; headers?: Headers };
+
+// The limit /api/models/probe and /api/v1/session-leases already use for a model name.
+const MAX_MODEL_LENGTH = 512;
+
+function payloadModel(body: unknown): string {
+  if (body !== null && typeof body === "object" && !Array.isArray(body)) {
+    const model = (body as { model?: unknown }).model;
+    if (typeof model === "string" && model) return model.slice(0, MAX_MODEL_LENGTH);
+  }
+  return "-";
+}
+
+function rejectWith(
+  request: ChatPayloadRequest,
+  reqId: string,
+  body: unknown,
+  message: string
+): Response {
+  return logHandlerRejection(errorResponse(HTTP_STATUS.BAD_REQUEST, message), {
+    path: new URL(request.url).pathname,
+    model: payloadModel(body),
+    requestBody: body ?? null,
+    apiKeyId: null,
+    apiKeyName: null,
+    correlationId: reqId,
+  });
+}
+
+/**
+ * 400 before handleChat reads messages, tools, or input off a payload that would
+ * throw into a 500. Returns the same body when the payload may proceed.
+ */
+export function rejectPayload(body: unknown, request: ChatPayloadRequest, reqId: string): unknown {
+  if (body === null || typeof body !== "object") {
+    log.warn("CHAT", "Rejecting request whose body is not a JSON object");
+    return rejectWith(request, reqId, null, "Request body must be a JSON object");
+  }
+  const record = body as { model?: unknown; tools?: unknown; input?: unknown };
+  const names = [record.model, request.headers?.get("x-route-model")];
+  if (names.some((name) => typeof name === "string" && name.length > MAX_MODEL_LENGTH)) {
+    log.warn("CHAT", "Rejecting request with a model name that is too long");
+    return rejectWith(
+      request,
+      reqId,
+      body,
+      `model: Expected at most ${MAX_MODEL_LENGTH} characters`
+    );
+  }
+  if (
+    Array.isArray(record.tools) &&
+    record.tools.some(
+      (entry) => entry === null || typeof entry !== "object" || Array.isArray(entry)
+    )
+  ) {
+    log.warn("CHAT", "Rejecting request with non-object tools entries");
+    return rejectWith(request, reqId, body, "tools: Expected array of objects");
+  }
+  if (Array.isArray(record.input) && record.input.some((entry) => entry === null)) {
+    log.warn("CHAT", "Rejecting request with null input entries");
+    return rejectWith(request, reqId, body, "input: Expected array of objects or strings");
+  }
+  return body;
+}
+
+// Matches OpenAI's own `previous_response_not_found` contract (missing
+// or expired server-side state) so a client with the matching retry
+// behavior -- resend the full request, same turn -- recovers exactly
+// as it would against the real OpenAI backend.
+export function previousResponseNotFoundRejection(entry: AdmissionRejectionLogEntry): Response {
+  return logHandlerRejection(
+    new Response(
+      JSON.stringify({
+        error: {
+          message: "Previous response not found.",
+          type: "invalid_request_error",
+          code: "previous_response_not_found",
+        },
+      }),
+      { status: 400, headers: { "Content-Type": "application/json" } }
+    ),
+    entry
+  );
 }

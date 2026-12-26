@@ -44,37 +44,37 @@ omniroute configure codex                # ← เขียนโปรไฟล
 
 ---
 
-## การเชื่อมต่อ
+## กำลังเชื่อมต่อ
 
-### ด้วยรหัสผ่านการจัดการ (การเริ่มต้นระบบ)
+### ด้วยรหัสผ่านการจัดการ (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# รหัสผ่านการจัดการสำหรับ http://192.168.0.15:20128: ********
-# ✔ เชื่อมต่อกับ http://192.168.0.15:20128 แล้ว — บริบท '192.168.0.15' (ขอบเขตสิทธิ์: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-ขั้นตอนที่ใช้รหัสผ่านจะออกโทเค็น **admin** ตามค่าเริ่มต้น (เมื่อคุณมีรหัสผ่าน
-คุณจึงมีสิทธิ์ควบคุมทั้งหมดอยู่แล้ว) ลดขอบเขตสิทธิ์ได้ด้วย `--scope`:
+การไหลของรหัสผ่าน mints an** ผู้ดูแลระบบ** โทเค็นตามค่าเริ่มต้น (คุณถือรหัสผ่าน ดังนั้นคุณจึงสามารถควบคุมได้เต็มที่) ดาวน์สโคปด้วย `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-ตัวเลือก: `--port <p>` (เมื่อไม่ได้ระบุพอร์ตในโฮสต์), `--name <ctx>` (ชื่อบริบท),
-`--scope read|write|admin` หากระบุ URL แบบเต็ม ระบบจะใช้งานตามที่ระบุโดยไม่แก้ไข:
-`omniroute connect https://omni.example.com`
+ตัวเลือก: `--port <p>` (เมื่อโฮสต์ไม่มี), `--name <ctx>` (ชื่อบริบท), `--scope read|write|admin` URL แบบเต็มได้รับเกียรติตามที่เป็น: `omniroute connect https://omni.example.com`
+
+เมื่อเซิร์ฟเวอร์เปิดใช้งานการตรวจสอบสิทธิ์แบบสองปัจจัยของแดชบอร์ด (การตั้งค่าความปลอดภัย → ) รหัสผ่านเพียงอย่างเดียวจะถูกปฏิเสธ จากนั้น CLI จะขอรหัสจากแอปตัวตรวจสอบความถูกต้อง (หรือรหัสกู้คืน) ส่งผ่านด้านหน้าด้วย `--totp <code>` สำหรับการใช้งานแบบไม่โต้ตอบ
+
+ขั้นตอนของรหัสผ่านเป็นไปตามนโยบายการลงชื่อเข้าใช้ของแดชบอร์ด เมื่อ OIDC เป็นเส้นทางการลงชื่อเข้าใช้เพียงเส้นทางเดียว หรือเปิดการเข้าสู่ระบบด้วยรหัสผ่านเท่านั้น `omniroute connect` จะถูกปฏิเสธด้วย `403` เช่นเดียวกับการเข้าสู่ระบบด้วยรหัสผ่านแดชบอร์ด ในโหมดพาสคีย์เท่านั้น มันยังคงทำงานจากโฮสต์เอง ใช้โทเค็นที่สร้างไว้ล่วงหน้าแทน (ส่วนถัดไป)
 
 ### ด้วยโทเค็นที่สร้างไว้ล่วงหน้า
 
-สร้างโทเค็นที่กำหนดขอบเขตสิทธิ์ในแดชบอร์ด (หรือด้วย `omniroute tokens create`) แล้ว
-วางโทเค็นได้เลย — ไม่ต้องใช้รหัสผ่าน:
+สร้างโทเค็นที่กำหนดขอบเขตในแดชบอร์ด (หรือด้วย `omniroute tokens create`) และวาง — โดยไม่ต้องใช้รหัสผ่าน:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI จะตรวจสอบโทเค็นผ่าน `GET /api/cli/whoami` และบันทึกเป็นบริบทที่ใช้งานอยู่
+CLI ตรวจสอบความถูกต้องผ่าน `GET /api/cli/whoami` และบันทึกเป็นบริบทที่ใช้งานอยู่
 
 ---
 
@@ -192,51 +192,36 @@ callback ของ Antigravity ใช้พอร์ตเดียวกับ�
 
 ---
 
-## การเชื่อมต่อ Codex / Grok บนการติดตั้งระยะไกล (ผู้ให้บริการที่ใช้ loopback แบบคงที่)
+## การเชื่อมต่อ Codex / Grok บนการติดตั้งระยะไกล (ผู้ให้บริการลูปแบ็คคงที่)
 
-Codex, xAI (`xai-oauth`) และ Grok CLI (`grok-cli`) ลงทะเบียน
-`redirect_uri` แบบ loopback ที่**คงที่**ไว้กับแอป OAuth ต้นทาง OmniRoute ไม่สามารถเปลี่ยนแปลงได้ —
-ผู้ให้บริการจะส่งเบราว์เซอร์กลับไปยังที่อยู่ที่กำหนดตายตัวเดิมเสมอ:
+Codex, xAI (`xai-oauth`) และ Grok CLI (`grok-cli`) ลงทะเบียน** ที่ตายตัว** loopback `redirect_uri` ด้วยแอป upstream OAuth OmniRoute ไม่สามารถเปลี่ยนได้ — ผู้ให้บริการจะส่งเบราว์เซอร์กลับไปยังที่อยู่ฮาร์ดโค้ดเดียวกันเสมอ:
 
-| ผู้ให้บริการ | Callback แบบคงที่ที่ผู้ให้บริการเปลี่ยนเส้นทางไป |
-| ------------ | ------------------------------------------------ |
-| `codex`      | `http://localhost:1455/auth/callback`            |
-| `xai-oauth`  | `http://127.0.0.1:56121/callback`                |
-| `grok-cli`   | `http://127.0.0.1:56122/callback`                |
+| ผู้ให้บริการ | แก้ไขการโทรกลับที่ผู้ให้บริการเปลี่ยนเส้นทางไป |
+| ------------ | ---------------------------------------------- |
+| `codex`      | `http://localhost:1455/auth/callback`          |
+| `xai-oauth`  | `http://127.0.0.1:56121/callback`              |
+| `grok-cli`   | `http://127.0.0.1:56122/callback`              |
 
-`localhost` ในที่นี้หมายถึง **เครื่องที่กำลังเรียกใช้เบราว์เซอร์** ขณะที่เซิร์ฟเวอร์ callback
-สำหรับ PKCE ของ OmniRoute รอรับการเชื่อมต่ออยู่บน loopback ของ**เซิร์ฟเวอร์** หากเปิดแดชบอร์ดผ่าน
-ที่อยู่ LAN เช่น `http://192.168.0.15:20128` ทั้งสองส่วนจะไม่มีทางเชื่อมถึงกัน: authorization
-code จะถูกส่งไปยัง `localhost:1455` ของแล็ปท็อปคุณเอง ซึ่งไม่มีสิ่งใดรอรับการเชื่อมต่ออยู่
-และผู้ให้บริการจะไม่สามารถลงชื่อเข้าใช้ได้โดยไม่แสดงข้อผิดพลาด
+`localhost` นั่นหมายถึง** เครื่องที่ใช้เบราว์เซอร์** ในขณะที่เซิร์ฟเวอร์โทรกลับ PKCE ของ OmniRoute ฟังบน** เซิร์ฟเวอร์** ย้อนกลับ เปิดแดชบอร์ดที่ที่อยู่ LAN เช่น `http://192.168.0.15:20128` และทั้งสองไม่เคยพบกัน: รหัสการอนุญาตจะถูกส่งไปยัง `localhost:1455` ของแล็ปท็อปของคุณ โดยที่ไม่มีอะไรรับฟัง และผู้ให้บริการล้มเหลวในการลงชื่อเข้าใช้โดยไม่แสดงข้อผิดพลาด
 
-แดชบอร์ดจะตรวจพบกรณีนี้ก่อนเปิดป๊อปอัป และแสดงคำสั่งสำหรับสร้าง tunnel
-แทนที่จะปล่อยให้การเข้าสู่ระบบล้มเหลวโดยไม่มีข้อความแจ้ง (#8046)
+แดชบอร์ดตรวจพบสิ่งนี้ก่อนที่จะเปิดป๊อปอัปและแสดงคำสั่งช่องสัญญาณแทนที่จะปล่อยให้การเข้าสู่ระบบล้มเหลวโดยไม่แจ้งให้ทราบ (#8046)
 
-### วิธีแก้ไข — forward พอร์ต**ทั้งสอง**
+### แก้ไข — ไปข้างหน้า** ทั้งคู่** พอร์ต
 
 ```bash
-# บนเครื่องที่กำลังเรียกใช้เบราว์เซอร์:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# จากนั้นเปิด http://localhost:20128 และเชื่อมต่อ Codex จากที่นั่น
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-จำเป็นต้อง forward สองรายการ และการ forward เพียงรายการเดียวก็ยังคงล้มเหลว:
+จำเป็นต้องมีการส่งต่อสองครั้ง และการส่งต่อเพียงอันเดียวยังคงล้มเหลว:
 
-- **`20128`** (พอร์ตของแดชบอร์ด) ทำให้ origin เป็น localhost จริง ซึ่งเป็นเงื่อนไขที่
-  ทำให้ OmniRoute เริ่มเซิร์ฟเวอร์ callback สำหรับ PKCE — origin จาก LAN จะไม่
-  เข้าสู่ branch นี้
-- **`1455`** (พอร์ต callback แบบคงที่ของผู้ให้บริการ) คือปลายทางที่เบราว์เซอร์ถูกส่งกลับไป
-  และต้อง tunnel ต่อไปยัง loopback ของเซิร์ฟเวอร์
+- **`20128`** (พอร์ตแดชบอร์ด) ทำให้ต้นกำเนิดเป็นจริง-localhost ซึ่งเป็นสิ่งที่ทำให้ OmniRoute เริ่มต้นเซิร์ฟเวอร์การติดต่อกลับ PKCE เลย — ต้นกำเนิด LAN ไม่เคยเข้าถึงสาขานั้น
+- **`1455`** (พอร์ตการโทรกลับคงที่ของผู้ให้บริการ) คือที่ที่เบราว์เซอร์ถูกส่งกลับไป มันจะต้องผ่านช่องสัญญาณไปยังลูปแบ็คของเซิร์ฟเวอร์
 
-เปลี่ยน `1455` เป็น `56121`/`56122` เมื่อเชื่อมต่อ xAI หรือ Grok CLI และเปลี่ยน `20128` เป็น
-พอร์ตแดชบอร์ดที่คุณใช้จริง เปิด tunnel ค้างไว้จนกว่าสถานะการเชื่อมต่อจะแสดงว่า
-ทำงานอยู่
+สลับ `1455` สำหรับ `56121`/`56122` เมื่อเชื่อมต่อ xAI หรือ Grok CLI และ `20128` สำหรับพอร์ตแดชบอร์ดจริงของคุณ เปิดอุโมงค์ไว้จนกว่าการเชื่อมต่อจะแสดงว่าใช้งานอยู่
 
-> **ไม่มีสิทธิ์เข้าถึง SSH?** Codex และ Grok CLI รองรับการวางโทเค็นเช่นกัน — ใช้แท็บ **Paste API
-> Key** / **Import auth.json** ในกล่องโต้ตอบการเชื่อมต่อ วิธีนี้ไม่มี callback แบบ loopback
-> จึงใช้งานได้จากทุก origin นอกจากนี้ Codex ยังรองรับ access token แบบเปล่า
-> หรือ blob ของเซสชัน `~/.codex/auth.json`
+> **ไม่มีการเข้าถึง SSH ?** Codex และ Grok CLI ยังยอมรับโทเค็นที่วาง — the** วางคีย์ API** /** นำเข้า auth.json** แท็บบนกล่องโต้ตอบการเชื่อมต่อ เส้นทางนั้นไม่มีการเรียกกลับแบบย้อนกลับ ดังนั้นจึงทำงานได้จากทุกจุดเริ่มต้น Codex ยังยอมรับโทเค็นการเข้าถึงเปล่าหรือหยดเซสชัน `~/.codex/auth.json` เพิ่มเติม โทเค็นการเข้าถึงส่วนบุคคล Codex แบบทึบ (`at-...`) จะเข้าไปอยู่ใน** โทเค็นการเข้าถึง** แท็บ บัญชีจะถูกตรวจสอบก่อนที่จะบันทึกโทเค็น โทเค็นมีอายุการใช้งานที่จำกัด และควรหมุนเวียน แม้ว่าผู้ออกจะเสนอให้ไม่มีวันหมดอายุก็ตาม การลบการเชื่อมต่อภายในจะไม่เพิกถอนโทเค็นอัปสตรีม เพิกถอนได้ที่ https://chatgpt.com/admin/access-tokens. นี่คือความเข้ากันได้กับข้อมูลรับรองอย่างเป็นทางการสำหรับการปรับใช้ส่วนตัวที่เชื่อถือได้ ไม่ใช่การรับรอง หน้าโทเค็นการเข้าถึงเฉพาะในปัจจุบันอธิบายถึงพื้นที่ทำงานทางธุรกิจและองค์กร เอกสารการตรวจสอบสิทธิ์ Codex ทั่วไปยังคงอธิบาย Enterprise
 
 ---
 
@@ -244,28 +229,28 @@ ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ แสดง secret เพียงครั้งเดียว — คัดลอกไว้ตอนนี้
-omniroute tokens list                 # ปิดบังข้อมูล: id, name, scope, prefix, status, expiry
+#   ↳ แสดงความลับเพียงครั้งเดียว — คัดลอกตอนนี้
+omniroute tokens list                 # ซ่อนค่าบางส่วน: id, name, scope, prefix, status, expiry
 omniroute tokens revoke <id|prefix>   # เพิกถอนทันที
-omniroute tokens scopes               # อธิบาย scope ทั้งสามแบบ
+omniroute tokens scopes               # อธิบายขอบเขตทั้งสาม
 ```
 
-คำสั่ง `tokens` ต้องใช้ข้อมูลรับรองระดับ **admin** นอกจากนี้ คุณยังสามารถจัดการโทเค็นได้ใน
-แดชบอร์ดภายใต้ **Settings → Access Tokens** (สร้าง เพิกถอน และคัดลอกได้ครั้งเดียว)
+คำสั่ง `tokens` ต้องใช้ข้อมูลรับรองระดับ **admin** นอกจากนี้ยังจัดการโทเค็นได้ในแดชบอร์ดที่ **Settings → Access Tokens** (สร้าง เพิกถอน คัดลอกได้ครั้งเดียว)
+
+โทเค็นจะไม่มีวันถูกสร้างด้วยสิทธิ์ที่มากกว่าที่ผู้สร้างมี โทเค็น `admin` จะสร้างได้เฉพาะผู้ดูแลระบบเท่านั้น ได้แก่ เซสชันแดชบอร์ด CLI ในเครื่องบนเซิร์ฟเวอร์เอง หรือ `omniroute connect` ที่ใช้รหัสผ่าน ข้อมูลรับรองของเครื่อง (โทเค็นการเข้าถึง `admin` หรือ API key ที่มีขอบเขต `manage`/`admin`) สร้างได้เฉพาะโทเค็น `write` และ `read` หากขอ `--scope admin` จะได้รับ `403` การปิดการล็อกอินไม่ได้เปิดช่องให้สร้างโทเค็นได้ เพราะโทเค็นการเข้าถึงทุกขอบเขตเป็นข้อมูลรับรองที่เส้นทางที่ยืนยันตัวตนแล้วยอมรับ ดังนั้นการเรียกแบบไม่ระบุตัวตนจะได้รับ `401` ในทุกขอบเขต
 
 ---
 
-## การกำหนดค่า CLI สำหรับเขียนโค้ดจากแค็ตตาล็อกระยะไกล
+## การตั้งค่า CLI สำหรับเขียนโค้ดจากแคตตาล็อกระยะไกล
 
-`omniroute configure` อ่านแค็ตตาล็อกโมเดลปัจจุบันของ**เซิร์ฟเวอร์ที่ใช้งานอยู่** และเขียน
-การกำหนดค่าลงบนเครื่อง**ของคุณ**
+`omniroute configure` อ่านแคตตาล็อกโมเดลสดของ **เซิร์ฟเวอร์ที่ใช้งานอยู่** และเขียนการตั้งค่าลงบนเครื่องของ **คุณ**
 
 ```bash
 omniroute configure codex
-#   ผู้ให้บริการ: glm, kmc, ollamacloud, opencode-go, …
-#   ผู้ให้บริการ: glm
+#   Providers: glm, kmc, ollamacloud, opencode-go, …   （รายการผู้ให้บริการ）
+#   Provider: glm
 #   Model id: glm/glm-5.2
-#   ✔ เขียนไปยัง ~/.codex/glm52.config.toml แล้ว
+#   ✔ เขียน ~/.codex/glm52.config.toml แล้ว
 #   วิธีใช้:  codex --profile glm52
 
 # แบบไม่โต้ตอบ
@@ -275,72 +260,59 @@ omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-ตัวเลือกจะเก็บเฉพาะ ID ของโมเดล (ไม่เก็บ URL หรือข้อมูลรับรอง) ไว้ในไฟล์
-`model-preferences.json` ภายในเครื่อง โดยแยกตาม context และเป้าหมาย CLI รายการโปรดจะ
-แสดงก่อนรายการที่เลือกล่าสุด ใช้ `--unfavorite` เพื่อนำโมเดลที่เลือกออกจากรายการ
-ของ context/เป้าหมายนั้น
+ตัวเลือกจะเก็บเฉพาะรหัสโมเดล (ไม่เก็บ URL หรือข้อมูลรับรอง) ไว้ในไฟล์ `model-preferences.json` ในเครื่อง โดยแยกตามบริบทและเป้าหมาย CLI รายการโปรดจะแสดงก่อนการเลือกล่าสุด ใช้ `--unfavorite` เพื่อลบโมเดลที่เลือกออกจากรายการของบริบท/เป้าหมายนั้น
 
-โปรไฟล์ที่เขียนจะอ้างอิงคีย์สำหรับ inference ผ่าน env var
-(`OMNIROUTE_API_KEY`) — secret จะไม่ถูกเขียนลงดิสก์ สำหรับการตั้งค่าพื้นฐานของ Codex
-แบบครั้งเดียว (บล็อก `[model_providers.omniroute]`) โปรดดู
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)
+โปรไฟล์ที่เขียนออกไปจะอ้างอิงคีย์การอนุมานผ่านตัวแปรสภาพแวดล้อม (`OMNIROUTE_API_KEY`) ดังนั้นความลับจะไม่ถูกเขียนลงดิสก์ สำหรับการตั้งค่า Codex พื้นฐานครั้งเดียว (บล็อก `[model_providers.omniroute]`) ดู [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)
 
-### การเรียกใช้ CLI กับระบบระยะไกล (ไม่เขียนการกำหนดค่า)
+### เปิด CLI ไปยังเซิร์ฟเวอร์ระยะไกล (ไม่เขียนการตั้งค่า)
 
-`omniroute run <target>` ยังใช้ context ที่ทำงานอยู่ด้วย โดยจะ inject base URL
-ระยะไกลและข้อมูลรับรองของ context เข้าไปเฉพาะใน process ที่เรียกขึ้นมาเท่านั้น
+`omniroute run <target>` ก็ใช้บริบทที่ใช้งานอยู่เช่นกัน URL ฐานของระยะไกลและข้อมูลรับรองของบริบทจะถูกฉีดเข้าไปในโพรเซสที่เปิดขึ้นเท่านั้น
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code → ระบบระยะไกล
+omniroute run claude   --model openai/gpt-5.4          # Claude Code → ระยะไกล
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# ดูตัวอย่างอย่างละเอียดว่าจะเรียกใช้อะไรบ้าง (เฉพาะชื่อ env KEY เท่านั้น ไม่แสดงค่า):
+# ดูตัวอย่างว่าจะเปิดอะไรบ้างแบบแม่นยำ (แสดงเฉพาะชื่อคีย์ของตัวแปรสภาพแวดล้อม ไม่แสดงค่า):
 omniroute run codex --dry-run --json
 ```
 
-เป้าหมาย: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini`
-(แหล่งข้อมูลเดียว: `bin/cli/cli-manifest.mjs`) Qwen และ Gemini ทำงานด้วย
-home ชั่วคราวที่แยกออกมา ซึ่งจะถูกลบเมื่อออกจากโปรแกรม ดังนั้นการเรียกใช้จะไม่แตะต้อง —
-หรือทำข้อมูลรั่วไหลเข้าไปยัง — การกำหนดค่าเครื่องมือส่วนตัวของคุณ
+เป้าหมาย: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (แหล่งข้อมูลเดียว: `bin/cli/cli-manifest.mjs`) Qwen และ Gemini ทำงานใน home ชั่วคราวที่แยกจากกันซึ่งจะถูกลบเมื่อออก ดังนั้นการเปิดแต่ละครั้งจะไม่แตะต้องหรือรั่วไหลเข้าไปในการตั้งค่าเครื่องมือส่วนตัวของคุณ
 
-### คำสั่งตั้งค่าสำหรับแต่ละ CLI
+### คำสั่งตั้งค่าแยกตาม CLI
 
-CLI แต่ละรายการที่รองรับมีคำสั่งตั้งค่าที่รับรู้ระบบระยะไกล (ทั้งหมดใช้ context
-ที่ทำงานอยู่ หรือ `--remote <url> --api-key <key>`):
+CLI ที่รองรับแต่ละตัวมีคำสั่งตั้งค่าที่รู้จักระยะไกล (ทุกคำสั่งเคารพบริบทที่ใช้งานอยู่ หรือใช้ `--remote <url> --api-key <key>`)
 
-| CLI         | คำสั่ง                     | สิ่งที่เขียน                                                                                                                                                                 |
+| CLI         | Command                    | สิ่งที่เขียน                                                                                                                                                                 |
 | ----------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | โปรไฟล์ `~/.codex/<name>.config.toml` (แยกตามโมเดล)                                                                                                                          |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (แยกตามโมเดล)                                                                                                                      |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ผู้ให้บริการ `omniroute` ที่เข้ากันได้กับ OpenAI พร้อมโมเดลทั้งหมดในแค็ตตาล็อก (เรียกใช้ `opencode -m omniroute/<model>`)               |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (โหมด CLI) + แสดงการตั้งค่าส่วนขยาย VS Code สำหรับนำไปวาง (เข้ากันได้กับ OpenAI, Base URL **ไม่มี** `/v1`)                        |
+| Codex       | `omniroute setup-codex`    | โปรไฟล์ `~/.codex/<name>.config.toml` (ต่อโมเดล)                                                                                                                             |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ต่อโมเดล)                                                                                                                         |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — ผู้ให้บริการ `omniroute` ที่เข้ากันได้กับ OpenAI พร้อมทุกโมเดลในแคตตาล็อก (รันด้วย `opencode -m omniroute/<model>`)                     |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (โหมด CLI) + แสดงการตั้งค่าส่วนขยาย VS Code ให้วาง (เข้ากันได้กับ OpenAI, Base URL **ไม่มี** `/v1`)                               |
 | Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + การตั้งค่า `kilocode.*` ของ VS Code — เข้ากันได้กับ OpenAI, Base URL **มี** `/v1`                                                    |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **มี** `/v1`, คีย์ผ่าน `${{ secrets.OMNIROUTE_API_KEY }}`                           |
-| Cursor      | `omniroute setup-cursor`   | แสดงขั้นตอนภายในแอป (Settings → Models → Override OpenAI Base URL **มี** `/v1` + คีย์ + โมเดล) การกำหนดค่าของ Cursor เป็น SQLite ที่ไม่เปิดเผยโครงสร้าง — เฉพาะแผงแชต        |
-| Roo Code    | `omniroute setup-roo`      | เขียน JSON สำหรับนำเข้า Roo (`~/.omniroute/roo-settings.json`) + ตั้งค่า `roo-cline.autoImportSettingsPath` + แสดงขั้นตอนใน UI (เข้ากันได้กับ OpenAI, Base URL **มี** `/v1`) |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI `cn`) — `provider: openai`, `apiBase` **มี** `/v1`, คีย์ระบุผ่าน `${{ secrets.OMNIROUTE_API_KEY }}`                       |
+| Cursor      | `omniroute setup-cursor`   | แสดงขั้นตอนในแอป (Settings → Models → Override OpenAI Base URL ใส่ Base URL **มี** `/v1` + คีย์ + โมเดล) การตั้งค่าของ Cursor เป็น SQLite ที่อ่านยาก จึงใช้ได้เฉพาะแผงแชต    |
+| Roo Code    | `omniroute setup-roo`      | เขียน JSON สำหรับนำเข้า Roo (`~/.omniroute/roo-settings.json`) + ตั้งค่า `roo-cline.autoImportSettingsPath` + แสดงขั้นตอนบน UI (เข้ากันได้กับ OpenAI, Base URL **มี** `/v1`) |
 | Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — ผู้ให้บริการ `openai-compat`, `base_url` **มี** `/v1`, คีย์ผ่าน `$OMNIROUTE_API_KEY`                                                          |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ไม่มี** `/v1` + `GOOSE_MODEL`) + วิธีตั้งค่าสภาพแวดล้อม                                             |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ไม่มี** `/v1` + `model: openai/<id>`) + วิธีตั้งค่าสภาพแวดล้อม (`aider --message --yes`)                                            |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **มี** `/v1`, คีย์ที่ Zed อ่านจาก `$OMNIROUTE_API_KEY` (ไม่ได้เขียนลงไฟล์)          |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **ไม่มี** `/v1` + `GOOSE_MODEL`) + สูตร env                                                           |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **ไม่มี** `/v1` + `model: openai/<id>`) + สูตร env (`aider --message --yes`)                                                          |
 | Qwen Code   | `omniroute setup-qwen`     | รายการ V4 `modelProviders.openai` ใน `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` ใน `~/.qwen/.env`                                                                         |
 
 ```bash
-# OpenCode (ผู้ให้บริการที่เข้ากันได้กับ OpenAI, โมเดลทั้งหมดในแค็ตตาล็อก, VPS ระยะไกล)
+# OpenCode (ผู้ให้บริการที่เข้ากันได้กับ OpenAI, โมเดลทั้งหมดในแคตตาล็อก, VPS ระยะไกล)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # เก็บไว้เฉพาะโมเดลที่ตรงกัน
-opencode -m omniroute/glm/glm-5.2 "..."          # export OMNIROUTE_API_KEY ก่อน
+omniroute setup-opencode --only glm,kimi        # เก็บเฉพาะโมเดลที่ตรงกัน
+opencode -m omniroute/glm/glm-5.2 "..."          # ส่งออก OMNIROUTE_API_KEY ก่อน
 ```
 
-> OpenCode ยังมีการผสานรวมแบบ **ปลั๊กอิน** ที่มีความสามารถมากกว่า: `omniroute setup opencode`
-> (ขณะนี้รองรับระบบระยะไกลผ่าน `--remote`) ซึ่งจะติดตั้ง `@omniroute/opencode-plugin`
-> `setup-opencode` เป็นทางเลือกแบบเรียบง่ายที่เข้ากันได้กับ OpenAI โดยมีการอ้างอิง API key
-> ผ่าน `{env:OMNIROUTE_API_KEY}` — และจะไม่เขียนลงดิสก์
+---
+
+> OpenCode ยังมีการเชื่อมต่อแบบ **plugin** ที่ครบกว่า: `omniroute setup opencode` (รองรับ `--remote` แล้ว) จะติดตั้ง `@omniroute/opencode-plugin`
+> `setup-opencode` เป็นทางเลือกที่เบากว่าซึ่งเข้ากันได้กับ OpenAI API key ถูกอ้างอิงผ่าน `{env:OMNIROUTE_API_KEY}` และไม่เคยถูกเขียนลงดิสก์
 >
-> สำหรับ OpenCode v2 ให้ใช้ `@omniroute/opencode-plugin-v2` แทน: ใช้แค็ตตาล็อกเดียวกัน
-> แต่มีสัญญาการโหลดที่แตกต่างกัน โดยจะอ่านคีย์จากพื้นที่จัดเก็บข้อมูลรับรองของ OpenCode เอง
-> เมื่อเชื่อมต่อการผสานรวมแล้ว ดังนั้นเกตเวย์ระยะไกลจึงไม่จำเป็นต้องมีคีย์ใน
-> `opencode.json` เลย
+> บน OpenCode v2 ให้ใช้ `@omniroute/opencode-plugin-v2` แทน แคตตาล็อกเหมือนกัน แต่สัญญาของ loader ต่างกัน โดยจะอ่านคีย์จากที่เก็บข้อมูลรับรองของ OpenCode เองเมื่อเชื่อมต่อการผสานรวมไว้แล้ว ดังนั้นเกตเวย์ระยะไกลจึงไม่ต้องมีคีย์อยู่ใน `opencode.json` เลย
 
 ---
 
@@ -459,14 +431,14 @@ omniroute contexts remove 192-168-0-15 --yes   # ลบบริบทภาย�
 
 ---
 
-## API endpoints (ข้อมูลอ้างอิง)
+## จุดปลายทาง API (ข้อมูลอ้างอิง)
 
-| เมธอด  | เส้นทาง               | การยืนยันตัวตน          | ขอบเขต                           |
-| ------ | --------------------- | ----------------------- | -------------------------------- |
-| POST   | `/api/cli/connect`    | รหัสผ่านสำหรับการจัดการ | — (สาธารณะ, ป้องกันด้วยรหัสผ่าน) |
-| GET    | `/api/cli/whoami`     | โทเค็นการเข้าถึง        | อ่าน                             |
-| GET    | `/api/cli/tokens`     | โทเค็นการเข้าถึง        | ผู้ดูแลระบบ                      |
-| POST   | `/api/cli/tokens`     | โทเค็นการเข้าถึง        | ผู้ดูแลระบบ                      |
-| DELETE | `/api/cli/tokens/:id` | โทเค็นการเข้าถึง        | ผู้ดูแลระบบ                      |
+| Method | Route                 | Auth                        | Scope                        |
+| ------ | --------------------- | --------------------------- | ---------------------------- |
+| POST   | `/api/cli/connect`    | รหัสผ่าน; 2FA หากเปิดใช้งาน | — (สาธารณะ, ต้องใช้รหัสผ่าน) |
+| GET    | `/api/cli/whoami`     | access token                | read                         |
+| GET    | `/api/cli/tokens`     | access token                | admin                        |
+| POST   | `/api/cli/tokens`     | access token                | admin                        |
+| DELETE | `/api/cli/tokens/:id` | access token                | admin                        |
 
-ดูสคีมาแบบเต็มได้ที่ [openapi.yaml](../openapi.yaml)
+ดู [openapi.yaml](../openapi.yaml) สำหรับสคีมาแบบเต็ม

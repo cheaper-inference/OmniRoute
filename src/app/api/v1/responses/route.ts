@@ -1,11 +1,14 @@
 import { z } from "zod";
 import { handleChat } from "@/sse/handlers/chat";
+import { dispatchWithPersistentLifecycle } from "@/lib/responses/persistentLifecycle";
+import { maybeQueueQuotaSessionRecovery } from "@/lib/quota/quotaSessionRecovery";
 import { logAdmissionRejection } from "@/sse/handlers/admissionRejectionLog";
 import { CORS_HEADERS } from "@/shared/utils/cors";
 import { createInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { resolveResponsesApiModel } from "@/app/api/internal/codex-responses-ws/modelResolution";
 import { getModelInfo, getComboForModel } from "@/sse/services/model";
 import { generateRequestId } from "@/shared/utils/requestId";
+import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { resolveIncomingCorrelationId } from "@/shared/utils/correlationPreserve.ts";
 import {
   admitChatRequest,
@@ -16,15 +19,25 @@ import {
   resolveSessionId,
 } from "@/shared/middleware/chatBodyAdmission";
 import { SSE_HEARTBEAT_INTERVAL_MS } from "@omniroute/open-sse/config/constants";
-import { resolveStreamFlag } from "@omniroute/open-sse/utils/aiSdkCompat";
+import { resolveClientStreamFlag, resolveStreamFlag } from "@omniroute/open-sse/utils/aiSdkCompat";
 import { errorResponse } from "@omniroute/open-sse/utils/error";
+import { formatResponsesContextOverflow } from "@omniroute/open-sse/utils/streamErrorFormat";
+import { OPENAI_RESPONSES_ERROR_FRAME } from "@omniroute/open-sse/utils/earlyStreamKeepalive";
+import { withRequiredApiKeyKeepalive } from "@/shared/utils/requiredApiKeyTransport";
 import {
-  withEarlyStreamKeepalive,
-  OPENAI_RESPONSES_ERROR_FRAME,
-} from "@omniroute/open-sse/utils/earlyStreamKeepalive";
+  resolveJsonKeepaliveThresholdMs,
+  withEarlyJsonKeepalive,
+} from "@omniroute/open-sse/utils/earlyJsonKeepalive";
 import { createStreamDeadlineSignal } from "@omniroute/open-sse/utils/streamDeadlineSignal";
 import { resolveKeepaliveThreshold } from "@omniroute/open-sse/utils/keepaliveThreshold";
-import { OPENAI_RESPONSES_IN_PROGRESS_FRAME } from "@omniroute/open-sse/utils/sseHeartbeat";
+import {
+  buildKeepaliveResponseId,
+  buildResponsesInProgressFrame,
+} from "@omniroute/open-sse/utils/responsesKeepaliveFrame";
+import {
+  isResponsesTransportKeepaliveEnabled,
+  RESPONSES_KEEPALIVE_FRAME,
+} from "@omniroute/open-sse/utils/sseHeartbeat";
 
 // NOTE: We do NOT call initTranslators() here — the translator registry is
 // bootstrapped at module level inside open-sse/translator/index.ts when it
@@ -100,7 +113,65 @@ export async function withCodexPreferredModel(
  * POST /v1/responses - OpenAI Responses API format
  * Handled by the unified chat handler (openai-responses format auto-detected).
  */
+// #17825: per-request complete frame (stable id, request-time created_at, request model).
+export function buildRequestKeepaliveFrame(body: { model?: unknown } | null | undefined) {
+  if (isResponsesTransportKeepaliveEnabled()) return RESPONSES_KEEPALIVE_FRAME;
+  const model = body?.model;
+  return buildResponsesInProgressFrame({
+    id: buildKeepaliveResponseId(),
+    model: typeof model === "string" ? model : undefined,
+  });
+}
+
+type ChatAdmissionLease = Parameters<typeof releaseChatAdmissionAfterHandler>[1];
+
+/**
+ * The request did not ask for the route's own SSE transport. When the handler will answer
+ * with JSON, no byte reaches the client until the answer is complete, so a proxy with an
+ * idle-read timeout (Cloudflare 524 at ~120 s) cuts slow reasoning answers. Keep that
+ * connection open with leading whitespace; the admission lease is held until the handler
+ * settles, not just until the keepalive response opens.
+ */
+async function respondWithoutTransportStream(ctx: {
+  request: any;
+  resolved: Parameters<typeof handleChat>[0];
+  body: Parameters<typeof handleChat>[2];
+  correlationId: string;
+  accept: string;
+  lease: ChatAdmissionLease;
+  finishAdmission: (response: Response) => Response | Promise<Response>;
+}): Promise<Response> {
+  const { request, resolved, body, correlationId, accept } = ctx;
+  const answer = dispatchWithPersistentLifecycle(resolved, body, () =>
+    handleChat(resolved, null, body, correlationId)
+  ).then((handlerResponse) =>
+    maybeQueueQuotaSessionRecovery({
+      request: resolved,
+      body,
+      response: handlerResponse,
+      endpoint: "responses",
+    })
+  );
+  const userAgent = request.headers.get("user-agent");
+  if (resolveClientStreamFlag(body, accept, "openai-responses", userAgent)) {
+    return ctx.finishAdmission(await answer);
+  }
+  return withEarlyJsonKeepalive(
+    releaseChatAdmissionAfterHandler(answer, ctx.lease, { signal: request.signal }),
+    {
+      thresholdMs: resolveJsonKeepaliveThresholdMs(),
+      extraHeaders: { "X-Correlation-Id": correlationId },
+    }
+  );
+}
+
 async function postHandler(request: any) {
+  // Defense-in-depth: the authz proxy (src/proxy.ts) is the primary gate, but
+  // its matcher can miss path variants (e.g. uppercase /V1/ aliases), so the
+  // handler enforces authentication independently.
+  const authRejection = await enforceClientApiRouteAuth(request);
+  if (authRejection) return authRejection;
+
   // Keep the framework Request untouched until the route has parsed enough state
   // to know this is a streaming response. Deadline lifecycle belongs to that branch.
   const sessionId = resolveSessionId(request);
@@ -198,7 +269,7 @@ async function postHandler(request: any) {
     // Codex CLI (wire_api="responses") consumes this endpoint over SSE and its reqwest
     // client drops the connection if no bytes arrive within ~5s. Keep the connection
     // warm with transport comments plus sparse parser-visible events while the upstream
-    // produces its first token (#2544).
+    // produces its first token (#2544). RESPONSES_TRANSPORT_KEEPALIVE_ENABLED sends only bytes.
     const { request: resolved, body: resolvedBody } = await withCodexPreferredModel(
       request,
       parsedBody
@@ -214,17 +285,21 @@ async function postHandler(request: any) {
       const { signal: streamSignal, deadlineController } = createStreamDeadlineSignal(
         request.signal
       );
-      const handlerResponse = releaseChatAdmissionAfterHandler(
-        handleChat(resolved, null, resolvedBody, correlationId, streamSignal),
-        admission.lease,
-        { signal: streamSignal }
-      );
-      return await withEarlyStreamKeepalive(handlerResponse, {
+      const keepaliveFrame = buildRequestKeepaliveFrame(resolvedBody);
+      const dispatch = () =>
+        releaseChatAdmissionAfterHandler(
+          handleChat(resolved, null, resolvedBody, correlationId, streamSignal).then((response) =>
+            formatResponsesContextOverflow(response, keepaliveFrame)
+          ),
+          admission.lease,
+          { signal: streamSignal }
+        );
+      return await withRequiredApiKeyKeepalive(dispatch, {
         signal: streamSignal,
         thresholdMs,
-        startupFrame: OPENAI_RESPONSES_IN_PROGRESS_FRAME,
+        startupFrame: keepaliveFrame,
         applicationKeepalive: {
-          frame: OPENAI_RESPONSES_IN_PROGRESS_FRAME,
+          frame: keepaliveFrame,
           intervalMs: SSE_HEARTBEAT_INTERVAL_MS,
         },
         errorFrame: OPENAI_RESPONSES_ERROR_FRAME,
@@ -234,7 +309,15 @@ async function postHandler(request: any) {
       });
     }
 
-    return finishAdmission(await handleChat(resolved, null, resolvedBody, correlationId));
+    return await respondWithoutTransportStream({
+      request,
+      resolved,
+      body: resolvedBody,
+      correlationId,
+      accept,
+      lease: admission.lease,
+      finishAdmission,
+    });
   } catch (error) {
     admission.lease?.release();
     throw error;

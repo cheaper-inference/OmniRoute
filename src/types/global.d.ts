@@ -36,13 +36,6 @@ declare module "node-machine-id" {
   export function machineId(original?: boolean): Promise<string>;
 }
 
-declare module "fetch-socks" {
-  export function socksDispatcher(
-    proxy: { type: number; host: string; port: number },
-    options?: Record<string, unknown>
-  ): import("undici").Dispatcher;
-}
-
 declare module "figlet" {
   export default function figlet(
     text: string,
@@ -114,7 +107,9 @@ declare module "yazl" {
   export class ZipFile {
     addFile(realPath: string, metadataPath: string): void;
     addBuffer(buffer: Buffer, metadataPath: string): void;
+    addEmptyDirectory(metadataPath: string, options?: Record<string, unknown>): void;
     end(options?: Record<string, unknown>, callback?: () => void): void;
+    on(event: string, listener: (...args: unknown[]) => void): this;
     outputStream: NodeJS.ReadableStream;
   }
 }

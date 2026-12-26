@@ -67,3 +67,49 @@ export async function findStaleComboModelRefs(providerId: string): Promise<Stale
   }
   return stale;
 }
+
+/** Provider an explicit combo step pins, or null for any other step kind. */
+function explicitStepProvider(step: unknown): string | null {
+  if (!isExplicitModelStep(step)) return null;
+  const model = getComboModelString(step);
+  if (!model) return null;
+  return getComboModelProvider(step) || parseModel(model).provider || null;
+}
+
+async function collectExplicitStepProviders(): Promise<Set<string>> {
+  const providers = new Set<string>();
+  for (const combo of await getCombos()) {
+    const steps = Array.isArray(combo.models) ? (combo.models as unknown[]) : [];
+    for (const step of steps) {
+      const provider = explicitStepProvider(step);
+      if (provider) providers.add(provider);
+    }
+  }
+  return providers;
+}
+
+/**
+ * Stale refs across every provider an explicit combo step pins, for the combo
+ * editor badge. Each provider keeps the same fail-open rule as above.
+ */
+export async function findAllStaleComboModelRefs(
+  // Optional lookup supports deterministic isolation tests without breaking the
+  // real catalog/DB reader used by the combo editor.
+  lookupProvider: (providerId: string) => Promise<StaleComboModelRef[]> = findStaleComboModelRefs
+): Promise<StaleComboModelRef[]> {
+  // A step can match two provider ids (alias vs canonical), so dedupe by key.
+  const byKey = new Map<string, StaleComboModelRef>();
+  for (const providerId of await collectExplicitStepProviders()) {
+    try {
+      for (const ref of await lookupProvider(providerId)) {
+        const key = JSON.stringify([ref.comboId, ref.stepId, ref.model]);
+        if (!byKey.has(key)) byKey.set(key, ref);
+      }
+    } catch {
+      // An unavailable provider catalog must not hide badges for other providers.
+      // This is a read-only hint; no combo is modified by skipping one provider.
+      continue;
+    }
+  }
+  return [...byKey.values()];
+}

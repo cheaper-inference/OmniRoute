@@ -37,34 +37,33 @@ il-karatteristiċi:
 
 ## Konfigurazzjoni
 
-Ma hemm **l-ebda varjabbli tal-ambjent** għat-token jew għall-URL bażi ta’ Obsidian —
-it-tnejn jinħażnu fit-tabella SQLite `key_value` (namespace `obsidian`) permezz ta’
-`src/lib/db/obsidian.ts`. It-token ikun **ikkriptat waqt il-ħażna** (AES-256-GCM, b’għażla
-ta’ kompatibbiltà retroattiva għal plaintext). Ikkonfigura mit-tab **Context Sources**
-tad-dashboard tal-Endpoint (`ObsidianSourceCard`), jew permezz tal-API REST tas-settings.
+Ma hemm **l-ebda varjabbli tal-ambjent** għat-token ta’ Obsidian jew għall-URL bażi — it-tnejn huma
+maħżuna fit-tabella SQLite `key_value` (namespace `obsidian`) permezz ta’
+`src/lib/db/obsidian.ts`. It-token huwa **kripted waqt il-ħżin** (AES-256-GCM, b’għażla
+ta’ kompatibbiltà retroattiva bi plaintext). Ikkonfigurah mit-tab **Context Sources** tad-
+dashboard tal-Endpoint (`ObsidianSourceCard`), jew permezz tal-API REST tas-settings.
 
 > [!IMPORTANT]
-> Il-plugin **Obsidian Local REST API** irid ikun installat u qed jaħdem. L-interfaċċa
-> REST tiegħu tisma’ fuq **HTTP `127.0.0.1:27123`** (il-URL bażi predefinit). Il-port
-> `27124` huwa endpoint MCP/HTTPS _separat_ u jiġi espliċitament miċħud mir-route
-> tas-settings. Jekk qed tikkonnettja minn apparat ieħor, uża
-> `http://<tailscale-ip>:27123`.
+> Il-plugin **Obsidian Local REST API** irid ikun installat u qed jaħdem. L-interfaċċa REST
+> tiegħu tisma’ fuq **HTTP `127.0.0.1:27123`** (il-URL bażi predefinit). Il-port `27124`
+> huwa endpoint MCP/HTTPS _separat_ u jiġi espliċitament miċħud mir-rotta tas-settings.
+> Jekk qed tikkonnettja minn apparat ieħor, uża `http://<tailscale-ip>:27123`.
 
 ### Ċwievet tal-konfigurazzjoni (SQLite `key_value`, namespace `obsidian`)
 
-| Ċavetta           | Għan                                                                   | Ikkriptata |
-| ----------------- | ---------------------------------------------------------------------- | ---------- |
-| `api_key`         | Token bearer tal-Local REST API                                        | iva        |
-| `base_url`        | URL bażi REST (predefinit `http://127.0.0.1:27123`)                    | le         |
-| `vault_path`      | Path assolut għad-direttorju tal-vault (għas-sinkronizzazzjoni)        | le         |
-| `webdav_username` | Username WebDAV iġġenerat (sinkronizzazzjoni tal-vault)                | le         |
-| `webdav_password` | Password WebDAV iġġenerata (sinkronizzazzjoni tal-vault)               | iva        |
-| `webdav_enabled`  | Jekk is-sinkronizzazzjoni tal-vault permezz ta’ WebDAV hijiex attivata | le         |
+| Ċavetta           | Għan                                                                   | Kriptata |
+| ----------------- | ---------------------------------------------------------------------- | -------- |
+| `api_key`         | Token bearer tal-Local REST API                                        | iva      |
+| `base_url`        | URL bażi REST (predefinit `http://127.0.0.1:27123`)                    | le       |
+| `vault_path`      | Mogħdija assoluta għad-direttorju tal-vault (għas-sinkronizzazzjoni)   | le       |
+| `webdav_username` | Isem tal-utent WebDAV iġġenerat (sinkronizzazzjoni tal-vault)          | le       |
+| `webdav_password` | Password WebDAV iġġenerata (sinkronizzazzjoni tal-vault)               | iva      |
+| `webdav_enabled`  | Jekk is-sinkronizzazzjoni tal-vault permezz ta’ WebDAV hijiex attivata | le       |
 
 ### Ikkonfigura permezz ta’ REST
 
 ```bash
-# Issejvja + ivvalida t-token tal-Local REST API (POST jivvalidah permezz ta’ verifika tal-istatus)
+# Issejvja u vvalida t-token tal-Local REST API (POST jivvalida permezz ta’ verifika tal-istatus)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
@@ -76,19 +75,17 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Il-metodi kollha jeħtieġu awtentikazzjoni tad-dashboard. `POST` jiċħad kwalunkwe URL
-fuq il-port `27124` u jivvalida t-token billi jsejjaħ l-endpoint tal-istatus tal-Local
-REST API qabel ma jippersistih.
+Il-metodi kollha jeħtieġu awtentikazzjoni tad-dashboard. `POST` jirrifjuta kwalunkwe URL fuq il-port `27124`
+u jivvalida t-token billi jsejjaħ l-endpoint tal-istatus tal-Local REST API qabel ma jaħżnu b’mod permanenti.
 
 ### Sinkronizzazzjoni tal-vault permezz ta’ WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` jimmaniġġja sinkronizzazzjoni
-fakultattiva tal-vault appoġġjata minn WebDAV (imħaddma minn
-`src/lib/obsidianSync.ts`). Meta tiġi attivata, tidderieġi lil OmniRoute lejn direttorju
-lokali tal-vault u tiġġenera par każwali ta’ username/password għal WebDAV:
+`src/app/api/settings/obsidian/webdav/route.ts` jimmaniġġja sinkronizzazzjoni fakultattiva
+tal-vault appoġġjata minn WebDAV (immexxija minn `src/lib/obsidianSync.ts`). Meta tiġi attivata,
+tidderieġi lil OmniRoute lejn direttorju lokali tal-vault u tiġġenera par każwali ta’ isem tal-utent/password għal WebDAV:
 
 ```bash
-# Attiva s-sinkronizzazzjoni WebDAV għal direttorju tal-vault (tiġġenera username/password)
+# Attiva s-sinkronizzazzjoni WebDAV għal direttorju tal-vault (tiġġenera isem tal-utent/password)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
@@ -96,70 +93,72 @@ curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
 # Ikseb l-istatus tas-sinkronizzazzjoni WebDAV (il-kredenzjali jintbagħtu lura biss waqt li tkun attivata)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Iddiżattiva s-sinkronizzazzjoni WebDAV (ineħħi l-kredenzjali + il-fajl .stignore ġestit)
+# Iddiżattiva s-sinkronizzazzjoni WebDAV (tneħħi l-kredenzjali u l-.stignore mmaniġġjat)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### Sors ta’ kuntest għal kull API key (fakultattiv)
+### Sigurtà u Trasport
 
-Il-konfigurazzjoni ta’ Obsidian tista’ tiġi limitata **għal kull API key** permezz
-tat-tabella `api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Meta
-sejħa MCP tinkludi id awtentikat ta’ API key, `getObsidianConfigForApiKey()` jippreferi
-t-token/URL bażi/path tal-vault ta’ dik iċ-ċavetta stess (`source: "api_key"`) u,
-jekk ma jkunx hemm, juża l-konfigurazzjoni globali (`source: "global"`).
+L-awtentikazzjoni WebDAV tinforza traċċar u lockout ta' falliment għal kull IP (10 tentattivi falluti f'tieqa ta' 60 sekonda jqanqlu lockout ta' 5 minuti `429 Too Many Requests` u `Retry-After`). Minħabba li WebDAV jittrasmetti kredenzjali ta' awtentikazzjoni Bażika, it-terminazzjoni TLS (jew rotta fuq mina sigura bħal Tailscale jew Cloudflare Tunnel) hija rrakkomandata bil-qawwa meta taċċessa l-endpoint WebDAV barra loopback.
 
-## Għodod MCP (22)
+### Sors tal-kuntest għal kull ċavetta API (fakultattiv)
 
-Definiti f’`open-sse/mcp-server/tools/obsidianTools.ts`. It-token/URL bażi jiġu riżolti
-għal kull sejħa (l-ewwel skont iċ-ċavetta API, imbagħad globalment). Għodod li jaċċessaw is-**server tas-sinkronizzazzjoni**
-ta’ OmniRoute (l-erba’ għodod `obsidian_sync_*`) jeħtieġu wkoll it-token tal-awtentikazzjoni tas-sinkronizzazzjoni kkonfigurat
-fis-settings ta’ OmniRoute.
+Il-konfigurazzjoni ta’ Obsidian tista’ tiġi limitata **għal kull ċavetta API** permezz tat-tabella
+`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Meta sejħa MCP iġġorr id ta’
+ċavetta API awtentikata, `getObsidianConfigForApiKey()` jippreferi t-token/URL-bażi/mogħdija-tal-vault
+proprji ta’ dik iċ-ċavetta (`source: "api_key"`) u, jekk dawn ma jkunux disponibbli, juża l-konfigurazzjoni globali (`source: "global"`).
 
-### Għodod tal-qari (`read:obsidian`)
+L-għodod MCP li mhumiex għas-sinkronizzazzjoni jeħtieġu identità solvuta tas-sejjieħ qabel ma jaqraw din il-konfigurazzjoni.
+Sejjieħ mingħajr identità jirċievi `Obsidian API token not configured`, u ma tintbagħat l-ebda
+talba lill-vault. Is-sejjieħa HTTP jiġu solvuti permezz tal-kredenzjali tat-talba tagħhom; is-sejjieħa stdio
+jistgħu jiġu solvuti permezz ta’ `OMNIROUTE_API_KEY` jew `ROUTER_API_KEY`. Sejjieħ HTTP mhux solvut
+ma jistax jiret l-identità tal-ambjent tas-server. IDs ta’ placeholder waħedhom ma jawtorizzawx
+aċċess; kredenzjali valida tal-ambjent li tissolva għal `env-key` tibqa’ appoġġjata.
+Ċwievet awtentikati mingħajr konfigurazzjoni Obsidian speċifika għaċ-ċavetta jibqgħu jużaw il-konfigurazzjoni globali bħala alternattiva.
+L-erba’ għodod `obsidian_sync_*` iżommu l-imġiba separata tagħhom għat-token tas-sinkronizzazzjoni.
 
-| Għodda                       | Deskrizzjoni                                                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | Iċċekkja jekk il-Local REST API hijiex aċċessibbli u awtentikata.                                                                            |
-| `obsidian_search_simple`     | Tiftix fit-test sħiħ tal-kontenut tan-noti; jirritorna siltiet bil-mogħdijiet tal-fajls.                                                     |
-| `obsidian_search_structured` | Fittex billi tuża espressjoni JSON Logic (filtri and/or/regex/path).                                                                         |
-| `obsidian_read_note`         | Aqra nota permezz ta’ mogħdija relattiva għall-vault; b’mod fakultattiv intestatura/blokka/frontmatter speċifiċi.                            |
-| `obsidian_list_vault`        | Elenka l-fajls u d-direttorji fil-vault (siġra ta’ entrati).                                                                                 |
-| `obsidian_get_document_map`  | Ikseb l-istruttura tal-intestaturi tan-nota bħala mappa ta’ intestaturi → numri tal-linji.                                                   |
-| `obsidian_get_note_metadata` | Ikseb il-frontmatter, it-tags, il-links, u l-għadd ta’ karattri/kliem mingħajr il-kontenut sħiħ.                                             |
-| `obsidian_get_active_file`   | Ikseb il-mogħdija + il-kontenut tal-fajl attiv bħalissa f’Obsidian.                                                                          |
-| `obsidian_get_periodic_note` | Ikseb in-nota perjodika ta’ kuljum/kull ġimgħa/kull xahar għal data (illum jekk titħalla barra).                                             |
-| `obsidian_get_tags`          | Elenka t-tags kollha tal-vault bil-frekwenzi tagħhom.                                                                                        |
-| `obsidian_list_commands`     | Elenka l-IDs tal-kmandi disponibbli ta’ Obsidian (uża ma’ `obsidian_execute_command`).                                                       |
-| `obsidian_sync_status`       | Status tas-server tas-sinkronizzazzjoni ta’ OmniRoute: jekk hux qed jaħdem, isem il-vault, port, ħin ta’ tħaddim, l-aħħar sinkronizzazzjoni. |
-| `obsidian_sync_conflicts`    | Elenka l-kunflitti tas-sinkronizzazzjoni mhux solvuti (mogħdija, mogħdija tal-kunflitt, ħin tal-identifikazzjoni).                           |
+## għodda MCP (22)
 
-### Għodod tal-kitba (`write:obsidian`)
+Defined in `open-sse/mcp-server/tools/obsidianTools.ts`. Iż token/base-URL jiġu solvuti għal kull sejħa (per-API-key l-ewwel, imbagħad globali). Għodda li laqtu l OmniRoute** server tas-sinkronizzazzjoni** (l-erba' għodod `obsidian_sync_*` ) jirrikjedu wkoll it-token ta' awtorizzazzjoni tas-sinkronizzazzjoni kkonfigurat fis-settings OmniRoute.
+
+### Aqra għodda (`read:obsidian`)
+
+| Għodda                       | Deskrizzjoni                                                                                          |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Iċċekkja jekk il-Lokali REST API hix aċċessibbli u awtentikata.                                       |
+| `obsidian_search_simple`     | Tfittxija bit-test sħiħ tal-kontenut tan-noti; jirritorna snippets b'mogħdijiet tal-fajls.            |
+| `obsidian_search_structured` | Fittex bl-użu ta' espressjoni loġika JSON (filtri and/or/regex/path ).                                |
+| `obsidian_read_note`         | Aqra nota mill-mogħdija relattiva tal-kaxxa-forti; optionalment heading/block/frontmatter./ifika      |
+| `obsidian_list_vault`        | Lista fajls u direttorji fil-kaxxa-forti (siġra tal-entrati).                                         |
+| `obsidian_get_document_map`  | Ikseb l-istruttura tal-intestatura tan-nota bħala mappa tal-intestaturi → numri tal-linja.            |
+| `obsidian_get_note_metadata` | Ikseb frontmatter, tags, links, char/word għadd mingħajr il-kontenut sħiħ.                            |
+| `obsidian_get_active_file`   | Ikseb il-kontenut + tal-passaġġ tal-fajl attiv bħalissa Obsidian.                                     |
+| `obsidian_get_periodic_note` | Niżżel in-nota perjodika daily/weekly/monthly għal data (illum jekk titħalla barra).                  |
+| `obsidian_get_tags`          | Elenka t-tikketti kollha tal-kaxxa-forti bil-frekwenzi tagħhom.                                       |
+| `obsidian_list_commands`     | Lista disponibbli Obsidian kmand IDs (uża ma `obsidian_execute_command`).                             |
+| `obsidian_sync_status`       | OmniRoute sync server status: running, isem tal-kaxxa-forti, port, uptime, l-aħħar sinkronizzazzjoni. |
+| `obsidian_sync_conflicts`    | Elenka l-kunflitti tas-sinkronizzazzjoni mhux solvuti (mogħdija, mogħdija tal-kunflitt, misjuba-at).  |
+
+### Għodda tal-kitba (`write:obsidian`)
 
 | Għodda                           | Deskrizzjoni                                                                                        |
 | -------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Oħloq jew issostitwixxi nota b’kontenut Markdown partikolari.                                       |
-| `obsidian_append_note`           | Żid kontenut ma’ nota; b’mod fakultattiv ma’ intestatura/blokka speċifika.                          |
-| `obsidian_patch_note`            | Żid wara/żid qabel/issostitwixxi b’mod preċiż f’intestatura, blokka, jew kamp tal-frontmatter.      |
-| `obsidian_delete_note`           | Ħassar nota b’mod permanenti mill-vault.                                                            |
-| `obsidian_move_note`             | Ċaqlaq jew semmi mill-ġdid nota fil-vault.                                                          |
-| `obsidian_execute_command`       | Eżegwixxi kmand ta’ Obsidian permezz tal-ID tal-kmand tiegħu.                                       |
-| `obsidian_open_file`             | Iftaħ fajl f’Obsidian (joħolqu jekk ma jkunx jeżisti).                                              |
-| `obsidian_sync_trigger`          | Attiva sinkronizzazzjoni bidirezzjonali immedjata tal-vault bejn id-desktop↔il-mobile.              |
-| `obsidian_sync_resolve_conflict` | Issolvi kunflitt tas-sinkronizzazzjoni: żomm `local` (mobile), `remote` (desktop), jew `keep-both`. |
+| `obsidian_write_note`            | Oħloq jew iżżid nota b'kontenut ta' Markdown mogħti.                                                |
+| `obsidian_append_note`           | Ehmeż kontenut ma' nota; għażla għal heading/block. speċifika                                       |
+| `obsidian_patch_note`            | Kirurġikament append/prepend/replace fuq heading, block, jew frontmatter field.                     |
+| `obsidian_delete_note`           | Ħassar b'mod permanenti nota mill-kaxxa-forti.                                                      |
+| `obsidian_move_note`             | Ċaqlaq jew semmi mill-ġdid nota fil-kaxxa-forti.                                                    |
+| `obsidian_execute_command`       | Teżegwixxi kmand Obsidian bil-kmand tiegħu ID.                                                      |
+| `obsidian_open_file`             | Iftaħ fajl Obsidian (joħloqh jekk ma jeżistix).                                                     |
+| `obsidian_sync_trigger`          | Ixpruna sinkronizzazzjoni immedjata tal-kaxxa-forti mobbli tad-desktop ↔ bidirezzjonali.            |
+| `obsidian_sync_resolve_conflict` | Issolvi kunflitt ta' sinkronizzazzjoni: żomm `local` (mobbli), `remote` (desktop), jew `keep-both`. |
 
 > [!NOTE]
-> Il-miri ta’ `obsidian_patch_note` jaċċettaw `targetType` ta’ `heading | block | frontmatter`
-> u `operation` ta’ `append | prepend | replace`, b’`createTargetIfMissing`
-> fakultattiv. L-erba’ għodod `obsidian_sync_*` jikkomunikaw mas-server lokali tas-sinkronizzazzjoni
-> (`http://127.0.0.1:27781` awtomatikament) u jeħtieġu t-token tas-sinkronizzazzjoni.
+> Il-miri `obsidian_patch_note` jaċċettaw `targetType` ta' `heading | block | frontmatter` u `operation` ta' `append | prepend | replace`, `createTargetIfMissing` fakultattiv. L-erba' għodod `obsidian_sync_*` jitkellmu mas-server tas-sinkronizzazzjoni lokali (`http://127.0.0.1:27781` b'mod awtomatiku) u jeħtieġu t-token tas-sinkronizzazzjoni.
 
 ### Ambiti
 
-L-għodod tal-qari jeħtieġu `read:obsidian`; l-għodod tal-kitba jeħtieġu `write:obsidian`. L-infurzar
-huwa identiku għal dak ta’ Notion — jiġi ġestit minn `withScopeEnforcement()` f’
-`open-sse/mcp-server/server.ts`, ikkontrollat minn `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, bl-
-ambiti permessi miksuba minn `OMNIROUTE_MCP_SCOPES` jew mill-kuntest tal-ambitu taċ-ċavetta API. Ara
-[MCP-SERVER.md](./MCP-SERVER.md).
+Read tools jeħtieġu `read:obsidian`; għodod tal-kitba jeħtieġu `write:obsidian`. L-infurzar huwa identiku għal Notion — immaniġġjat minn `withScopeEnforcement()` `open-sse/mcp-server/server.ts`, gated on `OMNIROUTE_MCP_ENFORCE_SCOPES=true` u sfurzat għal min iċempel HTTP/SSE li ċ-ċavetta API tagħhom m'għandhiex `manage`/`admin`, b'ambiti permessi ġejjin minn `OMNIROUTE_MCP_SCOPES` jew mill-kuntest tal-ambitu taċ-ċavetta API. Ara [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Endpoints
 

@@ -32,27 +32,27 @@ Obsidian và (tùy chọn) điều phối quá trình đồng bộ kho ghi chú 
 ## Thiết lập
 
 **Không có biến môi trường** cho token hoặc URL cơ sở của Obsidian — cả hai đều được
-lưu trong bảng SQLite `key_value` (không gian tên `obsidian`) thông qua
-`src/lib/db/obsidian.ts`. Token được **mã hóa khi lưu trữ** (AES-256-GCM, với cơ chế
-dự phòng tương thích ngược bằng văn bản thuần). Hãy cấu hình từ tab **Nguồn ngữ cảnh** của
-bảng điều khiển Điểm cuối (`ObsidianSourceCard`), hoặc thông qua API REST cài đặt.
+lưu trữ trong bảng SQLite `key_value` (namespace `obsidian`) thông qua
+`src/lib/db/obsidian.ts`. Token được **mã hóa khi lưu trữ** (AES-256-GCM, với
+cơ chế dự phòng tương thích ngược dùng văn bản thuần). Cấu hình từ tab **Nguồn ngữ cảnh** của
+bảng điều khiển Endpoint (`ObsidianSourceCard`), hoặc thông qua API REST cài đặt.
 
 > [!IMPORTANT]
 > Plugin **Obsidian Local REST API** phải được cài đặt và đang chạy. Giao diện REST của
 > plugin lắng nghe trên **HTTP `127.0.0.1:27123`** (URL cơ sở mặc định). Cổng `27124`
-> là một điểm cuối MCP/HTTPS _riêng biệt_ và bị tuyến cài đặt từ chối rõ ràng.
-> Nếu kết nối từ một thiết bị khác, hãy dùng `http://<tailscale-ip>:27123`.
+> là một điểm cuối MCP/HTTPS _riêng biệt_ và bị route cài đặt từ chối rõ ràng.
+> Nếu kết nối từ một thiết bị khác, hãy sử dụng `http://<tailscale-ip>:27123`.
 
-### Các khóa cấu hình (SQLite `key_value`, không gian tên `obsidian`)
+### Các khóa cấu hình (SQLite `key_value`, namespace `obsidian`)
 
-| Khóa              | Mục đích                                                 | Được mã hóa |
-| ----------------- | -------------------------------------------------------- | ----------- |
-| `api_key`         | Token mang xác thực của Local REST API                   | có          |
-| `base_url`        | URL cơ sở REST (mặc định `http://127.0.0.1:27123`)       | không       |
-| `vault_path`      | Đường dẫn tuyệt đối tới thư mục kho ghi chú (để đồng bộ) | không       |
-| `webdav_username` | Tên người dùng WebDAV được tạo (đồng bộ kho ghi chú)     | không       |
-| `webdav_password` | Mật khẩu WebDAV được tạo (đồng bộ kho ghi chú)           | có          |
-| `webdav_enabled`  | Liệu đồng bộ kho ghi chú WebDAV có được bật hay không    | không       |
+| Khóa              | Mục đích                                            | Được mã hóa |
+| ----------------- | --------------------------------------------------- | ----------- |
+| `api_key`         | Token bearer của Local REST API                     | có          |
+| `base_url`        | URL cơ sở REST (mặc định `http://127.0.0.1:27123`)  | không       |
+| `vault_path`      | Đường dẫn tuyệt đối đến thư mục vault (để đồng bộ)  | không       |
+| `webdav_username` | Tên người dùng WebDAV được tạo (đồng bộ vault)      | không       |
+| `webdav_password` | Mật khẩu WebDAV được tạo (đồng bộ vault)            | có          |
+| `webdav_enabled`  | Liệu đồng bộ vault qua WebDAV có được bật hay không | không       |
 
 ### Cấu hình qua REST
 
@@ -69,18 +69,17 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Tất cả phương thức đều yêu cầu xác thực bảng điều khiển. `POST` từ chối mọi URL trên cổng
-`27124` và xác thực token bằng cách gọi điểm cuối trạng thái của Local REST API trước khi lưu.
+Tất cả các phương thức đều yêu cầu xác thực bảng điều khiển. `POST` từ chối mọi URL trên cổng `27124`
+và xác thực token bằng cách gọi điểm cuối trạng thái của Local REST API trước khi lưu lại.
 
-### Đồng bộ kho ghi chú WebDAV
+### Đồng bộ vault qua WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` quản lý tính năng đồng bộ kho ghi chú
-dựa trên WebDAV (do `src/lib/obsidianSync.ts` điều khiển). Khi bật, tính năng này trỏ
-OmniRoute tới một thư mục kho ghi chú cục bộ và tạo một cặp tên người dùng/mật khẩu
-WebDAV ngẫu nhiên:
+`src/app/api/settings/obsidian/webdav/route.ts` quản lý tính năng đồng bộ vault tùy chọn
+dựa trên WebDAV (được điều khiển bởi `src/lib/obsidianSync.ts`). Khi bật, tính năng này trỏ OmniRoute đến một
+thư mục vault cục bộ và tạo một cặp tên người dùng/mật khẩu WebDAV ngẫu nhiên:
 
 ```bash
-# Bật đồng bộ WebDAV cho một thư mục kho ghi chú (tạo tên người dùng/mật khẩu)
+# Bật đồng bộ WebDAV cho một thư mục vault (tạo tên người dùng/mật khẩu)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
@@ -92,66 +91,68 @@ curl http://localhost:20128/api/settings/obsidian/webdav
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### An ninh & Vận tải
+
+Xác thực WebDAV thực thi việc theo dõi và khóa lỗi trên mỗi IP (10 lần thử không thành công trong khoảng thời gian 60 giây sẽ kích hoạt khóa 5 phút với `429 Too Many Requests` và `Retry-After`). Vì WebDAV truyền thông tin xác thực Cơ bản nên việc chấm dứt TLS (hoặc định tuyến qua một đường hầm an toàn như Tailscale hoặc Cloudflare Tunnel) được khuyến khích mạnh mẽ khi truy cập điểm cuối WebDAV bên ngoài vòng lặp.
+
 ### Nguồn ngữ cảnh theo từng khóa API (tùy chọn)
 
-Cấu hình Obsidian có thể được đặt phạm vi **theo từng khóa API** thông qua bảng
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Khi một lệnh gọi MCP
-mang id khóa API đã được xác thực, `getObsidianConfigForApiKey()` ưu tiên
-token/URL cơ sở/đường dẫn kho ghi chú riêng của khóa đó (`source: "api_key"`) và nếu không
-có thì dùng cấu hình toàn cục làm phương án dự phòng (`source: "global"`).
+Cấu hình Obsidian có thể được giới hạn phạm vi **theo từng khóa API** thông qua bảng `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Khi một lệnh gọi MCP mang theo id khóa API đã xác thực,
+`getObsidianConfigForApiKey()` ưu tiên token/URL-cơ-sở/đường-dẫn-vault riêng của khóa đó
+(`source: "api_key"`) và nếu không có thì dùng cấu hình toàn cục làm phương án dự phòng (`source: "global"`).
 
-## Công cụ MCP (22)
+Các công cụ MCP không dùng để đồng bộ yêu cầu danh tính người gọi đã được phân giải trước khi đọc cấu hình này.
+Người gọi không có danh tính sẽ nhận được `Obsidian API token not configured`, và không có yêu cầu nào
+được gửi đến vault. Người gọi HTTP được phân giải thông qua thông tin xác thực trong yêu cầu của họ; người gọi stdio
+có thể được phân giải thông qua `OMNIROUTE_API_KEY` hoặc `ROUTER_API_KEY`. Người gọi HTTP chưa được phân giải
+không thể kế thừa danh tính môi trường của máy chủ. Chỉ riêng các ID giữ chỗ không cấp quyền
+truy cập; thông tin xác thực môi trường hợp lệ phân giải thành `env-key` vẫn được hỗ trợ.
+Các khóa đã xác thực nhưng không có cấu hình Obsidian riêng cho khóa vẫn sử dụng phương án dự phòng toàn cục.
+Bốn công cụ `obsidian_sync_*` vẫn giữ hành vi token đồng bộ riêng biệt của chúng.
 
-Được định nghĩa trong `open-sse/mcp-server/tools/obsidianTools.ts`. Token/base-URL được phân giải
-cho từng lệnh gọi (ưu tiên theo API key, sau đó mới đến cấu hình toàn cục). Các công cụ truy cập **máy chủ đồng bộ**
-OmniRoute (bốn công cụ `obsidian_sync_*`) còn yêu cầu token xác thực đồng bộ được cấu hình
-trong phần cài đặt OmniRoute.
+## công cụ MCP (22)
+
+Được xác định trong `open-sse/mcp-server/tools/obsidianTools.ts`. token/base-URL được giải quyết cho mỗi cuộc gọi (trước tiên là trên mỗi khóa API, sau đó là chung). Công cụ đạt được OmniRoute** máy chủ đồng bộ** (bốn công cụ `obsidian_sync_*` ) cũng yêu cầu mã thông báo xác thực đồng bộ hóa được định cấu hình trong cài đặt OmniRoute.
 
 ### Công cụ đọc (`read:obsidian`)
 
-| Công cụ                      | Mô tả                                                                                                        |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `obsidian_check_status`      | Kiểm tra xem Local REST API có thể truy cập được và đã xác thực hay chưa.                                    |
-| `obsidian_search_simple`     | Tìm kiếm toàn văn trong nội dung ghi chú; trả về các đoạn trích kèm đường dẫn tệp.                           |
-| `obsidian_search_structured` | Tìm kiếm bằng biểu thức JSON Logic (các bộ lọc and/or/regex/path).                                           |
-| `obsidian_read_note`         | Đọc ghi chú theo đường dẫn tương đối với vault; có thể chỉ định heading/block/frontmatter cụ thể.            |
-| `obsidian_list_vault`        | Liệt kê các tệp và thư mục trong vault (dạng cây mục nhập).                                                  |
-| `obsidian_get_document_map`  | Lấy cấu trúc heading của ghi chú dưới dạng ánh xạ heading → số dòng.                                         |
-| `obsidian_get_note_metadata` | Lấy frontmatter, thẻ, liên kết và số ký tự/từ mà không cần toàn bộ nội dung.                                 |
-| `obsidian_get_active_file`   | Lấy đường dẫn + nội dung của tệp hiện đang hoạt động trong Obsidian.                                         |
-| `obsidian_get_periodic_note` | Lấy ghi chú định kỳ hằng ngày/hằng tuần/hằng tháng cho một ngày (mặc định là hôm nay nếu bỏ qua).            |
-| `obsidian_get_tags`          | Liệt kê tất cả thẻ trong vault cùng tần suất xuất hiện.                                                      |
-| `obsidian_list_commands`     | Liệt kê các ID lệnh Obsidian hiện có (dùng với `obsidian_execute_command`).                                  |
-| `obsidian_sync_status`       | Trạng thái máy chủ đồng bộ OmniRoute: đang chạy, tên vault, cổng, thời gian hoạt động, lần đồng bộ gần nhất. |
-| `obsidian_sync_conflicts`    | Liệt kê các xung đột đồng bộ chưa được giải quyết (đường dẫn, đường dẫn xung đột, thời điểm phát hiện).      |
+| Dụng cụ                      | Sự miêu tả                                                                                                        |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | Kiểm tra xem REST API cục bộ có thể truy cập và xác thực hay không.                                               |
+| `obsidian_search_simple`     | Tìm kiếm toàn văn nội dung ghi chú; trả về các đoạn có đường dẫn tệp.                                             |
+| `obsidian_search_structured` | Tìm kiếm bằng biểu thức Logic JSON (bộ lọc and/or/regex/path ).                                                   |
+| `obsidian_read_note`         | Đọc ghi chú theo đường dẫn tương đối vault; tùy chọn một heading/block/frontmatter. cụ thể                        |
+| `obsidian_list_vault`        | Liệt kê các tập tin và thư mục trong vault (cây mục).                                                             |
+| `obsidian_get_document_map`  | Lấy cấu trúc tiêu đề của ghi chú dưới dạng bản đồ các số dòng → của tiêu đề.                                      |
+| `obsidian_get_note_metadata` | Nhận frontmatter, tags, links, char/word count mà không có nội dung đầy đủ.                                       |
+| `obsidian_get_active_file`   | Lấy nội dung đường dẫn + của tệp hiện đang hoạt động trong Obsidian.                                              |
+| `obsidian_get_periodic_note` | Nhận ghi chú định kỳ daily/weekly/monthly cho một ngày (hôm nay nếu bị bỏ qua).                                   |
+| `obsidian_get_tags`          | Liệt kê tất cả các thẻ vault với tần số của chúng.                                                                |
+| `obsidian_list_commands`     | Liệt kê lệnh Obsidian có sẵn IDs (sử dụng với `obsidian_execute_command`).                                        |
+| `obsidian_sync_status`       | Trạng thái máy chủ đồng bộ hóa OmniRoute : đang chạy, tên vault, cổng, thời gian hoạt động, đồng bộ hóa lần cuối. |
+| `obsidian_sync_conflicts`    | Liệt kê các xung đột đồng bộ hóa chưa được giải quyết (đường dẫn, đường dẫn xung đột, được phát hiện tại).        |
 
-### Công cụ ghi (`write:obsidian`)
+### Công cụ viết (`write:obsidian`)
 
-| Công cụ                          | Mô tả                                                                                              |
-| -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Tạo hoặc ghi đè một ghi chú bằng nội dung Markdown được cung cấp.                                  |
-| `obsidian_append_note`           | Nối thêm nội dung vào ghi chú; có thể chỉ định một heading/block cụ thể.                           |
-| `obsidian_patch_note`            | Nối thêm/chèn trước/thay thế chính xác tại một heading, block hoặc trường frontmatter.             |
-| `obsidian_delete_note`           | Xóa vĩnh viễn một ghi chú khỏi vault.                                                              |
-| `obsidian_move_note`             | Di chuyển hoặc đổi tên một ghi chú trong vault.                                                    |
-| `obsidian_execute_command`       | Thực thi một lệnh Obsidian theo ID lệnh của lệnh đó.                                               |
-| `obsidian_open_file`             | Mở một tệp trong Obsidian (tạo tệp nếu chưa tồn tại).                                              |
-| `obsidian_sync_trigger`          | Kích hoạt ngay quá trình đồng bộ vault hai chiều giữa máy tính↔thiết bị di động.                   |
-| `obsidian_sync_resolve_conflict` | Giải quyết xung đột đồng bộ: giữ `local` (thiết bị di động), `remote` (máy tính) hoặc `keep-both`. |
+| Dụng cụ                          | Sự miêu tả                                                                                           |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | Tạo hoặc ghi đè ghi chú bằng nội dung Markdown nhất định.                                            |
+| `obsidian_append_note`           | Nối nội dung vào ghi chú; tùy chọn cho một heading/block. cụ thể                                     |
+| `obsidian_patch_note`            | Phẫu thuật append/prepend/replace tại một trường tiêu đề, khối hoặc mặt trước.                       |
+| `obsidian_delete_note`           | Xóa vĩnh viễn một ghi chú khỏi vault.                                                                |
+| `obsidian_move_note`             | Di chuyển hoặc đổi tên ghi chú trong vault.                                                          |
+| `obsidian_execute_command`       | Thực hiện lệnh Obsidian bằng lệnh ID của nó.                                                         |
+| `obsidian_open_file`             | Mở một tệp trong Obsidian (tạo nó nếu nó không tồn tại).                                             |
+| `obsidian_sync_trigger`          | Kích hoạt đồng bộ hóa vault di động ↔ trên máy tính để bàn hai chiều ngay lập tức.                   |
+| `obsidian_sync_resolve_conflict` | Giải quyết xung đột đồng bộ hóa: giữ `local` (di động), `remote` (máy tính để bàn) hoặc `keep-both`. |
 
 > [!NOTE]
-> Các đích của `obsidian_patch_note` chấp nhận `targetType` là `heading | block | frontmatter`
-> và `operation` là `append | prepend | replace`, cùng tùy chọn
-> `createTargetIfMissing`. Bốn công cụ `obsidian_sync_*` giao tiếp với máy chủ đồng bộ cục bộ
-> (`http://127.0.0.1:27781` theo mặc định) và yêu cầu token đồng bộ.
+> Mục tiêu `obsidian_patch_note` chấp nhận `targetType` của `heading | block | frontmatter` và `operation` của `append | prepend | replace`, với `createTargetIfMissing` tùy chọn. Bốn công cụ `obsidian_sync_*` giao tiếp với máy chủ đồng bộ hóa cục bộ (`http://127.0.0.1:27781` theo mặc định) và yêu cầu mã thông báo đồng bộ hóa.
 
-### Phạm vi quyền
+### Phạm vi
 
-Các công cụ đọc yêu cầu `read:obsidian`; các công cụ ghi yêu cầu `write:obsidian`. Cơ chế thực thi
-giống hệt Notion — được xử lý bởi `withScopeEnforcement()` trong
-`open-sse/mcp-server/server.ts`, được kiểm soát bởi `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, với
-các phạm vi được phép lấy từ `OMNIROUTE_MCP_SCOPES` hoặc ngữ cảnh phạm vi của API key. Xem
-[MCP-SERVER.md](./MCP-SERVER.md).
+Công cụ đọc yêu cầu `read:obsidian`; công cụ viết yêu cầu `write:obsidian`. Việc thực thi giống hệt với Notion — được xử lý bởi `withScopeEnforcement()` trong `open-sse/mcp-server/server.ts`, được kiểm soát trên `OMNIROUTE_MCP_ENFORCE_SCOPES=true` và bắt buộc đối với những người gọi HTTP/SSE có khóa API thiếu `manage`/`admin`, với phạm vi được phép có nguồn gốc từ `OMNIROUTE_MCP_SCOPES` hoặc ngữ cảnh phạm vi của khóa API. Xem [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Điểm cuối
 

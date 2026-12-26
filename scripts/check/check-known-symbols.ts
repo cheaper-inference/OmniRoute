@@ -34,7 +34,7 @@
 //
 //   (5) A2A SKILLS — chaves de A2A_SKILL_HANDLERS (src/lib/a2a/taskExecution.ts) DEVEM
 //       bater bidirecionalmente com skills[].id expostos no Agent Card
-//       (src/app/.well-known/agent.json/route.ts). Divergência em qualquer direção = fail.
+//       (src/lib/a2a/agentCardMetadata.ts). Divergência em qualquer direção = fail.
 //
 //   (6) CLOUD AGENTS — entradas de AGENTS em src/lib/cloudAgent/registry.ts DEVEM bater
 //       bidirecionalmente com os arquivos de classe em src/lib/cloudAgent/agents/
@@ -55,9 +55,10 @@
 // supressão — então a semântica de stale-enforcement não se aplica a elas.
 
 import { readFileSync, readdirSync } from "node:fs";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { dirname, resolve as resolvePath, basename, extname } from "node:path";
 import { assertNoStale } from "./lib/allowlist.mjs";
+import { isMainModule } from "../lib/is-main-module.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolvePath(HERE, "..", "..");
@@ -476,6 +477,10 @@ export const AGENT_FILE_TO_REGISTRY_KEY: Record<string, string> = {
 // ───────────────────────────────────────────────────────────────────────────
 
 async function main(): Promise<void> {
+  if (!process.env.DATA_DIR?.trim()) delete process.env.DATA_DIR;
+  if (process.env.OMNIROUTE_ALLOW_DEFAULT_DATA_DIR !== "1") {
+    await import("../../tests/_setup/isolateDataDir.ts");
+  }
   const failures: string[] = [];
 
   // ── (1) Executor conformance ──────────────────────────────────────────────
@@ -636,7 +641,7 @@ async function main(): Promise<void> {
 
   // Parse the Agent Card route statically (the skills array is a literal in the source).
   const agentCardSource = readFileSync(
-    resolvePath(REPO_ROOT, "src/app/.well-known/agent.json/route.ts"),
+    resolvePath(REPO_ROOT, "src/lib/a2a/agentCardMetadata.ts"),
     "utf8"
   );
   // Extract skill IDs: `id: "..."` lines inside the skills array.
@@ -657,7 +662,7 @@ async function main(): Promise<void> {
     failures.push(
       `[a2a-skills] ${inHandlersNotCard.length} skill(s) em A2A_SKILL_HANDLERS mas ausente(s) do Agent Card (agentes não conseguem descobrir):\n` +
         inHandlersNotCard.map((s) => `    ✗ ${s}`).join("\n") +
-        `\n    → adicione o skill em src/app/.well-known/agent.json/route.ts (skills array).`
+        `\n    → adicione o skill em src/lib/a2a/agentCardMetadata.ts (skills array).`
     );
   }
   if (inCardNotHandlers.length) {
@@ -730,7 +735,7 @@ async function main(): Promise<void> {
   );
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (isMainModule(import.meta.url)) {
   main().catch((err) => {
     console.error(
       `[known-symbols] erro fatal: ${err instanceof Error ? err.message : String(err)}`

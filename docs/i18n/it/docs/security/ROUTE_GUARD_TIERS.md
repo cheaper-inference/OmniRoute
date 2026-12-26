@@ -6,202 +6,156 @@
 
 ## Panoramica
 
-Tutte le route dell'API di gestione di OmniRoute sono classificate in uno dei tre
-livelli di protezione. La classificazione è statica, definita in `src/server/authz/routeGuard.ts`,
-e viene valutata prima dell'esecuzione di qualsiasi altro ramo di autenticazione.
+Tutti i percorsi API di gestione OmniRoute sono classificati in uno dei tre livelli di protezione. La classificazione è statica, definita in `src/server/authz/routeGuard.ts` e valutata prima dell'esecuzione di qualsiasi altro ramo di autenticazione.
+
+Nell'edizione Microsoft Store, la politica di gestione applica prima `LOCAL_ONLY`, quindi restituisce `403 STORE_EDITION_DISABLED` per i percorsi limitati. Blocca ogni metodo nei gestori di servizi incorporati in `/api/services`, incluse le letture di stato e modello, e nella ricerca degli aggiornamenti CLIProxyAPI in `/api/version-manager/check-update`. Blocca inoltre le mutazioni in `/api/local` (lanciatori di servizi locali), `/api/vnc-session`, `/api/system/version` (aggiornamenti del dashboard) e `/api/plugins/marketplace/install`, insieme alle operazioni limitate MITM, ispezione del traffico, binario del tunnel e gestione delle versioni. La pipeline di autorizzazione risponde direttamente ai preflight CORS. Le abilità integrate `eval_code` e `execute_command` applicano la restrizione dell'edizione prima di richiamare il sandbox runner.
 
 ## Livelli
 
 ### Livello 1 — LOCAL_ONLY
 
-**Applicato da:** `isLocalOnlyPath(path)` → verifica dell'host di loopback  
-**Bypass:** nessuno per impostazione predefinita. Eccezione limitata per i percorsi in
-`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` quando la richiesta include una chiave
-API valida con ambito `manage` (vedere [Eccezione per l'ambito manage](#manage-scope-carve-out)).
+**Applicato da:** controllo dell'host di loopback `isLocalOnlyPath(path)` →** Esclusione:** Nessuno per impostazione predefinita. Carve-out stretto per percorsi in `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` quando la richiesta trasporta una chiave API valida con l'ambito `manage` (vedere [Carve-out Manage-scope](#manage-scope-carve-out) ).
 
-Queste route generano processi figlio o eseguono codice a runtime. Esporle al
-traffico non di loopback consentirebbe a un autore di attacchi in possesso di un JWT valido (ad es.,
-tramite un tunnel Cloudflared/Ngrok) di attivare la generazione di processi, una classe
-di CVE nota
-([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
+Questi percorsi generano processi figli o eseguono codice runtime. Esponerli al traffico non-loopback consentirebbe a un utente malintenzionato che abbia ottenuto uno JWT valido (ad esempio, tramite un tunnel Cloudflared/Ngrok ) di attivare il processo che genera — una classe CVE nota ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Che cos'è GHSA-fhh6-4qxv-rpqj (la classe di attacco):** un server di gestione/agente
-espone un endpoint che avvia un sottoprocesso (`npm install`, `node`, un browser,
-un proxy, `git`, `tar`, …). Se tale endpoint è raggiungibile dall'esterno dell'host, perché
-l'operatore ha collocato OmniRoute dietro un tunnel nginx/Cloudflare/Tailscale e un JWT
-è trapelato, oppure l'autenticazione è stata configurata in modo errato, l'autore dell'attacco trasforma «chiamare
-un'API» in «eseguire un comando sull'host» (esecuzione di codice in remoto). OmniRoute impedisce
-questo comportamento applicando **incondizionatamente una verifica dell'host di loopback, prima di qualsiasi verifica dell'autenticazione**,
-a ogni route in grado di generare processi: un token trapelato attraverso un tunnel non può comunque
-raggiungere la funzionalità di generazione dei processi.
+**Cos'è GHSA-fhh6-4qxv-rpqj (la classe di attacco):** un server management/agent espone un endpoint che avvia un sottoprocesso (`npm install`, `node`, un browser, un proxy, `git`, `tar`, …). Se l'endpoint è raggiungibile da — fuori host perché l'operatore ha messo OmniRoute dietro un tunnel nginx/Cloudflare/Tailscale e JWT è trapelato o l'autenticazione — è stata configurata in modo errato, l'aggressore trasforma "chiama uno API" in "esegui un comando sull'host" (esecuzione di codice remoto). OmniRoute lo chiude imponendo a** controllo dell'host di loopback incondizionatamente, prima di qualsiasi controllo di autenticazione** , su ogni percorso abilitato allo spawn: un token trapelato su un tunnel non può ancora raggiungere lo spawn.
 
-**L'insieme LOCAL_ONLY completo.** La fonte autorevole è costituita da
-`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` in
-`src/server/authz/routeGuard.ts`; la tabella seguente rispecchia lo stato attuale. Il
-controllo `check-route-guard-membership` enumera ogni `route.ts` nelle directory
-con prefissi in grado di generare processi e fa fallire la CI se una qualsiasi route non è classificata come locale.
+**Il set completo LOCAL_ONLY.** La fonte autorevole è `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` in `src/server/authz/routeGuard.ts`; la tabella seguente rispecchia lo stato attuale. Il gate `check-route-guard-membership` enumera ogni `route.ts` con i prefissi abilitati allo spawn e fallisce CI se qualcuno non è classificato solo locale.
 
-| Prefisso / pattern                                                                                       | Perché è disponibile solo in locale                                                                                         |
-| -------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | Server MCP — avvia bridge stdio + gestori SSE                                                                               |
-| `/api/cli-tools/runtime/`                                                                                | Runtime degli strumenti CLI — esegue codice arbitrario dei plugin                                                           |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Writer delle impostazioni per ciascuno strumento, in grado di modificare binari/configurazioni dello strumento sull'host    |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Stesso avvio di `getCliRuntimeStatus()` dei sei endpoint analoghi sopra (GHSA-35fw-cv32-2373)                               |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | Sonde di inventario CLI — avviano `command -v` / `--version` per ogni strumento (GHSA-35fw-cv32-2373)                       |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Controllo del proxy MITM Antigravity (avvia/imposta il proxy di sistema)                                                    |
-| `/api/modality-bridge/video/`                                                                            | Sonda runtime Video Bridge rigorosamente limitata al loopback attendibile e bridge interno di estrazione                    |
-| `/api/services/`                                                                                         | Servizi incorporati (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + avvio                                    |
-| `/dashboard/providers/services/`                                                                         | Proxy inverso verso le UI dei servizi incorporati                                                                           |
-| `/api/tunnels/cloudflared`                                                                               | Installa/avvia il binario cloudflared                                                                                       |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installa/controlla tailscaled sull'host                                                                                     |
-| `/api/copilot/`                                                                                          | Driver LLM non autenticato — per impostazione predefinita disponibile solo tramite CLI                                      |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — avvia il server MITM + modifica il DNS                                                                        |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — listener http-proxy + proxy di sistema                                                                  |
-| `/api/settings/mitm`                                                                                     | Abilita l'intercettazione MITM (stato del proxy a livello di sistema)                                                       |
-| `/api/issue-agent/`                                                                                      | Agente per le issue — avvia strumenti locali sul repository                                                                 |
-| `/api/plugins/`, `/api/plugins`                                                                          | Plugin — caricati/eseguiti tramite `worker_threads` + `child_process`                                                       |
-| `/api/middleware/`                                                                                       | Middleware utente — carica/esegue il codice dell'operatore nel processo                                                     |
-| `/api/system/version`                                                                                    | Aggiornamento automatico (solo POST; GET/HEAD/OPTIONS esenti) — avvia `git checkout` + `npm install`                        |
-| `/api/db-backups/exportAll`                                                                              | Avvia `tar` per l'archivio di esportazione                                                                                  |
-| `/api/local/`                                                                                            | Avvii locali con un clic (attualmente Redis) — avvia podman/docker                                                          |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Ciclo di vita del proxy Headroom — avvia la CLI python / invia segnali al PID                                               |
-| `/api/jobs`, `/api/jobs/`                                                                                | Controllo dell'esecutore di job — esegue attività pianificate sul lato host                                                 |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` prima di importare le credenziali                                                           |
-| `/api/oauth/kiro/auto-import`                                                                            | Legge i file delle credenziali della CLI Kiro dall'host                                                                     |
-| `/api/skills/collect/`                                                                                   | Raccolta delle skill — rileva/installa strumenti locali                                                                     |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Registrazione + esecuzione dei gestori delle skill — raggiungono l'avvio del container sandbox (GHSA-jx89)                  |
-| `/api/discovery/`                                                                                        | Sonde di rilevamento della rete locale/dei provider                                                                         |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Avvia un browser con interfaccia grafica + una sessione VNC per accessi interattivi                                         |
-| `/api/acp/agents`                                                                                        | ACP — rileva e avvia i binari degli agenti CLI locali                                                                       |
-| `/api/resilience/connections`                                                                            | JSON di resilienza per account (cooldown, interruttore, blocco). L'HTML della dashboard non è riservato all'accesso locale. |
-| `/api/providers/cursor/agent-availability`                                                               | Controllo della dashboard che suggerisce l'installazione — avvia `cursor-agent status --format json`                        |
-| `/api/providers/{id}/login` (regex)                                                                      | Avvia Chromium Playwright con interfaccia grafica per l'accesso tramite cookie web                                          |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | Flusso manuale con interfaccia grafica + accesso automatico tramite telefono/SMS basato sulla sessione (avvia Playwright)   |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Rinnovo manuale della sessione Cursor — sollecita `cursor-agent`                                                            |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnostica l'installazione locale della CLI Codex (avvia il binario)                                                       |
+| Prefisso/modello                                                                                         | Perché è solo locale                                                                                             |
+| -------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | il server MCP — genera i bridge stdio + gestori SSE                                                              |
+| `/api/cli-tools/runtime/`                                                                                | Il runtime dello strumento CLI — esegue il codice plug-in arbitrario                                             |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Scrittori di impostazioni per strumento che possono toccare lo strumento binaries/config sull'host               |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Stessa generazione `getCliRuntimeStatus()` dei sei fratelli sopra (GHSA-35fw-cv32-2373)                          |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI sonde di inventario — genera `command -v` / `--version` per strumento (GHSA-35fw-cv32-2373)                  |
+| `/api/cli-tools/antigravity-mitm`                                                                        | controllo proxy Antigravity MITM (proxy di sistema spawns/points )                                               |
+| `/api/modality-bridge/video/`                                                                            | Sonda di runtime del Bridge Video Bridge con loopback affidabile e bridge di estrazione interno                  |
+| `/api/services/`                                                                                         | Servizi embedded (9Router/ CLIProxy /Bifrost/Mux/Dario) — `npm install` + spawn                                  |
+| `/dashboard/providers/services/`                                                                         | Proxy inverso al servizio incorporato UIs                                                                        |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns il binario cloudflared                                                                           |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls tailscale sull'host                                                                            |
+| `/api/copilot/`                                                                                          | Driver LLM non autenticato — Solo CLI per impostazione predefinita                                               |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — genera il server MITM + DNS modifica                                                               |
+| `/api/tools/traffic-inspector/`                                                                          | Ispettore del traffico — http-proxy listener + proxy di sistema                                                  |
+| `/api/settings/mitm`                                                                                     | Abilita l'intercettazione MITM (stato proxy a livello di sistema)                                                |
+| `/api/issue-agent/`                                                                                      | L'agente di emissione — genera strumenti locali contro il repository                                             |
+| `/api/plugins/`, `/api/plugins`                                                                          | Plugin — load/execute tramite `worker_threads` + `child_process`                                                 |
+| `/api/middleware/`                                                                                       | Middleware utente — loads/executes codice operatore in-process                                                   |
+| `/api/system/version`                                                                                    | Aggiornamento automatico (solo POST ; GET/HEAD/OPTIONS esente) — genera `git checkout` + `npm install`           |
+| `/api/db-backups/exportAll`                                                                              | Genera `tar` per l'archivio di esportazione                                                                      |
+| `/api/local/`                                                                                            | Launcher locali con 1 clic (Redis oggi) — genera podman/docker                                                   |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Il ciclo di vita del proxy headroom — genera Python CLI /segnala PID                                             |
+| `/api/jobs`, `/api/jobs/`                                                                                | Il controllo del job runner — esegue il lavoro pianificato sul lato host                                         |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` prima di importare i crediti                                                     |
+| `/api/oauth/kiro/auto-import`                                                                            | Legge i file delle credenziali Kiro CLI dall'host                                                                |
+| `/api/oauth/cliproxy-import`                                                                             | Legge i file di autenticazione CLIProxyAPI dall'host e li importa come connessioni                               |
+| `/api/skills/collect/`                                                                                   | Raccolta di competenze — detects/installs utensili locali                                                        |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Registrazione del gestore delle competenze + esecuzione — raggiunge lo spawn del contenitore sandbox (GHSA-jx89) |
+| `/api/discovery/`                                                                                        | Sonde di scoperta network/provider locali                                                                        |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Genera una sessione headful del browser + VNC per gli accessi interattivi                                        |
+| `/api/acp/agents`                                                                                        | ACP — rileva e genera i binari dell'agente CLI locale                                                            |
+| `/api/resilience/connections`                                                                            | Resilienza per account JSON (carico di recupero, interruzione, blocco). La dashboard HTML non è solo locale.     |
+| `/api/providers/cursor/agent-availability`                                                               | Il controllo dell'installazione del dashboard — genera `cursor-agent status --format json`                       |
+| `/api/providers/{id}/login` (espressione regolare)                                                       | Avvia un headful Playwright Chromium per l'accesso ai cookie web                                                 |
+| `/api/providers/volcengine-plan/connect` (espressione regolare)                                          | Flusso headful manuale + accesso automatico phone/SMS basato sulla sessione (genera Playwright)                  |
+| `/api/providers/{id}/refresh-cursor` (espressione regolare)                                              | Rinnovo manuale della sessione Cursor — nudge `cursor-agent`                                                     |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (espressione regolare)                                    | Diagnostica l'installazione locale Codex CLI (genera il binario)                                                 |
 
-**Risposta in caso di violazione:** `403 LOCAL_ONLY`
+**Risposta alla violazione:** `403 LOCAL_ONLY`
 
-#### Eccezione per l'ambito manage
+#### Ritaglio dell'ambito di gestione
 
-Un sottoinsieme dei percorsi LOCAL_ONLY PUÒ essere accessibile anche da indirizzi non loopback se e
-solo se la richiesta contiene un'intestazione `Authorization: Bearer <api-key>` i cui
-metadati includono l'ambito `manage` (o `admin`). L'eccezione è abilitata
-esplicitamente per ogni percorso tramite `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, così
-l'impostazione predefinita per ogni nuovo percorso LOCAL_ONLY rimane rigorosamente limitata al loopback. Le richieste
-non autenticate e quelle con chiavi prive dell'ambito manage vengono comunque rifiutate con
-`403 LOCAL_ONLY`.
+È possibile accedere a un sottoinsieme di percorsi LOCAL_ONLY MAY anche da non-loopback se e solo se la richiesta trasporta un `Authorization: Bearer <api-key>` i cui metadati includono l'ambito `manage` (o `admin`). Il carve-out è controllato esplicitamente per percorso tramite `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, quindi l'impostazione predefinita per qualsiasi nuovo percorso LOCAL_ONLY rimane il loopback rigoroso. Le richieste non autenticate e le richieste con chiavi non gestite vengono comunque rifiutate con `403 LOCAL_ONLY`.
 
-Attualmente, l'unico prefisso per cui è possibile applicare l'eccezione è `/api/mcp/`. `/api/cli-tools/runtime/` e
-`/api/services/` sono intenzionalmente esclusi perché possono avviare sottoprocessi
-arbitrari (`npm install`, `node`), ossia esattamente la classe di CVE che il
-livello LOCAL_ONLY è progettato per prevenire.
+I prefissi bypassabili predefiniti sono `/api/mcp/` e `/api/resilience/connections`. Il secondo è JSON di sola lettura che non genera nulla; è nell'elenco in modo che Resilience > Connections venga caricato su un dashboard remoto (istanza gestita, tunnel, proxy inverso) per una sessione del dashboard autenticata o una chiave `manage`, mentre un chiamante remoto anonimo riceve comunque `403 LOCAL_ONLY` — anche quando `requireLogin=false`. Un'installazione che ha memorizzato il proprio elenco mantiene tale elenco. `/api/cli-tools/runtime/` e `/api/services/` sono intenzionalmente esclusi perché possono generare sottoprocessi arbitrari (`npm install`, `node`), che è l'esatta classe CVE che il livello LOCAL_ONLY esiste per impedire.
 
-**#7895 — ambito ristretto `mcp:connect`:** l'eccezione per `/api/mcp/` accetta ANCHE
-una chiave Bearer con l'ambito ristretto `mcp:connect`
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), verificato tramite
-`hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`.
-Questo è limitato ESCLUSIVAMENTE a `/api/mcp/` — `mcp:connect` non concede alcun privilegio su nessun'altra
-rotta di gestione (incluso qualsiasi altro prefisso di eccezione LOCAL_ONLY, qualora ne
-venisse aggiunto uno) ed è deliberatamente escluso da
-`MANAGEMENT_API_KEY_SCOPES`. Una chiave con `manage`/`admin` continua a superare
-l'eccezione esattamente come prima; `mcp:connect` è un'alternativa con privilegi
-inferiori per i chiamanti remoti esclusivamente MCP che non necessitano di un ampio accesso di gestione.
+#### Esenzioni dal metodo di lettura
 
-| Richiesta                                         | Percorso                   | Risultato                                |
-| ------------------------------------------------- | -------------------------- | ---------------------------------------- |
-| Non loopback, nessun Bearer                       | `/api/mcp/*`               | 403 LOCAL_ONLY                           |
-| Non loopback, Bearer con ambito `manage`          | `/api/mcp/*`               | Consentito                               |
-| Non loopback, Bearer con ambito `mcp:connect`     | `/api/mcp/*`               | Consentito                               |
-| Non loopback, Bearer senza `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY                           |
-| Non loopback, Bearer con ambito `mcp:connect`     | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                           |
-| Non loopback, Bearer con ambito `manage`          | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY                           |
-| Loopback, con qualsiasi Bearer o senza Bearer     | qualsiasi LOCAL_ONLY       | Consentito (il controllo viene superato) |
+Alcuni percorsi LOCAL_ONLY sono esenti solo per `GET`/`HEAD`/`OPTIONS`, per percorso esatto (`LOCAL_ONLY_API_GET_EXEMPTIONS`): la lettura non esegue spawn, i metodi di scrittura lo fanno. `GET /api/skills/executions` è uno di questi — elenca le righe di esecuzione memorizzate (due letture SQLite ) quindi Skills > Executions viene caricato su un dashboard remoto, mentre `POST /api/skills/executions`, che esegue un'abilità e raggiunge lo spawn del contenitore sandbox, rimane solo loopback. Una lettura esente rientra nel livello MANAGEMENT.
 
-#### Indicazioni per gli operatori e verifica
+**#7895 — `mcp:connect` ambito ristretto:** `/api/mcp/` ritagliato ALSO accetta una chiave di trasporto che contiene l'ambito `mcp:connect` ristretto (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), controllato tramite `hasMcpConnectOrManageScope()` in `src/server/authz/policies/management.ts`. Questo è limitato alle rotte di trasporto MCP ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` nella polizza) — ogni altra rotta `/api/mcp/*`, `/api/mcp/restart` inclusa, necessita `manage`/`admin`. `mcp:connect` non garantisce nulla su nessun altro percorso di gestione (incluso ogni altro prefisso di bypass LOCAL_ONLY, se mai ne venisse aggiunto uno), ed è deliberatamente escluso da `MANAGEMENT_API_KEY_SCOPES`. Una chiave che tiene `manage`/`admin` passa ancora esattamente come prima; `mcp:connect` è un'alternativa con privilegi inferiori per i chiamanti remoti solo MCP che non dovrebbero necessitare di un ampio accesso alla gestione.
 
-Se esegui OmniRoute dietro un reverse proxy o un tunnel (nginx, Caddy, Cloudflare
-Tunnel, Tailscale, Ngrok), il controllo loopback continua a proteggere le rotte in grado di
-avviare processi indicate sopra: una richiesta il cui indirizzo client non è loopback viene rifiutata con
-`403 LOCAL_ONLY` **prima dell'esecuzione dell'autenticazione**, quindi un JWT compromesso non può raggiungere una funzione di avvio. Restano
-due responsabilità per gli operatori:
+| Richiesta                                            | Sentiero                             | Risultato                    |
+| ---------------------------------------------------- | ------------------------------------ | ---------------------------- |
+| Senza loopback, senza portatore                      | `/api/mcp/*`                         | 403 LOCAL_ONLY               |
+| Senza loopback, portatore con ambito `manage`        | `/api/mcp/*`                         | Permettere                   |
+| Senza loopback, portatore con ambito `mcp:connect`   | `/api/mcp/{stream,sse,status,tools}` | Permettere                   |
+| Senza loopback, portatore con ambito `mcp:connect`   | altro `/api/mcp/*` (es. `restart`)   | 403 LOCAL_ONLY               |
+| Non-loopback, Portatore senza `manage`/`mcp:connect` | `/api/mcp/*`                         | 403 LOCAL_ONLY               |
+| Senza loopback, portatore con ambito `mcp:connect`   | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY               |
+| Senza loopback, portatore con ambito `manage`        | `/api/cli-tools/runtime/*`           | 403 LOCAL_ONLY               |
+| Loopback, any/no portatore                           | qualsiasi LOCAL_ONLY                 | Consenti (passaggi cancello) |
 
-- **Non "correggere" un errore 403 falsificando l'IP del client come loopback.** Impostare
-  `X-Forwarded-For: 127.0.0.1`, oppure utilizzare un proxy che riscrive l'indirizzo sorgente come
-  loopback, riapre esattamente la classe di vulnerabilità RCE che questo livello blocca. Esponi la
-  dashboard/API tramite il proxy, mai le rotte in grado di avviare processi.
-- **Mantieni minima l'eccezione per l'ambito manage.** Solo `/api/mcp/` può usufruire dell'eccezione, e
-  solo con una chiave API con ambito `manage`. Gli elementi di `SPAWN_CAPABLE_PREFIXES` non possono mai essere
-  aggiunti all'elenco delle eccezioni: lo schema zod li rifiuta e
-  `isLocalOnlyBypassableByManageScope` li nega in fase di esecuzione (difesa in profondità),
-  che è ciò che la dashboard intende con "non può essere reso bypassabile". Le rotte con segmenti
-  dinamici e percorsi statici in grado di avviare processi sotto `/api/providers/` (ad esempio `/login`,
-  `/refresh-cursor`) sono coperte dalle controparti basate su regex `SPAWN_CAPABLE_PATTERNS` /
-  `SPAWN_CAPABLE_PATTERN_ANCESTORS` in
-  `src/shared/constants/spawnCapablePrefixes.ts`, non dall'array piatto
-  `SPAWN_CAPABLE_PREFIXES`: per intercettarle, l'array piatto dovrebbe coprire
-  l'intero prefisso `/api/providers/`, ampliando eccessivamente un albero di rotte
-  che le dashboard remote utilizzano legittimamente per le operazioni CRUD sui provider.
+#### Guida e audit dell'operatore
 
-**Verifica degli accessi** — per verificare che nessuna origine esterna all'host stia raggiungendo queste rotte:
+Se esegui OmniRoute dietro un proxy inverso o un tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), il controllo di loopback protegge comunque i percorsi compatibili con lo spawn sopra — una richiesta il cui indirizzo client non è loopback viene rifiutata con `403 LOCAL_ONLY`** prima dell'esecuzione dell'autenticazione** , quindi uno JWT trapelato non può raggiungere uno spawn. Rimangono due responsabilità dell'operatore:
 
-- Apri **Authorization Inventory** in `/dashboard/settings/security`: mostra l'elenco
-  aggiornato dei prefissi LOCAL_ONLY, quali prefissi possono essere ignorati e l'insieme
-  definito in fase di compilazione con capacità di avviare processi ("non può essere reso ignorabile").
-- Cerca nei log del reverse proxy / di accesso i prefissi indicati sopra associati a un
-  indirizzo client non loopback. Qualsiasi richiesta di questo tipo che abbia restituito `200` anziché
-  `403 LOCAL_ONLY` indica che il proxy sta mascherando l'IP reale del client: correggi il proxy.
-- Un `403 LOCAL_ONLY` nei log di OmniRoute per uno di questi percorsi indica che la protezione
-  funziona come previsto, non è un errore da sopprimere.
+- **Non "aggiustare" un 403 forgiando il client IP come loopback.** L'impostazione `X-Forwarded-For: 127.0.0.1` o di un proxy che riscrive l'indirizzo di origine in loopback riapre esattamente la classe RCE chiusa da questo livello. Esporre dashboard/API tramite il proxy — e mai i percorsi che supportano lo spawn.
+- **Mantenere al minimo il bypass dell'ambito di gestione.** Per impostazione predefinita, solo `/api/mcp/` e `/api/resilience/connections` di sola lettura sono bypassabili e solo con una chiave `manage` -scoped API o una sessione del dashboard autenticata. Gli `SPAWN_CAPABLE_PREFIXES` non possono mai essere aggiunti all'elenco di bypass — lo schema zod li rifiuta e `isLocalOnlyBypassableByManageScope` li nega in fase di esecuzione (difesa approfondita), che è ciò che la dashboard intende con "non può essere reso bypassabile". Lo stesso elenco di negazione contiene anche alcune rotte LOCAL_ONLY che non vengono generate ma non devono mai essere raggiungibili in remoto — `/api/oauth/kiro/auto-import` (legge i file delle credenziali Kiro locali dell'host), `/api/oauth/cliproxy-import` (legge la directory CLIProxyAPI auth sull'host), `/api/discovery/` e `/api/issue-agent/`. Il caricatore di snapshot di runtime elimina inoltre tali voci da una riga di impostazioni memorizzate e l'importazione JSON legacy (`/api/settings/import-json`) non scrive mai le chiavi di bypass. Ogni voce `LOCAL_ONLY_API_PREFIXES` deve essere nella lista negata o esaminata come idonea al bypass (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). I percorsi con capacità di spawn di segmenti dinamici e percorsi statici sotto `/api/providers/` (ad esempio `/login`, `/refresh-cursor`) sono coperti dal compagno `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` basato su regex in `src/shared/constants/spawnCapablePrefixes.ts`, non dall'array `SPAWN_CAPABLE_PREFIXES` piatto — l'array piatto dovrebbe coprire l'intero prefisso `/api/providers/` per catturarli, ampliando eccessivamente un albero di instradamento che i dashboard remoti utilizzano legittimamente per il provider CRUD.
+
+**Controllo dell'accesso** — per verificare che nulla fuori dall'host raggiunga questi percorsi:
+
+- Apri il** Inventario delle autorizzazioni** su `/dashboard/settings/security`: esegue il rendering dell'elenco live dei prefissi LOCAL_ONLY, i quali prefissi sono bypassabili, e il set in fase di compilazione spawn-capable ("non può essere reso bypassabile").
+- Grep il proxy inverso/log di accesso per i prefissi sopra associati a un indirizzo client non di loopback. Qualsiasi risultato di questo tipo che restituisca `200` anziché `403 LOCAL_ONLY` significa che il proxy sta mascherando il vero client IP — corregge il proxy.
+- Un `403 LOCAL_ONLY` nei log di OmniRoute per uno di questi percorsi indica che la guardia funziona come previsto, non un errore da eliminare.
+
+#### Percorsi raggiungibili in remoto con un gate sonda del sito di chiamata
+
+Alcuni percorsi devono rimanere raggiungibili da un dashboard remoto ma eseguire un'analisi lato host (`which <binary>`, `<binary> --version`, `tailscale status --json`) per i chiamanti locali. Non sono LOCAL_ONLY per `GET`; invece il gestore legge il verdetto del peer fidato con `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) ed esegue la sonda solo per i chiamanti `loopback` / `lan`. Un chiamante `remote` ottiene la stessa forma di risposta creata da fonti che non generano spawn (stato persistente, impostazioni, controlli fs), contrassegnato `probed: false`.
+
+| Itinerario                                                       | Sonda saltata per i chiamanti remoti                                                              |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | Probe di runtime CLI (`allowLocalRuntimeProbe`) e generazione di fallback CLI                     |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Scoperta del catalogo Rosebud CLI ; un chiamante remoto riceve 403                                |
+| `POST /api/v1/images/generations`                                | Generazione di boccioli di rosa CLI ; un chiamante remoto riceve il 403 prima di qualsiasi lavoro |
+| `GET /api/headroom/status`                                       | `which headroom` e le sonde Python `--version`                                                    |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`                                 |
+| `GET /api/tunnels/cloudflared` (esente da GET da LOCAL_ONLY)     | ricerca `which cloudflared` PATH                                                                  |
+
+Un nuovo percorso di lettura che sonda l'host segue lo stesso schema o è classificato LOCAL_ONLY a titolo definitivo.
 
 ### Livello 2 — ALWAYS_PROTECTED
 
-**Applicato da:** `isAlwaysProtectedPath(path)` → ignora il bypass `requireLogin=false`
-**Bypass:** Nessuno quando `requireLogin=false`; JWT sempre obbligatorio
+**Applicato da:** `isAlwaysProtectedPath(path)` → salta `requireLogin=false` bypass** Esclusione:** Nessuno quando `requireLogin=false`; JWT sempre richiesto
 
-Queste route sono distruttive o irreversibili. Consentirle in un'installazione "senza password"
-significherebbe permettere a chiunque sulla stessa LAN di cancellare il database o terminare il
-processo del server.
+Questi percorsi sono distruttivi o irreversibili. Consentirli in un'installazione "senza password" significherebbe che chiunque sullo stesso LAN potrebbe cancellare il database o interrompere il processo del server.
 
-| Percorso                                  | Motivo                                                                  |
-| ----------------------------------------- | ----------------------------------------------------------------------- |
-| `/api/shutdown`                           | Termina il processo del server                                          |
-| `/api/settings/database`                  | Esportazione, importazione e cancellazione del database                 |
-| `/api/db-backups`                         | Accesso all'archivio di backup completo del database                    |
-| `/api/settings/export-json`               | Esporta l'intero blob delle impostazioni (segreti inclusi)              |
-| `/api/settings/import-json`               | Sostituisce l'intero blob delle impostazioni                            |
-| `/api/providers/health-autopilot/actions` | Esegue le azioni correttive dell'autopilot                              |
-| `/api/settings/obsidian`                  | Genera credenziali WebDAV riutilizzabili per qualsiasi radice del vault |
+| Sentiero                                  | Motivo                                                            |
+| ----------------------------------------- | ----------------------------------------------------------------- |
+| `/api/shutdown`                           | Termina il processo del server                                    |
+| `/api/settings/database`                  | Esportazione, importazione e cancellazione del database           |
+| `/api/db-backups`                         | Accesso completo all'archivio di backup del database              |
+| `/api/settings/export-json`               | Esporta il BLOB completo delle impostazioni (inclusi i segreti)   |
+| `/api/settings/import-json`               | Sostituisce il BLOB completo delle impostazioni                   |
+| `/api/providers/health-autopilot/actions` | Esegue le azioni correttive del pilota automatico                 |
+| `/api/settings/obsidian`                  | Conia crediti WebDAV riutilizzabili per qualsiasi root del vault  |
+| `/api/relay/tokens`                       | Conia, elenca, modifica e revoca i token di inoltro               |
+| `/api/agent-skills/generate`              | Scrive e elimina le cartelle delle competenze sull'host           |
+| `/api/skills/marketplace/install`         | Installa una competenza globale per ogni chiave                   |
+| `/api/skills/skillssh/install`            | Installa una competenza globale per ogni chiave                   |
+| `/api/cli-tools/apply`                    | Riscrive la configurazione CLI dell'host dell'operatore           |
+| `/api/cli-tools/guide-settings`           | Scrive file di configurazione CLI guidati                         |
+| `/api/cli-tools/hermes-agent-settings`    | Scrive la configurazione dell'agente Hermes                       |
+| `/api/cli-tools/backups`                  | Ripristina ed elimina i backup di configurazione CLI              |
+| `/api/log-export`                         | Spedisce i registri delle chiamate a una destinazione configurata |
+| `/api/restart`                            | Riavvia il processo del server                                    |
 
-**Risposta in caso di violazione:** `401 Authentication required`
+**Risposta alla violazione:** `401 Authentication required`
 
-`/api/settings/obsidian` include la route figlia `/webdav`: `POST` indirizza il servizio file WebDAV —
-servito dal livello Node personalizzato prima di Next.js, al di fuori di questa pipeline — verso una
-radice scelta dal chiamante e restituisce nuove credenziali Basic appena generate, `DELETE` le ruota
-e il `POST` del percorso padre memorizza il token dell'API REST di Obsidian. GHSA-62vw mascherava
-soltanto la rivelazione della password tramite `GET`; la generazione rimaneva comunque nel livello
-fail-open (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` rifiuta inoltre un vault che coincida
-con la directory dei dati, sia contenuto al suo interno o la contenga.
+`/api/settings/obsidian` copre il suo figlio `/webdav` : `POST` punta il servizio file WebDAV — servito dal livello Node personalizzato prima di Next.js, all'esterno di questa pipeline — su una root scelta dal chiamante e fa eco alle credenziali Basic appena coniate, `DELETE` le ruota e il genitore `POST` memorizza il token Obsidian REST API. GHSA-62vw ha solo mascherato la rivelazione della password `GET` ; l'emissione era ancora sul livello fail-open (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` rifiuta inoltre un deposito che si trova all'interno o contiene la directory dei dati.
 
-### Il bootstrap di una nuova installazione è riservato al loopback — in base al peer reale, non a `Host`
+#### Le esportazioni e i ripristini delle credenziali sono riservati solo all'operatore
 
-Quando non è configurata alcuna password di gestione (e non è presente `INITIAL_PASSWORD`),
-`isAuthRequired()` in `src/shared/utils/apiAuth.ts` mantiene aperto il bootstrap anonimo
-**solo per i peer loopback**. Il loopback viene determinato usando, nell'ordine, i segnali attendibili
-del peer: il peer TCP reale contrassegnato tramite token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`,
-ciò che vede la policy), il verdetto `AUTHZ_HEADER_PEER_LOCALITY` della pipeline stessa
-(ciò che vedono i gestori delle route, considerato attendibile solo finché
-`OMNIROUTE_PEER_STAMP_TOKEN` è impostato) oppure il peer socket reale per i chiamanti diretti.
-`Host` / `nextUrl.hostname` non vengono mai consultati e l'impostazione della prima password
-(`POST /api/settings/require-login`) è soggetta allo stesso vincolo, anziché essere aperta a ogni
-peer di rete (GHSA-7pq4-8pvv-rx7r). `managementPolicy` passa esplicitamente verso il basso il
-proprio verdetto `peerContext`, quindi le intestazioni della richiesta ORIGINAL (prima della
-rimozione) non lo determinano mai.
+Il livello superiore decide solo se sono necessarie _alcune_ credenziali. I percorsi che scaricano le credenziali archiviate aggiungono un secondo controllo nel gestore: `GET /api/settings/export-json` (connessioni al provider decrittografate e chiavi API non elaborate), `GET /api/db-backups/export` (il file SQLite ) e `GET /api/db-backups/exportAll` (l'archivio completo) chiamano `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Accetta una sessione del dashboard, l'oggetto CLI locale o un'istanza con l'accesso disabilitato e risponde `403` alle chiavi API di qualsiasi ambito (inclusi `manage` e `admin`) e ai token di accesso `oma_`. Le controparti distruttive mantengono lo stesso confine: `POST /api/db-backups/import` (caricato `.sqlite`, `dryRun=true` incluso), `POST /api/db-backups` (ripristina un backup archiviato tramite id) e `POST /api/settings/import-json` (ripristino JSON legacy) sostituiscono il database live o l'intero set settings/connections/API-key, quindi neanche le credenziali della macchina possono attivarle. La distruzione dei punti di ripristino mantiene lo stesso limite: `DELETE /api/db-backups` (pulizia — mantiene gli ultimi N / drop più vecchi di D giorni) e `PATCH /api/db-backups` (impostazioni di conservazione), perché la conservazione persistente è esattamente ciò che `cleanupDbBackups()` applica dopo ogni backup automatico (`src/lib/db/backup.ts`), quindi una credenziale della macchina che potrebbe salvare `keepLatest: 1` eliminerebbe tutto nello snapshot successivo. L'elenco e la creazione di backup (`GET`/`PUT /api/db-backups`) mantengono l'autenticazione di gestione ordinaria. L'emissione del token di sincronizzazione (`POST /api/sync/tokens`) utilizza lo stesso helper, oltre al token del servizio interno di loopback attendibile.
+
+### Il bootstrap di nuova installazione è — solo loopback da peer reale, non `Host`
+
+Senza password di gestione configurata (e senza `INITIAL_PASSWORD`), `isAuthRequired()` in `src/shared/utils/apiAuth.ts` mantiene aperto il bootstrap anonimo** solo per i peer di loopback** . Il loopback viene deciso dai segnali peer attendibili, nell'ordine: il peer TCP reale con timbro token (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, ciò che vede la policy), il verdetto `AUTHZ_HEADER_PEER_LOCALITY` della pipeline (ciò che vedono i gestori del percorso, attendibile solo mentre `OMNIROUTE_PEER_STAMP_TOKEN` è impostato) o un peer socket reale per i chiamanti diretti. `Host` / `nextUrl.hostname` non vengono mai consultati e la scrittura della prima password (`POST /api/settings/require-login`) è soggetta allo stesso vincolo anziché essere aperta a ogni peer di rete (GHSA-7pq4-8pvv-rx7r). `managementPolicy` trasmette esplicitamente il proprio verdetto `peerContext`, quindi le intestazioni della richiesta ORIGINAL (pre-strip) non lo decidono mai.
 
 ### Livello 3 — MANAGEMENT (predefinito)
 
-Tutte le altre route di gestione. L'autenticazione è obbligatoria, a meno che non sia
-configurato `requireLogin=false`. I token CLI possono autenticare queste route (loopback + HMAC valido).
+Tutti gli altri percorsi di gestione. Autenticazione richiesta a meno che non sia configurato `requireLogin=false`. I token CLI possono autenticare questi percorsi (loopback + valid HMAC).
 
 ## Ordine di valutazione
 
@@ -230,16 +184,12 @@ Il ramo con ambito manage del passaggio 1 è l'unico percorso autenticato in gra
 LOCAL_ONLY; la modalità di errore dell'auth-backend restituisce 503 (non 403), affinché un
 DB scaduto non venga silenziosamente declassato a "nega".
 
-## Aggiunta di una nuova rotta in grado di avviare processi
+## Aggiunta di un nuovo percorso con capacità di spawn
 
-1. Aggiungi il prefisso del percorso a `LOCAL_ONLY_API_PREFIXES` in
-   `src/server/authz/routeGuard.ts`
-2. Aggiungi un test in `tests/unit/authz/routeGuard.test.ts` che verifichi che
-   `isLocalOnlyPath()` restituisca true per il nuovo prefisso
-3. **Non saltare mai questo passaggio** — consulta la Regola tassativa n. 15 in `CLAUDE.md`
-4. Decidi: questa rotta deve essere inclusa ANCHE in `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`?
-   La risposta predefinita è **no**. Abilitala esplicitamente solo quando la rotta può essere esposta in sicurezza a un
-   titolare dell'ambito manage (ovvero NON avvia codice arbitrario controllato dall'utente).
+1. Aggiungi il prefisso del percorso a `LOCAL_ONLY_API_PREFIXES` in `src/server/authz/routeGuard.ts`
+2. Aggiungi un test in `tests/unit/authz/routeGuard.test.ts` affermando che `isLocalOnlyPath()` restituisce true per il nuovo prefisso
+3. **Non saltare mai questo passaggio** — vedere la regola dura #15 in `CLAUDE.md`
+4. Decidi: questo percorso ALSO appartiene a `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`? La risposta predefinita è** NO** . Accetta solo quando il percorso è sicuro da esporre a un titolare dell'ambito di gestione (ovvero NOT genera codice arbitrario controllato dall'utente).
 
 ## Aggiunta di un percorso aggirabile tramite ambito manage
 
@@ -261,34 +211,32 @@ DB scaduto non venga silenziosamente declassato a "nega".
 | `tests/unit/authz/routeGuard.test.ts`        | Test unitari per gli helper di livello |
 | `tests/unit/authz/management-policy.test.ts` | Test unitari per evaluate()            |
 
-## Documentazione dei livelli di sicurezza in OpenAPI
+## Documentare i livelli di sicurezza in OpenAPI
 
-Quando aggiungi una nuova rotta a `docs/openapi.yaml`, applica l'estensione
-del fornitore corrispondente se la rotta è classificata da `routeGuard.ts`:
+Quando aggiungi un nuovo percorso a `docs/openapi.yaml`, applica l'estensione del fornitore corrispondente se il percorso è classificato da `routeGuard.ts`:
 
-| Classificazione di routeGuard.ts           | Annotazione YAML                 | Applicazione                                                      |
-| ------------------------------------------ | -------------------------------- | ----------------------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`          | Bloccata incondizionatamente per richieste non loopback           |
-| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`       | Autenticazione richiesta anche con `requireLogin=false`           |
-| Rotta interna di amministrazione/debug     | `x-internal: true`               | Nascosta per impostazione predefinita da /dashboard/api-endpoints |
-| Nessuna (pubblica/autenticazione standard) | (nessuna annotazione necessaria) | Accesso standard controllato da `requireLogin`                    |
+| classificazione routeGuard.ts              | annotazione YAML                      | Applicazione                                                                |
+| ------------------------------------------ | ------------------------------------- | --------------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`               | Si applica il livello di località, a meno che non sia esentato              |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`            | nessuno sull'operazione esentata      | I metodi sicuri (GET/HEAD/OPTIONS) rimangono raggiungibili su quei percorsi |
+| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`            | Autenticazione richiesta anche con `requireLogin=false`                     |
+| Percorso admin/debug interno               | `x-internal: true`                    | Nascosto da /dashboard/api-endpoints per impostazione predefinita           |
+| Nessuno (autenticazione pubblica/standard) | (non è necessaria alcuna annotazione) | Accesso `requireLogin` -controlled standard                                 |
 
 ### Validazione
 
-Due script assicurano la coerenza tra le annotazioni YAML e `routeGuard.ts`:
+Due script garantiscono la coerenza tra le annotazioni YAML e `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — non riesce se la copertura è < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — non riesce se le annotazioni `x-loopback-only` o
-  `x-always-protected` divergono dalle costanti definite in fase di compilazione
+- `scripts/check/check-openapi-coverage.mjs` — fallisce se la copertura < al 99%
+- `scripts/check/check-openapi-security-tiers.mjs` — fallisce se le annotazioni `x-loopback-only` o `x-always-protected` divergono dalle costanti in fase di compilazione
 
-Entrambi gli script vengono eseguiti nell'hook pre-commit e nella CI.
+Entrambi gli script vengono eseguiti nell'hook pre-commit e in CI.
 
-### Regola sui falsi positivi
+### Regola del falso positivo
 
-Se `x-always-protected` o `x-loopback-only` viene annotato su una rotta che NON è inclusa nella
-costante di `routeGuard.ts`, lo script di copertura non riesce. La soluzione consiste sempre nell'allineare lo
-YAML a ciò che `routeGuard.ts` applica effettivamente, non nell'aggiungere rotte a `routeGuard.ts`
-senza implementare anche la logica di applicazione.
+Un percorso elencato in `LOCAL_ONLY_API_GET_EXEMPTIONS` non deve portare `x-loopback-only` nelle sue operazioni con metodo sicuro: il runtime li mantiene raggiungibili di proposito (un dashboard servito da tunnel li interroga), quindi l'annotazione andrebbe in overclaim. Anche la pedina impone questa direzione.
+
+Se `x-always-protected` o `x-loopback-only` vengono annotati su un percorso che è NOT nella costante `routeGuard.ts`, lo script di copertura fallisce. La soluzione è sempre quella di allineare YAML a ciò che `routeGuard.ts` applica effettivamente — per non aggiungere percorsi a `routeGuard.ts` senza implementare anche la logica di applicazione.
 
 ---
 

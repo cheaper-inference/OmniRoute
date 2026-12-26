@@ -4,65 +4,62 @@
 
 ---
 
-> **Versioon:** v3.8.51
-> **Viimati uuendatud:** 2026-06-28
-> **Sihtrühm:** Insenerid, kes panustavad OmniRoute’i või loovad selle peale integratsioone.
+> **Versioon:** v3.8.51** Publik:** Insenerid, kes panustavad OmniRoute või ehitavad selle peale integratsioone.
 >
-> Kõrgtaseme arhitektuuriskeemide ja iga alamsüsteemi aluseks olevate põhjenduste kohta lugege
-> faili [ARCHITECTURE.md](./ARCHITECTURE.md). Üksikute alamsüsteemide
-> (Auto Combo, MCP-server, A2A-server, Skills, Memory, Cloud Agents, Resilience,
-> Compression jne) põhjalikuma käsitluse leiate nende eraldi failidest selles `docs/` kataloogis.
+> Kõrgetasemeliste arhitektuuriskeemide ja iga alamsüsteemi põhjenduste kohta lugege [ARCHITECTURE.md](./ARCHITECTURE.md). Üksikute alamsüsteemide (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience, Compression jne) sügavate sukeldumiste jaoks vaadake nende spetsiaalseid faile selles `docs/` kataloogis.
 
-See fail kirjeldab, **mis on hoidlas praegu olemas**, et uus insener
-saaks kataloogipuus orienteeruda, mõista käitusaegset kihistust ja teada, kuhu koodi lisada,
-ilma uusi mooduleid välja mõtlemata.
+See fail kirjeldab** mis on hoidlas täna olemas** et uus insener saaks puus navigeerida, mõista käitusaja kihilisust ja teada, kuhu koodi lisada ilma uusi mooduleid leiutamata.
 
 ---
 
-## 1. Tehnoloogiate kogum
+## 1. Tehnoloogiapinu
 
-| Mure           | Valik                                                                                                                       |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Veebiraamistik | **Next.js 16** (App Router, eraldiseisev väljund, ilma globaalse vahetarkvarata)                                            |
-| Keel           | **TypeScript 6.0+** — määrake `ES2022`, `module: esnext`, `moduleResolution: bundler`, `strict: false`                      |
-| Käitusaeg      | **Node.js** `>=22.22.2 <23` või `>=24.0.0 <27` (sunditud `engines` + `SUPPORTED_NODE_RANGE` kaudu)                          |
-| Andmebaas      | **SQLite** läbi `better-sqlite3` (singleton, WAL logimine)                                                                  |
-| Töölaud        | **Electron 41** + `electron-builder` 26.10 (eraldiseisev tööruum `electron/` kataloogis)                                    |
-| Testid         | **Node'i kohalik testija** (üksik/integreerimine), **Vitest** (MCP, autoCombo, cache), **Playwright** (e2e + protocols-e2e) |
-| Ehitamine      | Next.js eraldiseisev läbi `scripts/build/build-next-isolated.mjs`                                                           |
-| Lint/vormindus | ESLint lame konfiguratsioon + Prettier (`lint-staged` läbi Husky pre-commit)                                                |
-| Moodulisüsteem | ESM kõikjal (`"type": "module"`)                                                                                            |
-| Tööruumid      | npm tööruum — `open-sse` on ainus alam-tööruum                                                                              |
+| Valdkond            | Valik                                                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Veebiraamistik      | **Next.js 16** (App Router, autonoomne väljund, globaalne middleware puudub)                                                                    |
+| Keel                | **TypeScript 6.0+** — siht `ES2022`, `module: esnext`, `moduleResolution: bundler`, `strict: false`                                             |
+| Käituskeskkond      | **Node.js** `>=22.22.2 <23` või `>=24.0.0 <27` (jõustatakse `engines` + `SUPPORTED_NODE_RANGE` kaudu)                                           |
+| Andmebaas           | **SQLite** `better-sqlite3` kaudu (üksikeksemplar, WAL-logimine)                                                                                |
+| Töölauarakendus     | **Electron 41** + `electron-builder` 26.10 (eraldi tööruum asukohas `electron/`)                                                                |
+| Testid              | **Node'i sisseehitatud testikäitaja** (ühik-/integratsioonitestid), **Vitest** (MCP, autoCombo, vahemälu), **Playwright** (e2e + protocols-e2e) |
+| Koostamine          | Next.js-i autonoomne väljund skripti `scripts/build/build-next-isolated.mjs` kaudu                                                              |
+| Lintimine/vormindus | ESLinti lame konfiguratsioon + Prettier (`lint-staged` Husky pre-commit-konksu kaudu)                                                           |
+| Moodulisüsteem      | Kõikjal ESM (`"type": "module"`)                                                                                                                |
+| Juhtpaneeli UI      | **Tailwind CSS 4** + lähtekoodiga kaasatud **Keak CI UI Kit** (`packages/ui-kit`), Lucide'i ikoonid — vt `DESIGN_SYSTEM.md`                     |
+| Tööruumid           | npm-i tööruumid — `open-sse`, `packages/browser-pool`, `packages/ui-kit`                                                                        |
 
-Tee aliased (`tsconfig.json`):
+Teealiased (`tsconfig.json`):
 
 - `@/*` → `src/*`
 - `@omniroute/open-sse` → `open-sse/index.ts`
 - `@omniroute/open-sse/*` → `open-sse/*`
+- `@omniroute/ui-kit` → `packages/ui-kit/src`, `@omniroute/ui-kit/*` → `packages/ui-kit/src/*`
 
-Vaikimisi HTTP port: **`20128`** (API ja armatuurlaud jagavad sama protsessi). Andmekataloog on `DATA_DIR` keskkonnamuutuja, vaikimisi `~/.omniroute/`.
+HTTP vaikeport: **`20128`** (API ja juhtpaneel kasutavad sama protsessi). Andmete
+kataloog määratakse keskkonnamuutujaga `DATA_DIR`; vaikimisi on see `~/.omniroute/`.
 
 ---
 
-## 2. Hoidla paigutus
+## 2. Hoidla struktuur
 
 ```
 OmniRoute/
-├── src/                  Next.js rakendus (App Router, libs, domeen, server, jagatud)
-├── open-sse/             Voogmootori tööruum (@omniroute/open-sse)
-├── electron/             Töölaud mähis (Electron 41 peamine + preload)
+├── src/                  Next.js-i rakendus (App Router, teegid, domeen, server, jagatud komponendid)
+├── open-sse/             Voogedastusmootori tööruum (@omniroute/open-sse)
+├── packages/             Tööruumid: ui-kit (kaasatud Keak CI UI Kit), browser-pool
+├── electron/             Töölauarakenduse ümbris (Electron 41 põhiprotsess + eellaadimine)
 ├── bin/                  CLI sisenemispunktid (omniroute, reset-password)
-├── tests/                Üksik, integreerimine, e2e, protocols-e2e, tõlkija, turvalisus, testandmed
-├── scripts/              Ehituse, sünkroonimise, kontrolli, migratsiooni ja käitamise abiskriptid
+├── tests/                Üksus-, integratsiooni-, e2e-, protocols-e2e-, tõlkija- ja turbetestid ning testandmed
+├── scripts/              Koostamise, sünkroonimise, kontrollimise, migreerimise ja käitusaja abiskriptid
 ├── docs/                 Avalik dokumentatsioon (see kataloog)
-├── public/               Staatsed ressursid, PWA manifest, teenindustöötaja
-├── config/               Käitamise konfiguratsiooni näidised
-├── images/                Turundus/kuvatõmmised
-├── _ideia/, _references/, _mono_repo/, _tasks/   Sisemised mustandid / planeerimine (pole tarnitud)
-├── CLAUDE.md             Hoidla reeglid Claude Code'ile
-├── AGENTS.md             Sügavam arhitektuuriviide agentidele
+├── public/               Staatilised ressursid, PWA manifest, teenusetöötaja
+├── config/               Käitusaja konfiguratsiooni näidised
+├── images/               Turundus- ja ekraanipiltide ressursid
+├── _ideia/, _references/, _mono_repo/, _tasks/   Sisemised mustandid ja plaanid (ei levitata)
+├── CLAUDE.md             Hoidla reeglid Claude Code'i jaoks
+├── AGENTS.md             Põhjalikum arhitektuuriviide agentidele
 ├── package.json          v3.8.51, tööruumi juur
-└── tsconfig.json         Tee aliased + tuuma kompiileri valikud
+└── tsconfig.json         Teealiased + kompilaatori põhisuvandid
 ```
 
 ---
@@ -71,56 +68,50 @@ OmniRoute/
 
 ```
 src/
-├── app/                  App Router lehed + API marsruudid
-├── lib/                  Põhiraamatukogud (DB, autentimine, OAuth, oskused, mälu, …)
-├── domain/               Puhas domeenikiht (poliitika, taganemiskulud, lukustamine, …)
-├── server/               Ainult serveri moodulid (autentimisõigus, cors, autentimine)
-├── shared/               Tüübid, konstandid, valideerimine, lepingud, tööriistad (piiriülesed ohutud)
-├── mitm/                 Man-in-the-middle proksi abimehed CLI integreerimiseks
-├── models/               Kohaliku mudeli metaandmed / aliased
-├── sse/                  Vananenud SSE käsitlejad, mis asuvad veel src/ all (mitte open-sse/)
-├── store/                Kliendi poole oleku hoidlad
-├── middleware/           Marsruuditaseme vahelutiliidi abid (mitte Next.js globaalne vahelüli)
-├── scripts/              Koodipuus skriptid, mida rakenduskood saab importida
-├── types/                Ambientsed ja ühis TypeScript tüübid
-├── i18n/                 Keelte pakid
-├── instrumentation.ts    Next.js instrumenteerimise konks
+├── app/                  App Router pages + API routes
+├── lib/                  Core libraries (DB, auth, OAuth, skills, memory, …)
+├── domain/               Pure domain layer (policy, fallback, cost, lockout, …)
+├── server/               Server-only modules (authz, cors, auth)
+├── shared/               Types, constants, validation, contracts, utils (cross-boundary safe)
+├── mitm/                 Man-in-the-middle proxy helpers for CLI integration
+├── models/               Local model metadata / aliasing
+├── sse/                  Legacy SSE handlers that still live under src/ (not open-sse/)
+├── store/                Client-side state stores
+├── middleware/           Route-level middleware utilities (not Next.js global middleware)
+├── scripts/              In-tree scripts importable by app code
+├── types/                Ambient and shared TS types
+├── i18n/                 Locale bundles
+├── instrumentation.ts    Next.js instrumentation hook
 ├── instrumentation-node.ts
-└── proxy.ts              Tasetaseme proksi käivitusabi
+└── proxy.ts              Top-level proxy bootstrap helper
 ```
 
-### 3.1 `src/app/` — App Router
+### 3.1 `src/app/` — rakenduse ruuter
 
-App Router avab nii töölaudade kasutajaliidse kui ka avaliku/hooldus HTTP API.
-**Puudub globaalne vahelüli** — interceptorid töötavad marsruudipõhiselt.
+Rakenduse ruuter paljastab nii armatuurlaua UI kui ka public/management HTTP API. On olemas** puudub globaalne vahevara** — pealtkuulamine toimub marsruudi kohta.
 
-Tasetaseme segmendid `src/app/` all:
+Tipptasemel segmendid `src/app/` all:
 
-| Tee                                                                           | Otstarve                                                   |
-| ----------------------------------------------------------------------------- | ---------------------------------------------------------- |
-| `api/`                                                                        | Kõik HTTP API marsruudid (vaata allolevat üksikasja)       |
-| `a2a/`                                                                        | A2A JSON-RPC 2.0 lõpp-punkt (`POST /a2a`)                  |
-| `.well-known/agent.json/`                                                     | A2A Agent Card avastamisdokument                           |
-| `(dashboard)/`                                                                | Töölaua kasutajaliides (marsruutide grupp, URL prefiksita) |
-| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Autentimise voolud                                         |
-| `landing/`                                                                    | Turundusleht                                               |
-| `docs/`                                                                       | Manustatud API dokumentatsiooni vaatur                     |
-| `status/`, `maintenance/`, `offline/`                                         | Töölehelugev lehed                                         |
-| `privacy/`, `terms/`                                                          | Õiguslikud lehed                                           |
-| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Staatilised vealehed                                       |
-| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Raamistiku vea/laadimise piirid                            |
-| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Juurpraegune kest                                          |
+| Tee                                                                           | Eesmärk                                              |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `api/`                                                                        | Kõik HTTP API marsruudid (vt jaotust allpool)        |
+| `a2a/`                                                                        | A2A JSON-RPC 2.0 lõpp-punkt (`POST /a2a`)            |
+| `.well-known/agent.json/`                                                     | A2A agendikaardi avastamise dokument                 |
+| `(dashboard)/`                                                                | Armatuurlaud UI (marsruudirühm, URL eesliide puudub) |
+| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Auth voolab                                          |
+| `landing/`                                                                    | Marketing/landing leht                               |
+| `docs/`                                                                       | Manustatud API dokumentide vaataja                   |
+| `status/`, `maintenance/`, `offline/`                                         | Operatiivsed lehed                                   |
+| `privacy/`, `terms/`                                                          | Juriidilised lehed                                   |
+| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Staatilised vealehed                                 |
+| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Raamistik error/loading piirid                       |
+| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Juurekest                                            |
 
-#### 3.1.1 `src/app/(dashboard)/dashboard/` — Kasutajaliide lehed
+#### 3.1.1 `src/app/(dashboard)/dashboard/` — UI lehed
 
-`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`,
-`changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`,
-`costs`, `endpoint`, `health`, `limits`, `logs`, `memory`, `onboarding`,
-`playground`, `providers`, `search-tools`, `settings`, `skills`, `system`,
-`translator`, `usage`, `webhooks`, lisaks juur `page.tsx`, `HomePageClient.tsx`,
-`BootstrapBanner.tsx`.
+`agents`, `analytics`, `api-manager`, `audit`, `auto-combo`, `batch`, `cache`, `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`, `costs`, `endpoint`, `health`, `limits`, `logs` `memory`, `onboarding`, `playground`, `providers`, `search-tools`, `system` `settings` `skills`, `translator`, `usage` `webhooks` pluss juur `page.tsx`, `HomePageClient.tsx`, `BootstrapBanner.tsx`.
 
-#### 3.1.2 `src/app/api/` — Tasetaseme API grupid
+#### 3.1.2 `src/app/api/` — Tipptasemel API rühmad
 
 ```
 src/app/api/
@@ -173,144 +164,137 @@ src/app/api/
 ├── token-health/
 ├── translator/
 ├── tunnels/
-├── services/   Manustatud teenuste haldus (9router, cliproxy) — AINULT KOHALEND
+├── services/   Embedded service management (9router, cliproxy) — LOCAL_ONLY
 ├── upstream-proxy/
 ├── usage/
-├── v1/         OpenAI ühilduv avalik API
-├── v1beta/     Gemini-stiilis ühilduvus
+├── v1/         OpenAI-compatible public API
+├── v1beta/     Gemini-style compat
 ├── version-manager/
 └── webhooks/
 ```
 
 #### 3.1.2a `src/app/api/services/` — Manustatud teenuste haldus
 
-Marsruudid 9Routeri ja CLIProxyAPI installimiseks, käivitamiseks, peatamiseks ja jälgimiseks.
-Kõik teed on klassifitseeritud **AINULT KOHALEND** (tagasiside ainult, range reegel #17), sest need
-võivad kutsuda `npm install` ja käivitada tütarprotsesse.
+Marsruudid 9Ruuteri ja CLIProxyAPI installimiseks, käivitamiseks, seiskamiseks ja jälgimiseks. Kõik teed on klassifitseeritud**LOCAL_ONLY** (ainult tagasisilmus, kõva reegel #17), kuna need võivad kutsuda `npm install` ja luua alamprotsesse.
 
 ```
 src/app/api/services/
 ├── 9router/
-│   ├── _lib.ts             getOrInitSupervisor() abifunksioon
-│   ├── install/route.ts    POST — npm install läbi execFile
+│   ├── _lib.ts             getOrInitSupervisor() helper
+│   ├── install/route.ts    POST — npm install via execFile
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — npm install uuemat versiooni
-│   ├── rotate-key/route.ts POST — genereeri uus API võti + taaskäivita
-│   ├── status/route.ts     GET  — reaalajas + DB olek + versiooni metaandmed
-│   └── auto-start/route.ts POST — lülitab auto_start lippu
+│   ├── update/route.ts     POST — npm install newer version
+│   ├── rotate-key/route.ts POST — generate new API key + restart
+│   ├── status/route.ts     GET  — live + DB status + version metadata
+│   └── auto-start/route.ts POST — toggle auto_start flag
 ├── cliproxy/
-│   ├── _lib.ts             getOrInitSupervisor() abifunksioon
+│   ├── _lib.ts             getOrInitSupervisor() helper
 │   ├── install/route.ts    POST — npm install
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — npm install uuemat versiooni
-│   ├── status/route.ts     GET  — reaalajas + DB olek + versiooni metaandmed
-│   └── auto-start/route.ts POST — lülitab auto_start lippu
+│   ├── update/route.ts     POST — npm install newer version
+│   ├── status/route.ts     GET  — live + DB status + version metadata
+│   └── auto-start/route.ts POST — toggle auto_start flag
 └── [name]/
-    └── logs/route.ts       GET  — SSE logide jälgimine (jagatud kõigi teenustega)
+    └── logs/route.ts       GET  — SSE log tail (shared by all services)
 ```
 
-Vastav töölaudade kasutajaliides:
-`src/app/(dashboard)/dashboard/providers/services/` — kahe vahelehega leht (CLIProxyAPI + 9Router).
-Pöördproksi 9Router manustatud kasutajaliidesele:
-`src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
+Vastav armatuurlaud UI: `src/app/(dashboard)/dashboard/providers/services/` — kahe vahelehega leht (CLIProxyAPI + 9Router). Pöördpuhverserver 9Routeri manustatud UI: `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts` jaoks
 
-Süvauuring: `docs/frameworks/EMBEDDED-SERVICES.md`
+Sügavsukeldumine: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-#### 3.1.3 `src/app/api/v1/` — OpenAI ühilduv avalik API
+#### 3.1.3 `src/app/api/v1/` — OpenAI-ga ühilduv avalik API
 
 ```
 v1/
-├── accounts/[id]/                       konto otsing
-├── agents/tasks/[id]/, agents/tasks/    A2A-stiilis töö lõpp-punktid
-├── api/                                 sisemised API abid v1/api all
+├── accounts/[id]/                       account lookup
+├── agents/tasks/[id]/, agents/tasks/    A2A-flavored task endpoints
+├── api/                                 internal API helpers exposed under v1/api
 ├── audio/{speech, transcriptions}/      TTS + STT
 ├── batches/[id]/{cancel}, batches/      OpenAI Batches API
-├── chat/completions/                    Vestluse lõpuleviimised (peamine lõpp-punkt)
-├── completions/                         Teksti lõpuleviimised
-├── embeddings/                         Embeddings
-├── files/[id]/, files/                  Failide API
-├── _helpers/                            Jagatud marsruudi abid (avaliku URL-ita)
-├── images/{edits, generations}/         Pildi genereerimine + muutmine
-├── issues/                              Triaaž abi lõpp-punktid
-├── management/{proxies}/                Haldusega seotud marsruudid v1 sees
-├── messages/{count_tokens}/             Anthropic-stiilis sõnumite ühilduvus
-├── models/                              Mudeli loetelu (`route.ts`, `catalog.ts`)
-├── moderations/                         Moderatsioon
-├── music/                               Muusika genereerimine
-├── providers/[provider]/                Pakkuja kohta toimingud
-├── quotas/{check}                       Kvootide katsed
-├── registered-keys/                     Registreeritud võtmete haldus
-├── rerank/                              Ümberjärjestamine
+├── chat/completions/                    Chat Completions (the main endpoint)
+├── completions/                         Legacy text completions
+├── embeddings/                          Embeddings
+├── files/[id]/, files/                  Files API
+├── _helpers/                            Shared route helpers (no public URL)
+├── images/{edits, generations}/         Image gen + edit
+├── issues/                              Triage helper endpoints
+├── management/{proxies}/                Management-scoped routes inside v1
+├── messages/{count_tokens}/             Anthropic-style messages compat
+├── models/                              Model listing (`route.ts`, `catalog.ts`)
+├── moderations/                         Moderation
+├── music/                               Music gen
+├── providers/[provider]/                Per-provider operations
+├── quotas/{check}                       Quota probes
+├── registered-keys/                     Registered key admin
+├── rerank/                              Reranking
 ├── responses/[...path]/                 OpenAI Responses API (catch-all)
-├── search/                              Veebiotsing
-├── videos/                              Video genereerimine
-├── ws/                                  WebSocket sild
-└── route.ts                             Indeksikäsitseja
+├── search/                              Web search
+├── videos/                              Video gen
+├── ws/                                  WebSocket bridge
+└── route.ts                             Index handler
 ```
 
 Iga marsruudifail järgib sama mustrit:
 
 ```
-Marsruut → CORS eelkontroll → Zod keha valideerimine → valikuline autentimine
-      → API võtme poliitika kehtestamine → käsitseja delegeerimine (open-sse)
+Route → CORS preflight → Zod body validation → optional auth
+      → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` on Gemini-stiilis ühilduv pinna (õhuke mähis, mis tõlgib samasse
-`open-sse/handlers/` torustikku).
+`v1beta/` on Gemini stiilis ühilduv pind (õhuke ümbris, mis tähendab sama `open-sse/handlers/` torujuhet).
 
-### 3.2 `src/lib/` — Põhiraamatukogud
+### 3,2 `src/lib/` — põhiteegid
 
-Impordi andmeid, sünkroonimist, OAuth, oskusi, mälu jne alati nende moodulite kaudu. Tabel
-rühmitab tegelikud kataloogid ja märkimisväärsed tasetaseme failid.
+Nende moodulite kaudu importige alati andmed, sünkroonimine, OAuth, oskused, mälu jne. Tabel rühmitab tegelikud kataloogid ja märkimisväärsed tipptaseme failid.
 
-| Moodul            | Otstarve                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`            | A2A protokolli server: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 oskust: kuluanalüüs, tervisearuanne, pakkujate avastamine, kvootide haldus, nutikas marsruutimine, oskuste loetelu)                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `acp/`            | Agent-Control-Protocol: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `api/`            | Sisemised API abid: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `auth/`           | `managementPassword.ts` (parooli lähtestamine / räsi)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `batches/`        | OpenAI Batches API teenus (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `catalog/`        | OpenRouter kataloogi sünkroonimine (`openRouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `cloudAgent/`     | Pilveagentide register: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `combos/`         | Kombo lahendamise abid                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `compliance/`     | Auditi ja pakkuja audit: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `config/`         | Jookseva konfiguratsiooni liimikaine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `db/`             | SQLite domeenimoodulid (vaata §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `display/`        | Kasutajaliidese/kuvamise abid, mida kasutavad API vastused                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `embeddings/`     | Embedding teenuste register                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `env/`            | Keskkonna laadimine + introspektsioon                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `evals/`          | Hindamise tööaeg                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `jobs/`           | Taustatööd (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `memory/`         | Püsiv mälu: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `oauth/`          | OAuth/import pakkujate moodulid (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, lisaks `services/`, `utils/` ja `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                    |
-| `plugins/`        | Pistikprogrammide laadija (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `providerModels/` | Haldate mudeli elutsükli: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `providers/`      | Pakkujate abid: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `resilience/`     | `settings.ts` — seaded vooluringilülituse, jahtumise, lukustamise jaoks                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `runtime/`        | Jooksva aja funktsioonide tuvastamine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `services/`       | Manustatud teenuste raamistik: `ServiceSupervisor.ts` (üldine tütarprotsesside juht töö lukustusega, rõngaspuhveriga, tervisekontrolliga), `bootstrap.ts` (protsessitase register ja automaatne käivitamine), `registry.ts` (tööriist → juhi vaste), `apiKey.ts` (AES-256-GCM võtme hoidla), `modelSync.ts` (perioodiline mudelite sünkroonimine), `ringBuffer.ts` (5 MB rõngaslogi puhver), `healthCheck.ts` (HTTP tervisekatse), `types.ts`, `embedWsProxy.ts` (WebSocket proksi), `installers/{ninerouter,cliproxy}.ts`. Vaata `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                                             |
-| `agentSkills/`    | Agentide oskuste kataloog + generaator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → kirjutab `skills/{id}/SKILL.md`), `openapiParser.ts` (võtab REST lõpp-punktid OpenAPI spetsist välja), `cliRegistryParser.ts` (võtab CLI alamkäsud bin/cli-registry-st välja), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Kasutavad REST marsruudid (`/api/agent-skills/*`), MCP tööriistad (`omniroute_agent_skills_*`) ja A2A oskuse `list-capabilities`. Vaata [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Oskuste raamistik: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, lisaks `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| `spend/`          | `batchWriter.ts` (mahakandmise puhver)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `sync/`           | `bundle.ts`, `tokens.ts` (Pilve sünkroonimine)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `system/`         | Süsteemitaseme abid                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `translator/`     | Tasetaseme tõlgi liimikaine (delegeerib `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `usage/`          | Kasutuse arvestus: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `versionManager/` | Automaatne värskendamine + versiooni manifest                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `ws/`             | WebSocket sild                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `zed-oauth/`      | Zed redaktori OAuth vool                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Moodul            | Eesmärk                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a2a/`            | A2A protokolli server: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (6 oskust: kuluanalüüs, tervisearuanne, pakkuja leidmine, kvoodihaldus, nutikas marsruutimine, loendi võimalused)                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `acp/`            | Agent-Control-Protocol: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `api/`            | Sisemised API abilised: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `auth/`           | `managementPassword.ts` (parooli lähtestamine / räsimine)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `batches/`        | OpenAI partiide API teenus (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `catalog/`        | OpenRouter kataloogi sünkroonimine (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `cloudAgent/`     | Pilveagendi register: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `combos/`         | Kombineeritud resolutsiooni abilised                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `compliance/`     | Audit + pakkuja audit: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `config/`         | Käitusaegne konfiguratsiooniliim                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `db/`             | SQLite domeenimoodulid (vt §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `display/`        | UI/display abilised, mida API vastused kasutavad                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `embeddings/`     | Teenuste registri manustamine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `env/`            | Env laadimine + enesevaatlus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `evals/`          | Eval käitusaeg                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `jobs/`           | Taustatööd (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `memory/`         | Püsmälu: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `oauth/`          | OAuth/import pakkuja moodulid (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding` `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `services/` `zed` `zed-hosted` `utils/` `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                |
+| `plugins/`        | Plugina laadija (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `providerModels/` | Hallatud mudeli elutsükkel: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `providers/`      | Pakkuja abilised: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `resilience/`     | `settings.ts` — seaded kaitselülitile, jahtumisele, lukustusele                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `runtime/`        | Käitusaja funktsioonide tuvastamine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `services/`       | Manustatud teenuste raamistik: `ServiceSupervisor.ts` (üldine lapseprotsessi järelevalve koos toiminguluku, helinapuhvri, tervisekontrolliga), `bootstrap.ts` (protsessitaseme registreerimine ja automaatne käivitamine), `registry.ts` (tööriista → järelevaataja kaart), `apiKey.ts` (AES-256-GCM võtmehoidla), `ringBuffer.ts` (perioodiline mudeli sünkroonimine), `modelSync.ts` tsirkulatsiooni logi (5 MB WebSocket sond), `healthCheck.ts`, `embedWsProxy.ts` (HTTP puhverserver), `types.ts` `installers/{ninerouter,cliproxy}.ts` Vaata `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                        |
+| `agentSkills/`    | Agent Skills catalog + generator: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → writes `skills/{id}/SKILL.md`), `openapiParser.ts` (extracts REST endpoints from OpenAPI spec), `cliRegistryParser.ts` (extracts CLI subcommands from bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Consumed by REST routes (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`), and A2A skill `list-capabilities`. See [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
+| `skills/`         | Oskuste raamistik: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `builtins.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `spend/`          | `batchWriter.ts` (tagakirjutamise puhver)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `sync/`           | `bundle.ts`, `tokens.ts` (pilvesünkroonimine)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `system/`         | Süsteemitasemel abilised                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `translator/`     | Tipptasemel tõlkija liim (delegeerib `open-sse/translator/`-sse)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `usage/`          | Kasutusarvestus: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `versionManager/` | + versiooni manifesti automaatne värskendamine                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `ws/`             | WebSocket sild                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `zed-oauth/`      | Zed redaktor OAuth voog                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-Tasetaseme failid `src/lib/` all:
+`src/lib/` tipptasemel failid:
 
-- Vana `localDb.ts` barrel eemaldati — tarbijad impordivad konkreetseid `src/lib/db/*` mooduleid otse.
+- Vana `localDb.ts` tünn eemaldati — tarbijad impordivad konkreetseid `src/lib/db/*` mooduleid otse.
 - `proxyHealth.ts`, `proxyLogger.ts`, `tokenHealthCheck.ts`, `localHealthCheck.ts`
 - `apiBridgeServer.ts`, `cacheLayer.ts`, `semanticCache.ts`, `settingsCache.ts`
 - `cloudSync.ts`, `initCloudSync.ts`
@@ -324,253 +308,173 @@ Tasetaseme failid `src/lib/` all:
 
 #### 3.2.1 `src/lib/db/`
 
-Üksik SQLite andmebaas (`getDbInstance()` `core.ts`–s, WAL päevikustamine).
-**Kirjuta kunagi marsruutides ega käsitsejates tooret SQL** — kasuta neid mooduleid.
+Singleton SQLite andmebaas (`getDbInstance()` in `core.ts`, WAL journaling).** Ärge kunagi kirjutage marsruutidesse ega käitlejatesse toores SQL** — läbivad need moodulid.
 
-![Andmebaasi skeemi ülevaade (valitud põhitabelid)](../diagrams/exported/db-schema-overview.svg)
+![Database schema overview (selected core tables)](../diagrams/exported/db-schema-overview.svg)
 
 > Allikas: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Domeenimoodulid (iga omab ühte või mitut tabelit): `apiKeys.ts`, `backup.ts`,
-`batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`,
-`commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`,
-`compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`,
-`contextHandoffs.ts`, `core.ts`, `creditBalance.ts`, `databaseSettings.ts`,
-`detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`,
-`healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`,
-`modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`,
-`providers.ts`, `providerLimits.ts`, `proxies.ts`, `quotaSnapshots.ts`,
-`readCache.ts`, `reasoningCache.ts`, `registeredKeys.ts`, `secrets.ts`,
-`sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`,
-`syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
-`webhooks.ts`.
+Domeenimoodulid (igaühele kuulub üks või mitu tabelit): `apiKeys.ts`, `backup.ts`, `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`, `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`, `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`, `contextHandoffs.ts`, `core.ts` `creditBalance.ts`, `databaseSettings.ts`, `detailedLogs.ts`, `domainState.ts`, `encryption.ts`, `evals.ts`, `files.ts`, `healthCheck.ts`, `jsonMigration.ts`, `migrationRunner.ts`, `modelComboMappings.ts`, `models.ts`, `oneproxy.ts`, `prompts.ts`, `providers.ts`, `providerLimits.ts` `readCache.ts` `proxies.ts` `quotaSnapshots.ts`, `registeredKeys.ts`, `secrets.ts` `reasoningCache.ts` `sessionAccountAffinity.ts`, `settings.ts`, `stateReset.ts`, `stats.ts`, `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`, `webhooks.ts`.
 
-`migrations/` sisaldab 168 versioneeritud `.sql` faili (idempotentne, tehinguline) ja käivitub
-`migrationRunner.ts` poolt käivitamisel.
+`migrations/` sisaldab 168 versiooniga `.sql` faili (idempotentsed, tehingupõhised) ja `migrationRunner.ts` käivitab selle alglaadimisel.
 
-Migratsioonide kaudu loodud tabelid (kokku 123):
+Üleviimiste ajal loodud tabelid (kokku 123):
 
-`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`,
-`combo_adaptation_state`, `combos`, `command_code_auth_sessions`,
-`compression_analytics`, `compression_cache_stats`,
-`compression_combo_assignments`, `compression_combos`, `context_handoffs`,
-`daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`,
-`domain_cost_history`, `domain_fallback_chains`, `domain_lockout_state`,
-`eval_cases`, `eval_runs`, `eval_suites`, `files`, `hourly_usage_summary`,
-`key_value`, `mcp_tool_audit`, `memories`, `model_combo_mappings`,
-`provider_connections`, `provider_key_limits`, `provider_nodes`,
-`proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`,
-`reasoning_cache`, `registered_keys`, `request_detail_logs`,
-`routing_decisions`, `semantic_cache`, `session_account_affinity`,
-`skill_executions`, `skills`, `sync_tokens`, `tier_assignments`,
-`tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`,
-`webhooks` (lisaks FTS5 virtuaaltabelid mälu otsinguks).
+`a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`, `combo_adaptation_state`, `combos`, `command_code_auth_sessions`, `compression_analytics`, `compression_cache_stats`, `compression_combo_assignments`, `compression_combos`, `context_handoffs`, `daily_usage_summary`, `db_meta`, `domain_budgets`, `domain_circuit_breakers`, `domain_cost_history` `domain_fallback_chains`, `domain_lockout_state`, `eval_cases`, `eval_runs`, `eval_suites`, `key_value` `files` `hourly_usage_summary`, `mcp_tool_audit`, `memories`, `model_combo_mappings`, `provider_connections`, `provider_key_limits`, `proxy_assignments`, `proxy_logs`, `proxy_registry`, `quota_snapshots`, `request_detail_logs` `registered_keys` `reasoning_cache` `routing_decisions`, `semantic_cache`, `session_account_affinity`, `skill_executions`, `skills`, `sync_tokens`, `tier_assignments` `provider_nodes` `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`, `webhooks` (pluss FTS5 virtuaalsed mäluotsingu tabelid).
 
-### 3.3 `src/domain/` — Domeenikiht
+### 3,3 `src/domain/` — domeenikiht
 
-Puhas äriloogika, ilma I/O-ta. Imporditakse marsruutide ja käsitsejate poolt.
+Domeeniteenused ja hindamislepingud. Mõned moodulid kutsutakse välja reaalajas päringu tee kaudu; teised jäävad eraldiseisvateks lepinguteks. Ärge eeldage, et kogu see kataloog on I/O -vaba või et iga mooduli muutmine mõjutab tootmise marsruutimist.
 
-| Fail                                       | Otstarve                                                   |
-| ------------------------------------------ | ---------------------------------------------------------- |
-| `policyEngine.ts`                          | Tasetaseme poliitika lahendaja                             |
-| `fallbackPolicy.ts`                        | Taganemise otsustepuu                                      |
-| `costRules.ts`                             | Kuluarvutuse reeglid                                       |
-| `lockoutPolicy.ts`                         | Mudelite lukustamise otsused                               |
-| `tagRouter.ts`                             | Siltidel põhinev marsruutimine                             |
-| `comboResolver.ts`                         | Kombo lahendamine päringust → sihtmärgi nimekirja          |
-| `connectionModelRules.ts`                  | Ühenduspõhised mudeli filtrid                              |
-| `modelAvailability.ts`                     | Mudeli kättesaadavuse kontroll                             |
-| `degradation.ts`                           | Halvenenud režiimi üleminekud                              |
-| `providerExpiration.ts`                    | Aegunud konto/võtme tuvastamine                            |
-| `quotaCache.ts`                            | Küpsised kvootide otsused                                  |
-| `responses.ts`, `omnirouteResponseMeta.ts` | Vastuse kujundite abid                                     |
-| `configAudit.ts`                           | Konfiguratsioonimuudatuste audit                           |
-| `assessment/`                              | Mudelite hindamine (vastavalt RFC-le, osaliselt teostatud) |
-| `types.ts`                                 | Jagatud domeenitüübid                                      |
+Reaalajas poliitikapinnad on `src/shared/utils/apiKeyPolicy.ts` ja `src/sse/handlers/chat/resolvedModelPolicy.ts`. Reaalajas kombineeritud käsitsemine ja sihtlahutus kasutavad `open-sse/services/combo.ts`. Testitud `policyEngine.ts` ja `comboResolver.ts` lepingud koos `src/lib/container.ts` ei ole kontrollitud vestluse päringu tee juhtmestik. Marsruudi muutmise kavandamisel hoidke need aktiivsetest pindadest eraldi.
+
+| Fail                                       | Eesmärk                                             |
+| ------------------------------------------ | --------------------------------------------------- |
+| `policyEngine.ts`                          | Reserveeritud poliitika hindamise leping            |
+| `fallbackPolicy.ts`                        | Varuotsuste puu                                     |
+| `costRules.ts`                             | Kulude arvutamise reeglid                           |
+| `lockoutPolicy.ts`                         | Lukustamisotsuste mudel                             |
+| `tagRouter.ts`                             | Sildipõhine marsruutimine                           |
+| `comboResolver.ts`                         | Reserveeritud kombineeritud valiku leping           |
+| `connectionModelRules.ts`                  | Ühendusepõhised mudelifiltrid                       |
+| `modelAvailability.ts`                     | Mudeli saadavuse kontroll                           |
+| `degradation.ts`                           | Halvenenud režiimi üleminekud                       |
+| `providerExpiration.ts`                    | Aegunud account/key tuvastamine                     |
+| `quotaCache.ts`                            | Vahemällu salvestatud kvoodiotsused                 |
+| `responses.ts`, `omnirouteResponseMeta.ts` | Reageerimiskuju abilised                            |
+| `configAudit.ts`                           | Konfiguratsiooni muutmise audit                     |
+| `assessment/`                              | Mudeli hindamine ( RFC kohta, osaliselt rakendatud) |
+| `types.ts`                                 | Jagatud domeenitüübid                               |
 
 ### 3.4 `src/server/` — Ainult server
 
-Ei saa importida klientide komponentidest.
+Kliendi komponentidest ei saa importida.
 
 ```
 server/
 ├── auth/loginGuard.ts
 ├── authz/
-│   ├── classify.ts        Klassifitseerib marsruudid avalikuks vs halduseks
-│   ├── assertAuth.ts      Kinnitusabi
-│   ├── context.ts         Päringukeskne autentimisõiguse kontekst
+│   ├── classify.ts        Classifies routes as public vs management
+│   ├── assertAuth.ts      Assertion helper
+│   ├── context.ts         Per-request authz context
 │   ├── headers.ts
-│   ├── pipeline.ts        Autentimisõiguste torustik
-│   ├── policies/          Konkreetsed poliitikad
+│   ├── pipeline.ts        Authz pipeline
+│   ├── policies/          Concrete policies
 │   └── types.ts
-└── cors/origins.ts        CORS päritolude lubatud nimekiri
+└── cors/origins.ts        CORS origin allowlist
 ```
 
-### 3.5 `src/shared/` — Jagamiseks ohutu
+### 3,5 `src/shared/` — Ohutu jagamine
 
-Jaotatud keskendunud alamkataloogidesse:
+Jagage fokuseeritud alamkataloogideks:
 
-- `constants/` — `providers.ts` (Zodiga valideeritud pakkujate kataloog), `models.ts`,
-  `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`,
-  `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`,
-  `headers.ts`, `upstreamHeaders.ts` (keelunimekiri), `mcpScopes.ts`,
-  `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`,
-  `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`,
-  `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
-- `validation/` — `schemas.ts` (~80 Zod skeemi), `compressionConfigSchemas.ts`,
-  `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
-- `contracts/` — avaliku API lepingud, mida tarnitakse npm-i.
-- `types/` — jagatud TypeScript tüübid.
-- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`,
-  `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`,
-  `cors.ts`, `featureFlags.ts`,
-  `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`,
-  `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
-  `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`,
-  `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`,
-  `a11yAudit.ts`, lisaks töölaua konksud/komponendid `services/`, `network/`,
-  `middleware/`, `schemas/`, `hooks/`, `components/` all.
+- `constants/` — `providers.ts` (Zod-validated pakkujate kataloog), `models.ts`, `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`, `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`, `headers.ts`, `upstreamHeaders.ts` (keelamisloend), `mcpScopes.ts`, `errorCodes.ts`, `publicApiRoutes.ts` `bodySize.ts`, `batch.ts`, `batchEndpoints.ts` `sidebarVisibility.ts` `config.ts`, `colors.ts`, `appConfig.ts` `visionBridgeDefaults.ts`
+- `validation/` — `schemas.ts` (~ 80 Zod skeemi), `compressionConfigSchemas.ts`, `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
+- `contracts/` — avalikud API lepingud saadeti aadressile npm.
+- `types/` — jagatud TS tüübid.
+- `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`, `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`, `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`, `machine.ts` `components/` `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`, `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`, `providerModelAliases.ts`, `releaseNotes.ts` `rateLimiter.ts` pluss armatuurlaud hooks/components `services/` `a11yAudit.ts` `network/`, `middleware/`, `schemas/`, `hooks/`.
+- `components/` — armatuurlaua komponent API (`index.tsx` barrel: `Button`, `Input`, `Select`, `Modal`, `Card`, `DataTable`, …). Primitiivid on tarnija komplekti (`packages/ui-kit`, imporditud komponendi alamtee (nt `@omniroute/ui-kit/button`) kaudu) adapterid, nii et ekraanid säilitavad impordi, kuni märgistus on komplekti oma. Kest on `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx` (komplekt `SidebarProvider`/`SidebarInset`) koos `Sidebar.tsx` ja `Header.tsx`; ikoonid läbivad `Icon.tsx` ja `constants/iconMap.ts`. Vaata `docs/architecture/DESIGN_SYSTEM.md`.
 
 ---
 
-## 4. `open-sse/` — voogedastusmootori tööruum
+## 4. `open-sse/` — Voogedastusmootori tööala
 
-Eraldi npm-i tööruum, mis avaldatakse paketina `@omniroute/open-sse`. Haldab päringute
-töötlemist, täitureid, tõlkureid, teenuseid, teisendajat ja MCP-serverit.
+Eraldi npm tööruum on avaldatud kui `@omniroute/open-sse`. Omab taotluste töötlemist, täitjaid, tõlkijaid, teenuseid, trafot ja MCP serverit.
 
 ```
 open-sse/
-├── index.ts                Avalikud ekspordid
-├── package.json            Tööruumi manifest
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Pakkujaregistrid, päiseprofiilid, identiteet, …
-├── handlers/               Päringutöötlejad (vestlus, manused, heli, pilt, …)
-├── executors/              108 pakkujapõhist HTTP-täiturit
-├── translator/             Vormingu teisendamine (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Responses API ↔ Chat Completions voo teisendaja
-├── services/               Üle 80 teenusemooduli (kombod, varuvariandid, kvoodid, identiteet, …)
-├── utils/                  Voogedastuse abifunktsioonid, TLS-klient, AWS SigV4, puhverserveri päringud, …
-└── mcp-server/             MCP-server (3 transporti, 33 kehtivusala, 110 tööriista)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Töötleja                | Otstarve                                                                                       |
-| ----------------------- | ---------------------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Peamine vestluskonveier (vahemälu, kiiruse piiramine, kombomarsruutimine, täituri käivitamine) |
-| `responsesHandler.ts`   | OpenAI Responses API sisenemispunkt                                                            |
-| `embeddings.ts`         | Manused                                                                                        |
-| `imageGeneration.ts`    | Piltide genereerimine                                                                          |
-| `audioSpeech.ts`        | Tekst kõneks                                                                                   |
-| `audioTranscription.ts` | Kõne tekstiks                                                                                  |
-| `videoGeneration.ts`    | Videote genereerimine                                                                          |
-| `musicGeneration.ts`    | Muusika genereerimine                                                                          |
-| `rerank.ts`             | Ümberjärjestamine                                                                              |
-| `moderations.ts`        | Modereerimine                                                                                  |
-| `search.ts`             | Veebiotsing                                                                                    |
-| `sseParser.ts`          | SSE-sündmuste parser                                                                           |
-| `usageExtractor.ts`     | Loendab ülesvoolu voogudest tokenid                                                            |
-| `responseSanitizer.ts`  | Eemaldab pakkujapõhise müra                                                                    |
-| `responseTranslator.ts` | Ühenduslüli pakkuja vastuse ja tõlkekihi vahel                                                 |
+| Käitleja                | Eesmärk                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `chatCore.ts`           | Peamine vestluskonveier (vahemälu, kiiruse limiit, kombineeritud marsruutimine, täitja saatmine) |
+| `responsesHandler.ts`   | OpenAI vastused API sisenemispunkt                                                               |
+| `embeddings.ts`         | Manused                                                                                          |
+| `imageGeneration.ts`    | Pildi genereerimine                                                                              |
+| `audioSpeech.ts`        | Tekst kõneks                                                                                     |
+| `audioTranscription.ts` | Kõne tekstiks                                                                                    |
+| `videoGeneration.ts`    | Video genereerimine                                                                              |
+| `musicGeneration.ts`    | Muusika põlvkond                                                                                 |
+| `rerank.ts`             | Ümberpaigutamine                                                                                 |
+| `moderations.ts`        | Mõõdukus                                                                                         |
+| `search.ts`             | Veebiotsing                                                                                      |
+| `sseParser.ts`          | SSE sündmuste parser                                                                             |
+| `usageExtractor.ts`     | Tõmmake žetoonide loendused ülesvoolu voogudest välja                                            |
+| `responseSanitizer.ts`  | Riba pakkujale omane müra                                                                        |
+| `responseTranslator.ts` | Liimi pakkuja vastuse ja tõlkija kihi vahele                                                     |
 
 ### 4.2 `open-sse/executors/`
 
-108 pakkujatäiturit, millest igaüks laiendab klassi `BaseExecutor` (`base.ts`):
+170 tipptasemel täiturimoodulit (`*.ts` miinus `base.ts`, `index.ts` ja testid — loendus `npm run check:docs-counts` mõõdud). Iga täituriklass laiendab `BaseExecutor` (`base.ts`) otse või läbi `DefaultExecutor` või mõne teise täituri; ülejäänud moodulid on pakkujapõhised abilised (tööriistaskeemid, fetch/TTS adapterid, keerdkäitlejad). Täitjate hulka kuuluvad:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
-`chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
-`muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop`, lisaks `claudeIdentity.ts`
-(jagatud identiteedi abifunktsioon) ja `index.ts` (register).
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder` `vertex`, pluss `devin-desktop`(jagatud identiteedi abimees) ja `claudeIdentity.ts` (register) `index.ts`
 
-> Märkus: siin loetlemata pakkujaid teenindab `default.ts`, kasutades üldist
-> OpenAI-ga ühilduvat täiturit. Täielik pakkujakataloog (355 pakkujat) asub failis
-> `src/shared/constants/providers.ts`.
+> Märkus: pakkujaid, mida siin pole loetletud, teenindab `default.ts`, kasutades üldist OpenAI-ga ühilduvat täiturit. Täielik pakkujate kataloog (541 pakkujat) asub `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Keskme ja kodarate põhimõttel tõlkimine (OpenAI on kese).
+Rummu ja kodara tõlge (OpenAI on keskus).
 
-- **9 päringutõlkurit** (`translator/request/`):
-  `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
-  `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
-  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
-- **9 vastusetõlkurit** (`translator/response/`):
-  `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`,
-  `openai-to-claude`.
-- **9 abimoodulit** (`translator/helpers/`):
-  `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
-  `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, lisaks
-  abifunktsioonide testid.
-- **Pildiabimoodulid** (`translator/image/sizeMapper.ts`).
-- Tipptasemel: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
+- **9 palub tõlkijat** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+- **9 vastuse tõlkijat** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+- **9 abilist** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, pluss abitestid.
+- **Pildi abilised** (`translator/image/sizeMapper.ts`).
+- Tipptase: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — `TransformStream`-il põhinev Responses API ↔ Chat
-  Completions teisendaja (kasutatakse marsruudi `responses/` kõikehõlmavas töötlejas).
+- `responsesTransformer.ts` — `TransformStream` -based Vastuste API ↔ vestluse lõpuleviimise konverter (kasutab `responses/` marsruudi kõikehõlmav).
 
 ### 4.5 `open-sse/services/`
 
-Olulisemad moodulid (täielik loend asub kataloogis `open-sse/services/`):
+Tähtsündmused (täielik nimekiri `open-sse/services/` all):
 
-| Valdkond                     | Failid                                                                                                                                                                                                                                                   |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Combo-marsruutimine          | `combo.ts` (19 strateegiat), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                   |
-| Auto Combo mootor            | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Tõrkekindlus                 | `accountFallback.ts` (ooteaeg + lukustus), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
-| Kvoodid                      | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Vahemällu salvestamine       | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Marsruutimise intelligentsus | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Mudelite käsitlemine         | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Tihendamine                  | `compression/` — tihendusmootori täielik ühendamine                                                                                                                                                                                                      |
-| Tokenid + seansid            | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Tase / manifest              | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / võrk                    | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Pakktöötlus                  | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Kasutus                      | `usage.ts`                                                                                                                                                                                                                                               |
+| Mure                        | Failid                                                                                                                                                                                                                                                   |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Kombineeritud marsruutimine | `combo.ts` (22 strateegiat), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                   |
+| Auto Combo mootor           | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Vastupidavus                | `accountFallback.ts` (jahutus + lukustus), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
+| Kvoodid                     | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Vahemällu salvestamine      | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Marsruutimise luure         | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Mudeli käsitlemine          | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Kokkusurumine               | `compression/` — täissurvemootori juhtmestik                                                                                                                                                                                                             |
+| Token + seanss              | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Tase / manifest             | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / võrk                   | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Partiid                     | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| Kasutamine                  | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unikaalset tööriista**, mis on ühendatud failis `server.ts` (45 kanoonilist failis `schemas/tools.ts` +
-  mälu-, oskuste, GitHubi oskuste, puuli-, mängustamise, plugina-, Notioni, Obsidiani,
-  kohaliku korpuse ja tihendusmoodulid — ühendloend arvutatakse funktsiooniga `countUniqueMcpTools`).
-- **3 transporti**: stdio, HTTP Streamable, SSE.
-- Käitusajal jõustatakse **33 ulatust** — baasloend asub failis `src/shared/constants/mcpScopes.ts`, täielik hulk on iga tööriistamooduli deklareeritud ulatuste ühend.
-- Audititabel: `mcp_tool_audit` (täidab `audit.ts`).
-- Failid: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
-  `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
-  `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  lisaks testid kataloogis `__tests__/`.
-- Täielikku tööriistakataloogi vaadake failist [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
+- **Tööriistad** `server.ts` juhtmega: kanooniline komplekt `schemas/tools.ts` pluss mälu, oskused, agendioskused, GitHubi oskused, bassein, mängimine, pistikprogramm, Notion, Obsidian, kohalik korpus, tihendus ja Rosebudi moodulid. `countUniqueMcpTools` loeb iga tööriista nime üks kord.
+- **3 transporti** : stdio, HTTP voogedastus, SSE.
+- **Ulatused** jõustatakse käitusajal: põhiloend on `src/shared/constants/mcpScopes.ts` ja täiskomplekt on iga tööriistamooduli deklareeritud ulatuste liit.
+- Audititabel: `mcp_tool_audit` (asustatud `audit.ts`).
+- Failid: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, pluss testid `__tests__/`.
+- Täieliku tööriistakataloogi leiate saidilt [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
 
 ### 4.7 `open-sse/config/`
 
-Pakkujate registrid (`providerRegistry.ts`, `providerModels.ts`,
-`providerHeaderProfiles.ts`), vormingupõhised mudeliregistrid (`audioRegistry.ts`,
-`embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
-`musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
-identiteedi abifunktsioonid (`codexIdentity.ts`, `codexInstructions.ts`,
-`anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
-`cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
-mandaadi abifunktsioonid (`credentialLoader.ts`, `codexClient.ts`) ja pilve-
-adapterid (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
-`maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
-`ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
+Pakkujate registrid (`providerRegistry.ts`, `providerModels.ts`, `providerHeaderProfiles.ts`), vormingupõhised mudeliregistrid (`audioRegistry.ts`, `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`, `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`), identiteedi abistajad (`codexIdentity.ts`, `codexInstructions.ts`, `anthropicHeaders.ts`, `antigravityUpstream.ts` `antigravityModelAliases.ts`, `cliFingerprints.ts` `defaultThinkingSignature.ts` `toolCloaking.ts`, mandaadiabilised (`credentialLoader.ts`, `codexClient.ts`) ja pilveadapterid (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `oci.ts`, `petals.ts`, `glmProvider.ts`, `maritalk.ts`, `sap.ts`, `watsonx.ts` `ollamaModels.ts` `runway.ts` `errorConfig.ts`, `constants.ts` `registryUtils.ts`.
 
 ### 4.8 `open-sse/utils/`
 
-Voogedastuse primitiivid ja teenusepakkuja abifunktsioonid: `stream.ts`, `streamHandler.ts`,
-`streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
-`sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
-`networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
-`cursorChecksum.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
-`comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
-`thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
-`progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
-`ollamaTransform.ts`.
+Voogesituse primitiivid ja pakkuja abilised: `stream.ts`, `streamHandler.ts`, `streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`, `sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`, `networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`, `comfyuiClient.ts`, `kieTask.ts` `bypassHandler.ts`, `aiSdkCompat.ts`, `thinkTagParser.ts`, `urlSanitize.ts`, `progressTracker.ts` `usageTracking.ts` `requestLogger.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts` `ollamaTransform.ts`
 
 ---
 
@@ -655,165 +559,115 @@ bin/
 
 ## 8. `scripts/`
 
-Jaotatud otstarbe järgi kuude alamkausta.
+Eesmärgi järgi korraldatud 6 alamkausta.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`.
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, pluss kirjutuskaitstud PR lapsehoidja abistajad `ci-discriminate.sh` qr s PR Ebaõnnestunud kontrolli allkirjad oma / päritud / tundmatutesse PR või baaspunase probleemi suhtes) ja `audit-worktree.sh` (määrdunud failid, kaitstud pinnad, eemaldatud väited, mahasurumise loendurid, järelejäänud tmp tsconfigs, PR head vs kohalik HEAD — enne kui töötaja PR aktsepteeritakse).
+- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`, `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`, `check-deprecated-versions.mjs`, `check-route-validation.mjs`, `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`, `check-supported-node-runtime.ts`, `test-report-summary.mjs`. `check-deprecated-versions.mjs` märgistab versioonid, mis on otseselt omistatud OmniRoute (3.6.x ja varasemad). Tšekk ignoreerib kuupäevi.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`, `i18n_autotranslate.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `migrate-env.mjs`, `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 
-## 9. Päringu toru (kokkuvõte)
+## 9. Taotlustoru (kokkuvõte)
 
-![Päringu toru (/v1/chat/completions)](../diagrams/exported/request-pipeline.svg)
+![Request pipeline (/v1/chat/completions)](../diagrams/exported/request-pipeline.svg)
 
 > Allikas: [diagrams/request-pipeline.mmd](../diagrams/request-pipeline.mmd)
 
 ```
-Kliendi päring
+Client request
   → /v1/chat/completions (route.ts)
-     CORS preflight kontroll
-     Zod valideerimine (chatCompletionsSchema jagatud/validation/schemas.ts)
-     Autentimine (extractApiKey + isValidApiKey VÕI requireManagementAuth)
-     Poliitika mootor (src/server/authz/pipeline.ts)
-     Kaitsepiirded (PII masker, prompt injection, vision bridge)
+     CORS preflight check
+     Zod validation (chatCompletionsSchema in shared/validation/schemas.ts)
+     Auth (extractApiKey + isValidApiKey OR requireManagementAuth)
+     Route authorization (src/server/authz/pipeline.ts)
+     API-key policy (src/shared/utils/apiKeyPolicy.ts; enforced on the selected path)
+     Guardrails (PII masker, prompt injection, vision bridge)
   → handleChatCore() (open-sse/handlers/chatCore.ts)
-     Puhvri kontroll (semantiline + lugemise puhver)
-     Sageduse piirang (rateLimitManager, accountSemaphore)
-     Combo suunamine (kui mudel lahendatakse combo'ks)
-       comboResolver → tsükkel iga sihtmärgi kohta → handleSingleModel()
+     Cache check (semantic + read cache)
+     Rate limit (rateLimitManager, accountSemaphore)
+     Combo routing (if model resolves to a combo)
+       resolveComboTargets (open-sse/services/combo.ts) → per-target dispatch
      translateRequest()  (open-sse/translator/request/*)
      getExecutor(providerId).execute()  (open-sse/executors/*)
-       päripäring ülesvoolu → korduskatse/taganemine accountFallbacki kaudu
+       fetch upstream → retry/backoff via accountFallback
      translateResponse() (open-sse/translator/response/*)
-     SSE voog VÕI JSON vastus
-     Kui Responses API: TransformStream open-sse/transformer/responsesTransformer.ts kaudu
-  → Vastavuse audit (src/lib/compliance/)
-  → Vastus kliendile
+     SSE stream OR JSON response
+     If Responses API: TransformStream via open-sse/transformer/responsesTransformer.ts
+  → Compliance audit (src/lib/compliance/)
+  → Response to client
 ```
 
-### Vastupidavuse jooksev olek (kolm mehhanismi)
+### Vastupidavuse käitusaegne olek (kolm mehhanismi)
 
-| Mehhanism                     | Ulatus                    | Asukoht                                                                                                      |
-| ----------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Tarnija vooluringi katkestaja | Terve tarnija             | `src/shared/utils/circuitBreaker.ts`, säilitatud `domain_circuit_breakers` tabelis                           |
-| Ühenduse jahtumisaeg          | Üks konto/võti            | `markAccountUnavailable()` failis `src/sse/services/auth.ts`; kasutab `accountFallback.checkFallbackError()` |
-| Mudeli blokeering             | Tarnija + ühendus + mudel | `open-sse/services/accountFallback.ts`, säilitatud `domain_lockout_state` tabelis                            |
+| mehhanism            | Ulatus                     | Kus                                                                                                     |
+| -------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Pakkuja kaitselüliti | Terve pakkuja              | `src/shared/utils/circuitBreaker.ts`, püsis `domain_circuit_breakers`                                   |
+| Ühenduse jahtumine   | Üks account/key            | `markAccountUnavailable()` in `src/sse/services/auth.ts`; tarbib `accountFallback.checkFallbackError()` |
+| Mudeli lukustus      | Pakkuja + ühenduse + mudel | `open-sse/services/accountFallback.ts`, püsis `domain_lockout_state`                                    |
 
-Vaata [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) ja pühendatud jaotist
-[CLAUDE.md](../../CLAUDE.md) failis.
+Vaadake [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) ja [CLAUDE.md](../../CLAUDE.md) vastavat jaotist.
 
 ---
 
 ## 10. Kuidas panustada
 
-### Uue tarnija lisamine
+### Lisage uus pakkuja
 
-1. Registreeri tarnija `src/shared/constants/providers.ts` (Zod-valideerimine laadimisel).
-2. Lisa teostaja `open-sse/executors/`, kui on vaja kohandatud loogikat
-   (laienda `BaseExecutor`).
-3. Lisa tõlki `open-sse/translator/`, kui see ei räägi OpenAI formaati.
-4. Kui põhineb OAuth-l, lisa konfiguratsioon `src/lib/oauth/providers/` alla ja
-   `src/lib/oauth/services/`.
-5. Registreeri mudelid `open-sse/config/providerRegistry.ts` (või vormispetsiifiline
-   registri `open-sse/config/` all).
-6. Kirjuta testid `tests/unit/` alla.
+1. Registreeruge `src/shared/constants/providers.ts` (Zod-validated load).
+2. Kui on vaja kohandatud loogikat, lisage `open-sse/executors/` täitur (laiendage `BaseExecutor`).
+3. Lisage `open-sse/translator/` tõlkija, kui see ei räägi OpenAI -vormingus.
+4. Kui see on OAuth-põhine, lisage konfiguratsioon parameetrite `src/lib/oauth/providers/` ja `src/lib/oauth/services/` alla.
+5. Registreerige mudelid `open-sse/config/providerRegistry.ts` (või vorminguspetsiifilises registris `open-sse/config/` all).
+6. Kirjutage testid `tests/unit/` alla.
 
-### Uue API marsruudi lisamine
+### Lisage uus API marsruut
 
 1. Loo `src/app/api/your-route/route.ts`.
-2. Järgi mustrit: CORS → Zod keha valideerimine → autentimine → käsitseja delegeerimine.
-3. Kui uus päringu kuju: lisa Zod skeem `src/shared/validation/schemas.ts`.
-4. Kui ainult halduslik: lisa tee `src/shared/constants/publicApiRoutes.ts`
-   (keelunimekiri avaliku API pinna jaoks).
-5. Lisa testid `tests/unit/` alla.
-6. Uuenda `docs/reference/API_REFERENCE.md` ja `docs/openapi.yaml`.
+2. Järgige mustrit: CORS → Zod keha valideerimine → auth → töötleja delegeerimine.
+3. Kui uus päringu kuju: lisage Zod skeem `src/shared/validation/schemas.ts`.
+4. Kui ainult haldus: lisage tee `src/shared/constants/publicApiRoutes.ts` (avaliku API pinna keelamisloend).
+5. Lisage testid `tests/unit/` alla.
+6. Värskendage `docs/reference/API_REFERENCE.md` ja `docs/openapi.yaml`.
 
-### Uue DB mooduli lisamine
+### Lisage uus DB moodul
 
-1. Loo `src/lib/db/yourModule.ts` ja impordi `getDbInstance()`Failist `./core.ts`.
-2. Ekspordi CRUD funktsioonid oma domeenile.
-3. Kui uued tabelid: lisa migratsioon `src/lib/db/migrations/`, järjestatult
-   nummerdatud, idempotentne, transaktsiooniline.
-4. Importijad kasutavad otseseid importe `@/lib/db/yourModule` (mitte barrel – vana `localDb.ts` re-ekspordikiht on eemaldatud).
-5. Lisa testid `tests/unit/` alla.
+1. Looge `src/lib/db/yourModule.ts` ja importige `getDbInstance()` `./core.ts`.
+2. Eksportige oma domeeni jaoks CRUD funktsioone.
+3. Kui uued tabelid: lisa migratsioon `npm run db:new-migration -- <description>` (kirjutab `src/lib/db/migrations/YYYYMMDDHHMMSS_<description>.sql`, UTC; vt `docs/ops/DATABASE_GUIDE.md`), idempotent, tehinguline.
+4. Importijad kasutavad otseimporti `@/lib/db/yourModule` (ei tünni — vana `localDb.ts` reekspordikiht eemaldati).
+5. Lisage testid `tests/unit/` alla.
 
-### Uue MCP tööriista lisamine
+### Lisage uus MCP tööriist
 
-1. Lisa tööriista määratlus `open-sse/mcp-server/tools/` alla (või laienda
-   `open-sse/mcp-server/schemas/tools.ts`).
-2. Määra vastav(at) ulatused `src/shared/constants/mcpScopes.ts`.
-3. Registreeri tööriist `open-sse/mcp-server/server.ts`.
-4. Lisa testid `open-sse/mcp-server/__tests__/` alla.
-5. Uuenda [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
+1. Lisage tööriista definitsioon alla `open-sse/mcp-server/tools/` (või laiendage `open-sse/mcp-server/schemas/tools.ts`).
+2. Määrake `src/shared/constants/mcpScopes.ts` jaoks sobiv(ad) ulatus(ed).
+3. Registreerige tööriist `open-sse/mcp-server/server.ts`.
+4. Lisage testid `open-sse/mcp-server/__tests__/` alla.
+5. Värskendage [MCP-SERVER.md](../frameworks/MCP-SERVER.md).
 
-### Uue A2A oskuse lisamine
+### Lisage uus A2A oskus
 
-Vaata [A2A-SERVER.md § Uue oskuse lisamine](../frameworks/A2A-SERVER.md). Oskused asuvad
-`src/lib/a2a/skills/` ja registreeritakse A2A ülesannete halduri kaudu.
+Vt [A2A-SERVER.md § Uue oskuse lisamine](../frameworks/A2A-SERVER.md). Oskused elavad `src/lib/a2a/skills/` ja registreeritakse A2A tegumihalduri kaudu.
 
 ---
 
 ## 11. Konventsioonid
 
-- **Koodistiil**: 2-tühiku sisesed, topelt jutumärgid, 100 märgi laius, semikoolonid,
-  `es5` järelolevad kriipsud – kehtestatud Prettieri poolt `lint-staged` kaudu.
-- **Impordid**: välised → sisemised (`@/`, `@omniroute/open-sse`) → suhtelised.
-- **Nimetusolemine**: failid `camelCase` või `kebab-case`, komponendid `PascalCase`,
-  konstandid `UPPER_SNAKE`.
-- **ESLint**: `no-eval`, `no-implied-eval`, `no-new-func` = `error` kõikjal;
-  `no-explicit-any` = `warn` `open-sse/` ja `tests/`, mujal error.
-- **TypeScript**: `strict: false` (pärandatud positsioon). Eelista selgeid tüüpe
-  inferentsile ristmooduli piiridel.
-- **Andmebaas**: ei tohi kirjata toor SQL-i marsruutides ega käsitsejates – alati läbi
-  `src/lib/db/` moodulite. Mitte kunagi barrel-import – kasuta konkreetseid `src/lib/db/*` mooduleid otse.
-- **DB-üksuse tüüpimine (#3512)**: funktsioon, mis kirjutab või loeb DB tabeli
-  rea kuju, peaks võtma/tagastama nimega TS liidese, mis peegeldab selle tabeli
-  veerge 1:1, mitte `any` või kohalikku anonüümset tüüpi kutsel. Paiguta
-  liide funktsiooni kõrvale (nt. `export interface UsageEntry`_failis
-  `src/lib/usage/usageHistory.ts` enne `saveRequestUsage`), hoia üksikuid
-  välju valikuliste/mittevigastatuna, kui erinevad kirjutajad täidavad rida
-  järk-järgult, ja eelista `unknown` `any` asemel välja jaoks, mille kuju
-  erineb kutsujate vahel (dokumenteeritud väljal, nt. `UsageEntry.tokens`
-  aktsepteerib nii toor tarnija kujundust kui ka normaliseeritud kujundit). Kui
-  faili `any` loenduri jõuab nulli, lisa see
-  `check:any-budget:t11` lubatud nimekirja (`scripts/check/check-t11-any-budget.mjs`,
-  `maxAny: 0`), et see ei saaks tagasi areneda. See on esialgne konventsioon –
-  laiem "anonüümse `any` mittekasutamine" puhtustamine on iteratiivne ülejäänud
-  koodibaasi.
-- **Vead**: try/catch konkreetsete veatüüpidega, logi pino kontekstiga. Mitte kunagi
-  neelata vaikides vigu SSE vooludes; kasusta abort signaale puhastamiseks.
-- **Turvalisus**: mitte kunagi kasuta `eval()` / `new Function()` / kaudset eval. Valideeri
-  kõiki sisendeid Zodiga. Krüpteeri mandaadid puhkeseisundis (AES-256-GCM). Hoia
-  `src/shared/constants/upstreamHeaders.ts` keelunimekiri ühilduvaks
-  puhastus/valideerimiskihiga.
-- **Kommid**: Conventional Commits – `feat(scope): teema`. Lubatud ulatused:
-  `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`,
-  `a2a`, `memory`, `skills`.
-- **Harud**: prefiksid `feat/`, `fix/`, `refactor/`, `docs/`, `test/`,
-  `chore/`. Mitte kunagi kommi otse `main`.
-- **Husky**: pre-commit käivitab `lint-staged` + `check:docs-sync` +
-  `check:any-budget:t11`; pre-push käivitab `check:any-budget:t11` + `check:tracked-artifacts` (kiired väravad; välistab `test:unit`).
+- **Koodi stiil** : 2 tühikuga taane, jutumärgid, 100 tähemärgi laius, semikoolonid, `es5` lõpukomad — jõustab Prettier `lint-staged` kaudu.
+- **Import** : väline → sisemine (`@/`, `@omniroute/open-sse`) → suhteline.
+- **Nime panemine** : failid `camelCase` või `kebab-case`, komponendid `PascalCase`, konstandid `UPPER_SNAKE`.
+- **ESLint** : `no-eval`, `no-implied-eval`, `no-new-func` = `error` kõikjal; `no-explicit-any` = `warn` sisse `open-sse/` ja `tests/`, viga mujal.
+- **TypeScript** : `strict: false` (pärandatud poos). Eelistage mooduliüleste piiride jaoks selgesõnalisi tüüpe järeldustele.
+- **Andmebaas** : ärge kunagi kirjutage marsruutidele toores SQL d või käitlejad — läbivad alati `src/lib/db/` -moodulid. Ärge kunagi tünniga imporditud — kasutage konkreetseid `src/lib/db/*` mooduleid otse.
+- **DB-olemi sisestamine (#3512)** : funktsioon, mis kirjutab või loeb DB tabeli rea kuju, peaks take/return nimega TS liidese, mis peegeldab selle tabeli veerge 1:1, mitte `any` või inline anonüümset tüüpi kõne saidil. Asetage liides funktsiooni kõrvale (nt `export interface UsageEntry` `src/lib/usage/usageHistory.ts` -s `saveRequestUsage` kohal), jätke üksikud väljad optional/nullable kui erinevad kirjutajad täidavad rida järk-järgult, ja eelistage `unknown` -le `any` välja puhul, mille kuju on helistajate lõikes erinev (dokumenteeritud väljal, nt `UsageEntry.tokens` aktsepteerib nii töötlemata pakkujakujulist kasutamist kui ka normaliseeritud kuju). Kui faili `any` arv jõuab sel viisil nulli, lisage see `check:any-budget:t11` lubatud loendisse (`scripts/check/check-t11-any-budget.mjs`, `maxAny: 0`), et see ei saaks taanduda. See on esimese lõigu konventsioon — laiem "anonüümset `any` pole" puhastamine iteratiivne kogu ülejäänud koodibaasi ulatuses.
+- **Vead** : try/catch konkreetsete veatüüpidega, logi pino kontekstiga. Ärge kunagi vaikselt neelake SSE voogudes esinevaid vigu; kasutage puhastamiseks katkestamise signaale.
+- **Turvalisus** : ärge kunagi kasutage `eval()` / `new Function()` / implied eval. Kinnitage kõik sisendid Zod-ga. Krüpteeri mandaadid puhkeolekus (AES-256-GCM). Hoidke `src/shared/constants/upstreamHeaders.ts` denylist sanitize/validation -kihiga joondatud.
+- **Kohustub** : Tavalised kohustused — `feat(scope): subject`. Lubatud ulatused: `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`.
+- **Filiaalid** : eesliited `feat/`, `fix/`, `refactor/`, `docs/`, `test/`, `chore/`. Ärge kunagi pühenduge otse `main`.
+- **Husky** : pre-commit jookseb `lint-staged` + `check:docs-sync` + `check:any-budget:t11`; eeltõuke jookseb `check:any-budget:t11` + `check:tracked-artifacts` (kiirväravad; välja arvatud `test:unit`).
 
 ---
 

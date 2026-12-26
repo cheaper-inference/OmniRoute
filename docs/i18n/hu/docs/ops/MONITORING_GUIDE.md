@@ -99,31 +99,31 @@ Kombinációnként:
 
 ---
 
-## Állapot-ellenőrzési API
+## állapotfelmérés API
 
-Az OmniRoute **két** HTTP-s állapotfelületet biztosít. Ezek nem használhatók felcserélhetően az orkesztrátorok számára.
+OmniRoute kiteszi** két** HTTP egészségügyi felületek. Nem cserélhetők fel a hangszerelők számára.
 
-| Útvonal                      | Cél                                                                          | Terhelés                               | Használat                                                                           |
-| ---------------------------- | ---------------------------------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------- |
-| `GET /healthz`               | Életciklus-alapú életjel/készenlét (`ok` / `starting` / `stopping`)          | Elhanyagolható (csak fázisjelző)       | Kubernetes **readiness**; enyhe **liveness**, ha mindenképpen HTTP-t kell használni |
-| `GET /api/monitoring/health` | Részletes rendszer- és szolgáltatói összegzés (DB, heap, katalógusszámok, …) | Nagy (szinkron DB-/monitorozási munka) | Irányítópultok, mély blackbox-ellenőrzések, a Docker beépített állapot-ellenőrzése  |
+| Útvonal                      | Cél                                                                        | Súly                                             | Használja                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `GET /healthz`               | Életciklus liveness/readiness (`ok` / `starting` / `stopping`)             | Triviális (csak fázisjelző)                      | Kubernetes** készenlét** ; puha** elevenség** ha HTTP kell használnia          |
+| `GET /api/monitoring/health` | Mélyrendszerű + -szolgáltató összefoglalója (DB, kupac, katalógusszámok,…) | Nehéz ( DB szinkronizálása / megfigyelési munka) | Irányítópultok, blackbox mélyellenőrzések, Docker beépített állapotellenőrzése |
 
-> **Megjegyzés:** A szolgáltatói állapotmátrixok, az autopilot problémái, a kvótafigyelők, a tokenek állapota és a `/api/monitoring/health` által biztosítottnál részletesebb késleltetési adatok az **MCP-eszközön** (`observability_snapshot`) vagy az **irányítópult** oldalain keresztül érhetők el — ezekhez nem tartoznak külön REST-útvonalak.
+> **Jegyzet:** A szolgáltatói állapotmátrixok, az autopilot-problémák, a kvótafigyelők, a token állapota és `/api/monitoring/health` túli késleltetési részletek elérhetők a**MCP eszköz** `observability_snapshot` vagy a** műszerfal** oldalak — nincsenek dedikált REST útvonalak ezekhez.
 
-Mindkét útvonal ugyanazon a **Node-eseményhurkon** fut, mint a kérések kezelése. Egy CPU-igényes végrehajtási útvonal (nagy `GET /v1/models` katalógus feldolgozása, hosszú kontextus tömörítése / tokenszámlálás) **minden** HTTP-kezelőt késleltethet, beleértve a `/healthz` útvonalat is. A foglalt eseményhurok ≠ leállt folyamat. Elsősorban a terhelést okozó részt javítsa; a próbák hangolása csak a téves leállítások számát csökkenti.
+Mindkét útvonal a** ugyanaz a Node eseményhurok** kéréskezelésként. A CPU-hoz kötött útvonal (nagy `GET /v1/models` katalógusmunka, hosszú kontextusú tömörítés / token számlálás) késleltetheti** minden** HTTP kezelők, beleértve `/healthz`. Az eseményhurok foglalt ≠ folyamata leállt. Inkább rögzítse a disznót; A szonda hangolása csak csökkenti a hamis ölések számát.
 
-### Könnyűsúlyú orkesztrátorpróba
+### Könnyű hangszerelő szonda
 
 ```bash
 GET /healthz
-# vagy HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + `ok` törzs, amikor a kiszolgáló életciklusfázisa készen áll
+- **200** + body `ok` ha a szerver életciklus fázisa készen áll
 - **503** + `starting` / `stopping` rendszerindítás vagy leállítás közben
-- Megvalósítás: `src/app/healthz/route.ts` (nincs DB-ping)
+- Megvalósítás: `src/app/healthz/route.ts` (nincs DB ping)
 
-### Rendszerállapot (részletes)
+### Rendszer állapota (mély)
 
 ```bash
 GET /api/monitoring/health
@@ -153,43 +153,35 @@ Válasz:
 }
 ```
 
-#### `credentialHealth`: próbagyorsítótár kontra SQLite `test_status`
+#### `credentialHealth`: probe-cache vs SQLite `test_status`
 
-A `GET /api/monitoring/health` → `credentialHealth` a **memóriában tárolt próbagyorsítótár
-mérőszáma**, nem pedig a `provider_connections.test_status` élő adattartalma. A #12532 után a
-kérésfeldolgozási útvonal kizárólag a `getCachedCredentialHealthSummary()` eredményét olvassa; a háttérpróbák
-az eseményhurkon kívül frissítik a gyorsítótárat.
+`GET /api/monitoring/health` → `credentialHealth` az** a memóriában lévő próba-gyorsítótár mérőeszköz** , nem a `provider_connections.test_status` élő dumpja. #12532 után a kérés elérési útja csak `getCachedCredentialHealthSummary()` olvassa; háttérpróbák frissítik a gyorsítótárat az eseményhurokból.
 
-| Réteg                          | Hely                                                                  | Jelentés                                                                                                                                                                                                                                                            |
-| ------------------------------ | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Próbagyorsítótár mérőszáma     | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | A hitelesítő adatok állapotát vizsgáló, még a folyamat memóriájában tárolt legutóbbi próbaeredmények. A `source` értéke mindig `probe-cache`.                                                                                                                       |
-| Sikertelen kapcsolat részletei | `credentialHealth.failedConnections`                                  | **Csak akkor szerepel, ha `failed > 0`**. A `status=error` állapotú gyorsítótár-sorok korlátozott méretű listája (`connectionId`, `status`, megtisztított `lastError` / `lastErrorType`). A `failedOmitted` akkor van beállítva, ha a lista méretkorlátba ütközött. |
-| SQLite-ban megőrzött állapot   | `credentialHealth.staleDbNonOkCount`                                  | Azon **aktív** (`is_active=1`) kapcsolatsorok száma, amelyek megőrzött `test_status` értéke ismert nem megfelelő állapot (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                                         |
+| Réteg                          | Ahol                                                                  | Mit jelent                                                                                                                                                                                                                                      |
+| ------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Probe-cache mérő               | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Az utolsó hitelesítő adatok-egészségügyi vizsgálat eredményei még mindig a folyamatmemóriában vannak tárolva. `source` mindig `probe-cache`.                                                                                                    |
+| Sikertelen kapcsolat részletei | `credentialHealth.failedConnections`                                  | Jelenlegi** csak amikor `failed > 0`** . A gyorsítótár-sorok korlátozott listája `status=error` (`connectionId`, `status`, megtisztított `lastError` / `lastErrorType`). `failedOmitted` akkor van beállítva, amikor a lista felső határa volt. |
+| SQLite ragadós állapot         | `credentialHealth.staleDbNonOkCount`                                  | Száma** aktív** (`is_active=1`) kapcsolódási sorok, amelyek megmaradt `test_status` je ismert nem-ok (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                                         |
 
-A két réteg szándékosan eltérhet:
+A két réteg szándékosan nem érthet egyet:
 
-- A mérőszámban `failed=0`, miközben `staleDbNonOkCount>0` — az SQLite még mindig megőriz egy
-  `test_status` értéket (például `expired` vagy `credits_exhausted`), amelyet a legutóbbi
-  próbagyorsítótár-pillanatkép nem számít `status=error` állapotnak.
-- A mérőszámban `failed>0`, miközben az SQLite egészségesnek tűnik — egy közelmúltbeli próba sikertelen volt, és
-  gyorsítótárazva lett; a DB-sor még nem frissült, vagy később törölték az állapotát.
+- Mérje meg `failed=0`, míg `staleDbNonOkCount>0` — SQLite ben még mindig van egy ragadós `test_status` (például `expired` vagy `credits_exhausted`), amely miatt a legutóbbi próba-gyorsítótár pillanatfelvétel nem számít `status=error` nak.
+- Mérje meg `failed>0` miközben SQLite egészségesnek tűnik. — Egy nemrégiben végzett vizsgálat meghiúsult, és gyorsítótárban van; a DB sort nem frissítették, vagy később törölték.
 
-A végpont lekérdezésekor ne állítson be riasztást kizárólag a `provider_connections.test_status` alapján.
-Az élő próbahibákhoz használja a `failed` + `failedConnections` értékeket, a megőrzött állapotok
-számához pedig a `staleDbNonOkCount` értéket.
+Ennek a végpontnak a lekaparásakor ne csak `provider_connections.test_status` ra figyeljen. Használja `failed` + `failedConnections` az élő szondahiba esetén, és `staleDbNonOkCount` ha a tartós ragadós állapot számlálására van szüksége.
 
-### Kubernetes-próbákra vonatkozó javaslatok
+### Kubernetes szonda ajánlásai
 
-Az OmniRoute **egyetlen Node-folyamat** (egy eseményhurokkal). Az alapértelmezett Docker `HEALTHCHECK` a könnyűsúlyú `/healthz` útvonalat célozza. A `/api/monitoring/health` **túl nagy terhelésű** a kubelet életjel-ellenőrzési időközeihez.
+OmniRoute egy** egyetlen csomópontos folyamat** (egy eseményhurok). Stock Docker `HEALTHCHECK` a könnyű `/healthz` célozza meg. `/api/monitoring/health` az** túl nehéz** kubelet elevenségi intervallumokhoz.
 
-| Próba                            | Ajánlott cél                                                                                       | Megjegyzések                                                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Indítás**                      | HTTP `GET /healthz` hosszú `failureThreshold` értékkel (vagy nagy `startPeriod`)                   | A hidegindítás és az SQLite-migráció néhány másodpercnél tovább tarthat                                                                                                                                                                                                                                                                                                                                                   |
-| **Készenlét**                    | HTTP `GET /healthz`                                                                                | Életciklus: `ok` / `starting` / `stopping` (200 vagy 503). Továbbra is ingadozik, ha a ciklust a CPU blokkolja. A **több másodperc után érkező 200-as válasz nem egészséges állapot** (#10303) — azt jelenti, hogy az eseményhurok nem jutott erőforráshoz, mielőtt a 3 bájtos kezelő lefutott volna                                                                                                                      |
-| **Életképesség**                 | HTTP `GET /livez`, **vagy TCP** a fő szolgáltatási porton (`PORT`, alapértelmezés szerint `20128`) | A `/livez` csak azt jelzi, hogy a folyamat él (mindig 200, ha a kezelő lefut). Ez is ugyanazt az eseményhurkot használja — a foglalt ≠ halott, és az eseményhurok erőforráshiányát (#10303) sem észleli jobban, mint a TCP. Részesítse előnyben a **TCP**-t, ha a HTTP-próbák időtúllépéssel leállnak katalógus- vagy tömörítési terhelés alatt; egyik esetben se állítsa le a podot az eseményhurok rövid akadásai miatt |
-| **Mélyreható állapotellenőrzés** | `GET /api/monitoring/health` külső ellenőrzőből                                                    | Nem a kubelet `livenessProbe` vagy szigorú `readinessProbe` próbáihoz való                                                                                                                                                                                                                                                                                                                                                |
+| Szonda            | Ajánlott cél                                                                         | Megjegyzések                                                                                                                                                                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Indítás**       | HTTP `GET /healthz` hosszú `failureThreshold` (vagy nagy `startPeriod`)              | Hidegindítás + SQLite migráció meghaladhatja néhány másodpercet                                                                                                                                                                                                                                                                                 |
+| **Készenlét**     | HTTP `GET /healthz`                                                                  | Életciklus `ok` / `starting` / `stopping` (200 vs 503). Továbbra is csapkod, ha a hurok CPU-blokkolt. A** 200 másodperc alatt nem egészséges** (#10303) — azt jelenti, hogy az eseményhurok ki lett éhezve, mielőtt a 3 bájtos kezelő futott volna                                                                                              |
+| **Életesség**     | HTTP `GET /livez`,** vagy TCP** a fő szervizporton (`PORT`, alapértelmezett `20128`) | `/livez` csak folyamatban van (mindig 200, ha a kezelő fut). Továbbra is megosztja a — busy ≠ dead eseményhurkot, és nem érzékeli jobban az eseményhurok éhezést (#10303), mint TCP. Inkább**TCP** ha HTTP szondák időtúllépése catalog/compression terhelés alatt; csináld** nem** öld meg a pod rövid eseményhurkos standokon bármelyik módon |
+| **Mély egészség** | `GET /api/monitoring/health` külső ellenőrzőből                                      | Nem a kubelet `livenessProbe` / szűk `readinessProbe` számára                                                                                                                                                                                                                                                                                   |
 
-Példastruktúra (igazítsa a küszöbértékeket a hidegindítási és tömörítési terheléshez):
+Példaforma (igazítsa a küszöbértékeket a hidegindítási és kompressziós terheléshez):
 
 ```yaml
 ports:
@@ -215,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Az eseményhurok akadása esetén a HTTP /livez továbbra is időtúllépést okozhat. A TCP a
-  # konzervatív alternatíva:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Ne** irányítsa a kubelet **életképességi** ellenőrzését az `/api/monitoring/health` útvonalra. Ez az útvonal tényleges adatbázis- és megfigyelési műveleteket végez, és terhelés alatt téves pozitív eredményt adhat.
+**Nem** pont kubelet** elevenség** a `/api/monitoring/health`. Ez az elérési út valódi DB/monitoring munkát végez, és terhelés alatt hamis pozitív lesz.
 
-Kapcsolódó: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (próbák, miközben az eseményhurok foglalt), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (a katalógusárazás erőforrás-igénye), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (a tömörítés tokenszámlálásának erőforrás-igénye).
+Kapcsolódó: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (vizsgálat, amíg az eseményhurok foglalt), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (katalógus árképzési hog), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (tömörítési token-számláló hog).
 
-### Opcionális műveletek a kérés feldolgozási útvonalán (memória, készségek, tokenfrissítés)
+### systemd watchdog (lefagyott eseményhurok)
 
-A memóriakinyerés, a készségek befecskendezése és az OAuth-tokenek frissítése ugyanazt a **fő Node eseményhurkot** használja, mint a `/healthz`. Ezek az irányítópulton átkapcsolható funkciók (`memoryEnabled`, `skillsEnabled`), nem pedig egy feldolgozói készlet. Lásd: [Környezet — az eseményhurok költsége](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Egy rendszeres gazdagépen OmniRoute közli a szolgáltatásmenedzserrel, ha készen áll, és folyamatosan pingeli, így az eseményhurok elakadt kiszolgálója megsemmisül és újraindul, ahelyett, hogy csendben maradna. A pingek a szerver saját eseményhurkából származnak: amikor az blokkol, leállnak, és a systemd újraindítja a szolgáltatást, ha `WatchdogSec` eltelik anélkül.
 
-### Szolgáltatói állapot
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) ezzel már felhasználói egységet ír. A saját maga által írt egység (az alapértelmezett `Type=simple`) nem kap figyelőt, ezért adja hozzá a következő sorokat `[Service]` szakaszához:
 
-> **Nincs REST-végpont.** A szolgáltatók állapotadatai az `observability_snapshot` MCP-eszközzel vagy az irányítópult `/dashboard/providers` oldalán érhetők el.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
 
-### Szolgáltatói részletek
+A generált egység beállítja `Restart=on-failure`, ezért add hozzá azt a sort is — nélküle a watchdog csak megöli az elakadt szolgáltatást ahelyett, hogy újraindítaná.
 
-> **Nincs REST-végpont.** Az egyes szolgáltatók részletes adatai az irányítópult `/dashboard/providers` oldalán érhetők el.
+- `Type=notify`: a szolgáltatás akkor "indul el", amikor a szerver elküldi `READY=1`, nem pedig akkor, amikor a folyamat elágazik. `TimeoutStartSec` lassú indítást határol.
+- `NotifyAccess=all`: a pingeket a szerver folyamat küldi, amely a `omniroute serve` felügyelő gyermeke.
+- `WatchdogSec`: a pingek 60 másodpercenként kialszanak, ezért használd** 120 vagy több** . A kisebb értékek újraindítanák az egészséges szervert.
+- Futtassa `omniroute serve` az előtérben. `--daemon` leválasztja a szervert az egység cgroupjáról, és az értesítési kézfogás soha nem fejeződik be.
+
+Ellenőrizze, hogy újraindítás után aktív-e:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` mutatja a beállított késleltetést, és `WatchdogTimestamp` percenként előrelép. A watchdog által okozott újraindítás `Result=watchdog` ként kerül rögzítésre. Ha ki szeretné kapcsolni a pingeket, miközben az egység a jelenlegi állapotában marad, állítsa be `OMNIROUTE_DISABLE_SD_NOTIFY=1`; `NOTIFY_SOCKET` nélkül (terminál, Docker, Electron, Windows) nem kerül elküldésre semmi.
+
+A watchdog csak azt ellenőrzi, hogy az eseményhurok folyamatosan fut-e. A lassú, de még mindig forgó szerver nem indul újra.
+
+### Választható kérési útvonal munka (memória, készségek, token frissítése)
+
+Memóriakivonás, készségek beillesztése és OAuth token frissítése megosztja a** fő Node eseményhurok** `/healthz` vel. Ezek a műszerfalon kapcsoló funkciók (`memoryEnabled`, `skillsEnabled`), nem egy dolgozói készlet. Lásd: [Környezetvédelem — eseményhurok költsége](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+
+### Szolgáltató egészsége
+
+> **Nincs REST végpont.** A szolgáltató állapotára vonatkozó adatok a MCP eszköz `observability_snapshot` vagy az irányítópult `/dashboard/providers` oldalon keresztül érhetők el.
+
+### Szolgáltató adatai
+
+> **Nincs REST végpont.** A szolgáltatónkénti részletek az irányítópult `/dashboard/providers` oldalán érhetők el.
 
 ---
 

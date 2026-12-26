@@ -4,46 +4,45 @@
 
 ---
 
-Perbandingan fitur objektif dengan router AI sumber terbuka populer.
+Perbandingan fitur obyektif vs router AI sumber terbuka yang populer.
 
-> **Metodologi**: Repositori publik diaudit pada 2026-Q2. Versi sebagaimana tercantum.
-> Kirim koreksi melalui PR — kami ingin informasi ini akurat.
+> **Metodologi** : Repo publik diaudit pada 2026-Q2. Versi seperti yang tercantum. Kirimkan koreksi melalui PR — kami ingin ini akurat.
 
-| Fitur                                               |                 OmniRoute 3.8                 |    LiteLLM 1.x     | OpenRouter (SaaS) |   Portkey   |
-| --------------------------------------------------- | :-------------------------------------------: | :----------------: | :---------------: | :---------: |
-| **Penyedia**                                        |                    **329**                    |        ~100        |        ~50        |     ~30     |
-| **Entri katalog gratis/tanpa autentikasi**          |                    **155**                    |        n/a         |    passthrough    |     n/a     |
-| **Dapat dihosting sendiri**                         |                      ✅                       |         ✅         |        ❌         | ⚠ berbayar  |
-| **Entri katalog OAuth**                             |                    **23**                     |      sebagian      |        ❌         |     ❌      |
-| **Kombinasi fallback otomatis**                     |                **19 strategi**                | berbasis prioritas | berbasis tingkat  |  berbobot   |
-| **Fusi (panel paralel + sintesis penilai)**         |                      ✅                       |         ❌         |        ❌         |     ❌      |
-| **Fallback Tingkat 1/2/3 (langganan→murah→gratis)** |                    ✅ + UI                    |       manual       |        n/a        |   manual    |
-| **Kompresi token**                                  | Tumpukan 12 mesin (RTK + Caveman + LLMLingua) |     tidak ada      |     tidak ada     |  tidak ada  |
-| **Pembuatan multimodal (ucapan/musik/video)**       |                      ✅                       |         ❌         |    passthrough    |     ❌      |
-| **Server MCP bawaan**                               |            ✅ 110 alat, 33 cakupan            |         ❌         |        ❌         |     ❌      |
-| **Protokol A2A**                                    |               ✅ 6 keterampilan               |         ❌         |        ❌         |     ❌      |
-| **Memori (FTS5 + vektor)**                          |                      ✅                       |         ❌         |        ❌         |     ❌      |
-| **Guardrail (PII, injeksi, visi)**                  |                      ✅                       |      sebagian      |        ❌         | ✅ berbayar |
-| **Integrasi agen cloud**                            |          Codex, Cursor, Devin, Jules          |         ❌         |        ❌         |     ❌      |
-| **Pemutus sirkuit per penyedia**                    |    ✅ 3 status, pemulihan sesuai kebutuhan    |       dasar        |        ❌         |     ✅      |
-| **Penyamaran sidik jari TLS (JA3/JA4)**             |                  ✅ wreq-js                   |         ❌         |        ❌         |     ❌      |
-| **Kerangka kerja evaluasi**                         |                   ✅ bawaan                   |         ❌         |        ❌         | ⚠ berbayar  |
-| **Proksi MITM (mencegat Cursor/Antigravity)**       |              ✅ lintas platform               |         ❌         |        ❌         |     ❌      |
-| **CLI dengan baki sistem (tanpa Electron)**         |                      ✅                       |         ❌         |        n/a        |     n/a     |
-| **Autentikasi otomatis berbasis ID mesin pada CLI** |                      ✅                       |         ❌         |        n/a        |     n/a     |
-| **Dasbor**                                          |                  Next.js 16                   |       dasar        |    proprieter     | proprieter  |
-| **i18n**                                            |                 **42 lokal**                  |         ❌         |        ❌         |      ⚠      |
-| **Keterampilan agen publik (SKILL.md)**             |                     ✅ 45                     |         ❌         |        ❌         |     ❌      |
-| **Dukungan tunnel (Cloudflared, Tailscale, Ngrok)** |                      ✅                       |         ❌         |        n/a        |     n/a     |
-| **Lisensi**                                         |                      MIT                      |        MIT         |    proprieter     | proprieter  |
+| Fitur                                                   |                 OmniRoute 3.8                 |      LiteLLM 1.x      | OpenRouter (SaaS)  | kunci port |
+| ------------------------------------------------------- | :-------------------------------------------: | :-------------------: | :----------------: | :--------: |
+| **Penyedia**                                            |                    **329**                    |         ~100          |        ~50         |    ~30     |
+| **Penyedia dengan akses gratis**                        |          **78 dengan akses gratis**           |          n/a          |      melewati      |    n/a     |
+| **Dapat dihosting sendiri**                             |                      ✅                       |          ✅           |         ❌         | ⚠ dibayar  |
+| **entri katalog OAuth**                                 |                    **23**                     |       sebagian        |         ❌         |     ❌     |
+| **Kombo fallback otomatis**                             |                **22 strategi**                | berdasarkan prioritas | berbasis tingkatan | tertimbang |
+| **Fusion (sintesis juri + panel paralel)**              |                      ✅                       |          ❌           |         ❌         |     ❌     |
+| **Tier 1/2/3 fallback (berlangganan → murah → gratis)** |                    ✅ + UI                    |        panduan        |        n/a         |  panduan   |
+| **Kompresi token**                                      | Tumpukan 12 mesin (RTK + Caveman + LLMLingua) |       tidak ada       |     tidak ada      | tidak ada  |
+| **Generasi multimodal (speech/music/video)**            |                      ✅                       |          ❌           |      melewati      |     ❌     |
+| **Server MCP bawaan**                                   |            ✅ 110 alat, 33 cakupan            |          ❌           |         ❌         |     ❌     |
+| **protokol A2A**                                        |               keterampilan ✅ 6               |          ❌           |         ❌         |     ❌     |
+| **Memori ( vektor FTS5 + )**                            |                      ✅                       |          ❌           |         ❌         |     ❌     |
+| **Pagar pembatas (PII, injeksi, penglihatan)**          |                      ✅                       |       sebagian        |         ❌         | ✅ dibayar |
+| **Integrasi agen cloud**                                |          Codex, Cursor, Devin, Jules          |          ❌           |         ❌         |     ❌     |
+| **Pemutus sirkuit per penyedia**                        |          ✅ 3-state, pemulihan malas          |         dasar         |         ❌         |     ✅     |
+| **TLS sidik jari siluman (JA3/JA4)**                    |                  ✅ wreq-js                   |          ❌           |         ❌         |     ❌     |
+| **Kerangka evaluasi**                                   |                   ✅ bawaan                   |          ❌           |         ❌         | ⚠ dibayar  |
+| **proksi MITM (mencegat Cursor/Antigravity)**           |              ✅ lintas platform               |          ❌           |         ❌         |     ❌     |
+| **CLI dengan baki sistem (tanpa Electron)**             |                      ✅                       |          ❌           |        n/a         |    n/a     |
+| **autentikasi otomatis ID mesin CLI**                   |                      ✅                       |          ❌           |        n/a         |    n/a     |
+| **Dasbor**                                              |                  Next.js 16                   |         dasar         |     hak milik      | hak milik  |
+| **i18n**                                                |                 **67 lokal**                  |          ❌           |         ❌         |     ⚠      |
+| **Keterampilan agen publik (SKILL.md)**                 |                     ✅ 45                     |          ❌           |         ❌         |     ❌     |
+| **Dukungan terowongan (Cloudflared, Tailscale, Ngrok)** |                      ✅                       |          ❌           |        n/a         |    n/a     |
+| **Lisensi**                                             |                      MIT                      |          MIT          |     hak milik      | hak milik  |
 
-## Kapan memilih OmniRoute
+## Kapan harus memilih OmniRoute
 
-- Anda melakukan hosting sendiri dan menginginkan **cakupan penyedia maksimum** (329 penyedia, 155 entri katalog gratis/tanpa autentikasi)
-- Anda memerlukan **server MCP bawaan** (alat LLM, memori, dan keterampilan yang diekspos sebagai alat)
-- Anda memerlukan **protokol A2A** untuk alur kerja antaragen
-- Anda menginginkan **penyamaran sidik jari** (JA3/JA4) untuk menghindari deteksi oleh CAPTCHA upstream
-- Anda memerlukan **fitur perusahaan** (guardrail, evaluasi, jejak audit) tanpa tagihan SaaS
+- Anda menghosting sendiri dan menginginkannya** cakupan penyedia maksimum** (541 penyedia, 78 dengan akses gratis)
+- Anda membutuhkan sebuah** server MCP bawaan** (alat LLM, memori, keterampilan diekspos sebagai alat)
+- Anda membutuhkan** protokol A2A** untuk alur kerja agen-ke-agen
+- Anda ingin** siluman sidik jari** (JA3/JA4) untuk menghindari deteksi oleh CAPTCHAs hulu
+- Anda membutuhkan** fitur perusahaan** (pagar pembatas, eval, jejak audit) tanpa tagihan SaaS
 
 ## Kapan memilih LiteLLM
 
@@ -57,12 +56,12 @@ Perbandingan fitur objektif dengan router AI sumber terbuka populer.
 - Anda tidak keberatan membayar per token dengan markup SaaS
 - Anda memerlukan **satu metode pembayaran** untuk semua penyedia
 
-## Kapan memilih Portkey
+## Kapan harus memilih Portkey
 
-- Anda memerlukan **SLA komersial** dengan jaminan uptime
-- Anda lebih memilih **dasbor terkelola** tanpa beban operasional
-- Anda memerlukan fitur **kepatuhan perusahaan** yang siap digunakan
+- Anda membutuhkan sebuah** SLA komersial** dengan jaminan uptime
+- Anda lebih memilih a** dasbor yang dikelola** tanpa operasi overhead
+- Anda membutuhkan** kepatuhan perusahaan** fitur di luar kotak
 
 ---
 
-_Terakhir diperbarui: 2026-08-02. Kirim koreksi melalui PR agar tabel ini tetap akurat._
+_Kirimkan koreksi melalui PR agar tabel ini tetap akurat._

@@ -1,15 +1,28 @@
 "use client";
 
-import { useMemo, useState, useCallback } from "react";
-import { Card, Button } from "@/shared/components";
+import { useMemo, useState, useCallback, useId } from "react";
 import { useTranslations } from "next-intl";
-import { copyToClipboard } from "@/shared/utils/clipboard";
+import { Field } from "@omniroute/ui-kit/field";
+
+import Icon from "@/shared/components/Icon";
+import { Card, Button } from "@/shared/components";
+import Input from "@/shared/components/Input";
+import Select from "@/shared/components/Select";
+import SearchableSelectField from "@/shared/components/SearchableSelectField";
+import { DEFAULT_DISPLAY_BASE_URL } from "@/shared/hooks";
+import { useCopyToClipboard } from "@/shared/hooks/useCopyToClipboard";
+import { cn } from "@/shared/utils/cn";
+import Badge from "@/shared/components/Badge";
+import IconChip from "@/shared/components/IconChip";
+import Notice from "@/shared/components/Notice";
+import { CardSection } from "@/shared/components/Card";
+
 import {
   buildCustomCliEnvScript,
   buildCustomCliJsonConfig,
   normalizeOpenAiBaseUrl,
 } from "./customCliConfig";
-import { DEFAULT_DISPLAY_BASE_URL } from "@/shared/hooks";
+import { CARD_TOGGLE_CLASS, cardToggleProps } from "./cardToggle";
 
 interface ModelOption {
   value: string;
@@ -33,6 +46,7 @@ export default function CustomCliCard({
   hasActiveProviders = false,
 }) {
   const t = useTranslations("cliTools");
+  const apiKeySelectId = useId();
   const translateOrFallback = useCallback(
     (key: string, fallback: string, values?: Record<string, unknown>) => {
       try {
@@ -44,7 +58,7 @@ export default function CustomCliCard({
     },
     [t]
   );
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const { copied, copy } = useCopyToClipboard();
   const [cliName, setCliName] = useState("Custom CLI");
   const [defaultModel, setDefaultModel] = useState("");
   const [selectedApiKeyId, setSelectedApiKeyId] = useState(() =>
@@ -87,12 +101,6 @@ export default function CustomCliCard({
     [aliasMappings, baseUrlWithV1, cliName, effectiveDefaultModel, keyToUse]
   );
 
-  const handleCopy = async (text: string, field: string) => {
-    await copyToClipboard(text);
-    setCopiedField(field);
-    setTimeout(() => setCopiedField(null), 2000);
-  };
-
   const handleAddMapping = () => {
     setAliasMappings((prev) => [
       ...prev,
@@ -115,129 +123,111 @@ export default function CustomCliCard({
   };
 
   const codeBlockClass =
-    "rounded-lg border border-border bg-bg-secondary/70 p-4 text-xs font-mono whitespace-pre-wrap break-all";
+    "rounded-lg border border-border bg-bg-subtle/70 p-4 text-xs font-mono whitespace-pre-wrap break-all";
 
   return (
     <Card padding="sm" className="overflow-hidden">
-      <div className="flex items-center justify-between hover:cursor-pointer" onClick={onToggle}>
-        <div className="flex items-center gap-3">
-          <div className="size-8 rounded-lg flex items-center justify-center shrink-0 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-            <span className="material-symbols-outlined text-xl">{tool.icon || "terminal"}</span>
-          </div>
+      <div
+        className={cn("flex items-center justify-between hover:cursor-pointer", CARD_TOGGLE_CLASS)}
+        {...cardToggleProps(isExpanded, onToggle)}
+      >
+        <div className="flex min-w-0 items-center gap-3">
+          <IconChip tone="success" size="sm" className="shrink-0">
+            <Icon name={tool.icon || "terminal"} />
+          </IconChip>
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h3 className="font-medium text-sm">{tool.name}</h3>
-              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                <span className="size-1.5 rounded-full bg-emerald-500" />
+              <h3 className="ci-heading" data-size="sm">
+                {tool.name}
+              </h3>
+              <Badge variant="success" size="sm" dot>
                 {translateOrFallback("custom", "Custom")}
-              </span>
+              </Badge>
             </div>
             <p className="text-xs text-text-muted truncate">{t("toolDescriptions.custom")}</p>
           </div>
         </div>
-        <span
-          className={`material-symbols-outlined text-text-muted text-[20px] transition-transform ${isExpanded ? "rotate-180" : ""}`}
-        >
-          expand_more
-        </span>
+        <Icon
+          name="expand_more"
+          size={20}
+          className={cn("text-text-muted transition-transform", isExpanded && "rotate-180")}
+        />
       </div>
 
       {isExpanded && (
         <div className="mt-6 pt-6 border-t border-border space-y-5">
-          <div className="flex items-start gap-3 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg">
-            <span className="material-symbols-outlined text-emerald-500 text-lg">
-              tips_and_updates
-            </span>
-            <div className="text-sm text-emerald-700 dark:text-emerald-300">
-              <p className="font-medium">
-                {translateOrFallback("customCliBuilderTitle", "OpenAI-compatible CLI builder")}
-              </p>
-              <p className="mt-1 text-xs opacity-90">
-                {translateOrFallback(
-                  "customCliBuilderDescription",
-                  "Generate env vars and JSON snippets for any CLI or SDK that accepts an OpenAI-compatible base URL, API key, and model ID."
-                )}
-              </p>
-            </div>
-          </div>
+          <Notice
+            variant="success"
+            icon="tips_and_updates"
+            title={translateOrFallback("customCliBuilderTitle", "OpenAI-compatible CLI builder")}
+          >
+            {translateOrFallback(
+              "customCliBuilderDescription",
+              "Generate env vars and JSON snippets for any CLI or SDK that accepts an OpenAI-compatible base URL, API key, and model ID."
+            )}
+          </Notice>
 
           {!hasActiveProviders && (
-            <div className="flex items-start gap-3 p-3 bg-yellow-500/10 border border-yellow-500/30 rounded-lg">
-              <span className="material-symbols-outlined text-yellow-500 text-lg">warning</span>
-              <div>
-                <p className="text-sm font-medium text-yellow-700 dark:text-yellow-300">
-                  {translateOrFallback("noActiveProviders", "No active providers")}
-                </p>
-                <p className="text-xs text-yellow-700/80 dark:text-yellow-300/80">
-                  {translateOrFallback(
-                    "customCliNoModels",
-                    "Connect at least one provider to populate the model selectors."
-                  )}
-                </p>
-              </div>
-            </div>
+            <Notice
+              variant="warning"
+              icon="warning"
+              title={translateOrFallback("noActiveProviders", "No active providers")}
+            >
+              <p className="text-xs text-warning/80">
+                {translateOrFallback(
+                  "customCliNoModels",
+                  "Connect at least one provider to populate the model selectors."
+                )}
+              </p>
+            </Notice>
           )}
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  {translateOrFallback("customCliNameLabel", "CLI name")}
-                </label>
-                <input
-                  type="text"
-                  value={cliName}
-                  onChange={(e) => setCliName(e.target.value)}
-                  placeholder={translateOrFallback("customCliNamePlaceholder", "e.g. My Team CLI")}
-                  className="w-full px-3 py-2 bg-bg-secondary rounded-lg text-sm border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
-                />
-              </div>
+              <Input
+                label={translateOrFallback("customCliNameLabel", "CLI name")}
+                value={cliName}
+                onChange={(e) => setCliName(e.target.value)}
+                placeholder={translateOrFallback("customCliNamePlaceholder", "e.g. My Team CLI")}
+              />
 
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  {translateOrFallback("customCliDefaultModelLabel", "Default model")}
-                </label>
-                <select
-                  value={effectiveDefaultModel}
-                  onChange={(e) => setDefaultModel(e.target.value)}
-                  disabled={!hasActiveProviders}
-                  className="w-full px-3 py-2 bg-bg-secondary rounded-lg text-sm border border-border focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-60"
-                >
-                  <option value="">
-                    {translateOrFallback("modelPlaceholder", "Select a model")}
-                  </option>
-                  {(availableModels as ModelOption[]).map((model) => (
-                    <option key={model.value} value={model.value}>
-                      {model.label}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-2 text-xs text-text-muted">
-                  {translateOrFallback(
-                    "customCliDefaultModelHelp",
-                    "Use any OmniRoute model ID or combo. Most OpenAI-compatible CLIs only need the /v1 base URL plus a model string."
-                  )}
-                </p>
-              </div>
+              <SearchableSelectField
+                label={translateOrFallback("customCliDefaultModelLabel", "Default model")}
+                value={effectiveDefaultModel}
+                onValueChange={setDefaultModel}
+                disabled={!hasActiveProviders}
+                hint={translateOrFallback(
+                  "customCliDefaultModelHelp",
+                  "Use any OmniRoute model ID or combo. Most OpenAI-compatible CLIs only need the /v1 base URL plus a model string."
+                )}
+                options={[
+                  {
+                    value: "",
+                    label: translateOrFallback("modelPlaceholder", "Select a model"),
+                    alwaysVisible: true,
+                  },
+                  ...(availableModels as ModelOption[]).map(({ value, label }) => ({
+                    value,
+                    label,
+                  })),
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium mb-2">
-                  {translateOrFallback("apiKey", "API Key")}
-                </label>
+              <Field label={translateOrFallback("apiKey", "API Key")} htmlFor={apiKeySelectId}>
                 {apiKeys && apiKeys.length > 0 ? (
-                  <select
+                  <Select
+                    id={apiKeySelectId}
                     value={effectiveSelectedApiKeyId}
                     onChange={(e) => setSelectedApiKeyId(e.target.value)}
-                    className="w-full px-3 py-2 bg-bg-secondary rounded-lg text-sm border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
                   >
                     {apiKeys.map((key) => (
                       <option key={key.id} value={key.id}>
                         {key.key}
                       </option>
                     ))}
-                  </select>
+                  </Select>
                 ) : (
-                  <div className="px-3 py-2 rounded-lg border border-border bg-bg-secondary text-sm text-text-muted">
+                  <div className="px-3 py-2 rounded-lg border border-border bg-bg-subtle text-sm text-text-muted">
                     {keyToUse}
                   </div>
                 )}
@@ -247,13 +237,13 @@ export default function CustomCliCard({
                     "For local installs OmniRoute can use sk_omniroute. In cloud mode, pick one of your management API keys."
                   )}
                 </p>
-              </div>
+              </Field>
             </div>
 
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <h4 className="text-sm font-medium">
+                  <h4 className="ci-heading" data-size="sm">
                     {translateOrFallback("customCliAliasMappingsLabel", "Alias mappings")}
                   </h4>
                   <p className="text-xs text-text-muted mt-1">
@@ -264,7 +254,7 @@ export default function CustomCliCard({
                   </p>
                 </div>
                 <Button variant="outline" size="sm" onClick={handleAddMapping}>
-                  <span className="material-symbols-outlined text-[14px] mr-1">add</span>
+                  <Icon name="add" size={14} className="mr-1" />
                   {translateOrFallback("customCliAddAlias", "Add alias")}
                 </Button>
               </div>
@@ -283,37 +273,39 @@ export default function CustomCliCard({
                       key={mapping.id}
                       className="grid grid-cols-1 md:grid-cols-[180px_minmax(0,1fr)_auto] gap-2"
                     >
-                      <input
-                        type="text"
+                      <Input
                         value={mapping.alias}
                         onChange={(e) => handleUpdateMapping(mapping.id, "alias", e.target.value)}
                         placeholder={translateOrFallback(
                           "customCliAliasPlaceholder",
                           "e.g. review"
                         )}
-                        className="px-3 py-2 bg-bg-secondary rounded-lg text-sm border border-border focus:outline-none focus:ring-1 focus:ring-primary/50"
                       />
-                      <select
+                      <SearchableSelectField
+                        label={translateOrFallback("customCliTargetModelLabel", "Target model")}
                         value={mapping.model}
-                        onChange={(e) => handleUpdateMapping(mapping.id, "model", e.target.value)}
+                        onValueChange={(value) => handleUpdateMapping(mapping.id, "model", value)}
                         disabled={!hasActiveProviders}
-                        className="px-3 py-2 bg-bg-secondary rounded-lg text-sm border border-border focus:outline-none focus:ring-1 focus:ring-primary/50 disabled:opacity-60"
-                      >
-                        <option value="">
-                          {translateOrFallback("customCliTargetModelLabel", "Target model")}
-                        </option>
-                        {(availableModels as ModelOption[]).map((model) => (
-                          <option key={model.value} value={model.value}>
-                            {model.label}
-                          </option>
-                        ))}
-                      </select>
+                        options={[
+                          {
+                            value: "",
+                            label: translateOrFallback("customCliTargetModelLabel", "Target model"),
+                            alwaysVisible: true,
+                          },
+                          ...(availableModels as ModelOption[]).map(({ value, label }) => ({
+                            value,
+                            label,
+                          })),
+                        ]}
+                      />
                       <Button
                         variant="ghost"
                         size="sm"
                         onClick={() => handleRemoveMapping(mapping.id)}
+                        aria-label={translateOrFallback("removeMapping", "Remove mapping")}
+                        title={translateOrFallback("removeMapping", "Remove mapping")}
                       >
-                        <span className="material-symbols-outlined text-[16px]">delete</span>
+                        <Icon name="delete" size={16} />
                       </Button>
                     </div>
                   ))}
@@ -322,7 +314,7 @@ export default function CustomCliCard({
             </div>
           </div>
 
-          <div className="rounded-lg border border-border/60 bg-black/[0.02] dark:bg-white/[0.02] p-3 text-xs text-text-muted">
+          <CardSection className="text-xs text-text-muted">
             <p className="font-medium text-text-main">
               {translateOrFallback("customCliEndpointHintLabel", "How to wire the endpoint")}
             </p>
@@ -333,18 +325,20 @@ export default function CustomCliCard({
                 { endpoint: chatCompletionsEndpoint }
               )}
             </p>
-          </div>
+          </CardSection>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-sm font-medium">
+                <h4 className="ci-heading" data-size="sm">
                   {translateOrFallback("customCliEnvBlockTitle", "Env / shell snippet")}
                 </h4>
-                <Button variant="outline" size="sm" onClick={() => handleCopy(envScript, "env")}>
-                  <span className="material-symbols-outlined text-[14px] mr-1">
-                    {copiedField === "env" ? "check" : "content_copy"}
-                  </span>
+                <Button variant="outline" size="sm" onClick={() => void copy(envScript, "env")}>
+                  <Icon
+                    name={copied === "env" ? "check" : "content_copy"}
+                    size={14}
+                    className="mr-1"
+                  />
                   {translateOrFallback("copy", "Copy")}
                 </Button>
               </div>
@@ -353,13 +347,15 @@ export default function CustomCliCard({
 
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <h4 className="text-sm font-medium">
+                <h4 className="ci-heading" data-size="sm">
                   {translateOrFallback("customCliJsonBlockTitle", "Provider JSON block")}
                 </h4>
-                <Button variant="outline" size="sm" onClick={() => handleCopy(jsonConfig, "json")}>
-                  <span className="material-symbols-outlined text-[14px] mr-1">
-                    {copiedField === "json" ? "check" : "content_copy"}
-                  </span>
+                <Button variant="outline" size="sm" onClick={() => void copy(jsonConfig, "json")}>
+                  <Icon
+                    name={copied === "json" ? "check" : "content_copy"}
+                    size={14}
+                    className="mr-1"
+                  />
                   {translateOrFallback("copy", "Copy")}
                 </Button>
               </div>

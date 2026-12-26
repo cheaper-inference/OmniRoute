@@ -4,93 +4,99 @@
 
 ---
 
-> **Hiteles forrás:** `electron/` munkaterület
-> **Utolsó frissítés:** 2026-06-28 — v3.8.40
+> **Az igazság forrása:** `electron/` munkaterület
 
-Az OmniRoute egy több platformon (Windows / macOS / Linux) használható asztali alkalmazást biztosít, amely az
-**Electron 41** + **electron-builder 26.10** technológiákra épül. Az asztali alkalmazás gyermekfolyamatként
-elindítja a Next.js önálló kiszolgálóját, egy `BrowserWindow` ablakot irányít rá, továbbá
-rendszertálcát, automatikus frissítőt, IPC-hidat és konfiguráció nélküli titok-inicializálást biztosít.
+OmniRoute egy többplatformos asztali alkalmazást (Windows / macOS / Linux) szállít, amelyre épül**Electron 45** +** elektronépítő 26.18** . Az asztali alkalmazás a Next.js önálló kiszolgálót gyermekfolyamatként hozza létre, egy `BrowserWindow` mutat rá, és hozzáad egy rendszertálcát, automatikus frissítőt, IPC hidat és nulla konfigurációs titkos rendszerindítót.
 
-## Architektúra
+## Építészet
 
 ```
 ┌──────────────────────────────────────────────┐
-│ Electron főfolyamat (electron/main.js)       │
-│ ├─ Egyetlen példányt biztosító zárolás       │
-│ ├─ Gyermekfolyamat: önálló Next.js-kiszolgáló│
-│ │   (az Electron Node futtatókörnyezetével)  │
+│ Electron main process (electron/main.js)     │
+│ ├─ Single-instance lock                       │
+│ ├─ Child process: Next.js standalone server  │
+│ │   (spawned with Electron's Node runtime)   │
 │ ├─ BrowserWindow → http://localhost:PORT     │
-│ ├─ Rendszertálca + helyi menü                │
-│ ├─ Automatikus frissítés electron-updaterrel │
-│ ├─ Tartalombiztonsági házirend (munkamenet-  │
-│ │  fejlécek)                                 │
-│ └─ Titok-inicializálás (JWT / API_KEY_SECRET)│
+│ ├─ System tray + context menu                │
+│ ├─ Auto-update via electron-updater          │
+│ ├─ Content Security Policy (session headers) │
+│ └─ Secret bootstrap (JWT / API_KEY_SECRET)   │
 └──────────────────────────────────────────────┘
-            ↕ IPC-híd (electron/preload.js)
+            ↕ IPC bridge (electron/preload.js)
 ┌──────────────────────────────────────────────┐
-│ Renderelő (Next.js irányítópult)             │
-│   window.electronAPI.* (contextIsolation)    │
+│ Renderer (Next.js dashboard)                  │
+│   window.electronAPI.* (contextIsolation)     │
 └──────────────────────────────────────────────┘
 ```
 
 ## Verziók
 
-Az `electron/package.json` alapján megerősítve:
+Megerősítve `electron/package.json` tól:
 
-| Csomag              | Verzió                                                                                                        |
-| ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `electron`          | `^43.4.1`                                                                                                     |
-| `electron-builder`  | `^26.15.3`                                                                                                    |
-| `electron-updater`  | `^6.8.9`                                                                                                      |
-| `better-sqlite3`    | gyökérszintű `^13.0.2` (Node-API előre lefordított binárisok — nincs szükség Electronhoz való újrafordításra) |
-| Alkalmazásverzió    | `3.8.0`                                                                                                       |
-| Alkalmazásazonosító | `online.omniroute.desktop`                                                                                    |
-| Terméknév           | `OmniRoute`                                                                                                   |
+| Csomag                 | Változat                                                          |
+| ---------------------- | ----------------------------------------------------------------- |
+| `electron`             | `^45.8.2`                                                         |
+| `electron-builder`     | `^26.18.0`                                                        |
+| `electron-updater`     | `^6.8.11`                                                         |
+| `better-sqlite3`       | root `^13.0.3` (Node-API előre építi — nincs Electron újraépítés) |
+| Az alkalmazás verziója | `3.8.56`                                                          |
+| Alkalmazásazonosító    | `online.omniroute.desktop`                                        |
+| Termék neve            | `OmniRoute`                                                       |
 
-## Szkriptek (gyökérszintű `package.json`)
+## Szkriptek (root `package.json`)
 
-| Szkript                           | Rendeltetés                                                                                                       |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `npm run electron:dev`            | Elindítja az `npm run dev` parancsot, megvárja a `localhost:20128` elérhetőségét, majd elindítja az Electront     |
-| `npm run electron:build`          | Összeállítja a Next.js alkalmazást, majd futtatja az `electron-builder` eszközt az aktuális operációs rendszerhez |
-| `npm run electron:build:win`      | Elkészíti a Windows NSIS-telepítőt és a hordozható változatot (x64)                                               |
-| `npm run electron:build:mac`      | Elkészíti a macOS DMG-t (Intel + Apple Silicon)                                                                   |
-| `npm run electron:build:linux`    | Elkészíti a Linux AppImage- és DEB-csomagokat (x64 + arm64)                                                       |
-| `npm run electron:smoke:packaged` | Elindítja a csomagolt bináris fájlt, ellenőrzi, hogy a `/login` HTTP 200 választ ad-e, majd leállítja             |
+| Forgatókönyv                      | Cél                                                                                    |
+| --------------------------------- | -------------------------------------------------------------------------------------- |
+| `npm run electron:dev`            | Elindítja `npm run dev` + vár `localhost:20128` + elindítja Electron                   |
+| `npm run electron:build`          | Összeállítja Next.js majd futtatja `electron-builder` az aktuális OS                   |
+| `npm run electron:build:win`      | Összeállítja Windows NSIS telepítőt, + portablet (x64)                                 |
+| `npm run electron:build:mac`      | macOS DMG épít (Intel + Apple Silicon)                                                 |
+| `npm run electron:build:linux`    | Linux AppImage + DEB (x64 + arm64) épít                                                |
+| `npm run electron:smoke:packaged` | Elindítja a csomagolt bináris fájlt, és megvizsgálja `/login` HTTP 200-hoz, majd leáll |
 
-Az `electron/` munkaterület a következőket is biztosítja:
+A `electron/` munkaterületen a következők is láthatók:
 
-- `npm run prepare:bundle` — futtatja a `scripts/build/prepare-electron-standalone.mjs` fájlt
-- `npm run build:mac-x64` / `build:mac-arm64` — egyetlen architektúrához készült macOS-build
-- `npm run pack` — csak könyvtárat létrehozó build helyi teszteléshez (telepítő nélkül)
+- `npm run prepare:bundle` — futtatja `scripts/build/prepare-electron-standalone.mjs`
+- `npm run build:mac-x64` / `build:mac-arm64` — egyíves macOS buildek
+- `npm run pack` — csak könyvtári build helyi teszteléshez (nincs telepítő)
 
-## Könyvtárstruktúra
+## Opcionális futásidejű csomagok
+
+Az asztali buildek opcionális futásidejű archívumokat is közzétehetnek a telepítőik mellett. A telepített szerver hasznos adattartalma `optional-packs.index.json` tartalmaz ( `resources/app` alatt Windows és Linux esetén). A `browser-runtime` bejegyzéshez olvassa el `packs[].tarball` és töltse le** a pontos fájlnév ugyanabból a kiadásból** . Az archívum nevek között szerepel egy SHA-256 kivonat; a különböző összeállításokhoz különböző archívumok szükségesek. A letöltött fájl nevét ne változtassa meg.
+
+Másolja a telepített alkalmazás indexét és a kiválasztott archívumot egy könyvtárba, majd használja a CLI ugyanabból a kiadásból:
+
+```bash
+omniroute packs list --source /path/to/packs
+omniroute packs install browser-runtime --source /path/to/packs
+```
+
+`packs list` a telepítési és ellenőrzési állapotot jeleníti meg, nem az archívum fájlnevét. A kötegelt index kiválasztja az archívumot. A telepítés ellenőrzi az archívum ellenőrző összegét a kibontás előtt és a csomag ellenőrző összegét a telepített csomag cseréje előtt. Helyi fájlokat olvas; nem tölti le a hiányzó archívumokat. A telepítés után indítsa újra az alkalmazást. Ha a kiadásnak nincs megfelelő eleme, akkor az opcionális csomag nem érhető el az adott kiadás eszközein keresztül.
+
+## Könyvtár elrendezése
 
 ```
 electron/
-├── package.json              # Electron-függőségek + electron-builder konfiguráció
-├── main.js                   # Főfolyamat (24 KB — lásd az alábbi megjegyzéseket)
-├── preload.js                # contextBridge IPC-híd
-├── types.d.ts                # AppInfo / ServerStatus / ElectronAPI típusok
-├── README.md                 # Munkaterületen belüli jegyzetek
+├── package.json              # Electron deps + electron-builder config
+├── main.js                   # Main process (24 KB — see annotations below)
+├── preload.js                # contextBridge IPC bridge
+├── types.d.ts                # AppInfo / ServerStatus / ElectronAPI types
+├── README.md                 # In-workspace notes
 ├── assets/                   # icon.png, icon.ico, icon.icns, tray-icon.png
-└── dist-electron/            # electron-builder kimenete (git által figyelmen kívül hagyva)
+└── dist-electron/            # electron-builder output (gitignored)
 
 scripts/
 ├── build/
-│   └── prepare-electron-standalone.mjs   # Előkészíti a .next/electron-standalone csomagot
+│   └── prepare-electron-standalone.mjs   # Stages .next/electron-standalone bundle
 └── dev/
-    └── smoke-electron-packaged.mjs       # Build utáni gyors ellenőrző teszt
+    └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-A `main.js` és a `preload.js` egyaránt **CommonJS `.js` fájl**, nem TypeScript. A
-rendereroldali típusdefiníciók az `electron/types.d.ts` fájlban találhatók.
+`main.js` és `preload.js` is az**CommonJS `.js` fájlokat** , nem TypeScript. A renderer-oldali gépelések `electron/types.d.ts`-ben élnek.
 
-## IPC-híd (`preload.js`)
+## IPC híd (`preload.js`)
 
-A preload a `window.electronAPI` objektumon keresztül tesz elérhetővé egy engedélyezési listán szereplő API-t a `contextBridge`
-használatával, `contextIsolation: true` és `nodeIntegration: false` beállítások mellett.
+Az előtöltés egy engedélyezőlistán szereplő API tesz közzé a `window.electronAPI` -n a `contextBridge` `contextIsolation: true` és `nodeIntegration: false` használatával.
 
 ```javascript
 const VALID_CHANNELS = {
@@ -109,60 +115,61 @@ const VALID_CHANNELS = {
 };
 ```
 
-Elérhetővé tett metódusok:
+Kitett módszerek:
 
-| Rendererhívás                                                     | Típus                                    |
-| ----------------------------------------------------------------- | ---------------------------------------- |
-| `getAppInfo()` → `{ name, version, platform, isDev, port }`       | invoke                                   |
-| `openExternal(url)`                                               | invoke                                   |
-| `getDataDir()`                                                    | invoke                                   |
-| `restartServer()`                                                 | invoke                                   |
-| `getAppVersion()`                                                 | invoke                                   |
-| `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | invoke                                   |
-| `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | send                                     |
-| `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | receive (eltávolító függvényt ad vissza) |
+| Renderelő hívás                                                   | Írja be                              |
+| ----------------------------------------------------------------- | ------------------------------------ |
+| `getAppInfo()` → `{ name, version, platform, isDev, port }`       | hivatkozni                           |
+| `openExternal(url)`                                               | hivatkozni                           |
+| `getDataDir()`                                                    | hivatkozni                           |
+| `restartServer()`                                                 | hivatkozni                           |
+| `getAppVersion()`                                                 | hivatkozni                           |
+| `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | hivatkozni                           |
+| `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | elküld                               |
+| `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | fogadni (visszaküldi ártalmatlanító) |
 
-A receive segédfüggvények egy **eltávolító függvényt** adnak vissza ahelyett, hogy a
-`removeAllListeners` metódusra támaszkodnának — ez megakadályozza a figyelők felhalmozódását, amikor a React-komponensek
-újracsatolódnak.
+A fogadó segítők visszaküldik a** ártalmatlanító funkció** Ahelyett, hogy `removeAllListeners` — -re hagyatkozna, ez megakadályozza a hallgatók felhalmozódását React komponensek visszacsatolásakor.
 
-## A szerver életciklusa
+## Szerver életciklusa
 
-A `main.js` közvetlenül az Electron Node-futtatókörnyezetével indítja el a Next.js önálló csomagját,
-hogy elkerülje a natív modulok és a rendszer Node-verziója közötti ABI-eltérést:
+`main.js` a Next.js önálló csomagot közvetlenül a Electron Node futási környezettel hozza létre, hogy elkerülje a natív modul ABI a rendszercsomópont közötti eltérést:
 
 ```js
 spawn(process.execPath, [serverScript], {
   cwd: NEXT_SERVER_PATH,
-  env: {
-    ...serverEnv,
-    PORT,
-    NODE_ENV: "production",
-    ELECTRON_RUN_AS_NODE: "1",
-    NODE_PATH,
-  },
+  env: { ...serverEnv, PORT, NODE_ENV: "production", ELECTRON_RUN_AS_NODE: "1", NODE_PATH },
   stdio: "pipe",
 });
 ```
 
-Főbb jellemzők:
+Fénypontok:
 
-- A `waitForServer()` legfeljebb 30 másodpercig lekérdezi az URL-t az ablak megjelenítése előtt (így hidegindításkor nem jelenik meg üres képernyő).
-- A `stdio: "pipe"` rögzíti az stdout/stderr kimenetet; a készenléti kifejezések (`Ready` / `listening`) IPC-n keresztül `server-status: running` eseményt bocsátanak ki.
-- A `before-quit` legfeljebb 5 másodpercet vár a szabályos SIGTERM-leállításra (WAL-ellenőrzőpont), majd SIGKILL jelet küld.
-- A tálcán található portváltó (`20128`, `3000`, `8080`) leállítja és újraindítja a szervert, majd újratölti a BrowserWindow ablakot.
+- `waitForServer()` az ablak megjelenítése előtt 30 másodpercig lekérdezi a URL (hidegindításkor nincs üres képernyő).
+- `stdio: "pipe"` rögzíti stdout/stderr; kész kifejezések (`Ready` / `listening`) `server-status: running` bocsátanak ki IPC felett .
+- `before-quit` legfeljebb 5 másodpercet vár a kecses SIGTERM -re (WAL checkpoint), majd elküldi SIGKILL.
+- A tálcán lévő portváltó (`20128`, `3000`, `8080`) leállítja és újraindítja a szervert, majd újratölti a BrowserWindow.
 
-## Nulla konfigurációt igénylő titok-inicializálás
+### Következő szabad port (feliratkozás)
 
-Az első indításkor a főfolyamat automatikusan előállítja és tartósan tárolja a hiányzó titkokat:
+Alapértelmezés szerint a beágyazott szerver kéri `20128` portot, és ott megáll. `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (újraindításhoz szükséges funkciójelző, alapértelmezés szerint kikapcsolt) esetén a foglalt `20128` arra készteti az alkalmazást, hogy egyenként próbálja meg `20129` `20133` parancsot, és használja az elsőt, amelyet össze tud kötni.
 
-| Titok                    | Forrás                                                                                                           |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`             | `crypto.randomBytes(64).toString("hex")`                                                                         |
-| `STORAGE_ENCRYPTION_KEY` | `crypto.randomBytes(32).toString("hex")` (megtagadja a műveletet, ha már léteznek titkosított hitelesítő adatok) |
-| `API_KEY_SECRET`         | `crypto.randomBytes(32).toString("hex")`                                                                         |
+- **Ahol a zászlót olvassák.** A Electron főfolyamat CommonJS, és az adatbázis vagy irányítópult létezése előtt elindítja a kiszolgálót, így kiolvassa a jelzőt a környezetéből: a folyamatkörnyezetből, `<DATA_DIR>/.env` vagy `<DATA_DIR>/server.env`. A jelző műszerfali felülírását a fő folyamat nem olvassa be; állítsa be a környezeti változót, és indítsa újra az alkalmazást. A csomagolt alkalmazásnak nincs zod-függősége, így a zászló értékét és a IPC eseményeket kézzel érvényesítik `electron/lib/localServerStartup.js` ben (szigorú típus, porttartomány, korlátos kód, megfelelő token).
+- **Csak a megerősített kötés számít.** A szerverburkoló (`server-ws.mjs`) `listening` vagy a hallgatási hibát jelenti a shellnek egy privát IPC csatornán keresztül, amely egy kísérletenkénti tokennel van címkézve, amelyet a shell áthalad a környezetben (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). A shell csak az aktív gyermek által jelentett `EADDRINUSE` és a gyermek kilépése után mozog a következő portra. Egy másik program, amely `20128` re válaszol `200` -n, soha nem engedélyez semmit: az ablak URL, tálca, `port-changed`, `server-status`, `get-app-info` és a szerver `PORT`/`OMNIROUTE_PORT` -je mind azt a portot követik, amelyet az aktív gyermek megerősített (és átment az állapotellenőrzésen).
+- **Hatály.** Helyi grafikus mód csak az alapértelmezett porttal. Egy explicit `PORT` vagy `OMNIROUTE_PORT`, egy felosztott `API_PORT`/`DASHBOARD_PORT`, egy távoli kiszolgáló, a fejlesztői mód és a fej nélküli mód fenntartja az egyportos indítást. Az újraindul, és a tálcaportváltó továbbra is a megerősített portot használja, és soha többé nem keres. Nincs véletlen-port tartalék.
+- **Amikor minden kikötő foglalt** (vagy a kötés más okból, például `EACCES` miatt meghiúsul) az alkalmazás egy hibadobozt jelenít meg, és ablak megnyitása helyett kilép.
+- **Örökségi kötegek.** Az a köteg, amelynek `server-ws.mjs` nem jelenti a kötést (régebbi buildek vagy csupasz `server.js`), nem tudja megerősíteni a portot, így a keresés kikapcsolva marad, és az indítás az örökölt.
 
-Tárolási helyük: `<DATA_DIR>/server.env`. A `DATA_DIR` feloldása:
+## Zero-config Secret Bootstrap
+
+Az első indításkor a fő folyamat automatikusan generálódik, és a hiányzó titkok továbbra is megmaradnak:
+
+| Titkos                   | Forrás                                                                                           |
+| ------------------------ | ------------------------------------------------------------------------------------------------ |
+| `JWT_SECRET`             | `crypto.randomBytes(64).toString("hex")`                                                         |
+| `STORAGE_ENCRYPTION_KEY` | `crypto.randomBytes(32).toString("hex")` (megtagadja, ha már léteznek titkosított hitelesítések) |
+| `API_KEY_SECRET`         | `crypto.randomBytes(32).toString("hex")`                                                         |
+
+Kitartott `<DATA_DIR>/server.env`-ig. `DATA_DIR` a következőt oldja meg:
 
 - Windows: `%APPDATA%\omniroute`
 - Linux: `$XDG_CONFIG_HOME/omniroute` vagy `~/.omniroute`
@@ -170,71 +177,105 @@ Tárolási helyük: `<DATA_DIR>/server.env`. A `DATA_DIR` feloldása:
 
 ## Környezeti fájl keresése
 
-A kiszolgáló elindítása előtt a főfolyamat (a `getPreferredEnvFilePath()` függvény az
-`electron/main.js` fájlban) **egy** `.env` fájlt választ ki: az alábbiak közül az első létezőt.
+A szerver létrehozása előtt a fő folyamat (`getPreferredEnvFilePath()` a `electron/main.js`-ben) választ** egy** `.env` fájl: ezek közül az első létező.
 
-1. `$DATA_DIR/.env`, ha a `DATA_DIR` be van állítva abban a környezetben, amelyből az alkalmazást elindították.
-2. `<resolved DATA_DIR>/.env`, a fentiekkel azonos alapértelmezésekkel: `%APPDATA%\omniroute\.env`
-   Windows rendszeren, `$XDG_CONFIG_HOME/omniroute/.env` vagy `~/.omniroute/.env` Linux és macOS rendszeren.
-3. A folyamat munkakönyvtárában található `.env`.
+1. `$DATA_DIR/.env`, ha `DATA_DIR` van állítva abban a környezetben, amellyel az alkalmazás elindult.
+2. `<resolved DATA_DIR>/.env`, ugyanazokkal az alapértelmezésekkel, mint fent: `%APPDATA%\omniroute\.env` a Windows n, `$XDG_CONFIG_HOME/omniroute/.env` vagy `~/.omniroute/.env` Linux en és macOS.
+3. `.env` a folyamat munkakönyvtárában.
 
-A főfolyamat csak ezt a fájlt olvassa be; a későbbi jelöltek tartalma nem lesz összevonva. Ezután a
-kiszolgáló környezete a következő prioritási sorrendben épül fel (a legmagasabbal kezdve):
+A fő folyamat csak azt a fájlt olvassa be; A későbbi jelöltek nem egyesülnek. A szerverkörnyezet ezután ezzel az elsőbbséggel épül fel (a legmagasabb először):
 
-1. Az Electron-folyamat környezete (az alkalmazást elindító környezettől örökölt változók).
+1. A Electron folyamatkörnyezet (az alkalmazás elindítóitól örökölt változók).
 2. A kiválasztott `.env` fájl.
-3. `<DATA_DIR>/server.env` (a fent ismertetett inicializálási titkok).
+3. `<DATA_DIR>/server.env` (a fenti rendszerindító titkok).
 
-A folyamat környezetét az alkalmazás indulásakor rögzíti a rendszer, ezért az alkalmazás futása
-közben beállított rendszer- vagy felhasználói környezeti változó (beleértve azt az időszakot is,
-amikor az ablak bezárása után az alkalmazás a tálcán marad) nem jut el a kiszolgálóhoz mindaddig,
-amíg az alkalmazást teljesen ki nem léptetik, majd újra nem indítják. Az olyan futásidejű
-beállításokhoz, mint a `CONTEXT_LENGTH_<PROVIDER>` (lásd:
-[Környezeti változók: szolgáltatónkénti kontextushossz](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider)),
-részesítse előnyben a `.env` fájlt, majd teljesen lépjen ki (tálca, **Kilépés**), és indítsa újra az alkalmazást.
+A folyamatkörnyezet az alkalmazás indításakor kerül rögzítésre, így az alkalmazás futása közben beállított rendszer- vagy felhasználói környezeti változó (beleértve azt is, amikor az ablak bezárása után a tálcán van) addig nem éri el a szervert, amíg az alkalmazást teljesen ki nem zárják és újra nem indítják. A futásidejű potméterek, például `CONTEXT_LENGTH_<PROVIDER>` (lásd [: Környezeti változók: szolgáltatónkénti kontextushossz](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ) esetén előnyben részesítse a `.env` fájlt, majd teljesen lépjen ki (tálca,** Kilép** ) és indítsa újra.
 
 ## Ablak és tálca
 
-- `BrowserWindow`: 1400×900 (minimum 1024×700), `backgroundColor: "#0a0a0a"`.
-- macOS: `titleBarStyle: "hiddenInset"`, ablakvezérlő gombok helye: `{ x: 16, y: 16 }`.
+- `BrowserWindow`: 1400 × 900 (min 1024 × 700), `backgroundColor: "#0a0a0a"`.
+- macOS: `titleBarStyle: "hiddenInset"`, közlekedési lámpa a `{ x: 16, y: 16 }`-nél.
 - Windows/Linux: natív címsor.
-- A bezárás gomb a tálcára minimalizál; a tálcamenü elemei: **OmniRoute megnyitása**, **Irányítópult megnyitása** (külső böngészőben), **Kiszolgáló portja** almenü, **Frissítések keresése**, **Kilépés**.
+- A bezárás gomb lekicsinyíti a tálcát; a tálca menüben van** Nyissa meg OmniRoute** ,** Nyissa meg az Irányítópultot** (külső böngésző),** Szerver port** almenü,** Ellenőrizze a frissítéseket** ,** Kilép** .
 
-## Tartalombiztonsági házirend
+## Tartalombiztonsági szabályzat
 
-Beállítása a `session.defaultSession.webRequest.onHeadersReceived` használatával történik. Fontosabb direktívák:
+Beállítás `session.defaultSession.webRequest.onHeadersReceived` keresztül. Figyelemre méltó irányelvek:
 
 - `frame-ancestors 'none'`, `object-src 'none'`, `child-src 'none'`
 - `connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https://*.omniroute.online https://*.omniroute.dev`
-- A fejlesztői mód csak a `script-src` direktívához adja hozzá az `'unsafe-eval'` értéket
+- A fejlesztői mód csak `'unsafe-eval'` adja hozzá `script-src` hez
 
 ## Automatikus frissítés
 
-Az `electron-updater` csomagot használja a GitHub-szolgáltatóval (`diegosouzapw/OmniRoute`).
+`electron-updater` használja a GitHub szolgáltatóval (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- A renderelőnek az `update-status` IPC-n keresztül továbbított események:
-  `checking`, `available`, `not-available`, `downloading` (`percent` értékkel), `downloaded`, `error`
-- Az `installUpdate()` leállítja a kiszolgálót, majd meghívja az `autoUpdater.quitAndInstall()` függvényt
-- Fejlesztői módban kihagyva (`!app.isPackaged`)
+- `update-status` IPC keresztül a megjelenítőhöz továbbított események: `checking`, `available`, `not-available`, `downloading` ( `percent`), `downloaded`, `error`
+- `installUpdate()` megöli a szervert, majd meghívja `autoUpdater.quitAndInstall()`
+- Kihagyva fejlesztői módban (`!app.isPackaged`)
 
-## Buildelési folyamat
+## Csővezeték építése
 
-1. `npm run build` → önálló Next.js-alkalmazás a `.next/standalone` könyvtárban.
-2. `prepare-electron-standalone.mjs` → újra előkészíti a fájlokat a `.next/electron-standalone` könyvtárban, és átírja az abszolút elérési utakat a `server.js` + `required-server-files.json` fájlokban, hogy a csomag áthelyezhető legyen.
-3. Az `electron-builder` csomagolja a `main.js`, `preload.js`, `node_modules` elemeket, valamint az `extraResources: { ../.next/electron-standalone → app }` erőforrásokat.
+1. `npm run build` → Next.js önálló a `.next/standalone`.
+2. `prepare-electron-standalone.mjs` → átlép `.next/electron-standalone` -be, és átírja az abszolút útvonalakat `server.js` + `required-server-files.json` belül, így a köteg áthelyezhető.
+3. `electron-builder` csomagok `main.js`, `preload.js`, `node_modules` és `extraResources: { ../.next/electron-standalone → app }`.
 
-### Buildelési célplatformok
+### Telepítse letiltott életciklus-szkriptekkel
 
-| Operációs rendszer | Célok                                              |
-| ------------------ | -------------------------------------------------- |
-| Windows            | NSIS-telepítő + hordozható verzió (x64)            |
-| macOS              | DMG (Intel + arm64, az Applications mappába húzva) |
-| Linux              | AppImage + DEB (x64 + arm64)                       |
+Futtassa `npm ci --ignore-scripts` `electron/`. Az asztali zárolási fájl nem rendelkezik jóváhagyott telepítési horgokkal. A kiadási munkafolyamat ugyanazt a szkript nélküli gyökértelepítést használja a megosztott önálló és a futónkénti tartalékhoz, majd a csomagolás előtt hidratálja a platform opcionális elemeit.
 
-NSIS-beállítások: `oneClick: false`; lehetővé teszi a felhasználónak a telepítési könyvtár kiválasztását, valamint parancsikonokat hoz létre az Asztalon és a Start menüben.
+`prepare:bundle` a szakaszos `better-sqlite3` csomagot és a Node-API előépítést igényli a gazdagéphez. A keresztcsomagoláshoz állítsa be `ELECTRON_TARGET_PLATFORM` és `ELECTRON_TARGET_ARCHS` a telepítői céloknak megfelelően. A Linux kiadás `linux` és `x64,arm64` használja mindkét glibc-előépítés ellenőrzésére.
 
-## A csomagolt build gyors ellenőrzése
+### Építsen célokat
+
+| OS      | Célok                                     |
+| ------- | ----------------------------------------- |
+| Windows | NSIS telepítő + hordozható (x64)          |
+| macOS   | DMG (Intel + arm64, drag-to-Applications) |
+| Linux   | AppImage + DEB (x64 + arm64)              |
+
+NSIS beállítások: `oneClick: false`, lehetővé teszi a felhasználó számára a telepítési könyvtár kiválasztását, létrehozza az Asztal és a Start menü parancsikonjait.
+
+### Microsoft Store kiadás
+
+Építsd meg az x64 MSIX t Windows. Miután lefoglalta az alkalmazást a Partnerközpontban, másolja ki a csomagazonosító nevét, a kiadó megkülönböztető nevét és a megjelenítő megjelenített nevét az alkalmazás azonosító adataiból. A root és Electron függőség telepítése után futtassa ezeket a parancsokat a PowerShell repo gyökérkönyvtárából.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+A Store build szakaszba hozza az önálló csomagot, és a `.msix` `.build/electron-store/`-re írja. Az Áruház aláírja a beküldött csomagot, ha nem adtak át aláíró tanúsítványt. Az alkalmazás ikonjának `node scripts/build/generate-appx-tiles.mjs` vel történő módosítása után generálja újra a mozaikképeket.
+
+Az áruházi csomagok automatikusan engedélyezik ezt a kiadást. A Store korlátozások gyakorlásához egy normál asztali buildben állítsa be `OMNIROUTE_STORE_EDITION=1` vagy `true` értéket a Electron főfolyamat-környezetben az indítás előtt. A fő folyamat beállítja a beágyazott szerver kiadását. Csak akkor használja `.env` vagy `server.env` ehhez a jelzőhöz, ha a szervert önállóan futtatja.
+
+A Store-kiadás letiltja az asztali automatikus indítást, MITM és a forgalomelfogó vezérlőket, a felügyelt cloudflared alagutat (bináris letöltés és indítás), valamint a Tailscale telepítőt. ngrok és a már telepített Tailscale kliens elérhető marad. Blokkolja `/api/services` alatti beágyazott szolgáltatáskezelőkhöz intézett összes kérést, kihagyja a beágyazott szolgáltatás automatikus indítását, és elérhetetlennek jelöli a tárolt modelleket. `/api/local` (helyi szolgáltatásindítók), `/api/vnc-session` és `/api/system/version` alatti mutációkat is blokkolja.
+
+A Store-kiadás blokkolja a beépülő modulok piacterén történő telepítését `POST /api/plugins/marketplace/install` keresztül, és blokkolja a CLIProxyAPI frissítések keresését `/api/version-manager/check-update` nél a kezelési szabályzat által kezelt minden HTTP metódusnál, beleértve `GET` is. A telepített bővítmények és a helyi mappákból származó bővítmények továbbra is elérhetők. A cloudflared és AgentBridge helyi állapotleolvasása továbbra is elérhető. A beépített `eval_code` és `execute_command` képességek elutasítják a kéréseket a sandbox tároló elindítása előtt.
+
+Ha egy vezérlő le van tiltva, az irányítópulton a „Nem érhető el a Microsoft Store kiadásban” üzenet jelenik meg. ahelyett, hogy hagyná kudarcot a cselekvés. Az értesítés megjelenik a Antigravity MITM kártyán, a Cloudflare tunnel és Tailscale telepítési műveletekben, az Agent Bridge, a Traffic Inspector és a beágyazott szolgáltatások oldalain, valamint a készségek homokozóján.
+
+A Microsoft Store alkalmazásfrissítéseket szállít. Az irányítópult kihagyja a kiadáskereséseket, és elrejti a frissítési szalaghirdetést és a letöltési hivatkozást. [Microsoft üzletszabályzat](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+A műszerfal elrejti a kezdőlapon található partnerkártyákat (Kimi, Cheaper Inference és OmniCopilot), valamint a Combos oldalon a Kimi kódolási beállítást is.
+
+A Store kiadásban Claude Code, GitHub Copilot CLI és Codex CLI automatikus verziókereséséhez aktív kapcsolat szükséges a megfelelő szolgáltatóhoz. OpenRouter szolgáltató statisztikái igény szerint frissülnek, az induló modell-katalógus bemelegítése pedig kihagyja az élő AI Horde frissítést. Az irányítópult és a dokumentációs nyelvválasztók csomagolt jelzőket használnak, az npm globális előtag észlelése pedig letiltja az npm frissítési értesítőjét.
+
+#### Az .msix felépítése
+
+Miután a munkafolyamat a lerakat alapértelmezett ágán van, nyissa meg** Műveletek → Build Microsoft Tárolás MSIX → Munkafolyamat futtatása** . Másolja ki az értékeket az alkalmazásból** Termékmenedzsment → Termékazonosító** oldalon a Partnerközpontban.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Miután a futás sikeres volt, töltse le `omniroute-store-msix` innen** Műtárgyak** . Az előjel nélküli x64 `.msix` tartalmazza, és három napig megőrzi.
+
+## Füstvizsgálati csomagolt összeállítás
 
 ```bash
 npm run electron:smoke:packaged
@@ -242,18 +283,18 @@ npm run electron:smoke:packaged
 
 `scripts/dev/smoke-electron-packaged.mjs`:
 
-- Automatikusan megkeresi az aktuális platformhoz tartozó csomagolt bináris fájlt az `electron/dist-electron/` könyvtárban.
-- Elkülönített `HOME`/`APPDATA`/`XDG_*` könyvtárakkal indítja el, így nem érinti a fejlesztői adatokat.
-- Legfeljebb 45 másodpercig lekérdezi a `http://127.0.0.1:20128/login` címet, amíg HTTP 200 választ nem kap.
-- Figyeli a stderr/stdout kimenetet a végzetes hibákra utaló minták (`Cannot find module`, `MODULE_NOT_FOUND`, `ERR_DLOPEN_FAILED`, `Failed to start server` stb.) után kutatva.
-- A készenléti állapot elérése után 2 másodperc stabil futásra vár, majd SIGTERM jelet küld, és megvárja, amíg a port felszabadul.
-- CI-környezetben automatikusan átadja a `--no-sandbox --disable-gpu` kapcsolókat (Linuxon pedig a `--disable-dev-shm-usage` kapcsolót is).
+- Automatikusan felfedezi a csomagolt bináris fájlt `electron/dist-electron/` ban az aktuális platformhoz.
+- Elszigetelt `HOME`/`APPDATA`/`XDG_*` könyvtárakkal indul, így nem érinti a fejlesztői adatokat.
+- `http://127.0.0.1:20128/login` szavazás HTTP 200-hoz 45 másodpercen belül.
+- A stderr/stdout órák végzetes minták esetén (`Cannot find module`, `MODULE_NOT_FOUND`, `ERR_DLOPEN_FAILED`, `Failed to start server` stb.).
+- A készenlét után vár 2 másodpercet a stabil futásidőre, majd kiadja SIGTERM, és megvárja a port felszabadulását.
+- CI-ban automatikusan átadja `--no-sandbox --disable-gpu` (és `--disable-dev-shm-usage` Linux).
 
-Környezeti változókkal felülírható értékek: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON_SMOKE_TIMEOUT_MS`, `ELECTRON_SMOKE_SETTLE_MS`, `ELECTRON_SMOKE_DATA_DIR`, `ELECTRON_SMOKE_KEEP_DATA`, `ELECTRON_SMOKE_STREAM_LOGS`.
+Env felülbírálása: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON_SMOKE_TIMEOUT_MS`, `ELECTRON_SMOKE_SETTLE_MS`, `ELECTRON_SMOKE_DATA_DIR`, `ELECTRON_SMOKE_KEEP_DATA`, `ELECTRON_SMOKE_STREAM_LOGS`.
 
-## Kódaláírás
+## Kód aláírása
 
-Az `electron/package.json` **nem** tartalmazza közvetlenül az aláírási hitelesítő adatokat. Környezeti változókon keresztül adja át őket az `electron-builder` számára:
+`electron/package.json` igen** nem** vezetékes aláíró hitelesítő adatok közvetlenül. Adja át őket az env vars-on keresztül a `electron-builder`:
 
 ### macOS
 
@@ -276,32 +317,32 @@ npm run electron:build:win
 
 ### Linux
 
-Az AppImage aláírása opcionális — aláíráshoz állítsa be a `LINUX_GPG_KEY` változót.
+AppImage aláírás nem kötelező, ha aláírja, — beállítása `LINUX_GPG_KEY`.
 
-## Terjesztés
+## Elosztás
 
-Az elkészült fájlok az `electron/dist-electron/` könyvtárba kerülnek:
+Leletek landolnak `electron/dist-electron/`:
 
 - `OmniRoute.Setup.X.Y.Z.exe`, `OmniRoute X.Y.Z.exe` (Windows)
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-A kiadások a GitHub Releases szolgáltatásban (`diegosouzapw/OmniRoute`) jelennek meg; az `electron-updater` szintén itt ellenőrzi az új verziókat.
+A kiadásokat GitHub Releases (`cheaper-inference/OmniRoute`) közzéteszi, ahol `electron-updater` is keresi az új verziókat.
 
 ## Hibaelhárítás
 
-| Jelenség                                                                     | Megoldás                                                                                                                                                                                                                                          |
-| ---------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Cannot find module 'better-sqlite3'` az Electron főverziójának emelése után | A better-sqlite3 v13 Node-API előre lefordított binárisokat tartalmaz — futtassa újra az `npm install` parancsot a gyökérkönyvtárban, majd a `prepare:bundle` parancsot (ez ellenőrzi az aktuális platformhoz tartozó előre lefordított binárist) |
-| `ERR_DLOPEN_FAILED` natív modul esetén                                       | Futtassa újra a `prepare:bundle` parancsot — azonnal hibát jelez, ha hiányzik az aktuális platformhoz tartozó Node-API előre lefordított bináris                                                                                                  |
-| Linuxon üresen jelenik meg az ablak                                          | Ellenőrizze, hogy a Next.js-kiszolgáló ténylegesen kapcsolódott-e a PORT értékéhez (ellenőrizze a `[Server]` naplókat)                                                                                                                            |
-| A macOS-közjegyzői hitelesítés elakad                                        | Győződjön meg róla, hogy az `APPLE_*` változókat exportálta, és nem csak a `.env` fájlban szerepelnek                                                                                                                                             |
-| Windows SmartScreen-figyelmeztetés                                           | Írja alá EV-tanúsítvánnyal, vagy a felhasználók kattintsanak a jobb egérgombbal → „Futtatás mindenképpen”                                                                                                                                         |
-| A gyors ellenőrzés foglalt port miatt meghiúsul                              | Az `electron:smoke:packaged` futtatása előtt állítsa le a 20128-as portot használó helyi fejlesztői kiszolgálót                                                                                                                                   |
+| Tünet                                                         | Fix                                                                                                                                                              |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Cannot find module 'better-sqlite3'` Electron nagy ütés után | better-sqlite3 v13 szállítja a Node-API előépítéseit, — futtassa újra `npm install` a gyökérben és `prepare:bundle` (ellenőrzi az aktuális platform előépítését) |
+| `ERR_DLOPEN_FAILED` a natív modulhoz                          | Futtassa újra `prepare:bundle` — gyorsan meghibásodik, ha az aktuális platform csomópont-API előépítése hiányzik                                                 |
+| Az ablak üresen jelenik meg a Linux                           | Erősítse meg, hogy Next.js szerver valóban hozzá van kötve PORT (ellenőrizze `[Server]` naplókat)                                                                |
+| macOS közjegyzői standok                                      | Győződjön meg arról, hogy `APPLE_*` vars exportálásra kerül, nem csak `.env` ben                                                                                 |
+| Windows SmartScreen figyelmeztetés                            | Jelentkezzen be EV tanúsítvánnyal, vagy kattintson a jobb gombbal → "Futtatás mindenképpen" lehetőségre.                                                         |
+| A füstteszt sikertelen a használatban lévő portnál            | `electron:smoke:packaged` futtatása előtt állítson le minden helyi fejlesztői kiszolgálót 20128-on                                                               |
 
 ## Lásd még
 
 - [SETUP_GUIDE.md](./SETUP_GUIDE.md)
 - [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md)
 - Forrás: `electron/main.js`, `electron/preload.js`, `electron/package.json`
-- Segédprogramok: `scripts/build/prepare-electron-standalone.mjs`, `scripts/dev/smoke-electron-packaged.mjs`
+- Segítők: `scripts/build/prepare-electron-standalone.mjs`, `scripts/dev/smoke-electron-packaged.mjs`

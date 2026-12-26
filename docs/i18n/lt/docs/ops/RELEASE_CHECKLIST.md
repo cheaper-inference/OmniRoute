@@ -4,24 +4,21 @@
 
 ---
 
-> **Paskutinį kartą atnaujinta:** 2026-08-28 — v3.8.51
-> Supaprastintas leidimo procesas, automatizavimui naudojantis Claude Code įgūdžius.
+> Supaprastintas išleidimo srautas, panaudojantis Claude kodo įgūdžius automatizuojant.
 >
-> **Tarp leidimų palaikykite eilę / šaką be klaidų:** žr. [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` šeima + `npm run check:release-green` + `/babysit` + naktinis vykdymas). Periodiškai tai
-> vykdant — ypač **prieš** atliekant šį kontrolinį sąrašą — leidimo PR nuo pat pradžių bus be klaidų.
+> **Laikykite queue/branch žalią tarp leidimų:** žr [RELEASE_GREEN.md](./RELEASE_GREEN.md) (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly). Veikia tai periodiškai — ir ypač** prieš** dėl šio kontrolinio sąrašo — PR leidimas pradedamas žaliai.
 
 ## Trumpai
 
 ```bash
-# 1. Atnaujinkite versiją ir sugeneruokite CHANGELOG (įgūdis)
+# 1. Padidinkite versiją ir sugeneruokite CHANGELOG (įgūdis)
 /version-bump-cc patch    # arba minor/major
 
-# 2. Vietoje paleiskite kokybės patikrą
-npm run check              # lint patikra ir testai
+# 2. Lokaliai paleiskite kokybės patikrą
+npm run check              # statinė analizė ir testai
 npm run test:coverage      # visa aprėpties patikra (60/60/60/60)
 
-# 3. Sukurkite komponuotę ir atlikite bazinį patikrinimą
+# 3. Sukompiliuokite ir atlikite bazinį patikrinimą
 npm run build
 npm run test:e2e           # neprivaloma, bet rekomenduojama
 
@@ -35,237 +32,224 @@ npm run test:e2e           # neprivaloma, bet rekomenduojama
 /capture-release-evidences-cc
 ```
 
-## npm patikimas publikavimas (numatytasis nuo v3.8.51) — etapinis pagal užklausą, tiesioginis kaip atsarginis būdas
+## npm Patikimas leidimas (numatytasis nuo 3.8.51) — surengtas pagal užklausą, tiesioginis kaip atsarginis
 
-Pagal numatytąją nuostatą `npm-publish.yml` publikuoja naudodamas **npm Trusted Publishing (OIDC)**:
-`stage-npm` užduotis (vykdoma GitHub infrastruktūroje) iškeičia GitHub id-token į trumpalaikius npm
-prisijungimo duomenis, skirtus tam vykdymui — saugyklos paslaptyse nėra ilgalaikio npm prieigos rakto, nėra 2FA raginimo, pridedama kilmės informacija.
-Tai yra npm leidžiama išimtis, nes prieigos raktai, leidžiantys apeiti 2FA, šiuo metu palaipsniui naikinami;
-taip atkuriamas visiškai automatinis procesas, kurį projektas turėjo iki v3.8.48, kartu išlaikant
-WS1.3 garantiją (nutekėjęs prieigos raktas vienas pats negali publikuoti — jokio prieigos rakto nėra).
+`npm-publish.yml` skelbia per** npm patikima leidyba (OIDC)** pagal numatytuosius nustatymus: `stage-npm` užduotis (priglobta „github“) pakeičia GitHub id-žetoną į trumpalaikį npm kredencialą, skirtą tos — metu. Tai yra apeiti npm sankcijas dabar, kai žetonai, kurie praleidžia 2FA, yra panaikinami; jis atkuria visiškai automatinį srautą, kurį projektas turėjo iki v3.8.48, išlaikant WS1.3 garantiją (nutekėjęs prieigos raktas negali paskelbti vien — nėra prieigos rakto).
 
-**Vienkartinė sąranka (savininkui):** npmjs.com → paketas `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: savininkas `diegosouzapw`, saugykla `OmniRoute`, darbo eiga `npm-publish.yml`
-(aplinka: nėra). Kol ši sąranka neatlikta, automatinis veiksmas nepavyks ir bus pateikta klaida `ENEEDAUTH`:
-paleiskite jį iš naujo naudodami `publish_mode=staged` (žr. toliau) arba `direct`.
+**Vienkartinė sąranka (savininkas):** npmjs.com → paketas `omniroute` → Nustatymai → _Trusted Publisher_ → GitHub: savininkas `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml` (aplinka: nėra). Kol tai neegzistuoja, automatinis veiksmas nepavyksta naudojant `ENEEDAUTH`: iš naujo išsiųsti su `publish_mode=staged` (žemiau) arba `direct`.
 
-### Etapinis publikavimas (pagal užklausą — `publish_mode=staged`)
+Išsiųskite `npm-publish.yml` kandidato nuorodoje su `dry_run=true`, kad patvirtintumėte jos tarą ir įdiegtumėte matricą nepaskelbus. Vykdymo suvestinė įrašo SHA-256.
 
-npm-publish darbo eiga nebevykdo tiesioginio publikavimo: ji paleidžia supakuotą tar archyvą
-(`check:pack-boot`), o tada vykdo `npm stage publish` — tiksliai tie patys baitai rezervuojami
-registre, tačiau jų **negalima įdiegti**, kol savininkas nepatvirtina. Žmogaus atliekama 2FA patikra
-perkelta PO patvirtinimo įrodymo, o ne prieš jį.
+### Pakopinis leidimas (pagal užklausą — `publish_mode=staged`)
 
-**Savininko veiksmai, kai darbo eiga sėkmingai baigiama:**
+npm-publish darbo eiga nebeskelbia tiesiogiai: ji paleidžia supakuotą tarbalą (`check:pack-boot`) ir paleidžia `npm stage publish` — tikslius baitus, įrašytus registre,** neįrengiamas** kol savininkas patvirtins. Žmogaus 2FA vartai persikėlė AFTER įrodymą, o ne prieš jį.
 
-1. `npm stage list omniroute` — raskite etapo ID (jis taip pat pateikiamas darbo eigos suvestinėje).
-2. Patikrinkite etapinius baitus (rekomenduojama): `npm stage download <id>`, tada įdiekite
-   atsisiųstą tar archyvą į laikiną prefiksą ir jį paleiskite (`npm run check:pack-boot` automatizuoja
-   tokį patį pakavimo → diegimo → paleidimo patikrinimą CI aplinkoje).
-3. `npm stage approve <id>` — 2FA raginimas IR YRA publikavimas. `npm stage reject <id>` atmeta etapą.
-4. Apsauga po publikavimo: tikrintuvas po publikavimo (v3.8.49 plano WS1.4) švariame konteineryje
-   įdiegia publikuotą versiją iš viešojo registro ir ją paleidžia.
+**Savininko srautas po darbo eigos tampa žalias:**
 
-**Avarinis atsarginis būdas:** `workflow_dispatch` su `publish_mode=direct` atkuria
-ankstesnį tiesioginį `npm publish` (naudokite tik tada, jei pats etapinis publikavimas veikia netinkamai; užfiksuokite priežastį).
+1. `npm stage list omniroute` — suraskite etapo ID (taip pat atspausdintas darbo eigos suvestinėje).
+2. Patikrinkite pakopinius baitus (rekomenduojama): `npm stage download <id>`, tada įdiekite atsisiųstą tarbalą į laikinąjį priešdėlį ir paleiskite jį (`npm run check:pack-boot` automatizuoja tą patį paketą → install → įkrovos verdiktą CI).
+3. `npm stage approve <id>` — 2FA raginimas IS paskelbti. `npm stage reject <id>` išmeta.
+4. Tinklas po paskelbimo: patvirtinimo priemonė po paskelbimo (v3.8.49 plano WS1.4) įdiegia paskelbtą versiją iš viešojo registro į švarų konteinerį ir ją paleidžia.
 
-**Vienkartinis saugumo sustiprinimas (savininkui, npmjs.com):** sukonfigūruokite Trusted Publisher,
-skirtą `omniroute`, tik etapiniu režimu, kad nutekėjęs ilgalaikis prieigos raktas negalėtų tiesiogiai
-vykdyti `npm publish` iš jokios vietos — CI gali tik parengti etapą; leidimą publikuoja tik savininko 2FA.
+**Avarinis atsarginis atšaukimas:** `workflow_dispatch` su `publish_mode=direct` atkuria seną tiesioginį `npm publish` (naudokite tik tuo atveju, jei pati inscenizacija veikia netinkamai; įrašykite kodėl).
 
-**Sugadinto artefakto veiksmų planas (nepakitęs):** numatytoji reakcija yra
-`npm deprecate omniroute@<bad> "<reason> — use <fixed>"` (užtrunka kelias minutes, galima atšaukti);
-`npm unpublish` naudokite tik per 72 val. laikotarpį, kai nėra priklausomų paketų, ir niekada ne kaip pirmą veiksmą.
-Docker atveju niekada neperrašykite versijos žymos — grąžinimas atliekamas nukreipiant `latest` į paskutinę tinkamą maišos reikšmę.
+**Vienkartinis grūdinimas (savininkas, npmjs.com):** sukonfigūruokite patikimą leidėją `omniroute` tik etapo režimu, kad nutekėjęs ilgalaikis prieigos raktas negalėtų `npm publish` tiesiogiai iš bet kurios — CI gali tik paleisti; tik savininko 2FA leidimai.
 
-**Docker Hub `latest` (privaloma kiekvieną kartą publikuojant stabilią SemVer versiją):**
-`docker-publish` darbo eiga turi pažymėti **ir** `X.Y.Z`, **ir**, kai
-`should-promote-latest.sh` patvirtina, kad tai yra aukščiausia stabili SemVer versija, `:latest`
-naudojant **tą pačią maišos reikšmę**. Užduočiai pasibaigus, Hub `latest` maišos reikšmė turi sutapti su naujos
-SemVer versijos maišos reikšme, o `last_updated` turi būti atnaujinta. Nepalikite `:latest`, nurodančios senesnę
-komponuotę, kai leidimo pastabose aprašomos pataisos, esančios tik git. Compose
-greitojo paleidimo konfigūracijose naudojama `:latest`; GitOps ir toliau turėtų fiksuoti `X.Y.Z`. Žr.
-[Docker leidimo kanalai](../guides/DOCKER_GUIDE.md#release-channels) ir #10317.
+**Sugedusių artefaktų knygelė (nepakeista):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` kaip numatytasis refleksas (minutės, grįžtamasis); `npm unpublish` tik 72h/no-dependents lange ir niekada kaip pirmasis žingsnis. Docker: niekada neperrašykite versijos žymos. — atšaukimas nukreipia `latest` į paskutinį gerą santrauką.
 
-## Skubusis kritinių pataisų kelias (žyma `hotfix`)
+**Docker Hub `latest` (reikalingas kiekviename stabiliame SemVer publikacijoje):** `docker-publish` darbo eiga turi būti pažymėta** tiek** `X.Y.Z` ir, kai `should-promote-latest.sh` sutinka, tai yra didžiausias stabilus SemVer, `:latest` su** tas pats santrauka** . Po darbo: „Hub `latest` santrauka prilygsta naujai SemVer santraukai ir `last_updated` perkelta. Nepalikite `:latest` senesnės versijos versijoje, o laidos pastabose kalbama apie pataisymus, kurie egzistuoja tik „git“. Sukurti greitas pradžias naudoti `:latest`; GitOps turėtų nuolat prisegti `X.Y.Z`. Žr. [Docker išleidimo kanalus](../guides/DOCKER_GUIDE.md#release-channels) ir #10317.
 
-PR su žyma `hotfix` praleidžia sunkiąją CI matricą (9 segmentų E2E, aprėpties kartelę,
-quality-gate, quality-extended) ir išlaiko greitas, didelės signalinės vertės patikras: komponavimą,
-vienetinių testų segmentus, integracinius testus, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
-ir tar archyvo paleidimo patikrą (`check:pack-boot`). Tikslas: žalia būsena per ≤15 min., o ne per ~33 min.
+**Docker Hub“ organizacijos saugykla (`cheaperinference/omniroute`):** Docker Hub negali perkelti saugyklos tarp vardų erdvių, todėl `diegosouzapw/omniroute` išsaugo savo ištraukimo istoriją ir kiekvieną leidimą, o `mirror-org-dockerhub` užduotis `docker-publish` nukopijuoja kiekvieną išleistą versiją (ir `:latest` kai paaukštinama) iš `ghcr.io/cheaper-inference/omniroute` į organizacijos saugyklą. Tam reikia `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` paslapčių; be jų darbas lieka žalias su įspėjimu „Docker Hub org veidrodis praleistas“, o kiti registrai skelbiami įprastai. Jei norite vėliau ten paskelbti išleistą versiją, paleiskite** Veiksmai → Veidrodinis Docker vaizdas į Docker Hub organizaciją → Paleisti darbo eigą** su `version=X.Y.Z` (ir `promote_latest` aukščiausios stabilios versijos atveju): jis kopijuoja esamus vaizdus, be perstatymo. Tos saugyklos Docker Hub“ apžvalga nustatyta ranka: ją redaguojantis API atmeta organizacijos prieigos prieigos raktus. Įklijuokite `deploy/dockerhub/README.md` turinį – tą patį failą, kurį publikavimo darbo eiga siunčia į `diegosouzapw/omniroute`.
 
-**Patekimo politika — privalomos visos keturios sąlygos (parengta pagal Chromium/VS Code/Node avarinius kelius):**
+Ta pati darbo eiga taip pat nukopijuoja kiekvieną leidimą į seną GHCR paketą `ghcr.io/diegosouzapw/omniroute` iki 2027-06-30, todėl prie jo vis dar prisegti diegimai nuolat atnaujinami; jo indekse yra aprašymas „perkelta į `ghcr.io/cheaper-inference/omniroute`“. Jam reikalingas `GHCR_LEGACY_TOKEN` secret (klasikinis asmeninės prieigos raktas `diegosouzapw` su `write:packages`); be jo praleidžiamas darbas su įspėjimu „Senas GHCR veidrodis praleistas“.
 
-1. **Kritiškumas**: produkcinė aplinka neveikia — paskelbtas artefaktas nulūžta paleidžiant /
-   saugumo pataisa / paveikti visi leidimo naudotojai. „Svarbu“ nereiškia „neveikia“.
-2. **Įgaliojimas**: tik saugyklos savininkas priskiria žymą `hotfix`. Žyma YRA
+### Kandidatas į šaldytą atvaizdą
+
+`docker-publish` praleidžia pastūmimus į atleidimo šaką, kai ji nustoja būti numatytoji šaka. Prieš pažymėdami, paleiskite rankiniu būdu**Docker kandidato vaizdas** su `ref` nustatyta į fiksuoto leidimo šaką arba visišką įsipareigojimą SHA. Darbo eiga sukuria vaizdą, tikrina prisijungimo duomenis ir prieigos raktus ir pagal numatytuosius nustatymus išlaiko vaizdą kaip 3 dienų paleidžiamą artefaktą jo neskelbdamas.
+
+### DigitalOcean Marketplace vaizdas
+
+Kai darbo eiga pasiekia numatytąją šaką, [DigitalOcean Marketplace vaizdo darbo eiga](../../.github/workflows/digitalocean-marketplace.yml) gali būti sėkminga** Paskelbti Docker Hub** paleisti stabilią žymą. Saugyklos kintamasis `DO_MARKETPLACE_AUTO` numatytasis neautomatinis išsiuntimas tik tada, kai nenustatyta arba `off`. Naudokite `build` momentinei nuotraukai ir HTTPS dūmų testui arba `submit`, kad taip pat išsiųstumėte patikrintą momentinę nuotrauką peržiūrėti. Automatiškai paleidžiama praleisti versijas su esama momentine nuotrauka.
+
+Išsiųskite rankiniu būdu kartu su leidimo versija, kad atkurtumėte. Numatytasis `submit=false` konstravimas ir dūmų bandymai; `submit=true` taip pat pateikia. Abiejuose aktyvikliuose reikia atitikti leidimo žymos ir `cheaperinference/omniroute:latest` santraukas. Kredencialų ir įrašo patvirtinimo ieškokite [vaizdo rinkinyje](../../deploy/digitalocean/README.md).
+
+## Spartusis karštųjų pataisų kelias (žyma `hotfix`)
+
+PR su žyma `hotfix` praleidžia sudėtingą CI matricą (9 segmentų E2E, aprėpties kartelę,
+quality-gate, quality-extended) ir palieka sparčias, patikimas patikras: komponavimą,
+modulių segmentus, integracinius testus, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
+ir tar archyvo paleidimo dūminį testą (`check:pack-boot`). Tikslas: žalia būsena per ≤15 min., o ne per ~33 min.
+
+**Naudojimo politika — privalomos visos keturios sąlygos (parengta pagal Chromium/VS Code/Node avarinius kelius):**
+
+1. **Kritiškumas**: produkcinė aplinka neveikia — paskelbtas artefaktas užstringa paleidžiant /
+   saugos pataisa / problema paveikia kiekvieną leidimo naudotoją. „Svarbu“ nereiškia „neveikia“.
+2. **Įgaliojimai**: tik saugyklos savininkas priskiria žymą `hotfix`. Žyma YRA
    patvirtinimas — niekada nepriskirkite jos patys kampanijos PR.
-3. **Įrodymai**: PR apraše pateikiama nuoroda į ankstesnį visiškai žalią sunkiosios patikros vykdymą (rinkinį, kurį
-   praleistos užduotys patikrintų iš naujo) ir pačios pataisos testą, kuris iš pradžių nepavyko, o vėliau buvo sėkmingas.
-4. **Apimtis**: tik cherry-pick — minimali pataisa, be refaktorizavimo ir pašalinių pakeitimų.
+3. **Įrodymai**: PR apraše pateikiama nuoroda į ankstesnį visiškai žalią sudėtingą vykdymą (rinkinį,
+   kurį praleistos užduotys patikrintų pakartotinai) ir į pačios pataisos testą, kuris iš pradžių nepavyko, o po to pavyko.
+4. **Apimtis**: tik cherry-pick — minimali pataisa, jokių pertvarkymų ar papildomų pakeitimų.
 
 Praleista aprėpties / kartelės sritis iš naujo patikrinama per kitą visą vykdymą
-leidimo šakoje (nepertraukiamai žalias leidimas) — šis kelias praleidžia LAUKIMĄ, bet niekada ne patikrą.
-Pakeitimai, apimantys tik testus (visi failai yra po `tests/`, nė vieno po `tests/e2e/`), automatiškai praleidžia E2E
+leidimo šakoje (nuolat žalia leidimo būsena) — šis kelias praleidžia LAUKIMĄ, bet niekada ne patikrą.
+Pakeitimai, apimantys tik testus (visi failai yra `tests/`, nė vieno nėra `tests/e2e/`), automatiškai praleidžia E2E
 matricą be jokios žymos.
 
 ## Išsamus kontrolinis sąrašas
 
-### Prieš leidimą
+### Išankstinis leidimas
 
-- [ ] Visi šiam leidimui skirti PR sujungti į `release/vX.Y.0`
-- [ ] Visi atviri šios versijos Linear / problemų elementai uždaryti arba perkelti į kitą etapą
-- [ ] CI žalias šakoje `release/vX.Y.0`
+- [ ] Visi PRs skirti šiam leidimui, yra sujungti su `release/vX.Y.0`
+- [ ] Visi šios versijos atidaryti Linear/issue elementai yra uždaryti arba perkelti į kitą etapą
+- [ ] CI žalia ant `release/vX.Y.0` šakos
 - [ ] Kode nėra `TODO(release)` žymeklių: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Bazinis Docker atvaizdas atnaujintas (šiuo metu `node:24.15.0-trixie-slim`)
+- [ ] Docker `runtime-os` pagrindinis vaizdas atnaujintas (šiuo metu `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd`)
 
 ### Versija ir pakeitimų žurnalas
 
-- [ ] Paleiskite `/version-bump-cc <patch|minor|major>` (Claude Code įgūdis)
-  - Padidina versijas failuose `package.json`, `electron/package.json`
-  - Iš naujo sugeneruoja `CHANGELOG.md` iš git pakeitimų nuo paskutinės žymos
+- [ ] Vykdykite `/version-bump-cc <patch|minor|major>` (Claude kodo įgūdis)
+  - Nelygumai `package.json`, `electron/package.json`
+  - Atkuria `CHANGELOG.md` iš git įsipareigojimų nuo paskutinės žymos
   - Atnaujina README.md ženklelius
-- [ ] Rankiniu būdu peržiūrėkite CHANGELOG.md ir, jei reikia, sutvarkykite pakeitimų pranešimus
-- [ ] Užtikrinkite, kad naujausia semver skiltis faile `CHANGELOG.md` atitiktų `package.json` versiją
-- [ ] Palikite `## [Unreleased]` kaip pirmąją pakeitimų žurnalo skiltį būsimiems darbams
-- [ ] Atnaujinkite `docs/openapi.yaml` → `info.version` turi atitikti `package.json` versiją
+- [ ] Rankiniu būdu peržiūrėkite CHANGELOG.md ir, jei reikia, išvalykite įsipareigojimo pranešimus
+- [ ] Įsitikinkite, kad naujausia `CHANGELOG.md` semver dalis atitinka `package.json` versiją
+- [ ] Laikykite `## [Unreleased]` kaip pirmąją pakeitimų žurnalo skiltį būsimiems darbams
+- [ ] Atnaujinti `docs/openapi.yaml` → `info.version` turi būti lygus `package.json` versijai
 
 ### Kodo kokybė
 
-- [ ] `npm run lint` — 0 klaidų (įspėjimai egzistavo anksčiau)
-- [ ] `npm run typecheck:core` — be klaidų
-- [ ] `npm run typecheck:noimplicit:core` — be klaidų (griežtas režimas)
-- [ ] `npm run check:cycles` — nėra ciklinių priklausomybių
+- [ ] `npm run lint` — 0 klaidų (įspėjimai yra iš anksto)
+- [ ] `npm run typecheck:core` — švarus
+- [ ] `npm run typecheck:noimplicit:core` — švarus (griežtas)
+- [ ] `npm run check:cycles:ratchet` — užšalusiose `metrics.cycles` lubose (be `check:cycles` išeina 1 bet kuriame cikle, #15281)
 - [ ] `npm run check:any-budget:t11` — neviršija biudžeto
-- [ ] `npm run check:route-validation:t06` — be klaidų
-- [ ] `npm run check:node-runtime` — pasiekta minimali palaikoma vykdymo aplinkos versija (`>=22.22.2 <23`, `>=24.0.0 <27`, pagal `SUPPORTED_NODE_RANGE` faile `src/shared/utils/nodeRuntimeSupport.ts`; suderinta su `package.json` `engines`)
+- [ ] `npm run check:route-validation:t06` — švarus
+- [ ] `npm run check:node-runtime` — palaikomos vykdymo trukmės grindys (`>=22.22.2 <23`, `>=24.0.0 <27`, per `SUPPORTED_NODE_RANGE` in `src/shared/utils/nodeRuntimeSupport.ts`; suderinta su `package.json` `engines`)
 
 ### Testavimas
 
-- [ ] `npm run test:unit` — sėkmingas
-- [ ] `npm run test:vitest` — sėkmingas (MCP serveris, autoCombo, podėlis)
-- [ ] `npm run test:coverage` — tenkinama 60/60/60/60 kartelė (sakiniai / eilutės / funkcijos / šakos)
-- [ ] `npm run test:integration` — sėkmingas (jei pakeitimai liečia DB / apdorojimo funkcijas)
-- [ ] `npm run test:combo:matrix` — sėkmingas (kombinavimo strategijų matrica: deterministiškai įrodo visų 19 viešųjų maršruto parinkimo strategijų pasirinkimo sprendimus; paleiskite keisdami kombinavimo maršruto parinkimą, strategijos nustatymą arba atsarginę logiką)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **neprivalomas / rankinis** (prieigos sąlyga apsaugota tikro išorinio šaltinio patikra; gauna tik skaitomą DB momentinę kopiją iš VPS `root@192.168.0.15`; kreipiasi į tikrus teikėjus, naudoja kreditus; niekada nevykdomas CI; tvarkingai praleidžiamas be prieigos sąlygos)
-- [ ] `npm run test:combo:live:vps` — **neprivalomas / rankinis** (3 etapo tikro VPS patikra: 7 HTTP scenarijai tikrame `.15` serveryje naudojant gryną Node ESM; reikia `ssh root@192.168.0.15`; sukuria / pašalina tik `__live_test__*` kombinacijas; kreipiasi į tikrus teikėjus; niekada nevykdomas CI)
-- [ ] `npm run test:e2e` — sėkmingas (UI pakeitimai)
-- [ ] `npm run test:protocols:e2e` — sėkmingas (MCP / A2A pakeitimai)
-- [ ] `npm run test:ecosystem` — sėkmingas
+- [ ] `npm run test:unit` — pass
+- [ ] `npm run test:vitest` — leidimas (MCP serveris, autoCombo, talpykla)
+- [ ] `npm run test:coverage` — vartai 60/60/60/60 patenkinti (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — leidimas (jei pakeitimų, palieskite DB / tvarkytojai)
+- [ ] `npm run test:combo:matrix` — pass (kombinuotos strategijos matrica: deterministiškai įrodo visų 22 viešųjų maršrutų parinkimo strategijų pasirinkimo sprendimus; paleidžiama palietus kombinuotą maršrutą, strategijos sprendimą arba atsarginę logiką)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (vartuojami realūs dūmai prieš srovę; gaunamas tik skaitomas DB momentinis vaizdas iš VPS `root@192.168.0.15`; pasiekia tikrus teikėjus, kainuoja kreditus; niekada neveikia CI; praleidžia švariai be vartų)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS live smoke: 7 HTTP scenarijai prieš tiesioginį `.15` serverį per paprastą mazgą ESM; reikia `ssh root@192.168.0.15`; creates/deletes tik `__live_test__*` derinius; pasiekia tikrus teikėjus; niekada neveikia CI)
+- [ ] `npm run test:e2e` — leidimas (UI pakeitimai)
+- [ ] `npm run test:protocols:e2e` — leidimas (MCP/A2A pakeitimai)
+- [ ] `npm run test:ecosystem` — pass
 
-### Kabliai (patikrinti Husky)
+### Kabliukai (patvirtinti Husky)
 
-Husky kabliai yra `.husky/` ir automatiškai vykdomi atliekant git operacijas.
+Husky kabliukai gyvena `.husky/` ir automatiškai paleidžiami atliekant git operacijas.
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** greitos deterministinės patikros — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktyvinta 2026-06-13). Sąmoningai neįtraukia `test:unit` (lėtas; jį apima CI `test-unit` užduotis).
-  - Prieš siųsdami leidimo šakas, rankiniu būdu paleiskite `npm run test:unit`.
+- **išankstinis įsipareigojimas:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **išankstinis paspaudimas:** greitieji deterministiniai vartai — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (aktyvuotas 2026-06-13). Tyčia neįtraukia `test:unit` (lėtas; apima CI `test-unit` užduotis).
+  - Prieš stumdami atlaisvinimo šakas, paleiskite `npm run test:unit` rankiniu būdu.
 
-Jei kablio vykdymas nepavyksta: ištaisykite pagrindinę problemą, neapeikite naudodami `--no-verify`.
+Jei kabliukas nepavyksta: išspręskite pagrindinę problemą, neapeikite naudodami `--no-verify`.
 
-### Sutartiniai pakeitimų pranešimai
+### Įprasti įsipareigojimai
 
-Visi leidimui skirti pakeitimai turi atitikti formatą `type(scope): subject`.
+Visi su leidimu susiję įsipareigojimai turi atitikti `type(scope): subject` formatą.
 
-**Leistini tipai:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+**Tinkami tipai:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
 
-**Leistinos sritys:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+**Galiojančios apimties:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `ci` `executors` `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `translator`, `domain`
 
-Nesuderinami pakeitimai: pridėkite `BREAKING CHANGE:` poraštę arba `!` po srities (pvz., `feat(api)!: drop /v0`).
+Neveikiantys pakeitimai: po apimties pridėkite `BREAKING CHANGE:` poraštę arba `!` (pvz., `feat(api)!: drop /v0`).
 
 ### Dokumentacija
 
-- [ ] `npm run check:docs-sync` sėkmingas (automatiškai vykdomas per pre-commit)
-- [ ] `npm run check:docs-all` sėkmingas (bendroji patikra: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` baigiamas su kodu 0 — kodo ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` aplinkos sutartis nepažeista
-- [ ] `npm run check:doc-links` baigiamas su kodu 0 — po pertvarkymo nėra neveikiančių vidinių markdown nuorodų
-- [ ] `docs/architecture/ARCHITECTURE.md` peržiūrėtas dėl saugyklos / vykdymo aplinkos neatitikimų
-- [ ] `docs/guides/TROUBLESHOOTING.md` peržiūrėtas dėl aplinkos kintamųjų ir eksploatacinių neatitikimų
-- [ ] Jei pakeistas `.env.example`: atnaujintas `docs/reference/ENVIRONMENT.md`
-- [ ] Jei nauja funkcija turi UI: ji paminėta `docs/guides/USER_GUIDE.md`
-- [ ] Jei nauja funkcija turi API: atnaujinti `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`
-- [ ] Jei nauja funkcija yra modulis: yra atskiras `docs/<MODULE>.md`
-- [ ] Jei tai nesuderinamas pakeitimas: `docs/guides/TROUBLESHOOTING.md` turi perkėlimo pastabą
+- [ ] `npm run check:docs-sync` leidimai (automatinis paleidimas iš anksto patvirtinus)
+- [ ] `npm run check:docs-all` praeina. Jo patariamasis `check:deprecated-versions` žymi versijas, aiškiai priskirtas OmniRoute (3.6.x ir senesnėms), ir nepaiso datų.
+- [ ] `npm run check:env-doc-sync` išeina 0 — kodas ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env sutartis nepažeista
+- [ ] `npm run check:doc-links` išeina 0 — po restruktūrizavimo nėra sugadintų vidinių kainų mažinimo nuorodų
+- [ ] `docs/architecture/ARCHITECTURE.md` įvertino storage/runtime drift
+- [ ] `docs/guides/TROUBLESHOOTING.md` peržiūrėta dėl env var ir veiklos dreifo
+- [ ] Jei `.env.example` pasikeitė: `docs/reference/ENVIRONMENT.md` atnaujinta
+- [ ] Jei nauja funkcija turi UI: `docs/guides/USER_GUIDE.md` ją mini
+- [ ] Jei naujoje funkcijoje yra API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml` atnaujinta
+- [ ] Jei nauja funkcija yra modulis: yra skirta `docs/<MODULE>.md`
+- [ ] Jei pakeitimas sulaužomas: `docs/guides/TROUBLESHOOTING.md` turi perėjimo pastabą
 
 ### i18n
 
-- [ ] `npm run i18n:check` baigiamas su kodu 0 — vertimų būsena (`.i18n-state.json`) sinchronizuota su pirminiais dokumentais (griežtu režimu nėra pakitusių šaltinių; įspėjimų režimo rekomendacijos priimtinos paskutinės minutės dokumentacijos pataisoms, tačiau prieš žymint leidimą rezultatas turėtų būti 0)
-- [ ] `npm run i18n:check-ui-coverage` baigiamas su kodu 0 — kiekvienos UI lokalės aprėptis siekia arba viršija 80 % ribą
-- [ ] `npm run i18n:sync-ui:dry` praneša apie 0 trūkstamų raktų visose 42 lokalėse
-- [ ] Jei pakeisti pirminiai angliški dokumentai, prieš žymėdami leidimą paleiskite `npm run i18n:run` (reikia `OMNIROUTE_TRANSLATION_API_KEY` faile `.env`)
-- [ ] Nedidelius vertimo papildymus galima atidėti kitam leidimui (užregistruokite CHANGELOG)
+- [ ] `npm run i18n:check` išeina iš 0 — vertimo būsenos (`.i18n-state.json`) sinchronizuodamas su šaltinio dokumentais (griežtuoju režimu nėra nukrypusių šaltinių; įspėjimo režimo patarimas yra priimtinas, kai dokumentai pataisyti paskutinę minutę, bet prieš priskiriant žymą turi būti 0)
+- [ ] `npm run i18n:check-ui-coverage` išeina iš 0 — kiekvienos UI lokalės 80 % aprėpties ribose arba virš jos
+- [ ] `npm run i18n:sync-ui:dry` praneša apie 0 trūkstamų raktų visose 66 tikslinėse lokalėse (kiekvienoje lokalėje, išskyrus `en` šaltinį)
+- [ ] Jei pasikeitė šaltinio anglų kalbos dokumentai, prieš pažymėdami paleiskite `npm run i18n:run` (reikia `OMNIROUTE_TRANSLATION_API_KEY` `.env`)
+- [ ] Vertimo įnašas gali būti atidėtas kitam leidimui, jei jis yra nedidelis (kūrinys CHANGELOG)
 
-### Duomenų bazės migracijos
+### Duomenų bazių perkėlimas
 
 - [ ] Jei `src/lib/db/migrations/` turi naujų failų:
-  - [ ] Kiekviena migracija yra idempotentinė (`CREATE TABLE IF NOT EXISTS` ir pan.)
-  - [ ] Migracijos apgaubtos transakcijomis
-  - [ ] Tinkamai sunumeruotos (sekoje nėra tarpų)
-- [ ] Išbandykite naujame diegime: pašalinkite `~/.omniroute/omniroute.db` ir paleiskite `npm run dev`
-- [ ] Išbandykite esamame diegime: sukurkite atsarginę DB kopiją, paleiskite migraciją, patikrinkite schemą
-- [ ] Jei migracija perrašo lenteles, WAL failai (`-wal`, `-shm`) apdorojami tinkamai
+  - [ ] Kiekviena migracija yra idempotenta (`CREATE TABLE IF NOT EXISTS` ir kt.)
+  - [ ] Perkėlimai, susiję su sandoriais
+  - [ ] Teisingai sunumeruota (nėra tarpų iš eilės)
+- [ ] Išbandykite naują diegimą: ištrinkite `~/.omniroute/omniroute.db` ir paleiskite `npm run dev`
+- [ ] Išbandykite esamą diegimą: kurkite atsarginę kopiją DB, paleiskite perkėlimą, patikrinkite schemą
+- [ ] WAL failai (`-wal`, `-shm`) tvarkomi teisingai , jei perkėlimas perrašo lenteles
 
-### Teikėjų katalogas (tikrinamas naudojant Zod)
+### Teikėjų katalogas (patvirtinta Zod)
 
 - [ ] `src/shared/constants/providers.ts` Zod schema galioja įkėlimo metu
   - [ ] Visi teikėjai turi privalomus laukus (`id`, `label`, `kind` ir kt.)
-  - [ ] Naujiems nemokamiems teikėjams pateiktas `freeNote`
-  - [ ] OAuth teikėjų `oauthConfig` užregistruotas faile `src/lib/oauth/constants/oauth.ts`
-- [ ] Jei pridėtas naujas teikėjas: atitinkamas vykdytojas yra `open-sse/executors/`
-- [ ] Jei formatas ne OpenAI: vertiklis yra `open-sse/translator/`
-- [ ] Modeliai užregistruoti faile `open-sse/config/providerRegistry.ts`
-- [ ] Vienetiniai testai kataloge `tests/unit/` apima teikėjų klasifikavimą ir maršruto parinkimą
+  - [ ] `freeNote` numatyta naujiems nemokamiems teikėjams
+  - [ ] OAuth teikėjai turi `oauthConfig` registruotą `src/lib/oauth/constants/oauth.ts`
+- [ ] Jei pridėtas naujas teikėjas: atitinkamas vykdytojas `open-sse/executors/`
+- [ ] Jei ne OpenAI formatas: vertėjas `open-sse/translator/`
+- [ ] Modeliai registruoti `open-sse/config/providerRegistry.ts`
+- [ ] Vienetų testai `tests/unit/` apima teikėjų klasifikaciją ir maršrutą
 
-### Darbalaukio programa (Electron)
+### Stalinis kompiuteris (Electron)
 
-Jei pakeistas `electron/`:
+Jei `electron/` pasikeitė:
 
-- [ ] `npm run electron:smoke:packaged` sėkmingas
-- [ ] Komponavimo rezultatai išbandyti bent vienai iš `:win`, `:mac`, `:linux`
-- [ ] Kodo pasirašymo sertifikatų galiojimas nepasibaigęs (jei pasirašoma)
-- [ ] `electron/package.json` versija atitinka šakninio `package.json` versiją
-- [ ] Automatinio naujinimo kanalo rodyklė atnaujinta, jei leidžiama į `stable`
+- [ ] `npm run electron:smoke:packaged` praeina
+- [ ] Konstrukcijos išbandytos bent vienam iš `:win`, `:mac`, `:linux`
+- [ ] Kodo pasirašymo sertifikatų galiojimo laikas nepasibaigęs (jei pasirašoma)
+- [ ] `electron/package.json` versija atitinka root `package.json`
+- [ ] Automatinio atnaujinimo kanalo rodyklė atnaujinta, jei išleidžiama į `stable`
 
-### Komponavimo struktūra
+### Sukurti išdėstymą
 
-Saugykloje naudojami trys atskiri išvesties katalogai — niekada jų nesumaišykite:
+Saugykla naudoja tris skirtingus išvesties katalogus — niekada jų nemaišykite:
 
-| Katalogas | Paskirtis                                                          | Stebimas?       |
-| --------- | ------------------------------------------------------------------ | --------------- |
-| `src/`    | Programos pirminis kodas (TypeScript / TSX)                        | Taip            |
-| `.build/` | Tarpiniai komponavimo failai — `next build` išvestis (`distDir`)   | Ne (gitignored) |
-| `dist/`   | Platinamas npm paketas — surenkamas naudojant `assembleStandalone` | Ne (gitignored) |
+| Katalogas | Tikslas                                                 | Stebimi?       |
+| --------- | ------------------------------------------------------- | -------------- |
+| `src/`    | Programos šaltinis (TypeScript / TSX)                   | Taip           |
+| `.build/` | Sukurti tarpinius — `next build` išvestį (`distDir`)    | Ne (nepaisoma) |
+| `dist/`   | Siunčiamas npm paketas — surinktas `assembleStandalone` | Ne (nepaisoma) |
 
-> **Pastaba operatoriui:** nuotolinio VPS atvaizdo katalogas lieka `/usr/lib/node_modules/omniroute/app/`.
-> Pasikeitė tik **saugyklos viduje** esanti komponavimo išvestis (`app/` → `dist/`). Diegimo įgūdžiai per rsync
-> perkelia `dist/` turinį į nuotolinį `app/` katalogą — VPS kelių keisti nereikia.
+> **Operatoriaus pastaba:** nuotolinis VPS vaizdų katalogas išlieka `/usr/lib/node_modules/omniroute/app/`. Tik** in-repo** kūrimo išvestis perkelta (`app/` → `dist/`). Diegdami įgūdžius rsync `dist/` turinį nuotoliniame `app/` dir — nereikia keisti VPS kelio.
 
-**Vieno komponavimo eiga:**
+**Vienos konstrukcijos srautas:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (išvalymas)
-  └─ next build → .build/next/   (tarpiniai failai)
-  └─ assembleStandalone          (nukopijuoja standalone + static + public + natives → dist/)
-  └─ writes dist/BUILD_SHA       (HEAD kontrolinis žymeklis)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-Diegdami NEPALEISKITE `npm run build`, o tada atskirai `npm run build:cli` — naudokite
-`npm run build:release`, kuris viena komanda atlieka švarų perkomponavimą ir sukuria kontrolinį žymeklį.
+Ar NOT paleiskite `npm run build` o po to atskirą `npm run build:cli` skirtą — diegti, naudokite `npm run build:release` kuris atlieka švarų + sentinel atstatymą viena komanda.
 
-### Artefakto tikrinimas
+### Artefaktų patvirtinimas
 
-- [ ] `npm run build:release` sėkmingas ir `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` be klaidų — nėra `app.__qa_backup`, `scripts/scratch`, `package-lock.json` ar kitų vietinių likučių
-- [ ] Po komponavimo yra `dist/server.js`
+- [ ] `npm run build:release` pavyksta ir `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` clean — be `app.__qa_backup`, `scripts/scratch`, `package-lock.json` ar kitų vietinių likučių
+- [ ] `dist/server.js` egzistuoja po sukūrimo
+- [ ] Pasirenkamas vietinis paketinis vykdymo laikas: `npm run dev:candidate -- validate` po to, kai `npm run dev:candidate -- build` paleidžia supakuotą tarballą izoliuotame `DATA_DIR` ir patikrina `/api/health` + `/v1/models` (žr. [indėlį Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
-### Žymėjimas ir leidimas
+### Žymėjimas ir išleidimas
 
-- [ ] Paleiskite `/generate-release-cc` (Claude Code įgūdis):
+- [ ] Vykdykite `/generate-release-cc` (Claude kodo įgūdis):
   - Sukuria žymą `vX.Y.Z`
-  - Išsiunčia žymą ir šaką
-  - Atidaro GitHub leidimą su pakeitimų žurnalo turiniu
-  - Prideda Electron diegimo programas (jei sukomponuotos)
+  - Stumia žymą ir šaką
+  - Atidaro GitHub leidimą su pakeitimų žurnalo korpusu
+  - Pritvirtina Electron montuotojus (jei jie pastatyti)
 - [ ] Arba rankiniu būdu:
   ```bash
   git tag -a vX.Y.Z -m "Release vX.Y.Z"
@@ -273,76 +257,75 @@ Diegdami NEPALEISKITE `npm run build`, o tada atskirai `npm run build:cli` — n
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Diegimas
+### Dislokuoti
 
-Diegimo įgūdžiai naudoja lengvąją rsync eigą — be `npm pack`, be `npm i -g`:
+Naudodami lengvą rsync srautą naudokite įgūdžius — no `npm pack`, no `npm i -g`:
 
-- [ ] Naudokite tikslą atitinkantį diegimo įgūdį:
+- [ ] Naudokite diegimo įgūdžius, atitinkančius tikslą:
   - `/deploy-vps-local-cc` — vietinis VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
   - `/deploy-vps-both-cc` — abu
-- [ ] Prieš diegdami patvirtinkite, kad `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Komponavimas turi būti vykdomas ten, kur `node_modules` yra tikras (pagrindinėje darbinėje kopijoje arba naudojant `npm ci` paruoštame worktree — NE worktree su simboline nuoroda)
-- [ ] Atlikite įdiegtos egzemplioriaus patikrą:
-  - Atidarykite `/dashboard/health` → patikrinkite, ar versijos eilutė atitinka leidimą
-  - Išsiųskite `/v1/chat/completions` užklausą žinomam teikėjui
+- [ ] Prieš įdiegdami, patvirtinkite `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] Sukūrimas turi būti vykdomas ten, kur `node_modules` yra tikra (pagrindinė patikra arba `npm ci`'d worktree — NOT simbolinis darbo medis)
+- [ ] Dūmų bandymo įdiegtas pavyzdys:
+  - Atidaryti `/dashboard/health` → patikrinti versijos eilutė atitinka leidimą
+  - Vykdykite `/v1/chat/completions` užklausą prieš žinomą teikėją
   - Patikrinkite, ar `/api/monitoring/health` grąžina `CLOSED` grandinės pertraukiklius
-  - Patvirtinkite, kad MCP transportai atsako (`/mcp` HTTP, `/mcp-sse` SSE)
+  - Patvirtinkite MCP transports atsakymą (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Po leidimo
+### Po išleidimo
 
-- [ ] Paleiskite `/capture-release-evidences-cc` (Claude Code įgūdis)
-  - Užfiksuoja naujų funkcijų WebP ekrano kopijas / įrašus
-  - Prideda juos prie leidimo pastabų / tinklaraščio įrašo
-- [ ] Atnaujinkite GitHub Discussions / Discord, paskelbdami apie leidimą
+- [ ] Vykdykite `/capture-release-evidences-cc` (Claude kodo įgūdis)
+  - Užfiksuoja WebP screenshots/recordings naujų funkcijų
+  - Pridedama prie išleidimo pastabų / tinklaraščio įrašo
+- [ ] Atnaujinkite GitHub Discussions / Discord su pranešimu apie išleidimą
 - [ ] Atidarykite kitos versijos etapą
-- [ ] Jei kritiška: prisekite diskusiją arba paskelbkite `news.json`, kad būtų rodoma programėlės reklamjuostėje
+- [ ] Jei kritiška: prisegkite diskusiją arba įrašą `news.json` kad galėtumėte naudoti reklamjuostę programoje
 
-### Radar viešo paleidimo vartai
+### Radaro viešojo paleidimo vartai
 
-Radar pranešimas sąmoningai įtrauktas su `active: false`. Aktyvinimas yra atskiras
-pakeitimas, atliekamas pateikus visų toliau nurodytų punktų įrodymus:
+„Radaro“ pranešimas yra tyčia susijęs su `active: false`. Aktyvinimas yra atskiras pakeitimas po to, kai įrodomas kiekvienas toliau pateiktas elementas:
 
-- [ ] Visi vienas ant kito sudėti Radar PR sujungti, o leidimo viršūnės CI yra žalias
-- [ ] Įdiekite ir patikrinkite OSS Radar maršrutus, kai `RADAR_ENABLED` pagal numatytąją nuostatą vis dar išjungtas
-- [ ] Nurodytame Radar prieglobos serveryje patikrinkite `GET /planos`, `/termos`, `/privacidade` ir `/reembolso`
-- [ ] Privačioje paslaugoje užregistruokite operatoriaus tapatybę / kontaktinius duomenis / adresą ir savininko patvirtintą teisinę peržiūrą
-- [ ] Išbandykite Stripe Checkout ir pasirašytą webhook tik testavimo režimu
-- [ ] Išbandykite vieną šifruoto transakcinio el. laiško pristatymą su patvirtintu siuntėju / domenu
-- [ ] Įrodykite atsarginės kopijos atkūrimą ir vieną prižiūrimą, riboto biudžeto tyrimo vykdymą
-- [ ] Prieš priimdami aukojimo įrodymus patvirtinkite BRL / PIX peržiūros politiką
-- [ ] Viešą Checkout įjunkite tik įvykdę ankstesnes patikras, tada aktyvinkite naują `news.json` ID
-- [ ] Patikrinkite, ar pradžios puslapio reklamjuostėje naudojamas lokalizuotas tekstas ir ar naujas ID vėl pasirodo atmetus senesnį ID
+- [ ] Visi sukrauti radaro PRs yra sujungti, o atleidimo antgalis CI yra žalias
+- [ ] Įdiekite ir patvirtinkite, kad radaro ekranai matomi pagal numatytuosius nustatymus, o sklaidos kanalo sinchronizavimas bus neaktyvus, kol neprisijungsite
+- [ ] Rūkykite `GET /planos`, `/termos`, `/privacidade` ir `/reembolso` pavadintame radaro pagrindiniame kompiuteryje
+- [ ] Įrašų operatorius identity/contact/address ir savininko patvirtinta teisinė peržiūra privačioje paslaugoje
+- [ ] Atlikite pratimą „Stripe Checkout“ ir pasirašytą „Webhook“ tik bandomuoju režimu
+- [ ] Atlikite vieną šifruotą operacijos el. pašto pristatymą naudodami patvirtintą sender/domain
+- [ ] Įrodykite atsarginės kopijos atkūrimą ir vieną prižiūrimą, riboto biudžeto tyrimą
+- [ ] Prieš priimdami donorystės įrodymus, patvirtinkite BRL/PIX peržiūros politiką
+- [ ] Įgalinkite viešą patikrą tik po ankstesnių vartų, tada suaktyvinkite naująjį `news.json` ID
+- [ ] Patikrinkite, ar pagrindiniame reklamjuostėse naudojama lokalizuota kopija ir, atmetus senesnį ID, vėl pasirodo naujas ID
 
 ## Įterptųjų paslaugų bazinis patikrinimas (v3.8.4+)
 
-Prieš išleisdami bet kurį leidimą, kuriame yra įterptųjų paslaugų pakeitimų, patikrinkite:
+Prieš išleidžiant bet kurią versiją, kurioje yra įterptųjų paslaugų pakeitimų, patikrinkite:
 
-### Paleidimas su nauja DB (aptinka migracijų kolizijas — pridėta po v3.8.4 skubaus pataisymo)
+### Paleidimas su nauja DB (aptinka migracijų konfliktus — pridėta po v3.8.4 skubaus pataisymo)
 
 - [ ] `DATA_DIR=$(mktemp -d) npm start &` — palaukite 10 s, kol sistema bus paleista
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` grąžina `"9router"` (NE 404, NE 500). Tai patvirtina, kad migracija `071_services.sql` pritaikyta ir pradinis įrašas sukurtas.
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` grąžina `"9router"` (NE 404 ir NE 500). Tai patvirtina, kad migracija `071_services.sql` pritaikyta ir įrašas sukurtas.
 - [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` grąžina 3 eilutes.
 - [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` grąžina 2 eilutes (patvirtina, kad `070_webhooks_kind_metadata.sql` pritaikyta).
-- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` įvykdomas sėkmingai — apsaugo nuo būsimų kolizijų.
+- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` sėkmingai įvykdomas — apsaugo nuo būsimų konfliktų.
 
 ### 9Router
 
-- [ ] `POST /api/services/9router/install` per mažiau nei 2 min. grąžina 200 su `installedVersion`
+- [ ] `POST /api/services/9router/install` per mažiau nei 2 min grąžina 200 su `installedVersion`
 - [ ] `POST /api/services/9router/start` per mažiau nei 30 s grąžina 200 ir `state: "running"`
-- [ ] `GET /api/services/9router/status` nurodo `health: "healthy"`
-- [ ] `POST /v1/chat/completions` su `"model": "9router/auto/..."` grąžina 200 (visapusis maršruto parinkimas per 9Router)
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` atvaizduoja savąją 9Router naudotojo sąsają tarpiniame serveryje (be tiesioginio `127.0.0.1:port` iframe)
+- [ ] `GET /api/services/9router/status` pateikia `health: "healthy"`
+- [ ] `POST /v1/chat/completions` su `"model": "9router/auto/..."` grąžina 200 (visas maršruto parinkimas per 9Router)
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` atvaizduoja savąją 9Router sąsają tarpinio serverio viduje (be tiesioginio `127.0.0.1:port` iframe)
 - [ ] `POST /api/services/9router/rotate-key` grąžina `{ keyRotated: true }`, o paslauga švariai paleidžiama iš naujo
 - [ ] `POST /api/services/9router/stop` grąžina 200 ir `state: "stopped"`
-- [ ] `GET /api/services/9router/logs?tail=50` grąžina SSE srautą su `snapshot` įvykiu, kuriame yra naujausios eilutės
-- [ ] Diegimas aplinkoje, kurioje PATH neturi `npm`, grąžina 500 su aiškiu klaidos pranešimu (be dėklo išklotinės)
+- [ ] `GET /api/services/9router/logs?tail=50` grąžina SSE srautą su `snapshot` įvykiu, kuriame pateikiamos naujausios eilutės
+- [ ] Diegiant aplinkoje, kurios PATH nėra `npm`, grąžinama 500 su aiškiu klaidos pranešimu (be dėklo sekimo informacijos)
 
 ### CLIProxyAPI
 
-- [ ] `POST /api/services/cliproxy/install` per mažiau nei 2 min. grąžina 200
+- [ ] `POST /api/services/cliproxy/install` per mažiau nei 2 min grąžina 200
 - [ ] `POST /api/services/cliproxy/start` per mažiau nei 30 s grąžina 200 ir `state: "running"`
-- [ ] `GET /api/services/cliproxy/status` nurodo `health: "healthy"`
+- [ ] `GET /api/services/cliproxy/status` pateikia `health: "healthy"`
 - [ ] `POST /api/services/cliproxy/stop` grąžina 200 ir `state: "stopped"`
 - [ ] `GET /api/services/cliproxy/logs?tail=50` grąžina SSE srautą
 
@@ -354,32 +337,99 @@ Prieš išleisdami bet kurį leidimą, kuriame yra įterptųjų paslaugų pakeit
 
 ## v3.8.0+ patikros
 
-Prieš išleisdami bet kurį v3.8.x leidimą, patikrinkite ir šiuos punktus:
+Prieš išleidžiant bet kurią v3.8.x versiją, patikrinkite šiuos papildomus punktus:
 
-- [ ] `omniroute --tray` paleidžiama macOS sistemoje (systray2 įdiegta į `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` paleidžiama Linux sistemoje (reikalingas DISPLAY; jei nenustatytas, pateikiama aiški klaida)
-- [ ] `omniroute --tray` paleidžiama Windows sistemoje (PowerShell NotifyIcon, be papildomų dvejetainių failų)
+- [ ] `omniroute --tray` paleidžiamas macOS sistemoje (systray2 įdiegtas į `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` paleidžiamas Linux sistemoje (reikalingas DISPLAY; jei jis nenustatytas, pateikiama tinkama klaida)
+- [ ] `omniroute --tray` paleidžiamas Windows sistemoje (PowerShell NotifyIcon, be papildomų dvejetainių failų)
 - [ ] `omniroute config tray enable` sukuria automatinio paleidimo įrašą; išjungimas jį pašalina
-- [ ] `npm install -g omniroute@<this-version>` įvykdo podiegiminį veiksmą be lemtingos klaidos
-- [ ] Atnaujinimo kelias išsaugo pasirinktines priklausomybes: `omniroute update --apply` ir automatinio atnaujinimo priemonė
-      vykdo `npm install -g … --include=optional`, todėl `optionalDependencies` (better-sqlite3,
+- [ ] `npm install -g omniroute@<this-version>` įvykdo veiksmus po diegimo be kritinio užbaigimo
+- [ ] Atnaujinimo būdas išsaugo pasirinktines priklausomybes: `omniroute update --apply` ir automatinio atnaujinimo priemonė
+      vykdo `npm install -g … --include=optional`, kad `optionalDependencies` (better-sqlite3,
       keytar, tls-client ir llmlingua SLM rinkinys: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) išlieka po atnaujinimo. Ultra `modelPath` SLM lygiui taip pat reikia
-      tinybert modelio, kuris pirmą kartą naudojant automatiškai atsisiunčiamas į `${DATA_DIR}/models/llmlingua`. Podiegiminis veiksmas
-      (`scripts/build/colocateOptionals.mjs`) tada sutelkia SLM pasirinktinių priklausomybių uždarinį į
-      `dist/node_modules`, kad vykdyklė naudotų VIENĄ `@huggingface/transformers` ^4.2.0
-      egzempliorių — autonominė sekimo versija įtraukia tik transformers, o ne dinamiškai importuojamas
-      pasirinktines priklausomybes, todėl be šio veiksmo vykdyklė įkeltų llmlingua-2 su šakninio projekto transformers
-      ir SLM lygis nepastebimai persijungtų į nesugriežtintą veikimą.
-- [ ] `omniroute status` veikia be `.env` (CLI prieigos rakto kelias, tik vietinio ciklo sąsajoje)
+      `js-tiktoken`) išliktų po atnaujinimo. Ultra `modelPath` SLM lygiui taip pat reikalingas
+      tinybert modelis, pirmą kartą naudojant automatiškai atsisiunčiamas į `${DATA_DIR}/models/llmlingua`. Veiksmai po diegimo
+      (`scripts/build/colocateOptionals.mjs`) tuomet kartu patalpina pasirinktinių SLM priklausomybių visumą į
+      `dist/node_modules`, kad darbinis procesas naudotų VIENĄ `@huggingface/transformers` ^4.2.0
+      egzempliorių — autonominis trasavimo paketas apima tik transformers, bet ne dinamiškai importuojamas
+      pasirinktines priklausomybes, todėl be šio veiksmo darbinis procesas įkeltų llmlingua-2 su šakninės aplinkos transformers
+      ir SLM lygis nepastebimai persijungtų į atsarginį režimą.
+- [ ] `omniroute status` veikia be `.env` (CLI prieigos rakto kelias, tik vietinė sąsaja)
 - [ ] `curl http://localhost:20128/api/shutdown` grąžina 401 (visada apsaugotas maršrutas)
-- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` grąžina 401 (vietinio ciklo sąsajos apsauga)
-- [ ] Pirmą kartą paleidus SQLite vykdymo aplinka parenkama kaip `bundled` (įtrauktas dvejetainis failas tinkamas platformai)
-- [ ] Pašalinus `node_modules/better-sqlite3`, SQLite vykdymo aplinka grįžta prie `runtime`
+- [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` grąžina 401 (vietinės sąsajos apsauga)
+- [ ] Pirmą kartą paleidus SQLite vykdymo aplinka nustatoma kaip `bundled` (komplekte esantis dvejetainis failas tinka platformai)
+- [ ] Pašalinus `node_modules/better-sqlite3`, SQLite vykdymo aplinka persijungia į atsarginį `runtime` variantą
 - [ ] Išmanusis MCP filtras suglaudina tikrą `playwright-mcp browser_snapshot` išvestį (sumažina ≥50 %)
-- [ ] Visi 10 `skills/omniroute*/SKILL.md` failų yra viešai pasiekiami naudojant tiesioginį GitHub URL
-- [ ] Pradinės sąrankos vediklis naujoje sąrankoje rodo lygių apžvalgos veiksmą „Kaip tai veikia“
-- [ ] Pradžios suvestinės lygių aprėpties valdiklis rodo sukonfigūruotų ir aktyvių elementų skaičių
+- [ ] Visi 10 `skills/omniroute*/SKILL.md` failų yra viešai pasiekiami naudojant neapdoroto GitHub turinio URL
+- [ ] Pradinės sąrankos vediklis naujoje sąrankoje rodo „Kaip tai veikia“ lygių apžvalgos veiksmą
+- [ ] Pagrindinio skydelio lygių aprėpties valdiklis rodo sukonfigūruotų ir aktyvių elementų skaičių
+
+---
+
+## 3.9.0 LTS pjūvis (repetuota 3.8.58)
+
+Po v3.8.59 kita versija yra 3.9.0, o jos galas tampa dviem ilgalaikėmis šakomis: `stable/v3` (v3 LTS linija, npm `latest`) ir `develop` (v4, 4.0.0, npm `nightly`). branch/channel modelis, prievadas ir etiketės yra [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; planas yra [ROADMAP](../../ROADMAP.md) (3 fazė). Pjūvis vyksta vieną kartą; 3.8.58 repetuoja iki galo ant šakutės, o 3.8.59 užbaigia su [GO/NO-GO kontroliniu sąrašu](./LTS_GO_NO_GO.md).
+
+### Sausas veikimas (tik skaitomas, saugus bet kuriuo metu)
+
+```bash
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+```
+
+`scripts/release/dry-run-lts-cut.mjs` nieko nevykdo: nuskaito git ir `gh` ir spausdina visą seką — išankstinės sąlygos (šaltinis išsprendžia, šaltinio saugykla turi visą istoriją — seklus klonas negali stumti `stable/v3`, priimančioji pusė atmeta paketą pirmoje įskiepytoje pirminėje dalyje, todėl iškirpta iš ankstesnio klono arba `git fetch --unshallow origin` versija yra pirma — problema atidaryta, nėra atviros `release-freeze` problemos esamoje leidimo šakoje `package.json` filialas — kuris neegzistuoja, praneša `Release branch not green` `?`, niekada žalias — visa eilė nukreipia leidimą PRs (G11: `config/merge-queue/config.json` galioja, jos `bases` tvarko leidimo šaką, `mode` `live`, jos etiketė egzistuoja ir vis dar blokuoja `stable/v3`, ir panaikinimą). `release/*` dar neegzistuoja), du atšakos žingsniai, kurie neveikiančios darbo `if:` `develop` tampa teisingi (ir kurie lieka apriboti saugyklos kintamuoju arba prisegti prie kanoninės saugyklos), numatomos dist-žymos (`latest` → 3.9.0, `next` ir `nightly` tuščias) ir atšaukimas. Išeiti iš `0` = `RESULT: READY`, `1` = a blokavimo išankstinė sąlyga nepavyko (`✗`), `2` = naudojimo klaida. `--advisory <id,...>` pažemina čekį į įspėjimą (`!`) jo neslėpdamas.
+
+Vykdykite tikrąjį pjūvio sausąjį paleidimą, kol 3.9.0 išleidimo užšaldymas vis dar atidarytas, — šakos sukuriamos po žymos ir prieš 12c etapui panaikinant užšalimą.
+
+### 3.8.58 repeticija (tik šakutė)
+
+```bash
+# 1. Dry-run on the current tip with rehearsal parameters
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+Kūrimo įtaisas yra sukurtas naudojant git santechniką (nepaliečiamas joks darbinis medis) ir sujungiami tie patys penki failai, kaip ir ciklo atidarymas: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` ir `docs/openapi.yaml`. `[4.0.0]` CHANGELOG sekcija ir jos i18n veidrodžiai atidaromi `develop` vėliau, prieš pirmąjį PR. Scenarijus niekada —.
+
+### PR peržiūros artefaktas (sukurti vieną kartą, reklamuoti tuos pačius baitus)
+
+`.github/workflows/preview-artifact.yml` sukuria vieną gamybos tarballą iš PR galvutės ir patvirtina tą tikslią konstrukciją (#8084 skiltis (a)). Tik ta pati saugykla PRs ; nieko neskelbiama.
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
+```
+
+Vykdymas atlieka `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, supakuoja tarbolą, paleidžia `npm run check:pack-boot` (netikros paslaptys, trumpalaikių duomenų katalogas), iš naujo supakuoja ir nepavyksta, nebent santrauka yra identiška, tada įrašomas `artifact-identity.json` (head SHA, bazinis SHA, užrakto ABI, maišos politika, de platforma qzler, — `scripts/release/artifact-identity.mjs`) ir atestuoja tarbalą atskirame darbe. Reklamuoti peržiūrą reiškia įdiegti tą tarbalą: niekada nekurkite iš šaltinio.
+
+### Pjūvis (3.9.0, po GO)
+
+1. GO įrašytas į [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` spausdina `RESULT: READY`.
+3. Sukurkite `origin` šakas ranka naudodami komandas sausas paleidimas spausdina — scenarijus atsisako stumti į `origin`. Norėdami pakartotinai panaudoti peržiūrėtą kūrimo įsipareigojimą, pirmiausia paleiskite `--execute` repeticiją su 3.9.0 antgaliu; spausdina ir SHAs, ir tuos pačius įsipareigojimus galima nustumti:
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. Apsaugokite `stable/v3` ir `develop` (taisyklės + sujungimo eilė), kol pasirodys pirmasis PR.
+5. Neveikiančios darbo eigos įsijungia pagal šakos egzistavimą: `forward-port.yml` (stumti į `stable/v3`), `validate-stable-pr.yml` (PRs į `stable/v3`) ir `nightly-v4-build.yml` (kuria `develop`). Prieš pradėdami naudoti, nustatykite `secrets.FORWARD_PORT_TOKEN` saugyklos paslaptį (taigi CI veikia per prievadą PRs); naktinis paskelbimas išjungiamas, kol savininkas nustato saugyklos kintamąjį `vars.NIGHTLY_PUBLISH` į `true` ir npm Patikima leidyba priima `nightly-v4-build.yml`. Kanalo skiriamoji geba yra `scripts/release/dist-tag.mjs`, tą patį `npm-publish.yml` naudoja.
+6. Patikrinkite kanalus: `npm view omniroute dist-tags --json` rodo `latest` = 3.9.0 ir ne `next` / `nightly`, kol nebus paskelbta v4.
+7. Atšaukimas, jei reikia: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` ir `npm dist-tag add omniroute@3.8.59 latest`.
 
 ---
 
@@ -389,7 +439,7 @@ Jei leidime yra kritinė problema:
 
 1. `gh release edit vX.Y.Z --prerelease` (pažymi kaip ne naujausią)
 2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (tik jei naudotojai dar nepradėjo jo naudoti)
-3. Arba: skubus pataisymas šakoje `release/vX.Y.0` → pataisų leidimas `vX.Y.(Z+1)`
+3. Arba: skubus pataisymas šakoje `release/vX.Y.0` → pataisos leidimas `vX.Y.(Z+1)`
 4. Nedelsdami praneškite „GitHub Discussions“ ir „Discord“
 
 ## Griežtos taisyklės
@@ -398,15 +448,15 @@ Jei leidime yra kritinė problema:
 - Niekada nenaudokite `git push --force` šakai `main` ar `release/*` šakoms
 - Niekada nepraleiskite „Husky“ kablių (`--no-verify`)
 - Niekada neįtraukite paslapčių, prisijungimo duomenų ar `.env` failų
-- Testų aprėptis turi išlikti ≥60/60/60/60 (teiginiai/eilutės/funkcijos/šakos)
-- Keisdami darbinį kodą kataloguose `src/`, `open-sse/`, `electron/` ar `bin/`, visada įtraukite arba atnaujinkite testus
+- Testų aprėptis turi išlikti ≥60/60/60/60 (teiginiai / eilutės / funkcijos / šakos)
+- Keisdami produkcinį kodą kataloguose `src/`, `open-sse/`, `electron/` arba `bin/`, visada įtraukite arba atnaujinkite testus
 
 ## Automatinė sinchronizavimo patikra
 
-Prieš atidarydami PR, vietinėje aplinkoje paleiskite dokumentacijos sinchronizavimo apsaugą:
+Prieš atidarydami PR, vietoje paleiskite dokumentacijos sinchronizavimo apsaugą:
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI taip pat vykdo šią patikrą faile `.github/workflows/ci.yml` („lint“ užduotyje).
+CI taip pat vykdo šią patikrą faile `.github/workflows/ci.yml` (lint užduotyje).

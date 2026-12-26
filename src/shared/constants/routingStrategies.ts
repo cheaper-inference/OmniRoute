@@ -10,6 +10,7 @@ export const ROUTING_STRATEGY_VALUES = [
   "cost-optimized",
   "reset-aware",
   "reset-window",
+  "expiry-first",
   "headroom",
   "quota-weighted",
   "strict-random",
@@ -19,6 +20,7 @@ export const ROUTING_STRATEGY_VALUES = [
   "cache-optimized",
   "fusion",
   "pipeline",
+  "jev",
 ] as const;
 
 export type RoutingStrategyValue = (typeof ROUTING_STRATEGY_VALUES)[number];
@@ -47,13 +49,13 @@ export const AUTO_ROUTING_STRATEGY_VALUES = [
   "sla",
   "lkgp",
   "nadir",
+  "decision",
 ] as const;
 
 export type AutoRoutingStrategyValue = (typeof AUTO_ROUTING_STRATEGY_VALUES)[number];
 
 export const ACCOUNT_FALLBACK_STRATEGY_VALUES = [
   "priority",
-  "weighted",
   "fill-first",
   "round-robin",
   "p2c",
@@ -168,6 +170,13 @@ export const ROUTING_STRATEGIES: RoutingStrategyOption[] = [
     icon: "schedule",
   },
   {
+    value: "expiry-first",
+    labelKey: "expiryFirst",
+    combosDescKey: "expiryFirstDesc",
+    settingsDescKey: "expiryFirstDesc",
+    icon: "hourglass_bottom",
+  },
+  {
     value: "headroom",
     labelKey: "headroom",
     combosDescKey: "headroomDesc",
@@ -229,6 +238,13 @@ export const ROUTING_STRATEGIES: RoutingStrategyOption[] = [
     combosDescKey: "pipelineDesc",
     settingsDescKey: "pipelineDesc",
     icon: "linear_scale",
+  },
+  {
+    value: "jev",
+    labelKey: "jev",
+    combosDescKey: "jevDesc",
+    settingsDescKey: "jevDesc",
+    icon: "psychology",
   },
 ];
 

@@ -34,38 +34,38 @@ Studio gồm ba tab, hợp nhất tìm kiếm web, thu thập dữ liệu web v�
 
 ---
 
-## Các tab
+## Tab
 
-### Tab Tìm kiếm
+### Tab tìm kiếm
 
 Phát triển `SearchForm` + `ResultsPanel` + `RerankPanel` hiện có thành một tab:
 
-- Truy vấn → kết quả (tiêu đề, URL, đoạn trích, điểm liên quan).
-- Siêu dữ liệu nhà cung cấp trong ngăn Cấu hình (chi phí, hạn ngạch, trạng thái).
-- Phần xếp hạng lại: chọn mô hình xếp hạng lại, sắp xếp lại kết quả, hiển thị `positionDelta`.
-- Trạng thái trống kèm lời kêu gọi hành động khi chưa cấu hình nhà cung cấp tìm kiếm nào.
+- Truy vấn kết quả → (tiêu đề, URL, đoạn trích, điểm liên quan).
+- Siêu dữ liệu của nhà cung cấp trong ngăn Cấu hình (chi phí, hạn ngạch, trạng thái).
+- Phần Rerank: chọn mô hình rerank, sắp xếp lại kết quả, hiển thị `positionDelta`.
+- Trạng thái trống với CTA khi không có nhà cung cấp dịch vụ tìm kiếm nào được định cấu hình.
 - Lịch sử tìm kiếm qua `SearchHistory.tsx`.
-- Gọi `POST /v1/search` (điểm cuối hiện có, không thay đổi).
+- Gọi `POST /v1/search` (điểm cuối hiện tại, không có thay đổi).
 
-### Tab Thu thập
+### Tab cạo
 
-Tab mới để trích xuất nội dung từ một URL qua `POST /v1/web/fetch` (được tạo trong kế hoạch 05):
+Tab mới để trích xuất nội dung từ URL qua `POST /v1/web/fetch` (được tạo trong kế hoạch 05):
 
-- Đầu vào: URL + nút bật/tắt toàn trang + bộ chọn định dạng (markdown / văn bản / HTML).
-- Gửi → tải về → hiển thị `ScrapeResult.tsx`.
-- `ScrapeResult` hiển thị bản xem trước markdown + nút chuyển đổi sang dữ liệu thô.
-- Giới hạn: nếu nội dung phản hồi > **256 KB**, giao diện hiển thị `(đã cắt bớt, xem dữ liệu thô)` và mở dữ liệu thô trong hộp thoại Monaco (D21).
-- Bảng siêu dữ liệu: nhà cung cấp (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), độ trễ, chi phí, kích thước phản hồi, số lượng liên kết.
-- Sử dụng hook `useScrapeFetch.ts`.
+- Đầu vào: URL + chuyển đổi toàn trang bộ chọn định dạng + (markdown / text / HTML).
+- Gửi → tìm nạp → kết xuất `ScrapeResult.tsx`.
+- `ScrapeResult` hiển thị bản xem trước đánh dấu chuyển đổi thô +.
+- Cap: nếu nội dung phản hồi >** 256 KB** , UI hiển thị `(truncated, view raw)` và mở thô theo phương thức Monaco (D21).
+- Bảng siêu dữ liệu: nhà cung cấp (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), độ trễ, chi phí, kích thước phản hồi, số lượng liên kết.
+- Sử dụng móc `useScrapeFetch.ts`.
 
-### Tab So sánh
+### Thẻ so sánh
 
-Chạy cùng một truy vấn/URL song song trên tối đa **4 nhà cung cấp** (D22):
+Chạy cùng một query/URL lên đến** 4 nhà cung cấp song song** (D22):
 
-- Các cột đặt cạnh nhau cho từng nhà cung cấp.
-- Chỉ số: độ trễ, chi phí, số lượng kết quả, kích thước phản hồi.
-- Tính toán mức độ trùng lặp URL cho tìm kiếm (số URL được chia sẻ so với kết quả ban đầu).
-- Gọi `POST /v1/search` (tìm kiếm) hoặc `POST /v1/web/fetch` (thu thập) cho từng nhà cung cấp.
+- Các cột cạnh nhau cho mỗi nhà cung cấp.
+- Số liệu: độ trễ, chi phí, số lượng kết quả, kích thước phản hồi.
+- tính toán chồng chéo URL cho tìm kiếm (số URLs được chia sẻ so với kết quả ban đầu).
+- Gọi `POST /v1/search` (tìm kiếm) hoặc `POST /v1/web/fetch` (cạo) cho mỗi nhà cung cấp.
 
 ---
 
@@ -100,13 +100,27 @@ Chạy cùng một truy vấn/URL song song trên tối đa **4 nhà cung cấp*
 
 ## Danh mục nhà cung cấp
 
-`ProviderCatalog.tsx` hiển thị danh sách đầy đủ các nhà cung cấp từ `GET /api/search/providers`
-(được mở rộng trong F4 để bao gồm các nhà cung cấp fetch):
+### DeepSeek Tìm kiếm và tìm nạp
 
-| `kind` | `"search"` (20 nhà cung cấp) hoặc `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+các** tìm kiếm DeepSeek** thẻ thuộc về** Nhà cung cấp tìm kiếm** tại `/dashboard/providers`, với cả khả năng Tìm kiếm và Tìm nạp. Nó sử dụng các công cụ DeepSeek độc lập APIs, độc lập với mô hình trò chuyện DeepSeek. Thêm khóa DeepSeek API vào `deepseek-search` hoặc để các tuyến tìm kiếm và tìm nạp sử dụng lại kết nối trò chuyện `deepseek` đang hoạt động. Các hạn chế kết nối khóa API vẫn áp dụng cho dự phòng đó.
 
-Trạng thái được **xác định tại thời điểm gửi yêu cầu** bằng cách kiểm tra xem thông tin xác thực có tồn tại hay không và liệu
-tất cả các khóa hiện có đang trong thời gian chờ hay không.
+`POST /v1/search` chỉ sử dụng Tìm kiếm DeepSeek khi yêu cầu đặt tên cho nó. Yêu cầu không có `provider` sẽ tiếp tục chọn trong số các nhà cung cấp dịch vụ tìm kiếm khác, ngay cả khi kết nối DeepSeek đang hoạt động.
+
+Sử dụng `provider: "deepseek-search"` với `POST /v1/search` hoặc `POST /v1/web/fetch` (cũng có sẵn thông qua các công cụ web MCP hiện có). Tìm kiếm cũng chấp nhận bí danh yêu cầu `deepseek`. Tìm kiếm hỗ trợ kết quả trên web, 1–50 kết quả và truy vấn từ 1–128 ký tự Unicode bao gồm các bộ lọc. `domain_filter`, `language` và day/week/month/year `time_range` ánh xạ tới các toán tử truy vấn. Các toán tử truy vấn hiện tại được giữ nguyên. `provider_options` hỗ trợ `need_content`, `ori_question` và `localization` dựa trên IP ; `content_options.full_page` cũng kích hoạt `need_content`.
+
+Quốc gia, độ lệch phân trang, phạm vi hàng giờ và `content_options.max_characters` bị từ chối thay vì bị bỏ qua trong âm thầm. Tìm nạp chấp nhận HTTP(S) URLs mà không có thông tin xác thực được nhúng, chỉ trả về Markdown, giới hạn nội dung trả về ở 100.000 ký tự và không hỗ trợ độ sâu thu thập thông tin hoặc chờ bộ chọn. Cả hai điểm cuối ngược dòng đều được sửa và chuyển hướng bị vô hiệu hóa để bảo vệ khóa API.
+
+Chi phí cho mỗi yêu cầu ngược dòng không trống thành công** 0,00075 USD** , độc lập với số lượng kết quả. Kết quả tìm kiếm trống và lỗi không có giá; phản hồi tìm kiếm được lưu trong bộ nhớ cache không thực hiện lệnh gọi ngược dòng khác. Đây là mức giá API độc lập: các tìm kiếm mà mô hình chạy qua các công cụ phía máy chủ của DeepSeek không được tính phí theo yêu cầu (chỉ có mã thông báo mô hình). Xem [hướng dẫn Tìm kiếm & Tìm nạp chính thức](https://api-docs.deepseek.com/guides/search/).
+
+### Phản hồi danh mục
+
+`ProviderCatalog.tsx` hiển thị danh sách nhà cung cấp đầy đủ từ `GET /api/search/providers` (được mở rộng trong F4 để bao gồm các nhà cung cấp tìm nạp):
+
+| `kind` | `"search"` (24 nhà cung cấp) hoặc `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, bất kỳ tìm kiếm nào, tìm kiếm song song, tìm kiếm có thể điều chỉnh được) |
+
+Tình trạng là** xuất phát vào thời điểm yêu cầu** bằng cách kiểm tra xem thông tin xác thực có tồn tại hay không và liệu tất cả các khóa hiện có đang trong thời gian hồi chiêu hay không.
+
+`codex-search` (Codex Web Search) không có khóa riêng: nó sử dụng lại tài khoản Codex (ChatGPT) được kết nối, do đó mỗi tìm kiếm sẽ tiêu tốn hạn ngạch đăng ký ChatGPT và mất khoảng 10–40 giây. Nó chạy khi có yêu cầu đặt tên cho nó; lựa chọn tự động cần có cờ tính năng `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (tắt theo mặc định).
 
 ---
 
@@ -118,17 +132,17 @@ Phần giữ chỗ cho khóa API luôn là `$OMNIROUTE_API_KEY` (D11, dùng chun
 
 ---
 
-## Các thay đổi ở backend
+## Thay đổi phụ trợ
 
-Chỉ cần một thay đổi ở backend cho tính năng này:
+Chỉ cần một thay đổi phụ trợ cho tính năng này:
 
-### Mở rộng `GET /api/search/providers`
+### `GET /api/search/providers` mở rộng
 
-`src/app/api/search/providers/route.ts` đã được mở rộng để:
+`src/app/api/search/providers/route.ts` đã được mở rộng thành:
 
-- Bao gồm tất cả 6 nhà cung cấp fetch (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) trong mảng.
-- Thêm `kind: "search" | "fetch"` vào từng mục.
-- Thêm `status: "configured" | "missing" | "rate_limited"` được xác định từ trạng thái thông tin xác thực trực tiếp.
+- Bao gồm mọi nhà cung cấp tìm nạp (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) trong mảng.
+- Thêm `kind: "search" | "fetch"` vào mọi mục.
+- Thêm `status: "configured" | "missing" | "rate_limited"` có nguồn gốc từ trạng thái thông tin xác thực trực tiếp.
 - Duy trì khả năng tương thích ngược — các trường hiện có (`id`, `name`, v.v.) không thay đổi.
 
 ---

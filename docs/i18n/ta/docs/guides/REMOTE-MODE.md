@@ -44,37 +44,37 @@ omniroute configure codex                # ← தொலைநிலைப் �
 
 ---
 
-## இணைத்தல்
+## இணைக்கிறது
 
-### மேலாண்மைக் கடவுச்சொல்லுடன் (தொடக்க அமைப்பு)
+### மேலாண்மை கடவுச்சொல்லுடன் (பூட்ஸ்ட்ராப்)
 
 ```bash
 omniroute connect 192.168.0.15
-# http://192.168.0.15:20128-க்கான மேலாண்மைக் கடவுச்சொல்: ********
-# ✔ http://192.168.0.15:20128 உடன் இணைக்கப்பட்டது — சூழல் '192.168.0.15' (வரம்பு: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-கடவுச்சொல் செயல்முறை இயல்பாக ஒரு **admin** டோக்கனை உருவாக்குகிறது (கடவுச்சொல் உங்களிடம் இருப்பதால்,
-உங்களுக்கு ஏற்கெனவே முழுக் கட்டுப்பாடு உள்ளது). `--scope` மூலம் குறைந்த வரம்பை அமைக்கலாம்:
+கடவுச்சொல் ஓட்டம் ஒரு** நிர்வாகி** முன்னிருப்பாக டோக்கன் (நீங்கள் கடவுச்சொல்லை வைத்திருக்கிறீர்கள், எனவே உங்களிடம் ஏற்கனவே முழு கட்டுப்பாடு உள்ளது). `--scope` உடன் டவுன்ஸ்கோப்:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-விருப்பங்கள்: `--port <p>` (ஹோஸ்டில் போர்ட் குறிப்பிடப்படாதபோது), `--name <ctx>` (சூழலின் பெயர்),
-`--scope read|write|admin`. முழுமையான URL மாற்றமின்றி அப்படியே பயன்படுத்தப்படும்:
-`omniroute connect https://omni.example.com`.
+விருப்பங்கள்: `--port <p>` (ஹோஸ்டுக்கு எதுவும் இல்லாதபோது), `--name <ctx>` (சூழல் பெயர்), `--scope read|write|admin`. ஒரு முழு URL ஆனது: `omniroute connect https://omni.example.com`.
 
-### முன்கூட்டியே உருவாக்கப்பட்ட டோக்கனுடன்
+சர்வரில் டாஷ்போர்டில் இரு-காரணி அங்கீகாரம் இயக்கப்பட்டிருக்கும் போது (அமைப்புகள் → பாதுகாப்பு), கடவுச்சொல் மட்டும் மறுக்கப்படும்: CLI அங்கீகரிப்பு பயன்பாட்டிலிருந்து (அல்லது மீட்புக் குறியீடு) குறியீட்டைக் கேட்கிறது. ஊடாடாத பயன்பாட்டிற்கு `--totp <code>` உடன் முன்னோக்கி அனுப்பவும்.
 
-டாஷ்போர்டில் (அல்லது `omniroute tokens create` மூலம்) வரம்பிடப்பட்ட டோக்கனை உருவாக்கி,
-அதை ஒட்டுங்கள் — கடவுச்சொல் தேவையில்லை:
+கடவுச்சொல் ஓட்டம் டாஷ்போர்டின் உள்நுழைவுக் கொள்கையைப் பின்பற்றுகிறது. OIDC மட்டுமே உள்நுழைவு பாதையாக இருக்கும் போது, அல்லது கடவுச் சாவி மட்டும் உள்நுழையும்போது, டாஷ்போர்டு கடவுச்சொல் உள்நுழைவைப் போலவே `omniroute connect` ஆனது `403` உடன் மறுக்கப்படுகிறது; பாஸ்கீ-மட்டும் பயன்முறையில் அது இன்னும் ஹோஸ்டிலிருந்தே இயங்குகிறது. அதற்குப் பதிலாக முன்பே உருவாக்கப்பட்ட டோக்கனைப் பயன்படுத்தவும் (அடுத்த பகுதி).
+
+### முன்பே உருவாக்கப்பட்ட டோக்கனுடன்
+
+டாஷ்போர்டில் (அல்லது `omniroute tokens create` உடன்) ஸ்கோப் செய்யப்பட்ட டோக்கனை உருவாக்கி, கடவுச்சொல் தேவையில்லை — ஐ ஒட்டவும்:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-CLI அதை `GET /api/cli/whoami` மூலம் சரிபார்த்து, செயலில் உள்ள சூழலாகச் சேமிக்கிறது.
+CLI அதை `GET /api/cli/whoami` வழியாகச் சரிபார்த்து செயலில் உள்ள சூழலாகச் சேமிக்கிறது.
 
 ---
 
@@ -163,79 +163,81 @@ ssh -L 20128:127.0.0.1:20128 user@your-vps
 
 ---
 
-## தொலைநிலை நிறுவலில் Codex / Grok-ஐ இணைத்தல் (நிலையான-loopback வழங்குநர்கள்)
+## ரிமோட் நிறுவலில் Codex / Grok ஐ இணைக்கிறது (நிலையான-லூப்பேக் வழங்குநர்கள்)
 
-Codex, xAI (`xai-oauth`) மற்றும் Grok CLI (`grok-cli`) ஆகியவை தங்களின் upstream OAuth செயலியில் ஒரு **நிலையான** loopback `redirect_uri`-ஐப் பதிவு செய்கின்றன. OmniRoute-ஆல் அதை மாற்ற முடியாது — வழங்குநர் எப்போதும் உலாவியை அதே hardcoded முகவரிக்கே திருப்பி அனுப்புகிறார்:
+Codex, xAI (`xai-oauth`) மற்றும் Grok CLI (`grok-cli`) பதிவு a** சரி செய்யப்பட்டது** அவர்களின் அப்ஸ்ட்ரீம் OAuth பயன்பாட்டுடன் loopback `redirect_uri`. OmniRoute அதை மாற்ற முடியாது — வழங்குநர் எப்போதும் அதே ஹார்ட்கோட் செய்யப்பட்ட முகவரிக்கு உலாவியை அனுப்புகிறார்:
 
-| வழங்குநர்   | வழங்குநர் திருப்பிவிடும் நிலையான callback |
-| ----------- | ----------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`     |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`         |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`         |
+| வழங்குபவர்  | வழங்குநர் திருப்பி அனுப்பும் நிலையான அழைப்பு |
+| ----------- | -------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`        |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`            |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`            |
 
-இங்கு `localhost` என்பது **உலாவி இயங்கும் கணினியை**க் குறிக்கிறது; ஆனால் OmniRoute-இன் PKCE callback சேவையகம் **சேவையகத்தின்** loopback-இல் கேட்கிறது. `http://192.168.0.15:20128` போன்ற LAN முகவரியில் dashboard-ஐத் திறந்தால், இவை இரண்டும் ஒருபோதும் இணைவதில்லை: authorization code உங்கள் சொந்த laptop-இன் `localhost:1455`-க்கு அனுப்பப்படுகிறது; அங்கு எதுவும் கேட்காததால், பிழையை வெளிப்படுத்தாமலேயே வழங்குநரின் sign-in தோல்வியடைகிறது.
+அங்கு`localhost` என்றால்** உலாவியை இயக்கும் இயந்திரம்** , OmniRoute இன் PKCE கால்பேக் சர்வர் கேட்கும் போது** சேவையகத்தின்** லூப்பேக். `http://192.168.0.15:20128` போன்ற LAN முகவரியில் டாஷ்போர்டைத் திறக்கவும், இரண்டும் சந்திக்காது: அங்கீகாரக் குறியீடு உங்கள் சொந்த மடிக்கணினியின் `localhost:1455` க்கு வழங்கப்படும், அங்கு எதுவும் கேட்கவில்லை, மேலும் வழங்குநர் பிழையை வெளிப்படுத்தாமல் உள்நுழைவதில் தோல்வியடைந்தார்.
 
-Popup-ஐத் திறப்பதற்கு முன்பே dashboard இதைக் கண்டறிந்து, login அமைதியாகத் தோல்வியடைய அனுமதிப்பதற்குப் பதிலாக tunnel கட்டளையைக் காட்டுகிறது (#8046).
+பாப்அப்பைத் திறப்பதற்கு முன் டாஷ்போர்டு இதைக் கண்டறிந்து, உள்நுழைவை அமைதியாக தோல்வியடையச் செய்வதற்குப் பதிலாக சுரங்கப்பாதை கட்டளையைக் காட்டுகிறது (#8046).
 
-### தீர்வு — **இரண்டு** port-களையும் forward செய்யவும்
+### முன்னோக்கி — சரிசெய்யவும்** இரண்டும்** துறைமுகங்கள்
 
 ```bash
-# உலாவி இயங்கும் கணினியில்:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# பின்னர் http://localhost:20128-க்குச் சென்று, அங்கிருந்து Codex-ஐ இணைக்கவும்
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-இரண்டு forward-களும் அவசியம்; ஒன்றை மட்டும் forward செய்தாலும் தோல்வியே ஏற்படும்:
+இரண்டு முன்னோக்கிகள் தேவை, இன்னும் ஒன்றை மட்டும் முன்னனுப்புவது தோல்வியுற்றது:
 
-- **`20128`** (dashboard port) origin-ஐ உண்மையான localhost ஆக மாற்றுகிறது; இதுவே OmniRoute-ஐ PKCE callback சேவையகத்தைத் தொடங்கச் செய்கிறது — LAN origin ஒருபோதும் அந்த branch-ஐ அடையாது.
-- **`1455`** (வழங்குநரின் நிலையான callback port) என்பதற்கே உலாவி திருப்பி அனுப்பப்படுகிறது; அது tunnel வழியாகச் சேவையகத்தின் loopback-ஐ அடைய வேண்டும்.
+- **`20128`** (டாஷ்போர்டு போர்ட்) மூலத்தை ட்ரூ-லோக்கல் ஹோஸ்டை ஆக்குகிறது, இதுவே OmniRoute PKCE கால்பேக் சர்வரை — ல் தொடங்கும் ஒரு LAN தோற்றம் அந்த கிளையை அடையாது.
+- **`1455`** (வழங்குபவர்களின் நிலையான கால்பேக் போர்ட்) உலாவி மீண்டும் அனுப்பப்படும் இடம்; அது சர்வரின் லூப்பேக் வழியாகச் செல்ல வேண்டும்.
 
-xAI அல்லது Grok CLI-ஐ இணைக்கும்போது `1455` என்பதற்குப் பதிலாக `56121`/`56122`-ஐயும், `20128` என்பதற்குப் பதிலாக உங்கள் உண்மையான dashboard port-ஐயும் பயன்படுத்தவும். இணைப்பு active எனக் காட்டப்படும் வரை tunnel-ஐத் திறந்தே வைத்திருக்கவும்.
+xAI அல்லது Grok CLI இணைக்கும் போது `56121`/`56122` க்கு `1455`, உங்கள் உண்மையான டாஷ்போர்டு போர்ட்டிற்கு `20128` மாற்றவும். இணைப்பு செயலில் உள்ளதாகக் காண்பிக்கும் வரை சுரங்கப்பாதையைத் திறந்து வைக்கவும்.
 
-> **SSH அணுகல் இல்லையா?** Codex மற்றும் Grok CLI ஆகியவை ஒட்டப்படும் token-ஐயும் ஏற்றுக்கொள்கின்றன — connect dialog-இல் உள்ள **API Key-ஐ ஒட்டுக** / **auth.json-ஐ import செய்க** tab-ஐப் பயன்படுத்தவும். அந்தப் பாதையில் loopback callback இல்லை, எனவே அது எந்த origin-இலிருந்தும் செயல்படும். கூடுதலாக, Codex ஒரு தனித்த access token அல்லது `~/.codex/auth.json` session blob-ஐயும் ஏற்றுக்கொள்கிறது.
+> **SSH அணுகல் இல்லையா?** Codex மற்றும் Grok CLI ஆகியவையும் ஒட்டப்பட்ட டோக்கனை — தி ஏற்கின்றன** API விசையை ஒட்டவும்** /** இறக்குமதி auth.json** இணைப்பு உரையாடலில் தாவல். அந்த பாதையில் லூப்பேக் கால்பேக் இல்லை, எனவே இது எந்த மூலத்திலிருந்தும் வேலை செய்கிறது. Codex கூடுதலாக ஒரு வெற்று அணுகல் டோக்கன் அல்லது `~/.codex/auth.json` அமர்வு ப்ளாப்பை ஏற்றுக்கொள்கிறது. ஒரு ஒளிபுகா Codex தனிப்பட்ட அணுகல் டோக்கன் (`at-...`) உள்ளே செல்கிறது** அணுகல் டோக்கன்** தாவல். டோக்கன் சேமிக்கப்படும் முன் கணக்கு சரிபார்க்கப்பட்டது. டோக்கனுக்கு வரையறுக்கப்பட்ட ஆயுட்காலம் உள்ளது மற்றும் வழங்குபவர் எந்த காலாவதியையும் வழங்காவிட்டாலும் சுழற்றப்பட வேண்டும். உள்ளூர் இணைப்பை நீக்குவது அப்ஸ்ட்ரீம் டோக்கனை திரும்பப் பெறாது. https://chatgpt.com/admin/access-tokens. இல் அதைத் திரும்பப் பெறவும் இது நம்பகமான தனியார் வரிசைப்படுத்தலுக்கான அதிகாரப்பூர்வ நற்சான்றிதழுடன் பொருந்தக்கூடியது, ஒப்புதல் அல்ல. பிரத்யேக அணுகல்-டோக்கன் பக்கம் தற்போது வணிகம் மற்றும் நிறுவன பணியிடங்களை விவரிக்கிறது; பொதுவான Codex அங்கீகார ஆவணங்கள் இன்னும் நிறுவனத்தை விவரிக்கின்றன.
 
 ---
 
-## Token-களை நிர்வகித்தல்
+## Tokens-ஐ நிர்வகித்தல்
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ ரகசியத்தை ஒரே முறை மட்டும் அச்சிடும் — இப்போதே அதை நகலெடுக்கவும்
-omniroute tokens list                 # மறைக்கப்பட்டவை: id, பெயர், scope, prefix, நிலை, காலாவதி
-omniroute tokens revoke <id|prefix>   # உடனடியாக revoke செய்யவும்
-omniroute tokens scopes               # மூன்று scope-களையும் விளக்கவும்
+#   ↳ secret ஒருமுறை மட்டுமே அச்சிடப்படும் — இப்போதே நகலெடுக்கவும்
+omniroute tokens list                 # மறைக்கப்பட்டது: id, name, scope, prefix, status, expiry
+omniroute tokens revoke <id|prefix>   # உடனடியாக ரத்து செய்
+omniroute tokens scopes               # மூன்று scopes-ஐ விளக்கும்
 ```
 
-`tokens` கட்டளைகளுக்கு **admin** credential தேவை. Dashboard-இல் **அமைப்புகள் → Access Token-கள்** என்பதன் கீழும் token-களை நிர்வகிக்கலாம் (உருவாக்குதல், revoke செய்தல், ஒருமுறை மட்டும் நகலெடுத்தல்).
+`tokens` கட்டளைகளுக்கு **admin** credential தேவை. Dashboard-இல் **Settings → Access Tokens** கீழும் tokens-ஐ நிர்வகிக்கலாம் (உருவாக்கு, ரத்து செய், ஒருமுறை நகலெடு).
+
+உருவாக்குபவர் வைத்திருப்பதை விட அதிக privilege கொண்ட token-ஐ ஒருபோதும் உருவாக்க முடியாது. `admin` token-ஐ operator மட்டுமே உருவாக்க முடியும் — dashboard session, சேவையகத்திலேயே உள்ள உள்ளூர் CLI, அல்லது கடவுச்சொல்லுடன் `omniroute connect`. Machine credentials (`admin` access token, அல்லது `manage`/`admin` scope கொண்ட API key) `write` மற்றும் `read` tokens-ஐ மட்டுமே உருவாக்க முடியும்; `--scope admin`-ஐக் கேட்டால் `403` கிடைக்கும். Login முடக்கப்பட்டிருப்பதால் minting திறந்துவிடாது: எந்த scope-இன் access token-உம், எப்போதும்-அங்கீகரிக்கப்பட்ட routes ஏற்கும் credential ஆகும்; எனவே எந்த scope-இலும் அநாமதேய call-க்கு `401` கிடைக்கும்.
 
 ---
 
-## தொலைநிலை catalog-இலிருந்து coding CLI-ஐ உள்ளமைத்தல்
+## தொலைநிலை catalog-இலிருந்து coding CLI-ஐ கட்டமைத்தல்
 
-`omniroute configure`, **active server-இன்** live model catalog-ஐப் படித்து, **உங்கள்** கணினியில் config ஒன்றை எழுதுகிறது.
+`omniroute configure` **செயலில் உள்ள சேவையகத்தின்** நேரடி model catalog-ஐப் படிக்கிறது, மேலும் **உங்கள்** கணினியில் ஒரு config-ஐ எழுதுகிறது.
 
 ```bash
 omniroute configure codex
-#   வழங்குநர்கள்: glm, kmc, ollamacloud, opencode-go, …
-#   வழங்குநர்: glm
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
 #   Model id: glm/glm-5.2
-#   ✔ ~/.codex/glm52.config.toml-ஐ எழுதியது
-#   இதைப் பயன்படுத்தவும்:  codex --profile glm52
+#   ✔ ~/.codex/glm52.config.toml எழுதப்பட்டது
+#   பயன்படுத்த:  codex --profile glm52
 
-# interactive அல்லாத முறை
+# non-interactive
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# அடிக்கடி பயன்படுத்தப்படும் model-ஐ interactive picker-இன் மேலே வைத்திருக்கவும்
+# அடிக்கடி பயன்படுத்தும் model-ஐ interactive picker-இன் மேலே வைத்திருக்கவும்
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-Picker, உள்ளூர் `model-preferences.json` கோப்பில் model ID-களை மட்டும் வைத்திருக்கும் (URL-கள் அல்லது credential-களை ஒருபோதும் வைத்திருக்காது); இவை context மற்றும் CLI target அடிப்படையில் பிரிக்கப்படும். சமீபத்திய தேர்வுகளுக்கு முன் favorites காட்டப்படும்; அந்த context/target பட்டியலிலிருந்து தேர்ந்தெடுக்கப்பட்ட model-ஐ அகற்ற `--unfavorite`-ஐப் பயன்படுத்தவும்.
+Picker `model-preferences.json` கோப்பில் model IDs-ஐ மட்டுமே வைத்திருக்கிறது (URLs அல்லது credentials ஒருபோதும் இல்லை), context மற்றும் CLI target வாரியாக வகைப்படுத்தப்பட்டு. Favorites, recent selections-க்கு முன் காட்டப்படும்; தேர்ந்த model-ஐ அந்த context/target பட்டியலிலிருந்து நீக்க `--unfavorite`-ஐப் பயன்படுத்தவும்.
 
-எழுதப்படும் profile, env var (`OMNIROUTE_API_KEY`) மூலமாக inference key-ஐக் குறிப்பிடுகிறது — ரகசியம் ஒருபோதும் disk-இல் எழுதப்படாது. ஒருமுறை செய்ய வேண்டிய அடிப்படை Codex setup (`[model_providers.omniroute]` block) குறித்து அறிய, [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md)-ஐப் பார்க்கவும்.
+எழுதப்பட்ட profile, inference key-ஐ env var (`OMNIROUTE_API_KEY`) மூலம் குறிப்பிடுகிறது — secret ஒருபோதும் disk-இல் எழுதப்படுவதில்லை. ஒருமுறை மட்டும் செய்யும் அடிப்படை Codex அமைப்புக்கு (`[model_providers.omniroute]` block), [CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md) பார்க்கவும்.
 
-### தொலைநிலைக்கு எதிராக CLI ஒன்றைத் தொடங்குதல் (config எழுதப்படாது)
+### config எதுவும் எழுதாமல் தொலைநிலையுடன் CLI-ஐத் தொடங்குதல்
 
-`omniroute run <target>` active context-ஐயும் மதிக்கிறது: தொலைநிலை base URL மற்றும் context credential ஆகியவை தொடங்கப்படும் process-இல் மட்டும் செலுத்தப்படுகின்றன.
+`omniroute run <target>` செயலில் உள்ள context-ஐயும் மதிக்கிறது: தொலைநிலை base URL மற்றும் context credential ஆகியவை தொடங்கப்படும் process-க்கு மட்டுமே செலுத்தப்படும்.
 
 ```bash
 omniroute connect 192.168.0.15
@@ -243,47 +245,43 @@ omniroute run claude   --model openai/gpt-5.4          # Claude Code → தொ�
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# சரியாக எது தொடங்கப்படும் என்பதை preview செய்யவும் (env KEY பெயர்கள் மட்டும், மதிப்புகள் ஒருபோதும் இல்லை):
+# சரியாக எதை spawn செய்யும் என்று முன்னோட்டம் பார்க்கவும் (env KEY NAMES மட்டும், values அல்ல):
 omniroute run codex --dry-run --json
 ```
 
-Target-கள்: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ஒற்றை மூலம்: `bin/cli/cli-manifest.mjs`). Qwen மற்றும் Gemini ஆகியவை வெளியேறும்போது அகற்றப்படும் தற்காலிகமான, தனிமைப்படுத்தப்பட்ட home-உடன் இயங்குகின்றன; எனவே அவற்றைத் தொடங்குவது உங்கள் தனிப்பட்ட tool configuration-ஐத் தொடவோ — அதற்குள் கசியவோ — செய்யாது.
+Targets: `claude`, `codex`, `aider`, `goose`, `opencode`, `qwen`, `gemini` (ஒரே மூலம்: `bin/cli/cli-manifest.mjs`). Qwen மற்றும் Gemini ஒரு தற்காலிக, தனிமைப்படுத்தப்பட்ட home-இல் இயங்குகின்றன; அது வெளியேறும்போது நீக்கப்படும். எனவே launch ஒருபோதும் உங்கள் தனிப்பட்ட tool configuration-ஐத் தொடுவதில்லை — அல்லது அதில் கசிவதில்லை.
 
-### ஒவ்வொரு CLI-க்குமான setup கட்டளைகள்
+### ஒவ்வொரு CLI-க்குமான அமைப்புக் கட்டளைகள்
 
-ஆதரிக்கப்படும் ஒவ்வொரு CLI-க்கும் தொலைநிலையை உணரும் setup கட்டளை உள்ளது (அனைத்தும் active context-ஐ அல்லது `--remote <url> --api-key <key>`-ஐ மதிக்கும்):
+ஒவ்வொரு ஆதரிக்கப்படும் CLI-க்கும் தொலைநிலையை அறியும் அமைப்புக் கட்டளை உண்டு (அனைத்தும் செயலில் உள்ள context-ஐ மதிக்கும், அல்லது `--remote <url> --api-key <key>`):
 
-| CLI         | கட்டளை                     | இது எழுதுவது                                                                                                                                                                                                               |
-| ----------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` சுயவிவரங்கள் (ஒவ்வொரு மாதிரிக்கும்)                                                                                                                                                          |
-| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (ஒவ்வொரு மாதிரிக்கும்)                                                                                                                                                           |
-| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — பட்டியலிலுள்ள ஒவ்வொரு மாதிரியையும் கொண்ட OpenAI-இணக்கமான `omniroute` வழங்குநர் (`opencode -m omniroute/<model>`-ஐ இயக்கவும்)                                                          |
-| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI பயன்முறை) + ஒட்டுவதற்கான VS Code நீட்டிப்பு அமைப்புகளை அச்சிடுகிறது (OpenAI-இணக்கமானது, `/v1` **இல்லாத** Base URL)                                                         |
-| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` அமைப்புகள் — OpenAI-இணக்கமானது, `/v1` **உள்ள** Base URL                                                                                                       |
-| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `/v1` **உள்ள** `apiBase`, `${{ secrets.OMNIROUTE_API_KEY }}` வழியாக விசை                                                                    |
-| Cursor      | `omniroute setup-cursor`   | பயன்பாட்டிற்குள் மேற்கொள்ள வேண்டிய படிகளை அச்சிடுகிறது (Settings → Models → `/v1` **உள்ள** OpenAI Base URL-ஐ Override செய்தல் + விசை + மாதிரி). Cursor உள்ளமைவு வெளிப்படாத SQLite வடிவில் உள்ளது — அரட்டை பலகைக்கு மட்டும் |
-| Roo Code    | `omniroute setup-roo`      | Roo இறக்குமதி JSON (`~/.omniroute/roo-settings.json`)-ஐ எழுதுகிறது + `roo-cline.autoImportSettingsPath`-ஐ அமைக்கிறது + UI படிகளை அச்சிடுகிறது (OpenAI-இணக்கமானது, `/v1` **உள்ள** Base URL)                                 |
-| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` வழங்குநர், `/v1` **உள்ள** `base_url`, `$OMNIROUTE_API_KEY` வழியாக விசை                                                                                                      |
-| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `/v1` **இல்லாத** `OPENAI_HOST` + `GOOSE_MODEL`) + சூழல் மாறி வழிமுறை                                                                                              |
-| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`/v1` **இல்லாத** `openai-api-base` + `model: openai/<id>`) + சூழல் மாறி வழிமுறை (`aider --message --yes`)                                                                                             |
-| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json`-இல் V4 `modelProviders.openai` பதிவு + `~/.qwen/.env`-இல் `OMNIROUTE_API_KEY`                                                                                                                      |
+| CLI         | கட்டளை                     | எதை எழுதும்                                                                                                                                                                               |
+| ----------- | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | `~/.codex/<name>.config.toml` profiles (மாதிரி வாரியாக)                                                                                                                                   |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (மாதிரி வாரியாக)                                                                                                                                |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — catalog-இல் உள்ள ஒவ்வொரு model-உடனும் `omniroute` openai-compatible provider (`opencode -m omniroute/<model>` எனப் பயன்படுத்தவும்)                   |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (CLI mode) + VS Code extension settings-ஐ ஒட்டுவதற்கு அச்சிடும் (OpenAI-compatible, Base URL **without** `/v1`)                                |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + VS Code `kilocode.*` settings — OpenAI-compatible, Base URL **with** `/v1`                                                                        |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + `cn` CLI) — `provider: openai`, `apiBase` **with** `/v1`, key `${{ secrets.OMNIROUTE_API_KEY }}` மூலம்                                     |
+| Cursor      | `omniroute setup-cursor`   | in-app படிகளை அச்சிடும் (Settings → Models → Override OpenAI Base URL **with** `/v1` + key + model). Cursor config ஒளிபுகா SQLite — chat panel மட்டும்                                    |
+| Roo Code    | `omniroute setup-roo`      | Roo import JSON (`~/.omniroute/roo-settings.json`) எழுதி, `roo-cline.autoImportSettingsPath`-ஐ அமைத்து UI படிகளை அச்சிடும் (OpenAI-compatible, Base URL **with** `/v1`)                   |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json` — `openai-compat` provider, `base_url` **with** `/v1`, key `$OMNIROUTE_API_KEY` மூலம்                                                                        |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json` — `language_models.openai_compatible.omniroute`, `api_url` **with** `/v1`, key Zed-ஆல் `$OMNIROUTE_API_KEY`-இலிருந்து படிக்கப்படும் (ஒருபோதும் எழுதப்படாது) |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **without** `/v1` + `GOOSE_MODEL`) + env recipe                                                                    |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **without** `/v1` + `model: openai/<id>`) + env recipe (`aider --message --yes`)                                                                   |
+| Qwen Code   | `omniroute setup-qwen`     | `~/.qwen/settings.json` V4 `modelProviders.openai` entry + `~/.qwen/.env`-இல் `OMNIROUTE_API_KEY`                                                                                         |
 
 ```bash
-# OpenCode (OpenAI-இணக்கமான வழங்குநர், பட்டியலிலுள்ள அனைத்து மாதிரிகள், தொலைநிலை VPS)
+# OpenCode (openai-compatible provider, catalog-இன் அனைத்து models, தொலைநிலை VPS)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # பொருந்தும் மாதிரிகளை மட்டும் வைத்திருக்கவும்
+omniroute setup-opencode --only glm,kimi        # பொருந்தும் models மட்டும் வைத்திருக்கும்
 opencode -m omniroute/glm/glm-5.2 "..."          # முதலில் OMNIROUTE_API_KEY-ஐ export செய்யவும்
 ```
 
-> OpenCode மேலும் வசதிகள் நிறைந்த **செருகுநிரல்** ஒருங்கிணைப்பையும் கொண்டுள்ளது: `omniroute setup opencode`
-> (இப்போது `--remote` வழியாக தொலைநிலையை ஆதரிக்கிறது) `@omniroute/opencode-plugin`-ஐ நிறுவுகிறது.
-> `setup-opencode` என்பது எளிய OpenAI-இணக்கமான மாற்று வழியாகும். API விசை
-> `{env:OMNIROUTE_API_KEY}` வழியாகக் குறிப்பிடப்படுகிறது — ஒருபோதும் வட்டில் எழுதப்படாது.
+> OpenCode-க்கு மேலும் வளமான **plugin** integration-உம் உண்டு: `omniroute setup opencode` (இப்போது `--remote` வழியாக தொலைநிலையை அறிகிறது) `@omniroute/opencode-plugin`-ஐ நிறுவும்.
+> `setup-opencode` என்பது இலகுவான openai-compatible மாற்று. API key `{env:OMNIROUTE_API_KEY}` மூலம் குறிப்பிடப்படுகிறது — ஒருபோதும் disk-இல் எழுதப்படுவதில்லை.
 >
-> OpenCode v2-இல், அதற்குப் பதிலாக `@omniroute/opencode-plugin-v2`-ஐப் பயன்படுத்தவும்: அதே பட்டியல்,
-> வேறுபட்ட ஏற்றி ஒப்பந்தம். ஒருங்கிணைப்பு இணைக்கப்பட்டிருக்கும்போது, இது OpenCode-இன் சொந்த நற்சான்று
-> சேமிப்பகத்திலிருந்து விசையைப் படிக்கிறது; எனவே தொலைநிலை நுழைவாயிலுக்கு
-> `opencode.json`-இல் விசை எதுவும் தேவையில்லை.
+> OpenCode v2-இல், அதற்குப் பதிலாக `@omniroute/opencode-plugin-v2`-ஐப் பயன்படுத்தவும்: அதே catalog, ஆனால் வேறுபட்ட loader contract. Integration இணைக்கப்பட்டிருக்கும்போது அது key-ஐ OpenCode-இன் சொந்த credential store-இலிருந்து படிக்கும், எனவே தொலைநிலை gateway-க்கு `opencode.json`-இல் key தேவையே இல்லை.
 
 ---
 
@@ -390,14 +388,14 @@ omniroute contexts remove 192-168-0-15 --yes   # உள்ளூர் சூழ
 
 ---
 
-## API முனைப்புள்ளிகள் (குறிப்பு)
+## API endpoints (குறிப்பு)
 
-| முறை   | வழித்தடம்             | அங்கீகாரம்           | அணுகல் வரம்பு                              |
-| ------ | --------------------- | -------------------- | ------------------------------------------ |
-| POST   | `/api/cli/connect`    | நிர்வாகக் கடவுச்சொல் | — (பொது, கடவுச்சொல்லால் பாதுகாக்கப்பட்டது) |
-| GET    | `/api/cli/whoami`     | அணுகல் டோக்கன்       | படித்தல்                                   |
-| GET    | `/api/cli/tokens`     | அணுகல் டோக்கன்       | நிர்வாகம்                                  |
-| POST   | `/api/cli/tokens`     | அணுகல் டோக்கன்       | நிர்வாகம்                                  |
-| DELETE | `/api/cli/tokens/:id` | அணுகல் டோக்கன்       | நிர்வாகம்                                  |
+| முறை   | Route                 | அங்கீகாரம்                           | வரம்பு                             |
+| ------ | --------------------- | ------------------------------------ | ---------------------------------- |
+| POST   | `/api/cli/connect`    | கடவுச்சொல்; இயக்கப்பட்டிருந்தால் 2FA | — (பொது, கடவுச்சொல் பாதுகாப்புடன்) |
+| GET    | `/api/cli/whoami`     | அணுகல் டோக்கன்                       | வாசிப்பு                           |
+| GET    | `/api/cli/tokens`     | அணுகல் டோக்கன்                       | நிர்வாகம்                          |
+| POST   | `/api/cli/tokens`     | அணுகல் டோக்கன்                       | நிர்வாகம்                          |
+| DELETE | `/api/cli/tokens/:id` | அணுகல் டோக்கன்                       | நிர்வாகம்                          |
 
-முழுமையான திட்டவரைவுகளுக்கு [openapi.yaml](../openapi.yaml)-ஐப் பார்க்கவும்.
+முழுமையான திட்டவடிவங்களுக்கு [openapi.yaml](../openapi.yaml)-ஐப் பார்க்கவும்.

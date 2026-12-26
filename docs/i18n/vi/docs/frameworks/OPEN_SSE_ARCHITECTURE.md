@@ -34,25 +34,25 @@ open-sse/
 ├── types.d.ts            # Các kiểu được xuất công khai
 ├── package.json          # @omniroute/open-sse
 ├── config/               # Cấu hình nhà cung cấp, hằng số, registry
-├── executors/            # Executor HTTP cho từng nhà cung cấp (67 + base.ts/index.ts)
+├── executors/            # Bộ thực thi HTTP cho từng nhà cung cấp (150 mô-đun + base.ts/index.ts)
 ├── handlers/             # Trình xử lý yêu cầu (chatCore, responses, v.v.)
 ├── lib/                  # Tiện ích nội bộ
 ├── mcp-server/           # Máy chủ Model Context Protocol
-├── services/             # Khoảng 298 mô-đun service
+├── services/             # Khoảng 298 mô-đun dịch vụ
 ├── transformer/          # Bộ chuyển đổi định dạng Responses API
 ├── translator/           # Chuyển đổi định dạng (OpenAI ↔ Claude ↔ Gemini)
-└── utils/                # Tiện ích dùng chung (ghi log, lỗi, luồng, v.v.)
+└── utils/                # Tiện ích dùng chung (ghi nhật ký, lỗi, luồng, v.v.)
 ```
 
 ### Số lượng mô-đun
 
 | Thư mục | Tệp | Mục đích |
-| `executors/` | 167 | Executor HTTP cho từng nhà cung cấp (được hợp nhất thông qua factory DefaultExecutor) |
-| `handlers/` | 157 | Các điểm truy cập yêu cầu (chatCore, responses, embeddings) |
-| `services/` | ~536 | Định tuyến, lưu đệm, giới hạn tốc độ, làm mới, v.v. |
+| `executors/` | 167 | Bộ thực thi HTTP cho từng nhà cung cấp (được hợp nhất thông qua factory DefaultExecutor) |
+| `handlers/` | 157 | Các điểm tiếp nhận yêu cầu (chatCore, responses, embeddings) |
+| `services/` | ~536 | Định tuyến, bộ nhớ đệm, giới hạn tốc độ, làm mới, v.v. |
 | `translator/` | 56 | Chuyển đổi định dạng (OpenAI ↔ Claude ↔ Gemini) |
-| `mcp-server/` | 44 | Công cụ và cơ chế truyền tải MCP |
-| `utils/` | ~108 | Các tiện ích dùng chung xuyên suốt (ghi log, lỗi, luồng) |
+| `mcp-server/` | 44 | Các công cụ và phương thức truyền tải MCP |
+| `utils/` | ~108 | Tiện ích dùng chung xuyên suốt (ghi nhật ký, lỗi, luồng) |
 | `config/` | ~339 | Cấu hình nhà cung cấp, hằng số, registry |
 
 ---
@@ -165,30 +165,30 @@ Các tạo tác nhật ký cuộc gọi (nếu được bật) được ghi vào
 
 ---
 
-## Phân Tích Chuyên Sâu Các Tệp Chính
+## Tìm hiểu sâu các tập tin chính
 
 ### chatCore.ts (5977 dòng)
 
-**Trình xử lý yêu cầu chính**. Mặc dù có kích thước lớn, tệp này có cấu trúc rõ ràng:
+các** xử lý yêu cầu chính** . Mặc dù kích thước của nó, nó có cấu trúc rõ ràng:
 
 ```ts
-// Cấu trúc giả lập của chatCore.ts
+// Pseudo-structure of chatCore.ts
 export async function handleChat(request: NextRequest) {
-  // 1. Xác thực + CORS
+  // 1. Auth + CORS
   await authenticateRequest(request);
   applyCorsHeaders(response);
 
-  // 2. Xác thực nội dung yêu cầu
+  // 2. Body validation
   const body = await parseRequestBody(request);
 
-  // 3. Phát hiện định dạng + chuyển đổi
+  // 3. Format detection + translation
   const sourceFormat = detectFormat(request);
   const targetFormat = getTargetFormat(providerId);
   if (needsTranslation(sourceFormat, targetFormat)) {
     body = translateRequest(body, sourceFormat, targetFormat);
   }
 
-  // 4. Định tuyến combo
+  // 4. Combo routing
   const targets = await resolveComboTargets(comboId, body);
   for (const target of targets) {
     try {
@@ -196,20 +196,20 @@ export async function handleChat(request: NextRequest) {
       await recordUsage(result);
       return result;
     } catch (err) {
-      // Tiếp tục với mục tiêu tiếp theo
+      // Continue to next target
     }
   }
 
-  // 5. Phương án dự phòng khẩn cấp
+  // 5. Emergency fallback
   return await emergencyFallback(body);
 }
 ```
 
-Mặc dù là một hàm khổng lồ, nó được tổ chức thành các **phần có chú thích** tương ứng với quy trình 5 giai đoạn.
+Mặc dù là một chức năng khổng lồ nhưng nó được tổ chức thành** phần bình luận** bản đồ đó tới quy trình 5 giai đoạn.
 
 ### combo.ts (4456 LOC)
 
-**Công cụ định tuyến** phân giải một combo thành danh sách mục tiêu có thứ tự.
+các** công cụ định tuyến** giải quyết một sự kết hợp cho các mục tiêu đã ra lệnh.
 
 ```ts
 // services/combo.ts
@@ -226,135 +226,140 @@ export async function handleComboChat(body, comboId): Promise<ChatResult> {
 }
 ```
 
-Hỗ trợ **19 chiến lược định tuyến** (xem `src/shared/constants/routingStrategies.ts`):
+Hỗ trợ** 22 chiến lược định tuyến** (xem `src/shared/constants/routingStrategies.ts`):
 
-| Chiến lược          | Hành vi                                                                         |
-| ------------------- | ------------------------------------------------------------------------------- |
-| `priority`          | Danh sách có thứ tự, ưu tiên mục tiêu đầu tiên                                  |
-| `weighted`          | Chọn theo xác suất dựa trên trọng số của từng mục tiêu                          |
-| `round-robin`       | Luân phiên qua các mục tiêu theo thứ tự                                         |
-| `context-relay`     | Chuyển tiếp ngữ cảnh giữa các mục tiêu                                          |
-| `fill-first`        | Dùng hết hạn ngạch trước khi chuyển sang mục tiêu tiếp theo                     |
-| `p2c`               | Sức mạnh của hai lựa chọn                                                       |
-| `random`            | Ngẫu nhiên đồng đều                                                             |
-| `least-used`        | Chọn mục tiêu có số lần sử dụng gần đây ít nhất                                 |
-| `cost-optimized`    | Ưu tiên mục tiêu khả dụng có chi phí thấp nhất                                  |
-| `reset-aware`       | Nhận biết các khoảng thời gian đặt lại của nhà cung cấp                         |
-| `reset-window`      | Định tuyến dựa trên khoảng thời gian đặt lại                                    |
-| `headroom`          | Ưu tiên mục tiêu có phần hạn ngạch còn lại nhiều nhất                           |
-| `strict-random`     | Đồng đều thực sự (không có trọng số chất lượng)                                 |
-| `auto`              | Sử dụng phương pháp chấm điểm 16 yếu tố (`autoCombo/`)                          |
-| `lkgp`              | Ưu tiên nhà cung cấp tốt gần nhất đã biết                                       |
-| `context-optimized` | Phù hợp nhất với các yêu cầu có ngữ cảnh dài                                    |
-| `fusion`            | Gửi song song đến một nhóm, sau đó tổng hợp thông qua bộ đánh giá (`fusion.ts`) |
+| Chiến lược          | Hành vi                                                                                        |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| `priority`          | Danh sách đặt hàng mục tiêu đầu tiên                                                           |
+| `weighted`          | Xác suất theo trọng lượng trên mỗi mục tiêu                                                    |
+| `round-robin`       | Duyệt qua các mục tiêu theo thứ tự                                                             |
+| `context-relay`     | Phân bổ bối cảnh cho các mục tiêu                                                              |
+| `fill-first`        | Điền vào hạn ngạch trước khi chuyển sang phần tiếp theo                                        |
+| `p2c`               | Sức mạnh của hai sự lựa chọn                                                                   |
+| `random`            | Trộn mới theo yêu cầu                                                                          |
+| `least-used`        | Chọn yêu cầu có ít yêu cầu được ghi lại nhất                                                   |
+| `cost-optimized`    | Giá đầu vào catalog thấp nhất trước                                                            |
+| `reset-aware`       | Cấp bách thiết lập lại hạn ngạch + còn lại                                                     |
+| `reset-window`      | Cửa sổ hạn ngạch đặt lại sớm nhất trước tiên                                                   |
+| `expiry-first`      | Chi tiêu tài khoản có hạn ngạch sẽ hết hạn mà không sử dụng trước                              |
+| `headroom`          | Phần lớn hạn ngạch còn lại đầu tiên                                                            |
+| `quota-weighted`    | Bỏ qua các tài khoản đã cạn kiệt, sau đó rút theo hạn ngạch ÷ còn lại khi tải trong chuyến bay |
+| `strict-random`     | Bộ bài xáo trộn: mỗi mục tiêu một lần trước khi lặp lại                                        |
+| `auto`              | Sử dụng tính điểm 16 yếu tố (`autoCombo/`)                                                     |
+| `lkgp`              | Nhà cung cấp tốt được biết đến lần cuối đầu tiên                                               |
+| `context-optimized` | Cửa sổ ngữ cảnh lớn nhất được biết đến đầu tiên                                                |
+| `cache-optimized`   | Ưu tiên tài khoản có khả năng giữ tiền tố lời nhắc trong bộ đệm                                |
+| `fusion`            | Quạt ra một bảng song song, sau đó tổng hợp thông qua một giám khảo (`fusion.ts`)              |
+| `pipeline`          | Các bước chuỗi — đầu ra của mỗi mục tiêu sẽ cung cấp dữ liệu cho mục tiêu tiếp theo            |
+| `jev`               | Chọn tham gia: TypeSafe Jev thừa nhận mục nào được xếp hạng sẽ chạy; đơn đặt hàng của bạn khác |
 
 ### base.ts (1170 LOC)
 
-**Trình thực thi trừu tượng** mà tất cả 107 trình thực thi đều kế thừa. Nó bao gồm:
+các** người thi hành trừu tượng** mà mọi lớp người thực thi đều mở rộng (trực tiếp hoặc thông qua `DefaultExecutor` và các lớp con khác). Nó chứa:
 
-- `buildUrl()` — xây dựng URL mặc định (các lớp con ghi đè khi cần tùy chỉnh)
-- `buildHeaders()` — các header mặc định (xác thực, content-type)
-- `transformRequest()` — mặc định truyền nguyên trạng
-- `execute()` — vòng lặp HTTP chính với cơ chế thử lại/backoff/bộ ngắt mạch
+- xây dựng URL mặc định `buildUrl()` — (ghi đè các lớp con cho tùy chỉnh)
+- tiêu đề mặc định `buildHeaders()` — (auth, loại nội dung)
+- truyền qua `transformRequest()` — theo mặc định
+- `execute()` — vòng lặp HTTP chính với retry/backoff/breaker
 
 ```ts
 // open-sse/executors/default.ts
 export class DefaultExecutor extends BaseExecutor {
-  // Xử lý tất cả nhà cung cấp tương thích với OpenAI/Anthropic
-  // Các nhà cung cấp đăng ký cấu hình (URL, xác thực, header) nhưng dùng chung logic của trình thực thi
+  // Handles all OpenAI/Anthropic-compatible providers
+  // Providers register configurations (URL, auth, headers) but share executor logic
 }
 ```
 
-Hành vi dành riêng cho từng nhà cung cấp (header xác thực, URL cơ sở, header phiên bản) được cấu hình thông qua sổ đăng ký nhà cung cấp, thay vì các lớp trình thực thi riêng biệt.
+Hành vi dành riêng cho nhà cung cấp (tiêu đề xác thực, URL cơ sở, tiêu đề phiên bản) được định cấu hình thông qua sổ đăng ký của nhà cung cấp, không phải các lớp thực thi riêng biệt.
 
 ````
 
 ---
 
-## Dịch vụ (117 mô-đun)
+## Dịch vụ (117 học phần)
 
-Các dịch vụ là những **mô-đun tập trung, đơn nhiệm** được các trình xử lý kết hợp lại. Các nhóm chính:
+Dịch vụ là** các mô-đun tập trung, có mục đích duy nhất** mà người xử lý soạn thảo. Các hạng mục lớn:
 
-### Định tuyến & Combo
+### Định tuyến & Kết hợp
 
-- `combo.ts` — điểm vào cho các yêu cầu được định tuyến theo combo
-- `services/autoCombo/` — chấm điểm theo 16 yếu tố, 8 chiến lược định tuyến tự động
-- `wildcardRouter.ts` — khớp các tuyến ký tự đại diện (`gpt-*`)
-- `modelFamilyFallback.ts` — dự phòng nội bộ trong họ T5
+- điểm vào `combo.ts` — cho các yêu cầu được định tuyến kết hợp
+- `services/autoCombo/` — Tính điểm 16 yếu tố, 8 chiến lược định tuyến tự động
+- `wildcardRouter.ts` — khớp với các tuyến ký tự đại diện (`gpt-*`)
+- dự phòng nội bộ gia đình `modelFamilyFallback.ts` — T5
 
-### Giới hạn tốc độ & Hạn ngạch
+### Giới hạn tỷ lệ & hạn ngạch
 
-- `rateLimitManager.ts` — token bucket cho mỗi khóa+nhà cung cấp
-- `usage.ts` — ghi nhận mức sử dụng
-- `quotaCache.ts` — ảnh chụp hạn ngạch trong bộ nhớ
+- nhóm mã thông báo `rateLimitManager.ts` — cho mỗi nhà cung cấp + chính
+- ghi lại việc sử dụng `usage.ts` —
+- ảnh chụp nhanh hạn ngạch trong bộ nhớ `quotaCache.ts` —
 
-### Tài khoản & Token
+### Tài khoản & Mã thông báo
 
-- `tokenRefresh.ts` — làm mới OAuth khi gặp lỗi 401
+- `tokenRefresh.ts` — OAuth làm mới trên 401
 - `accountFallback.ts` — chuyển sang tài khoản thay thế
-- `sessionManager.ts` — trạng thái phiên nhiều lượt
+- trạng thái phiên nhiều lượt `sessionManager.ts` —
 
-### Trí tuệ
+### Tình báo
 
-- `intentClassifier.ts` — phân loại ý định của yêu cầu
-- `taskAwareRouter.ts` — định tuyến theo loại tác vụ
-- `thinkingBudget.ts` — phân bổ token suy luận
-- `contextManager.ts` — chèn ngữ cảnh định tuyến
+- `intentClassifier.ts` — phân loại mục đích yêu cầu
+- tuyến đường `taskAwareRouter.ts` — theo loại nhiệm vụ
+- `thinkingBudget.ts` — phân bổ mã thông báo tư duy
+- ngữ cảnh định tuyến tiêm `contextManager.ts` —
 
-### Khả năng phục hồi
+### khả năng phục hồi
 
-- `resilience.ts` — điều phối thử lại, backoff và circuit breaker
-- `emergencyFallback.ts` — phương án dự phòng cuối cùng
-- `modelDeprecation.ts` — tự động định tuyến tới các mô hình kế nhiệm
+- `resilience.ts` — thử lại, lùi lại, điều phối ngắt
+- phương án dự phòng cuối cùng `emergencyFallback.ts` —
+- `modelDeprecation.ts` — tự động định tuyến đến các mô hình kế nhiệm
 
-### Trạng thái
+### Tình trạng
 
-- `signatureCache.ts` — loại bỏ trùng lặp theo chữ ký yêu cầu
-- `volumeDetector.ts` — giảm tải
-- `contextHandoff.ts` — tuần tự hóa phiên
+- `signatureCache.ts` — khấu trừ bằng chữ ký yêu cầu
+- `volumeDetector.ts` — sa thải tải
+- tuần tự hóa phiên `contextHandoff.ts` —
 
-### Nén
+### nén
 
-- `compression/` (thư mục con) — quy trình nén hoàn chỉnh
-- 39 tệp bao gồm các engine, bộ quy tắc và adapter
+- `compression/` (thư mục con) đường dẫn nén đầy đủ —
+- 39 tệp bao gồm công cụ, gói quy tắc, bộ điều hợp
 
 ### Kỹ năng
 
-- (được đề cập trong [SKILLS.md](./SKILLS.md))
+- (được bao phủ trong [SKILLS.md](./SKILLS.md) )
 
-### Bộ nhớ
+### Ký ức
 
-- (được đề cập trong [MEMORY.md](./MEMORY.md))
+- (được bao phủ trong [MEMORY.md](./MEMORY.md) )
 
 ---
 
-## Trình thực thi (hơn 75 tệp)
+## Người thực thi (150 mô-đun)
 
-Mỗi nhà cung cấp có một tệp. Tất cả đều mở rộng `BaseExecutor` và ghi đè những phần khác biệt.
+Chủ yếu là một tập tin cho mỗi nhà cung cấp. Tất cả các lớp thực thi đều mở rộng `BaseExecutor` và ghi đè những gì khác biệt; các mô-đun khác là công cụ trợ giúp cho mỗi nhà cung cấp (lược đồ công cụ, bộ điều hợp fetch/TTS, trình xử lý quirk).
 
 ### Các mẫu chung
 
-Nhà cung cấp được phân giải thông qua `getExecutor(providerId)`, hàm này trả về trình thực thi đã cấu hình. Các nhà cung cấp tương thích với OpenAI/Anthropic sử dụng `DefaultExecutor` (`executors/default.ts`). Hành vi dành riêng cho từng nhà cung cấp (URL cơ sở, tiêu đề xác thực, phiên bản API) được cấu hình trong `open-sse/config/providers/`, còn các phép biến đổi nội dung yêu cầu được xử lý trong `open-sse/translator/`.
+Các nhà cung cấp được giải quyết thông qua `getExecutor(providerId)`, trả về trình thực thi được định cấu hình. Các nhà cung cấp OpenAI/Anthropic-compatible sử dụng `DefaultExecutor` (`executors/default.ts`). Hành vi dành riêng cho nhà cung cấp (cơ sở URL, tiêu đề xác thực, phiên bản API ) được định cấu hình trong `open-sse/config/providers/`, trong khi các chuyển đổi nội dung yêu cầu được xử lý trong `open-sse/translator/`.
 
-**URL tùy chỉnh** được thiết lập thông qua cấu hình nhà cung cấp:
+**URL tùy chỉnh** được đặt thông qua cấu hình nhà cung cấp:
 
 ```ts
-// Cấu hình nhà cung cấp trong open-sse/config/providers/
+// Provider config in open-sse/config/providers/
 export default {
   id: "together",
   baseURL: "https://api.together.xyz/v1/chat/completions",
 }
 ````
 
-**Xác thực tùy chỉnh** được xử lý thông qua cấu hình xác thực của sổ đăng ký nhà cung cấp (khóa API, OAuth, hồ sơ tiêu đề).
+**Xác thực tùy chỉnh** được xử lý thông qua cấu hình xác thực của cơ quan đăng ký nhà cung cấp ( khóa API, OAuth, hồ sơ tiêu đề).
 
-Các phép biến đổi **nội dung yêu cầu tùy chỉnh** (ví dụ: Anthropic tách `system` khỏi `messages`) được đăng ký riêng cho từng nhà cung cấp trong `open-sse/translator/`.
+**Nội dung yêu cầu tùy chỉnh** các phép biến đổi (ví dụ: Anthropic tách `system` khỏi `messages`) được đăng ký cho mỗi nhà cung cấp trong `open-sse/translator/`.
 
 ````
 
-### Factory của trình thực thi
+### The Executor Factory
 
-`executors/index.ts` xuất `getExecutor(providerId)`:
+`executors/index.ts` exports `getExecutor(providerId)`:
 
 ```ts
 import { getExecutor } from "@omniroute/open-sse/executors";
@@ -366,7 +371,7 @@ const result = await executor.execute({
 });
 ````
 
-Quá trình phân giải đi qua `ExecutorRegistry` (`executors/registry.ts`): mọi trình thực thi chuyên biệt đều được khai báo trong bảng tích hợp sẵn của `executors/index.ts` và được đăng ký thông qua `registerExecutor(alias, instance)` khi mô-đun được tải; `getExecutor()` tra cứu sổ đăng ký và quay về một `DefaultExecutor` được ghi nhớ cho bất kỳ nhà cung cấp nào không có mục chuyên biệt. Ánh xạ đầy đủ từ bí danh → trình thực thi được mô tả bằng kiểm thử chuẩn `tests/unit/executor-map-golden.test.ts`.
+Độ phân giải đi qua `ExecutorRegistry` (`executors/registry.ts`): mọi người thực thi chuyên biệt được khai báo trong bảng tích hợp của `executors/index.ts` và được đăng ký qua `registerExecutor(alias, instance)` khi tải mô-đun; `getExecutor()` tham khảo cơ quan đăng ký và quay lại `DefaultExecutor` được ghi nhớ cho bất kỳ nhà cung cấp nào không có mục nhập chuyên biệt. Ánh xạ trình thực thi → bí danh đầy đủ được đặc trưng bởi bài kiểm tra vàng `tests/unit/executor-map-golden.test.ts`.
 
 ---
 
@@ -481,17 +486,17 @@ Bộ biến đổi này xử lý:
 
 ## Cấu hình
 
-`open-sse/config/` chứa lớp cấu hình:
+`open-sse/config/` giữ lớp cấu hình:
 
-| Tệp                              | Mục đích                                                   |
-| -------------------------------- | ---------------------------------------------------------- |
-| `providerRegistry.ts`            | Sổ đăng ký mô hình chat trên danh mục gồm 352 nhà cung cấp |
-| `providerModels.ts`              | Bí danh mô hình, ánh xạ định dạng                          |
-| `constants.ts`                   | Thời gian chờ, giới hạn, mã trạng thái                     |
-| `defaultThinkingSignature.ts`    | Chữ ký suy luận Claude mặc định                            |
-| `modelStrip.ts` (trong services) | Loại bỏ trường theo từng nhà cung cấp                      |
+| Tài liệu                        | Mục đích                                                  |
+| ------------------------------- | --------------------------------------------------------- |
+| `providerRegistry.ts`           | Đăng ký mô hình trò chuyện trên danh mục nhà cung cấp 541 |
+| `providerModels.ts`             | Bí danh mô hình, ánh xạ định dạng                         |
+| `constants.ts`                  | Thời gian chờ, giới hạn, mã trạng thái                    |
+| `defaultThinkingSignature.ts`   | Chữ ký tư duy Claude mặc định                             |
+| `modelStrip.ts` (trong dịch vụ) | Loại bỏ trường của mỗi nhà cung cấp                       |
 
-### Schema sổ đăng ký nhà cung cấp
+### Lược đồ đăng ký nhà cung cấp
 
 ```ts
 interface ProviderConfig {
@@ -506,7 +511,7 @@ interface ProviderConfig {
 }
 ```
 
-Việc xác thực bằng Zod khi tải mô-đun đảm bảo tất cả cấu hình nhà cung cấp đều hợp lệ.
+Xác thực Zod khi tải mô-đun đảm bảo tất cả cấu hình của nhà cung cấp đều hợp lệ.
 
 ---
 

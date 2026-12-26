@@ -2,9 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Card, Button, Input, EmptyState } from "@/shared/components";
+import { Progress } from "@omniroute/ui-kit/progress";
+import Icon from "@/shared/components/Icon";
+
+import Badge from "@/shared/components/Badge";
+import FilterPills from "@/shared/components/FilterPills";
+import NumberInput from "@/shared/components/NumberInput";
+
+import { Button, GuardedAction, Input, EmptyState, Select, Checkbox } from "@/shared/components";
+import Card from "@/shared/components/Card";
 import { useNotificationStore } from "@/store/notificationStore";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
+import KeyTokenLimits from "./KeyTokenLimits";
 // ────────────────────────────────────────────────────────────────────────────
 // Types
 // ────────────────────────────────────────────────────────────────────────────
@@ -29,7 +38,7 @@ type BudgetSummary = {
   budgetResetAt?: number | null;
   nextResetAt?: number | null;
   periodStartAt?: number | null;
-  budgetCheck?: { allowed: boolean; remaining?: number };
+  budgetCheck?: { allowed: boolean; reason?: string; blockedUntil?: number };
 };
 
 type KeyRow = ApiKey & { budget: BudgetSummary | null };
@@ -91,12 +100,12 @@ const DEFAULT_TEMPLATES: Template[] = [
 function statusOf(row: KeyRow): StatusKey {
   const b = row.budget;
   if (!b) return "no-limit";
+  if (b.budgetCheck?.allowed === false) return "blocked";
   const limit = b.activeLimitUsd || b.dailyLimitUsd || b.monthlyLimitUsd || 0;
   if (limit <= 0) return "no-limit";
-  const used = b.totalCostPeriod ?? b.totalCostToday ?? 0;
-  const pct = limit > 0 ? (used / limit) * 100 : 0;
+  const pct = pctUsed(row);
   const warnPct = (b.warningThreshold ?? 0.8) * 100;
-  if (pct >= 100) return "blocked";
+  if (!b.budgetCheck && pct >= 100) return "blocked";
   if (pct >= warnPct) return "alerting";
   if (pct >= 50) return "warning";
   return "safe";
@@ -121,31 +130,44 @@ function projectEndOfMonth(monthlyCost: number, now = new Date()): number {
   return burnRate * daysInMonth;
 }
 
-const STATUS_META: Record<StatusKey, { tone: string; bg: string; dot: string }> = {
-  all: { tone: "text-text-main", bg: "bg-bg-subtle", dot: "var(--color-text-muted)" },
+// `badge` is the Badge variant of the row's status tag, `chip` the kit tone of the pressed filter.
+const STATUS_META: Record<
+  StatusKey,
+  {
+    tone: string;
+    badge: "default" | "success" | "warning" | "error";
+    chip?: "success" | "warning" | "danger";
+    dot: string;
+  }
+> = {
+  all: { tone: "text-text-main", badge: "default", dot: "var(--color-text-muted)" },
   blocked: {
-    tone: "text-red-400",
-    bg: "bg-red-500/10 border-red-500/30",
-    dot: "#ef4444",
+    tone: "text-error",
+    badge: "error",
+    chip: "danger",
+    dot: "var(--color-error)",
   },
   alerting: {
-    tone: "text-amber-400",
-    bg: "bg-amber-500/10 border-amber-500/30",
-    dot: "#f59e0b",
+    tone: "text-warning",
+    badge: "warning",
+    chip: "warning",
+    dot: "color-mix(in srgb, var(--color-warning) 55%, var(--color-error))",
   },
   warning: {
-    tone: "text-yellow-400",
-    bg: "bg-yellow-500/10 border-yellow-500/30",
-    dot: "#eab308",
+    tone: "text-warning",
+    badge: "warning",
+    chip: "warning",
+    dot: "var(--color-warning)",
   },
   safe: {
-    tone: "text-emerald-400",
-    bg: "bg-emerald-500/10 border-emerald-500/30",
-    dot: "#22c55e",
+    tone: "text-success",
+    badge: "success",
+    chip: "success",
+    dot: "var(--color-success)",
   },
   "no-limit": {
     tone: "text-text-muted",
-    bg: "bg-bg-subtle border-border",
+    badge: "default",
     dot: "var(--color-text-muted)",
   },
 };
@@ -156,6 +178,7 @@ const STATUS_META: Record<StatusKey, { tone: string; bg: string; dot: string }> 
 
 export default function BudgetTab() {
   const t = useTranslations("usage");
+  const tCommon = useTranslations("common");
   const locale = useLocale();
   const notify = useNotificationStore();
 
@@ -422,7 +445,7 @@ export default function BudgetTab() {
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-text-muted p-8 animate-pulse">
-        <span className="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+        <Icon name="account_balance_wallet" size={20} />
         {t("loadingBudgetData")}
       </div>
     );
@@ -452,17 +475,9 @@ export default function BudgetTab() {
     <div className="flex flex-col gap-4">
       {/* Hero KPIs */}
       <Card className="p-5">
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <h2 className="text-xl font-bold flex items-center gap-2">
-              <span className="material-symbols-outlined text-[22px] text-primary">
-                account_balance_wallet
-              </span>
-              {t("budgetPageTitle")}
-            </h2>
-            <p className="text-text-muted text-xs mt-0.5">{t("budgetPageDescription")}</p>
-          </div>
-          <span className="text-[11px] text-text-muted">
+        {/* The page title and description live in the PageHeader of costs/budget (KEA-9799). */}
+        <div className="flex justify-end mb-4">
+          <span className="text-2xs text-text-muted">
             {t("budgetTemplateStorageHint", { count: templates.length })}{" "}
             <code className="text-text-main">{LS_TEMPLATES}</code>
           </span>
@@ -498,76 +513,56 @@ export default function BudgetTab() {
       {/* Filters + Templates */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap gap-2 items-center">
-          <div className="relative flex-1 min-w-[260px]">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-text-muted text-lg">
-              search
-            </span>
-            <input
-              type="text"
-              placeholder={t("budgetSearchKeysPlaceholder")}
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-3 py-2 bg-bg-base border border-border rounded-lg focus:outline-none focus:border-primary text-sm"
-            />
-          </div>
-          <select
+          <Input
+            type="search"
+            icon="search"
+            placeholder={t("budgetSearchKeysPlaceholder")}
+            aria-label={t("budgetSearchKeysPlaceholder")}
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="flex-1 min-w-[260px]"
+          />
+          <Select
             value={sortKey}
             onChange={(e) => setSortKey(e.target.value as typeof sortKey)}
-            className="bg-bg-base border border-border rounded-md px-2 py-1.5 text-xs text-text-main cursor-pointer"
+            aria-label={t("budgetSortPctUsed")}
+            className="w-auto"
           >
             <option value="usedDesc">{t("budgetSortPctUsed")}</option>
             <option value="todayDesc">{t("budgetSortTodayDollar")}</option>
             <option value="monthDesc">{t("budgetSortMonthDollar")}</option>
             <option value="name">{t("budgetSortNameAZ")}</option>
-          </select>
+          </Select>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {(["all", "blocked", "alerting", "warning", "safe", "no-limit"] as StatusKey[]).map(
-            (key) => {
-              const meta = STATUS_META[key];
-              const active = statusFilter === key;
-              const count = statusCounts[key] || 0;
-              if (key !== "all" && count === 0) return null;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setStatusFilter(key)}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border transition-colors cursor-pointer ${
-                    active
-                      ? meta.bg + " " + meta.tone
-                      : "border-border text-text-muted bg-bg-subtle hover:text-text-main"
-                  }`}
-                >
-                  {key !== "all" && (
-                    <span className="w-1.5 h-1.5 rounded-full" style={{ background: meta.dot }} />
-                  )}
-                  <span>{t(`budgetStatus.${key}`)}</span>
-                  <span className="opacity-70">{count}</span>
-                </button>
-              );
-            }
-          )}
-        </div>
+        <FilterPills
+          value={statusFilter}
+          onChange={(key) => setStatusFilter(key as StatusKey)}
+          options={(["all", "blocked", "alerting", "warning", "safe", "no-limit"] as StatusKey[])
+            .filter((key) => key === "all" || (statusCounts[key] || 0) > 0)
+            .map((key) => ({
+              value: key,
+              label: t(`budgetStatus.${key}`),
+              count: statusCounts[key] || 0,
+              tone: STATUS_META[key].chip,
+            }))}
+        />
 
         {templates.length > 0 && (
-          <div className="flex items-center gap-1.5 flex-wrap text-[11px]">
-            <span className="text-text-muted font-semibold uppercase tracking-wide mr-1">
+          <div className="flex items-center gap-1.5 flex-wrap text-2xs">
+            <span className="ci-eyebrow mr-1" data-size="2xs" data-weight="medium">
               {t("budgetTemplates")}:
             </span>
             {templates.map((tpl) => (
-              <button
+              <GuardedAction
                 key={tpl.id}
-                type="button"
+                variant="outline"
+                size="sm"
                 onClick={() => applyTemplateToSelected(tpl)}
-                disabled={selectedIds.size === 0 || saving}
-                title={
-                  selectedIds.size === 0
-                    ? t("budgetSelectKeysFirst")
-                    : t("budgetApplyToSelected", { count: selectedIds.size })
-                }
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-border bg-bg-subtle text-text-main hover:bg-black/[0.04] dark:hover:bg-white/[0.04] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                disabled={saving}
+                reason={selectedIds.size === 0 ? t("budgetSelectKeysFirst") : undefined}
+                title={t("budgetApplyToSelected", { count: selectedIds.size })}
+                className="h-7 min-h-7 gap-1 px-2.5 text-2xs"
               >
                 <span>{tpl.emoji}</span>
                 <span>{templateName(tpl)}</span>
@@ -576,7 +571,7 @@ export default function BudgetTab() {
                     ? t("budgetTemplateMonthlyAmount", { amount: tpl.monthlyLimitUsd })
                     : t("budgetTemplateDailyAmount", { amount: tpl.dailyLimitUsd })}
                 </span>
-              </button>
+              </GuardedAction>
             ))}
             {selectedIds.size > 0 && (
               <span className="text-text-muted ml-2">
@@ -590,7 +585,9 @@ export default function BudgetTab() {
       {/* Multi-key table */}
       <div className="rounded-xl border border-border overflow-hidden bg-surface">
         <div
-          className="items-center px-3 py-2 border-b border-border bg-bg-subtle/40 text-[10px] font-semibold uppercase tracking-wider text-text-muted"
+          className="ci-eyebrow items-center px-3 py-2 border-b border-border bg-bg-subtle/40"
+          data-size="3xs"
+          data-weight="medium"
           style={{
             display: "grid",
             gridTemplateColumns: "24px 28px minmax(180px,1.6fr) 90px 100px 90px 100px 80px 100px",
@@ -598,8 +595,8 @@ export default function BudgetTab() {
           }}
         >
           <div>
-            <input
-              type="checkbox"
+            <Checkbox
+              aria-label={tCommon("selectAll")}
               checked={selectedIds.size > 0 && selectedIds.size === visibleRows.length}
               ref={(el) => {
                 if (el)
@@ -667,26 +664,39 @@ function KpiBlock({
   tone?: "amber" | "red";
 }) {
   const color =
-    tone === "red" ? "text-red-400" : tone === "amber" ? "text-amber-400" : "text-text-main";
+    tone === "red" ? "text-error" : tone === "amber" ? "text-warning" : "text-text-main";
   return (
-    <div className="rounded-lg border border-border/40 bg-bg-subtle/30 px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wide text-text-muted font-semibold truncate">
+    <Card.Section>
+      <div className="ci-eyebrow truncate" data-size="3xs" data-weight="medium">
         {label}
       </div>
-      <div className={`text-xl font-bold tabular-nums leading-tight ${color}`}>{value}</div>
-      {hint && <div className="text-[10px] text-text-muted truncate">{hint}</div>}
-    </div>
+      <div className={`text-xl font-semibold tabular-nums leading-tight ${color}`}>{value}</div>
+      {hint && <div className="text-3xs text-text-muted truncate">{hint}</div>}
+    </Card.Section>
   );
 }
 
-function ProgressBarTinyColored({ value, max }: { value: number; max: number }) {
+function ProgressBarTinyColored({
+  value,
+  max,
+  label,
+}: {
+  value: number;
+  max: number;
+  /** Accessible name of the bar: the budget row it measures. */
+  label: string;
+}) {
   const pct = max > 0 ? Math.min((value / max) * 100, 100) : 0;
-  const color = pct >= 100 ? "#ef4444" : pct >= 80 ? "#f59e0b" : pct >= 50 ? "#eab308" : "#22c55e";
-  return (
-    <div className="w-full h-1 rounded-sm bg-black/[0.06] dark:bg-white/[0.06] overflow-hidden">
-      <div className="h-full" style={{ width: `${pct}%`, background: color }} />
-    </div>
-  );
+  // Same four steps as before, on the status tokens (100 % danger, 80 % alerting, 50 % warning).
+  const color =
+    pct >= 100
+      ? STATUS_META.blocked.dot
+      : pct >= 80
+        ? STATUS_META.alerting.dot
+        : pct >= 50
+          ? STATUS_META.warning.dot
+          : STATUS_META.safe.dot;
+  return <Progress value={pct} size="xs" color={color} animate={false} aria-label={label} />;
 }
 
 function BudgetRow({
@@ -726,7 +736,7 @@ function BudgetRow({
   return (
     <div style={{ borderBottom: !isLast || isExpanded ? "1px solid var(--color-border)" : "none" }}>
       <div
-        className="items-center px-3 py-2.5 hover:bg-black/[0.02] dark:hover:bg-white/[0.02] transition-colors"
+        className="items-center px-3 py-2.5 hover:bg-surface-2 transition-colors"
         style={{
           display: "grid",
           gridTemplateColumns: "24px 28px minmax(180px,1.6fr) 90px 100px 90px 100px 80px 100px",
@@ -740,60 +750,62 @@ function BudgetRow({
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <input type="checkbox" checked={isSelected} onChange={onToggleSelect} />
+          <Checkbox
+            aria-label={row.name || row.id}
+            checked={isSelected}
+            onChange={onToggleSelect}
+          />
         </div>
 
         {/* Expand chevron (clickable trigger) */}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-2xs"
+          tone="muted"
+          icon={isExpanded ? "expand_more" : "chevron_right"}
           onClick={onToggleExpand}
-          className="border-none bg-transparent p-0 flex items-center justify-center cursor-pointer"
           aria-expanded={isExpanded}
-        >
-          <span className="material-symbols-outlined text-[18px] text-text-muted">
-            {isExpanded ? "expand_more" : "chevron_right"}
-          </span>
-        </button>
+          aria-label={isExpanded ? t("cardCollapse") : t("cardExpand")}
+        />
 
         {/* Key info */}
-        <button
-          type="button"
+        <Button
+          variant="ghost"
           onClick={onToggleExpand}
-          className="text-left border-none bg-transparent p-0 cursor-pointer min-w-0"
+          aria-expanded={isExpanded}
+          className="block h-auto min-h-0 min-w-0 p-0 text-left hover:bg-transparent"
         >
           <div className="text-[13px] font-semibold text-text-main truncate">
             {row.name || row.id}
           </div>
-          <div className="text-[10px] text-text-muted truncate">
+          <div className="text-3xs text-text-muted truncate">
             {row.provider ? `${row.provider} · ` : ""}
             {row.id}
           </div>
-        </button>
+        </Button>
 
         <div className="text-right text-[12px] tabular-nums">{formatCurrency(today)}</div>
         <div className="text-right text-[12px] tabular-nums">{formatCurrency(month)}</div>
-        <div className="text-right text-[11px] text-text-muted tabular-nums">
+        <div className="text-right text-2xs text-text-muted tabular-nums">
           {daily > 0 ? `$${daily}/d` : "—"}
         </div>
-        <div className="text-right text-[11px] text-text-muted tabular-nums">
+        <div className="text-right text-2xs text-text-muted tabular-nums">
           {monthly > 0 ? `$${monthly}/m` : "—"}
         </div>
         <div className="text-right flex flex-col items-end gap-0.5">
-          <span className={`text-[11px] font-semibold tabular-nums ${meta.tone}`}>
+          <span className={`text-2xs font-semibold tabular-nums ${meta.tone}`}>
             {daily > 0 || monthly > 0 ? `${Math.round(usedPct)}%` : "—"}
           </span>
           {(daily > 0 || monthly > 0) && (
             <div className="w-14">
-              <ProgressBarTinyColored value={usedPct} max={100} />
+              <ProgressBarTinyColored value={usedPct} max={100} label={row.name || row.id} />
             </div>
           )}
         </div>
         <div className="text-center">
-          <span
-            className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-bold border ${meta.bg} ${meta.tone}`}
-          >
-            {t(`budgetStatus.${status}`).toUpperCase()}
-          </span>
+          <Badge size="sm" variant={meta.badge}>
+            {t(`budgetStatus.${status}`)}
+          </Badge>
         </div>
       </div>
 
@@ -827,6 +839,30 @@ function budgetSnapshotKey(b: BudgetSummary | null | undefined): string {
     b.resetInterval ?? "",
     b.resetTime ?? "",
   ].join("|");
+}
+
+function BudgetNextReset({
+  budget,
+  formatDateTime,
+}: {
+  budget: BudgetSummary | null;
+  formatDateTime: (value: number | null | undefined) => string;
+}) {
+  const t = useTranslations("usage");
+  const budgetCheck = budget?.budgetCheck;
+  const refusal = budgetCheck?.allowed === false ? budgetCheck : undefined;
+
+  return (
+    <>
+      <div className="text-3xs text-text-muted">
+        {t("budgetNextReset")}:{" "}
+        <span className="font-mono">
+          {formatDateTime(refusal?.blockedUntil ?? budget?.budgetResetAt)}
+        </span>
+      </div>
+      {refusal?.reason && <p className="col-span-full text-xs text-error">{refusal.reason}</p>}
+    </>
+  );
 }
 
 function BudgetRowExpanded({
@@ -866,61 +902,60 @@ function BudgetRowExpanded({
   return (
     <div className="px-12 py-4 bg-bg-subtle/30 border-t border-border space-y-4">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="rounded-md border border-border/40 bg-bg-base/30 p-3">
+        <Card.Section>
           <div className="flex items-center justify-between mb-2">
-            <h4 className="text-[11px] uppercase tracking-wide font-bold text-text-muted">
+            <h4 className="ci-eyebrow" data-size="2xs" data-weight="medium">
               {t("budgetProjection")}
             </h4>
-            <span className="text-[10px] text-text-muted">{t("budgetLinearExtrapolation")}</span>
+            <span className="text-3xs text-text-muted">{t("budgetLinearExtrapolation")}</span>
           </div>
           <div className="flex items-baseline gap-3">
             <div>
-              <div className="text-[10px] text-text-muted">{t("budgetThisMonthSoFar")}</div>
-              <div className="text-lg font-bold tabular-nums">{formatCurrency(month)}</div>
+              <div className="text-3xs text-text-muted">{t("budgetThisMonthSoFar")}</div>
+              <div className="text-lg font-semibold tabular-nums">{formatCurrency(month)}</div>
             </div>
             <span className="text-text-muted">→</span>
             <div>
-              <div className="text-[10px] text-text-muted">{t("budgetProjectedEndOfMonth")}</div>
+              <div className="text-3xs text-text-muted">{t("budgetProjectedEndOfMonth")}</div>
               <div
-                className={`text-lg font-bold tabular-nums ${
-                  projectionOver ? "text-amber-400" : "text-emerald-400"
+                className={`text-lg font-semibold tabular-nums ${
+                  projectionOver ? "text-warning" : "text-success"
                 }`}
               >
                 {formatCurrency(projection)}
                 {projectionOver && (
-                  <span className="text-[11px] ml-1.5">
+                  <span className="text-2xs ml-1.5">
                     {t("budgetAboveMonthlyLimit", { limit: formatCurrency(monthly) })}
                   </span>
                 )}
               </div>
             </div>
           </div>
-        </div>
+        </Card.Section>
 
-        <div className="rounded-md border border-border/40 bg-bg-base/30 p-3">
+        <Card.Section>
           <div className="flex items-center justify-between mb-2">
-            <h4 className="text-[11px] uppercase tracking-wide font-bold text-text-muted">
+            <h4 className="ci-eyebrow" data-size="2xs" data-weight="medium">
               {t("budgetCostBreakdown30d")}
             </h4>
-            <span className="text-[10px] text-text-muted">{t("budgetByProvider")}</span>
+            <span className="text-3xs text-text-muted">{t("budgetByProvider")}</span>
           </div>
           {breakdown === undefined ? (
-            <div className="text-[11px] text-text-muted py-2 animate-pulse">
-              {t("budgetLoading")}
-            </div>
+            <div className="text-xs text-text-muted py-2 animate-pulse">{t("budgetLoading")}</div>
           ) : breakdown.length === 0 ? (
-            <div className="text-[11px] text-text-muted py-2">{t("noSpendLast30Days")}</div>
+            <div className="text-xs text-text-muted py-2">{t("noSpendLast30Days")}</div>
           ) : (
             <div className="space-y-1.5">
               {breakdown.slice(0, 5).map((b) => (
-                <div key={b.provider} className="flex items-center gap-2 text-[11px]">
+                <div key={b.provider} className="flex items-center gap-2 text-2xs">
                   <span className="font-medium text-text-main w-24 truncate">{b.provider}</span>
-                  <div className="flex-1 h-1.5 rounded-sm bg-black/[0.08] dark:bg-white/[0.06] overflow-hidden">
-                    <div
-                      className="h-full bg-primary rounded-sm"
-                      style={{ width: `${Math.min(b.pct, 100)}%` }}
-                    />
-                  </div>
+                  <Progress
+                    value={b.pct}
+                    size="sm"
+                    animate={false}
+                    aria-label={b.provider}
+                    className="flex-1"
+                  />
                   <span className="text-text-muted tabular-nums w-16 text-right">
                     {formatCurrency(b.cost)}
                   </span>
@@ -931,64 +966,67 @@ function BudgetRowExpanded({
               ))}
             </div>
           )}
-        </div>
+        </Card.Section>
       </div>
 
-      <div className="rounded-md border border-border/40 bg-bg-base/30 p-3">
-        <h4 className="text-[11px] uppercase tracking-wide font-bold text-text-muted mb-3">
+      <Card.Section>
+        <h4 className="ci-eyebrow mb-3" data-size="2xs" data-weight="medium">
           {t("budgetLimits")}
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
-          <Input
+          <NumberInput
             label={t("budgetDailyDollar")}
-            type="number"
-            step="0.01"
-            min="0"
+            step={0.01}
+            min={0}
             placeholder="—"
-            value={form.dailyLimitUsd}
-            onChange={(e) => setForm({ ...form, dailyLimitUsd: e.target.value })}
+            value={form.dailyLimitUsd === "" ? null : Number(form.dailyLimitUsd)}
+            onValueChange={(value) =>
+              setForm({ ...form, dailyLimitUsd: value === null ? "" : String(value) })
+            }
           />
-          <Input
+          <NumberInput
             label={t("budgetWeeklyDollar")}
-            type="number"
-            step="0.01"
-            min="0"
+            step={0.01}
+            min={0}
             placeholder="—"
-            value={form.weeklyLimitUsd}
-            onChange={(e) => setForm({ ...form, weeklyLimitUsd: e.target.value })}
+            value={form.weeklyLimitUsd === "" ? null : Number(form.weeklyLimitUsd)}
+            onValueChange={(value) =>
+              setForm({ ...form, weeklyLimitUsd: value === null ? "" : String(value) })
+            }
           />
-          <Input
+          <NumberInput
             label={t("budgetMonthlyDollar")}
-            type="number"
-            step="0.01"
-            min="0"
+            step={0.01}
+            min={0}
             placeholder="—"
-            value={form.monthlyLimitUsd}
-            onChange={(e) => setForm({ ...form, monthlyLimitUsd: e.target.value })}
+            value={form.monthlyLimitUsd === "" ? null : Number(form.monthlyLimitUsd)}
+            onValueChange={(value) =>
+              setForm({ ...form, monthlyLimitUsd: value === null ? "" : String(value) })
+            }
           />
-          <Input
+          <NumberInput
             label={t("budgetWarnAtPct")}
-            type="number"
-            min="1"
-            max="100"
-            value={form.warningThreshold}
-            onChange={(e) => setForm({ ...form, warningThreshold: e.target.value })}
+            min={1}
+            max={100}
+            value={form.warningThreshold === "" ? null : Number(form.warningThreshold)}
+            onValueChange={(value) =>
+              setForm({ ...form, warningThreshold: value === null ? "" : String(value) })
+            }
           />
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-end">
           <div>
-            <label className="text-[11px] text-text-muted block mb-1">{t("resetInterval")}</label>
-            <select
+            <Select
+              label={t("resetInterval")}
               value={form.resetInterval}
               onChange={(e) =>
                 setForm({ ...form, resetInterval: e.target.value as typeof form.resetInterval })
               }
-              className="w-full px-2 py-1.5 rounded border border-border bg-bg-base text-sm"
             >
               <option value="daily">{t("budgetResetDaily")}</option>
               <option value="weekly">{t("budgetResetWeekly")}</option>
               <option value="monthly">{t("budgetResetMonthly")}</option>
-            </select>
+            </Select>
           </div>
           <Input
             label={t("resetTimeUtc")}
@@ -996,10 +1034,7 @@ function BudgetRowExpanded({
             value={form.resetTime}
             onChange={(e) => setForm({ ...form, resetTime: e.target.value })}
           />
-          <div className="text-[10px] text-text-muted">
-            {t("budgetNextReset")}:{" "}
-            <span className="font-mono">{formatDateTime(row.budget?.budgetResetAt)}</span>
-          </div>
+          <BudgetNextReset budget={row.budget} formatDateTime={formatDateTime} />
         </div>
         <div className="flex items-center gap-2 mt-3">
           <Button
@@ -1019,9 +1054,10 @@ function BudgetRowExpanded({
           >
             {t("saveLimits")}
           </Button>
-          <span className="text-[10px] text-text-muted">💡 {t("budgetHardCapComingSoon")}</span>
+          <span className="text-xs text-text-muted">💡 {t("budgetHardCapComingSoon")}</span>
         </div>
-      </div>
+      </Card.Section>
+      <KeyTokenLimits apiKeyId={row.id} />
     </div>
   );
 }

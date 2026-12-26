@@ -59,15 +59,52 @@ export async function loadOrCreateMitmCa(
   const ca = await generateMitmCa();
 
   if (!fs.existsSync(certDir)) {
-    fs.mkdirSync(certDir, { recursive: true });
+    fs.mkdirSync(certDir, { recursive: true, mode: 0o700 });
   }
 
-  fs.writeFileSync(keyPath, ca.key);
+  // Owner-only read/write from creation — the CA private key must never be group/world-
+  // readable (it can sign a trusted leaf for any host), not even before the chmod below.
+  // Both are no-ops on Windows, which does not honor POSIX mode bits.
+  fs.writeFileSync(keyPath, ca.key, { mode: 0o600 });
   fs.writeFileSync(certPath, ca.cert);
-  // Owner-only read/write — the CA private key must never be group/world-
-  // readable (it can sign a trusted leaf for any host). No-op on Windows,
-  // which does not honor POSIX chmod bits.
   fs.chmodSync(keyPath, 0o600);
+
+  return { key: ca.key, cert: ca.cert, keyPath, certPath };
+}
+
+/**
+ * Replace the persisted MITM root CA with a freshly generated one (operator
+ * "regenerate cert" under the root-CA model). Unlike
+ * {@link loadOrCreateMitmCa}, this always mints a new pair.
+ *
+ * The new pair is written to temp files first and then renamed over
+ * `ca.key`/`ca.crt`, so a generation failure never leaves the cert dir
+ * without a CA pair — which `decideCertMigration()` would read as "legacy
+ * leaf only" on an install that still has an old `server.crt`/`server.key`,
+ * silently flipping the cert model. The key is created `0o600`.
+ *
+ * Trust-store handling (untrusting the old CA, trusting the new one) is the
+ * caller's job — see `cert/regenerate.ts`.
+ */
+export async function rotateMitmCa(certDir: string = resolveMitmCertDir()): Promise<MitmCaPair> {
+  const { keyPath, certPath } = caPaths(certDir);
+  const ca = await generateMitmCa();
+
+  fs.mkdirSync(certDir, { recursive: true, mode: 0o700 });
+  const suffix = `.rotate-${process.pid}-${Date.now()}`;
+  const tmpKey = `${keyPath}${suffix}`;
+  const tmpCert = `${certPath}${suffix}`;
+  try {
+    fs.writeFileSync(tmpKey, ca.key, { mode: 0o600 });
+    fs.chmodSync(tmpKey, 0o600);
+    fs.writeFileSync(tmpCert, ca.cert);
+    fs.renameSync(tmpKey, keyPath);
+    fs.renameSync(tmpCert, certPath);
+  } finally {
+    for (const leftover of [tmpKey, tmpCert]) {
+      if (fs.existsSync(leftover)) fs.rmSync(leftover, { force: true });
+    }
+  }
 
   return { key: ca.key, cert: ca.cert, keyPath, certPath };
 }

@@ -10,28 +10,27 @@
 
 - [Chạy nhanh](#quick-run)
 - [Với tệp môi trường](#with-environment-file)
-- [Docker Compose](#docker-compose)
-- [Các profile khả dụng](#available-profiles)
-- [Cấu hình các công cụ CLI trên máy chủ khi OmniRoute chạy trong Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
+- [Docker Soạn](#docker-compose)
+- [Hồ sơ có sẵn](#available-profiles)
+- [Làm cứng container](#container-hardening)
+- [Định cấu hình công cụ CLI của máy chủ khi OmniRoute chạy trong Docker](#configuring-host-cli-tools-when-omniroute-runs-in-docker)
 - [Redis Sidecar](#redis-sidecar)
-- [Compose cho môi trường production](#production-compose)
-- [Các stage của Dockerfile](#dockerfile-stages)
+- [Soạn sản xuất](#production-compose)
+- [Các giai đoạn của Dockerfile](#dockerfile-stages)
 - [Các biến môi trường quan trọng](#critical-environment-variables)
-- [Docker Compose với Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
-- [Cloudflare Quick Tunnel](#cloudflare-quick-tunnel)
-- [Các tag image](#image-tags)
-- [Khả năng sẵn sàng: SQLite mặc định chỉ hỗ trợ một replica](#availability-default-sqlite-is-single-replica)
-- [Lưu ý quan trọng](#important-notes)
+- [Docker Soạn với Caddy (HTTPS)](#docker-compose-with-caddy-https-auto-tls)
+- [Đường hầm nhanh Cloudflare](#cloudflare-quick-tunnel)
+- [Thẻ hình ảnh](#image-tags)
+- [Cập nhật bảng điều khiển trong Docker](#dashboard-updates-in-docker)
+- [Tính khả dụng: SQLite mặc định là bản sao đơn](#availability-default-sqlite-is-single-replica)
+- [lỗi khu vực Gemini bên trong Docker](#gemini-regional-errors-inside-docker)
+- [Ghi chú quan trọng](#important-notes)
 
 ---
 
 ## Chạy nhanh
 
-> **Tự lưu trữ chỉ với một lệnh?** Xem
-> [Hướng dẫn tự lưu trữ](../getting-started/SELF_HOST_GUIDE.md) —
-> `docker compose -f docker-compose.selfhost.yml up -d` (image đã được phát hành +
-> Redis, chỉ truy cập qua loopback, không cần chọn profile). Phần Chạy nhanh bên dưới là
-> cách chạy bằng một container dành cho người dùng đã chạy Redis ở nơi khác.
+> **Tự lưu trữ trong một lệnh?** Xem [Hướng dẫn tự lưu trữ](../getting-started/SELF_HOST_GUIDE.md) — `docker compose -f docker-compose.selfhost.yml up -d` (hình ảnh đã xuất bản + Redis, chỉ lặp lại, không có lựa chọn cấu hình). Chạy nhanh bên dưới là đường dẫn một vùng chứa dành cho người dùng đã chạy Redis ở nơi khác.
 
 ```bash
 docker run -d \
@@ -40,13 +39,13 @@ docker run -d \
   --stop-timeout 40 \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Với tệp môi trường
 
 ```bash
-# Trước tiên, sao chép và chỉnh sửa .env
+# Copy and edit .env first
 cp .env.example .env
 
 docker run -d \
@@ -56,22 +55,22 @@ docker run -d \
   --env-file .env \
   -p 20128:20128 \
   -v omniroute-data:/app/data \
-  diegosouzapw/omniroute:latest
+  cheaperinference/omniroute:latest
 ```
 
 ## Docker Compose
 
 ```bash
-# Hồ sơ cơ bản (không có công cụ CLI)
+# Profile cơ bản (không có công cụ CLI)
 docker compose --profile base up -d
 
-# Hồ sơ CLI (tích hợp sẵn Claude Code, Codex, OpenClaw)
+# Profile CLI (tích hợp sẵn Claude Code, Codex, OpenClaw)
 docker compose --profile cli up -d
 
-# Hồ sơ máy chủ (ưu tiên Linux; gắn các tệp nhị phân CLI của máy chủ ở chế độ chỉ đọc)
+# Profile máy chủ (ưu tiên Linux; gắn các tệp nhị phân CLI của máy chủ ở chế độ chỉ đọc)
 docker compose --profile host up -d
 
-# Hồ sơ web (Chromium/Playwright dành cho các nhà cung cấp phiên web)
+# Profile web (Chromium/Playwright dành cho các nhà cung cấp phiên web)
 docker compose --profile web up -d
 
 # Kết hợp CLI + sidecar CLIProxyAPI
@@ -82,48 +81,72 @@ docker compose --profile cli --profile cliproxyapi up -d
 
 OmniRoute cung cấp các profile Compose cho những mô hình triển khai chính. Hãy chọn profile phù hợp với môi trường của bạn.
 
-| Profile           | Dịch vụ          | Khi nào nên sử dụng                                                                                                                                            | Lệnh                                         |
-| ----------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
-| `base` (mặc định) | `omniroute-base` | Máy chủ không giao diện / môi trường chạy tối thiểu, không tích hợp sẵn CLI của nhà cung cấp                                                                   | `docker compose --profile base up -d`        |
-| `cli`             | `omniroute-cli`  | Quy trình tác tử gọi `omniroute providers/setup/doctor` và các CLI được tích hợp sẵn (Codex, Claude Code, Droid, OpenClaw)                                     | `docker compose --profile cli up -d`         |
-| `host`            | `omniroute-host` | Máy chủ Linux cần quyền truy cập tương tự `network_mode` vào các CLI trên máy chủ bằng cách gắn `~/.local/bin`, `~/.codex`, `~/.claude`, v.v. ở chế độ chỉ đọc | `docker compose --profile host up -d`        |
-| `cliproxyapi`     | `cliproxyapi`    | Chạy sidecar [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) trên cổng `8317` để proxy CLI ngược dòng                                              | `docker compose --profile cliproxyapi up -d` |
-| `web`             | `omniroute-web`  | Các nhà cung cấp phiên web cần trình duyệt: `gemini-web`, `claude-web`, `claude-turnstile` (xây dựng `runner-web`, bao gồm Chromium)                           | `docker compose --profile web up -d`         |
+| Profile           | Dịch vụ          | Khi nào nên sử dụng                                                                                                                                                | Lệnh                                         |
+| ----------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------- |
+| `base` (mặc định) | `omniroute-base` | Máy chủ headless / runtime tối thiểu, không kèm theo CLI của nhà cung cấp                                                                                          | `docker compose --profile base up -d`        |
+| `cli`             | `omniroute-cli`  | Các quy trình agent gọi `omniroute providers/setup/doctor` và các CLI đi kèm (Codex, Claude Code, Droid, OpenClaw)                                                 | `docker compose --profile cli up -d`         |
+| `host`            | `omniroute-host` | Máy chủ Linux muốn có quyền truy cập tương tự `network_mode` vào các CLI trên máy chủ bằng cách gắn `~/.local/bin`, `~/.codex`, `~/.claude`, v.v. ở chế độ chỉ đọc | `docker compose --profile host up -d`        |
+| `cliproxyapi`     | `cliproxyapi`    | Chạy sidecar [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI) trên cổng `8317` để proxy CLI upstream                                                    | `docker compose --profile cliproxyapi up -d` |
+| `web`             | `omniroute-web`  | Các nhà cung cấp phiên web cần trình duyệt: `gemini-web`, `claude-web`, `claude-turnstile` (build `runner-web`, bao gồm Chromium)                                  | `docker compose --profile web up -d`         |
 
 > Có thể kết hợp nhiều profile: `docker compose --profile cli --profile cliproxyapi up -d`.
 
-## Cấu hình các công cụ CLI trên máy host khi OmniRoute chạy trong Docker
+## Làm cứng container
+
+Các dịch vụ ứng dụng `base`, `web`, `cli` và `host` trong `docker-compose.yml` sử dụng `cap_drop: [ALL]` và tùy chọn bảo mật `no-new-privileges:true`. Hình ảnh chạy với tư cách là người dùng không phải root `node` và lắng nghe trên các cổng cao, vì vậy nó không cần khả năng Linux. Tùy chọn bảo mật ngăn chặn các tiến trình giành được đặc quyền thông qua các tệp nhị phân setuid.
+
+Chỉ cấu hình `cli` mới gắn ổ cắm Docker cho trình cập nhật tự động. Xem [Escape Hatch: định cấu hình CLIs của chính vùng chứa](#escape-hatch-configure-the-containers-own-clis-use-sparingly) để biết các hàm ý bảo mật.
+
+Hệ thống tập tin gốc vẫn có thể ghi theo mặc định. Cấu hình `cli` ghi cấu hình CLI và bộ đệm trong thư mục chính của vùng chứa, cấu hình `web` lưu trữ trạng thái phiên Chrome và thời gian chạy Next.js có thể ghi bộ nhớ đệm bên ngoài `/app/data`.
+
+Để thử hệ thống tệp gốc chỉ đọc với cấu hình `base`, hãy lưu tệp này dưới dạng `docker-compose.override.yml` bên cạnh `docker-compose.yml`. Compose tự động đọc phần ghi đè.
+
+```yaml
+services:
+  omniroute-base:
+    read_only: true
+    tmpfs:
+      - /tmp
+```
+
+```bash
+docker compose --profile base up -d
+```
+
+Giá đỡ `/app/data` hiện có vẫn có thể ghi được. Kiểm tra khối lượng công việc của bạn trước khi sử dụng tính năng ghi đè này trong sản xuất vì nó có thể cần ghi vào các đường dẫn khác.
+
+## Cấu hình các công cụ CLI trên máy chủ khi OmniRoute chạy trong Docker
 
 `omniroute setup-codex`, `setup-claude`, `config set <tool>` và nút
-**Lưu cấu hình** trên bảng điều khiển đều ghi các tệp như `~/.codex/*.config.toml`. Những đường dẫn đó
+**Lưu cấu hình** trên bảng điều khiển đều ghi các tệp như `~/.codex/*.config.toml`. Những đường dẫn này
 chỉ có ý nghĩa trên máy nơi CLI thực sự chạy. Nếu chạy chúng bên trong
 container, dữ liệu sẽ được ghi vào thư mục home riêng của container (`/home/node` —
-image chạy với `USER node`), nơi không CLI nào trên máy host có thể đọc được và dữ liệu sẽ
-bị loại bỏ ngay khi container được tạo lại.
+image chạy với `USER node`), nơi không có CLI nào trên máy chủ đọc được và dữ liệu sẽ bị
+xóa ngay khi container được tạo lại.
 
-OmniRoute phát hiện điều này và từ chối thao tác ghi, đồng thời cung cấp hướng dẫn thay vì
+OmniRoute phát hiện trường hợp này và từ chối ghi, đồng thời đưa ra hướng dẫn thay vì
 báo thành công nhưng không thể sử dụng: CLI thoát với mã `2`, còn API phản hồi `422`
 với `containerEphemeralTarget: true`.
 
-### Khuyến nghị: chạy CLI trên máy host, chạy OmniRoute trong Docker
+### Khuyến nghị: chạy CLI trên máy chủ, OmniRoute trong Docker
 
-Container cung cấp API; CLI cấu hình các công cụ trên máy host của bạn.
+Container cung cấp API; CLI cấu hình các công cụ trên máy chủ của bạn.
 
 ```bash
 docker compose --profile base up -d
 
 npm install -g omniroute
 omniroute connect http://localhost:20128   # trỏ CLI đến container
-omniroute setup-codex                      # ghi vào ~/.codex thực tế trên máy host của bạn
+omniroute setup-codex                      # ghi vào ~/.codex thực trên máy chủ của bạn
 ```
 
 Đây là lựa chọn phù hợp khi Codex, Claude Code, Cursor hoặc các công cụ tương tự chạy trên
-máy tính xách tay của bạn — cũng là cách thiết lập thông thường.
+máy tính xách tay của bạn — đây cũng là cách thiết lập thông thường.
 
-### Phương án thay thế: bind-mount các thư mục cấu hình của máy host (profile `host`)
+### Phương án thay thế: bind-mount các thư mục cấu hình của máy chủ (profile `host`)
 
-Nếu bạn muốn chính container ghi cấu hình trên máy host, hãy mount các
-thư mục vào và trỏ `CLI_CONFIG_HOME` đến thư mục gốc của mount. Profile `host`
+Nếu bạn muốn chính container ghi cấu hình lên máy chủ, hãy mount các
+thư mục vào container và trỏ `CLI_CONFIG_HOME` đến thư mục gốc của mount. Profile `host`
 đã thực hiện sẵn việc này:
 
 ```yaml
@@ -135,12 +158,12 @@ volumes:
   - ~/.claude:/host-home/.claude:rw
 ```
 
-Bind mount là yếu tố giúp đường dẫn trở nên đáng tin cậy: OmniRoute đọc
-`/proc/self/mountinfo` và cho phép ghi vào các đường dẫn đã được mount (cũng như vào các thư mục
-có thư mục con là điểm mount, chính xác như cấu trúc `/host-home` ở trên), trong khi
-vẫn từ chối những đường dẫn chưa được mount.
+Bind mount là cơ chế giúp đường dẫn trở nên đáng tin cậy: OmniRoute đọc
+`/proc/self/mountinfo` và cho phép ghi vào các đường dẫn đã được mount (cũng như các thư mục
+có thư mục con là mount, đúng với cấu trúc `/host-home` ở trên), trong khi
+vẫn từ chối các đường dẫn chưa được mount.
 
-### Lối thoát: cấu hình các CLI riêng của container (chỉ sử dụng khi thật sự cần thiết)
+### Lối thoát: cấu hình các CLI riêng của container (chỉ dùng khi cần thiết)
 
 Khi các CLI thực sự nằm bên trong container (profile `cli`), thao tác ghi
 là có chủ đích. Truyền `--allow-container-write` cho bất kỳ lệnh `setup-*` nào hoặc đặt
@@ -149,104 +172,104 @@ kèm theo cảnh báo rằng dữ liệu sẽ không tồn tại sau khi contain
 
 > **Cảnh báo bảo mật — profile `cli` + mount `docker.sock`.**
 > Profile `cli` bind-mount `/var/run/docker.sock` để trình tự động cập nhật
-> bên trong container có thể tạo lại stack thông qua daemon trên máy host
+> bên trong container có thể tạo lại stack thông qua daemon trên máy chủ
 > (`src/lib/system/autoUpdate.ts` dò tìm socket đó và bỏ qua
-> quy trình Docker khi không có socket). Socket đó là **ranh giới tin cậy cấp root
-> của máy host**: bất kỳ thành phần nào có thể truy cập socket đều có thể điều khiển Docker daemon trên máy host với
-> quyền root — nó có thể tạo, kiểm tra, dừng và xóa bất kỳ container nào trên máy host.
-> Các hệ quả:
+> đường dẫn Docker khi không tìm thấy). Socket đó là **ranh giới tin cậy cấp root
+> của máy chủ**: bất kỳ thành phần nào có thể truy cập socket đều điều khiển Docker daemon trên máy chủ với
+> quyền root — nó có thể tạo, kiểm tra, dừng và xóa bất kỳ container nào trên máy chủ.
+> Hệ quả:
 >
-> 1. **Không bao giờ để cổng của profile `cli` lộ ra mạng.** Chỉ publish
->    trên `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
->    — việc để profile `cli` có thể được truy cập từ mạng LAN sẽ biến bất kỳ lỗ hổng RCE nào ở cấp
->    bảng điều khiển thành sự xâm phạm toàn bộ máy host.
-> 2. **Không bind thêm bất kỳ thư mục nào của máy host vào profile `cli`.**
+> 1. **Tuyệt đối không để cổng của profile `cli` truy cập được từ mạng.** Chỉ công khai
+>    cổng trên `127.0.0.1` (`ports: "127.0.0.1:${DASHBOARD_PORT:-20128}:..."`)
+>    — nếu profile `cli` có thể được truy cập từ mạng LAN, mọi lỗ hổng RCE ở cấp
+>    bảng điều khiển đều có thể dẫn đến việc toàn bộ máy chủ bị xâm phạm.
+> 2. **Không bind thêm bất kỳ thư mục nào trên máy chủ vào profile `cli`.**
 >    Docker socket kết hợp với bất kỳ mount bổ sung nào sẽ cấp cho container toàn quyền
->    đọc/ghi hệ thống tệp và cấu hình trên máy host của bạn. Nếu cần một công cụ
->    truy cập dự án, hãy chạy công cụ đó cục bộ bằng tệp thực thi CLI — không mount dự án
+>    đọc/ghi hệ thống tệp và cấu hình máy chủ của bạn. Nếu cần một công cụ
+>    truy cập dự án, hãy chạy công cụ đó cục bộ bằng tệp nhị phân CLI — không mount dự án
 >    vào container `cli`.
 >
 > Nếu không cần tự động cập nhật bên trong container, hãy tắt profile `cli`
-> (`COMPOSE_PROFILES=core,redis` hoặc giá trị ngắn hơn). Các profile khác không
+> (`COMPOSE_PROFILES=core,redis` hoặc ngắn hơn). Các profile khác không
 > mount Docker socket.
 >
 > Xem `docs/security/MITM-TPROXY-DECRYPT.md` (trong git; không được biên dịch vào `/docs`) để biết mô hình mối đe dọa liên quan
-> đến MITM, và `docs/security/SUPPLY_CHAIN.md` để biết chuỗi nguồn gốc tệp thực thi
+> đến MITM, và `docs/security/SUPPLY_CHAIN.md` để biết chuỗi nguồn gốc của các tệp nhị phân
 > `codex`/`claude-code`/`droid`/`openclaw`.
 
 ## Redis Sidecar
 
-OmniRoute dựa vào Redis để hỗ trợ bộ giới hạn tốc độ phân tán và bộ nhớ đệm dùng chung. Dịch vụ `redis` **luôn được định nghĩa** trong `docker-compose.yml` (không bị giới hạn bởi profile) và khởi động cùng với bất kỳ profile nào khác.
+OmniRoute sử dụng Redis để hỗ trợ bộ giới hạn tốc độ phân tán và bộ nhớ đệm dùng chung. Dịch vụ `redis` **luôn được định nghĩa** trong `docker-compose.yml` (không bị giới hạn bởi profile) và khởi động cùng với bất kỳ profile nào khác.
 
-| Chi tiết              | Giá trị                                     |
-| --------------------- | ------------------------------------------- |
-| Image                 | `redis:7-alpine`                            |
-| Tên container         | `omniroute-redis`                           |
-| Cổng nội bộ           | `6379`                                      |
-| Cổng máy chủ (ghi đè) | `REDIS_PORT` (mặc định là `6379`)           |
-| Địa chỉ bind (ghi đè) | `REDIS_BIND_HOST` (mặc định là `127.0.0.1`) |
-| Volume                | `omniroute-redis-data` → `/data`            |
-| Kiểm tra tình trạng   | `redis-cli ping` (khoảng thời gian 10 giây) |
+| Chi tiết                   | Giá trị                                     |
+| -------------------------- | ------------------------------------------- |
+| Image                      | `redis:7-alpine`                            |
+| Tên container              | `omniroute-redis`                           |
+| Cổng nội bộ                | `6379`                                      |
+| Cổng host (ghi đè)         | `REDIS_PORT` (mặc định là `6379`)           |
+| Địa chỉ bind host (ghi đè) | `REDIS_BIND_HOST` (mặc định là `127.0.0.1`) |
+| Volume                     | `omniroute-redis-data` → `/data`            |
+| Kiểm tra tình trạng        | `redis-cli ping` (khoảng thời gian 10 giây) |
 
 Các biến môi trường liên quan:
 
-- `REDIS_URL` — chuỗi kết nối được đưa vào ứng dụng (mặc định là `redis://redis:6379`).
-- `REDIS_PORT` — ánh xạ cổng phía máy chủ cho container Redis.
-- `REDIS_BIND_HOST` — giao diện mạng máy chủ mà cổng được công khai trên đó. Mặc định là `127.0.0.1`.
+- `REDIS_URL` — chuỗi kết nối được truyền vào ứng dụng (mặc định là `redis://redis:6379`).
+- `REDIS_PORT` — ánh xạ cổng phía host cho container Redis.
+- `REDIS_BIND_HOST` — giao diện mạng host nơi cổng được công khai. Mặc định là `127.0.0.1`.
 
-> **Tại sao mặc định dùng địa chỉ loopback:** sidecar chạy mà không có `requirepass`, còn các
-> container ứng dụng truy cập nó qua mạng compose (`redis:6379`) — cổng được công khai
-> chỉ dành cho các công cụ phía máy chủ (`redis-cli`, `npm run dev` cục bộ). Việc công khai trên
-> `0.0.0.0` sẽ khiến một Redis không được xác thực có thể bị mọi máy chủ trong mạng LAN của bạn truy cập. Nếu đặt
+> **Tại sao mặc định dùng loopback:** sidecar chạy mà không có `requirepass`, còn các container
+> ứng dụng kết nối đến nó qua mạng compose (`redis:6379`) — cổng được công khai
+> chỉ dành cho các công cụ phía host (`redis-cli`, một tiến trình `npm run dev` cục bộ). Việc công khai trên
+> `0.0.0.0` sẽ khiến Redis không có xác thực bị phơi bày cho mọi host trong mạng LAN của bạn. Nếu bạn đặt
 > `REDIS_BIND_HOST=0.0.0.0`, hãy thêm cả `--requirepass` vào `command:` của dịch vụ.
 
-Bạn **không nên tắt Redis** (bộ giới hạn tốc độ sẽ chuyển sang cơ chế dự phòng trong bộ nhớ với hiệu năng thấp hơn). Nếu bắt buộc, hãy xóa/đánh dấu chú thích khối dịch vụ `redis:` trong `docker-compose.yml` hoặc giảm số lượng instance xuống 0:
+**Không nên vô hiệu hóa Redis** (bộ giới hạn tốc độ sẽ chuyển sang cơ chế dự phòng trong bộ nhớ với hiệu năng suy giảm). Nếu bắt buộc, hãy xóa/chú thích khối dịch vụ `redis:` trong `docker-compose.yml` hoặc thu nhỏ số lượng instance xuống 0:
 
 ```bash
 docker compose up -d --scale redis=0
 ```
 
-## Compose cho môi trường production
+## Soạn sản xuất
 
-Để chạy một bản snapshot production độc lập song song với môi trường dev, hãy sử dụng `docker-compose.prod.yml`.
+Để có ảnh chụp nhanh sản xuất riêng biệt chạy cùng với nhà phát triển, hãy sử dụng `docker-compose.prod.yml`.
 
-| Chi tiết                | Giá trị                                                                                |
-| ----------------------- | -------------------------------------------------------------------------------------- |
-| Tệp                     | `docker-compose.prod.yml`                                                              |
-| Cổng dashboard mặc định | `PROD_DASHBOARD_PORT=20130` (được ánh xạ tới `${DASHBOARD_PORT:-20128}` nội bộ)        |
-| Cổng API mặc định       | `PROD_API_PORT=20131`                                                                  |
-| Image                   | `omniroute:prod` (được build từ target `runner-cli`)                                   |
-| Container Redis         | `omniroute-redis-prod` (`redis:8.6.2`, volume `redis-prod-data` chuyên dụng)           |
-| Volume dữ liệu          | `omniroute-prod-data` (có tên, được duy trì qua các lần build lại)                     |
-| Kiểm tra tình trạng     | `node healthcheck.mjs` + `redis-cli ping`, với `depends_on` phụ thuộc tình trạng Redis |
+| Chi tiết                      | Giá trị                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------ |
+| Tài liệu                      | `docker-compose.prod.yml`                                                            |
+| Cổng bảng điều khiển mặc định | `PROD_DASHBOARD_PORT=20130` (ánh xạ tới `${DASHBOARD_PORT:-20128}` nội bộ)           |
+| Cổng API mặc định             | `PROD_API_PORT=20131`                                                                |
+| Hình ảnh                      | `omniroute:prod` (được xây dựng từ mục tiêu `runner-cli` )                           |
+| thùng chứa Redis              | `omniroute-redis-prod` (`redis:8.8.5`, âm lượng `redis-prod-data` chuyên dụng)       |
+| Khối lượng dữ liệu            | `omniroute-prod-data` (được đặt tên, tồn tại qua các lần xây dựng lại)               |
+| Kiểm tra sức khỏe             | `node healthcheck.mjs` + `redis-cli ping`, với `depends_on` kiểm soát sức khỏe Redis |
 
 Cách sử dụng:
 
 ```bash
-# Build và khởi động stack production
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Theo dõi log trực tiếp
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Dừng và gỡ bỏ stack (giữ lại các volume)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Stack production chạy song song với compose dev (sử dụng tên container, cổng và volume khác nhau), vì vậy bạn có thể tiếp tục phát triển cục bộ trong khi môi trường production vẫn hoạt động.
+Ngăn xếp sản phẩm chạy song song với soạn thảo của nhà phát triển (các tên vùng chứa, cổng và ổ đĩa khác nhau), vì vậy bạn có thể tiếp tục lặp lại cục bộ trong khi quá trình sản xuất vẫn tiếp tục.
 
 ## Các giai đoạn của Dockerfile
 
-Kho lưu trữ cung cấp một Dockerfile đa giai đoạn (`Dockerfile`). Có bốn giai đoạn được công khai; hãy chọn `target` phù hợp với trường hợp sử dụng của bạn.
+Kho lưu trữ chứa Dockerfile nhiều giai đoạn (`Dockerfile`). Bốn giai đoạn được phơi bày; chọn `target` phù hợp cho trường hợp sử dụng của bạn.
 
-| Giai đoạn     | Image cơ sở           | Mục đích                                                                                                                                                                                                                                                                                                                               |
-| ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `builder`     | `node:26-trixie-slim` | Cài đặt các dependency (`npm ci --legacy-peer-deps`) và chạy `npm run build` (mặc định dùng Turbopack — xem phần Tài nguyên tại thời điểm build bên dưới)                                                                                                                                                                              |
-| `runner-base` | `node:26-trixie-slim` | Môi trường runtime production với đầu ra standalone của Next.js. **Không đi kèm CLI của nhà cung cấp.**                                                                                                                                                                                                                                |
-| `runner-cli`  | `runner-base`         | Bổ sung `git`, `docker.io`, `docker-compose` và các CLI toàn cục: `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`. **Hãy chọn giai đoạn này cho các quy trình tác nhân.**                                                                                                                                            |
-| `runner-web`  | `runner-base`         | Bổ sung Playwright + trình duyệt Chromium (`--with-deps`) cho các nhà cung cấp phiên web: `gemini-web`, `claude-web`, `claude-turnstile`. **Hãy chọn giai đoạn này khi bạn sử dụng các nhà cung cấp đó** — image thông thường sẽ gặp lỗi khi xử lý yêu cầu nếu không có thành phần này (xem ghi chú `-web` trong phần Kênh phát hành). |
+| Sân khấu      | Hình ảnh cơ sở        | Mục đích                                                                                                                                                                                                                                                                                                             |
+| ------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `builder`     | `node:26-trixie-slim` | Cài đặt deps (`npm ci --legacy-peer-deps`) và chạy `npm run build` (Turbopack theo mặc định — xem Tài nguyên thời gian xây dựng bên dưới)                                                                                                                                                                            |
+| `runner-base` | `node:26-trixie-slim` | Thời gian chạy sản xuất với đầu ra độc lập Next.js.** Không có nhà cung cấp CLIs đi kèm.**                                                                                                                                                                                                                           |
+| `runner-cli`  | `runner-base`         | Thêm `git`, `docker.io`, `docker-compose` và CLIs toàn cầu : `@openai/codex`, `@anthropic-ai/claude-code`, `droid`, `openclaw`.** Chọn tùy chọn này cho quy trình làm việc tác nhân.**                                                                                                                               |
+| `runner-web`  | `runner-base`         | Thêm Playwright + một trình duyệt Chrome (`--with-deps`) cho các nhà cung cấp phiên web: `gemini-web`, `claude-web`, `claude-turnstile`.** Chọn điều này khi bạn sử dụng các nhà cung cấp đó** — hình ảnh đơn giản không thành công tại thời điểm yêu cầu nếu không có nó (xem ghi chú `-web` trong Kênh phát hành). |
 
-Build thủ công một target cụ thể:
+Xây dựng mục tiêu cụ thể theo cách thủ công:
 
 ```bash
 docker build --target runner-base -t omniroute:base .
@@ -254,20 +277,19 @@ docker build --target runner-cli  -t omniroute:cli  .
 docker build --target runner-web  -t omniroute:web  .
 ```
 
-### Tài nguyên tại thời điểm build
+### Tài nguyên thời gian xây dựng
 
-Ba đối số build kiểm soát mức tài nguyên mà giai đoạn `builder` tiêu thụ. Chúng chỉ áp dụng tại thời điểm build —
-`OMNIROUTE_MEMORY_MB` (bên dưới) là một tùy chọn runtime riêng biệt.
+Ba đối số xây dựng kiểm soát chi phí của giai đoạn `builder`. Chúng chỉ có trong thời gian xây dựng — `OMNIROUTE_MEMORY_MB` (bên dưới) là một núm thời gian chạy riêng biệt.
 
-| Đối số build                | Mặc định | Tác dụng                                                                                           |
-| --------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_USE_TURBOPACK`   | `0`      | `0` build bằng webpack: mức sử dụng bộ nhớ đỉnh thấp hơn nhưng chậm hơn. `1` bật Turbopack.        |
-| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`   | Giới hạn heap V8 (`--max-old-space-size`) cho tiến trình `next build` được khởi chạy.              |
-| `OMNIROUTE_BUILD_WORKERS`   | `2`      | Cung cấp giá trị cho `CIRCLE_NODE_TOTAL`; Next suy ra `workers = N - 1` để thu thập dữ liệu trang. |
+| Xây dựng đối số             | Mặc định | Tác dụng                                                                                          |
+| --------------------------- | -------- | ------------------------------------------------------------------------------------------------- |
+| `OMNIROUTE_USE_TURBOPACK`   | `0`      | xây dựng `0` bằng webpack: bộ nhớ tối đa thấp hơn, chậm hơn. `1` chọn tham gia Turbopack.         |
+| `OMNIROUTE_BUILD_MEMORY_MB` | `6144`   | Trần đống V8 (`--max-old-space-size`) cho `next build` sinh ra .                                  |
+| `OMNIROUTE_BUILD_WORKERS`   | `2`      | Nguồn cấp dữ liệu `CIRCLE_NODE_TOTAL`; Tiếp theo lấy `workers = N - 1` để thu thập dữ liệu trang. |
 
-`OMNIROUTE_BUILD_WORKERS` là tùy chọn cần tăng trên một máy build mạnh và là tùy chọn cần nghi ngờ khi một quá trình build bị giới hạn tài nguyên dừng **sau** `✓ Compiled successfully`. Mỗi worker xử lý dữ liệu trang là một tiến trình riêng, và bản thân tiến trình `next build` cha cũng vậy; một lần tái hiện trực tiếp trên VPS (issue #7518) đo được RSS đỉnh của mỗi tiến trình là khoảng ~4.5 GB, không phụ thuộc vào cờ heap `NODE_OPTIONS` (Turbopack biên dịch trong bộ nhớ native/Rust bên ngoài heap V8). Giá trị mặc định `2` (→ 1 worker, tổng cộng 2 tiến trình) được định cỡ cho các runner do GitHub lưu trữ có 16 GB / 4 vCPU mà pipeline phát hành sử dụng. Với giá trị `8` (→ 7 worker), runner đó đã hết bộ nhớ và buildkit làm bước này thất bại với `ResourceExhausted: ... cannot allocate memory`; giá trị `3` (→ 2 worker) vẫn không phù hợp sau khi RSS trên mỗi tiến trình được đo trực tiếp thay vì suy luận. `tests/unit/docker-build-memory-budget.test.ts` thực hiện phép tính dựa trên số liệu đo được và sẽ thất bại nếu một trong hai tùy chọn vượt quá khả năng của runner.
+`OMNIROUTE_BUILD_WORKERS` là người kêu gọi một người xây dựng lớn và là người nghi ngờ khi một công trình bị hạn chế chết** sau đó** `✓ Compiled successfully`. Mỗi nhân viên dữ liệu trang là một quy trình riêng và bản thân `next build` gốc cũng vậy; một bản sao VPS trực tiếp (vấn đề #7518) đã đo RSS đỉnh của mỗi quá trình ở ~ 4,5 GB độc lập với cờ heap `NODE_OPTIONS` (Turbopack biên dịch trong bộ nhớ native/Rust bên ngoài vùng heap V8). Mặc định của `2` (→ 1 worker, tổng cộng 2 quy trình) có kích thước cho 16 GB / 4 vCPU chạy trên máy chủ GitHub mà đường dẫn xuất bản sử dụng. Tại `8` (→ 7 công nhân), Á hậu đó đã hết bộ nhớ và buildkit không thực hiện được bước `ResourceExhausted: ... cannot allocate memory`; `3` (→ 2 công nhân) vẫn không phù hợp khi RSS trên mỗi quy trình được đo trực tiếp thay vì suy ra. `tests/unit/docker-build-memory-budget.test.ts` thực hiện phép tính số học so với số đo được và không thành công nếu một trong hai núm vượt quá đường chạy.
 
-Turbopack biên dịch trong bộ nhớ Rust native nằm **bên ngoài** heap V8, vì vậy `OMNIROUTE_BUILD_MEMORY_MB` không giới hạn bộ nhớ đó. Trên máy chủ có giới hạn bộ nhớ, quá trình build sau đó bị OOM killer gửi SIGKILL mà không có bất kỳ nội dung lỗi nào — nó chỉ đơn giản dừng giữa chừng tại `Creating an optimized production build`, trông giống như bị treo thay vì hết bộ nhớ. Đó là lý do `Dockerfile` mặc định sử dụng webpack (`OMNIROUTE_USE_TURBOPACK=0`), không giống `npm run dev` / `npm run build`, nơi Turbopack là mặc định trong mã nguồn: một lệnh `docker build .` thuần túy không có đối số build (như cách Railway và các nền tảng triển khai một lần nhấp khác chạy) không được phép dừng âm thầm trên máy build bị giới hạn bộ nhớ. Các image đã phát hành vốn đã truyền `OMNIROUTE_USE_TURBOPACK=0` một cách tường minh trong `docker-publish.yml`. Trên máy build có nhiều RAM, hãy bật Turbopack để build nhanh hơn:
+Turbopack biên dịch trong bộ nhớ Rust gốc tồn tại** ngoài** đống V8, vì vậy `OMNIROUTE_BUILD_MEMORY_MB` không ràng buộc nó. Trên máy chủ có trần bộ nhớ, bản dựng sau đó sẽ là SIGKILLed bởi OOM Killer mà không có văn bản lỗi nào cả — nó chỉ dừng ở giữa `Creating an optimized production build`, đọc giống như bị treo chứ không phải là hết bộ nhớ. Đó là lý do tại sao `Dockerfile` mặc định là webpack (`OMNIROUTE_USE_TURBOPACK=0`), không giống như `npm run dev` / `npm run build`, trong đó Turbopack là mã mặc định: một `docker build .` trần không có đối số xây dựng (những gì Đường sắt và các máy chủ một cú nhấp chuột khác chạy) không được chết lặng lẽ trên trình tạo giới hạn bộ nhớ. Các hình ảnh được xuất bản đã vượt qua `OMNIROUTE_USE_TURBOPACK=0` một cách rõ ràng trong `docker-publish.yml`. Trên trình tạo có nhiều RAM, hãy chọn tham gia Turbopack để xây dựng nhanh hơn:
 
 ```bash
 docker build --target runner-base \
@@ -275,85 +297,76 @@ docker build --target runner-base \
   -t omniroute:base .
 ```
 
-`webpackBuildWorker` được bật, vì vậy `next build` chạy một tiến trình cha **và** một tiến trình worker, đồng thời mỗi tiến trình tuân theo `OMNIROUTE_BUILD_MEMORY_MB` một cách riêng biệt. Hãy đặt giới hạn bộ nhớ của container cao hơn khoảng gấp đôi giá trị đó, không phải chỉ bằng một lần.
+`webpackBuildWorker` được bật, vì vậy `next build` chạy cha mẹ** Và** một quy trình công nhân và mỗi quy trình tôn vinh `OMNIROUTE_BUILD_MEMORY_MB` riêng biệt. Kích thước trần container ở trên gần gấp đôi giá trị đó chứ không phải một lần.
 
-Số liệu đo trên cây mã nguồn này (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
+Đo trên cây này (`--target runner-base`, `OMNIROUTE_BUILD_MEMORY_MB=6144`):
 
-| Trình đóng gói | Giới hạn container | Kết quả                                      |
-| -------------- | ------------------ | -------------------------------------------- |
-| Turbopack      | 8 GiB / 16 GiB     | Bị OOM kill ở cả hai mức, không có thông báo |
-| webpack        | 8 GiB              | Worker build bị SIGKILL                      |
-| webpack        | 12 GiB             | Thành công, đạt đỉnh ở 11.1 GiB              |
+| người đóng gói | Trần container | Kết quả                          |
+| -------------- | -------------- | -------------------------------- |
+| Turbopack      | 8 GiB / 16 GiB | OOM-giết cả hai, âm thầm         |
+| gói web        | 8 GiB          | công nhân xây dựng SIGKILLed     |
+| gói web        | 12 GiB         | đã thành công, đạt đỉnh 11,1 GiB |
 
-### Giá trị mặc định khi chạy
+### Mặc định thời gian chạy
 
-Các giá trị mặc định được `runner-base` export: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
+Mặc định được xuất bởi `runner-base`: `PORT=20128`, `HOSTNAME=0.0.0.0`, `OMNIROUTE_MEMORY_MB=1024`, `NODE_OPTIONS=--max-old-space-size=1024`, `DATA_DIR=/app/data`, `OMNIROUTE_MIGRATIONS_DIR=/app/migrations`.
 
 Hành vi bộ nhớ trong Docker:
 
-- Image thiết lập `OMNIROUTE_MEMORY_MB=1024` và suy ra `NODE_OPTIONS=--max-old-space-size=1024` từ biến này.
-- Tiến trình máy chủ thực tế được khởi chạy bởi trình khởi chạy độc lập; trình này đọc `OMNIROUTE_MEMORY_MB` và nối thêm `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
-- Node sử dụng giá trị `--max-old-space-size` được lặp lại sau cùng, vì vậy việc thiết lập `OMNIROUTE_MEMORY_MB` sẽ kiểm soát giới hạn heap Docker có hiệu lực.
-- Vì image luôn thiết lập biến này, cơ chế dự phòng tự hiệu chỉnh theo RAM của trình khởi chạy sẽ không bao giờ được áp dụng trong Docker. Hãy tăng giá trị này một cách rõ ràng theo khối lượng công việc (bảng bên dưới). `2048` vẫn quá nhỏ đối với `/v1/responses` của tác nhân lập trình.
+- Hình ảnh đặt `OMNIROUTE_MEMORY_MB=1024` và lấy `NODE_OPTIONS=--max-old-space-size=1024` từ nó.
+- Quá trình máy chủ thực tế được bắt đầu bởi trình khởi chạy độc lập, trình khởi chạy này đọc `OMNIROUTE_MEMORY_MB` và nối thêm `--max-old-space-size=<OMNIROUTE_MEMORY_MB>`.
+- Nút sử dụng giá trị `--max-old-space-size` lặp lại lần cuối, do đó, việc đặt `OMNIROUTE_MEMORY_MB` sẽ kiểm soát giới hạn vùng nhớ Docker hiệu quả.
+- Bởi vì hình ảnh luôn đặt nó nên dự phòng hiệu chỉnh RAM của trình khởi chạy không bao giờ áp dụng theo Docker. Tăng nó một cách rõ ràng cho khối lượng công việc (bảng bên dưới). `2048` vẫn còn quá nhỏ đối với tác nhân mã hóa `/v1/responses`.
 
-### RAM thời gian chạy cho các tác nhân lập trình
+### Thời gian chạy RAM cho các tác nhân mã hóa
 
-Mức mặc định 1 GiB của Docker là ngưỡng tối thiểu cho dashboard/trò chuyện nhẹ, không phải mức dành cho môi trường production. Các phần thân `POST /v1/responses` dài (hàng trăm tin nhắn, hàng chục công cụ) giữ lại nhiều đồ thị trong bộ nhớ trong quá trình nén. Hai yêu cầu chồng lấn có kích thước khoảng ~3 MiB / ~750k token đã khiến V8 dừng đột ngột ở old-space **12 GiB** (`FATAL ERROR: Reached heap limit`) và cũng gặp lỗi OOM của cgroup 16 GiB. Xem [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849).
+Mặc định 1 GiB Docker là sàn dashboard/light-chat, không phải quy mô sản xuất. Phần thân `POST /v1/responses` dài (hàng trăm tin nhắn, hàng chục công cụ) giữ lại nhiều biểu đồ trong bộ nhớ trong quá trình nén. Hai yêu cầu mã thông báo ~ 3 MiB / ~ 750k chồng chéo đã hủy bỏ V8 tại một** 12 GiB** không gian cũ (`FATAL ERROR: Reached heap limit`) và cũng đạt 16 GiB cgroup OOM. Xem [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849).
 
-Hãy đặt kích thước **`--memory` của cgroup cao hơn heap** — bộ đệm native, SQLite và dữ liệu trung gian khi nén nằm bên ngoài V8.
+Kích cỡ** cgroup `--memory` phía trên heap** bộ đệm gốc —, SQLite và các trung gian nén nằm bên ngoài V8.
 
-| Khối lượng công việc                       | `OMNIROUTE_MEMORY_MB`          | Container / cgroup     | Ghi chú                                                                                                        |
-| ------------------------------------------ | ------------------------------ | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Dashboard, một cuộc trò chuyện nhẹ         | `1024` (mặc định image)        | ≥2 GiB                 |                                                                                                                |
-| Một tác nhân lập trình (Claude/Codex/Grok) | `8192`                         | ≥10 GiB                | Phiên `/v1/responses` đơn điển hình                                                                            |
-| Hai `/v1/responses` dài đồng thời          | `10240`–`12288`                | ≥12–16 GiB             | Đã ghi nhận V8 dừng đột ngột ở heap ~12 GiB                                                                    |
-| Ba ngữ cảnh dài trở lên đồng thời          | không chạy trên một tiến trình | tuần tự hóa / thêm RAM | Mặc định chỉ cho phép 1 tác vụ nặng đang xử lý; tăng giới hạn này mà không tăng RAM sẽ khiến lỗi dừng tái diễn |
+| Khối lượng công việc                           | `OMNIROUTE_MEMORY_MB`        | Vùng chứa / nhóm       | Ghi chú                                                                                                    |
+| ---------------------------------------------- | ---------------------------- | ---------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Trang tổng quan, một cuộc trò chuyện nhẹ nhàng | `1024` (hình ảnh mặc định)   | ≥2 GiB                 |                                                                                                            |
+| Một tác nhân mã hóa (Claude/Codex/Grok)        | `8192`                       | ≥10 GiB                | `/v1/responses` một phiên điển hình                                                                        |
+| Hai `/v1/responses` dài đồng thời              | `10240`–`12288`              | ≥12–16 GiB             | Đã đo V8 bị hủy bỏ ở ~ 12 GiB                                                                              |
+| Ba bối cảnh dài đồng thời +                    | không làm trên một quy trình | tuần tự hóa / thêm RAM | Tỷ lệ nhập học hạng nặng mặc định là 1 trên chuyến bay; nuôi nó mà không có RAM giới thiệu lại việc hủy bỏ |
 
-`omniroute serve` trên bare metal hiệu chỉnh ở mức ~35% RAM (giới hạn trong khoảng `[512, 4096]`) khi `OMNIROUTE_MEMORY_MB` **chưa được thiết lập**. Docker luôn thiết lập giá trị `1024`, vì vậy cơ chế hiệu chỉnh đó không bao giờ chạy trong image chính thức.
+`omniroute serve` trên kim loại trần hiệu chỉnh ~ 35% RAM ( `[512, 4096]` được kẹp) khi `OMNIROUTE_MEMORY_MB`** bỏ đặt** . Docker luôn đặt `1024`, do đó hiệu chuẩn không bao giờ chạy trong hình ảnh chính thức.
 
 ```bash
 docker run -d --name omniroute --restart unless-stopped --stop-timeout 40 \
   -e OMNIROUTE_MEMORY_MB=8192 --memory=10g \
-  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data diegosouzapw/omniroute:latest
+  -p 127.0.0.1:20128:20128 -v omniroute-data:/app/data cheaperinference/omniroute:latest
 ```
 
 ## Các biến môi trường quan trọng
 
 Ngoài các giá trị mặc định được ghi lại trong [ENVIRONMENT.md](../reference/ENVIRONMENT.md), các biến sau đây là quan trọng nhất khi chạy trong Docker:
 
-| Biến                          | Mục đích                                                                                                                                                                                                                                                          | Mặc định                      |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| `OMNIROUTE_WS_BRIDGE_SECRET`  | Bí mật dùng chung cho cầu nối WebSocket. **Bắt buộc trong môi trường production** — hãy đặt thành một chuỗi ngẫu nhiên mạnh.                                                                                                                                      | chưa đặt (phải được cung cấp) |
-| `REDIS_URL`                   | Chuỗi kết nối cho bộ giới hạn tốc độ / backend bộ nhớ đệm                                                                                                                                                                                                         | `redis://redis:6379`          |
-| `REDIS_PORT`                  | Cổng phía máy chủ cho container Redis đi kèm                                                                                                                                                                                                                      | `6379`                        |
-| `REDIS_BIND_HOST`             | Giao diện máy chủ mà cổng Redis đi kèm được công bố trên đó (loopback trừ khi bạn thêm AUTH)                                                                                                                                                                      | `127.0.0.1`                   |
-| `AUTO_UPDATE_HOST_REPO_DIR`   | Đường dẫn máy chủ được gắn vào profile `cli` tại `/workspace/omniroute` cho các quy trình tự cập nhật                                                                                                                                                             | `.` (thư mục hiện tại)        |
-| `OMNIROUTE_MEMORY_MB`         | Giới hạn heap Node khi chạy cho máy chủ Docker độc lập; ghi đè giá trị mặc định của image ở trên. Các agent lập trình: `8192`+ (xem [RAM khi chạy](#runtime-ram-for-coding-agents)).                                                                              | `1024`                        |
-| `DASHBOARD_PORT` / `API_PORT` | Ghi đè các cổng được công bố cho dashboard (20128) và API (20129)                                                                                                                                                                                                 | `20128` / `20129`             |
-| `APP_BIND_HOST`               | Giao diện máy chủ mà docker-compose công bố các cổng dashboard/API/live-WS trên đó. Với `REQUIRE_API_KEY=false` (mặc định), `0.0.0.0` sẽ đưa proxy `/v1` ẩn danh ra LAN — chỉ mở rộng phạm vi khi dùng `REQUIRE_API_KEY=true` hoặc có reverse proxy ở phía trước. | `127.0.0.1`                   |
-| `CLIPROXY_BIND_HOST`          | Giao diện máy chủ mà docker-compose công bố sidecar `cliproxyapi` trên đó — volume dữ liệu của nó chứa thông tin xác thực của nhà cung cấp.                                                                                                                       | `127.0.0.1`                   |
-| `OMNIROUTE_PLUGINS_DIR`       | Thư mục mà trình quét plugin khi chạy sẽ đọc và cài đặt vào. Hãy đặt biến này khi các plugin được bind-mount: giá trị mặc định phụ thuộc vào `HOME`, nhưng image không nhất thiết phải export biến này.                                                           | `~/.omniroute/plugins`        |
-| `OMNIROUTE_BASE_PATH`         | Đường dẫn con URL khi ứng dụng được công bố phía sau reverse proxy (ví dụ: `/omniroute`)                                                                                                                                                                          | _(trống = thư mục gốc)_       |
-| `NEXT_PUBLIC_BASE_URL`        | Origin công khai của trình duyệt, bao gồm cả đường dẫn con (ví dụ: `https://host/omniroute`)                                                                                                                                                                      | chưa đặt                      |
-| `PROD_DASHBOARD_PORT`         | Cổng dashboard phía máy chủ cho `docker-compose.prod.yml`                                                                                                                                                                                                         | `20130`                       |
-| `CLIPROXYAPI_PORT`            | Cổng phía máy chủ cho sidecar `cliproxyapi`                                                                                                                                                                                                                       | `8317`                        |
+| Biến                          | Mục đích                                                                                                                                                                                                                                                                          | Mặc định                      |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| `OMNIROUTE_WS_BRIDGE_SECRET`  | Bí mật dùng chung cho cầu nối WebSocket. **Bắt buộc trong môi trường production** — hãy đặt thành một chuỗi ngẫu nhiên mạnh.                                                                                                                                                      | chưa đặt (phải được cung cấp) |
+| `REDIS_URL`                   | Chuỗi kết nối cho backend giới hạn tốc độ / bộ nhớ đệm                                                                                                                                                                                                                            | `redis://redis:6379`          |
+| `REDIS_PORT`                  | Cổng phía host cho container Redis đi kèm                                                                                                                                                                                                                                         | `6379`                        |
+| `REDIS_BIND_HOST`             | Giao diện mạng của host mà cổng Redis đi kèm được công bố trên đó (loopback trừ khi bạn thêm AUTH)                                                                                                                                                                                | `127.0.0.1`                   |
+| `AUTO_UPDATE_HOST_REPO_DIR`   | Đường dẫn trên host được gắn vào profile `cli` tại `/workspace/omniroute` cho các quy trình tự cập nhật                                                                                                                                                                           | `.` (thư mục hiện tại)        |
+| `OMNIROUTE_MEMORY_MB`         | Giới hạn heap Node khi chạy cho máy chủ Docker độc lập; ghi đè giá trị mặc định của image ở trên. Các tác nhân lập trình: `8192`+ (xem [RAM khi chạy](#runtime-ram-for-coding-agents)).                                                                                           | `1024`                        |
+| `DASHBOARD_PORT` / `API_PORT` | Ghi đè các cổng được công bố cho dashboard (20128) và API (20129)                                                                                                                                                                                                                 | `20128` / `20129`             |
+| `APP_BIND_HOST`               | Giao diện mạng của host mà docker-compose công bố các cổng dashboard/API/live-WS trên đó. Với `REQUIRE_API_KEY=false` (mặc định), `0.0.0.0` sẽ mở proxy `/v1` ẩn danh cho mạng LAN — chỉ mở rộng phạm vi khi dùng `REQUIRE_API_KEY=true` hoặc đặt một reverse proxy ở phía trước. | `127.0.0.1`                   |
+| `CLIPROXY_BIND_HOST`          | Giao diện mạng của host mà docker-compose công bố sidecar `cliproxyapi` trên đó — volume dữ liệu của nó chứa thông tin xác thực của nhà cung cấp.                                                                                                                                 | `127.0.0.1`                   |
+| `OMNIROUTE_PLUGINS_DIR`       | Thư mục mà trình quét plugin trong runtime đọc và cài đặt vào. Hãy thiết lập biến này khi các plugin được bind-mount: giá trị mặc định phụ thuộc vào `HOME`, nhưng image không nhất thiết phải export biến này.                                                                   | `~/.omniroute/plugins`        |
+| `OMNIROUTE_BASE_PATH`         | Đường dẫn con URL khi ứng dụng được công bố phía sau reverse proxy (ví dụ: `/omniroute`)                                                                                                                                                                                          | _(trống = thư mục gốc)_       |
+| `NEXT_PUBLIC_BASE_URL`        | Origin công khai trên trình duyệt, bao gồm cả đường dẫn con (ví dụ: `https://host/omniroute`)                                                                                                                                                                                     | chưa đặt                      |
+| `PROD_DASHBOARD_PORT`         | Cổng dashboard phía host cho `docker-compose.prod.yml`                                                                                                                                                                                                                            | `20130`                       |
+| `CLIPROXYAPI_PORT`            | Cổng phía host cho sidecar `cliproxyapi`                                                                                                                                                                                                                                          | `8317`                        |
 
-## Reverse Proxy trên đường dẫn con (Traefik / nginx)
+## Proxy ngược trên đường dẫn phụ (Traefik/nginx)
 
-`basePath` của Next.js được biên dịch vào bundle độc lập. OmniRoute ghi lại giá trị đã được nhúng
-trong một tệp đánh dấu tại thư mục gốc của ứng dụng (được ghi trong quá trình `npm run build`; được đọc bởi
-`scripts/docker/ensure-docker-base-path.mjs`) và so sánh giá trị đó với
-`OMNIROUTE_BASE_PATH` khi container khởi động. Khi chúng khác nhau và image được
-xây dựng cho thư mục gốc của miền, entrypoint sẽ ghi lại các manifest độc lập, các
-giá trị chuỗi `basePath`/`assetPrefix` được nhúng (Next 16 kết xuất URL tài nguyên SSR chỉ từ
-`assetPrefix` — trình vá sẽ ánh xạ đường dẫn con vào đó), các URL tài nguyên
-`/_next/static` được nhúng (manifest tham chiếu phía máy khách, nội dung đa phương tiện được nhập, các
-trang lỗi được kết xuất trước) và shim `process.env` phía máy khách trước khi
-`node dev/run-standalone.mjs` chạy.
+Next.js `basePath` được biên dịch thành gói độc lập. OmniRoute ghi lại giá trị đã nướng trong tệp canh gác ở thư mục gốc của ứng dụng (được viết trong `npm run build`; được đọc bởi `scripts/docker/ensure-docker-base-path.mjs`) và so sánh nó với `OMNIROUTE_BASE_PATH` khi vùng chứa khởi động. Khi chúng khác nhau và hình ảnh được tạo cho miền gốc, điểm nhập sẽ ghi lại các tệp kê khai độc lập, các ký tự `basePath`/`assetPrefix` được nhúng (Phần 16 tiếp theo hiển thị nội dung SSR URLs chỉ từ `assetPrefix` —, trình vá lỗi phản ánh đường dẫn con vào đó), nội dung `/_next/static` đã nướng URLs (các bảng kê khai tham chiếu máy khách, nhập phương tiện, các trang lỗi được hiển thị trước) và `process.env` shim máy khách trước khi `node dev/run-standalone.mjs` chạy.
 
-### Xây dựng bằng Compose (khuyến nghị)
+### Soạn bản dựng (được đề xuất)
 
-Đặt cả hai biến trong `.env`, sau đó xây dựng lại để image và môi trường chạy đồng nhất:
+Đặt cả hai biến trong `.env`, sau đó xây dựng lại để hình ảnh và thời gian chạy đồng ý:
 
 ```bash
 # .env
@@ -365,69 +378,52 @@ NEXT_PUBLIC_BASE_URL=https://myhostname.example.com/omniroute
 docker compose --profile base up -d --build
 ```
 
-`docker-compose.yml` chuyển tiếp `OMNIROUTE_BASE_PATH` dưới dạng đối số xây dựng Docker và
-biến môi trường khi chạy.
+`docker-compose.yml` chuyển tiếp `OMNIROUTE_BASE_PATH` dưới dạng Docker build-arg và dưới dạng biến môi trường thời gian chạy.
 
-### Image gốc được dựng sẵn + đường dẫn con khi chạy
+### Đường dẫn con thời gian chạy + hình ảnh gốc dựng sẵn
 
-Các image `diegosouzapw/omniroute:*` đã phát hành được xây dựng cho thư mục gốc của miền. Bạn vẫn có thể
-đặt `OMNIROUTE_BASE_PATH` khi chạy; container sẽ vá bundle một lần khi khởi động.
-Hãy ghép biến này với origin công khai tương ứng:
+Hình ảnh `cheaperinference/omniroute:*` đã xuất bản được xây dựng cho miền gốc. Bạn vẫn có thể đặt `OMNIROUTE_BASE_PATH` khi chạy; vùng chứa sẽ vá gói đó một lần khi khởi động. Ghép nối nó với nguồn gốc công khai phù hợp:
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     environment:
       OMNIROUTE_BASE_PATH: /omniroute
       NEXT_PUBLIC_BASE_URL: https://myhostname.example.com/omniroute
 ```
 
-Cấu hình reverse proxy để chuyển tiếp **toàn bộ** đường dẫn bên ngoài (không loại bỏ
-tiền tố). Traefik phải định tuyến `PathPrefix(`/omniroute`)` đến container mà không dùng
-`StripPrefix`, để Next.js nhận `/omniroute/...` và phân phối tài nguyên từ
-`/omniroute/_next/...`.
+Định cấu hình proxy ngược để chuyển tiếp** đầy** đường dẫn bên ngoài (không loại bỏ tiền tố). Traefik nên định tuyến `PathPrefix(`/omniroute `)` đến vùng chứa không có `StripPrefix`, để Next.js nhận `/omniroute/...` và phân phát nội dung từ `/omniroute/_next/...`.
 
-Healthcheck của Docker thăm dò endpoint vòng đời nhẹ `/healthz` với tiền tố
-`OMNIROUTE_BASE_PATH` đang hoạt động. `/api/monitoring/health` vẫn khả dụng cho
-hoạt động chẩn đoán thủ công/trên bảng điều khiển; để chuyển HEALTHCHECK của container trở lại endpoint đó (ví dụ
-nhằm áp dụng kiểm tra sức khỏe chuyên sâu), hãy đặt `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`.
-Đường dẫn đó là một kiểm tra **chuyên sâu** (DB + bản tóm tắt giám sát) — phù hợp với
-`HEALTHCHECK` không thường xuyên của Docker nếu bạn chọn bật lại, nhưng **không** phù hợp với
-các khoảng thời gian `livenessProbe` của Kubernetes.
+Kiểm tra sức khỏe Docker thăm dò điểm cuối vòng đời `/healthz` hạng nhẹ có tiền `OMNIROUTE_BASE_PATH` hoạt động. `/api/monitoring/health` vẫn có sẵn để chẩn đoán human/dashboard ; để trỏ lại vùng chứa HEALTHCHECK vào nó (ví dụ: để thực thi sức khỏe sâu), hãy đặt `OMNIROUTE_HEALTHCHECK_PATH=/api/monitoring/health`. Con đường đó là một** sâu** kiểm tra (DB + tóm tắt giám sát) — phù hợp với `HEALTHCHECK` không thường xuyên của Docker nếu bạn chọn tham gia lại, nhưng** không** cho các khoảng `livenessProbe` Kubernetes.
 
-Đối với các trình điều phối (Kubernetes, Nomad, v.v.):
+Dành cho người điều phối (Kubernetes, Nomad, v.v.):
 
-| Thăm dò               | Nên dùng                                                               | Tránh                                                           |
-| --------------------- | ---------------------------------------------------------------------- | --------------------------------------------------------------- |
-| Tính sống             | HTTP `GET /livez`, hoặc TCP trên cổng chính (`PORT`, mặc định `20128`) | Dùng `/api/monitoring/health` để kiểm tra tính sống             |
-| Tính sẵn sàng         | HTTP `GET /healthz`                                                    | Thời gian chờ ngắn khiến vòng lặp sự kiện bận bị coi là đã chết |
-| Chuyên sâu / blackbox | `/api/monitoring/health`                                               | —                                                               |
+| thăm dò           | Thích hơn                                                             | Tránh xa                                                    |
+| ----------------- | --------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Sự sống động      | HTTP `GET /livez` hoặc TCP trên cổng chính (`PORT`, `20128` mặc định) | `/api/monitoring/health` như sự sống động                   |
+| Sẵn sàng          | HTTP `GET /healthz`                                                   | Thời gian chờ chặt chẽ coi vòng lặp sự kiện bận như đã chết |
+| Hộp sâu / hộp đen | `/api/monitoring/health`                                              | —                                                           |
 
-`/healthz` báo cáo vòng đời tiến trình (`ok` / `starting` / `stopping`). `/livez` chỉ
-kiểm tra tiến trình còn sống (trả về 200 bất cứ khi nào trình xử lý có thể chạy; không chờ
-trạng thái sẵn sàng). Cả hai vẫn chạy trên cùng vòng lặp sự kiện Node với quá trình xử lý yêu cầu, vì vậy
-các tác vụ danh mục hoặc nén phụ thuộc nhiều vào CPU có thể làm chúng chậm lại — bận ≠ đã chết. Nên dùng kiểm tra tính sống qua TCP
-nếu thăm dò HTTP hết thời gian chờ. Hướng dẫn đầy đủ về thăm dò:
-[Hướng dẫn giám sát — Khuyến nghị về thăm dò Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
+`/healthz` báo cáo vòng đời của quá trình (`ok` / `starting` / `stopping`). `/livez` chỉ hoạt động trong quá trình (200 bất cứ khi nào trình xử lý có thể chạy; nó không chờ sẵn sàng). Cả hai vẫn chạy trên cùng một vòng lặp sự kiện Node khi xử lý yêu cầu, do đó, công việc nén hoặc danh mục giới hạn CPU có thể khiến chúng bị trì hoãn — bận ≠ chết. Thích sự sống động TCP nếu HTTP thăm dò hết thời gian. Hướng dẫn thăm dò đầy đủ: [Hướng dẫn giám sát — Đề xuất thăm dò Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations).
 
-## Docker Compose với Caddy (HTTPS Auto-TLS)
+## Docker Soạn với Caddy (HTTPS Auto-TLS)
 
-OmniRoute có thể được cung cấp truy cập an toàn bằng tính năng tự động cấp phát chứng chỉ SSL của Caddy. Hãy đảm bảo bản ghi DNS A của tên miền trỏ đến địa chỉ IP của máy chủ.
+OmniRoute có thể được hiển thị một cách an toàn bằng cách sử dụng tính năng cung cấp SSL tự động của Caddy. Đảm bảo bản ghi DNS A của miền của bạn trỏ đến IP của máy chủ của bạn.
 
 ```yaml
 services:
   omniroute:
-    image: diegosouzapw/omniroute:latest
+    image: cheaperinference/omniroute:latest
     container_name: omniroute
     restart: unless-stopped
     volumes:
       - omniroute-data:/app/data
     environment:
       - PORT=20128
-      # Origin dành cho trình duyệt để xử lý callback OAuth, liên kết bảng điều khiển và các URL công khai được tạo.
+      # Browser-facing origin for OAuth callbacks, dashboard links, and generated public URLs.
       - NEXT_PUBLIC_BASE_URL=https://your-domain.com
-      # URL nội bộ giữa các máy chủ dành cho tác vụ theo lịch / yêu cầu tự truy xuất.
+      # Internal server-to-server URL for scheduled jobs / self-fetches.
       - BASE_URL=http://omniroute:20128
       - AUTH_COOKIE_SECURE=true
 
@@ -444,71 +440,68 @@ volumes:
   omniroute-data:
 ```
 
-Caddy thiết lập các header chuyển tiếp tiêu chuẩn cho container thượng nguồn. OmniRoute sử dụng
-`NEXT_PUBLIC_BASE_URL` làm origin công khai chuẩn cho các callback OAuth và những liên kết công khai
-được tạo; các thao tác ghi đã xác thực trên bảng điều khiển sử dụng yêu cầu cùng origin cùng với cơ chế bảo vệ CSRF
-gắn với phiên. Chỉ bật `OMNIROUTE_TRUST_PROXY` cho các bản triển khai nâng cao mà bạn chủ đích
-muốn OmniRoute suy ra origin công khai từ các header chuyển tiếp đáng tin cậy thay vì cấu hình
-tường minh.
+Caddy đặt tiêu đề chuyển tiếp tiêu chuẩn cho vùng chứa ngược dòng. OmniRoute sử dụng `NEXT_PUBLIC_BASE_URL` làm nguồn gốc công khai chuẩn cho lệnh gọi lại OAuth và các liên kết công khai được tạo; Việc ghi bảng thông tin đã xác thực sử dụng các yêu cầu có cùng nguồn gốc cộng với tính năng bảo vệ CSRF theo phiên. Chỉ bật `OMNIROUTE_TRUST_PROXY` cho các triển khai nâng cao mà bạn cố tình muốn OmniRoute lấy nguồn gốc công khai từ các tiêu đề được chuyển tiếp đáng tin cậy thay vì cấu hình rõ ràng.
 
 ## Cloudflare Quick Tunnel
 
-Khả năng hỗ trợ bảng điều khiển cho các bản triển khai Docker bao gồm **Cloudflare Quick Tunnel** chỉ với một lần nhấp tại `Dashboard → Endpoints`. Trong lần bật đầu tiên, hệ thống chỉ tải xuống `cloudflared` khi cần, khởi động một tunnel tạm thời đến endpoint `/v1` hiện tại của bạn và hiển thị URL `https://*.trycloudflare.com/v1` được tạo ngay bên dưới URL công khai thông thường.
+Khả năng hỗ trợ bảng điều khiển cho các bản triển khai Docker bao gồm **Cloudflare Quick Tunnel** chỉ với một cú nhấp tại `Dashboard → Endpoints`. Lần bật đầu tiên chỉ tải xuống `cloudflared` khi cần, khởi chạy một tunnel tạm thời đến endpoint `/v1` hiện tại của bạn và hiển thị URL `https://*.trycloudflare.com/v1` được tạo ngay bên dưới URL công khai thông thường.
 
-Các bảng tunnel của endpoint (Cloudflare, Tailscale, ngrok) có thể được hiển thị hoặc ẩn tại `Settings → Appearance` mà không làm thay đổi trạng thái tunnel đang hoạt động.
+Các bảng tunnel endpoint (Cloudflare, Tailscale, ngrok) có thể được hiển thị hoặc ẩn tại `Settings → Appearance` mà không làm thay đổi trạng thái tunnel đang hoạt động.
 
 ### Lưu ý về tunnel
 
-- Các URL Quick Tunnel chỉ là tạm thời và thay đổi sau mỗi lần khởi động lại.
+- URL Quick Tunnel chỉ là tạm thời và thay đổi sau mỗi lần khởi động lại.
 - Quick Tunnel không được tự động khôi phục sau khi OmniRoute hoặc container khởi động lại. Hãy bật lại từ bảng điều khiển khi cần.
 - Trình cài đặt được quản lý hiện hỗ trợ Linux, macOS và Windows trên `x64` / `arm64`.
 - Quick Tunnel được quản lý mặc định sử dụng phương thức truyền tải HTTP/2 để tránh các cảnh báo ồn ào về bộ đệm UDP của QUIC trong môi trường container bị giới hạn. Đặt `CLOUDFLARED_PROTOCOL=quic` hoặc `auto` nếu bạn muốn sử dụng phương thức truyền tải khác.
-- Các image Docker tích hợp sẵn chứng chỉ CA gốc của hệ thống và truyền chúng cho `cloudflared` được quản lý, giúp tránh lỗi tin cậy TLS khi tunnel khởi tạo bên trong container.
-- Đặt `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` nếu bạn muốn OmniRoute sử dụng binary có sẵn thay vì tải xuống.
+- Các image Docker tích hợp sẵn chứng chỉ CA gốc của hệ thống và chuyển chúng đến `cloudflared` được quản lý, giúp tránh lỗi tin cậy TLS khi tunnel khởi tạo bên trong container.
+- Đặt `CLOUDFLARED_BIN=/absolute/path/to/cloudflared` nếu bạn muốn OmniRoute sử dụng tệp nhị phân hiện có thay vì tải xuống.
 
-## Thẻ image
+## Thẻ hình ảnh
 
-| Image                    | Thẻ      | Kích thước | Mô tả                                                            |
-| ------------------------ | -------- | ---------- | ---------------------------------------------------------------- |
-| `diegosouzapw/omniroute` | `latest` | ~250MB     | SemVer ổn định **đã phát hành** cao nhất (không phải git `main`) |
-| `diegosouzapw/omniroute` | `3.8.0`  | ~250MB     | Ghim loại thẻ này cho GitOps                                     |
+| Hình ảnh                     | Nhãn     | Kích cỡ           | Sự miêu tả                                                        |
+| ---------------------------- | -------- | ----------------- | ----------------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB được nén | Cao nhất** được xuất bản** SemVer ổn định (không phải git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB được nén | Ghim lớp thẻ này cho GitOps                                       |
 
-Manifest đa nền tảng: `linux/amd64` + `linux/arm64` nguyên bản (Apple Silicon, AWS Graviton, Raspberry Pi). Docker tự động chọn kiến trúc phù hợp; truyền `--platform linux/amd64` nếu bạn cần buộc mô phỏng AMD64 trên các máy chủ ARM.
+Các hình ảnh tương tự được xuất bản lên ba kho lưu trữ, với cùng một bản tóm tắt cho mỗi kiến trúc: `cheaperinference/omniroute` (Docker Hub, tổ chức Suy luận rẻ hơn, từ 3.8.53 trở đi), `ghcr.io/cheaper-inference/omniroute` và `diegosouzapw/omniroute` kế thừa, lưu giữ lịch sử kéo của nó và vẫn nhận được mọi bản phát hành. Triển khai `diegosouzapw/omniroute` hiện tại tiếp tục cập nhật; chuyển đổi tên hình ảnh là tùy chọn. Kênh phát hành trước `:next` / `:next-web` bên dưới chỉ được xuất bản lên `diegosouzapw/omniroute` và GHCR.
+
+Bảng kê khai đa nền tảng: `linux/amd64` + `linux/arm64` bản địa (Apple Silicon, AWS Graviton, Raspberry Pi). Docker tự động chọn kiến trúc phù hợp; vượt qua `--platform linux/amd64` nếu bạn cần buộc mô phỏng AMD64 trên máy chủ ARM.
 
 ### Kênh phát hành
 
-OmniRoute phát hành các kênh Docker riêng biệt dành cho bản phát hành ổn định, kiểm thử nhánh phát hành đang hoạt động và các bản dựng phát triển.
+OmniRoute xuất bản các kênh Docker riêng biệt cho các bản phát hành ổn định, thử nghiệm nhánh phát hành đang hoạt động và các bản dựng phát triển.
 
-| Kênh                            | Nguồn                                    | Khả năng thay đổi                      | Mục đích sử dụng được khuyến nghị                                                                                                                       |
-| ------------------------------- | ---------------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `:<version>` / `:<version>-web` | Bản phát hành đã ký/có phiên bản         | Bất biến                               | Triển khai production có ghim chính xác một bản phát hành                                                                                               |
-| `:latest` / `:latest-web`       | SemVer ổn định **đã phát hành** cao nhất | Con trỏ ổn định có thể thay đổi        | Theo dõi các bản phát hành ổn định **sau khi** tác vụ phát hành SemVer hoàn tất — **không** theo dõi `main` hoặc các commit `release/v*` chưa phát hành |
-| `:next` / `:next-web`           | Nhánh `release/v*` mặc định hiện tại     | Con trỏ tiền phát hành có thể thay đổi | Kiểm thử các bản sửa lỗi đã được hợp nhất vào nhánh phát hành đang hoạt động nhưng chưa có trong bản phát hành ổn định                                  |
-| `:main` / `:main-web`           | Nhánh `main`                             | Con trỏ phát triển có thể thay đổi     | Chỉ dành cho phát triển và kiểm thử tích hợp                                                                                                            |
+| Kênh                            | Nguồn                                     | Khả năng thay đổi                       | Khuyến nghị sử dụng                                                                                                                                             |
+| ------------------------------- | ----------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `:<version>` / `:<version>-web` | phát hành Signed/versioned                | bất biến                                | Triển khai sản xuất nhằm ghim một bản phát hành chính xác                                                                                                       |
+| `:latest` / `:latest-web`       | Cao nhất** được xuất bản** SemVer ổn định | Con trỏ ổn định có thể thay đổi         | Theo dõi các bản phát hành ổn định** sau đó** công việc xuất bản SemVer — thực hiện** không** theo dõi các cam kết `main` hoặc `release/v*` chưa được phát hành |
+| `:next` / `:next-web`           | Nhánh `release/v*` mặc định hiện tại      | Con trỏ phát hành trước có thể thay đổi | Kiểm tra các bản sửa lỗi đã có trên nhánh phát hành đang hoạt động nhưng chưa ở bản phát hành ổn định                                                           |
+| `:main` / `:main-web`           | chi nhánh `main`                          | Con trỏ phát triển có thể thay đổi      | Chỉ thử nghiệm phát triển và tích hợp                                                                                                                           |
 
-#### Nhà cung cấp phiên web: các image `-web`
+#### Nhà cung cấp phiên web: hình ảnh `-web`
 
-Mỗi kênh ở trên đều có thêm thẻ `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), được dựng từ stage `runner-web` — cùng một image nhưng có thêm Playwright và trình duyệt Chromium. Image thông thường được cung cấp **không kèm** Chromium; `gemini-web`, `claude-web` và `claude-turnstile` cần thành phần này.
+Mọi kênh ở trên đều đóng vai trò như một thẻ `-web` (`:latest-web`, `:<version>-web`, `:next-web`, `:main-web`), được xây dựng từ giai đoạn `runner-web` — cùng một hình ảnh cộng với Playwright và trình duyệt Chrome. Hình ảnh đơn giản của tàu** không có** crom; `gemini-web`, `claude-web` và `claude-turnstile` cần nó.
 
-Lỗi không xảy ra khi khởi động mà được trì hoãn: các nhà cung cấp đó vẫn liệt kê mô hình và hiển thị là đã kết nối trong bảng điều khiển, và chỉ yêu cầu đầu tiên mới thất bại với lỗi
+Lỗi được hoãn lại, không phải thời gian khởi động: các nhà cung cấp đó liệt kê các mô hình của họ và hiển thị là đã kết nối trong bảng điều khiển và chỉ yêu cầu đầu tiên không thành công với
 
 ```
 [500]: Failed to load external module playwright: Error: Cannot find module
 '/app/node_modules/playwright/node_modules/playwright-core/browsers.json'
 ```
 
-Nếu sử dụng các nhà cung cấp đó, hãy kéo thẻ `-web` của kênh bạn đang dùng — không có gì khác thay đổi. Với bản cài đặt npm/CLI (không dùng image Docker), thành phần tương đương còn thiếu là tệp nhị phân của trình duyệt: chạy `npx playwright install chromium` trên máy chủ.
+Nếu bạn sử dụng các nhà cung cấp đó, hãy kéo thẻ `-web` của kênh bạn đã sử dụng — không có gì thay đổi khác. Khi cài đặt npm/CLI (không có hình ảnh Docker ), phần còn thiếu tương đương là tệp nhị phân của trình duyệt: chạy `npx playwright install chromium` trên máy chủ.
 
-#### Sử dụng kênh tiền phát hành
+#### Sử dụng kênh phát hành trước
 
-Kênh `next` được dựng lại sau mỗi lần push lên nhánh `release/v*` mặc định hiện tại và được phát hành cho cả AMD64 lẫn ARM64. Các nhánh bảo trì cũ hơn không thể ghi đè lên kênh này. Kênh này cung cấp một image có thể kéo về dành cho các bản sửa lỗi đã được hợp nhất vào nhánh phát hành đang hoạt động trước khi thẻ ổn định tiếp theo được tạo.
+Kênh `next` được xây dựng lại sau mỗi lần đẩy tới nhánh `release/v*` mặc định hiện tại và được xuất bản cho cả AMD64 và ARM64. Các nhánh bảo trì cũ hơn không thể ghi đè lên nó. Kênh này cung cấp hình ảnh có thể kéo được cho các bản sửa lỗi đã hợp nhất vào nhánh phát hành đang hoạt động trước khi cắt thẻ ổn định tiếp theo.
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker pull diegosouzapw/omniroute:next-web
 ```
 
-Đối với Docker Compose, hãy ghi đè thẻ image được hồ sơ đã chọn sử dụng, sau đó kéo image và tạo lại dịch vụ:
+Đối với Docker Compose, ghi đè thẻ hình ảnh được cấu hình đã chọn sử dụng, sau đó kéo và tạo lại dịch vụ:
 
 ```yaml
 services:
@@ -521,54 +514,117 @@ docker compose pull
 docker compose up -d
 ```
 
-#### An toàn và khôi phục phiên bản trước
+#### An toàn và khôi phục
 
-`next` là một kênh tiền phát hành linh động. Kênh này có thể thay đổi sau bất kỳ lần push nào lên nhánh phát hành đang hoạt động và **không được hỗ trợ để sử dụng trong production**. Hãy ghim digest của image khi đánh giá một bản dựng cụ thể:
+`next` là kênh phát hành trước nổi. Nó có thể thay đổi khi có bất kỳ lần đẩy nào tới nhánh phát hành đang hoạt động và được** không được hỗ trợ cho việc sử dụng sản xuất** . Ghim thông báo hình ảnh trong khi đánh giá một bản dựng cụ thể:
 
 ```bash
 docker pull diegosouzapw/omniroute:next
 docker image inspect diegosouzapw/omniroute:next --format '{{index .RepoDigests 0}}'
 ```
 
-Trước khi kiểm thử, hãy sao lưu volume dữ liệu OmniRoute hoặc thư mục dữ liệu được bind mount. Để khôi phục phiên bản trước, hãy khôi phục phiên bản ổn định hoặc digest đã sử dụng trước đó rồi tạo lại container:
+Trước khi kiểm tra, hãy sao lưu khối lượng dữ liệu OmniRoute hoặc thư mục dữ liệu được gắn kết. Để quay lại, hãy khôi phục phiên bản ổn định đã sử dụng trước đó hoặc phân tích và tạo lại vùng chứa:
 
 ```bash
-docker pull diegosouzapw/omniroute:<stable-version>
+docker pull cheaperinference/omniroute:<stable-version>
 docker compose up -d
 ```
 
-Bản dựng từ nhánh phát hành không bao giờ có thể di chuyển `latest`; chỉ phiên bản ngữ nghĩa ổn định đủ điều kiện mới có thể cập nhật con trỏ ổn định. Các image `next` vẫn duy trì quy trình kiểm tra image phát hành và cổng chặn lỗ hổng CRITICAL.
+Bản dựng nhánh phát hành không bao giờ có thể di chuyển `latest`; chỉ phiên bản ngữ nghĩa ổn định đủ điều kiện mới có thể quảng bá con trỏ ổn định. Các hình ảnh `next` giữ lại việc kiểm tra hình ảnh phát hành và chặn cổng lỗ hổng TIÊU CHUẨN.
 
-**`latest` không đảm bảo luôn chứa nội dung git mới nhất.** Các bản sửa lỗi đã được hợp nhất vào `main` hoặc nhánh `release/v*` đang hoạt động sẽ **không** có trong `:latest` cho đến khi một image SemVer ổn định được phát hành và tác vụ phát hành cập nhật `:latest` (cùng digest với SemVer đó). Nếu `latest` có vẻ không thay đổi trong khi GitHub đã hiển thị bản sửa lỗi, hãy kéo `:next` để kiểm thử nhánh phát hành hoặc chờ thẻ SemVer.
+**`latest` không phải là sự đảm bảo tiền tệ cho git.** Các bản sửa lỗi đã hợp nhất trên `main` hoặc trên nhánh `release/v*` đang hoạt động là** không** trong `:latest` cho đến khi hình ảnh SemVer ổn định được xuất bản và công việc xuất bản quảng bá `:latest` (thông báo tương tự như SemVer). Nếu `latest` có vẻ bị treo trong khi GitHub đã hiển thị bản sửa lỗi, hãy kéo `:next` để kiểm tra nhánh phát hành hoặc đợi thẻ SemVer.
 
-| Bạn muốn                                                                         | Hãy dùng                              |
-| -------------------------------------------------------------------------------- | ------------------------------------- |
-| GitOps / production không được phép thay đổi ngoài dự kiến                       | Ghim `:X.Y.Z` (hoặc digest của image) |
-| Theo dõi các bản ổn định đã phát hành và chấp nhận tạo lại sau mỗi bản phát hành | `:latest`                             |
-| Kiểm thử các commit `release/v*` chưa phát hành                                  | `:next` (không dùng cho production)   |
-| Kiểm thử `main`                                                                  | `:main` (không dùng cho production)   |
+| Bạn muốn                                                                    | Sử dụng                                 |
+| --------------------------------------------------------------------------- | --------------------------------------- |
+| GitOps / sản xuất không được trôi dạt                                       | Ghim `:X.Y.Z` (hoặc thông báo hình ảnh) |
+| Theo dõi các chuồng đã xuất bản và chấp nhận tạo lại trên mỗi bản phát hành | `:latest`                               |
+| Kiểm tra các cam kết `release/v*` chưa được phát hành                       | `:next` (không sản xuất)                |
+| Kiểm tra `main`                                                             | `:main` (không sản xuất)                |
 
-## Tính sẵn sàng: SQLite mặc định chỉ có một bản sao
+## Cập nhật dashboard trong Docker
 
-OmniRoute Docker / Kubernetes nguyên bản là **một tiến trình Node + một trình ghi SQLite**. Tính sẵn sàng cao **không được hỗ trợ** trên cấu trúc này.
+Một container từ image đã phát hành không thể tự thay thế chính nó. Khi OmniRoute phát hiện rằng nó đang chạy bên trong một container (không có bản checkout `.git`, không phải bản cài đặt npm), biểu ngữ cập nhật trên dashboard chính sẽ hiển thị lệnh cần chạy trên máy chủ thay vì hướng dẫn npm/git, kèm theo nút sao chép:
 
-| Ràng buộc                                             | Hệ quả                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Một trình ghi                                         | **Không** chạy nhiều bản sao trên cùng một tệp SQLite. Điều đó sẽ làm hỏng DB.                                                                                                                                                                                                                                                                                                                          |
-| Tạo lại / khởi động lại / HEALTHCHECK dừng tiến trình | **Gián đoạn hoàn toàn** đối với các kết nối SSE đang xử lý, phiên bảng điều khiển và trạng thái trong bộ nhớ. Mọi máy khách đang kết nối đều bị ngắt. Các yêu cầu mới trong khoảng thời gian không có endpoint sẽ nhận được phản hồi **`502 Bad Gateway: Unknown error`** từ reverse proxy, chứ không phải JSON của OmniRoute — máy khách không thể phân biệt lỗi này với lỗi từ nhà cung cấp (#11015). |
-| Cùng event loop với `/healthz`                        | Một chu kỳ danh mục hoặc nén đang bận có thể làm chậm probe; timeout ngắn sau đó sẽ khởi động lại bản sao **duy nhất**.                                                                                                                                                                                                                                                                                 |
+```bash
+docker compose pull omniroute && docker compose up -d --force-recreate omniroute
+```
 
-**Ma trận probe** (xem thêm [các khuyến nghị về probe của Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations)):
+Tên dịch vụ được lấy từ `AUTO_UPDATE_SERVICE` (mặc định là `omniroute`, dịch vụ trong
+`docker-compose.selfhost.yml`). `pull` chỉ cập nhật một thẻ động (`latest`, `next`); với thẻ
+`:X.Y.Z` được ghim cố định, hãy chỉnh sửa thẻ trước.
 
-| Probe                  | Mục tiêu                                                     | Không sử dụng                                           |
-| ---------------------- | ------------------------------------------------------------ | ------------------------------------------------------- |
-| Liveness               | TCP trên `PORT` (mặc định `20128`), hoặc HTTP mềm `/healthz` | `/api/monitoring/health`                                |
-| Readiness              | HTTP `GET /healthz`                                          | Timeout quá ngắn khiến event loop bận bị xem là đã chết |
-| Chuyên sâu / con người | `/api/monitoring/health`                                     | Liveness tự động của kubelet                            |
+### Cập nhật bằng một cú nhấp chuột với tệp kích hoạt trên máy chủ
 
-**Nâng cấp:** dự kiến mọi phiên đều sẽ bị ngắt. Hãy điều hướng dần máy khách ra ngoài nếu có thể; không có cập nhật cuốn chiếu trên SQLite mặc định. Compose `restart: unless-stopped` kết hợp với Docker `HEALTHCHECK` cũng sẽ thay thế tiến trình duy nhất khi container ở trạng thái Unhealthy — phạm vi ảnh hưởng là như nhau.
+Để tiếp tục sử dụng được **Update Now** mà không cần gắn kết `/var/run/docker.sock` (việc này cấp cho container quyền root trên máy chủ — xem cảnh báo về profile `cli` ở trên), hãy đặt `DOCKER_UPDATE_TRIGGER_FILE` trên dịch vụ OmniRoute và chạy một trình theo dõi trên máy chủ:
 
-Đoạn cấu hình Kubernetes cho **một bản sao** (bắt buộc dùng Recreate; không tăng `replicas` khi dùng chung một tệp SQLite):
+```yaml
+services:
+  omniroute:
+    environment:
+      DOCKER_UPDATE_TRIGGER_FILE: /app/data/update/docker-update.request
+    volumes:
+      - ./data:/app/data
+```
+
+Đường dẫn phải nằm bên trong `DATA_DIR` (các giá trị tương đối được phân giải dựa trên thư mục này); mọi đường dẫn khác đều bị từ chối. Sau đó, **Update Now** sẽ ghi `{ "requestedAt": "...", "targetVersion": "X.Y.Z" }` vào tệp đó, trả về `202`, và dashboard sẽ thăm dò `/api/system/version` cho đến khi phiên bản mới hoạt động rồi tải lại. OmniRoute không bao giờ chạy lệnh shell hoặc Docker trong chế độ này. Giống như mọi thao tác cập nhật, yêu cầu chỉ được chấp nhận từ các máy khách loopback/LAN.
+
+Một thư mục dữ liệu được bind mount cung cấp cho máy chủ một đường dẫn ổn định để theo dõi. Các unit `systemd` mẫu (hãy điều chỉnh `/srv/omniroute` thành thư mục chứa tệp compose và `data/` của bạn):
+
+```ini
+# /etc/systemd/system/omniroute-update.path
+[Unit]
+Description=Theo dõi các yêu cầu cập nhật từ dashboard OmniRoute
+
+[Path]
+PathExists=/srv/omniroute/data/update/docker-update.request
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```ini
+# /etc/systemd/system/omniroute-update.service
+[Unit]
+Description=Kéo image và tạo lại container OmniRoute
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/omniroute
+ExecStartPre=/usr/bin/rm -f /srv/omniroute/data/update/docker-update.request
+ExecStart=/bin/sh -c 'docker compose pull omniroute || (sleep 15 && docker compose pull omniroute)'
+ExecStart=/usr/bin/docker compose up -d --force-recreate omniroute
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now omniroute-update.path
+```
+
+Dịch vụ xóa yêu cầu trước khi kéo image để một lần chạy thất bại không tạo thành vòng lặp. Nếu không có `DOCKER_UPDATE_TRIGGER_FILE`, dashboard sẽ tiếp tục sử dụng quy trình lệnh thủ công.
+
+## Tính khả dụng: SQLite mặc định là bản sao đơn
+
+Cổ phiếu Docker / Kubernetes OmniRoute là** một quy trình nút + một nhà văn SQLite** . Tính sẵn sàng cao là** không được hỗ trợ** trên cấu trúc liên kết đó.
+
+| ràng buộc                                   | Kết quả                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nhà văn độc thân                            | LÀM** không** chạy nhiều bản sao đối với cùng một tệp SQLite. Điều đó làm hỏng DB.                                                                                                                                                                                                                                                                                   |
+| Tái tạo/khởi động lại/tiêu diệt HEALTHCHECK | **Mất điện hoàn toàn** về SSE trong chuyến bay, các phiên trên trang tổng quan và trạng thái trong bộ nhớ. Mọi máy khách được kết nối đều bị rớt. Các yêu cầu mới trong cửa sổ điểm cuối trống sẽ nhận được proxy ngược**`502 Bad Gateway: Unknown error`** , không phải OmniRoute JSON — khách hàng không thể phân biệt điều này với lỗi của nhà cung cấp (#11015). |
+| Vòng lặp sự kiện tương tự như `/healthz`    | Danh mục bận rộn hoặc đánh dấu nén có thể trì hoãn việc thăm dò; một thời gian chờ ngắn sau đó khởi động lại** chỉ một** bản sao.                                                                                                                                                                                                                                    |
+
+**Ma trận thăm dò** (xem thêm [đề xuất thăm dò Kubernetes](../ops/MONITORING_GUIDE.md#kubernetes-probe-recommendations) ):
+
+| thăm dò         | Mục tiêu                                                     | không sử dụng                                               |
+| --------------- | ------------------------------------------------------------ | ----------------------------------------------------------- |
+| Sự sống động    | TCP trên `PORT` ( `20128` mặc định) hoặc HTTP `/healthz` mềm | `/api/monitoring/health`                                    |
+| Sẵn sàng        | HTTP `GET /healthz`                                          | Thời gian chờ chặt chẽ coi vòng lặp sự kiện bận như đã chết |
+| Sâu / con người | `/api/monitoring/health`                                     | Hoạt động kubelet tự động                                   |
+
+**Nâng cấp:** mong mỗi phiên sẽ giảm. Hãy rút cạn khách hàng nếu bạn có thể; không có bản cập nhật luân phiên trên SQLite mặc định. Soạn `restart: unless-stopped` cộng với Docker `HEALTHCHECK` cũng sẽ thay thế quy trình duy nhất khi vùng chứa không lành mạnh — cùng bán kính vụ nổ.
+
+Các bảng kê khai được tạo sẵn và biểu đồ Helm có sẵn trong `deploy/kubernetes/` và `deploy/helm/omniroute/` — hãy xem [hướng dẫn triển khai Kubernetes](../ops/KUBERNETES_DEPLOYMENT_GUIDE.md).
+
+Đoạn mã Kubernetes cho một** bản sao duy nhất** (Cần phải tạo lại; không nâng `replicas` lên một tệp SQLite ):
 
 ```yaml
 spec:
@@ -595,31 +651,39 @@ spec:
             periodSeconds: 20
 ```
 
-Khoảng nghỉ `preStop` cho phép kube loại bỏ các endpoint của Service trước SIGTERM để lưu lượng **mới** không tiếp tục được chuyển tới tiến trình đang dừng. SSE `/v1/responses` đang xử lý được phép hoàn tất trong tối đa `SHUTDOWN_TIMEOUT_MS` (mặc định 30 giây) thông qua các lease kiểm soát tiếp nhận hạng nặng (#11015). Những yêu cầu mới vẫn đến được tiến trình sẽ nhận `503` + `Retry-After: 5`. Khoảng trống không có endpoint của Recreate cho đến khi bản thay thế ở trạng thái Ready vẫn là một lần gián đoạn hoàn toàn — đó là đặc tính của cấu trúc SQLite, không phải cấu hình probe sai.
+`preStop` sleep cho phép kube bỏ điểm cuối dịch vụ trước SIGTERM vậy** mới** giao thông dừng lại quá trình hấp hối. `/v1/responses` SSE trên chuyến bay được rút hết tới `SHUTDOWN_TIMEOUT_MS` (mặc định là 30 giây) thông qua hợp đồng thuê nhập học hạng nặng (#11015). Các yêu cầu mới vẫn đạt được quy trình sẽ nhận được `503` + `Retry-After: 5`. Khoảng trống điểm cuối trống cho đến khi thay thế sẵn sàng vẫn là một — ngừng hoạt động cứng, đó là cấu trúc liên kết SQLite, không phải là cấu hình sai thăm dò.
 
-Postgres bên ngoài / HA nhiều trình ghi **không** phải là một phương án nguyên bản đã được ghi tài liệu. Nếu cần HA, hãy duy trì một bản sao hoặc chạy một cấu trúc mà dự án đã kiểm thử và ghi tài liệu riêng. Công việc về Postgres/MySQL được theo dõi tại [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075). Cho đến khi tính năng đó được phát hành, cách duy nhất được hỗ trợ để nhân rộng năng lực xử lý `/v1/responses` **lớn** là dùng N tiến trình độc lập (phần tiếp theo), chứ không phải `replicas > 1` trên một volume.
+Postgres bên ngoài / HA nhiều người viết là** không** một đường dẫn chứng khoán được ghi lại. Nếu bạn cần HA, hãy giữ một bản sao duy nhất hoặc chạy cấu trúc liên kết mà dự án đã kiểm tra và ghi lại riêng biệt. Công việc Postgres/MySQL tồn tại trong [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075). Cho đến khi tàu được vận chuyển, cách duy nhất được hỗ trợ để nhân lên** lớn** dung lượng `/v1/responses` là N quy trình độc lập (phần tiếp theo), không phải `replicas > 1` trên một ổ đĩa.
 
-## Mở rộng theo chiều ngang: N tiến trình độc lập
+## Mở rộng quy mô: N quy trình độc lập
 
-Một tiến trình Node tương ứng với **một heap V8**. Hai yêu cầu coding-agent `POST /v1/responses` (RTK + Caveman) chồng lấn, mỗi yêu cầu khoảng ~3 MiB / ~750k token, sẽ làm heap đó dừng ở khoảng ~12 Gi (`FATAL ERROR: Reached heap limit`) và có thể gây OOM cho một cgroup 16 Gi. Xem [#7849](https://github.com/diegosouzapw/OmniRoute/issues/7849). Phép đo đó là một cảnh báo về **ngân sách bộ nhớ**, không phải giới hạn tối đa cứng của sản phẩm là hai yêu cầu `/v1/responses` dài chạy đồng thời. Việc tiếp nhận chat nặng được kiểm soát bằng ngân sách byte đầu vào được tự động suy ra (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`), định cỡ theo cùng giới hạn V8/cgroup đó — ghi đè lên giá trị cao hơn (hoặc đặt giới hạn cũ `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` theo số lượng yêu cầu) trên một tiến trình đã được định cỡ sẽ tái gây ra lỗi dừng. Các chat nhỏ, `/healthz`, `/v1/models` và MCP **không** nằm trong giới hạn đó.
+### quyền sở hữu xoay vòng mã thông báo Codex
 
-### Một tiến trình: nhiều hơn hai `/v1/responses` dài
+Bản sao của một tài khoản Codex không được sử dụng độc lập mã thông báo làm mới sử dụng một lần. Trên các trường hợp chỉ sử dụng thông tin xác thực được đồng bộ hóa, hãy đặt `OMNIROUTE_TOKEN_REFRESH_PASSIVE_PROVIDERS=codex` (bí danh `cx`). Để nó không được đặt trên chủ sở hữu vòng quay duy nhất. Mỗi tiến trình vẫn cần có `DATA_DIR` riêng; tùy chọn này không chia sẻ SQLite cũng như không cung cấp đồng bộ hóa mã thông báo hoặc khóa phân tán.
 
-Một tiến trình **khỏe mạnh** (heap thấp hơn `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, mặc định `0.75`) **có thể** chạy nhiều hơn hai yêu cầu `POST /v1/responses` dài đồng thời khi ngân sách byte đang xử lý trên toàn tiến trình (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) vẫn còn chỗ. Các phần thân có kích thước bằng hoặc lớn hơn `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (mặc định 256 KiB) sử dụng cùng lease hạng nặng như các yêu cầu có cấu trúc phức tạp và dùng cùng cơ chế thoát `tryAcquireHealthyHeadroom` trong [#10437](https://github.com/diegosouzapw/OmniRoute/pull/10437) (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Hàng chục máy khách SSE dài chạy đồng thời (các đơn vị vận hành thường cần 40–50) là vấn đề về **ngân sách bộ nhớ** — hãy định cỡ heap + các slot chính/headroom + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — chứ không phải giới hạn cứng “tối đa 2” của sản phẩm. Khi heap chịu áp lực, hệ thống vẫn giảm tải bằng phản hồi `503` có thể thử lại để sự cố #7849 không tái diễn.
+Phiên bản thụ động đọc lại kết nối khi cần làm mới và chỉ chấp nhận một mã thông báo truy cập khác, chưa hết hạn. Nếu không, việc làm mới sẽ bị vô hiệu hóa mà không hết hạn hoặc hủy kích hoạt kết nối hoặc tính lỗi ngắt làm mới. Lỗi xác thực ngược dòng thực sự vẫn sử dụng tính toán lỗi thông thường, thời gian hồi chiêu theo cấp số nhân và lỗi máy khách thông thường; việc vô hiệu hóa tài khoản vẫn còn vĩnh viễn. Đồng bộ hóa mã thông báo đã xoay vòng của chủ sở hữu trước khi mã thông báo truy cập hết hạn (thời gian làm mới chủ động mặc định là năm phút) hoặc nhập lại tệp xác thực Codex. Nhập thụ động lưu trữ mã thông báo được cung cấp mà không xác thực chúng tại điểm cuối mã thông báo. Làm mới dashboard/API thủ công trả về `409 refresh_disabled`; thông tin đăng nhập OAuth mới không thay đổi. Xem [tài liệu tham khảo môi trường](../reference/ENVIRONMENT.md#passive-codex-token-refresh).
 
-Để **nhân số heap** (các old-space V8 độc lập) **ngay hôm nay**:
+Quá trình một nút là** một đống V8** . Hai ~ 3 MiB / ~ 750k-token mã hóa-agent `POST /v1/responses` (RTK + Caveman) chồng chéo hủy bỏ đống đó ở ~ 12 Gi (`FATAL ERROR: Reached heap limit`) và có thể OOM a 16 Gi cgroup. Xem [#7849](https://github.com/cheaper-inference/OmniRoute/issues/7849). Phép đo đó là một** ngân sách bộ nhớ** cảnh báo, không phải là sản phẩm cứng-max của hai `/v1/responses` dài đồng thời. Quyền truy cập trò chuyện hạng nặng được kiểm soát bởi ngân sách byte nhập vào có nguồn gốc tự động (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES`, `src/shared/middleware/admissionBudget.ts`) có kích thước từ cùng mức V8/cgroup trần — ghi đè lên trên (hoặc đặt giới hạn số lượng yêu cầu `OMNIROUTE_CHAT_MAX_HEAVY_IN_FLIGHT` cũ) trên một quy trình đã có kích thước sẵn sẽ giới thiệu lại việc hủy bỏ. Các cuộc trò chuyện nhỏ, `/healthz`, `/v1/models` và MCP là** không** trong chiếc mũ đó.
 
-| Nên làm                                                                                                                                                                           | Không nên làm                                                           |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| Chạy **N container/pod**, mỗi container/pod có `DATA_DIR` / volume **riêng**                                                                                                      | Đặt `replicas > 1` dùng chung một tệp SQLite                            |
-| Định cỡ số yêu cầu nặng đang xử lý + healthy-headroom theo ngân sách heap / byte đang xử lý; 1–2 là giá trị mặc định thận trọng theo #7849, không phải giới hạn cứng của sản phẩm | Cấp cho một tiến trình RAM gấp 8 lần và giới hạn số lượng không bị chặn |
-| Tùy chọn: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` để có **các bộ đếm quota dùng chung**                                                                              | Coi Redis là SQLite dùng chung — không phải vậy                         |
-| Sao chép các secret của nhà cung cấp vào từng instance (hoặc chấp nhận dashboard bị phân tách)                                                                                    | Mong đợi một dashboard / một call-log duy nhất trên các instance        |
-| Đặt phía trước bất kỳ bộ cân bằng tải nào; sticky theo khóa API hoặc phiên là đủ                                                                                                  | Yêu cầu middleware nhận biết kích thước dành riêng cho nhà cung cấp     |
+### Một quy trình: nhiều hơn hai `/v1/responses` dài
 
-Phần cứng: số yêu cầu `/v1/responses` dài chạy đồng thời trên mỗi instance là vấn đề về **ngân sách bộ nhớ** (heap + byte đang xử lý / #10110). `N` `DATA_DIR` độc lập vẫn nhân số heap: RAM máy chủ phải đáp ứng `N × cgroup`, chứ không phải “một pod 16 Gi với N=8”. Tuyệt đối không đặt `replicas > 1` trên cùng một tệp SQLite.
+MỘT** khỏe mạnh** quá trình (đống bên dưới `OMNIROUTE_CHAT_ADMISSION_HEAP_SHED_RATIO`, `0.75` mặc định )** có thể** chạy nhiều hơn hai `POST /v1/responses` dài đồng thời khi ngân sách byte trong toàn bộ quy trình (`OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` / #10110) vẫn còn chỗ. Các nội dung bằng hoặc cao hơn `OMNIROUTE_CHAT_LARGE_BODY_BYTES` (mặc định 256 KiB) nhận cùng mức thuê hạng nặng như các yêu cầu nặng về cấu trúc và sử dụng cùng một lối thoát [#10437](https://github.com/cheaper-inference/OmniRoute/pull/10437) `tryAcquireHealthyHeadroom` (`OMNIROUTE_CHAT_ADMISSION_HEALTHY_HEADROOM`). Hàng chục máy khách SSE dài đồng thời (người vận hành thường cần 40–50) là một** ngân sách bộ nhớ** câu hỏi — size heap + primary/headroom slot + `OMNIROUTE_CHAT_MAX_INFLIGHT_BYTES` — không phải là giới hạn sản phẩm cứng “tối đa 2”. Một đống bị áp lực vẫn bị loại bỏ với `503` có thể thử lại nên #7849 không quay trở lại.
 
-Phác thảo Compose (hai heap, hai volume — không phải `deploy.replicas: 2`):
+ĐẾN** nhân đống** (không gian cũ V8 độc lập)** Hôm nay** :
+
+| LÀM                                                                                                                                                                             | Đừng                                                                         |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Chạy** N containers/pods** , mỗi cái có** sở hữu** `DATA_DIR` / khối lượng                                                                                                      | Đặt `replicas > 1` dựa trên một tệp SQLite                                   |
+| Kích thước lớn trong chuyến bay + khỏe mạnh khoảng không từ ngân sách heap / trên chuyến bay-byte; 1–2 là mặc định #7849 thận trọng, không phải là mức tối đa của sản phẩm cứng | Cung cấp cho một quy trình 8 × RAM và giới hạn số lượng không giới hạn       |
+| Tùy chọn: `QUOTA_STORE_DRIVER=redis` + `QUOTA_STORE_REDIS_URL` cho** quầy hạn ngạch được chia sẻ**                                                                              | Hãy coi Redis như SQLite — được chia sẻ thì không phải vậy                   |
+| Sao chép bí mật của nhà cung cấp vào từng phiên bản (hoặc chấp nhận bảng thông tin được phân vùng)                                                                              | Yêu cầu một bảng thông tin/một nhật ký cuộc gọi trên các phiên bản           |
+| Mặt trước có bất kỳ bộ cân bằng tải nào; dính bằng API key hoặc session là đủ                                                                                                   | Yêu cầu phần mềm trung gian nhận biết kích thước dành riêng cho nhà cung cấp |
+
+Mối quan hệ giữa phiên với tài khoản cũng có thể được chia sẻ thông qua Redis: đặt `OMNIROUTE_SESSION_AFFINITY_STORE=redis` và `REDIS_URL` trên mỗi quy trình, với cùng `REDIS_KEY_PREFIX` và cài đặt `sessionAffinityTtlMs` dương. Các ghim phân giải danh tính tài khoản sử dụng đã băm cho kết nối cục bộ đủ điều kiện của từng quy trình, do đó, các tài khoản OAuth có siêu dữ liệu nhận dạng phù hợp không cần phải có kết nối phù hợp IDs. Danh tính tài khoản đã biết được ưu tiên hơn IDs cục bộ mâu thuẫn trong độ phân giải mã pin và trục xuất được bảo vệ; hồ sơ không có danh tính (hoặc người gọi bị trục xuất không có danh tính) vẫn giữ lại phần bảo vệ ID kế thừa. Các tài khoản không có danh tính sử dụng ổn định vẫn yêu cầu IDs khớp. lỗi Redis hoặc cuộc gọi vượt quá 100 ms sẽ quay trở lại SQLite cục bộ. Mỗi cửa hàng ái lực Redis giới hạn các hoạt động nổi bật ở mức 8, bỏ qua Redis ngay lập tức khi đầy và chỉ giải phóng các vị trí khi công việc cơ bản đã giải quyết chứ không phải vào thời hạn của người gọi. Trong thời gian ngừng hoạt động Redis không có sự thật chung nào: mỗi phiên bản quay trở lại mối quan hệ cục bộ của chính nó, các phiên có thể ghim lại một lần cho mỗi phiên bản và các phiên bản có thể khác nhau. Độ dính tái hội tụ thông qua Redis khi nó phục hồi. Giới hạn thời gian chờ đang chờ, không phải EVAL đã gửi, có thể hạ cánh sau khi dự phòng. Việc ghi định tuyến so sánh giá trị chính xác được quan sát bởi quyết định định tuyến, chứ không phải giá trị đọc tại thời điểm đột biến mới; một lần bỏ sót được quan sát hoặc một quan sát dự phòng SQLite được so sánh như một khóa Redis vắng mặt. Các chân lỗi thời được thay thế trong một CAS, do đó, một lệnh muộn không thể thay thế hoặc xóa một chân mới hơn, khác. Redis đọc nguyên tử trả về giá trị và máy chủ còn lại TTL; PTTL dương (hoặc không hết hạn) xác định độ sống, không phải dấu thời gian JSON của người viết hay đồng hồ của người đọc. Ảnh chụp nhanh cục bộ ánh xạ TTL còn lại tới thời hạn cục bộ; các khóa JSON hiện tại vẫn có thể đọc được và các byte thô của chúng được giữ lại cho CAS. Redis là nguồn sự thật duy nhất trong khi nó trả lời. Các cập nhật được chia sẻ đã được xác nhận, chạm và xóa sẽ xóa mục nhập cục bộ, không bao giờ cài đặt hoặc làm mới mục đó. SQLite trên đường dẫn Redis chỉ giữ các quyết định dự phòng của riêng phiên bản này khỏi lỗi Redis, hết thời gian chờ hoặc bão hòa nhập học, giới hạn TTL như trước. Một mã pin cục bộ bị thiếu trong lần ngừng hoạt động sau này sẽ tốn một lượt chọn mới (một lần bỏ sót bộ nhớ đệm nhắc nhở), không phải là một tài khoản sai hoặc bị đuổi. Các bản nâng cấp bị từ chối sẽ trả về nguyên tử người chiến thắng được chia sẻ và TTL còn lại của nó: lựa chọn thông thường kiểm tra lại thời hạn cục bộ được ánh xạ và sử dụng người chiến thắng đủ điều kiện vẫn còn tồn tại, chạm vào việc sử dụng và ghi nhật ký tài khoản đó mà không cần ghi chung. Nếu không có sẵn, lựa chọn sẽ giữ nguyên ứng cử viên cục bộ, giữ nguyên mã pin được chia sẻ và phát ra một thông báo gỡ lỗi. Bị từ chối CAS không viết SQLite; Thay vào đó, lỗi Redis, thời gian chờ hoặc bão hòa nhập học sẽ áp dụng thao tác cục bộ hiện có. Nếu câu trả lời của đột biến đã gửi đến sau khi hết thời gian chờ (được chấp nhận, bị từ chối hoặc có lỗi), thì việc so sánh và xóa giá trị được tuần tự hóa chính xác đồng bộ sẽ chỉ loại bỏ hàng dự phòng hết thời gian chờ giống hệt byte. Không có sự chờ đợi giữa việc so sánh và việc xóa bỏ đó; một lần ghi ngừng hoạt động mới hơn được bảo tồn. Việc trục xuất được bảo vệ sẽ xóa mã pin cục bộ của chính tài khoản không thành công ngay cả khi Redis bị hỏng và xóa lại sau khi đã xác nhận việc trục xuất được chia sẻ. Đang chờ trả lời chia sẻ trước đó không thể khôi phục mã pin cục bộ đã bị loại bỏ vì những thành công được chia sẻ không bao giờ ghi SQLite. Dự phòng ngừng hoạt động sau này có thể ghim lại tài khoản; một bài viết chia sẻ được chấp nhận sau này chỉ tồn tại trong Redis. Redis bỏ lỡ không tham khảo trạng thái dự phòng cục bộ. Khi tắt trình điều khiển, các chân mới được chọn vẫn giữ nguyên hình dạng SQLite JSON bốn trường cũ; chỉ định tuyến Redis mới thêm danh tính tài khoản được băm. Các chân được tìm nạp trước được kiểm tra lại ở ranh giới hết hạn của chúng. Lựa chọn không cho thuê Redis sẽ đọc lại cửa hàng, nhưng việc lập kế hoạch cho thuê đồng bộ vẫn có thể sử dụng mã pin bị loại bỏ giữa tìm nạp trước và lập kế hoạch (một khoảng thời gian nỗ lực tốt nhất được chấp nhận). Một cam kết cho thuê không thể chuyển đổi tài khoản sau một yêu cầu lâu dài: khi bị từ chối, nó chỉ giữ lại ứng viên được yêu cầu cho yêu cầu đó và không ảnh hưởng đến người chiến thắng chung, do đó, thỏa thuận giữa các trường hợp bị ràng buộc trên con đường đó. Phần còn lại của bảng vẫn được áp dụng: điều này không chia sẻ độ kết dính của phiên kết hợp, ghim xoay Codex gốc, ngữ nghĩa tài khoản, khóa, giới hạn chi tiêu, cấu hình hoặc nhật ký cuộc gọi.
+
+Phần cứng: `/v1/responses` dài đồng thời trên mỗi phiên bản là một** ngân sách bộ nhớ** câu hỏi (heap + inflight-byte / #10110). `N` `DATA_DIR` s độc lập vẫn nhân lên nhiều đống: máy chủ RAM phải bao gồm `N × cgroup` chứ không phải “một pod 16 Gi với N = 8.” Không bao giờ `replicas > 1` trên một tệp SQLite.
+
+Soạn thảo bản phác thảo (hai đống, hai tập — không phải `deploy.replicas: 2`):
 
 ```yaml
 services:
@@ -646,17 +710,56 @@ volumes:
   omniroute-b-data:
 ```
 
-Mật độ trong tiến trình (chuyển tác vụ nén khỏi isolate HTTP) được đề cập tại [#11023](https://github.com/diegosouzapw/OmniRoute/issues/11023). Một cụm logic dùng chung trạng thái bền vững được đề cập tại [#8075](https://github.com/diegosouzapw/OmniRoute/issues/8075).
+Mật độ trong quá trình (nén tách HTTP ) là [#11023](https://github.com/cheaper-inference/OmniRoute/issues/11023). Một cụm logic ở trạng thái bền được chia sẻ là [#8075](https://github.com/cheaper-inference/OmniRoute/issues/8075).
+
+## lỗi khu vực Gemini bên trong Docker
+
+Google AI Studio / Gemini API có thể trả về HTTP 400 với FAILED_PRECONDITION và `User location is not supported for the API use.` Một yêu cầu thành công trên máy chủ không chứng minh được rằng container sử dụng cùng một tuyến đường đi. Thứ tự DNS, kết nối IPv4/IPv6, định tuyến VPN và proxy được định cấu hình có thể khác nhau. Kiểm tra [các khu vực được hỗ trợ của Google](https://ai.google.dev/gemini-api/docs/available-regions) cũng như tuyến kết nối thực tế; riêng lỗi này không xác định được khóa API xấu.
+
+### Ưu tiên proxy dành riêng cho kết nối
+
+Sử dụng [cấu hình proxy cho mỗi kết nối](../ops/PROXY_GUIDE.md#4-level-proxy-system) của OmniRoute cho kết nối Gemini bị ảnh hưởng, sau đó lặp lại** Kiểm tra kết nối** và một yêu cầu nhỏ với cùng một mô hình. Điều này giúp thay đổi định tuyến nằm trong phạm vi kết nối đó. Xác minh rằng proxy có thể truy cập được từ vùng chứa và kết nối thực sự chọn nó. Việc thay đổi lộ trình không đảm bảo tính đủ điều kiện cho khu vực thượng nguồn.
+
+### So sánh mạng máy chủ và mạng container
+
+Giữ khóa, mô hình và yêu cầu giống hệt nhau khi so sánh kết quả được xác thực; không bao giờ dán thông tin xác thực, mật khẩu proxy hoặc tiêu đề ủy quyền hoàn chỉnh vào một vấn đề. Trước tiên, hãy kiểm tra xem họ địa chỉ nào mà trình phân giải OS cung cấp, sử dụng cùng một lệnh trên máy chủ và bên trong vùng chứa:
+
+```bash
+node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
+docker compose exec omniroute node -e 'require("node:dns").lookup("generativelanguage.googleapis.com", {all: true}, (error, addresses) => { if (error) { console.error(error.code); process.exitCode = 1; return; } console.log(addresses.map(({family}) => family)); })'
+```
+
+Thay thế `omniroute` bằng dịch vụ bạn chạy (ví dụ `omniroute-web`). Các lệnh này in họ địa chỉ không có thông tin xác thực hoặc địa chỉ IP. `6` được trả về chỉ hiển thị kết quả IPv6 DNS : nó có** không** chứng minh một tuyến đường IPv6 có thể sử dụng được hoặc khả năng truy cập API. Nơi cài đặt `curl`, so sánh `curl -4 -I https://generativelanguage.googleapis.com` với `curl -6 -I https://generativelanguage.googleapis.com` trong cả hai môi trường. Phản hồi HTTP chứng minh khả năng kết nối cho đầu dò đó, ngay cả khi đó là lỗi chưa được xác thực; chỉ yêu cầu mô hình được xác thực mới kiểm tra tính đủ điều kiện Gemini.
+
+### Thay thế cấp máy chủ: chính sách IPv6 và trình phân giải đang hoạt động
+
+Người báo cáo của [#12762](https://github.com/cheaper-inference/OmniRoute/issues/12762) đã khôi phục quyền truy cập trong môi trường của họ bằng cách bật IPv6 vùng chứa và thay đổi lựa chọn địa chỉ glibc. Hãy coi đây là một giải pháp thay thế dành riêng cho môi trường. Xác nhận các quy tắc tường IPv6, egress/routing và tường lửa của máy chủ đang hoạt động trước khi điều chỉnh các tùy chọn của trình phân giải. Bản thân địa chỉ ULA riêng không thiết lập kết nối IPv6 công khai.
+
+Đối với các dịch vụ đã được gắn vào mạng mặc định của Compose, đoạn này sẽ bật IPv6 trên mạng đó; giữ lại phần còn lại của dịch vụ, cổng, khối lượng và cấu hình của bạn:
+
+```yaml
+networks:
+  default:
+    enable_ipv6: true
+```
+
+Đối với mạng được đặt tên, hãy bật mạng đó trên mạng mà dịch vụ thực sự tham gia. Docker có thể phân bổ một mạng con ULA ; chỉ chọn một mạng con rõ ràng, không chồng chéo khi mạng của bạn yêu cầu. Xem các tùy chọn [mạng Docker IPv6](https://docs.docker.com/engine/daemon/ipv6/) và [Compose network](https://docs.docker.com/reference/compose-file/networks/#enable_ipv6).
+
+Trên một** hình ảnh dựa trên glibc** , `/etc/gai.conf` có thể thay đổi lựa chọn địa chỉ. Kho lưu trữ Dockerfile hiện tại sử dụng Debian; hình ảnh dựa trên musl tùy chỉnh không chia sẻ cơ chế này. Điều chỉnh được báo cáo sẽ thay đổi nhãn ULA từ `label fc00::/7 6` thành `label fc00::/7 1`. Bắt đầu từ bảng chính sách hoàn chỉnh của hình ảnh và giữ nguyên các mục nhập khác của nó: việc thêm mục nhập `label` hoặc `precedence` sẽ thay thế bảng mặc định đó, do đó, một tệp chỉ chứa dòng đã thay đổi là không đủ. Tài liệu [tham khảo cấu hình glibc ghi](https://github.com/bminor/glibc/blob/master/posix/gai.conf) lại những ngữ nghĩa đó. Liên kết gắn kết tệp đã xem xét chỉ đọc tại `/etc/gai.conf` và tạo lại dịch vụ để áp dụng nó.
+
+Điều này thay đổi lựa chọn địa chỉ OS cho** tất cả lưu lượng truy cập đi trong vùng chứa đó** . Nó không buộc mọi ứng dụng phải chọn IPv6: Thứ tự DNS của nút và lựa chọn kết nối cũng quan trọng. Đặc biệt, `--dns-result-order=ipv4first` thích IPv4 và không phải là phương pháp khắc phục lỗi IPv4-only. Xem [Thứ tự nút DNS](https://nodejs.org/api/dns.html#dnssetdefaultresultorderorder).
+
+Kiểm tra lại Gemini và các nhà cung cấp khác của bạn sau bất kỳ thay đổi nào ở cấp độ máy chủ. Để khôi phục, hãy tháo giá đỡ `gai.conf` tùy chỉnh, khôi phục cấu hình mạng trước đó và tạo lại service/network bị ảnh hưởng trong thời gian bảo trì. Việc tạo lại mạng có thể làm gián đoạn các vùng chứa khác gắn liền với nó; không xóa khối lượng dữ liệu liên tục.
 
 ## Lưu ý quan trọng
 
-- **Chế độ WAL của SQLite:** Nên để `docker stop` hoàn tất để OmniRoute có thể checkpoint các thay đổi mới nhất trở lại `storage.sqlite`. Các tệp Compose đi kèm đã thiết lập thời gian gia hạn dừng là 40 giây. Nếu chạy image trực tiếp, hãy giữ `--stop-timeout 40`.
-- **`DISABLE_SQLITE_AUTO_BACKUP`:** Đặt thành `true` nếu các bản sao lưu định kỳ/trước khi ghi được quản lý bên ngoài. Việc di chuyển cơ sở dữ liệu hiện có vẫn yêu cầu một bản chụp an toàn bền vững riêng và cơ chế bảo vệ khi di chuyển hàng loạt.
-- **Duy trì dữ liệu:** Luôn gắn một volume vào `/app/data` để duy trì cơ sở dữ liệu, khóa và cấu hình qua các lần khởi động lại container.
+- **Chế độ WAL của SQLite:** Cần cho phép `docker stop` hoàn tất để OmniRoute có thể checkpoint các thay đổi mới nhất trở lại `storage.sqlite`. Các tệp Compose đi kèm đã đặt thời gian chờ dừng là 40 giây. Nếu chạy image trực tiếp, hãy giữ `--stop-timeout 40`.
+- **`DISABLE_SQLITE_AUTO_BACKUP`:** Đặt thành `true` nếu các bản sao lưu định kỳ/trước khi ghi được quản lý bên ngoài. Việc di chuyển cơ sở dữ liệu hiện có vẫn yêu cầu một snapshot an toàn, bền vững riêng và cơ chế bảo vệ khi di chuyển hàng loạt.
+- **Lưu trữ dữ liệu bền vững:** Luôn mount một volume vào `/app/data` để duy trì cơ sở dữ liệu, khóa và cấu hình qua các lần khởi động lại container.
 - **Cấu hình cổng:** Ghi đè biến môi trường `PORT` để thay đổi cổng mặc định `20128`.
 
 ## Xem thêm
 
 - [Hướng dẫn triển khai trên VM](../ops/VM_DEPLOYMENT_GUIDE.md) — Thiết lập VM + nginx + Cloudflare
 - [Hướng dẫn triển khai trên Fly.io](../ops/FLY_IO_DEPLOYMENT_GUIDE.md) — Triển khai lên Fly.io
-- [Cấu hình môi trường](../reference/ENVIRONMENT.md) — Tài liệu tham khảo đầy đủ về `.env`
+- [Cấu hình môi trường](../reference/ENVIRONMENT.md) — Tài liệu tham chiếu `.env` đầy đủ

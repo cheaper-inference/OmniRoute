@@ -14,36 +14,36 @@ AgentBridge は、IDE AI エージェントからの HTTPS トラフィックを
 
 ## §1 概要
 
-### AgentBridge とは？
+### AgentBridgeとは何ですか？
 
-IDE エージェント（例: GitHub Copilot、Cursor、Claude Code）が API を呼び出すと、上流の AI プロバイダー（OpenAI、Anthropic など）へ直接接続します。AgentBridge は、エージェント側の設定を変更することなく、その接続を TLS レベルで透過的に傍受し、リクエストが OmniRoute を経由するように書き換えます。
+IDEエージェント ( GitHub Copilot、 Cursor、 Claudeコードなど) がAPI呼び出しを行うと、上流のAIプロバイダー (OpenAI、 Anthropicなど) に直接接続します。 AgentBridge 、エージェント構成の変更—を必要とせずに、 TLSレベル—でその接続を透過的にインターセプトし、 OmniRouteを介してリクエストを書き換えます。
 
-これにより、以下が可能になります。
+つまり、次のことが可能になります。
 
-- **任意のエージェントを任意のプロバイダーへ再ルーティング**: Copilot が OpenAI と通信していますか？Anthropic Claude、Gemini、または OmniRoute が提供する 352 のプロバイダーのいずれかへリダイレクトできます。
-- **モデルマッピングを適用**: ハンドラーレベルで `gemini-3-flash` → `claude-sonnet-4.7` のように透過的にマッピングできます。
-- **すべてのエージェントトラフィックを監視**: 傍受されたすべてのリクエストが [Traffic Inspector](./TRAFFIC_INSPECTOR.md) に送信されます。
-- **OmniRoute の耐障害性を適用**: コンボルーティング、サーキットブレーカー、フォールバック、コスト追跡を IDE エージェントのトラフィックにも適用できます。
+- **エージェントを任意のプロバイダーに再ルーティングする**: Copilot OpenAIと話していますか? Anthropic Claude、 Gemini、またはOmniRouteの 541 プロバイダーのいずれかにリダイレクトします。
+- **モデルマッピングを適用する**: `gemini-3-flash` → `claude-sonnet-4.7`ハンドラーレベルで透過的に。
+- **すべてのエージェントのトラフィックを監視する**: 傍受されたすべてのリクエストは[Traffic Inspector](./TRAFFIC_INSPECTOR.md)に公開されます。
+- **OmniRouteレジリエンスを適用する**: コンボ ルーティング、サーキット ブレーカー、フォールバック、コスト トラッキングは、 IDEエージェント トラフィックに対しても機能します。
 
-### 市場における位置付け
+### ポジショニングと市場の比較
 
-| 機能                   | 9router | anti-api | llm-interceptor | **OmniRoute AgentBridge** |
-| ---------------------- | :-----: | :------: | :-------------: | :-----------------------: |
-| Antigravity            |    ✓    |    ✓     |        —        |             ✓             |
-| GitHub Copilot         |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)             |    ✓    |    ✓     |        —        |             ✓             |
-| OpenAI Codex           |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE             |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries         |    —    |    ✓     |        —        |             ✓             |
-| Claude Code            |    —    |    —     |        ✓        |             ✓             |
-| Open Code              |    —    |    —     |        ✓        |             ✓             |
-| Trae                   |    —    |    —     |        —        |         🔍 調査中         |
-| ダッシュボード UI      |    ✓    |    ✗     |        ✗        |             ✓             |
-| Traffic Inspector      |    ✗    |    ✗     |        ✓        |             ✓             |
-| OmniRoute ルーティング |    ✗    |    ✗     |        ✗        |             ✓             |
-| モデルマッピング UI    |    ✗    |    ✗     |        ✗        |             ✓             |
-| バイパスリスト         |    ✗    |    ✗     |        ✓        |             ✓             |
-| 上流 CA 証明書         |    ✗    |    ✗     |        ✓        |             ✓             |
+| 特徴                     | 9ルーター | アンチAPI | llm-インターセプター | **OmniRoute AgentBridge** |
+| ------------------------ | :-------: | :-------: | :------------------: | :-----------------------: |
+| Antigravity              |     ✓     |     ✓     |          —           |             ✓             |
+| GitHub Copilot           |     ✓     |     ✓     |          —           |             ✓             |
+| Kiro (AWS)               |     ✓     |     ✓     |          —           |             ✓             |
+| OpenAI Codex             |     —     |     ✓     |          —           |             ✓             |
+| Cursor IDE               |     ✓     |     ✓     |          —           |             ✓             |
+| Zedインダストリーズ      |     —     |     ✓     |          —           |             ✓             |
+| Claudeコード             |     —     |     —     |          ✓           |             ✓             |
+| オープンコード           |     —     |     —     |          ✓           |             ✓             |
+| トレイ                   |     —     |     —     |          —           |         🔍調査中          |
+| ダッシュボードUI         |     ✓     |     ✗     |          ✗           |             ✓             |
+| 交通監視員               |     ✗     |     ✗     |          ✓           |             ✓             |
+| OmniRouteルーティング    |     ✗     |     ✗     |          ✗           |             ✓             |
+| モデルマッピングUI       |     ✗     |     ✗     |          ✗           |             ✓             |
+| バイパスリスト           |     ✗     |     ✗     |          ✓           |             ✓             |
+| アップストリームCA証明書 |     ✗     |     ✗     |          ✓           |             ✓             |
 
 ---
 
@@ -187,131 +187,123 @@ Traffic Inspector バッファやログに入る**前に**適用されます。�
 
 ## §3 セットアップ
 
-### 3.1 MITM サーバーの起動／停止
+### 3.1 Start/stop MITMサーバー
 
-`/dashboard/tools/agent-bridge` にある AgentBridge サーバーカードを使用します。
+`/dashboard/tools/agent-bridge`でAgentBridgeサーバー カードを使用します。
 
-| 操作                 | 説明                                                                 |
-| -------------------- | -------------------------------------------------------------------- |
-| サーバーを起動       | ポート 443 で `src/mitm/server.cjs` を起動                           |
-| サーバーを停止       | 子プロセスを正常にシャットダウン                                     |
-| サーバーを再起動     | 停止してから起動（ターゲットの変更を反映）                           |
-| 証明書を信頼         | `DATA_DIR/mitm/ca.crt` を OS の信頼ストアにインストール              |
-| 証明書をダウンロード | 手動インストール用の `ca.crt` をダウンロード                         |
-| 証明書を再生成       | 新しい CA キーペアを作成（既存のエージェント別証明書はすべて無効化） |
+| アクション             | 説明                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| サーバーの起動         | ポート 443 で`src/mitm/server.cjs`生成します。ルート CA モデルでは、初回起動時に`ca.crt`を作成し、sudo パスワードが使用可能な場合はアクティブな証明書を信頼します。                                                                                                                                                                                                                                                            |
+| サーバーを停止する     | 子プロセスを正常にシャットダウンします                                                                                                                                                                                                                                                                                                                                                                                         |
+| サーバーを再起動します | + start を停止します (ターゲットの変更と再生成された証明書を取得します)                                                                                                                                                                                                                                                                                                                                                        |
+| トラスト証明書         | アクティブな証明書をOSトラスト ストアにインストールします。ルート CA モデルでは`DATA_DIR/mitm/ca.crt` 、レガシー リーフ インストールでは`DATA_DIR/mitm/server.crt` 。                                                                                                                                                                                                                                                          |
+| 証明書をダウンロード   | 手動インストール用のアクティブな証明書をダウンロードします (`omniroute-mitm-ca.crt` = `ca.crt`、またはレガシーリーフ インストールの`omniroute-mitm.crt` = `server.crt` )                                                                                                                                                                                                                                                       |
+| 証明書を再生成する     | 証明書モデルは決して変更しないでください。レガシー リーフ インストール: 新しい`server.crt`/`server.key`を作成します (サーバーを再起動してサービスを提供します)。ルート CA モデル: `ca.crt`/`ca.key`をローテーションしますが、サーバーの実行中は拒否されます。信頼できる古いCAが最初に信頼されなくなる (sudo パスワードが必要になる) か、ローテーションが中止されます。クライアントはその後、新しいCA再度信頼する必要があります |
 
 ### 3.2 証明書を信頼する
 
-IDE が MITM 接続を受け入れるには、事前に AgentBridge CA 証明書を OS で信頼する必要があります。
+IDEs MITM接続を受け入れる前に、 AgentBridge CA証明書がOSによって信頼される必要があります。
 
-**Linux（NSS — Chrome/Firefox）：**
+**Linux (NSS — Chrome/Firefox):**
 
 ```bash
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS（キーチェーン）：**
+**macOS (キーチェーン):**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
   -k /Library/Keychains/System.keychain ~/.omniroute/mitm/ca.crt
 ```
 
-**Windows（certmgr）：**
+**Windows (certmgr):**
 
 ```powershell
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-または、ダッシュボードの「証明書を信頼」ボタンを使用します（OS に適したコマンドが実行され、必要に応じて sudo プロンプトが表示されます）。
+または、ダッシュボードの「信頼する証明書」ボタンを使用します (必要に応じて sudo プロンプトを使用して、 OSに適切なコマンドを実行します)。
 
-#### Electron ベースの IDE は OS の信頼ストアを無視する（`NODE_EXTRA_CA_CERTS`）
+#### Electron ベースのIDEs OSトラスト ストア (`NODE_EXTRA_CA_CERTS`) を無視します。
 
-一部の IDE、特に **Antigravity IDE** や、その他の Electron / VS Code 派生アプリには独自の Node.js ランタイムが同梱されており、外向きの `fetch`/HTTPS では **OS の信頼ストアを参照しません**。OS/NSS レベルで CA を信頼すれば、IDE のネイティブな**バックエンド**（たとえば、OS の CA バンドルを使用する Go 言語サーバー）には十分ですが、**Electron フロントエンド**では依然として TLS が失敗します。これは、MITM ログ上ではバックエンドのブートストラップ呼び出しが `200` を返しているにもかかわらず、アプリが_ログアウト状態_になったり、_「接続エラー」_が表示されたりする形で現れます。次の 2 つの手順が必要であり、どちらも重要です。
+特にいくつかのIDEs —**Antigravity IDE** 、およびその他のElectron / VSコード派生アプリ—独自のNode.jsランタイムがバンドルされています。** OSトラスト ストアを参照しません**アウトバウンド`fetch`/HTTPSの場合。 IDEのネイティブにとっては、 OS/NSSレベルでCA信頼するだけで十分です**バックエンド**(例: OS CAバンドルを使用する Go 言語サーバーmacOS上のAntigravity 2.25.0 のものは、OS の信頼されたCA拒否すると報告されています。§5 の既知の制限を参照してください)。**Electronフロントエンド**それでも失敗しますTLS — MITMログには、バックエンドのブートストラップ呼び出しが`200`を返していることが示されているにもかかわらず、アプリが_ログアウト_しているか、_「接続エラー」_が表示されていることが表面化します。 2 つの手順が必要ですが、どちらも重要です。
 
-1. ランタイムに CA を明示的に指定します。
+1. ランタイムを明示的にCAに指定します。
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **そのシェルから IDE を起動します。** デスクトップアイコン、Dock、またはスタートメニューから起動した場合、シェルの export は継承されません。また、`~/.config/environment.d/*.conf` が適用されるのは、新しくグラフィカルログインした後だけです。最初に IDE を完全に終了してください。Electron のシングルトンロックにより、2 回目の起動では既存のプロセスにフォーカスが移るだけで、新しい環境は無視されます。
+2. **そのシェルからIDEを起動します。**デスクトップアイコン/Dock/スタートメニューから起動すると**ない**シェルのエクスポートを継承し、 `~/.config/environment.d/*.conf`新たなグラフィカル ログイン後にのみ適用されます。最初のIDE完全に終了する— Electronのシングルトン ロックは、2 回目の起動では既存のプロセスにフォーカスするだけで、新しい環境は無視されることを意味します。
 
-上記の OS 信頼ストアと NSS の手順も引き続き必要です（一部の認証フローで使用される Chromium ネットワークスタックはユーザー単位の NSS ストアを参照し、`*.googleapis.com` に対する独自の静的ピンも保持していますが、ローカルで信頼された CA によって上書きされます）。`NODE_EXTRA_CA_CERTS` は、それに加えて Node の `fetch` 経路をカバーします。
+上記の OS-trust + NSSステップは引き続き必要です (一部の認証フローで使用される Chromium ネットワーク スタックはユーザーごとのNSSストアを読み取り、ローカルで信頼されたCAがオーバーライドする`*.googleapis.com`用の独自の静的ピンを持っています)。 `NODE_EXTRA_CA_CERTS` 、その上のノード`fetch`パスをカバーします。
 
-### 3.3 DNS ルーティング
+### 3.3 DNSルーティング
 
-インターセプトする各エージェントについて、その API ホストが `127.0.0.1` に解決される必要があります。セットアップウィザードでエージェントの DNS を切り替えると、AgentBridge が `/etc/hosts` のエントリを自動的に管理します。
+インターセプトするエージェントごとに、そのAPIホストが`127.0.0.1`に解決される必要があります。セットアップ ウィザードでエージェントのDNS切り替えると、 AgentBridge `/etc/hosts`エントリを自動的に管理します。
 
-GitHub Copilot 用の `/etc/hosts` エントリの例：
+GitHub Copilotの`/etc/hosts`エントリの例:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 モデルマッピング
+### 3.4 モデルのマッピング
 
-各エージェントカードのモデルマッピングテーブルを使用して、ソース → ターゲットのマッピングを定義します。
+各エージェント カードのモデル マッピング テーブルを使用して、ソース→ターゲット マッピングを定義します。
 
-| ソースモデル（エージェントネイティブ） | ターゲットモデル（OmniRoute） |
-| -------------------------------------- | ----------------------------- |
-| `gpt-4o`                               | `claude-sonnet-4.7`           |
-| `*`（ワイルドカード）                  | `claude-haiku-4.7`            |
+| ソースモデル (エージェントネイティブ) | 対象機種（OmniRoute） |
+| ------------------------------------- | --------------------- |
+| `gpt-4o`                              | `claude-sonnet-4.7`   |
+| `*` (ワイルドカード)                  | `claude-haiku-4.7`    |
 
-ワイルドカード `*` は、認識されないすべてのモデルを指定したターゲットにマッピングします。設定は `agent_bridge_mappings` テーブルに永続化されます。
+ワイルドカード`*` 、認識されないモデルを指定されたターゲットにマップします。 `agent_bridge_mappings`テーブルに永続化されます。
 
-> **ヒント — エージェントの実際のモデル ID を確認する。** IDE は、UI ラベルとは異なるモデル名や、メジャーバージョン間で変更されるモデル名を送信する場合があります。たとえば、**Antigravity 2** は通信時に `gemini-3.1-pro-low`、`gemini-pro-agent`、`gemini-3.1-flash-lite` を送信します。古いドキュメントに記載されている `gemini-2.5-pro` ではありません。一致するマッピングがない状態でチャットを 1 回送信すると、MITM が受信した正確な `model:` をログに記録し、リクエストをそのまま通過させます。そのリテラル値をマッピングすると、次のリクエストからインターセプトされ、ターゲットへルーティングされます。
+> **Tip — discover the agent's real model IDs.** An IDE may send model names that differ from its UI labels and that change between major versions. For example **Antigravity 2** sends `gemini-3.1-pro-low`, `gemini-pro-agent`, and `gemini-3.1-flash-lite` over the wire — not the `gemini-2.5-pro` shown in older docs. Send one chat with no matching mapping in place: the MITM logs the exact incoming `model:` and passes the request through. Map that literal value, then the next request is intercepted and routed to your target.
 
-### 3.5 リスクに関する注意事項
+### 3.5 リスク通知
 
-AgentBridge は、IDE が上流プロバイダーへの認証に使用する資格情報（OAuth トークン、API キー）をインターセプトします。これらは**ログ記録前にマスクされます**（§2.7 を参照）が、OmniRoute の MITM レイヤーからは参照可能です。各エージェントを初めて有効化すると、閉じることができるリスク通知モーダルが表示されます。
+AgentBridge IDE上流プロバイダーとの認証に使用する資格情報 (OAuthトークン、 APIキー) をインターセプトします。これらは**ロギング前にマスクされる**(§2.7 を参照) ただし、 OmniRouteのMITM層には表示されます。各エージェントの最初のアクティブ化では、無視可能なリスク通知モーダルが表示されます。
 
 ### 3.6 メンテナンスと診断
 
-ダッシュボードには、これまで UI がなかった運用上の MITM ルートを表示する**メンテナンスと診断**カード（`AgentBridgeMaintenanceCard`、`src/app/(dashboard)/dashboard/tools/agent-bridge/components/` 内）があります。そのサブタイトルは、_「キャプチャパイプラインをセルフテストし、残っているシステム状態を元に戻し、セットアップをマシン間で移行します。」_ です。カードのクライアントヘルパーは `src/lib/inspector/agentBridgeMaintenanceApi.ts` にあります。
+ダッシュボードには、**メンテナンスと診断**以前はUIを持たなかった動作可能なMITMルートを表面化するカード (`AgentBridgeMaintenanceCard`、 `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`内)。サブタイトル: _「キャプチャ パイプラインをセルフテストし、残ったシステム状態を元に戻し、セットアップをマシン間で移動します。」_ カード クライアント ヘルパーは`src/lib/inspector/agentBridgeMaintenanceApi.ts`に存在します。
 
-| ボタン                 | ルート                                 | 機能                                                                                                                                                                                                               |
-| ---------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **診断**               | `GET /api/tools/agent-bridge/diagnose` | キャプチャパイプラインのセルフテストを実行し、チェックごとのレポート（✓/✗ + 修復のヒント）を表示します。                                                                                                           |
-| **修復**               | `POST /api/tools/agent-bridge/repair`  | クラッシュまたは SIGKILL によって残された孤立した MITM システム状態（DNS スプーフエントリ、ルート CA、システムプロキシ）を元に戻します。冪等であり、状態に問題がなければ「修復するものはありません」と報告します。 |
-| **CA を削除**          | `DELETE /api/tools/agent-bridge/cert`  | OS の信頼ストアから MITM ルート CA の信頼を解除して削除します（明示的かつ冪等）。CA が現在信頼されている場合にのみ表示され、インラインの「CA を削除しますか？」という確認が必要です。                              |
-| **設定をエクスポート** | `GET /api/tools/agent-bridge/config`   | ポータブル設定 JSON をダウンロードします（§3.7 を参照）。                                                                                                                                                          |
-| **設定をインポート**   | `POST /api/tools/agent-bridge/config`  | 以前にエクスポートした設定 JSON をアップロードします（§3.7 を参照）。                                                                                                                                              |
+| ボタン                   | ルート                                 | 何をするのか                                                                                                                                                                                                       |
+| ------------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **診断する**             | `GET /api/tools/agent-bridge/diagnose` | キャプチャ パイプラインの自己テストを実行し、チェックごとのレポート (✓/✗ +修復ヒント) を表示します。                                                                                                               |
+| **修理**                 | `POST /api/tools/agent-bridge/repair`  | クラッシュまたはSIGKILLによって残された孤立したMITMシステム状態 (DNSスプーフィング エントリ、ルートCA、システム プロキシ) を元に戻します。冪等— 、状態がクリーンな場合に「修復するものはありません」と報告します。 |
+| **CAを削除する**         | `DELETE /api/tools/agent-bridge/cert`  | MITMルートCAを信頼せず、 OSトラスト ストアから削除します (明示的、冪等)。 CAが現在信頼されている場合にのみ表示されます。インライン「Remove CA?」が必要です。確認。                                                 |
+| **設定のエクスポート**   | `GET /api/tools/agent-bridge/config`   | ポータブル構成JSONをダウンロードします (§3.7 を参照)。                                                                                                                                                             |
+| **構成をインポートする** | `POST /api/tools/agent-bridge/config`  | 以前にエクスポートした構成JSONをアップロードします (§3.7 を参照)。                                                                                                                                                 |
 
-各エージェントカードには、固有の **デフォルトに戻す** ボタン（`POST
-/api/tools/agent-bridge/agents/{id}/reset`）もあります。これはエージェント単位でワンクリックで元に戻す機能であり、その
-エージェントのホストについてのみスプーフを解除し、保存済みのモデルマッピングを消去して、`dns_enabled`/`setup_completed`
-の状態をリセットします。これにより、IDE を完全に再起動すると、再び実際のアップストリームと通信するようになります。共有
-MITM サーバーやルート CA には影響しません（他のエージェントが引き続き依存している可能性があります）。これらには、
-サーバーカードおよび上記の **CA を削除** アクションから引き続きアクセスできます。Windows では、Windows DNS Client が hosts ファイルのエントリをキャッシュし、
-削除直後のスプーフをそのままでは破棄しないため、ベストエフォートで `ipconfig /flushdns` も実行します。
+各エージェントカードには独自のカードもあります**デフォルトに戻す**ボタン (`POST /api/tools/agent-bridge/agents/{id}/reset`) —ワンクリックでエージェントごとに元に戻すことができ、そのエージェントのホストのみのスプーフィングを解除し、保存されたモデル マッピングをクリアし、その`dns_enabled`/`setup_completed`状態をリセットします。これにより、完全に再起動すると、 IDE再び実際のアップストリームと通信します。それはあります**ない**共有MITMサーバーまたはルートCAにアクセスします (他のエージェントはまだそれらに依存している可能性があります) —これらは、サーバー カードおよび**CA削除する**上記のアクション。 Windowsでは、 Windows DNSクライアントがホスト ファイル エントリをキャッシュし、それ以外の場合は削除されたばかりのスプーフィングをドロップしないため、ベスト エフォートで`ipconfig /flushdns`が実行されます。
 
-**診断チェック**（`src/mitm/inspector/diagnostics.ts` の `summarizeDiagnostics()`）。このルートは各項目に対して副作用を伴うプローブを実行し、その真偽値を純粋なサマライザーに渡します。単一の `healthy` 判定と、失敗ごとのヒントが返されます。
+**診断チェック**( `src/mitm/inspector/diagnostics.ts`の`summarizeDiagnostics()` )。ルートはそれぞれに対して効果的なプローブを実行し、ブール値を純粋なサマライザーに供給します。単一の`healthy`判定と失敗ごとのヒントが返されます。
 
-| チェック名         | 検証内容                                                        | 失敗時のヒント                                                                                                                                          |
-| ------------------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `server-running`   | MITM サーバープロセスが実行中であること                         | 「MITM サーバーが実行されていません。AgentBridge タブから起動してください。」                                                                           |
-| `server-reachable` | MITM サーバーがそのポートで接続を受け入れること（TCP プローブ） | 「MITM サーバーがそのポートで接続を受け入れていません。ポートが空いていること、およびそのポートをバインドする権限があることを確認してください。」       |
-| `cert-exists`      | MITM 証明書がディスク上に生成されていること                     | 「MITM 証明書がまだ生成されていません。AgentBridge タブから生成してください。」                                                                         |
-| `cert-trusted`     | MITM ルート CA が OS の信頼ストアに登録されていること           | 「MITM ルート CA が OS の信頼ストアで信頼されていないため、TLS インターセプトが失敗します。AgentBridge タブから証明書を信頼してください。」             |
-| `dns-configured`   | 対象ホスト名が `/etc/hosts` でスプーフされていること            | 「対象ホスト名が /etc/hosts でスプーフされていないため、トラフィックがプロキシに到達しません。キャプチャするエージェントの DNS を有効にしてください。」 |
+| 名前を確認する     | 検証する内容                                                  | 失敗のヒント                                                                                                                                                                    |
+| ------------------ | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | MITMサーバープロセスがアクティブです                          | "The MITM server is not running. Start it from the AgentBridge tab."                                                                                                            |
+| `server-reachable` | MITMサーバーはそのポート (TCPプローブ) で接続を受け入れます。 | 「 MITMサーバーはそのポートでの接続を受け入れていません。ポートが空いていて、ポートをバインドする権限があることを確認してください。」                                           |
+| `cert-exists`      | MITM証明書がディスク上に生成されました                        | "No MITM certificate has been generated yet. Generate one from the AgentBridge tab."                                                                                            |
+| `cert-trusted`     | MITMルートCAはOSトラストストア内にあります                    | "The MITM root CA is not trusted by the OS store, so TLS interception will fail. Trust the certificate from the AgentBridge tab."                                               |
+| `dns-configured`   | `/etc/hosts`でターゲットのホスト名が偽装されている            | 「ターゲットのホスト名は /etc/hosts でスプーフィングされないため、トラフィックがプロキシに到達することはありません。キャプチャするエージェントに対してDNS有効にしてください。」 |
 
-**孤立状態バナー：** クラッシュによって残された状態（DNS スプーフ / CA / システムプロキシ）をページが検出すると、カードに琥珀色のバナー — _「以前のセッションによるシステム状態（DNS スプーフ、CA、またはシステムプロキシ）が残っています。修復を実行してクリーンアップしてください。」_ — が表示され、**修復** ボタンが強調表示されます。`Repair` は ProxyBridge の `--cleanup` フラグに相当するアプリケーション層の機能です（`src/mitm/manager.ts` の `repairMitm()` に処理を委譲します）。
+**孤児国家のバナー:**ページがクラッシュによって残された状態 (DNS spoof / CA / システム プロキシ) を検出すると、カードにオレンジ色のバナー— _「前のセッションによってシステム状態が残されました (DNS spoof、 CA、またはシステム プロキシ)。修復を実行してクリーンアップしてください。」_ —が表示され、**修理**ボタン。 `Repair` 、 ProxyBridgeの`--cleanup`フラグのアプリケーション層の類似物です ( `src/mitm/manager.ts`の`repairMitm()`に委任されます)。
 
-> MITM ルート CA は、sudo プロンプトが繰り返し表示されないよう、停止後もインストールされた
-> 状態が維持されます（mitmproxy/Charles と同じ動作）。そのため、停止時に自動的に削除されるのではなく、
-> 明示的な **CA を削除** アクションで削除します。
+> MITMルートCA 、繰り返しの sudo プロンプト ( mitmproxy/Charlesと同じ動作) を避けるためにstop/start全体にインストールされたままであるため、これを削除することは明示的です。** CA削除する**停止時に自動的に起こるものではなく、アクションです。
 
-### 3.7 ポータブル設定のインポート/エクスポート
+### 3.7 ポータブル構成import/export
 
-AgentBridge は、**オペレーターが調整可能な**状態をバージョン付き JSON BLOB にシリアライズできるため、複数のマシン間でセットアップを複製できます。シリアライザーは `src/lib/inspector/configPortability.ts`（`exportConfig()` / `importConfig()`）であり、`AgentBridgeConfigSchema` によって検証されます。
+AgentBridgeシリアル化できます**オペレータによる調整が可能**状態をバージョン管理されたJSON blob に保存することで、セットアップをマシン間で複製できるようになります。シリアライザーは`src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`) で、 `AgentBridgeConfigSchema`によって検証されます。
 
-エクスポートには、次の 3 つの要素のみが含まれます（組み込みのデフォルトは意図的にエクスポート**されない**ため、インポートによって重複したり競合したりすることはありません）。
+エクスポートには、正確に 3 つの部分が含まれています (組み込みのデフォルトは意図的に**NOT**エクスポートされるため、インポートによって重複したり競合したりすることはありません):
 
-| フィールド       | ソース                                                         | 備考                                                                         |
-| ---------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| `bypassPatterns` | ユーザー定義のバイパスパターン（`agent_bridge_bypass`）        | デフォルトの bank/gov/okta パターンは除外される                              |
-| `customHosts`    | Traffic Inspector のカスタムホスト（`inspector_custom_hosts`） | 各要素: `{ host, kind: "llm"\|"app"\|"custom", label? }`                     |
-| `agentMappings`  | エージェントごとのモデルマッピング（`agent_bridge_mappings`）  | マッピングを持つ各エージェントについて `{ [agentId]: [{ source, target }] }` |
+| 分野             | ソース                                                        | 注意事項                                                                    |
+| ---------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `bypassPatterns` | ユーザー定義のバイパス パターン (`agent_bridge_bypass`)       | デフォルトのbank/gov/oktaパターンは除外されます                             |
+| `customHosts`    | Traffic Inspector カスタム ホスト (`inspector_custom_hosts`)  | 各： `{ host, kind: "llm"\|"app"\|"custom", label? }`                       |
+| `agentMappings`  | エージェントごとのモデル マッピング (`agent_bridge_mappings`) | マッピングを持つすべてのエージェントの`{ [agentId]: [{ source, target }] }` |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -319,19 +311,17 @@ AgentBridge は、**オペレーターが調整可能な**状態をバージョ�
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**インポート時の動作**（`POST /api/tools/agent-bridge/config`）: バイパスパターンとエージェントごとのマッピングは**すべて置き換え**られます。カスタムホストは**冪等に**追加されます（`INSERT OR IGNORE`）。レスポンスには、それぞれが何件適用されたかが示されます。
+**インポート動作**(`POST /api/tools/agent-bridge/config`): バイパス パターンとエージェントごとのマッピング**卸売りを交換する**;カスタムホストが追加されました**べき等に**(`INSERT OR IGNORE`)。応答では、それぞれが適用された数が報告されます。
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-設定に**含まれないもの**: サーバーの実行状態、証明書パス、エージェントごとの DNS 状態、上流 CA パス、および TPROXY 設定。これらは移植可能なプリファレンスではなく、ホスト/ランタイムの状態です。
+とは何ですか**NOT**設定では、サーバーの実行状態、証明書パス、エージェントごとのDNS状態、アップストリームCAパス、およびTPROXY設定—はhost/runtime状態であり、移植性の設定ではありません。
 
 ---
 
@@ -372,157 +362,152 @@ export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
 
 ## §5 セキュリティ
 
-### 適用される厳格なルール
+### 厳格なルールが適用される
 
-| ルール                            | 適用方法                                                                                                |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`    | すべてのハンドラーエラーは、レスポンスまたはバッファへの格納前にサニタイズされます                      |
-| **#13** シェル環境変数渡し        | `/etc/hosts` の編集には `env` オプションを使用し、パスの文字列補間は行いません                          |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` は LOCAL_ONLY + SPAWN_CAPABLE であり、認証前にループバック接続が強制されます |
+| ルール                            | 応用                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | すべてのハンドラー エラーは、応答またはバッファーに入る前にサニタイズされます。             |
+| **#13**シェル環境渡し             | `/etc/hosts`編集では`env`オプションを使用します—パスの文字列補間は行いません                |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` 、認証前に強制されるLOCAL_ONLY + SPAWN_CAPABLE —ループバックです |
 
-### 機密性の高いホストのバイパスリスト
+### 機密性の高いホストのバイパス リスト
 
-バイパスリストにより、金融機関、OAuth/SSO プロバイダー、およびその他の機密性の高いホストは**決して復号されません**。これらの TLS トラフィックは透過的な TCP トンネルとして通過するため、OmniRoute が平文を参照することはありません。
+バイパス リストにより、金融機関、 OAuth/SSOプロバイダー、その他の機密ホストが確実に保護されます。**決して復号化されていない**。彼らのTLSトラフィックは、透過的なTCPトンネルとして通過します— OmniRoute平文を見ることはありません。
 
-デフォルトのバイパスパターンには、以下が含まれます。
+デフォルトのバイパス パターンは次のとおりです。
 
-- `*.bank.*`, `*.gov.*`（金融機関／政府機関）
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com`（SSO／ID 管理）
-- `*.apple.com`, `*.icloud.com`（Apple システムサービス）
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`、 `*.icloud.com` (Apple システム サービス)
 
-ユーザーが追加したバイパスパターンは `agent_bridge_bypass` テーブルに保存され、他のすべての設定より優先されます。
+ユーザーが追加したバイパス パターンは`agent_bridge_bypass`テーブルに保存され、すべてより優先されます。
 
-### シークレットのマスキング
+### 秘密のマスキング
 
-`src/mitm/maskSecrets.ts` の `maskSecrets()` は、以下に適用されます。
+`src/mitm/maskSecrets.ts`の`maskSecrets()`が適用されます。
 
-- `TrafficBuffer.push()` の前に、すべてのリクエストボディに適用
-- ロギングまたはブロードキャストの前に、すべてのヘッダーに適用
+- `TrafficBuffer.push()`の前のすべてのリクエスト本文
+- ロギングまたはブロードキャスト前のすべてのヘッダー
 
-対象パターン：`sk-`/`ak-`/`pk-` プレフィックス付きトークン、`Bearer` トークン、および 40 文字以上の汎用トークン。
+パターン: `sk-`/`ak-`/`pk-`プレフィックス トークン、 `Bearer`トークン、および汎用トークン≥ 40 文字。
 
-### アップストリーム CA 証明書
+### アップストリームCA証明書
 
-`AGENTBRIDGE_UPSTREAM_CA_CERT` が設定されている場合、起動時にそのファイルが読み込まれます。パスが存在していてもファイルを読み取れない場合、AgentBridge は明確なエラーをログに記録して起動を拒否します（企業環境におけるサイレントな TLS 障害を防止します）。
+`AGENTBRIDGE_UPSTREAM_CA_CERT`が設定されている場合、ファイルは起動時に読み取られます。パスは存在するがファイルを読み取ることができない場合、 AgentBridge明確なエラーをログに記録し、起動を拒否します (企業環境でのサイレントTLS障害を防止します)。
 
 ### 既知の制限事項
 
-- **ポート 443 には権限が必要**：Linux では、AgentBridge を使用するために Node バイナリへ `setcap 'cap_net_bind_service=+ep'` を設定するか、`authbind` 経由で実行する必要があります。セットアップウィザードには、OS 固有の手順が表示されます。
-- **IDE の再起動が必要**：DNS リダイレクト後、新しいホスト名解決を反映するには IDE を再起動する必要があります。
-- **ハードコードされた OAuth トークン**：一部のエージェント（Kiro、Antigravity）は、OAuth リフレッシュトークンをローカルに保存します。これらは AgentBridge に対して透過的です。AgentBridge は各リクエスト内の Bearer トークンを認識しますが、ログ記録前にマスキングします。
-- **Electron フロントエンドでは `NODE_EXTRA_CA_CERTS` が必要**：バンドルされた Node/Electron ランタイム上でフロントエンドを実行する IDE は、OS/NSS の信頼ストアを無視するため、`NODE_EXTRA_CA_CERTS` を設定したシェルから起動する必要があります（§3.2 を参照）。未設定の場合の症状：IDE バックエンドでは認証され（MITM には `200` が表示される）、UI はログアウト状態のままになります。
-- **同じ IDE の複数のインストールはそれぞれ独立**：システムインストール（例：`/usr/share/antigravity/antigravity`）とユーザーローカルの「Full」インストール（例：`~/AntigravityIDE_Full/antigravity-ide`）は、それぞれ独自のランタイムを持つ別プロセスです。各プロセスを CA が注入された状態で再起動する必要があります。再起動前に、バイナリパスからどちらが実行中かを特定してください。
-- **ID はルーティング先モデルではなく、エージェントのシステムプロンプトによって設定される**：エージェントのモデルを別のプロバイダーに再マッピングしても、IDE がその内容をシステムプロンプトへ注入するため、応答では引き続きエージェント本来の ID が名乗られます（例：Antigravity は「I am powered by Gemini」と回答します）。実際のバックエンドは、モデル自身に何者かを尋ねるのではなく、`call_logs` / `proxy_logs`（`provider`、`model`、`target_format`）で確認してください。
+- **ポート 443 には特権が必要です**: Linuxでは、 AgentBridge Node バイナリ上で`setcap 'cap_net_bind_service=+ep'`必要とするか、 `authbind`経由で実行する必要があります。セットアップ ウィザードには、OS 固有の手順が表示されます。
+- **IDE再起動が必要です**: DNSリダイレクト後、新しいホスト解決を有効にするには、 IDE再起動する必要があります。
+- **ハードコードされたOAuthトークン**: 一部のエージェント (Kiro、 Antigravity) は、 OAuthリフレッシュ トークンをローカルに保存します。これらは、 AgentBridge —に対して透過的であり、各リクエスト内のベアラー トークンが認識され、ロギング前にマスクされます。
+- **Electronフロントエンドには`NODE_EXTRA_CA_CERTS`が必要です**: バンドルされたNode/Electronランタイムでフロントエンドが実行されるIDEsは、 OS/NSSトラスト ストアを無視するため、 `NODE_EXTRA_CA_CERTS`を設定したシェルから起動する必要があります (§3.2 を参照)。欠落している場合の症状: IDEバックエンドは認証します (MITM `200`を示します) が、 UIはログアウトされたままになります。
+- **Antigravity 2.25.0 on macOS: the language server does not accept the bridge CA**: in a report on Antigravity 2.25.0 (#18016), the Go `language_server` fails with `x509: certificate signed by unknown authority` while `security verify-cert` and `curl` accept the bridge certificate on the same machine. The binary carries an embedded Google root list and has no flag for custom roots. Its strings name a `ca_cert_path` field, but nothing was found that sets it. No supported way to make that build accept the bridge CA is known, so AgentBridge cannot intercept it. Other Antigravity versions and other platforms were not checked.
+- **同じIDEの複数のインストールは独立しています**: システム インストール (例: `/usr/share/antigravity/antigravity`) とユーザーローカルの「フル」インストール (例: `~/AntigravityIDE_Full/antigravity-ide`) は、独自のランタイムを持つ別個のプロセスです—はそれぞれ、 CA挿入して再起動する必要があります。再起動する前に、バイナリ パスでどれが実行されているかを特定します。
+- **ID はルーティングされたモデルではなく、エージェントのシステム プロンプトによって設定されます**: エージェントのモデルを別のプロバイダーに再マップする場合、 IDEがシステム プロンプトにそれを挿入するため、応答は依然としてエージェントのネイティブ ID を主張します (たとえば、 Antigravity 「I am powered by Gemini」と応答します)。モデルにそれが誰であるかを尋ねるのではなく、 `call_logs` / `proxy_logs` (`provider`、 `model`、 `target_format`) で実際のバックエンドを確認します。
 
 ---
 
 ## §6 トラブルシューティング
 
-### ポート443の競合
+### ポート 443 の競合
 
-別のプロセス（Webサーバー、VPNなど）がすでにポート443をリッスンしている場合：
+別のプロセスがすでにポート 443 でリッスンしている場合 (Web サーバー、 VPNなど):
 
 ```bash
-lsof -i :443          # プロセスを確認
-sudo fuser -k 443/tcp  # 強制終了（取り扱いに注意）
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-または、AgentBridgeの設定で非特権ポートを構成し、`iptables` / `pf`のリダイレクトルールを設定します。
+あるいは、 AgentBridge設定で非特権ポートを構成し、 `iptables` / `pf`リダイレクト ルールを設定します。
 
-### 証明書が信頼されていない
+### 証明書が信頼されていません
 
-AgentBridgeの起動後にIDEでTLSエラーが表示される場合：
+AgentBridgeの開始後にIDE TLSエラーが表示された場合:
 
-1. 証明書がインストールされていることを確認します：`security find-certificate -c "OmniRoute AgentBridge"`（macOS）または`certutil -L -d sql:$HOME/.pki/nssdb`（Linux/NSS）
-2. 一部のアプリは独自の信頼ストアを使用します（Firefox、Linux上のChrome）。「Trust Cert」を再度実行し、NSS/Firefox固有の証明書ストアを確認してください。
-3. 信頼設定後にIDEを再起動してください。進行中のTLSセッションでは、以前の信頼状態が使用されます。
+1. 証明書がインストールされていることを確認します: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) または`certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. 一部のアプリは独自の信頼ストアを維持します (Firefox、 Linux上の Chrome)。 「Trust Cert」を再度実行し、 NSS/Firefox-specific証明書ストアを確認します。
+3. —信頼した後でIDE再起動します。 進行中のTLSセッションは古い信頼状態を使用します。
 
-### CAが信頼されているにもかかわらずIDEがログアウト状態になる／「connection error」が表示される
+### IDEログアウトしました / 信頼されたCAにもかかわらず「接続エラー」
 
-症状：DNSをリダイレクトしてCAを信頼した後、ElectronベースのIDE（例：Antigravity）が
-**ログアウト状態**で起動するか、認証エラーまたは接続エラーを表示します。一方で、MITMログでは
-ブートストラップ呼び出し（`loadCodeAssist`、`fetchAvailableModels`、…）が`200`を返しています。
+症状: DNSをリダイレクトし、 CAを信頼した後、Electron ベースのIDE (例Antigravity) が開きます。**ログアウトしました**または、 authentication/connectionエラーが表示されますが、 MITMログには、 `200`を返すブートストラップ呼び出し (`loadCodeAssist`、 `fetchAvailableModels`、…) が表示されます。
 
-原因：IDEに**同梱されているNode/ElectronランタイムがOSの信頼ストアを無視する**ためです。ネイティブ
-バックエンド（Go言語サーバー）はOSのCAを信頼して認証しますが、Electronフロントエンドは
-信頼しません。そのため、UIはオフラインであると判断します。
+原因: IDEの**バンドルされたNode/ElectronランタイムはOSトラスト ストアを無視します**。ネイティブ バックエンド (Go 言語サーバー) はOS CAを信頼して認証しますが、 Electronフロントエンドは—行わないため、 UIはオフラインであると認識します。
 
-修正方法（両方の手順が必要）：`NODE_EXTRA_CA_CERTS=<ca.crt>`をエクスポートし、デスクトップアイコンからではなく、
-**そのシェルからIDEを再起動**します。最初にIDEを完全に終了してください。Electronのシングルトンロックにより、
-2回目の起動では既存のプロセスにフォーカスするだけで、新しい環境は無視されます。§3.2を参照してください。
-これは、スタンドアロンエージェントはMITM経由で動作する一方、IDE版は同じ設定で失敗するという、
-公開されているアップストリームの報告と一致します。
+言語サーバーのログ ( macOS上の`~/Library/Logs/Antigravity/language_server.log` ) に`x509: certificate signed by unknown authority`が表示される場合、バックエンド自体がCA拒否するため、以下の修正は適用されません。 §5 の既知の制限を参照してください。
 
-### DNSが反映されない
+修正 (両方の手順): `NODE_EXTRA_CA_CERTS=<ca.crt>`をエクスポート**そのシェルからIDE再起動します**、デスクトップアイコンからではありません。最初のIDE完全に終了する— Electronのシングルトン ロックは、2 回目の起動では既存のプロセスにフォーカスするだけで、新しい環境は無視されることを意味します。 §3.2 を参照してください。これは、スタンドアロン エージェントがMITMを介して動作するが、 IDEバリアントが同じ設定で失敗するオープン アップストリーム レポートを反映しています。
 
-`/etc/hosts`が更新されたことを確認します：
+### DNSは伝播されない
+
+`/etc/hosts`が更新されたことを確認します。
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-DNSキャッシュをフラッシュします：
+DNSキャッシュをフラッシュします。
 
 ```bash
 # macOS
 sudo dscacheutil -flushcache && sudo killall -HUP mDNSResponder
-# Linux（systemd-resolved）
+# Linux (systemd-resolved)
 sudo systemctl restart systemd-resolved
 # Windows
 ipconfig /flushdns
 ```
 
-### IDEが検出されない
+### IDEが検出されませんでした
 
-自動検出では一般的なインストールパスを使用します。IDEがインストールされているにもかかわらず検出に失敗する場合：
+自動検出では共通のインストール パスが使用されます。検出に失敗したが、 IDEがインストールされている場合:
 
-- IDEのバイナリが標準以外の場所にあるか確認してください
-- セットアップウィザードは引き続き動作します。検出の失敗は、バッジにインストールパスが表示されないことを意味するだけです
+- IDEバイナリが標準以外の場所にあるかどうかを確認する
+- セットアップ ウィザードはまだ機能します—検出の失敗は、バッジにインストール パスが表示されないことを意味します。
 
-### ハンドラーエラー（アップストリームのフェッチに失敗）
+### ハンドラーエラー (アップストリームフェッチの失敗)
 
-AgentBridgeがインターセプトしているものの、すべてのリクエストが失敗する場合：
+AgentBridgeインターセプトしてもすべてのリクエストが失敗した場合:
 
-1. `/dashboard/providers`で少なくとも1つのプロバイダーが接続されていることを確認します
-2. OmniRouteサーバーのログを確認します：`.env`で`APP_LOG_LEVEL=debug`を設定
-3. `OMNIROUTE_BASE_URL`が正しいルーターエンドポイントを指していることを確認します（デフォルト：`http://127.0.0.1:20128`）
+1. 少なくとも 1 つのプロバイダーが`/dashboard/providers`に接続されていることを確認します
+2. OmniRouteサーバーのログを確認します: `.env`の`APP_LOG_LEVEL=debug`
+3. `OMNIROUTE_BASE_URL`正しいルーター エンドポイントを指していることを確認します (デフォルト: `http://127.0.0.1:20128`)
 
 ---
 
 ## §7 API リファレンス
 
-すべてのルートは `LOCAL_ONLY`（ループバック限定で、認証前に適用）かつ `SPAWN_CAPABLE` です。`src/server/authz/routeGuard.ts` を参照してください。
+すべてのルートは `LOCAL_ONLY`（ループバック限定。認証前に適用）かつ `SPAWN_CAPABLE` です。`src/server/authz/routeGuard.ts` を参照してください。
 
 ベースパス: `/api/tools/agent-bridge/`
 
-| メソッド            | パス                                           | 説明                                                                                                                        |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | サーバー全体の状態 + エージェントごとの検出結果/ステータス                                                                  |
-| GET                 | `/api/tools/agent-bridge/agents`               | 登録済みエージェントの一覧（id、名前、ホスト、利用可否、状態）                                                              |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | 単一エージェントの状態（ターゲット設定 + 検出結果 + 保存済み状態）                                                          |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | エージェントの `setup_completed` を更新                                                                                     |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | エージェントの検出プローブを実行（`installed`、`version?`、`path?`）                                                        |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | エージェントの DNS を有効化/無効化（`{enabled: boolean}`）                                                                  |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | エージェントのモデルマッピング                                                                                              |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | モデルマッピングを置換                                                                                                      |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | デフォルトに復元: このエージェントの DNS 偽装を解除し、マッピングを消去して状態をリセット（§3.6 を参照）                    |
-| POST                | `/api/tools/agent-bridge/server`               | サーバーを起動/停止/再起動（`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`）                         |
-| GET                 | `/api/tools/agent-bridge/cert`                 | 証明書の状態（`exists`、`trusted`、`path`）                                                                                 |
-| POST                | `/api/tools/agent-bridge/cert`                 | MITM ルート CA を信頼（インストール）                                                                                       |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM ルート CA の信頼を解除（削除）— べき等（§3.6 を参照）                                                                  |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | 自己署名 MITM 証明書を再生成                                                                                                |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | ダウンロード用に PEM 証明書をストリーミング                                                                                 |
-| GET                 | `/api/tools/agent-bridge/bypass`               | バイパスパターンの一覧（`default` + `user`）                                                                                |
-| POST                | `/api/tools/agent-bridge/bypass`               | ユーザー定義のバイパスパターンを一括置換                                                                                    |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | ユーザー定義のバイパスパターンを 1 件削除                                                                                   |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | キャプチャパイプラインのセルフテスト（§3.6 を参照）                                                                         |
-| POST                | `/api/tools/agent-bridge/repair`               | 孤立した MITM システム状態を元に戻す（§3.6 を参照）                                                                         |
-| GET                 | `/api/tools/agent-bridge/config`               | 移植可能な設定 JSON をエクスポート（§3.7 を参照）                                                                           |
-| POST                | `/api/tools/agent-bridge/config`               | 移植可能な設定 JSON をインポート（§3.7 を参照）                                                                             |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | 設定済みのアップストリーム CA パスを取得                                                                                    |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | アップストリーム CA パスを検証して永続化                                                                                    |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | アップストリーム CA パスを検証のみ（ドライラン）— 永続化しない                                                              |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY 透過復号キャプチャモード — `docs/security/MITM-TPROXY-DECRYPT.md` を参照（git 上にあり、`/docs` には組み込まれない） |
+| メソッド            | パス                                           | 説明                                                                                                                            |
+| ------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | サーバー全体の状態 + エージェントごとの検出結果/ステータス                                                                      |
+| GET                 | `/api/tools/agent-bridge/agents`               | 登録済みエージェント（id、名前、ホスト、利用可否、状態）の一覧                                                                  |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | 1つのエージェントの状態（ターゲット設定 + 検出結果 + 保存済み状態）                                                             |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | エージェントの `setup_completed` を更新                                                                                         |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | エージェントの検出プローブを実行（`installed`、`version?`、`path?`）                                                            |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | エージェントの DNS を有効化/無効化（`{enabled: boolean}`）                                                                      |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | エージェントのモデルマッピング                                                                                                  |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | モデルマッピングを置換                                                                                                          |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | デフォルトに復元: このエージェントの DNS スプーフィングを解除し、マッピングを消去して状態をリセット（§3.6 を参照）              |
+| POST                | `/api/tools/agent-bridge/server`               | サーバーを起動/停止/再起動（`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`）                             |
+| GET                 | `/api/tools/agent-bridge/cert`                 | 証明書の状態（`exists`、`trusted`、`path`）                                                                                     |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM ルート CA を信頼（インストール）                                                                                           |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | MITM ルート CA の信頼を解除（削除）— 冪等（§3.6 を参照）                                                                        |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | 証明書モデルを変更せずにアクティブな証明書を再生成（レガシーリーフ、またはルート CA のローテーション — §3.1 を参照）            |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | アクティブな PEM 証明書をダウンロード用にストリーミング（ルート CA モデルでは `ca.crt`、レガシーリーフ環境では `server.crt`）   |
+| GET                 | `/api/tools/agent-bridge/bypass`               | バイパスパターン（`default` + `user`）の一覧                                                                                    |
+| POST                | `/api/tools/agent-bridge/bypass`               | ユーザー定義のバイパスパターンを一括置換                                                                                        |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | ユーザー定義のバイパスパターンを1件削除                                                                                         |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | キャプチャパイプラインのセルフテスト（§3.6 を参照）                                                                             |
+| POST                | `/api/tools/agent-bridge/repair`               | 孤立した MITM システム状態を元に戻す（§3.6 を参照）                                                                             |
+| GET                 | `/api/tools/agent-bridge/config`               | ポータブル設定 JSON をエクスポート（§3.7 を参照）                                                                               |
+| POST                | `/api/tools/agent-bridge/config`               | ポータブル設定 JSON をインポート（§3.7 を参照）                                                                                 |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | 設定済みのアップストリーム CA パスを取得                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | アップストリーム CA パスを検証して永続化                                                                                        |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | アップストリーム CA パスを検証のみ（ドライラン）— 永続化しない                                                                  |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY 透過的復号キャプチャモード — `docs/security/MITM-TPROXY-DECRYPT.md` を参照（git 上にあり、`/docs` には組み込まれません） |
 
 完全な OpenAPI スキーマ: `docs/openapi.yaml` → タグ `AgentBridge`。
 

@@ -36,36 +36,36 @@ Studio nwere taabụ atọ nke jikọtara ọchụchọ webụ, ịwepụta ọd
 
 ## Taabụ
 
-### Taabụ Ọchụchọ
+### Chọọ Tab
 
-Na-akwalite `SearchForm` + `ResultsPanel` + `RerankPanel` ndị dị ugbu a ka ha bụrụ taabụ:
+Na-agbanwe `SearchForm` + `ResultsPanel` + `RerankPanel` dị na taabụ:
 
-- Ajụjụ → nsonaazụ (aha, URL, mpempe ederede, akara mkpa).
-- Metadata onye na-eweta ọrụ na pane Nhazi (ọnụahịa, oke ojiji, ọnọdụ).
-- Ngalaba nhazigharị: họrọ model nhazigharị, hazigharịa nsonaazụ, gosipụta `positionDelta`.
-- Ọnọdụ efu nwere CTA mgbe ahazighị onye na-eweta ọchụchọ ọ bụla.
-- Akụkọ ọchụchọ site na `SearchHistory.tsx`.
-- Na-akpọ `POST /v1/search` (endpoint dị ugbu a, enweghị mgbanwe).
+- Nsonaazụ ajụjụ → (aha, URL, snippet, akara mkpa).
+- metadata onye na-eweta na pane Config (ọnụahịa, oke, ọkwa).
+- Ngalaba ntọghata: họrọ ụdị ngbanwe, hazie nsonaazụ, gosi `positionDelta`.
+- Ọnọdụ efu nwere CTA mgbe ahazighị ndị na-achọ ihe.
+- Chọọ akụkọ ihe mere eme site na `SearchHistory.tsx`.
+- Na-akpọ `POST /v1/search` (ebe njedebe dị adị, enweghị mgbanwe ọ bụla).
 
-### Taabụ Nwepụta
+### Ikpochapụ Tab
 
-Taabụ ọhụrụ maka iwepụta ọdịnaya site na URL site na `POST /v1/web/fetch` (emepụtara na atụmatụ 05):
+Taabụ ọhụrụ maka iwepụta ọdịnaya site na URL na `POST /v1/web/fetch` (emepụtara na atụmatụ 05):
 
-- Ntinye: URL + toggle peeji zuru ezu + nhọrọ usoro (markdown / ederede / HTML).
-- Nyefee → nweta → gosipụta `ScrapeResult.tsx`.
-- `ScrapeResult` na-egosipụta nhụchalụ markdown + toggle nke ọdịnaya raw.
-- Oke: ọ bụrụ na body nzaghachi > **256 KB**, UI na-egosi `(ebipụrụ, lee raw)` ma mepee raw n'ime modal Monaco (D21).
-- Pane metadata: onye na-eweta (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), oge ode, ọnụahịa, nha nzaghachi, ọnụ ọgụgụ njikọ.
-- Na-eji hook `useScrapeFetch.ts`.
+- Ntinye: URL + n'uju ibe ngbanwe onye na-ahọpụta usoro + (markdown / ederede / HTML).
+- Nyefee → fetch → render `ScrapeResult.tsx`.
+- `ScrapeResult` na-atụgharị ihe nlebanya akara + raw toggle.
+- Okpu: ọ bụrụ ahụ nzaghachi >** 256 KB** , UI na-egosi `(truncated, view raw)` wee mepee raw na modal Monaco (D21).
+- Ogwe metadata: onye na-eweta (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), latency, ọnụ ahịa, nha nzaghachi, ọnụọgụ njikọ.
+- Na-eji nko `useScrapeFetch.ts`.
 
-### Taabụ Ntụnyere
+### Tulee Tab
 
-Na-eme otu ajụjụ/URL ahụ n'ofe ihe ruru **ndị na-eweta ọrụ 4 n'otu oge** (D22):
+Na-agba otu query/URL gafee ruo** Ndị na-enye 4 n'otu n'otu** (D22):
 
-- Kọlụm dị n'akụkụ ibe ha maka onye na-eweta ọrụ ọ bụla.
-- Ọ̀tụ̀tụ̀: oge ode, ọnụahịa, ọnụ ọgụgụ nsonaazụ, nha nzaghachi.
-- Ngụkọta njikọ URL maka ọchụchọ (ọnụ ọgụgụ URL ndị ha nwekọrọ ma e jiri ya tụnyere nsonaazụ mbụ).
-- Na-akpọ `POST /v1/search` (ọchụchọ) ma ọ bụ `POST /v1/web/fetch` (nwepụta) maka onye na-eweta ọrụ ọ bụla.
+- Ogidi n'akụkụ otu onye na-eweta ya.
+- Metrics: latency, ọnụ ahịa, ọnụọgụ nsonaazụ, nha nzaghachi.
+- ngụkọ URL overlap maka ọchụchọ (ọnụọgụ URLs na nsonazụ izizi).
+- Na-akpọ `POST /v1/search` (nchọ) ma ọ bụ `POST /v1/web/fetch` (scrape) maka onye na-eweta ya.
 
 ---
 
@@ -98,15 +98,29 @@ Na-eme otu ajụjụ/URL ahụ n'ofe ihe ruru **ndị na-eweta ọrụ 4 n'otu o
 
 ---
 
-## Katalọgụ Provider
+## Katalọgụ onye na-eweta
 
-`ProviderCatalog.tsx` na-egosi ndepụta provider zuru ezu sitere na `GET /api/search/providers`
-(a gbasapụrụ na F4 iji tinye fetch providers):
+### DeepSeek ma weta
 
-| `kind` | `"search"` (providers 20) ma ọ bụ `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+Nke**DeepSeek Chọọ** kaadị bụ n'okpuru** Chọọ ndị na-eweta** na `/dashboard/providers`, nwere ma Chọọ na ike weta. Ọ na-eji ngwaọrụ DeepSeek kwụ ọtọ APIs, na-adabereghị na ụdị nkata DeepSeek. Tinye igodo API DeepSeek na `deepseek-search`, ma ọ bụ hapụ ụzọ ọchụchọ wee nwetaghachi njikọ nkata `deepseek` na-arụ ọrụ. Mmachibido njikọ igodo API ka na-emetụta ọdịda ahụ.
 
-A na-**ewepụta status n’oge request** site n’ịchọpụta ma credentials dị nakwa ma
-keys niile nọ ugbu a na cooldown.
+`POST /v1/search` na-eji naanị DeepSeek Chọọ mgbe arịrịọ akpọrọ ya. Arịrịọ na-enweghị `provider` na-aga n'ihu ịhọrọ n'etiti ndị na-eweta ọchụchọ, ọbụlagodi mgbe njikọ DeepSeek na-arụ ọrụ.
+
+Jiri `provider: "deepseek-search"` jiri `POST /v1/search` ma ọ bụ `POST /v1/web/fetch` (dịkwa site na ngwa webụ MCP dị adị). Ọchụchọ na-anabatakwa arịrịọ a na-akpọ `deepseek`. Ọchụchọ na-akwado rịzọlt webụ, 1–50, yana ajụjụ nke mkpụrụedemede Unicode 1–128 gụnyere nzacha. `domain_filter`, `language`, na day/week/month/year `time_range` maapụ maka ndị na-arụ ọrụ ajụjụ. A na-echekwa ndị ọrụ ajụjụ dị ugbu a. `provider_options` na-akwado `need_content`, `ori_question`, na IP dabeere `localization`; `content_options.full_page` na-emekwa ka `need_content`.
+
+Mba, nkwụghachi ụgwọ pagination, awa elekere, na `content_options.max_characters` ka a jụrụ ajụ kama ileghara ya anya. Fetch na-anabata HTTP(S) URLs na-enweghị nzere agbakwunyere, na-eweghachi naanị Markdown, okpu weghachitere ọdịnaya na mkpụrụedemede 100,000, na anaghị akwado ịdị omimi iri ma ọ bụ ichere ndị ahọpụtara. Edoziri ebe ngwụcha abụọ a na-atụgharị ma nwee nkwarụ iji chekwa igodo API.
+
+Arịrịọ elu ọ bụla na-aga nke ọma na-efu efu** $0.00075** , n'adabereghị na ọnụọgụ nsonaazụ. Nsonaazụ ọchụchọ efu na ọdịda efu efu; Ọzịza ọchụchọ echekwara anaghị eme oku elu elu ọzọ. Nke a bụ ọnụahịa API kwụ ọtọ: na-enyocha ihe nlereanya a na-aga site na ngwaọrụ akụkụ nkesa nke DeepSeek anaghị akwụ ụgwọ kwa arịrịọ (naanị ihe ngosi ụdị bụ). Hụ [akwụkwọ ntuziaka Chọọ & Weta](https://api-docs.deepseek.com/guides/search/).
+
+### Nzaghachi katalọgụ
+
+`ProviderCatalog.tsx` na-ekpughere ndepụta ndị na-eweta ihe zuru oke site na `GET /api/search/providers` (gbatịpụrụ na F4 iji tinye ndị na-eweta ihe):
+
+| `kind` | `"search"` (ndị na-enye 24) ma ọ bụ `"fetch"` (firecrawl, jina-reader, search tavily-search, tinyfish, nimble-search, any search-search, parallel-search, deepable-search) |
+
+Ọnọdụ bụ** ewepụtara n'oge arịrịọ** site na ịlele ma nzere dị yana ma igodo niile adịla jụụ ugbu a.
+
+`codex-search` (Codex Ọchụchọ Weebụ) enweghị igodo nke ya: ọ na-eji akaụntụ Codex (ChatGPT) ejikọrọ eme ihe, yabụ ọchụchọ ọ bụla na-eji oke ndenye aha ChatGPT wee were ihe dịka 10–40 s. Ọ na-agba ọsọ mgbe arịrịọ na-akpọ ya; Nhọrọ akpaka chọrọ ọkọlọtọ njirimara `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (gbanyụọ na ndabara).
 
 ---
 
@@ -118,18 +132,18 @@ Ebe ndochi API key na-abụkarị `$OMNIROUTE_API_KEY` (D11, nke ya na Playgroun
 
 ---
 
-## Mgbanwe Backend
+## Mgbanwe azụ
 
-Naanị otu mgbanwe backend ka atụmatụ a chọrọ:
+Naanị otu mgbanwe azụ azụ ka achọrọ maka njirimara a:
 
-### `GET /api/search/providers` Agbasapụrụ
+### `GET /api/search/providers` gbasaara
 
-A gbasapụrụ `src/app/api/search/providers/route.ts` iji:
+agbatịkwuru `src/app/api/search/providers/route.ts` ruo:
 
-- Tinye fetch providers 6 niile (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) na array ahụ.
-- Tinye `kind: "search" | "fetch"` n’ihe ọ bụla.
-- Tinye `status: "configured" | "missing" | "rate_limited"` nke sitere na ọnọdụ credentials dị ugbu a.
-- Debe ndakọrịta na nsụgharị gara aga — fields ndị dịbu (`id`, `name`, wdg.) agbanweghị.
+- Gụnye onye na-eweta mbute (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) n'usoro.
+- Tinye `kind: "search" | "fetch"` na ihe ọ bụla.
+- Tinye `status: "configured" | "missing" | "rate_limited"` ewepụtara na steeti nzere dị ndụ.
+- Jikwaa ndakọrịta azụ — mpaghara dị (`id`, `name`, wdg) agbanwebeghị.
 
 ---
 

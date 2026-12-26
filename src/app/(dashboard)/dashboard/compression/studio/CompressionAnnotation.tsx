@@ -1,4 +1,5 @@
 import type { CompressionStats } from "@omniroute/open-sse/services/compression/types";
+import Badge from "@/shared/components/Badge";
 
 export interface CompressionAnnotationProps {
   stats: CompressionStats;
@@ -20,16 +21,13 @@ export function CompressionAnnotation({ stats }: CompressionAnnotationProps) {
 
   return (
     <div className="flex items-center gap-2 flex-wrap" data-testid="compression-annotation">
-      <span className="text-xs font-mono text-muted">
+      <span className="text-xs font-mono text-text-muted">
         {stats.originalTokens}→{stats.compressedTokens}
       </span>
       {sorted.map(([name, n]) => (
-        <span
-          key={name}
-          className="px-1.5 py-0.5 rounded text-[10px] bg-purple-500/10 text-purple-400 border border-purple-500/20"
-        >
+        <Badge key={name} size="sm" tone="chart-3">
           {name}×{n}
-        </span>
+        </Badge>
       ))}
     </div>
   );

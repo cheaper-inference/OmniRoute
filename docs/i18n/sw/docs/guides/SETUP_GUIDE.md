@@ -18,7 +18,7 @@
 
 ---
 
-## Mbinu za Usakinishaji
+## Sakinisha Mbinu
 
 ### npm (inapendekezwa)
 
@@ -27,7 +27,9 @@ npm install -g omniroute
 omniroute
 ```
 
-Dashibodi hufunguka kwenye `http://localhost:20128` na URL ya msingi ya API ni `http://localhost:20128/v1`.
+Dashibodi hufunguliwa kwa `http://localhost:20128` na msingi wa API URL ni `http://localhost:20128/v1`.
+
+> **watumiaji wa npm:** Ikiwa npm itaonya kuwa hati za kusakinisha zilizuiwa (kwa mfano, `omniroute`, `better-sqlite3`), angalia [Utatuzi wa matatizo — npm install-scripts umezuiwa](./TROUBLESHOOTING.md#npm-install-scripts-blocked-warning-global-install).
 
 ### pnpm
 
@@ -36,7 +38,7 @@ pnpm add -g omniroute@latest --allow-build=better-sqlite3 --allow-build=@swc/cor
 omniroute
 ```
 
-> **Watumiaji wa pnpm:** alama ya `--allow-build` inahitajika ili kuwezesha hati asilia za ujenzi kwa `better-sqlite3` na `@swc/core`. Amri ya `pnpm approve-builds -g` haitumiki kwa usakinishaji wa kimataifa kwenye pnpm v11.
+> **watumiaji wa pnpm:** bendera `--allow-build` inahitajika ili kuwezesha hati asili za `better-sqlite3` na `@swc/core`. Amri `pnpm approve-builds -g` haitumiki kwa usakinishaji wa kimataifa kwenye pnpm v11.
 
 ### Arch Linux (AUR)
 
@@ -45,68 +47,68 @@ yay -S omniroute-bin
 systemctl --user enable --now omniroute.service
 ```
 
-[Kifurushi cha AUR](https://aur.archlinux.org/packages/omniroute-bin) husakinisha OmniRoute na kutoa huduma ya mtumiaji ya systemd.
+[Kifurushi cha AUR](https://aur.archlinux.org/packages/omniroute-bin) husakinisha OmniRoute na hutoa huduma ya mtumiaji ya mfumo.
 
-### Kutoka kwenye Msimbo Chanzo
+### Kutoka Chanzo
 
 ```bash
 npm install
 PORT=20128 DASHBOARD_PORT=20129 NEXT_PUBLIC_BASE_URL=http://localhost:20129 npm run dev
 ```
 
-> **Dokezo la Windows:** Kwa chaguo-msingi, OmniRoute hutumia `%APPDATA%\omniroute` wakati saraka ya zamani ya `%USERPROFILE%\.omniroute` haipo. Weka `DATA_DIR` ili kuchagua eneo tofauti la saraka ya data.
+> **Windows :** Kwa chaguo-msingi, OmniRoute hutumia `%APPDATA%\omniroute` wakati saraka ya `%USERPROFILE%\.omniroute` urithi haipo. Weka `DATA_DIR` ili kuchagua eneo tofauti la saraka ya data.
 
-> **Dokezo:** `npm install` huzalisha kiotomatiki `.env` kutoka `.env.example` wakati wa uendeshaji wa kwanza. Usakinishaji unaofuata hautaandika juu ya `.env` iliyopo, kwa hivyo marekebisho yanahifadhiwa. Ili kuizalisha upya, futa `.env` kabla ya kuiendesha tena.
+> **Kumbuka:** `npm install` hutengeneza `.env` kiotomatiki kutoka `.env.example` mara ya kwanza. Usakinishaji unaofuata hautabatilisha `.env` iliyopo, kwa hivyo ubinafsishaji huhifadhiwa. Ili kuweka upya mbegu, futa `.env` kabla ya kuanza tena.
 
 ### Docker
 
-Angalia [Mwongozo wa Docker](./DOCKER_GUIDE.md) kwa usanidi kamili wa Docker, ikijumuisha wasifu wa Compose na Caddy HTTPS.
+Tazama [Mwongozo Docker](./DOCKER_GUIDE.md) kwa usanidi kamili Docker pamoja na wasifu wa Tunga na Caddy HTTPS.
 
-### Programu ya Kompyuta ya Mezani (Electron)
+### Programu ya Eneo-kazi (Electron)
 
-OmniRoute huja na programu ya kompyuta ya mezani iliyojengwa kwa Electron 41 + electron-builder 26.10. Hati zinazopatikana (mzizi wa workspace):
+OmniRoute husafirisha kanga ya eneo-kazi iliyojengwa kwa Electron 41 + kijenzi cha elektroni 26.10. Maandishi yanayopatikana (mizizi ya nafasi ya kazi):
 
 ```bash
-npm run electron:dev          # Endesha programu ya kompyuta ya mezani kwa upakiaji upya wa moja kwa moja
-npm run electron:build        # Jenga kwa OS ya sasa (hugunduliwa kiotomatiki)
-npm run electron:build:win    # Kisakinishaji cha Windows (NSIS + portable)
+npm run electron:dev          # Run desktop with hot-reload
+npm run electron:build        # Build for current OS (auto-detected)
+npm run electron:build:win    # Windows installer (NSIS + portable)
 npm run electron:build:mac    # macOS (dmg + zip, arm64+x64)
 npm run electron:build:linux  # Linux (AppImage + deb + rpm)
-npm run electron:smoke:packaged  # Jaribu kwa ufupi kifurushi kilichojengwa
+npm run electron:smoke:packaged  # Smoke-test packaged build
 ```
 
-Matoleo ya visakinishaji vya programu ya kompyuta ya mezani huambatishwa kwenye GitHub Releases. Kwa maelezo kamili kuhusu Electron (utiasaini, daraja la IPC, distros), angalia [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) _(iliundwa katika hatua ya baadaye)_.
+Matoleo ya visakinishi vya eneo-kazi yameambatishwa kwenye Matoleo GitHub. Kwa upigaji mbizi kamili wa Electron (kutia saini, daraja la IPC, distros), angalia [`ELECTRON_GUIDE.md`](./ELECTRON_GUIDE.md) _(criado em fase posterior)_.
 
-### Seva isiyo na kiolesura (CI/otomatiki)
+### Seva isiyo na kichwa (CI/automation)
 
-Kwa usanidi usiohitaji usimamizi (Docker, Kubernetes, CI), tumia:
+Kwa usanidi ambao haujashughulikiwa (Docker, Kubernetes, CI), tumia:
 
 ```bash
 omniroute setup --non-interactive
 omniroute providers test-batch
 ```
 
-Ikiunganishwa na vigeu vya mazingira (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, n.k.), hii hukuwezesha kuanzisha tukio la OmniRoute linaloweza kuendeshwa kikamilifu kwa hati.
+Ikichanganywa na env vars (`INITIAL_PASSWORD`, `OMNIROUTE_WS_BRIDGE_SECRET`, n.k.), hii hukuruhusu kusogeza mfano OmniRoute unaoweza kuandikwa kikamilifu.
 
-### Chaguo za CLI
+### CLI Chaguzi
 
-| Amri                    | Maelezo                                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------------------ |
-| `omniroute`             | Anzisha seva (`PORT=20128`, API na dashibodi kwenye bandari moja)                          |
-| `omniroute setup`       | Mwongozo wa CLI wa kuweka nenosiri na mtoa huduma wa kwanza                                |
-| `omniroute doctor`      | Endesha ukaguzi wa afya wa ndani bila kuanzisha seva                                       |
-| `omniroute providers`   | Gundua, orodhesha, thibitisha na ujaribu watoa huduma kupitia CLI                          |
-| `omniroute config`      | Usanidi wa zana ya CLI — orodhesha, pata, weka na uthibitishe usanidi                      |
-| `omniroute status`      | Dashibodi ya hali nje ya mtandao — toleo, DB, zana na usanidi                              |
-| `omniroute logs`        | Tiririsha kumbukumbu za matumizi kutoka API (inaauni `--follow`)                           |
-| `omniroute update`      | Angalia au tekeleza masasisho ya OmniRoute                                                 |
-| `omniroute provider`    | Dhibiti miunganisho ya watoa huduma — ongeza, orodhesha, ondoa, jaribu, weka chaguo-msingi |
-| `omniroute --port 3000` | Weka bandari kanoni/API kuwa 3000                                                          |
-| `omniroute --mcp`       | Anzisha seva ya MCP (usafirishaji wa stdio)                                                |
-| `omniroute --no-open`   | Usifungue kivinjari kiotomatiki                                                            |
-| `omniroute --help`      | Onyesha msaada                                                                             |
+| Amri                    | Maelezo                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------- |
+| `omniroute`             | Anzisha seva (`PORT=20128`, API na dashibodi kwenye bandari moja)                             |
+| `omniroute setup`       | Uingizaji wa CLI unaoongozwa kwa nenosiri na mtoaji wa kwanza                                 |
+| `omniroute doctor`      | Fanya ukaguzi wa afya wa ndani bila kuanzisha seva                                            |
+| `omniroute providers`   | Gundua, orodhesha, thibitisha, na jaribu watoa huduma kutoka CLI                              |
+| `omniroute config`      | CLI orodha ya usanidi wa zana —, pata, weka, thibitisha usanidi                               |
+| `omniroute status`      | Toleo la dashibodi ya hali ya nje ya mtandao —, DB, zana, usanidi                             |
+| `omniroute logs`        | Tiririsha kumbukumbu za matumizi kutoka kwa API (inasaidia `--follow`)                        |
+| `omniroute update`      | Angalia au utumie masasisho OmniRoute                                                         |
+| `omniroute provider`    | Dhibiti miunganisho ya watoa huduma — kuongeza, kuorodhesha, kuondoa, kujaribu, chaguo-msingi |
+| `omniroute --port 3000` | Weka bandari canonical/API iwe 3000                                                           |
+| `omniroute --mcp`       | Anzisha seva MCP (usafiri wa stdio)                                                           |
+| `omniroute --no-open`   | Usifungue kivinjari kiotomatiki                                                               |
+| `omniroute --help`      | Onyesha usaidizi                                                                              |
 
-Usanidi usio na kiolesura unaweza kuendeshwa kwa hati kwa kutumia alama au vigeu vya mazingira:
+Usanidi usio na kichwa unaweza kuandikwa na bendera au anuwai za mazingira:
 
 ```bash
 omniroute setup --non-interactive --password "$OMNIROUTE_PASSWORD"
@@ -122,7 +124,7 @@ omniroute doctor --json
 omniroute doctor --no-liveness
 ```
 
-Dhibiti watoa huduma kupitia SSH au hati bila kufungua dashibodi:
+Dhibiti watoa huduma kutoka SSH au hati bila kufungua dashibodi:
 
 ```bash
 omniroute providers available
@@ -140,51 +142,59 @@ omniroute providers validate
 
 ### 1) Unganisha Watoa Huduma na Uunde Ufunguo wa API
 
-1. Fungua Dashboard → `Providers` na uunganishe angalau mtoa huduma mmoja (OAuth au ufunguo wa API).
-2. Fungua Dashboard → `Endpoints` na uunde ufunguo wa API.
-3. (Si lazima) Fungua Dashboard → `Combos` na uweke mnyororo wako wa mbadala.
+1. Fungua Dashibodi → `Providers` na uunganishe angalau mtoa huduma mmoja (OAuth au ufunguo wa API).
+2. Fungua Dashibodi → `Endpoints` na uunde ufunguo wa API.
+3. (Si lazima) Fungua Dashibodi → `Combos` na usanidi mnyororo wako wa mbadala.
 
-### 2) Elekeza Zana Yako ya Uandishi wa Msimbo
-
-```txt
-URL ya Msingi: http://localhost:20128/v1
-Ufunguo wa API:  [nakili kutoka ukurasa wa Endpoint]
-Modeli:          if/qwen3.8-max-preview (au kiambishi awali chochote cha mtoa huduma/modeli)
-```
-
-Ikiwa kihariri chako hakiwezi kutuma `Authorization: Bearer ...`, tumia anwani ya msingi ya uoanifu yenye tokeni badala yake:
+### 2) Elekeza Zana Yako ya Kuandika Misimbo
 
 ```txt
-URL ya Msingi: http://localhost:20128/api/v1/vscode/YOUR_KEY/
-URL ya Modeli: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
-URL ya Gumzo: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
-URL ya Lebo za Ollama: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+Base URL: http://localhost:20128/v1
+API Key:  [copy from Endpoint page]
+Model:    if/qwen3.8-max-preview (or any provider/model prefix)
 ```
 
-Hufanya kazi na Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, na SDK zinazooana na OpenAI.
+Ikiwa kihariri chako hakiwezi kutuma `Authorization: Bearer ...`, tumia anwani msingi ya uoanifu iliyo na tokeni badala yake:
+
+```txt
+Base URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/
+Models URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/models
+Chat URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/chat/completions
+Ollama Tags URL: http://localhost:20128/api/v1/vscode/YOUR_KEY/api/tags
+```
+
+Hufanya kazi na Claude Code, Codex CLI, Cursor, Cline, OpenClaw, OpenCode, na SDK zinazoendana na OpenAI.
 
 #### Sanidi kiotomatiki kwa `setup-*`
 
-Badala ya kubandika URL ya msingi na ufunguo mwenyewe, ruhusu OmniRoute kuandika usanidi wa kila zana kutoka kwenye katalogi hai ya modeli. Amri moja kwa kila zana:
+Badala ya kubandika anwani msingi na ufunguo mwenyewe, ruhusu OmniRoute iandike usanidi
+wa kila zana kutoka kwenye katalogi hai ya modeli. Amri moja kwa kila zana:
 
 ```bash
-omniroute setup-codex        # wasifu wa ~/.codex/<name>.config.toml
+omniroute setup-codex        # profaili za ~/.codex/<name>.config.toml
 omniroute setup-claude       # ~/.claude/profiles/<name>/settings.json
-omniroute setup-opencode     # ~/.config/opencode/opencode.json (inaoana na OpenAI)
-omniroute setup-cline        # Mipangilio ya Cline CLI + kiendelezi cha VS Code
+omniroute setup-opencode     # ~/.config/opencode/opencode.json (inaoendana na OpenAI)
+omniroute setup-cline        # mipangilio ya Cline CLI + kiendelezi cha VS Code
 omniroute setup-kilo         # Kilo Code
 omniroute setup-continue     # ~/.continue/config.yaml (Continue / cn)
 omniroute setup-cursor       # huchapisha hatua za ndani ya programu ya Cursor
-omniroute setup-roo          # Uingizaji wa Roo Code + kielekezi cha autoImport
+omniroute setup-roo          # uingizaji wa Roo Code + kielekezi cha autoImport
 omniroute setup-crush        # ~/.config/crush/crush.json
+omniroute setup-zed          # ~/.config/zed/settings.json (openai_compatible)
 omniroute setup-goose        # ~/.config/goose/config.yaml
 omniroute setup-aider        # ~/.aider.conf.yml
 omniroute setup-qwen         # ~/.qwen/settings.json + ~/.qwen/.env
 ```
 
-Kila moja hukubali `--remote <url> --api-key <key>` ili kusanidi zana ya ndani dhidi ya OmniRoute ya **mbali**, pamoja na `--dry-run` ili kuona hakikisho. Ili kuanzisha CLI ikiwa mazingira yanayofaa yameingizwa bila kuandika usanidi wowote, tumia kizinduzi cha jumla `omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini); vizinduzi vya zamani vya kila zana `omniroute launch` (Claude Code) na `omniroute launch-codex` (Codex) bado vinapatikana.
+Kila moja hukubali `--remote <url> --api-key <key>` ili kusanidi zana ya ndani dhidi ya
+OmniRoute ya **mbali**, pamoja na `--dry-run` ili kuhakiki. Ili kuzindua CLI huku
+mazingira sahihi yakiwa yameingizwa na bila kuandika usanidi wowote, tumia kizinduzi cha jumla
+`omniroute run <target>` (claude, codex, aider, goose, opencode, qwen, gemini);
+vizinduzi vya awali vya kila zana `omniroute launch` (Claude Code) na
+`omniroute launch-codex` (Codex) bado vinapatikana.
 
-Kwa jedwali kamili (kile ambacho kila amri huandika, kila alama, ya ndani dhidi ya ya mbali, na kanuni za `/v1` za URL ya msingi), tazama **[Miunganisho ya CLI](./CLI-INTEGRATIONS.md)**.
+Kwa jedwali kamili (kile ambacho kila amri huandika, kila alama, ya ndani dhidi ya ya mbali, kanuni za anwani msingi
+za `/v1`), tazama **[Miunganisho ya CLI](./CLI-INTEGRATIONS.md)**.
 
 Kwa usanidi wa kina wa kila zana (Claude Code, Codex CLI, Cursor, Cline, OpenClaw, Kilo Code, Copilot, na nyinginezo), tazama **[Mwongozo wa Zana za CLI](../reference/CLI-TOOLS.md)** uliotengwa.
 
@@ -192,39 +202,43 @@ Kwa usanidi wa kina wa kila zana (Claude Code, Codex CLI, Cursor, Cline, OpenCla
 
 ## Usanidi wa Itifaki (MCP + A2A)
 
-### Usanidi wa MCP (Itifaki ya Muktadha wa Modeli)
+### Usanidi wa MCP (Itifaki ya Muktadha wa Muundo)
 
-Anzisha usafirishaji wa MCP katika modi ya stdio:
+Anzisha usafiri MCP katika hali ya stdio:
 
 ```bash
 omniroute --mcp
 ```
 
-Mtiririko unaopendekezwa wa uthibitishaji:
+Mtiririko wa uthibitishaji unaopendekezwa:
 
 ```bash
-# 1. Anzisha seva ya MCP
+# 1. Start MCP server
 omniroute --mcp
 
-# 2. Kutoka kwa kiteja chako cha MCP, ita:
-omniroute_get_health        # Inapaswa kurejesha hali ya mfumo
-omniroute_list_combos       # Inapaswa kurejesha combos zinazotumika
+# 2. From your MCP client, call:
+omniroute_get_health        # Should return system health
+omniroute_list_combos       # Should return active combos
 
-# 3. Au endesha mkusanyiko kamili wa E2E:
+# 3. Or run the full E2E suite:
 npm run test:protocols:e2e
 ```
 
-#### Usanidi wa Kiteja cha MCP
+#### MCP Usanidi wa Mteja
 
-**Claude Code:**
+**Msimbo wa Claude :**
+
+Claude Code inaunganisha juu HTTP, ambayo `omniroute --mcp` (stdio) haianzi. Usafiri wa HTTP umezimwa kwa chaguo-msingi: iwezeshe kwenye seva inayoendesha kwanza. Wakati kuingia kwenye dashibodi kumewashwa, ombi bila kitambulisho hupata `401`, kwa hivyo pitisha kitufe cha API ambacho kina `mcp:connect` (au `manage`); ufunguo usio na `manage`/`admin` pia unahitaji upeo wa kila chombo (tazama [MCP Server → MCP scopes tool](../frameworks/MCP-SERVER.md#mcp-tool-scopes) ).
 
 ```bash
-claude mcp add-server omniroute --type http --url http://localhost:20128/api/mcp/stream
+omniroute mcp enable --transport streamable-http
+claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream \
+  --header "Authorization: Bearer your-key"
 ```
 
 **Cursor / Cline:**
 
-Ongeza kwenye mipangilio yako ya MCP:
+Ongeza kwenye mipangilio yako MCP (stdio, na ufunguo ili mpigaji awe na mkuu):
 
 ```json
 {
@@ -232,15 +246,22 @@ Ongeza kwenye mipangilio yako ya MCP:
     "omniroute": {
       "command": "omniroute",
       "args": ["--mcp"],
-      "env": {}
+      "env": {
+        "OMNIROUTE_API_KEY": "your-key",
+        "OMNIROUTE_BASE_URL": "http://localhost:20128"
+      }
     }
   }
 }
 ```
 
-**Nyaraka kamili za MCP:** [README ya Seva ya MCP](../../open-sse/mcp-server/README.md) — zana 110, usanidi wa IDE, viteja vya Python/TS/Go.
+Au, wakati `mcpTransport` ni `streamable-http` (iweke `/dashboard/mcp` au na `omniroute mcp enable --transport streamable-http`), elekeza ingizo la seva ya MCP la mbali kwa `http://localhost:20128/api/mcp/stream`.
 
-### Usanidi wa A2A (Itifaki ya Wakala-kwa-Wakala)
+Ufunguo husafiri kama `Authorization: Bearer <api-key>` (angalia [MCP Seva → Ufikiaji wa Mbali](../frameworks/MCP-SERVER.md#remote-access-manage-scope-bypass) kwa seva pangishi za mbali; ufunguo wa mbali unahitaji `mcp:connect` pamoja na mawanda yake read/write ).
+
+**Nyaraka kamili MCP :** [MCP Seva README](../../open-sse/mcp-server/README.md) — 110, usanidi IDE, wateja wa Python/TS/Go. Marejeleo ya opereta kwa zana za CCR/dedup mgandamizo (alama, sharti, upeo wa kila chombo, urejeleaji wa urejeshaji, uchunguzi): [Injini za Ukandamizaji → Masharti / mwongozo wa opereta](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
+
+### Usanidi wa A2A (Itifaki ya Wakala kwa Wakala)
 
 Thibitisha Kadi ya Wakala:
 
@@ -256,7 +277,7 @@ curl -X POST http://localhost:20128/a2a \
   -d '{"jsonrpc":"2.0","id":"quickstart","method":"message/send","params":{"skill":"quota-management","messages":[{"role":"user","content":"Give me a short quota summary."}]}}'
 ```
 
-**Nyaraka kamili za A2A:** [README ya Seva ya A2A](../../src/lib/a2a/README.md) — JSON-RPC 2.0, ujuzi, utiririshaji, mzunguko wa maisha wa jukumu.
+**Nyaraka kamili A2A :** [A2A Seva README](../../src/lib/a2a/README.md) — JSON-RPC 2.0, ujuzi, utiririshaji, mzunguko wa maisha ya kazi.
 
 ---
 
@@ -315,24 +336,24 @@ PORT=20128 DASHBOARD_PORT=20129 omniroute
 
 ---
 
-## Kiolezo cha Void Linux (xbps-src)
+## Kiolezo cha Linux (xbps-src) tupu
 
-Kwa watumiaji wa Void Linux, unaweza kuunda kifurushi asilia ukitumia `xbps-src`. Hifadhi sehemu hii kama `srcpkgs/omniroute/template`:
+Kwa watumiaji wa Void Linux, unaweza kuunda kifurushi asilia kwa kutumia `xbps-src`. Hifadhi kizuizi hiki kama `srcpkgs/omniroute/template`:
 
 ```bash
-# Faili ya kiolezo cha 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
 hostmakedepends="nodejs python3 make"
 depends="openssl"
-short_desc="Lango la AI la jumla lenye uelekezaji mahiri kwa watoa huduma wengi wa LLM"
+short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
-# Tengeneza upya checksum kwa kila toleo kwa kutumia:
-#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+# Regenerate the checksum for each release with:
+#   curl -L -o /tmp/omniroute.tar.gz "https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz" && sha256sum /tmp/omniroute.tar.gz
 checksum=PLACEHOLDER_REGENERATE_PER_RELEASE
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"

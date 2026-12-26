@@ -6,8 +6,10 @@
  */
 
 import { parseModelFromRegistry } from "./registryUtils.ts";
+import { GROK_BUILD_PROXY_BASE_URL } from "./grokBuild.ts";
 import { RUNWAYML_SUPPORTED_VIDEO_MODELS } from "./runway.ts";
 import { SEGMIND_VIDEO_MODELS } from "./providers/registry/segmind/videoModels.ts";
+import { RENDERHOUR_VIDEO_PROVIDER } from "./providers/registry/renderhour/mediaModels.ts";
 import { toRegistryVideoModels } from "../services/adobeFireflyModels.ts";
 import { toRegistryVideoModels as toSyntxVideoModels } from "../services/syntxMediaCatalog.ts";
 
@@ -26,6 +28,8 @@ interface VideoProvider {
   alias?: string;
   baseUrl: string;
   statusUrl?: string;
+  /** Provider file-retrieval endpoint (MiniMax returns a file_id, not a URL, on success). */
+  filesUrl?: string;
   authType: string;
   authHeader: string;
   format: string;
@@ -100,7 +104,11 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     authType: "apikey",
     authHeader: "bearer",
     format: "vertex-veo",
+    // Vertex uses the GA `-001` ids; the Gemini-API `*-generate-preview` names 404 here.
+    // Veo 3.1 is GA in us-central1 (the default region).
     models: [
+      { id: "veo-3.1-generate-001", name: "Veo 3.1 (Vertex)" },
+      { id: "veo-3.1-fast-generate-001", name: "Veo 3.1 Fast (Vertex)" },
       { id: "veo-3.0-generate-001", name: "Veo 3.0 (Vertex)" },
       { id: "veo-3.0-fast-generate-001", name: "Veo 3.0 Fast (Vertex)" },
       { id: "veo-2.0-generate-001", name: "Veo 2.0 (Vertex)" },
@@ -190,12 +198,15 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
   },
   leonardo: {
     id: "leonardo",
-    baseUrl: "https://cloud.leonardo.ai/api/rest/v1/generations",
+    baseUrl: "https://cloud.leonardo.ai/api/rest/v1/generations-text-to-video",
     statusUrl: "https://cloud.leonardo.ai/api/rest/v1/generations",
     authType: "apikey",
     authHeader: "bearer",
     format: "leonardo-video",
-    models: [{ id: "phoenix", name: "Phoenix Video" }],
+    models: [
+      { id: "motion-2.0", name: "Motion 2.0" },
+      { id: "motion-2.0-fast", name: "Motion 2.0 Fast" },
+    ],
   },
   pollinations: {
     id: "pollinations",
@@ -219,13 +230,10 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     statusUrl: "https://api.minimax.io/v1/query/video_generation",
     authType: "apikey",
     authHeader: "bearer",
+    // Documented v1 transport: create → query?task_id → files/retrieve?file_id →
+    // download_url. Dispatched by videoGeneration/minimaxHandler.ts.
+    filesUrl: "https://api.minimax.io/v1/files/retrieve",
     format: "minimax-video",
-    // Живая проверка 2026-08-30: 400 Unsupported video format на всех трёх
-    // моделях Hailuo. Свой submit → query API, не покрытый job-пресетами.
-    unsupported: true,
-    unsupportedReason:
-      "MiniMax video uses its own submit/query transport that the dispatcher " +
-      "does not implement yet. Generate video via another provider for now.",
     models: [
       { id: "MiniMax-Hailuo-2.3", name: "Hailuo 2.3" },
       { id: "MiniMax-Hailuo-02", name: "Hailuo 02" },
@@ -386,6 +394,51 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     models: SEGMIND_VIDEO_MODELS,
   },
 
+  // deAPI OpenAI-compatible gateway: POST /v1/videos → poll GET /v1/videos/{id};
+  // the finished clip is only served from the auth-gated /v1/videos/{id}/content,
+  // handled by the "deapi-video-job" preset. `seconds`/`size` are validated per model.
+  deapi: {
+    id: "deapi",
+    baseUrl: "https://oai.deapi.ai/v1/videos",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "deapi-video-job",
+    models: [
+      { id: "Ltx2_5_22B_Dist_INT8", name: "LTX-2.5 22B (deAPI)" },
+      { id: "MiniMaxH3_33B_Turbo_INT8", name: "MiniMax H3 Turbo (deAPI)" },
+      { id: "Ltx2_3_22B_Dist_INT8", name: "LTX-2.3 22B (deAPI)" },
+      { id: "Ltxv_13B_0_9_8_Distilled_FP8", name: "LTX-Video 13B Distilled (deAPI)" },
+    ],
+  },
+
+  // WaveSpeedAI async prediction API, handled by the "wavespeed-video-job" preset: the model id
+  // is the submit path (POST /api/v3/<model id>) and the request body is the model's own input
+  // (prompt, duration, aspect_ratio, resolution, ...).
+  wavespeed: {
+    id: "wavespeed",
+    baseUrl: "https://api.wavespeed.ai",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "wavespeed-video-job",
+    models: [
+      { id: "google/veo3.1-fast/text-to-video", name: "Veo 3.1 Fast (WaveSpeedAI)" },
+      { id: "kwaivgi/kling-v4.0/text-to-video", name: "Kling 4.0 (WaveSpeedAI)" },
+      { id: "bytedance/seedance-2.5/text-to-video", name: "Seedance 2.5 (WaveSpeedAI)" },
+      { id: "alibaba/wan-3.0/text-to-video", name: "Wan 3.0 (WaveSpeedAI)" },
+    ],
+  },
+  // FlexAI: submit → poll on /v1/videos/generations, clip returned inline as base64;
+  // handled by the "flexai-video-job" preset.
+  flexai: {
+    id: "flexai",
+    baseUrl: "https://api.flex.ai/v1/videos/generations",
+    statusUrl: "https://api.flex.ai/v1/videos/generations",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "flexai-video-job",
+    models: [{ id: "MiniMax-H3", name: "MiniMax H3" }],
+  },
+
   novita: {
     id: "novita",
     // Novita's async video APIs are per-model: the model id IS the submit path
@@ -413,6 +466,17 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     authHeader: "bearer",
     format: "xai-video",
     models: [{ id: "grok-imagine-video", name: "Grok Imagine Video" }],
+  },
+
+  "grok-cli": {
+    id: "grok-cli",
+    alias: "gc",
+    baseUrl: `${GROK_BUILD_PROXY_BASE_URL}/videos`,
+    statusUrl: `${GROK_BUILD_PROXY_BASE_URL}/videos`,
+    authType: "oauth",
+    authHeader: "bearer",
+    format: "xai-video",
+    models: [{ id: "grok-imagine-video", name: "Grok Imagine Video (OAuth)" }],
   },
 
   // UC (uncensored.com) video generation. One handler (handleUcVideoGeneration)
@@ -491,6 +555,37 @@ export const VIDEO_PROVIDERS: Record<string, VideoProvider> = {
     format: "syntx-video",
     models: toSyntxVideoModels(),
   },
+
+  // Added locally. OpenRouter publishes video on POST /api/v1/videos (the
+  // /videos/generations path is a 404). That endpoint is asynchronous: it
+  // answers 202 with a job id, so `format` selects the submit→poll preset
+  // rather than the synchronous openai-video handler, which returned 200
+  // with no video. Model ids are OpenRouter's own slugs, passed through.
+  openrouter: {
+    id: "openrouter",
+    baseUrl: "https://openrouter.ai/api/v1",
+    authType: "apikey",
+    authHeader: "bearer",
+    format: "openrouter-video-job",
+    models: [
+      { id: "google/veo-3.1", name: "Veo 3.1" },
+      { id: "google/veo-3.1-fast", name: "Veo 3.1 Fast" },
+      { id: "google/veo-3.1-lite", name: "Veo 3.1 Lite" },
+      { id: "openai/sora-2-pro", name: "Sora 2 Pro" },
+      { id: "kwaivgi/kling-v3.0-pro", name: "Kling 3.0 Pro" },
+      { id: "kwaivgi/kling-v3.0-std", name: "Kling 3.0 Standard" },
+      { id: "bytedance/seedance-2.5", name: "Seedance 2.5" },
+      { id: "bytedance/seedance-2.0", name: "Seedance 2.0" },
+      { id: "minimax/hailuo-3-max", name: "Hailuo 3 Max" },
+      { id: "minimax/hailuo-3", name: "Hailuo 3" },
+      { id: "alibaba/wan-3.0", name: "Wan 3.0" },
+      { id: "alibaba/wan-3.0-prime", name: "Wan 3.0 Prime" },
+      { id: "x-ai/grok-imagine-video-1.5", name: "Grok Imagine Video 1.5" },
+      { id: "runway/gen-4.5", name: "Runway Gen-4.5" },
+    ],
+  },
+  // Last on purpose, as in the image registry: renderhour/<model> addresses these.
+  renderhour: RENDERHOUR_VIDEO_PROVIDER,
 };
 
 /**

@@ -6,7 +6,10 @@
  * is auto-generated from this registry.
  */
 
-import { ANTIGRAVITY_RUNTIME_BASE_URLS } from "../antigravityUpstream.ts";
+import {
+  ANTIGRAVITY_GENERATION_BASE_URLS,
+  ANTIGRAVITY_RUNTIME_BASE_URLS,
+} from "../antigravityUpstream.ts";
 import { ANTIGRAVITY_PUBLIC_MODELS } from "../antigravityModelAliases.ts";
 import { AGY_PUBLIC_MODELS } from "../agyModels.ts";
 import {
@@ -54,6 +57,11 @@ export interface RegistryModel {
    * public name differs from the ID sent to the upstream service.
    */
   liveCatalogIds?: readonly string[];
+  /**
+   * Reachable only as `<provider>/<id>`: a bare id never infers this provider. For route labels
+   * that reuse a generic word or another vendor's model name.
+   */
+  requiresProviderPrefix?: boolean;
   toolCalling?: boolean;
   supportsReasoning?: boolean;
   /**
@@ -64,7 +72,14 @@ export interface RegistryModel {
    */
   alwaysReasons?: boolean;
   supportedThinkingEfforts?: readonly string[];
+  /**
+   * Effort suffixes that must fold onto this base model even when the live
+   * catalog lists `<id>-<effort>` as its own model. Use only when that catalog
+   * id is a different billed SKU, not the reasoning tier clients expect.
+   */
+  effortSuffixesThatFoldDespiteLiveCatalog?: readonly string[];
   supportsVision?: boolean;
+  supportsResponses?: boolean;
   supportsAudio?: boolean;
   supportsVideo?: boolean;
   supportsXHighEffort?: boolean;
@@ -198,6 +213,21 @@ export interface RegistryEntry {
    *  executor's LegacyProvider config. */
   fetchStartTimeoutCapMs?: number;
   passthroughModels?: boolean;
+  /** Requires an explicit provider or combo target instead of automatic routing. */
+  manualRoutingOnly?: boolean;
+  /**
+   * Provider whose quota window thresholds this one inherits while
+   * APIKEY_QUOTA_REFRESH_ENABLED is on. Its own thresholds win per window (#22007).
+   */
+  quotaThresholdParent?: string;
+  /**
+   * Per-account FIFO queue for a provider whose accounts serve a fixed number of
+   * requests at a time. A request that finds every eligible account busy waits up to
+   * maxWaitMs (when the operator left the request-queue wait at 0), behind at most
+   * maxDepth waiters per account (when the operator left the queue depth at 0). An
+   * occupied account of a provider without this declaration is skipped, not queued.
+   */
+  accountQueue?: { maxWaitMs: number; maxDepth: number };
   /**
    * Whether a non-empty synchronized live model list is exhaustive enough
    * to reject static registry IDs that it omits.
@@ -209,6 +239,14 @@ export interface RegistryEntry {
   liveCatalogAuthoritative?: boolean;
   /** Default context window for all models in this provider (can be overridden per-model) */
   defaultContextLength?: number;
+  /**
+   * Set on a `passthroughModels` provider whose `defaultContextLength` is the real window of every
+   * model it serves (e.g. a single upstream backend), so an uncataloged model keeps it as a sourced
+   * limit. Without it, a passthrough provider's default is treated as an unsourced placeholder for
+   * models the registry does not list: the upstream may serve a far larger window than the generic
+   * default, so OmniRoute does not reject or compact a request on that number alone.
+   */
+  defaultContextLengthAuthoritative?: boolean;
   /** Maximum OpenAI-compatible function name length accepted by this provider. */
   toolNameMaxLength?: number;
   /** Optional session pool config for rate limit management */
@@ -219,6 +257,13 @@ export interface RegistryEntry {
    * OmniRoute accumulates the stream and converts it to a JSON body for the client. (#2081)
    */
   forceStream?: boolean;
+  /**
+   * Opt-in for providers that use prompt-emulated tool calling (e.g. web-session
+   * providers like opencode, duckduckgo-web, cloudflare-playground). When set to
+   * "emulated", the combo tool-calling filter will keep these providers eligible
+   * even though their registry/capability rows report toolCalling:false.
+   */
+  toolCalling?: "emulated" | boolean;
   /**
    * Literal API key sent as the bearer token when the request has no real
    * credential (synthetic noauth fallback). Lets a primarily-authenticated
@@ -287,6 +332,26 @@ export interface RegistryEntry {
    * Defaults to "Z" (UTC).
    */
   naiveResetTimezone?: string;
+  /**
+   * Trust this provider's OWN reset date in a 429 body and freeze the connection
+   * until it, instead of the short transient cooldown.
+   *
+   * The connection-cooldown profile sets `useUpstreamRetryHints` per CATEGORY
+   * (all OAuth providers share one value, all API-key providers another), so a
+   * single provider whose 429 carries an authoritative date cannot opt in
+   * without flipping the policy for hundreds of others. This flag is that
+   * per-provider opt-in.
+   *
+   * When true, a 429 whose parsed reset date comes from the provider body is
+   * treated as authoritative: it is used verbatim (never clamped to the
+   * operator's `maxCooldownMs`) and persisted on
+   * `provider_connections.rate_limited_until`, so the account is not retried
+   * before the date the provider itself stated.
+   *
+   * Only set this for providers whose 429 date is VERIFIED against a live
+   * capture — a wrong date parks a healthy account for hours.
+   */
+  trustUpstreamResetDate?: boolean;
   /**
    * Protocolos alternativos que este provedor aceita (ex.: um endpoint
    * Anthropic-compatible alem do OpenAI-compatible padrao). A conexao escolhe
@@ -421,12 +486,22 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "llama3.3-70b-instruct-fp8",
     "qwen25-coder-32b-instruct",
   ]),
+  runcrate: buildModels([
+    "deepseek-ai/DeepSeek-V4.1-Flash",
+    "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+    "zai-org/GLM-5.3",
+    "zai-org/GLM-5.3-Flash",
+    "Qwen/Qwen3.8-Flash",
+    "openai/gpt-oss-120b",
+  ]),
   sambanova: buildModels([
     "MiniMax-M2.7",
     "DeepSeek-V3.2",
     "Llama-4-Maverick-17B-128E-Instruct",
     "Meta-Llama-3.3-70B-Instruct",
     "gpt-oss-120b",
+    "DeepSeek-V3.1",
+    "gemma-4-31B-it",
   ]),
   nscale: buildModels([
     "moonshotai/Kimi-K2.5",
@@ -436,19 +511,39 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "meta-llama/Llama-4-Scout-17B-16E-Instruct",
     "meta-llama/Llama-3.3-70B-Instruct",
   ]),
-  ovhcloud: buildModels([
-    "Meta-Llama-3_3-70B-Instruct",
-    "Qwen2.5-Coder-32B-Instruct",
-    "Mistral-Small-3.2-24B-Instruct-2506",
-  ]),
-  baseten: buildModels([
-    "moonshotai/Kimi-K2.6",
-    "deepseek-ai/DeepSeek-V4-Pro",
-    "zai-org/GLM-5",
-    "MiniMaxAI/MiniMax-M2.5",
-    "nvidia/Nemotron-120B-A12B",
-    "openai/gpt-oss-120b",
-  ]),
+  // https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/models (2026-12-10) omits Qwen2.5-Coder-32B-Instruct.
+  ovhcloud: buildModels(["Meta-Llama-3_3-70B-Instruct", "Mistral-Small-3.2-24B-Instruct-2506"]),
+  // Offline seed from Baseten's supported-models table; live discovery is authoritative.
+  baseten: [
+    { id: "zai-org/GLM-5.3", name: "GLM 5.3", contextLength: 1048576 },
+    { id: "zai-org/GLM-5.3-Fast", name: "GLM 5.3 Fast", contextLength: 1048576 },
+    { id: "zai-org/GLM-5.3-Flash", name: "GLM 5.3 Flash", contextLength: 1048576 },
+    { id: "zai-org/GLM-5.2", name: "GLM 5.2", contextLength: 1048576 },
+    { id: "zai-org/GLM-5.2-Fast", name: "GLM 5.2 Fast", contextLength: 1048576 },
+    { id: "zai-org/GLM-4.7", name: "GLM 4.7", contextLength: 200000 },
+    { id: "deepseek-ai/DeepSeek-V4-Pro", name: "DeepSeek V4 Pro", contextLength: 1048576 },
+    {
+      id: "deepseek-ai/DeepSeek-V4-Pro-0813",
+      name: "DeepSeek V4 Pro 0813",
+      contextLength: 1048576,
+    },
+    {
+      id: "deepseek-ai/DeepSeek-V4-Flash-0731",
+      name: "DeepSeek V4 Flash 0731",
+      contextLength: 1048576,
+    },
+    { id: "moonshotai/Kimi-K3", name: "Kimi K3", contextLength: 1048576 },
+    { id: "moonshotai/Kimi-K2.6", name: "Kimi K2.6", contextLength: 262144 },
+    { id: "moonshotai/Kimi-K2.7-Code", name: "Kimi K2.7 Code", contextLength: 262144 },
+    { id: "openai/gpt-oss-120b", name: "GPT OSS 120B", contextLength: 131072 },
+    {
+      id: "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B",
+      name: "Nemotron 3 Ultra",
+      contextLength: 202000,
+    },
+    { id: "thinkingmachines/inkling", name: "Inkling", contextLength: 1048576 },
+    { id: "thinkingmachines/inkling-small", name: "Inkling Small", contextLength: 1048576 },
+  ],
   publicai: buildModels([
     "swiss-ai/apertus-70b-instruct",
     "swiss-ai/Apertus-8B-Instruct-2509",
@@ -498,11 +593,15 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "databricks-gemini-2-5-pro",
   ]),
   snowflake: buildModels(["llama3.1-70b", "llama3.3-70b", "deepseek-r1", "claude-3-5-sonnet"]),
-  wandb: buildModels([
-    "openai/gpt-oss-120b",
-    "Qwen/Qwen3-Coder-480B-A35B-Instruct",
-    "deepseek-ai/DeepSeek-V3.1",
-  ]),
+  wandb: [
+    ...buildModels(["openai/gpt-oss-120b", "deepseek-ai/DeepSeek-V3.1", "Qwen/Qwen4-35B-A3B"]),
+    {
+      id: "deepseek-ai/DeepSeek-V4.1-Flash",
+      name: "deepseek-ai/DeepSeek-V4.1-Flash",
+      requiresProviderPrefix: true,
+    },
+    { id: "Qwen/Qwen3-Coder-480B-A35B-Instruct", name: "Qwen3 Coder 480B (legacy)" },
+  ],
   volcengine: buildModels([
     "deepseek-v3-2-251201",
     "doubao-seed-2-0-pro-260215",
@@ -537,13 +636,6 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     },
     { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
     { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
-  ],
-  gitlawb: [
-    { id: "mimo-v2.5-pro", name: "MiMo-V2.5-Pro", contextLength: 1048576, maxOutputTokens: 131072 },
-    { id: "mimo-v2.5", name: "MiMo-V2.5", contextLength: 1048576, maxOutputTokens: 131072 },
-    { id: "mimo-v2-pro", name: "MiMo-V2-Pro", contextLength: 262144, maxOutputTokens: 131072 },
-    { id: "mimo-v2-omni", name: "MiMo-V2-Omni", contextLength: 262144, maxOutputTokens: 131072 },
-    { id: "mimo-v2-flash", name: "MiMo-V2-Flash", contextLength: 262144, maxOutputTokens: 65536 },
   ],
   "gitlawb-gmi": [
     {
@@ -763,6 +855,9 @@ export const CHAT_OPENAI_COMPAT_MODELS: Record<string, RegistryModel[]> = {
     "deepseek-ai/DeepSeek-R1",
     "Qwen/Qwen2.5-72B-Instruct",
   ]),
+  hetzner: buildModels(["Qwen/Qwen3.6-35B-A3B-FP8"]),
+  cerebrium: buildModels(["meta-llama/Meta-Llama-3.1-8B-Instruct"]),
+  grokified: buildModels(["grok-4.6", "grok-4.3", "grok-build-0.1"]),
   nanogpt: buildModels(["chatgpt-4o-latest", "claude-3.5-sonnet", "gpt-4o-mini"]),
   // Seed catalog mirrors apmix.ai/models (2026-09-25). The catalog is
   // plan-scoped per key — live discovery via GET https://api.apmix.ai/v1/models
@@ -851,6 +946,7 @@ export function mapStainlessArch() {
 // ── Registry ──────────────────────────────────────────────────────────────
 
 export {
+  ANTIGRAVITY_GENERATION_BASE_URLS,
   ANTIGRAVITY_RUNTIME_BASE_URLS,
   ANTIGRAVITY_PUBLIC_MODELS,
   AGY_PUBLIC_MODELS,

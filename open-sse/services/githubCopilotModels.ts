@@ -20,6 +20,13 @@
 import { getGitHubCopilotChatHeaders } from "../config/providerHeaderProfiles.ts";
 import { isRetiredGitHubCopilotModelId } from "../config/providers/registry/github/retiredModels.ts";
 
+/**
+ * Why the GHE live catalog was not used: a code of the closed vocabulary, or an
+ * HTTP status. Never a message, a body or an URL — the reason is published to
+ * the operator, so it must not carry what the upstream sent.
+ */
+type DiscoveryFailure = { status?: number; code?: string };
+
 export const GITHUB_COPILOT_MODELS_URL = "https://api.githubcopilot.com/models";
 
 // Static fallback catalog. Used ONLY when live discovery is unavailable
@@ -27,26 +34,28 @@ export const GITHUB_COPILOT_MODELS_URL = "https://api.githubcopilot.com/models";
 // be read, so we fall back to this curated set of known-good chat ids. It is
 // NOT used to gate the LIVE response — see parseGitHubCopilotModels, which keeps
 // every entitled chat model the catalog returns (so newly-entitled models like
-// grok-4.6 / mai-code-1.1-flash / gemini-3.8-flash appear without a code edit).
+// grok-4.6 / mai-code-2-flash / gemini-3.8-flash appear without a code edit).
 // Upstream retirements and explicit local removals are excluded from both results.
 // Avoid importing the provider registry here; its initialization graph can
 // recurse through catalog metadata and affect unrelated providers.
 export const GITHUB_COPILOT_STATIC_FALLBACK_MODELS: readonly string[] = Object.freeze([
   "gpt-6-astra",
+  "gpt-6-luna",
   "gpt-5.6-sol",
   "gpt-5.6-terra",
   "gpt-5.6-luna",
   "claude-fable-5.1",
   "claude-opus-5",
   "claude-sonnet-5",
-  "claude-sonnet-5-5",
+  "claude-sonnet-5.5",
   "claude-opus-4.8-fast",
   "claude-opus-4.8",
   "claude-haiku-4.5",
   "gemini-3.8-flash",
-  "mai-code-1.1-flash",
+  "mai-code-2-flash",
   "kimi-k3",
   "grok-4.6",
+  "auto",
 ]);
 
 // Back-compat alias: earlier code + tests imported this name. It is now the
@@ -61,6 +70,13 @@ export type GitHubCopilotModel = {
   owned_by: string;
   supportedEndpoints?: string[];
   targetFormat?: "openai-responses";
+  max_context_window_tokens?: number;
+  max_input_tokens?: number;
+  max_output_tokens?: number;
+  supportsVision?: boolean;
+  supportsTools?: boolean;
+  supportsThinking?: boolean;
+  supportedThinkingEfforts?: string[];
 };
 
 type RawRecord = Record<string, unknown>;
@@ -73,6 +89,61 @@ function toNonEmptyString(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+function toPositiveInt(value: unknown): number | null {
+  if (typeof value !== "number" || !Number.isFinite(value) || value <= 0) return null;
+  return Math.trunc(value);
+}
+
+function getCapabilityMetadata(item: RawRecord): Partial<GitHubCopilotModel> {
+  const capabilities = asRecord(item.capabilities);
+  const limits = asRecord(capabilities.limits);
+  const supports = asRecord(capabilities.supports);
+  const metadata: Partial<GitHubCopilotModel> = {};
+
+  const maxContextWindowTokens = toPositiveInt(limits.max_context_window_tokens);
+  if (maxContextWindowTokens !== null) {
+    metadata.max_context_window_tokens = maxContextWindowTokens;
+  }
+
+  const maxInputTokens = toPositiveInt(limits.max_prompt_tokens);
+  if (maxInputTokens !== null) {
+    metadata.max_input_tokens = maxInputTokens;
+  }
+
+  const maxOutputTokens = toPositiveInt(limits.max_output_tokens);
+  if (maxOutputTokens !== null) {
+    metadata.max_output_tokens = maxOutputTokens;
+  }
+
+  if (supports.vision === true) {
+    metadata.supportsVision = true;
+  }
+
+  if (typeof supports.tool_calls === "boolean") {
+    metadata.supportsTools = supports.tool_calls;
+  }
+
+  if (Array.isArray(supports.reasoning_effort)) {
+    const efforts = Array.from(
+      new Set(
+        supports.reasoning_effort
+          .map(toNonEmptyString)
+          .filter((effort): effort is string => effort !== null)
+      )
+    );
+    if (efforts.length > 0) {
+      metadata.supportsThinking = true;
+      metadata.supportedThinkingEfforts = efforts;
+    }
+  }
+
+  if (toPositiveInt(supports.max_thinking_budget) !== null) {
+    metadata.supportsThinking = true;
+  }
+
+  return metadata;
 }
 
 function getSupportedEndpoints(item: RawRecord): string[] {
@@ -184,7 +255,13 @@ export function parseGitHubCopilotModels(data: unknown): GitHubCopilotModel[] {
     if (!isRoutableChatModel(item)) continue;
     seen.add(id);
     const name = toNonEmptyString(item.name) || toNonEmptyString(item.display_name) || id;
-    models.push({ id, name, owned_by: "github", ...getEndpointMetadata(item, id) });
+    models.push({
+      id,
+      name,
+      owned_by: "github",
+      ...getEndpointMetadata(item, id),
+      ...getCapabilityMetadata(item),
+    });
   }
 
   return models;
@@ -203,10 +280,53 @@ export type GitHubCopilotModelsResult = {
   models: GitHubCopilotModel[];
   /** "api" = live discovery; "fallback" = static catalog (offline/unauthed/error). */
   source: "api" | "fallback";
+  /** Safe, structured reason why live discovery fell back. Never carries credentials/body text. */
+  failure?: GitHubCopilotDiscoveryFailure;
 };
 
+export type GitHubCopilotDiscoveryFailureKind =
+  "missing_token" | "http_status" | "invalid_json" | "empty_catalog" | "network";
+
+export type GitHubCopilotDiscoveryFailure = {
+  kind: GitHubCopilotDiscoveryFailureKind;
+  upstreamStatus?: number;
+  contentType?: string;
+  bodyShape?: string;
+};
+
+function safeContentType(response: Response): string | undefined {
+  const mediaType = (response.headers.get("content-type") || "")
+    .split(";", 1)[0]!
+    .trim()
+    .toLowerCase();
+  // Content-Type is upstream-controlled. Preserve only a normal media type and
+  // cap its size so diagnostics cannot become a header/body-text exfiltration path.
+  if (mediaType.length > 128) return undefined;
+  return /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/.test(mediaType) ? mediaType : undefined;
+}
+
+function bodyShapeFromHeaders(response: Response, contentType?: string): string | undefined {
+  if (response.headers.get("content-length")?.trim() === "0") return "empty";
+  if (contentType?.endsWith("/json") || contentType?.endsWith("+json")) return "json";
+  if (contentType?.startsWith("text/")) return "text";
+  if (contentType) return "binary";
+  return undefined;
+}
+
+function jsonBodyShape(data: unknown): string {
+  if (Array.isArray(data)) return "array";
+  if (data === null) return "null";
+  if (typeof data !== "object") return typeof data;
+  const payload = data as RawRecord;
+  if (Array.isArray(payload.data)) return "object.data_array";
+  if (Array.isArray(payload.models)) return "object.models_array";
+  if ("data" in payload || "models" in payload) return "object.catalog_non_array";
+  return "object";
+}
+
 function toFallbackResult(
-  fallbackModels: Array<{ id: string; name?: string }> | undefined
+  fallbackModels: Array<{ id: string; name?: string }> | undefined,
+  failure: GitHubCopilotDiscoveryFailure
 ): GitHubCopilotModelsResult {
   const models = (fallbackModels || [])
     .map((model) => {
@@ -216,7 +336,7 @@ function toFallbackResult(
       return { id, name: toNonEmptyString(model.name) || id, owned_by: "github" };
     })
     .filter((model): model is GitHubCopilotModel => Boolean(model));
-  return { models, source: "fallback" };
+  return { models, source: "fallback", failure };
 }
 
 /**
@@ -229,32 +349,55 @@ export async function fetchGitHubCopilotModels(
   const { token, fetchImpl = fetch, fallbackModels } = options;
 
   if (!toNonEmptyString(token)) {
-    return toFallbackResult(fallbackModels);
+    return toFallbackResult(fallbackModels, { kind: "missing_token" });
   }
 
+  let response: Response;
   try {
-    const response = await fetchImpl(GITHUB_COPILOT_MODELS_URL, {
+    response = await fetchImpl(GITHUB_COPILOT_MODELS_URL, {
       method: "GET",
       headers: {
         ...getGitHubCopilotChatHeaders("application/json"),
         Authorization: `Bearer ${token}`,
       },
     });
-
-    if (!response.ok) {
-      return toFallbackResult(fallbackModels);
-    }
-
-    const data = await response.json();
-    const models = parseGitHubCopilotModels(data);
-    if (models.length === 0) {
-      return toFallbackResult(fallbackModels);
-    }
-    return { models, source: "api" };
   } catch {
-    // Network/parse failure — never break the import flow.
-    return toFallbackResult(fallbackModels);
+    return toFallbackResult(fallbackModels, { kind: "network" });
   }
+
+  const contentType = safeContentType(response);
+  if (!response.ok) {
+    const bodyShape = bodyShapeFromHeaders(response, contentType);
+    return toFallbackResult(fallbackModels, {
+      kind: "http_status",
+      upstreamStatus: response.status,
+      ...(contentType ? { contentType } : {}),
+      ...(bodyShape ? { bodyShape } : {}),
+    });
+  }
+
+  let data: unknown;
+  try {
+    data = await response.json();
+  } catch {
+    return toFallbackResult(fallbackModels, {
+      kind: "invalid_json",
+      upstreamStatus: response.status,
+      ...(contentType ? { contentType } : {}),
+      bodyShape: "unparseable",
+    });
+  }
+
+  const models = parseGitHubCopilotModels(data);
+  if (models.length === 0) {
+    return toFallbackResult(fallbackModels, {
+      kind: "empty_catalog",
+      upstreamStatus: response.status,
+      ...(contentType ? { contentType } : {}),
+      bodyShape: jsonBodyShape(data),
+    });
+  }
+  return { models, source: "api" };
 }
 
 /**
@@ -306,6 +449,7 @@ export function parseGheCopilotModels(data: unknown): GitHubCopilotModel[] {
       id,
       name,
       owned_by: toNonEmptyString(item.vendor || item.provider) || "ghe-copilot",
+      ...getCapabilityMetadata(item),
     });
   }
 
@@ -328,13 +472,15 @@ export type FetchGheCopilotModelsOptions = {
  * Discover the GHE Copilot model catalog live from `<apiUrl>/models`.
  * Returns an empty list (no fallback catalog) when discovery is unavailable —
  * GHE model IDs are enterprise-specific, so a static fallback would be wrong.
+ * The reason of the empty list is reported next to it.
  */
 export async function fetchGheCopilotModels(
   options: FetchGheCopilotModelsOptions
-): Promise<GitHubCopilotModel[]> {
+): Promise<{ models: GitHubCopilotModel[]; failure?: DiscoveryFailure }> {
   const { apiUrl, token, fetchImpl = fetch } = options;
   const base = toNonEmptyString(apiUrl);
-  if (!base || !toNonEmptyString(token)) return [];
+  if (!base) return { models: [], failure: { code: "NO_ENDPOINT" } };
+  if (!toNonEmptyString(token)) return { models: [], failure: { code: "NO_CREDENTIAL" } };
 
   try {
     const response = await fetchImpl(`${base.replace(/\/+$/, "")}/models`, {
@@ -345,10 +491,12 @@ export async function fetchGheCopilotModels(
       },
     });
 
-    if (!response.ok) return [];
+    if (!response.ok) return { models: [], failure: { status: response.status } };
     const data = await response.json();
-    return parseGheCopilotModels(data);
+    const models = parseGheCopilotModels(data);
+    if (models.length === 0) return { models: [], failure: { code: "EMPTY_CATALOG" } };
+    return { models };
   } catch {
-    return [];
+    return { models: [], failure: {} };
   }
 }

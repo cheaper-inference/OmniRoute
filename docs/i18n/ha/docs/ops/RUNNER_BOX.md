@@ -4,90 +4,101 @@
 
 ---
 
-Rukunin da ake gudanarwa da kai (`self-hosted, omni-release` a kan dukkan runners takwas; `omni-build` a kan biyu) yana aiki a kan na’urar **.113**.
-An auna 2026-08-28 (binciken bayan aukuwar v3.8.50, Sashe na III):
+Wurin ruwa mai sarrafa kansa yana gudana akan** .113** akwatin (`tomni-proxmox-113`). Tun daga 2026-10-18 kowane mai gudu OmniRoute yana da** rawar daya** , lakabi ɗaya, da kasafin kuɗi memory/CPU wanda aka auna gwargwadon aikin sa. Ramin Turbopack yana samun abin da ginin ke buƙata; sauran ramummuka suna da girma zuwa ga ma'aunin ma'aunin su. Akwatin yana wucewa ne kawai lokacin da ginin Turbopack ya zo daidai da ginin fakitin yanar gizo na Saki-Green da aikin lint; swap mai watsa shiri (16 GB) yana ɗaukar hakan, kuma saboda buƙatar-buƙatun Gina yana gudana, ramin Turbopack ba shi da aiki mafi yawan lokaci:
 
-| albarkatu | ƙima                                                                                                                | abin da yake nufi ga tsara ayyuka                                                                                                                                                                        |
-| --------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| RAM / CPU | **31 GB / 32 cores** (16 GB ne lokacin da aka fara rubuta wannan takarda)                                           | `next-build` guda ɗaya yana kaiwa kololuwar **~14 GB** → manyan builds 2 da ke gudana lokaci guda suna cika ƙarfin na’urar, 3 kuma suna durƙusar da ita (2026-08-28 06:42Z: load 56, jobs biyu sun ɓace) |
-| swap      | 15 GB                                                                                                               | ta yi amfani da swap sosai har ta kammala wallafa v3.8.50; ana ganin matsin lamba a `/proc/pressure/memory`                                                                                              |
-| `/tmp`    | **12 GB tmpfs = RAM**                                                                                               | duk abin da aka ajiye a wurin yana cin memory; ana share ragowar bayan 3 h                                                                                                                               |
-| disk      | 188 GB                                                                                                              | checkouts na `_work` na runners 8 suna kaiwa ~70 GB ba tare da iyaka ba                                                                                                                                  |
-| runners   | **listeners 6**: OmniRoute 4 (`omni-build` 1 + mai `omni-release` kaɗai 1 + `omni-light` 2) + OmniHeuris + OmniMind | dukkansu suna raba memory ɗin da ke sama; an kashe `omniroute-113-3/-4/-7/-8` (`systemctl enable --now` yana sake kunna ɗaya)                                                                            |
+| mai gudu             | lakabi         | rawar                                                                                                                                                 | `MemoryHigh` / `MemoryMax` | `CPUQuota`  |
+| -------------------- | -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ----------- |
+| `omniroute-113-5`    | `omni-build`   | Turbopack yana ginawa: `ci.yml` `Build` (push/dispatch kawai), Docker amd64, `npm-publish`, `nightly-v4-build`, `preview-artifact`, ginin dare na 11y | 56 GB / 60 GB (swap 0)     | 1600 %      |
+| `omniroute-113-6`    | `omni-release` | Saki-Green (`release-green` + `main-green`), ginin fakitin gidan yanar gizo                                                                           | 20 GB / 24 GB (swap 4 GB)  | 800 %       |
+| `omniroute-113-2`    | `omni-light`   | dare (Schemathesis, Quickfoo, garak, k6)                                                                                                              | 12 GB / 16 GB (swap 4 GB)  | 600 %       |
+| `omniroute-113`      | `omni-light`   | tafkin guda daya kamar na sama                                                                                                                        | 8 GB / 12 GB               | 400 %       |
+| OmniHeuris, OmniMind | (majalisin su) | Dependabot kawai (kololuwa 155 MB kowane, 2026-10-18)                                                                                                 | 4 GB / 6 GB                | 200% kowane |
 
-## Shigar da janitor (sau ɗaya, a kan na’urar)
+An auna 2026-10-18:
+
+| albarkatu         | daraja                          | abin da ake nufi don tsarawa                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| RAM / CPU         | **78 GB / 32 cores**            | wani ginin samar da Turbopack ya kai kololuwar 49 GB wanda ba a rufe shi ba (`tests/unit/ci-build-bundler-webpack.test.ts`); a kan 16.3.8 na gaba tsarin tarawa kadai yana riƙe da ~ 40 GB (36 GB RSS a `next-build` da ma'aikatan kaya 17 a 3 GB, auna 2026-10-18); fakitin gidan yanar gizo ya gina a ~ 14–16 GB. Turbopack + ɗaya fakitin gidan yanar gizo yana ginawa tare; gina Turbopack biyu ba sa |
+| musanya           | 16 GB                           | `omniroute-113-5` yana gudana tare da musanya (`MemorySwapMax=0`) don haka ginin da ya gudu yana yanke a hularsa maimakon musanya akwatin.                                                                                                                                                                                                                                                                |
+| `/tmp`            | **12 GB tmpfs = RAM**           | duk wani abu da aka ajiye a wurin akwai ƙwaƙwalwar ajiya; Ana share ragowar bayan sa'o'i 3                                                                                                                                                                                                                                                                                                                |
+| CPU               | load 60 akan 32 cores lura      | kafin adadin, Turbopack ɗaya ya gina (~ 1166 % CPU) tare da ɗaukar hoto akan akwatin guda ya kashe zuciyar sauran masu sauraro (`The self-hosted runner lost communication`, #16853)                                                                                                                                                                                                                      |
+| 'yan gudun hijira | **7 masu sauraro** (2026-10-28) | 5 OmniRoute + OmniHeuris + OmniMind; `omniroute-113-7` kuma yana ɗaukar `omni-build`; An share `omniroute-113-3/-4/-8` daga repo (2026-10-28)                                                                                                                                                                                                                                                             |
+
+Iyakokin suna rayuwa a cikin kowane raka'a `/etc/systemd/system/actions.runner.<…>.service.d/override.conf` (darajar da ta gabata ta kasance `override.conf.bak-20261018`) kuma an yi amfani da su kai tsaye tare da `systemctl set-property --runtime … MemoryHigh=… MemoryMax=… CPUQuota=…` — ba a sake farawa ba, don haka ba a taɓa wani aikin gudu ba. Ana canza alamun ta hanyar masu gudu API (`gh api -X DELETE repos/<repo>/actions/runners/<id>/labels/<label>` / `gh api -X POST repos/<repo>/actions/runners/<id>/labels -f 'labels[]=<label>'`), kuma suna rayuwa.
+
+## Shigar da mai tsaftacewa (sau ɗaya, a kan na’urar)
 
 ```bash
 scp scripts/ops/runner-janitor.sh root@192.168.0.113:/opt/omniroute-ops/runner-janitor.sh
 ssh root@192.168.0.113 'chmod +x /opt/omniroute-ops/runner-janitor.sh; apt-get install -y lsof'
 # cron (root): kowane minti 30, a rubuta log zuwa /var/log/runner-janitor.log
-*/30 * * * * MAX_ACTIVE_RUNNERS=6 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
+*/30 * * * * MAX_ACTIVE_RUNNERS=8 /opt/omniroute-ops/runner-janitor.sh >> /var/log/runner-janitor.log 2>&1
 ```
 
-Ana buƙatar `lsof`: janitor yana tabbatar da cewa path ba ya aiki ta hanyar snapshot guda ɗaya na files da ke buɗe
-kafin ya cire shi, kuma idan babu wannan tool ɗin ba ya cire komai kuma yana bayyana hakan
+Ana buƙatar `lsof`: mai tsaftacewar yana tabbatar da cewa babu abin da ke amfani da wata hanya ta hanyar ɗaukar hoto guda na fayilolin da suke buɗe
+kafin ya cire ta, kuma idan babu wannan kayan aikin ba ya cire komai kuma yana faɗin haka
 (exit 1). Da farko a gwada kowane canji da `--dry-run` — yana buga ainihin abin da zai
 yi ba tare da taɓa komai ba.
 
-Abin da yake yi a duk lokacin gudu: yana share ragowar namu (`runner-*`, `omniroute-*`,
-`next-build*`, `e2e-build.tar.gz`) bayan **3 h a kan tmpfs** da 24 h a cikin
-`_work/_temp` na disk; yana kashe `next-build` da ya wuce minti 75 (babu job da ke gudana tsawon haka — a
-2026-08-27 wani ya yi minti 70 yana gudana bayan GitHub ya ayyana cewa job ɗinsa ya ɓace); yana share
-checkouts da suka kai 48 h na runners waɗanda unit ɗinsu yake **stopped**; yana aika faɗakarwa idan disk ≥ 85 %, memory PSI
-`full/avg60` ≥ 10 %, da kuma idan listeners sun fi `MAX_ACTIVE_RUNNERS` (tare da
+Abin da yake yi a kowane aiki: yana share ragowar namu (`runner-*`, `omniroute-*`,
+`next-build*`, `e2e-build.tar.gz`) bayan **awa 3 a kan tmpfs** da awa 24 a kan faifan
+`_work/_temp`; yana kashe `next-build` da ya wuce minti 75 (babu wani job da ke ɗaukar wannan tsawon — a
+2026-08-27 wani ya yi minti 70 bayan GitHub ya bayyana cewa job ɗinsa ya ɓace); yana goge
+checkouts masu awa 48 na runners waɗanda unit ɗinsu ya **tsaya**; yana aika faɗakarwa idan faifa ya kai ≥ 85 %, memory PSI
+`full/avg60` ya kai ≥ 10 %, da kuma idan listeners sun fi `MAX_ACTIVE_RUNNERS` yawa (tare da
 rarrabuwar omniroute/other). Exit 1 = ana buƙatar kulawa; karanta log ɗin.
 
-## Rukunan runner: KillMode
+Dokar minti 75 ba ta gano build wanda GitHub ya riga ya daina jiran job ɗinsa ba. Lokacin da
+`Runner.Listener` ba zai iya sabunta job ɗinsa ba, `_diag/Runner_*.log` yana nuna
+`POST request to …/renewjob timed out after 100 seconds`, API yana nuna job ɗin a matsayin `completed`
+(failure) kusan minti goma bayan sabuntawa na ƙarshe da ya yi nasara, kuma `next-build` yana ci gaba da aiki
+ba tare da job da ke haɗe da shi ba (2026-10-18: Build na #17066 ya gaza da 19:43 kuma build ɗinsa har yanzu
+yana riƙe da 40 GB bayan minti biyar). Tabbatar da ref a cikin `_diag/Worker_*.log` mafi sabo, sannan
+a aika SIGTERM ga tsarin build kaɗai ta PID — `next-build`, `npm run build`, `build-next-isolated.mjs` da
+workers na `_work`. Kada a taɓa `Runner.Listener`, `RunnerService.js` ko `Runner.Worker`:
+worker yana bayar da rahoton cewa an soke job ɗin, kuma listener yana komawa online da kansa.
+
+## Units na runner: KillMode
 
 Tsohon saitin runner na `KillMode=process` yana barin `Runner.Worker → npm → next-build`
-a raye idan aka dakatar ko aka sake kunna wani rukuni — build marar mai kula yana ci gaba da cin RAM da
-CPU ba tare da wani job da ke haɗe da shi ba. Kowane rukunin OmniRoute yana da drop-in
+suna aiki lokacin da aka tsayar ko aka sake kunna unit — build marar uwa yana ci gaba da cin RAM da
+CPU ba tare da job da ke haɗe da shi ba. Kowane unit na OmniRoute yana da drop-in
 (`/etc/systemd/system/actions.runner.diegosouzapw-OmniRoute.<name>.service.d/10-killmode.conf`)
-mai `KillMode=mixed`: SIGTERM zuwa listener da farko, sannan SIGKILL zuwa dukan cgroup a
-`TimeoutStop`. Zai fara aiki a sake kunnawa na gaba na rukunin — sake kunna **runner ɗaya a
-kowane lokaci, sai lokacin da ba ya aiki**, tare da binciken rashin aiki da sake kunnawar a cikin umarni guda.
+mai ɗauke da `KillMode=mixed`: SIGTERM ga listener da farko, sannan SIGKILL ga dukkan cgroup a
+`TimeoutStop`. Zai fara aiki a sake kunna unit ɗin na gaba — a sake kunna **runner ɗaya a
+kowane lokaci, sai lokacin da ba ya aiki**, tare da binciken rashin aiki da sake kunnawa a cikin command ɗaya.
 
-## Ka'idojin aiki
+## Dokokin aiki
 
-- **Iyakar heavy-build: ƊAYA a lokaci guda — ana tilasta ta ta label (tun daga 2026-08-29).** Kowane job
-  da ke gudanar da cikakken `next build` yana nufin `[self-hosted, omni-build]`, kuma
-  **`omniroute-113-5`** kaɗai ke ɗauke da wannan label (an ƙara ta ta runners API — babu
-  sake rajista): `ci.yml` `Build`, `npm-publish.yml` `publish`, dukkan
-  tabbatarwar `nightly-release-green` guda biyu, da `docker-publish.yml` **amd64** (hosted
-  7 GB ResourceExhausted a wannan tree — #11976). Sashen arm64 na Docker yana ci gaba da kasancewa a
-  `ubuntu-24.04-arm` (babu na'urar ARM) tare da webpack. Docker amd64 shi ma yana amfani da webpack:
-  Turbopack a wannan tree ya yi panic a cikin BuildKit (`TurbopackInternalError:
-there must be a path to a root`, run 33253576569) ko da da 31 GB; build na arm64 webpack na
-  wannan tree ɗin a hosted ARM ya yi nasara. `docker-publish` amd64
-  yana raba concurrency group na `heavy-build-main` tare da `ci.yml` `Build`
-  (`cancel-in-progress: false`) don haka yana shiga layi a kan gurbi ɗaya. Dole ne Docker Engine
-  ya kasance a `omniroute-113-5` (`docker info` shi ne mataki na farko na publish
-  job). Biyu ne tsohuwar iyaka kuma hakan bai dace da 31 GB ba: a
-  2026-08-29 17:26 UTC `next-build` guda biyu masu gudana lokaci guda (15.4 GB + 17.2 GB RSS) sun sa na'urar
-  ta rage da 5 GB na sarari tare da 4 GB na swap da ake amfani da shi, sannan kernel ya kashe ɗayansu ta OOM — systemd
-  ya rubuta kashewar a kan rukunin runner na _ɗayan_, `runsvc.sh` ya yi SIGKILL ga wannan listener, kuma
-  job ɗin da ke kansa ya mutu da "Runner ya karɓi siginar kashewa" (rubutu iri ɗaya da na
-  OOM na hosted-runner). `omniroute-113-6` yana riƙe da `omni-release` kawai. Heavy builds daga
-  haɗewar `main`, PRs da nightly yanzu suna gudana jere-jere a kan gurbi ɗaya; layin jira shi ne farashin.
-  Gurbi na biyu zai dawo ranar da Proxmox VM ya samu ƙarin RAM (48–64 GB):
-  `gh api -X POST repos/<repo>/actions/runners/<id of omniroute-113-6>/labels -f 'labels[]=omni-build'`.
-- **Light pool: `omni-light` (2026-08-29, #11965).** `omniroute-113` da `omniroute-113-2` suna ɗauke da
-  `omni-light` don jobs da ke buƙatar `next build` na backend kaɗai (~5–6 GB), amma ba cikakke ba:
-  jobs na nightly na Schemathesis, promptfoo, garak da axe-a11y. Sun gudana a kan hosted runner mai 7 GB kuma
-  suka mutu a `release/v3.8.51` ba tare da kowa yana sa ido ba. A mafi munin yanayi a na'urar akwai heavy 2 + light 2 ≈
-  30 + 12 GB — fiye da 31 GB na RAM, amma a cikin 16 GB na swap; ainihin gyaran samun isasshen sarari shi ne ƙarin RAM
-  a kan Proxmox VM (`tomni-proxmox-113`), wanda zai mayar da iyakokin label zuwa heavy 3 + light 2.
-- **An rage listeners da gangan.** An kashe rukunan OmniRoute guda huɗu a 2026-08-29 — da yake
-  `ci.yml` `Build` da nightlies kaɗai ke amfani da na'urar, listeners 8 ba sa aiki kuma kowane ƙarin ɗaya na iya zama
-  mai amfani da 14 GB. Iyakar janitor ita ce 6 (`MAX_ACTIVE_RUNNERS=6` a cron): yana ƙirga
-  kowane `Runner.Listener` a na'urar, kuma OmniHeuris + OmniMind suna ƙara biyu ga namu huɗu.
-- **Kada a taɓa tsaftace `/tmp` ko `_work` da hannu yayin da kowane runner ke aiki.**
-  Bincike-sannan-sharewa mai tazara tsakanin matakan biyu shi ne yadda wani Build job mai gudana ya rasa
-  `_work` ɗinsa a 2026-08-27. Janitor yana yin binciken da cirewar a mataki guda;
-  a bar shi ya yi.
-- Dakatar da runner a tsakiyar job yana soke job ɗin (an gani kai tsaye): a yi `systemctl stop` kawai
-  idan listener ɗinsa ba shi da ɗan `Runner.Worker` — kuma a yi hakan cikin umarni guda.
-- Kada workflows su ajiye artefacts a `/tmp` (RAM ne). A sauke zuwa
-  `$RUNNER_TEMP` (a kan faifai, na kowane runner) — artefact na `next-build` mai 1.3 GB ya ɗauki mintuna 27–32
-  kafin ya sauka a tmpfs, kuma mintuna 2 kafin a upload daga faifai.
-- VPS na `.15` na homologation ne kawai — ba ya taɓa gudanar da CI runners.
+- **Gina Turbopack ɗaya a lokaci guda — ana aiwatar da shi ta lakabi.** Kowane aikin da ke gudanar da cikakken Turbopack `next build` yana kaiwa `[self-hosted, omni-build]`, kuma kawai**`omniroute-113-5`** yana ɗauke da wannan alamar: `ci.yml` `Build`, `npm-publish.yml` `publish`, `nightly-v4-build`, `preview-artifact`, da dare a11y gini (#16853) da `docker-publish.yml`** amd64** (pack na cikin BuildKit — Turbopack ya firgita a can, gudu 33253576569). Kafar Docker ta hannu64 tana tsayawa akan `ubuntu-24.04-arm`. `docker-publish` amd64 yana raba rukunin haɗin gwiwar `heavy-build-main` tare da `ci.yml` `Build` (`cancel-in-progress: false`). Injin Docker dole ne ya kasance akan `omniroute-113-5`. Ramin Turbopack na biyu bai dace da 78 GB (2 × 33–37 GB da sauran akwatin ba); Ramin na biyu yana da aminci kawai don gina fakitin gidan yanar gizo.
+- **Buƙatun Buƙatun Gina yana gudana (2026-10-18).** `ci.yml` `Build` ya kai `omni-build` kawai don `push` da `workflow_dispatch`; kowane `pull_request` (nasalin ko cokali mai yatsa) da `merge_group` Gina suna gudana akan `ubuntu-latest` tare da fakitin gidan yanar gizo. Tare da kowane asalin PR da aka kai shi zuwa ramin, Ginin Turbopack ya riƙe shi 29 – 58 min, Gine-gine 18 sun yi layi har zuwa sa'o'i 18, kuma Gine-ginen nasa na sakin ya sami ramin sau ɗaya cikin ayyuka 40. An shirya shi, Ginin PR iri ɗaya yana ɗaukar mintuna 8-12 kusa da sauran ayyukan PR. Turbopack, jirgin ruwa na bundler `npm-publish`, yana tsayawa yana motsa jiki akan layin fitarwa ta dare a11y gina tsohuwar reshe (04:41 UTC), ta kowane turawa ko aika Gina wanda ya isa ramin, kuma ta hanyar `npm-publish` kanta. `tests/unit/build/heavy-build-queue.test.ts` yana tura kofa mai lamba hudu.
+- **Kada ka taɓa girman ramin Turbopack ƙasa da buƙatunsa.** A ranar 2026-10-18 da karfe 18:06 an saukar da ramin daga 56G/60G zuwa 40G/44G don yin dakin `omni-release`. Tsarin tarawa ya zauna a `MemoryHigh` don gabaɗayan guduwarsa (ƙwaƙwalwar PSI `full` 30-43%), kuma `Runner.Listener`, wacce ke raba rukunin, ta kasa sabunta aikinta. An maido da 56G/60G na mai shi na 2026-10-17 a wannan rana. A ƙasa wannan darajar ginin ba ya kasawa; yana yin rauni, kuma aikin ya ɓace.
+- **Saki-Green yana da nasa Ramin (2026-10-18).** Har sai da duka Sakin-Green inganci ya gudana akan `omni-build`: akan kowane turawa (~10/hour, 97 na turawa PR da aka soke tsakiyar aiki a cikin rana ɗaya) da share ~ 2 h guda uku a rana (sharar 05:29 tana jira 6 h don ramin) — da ginin ginin guda ɗaya ya wuce sa'o'i da yawa. `release-green` da `main-green` yanzu sun yi niyya `omni-release` (`omniroute-113-6` kawai) tare da `OMNIROUTE_USE_TURBOPACK=0`, kuma ba a sake soke guduwar da aka fara ta sabon turawa (Ramin da ke jiran har yanzu yana rushe guguwar). `tests/unit/build/runner-capacity-routing.test.ts` yana ba da hanyar zirga-zirga, sauya fakitin gidan yanar gizo kuma cewa babu wani abu akan `omni-release` yana ginawa da Turbopack.
+- **Wurin ruwa: `omni-light`.** `omniroute-113` da `omniroute-113-2` suna gudanar da wasannin dare waɗanda ke buƙatar `next build` na baya-baya kawai (~ 5–6 GB; fakitin gidan yanar gizo). `omniroute-113` yana da `MemoryHigh=4G` har zuwa 2026-10-18 — gini na gaggawa ya dawo da hanyarsa ta cikin mintuna 54 a wurin; 8 GB yana kawar da maƙarƙashiya.
+- **Ƙananan masu sauraro da gangan.** An kashe raka'o'in OmniRoute guda huɗu a ranar 2026-08-29 — kowane ƙarin mai sauraro wani ɗan haya ne don kasafin ƙwaƙwalwar ajiya a sama. Silin mai tsaron gida shine 8 (`MAX_ACTIVE_RUNNERS=8` a cikin cron): yana ƙidaya kowane `Runner.Listener` akan akwatin, kuma OmniHeuris + OmniMind yana ƙara biyu zuwa biyar na mu.
+- **Ayyuka na raka'a da Vitest sun kasance suna karbar bakuncin.** `ci.yml` yana aika shards ɗin naúrar sa da aikin Vitest zuwa `[self-hosted, omni-ci]` kawai lokacin da ma'aunin ma'ajin `vars.USE_VPS_TEST_RUNNER` ya kasance `true`, sa'an nan kawai don ma'ajiyar `pull_request` yana gudana; cokali mai yatsu, `merge_group` da turawa tsaya akan `ubuntu-latest` (`tests/unit/vps-runner-variable-scope.test.ts`). Mai canzawa shine `false`. A kan 2026-10-28 masu sauraron 4-core `omni-ci` guda uku sun ɗauki 250–270 s don `npm ci` kuma kowane yanki shard ya buga iyakar aiki na mintuna 30, akan ~ 634 s don shard ɗin da aka shirya, tare da akwatin a lodi 17–24. An share masu sauraron. Kar a kunna mabambanta baya ba tare da girman masu sauraro ba don sharar raka'a.
+- **Keɓancewar raka'a yana buƙatar kowane shard akan hanya guda ɗaya.** Kowace raka'a shard yana haɗa nasa ɗaukar hoto na V8 zuwa wani bangare kuma aikin `Coverage` yana ninka sassa 16 (`docs/architecture/QUALITY_GATES.md`, "Unit cover: merged per shard"). Wani sashi ba ya ɗaukar shaidar canzawa, don haka `prepare-v8-coverage.mjs combine` ya ƙi ɓarna da aka haɗa a ƙarƙashin tushe daban-daban (`partial-checkout-roots-differ`). Tare da mabambanta a kunne, ɓangarorin buƙatun cire kayan ajiya iri ɗaya suna gudana akan ramummuka masu ɗaukar nauyin kansu ƙarƙashin nasu hanyoyin `_work`, kuma binciken `Coverage` na kowane irin buƙatar ja ya gaza tare da wannan ƙi. Kafin kunna m, ko dai a canza `ci.yml` don haka raƙuman raƙuman raƙuman ruwa su kasance da masaukin baki (masu canji kuma yana motsa aikin Vitest ), ko kuma sanya sassan da ke ɗauke da shaidar canzawa `combine` yana buƙatar aiwatar da shimfida ɗaya zuwa wani.
+- **Kada a taɓa tsaftace `/tmp` ko `_work` da hannu yayin da kowane mai gudu yana cikin aiki.** Duba-sannan-share tare da tazara tsakanin su biyu shine yadda aikin Gina kai tsaye ya rasa `_work` ɗin sa akan 2026-08-27. Mai tsaron gida yana yin cak da cirewa a mataki ɗaya; bari shi.
+- Tsaida mai gudu a tsakiyar aiki yana soke aikin (wanda ake kallo kai tsaye): `systemctl stop` kawai lokacin da mai sauraronsa ba shi da `Runner.Worker` yaro — kuma yayi shi cikin umarni ɗaya.
+- Dole ne magudanar aikin ba su ajiye kayan tarihi a `/tmp` ( RAM ne). Zazzagewa zuwa `$RUNNER_TEMP` (akan faifai, kowane mai gudu) — 1.3 GB `next-build` artefact ya ɗauki mintuna 27-32 don sauka akan tmpfs da mintuna 2 don loda daga faifai.
+- `.15` VPS shine ɗan luwaɗi-kawai — ba ya tafiyar da CI masu gudu.
+
+## Hanyar da aka shirya (GitHub-hosted runners)
+
+Wurin ajiya na ƙungiyar `cheaper-inference` ne, akan** Tawaga** shirin:** Ayyuka 60 da aka shirya a lokaci guda** , wanda aka raba ta kowane ma'ajiya a cikin ƙungiyar, kowane rajistan PR, kowane tursasawa aiki aiki da saitin tsoho na CodeQL. An auna alkalumman da ke ƙasa akan** Pro** shirin (40 ayyukan da aka shirya a lokaci guda). An auna a kan 2026-10-18 yayin yaƙin neman zaɓe (~ 10 merges/hour akan `release/v3.8.52`):** 2,500 aikin gudu da aka ƙirƙira a cikin sa'o'i 24** , 44 turawa zuwa reshe a cikin sa'o'i 6,** Ayyuka 106 da aka shirya sun yi layi** yayin da PR cak aka jira na sa'o'i kuma aka haɗa PRs ba tare da su ba. Gudun ayyuka tara sun harba akan kowane tura zuwa reshe:
+
+| duk tura zuwa `release/v*`                  | ayyuka da aka shirya | sakamako a karkashin hadari                                        | daga 2026-10-18                                                             |
+| ------------------------------------------- | -------------------: | ------------------------------------------------------------------ | --------------------------------------------------------------------------- |
+| `ci.yml` (cikakken matrix)                  |          har zuwa 30 | soke ta hanyar turawa na gaba, 24 na 24 a rana guda                | ba'a farawa akan turawa `release/**` (PR run + Release-Green)               |
+| `quality.yml`                               |                   ~6 | soke, 23 cikin 23                                                  | ba a fara turawa `release/**` ba                                            |
+| `Release-Green` `--quick`                   |                    0 | ya yi gudu a `omni-build`, soke 97 na 100                          | ramin `omni-release`, ba a soke ba, yana jiran gudu ya ruguje               |
+| `Lock released branch`, `OpenSSF Scorecard` |                    2 | gudu daya a layi daya a turawa                                     | gudu daya a kowane ref (`tests/unit/build/hosted-lane-concurrency.test.ts`) |
+| `Release acceptance` (rahoton inuwa)        |                    1 | mai masaukin `npm ci` guda ɗaya a kowane tura, ba a taɓa sokewa ba | dan takarar — mara canzawa don tace `paths:`                                |
+| `Publish to Docker Hub` → `Deploy to VPS`   |                    2 | soke kowane tura; amd64 kafa na gasar a kan `omni-build`           | tashar tura mai shi — mara canzawa                                          |
+| saitin CodeQL (`dynamic`)                   |                    4 | `javascript-typescript`, `actions`, `c-cpp`, `python` kowane tura  | ba canzawa — Saituna → Tsaro na lamba; `c-cpp`/`python` duba kome a nan     |
+
+`tests/unit/build/push-storm-diet.test.ts` tana maƙala `main` -only tura tsokar `ci.yml` da `quality.yml`. Tasirin gefe: Codecov ba ya karɓar ƙaddamar da tushe a kowane turawa (matakin bayani ne da `continue-on-error`); Ƙofar ɗaukar hoto ta in-repo da sharhin PR ba su da tasiri.
+
+**Ƙarin ƙarfin sarrafa kansa baya gyara jerin gwano.** Devbox (`devbox-vm-06-dev002`, 24 vCPU / 54 GB) na iya karbar bakuncin mai gudu, amma zaman wakilai sun riga sun kiyaye nauyinsa a 20-26, kwandon wakili ba shi da Docker daemon, kuma cikakken layin shine wanda aka shirya. Akwatin `.113` yana da 71 GB kyauta kuma yana ɗaukar nauyin 5-8 a lokaci guda; ƙuntatawarsa shine kasafin ƙwaƙwalwar ajiyar mai sauraro a sama (masu sauraro na rufin 6), ba CPU ba. Ragowar levers su ne waɗanda ake aiwatarwa: yakin neman ƙasa PRs ta hanyar layin Mergify (`label=queue`, batches raba `merge_group` CI gudu maimakon guda ɗaya a kowace PR da ɗaya kowace turawa), datsa harsunan saiti na CodeQL, sannan tace `release-acceptance.yml` ta fayilolin da yake karantawa.
+
+> **2026-11-19: layin Mergify ya yi ritaya** (shawarar mai gida). `.mergify.yml` baya bayyana jerin gwano kuma ya ƙi umarnin Mergify waɗanda ke haɗa ko sake rubuta buƙatun ja. Ana haɗe PRs ta hannu da hannu ƙarƙashin ƙa'idodin ma'ajin "Bukatar kofofin kore akan sakin aiki" (`Gate / CI` + `Gate / Quality`) har sai omni-queue yana gudana cikin yanayin rayuwa, kuma ta hanyar layin-kowane bayan haka ( [OMNI_QUEUE.md](./OMNI_QUEUE.md) ). The Mergify lever a sama babu kuma.

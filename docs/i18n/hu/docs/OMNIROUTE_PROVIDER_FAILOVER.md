@@ -4,10 +4,33 @@
 
 ---
 
-A hibák osztályozása az újrapróbálkozási döntések meghozatala előtt történik.
+A hibákat az újrapróbálkozási döntések meghozatala előtt osztályozzák.
 
-Az átmeneti hibák, például az időtúllépések, a hálózati hibák, a sebességkorlátok és a szolgáltatók 5xx válaszai esetén másik szolgáltatóra lehet átváltani. A hitelesítési hibákat, a jogosultsági hibákat, az érvénytelen kéréseket, a nem elérhető modelleket és az ismeretlen hibákat a rendszer nem próbálja újra automatikusan.
+Átmeneti hibák, például időtúllépések, hálózati hibák, sebességkorlátok és a szolgáltató 5xx válaszai sikertelenek lehetnek. A kimerült kvótát vagy jóváírást (429-es kvóta vagy 402-es befizetés szükséges) a rendszer soha nem próbálja újra ugyanazon a szolgáltatónál, de átkerül egy másikhoz, amelynek a kvótája különálló. A hitelesítési hibákat, az engedélyezési hibákat, az érvénytelen kéréseket, a nem elérhető modelleket és az ismeretlen hibákat a rendszer nem próbálja újra vakon.
 
-Az alapértelmezett, szolgáltatók közötti házirend legfeljebb három szolgáltatói kísérletet engedélyez, sebességkorlátozás és időtúllépés esetén újrapróbálkozik, valamint az adminisztratív letiltást elkülöníti az áramkör ideiglenes állapotától.
+Az alapértelmezett szolgáltatók közötti házirend legfeljebb három szolgáltatói kísérletet tesz lehetővé, újrapróbálkozhat a gyakorisági korlátokkal és időtúllépésekkel, a feladatátvétel a kimerült kvóta esetén, és elkülönítve tartja az adminisztratív letiltást az ideiglenes áramkör állapotától.
 
-Az áramkör állapotai: `closed`, `open` és `half_open`. A lehűlési időszak egy korlátozott próbát ütemez; sikeres próba esetén az áramkör bezárul, sikertelen próba esetén pedig újra megnyílik.
+## Ahol ez vonatkozik
+
+- **Kombók** a kombó saját stratégiája és beállításai szerint átléphetnek a célpontjaik között.
+- **Egy csupasz modellazonosító** (nincs `provider/` előtag), amelyet több aktív szolgáltató is kiszolgál, anélkül, hogy ennek a pontos névnek a kombinációja lenne, először a szolgáltató következtetéseihez kell elküldeni. Ha ez a kísérlet olyan módon meghiúsul, hogy a házirend sikertelen, akkor ugyanaz a kérés elküldésre kerül a következő aktív szolgáltatónak, amely kiszolgálja az azonosítót. A válasz tartalmazza `x-omniroute-fallback-attempts` a válaszoló előtt próbált szolgáltatók számával.
+  - Minden helyettes pontosan úgy van feljogosítva, mintha a következtetés választotta volna ki. A API kulcs által blokkolt vagy nem elismert célpont felfelé irányuló hívás nélkül kimarad, és az ügyfél a valódi upstream hibát kapja, nem pedig egy olyan cél elutasítását, amelyet soha nem nevezett meg.
+  - Csak a sikertelen válasz lép tovább: az első streamelt bájt után semmi sem sikerül.
+  - A vészhelyzeti tartalék modellcsere csak akkor érvényes, ha a kért modell minden szolgáltatója meghiúsult.
+  - A kapcsolathoz rögzített kérés (`x-omniroute-connection`) rajta marad.
+  - Az előtaggal ellátott azonosító (`provider/model`) soha nem kerül átirányításra másik szolgáltatóhoz.
+
+## Hogyan választja ki a csupasz modellazonosító a szolgáltatóját
+
+A `provider/` előtag nélküli modellazonosító a modell saját szállítójához kerül, ahol OmniRoute meg tudja állapítani. A szabályok `resolveModelByProviderInference` ben (`open-sse/services/model.ts`) élnek, és csak Codex, OpenAI, OpenCode Zen, Claude Code, Anthropic és Gemini nevet nevezik. Egyetlen szabály sem nevez meg szponzorszolgáltatót; `tests/unit/services/neutrality/bare-claude-maker-preference.test.ts` elbukik, ha valaki megteszi.
+
+- OpenAI katalógusában található azonosító, például `gpt-5.5`, akkor is OpenAI megy, ha nincs OpenAI kapcsolat. A kivétel a Codex. Ha a Codex kapcsolat aktív, Codex CLI alapértelmezett modelljei, mint például `gpt-5.5`, akkor is Codex re lépnek, ha OpenAI is csatlakoztatva van, és a mindkét katalógusban megosztott többi azonosító Codex re megy, ha OpenAI nincs csatlakoztatva.
+- Claude kód csak akkor kap csupasz `claude-*` azonosítót, ha bekapcsolja a**Claude kód alapértelmezett** kapcsolót a Claude kódszolgáltató oldalon. Alapértelmezés szerint ki van kapcsolva.
+- Claude Code kötőjeles azonosítói, például `claude-sonnet-4-6`, szintén megegyeznek a többi katalógusban használt pontozott formával (`claude-sonnet-4.6`). Ha egy aktív szolgáltató szolgálja ki a pontozott űrlapot, akkor megkapja a kérést. Ha többen csinálják, és Anthropic az egyik, Anthropic megkapja. Ellenkező esetben az elsőként csatlakoztatott szolgáltató kapja meg, a többi pedig feladatátvételi célponttá válik. Az ugyanabban az ezredmásodpercben létrehozott kapcsolatok megtartják a katalógus sorrendjét. Ha egyik sem aktív, az azonosító nem egyértelmű, és előtagot igényel.
+- Ha nincs szabály, akkor a katalógusrendben az első aktív szolgáltató szolgálja ki az azonosítót: a OmniRoute beépített modellkatalógusának sorrendjét, majd azokat a szolgáltatókat, amelyek szinkronizált modelllistáján szerepel az azonosító. Az ezt kiszolgáló többi aktív szolgáltató feladatátvételi célponttá válik (lásd fent). Ha több jelölt, de egyik sem aktív, a kérés nem egyértelmű.
+- Azok a szolgáltatók, amelyek csak a szinkronizált vagy egyéni modelllistájukban tüntetik fel az azonosítót, a legrégebbi aktív kapcsolat szerint vannak rendezve, így az elsőként csatlakoztatott szolgáltató vezet.
+- A `provider/model` előtag mindig nyer.
+
+Az áramkör állapotai a következők: `closed`, `open` és `half_open`. A lehűlés ütemez egy korlátozott szondát; a sikeres szonda lezárja az áramkört, a sikertelen szonda pedig újra kinyitja.
+
+A szolgáltató feladatátvétele az átjárón belül fut. Lásd: [Mikor maga OmniRoute nem érhető el](architecture/RESILIENCE_GUIDE.md#when-omniroute-itself-is-unreachable) az ügyfél viselkedéséhez az átjáró kimaradása során.

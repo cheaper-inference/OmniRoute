@@ -122,36 +122,69 @@ describe("plugin-v2 P2 parity: per-endpoint timeouts", () => {
     assert.throws(() => parsePluginOptions({ baseURL: BER, logLevel: "verbose" }));
   });
 
-  it("startupDebug silences the boot line at default, shows it with startupDebug", async () => {
+  it("logs to the console without a client on the Promise plugin context", async () => {
+    const lines = await bootLogLines({
+      baseURL: BER,
+      providerId: "p2-console",
+      freeSignals: ["declared"],
+    });
+    assert.ok(
+      lines.some((line) => line.includes("[WARN] freeSignals is set but freeOnly is false"))
+    );
+  });
+
+  it("does not probe the unsupported V1 client during setup", async () => {
+    let clientReads = 0;
+    await bootLogLines({ baseURL: BER, providerId: "p2-no-client-probe" }, (ctx) => {
+      Object.defineProperty(ctx, "client", {
+        get() {
+          clientReads++;
+          return undefined;
+        },
+      });
+    });
+    assert.equal(clientReads, 0, "Promise plugin setup must not read ctx.client");
+  });
+
+  async function bootLogLines(
+    options: Record<string, unknown>,
+    prepareContext?: (ctx: object) => void
+  ): Promise<string[]> {
     const plugin = (await import("../src/index.js")).default as unknown as {
-      setup: (ctx: unknown) => Promise<void>;
+      setup: (ctx: unknown) => Promise<() => void>;
     };
-    async function bootLogLines(options: Record<string, unknown>): Promise<string[]> {
-      const warns: string[] = [];
-      const origWarn = console.warn;
-      console.warn = (...args: unknown[]) => {
-        warns.push(String(args[0]));
-      };
-      const ctx = {
-        options,
-        provider: {
-          transform: () => Promise.resolve({ dispose: async () => {} }),
-          reload: async () => {},
-        },
-        model: {
-          transform: () => Promise.resolve({ dispose: async () => {} }),
-        },
-        integration: {
-          transform: () => Promise.resolve({ dispose: async () => {} }),
-        },
-      };
-      try {
-        await plugin.setup(ctx);
-      } finally {
-        console.warn = origWarn;
-      }
-      return warns;
+    const warns: string[] = [];
+    const origWarn = console.warn;
+    const originalFetch = globalThis.fetch;
+    console.warn = (...args: unknown[]) => {
+      warns.push(String(args[0]));
+    };
+    const ctx = {
+      options: { combos: false, enrichment: false, ...options },
+      provider: {
+        transform: () => Promise.resolve({ dispose: async () => {} }),
+        reload: async () => {},
+      },
+      model: {
+        transform: () => Promise.resolve({ dispose: async () => {} }),
+      },
+      integration: {
+        transform: () => Promise.resolve({ dispose: async () => {} }),
+      },
+    };
+    try {
+      globalThis.fetch = async () => Response.json({ data: [] });
+      prepareContext?.(ctx);
+      const stop = await plugin.setup(ctx);
+      stop();
+    } finally {
+      globalThis.fetch = originalFetch;
+      console.warn = origWarn;
     }
+    return warns;
+  }
+
+  it("startupDebug silences the boot line at default, shows it with startupDebug", async () => {
     const quiet = await bootLogLines({
       baseURL: BER,
       providerId: "p2-quiet",

@@ -2,9 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
+import { Button as KitButton } from "@omniroute/ui-kit/button";
+import Button from "@/shared/components/Button";
+import Card from "@/shared/components/Card";
+import Icon from "@/shared/components/Icon";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
+import { useStoreEdition } from "@/shared/hooks/useStoreEdition";
 import { shouldShowKimiSponsorBanner } from "./kimiSponsorBannerGate";
+import { KIMI_BRAND_COLOR } from "./providers/featuredProviders";
 
 // Official Kimi partnership tracking link — keep in sync with README.md's
 // Open Source Friends section and the aff links wired in the providers
@@ -40,7 +46,7 @@ function subscribe(callback: () => void) {
   return () => window.removeEventListener(DISMISS_EVENT, callback);
 }
 
-// SSR has no localStorage, so the server always renders the banner visible;
+// SSR has no localStorage, so the server assumes the banner was not dismissed;
 // useSyncExternalStore reconciles that against the real client-side value
 // right after hydration (mirroring useTheme's systemPrefersDark pattern),
 // with no hydration mismatch and no setState-in-effect.
@@ -53,15 +59,16 @@ function getServerSnapshot() {
  * partnership on the dashboard home page. Self-contained: reads the app's own
  * version (APP_CONFIG.version) to decide whether it is still inside the
  * agreed display window (see kimiSponsorBannerGate.ts) and persists dismissal via
- * localStorage. The logomark reuses <ProviderIcon providerId="moonshot" .../>
+ * localStorage. The logomark reuses <ProviderIcon providerId="kimi" .../>
  * so it stays theme-aware for free via the THEMED_SVGS wiring in
  * ProviderIcon.tsx.
  */
 export default function KimiSponsorBanner() {
   const t = useTranslations("kimiSponsorBanner");
+  const storeEdition = useStoreEdition();
   const visible = useSyncExternalStore(subscribe, isNotDismissed, getServerSnapshot);
 
-  if (!visible || !shouldShowKimiSponsorBanner(APP_CONFIG.version)) {
+  if (storeEdition || !visible || !shouldShowKimiSponsorBanner(APP_CONFIG.version)) {
     return null;
   }
 
@@ -74,15 +81,20 @@ export default function KimiSponsorBanner() {
     window.dispatchEvent(new Event(DISMISS_EVENT));
   };
 
+  // The partner brand is the Card's tint, never the text or the CTA fill: the kit derives an AA
+  // ink and border for it in every look. The note under the CTA uses full-strength text-muted at
+  // 12px — the old 9px at 70% opacity failed AA (KEA-7886 P7).
   return (
-    <div
+    <Card
+      padding="none"
+      brandColor={KIMI_BRAND_COLOR}
       role="complementary"
       aria-label={t("foundingFriendTitle")}
-      className="mb-4 flex flex-col gap-3 rounded-lg border border-[#1783FF]/30 bg-[#1783FF]/5 px-4 py-3 dark:bg-[#1783FF]/10 sm:flex-row sm:items-center sm:justify-between"
+      className="mb-4 flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="flex min-w-0 items-start gap-3">
-        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-[#1783FF]/10">
-          <ProviderIcon providerId="moonshot" size={24} type="color" />
+        <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface">
+          <ProviderIcon providerId="kimi" size={24} type="color" />
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-text-main">{t("foundingFriendTitle")}</p>
@@ -92,29 +104,29 @@ export default function KimiSponsorBanner() {
 
       <div className="flex shrink-0 items-center gap-3 self-end sm:self-auto">
         <div className="flex flex-col items-end gap-0.5">
-          <a
-            href={KIMI_PLATFORM_AFF_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t("partnerLinkNote")}
-            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#1783FF] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:brightness-110"
-          >
-            {t("cta")}
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-              open_in_new
-            </span>
-          </a>
-          <span className="text-[9px] text-text-muted/70">{t("partnerLinkNote")}</span>
+          <KitButton asChild size="sm">
+            <a
+              href={KIMI_PLATFORM_AFF_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={t("partnerLinkNote")}
+              className="whitespace-nowrap"
+            >
+              {t("cta")}
+              <Icon name="open_in_new" size={14} />
+            </a>
+          </KitButton>
+          <span className="text-xs text-text-muted">{t("partnerLinkNote")}</span>
         </div>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          icon="close"
           onClick={dismiss}
           aria-label={t("dismissAriaLabel")}
-          className="text-text-muted transition-colors hover:text-text-main"
-        >
-          <span className="material-symbols-outlined text-[18px]">close</span>
-        </button>
+          className="text-text-muted hover:text-text-main"
+        />
       </div>
-    </div>
+    </Card>
   );
 }

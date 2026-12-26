@@ -8,169 +8,155 @@
 
 > Zelfbeherende modelketens met adaptieve scoring + automatische routering zonder configuratie
 
-## Automatische routering zonder configuratie (`auto/`-voorvoegsel)
+## Zero-Config Auto-Routing (`auto/` voorvoegsel)
 
-> **NIEUW:** Het aanmaken van een combo is niet vereist. Gebruik het voorvoegsel `auto/` rechtstreeks in elke client.
+Er is geen combo-creatie vereist. Gebruik `auto` of een `auto/` variant direct in uw client.
 
 ### Snelle voorbeelden
 
-| Model-ID       | Variant   | Gedrag                                                                           |
-| -------------- | --------- | -------------------------------------------------------------------------------- |
-| `auto`         | standaard | Alle verbonden providers, LKGP-strategie, gebalanceerde gewichten                |
-| `auto/coding`  | coding    | Gewichten gericht op kwaliteit, geschikt voor het genereren van code             |
-| `auto/fast`    | fast      | Gewogen selectie met lage latentie                                               |
-| `auto/cheap`   | cheap     | Kostengeoptimaliseerde routering (laagste kosten eerst)                          |
-| `auto/offline` | offline   | Geeft de voorkeur aan providers met de hoogste beschikbare quota                 |
-| `auto/smart`   | smart     | Gericht op kwaliteit + hogere verkenningsgraad (10%) voor betere modelontdekking |
-| `auto/lkgp`    | lkgp      | Expliciete LKGP (hetzelfde als standaard `auto`)                                 |
-| `auto/chaos`   | chaos     | Parallelle fan-out, één model per provider (geen foutinjectie)                   |
+| Model ID            | Gedrag                                                                                                                                                                                        |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `auto`              | In aanmerking komende aanbiedersmodellen, LKGP -strategie en evenwichtige gewichten                                                                                                           |
+| `auto/coding`       | Kwaliteitsgewichten voor codeertaken                                                                                                                                                          |
+| `auto/fast`         | Geeft de voorkeur aan lagere latentie en gezonde providers                                                                                                                                    |
+| `auto/cheap`        | Kostenbesparende gewichten: is voorstander van lagere catalogusprijzen; houdt LKGP plakkerig, niet een strikte, goedkoopste eerst soort                                                       |
+| `auto/subscription` | Alleen quota inbegrepen in het plan, live geverifieerd; een lege pool retourneert HTTP 503, nooit een gefactureerde terugval                                                                  |
+| `auto/thrifty`      | abonnement → keyless → gratis → goedkoop → premium, één sport tegelijk; kan factureren                                                                                                        |
+| `auto/offline`      | Is voorstander van de beschikbaarheid van quota en de gezondheid van de provider (`offline-friendly` pakket); geen offline gevolgtrekking — -verzoeken gaan nog steeds naar externe providers |
+| `auto/smart`        | Kwaliteit staat voorop met een verkenningspercentage van 10%                                                                                                                                  |
+| `auto/lkgp`         | Expliciete LKGP, met dezelfde gewichten als standaard `auto`                                                                                                                                  |
+| `auto/chaos`        | Parallel paneel met één model per provider, maximaal vijf standaard, en retourneert één antwoord                                                                                              |
 
-### Samenstelling van categorie × niveau (`auto/<category>:<tier>`)
+De gewichtsvarianten behouden LKGP -kleverigheid, dus `fast` en `cheap` drukken voorkeuren uit in plaats van de laagste latentie of prijs voor elk verzoek te garanderen. `auto/chaos` maakt meerdere upstream-oproepen. `auto/thrifty` mag betaalde capaciteit gebruiken; Het terugkeren naar het abonnementsquotum is afhankelijk van de hernieuwde geschiktheid en de afkoelperiode van de verbinding, en niet alleen van de resettijd. Zie [Abonnement-eerste routering](./SUBSCRIPTION_LADDER.md).
 
-Achtervoegsels in OpenRouter-stijl scheiden **welk soort route** (categorie) van **hoe deze moet worden geoptimaliseerd** (niveau), zodat u ze vrij kunt combineren (#4235 Fase B, `open-sse/services/autoCombo/suffixComposition.ts`):
+### Categorie × Niveausamenstelling (`auto/<category>:<tier>`)
 
-- **Categorieën** (filteren de kandidatenpool op functionaliteit): `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` behouden modellen die beeldverwerking ondersteunen; `reasoning` behoudt modellen voor redeneren/denken.
-- **Niveaus** (bepalen de scoringsgewichten / het poolfilter): `fast` (snel opleveren) · `cheap` (alias `floor`, kostenbesparend) · `reliable` (status van circuitonderbreker + stabiliteit van latentie) · `free` / `pro` (filteren de pool op modelniveau via `classifyTier` — gratis niveau versus premium).
+Achtervoegsels in OpenRouter-stijl zijn gescheiden** wat voor traject** (categorie) van** hoe je het kunt optimaliseren** (niveau), zodat u ze vrij kunt samenstellen (#4235 Fase B, `open-sse/services/autoCombo/suffixComposition.ts`):
 
-| Voorbeeld              | Wordt omgezet naar                                                   |
-| ---------------------- | -------------------------------------------------------------------- |
-| `auto/coding:fast`     | coding-pool, gewichten voor lage latentie                            |
-| `auto/coding:cheap`    | coding-pool, kostengeoptimaliseerd (alias `auto/coding:floor`)       |
-| `auto/reasoning:pro`   | alleen modellen voor redeneren/denken, premiumniveau                 |
-| `auto/vision`          | modellen met beeldverwerking (geen niveau → gebalanceerde gewichten) |
-| `auto/multimodal:free` | modellen met multimodale mogelijkheden, alleen gratis niveau         |
+- **Categorieën** : `coding` · `reasoning` · `vision` · `chat` · `multimodal`. `vision`/`multimodal` modellen met zichtfunctie behouden; `reasoning` bewaart reasoning/thinking modellen. `coding` en `chat` voegen geen capaciteitsfilter toe. Niet-chatcategorieën selecteren op kwaliteit eerst gewichten voordat ze een niveau overschrijven.
+- **Niveaus** (kies de scoregewichten / poolfilter): `fast` (verzendsnel) · `cheap` (alias `floor`, kostenbesparing) · `reliable` (stroomonderbrekergezondheid + latentiestabiliteit) · `free` / `pro` (filter de pool op modelniveau via `classifyTier` — free-tier vs. premium). `subscription` en `thrifty` passen de op verbindingen gebaseerde [abonnementsladder toe](./SUBSCRIPTION_LADDER.md).
 
-Elke geldige `auto/<category>[:<tier>]` wordt op aanvraag omgezet; een zorgvuldig samengestelde subset wordt gepubliceerd in `/v1/models` en het dashboard (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Filteren gebeurt **fail-open** — als geen enkel verbonden model aan een beperking voldoet, wordt de volledige pool gebruikt, zodat de routering nooit wordt onderbroken. De kernscorefunctie (`combo.ts`) blijft ongewijzigd; het categorie-/niveaufilter wordt toegepast in `buildAutoCandidates`.
+| Voorbeeld              | Besluit tot                                                                       |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `auto/coding:fast`     | in aanmerking komende pool, gewichten met lage latentie                           |
+| `auto/coding:cheap`    | in aanmerking komende pool, kostenbesparingsgewichten (alias `auto/coding:floor`) |
+| `auto/reasoning:pro`   | alleen reasoning/thinking modellen, premiumlaag                                   |
+| `auto/vision`          | modellen met zichtfunctie en gewichten die op kwaliteit staan                     |
+| `auto/multimodal:free` | modellen met multimodale capaciteit, alleen free-tier                             |
 
-> **Live modelinformatie:** de geschiktheid voor automatische routering wordt gebaseerd op live **Arena ELO**-ranglijsten + niveaugegevens van **models.dev** wanneer de vlag `ARENA_ELO_SYNC_ENABLED` is ingeschakeld (anders wordt teruggevallen op de statische geschiktheidskaart).
+Elke geldige `auto/<category>[:<tier>]` wordt op verzoek afgehandeld; een samengestelde subset wordt geadverteerd in `/v1/models` en het dashboard (`AUTO_SUFFIX_VARIANTS` in `open-sse/services/autoCombo/builtinCatalog.ts`). Category/tier -filtering is** standaard fail-closed** : als er geen geschikte modellen overeenkomen, heeft de virtuele combo een lege pool en retourneert de chat-resolver HTTP 503 (`src/sse/handlers/chatHelpers.ts`). Het filter is `narrowPoolByCategoryTier` in `open-sse/services/autoCombo/virtualFactory.ts`.
 
-**Gebruik:**
+`OMNIROUTE_AUTO_FREE_FALLBACK_TO_FULL_POOL=true` herstelt de oude category/tier fallback naar de volledige pool wanneer het filter niets oplevert; Hierdoor kan de aangevraagde laag of capaciteitsbeperking worden verwijderd. Modelfamiliefilters maken nooit gebruik van deze terugval, en routering op basis van alleen abonnementen vereist nog steeds geverifieerde capaciteit die in het abonnement is opgenomen.
+
+> **Live-modelintelligentie:** auto-routing fitness wordt live geïnformeerd** Arena ELO** ranglijst +** modellen.dev** niveaugegevens wanneer de `ARENA_ELO_SYNC_ENABLED` vlag is ingeschakeld (valt anders terug op de statische fitnesskaart).
+
+**Hoe te gebruiken:**
 
 ```bash
-# Elke IDE of CLI-tool die de OpenAI-indeling ondersteunt
-Basis-URL: http://localhost:20128/v1
-API-sleutel:  <uw-endpointsleutel>
+# Any IDE or CLI tool that supports OpenAI format
+Base URL: http://localhost:20128/v1
+API Key:  <your-endpoint-key>
 
-# Stel in uw code/configuratie het model in op:
-model: "auto"                 # gebalanceerde standaardinstelling
-model: "auto/coding"          # het meest geschikt voor programmeertaken
-model: "auto/fast"            # snelst beschikbare optie
-model: "auto/cheap"           # goedkoopst per token
+# In your code/config, set model to:
+model: "auto"                 # balanced default
+model: "auto/coding"          # favor coding task fit
+model: "auto/fast"            # favor lower latency
+model: "auto/cheap"           # favor lower catalog cost
 ```
 
-**Wat er gebeurt:**
+**Wat gebeurt er:**
 
 1. OmniRoute detecteert het voorvoegsel `auto/` in `src/sse/handlers/chat.ts`
-2. Vraagt alle **actieve providerverbindingen** op uit de database
-3. Filtert op verbindingen met geldige referenties (API-sleutel of OAuth-token)
-4. Bepaalt het model per verbinding (`connection.defaultModel` of het eerste model van de provider)
-5. Bouwt een **virtuele combo** in het geheugen (niet opgeslagen in de database)
-6. Routeert met het gewichtsprofiel van de geselecteerde variant + de LKGP-strategie
+2. Vragen allemaal** actieve providerverbindingen** uit de databank
+3. Past filters voor inloggegevens, modelzichtbaarheid en geschiktheid toe
+4. Bouwt logische provider/model kandidaten op uit beschikbare modellen, waarbij in aanmerking komende account-toelatingslijsten worden bewaard voor verzending
+5. Bouwt een** virtuele combo** in het geheugen (niet opgeslagen in DB)
+6. Routes waarbij gebruik wordt gemaakt van de + LKGP strategie voor het gewichtsprofiel van de geselecteerde variant
 
 **Belangrijkste eigenschappen:**
 
-- ✅ **Altijd actief:** Geen schakeloptie, geen combo-aanmaak en geen configuratie nodig
-- ✅ **Dynamisch:** Weerspiegelt automatisch de momenteel verbonden providers
-- ✅ **Sessiestabiliteit:** LKGP zorgt dat de laatst succesvolle provider prioriteit krijgt
-- ✅ **Ondersteuning voor meerdere accounts:** Elke providerverbinding wordt een afzonderlijke kandidaat
-- ✅ **Geen schrijfacties naar de database:** De virtuele combo bestaat alleen voor het verzoek, zonder persistentie-overhead
+- ✅** Altijd aan:** Geen schakelaar, geen combo-creatie, geen configuratie nodig
+- ✅** Dynamisch:** Geeft automatisch de huidige aangesloten providers weer
+- ✅** Sessiekleverigheid:** LKGP zorgt ervoor dat de laatste succesvolle provider prioriteit krijgt
+- ✅** Multi-account bewust:** Logische provider/model kandidaten behouden de toelatingslijsten voor in aanmerking komende accounts
+- ✅** Geen opgeslagen combo vereist:** De virtuele configuratie blijft in het geheugen; normale routeringsstatistieken en runtimestatus kunnen nog steeds bestaan
 
-### Kandidaatbeheer per sleutel (#7819, niveau 1+2)
+### Kandidaatcontrole per sleutel (#7819, niveau 1 + 2)
 
-`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = het achtervoegsel na `auto/`, of
-de letterlijke waarde `auto` voor het basiskanaal) is een **alleen-lezen**-endpoint dat de
-huidige kandidatenpool van een `auto/*`-kanaal weergeeft, aangevuld met live bereikbaarheidsinformatie,
-waarbij de bestaande weerbaarheidsuitlezingen worden hergebruikt (nooit de onbewerkte `state`
-van de circuitonderbreker):
+`GET /v1/auto-combo/{channel}/candidates` (`{channel}` = het achtervoegsel na `auto/`, of de letterlijke `auto` voor het basiskanaal) is een** alleen-lezen** eindpunt dat de huidige kandidatenpool van een `auto/*` kanaal opsomt, versierd met live bereikbaarheid, waarbij de bestaande veerkracht-lezingen worden hergebruikt (nooit ruwe breker `state`):
 
-- circuitonderbreker van de provider — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
-- afkoelperiode van de verbinding — `rateLimitedUntil` / `testStatus` in de gevonden
-  rij van `provider_connections`
-- modelvergrendeling — `isModelLocked(provider, connectionId, model)`
+- leverancier stroomonderbreker — `getCircuitBreaker(provider).getStatus()` / `.canExecute()`
+- verbinding cooldown — `rateLimitedUntil` / `testStatus` op de opgeloste `provider_connections` rij
+- model vergrendeling — `isModelLocked(provider, connectionId, model)`
 
-Elke kandidaat bevat ook de vlag `excluded` voor deze API-sleutel. Uitsluitingen worden
-per API-sleutel opgeslagen (tabel `auto_candidate_overrides`, migratie `128`) — OmniRoute
-is single-tenant en heeft geen tabel `users`, waardoor `apiKeyId` de meest geschikte echte
-identiteit per aanroeper is — en worden afgedwongen op het centrale controlepunt van de
-kandidatenpool in `open-sse/services/autoCombo/virtualFactory.ts` via de zuivere, met unittests
-geteste functie `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`).
-Het filter werkt **fail-open**: een niet-ingestelde apiKeyId/een niet-ingesteld kanaal of een
-mislukte databaseopzoeking laat de pool ongefilterd, zodat een beheerder zonder geconfigureerde
-overschrijvingen routering ziet die byte voor byte identiek is aan die van vóór deze functie.
+Elke kandidaat draagt ook de `excluded` vlag van deze API sleutel. Uitsluitingen worden opgeslagen per API-sleutel (`auto_candidate_overrides` tabel, migratie `128`) — OmniRoute is een enkele tenant zonder `users` tabel, dus `apiKeyId` is de dichtstbijzijnde echte identiteit per beller — en wordt afgedwongen bij het chokepoint van de kandidaat-pool in `open-sse/services/autoCombo/virtualFactory.ts` via de pure, op eenheden geteste `filterExcludedCandidates()` (`open-sse/services/autoCombo/candidateOverrides.ts`). Het filter is** fail-open** : een niet-ingestelde apiKeyId/channel of een DB lookup-fout laten beide de pool ongefilterd achter, dus een operator zonder geconfigureerde overschrijvingen ziet de routeringsbyte identiek aan vóór deze functie.
 
-**Uitgesteld naar een vervolgissue:** gewichten per kandidaat + expliciete volgorde (niveau 3
-— wordt verwerkt via de bestaande strategieën voor weging/prioriteit) en het vastzetten van een specifieke
-`combo.ts`-strategie per `auto/*`-kanaal (niveau 4). Zie het plan van #7819 voor de openstaande
-vraag of overrides per API-sleutel moeten blijven gelden of globaal moeten worden vanwege het
-single-tenantmodel.
+**Uitgesteld tot een vervolgprobleem:** per kandidaat weegt + expliciete ordening (niveau 3 — wordt meegenomen in de bestaande weighted/priority -strategiepaden) en het vastzetten van een specifieke `combo.ts` strategie per `auto/*` kanaal (niveau 4). Zie het #7819 plan voor de open vraag of overschrijvingen per API-sleutel moeten blijven of globaal moeten worden, gezien het single-tenant-model.
 
 **Achter de schermen:**
 
 ```txt
 Request: { model: "auto/coding" }
    ↓
-src/sse/handlers/chat.ts detecteert het voorvoegsel
+src/sse/handlers/chat.ts detects prefix
    ↓
-createVirtualAutoCombo('coding') → candidatePool uit actieve verbindingen
+createVirtualAutoCombo('coding') → candidatePool from active connections
    ↓
-handleComboChat (dezelfde engine als voor persistente combo's)
+handleComboChat (same engine as persisted combos)
    ↓
-Automatische scoring selecteert per request de beste provider/het beste model
+Auto-scoring selects best provider/model per request
 ```
 
-**Implementatiebestanden:**
+**Implementatie bestanden:**
 
-| Bestand                                                   | Doel                                                       |
-| --------------------------------------------------------- | ---------------------------------------------------------- |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Voorvoegselparser (`parseAutoPrefix`)                      |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Maakt virtuele `AutoComboConfig`-objecten                  |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testhook voor het mocken van het providerregister          |
-| `src/sse/handlers/chat.ts`                                | Integratie: kortsluiting voor het automatische voorvoegsel |
-| `src/shared/constants/providers.ts`                       | Systeemvermelding `SYSTEM_PROVIDERS.auto`                  |
+| Bestand                                                   | Doel                                                 |
+| --------------------------------------------------------- | ---------------------------------------------------- |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | Voorvoegselparser (`parseAutoPrefix`)                |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Creëert virtuele `AutoComboConfig` objecten          |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testhook voor het bespotten van het providerregister |
+| `src/sse/handlers/chat.ts`                                | Integratie: automatische voorvoegselkortsluiting     |
+| `src/shared/constants/providers.ts`                       | `SYSTEM_PROVIDERS.auto` systeeminvoer                |
 
-## Combonamen die overeenkomen met een echte model-id
+## Accountvoorkeuren voor opgeslagen automatische combo's
 
-Een combo waarvan de `name` identiek is aan een kale model-id (bijvoorbeeld een combo met de naam
-`gpt-5.5`) is een **opzettelijk, ondersteund patroon**, geen bug: dit is het
-mechanisme voor providerfallback per model-id dat wordt beschreven in
-[#6940](https://github.com/diegosouzapw/OmniRoute/issues/6940). Omdat combo-
-resolutie vóór de resolutie van kale model-id's wordt gecontroleerd
-(`getComboForModel()` in `src/sse/services/model.ts`), wordt een verzoek voor de kale
-id `gpt-5.5` via de doelen van de combo gerouteerd (bijvoorbeeld
-`acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) in plaats van rechtstreeks naar
-één provider — dit hergebruikt de prioriteit van combo vóór herschrijving die is gebouwd voor
-[#3227/#3233](https://github.com/diegosouzapw/OmniRoute/issues/3227) en wordt met regressietests getest door `tests/unit/responses-combo-resolution-3227.test.ts` en
-`tests/unit/combo-name-codex-responses-rewrite.test.ts`.
+De Intelligent Auto-editor biedt een optionele** Accountvoorkeuren** sectie. Elke verbinding kan Voorkeur, Normaal (standaard), Reserve of Uitgesloten zijn. Meerdere verbindingen kunnen een laag delen. Automatische selectie binnen het eerste in aanmerking komende niveau, waarbij het scoring/router gedrag daar behouden blijft; mislukte pogingen sijpelen door naar de resterende concrete rekeningen, die de voorkeur verdienen boven normaal boven reserve. Uitgesloten verbindingen worden door deze combo nooit gebruikt.
 
-Het maken of hernoemen van een combo naar een naam die een echte model-id overschaduwt, wordt
-**nooit geweigerd** — dit zou deze gedocumenteerde workflow verbreken. In plaats daarvan
-(#8530) voegen `POST /api/combos` en `PUT /api/combos/[id]` een niet-blokkerend
-`warning`-veld toe aan het antwoord wanneer de (nieuwe) naam botst met een echte
-model-id:
+De instelling wordt opgeslagen als `config.accountPreferences`, ingetoetst door verbinding ID:
 
 ```json
 {
-  "warning": {
-    "code": "COMBO_NAME_SHADOWS_MODEL",
-    "modelId": "gpt-5.5",
-    "providerId": "openai"
+  "accountPreferences": {
+    "connection-a": "preferred",
+    "connection-b": "preferred",
+    "connection-c": "reserve",
+    "connection-d": "excluded"
   }
 }
 ```
 
-Tijdens het opstarten registreert `scanComboModelNameCollisionsAtBoot()`
-(`src/instrumentation-node.ts`) ook een `[STARTUP]`-waarschuwing van één regel
-waarin elke bestaande combo wordt opgesomd die een model-id overschaduwt, zodat beheerders die
-dit per ongeluk doen (in plaats van opzettelijk, conform #6940) een signaal krijgen.
-De detectiehelper bevindt zich in `src/lib/combos/modelNameCollision.ts`.
+Een weggelaten of lege kaart behoudt de bestaande route. Voorkeuren schakelen geen uitgeschakelde verbindingen in, verlenen geen API-sleuteltoegang, herstellen door quota geblokkeerde kandidaten of omzeilen budgetcontroles. Elke poging is beperkt tot de concrete verbinding, dus account fallback kan niet tussen niveaus achter de combo-router springen. Bestaande sessieaffiniteit kan een in aanmerking komend account behouden; het uitsluiten van het account dat aan een native beurt is gebonden, stopt die beurt in plaats van stil van account te wisselen.
 
-## Een aangepaste combo aanroepen vanuit een client
+Geconfigureerde voorkeuren gebruiken het accountbewuste automatische pad: ongebonden contextcache, slimme pijplijn, chaos en schaduwsnelkoppelingen worden niet verzonden. Speculatieve hedging is uitgeschakeld voor deze verzoeken, zodat reserverekeningen niet kunnen racen met voorkeursrekeningen. Andere combostrategieën interpreteren deze instelling niet. Als u een combo buiten Auto wijzigt, blijven de opgeslagen voorkeuren behouden zodat u later terug kunt schakelen.
 
-Opgeslagen combo's (Instellingen → Combo's) worden alleen gebruikt wanneer de client de **exacte naam** van de combo in het veld `model` verzendt — er vindt geen onnauwkeurige of gedeeltelijke overeenkomst met de combonaam plaats en er is geen `auto/`-prefix bij betrokken. Resolutievolgorde (`getComboForModel()` in `src/sse/services/model.ts`):
+## Combinatienamen die overeenkomen met een echte model-ID
 
-1. exacte overeenkomst met de combonaam (`model: "my-combo"`),
-2. `combo/<name>`-prefix (`model: "combo/my-combo"`),
-3. model→combo-globtoewijzingen (`/api/model-combo-mappings`).
+Een combo waarvan `name` identiek is aan een kale model-ID (bijvoorbeeld een combo met de naam `gpt-5.5`) is een** opzettelijk, ondersteund patroon** , geen bug: het is het mechanisme voor terugval per model-id-provider gedocumenteerd in [#6940](https://github.com/cheaper-inference/OmniRoute/issues/6940). Omdat de combo-resolutie wordt gecontroleerd vóór de bare-model-id-resolutie (`getComboForModel()` in `src/sse/services/model.ts`), wordt een verzoek om de kale id `gpt-5.5` doorgestuurd via de doelen van de combo (bijv. `acme-responses/gpt-5.5`, `backup-responses/gpt-5.5`) in plaats van rechtstreeks naar een enkele provider — Dit hergebruikt de combo-before-rewrite-voorrang die is gebouwd voor [#3227/#3233](https://github.com/cheaper-inference/OmniRoute/issues/3227) en wordt op regressie getest door `tests/unit/responses-combo-resolution-3227.test.ts` en `tests/unit/combo-name-codex-responses-rewrite.test.ts`.
+
+Het maken of hernoemen van een combo naar een naam die een echte model-ID in de schaduw stelt** nooit afgewezen** — dit zou doen, zou deze gedocumenteerde workflow worden verbroken. In plaats daarvan (#8530), `POST /api/combos` en `PUT /api/combos/[id]` koppelen een niet-blokkerend `warning` veld aan het antwoord wanneer de (nieuwe) naam botst met een echte model-ID:
+
+```json
+{ "warning": { "code": "COMBO_NAME_SHADOWS_MODEL", "modelId": "gpt-5.5", "providerId": "openai" } }
+```
+
+Bij het opstarten registreert `scanComboModelNameCollisionsAtBoot()` (`src/instrumentation-node.ts`) ook een `[STARTUP]` -waarschuwing van één regel waarin elke bestaande combo wordt opgesomd die een model-ID overschaduwt, zodat operators die dit per ongeluk (in plaats van opzettelijk, per #6940) tegenkomen, een signaal krijgen. De detectiehelper woont in `src/lib/combos/modelNameCollision.ts`.
+
+## Een aangepaste combo bellen vanaf een klant
+
+Aanhoudende combo's (Instellingen → Combos) worden alleen gebruikt wanneer de client de combo's verzendt** exacte naam** in het `model` veld — is er geen vage of gedeeltelijke overeenkomst met de combonaam, en er is geen `auto/` voorvoegsel bij betrokken. Afwikkelingsvolgorde (`getComboForModel()` in `src/sse/services/model.ts`):
+
+1. exacte combinatienaam match (`model: "my-combo"`),
+2. `combo/<name>` -voorvoegsel (`model: "combo/my-combo"`),
+3. model → combo glob-toewijzingen (`/api/model-combo-mappings`).
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -181,90 +167,91 @@ curl -X POST http://localhost:20128/v1/chat/completions \
 
 Twee veelvoorkomende valkuilen:
 
-- **`auto` gebruikt uw combo's niet.** `auto`/`auto/*` bouwt een eigen kandidaatpool zonder configuratie en raadpleegt opgeslagen combo's alleen als een combo letterlijk `auto` heet (niet aanbevolen). Om via een combo te routeren, verzendt u de exacte naam ervan — niet `auto`.
-- **`openrouter/auto` is een echt betaald OpenRouter-product** ("Auto Best Available"), geen OmniRoute-alias. Het is de enige statische modelvermelding in het OpenRouter-register (`open-sse/config/providers/registry/openrouter/index.ts`) en wordt afzonderlijk gefactureerd. Gebruik Instellingen → Routering → Betaalde modellen verbergen om het uit `auto`-pools uit te sluiten.
+- **`auto` gebruikt uw combo's niet.** `auto`/`auto/*` bouwt zijn eigen zero-config kandidaat-pool en raadpleegt alleen persistente combo's als een combo letterlijk `auto` heet (niet aanbevolen). Om door een combo te routeren, verzendt u de exacte naam — niet `auto`.
+- **`openrouter/auto` is een echt betaald OpenRouter -product** ("Auto Best Available"), geen OmniRoute alias. Het is de enige statische modelinvoer van het OpenRouter -register (`open-sse/config/providers/registry/openrouter/index.ts`) en wordt afzonderlijk gefactureerd. Gebruik Instellingen → Routing → Verberg betaalde modellen om deze uit te sluiten van `auto` pools.
 
-Zie [#7992](https://github.com/diegosouzapw/OmniRoute/issues/7992) en [#7111](https://github.com/diegosouzapw/OmniRoute/issues/7111) voor de oorspronkelijke verwarring die hiermee wordt gedocumenteerd.
+Zie [#7992](https://github.com/cheaper-inference/OmniRoute/issues/7992) en [#7111](https://github.com/cheaper-inference/OmniRoute/issues/7111) voor de oorspronkelijke verwarring die in dit document wordt beschreven.
 
-## Hoe het werkt (opgeslagen Auto-Combo's)
+## Hoe het werkt (aanhoudende automatische combo's)
 
-De Auto-Combo Engine selecteert voor elke aanvraag dynamisch de beste provider en het beste model met behulp van een **scorefunctie met 16 factoren** (gedefinieerd in `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). De standaardsgewichten tellen op tot `1.0`; aangepaste gewichten worden opnieuw genormaliseerd door `normalizeScoringWeights()`. Twee van de zestien — `cacheAffinity` en `resetWindowAffinity` — hebben standaard een gewicht van `0`; `reliability` heeft een gewicht van `0` in `DEFAULT_WEIGHTS`, maar `0.03` in algemene pakketten en `0.04` in `reliability-first`, en `quality` heeft een gewicht van `0.02` in pakketten (`0.03` in `quality-first`): ze worden nog steeds voor elke kandidaat berekend, en `cacheAffinity` bepaalt buiten de score of deduplicatie van de promptcache wordt toegepast. De factoren met een standaardgewicht van nul tellen dus standaard simpelweg niet mee, terwijl ze dat in pakketten wel doen.
+De Auto-Combo Engine scoort provider/model kandidaten dynamisch met behulp van** 16 aangegeven factoren** (gedefinieerd in `open-sse/services/autoCombo/scoring.ts` → `DEFAULT_WEIGHTS`). De standaardgewichten bedragen `1.0`; aangepaste gewichten worden opnieuw genormaliseerd door `normalizeScoringWeights()`. Drie factoren hebben standaard een gewicht van nul: `cacheAffinity`, `resetWindowAffinity` en `reliability`. Moduspakketten geven `reliability` een gewicht van `0.03`, of `0.04` in `reliability-first`; `quality` bevat standaard `0.03` en in `quality-first`, en `0.02` in de andere pakketten. `cacheAffinity` poort ook deduplicatie van prompt-cache buiten de gewogen score.
 
-![Auto-Combo-scoreberekening met 16 factoren](../diagrams/exported/auto-combo-scoring.svg)
+![Auto-Combo 16-factor scoring](../diagrams/exported/auto-combo-scoring.svg)
 
-> Bron: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (opnieuw genereren via `npm run docs:render-diagrams`). De bestandsnaam is historisch; de bron en het gerenderde diagram tonen alle 16 factoren die in `DEFAULT_WEIGHTS` zijn gedeclareerd.
+> Bron: [diagrams/auto-combo-scoring.mmd](../diagrams/auto-combo-scoring.mmd) (regenereren via `npm run docs:render-diagrams`). De bestandsnaam is historisch; de bron en het weergegeven diagram tonen alle 16 factoren die in `DEFAULT_WEIGHTS` zijn gedeclareerd.
 
-| Factor                | Standaardgewicht | Beschrijving                                                                                                                                                                                                                                             |
-| :-------------------- | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `quota`               | 0.1429           | Resterend quotum / beschikbare ruimte binnen de frequentielimiet [0..1]                                                                                                                                                                                  |
-| `health`              | 0.1605           | Gezondheidsscore van de circuitbreaker (CLOSED=1.0, HALF_OPEN=0.5, OPEN=0.0)                                                                                                                                                                             |
-| `costInv`             | 0.1429           | Omgekeerde **gecombineerde** kosten (60% prijs van invoertokens + 40% prijs van uitvoertokens, genormaliseerd) — goedkoper = hogere score                                                                                                                |
-| `latencyInv`          | 0.1143           | Omgekeerde p95-latentie, genormaliseerd ten opzichte van de pool — sneller = hogere score                                                                                                                                                                |
-| `taskFit`             | 0.0762           | Geschiktheid voor het taaktype (programmeren, beoordelen, plannen, analyseren, debuggen, documentatie)                                                                                                                                                   |
-| `stability`           | 0.0476           | Op variantie gebaseerde stabiliteit aan de hand van de standaardafwijking van de latentie — een kandidaat met sterk wisselende responstijden scoort lager                                                                                                |
-| `tierPriority`        | 0.0476           | Prioriteit van het accountniveau — Ultra=1.0, Pro=0.67, Standard=0.33, Free=0.0                                                                                                                                                                          |
-| `tierAffinity`        | 0.0476           | Affiniteit tussen het niveau van de kandidaat en het door het manifest aanbevolen niveau                                                                                                                                                                 |
-| `specificityMatch`    | 0.0476           | Overeenkomst tussen de specificiteit van de aanvraag (hint uit het manifest) en het modelniveau                                                                                                                                                          |
-| `contextAffinity`     | 0.0476           | Affiniteit tussen de behoefte aan contextvensterruimte van de aanvraag en het contextvenster van het model                                                                                                                                               |
-| `sessionAvailability` | 0.0476           | Beschikbaarheid van een OAuth-sessie voor de kandidaatverbinding binnen deze sessie (`getOAuthSessionAvailability()`; niet-OAuth-verbindingen scoren 1.0)                                                                                                |
-| `connectionDensity`   | 0.0476           | Verdeelt de belasting over verbindingen van dezelfde provider (anticorrelatie)                                                                                                                                                                           |
-| `cacheAffinity`       | 0.00             | Affiniteit op basis van rendezvous-hashing voor de verbinding die waarschijnlijk al het promptcachevoorvoegsel van deze aanvraag bevat (`open-sse/services/combo/promptCacheAffinity.ts`); standaard uitgeschakeld (#8008)                               |
-| `resetWindowAffinity` | 0.00             | Voorkeur voor verbindingen met een gunstig venster voor het opnieuw instellen van het quotum (standaard uitgeschakeld)                                                                                                                                   |
-| `quality`             | 0.03             | Door feedback gestuurd signaal voor de uitvoerkwaliteit vanuit de kwaliteitstracker voor routeringsgebeurtenissen; kandidaten zonder waarnemingen krijgen een neutrale score van 0.5                                                                     |
-| `reliability`         | 0.00             | Waargenomen succespercentage, `1 - failureRate`, op basis van 24 uur gebruiksgeschiedenis met een minimum van tien steekproeven (anders realtime metrische gegevens); kandidaten zonder waarnemingen krijgen een waarde van 1.0. Standaard uitgeschakeld |
+| Factor                | Standaardgewicht | Beschrijving                                                                                                                                                                                                                          |
+| :-------------------- | :--------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `quota`               | 0.1429           | Resterend quotum / vrije snelheidslimiet [0..1]                                                                                                                                                                                       |
+| `health`              | 0.1605           | Gezondheidsscore van stroomonderbreker (CLOSED= 1.0, HALF_OPEN= 0.5, OPEN= 0.0)                                                                                                                                                       |
+| `costInv`             | 0.1429           | Omgekeerd** blended** kosten (60% input + 40% output tokenprijs, genormaliseerd) — goedkoper = hogere score                                                                                                                           |
+| `latencyInv`          | 0.1143           | Inverse p95-latentie genormaliseerd om — snellere = hogere score te verzamelen                                                                                                                                                        |
+| `taskFit`             | 0.0762           | Geschiktheid van het taaktype (coderen, beoordelen, plannen, analyseren, debuggen, documenten)                                                                                                                                        |
+| `stability`           | 0.0476           | Op variantie gebaseerde stabiliteit van latentiestandaarddeviatie — een kandidaat wiens responstijd schommelt scoort lager                                                                                                            |
+| `tierPriority`        | 0.0476           | Prioriteit accountniveau — Ultra = 1.0, Pro = 0.67, Standaard = 0.33, Gratis = 0.0                                                                                                                                                    |
+| `tierAffinity`        | 0.0476           | Affiniteit tussen het niveau van de kandidaat en het door het manifest aanbevolen niveau                                                                                                                                              |
+| `specificityMatch`    | 0.0476           | Match tussen verzoekspecificiteit (manifest hint) en modellaag                                                                                                                                                                        |
+| `contextAffinity`     | 0.0476           | Affiniteit tussen de contextvensterbehoefte van de aanvraag en het contextvenster van het model                                                                                                                                       |
+| `sessionAvailability` | 0.0476           | OAuth sessiebeschikbaarheid van de kandidaatverbinding voor deze sessie (`getOAuthSessionAvailability()`; niet-OAuth-verbindingen scoren 1,0)                                                                                         |
+| `connectionDensity`   | 0.0476           | Verdeelt de belasting over aansluitingen van dezelfde provider (anti-concentratie)                                                                                                                                                    |
+| `cacheAffinity`       | 0.00             | Rendezvous-hash-affiniteit met de verbinding die het meest waarschijnlijk al het prompt-cache-voorvoegsel van dit verzoek bevat (`open-sse/services/combo/promptCacheAffinity.ts`); standaard uitgeschakeld (#8008)                   |
+| `resetWindowAffinity` | 0.00             | Voorkeur voor verbindingen waarvan de periode voor het opnieuw instellen van de quota gunstig is (standaard uitgeschakeld)                                                                                                            |
+| `quality`             | 0.03             | Feedbackgestuurd uitvoerkwaliteitssignaal van de routeringsgebeurteniskwaliteitstracker; kandidaten zonder observaties krijgen een neutrale 0,5                                                                                       |
+| `reliability`         | 0.00             | Waargenomen succesaandeel, `1 - failureRate`, uit 24 uur gebruiksgeschiedenis achter een minimum van tien steekproeven (anders real-time statistieken); kandidaten zonder observaties worden gelezen als 1.0. Standaard uitgeschakeld |
 
-**Som:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0`, zoals gedeclareerd in `DEFAULT_WEIGHTS`; door de gebruiker geconfigureerde gewichten worden vóór de scoreberekening door `normalizeScoringWeights()` opnieuw genormaliseerd tot een verdeling.
+De in-memory `quality` tracker (`open-sse/services/routing/quality.ts`) is na een koude herstart leeg, dus elke kandidaat scoort een neutrale `0.5` totdat de eerste waarnemingen binnenkomen.
+
+> **Onleesbaar quotum (#15347).** Wanneer een provider een quota-ophaalfunctie heeft, maar niets leesbaars retourneert (mislukt ophalen, ontbrekende inloggegevens, gebruik van alleen berichten of een verkeerd ingedeelde momentopname zonder parseerbare `windows` en geen eindige `percentUsed`, inclusief `percentUsed: null`), scoort de kandidaat `0` op de `quota` as en wordt de uiteindelijke score vermenigvuldigd met `UNREADABLE_QUOTA_SOFT_DEPRIORITIZE_FACTOR` (0,5, `autoStrategy.ts`), hetzelfde patroon van zachte straffen als de boete voor de verbindingsstatus. Een mislukte gebruikslezing is een bewijs van de telemetrie, niet van de provider, dus deze staat strikt onder elke echte meting, inclusief een bevestigde 100%-used lezing, maar wordt nooit hard geblokkeerd of uitgezet. Een aanbieder zonder limiet rapporteert `unlimited: true` en scoort als volledig quotum; een provider zonder geregistreerde quota-ophaalfunctie heeft helemaal geen telemetriebron en behoudt de standaardwaarde `100`.
+
+**Som:** `0.1429 + 0.1605 + 0.1429 + 0.1143 + 0.0762 + (7 × 0.0476) + 0.00 + 0.00 + 0.03 + 0.00 = 1.0` zoals aangegeven in `DEFAULT_WEIGHTS`; door de gebruiker geconfigureerde gewichten worden door `normalizeScoringWeights()` opnieuw genormaliseerd in een verdeling voordat ze worden gescoord.
 
 ## Moduspakketten
 
-6 vooraf gedefinieerde gewichtsprofielen in `open-sse/services/autoCombo/modePacks.ts`. Elk pakket vervangt de standaardgewichten volledig om de selectie op één doel te richten. Elk pakket telt al op tot `1.0` (`0.9999` zoals weergegeven met vier decimalen), dus `normalizeScoringWeights()` heeft niets wezenlijks te corrigeren wanneer een pakket actief is — de onderstaande waarden zijn, afgezien van afronding, de waarden die het scoremechanisme toepast.
+6 vooraf gedefinieerde gewichtsprofielen in `open-sse/services/autoCombo/modePacks.ts`. Elk pakket vervangt de standaardgewichten regelrecht om de selectie in de richting van één doel te beïnvloeden. Elk pakket telt al op tot `1.0` (`0.9999` zoals afgedrukt op vier decimalen), dus `normalizeScoringWeights()` hoeft niets zinvols te corrigeren — een pakket actief is. De onderstaande waarden zijn, afgerond, de waarden die de scorer toepast.
 
-| Factor                | ship-fast  | cost-saver | quality-first | offline-friendly | reliability-first | chaos-mode |
-| :-------------------- | :--------- | :--------- | :------------ | :--------------- | :---------------- | :--------- |
-| `quota`               | 0.1133     | 0.1133     | 0.0752        | **0.3324**       | 0.1133            | 0.0376     |
-| `health`              | 0.2667     | 0.1810     | 0.1714        | 0.2667           | **0.3524**        | **0.4000** |
-| `costInv`             | 0.0276     | **0.3324** | 0.0276        | 0.0752           | 0.0181            | 0.0140     |
-| `latencyInv`          | **0.3048** | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0186     |
-| `taskFit`             | 0.0952     | 0.0952     | **0.3524**    | 0.0000           | 0.0952            | 0.1905     |
-| `stability`           | 0.0000     | 0.0476     | 0.1429        | 0.0952           | 0.1905            | 0.1714     |
-| `tierPriority`        | 0.0376     | 0.0376     | 0.0276        | 0.0376           | 0.0276            | 0.0040     |
-| `tierAffinity`        | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `specificityMatch`    | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `contextAffinity`     | 0.0095     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0186     |
-| `sessionAvailability` | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `resetWindowAffinity` | 0.0000     | 0.0000     | 0.0000        | 0.0000           | 0.0000            | 0.0000     |
-| `connectionDensity`   | 0.0476     | 0.0476     | 0.0476        | 0.0476           | 0.0476            | 0.0476     |
-| `quality`             | 0.02       | 0.02       | **0.03**      | 0.02             | 0.02              | 0.02       |
-| `reliability`         | 0.03       | 0.03       | 0.03          | 0.03             | **0.04**          | 0.03       |
+| Factor                | snel verzonden | kostenbesparend | kwaliteit eerst | offline-vriendelijk | betrouwbaarheid voorop | chaos-modus |
+| :-------------------- | :------------- | :-------------- | :-------------- | :------------------ | :--------------------- | :---------- |
+| `quota`               | 0.1133         | 0.1133          | 0.0752          | **0.3324**          | 0.1133                 | 0.0376      |
+| `health`              | 0.2667         | 0.1810          | 0.1714          | 0.2667              | **0.3524**             | **0.4000**  |
+| `costInv`             | 0.0276         | **0.3324**      | 0.0276          | 0.0752              | 0.0181                 | 0.0140      |
+| `latencyInv`          | **0.3048**     | 0.0476          | 0.0476          | 0.0476              | 0.0476                 | 0.0186      |
+| `taskFit`             | 0.0952         | 0.0952          | **0.3524**      | 0.0000              | 0.0952                 | 0.1905      |
+| `stability`           | 0.0000         | 0.0476          | 0.1429          | 0.0952              | 0.1905                 | 0.1714      |
+| `tierPriority`        | 0.0376         | 0.0376          | 0.0276          | 0.0376              | 0.0276                 | 0.0040      |
+| `tierAffinity`        | 0.0000         | 0.0000          | 0.0000          | 0.0000              | 0.0000                 | 0.0000      |
+| `specificityMatch`    | 0.0000         | 0.0000          | 0.0000          | 0.0000              | 0.0000                 | 0.0000      |
+| `contextAffinity`     | 0.0095         | 0.0000          | 0.0000          | 0.0000              | 0.0000                 | 0.0186      |
+| `sessionAvailability` | 0.0476         | 0.0476          | 0.0476          | 0.0476              | 0.0476                 | 0.0476      |
+| `resetWindowAffinity` | 0.0000         | 0.0000          | 0.0000          | 0.0000              | 0.0000                 | 0.0000      |
+| `connectionDensity`   | 0.0476         | 0.0476          | 0.0476          | 0.0476              | 0.0476                 | 0.0476      |
+| `quality`             | 0.02           | 0.02            | **0.03**        | 0.02                | 0.02                   | 0.02        |
+| `reliability`         | 0.03           | 0.03            | 0.03            | 0.03                | **0.04**               | 0.03        |
 
 Opmerkingen:
 
-- **Pakketten bevatten `quality` en `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) en vervangen de gewichtstoewijzing volledig (`weights = pack`, geen samenvoeging). `DEFAULT_WEIGHTS` bevat `quality 0.03 / reliability 0`; bij selectie van `balanced`/`default` blijven die standaardwaarden behouden, terwijl bij selectie van een pakket de bovenstaande waarden van dat pakket worden gebruikt. In een cold pool (nog geen waarnemingen, dus `quality 0.5` en `reliability 1`) voegen deze twee factoren `+0.04` toe bij een algemeen pakket (`0.03 + 0.01`), `+0.045` bij `quality-first` en `+0.05` bij `reliability-first`.
-- `tierAffinity`, `specificityMatch` en `resetWindowAffinity` zijn in elk pakket expliciet ingesteld op `0`.
+- **Pakketten bevatten `quality` en `reliability`** (`quality 0.02`, `quality-first 0.03`; `reliability 0.03`, `reliability-first 0.04`) en vervang de gewichtskaart in het groot (`weights = pack`, geen samenvoeging). `DEFAULT_WEIGHTS` draagt `quality 0.03 / reliability 0`; het selecteren van `balanced`/`default` behoudt deze standaardwaarden, het selecteren van een pakket gebruikt de bovenstaande pakketwaarden. Op een koud zwembad (nog geen waarnemingen, dus `quality 0.5` en `reliability 1`) voegen deze twee factoren `+0.04` toe onder een generiek pakket (`0.03 + 0.01`), `+0.045` onder `quality-first` en `+0.05` onder `reliability-first`.
+- `tierAffinity`, `specificityMatch` en `resetWindowAffinity` zijn expliciet `0` in elk pakket.
 - De nadruk van elk pakket in één oogopslag:
-  - **ship-fast** → latencyInv 0.3048 + health 0.2667 (verbindingen met lage latentie en een goede status)
-  - **cost-saver** → costInv 0.3324 (de goedkoopste tokens winnen)
-  - **quality-first** → taskFit 0.3524 + stability 0.1429 + quality 0.03, het hoogste van alle pakketten (het beste model voor de taak, consistent)
-  - **offline-friendly** → quota 0.3324 + health 0.2667 (maximale speelruimte, ongeacht snelheid/kosten)
-  - **reliability-first** → health 0.3524 + stability 0.1905 + reliability 0.04, het hoogste van alle pakketten (de minste verrassingen)
-  - **chaos-mode** → health 0.4000 + taskFit 0.1905 (het gewichtspakket dat `auto/chaos` aan de leden van zijn panel toewijst; de parallelle fan-out leest deze gewichten niet en dit is geen profiel voor foutinjectie, zie [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out))
+  - **snel verzonden** → latencyInv 0,3048 + gezondheid 0,2667 (lage latentie, gezonde verbindingen)
+  - **kostenbesparend** → costInv 0,3324 (goedkoopste tokens winnen)
+  - **kwaliteit eerst** → taskFit 0,3524 + stabiliteit 0,1429 + kwaliteit 0,03, de hoogste van elk pakket (beste model voor de taak, consistent)
+  - **offline-vriendelijk** → quotum 0,3324 + gezondheid 0,2667 (max. hoofdruimte ongeacht speed/cost)
+  - **betrouwbaarheid voorop** → gezondheid 0,3524 + stabiliteit 0,1905 + betrouwbaarheid 0,04, de hoogste van alle pakketten (minste verrassingen)
+  - **chaos-modus** → gezondheid 0,4000 + taskFit 0,1905 (het gewichtspakket `auto/chaos` aan zijn panelleden toewijst; de parallelle fan-out leest deze gewichten niet, en dit is geen foutinjectieprofiel, zie [CHAOS-MODE.md](../guides/CHAOS-MODE.md#autochaos-parallel-fan-out) )
 
-### Besturing per verzoek (headers) — #6023 / #6024 / #6025 / #3470
+### Controles per verzoek (headers) — #6023 / #6024 / #6025 / #3470
 
-Een `auto`-combo kan **per verzoek** worden aangestuurd via drie headers, zonder de opgeslagen configuratie van de
-combo te wijzigen. Deze zijn alleen van toepassing op de `auto`-strategie en alleen op het verzoek
-dat ze bevat; de opgeslagen `modePack`/`budgetCap`/`budgetFallback` van de combo worden gebruikt
-wanneer de header ontbreekt.
+Een `auto` combo is stuurbaar** per aanvraag** via drie headers, zonder de opgeslagen configuratie van de combo te muteren. Deze zijn alleen van toepassing op de `auto` strategie en alleen op het verzoek dat ze bevat; de opgeslagen `modePack`/`budgetCap`/`budgetFallback` van de combo worden gebruikt als de header afwezig is.
 
-| Header                        | Accepteert                                                                                                                                                                                                     | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `X-OmniRoute-Mode`            | een vooraf ingestelde alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) of een onbewerkte pakketnaam (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Overschrijft de scoringsgewichten voor deze aanvraag. `balanced`/`default` dwingen de standaardgewichten af (geen pakket). Onbekende waarden worden genegeerd (configuratie blijft behouden).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `X-OmniRoute-Budget`          | een positief getal (maximaal USD per aanvraag)                                                                                                                                                                 | Harde kostenlimiet: kandidaten waarvan de geschatte kosten deze limiet overschrijden, worden vóór de selectie uitgefilterd. Wat er gebeurt wanneer **elke** kandidaat deze limiet overschrijdt, wordt bepaald door `X-OmniRoute-Budget-Fallback` hieronder.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `X-OmniRoute-Budget-Fallback` | `cheapest` (standaard, aliassen: `cheapest-viable`, `soft`) of `strict` (aliassen: `block`, `hard`)                                                                                                            | `cheapest`: valt terug op de wereldwijd goedkoopste kandidaat, ook al overschrijdt deze nog steeds de limiet (verouderd gedrag). `strict`: weigert een selectie te maken — de aanvraag mislukt onmiddellijk met `HTTP 402` in plaats van stilzwijgend het budget te overschrijden. Onbekende waarden worden genegeerd.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| `X-OmniRoute-Effort`          | `auto` (andere waarden gereserveerd)                                                                                                                                                                           | Adaptief denkbudget: wanneer de aanvraag **geen enkel** redeneerveld bevat, in welke vorm dan ook (`reasoning_effort`, `reasoning`, `thinking`), zet de gateway `auto` op basis van deterministische signalen uit de aanvraagstructuur om naar `low`/`medium`/`high` (lengte van het laatste gebruikersbericht, contextgrootte tot en met het laatste gebruikersbericht, eerdere toolresultaten, diepte van de tool-lus). Signalen zijn beperkt tot de huidige beurt — alles na het laatste gebruikersbericht wordt genegeerd — zodat elke aanvraag in een tool-lus op hetzelfde niveau uitkomt (toewijzing per beurt zonder status, geen sessiestatus en geen opschaling halverwege de lus die bovenliggende prompt-cacheprefixen zou verstoren). Een expliciet redeneerveld van de client heeft altijd voorrang. Beperkt tot aanvragen waarvan de bovenliggende routering wordt omgezet naar de OpenAI Chat Completions-structuur (`targetFormat === FORMATS.OPENAI`) — `reasoning_effort` is een veld volgens de OpenAI-structuur, dus de header heeft geen effect op een aanvraag die op Claude of Gemini is gericht (zie `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). |
+| Koptekst                      | Accepteert                                                                                                                                                                                                     | Effect                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-Mode`            | een vooraf ingestelde alias (`fast`, `balanced`, `quality`, `cheap`, `reliable`, `offline`) of een onbewerkte pakketnaam (`ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`) | Overschrijft de scoregewichten voor dit verzoek. `balanced`/`default` forceren de standaardgewichten (geen pakket). Onbekende waarden worden genegeerd (configuratie behouden).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Budget`          | een positief getal (max USD per aanvraag)                                                                                                                                                                      | Hard kostenplafond: kandidaten waarvan de geschatte kosten dit overschrijden, worden vóór selectie gefilterd. Wat gebeurt er wanneer** elk** kandidaat overschrijdt wordt gecontroleerd door `X-OmniRoute-Budget-Fallback` hieronder.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `X-OmniRoute-Budget-Fallback` | `cheapest` (standaard, aliassen: `cheapest-viable`, `soft`) of `strict` (aliassen: `block`, `hard`)                                                                                                            | `cheapest`: valt terug naar de wereldwijd goedkoopste kandidaat, ook al overschrijdt deze nog steeds de limiet (legacy-gedrag). `strict`: weigert — te selecteren. Het verzoek mislukt snel met `HTTP 402` in plaats van stilzwijgend te veel uit te geven. Onbekende waarden worden genegeerd.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Effort`          | `auto` (andere waarden voorbehouden)                                                                                                                                                                           | Op OpenAI Chat Completions-doelen zet de gateway `auto` om in `low`, `medium` of `high` op basis van het laatste gebruikersbericht, de contextlengte en de toolresultaten van vóór de huidige beurt. Het negeert gebeurtenissen na het laatste gebruikersbericht om de inspanning stabiel te houden in een toolloop. Expliciete klantcontroles hebben voorrang. Een `reasoning` object dat alleen een booleaanse `exclude` bevat, regelt de zichtbaarheid, zodat elk combo-doel nog steeds zijn inspanningen kan leveren. De gateway behoudt `exclude` en voegt `reasoning.effort` toe aan doelen die dat object accepteren. De header heeft geen effect op Claude of Gemini doelen (zie `open-sse/handlers/chatCore/adaptiveEffortWiring.ts`). Met `reasoning: {"exclude": true}` vragen een `-medium` primair en een `-xhigh` -fallback bijvoorbeeld allebei om verborgen redenering, maar gebruiken ze verschillende inspanningsniveaus. Bij het verzenden van `reasoning: {"exclude": true, "effort": "low"}` blijft `low` bij beide pogingen behouden. De zichtbaarheidsvlag alleen al zorgt er nooit voor dat een verzoek tot adaptieve inspanning leidt. |
 
 ```bash
-# Dwing het snelste profiel af, beperk deze aanvraag tot $0.05 en blokkeer strikt in plaats van het budget te overschrijden
+# Force the fastest profile, cap this request at $0.05, and hard-block instead of overspending
 curl -sS http://localhost:20128/v1/chat/completions \
   -H "Content-Type: application/json" \
   -H "X-OmniRoute-Mode: fast" \
@@ -273,67 +260,101 @@ curl -sS http://localhost:20128/v1/chat/completions \
   -d '{"model":"auto","messages":[{"role":"user","content":"hi"}]}'
 ```
 
-De omzetting is een zuivere functie (`open-sse/services/autoCombo/requestControls.ts`); de
-omgezette waarden worden doorgegeven aan de bestaande invoerwaarden `config.modePack` / `config.budgetCap` /
-`config.budgetFallback` van de engine. De opgeslagen `config.budgetFallback` van een combinatie ("strict" |
-"cheapest") bepaalt het permanente beleid; de header overschrijft dit voor één aanvraag.
+Resolutie is een pure functie (`open-sse/services/autoCombo/requestControls.ts`); de opgeloste waarden voeden de bestaande `config.modePack` / `config.budgetCap` / `config.budgetFallback` -invoer van de engine. De opgeslagen `config.budgetFallback` van een combo ("strikte" | "goedkoopste") stelt het persistente beleid in; de header overschrijft deze voor één verzoek.
+
+Voor een zacht budget wordt dezelfde set in aanmerking komende modellen gebruikt voor de initiële keuze en nieuwe pogingen, ongeacht de routerstrategie. Als tenminste één model past, valt een mislukte poging niet door naar modellen waarvan de geschatte kosten het plafond overschrijden. Als geen van de initiële kandidaten past, blijven alleen de modellen met de laagste schatting over in de initiële nieuwe pogingsvolgorde. Voor een anderszins in aanmerking komend herstel voor hetzelfde gezin kan nog steeds gebruik worden gemaakt van een broer of zus die niet in de combo staat, maar alleen met een bekende schatting binnen het plafond (of niet hoger dan de laagste schatting als de zachte terugval van toepassing is). Bij een strikt budget moet het herstel ook een bekende schatting binnen het plafond hebben.
 
 ## Alle routeringsstrategieën
 
-De combo-engine van OmniRoute ondersteunt **19 routeringsstrategieën** (gedeclareerd in `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). De Auto Combo-engine zelf is beschikbaar via de strategie `auto`; de andere strategieën zijn beschikbaar voor opgeslagen combo's.
+OmniRoute's combo-engine ondersteunt** 22 routeringsstrategieën** (aangegeven in `src/shared/constants/routingStrategies.ts` → `ROUTING_STRATEGY_VALUES`). De Auto Combo-engine zelf valt onder de `auto` strategie; de anderen zijn beschikbaar voor aanhoudende combo's.
 
-| Strategie           | Beschrijving                                                                                                                                                                                                                               |
-| :------------------ | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `priority`          | Geordende lijst waarbij het eerste doel voorrang heeft, met expliciete prioriteit                                                                                                                                                          |
-| `weighted`          | Gewogen willekeurige selectie op basis van het gewicht per doel                                                                                                                                                                            |
-| `round-robin`       | Doorloop doelen cyclisch in volgorde (in batches; zie hieronder)                                                                                                                                                                           |
-| `context-relay`     | Geef context door tussen doelen (lange gesprekken)                                                                                                                                                                                         |
-| `fill-first`        | Vul het quotum van elk doel voordat naar het volgende wordt overgegaan                                                                                                                                                                     |
-| `p2c`               | Willekeurige load balancing volgens het Power-of-2-choices-principe                                                                                                                                                                        |
-| `random`            | Uniforme willekeurige selectie                                                                                                                                                                                                             |
-| `least-used`        | Kies het doel met de laagste huidige belasting                                                                                                                                                                                             |
-| `cost-optimized`    | Minimaliseer de kosten per aanvraag op basis van catalogusprijzen                                                                                                                                                                          |
-| `reset-aware` ⭐    | Prioriteer op basis van het tijdstip waarop het quotum wordt gereset — korte resetvensters krijgen een hogere rang                                                                                                                         |
-| `reset-window`      | Geef de voorkeur aan doelen waarvan het quotumvenster het snelst wordt gereset                                                                                                                                                             |
-| `headroom`          | Kies het doel met de meeste resterende quotumruimte                                                                                                                                                                                        |
-| `strict-random`     | Willekeurige selectie zonder ontdubbeling van herhalingen                                                                                                                                                                                  |
-| `auto`              | Gebruik Auto Combo-scoring (16 factoren) — **aanbevolen**                                                                                                                                                                                  |
-| `lkgp`              | Laatst bekende werkende route (wordt vastgezet op de laatst succesvolle provider en valt daarna terug op regels)                                                                                                                           |
-| `context-optimized` | Kies het doel dat het beste past bij de huidige contextgrootte                                                                                                                                                                             |
-| `cache-optimized`   | Rangschik doelen opnieuw op basis van promptcache-affiniteit — de verbinding die waarschijnlijk al het gecachte voorvoegsel van deze aanvraag bevat, wordt als eerste geprobeerd (`open-sse/services/combo/promptCacheAffinity.ts`, #8008) |
-| `fusion` 🧬         | Stuur de aanvraag parallel naar een panel van modellen en synthetiseer vervolgens één antwoord via een beoordelend model (zie hieronder)                                                                                                   |
-| `pipeline`          | Voer doelen achtereenvolgens uit en geef de uitvoer van elke stap door als invoer voor de volgende stap; alleen het uiteindelijke antwoord wordt geretourneerd (#6396)                                                                     |
+| Strategie           | Beschrijving                                                                                                                                                                                                                                                                                                                                                                                                                |
+| :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `priority`          | Eerste doel geordende lijst met expliciete prioriteit                                                                                                                                                                                                                                                                                                                                                                       |
+| `weighted`          | Proportionele willekeurige trekking per aanvraag op basis van streefgewicht; de andere doelen worden fallbacks (zie hieronder)                                                                                                                                                                                                                                                                                              |
+| `round-robin`       | Doorloop doelen op volgorde, in plakkerige batches (standaard 3 successen per doel; zie hieronder)                                                                                                                                                                                                                                                                                                                          |
+| `context-relay`     | Prioriteitsvolgorde plus een samenvatting van de overdracht wanneer het gesprek naar een ander account wordt verplaatst                                                                                                                                                                                                                                                                                                     |
+| `fill-first`        | Vul het quotum van elk doel voordat u naar het volgende gaat                                                                                                                                                                                                                                                                                                                                                                |
+| `p2c`               | Probeer twee doelen uit en geef de voorkeur aan de gezondere, snellere                                                                                                                                                                                                                                                                                                                                                      |
+| `random`            | Fresh Fisher-Yates shuffle per verzoek; opeenvolgende verzoeken kunnen op hetzelfde doel beginnen                                                                                                                                                                                                                                                                                                                           |
+| `least-used`        | Kies het doel met de minste geregistreerde verzoeken in deze combo (per model + account)                                                                                                                                                                                                                                                                                                                                    |
+| `cost-optimized`    | Probeer eerst de laagste catalogusinvoertokenprijs; onbekende prijzen gaan als laatste (niet de definitieve aanvraagkosten)                                                                                                                                                                                                                                                                                                 |
+| `reset-aware` ⭐    | Score overgebleven sessie en wekelijkse quota plus reset-urgentie; bijna-banden roteren                                                                                                                                                                                                                                                                                                                                     |
+| `reset-window`      | Geef de voorkeur aan doelen waarvan de quotaperiode het snelst wordt gereset                                                                                                                                                                                                                                                                                                                                                |
+| `expiry-first`      | Besteed eerst het account waarvan het quotum anders ongebruikt zou verlopen — het hoogste overgebleven bedrag met de dichtstbijzijnde resetdeadline gaat als eerste                                                                                                                                                                                                                                                         |
+| `headroom`          | Kies het doel met de meeste resterende quotumruimte                                                                                                                                                                                                                                                                                                                                                                         |
+| `quota-weighted`    | Verdeel verzoeken op basis van de beschikbaarheid van quota en de belasting tijdens de vlucht; sessieaffiniteit behouden                                                                                                                                                                                                                                                                                                    |
+| `strict-random`     | Geschud kaartspel per combo: elk doelwit wordt één keer gebruikt voordat het opnieuw wordt geschud; de laatste van de ene cyclus begint nooit met de volgende                                                                                                                                                                                                                                                               |
+| `auto`              | Gebruik Auto Combo scoring (16-factor) —** aanbevolen**                                                                                                                                                                                                                                                                                                                                                                     |
+| `lkgp`              | Laatst bekende goede pad (pint vast aan de laatste succesvolle provider en valt vervolgens terug op regels)                                                                                                                                                                                                                                                                                                                 |
+| `context-optimized` | Probeer eerst het grootste bekende contextvenster (opgeloste limieten voor modelmogelijkheden)                                                                                                                                                                                                                                                                                                                              |
+| `cache-optimized`   | Geef de voorkeur aan de in aanmerking komende verbinding die waarschijnlijk het promptvoorvoegsel in de cache bevat (`open-sse/services/combo/promptCacheAffinity.ts`, #8008)                                                                                                                                                                                                                                               |
+| `fusion` 🧬         | Waaier uit naar een panel van parallelle modellen en synthetiseer vervolgens één antwoord via een rechter (zie hieronder)                                                                                                                                                                                                                                                                                                   |
+| `pipeline`          | Voer doelen opeenvolgend uit, waarbij de uitvoer van elke stap wordt samengevoegd met de invoer van de volgende stap; alleen het uiteindelijke antwoord wordt geretourneerd (#6396)                                                                                                                                                                                                                                         |
+| `jev`               | Door de gebruiker gerangschikte voorkeurslijst; TypeSafe Jev geeft toe welke vermeldingen voor dit verzoek worden uitgevoerd. Winnaar eerst, andere toegelaten doelwitten behouden uw bestelling. Opt-in en betaald: alleen gebeld als `COMBO_JEV_STRATEGY_ENABLED` aanstaat (standaard uit); elke oproep verzendt een begrensd fragment naar api.typesafe.ai. Valt terug op uw bestelling indien niet beschikbaar (#15276) |
 
 ⭐ = Nieuw in v3.8.0 · 🧬 = Nieuw in v3.8.36
 
-### Semantiek van `weighted`
+De `jev` strategie voert alleen betaalde TypeSafe oproepen uit als `COMBO_JEV_STRATEGY_ENABLED` is ingeschakeld. Een opgeslagen TypeSafe sleutel alleen maakt dit niet mogelijk. Als de vlag uit is, houdt de combo de order van de operator aan zonder die oproep te doen (`open-sse/services/combo/jevAsk.ts`).
 
-`weighted` is een **proportionele willekeurige trekking per aanvraag**
-(`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), geen mechanisme om de verdeling gelijk te trekken:
+### Prioriteitsvolgorde en compatibiliteitsverzoek
 
-- Bij elke aanvraag wordt **één** stap getrokken met waarschijnlijkheid `weight / totalWeight`; de resterende stappen
-  worden voor die aanvraag in aflopende volgorde van gewicht gerangschikt als terugvalketen.
-- Een stap waarvan het gewicht `0` is (of ontbreekt), wordt **nooit getrokken** zolang een andere stap een
-  gewicht > 0 heeft — deze kan alleen als terugvaloptie dienen nadat de getrokken stap mislukt. Alleen wanneer **alle**
-  gewichten 0 zijn, wordt de selectie uniform.
-- Stappen waarvan alle doelen niet beschikbaar zijn — provider-circuitbreaker `OPEN`, afkoelperiode van de verbinding,
-  modelblokkering — worden vóór de trekking verwijderd
-  (`open-sse/services/combo/targetResolution.ts`), zodat één gezonde stap tijdelijk
-  elke aanvraag kan winnen.
-- `stickyWeightedLimit` (combo-configuratie, standaard `1` = uit) zet de getrokken stap vast voor dat aantal
-  opeenvolgende successen voordat er opnieuw wordt getrokken.
+`priority` begint met de volgorde die in de combo is opgeslagen. Dat is de basislijn, en geen belofte dat voor elk verzoek het eerste geconfigureerde doel zal worden geprobeerd.
 
-Gebruik `round-robin` voor strikte rotatie; gelijke gewichten bij `weighted` leveren een statistisch — niet
-strikt — evenwicht op.
+Een kort verzoek kan bijvoorbeeld de opgeslagen bestelling behouden, terwijl een lang verzoek eerst een lager gerangschikt model kan proberen. Als wordt geschat dat het verzoek de bekende contextlimiet van een doel overschrijdt en er meerdere kandidaten overblijven, kan het compatibiliteitsfilter doelen promoten die lijken te passen. De raming kan zowel het input- als het gevraagde outputbudget omvatten. De gepromote doelen behouden hun opgeslagen volgorde, en de doelen met een te klein of onbekend contextvenster volgen ze, ook in opgeslagen volgorde. Een te klein of onbekend contextvenster is op zichzelf geen harde uitsluiting. In één geval worden de passende doelen nog steeds opnieuw geordend: wanneer de schatting hoger is dan een handmatige contextoverschrijving, maar niet meer dan vijf keer zo hoog, gaan de passende doelen met een opgeslagen overschrijving eerst, dan dat handmatige overschrijvingsdoel en vervolgens de passende doelen waarvan de limiet alleen uit de catalogus komt. Een opgeslagen overschrijving kan afkomstig zijn van automatische modeldetectie, maar ook van een bewerking door een operator.
 
-### Agentische pipelinemodus
+Met de combo-optie `demoteZeroOutputHeadroom`, standaard uitgeschakeld, kan de gevraagde uitvoer ook de volgorde wijzigen. Als dit is ingeschakeld, wanneer een verzoek om redenering vraagt en het bekende outputplafond van een redeneerdoel gelijk is aan `max_tokens`, worden de latere doelen met een bekend groter plafond eerder geprobeerd, omdat redenering het hele budget kan gebruiken voordat het antwoord begint. Schakel het in in de geavanceerde instellingen van de combo ("Probeer eerst modellen met meer uitvoerruimte") of stel het in in de `config` van de combo. De globale combo wordt standaard ingesteld en de provider negeert deze.
 
-Een tweestapscombinatie met `pipeline` kan planner-/executorroutering inschakelen met
-`config.agenticOrchestration.enabled`. Het eerste doel verzorgt de planning en definitieve antwoorden;
-het tweede doel genereert toolaanroepen in de systeemeigen indeling van de client. OmniRoute detecteert vervolgaanvragen
-met toolresultaten op basis van het aanvraagprotocol, vraagt de planner of er nog een toolronde
-nodig is en maakt dynamisch de executor of de planner tot de laatste
-clientgerichte stap.
+De optie verandert alleen de volgorde. Het verhoogt nooit de `max_tokens` van de cliënt, dus stuurt het op zichzelf dezelfde waarde naar het doel met het hogere plafond (`open-sse/services/reasoningTokenBuffer.ts`). Het grotere plafond wordt in twee gevallen gebruikt:
+
+- Een verzoek in OpenAI-formaat gaat naar een doel in Claude-formaat met een numeriek denkbudget. De vertaler telt dat budget op bij `max_tokens`, tot aan het plafond van het doel (`open-sse/translator/request/openai-to-claude/thinkingBudget.ts`).
+- `OMNIROUTE_REASONING_MIN_BUDGET` wordt boven de gevraagde waarde ingesteld. OmniRoute verhoogt vervolgens `max_tokens` naar die verdieping, tot aan het plafond van het doelwit.
+
+Vier dingen beperken de verandering:
+
+- Een doel dat alleen vooruitgang wil boeken bij het opraken van de quota, blijft op zijn plaats, en geen enkel later doel gaat daar verder op vooruit.
+- In een `weighted` combo gaat een doelwit waarvan de stap het gewicht `0` heeft, nooit vooruit. Het blijft een terugval.
+- Een doel met een onbekend contextvenster passeert nooit een doel waarvan bekend is dat het past.
+- `outputLimitAdvisory: true` behoudt de opgeslagen volgorde.
+
+De optie heeft geen effect in `round-robin`, `jev`, `fusion` en `pipeline` combo's. Het herschikt ook niet de ingangen van een combo die een geneste combo met `nestedComboMode: "execute"` uitvoert; de geneste combo volgt zijn eigen instelling. In strategieën zoals `cost-optimized`, `least-used` en `random` wordt de prompt-cache-affiniteit later uitgevoerd en kan de doelen opnieuw worden geordend.
+
+Als `evalRouting` is ingeschakeld, kunnen in aanmerking komende recente evaluatieresultaten de doelen opnieuw rangschikken voordat het compatibiliteitsfilter wordt uitgevoerd.
+
+Wanneer u een wijziging in de volgorde onderzoekt, vergelijk dan de beoogde doelen voor het daadwerkelijke verzoek met de opgeslagen lijst. Controleer op evaluatiegestuurde routering en op de contextvensters en overschrijvingen van de doelen. Het `Trying model N/M` logboek geeft de positie in de pogingsvolgorde van het verzoek weer, niet het geconfigureerde slot. De MCP tool `omniroute_simulate_route` rapporteert een fallback-boom uit de geconfigureerde lijst. Het accepteert een tokenschatting voor de kostenberekening, geen aanvraagtekst, en voert het compatibiliteitsfilter voor live aanvragen niet uit. Een korte probe of de simulatie kan dus een andere volgorde laten zien dan een lang verzoek.
+
+### `weighted` semantiek
+
+`weighted` is een** proportionele willekeurige trekking per verzoek** (`open-sse/services/combo/targetSorters.ts` → `selectWeightedTarget`), geen equalizer:
+
+- Elk verzoek trekt** een** stap met waarschijnlijkheid `weight / totalWeight`; de overige stappen worden geordend op aflopend gewicht als terugvalketen voor dat verzoek.
+- Een stap waarvan het gewicht `0` is (of ontbreekt).** nooit getekend** terwijl elke andere stap een gewicht > 0 — heeft, kan deze alleen als terugval dienen nadat de getekende stap mislukt. Alleen wanneer** alle** gewichten zijn 0, wordt de selectie uniform.
+- Stappen waarvan de doelen allemaal niet beschikbaar zijn — provider stroomonderbreker `OPEN`, verbinding cooldown, model lockout — worden verwijderd uit de trekking voordat het gebeurt (`open-sse/services/combo/targetResolution.ts`), zodat een enkele gezonde stap tijdelijk elk verzoek kan winnen.
+- `stickyWeightedLimit` (combo config, standaard `1` = uit) zet de getekende stap vast voor zoveel opeenvolgende successen voordat er opnieuw wordt getekend.
+
+Gebruik voor strikte rotatie `round-robin`; Gelijke gewichten op `weighted` geven een statistisch — geen strikt — saldo.
+
+### Agentische pijplijnmodus
+
+Een `pipeline` combo met ten minste twee modellen kan zich aanmelden voor planner/executor routering met `config.agenticOrchestration.enabled`. Het eerste doelwit is eigenaar van de planning en de eindantwoorden; het tweede doel zendt client-native tooloproepen uit. OmniRoute detecteert voortzettingen van toolresultaten uit het aanvraagprotocol, vraagt de planner of er nog een toolronde nodig is, en maakt op dynamische wijze de uitvoerder of planner de klantgerichte laatste stap.
+
+Optioneel hanteert `config.agenticOrchestration.contextCompaction` vóór elke planner of uitvoerder een apart payloadbudget. Schakel het expliciet in:
+
+```json
+{
+  "enabled": true,
+  "defaultMaxChars": 400000,
+  "targetRatio": 0.72,
+  "toolResultMaxChars": 24000,
+  "modelMaxChars": { "provider/planner": 175000, "provider/executor": 300000 }
+}
+```
+
+Dit zijn geserialiseerde JSON tekenbudgetten die door de operator zijn geselecteerd, geen token-contextvensters of gegarandeerde upstream-limieten. Exact model IDs overschrijft de standaard. Boven de drempel verwijdert compactie identieke gereedschapsdefinities, trimt overmaats gereedschapsbewijsmateriaal met een overzicht en verwijdert oude complete geschiedenisgroepen richting de doelverhouding. Het behoudt system/developer -instructies, het laatste gebruikersverzoek, de laatste toolronde inclusief parallelle calls/results en de leidende routeringsinstructie van Gemini. Instructies op het hoogste niveau en gereedschapsinstellingen blijven behouden. Een weglatingsmarkering registreert de verwijderde geschiedenis; dit is deterministisch bijsnijden, geen semantische samenvatting. Als de vastgezette context het budget nog steeds overschrijdt, retourneert het verzoek 413 voordat contact wordt opgenomen met het model. Als compactie is uitgeschakeld of onder de drempel ligt, wordt het verzoek ongewijzigd doorgegeven.
+
+Bij voortzetting van gereedschapsresultaten stopt OmniRoute ook met de uitvoering wanneer twee opeenvolgende voltooide rondes dezelfde tooloproepen herhalen met ongewijzigde resultaten, of wanneer elk expliciet gemarkeerd resultaat in twee opeenvolgende rondes mislukt. Gewijzigde resultaten maken herhaalde oproepen mogelijk (bijvoorbeeld polling). De bewaker wordt gereset bij een nieuw gebruikersverzoek, groepeert parallelle oproepen in één ronde en ondersteunt Anthropic, chatvoltooiingen, reacties en Gemini geschiedenissen. De planner ontvangt de reden en is eigenaar van het uiteindelijke antwoord, ook als hij om een nieuwe gereedschapsronde vraagt.
+
+Extra modellen na het tweede doel zijn bestelde executor-back-ups. Een mislukte HTTP -reactie of transportuitzondering gaat door naar de volgende uitvoerder, met dezelfde plannerbeslissing en eigen tools, maar de eigen stapprompt en opgeloste verbinding van die uitvoerder. Het eerste succesvolle antwoord wordt ongewijzigd geretourneerd, inclusief SSE streaming; Mislukkingen nadat een succesvolle stream is gestart, kunnen hier niet opnieuw worden geprobeerd. Als alle executeurs falen, wordt de laatste fout geretourneerd. Klant breekt verzending stop.
 
 ```json
 {
@@ -345,35 +366,61 @@ clientgerichte stap.
 }
 ```
 
-De executor kan in één antwoord meerdere onafhankelijke aanroepen genereren. Afhankelijke aanroepen worden
-afgehandeld in latere clientbeurten met toolresultaten, waarbij de planner elk resultaat beoordeelt.
-`maxToolRounds` is standaard `8` en accepteert `1`–`32`; zodra deze limiet is bereikt, moet de planner
-het best beschikbare definitieve antwoord produceren. Interne beslissingen van de planner worden gebufferd, terwijl
-het geselecteerde clientgerichte antwoord de oorspronkelijke streamingvoorkeur behoudt.
+De uitvoerder kan in één reactie meerdere onafhankelijke oproepen uitzenden. Afhankelijke oproepen worden afgehandeld in latere resultaatbeurten van de clienttool, waarbij de planner elk resultaat beoordeelt. `maxToolRounds` is standaard `8` en accepteert `1`–`32`; eenmaal bereikt, moet de planner het best beschikbare eindantwoord produceren. De beslissingen van de interne planner worden gebufferd, terwijl het geselecteerde klantgerichte antwoord de oorspronkelijke streamingvoorkeur behoudt.
 
-### Sticky batches en accountexpansie voor `round-robin`
+### `round-robin` sticky batch- en accountuitbreiding
 
-Round-robin werkt in batches, niet met één aanvraag per stap:
+Round-robin is batchgewijs, niet één verzoek per stap:
 
-- `stickyRoundRobinLimit` (eerst de combinatieconfiguratie, vervolgens `comboStickyRoundRobinLimit` en daarna
-  `settings.stickyRoundRobinLimit`, standaard **3**) behoudt hetzelfde doel gedurende dat aantal
-  opeenvolgende geslaagde aanvragen voordat wordt geroteerd. Stel de combinatie-override in op `1` voor rotatie
-  per aanvraag. De combinatie-editor toont de effectieve waarde en uit welke laag deze afkomstig is.
-- `connectionAwareExpansion` (eerst de combinatieconfiguratie en vervolgens de instellingen, standaard **false**) breidt
-  elke stap op providerniveau uit naar doelen per account voordat wordt geroteerd. Strategieën van groep B
-  (priority, weighted, round-robin, random, p2c, least-used, cost-optimized, lkgp,
-  fill-first, strict-random, context-optimized, cache-optimized, context-relay, fusion,
-  pipeline) behouden een weergave op providerniveau totdat dit is ingeschakeld. De combinatie-editor biedt
-  overnemen / aan / uit; overnemen gebruikt de algemene standaardwaarde (uit).
-- Routering op basis van promptcachelokaliteit (`promptCacheAffinityEnabled`, standaard **true**) herschikt
-  vastgezette verbindingen, zodat overeenkomende cachesleutels aan één account gekoppeld blijven. Dit heeft voorrang op
-  round-robin- en gewogen rotatie tussen vastgezette stappen per account. Schakel dit uit onder
-  Instellingen → Combinatiestandaarden als u strikte rotatie nodig hebt. Er is geen override per combinatie.
+- `stickyRoundRobinLimit` (combo config, dan `comboStickyRoundRobinLimit`, dan `settings.stickyRoundRobinLimit`, standaard** 3** ) behoudt hetzelfde doel voor zoveel opeenvolgende successen voordat het roteert. Stel de combo-overschrijving in op `1` voor rotatie met één verzoek. De combo-editor toont de effectieve waarde en uit welke laag deze afkomstig is.
+- `connectionAwareExpansion` (comboconfiguratie, vervolgens instellingen, standaard** vals** ) breidt elke stap op providerniveau uit naar doelen per account vóór rotatie. Groep-B-strategieën (prioriteit, gewogen, round-robin, willekeurig, p2c, minst gebruikt, kostengeoptimaliseerd, lkgp, eerst vullen, strikt willekeurig, context-geoptimaliseerd, cache-geoptimaliseerd, context-relay, fusie, pijplijn, jev) behouden een weergave op providerniveau totdat dit is ingeschakeld. De combo-editor stelt overnemen / aan / uit bloot; inherit gebruikt de globale standaard (uit).
+- Lokale routering met prompt-cache (`promptCacheAffinityEnabled`, standaard** WAAR** ) herschikt vastgezette verbindingen zodat overeenkomende cachesleutels op één account blijven. Het heeft voorrang op round-robin en gewogen rotatie over vastgezette stappen per account. Schakel het uit onder Instellingen → Combo-standaardinstellingen als u strikte rotatie nodig heeft. Er is geen overschrijving per combinatie.
 
-Voor rotatie tussen meerdere accounts voor één model gebruikt u bij voorkeur **één stap met dynamische accountselectie** (lege
-`connectionId`, volledige pool) met sticky-limiet `1`, en niet drie vastgezette `connectionId`-waarden.
-Vastgezette stappen in combinatie met affiniteit komen steeds bij hetzelfde account terecht, zelfs terwijl de RR-teller
-oploopt.
+Voor rotatie van meerdere accounts op één model heeft u de voorkeur** één dynamische accountstap** (lege `connectionId`, hele pool) met vaste limiet `1`, niet drie vastgezette `connectionId`'s. Vastgezette stappen plus affiniteit vallen samen op hetzelfde account, zelfs als de RR teller vooruitgaat.
+
+### Redenering holdback (opt-in)
+
+Standaard commit een combo een streamingdoel op het moment dat de eerste gebeurtenis reden heeft. Een doelwit dat een tijdje redeneert en vervolgens wordt afgesneden, heeft de stream al vastgelegd, dus de combo kan niet netjes mislukken. De holdback dicht dat gat voor combo's die erom vragen:
+
+- Het heeft de functievlag `COMBO_REASONING_HOLDBACK_ENABLED` nodig (standaard** uit** ) en `retainReasoningBeforeAnswer: true` in de combo's** eigen** configuratie. Instellingen → Combo-standaardinstellingen staan dit nooit toe.
+- Reikwijdte: een streaming, enkelkeuze Chat Completions-verzoek met een geschiedenis in platte tekst (geen tools, toolresultaten of media), geen gebonden sessie of vastgezet model, en sequentiële verzending (geen hedging, geen beschermd prioriteitsdoel). Al het andere houdt het gedrag van vandaag in stand. Het draait binnen de per-target first-output poort, dus het heeft ook een per-target time-out boven `0` nodig: als de time-out uitgeschakeld is, wordt de holdback niet toegepast (de redenering stroomt zoals gewoonlijk) en de loper logt een waarschuwing met de naam van het doel.
+- Terwijl het doelwit alleen redeneringen, rolgebeurtenissen of opmerkingen verzendt, wordt de stream vastgehouden. Het eerste antwoordtoken, de tooloproep, de weigering, de eindreden of het niet-herkende frame verplichten het en elke vastgehouden byte bereikt de klant één keer, in volgorde. Hoogstens** 64 KiB** wordt vastgehouden en het resterende budget voor eerste output van het doel blijft nog steeds van toepassing.
+- Als het doel wordt afgesneden, een time-out optreedt of de limiet wordt overschreden tijdens het redeneren, gaat de combo naar het volgende doel. Hetzelfde gebeurt wanneer de beurt sluit op de uitvoerlimiet (`finish_reason` `length`, of een onbewerkte `max_tokens`) na alleen redeneren: niets van dat doel bereikt de klant, en wanneer geen later doel antwoordt, retourneert de combo de geaggregeerde `502` fout. Alleen een cut of time-out laat een diepgang achter; overflow en de outputlimiet sturen nooit één door. Het concept wordt alleen doorgestuurd naar een doel waarvan de provider wordt vermeld in de `reasoningCheckpointProviders` van de combo, geciteerd als niet-vertrouwde JSON gegevens in een leidend systeembericht waarbij de inloggegevens zijn geredigeerd. Een doel dat niet in de lijst staat, of een verzoek dat tools zou kunnen aanroepen, krijgt de oorspronkelijke hoofdtekst. Ondertekende, gecodeerde of verborgen redeneringen maken nooit deel uit van een concept.
+- Het ontwerp leeft alleen in het geheugen voor het verzoek. Het wordt nooit geregistreerd en de verzending die het doorstuurt, wordt afgehandeld als een verzoek zonder logboek: geen oproeplogboek, pijplijnopname of behouden verzoeklading houdt de instantie die het draagt (gebruikstellers en resultaten worden nog steeds geregistreerd).
+
+```json
+{
+  "name": "careful-reasoner",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/reasoner" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "retainReasoningBeforeAnswer": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
+
+### Een afgebroken stream hervatten (opt-in)
+
+De bovenstaande holdback verwerkt een snee tijdens het redeneren. Een verlaging nadat een deel van het antwoord de klant heeft bereikt, is een ander geval: de combo kan het hervatten bij het volgende doel.
+
+- Het heeft de functievlag `COMBO_STREAM_CHECKPOINT_ENABLED` nodig (standaard** uit** ), `resumeStreamFromCheckpoint: true` in de combo's** eigen** config en een niet-lege `reasoningCheckpointProviders`; alleen een later doelwit van een beursgenoteerde aanbieder kan het overnemen. Het heeft geen `retainReasoningBeforeAnswer` nodig.
+- Het bereik is hetzelfde als de holdback (streaming, chatvoltooiingen met één keuze, geschiedenis in platte tekst, geen gebonden sessie of vastgezet model, sequentiële verzending).
+- Eén vervanging per snede, toegelaten door de normale poorten, met behulp van één slot `maxGlobalAttempts`. Het moet een exact anker uit de geleverde tekst weerspiegelen; de cliënt ontvangt dan alleen wat volgt. Zonder een overeenkomend anker, of bij een fout, behoudt de client zijn voorvoegsel en krijgt hij de oorspronkelijke fout.
+
+Details, limieten en voorrang boven voortzetting met hetzelfde doel: [`REASONING_REPLAY.md`](REASONING_REPLAY.md#resuming-a-cut-stream-at-the-next-target-opt-in).
+
+```json
+{
+  "name": "resumable-answer",
+  "strategy": "priority",
+  "models": [{ "model": "provider-a/answerer" }, { "model": "provider-b/answerer" }],
+  "config": {
+    "resumeStreamFromCheckpoint": true,
+    "reasoningCheckpointProviders": ["provider-b"]
+  }
+}
+```
 
 ## Fusiestrategie
 
@@ -452,19 +499,21 @@ curl -X POST http://localhost:20128/api/combos \
 
 Roep deze vervolgens aan zoals elke andere combo: `{"model":"fusion-panel","messages":[...]}`.
 
-## Virtuele Auto-Combo-factory
+## Virtuele Auto-Combo-fabriek
 
-De Auto Combo-engine vereist geen vooraf gedefinieerde combo's. In plaats daarvan bouwt `open-sse/services/autoCombo/virtualFactory.ts` de kandidaten dynamisch:
+De Auto Combo-engine vereist geen vooraf gedefinieerde combo's. In plaats daarvan bouwt `open-sse/services/autoCombo/virtualFactory.ts` kandidaten on-the-fly:
 
-1. Haalt `getProviderConnections({ isActive: true })` op (alle ingeschakelde verbindingen)
-2. Filtert op verbindingen met geldige referenties (API-sleutel of niet-verlopen OAuth-token via `hasUsableOAuthToken()`)
-3. Vergelijkt deze met `getProviderRegistry()` voor modelbeschikbaarheid en prijzen
-4. Bouwt voor elke tuple `(provider, model, connection)` een `VirtualAutoComboCandidate`
-5. Kiest `connection.defaultModel` (of het eerste model uit het register) als dispatchdoel
-6. Berekent voor elke kandidaat een score met de 16-factorenfunctie `scorePool()` en het gewichtspakket van de variant
-7. Retourneert de resulterende `AutoComboConfig` in het geheugen voor `handleComboChat()` — deze wordt nooit in de database opgeslagen
+1. Trekt `getProviderConnections({ isActive: true })` (alle ingeschakelde verbindingen)
+2. Filtert op degenen met geldige inloggegevens (API sleutel of niet-verlopen OAuth token via `hasUsableOAuthToken()`)
+3. Kruisverwijzingen met `getProviderRegistry()` voor de beschikbaarheid van modellen + -prijzen
+4. Voor elk tupel `(provider, model, connection)` wordt een `VirtualAutoComboCandidate` gebouwd
+5. Kiest `connection.defaultModel` (of het eerste model van het register) als verzendingsdoel
+6. Scoort elke kandidaat met behulp van de `scorePool()` met 16 factoren en het gewichtspakket van de variant
+7. Retourneert de resulterende `AutoComboConfig` in het geheugen voor `handleComboChat()` — is nooit doorgezet naar DB
 
-Dit betekent dat **het toevoegen van een nieuwe provider waarvoor `auto/*` is ingeschakeld, de kandidatenpool automatisch uitbreidt** — handmatige bewerking van combo's is niet nodig. De virtuele combo wordt per aanvraag opnieuw opgebouwd, zodat nieuw toegevoegde of recent weer gezonde verbindingen onmiddellijk worden meegenomen.
+Dit betekent** door een nieuwe provider toe te voegen waarbij `auto/*` is ingeschakeld, wordt de kandidatenpool automatisch uitgebreid** — geen handmatige combo-bewerking nodig. De virtuele combo wordt per verzoek opnieuw opgebouwd, zodat nieuw toegevoegde of nieuw gezonde verbindingen onmiddellijk worden opgepikt.
+
+De kandidaat-bouwer gebruikt gedecodeerde, gesynchroniseerde en aangepaste catalogusrijen alleen opnieuw als de huidige SQLite waarde ongewijzigd is. De kandidatenpool wordt niet in de cache opgeslagen, dus catalogusbewerkingen en -verwijderingen worden weerspiegeld in de volgende build.
 
 ## Zelfherstel
 
@@ -479,54 +528,47 @@ Dit betekent dat **het toevoegen van een nieuwe provider waarvoor `auto/*` is in
 
 ## API
 
-Er is **geen afzonderlijk `POST /api/combos/auto`-endpoint** — Auto-Combo wordt op twee manieren gebruikt:
+Er is** geen speciaal `POST /api/combos/auto` eindpunt** — Auto-Combo wordt op twee manieren gebruikt:
 
-1. **Zonder configuratie (aanbevolen):** Verstuur een willekeurige chatcompletion-aanvraag met `model: "auto"` of `model: "auto/<variant>"`. De virtuele factory bouwt de combo per aanvraag — geen persistentie en geen API-aanroepen nodig.
+1. **Zero-config (aanbevolen):** Stuur elk chatvoltooiingsverzoek met `model: "auto"` of `model: "auto/<variant>"`. De virtuele fabriek bouwt de combo per verzoek — geen persistentie, geen API -oproepen nodig.
 
-2. **Opgeslagen combo met `strategy: "auto"`:** Maak via `POST /api/combos` een reguliere combo en stel `strategy: "auto"` in, samen met `config.auto.weights` / `config.auto.candidatePool`. Dezelfde scoring-engine wordt gebruikt; de combo wordt opgeslagen in `combos` en kan via de ID opnieuw worden gebruikt.
+2. **Aanhoudende combo met `strategy: "auto"`:** Maak een normale combo via `POST /api/combos` en stel `strategy: "auto"` plus `config.auto.weights` / `config.auto.candidatePool`. Er wordt gebruik gemaakt van dezelfde score-engine; de combo wordt opgeslagen in `combos` en kan opnieuw worden gebruikt door ID.
 
-Voor detectie vermeldt `GET /api/combos/auto` elke variant met de opgeloste kandidatenpool plus `context_length` / `max_output_tokens` — de MAXIMUMWAARDE van de vensters in de kandidatenpool. Clients (bijvoorbeeld de opencode-plugin) moeten deze waarden in plaats van `0` bekendmaken: een context van nul schakelt de automatische compactie van opencode volledig uit, waardoor sessies blijven groeien totdat het opschonen van de geschiedenis door de gateway de context vernietigt. MAX kan veilig bekendgemaakt worden, omdat het contextvoorfilter van de auto-combo te grote aanvragen naar kandidaten met grote vensters routeert.
+Ter ontdekking vermeldt `GET /api/combos/auto` elke variant met de opgeloste kandidatenpool plus `context_length` / `max_output_tokens` — de MAX in de vensters van de kandidatenpool. Clients (bijvoorbeeld de opencode plug-in) moeten deze waarden adverteren in plaats van `0`: een nulcontext schakelt de automatische compressie van opencode volledig uit, waardoor sessies kunnen groeien totdat de geschiedenisopschoning van de gateway de context vernietigt. MAX is veilig om te adverteren omdat het automatische combo-contextvoorfilter grote verzoeken naar kandidaten met een groot venster routeert.
 
 ```bash
-# Gebruik zonder configuratie (geen combo aanmaken)
+# Zero-config usage (no combo creation)
 curl -X POST http://localhost:20128/v1/chat/completions \
   -H "Authorization: Bearer <key>" \
   -H "Content-Type: application/json" \
   -d '{"model":"auto/coding","messages":[{"role":"user","content":"Hello"}]}'
 
-# Opgeslagen auto-combo via het reguliere combo-endpoint
+# Persisted auto combo via the regular combos endpoint
 curl -X POST http://localhost:20128/api/combos \
   -H "Content-Type: application/json" \
   -d '{"id":"my-auto","name":"Auto Coder","strategy":"auto","config":{"auto":{"candidatePool":["anthropic","google","openai"],"weights":{"quota":0.15,"health":0.3,"costInv":0.05,"latencyInv":0.35,"taskFit":0.1,"stability":0,"tierPriority":0.05}}}}'
 ```
 
-### Auto-routerstrategieën
+### Strategieën voor automatische routers
 
-Opgeslagen combo's met `strategy: "auto"` kunnen `config.routerStrategy` (of het verouderde
-`config.auto.routerStrategy`) instellen op een van de volgende opties:
+Aanhoudende `strategy: "auto"` combo's kunnen `config.routerStrategy` (of oudere `config.auto.routerStrategy`) instellen op een van:
 
-- `rules` — standaard gewogen scoring
-- `score` — selecteert de hoogst geconfigureerde gewogen score. Bij exact gelijke scores blijft de geconfigureerde
-  volgorde van kandidaten behouden; de bestaande `explorationRate` neemt steekproeven uit de volledige gerangschikte pool.
-- `cost` / `eco` — goedkoopste gezonde provider
-- `latency` / `fast` — laagste p95-latentie met betrouwbaarheidsstraf
-- `sla-aware` / `sla` — geeft de voorkeur aan kandidaten die voldoen aan SLO's voor p95-latentie, foutpercentage en optionele
-  kosten
-- `lkgp` — laatst bekende goede provider eerst
+- `rules` — standaard gewogen score
+- `score` — selecteert de hoogst geconfigureerde gewogen score. Exacte banden behouden de geconfigureerde kandidaatvolgorde; de bestaande `explorationRate` monsters uit de volledig gerangschikte pool.
+- `cost` / `eco` — goedkoopste gezonde aanbieder
+- `latency` / `fast` — laagste p95-latentie met betrouwbaarheidsboete
+- `sla-aware` / `sla` — geven de voorkeur aan kandidaten die voldoen aan p95-latentie, foutenpercentage en optionele kosten SLOs
+- `lkgp` — laatst bekende goede aanbieder eerst
+- `nadir` — vraag [Nadir](https://getnadir.com) 's beslissing API welk model in de pool de prompt nodig heeft; opt-in, fail-open naar `rules`
+- `decision` — vraag een geconfigureerde beslisser (TypeSafe System One, uw eigen beslissing URL of een van de eigen modellen van de combo) welk model in de pool bij het verzoek past; achter de standaard-off `COMBO_DECISION_ROUTER_ENABLED` vlag, fail-open naar `rules`
 
 ### Routerstrategieën in detail
 
-De auto-combo-engine biedt 6 verwisselbare **RouterStrategy**-implementaties die
-u via `config.routerStrategy` (of het verouderde `config.auto.routerStrategy`) kunt selecteren.
-Elke strategie kiest één provider uit de kandidatenpool op basis van een `RoutingContext`
-(taaktype, hints voor tools/visie, tokenschatting, optioneel SLA-beleid, optionele
-laatst bekende goede provider).
+De auto-combo-motor stelt 7 plug-in beschikbaar**RouterStrategy** implementaties die u kunt uitwisselen via `config.routerStrategy` (of de oudere `config.auto.routerStrategy`). Elke strategie kiest één provider uit de kandidatenpool, op basis van een `RoutingContext` (taaktype, tool/vision -hints, tokenschatting, optioneel SLA beleid, optionele laatst bekende goede provider).
 
-#### 1. `rules` (standaard) — gewogen scoring met 16 factoren
+#### 1. `rules` (standaard) — gewogen score met 16 factoren
 
-Omhult de bestaande scoring-engine. Filtert kandidaten met een `OPEN` circuit breaker
-uit en voert vervolgens `scorePool()` uit met het huidige taaktype en `getTaskFitness()`,
-waarna de provider met de hoogste score wordt gekozen.
+Omhult de bestaande score-engine. Filtert `OPEN` -stroomonderbrekerkandidaten uit, voert vervolgens `scorePool()` uit met het huidige taaktype en `getTaskFitness()` en kiest de best scorende provider.
 
 ```ts
 class RulesStrategyImpl implements RouterStrategy {
@@ -546,16 +588,15 @@ class RulesStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Wanneer te gebruiken**: Standaard. Gebruik dit wanneer u een evenwichtige afweging tussen alle signalen wilt.
+**Wanneer te gebruiken** : Standaard. Gebruik dit wanneer u een evenwichtige afweging tussen alle signalen wilt.
 
-**Alias**: `rules` (geen alias)
+**Alias** : `rules` (geen alias)
 
 ---
 
-#### 2. `cost` / `eco` — goedkoopste gezonde provider
+#### 2. `cost` / `eco` — goedkoopste gezonde aanbieder
 
-Sorteert de kandidatenpool op `costPer1MTokens` (oplopend) en kiest de goedkoopste.
-Filtert eerst `OPEN`-kandidaten uit.
+Sorteert de kandidatenpool op `costPer1MTokens` (oplopend) en kiest de goedkoopste. Filtert eerst `OPEN` kandidaten eruit.
 
 ```ts
 class CostStrategyImpl implements RouterStrategy {
@@ -570,16 +611,15 @@ class CostStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Wanneer te gebruiken**: Kostengevoelige workloads, batchverwerking of achtergrondtaken.
+**Wanneer te gebruiken** : kostengevoelige werklasten, batchverwerking of achtergrondtaken.
 
-**Aliassen**: `cost`, `eco`
+**Aliassen** : `cost`, `eco`
 
 ---
 
-#### 3. `latency` / `fast` — laagste p95-latentie met betrouwbaarheidsstraf
+#### 3. `latency` / `fast` — laagste p95-latentie met betrouwbaarheidsboete
 
-Sorteert op `p95LatencyMs + (errorRate * 1000)`. De straf voor het foutpercentage zorgt ervoor dat
-onbetrouwbare providers lager worden gerangschikt, zelfs als hun nominale latentie laag is.
+Sorteert op `p95LatencyMs + (errorRate * 1000)`. De foutmarge zorgt ervoor dat onbetrouwbare providers lager in de ranking komen te staan, zelfs als hun nominale latentie laag is.
 
 ```ts
 class LatencyStrategyImpl implements RouterStrategy {
@@ -596,28 +636,25 @@ class LatencyStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Wanneer te gebruiken**: Latentiegevoelige workloads, zoals realtimechat, automatisch aanvullen of
-interactieve programmeerassistenten.
+**Wanneer te gebruiken** : Latentiegevoelige workloads zoals realtime chat, automatisch aanvullen of interactieve codeerassistenten.
 
-**Aliassen**: `latency`, `fast`
+**Aliassen** : `latency`, `fast`
 
 ---
 
-#### 4. `sla-aware` / `sla` — naleving van SLO's voor latentie/fouten/kosten
+#### 4. `sla-aware` / `sla` — latency/error/cost SLO naleving
 
-Geeft elke kandidaat een score op basis van hoe goed deze aan het geconfigureerde SLO-beleid voldoet:
+Geeft elke kandidaat een score op basis van hoe goed deze voldoet aan het geconfigureerde SLO beleid:
 
-| Factor            | Gewicht | Formule                                                      |
-| ----------------- | ------- | ------------------------------------------------------------ |
-| Latentiescore     | 35%     | `threshold / max(value, ε)`                                  |
-| Foutscore         | 35%     | `threshold / max(value, ε)`                                  |
-| Gezondheidsscore  | 15%     | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)            |
-| Kostenscore       | 10%     | `threshold / max(value, ε)` of omgekeerd genormaliseerd      |
-| Stabiliteitsscore | 5%      | omgekeerd genormaliseerde standaardafwijking van de latentie |
+| Factor            | Gewicht | Formule                                                 |
+| ----------------- | ------- | ------------------------------------------------------- |
+| Latentiescore     | 35%     | `threshold / max(value, ε)`                             |
+| Foutscore         | 35%     | `threshold / max(value, ε)`                             |
+| Gezondheidsscore  | 15%     | `1.0` (CLOSED) / `0.5` (HALF_OPEN) / `0.0` (OPEN)       |
+| Kostenscore       | 10%     | `threshold / max(value, ε)` of omgekeerd genormaliseerd |
+| Stabiliteitsscore | 5%      | inverse genormaliseerde latentie stddev                 |
 
-Wanneer `hardConstraints: true` is, worden kandidaten primair gesorteerd op **overtredingsscore**
-(de mate waarin ze een SLO overschrijden) en vervolgens op samengestelde score. Anders wordt alleen
-de samengestelde score gebruikt.
+Bij `hardConstraints: true` worden de kandidaten primair gesorteerd op** overtredingsscore** (hoe ver ze elke SLO overschrijden), en vervolgens op basis van een samengestelde score. Anders is het slechts de samengestelde score.
 
 ```ts
 class SLAStrategyImpl implements RouterStrategy {
@@ -626,12 +663,12 @@ class SLAStrategyImpl implements RouterStrategy {
     "Selects the provider most likely to satisfy latency, error-rate, and cost SLOs";
 
   select(pool, context) {
-    // ... geeft elke kandidaat een score ten opzichte van het beleid: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
+    // ... scores each candidate against policy: { targetP95Ms, maxErrorRate, maxCostPer1MTokens, hardConstraints }
   }
 }
 ```
 
-**SLA-velden** (ingesteld in de comboconfiguratie):
+**SLA velden** (ingesteld op de combo-configuratie):
 
 ```json
 {
@@ -646,17 +683,15 @@ class SLAStrategyImpl implements RouterStrategy {
 }
 ```
 
-**Wanneer te gebruiken**: Productieworkloads met strikte budgetten voor latentie, foutpercentage of kosten.
+**Wanneer te gebruiken** : Productieworkloads met strikte latentie-, foutpercentage- of kostenbudgetten.
 
-**Aliassen**: `sla-aware`, `sla`
+**Aliassen** : `sla-aware`, `sla`
 
 ---
 
-#### 5. `lkgp` — laatst bekende goede provider eerst
+#### 5. `lkgp` — laatst bekende goede aanbieder eerst
 
-Probeert eerst de **laatst bekende goede provider** (indien ingesteld) en valt daarna terug op de
-`rules`-strategie. Nuttig voor sessie-affiniteit: dezelfde provider verwerkt
-vervolgverzoeken in een gesprek.
+Probeert de** laatst bekende goede aanbieder** (indien ingesteld) eerst, en valt dan terug op de `rules` strategie. Handig voor sessiekleverigheid. — dezelfde provider handelt vervolgverzoeken af in een gesprek.
 
 ```ts
 class LKGPStrategyImpl implements RouterStrategy {
@@ -677,22 +712,105 @@ class LKGPStrategyImpl implements RouterStrategy {
       }
     }
 
-    // Terugvallen op de rules-strategie
+    // Fallback to rules strategy
     return getStrategy("rules").select(pool, context);
   }
 }
 ```
 
-**Wanneer te gebruiken**: Gesprekken met meerdere beurten waarbij dezelfde provider
-vervolgverzoeken moet verwerken (bijvoorbeeld voor caching, contextcontinuïteit of consistente prijzen).
+**Wanneer te gebruiken** : gesprekken met meerdere beurten waarbij u wilt dat dezelfde provider vervolgverzoeken afhandelt (bijvoorbeeld voor caching, contextcontinuïteit of prijsconsistentie).
 
-**Alias**: `lkgp` (geen alias)
+**Alias** : `lkgp` (geen alias)
+
+---
+
+#### 6. `nadir` — promptbewuste modelkeuze via Nadir
+
+Elke bovenstaande strategie rangschikt de kandidaten op basis van hun eigen telemetrie; geen van hen leest het verzoek. `nadir` stuurt de laatste gebruikersbeurt plus de model-ID's van de pool naar [Nadir](https://getnadir.com) 's beslissing API (`POST /v1/bucket`) en routeert naar het model dat Nadir uit dat menu selecteert (`simple` → het goedkoopste geschikte model, `complex` → het grensmodel). De verbinding die dat model bedient, wordt nog steeds gekozen door `rules`, dus quota, status en kosten blijven bepalen welk account.
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "nadir",
+    "nadir": {
+      "apiKey": "ndr_...",
+      "baseUrl": "https://api.getnadir.com",
+      "timeoutMs": 2000
+    }
+  }
+}
+```
+
+`OMNIROUTE_NADIR_API_KEY` en `OMNIROUTE_NADIR_BASE_URL` zijn env-fallbacks voor de twee strings. `baseUrl` is alleen nodig voor een zelfgehoste Nadir (een volgende `/v1` wordt getolereerd). Keyless-gesprekken komen terecht op het anonieme niveau van Nadir, dat per IP beperkt is. Met een sleutel ( [maak er één aan](https://app.getnadir.com/dashboard/api-keys) ) wordt elke beslissing vastgelegd in uw Nadir-dashboard en telt als een Nadir-verzoek: de eerste 50 per maand zijn gratis, daarna trekt iedereen een vergoeding per verzoek van een prepaid saldo ( [huidige prijs](https://getnadir.com/pricing) ). Op een leeg saldo antwoordt Nadir HTTP 402, de logregel draagt de `balance_empty` reden, en de combo-routes met `rules` totdat je opwaardeert. Volledige installatie en verificatie: [getnadir.com/docs/gateway-omniroute](https://getnadir.com/docs/gateway-omniroute/).
+
+Wat de doos verlaat: de tekst van het laatste gebruikersbericht (eerste 16k tekens), de ID's van het kandidaatmodel en een `source: "omniroute"` -kanaaltag. Geen systeemprompt, geschiedenis, tools of headers.
+
+Het faalgedrag is fail-open: een time-out (standaard 2000 ms), een non-2xx, een onbereikbare host, een misvormd antwoord of een selectie buiten de pool leidt tot de `rules` -beslissing en de reden wordt voorafgegaan door `NadirStrategy: fallback (…)`. Na een mislukte oproep slaat de strategie het netwerk gedurende 30 seconden over, dus een storing kost één time-out per dertig seconden in plaats van één per verzoek; na een 401, 402 of 403 (slechte sleutel of leeg saldo) wacht hij 5 minuten. Routeringsgebeurtenissen rapporteren alleen `strategy: "nadir"` wanneer Nadir daadwerkelijk de keuze heeft gemaakt.
+
+**Wanneer te gebruiken** : verkeer met gemengde moeilijkheidsgraad op een pool die modelniveaus omvat (een klein, een midden- en een grensmodel), waarbij altijd-grens de kosten zijn die u wilt besparen.
+
+**Alias** : `nadir` (geen alias)
+
+---
+
+#### 7. `decision` — plug-in beslisser kiest het model
+
+`decision` vraagt a** beslisser** welk model in de pool bij het verzoek past, beperkt vervolgens de pool tot dat model en laat `rules` de verbinding kiezen (quota, gezondheid en kosten kiezen nog steeds het account). De beslisser wordt ingesteld in het beslissingsblok — `config.decision` van de combo wanneer de routerknoppen bovenaan `config` zitten (wat het dashboard schrijft), of `config.auto.decision` naast `config.auto.routerStrategy`:
+
+| `decider`     | Wie antwoordt                                                                                                           | Behoeften                                   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| `systemone`   | TypeSafe System One (`POST https://api.typesafe.ai/v1/systemone`), standaardmodel `jev-latest`                          | een `typesafe` verbinding of de env-sleutel |
+| `http`        | uw eigen beslisser bij `baseUrl`: `wire: "systemone"` (`{baseUrl}/v1/systemone`) of `"openai-chat"` (chat-aanvullingen) | `baseUrl` + `model`; sleutel optioneel      |
+| `combo-model` | een van uw providermodellen, ingeschakeld als de fusierechter                                                           | `model` als `provider/model` (geen combo)   |
+
+```json
+{
+  "strategy": "auto",
+  "config": {
+    "routerStrategy": "decision",
+    "decision": {
+      "decider": "http",
+      "baseUrl": "https://decider.example.com",
+      "wire": "openai-chat",
+      "model": "qwen-small",
+      "connectionId": "<stored connection id>",
+      "timeoutMs": 2000,
+      "minConfidence": 0.6,
+      "descriptions": { "gpt-4o-mini": "Quick drafts and short answers" }
+    }
+  }
+}
+```
+
+Velden (gevalideerd door een strikt schema bij opslaan en opnieuw op verzoek):
+
+- `decider` — `systemone`, `http` of `combo-model`.
+- `model` — TypeSafe model, het beslissingsmodel op uw URL, of de `provider/model` van een combo-modelaanroep (maximaal 200 tekens).
+- `baseUrl` — alleen `http` : een `http(s)` URL van maximaal 500 tekens, zonder inloggegevens, query of fragment. Een URL die naar deze OmniRoute (loopback + `PORT`) wijst, wordt geweigerd.
+- `wire` — alleen `http` : `systemone` (standaard) of `openai-chat`.
+- `connectionId` — de opgeslagen verbinding waarvan de sleutel wordt gebruikt (alleen binnen de toegestane verbindingen van de aanroepende API sleutel). Zonder dit leest `systemone` een `typesafe` -verbinding en valt elke netwerkbeslisser terug naar `OMNIROUTE_DECISION_API_KEY`. Er is geen `apiKey` veld: een sleutel wordt nooit in een combo opgeslagen.
+- `timeoutMs` — geheel getal, 100–5000, standaard 2000.
+- `minConfidence` — 0–1; een antwoord met minder vertrouwen valt terug op `rules` (een beslisser die geen vertrouwen rapporteert, telt als 0).
+- `descriptions` — maximaal 50 vermeldingen (sleutel tot 300, tekst tot 1000 tekens), ingetoetst op model-ID of `provider/model`; niet-ingestelde vermeldingen krijgen een gegenereerde kostenrangschikkingsbeschrijving.
+
+**Vlag.** `COMBO_DECISION_ROUTER_ENABLED` (standaard `false`) poort elke beslisser. Terwijl het uit staat, leest een `decision` combo geen referentie, voert geen oproep uit en routeert met `rules`; het logboek zegt `fallback (disabled)`. Een opgeslagen sleutel alleen zet hem nooit aan. Combo's zonder beslissingsblok worden helemaal niet beïnvloed.
+
+**Wat verlaat de doos.** Alleen de tekst van het laatste gebruikersbericht (maximaal 8000 tekens; chat/Claude `messages` of Responses `input`) en het menu met model-ID's met hun beschrijvingen. Nooit de systeemprompt, Reacties `instructions`, tools, geschiedenis, headers of accountgegevens. Netwerkoproepen gaan via de uitgaande bewaker van de provider zonder nieuwe pogingen, geen omleidingen en een responslimiet van 64 KB. De `combo-model` aanroep is niet-streaming, zonder gereedschap, `temperature: 0`, met een budget van 256 token; een beslissing die binnen een beslissingsoproep is gestart, wordt geweigerd.
+
+**Mislukkingsgedrag** is fail-open: elke fout wordt opgelost volgens de `rules` -beslissing, en de reden luidt `decision(<decider>): fallback (<reason>)`, met `<reason>` een van `disabled`, `not_configured`, `missing_credential`, `timeout`, `http_error`, `invalid_response`, `out_of_menu`, `refused`, `cooldown`, `network_error`, `recursion`, `low_confidence`, `single_option` of `no_user_text`. Na een time-out, HTTP fout of netwerkfout wordt het eindpunt gedurende 30 seconden overgeslagen. Een succesvolle keuze luidt `decision(<decider>): selected <model> from <n>; confidence <c> (<rules reason>)`. Geen enkele URL, sleutel-, prompt- of stroomopwaartse instantie bereikt het logboek.
+
+De combobouwer toont deze velden wanneer de routerstrategie `decision` is, met de gegenereerde beschrijvingen als tijdelijke aanduidingen en a** Testbeslissing** knop die `POST /api/combos/decision-preview` één keer aanroept met de niet-opgeslagen instellingen (dezelfde vlag).
+
+**Wanneer te gebruiken** : verkeer met gemengde moeilijkheidsgraad waarbij u wilt dat het niveau per verzoek wordt gekozen door een classificatie die u kiest, niet specifiek door Nadir.
+
+**Alias** : `decision` (geen alias)
 
 ---
 
 ### Aangepaste routerstrategieën
 
-U kunt uw eigen implementatie van `RouterStrategy` registreren via de openbare API:
+U kunt uw eigen `RouterStrategy` implementatie registreren via de openbare API:
 
 ```ts
 import {
@@ -705,7 +823,7 @@ class MyCustomStrategy implements RouterStrategy {
   readonly description = "My custom routing strategy";
 
   select(pool, context) {
-    // Uw routeringslogica hier
+    // Your routing logic here
     return {
       provider: pool[0].provider,
       model: pool[0].model,
@@ -720,7 +838,7 @@ class MyCustomStrategy implements RouterStrategy {
 registerStrategy("my-custom", new MyCustomStrategy());
 ```
 
-Gebruik deze vervolgens:
+Gebruik het dan:
 
 ```json
 {
@@ -733,15 +851,17 @@ Gebruik deze vervolgens:
 
 ---
 
-### Keuzehulp voor routerstrategieën
+### Selectiegids voor routerstrategieën
 
-| Gebruikssituatie          | Strategie   | Reden                                            |
-| ------------------------- | ----------- | ------------------------------------------------ |
-| Gebalanceerde workload    | `rules`     | Standaard — houdt rekening met alle factoren     |
-| Kosten minimaliseren      | `cost`      | Kiest altijd de goedkoopste                      |
-| Latentie minimaliseren    | `latency`   | Kiest de snelste betrouwbare provider            |
-| Strikte SLO's             | `sla-aware` | Filtert op drempelwaarden voor p95/fouten/kosten |
-| Chat met meerdere beurten | `lkgp`      | Sessie-affiniteit                                |
+| Gebruiksgeval               | Strategie   | Reden                                        |
+| --------------------------- | ----------- | -------------------------------------------- |
+| Evenwichtige werklast       | `rules`     | Standaard — houdt rekening met alle factoren |
+| Minimaliseer de kosten      | `cost`      | Kiest altijd de goedkoopste                  |
+| Minimaliseer de latentie    | `latency`   | Kiest de snelste betrouwbare aanbieder       |
+| Strikte SLOs                | `sla-aware` | Filtert op p95/error/cost -drempels          |
+| Chat met meerdere beurten   | `lkgp`      | Sessie plakkerigheid                         |
+| Gemengde moeilijkheidsgraad | `nadir`     | Kiest de modellaag per prompt                |
+| Eigen classificatie         | `decision`  | Uw beslisser kiest het model                 |
 
 SLA-bewuste velden:
 
@@ -762,13 +882,13 @@ SLA-bewuste velden:
 
 30+ modellen beoordeeld voor 6 taaktypen (`coding`, `review`, `planning`, `analysis`, `debugging`, `documentation`). Ondersteunt wildcardpatronen (bijv. `*-coder` → hoge score voor programmeren).
 
-## Overzicht van automatische varianten
+## Samenvatting van automatische varianten
 
-Inclusief de kale `auto` (standaard) plus de 6 `AutoVariant`-waarden die in `autoPrefix.ts` zijn gedeclareerd, zijn er **7 aanroepbare model-ID's**:
+`AutoVariant` in `autoPrefix.ts` verklaart** 7 waarden** (`coding`, `fast`, `cheap`, `offline`, `smart`, `lkgp`, `chaos`). Together met kale `auto` (behandeld door `parseAutoPrefix()` als `variant: undefined`) en de twee platte laagoverlays `auto/subscription` en `auto/thrifty` (`FLAT_TIER_OVERLAY_IDS` in `builtinCatalog.ts`), er zijn** 10 plat model IDs** :
 
-`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`
+`auto`, `auto/coding`, `auto/fast`, `auto/cheap`, `auto/offline`, `auto/smart`, `auto/lkgp`, `auto/chaos`, `auto/subscription`, `auto/thrifty`
 
-(`AutoVariant` zelf somt 6 waarden op; de 7e optie is "geen variant" — kale `auto` — die door `parseAutoPrefix()` wordt verwerkt als `variant: undefined`.)
+Daarnaast worden `auto/<category>[:<tier>]` composities, modelfamilie IDs (bijvoorbeeld `auto/claude-opus`) en de `auto/best-*` / `auto/pro-*` -aliassen in `builtinCatalog.ts` ook opgelost.
 
 ## Hoe niveaus in Auto-Combo passen
 
@@ -795,39 +915,39 @@ Zie [`docs/guides/TIERS.md`](../guides/TIERS.md) voor definities van niveaus en 
 
 ## Testen en dekking
 
-### Deterministische matrix voor routeringsbeslissingen (`npm run test:combo:matrix`)
+### Deterministische routeringsbeslissingsmatrix (`npm run test:combo:matrix`)
 
-`tests/integration/combo-matrix/*.test.ts` bewijst de routerings**beslissing** van alle 19 openbare strategieën end-to-end via de echte combopijplijn met een gesimuleerde upstream. De dekking omvat:
+`tests/integration/combo-matrix/*.test.ts` bewijst de routing** beslissing** van de publieke strategieën omvat het end-to-end via de echte combo-pijplijn met een nagebootste upstream. De dekking omvat:
 
-- Alle 19 strategieën van `ROUTING_STRATEGY_VALUES` (ordered, weighted, cost, context, fusion, …).
-- `quota-share` (intern) end-to-end: DRR-eerlijkheid + lagere prioriteit bij verzadiging via het echte `selectQuotaShareTarget`-aangrijpingspunt (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
-- `context-relay`-dekking voor universele overdracht voor elk aantal doelen.
+- 18 van de 22 publieke `ROUTING_STRATEGY_VALUES` strategieën (geordend, gewogen, kosten, context, fusie, …); `quota-weighted`, `cache-optimized`, `pipeline` en `jev` worden niet uitgeoefend door de matrix en vertrouwen op hun eigen eenheidstests.
+- `quota-share` (intern) end-to-end: DRR eerlijkheid + verzadiging deprioritering via de echte `selectQuotaShareTarget` naad (`registerQuotaFetcher` / `setLKGP` / `__setHeadroomSaturationFetcherForTests`).
+- `context-relay` universele overdrachtsdekking voor elk doelaantal.
 
-Deze testsuite wordt in CI uitgevoerd (`test:integration`-taak) met `--test-concurrency=1` en `--test-force-exit`, zodat deze deterministisch is en geen actieve inloggegevens vereist.
+Deze suite draait in CI (`test:integration` job) met `--test-concurrency=1` en `--test-force-exit`, dus het is deterministisch en vereist geen live inloggegevens.
 
-### Afgeschermde live-rooktest (NIET in CI — echte providers)
+### Gated live rook (NOT in CI — echte providers)
 
-| Opdracht                               | Wat deze doet                                                                                                          |
-| :------------------------------------- | :--------------------------------------------------------------------------------------------------------------------- |
-| `npm run test:combo:live`              | Echte routering binnen hetzelfde proces met `RUN_COMBO_LIVE=1`; maakt een momentopname van een live OmniRoute-database |
-| `npm run test:combo:live:vps`          | HTTP-aanroepen naar een live OmniRoute-server (stel `COMBO_LIVE_BASE_URL` in)                                          |
-| `npm run test:combo:live:vps:failover` | Hetzelfde, met opzettelijke failoverscenario's                                                                         |
+| Commando                               | Wat het doet                                                                                             |
+| :------------------------------------- | :------------------------------------------------------------------------------------------------------- |
+| `npm run test:combo:live`              | Echte routering tijdens het proces met `RUN_COMBO_LIVE=1`; maakt momentopnamen van een live OmniRoute DB |
+| `npm run test:combo:live:vps`          | HTTP roept tegen een live OmniRoute server (set `COMBO_LIVE_BASE_URL`)                                   |
+| `npm run test:combo:live:vps:failover` | Hetzelfde geldt voor opzettelijke failoverscenario's                                                     |
 
-Deze rooktests testen het echte communicatiepad (combo → provider → voltooiing). Ze zijn opzettelijk uitgesloten van CI omdat ze actieve inloggegevens en VPS-toegang vereisen.
+Deze rooktesten oefenen het echte draadpad uit (combo → aanbieder → voltooiing). Ze zijn opzettelijk uitgesloten van CI omdat ze live inloggegevens en VPS -toegang vereisen.
 
 ---
 
 ## Bestanden
 
-| Bestand                                                   | Doel                                                                                                        |
-| :-------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------- |
-| `open-sse/services/autoCombo/scoring.ts`                  | Scorefunctie met 16 factoren, `DEFAULT_WEIGHTS`, poolnormalisatie                                           |
-| `open-sse/services/autoCombo/taskFitness.ts`              | Opzoektabel voor geschiktheid van model × taak                                                              |
-| `open-sse/services/autoCombo/engine.ts`                   | Selectielogica, bandit, budgetlimiet                                                                        |
-| `open-sse/services/autoCombo/selfHealing.ts`              | Uitsluiting, probes, incidentmodus                                                                          |
-| `open-sse/services/autoCombo/modePacks.ts`                | 6 gewichtsprofielen (ship-fast, cost-saver, quality-first, offline-friendly, reliability-first, chaos-mode) |
-| `open-sse/services/autoCombo/autoPrefix.ts`               | Parser voor het voorvoegsel `auto/` + 6 varianten                                                           |
-| `open-sse/services/autoCombo/virtualFactory.ts`           | Bouwt een `AutoComboConfig` in het geheugen op basis van actieve verbindingen                               |
-| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testhook voor het mocken van het providerregister                                                           |
-| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (19 strategieën)                                                                  |
-| `src/sse/handlers/chat.ts`                                | Integratie: kortsluiting voor auto-prefix                                                                   |
+| Bestand                                                   | Doel                                                                                                                          |
+| :-------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- |
+| `open-sse/services/autoCombo/scoring.ts`                  | Scorefunctie met 16 factoren, `DEFAULT_WEIGHTS`, poolnorm                                                                     |
+| `open-sse/services/autoCombo/taskFitness.ts`              | Model × taakfitness opzoeken                                                                                                  |
+| `open-sse/services/autoCombo/engine.ts`                   | Selectielogica, bandiet, budgetlimiet                                                                                         |
+| `open-sse/services/autoCombo/selfHealing.ts`              | Uitsluiting, sondes, incidentmodus                                                                                            |
+| `open-sse/services/autoCombo/modePacks.ts`                | 6 gewichtsprofielen (snel verzenden, kostenbesparend, kwaliteit eerst, offlinevriendelijk, betrouwbaarheid eerst, chaosmodus) |
+| `open-sse/services/autoCombo/autoPrefix.ts`               | `auto/` voorvoegselparser + 6 varianten                                                                                       |
+| `open-sse/services/autoCombo/virtualFactory.ts`           | Bouwt `AutoComboConfig` in het geheugen op basis van liveverbindingen                                                         |
+| `open-sse/services/autoCombo/providerRegistryAccessor.ts` | Testhook voor het bespotten van het providerregister                                                                          |
+| `src/shared/constants/routingStrategies.ts`               | `ROUTING_STRATEGY_VALUES` (22 strategieën)                                                                                    |
+| `src/sse/handlers/chat.ts`                                | Integratie: kortsluiting met automatisch voorvoegsel                                                                          |

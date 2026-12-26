@@ -1,7 +1,7 @@
 ---
 title: "Claude Code CLI — Configuration with OmniRoute"
 version: 3.8.40
-lastUpdated: 2026-07-24
+lastUpdated: 2026-11-18
 ---
 
 # Claude Code CLI — Configuration with OmniRoute
@@ -44,9 +44,81 @@ endpoint with environment variables (it has no `--base-url` flag):
 
 > Env vars are read **once at startup** — restart Claude Code after changing them.
 
+For a credential that rotates instead of a fixed string, set `apiKeyHelper` in
+`~/.claude/settings.json` to a command that prints the current credential to
+stdout. Claude Code caches its output for five minutes by default
+(`CLAUDE_CODE_API_KEY_HELPER_TTL_MS` overrides that) and sends the value in both
+`Authorization: Bearer` and `x-api-key`. The script must print the credential
+and nothing else — a banner alongside it fails the helper on v2.1.227+.
+
+This is how Entra ID SSO works: `scripts/cli/omniroute-sso.mjs token` prints a
+short-lived Entra access token that OmniRoute verifies instead of an API key.
+See [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md).
+
 `omniroute launch` sets all of these for you: it resolves the base URL + token
 from the active context (so `omniroute connect <vps>` then `omniroute launch`
 just works), health-checks the server, and execs `claude`.
+
+---
+
+## Usage attribution: sessions and projects
+
+OmniRoute groups each API key's requests into **agent sessions** and records which **project**
+each session worked on (`agent_sessions` table), so usage and cost can be reported per team member,
+per project and per session.
+
+What is recorded without any client setup:
+
+| Field   | Source                                                                                                                                                         |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Session | `x-claude-code-session-id` header (same value as `metadata.user_id.session_id`), stable per session                                                            |
+| Project | The `Primary working directory:` line Claude Code sends in its environment message; worktree folders under `.claude/worktrees/` resolve to the repository name |
+| Branch  | `Current branch:` from the git status Claude Code sends with the first message                                                                                 |
+| Client  | `user-agent` (`claude-cli/<version>`)                                                                                                                          |
+
+Codex (`<environment_context><cwd>`) and OpenCode (`x-opencode-session`) are recognized the same
+way. Keys with **no-log** enabled keep only the session id and header-supplied project fields;
+nothing read from the prompt (path, branch) is stored.
+
+### Naming the project explicitly (recommended)
+
+The working directory differs between machines, so the same repository can show up under different
+paths. Send the project explicitly instead: Claude Code adds any headers listed in
+`ANTHROPIC_CUSTOM_HEADERS` to every model request, and OmniRoute reads two of them:
+
+| Header                     | Value                                                            |
+| -------------------------- | ---------------------------------------------------------------- |
+| `x-omniroute-project`      | Project name, e.g. `omniroute`                                   |
+| `x-omniroute-project-repo` | Normalized remote, e.g. `github.com/cheaper-inference/OmniRoute` |
+
+Both are only read for attribution; they are never forwarded to the upstream provider.
+
+`ANTHROPIC_CUSTOM_HEADERS` is read once at startup, and settings files store literal values, so
+compute it when Claude Code launches. Add this to `~/.zshrc` or `~/.bashrc` and keep starting
+`claude` from the project folder:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+The `sed` expression strips any credentials, query string and fragment embedded in the remote URL,
+and headers already in `ANTHROPIC_CUSTOM_HEADERS` are kept. IDE extensions launch
+Claude Code without your shell, so their sessions fall back to the working directory.
 
 ---
 
@@ -69,6 +141,14 @@ glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
 When you pick one of these in Claude Code, OmniRoute strips the `claude/` wrapper
 back to the real id before routing — a genuine `claude/<real-claude-model>` id
 (the actual Claude OAuth provider) is always left untouched.
+
+By default only base ids are mirrored. With the opt-in
+`CATALOG_MIRROR_REFINEMENTS_ENABLED` feature flag on, reasoning-effort variants that
+the catalog already lists (e.g. `codex/gpt-6-sol-high`) are mirrored like any other
+id, so Claude Code can pick an explicit effort level, and built-in `auto/*` ids the
+request path cannot materialize are not mirrored. Whether effort variants are
+listed at all is still governed by `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` — the
+mirror never adds a variant the base catalog doesn't have.
 
 **This is off by default** and controlled by a three-level gate (most specific
 wins), so a plain OmniRoute never doubles its catalog for clients that don't use
@@ -117,11 +197,26 @@ placeholder, so a screenshot or a pasted snippet cannot leak one. Paste your key
 Add `CLAUDE_CODE_AUTO_COMPACT_WINDOW` under the same `env` block for any model whose real
 context window is not 200K — Claude Code assumes 200K for every id it does not recognize, so
 auto-compaction otherwise fires at the wrong point (see the warning in the previous section).
-The snippet builder accepts that value too, so a caller that knows the target model's window
-can emit it directly.
+To have the block write it for you, fill in **Auto-compact window (tokens, optional)** with a whole
+number above 0; the copied snippet then includes the variable. The field starts empty and only
+takes digits; 0 is flagged and left out of the snippet.
 
 Source: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (pure
 builder, unit-tested) rendered by `ClaudeGatewayOnboardingBlock`.
+
+### Pin one account (optional)
+
+To send every Claude Code request through one specific provider account, add the
+`x-omniroute-connection` header through `ANTHROPIC_CUSTOM_HEADERS` in the same `env` block:
+
+```jsonc
+"ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
+```
+
+Copy the id from the `xxxxxxxx…` chip on the connection row of the provider page. The pin only
+applies to single-model ids (`provider/model`), not to combos. See
+[Account pinning per request](../reference/API_REFERENCE.md#account-pinning-per-request) for the
+exact fallback behavior.
 
 ---
 
@@ -214,6 +309,23 @@ extra flags needed. Override per-invocation with `--remote` / `--api-key`.
 
 ## Troubleshooting
 
+### Deferred tool definitions rejected by Anthropic
+
+A mid-conversation `tool_addition` that carries a full tool definition requires
+Anthropic's `inline-tools-2026-09-15` beta. When OmniRoute sends that block to the
+official Anthropic Messages endpoint, it keeps the required beta on the final request even when
+an operator configures other beta tokens. This also applies to compatible connections that
+point directly at Anthropic's official endpoint.
+A reference to a tool already declared in the request can instead keep the
+client-negotiated `mid-conversation-tool-changes-2026-07-01` beta, which OmniRoute
+forwards only to the official Anthropic Messages endpoint.
+
+For third-party Anthropic-compatible endpoints, OmniRoute forwards supported
+client-negotiated betas except `mid-conversation-tool-changes-2026-07-01`, and does not
+infer inline-tools support from the request.
+See [Anthropic's mid-conversation tool changes guide](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages)
+for availability and supported formats.
+
 **Claude Code ignores the gateway** — confirm `ANTHROPIC_BASE_URL` has **no
 `/v1`** and restart `claude` (env is read once at startup). `omniroute launch`
 handles this for you.
@@ -227,11 +339,39 @@ v2.1.219+ and `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Only `claude*` /
 model IDs (e.g. `claude-opus-4-8`), so when both the Claude Code (`cc/…`) and
 Claude (`claude/…`) providers are connected the bare id matches two routes and
 OmniRoute refuses to guess. Fix it either way: pin a prefixed id with
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, or enable **Prefer Claude Code for
-unprefixed Claude models** — the toggle on the Claude provider page, or
+`ANTHROPIC_MODEL=cc/claude-opus-4-8`, or turn on **Claude Code default** — the
+toggle on the Claude Code provider page, or
 `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (default off;
 see [Environment](../reference/ENVIRONMENT.md)) — which routes bare `claude-*`
-IDs to Claude Code instead. Explicit provider prefixes always win.
+IDs to Claude Code instead. Explicit provider prefixes always win. With neither
+connected, a hyphenated id such as `claude-sonnet-4-6` also matches the dotted
+form other providers list (`claude-sonnet-4.6`): one active provider serving it
+gets the request. When several do, Anthropic gets it if it is one of them, and
+otherwise the provider you connected first gets it, with the others as failover
+targets ([how a bare model id picks its provider](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider)).
+Connections created in the same millisecond keep the catalog order.
+
+**"auto mode … this session isn't eligible" (classifier requests billed)** — in
+auto mode Claude Code asks the server to review actions inside its own model
+requests ([Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing)).
+That needs the `anthropic-beta` value `dangerous-tool-use-2026-09-03` and the
+`safeguards` body field to reach Anthropic as a pair, and `safeguard_results`
+plus the upstream tool-use IDs to come back unchanged. OmniRoute does this when
+the request is routed to the native `claude` provider or to an
+`anthropic-compatible-*` node, streamed or not (regression guard:
+`tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Other targets
+cannot return the review, so Claude Code falls back to its own classifier
+requests and shows the notice:
+
+- a model on a non-Anthropic provider, or a combo that lands on one;
+- a Claude-Code-compatible relay node (`anthropic-compatible-cc-*`), which
+  rebuilds the request body and does not carry `safeguards`;
+- an older OmniRoute that predates the allowlisted betas, or a Claude Code
+  version below the one the Anthropic page lists for gateway sessions.
+
+Run `/status` in Claude Code: the **Auto mode server** row reads `Enabled`
+while the server's review is active. Whether those requests are billed is
+decided by Anthropic, not by OmniRoute.
 
 **Auth errors** — the profile holds no token. Use `omniroute launch --profile`
 (injects it) or export `ANTHROPIC_AUTH_TOKEN`.

@@ -8,116 +8,108 @@ Thank you for your interest in contributing! This guide covers everything you ne
 
 ---
 
-## 개발 환경 설정
+## 개발 설정
 
-### 사전 요구 사항
+### 전제조건
 
-- **Node.js** `>=22.22.3 <23` 또는 `>=24.0.0 <27`(권장: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23` 또는 `>=24.0.0 <27` (권장: 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ 사용자(Node 24+):** `npm install` 실행 후 네이티브 모듈이 설치되었는지 확인하세요:
-> `node -e "require('better-sqlite3')"`. `MODULE_NOT_FOUND` 오류가 발생하면
-> `npm approve-scripts better-sqlite3 && npm install`을 실행하세요. 자세한 내용은
-> [문제 해결](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module)을 참조하세요.
+> **Node 24를 사용하는 Windows :** 현재 24 LTS 패치 릴리스(최소 24.20.0)를 사용하십시오. 이전 릴리스는 `--test-force-exit` 프로세스를 닫을 때 성공적인 테스트 후에 중단될 수 있습니다. Node의 [Windows libuv 수정](https://github.com/nodejs/node/pull/61999) 사항은 이 런타임 충돌을 해결합니다. 테스트 어설션과 실행기 종료 확인을 활성화된 상태로 유지합니다.
 
-- **Git**
+- **힘내**
 
 ### 복제 및 설치
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
+```
+
+설치를 위해 자체 종속성 트리가 있는 체크아웃을 사용하세요. CI 의 npm 버전을 일치시키려면 [config/ci/toolchain.json](../../../config/ci/toolchain.json) 의 핀을 사용하세요.
+
+`setup:dev` 잠긴 Bun 실행 파일을 준비하고, 설치된 기본 런타임을 확인하고, `.env` 동기화하고, Husky 후크를 설치합니다. 통합 제품군을 로컬로 실행하기 전에 OpenCode 실행 파일을 준비하십시오.
+
+```bash
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
 ### 환경 변수
 
-```bash
-# 템플릿에서 .env 생성
-cp .env.example .env
-
-# 필수 시크릿 생성
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
-```
+템플릿에서 `.env` 생성하거나 누락된 항목을 추가하려면 `npm run env:sync` 실행하세요. 새로운 환경을 위한 머신 ID 솔트를 생성하고 기존 값을 유지합니다. 서버는 처음 시작할 때 JWT 및 API 키 비밀을 프로비저닝합니다.
 
 개발을 위한 주요 변수:
 
-| 변수                   | 개발 기본값              | 설명                 |
-| ---------------------- | ------------------------ | -------------------- |
-| `PORT`                 | `20128`                  | 서버 포트            |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 프런트엔드 기본 URL  |
-| `JWT_SECRET`           | (위에서 생성)            | JWT 서명 시크릿      |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | 최초 로그인 비밀번호 |
-| `APP_LOG_LEVEL`        | `info`                   | 로그 상세 수준       |
+| 변하기 쉬운            | 개발 기본값              | 설명                                                                                                                 |
+| ---------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | 서버 포트                                                                                                            |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | 프론트엔드용 기본 URL                                                                                                |
+| `JWT_SECRET`           | (시작 시 생성됨)         | JWT 서명 비밀                                                                                                        |
+| `INITIAL_PASSWORD`     | _(설정되지 않음)_        | 선택적인 최초 부팅 비밀번호; 온보딩 마법사를 설정하지 않은 상태로 둡니다(로그 오프 루프백의 일회성 부트스트랩 토큰). |
+| `APP_LOG_LEVEL`        | `info`                   | 로그 상세 수준                                                                                                       |
 
 ### 대시보드 설정
 
-대시보드는 환경 변수를 통해서도 구성할 수 있는 기능에 대한 UI 토글을 제공합니다:
+대시보드는 환경 변수를 통해 구성할 수도 있는 기능에 대한 UI 토글을 제공합니다.
 
-| 설정 위치   | 토글               | 설명                        |
-| ----------- | ------------------ | --------------------------- |
-| 설정 → 고급 | 디버그 모드        | 디버그 요청 로그 활성화(UI) |
-| 설정 → 일반 | 사이드바 표시 여부 | 사이드바 섹션 표시/숨기기   |
+| 설정 위치   | 비녀장          | 설명                        |
+| ----------- | --------------- | --------------------------- |
+| 설정 → 고급 | 디버그 모드     | 디버그 요청 로그 활성화(UI) |
+| 설정 → 일반 | 사이드바 가시성 | Show/hide 사이드바 섹션     |
 
-이 설정은 데이터베이스에 저장되며 재시작 후에도 유지됩니다. 설정된 경우 환경 변수 기본값보다 우선합니다.
+이러한 설정은 데이터베이스에 저장되고 다시 시작해도 지속되며 설정 시 env var 기본값을 재정의합니다.
 
-### 로컬에서 실행
+### 로컬로 실행
 
 ```bash
-# 개발 모드(핫 리로드)
+# Development mode (hot reload)
 npm run dev
 
-# 프로덕션 빌드
-npm run build    # next build → .build/next/ 실행 후 assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# 기여자 변경 사항을 위한 빠른 백엔드/API 전용 컴파일
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# 릴리스 빌드(클린 재빌드 + HEAD 센티널 — 배포에 필수)
-npm run build:release   # rm -rf .build dist && build + dist/BUILD_SHA 기록
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# 일반적인 포트 구성
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-기여자 빌드는 컴파일 전용 검증을 수행합니다. 독립 실행형 배포판을 구성하거나 선택적
-네이티브 패키징 자산을 빌드하지 않습니다. 배포 가능한 번들을 검증해야 하는 경우에는
-일반 프로덕션 빌드를 사용하세요.
+기여자 빌드는 컴파일 전용 유효성 검사를 수행합니다. 독립 실행형 배포판을 어셈블하거나 선택적 기본 패키징 자산을 빌드하지 않습니다. 배송 가능한 번들의 유효성을 검사해야 하는 경우 일반 프로덕션 빌드를 사용하세요.
 
-### 빌드 출력 구조
+### 출력 레이아웃 빌드
 
-| 디렉터리  | 내용                                                                  | 추적 여부 |
-| --------- | --------------------------------------------------------------------- | --------- |
-| `src/`    | 애플리케이션 소스(TypeScript / TSX)                                   | 예        |
-| `.build/` | 중간 산출물 — `next build` 출력(gitignore됨, `distDir = .build/next`) | 아니요    |
-| `dist/`   | 배포 가능한 번들 — `assembleStandalone`로 구성됨(gitignore됨)         | 아니요    |
+| 예배 규칙서 | 내용물                                                           | 추적됨 |
+| ----------- | ---------------------------------------------------------------- | ------ |
+| `src/`      | 애플리케이션 소스(TypeScript / TSX)                              | 예     |
+| `.build/`   | 중간체 — `next build` 출력 (gitignored, `distDir = .build/next`) | 아니요 |
+| `dist/`     | `assembleStandalone` 가 조립한 배송 가능한 번들 — (gitignored)   | 아니요 |
 
-빌드 파이프라인은 단일 패스로 진행됩니다:
+빌드 파이프라인은 단일 패스입니다.
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js 출력)
-  └─ assembleStandalone()                 (독립 실행형 파일 + 정적 파일 + public + 네이티브 자산 복사)
-       └─ 출력: dist/                     (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release`는 먼저 두 디렉터리를 모두 정리하고, 배포 무결성 센티널로
-`dist/BUILD_SHA`(= `git rev-parse --short HEAD`)를 추가로 기록합니다.
+`npm run build:release` 먼저 두 디렉터리를 모두 정리하고 배포 무결성 감시자로 `dist/BUILD_SHA` (= `git rev-parse --short HEAD`)를 기록합니다.
 
-`npm run build:contributor`는 백엔드 전용 빌드 프로필을 사용합니다. 빌드하는 동안
-대시보드 UI 파일을 임시 스텁으로 대체하고 API 라우트 핸들러는 유지하며 빌드 후 원본 파일을
-복원합니다. 대시보드 UI에 영향을 주는 변경 사항이나 전체 릴리스 검증에는 `npm run build`를
-사용하세요. 기여자 프로필은 릴리스 빌드를 대체하지 않습니다.
+`npm run build:contributor` 백엔드 전용 빌드 프로필을 사용합니다. 빌드하는 동안 대시보드 UI 파일을 일시적으로 스텁하고, API 경로 핸들러를 유지하며, 빌드 후 원본 파일을 복원합니다. 대시보드 UI 영향을 미치는 변경 사항이나 전체 릴리스 검증에는 `npm run build` 사용하십시오. 기여자 프로필은 릴리스 빌드를 대체하지 않습니다.
 
-> **VPS 배포 참고:** 원격 이미지 디렉터리 `/usr/lib/node_modules/omniroute/app/`는
-> 변경되지 않았습니다. 배포 스킬은 `dist/`의 내용을 이 디렉터리로 rsync합니다.
-> 저장소 내부의 빌드 출력 경로만 이동했습니다(`app/` → `dist/`).
+> **VPS 배포 참고 사항:** 원격 이미지 디렉토리 `/usr/lib/node_modules/omniroute/app/` 는 변경되지 않습니다. 배포 기술은 `dist/` 의 내용을 rsync합니다. 저장소 내 빌드 출력 경로만 이동되었습니다(`app/` → `dist/`).
 
-기본 URL:
+기본 URLs:
 
-- **대시보드**: `http://localhost:20128/dashboard`
+- **계기반** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -170,85 +162,85 @@ refactor(db): 속도 제한 테이블 통합
 ## 테스트 실행
 
 ```bash
-# 모든 테스트(unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# 단일 테스트 파일(Node.js 네이티브 테스트 러너 — 대부분의 테스트에서 사용)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# 변경 사항의 영향을 받는 단위 테스트만 실행(CI 게이트와 동일한 TIA 선택기, #8084)
-npm run test:scoped            # 마지막 커밋(또는 작업 트리)의 변경 사항
-npm run test:scoped:staged     # 스테이징된 변경 사항만 — pre-commit 실행과 함께 사용하기 좋음
-npm run test:scoped:full       # 먼저 import-graph 맵을 다시 빌드(파일 추가/이동 후)
-# 종료 코드 1 + "전체 스위트를 실행하세요"는 허브 파일(tsconfig, package.json, …) 또는
-# 매핑되지 않은 소스가 변경되었음을 의미함 — 선택기는 안전하게 실패하며 절대로 조용히 건너뛰지 않음.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
-# Vitest(MCP 서버, autoCombo, 캐시)
+# Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E 테스트(Playwright 필요)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
-# 프로토콜 클라이언트 E2E(MCP 전송, A2A)
+# Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# 생태계 호환성 테스트
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# 커버리지 게이트: 구문/라인/함수/분기 60%
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# 린트 + 형식 검사
+# Lint + format check
 npm run lint
 npm run check
 
-# 게이트가 적용된 실제 업스트림 콤보 스모크 테스트(VPS 접근 권한 + 실제 제공자 크레딧 필요)
-# 실제 제공자를 호출하므로 약간의 비용이 발생함. CI에서는 절대로 실행되지 않음. 게이트가 없으면 문제없이 건너뜀.
-# 필요 사항: ssh root@192.168.0.15 접근 권한(VPS에서 읽기 전용 DB 스냅샷을 가져옴).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS 라이브 스모크 테스트 — 일반 Node ESM 스크립트로 라이브 .15 서버를 직접 호출함.
-# 필요 사항: ssh root@192.168.0.15 접근 권한(SSH sqlite를 통해 콤보를 생성/삭제함).
-# 실제 제공자를 호출함(소액의 비용 발생). __live_test__* 콤보만 생성/삭제함. CI에서는 절대로 실행되지 않음.
-# .15에서는 REQUIRE_API_KEY=false이므로 API 키가 필요하지 않지만, 설정된 경우 COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY를 따름.
-npm run test:combo:live:vps              # HTTP 시나리오 7개(priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # 실제 제공자 간 장애 조치 시나리오 추가(총 8개)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-커버리지 참고 사항:
+적용 범위 참고사항:
 
-- `npm run test:coverage`는 기본 단위 테스트 스위트의 소스 커버리지를 측정하고, `tests/**`를 제외하며, `open-sse/**`를 포함합니다
-- 풀 리퀘스트는 구문/라인/함수/분기 커버리지 게이트를 **60%+**로 유지해야 합니다
-- PR에서 `src/`, `open-sse/`, `electron/` 또는 `bin/`의 프로덕션 코드를 변경하는 경우 동일한 PR에서 자동화된 테스트를 추가하거나 업데이트해야 합니다
-- `npm run coverage:report`는 가장 최근 커버리지 실행의 상세한 파일별 보고서를 출력합니다
-- `npm run test:coverage:legacy`는 과거 비교를 위해 이전 측정 지표를 유지합니다
-- 단계별 커버리지 개선 로드맵은 `docs/ops/COVERAGE_PLAN.md`를 참조하세요
+- `npm run test:coverage` `c8` 실행하기 전에 `coverage/` 지웁니다. 이는 기본 단위 테스트 모음에 대한 소스 범위를 측정하고 `tests/**` 제외하며 `open-sse/**` 포함합니다.
+- `--check-coverage` 플래그는 60%를 시행합니다. statements/lines/functions/branches. 이는 풀 요청을 결정하는 기준이 아니라 [`AGENTS.md`](../../../AGENTS.md) 의 하드 규칙 9의 절대 바닥입니다.
+- 차단 막대는 적용 범위 래칫입니다. CI 에 의해 판단되는 [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) 의 `coverage.*` 측정항목입니다.** 적용 범위** 확인하다. 문서가 아닌 해당 파일에서 현재 값을 읽습니다. 릴리스에서는 `npm run quality:ratchet -- --update` 로 값을 강화합니다. 60% 바닥을 통과하는 실행은 여전히 래칫에 실패할 수 있습니다.
+- 일반적인 개발 시스템에서는 모놀리식 `npm run test:coverage` 완료되지 않을 수 있습니다. 전체 제품군은 수십 기가바이트의 원시 V8 적용 범위를 작성하고 `c8` 실행이 끝나면 이를 모두 접습니다. CI 그런 식으로 실행하지 않습니다. 각 유닛 샤드는 자체 적용 범위를 접고 적용 범위 작업은 샤드 결과를 하나의 보고서( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), "유닛 적용 범위: 샤드당 병합" 및 " 적용 범위 래칫 실행 in `test-coverage`" 섹션)로 결합합니다.
+- 풀 리퀘스트를 결정한 결과를 읽으려면** 적용 범위** 확인하다. 작업 요약에는 적용 범위 보고서와 래칫 결과가 포함되며, `coverage-report` 아티팩트는 `coverage-summary.json` 및 `coverage-report.md` 보유합니다. 작업은 모든 단위 샤드가 실행되고 통과된 경우에만 실행됩니다. 풀 요청 초안에서 CI 는 코드 변경 사항이 없는 것으로 분류하거나 빨간색 샤드 이후에** 적용 범위** 요약이나 아티팩트 없이 건너뛴 것으로 표시됩니다. 코드를 변경하고 이 저장소의 분기에서 열린 비초안 풀 요청에서**PR 적용 범위 설명** Job은 보고서를 댓글로 게시합니다. Coverage가 실행되지 않은 경우 해당 주석에는 Coverage Artifact를 사용할 수 없다고 표시됩니다.
+- PR `src/`, `open-sse/`, `electron/` 또는 `bin/` 의 프로덕션 코드를 변경하는 경우 동일한 PR 에서 자동화된 테스트를 추가하거나 업데이트해야 합니다.
+- `npm run coverage:report` 최신 적용 범위 실행에서 자세한 파일별 보고서를 인쇄합니다.
+- `npm run test:coverage:legacy` 과거 비교를 위해 이전 측정항목을 유지합니다.
+- 단계적 적용 범위 개선 로드맵은 `docs/ops/COVERAGE_PLAN.md` 참조하세요.
 
 ### 풀 리퀘스트 요구 사항
 
-PR을 열기 전에
-[기여 골든 패스](docs/ops/CONTRIBUTION_GOLDEN_PATH.md)를 사용하여 변경한 항목에 맞는 집중 루프를
-실행하세요. 전체 단위 테스트 스위트(CI 샤드 4개), Vitest, **60%+** 커버리지 게이트 및
-프로덕션 빌드는 CI가 담당합니다. 이를 로컬에서 실행해도 PR 검사가 이미 제공하는 것 이상의
-정보를 얻을 수 없으며, 사양이 낮은 머신에서는 호스트의 자원을 소진할 수 있습니다(#8084):
+PR 열기 전에 [Contribution Golden Path를](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) 사용하여 변경한 내용에 대해 집중 루프를 실행하세요. 전체 유닛 제품군( CI 에서 샤딩됨, [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) 참조), Vitest, 적용 범위 플로어 및 래칫(위의 " 적용 범위 참고 사항" 참조) 및 프로덕션 빌드는 CI 의 책임입니다 — 를 로컬에서 실행하면 PR 검사가 아직 제공하지 않은 신호가 추가되지 않으며, 더 작은 시스템에서는 호스트(#8084)를 포화시킬 수 있습니다.
 
-- 변경 사항을 다루는 테스트 파일을 실행하세요: `node --import tsx/esm --test tests/unit/<file>.test.ts`
-- `npm run lint`를 실행하세요
-- 프로덕션 코드가 변경될 때마다 동일한 PR에 자동화된 테스트를 추가하거나 업데이트하세요
-- 프로덕션 코드가 변경된 경우 변경되거나 추가된 테스트 파일을 PR 설명에 포함하세요
-- CI에 프로젝트 시크릿이 구성되어 있다면 PR에서 SonarQube 결과를 확인하세요
+- 변경사항을 적용하는 테스트 파일을 실행하십시오: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- `npm run lint` 실행
+- 프로덕션 코드가 변경될 때마다 동일한 PR 에 자동화된 테스트를 포함하거나 업데이트합니다.
+- `node:test` 파일에서 첫 번째 `test()` / `describe()` 앞에 모든 최상위 `await` (예: `await import(...)`)를 배치합니다. `--test-force-exit` 아래에 등록된 테스트는 자동으로 실행될 수 없습니다(#18045, `npm run check:test-tla-order` 에 의해 시행됨).
+- 프로덕션 코드가 변경되면 PR 설명에 변경되거나 추가된 테스트 파일을 포함합니다.
+- 프로젝트 비밀이 CI 에 구성되면 PR 에서 SonarQube 결과를 확인하세요.
 
-현재 테스트 상태: 다음 항목을 다루는 **단위 테스트 파일 122개**:
+현재 테스트 상태:** 122개의 단위 테스트 파일** 피복:
 
-- 제공자 변환기 및 형식 변환
+- 공급자 번역기 및 형식 변환
 - 속도 제한, 회로 차단기 및 복원력
-- 시맨틱 캐시, 멱등성, 진행 상황 추적
-- 데이터베이스 작업 및 스키마(DB 모듈 21개)
+- 의미론적 캐시, 멱등성, 진행률 추적
+- 데이터베이스 작업 및 스키마(21개 DB 모듈)
 - OAuth 흐름 및 인증
 - API 엔드포인트 검증(Zod v4)
 - MCP 서버 도구 및 범위 적용
-- 메모리 및 Skills 시스템
+- 메모리 및 스킬 시스템
 
 ---
 
@@ -287,7 +279,7 @@ PR을 열기 전에
 
 ---
 
-## Project Structure
+## 프로젝트 구조
 
 ```
 src/                        # TypeScript (.ts / .tsx)
@@ -300,7 +292,7 @@ src/                        # TypeScript (.ts / .tsx)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
 │   ├── acp/                # Agent Communication Protocol registry
 │   ├── compliance/         # Compliance policy engine
-│   ├── db/                 # SQLite database layer (110 top-level modules + 130 migrations)
+│   ├── db/                 # SQLite domain modules + 130 migrations
 │   ├── memory/             # Persistent conversational memory
 │   ├── oauth/              # OAuth providers, services, and utilities
 │   ├── skills/             # Extensible skill framework
@@ -310,15 +302,15 @@ src/                        # TypeScript (.ts / .tsx)
 ├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
 │   ├── components/         # React components (.tsx)
-│   ├── constants/          # Provider definitions (329), MCP scopes, routing strategies
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
 │   ├── utils/              # Circuit breaker, sanitizer, auth helpers
 │   └── validation/         # Zod v4 schemas
 └── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # 89 executor implementation modules
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
 ├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
-├── mcp-server/             # MCP server (107 tools, 3 transports, 32 scopes)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
 ├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
 ├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
@@ -327,25 +319,32 @@ open-sse/                   # @omniroute/open-sse workspace
 electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (122 test files)
+├── unit/                   # Node.js test runner (1,574 test files)
 ├── integration/            # Integration tests
 ├── e2e/                    # Playwright tests
 ├── security/               # Security tests
 ├── translator/             # Translator-specific tests
 └── load/                   # Load tests
 
-docs/                       # Documentation
-├── ARCHITECTURE.md         # System architecture
-├── API_REFERENCE.md        # All endpoints
-├── USER_GUIDE.md           # Provider setup, CLI integration
-├── TROUBLESHOOTING.md      # Common issues
-├── MCP-SERVER.md           # MCP server (107 tools)
-├── A2A-SERVER.md           # A2A agent protocol
-├── AUTO-COMBO.md           # Auto-combo engine
-├── CLI-TOOLS.md            # CLI tools integration
-├── COVERAGE_PLAN.md        # Test coverage improvement plan
-├── openapi.yaml            # OpenAPI specification
-└── adr/                    # Architecture Decision Records
+docs/
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
+├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -386,6 +385,32 @@ handler/executor 내부에서 클라이언트에 전달되는 오류 메시지�
 
 ---
 
+## 10분 안에 무료 요금제를 수정하세요
+
+1. 공급자의 공식 페이지를 엽니다. 변경 사항을 표시하는 문장 또는 JSON 필드를 복사합니다.
+2. `open-sse/config/freeModelCatalog.data.ts` 에서 행을 찾습니다. 필요에 따라 `monthlyTokens`, `freeType` 또는 IDs 업데이트합니다. URL, 날짜 및 인용문으로 `// evidence:` 주석을 업데이트합니다. `FREE_CATALOG_CURATED_AT` 소스를 확인한 날짜로 설정하세요.
+3. 여전히 무료 액세스를 허용하는 행의 경우 업데이트된 공급자와 모델 IDs 및 공식 소스 URL 사용하여 도우미를 실행하세요.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   `config/quality/free-catalog-evidence.json` 의 `evidence` 배열에 JSON 추가하고 해당 행의 모든 항목을 바꿉니다. 요청된 경우 소스 발췌문, 요약, 제한 사항, 이름 또는 GitHub 핸들로 모든 `TODO` 채웁니다. 행의 이전 키가 있는 경우 `debt` 에서 제거합니다. 제거되거나, 이름이 바뀌거나, `discontinued` 로 표시된 모델 IDs 에 대한 오래된 레코드를 제거합니다.
+
+4. 동일한 PR 에서 `scripts/quality/catalog-drift/manifest.json` 의 공급자 프로브를 업데이트합니다. 해당하는 경우 예상 문구 또는 JSON 어설션, `excerpt.sha256_16` 및 `backs` 업데이트합니다. 공급자에게 프로브가 없는 경우 프로브를 추가하세요. 공급자 자체 도메인의 페이지 또는 API 에 공개 GET 사용하십시오. 오늘의 소스가 카탈로그와 모순되고 수정 사항이 기다려야 한다면 이를 숨기기 위해 `backs` 변경하지 마십시오. 문제와 PR 설명에서 그렇게 말하십시오. 문제가 완료된 것으로 종료된 후에도 프로브가 여전히 동일한 변경 사항을 감지하는 경우 감지기는 프로브가 여전히 이전 기준을 보고 있다고 설명합니다.
+5. 두 검사를 모두 실행합니다.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR 를 열고 설명에 `Closes #<issue>` 추가합니다.
+
+[무료 요금제 변경 사항을 보고하세요](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). 이슈 쓰기가 활성화되면 일일 감지기가 누구나 선택할 수 있는 `catalog-drift` 이슈를 엽니다.
+
+---
+
 ## Pull 리퀘스트 체크리스트
 
 - [ ] 테스트 통과 (`npm test`)
@@ -397,7 +422,7 @@ handler/executor 내부에서 클라이언트에 전달되는 오류 메시지�
 - [ ] 오류 응답은 `buildErrorBody()` / `sanitizeErrorMessage()`를 통해 처리 — 응답 본문에 원시 스택 트레이스 포함 금지(참조: [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] 셸 명령어(`exec` / `spawn`)는 문자열 보간이 아닌 `env`를 통해 런타임 값을 전달
 - [ ] 모든 입력을 Zod 스키마로 검증
-- [ ] 사용자에게 영향을 주는 변경 사항의 경우 `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 아래에 변경 로그 **조각** 추가(참조: [`changelog.d/README.md`](./changelog.d/README.md)) — `CHANGELOG.md`를 직접 편집하지 말 것. 조각은 릴리스 시점에 통합되며 PR 간 충돌이 발생하지 않음
+- [ ] 사용자에게 영향을 주는 변경 사항의 경우 `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` 아래에 변경 로그 **조각** 추가(참조: [`changelog.d/README.md`](../../../changelog.d/README.md)) — `CHANGELOG.md`를 직접 편집하지 말 것. 조각은 릴리스 시점에 통합되며 PR 간 충돌이 발생하지 않음
 - [ ] 문서 업데이트(해당하는 경우)
 - [ ] 새로운 CodeQL / Secret-Scanning 경고가 생성되지 않았거나, 각 경고를 관련 `docs/security/` 문서를 참조한 기술적 근거와 함께 해제
 - [ ] 하위 프로세스를 생성하는 라우트(`/api/mcp/`, `/api/cli-tools/runtime/`)를 `src/server/authz/routeGuard.ts`에서 `isLocalOnlyPath()`로 분류 — [엄격 규칙 #15](docs/security/ROUTE_GUARD_TIERS.md) 참조
@@ -405,16 +430,20 @@ handler/executor 내부에서 클라이언트에 전달되는 오류 메시지�
 
 ---
 
-## Releasing
+## 릴리스
 
-Releases are managed via the `/generate-release` workflow. When a new GitHub Release is created, the package is **automatically published to npm** via GitHub Actions.
+릴리스는 `/generate-release` 워크플로를 통해 관리됩니다. 새 GitHub 릴리스가 생성되면 GitHub Actions를 통해 패키지가 **자동으로 npm에 게시됩니다**.
+
+VPS 배포에는 `npm run build`가 아닌 `npm run build:release`를 사용하세요. 이 명령은 클린
+재빌드를 수행하고, 번들을 `dist/`에 구성하며, `dist/BUILD_SHA` 센티널 파일을 작성합니다.
+그런 다음 `dist/`를 원격 `app/` 디렉터리에 rsync하는 `/deploy-vps-*-cc` 스킬을 사용하세요.
 
 ---
 
-## 도움말
+## 도움 받기
 
-- **아키텍처**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) 참조
-- **API 레퍼런스**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) 참조
-- **보안 문서**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **운영 문서**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **이슈**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **건축학** : [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) 참조
+- **API 참조** : [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) 참조
+- **보안 문서** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **운영 문서** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **문제** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

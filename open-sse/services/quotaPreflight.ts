@@ -19,7 +19,8 @@
  */
 
 import { isCompatibleProviderConnectionId } from "@/shared/utils/compatibleProviderId";
-import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
+import { isRegisteredFeatureFlagEnabled } from "../utils/registeredFeatureFlag.ts";
+import { quotaWindowBase } from "./quotaWindowBase.ts";
 import { isClaudeExtraUsageAllowed } from "@/lib/providers/claudeExtraUsage";
 import { isCodexQuotaFilteringDisabled } from "@/lib/providers/codexQuotaFiltering";
 // #14359 — import the leaf, NOT "@/domain/quotaCache": quotaCache → usage.ts → usage/openrouter.ts →
@@ -31,11 +32,18 @@ import {
   isCodexPaidCreditsEnabled,
   type CodexPaidCredits,
 } from "@/lib/providers/codexPaidCredits";
-import { fetchNewApiAggregatorQuota } from "./newApiAggregatorQuotaFetcher.ts";
+import { filterCodexQuotaWindows } from "./codexQuotaWindowPolicy.ts";
+import {
+  fetchNewApiAggregatorQuota,
+  invalidateNewApiAggregatorQuotaCache,
+} from "./newApiAggregatorQuotaFetcher.ts";
 import {
   isAntigravityQuotaProvider,
   selectAntigravityQuotaWindowNames,
 } from "./antigravityQuotaFamily.ts";
+
+// Combo ordering reads this here so that it needs no open-sse -> src edge of its own.
+export { isCodexPaidCreditsBacked } from "@/lib/providers/codexPaidCredits";
 
 export interface PreflightQuotaResult {
   proceed: boolean;
@@ -56,9 +64,14 @@ export interface QuotaCutoffScope {
 export interface QuotaWindowInfo {
   percentUsed: number;
   resetAt?: string | null;
+  /** Raw counters, when the provider reports them per window. */
+  used?: number;
+  total?: number;
 }
 
 export interface QuotaInfo {
+  /** Raw account plan identifier from the live usage fetch, when reported. */
+  plan?: string;
   used: number;
   total: number;
   /** Worst-case percentUsed across all known windows (legacy, single-signal). */
@@ -84,6 +97,8 @@ export interface QuotaInfo {
   windowMonthly?: QuotaWindowInfo;
   /** True when the upstream usage endpoint explicitly reports exhausted quota. */
   limitReached?: boolean;
+  /** True on a cached snapshot served because the refresh failed; see usableQuotaSnapshot. */
+  stale?: boolean;
   /** Separate from subscription percentages and banked quota-reset coupons. */
   paidCredits?: CodexPaidCredits;
   /**
@@ -136,8 +151,99 @@ export function registerQuotaFetcher(provider: string, fetcher: QuotaFetcher): v
   quotaFetcherRegistry.set(provider, fetcher);
 }
 
+export function getRegisteredQuotaFetchers(): ReadonlyMap<string, QuotaFetcher> {
+  return new Map(quotaFetcherRegistry);
+}
+
 export function getQuotaFetcher(provider: string): QuotaFetcher | undefined {
   return quotaFetcherRegistry.get(provider) || quotaFetcherRegistry.get(provider.toLowerCase());
+}
+
+/**
+ * Per-provider cache invalidators used by the upstream-429 path. Each bespoke
+ * quota fetcher registers here how to drop its cached snapshot for one
+ * connection, under the same provider ids (aliases included) it passes to
+ * `registerQuotaFetcher`. `invalidateQuotaCacheOnStatus` resolves the
+ * invalidator per request; the generic quota cache stays the fallback for
+ * providers without one.
+ */
+type QuotaCacheInvalidator = (connectionId: string) => void;
+
+const quotaCacheInvalidatorRegistry = new Map<string, QuotaCacheInvalidator>();
+
+export function registerQuotaCacheInvalidator(
+  provider: string,
+  invalidator: QuotaCacheInvalidator
+): void {
+  quotaCacheInvalidatorRegistry.set(provider, invalidator);
+}
+
+export function getQuotaCacheInvalidator(provider: string): QuotaCacheInvalidator | undefined {
+  return (
+    quotaCacheInvalidatorRegistry.get(provider) ||
+    quotaCacheInvalidatorRegistry.get(provider.toLowerCase())
+  );
+}
+
+/**
+ * Per-provider read of the last cached quota snapshot, with no network call. Lets
+ * preflight skip waiting for a refresh when the last reading is recent and far
+ * from every cutoff (see `servableQuotaSnapshot`). Registered by bespoke fetchers
+ * next to their invalidator; providers without one always fetch.
+ */
+export type QuotaCachePeek = (
+  connectionId: string,
+  connection?: Record<string, unknown>
+) => { quota: QuotaInfo; fetchedAt: number } | null;
+
+const quotaCachePeekRegistry = new Map<string, QuotaCachePeek>();
+
+export function registerQuotaCachePeek(provider: string, peek: QuotaCachePeek): void {
+  quotaCachePeekRegistry.set(provider, peek);
+}
+
+function getQuotaCachePeek(provider: string): QuotaCachePeek | undefined {
+  return quotaCachePeekRegistry.get(provider) || quotaCachePeekRegistry.get(provider.toLowerCase());
+}
+
+const MAX_STALE_HEADROOM_PERCENT = 100;
+const DEFAULT_STALE_MAX_AGE_MS = 120_000;
+const MAX_STALE_MAX_AGE_MS = 15 * 60_000;
+
+/**
+ * Percentage points every window must stay ABOVE its own cutoff for preflight to
+ * decide on the last cached reading instead of waiting for a refresh. 0 (default)
+ * disables the shortcut: preflight waits for the fetcher exactly as before.
+ */
+export function resolveQuotaPreflightStaleHeadroomPercent(
+  env: Record<string, string | undefined> = process.env
+): number {
+  const raw = env.OMNIROUTE_QUOTA_PREFLIGHT_STALE_HEADROOM_PERCENT?.trim();
+  if (!raw) return 0;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.min(n, MAX_STALE_HEADROOM_PERCENT);
+}
+
+/** Oldest cached reading the shortcut may use (default 120 s, capped at 15 min). */
+export function resolveQuotaPreflightStaleMaxAgeMs(
+  env: Record<string, string | undefined> = process.env
+): number {
+  const raw = env.OMNIROUTE_QUOTA_PREFLIGHT_STALE_MAX_AGE_MS?.trim();
+  if (!raw) return DEFAULT_STALE_MAX_AGE_MS;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return DEFAULT_STALE_MAX_AGE_MS;
+  return Math.min(Math.round(n), MAX_STALE_MAX_AGE_MS);
+}
+
+/** Test-only: drop every entry so a suite cannot leak registrations. */
+export function __resetQuotaCacheInvalidatorsForTests(): void {
+  quotaCacheInvalidatorRegistry.clear();
+}
+
+/** Test-only: entry count, so a storage-size test can assert no growth. */
+export function __quotaCacheInvalidatorCountForTests(): number {
+  return quotaCacheInvalidatorRegistry.size;
 }
 
 export function isQuotaPreflightEnabled(connection: Record<string, unknown>): boolean {
@@ -163,6 +269,8 @@ export interface PreflightQuotaThresholds {
    * point.
    */
   resolveWarnRemainingPercent?: (window: string | null) => number;
+  /** Whether this window's cutoff is an operator-configured policy, not the factory fallback. */
+  isConfiguredCutoff?: (window: string | null) => boolean;
 }
 
 function resolveOrDefault(
@@ -180,6 +288,11 @@ function resolveOrDefault(
 
 function remainingPercentFrom(percentUsed: number): number {
   return Math.max(0, (1 - percentUsed) * 100);
+}
+
+function hasQuotaWindowReset(resetAt: string | null | undefined): boolean {
+  // Unknown or malformed resets cannot release a quota restriction.
+  return !!resetAt && Date.parse(resetAt) <= Date.now();
 }
 
 function isRemainingAtOrBelowThreshold(
@@ -203,10 +316,13 @@ function exhaustedResult(
   };
 }
 
-function windowsForScope(
+export function windowsForScope(
   windows: NonNullable<QuotaInfo["windows"]>,
   scope?: QuotaCutoffScope
 ): NonNullable<QuotaInfo["windows"]> {
+  if (scope?.provider === "codex") {
+    return filterCodexQuotaWindows(windows, scope.providerSpecificData);
+  }
   if (!scope?.requestedModel || !isAntigravityQuotaProvider(scope.provider ?? null)) {
     return windows;
   }
@@ -253,6 +369,10 @@ function evaluateQuotaGroup(
   let worstWindow: string | null = null;
   let worstResetAt: string | null = null;
   for (const [windowName, windowInfo] of entries) {
+    if (hasQuotaWindowReset(windowInfo.resetAt)) {
+      exhausted = false;
+      continue;
+    }
     if (!isEntryExhausted(windowName, windowInfo.percentUsed, thresholds)) {
       exhausted = false;
     }
@@ -265,13 +385,13 @@ function evaluateQuotaGroup(
   return { exhausted, worstPercent: Math.max(0, worstPercent), worstWindow, worstResetAt };
 }
 
-function groupQuotaWindowsByBase(
+export function groupQuotaWindowsByBase(
   windows: NonNullable<QuotaInfo["windows"]>
 ): Map<string, Array<[string, QuotaWindowInfo]>> {
   const groups = new Map<string, Array<[string, QuotaWindowInfo]>>();
   for (const [windowName, windowInfo] of Object.entries(windows)) {
     if (!Number.isFinite(windowInfo.percentUsed)) continue;
-    const base = windowName.endsWith("_freetrial") ? windowName.slice(0, -10) : windowName;
+    const base = quotaWindowBase(windowName);
     const list = groups.get(base);
     if (list) list.push([windowName, windowInfo]);
     else groups.set(base, [[windowName, windowInfo]]);
@@ -370,7 +490,14 @@ function windowedQuotaCutoffResult(
   if (isAntigravityQuotaProvider(scope?.provider ?? null) && scope?.requestedModel) {
     return { proceed: true, quotaPercent: quota.percentUsed };
   }
-  if (quota.limitReached === true) return limitReachedResult(quota);
+  // An aggregate signal cannot re-enable a Codex window explicitly removed by its toggle.
+  if (
+    quota.limitReached === true &&
+    !hasQuotaWindowReset(quota.resetAt) &&
+    !(scope?.provider === "codex" && scopedWindows !== windows)
+  ) {
+    return limitReachedResult(quota);
+  }
   return { proceed: true, quotaPercent: quota.percentUsed };
 }
 
@@ -378,14 +505,44 @@ function windowedQuotaCutoffResult(
  * Pure cutoff evaluator used by routing paths that already fetched quota.
  * Mirrors preflightQuota threshold semantics without performing I/O or logging.
  */
-export function evaluateQuotaCutoff(
-  quota: QuotaInfo | null | undefined,
-  thresholds?: PreflightQuotaThresholds,
-  scope?: QuotaCutoffScope
+function configuredWindows(
+  windows: NonNullable<QuotaInfo["windows"]>,
+  configured: (window: string | null) => boolean
+): NonNullable<QuotaInfo["windows"]> {
+  const groups = groupQuotaWindowsByBase(windows);
+  const selected: NonNullable<QuotaInfo["windows"]> = {};
+  for (const entries of groups.values()) {
+    if (!entries.some(([name]) => configured(name))) continue;
+    for (const [name, info] of entries) {
+      selected[name] = info;
+    }
+  }
+  return selected;
+}
+
+function healthyQuotaCutoffResult(
+  quota: QuotaInfo,
+  thresholds: PreflightQuotaThresholds | undefined,
+  scope: QuotaCutoffScope | undefined
 ): PreflightQuotaResult {
-  const paidCreditsGate = resolveCodexPaidCreditsGate(quota, scope);
-  if (paidCreditsGate) return paidCreditsGate;
-  if (!quota) return { proceed: true };
+  const configured = thresholds?.isConfiguredCutoff;
+  if (!configured) return { proceed: true, quotaPercent: quota.percentUsed };
+  const windows = quota.windows;
+  if (windows && Object.keys(windows).length > 0) {
+    const scoped = windowsForScope(windows, scope);
+    const cutoff = quotaWindowCutoffResult(configuredWindows(scoped, configured), thresholds);
+    return cutoff ?? { proceed: true, quotaPercent: quota.percentUsed };
+  }
+  return configured(null) && !hasQuotaWindowReset(quota.resetAt)
+    ? quotaPercentCutoffResult(quota, thresholds)
+    : { proceed: true, quotaPercent: quota.percentUsed };
+}
+
+function measuredQuotaCutoffResult(
+  quota: QuotaInfo,
+  thresholds: PreflightQuotaThresholds | undefined,
+  scope: QuotaCutoffScope | undefined
+): PreflightQuotaResult {
   // Explicit local quota opt-outs leave billing eligibility to the upstream service.
   if (
     isClaudeExtraUsageAllowed(scope?.provider, scope?.providerSpecificData) ||
@@ -393,16 +550,46 @@ export function evaluateQuotaCutoff(
   ) {
     return { proceed: true, quotaPercent: quota.percentUsed };
   }
-  // #14359 — same escape as the dispatch-time predicates: a recent success is not exhaustion.
+  // #14359 — a recent success discounts default exhaustion hints. Explicit
+  // cutoffs are still evaluated against their measured windows (#17879).
   if (scope?.connectionId && isQuotaHealthy(scope.connectionId)) {
-    return { proceed: true, quotaPercent: quota.percentUsed };
+    return healthyQuotaCutoffResult(quota, thresholds, scope);
   }
 
   const windowedResult = windowedQuotaCutoffResult(quota, thresholds, scope);
   if (windowedResult) return windowedResult;
 
+  if (hasQuotaWindowReset(quota.resetAt)) {
+    return { proceed: true, quotaPercent: quota.percentUsed };
+  }
   if (quota.limitReached === true) return limitReachedResult(quota);
   return quotaPercentCutoffResult(quota, thresholds);
+}
+
+/**
+ * A stale snapshot counts only while its own windows clear the cutoff. Past it the
+ * quota is unknown: old data must not block an account that may have reset, and its
+ * credits must not vouch for a window that is already spent.
+ */
+function usableQuotaSnapshot(
+  quota: QuotaInfo | null | undefined,
+  thresholds: PreflightQuotaThresholds | undefined,
+  scope: QuotaCutoffScope | undefined
+): QuotaInfo | null | undefined {
+  if (!quota?.stale) return quota;
+  return measuredQuotaCutoffResult(quota, thresholds, scope).proceed ? quota : null;
+}
+
+export function evaluateQuotaCutoff(
+  quota: QuotaInfo | null | undefined,
+  thresholds?: PreflightQuotaThresholds,
+  scope?: QuotaCutoffScope
+): PreflightQuotaResult {
+  const usableQuota = usableQuotaSnapshot(quota, thresholds, scope);
+  const paidCreditsGate = resolveCodexPaidCreditsGate(usableQuota, scope);
+  if (paidCreditsGate) return paidCreditsGate;
+  if (!usableQuota) return { proceed: true };
+  return measuredQuotaCutoffResult(usableQuota, thresholds, scope);
 }
 
 /**
@@ -423,9 +610,112 @@ export function resolveDynamicQuotaFetcher(
   if (!psd || psd.newApiAggregatorBalance !== true) return undefined;
 
   // Feature flag must be enabled
-  if (!isFeatureFlagEnabled("NEWAPI_AGGREGATOR_BALANCE")) return undefined;
+  if (!isRegisteredFeatureFlagEnabled("NEWAPI_AGGREGATOR_BALANCE")) return undefined;
 
+  // The aggregator fetcher has no static registrar, so its invalidator is
+  // registered on the first dynamic resolution — the same moment the fetcher's
+  // cache can first be populated. Re-registering the same key is an overwrite.
+  registerQuotaCacheInvalidator(provider, invalidateNewApiAggregatorQuotaCache);
   return fetchNewApiAggregatorQuota;
+}
+
+function readRecentQuotaSnapshot(
+  provider: string,
+  connectionId: string,
+  connection: Record<string, unknown>,
+  scope: QuotaCutoffScope,
+  env: Record<string, string | undefined>
+): { quota: QuotaInfo; now: number } | null {
+  const peek = getQuotaCachePeek(provider);
+  if (!peek) return null;
+  if (isCodexPaidCreditsEnabled(provider, connection.providerSpecificData, scope.requestedModel))
+    return null;
+
+  let snapshot: ReturnType<QuotaCachePeek>;
+  try {
+    snapshot = peek(connectionId, connection);
+  } catch {
+    return null;
+  }
+  if (!snapshot) return null;
+  const { quota, fetchedAt } = snapshot;
+  const now = Date.now();
+  if (!Number.isFinite(fetchedAt) || now - fetchedAt > resolveQuotaPreflightStaleMaxAgeMs(env))
+    return null;
+  return { quota, now };
+}
+
+function quotaWindowsHaveHeadroom(
+  windows: NonNullable<QuotaInfo["windows"]>,
+  thresholds: PreflightQuotaThresholds | undefined,
+  headroom: number,
+  now: number
+): boolean {
+  const entries = Object.entries(windows);
+  if (entries.length === 0) return false;
+  for (const [windowName, info] of entries) {
+    if (!Number.isFinite(info.percentUsed)) return false;
+    if (info.resetAt && new Date(info.resetAt).getTime() <= now) return false;
+    const cutoff = resolveOrDefault(
+      thresholds?.resolveMinRemainingPercent,
+      windowName,
+      DEFAULT_MIN_REMAINING_PERCENT
+    );
+    if (remainingPercentFrom(info.percentUsed) - cutoff < headroom) return false;
+  }
+  return true;
+}
+
+/**
+ * The cached snapshot preflight may decide on without waiting, or null to fetch.
+ * Only a real, recent, windowed reading qualifies, and only when EVERY scoped
+ * window clears its own cutoff by the configured headroom, so a burst cannot
+ * cross the cutoff between two refreshes unnoticed. Near a cutoff, on a stale
+ * fallback, an exhausted or reset window, or a paid-credits decision, the
+ * request still waits for a fresh read exactly as before.
+ */
+function servableQuotaSnapshot(
+  provider: string,
+  connectionId: string,
+  connection: Record<string, unknown>,
+  thresholds: PreflightQuotaThresholds | undefined,
+  scope: QuotaCutoffScope,
+  env: Record<string, string | undefined> = process.env
+): QuotaInfo | null {
+  const headroom = resolveQuotaPreflightStaleHeadroomPercent(env);
+  if (headroom <= 0) return null;
+
+  const snapshot = readRecentQuotaSnapshot(provider, connectionId, connection, scope, env);
+  if (!snapshot) return null;
+  const { quota, now } = snapshot;
+  if (quota.stale || quota.limitReached || !quota.windows) return null;
+
+  const windows = windowsForScope(quota.windows, scope);
+  if (!quotaWindowsHaveHeadroom(windows, thresholds, headroom, now)) return null;
+  return evaluateQuotaCutoff(quota, thresholds, scope).proceed ? quota : null;
+}
+
+/** Warn for each live window whose remaining quota is at or below its warn threshold. */
+function warnApproachingWindowCutoffs(
+  label: string,
+  windows: NonNullable<QuotaInfo["windows"]>,
+  thresholds?: PreflightQuotaThresholds
+): void {
+  for (const [windowName, windowInfo] of Object.entries(windows)) {
+    // A window whose reset already passed is stale: it no longer approaches any cutoff.
+    if (hasQuotaWindowReset(windowInfo.resetAt)) continue;
+    const warnRemainingPercent = resolveOrDefault(
+      thresholds?.resolveWarnRemainingPercent,
+      windowName,
+      DEFAULT_WARN_REMAINING_PERCENT
+    );
+    const remainingPercent = remainingPercentFrom(windowInfo.percentUsed);
+    if (isRemainingAtOrBelowThreshold(remainingPercent, warnRemainingPercent)) {
+      console.warn(
+        `[QuotaPreflight] ${label} ${windowName}: ${remainingPercent.toFixed(1)}% remaining — approaching cutoff`
+      );
+    }
+  }
 }
 
 export async function preflightQuota(
@@ -454,11 +744,18 @@ export async function preflightQuota(
     }
   }
 
-  let quota: QuotaInfo | null = null;
-  try {
-    quota = await fetcher(connectionId, connection);
-  } catch {
-    return evaluateQuotaCutoff(null, thresholds, scope);
+  let quota = servableQuotaSnapshot(provider, connectionId, connection, thresholds, scope);
+  if (quota) {
+    // Decide now on the recent reading; refresh in the background so the next
+    // request sees new data. The fetcher shares an in-flight read and keeps its
+    // own TTL, so this adds no upstream calls when the snapshot is still fresh.
+    void fetcher(connectionId, connection).catch(() => null);
+  } else {
+    try {
+      quota = await fetcher(connectionId, connection);
+    } catch {
+      return evaluateQuotaCutoff(null, thresholds, scope);
+    }
   }
 
   if (!quota) {
@@ -467,20 +764,11 @@ export async function preflightQuota(
 
   const windows = quota.windows;
   if (windows && Object.keys(windows).length > 0) {
-    const scopedWindows = windowsForScope(windows, scope);
-    for (const [windowName, windowInfo] of Object.entries(scopedWindows)) {
-      const warnRemainingPercent = resolveOrDefault(
-        thresholds?.resolveWarnRemainingPercent,
-        windowName,
-        DEFAULT_WARN_REMAINING_PERCENT
-      );
-      const remainingPercent = remainingPercentFrom(windowInfo.percentUsed);
-      if (isRemainingAtOrBelowThreshold(remainingPercent, warnRemainingPercent)) {
-        console.warn(
-          `[QuotaPreflight] ${provider}/${connectionId} ${windowName}: ${remainingPercent.toFixed(1)}% remaining — approaching cutoff`
-        );
-      }
-    }
+    warnApproachingWindowCutoffs(
+      `${provider}/${connectionId}`,
+      windowsForScope(windows, scope),
+      thresholds
+    );
   }
 
   const decision = evaluateQuotaCutoff(quota, thresholds, scope);
@@ -502,38 +790,20 @@ export async function preflightQuota(
     return decision;
   }
 
-  // Legacy single-signal path for fetchers that don't expose per-window data.
-  const minRemainingPercent = resolveOrDefault(
-    thresholds?.resolveMinRemainingPercent,
-    null,
-    DEFAULT_MIN_REMAINING_PERCENT
-  );
-  const warnRemainingPercent = resolveOrDefault(
-    thresholds?.resolveWarnRemainingPercent,
-    null,
-    DEFAULT_WARN_REMAINING_PERCENT
-  );
-
-  const { percentUsed } = quota;
-  const remainingPercent = remainingPercentFrom(percentUsed);
-
-  if (isRemainingAtOrBelowThreshold(remainingPercent, minRemainingPercent)) {
-    console.info(
-      `[QuotaPreflight] ${provider}/${connectionId}: ${remainingPercent.toFixed(1)}% remaining — switching (cutoff ${minRemainingPercent}%)`
+  // Legacy single-signal warning; the evaluator already made the cutoff decision.
+  if (Number.isFinite(quota.percentUsed) && !hasQuotaWindowReset(quota.resetAt)) {
+    const warnRemainingPercent = resolveOrDefault(
+      thresholds?.resolveWarnRemainingPercent,
+      null,
+      DEFAULT_WARN_REMAINING_PERCENT
     );
-    return {
-      proceed: false,
-      reason: "quota_exhausted",
-      quotaPercent: percentUsed,
-      resetAt: quota.resetAt ?? null,
-    };
+    const remainingPercent = remainingPercentFrom(quota.percentUsed);
+    if (isRemainingAtOrBelowThreshold(remainingPercent, warnRemainingPercent)) {
+      console.warn(
+        `[QuotaPreflight] ${provider}/${connectionId}: ${remainingPercent.toFixed(1)}% remaining — approaching cutoff`
+      );
+    }
   }
 
-  if (isRemainingAtOrBelowThreshold(remainingPercent, warnRemainingPercent)) {
-    console.warn(
-      `[QuotaPreflight] ${provider}/${connectionId}: ${remainingPercent.toFixed(1)}% remaining — approaching cutoff`
-    );
-  }
-
-  return { proceed: true, quotaPercent: percentUsed };
+  return decision;
 }

@@ -5,6 +5,33 @@ export interface CredentialPattern {
   replacement: string;
 }
 
+// Key word, then the separator and an optional opening quote. The lookbehind lets a match start
+// only at the start of a key word, so the scan stays linear on long runs of word characters.
+const SEPARATORS = ["", "_", "-"];
+const SECRET_LABEL_WORDS = [
+  "password",
+  "passwd",
+  "secret",
+  ...SEPARATORS.map((separator) => `secret${separator}key`),
+  ...SEPARATORS.flatMap((first) => SEPARATORS.map((second) => `secret${first}access${second}key`)),
+  ...SEPARATORS.map((separator) => `api${separator}key`),
+  ...["access", "refresh", "auth"].flatMap((word) =>
+    SEPARATORS.map((separator) => `${word}${separator}token`)
+  ),
+];
+
+/** Label words whose trailing fragments must stay joined across streamed metadata values. */
+export const CREDENTIAL_LABEL_WORDS = [...SECRET_LABEL_WORDS, "authorization", "x-api-key"];
+
+const SECRET_LABEL =
+  String.raw`(?<![A-Za-z0-9_-])[A-Za-z0-9_-]*` +
+  `(?:${SECRET_LABEL_WORDS.join("|")})` +
+  String.raw`["']?\s*[:=]\s*["']?`;
+const SECRET_VALUE_CHAR = String.raw`[A-Za-z0-9._~+/=!@#$%^*:-]`;
+
+/** A label and a value that is still shorter than a match: the stream must not emit it yet. */
+export const LABELLED_SECRET_TAIL = new RegExp(`${SECRET_LABEL}${SECRET_VALUE_CHAR}{0,11}$`, "i");
+
 export const CREDENTIAL_PATTERNS: CredentialPattern[] = [
   { name: "openai_proj", regex: /sk-proj-[A-Za-z0-9_-]{20,}/g, replacement: "[REDACTED:openai]" },
   { name: "openai", regex: /\bsk-[A-Za-z0-9]{48}\b/g, replacement: "[REDACTED:openai]" },
@@ -24,6 +51,10 @@ export const CREDENTIAL_PATTERNS: CredentialPattern[] = [
   // look-alike costs nothing; one that under-redacts leaks a credential.
   { name: "groq", regex: /\bgsk_[A-Za-z0-9]{20,}/g, replacement: "[REDACTED:groq]" },
   { name: "xai", regex: /\bxai-[A-Za-z0-9]{20,}/g, replacement: "[REDACTED:xai]" },
+  // Same family: house access tokens (`oma_live_` + base64url, 43 chars in
+  // production) had no entry either. `{20,}` spares the short placeholders
+  // quoted in setup guides (`oma_live_xxx`) and short test fixtures.
+  { name: "oma_live", regex: /\boma_live_[A-Za-z0-9_-]{20,}/g, replacement: "[REDACTED:oma]" },
   // {20,} rather than the exact {35} of a standard 39-char Google API key. #12506 added
   // this pattern with the exact length; #12620 landed the anti-drift test that asserts
   // /\bAIza[A-Za-z0-9_-]{20,}/ must not survive. Anything shorter or longer than 39 was
@@ -68,8 +99,11 @@ export const CREDENTIAL_PATTERNS: CredentialPattern[] = [
   { name: "mailgun", regex: /key-[a-f0-9]{32}/g, replacement: "[REDACTED:mailgun]" },
   {
     name: "private_key",
+    // The body may not contain "-----", so a scan from one BEGIN stops at the next
+    // marker instead of running to the end of the text: linear even for a body of
+    // repeated BEGIN headers with no END. A real PEM body never contains "-----".
     regex:
-      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/g,
+      /-----BEGIN (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----(?:[^-]|-(?!----))*-----END (?:RSA |EC |DSA |OPENSSH |PGP )?PRIVATE KEY-----/g,
     replacement: "[REDACTED:private_key]",
   },
   {
@@ -87,6 +121,16 @@ export const CREDENTIAL_PATTERNS: CredentialPattern[] = [
     regex:
       /((?:["\x27]?(?:Authorization|x-api-key|api-key|apikey)["\x27]?\s*[:=]\s*["\x27]?)(?:(?:Bearer|Basic|Token)\s+)?)[A-Za-z0-9._~+/=-]{10,}/gi,
     replacement: "$1[REDACTED:auth_header]",
+  },
+  // A value behind a label (.env, YAML, JSON, query string): `DB_PASSWORD=…`, `client_secret: …`,
+  // `?api_key=…`. These carry no provider prefix, so no pattern above knows them. The 12-character
+  // floor keeps prose such as `password: required` readable. A first character of `$` or `%` is a
+  // variable reference, and `[`, `<`, `{` end the value class, so `[REDACTED:…]`, `<placeholder>`
+  // and `${VAR}` stay as they are. Must stay above the `sk-` fallback, which is the last entry.
+  {
+    name: "labelled_secret",
+    regex: new RegExp(`(${SECRET_LABEL})(?![$%])${SECRET_VALUE_CHAR}{12,}`, "gi"),
+    replacement: "$1[REDACTED:secret]",
   },
   // GHSA-r4q7-7f24-m29p: generic `sk-` fallback for every OpenAI-compatible provider whose
   // key is not exactly 48 chars (DeepSeek 32-hex, Moonshot/Kimi 47-49, Together, …). The

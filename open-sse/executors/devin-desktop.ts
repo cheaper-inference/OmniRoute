@@ -12,14 +12,15 @@ import { gunzipSync } from "node:zlib";
 import { PROVIDERS } from "../config/constants.ts";
 import { buildErrorBody, sanitizeErrorMessage } from "../utils/error.ts";
 import { BaseExecutor, mergeUpstreamExtraHeaders, type ExecuteInput } from "./base.ts";
+import { getObservedOutputCeiling } from "../config/observedOutputCeilings.ts";
 
-const DEVIN_DESKTOP_BASE_URL = "https://server.codeium.com";
+export const DEVIN_DESKTOP_BASE_URL = "https://server.codeium.com";
 const DEVIN_DESKTOP_CHAT_PATH = "/exa.api_server_pb.ApiServerService/GetChatMessage";
 const DEVIN_DESKTOP_AUTH_PATH = "/exa.auth_pb.AuthService/GetUserJwt";
 const DEVIN_DESKTOP_CHAT_URL = `${DEVIN_DESKTOP_BASE_URL}${DEVIN_DESKTOP_CHAT_PATH}`;
 
 const DEVIN_UPSTREAM_IDE_NAME = "windsurf";
-const VERIFIED_DEVIN_DESKTOP_VERSION = "3.6.27";
+const VERIFIED_DEVIN_DESKTOP_VERSION = "3.17.20";
 // The installed Desktop bundle exposes codeiumVersion 1.48.2. The exact runtime
 // getter has not been independently proven, so keep this distinct from the app
 // version and allow a validated override rather than claiming they are equal.
@@ -30,6 +31,37 @@ const CONNECT_COMPRESSED_FLAG = 0x01;
 const CONNECT_END_STREAM_FLAG = 0x02;
 const MAX_CONNECT_FRAME_BYTES = 16 * 1024 * 1024;
 const MAX_AUTH_RESPONSE_BYTES = 1024 * 1024;
+const DEVIN_DESKTOP_PROVIDER_ID = "devin-desktop";
+
+/**
+ * Per-turn output ceiling measured on the live Devin upstream, or null when none is proven.
+ *
+ * The Connect GetChatMessage request carries no output-token field, so the account plan picks
+ * the reply budget server-side (1024 completion tokens for `swe-2-flash-medium` and
+ * `swe-1-6-slow`; the evidence is in `OBSERVED_OUTPUT_CEILINGS`). A reply cut at that
+ * ceiling still arrives with stopReason "stop".
+ */
+export function resolveDevinDesktopOutputCeiling(model: string): number | null {
+  return getObservedOutputCeiling(DEVIN_DESKTOP_PROVIDER_ID, model);
+}
+
+/**
+ * Append the per-turn output budget to the upstream system prompt.
+ *
+ * Without this the model plans answers that need more than the server allows and
+ * gets cut mid-sentence; with it, long work is split across turns and tool calls
+ * instead of being written as one oversized reply.
+ */
+export function applyDevinDesktopOutputBudgetGuidance(systemPrompt: string, model: string): string {
+  const ceiling = resolveDevinDesktopOutputCeiling(model);
+  if (ceiling === null) return systemPrompt;
+  const guidance = [
+    `Output budget: this deployment truncates any single response at ${ceiling} tokens.`,
+    "Keep every reply under that limit — short prose plus tool calls rather than long explanations,",
+    "and split work that needs more room across several turns.",
+  ].join(" ");
+  return systemPrompt ? `${systemPrompt}\n\n${guidance}` : guidance;
+}
 
 export function resolveDevinDesktopVersion(): string {
   const override = process.env.DEVIN_DESKTOP_VERSION?.trim() ?? "";
@@ -463,7 +495,7 @@ function decodeToolCall(bytes: Uint8Array): DevinToolCallDelta {
     if (field.wireType !== 2) continue;
     if (field.fieldNumber === 1) result.id = TEXT_DECODER.decode(field.value);
     else if (field.fieldNumber === 2) result.name = TEXT_DECODER.decode(field.value);
-    else if (field.fieldNumber === 3) result.arguments = TEXT_DECODER.decode(field.value);
+    else if (field.fieldNumber === 3) result.arguments += TEXT_DECODER.decode(field.value);
   }
   return result;
 }
@@ -483,7 +515,9 @@ function decodeGetChatMessageResponse(bytes: Uint8Array): DecodedResponse {
       result.stopReason = field.value;
     } else if (field.wireType === 2 && field.fieldNumber === 6) {
       const toolCall = decodeToolCall(field.value);
-      if (toolCall.id) result.toolCalls.push(toolCall);
+      // Tool call argument fragments arrive as id-less submessages; keep them
+      // so the emit loop can forward them as continuation deltas.
+      if (toolCall.id || toolCall.name || toolCall.arguments) result.toolCalls.push(toolCall);
     } else if (field.wireType === 2 && field.fieldNumber === 7) {
       result.usage = decodeUsage(field.value);
     } else if (field.wireType === 2 && field.fieldNumber === 9) {
@@ -518,6 +552,23 @@ function finishReason(stopReason: number, hasToolCalls: boolean): string {
   if (stopReason === 3) return "length";
   if (stopReason === 11) return "content_filter";
   return "stop";
+}
+
+/**
+ * The upstream reports "stop" even when it cut the answer at the account's output ceiling.
+ * Report "length" then, so the client can continue instead of keeping half a sentence as a
+ * finished answer.
+ */
+function reportedFinishReason(
+  stopReason: number,
+  hasToolCalls: boolean,
+  model: string,
+  usage: { outputTokens: number } | null
+): string {
+  const upstream = finishReason(stopReason, hasToolCalls);
+  if (upstream !== "stop" || usage === null) return upstream;
+  const ceiling = resolveDevinDesktopOutputCeiling(model);
+  return ceiling !== null && usage.outputTokens >= ceiling ? "length" : upstream;
 }
 
 function serviceBaseUrl(baseUrl: string): string {
@@ -680,7 +731,7 @@ export class DevinDesktopExecutor extends BaseExecutor {
       apiKey,
       userJwt,
       model,
-      systemPrompt: converted.systemPrompt,
+      systemPrompt: applyDevinDesktopOutputBudgetGuidance(converted.systemPrompt, model),
       prompts: converted.prompts,
       sessionId,
       cascadeId,
@@ -768,6 +819,8 @@ export class DevinDesktopExecutor extends BaseExecutor {
         let roleEmitted = false;
         let stopReason = 0;
         const toolCallIndexes = new Map<string, number>();
+        let lastToolCallIndex: number | undefined;
+        let orphanArguments = "";
         let usage: DevinUsage | null = null;
         let trailerError: ConnectTrailerError | null = null;
         let sawEndStream = false;
@@ -800,13 +853,29 @@ export class DevinDesktopExecutor extends BaseExecutor {
             if (response.thinking) emitChunk({ reasoning_content: response.thinking });
             if (response.text) emitChunk({ content: response.text });
             for (const toolCall of response.toolCalls) {
-              const existingIndex = toolCallIndexes.get(toolCall.id);
+              // A fragment that arrives before any id'd call has nothing to continue:
+              // hold it and prepend it to the first call instead of emitting an
+              // index-0 delta with no id or name.
+              if (!toolCall.id && lastToolCallIndex === undefined) {
+                orphanArguments += toolCall.arguments;
+                continue;
+              }
+              // Argument fragments have no id: they continue the previous tool
+              // call and must be emitted as deltas on that same index.
+              const existingIndex = toolCall.id
+                ? toolCallIndexes.get(toolCall.id)
+                : lastToolCallIndex;
               const index = existingIndex ?? toolCallIndexes.size;
-              const firstDelta = existingIndex === undefined;
-              if (firstDelta) toolCallIndexes.set(toolCall.id, index);
+              const firstDelta = Boolean(toolCall.id) && existingIndex === undefined;
+              if (toolCall.id) {
+                if (firstDelta) toolCallIndexes.set(toolCall.id, index);
+                lastToolCallIndex = index;
+              }
               const functionDelta: Record<string, string> = {};
               if (toolCall.name) functionDelta.name = toolCall.name;
-              if (toolCall.arguments) functionDelta.arguments = toolCall.arguments;
+              const args = firstDelta ? orphanArguments + toolCall.arguments : toolCall.arguments;
+              if (firstDelta) orphanArguments = "";
+              if (args) functionDelta.arguments = args;
               emitChunk({
                 tool_calls: [
                   {
@@ -876,7 +945,12 @@ export class DevinDesktopExecutor extends BaseExecutor {
               {
                 index: 0,
                 delta: {},
-                finish_reason: finishReason(stopReason, toolCallIndexes.size > 0),
+                finish_reason: reportedFinishReason(
+                  stopReason,
+                  toolCallIndexes.size > 0,
+                  model,
+                  usage
+                ),
               },
             ],
           };

@@ -18,10 +18,8 @@
 
 /**
  * Official Kimi (Moonshot AI) brand blue — matches the Kimi app icon
- * (#1783FF on white). Card accent classes in `ProviderCard.tsx` use this exact
- * hex as Tailwind arbitrary values (Tailwind's JIT scanner requires a static
- * literal in the className string, so it cannot reference this constant
- * directly) — keep them in sync with this value if it ever changes.
+ * (#1783FF on white). The partner cards, chips and banners pass it to the kit's
+ * `brandColor` / `brandTintVars`, which derive the tint, ink and border from it.
  */
 export const KIMI_BRAND_COLOR = "#1783FF";
 
@@ -30,16 +28,15 @@ export const CHEAPERINFERENCE_BRAND_COLOR = "#31f889";
 
 /**
  * Every Kimi/Moonshot dashboard-catalog provider id (`src/shared/constants/providers/`),
- * including the two `hiddenFromDashboard` aliases that never render their own
- * card today — kept here so the set stays correct if that ever changes.
+ * including the hidden Coding API-key entry and the legacy Moonshot spelling.
  *
- *  - "kimi"               legacy Moonshot API alias — apikey category, hiddenFromDashboard
+ *  - "kimi"               canonical Open Platform API — apikey category (visible card)
  *  - "kimi-coding"        Kimi Code CLI — oauth category (visible card)
  *  - "kimi-coding-apikey" Kimi Code API Key — apikey category, hiddenFromDashboard
  *                         (its connections fold into the kimi-coding card, see
  *                         PROVIDER_CONNECTION_ALIASES in providerPageUtils.ts)
  *  - "kimi-web"           Kimi Web — web-cookie category (visible card)
- *  - "moonshot"           Moonshot AI — apikey category (visible card)
+ *  - "moonshot"           legacy API spelling for saved connections
  */
 const KIMI_PROVIDER_IDS: readonly string[] = [
   "kimi",

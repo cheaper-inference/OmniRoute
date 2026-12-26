@@ -1,13 +1,20 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { getProviderConnections } from "@/lib/db/providers";
 import { getCachedSettings } from "@/lib/db/readCache";
 import { getWalMaintenanceState } from "@/lib/db/walMaintenance";
-import { buildHealthPayload } from "@/lib/monitoring/observability";
+import {
+  buildHealthPayload,
+  countStaleDbNonOkConnections,
+  summarizeConnectionCooldown,
+} from "@/lib/monitoring/observability";
+import { getEventLoopStallStats as readEventLoopStallStats } from "@/lib/healthzLag";
 import { readRunningBuildSha } from "@/lib/monitoring/buildSha";
 import { APP_CONFIG } from "@/shared/constants/config";
 import { AI_PROVIDERS } from "@/shared/constants/providers";
 import { isAuthenticated } from "@/shared/utils/apiAuth";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
+import { buildErrorBody } from "@omniroute/open-sse/utils/error";
 
 /**
  * GET /api/monitoring/health — System health overview
@@ -21,14 +28,14 @@ import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 // fill, scrapes always receive the last payload immediately. An expired entry
 // is refreshed in the background — never by awaiting live credential probes.
 let healthPayloadCache: { payload: unknown; expiresAt: number } | null = null;
-let healthPayloadRefreshInFlight = false;
+let healthPayloadRefresh: Promise<unknown> | null = null;
 let healthPayloadCacheGeneration = 0;
-const HEALTH_PAYLOAD_TTL_MS = 1000;
+const HEALTH_PAYLOAD_TTL_MS = 30_000;
 
 /** Test-only: drop the in-process health payload cache. */
 export function __test_resetMonitoringHealthPayloadCache(): void {
   healthPayloadCache = null;
-  healthPayloadRefreshInFlight = false;
+  healthPayloadRefresh = null;
   healthPayloadCacheGeneration += 1;
   deepHealthVerdictCache = null;
   deepHealthRefreshInFlight = false;
@@ -66,20 +73,27 @@ function serveHealthPayload(fullView: boolean, payload: unknown) {
 }
 
 function scheduleHealthPayloadRefresh(): void {
-  if (healthPayloadRefreshInFlight) return;
-  healthPayloadRefreshInFlight = true;
-  setImmediate(() => {
-    rebuildHealthPayload()
-      .catch((error) => {
-        console.warn(
-          "[API] GET /api/monitoring/health background refresh failed:",
-          error instanceof Error ? error.message : error
-        );
-      })
-      .finally(() => {
-        healthPayloadRefreshInFlight = false;
-      });
+  void startHealthPayloadRefresh().catch((error) => {
+    console.warn(
+      "[API] GET /api/monitoring/health background refresh failed:",
+      error instanceof Error ? error.message : error
+    );
   });
+}
+
+function startHealthPayloadRefresh(): Promise<unknown> {
+  if (healthPayloadRefresh) return healthPayloadRefresh;
+
+  const generation = healthPayloadCacheGeneration;
+  const refresh = new Promise<unknown>((resolve, reject) => {
+    setImmediate(() => {
+      void rebuildHealthPayload(generation).then(resolve, reject);
+    });
+  }).finally(() => {
+    if (healthPayloadRefresh === refresh) healthPayloadRefresh = null;
+  });
+  healthPayloadRefresh = refresh;
+  return refresh;
 }
 
 // Deep verdict helpers: the verdict never alters `status` — it rides along as
@@ -101,7 +115,8 @@ function refreshDeepHealthVerdict(): void {
           await import("@/lib/monitoring/observability");
         const { getCachedSettings } = await import("@/lib/db/readCache");
         const settings = (await getCachedSettings()) as Record<string, unknown>;
-        const deepHealthUrl = typeof settings.deepHealthUrl === "string" ? settings.deepHealthUrl : "";
+        const deepHealthUrl =
+          typeof settings.deepHealthUrl === "string" ? settings.deepHealthUrl : "";
         if (!deepHealthUrl) return;
         const deepHealthToken =
           typeof settings.deepHealthToken === "string" ? settings.deepHealthToken : undefined;
@@ -119,8 +134,61 @@ function refreshDeepHealthVerdict(): void {
   });
 }
 
+// ?provider=<id>[&unhealthRatioThreshold=0..1]: one provider pool as counts plus one verdict, so a
+// plain uptime monitor can alert on pool degradation from the HTTP status alone. An active account
+// is unhealthy when its stored test status is a known non-ok or it is cooling down. A pool with no
+// active account counts as fully unhealthy. Counts only: no account name, id or key leaves here.
+const poolQuerySchema = z.object({
+  provider: z.string().trim().min(1).max(64),
+  unhealthRatioThreshold: z.coerce.number().min(0).max(1).default(0.5),
+});
+
+async function poolHealthResponse(request: Request, authError: Response | null) {
+  if (authError) return authError;
+  const { searchParams } = new URL(request.url);
+  const parsed = poolQuerySchema.safeParse({
+    provider: searchParams.get("provider") || undefined,
+    unhealthRatioThreshold: searchParams.get("unhealthRatioThreshold") || undefined,
+  });
+  if (!parsed.success) {
+    return NextResponse.json(
+      buildErrorBody(400, parsed.error.issues[0]?.message ?? "Invalid query parameters"),
+      { status: 400 }
+    );
+  }
+  const { provider, unhealthRatioThreshold } = parsed.data;
+  const connections = await getProviderConnections({ provider, isActive: true });
+  const nowMs = Date.now();
+  const unhealthy = connections.filter(
+    (connection) =>
+      countStaleDbNonOkConnections([connection]) > 0 ||
+      Object.keys(summarizeConnectionCooldown([connection], nowMs)).length > 0
+  ).length;
+  const total = connections.length;
+  // Judge on the exact ratio; round only the value shown in the body (1/3 must fail a 0.33 bar).
+  const exactRatio = total === 0 ? 1 : unhealthy / total;
+  const unhealthyRatio = Math.round(exactRatio * 100) / 100;
+  const summaryHealth = exactRatio <= unhealthRatioThreshold;
+  return NextResponse.json(
+    {
+      provider,
+      total,
+      healthy: total - unhealthy,
+      unhealthy,
+      unhealthyRatio,
+      unhealthRatioThreshold,
+      summaryHealth,
+    },
+    { status: summaryHealth ? 200 : 503 }
+  );
+}
+
 export async function GET(request: Request) {
-  const fullView = (await requireManagementAuth(request, { alwaysRequireAuth: true })) === null;
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
+  if (new URL(request.url).searchParams.has("provider")) {
+    return poolHealthResponse(request, authError);
+  }
+  const fullView = authError === null;
   const wantDeep = fullView && isDeepHealthOptedIn(request);
   if (wantDeep) refreshDeepHealthVerdict();
   const cachedNow = Date.now();
@@ -132,7 +200,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const payload = await rebuildHealthPayload();
+    const payload = await startHealthPayloadRefresh();
     return serveHealthPayload(fullView, withDeepHealth(payload, wantDeep));
   } catch (error) {
     console.error("[API] GET /api/monitoring/health error:", error);
@@ -162,8 +230,7 @@ export async function GET(request: Request) {
   }
 }
 
-async function rebuildHealthPayload(): Promise<unknown> {
-  const generation = healthPayloadCacheGeneration;
+async function rebuildHealthPayload(generation: number): Promise<unknown> {
   const readHealthValue = <T>(label: string, reader: () => T, fallback: T): T => {
     try {
       return reader();
@@ -196,6 +263,7 @@ async function rebuildHealthPayload(): Promise<unknown> {
     localHealthModule,
     adaptiveAdmissionModule,
     chatAdmissionModule,
+    emptyTurnStatsModule,
     settingsResult,
     connectionsResult,
   ] = await Promise.allSettled([
@@ -209,6 +277,7 @@ async function rebuildHealthPayload(): Promise<unknown> {
     import("@/lib/localHealthCheck"),
     import("@omniroute/open-sse/services/admission/runtime.ts"),
     import("@/shared/middleware/chatBodyAdmission"),
+    import("@omniroute/open-sse/utils/emptyTurnStats.ts"),
     getCachedSettings(),
     getProviderConnections(),
   ]);
@@ -302,6 +371,16 @@ async function rebuildHealthPayload(): Promise<unknown> {
   // admission gates. getWalMaintenanceState never throws and never touches
   // the DB — a monitoring read stays cheap. Additive key, nothing moves.
   const walMaintenance = readHealthValue("wal maintenance", () => getWalMaintenanceState(), null);
+  // Stall counters from the boot recorder (static import above; readHealthValue
+  // traces a failure and falls back to {0,0}, so health stays 200).
+  const eventLoopStall = readHealthValue("event loop stall", () => readEventLoopStallStats(), {
+    count: 0,
+    maxMs: 0,
+  });
+  const emptyTurnsByModel =
+    emptyTurnStatsModule.status === "fulfilled"
+      ? readHealthValue("empty turns", () => emptyTurnStatsModule.value.getEmptyTurnsByModel(), {})
+      : {};
 
   const payload = buildHealthPayload({
     appVersion: APP_CONFIG.version,
@@ -328,6 +407,8 @@ async function rebuildHealthPayload(): Promise<unknown> {
     adaptiveAdmission,
     chatAdmission,
     walMaintenance,
+    eventLoopStall,
+    emptyTurnsByModel,
   });
 
   if (generation === healthPayloadCacheGeneration) {

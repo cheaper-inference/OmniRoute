@@ -12,38 +12,38 @@ AgentBridge jẹ́ proxy MITM (Man-in-the-Middle) ti OmniRoute, èyí tí ń dá
 
 ---
 
-## §1 Àkótán
+## §1 Akopọ
 
-### Kí ni AgentBridge?
+### Kini AgentBridge?
 
-Nígbà tí aṣojú IDE kan (fún àpẹẹrẹ, GitHub Copilot, Cursor, Claude Code) bá ṣe ìpè API, ó máa ń sopọ̀ tààrà sí olùpèsè AI òkè (OpenAI, Anthropic, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ). AgentBridge máa ń dá àsopọ̀ yẹn dúró ní gbangba ní ìpele TLS — láì nílò ìyípadà èyíkéyìí sí ìṣètò aṣojú — ó sì tún ìbéèrè náà kọ láti gba OmniRoute kọjá.
+Nigbati aṣoju IDE kan (fun apẹẹrẹ, GitHub Copilot, Cursor, koodu Claude ) ṣe ipe API, o sopọ taara si olupese AI oke (OpenAI, Anthropic, ati bẹbẹ lọ). AgentBridge ṣe idilọwọ asopọ yẹn ni gbangba ni ipele TLS — laisi nilo eyikeyi iṣeto iṣeto aṣoju ayipada — ati atunkọ ibeere naa nipasẹ OmniRoute.
 
-Èyí túmọ̀ sí pé o lè:
+Eyi tumọ si pe o le:
 
-- **Darí aṣojú èyíkéyìí padà sí olùpèsè èyíkéyìí**: Ṣé Copilot ń bá OpenAI sọ̀rọ̀? Darí rẹ̀ padà sí Anthropic Claude, Gemini, tàbí èyíkéyìí nínú àwọn olùpèsè 352 ti OmniRoute.
-- **Lo àwọn ìbámu awoṣe**: `gemini-3-flash` → `claude-sonnet-4.7` ní gbangba ní ìpele olùṣàkóso.
-- **Ṣàkíyèsí gbogbo ìrìnàjò aṣojú**: gbogbo ìbéèrè tí a dá dúró ni a máa ń tẹ̀jáde sí [Traffic Inspector](./TRAFFIC_INSPECTOR.md).
-- **Lo agbára ìfaradà OmniRoute**: ìdarí ìrìnàjò àkójọpọ̀, àwọn olùdá àyíká dúró, àwọn ọ̀nà àfidípò, àti ìtọ́pasẹ̀ iye owó tún ń ṣiṣẹ́ fún ìrìnàjò aṣojú IDE.
+- **Yipada eyikeyi aṣoju si olupese eyikeyi** : Copilot sọrọ si OpenAI? Ṣe àtúnjúwe sí Anthropic Claude, Gemini, tabi eyikeyi ninu awọn olupese OmniRoute's 541.
+- **Waye awọn aworan agbaye** : `gemini-3-flash` → `claude-sonnet-4.7` ni gbangba ni ipele oluṣakoso.
+- **Ṣe akiyesi gbogbo ijabọ aṣoju** : Gbogbo ibeere ti o gba wọle ni a gbejade si [Oluyewo Ijabọ](./TRAFFIC_INSPECTOR.md).
+- **Waye resilience OmniRoute** : ipa ọna konbo, awọn fifọ iyika, awọn ipadasẹhin, ati iṣẹ ipasẹ iye owo fun ijabọ aṣoju IDE paapaa.
 
-### Ipò rẹ̀ ní ìfiwéra pẹ̀lú ọjà
+### Ipo la oja
 
-| Ẹ̀ya ara ẹrọ         | 9router | anti-api | llm-interceptor | **OmniRoute AgentBridge** |
-| ------------------- | :-----: | :------: | :-------------: | :-----------------------: |
-| Antigravity         |    ✓    |    ✓     |        —        |             ✓             |
-| GitHub Copilot      |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)          |    ✓    |    ✓     |        —        |             ✓             |
-| OpenAI Codex        |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE          |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries      |    —    |    ✓     |        —        |             ✓             |
-| Claude Code         |    —    |    —     |        ✓        |             ✓             |
-| Open Code           |    —    |    —     |        ✓        |             ✓             |
-| Trae                |    —    |    —     |        —        |      🔍 A ń ṣèwádìí       |
-| Ìṣàkóso dasibodu    |    ✓    |    ✗     |        ✗        |             ✓             |
-| Olùṣàyẹ̀wò ìrìnàjò   |    ✗    |    ✗     |        ✓        |             ✓             |
-| Ìdarí OmniRoute     |    ✗    |    ✗     |        ✗        |             ✓             |
-| Ìṣàkóso ìbámu awoṣe |    ✗    |    ✗     |        ✗        |             ✓             |
-| Àkójọ ìforíjìn      |    ✗    |    ✗     |        ✓        |             ✓             |
-| Ìwé-ẹ̀rí CA òkè      |    ✗    |    ✗     |        ✓        |             ✓             |
+| Ẹya ara ẹrọ            | 9 olulana | egboogi-api | llm-interceptor | **OmniRoute AgentBridge** |
+| ---------------------- | :-------: | :---------: | :-------------: | :-----------------------: |
+| Antigravity            |     ✓     |      ✓      |        —        |             ✓             |
+| GitHub Copilot         |     ✓     |      ✓      |        —        |             ✓             |
+| Kiro (AWS)             |     ✓     |      ✓      |        —        |             ✓             |
+| OpenAI Codex           |     —     |      ✓      |        —        |             ✓             |
+| Cursor IDE             |     ✓     |      ✓      |        —        |             ✓             |
+| Zed Industries         |     —     |      ✓      |        —        |             ✓             |
+| Claude koodu           |     —     |      —      |        ✓        |             ✓             |
+| Ṣi koodu               |     —     |      —      |        ✓        |             ✓             |
+| Trae                   |     —     |      —      |        —        |         🔍 Iwadii         |
+| Dasibodu UI            |     ✓     |      ✗      |        ✗        |             ✓             |
+| Oluyewo ijabọ          |     ✗     |      ✗      |        ✓        |             ✓             |
+| OmniRoute afisona      |     ✗     |      ✗      |        ✗        |             ✓             |
+| Awoṣe aworan agbaye UI |     ✗     |      ✗      |        ✗        |             ✓             |
+| Fori akojọ             |     ✗     |      ✗      |        ✓        |             ✓             |
+| Ilọsiwaju CA ijẹrisi   |     ✗     |      ✗      |        ✓        |             ✓             |
 
 ---
 
@@ -183,24 +183,24 @@ tí ó dúró ṣinṣin, ń yọ àkójọ ìdènà hop-by-hop/framing tí a p�
 
 ---
 
-## §3 Ìṣètò
+## §3 Iṣeto
 
-### 3.1 Bẹ̀rẹ̀/dá olupin MITM dúró
+### 3.1 Start/stop MITM
 
-Lo Káàdì Olùpín AgentBridge ní `/dashboard/tools/agent-bridge`:
+Lo kaadi olupin AgentBridge ni `/dashboard/tools/agent-bridge`:
 
-| Ìgbésẹ̀          | Àpèjúwe                                                                     |
-| --------------- | --------------------------------------------------------------------------- |
-| Bẹ̀rẹ̀ Olùpín     | Ó ṣe ìpilẹ̀ṣẹ̀ `src/mitm/server.cjs` lórí port 443                            |
-| Dá Olùpín Dúró  | Ó pa child process náà pẹ̀lú ìṣọ́ra                                           |
-| Tun Olùpín Bẹ̀rẹ̀ | Dádúró + bẹ̀rẹ̀ (ó gba àwọn àyípadà target tuntun)                            |
-| Fọkàn Tán Cert  | Ó fi `DATA_DIR/mitm/ca.crt` sínú ibi ìgbẹ́kẹ̀lé OS                            |
-| Ṣàgbàsílẹ̀ Cert  | Ó ṣàgbàsílẹ̀ `ca.crt` fún fífi sori ẹrọ lọ́wọ́                                 |
-| Tún Cert Ṣẹ̀dá   | Ó ṣẹ̀dá keypair CA tuntun (gbogbo cert tó wà fún agent kọ̀ọ̀kan kò ní wúlò mọ́) |
+| Iṣe                 | Apejuwe                                                                                                                                                                                                                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bẹrẹ Server         | Spawns `src/mitm/server.cjs` lori ibudo 443. Labẹ awoṣe root-CA o ṣẹda `ca.crt` ni ibẹrẹ akọkọ ati gbekele ijẹrisi ti nṣiṣe lọwọ nigbati ọrọ igbaniwọle sudo kan wa.                                                                                                                                                                            |
+| Duro Server         | Ore-ọfẹ tiipa ilana ọmọ naa                                                                                                                                                                                                                                                                                                                     |
+| Tun olupin bẹrẹ     | Da ibere + duro (mu awọn ayipada ibi-afẹde ati iwe-ẹri atunbi)                                                                                                                                                                                                                                                                                  |
+| Iwe-ẹri igbẹkẹle    | Fi iwe-ẹri ti nṣiṣe lọwọ sinu ile itaja igbekele OS : `DATA_DIR/mitm/ca.crt` labẹ awoṣe root-CA, `DATA_DIR/mitm/server.crt` lori fifi sori ẹrọ-ogun kan                                                                                                                                                                                         |
+| Ṣe igbasilẹ Iwe-ẹri | Ṣe igbasilẹ iwe-ẹri ti nṣiṣe lọwọ fun fifi sori afọwọṣe (`omniroute-mitm-ca.crt` = `ca.crt`, tabi `omniroute-mitm.crt` = `server.crt` lori fifi sori ewe-legacy)                                                                                                                                                                                |
+| Atunse Cert         | Maṣe yi awoṣe ijẹrisi pada. Legacy-leaf fi sori ẹrọ: mints `server.crt`/`server.key` tuntun kan (tun olupin bẹrẹ lati sin). Gbongbo-CA awoṣe: yiyi `ca.crt`/`ca.key`, kọ nigba ti olupin nṣiṣẹ; CA atijọ ti o gbẹkẹle ko ni igbẹkẹle akọkọ (nilo ọrọ igbaniwọle sudo), tabi yiyi ti parẹ. Awọn alabara gbọdọ gbekele CA tuntun lẹẹkansi lẹhinna |
 
-### 3.2 Fọkàn tán ìwé-ẹ̀rí náà
+### 3.2 Gbẹkẹle ijẹrisi naa
 
-OS gbọ́dọ̀ fọkàn tán ìwé-ẹ̀rí CA AgentBridge kí àwọn IDE tó lè gba ìsopọ̀ MITM.
+Iwe ijẹrisi AgentBridge CA gbọdọ jẹ igbẹkẹle nipasẹ OS ṣaaju ki IDEs yoo gba asopọ MITM naa.
 
 **Linux (NSS — Chrome/Firefox):**
 
@@ -221,112 +221,87 @@ sudo security add-trusted-cert -d -r trustRoot \
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-Tàbí lo bọ́tìnì "Fọkàn Tán Cert" nínú dashboard (ó máa ṣiṣẹ́ command tó yẹ fún OS rẹ, pẹ̀lú ìbéèrè sudo bí ó bá pọndandan).
+Tabi lo bọtini "Igbẹkẹle Igbẹkẹle" ninu dasibodu (nṣiṣẹ aṣẹ ti o yẹ fun OS rẹ, pẹlu sudo tọ ti o ba nilo).
 
-#### Àwọn IDE tó dá lórí Electron máa ń kọ ibi ìgbẹ́kẹ̀lé OS sílẹ̀ (`NODE_EXTRA_CA_CERTS`)
+#### IDEs ti o da lori elekitironi foju pa ile itaja igbekele OS (`NODE_EXTRA_CA_CERTS`)
 
-Àwọn IDE kan — pàápàá jù lọ **Antigravity IDE**, àti àwọn app mìíràn tí a ṣẹ̀dá láti inú Electron / VS Code — ní
-runtime Node.js tiwọn nínú wọn, èyí tí **kì í ṣàyẹ̀wò ibi ìgbẹ́kẹ̀lé OS** fún
-`fetch`/HTTPS tó ń jáde. Fífi CA sí ìpele ìgbẹ́kẹ̀lé OS/NSS tó fún **backend** abinibi IDE
-(fún àpẹẹrẹ, olupin èdè Go, tó ń lo àkójọpọ̀ CA OS), ṣùgbọ́n **frontend Electron** yóò
-ṣì kùnà TLS — èyí lè hàn bí ẹni pé a ti _yọ app náà kúrò nínú àkọọ́lẹ̀_ tàbí pé ó ń fi _"àṣìṣe ìsopọ̀"_
-hàn, bó tilẹ̀ jẹ́ pé àkọsílẹ̀ MITM fi hàn pé àwọn ìpè bootstrap backend ń dá `200` padà. Ìgbésẹ̀ méjì ni
-a nílò, àwọn méjèèjì sì ṣe pàtàkì:
+Diẹ ninu IDEs — pataki**Antigravity IDE** , ati awọn ohun elo Electron / VS miiran ti o jẹri koodu — di akoko asiko asiko Node.js tiwọn ti** ko kan si ile itaja igbekele OS** fun `fetch`/HTTPS ti njade. Gbẹkẹle CA ni ipele OS/NSS ti to fun abinibi IDE** ẹhin** (fun apẹẹrẹ olupin ede Go ti o nlo lapapo OS CA. Eyi ti o wa ninu Antigravity 2.25.0 lori macOS ni a royin lati kọ awọn CA ti o gbẹkẹle OS, wo Awọn idiwọn ti a mọ ni §5), ṣugbọn awọn**Electron iwaju** yoo tun kuna TLS — o roboto bi awọn app ti wa ni _logged out_ tabi fifi a _"aṣiṣe asopọ"_ ani tilẹ MITM log fihan awọn backend's bootstrap awọn ipe pada `200`. Awọn igbesẹ meji ni a nilo, ati awọn mejeeji ṣe pataki:
 
-1. Tọ́ka runtime náà sí CA ní tààrà:
+1. Tọkasi akoko ṣiṣe ni CA ni gbangba:
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **Ṣí IDE náà láti inú shell yẹn.** Ṣíṣí i láti aami desktop / Dock / Start menu
-   kì í jogún àwọn export shell, `~/.config/environment.d/*.conf` sì kàn máa ṣiṣẹ́ lẹ́yìn
-   ìwọlé graphical tuntun. Pa IDE náà pátápátá kọ́kọ́ — singleton lock Electron túmọ̀ sí pé ìṣíṣí
-   kejì kàn máa dojúkọ process tó ti wà, a sì máa kọ environment tuntun sílẹ̀.
+2. **Lọlẹ IDE lati ikarahun yẹn.** Bibẹrẹ lati aami tabili tabili / Dock / Akojọ aṣayan ṣe** kii ṣe** jogun ikarahun okeere, ati `~/.config/environment.d/*.conf` kan nikan lẹhin kan alabapade ayaworan wiwọle. Paarẹ ni kikun IDE akọkọ titii singleton — Electron tumọ si ifilọlẹ keji kan kan dojukọ ilana ti o wa tẹlẹ ati pe agbegbe tuntun ko bikita.
 
-Ìgbésẹ̀ ìgbẹ́kẹ̀lé OS + NSS tó wà lókè ṣì ṣe pàtàkì (Chromium network stack tí àwọn flow ìfàṣẹsí kan
-ń lò máa ń ka ibi ìpamọ́ NSS ti olumulo kọ̀ọ̀kan, ó sì ní àwọn pin aimi tirẹ̀ fún `*.googleapis.com` tí
-CA tí a fọkàn tán lórí ẹ̀rọ yóò borí). `NODE_EXTRA_CA_CERTS` ń bo ọ̀nà Node `fetch` ní àfikún sí i.
+Igbesẹ OS-igbekele + NSS ti o wa loke jẹ dandan (akopọ nẹtiwọọki Chromium ti a lo nipasẹ diẹ ninu awọn ṣiṣan auth ka ile itaja NSS olumulo-kọọkan, ati pe o ni awọn pinni aimi tirẹ fun `*.googleapis.com` pe CA ti o gbẹkẹle agbegbe bori). `NODE_EXTRA_CA_CERTS` bo ọna `fetch` Node lori oke rẹ.
 
-### 3.3 Ìdarí DNS
+### 3.3 DNS afisona
 
-Fún agent kọ̀ọ̀kan tí o fẹ́ dá sí ọ̀nà, àwọn host API rẹ̀ gbọ́dọ̀ yanjú sí `127.0.0.1`. AgentBridge máa ń ṣàkóso àwọn àkọọ́lẹ̀ `/etc/hosts` fúnra rẹ̀ nígbà tí o bá tan tàbí pa DNS fún agent kan nínú Olùrànlọ́wọ́ Ìṣètò.
+Fun aṣoju kọọkan ti o fẹ ṣe idilọwọ, agbalejo(s) API rẹ gbọdọ pinnu si `127.0.0.1`. AgentBridge n ṣakoso awọn titẹ sii `/etc/hosts` laifọwọyi nigbati o ba yipada DNS fun oluranlowo ninu Oluṣeto Iṣeto.
 
-Àpẹẹrẹ àwọn àkọọ́lẹ̀ `/etc/hosts` fún GitHub Copilot:
+Apẹẹrẹ awọn titẹ sii `/etc/hosts` fun GitHub Copilot:
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 Ìbáramu model
+### 3.4 Awoṣe aworan agbaye
 
-Lo Tábìlì Ìbáramu Model nínú káàdì agent kọ̀ọ̀kan láti ṣàlàyé àwọn ìbáramu orísun → target:
+Lo Tabili Iṣaworanhan Awoṣe ni kaadi aṣoju kọọkan lati ṣalaye orisun → awọn maapu ibi-afẹde:
 
-| Model orísun (abinibi agent) | Model target (OmniRoute) |
-| ---------------------------- | ------------------------ |
-| `gpt-4o`                     | `claude-sonnet-4.7`      |
-| `*` (wildcard)               | `claude-haiku-4.7`       |
+| Awoṣe orisun (abinibi aṣoju) | Awoṣe ibi-afẹde (OmniRoute) |
+| ---------------------------- | --------------------------- |
+| `gpt-4o`                     | `claude-sonnet-4.7`         |
+| `*` (kaadi egan)             | `claude-haiku-4.7`          |
 
-Wildcard `*` máa ń so model èyíkéyìí tí a kò mọ̀ pọ̀ mọ́ target tí a pàtó. A máa ń tọ́jú rẹ̀ sínú tábìlì `agent_bridge_mappings`.
+Wildcard `*` maapu awoṣe eyikeyi ti a ko mọ si ibi-afẹde pàtó. Tesiwaju ninu tabili `agent_bridge_mappings`.
 
-> **Ìmọ̀ràn — ṣàwárí àwọn ID model gidi ti agent náà.** IDE kan lè fi àwọn orúkọ model ránṣẹ́ tí ó yàtọ̀ sí
-> àwọn àmì UI rẹ̀, tí wọ́n sì lè yí padà láàárín àwọn ẹ̀yà pàtàkì. Fún àpẹẹrẹ **Antigravity 2** ń fi
-> `gemini-3.1-pro-low`, `gemini-pro-agent`, àti `gemini-3.1-flash-lite` ránṣẹ́ lórí nẹ́tíwọ́ọ̀kì — kì í ṣe
-> `gemini-2.5-pro` tí a fi hàn nínú docs àtijọ́. Fi chat kan ránṣẹ́ láìsí ìbáramu tó bá a mu: MITM
-> máa kọ `model:` tó wọlé gan-an sínú àkọsílẹ̀, yóò sì jẹ́ kí ìbéèrè náà kọjá. So iye gangan yẹn pọ̀ mọ́ target,
-> lẹ́yìn náà a ó dá ìbéèrè tó kàn sí ọ̀nà, a ó sì darí rẹ̀ sí target rẹ.
+> **Tip — ṣawari awoṣe gidi ti aṣoju IDs.** IDE le fi awọn orukọ awoṣe ranṣẹ ti o yatọ si awọn aami UI rẹ ati iyipada laarin awọn ẹya pataki. Fun apere**Antigravity 2** rán `gemini-3.1-pro-low`, `gemini-pro-agent`, ati `gemini-3.1-flash-lite` sori waya — kii ṣe `gemini-2.5-pro` ti o han ni awọn iwe aṣẹ agbalagba. Firanṣẹ iwiregbe kan pẹlu ko si aworan agbaye ti o baamu: MITM ṣe igbasilẹ `model:` ti nwọle ni deede ati gba ibeere naa kọja. Ṣe maapu iye gidi yẹn, lẹhinna ibeere ti o tẹle ti wa ni idilọwọ ati darí si ibi-afẹde rẹ.
 
-### 3.5 Ìkìlọ̀ ewu
+### 3.5 Ewu akiyesi
 
-AgentBridge máa ń dá àwọn credential (OAuth token, API key) tí IDE ń lò láti fi ìdánimọ̀ rẹ̀ múlẹ̀ lọ́dọ̀ àwọn olupèsè upstream sí ọ̀nà. A máa **bo wọ́n kí a tó kọ wọ́n sínú àkọsílẹ̀** (wo §2.7), ṣùgbọ́n layer MITM OmniRoute lè rí wọn. Nígbà àkọ́kọ́ tí a bá mú agent kọ̀ọ̀kan ṣiṣẹ́, modal ìkìlọ̀ ewu kan tí a lè pa yóò hàn.
+AgentBridge intercepts awọn iwe-ẹri (awọn ami OAuth, awọn bọtini API ) ti IDE nlo lati jẹri pẹlu awọn olupese oke. Awọn wọnyi ni** masked ṣaaju ki o to wọle** (wo §2.7) ṣugbọn o han si ipele OmniRoute's MITM. Imuṣiṣẹ akọkọ ti aṣoju kọọkan ṣe afihan modal akiyesi eewu ti o yọ kuro.
 
-### 3.6 Ìtọju & Àyẹ̀wò Ìṣòro
+### 3.6 Itọju & Aisan
 
-Dashboard náà ní káàdì **Ìtọju & Àyẹ̀wò Ìṣòro** (`AgentBridgeMaintenanceCard`, nínú `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) tó ń fi àwọn route MITM iṣẹ́-ṣiṣe tí kò ní UI tẹ́lẹ̀ hàn. Àkọlé kékeré rẹ̀ ni: _"Dán pipeline ìgbà-mú wò fúnra rẹ̀, dá ipò system tó ṣẹ́kù padà, kí o sì gbé ìṣètò rẹ lọ láàárín àwọn ẹ̀rọ."_ Àwọn olùrànlọ́wọ́ client káàdì náà wà nínú `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
+Dasibodu naa ṣafihan a** Itọju & Ayẹwo** kaadi (`AgentBridgeMaintenanceCard`, ni `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) ti o da awọn ipa ọna MITM ṣiṣẹ eyiti ko ni UI tẹlẹ. Akọle rẹ: _" Ṣe idanwo fun ara ẹni opo gigun ti epo, mu ipo eto eto ti o ṣẹku kuro, ki o si gbe iṣeto rẹ laarin awọn ẹrọ.”_ Awọn oluranlọwọ alabara kaadi n gbe ni `src/lib/inspector/agentBridgeMaintenanceApi.ts`.
 
-| Bọ́tìnì             | Ọ̀nà                                    | Ohun tí ó ń ṣe                                                                                                                                                                                                |
-| ------------------ | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Ṣàyẹ̀wò ìṣòro**   | `GET /api/tools/agent-bridge/diagnose` | Ó ń ṣiṣẹ́ àdánwò-ara-ẹni fún ọ̀nà-ṣiṣàn ìgbàlejádì, ó sì ń fi ìròyìn hàn fún àyẹ̀wò kọ̀ọ̀kan (✓/✗ + àbá àtúnṣe).                                                                                                   |
-| **Ṣàtúnṣe**        | `POST /api/tools/agent-bridge/repair`  | Ó ń dá ipò ètò MITM tí kò ní olùtọ́jú padà (àwọn àkọsílẹ̀ àfarawé DNS, root CA, aṣojú ètò) tí ìkọ̀lù tàbí SIGKILL fi sílẹ̀. Ó jẹ́ idempotent — ó ń jálẹ̀ pé "Kò sí ohun láti ṣàtúnṣe" nígbà tí ipò náà bá mọ́.       |
-| **Yọ CA kúrò**     | `DELETE /api/tools/agent-bridge/cert`  | Ó ń yọ ìgbẹ́kẹ̀lé kúrò lórí MITM root CA, ó sì ń yọ ọ́ kúrò nínú ibi ìpamọ́ ìgbẹ́kẹ̀lé OS (ní kedere, idempotent). A máa ń fi hàn nìkan nígbà tí CA bá ní ìgbẹ́kẹ̀lé lọ́wọ́lọ́wọ́; ó nílò ìmúdájú "Yọ CA kúrò?" lójú-ẹsẹ̀. |
-| **Gbé àtòpọ̀ jáde** | `GET /api/tools/agent-bridge/config`   | Ó ń gba JSON àtòpọ̀ tí a lè gbé kiri sílẹ̀ (wo §3.7).                                                                                                                                                           |
-| **Gbé àtòpọ̀ wọlé** | `POST /api/tools/agent-bridge/config`  | Ó ń ṣàgbérù JSON àtòpọ̀ tí a ti gbé jáde tẹ́lẹ̀ (wo §3.7).                                                                                                                                                       |
+| Bọtini               | Ona                                    | Ohun ti o ṣe                                                                                                                                                                                   |
+| -------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Ṣiṣayẹwo**         | `GET /api/tools/agent-bridge/diagnose` | Ṣiṣe idanwo ara ẹni-pipeline ati ṣe afihan ijabọ-ṣayẹwo (✓/✗ + atunṣe atunṣe).                                                                                                                 |
+| **Tunṣe**            | `POST /api/tools/agent-bridge/repair`  | Ṣe atunṣe ipo eto MITM alainibaba (awọn titẹ sii DNS spoof, root CA, aṣoju eto) ti o fi silẹ nipasẹ jamba tabi SIGKILL. Idempotent — ṣe ijabọ “Ko si nkankan lati tunṣe” nigbati ipinlẹ ba mọ. |
+| **Yọ CA**            | `DELETE /api/tools/agent-bridge/cert`  | Aigbẹkẹle ati yọkuro MITM root CA lati ile itaja igbekele OS (itọkasi, idempotent). Ṣe afihan nikan nigbati CA ti wa ni igbẹkẹle lọwọlọwọ; nbeere opopo "Yọ CA kuro?" ìmúdájú.                 |
+| **Export konfigi**   | `GET /api/tools/agent-bridge/config`   | Ṣe igbasilẹ atunto JSON to ṣee gbe (wo §3.7).                                                                                                                                                  |
+| **Gbe wọle konfigi** | `POST /api/tools/agent-bridge/config`  | Ṣe igbasilẹ atunto JSON ti o ti gbejade tẹlẹ (wo §3.7).                                                                                                                                        |
 
-Káàdì aṣojú kọ̀ọ̀kan tún ní bọ́tìnì **Dá àiyipada padà** tirẹ̀ (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — ìfagilé fún aṣojú kọ̀ọ̀kan pẹ̀lú títẹ̀ ẹ̀ẹ̀kan, èyí tí yóò yọ àfarawé kúrò lórí àwọn olùgbàlejò
-aṣojú yẹn nìkan, pa àwọn ìbámu model tí a fipamọ́ rẹ̀ rẹ́, kí ó sì tún ipò `dns_enabled`/`setup_completed`
-rẹ̀ padà, kí IDE lè tún máa bá upstream gidi sọ̀rọ̀ lẹ́yìn tí a bá tún un bẹ̀rẹ̀ ní kíkún. Kò **ní** fọwọ́ kan
-server MITM àjọpín tàbí root CA (àwọn aṣojú mìíràn lè ṣì gbára lé wọn) — wọ́n máa wà níbi tí a ti lè dé sí wọn
-nípasẹ̀ Káàdì Server àti ìṣe **Yọ CA kúrò** lókè. Lórí Windows, ó tún máa gbìyànjú láti ṣiṣẹ́
-`ipconfig /flushdns`, nítorí Windows DNS Client máa ń ṣe cache àwọn àkọsílẹ̀ fáìlì hosts, kò sì ní yọ
-àfarawé tí a ṣẹ̀ṣẹ̀ yọ kúrò láìṣe bẹ́ẹ̀.
+Kọọkan kaadi oluranlowo tun ni o ni awọn oniwe-ara** Mu pada aiyipada** Bọtini (`POST /api/tools/agent-bridge/agents/{id}/reset`) — tẹ ẹyọkan, aṣoju-aṣoju yi un-spoofs nikan awọn ọmọ-ogun aṣoju yẹn kuro, ko awọn aworan aworan awoṣe ti o fipamọ silẹ, ati tunto ipo `dns_enabled`/`setup_completed` rẹ, nitorinaa IDE ba sọrọ si oke gidi lẹẹkansi ni kikun tun bẹrẹ. O ṣe** kii ṣe** fi ọwọ kan olupin MITM ti o pin tabi root CA (awọn aṣoju miiran le tun dale lori wọn) — awọn ti o le de ọdọ nipasẹ Kaadi olupin ati awọn** Yọ CA kuro** igbese loke. Lori Windows it also best-effort runs `ipconfig /flushdns`, niwon Windows DNS Client caches hosts-faili awọn titẹ sii ati ki o yoo ko ju kan-yiyọ spoof bibẹẹkọ.
 
-**Àwọn àyẹ̀wò ìṣòro** (`summarizeDiagnostics()` nínú `src/mitm/inspector/diagnostics.ts`). Ọ̀nà náà ń ṣiṣẹ́ ìdánwò tó ní ipa fún ọ̀kọ̀ọ̀kan, ó sì ń fi àwọn iye boolean náà sínú olùṣàkójọpọ̀ mímọ́; ó ń dá ìdájọ́ `healthy` kan ṣoṣo padà pẹ̀lú àbá fún ìkùnà kọ̀ọ̀kan:
+**Awọn ayẹwo ayẹwo** (`summarizeDiagnostics()` ninu `src/mitm/inspector/diagnostics.ts`). Ọna naa n ṣiṣẹ iwadii ti o munadoko fun ọkọọkan ati ifunni awọn boolean sinu akopọ mimọ; Idajọ `healthy` kan pẹlu itọni-ikuna-ikuna kan ni a da pada:
 
-| Orúkọ àyẹ̀wò        | Ohun tí ó ń fìdí rẹ̀ múlẹ̀                                     | Àbá nígbà ìkùnà                                                                                                                                        |
-| ------------------ | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `server-running`   | Process server MITM ń ṣiṣẹ́                                   | "Server MITM kò ṣiṣẹ́. Bẹ̀rẹ̀ rẹ̀ láti taabu AgentBridge."                                                                                                 |
-| `server-reachable` | Server MITM ń gba àwọn ìsopọ̀ lórí port rẹ̀ (ìdánwò TCP)       | "Server MITM kò gba àwọn ìsopọ̀ lórí port rẹ̀. Ṣàyẹ̀wò pé port náà ṣí sílẹ̀ àti pé o ní àwọn àṣẹ láti so mọ́ ọn."                                           |
-| `cert-exists`      | A ti ṣẹ̀dá ìwé-ẹ̀rí MITM sórí disk                             | "A kò tíì ṣẹ̀dá ìwé-ẹ̀rí MITM kankan. Ṣẹ̀dá ọ̀kan láti taabu AgentBridge."                                                                                 |
-| `cert-trusted`     | MITM root CA wà nínú ibi ìpamọ́ ìgbẹ́kẹ̀lé OS                   | "Ibi ìpamọ́ OS kò fọkàn tán MITM root CA, nítorí náà ìdádúró TLS yóò kùnà. Fọkàn tán ìwé-ẹ̀rí náà láti taabu AgentBridge."                               |
-| `dns-configured`   | Àwọn hostname àfojúsùn ni a ṣe àfarawé wọn nínú `/etc/hosts` | "A kò ṣe àfarawé àwọn hostname àfojúsùn nínú /etc/hosts, nítorí náà traffic kò dé ọ̀dọ̀ proxy rárá. Mú DNS ṣiṣẹ́ fún àwọn aṣojú tí o fẹ́ gba traffic wọn." |
+| Ṣayẹwo orukọ       | Ohun ti o jẹri                                             | Itoju lori ikuna                                                                                                                            |
+| ------------------ | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `server-running`   | Ilana olupin MITM nṣiṣẹ lọwọ                               | "Olupin MITM ko nṣiṣẹ. Bẹrẹ lati taabu AgentBridge."                                                                                        |
+| `server-reachable` | Olupin MITM gba awọn asopọ lori ibudo rẹ (iwadii TCP )     | "Olupin MITM naa ko gba awọn asopọ lori ibudo rẹ. Ṣayẹwo pe ibudo naa jẹ ọfẹ ati pe o ni awọn anfani lati dipọ."                            |
+| `cert-exists`      | Iwe-ẹri MITM ti jẹ ipilẹṣẹ lori disiki                     | "Ko si ijẹrisi MITM ti a ti ipilẹṣẹ sibẹsibẹ. Ṣe ipilẹṣẹ ọkan lati taabu AgentBridge."                                                      |
+| `cert-trusted`     | MITM root CA wa ninu ile itaja igbekele OS                 | " MITM root CA ko ni igbẹkẹle nipasẹ ile itaja OS, nitorina aiṣedeede TLS yoo kuna. Gbẹkẹle ijẹrisi lati taabu AgentBridge."                |
+| `dns-configured`   | Awọn orukọ ile-iṣẹ ibi-afẹde ti jẹ spoofed ni `/etc/hosts` | "Awọn orukọ ile-iṣẹ ibi-afẹde ko ni ipalara ni /etc/hosts, nitorina ijabọ ko de ọdọ aṣoju. Mu DNS ṣiṣẹ fun awọn oluranlowo (s) ti o fẹ mu." |
 
-**Àsíá ipò tí kò ní olùtọ́jú:** nígbà tí ojú-ewé bá ṣàwárí ipò tí ìkọ̀lù fi sílẹ̀ (àfarawé DNS / CA / aṣojú ètò), káàdì náà máa ń fi àsíá aláwọ̀ ọ̀pọ̀lọpọ̀ hàn — _"Ìgbà iṣáájú kan fi ipò ètò sílẹ̀ (àfarawé DNS, CA, tàbí aṣojú ètò). Ṣiṣẹ́ Ṣàtúnṣe láti fọ̀ ọ́ mọ́."_ — ó sì ń ṣe bọ́tìnì **Ṣàtúnṣe** ní àfihàn. `Repair` jẹ́ ohun tó jọ àsíá `--cleanup` ti ProxyBridge ní ipele application (ó ń fi iṣẹ́ náà lé `repairMitm()` lọ́wọ́ nínú `src/mitm/manager.ts`).
+**Àsíá ìpínlẹ̀ òrukan:** nigbati oju-iwe ba ṣawari ipo ti o fi silẹ nipasẹ jamba (DNS spoof / CA / aṣoju eto), kaadi naa fihan asia amber — _"Ipilẹ eto eto iṣaaju ti o wa lẹhin (DNS spoof, CA, or proxy system). Ṣiṣe Tunṣe lati sọ di mimọ. "_ — ati ifojusi awọn** Tunṣe** bọtini. `Repair` jẹ afọwọṣe ohun elo-Layer ti asia ProxyBridge's `--cleanup` (o ṣe aṣoju si `repairMitm()` ni `src/mitm/manager.ts`).
 
-> A máa ń fi MITM root CA sílẹ̀ ní fifi sori ẹrọ láàárín ìdádúró àti ìbẹ̀rẹ̀ láti yẹra fún àwọn
-> ìbéèrè sudo léraléra (ìhùwàsí kan náà bí mitmproxy/Charles), nítorí náà yíyọ ọ́ jẹ́ ìṣe
-> **Yọ CA kúrò** tó ṣe kedere dípò ohun tí yóò ṣẹlẹ̀ fúnra rẹ̀ nígbà ìdádúró.
+> MITM root CA ti wa ni fifi sori ẹrọ kọja stop/start lati yago fun awọn itọsi sudo leralera (iwa kanna bii mitmproxy/Charles), nitorinaa yiyọ kuro jẹ kedere** Yọ CA** igbese kuku ju nkan ti o ṣẹlẹ laifọwọyi ni idaduro.
 
-### 3.7 Gbigbé àtòpọ̀ tí a lè gbé kiri wọlé/jáde
+### 3.7 Portable konfigi import/export
 
-AgentBridge lè ṣe serialize ipò tí **olùṣàkóso lè ṣàtúnṣe** sínú blob JSON tó ní version, kí a lè ṣe àtúnṣe ìṣètò kan náà lórí àwọn ẹ̀rọ ọ̀tọ̀ọ̀tọ̀. Serializer náà ni `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), tí `AgentBridgeConfigSchema` ń fọwọ́sí.
+AgentBridge le serialize awọn** onišẹ-tunable** sọ sinu JSON blob ti ikede ki iṣeto le jẹ ẹda kọja awọn ẹrọ. Serializer jẹ `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`), ti a fọwọsi nipasẹ `AgentBridgeConfigSchema`.
 
-Ohun tí a gbé jáde ní àwọn apá mẹ́ta gan-an (a mọ̀ọ́mọ̀ **KÒ** gbé àwọn àiyipada inú rẹ̀ jáde, kí gbigbe wọlé má bàa ṣe àdàkọ wọn tàbí tako wọn):
+Ijajajaja naa pẹlu awọn ege mẹta deede (awọn aiyipada ti a ṣe sinu jẹ imomose**NOT** okeere, nitorina gbigbe wọle ko ṣe ẹda-iwe tabi ja wọn):
 
-| Ààyè             | Orísun                                                        | Àwọn àkíyèsí                                                            |
-| ---------------- | ------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `bypassPatterns` | àwọn àpẹẹrẹ ìrékọjá tí olumulo ṣàlàyé (`agent_bridge_bypass`) | àwọn àpẹẹrẹ bank/gov/okta àìyípadà ni a yọ kúrò                         |
-| `customHosts`    | àwọn host àkànṣe Traffic Inspector (`inspector_custom_hosts`) | ọ̀kọ̀ọ̀kan: `{ host, kind: "llm"\|"app"\|"custom", label? }`               |
-| `agentMappings`  | àwọn ìbámu model fún aṣojú kọ̀ọ̀kan (`agent_bridge_mappings`)   | `{ [agentId]: [{ source, target }] }` fún gbogbo aṣojú tó ní àwọn ìbámu |
+| Aaye             | Orisun                                                       | Awọn akọsilẹ                                                                   |
+| ---------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------ |
+| `bypassPatterns` | awọn ilana itọsi olumulo (`agent_bridge_bypass`)             | Awọn ilana bank/gov/okta aiyipada ko yọkuro                                    |
+| `customHosts`    | Awọn agbalejo aṣa Oluyewo ijabọ (`inspector_custom_hosts`)   | kọọkan: `{ host, kind: "llm"\|"app"\|"custom", label? }`                       |
+| `agentMappings`  | awọn aworan atọka awoṣe aṣoju-ọkan (`agent_bridge_mappings`) | `{ [agentId]: [{ source, target }] }` fun gbogbo oluranlowo ti o ni awọn maapu |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +309,17 @@ Ohun tí a gbé jáde ní àwọn apá mẹ́ta gan-an (a mọ̀ọ́mọ̀ **K�
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**Ìhùwàsí ìgbéwọlé** (`POST /api/tools/agent-bridge/config`): àwọn àpẹẹrẹ ìrékọjá àti àwọn ìbámu fún aṣojú kọ̀ọ̀kan **rọ́pò gbogbo ohun tó wà**; àwọn host àkànṣe ni a ṣàfikún **láìṣe àtúnṣe tí kò pọndandan** (`INSERT OR IGNORE`). Ìdáhùn náà sọ iye ọ̀kọ̀ọ̀kan tí a lò:
+**Iwa agbewọle** (`POST /api/tools/agent-bridge/config`): awọn ilana fori ati awọn aworan atọka fun aṣoju** ropo osunwon** ; aṣa ogun ti wa ni afikun** arapotently** (`INSERT OR IGNORE`). Idahun naa ṣe ijabọ melo ninu ọkọọkan ti a lo:
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-Ohun tí **KÒ SÍ** nínú àtòjọ ìṣètò náà: ipò ṣíṣiṣẹ́ server, àwọn path cert, ipò DNS fún aṣojú kọ̀ọ̀kan, path CA upstream, àti àwọn ìṣètò TPROXY — ìwọ̀nyí jẹ́ ipò host/runtime, kì í ṣe àwọn ààyò tí a lè gbé kiri.
+Kini**NOT** ninu atunto: ipo ṣiṣiṣẹ olupin, awọn ọna ijẹrisi, ipinlẹ-aṣoju fun ipo DNS, ọna CA oke, ati awọn eto TPROXY awọn yẹn jẹ ipo —, kii ṣe awọn ayanfẹ host/runtime.
 
 ---
 
@@ -385,98 +358,93 @@ export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
 
 ---
 
-## §5 Ààbò
+## §5 Aabo
 
-### Àwọn Òfin Líle tí a lò
+### Awọn ofin lile ti a lo
 
-| Òfin                              | Ìlò                                                                                         |
+| Ilana                             | Ohun elo                                                                                    |
 | --------------------------------- | ------------------------------------------------------------------------------------------- |
-| **#12** `sanitizeErrorMessage`    | A máa ń sọ gbogbo àṣìṣe handler di mímọ́ kí a tó dáhùn tàbí fi wọ buffer                     |
-| **#13** Fífiranṣẹ́ env shell       | Àwọn àtúnṣe `/etc/hosts` ń lo àṣàyàn `env` — kò sí ìfàrọ̀rọ̀ ọ̀rọ̀ fún àwọn ipa-ọ̀nà             |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` jẹ́ LOCAL_ONLY + SPAWN_CAPABLE — a fipá mú loopback ṣáájú ìfàṣẹsí |
+| **#12** `sanitizeErrorMessage`    | Gbogbo awọn aṣiṣe olutọju ni a sọ di mimọ ṣaaju idahun tabi titẹsi ifipamọ                  |
+| **#13** Ikarahun env-kọja         | `/etc/hosts` àtúnṣe lo `env` aṣayan — ko si okun interpolation ti awọn ọna                  |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` jẹ LOCAL_ONLY + SPAWN_CAPABLE — loopback fi agbara mu ṣaaju auth |
 
-### Àtòjọ ìforíjìn fún àwọn host tó ṣe kókó
+### Fori akojọ fun kókó ogun
 
-Àtòjọ ìforíjìn náà ń rí i dájú pé àwọn ilé-iṣẹ́ ìṣúná, àwọn olupèsè OAuth/SSO, àti àwọn host mìíràn tó ṣe kókó ni a **kò tú ìpamọ́ wọn láé**. Ìrìnàjò TLS wọn máa ń kọjá gẹ́gẹ́ bí oju eefin TCP tó hàn kedere — OmniRoute kì í rí plaintext náà láé.
+Atokọ fori ṣe idaniloju pe awọn ile-iṣẹ inawo, awọn olupese OAuth/SSO, ati awọn agbalejo ifura miiran jẹ** ko decrypted** . Ijabọ TLS wọn kọja bi oju eefin TCP ti o han gbangba — OmniRoute ko rii ọrọ-ọrọ rara.
 
-Àwọn àpẹẹrẹ ìforíjìn àiyipada ní:
+Awọn awoṣe fori aipe pẹlu:
 
-- `*.bank.*`, `*.gov.*` (ìṣúná/ìjọba)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/ìdánimọ̀)
-- `*.apple.com`, `*.icloud.com` (àwọn iṣẹ́ ètò Apple)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`, `*.icloud.com` (awọn iṣẹ eto Apple)
 
-Àwọn àpẹẹrẹ ìforíjìn tí olumulo fi kún ni a tọ́jú sínú tábìlì `agent_bridge_bypass`, wọ́n sì máa ń ṣáájú gbogbo ohun mìíràn.
+Awọn awoṣe fori olumulo ti a fikun-un ti wa ni ipamọ ni tabili `agent_bridge_bypass` ati ki o gba iṣaaju lori ohun gbogbo.
 
-### Ìbòjú àwọn àṣírí
+### Iboju iparada
 
-A ń lo `maskSecrets()` láti `src/mitm/maskSecrets.ts`:
+`maskSecrets()` lati `src/mitm/maskSecrets.ts` ni a lo:
 
-- Lórí body ìbéèrè kọ̀ọ̀kan ṣáájú `TrafficBuffer.push()`
-- Lórí header kọ̀ọ̀kan ṣáájú logging tàbí broadcasting
+- Lori gbogbo ara ìbéèrè ṣaaju `TrafficBuffer.push()`
+- Lori gbogbo akọsori ṣaaju ki o to wọle tabi igbohunsafefe
 
-Àwọn àpẹẹrẹ: àwọn token tó bẹ̀rẹ̀ pẹ̀lú `sk-`/`ak-`/`pk-`, àwọn token `Bearer`, àti àwọn token gbogbogbòò tó ní àmì ọ̀rọ̀ ≥40.
+Awọn ilana: `sk-`/`ak-`/`pk-` àmi ìpele, `Bearer` àmi, ati jeneriki àmi ≥ 40 ohun kikọ.
 
-### Cert CA upstream
+### Ilọsiwaju CA ijẹrisi
 
-Nígbà tí a bá ṣètò `AGENTBRIDGE_UPSTREAM_CA_CERT`, a máa ka fáìlì náà nígbà ìbẹ̀rẹ̀. Bí ipa-ọ̀nà náà bá wà ṣùgbọ́n fáìlì náà kò ṣeé kà, AgentBridge máa ń ṣe àkọsílẹ̀ àṣìṣe tó ṣe kedere, yóò sì kọ̀ láti bẹ̀rẹ̀ (èyí ń dènà àwọn ìkùnà TLS tó dakẹ́ ní àwọn àyíká ilé-iṣẹ́).
+Nigbati `AGENTBRIDGE_UPSTREAM_CA_CERT` ti ṣeto, faili naa yoo ka ni ibẹrẹ. Ti ọna naa ba wa ṣugbọn faili ko ṣee ka, AgentBridge ṣe igbasilẹ aṣiṣe ti o han ati kọ lati bẹrẹ (idilọwọ awọn ikuna TLS ipalọlọ ni awọn agbegbe ile-iṣẹ).
 
-### Àwọn ààlà tí a mọ̀
+### Awọn idiwọn ti a mọ
 
-- **Port 443 nílò àṣẹ**: Lórí Linux, AgentBridge nílò `setcap 'cap_net_bind_service=+ep'` lórí binary Node, tàbí kí o ṣiṣẹ́ nípasẹ̀ `authbind`. Olùrànlọ́wọ́ Ìṣètò máa ń ṣàfihàn àwọn ìtọ́nisọ́nà tó bá OS mu.
-- **A gbọ́dọ̀ tún IDE bẹ̀rẹ̀**: Lẹ́yìn àtún darí DNS, a gbọ́dọ̀ tún IDE bẹ̀rẹ̀ kí ìtúmọ̀ host tuntun lè ṣiṣẹ́.
-- **Àwọn token OAuth tí a kọ taara sínú ètò**: Àwọn aṣojú kan (Kiro, Antigravity) ń tọ́jú àwọn OAuth refresh token sí abẹ́lẹ̀. Iwọ̀nyí hàn kedere sí AgentBridge — ó máa ń rí token Bearer nínú ìbéèrè kọ̀ọ̀kan, tí a sì máa ń bò kí a tó ṣe logging.
-- **Àwọn frontend Electron nílò `NODE_EXTRA_CA_CERTS`**: Àwọn IDE tí frontend wọn ń ṣiṣẹ́ lórí runtime Node/Electron tí a kó pọ̀ kò ka ibi ìgbẹ́kẹ̀lé OS/NSS sí, a sì gbọ́dọ̀ ṣe ìfilọ́lẹ̀ wọn láti inú shell tí a ti ṣètò `NODE_EXTRA_CA_CERTS` (wo §3.2). Àmì àìsí rẹ̀: backend IDE ṣe ìfàṣẹsí (MITM fi àwọn `200` hàn) ṣùgbọ́n UI ṣì wà níta.
-- **Àwọn ìfìsọ́ púpọ̀ ti IDE kan náà jẹ́ òmìnira sí ara wọn**: ìfìsọ́ system kan (fún àpẹẹrẹ, `/usr/share/antigravity/antigravity`) àti ìfìsọ́ "Full" abẹ́lẹ̀-olumulo kan (fún àpẹẹrẹ, `~/AntigravityIDE_Full/antigravity-ide`) jẹ́ àwọn process ọ̀tọ̀ọ̀tọ̀ pẹ̀lú runtime tiwọn — a gbọ́dọ̀ tún ọ̀kọ̀ọ̀kan ṣe ìfilọ́lẹ̀ pẹ̀lú CA tí a ti fi sínú rẹ̀. Ṣe ìdánimọ̀ èyí tó ń ṣiṣẹ́ nípa ipa-ọ̀nà binary rẹ̀ kí o tó tún un ṣe ìfilọ́lẹ̀.
-- **System prompt aṣojú ló ń pinnu ìdánimọ̀, kì í ṣe model tí a darí sí**: nígbà tí o bá tún model aṣojú kan ṣe ìbámu sí olupèsè mìíràn, ìdáhùn náà ṣì máa ń sọ pé òun ni ìdánimọ̀ abinibi aṣojú náà (fún àpẹẹrẹ, Antigravity dáhùn pé "Gemini ló ń fún mi ní agbára") nítorí IDE ló fi èyí sínú system prompt. Jẹ́rìí backend gidi nínú `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), kì í ṣe nípa bíbéèrè lọ́wọ́ model náà pé ta ni.
+- **Port 443 nilo anfani** Lori Linux, AgentBridge nilo `setcap 'cap_net_bind_service=+ep'` lori alakomeji Node, tabi ṣiṣe nipasẹ `authbind`. Oluṣeto Iṣeto n ṣe afihan awọn ilana-itumọ OS kan.
+- **IDE tun nilo** : Lẹhin àtúnjúwe DNS, IDE gbọdọ tun bẹrẹ fun ipinnu agbalejo tuntun lati mu ipa.
+- **Hardcoded OAuth** : Diẹ ninu awọn aṣoju (Kiro, Antigravity) tọju awọn ami isọdọtun OAuth ni agbegbe. Iwọnyi jẹ ṣiṣafihan si AgentBridge — o rii ami-ami Bearer ninu ibeere kọọkan, eyiti o jẹ boju-boju ṣaaju ki o to wọle.
+- **Electron frontends nilo `NODE_EXTRA_CA_CERTS`** : IDEs eyiti iwaju iwaju nṣiṣẹ lori akoko asiko-akoko Node/Electron ti o ṣajọpọ foju pa ile-itaja igbẹkẹle OS/NSS ati pe o gbọdọ ṣe ifilọlẹ lati ikarahun pẹlu ṣeto `NODE_EXTRA_CA_CERTS` (wo §3.2). Awọn aami aisan nigbati o nsọnu: IDE backend jẹri (MITM fihan `200` s) ṣugbọn UI duro jade.
+- **Antigravity 2.25.0 lori macOS: olupin ede ko gba afara CA** : ninu ijabọ kan lori Antigravity 2.25.0 (#18016), Go `language_server` kuna pẹlu `x509: certificate signed by unknown authority` nigba ti `security verify-cert` ati `curl` gba ijẹrisi afara lori ẹrọ kanna. Alakomeji n gbe atokọ root Google ti a fi sinu ko si ni asia fun awọn gbongbo aṣa. Awọn gbolohun ọrọ rẹ n sọ aaye `ca_cert_path` kan, ṣugbọn ko si ohun ti a ri ti o ṣeto rẹ. Ko si ọna atilẹyin lati jẹ ki kọ yẹn gba afara CA ti mọ, nitorinaa AgentBridge ko le ṣe idiwọ rẹ. Awọn ẹya Antigravity miiran ati awọn iru ẹrọ miiran ko ṣayẹwo.
+- **Awọn fifi sori ẹrọ pupọ ti IDE kanna jẹ ominira** : fifi sori ẹrọ (fun apẹẹrẹ `/usr/share/antigravity/antigravity`) ati fifi sori ẹrọ agbegbe-olumulo “Kikun” (fun apẹẹrẹ `~/AntigravityIDE_Full/antigravity-ide`) jẹ awọn ilana lọtọ pẹlu awọn akoko asiko — tiwọn kọọkan gbọdọ jẹ atungbejade pẹlu abẹrẹ CA. Ṣe idanimọ eyi ti o nṣiṣẹ nipasẹ ọna alakomeji rẹ ṣaaju ki o to tun bẹrẹ.
+- **Idanimọ ti ṣeto nipasẹ ọna eto oluranlowo, kii ṣe awoṣe ti a ti ipadanu** : nigba ti o ba tun awoṣe aṣoju pada si olupese ti o yatọ, idahun naa tun sọ idanimọ abinibi ti aṣoju (fun apẹẹrẹ Antigravity awọn idahun “Mo ni agbara nipasẹ Gemini”) nitori IDE n fi iyẹn sinu eto tọ. Jẹrisi ifẹhinti gidi ni `call_logs` / `proxy_logs` (`provider`, `model`, `target_format`), kii ṣe nipa bibeere awoṣe tani tani.
 
 ---
 
-## §6 Yíyanjú ìṣòro
+## §6 Laasigbotitusita
 
-### Ìtakora lórí port 443
+### Port 443 rogbodiyan
 
-Tí process mìíràn bá ti ń tẹ́tí sí port 443 (web server, VPN, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ):
+Ti ilana miiran ba ti tẹtisi tẹlẹ lori ibudo 443 (olupin wẹẹbu, VPN, ati bẹbẹ lọ):
 
 ```bash
-lsof -i :443          # wá process náà
-sudo fuser -k 443/tcp  # fi tipátipá pa á (lò ó pẹ̀lú ìṣọ́ra)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-Gẹ́gẹ́ bí ọ̀nà mìíràn, ṣètò port tí kò nílò àṣẹ gíga nínú àwọn ètò AgentBridge, kí o sì ṣètò àwọn òfin àtúndarí `iptables` / `pf`.
+Ni omiiran, tunto ibudo ti kii ṣe anfani ni awọn eto AgentBridge ki o ṣeto awọn ofin àtúnjúwe `iptables` / `pf`.
 
-### A kò fọkàn tán ìwé-ẹ̀rí náà
+### Iwe-ẹri ko ni igbẹkẹle
 
-Tí IDE bá fi àwọn àṣìṣe TLS hàn lẹ́yìn tí o bá bẹ̀rẹ̀ AgentBridge:
+Ti IDE ba fihan awọn aṣiṣe TLS lẹhin ibẹrẹ AgentBridge:
 
-1. Ṣàyẹ̀wò pé a ti fi cert náà sí ẹrọ: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) tàbí `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. Àwọn app kan máa ń ṣàkóso ibi ìfọkàntán tiwọn (Firefox, Chrome lórí Linux). Ṣiṣe "Fọkàn Tán Cert" lẹ́ẹ̀kan sí i, kí o sì ṣàyẹ̀wò ibi ìpamọ́ cert pàtó fún NSS/Firefox.
-3. Tun IDE bẹ̀rẹ̀ lẹ́yìn fífọkàn tán án — àwọn session TLS tó ń lọ lọ́wọ́ ń lo ipò ìfọkàntán àtijọ́.
+1. Rii daju pe o ti fi ijẹrisi naa sori ẹrọ: `security find-certificate -c "OmniRoute AgentBridge"` (macOS) tabi `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. Diẹ ninu awọn ohun elo ṣetọju ile itaja igbẹkẹle tiwọn (Firefox, Chrome lori Linux). Ṣiṣe awọn "Trust Cert" lẹẹkansi ati ṣayẹwo NSS/Firefox-specific cert itaja.
+3. Tun IDE bẹrẹ lẹhin ti o gbẹkẹle TLS — ofurufu lo ipo igbẹkẹle atijọ.
 
-### IDE ti jáde kúrò nínú àkọọ́lẹ̀ / "àṣìṣe àsopọ̀" bó tilẹ̀ jẹ́ pé CA jẹ́ fífọkàntán
+### IDE jade / "aṣiṣe asopọ" laibikita CA ti o gbẹkẹle
 
-Àmì ìṣòro: lẹ́yìn àtúndarí DNS àti fífọkàn tán CA, IDE tó dá lórí Electron (fún àpẹẹrẹ, Antigravity)
-máa ń ṣí ní ipò **tí a ti jáde kúrò nínú àkọọ́lẹ̀** tàbí fi àṣìṣe ìfàṣẹ̀sí/àsopọ̀ hàn, síbẹ̀ log MITM fi hàn pé àwọn
-bootstrap call (`loadCodeAssist`, `fetchAvailableModels`, …) ń dá `200` padà.
+Awọn aami aisan: lẹhin titan DNS ati gbigbekele CA, IDE ti o da lori Electron (fun apẹẹrẹ Antigravity) ṣii** buwolu jade** tabi ṣe afihan aṣiṣe authentication/connection kan, sibẹ iwe MITM ṣe afihan awọn ipe bootstrap (`loadCodeAssist`, `fetchAvailableModels`, …) pada `200`.
 
-Ìdí: **Node/Electron runtime tí a kó sínú IDE kò ka ibi ìfọkàntán OS sí**. Backend abinibi
-(language server Go kan) fọkàn tán OS CA, ó sì lè fìdí ẹni múlẹ̀, ṣùgbọ́n frontend Electron
-kò ṣe bẹ́ẹ̀ — nítorí náà UI gbà pé kò sí lórí ayélujára.
+Nitori: awọn IDE's** akoko asiko ti o ṣajọpọ Node/Electron kọju si ile itaja igbekele OS** . Igbẹhin abinibi (olupin ede Go) gbẹkẹle OS CA ati pe o jẹri, ṣugbọn Electron frontend ko ni — nitorina UI gbagbọ pe o wa ni offline.
 
-Àtúnṣe (ìgbésẹ̀ méjèèjì): export `NODE_EXTRA_CA_CERTS=<ca.crt>` **kí o sì tún IDE ṣí láti inú
-shell yẹn**, kì í ṣe láti aami desktop. Kọ́kọ́ pa IDE náà pátápátá — singleton lock Electron túmọ̀ sí pé
-ìṣí kejì yóò kàn gbé process tó ti wà sí iwájú, a ó sì kọbi ara sí environment tuntun náà. Wo §3.2.
-Èyí jọ ìròyìn upstream kan tó ṣì wà ní ṣíṣí, níbi tí agent olómìnira ti ń ṣiṣẹ́ nípasẹ̀ MITM ṣùgbọ́n variant IDE
-kùnà lábẹ́ ìṣètò kan náà.
+Ti akọọlẹ olupin ede (`~/Library/Logs/Antigravity/language_server.log` lori macOS) fihan `x509: certificate signed by unknown authority`, ẹhin ara rẹ kọ CA ati pe atunṣe ni isalẹ ko lo. Wo Awọn idiwọn ti a mọ ni §5.
 
-### DNS kò tíì tàn ká
+Ṣe atunṣe (igbesẹ mejeeji): `NODE_EXTRA_CA_CERTS=<ca.crt>` okeere** ki o si tun IDE bẹrẹ lati ikarahun yẹn** , kii ṣe lati aami tabili tabili. Paarẹ ni kikun IDE akọkọ titii singleton — Electron tumọ si ifilọlẹ keji kan kan dojukọ ilana ti o wa tẹlẹ ati pe agbegbe tuntun ko bikita. Wo §3.2. Eyi ṣe afihan ijabọ ṣiṣan ṣiṣi kan nibiti aṣoju iduro kan n ṣiṣẹ nipasẹ MITM ṣugbọn iyatọ IDE kuna labẹ iṣeto kanna.
 
-Ṣàyẹ̀wò pé a ti ṣe àfikún sí `/etc/hosts`:
+### DNS ko soju
+
+Ṣayẹwo pe `/etc/hosts` ti ni imudojuiwọn:
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-Nu cache DNS kúrò:
+Ṣọ kaṣe DNS :
 
 ```bash
 # macOS
@@ -487,82 +455,82 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### A kò rí IDE
+### IDE ko ri
 
-Ìwárí aládàáṣiṣẹ́ ń lo àwọn installation path tó wọ́pọ̀. Tí ìwárí bá kùnà ṣùgbọ́n tí a ti fi IDE sí ẹrọ:
+Wiwa aifọwọyi nlo awọn ọna fifi sori ẹrọ ti o wọpọ. Ti iṣawari ba kuna ṣugbọn IDE ti fi sori ẹrọ:
 
-- Ṣàyẹ̀wò bóyá IDE binary wà ní ibi tí kò jẹ́ bóṣewa
-- Setup Wizard ṣì ń ṣiṣẹ́ — ìkùnà ìwárí kàn túmọ̀ sí pé badge kò ní fi install path hàn
+- Ṣayẹwo boya alakomeji IDE wa ni ipo ti kii ṣe boṣewa
+- Oluṣeto Iṣeto naa tun n ṣiṣẹ ikuna wiwa — kan tumọ si baaji naa kii yoo fi ọna fifi sori ẹrọ han
 
-### Àwọn àṣìṣe handler (upstream fetch kùnà)
+### Awọn aṣiṣe oluṣeto (bugbe oke kuna kuna)
 
-Tí AgentBridge bá ń dá àwọn ìbéèrè dúró ṣùgbọ́n tí gbogbo wọn bá kùnà:
+Ti AgentBridge ba ṣe idilọwọ ṣugbọn gbogbo awọn ibeere kuna:
 
-1. Ṣàyẹ̀wò pé ó kéré tán provider kan ti sopọ̀ ní `/dashboard/providers`
-2. Ṣàyẹ̀wò àwọn log server OmniRoute: `APP_LOG_LEVEL=debug` nínú `.env`
-3. Ṣàyẹ̀wò pé `OMNIROUTE_BASE_URL` tọ́ka sí router endpoint tó tọ́ (àìyípadà: `http://127.0.0.1:20128`)
+1. Rii daju pe o kere ju olupese kan ti sopọ ni `/dashboard/providers`
+2. Ṣayẹwo OmniRoute àkọọlẹ olupin: `APP_LOG_LEVEL=debug` ni `.env`
+3. Daju awọn aaye `OMNIROUTE_BASE_URL` si aaye opin olulana to pe (aiyipada: `http://127.0.0.1:20128`)
 
 ---
 
 ## §7 Ìtọ́kasí API
 
-Gbogbo àwọn ipa-ọ̀nà jẹ́ `LOCAL_ONLY` (loopback nìkan, tí a fipá mú ṣáájú ìfàṣẹsí) àti `SPAWN_CAPABLE`. Wo `src/server/authz/routeGuard.ts`.
+Gbogbo àwọn ipa-ọ̀nà jẹ́ `LOCAL_ONLY` (fún loopback nìkan, a sì ń fipá mú un ṣiṣẹ́ ṣáájú ìfàṣẹsí) àti `SPAWN_CAPABLE`. Wo `src/server/authz/routeGuard.ts`.
 
-Ipilẹ̀ ipa-ọ̀nà: `/api/tools/agent-bridge/`
+Ipá-ọ̀nà ìpìlẹ̀: `/api/tools/agent-bridge/`
 
-| Ọ̀nà                 | Ipa-ọ̀nà                                        | Àpèjúwe                                                                                                               |
-| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | Ipò apèsè àpapọ̀ + ìṣàwárí/ipò fún aṣojú kọ̀ọ̀kan                                                                        |
-| GET                 | `/api/tools/agent-bridge/agents`               | Ṣàkójọ àwọn aṣojú tí a forúkọsílẹ̀ (id, orúkọ, àwọn olùgbàlejò, ìṣeélo, ipò)                                           |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Ipò aṣojú kan (àtòpọ̀ ibi-àfojúsùn + ìṣàwárí + ipò tí a tọ́jú)                                                          |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ṣe àfikún `setup_completed` fún aṣojú                                                                                 |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Ṣe ìdánwò ìṣàwárí fún aṣojú (`installed`, `version?`, `path?`)                                                        |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Mú DNS ṣiṣẹ́/dá a dúró fún aṣojú (`{enabled: boolean}`)                                                                |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Àwọn ìbámu àwòṣe fún aṣojú                                                                                            |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Rọ́pò àwọn ìbámu àwòṣe                                                                                                 |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Dá àìpépadà padà: yọ ìfarawé DNS aṣojú yìí, pa àwọn ìbámu rẹ̀ rẹ́, kí o sì tún ipò rẹ̀ tò (wo §3.6)                      |
-| POST                | `/api/tools/agent-bridge/server`               | Bẹ̀rẹ̀/dá dúró/tún apèsè bẹ̀rẹ̀ (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)                   |
-| GET                 | `/api/tools/agent-bridge/cert`                 | Ipò ìjẹ́rìí (`exists`, `trusted`, `path`)                                                                              |
-| POST                | `/api/tools/agent-bridge/cert`                 | Fọkàn tán (fi sori ẹrọ) gbòǹgbò CA MITM                                                                               |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | Yọ ìgbẹ́kẹ̀lé (yọ kúrò) fún gbòǹgbò CA MITM — idempotent (wo §3.6)                                                      |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tún ìjẹ́rìí MITM tí ara rẹ̀ fọwọ́ sí ṣe                                                                                  |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | Ṣàgbéjáde ìjẹ́rìí PEM bí ìṣàn fún ìgbàsílẹ̀                                                                             |
-| GET                 | `/api/tools/agent-bridge/bypass`               | Ṣàkójọ àwọn àpẹẹrẹ àkọjá (`default` + `user`)                                                                         |
-| POST                | `/api/tools/agent-bridge/bypass`               | Rọ́pò gbogbo àwọn àpẹẹrẹ àkọjá tí olùmúlò ṣàlàyé                                                                       |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Yọ àpẹẹrẹ àkọjá kan ṣoṣo tí olùmúlò ṣàlàyé                                                                            |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | Àyẹ̀wò ara-ẹni fún ìlànà ìgbàwọlé (wo §3.6)                                                                            |
-| POST                | `/api/tools/agent-bridge/repair`               | Yí ipò ètò MITM tí ó di aláìlóbìí padà (wo §3.6)                                                                      |
-| GET                 | `/api/tools/agent-bridge/config`               | Gbé JSON àtòpọ̀ alágbèéká jáde (wo §3.7)                                                                               |
-| POST                | `/api/tools/agent-bridge/config`               | Gbé JSON àtòpọ̀ alágbèéká wọlé (wo §3.7)                                                                               |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Gba ipa-ọ̀nà CA òkè tí a ti tò                                                                                         |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | Fìdí ipa-ọ̀nà CA òkè múlẹ̀ + tọ́jú rẹ̀                                                                                    |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Fìdí ipa-ọ̀nà CA òkè múlẹ̀ nìkan (ìdánwò láìṣe) — kò tọ́jú rẹ̀                                                            |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Ipò ìgbàwọlé ìyọ̀-kóòdù aláṣehàn TPROXY — wo `docs/security/MITM-TPROXY-DECRYPT.md` (git; a kò ṣàkójọ rẹ̀ sínú `/docs`) |
+| Ọ̀nà                 | Ipá-ọ̀nà                                        | Àpèjúwe                                                                                                          |
+| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | Ipò àgbáyé olupin + ìṣàwárí/ipò fún aṣojú kọ̀ọ̀kan                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents`               | Ṣàfihàn àwọn aṣojú tí a forúkọsílẹ̀ (id, orúkọ, àwọn olùgbàlejò, yíyẹ, ipò)                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | Ipò aṣojú kan (àtúnṣe ibi-àfojúsùn + ìṣàwárí + ipò tí a tọ́jú)                                                    |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | Ṣàfikún `setup_completed` fún aṣojú                                                                              |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | Ṣiṣe ìwádìí ìṣàwárí fún aṣojú (`installed`, `version?`, `path?`)                                                 |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | Mú DNS ṣiṣẹ́/dá a dúró fún aṣojú (`{enabled: boolean}`)                                                           |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Àwọn ìbáṣepọ̀ àwòṣe fún aṣojú                                                                                     |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | Rọ́pò àwọn ìbáṣepọ̀ àwòṣe                                                                                          |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | Dá àìpépadà padà: yọ ìfarawe DNS aṣojú yìí, pa àwọn ìbáṣepọ̀ rẹ̀ rẹ́, kí o sì tún ipò rẹ̀ tò (wo §3.6)               |
+| POST                | `/api/tools/agent-bridge/server`               | Bẹ̀rẹ̀/dá dúró/tún olupin bẹ̀rẹ̀ (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)             |
+| GET                 | `/api/tools/agent-bridge/cert`                 | Ipò ìjẹ́rìí (`exists`, `trusted`, `path`)                                                                         |
+| POST                | `/api/tools/agent-bridge/cert`                 | Fọkàn tán (fi sílẹ̀) root CA MITM                                                                                 |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | Yọ ìfọkàntán (yọ kúrò) fún root CA MITM — ó jẹ́ idempotent (wo §3.6)                                              |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | Tún ìjẹ́rìí tí ń ṣiṣẹ́ ṣe láìyí àwòṣe ìjẹ́rìí padà (legacy leaf, tàbí yíyí root-CA padà — wo §3.1)                  |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | Ṣàn ìjẹ́rìí PEM tí ń ṣiṣẹ́ fún gbígbàsílẹ̀ (`ca.crt` lábẹ́ àwòṣe root-CA, `server.crt` lórí ìfisílẹ̀ legacy-leaf)     |
+| GET                 | `/api/tools/agent-bridge/bypass`               | Ṣàfihàn àwọn àpẹẹrẹ ìkọjá (`default` + `user`)                                                                   |
+| POST                | `/api/tools/agent-bridge/bypass`               | Rọ́pò gbogbo àwọn àpẹẹrẹ ìkọjá tí olumulo ṣàlàyé                                                                  |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | Yọ àpẹẹrẹ ìkọjá kan ṣoṣo tí olumulo ṣàlàyé                                                                       |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | Ìdánwò-ara-ẹni fún pipeline ìgbàwòrán (wo §3.6)                                                                  |
+| POST                | `/api/tools/agent-bridge/repair`               | Fagilé ipò ètò MITM aláìní olùtọ́jú (wo §3.6)                                                                     |
+| GET                 | `/api/tools/agent-bridge/config`               | Kó config JSON alágbèéká jáde (wo §3.7)                                                                          |
+| POST                | `/api/tools/agent-bridge/config`               | Gbé config JSON alágbèéká wọlé (wo §3.7)                                                                         |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | Gba ipa-ọ̀nà CA upstream tí a ti ṣètò                                                                             |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | Ṣàyẹ̀wò + tọ́jú ipa-ọ̀nà CA upstream                                                                                |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | Ṣàyẹ̀wò nìkan (dry-run) ipa-ọ̀nà CA upstream — kì í tọ́jú rẹ̀                                                        |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | Ipo ìgbàwòrán ìtúkọ̀-sí-hàn TPROXY — wo `docs/security/MITM-TPROXY-DECRYPT.md` (git; a kò ṣàkójọ rẹ̀ sínú `/docs`) |
 
-Àwọn ìlànà OpenAPI kíkún: `docs/openapi.yaml` → àmì `AgentBridge`.
+Àwọn schema OpenAPI kíkún: `docs/openapi.yaml` → àmì `AgentBridge`.
 
 ---
 
-## §8 Àtòjọ-ètò ọjọ́ iwájú
+## §8 Roadmap
 
-### Ìwádìí Trae
+### Trae iwadi
 
-Trae jẹ́ olùrànlọ́wọ́ AI fún kíkọ kóòdù tí ó ṣẹ̀ṣẹ̀ dé. Ṣáájú ṣíṣe handler kan:
+Trae jẹ oluranlọwọ ifaminsi AI tuntun kan. Ṣaaju lilo oluṣakoso kan:
 
-1. Ṣe ìdánimọ̀ binary/extension náà ní àwọn ọjà VS Code / JetBrains tàbí gẹ́gẹ́ bí app aládàáṣe
-2. Gba traffic pẹ̀lú mitmproxy láti ṣàwárí àwọn API host àti àwọn ìrísí endpoint
-3. Ṣàwárí ọ̀nà authentication tí ó ń lò
-4. Ṣe àyẹ̀wò go/no-go ní ìbámu pẹ̀lú TOS àti bí API ṣe ṣeé ṣàwárí tó
+1. Ṣe idanimọ binary/extension ni koodu VS / awọn ọja ọjà JetBrains tabi bi ohun elo adaduro
+2. Yaworan ijabọ pẹlu mitmproxy lati ṣawari awọn ogun API ati awọn apẹrẹ ipari
+3. Mọ siseto ìfàṣẹsí
+4. Ṣe ayẹwo go/no-go ti o da lori TOS ati wiwa API
 
-Títí ìwádìí yóò fi parí, káàdì Trae inú dashboard yóò máa fi àmì "Ó wà lábẹ́ ìwádìí" hàn pẹ̀lú ìjápọ̀ "Ṣàlàyé bóyá ó ṣeé ṣe". Àwòṣe handler ní `src/mitm/handlers/trae.ts` máa ń ju àṣìṣe `A kò tíì ṣe é` tí a ṣètò sílẹ̀.
+Titi ti iwadii yoo fi pari, kaadi Trae ti o wa ninu dasibodu n ṣe afihan baaji “Iwadii” pẹlu ọna asopọ “Ṣiṣeeṣe Ijabọ”. Ogbontarigi olutọju ni `src/mitm/handlers/trae.ts` ju aṣiṣe `Not yet implemented` ti eleto kan.
 
-### Àwọn agent inú backlog (MITM pọndandan — kò sí àtìlẹ́yìn fún custom base URL)
+### Awọn aṣoju afẹyinti (MITM nilo — ko si atilẹyin aṣa URL )
 
-Àwọn irinṣẹ́ wọ̀nyí kò ṣe àtìlẹ́yìn fún custom base URL nínú àwọn ẹ̀yà wọn lọ́wọ́lọ́wọ́, èyí mú kí MITM jẹ́ ọ̀nà interception kan ṣoṣo. Àyẹ̀wò bóyá wọ́n ṣeé lò ṣì ń dúró:
+Awọn irinṣẹ atẹle ko ṣe atilẹyin URLs ipilẹ aṣa ni awọn ẹya lọwọlọwọ wọn, ṣiṣe MITM ọna idawọle nikan. Iwadii ṣiṣeeṣe wa ni isunmọtosi:
 
 - **Windsurf** (Codeium/Cognition)
-- **Amp** (Sourcegraph)
-- **Amazon Q / Kiro CLI** (AWS Bedrock — ó yàtọ̀ sí Kiro IDE)
-- **Cowork** (Anthropic desktop)
+- **Amp** (Orisun)
+- **Amazon Q / Kiro CLI** (AWS Bedrock — yato si Kiro IDE)
+- **Ṣiṣẹpọ** ( tabili Anthropic )
 
-Àkíyèsí: GitHub Copilot CLI ≥v1.0.19 ṣe àtìlẹ́yìn fún `COPILOT_PROVIDER_BASE_URL` — lo àtúnṣe tààrà dípò MITM fún irinṣẹ́ yẹn.
+Akiyesi: GitHub Copilot CLI ≥ v1.0.19 ṣe atilẹyin `COPILOT_PROVIDER_BASE_URL` — lo atunto taara dipo MITM fun irinṣẹ yẹn.

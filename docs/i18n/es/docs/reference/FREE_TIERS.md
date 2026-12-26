@@ -4,366 +4,505 @@
 
 ---
 
-> **Para usuarios**: ¿Buscas una guía sencilla? Consulta la [Guía de niveles gratuitos](../getting-started/FREE-TIERS-GUIDE.md) para obtener instrucciones paso a paso sobre cómo conseguir IA gratuita.
+> **Para usuarios** : ¿Busca una guía sencilla? Consulte la [Guía de niveles gratuitos](../getting-started/FREE-TIERS-GUIDE.md) para obtener instrucciones paso a paso sobre cómo obtener AI gratis.
 
-> **Última investigación:** 2026-06-17 — investigación web por proveedor (documentación oficial + noticias de los últimos 7 días, revisión de 50 agentes con verificación adversarial) para actualizar cada cuota de nivel gratuito y sus términos de servicio. **Reauditoría parcial 2026-09-02** (`gemini`, `ollama-cloud`, `groq`, `nara`, `mistral` — consulta la nota fechada más abajo).
-> **Fuente de verdad (catálogo):** `open-sse/config/freeModelCatalog.ts` (presupuestos por MODELO, con eliminación de duplicados por conjunto). Las cifras de presupuesto de tokens que aparecen a continuación proceden de investigación web en tiempo real y son una **aproximación** — consulta [Metodología y advertencias](#methodology--caveats).
+> **Última auditoría:** 2026-11-23. Cada fila con una cuota, cada oferta retirada y cada puerta de tarjeta se reabrió ese día en la propia página del proveedor (`config/quality/free-catalog-evidence.json`). Aprobaciones anteriores: la investigación por proveedor del 17 de junio de 2026 y la reauditoría parcial del 2 de septiembre de 2026.** Fuente de la verdad (catálogo):** `open-sse/config/freeModelCatalog.ts` (presupuestos por MODELO, grupo desduplicado). Las cifras de presupuesto simbólico que aparecen a continuación provienen de una investigación web en vivo y son una** aproximación** — consulte [Metodología y advertencias](#methodology--caveats).
 
-## Resumen — ¿cuánta inferencia gratuita agrega realmente OmniRoute?
+## TL;DR — ¿cuánta inferencia libre agrega realmente OmniRoute ?
 
-| Métrica                                               | Tokens / mes       | Significado                                                                                                                                                                                                                                                                                                                    |
-| ----------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Asignación recurrente documentada (estable)**       | **~1.62B**         | **Conjuntos** de nivel gratuito (catálogo por modelo), cada conjunto compartido contabilizado **una sola vez**. La fuente activa que alimenta `/api/free-tier/summary` y la página Presupuesto del nivel gratuito del panel. **Utiliza esta cifra.**                                                                           |
-| **+ primer mes con créditos de registro**             | **~2.22B**         | Asignación estable + créditos únicos de registro (Z.AI 20M, DeepSeek 5M, …), sin duplicados por cuenta. **Solo el primer mes** — no se renueva.                                                                                                                                                                                |
-| **+ permanentemente gratuito, sin límite publicado**  | _no cuantificable_ | `siliconflow`, `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `ollama-cloud` — acceso recurrente real, limitado por tasa/concurrencia, **sin un límite de tokens que contabilizar**. Se enumeran, pero nunca se suman (contabilizarlos como `RPM×24/7` es la inflación que rechazamos). |
-| **+ aumento desbloqueado mediante depósito**          | **+~24M**          | Una recarga única de **$10** en OpenRouter aumenta su conjunto gratuito de 50 → 1000 solicitudes/día. Se informa por separado para que nunca infle la cifra estable.                                                                                                                                                           |
-| **+ sujeto a una verificación de identidad regional** | **+~6M**           | `modelscope` (vinculación con Alibaba Cloud + verificación de nombre real en China continental). Cuota recurrente real, expuesta como `gatedRecurringTokens` / `gatedProviders` y en el panel. Nunca se suma al titular: +~6M sujetos a verificación de identidad regional.                                                    |
-| Techo teórico (todos los límites de tasa, 24/7)       | ~10B               | Suma de los límites de tasa de todos los proveedores extrapolada a un uso ininterrumpido. **No es una garantía** — no utilices esta cifra como titular.                                                                                                                                                                        |
+Estas cifras describen cuentas de terceros independientes y condiciones de elegibilidad en todo el catálogo. OmniRoute no otorga este presupuesto: debes obtener las cuentas o credenciales requeridas, conectar proveedores elegibles y respetar sus límites. La capacidad utilizable real puede ser menor, incluso cero en una instalación nueva sin ruta elegible. Los proveedores marcados `tos: avoid` están excluidos del enrutamiento automático de forma predeterminada.
 
-**Titular honesto:** _OmniRoute agrega **~1.62B de tokens gratuitos documentados al mes** (hasta ~2.22B durante el primer mes con créditos de registro) entre 35 conjuntos de nivel gratuito — además de una larga lista de proveedores permanentemente gratuitos y sin límite — y la compresión de RTK + Caveman (ahorro de tokens del 15–95 %) permite aprovecharlos aún más._
+**Revisado el 8 de octubre de 2026:** [Cerebras](https://www.cerebras.ai/pricing) ofrece un crédito promocional único de $5 que requiere un método de pago y vence después de 30 días. [Gemini](https://ai.google.dev/gemini-api/docs/rate-limits) publica los límites de tasas project/model/tier ; queda fuera del titular mensual cuantificado.
 
-> **Por qué esta cifra bajó desde los ~1.94B anteriores.** La actualización del 2026-06-17 es una corrección por honestidad, no una pérdida: ahora `gemini` se deduplica por pool (antes estaba inflado al contar por separado cada variante Flash, 462M → 60M), `cloudflare-ai` se corrigió a sus 10k neuronas/día reales (122M → 30M), `doubao` se reclasificó como un crédito único de registro (no recurrente) y se eliminaron los niveles cerrados (`chutes`/`phind`/`kluster`, descontinuados). Esto queda parcialmente compensado por `llm7` (5M/día correctos → 150M) y nuevos proveedores gratuitos (Kilo, OpenCode Zen, Z.AI GLM-Flash).
+| Métrico                                            | Fichas / mes       | Significado                                                                                                                                                                                                                                                                               |
+| -------------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Subvención recurrente documentada (constante)**  | **~ 135M**         | nivel libre** quinielas** (catálogo por modelo), cada grupo compartido contado** una vez** . La fuente en vivo detrás `/api/free-tier/summary` y la página de Presupuesto de nivel gratuito del panel.** Utilice este número.**                                                           |
+| **+ primer mes con créditos de registro**          | **~ 266M**         | Créditos de registro únicos + constantes, deduplicados por cuenta.** Solo el primer mes** — no se repite.** Hoy es igual a la cifra constante:** Ningún crédito de registro en el catálogo tiene una cantidad de token público, por lo que no se agrega ninguno.                          |
+| **+ permanentemente gratis, sin límite publicado** | _no-cuantificable_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — acceso recurrente real, rate/concurrency-limited,** no hay límite de tokens para contar** . Listados, nunca sumados (contarlos en `RPM×24/7` es la inflación que rechazamos).                      |
+| **impulso de desbloqueo de depósitos +**           | **+~ 24M**         | Una sola vez** $10** La recarga OpenRouter aumenta su fondo gratuito de 50 → a 1000 req/day. Se informa por separado, por lo que nunca infla el número constante.                                                                                                                         |
+| **+ detrás de un control de identidad regional**   | **+~ 12M**         | `modelscope` (Alibaba Cloud vinculante + verificación de nombre real de China continental). Cuota recurrente real, expuesta como `gatedRecurringTokens` / `gatedProviders` y en el tablero. Nunca resumido en el titular: 12 millones +~ detrás de la verificación de identidad regional. |
+
+**Titular honesto:** _Catálogos OmniRoute**~ 135 millones de tokens gratis** un mes que realmente puedes usar, de 34 grupos con una cuota publicada, además de una larga cola de proveedores permanentemente gratuitos y sin límite. La compresión RTK + Caveman (ahorro de tokens del 15% al 95%) va aún más allá.
+
+> _Notas históricas. Las figuras siguientes describen el catálogo en ese momento; no son los números de hoy._
 >
-> **Corregido posteriormente a ~1.37B en v3.8.42:** `longcat` se reclasificó de una asignación recurrente de 150M/mes a un crédito único de registro de 10M después de que finalizara su vista previa gratuita. Se aplica la misma regla de honestidad: ningún proveedor se eliminó por error.
+> **Por qué esto cayó de los 1,94 mil millones anteriores.** La actualización del 17 de junio de 2026 es una corrección de honestidad, no una pérdida: `gemini` ahora está duplicado en el grupo (se infló al contar cada variante de Flash por separado, 462 millones → 60 millones), `cloudflare-ai` se corrigió a su 10k-Neurons/day real (122 millones → 30 millones), `doubao` se reclasificó como un crédito de registro único (no recurrente) y se eliminaron los niveles de cierre (`chutes`/`phind`/`kluster` descontinuado). Parcialmente compensado por `llm7` ( 5M/day → 150M correcto) y nuevos proveedores gratuitos (Kilo, OpenCode Zen, Z.AI GLM-Flash).
 >
-> **Actualizado el 2026-08-26 tras retirar Felo Web:** Felo Web queda excluido mientras la procedencia/licencia derivada de GPL permanezca EN ESPERA; en ese momento, la fuente indicaba 38 claves de pool. El recuento del pool es dinámico y está validado por CI (`check:docs-counts` hace fallar la compilación si las cifras anteriores divergen de `computeFreeModelTotals()`).
+> **Corregido aún más a 1,37 mil millones en v3.8.42:** `longcat` fue reclasificado de una subvención recurrente 150M/mo a un crédito de registro único de 10 millones después de que finalizó su vista previa gratuita. Misma regla de honestidad — ningún proveedor fue eliminado por error.
 >
-> **Reauditado el 2026-09-02 con las páginas de los propios proveedores** (fuentes: los comentarios `// evidence:` junto a cada entrada reauditada en `open-sse/config/freeModelCatalog.data.ts`): `gemini` y `ollama-cloud` ya no publican una cifra de tokens (Google eliminó la tabla gratuita por modelo el 2025-12-23; el plan Free de Ollama ofrece «créditos de uso iniciales») y ahora figuran como **sin límite**, sin incluirse nunca en la suma (−80M); `groq` tiene cinco límites de 200K TPD **por modelo** (6M cada uno, +15M), tras eliminarse tres IDs retirados; `nara` dispone de un único cupo de 7M/día (+60M, 210M). El 1B de `mistral` solo es visible en la consola de la cuenta; consulta _Clases de evidencia_ en Metodología.
+> **Actualizado el 26 de agosto de 2026 después de retirar Felo Web:** Felo Web está excluido mientras su provenance/licensing derivado de GPL permanece en HOLD; la fuente informó 38 claves de grupo en ese momento.
 >
-> **Corregido el 2026-09-03 (#11773):** `cerebras` se reclasificó de una asignación recurrente de 30M/mes (antigua prueba sin tarjeta de 1M de tokens/día) a un crédito único de registro de $5 que requiere un método de pago. Se aplica la misma regla de honestidad que con LongCat.
+> **Reauditado el 2026-09-02 contra las propias páginas de los proveedores.** (fuentes: comentarios `// evidence:` junto a cada entrada reauditada en `open-sse/config/freeModelCatalog.data.ts`): `gemini` y `ollama-cloud` ya no publican una cifra simbólica (Google eliminó la tabla gratuita por modelo el 23 de diciembre de 2025; el plan gratuito de Ollama es "créditos de uso inicial") y ahora figuran como** destapado** , nunca sumado (− 80M); `groq` es cinco** por modelo** Límites de 200.000 TPD (6 millones cada uno, + 15 millones) con tres IDs retirados eliminados; `nara` es un depósito 7M/day (+ 60M, 210M). El 1B de `mistral` es visible solo en la consola de la cuenta. — _Clases de evidencia_ en Metodología.
 >
-> **Además, xKiro (2026-09-03):** el nuevo pool `xkiro-free` (150M/mes) añade una 35.ª clave de pool recurrente. Felo Web permanece excluido mientras la procedencia/licencia derivada de GPL siga EN ESPERA. Ahora la fuente indica **35 claves de pool recurrentes** y **~1.62B sostenidos**: la cifra dinámica validada por CI (`check:docs-counts` hace fallar la compilación si diverge de `computeFreeModelTotals()`).
+> **Actualizado el 2026-11-09 (#19334):** `ollama-cloud` se eliminó del catálogo gratuito después de que Ollama finalizó su nivel gratuito y realizó la transición de todos los modelos de nube a pago por uso.
+>
+> **Corregido el 3 de septiembre de 2026 (#11773):** `cerebras` fue reclasificado de una subvención recurrente 30M/mo (antigua prueba de 1M tokens/day sin tarjeta) a un crédito de registro único de $5 que requiere un método de pago. Misma regla de honestidad que LongCat.
+>
+> **Más xKiro (03/09/2026):** el nuevo grupo `xkiro-free` (150M/mo) agrega una clave de grupo recurrente número 35. Felo Web permanece excluido mientras su provenance/licensing derivado de GPL permanece en HOLD. En ese momento, la fuente informó 34 claves de grupo y 1,62 mil millones de tokens por mes (constante).
 
-Mayores contribuyentes **documentados**: `mistral` 1.00B, `nara` 210M, `llm7` 150M, `xkiro` 150M, `groq` 30M (cinco límites por modelo), `cloudflare-ai` 30M, `api-airforce` 24M. (`longcat` queda excluido: su asignación de 10M para LongCat-2.0 es un crédito único de registro sujeto a KYC, no un presupuesto mensual recurrente).
+Más grande** documentado** contribuyentes a la cifra real actual: `groq` 24 millones (4 límites por modelo), `cloudflare-ai` 23 millones, `xkiro` 15 millones, `plugsky` 7,5 millones. `api-airforce` ya no cuenta: sus modelos gratuitos listados fueron retirados del catálogo. `longcat` tampoco cuenta ya: su oferta LongCat-2.0 está marcada como discontinuada.
 
-> ⚠️ El límite máximo teórico (~10B) está inflado por proveedores limitados únicamente por tasa y **sin un límite de tokens publicado** (`tencent`, `siliconflow`, `nvidia`, `baidu`, `glm-cn`, `sparkdesk`), cuyas cifras serían `RPM/TPM × 24/7 × 30d`: un máximo teórico que ninguna cuenta individual podrá mantener. Están **excluidos** de la cifra defendible (en su lugar, aparecen en la fila «gratis permanentemente, sin límite»). Esta es la misma inflación que vuelve poco fiables las afirmaciones multimillonarias de los competidores.
+## Corrección, noviembre de 2026
+
+Hasta este lanzamiento, esta página y README decían 1,620 millones de tokens gratis al mes. Eso estuvo mal. Cuatro grupos tenían el 93% y los cuatro habían cambiado de proveedor, mientras que nuestro catálogo seguía siendo el mismo. La cifra real hoy es de 135 millones ~ de tokens gratis al mes. La tabla muestra lo que cambió en cada proveedor junto a lo que hicimos mal.
+
+| Qué cambió en el proveedor (fecha, fuente)                                                                                          | En qué nos equivocamos (qué, desde cuándo)                                                                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Mistral: el modo gratuito ya no incluye el acceso API (docs.mistral.ai, leído el 18-11-2026)                                        | Seguimos contando mil millones de tokens al mes a partir de una lectura de consola del 2026-09-02 y nunca volvimos a verificarlo. |
+| Nara: el plan gratuito no incluye modelos ( `router.bynara.id/api/plans` del proveedor, leído el 18/11/2026)                        | Contamos 210 millones de tokens al mes.                                                                                           |
+| xKiro: 500.000 tokens por día por cuenta (xkiro.com, leído el 18/11/2026)                                                           | 30 modelos IDs que ya no existen se quedaron en el catálogo                                                                       |
+| LLM7: la página de límites desapareció y ninguna página oficial publica una cuota gratuita (23-11-2026)                             | Contamos 150 millones de tokens al mes sin evidencia fechada                                                                      |
+| Groq: un modelo del grupo gratuito fue retirado (2026-09-14)                                                                        | La piscina mantuvo su tamaño anterior.                                                                                            |
+| AgentRouter: el proveedor enumera un crédito de check-in diario de $25 y $50 más para registros por invitación (leer el 23/11/2026) | Hemos incluido un crédito de registro de $200                                                                                     |
+| Predibase: el producto terminó                                                                                                      | Todavía contamos su crédito de registro en el primer mes.                                                                         |
+| (ninguno)                                                                                                                           | 16 proveedores mantuvieron la bandera de oferta gratuita después de que finalizó su oferta                                        |
+| (ninguno)                                                                                                                           | La README prometió una nueva auditoría cada dos semanas. El último antes de este fue el 2026-09-02                                |
+| (ninguno)                                                                                                                           | La verificación de documentos permitió una deriva de 0,05 mil millones y no pudo leer cifras en millones.                         |
+
+Sumar una cuota por fila infla cualquier catálogo, incluido el nuestro. La README marca la cifra sumada por filas con un asterisco y explica ambas figuras en su nota al pie.
+
+## que cuenta
+
+Una fila cuenta para las figuras libres cuando todo esto se cumple:
+
+- La cuota es recurrente y se publica en la propia página del proveedor, con evidencia fechada al lado de la fila del catálogo.
+- Una cuenta por proveedor. Nada que requiera un pago, una tarjeta, un depósito o un control de identidad (KYC). Una cuota que necesita un número de teléfono, Telegram o Discord para registrarse, aparece aparte, como "con registro social", nunca en la cifra real.
+- Ningún proveedor marcó `tos: "avoid"`, y solo el API oficial del proveedor.
+- Los créditos de registro únicos cuentan solo en la cifra del primer mes y solo cuando no se solicita ninguna tarjeta. Un depósito único que aumenta una cuota es un impulso separado. Las promociones nunca cuentan en la cifra real.
+- Los proveedores de búsqueda, voz y medios se mantienen fuera de los recuentos por tipo de acceso y de cada cifra simbólica. Obtienen sus propios recuentos, en sus propias unidades (resultados, personajes, imágenes), en esta página cuando un recuento los agrega; Estos nunca se suman entre sí ni se convierten en tokens.
+
+Qué significa cada recuento público:
+
+- **Proveedores con acceso gratuito** (78 hoy: 75 con clave API, 1 sin clave, 2 a través de una cuenta de herramienta): proveedores con al menos una fila de catálogo que brinda acceso gratuito, según cómo se llega a ella.
+- **Filas del catálogo con acceso gratuito.** (214 hoy): una fila por proveedor y modelo.
+- **Pools con cuota publicada** (12 hoy): las cuotas compartidas detrás de la cifra real, cada una contabilizada una vez.
+- **Distintos modelos gratuitos** (185 hoy): las filas agrupadas por modelo ID.
+- **Marcado con una oferta gratuita** (140 + hoy): todos los proveedores cuya entrada de registro incluya `hasFree`, incluidos proveedores de búsqueda, voz y medios, pruebas y créditos de registro.
+
+Cada recuento se cataloga, no se prueba por llamada: dice lo que enumera el catálogo, no que cada ruta responde en este momento.
+
+## como contamos
+
+Del mismo catálogo proceden tres figuras, auditadas el 23-11-2026:
+
+- **La cifra real, ~ 135 millones de tokens gratis al mes.** Cada cuota compartida se cuenta una vez, por lo que cinco modelos detrás de una asignación diaria son una asignación. Esto es lo que realmente puede utilizar una cuenta de cada proveedor. Los créditos de registro no añaden nada hoy.
+- **La gran cifra, ~ 11.8B resumida fila por fila** , ofertas finalizadas incluidas. Así cuentan otros catálogos. Casi todo es historia: el 94,2% de ofertas que ya no existen. El README marca esta cifra con un asterisco. Su nota al pie proporciona la etiqueta de la suma de las filas, la cifra real y un enlace a esta sección.
+- **El catálogo en vivo, ~ 680M sumado por fila en vivo** : la misma suma fila por fila sin las ofertas finalizadas.
+
+El método fila por fila (`row-sum-v1`) sigue cuatro reglas:
+
+1. Cada fila enumerada se agrega tal como está, sin fusionar las filas que comparten un grupo.
+2. Sólo se agregan las cuotas publicadas en tokens. Una cuota publicada en solicitudes, créditos o neuronas cuenta como cero (`FREE_QUOTA_UNIT` en `open-sse/config/freeModelCatalog.ts`).
+3. Los créditos de registro, los aumentos de depósitos y las filas desactivadas (`enabled: false`) quedan fuera.
+4. La figura grande agrega el libro mayor de ofertas finalizadas (`open-sse/config/freeModelCatalog.retired.data.ts`) en la última cuota de cada fila enumerada. Solo ingresan las filas retiradas desde `RETIRED_LEDGER_SINCE`, y cada fila desaparece 12 meses después de su finalización.
+
+Si la forma de contar fila por fila deja de ser común, o el mantenedor así lo decide, la cifra grande sale de cada página y solo queda la cifra real.
+
+## Eliminado/sin nivel gratuito
+
+Proveedores cuya oferta gratuita finalizó o no pudo ser confirmada. Permanecen en el registro con `hasFree: false` (o se retiran del catálogo gratuito) y nunca cuentan en ninguna cifra gratuita. Esta no es la lista de proveedores eliminados de OmniRoute a pedido (`docs/reference/REMOVED_PROVIDERS.md`).
+
+| Proveedor                | Desde      | Por qué                                                                                                                  | Fuente                                                |
+| ------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------- |
+| `logfare`                | 2026-12-17 | Empresa cerrada (sitio y API oscuros); proveedor completamente eliminado                                                 | logfare.ai                                            |
+| `mistral`                | 2026-11-23 | El modo gratuito ya no incluye acceso API                                                                                | docs.mistral.ai (límites de uso)                      |
+| `nara`                   | 2026-11-23 | El plan gratuito no incluye modelos.                                                                                     | `router.bynara.id/api/plans`                          |
+| `llm7`                   | 2026-11-23 | Ninguna página oficial publica un cupo gratuito                                                                          | sitio del proveedor                                   |
+| `navy`                   | 2026-11-23 | No se pudo confirmar cupo libre en las páginas oficiales                                                                 | api.navy                                              |
+| `bluesminds`             | 2026-11-23 | El uso necesita crédito comprado al proveedor.                                                                           | `api.bluesminds.com/api/status`                       |
+| `arcee-ai`               | 2026-11-23 | Solo precios pagados                                                                                                     | docs.arcee.ai (precios)                               |
+| `huggingface`            | 2026-11-23 | Las cuentas gratuitas deben comprar créditos o actualizar a PRO                                                          | huggingface.co (precios de proveedores de inferencia) |
+| `huggingchat`            | 2026-11-23 | La inferencia de Hugging Face necesita créditos comprados o PRO                                                          | huggingface.co (precios de proveedores de inferencia) |
+| `ainative`               | 2026-11-23 | El plan Hobbyist se paga después de una prueba de 3 días                                                                 | página de precios del proveedor                       |
+| `stepfun`                | 2026-11-23 | Solo precios de pago por uso                                                                                             | página de precios del proveedor                       |
+| `predibase`              | 2026-11-23 | Producto descontinuado                                                                                                   | predibase.com                                         |
+| `poolside`               | 2026-10-31 | Inferencia directa cerrada                                                                                               | plataforma.poolside.ai                                |
+| `amazon-q`               | 2026-05-15 | No hay nuevos registros en la capa gratuita                                                                              | página del proveedor                                  |
+| `chat-oripe`             | 2026-11-23 | El anfitrión API responde HTTP 530                                                                                       | anfitrión API                                         |
+| `naga-ai`                | 2026-11-23 | Duplicado del proveedor Naga.ac                                                                                          | api.naga.ac                                           |
+| `dxnt`                   | 2026-11-23 | El bono de registro existe, pero ningún modelo lo acepta                                                                 | dxnt.com                                              |
+| `ollama-cloud`           | 2026-11-09 | Los modelos en la nube son de pago por token o están cubiertos por planes pagos                                          | ollama.com (#19334)                                   |
+| `chutes`                 | 2026-03    | Nivel gratuito finalizado                                                                                                | página del proveedor                                  |
+| `phind`                  | 2026-01    | Empresa cerrada                                                                                                          | página del proveedor                                  |
+| `kluster`                | 2026-06-09 | Puesta de sol (trasladada a MITO)                                                                                        | página del proveedor                                  |
+| `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo libre revocada; La promoción de Nemotron finalizó el 6 de junio de 2026 (nueva verificación el 18 de junio de 2026) | página del proveedor                                  |
+| `aimlapi`                | 2026-06-18 | Nivel gratuito pausado                                                                                                   | página del proveedor                                  |
+| `yi`                     | 2026-06-18 | Yi-Light retirado, pago por uso                                                                                          | página del proveedor                                  |
+| `featherless-ai`         | 2026-06    | No hay nivel gratuito actual                                                                                             | página del proveedor                                  |
+| `chipotle`               | 2026-09-15 | El widget de chat detrás de él responde 404 en cada ruta (#13131, #4037)                                                 | amelia.chipotle.com                                   |
+
+`iflytek` / `sparkdesk` permanece en la lista con una nota de precaución de ToS: Spark Lite es gratuito, pero ToS restringe el uso de proxy y retransmisión.
 
 ---
 
-## Actualización del 2026-06-17 — qué cambió desde el 2026-06-05
+## 2026-06-17 actualizar — qué cambió desde 2026-06-05
 
-Una revisión de investigación web realizada por 50 agentes (documentación oficial + noticias de los últimos 7 días, verificadas de forma adversarial) actualizó todo el catálogo. Aspectos destacados:
+Un pase de investigación web de 50 agentes (documentos oficiales + last-7-days news, verificados por el adversario) actualizó todo el catálogo. Reflejos:
 
-- **Eliminados / sin nivel gratuito (2026):** `chutes` (el nivel gratuito terminó en 2026-03), `phind` (la empresa cerró en 2026-01), `kluster` (retirado el 2026-06-09 → MITO), `gitlawb` + `gitlawb-gmi` (se revocó el acceso gratuito a MiMo el 2026-05-24, la promoción de Nemotron terminó en 2026-06 — verificado de nuevo el 2026-06-18), `aimlapi` (nivel gratuito suspendido — verificado de nuevo el 2026-06-18), `yi` (Yi-Light retirado, pago por uso — verificado de nuevo el 2026-06-18), `featherless-ai` (sin nivel gratuito actualmente), `chipotle` (el «Pepper AI» de Chipotle — el widget de chat Amelia de `amelia.chipotle.com`, sometido a ingeniería inversa y con el que se comunicaba el proveedor, ahora devuelve 404 en todas las rutas, incluida la raíz; backend retirado/trasladado, confirmado el 2026-09-15 — eliminado por completo del catálogo, #13131/#4037). `iflytek` / `sparkdesk` permanecen en la lista, pero incluyen una nota de precaución sobre los términos de servicio (Spark Lite es gratuito; los términos de servicio restringen el uso como proxy/relé).
-- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` se retiraron el 2026-06-01 y `2.5 Pro` abandonó el nivel gratuito (2026-04); ahora, el nivel gratuito incluye **únicamente la familia Flash** (2.5/3/3.1/3.5 Flash + Gemma). El catálogo ahora **agrupa** la familia Flash (antes estaba inflado al contar cada variante por separado: 462M → 60M).
-- **Cifras corregidas:** `cloudflare-ai` 122M → **30M** (el valor real es 10k neuronas/día), `doubao` se reclasificó como crédito único de registro (no recurrente), `llm7` 4M → **150M** (5M tokens/día documentados), se discontinuaron los endpoints «-Free» de `together` → también se eliminó el crédito de registro de $25 (requiere una compra mínima de $5, sin prueba gratuita), finalizó la Preview de `longcat` + se retiraron los modelos Flash → solo **LongCat-2.0**, reclasificado como crédito único de registro de **10M** tokens (sujeto a KYC, no recurrente).
-- **Nuevos proveedores gratuitos descubiertos:** ⭐ **Kilo Code** (`kilo-gateway` — conjunto rotativo «Auto Free»: familia NVIDIA Nemotron 3, StepFun, Poolside, Nex-N2-Pro), ⭐ **OpenCode Zen** (`opencode-zen` — 6 modelos de programación gratuitos y rotativos), ⭐ **Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash permanentemente gratuitos + bonificación de registro de 20M) y Trinity Large Preview de `arcee-ai`.
-- **Nuevos niveles transparentes** (véase Metodología): una categoría de _gratuito permanentemente pero sin límite cuantificable_ (acceso recurrente real, sin un límite de tokens que contabilizar) y una _mejora desbloqueada mediante depósito_ (OpenRouter $10 → +24M/mes), ambos mostrados **por separado** para que nunca inflen la cifra principal.
+- **Eliminado/sin nivel gratuito:** trasladado a [su propia sección](#removed--no-free-tier).
+- **Gemini** — `2.0 Flash` / `2.0 Flash-Lite` cerró el 2026-06-01 y `2.5 Pro` abandonó el nivel gratuito (2026-04); el nivel gratuito es ahora** Solo familia Flash** (2.5/3/3.1/3.5 Flash + Gemma). El catálogo ahora** quinielas** la familia Flash (se infló contando cada variante por separado: 462M → 60M).
+- **Números corregidos:** `cloudflare-ai` 122M →** 30M** ( 10k-Neurons/day real), `doubao` reclasificado como crédito de registro único (no recurrente), `llm7` 4M →** 150M** (documentado 5 millones tokens/day), `together` puntos finales "gratuitos" descontinuados → También se eliminó el crédito de registro de $25 (requiere una compra mínima de $5, sin prueba gratuita), `longcat` Vista previa finalizada + Modelos Flash retirados →**LongCat-2.0** únicamente, reclasificado como una sola vez** 10M** Crédito de registro -token (con acceso KYC, no recurrente).
+- **Final de inferencia directa junto a la piscina (verificado 2026-10-20):** la [plataforma oficial](https://platform.poolside.ai/) anuncia cierre el** 2026-10-31** e indica a los usuarios que descarguen sus modelos de Hugging Face para su autohospedaje. El proveedor directo `poolside` lleva esta advertencia. El catálogo gratuito cuidadosamente seleccionado no tiene entradas directas junto a la piscina; sus entradas con nombre Poolside pertenecen a `kilo-gateway`. Este anuncio no establece la disponibilidad de los modelos ofrecidos por Kilo, Cline, NVIDIA u otras puertas de enlace, por lo que esos listados no se retiran por ese motivo.
+- **Nuevos proveedores gratuitos descubiertos:** ⭐** Código kilo** (`kilo-gateway` — conjunto giratorio "Auto Free": NVIDIA Nemotron 3 family, StepFun, Poolside, Nex-N2-Pro), ⭐**OpenCode zen** (`opencode-zen` — 10 modelos de codificación libre rotativos, actualizado el 20/10/2026), ⭐** Z.AI / Zhipu** (`glm-cn` — GLM-4-Flash / 4.5-Flash / 4.7-Flash bonificación de registro + 20M permanentemente gratuita) y `arcee-ai` Trinity Large Preview.
+- **Nuevos niveles honestos** (ver Metodología): una categoría _permanentemente libre pero sin límite_ (acceso recurrente real, sin límite de token para contar) y un _impulso de desbloqueo de depósitos_ (OpenRouter $10 → +24M/mo), ambos surgieron** por separado** para que nunca inflen el titular.
 
-> La tabla detallada por proveedor que aparece más abajo corresponde a la **instantánea del 2026-06-05**; los cambios anteriores la sustituyen. La fuente canónica y actualizada es el catálogo por modelo `open-sse/config/freeModelCatalog.ts`.
+> La tabla detallada por proveedor más abajo es la** 2026-06-05 instantánea** ; los deltas anteriores lo reemplazan. La fuente canónica en vivo es el catálogo por modelo `open-sse/config/freeModelCatalog.ts`.
 
 ---
 
-## Dos regímenes — contabilizar frente a decidir
+## Corrección de los modelos gratuitos de SiliconFlow del 2026-10-18 (#17028)
 
-OmniRoute responde a «¿es gratuito?» mediante dos regímenes que, de forma intencionada, consultan fuentes
-diferentes:
+Diez modelos insignia de SiliconFlow con precios positivos por token publicados se
+incluyeron incorrectamente como acceso gratuito `recurring-uncapped`. Esas diez filas se han **eliminado** del
+catálogo estático, que ahora tiene **467 entradas**. SiliconFlow ya no aporta una
+fila de modelos gratuitos incondicionales ni un proveedor permanentemente gratuito a los totales estáticos.
 
-| Régimen                             | Fuente de referencia                                                                                                                                                            | Ámbitos                                                                                                                                                    |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Contabilización / visualización** | Catálogo resuelto — la base distribuida, con la fuente de Radar superpuesta (`getRadarCatalog`)                                                                                 | Totales del nivel gratuito, tarjeta de presupuesto, paneles                                                                                                |
-| **Decisión**                        | Solo el catálogo distribuido (`FREE_MODEL_BUDGETS` en `open-sse/config/freeModelCatalog.data.ts`) más las heurísticas locales (sufijo `:free`, precio cero, `grantsFreeAccess`) | Todos los consumidores de `src/shared/utils/freeModels.ts`: importación de modelos, enrutamiento `auto/*`, `GET /v1/models` y vistas previas del navegador |
+Esto **no** significa que SiliconFlow no tenga modelos gratuitos. La importación exclusiva de modelos gratuitos y la insignia Free
+ahora requieren **evidencia positiva por modelo procedente del payload activo de modelos del proveedor**, como un
+marcador booleano explícito de gratuidad o que ambos precios por token sean cero. Un indicador explícito de pago o cualquier
+precio numérico positivo tiene prioridad sobre un marcador optimista de gratuidad. Un modelo sin
+evidencia activa disponible **no** se considera gratuito; el crédito único para cuentas nuevas no puede
+demostrar la existencia de una asignación gratuita recurrente. Si la API actual del proveedor no puede proporcionar
+precios fiables por modelo, confírmelos en la consola del proveedor antes de enrutar solicitudes. Esta decisión
+conservadora evita cargos inesperados mediante importaciones exclusivas de modelos gratuitos y combinaciones automáticas.
 
-La contabilización puede mejorar siempre que haya una fuente disponible. La decisión se mantiene en el
-artefacto de la versión publicada, por lo que la respuesta es idéntica en el navegador y en el servidor,
-reproducible sin conexión y comprobable sin una base de datos. Permitir que la
-vista previa del navegador consulte una fuente mientras que la importación del servidor consulta otra produciría una
-vista previa que no coincidiría con lo que ocurre al hacer clic; esta separación se mantiene
+La tabla histórica de proveedores que aparece a continuación no constituye una promesa de disponibilidad actual. Su antigua
+entrada de SiliconFlow sin límite/10 modelos se ha omitido deliberadamente porque ya no
+representa una asignación gratuita recurrente comprobada.
+
+---
+
+## Corrección de Bytez y Nous del 2026-10-15
+
+La [facturación de Bytez](https://docs.bytez.com/model-api/docs/billing) limita los modelos
+abiertos de su plan gratuito a 7B parámetros. Las entradas de 70B y 72B requieren
+desbloqueos mediante créditos comprados y se han eliminado. Mistral-7B sigue siendo
+`recurring-credit`: los créditos se renuevan cada cuatro semanas, pero la facturación
+se realiza por segundo de inferencia y no se publica ninguna asignación de tokens. Sus
+contadores de tokens son cero para representar una cantidad desconocida, en sustitución
+de la estimación no respaldada de 1M tokens; esto no significa que haya cero créditos
+gratuitos. Los cambios de Nous se detallan en la nota del proveedor que aparece más
+abajo.
+
+## Dos regímenes: contabilización frente a decisión
+
+OmniRoute responde a «¿es gratuito?» mediante dos regímenes que, intencionadamente,
+consultan fuentes diferentes:
+
+| Régimen                             | Fuente de verdad                                                                                                                                                                 | Superficies                                                                                                                                                |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Contabilización / visualización** | Catálogo resuelto: la base incluida superpuesta con el feed de Radar (`getRadarCatalog`)                                                                                         | Totales del nivel gratuito, tarjeta de presupuesto, paneles                                                                                                |
+| **Decisión**                        | Solo el catálogo incluido (`FREE_MODEL_BUDGETS` en `open-sse/config/freeModelCatalog.data.ts`) más las heurísticas locales (sufijo `:free`, precios de cero, `grantsFreeAccess`) | Todos los consumidores de `src/shared/utils/freeModels.ts`: importación de modelos, enrutamiento `auto/*`, `GET /v1/models` y vistas previas del navegador |
+
+La contabilización puede mejorar siempre que haya un feed disponible. La decisión
+permanece vinculada al artefacto de la versión, por lo que la respuesta es idéntica
+en el navegador y en el servidor, reproducible sin conexión y comprobable sin una
+base de datos. Permitir que la vista previa del navegador consulte una fuente mientras
+que la importación del servidor consulta otra produciría una vista previa que no
+coincidiría con lo que sucede al hacer clic; esta separación se mantiene
 deliberadamente.
 
-## Metodología y salvedades
+## Metodología y advertencias
 
-- Las cifras son **estimaciones del límite superior** basadas en los límites documentados del nivel gratuito de cada proveedor a fecha de **2026-06-17**, recopiladas mediante investigación web. Los niveles gratuitos cambian constantemente; vuelva a verificar los datos antes de confiar en una cifra.
-- **Qué garantiza realmente una entrada.** Ninguna entrada incluye una valoración de confianza por fila, y la API tampoco proporciona ninguna; trate todas las cifras anteriores como estimaciones de la misma calidad no especificada. Dos datos son diferentes porque se seleccionan manualmente en lugar de inferirse: 44 entradas incluyen un límite estricto documentado de forma independiente (39 de ellas son las filas de xKiro, que comparten una misma asignación diaria), y 13 entradas incluyen una declaración sobre el entrenamiento con prompts. `hardStopGuaranteed` solo se establece cuando las condiciones del propio proveedor indican que, al superar la asignación gratuita, se rechaza la solicitud en lugar de empezar a facturar silenciosamente, con la fuente incluida en un comentario junto a la entrada; nunca se establece en `true` de forma predeterminada, y una entrada que nadie haya verificado queda sin establecer. Por tanto, la ausencia del indicador de límite estricto significa «no establecido», no «se sabe que le facturará». El **modo STRICT** (la protección de enrutamiento opcional `freeAccessPolicy=strict`) solo confía en las entradas que incluyen el indicador; cualquier otro nivel gratuito se excluye como `no-hard-stop` (consulte `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Cuando la protección filtra un conjunto, el registro visible para el operador informa tanto del número de exclusiones como de la proporción correspondiente a `no-hard-stop`.
-- `estMonthlyFreeTokens` = únicamente tokens mensuales recurrentes. **Los créditos de registro concedidos una sola vez no son recurrentes** y cuentan como 0. Los niveles descontinuados también cuentan como 0.
-- Límite diario de tokens → `monthly = daily × 30`. Si solo está documentado el RPD → `RPD × ~800 tokens de salida × 30`. Si solo hay RPM/TPM (sin límite diario) → **sin límite** (véase a continuación).
-- **Gratis de forma permanente, pero sin un límite de tokens publicado** (`siliconflow`, `glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `ollama-cloud`): ofrecen acceso gratuito recurrente real, limitado por tasa/concurrencia. Los clasificamos como `recurring-uncapped` y **nunca los sumamos**; multiplicar `RPM × 24/7 × 30d` produciría un límite máximo ficticio (la inflación que rechazamos). Se enumeran para que sepa que existen.
-- **Aumento desbloqueado mediante depósito:** una pequeña recarga única que incrementa permanentemente una cuota gratuita (OpenRouter: $10 → 1000 solicitudes/día ≈ +24M/mes). Se informa como una cifra independiente y se excluye del valor estable destacado.
-- **Cuotas sujetas a requisitos de elegibilidad** (`eligibilityGate: "regional-identity"`): una cuota recurrente real que solo se habilita tras una verificación de identidad vinculada a una región (actualmente, verificación de nombre real en China continental). Se contabiliza aplicando la misma regla de deduplicación del conjunto en una cifra independiente (`gatedRecurringTokens`), nunca en el valor estable destacado. El régimen (`freeType`) no cambia, por lo que el enrutamiento tampoco cambia.
-- **Clases de evidencia.** La regla: cada cifra del catálogo cita su fuente en un comentario `// evidence:` junto a la entrada: `public-page` (una página del proveedor que cualquiera puede consultar), `api-public` (un endpoint no autenticado del proveedor, por ejemplo, el endpoint público de planes de NaraRouter en router.bynara.id) o `console-verified <date> por <who>` (la cifra solo es visible dentro de la consola de una cuenta; el comentario registra quién la vio y cuándo, así como la página pública que indica que el límite existe). Estado actual: los cinco bloques auditados de nuevo el 2026-09-02 lo incluyen (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); las entradas anteriores a la nueva auditoría del 2026-09-02 conservan la investigación previa hasta que se modifiquen; cualquier cifra **nueva o modificada** que no incluya un comentario de evidencia es un error. Actualmente, solo `mistral` está verificado mediante consola.
-
----
-
-## Por qué nuestra cifra es menor que la de otros agregadores
-
-La mayoría de las cifras de «tokens gratuitos al mes» en este ámbito son sumas de etiquetas por modelo. La nuestra no lo es, a propósito:
-
-- **Cada fondo compartido se cuenta una sola vez.** El plan gratuito de Mistral ofrece una asignación de 1B/mes por organización; mostrarla bajo cinco modelos no la convierte en 5B. Sumado por modelo, nuestro propio catálogo indicaría **~7.4B** (recalculado el 2026-09-03; esta cifra no está controlada por CI; vuelva a medirla cada vez que cambie el catálogo); el titular indica **~1.47B** porque eso es lo que realmente puede consumir una cuenta de cada proveedor.
-- **Los límites diarios se convierten; las tasas, no.** Un límite documentado de tokens/día se convierte en `× 30`; un límite documentado de solicitudes/día se convierte en `RPD × ~800 tokens × 30`; un proveedor que solo publica solicitudes por minuto **no** tiene una cifra mensual y aparece como _sin límite_, sin sumarse nunca. Multiplicar un límite de tasa por 24/7 es la inflación que nos negamos a aplicar.
-- **Las cuotas sujetas a una verificación regional de identidad se muestran por separado** (`+~6M tras la verificación regional de identidad`), porque la mayoría de los lectores no puede utilizarlas.
-- **Los créditos de registro son solo para el primer mes** y se indican como una segunda cifra, sin mezclarlos nunca con la cifra recurrente.
-- **La cifra se valida mediante CI.** `npm run check:docs-counts` recalcula los totales a partir del catálogo y hace que la compilación falle cuando este archivo, el README o la tarjeta de presupuesto dejan de coincidir con ellos.
+- Los números son** estimaciones de límite superior** de los límites de nivel gratuito documentados de cada proveedor, verificados por última vez el** 2026-11-23** para cada fila con una cuota. Los niveles gratuitos cambian constantemente — a verificar antes de confiar en una cifra.
+- **Lo que realmente avala una entrada.** Ninguna entrada tiene una calificación de confianza por fila, y API no sirve a ninguno — trata cada cifra anterior como una estimación de la misma calidad no declarada. Dos hechos son diferentes, porque están seleccionados a mano en lugar de inferidos: 89 entradas llevan una parada estricta documentada de forma independiente (39 de ellas las filas xKiro, que comparten una asignación diaria), y 67 entradas llevan una divulgación de entrenamiento rápido. `hardStopGuaranteed` se establece solo cuando los propios términos del proveedor dicen que exceder la asignación gratuita rechaza la solicitud en lugar de comenzar a facturarle silenciosamente, con la fuente en un comentario al lado de la entrada; nunca está predeterminado en `true` y una entrada que nadie ha verificado permanece sin configurar. Por lo tanto, si falta una bandera de parada brusca significa "no establecido", no "se sabe que le facturará".** modo STRICT** (el guardia de enrutamiento `freeAccessPolicy=strict` optativo) solo confía en las entradas que llevan la bandera; todos los demás niveles gratuitos se excluyen como `no-hard-stop` (consulte `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Cuando el guardia filtra un grupo, el registro visible para el operador informa tanto el recuento de exclusión como su participación `no-hard-stop`.
+- `estMonthlyFreeTokens` = tokens mensuales recurrentes únicamente.** Los créditos de registro únicos no se repiten** y cuentan como 0. Los niveles descontinuados también son 0.
+- Límite de token diario → `monthly = daily × 30`. Sólo RPD documenta → `RPD × ~800 output tokens × 30`. Solo RPM/TPM (sin límite diario) →** destapado** (vea abajo).
+- **Acceso gratuito, pero sin límite de tokens publicado** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): estos son rate/concurrency-limited. Los clasificamos `recurring-uncapped` y** nunca los sumes** — multiplicando `RPM × 24/7 × 30d` produciría un techo de fantasía (la inflación que rechazamos). NVIDIA's API es sólo para uso de prueba; vea su advertencia ToS a continuación.
+- **Impulso de desbloqueo de depósitos:** una pequeña recarga única que aumenta permanentemente una cuota gratuita (OpenRouter: $10 → 1000 req/day ≈ +24M/mo). Reportado como una cifra separada, mantenida fuera del titular fijo.
+- **Cuotas sujetas a elegibilidad** (`eligibilityGate: "regional-identity"`): una cuota recurrente real que solo se abre después de una verificación de identidad regional (actualmente, verificación del nombre real de China continental). Contado con la misma regla de deduplicación del grupo en una figura separada (`gatedRecurringTokens`), nunca en el titular fijo. El régimen (`freeType`) no cambia, por lo que el enrutamiento no cambia.
+- **Clases de evidencia.** La regla: un número en el catálogo cita su fuente en un comentario `// evidence:` junto a la entrada — `public-page` (una página del proveedor que cualquiera puede leer), `api-public` (un punto final no autenticado del proveedor, por ejemplo, el punto final de los planes públicos de NaraRouter en router.bynara.id) o `console-verified <date> por <who>` (la figura solo es visible dentro de la consola de una cuenta; el comentario registra quién lo vio y cuándo, y la página pública que dice que existe el límite). El estado actual: los cinco bloques reauditados el 2 de septiembre de 2026 lo llevan (`gemini`, `groq`, `mistral`, `ollama-cloud`, `nara`); las entradas anteriores a la nueva auditoría del 2026-09-02 heredan la investigación anterior hasta que se modifican; cualquier** nuevo o cambiado** El número sin un comentario de evidencia es un error. Actualmente, solo `mistral` está verificado por consola.
 
 ---
 
-## Tabla de consideraciones sobre los ToS
+## Por qué nuestro número es menor que el de otros agregadores
 
-> **La marca ToS es orientativa, no una barrera de enrutamiento.** Los proveedores marcados como `tos` siguen incluyéndose de forma predeterminada en el enrutamiento y en las combinaciones/alternativas; la marca solo se muestra en `/dashboard/free-tiers` y `/api/free-tier/summary`. El parámetro de consulta `excludeTosAvoid` solo afecta a la vista de resumen, no al enrutamiento global. El dictamen se encuentra en `open-sse/config/freeTierCatalog.ts` (es informativo y los motores de enrutamiento no lo leen).
+La mayoría de las cifras de "tokens gratis por mes" en este espacio son sumas de etiquetas por modelo. Lo nuestro no es, a propósito:
 
-> Una lectura rápida de las condiciones de cada proveedor para un proxy personal, autoalojado y de un solo usuario. `caution` = una cláusula sobre uso personal o proxies que conviene revisar; `ambiguous` = poco claro; `ok` = permitido explícitamente. Es información, no asesoramiento legal; usted decide.
-
-### ⚠️ Precaución — cláusulas sobre uso personal/proxies que conviene revisar (16)
-
-> Su acceso gratuito es real y OmniRoute puede dirigir solicitudes hacia ellos; simplemente conviene conocer las cláusulas que aparecen a continuación. Las opciones OAuth/sin clave no pueden cuantificarse en tokens, por lo que no se incluyen en la cifra del titular (no porque no puedan utilizarse).
-
-| Proveedor        | Nota                                                                                                                                                                                                                |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `agy`            | Los ToS de Google Antigravity prohíben explícitamente utilizar software, herramientas o servicios de terceros (incluidos proxies) para acceder al servicio mediante OAuth; hacerlo…                                 |
-| `ai21`           | Los §4.2/§8.2 de los ToS prohíben sublicenciar o distribuir a terceros el acceso a la API; el §3.3 restringe los productos de prueba/evaluación a la «evaluación interna en…                                        |
-| `amazon-q`       | El producto ya no admite nuevos registros; los usuarios existentes están sujetos al AWS Customer Agreement, que regula el uso de servicios gestionados; los proxies autoalojados…                                   |
-| `blackbox`       | Los ToS prohíben explícitamente sublicenciar, revender, poner el servicio a disposición de terceros y crear servicios derivados; un proxy personal autoalojado…                                                     |
-| `coze`           | Los ToS de Coze restringen explícitamente el uso al «uso personal y no comercial» y prohíben alquilar, distribuir, sublicenciar o revender el servicio; un…                                                         |
-| `duckduckgo-web` | Los ToS de Duck.ai (duckduckgo.com/duckai/privacy-terms) prohíben explícitamente «realizar consultas automatizadas y desarrollar u ofrecer servicios de IA», así como eludir…                                       |
-| `featherless-ai` | Los planes individuales están restringidos explícitamente al «uso interactivo o la creación de prototipos y experimentación por parte del comprador»; la reventa de inferencia y el uso mediante proxies requieren… |
-| `fireworks`      | Los ToS prohíben explícitamente el uso como proxy/intermediario, la transferencia de claves de API y la sublicencia (Secciones 2.1 y 2.2(i)(j)); los proxies personales autoalojados no están…                      |
-| `friendliai`     | Las Secciones 8(e) y 8(f) de los ToS prohíben explícitamente utilizar FriendliAI como proxy o permitir el acceso independiente de terceros, y prohíben revender…                                                    |
-| `iflytek`        | La Sección 2.4(3) del iFlytek Spark LLM Service Agreement prohíbe explícitamente «utilizar métodos automatizados o programáticos para extraer datos o resultados…                                                   |
-| `kiro`           | Las preguntas frecuentes de Kiro prohíben explícitamente su uso con «OpenClaw y herramientas similares que utilizan entornos de terceros»; un proxy de IA autoalojado (como OmniRoute) que enrute…                  |
-| `modal`          | La Sección 1.3 de los ToS prohíbe explícitamente «alquilar, revender o permitir de cualquier otro modo a terceros el acceso directo al Servicio o su uso»; crear un servicio autoalojado…                           |
-| `muse-spark-web` | Los ToS de Meta prohíben explícitamente el acceso automatizado sin autorización previa, la ingeniería inversa sin autorización por escrito y la elusión de medidas tecnológicas…                                    |
-| `nlpcloud`       | Los ToS prohíben explícitamente «configurar un proxy u otro dispositivo que permita a otros acceder al Servicio a través de él» y solo conceden un derecho intransferible,…                                         |
-| `opencode`       | Los ToS (Anomaly Innovations, Inc.) restringen explícitamente el uso a «su propio uso interno, y no en nombre ni en beneficio de terceros»; ope…                                                                    |
-| `t3-web`         | Los ToS restringen explícitamente las cuentas al uso personal, prohíben compartir credenciales con terceros y vetan el acceso automatizado/mediante bots/scraping; un…                                              |
-
-### ✅ Generalmente permisivos — precaución / ambiguo / permitido (el resto)
-
-| Proveedor        | TdS         | Nota                                                                                                                                                                                                    |
-| ---------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `aimlapi`        | ambiguo     | Las TdS otorgan una licencia de uso no exclusiva, pero no permiten ni prohíben explícitamente un proxy autoalojado o la reventa; no hay ninguna cláusula de «pers…                                      |
-| `baichuan`       | ambiguo     | No se encontró ninguna prohibición explícita de los proxies personales autoalojados en la documentación de acceso público; sin embargo, el plan gratuito M3 Plus…                                       |
-| `bluesminds`     | ambiguo     | No se encontraron cláusulas explícitas en las TdS sobre el uso de proxies autoalojados o la reventa; la página de precios se centra en las funciones y los límites de uso…                              |
-| `bytez`          | ambiguo     | No se pudo acceder a ninguna página explícita de TdS (404); no se encontraron cláusulas públicas que limitaran el uso a evaluación o prohibieran los proxies en la documentación, pero la platafor…     |
-| `doubao`         | ambiguo     | No se encontró ninguna prohibición explícita sobre proxies o reventa en la documentación indexada públicamente; Volcengine es una nube orientada a desarrolladores…                                     |
-| `gitlawb-gmi`    | ambiguo     | No se encontró ninguna cláusula explícita en las TdS que prohíba el uso de proxies personales autoalojados; el modelo gratuito Nemotron incluye un aviso de NVIDIA…                                     |
-| `monsterapi`     | ambiguo     | No se pudo acceder a la página de TdS de MonsterAPI (monsterapi.ai/terms-of-service) durante la investigación; no se encontraron restricciones específicas sobre proxies, reventa o uso person…         |
-| `nous-research`  | ambiguo     | Nous Portal es en sí mismo un servicio agregador/proxy; usarlo como backend para otro proxy autoalojado crea una cadena de proxies…                                                                     |
-| `ollama-cloud`   | ambiguo     | Las TdS prohíben usar el servicio «para desarrollar productos competidores», pero no contienen ninguna prohibición explícita de los proxies personales autoalojados…                                    |
-| `stepfun`        | ambiguo     | No se encontró ninguna prohibición explícita de los proxies personales autoalojados, pero las TdS de Step Plan están dirigidas a desarrolladores que usan co… específicos                               |
-| `api-airforce`   | precaución  | Las TdS prohíben explícitamente «crear servicios competidores sin permiso» y «compartir credenciales»; un proxy pers… autoalojado                                                                       |
-| `arcee-ai`       | precaución  | El acceso gratuito se ofrece mediante la capa de enrutamiento :free de OpenRouter (no mediante los términos de la API directa de Arcee); las TdS de OpenRouter permiten el desarrollo person…           |
-| `baidu`          | precaución  | Las TdS no se revisaron explícitamente en busca de cláusulas sobre proxies o reventa, pero la plataforma exige autenticación con identidad real (normalmente, un documento de identidad chino…          |
-| `baseten`        | precaución  | Las TdS restringen el uso a los «fines empresariales internos del Cliente» y prohíben explícitamente sublicenciar, revender o permit…                                                                   |
-| `bazaarlink`     | precaución  | Las TdS prohíben explícitamente revender o sublicenciar claves de API a terceros; un proxy personal autoalojado para uso personal…                                                                      |
-| `brave-search`   | precaución  | Las TdS prohíben la redistribución, reventa y sublicencia de los resultados de búsqueda; usar la API para «replicar o intentar rep…                                                                     |
-| `byteplus`       | precaución  | Los tokens no son transferibles y solo pueden utilizarse con una cuenta; no existe una prohibición explícita de los proxies, pero BytePlus se reserva el derecho a…                                     |
-| `cerebras`       | precaución  | Las TdS otorgan un derecho no exclusivo, intransferible y no sublicenciable para uso personal o empresarial; prohíben la reventa, s…                                                                    |
-| `cloudflare-ai`  | precaución  | La sección 2.2.1(j) de las TdS de autoservicio de Cloudflare prohíbe usar los Servicios para «proporcionar una red privada virtual u otro pro… similar»                                                 |
-| `cohere`         | precaución  | Cohere prohíbe explícitamente usar claves de prueba para «fines comerciales o de producción»; un proxy personal autoalojado que enrute re…                                                              |
-| `deepinfra`      | precaución  | Las TdS permiten ampliamente el uso comercial legal, pero prohíben cualquier uso «que compita directa o indirectamente con cualquier negocio de…                                                        |
-| `deepseek`       | precaución  | Las TdS de la plataforma abierta (vigentes desde 2026-04-29) permiten un uso amplio, incluido el «desarrollo de productos derivados» y el uso personal/com…                                             |
-| `dify`           | precaución  | La licencia Apache 2.0 modificada permite un proxy personal autoalojado para un solo usuario; sin embargo, los despliegues multiinquilino…                                                              |
-| `exa-search`     | precaución  | No se encontraron cláusulas explícitas de «prohibición de proxies» o «solo para evaluación»; Exa ofrece activamente un programa de socios revendedores que permite el uso de la API…                    |
-| `firecrawl`      | precaución  | No se encontró ninguna prohibición explícita de los proxies personales en las TdS de la API en la nube, pero la versión autoalojada de código abierto usa AGPL-3.0 (re…                                 |
-| `gemini`         | precaución  | Las TdS establecen explícitamente que el nivel gratuito es para «desarrolladores que crean soluciones con modelos de Google AI para fines profesionales o empresar…                                     |
-| `groq`           | precaución  | La sección 6.3 del Acuerdo de servicios prohíbe revender, sublicenciar o distribuir el acceso a la API; la sección 3.2 prohíbe revender o arrendar la cuen…                                             |
-| `huggingchat`    | precaución  | Las TdS de Hugging Face no prohíben explícitamente los proxies personales autoalojados, pero sí existen términos complementarios (mencionados, aunque no revisados completamente…                       |
-| `huggingface`    | precaución  | Las TdS otorgan una licencia limitada para acceder al servicio y utilizarlo; el documento no permite ni prohíbe explícitamente un proxy para un solo usuario…                                           |
-| `hyperbolic`     | precaución  | Las TdS conceden acceso a la API «exclusivamente para sus propios fines personales o empresariales internos» y prohíben explícitamente licenciar,…                                                      |
-| `inference-net`  | precaución  | Las TdS prohíben explícitamente «sublicenciar, revender o distribuir» y transferir claves de API sin consentimiento por escrito; un proxy para un solo u…                                               |
-| `jina-ai`        | precaución  | Los 10M tokens gratuitos son explícitamente para uso no comercial (licencia de modelo CC-BY-NC 4.0); un proxy personal para un solo usuario destinado a uso personal de L…                              |
-| `jina-reader`    | precaución  | Las TdS prohíben usar los resultados para crear servicios competidores y vetan los «métodos automatizados para extraer información mediante scraping…                                                   |
-| `llm7`           | precaución  | Las TdS presentan el servicio como destinado a «experimentación, desarrollo e investigación»; no existe ninguna prohibición explícita de los proxies personales autoalojados…                           |
-| `longcat`        | precaución  | El Acuerdo de servicio de la plataforma de API (longcat.chat/platform/private/) permite la integración comercial y las aplicaciones autoalojadas…                                                       |
-| `mistral`        | precaución  | Las TdS para consumidores establecen explícitamente que las API solo pueden utilizarse para «necesidades personales» y prohíben poner las claves de API a disposición de ter…                           |
-| `morph`          | precaución  | Las Condiciones del servicio permiten el uso comercial en general; las implementaciones de proxy autoalojadas requieren un acuerdo explícito con el equipo de ventas. Sección 18.…                      |
-| `nebius`         | precaución  | Las Condiciones del servicio (Sección 5f) prohíben explícitamente la reventa, la redistribución o la oferta del servicio «de forma independiente»; un servicio autoal…                                  |
-| `nomic`          | precaución  | Las Condiciones del servicio conceden una licencia de API no exclusiva e intransferible; la Sección 6.b prohíbe crear un servicio competitivo. El uso d…                                                |
-| `novita`         | precaución  | Las Condiciones del servicio prohíben la reventa y los servicios competidores, pero no abordan explícitamente los proxies personales autoalojados; el uso personal …                                    |
-| `nscale`         | precaución  | La Política de uso aceptable prohíbe «copiar, modificar, duplicar... enmarcar, replicar, volver a publicar... distribuir la totalidad o cualquier parte de la Plataforma Nscale…                        |
-| `nvidia`         | precaución  | El nivel gratuito está destinado explícitamente únicamente a la creación de prototipos, desarrollo, investigación y evaluación; el uso en producción (dar servicio a usuarios finales reales) requiere… |
-| `openrouter`     | precaución  | Las Condiciones del servicio prohíben explícitamente revender el acceso a la API o desarrollar un servicio competidor; un proxy personal autoalojado para un solo usuario…                              |
-| `pollinations`   | precaución  | La Licencia MIT citada en la documentación de la API sugiere una reutilización permisiva; no se encontró ninguna prohibición explícita sobre el uso de proxies autoalojados. Sin embargo, e…            |
-| `predibase`      | precaución  | Predibase se presenta como una plataforma empresarial de ajuste fino y servicio; la prueba gratuita está destinada explícitamente a la exploración y…                                                   |
-| `publicai`       | precaución  | Las Condiciones del servicio (publicai.co/tc) designan los servicios como «principalmente para fines educativos y de investigación»; no existe ninguna prohibición explícita sobre proxies o reventa…   |
-| `qoder`          | precaución  | La página de las Condiciones del servicio no devolvió contenido legible; Qoder es un cliente IDE de programación (no una API pública), y los envoltorios proxy de terceros …                            |
-| `reka`           | precaución  | Las Condiciones comerciales prohíben sublicenciar o distribuir el acceso a terceros; un proxy personal para un solo usuario probablemente sea ad…                                                       |
-| `sambanova`      | precaución  | La Sección 1.5(c) de las Condiciones del servicio prohíbe explícitamente revender, sublicenciar o poner el servicio a disposición de terceros; un se…                                                   |
-| `sensenova`      | precaución  | No se encontró ninguna prohibición explícita sobre proxies o reventa en las Condiciones del servicio revisadas, pero el nivel gratuito es una versión beta promocional sin SLA, Sen…                    |
-| `serper-search`  | precaución  | Las Condiciones del servicio prohíben explícitamente «replicar materiales sin cambios y sin valor añadido en cualquier otro servidor»; un simple pr… de transferencia directa                           |
-| `siliconflow`    | precaución  | Las Condiciones del servicio (Cláusula 3.4(e)(f)(p)) prohíben explícitamente poner el servicio a disposición de terceros, revenderlo o sublicenciarlo,…                                                 |
-| `sparkdesk`      | precaución  | El Acuerdo de usuario de SparkDesk solo concede derechos de uso personal y no comercial; la Política de interfaces API prohíbe la recopilación automatizada de datos…                                   |
-| `tavily-search`  | precaución  | Las Condiciones del servicio establecen explícitamente que la API «no puede transferirse, cederse, compartirse ni ponerse de ningún otro modo a disposición de terceros…                                |
-| `tencent`        | precaución  | Las Condiciones del servicio de Tencent Cloud prohíben explícitamente sublicenciar o revender el acceso a la API; un proxy personal autoalojado para uso personal …                                     |
-| `together`       | precaución  | La Sección 4.3(d) de las Condiciones del servicio prohíbe explícitamente transferir, distribuir, revender, arrendar u ofrecer los Servicios de forma i…                                                 |
-| `uncloseai`      | precaución  | El uso de un proxy personal es plausible, pero no está permitido explícitamente; las Condiciones del servicio prohíben crear «servicios de aprendizaje automático competidores co…                      |
-| `veoaifree-web`  | precaución  | Las Condiciones del servicio prohíben explícitamente los bots o scripts automatizados que se ejecuten a «velocidades inhumanas» y prohíben copiar la plataforma para crear …                            |
-| `vertex`         | precaución  | Las Condiciones del servicio de Google Cloud restringen la reventa exclusivamente a distribuidores autorizados (la Sección 14 exige un Acuerdo de distribuidor); un s…                                  |
-| `voyage-ai`      | precaución  | Las Condiciones del servicio conceden un «uso personal y no comercial» del contenido del sitio y prohíben compartir credenciales o cuentas con terceros;…                                               |
-| `xkiro`          | precaución  | Las Condiciones del servicio (2026-07-30) prohíben revender o redistribuir el servicio e infringir las condiciones de los proveedores ascendentes; el proxy personal…                                   |
-| `360ai`          | desconocido | Las Condiciones del servicio de la API para desarrolladores no son accesibles públicamente sin registro; el acceso requiere la aprobación de una solicitud, lo que implica …                            |
-| `chutes`         | desconocido | La página de las Condiciones del servicio existe en chutes.ai/terms, pero no fue posible acceder a su contenido mediante fetch; no se encontraron cláusulas explícitas sobre proxies o reventa en …     |
-| `freemodel-dev`  | desconocido | La página de las Condiciones del servicio (freemodel.dev/terms) solo devolvió un encabezado sin contenido legible mediante WebFetch; ninguna cláusula…                                                  |
-| `gitlawb`        | desconocido | No se encontraron Condiciones del servicio ni una política de uso aceptable; se desconocen las restricciones sobre proxies o reventa; actúe con precaución al usar un proxy autoalojado.                |
-| `liquid`         | desconocido | No existe una API alojada que pueda usarse mediante proxy; el uso comercial del modelo de código abierto es gratuito para organizaciones con ingresos anuales inferiores a $10M. No hay autoalo…        |
-| `yi`             | desconocido | Las Condiciones del servicio no son accesibles públicamente sin iniciar sesión; no fue posible revisar las cláusulas sobre proxies o reventa. El uso de un proxy personal autoalojado sig…              |
-| `comfyui`        | aceptable   | La licencia de código abierto GPL-3.0 permite explícitamente el uso de un proxy personal autoalojado; las Condiciones del servicio de Comfy Org confirman el uso comercial de…                          |
-| `scaleway`       | aceptable   | Las Condiciones generales del servicio de Scaleway constituyen un acuerdo comercial estándar de servicios en la nube sin ninguna prohibición explícita sobre el autoalo…                                |
-| `sdwebui`        | aceptable   | Licencia AGPL-3.0: puede autoalojarse libremente para uso personal, sin restricciones sobre el volumen de uso; un proxy personal que utilice esto …                                                     |
-| `searxng-search` | aceptable   | La licencia de código abierto AGPL-3.0 permite explícitamente el uso de un proxy personal autoalojado sin restricciones sobre el tipo de uso o la reventa…                                              |
+- **Cada grupo compartido se cuenta una vez.** Cinco modelos detrás de un subsidio son un subsidio, no cinco. La lectura fila por fila del mismo catálogo y por qué lo imprimimos se encuentra en [Cómo contamos](#how-we-count).
+- **Los límites diarios se convierten, las tasas no.** Un límite tokens/day documentado se convierte en `× 30`; un límite requests/day documentado se convierte en `RPD × ~800 tokens × 30`; un proveedor que solo publica solicitudes por minuto tiene** No** cifra mensual y aparece como _sin tope_, nunca sumada. Multiplicar un tipo límite por 24/7 es la inflación que rechazamos.
+- **Las cuotas detrás de un control de identidad regional se muestran separadas** (+~ 12M detrás de la verificación de identidad regional), porque la mayoría de los lectores no pueden usarlos.
+- **Los créditos de registro son solo para el primer mes** y reportado como una segunda cifra, nunca mezclada con el número constante.
+- **Lo que hace la verificación de los documentos.** `npm run check:docs-counts` (modo de lanzamiento) vuelve a calcular la cifra real, la cifra del primer mes y las dos sumas fila por fila del catálogo, y falla cuando README, esta página o la Guía de niveles gratuitos imprimen un valor diferente o imprimen la cifra grande sin su etiqueta y la real. La tarjeta presupuestaria se vuelve a elaborar a partir de los mismos hechos en el momento de su publicación.
 
 ---
 
-## Nivel gratuito por proveedor (actualizado el 2026-09-02 para las filas auditadas de nuevo; 2026-06-17 para el resto)
+## mesa de atención ToS
 
-> Regenerado a partir del catálogo por modelo (`open-sse/config/freeModelCatalog.ts`), con los pools duplicados eliminados. Ordenado por tokens recurrentes estables/mes. `uncapped*` = gratuito permanentemente, pero sin un límite de tokens publicado (limitado por tasa/concurrencia): acceso real, **no** incluido en el total destacado. `—` = solo créditos / sin clave / no cuantificable en tokens.
+> **La bandera ToS es una recomendación, no una puerta de enrutamiento.** Los proveedores marcados `tos` todavía se incluyen en enrutamiento y combo/fallback de forma predeterminada; la bandera solo aparece en `/dashboard/free-tiers` y `/api/free-tier/summary`. El parámetro de consulta `excludeTosAvoid` afecta únicamente a la vista de resumen, no al enrutamiento global. El veredicto se encuentra en `open-sse/config/freeTierCatalog.ts` (informativo, no leído por los motores de enrutamiento).
 
-| Proveedor        | Tipo gratuito       | Tokens estables/mes | Crédito del primer mes | TdS         | Modelos |
-| ---------------- | ------------------- | ------------------- | ---------------------- | ----------- | ------- |
-| `mistral`        | recurrente          | ~1.00B              | —                      | precaución  | 5       |
-| `nara`           | recurrente          | ~210M               | —                      | precaución  | 8       |
-| `llm7`           | recurrente          | ~150M               | —                      | precaución  | 4       |
-| `xkiro`          | recurrente          | ~150M               | —                      | precaución  | 39      |
-| `longcat`        | una sola vez        | —                   | 10M                    | precaución  | 1       |
-| `cerebras`       | una sola vez        | —                   | $5 de crédito          | precaución  | 2       |
-| `cloudflare-ai`  | recurrente          | ~30M                | —                      | precaución  | 9       |
-| `groq`           | recurrente          | ~30M                | —                      | precaución  | 5       |
-| `api-airforce`   | recurrente          | ~24M                | —                      | precaución  | 7       |
-| `bluesminds`     | recurrente          | ~7M                 | —                      | ambiguo     | 22      |
-| `sambanova`      | recurrente          | ~6M                 | —                      | precaución  | 5       |
-| `arcee-ai`       | recurrente          | ~5M                 | —                      | precaución  | 1       |
-| `bazaarlink`     | recurrente          | ~4M                 | —                      | precaución  | 32      |
-| `openrouter`     | recurrente          | ~1M                 | —                      | precaución  | 1       |
-| `cohere`         | recurrente          | ~800K               | —                      | precaución  | 6       |
-| `huggingchat`    | recurrente          | ~500K               | —                      | precaución  | 4       |
-| `morph`          | recurrente          | ~400K               | —                      | adecuado    | 2       |
-| `huggingface`    | recurrente          | ~200K               | —                      | precaución  | 6       |
-| `kiro`           | recurrente          | ~25K                | —                      | evitar      | 12      |
-| `glm-cn`         | sin límite          | sin límite\*        | ~20M                   | adecuado    | 4       |
-| `baidu`          | sin límite          | sin límite\*        | —                      | precaución  | 1       |
-| `gemini`         | sin límite          | sin límite\*        | —                      | precaución  | 4       |
-| `kilo-gateway`   | sin límite          | sin límite\*        | —                      | precaución  | 7       |
-| `ollama-cloud`   | sin límite          | sin límite\*        | —                      | ambiguo     | 8       |
-| `opencode-zen`   | sin límite          | sin límite\*        | —                      | precaución  | 6       |
-| `siliconflow`    | sin límite          | sin límite\*        | —                      | precaución  | 10      |
-| `tencent`        | sin límite          | sin límite\*        | —                      | precaución  | 1       |
-| `vertex`         | crédito de registro | —                   | ~300M                  | precaución  | 10      |
-| `agentrouter`    | crédito de registro | —                   | ~200M                  | precaución  | 4       |
-| `predibase`      | crédito de registro | —                   | ~25M                   | precaución  | 1       |
-| `doubao`         | crédito de registro | —                   | ~15M                   | ambiguo     | 1       |
-| `ai21`           | crédito de registro | —                   | ~10M                   | evitar      | 2       |
-| `deepseek`       | crédito de registro | —                   | ~5M                    | adecuado    | 2       |
-| `hyperbolic`     | crédito de registro | —                   | ~5M                    | adecuado    | 8       |
-| `nscale`         | crédito de registro | —                   | ~5M                    | precaución  | 6       |
-| `bytez`          | crédito de registro | —                   | ~1M                    | ambiguo     | 3       |
-| `deepinfra`      | crédito de registro | —                   | ~1M                    | precaución  | 22      |
-| `fireworks`      | crédito de registro | —                   | ~1M                    | evitar      | 10      |
-| `nebius`         | crédito de registro | —                   | ~1M                    | precaución  | 1       |
-| `qoder`          | crédito de registro | —                   | ~1M                    | precaución  | 14      |
-| `scaleway`       | crédito de registro | —                   | ~1M                    | adecuado    | 6       |
-| `novita`         | crédito de registro | —                   | ~500K                  | precaución  | 1       |
-| `agy`            | sin clave           | —                   | —                      | evitar      | 16      |
-| `baichuan`       | sin clave           | —                   | —                      | ambiguo     | 1       |
-| `blackbox`       | sin clave           | —                   | —                      | evitar      | 6       |
-| `coze`           | sin clave           | —                   | —                      | evitar      | 1       |
-| `duckduckgo-web` | sin clave           | —                   | —                      | evitar      | 6       |
-| `freemodel-dev`  | sin clave           | —                   | —                      | desconocido | 4       |
-| `friendliai`     | sin clave           | —                   | —                      | evitar      | 2       |
-| `iflytek`        | sin clave           | —                   | —                      | evitar      | 1       |
-| `inference-net`  | sin clave           | —                   | —                      | precaución  | 3       |
-| `liquid`         | sin clave           | —                   | —                      | desconocido | 1       |
-| `monsterapi`     | sin clave           | —                   | —                      | ambiguo     | 1       |
-| `muse-spark-web` | sin clave           | —                   | —                      | evitar      | 3       |
-| `nlpcloud`       | sin clave           | —                   | —                      | evitar      | 1       |
-| `nous-research`  | sin clave           | —                   | —                      | ambiguo     | 2       |
-| `nvidia`         | sin clave           | —                   | —                      | precaución  | 13      |
-| `opencode`       | sin clave           | —                   | —                      | evitar      | 7       |
-| `pollinations`   | sin clave           | —                   | —                      | precaución  | 31      |
-| `publicai`       | sin clave           | —                   | —                      | precaución  | 3       |
-| `reka`           | sin clave           | —                   | —                      | precaución  | 2       |
-| `sensenova`      | sin clave           | —                   | —                      | precaución  | 1       |
-| `sparkdesk`      | sin clave           | —                   | —                      | precaución  | 1       |
-| `stepfun`        | sin clave           | —                   | —                      | correcto    | 1       |
-| `t3-web`         | sin clave           | —                   | —                      | evitar      | 23      |
-| `uncloseai`      | sin clave           | —                   | —                      | precaución  | 3       |
+> Una lectura rápida de los términos de cada proveedor para un proxy personal autohospedado y de un solo usuario. `caution` = una cláusula de uso personal o de representación que vale la pena comprobar; `ambiguous` = claro; `ok` = explícitamente permitido. Asesoramiento informativo, no jurídico — tú decides.
+
+### ⚠️ Precaución — cláusulas de uso personal/proxy que vale la pena comprobar (16)
+
+> Su libre acceso es real y OmniRoute puede encaminarse hacia ellos; Vale la pena conocer las cláusulas siguientes. Los OAuth/keyless no son cuantificables simbólicamente, por lo que no están en el número del título (no porque sean inutilizables).
+
+| Proveedor        | Nota                                                                                                                                                                                            |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `agy`            | Google Antigravity ToS prohíbe explícitamente el uso de software, herramientas o servicios de terceros (incluidos servidores proxy) para acceder al servicio a través de OAuth; haciendo…       |
+| `ai21`           | ToS §4.2/§8.2 prohíbe sublicenciar o distribuir el acceso API a terceros; §3.3 restringe los productos trial/evaluation a "evaluación interna en...                                             |
+| `amazon-q`       | El producto está descontinuado para nuevas inscripciones; Los usuarios existentes están sujetos al Acuerdo de cliente AWS que rige el uso de los servicios administrados pro autohospedado —... |
+| `blackbox`       | ToS prohíbe explícitamente sublicenciar, revender, poner el servicio a disposición de terceros y crear servicios derivados. — es una empresa autohospedada...                                   |
+| `coze`           | Coze ToS restringe explícitamente el uso al "uso personal y no comercial" y prohíbe alquilar, distribuir, sublicenciar o revender el servicio; a…                                               |
+| `duckduckgo-web` | Duck.ai ToS (duckduckgo.com/duckai/privacy-terms) prohíbe explícitamente "consultar y desarrollar u ofrecer servicios AI automatizados" y eludir...                                             |
+| `featherless-ai` | Planes individuales restringidos explícitamente a "uso interactivo o creación de prototipos y experimentación por parte del comprador" se requiere reventa por inferencia — y uso de proxy...   |
+| `fireworks`      | ToS prohíbe explícitamente el uso proxy/intermediary, las transferencias de claves API y la sublicencia (Secciones 2.1 y 2.2(i)(j)); Los proxies personales autohospedados no son...            |
+| `friendliai`     | Las secciones 8(e) y 8(f)ToS prohíben explícitamente el uso de FriendliAI como proxy o permitir el acceso de terceros de forma independiente, y prohíben la reventa/...                         |
+| `iflytek`        | La Sección 2.4(3) del Acuerdo de Servicio iFlytek Spark LLM prohíbe explícitamente "el uso de cualquier método automatizado o programático para extraer datos o generar resultados...           |
+| `kiro`           | Kiro FAQ prohíbe explícitamente el uso con "OpenClaw y herramientas similares que aprovechan arneses de terceros" — una ruta proxy AI autohospedada (como OmniRoute)...                         |
+| `modal`          | La Sección 1.3 ToS prohíbe explícitamente "alquilar, revender o permitir de otro modo que un tercero acceda directamente o utilice el Servicio" — construye un alojamiento propio...            |
+| `muse-spark-web` | Meta ToS prohíbe explícitamente el acceso automatizado sin permiso previo, la ingeniería inversa sin permiso por escrito y la elusión de tecnologías...                                         |
+| `nlpcloud`       | ToS prohíbe explícitamente "configurar un proxy u otro dispositivo que permita a otros acceder al Servicio a través de él" y otorga sólo un derecho intransferible,…                            |
+| `t3-web`         | ToS restringe explícitamente las cuentas solo para uso personal, prohíbe compartir credenciales con terceros y prohíbe el acceso automated/bot/scraping — como...                               |
+
+### ✅ Generalmente permisivo — precaución / ambiguo / ok (el resto)
+
+| Proveedor        | ToS         | Nota                                                                                                                                                                                         |
+| ---------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `aimlapi`        | ambiguo     | ToS otorga una licencia de uso no exclusiva pero no permite ni prohíbe explícitamente el proxy autohospedado ni la reventa; sin "pers...                                                     |
+| `baichuan`       | ambiguo     | No se encuentra ninguna prohibición explícita sobre los servidores proxy personales autohospedados en documentos de acceso público; sin embargo, el paquete gratuito M3 Plus...              |
+| `bluesminds`     | ambiguo     | No se encontraron cláusulas ToS explícitas con respecto al proxy autohospedado o la reventa; la página de precios se centra en los límites feature/rate...                                   |
+| `bytez`          | ambiguo     | No se pudo acceder a ninguna página ToS explícita (404); no se encuentran cláusulas de evaluación pública únicamente o de no representación en los documentos, pero la plataforma...         |
+| `doubao`         | ambiguo     | No se encontró ninguna prohibición explícita proxy/resale en la documentación indexada públicamente; Volcengine es una nube orientada a desarrolladores...                                   |
+| `gitlawb-gmi`    | ambiguo     | No se encontró ninguna cláusula ToS explícita que prohíba el uso de proxy personal autohospedado; el modelo Nemotron gratuito lleva un disco NVIDIA …                                        |
+| `monsterapi`     | ambiguo     | No se pudo acceder a la página ToS de MonsterAPI(monsterapi.ai/terms-of-service) durante la investigación; sin proxy/resale/person específico…                                               |
+| `nous-research`  | ambiguo     | Nous Portal en sí es un servicio aggregator/proxy ; usarlo como backend para otro proxy autohospedado crea un proxy-…                                                                        |
+| `stepfun`        | ambiguo     | No se encontró ninguna prohibición explícita sobre el proxy personal autohospedado, pero el Step Plan ToS se dirige a los desarrolladores que utilizan co...                                 |
+| `api-airforce`   | precaución  | ToS prohíbe explícitamente "crear servicios de la competencia sin permiso" y "compartir credenciales" — a pers autohospedado...                                                              |
+| `arcee-ai`       | precaución  | El acceso gratuito se realiza a través de la capa de enrutamiento :free de OpenRouter(no los términos API directos de Arcee); OpenRouter ToS permite el desarrollo personal...               |
+| `baidu`          | precaución  | ToS no se revisa explícitamente para las cláusulas proxy/resale, pero la plataforma requiere autenticación de nombre real ( ID típico chino...                                               |
+| `baseten`        | precaución  | ToS restringe el uso a "fines comerciales internos del Cliente" y prohíbe explícitamente sublicenciar, revender o permitir...                                                                |
+| `bazaarlink`     | precaución  | ToS prohíbe explícitamente revender o sublicenciar claves API a terceros; un proxy personal autohospedado para personal...                                                                   |
+| `brave-search`   | precaución  | ToS prohíbe la redistribución, reventa y sublicencia de resultados de búsqueda; usando el API para "replicar o intentar representar...                                                       |
+| `byteplus`       | precaución  | Los tokens no son transferibles y son de una sola cuenta; No hay prohibición explícita de representación, pero BytePlus se reserva el derecho de...                                          |
+| `cerebras`       | precaución  | ToS otorga un derecho no exclusivo, intransferible y no sublicenciable para uso personal o comercial; prohíbe la reventa, s…                                                                 |
+| `cloudflare-ai`  | precaución  | Cloudflare Self-Serve ToS §2.2.1(j) prohíbe el uso de Servicios para "proporcionar una red privada virtual u otro servicio similar...                                                        |
+| `cohere`         | precaución  | Cohere prohíbe explícitamente las claves de prueba para "fines comerciales o de producción"; un servidor de enrutamiento de proxy personal autohospedado...                                  |
+| `deepinfra`      | precaución  | ToS permite el uso comercial legal de manera amplia, pero prohíbe el uso "directa o indirectamente competitivo con cualquier negocio del...                                                  |
+| `deepseek`       | precaución  | Open Platform ToS (vigente a partir del 29 de abril de 2026) permite un uso amplio, incluido el "desarrollo de productos derivados" y personal/comm...                                       |
+| `dify`           | precaución  | El proxy personal de usuario único autohospedado está permitido bajo la licencia Apache 2.0 modificada; sin embargo, la implementación multiinquilino...                                     |
+| `exa-search`     | precaución  | No se encontraron cláusulas explícitas de "no representación" o "sólo evaluación"; Exa ofrece activamente un programa de socios revendedores que permite API...                              |
+| `firecrawl`      | precaución  | Cloud API ToS no ha encontrado ninguna prohibición explícita de proxy personal, pero la versión autohospedada de código abierto es AGPL-3.0 (re...                                           |
+| `gemini`         | precaución  | ToS establece explícitamente que el nivel gratuito es para "desarrolladores que crean con modelos Google AI para fines profesionales o comerciales...                                        |
+| `groq`           | precaución  | El Acuerdo de Servicios §6.3 prohíbe revender, sublicenciar o distribuir el acceso API ; §3.2 barras reselling/leasing según…                                                                |
+| `huggingchat`    | precaución  | Hugging Face ToS no prohíbe explícitamente los servidores proxy personales autohospedados, pero sí términos complementarios (referenciados pero no completos...                              |
+| `huggingface`    | precaución  | ToS otorga una licencia limitada a access/use para el servicio; el documento no permite ni prohíbe explícitamente un solo usuario...                                                         |
+| `hyperbolic`     | precaución  | ToS otorga acceso API "únicamente para sus fines personales o comerciales internos" y prohíbe explícitamente la concesión de licencias,...                                                   |
+| `inference-net`  | precaución  | ToS prohíbe explícitamente "sublicenciar, revender, distribuir" y transferir claves API sin consentimiento por escrito; un solo u…                                                           |
+| `jina-ai`        | precaución  | Los 10 millones de tokens gratuitos no son explícitamente comerciales (licencia modelo CC-BY-NC 4.0); un proxy personal de un solo usuario para L personal...                                |
+| `jina-reader`    | precaución  | ToS prohíbe el uso de resultados para crear servicios competitivos y prohíbe "métodos automatizados para extraer información mediante scraping...                                            |
+| `llm7`           | precaución  | ToS posiciona el servicio como de "experimentación, desarrollo e investigación"; no hay prohibición explícita de alojamiento personal propio...                                              |
+| `longcat`        | precaución  | El Acuerdo de Servicio de Plataforma API (longcat.chat/platform/private/) permite la integración comercial y aplicaciones autohospedadas...                                                  |
+| `mistral`        | precaución  | El consumidor ToS establece explícitamente que APIs solo puede usarse para "necesidades personales" y prohíbe poner las claves API a disposición de...                                       |
+| `morph`          | precaución  | ToS permite el uso comercial en general; Las implementaciones de proxy autohospedadas requieren un acuerdo explícito con el departamento de ventas. Sección 18.…                             |
+| `nebius`         | precaución  | ToS (Sección 5f) prohíbe explícitamente la reventa, redistribución u oferta del servicio "de forma independiente". — es un auto...                                                           |
+| `nomic`          | precaución  | ToS concede una licencia API no exclusiva e intransferible; La sección 6.b prohíbe crear un servicio competitivo. Usando t…                                                                  |
+| `novita`         | precaución  | ToS prohíbe la reventa y los servicios competitivos, pero no aborda explícitamente los servidores proxy personales autohospedados; uso personal...                                           |
+| `nscale`         | precaución  | AUP prohíbe "copiar, modificar, duplicar... enmarcar, reflejar, republicar... distribuir toda o parte de la Plataforma Nscale...                                                             |
+| `nvidia`         | precaución  | El nivel gratuito es explícitamente para prototyping/dev/research/evaluation solo. El uso de producción — (que atiende a usuarios finales reales) requiere...                                |
+| `openrouter`     | precaución  | ToS prohíbe explícitamente revender el acceso API o desarrollar un servicio competidor; Proxy personal autohospedado de un solo usuario...                                                   |
+| `pollinations`   | precaución  | La licencia MIT citada en los documentos API sugiere una reutilización liberal; no se encontró ninguna prohibición explícita sobre el proxy autohospedado. Sin embargo, tú…                  |
+| `predibase`      | precaución  | Predibase se posiciona como una plataforma empresarial fine-tuning/serving ; la prueba gratuita es explícitamente para exploración y...                                                      |
+| `publicai`       | precaución  | ToS (publicai.co/tc) designa servicios como "principalmente para uso educativo y de investigación"; sin poder explícito o reventa p...                                                       |
+| `qoder`          | precaución  | La página ToS no devolvió contenido legible; Qoder es un cliente IDE de codificación (no un API público) y contenedores de proxy de terceros...                                              |
+| `reka`           | precaución  | Los Términos comerciales prohíben sublicenciar o distribuir el acceso a terceros; Es probable que funcione un proxy personal de un solo usuario...                                           |
+| `sambanova`      | precaución  | La Sección 1.5(c)ToS prohíbe explícitamente revender, sublicenciar o poner el servicio a disposición de terceros; un se…                                                                     |
+| `sensenova`      | precaución  | No se encontró ningún proxy explícito o prohibición de reventa en ToS revisado, pero el nivel gratuito es una versión beta promocional sin SLA, Sen...                                       |
+| `serper-search`  | precaución  | ToS prohíbe explícitamente "replicar materiales en cualquier otro servidor tal cual sin valor agregado" — un simple pr...                                                                    |
+| `siliconflow`    | precaución  | ToS (Cláusula 3.4(e)(f)(p)) prohíbe explícitamente poner el servicio a disposición de terceros, reselling/sublicensing,…                                                                     |
+| `sparkdesk`      | precaución  | El Acuerdo de usuario SparkDesk otorga únicamente derechos de uso personal y no comercial; La política de interfaz API prohíbe los datos automatizados...                                    |
+| `tavily-search`  | precaución  | ToS establece explícitamente que el API "no puede transferirse, asignarse, compartirse ni ponerse a disposición de terceros de otro modo...                                                  |
+| `tencent`        | precaución  | Tencent Cloud ToS prohíbe explícitamente sublicenciar o revender el acceso API ; un proxy personal autohospedado para personal...                                                            |
+| `together`       | precaución  | La Sección 4.3(d)ToS prohíbe explícitamente transferir, distribuir, revender, arrendar u ofrecer los Servicios como...                                                                       |
+| `uncloseai`      | precaución  | El uso de proxy personal es plausible pero no está permitido explícitamente; ToS prohíbe la creación de "servicios de aprendizaje automático competitivos con...                             |
+| `veoaifree-web`  | precaución  | ToS prohíbe explícitamente los bots o scripts automatizados que se ejecutan a "velocidades inhumanas" y prohíbe copiar la plataforma para crear...                                           |
+| `vertex`         | precaución  | Los Términos del Servicio de Nube Google restringen la reventa únicamente a revendedores autorizados (la Sección 14 requiere un Acuerdo de Revendedor); como…                                |
+| `voyage-ai`      | precaución  | ToS otorga "uso personal y no comercial" para el contenido del sitio y prohíbe compartir credential/account con terceros;...                                                                 |
+| `xkiro`          | precaución  | ToS (30/07/2026) prohíbe el servicio reselling/redistributing y viola los términos de los proveedores ascendentes; pro personal…                                                             |
+| `360ai`          | desconocido | ToS para desarrolladores API no es accesible públicamente sin registro; el acceso requiere la aprobación de la solicitud lo que implica…                                                     |
+| `chutes`         | desconocido | La página ToS existe en chutes.ai/terms pero no se pudo acceder al contenido mediante Fetch; no se encontraron cláusulas proxy/resale explícitas en...                                       |
+| `freemodel-dev`  | desconocido | La página de Términos de Servicio (freemodel.dev/terms) devolvió sólo un encabezado sin contenido legible a través de WebFetch; sin cláusula...                                              |
+| `gitlawb`        | desconocido | No se encontró ninguna política de uso aceptable o ToS ; Restricciones proxy/resale desconocidas — asume precaución con el uso de proxy autohospedado.                                       |
+| `liquid`         | desconocido | No existe ningún API alojado para proxy; El uso comercial del modelo de código abierto es gratuito para organizaciones con ingresos anuales de menos de 10 millones de dólares. Sin autohos… |
+| `yi`             | desconocido | ToS no es accesible públicamente sin iniciar sesión; no se pudieron revisar cláusulas proxy/resale. St. de uso de proxy personal autohospedado...                                            |
+| `comfyui`        | OK          | La licencia de código abierto GPL-3.0 permite explícitamente el uso de proxy personal autohospedado; Comfy Org ToS confirma el uso comercial de…                                             |
+| `scaleway`       | OK          | Los Términos generales de servicios de Scaleway son un acuerdo comercial estándar en la nube sin prohibición explícita de autohosped...                                                      |
+| `sdwebui`        | OK          | Licencia AGPL-3.0: autohospedaje gratuito para uso personal sin restricciones en el volumen de uso; un proxy personal usando este...                                                         |
+| `searxng-search` | OK          | La licencia de código abierto AGPL-3.0 permite explícitamente el uso de proxy personal autohospedado sin restricciones en cuanto al tipo de uso, reventa...                                  |
 
 ---
 
-## OpenCode Free: restricción del contrato del cliente (#14313)
+## Nivel gratuito por proveedor (catálogo auditado el 16 de diciembre de 2026)
 
-El proveedor `opencode` sin clave (el servicio público `https://opencode.ai/zen/v1`) rechaza cualquier solicitud
-que no cumpla el contrato del cliente de OpenCode con **403 `FreeTierError`** y la
-frase _"El nivel gratuito de OpenCode solo puede utilizarse desde OpenCode"_. Este es un
-rechazo específico de la solicitud (el mismo veredicto en todas las cuentas para la misma estructura de solicitud), no un
-bloqueo del modelo ni un tiempo de espera de conexión — OmniRoute lo clasifica como `project_route_error`, omite
-el bloqueo / tiempo de espera del modelo y (en la ruta sintética `noauth`) pausa la reselección automática
-de combinaciones durante un TTL breve. Envía solicitudes que incluyan una lista de herramientas no vacía, `stream: true` y los
-encabezados de sesión/UA de OpenCode (`opencodeFreeTierContract.ts`), o espera recibir el 403.
+> Generado a partir del catálogo por modelo (`open-sse/config/freeModelCatalog.data.ts`) mediante la actualización derivada. Para cambiar una fila, cambie el catálogo; Las ediciones aquí se sobrescriben. Las filas con un total de token mensual público aparecen primero, y el total más alto primero. Luego vienen las ofertas sin límite según el crédito más alto del primer mes, las ofertas recurrentes sin un total mensual público del proveedor ID, las ofertas de crédito recurrente del proveedor ID, los créditos de registro según el crédito más alto del primer mes y las ofertas sin llave del proveedor ID. El proveedor ID solicita cantidades iguales, siendo los créditos faltantes los últimos. `uncapped*` significa acceso gratuito recurrente sin un límite de token publicado y no aporta tokens mensuales al total público. `not counted` significa que una oferta recurrente no tiene una cuota mensual pública positiva en el catálogo. `not counted` seguido de (`avoid`) marca cuotas recurrentes excluidas por su veredicto ToS. `behind a … check` significa que cada registro gratuito para el proveedor está cerrado, mostrándose el primer registro aplicable. `—` significa que el catálogo no tiene una cantidad de token público para esa celda. Los proveedores cuya oferta finalizó se encuentran en el [nivel Eliminado/sin nivel gratuito](#removed--no-free-tier).
 
-## Qué ha cambiado desde el catálogo publicado (`freeNote`)
+| Proveedor        | tipo libre          | tokens/mo real                             | Crédito del primer mes | ToS         | Modelos |
+| ---------------- | ------------------- | ------------------------------------------ | ---------------------- | ----------- | ------- |
+| `groq`           | periódico           | ~ 24M (4 tapas por modelo)                 | —                      | precaución  | 4       |
+| `cloudflare-ai`  | periódico           | ~ 23M                                      | —                      | precaución  | 6       |
+| `dreamprompting` | periódico           | ~ 15M                                      | —                      | precaución  | 1       |
+| `xkiro`          | periódico           | ~ 15M                                      | —                      | precaución  | 38      |
+| `plugsky`        | periódico           | ~ 7.5M                                     | —                      | precaución  | 2       |
+| `zylo-api`       | periódico           | ~ 6M                                       | —                      | precaución  | 10      |
+| `requesty`       | periódico           | ~ 4.8M                                     | —                      | precaución  | 5       |
+| `routeway`       | periódico           | ~ 4.8M                                     | —                      | precaución  | 7       |
+| `gitlawb`        | periódico           | ~ 3.6M                                     | —                      | OK          | 1       |
+| `onomeo`         | periódico           | ~ 3.5M                                     | —                      | precaución  | 6       |
+| `jamaibase`      | periódico           | ~ 3M                                       | —                      | ambiguo     | 1       |
+| `meldport`       | periódico           | ~ 3M                                       | —                      | precaución  | 6       |
+| `dgrid`          | periódico           | ~ 2.4M                                     | —                      | precaución  | 1       |
+| `naga-ac`        | periódico           | ~ 2.4M                                     | —                      | precaución  | 13      |
+| `bee-heossi`     | periódico           | ~ 2M                                       | —                      | precaución  | 1       |
+| `lucidity`       | periódico           | ~ 1.9M                                     | —                      | precaución  | 8       |
+| `synap`          | periódico           | ~ 1.5M                                     | —                      | precaución  | 1       |
+| `bazaarlink`     | periódico           | ~ 1.4M                                     | —                      | precaución  | 1       |
+| `hanzo`          | periódico           | ~ 1.2M                                     | —                      | precaución  | 1       |
+| `inferbase`      | periódico           | ~ 1.2M                                     | —                      | precaución  | 1       |
+| `kenari`         | periódico           | ~ 1.2M                                     | —                      | precaución  | 15      |
+| `kiosapi`        | periódico           | ~ 1.2M                                     | —                      | precaución  | 3       |
+| `meganova-ai`    | periódico           | ~ 1.2M                                     | —                      | precaución  | 8       |
+| `openrouter`     | periódico           | ~ 1.2M                                     | —                      | precaución  | 10      |
+| `septor`         | periódico           | ~ 1.2M                                     | —                      | precaución  | 47      |
+| `cohere`         | periódico           | ~ 800K                                     | —                      | precaución  | 6       |
+| `free-ai`        | periódico           | ~ 800K                                     | —                      | OK          | 10      |
+| `sambanova`      | periódico           | ~ 480K                                     | —                      | precaución  | 2       |
+| `morph`          | periódico           | ~ 160K                                     | —                      | OK          | 2       |
+| `rewind`         | periódico           | ~ 150K                                     | —                      | precaución  | 1       |
+| `miapi`          | periódico           | ~                                          | —                      | precaución  | 1       |
+| `agy`            | destapado           | destapado\*                                | —                      | evitar      | 4       |
+| `aihubmix`       | destapado           | destapado\*                                | —                      | precaución  | 1       |
+| `anyapi`         | destapado           | destapado\*                                | —                      | precaución  | 3       |
+| `bigmodel`       | destapado           | detrás de un control telefónico            | —                      | precaución  | 6       |
+| `empiriolabs`    | destapado           | destapado\*                                | —                      | precaución  | 3       |
+| `gemini`         | destapado           | destapado\*                                | —                      | precaución  | 7       |
+| `gizmo`          | destapado           | detrás de un control de región             | —                      | precaución  | 6       |
+| `iflytek`        | destapado           | destapado\*                                | —                      | evitar      | 1       |
+| `infron`         | destapado           | destapado\*                                | —                      | precaución  | 1       |
+| `kilo-gateway`   | destapado           | destapado\*                                | —                      | precaución  | 4       |
+| `kilocode`       | destapado           | destapado\*                                | —                      | precaución  | 12      |
+| `llm-kiwi`       | destapado           | destapado\*                                | —                      | precaución  | 1       |
+| `merkium`        | destapado           | destapado\*                                | —                      | OK          | 7       |
+| `mixlayer`       | destapado           | destapado\*                                | —                      | OK          | 1       |
+| `nlpcloud`       | destapado           | destapado\*                                | —                      | evitar      | 1       |
+| `nvidia`         | destapado           | destapado\*                                | —                      | precaución  | 7       |
+| `opper`          | destapado           | destapado\*                                | —                      | OK          | 4       |
+| `sealion`        | destapado           | destapado\*                                | —                      | OK          | 5       |
+| `siliconflow-cn` | destapado           | detrás de un cheque KYC                    | —                      | precaución  | 2       |
+| `sparkdesk`      | destapado           | destapado\*                                | —                      | precaución  | 1       |
+| `tokenharbor`    | destapado           | destapado\*                                | —                      | precaución  | 2       |
+| `typhoon`        | destapado           | destapado\*                                | —                      | precaución  | 1       |
+| `zai`            | destapado           | destapado\*                                | —                      | precaución  | 3       |
+| `zro`            | destapado           | destapado\*                                | —                      | OK          | 1       |
+| `aion`           | periódico           | detrás de un cheque de tarjeta             | —                      | OK          | 6       |
+| `gigachat`       | periódico           | detrás de un control telefónico            | —                      | precaución  | 2       |
+| `gonka-broker`   | periódico           | detrás de un control telefónico            | —                      | OK          | 3       |
+| `kiro`           | periódico           | no contado (`avoid`)                       | —                      | evitar      | 7       |
+| `modelscope`     | periódico           | detrás de un control de identidad regional | —                      | precaución  | 2       |
+| `nabh-cloud`     | periódico           | no contado                                 | —                      | precaución  | 1       |
+| `nara`           | periódico           | detrás de un cheque Telegram               | —                      | precaución  | 1       |
+| `navy`           | periódico           | detrás de un cheque Discord                | —                      | precaución  | 5       |
+| `t3-web`         | periódico           | no contado (`avoid`)                       | —                      | evitar      | 23      |
+| `bytez`          | crédito (rec.)      | —                                          | —                      | ambiguo     | 1       |
+| `dahl`           | crédito de registro | —                                          | 100M                   | precaución  | 3       |
+| `regolo`         | crédito de registro | —                                          | 30M                    | OK          | 1       |
+| `gonkarouter`    | crédito de registro | —                                          | 1M                     | precaución  | 3       |
+| `agentrouter`    | crédito de registro | —                                          | —                      | precaución  | 1       |
+| `ai21`           | crédito de registro | —                                          | —                      | evitar      | 2       |
+| `alibaba`        | crédito de registro | —                                          | —                      | precaución  | 2       |
+| `alibaba-cn`     | crédito de registro | —                                          | —                      | precaución  | 3       |
+| `byteplus`       | crédito de registro | —                                          | —                      | precaución  | 14      |
+| `cerebras`       | crédito de registro | —                                          | —                      | precaución  | 1       |
+| `crazyrouter`    | crédito de registro | —                                          | —                      | precaución  | 1       |
+| `doubao`         | crédito de registro | —                                          | —                      | ambiguo     | 3       |
+| `freemodel-dev`  | crédito de registro | —                                          | —                      | desconocido | 4       |
+| `monsterapi`     | crédito de registro | —                                          | —                      | ambiguo     | 1       |
+| `publicai`       | crédito de registro | —                                          | —                      | precaución  | 2       |
+| `qoder`          | crédito de registro | —                                          | —                      | precaución  | 1       |
+| `scaleway`       | crédito de registro | —                                          | —                      | OK          | 3       |
+| `sensenova`      | crédito de registro | —                                          | —                      | precaución  | 1       |
+| `vertex`         | crédito de registro | —                                          | —                      | precaución  | 5       |
+| `aihorde`        | sin claves          | —                                          | —                      | OK          | 2       |
+| `duckduckgo-web` | sin claves          | —                                          | —                      | evitar      | 6       |
+| `muse-spark-web` | sin claves          | —                                          | —                      | evitar      | 3       |
 
-> Las cadenas `freeNote` de la época de v3.8.0 están obsoletas. Correcciones detectadas por esta investigación (estas determinan la actualización del catálogo en `_tasks/features-v3.8.12`):
+---
 
-- **`360ai`** — La freeNote incluida, "Modelos gratuitos de Free 360 AI Brain", parece estar desactualizada. El acceso actual requiere solicitud y es de pago. Los tokens promocionales de la época del lanzamiento en 2023 (100M–250M, otorgados una sola vez) pueden haber sido la base de…
-- **`agentrouter`** — Nuestra freeNote incluida dice: "$200 en créditos gratuitos al registrarse". La situación actual muestra que los registros estándar (sin referido) reciben solo $100; los registros mediante referido pueden obtener $200, pero un comentario de la comunidad de abril de 2026…
-- **`agy`** — Nuestra freeNote incluida dice "(ninguno)", lo que implica que no existe un nivel gratuito, pero Antigravity sí tiene un nivel gratuito sujeto a OAuth. Sin embargo, los ToS prohíben explícitamente usar este nivel gratuito mediante un proxy como OmniRoute …
-- **`ai21`** — Empeoró: el periodo de prueba se redujo de "3 meses" a 7 días. El importe de $10 en créditos sigue siendo el mismo, pero la validez cayó drásticamente de ~90 días a 7 días.
-- **`aimlapi`** — Cambió significativamente. La freeNote incluida anunciaba "$0.025/día en créditos gratuitos — más de 200 modelos", pero el nivel gratuito ahora está pausado/descontinuado. La asignación de $0.025/día en créditos (50,000 créditos/día, 10 solicitudes/d…
-- **`amazon-q`** — Nuestra freeNote incluida dice "(ninguno)" — la realidad es peor: el producto ya no admite nuevos registros (15 de mayo de 2026). Anteriormente, el nivel gratuito ofrecía 50 solicitudes agénticas/mes + solicitudes en línea ilimitad…
-- **`api-airforce`** — El catálogo incluye la freeNote "(ninguno)", pero existe un nivel gratuito documentado: 1 RPM / 1,000 RPD recurrentes, requiere registrar una cuenta y está limitado a modelos básicos.
-- **`arcee-ai`** — La freeNote incluida ("Modelo gratuito Trinity Large Thinking [contexto de 262K]") es parcialmente correcta: Trinity Large Thinking es efectivamente gratuito mediante OpenRouter, con un contexto de 262K, pero la nota omite que esto…
-- **`baichuan`** — Nuestra freeNote incluida dice "Modelos Baichuan gratuitos", lo que implica un acceso gratuito continuo, pero la situación actual se limita a un crédito de prueba único de 80 CNY para usuarios nuevos (válido durante 3 meses). No hay modelos permanentemente…
-- **`baidu`** — El catálogo dice "Modelos ERNIE Speed/Lite gratuitos", lo cual es correcto en términos generales, pero subestima el alcance: ERNIE-Tiny y múltiples variantes de ventana de contexto (8K y 128K) también son gratuitas. El nivel gratuito parece…
-- **`bazaarlink`** — Coincide en términos generales: la freeNote incluida describe correctamente el enrutamiento auto:free para inferencia sin coste. Sin embargo, la situación actual incluye límites de velocidad explícitos (10-20 RPM, ~150 RPD) que no se mencionan e…
-- **`blackbox`** — Nuestra freeNote incluida afirma "chat básico ilimitado más Minimax-M2.5". En realidad, las solicitudes agénticas ilimitadas de Minimax-M2.5 son una función de los planes de pago (Pro+), no forman parte del nivel gratuito. El nivel gratuito tiene lí…
-- **`bluesminds`** — Nuestra freeNote incluida era "(ninguno)", pero BluesMinds sí tiene un nivel gratuito documentado: 500 créditos pi, 20 RPM, 300 RPD y un plan gratuito permanente. El catálogo subestima significativamente la oferta.
-- **`brave-search`** — El catálogo indica "(ninguno)", lo que sugiere que no se registró ningún nivel gratuito, pero en realidad existía un nivel gratuito de 5,000 consultas/mes (sin tarjeta) hasta el 12 de febrero de 2026, que desde entonces fue sustituido por uno de $5/mes…
-- **`byteplus`** — Nuestro catálogo incluía "(ninguno)", pero BytePlus ModelArk sí tiene un nivel gratuito: un crédito de prueba único de 500k tokens por modelo LLM para cuentas nuevas. El catálogo no refleja suficientemente esta oferta.
-- **`cerebras`** — La prueba sin tarjeta de 1M de tokens/día ya no existe. La página cerebras.ai/pricing activa (2026-09-03) ofrece un crédito único de $5 al registrarse, requiere un método de pago y tiene una validez de 30 días. Se reclasificó como `one-time-initial` (con forma de LongCat); se eliminó de `LEGACY_FREE_PROVIDERS` y del presupuesto recurrente.
-- **`chutes`** — La freeNote incluida dice "Nivel gratuito disponible", pero, desde el 15 de marzo de 2026, el nivel gratuito se ha descontinuado oficialmente. La nota del catálogo está obsoleta y debe actualizarse para reflejar que no existe un n…
-- **`coze`** — La nota incluida, "Plataforma gratuita de agentes de ByteDance", es correcta a grandes rasgos, pero omite que el nivel gratuito ahora está estrictamente limitado por créditos (10 créditos/día ≈ 5–100 mensajes según el modelo), una restricción…
-- **`deepinfra`** — Nuestra freeNote incluida dice "Créditos de registro gratuitos para probar la API"; esto parece estar desactualizado. La página oficial de precios ahora exige tarjeta/pago anticipado y no documenta ningún crédito gratuito general por registro. El nivel gra…
-- **`deepseek`** — Nuestra nota incluida dice "5M de tokens gratuitos al registrarse, sin necesidad de tarjeta de crédito"; esto sigue siendo correcto para la concesión única, pero es importante señalar que los créditos vencen después de 30 días (algo que no se menciona en la nota incl…
-- **`dify`** — La freeNote incluida ("Creador gratuito y de código abierto de aplicaciones de IA + RAG") es correcta a grandes rasgos, pero está incompleta. El nivel gratuito en la nube está más restringido de lo que se da a entender: los 200 créditos de mensajes parecen ser una concesión ú…
-- **`doubao`** — La freeNote incluida, "Modelos Doubao gratuitos (ByteDance)", es correcta a grandes rasgos, pero carece de detalles. La situación actual está más estructurada: existe un nivel gratuito diario recurrente cuantificado (2M de tokens/día v…
-- **`duckduckgo-web`** — La descripción principal de "acceso anónimo gratuito" sigue siendo válida, pero el servicio ha evolucionado significativamente: ahora tiene niveles de pago explícitos (Plus/Pro) con límites más altos, lo que implica que el nivel gratuito está sujeto a límites de uso…
-- **`exa-search`** — El catálogo incluye la freeNote "(ninguno)", pero Exa tiene un nivel gratuito recurrente documentado de 1,000 solicitudes/mes. Se trata de una carencia importante: el nivel gratuito existe y es permanente.
-- **`featherless-ai`** — Nuestra freeNote incluida dice "Nivel gratuito disponible", pero no existe un nivel gratuito general. El único acceso gratuito se ofrece mediante un programa Builder Series basado en invitación/solicitud, que no constituye un nivel gratuito estándar…
-- **`firecrawl`** — Nuestro catálogo incluía la freeNote "(ninguno)", lo que implica que no existe un nivel gratuito. En realidad, Firecrawl tiene un plan gratuito recurrente documentado con 1,000 créditos/mes; la entrada del catálogo es incorrecta.
-- **`freemodel-dev`** — Nuestra freeNote incluida es "(ninguno)"; probablemente era un marcador de posición que indicaba que el proveedor aún no se había catalogado. En realidad, el proveedor sí ofrece $300 en créditos de prueba otorgados una sola vez. Sin embargo, se trata de una o…
-- **`friendliai`** — La freeNote incluida ("Nivel gratuito para inferencia sin servidor") es parcialmente correcta, pero engañosa. Hay acceso gratuito mediante el Nivel 0 y los modelos designados como gratuitos, pero los límites de uso no están definidos y ada…
-- **`gemini`** — La freeNote incluida dice "1.500 solicitudes/día para Gemini 2.5 Flash"; esto era correcto antes de diciembre de 2025. Google redujo los límites del nivel gratuito entre un 50 % y un 80 % en diciembre de 2025, reduciendo Gemini 2.5 Flash desde 1.500 R…
-- **`gitlawb`** — La freeNote incluida, "Nivel gratuito disponible", está efectivamente obsoleta. El acceso gratuito original a MiMo se eliminó en mayo de 2026; la única opción "gratuita" restante es un modelo promocional temporal (Nemotron 3 U…
-- **`gitlawb-gmi`** — Sigue siendo parcialmente correcta: existe un nivel gratuito, pero ahora está limitado a un único modelo (Nemotron 3 Ultra) después de que se revocara el acceso gratuito a MiMo a finales de mayo de 2026. La nota incluida, "Nivel gratuito disponible", subest…
-- **`groq`** — La freeNote incluida, "30 RPM / 14.4K RPD", solo es correcta para llama-3.1-8b-instant. La mayoría de los demás modelos (incluido llama-3.3-70b-versatile) tienen un límite mucho menor de 1K RPD. La nota omite los límites específicos por modelo… **Resuelto el 2026-09-02:** la `freeNote` ahora dice "Plan gratuito: límites por modelo (200K tokens/día por modelo de chat; consulta console.groq.com/docs/rate-limits para RPM/RPD); sin método de pago registrado." y el catálogo incluye cinco límites por modelo de 6M (llama-3.3-70b-versatile se retiró del nivel gratuito el 2026-08-16); consulta la [nota de la nueva auditoría del 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
-- **`huggingchat`** — La freeNote incluida ("Chat LLM gratuito; no se requiere suscripción. Se aplican límites de uso.") es parcialmente correcta, pero subestima considerablemente las restricciones. El nivel gratuito ahora funciona con un límite estricto de $0.10/…
-- **`huggingface`** — Se ha restringido considerablemente. La freeNote incluida ("API de inferencia gratuita para miles de modelos") daba a entender que había un acceso gratuito ilimitado/generoso, pero desde mediados de 2025 el nivel gratuito está limitado a $0.10/mes en recur…
-- **`hyperbolic`** — Nuestra freeNote incluida dice "$1-5 en créditos de prueba al registrarse"; la parte del crédito de prueba de $1 es correcta, pero la cifra de "$5" se refiere al depósito mínimo necesario para desbloquear el alquiler de GPU (no a créditos gratuitos g…
-- **`iflytek`** — El catálogo dice "Modelos Spark Lite gratuitos"; esto es correcto en términos generales. Sin embargo, la realidad actual tiene más matices: solo Spark Lite es gratuito (la oferta de 100M tokens de Max fue una promoción única, no recurrente); …
-- **`inference-net`** — La freeNote incluida indica "$25 en créditos gratuitos al registrarse, además de subvenciones para investigación". La página de precios actual solo muestra $1 en créditos mensuales recurrentes, sin mencionar una bonificación de $25 por registro ni subvenciones para investigación…
-- **`jina-reader`** — Nuestra freeNote incluida era "(ninguna)", lo cual es incorrecto. Jina Reader ha contado con un nivel gratuito documentado públicamente desde su lanzamiento: acceso sin clave a 20 RPM, además de una asignación única de 10M tokens con una clave de API gratuita. …
-- **`kiro`** — El catálogo incluía la freeNote "(ninguna)", pero Kiro cuenta con un nivel gratuito perpetuo documentado de 50 créditos/mes. El nivel gratuito existe desde el lanzamiento público de Kiro (los precios se formalizaron aproximadamente en octubre de 2025). Esto es un …
-- **`llm7`** — Los límites de uso han aumentado respecto a la freeNote incluida (20 RPM / 100 solicitudes/h → 40 RPM / 200 solicitudes/h). La afirmación "no se requiere registro" ahora está obsoleta: actualmente se requiere un token gratuito de token.llm7.io (aunq…
-- **`longcat`** — La versión preliminar/beta pública finalizó y los modelos Flash se retiraron; solo permanece el modelo con disponibilidad general `LongCat-2.0`. El nivel gratuito consiste en una **asignación única de 10M tokens** que se desbloquea tras registrar una cuenta y completar la **verificación KYC**; **no** se restablece diaria ni mensualmente. Una vez agotada la asignación, se aplica el pago por uso.
-- **`mistral`** — La freeNote incluida ("Nivel gratuito Experiment: acceso con límites de uso a todos los modelos") es correcta en términos generales, pero se queda corta. La realidad actual añade límites específicos documentados: 2 RPM, 500K TPM, 1B tokens/…
-- **`monsterapi`** — La freeNote incluida dice "Créditos gratuitos para inferencia descentralizada con GPU", lo cual es parcialmente correcto: se ofrecen créditos de prueba únicos al registrarse. Sin embargo, el nivel gratuito recurrente incluye 0 créditos/mes…
-- **`morph`** — La freeNote incluida menciona "250K créditos/mes", lo que coincide con la asignación de créditos actual; sin embargo, la limitación más importante es de 200 solicitudes/mes, algo que no se reflejaba en la c…
-- **`muse-spark-web`** — La freeNote incluida ("Gratis con inicio de sesión; plataforma Meta AI con modelos Llama") es correcta en términos generales respecto al requisito de iniciar sesión y al acceso a modelos Llama. No se detectó ninguna restricción adicional del nivel gratuito; se m…
-- **`nlpcloud`** — La freeNote incluida dice "Créditos de prueba para cuentas nuevas", lo que implica una prueba única. En realidad, el nivel gratuito de NLP Cloud es un plan gratuito mensual recurrente (10.000 solicitudes/mes), no créditos de prueb…
-- **`nomic`** — Nuestra freeNote incluida dice "API gratuita de Nomic Embed" sin ninguna salvedad, lo que implica un acceso gratuito continuo. En realidad, solo se ofrece un crédito de prueba único de 1M tokens; una vez consumido ese presupuesto de tokens, se requiere una suscripción de pag…
-- **`nous-research`** — La freeNote incluida ("Nivel gratuito: 50 RPM, 500.000 TPM") no coincide con el producto Nous Portal actual. El portal se lanzó el 27 de abril de 2026 y estructura su nivel gratuito como $0.10/mes en créditos recurrentes…
-- **`nvidia`** — El elemento del límite de uso "40 RPM, más de 70 modelos" coincide con el catálogo, pero la descripción de la freeNote como un simple nivel de acceso para desarrolladores subestima el hecho de que se ha eliminado el antiguo fondo de créditos de uso único; ahora el acceso es verdaderamente…
-- **`ollama-cloud`** — Nuestra freeNote incluida es "(ninguna)"; esto está obsoleto. Ollama Cloud lanzó un producto de inferencia en la nube con un auténtico nivel gratuito que proporciona un acceso semanal ligero, basado en tiempo de GPU, a modelos abiertos alojados.
-- **`openrouter`** — El RPD se redujo de 200 a 50 para las cuentas sin crédito (el RPM se mantiene sin cambios en 20). La nota del catálogo era correcta respecto al RPM, pero sobrestimaba el RPD en 4 veces para el nivel base sin créditos. **Seguimiento en tiempo de ejecución (#6842)**: esto ya no es solo una nota estática — `open-sse/services/openrouterQuotaFetcher.ts` consulta periódicamente `/api/v1/key` + `/api/v1/credits` para obtener el límite de crédito, el crédito restante y el restablecimiento por clave, así como el gasto diario/semanal/mensual en USD, y `open-sse/services/openrouterFreeWindow.ts` realiza un seguimiento local de las ventanas de 50 o 1000 solicitudes por día + 20 RPM del modelo `:free` descritas anteriormente (corregidas a partir de los encabezados de respuesta `X-RateLimit-*` en los errores 429), que se muestran en Dashboard → Provider Quota.
-- **`phind`** — Phind cerró el 16 de enero de 2026. El proveedor ahora se ha **eliminado por completo** del catálogo (registro, ejecutor y entradas del catálogo tanto de cookies web como de claves de API), siguiendo el precedente de eliminación de servicios inactivos (#5246 Gemini CLI).
-- **`pollinations`** — Coincide parcialmente — la afirmación «no se requiere clave de API» sigue siendo cierta para el acceso anónimo, pero la freeNote del catálogo omite que: (1) sí se aplican límites de velocidad (limitación por intervalo de ~1 solicitud/6-15 s para usuarios anónimos …
-- **`predibase`** — La freeNote incluida ($25 en créditos de prueba gratuitos, con una validez de 30 días) todavía coincide con la documentación actual. Sin embargo, el catálogo omite el límite simultáneo de 20 000 tokens/día para el servicio sin servidor que se aplica dura…
-- **`publicai`** — La freeNote incluida («Nivel gratuito de inferencia comunitaria») es correcta en términos generales, pero no refleja toda la especificidad: ahora está documentado el límite de velocidad de 20 RPM. No se encontró ningún endurecimiento importante; el servicio sigue siendo grat…
-- **`puter`** — **Eliminado por completo** del catálogo (registro, ejecutor, catálogo de modelos gratuitos y entrada de clave de API) a petición del propietario de Puter (Nariman Jelveh); consulte el precedente de eliminación de servicios inactivos indicado anteriormente (`phind`).
-- **`qoder`** — Nuestro catálogo incluye la freeNote «(ninguno)», pero Qoder sí tiene un nivel gratuito: una Community Edition con finalizaciones ilimitadas de modelos básicos (con un límite diario no especificado), además de una Pr… única de 14 días/300 créditos
-- **`sambanova`** — Nuestra nota incluida solo describía el crédito único de $5 (con una validez de 30 días). La situación actual incluye un nivel gratuito recurrente y permanente con límites de velocidad documentados (20 RPM, 20 RPD, 200k TPD) que pers…
-- **`sensenova`** — Nuestra freeNote incluida dice «Modelos gratuitos de SenseTime», lo cual es impreciso pero correcto a grandes rasgos: sí existe acceso gratuito. Sin embargo, la realidad tiene más matices: el acceso gratuito es una beta pública de duración limitada (Token…
-- **`serper-search`** — La freeNote incluida dice «(ninguno)», lo cual es parcialmente correcto — no existe un plan gratuito recurrente —, pero Serper ofrece 2500 créditos de prueba de un solo uso al registrarse. La nota del catálogo podría ser más preci…
-- **`siliconflow`** — Coincide parcialmente, pero tiene más matices: el $1 en créditos gratuitos es una prueba única (no recurrente), mientras que el componente de «modelos permanentemente gratuitos» sigue vigente; continúan existiendo modelos gratuitos de $0 (Qwen3-8B, D…
-- **`sparkdesk`** — Coincide parcialmente — la freeNote incluida «Modelos gratuitos de iFlytek Spark» es correcta en el sentido de que Spark Lite es permanentemente gratuito, pero no refleja la restricción (2 QPS por App ID) y exagera el alcance (solo S…
-- **`stepfun`** — La freeNote incluida «Modelos Step-2 gratuitos» está obsoleta. Ya no se ofrece acceso gratuito al LLM Step-2; la plataforma ha migrado a modelos Step 3.x con pago por token y sin nivel gratuito de LLM. Solo…
-- **`t3-web`** — La freeNote incluida es correcta en términos generales (acceso limitado a modelos; Pro desbloquea más de 50 modelos por $8/mes), pero omite dos actualizaciones clave: (1) el nivel gratuito ahora se restablece diariamente en lugar de mensualmente (cambió alrededor de…
-- **`tavily-search`** — El catálogo incluye la freeNote «(ninguno)», lo que implica que no hay ningún nivel gratuito, pero Tavily sí ofrece un nivel gratuito recurrente documentado de 1000 créditos/mes sin necesidad de tarjeta de crédito. Esta es una discrepancia signific…
-- **`tencent`** — Coincide en gran medida — la freeNote incluida («Modelos Hunyuan Lite gratuitos») es correcta. Hunyuan-lite es permanentemente gratuito desde mayo de 2024 y continúa siéndolo en 2026. La nota del catálogo no refleja todos los detal…
-- **`together`** — La nota incluida dice «$25 en créditos de registro + 3 modelos permanentemente gratuitos», pero Together ahora exige una compra mínima de $5 en créditos y no ofrece ninguna prueba gratuita. El crédito de registro de $25 se eliminó del catálogo (#12526). El proveedor todavía aloja ~80 modelos permanentemente gratuitos, pero los ToS (Sección 4.3(d)) prohíben explícitamente transferir, distribuir, revender u ofrecer los Servicios.
-- **`uncloseai`** — Coincide en gran medida — sigue siendo gratuito para siempre y no requiere registro. Sin embargo, los ToS (terms-of-use.html) aclaran que existe una limitación basada en IP para el uso excesivo y prohíben crear servicios de ML competidores sin…
-- **`veoaifree-web`** — La freeNote incluida indica «6 solicitudes/hora», pero actualmente no se documenta explícitamente dicho límite en ninguna parte de veoaifree.com. El sitio afirma ofrecer generación gratuita ilimitada sin inicio de sesión. Los modelos enumerados…
-- **`voyage-ai`** — La freeNote incluida «200M de tokens gratuitos para embeddings y reranking» es correcta a grandes rasgos respecto a la cantidad de tokens, pero resulta engañosa: omite que se trata de una asignación única por cuenta, no de una asignación recurr…
-- **`yi`** — La freeNote incluida «Modelos Yi-Light gratuitos» hace referencia a un nombre de modelo («Yi-Light») que no aparece en ninguna documentación ni catálogo de modelos actuales de 01.AI; no se incluye ningún modelo con ese nombre en platform.01.ai, …
+## Qué ha cambiado desde el catálogo enviado (`freeNote`)
+
+> Las cadenas `freeNote` de la era v3.8.0 están obsoletas. Correcciones encontradas en esta investigación (éstas impulsan la actualización del catálogo en `_tasks/features-v3.8.12`):
+
+- **`360ai`** — El freeNote "Modelos gratuitos de 360 AI Brain" enviado parece obsoleto. El acceso actual está controlado por aplicaciones y es de pago. Los tokens promocionales de la era de lanzamiento de 2023 (100 a 250 millones por única vez) pueden haber sido la base para...
+- **`agentrouter`** — Nuestro freeNote enviado dice "$200 de crédito gratis al registrarse". Los reality shows actuales que se inscriben estándar (sin referencia) reciben solo $ 100; los registros de referencia pueden obtener $200, pero un comentario de la comunidad de abril de 2026...
+- **`agy`** — Nuestro freeNote enviado dice "(ninguno)", lo que implica que no hay un nivel gratuito, pero Antigravity tiene un nivel gratuito controlado por OAuth. Sin embargo, el ToS prohíbe explícitamente el uso de este nivel gratuito a través de un proxy como OmniRoute...
+- **`ai21`** — Reforzado: ventana de prueba reducida de "3 meses" a 7 días. El monto del crédito de $10 sigue siendo el mismo, pero la validez se redujo drásticamente de ~ 90 días a 7 días.
+- **`aimlapi`** — cambió significativamente. freeNote enviado anunciaba "$0.025/day créditos gratuitos — 200 modelos + ", pero el nivel gratuito ahora es paused/discontinued. La asignación de crédito de $0.025/day (50,000 credits/day, 10 req/d…
+- **`amazon-q`** — Nuestro freeNote enviado dice "(ninguno)" — la realidad es peor: el producto ahora está descontinuado para nuevas suscripciones (15 de mayo de 2026). Anteriormente, el nivel gratuito ofrecía 50 agentes requests/month + ilimitados en línea...
+- **`api-airforce`** El catálogo — incluye freeNote "(ninguno)", pero existe un nivel gratuito documentado: 1 RPM / 1000 RPD recurrentes, se requiere registro de cuenta, limitado a modelos básicos.
+- **`arcee-ai`** — El freeNote enviado ("Modelo gratuito de Trinity Large Thinking (contexto de 262K)") es parcialmente preciso — Trinity Large Thinking es de hecho gratuito a través de OpenRouter con contexto de 262K — pero la nota omite que esto...
+- **`baichuan`** — Nuestro freeNote enviado dice "Modelos Baichuan gratuitos", lo que implica acceso gratuito continuo, pero la realidad actual es solo un crédito de prueba único de 80 CNY para nuevos usuarios (válido por 3 meses). No hay permanentemente…
+- **`baidu`** — El catálogo dice "Modelos ERNIE Speed/Lite gratuitos", lo cual es bastante exacto, pero subestima el alcance: ERNIE-Tiny y múltiples variantes de ventana de contexto (8K y 128K) también son gratuitos. Aparece el nivel gratuito...
+- **`bazaarlink`** — coincide ampliamente — el freeNote enviado describe con precisión el enrutamiento automático: gratuito para una inferencia de costo cero. Sin embargo, la realidad actual incluye límites de tasas explícitos (10-20 RPM, ~ 150 RPD) que no se mencionan en...
+- **`blackbox`** — Nuestro freeNote enviado afirma "chat básico ilimitado más Minimax-M2.5". En realidad, las solicitudes ilimitadas de agentes Minimax-M2.5 son una función del plan pago (Pro +), no parte del nivel gratuito. El nivel gratuito tiene li...
+- **`bluesminds`** — Nuestro freeNote enviado era "(ninguno)" — pero BluesMinds tiene un nivel gratuito documentado: 500 créditos pi, 20 RPM, 300 RPD, plan gratuito permanente. El catálogo subestima significativamente la oferta.
+- **`brave-search`** — El catálogo señala "(ninguno)" lo que sugiere que no se rastreó ningún nivel gratuito, pero en realidad había un nivel gratuito de 5000 queries/month (sin tarjeta) hasta el 12 de febrero de 2026, que desde entonces ha sido reemplazado por un $5/month...
+- **`byteplus`** — Nuestro catálogo envió "(ninguno)", pero BytePlus ModelArk tiene un nivel gratuito: un crédito de prueba único de 500.000 tokens por modelo LLM para cuentas nuevas. El catálogo no informa esto.
+- **`cerebras`** — La prueba de 1M tokens/day sin tarjeta ya no existe. Live cerebras.ai/pricing (03/09/2026) es un crédito de registro único de $5, se requiere método de pago y validez de 30 días. Reclasificado como `one-time-initial` (en forma de LongCat); cayó del `LEGACY_FREE_PROVIDERS` y del presupuesto recurrente.
+- **`chutes`** — El freeNote enviado dice "Nivel gratuito disponible", pero a partir del 15 de marzo de 2026, el nivel gratuito se suspendió oficialmente. La nota del catálogo está obsoleta y debe actualizarse para reflejar que no hay r...
+- **`coze`** — La nota enviada "Plataforma de agente ByteDance gratuita" es direccionalmente precisa, pero omite que el nivel gratuito ahora tiene un límite de crédito estricto (10 credits/day ≈ 5–100 mensajes según el modelo), una restricción...
+- **`deepinfra`** — Nuestro freeNote enviado dice "Créditos de registro gratuitos para pruebas API " — esto parece obsoleto. La página oficial de precios ahora requiere card/prepayment sin crédito de registro gratuito general documentado. El ti...
+- **`deepseek`** — Nuestra nota enviada dice "5 millones de tokens gratis al registrarse; no se requiere tarjeta de crédito" — esto sigue siendo exacto para la concesión única, pero lo más importante es que los créditos caducan después de 30 días (no se menciona en el envío...
+- **`dify`** — El freeNote enviado ("Creador gratuito de aplicaciones AI de código abierto + RAG") es direccionalmente preciso pero incompleto. El nivel gratuito en la nube es más limitado de lo que implica: 200 créditos para mensajes parecen ser una sola vez...
+- **`doubao`** — El freeNote "Modelos gratuitos de Doubao (ByteDance)" enviados tiene la dirección correcta pero está poco especificado. La realidad actual está más estructurada: existe un nivel gratuito diario recurrente cuantificado (2M tokens/day v…
+- **`duckduckgo-web`** — La descripción principal de "acceso anónimo gratuito" aún se mantiene, pero el servicio ha madurado significativamente: ahora tiene niveles pagos explícitos (Plus/Pro) con límites más altos, lo que implica que el nivel gratuito tiene restricción de tarifa...
+- **`exa-search`** — Catalog envía freeNote "(ninguno)", pero Exa tiene un nivel gratuito recurrente documentado de 1000 requests/month. Esta es una brecha significativa — el nivel gratuito existe y es permanente.
+- **`featherless-ai`** — Nuestro freeNote enviado dice "Nivel gratuito disponible", pero no hay un nivel gratuito general. El único acceso gratuito es a través del programa invitation/application-based Builder Series, que no es un programa gratuito estándar...
+- **`firecrawl`** — Nuestro catálogo envió freeNote "(ninguno)", lo que implica que no hay nivel gratuito. En realidad, Firecrawl tiene un plan gratuito recurrente documentado con 1000 credits/month — la entrada del catálogo es incorrecta.
+- **`freemodel-dev`** — Nuestro freeNote enviado es "(ninguno)" — esto probablemente era un marcador de posición, lo que significa que el proveedor aún no estaba catalogado. En realidad, el proveedor tiene una oferta de crédito de prueba única de $300. Sin embargo, esto es un…
+- **`friendliai`** — El freeNote enviado ("Nivel gratuito para inferencia sin servidor") es parcialmente preciso pero engañoso. Hay acceso gratuito a través del Nivel 0 y modelos designados de forma gratuita, pero los límites de tarifas no están definidos y se adaptan...
+- **`gemini`** — El freeNote enviado dice "1500 req/day para Gemini 2.5 Flash" — esto era exacto antes de diciembre de 2025. Google redujo los límites de nivel gratuito entre un 50 y un 80% en diciembre de 2025, reduciendo Gemini 2.5 Flash de 1500 R...
+- **`gitlawb`** — El freeNote enviado "Nivel gratuito disponible" está efectivamente obsoleto. El acceso gratuito MiMo original se eliminó en mayo de 2026; la única opción "gratuita" que queda es un modelo promocional temporal (Nemotron 3 U...
+- **`gitlawb-gmi`** — Existe un nivel gratuito — parcialmente todavía preciso, pero ahora se ha reducido a un solo modelo (Nemotron 3 Ultra) después de que se revocara el acceso gratuito MiMo a finales de mayo de 2026. La nota enviada "Nivel gratuito disponible" debajo...
+- **`groq`** — El freeNote "30 RPM / 14.4K RPD" enviado es preciso solo para llama-3.1-8b-instant. La mayoría de los otros modelos (incluido llama-3.3-70b-versatile) tienen un límite RPD de 1K mucho más bajo. La nota omite modelos específicos...** Resuelto el 2026-09-02:** el `freeNote` ahora dice "Plan gratuito: límites por modelo (200.000 tokens/day por modelo de chat; consulte console.groq.com/docs/rate-limits para RPM/RPD) — sin método de pago registrado". y el catálogo incluye cinco límites de 6M por modelo (llama-3.3-70b-versatile retirado del nivel gratuito el 16 de agosto de 2026). — la [nota de nueva auditoría del 2 de septiembre de 2026](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
+- **`huggingchat`** — El freeNote enviado (" LLM chat — gratuito, no se requiere suscripción. Se aplican límites de tarifas") es parcialmente exacto pero subestima significativamente las restricciones. El nivel gratuito ahora opera con una tarifa fija de $ 0,10/...
+- **`huggingface`** — Significativamente apretado. El freeNote enviado ("Free Inference API para miles de modelos") implicaba acceso gratuito unlimited/generous, pero a partir de mid-2025 el nivel gratuito tiene un límite de $0.10/month en recur...
+- **`hyperbolic`** — Nuestro freeNote enviado dice "créditos de prueba de $1-5 al registrarse" — la porción del crédito de prueba de $1 es exacta, pero la cifra de "$5" se refiere al depósito mínimo requerido para desbloquear el alquiler GPU (no créditos g...
+- **`iflytek`** El catálogo — dice "Modelos Spark Lite gratuitos". — esto es bastante exacto. Sin embargo, la realidad actual tiene más matices: sólo Spark Lite es gratuito (la oferta de token Max 100M fue una promoción única, no recurrente); …
+- **`inference-net`** — El freeNote enviado dice "$25 de crédito gratis al registrarse más becas de investigación". La página de precios actual muestra solo créditos mensuales recurrentes de $1 sin mencionar un bono de registro de $25 o una subvención de investigación...
+- **`jina-reader`** — Nuestro freeNote enviado era "(ninguno)", lo cual es incorrecto. Jina Reader ha tenido un nivel gratuito documentado públicamente desde su lanzamiento: acceso sin llave a 20 RPM más una concesión de token única de 10 millones con una clave API gratuita. …
+- **`kiro`** — El catálogo envió freeNote "(none)" — pero Kiro tiene un nivel gratuito perpetuo y documentado de 50 credits/month. El nivel gratuito existió desde el lanzamiento público de Kiro(precio formalizado ~ octubre de 2025). Este es un…
+- **`llm7`** Los límites de velocidad — han aumentado con respecto al freeNote enviado (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). El reclamo "no es necesario registrarse" ahora está desactualizado — Ahora se requiere un token gratuito de token.llm7.io (aunque...
+- **`logfare`** — Logfare cerró el 17 de diciembre de 2026: su página de inicio indica "Logfare se cerró" y que "el 17 de diciembre de 2026 el sitio y el API se apagaron", y `GET /v1/models` ahora devuelve un único modelo de lápida `logfare/shut-down`. El proveedor ha sido** completamente eliminado** del catálogo (registro, entrada de clave API, conjunto de descubrimiento y catálogo de modelo libre); su prefijo permanece en `RUNTIME_RETIRED_PROVIDER_IDS` como una lápida, por lo que los pines obsoletos no se cierran en lugar de recurrir a un combo por sufijo o a un nodo personalizado de reemplazo — que coincida con el precedente de eliminación de servicio inactivo (`phind`). Esto no es una eliminación del operador, por lo que no hay entrada `REMOVED_PROVIDERS.md`.
+- **`longcat`** — El preview/beta público terminó y los modelos Flash fueron retirados; sólo queda el GA `LongCat-2.0`. El nivel gratuito es un** subvención única de 10 millones de tokens** desbloqueado después del registro de cuenta +** verificación KYC** — lo hace** no** restablecer diariamente o mensualmente. Más allá de la subvención, es de pago por uso.
+- **`mistral`** — El freeNote enviado ("Nivel de experimento gratuito: acceso con velocidad limitada a todos los modelos") es direccionalmente correcto pero subestimado. La realidad actual añade límites documentados específicos: 2 RPM, 500.000 TPM, 1.000 millones de tokens/…
+- **`monsterapi`** — El freeNote enviado dice "Créditos gratuitos para la inferencia GPU descentralizada", lo cual es parcialmente exacto — hay créditos de prueba únicos al registrarse. Sin embargo, el nivel gratuito recurrente tiene 0 credits/month...
+- **`morph`** — El freeNote enviado menciona "250K credits/month" que coincide con la asignación de crédito actual; sin embargo, la restricción más significativa es 200 requests/month, que no se capturó en el c original...
+- **`muse-spark-web`** — El freeNote enviado ("Gratis con inicio de sesión en la plataforma — Meta AI con modelos Llama ") es bastante preciso en cuanto a los requisitos de inicio de sesión y el acceso al modelo Llama. No se detectó ningún ajuste del nivel gratuito; es…
+- **`nlpcloud`** — El freeNote enviado dice "Créditos de prueba para cuentas nuevas", lo que implica una prueba única. En realidad, el nivel gratuito de NLP Cloud es un plan gratuito mensual recurrente (10,000 requests/month), no crédito de prueba...
+- **`nomic`** — Nuestro freeNote enviado dice "Free Nomic Embed API" sin calificación, lo que implica acceso gratuito continuo. La realidad es un crédito de prueba único de 1 millón de tokens — después de que se consuma el presupuesto del token, se paguen las suscripciones...
+- **`nous-research`** — Revisado nuevamente el 15-10-2026: el [plan Free de Nous Portal](https://portal.nousresearch.com/) ofrece modelos gratuitos con créditos mensuales de $0, pero no establece acceso gratuito para Hermes-4-405B o Hermes-4-70B. Ambas entradas no verificadas están excluidas del catálogo gratuito enviado. Esto no establece que Nous no tenga modelos libres. Dado que #19562 la importación solo gratuita lee la lista de modelos en vivo de Nous de la misma manera que la de SiliconFlow(#17028): un modelo cuya identificación en vivo termina en `:free` se importa como gratuito, y una bandera pagada explícita o un precio positivo en la misma entrada lo veta. Hermes-4 es gratuito sólo si la propia lista de modelos de Nous así lo marca.
+- **`nvidia`** — Los dos puntos finales activos del catálogo gratuito (Gemma 4 31B y Nemotron 3.5 Super VL) se clasifican como `recurring-uncapped`: [NVIDIA de FAQ](https://docs.api.nvidia.com/nim/docs/product) otorga a los miembros del Programa de Desarrolladores acceso gratuito API para la creación de prototipos, y sus páginas de modelos anuncian puntos finales gratuitos. Se requieren una cuenta y una clave API. El [aviso de límite de tarifas del catálogo](https://build.nvidia.com/search) publica hasta 40 RPM y 10 000 requests/day, sujeto al modelo y a la limitación del tráfico; no publica ninguna asignación de tokens numéricos. Cantidades de cero token/credit significan acceso no cuantificado, no rendimiento ilimitado ni garantía de facturación. Se mantienen las restricciones de uso de prueba (`tos: caution`); los términos de la prueba pueden permitir créditos. La fila heredada de `openai/gpt-oss-120b` retirada se maneja por separado en [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) y se excluye de los dos modelos activos anteriores.
+- **`ollama-cloud`** — Reauditado el 9 de noviembre de 2026 (#19334): Ollama finalizó su nivel gratuito y realizó la transición de todos los modelos de nube al pago por uso por token (https://ollama.com/pricing). Eliminado del catálogo de nivel gratuito.
+- **`openrouter`** — RPD se redujo de 200 a 50 para cuentas sin crédito (RPM sin cambios en 20). La nota del catálogo era precisa en RPM, pero exageró el RPD en 4 veces para el nivel de referencia sin créditos.** Seguimiento del tiempo de ejecución (#6842)** : esto ya no es solo una nota estática — `open-sse/services/openrouterQuotaFetcher.ts` encuesta `/api/v1/key` + `/api/v1/credits` para el gasto de crédito por clave cap/remaining/reset y daily/weekly/monthly USD, y `open-sse/services/openrouterFreeWindow.ts` rastrea localmente las ventanas `:free` -model de 50 o 1000 + 20 RPM por día descritas anteriormente (corregidas a partir de encabezados de respuesta `X-RateLimit-*` en 429), que aparecen en Dashboard → Provider Quota.
+- **`phind`** — Phind cerró el 16 de enero de 2026. El proveedor ahora ha sido** completamente eliminado** del catálogo (registro, ejecutor y las entradas del catálogo de cookies web y claves API) — que coincide con el precedente de eliminación de servicio inactivo (#5246 Gemini CLI).
+- **`pollinations`** — Coincide parcialmente con — la afirmación "no se requiere clave API " sigue siendo válida para el acceso anónimo, pero el catálogo freeNote omite que: (1) se aplican límites de velocidad (regulación de intervalo de ~ 1 req/6-15s para anónimos...
+- **`predibase`** — El freeNote enviado ($25 créditos de prueba gratuitos, validez de 30 días) aún coincide con la documentación actual. Sin embargo, el catálogo omite el límite de tasa sin servidor simultáneo de 20 000 tokens/day que se aplica durante...
+- **`publicai`** — El freeNote ("nivel de inferencia de comunidad gratuita") enviado es en términos generales preciso, pero subestima la especificidad: el límite de tasa de 20 RPM ahora está documentado. No se encontró ningún ajuste importante; el servicio sigue siendo gratuito…
+- **`puter`** —** Completamente eliminado** del catálogo (registro, ejecutor, catálogo de modelo libre y entrada de clave API) a solicitud del propietario de Puter (Nariman Jelveh) — consulte el precedente de eliminación de servicio inactivo anterior (`phind`).
+- **`qoder`** — Nuestro catálogo incluye freeNote "(ninguno)", pero Qoder tiene un nivel gratuito: una edición comunitaria con finalizaciones ilimitadas de modelos básicos (límite diario sin especificar) más un 14-day/300-credit Pr...
+- **`sambanova`** — Nuestra nota de envío solo describía el crédito único de $5 (validez de 30 días). La realidad actual incluye un nivel gratuito permanente recurrente con límites de tasas documentados (20 RPM, 20 RPD, 200k TPD) que pers...
+- **`sensenova`** — Nuestro freeNote enviado dice "Modelos SenseTime gratuitos", lo cual es vago pero direccionalmente correcto, existe acceso gratuito —. Sin embargo, la realidad tiene más matices: el acceso gratuito es una beta pública por tiempo limitado (Token…
+- **`serper-search`** — El freeNote enviado dice "(ninguno)", lo cual es parcialmente exacto — no hay un plan gratuito recurrente — pero Serper ofrece 2500 créditos de prueba únicos al registrarse. La nota del catálogo podría ser más precisa…
+- **`siliconflow`** — Actualizado el 18 de octubre de 2026 (#17028): el crédito de registro es una prueba única, no un plan gratuito recurrente. Se han eliminado diez identificaciones emblemáticas facturables del catálogo estático gratuito. Es posible que algunos modelos aún estén marcados como gratuitos en el catálogo activo por modelo de SiliconFlow; la importación y la insignia Libre requieren esa evidencia (y cualquier precio positivo la veta). No se reclama ninguna cuota gratuita estática sin límites.
+- **`sparkdesk`** — Coincide parcialmente con — el freeNote "Modelos gratuitos iFlytek Spark" enviados es preciso en el sentido de que Spark Lite es permanentemente gratuito, pero subestima la restricción (2 QPS por aplicación ID) y exagera el alcance (solo S...
+- **`stepfun`** — Los "modelos Step-2 gratuitos" freeNote enviados están obsoletos. Ya no se ofrece acceso gratuito Step-2 LLM ; la plataforma ha hecho la transición a los modelos Paso 3.x pagando por token sin un nivel LLM gratuito. Solo…
+- **`t3-web`** — El freeNote enviado es ampliamente preciso (acceso limitado al modelo, Pro desbloquea 50 modelos + por $8/month), pero omite dos actualizaciones clave: (1) el nivel gratuito ahora se reinicia diariamente en lugar de mensualmente (cambiado alrededor...
+- **`tavily-search`** — Catalog envía freeNote "(ninguno)", lo que implica que no hay un nivel gratuito, pero Tavily de hecho ofrece un nivel gratuito recurrente documentado de 1000 credits/month sin necesidad de tarjeta de crédito. Esta es una discreción significativa...
+- **`tencent`** — coincide en gran medida — el freeNote enviado ("modelos gratuitos de Hunyuan Lite") es exacto. Hunyuan-lite ha estado permanentemente libre desde mayo de 2024 y lo seguirá siendo a partir de 2026. La nota del catálogo subestima los detalles...
+- **`together`** — La nota enviada dice "Créditos de registro de $25 + 3 modelos permanentemente gratuitos", pero Together ahora requiere una compra mínima de crédito de $5 y no ofrece prueba gratuita. El crédito de registro de $25 fue eliminado del catálogo (#12526). El proveedor todavía aloja modelos ~ 80 permanentemente gratuitos, pero el ToS (Sección 4.3(d)) prohíbe explícitamente transferir, distribuir, revender u ofrecer los Servicios.
+- **`uncloseai`** — coincide en gran medida con — sigue siendo gratuito para siempre sin necesidad de registrarse. Sin embargo, el ToS (terms-of-use.html) aclara que existe limitación basada en IP para uso excesivo y prohíbe crear servicios ML competidores sin...
+- **`veoaifree-web`** — El freeNote enviado indica "6 requests/hour", pero actualmente no hay ningún límite explícito documentado en ningún lugar de veoaifree.com. El sitio afirma tener generación gratuita ilimitada sin necesidad de iniciar sesión. Los modelos enumerados...
+- **`voyage-ai`** — El freeNote enviado "200 millones de tokens gratuitos para incrustaciones y reclasificación" es direccionalmente correcto en el recuento de tokens, pero — es engañoso porque omite que se trata de una asignación única por cuenta, no recurrente...
+- **`yi`** — Los "modelos Yi-Light gratuitos" freeNote enviados hacen referencia a un nombre de modelo ("Yi-Light") que no aparece en ninguna documentación o catálogo de modelos 01.AI actual — ningún modelo aparece en platform.01.ai,…
 
 ---
 
@@ -375,6 +514,6 @@ encabezados de sesión/UA de OpenCode (`opencodeFreeTierContract.ts`), o espera 
 | **TPM / TPD**              | Tokens por minuto / día                                                                      |
 | **Asignación documentada** | El proveedor publica un límite explícito de tokens diario/mensual (presupuesto justificable) |
 | **Límite teórico**         | `rate-limit × 24/7 × 30d` — un máximo, no un presupuesto asignado                            |
-| **Neurona**                | Unidad de cómputo de Cloudflare (~1 token de salida)                                         |
+| **Neurona**                | Unidad de computación de Cloudflare (~1 token de salida)                                     |
 
-> Generado a partir de investigaciones por proveedor el 2026-06-05. Vuelve a ejecutar el flujo de investigación (consulta `_tasks/features-v3.8.12`) para actualizarlo.
+> Generado a partir de investigaciones por proveedor realizadas el 2026-06-05. Vuelva a ejecutar el flujo de trabajo de investigación (consulte `_tasks/features-v3.8.12`) para actualizarlo.

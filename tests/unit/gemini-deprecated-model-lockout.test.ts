@@ -12,9 +12,27 @@
  */
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
-const { checkFallbackError, isModelPermanentlyUnavailable } =
-  await import("../../open-sse/services/accountFallback.ts");
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-retired-model-410-"));
+process.env.DATA_DIR = TEST_DATA_DIR;
+process.env.API_KEY_SECRET = process.env.API_KEY_SECRET || "retired-model-410-test-secret";
+
+const core = await import("../../src/lib/db/core.ts");
+const providersDb = await import("../../src/lib/db/providers.ts");
+const auth = await import("../../src/sse/services/auth.ts");
+
+const {
+  checkFallbackError,
+  isModelPermanentlyUnavailable,
+  isModelLocked,
+  getModelLockoutInfo,
+  clearAllModelLockouts,
+} = await import("../../open-sse/services/accountFallback.ts");
 
 const GEMINI_DEPRECATED_404 =
   "[404]: This model models/gemini-2.5-flash is no longer available to new users. " +
@@ -23,6 +41,40 @@ const GEMINI_DEPRECATED_404 =
 const END_OF_LIFE_410 =
   '[410]: {"type":"about:blank","title":"Gone","status":410,"detail":"The model ' +
   "'minimaxai/minimax-m2.7' has reached its end of life on 2026-07-27T00:00:00Z and is no longer available.\"}\n";
+
+// A retired model whose wording names no "model" near "retired": no pattern matches it.
+const RETIRED_WITHOUT_MODEL_WORD_410 =
+  "[410]: glm-5.1 was retired at 2026-09-25 00:00:00 -0700 PDT (ref: x)";
+
+const RETIRED_MODEL = "glm-5.1";
+
+async function resetStorage() {
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+  fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+}
+
+async function seedConnection(provider: string, name: string) {
+  return providersDb.createProviderConnection({
+    provider,
+    authType: "apikey",
+    name,
+    apiKey: `sk-${name}`,
+    isActive: true,
+    testStatus: "active",
+    providerSpecificData: {},
+  });
+}
+
+test.beforeEach(async () => {
+  await resetStorage();
+});
+
+test.after(async () => {
+  clearAllModelLockouts();
+  core.resetDbInstance();
+  fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+});
 
 test("isModelPermanentlyUnavailable matches Gemini's deprecated-model phrasing", () => {
   assert.equal(isModelPermanentlyUnavailable(GEMINI_DEPRECATED_404), true);
@@ -69,4 +121,131 @@ test("a generic 404 (not a deprecation message) still falls through to the short
 
   assert.equal(result.reason, "unknown");
   assert.notEqual(result.cooldownMs, 24 * 60 * 60 * 1000);
+});
+
+test("a 410 without recognized wording still locks the retired model for 24h", () => {
+  assert.equal(isModelPermanentlyUnavailable(RETIRED_WITHOUT_MODEL_WORD_410), false);
+
+  const result = checkFallbackError(
+    410,
+    RETIRED_WITHOUT_MODEL_WORD_410,
+    0,
+    RETIRED_MODEL,
+    "openai"
+  );
+
+  assert.equal(result.shouldFallback, true);
+  assert.equal(result.reason, "not_found");
+  assert.equal(result.cooldownMs, DAY_MS);
+  assert.equal(result.quotaResetHintMs, DAY_MS);
+});
+
+test("a 410 with empty text locks the retired model for 24h", () => {
+  const result = checkFallbackError(410, "", 0, RETIRED_MODEL, "openai");
+
+  assert.equal(result.shouldFallback, true);
+  assert.equal(result.reason, "not_found");
+  assert.equal(result.cooldownMs, DAY_MS);
+  assert.equal(result.quotaResetHintMs, DAY_MS);
+});
+
+test("a 410 with null text locks the retired model for 24h", () => {
+  const result = checkFallbackError(410, null, 0, RETIRED_MODEL, "openai");
+
+  assert.equal(result.shouldFallback, true);
+  assert.equal(result.reason, "not_found");
+  assert.equal(result.cooldownMs, DAY_MS);
+  assert.equal(result.quotaResetHintMs, DAY_MS);
+});
+
+test("a 404 with recognized wording still locks for 24h", () => {
+  const result = checkFallbackError(
+    404,
+    "[404]: the model foo is no longer available to new users",
+    0,
+    "foo",
+    "openai"
+  );
+
+  assert.equal(result.shouldFallback, true);
+  assert.equal(result.reason, "not_found");
+  assert.equal(result.cooldownMs, DAY_MS);
+  assert.equal(result.quotaResetHintMs, DAY_MS);
+});
+
+test("the 24h lockout lasts exactly 24h on a 25-hour day", () => {
+  const realNow = Date.now;
+  // 2026-10-25: daylight saving ends in Europe, a 25-hour day.
+  const fixedNow = Date.parse("2026-10-25T12:00:00Z");
+  Date.now = () => fixedNow;
+  try {
+    const result = checkFallbackError(
+      410,
+      RETIRED_WITHOUT_MODEL_WORD_410,
+      0,
+      RETIRED_MODEL,
+      "openai"
+    );
+    assert.equal(result.cooldownMs, DAY_MS);
+    assert.equal(new Date(fixedNow + result.cooldownMs).getTime() - fixedNow, DAY_MS);
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test("five connections all answering 410 each lock only the retired model for 24h and never extend on re-mark (#21882)", async () => {
+  const ids: string[] = [];
+  for (let i = 0; i < 5; i++) {
+    const connection = await seedConnection("openai", `openai-410-retired-${i}`);
+    ids.push(connection.id);
+  }
+
+  for (const id of ids) {
+    const result = await auth.markAccountUnavailable(
+      id,
+      410,
+      RETIRED_WITHOUT_MODEL_WORD_410,
+      "openai",
+      RETIRED_MODEL
+    );
+    assert.equal(result.shouldFallback, true);
+    assert.equal(result.cooldownMs, DAY_MS);
+  }
+
+  const lockedAtByConn: Array<string | null> = [];
+  for (const id of ids) {
+    const after = await providersDb.getProviderConnectionById(id);
+    assert.equal(after?.testStatus, "active");
+    assert.equal(
+      after?.rateLimitedUntil ?? null,
+      null,
+      "410 for a retired model must not cool the whole connection"
+    );
+    assert.equal(isModelLocked("openai", id, RETIRED_MODEL), true);
+    const lock = getModelLockoutInfo("openai", id, RETIRED_MODEL);
+    assert.ok(lock && lock.remainingMs > DAY_MS - 60_000, "retired model must be locked for ~24h");
+    lockedAtByConn.push(lock.lockedAt);
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 15));
+  for (let i = 0; i < ids.length; i++) {
+    const again = await auth.markAccountUnavailable(
+      ids[i],
+      410,
+      RETIRED_WITHOUT_MODEL_WORD_410,
+      "openai",
+      RETIRED_MODEL
+    );
+    assert.equal(again.shouldFallback, true);
+    assert.ok(
+      again.cooldownMs < DAY_MS,
+      "re-marking a locked retired model must return the remaining time, not a fresh 24h"
+    );
+    const lockAfter = getModelLockoutInfo("openai", ids[i], RETIRED_MODEL);
+    assert.equal(
+      lockAfter?.lockedAt ?? null,
+      lockedAtByConn[i],
+      "re-marking a locked retired model must not move its lockout deadline"
+    );
+  }
 });

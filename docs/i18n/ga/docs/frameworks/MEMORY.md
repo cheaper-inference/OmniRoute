@@ -5,29 +5,12 @@
 ---
 
 > **Foinse na fírinne:** `src/lib/memory/` agus `src/app/api/memory/`
-> **Nuashonraithe an uair dheireanach:** 2026-06-28 — v3.8.40 (díchumasaithe de réir réamhshocraithe + cúiteamh cainníochtaithe int8)
 
-Soláthraíonn OmniRoute cuimhne chomhrá mharthanach atá eochraithe de réir eochair API
-(agus, go roghnach, de réir aitheantas seisiúin). Baintear cuimhní go huathoibríoch as freagraí LLM
-trí mheaitseáil éadrom patrún le sloinn rialta agus instealltar ar ais iad in iarratais
-ina dhiaidh sin mar theachtaireacht tosaigh córais (nó mar an chéad teachtaireacht úsáideora i gcás soláthraithe a
-dhiúltaíonn do ról an chórais).
+Soláthraíonn OmniRoute cuimhne chomhrá mharthanach arna heochrú le heochair API (agus go roghnach id seisiúin). Baintear cuimhní cinn go huathoibríoch ó fhreagraí LLM trí mheaitseáil phátrúin regex éadrom agus déantar iad a instealladh ar ais in iarratais ina dhiaidh sin mar phríomhtheachtaireacht chórais (nó an chéad teachtaireacht úsáideora do sholáthraithe a dhiúltaíonn ról an chórais).
 
-> **Tá an chuimhne MÚCHTA de réir réamhshocraithe (v3.8.30+).** Tá `DEFAULT_MEMORY_SETTINGS.enabled`
-> anois `false` (`src/lib/memory/settings.ts`). Nuair a chumasaítear an chuimhne, instealltar suas le
-> `maxTokens` (~2k) de chomhthéacs aisghafa isteach i **ngach** iarratas comhrá, agus
-> gearrtar táille air sin — costas gan choinne do shuiteálacha nua agus do chliaint a bhainistíonn a
-> gcomhthéacs féin. Roghnaigh é go sainráite faoi **Socruithe → Cuimhne** (taispeánann
-> `MemorySkillsTab` glao amach rabhaidh faoi chostas comharthaí nuair atá an chuimhne cumasaithe).
-> Is féidir le cliant roghnú gan cuimhne a úsáid d'iarratas aonair leis an gceanntásc iarratais
-> `x-omniroute-no-memory` (`true`/`1`/`yes`) — féach an tábla ceanntásca iarratais in
-> [API_REFERENCE.md](../reference/API_REFERENCE.md). Socraíonn iarratas gan chuimhne
-> `memoryOwnerId = null`, rud a dhíchumasaíonn instealladh **cuimhne agus scileanna araon** don
-> iarratas sin (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
+> **Is é an chuimhne OFF de réir réamhshocraithe (v3.8.30 +).** Tá `DEFAULT_MEMORY_SETTINGS.enabled` anois `false` (`src/lib/memory/settings.ts`). Instealladh cuimhne cumasaithe suas go dtí `maxTokens` (~ 2k) den chomhthéacs aisghafa isteach** gach** iarratas comhrá, a ngearrtar costas iontasach — air le haghaidh suiteálacha nua agus do chliaint a bhainistíonn a gcomhthéacs féin. Liostáil go sainráite faoi** Socruithe Cuimhne →** (Taispeánann an `MemorySkillsTab` glao amach rabhaidh chomhartha-chostas nuair a bhíonn cuimhne cumasaithe). Is féidir le cliant iarratas amháin a roghnú leis an gceanntásc iarratais `x-omniroute-no-memory` (`true`/`1`/`yes`) — féach an tábla ceanntásca iarratais i [API_REFERENCE.md](../reference/API_REFERENCE.md). Socraíonn iarratas gan chuimhne `memoryOwnerId = null`, rud a dhíchumasaítear** araon** instealladh cuimhne agus scile don iarratas sin (`open-sse/handlers/chatCore/headers.ts::isNoMemoryRequested`).
 
-Tá an chuimhne **scópáilte de réir eochair API**, ní de réir úsáideora — roinneann gach iarratas atá fíordheimhnithe
-leis an eochair API chéanna an linn chuimhne chéanna, agus is féidir í a scóipeáil tuilleadh go roghnach
-de réir `sessionId`.
+Tá cuimhne** scoped in aghaidh API eochair** , ní in aghaidh an úsáideora — roinneann gach iarratas atá fíordheimhnithe leis an eochair API céanna an linn cuimhne céanna, le scóip bhreise roghnach ag `sessionId`.
 
 ## Ailtireacht
 
@@ -169,33 +152,33 @@ Stórálann an tábla `memory_vec_meta` (aistriú `083_memory_vec.sql`):
 Tá naoi réimse leabaithe agus veicteora ar fáil in `MemorySettingsExtended` in
 `src/shared/schemas/memory.ts`, agus déantar iad a bhuanú trí `src/lib/db/settings.ts`:
 
-| Réimse                   | Cineál                                             | Réamhshocrú | Cur síos                                                             |
-| ------------------------ | -------------------------------------------------- | ----------- | -------------------------------------------------------------------- |
-| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`    | An fhoinse leabaithe atá le húsáid                                   |
-| `embeddingProviderModel` | `string \| null`                                   | `null`      | Soláthraí/samhail i bhformáid `provider/model`                       |
-| `customBaseUrl`          | `string \| null`                                   | `null`      | Bun-URL críochphointe comhoiriúnach le OpenAI, don chuimhne amháin   |
-| `customModelId`          | `string \| null`                                   | `null`      | Aitheantas na samhla a sheoltar chuig an gcríochphointe saincheaptha |
-| `transformersEnabled`    | `boolean`                                          | `false`     | Rogha chun Transformers.js a úsáid (MiniLM, ~400MB)                  |
-| `staticEnabled`          | `boolean`                                          | `false`     | Rogha chun samhail áitiúil statach potion-base-8M a úsáid            |
-| `rerankEnabled`          | `boolean`                                          | `false`     | Cumasaigh céim athrangaithe (cuireann sé +200-500ms/req leis)        |
-| `rerankProviderModel`    | `string \| null`                                   | `null`      | Soláthraí/samhail athrangaithe i bhformáid `provider/model`          |
+| Réimse                   | Cineál                                             | Réamhshocrú | Cur síos                                                                              |
+| ------------------------ | -------------------------------------------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `embeddingSource`        | `"remote" \| "static" \| "transformers" \| "auto"` | `"auto"`    | Cén fhoinse leabaithe atá le húsáid                                                   |
+| `embeddingProviderModel` | `string \| null`                                   | `null`      | Soláthraí/samhail san fhormáid `provider/model`                                       |
+| `customBaseUrl`          | `string \| null`                                   | `null`      | Bun-URL críochphointe atá comhoiriúnach le OpenAI agus atá le húsáid ag Memory amháin |
+| `customModelId`          | `string \| null`                                   | `null`      | Aitheantas na samhla a sheoltar chuig an gcríochphointe saincheaptha                  |
+| `transformersEnabled`    | `boolean`                                          | `false`     | Rogha chun Transformers.js a úsáid (MiniLM, ~400MB)                                   |
+| `staticEnabled`          | `boolean`                                          | `false`     | Rogha chun an tsamhail áitiúil statach potion-base-8M a úsáid                         |
+| `rerankEnabled`          | `boolean`                                          | `false`     | Cumasaigh an chéim athrangaithe (cuireann sé +200-500ms/iarratas leis)                |
+| `rerankProviderModel`    | `string \| null`                                   | `null`      | Soláthraí/samhail athrangaithe san fhormáid `provider/model`                          |
 
-Déantar `rerankProviderModel` a réiteach le `POST /v1/rerank` (a ghlaoitear thar loopback), mar sin glacann sé le haon rud a nglacann an bealach sin leis: samhail athrangaithe néil roghnaithe (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) nó nód soláthraí atá comhoiriúnach le OpenAI mar `<node-prefix>/<model>` (m.sh. `skilled-mini/bge-reranker-v2-m3` do bhosca TEI/Infinity). Bíonn nóid loopback incháilithe i gcónaí; i gcás nód ar óstach eile (LAN, Tailscale), teastaíonn an bhratach ghné `RERANK_REMOTE_PROVIDER_NODES` freisin agus ní mór dó polasaí URL amach an tsoláthraí a chomhlíonadh — féach [Bratacha Gné](../reference/FEATURE_FLAGS.md). Liostaíonn roghnóir an deais soláthraithe roghnaithe chomh maith le nóid áitiúla; is féidir aon teaghrán bailí `provider/model` a shocrú go díreach trí `PUT /api/settings/memory`.
-| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | An t-inneall veicteora atá le húsáid |
+Réitíonn `POST /v1/rerank` `rerankProviderModel` (glaoitear air trí loopback), mar sin glacann sé le haon rud a nglacann an bealach sin leis: samhail athrangaithe néil coimeádaithe (`cohere/rerank-v3.5`, `jina-ai/jina-reranker-v3.5`, …) nó nód soláthraí atá comhoiriúnach le OpenAI mar `<node-prefix>/<model>` (m.sh. `skilled-mini/bge-reranker-v2-m3` do bhosca TEI/Infinity). Tá nóid loopback, agus óstainmneacha atá liostaithe in `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` (m.sh. ainm seirbhíse Docker/Compose), incháilithe i gcónaí; éilíonn nód ar óstríomhaire eile (LAN, Tailscale) an bhratach ghné `RERANK_REMOTE_PROVIDER_NODES` freisin agus ní mór dó polasaí URL amach an tsoláthraí a chomhlíonadh — féach [Bratacha Gné](../reference/FEATURE_FLAGS.md). Liostaíonn roghnóir an deais soláthraithe coimeádaithe chomh maith le nóid áitiúla; is féidir aon teaghrán bailí `provider/model` a shocrú go díreach trí `PUT /api/settings/memory`.
+| `vectorStore` | `"sqlite-vec" \| "qdrant" \| "auto"` | `"auto"` | Cén t-inneall veicteora atá le húsáid |
 
 Nochtar iad seo trí `GET /PUT /api/settings/memory` (scéimre `MemorySettingsExtendedSchema`).
 
 Maidir leis an bhfoinse `remote`, glacann Memory leis na socruithe roghnacha `customBaseUrl` agus
-`customModelId` freisin. Le chéile, roghnaíonn siad críochphointe `/embeddings`
-atá comhoiriúnach le OpenAI agus samhail gan an chlárlann leabaithe dhomhanda a athrú. Déantar an críochphointe a
+`customModelId` freisin. Le chéile, roghnaíonn siad críochphointe `/embeddings` atá comhoiriúnach le OpenAI
+agus samhail gan an chlárlann leabaithe dhomhanda a athrú. Déantar an críochphointe a
 normalú sula n-úsáidtear é agus seiceálann polasaí URL amach an tsoláthraí é: tá HTTP(S)
 riachtanach, diúltaítear do dhintiúir leabaithe agus do theaghráin iarratais, agus fanann
 seoltaí meiteashonraí néil blocáilte. Caomhnaíonn luachanna folmha an soláthraí clárlainne roghnaithe. Déantar earráidí
 a chuirtear ar ais chuig an deais a shláintiú agus ní logáiltear dintiúir críochphointe riamh.
 
-> **LE DÉANAMH (D20):** Níl an scóip `global` (cuimhní a chomhroinnt thar gach eochair API)
-> curtha i bhfeidhm san eisiúint seo. Teastaíonn athruithe scéimre agus conair aisghabhála
-> dhomhanda uaithi. Rianaigh ar leithligh í.
+> **TODO (D20):** Níl scóip `global` (cuimhní a chomhroinnt ar fud na n-eochracha API uile)
+> curtha i bhfeidhm san eisiúint seo. Éilíonn sé athruithe ar an scéimre agus conair aisghabhála
+> dhomhanda. Coinnigh súil air ar leithligh.
 
 ## Sraitheanna Stórála
 
@@ -542,54 +525,40 @@ Féach [MCP-SERVER.md](./MCP-SERVER.md) le haghaidh sonraí iompair agus scóipe
 
 ## Deais (Stiúideo Cuimhne)
 
-Is **Stiúideo 3 chluaisín** anois é `src/app/(dashboard)/dashboard/memory/page.tsx`:
+Tá `src/app/(dashboard)/dashboard/memory/page.tsx` anois a** Stiúideo 3 tab** :
 
-### Cluaisín: Cuimhní
+### Cluaisín: Cuimhní cinn
 
-- Cárta coincheapa (míniú infhillte "Conas a oibríonn sé").
-- Liosta fíor-ama, cuardach agus uimhriú leathanach (moill mhaolaithe 300 ms).
-- Scagaire cineáil (`factual` / `episodic` / `procedural` / `semantic` / uile).
-- Mód- dialóg chun cuimhne a chur leis (eochair, ábhar, cineál).
+- Cárta coincheap (mínitheoir infhillte "Conas a oibríonn sé").
+- Liosta fíor-ama, cuardach agus uimhriú (300 ms).
+- Cineál scagaire (`factual` / `episodic` / `procedural` / `semantic` / uile).
+- Módúil add-chuimhne (eochair, ábhar, cineál).
 - Eagarthóireacht inlíne (cnaipe peann luaidhe → `PUT /api/memory/[id]`).
-- Scriosadh de réir ró (le dialóg deimhnithe).
-- Easpórtáil JSON den leathanach reatha; iompórtáil JSON trí roghnóir comhaid.
-- Cártaí staitisticí: `totalEntries`, `tokensUsed`, `hitRate`.
-- Cnaipe "Dlúthaigh na seanchinn" → `POST /api/memory/summarize` (taispeánann
-  an rith tástála líon na n-iarrthóirí ar dtús, agus deimhnítear ansin é).
-- Ponc sláinte glas/dearg atá á thiomáint ag `GET /api/memory/health`.
+- Scrios in aghaidh an tsraith (le dialóg deimhnithe).
+- onnmhairiú JSON an leathanaigh reatha; JSON allmhairiú tríd an roghnóir comhad.
+- Cártaí stat: `totalEntries`, `tokensUsed`, `hitRate`.
+- "Dlúth d'aois" a bhrú → `POST /api/memory/summarize` (triom-reáchtáil ar dtús taispeánann comhaireamh iarrthóra, ansin deimhníonn).
+- Ponc sláinte green/red tiomáinte ag `GET /api/memory/health`.
 
 ### Cluaisín: Clós Súgartha
 
-- Ionchur iarratais + roghnóir straitéise (Beacht / Séimeantach / Hibrid) +
-  buiséad comharthaí.
-- "Insamhail" → `POST /api/memory/retrieve-preview` — taispeánann sé torthaí
-  rangaithe ina bhfuil `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
-- Painéal réitigh a thaispeánann cén fhoinse leabaithe / stór veicteoirí a
-  úsáideadh agus ar tharla cúlú.
+- Ceist ionchur straitéis roghnóir + (Beacht / Séimeantach / Hibrid) buiséad comhartha +.
+- Léiríonn "Insamhail" → `POST /api/memory/retrieve-preview` — torthaí rangaithe le `score`, `tier`, `tokens`, `vecScore`, `ftsScore`.
+- Painéal réitigh a thaispeánann cén fhoinse leabaithe / stór veicteora a úsáideadh agus cé acu ar tharla cúl-tiontú.
 
 ### Cluaisín: Inneall
 
-- Painéal stádais innill (slis FTS5 eochairfhocal, slis leabaithe, slis stór
-  veicteoirí, slis sláinte Qdrant, slis athrangaithe).
-- Cnaipe "Athinnéacsaigh Anois" → `POST /api/memory/reindex`.
-- Roghnóir foinse leabaithe (uathoibríoch / cianda / statach / claochladáin +
-  lascáin).
-- Cárta cumraíochta Qdrant (lasc cumasaithe, óstach/port/bailiúchán/eochair,
-  tástáil naisc, tástáil chuardaigh shéimeantaigh, glantachán).
-- Cárta cumraíochta athrangaithe (lasc cumasaithe, roghnóir soláthraí/samhla).
+- Painéal stádais innill (sliseanna FTS5 eochairfhocal, sliseanna leabú, sliseanna siopa veicteora, sliseanna sláinte Qdrant, sliseanna rerank).
+- Cnaipe "Reindex Now" → `POST /api/memory/reindex`.
+- Roghnóir foinse a neadú (scornán uathoibríoch / iargúlta / statach / claochladáin + ).
+- cárta cumraíochta Qdrant (cumasaigh scoránaigh, host/port/collection/key, nasc tástála, tástáil cuardaigh shéimeantach, glanta).
+- Cárta cumraíochta athrank (cumasaigh scoránaigh, roghnóir provider/model ).
 
-Tá socruithe Cuimhne agus Qdrant ar fáil freisin faoi
-`/dashboard/settings → Cuimhne & Scileanna` (`MemorySkillsTab.tsx`) don
-chomhéadan socruithe oidhreachta/domhandaithe.
+Tá socruithe cuimhne agus Qdrant beo freisin faoi `/dashboard/settings → Memory & Skills` (`MemorySkillsTab.tsx`) don dromchla socruithe legacy/global.
 
-## Taisceadh
+## Taisce
 
-Coinníonn `src/lib/memory/store.ts` taisce ar nós LRU laistigh den phróiseas
-(`MEMORY_CACHE_TTL = 1 nóim`, `MEMORY_MAX_CACHE_SIZE = 500`, agus díshealbhú
-an 20 % is sine) do léamha `getMemory(id)`, chomh maith le sraith ghinearálta
-eochrach/luacha `memoryCache` (`src/lib/memory/cache.ts`) ina bhfuil modhanna
-`get`/`set`/`invalidate`, a úsáideann glaoiteoirí ar mian leo a dtaisce
-scóipithe féin a bheith acu (LRU 1 000 iontráil, TTL réamhshocraithe 5 nóim).
+Coinníonn `src/lib/memory/store.ts` taisce LRU-ish in-phróiseas (`MEMORY_CACHE_TTL = 1 min`, `MEMORY_MAX_CACHE_SIZE = 500`, leis an díshealbhú 20 % is sine) le haghaidh léann `getMemory(id)`, chomh maith le ciseal cineálach key/value `memoryCache` (`src/lib/memory/cache.ts`) le modhanna `get`/`set`/`invalidate` a úsáideann glaoiteoirí atá ag iarraidh a dtaisce scoped féin (1 000-iontráil LRU mintry TTL ).
 
 ## Príobháideachas & Saolré
 
@@ -718,22 +687,22 @@ Tagarmharc ar ghnáthfhreastalaí x86 4 chroí (téacsanna ~100 comhartha an cea
 
 ---
 
-## Patrúin Eastósctha Fíoras (v3.8.16+)
+## Patrúin Eastósctha Fíricí (v3.8.16 +)
 
-Úsáideann an modúl `extraction.ts` (`src/lib/memory/extraction.ts`) **meaitseáil patrún le sloinn ionadaíochta** chun fíorais struchtúrtha a eastóscadh as teachtaireachtaí comhrá. Má thuigeann tú na patrúin seo, cabhróidh sé leat cáilíocht an eastósctha a choigeartú do do chás úsáide.
+Úsáideann an modúl `extraction.ts` (`src/lib/memory/extraction.ts`).** Meaitseáil patrún regex** chun fíricí struchtúrtha a bhaint as teachtaireachtaí comhrá. Cuidíonn tuiscint ar na patrúin seo leat cáilíocht eastósctha a fheabhsú do do chás úsáide.
 
-### Catagóirí Réamhshocraithe Patrún
+### Catagóirí Patrún Réamhshocraithe
 
-| Catagóir            | Patrún samplach                                                                | A ngabhann sé                    |
-| ------------------- | ------------------------------------------------------------------------------ | -------------------------------- |
-| PREFERENCE_PATTERNS | `"Is fearr liom <X>"`, `"Is maith liom <X>"`, `"Is fuath liom <X>"`            | Sainroghanna úsáideora           |
-| DECISION_PATTERNS   | `"Úsáidfidh mé <X>"`, `"Chinn mé <X> a dhéanamh"`, `"Roghnaigh mé <X>"`        | Cinntí úsáideora (eipeasóideach) |
-| PATTERN_PATTERNS    | `"De ghnáth déanaim <X>"`, `"Déanaim <X> i gcónaí"`, `"Ní dhéanaim <X> riamh"` | Patrúin iompraíochta bhuana      |
+| Catagóir            | Patrún samplach                                             | Gabhálacha                       |
+| ------------------- | ----------------------------------------------------------- | -------------------------------- |
+| PREFERENCE_PATTERNS | `"I prefer <X>"`, `"I like <X>"`, `"I hate <X>"`            | Sainroghanna úsáideora           |
+| DECISION_PATTERNS   | `"I'll use <X>"`, `"I decided to <X>"`, `"I went with <X>"` | Cinntí úsáideora (eipeasóid)     |
+| PATTERN_PATTERNS    | `"I usually <X>"`, `"I always <X>"`, `"I never <X>"`        | Patrúin iompraíochta marthanacha |
 
-### Patrúin Shamplacha (Simplithe)
+### Patrúin Samplacha (Simplithe)
 
 ```ts
-// Ó src/lib/memory/extraction.ts
+// From src/lib/memory/extraction.ts
 const PREFERENCE_PATTERNS = [
   /\bI\s+(?:really\s+)?prefer\s+([^.,\n]+)/gi,
   /\bI\s+(?:really\s+)?like\s+([^.,\n]+)/gi,
@@ -746,35 +715,28 @@ const DECISION_PATTERNS = [
 const PATTERN_PATTERNS = [/\bI\s+usually\s+([^.,\n]+)/gi, /\bI\s+always\s+([^.,\n]+)/gi];
 ```
 
-### An Méid a Eastósctar
+### Cad a Bhaintear as
 
 Nuair a deir úsáideoir:
 
-> "Is fearr liom TypeScript. Úsáidfidh mé Postgres don tionscadal seo. Déanaim commit i gcónaí sula ndéanaim push. Ní maith liom Python."
-> Cruthaíonn an t-eastóscadh 4 chuimhne:
+> "Is fearr liom TypeScript. Bainfidh mé úsáid as Postgres don tionscadal seo. Déanaim gealltanas i gcónaí roimh bhrú. Ní maith liom Python." Táirgeann eastóscadh 4 chuimhní cinn:
 >
-> | Eochair                              | Catagóir  | Cineál        | Ábhar                         |
-> | ------------------------------------ | --------- | ------------- | ----------------------------- |
-> | `preference:typescript`              | sainrogha | fíorasach     | "TypeScript"                  |
-> | `decision:postgres_for_this_project` | cinneadh  | eipeasóideach | "Postgres don tionscadal seo" |
-> | `pattern:commit_before_pushing`      | patrún    | fíorasach     | "commit sula ndéantar push"   |
-> | `preference:python`                  | sainrogha | fíorasach     | "Python"                      |
+> | Eochair | Catagóir | Cineál | Ábhar | | ---------------------------------- | | | | | `preference:typescript` | " | || TypeScript| | cinneadh | | `decision:postgres_for_this_project` | Postgres tionscadal seo" | | `pattern:commit_before_pushing` | patrún | fíorasach | "geall roimh bhrú" | | `preference:python` | preference | " |
 
-### Teorainneacha Eastósctha
+### Teorainneacha Astarraingthe
 
-Chun eastóscadh gan srian a chosc, tá feidhm ag na teorainneacha seo a leanas:
+Chun eastóscadh runaway a chosc, tá feidhm ag na teorainneacha seo a leanas:
 
-| Íosfhad ábhair | 3 charachtar |
-| Uasfhad ábhair | 500 carachtar |
+| Fad ábhar íosta | 3 charachtair |
+| Fad ábhar uasta | 500 charachtair |
 
-### Cathain is Ceart Eastóscadh a Dhíchumasú
+### Cathain a Dhíchumasú Eastóscadh
 
-Ritear an t-eastóscadh go huathoibríoch aon uair a bhíonn an chuimhne cumasaithe; níl aon scorán ar leith ann don eastóscadh amháin. Chun é a mhúchadh, díchumasaigh an chuimhne go hiomlán (`enabled: false`
-trí `PUT /api/settings/memory`). Smaoinigh ar é sin a dhéanamh sna cásanna seo:
+Ritheann eastóscadh go huathoibríoch nuair a bhíonn cuimhne cumasaithe; níl aon scorán eastósctha ar leith ann. Chun é a mhúchadh, díchumasaigh an chuimhne go hiomlán (`enabled: false` via `PUT /api/settings/memory`). Smaoinigh ar é sin a dhéanamh nuair:
 
-- Tá líon mór teachtaireachtaí agat agus níl costas an eastósctha beag
-- Is comhráite neamhbhuana den chuid is mó atá agat (comhrá, dífhabhtú), gan luach fadtéarmach
-- Tá comhthéacs á ghabháil agat cheana féin trí bhreiseáin shaincheaptha
+- Tá líon ard teachtaireachta agat agus ní beag an costas asbhainte
+- Tá do chuid comhráite neamhbhuan den chuid is mó (comhrá, dífhabhtaithe) gan aon luach fadtéarmach
+- Tá comhthéacs á ghabháil agat cheana féin trí fhorlíontáin saincheaptha
 
 ---
 
@@ -913,38 +875,36 @@ Chun é a fhágáil múchta, níl le déanamh ach `autoSummarize` a choinneáil 
 > **Foinse na fírinne:** `src/lib/memory/backend.ts`, `src/lib/memory/genericBackend.ts`, `src/lib/memory/manager.ts`
 > **Tástálacha:** `src/lib/memory/__tests__/generic-backend.test.ts`
 
-Tugann patrún soláthraí MemoryBackend **sraith astarraingthe innill deiridh inphlugáilte** isteach os cionn an innill cuimhne atá ann cheana. In ionad a bheith ceangailte le feidhmiú stórála amháin, tacaíonn an córas cuimhne anois le hinnill deiridh iomadúla (SQLite, Obsidian, Notion, innill deiridh shaincheaptha HTTP) agus le ródú príomhúil/cúltaca inchumraithe.
+Tugann patrún soláthraí MemoryBackend **ciseal astarraingthe inneall deiridh inphlugáilte** isteach os cionn an innill chuimhne atá ann cheana. In ionad a bheith ceangailte le cur chun feidhme stórála aonair, tacaíonn an córas cuimhne anois le hinnill deiridh iomadúla (SQLite, Obsidian, Notion, innill deiridh shaincheaptha HTTP) agus le ródú príomhúil/cúltaca inchumraithe.
 
 ### Ailtireacht
 
 ```
 ┌──────────────────────────────────────────────────────────┐
-│                    Bealaí API                            │
-│            (src/app/api/memory/route.ts)                 │
+│                    Bealaí API                             │
+│            (src/app/api/memory/route.ts)                  │
 └──────────────────────┬───────────────────────────────────┘
                        │
 ┌──────────────────────▼───────────────────────────────────┐
-│                   MemoryManager                          │
-│          Ceolfhoirneoir aonáis (manager.ts)              │
+│                   MemoryManager                           │
+│       Ceolfhoireann aonréadach (manager.ts)               │
 │                                                          │
-│  Príomhúil ──► Inneall Deiridh A  (m.sh. SQLite)         │
-│  Cúltaca   ──► Inneall Deiridh B  (m.sh. Obsidian)       │
-│                Inneall Deiridh C  (m.sh. Notion trí      │
-│                GenericBackend)                           │
+│  Príomhúil ──► Inneall A  (m.sh. SQLite)                 │
+│  Cúltaca   ──► Inneall B  (m.sh. Obsidian)               │
+│               Inneall C  (m.sh. Notion trí GenericBackend)│
 └──────────────────────┬───────────────────────────────────┘
                        │
         ┌──────────────┼──────────────┐
         ▼              ▼              ▼
 ┌────────────┐ ┌────────────┐ ┌──────────────────┐
-│ Inneall    │ │ Inneall    │ │ Inneall          │
-│ Deiridh    │ │ Deiridh    │ │ GenericMemory    │
-│ SQLite     │ │ Obsidian   │ │ (HTTP)            │
+│ SQLite     │ │ Obsidian   │ │ GenericMemory    │
+│ Inneall    │ │ Inneall    │ │ Inneall (HTTP)  │
 └────────────┘ └────────────┘ └──────────────────┘
 ```
 
-#### Croíchomhéadan (`backend.ts`)
+#### Croí-Chomhéadan (`backend.ts`)
 
-Ní mór do gach inneall deiridh an comhéadan `MemoryBackend` a chur i bhfeidhm:
+Ní mór do gach inneall deiridh an comhéadan `MemoryBackend` a chur chun feidhme:
 
 ```typescript
 interface MemoryBackend {
@@ -972,27 +932,27 @@ interface MemoryBackend {
 
 #### MemoryManager (`manager.ts`)
 
-Ceolfhoirneoir aonáis a dhéanann na nithe seo a leanas:
+Ceolfhoireann aonréadach a dhéanann na nithe seo a leanas:
 
-- **Cláraíonn** sé innill deiridh trí `register(backend)` — glaoitear air ag an tosú ó `index.ts`
-- **Cumraíonn** sé an príomhinneall + cúltaca trí `configure(primary, fallbacks)`
-- **Ródálann** sé CRUD/cuardach chuig an bpríomhinneall, le slabhra cúltaca ar theip
+- **Cláraíonn** sé innill deiridh trí `register(backend)` — glaoite ag am tosaithe ó `index.ts`
+- **Cumraíonn** sé an príomhinneall + na hinnill chúltaca trí `configure(primary, fallbacks)`
+- **Ródaíonn** sé CRUD/cuardach chuig an bpríomhinneall, le slabhra cúltaca i gcás teipe
 - Déanann sé **seiceálacha sláinte** ar gach inneall deiridh go tréimhsiúil
 
 **Iompar cúltaca:**
 
-| Oibríocht | Príomhúil                               | Cúltacaí                            |
-| --------- | --------------------------------------- | ----------------------------------- |
-| `create`  | ✅ Príomhúil amháin                     | ❌                                  |
-| `get`     | ✅ Bain triail as an bpríomhúil ar dtús | ✅ Cúltaca más null é               |
-| `update`  | ✅ Príomhúil amháin                     | ✅ Sioncrónú gan fanacht le freagra |
-| `delete`  | ✅ Príomhúil amháin                     | ✅ Sioncrónú gan fanacht le freagra |
-| `list`    | ✅ Príomhúil amháin                     | ❌                                  |
-| `search`  | ✅ Príomhúil ar dtús                    | ✅ Cúltaca ar earráid               |
+| Oibríocht | Príomhúil                 | Innill chúltaca                     |
+| --------- | ------------------------- | ----------------------------------- |
+| `create`  | ✅ Príomhúil amháin       | ❌                                  |
+| `get`     | ✅ Bain triail as ar dtús | ✅ Cúltaca más null                 |
+| `update`  | ✅ Príomhúil amháin       | ✅ Sioncronú gan fanacht le freagra |
+| `delete`  | ✅ Príomhúil amháin       | ✅ Sioncronú gan fanacht le freagra |
+| `list`    | ✅ Príomhúil amháin       | ❌                                  |
+| `search`  | ✅ Príomhúil ar dtús      | ✅ Cúltaca i gcás earráide          |
 
 #### GenericMemoryBackend (`genericBackend.ts`)
 
-Nascóir cineálach HTTP a chuireann aon REST API in oiriúint ina MemoryBackend. Úsáideach do:
+Nascóir cineálach HTTP a chuireann aon API REST in oiriúint mar MemoryBackend. Úsáideach do:
 
 - **Notion** — ceangail trí Notion API
 - **Obsidian** — ceangail trí Obsidian Local REST API
@@ -1002,8 +962,8 @@ Nascóir cineálach HTTP a chuireann aon REST API in oiriúint ina MemoryBackend
 
 ```typescript
 interface GenericBackendConfig {
-  baseUrl: string;           // Bun-URL API an inneall
-  apiKey?: string;           // Ceadchomhartha Bearer le haghaidh fíordheimhnithe
+  baseUrl: string;           // Bun-URL API an innill deiridh
+  apiKey?: string;           // Comhartha iompróra le haghaidh fíordheimhnithe
   headers?: Record<string, string>;  // Ceanntásca saincheaptha HTTP
   timeout?: number;          // Teorainn ama iarratais (réamhshocrú: 30000ms)
   backendType?: string;      // Le haghaidh logála
@@ -1024,25 +984,25 @@ interface GenericBackendConfig {
     query?/apiKeyId?/limit?/offset?/strategy?/maxTokens?/type?/sessionId?/orderBy?/orderDir?/options?
   };
 
-  // Mapálacha ainmneacha paraiméadar conairí
+  // Mapálacha ainmneacha paraiméadar conaire
   pathParams?: {
     id?/memoryId?
   };
 }
 ```
 
-Tá **innill aitheanta** réamhchumraithe in `KNOWN_BACKENDS`:
+Tá **innill deiridh aitheanta** réamhchumraithe in `KNOWN_BACKENDS`:
 
 ```typescript
 createKnownBackend("obsidian"); // → GenericMemoryBackend dírithe ar localhost:27123
 createKnownBackend("notion"); // → GenericMemoryBackend dírithe ar api.notion.com/v1
 ```
 
-#### Innill ionsuite
+#### Innill Deiridh Ionsuite
 
 ##### SQLiteBackend (`sqliteBackend.ts`)
 
-An t-inneall príomhúil réamhshocraithe. Timfhilleann sé an stór cuimhne reatha atá bunaithe ar SQLite agus `src/lib/memory/store.ts` á úsáid aige. Cláraítear go huathoibríoch é ag am tosaithe.
+An príomhinneall deiridh réamhshocraithe. Cumhdaíonn sé an stór cuimhne SQLite atá ann cheana trí `src/lib/memory/store.ts` a úsáid. Cláraítear go huathoibríoch é ag am tosaithe.
 
 ```typescript
 import { sqliteBackend } from "./sqliteBackend";
@@ -1051,39 +1011,99 @@ memoryManager.register(sqliteBackend);
 
 ##### ObsidianBackend (`obsidianBackend.ts`)
 
-Timfhilleann sé an comhtháthú reatha Obsidian (`src/lib/memory/obsidianBackend.ts`). Nascann sé le cruinneachán Obsidian trí Obsidian Local REST API.
+Cumhdaíonn sé an comhtháthú Obsidian atá ann cheana (`src/lib/memory/obsidianBackend.ts`). Ceanglaíonn sé le cruinneachán Obsidian trí Obsidian Local REST API.
+
+##### ClaudeMemBackend (`claudeMemBackend.ts`)
+
+Cuibheoir d'oibrí áitiúil [claude-mem](https://github.com/thedotmack/claude-mem) — an
+breiseán cuimhne Claude Code / Codex / Cursor a ghabhann seisiúin chódaithe mar "bhreathnuithe".
+Agus é cláraithe, is féidir leis na bealaí REST `/api/memory` agus cuardach cuimhne A2A léamh ón
+stór céanna a líonann crúcaí claude-mem agus scríobh chuige.
+
+Ní cheanglaíonn an t-oibrí ach le loopback, rud a dhiúltaíonn cosaint SSRF `GenericMemoryBackend` dó d'aon ghnó.
+Ní mhaolaíonn an cuibheoir seo an chosaint sin: tá an t-óstach códaithe go docht mar `127.0.0.1` agus ní ghlacann an scéimre
+cumraíochta (`ClaudeMemBackendConfigSchema`, `.strict()`) ach le:
+
+| Eochair     | Cineál   | Réamhshocrú | Nótaí                                                                                                                     |
+| ----------- | -------- | ----------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `port`      | uimhir   | —           | Riachtanach, 1024–65535. Port oibrí claude-mem óna chomhad socruithe (réamhshocrú `37700 + uid % 100`).                   |
+| `project`   | teaghrán | —           | Tionscadal claude-mem le húsáid. Gan socrú → mapálann gach eochair API OmniRoute chuig a tionscadal féin (an `apiKeyId`). |
+| `timeoutMs` | uimhir   | `5000`      | Teorainn ama in aghaidh na hiarrata, 100–30000.                                                                           |
+
+Cumasaigh é trí `PUT /api/settings/memory` agus atosaigh OmniRoute (cláraítear innealláin
+aon uair amháin, in `initMemoryBackends()`):
+
+```json
+{
+  "backendConfigs": { "claude-mem": { "port": 37701, "project": "OmniRoute" } },
+  "fallbackBackends": ["claude-mem"]
+}
+```
+
+Úsáid `"primaryBackend": "claude-mem"` ina ionad sin chun é a dhéanamh mar an stór don REST API. Logáiltear cumraíocht
+neamhbhailí (`claude-mem.backend.invalid_config`) agus scipeáiltear í, ionas go bhfanann SQLite mar an príomhinneall.
+
+Mapáil agus teorainneacha:
+
+- Is iad `claude-mem:<observationId>` na haitheantais; déanann `get`/`delete` neamhaird ar aitheantais inneallán eile gan
+  glao líonra.
+- `create` → `POST /api/memory/save`; iompraítear réimsí OmniRoute (`apiKeyId`, `sessionId`, `type`,
+  `key`, `metadata`) in `metadata.omniroute` de chuid claude-mem agus déantar turas fillte orthu tráth léite.
+- `search` → `GET /api/search?format=json&type=observations`, bearrtha go `maxTokens`
+  (carachtair / 4). `list` → críochphointe breathnuithe uimhrithe an oibrí (`total` is íosteorainn é — tugann an t-oibrí
+  `hasMore` ar ais, ní comhaireamh).
+- Mapálann breathnuithe a gabhadh le crúca `discovery` → `factual`, `decision` → `procedural`, agus
+  `bugfix`/`feature`/`refactor`/`change` → `episodic`.
+- **Gan nuashonruithe** (tugann `update()` `false` ar ais; tá breathnuithe do-athraithe) agus **gan TTL**
+  (déantar neamhaird de `expiresAt`). Déanann claude-mem sábhálacha comhionanna a dhídhúbailt in ionad uaschur de réir `key`.
+- Léann instealladh leide (`retrieval.ts`) agus na huirlisí MCP `omniroute_memory_*` SQLite
+  go díreach fós — ní théann siad trí `memoryManager`, mar sin ní sholáthraíonn an t-inneall seo sonraí dóibh.
+
+**Glaonna LLM claude-mem féin a ródú trí OmniRoute.** Comhbhrúnn claude-mem breathnuithe
+le LLM (réamhshocrú: Claude Agent SDK). Is féidir a sholáthraí `openai-compatible` a dhíriú ar
+OmniRoute ina ionad sin, agus leas a bhaint as cúltaca teaglama agus rianú costas. In `~/.claude-mem/settings.json`:
+
+```json
+{
+  "CLAUDE_MEM_PROVIDER": "openai-compatible",
+  "CLAUDE_MEM_OPENAI_COMPAT_BASE_URL": "http://localhost:20128/v1",
+  "CLAUDE_MEM_OPENAI_COMPAT_API_KEY": "<eochair API OmniRoute>",
+  "CLAUDE_MEM_OPENAI_COMPAT_MODEL": "<samhail nó teaglama OmniRoute>"
+}
+```
 
 ### Socruithe
 
-Stóráiltear socruithe inneall cuimhne i dtábla socruithe na haipe agus bainistítear iad trí `src/lib/memory/settings.ts`:
+Stóráiltear socruithe an innill chuimhne i dtábla socruithe na haipe agus bainistítear iad trí `src/lib/memory/settings.ts`:
 
-| Socrú                | Eochair Timpeallachta/Cumraíochta | Réamhshocrú | Cur síos                             |
-| -------------------- | --------------------------------- | ----------- | ------------------------------------ |
-| Inneall príomhúil    | `memoryPrimaryBackend`            | `"sqlite"`  | ID an innill phríomhúil              |
-| Innill chúltaca      | `memoryFallbackBackends`          | `[]`        | IDanna ordaithe na n-inneall cúltaca |
-| Cumraíochtaí inneall | `memoryBackendConfigs`            | `{}`        | Sáruithe cumraíochta de réir innill  |
+| Socrú                | Eochair Timpeallachta/Cumraíochta | Réamhshocrú | Cur síos                                  |
+| -------------------- | --------------------------------- | ----------- | ----------------------------------------- |
+| Príomhinneall        | `memoryPrimaryBackend`            | `"sqlite"`  | Aitheantas an phríomhinnill               |
+| Innill chúltaca      | `memoryFallbackBackends`          | `[]`        | Aitheantais inneall cúltaca in ord        |
+| Cumraíochtaí inneall | `memoryBackendConfigs`            | `{}`        | Sáruithe cumraíochta in aghaidh an innill |
 
-Normalaítear na socruithe trí `normalizeMemorySettings()` agus cuirtear i dtaisce iad ag `getMemorySettings()`.
+Normalaítear socruithe trí `normalizeMemorySettings()` agus cuirtear i dtaisce iad ag `getMemorySettings()`.
 
 ### Sreabhadh Túsaithe
 
 ```
-Bústrapáil na haipe
-  → Iompórtálacha index.ts (fo-iarmhairt): cláraítear SQLiteBackend
-  → Glaoitear initMemoryBackends() ó shaolré na haipe:
-      1. Lódáil socruithe (getMemorySettings)
-      2. Cumraigh an t-inneall príomhúil + na hinnill chúltaca
+Tosú na haipe
+  → iompórtálacha index.ts (fo-éifeacht): cláraíonn SQLiteBackend
+  → glaoitear initMemoryBackends() ó shaolré na haipe:
+      1. Luchtaigh socruithe (getMemorySettings)
+      1b. Cláraigh innill roghnacha atá i láthair in backendConfigs (claude-mem)
+      2. Cumraigh príomhinneall + cúltaca
       3. Tosaigh gach inneall (seiceáil sláinte)
       4. Réidh le haghaidh iarratas
 ```
 
 ### Inneall Nua a Chur Leis
 
-1. **Cuir comhéadan `MemoryBackend` i bhfeidhm** in `src/lib/memory/<name>Backend.ts`
+1. **Cuir comhéadain `MemoryBackend` i bhfeidhm** in `src/lib/memory/<name>Backend.ts`
 2. **Easpórtáil** ó `src/lib/memory/index.ts`
 3. **Cláraigh** le `memoryManager.register(yourBackend)` ag am tosaithe
-4. **Cumraigh** trí shocruithe: socraigh `memoryPrimaryBackend` mar ID d'innill
-5. **Déan tástáil** agus `src/lib/memory/__tests__/generic-backend.test.ts` á úsáid mar thagairt
+4. **Cumraigh** trí shocruithe: socraigh `memoryPrimaryBackend` chuig aitheantas d'innill
+5. **Tástáil** le `src/lib/memory/__tests__/generic-backend.test.ts` mar thagairt
 
 #### Sampla: Inneall Brain
 
@@ -1111,18 +1131,18 @@ memoryManager.register(brainBackend);
 npx vitest run src/lib/memory/__tests__/generic-backend.test.ts --reporter=verbose
 ```
 
-Aschur a bhfuiltear ag súil leis: **35 tástáil, iad uile ag pasáil**, lena gcumhdaítear:
+Aschur ionchais: **35 tástáil, gach ceann acu ag pasáil**, lena gcumhdaítear:
 
 - Cruthaitheoir (2)
 - Seiceáil sláinte (4) — rath, teip 500, earráid líonra, aga folaigh
 - Túsú (2) — rath, teip
 - Cruthú (2) — críochphointe réamhshocraithe, críochphointe saincheaptha
-- Fáil (4) — rath, 404 → null, caitheamh earráide nach 404 í, paraiméadair chonairí shaincheaptha
+- Faigh (4) — rath, 404 → null, eisceacht nach 404 í, paraiméadair chosáin shaincheaptha
 - Nuashonrú (2) — rath, 404 → false
 - Scriosadh (2) — rath, 404 → false
 - Liostú (2) — paraiméadair iarratais, ainmneacha paraiméadar saincheaptha
 - Cuardach (3) — paraiméadair iarratais, críochphointe saincheaptha, srathú roghanna
-- Ceanntásca fíordheimhnithe (2) — ceadchomhartha Bearer, ceanntásca saincheaptha
+- Ceanntásca fíordheimhnithe (2) — comhartha Bearer, ceanntásca saincheaptha
 - Monarcha (1)
 
 #### Seiceáil cineáil
@@ -1131,4 +1151,4 @@ Aschur a bhfuiltear ag súil leis: **35 tástáil, iad uile ag pasáil**, lena g
 npm run typecheck:core
 ```
 
-A bhfuiltear ag súil leis: **0 earráid**.
+Ionchas: **0 earráid**.

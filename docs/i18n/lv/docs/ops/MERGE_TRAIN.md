@@ -4,68 +4,63 @@
 
 ---
 
-Kopš v3.8.49 (kvalitātes/ātruma plāna WS3.2/WS3.4) noklusējuma sapludināšanas ceļš
-pārskatītiem PR uz `release/vX.Y.Z` ir **Mergify sapludināšanas rinda** (`.mergify.yml`);
-tālāk dokumentētais **manuālais sapludināšanas vilciens** ir REZERVES RISINĀJUMS — to izmanto incidentu,
-laidiena iesaldēšanas laikā vai tad, ja Mergify Open Source plāns kādreiz mainās.
+## Piezemēšanās uz atbrīvošanas zara
 
-## Noklusējuma ceļš: Mergify rinda
+Universālā rinda regulē nolaišanos `release/vX.Y.Z`. Pirms PR nolaišanas izlasiet augstākā līmeņa `mode` `config/merge-queue/config.json` noklusējuma zarā. Skatiet sadaļu [Omni-Queue](OMNI_QUEUE.md).
 
-1. Kampaņas ir pārskatījušas PR, un tā pārbaudes ir zaļas; to ir apstiprinājis arī īpašnieka pirmsapvienošanas ⭐
-   kontroles posms (atskaite + lēmums par katru vienumu — skatiet `/merge-prs` 0.75. soli).
-2. Īpašnieks (vai sesija, kas rīkojas saskaņā ar īpašnieka lēmumu) pievieno **`queue`**
-   etiķeti. Šī etiķete IR sapludināšanas apstiprinājums; Mergify to tikai izpilda.
-3. Mergify apvieno grupā līdz 10 rindā ievietotiem PR, validē grupu, izmantojot ātrās pārbaudes,
-   un sapludina (squash). Neveiksmīga grupa tiek **automātiski sadalīta uz pusēm** — vainīgais PR
-   tiek izolēts aptuveni log2(N) atkārtotās validācijās un izņemts no rindas; pārējie turpina procesu.
-4. Pēc sapludināšanas nepārtrauktā laidiena zaļā statusa darbplūsma pēc push validē jauno galotni
-   un izveido attiecinājuma problēmu, ja kombinācija izraisījusi regresiju (nekad neveic automātisku atsaukšanu).
+- **`shadow`** palaiž validāciju un atstāj nolaišanos uz manuālu sapludināšanu. Uzklājiet `omni-queue` apstiprinātajam PR tā galīgajā galā. Pārbaudiet atbilstību ar `npm run queue -- why <PR>`. Gaidiet spriedumu tai galvai `npm run queue -- history --base <branch>`. Turpiniet ar `would-land`. Uz `culprit-found` vai `would-dequeue` turiet sapludināšanu un novērsiet cēloni.
+- **Ēnu izņēmumi.** Vilciens ar zaļu pilnu CI pret pašreizējo bāzes galu var braukt bez atsevišķa rindas sprieduma. Tas pats izņēmums attiecas uz gadījumiem, kad PR galviņā jau ir pašreizējais bāzes gals.
+- **`live`** izmanto apzīmējumu `omni-queue`, lai aktivizētu piezemēšanos. Tikai rinda noved pie PR. Atstājiet apvienošanas komandas un virziet nosūtīšanu uz rindu.
 
-Drošības ierobežojumi (atbilst `CLAUDE.md` stingrajiem noteikumiem Nr. 21/Nr. 22):
+Katrai izkraušanai ir nepieciešama īpašnieka atļauja un attiecīgās nepieciešamās pārbaudes. Uzklājiet `omni-queue` tikai pēc tam, kad īpašnieks ir atļāvis nosēšanos. Rindā ievietotam PRs kas pieskaras aizsargātiem ceļiem, arī ir nepieciešams īpašnieka `protected-approved` lēmums par šo PR.
 
-- **Ir spēkā laidiena iesaldēšana** → NEPIEVIENOJIET etiķetes PR, kuru mērķis ir iesaldētais zars; vispirms mainiet mērķi uz
-  aktīvo `release/vX+1`.
-- **Citas sesijas izpildē esošs PR** → nekad nepievienojiet tam etiķeti; tikai īpašnieka sesija ievieto
-  rindā savu darbu.
-- Izmaiņas, kas skar tikai testus, un PR ar `hotfix` etiķeti jau izpilda samazinātu CI (skatiet
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane); rindas nosacījumi pieņem faktiski
-  izpildīto pārbaužu kopu (`#check-failure=0` + `#check-pending=0`).
+Noteikumu kopai “Pieprasīt zaļus vārtus aktīvajā izlaišanā” ir nepieciešams zaļš `Gate / CI` un `Gate / Quality` uz galvas. Nekad neizmantojiet `--admin` lai apietu sarkanos vārtus. Atbrīvojamie saldēšanas bloki saplūst ar sasalušu zaru. Skatīt [21. stingro noteikumu](HARD_RULES_DETAIL.md). Nekad neiezīmējiet, neapvienojiet vai nespiediet uz vilkšanas pieprasījumu, ka cita sesija darbojas. Skatīt [22. stingro noteikumu](HARD_RULES_DETAIL.md).
 
-## Rezerves risinājums: manuālais sapludināšanas vilciens
+## Vilciena vilkšanas pieprasījums
 
-Izmanto, kad rinda nav pieejama. Tas formalizē praksi, ar kuru v3.8.47 cikla laikā
-vienā dienā tika apstrādāti 33 PR:
+1. Sāciet vilciena atzaru pašreizējā atbrīvošanas pamatnes galā. Integrējiet precīzus apstiprinātos dalībnieku vadītājus, izmantojot sapludināšanas saistības. Saglabājiet viņu saistību vēsturi, izvairoties no ķirbja un pārmetumiem.
+2. Atveriet vienu vilkšanas pieprasījumu vilciena atzaram. Apstipriniet šo PR ar savu pilno CI pašreizējā bāzes galā. Pirms nolaišanās vēlreiz pārbaudiet pamatnes galu un apstiprinātās detaļu galviņas. Atsvaidziniet vilcienu un tā CI, kad mainās apstiprinātais kandidāts.
+3. Novietojiet vilcienu PR ar sapludināšanas apņemšanos saskaņā ar piemērojamo rindas režīmu. Tiešraides režīmā rindas `merge-ff` nolaišanās metode saglabā sapludināšanas saistības. Sākotnējās locekļu galvas kļūst sasniedzamas no atbrīvošanas filiāles. GitHub atzīmē dalībnieku PRs kā apvienotu, un saistības saglabā savus autorus.
 
-1. **Izveidojiet grupu** (~10–30 pārskatīti un apstiprināti PR). Pārbaudiet `linked:` sadursmes
-   (tie paši `tap.testFiles`, tās pašas CHANGELOG sadaļas) un šādus PR apstrādājiet secīgi.
-2. **Validējiet VIENU REIZI**: izolētā worktree, kas izveidots no laidiena galotnes, lokāli sapludiniet visas grupas
-   galotnes un pēc tam palaidiet laidienam ekvivalento komplektu
-   (`npm run check:release-green`; pirms laidiena pievienojiet `--with-build`).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatizē 1.–2. soli (konfliktējošie
-   PR tiek izņemti, vilciens turpina darbu). Pilnais režīms palaiž `npm run test:unit` — konkrētajai
-   iekārtai pielāgoto izpildītāju (`--test-concurrency=20`), **nevis** divus secīgus 4 kodolu CI
-   segmentus, kuru dēļ dominējošā fāze izmantoja tikai ~25% no 16 kodolu iekārtas (izlabots
-   2026-07-18). `--fast` (vienas dienas milzu vilciena iztukšošanai, īpašnieks apstiprināja 2026-07-18)
-   saglabā visas statiskās pārbaudes un vitest, taču palaiž tikai tos node:test failus, kurus mainījuši
-   vilcienā iekļautie PR; PILNAIS komplekts joprojām jāpalaiž vismaz reizi dienā uz
-   uzkrātās galotnes (viens vilciens bez `--fast`).
-3. **Zaļš statuss** → sapludiniet PR secīgi (pirms katra vēlreiz pārbaudot `state,headRefOid` —
-   PR, kura galotne ir mainījusies, atgriežas pārskatīšanā). Pierādiet, ka katras sapludināšanas neto izmaiņas ir
-   paša PR izmaiņas (nekādu automātiskās konfliktu atrisināšanas izraisītu atsaukšanu: auditējiet `git diff --stat`, meklējot
-   ārpus tvēruma esošus dzēsumus).
-4. **Sarkans statuss** → sadaliet grupu uz pusēm (validējiet katru pusi), nevis atkārtoti validējiet
-   katru PR atsevišķi; pārvietojiet vainīgo PR atpakaļ uz pārskatīšanas rindu, pievienojot pierādījumus.
-5. **Nekad**: iesaldēšanas laikā nesapludiniet iesaldētajā zarā; neizmantojiet `git stash`;
-   akli neatkārtojiet CI, cerot, ka sarkanais statuss pazudīs (noteikums: sarkans statuss ir informācija).
+Publisks piemērs ir [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Tajā tika apvienoti 18 biedri PRs, un tas tika noslēgts ar apvienošanas apņemšanos 2026. 11.24.
 
-## Līmeņi (kāpēc rinda ir droša, izmantojot tikai ātrās pārbaudes)
+Sinhronizācija no `main` uz nākamo laidiena filiāli arī tiek veikta, izmantojot sapludināšanas apņemšanos. Vēlākām sinhronizācijām ir jāsaglabā `main` senči. Skatiet [Darbkoka izolāciju](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Katram PR** (quality.yml ātrās pārbaudes): TIA ietekmētie testi + pilns vienību testu 4 segmentu komplekts +
-  vitest + lint komplekts + tipu pārbaude + dokumentācijas/izmaiņu žurnāla integritāte.
-- **Katrai grupai/galotnei** (nepārtrauktais laidiena zaļais statuss): `--quick` OBLIGĀTĀS pārbaudes pēc katra push uz
-  laidiena zaru; pilnās `--with-build --full-ci` pārbaudes 3× dienā.
-- **Katram laidienam** (ci.yml laidiena PR): pilnā matrica, tostarp E2E ×9,
-  pakotnes artefakts + tarball sāknēšanas pamatpārbaude, pārklājums/sliekšņi.
+## Vietējais sapludināšanas vilciena validators
 
-Nekas netiek validēts mazāk nekā iepriekš — resursietilpīgās pārbaudes vienkārši tiek izpildītas katrai grupai/galotnei,
-nevis katram PR, un tieši tas novērš O(N) aprites.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Validators iegūst pamatni un PR galviņas un apvieno tās vienreiz lietojamā darba kokā. Tas vienreiz palaiž savu paritātes komplektu iegūtajā kokā. Neveiksmīga galvas ieneses vai sapludināšanas konflikts izstumj šo PR, un skripts tiek turpināts ar atlikušo PRs.
+
+- **`--plan`** izdrukā izvēlētā režīma soļus un iziet, neizveidojot darbkoku vai nesazinoties ar tālvadības pulti. Apvienojiet to ar `--fast`, lai pārbaudītu ātro plānu.
+- **`--fast`** palaiž parastos statiskos vārtus, atlasītos mainītos `node:test` failus zem `tests/unit/` un `npm run test:vitest`. Lietojot ātro režīmu, veiciet pilnu lokālo validāciju vismaz reizi dienā uzkrātajam padomam.
+- **Pilns režīms** pievieno tikai statiskos vārtus un palaiž `npm run test:unit` un `npm run test:vitest`.
+
+Ja ir pieejama bāzes zonde, neskartajā pamatnē tiek atkārtoti palaists statiskais vārti, kas nedarbojas. Skripts ziņo par iedzimtām kļūmēm un turpinās, kad katra atpazītā pārkāpuma rindiņa parādās arī bāzē un kopējais skaits nav pieaudzis.
+
+| Iziet | Nozīme                                                                                                                                                   |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`   | Izdrukāja plānu vai pabeidza komplektu. Komplekta kopsavilkumā ir uzskaitītas visas iedzimtās statiskās kļūmes un izstumtais PRs.                        |
+| `1`   | Nederīgi argumenti, nav Git izrakstīšanās, neizdevās pirmspārbaude vai nav PR iekāpšanas.                                                                |
+| `2`   | Komplekta pārbaude neizdevās, un tā netika kvalificēta kā mantota. Operators var sadalīt partiju uz pusēm, izstumt neatbilstošo PR un palaist atkārtoti. |
+
+Vietējā caurlaide nodrošina diagnostikas pierādījumus tikai īpašnieka dokumentācijai. Katrai izkraušanai joprojām ir nepieciešama īpašnieka atļauja, pašas nepieciešamās pārbaudes un ēnu rindas spriedums, ja nepieciešams.
+
+## Līmenis
+
+- **Pēc PR.** CI un kvalitātes atlase pārbauda, pamatojoties uz mainītajiem ceļiem. Kods PRs veic ātrus kvalitātes vārtus un ietekmētos testus ar atsevišķu vienību un Vitest darbiem CI.
+- **Katram rindas kandidātam.** CI un Quality izpilda pilnu profilu sastādītajam kandidātam savā rindā ref.
+- **Pēc atbrīvošanas padoms.** Release-Green nodrošina ātrus un stingrus vārtus, veicot grūdienus, kas atbilst tā ceļa filtriem. Trīs ieplānotās darbības dienā izmanto pilnu slaucīšanu izlaišanas filiālei.
+- **Par izlaidumu.** Pilnajā CI matricā ir iekļauti E2E shards, pakotnes validācija, tarball sāknēšanas dūmi un pārklājuma pārbaudes. Skatiet [izlaišanas kontrolsarakstu](RELEASE_CHECKLIST.md).
+
+## Jaunas izrakstīšanās priekšnoteikumi `merge-train.sh`
+
+Pirms darbkoku izveides notiek pirmslidojums. Instalējiet atkarības ar `npm ci`. Apstipriniet, ka `node_modules/.bin/tsc` ir izpildāms un ka `node_modules/node_modules` nav. Pārbaudiet, vai `node_modules/.bin/bun --version` izdodas.
+
+Ja Bun pēcinstalēšana tika izlaista, palaidiet `(cd node_modules/bun && node install.js)`. Pakalpojumu sniedzēja konsekvences un zināmo simbolu pārbaudēs tiek izmantots Bun. Validators palaiž `npm run check:cycles:ratchet` kā bloķēšanas vārtus. Atsevišķa `npm run check:cycles` komanda ir ieteikuma.
+
+## Vēsture
+
+Mergify sapludināšanas rinda tika pārtraukta 19. 11.2026.

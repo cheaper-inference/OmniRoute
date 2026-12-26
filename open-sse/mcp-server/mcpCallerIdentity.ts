@@ -18,7 +18,11 @@
  * isolation intact: a different key → a different id → a miss; no key → undefined
  * → the anonymous (`__anon__`) bucket, which only matches unauthenticated stores.
  */
-import { getMcpHttpAuthHeadersForInternalFetch } from "./httpAuthContext.ts";
+import {
+  getMcpHttpAuthHeadersForInternalFetch,
+  getMcpHttpAuthSource,
+  hasMcpHttpAuthContext,
+} from "./httpAuthContext.ts";
 
 type ApiKeyLookup = (rawKey: string) => Promise<{ id?: string | number | null } | null>;
 
@@ -45,8 +49,10 @@ export async function resolvePrincipalFromHeaders(
   headers: Record<string, string>,
   lookup: ApiKeyLookup = lookupApiKeyMetadata
 ): Promise<string | undefined> {
-  // Nothing to resolve without an Authorization / x-api-key header.
-  if (!headers.Authorization && !headers["x-api-key"]) return undefined;
+  // Nothing to resolve without an API-key header.
+  if (!headers.Authorization && !headers["x-api-key"] && !headers["x-goog-api-key"]) {
+    return undefined;
+  }
   const { extractApiKey } = await import("../../src/sse/services/auth.ts");
   const rawKey = extractApiKey({ headers: new Headers(headers) }, { allowUrl: false });
   if (!rawKey) return undefined;
@@ -75,8 +81,23 @@ export async function resolveMcpCallerApiKeyId(): Promise<string | undefined> {
   const fromHeaders = await resolvePrincipalFromHeaders(getMcpHttpAuthHeadersForInternalFetch());
   if (fromHeaders !== undefined) return fromHeaders;
 
-  // 2. Fallback: env var (stdio transport, no HTTP context)
+  // 2. Env var, for stdio only. An HTTP caller whose key does not resolve from
+  // the forwarded headers must not become the env-key principal.
+  if (hasMcpHttpAuthContext()) return undefined;
   return resolvePrincipalFromEnv();
+}
+
+/**
+ * Resolve the caller id recorded on the MCP audit path. API-key identities win;
+ * a cookie-only HTTP caller whose dashboard session was verified falls back to
+ * the `dashboard-session` label. This label is audit-only: tool ownership and
+ * content-store principals must keep using `resolveMcpCallerApiKeyId()`.
+ */
+export async function resolveMcpAuditCallerApiKeyId(): Promise<string | undefined> {
+  const caller = await resolveMcpCallerApiKeyId();
+  if (caller !== undefined) return caller;
+  if (!hasMcpHttpAuthContext()) return undefined;
+  return getMcpHttpAuthSource();
 }
 
 /**
@@ -107,8 +128,9 @@ async function resolvePrincipalFromEnv(): Promise<string | undefined> {
  *
  * `extra.authInfo.clientId` is the key id the transport resolved with the same extractor the route
  * used to authenticate the request, so it covers every header form the route accepts. The
- * request-header lookup is kept as a second source, and the explicit argument is honoured only when
- * no caller can be resolved at all (a local process with no key, which is already trusted).
+ * request-header lookup is kept as a second source. The explicit argument is honoured only off the
+ * HTTP transports (stdio: a local process, already trusted). An HTTP request that resolves no caller
+ * gets `undefined`: nothing authenticates the id it names, so it must not choose the tenant.
  */
 export async function resolveMcpToolOwnerId(
   extra: { authInfo?: { clientId?: string } } | undefined,
@@ -119,6 +141,7 @@ export async function resolveMcpToolOwnerId(
   if (authenticated) return authenticated;
   const caller = await resolveMcpCallerApiKeyId().catch(() => undefined);
   if (caller) return caller;
+  if (hasMcpHttpAuthContext()) return undefined;
   const requested = typeof explicit === "string" ? explicit.trim() : "";
   return requested || undefined;
 }

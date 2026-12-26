@@ -1,31 +1,14 @@
 /**
- * Per-key control over the built-in `auto/*` combos.
+ * Per-key control over the built-in `auto` / `auto/*` combos.
  *
- * `auto/*` combos are virtual — they are synthesised in the catalog, not stored
- * as rows — so `resolveRequestedComboName()` returns null for them and
- * `isComboAllowedForKey()` FAILS OPEN (`src/shared/utils/apiKeyPolicy.ts`:
- * `if (!comboName) return { allowed: true, comboName: null }`). Because
- * `validateModelAccess()` then returns early on a resolved combo name, the
- * `allowedModels` / `blockedModels` check is never reached for an `auto/*` id
- * either.
- *
- * Net effect before this change: `auto/*` bypassed per-key authorisation
- * completely. A key scoped via `allowedCombos` to a single cheap lane could
- * still send `auto/best-coding` and reach every model on the gateway. Observed
- * on a live gateway: a key whose `allowedCombos` held 24 named combos and no
- * `auto` entry dispatched `auto/best-fast` successfully (HTTP 200).
- *
- * `blockedModels: ["auto/*"]` only hides the ids from `/v1/models`; it cannot
- * deny them, for the early-return reason above.
- *
- * The fix is an explicit per-key flag, `allowAutoCombos`, defaulting to TRUE so
- * every existing key keeps working. Setting it to false denies `auto/*` at
- * dispatch and drops the ids from that key's catalog.
+ * The per-key flag, `allowAutoCombos`, defaults to TRUE. Setting it to false
+ * denies the built-in `auto` and `auto/*` names at dispatch and drops them from
+ * the key's catalog. Legacy database rows with those names cannot bypass it.
  *
  * Rules:
  *   R1 The column is declared with DEFAULT 1 (allowed) for legacy rows.
  *   R2 The row parser treats anything but an explicit falsy value as allowed.
- *   R3 The deny predicate fires only for auto/* ids on a key that opted out.
+ *   R3 The deny predicate fires only for built-in auto ids on a key that opted out.
  *   R4 The PATCH schema preserves the flag and counts it as a real update.
  *   R5 The update route forwards it into the payload.
  *   R6 The catalog skips the auto/* synthesis loop for an opted-out key.
@@ -36,9 +19,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 
+process.env.API_KEY_SECRET ||= "api-key-allow-auto-combos-test-secret";
+
 const { API_KEY_COLUMN_FALLBACKS } = await import("../../src/lib/db/apiKeyColumnFallbacks.ts");
 const { parseAllowAutoCombos } = await import("../../src/lib/db/apiKeys/rowParsers.ts");
-const { isAutoComboDeniedForKey } = await import("../../src/shared/utils/apiKeyPolicy.ts");
+const apiKeysDb = await import("../../src/lib/db/apiKeys.ts");
+const combosDb = await import("../../src/lib/db/combos.ts");
+const { enforceApiKeyPolicy, isAutoComboDeniedForKey } =
+  await import("../../src/shared/utils/apiKeyPolicy.ts");
 const schemas = await import("../../src/shared/validation/schemas.ts");
 
 function read(relativePath: string) {
@@ -70,15 +58,22 @@ test("R2: the row parser defaults to allowed and opts out only on an explicit fa
   assert.equal(parseAllowAutoCombos(false), false);
 });
 
-test("R3: the deny predicate fires only for auto/* on a key that opted out", () => {
+test("R3: an opted-out key denies only recognized built-in auto IDs", () => {
   const optedOut = { allowAutoCombos: false };
   const optedIn = { allowAutoCombos: true };
   const legacy = {}; // flag absent entirely
 
+  assert.equal(isAutoComboDeniedForKey(optedOut, "auto"), true);
+  assert.equal(isAutoComboDeniedForKey(optedOut, "AUTO"), true);
   assert.equal(isAutoComboDeniedForKey(optedOut, "auto/best-coding"), true);
+  assert.equal(isAutoComboDeniedForKey(optedOut, "Auto/Best-Coding"), true);
   assert.equal(isAutoComboDeniedForKey(optedOut, "auto/coding:fast"), true);
+  assert.equal(isAutoComboDeniedForKey(optedOut, "Auto/Claude-Sonnet"), true);
+  assert.equal(isAutoComboDeniedForKey(optedOut, "auto/legado-x"), false);
 
   // Opted in, or never configured — never denied.
+  assert.equal(isAutoComboDeniedForKey(optedIn, "auto"), false);
+  assert.equal(isAutoComboDeniedForKey(legacy, "auto"), false);
   assert.equal(isAutoComboDeniedForKey(optedIn, "auto/best-coding"), false);
   assert.equal(isAutoComboDeniedForKey(legacy, "auto/best-coding"), false);
   assert.equal(isAutoComboDeniedForKey(undefined, "auto/best-coding"), false);
@@ -88,9 +83,101 @@ test("R3: the deny predicate fires only for auto/* on a key that opted out", () 
   assert.equal(isAutoComboDeniedForKey(optedOut, "claude-haiku"), false);
   assert.equal(isAutoComboDeniedForKey(optedOut, "codex/gpt-5.6-sol-xhigh"), false);
   assert.equal(isAutoComboDeniedForKey(optedOut, "qtSd/pool-1"), false);
+  // Explicit combo syntax remains ordinary combo syntax, even when the stored
+  // combo itself is named "auto".
+  assert.equal(isAutoComboDeniedForKey(optedOut, "combo/auto"), false);
   // A combo whose name merely starts with the word "auto" is not an auto/* id.
   assert.equal(isAutoComboDeniedForKey(optedOut, "auto-router"), false);
   assert.equal(isAutoComboDeniedForKey(optedOut, ""), false);
+});
+
+test("R3b: a persisted auto combo cannot bypass the key opt-out", async () => {
+  const allowedKey = await apiKeysDb.createApiKey("Bare auto allowed combo", "machine-auto-1");
+  await apiKeysDb.updateApiKeyPermissions(allowedKey.id, {
+    allowAutoCombos: false,
+    allowedCombos: ["auto"],
+  });
+  const request = () =>
+    new Request("http://localhost/api/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${allowedKey.key}` },
+    });
+
+  const builtInBare = await enforceApiKeyPolicy(request(), "auto");
+  assert.equal(builtInBare.rejection?.status, 403, "the built-in bare auto route must be denied");
+
+  await combosDb.createCombo({
+    name: "auto",
+    strategy: "priority",
+    models: ["openai/gpt-4.1"],
+  });
+
+  const storedBare = await enforceApiKeyPolicy(request(), "auto");
+  assert.equal(
+    storedBare.rejection?.status,
+    403,
+    "the persisted combo cannot override the auto opt-out"
+  );
+
+  const explicitStored = await enforceApiKeyPolicy(request(), "combo/auto");
+  assert.equal(explicitStored.rejection, null, "combo/auto must remain ordinary combo syntax");
+
+  const virtualPrefixed = await enforceApiKeyPolicy(request(), "auto/best-coding");
+  assert.equal(
+    virtualPrefixed.rejection?.status,
+    403,
+    "a recognized built-in auto variant must remain denied"
+  );
+
+  const blockedKey = await apiKeysDb.createApiKey("Bare auto blocked combo", "machine-auto-2");
+  await apiKeysDb.updateApiKeyPermissions(blockedKey.id, {
+    allowAutoCombos: false,
+    allowedCombos: [],
+  });
+  const blocked = await enforceApiKeyPolicy(
+    new Request("http://localhost/api/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${blockedKey.key}` },
+    }),
+    "auto"
+  );
+  assert.equal(blocked.rejection?.status, 403, "auto remains denied for a key that opted out");
+});
+
+test("R3c: saved auto routes obey the key's combo list, including fuzzy matches", async () => {
+  for (const name of ["auto/legado-x", "auto/best-foo"]) {
+    await combosDb.createCombo({ name, strategy: "priority", models: ["openai/gpt-4.1"] });
+  }
+
+  const { key, id } = await apiKeysDb.createApiKey("Legacy auto combos", "machine-auto-legacy");
+  const request = () =>
+    new Request("http://localhost/api/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}` },
+    });
+  await apiKeysDb.updateApiKeyPermissions(id, {
+    allowAutoCombos: false,
+    allowedCombos: ["auto/legado-x", "auto/best-foo"],
+  });
+
+  for (const model of ["auto/legado-x", "AUTO/LEGADO-X", "auto/foo"]) {
+    assert.equal((await enforceApiKeyPolicy(request(), model)).rejection, null, model);
+  }
+
+  await apiKeysDb.updateApiKeyPermissions(id, { allowedCombos: ["auto/foo"] });
+  for (const [model, savedName] of [
+    ["auto/legado-x", "auto/legado-x"],
+    ["auto/foo", "auto/best-foo"],
+  ]) {
+    const { rejection } = await enforceApiKeyPolicy(request(), model);
+    assert.equal(rejection?.status, 403);
+    const body = await rejection.json();
+    assert.ok(body.error.message.includes(`Combo "${savedName}" is not allowed`));
+  }
+
+  await apiKeysDb.updateApiKeyPermissions(id, { allowAutoCombos: true });
+  const { rejection } = await enforceApiKeyPolicy(request(), "Auto/Best-Coding");
+  assert.equal(rejection?.status, 403, "a built-in auto id still requires combo access");
 });
 
 test("R4: the PATCH schema preserves allowAutoCombos and counts it as a real update", () => {
@@ -158,14 +245,18 @@ test("R8: the toggle's UI strings exist in English and Vietnamese", () => {
   }
 });
 
-test("R6: the catalog skips auto/* synthesis for a key that opted out", () => {
+test("R6: the catalog drops the auto/* rows for a key that opted out", () => {
   const catalog = read("src/app/api/v1/models/catalog.ts");
+  // The auto/* rows live in the shared, key-independent base (models-catalog-shared-base);
+  // the per-key step drops them for a key with allowAutoCombos=false.
   assert.ok(
-    catalog.includes("autoCombosDisallowedForKey"),
-    "catalog must compute a per-key auto/* suppression flag"
+    /earlyKeyMeta\?\.allowAutoCombos === false\s*\?\s*\(modelsWithoutShadowing\?\.slice\(\) \?\? models\.slice\(autoRowCount\)\)/.test(
+      catalog
+    ),
+    "the per-key step must drop the auto/* rows for an opted-out key"
   );
   assert.ok(
-    /if \(hideAuto \|\| autoCombosDisallowedForKey\) break;/.test(catalog),
-    "the auto/* synthesis loop must break for an opted-out key, as it already does for hideAuto"
+    /if \(hideAuto\) break;/.test(catalog),
+    "the auto/* synthesis loop must still break when hideAuto is on"
   );
 });

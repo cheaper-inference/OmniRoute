@@ -4,11 +4,9 @@
 
 ---
 
-> **Zdroj pravdy:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`
-> **Posledná aktualizácia:** 2026-09-02 — v3.8.51
-> **Cieľová skupina:** Inžinieri spravujúci stealth integrácie špecifické pre jednotlivých poskytovateľov.
+> **Zdroj pravdy:** `open-sse/utils/tlsClient.ts`, `open-sse/services/{tlsClientBase,claudeTlsClient,perplexityTlsClient,grokTlsClient,notionTlsClient,lmarenaTlsClient,claudeCodeCCH,claudeCodeFingerprint,claudeCodeObfuscation,claudeCodeCompatible}.ts`, `open-sse/config/cliFingerprints.ts`, `src/mitm/`** publikum:** Inžinieri udržiavajú integrácie utajenia špecifické pre poskytovateľa.
 
-OmniRoute sa integruje s poskytovateľmi, ktorých okrajová infraštruktúra aktívne identifikuje neoficiálnych klientov podľa digitálnych odtlačkov (TLS JA3/JA4, poradie hlavičiek, štruktúra tela JSON, tokeny integrity). Táto stránka dokumentuje stealth rozhrania, ktoré OmniRoute poskytuje, a miesta ich implementácie.
+OmniRoute sa integruje s poskytovateľmi, ktorých okraje aktívne odtlačia neoficiálnych klientov (TLS JA3/JA4, usporiadanie hlavičiek, tvar tela JSON, tokeny integrity). Táto stránka dokumentuje skryté povrchy, OmniRoute odhaľuje a kde sú implementované.
 
 ## Právne a etické upozornenie
 
@@ -16,161 +14,210 @@ Stealth funkcie existujú preto, aby OmniRoute mohol slúžiť ako vrstva kompat
 
 ---
 
-## Vrstva identifikácie podľa odtlačku TLS
+## Vrstva odtlačkov TLS
 
 ### `open-sse/utils/tlsClient.ts` — wreq-js (Chrome 124)
 
-Perzistentné relácie `wreq-js` sa vytvárajú lenivým spôsobom pre každý rozsah účtu a vyriešený proxy server. Fond `TlsClient` platný pre celý proces obsahuje najviac 128 relácií, ktoré pre nadradené služby chránené službou Cloudflare napodobňujú **Chrome 124 v systéme macOS**. `TlsClient.fetch()` zlyhá bezpečným spôsobom, keď natívne runtime prostredie nie je dostupné; volajúci môže explicitne zvoliť záložný mechanizmus mimo tohto obalu.
+Trvalé relácie `wreq-js` sa vytvárajú lenivým spôsobom pre každý rozsah účtu a vyriešený proxy server. Procesný fond `TlsClient` obsahuje najviac 128 relácií, ktoré sa pre upstreamy za službou Cloudflare vydávajú za prehliadač **Chrome 124 v systéme macOS**. `TlsClient.fetch()` bezpečne zlyhá, keď natívne runtime prostredie nie je dostupné; volajúci môže mimo tohto wrappera explicitne vybrať náhradný mechanizmus.
 
 - Profil relácie: `browser: "chrome_124", os: "macos"`
-- Rozlíšenie proxy servera (priorita): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (aj varianty s malými písmenami)
+- Rozlíšenie proxy servera (podľa priority): `HTTPS_PROXY` → `HTTP_PROXY` → `ALL_PROXY` (tiež varianty s malými písmenami)
 - Časový limit: `TLS_CLIENT_TIMEOUT_MS` (preberá hodnotu z `FETCH_TIMEOUT_MS`, predvolená hodnota 600000)
-- Response z `wreq-js` je kompatibilná s fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
-- Strážny mechanizmus prvého bajtu (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): `TlsClient.fetch()`
-  sa dokončí hneď po doručení hlavičiek z nadradenej služby, takže samotný `TLS_CLIENT_TIMEOUT_MS` nedokáže obmedziť
-  telo, ktoré nikdy neposkytne prvý bajt. `guardTlsFirstByte()` súbežne spustí prvé `read()` tela
-  a časový limit `TLS_FIRST_BYTE_WATCHDOG_MS` (predvolená hodnota `10000`, hodnota `0` ho deaktivuje); zdravé telo
-  to neovplyvní, zatiaľ čo pri zaseknutom tele zruší čítačku wreq a umožní existujúcej
-  logike záložného TLS mechanizmu v `proxyFetch` prejsť na priamy/proxy dispečer (požiadavka, ktorú nemožno bezpečne zopakovať, napr.
-  POST s telom, aj naďalej vyvolá chybu namiesto toho, aby sa bez upozornenia zopakovala).
+- Response z `wreq-js` je kompatibilná s rozhraním fetch (`headers`, `text()`, `json()`, `clone()`, `body`).
+- Kontrolný mechanizmus prvého bajtu (`open-sse/utils/tlsFirstByteWatchdog.ts`, #12656): `TlsClient.fetch()`
+  sa dokončí ihneď po prijatí hlavičiek z upstreamu, takže samotný `TLS_CLIENT_TIMEOUT_MS` nedokáže časovo obmedziť
+  telo, ktoré nikdy neposkytne prvý bajt. `guardTlsFirstByte()` nechá súperiť prvé `read()` tela
+  s `TLS_FIRST_BYTE_WATCHDOG_MS` (predvolená hodnota `10000`, hodnota `0` ho zakáže); funkčné telo tým
+  nie je ovplyvnené, zatiaľ čo pri zaseknutom tele sa zruší čítačka wreq a existujúca logika
+  náhradného TLS mechanizmu v `proxyFetch` môže pokračovať na priamy/proxy dispečer (požiadavka, ktorú nemožno bezpečne
+  zopakovať, napr. POST s telom, naďalej vyvolá chybu namiesto tichého opätovného pokusu).
 
-### Prenos poskytovateľov s webovými cookies — wreq-js 3.2.0
+### Prenos poskytovateľov webových cookies — wreq-js 3.2.0
 
-`open-sse/services/tlsClientBase.ts` je spoločný adaptér pre päť špecializovaných
-prenosov s webovými cookies uvedených nižšie. Každý tenký obal poskytovateľa vyberá profil prehliadača/operačného systému. Adaptér
+`open-sse/services/tlsClientBase.ts` je zdieľaný adaptér pre päť špecializovaných
+prenosov webových cookies uvedených nižšie. Každý jednoduchý wrapper poskytovateľa vyberá profil prehliadača/OS. Adaptér
 používa jediný načítavač runtime prostredia wreq a fond prenosov v `open-sse/utils/tlsClient.ts`, kľúčovaný podľa
 profilu + OS + vyriešeného proxy servera, pričom každá požiadavka používa `cookieMode: "ephemeral"`. Účty a
-požiadavky preto zdieľajú pripojenia na úrovni prenosu, ale nikdy nie reláciu wreq ani úložisko cookies.
+požiadavky preto zdieľajú pripojenia na úrovni prenosu, ale nikdy nezdieľajú reláciu wreq ani úložisko cookies.
 
-| Poskytovateľ | Profil        | Emulovaný OS | Pravidlo EOF streamu                     |
-| ------------ | ------------- | ------------ | ---------------------------------------- |
-| Claude       | `chrome_146`  | Linux        | zahrnúť `[DONE]`                         |
-| Perplexity   | `firefox_148` | macOS        | zahrnúť `event: end_of_stream`           |
-| Grok         | `chrome_146`  | Linux        | vylúčiť `[DONE]`                         |
-| Notion       | `chrome_146`  | Windows      | zahrnúť `[DONE]`                         |
-| LMArena      | `chrome_146`  | Windows      | bez sentinelu; zatvoriť pri natívnom EOF |
+| Poskytovateľ | Profil        | Emulovaný OS | Pravidlá pre EOF streamu                |
+| ------------ | ------------- | ------------ | --------------------------------------- |
+| Claude       | `chrome_146`  | Linux        | zahrnúť `[DONE]`                        |
+| Perplexity   | `firefox_151` | macOS        | zahrnúť `event: end_of_stream`          |
+| Grok         | `chrome_146`  | Linux        | vylúčiť `[DONE]`                        |
+| Notion       | `chrome_146`  | Windows      | zahrnúť `[DONE]`                        |
+| LMArena      | `chrome_146`  | Windows      | bez sentinelu; zavrieť pri natívnom EOF |
 
-- Streamovanie spotrebúva natívny `ReadableStream` odpovede priamo; nevytvára sa žiadny dočasný súbor ani
-  pomocný proces.
-- Pred sprístupnením streamu sa skontroluje najviac 256 úvodných bajtov. Poskytovatelia SSE ukladajú chyby, ktoré nie sú SSE, do vyrovnávacej pamäte;
-  Grok/LMArena mapujú výzvy Cloudflare na `403` a prechodné stránky HTML na `502`.
-- Časový limit natívnej požiadavky zostáva ohraničený absolútnym pevným termínom v JS. Zaseknutie zneplatní
-  a zatvorí iba dotknutý prenos pre kombináciu profil/OS/proxy server; ďalšia požiadavka ho následne znova vytvorí.
-- Priorita rozlíšenia proxy servera je `proxyUrl` pre jednotlivé volanie → kontext účtu/ovládacieho panela v rozsahu požiadavky →
-  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (vrátane variantov s malými písmenami). Chyby rozlíšenia spôsobia
-  bezpečné zlyhanie namiesto úniku priameho pripojenia. LMArena zámerne vykonáva rozlíšenie voči `arena.ai`.
-- `byteResponse` vracia URL `data:` s typom obsahu bez poškodenia UTF-8.
+- Streamovanie spotrebúva natívny `ReadableStream` odpovede priamo; nevytvára sa žiadny dočasný súbor ani pomocný
+  proces.
+- Pred sprístupnením streamu sa kontroluje najviac 256 úvodných bajtov. Poskytovatelia SSE ukladajú chyby, ktoré nie sú SSE,
+  do medzipamäte; Grok/LMArena mapujú výzvy Cloudflare na `403` a HTML medzistránky na `502`.
+- Natívny časový limit požiadavky je naďalej obalený absolútnym pevným termínom v JS. Zaseknutie zneplatní
+  a zatvorí iba dotknutý prenos pre daný profil/OS/proxy server, ktorý sa pred ďalšou požiadavkou znova vytvorí.
+- Priorita rozlíšenia proxy servera je `proxyUrl` pre konkrétne volanie → kontext účtu/dashboardu viazaný na požiadavku →
+  `HTTPS_PROXY`/`HTTP_PROXY`/`ALL_PROXY` (vrátane variantov s malými písmenami). Chyby rozlíšenia bezpečne zlyhajú
+  namiesto úniku cez priame pripojenie. LMArena zámerne vykonáva rozlíšenie voči `arena.ai`.
+- `byteResponse` vracia URL `data:` so správnym typom obsahu bez poškodenia UTF-8.
 - Chyby sú `TlsClientUnavailableError` (balík/doplnok nie je dostupný), `TlsClientHangError`
-  (prekročený termín) a `WreqTransportCapacityError` (zdieľaný kód chyby kapacity relácií),
-  keď je všetkých 128 ohraničených slotov pre kombinácie profil/OS/proxy server aktívnych alebo sa zatvára.
+  (prekročený termín) a `WreqTransportCapacityError` (kód chyby kapacity zdieľanej relácie),
+  keď je všetkých 128 obmedzených slotov pre profil/OS/proxy server aktívnych alebo sa zatvára.
 
-Vyššie uvedená všeobecná relácia `TlsClient` zostáva špecializovaná na perzistentný stav cookies spravovaný prehliadačom.
-Obe cesty opakovane používajú jeden načítavač modulu wreq uložený vo vyrovnávacej pamäti a jeden hák životného cyklu procesu; ich fondy zostávajú
+Vyššie uvedená všeobecná relácia `TlsClient` zostáva špecializovaná na trvalý stav cookies podporovaný prehliadačom.
+Obe cesty opätovne používajú jeden načítavač modulu wreq uložený vo vyrovnávacej pamäti a hook životného cyklu procesu; ich fondy zostávajú
 oddelené, pretože životnosti ich cookies sú zámerne odlišné.
 
-Pripnutý balík tieto profily podporuje, ale skutočné prijatie zo strany WAF sa môže meniť nezávisle
-od lokálnych zmluvných testov. Pred vyhlásením zhody s nadradeným prehliadačom overte zmeny odtlačkov
+Profily podporuje pripnutý balík, ale akceptovanie reálnym WAF sa môže meniť nezávisle
+od lokálnych testov kontraktu. Pred deklarovaním zhody s upstreamovým prehliadačom overte zmeny odtlačku
 pomocou explicitne autorizovaného živého účtu.
 
 ---
 
-## Balík utajenia Claude Code
+## Claude Kód Stealth Bundle
 
-Keď je zapnutý režim `cliCompatMode`, OmniRoute upravuje odchádzajúce požiadavky Claude tak, aby boli nerozoznateľné od prevádzky `claude-cli`. Spolupracujú na tom tri moduly:
+Keď je `cliCompatMode` zapnuté, OmniRoute pretvára odchádzajúce požiadavky Claude tak, aby boli na nerozoznanie od prevádzky `claude-cli`. Spolupracujú tri moduly:
 
 ### `claudeCodeFingerprint.ts`
 
-Vypočítava 3-znakový odtlačok `cc_version` vložený do fakturačnej hlavičky:
+Vypočíta 3-znakový odtlačok `cc_version` vložený do hlavičky fakturácie:
 
 ```
 SHA256(SALT + msg[4] + msg[7] + msg[20] + version)[:3]
 ```
 
 - `FINGERPRINT_SALT = "59cf53e54c78"` (pevne zakódované; zodpovedá oficiálnemu klientovi)
-- Vstupy: znaky na indexoch 4, 7 a 20 textu prvej správy používateľa + reťazec verzie
-- Výstup: 3-znakový hexadecimálny prefix
+- Vstupy: znaky na indexe 4, 7, 20 prvého textu správy používateľa + reťazca verzie
+- Výstup: 3-znaková hexadecimálna predpona
 
-### `claudeCodeCCH.ts` (hash obsahu klienta)
+### `claudeCodeCCH.ts` (Hash obsahu klienta)
 
-Kontrola integrity na strane servera, ktorú oficiálne CLI Claude Code vypočítava prostredníctvom Bun/Zig. OmniRoute ju opätovne implementuje pomocou `xxhash-wasm`:
+Skontrolujte integritu na strane servera oficiálny kód Claude CLI sa počíta prostredníctvom reimplementácií Bun/Zig. OmniRoute pomocou `xxhash-wasm`:
 
-1. Serializuje telo so zástupným reťazcom `cch=00000;`
-2. `xxhash64(bytes, seed) & 0xFFFFF`
-3. 5-znakový hexadecimálny reťazec malými písmenami doplnený nulami
-4. Nahradí `cch=00000;` vypočítaným tokenom
+1. Serializujte telo pomocou zástupného symbolu `cch=00000;`
+2. Zostavte zobrazenie hash s dvoma náhradami ako obyčajný text v tomto poradí (`hashView()`):
+   - každá zhoda `/"model":"[^"]*"/g` sa zmení `"model":""` — zhoda sa zastaví na prvom `"`, takže hodnota s úvodzovkou (`"model":"a\"b"`) sa vyprázdni iba po túto citáciu, ako to robí klient
+   - každá zhoda `/"max_tokens":\d+,|,?"max_tokens":\d+/g` sa odstráni — iba číselné hodnoty, v akejkoľvek hĺbke
+3. `xxhash64(view_bytes, seed) & 0xFFFFF`
+4. 5-znakový hexadecimálny znak s nulovými výplňami
+5. Nahraďte `cch=00000;` vypočítaným tokenom
 
-Konštanty:
+konštanty:
 
-- Počiatočná hodnota: `0x6e52736ac806831e`
+- Seed: `0x4d659218e32a3268` (zhoduje sa so spätnou slučkou zachytenia kódu Claude 2.1.252 a 2.1.322)
 - Vzor: `/\bcch=([0-9a-f]{5});/`
 
 ### `claudeCodeObfuscation.ts`
 
-Vkladá znak Unicode **spojovník s nulovou šírkou** (`U+200D`) za prvý znak „citlivých“ názvov klientov, aby ich nadradené filtre nemohli vyhľadať pomocou grep. Predvolený zoznam slov:
+Vloží kód Unicode** spojka s nulovou šírkou** (`U+200D`) za prvým znakom "citlivých" mien klientov, takže upstream filtre ich nemôžu grep. Predvolený zoznam slov:
 
 ```
 opencode, open-code, cline, roo-cline, roo_cline, cursor, windsurf,
 aider, continue.dev, copilot, avante, codecompanion
 ```
 
-Používa sa na: bloky `system`, celý obsah `messages[].content` a `tools[].description` / `tools[].function.description`. Operátor ho môže prepísať pomocou `setSensitiveWords()`.
+Aplikuje sa na: bloky `system`, všetky `messages[].content` a `tools[].description` / `tools[].function.description`. Prepisovateľné operátorom cez `setSensitiveWords()`.
 
-### `claudeCodeCompatible.ts` — poskytovatelia `anthropic-compatible-cc-*`
+### `claudeCodeCompatible.ts` — `anthropic-compatible-cc-*` poskytovatelia
 
-Pre relé Anthropic tretích strán, ktoré akceptujú iba prevádzku „skutočného Claude Code“:
+Pre relé Anthropic tretích strán, ktoré akceptujú iba prenos „skutočného kódu Claude “:
 
-- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.280 (external, sdk-cli)"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.112.1"`
-- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.3.0"`
-- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` v predvolenom nastavení
-- Prepínač „Povoliť beta verziu redact-thinking“ pre jednotlivé pripojenia pridáva `redact-thinking-2026-02-12`, keď nadradená služba kompatibilná s CC výslovne vyžaduje redigované prúdy uvažovania
-- Prepínač „Povoliť zobrazenie zhrnutého uvažovania“ pre jednotlivé pripojenia uloží `providerSpecificData.requestDefaults.summarizeThinking` a pridá `display: "summarized"` k požiadavkám uvažovania kompatibilným s CC, ktoré ešte nemajú nastavený režim zobrazenia
+- `CLAUDE_CODE_COMPATIBLE_USER_AGENT = "claude-cli/2.1.347 (external, sdk-cli)"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_PACKAGE_VERSION = "0.128.0"`
+- `CLAUDE_CODE_COMPATIBLE_STAINLESS_RUNTIME_VERSION = "v26.12.1"`
+- `anthropic-beta = "claude-code-20250219,interleaved-thinking-2025-05-14,effort-2025-11-24"` štandardne
+- Prepínač „Enable redact-thinking beta“ pre jednotlivé pripojenia pridáva `redact-thinking-2026-02-12` keď kompatibilita CC upstream špecificky vyžaduje zredigované toky myslenia.
+- Prepínač „Povoliť zobrazenie súhrnného myslenia“ pre jednotlivé pripojenia ukladá `providerSpecificData.requestDefaults.summarizeThinking` a pridáva `display: "summarized"` do CC kompatibilných požiadaviek myslenia, ktoré ešte nenastavili režim zobrazenia
 - `CONTEXT_1M_BETA_HEADER = "context-1m-2025-08-07"` (rodina Opus/Sonnet 4.x)
 - Predvolená cesta: `/v1/messages?beta=true`
 
-Súvisiace moduly v rovnakom balíku:
+Sesterské moduly v rovnakom balíku:
 
-- `claudeCodeConstraints.ts` — pravidlá teploty a riadenia vyrovnávacej pamäte
-- `claudeCodeToolRemapper.ts` — premapovanie názvov nástrojov
-- `claudeCodeExtraRemap.ts` — dodatočná normalizácia dátovej časti
+- `claudeCodeConstraints.ts` — teplota + pravidlá kontroly vyrovnávacej pamäte
+- premapovanie názvu nástroja `claudeCodeToolRemapper.ts` —
+- `claudeCodeExtraRemap.ts` — normalizácia extra užitočného zaťaženia
 
 ---
 
-## Utajenie Antigravity
+## Antigravity Stealth
 
-Požiadavky Antigravity zachovávajú text volajúceho presne po bajtoch. OmniRoute nevkladá do promptov znaky s nulovou šírkou ani nepremenúva či nevkladá nástroje s cieľom napodobniť klienta IDE.
+Antigravity požaduje zachovať text volajúceho po bajtoch. OmniRoute nevkladá znaky s nulovou šírkou do výziev alebo nástrojov rename/inject na napodobňovanie klienta IDE.
 
 ### `antigravityHeaderScrub.ts`
 
-Pred preposlaním odstraňuje značky SDK Stainless (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
+Pred preposielaním odizoluje nerezové značky SDK (`x-stainless-lang`, `x-stainless-package-version`, `x-stainless-os`, `x-stainless-arch`, `x-stainless-runtime`, `x-stainless-runtime-version`, `x-stainless-timeout`, `x-stainless-retry-count`, `x-stainless-helper-method`).
 
-### ⚠️ Riziko: `ANTIGRAVITY_CREDITS=always` (častý dôvod zablokovania účtu)
+### ⚠️ riziko: `ANTIGRAVITY_CREDITS=always` (hot spot-ban účtu)
 
-`ANTIGRAVITY_CREDITS=always` (spracovávané súborom `open-sse/executors/antigravity.ts`) smeruje **každú** požiadavku cez nadlimitné kredity Antigravity AI Credit Overages (platené kredity Google) namiesto toho, aby prístup obmedzovala kvóta bezplatnej úrovne Google. Je to zdokumentované ako funkcia, ale ide o **jednoznačne najčastejšie hlásené porušenie zmluvných podmienok, s ktorým sa stretávame** — po niekoľkohodinovej prevádzke s nastavením `=always` bolo zablokovaných viacero účtov Google Ultra s chybou `403 / "service disabled for ToS violation" / insufficient_quota`.
+`ANTIGRAVITY_CREDITS=always` (spotrebované `open-sse/executors/antigravity.ts`) cesty** každý** požiadať cez Antigravity AI Credit Overages (platené Google kredity) namiesto toho, aby ste nechali veci z voľnej úrovne kvóty Google. Toto je zdokumentované ako vlastnosť, ale je to tak** jediná najbežnejšia správa o porušení zmluvných podmienok, ktorú vidíme** — viaceré účty Google Ultra boli zakázané so `403 / "service disabled for ToS violation" / insufficient_quota` po niekoľkých hodinách behu so `=always`.
 
-Vynucovanie vykonáva **Google**, nie je to niečo, čomu by OmniRoute mohol zabrániť. Názov premennej prostredia a existujúca dokumentácia vyvolávajú dojem, že ide o bezpečný prepínač; nie je to tak.
+Presadzovanie proti prúdu je zapnuté** strana Google** , ničomu nemôže OmniRoute zabrániť. Názov env var a existujúce dokumenty znejú ako bezpečný gombík na otočenie; nie je.
 
-**Prečo to spúšťa detekciu zneužitia agresívnejšie než používanie iba bezplatnej úrovne:**
+**Prečo to priťahuje detekciu zneužitia agresívnejšie ako používanie iba na voľnej úrovni:**
 
-- Nepretržité automatizované výdavky na jednom účte Google sa vyhodnocujú inak než bezplatná úroveň, ktorá dosiahne kvótu a zastaví sa.
-- Nadlimitné kredity nemajú strop frekvencie požiadaviek, takže nesprávne nakonfigurovaný klient môže za niekoľko minút minúť stovky USD a vyzerať ako ďalší predaj API kľúčov alebo prevádzka botov.
-- Ak viacero používateľov OmniRoute súbežne čerpá nadlimitné kredity z rovnakej externej IP adresy, tento signál sa zosilňuje.
+- Trvalé automatické výdavky na jedinom účte Google sa prejavujú inak ako prístupy-kvóta-a-zastavenia bezplatnej úrovne.
+- Prekročenie kreditu nemá žiadny strop, takže nesprávne nakonfigurovaný klient môže prepáliť niekoľko stoviek USD za pár minút a vyzerať ako ďalší predaj kľúča API alebo návštevnosť robotov.
+- Viacerí používatelia OmniRoute, ktorí narazia paralelne na kredity prebytku z rovnakého externého IP znásobujú signál.
 
-**Odporúčaný postup:**
+**Odporúčaná poloha:**
 
-1. Ponechajte predvolené nastavenie `ANTIGRAVITY_CREDITS=off`, pokiaľ operátor výslovne neakceptuje riziko platených kreditov a sankcií voči účtu. Režim `retry` najprv odošle bežnú požiadavku a kredity vloží najviac raz po oprávnenej chybe kvóty 429; režim `always` vloží kredity už pri prvej požiadavke.
-2. **Rozložte záťaž medzi poskytovateľov pomocou Auto-Combo** (`model: "auto"` alebo kombinácie `kr/glm/etc`) namiesto preťažovania jedného účtu Antigravity.
-3. **Nastavte limity RPM pre jednotlivé pripojenia** na stránke úprav poskytovateľa Antigravity (Dashboard → Providers → Antigravity → pripojenie → limit frekvencie). Hodnota 30–60 RPM je obhájiteľnou hornou hranicou pri nepretržitom používaní.
-4. **Používajte stabilnú nadradenú sieť spravovanú operátorom** a vyhnite sa zdieľaniu jedného účtu medzi nesúvisiacimi používateľmi alebo pracovnými záťažami.
-5. **V prípade zablokovania**: podajte odvolanie cez `support.google.com` → „Restore Workspace/Account access“ s presným telom odpovede `quota_exceeded` / `service disabled`, ktoré odoslal Google. Obnovenie nie je zaručené.
+1. Ponechajte predvolenú `ANTIGRAVITY_CREDITS=off`, pokiaľ prevádzkovateľ výslovne neakceptuje riziko plateného kreditu a vymáhania účtu. `retry` odošle normálnu požiadavku ako prvú a vloží kredity maximálne raz po oprávnenej kvóte 429; `always` vloží kredity na prvú žiadosť.
+2. **Rozložte zaťaženie medzi poskytovateľov pomocou funkcie Auto-Combo** (`model: "auto"` alebo `kr/glm/etc` -combo) namiesto nasýtenia jedného účtu Antigravity.
+3. **Nastavte limity RPM na pripojenie** na stránke úprav poskytovateľa Antigravity (Dashboard → Providers → Antigravity → connection → rate limit). 30 – 60 RPM je obhájiteľná horná hranica pre trvalé používanie.
+4. **Používajte stabilné, operátorom riadené upstream siete** a vyhýbajte sa zdieľaniu jedného účtu medzi nesúvisiacimi používateľmi alebo pracovnými záťažami.
+5. **Ak je zakázané** : odvolanie cez `support.google.com` → "Obnoviť Workspace/Account prístup" s presným odoslaním tela odpovede `quota_exceeded` / `service disabled` Google. Obnova nie je zaručená.
 
-Referenčná dokumentácia prostredia opisuje vplyv každého režimu kreditov na účet a výdavky.
+Referenčné prostredie dokumentuje dôsledky účtu a výdavkov každého režimu kreditov.
 
-Dotknuté miesta:
+#### Nielen `=always`: Antigravity OAuth smerovanie vo všeobecnosti
+
+Pozastavenie nie je obmedzené na prekročenie kreditu. Správy z novembra 2026 (#19223, #19266) popisujú niekoľko účtov Google pozastavených pri smerovaní cez poskytovateľov `antigravity` a `agy` (Antigravity CLI), pričom:
+
+```
+403: This service has been disabled in this account for violation of Terms of Service.
+Please submit an appeal to continue using this product.
+```
+
+Obaja poskytovatelia sa autentifikujú pomocou relácie OAuth produktu Antigravity, čo je prípad, na ktorý sa pred pridaním pripojenia varuje upozornenie na rizikovom paneli („Tento poskytovateľ používa váš oficiálny produkt session/OAuth, ktorý nie je autorizovaný na používanie proxy/router “). Žiadne z vyššie uvedených odporúčaní neoprávňuje toto použitie; iba znižujú návštevnosť jedného účtu.
+
+**Autorizované rozhrania API pre modely Gemini.** Google ponúka programový prístup k Gemini prostredníctvom svojho APIs, ktorý OmniRoute podporuje ako bežní poskytovatelia kľúčov API:
+
+| ID poskytovateľa | Názov informačného panela | Poverenie                                                                         |
+| ---------------- | ------------------------- | --------------------------------------------------------------------------------- |
+| `gemini`         | Gemini (Google AI Studio) | kľúč Gemini API zo štúdia Google AI (k dispozícii je bezplatná úroveň)            |
+| `vertex`         | Vertex AI                 | Servisný účet JSON, prístupový token OAuth alebo kľúč Vertex Express API (Gemini) |
+
+Títo poskytovatelia používajú problémy s povereniami Google na prístup API, na rozdiel od relácie produktu Antigravity. Nie sú v súlade s každým použitím ani neodstraňujú riziko presadzovania: každé sa riadi vlastnými podmienkami, ktoré musí prevádzkovateľ pri ich nasadení skontrolovať. Napríklad [dodatočné zmluvné podmienky Gemini API](https://ai.google.dev/gemini-api/terms) povoľujú iba platené služby, keď sú klienti API sprístupnení používateľom v Európskom hospodárskom priestore, Švajčiarsku alebo Spojenom kráľovstve a obsah odoslaný do neplatených služieb možno použiť na zlepšenie produktov Google. Vertex AI spadá pod podmienky Google Cloud namiesto toho ( [Podmienky špecifické pre službu](https://cloud.google.com/terms/service-terms) ). Ceny a kvóty sa riadia týmito podmienkami API a nie predplatným Antigravity.
+
+Operátori, ktorí sa chcú vyhnúť pozastaveniam Antigravity popísaným vyššie, by mali smerovať prevádzku Gemini cez jedného z týchto poskytovateľov namiesto `antigravity` / `agy`, po skontrolovaní, či ich použitie vyhovuje podmienkam poskytovateľa.
+
+Dotykové body:
 
 - `open-sse/executors/antigravity.ts` — číta `process.env.ANTIGRAVITY_CREDITS`
-- `src/lib/oauth/providers/antigravity.ts` — spracovanie prihlasovacích údajov
-- Pôvodné hlásenie incidentu: diskusia [#1183](https://github.com/diegosouzapw/OmniRoute/discussions/1183)
+- `src/lib/oauth/providers/antigravity.ts` — poverenie inštalatérstvo
+- Pôvodná správa o incidente: Diskusia [#1183](https://github.com/cheaper-inference/OmniRoute/discussions/1183)
+
+### Voliteľný postranný vozík Go TLS pre profil `cli`
+
+Príznak funkcie `ANTIGRAVITY_GO_TLS_TRANSPORT_ENABLED` (predvolené `false`) odosiela odchádzajúce požiadavky HTTP klientskeho profilu `cli` poskytovateľov `antigravity` a `agy` cez malého pomocníka Go, takže handshake TLS a rámcovanie HTTP/1.1 pochádzajú zo štandardnej knižnice Go, ako to robia v prípade samotného Antigravity CLI. Iné profily klientov a iní poskytovatelia ho nikdy nepoužívajú. Posiela sa v #21477 ako voliteľný transport (kontrola podpory: #22565) a nemení to vyššie uvedené poznámky o riziku účtu.
+
+**Podporované prostredia**
+
+- Pomocník je samostatný binárny súbor vytvorený zo `open-sse/native/antigravity-go-tls/` s Go 1.22 alebo novším pre platformu hostiteľa zostavenia, ak je to Linux, macOS alebo Windows na x64 alebo arm64. `npm run build` ho vytvorí, keď je `go` na PATH a skopíruje ho do samostatného balíka; bez Go sa zostava zaznamená `Antigravity Go TLS sidecar skipped` a pokračuje. V pokladni zdroja ho `npm run build:native:antigravity-go-tls` vytvorí na mieste.
+- Pri spustení OmniRoute hľadá `open-sse/native/antigravity-go-tls/build/antigravity-go-tls` (`antigravity-go-tls.exe` na Windows) pod koreňom aplikácie: koreň projektu nastavený v `next.config.mjs` alebo adresár `server.js` v samostatnom zostavení.
+- Obrázky vytvorené z úložiska `Dockerfile` neobsahujú pomocníka, pretože fáza zostavenia nemá žiadny reťazec nástrojov Go. Tam vlajka nemá žiadny účinok.
+
+**Známe obmedzenia**
+
+- Pomocník sa spustí iba pri spustení servera, takže zapnutie príznaku vyžaduje reštart.
+- Ak binárny súbor chýba, nehlási pripravenosť do 5 sekúnd alebo sa ukončí neskôr, požiadavky používajú štandardnú cestu `fetch`. OmniRoute nereštartuje pomocníka, kým sa server nereštartuje.
+- Požiadavka tiež používa štandardnú cestu `fetch`, keď prechádza cez server proxy alebo server proxy, ktorého schéma nie je `http`, `https`, `socks5` alebo `socks5h`, keď je jej telom stream alebo `FormData`, alebo keď potrebuje vlastného dispečera alebo pripnutie DNS.
+- Požiadavka sa vráti späť na štandardnú cestu `fetch`, keď sa nikdy nedostala k pomocníkovi, alebo keď pomocník nahlási chybu, ktorá ukazuje, že sa nič neposlalo proti prúdu: pripojenie odmietnuté, hostiteľ sa nenašiel, odmietnutý certifikát TLS, nepoužiteľné nastavenie servera proxy alebo metadáta požiadavky, ktoré nedokáže prečítať. Namiesto toho zlyhá požiadavka, ktorú volajúci zrušil, miesto určenia zablokované odchádzajúcim strážcom a presmerovanie, ktoré žiadosť neumožňuje. Po akejkoľvek inej chybe, vrátane časových limitov, sa zopakujú iba požiadavky `GET`, `HEAD` a `OPTIONS` ; akákoľvek iná požiadavka, ako napríklad chat `POST`, zlyhá namiesto toho, aby bola odoslaná dvakrát.
+- Pomocník počúva iba na `127.0.0.1`, na porte, ktorý OS priradí, a akceptuje iba požiadavky, ktoré pri spustení prenášajú token OmniRoute.
+
+Dotykové body:
+
+- `open-sse/utils/antigravityGoFetch.ts` — ktorý požaduje použitie pomocníka, a záložné pravidlá
+- `open-sse/utils/antigravityGoTlsStartup.ts` — binárne vyhľadávanie a spustenie
+- `scripts/build/build-antigravity-go-tls.mjs` — voliteľná zostava
 
 ---
 
@@ -239,19 +286,20 @@ Všetky koncové body MITM vyžadujú autentifikáciu pre správu (`requireCliTo
 
 ---
 
-## Prepísanie reťazcov User-Agent — premenné prostredia (`.env.example`, sekcia 12)
+## User-Agent prepíše — env vars (`.env.example` sekcia 12)
 
-| Premenná                 | Predvolená hodnota                                              |
-| ------------------------ | --------------------------------------------------------------- |
-| `CLAUDE_USER_AGENT`      | `claude-cli/2.1.280 (external, cli)`                            |
-| `CODEX_USER_AGENT`       | `codex-cli/0.155.0 (Windows 10.0.26200; x64)`                   |
-| `GITHUB_USER_AGENT`      | `GitHubCopilotChat/0.54.0`                                      |
-| `ANTIGRAVITY_USER_AGENT` | `antigravity/2.0.1 linux/arm64 google-api-nodejs-client/10.3.0` |
-| `KIRO_USER_AGENT`        | `AWS-SDK-JS/3.0.0 kiro-ide/1.0.0`                               |
-| `QODER_USER_AGENT`       | `Qoder-Cli`                                                     |
-| `CURSOR_USER_AGENT`      | `Cursor/3.4`                                                    |
+| Variabilné          | Predvolené                                    |
+| ------------------- | --------------------------------------------- |
+| `CLAUDE_USER_AGENT` | `claude-cli/2.1.347 (external, cli)`          |
+| `CODEX_USER_AGENT`  | `codex-cli/0.177.4 (Windows 10.0.26200; x64)` |
+| `GITHUB_USER_AGENT` | `GitHubCopilotChat/1.0.126`                   |
+| `KIRO_USER_AGENT`   | _(unset; see note below)_                     |
+| `QODER_USER_AGENT`  | `Qoder-Cli`                                   |
+| `CURSOR_USER_AGENT` | `Cursor/3.34.23`                              |
 
-Používa ich `open-sse/executors/base.ts::buildHeaders()` prostredníctvom dynamického vyhľadávania. **Aktualizujte ich, keď poskytovatelia vydajú nové verzie CLI** — zastarané reťazce UA začnú byť odmietané ako neaktuálni klienti.
+Consumed by `open-sse/executors/base.ts::buildHeaders()` via dynamic lookup.** Zvýšte ich, keď poskytovatelia vydajú nové verzie CLI** — zastaralé reťazce UA začínajú byť odmietané ako zastaraní klienti.
+
+Kiro vytvára svoju identitu v `open-sse/shared/kiroIdentity.ts` (`KiroIDE-<version>-<machineId>`, machineId hash identifikátora účtu) a aplikuje `KIRO_USER_AGENT` v `open-sse/executors/kiro.ts` iba vtedy, keď pomenúva verziu Kiro IDE novšiu ako pin. Ak chcete sledovať hrbol podlahy verzie Kiro, nastavte namiesto toho `KIRO_IDE_VERSION`.
 
 ## Prepínače režimu kompatibility CLI (`.env.example`, časť 13)
 

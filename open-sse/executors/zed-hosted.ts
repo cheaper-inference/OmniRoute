@@ -32,7 +32,10 @@ import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./bas
 import { PROVIDERS } from "../config/constants.ts";
 import { FORMATS } from "../translator/formats.ts";
 import { initState } from "../translator/index.ts";
-import { openaiToClaudeRequest } from "../translator/request/openai-to-claude.ts";
+import {
+  forcesClaudeToolChoice,
+  openaiToClaudeRequest,
+} from "../translator/request/openai-to-claude.ts";
 import { openaiToGeminiRequest } from "../translator/request/openai-to-gemini.ts";
 import { openaiToOpenAIResponsesRequest } from "../translator/request/openai-responses/toResponses.ts";
 import { claudeToOpenAIResponse } from "../translator/response/claude-to-openai.ts";
@@ -88,7 +91,8 @@ function asMutableRecord(value: unknown): Record<string, unknown> | null {
 
 // Zed's Google proxy enums are narrower than Google's own (#13363): the safety
 // threshold only accepts BLOCK_NONE (not "OFF"), and FunctionCallingMode is
-// lowercase auto/any/none (no VALIDATED).
+// lowercase auto/any/none (no VALIDATED). Its thinkingLevel Rust enum is also
+// uppercase-only (MINIMAL/LOW/MEDIUM/HIGH), unlike Google's lowercase (#18910).
 const ZED_FUNCTION_CALLING_MODES: Record<string, string> = {
   VALIDATED: "auto",
   AUTO: "auto",
@@ -110,6 +114,10 @@ function adaptGeminiRequestForZed(request: unknown): unknown {
     ? ZED_FUNCTION_CALLING_MODES[String(callingConfig.mode || "").toUpperCase()]
     : undefined;
   if (callingConfig && mappedMode) callingConfig.mode = mappedMode;
+  const thinkingConfig = asMutableRecord(asMutableRecord(record.generationConfig)?.thinkingConfig);
+  if (typeof thinkingConfig?.thinkingLevel === "string") {
+    thinkingConfig.thinkingLevel = thinkingConfig.thinkingLevel.toUpperCase();
+  }
   return request;
 }
 
@@ -125,6 +133,18 @@ function adaptResponsesRequestForZed(request: unknown): unknown {
   return request;
 }
 
+// Zed hosted is not in config/thinkingDisabledProviders.ts (#19862): the disabled thinking that
+// an effort opt-out (none or off) becomes goes out as no thinking field, as before. A thinking
+// object of the client's own is translated as it is, unless a forced tool drops it, as before.
+function withoutEffortOptOutThinking(request: unknown, body: unknown): unknown {
+  const record = asMutableRecord(request);
+  if (!record || asMutableRecord(record.thinking)?.type !== "disabled") return request;
+  const client = asMutableRecord(body);
+  if (asMutableRecord(client?.thinking) && !forcesClaudeToolChoice(client)) return request;
+  delete record.thinking;
+  return record;
+}
+
 function buildProviderRequest(
   provider: ZedProviderName,
   model: string,
@@ -133,7 +153,7 @@ function buildProviderRequest(
   credentials: ProviderCredentials
 ): unknown {
   if (provider === ZED_PROVIDER.anthropic) {
-    return openaiToClaudeRequest(model, body, true);
+    return withoutEffortOptOutThinking(openaiToClaudeRequest(model, body, true), body);
   }
   if (provider === ZED_PROVIDER.google) {
     return adaptGeminiRequestForZed(
@@ -152,12 +172,25 @@ function buildProviderRequest(
   };
 }
 
-function initProviderState(provider: ZedProviderName, model: string): Record<string, unknown> {
-  if (provider === ZED_PROVIDER.anthropic) return initState(FORMATS.CLAUDE);
-  if (provider === ZED_PROVIDER.google) return initState(FORMATS.GEMINI);
-  if (provider === ZED_PROVIDER.openai) return initState(FORMATS.OPENAI_RESPONSES);
-  const state = initState(FORMATS.OPENAI);
-  state.model = model;
+function initProviderState(
+  provider: ZedProviderName,
+  model: string,
+  options?: { toolNameMap?: Map<string, string> | null }
+): Record<string, unknown> {
+  let state: Record<string, unknown>;
+  if (provider === ZED_PROVIDER.anthropic) state = initState(FORMATS.CLAUDE);
+  else if (provider === ZED_PROVIDER.google) state = initState(FORMATS.GEMINI);
+  else if (provider === ZED_PROVIDER.openai) return initState(FORMATS.OPENAI_RESPONSES);
+  else {
+    state = initState(FORMATS.OPENAI);
+    state.model = model;
+  }
+  const tm = options?.toolNameMap;
+  state.toolNameMap = {
+    get(x: string) {
+      return tm?.get?.(x) || (typeof x === "string" && x.startsWith("proxy_") ? x.slice(6) : x);
+    },
+  };
   return state;
 }
 
@@ -296,13 +329,13 @@ function wrapZedCompletionStream(
   response: Response,
   provider: ZedProviderName,
   model: string,
-  options?: { suppressThinkClose?: boolean }
+  options?: { suppressThinkClose?: boolean; toolNameMap?: Map<string, string> | null }
 ): Response {
   if (!response.ok || !response.body) return response;
 
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
-  const state = initProviderState(provider, model);
+  const state = initProviderState(provider, model, options);
   if (options?.suppressThinkClose) {
     // Responses API clients (and UA/header-opted-out clients) must not see the
     // textual `</think>` close marker — same policy chatCore applies (#4633 /
@@ -529,7 +562,8 @@ export class ZedHostedExecutor extends BaseExecutor {
           Accept: "application/x-ndjson, text/event-stream, */*",
           "User-Agent": `OmniRoute/zed-hosted`,
           "x-zed-version":
-            (this.config as Record<string, unknown>)?.appVersion?.toString() || getZedClientVersion(),
+            (this.config as Record<string, unknown>)?.appVersion?.toString() ||
+            getZedClientVersion(),
           [ZED_HEADERS.clientSupportsStatus]: "true",
           [ZED_HEADERS.clientSupportsStreamEnded]: "true",
         },
@@ -543,14 +577,35 @@ export class ZedHostedExecutor extends BaseExecutor {
     // headers (same policy as chatCore / GLM, #5245 / kimi-coding leak).
     const suppressThinkClose = resolveZedSuppressThinkClose(clientHeaders, clientResponseFormat);
 
+    const toolNameMap =
+      (providerRequest as Record<string, unknown>)?._toolNameMap instanceof Map
+        ? ((providerRequest as Record<string, unknown>)._toolNameMap as Map<string, string>)
+        : (() => {
+            const b = body as Record<string, unknown> | null;
+            if (b?.tools && Array.isArray(b.tools)) {
+              const m = new Map<string, string>();
+              for (const t of b.tools) {
+                const fn = (t as Record<string, unknown>)?.function
+                  ? ((t as Record<string, unknown>).function as Record<string, unknown>)?.name
+                  : (t as Record<string, unknown>)?.name;
+                if (typeof fn === "string" && fn) {
+                  m.set("proxy_" + fn, fn);
+                  m.set(fn, fn);
+                }
+              }
+              return m;
+            }
+            return null;
+          })();
+
     const wrapped = response.ok
-      ? wrapZedCompletionStream(response, provider, model, { suppressThinkClose })
+      ? wrapZedCompletionStream(response, provider, model, { suppressThinkClose, toolNameMap })
       : response;
     return {
       response: wrapped,
       url: `${(this.config as Record<string, unknown>)?.llmBaseUrl || "https://cloud.zed.dev"}/completions`,
       headers: { "Content-Type": "application/json", Authorization: "Bearer <zed-llm-token>" },
-      transformedBody: payload,
+      transformedBody: toolNameMap ? { ...payload, _toolNameMap: toolNameMap } : payload,
     };
   }
 

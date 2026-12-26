@@ -12,17 +12,28 @@
  *
  * Extracted from combo.ts as a pure move (#3501). No behaviour change.
  */
+import { PARKED_WITH_QUOTA_EXCEPT_DEACTIVATED as TERMINAL_PIN_STATUSES } from "../../utils/parkedStatus.ts";
+import { cloneForQuality } from "./preContentTransportFailure.ts";
 import { getCachedProviderPoolConnections } from "../providerConnectionPool.ts";
+import { isModelLocked } from "../accountFallback.ts";
+import { normalizeRoutingStrategy } from "../../../src/shared/constants/routingStrategies.ts";
 import { getCircuitBreaker } from "../../../src/shared/utils/circuitBreaker";
 import { fisherYatesShuffle, getNextFromDeck } from "../../../src/shared/utils/shuffleDeck";
 import { handleFusionChat, type FusionTuning } from "../fusion.ts";
 import { handleAgenticPipelineChat, type AgenticOrchestrationConfig } from "../agenticPipeline.ts";
 import { getResolvedModelCapabilities } from "../modelCapabilities.ts";
-import { errorResponseWithComboDiagnostics } from "../../utils/error.ts";
+import { hasMediaRequirements, nonImageMediaFailures } from "./mediaCompatibility.ts";
+import { errorResponse, errorResponseWithComboDiagnostics } from "../../utils/error.ts";
 import { parseModel } from "../model.ts";
 import { handlePipelineChat, type PipelineStep } from "../pipeline.ts";
 import type { resolveComboSetupConfig } from "../comboConfig.ts";
-import { clampComboDepth, clampGlobalAttempts, resolveDelayMs } from "./comboPredicates.ts";
+import {
+  clampComboDepth,
+  clampGlobalAttempts,
+  resolveDelayMs,
+  isLocalProcessPressureResponse,
+} from "./comboPredicates.ts";
+import { readAttemptFailure } from "./attemptFailure.ts";
 import {
   deriveRequestCompatibilityRequirements,
   isVisionIncompatibleTarget,
@@ -32,6 +43,7 @@ import {
 import { isComboModelVisible } from "./comboVisibility.ts";
 import { buildFusionHandleSingleModel, extractFusionPanelSpec } from "./fusionPanel.ts";
 import { expandTargetsForAllStrategies } from "./connectionAwareExpansion.ts";
+import { buildAllTargetsCoolingDownResponse, type PreDispatchExclusion } from "./pinRecovery.ts";
 import {
   expandComboSystemPromptIfPresent,
   resolveTargetFingerprint,
@@ -46,12 +58,16 @@ import {
   rrCounters,
 } from "./rrState.ts";
 import { executeRuntimeUnitCombo } from "./runtimeUnits.ts";
+import { resolveOccupancySessionKey } from "./promptCacheAffinity.ts";
+import { orderJevRuntimeUnits } from "./jevRuntimeUnits.ts";
+import type { JevResilienceSettings } from "./jevBlockChecker.ts";
 import {
   releaseQualityClone,
   releaseRejectedQualityResponse,
   validateResponseQuality,
 } from "./validateQuality.ts";
 import { isTrustedEmptyTurn } from "./emptyTurnTrust.ts";
+import { AGENTIC_STALL_COMBO_REASON, isAgenticStallComboAttempt } from "./agenticStallFailover.ts";
 import { getStrategyTraits } from "./strategyRegistry.ts";
 import type {
   ComboCollectionLike,
@@ -63,6 +79,7 @@ import type {
   IsModelAvailable,
   HiddenModelsByProvider,
   NestedComboMode,
+  ResolvedComboTarget,
   ResolvedComboUnit,
   SingleModelTarget,
 } from "./types.ts";
@@ -126,8 +143,6 @@ function buildBaseOptions(a: PreludeBaseOptionArgs): HandleComboChatOptions {
   };
 }
 
-const TERMINAL_PIN_STATUSES = new Set(["credits_exhausted", "banned", "expired"]);
-
 /**
  * Pure decision: should a context-cache pin be DROPPED because its provider has
  * DURABLY fallen? A ccp pin keeps the prompt cache warm by bypassing the combo
@@ -173,23 +188,176 @@ export function pinIsDurablyUnhealthy(
  * active connections, and decide via {@link pinIsDurablyUnhealthy}. Fail-open
  * (return false) on any error so a lookup bug never drops a healthy pin.
  */
-async function isPinnedModelDurablyUnhealthy(pinnedModel: string): Promise<boolean> {
+async function isPinnedModelDurablyUnhealthy(
+  pinnedModel: string,
+  boundConnectionIds?: readonly string[] | null
+): Promise<boolean> {
   try {
     const provider = parseModel(pinnedModel).provider;
     if (!provider) return false;
     const circuitState = getCircuitBreaker(provider)?.getStatus?.()?.state;
-    const connections = (await getCachedProviderPoolConnections({
+    let connections = (await getCachedProviderPoolConnections({
       provider,
       isActive: true,
     })) as Array<{
+      id?: string | null;
       testStatus?: string | null;
       backoffLevel?: number | null;
       rateLimitedUntil?: string | null;
     }>;
+    // A pin bound to specific account(s) can only be served by those: judge the
+    // pool the pin can actually use, not the whole provider. Otherwise a healthy
+    // sibling account keeps a dead bound pin alive and every turn dead-ends in
+    // the pinned dispatch (402 from handleNoCredentials) despite available
+    // fallback targets. A bound id missing from the active pool counts as dead.
+    if (Array.isArray(boundConnectionIds) && boundConnectionIds.length > 0) {
+      const bound = new Set(boundConnectionIds);
+      connections = connections.filter((c) => typeof c.id === "string" && bound.has(c.id));
+    }
     return pinIsDurablyUnhealthy(circuitState, connections || [], Date.now());
   } catch {
     return false;
   }
+}
+
+const ORDERED_PIN_STRATEGIES = new Set(["priority", "fill-first"]);
+
+// OpenAI in-memory prompt caching keeps a prefix for 5-10 minutes of inactivity; requests can
+// opt into 24h retention with `prompt_cache_retention`. Anthropic's default (5 minutes) is shorter.
+const PIN_CACHE_IDLE_RETENTION_MS = 10 * 60_000;
+const PIN_CACHE_EXTENDED_RETENTION_MS = 24 * 60 * 60_000;
+// Ceiling on how long a session may stay pinned to a fallback while a higher-priority target is
+// ready, however warm the cache is: a busy session never idles past the window above, so without
+// this it would stay on the (often paid) fallback for good.
+export const PIN_FALLBACK_MAX_DWELL_MS = 30 * 60_000;
+
+/**
+ * Pure decision: has the provider-side prompt cache behind a pin expired? An unknown last-use
+ * time counts as warm, so the cache is never given up on a guess.
+ */
+export function pinCacheExpired(
+  body: Record<string, unknown> | null | undefined,
+  pinnedModelUsedAtMs: number | null | undefined,
+  now: number
+): boolean {
+  if (typeof pinnedModelUsedAtMs !== "number" || !Number.isFinite(pinnedModelUsedAtMs)) {
+    return false;
+  }
+  const retentionMs =
+    body?.prompt_cache_retention === "24h"
+      ? PIN_CACHE_EXTENDED_RETENTION_MS
+      : PIN_CACHE_IDLE_RETENTION_MS;
+  return now - pinnedModelUsedAtMs > retentionMs;
+}
+
+/**
+ * Pure decision: has the session been on its pinned fallback longer than
+ * {@link PIN_FALLBACK_MAX_DWELL_MS}? An unknown start counts as within the ceiling.
+ */
+export function pinFallbackDwellExceeded(
+  pinnedModelSinceMs: number | null | undefined,
+  now: number
+): boolean {
+  if (typeof pinnedModelSinceMs !== "number" || !Number.isFinite(pinnedModelSinceMs)) return false;
+  return now - pinnedModelSinceMs > PIN_FALLBACK_MAX_DWELL_MS;
+}
+
+/**
+ * Pure decision: can this pool serve a request right now? Stricter than
+ * {@link pinIsDurablyUnhealthy}: any active cooldown or backoff counts as not ready, so a
+ * pin is only moved off a fallback when the higher-priority target is fully recovered.
+ */
+export function connectionsReadyNow(
+  circuitState: string | undefined,
+  connections: Array<{
+    testStatus?: string | null;
+    backoffLevel?: number | null;
+    rateLimitedUntil?: string | null;
+  }>,
+  now: number
+): boolean {
+  if (circuitState === "OPEN") return false;
+  return connections.some((c) => {
+    const status = typeof c.testStatus === "string" ? c.testStatus : "";
+    if (TERMINAL_PIN_STATUSES.has(status)) return false;
+    if (Number(c.backoffLevel ?? 0) > 0) return false;
+    const rl = c.rateLimitedUntil ? new Date(String(c.rateLimitedUntil)).getTime() : 0;
+    return !(Number.isFinite(rl) && rl > now);
+  });
+}
+
+/**
+ * In an operator-ordered combo the pin records whichever target served the last turn. When
+ * that was a fallback (the primary was rate limited for one turn), honoring the pin keeps the
+ * session on the fallback for good, even after the primary recovers. Returns the first
+ * higher-priority target that is ready again, or null when the pin should stand.
+ */
+async function findReadyHigherPriorityTarget(
+  comboTargets: ReadonlyArray<
+    Pick<ResolvedComboTarget, "modelStr" | "connectionId" | "allowedConnectionIds">
+  >,
+  pinnedModel: string
+): Promise<string | null> {
+  const pinIndex = comboTargets.findIndex((t) => t.modelStr === pinnedModel);
+  if (pinIndex <= 0) return null;
+  for (const target of comboTargets.slice(0, pinIndex)) {
+    try {
+      const { provider, model } = parseModel(target.modelStr);
+      if (!provider) continue;
+      const { allowedConnectionIds } = resolvePinnedConnectionBinding([target], target.modelStr);
+      let connections = (await getCachedProviderPoolConnections({
+        provider,
+        isActive: true,
+      })) as Array<{
+        id?: string | null;
+        testStatus?: string | null;
+        backoffLevel?: number | null;
+        rateLimitedUntil?: string | null;
+      }>;
+      if (Array.isArray(allowedConnectionIds) && allowedConnectionIds.length > 0) {
+        const bound = new Set(allowedConnectionIds);
+        connections = connections.filter((c) => typeof c.id === "string" && bound.has(c.id));
+      }
+      connections = (connections || []).filter(
+        (c) => !(typeof c.id === "string" && isModelLocked(provider, c.id, model))
+      );
+      const circuitState = getCircuitBreaker(provider)?.getStatus?.()?.state;
+      if (connectionsReadyNow(circuitState, connections, Date.now())) return target.modelStr;
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
+function shouldCheckHigherPriorityTargets(
+  combo: ComboLike,
+  body: Record<string, unknown>,
+  pinnedModelUsedAtMs: number | null | undefined,
+  pinnedModelSinceMs: number | null | undefined
+): boolean {
+  if (!ORDERED_PIN_STRATEGIES.has(normalizeRoutingStrategy(combo.strategy || "priority"))) {
+    return false;
+  }
+  return (
+    pinCacheExpired(body, pinnedModelUsedAtMs, Date.now()) ||
+    pinFallbackDwellExceeded(pinnedModelSinceMs, Date.now())
+  );
+}
+
+async function releaseFallbackPinIfTargetReady(
+  comboTargets: readonly ResolvedComboTarget[],
+  pinnedModel: string,
+  log: ComboLogger
+): Promise<boolean> {
+  const preferred = await findReadyHigherPriorityTarget(comboTargets, pinnedModel);
+  if (!preferred) return false;
+
+  log.info(
+    "COMBO",
+    `Context pin ${pinnedModel} is a fallback whose prompt cache has expired or whose dwell ceiling passed, and ${preferred} is ready; following the combo order`
+  );
+  return true;
 }
 
 export function normalizeNestedComboMode(value: unknown): NestedComboMode {
@@ -214,45 +382,85 @@ export function buildDefaultNesting(
   );
 }
 
+/** True once the client went away while pre-content transport recovery is in charge. */
+function recoveryAborted(recovery: boolean | undefined, signal?: AbortSignal | null): boolean {
+  return recovery === true && signal?.aborted === true;
+}
+
 /**
  * Decide whether the honored pin's response is good enough to return as-is.
  * Returns the response to serve it, or null to fall through to the combo
  * strategy (200-but-empty, or a transient upstream status worth failing over).
  */
 async function evaluatePinnedResponse(args: {
+  body: Record<string, unknown>;
   pinnedResult: Response;
   pinnedModel: string;
+  hasOtherTargets: boolean;
   clientRequestedStream: boolean;
   config: ComboSetupConfig;
   log: ComboLogger;
+  preContentTransportRecovery?: boolean;
+  signal?: AbortSignal | null;
 }): Promise<Response | null> {
-  const { pinnedResult, pinnedModel, clientRequestedStream, config, log } = args;
+  const {
+    body,
+    pinnedResult,
+    pinnedModel,
+    hasOtherTargets,
+    clientRequestedStream,
+    config,
+    log,
+    preContentTransportRecovery,
+    signal,
+  } = args;
   if (pinnedResult.ok) {
-    let pinnedClone: Response;
-    try {
-      pinnedClone = pinnedResult.clone();
-    } catch {
-      pinnedClone = pinnedResult;
-    }
+    const pinnedClone = cloneForQuality(pinnedResult);
     const pinnedQuality = await validateResponseQuality(
       pinnedClone,
       clientRequestedStream,
       log,
       config.responseValidation,
-      null,
-      await isTrustedEmptyTurn(parseModel(pinnedModel).provider, pinnedResult)
+      preContentTransportRecovery ? signal : null,
+      await isTrustedEmptyTurn(parseModel(pinnedModel).provider, pinnedResult),
+      preContentTransportRecovery
     );
     releaseQualityClone(pinnedClone, pinnedResult, pinnedQuality);
-    if (pinnedQuality.valid) return pinnedResult;
+    if (recoveryAborted(preContentTransportRecovery, signal)) {
+      void pinnedQuality.clonedResponse?.body?.cancel().catch(() => {});
+      releaseRejectedQualityResponse(pinnedClone, pinnedResult);
+      return errorResponse(499, "Client disconnected");
+    }
+    // #13954 (opt-in): a stalled pin gives the turn back to the combo strategy.
+    const pinnedStalled =
+      pinnedQuality.valid &&
+      (await isAgenticStallComboAttempt({
+        body,
+        result: pinnedResult,
+        modelStr: pinnedModel,
+        hasNextTarget: hasOtherTargets,
+        log,
+      }));
+    if (pinnedQuality.valid && !pinnedStalled) return pinnedResult;
     releaseRejectedQualityResponse(pinnedClone, pinnedResult);
     log.warn(
       "COMBO",
-      `Pinned model ${pinnedModel} returned 200 but failed quality check: ${pinnedQuality.reason}, falling through to combo retry/fallback`
+      `Pinned model ${pinnedModel} returned 200 but ${pinnedStalled ? AGENTIC_STALL_COMBO_REASON : `failed quality check: ${pinnedQuality.reason}`}, falling through to combo retry/fallback`
     );
     return null;
   }
+  if (
+    pinnedResult.status === 503 &&
+    isLocalProcessPressureResponse(pinnedResult, (await readAttemptFailure(pinnedResult)).errorBody)
+  )
+    return pinnedResult;
   const pinnedStatus = pinnedResult.status || 500;
-  if (![401, 408, 429, 500, 502, 503, 504].includes(pinnedStatus)) {
+  // 402 must fall through like 401: handleNoCredentials() surfaces a
+  // credits-exhausted account as 402 (#12441 kept 401 for expired/banned), and
+  // the pinned dispatch is bound to the member's account(s) — returning 402
+  // as-is would fail every following turn of the session while the combo loop
+  // would skip the exhausted account and serve from a healthy target.
+  if (![401, 402, 408, 429, 500, 502, 503, 504].includes(pinnedStatus)) {
     return pinnedResult;
   }
   log.warn(
@@ -260,6 +468,130 @@ async function evaluatePinnedResponse(args: {
     `Pinned model ${pinnedModel} failed (${pinnedStatus}), falling through to combo retry/fallback`
   );
   return null;
+}
+
+/**
+ * The account binding a context-cache pin must keep. The pin only records the model string, so
+ * without this the pinned dispatch ran with no connection at all and the provider-level selector
+ * (session affinity / LRU) could serve a member bound to account A from account B of the same
+ * provider. Mirrors the main loop: a single matching step keeps its `connectionId`; several steps
+ * sharing the model string are limited to the union of their allowlists; any matching step
+ * without a binding (dynamic account) leaves the whole provider pool open, as before.
+ */
+export function resolvePinnedConnectionBinding(
+  comboTargets: ReadonlyArray<
+    Pick<ResolvedComboTarget, "modelStr" | "connectionId" | "allowedConnectionIds">
+  >,
+  pinnedModel: string
+): { connectionId?: string; allowedConnectionIds?: string[] } {
+  const matches = comboTargets.filter((t) => t.modelStr === pinnedModel);
+  if (matches.length === 0) return {};
+  const allowed = new Set<string>();
+  for (const target of matches) {
+    const ids =
+      Array.isArray(target.allowedConnectionIds) && target.allowedConnectionIds.length > 0
+        ? target.allowedConnectionIds
+        : target.connectionId
+          ? [target.connectionId]
+          : [];
+    if (ids.length === 0) return {};
+    for (const id of ids) allowed.add(id);
+  }
+  const allowedConnectionIds = [...allowed];
+  const single = matches.length === 1 ? matches[0].connectionId : null;
+  return single ? { connectionId: single, allowedConnectionIds } : { allowedConnectionIds };
+}
+
+/**
+ * Dispatch to the honored pin and decide whether its response is served. Returns the response to
+ * serve (including a 499 when the client went away), or null to fall through to the combo strategy.
+ */
+async function dispatchHonoredPin(args: {
+  body: Record<string, unknown>;
+  combo: ComboLike;
+  pinnedModel: string;
+  comboTargets: ReturnType<typeof resolveComboTargets>;
+  connectionBinding: { connectionId?: string; allowedConnectionIds?: string[] };
+  config: ComboSetupConfig;
+  clientRequestedStream: boolean;
+  handleSingleModelWithTimeout: HandleSingleModel;
+  log: ComboLogger;
+  preContentTransportRecovery: boolean;
+  signal?: AbortSignal | null;
+}): Promise<Response | null> {
+  const {
+    body,
+    combo,
+    pinnedModel,
+    comboTargets,
+    connectionBinding,
+    config,
+    clientRequestedStream,
+    handleSingleModelWithTimeout,
+    log,
+    preContentTransportRecovery,
+    signal,
+  } = args;
+  let pinnedResult: Response | null = null;
+  try {
+    // #5501: the combo system_message also expands on the pinned context path —
+    // a session pin bypasses the main loop, so without this the template would
+    // go literal from the second in-session request on. Target context comes
+    // from the pinned model's resolved combo target when available.
+    const pinnedTarget = comboTargets.find((t) => t.modelStr === pinnedModel);
+    const pinnedBody = expandComboSystemPromptIfPresent(body, combo, {
+      modelId: pinnedModel,
+      providerId: pinnedTarget && pinnedTarget.provider !== "unknown" ? pinnedTarget.provider : "",
+      account:
+        typeof pinnedTarget?.label === "string" && pinnedTarget.label.trim().length > 0
+          ? pinnedTarget.label.trim()
+          : "",
+      fingerprint: pinnedTarget ? (resolveTargetFingerprint(pinnedTarget) ?? "") : "",
+    });
+    if (recoveryAborted(preContentTransportRecovery, signal))
+      return errorResponse(499, "Client disconnected");
+    pinnedResult = await handleSingleModelWithTimeout(pinnedBody, pinnedModel, {
+      ...connectionBinding,
+      modelPinned: true,
+    } as SingleModelTarget);
+  } catch (pinErr) {
+    if (recoveryAborted(preContentTransportRecovery, signal))
+      return errorResponse(499, "Client disconnected");
+    log.warn(
+      "COMBO",
+      `Pinned model ${pinnedModel} threw error: ${pinErr instanceof Error ? pinErr.message : String(pinErr)}, falling through to combo retry/fallback`
+    );
+  }
+  if (recoveryAborted(preContentTransportRecovery, signal)) {
+    if (pinnedResult) releaseRejectedQualityResponse(pinnedResult, pinnedResult);
+    return errorResponse(499, "Client disconnected");
+  }
+  if (pinnedResult) {
+    const accepted = await evaluatePinnedResponse({
+      body,
+      pinnedResult,
+      pinnedModel,
+      hasOtherTargets: comboTargets.length > 1,
+      clientRequestedStream,
+      config,
+      log,
+      preContentTransportRecovery,
+      signal,
+    });
+    return accepted;
+  }
+  return null;
+}
+
+/** Without full combo data a pin is trusted, unless the caller (a schedule) enforces membership. */
+function isPinnedModelInCombo(input: {
+  haveFullCombos: boolean;
+  enforceComboMembership?: boolean;
+  comboTargets: ReadonlyArray<{ modelStr: string }>;
+  pinnedModel: string;
+}): boolean {
+  if (!input.haveFullCombos && !input.enforceComboMembership) return true;
+  return input.comboTargets.some((t) => t.modelStr === input.pinnedModel);
 }
 
 /**
@@ -271,17 +603,26 @@ export async function tryPinnedModelDispatch(args: {
   body: Record<string, unknown>;
   combo: ComboLike;
   pinnedModel: string;
+  /** When the pinned model last served this session (epoch ms). */
+  pinnedModelUsedAtMs?: number | null;
+  /** When the session's current unbroken run on the pinned model began (epoch ms). */
+  pinnedModelSinceMs?: number | null;
   allCombos?: ComboCollectionLike;
   config: ComboSetupConfig;
   clientRequestedStream: boolean;
   handleSingleModelWithTimeout: HandleSingleModel;
   log: ComboLogger;
   hiddenModelsByProvider?: HiddenModelsByProvider;
+  preContentTransportRecovery?: boolean;
+  enforceComboMembership?: boolean;
+  signal?: AbortSignal | null;
 }): Promise<Response | null> {
   const {
     body,
     combo,
     pinnedModel,
+    pinnedModelUsedAtMs,
+    pinnedModelSinceMs,
     allCombos,
     config,
     clientRequestedStream,
@@ -299,6 +640,11 @@ export async function tryPinnedModelDispatch(args: {
   // combo's resolved targets (refs flattened) before honoring it. Only validate
   // when allCombos is authoritative (non-empty) so we can resolve combo-refs;
   // the auto-combo redirect path passes an empty list and keeps prior behavior.
+  const preContentTransportRecovery =
+    clientRequestedStream && args.preContentTransportRecovery === true;
+  const signal = args.signal;
+  if (recoveryAborted(preContentTransportRecovery, signal))
+    return errorResponse(499, "Client disconnected");
   const haveFullCombos = Array.isArray(allCombos) ? allCombos.length > 0 : !!allCombos;
   // Eagerly resolve the combo's targets once (used for the pin-validity check AND
   // #5501 template expansion). A non-authoritative allCombos (empty/missing)
@@ -313,55 +659,76 @@ export async function tryPinnedModelDispatch(args: {
     clampComboDepth(config.maxComboDepth),
     hiddenModelsByProvider
   );
-  const pinInCombo = !haveFullCombos || comboTargets.some((t) => t.modelStr === pinnedModel);
+  const pinInCombo = isPinnedModelInCombo({
+    haveFullCombos,
+    enforceComboMembership: args.enforceComboMembership,
+    comboTargets,
+    pinnedModel,
+  });
+  const pinRequirements = deriveRequestCompatibilityRequirements(body);
+  if (hasMediaRequirements(pinRequirements)) {
+    const pinCaps = getResolvedModelCapabilities(pinnedModel);
+    const pinCandidate = comboTargets.find((t) => t.modelStr === pinnedModel);
+    if (
+      isVisionIncompatibleTarget(
+        {
+          provider: pinCaps.provider ?? "unknown",
+          providerId: pinCaps.provider,
+          modelStr: pinnedModel,
+          connectionId: pinCandidate?.connectionId ?? null,
+        },
+        pinRequirements
+      )
+    ) {
+      log.warn(
+        "COMBO",
+        "Context pin cannot read the current media; falling through to compatible targets"
+      );
+      return null;
+    }
+  }
+  // A pin on a fallback outlives the failover that created it. Once its prompt cache has
+  // expired (idle session) or the session has been on the fallback for the dwell ceiling (busy
+  // session), an ordered combo goes back to its order.
+  if (
+    pinInCombo &&
+    haveFullCombos &&
+    shouldCheckHigherPriorityTargets(combo, body, pinnedModelUsedAtMs, pinnedModelSinceMs) &&
+    (await releaseFallbackPinIfTargetReady(comboTargets, pinnedModel, log))
+  ) {
+    return null;
+  }
   // Honor the pin only if it is still a combo target AND its provider is not
   // DURABLY down. Without the health gate a pin keeps routing a session to a
   // dead/credits-exhausted/throttled account forever (strategy bypassed, no
   // failover) — incident 2026-06-22: laila stuck on a throttled claude account
   // and credits_exhausted accounts never failing over. A transient cooldown is
   // tolerated (pin kept) so an unstable provider does not churn the pin.
-  const pinDurablyDown = pinInCombo ? await isPinnedModelDurablyUnhealthy(pinnedModel) : false;
+  // The same binding the honored dispatch will use — the health gate must judge
+  // exactly the account pool the pin can be served from.
+  const pinnedBinding = resolvePinnedConnectionBinding(comboTargets, pinnedModel);
+  const pinDurablyDown = pinInCombo
+    ? await isPinnedModelDurablyUnhealthy(pinnedModel, pinnedBinding.allowedConnectionIds)
+    : false;
   if (pinInCombo && !pinDurablyDown) {
     log.info(
       "COMBO",
       `Bypassing strategy — routing directly to pinned context model: ${pinnedModel}`
     );
-    let pinnedResult: Response | null = null;
-    try {
-      // #5501: the combo system_message also expands on the pinned context path —
-      // a session pin bypasses the main loop, so without this the template would
-      // go literal from the second in-session request on. Target context comes
-      // from the pinned model's resolved combo target when available.
-      const pinnedTarget = comboTargets.find((t) => t.modelStr === pinnedModel);
-      const pinnedBody = expandComboSystemPromptIfPresent(body, combo, {
-        modelId: pinnedModel,
-        providerId:
-          pinnedTarget && pinnedTarget.provider !== "unknown" ? pinnedTarget.provider : "",
-        account:
-          typeof pinnedTarget?.label === "string" && pinnedTarget.label.trim().length > 0
-            ? pinnedTarget.label.trim()
-            : "",
-        fingerprint: pinnedTarget ? (resolveTargetFingerprint(pinnedTarget) ?? "") : "",
-      });
-      pinnedResult = await handleSingleModelWithTimeout(pinnedBody, pinnedModel, {
-        modelPinned: true,
-      } as SingleModelTarget);
-    } catch (pinErr) {
-      log.warn(
-        "COMBO",
-        `Pinned model ${pinnedModel} threw error: ${pinErr instanceof Error ? pinErr.message : String(pinErr)}, falling through to combo retry/fallback`
-      );
-    }
-    if (pinnedResult) {
-      const accepted = await evaluatePinnedResponse({
-        pinnedResult,
-        pinnedModel,
-        clientRequestedStream,
-        config,
-        log,
-      });
-      if (accepted) return accepted;
-    }
+    const honored = await dispatchHonoredPin({
+      body,
+      combo,
+      pinnedModel,
+      comboTargets,
+      connectionBinding: pinnedBinding,
+      config,
+      clientRequestedStream,
+      handleSingleModelWithTimeout,
+      log,
+      preContentTransportRecovery,
+      signal,
+    });
+    if (honored) return honored;
     // Fall through to the target iteration loop below — retries and sibling
     // models will be tried via the normal combo machinery.
   }
@@ -418,10 +785,19 @@ export async function tryFusionDispatch(args: {
   // way an operator-hidden judge is dropped below, so fusion falls back to a
   // (vision-confirmed) panel member instead of silently losing the image for
   // the synthesis step.
+  const judgeCapabilities = configuredJudge ? getResolvedModelCapabilities(configuredJudge) : null;
   const judgeLacksConfirmedVision =
-    judgeFusionRequirements.requiresVision &&
     !!configuredJudge &&
-    getResolvedModelCapabilities(configuredJudge).supportsVision !== true;
+    ((judgeFusionRequirements.requiresVision && judgeCapabilities?.supportsVision !== true) ||
+      nonImageMediaFailures(
+        {
+          provider: judgeCapabilities?.provider ?? "unknown",
+          providerId: judgeCapabilities?.provider ?? null,
+          modelStr: configuredJudge,
+          connectionId: null,
+        },
+        judgeFusionRequirements
+      ).length > 0);
   // The panel is filtered for hidden models by resolveComboTargets, but the
   // explicit judge is a bare string that never passes through it (#8878). Drop a
   // hidden judge so fusion falls back to a surviving panel member instead of
@@ -451,10 +827,9 @@ export async function tryFusionDispatch(args: {
     clampComboDepth(config.maxComboDepth),
     args.hiddenModelsByProvider
   );
-  // Connection-aware expansion is opt-in. The fusion panel itself is
-  // keyed by model string below (`resolvedByModelStr` keeps ONE target per
-  // modelStr -- the first healthy connection), so the panel size is unchanged;
-  // only each member's connectionId becomes a vetted, non-exhausted account.
+  // Connection-aware expansion is opt-in. The panel keeps the first vetted
+  // connection for each step below, so expansion does not grow the panel.
+  const expansionExclusions: PreDispatchExclusion[] = [];
   allResolvedFusionTargets = await expandTargetsForAllStrategies({
     strategy,
     targets: allResolvedFusionTargets,
@@ -463,52 +838,55 @@ export async function tryFusionDispatch(args: {
     settings: args.settings as Record<string, unknown> | null | undefined,
     log,
     apiKeyAllowedConnectionIds: args.apiKeyAllowedConnections ?? null,
+    exclusions: expansionExclusions,
   });
+  // Preserve transient expansion failures before the empty-panel validation.
+  if (allResolvedFusionTargets.length === 0) {
+    const coolingDown = buildAllTargetsCoolingDownResponse(expansionExclusions);
+    if (coolingDown) return coolingDown;
+  }
   // #3378 (ported from upstream decolua/9router): every non-fusion combo
   // strategy runs candidates through filterTargetsByRequestCompatibility before
-  // dispatch, which excludes a target whose vision support cannot be *confirmed*
-  // `=== true` for an image-bearing request (#8332 — unknown is treated the same
-  // as unsupported, never silently forwarded). Fusion resolved its panel via the
+  // dispatch, which excludes a target whose vision support is explicitly false
+  // for an image-bearing request (#17289 relaxed #8332: unknown metadata is now
+  // tried after confirmed targets). Fusion resolved its panel via the
   // raw target list and skipped that filter entirely, so a panel member with an
   // unrecognized model id (capability lookup misses -> supportsVision !== true)
   // still received the unmodified image body while the panel silently lost a
-  // "confirmed vision" voice. Apply the same exclusion here so the fusion panel
-  // only fans an image request out to targets with confirmed vision support.
+  // "confirmed vision" voice. Fusion deliberately keeps the stricter #8332 rule
+  // (isVisionIncompatibleTarget: unknown is excluded too): a panel fan-out has no
+  // "last resort" tier, so the panel only receives targets with confirmed vision.
   const fusionRequirements = judgeFusionRequirements;
-  const resolvedFusionTargets = fusionRequirements.requiresVision
+  const resolvedFusionTargets = hasMediaRequirements(fusionRequirements)
     ? allResolvedFusionTargets.filter(
         (target) => !isVisionIncompatibleTarget(target, fusionRequirements)
       )
     : allResolvedFusionTargets;
-  if (fusionRequirements.requiresVision && resolvedFusionTargets.length === 0) {
+  if (hasMediaRequirements(fusionRequirements) && resolvedFusionTargets.length === 0) {
     log.warn(
       "COMBO",
       `Combo "${combo.name}" fusion panel has no target with confirmed vision support for this image request — every candidate was excluded (#3378)`
     );
     return errorResponseWithComboDiagnostics(
       400,
-      `No target in combo ${combo.name} has confirmed vision support for this image request`,
+      fusionRequirements.requiresVision
+        ? `No target in combo ${combo.name} has confirmed vision support for this image request`
+        : `No target in combo ${combo.name} supports every required audio, video or file input`,
       {
         poolSize: allResolvedFusionTargets.length,
         attempted: 0,
         excluded: allResolvedFusionTargets.map((target) => ({
           provider: target.provider,
           model: target.modelStr,
-          reason: "vision",
+          reason: fusionRequirements.requiresVision
+            ? "vision"
+            : nonImageMediaFailures(target, fusionRequirements).join("+"),
         })),
         attemptOrder: [],
         terminalReason: "capability_mismatch",
       },
       { code: "capability_mismatch", type: "invalid_request_error" }
     );
-  }
-  // extractFusionPanelSpec only understands model strings / combo refs, so the
-  // resolved targets have to be flattened before it runs. Keep them indexed so
-  // the panel can be rehydrated below — dispatching the bare strings strips
-  // `providerId` and every panel member loses its provider identity (#8878).
-  const resolvedByModelStr = new Map<string, (typeof resolvedFusionTargets)[number]>();
-  for (const target of resolvedFusionTargets) {
-    if (!resolvedByModelStr.has(target.modelStr)) resolvedByModelStr.set(target.modelStr, target);
   }
   // Deduplicate targets by stepId / modelStr so panel size does not inflate
   // when models expand across multiple connections.
@@ -526,11 +904,12 @@ export async function tryFusionDispatch(args: {
     combo.name,
     null
   );
-  // A panel entry naming a combo ref stays a string (it is a combo name, not a
-  // model); everything else regains its resolved target.
-  const fusionModels = fusionPanel.map((entry) =>
-    comboRefUnits.has(entry) ? entry : (resolvedByModelStr.get(entry) ?? entry)
-  );
+  // Keep the panel spec's filtering and combo refs. Each model entry retains
+  // the resolved target for its own step, even when steps share a model string.
+  const panelEntries = new Set(fusionPanel);
+  const fusionModels = distinctTargets
+    .filter((target) => panelEntries.has(target.modelStr))
+    .map((target) => (comboRefUnits.has(target.modelStr) ? target.modelStr : target));
   // Untyped like the existing `nestingContext` further down — `nesting` is
   // already `ComboNestingContext | null` per HandleComboChatOptions, no new
   // import needed.
@@ -565,7 +944,7 @@ export async function tryFusionDispatch(args: {
  * below. The step list is `combo.models` (in order); an optional per-step
  * `prompt` is read off the target object (comboModelStepInputSchema.prompt).
  */
-export async function tryPipelineDispatch(args: {
+type PipelineDispatchArgs = {
   body: Record<string, unknown>;
   combo: ComboLike;
   config: ComboSetupConfig;
@@ -576,7 +955,10 @@ export async function tryPipelineDispatch(args: {
   handleSingleModelWithTimeout: HandleSingleModel;
   log: ComboLogger;
   hiddenModelsByProvider?: HiddenModelsByProvider;
-}): Promise<Response | null> {
+};
+
+/** Dispatch a configured pipeline through the shared target compatibility checks. */
+export async function tryPipelineDispatch(args: PipelineDispatchArgs): Promise<Response | null> {
   const {
     body,
     combo,
@@ -596,6 +978,7 @@ export async function tryPipelineDispatch(args: {
     clampComboDepth(config.maxComboDepth),
     hiddenModelsByProvider
   );
+  const expansionExclusions: PreDispatchExclusion[] = [];
   const expanded = await expandTargetsForAllStrategies({
     strategy,
     targets: resolvedTargets,
@@ -604,7 +987,14 @@ export async function tryPipelineDispatch(args: {
     settings: settings as Record<string, unknown> | null | undefined,
     log,
     apiKeyAllowedConnectionIds: apiKeyAllowedConnections ?? null,
+    exclusions: expansionExclusions,
   });
+  // An empty configured chain keeps its existing validation error; a chain
+  // emptied by cooldowns carries the same recovery contract as other combos.
+  if (expanded.length === 0) {
+    const coolingDown = buildAllTargetsCoolingDownResponse(expansionExclusions);
+    if (coolingDown) return coolingDown;
+  }
   // Pipeline: each stage is one step. If a step expanded to multiple connections,
   // keep the first healthy connection for that stage.
   const seenSteps = new Set<string>();
@@ -732,7 +1122,8 @@ async function orderRuntimeUnits(args: {
  * Returns null when the combo has no executable combo-ref, when the mode is
  * `flatten`, or when the strategy needs the full target machinery.
  */
-export async function tryRuntimeUnitDispatch(args: {
+type RuntimeUnitDispatchArgs = {
+  invocationId?: string;
   body: Record<string, unknown>;
   combo: ComboLike;
   config: ComboSetupConfig;
@@ -744,6 +1135,8 @@ export async function tryRuntimeUnitDispatch(args: {
   isModelAvailable?: IsModelAvailable;
   log: ComboLogger;
   settings?: Record<string, unknown> | null;
+  /** Combo-setup resilience settings; the `jev` runtime-unit gates read them. */
+  resilienceSettings: JevResilienceSettings;
   relayOptions?: HandleComboChatOptions["relayOptions"];
   signal?: AbortSignal | null;
   apiKeyAllowedConnections?: string[] | null;
@@ -755,10 +1148,57 @@ export async function tryRuntimeUnitDispatch(args: {
   endpointPath?: string | null;
   requestHeaders?: Headers | Record<string, unknown> | null;
   runCombo: RunCombo;
-}): Promise<Response | null> {
+};
+
+/**
+ * Runtime-unit order for the strategy. `jev` (#15276) asks System One which units run
+ * and keeps the operator's order for failover; every other strategy uses its own order.
+ */
+async function orderRuntimeUnitsForStrategy(
+  args: RuntimeUnitDispatchArgs,
+  executeModeUnits: ResolvedComboUnit[]
+): Promise<RuntimeUnitOrdering | { earlyResponse: Response }> {
+  const { body, combo, config, strategy, allCombos, log, settings } = args;
+  if (strategy !== "jev") {
+    return orderRuntimeUnits({ strategy, executeModeUnits, combo, config, settings });
+  }
+  const jevOrdering = await orderJevRuntimeUnits({
+    units: executeModeUnits,
+    occupancySessionKey: resolveOccupancySessionKey(args.relayOptions),
+    body,
+    comboName: combo.name,
+    config,
+    instructions: combo.config?.jevInstructions,
+    settings,
+    sourceFormat: args.sourceFormat,
+    resilienceSettings: args.resilienceSettings,
+    allCombos: allCombos ?? [],
+    apiKeyAllowedConnections: args.apiKeyAllowedConnections,
+    hiddenModelsByProvider: args.hiddenModelsByProvider,
+    isModelAvailable: args.isModelAvailable,
+    invocationId: args.invocationId,
+    signal: args.signal,
+    log,
+  });
+  if (jevOrdering.earlyResponse) return { earlyResponse: jevOrdering.earlyResponse };
+  return {
+    units: jevOrdering.units,
+    executionStrategy: jevOrdering.executionStrategy,
+    stickyLimit: null,
+    stickyTargets: executeModeUnits,
+  };
+}
+
+/** Dispatch a runtime unit after resolving its target and request compatibility. */
+export async function tryRuntimeUnitDispatch(
+  args: RuntimeUnitDispatchArgs
+): Promise<Response | null> {
   const { body, combo, config, strategy, allCombos, log, settings } = args;
   const nestingContext = buildDefaultNesting(args.nesting, combo.name, config);
-  const nestedComboMode = normalizeNestedComboMode(config.nestedComboMode);
+  // Jev's spec treats a combo-ref as one opaque choice; never flatten child targets
+  // into the parent's choice set, even when a persisted combo predates execute mode.
+  const nestedComboMode =
+    strategy === "jev" ? "execute" : normalizeNestedComboMode(config.nestedComboMode);
 
   const executeModeUnits =
     nestedComboMode === "execute" && allCombos
@@ -777,13 +1217,8 @@ export async function tryRuntimeUnitDispatch(args: {
   const runtimeUnitsSupported = getStrategyTraits(strategy).runtimeUnitOrder !== "unsupported";
   if (!hasExecutableComboRef || !runtimeUnitsSupported) return null;
 
-  const ordering = await orderRuntimeUnits({
-    strategy,
-    executeModeUnits,
-    combo,
-    config,
-    settings,
-  });
+  const ordering = await orderRuntimeUnitsForStrategy(args, executeModeUnits);
+  if ("earlyResponse" in ordering) return ordering.earlyResponse;
   const {
     units: runtimeUnits,
     executionStrategy: unitExecutionStrategy,

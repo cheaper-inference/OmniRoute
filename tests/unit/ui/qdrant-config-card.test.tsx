@@ -5,16 +5,21 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next-intl", () => ({
+  useLocale: () => "en",
   useTranslations: () => (key: string, values?: Record<string, unknown>) => {
     if (values) return `${key}:${JSON.stringify(values)}`;
     return key;
   },
 }));
 
-vi.mock("@/shared/components", () => ({
-  Card: ({ children }: { children: React.ReactNode }) =>
-    React.createElement("div", { className: "card" }, children),
-}));
+vi.mock("@/shared/components", () => {
+  // The card nests its groups in `Card.Section`, so the mock has both.
+  const Card = ({ children }: { children: React.ReactNode }) =>
+    React.createElement("div", { className: "card" }, children);
+  const Section = ({ children }: { children: React.ReactNode }) =>
+    React.createElement("div", { className: "card-section" }, children);
+  return { Card: Object.assign(Card, { Section }) };
+});
 
 const MOCK_QDRANT_SETTINGS = {
   enabled: false,
@@ -33,6 +38,12 @@ function makeContainer(): HTMLElement {
   document.body.appendChild(container);
   cleanupCallbacks.push(() => container.remove());
   return container;
+}
+
+function createTestRoot(container: HTMLElement) {
+  const renderedRoot = createRoot(container);
+  cleanupCallbacks.push(() => renderedRoot.unmount());
+  return renderedRoot;
 }
 
 describe("QdrantConfigCard", () => {
@@ -65,8 +76,10 @@ describe("QdrantConfigCard", () => {
     });
   });
 
-  afterEach(() => {
-    while (cleanupCallbacks.length > 0) cleanupCallbacks.pop()?.();
+  afterEach(async () => {
+    await act(async () => {
+      while (cleanupCallbacks.length > 0) cleanupCallbacks.pop()?.();
+    });
     document.body.innerHTML = "";
     vi.clearAllMocks();
   });
@@ -75,7 +88,7 @@ describe("QdrantConfigCard", () => {
     const { default: QdrantConfigCard } =
       await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");
     const container = makeContainer();
-    const root = createRoot(container);
+    const root = createTestRoot(container);
     await act(async () => {
       root.render(<QdrantConfigCard />);
     });
@@ -119,7 +132,7 @@ describe("QdrantConfigCard", () => {
     const { default: QdrantConfigCard } =
       await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");
     const container = makeContainer();
-    const root = createRoot(container);
+    const root = createTestRoot(container);
     await act(async () => {
       root.render(<QdrantConfigCard />);
     });
@@ -167,14 +180,17 @@ describe("QdrantConfigCard", () => {
     expect(putCalls.length).toBeGreaterThan(0);
 
     const tutorial = container.querySelector(
-      "[data-testid='qdrant-setup-tutorial']",
+      "[data-testid='qdrant-setup-tutorial']"
     ) as HTMLButtonElement | null;
     expect(tutorial).toBeTruthy();
     await act(async () => {
       tutorial?.click();
     });
-    expect(container.querySelector("[role='dialog']")).toBeTruthy();
-    expect(container.textContent).toContain("Rafa Martins");  });
+    expect(document.body.querySelector("[role='dialog']")).toBeTruthy();
+    expect(document.body.querySelector("[role='dialog']")?.textContent).toContain(
+      "qdrantTutorialCredits"
+    );
+  });
 
   it("test connection button calls /api/settings/qdrant/health", async () => {
     const fetchMock = vi.fn().mockImplementation((url: string) => {
@@ -206,7 +222,7 @@ describe("QdrantConfigCard", () => {
     const { default: QdrantConfigCard } =
       await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");
     const container = makeContainer();
-    const root = createRoot(container);
+    const root = createTestRoot(container);
     await act(async () => {
       root.render(<QdrantConfigCard />);
     });
@@ -229,8 +245,12 @@ describe("QdrantConfigCard", () => {
       (c: [string]) => typeof c[0] === "string" && c[0] === "/api/settings/qdrant/health"
     );
     expect(healthCalls.length).toBeGreaterThan(0);
-    // Health OK result should be shown
+    // Health OK result should be shown and unlock the enable switch (#21115)
     expect(container.textContent).toContain("qdrant.healthOk");
+    const toggleBtn = container.querySelector(
+      "[data-testid='qdrant-enabled-switch']"
+    ) as HTMLButtonElement | null;
+    expect(toggleBtn?.disabled).toBe(false);
   });
 
   it("search test button calls /api/settings/qdrant/search and renders results", async () => {
@@ -259,16 +279,16 @@ describe("QdrantConfigCard", () => {
           });
         }
         if (url === "/api/settings/qdrant/search") {
-        return Promise.resolve({ ok: true, json: async () => ({ ok: true, results: [] }) });
-      }
-      return Promise.resolve({ ok: true, json: async () => ({}) });
+          return Promise.resolve({ ok: true, json: async () => ({ ok: true, results: [] }) });
+        }
+        return Promise.resolve({ ok: true, json: async () => ({}) });
       });
     globalThis.fetch = fetchMock;
 
     const { default: QdrantConfigCard } =
       await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");
     const container = makeContainer();
-    const root = createRoot(container);
+    const root = createTestRoot(container);
     await act(async () => {
       root.render(<QdrantConfigCard />);
     });
@@ -345,7 +365,7 @@ describe("QdrantConfigCard", () => {
     const { default: QdrantConfigCard } =
       await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");
     const container = makeContainer();
-    const root = createRoot(container);
+    const root = createTestRoot(container);
     await act(async () => {
       root.render(<QdrantConfigCard />);
     });
@@ -405,7 +425,7 @@ describe("QdrantConfigCard", () => {
     const { default: QdrantConfigCard } =
       await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");
     const container = makeContainer();
-    const root = createRoot(container);
+    const root = createTestRoot(container);
     await act(async () => {
       root.render(<QdrantConfigCard />);
     });
@@ -464,7 +484,7 @@ describe("QdrantConfigCard", () => {
     const { default: QdrantConfigCard } =
       await import("../../../src/app/(dashboard)/dashboard/memory/components/QdrantConfigCard");
     const container = makeContainer();
-    const root = createRoot(container);
+    const root = createTestRoot(container);
     await act(async () => {
       root.render(<QdrantConfigCard />);
     });

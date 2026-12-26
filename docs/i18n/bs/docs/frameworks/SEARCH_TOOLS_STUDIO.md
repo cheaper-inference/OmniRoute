@@ -35,53 +35,53 @@ Search Tools Studio transformiše `/dashboard/search-tools` iz osnovnog igrališ
 
 ---
 
-## Kartice
+## Tabs
 
-### Kartica Pretraga
+### Search Tab
 
-Razvija postojeće `SearchForm` + `ResultsPanel` + `RerankPanel` u karticu:
+Razvija postojeći `SearchForm` + `ResultsPanel` + `RerankPanel` u karticu:
 
-- Upit → rezultati (naslov, URL, isječak, ocjena relevantnosti).
-- Metapodaci provajdera u panelu Konfiguracija (trošak, kvota, status).
-- Sekcija za rerank: odaberite model za rerank, promijenite redoslijed rezultata, prikažite `positionDelta`.
-- Prazno stanje sa CTA (pozivom na akciju) kada nijedan provajder pretrage nije konfigurisan.
-- Istorija pretrage putem `SearchHistory.tsx`.
-- Poziva `POST /v1/search` (postojeći endpoint, bez izmjena).
+- Upit → rezultata (naslov, URL, isječak, ocjena relevantnosti).
+- Metapodaci dobavljača u oknu Config (cijena, kvota, status).
+- Odjeljak za ponovno rangiranje: odaberite model za ponovno rangiranje, promijenite redoslijed rezultata, pokažite `positionDelta`.
+- Prazno stanje sa CTA kada nije konfigurisan nijedan provajder pretraživanja.
+- Historija pretraživanja putem `SearchHistory.tsx`.
+- Poziva `POST /v1/search` (postojeća krajnja tačka, bez promjena).
 
-### Kartica Scrape
+### Scrape Tab
 
-Nova kartica za ekstrakciju sadržaja sa URL-a putem `POST /v1/web/fetch` (kreirano u planu 05):
+Nova kartica za izdvajanje sadržaja iz URL putem `POST /v1/web/fetch` (kreirano u planu 05):
 
-- Unos: URL + prekidač za cijelu stranicu + selektor formata (markdown / tekst / HTML).
-- Slanje → dohvat → renderovanje `ScrapeResult.tsx`.
-- `ScrapeResult` renderuje pregled markdowna + prekidač za sirovi prikaz.
-- Ograničenje: ako je tijelo odgovora > **256 KB**, UI prikazuje `(skraćeno, pogledaj sirovo)` i otvara sirovi prikaz u Monaco modalu (D21).
-- Panel metapodataka: provajder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), latencija, trošak, veličina odgovora, broj linkova.
-- Koristi `useScrapeFetch.ts` hook.
+- Unos: URL + preko cijele stranice birač + formata (markdown / text / HTML).
+- Pošalji → dohvati → render `ScrapeResult.tsx`.
+- `ScrapeResult` renderira pregled maraka + raw prekidač.
+- Cap: ako tijelo odgovora >** 256 KB** , UI prikazuje `(truncated, view raw)` i otvara se sirovo u modalnom načinu Monako (D21).
+- Panel metapodataka: provajder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), kašnjenje, cena, veličina odgovora, broj linkova.
+- Koristi `useScrapeFetch.ts` kuku.
 
-### Kartica Poređenje
+### Compare Tab
 
-Pokreće isti upit/URL na do **4 provajdera paralelno** (D22):
+Pokreće isti query/URL preko do** 4 provajdera paralelno** (D22):
 
-- Kolone jedna pored druge po provajderu.
-- Metrike: latencija, trošak, broj rezultata, veličina odgovora.
-- Izračunavanje preklapanja URL-ova za pretragu (broj zajedničkih URL-ova u odnosu na početni rezultat).
+- Uporedne kolone po provajderu.
+- metrika: kašnjenje, cijena, broj rezultata, veličina odgovora.
+- izračunavanje URL preklapanja za pretragu (broj zajedničkih URLs u odnosu na početni rezultat).
 - Poziva `POST /v1/search` (pretraga) ili `POST /v1/web/fetch` (scrape) po provajderu.
 
 ---
 
-## Panel Konfiguracija (Dijeljeno)
+## Okno za konfiguraciju (dijeljeno)
 
-`SearchToolsConfigPane.tsx` — uvijek vidljivo, može se skupiti.
+`SearchToolsConfigPane.tsx` — uvijek vidljiv, sklopiv.
 
-| Polje           | Napomene                                                                          |
-| --------------- | --------------------------------------------------------------------------------- |
-| Provajder       | Padajući meni sa statusnom oznakom (konfigurisano / nedostaje / ograničena stopa) |
-| Tip             | `web` ili `vijesti` (samo pretraga)                                               |
-| Cijela stranica | Prekidač za scrape — dohvaća cijelu stranicu naspram prvog vidljivog sadržaja     |
-| Format          | `markdown`, `tekst`, ili `html` (samo scrape)                                     |
-| Model za rerank | Opcioni model za rerank nakon pretrage                                            |
-| Istorija        | Sekcija istorije pretrage koja se može skupiti                                    |
+| Polje                     | Bilješke                                                                          |
+| ------------------------- | --------------------------------------------------------------------------------- |
+| Provajder                 | Padajući meni sa statusnom značkom (konfigurirano / nedostaje / stopa ograničena) |
+| Tip                       | `web` ili `news` (samo pretraga)                                                  |
+| Cijela stranica           | Prebaci za skrape — preuzima cijelu stranicu u odnosu na prvi vidljivi sadržaj    |
+| Format                    | `markdown`, `text` ili `html` (samo scrape)                                       |
+| Ponovno rangiranje modela | Opcioni model za ponovno rangiranje nakon pretraživanja                           |
+| Istorija                  | Sklopivi odjeljak historije pretraživanja                                         |
 
 ---
 
@@ -101,12 +101,27 @@ Pokreće isti upit/URL na do **4 provajdera paralelno** (D22):
 
 ## Katalog provajdera
 
-`ProviderCatalog.tsx` izlaže punu listu provajdera iz `GET /api/search/providers`
-(prošireno u F4 da uključi fetch provajdere):
+### DeepSeek Traži i dohvati
 
-| `kind` | `"search"` (20 provajdera) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+The**DeepSeek Search** kartica pripada pod** Search Providers** na `/dashboard/providers`, sa mogućnostima pretraživanja i preuzimanja. Koristi samostalne DeepSeek alate APIs, neovisno o DeepSeek modelu chata. Dodajte DeepSeek API ključ u `deepseek-search` ili pustite da pretraživanje i dohvaćanje ruta ponovo koristi aktivnu `deepseek` vezu za ćaskanje. Ograničenja veze s API ključem i dalje se primjenjuju na tu zamjenu.
 
-Status se **izvodi u vrijeme zahtjeva** provjerom da li akreditivi postoje i da li su svi ključevi trenutno u cooldown-u.
+`POST /v1/search` koristi DeepSeek pretragu samo kada ga zahtjev imenuje. Zahtjev bez `provider` nastavlja birati između ostalih provajdera pretraživanja, čak i kada je DeepSeek veza aktivna.
+
+Koristite `provider: "deepseek-search"` sa `POST /v1/search` ili `POST /v1/web/fetch` (takođe dostupno putem postojećih MCP web alata). Pretraživanje dodatno prihvaća pseudonim zahtjeva `deepseek`. Pretraga podržava web rezultate, 1–50 rezultata i upite od 1–128 Unicode znakova uključujući filtere. `domain_filter`, `language` i day/week/month/year `time_range` mapiraju u operatore upita. Postojeći operatori upita su sačuvani. `provider_options` podržava `need_content`, `ori_question` i `localization` baziran na IP-u; `content_options.full_page` također omogućava `need_content`.
+
+Zemlja, pomak paginacije, satni rasponi i `content_options.max_characters` se odbijaju umjesto da se tiho zanemaruju. Dohvaćanje prihvata HTTP(S) URLs bez ugrađenih vjerodajnica, vraća samo Markdown, ograničava vraćeni sadržaj na 100.000 znakova i ne podržava dubinu indeksiranja ili čekanje selektora. Obje uzvodne krajnje tačke su fiksne, a preusmjeravanja su onemogućena radi zaštite API ključa.
+
+Svaki uspješan neprazan upstream zahtjev košta** $0,00075** , nezavisno od broja rezultata. Prazni rezultati pretrage i kvarovi koštaju nula; keširani odgovori pretraživanja ne upućuju još jedan upstream poziv. Ovo je samostalna API cijena: pretrage koje model radi kroz DeepSeek-ove alate na strani servera se ne naplaćuju po zahtjevu (samo tokeni modela). Pogledajte [službeni vodič za pretraživanje i dohvat](https://api-docs.deepseek.com/guides/search/).
+
+### Kataloški odgovor
+
+`ProviderCatalog.tsx` izlaže potpunu listu dobavljača iz `GET /api/search/providers` (prošireno u F4 da bi uključilo dobavljače preuzimanja):
+
+| `kind` | `"search"` (24 provajdera) ili `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, okretno-pretraga, anysearch-search, paralelno-pretraga, keenable-search) |
+
+Status je** izvedeno u trenutku zahtjeva** provjerom da li postoje vjerodajnice i da li su svi ključevi trenutno u fazi hlađenja.
+
+`codex-search` (Codex Web Search) nema vlastiti ključ: ponovo koristi povezani Codex (ChatGPT) račun, tako da svako pretraživanje troši ChatGPT kvotu pretplate i traje oko 10–40 s. Pokreće se kada ga zahtjev imenuje; za automatski odabir potrebna je zastavica funkcije `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` (podrazumevano isključena).
 
 ---
 
@@ -118,18 +133,18 @@ Rezervisano mjesto za API ključ je uvijek `$OMNIROUTE_API_KEY` (D11, dijeljeno 
 
 ---
 
-## Promjene na backendu
+## Backend Changes
 
-Bila je potrebna samo jedna promjena na backendu za ovu funkciju:
+Za ovu funkciju bila je potrebna samo jedna pozadinska promjena:
 
-### Proširen `GET /api/search/providers`
+### Extended `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` je proširen da:
+`src/app/api/search/providers/route.ts` je proširena na:
 
-- Uključi svih 6 fetch provajdera (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) u niz.
-- Dodaj `kind: "search" | "fetch"` svakoj stavci.
-- Dodaj `status: "configured" | "missing" | "rate_limited"` izveden iz trenutnog stanja akreditiva.
-- Održava kompatibilnost unazad — postojeća polja (`id`, `name`, itd.) ostaju nepromijenjena.
+- Uključite sve dobavljače preuzimanja (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) u niz.
+- Dodajte `kind: "search" | "fetch"` svakoj stavci.
+- Dodajte `status: "configured" | "missing" | "rate_limited"` izvedenu iz stanja vjerodajnice uživo.
+- Održavajte kompatibilnost unatrag — postojeća polja (`id`, `name`, itd.) nepromijenjena.
 
 ---
 

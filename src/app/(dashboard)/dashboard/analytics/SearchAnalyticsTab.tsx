@@ -9,6 +9,11 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { InlineCode } from "@omniroute/ui-kit/inline-code";
+import { Progress } from "@omniroute/ui-kit/progress";
+import Card from "@/shared/components/Card";
+import Icon from "@/shared/components/Icon";
+import { Spinner } from "@/shared/components/Loading";
 
 interface SearchStats {
   total: number;
@@ -20,6 +25,34 @@ interface SearchStats {
   last24h: Array<{ hour: string; count: number }>;
   cacheHitRate: number;
   avgDurationMs: number;
+  freeTier?: unknown;
+}
+
+interface FreeTierSummary {
+  list: string;
+  total: number;
+}
+
+function isFreeTierSummary(value: unknown): value is FreeTierSummary {
+  if (!value || typeof value !== "object") return false;
+  const candidate = value as Partial<FreeTierSummary>;
+  return typeof candidate.list === "string" && isFiniteNumber(candidate.total);
+}
+
+function FreeTierNote({ freeTier }: { freeTier: unknown }) {
+  const t = useTranslations("analytics");
+  if (!isFreeTierSummary(freeTier) || freeTier.total <= 0) return null;
+  return (
+    <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
+      <Icon name="check_circle" size={16} className="text-success mt-0.5" />
+      <span>
+        {t("searchAnalyticsFreeTierSummary", {
+          list: freeTier.list,
+          total: freeTier.total.toLocaleString("en-US"),
+        })}
+      </span>
+    </div>
+  );
 }
 
 function isFiniteNumber(value: unknown): value is number {
@@ -80,14 +113,14 @@ function StatCard({
   sub?: string;
 }) {
   return (
-    <div className="card p-4 flex flex-col gap-1">
+    <Card className="p-4 flex flex-col gap-1">
       <div className="flex items-center gap-2 text-text-muted text-sm">
-        <span className="material-symbols-outlined text-[18px]">{icon}</span>
+        <Icon name={icon} size={18} />
         {label}
       </div>
-      <div className="text-2xl font-bold text-text">{value}</div>
+      <div className="text-2xl font-semibold text-text-main">{value}</div>
       {sub && <div className="text-xs text-text-muted">{sub}</div>}
-    </div>
+    </Card>
   );
 }
 
@@ -108,17 +141,12 @@ function ProviderBar({
   return (
     <div className="flex flex-col gap-1">
       <div className="flex justify-between text-sm">
-        <span className="font-medium text-text">{provider}</span>
+        <span className="font-medium text-text-main">{provider}</span>
         <span className="text-text-muted">
           {count} {queriesLabel} · ${costUsd.toFixed(4)}
         </span>
       </div>
-      <div className="h-2 rounded-full bg-bg-muted overflow-hidden">
-        <div
-          className="h-full rounded-full bg-primary transition-all"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+      <Progress aria-label={provider} aria-valuetext={`${pct}%`} value={pct} animate={false} />
       <div className="text-xs text-text-muted text-right">{pct}%</div>
     </div>
   );
@@ -154,8 +182,8 @@ export default function SearchAnalyticsTab() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-16 text-text-muted">
-        <span className="material-symbols-outlined animate-spin mr-2">progress_activity</span>
+      <div role="status" className="flex items-center justify-center py-16 text-text-muted">
+        <Spinner decorative size="sm" className="mr-2" />
         {t("searchAnalyticsLoading")}
       </div>
     );
@@ -163,15 +191,15 @@ export default function SearchAnalyticsTab() {
 
   if (error || !stats) {
     return (
-      <div className="card p-6 text-center text-text-muted">
-        <span className="material-symbols-outlined text-[32px] mb-2 block">search_off</span>
+      <Card className="p-6 text-center text-text-muted">
+        <Icon name="search_off" size={32} className="mb-2 block" />
         {error || t("searchAnalyticsNoData")}
         <p className="text-xs mt-2">
           {t.rich("searchAnalyticsNoDataDescription", {
-            code: (chunks) => <code className="bg-bg-muted px-1 rounded">{chunks}</code>,
+            code: (chunks) => <InlineCode>{chunks}</InlineCode>,
           })}
         </p>
-      </div>
+      </Card>
     );
   }
 
@@ -213,9 +241,9 @@ export default function SearchAnalyticsTab() {
 
       {/* Provider Breakdown */}
       {providers.length > 0 && (
-        <div className="card p-5">
-          <h3 className="font-semibold text-text mb-4 flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-[20px]">hub</span>
+        <Card className="p-5">
+          <h3 className="text-text-main mb-4 flex items-center gap-2">
+            <Icon name="hub" size={20} className="text-primary" />
             {t("searchAnalyticsProviderBreakdown")}
           </h3>
           <div className="flex flex-col gap-4">
@@ -230,34 +258,23 @@ export default function SearchAnalyticsTab() {
               />
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Empty state */}
       {stats.total === 0 && (
-        <div className="card p-8 text-center text-text-muted">
-          <span className="material-symbols-outlined text-[48px] mb-3 block text-primary opacity-50">
-            travel_explore
-          </span>
-          <p className="font-medium text-text">{t("searchAnalyticsNoSearchesYet")}</p>
+        <Card className="p-8 text-center text-text-muted">
+          <Icon name="travel_explore" size={48} className="mb-3 block text-primary opacity-50" />
+          <p className="font-medium text-text-main">{t("searchAnalyticsNoSearchesYet")}</p>
           <p className="text-sm mt-1">
             {t.rich("searchAnalyticsEmptyDescription", {
-              code: (chunks) => <code className="bg-bg-muted px-1 rounded">{chunks}</code>,
+              code: (chunks) => <InlineCode>{chunks}</InlineCode>,
             })}
           </p>
-        </div>
+        </Card>
       )}
 
-      {/* Free tier note */}
-      <div className="text-xs text-text-muted border border-border rounded-lg p-3 flex items-start gap-2">
-        <span className="material-symbols-outlined text-[16px] text-green-500 mt-0.5">
-          check_circle
-        </span>
-        <span>
-          <strong>{t("freeTierAvailable")}:</strong> Serper (2,500/mo), Brave (2,000/mo), Exa
-          (1,000/mo), Tavily (1,000/mo) — total 6,500+ free searches/month with automatic failover.
-        </span>
-      </div>
+      <FreeTierNote freeTier={stats.freeTier} />
     </div>
   );
 }

@@ -46,35 +46,35 @@ omniroute configure codex                # ← ينشئ ملف تعريف Codex 
 
 ## الاتصال
 
-### باستخدام كلمة مرور الإدارة (التهيئة الأولية)
+### باستخدام كلمة مرور الإدارة (bootstrap)
 
 ```bash
 omniroute connect 192.168.0.15
-# كلمة مرور الإدارة لـ http://192.168.0.15:20128: ********
-# ✔ تم الاتصال بـ http://192.168.0.15:20128 — السياق '192.168.0.15' (النطاق: admin)
+# Management password for http://192.168.0.15:20128: ********
+# ✔ Connected to http://192.168.0.15:20128 — context '192.168.0.15' (scope: admin)
 ```
 
-تُصدر آلية كلمة المرور رمز **admin** افتراضيًا (بما أنك تملك كلمة المرور،
-فلديك بالفعل تحكم كامل). قلّل النطاق باستخدام `--scope`:
+تدفق كلمة المرور النعناع** مسؤل** الرمز المميز بشكل افتراضي (أنت تحمل كلمة المرور، بحيث يكون لديك بالفعل التحكم الكامل). Downscope مع `--scope`:
 
 ```bash
 omniroute connect 192.168.0.15 --scope write
 ```
 
-الخيارات: `--port <p>` (عندما لا يتضمن المضيف منفذًا)، و`--name <ctx>` (اسم السياق)،
-و`--scope read|write|admin`. يُستخدم عنوان URL الكامل كما هو:
-`omniroute connect https://omni.example.com`.
+الخيارات: `--port <p>` (عندما لا يكون لدى المضيف أي شيء)، `--name <ctx>` (اسم السياق)، `--scope read|write|admin`. يتم تكريم URL الكامل كما هو: `omniroute connect https://omni.example.com`.
 
-### باستخدام رمز مُنشأ مسبقًا
+عندما يتم تمكين المصادقة الثنائية للوحة المعلومات (إعدادات → Security)، يتم رفض كلمة المرور وحدها: ثم يطلب CLI الرمز من تطبيق المصادقة (أو رمز الاسترداد). قم بتمريرها مقدمًا باستخدام `--totp <code>` للاستخدام غير التفاعلي.
 
-أنشئ رمزًا محدد النطاق في لوحة التحكم (أو باستخدام `omniroute tokens create`) ثم
-الصقه — لا حاجة إلى كلمة مرور:
+يتبع تدفق كلمة المرور سياسة تسجيل الدخول الخاصة بلوحة المعلومات. عندما يكون OIDC هو مسار تسجيل الدخول الوحيد، أو عندما يكون تسجيل الدخول باستخدام مفتاح المرور فقط قيد التشغيل، يتم رفض `omniroute connect` باستخدام `403` بنفس طريقة تسجيل الدخول بكلمة مرور لوحة المعلومات؛ وفي وضع مفتاح المرور فقط، يظل يعمل من المضيف نفسه. استخدم رمزًا مميزًا تم إنشاؤه مسبقًا بدلاً من ذلك (القسم التالي).
+
+### مع رمز مميز تم إنشاؤه مسبقًا
+
+أنشئ رمزًا مميزًا محدد النطاق في لوحة المعلومات (أو باستخدام `omniroute tokens create`) والصقه — دون الحاجة إلى كلمة مرور:
 
 ```bash
 omniroute connect 192.168.0.15 --key oma_live_xxxxxxxx
 ```
 
-تتحقق واجهة سطر الأوامر منه عبر `GET /api/cli/whoami` وتحفظه بوصفه السياق النشط.
+يقوم CLI بالتحقق من صحته عبر `GET /api/cli/whoami` ويحفظه كسياق نشط.
 
 ---
 
@@ -191,51 +191,36 @@ ssh -L 20128:127.0.0.1:20128 user@your-vps
 
 ---
 
-## توصيل Codex / Grok في تثبيت بعيد (موفّرو الاسترجاع الحلقي الثابت)
+## توصيل Codex / Grok بالتثبيت عن بعد (موفري الاسترجاع الثابت)
 
-تُسجّل Codex وxAI ‏(`xai-oauth`) وGrok CLI ‏(`grok-cli`) عنوان
-`redirect_uri` **ثابتًا** للاسترجاع الحلقي مع تطبيق OAuth التابع لها. لا يمكن لـ OmniRoute تغييره — إذ
-يعيد الموفّر المتصفح دائمًا إلى العنوان نفسه المضمّن مسبقًا:
+Codex و xAI (`xai-oauth`) و Grok CLI (`grok-cli`) سجل أ** مُثَبَّت** الاسترجاع `redirect_uri` مع تطبيق OAuth المنبع الخاص بهم. لا يمكن لـ OmniRoute تغييره — يقوم الموفر دائمًا بإرسال المتصفح مرة أخرى إلى نفس العنوان المشفر:
 
-| الموفّر     | عنوان الاسترجاع الثابت الذي يعيد الموفّر التوجيه إليه |
-| ----------- | ----------------------------------------------------- |
-| `codex`     | `http://localhost:1455/auth/callback`                 |
-| `xai-oauth` | `http://127.0.0.1:56121/callback`                     |
-| `grok-cli`  | `http://127.0.0.1:56122/callback`                     |
+| مزود        | تم إصلاح رد الاتصال الذي يعيد الموفر التوجيه إليه |
+| ----------- | ------------------------------------------------- |
+| `codex`     | `http://localhost:1455/auth/callback`             |
+| `xai-oauth` | `http://127.0.0.1:56121/callback`                 |
+| `grok-cli`  | `http://127.0.0.1:56122/callback`                 |
 
-يشير `localhost` هنا إلى **الجهاز الذي يعمل عليه المتصفح**، بينما يستمع خادم
-استرجاع PKCE الخاص بـ OmniRoute على الواجهة الحلقية **للخادم**. إذا فتحت لوحة المعلومات عبر
-عنوان LAN مثل `http://192.168.0.15:20128` فلن يلتقي الطرفان أبدًا: إذ يُسلَّم رمز
-التفويض إلى `localhost:1455` على حاسوبك المحمول، حيث لا توجد خدمة تستمع،
-ويفشل الموفّر في تسجيل الدخول من دون إظهار خطأ.
+`localhost` هناك يعني** الجهاز الذي يقوم بتشغيل المتصفح** ، بينما يستمع خادم رد الاتصال PKCE الخاص بـ OmniRoute إلى** الخادم** الاسترجاع. افتح لوحة المعلومات على عنوان LAN مثل `http://192.168.0.15:20128` ولن يلتقيا أبدًا: يتم تسليم رمز التفويض إلى `localhost:1455` الكمبيوتر المحمول الخاص بك، حيث لا يوجد شيء يستمع، ويفشل الموفر في تسجيل الدخول دون ظهور خطأ.
 
-تكتشف لوحة المعلومات هذا قبل فتح النافذة المنبثقة وتعرض أمر النفق
-بدلًا من السماح بفشل تسجيل الدخول بصمت (#8046).
+تكتشف لوحة المعلومات ذلك قبل فتح النافذة المنبثقة وتعرض أمر النفق بدلاً من ترك تسجيل الدخول يفشل بصمت (#8046).
 
-### الإصلاح — إعادة توجيه **كلا** المنفذين
+### إصلاح — إلى الأمام** كلاهما** الموانئ
 
 ```bash
-# على الجهاز الذي يعمل عليه المتصفح:
+# On the machine running the BROWSER:
 ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
-# ثم انتقل إلى http://localhost:20128 وصِل Codex من هناك
+# then browse to http://localhost:20128 and connect Codex from there
 ```
 
-يلزم إعداد عمليتَي إعادة توجيه، وستظل العملية تفشل إذا أُعيد توجيه منفذ واحد فقط:
+مطلوب عمليتي توجيه، ولا تزال عملية إعادة توجيه واحدة فقط فاشلة:
 
-- **`20128`** (منفذ لوحة المعلومات) يجعل المصدر localhost محليًا فعليًا، وهذا ما
-  يدفع OmniRoute إلى تشغيل خادم استرجاع PKCE أصلًا — فمصدر LAN لا
-  يصل إلى ذلك الفرع أبدًا.
-- **`1455`** (منفذ الاسترجاع الثابت للموفّر) هو الوجهة التي يُعاد المتصفح
-  إليها؛ لذا يجب تمريره عبر النفق إلى الواجهة الحلقية للخادم.
+- **`20128`** (منفذ لوحة المعلومات) يجعل الأصل مضيفًا محليًا حقيقيًا، وهو ما يجعل OmniRoute يبدأ خادم رد الاتصال PKCE على الإطلاق — ولا يصل أصل LAN أبدًا إلى هذا الفرع.
+- **`1455`** (منفذ رد الاتصال الثابت الخاص بالموفر) هو المكان الذي يتم إرسال المتصفح إليه مرة أخرى؛ يجب أن يمر عبر النفق إلى استرجاع الخادم.
 
-استبدل `1455` بـ `56121`/`56122` عند توصيل xAI أو Grok CLI، واستبدل `20128`
-بمنفذ لوحة المعلومات الفعلي لديك. أبقِ النفق مفتوحًا حتى يظهر الاتصال على أنه
-نشط.
+قم بتبديل `1455` بـ `56121`/`56122` عند توصيل xAI أو Grok CLI، و `20128` بمنفذ لوحة المعلومات الفعلي. أبقِ النفق مفتوحًا حتى يظهر الاتصال نشطًا.
 
-> **لا يتوفر وصول SSH؟** تقبل Codex وGrok CLI أيضًا رمزًا ملصقًا — عبر علامة التبويب **Paste API
-> Key** / **Import auth.json** في مربع حوار الاتصال. لا يستخدم هذا المسار عنوان استرجاع
-> حلقيًا، ولذلك يعمل من أي مصدر. تقبل Codex أيضًا رمز وصول مجردًا
-> أو بيانات جلسة `~/.codex/auth.json`.
+> **لا الوصول إلى SSH ؟** يقبل Codex و Grok CLI أيضًا الرمز المميز الملصق — the** لصق مفتاح API** /** استيراد auth.json** علامة التبويب في مربع حوار الاتصال. لا يحتوي هذا المسار على رد اتصال استرجاعي، لذا فهو يعمل من أي أصل. يقبل Codex بالإضافة إلى ذلك رمز الوصول المجرد أو blob لجلسة `~/.codex/auth.json`. يتم إدخال رمز الوصول الشخصي Codex غير الشفاف (`at-...`) في ملف** رمز الوصول** فاتورة غير مدفوعة. يتم فحص الحساب قبل حفظ الرمز المميز. يتمتع الرمز المميز بعمر محدود ويجب تدويره، حتى عندما لا يعرض المُصدر أي انتهاء صلاحية. لا يؤدي حذف الاتصال المحلي إلى إلغاء الرمز المميز للمنبع. قم بإلغائه على https://chatgpt.com/admin/access-tokens. وهذا توافق مع بيانات الاعتماد الرسمية للنشر الخاص الموثوق به، وليس تأييدًا. تصف صفحة رمز الوصول المخصصة حاليًا مساحات عمل Business وEnterprise؛ لا تزال مستندات مصادقة Codex العامة تصف Enterprise.
 
 ---
 
@@ -243,103 +228,95 @@ ssh -L 20128:127.0.0.1:20128 -L 1455:127.0.0.1:1455 <user>@192.168.0.15
 
 ```bash
 omniroute tokens create --name "laptop" --scope write [--expires 30]
-#   ↳ يطبع السر مرة واحدة فقط — انسخه الآن
-omniroute tokens list                 # مخفي جزئيًا: المعرّف، الاسم، النطاق، البادئة، الحالة، انتهاء الصلاحية
+#   ↳ يطبع السر مرة واحدة فقط، فانسخه الآن
+omniroute tokens list                 # مُقنّعة: المعرّف والاسم والنطاق والبادئة والحالة والانتهاء
 omniroute tokens revoke <id|prefix>   # إلغاء فوري
 omniroute tokens scopes               # شرح النطاقات الثلاثة
 ```
 
-تتطلب أوامر `tokens` بيانات اعتماد **مسؤول**. يمكنك أيضًا إدارة الرموز في
-لوحة المعلومات ضمن **Settings → Access Tokens** (إنشاء، إلغاء، نسخ لمرة واحدة).
+تتطلب أوامر `tokens` بيانات اعتماد من نوع **admin**. ويمكنك أيضًا إدارة الرموز في
+لوحة التحكم ضمن **Settings ← Access Tokens** (الإنشاء، والإلغاء، والنسخ مرة واحدة).
+
+لا يمكن سكّ رمز بصلاحيات أعلى مما يملكه منشئه. ولا يُنشئ رمز `admin` إلا المشغّل: أي جلسة لوحة التحكم، أو CLI المحلية على الخادم نفسه، أو `omniroute connect` مع كلمة المرور. وتستطيع بيانات الاعتماد الآلية (رمز وصول `admin`، أو مفتاح API بنطاق `manage`/`admin`) سكّ رموز `write` و`read` فقط، فإذا طلبت `--scope admin` تُعيد `403`. وتعطيل تسجيل الدخول لا يفتح باب السكّ: فرمز الوصول بأي نطاق هو بيانات اعتماد تقبلها المسارات المصادَقة دائمًا، فيتلقى الاستدعاء المجهول الخطأ `401` مهما كان النطاق.
 
 ---
 
-## إعداد واجهة CLI للبرمجة من الكتالوج البعيد
+## إعداد CLI للبرمجة من كتالوج البعيد
 
-يقرأ `omniroute configure` كتالوج النماذج المباشر **للخادم النشط** ويكتب
-إعدادًا على جهازك **أنت**.
+يقرأ `omniroute configure` كتالوج النماذج الحي للخادم **النشط**، ويكتب إعدادًا على **جهازك** أنت.
 
 ```bash
 omniroute configure codex
-#   الموفّرون: glm، kmc، ollamacloud، opencode-go، …
-#   الموفّر: glm
-#   معرّف النموذج: glm/glm-5.2
-#   ✔ تمت كتابة ~/.codex/glm52.config.toml
-#   استخدمه:  codex --profile glm52
+#   Providers: glm, kmc, ollamacloud, opencode-go, …
+#   Provider: glm
+#   Model id: glm/glm-5.2
+#   ✔ Wrote ~/.codex/glm52.config.toml
+#   Use it:  codex --profile glm52
 
-# وضع غير تفاعلي
+# غير تفاعلي
 omniroute configure codex --provider glm --model glm/glm-5.2 --name glm52
 
-# أبقِ نموذجًا كثير الاستخدام أعلى أداة الاختيار التفاعلية
+# أبقِ نموذجًا كثير الاستخدام في أعلى منتقي التفاعل
 omniroute configure codex --provider glm --model glm/glm-5.2 --favorite --yes
 ```
 
-تحتفظ أداة الاختيار بمعرّفات النماذج فقط (ولا تحتفظ أبدًا بعناوين URL أو بيانات الاعتماد) في ملف
-`model-preferences.json` المحلي، مع فصلها حسب السياق وهدف CLI. تُعرض المفضلات
-قبل الاختيارات الحديثة؛ استخدم `--unfavorite` لإزالة نموذج محدد
-من قائمة ذلك السياق/الهدف.
+يحتفظ المنتقي بمعرّفات النماذج فقط (دون عناوين URL أو بيانات اعتماد) في الملف المحلي
+`model-preferences.json`، مُحدَّدةً بالسياق وهدف CLI. وتظهر المفضلات قبل الاختيارات الأخيرة، ويزيل `--unfavorite` النموذج المختار من قائمة ذلك السياق/الهدف.
 
-يشير ملف التعريف المكتوب إلى مفتاح الاستدلال عبر متغير بيئة
-(`OMNIROUTE_API_KEY`) — ولا يُكتب السر على القرص مطلقًا. لإعداد Codex الأساسي
-لمرة واحدة (كتلة `[model_providers.omniroute]`)، راجع
-[CODEX-CLI-CONFIGURATION.md](./CODEX-CLI-CONFIGURATION.md).
+يشير الملف الشخصي المكتوب إلى مفتاح الاستدلال عبر متغير البيئة (`OMNIROUTE_API_KEY`)، فلا يُكتب السر على القرص أبدًا. أما الإعداد الأساسي لمرة واحدة في Codex (كتلة `[model_providers.omniroute]`) فانظر [دليل إعداد Codex CLI](./CODEX-CLI-CONFIGURATION.md).
 
-### تشغيل واجهة CLI مقابل الخادم البعيد (من دون كتابة إعداد)
+### تشغيل CLI مقابل الخادم البعيد (دون كتابة إعداد)
 
-يراعي `omniroute run <target>` أيضًا السياق النشط: إذ يُحقن عنوان URL الأساسي البعيد
-وبيانات اعتماد السياق في العملية المُشغَّلة فقط.
+يحترم `omniroute run <target>` السياق النشط أيضًا: يُحقن عنوان URL الأساسي للخادم البعيد وبيانات اعتماد السياق في العملية المُشغَّلة فقط.
 
 ```bash
 omniroute connect 192.168.0.15
-omniroute run claude   --model openai/gpt-5.4          # Claude Code ← الخادم البعيد
+omniroute run claude   --model openai/gpt-5.4          # Claude Code ← البعيد
 omniroute run gemini   --model glm/glm-5.2 -- --skip-trust -p "hello"
 omniroute run opencode --model glm/glm-5.2 -- run "reply OK"
 
-# عاين بدقة ما سيُشغَّل (أسماء مفاتيح البيئة فقط، وليس القيم مطلقًا):
+# معاينة ما سيُشغَّل بالضبط (أسماء مفاتيح البيئة فقط، لا قيمها):
 omniroute run codex --dry-run --json
 ```
 
 الأهداف: `claude` و`codex` و`aider` و`goose` و`opencode` و`qwen` و`gemini`
-(المصدر الوحيد: `bin/cli/cli-manifest.mjs`). يعمل Qwen وGemini باستخدام
-مجلد رئيسي مؤقت ومعزول يُحذف عند الخروج، ولذلك لا تلمس عملية التشغيل
-إعدادات أدواتك الشخصية — ولا تُسرّب أي شيء إليها.
+(المصدر الوحيد: `bin/cli/cli-manifest.mjs`). ويعمل Qwen وGemini بمجلد منزل معزول ومؤقت يُحذف عند الخروج، فلا يمسّ التشغيل إعدادات أدواتك الشخصية ولا يتسرب إليها.
 
-### أوامر الإعداد الخاصة بكل واجهة CLI
+### أوامر الإعداد لكل CLI
 
-لكل واجهة CLI مدعومة أمر إعداد يدرك الخادم البعيد (وتراعي جميعها السياق
-النشط، أو `--remote <url> --api-key <key>`):
+كل CLI مدعومة لها أمر إعداد يدرك الخادم البعيد (وكلها تحترم السياق النشط، أو `--remote <url> --api-key <key>`):
 
-| واجهة سطر الأوامر | الأمر                      | ما يكتبه                                                                                                                                                                                 |
-| ----------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Codex             | `omniroute setup-codex`    | ملفات تعريف `~/.codex/<name>.config.toml` (لكل نموذج)                                                                                                                                    |
-| Claude Code       | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (لكل نموذج)                                                                                                                                    |
-| OpenCode          | `omniroute setup-opencode` | `~/.config/opencode/opencode.json` — موفّر `omniroute` المتوافق مع openai، مع كل نماذج الكتالوج (شغّل `opencode -m omniroute/<model>`)                                                   |
-| Cline             | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (وضع واجهة سطر الأوامر) + يطبع إعدادات إضافة VS Code للصقها (متوافق مع OpenAI، وعنوان URL الأساسي **من دون** `/v1`)                           |
-| Kilo Code         | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (واجهة سطر الأوامر) + إعدادات VS Code ‏`kilocode.*` — متوافق مع OpenAI، وعنوان URL الأساسي **مع** `/v1`                                                  |
-| Continue          | `omniroute setup-continue` | `~/.continue/config.yaml` ‏(VS Code/JetBrains + واجهة `cn` لسطر الأوامر) — ‏`provider: openai`، و`apiBase` **مع** `/v1`، والمفتاح عبر `${{ secrets.OMNIROUTE_API_KEY }}`                 |
-| Cursor            | `omniroute setup-cursor`   | يطبع الخطوات داخل التطبيق (الإعدادات ← النماذج ← تجاوز عنوان URL الأساسي لـ OpenAI **مع** `/v1` + المفتاح + النموذج). إعداد Cursor هو SQLite مبهم — لوحة الدردشة فقط                     |
-| Roo Code          | `omniroute setup-roo`      | يكتب ملف JSON لاستيراد Roo ‏(`~/.omniroute/roo-settings.json`) + يضبط `roo-cline.autoImportSettingsPath` + يطبع خطوات واجهة المستخدم (متوافق مع OpenAI، وعنوان URL الأساسي **مع** `/v1`) |
-| Crush             | `omniroute setup-crush`    | `~/.config/crush/crush.json` — موفّر `openai-compat`، و`base_url` **مع** `/v1`، والمفتاح عبر `$OMNIROUTE_API_KEY`                                                                        |
-| Goose             | `omniroute setup-goose`    | `~/.config/goose/config.yaml` ‏(`GOOSE_PROVIDER=openai` + ‏`OPENAI_HOST` **من دون** `/v1` + ‏`GOOSE_MODEL`) + وصفة متغيرات البيئة                                                        |
-| Aider             | `omniroute setup-aider`    | `~/.aider.conf.yml` ‏(`openai-api-base` **من دون** `/v1` + ‏`model: openai/<id>`) + وصفة متغيرات البيئة (`aider --message --yes`)                                                        |
-| Qwen Code         | `omniroute setup-qwen`     | إدخال V4 ‏`modelProviders.openai` في `~/.qwen/settings.json` + ‏`OMNIROUTE_API_KEY` في `~/.qwen/.env`                                                                                    |
+| CLI         | Command                    | What it writes                                                                                                                                                              |
+| ----------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Codex       | `omniroute setup-codex`    | ملفات تعريف `~/.codex/<name>.config.toml` (لكل نموذج)                                                                                                                       |
+| Claude Code | `omniroute setup-claude`   | `~/.claude/profiles/<name>/settings.json` (لكل نموذج)                                                                                                                       |
+| OpenCode    | `omniroute setup-opencode` | `~/.config/opencode/opencode.json`: مزوّد `omniroute` المتوافق مع openai مع كل نماذج الكتالوج (شغّل `opencode -m omniroute/<model>`)                                        |
+| Cline       | `omniroute setup-cline`    | `~/.cline/data/{globalState,secrets}.json` (وضع CLI) + يطبع إعدادات امتداد VS Code لتلصقها (متوافق مع OpenAI، وعنوان Base URL **دون** `/v1`)                                |
+| Kilo Code   | `omniroute setup-kilo`     | `~/.local/share/kilo/auth.json` (CLI) + إعدادات `kilocode.*` لـ VS Code، متوافقة مع OpenAI، وعنوان Base URL **مع** `/v1`                                                    |
+| Continue    | `omniroute setup-continue` | `~/.continue/config.yaml` (VS Code/JetBrains + CLI الأمر `cn`): `provider: openai`، و`apiBase` **مع** `/v1`، والمفتاح عبر `${{ secrets.OMNIROUTE_API_KEY }}`                |
+| Cursor      | `omniroute setup-cursor`   | يطبع خطوات داخل التطبيق (Settings ← Models ← Override OpenAI Base URL **مع** `/v1` + المفتاح + النموذج). إعداد Cursor قاعدة SQLite مُعتمة، ونافذة الدردشة فقط               |
+| Roo Code    | `omniroute setup-roo`      | يكتب ملف JSON لاستيراد Roo (`~/.omniroute/roo-settings.json`) ويضبط `roo-cline.autoImportSettingsPath` ويطبع خطوات الواجهة (متوافق مع OpenAI، وعنوان Base URL **مع** `/v1`) |
+| Crush       | `omniroute setup-crush`    | `~/.config/crush/crush.json`: مزوّد `openai-compat`، و`base_url` **مع** `/v1`، والمفتاح عبر `$OMNIROUTE_API_KEY`                                                            |
+| Zed         | `omniroute setup-zed`      | `~/.config/zed/settings.json`: `language_models.openai_compatible.omniroute`، و`api_url` **مع** `/v1`، ويقرأ Zed المفتاح من `$OMNIROUTE_API_KEY` (ولا يُكتب أبدًا)          |
+| Goose       | `omniroute setup-goose`    | `~/.config/goose/config.yaml` (`GOOSE_PROVIDER=openai` + `OPENAI_HOST` **دون** `/v1` + `GOOSE_MODEL`) + وصفة بيئة (env recipe)                                              |
+| Aider       | `omniroute setup-aider`    | `~/.aider.conf.yml` (`openai-api-base` **دون** `/v1` + `model: openai/<id>`) + وصفة بيئة (`aider --message --yes`)                                                          |
+| Qwen Code   | `omniroute setup-qwen`     | إدخال `modelProviders.openai` بالإصدار V4 في `~/.qwen/settings.json` + `OMNIROUTE_API_KEY` في `~/.qwen/.env`                                                                |
 
 ```bash
-# OpenCode (موفّر متوافق مع openai، وجميع نماذج الكتالوج، وخادم VPS بعيد)
+# OpenCode (مزوّد متوافق مع openai، كل نماذج الكتالوج، VPS بعيد)
 omniroute setup-opencode --remote http://192.168.0.15:20128 --api-key oma_live_xxx
-omniroute setup-opencode --only glm,kimi        # الاحتفاظ بالنماذج المطابقة فقط
+omniroute setup-opencode --only glm,kimi        # أبقِ النماذج المطابقة فقط
 opencode -m omniroute/glm/glm-5.2 "..."          # صدّر OMNIROUTE_API_KEY أولًا
 ```
 
-> يتضمن OpenCode أيضًا تكاملًا أكثر ثراءً عبر **مكوّن إضافي**: `omniroute setup opencode`
-> (وهو يدعم الآن الاتصال عن بُعد عبر `--remote`) يثبّت `@omniroute/opencode-plugin`.
-> يُعد `setup-opencode` البديل الخفيف المتوافق مع openai. تتم الإشارة إلى مفتاح API
-> عبر `{env:OMNIROUTE_API_KEY}` — ولا يُكتب على القرص مطلقًا.
+> يتوفر لدى OpenCode أيضًا تكامل **إضافة** أغنى: إذ يثبّت `omniroute setup opencode`
+> (الذي صار يدرك الخادم البعيد عبر `--remote`) الحزمة `@omniroute/opencode-plugin`.
+> و`setup-opencode` بديل أخف يتوافق مع openai. ويُشار إلى مفتاح API عبر
+> `{env:OMNIROUTE_API_KEY}` ولا يُكتب على القرص أبدًا.
 >
-> في OpenCode v2، استخدم `@omniroute/opencode-plugin-v2` بدلًا منه: الكتالوج نفسه،
-> لكن بعقد تحميل مختلف. يقرأ المفتاح من مخزن بيانات الاعتماد الخاص بـ OpenCode
-> عند اتصال التكامل، لذا لا تحتاج البوابة البعيدة إلى أي مفتاح في
-> `opencode.json` على الإطلاق.
+> على OpenCode v2 استخدم `@omniroute/opencode-plugin-v2` بدلًا منه: الكتالوج نفسه، لكن
+> عقد المحمّل مختلف. فهو يقرأ المفتاح من مخزن بيانات الاعتماد الخاص بـ OpenCode عندما يكون
+> التكامل متصلًا، لذلك لا يحتاج الخادم البعيد إلى أي مفتاح في `opencode.json`.
 
 ---
 
@@ -448,12 +425,12 @@ omniroute contexts remove 192-168-0-15 --yes   # حذف السياق المحل�
 
 ## نقاط نهاية API (مرجع)
 
-| الطريقة | المسار                | المصادقة          | النطاق                   |
-| ------- | --------------------- | ----------------- | ------------------------ |
-| POST    | `/api/cli/connect`    | كلمة مرور الإدارة | — (عام، محمي بكلمة مرور) |
-| GET     | `/api/cli/whoami`     | رمز وصول          | قراءة                    |
-| GET     | `/api/cli/tokens`     | رمز وصول          | إدارة                    |
-| POST    | `/api/cli/tokens`     | رمز وصول          | إدارة                    |
-| DELETE  | `/api/cli/tokens/:id` | رمز وصول          | إدارة                    |
+| الطريقة | المسار                | المصادقة                          | النطاق                   |
+| ------- | --------------------- | --------------------------------- | ------------------------ |
+| POST    | `/api/cli/connect`    | كلمة المرور؛ و2FA إذا كان مفعّلًا | — (عام، محمي بكلمة مرور) |
+| GET     | `/api/cli/whoami`     | رمز وصول                          | قراءة                    |
+| GET     | `/api/cli/tokens`     | رمز وصول                          | إدارة                    |
+| POST    | `/api/cli/tokens`     | رمز وصول                          | إدارة                    |
+| DELETE  | `/api/cli/tokens/:id` | رمز وصول                          | إدارة                    |
 
 راجع [openapi.yaml](../openapi.yaml) للاطلاع على المخططات الكاملة.

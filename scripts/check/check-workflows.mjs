@@ -39,9 +39,10 @@
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL } from "node:url";
+
 import { load as yamlLoad } from "js-yaml";
 import { findProvenanceOnSelfHosted, formatProvenanceFinding } from "./lib/provenanceRunner.mjs";
+import { isMainModule } from "../lib/is-main-module.mjs";
 
 const ROOT = process.cwd();
 const WORKFLOWS_DIR = path.join(ROOT, ".github", "workflows");
@@ -514,7 +515,7 @@ function main() {
   if ((STRICT || RATCHET) && scheduledGuardFindings.length > 0) {
     console.error(
       `\n[check-workflows] FAIL — ${scheduledGuardFindings.length} scheduled job(s) without the upstream-only guard.\n` +
-        "  Scheduled runs must stay in diegosouzapw/OmniRoute: keep the job-level `if:` naming both\n" +
+        "  Scheduled runs must stay in cheaper-inference/OmniRoute: keep the job-level `if:` naming both\n" +
         "  `github.event_name != 'schedule'` and `github.repository`."
     );
     process.exit(1);
@@ -556,7 +557,7 @@ function main() {
   process.exit(0);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] || "").href) {
+if (isMainModule(import.meta.url)) {
   try {
     main();
   } catch (error) {

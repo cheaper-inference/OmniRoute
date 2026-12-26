@@ -4,15 +4,15 @@
 
 ---
 
-> **要約**: インストール → 無料プロバイダーを接続 → IDE の接続先を OmniRoute に設定。これで完了です。
+> **要約**: インストール → 対象プロバイダーに接続 → IDE の接続先を OmniRoute に設定。完了。
 
 ---
 
-## ステップ 1: OmniRoute をインストールする
+## ステップ 1: OmniRouteをインストールする
 
-お好みの方法を選択してください。
+好みの方法を選択してください:
 
-### オプション A: npm（推奨）
+### オプション A: npm (推奨)
 
 ```bash
 npm install -g omniroute
@@ -21,15 +21,15 @@ npm install -g omniroute
 ### オプション B: Docker
 
 ```bash
-docker run -d --name omniroute -p 20128:20128 diegosouzapw/omniroute:latest
+docker run -d --name omniroute -p 20128:20128 cheaperinference/omniroute:latest
 ```
 
-`:latest` は、**公開済み**の安定版 SemVer のうち最新のものを指します。git の `main` には追従しません。GitOps では `diegosouzapw/omniroute:X.Y.Z` のようにバージョンを固定してください。[イメージタグ／リリースチャンネル](../guides/DOCKER_GUIDE.md#release-channels)を参照してください。
+`:latest`が一番高い**出版された**安定したSemVer。それはあります**ない**git `main`をトラックします。 `cheaperinference/omniroute:X.Y.Z` GitOpsにピン留めします。 [「イメージ タグ/リリース チャネル」](../guides/DOCKER_GUIDE.md#release-channels)を参照してください。
 
 ### オプション C: ソースから
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
 npm install
 npm run dev
@@ -47,33 +47,11 @@ OmniRoute は `http://localhost:20128` で起動します。ダッシュボー�
 
 ---
 
-## ステップ 3: 無料プロバイダーを接続する
+## ステップ3：利用可能なプロバイダーを接続する
 
-無料プロバイダーを接続すれば、**料金を一切支払わずに** OmniRoute を使用できます。
+利用規約とクォータがニーズに合うプロバイダーを選択してください。**Dashboard → Providers** で、ご自身のアカウントまたは API キーを接続し、接続をテストします。無料アクセスやキーなしでの利用は保証されません。
 
-### オプション A: Kiro（無料の Claude — クレジットカード不要）
-
-1. `http://localhost:20128` でダッシュボードを開きます
-2. **Providers** → **Add Provider** に移動します
-3. **Kiro AI** を選択します
-4. **Connect** をクリックします（API キーは不要です！）
-5. 完了です！これで Claude モデルに無料でアクセスできます。
-
-### オプション B: OpenCode Free（認証不要）
-
-1. `http://localhost:20128` でダッシュボードを開きます
-2. **Providers** → **Add Provider** に移動します
-3. **OpenCode Free** を選択します
-4. **Connect** をクリックします（API キーは不要です！）
-5. 完了です！これで複数のモデルに無料でアクセスできます。
-
-### オプション C: Pollinations（キー不要）
-
-1. `http://localhost:20128` でダッシュボードを開きます
-2. **Providers** → **Add Provider** に移動します
-3. **Pollinations** を選択します
-4. **Connect** をクリックします（API キーは不要です！）
-5. 完了です！これで GPT-5、Claude、Gemini などに無料でアクセスできます。
+`auto` では、デフォルトで Kiro を含む `tos: avoid` とマークされたプロバイダーが除外されます。アカウントを接続しても、このポリシーは変更されません。**Dashboard → Combos** でのオプトインは、すべての自動コンボに適用されます。プロバイダーを選択する前に、[無料枠ガイド](./FREE-TIERS-GUIDE.md)を確認してください。
 
 ---
 
@@ -89,22 +67,22 @@ curl http://localhost:20128/v1/models -H "Authorization: Bearer YOUR_KEY"
 
 ---
 
-## ステップ 5: IDE または CLI の接続先を OmniRoute に設定する
+## ステップ 5: IDEまたはCLIをOmniRouteに向ける
 
-IDE または CLI ツールで、次のように設定します。
+IDEまたはCLIツールで、次のように設定します。
 
 ```
-ベース URL: http://localhost:20128/v1
-API キー:   [Dashboard → Endpoints からコピー]
-モデル:     auto
+Base URL: http://localhost:20128/v1
+API Key:  [the key you created in Step 4 (Dashboard → API Keys)]
+Model:    auto
 ```
 
-これで完了です！IDE から、プロバイダーが自動選択される OmniRoute を使用できるようになりました。
+それでおしまい！ IDEは、プロバイダーの自動選択でOmniRoute使用するようになりました。
 
-### IDE の例: VSCode／Continue.dev
+### IDE例: VSCode/Continue.dev
 
-1. VSCode に [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue) 拡張機能をインストールします。
-2. `~/.continue/config.yaml` を更新し、次の行を追加します。
+1. VSCodeで、 [Continue.dev](https://marketplace.visualstudio.com/items?itemName=Continue.continue)拡張機能をインストールします。
+2. `~/.continue/config.yaml`更新して次の行を追加します。
 
 ```
   - name: OmniRoute - Auto
@@ -114,47 +92,46 @@ API キー:   [Dashboard → Endpoints からコピー]
     apiKey: <YOUR_KEY>
 ```
 
-3. Continue.dev のチャットペインで `OmniRoute - Auto` を選択すると、OmniRoute にリクエストが送信されます。
-4. （任意）読者向けの演習 — IDE を使って、その他すべての構築済み設定を `config.yaml` に追加してみましょう 😊
+3. Continue.dev チャット ペインで`OmniRoute - Auto`を選択すると、 OmniRouteにリクエストを送信します。
+4. (オプション) 読者向けの演習 - IDEに、他のすべての事前構築済み構成😊を使用して`config.yaml`を更新させます。
 
-### CLI の例: Codex CLI
+### CLI例: Codex CLI
 
-1. オペレーティングシステムで環境変数を永続的に設定します。
-   macOS／Linux の場合（`~/.bashrc` または `~/.zshrc` に追加）:
+1. オペレーティング システムで、環境変数を永続的に設定します。 macOS/Linuxの場合 ( `~/.bashrc`または`~/.zshrc`に追加):
 
 ```bash
 export OMNIROUTE_API_KEY="<YOUR_KEY>"
 ```
 
-Windows の場合（コマンドプロンプト）:
+Windows (コマンド プロンプト) の場合:
 
 ```
 setx OMNIROUTE_API_KEY <YOUR_KEY>
 ```
 
-2. 次に、OmniRoute 用に構成して Codex を起動します。以下を実行してください。
+2. 次に、 Codexを起動しましょう。ただし、 OmniRoute用に構成されています。走る：
 
 ```
 omniroute launch-codex --model auto
 ```
 
-`codex` とコマンドラインパラメーターを使用し、エンドポイントと API キーを指定して手動で設定することもできますが、上記のコマンドを使用すれば、OmniRoute がすべてを自動的に処理します。
+これは、 `codex`とコマンド ライン パラメーターを使用してエンドポイントと API キーを指定して手動で行うことができますが、上記のコマンドを使用すると、 OmniRouteすべてを処理します。
 
-汎用ランチャーを使えば、他の CLI も同様に 1 つのコマンドで起動できます。`omniroute run <target>` は `claude`、`codex`、`aider`、`goose`、`opencode`、`qwen`、`gemini` をサポートしています（[CLI 連携](../guides/CLI-INTEGRATIONS.md)を参照してください）。
+汎用ランチャー—を介して他のCLIsに対しても同じ 1 つのコマンド起動が機能します。 `omniroute run <target>` `claude`、 `codex`、 `aider`、 `goose`、 `opencode`、 `qwen`、および`gemini`をサポートします ( [CLI統合](../guides/CLI-INTEGRATIONS.md)」を参照)。
 
-3. これで CLI から OmniRoute にリクエストが送信されます。
+3. CLI現在OmniRouteにリクエストを送信しているはずです。
 
-### ツールが OmniRoute にルーティングされていることを確認する
+### ツールがOmniRouteにルーティングされていることを確認します
 
-左側のサイドバーから [Monitoring/Logs](http://localhost:20128/dashboard/logs) をクリックすると、リクエストの詳細を確認できます。さらにクリックしていくと、より詳しい情報が表示されます。なお、お気に入りのハーネスからどのような情報が送信されているかも確認できます。これは学習やデバッグの観点で役立ちます。
+左側のサイドバーから[Monitoring/Logs](http://localhost:20128/dashboard/logs)クリックすると、リクエストの詳細が表示されます。クリックすると詳細が表示されます。補足として、お気に入りのハーネスからどのような情報が送信されるかを確認できます。これは、教育とデバッグの観点から役立ちます。
 
 ---
 
 ## 次のステップ
 
-- **[Auto-Combo ガイド](./AUTO-COMBO-GUIDE.md)** — OmniRoute に最適な AI を選択させる
-- **[プロバイダーガイド](./PROVIDERS-GUIDE.md)** — その他のプロバイダー（無料および有料）を接続する
-- **[無料利用枠ガイド](./FREE-TIERS-GUIDE.md)** — クレジットカードなしで無料の AI を利用する
+- **[自動コンボガイド](./AUTO-COMBO-GUIDE.md)** — OmniRoute に最適な AI を選択させる
+- **[プロバイダーガイド](./PROVIDERS-GUIDE.md)** — その他のプロバイダー（無料・有料）に接続する
+- **[無料枠ガイド](./FREE-TIERS-GUIDE.md)** — プロバイダーの利用規約と無料枠の上限を確認する
 - **[トラブルシューティング](../guides/TROUBLESHOOTING.md)** — よくある問題を解決する
 
 ---
@@ -163,28 +140,28 @@ omniroute launch-codex --model auto
 
 ### 「API キーは必要ですか？」
 
-**いいえ！** 無料プロバイダー（Kiro、OpenCode Free、Pollinations）は、API キーなしで使用できます。ダッシュボードで接続するだけです。
+OmniRoute API キーは、ツールの認証に使用されます。アップストリームの認証情報はプロバイダーによって異なり、API キーやアカウントへのログインが必要な場合があります。無料での利用が保証されているわけではありません。
 
 ### 「`auto` とは何ですか？」
 
-`auto` を指定すると、OmniRoute がリクエストごとに最適なプロバイダーを自動的に選択します。速度、コスト、品質、可用性が考慮されます。詳細については、[Auto-Combo ガイド](./AUTO-COMBO-GUIDE.md)を参照してください。
+`auto` を指定すると、OmniRoute がリクエストごとに最適なプロバイダーを自動的に選択します。速度、コスト、品質、可用性が考慮されます。詳細については、[自動組み合わせガイド](./AUTO-COMBO-GUIDE.md)を参照してください。
 
 ### 「料金はいくらですか？」
 
-OmniRoute 自体は**無料のオープンソース**です。料金が発生するのは、使用するプロバイダーに対してのみです。多くのプロバイダーには無料利用枠があります。[無料利用枠ガイド](./FREE-TIERS-GUIDE.md)を参照してください。
+OmniRoute 自体は**無料のオープンソース**です。料金が発生するのは、利用するプロバイダーに対してのみです。多くのプロバイダーには無料利用枠があります。詳しくは、[無料利用枠ガイド](./FREE-TIERS-GUIDE.md)を参照してください。
 
-### 「Claude Code／Cursor／Copilot で使用できますか？」
+### 「Claude Code / Cursor / Copilot で使用できますか？」
 
-**はい！** OmniRoute は OpenAI 形式をサポートするあらゆるツールで動作します。ベース URL を `http://localhost:20128/v1` に設定するだけです。具体的な設定手順については、[CLI ツールガイド](../reference/CLI-TOOLS.md)を参照してください。
+**はい！** OmniRoute は、OpenAI 形式をサポートするすべてのツールで動作します。ベース URL を `http://localhost:20128/v1` に設定するだけです。具体的なセットアップ手順については、[CLI ツールガイド](../reference/CLI-TOOLS.md)を参照してください。
 
 ### 「プロバイダーが停止した場合はどうなりますか？」
 
-OmniRoute は障害が発生したプロバイダーを自動的にスキップし、次のプロバイダーを試します。何もする必要はありません。詳細については、[Auto-Combo ガイド](./AUTO-COMBO-GUIDE.md)を参照してください。
+OmniRoute は、障害が発生したプロバイダーを自動的にスキップし、次のプロバイダーを試します。ユーザー側で対応する必要はありません。詳細については、[自動組み合わせガイド](./AUTO-COMBO-GUIDE.md)を参照してください。
 
 ---
 
-## サポートが必要ですか？
+## 助けが必要ですか?
 
-- **[トラブルシューティング](../guides/TROUBLESHOOTING.md)** — よくある問題と解決方法
-- **[Discord](https://discord.gg/U47eFqAXCn)** — コミュニティサポート
-- **[GitHub Issues](https://github.com/diegosouzapw/OmniRoute/issues)** — バグを報告する
+- **[トラブルシューティング](../guides/TROUBLESHOOTING.md)**—一般的な問題と修正
+- **[Discord](https://discord.gg/U47eFqAXCn)** —コミュニティサポート
+- **[GitHub問題](https://github.com/cheaper-inference/OmniRoute/issues)**—を報告する

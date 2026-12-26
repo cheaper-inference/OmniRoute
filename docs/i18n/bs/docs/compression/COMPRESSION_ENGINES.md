@@ -48,113 +48,120 @@ OmniRoute nikada ne delegira odluku: adapter fiksira ograničenje modela na najr
 opseg paketa, pa postavke okruženja domaćina mogu samo suziti listu dozvoljenih, ali je nikada
 ne mogu proširiti izvan izmjerenih potvrda OmniRoutea.
 
-## Registar mehanizama
+## Engine Registry
 
-Registar se nalazi u `open-sse/services/compression/engines/registry.ts`. Mehanizmi izlažu zajednički ugovor:
+Registar živi u `open-sse/services/compression/engines/registry.ts`. Motori otkrivaju zajednički ugovor:
 
-- `id`: stabilni ID mehanizma kao što je `caveman` ili `rtk`
-- `apply(text, config)`: naslijeđena putanja izvršavanja koju koriste složeni (stacked) cjevovodi
-- `compress(input, config)`: primarna putanja izvršavanja koja vraća tekst + statistiku
-- `getConfigSchema()`: vraća oblik važeće konfiguracije nalik na JSON-Schema
+- `id`: stabilan id motora kao što je `caveman` ili `rtk`
+- `apply(text, config)`: naslijeđena putanja izvršenja koju koriste naslagani cjevovodi
+- `compress(input, config)`: primarna putanja izvršenja koja vraća tekst + stats
+- `getConfigSchema()`: vraća oblik važeće konfiguracije sličan JSON šemi
 - `validateConfig(config)`: vraća `{ valid, errors[] }`
 
-Registracija koristi `registerCompressionEngine(engine)` (ili `registerEngine` za napredne slučajeve), koji poziva `assertValidEngine()` i `validateConfig(defaultConfig)` prije prihvatanja.
-Koristite `unregisterCompressionEngine(id)` za uklanjanje mehanizma tokom izvršavanja.
+Registracija koristi `registerCompressionEngine(engine)` (ili `registerEngine` za napredne slučajeve), koji poziva `assertValidEngine()` i `validateConfig(defaultConfig)` prije prihvatanja. Koristite `unregisterCompressionEngine(id)` da uklonite motor u toku rada.
 
-`strategySelector.ts` registruje ugrađene mehanizme prije pokretanja kompresije. Ovo omogućava pregledu, kompresiji tokom izvršavanja, složenom režimu, testovima i budućim mehanizmima da koriste istu putanju izvršavanja.
+`strategySelector.ts` registruje ugrađene motore prije pokretanja kompresije. Ovo omogućava pregled, kompresiju vremena izvođenja, složeni način rada, testove i buduće mašine da koriste istu putanju izvršavanja.
 
-### Kompresija MCP opisa (povezano)
+### MCP kompresija opisa (povezano)
 
-Poseban registar kompresuje metapodatke opisa MCP alata na nivou registra — pogledajte `open-sse/mcp-server/descriptionCompressor.ts` i [MCP-SERVER.md](../frameworks/MCP-SERVER.md). On ponovo koristi Caveman pravila, ali radi na metapodacima alata, a ne na payload-ima zahtjeva.
+Zaseban registar komprimira metapodatke opisa MCP alata na nivou registra — vidi `open-sse/mcp-server/descriptionCompressor.ts` i [MCP-SERVER.md](../frameworks/MCP-SERVER.md). Ponovo koristi Caveman pravila, ali radi na metapodacima alata, a ne na zahtjevima korisnih opterećenja.
 
-### Dodatni ugrađeni mehanizmi
+### Dodatni ugrađeni motori
 
-Pored Caveman, RTK i LLMLingua-2, registar isporučuje nekoliko specijalizovanih mehanizama bez gubitaka / strukturnih mehanizama (koje koriste složeni cjevovodi, playground i testovi):
+Osim Cavemana, RTK i LLMLingua-2, registar isporučuje nekoliko specijaliziranih mehanizama bez gubitaka / strukturalnih motora (koji se koriste za naslagane cjevovode, igralište i testove):
 
-| Mehanizam     | Id              | Šta radi                                                                                                                                                                                   |
-| ------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| CCR           | `ccr`           | Content-Compress-Retrieve (H4): zamjenjuje velike susjedne blokove teksta referencama adresiranim sadržajem, tako da se ponovljeni/veliki blokovi šalju jednom i nakon toga referenciraju. |
-| headroom      | `headroom`      | SmartCrusher (H3 + N5): kompresija bez gubitaka tabelarnih homogenih JSON-niz payload-a u kolumnarni `[N rows]` oblik.                                                                     |
-| ionizer       | `ionizer`       | Uzorkovanje redova glava/sredina/rep za veoma velike homogene blokove, pohranjujući izostavljenu sredinu kao CCR referencu adresiranu sadržajem.                                           |
-| session-dedup | `session-dedup` | Dedupikacija između poteza adresirana sadržajem (inspirisana TokenMizer-om): izostavlja tekst koji je već viđen u ranijim potezima iste sesije.                                            |
+| Motor                  | Id               | Šta radi                                                                                                                                                                                              |
+| ---------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| CCR                    | `ccr`            | Content-Compress-Retrieve (H4): zamjenjuje velike susjedne blokove teksta referencama adresiranim na sadržaj, tako da se repeated/large blokovi šalju jednom i nakon toga se referenciraju.           |
+| prostor za glavu       | `headroom`       | SmartCrusher (H3 + N5): tabelarno sažimanje homogenog JSON niza korisnih opterećenja bez gubitaka u stupasti `[N rows]` oblik.                                                                        |
+| jonizator              | `ionizer`        | Uzorkovanje Head/middle/tail reda za vrlo velike homogene blokove, pohranjujući elidiranu sredinu kao CCR referencu adresiranu na sadržaj.                                                            |
+| session-dedup          | `session-dedup`  | Unakrsna deduplikacija usmjerena na sadržaj (inspirirana TokenMizerom): izbacuje tekst koji je već viđen u ranijim okretima iste sesije.                                                              |
+| životni ciklus čitanja | `read-lifecycle` | Omogući, zadano isključeno. Sažima rezultat alata za čitanje u kratku zaglavlje kada striktno kasniji Read/Write dodirne istu putanju. Gubitak i semantički: prepisuje poruku koja je ranije poslana. |
 
-**Uputstvo za CCR protokol preuzimanja (#8033):** prvi put kada CCR zamijeni ≥1 blok u zahtjevu, mehanizam dodaje jednu, idempotentnu `system` poruku (koja počinje sa `[CCR protocol]` sentinelom) podučavajući pozivaoca ugovoru marker → alat: šta znači `[CCR retrieve hash=<24hex> chars=N]` marker, da se heš mora kopirati doslovno (svih 24 heksadecimalna znaka — pogrešno kopirani heševi su vjerovatan uzrok grešaka "blok nije pronađen"), i da `[dedup:ref sha=...]` marker znači "pogledaj nazad u istoriju", a ne "pozovi alat". Napomena se ubacuje **samo kada `tools[]` koji je pozivalac reklamirao dokazuje da zaista može dosegnuti `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` u `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — običan OpenAI-kompatibilan pozivalac bez tog alata nikada ne dobija uputstvo da pozove nešto što ne može dosegnuti. Idempotentnost se sprovodi skeniranjem istorije poruka za sentinelom prije ubacivanja, tako da zahtjevi sa više poteza (koji ponavljaju prethodne poruke) ne gomilaju napomenu jednom po potezu.
+**CCR retrieve-protocol instruction (#8033):** the first time CCR replaces ≥1 block in a request, the engine prepends a single, idempotent `system` message (leading with the `[CCR protocol]` sentinel) teaching the caller the marker → tool contract: what a `[CCR retrieve hash=<24hex> chars=N]` marker means, that the hash must be copied verbatim (all 24 hex characters — mis-copied hashes are the likely cause of "block not found" misses), and that a `[dedup:ref sha=...]` marker means "look back in history", not "call the tool". The note is injected **only when the caller's advertised `tools[]` proves it can actually reach `omniroute_ccr_retrieve`** (`callerSupportsCcrRetrieve()` in `open-sse/services/compression/engines/ccr/protocolInstruction.ts`) — a plain OpenAI-compatible caller without that tool never receives an instruction to call something it cannot reach. Idempotency is enforced by scanning the message history for the sentinel before injecting, so multi-turn requests (which replay prior messages) do not stack the note once per turn.
+
+### Relevantnost
+
+Postavka koraka `compressToolResults` je po defaultu isključena. Ova opcija sa gubitkom daje rezultate samo tekstualnog OpenAI chata i Anthropic alata od najmanje 1.000 znakova u odnosu na posljednje korisničko obraćanje s tekstom. Održava rezultate označene kao greške i izlaz koji izgleda kao izvorni kod netaknut. Prazni redovi, Markdown naslovi, inline kod, ograđeni blokovi koda i linije sa brojevima, putanjama, URLs, prefiksima grešaka, okvirima steka ili `key=value` parovima zadržavaju se izvan budžeta znakova.
 
 ## Caveman
 
-Caveman način rada se fokusira na semantičku kondenzaciju običnog teksta:
+Način Caveman fokusira se na semantičku kondenzaciju normalne proze:
 
-- čuva blokove koda, URL-ove, JSON, putanje i strukturirane podatke
-- uklanja poštapalice, okolišanje, ponovljeni kontekst i opširne vezne fraze
-- podržava pakete pravila za datoteke svjesne jezika u `open-sse/services/compression/rules/`
-- ostaje dostupan kroz naslijeđene `standard`, `aggressive` i `ultra` načine rada
+- čuva ograđene blokove koda, URLs, JSON, staze i strukturirane podatke; neograđeni višeredni kod je zaštićen samo kada velika većina njegovih linija izgleda kao kod (`caveman.ts:241`)
+- uklanja dopunu, hedžing, ponovljeni kontekst i opširno vezivno fraziranje
+- podržava pakete pravila datoteka svjesni jezika u `open-sse/services/compression/rules/`
+- ostaje dostupan kroz stare `standard`, `aggressive` i `ultra` načine
 
-Površina kontrolne ploče je `Dashboard -> Context & Cache -> Caveman`.
+Površina instrument table je `Dashboard -> Context & Cache -> Caveman`.
 
-Caveman upstream izvještava o `~75%` manje izlaznih tokena, `65%` prosječnoj uštedi izlaza u benchmark testovima sa rasponom od `22-87%`, i `~46%` alatu za kompresiju ulaza. OmniRoute koristi Caveman broj na strani ulaza prilikom dokumentiranja ušteda složenih upita/konteksta; Caveman izlazni način rada ostaje zasebna značajka ponašanja odgovora.
+Caveman upstream prijavljuje `~75%` manje izlaznih tokena, `65%` prosječne uštede izlaza u mjerilima sa `22-87%` opsegom i `~46%` alat za kompresiju ulaza. OmniRoute koristi broj na ulaznoj strani Cavemana kada dokumentuje naslagane prompt/context uštede; Režim izlaza Caveman ostaje zasebna karakteristika ponašanja.
 
 ## RTK
 
-RTK način rada se fokusira na izlaz komandi i alata:
+RTK način rada fokusira se na izlaz komandi i alata:
 
-- detektuje klase izlaza kao što su `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testovi, TypeScript/Vite/Webpack buildovi, ESLint, npm audit/installs, Docker logovi, shell `find`/`grep`, stack traceovi i generički logovi
-- primjenjuje 49 JSON filtera iz `open-sse/services/compression/engines/rtk/filters/`
-- podržava deklarativni pipeline u RTK stilu: ANSI stripping, zamjena, short-circuit podudaranja izlaza, uklanjanje/zadržavanje linija, skraćivanje po liniji, skraćivanje head/tail/max-line, i fallback na prazno
-- podržava projektne filtere zaštićene povjerenjem u `.rtk/filters.json` i globalne filtere u `DATA_DIR/rtk/filters.json`
-- uklanja ANSI sekvence, šum napretka, ponovljene linije i beskorisni boilerplate
-- čuva korisne greške, upozorenja, sažetke, promijenjene datoteke i tail kontekst
-- može opciono zadržati redigovani sirovi izlaz za oporavak/otklanjanje grešaka putem autentifikovanih upravljačkih ruta
+- detektuje izlazne klase kao što su `git status`, `git branch`, `git diff`, Vitest/Jest/Pytest, Cargo/Go testovi, TypeScript/Vite/Webpack builds, ESLint, npm audit/installs, Docker logovi, shell `find`/`grep`, tragovi steka i generički zapisi
+- primjenjuje ugrađene JSON filtere iz `open-sse/services/compression/engines/rtk/filters/` (pokrenite `ls open-sse/services/compression/engines/rtk/filters/*.json | wc -l` za brojanje)
+- podržava deklarativni cevovod u RTK stilu: ANSI skidanje, zamjena, kratki spoj s podudaranjem izlaza, strip/keep linije, skraćivanje po liniji, head/tail/max-line skraćivanje i povratak na prazno
+- podržava filtre projekta u `.rtk/filters.json` i globalne filtere u `DATA_DIR/rtk/filters.json`
+- uklanja ANSI sekvence, šum napretka, ponavljane linije i beskorisni šablon
+- čuva kvarove, upozorenja, sažetke, promijenjene datoteke i rep kontekst
+- čuva linije ishoda izvođenja (`VET_OK`, `exit code 0`, `SUCCESS`, vlastite `[rtk:...]` markere) kroz faze linije: ranije je bila zaštićena samo dijagnostika stila `error`/`fail`, tako da je lista uključivanja koja se podudara s jednom `warning:` linijom izbrisala jedini dokaz da je izvođenje prošao
+- pokreće faze brisanja reda filtera (`includePatterns` / `dropPatterns` / `collapsePatterns`) samo kada je naredba potvrđena (pouzdanost detektora `>= 0.5`, ili se podudara sa uzorkom komande filtera), jer se odabir filtera također vraća na redovne izraze sadržaja i jedan pogodak sadržaja je povjerenje `0.25`: `cat README.md` se vraćao jer se dva `* bullet` filtera poklapaju sa `git-branch` linijom
+- izbacuje rezultat alata koji spaja nekoliko datoteka po datoteci (`--- path ---`, `=== path ===`, `<file path=...>`), tako da datoteke u sredini zadržavaju svoje zaglavlje i sadržaj umjesto da nestaju iza jednog head/tail rezanja cijelog blob-a
+- može opciono zadržati redigovani neobrađeni izlaz za recovery/debugging kroz autentificirane rute upravljanja
 
-Površina kontrolne ploče je `Dashboard -> Context & Cache -> RTK`.
+Površina instrument table je `Dashboard -> Context & Cache -> RTK`.
 
-Operativni detalji za prilagođene filtere, povjerenje, verifikaciju i oporavak sirovog izlaza nalaze se u [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
+Operativni detalji za prilagođene filtere, povjerenje, verifikaciju i oporavak sirovog izlaza uživo u [`RTK_COMPRESSION.md`](./RTK_COMPRESSION.md).
 
-RTK upstream izvještava o `60-90%` uštede za kompresiju izlaza komandi. Njegov README primjer pokazuje 30-minutnu Claude Code sesiju koja ide od `~118,000` tokena do `~23,900`, ili `79.7%` uštede.
+RTK upstream prijavljuje `60-90%` uštede za kompresiju komandnog izlaza. Njegov README primjer pokazuje 30-minutnu sesiju Claude koda koja ide od `~118,000` tokena do `~23,900`, ili `79.7%` sačuvanog.
 
-## LLMLingua-2 (Semantičko orezivanje)
+## LLMLingua-2 (semantičko obrezivanje)
 
-LLMLingua-2 način rada vrši **semantičko orezivanje tokena** na prozi koristeći mali ONNX klasifikator tokena, dopunjujući Caveman i RTK mašine zasnovane na pravilima:
+LLMLingua-2 način rada** semantičko odsecanje tokena** o prozi koristeći mali klasifikator ONNX tokena, koji dopunjuje Caveman i RTK motore zasnovane na pravilima:
 
-- komprimuje prozu samo u porukama koje nisu sistemske; ograđeni blokovi koda i druge sačuvane konstrukcije se nikada ne mijenjaju
-- pokreće `@atjsh/llmlingua-2` backend (ONNX putem `@huggingface/transformers`) u radnoj niti (worker thread), tako da zaključivanje modela nikada ne blokira event loop zahtjeva
-- je **slagljiv** (`stackPriority` 35): u složenom pipeline-u se pokreće nakon strukturnih mašina (CCR, session-dedup, headroom, Caveman), ali prije `ultra`, jer je semantičko orezivanje najefikasnije na već strukturno komprimovanom tekstu — npr. `rtk -> caveman -> llmlingua`
-- **fail-opens pri bilo kojoj grešci** (nedostajuće opcione zavisnosti, pokretanje radnika, učitavanje modela, zaključivanje ili timeout) → originalni tekst se vraća nepromijenjen, nikada greška
+- komprimuje prozu samo u nesistemske poruke; ograđeni blokovi koda i drugi sačuvani konstrukti se nikada ne mijenjaju
+- pokreće `@atjsh/llmlingua-2` backend (ONNX preko `@huggingface/transformers`) u radnoj niti, tako da zaključivanje modela nikada ne blokira petlju događaja zahtjeva
+- je** stackable** (`stackPriority` 35): u naslaganom cevovodu radi nakon strukturnih motora (CCR, session-dedup, headroom, Caveman ) ali prije `ultra`, budući da je semantičko skraćivanje najefikasnije na već strukturno komprimiranom tekstu — npr. `rtk -> caveman -> llmlingua`
+- **neuspješno otvaranje na bilo kojoj grešci** (nedostaju opcionalni deps, radnički spawn, opterećenje modela, zaključak ili vremensko ograničenje) → originalni tekst se vraća nepromijenjen, nikada greška
 
-Lokacija mašine: `open-sse/services/compression/engines/llmlingua/`. Površina kontrolne ploče je `Dashboard -> Context & Cache -> LLMLingua`.
+Lokacija motora: `open-sse/services/compression/engines/llmlingua/`. Površina instrument table je `Dashboard -> Context & Cache -> LLMLingua`.
 
 ### Modeli
 
-Zadani model je **TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~57 MB, brz). Model **BERT-base** veće tačnosti (`Arcoldd/llmlingua4j-bert-base-onnx`, ~710 MB) je dostupan putem polja `model` u konfiguraciji mašine. `@huggingface/transformers` preuzima odabrani model lijeno (lazily) sa HuggingFace Hub-a u `${DATA_DIR}/models/llmlingua` pri prvom pozivu (`modelStore.ts`); `modelPath` konfiguracijsko preusmjeravanje ga usmjerava na lokalnu kopiju (offline / air-gapped instalacije).
+Zadani model je**TinyBERT** (`atjsh/llmlingua-2-js-tinybert-meetingbank`, ~ 57 MB, brzo). Veća tačnost** BERT-baza** model (`Arcoldd/llmlingua4j-bert-base-onnx`, ~ 710 MB) je dostupan preko polja za konfiguraciju motora `model`. `@huggingface/transformers` lijeno preuzima odabrani model iz HuggingFace Huba u `${DATA_DIR}/models/llmlingua` pri prvom pozivu (`modelStore.ts`); umjesto toga `modelPath` konfiguracija ga usmjerava na lokalnu kopiju (offline / air-gapped instalacije).
 
-### Opcione zavisnosti & instalacija na zahtjev
+### Opcione zavisnosti i instalacija na zahtjev
 
-LLMLingua runtime peer stack koji se može orezivati je **opcion**. Dva paketa su deklarisana kao `optionalDependencies` u `package.json` i zadržana su **eksterna** od strane produkcijskog builda (`scripts/build/prepublish.ts` ih ne pakuje):
+LLMLingua runtime peer stack koji se može smanjiti je** opciono** . Dva paketa su deklarirana kao `optionalDependencies` u `package.json` i čuvaju se** vanjski** prema proizvodnoj verziji (`scripts/build/prepublish.ts` ih ne povezuje):
 
-| Paket                | Verzija (pin) | Bilješke                                    |
-| -------------------- | ------------- | ------------------------------------------- |
-| `@atjsh/llmlingua-2` | `2.0.5`       | Ulazni paket; deklariše ostale kao peer-ove |
-| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                   |
+| Paket                | Verzija (pin) | Bilješke                                     |
+| -------------------- | ------------- | -------------------------------------------- |
+| `@atjsh/llmlingua-2` | `2.0.5`       | Entry package; ostale deklarira kao vršnjake |
+| `js-tiktoken`        | `^1.0.20`     | Tokenizer                                    |
 
-`@huggingface/transformers` je pinovan na `^4.2.0` (dijeljen sa lokalnom putanjom embeddinga i također praćen u samostalni bundle); `@atjsh/llmlingua-2@2.0.5` se oslanja na njega sa `"^3.5.2 || ^4.0.0"`, tako da su podržani i Transformers.js v3 i v4. Od verzije 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, što je uklonilo najvećeg pojedinačnog doprinosioca (TensorFlow.js) iz SLM stacka. Samo su dva gore navedena paketa prunable SLM peer-ovi. Standardni `npm install` (dev) automatski instalira opcioni stack osim ako se opcione zavisnosti ne izostave.
+`@huggingface/transformers` je zakačen na `^4.2.0` (dijeli se s lokalnom putanjom za ugrađivanje i također se prati u samostalni paket); `@atjsh/llmlingua-2@2.0.5` peer na njemu sa `"^3.5.2 || ^4.0.0"`, tako da su i Transformers.js v3 i v4 podržani. Od 2.0.4, `@atjsh/llmlingua-2` više ne zahtijeva `@tensorflow/tfjs`, što je uklonilo najvećeg pojedinačnog saradnika (TensorFlow.js) iz SLM steka. Samo dva gore navedena paketa su SLM peer koji se može orezati. Standardni `npm install` (dev) automatski instalira opcioni stek osim ako su opcione zavisnosti izostavljene.
 
-**Zašto na zahtjev:** npm-objavljeni paket, samostalni bundle i Docker slika se isporučuju **bez** ovih zavisnosti kako bi ostali lagani. Kada su odsutne, kapija zavisnosti radnika (resolve proba `@atjsh/llmlingua-2` u `worker.ts`) ne uspijeva i mašina **fail-opens tiho** — odabir LLMLingua postaje no-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u okruženju sa orezivanjem, instalirajte opcioni stack:
+**Zašto na zahtjev:** npm-objavljeni paket, samostalni paket i Docker image ship** bez** ovi deps da ostanu vitki. Kada su odsutni, radnička kapija zavisnosti ( `@atjsh/llmlingua-2` sonda za rješavanje u `worker.ts`) ne radi i motor** bez greške otvara se tiho** — odabirom LLMLingua postaje ne-op (tekst se vraća nepromijenjen, greška nije zabilježena). Da biste ga aktivirali u smanjenom okruženju, instalirajte opcionalni stog:
 
 ```bash
-# pin na verzije deklarisane u package.json optionalDependencies
+# pin to the versions declared in package.json optionalDependencies
 npm install @atjsh/llmlingua-2@2.0.5 js-tiktoken
 ```
 
-Uklanjanje `@tensorflow/tfjs` (2.0.4+) eliminiše prethodno dominantnog ~800 MB doprinosioca — preostali otisak su transformers.js + onnxruntime-node runtime-i, plus TinyBERT model (~57 MB) preuzet pri prvoj upotrebi (ne putem npm-a).
+Uklanjanje `@tensorflow/tfjs` (2.0.4 +) eliminira prethodno dominantni ~ 800 MB doprinosnik — preostali otisak je transformers.js + onnxruntime-node runtimes, plus TinyBERT model (~ 57 MB) preuzet pri prvoj upotrebi (ne preko npm).
 
 Po okruženju:
 
-- **Dev / `npm install`** — instalira se automatski osim ako niste proslijedili `--omit=optional` (ili `--no-optional`). Nije potrebna nikakva radnja.
-- **Global npm (`npm i -g omniroute`) / standalone** — pokrenite gornju naredbu za instalaciju unutar direktorija instaliranog paketa ili ponovo instalirajte bez izostavljanja opcionalnih zavisnosti.
-- **Docker** — dodajte naredbu za instalaciju u izvedeni sloj slike; objavljena slika je po dizajnu minimalna.
-- **VPS (PM2)** — instalirajte u `node_modules` aplikacije, a zatim ponovo pokrenite proces kako bi worker ponovo provjerio gate.
-- **Raw Next standalone (`npm run build` → `.build/next/standalone/server.js`)** — standalone trace ne isporučuje NI worker NI opcionalne zavisnosti, pa engine tiho prelazi u fail-open. `scripts/build/colocate-standalone.mjs` ponovo primjenjuje oboje (worker esbuild + closure opcionalnih zavisnosti u standalone stablo); pokreće se automatski putem `postbuild` npm hook-a nakon svakog builda. Idempotentan, fail-soft kada zavisnosti nedostaju.
+- **Dev / `npm install`** — se instalira automatski osim ako niste položili `--omit=optional` (ili `--no-optional`). Nije potrebna akcija.
+- **Globalni npm (`npm i -g omniroute`) / samostalan** — pokrenite gornju naredbu za instalaciju unutar instaliranog direktorija paketa ili ponovo instalirajte bez izostavljanja opcionih deps-ova.
+- **Docker** — dodajte naredbu za instalaciju u sloj izvedene slike; objavljena slika je tanka po dizajnu.
+- **VPS (PM2)** — instalirajte u `node_modules` aplikacije, a zatim ponovo pokrenite proces kako bi radnik ponovo ispitao kapiju.
+- **Next.js samostalna (`npm run build` → `.build/next/standalone/server.js`)** . Naredba provjerava izvorne zavisnosti, gradi Next.js, zatim pokreće `scripts/build/colocate-standalone.mjs` nakon što izgradnja uspije. Skripta za kolokaciju povezuje radnika sa esbuildom i kopira njegove opcione zavisnosti u samostalno stablo jer ih Next.js praćenje izostavlja. Kolokacija je idempotentna, a motor se ne otvara kada su njegove zavisnosti odsutne.
 
-**Provjerite je li aktivno:** sa odabranim LLMLingua, stvarni tekst se zapravo smanjuje (engine prestaje sa fail-open ponašanjem), a prvi zahtjev pokreće preuzimanje modela u `${DATA_DIR}/models/llmlingua`. Gate namjerno provjerava samo `@atjsh/llmlingua-2` — ostali parovi su samo ESM i `require.resolve` baca grešku na njima čak i kada su prisutni — tako da worker i dalje prelazi u fail-open ako bilo koji par zaista nedostaje u vrijeme `import()` poziva.
+**Provjerite da li je aktivan:** sa odabranim LLMLingua, prava proza se zapravo smanjuje (motor prestaje da se otvara pri kvaru), a prvi zahtjev pokreće preuzimanje modela u `${DATA_DIR}/models/llmlingua`. Gejt namjerno ispituje samo `@atjsh/llmlingua-2` — ostali ravnopravni vršnjaci su samo za ESM i `require.resolve` ih baca čak i kada je prisutan — tako da se radnik i dalje ne otvara ako bilo koji ravnopravni partner stvarno nedostaje u `import()` vrijeme.
 
 ## Stacked Pipelines
 
@@ -239,6 +246,95 @@ Kompresijske kombinacije su imenovane kompresijske profilne postavke koje se mog
 
 Površina nadzorne ploče (Dashboard): `Dashboard -> Context & Cache -> Compression Combos`.
 
+## Preduvjeti / vodič za operatera (CCR & session-dedup)
+
+CCR (`ccr`) i `session-dedup` zamjenjuju ili brišu tekst i ostavljaju a** marker** iza. Ovaj odjeljak je referenca za operatera za povezivanje klijenta, čitanje dva markera i dohvaćanje ili dijagnosticiranje izbrisanog sadržaja. Mehanika svakog motora je pokrivena gore; ovo je sloj "kako da ga pokrenem".
+
+### Transport i krajnje tačke
+
+Do MCP servera koji izlaže CCR alate može se doći na tri načina. Zadana baza URL je `http://localhost:20128` (`OMNIROUTE_BASE_URL`):
+
+| Transport                                             | URL / komanda                           | Bilješke                                                                                                                                 |
+| ----------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| HTTP koji se može prenositi (klijent, preporučuje se) | `http://localhost:20128/api/mcp/stream` | Krajnja tačka sa kojom trenutno razgovaraju MCP klijenti.                                                                                |
+| Naslijeđeni SSE singleton                             | `http://localhost:20128/api/mcp/sse`    | Stariji singleton transport. To** zatvara** streamable sessions; koristite `streamable-http` klijente protiv `/api/mcp/stream`, ne ovog. |
+| stdio                                                 | `omniroute --mcp`                       | Za konfiguraciju IDE MCP koja pokreće proces. Ne postoji `--dev` zastava; `omniroute --mcp` je stdio ulazna tačka.                       |
+
+### Nivoi pohrane (ono što preživi nakon ponovnog pokretanja)
+
+CCR je a** dvoslojni** trgovina, ne samo u memoriji:
+
+- **Vrući nivo u memoriji** — kapa po bloku 2 MiB, po principalu 16 MiB, globalno 64 MiB. Unosi su podrazumevani na 24 h TTL (maksimalno 7 dana). Potpuno MCP preuzimanje iz memorije ograničeno je na 256 KiB; sve veće je i dalje dostupno kroz rangirane / grep modove.
+- **Izdržljiv SQLite nivo** (`ccr_blocks`, `COMPRESSION_CCR_DURABLE_STORE`, uključeno po defaultu) — podržava nivo u memoriji tako da blok preživi LRU izbacivanje, ponovno pokretanje ili preuzimanje na drugoj instanci. Red zadržava TTL bloka, tako da blok iza njegovog TTL nestaje sa oba nivoa.
+
+Tri štitnika drže izdržljivi nivo ograničenim — blok ostaje samo u memoriji kada:
+
+1. blok je gotov** 512 KB** (`MAX_DURABLE_BLOCK_BYTES`);
+2. vrijeme izvođenja je vrijeme izvođenja u oblaku (bez lokalnog diska);
+3. `COMPRESSION_CCR_DURABLE_STORE=false`.
+
+Dakle, "blok je nestao" nije potpuna priča o ponovnom pokretanju: sub-512 KB blok na lokalnom, ne-oblačnom vremenu izvođenja preživi ponovno pokretanje preko trajnog nivoa sve dok njegov TTL ne ponestane, pod uvjetom da je njegovo trajno upisivanje uspjelo. To upisivanje je najbolji napor i pobjegne sa putanje zahtjeva: odbacuje se dok je 1.000 trajnih upisa već na čekanju, greška pisanja SQLite se evidentira (`[ccr] durable persist failed`) i ne pokušava se ponovo, a pad prije nego što se odgođeno upisivanje pokrene i gubi je. Takav blok ostaje samo u memoriji i nestaje nakon ponovnog pokretanja. Pogledajte [Referenca za okruženje](../reference/ENVIRONMENT.md) za varijablu.
+
+### Dva markera
+
+| Marker                                | Značenje                                                                                                                                       | Šta model treba da uradi                                                                                                                                                                                     |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `[CCR retrieve hash=<24hex> chars=N]` | Veliki blok je pohranjen sa adresom sadržaja.                                                                                                  | Pozovi `omniroute_ccr_retrieve` sa** 24-hex heš kopiran doslovno** da vratite originalni tekst.                                                                                                              |
+| `[dedup:ref sha=…]`                   | `session-dedup` je uklonjen tekst koji je već poslan u ranijem dijelu iste sesije. Ovo je an** namjerno osvrtanje** , a ne gubitak ili greška. | Uradi** ne** pozovite bilo koji alat i uradite** ne** pokušajte da ga "rekonstruišete". Prvo pojavljivanje teksta je kanonska kopija; trenutni red se nikada ne prepisuje, već se dedupira u kasnijem krugu. |
+
+`[dedup:ref]` look-back je namjerna odluka protokola — nema rekonstrukcije prije slanja. Tretirajte to kao da je "ovaj tačan tekst već bio na žici ranije u ovoj sesiji."
+
+### Preduslovi za klijente
+
+- **Ključ (stdio):** stdio pozivalac ne nosi identitet po zahtevu, tako da se autentifikuje sa `OMNIROUTE_API_KEY` (podešen u `env` serveru MCP ). Bez toga pozivatelj je anoniman i alati koji zahtijevaju principal mogu degradirati.
+- **`tools[]` je preduslov za injekciju.** Ubrizgava se CCR instrukcija protokola preuzimanja (#8033).** samo** kada oglašeni `tools[]` zahtjeva dokaže da klijent zaista može doći do `omniroute_ccr_retrieve`. Podudaranje je podudaranje zadnjeg segmenta ograničeno separatorom (`__`, `.`, `/`, `:`) — nikada nije goli podniz — tako da se ime u prostoru između imena kao što je `mcp__gateway__omniroute_ccr_retrieve` i dalje računa. Odsutan ili nepodudaran `tools[]` znači da se instrukcija _nije_ ubrizgava po dizajnu.
+- **`codemode:false` (OpenCode klijenti).** OpenCode podrazumevano je na Code Mode, koji modelu i reklamira samo svoje izvorne alate** ne** stavite MCP alate na izvornu `tools[]` listu. Postavite `codemode: false` na unos MCP servera tako da se `omniroute_ccr_*` alati oglašavaju. Ovo je a** klijent** postavka, ne OmniRoute. OpenCode imenuje alat `<server>_<tool>`, tako da server nazvan `omniroute` izlaže `omniroute_omniroute_ccr_retrieve`; `_` je jedan od podudarnih separatora, tako da se CCR instrukcija ubacuje pod tim imenom kada zahtjev nosi CCR marker.
+- **Direktori.** Skladištenje i dohvaćanje su izolirani prema ovlaštenom principalu (po API ključu). Ključ vidi samo svoje blokove.
+
+### Opseg po alatu
+
+Sprovođenje opsega je uvijek uključeno za HTTP/SSE pozivaoce uskog opsega. `omniroute_` CCR alati zahtijevaju:
+
+| Alat                     | Obim                |
+| ------------------------ | ------------------- |
+| `omniroute_ccr_store`    | `write:compression` |
+| `omniroute_ccr_delete`   | `write:compression` |
+| `omniroute_ccr_retrieve` | `read:compression`  |
+| `omniroute_ccr_inspect`  | `read:compression`  |
+| `omniroute_ccr_list`     | `read:compression`  |
+| `omniroute_ccr_stats`    | `read:compression`  |
+
+Opseg koji nedostaje vraća an** rezultat greške alata MCP** (`isError: true`, a ne HTTP 403 — `403 LOCAL_ONLY` je odvojena petlja za zaštitu rute auth): `Error: Insufficient MCP scopes for <tool>. Missing: <scope>.` Minimalni daljinski ključ može držati `mcp:connect` (ovlašćuje `/api/mcp/` lokalno izdvajanje) plus specifičan read/write opseg koji mu je potreban.
+
+### Klijentska matrica
+
+| Klijent             | Transport                                        | Konfiguracija za korištenje                                                                                                                                                                                                                                   | `tools[]` reklamirao? (→ CCR instrukcija ubrizgana)                                                                                                                             |
+| ------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claude Code         | streamable-http                                  | `claude mcp add --transport http omniroute http://localhost:20128/api/mcp/stream`                                                                                                                                                                             | Da — MCP-sposoban; ubrizgan.                                                                                                                                                    |
+| Cursor / Cline      | `stdio`** ili** `streamable-http`                | stdio: `omniroute --mcp` sa `OMNIROUTE_API_KEY` u `env`; ili udaljeni MCP ulaz koji pokazuje na `http://localhost:20128/api/mcp/stream` (pogledajte [Vodič za postavljanje → MCP Konfiguracija klijenta](../guides/SETUP_GUIDE.md#mcp-client-configuration) ) | Da — reklamira `omniroute_ccr_*` alate.                                                                                                                                         |
+| OpenCode            | streamable-http                                  | `opencode mcp add omniroute --url http://localhost:20128/api/mcp/stream`, plus `codemode: false`                                                                                                                                                              | Alati koji se oglašavaju samo sa `codemode: false`; zatim ubrizgan, imenujući `omniroute_omniroute_ccr_retrieve` (pogledajte [Preduslovi za klijenta](#client-prerequisites) ). |
+| OpenAI-kompatibilan | HTTP kompatibilan s OpenAI (završetak razgovora) | standardni klijent za dovršavanje razgovora u odnosu na OpenAI-kompatibilnu krajnju tačku                                                                                                                                                                     | **Nikad** — običnom OpenAI-kompatibilnom pozivaocu nikada nije rečeno da pozove alat, a instrukcija se ne ubacuje.                                                              |
+
+### Ograničenja preuzimanja i paginacija
+
+Rezultati teksta alata MCP su isečeni oko `mcpAccessibility.maxTextChars` (podrazumevano `50000`). `full` preuzimanje bloka je ograničeno na 256 KiB —** nema neograničenog potpunog preuzimanja** . Kada je `chars=N` bloka velik, prelistajte ga umjesto da povlačite cijelu stvar:
+
+- pravilo:**`chars > 40000` → koristite `mode`** , nikad puna.
+- `mode:"grep"` — regex `pattern` uparen red po red, do 1000 podudarnih linija (`unique: true` ispušta ponavljanja), najjeftinije za "pronađi jedan red koji mi treba."
+- `mode:"lines"` — 1-indeksirani raspon linija; treba i `start` i `end`.
+- `mode:"head"` / `mode:"tail"` — first/last `n` linije.
+- `mode:"stats"` — broj redova, karaktera i bajtova bez tijela.
+
+Koristite `mode:"lines"` sa `start`/`end` da prošetate dugačkim blokom stranica umjesto da tražite cijelu stvar odjednom.
+
+### Imenovanje alata
+
+Alat za dohvaćanje trenutno se zove `omniroute_ccr_retrieve` (prefiks `omniroute_` je zaobilazno rješenje za međuserverske kolizije imena). Čišće ime alata sa ograničenim sufiksom i popravka za MCP JSON rezultate skraćene u sredini niza prate se kao uzvodno praćenje; ova stranica dokumentira samo trenutno, isporučeno ponašanje.
+
+### Životni ciklus sesije
+
+Streamable-HTTP sesije ne rade i server ih koristi; prozor mirovanja je postavljen pomoću `OMNIROUTE_MCP_SESSION_IDLE_MS` (podrazumevano 5 minuta; referencirano po imenu, a ne čvrsto kodiranom vrednošću, tako da se ova stranica ne pomera kada se promeni). Simptom neaktivne sesije je HTTP 404 sa `Unknown Mcp-Session-Id` — a lijek je ponovno povezivanje ili ponovno pokretanje sesije,** ne** za rotiranje ključa, promjenu opsega ili preimenovanje alata.
+
 ## API površina
 
 | Ruta                                   | Svrha                                                                     |
@@ -289,7 +385,7 @@ Kompresija izlaže pet MCP alata:
 
 ## Validacija
 
-Ciljane provjere za ovo područje su:
+Fokusirane kapije za ovo područje su:
 
 ```bash
 node --import tsx/esm --test tests/unit/compression/rtk-*.test.ts tests/unit/compression/pipeline-integration.test.ts tests/unit/compression/context-compression-api.test.ts

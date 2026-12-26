@@ -1,5 +1,5 @@
 import type { WebhookEvent } from "../eventDescriptions";
-import { EVENT_DESCRIPTIONS } from "../eventDescriptions";
+import { resolveEventDescription } from "../resolveEventDescription";
 
 export interface DiscordEmbed {
   title: string;
@@ -17,6 +17,7 @@ const EVENT_COLORS: Partial<Record<WebhookEvent, number>> = {
   "request.completed": 0x22c55e,
   "request.failed": 0xef4444,
   "quota.exceeded": 0xeab308,
+  "connection.auth_failed": 0xf97316,
   "test.ping": 0x8b5cf6,
 };
 
@@ -24,12 +25,14 @@ export function buildDiscordPayload(
   event: WebhookEvent,
   data: Record<string, unknown>
 ): DiscordPayload {
-  const desc = EVENT_DESCRIPTIONS[event];
+  const desc = resolveEventDescription(event);
   const model = typeof data.model === "string" ? data.model : null;
   const error = typeof data.error === "string" ? data.error : null;
+  const account = typeof data.account === "string" && data.account.trim() ? data.account : null;
 
   const lines: string[] = [];
   if (model) lines.push(`**Model:** \`${model}\``);
+  if (account) lines.push(`**Account:** \`${account}\``);
   if (error) lines.push(`**Error:** \`${error}\``);
   if (lines.length === 0) lines.push(desc.description);
 
@@ -38,7 +41,7 @@ export function buildDiscordPayload(
       {
         title: `${desc.emoji} ${desc.label}`,
         description: lines.join("\n"),
-        color: EVENT_COLORS[event] ?? 0x6366f1,
+        color: (Object.hasOwn(EVENT_COLORS, event) ? EVENT_COLORS[event] : undefined) ?? 0x6366f1,
         footer: { text: `OmniRoute · ${new Date().toISOString()}` },
       },
     ],

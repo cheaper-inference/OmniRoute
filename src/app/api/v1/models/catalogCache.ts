@@ -18,19 +18,32 @@ import { after } from "next/server";
 import { getCopilotRejectionCatalogVersion } from "@omniroute/open-sse/services/copilotModelRejections.ts";
 
 import { getModelCatalogCacheVersion as getDatabaseCatalogVersion } from "@/lib/db/readCache";
-import { extractApiKey } from "@/sse/services/auth";
 import { buildErrorBody } from "@omniroute/open-sse/utils/error";
+import { opaqueTokenFingerprint } from "@omniroute/open-sse/utils/opaqueTokenFingerprint.ts";
 
 import { catalogPageCacheKey, catalogStringResponse, parseCatalogPage } from "./catalogPagination";
-import { isCodexModelCatalogClient } from "./catalogRequest";
+import {
+  guardLaunchCatalogBuild,
+  launchCatalogCacheIdentity,
+  type LaunchCatalogCacheIdentity,
+} from "./catalogLaunchView";
+import { extractCatalogApiKey, isCodexModelCatalogClient } from "./catalogRequest";
 
 /** Fingerprint an API key for the catalog memo Map. Never store the raw secret. */
 export function fingerprintCatalogAuthKey(apiKey: string): string {
   if (!apiKey) return "";
-  // Memo-map cache key fingerprint, not a password/credential hash — keyed with a fixed
+  // Digest of the key's stored fingerprint (`opaqueTokenFingerprint`, what api_keys.key_hash
+  // holds), so a launch session, which only knows its parent's stored fingerprint, derives
+  // the very same value for its parent (fingerprintCatalogCredential).
+  return fingerprintCatalogCredential(opaqueTokenFingerprint(apiKey));
+}
+
+/** The catalog memo-map digest of a credential's stored fingerprint. */
+function fingerprintCatalogCredential(credentialFingerprint: string): string {
+  // Memo-map cache key fingerprint, not a password/credential hash: keyed with a fixed
   // context label so it reads as a domain-separated digest rather than a bare password hash.
   return createHmac("sha256", "omniroute-catalog-cache-fingerprint-v1")
-    .update(apiKey)
+    .update(credentialFingerprint)
     .digest("hex")
     .slice(0, 16);
 }
@@ -100,6 +113,14 @@ export function defaultBackgroundRefreshScheduler(task: () => Promise<unknown>):
 export type CatalogCacheOptions = {
   hideAutoCombos?: boolean;
   hideNoThinkVariants?: boolean;
+  /** Public listing advertises only combos (`settings.exposeCombosOnly`). */
+  exposeCombosOnly?: boolean;
+  /** Lean catalog (`settings.leanCatalog`): auto/no-think/effort ids and dual prefixes dropped. */
+  leanCatalog?: boolean;
+  /** Provider label appended to provider rows' names (`settings.catalogProviderInName`). */
+  providerInName?: boolean;
+  /** Management-only build that keeps operator-hidden models (`/api/models/catalog`). */
+  revealHidden?: boolean;
   /**
    * Overrides `CATALOG_STALE_WHILE_REVALIDATE_MS` for this call only.
    *
@@ -148,7 +169,80 @@ function catalogBuildTimeoutMs(): number {
   return Number.isFinite(n) && n > 0 ? n : CATALOG_BUILD_TIMEOUT_MS_DEFAULT;
 }
 
-const catalogLastGood = new Map<string, CachedCatalog>();
+// Bound both maps independently: cursor/auth/filter combinations can create many keys.
+// Oversized responses still reach the caller without being retained.
+const CATALOG_CACHE_MAX_ENTRIES = 64;
+const CATALOG_CACHE_MAX_BYTES = 16 * 1024 * 1024;
+
+class BoundedCatalogCache {
+  private items = new Map<string, { entry: CachedCatalog; bytes: number }>();
+  private bytes = 0;
+
+  get(key: string): CachedCatalog | undefined {
+    const value = this.items.get(key);
+    if (!value) return undefined;
+    this.items.delete(key);
+    this.items.set(key, value);
+    return value.entry;
+  }
+
+  set(key: string, entry: CachedCatalog): void {
+    // Two bytes per UTF-16 code unit bounds V8's one-/two-byte string storage.
+    // Entry-count limits bound object/Map overhead independently of string size.
+    const bytes =
+      2 *
+      (key.length +
+        entry.body.length +
+        Object.entries(entry.headers).reduce(
+          (total, [name, value]) => total + name.length + value.length,
+          0
+        ));
+    if (bytes > CATALOG_CACHE_MAX_BYTES) return;
+    // An oversized refresh must preserve an existing bounded last-good entry.
+    this.delete(key);
+    while (
+      this.items.size >= CATALOG_CACHE_MAX_ENTRIES ||
+      this.bytes + bytes > CATALOG_CACHE_MAX_BYTES
+    ) {
+      this.delete(this.items.keys().next().value!);
+    }
+    this.items.set(key, { entry, bytes });
+    this.bytes += bytes;
+  }
+
+  private delete(key: string): void {
+    const value = this.items.get(key);
+    if (!value) return;
+    this.bytes -= value.bytes;
+    this.items.delete(key);
+  }
+
+  clear(): void {
+    this.items.clear();
+    this.bytes = 0;
+  }
+
+  pruneExpired(now: number, staleWindowMs: number): void {
+    for (const [key, { entry }] of this.items) {
+      const retention = entry.status === 200 ? Math.max(0, staleWindowMs) : 0;
+      if (entry.expiresAt <= now && (entry.status !== 200 || now - entry.expiresAt > retention)) {
+        this.delete(key);
+      }
+    }
+  }
+
+  *entries(): IterableIterator<[string, CachedCatalog]> {
+    for (const [key, { entry }] of this.items) yield [key, entry];
+  }
+
+  stats(): { entries: number; bytes: number } {
+    return { entries: this.items.size, bytes: this.bytes };
+  }
+}
+
+// Last-good has no TTL: timeout fallback deliberately survives the fresh/SWR
+// windows, until LRU pressure or a catalog generation change removes the entry.
+const catalogLastGood = new BoundedCatalogCache();
 
 export class CatalogBuildTimeoutError extends Error {
   constructor() {
@@ -179,7 +273,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
-const catalogCache = new Map<string, CachedCatalog>();
+const catalogCache = new BoundedCatalogCache();
 
 /**
  * An in-flight build is bound to the catalog-state generation it started from
@@ -200,16 +294,55 @@ const catalogInFlight = new Map<string, InFlightBuild>();
 
 let _catalogBuilderRuns = 0;
 
-function buildCatalogCacheKey(request: Request, catalogSettings?: CatalogCacheOptions): string {
+function buildCatalogCacheKey(
+  request: Request,
+  catalogSettings?: CatalogCacheOptions,
+  launch: LaunchCatalogCacheIdentity | null = launchCatalogCacheIdentity(request)
+): string {
   const url = new URL(request.url);
   const prefix = url.searchParams.get("prefix") || "";
-  const apiKey = extractApiKey(request) || "";
+  const apiKey = extractCatalogApiKey(request) || "";
   const isCodex = isCodexModelCatalogClient(request) ? "1" : "0";
   const configuredOnly = url.searchParams.get("configuredOnly") === "true" ? "1" : "0";
   const hideAuto = catalogSettings?.hideAutoCombos ? "1" : "0";
   const hideNoThink = catalogSettings?.hideNoThinkVariants ? "1" : "0";
   const page = catalogPageCacheKey(parseCatalogPage(request));
-  return `${prefix}|${isCodex}|${fingerprintCatalogAuthKey(apiKey)}|${configuredOnly}|${hideAuto}|${hideNoThink}|${page}`;
+  const options = catalogOptionSuffix(catalogSettings);
+  // Launch session (`olx_` bearer, catalogLaunchView.ts): keyed on its PARENT credential, so
+  // every session of a parent reuses the parent's build; the view suffix ("" without a view)
+  // separates a session whose view narrows it. Null for every other bearer.
+  const { auth, launchView } = catalogCacheKeyIdentity(apiKey, launch);
+  return `${prefix}|${isCodex}|${auth}|${configuredOnly}|${hideAuto}|${hideNoThink}|${page}${options}${launchView}`;
+}
+
+/** Append a suffix only for an enabled catalog option. */
+function catalogOptionSuffix(catalogSettings?: CatalogCacheOptions): string {
+  const reveal = catalogSettings?.revealHidden ? "|reveal" : "";
+  const combosOnly = catalogSettings?.exposeCombosOnly ? "|combosOnly" : "";
+  const lean = catalogSettings?.leanCatalog ? "|lean" : "";
+  const providerInName = catalogSettings?.providerInName ? "|providerInName" : "";
+  return `${reveal}${combosOnly}${lean}${providerInName}`;
+}
+
+/** The credential dimension plus the launch view suffix ("" without a launch session). */
+function catalogCacheKeyIdentity(
+  apiKey: string,
+  launch: LaunchCatalogCacheIdentity | null
+): { auth: string; launchView: string } {
+  if (!launch) return { auth: catalogAuthDimension(apiKey), launchView: "" };
+  return { auth: catalogAuthDimension(apiKey, launch.credential), launchView: launch.viewSuffix };
+}
+
+/**
+ * The credential dimension of the cache key ("" without a credential). A launch session
+ * passes its parent's stored fingerprint (`launchCredential`), which digests to exactly the
+ * parent key's own `fingerprintCatalogAuthKey`, so it lands on the parent's entry.
+ */
+function catalogAuthDimension(apiKey: string, launchCredential?: string): string {
+  if (!apiKey) return "";
+  return launchCredential !== undefined
+    ? fingerprintCatalogCredential(launchCredential)
+    : fingerprintCatalogAuthKey(apiKey);
 }
 
 // Tracks the model-catalog cache version (src/lib/db/readCache.ts) as of the last
@@ -217,7 +350,7 @@ function buildCatalogCacheKey(request: Request, catalogSettings?: CatalogCacheOp
 // combos/pricing write; when it moves on, every memoized entry here was built from
 // state that no longer holds, so drop them all rather than keying by version (which
 // would leak one Map entry per version forever instead of ever pruning old ones).
-function getModelCatalogCacheVersion(): string {
+export function getModelCatalogCacheVersion(): string {
   return `${getDatabaseCatalogVersion()}:${getCopilotRejectionCatalogVersion()}`;
 }
 let lastSeenCatalogCacheVersion = getModelCatalogCacheVersion();
@@ -430,11 +563,19 @@ export async function resolveCachedCatalogResponse(
   const { corsHeaders, diagnosticHeaders } = headerSources;
   dropCatalogCacheIfStateChanged();
 
-  const cacheKey = buildCatalogCacheKey(request, catalogSettings);
+  const launch = launchCatalogCacheIdentity(request);
+  const cacheKey = buildCatalogCacheKey(request, catalogSettings, launch);
+  // A launch session shares its parent's entry, so a build it triggers must still be its
+  // parent's catalog when it lands: refused (not stored, not joined) if the session changed.
+  buildPayload = guardLaunchCatalogBuild(buildPayload, launch);
   const now = Date.now();
+  const staleWindowMs =
+    catalogSettings?.getStaleWhileRevalidateMs?.() ?? CATALOG_STALE_WHILE_REVALIDATE_MS;
+  catalogCache.pruneExpired(now, staleWindowMs);
   const cached = catalogCache.get(cacheKey);
 
   if (cached && cached.expiresAt > now) {
+    if (cached.status === 200) catalogLastGood.get(cacheKey);
     return catalogStringResponse(
       cached.body,
       mergeCatalogHeaders(corsHeaders, cached.headers, diagnosticHeaders),
@@ -447,9 +588,8 @@ export async function resolveCachedCatalogResponse(
   // intermittent failure behind a fake success forever — and (b) it is within the
   // staleness window, so a refresh that keeps failing eventually falls through to the
   // cold-path wait instead of pinning ancient data.
-  const staleWindowMs =
-    catalogSettings?.getStaleWhileRevalidateMs?.() ?? CATALOG_STALE_WHILE_REVALIDATE_MS;
   if (cached && cached.status === 200 && now - cached.expiresAt <= staleWindowMs) {
+    catalogLastGood.get(cacheKey);
     startBackgroundRefresh(
       cacheKey,
       request,
@@ -482,10 +622,14 @@ export async function resolveCachedCatalogResponse(
     );
     inflight = { generation, promise, lastKeptAt: Date.now(), timeoutCount: 0 };
     catalogInFlight.set(cacheKey, inflight);
-    promise.catch(() => {});
-    promise.finally(() => {
-      if (catalogInFlight.get(cacheKey)?.promise === promise) catalogInFlight.delete(cacheKey);
-    });
+    // `.finally` derives a promise that rejects with the build's error, so it needs its own
+    // handler (a refused launch build, LaunchSessionChangedError, rejects here); the caller
+    // still observes the rejection through `inflight.promise`.
+    promise
+      .finally(() => {
+        if (catalogInFlight.get(cacheKey)?.promise === promise) catalogInFlight.delete(cacheKey);
+      })
+      .catch(() => {});
   }
 
   return awaitCatalogInFlight(cacheKey, inflight, corsHeaders, diagnosticHeaders);
@@ -503,6 +647,11 @@ export function __resetCatalogBuilderRunsForTest(): void {
   lastSeenCatalogCacheVersion = getModelCatalogCacheVersion();
 }
 
+/** Retained-string accounting only; successful bodies may be shared across maps. */
+export function __getCatalogCacheStatsForTest() {
+  return { cache: catalogCache.stats(), lastGood: catalogLastGood.stats() };
+}
+
 /** Counts full builder executions — proves concurrent requests share one run (#6408). */
 export function __getCatalogBuilderRunsForTest(): number {
   return _catalogBuilderRuns;
@@ -515,7 +664,7 @@ export function __getCatalogBuilderRunsForTest(): number {
  */
 export function __expireCatalogCacheForTest(msAgo = 1): void {
   const expiresAt = Date.now() - msAgo;
-  for (const [key, entry] of catalogCache.entries()) {
+  for (const [key, entry] of [...catalogCache.entries()]) {
     catalogCache.set(key, { ...entry, expiresAt });
   }
 }

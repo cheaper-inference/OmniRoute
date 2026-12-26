@@ -2,8 +2,9 @@ import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { platform, totalmem } from "node:os";
+import { totalmem } from "node:os";
 import { t } from "../i18n.mjs";
+import { EXIT_CODES, exitWith } from "../output.mjs";
 import {
   writePidFile,
   cleanupPidFile,
@@ -18,6 +19,8 @@ import {
   BUN_PRELOAD_PATH,
 } from "../runtime/processSupervisor.mjs";
 import { isTermux } from "../../../scripts/build/postinstallSupport.mjs";
+import { fixPlaywrightAndroid } from "../../../scripts/build/fixPlaywrightAndroid.mjs";
+import { installedAppDir, probeBetterSqlite } from "../runtime/nativeDeps.mjs";
 import {
   ensureAndroidCacheDir,
   isFatalInstrumentationHookFailure,
@@ -32,6 +35,8 @@ import {
 } from "../../../scripts/build/runtime-env.mjs";
 import { resolveTlsOptions } from "../../../scripts/dev/tls-options.mjs";
 import { startDetachedTray, validateTrayOptions } from "../tray/detachedTray.mjs";
+import { resolveTrayPreference } from "../tray/preferences.mjs";
+import { refreshWinAutostartCliPath } from "../tray/autostart.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const _pkg = JSON.parse(readFileSync(join(__dirname, "..", "..", "..", "package.json"), "utf8"));
@@ -47,9 +52,7 @@ const ROOT = join(__dirname, "..", "..", "..");
 // refactor). Fall back to the legacy `app/` location so an upgrade over a
 // partially-replaced install — or a package built before the rename — still
 // boots. Backward-compatible by design: every deployed runtime keeps its path.
-const APP_DIR = existsSync(join(ROOT, "dist", "server.js"))
-  ? join(ROOT, "dist")
-  : join(ROOT, "app");
+const APP_DIR = installedAppDir(ROOT);
 
 /**
  * Headless mode (R0.1, rail 3.8.53): `--headless` hands the server process
@@ -139,11 +142,57 @@ export function resetInstrumentationFailureHintForTests() {
   instrumentationFailureHintPrinted = false;
 }
 
+/** Explicit launch modes override the saved desktop default without modifying it. */
+export function resolveServeTrayOptions(opts = {}, env = process.env) {
+  const incompatibleMode =
+    opts.daemon ||
+    resolveServeHeadless(opts, env) ||
+    opts.log ||
+    opts.recovery === false ||
+    opts.noRecovery === true;
+  const tray =
+    typeof opts.tray === "boolean"
+      ? opts.tray
+      : incompatibleMode
+        ? false
+        : resolveTrayPreference(opts);
+  return { ...opts, tray };
+}
+
+/** The server entry point `runServe` starts: the WebSocket-capable one when present. */
+function resolveServerJs(appDir = APP_DIR) {
+  const serverWsJs = join(appDir, "server-ws.mjs");
+  return existsSync(serverWsJs) ? serverWsJs : join(appDir, "server.js");
+}
+
+/**
+ * #18601: keep a Windows Startup entry pointed at this install after an upgrade.
+ * Only an install that has a server to start: `runServe` exits on a missing one,
+ * and the entry must not be moved off a working install onto it. Exported for tests.
+ */
+export function refreshAutostartEntry({
+  appDir = APP_DIR,
+  platform: os = process.platform,
+  refresh = () => refreshWinAutostartCliPath(),
+} = {}) {
+  if (os !== "win32" || !existsSync(resolveServerJs(appDir))) return false;
+  try {
+    if (!refresh()) return false;
+    console.log("  \x1b[2m↻ Autostart entry updated to launch this install\x1b[0m");
+    return true;
+  } catch {
+    // Autostart is a convenience: never block serve on it.
+    return false;
+  }
+}
+
 export async function runServe(opts = {}) {
+  opts = resolveServeTrayOptions(opts);
   const startedAt = performance.now();
 
   const trayOptionError = validateTrayOptions(opts);
   if (trayOptionError) throw new Error(trayOptionError);
+  if (opts.trayWorker !== true) refreshAutostartEntry();
 
   if (opts.tray === true && opts.trayWorker !== true) {
     const port = parsePort(opts.port ?? process.env.PORT ?? "20128", 20128);
@@ -172,8 +221,6 @@ export async function runServe(opts = {}) {
   // (tests / programmatic) still gets a writable Next.js cache dir before spawn.
   ensureAndroidCacheDir({ env: process.env });
 
-  const { isNativeBinaryCompatible } =
-    await import("../../../scripts/build/native-binary-compat.mjs");
   const { getNodeRuntimeSupport, getNodeRuntimeWarning } =
     await import("../../nodeRuntimeSupport.mjs");
 
@@ -201,8 +248,7 @@ export async function runServe(opts = {}) {
 
      Supported secure runtimes: ${nodeSupport.supportedDisplay}
      Recommended: use Node.js ${nodeSupport.recommendedVersion} or newer on the 22.x LTS line.
-     Workaround:  npm rebuild better-sqlite3
-     Or run:      omniroute runtime repair  (rebuilds into a user-writable runtime; works without a C++ toolchain)\x1b[0m
+     Native SQLite repair: omniroute runtime repair\x1b[0m
 `);
   }
 
@@ -215,8 +261,7 @@ export async function runServe(opts = {}) {
     console.warn(`\x1b[33m  ⚠  ${exposureWarning}\x1b[0m\n`);
   }
 
-  const serverWsJs = join(APP_DIR, "server-ws.mjs");
-  const serverJs = existsSync(serverWsJs) ? serverWsJs : join(APP_DIR, "server.js");
+  const serverJs = resolveServerJs();
 
   if (!existsSync(serverJs)) {
     console.error("\x1b[31m✖ Server not found at:\x1b[0m", serverJs);
@@ -243,31 +288,20 @@ export async function runServe(opts = {}) {
     process.exit(1);
   }
 
-  const sqliteBinary = join(
-    APP_DIR,
-    "node_modules",
-    "better-sqlite3",
-    "build",
-    "Release",
-    "better_sqlite3.node"
-  );
-  if (
-    !process.versions.bun &&
-    existsSync(sqliteBinary) &&
-    !isNativeBinaryCompatible(sqliteBinary)
-  ) {
-    console.error(
-      "\x1b[31m✖ better-sqlite3 native module is incompatible with this platform.\x1b[0m"
+  // npm dependencies are resolved from the consumer tree above dist/. The
+  // server owns the fallback order when the preferred native driver is absent.
+  if (!process.versions.bun && !probeBetterSqlite(APP_DIR)) {
+    console.warn(
+      "[omniroute] better-sqlite3 could not open an in-memory database. " +
+        "The server will try its SQLite fallbacks. Run: omniroute runtime repair"
     );
-    console.error(`  Run: cd ${APP_DIR} && npm rebuild better-sqlite3`);
-    console.error(
-      "  Or run: \x1b[36momniroute runtime repair\x1b[0m" +
-        "  (rebuilds into a user-writable runtime; works without a C++ toolchain)"
-    );
-    if (platform() === "darwin") {
-      console.error("  If build tools are missing: xcode-select --install");
+  }
+  if (process.platform === "android" || isTermux()) {
+    try {
+      fixPlaywrightAndroid({ rootDir: ROOT });
+    } catch (err) {
+      console.warn(`[omniroute] Playwright Android patch failed: ${err.message}`);
     }
-    process.exit(1);
   }
 
   // Refuse to start a second instance on a port something else already owns,
@@ -486,14 +520,17 @@ function runWithoutRecovery(serverJs, env, memoryLimit, dashboardPort, apiPort, 
     process.exit(1);
   });
 
-  server.on("exit", (code) => {
-    if (code !== 0 && code !== null) {
-      console.error(`\x1b[31m✖ Server exited with code ${code}\x1b[0m`);
-    }
-    process.exit(code ?? 0);
+  let shuttingDown = false;
+  server.on("exit", (code, signal) => {
+    if (shuttingDown) return exitWith(EXIT_CODES.SUCCESS);
+    if (signal) return exitWith(EXIT_CODES.ERROR, `Server terminated by signal ${signal}`);
+    if (code) return exitWith(code, `Server exited with code ${code}`);
+    exitWith(code ?? EXIT_CODES.ERROR);
   });
 
   const shutdown = () => {
+    if (shuttingDown) return;
+    shuttingDown = true;
     console.log("\n\x1b[33m⏹ Shutting down OmniRoute...\x1b[0m");
     cleanupPidFile("server");
     server.kill("SIGTERM");
@@ -593,7 +630,7 @@ async function runWithSupervisor(
         }
         onReady(dashboardPort, apiPort, noOpen, startedAt);
       } else {
-        reportReadinessTimeout(dashboardPort, supervisor, lastProbeOutcome);
+        reportReadinessTimeout(dashboardPort, supervisor, lastProbeOutcome, readyTimeoutMs);
       }
     });
   }
@@ -605,9 +642,13 @@ async function runWithSupervisor(
 // stuck (issue reports show the server sometimes actually comes up later, or is
 // reachable directly while the CLI still looks hung). Surface a clear diagnostic
 // plus whatever stdout/stderr the child buffered instead of going silent.
-export function reportReadinessTimeout(dashboardPort, supervisor, lastProbeOutcome = null) {
-  const readyTimeoutMs = resolveReadyTimeoutMs();
-  const seconds = Math.round(readyTimeoutMs / 1000);
+export function reportReadinessTimeout(
+  dashboardPort,
+  supervisor,
+  lastProbeOutcome = null,
+  readyTimeoutMs = resolveReadyTimeoutMs()
+) {
+  const seconds = readyTimeoutMs / 1000;
   console.error(
     `\n\x1b[33m⚠ Server did not respond within ${seconds}s.\x1b[0m It may still be starting, or may` +
       ` have failed silently.`

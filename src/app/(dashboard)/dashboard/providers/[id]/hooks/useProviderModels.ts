@@ -13,9 +13,10 @@
  * Cycle-safe: imports only from leaf modules.
  */
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { useNotificationStore } from "@/store/notificationStore";
+import { readLiveCatalogGate, type LiveCatalogGate } from "@/lib/providers/liveCatalogAdmission";
 import { providerText, type CompatModelRow } from "../providerPageHelpers";
 
 // ──── types ─────────────────────────────────────────────────────────────────
@@ -23,12 +24,15 @@ import { providerText, type CompatModelRow } from "../providerPageHelpers";
 export interface ModelMeta {
   customModels: CompatModelRow[];
   modelCompatOverrides: Array<CompatModelRow & { id: string }>;
+  endpointAdapters: Record<string, "available" | "unavailable" | "unknown">;
 }
 
 export interface UseProviderModelsReturn {
   modelMeta: ModelMeta;
   syncedAvailableModels: any[];
   syncedCatalogAuthoritative: boolean;
+  /** The runtime live-catalog gate (custom rows included), for the missing-model flag. */
+  liveCatalog: LiveCatalogGate | undefined;
   modelAliases: Record<string, string>;
   fetchProviderModelMeta: () => Promise<void>;
   fetchAliases: () => Promise<void>;
@@ -46,16 +50,23 @@ export function useProviderModels(
   const [modelMeta, setModelMeta] = useState<ModelMeta>({
     customModels: [],
     modelCompatOverrides: [],
+    endpointAdapters: {},
   });
   const [syncedCatalog, setSyncedCatalog] = useState({
     providerId: "",
     models: [] as any[],
     authoritative: false,
+    liveCatalog: undefined as LiveCatalogGate | undefined,
   });
   const syncedAvailableModels = syncedCatalog.providerId === providerId ? syncedCatalog.models : [];
   const syncedCatalogAuthoritative =
     syncedCatalog.providerId === providerId && syncedCatalog.authoritative;
+  const liveCatalog =
+    syncedCatalog.providerId === providerId ? syncedCatalog.liveCatalog : undefined;
   const [modelAliases, setModelAliases] = useState<Record<string, string>>({});
+  // Only the latest metadata read may land: a read started before a save can
+  // resolve after the post-save refresh and must not bring back stale rows.
+  const metaReadRef = useRef(0);
 
   const fetchAliases = useCallback(async () => {
     try {
@@ -124,15 +135,18 @@ export function useProviderModels(
 
   const fetchProviderModelMeta = useCallback(async () => {
     if (isSearchProvider) return;
+    const read = ++metaReadRef.current;
     try {
       const res = await fetch(`/api/provider-models?provider=${encodeURIComponent(providerId)}`, {
         cache: "no-store",
       });
       if (!res.ok) return;
       const data = await res.json();
+      if (read !== metaReadRef.current) return;
       setModelMeta({
         customModels: data.models || [],
         modelCompatOverrides: data.modelCompatOverrides || [],
+        endpointAdapters: data.endpointAdapters || {},
       });
       try {
         const syncRes = await fetch(
@@ -146,6 +160,7 @@ export function useProviderModels(
               providerId,
               models: syncData.models,
               authoritative: syncData.authoritative === true,
+              liveCatalog: readLiveCatalogGate(syncData.liveCatalog),
             });
           }
         }
@@ -161,6 +176,7 @@ export function useProviderModels(
     modelMeta,
     syncedAvailableModels,
     syncedCatalogAuthoritative,
+    liveCatalog,
     modelAliases,
     fetchProviderModelMeta,
     fetchAliases,

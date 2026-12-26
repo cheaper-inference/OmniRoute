@@ -120,16 +120,16 @@
 
 ## 📖 הגדרת ספקים
 
-כדי להוסיף בכמות גדולה חיבורי מפתחות API מקובץ CSV או JSON, השתמשו ב-**לוח הבקרה → ספקים → ייבוא מקובץ**. העמודות מבוססות על מיקום (`provider,name,apiKey,baseUrl,priority`); הערך `provider` חייב להיות ספק מנוהל קיים או צומת תואם. ראו [ייבוא ספקים מקובץ CSV או JSON](../providers/CSV-IMPORT.md).
+כדי להוסיף בכמות גדולה חיבורים עם מפתחות API מקובץ CSV או JSON, השתמשו ב־**לוח הבקרה → ספקים → ייבוא מקובץ**. העמודות הן לפי מיקום (`provider,name,apiKey,baseUrl,priority`); `provider` חייב כבר להתקיים כספק מנוהל או כצומת תואם. ראו [ייבוא ספקים מקובץ CSV או JSON](../providers/CSV-IMPORT.md).
 
-### 🔐 ספקי מנוי
+### 🔐 ספקי מנויים
 
 #### Claude Code (Pro/Max)
 
 ```bash
-לוח הבקרה → ספקים → חיבור Claude Code
-→ כניסה באמצעות OAuth → רענון אוטומטי של האסימון
-→ מעקב אחר מכסה ל-5 שעות + מכסה שבועית
+לוח הבקרה → ספקים → התחברות ל-Claude Code
+→ התחברות OAuth → רענון אוטומטי של האסימון
+→ מעקב אחר מכסה של 5 שעות ומכסה שבועית
 
 מודלים:
   cc/claude-opus-4-7
@@ -137,18 +137,20 @@
   cc/claude-haiku-4-5-20251001
 ```
 
-**טיפ מקצועי:** השתמשו ב-Opus למשימות מורכבות וב-Sonnet למהירות. OmniRoute עוקב אחר המכסה לכל מודל!
+**טיפ מקצועי:** השתמשו ב-Opus למשימות מורכבות וב-Sonnet למהירות. OmniRoute עוקב אחר המכסה לפי מודל!
 
-אין דפדפן במארח של OmniRoute? הפעילו את `claude setup-token` בכל מקום שבו Claude Code מחובר, והדביקו את האסימון לשנה בלשונית **אסימון הגדרה**. ראו [Claude Code עם אסימון הגדרה](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
+אין דפדפן במארח של OmniRoute? הריצו `claude setup-token` בכל מקום שבו אתם מחוברים ל-Claude Code, והדביקו את האסימון לשנה אחת בכרטיסייה **Setup Token**. ראו [Claude Code עם אסימון הגדרה](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-נתיבים התואמים ל-Claude ול-Claude Code שומרים על מאמץ החשיבה `max` עבור מודלי Opus ו-Sonnet. מודלי Haiku אינם מקבלים את רמת המאמץ `max`, ולכן OmniRoute מוריד בקשה זו לתקציב חשיבה גבוה לפני שליחתה לספק במעלה הזרם.
+נתיבים תואמי Claude ו-Claude Code משמרים את מאמץ החשיבה `max` עבור
+מודלי Opus ו-Sonnet. מודלי Haiku אינם מקבלים את דרגת המאמץ `max`, ולכן OmniRoute
+מוריד את הבקשה לתקציב חשיבה גבוה לפני שליחתה לשירות upstream.
 
 #### OpenAI Codex (Plus/Pro)
 
 ```bash
-לוח הבקרה → ספקים → חיבור Codex
-→ כניסה באמצעות OAuth (יציאה 1455)
-→ איפוס לאחר 5 שעות + איפוס שבועי
+לוח הבקרה → ספקים → התחברות ל-Codex
+→ התחברות OAuth (יציאה 1455)
+→ איפוס של 5 שעות ואיפוס שבועי
 
 מודלים:
   cx/gpt-5.5
@@ -160,9 +162,9 @@
 #### GitHub Copilot
 
 ```bash
-לוח הבקרה → ספקים → חיבור GitHub
-→ OAuth באמצעות GitHub
-→ איפוס חודשי (ב-1 בחודש)
+לוח הבקרה → ספקים → התחברות ל-GitHub
+→ OAuth דרך GitHub
+→ איפוס חודשי (ביום הראשון של החודש)
 
 מודלים:
   gh/gpt-5.5
@@ -172,6 +174,22 @@
   gh/gemini-3.1-pro-preview
 ```
 
+**זיכויי AI (חיוב לפי אסימונים).** כאשר GitHub מדווח על `credits_used` עבור החשבון,
+כרטיס מגבלות הספק מציג שורת **זיכויי AI** עם כמות הזיכויים שנצרכה בתקופת החיוב הנוכחית,
+כולל בתוכניות ארגוניות ללא הגבלה.
+
+**מגבלת זיכויי AI מקומית.** ערכו חיבור GitHub והגדירו **מגבלת זיכויי AI לכל
+תקופת חיוב** (`providerSpecificData.githubCreditLimit`). שדה ריק משבית את המגבלה; `0`
+מדלג תמיד על החיבור. כאשר קריאת השימוש האחרונה שווה למגבלה או גבוהה ממנה,
+בחירת החשבון מדלגת על החיבור הזה והניתוב חוזר לחיבורים האחרים שלכם, באותו אופן שבו
+חיתוך של מדיניות מכסה מפעיל זאת. הבדיקה קוראת את נתוני השימוש שרענון המכסה המחזורי
+כבר אוסף — היא אף פעם לא פונה ל-GitHub במהלך נתיב הבקשה — והיא פועלת במצב
+fail open: קריאה חסרה או לא עדכנית (ישנה יותר מ־15 דקות, או מתקופת חיוב שכבר
+התאפסה) אינה חוסמת את החיבור. זהו אמצעי הגנה מקומי, **ולא תקרת הוצאה מובטחת**:
+עיכובים בדיווח של GitHub, מרווח הרענון, בקשות בתהליך ושימוש מחוץ ל-OmniRoute
+עלולים לגרום לחריגה מהמגבלה. השתמשו בבקרות ההוצאה של GitHub עצמו כדי להגדיר
+תקרה קשיחה.
+
 ### 💰 ספקים זולים
 
 #### GLM-4.7 (איפוס יומי, $0.6/1M)
@@ -180,79 +198,88 @@
 2. קבלו מפתח API מתוכנית Coding Plan
 3. לוח הבקרה → הוספת מפתח API: ספק: `glm`, מפתח API: `your-key`
 
-**שימוש:** `glm/glm-4.7` — **טיפ מקצועי:** תוכנית Coding Plan מציעה מכסה גדולה פי 3 בשביעית מהעלות! האיפוס מתבצע מדי יום בשעה 10:00 בבוקר.
+**שימוש:** `glm/glm-4.7` — **טיפ מקצועי:** תוכנית Coding Plan מציעה מכסה פי 3 בעלות של 1/7! האיפוס מתבצע מדי יום בשעה 10:00.
 
-#### MiniMax M2.1 (איפוס לאחר 5 שעות, $0.20/1M)
+#### MiniMax M2.1 (איפוס כל 5 שעות, $0.20/1M)
 
 1. הירשמו: [MiniMax](https://www.minimax.io)
 2. קבלו מפתח API → לוח הבקרה → הוספת מפתח API
 
 **שימוש:** `minimax/MiniMax-M2.1` — **טיפ מקצועי:** האפשרות הזולה ביותר להקשר ארוך (מיליון אסימונים)!
 
-#### Kimi K2 (מחיר קבוע של $9 לחודש)
+#### Kimi K2 ($9 לחודש במחיר קבוע)
 
-1. הירשמו למנוי: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
+1. הירשמו: [Moonshot AI](https://platform.kimi.ai?aff=omniroute)
 2. קבלו מפתח API → לוח הבקרה → הוספת מפתח API
 
-**שימוש:** `kimi/kimi-k2.5` — **טיפ מקצועי:** מחיר קבוע של $9 לחודש עבור 10 מיליון אסימונים = עלות אפקטיבית של $0.90/1M!
+**שימוש:** `kimi/kimi-k2.5` — **טיפ מקצועי:** $9 קבועים לחודש עבור 10 מיליון אסימונים = עלות אפקטיבית של $0.90/1M!
 
 #### Baidu Qianfan / ERNIE
 
 1. הירשמו: [Baidu AI Cloud Qianfan](https://cloud.baidu.com/product/wenxinworkshop)
 2. צרו מפתח API של Qianfan → לוח הבקרה → הוספת מפתח API: ספק: `qianfan`
 
-**שימוש:** `qianfan/ernie-5.1`,‏ `qianfan/ernie-x1.1` או מזהה מודל אחר של Qianfan התואם ל-OpenAI.
+**שימוש:** `qianfan/ernie-5.1`, `qianfan/ernie-x1.1`, או מזהה מודל אחר תואם OpenAI של Qianfan.
 
-### 🆓 ספקים בחינם
+### 🆓 ספקים חינמיים
 
-לספקים חינמיים שאינם דורשים אימות יש מתג לצד **לא נדרש אימות** בדף הספק שלהם.
-כיבויו משבית את הספק, מסיר אותו מתצוגות הספקים המוגדרים/המצומצמות ומסיר את המודלים שלו מ-`/v1/models`.
+לספקים חינמיים ללא אימות יש מתג לצד **אין צורך באימות** בדף הספק.
+כיבוי המתג משבית את הספק, מסיר אותו מתצוגות הספקים שהוגדרו/הקומפקטיות,
+ומסיר את המודלים שלו מ־`/v1/models`.
 
-#### Qoder (9 מודלים בחינם)
+#### Qoder (9 מודלים חינמיים)
 
 ```bash
-לוח הבקרה → חיבור Qoder → כניסה באמצעות OAuth → הגישה כפופה למגבלות הספק הנוכחיות
+לוח הבקרה → התחברות ל-Qoder → התחברות OAuth → הגישה כפופה למגבלות הספק הנוכחיות
 
 מודלים: if/qwen3.8-max-preview, if/qwen3.7-max, if/qwen3.7-plus, if/kimi-k3, if/kimi-k2.7-code, if/glm-5.2, if/deepseek-v4-pro, if/deepseek-v4-flash, if/minimax-m3
 ```
 
-#### Kiro (Claude בחינם)
+#### Kiro (Claude חינמי)
 
 ```bash
-לוח הבקרה → חיבור Kiro → AWS Builder ID או Google/GitHub → כ-50 נקודות זכות בחודש
+לוח הבקרה → התחברות ל-Kiro → AWS Builder ID או Google/GitHub → כ־50 זיכויים בחודש
 
 מודלים: kr/claude-sonnet-4.5, kr/claude-haiku-4.5
 ```
 
 ---
 
-## 🎨 קומבואים
+## 🎨 Combos
 
-ניתן לשנות את סדר כרטיסי הקומבו ישירות ב-**לוח הבקרה → קומבואים** באמצעות גרירת הידית שבכל כרטיס. הסדר נשמר ב-SQLite ומשוחזר בעת טעינה מחדש.
+אתה יכול להזמין מחדש כרטיסים משולבים ישירות פנימה** לוח מחוונים → Combos** על ידי גרירת הידית בכל כרטיס. ההזמנה מאוחסנת ב- SQLite ומשוחזרת בטעינה מחדש.
 
-### דוגמה 1: מקסום המינוי → גיבוי זול
+### מצא ספק, דגם או חשבון
 
-```
-לוח הבקרה → קומבואים → יצירת חדש
+ביצירה או עריכה משולבת, בוחרי הספק, המודל, החשבון וההפניות המשולבות שלב אחר שלב כוללים שדה חיפוש מקומי. חפש לפי שם המוצג, מזהה, כינוי ספק או מקור מודל, ולאחר מכן לחץ על תוצאה או השתמש במקשי החצים ו-Enter. מונחי חיפוש מרובים חייבים כולם להתאים. ניקוי החיפוש או לחיצה על Escape משאירה את הערך שנבחר ללא שינוי.
 
-שם: premium-coding
-מודלים:
-  1. cc/claude-opus-4-7 (מינוי ראשי)
-  2. glm/glm-4.7 (גיבוי זול, $0.6/1M)
-  3. minimax/MiniMax-M2.7 (חלופה זולה ביותר, $0.3/1M)
+בחירת החשבון האוטומטית נשארת גלויה בזמן החיפוש. לרשימת הגבלות החשבונות האופציונליים שלה יש מסנן נפרד: חשבונות נבחרים מחוץ לתוצאות הגלויות נשארים נבחרים, והספירה כוללת אותם. לא ניתן לחפש קטעי דוא"ל מוסתרים כאשר פרטיות הדוא"ל מופעלת. הוסף את השלב ושמור את המשולב כרגיל; הקלדת שאילתה אינה שומרת או בודקת דבר.
 
-שימוש ב-CLI: premium-coding
-```
+אותו חיפוש מקומי זמין עבור דגמי בדיקת חיבור, דגמי ברירת מחדל וכינוי מותאמים אישית CLI ואפשרויות פרוקסי שמור. פעולות השמירה, ההחלה והבדיקה הקיימות נשארות נפרדות.
 
-### דוגמה 2: חינמי בלבד (ללא עלות)
+### דוגמה 1: מקסימום מנוי → Cheap Backup
 
 ```
-שם: free-combo
-מודלים:
-  1. if/kimi-k2.7-code (מופיע כבעל גישה חינמית; ייתכן שיחולו מגבלות ספק)
-  2. kr/qwen3-coder-next (חלופה חינמית של Kiro)
+Dashboard → Combos → Create New
 
-עלות: מופיעה כעת כ-$0; התנאים והזמינות עשויים להשתנות
+Name: premium-coding
+Models:
+  1. cc/claude-opus-4-7 (Subscription primary)
+  2. glm/glm-4.7 (Cheap backup, $0.6/1M)
+  3. minimax/MiniMax-M2.7 (Cheapest fallback, $0.3/1M)
+
+Use in CLI: premium-coding
+```
+
+### דוגמה 2: חינם בלבד (עלות אפס)
+
+```
+Name: free-combo
+Models:
+  1. if/kimi-k2.7-code (listed free access; provider limits may apply)
+  2. kr/qwen3-coder-next (Kiro free fallback)
+
+Cost: currently listed as $0; terms and availability may change
 ```
 
 ---
@@ -334,85 +361,85 @@ codex "your prompt"
 
 ---
 
-## 🚀 פריסה
+## פריסת 🚀
 
-### התקנת npm גלובלית (מומלץ)
+### התקנה גלובלית npm (מומלץ)
 
 ```bash
 npm install -g omniroute
 
-# יצירת תיקיית תצורה
+# Create config directory
 mkdir -p ~/.omniroute
 
-# יצירת קובץ .env (ראו .env.example)
+# Create .env file (see .env.example)
 cp .env.example ~/.omniroute/.env
 
-# הפעלת השרת
+# Start server
 omniroute
-# או עם יציאה מותאמת אישית:
+# Or with custom port:
 omniroute --port 3000
 ```
 
-ה-CLI טוען אוטומטית את `.env` מתוך `~/.omniroute/.env` או `./.env`.
+ה- CLI טוען אוטומטית `.env` מ- `~/.omniroute/.env` או `./.env`. `./.env` בספריית העבודה עשויה להגדיר רק רשימת הרשאות קצרה של מפתחות (`REQUIRE_API_KEY`, מיקום, אזור זמן והגדרות צבע, לא היציאות); שים את כל השאר ב- `~/.omniroute/.env`. ראה [חוזי השקה של CLI](CLI-LAUNCH-CONTRACTS.md#working-directory-env).
 
-### מצב מגש מערכת
+### מצב מגש
 
-הפעילו את OmniRoute במגש המערכת:
+התחל את OmniRoute במגש המערכת:
 
 ```bash
 omniroute serve --tray
 ```
 
-הפקודה מסתיימת לאחר שהשרת ומגש המערכת מוכנים.
+הפקודה חוזרת לאחר שהשרת והמגש מוכנים.
 
-השרת ממשיך לפעול ללא המסוף.
+השרת ממשיך ללא הטרמינל.
 
-מצב מגש המערכת נתמך ב-macOS, ב-Windows ובהפעלות Linux גרפיות. מצב מגש המערכת אינו פותח את לוח הבקרה באופן אוטומטי.
+מצב מגש תומך בהפעלות macOS, Windows ו- Linux גרפיות. מצב מגש אינו פותח את לוח המחוונים באופן אוטומטי.
 
-השתמשו בתפריט מגש המערכת עבור הפעולות הבאות:
+השתמש בתפריט המגש עבור הפעולות הבאות:
 
-- פתיחת לוח הבקרה.
-- פתיחת `/dashboard/logs`.
-- שינוי ההפעלה האוטומטית.
-- עצירת OmniRoute.
+- פתח את לוח המחוונים.
+- פתח `/dashboard/logs`.
+- שנה הפעלה אוטומטית.
+- עצור OmniRoute.
 
-אין לשלב את `--tray` עם האפשרויות הבאות:
+אל תשלב `--tray` עם האפשרויות הבאות:
 
 - `--daemon`
 - `--log`
 - `--no-recovery`
 
-מצבים אלה דורשים בעלות שונה על התהליך.
+מצבים אלה דורשים בעלות שונה על תהליך.
 
-הפעילו את OmniRoute בעת הכניסה הבאה למחשב:
+אפשר את האתחול בכניסה הבאה למחשב:
 
 ```bash
 omniroute autostart enable
 ```
 
-ההפעלה האוטומטית משתמשת במצב מגש המערכת ב-macOS, ב-Windows ובהפעלות Linux גרפיות. Linux ללא ממשק גרפי משתמש בשירות המשתמש הקיים של systemd.
+הפעלה אוטומטית משתמשת במצב מגש בהפעלות macOS, Windows ו- Linux גרפיות. Headless Linux משתמש בשירות המשתמש הקיים של systemd.
 
-השביתו הפעלה בעת הכניסה:
+השבת את האתחול בעת הכניסה:
 
 ```bash
 omniroute autostart disable
 ```
 
-### הסרת התקנה
+### מסיר התקנה
 
-כאשר OmniRoute אינו נחוץ עוד, אנו מספקים שני סקריפטים מהירים להסרה נקייה:
+כאשר אתה כבר לא צריך OmniRoute, אנו מספקים שני סקריפטים מהירים להסרה נקייה:
 
-| פקודה                    | פעולה                                                                                    |
-| ------------------------ | ---------------------------------------------------------------------------------------- |
-| `npm run uninstall`      | מסירה את יישום המערכת, אך **שומרת את מסד הנתונים ואת ההגדרות שלכם** בתוך `~/.omniroute`. |
-| `npm run uninstall:full` | מסירה את היישום וגם **מוחקת לצמיתות את כל ההגדרות, המפתחות ומסדי הנתונים**.              |
+| פְּקוּדָה                | פְּעוּלָה                                                                     |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `npm run uninstall`      | מסיר את אפליקציית המערכת אבל** שומר על DB והתצורות שלך** ב- `~/.omniroute`.   |
+| `npm run uninstall:full` | מסיר את האפליקציה AND לצמיתות** מוחק את כל התצורות, המפתחות ומסדי הנתונים** . |
 
-> הערה: כדי להריץ פקודות אלה, עברו לתיקיית הפרויקט של OmniRoute (אם שיבטתם אותו) והפעילו אותן. לחלופין, אם הוא הותקן באופן גלובלי, ניתן פשוט להריץ `npm uninstall -g omniroute`.
+> הערה: כדי להפעיל את הפקודות הללו, נווט לתיקיית OmniRoute project (אם שיבטת אותה) והפעל אותן. לחלופין, אם מותקן ברחבי העולם, אתה יכול פשוט להפעיל `npm uninstall -g omniroute`.
 
-### פריסה ב-VPS
+### פריסת VPS
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute && npm install && npm run build
 
 export JWT_SECRET="your-secure-secret-change-this"
@@ -425,25 +452,25 @@ export NEXT_PUBLIC_BASE_URL="http://localhost:20128"
 export API_KEY_SECRET="endpoint-proxy-api-key-secret"
 
 npm run start
-# או: pm2 start npm --name omniroute -- start
+# Or: pm2 start npm --name omniroute -- start
 ```
 
-### פריסה באמצעות PM2 (צריכת זיכרון נמוכה)
+### פריסת PM2 (זיכרון נמוך)
 
-עבור שרתים עם זיכרון RAM מוגבל, השתמשו באפשרות הגבלת הזיכרון:
+עבור שרתים עם RAM מוגבל, השתמש באפשרות הגבלת הזיכרון:
 
 ```bash
-# עם מגבלה של 512MB (ברירת המחדל)
+# With 512MB limit (default)
 pm2 start npm --name omniroute -- start
 
-# או עם מגבלת זיכרון מותאמת אישית
+# Or with custom memory limit
 OMNIROUTE_MEMORY_MB=512 pm2 start npm --name omniroute -- start
 
-# או באמצעות ecosystem.config.js
+# Or using ecosystem.config.js
 pm2 start ecosystem.config.js
 ```
 
-צרו את `ecosystem.config.js`:
+צור `ecosystem.config.js`:
 
 ```javascript
 module.exports = {
@@ -468,24 +495,24 @@ module.exports = {
 ### Docker
 
 ```bash
-# בניית image (ברירת המחדל = runner-cli עם codex/claude/droid מותקנים מראש)
+# Build image (default = runner-cli with codex/claude/droid preinstalled)
 docker build -t omniroute:cli .
 
-# מצב נייד (מומלץ)
+# Portable mode (recommended)
 docker run -d --name omniroute -p 20128:20128 --env-file ./.env -v omniroute-data:/app/data omniroute:cli
 ```
 
-למצב המשולב עם המארח וכולל קובצי CLI בינאריים, ראו את סעיף Docker בתיעוד הראשי.
+עבור מצב משולב מארח עם קבצים בינאריים CLI, עיין בסעיף Docker במסמכים הראשיים.
 
 ### Void Linux (xbps-src)
 
-משתמשי Void Linux יכולים לארוז ולהתקין את OmniRoute באופן מקורי באמצעות מסגרת ההידור הצולב `xbps-src`. מסגרת זו הופכת לאוטומטיים את בניית החבילה העצמאית של Node.js ואת הקישורים המקוריים הנדרשים של `better-sqlite3`.
+משתמשי Void Linux יכולים לארוז ולהתקין OmniRoute באופן מקורי באמצעות מסגרת ההידור הצולבת `xbps-src`. זה הופך את הבנייה העצמאית Node.js לאוטומטית יחד עם הכריכות המקוריות `better-sqlite3` הנדרשות.
 
 <details>
-<summary><b>הצגת תבנית xbps-src</b></summary>
+<summary><b>צפה בתבנית xbps-src</b></summary>
 
 ```bash
-# קובץ תבנית עבור 'omniroute'
+# Template file for 'omniroute'
 pkgname=omniroute
 version=3.8.0
 revision=1
@@ -494,8 +521,8 @@ depends="openssl"
 short_desc="Universal AI gateway with smart routing for multiple LLM providers"
 maintainer="zenobit <zenobit@disroot.org>"
 license="MIT"
-homepage="https://github.com/diegosouzapw/OmniRoute"
-distfiles="https://github.com/diegosouzapw/OmniRoute/archive/refs/tags/v${version}.tar.gz"
+homepage="https://github.com/cheaper-inference/OmniRoute"
+distfiles="https://github.com/cheaper-inference/OmniRoute/archive/refs/tags/v${version}.tar.gz"
 checksum=009400afee90a9f32599d8fe734145cfd84098140b7287990183dde45ae2245b
 system_accounts="_omniroute"
 omniroute_homedir="/var/lib/omniroute"
@@ -506,7 +533,7 @@ export npm_config_fund=false
 export npm_config_audit=false
 
 do_build() {
-	# קביעת ארכיטקטורת המעבד היעד עבור node-gyp
+	# Determine target CPU arch for node-gyp
 	local _gyp_arch
 	case "$XBPS_TARGET_MACHINE" in
 		aarch64*) _gyp_arch=arm64 ;;
@@ -515,29 +542,29 @@ do_build() {
 		*) _gyp_arch=x64 ;;
 	esac
 
-	# 1) התקנת כל יחסי התלות – דילוג על סקריפטים
+	# 1) Install all deps – skip scripts
 	NODE_ENV=development npm ci --ignore-scripts
 
-	# 2) בניית החבילה העצמאית של Next.js
+	# 2) Build the Next.js standalone bundle
 	npm run build
 
-	# 3) העתקת נכסים סטטיים אל החבילה העצמאית
+	# 3) Copy static assets into standalone
 	cp -r .next/static .next/standalone/.next/static
 	[ -d public ] && cp -r public .next/standalone/public || true
 
-	# 4) הידור הקישור המקורי של better-sqlite3
+	# 4) Compile better-sqlite3 native binding
 	local _node_gyp=/usr/lib/node_modules/npm/node_modules/node-gyp/bin/node-gyp.js
 	(cd node_modules/better-sqlite3 && node "$_node_gyp" rebuild --arch="$_gyp_arch")
 
-	# 5) הצבת הקישור המהודר בחבילה העצמאית
+	# 5) Place the compiled binding into the standalone bundle
 	local _bs3_release=.next/standalone/node_modules/better-sqlite3/build/Release
 	mkdir -p "$_bs3_release"
 	cp node_modules/better-sqlite3/build/Release/better_sqlite3.node "$_bs3_release/"
 
-	# 6) הסרת חבילות sharp ייעודיות לארכיטקטורה
+	# 6) Remove arch-specific sharp bundles
 	rm -rf .next/standalone/node_modules/@img
 
-	# 7) העתקת יחסי התלות בזמן הריצה של pino שהושמטו בניתוח הסטטי של Next.js:
+	# 7) Copy pino runtime deps omitted by Next.js static analysis:
 	for _mod in pino-abstract-transport split2 process-warning; do
 		cp -r "node_modules/$_mod" .next/standalone/node_modules/
 	done
@@ -551,7 +578,7 @@ do_install() {
 	vmkdir usr/lib/omniroute/.next
 	vcopy .next/standalone/. usr/lib/omniroute/.next/standalone
 
-	# מניעת הסרת תיקיות ריקות של נתב היישום של Next.js באמצעות וו שלאחר ההתקנה
+	# Prevent removal of empty Next.js app router dirs by the post-install hook
 	for _d in \
 		.next/standalone/.next/server/app/dashboard \
 		.next/standalone/.next/server/app/dashboard/settings \
@@ -579,87 +606,105 @@ post_install() {
 
 ### משתני סביבה
 
-| משתנה                                   | ברירת מחדל                           | תיאור                                                                                                   |
-| --------------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`                            | `omniroute-default-secret-change-me` | סוד לחתימת JWT (**יש לשנות בסביבת ייצור**)                                                              |
-| `INITIAL_PASSWORD`                      | `CHANGEME`                           | סיסמת ההתחברות הראשונה                                                                                  |
-| `DATA_DIR`                              | `~/.omniroute`                       | ספריית הנתונים (מסד נתונים, שימוש, יומנים)                                                              |
-| `PORT`                                  | ברירת המחדל של המסגרת                | יציאת השירות (`20128` בדוגמאות)                                                                         |
-| `HOSTNAME`                              | ברירת המחדל של המסגרת                | כתובת המארח להאזנה (ברירת המחדל של Docker היא `0.0.0.0`)                                                |
-| `NODE_ENV`                              | ברירת המחדל של סביבת הריצה           | יש להגדיר `production` לפריסה                                                                           |
-| `NEXT_PUBLIC_BASE_URL`                  | `http://localhost:20128`             | כתובת ה-URL הבסיסית הציבורית המוצגת בלוח הבקרה ונחשפת לשרת (מחליפה את `BASE_URL` הישנה)                 |
-| `NEXT_PUBLIC_CLOUD_URL`                 | `https://omniroute.dev`              | כתובת ה-URL הבסיסית של נקודת הקצה לסנכרון בענן (מחליפה את `CLOUD_URL` הישנה)                            |
-| `API_KEY_SECRET`                        | `endpoint-proxy-api-key-secret`      | סוד HMAC עבור מפתחות API שנוצרו                                                                         |
-| `REQUIRE_API_KEY`                       | `false`                              | אכיפת מפתח API מסוג Bearer ב-`/v1/*`                                                                    |
-| `ALLOW_API_KEY_REVEAL`                  | `false`                              | מתן אפשרות למשתמשים מאומתים בלוח הבקרה לחשוף לפי דרישה את הערכים המלאים של מפתחות API שמורים            |
-| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES` | `70`                                 | תדירות הרענון בצד השרת עבור נתוני Provider Limits במטמון; כפתורי הרענון בממשק עדיין מפעילים סנכרון ידני |
-| `DISABLE_SQLITE_AUTO_BACKUP`            | `false`                              | השבתת תמונות מצב אוטומטיות של SQLite לפני כתיבה/ייבוא/שחזור; גיבויים ידניים עדיין פועלים                |
-| `APP_LOG_TO_FILE`                       | `true`                               | הפעלת פלט של יומני היישום והביקורת לדיסק                                                                |
-| `AUTH_COOKIE_SECURE`                    | `false`                              | אילוץ מאפיין `Secure` עבור קובץ Cookie לאימות (מאחורי פרוקסי הפוך מסוג HTTPS)                           |
-| `CLOUDFLARED_BIN`                       | לא מוגדר                             | שימוש בקובץ בינארי קיים של `cloudflared` במקום בהורדה מנוהלת                                            |
-| `CLOUDFLARED_PROTOCOL`                  | `http2`                              | תעבורה עבור Quick Tunnels מנוהלות (`http2`,‏ `quic` או `auto`)                                          |
-| `OMNIROUTE_MEMORY_MB`                   | `512`                                | מגבלת ערימת הזיכרון של Node.js ב-MB                                                                     |
-| `PROMPT_CACHE_MAX_SIZE`                 | `50`                                 | המספר המרבי של רשומות במטמון ההנחיות                                                                    |
-| `SEMANTIC_CACHE_MAX_SIZE`               | `100`                                | המספר המרבי של רשומות במטמון הסמנטי                                                                     |
+| מִשְׁתַנֶה                                     | בְּרִירַת מֶחדָל                                       | תֵאוּר                                                                                                                 |
+| ---------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `JWT_SECRET`                                   | _(נוצר אוטומטי)_                                       | סוד חתימת JWT — נוצר אוטומטית בהפעלה הראשונה ונמשך ל- `server.env`; הגדר אותו במפורש כאשר ספריית הנתונים היא ארעית     |
+| `INITIAL_PASSWORD`                             | _(לא מוגדר)_                                           | סיסמת כניסה ראשונה. ריק ב- `.env.example`, אז התקנות npm/source מתחילות בלי אחד ואשף ההטמעה מבקש זאת                   |
+| `DATA_DIR`                                     | `~/.omniroute`                                         | ספריית נתונים (db, שימוש, יומנים)                                                                                      |
+| `PORT`                                         | ברירת המחדל של המסגרת                                  | יציאת שירות (`20128` בדוגמאות)                                                                                         |
+| `HOSTNAME`                                     | ברירת המחדל של המסגרת                                  | מארח קשר (Docker ברירת המחדל ל- `0.0.0.0`)                                                                             |
+| `NODE_ENV`                                     | ברירת המחדל של זמן ריצה                                | הגדר `production` לפריסה                                                                                               |
+| `NEXT_PUBLIC_BASE_URL`                         | `http://localhost:20128`                               | הבסיס הציבורי URL עלה ללוח המחוונים ונחשף לשרת (מחליף `BASE_URL` מדור קודם)                                            |
+| `NEXT_PUBLIC_CLOUD_URL`                        | `https://omniroute.dev`                                | בסיס נקודת קצה של סנכרון ענן URL (מחליף `CLOUD_URL` מדור קודם)                                                         |
+| `API_KEY_SECRET`                               | _(נוצר אוטומטי)_                                       | סוד HMAC למפתחות API שנוצרו — נוצר אוטומטית בהפעלה הראשונה ונמשך ל- `server.env`                                       |
+| `REQUIRE_API_KEY`                              | `false`                                                | לאכוף את מפתח ה-Bearer API על `/v1/*`                                                                                  |
+| `ALLOW_API_KEY_REVEAL`                         | `false`                                                | אפשר למשתמשי לוח מחוונים מאומתים לחשוף ערכי מפתח API מאוחסנים מלאים לפי דרישה                                          |
+| `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`        | `70`                                                   | קצב רענון בצד השרת עבור נתוני מגבלות ספקים המאוחסנים במטמון; לחצני הרענון UI עדיין מפעילים סנכרון ידני                 |
+| `PROVIDER_LIMITS_APIKEY_SYNC_INTERVAL_MINUTES` | _(עוקבת אחרי `PROVIDER_LIMITS_SYNC_INTERVAL_MINUTES`)_ | קצב רענון בצד השרת עבור נתוני מגבלות ספקים המאוחסנים במטמון בחיבורי מפתח API (שאינם OAuth); unset עוקב אחר מרווח OAuth |
+| `DISABLE_SQLITE_AUTO_BACKUP`                   | `false`                                                | השבת צילומי SQLite אוטומטיים לפני writes/import/restore; גיבויים ידניים עדיין עובדים                                   |
+| `APP_LOG_TO_FILE`                              | `true`                                                 | מאפשר פלט של יומן אפליקציות וביקורת לדיסק                                                                              |
+| `AUTH_COOKIE_SECURE`                           | `false`                                                | כפה קובץ Cookie של `Secure` (מאחורי HTTPS proxy הפוך)                                                                  |
+| `CLOUDFLARED_BIN`                              | לא מוגדר                                               | השתמש בקובץ בינארי `cloudflared` קיים במקום בהורדה מנוהלת                                                              |
+| `CLOUDFLARED_PROTOCOL`                         | `http2`                                                | הובלה עבור מנהרות מהירות מנוהלות (`http2`, `quic` או `auto`)                                                           |
+| `OMNIROUTE_MEMORY_MB`                          | `512`                                                  | מגבלת ערימת Node.js ב- MB                                                                                              |
+| `PROMPT_CACHE_MAX_SIZE`                        | `50`                                                   | מקסימום ערכי מטמון פקודות                                                                                              |
+| `SEMANTIC_CACHE_MAX_SIZE`                      | `100`                                                  | מקסימום ערכי מטמון סמנטי                                                                                               |
 
-לעיון ברשימה המלאה של משתני הסביבה, ראו את [README](../README.md).
+להתייחסות מלאה למשתנה הסביבה, עיין ב- [README](../README.md).
 
 ---
 
-## 📊 מודלים זמינים
+## 📊 דגמים זמינים
 
 <details>
-<summary><b>הצגת כל המודלים הזמינים</b></summary>
+<summary><b>הצג את כל הדגמים הזמינים</b></summary>
 
-> הרשימה שלהלן נבחרה מתוך `open-sse/config/providerRegistry.ts` עבור v3.8.0. קטלוגים בענן (Gemini, OpenRouter וכו׳) מסונכרנים באופן דינמי — לקטלוג החי המלא, פתחו את **לוח הבקרה → ספקים → [ספק] → מודלים זמינים** או בצעו קריאה אל `GET /api/models/catalog`.
+> הרשימה שלהלן מאוצרת מ- `open-sse/config/providerRegistry.ts` עבור v3.8.0. קטלוגי ענן (Gemini, OpenRouter, וכו') מסונכרנים באופן דינמי — עבור הקטלוג החי המלא פתוח** לוח מחוונים → ספקי → [ספק] → דגמים זמינים** או התקשר ל- `GET /api/models/catalog`.
 >
-> אם הרשימה המובנית של ספק אינה מעודכנת, השתמשו באפשרות **ייבוא מתוך /models** באותו עמוד (או הפעילו **סנכרון אוטומטי**) כדי למשוך את הקטלוג החי ממקור הספק. הדבר אומת ב-v3.8.50 עבור LLM7.io (`gemini-3.1-flash-lite`) ועבור UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); במהלך אותו סבב בדיקות, הגישה האנונימית של Pollinations נותרה מוגבלת מצד ספק המקור.
+> אם הרשימה המובנית של ספק נסחפה, השתמש** ייבוא מ /models** בדף זה (או אפשר** סנכרון אוטומטי** ) כדי למשוך את הקטלוג בשידור חי במעלה הזרם. זה אומת ב-v3.8.50 עבור LLM7.io (`gemini-3.1-flash-lite`) ו- UncloseAI (`solidrust/Hermes-3-Llama-3.1-8B-AWQ`); הגישה האנונימית להאבקות נותרה מוגבלת במעלה הזרם במהלך אותו מעבר מבחן.
 
-**Claude Code (`cc/`)** — OAuth מסוג Pro/Max: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
+**קוד Claude (`cc/`)** — Pro/Max OAuth: `cc/claude-opus-4-8`, `cc/claude-opus-4-7`, `cc/claude-opus-4-6`, `cc/claude-opus-4-5-20251101`, `cc/claude-sonnet-4-6`, `cc/claude-sonnet-4-5-20250929`, `cc/claude-haiku-4-5-20251001`
 
-**Codex (`cx/`)** — OAuth מסוג Plus/Pro: `cx/gpt-5.5` (+ רמות מאמץ: `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
+**Codex (`cx/`)** — Plus/Pro OAuth: `cx/gpt-5.5` (רמות מאמץ + : `gpt-5.5-xhigh`, `gpt-5.5-high`, `gpt-5.5-medium`, `gpt-5.5-low`), `cx/gpt-5.4`, `cx/gpt-5.4-mini`, `cx/gpt-5.3-codex`, `cx/gpt-5.3-codex-spark`
 
 **GitHub Copilot (`gh/`)** — OAuth: `gh/gpt-5.5`, `gh/gpt-5.4`, `gh/gpt-5.4-mini`, `gh/gpt-5-mini`, `gh/gpt-5.3-codex`, `gh/claude-opus-4.7`, `gh/claude-opus-4.6`, `gh/claude-opus-4-5-20251101`, `gh/claude-sonnet-4.6`, `gh/claude-sonnet-4.5`, `gh/claude-haiku-4.5`, `gh/gemini-3.1-pro-preview`, `gh/gemini-3-flash-preview`, `gh/oswe-vscode-prime`
 
-**Kiro (`kr/`)** — OAuth בחינם: השתמשו בקטלוג החי המוצג תחת **לוח הבקרה → ספקים → Kiro → מודלים זמינים**. הזמינות תלויה בחשבון ובתוכנית.
+**Kiro (`kr/`)** — FREE OAuth: השתמש בקטלוג החי המוצג מתחת** לוח מחוונים → ספקי → Kiro → דגמים זמינים** . הזמינות תלויה בחשבון ובתוכנית.
 
-**Qoder (`if/`)** — OAuth בחינם: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
+**Qoder (`if/`)** — FREE OAuth: `if/qwen3.8-max-preview`, `if/qwen3.7-max`, `if/qwen3.7-plus`, `if/kimi-k3`, `if/kimi-k2.7-code`, `if/glm-5.2`, `if/deepseek-v4-pro`, `if/deepseek-v4-flash`, `if/minimax-m3`
 
 **GLM (`glm/`, `glm-cn/`, `zai/`, `glmt/`)** — $0.2–0.6/1M: `glm/glm-5.1`, `glm/glm-5`, `glm/glm-5-turbo`, `glm/glm-4.7`, `glm/glm-4.7-flash`, `glm/glm-4.6`, `glm/glm-4.6v`, `glm/glm-4.5`, `glm/glm-4.5v`, `glm/glm-4.5-air`
 
 **MiniMax (`minimax/`, `minimax-cn/`)** — $0.2/1M: `minimax/MiniMax-M2.7`, `minimax/MiniMax-M2.7-highspeed`, `minimax/MiniMax-M2.5`, `minimax/MiniMax-M2.5-highspeed`
 
-**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9 לחודש במחיר קבוע או לפי שימוש: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
+**Kimi (`kimi/`, `kimi-coding/`, `kimi-coding-apikey/`)** — $9/mo שטוח או לפי שימוש: `kimi/kimi-k2.6`, `kimi/kimi-k2.5`
 
-**DeepSeek (`ds/`)** — מפתח API: `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
+**DeepSeek (`ds/`)** מפתח — API : `ds/deepseek-v4-pro`, `ds/deepseek-v4-flash`
 
 **Groq (`groq/`)** — מהיר במיוחד: `groq/llama-3.3-70b-versatile`, `groq/meta-llama/llama-4-maverick-17b-128e-instruct`, `groq/qwen/qwen3-32b`, `groq/openai/gpt-oss-120b`
 
 **xAI (`xai/`)** — Grok מקורי: `xai/grok-4.3`, `xai/grok-4.20-multi-agent-0309`, `xai/grok-4.20-0309-reasoning`, `xai/grok-4.20-0309-non-reasoning`
 
-**Mistral (`mistral/`)** — מתארח באיחוד האירופי: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5`, `mistral/mistral-small-latest`, `mistral/devstral-latest`, `mistral/codestral-latest`
+**Mistral (`mistral/`)** — מתארח באיחוד האירופי: `mistral/mistral-large-latest`, `mistral/mistral-medium-3-5` (פורש 2027-04-30; השתמש `mistral/mistral-large-4`), `mistral/mistral-small-latest`, `mistral/codestral-latest` (Mistral פורש את Codestral ב-2026-12-31; OmniRoute דוחה אותו עם 410 מתאריך זה)
 
-**Perplexity (`pplx/`)** — מועשר בחיפוש: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
+**תמיהה (`pplx/`)** — חיפוש מוגדל: `pplx/sonar-deep-research`, `pplx/sonar-reasoning-pro`, `pplx/sonar-pro`, `pplx/sonar`
 
-**Together AI (`together/`)** — קוד פתוח: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (בחינם), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
+**Together AI (`together/`)** — קוד פתוח: `together/meta-llama/Llama-3.3-70B-Instruct-Turbo-Free` (חינם), `together/meta-llama/Llama-Vision-Free`, `together/deepseek-ai/DeepSeek-R1-Distill-Llama-70B-Free`, `together/deepseek-ai/DeepSeek-R1`, `together/Qwen/Qwen3-235B-A22B`, `together/meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8`
 
 **Fireworks AI (`fireworks/`)** — הסקה מהירה: `fireworks/accounts/fireworks/models/kimi-k2p6`, `fireworks/accounts/fireworks/models/minimax-m2p7`, `fireworks/accounts/fireworks/models/qwen3p6-plus`, `fireworks/accounts/fireworks/models/glm-5p1`, `fireworks/accounts/fireworks/models/deepseek-v4-pro`
 
-**Cerebras (`cerebras/`)** — בקנה מידה של פרוסת סיליקון: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
+**Cerebras (`cerebras/`)** — סולם רקיק: `cerebras/zai-glm-4.7`, `cerebras/gpt-oss-120b`
 
-**Cohere (`cohere/`)** — ממוקד RAG: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
+**Cohere (`cohere/`)** — RAG ממוקד: `cohere/command-a-reasoning-08-2025`, `cohere/command-a-vision-07-2025`, `cohere/command-a-03-2025`, `cohere/command-r-08-2024`
 
-**NVIDIA NIM (`nvidia/`)** — לארגונים: `nvidia/z-ai/glm-5.1`, `nvidia/minimaxai/minimax-m2.7`, `nvidia/google/gemma-4-31b-it`, `nvidia/mistralai/mistral-small-4-119b-2603`, `nvidia/mistralai/mistral-large-3-675b-instruct-2512`, `nvidia/qwen/qwen3.5-397b-a17b`, `nvidia/deepseek-ai/deepseek-v4-pro`, `nvidia/openai/gpt-oss-120b`, `nvidia/nvidia/nemotron-3-super-120b-a12b`
+**NVIDIA NIM (`nvidia/`)** — Enterprise: `nvidia/google/gemma-4-31b-it`, `nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b`, `nvidia/nvidia/nemotron-3-ultra-550b-a55b`, `nvidia/nvidia/nemotron-3.5-lightning-30b-a3b`
 
 **Baidu Qianfan (`qianfan/`)** — ERNIE: `qianfan/ernie-5.1`, `qianfan/ernie-5.0-thinking-latest`, `qianfan/ernie-x1.1`
 
-**Ollama Cloud (`ollama-cloud/`)**: `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
+**Ollama Cloud (`ollama-cloud/`)** : `ollama-cloud/deepseek-v4-pro`, `ollama-cloud/deepseek-v4-flash`, `ollama-cloud/kimi-k2.6`, `ollama-cloud/glm-5.1`, `ollama-cloud/minimax-m2.7`, `ollama-cloud/gemma4:31b`, `ollama-cloud/qwen3.5:397b`
 
-**Gemini (Google Cloud `gemini/`)**: מסונכרן בזמן אמת מ-Google לפי מפתח API — אין רשימה סטטית. חברו מפתח תחת **לוח הבקרה → ספקים**, ולאחר מכן השתמשו באפשרות **מודלים זמינים** כדי לייבא את הקטלוג הנוכחי (למשל `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
+**Gemini (Google Cloud `gemini/`)** : מסונכרן חי לכל מפתח API מ- Google — ללא רשימה סטטית. חבר מפתח פנימה** ספקי → לוח מחוונים** ואז להשתמש** דגמים זמינים** לייבא את הקטלוג הנוכחי (למשל `gemini/gemini-3-pro`, `gemini/gemini-3-flash`).
 
-**ספקים תואמים נוספים** (רשימה נבחרת): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (דרך `aws-bedrock`), `azure-ai`, `openrouter` (קטלוג מועבר כפי שהוא), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `bazaarlink`, `friendliai`, `nous-research`, `reka`, `volcengine`, `ai21`, `gigachat`. כל אחד מהם מתחזק רשימת מודלים משלו ב-`providerRegistry.ts`, וניתן לסנכרן אותה אוטומטית כאשר הספק חושף נקודת קצה מסוג `/models`.
+#### Vertex AI עם אישורי ברירת מחדל של יישום
 
-**הערה לגבי מזהי מודלים:** OmniRoute משתמש במזהים המקוריים של הספק (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). חלק מהמזהים כוללים גרסאות עם נקודות, משום שכך מצפה לקבל אותם ה-API של הספק. אם מודל אינו מופיע לעיל, הפעילו `omniroute models --search <term>` או פנו אל `GET /api/models/catalog` כדי לאמת את זמינותו.
+ADC כבוי כברירת מחדל. תחילה הגדר `OMNIROUTE_VERTEX_ADC=true` בשרת: זה מאפשר לחיבור Vertex ללא מפתח להשתמש בזהות Google Cloud של המארח OmniRoute עצמו.
+
+עבור שרת OmniRoute מקומי, הפעל את הפקודות הבאות בתור המשתמש שמנהל את השרת:
+
+```bash
+gcloud auth application-default login
+export GOOGLE_CLOUD_PROJECT=my-vertex-project
+```
+
+התחל OmniRoute עם הסביבה הזו. ב** ספקי לוח מחוונים →** , הוסף א** קודקוד AI** אוֹ** Vertex AI Partners** קֶשֶׁר. השאר את שדה האישורים ריק, הזן Google Cloud project ID אם אתה רוצה לעקוף את הפרויקט של השרת, ובחר אזור. אזור ברירת המחדל הוא `us-central1`. לְהִשְׁתַמֵשׁ** לִבדוֹק** כדי לאשר שהשרת יכול לקבל אסימון לפני השמירה.
+
+מפתח API שסופק או אישור חשבון שירות מקבלים עדיפות. כאשר השדה ריק, OmniRoute בודק `GOOGLE_APPLICATION_CREDENTIALS` עבור חשבון שירות או קובץ JSON של משתמש מורשה, ולאחר מכן את קובץ ADC המקומי שנוצר על ידי gcloud, ולאחר מכן את חשבון השירות המצורף ב- Google Cloud. הפעל את gcloud שבו תהליך OmniRoute יכול לקרוא את קובץ ADC שלו. עבור שרת או מיכל מרוחק, ספק אישורים בסביבה זו.
+
+פרויקט החיבור מקבל עדיפות על `GOOGLE_CLOUD_PROJECT` ו- `GCLOUD_PROJECT`. אם אף אחד לא מוגדר, קובץ חשבון שירות או זמן הריצה של Google Cloud יכולים לספק את הפרויקט שלו. קובץ ADC של משתמש gcloud יכול להגדיר פרויקט מכסה בנפרד מפרויקט המשאבים Vertex. עיין [במדריך ההתקנה של ADC של Google](https://docs.cloud.google.com/docs/authentication/provide-credentials-adc) [ודרישות הפרויקט של מכסת REST](https://docs.cloud.google.com/docs/authentication/rest).
+
+**ספקים תואמים אחרים** (נבחר): `cohere`, `databricks`, `snowflake`, `together`, `vertex`, `alibaba`, `alibaba-cn`, `bedrock` (via `aws-bedrock`), `azure-ai`, `openrouter` (קטלוג מעבר), `siliconflow`, `hyperbolic`, `huggingface`, `featherless-ai`, `cloudflare-ai`, `scaleway`, `deepinfra`, `vercel-ai-gateway`, `nous-research`, `bazaarlink`, `friendliai`, , `reka`, `volcengine`, `ai21`, `gigachat`. כל אחד שומר על רשימת דגמים משלו ב- `providerRegistry.ts` וניתן לסנכרן אותו אוטומטית כאשר הספק חושף נקודת קצה `/models`.
+
+**הערה על דגם IDs:** OmniRoute משתמש ב- IDs מקורי לספק (`claude-opus-4-8`, `gpt-5.5`, `glm-5.1`, `MiniMax-M2.7`, `kimi-k2.5`, `grok-4.20-0309-reasoning`). חלק מה- IDs כוללים גרסאות מנוקדות מכיוון שכך ה- API מצפה להן. אם דגם אינו מופיע למעלה, הפעל `omniroute models --search <term>` או הקש על `GET /api/models/catalog` כדי לאשר זמינות.
 
 </details>
 
@@ -667,70 +712,83 @@ post_install() {
 
 ## 🧩 תכונות מתקדמות
 
-### מודלים מותאמים אישית
+### דגמים מותאמים אישית
 
-הוסיפו כל מזהה מודל לכל ספק מבלי להמתין לעדכון של האפליקציה:
+הוסף כל דגם ID לכל ספק מבלי לחכות לעדכון אפליקציה:
 
 ```bash
-# באמצעות API
+# Via API
 curl -X POST http://localhost:20128/api/provider-models \
   -H "Content-Type: application/json" \
   -d '{"provider": "openai", "modelId": "gpt-5.2", "modelName": "GPT-5.2"}'
 
-# הצגה: curl http://localhost:20128/api/provider-models?provider=openai
-# הסרה: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
+# List: curl http://localhost:20128/api/provider-models?provider=openai
+# Remove: curl -X DELETE "http://localhost:20128/api/provider-models?provider=openai&model=gpt-5.2"
 ```
 
-לחלופין, השתמשו בלוח הבקרה: **ספקים → [ספק] → מודלים מותאמים אישית**.
+או השתמש בלוח המחוונים:** ספקים → [ספק] → דגמים מותאמים אישית** .
 
 הערות:
 
-- ספקים התואמים ל-OpenRouter ול-OpenAI/Anthropic מנוהלים רק דרך **מודלים זמינים**. הוספה ידנית, ייבוא וסנכרון אוטומטי מגיעים כולם לאותה רשימת מודלים זמינים, ולכן אין עבור ספקים אלה מקטע נפרד של מודלים מותאמים אישית.
-- המקטע **מודלים מותאמים אישית** מיועד לספקים שאינם מציעים ייבוא מנוהל של מודלים זמינים.
+- ספקי OpenRouter ו- OpenAI/Anthropic-compatible מנוהלים מ** דגמים זמינים** רַק. הוספה ידנית, יבוא וסנכרון אוטומטי, כולם מגיעים באותה רשימת דגמים זמינים, כך שאין סעיף נפרד של דגמים מותאמים אישית עבור אותם ספקים.
+- ה** דגמים מותאמים אישית** הסעיף מיועד לספקים שאינם חושפים ייבוא מנוהל של מודלים זמינים.
 
-### ספקים מותאמים אישית התואמים ל-OpenAI
+### Anthropic מובנה עם נקודת קצה מותאמת אישית של Messages
 
-ניתן להוסיף כל שער שתומך ב-API של OpenAI (פרוקסי באירוח עצמי, vLLM או אגרגטור של צד שלישי)
-כצומת ספק עצמאי:
+כדי לשלוח מובנה**Anthropic** חיבור מפתח API דרך שער, ערוך את החיבור, בחר** מתקדם: לעקוף את הבסיס URL** , והזן את נקודת הקצה המלאה של ה-Messages של השער, למשל `https://gateway.example/v1/messages?deployment=blue`. OmniRoute משתמש ב- URL הזה עבור בקשות ועבור בדיקת החיבור. הוא מוסיף `beta=true` רק כאשר לשאילתה אין פרמטר `beta` ומשאיר את שאר השאילתה כפי שנכתב, כך ש- URL חתום ממשיך לעבוד. URL שאינו מנתח, או שאינו `http` או `https`, נכשל בבקשה במקום ליפול בחזרה ל- `api.anthropic.com`.
 
-1. **ספקים → הוספת ספק תואם OpenAI**.
-2. **שם**: תווית תצוגה עבור הצומת.
-3. **קידומת**: שם הניתוב. לקוחות פונים למודלים בתבנית `<prefix>/<model>`, כך שצומת בעל
-   הקידומת `mygw` משרת את `mygw/gpt-4o-mini`. שדה חובה; אין הגבלת תווים.
-4. **סוג API**: משפחת נקודות הקצה שהשער משרת (השלמות צ'אט, תגובות,
-   הטמעות, שמע, תמונות).
-5. **כתובת URL בסיסית**: שורש ה-API, עד `/v1` כולל (לדוגמה
-   `https://gateway.example.com/v1`), ולא הנתיב המלא `/chat/completions`. עבור שערים בעלי
-   נתיבים לא תקניים, הגדירו אותם תחת **הגדרות מתקדמות** (נתיב צ'אט, נתיב מודלים).
-6. השדה **מפתח API (לבדיקה)** משמש רק לבדיקת החיבור. לאחר יצירת הצומת,
-   פתחו אותו והשתמשו ב-**הוספת חיבור** כדי לשמור את המפתח שישמש את הבקשות.
+נקודת הסיום חלה על מפתחות API בלבד. אסימון Claude OAuth (`sk-ant-oat…`) בחיבור זה שומר על נקודת הקצה של Anthropic עצמו. אסימוני הגדרה שייכים לספק הקוד Claude, ראה [קוד Claude עם אסימון `claude setup-token`](../providers/CLAUDE_CODE_SETUP_TOKEN.md).
 
-הצומת מקבל מזהה פנימי בתבנית `openai-compatible-<apiType>-<uuid>`; לעולם אינכם
-צריכים להקליד אותו, שכן הקידומת היא השם הציבורי.
+### ספקים תואמי OpenAI מותאמים אישית
+
+ניתן להוסיף כל שער שמדבר את OpenAI API (פרוקסי מתארח בעצמו, vLLM, צבר צד שלישי) כצומת ספק משלו:
+
+1. **ספקי → הוסף תואם OpenAI** .
+2. **שֵׁם** : תווית תצוגה עבור הצומת.
+3. **קידומת** : שם הניתוב. לקוחות קוראים למודלים בשם `<prefix>/<model>`, כך שצומת עם קידומת `mygw` משרת את `mygw/gpt-4o-mini`. דָרוּשׁ; אין הגבלת אופי.
+4. **סוג API** : משפחת נקודות הקצה שהשער משרת (השלמות צ'אט, תגובות, הטמעות, אודיו, תמונות).
+5. **בסיס URL** : השורש API, עד וכולל `/v1` (לדוגמה `https://gateway.example.com/v1`), לא הנתיב המלא `/chat/completions`. שערים עם נתיבים לא סטנדרטיים קובעים אותם** הגדרות מתקדמות** (נתיב צ'אט, נתיב מודלים).
+6. ה** מפתח API (לצ'ק)** השדה רק בודק את החיבור. לאחר יצירת הצומת, פתח אותו והשתמש בו** הוסף חיבור** כדי לאחסן את המפתח שבו הבקשות ישתמשו.
+
+הצומת מקבל מזהה פנימי בצורת `openai-compatible-<apiType>-<uuid>`; אתה אף פעם לא צריך להקליד אותו, הקידומת היא השם הציבורי.
 
 #### קידומות שמורות
 
-קידומת אינה יכולה להיות המזהה או הכינוי של ספק מובנה (לדוגמה `openai`, `cf`), וגם לא
-המזהה של ספק שהוצא משימוש. פותר המודלים בודק מזהים וכינויים מובנים לפני
-צמתים מותאמים אישית, ולכן צומת המשתמש באחת מהקידומות האלה לעולם לא יקבל תעבורה:
-`<prefix>/model` ינותב במקום זאת לספק המובנה, או ייחסם אם ספק זה
-הוצא משימוש. יצירה או עריכה של צומת עם קידומת כזו נדחית עם:
+קידומת לא יכולה להיות המזהה או הכינוי של ספק מובנה (לדוגמה `openai`, `cf`), וגם לא המזהה של ספק שפרש. פותר המודל בודק מזהים וכינויים מובנים לפני צמתים מותאמים אישית, כך שצומת המשתמש באחת מהקידומות הללו לעולם לא יקבל תעבורה: `<prefix>/model` יעבור לספק המובנה במקום זאת, או ייכשל נסגר אם הספק הזה הופסק. יצירה או עריכה של צומת עם קידומת כזו נדחתה עם:
 
 ```text
-קידומת: "<prefix>" היא קידומת ספק שמורה — בחרו קידומת אחרת (לא ניתן להשתמש במזהים/כינויים שמורים עבור צמתים מותאמים אישית, משום שבקשות כגון <prefix>/model מנותבות לספק מובנה או נחסמות כאשר הוא הוצא משימוש)
+prefix: "<prefix>" is a reserved provider prefix — choose a different prefix (reserved ids/aliases cannot be used for custom nodes because requests like <prefix>/model route to a built-in provider or fail closed when retired)
 ```
 
-בחרו קידומת ייחודית (`mygw`, `acme-proxy`). אם בקשות לצומת מותאם אישית נכשלות עם
-שגיאה שמציינת ספק מובנה או את פרטי הגישה שלו, בדקו אם קידומת הצומת
-שמורה: צמתים שנשמרו לפני שהכלל הזה היה קיים עדיין מאוחסנים, אך הקידומת שלהם מנותבת
-לספק המובנה. ערכו את הצומת והקצו לו קידומת חדשה.
+בחר קידומת ברורה (`mygw`, `acme-proxy`). אם בקשות לצומת מותאם אישית נכשלות עם שגיאה הנותנת שם לספק מובנה או האישורים שלו, בדוק אם הקידומת של הצומת שמורה: צמתים שנשמרו לפני שהכלל הזה היה קיים עדיין מאוחסנים, אבל הקידומת שלהם מנותבת לספק המובנה. ערוך את הצומת ותן לו קידומת חדשה.
 
-### שרשור עמיתי OmniRoute
+#### אפשרויות שער לכל חיבור
 
-ניתן להוסיף שער OmniRoute אחר כספק **מותאם אישית התואם ל-OpenAI**. השתמשו
-בכתובת הבסיס `/v1` של העמית ובמפתח API ייעודי בעל הרשאות מינימליות שהונפק על ידי אותו עמית.
+המקשים האלה נכנסים ל- `providerSpecificData` של חיבור (לדוגמה דרך `PUT /api/providers/{id}`):
 
-עבור שרשראות הדדיות או מרובות קפיצות, הפעילו את הגנת הלולאות האופציונלית בכל שער:
+- `toolNameMaxLength` (מספר שלם, 1-1024) — עבור חיבורים תואמים בפורמט צ'אט OpenAI שהשער שלהם דוחה שמות כלים ארוכים. שמות ארוכים יותר נשלחים ככינוי קצר ומשוחזרים בתגובה. OpenAI, Azure OpenAI, Azure AI Foundry, Mistral, NVIDIA, OpenCode Zen/Go ו-Muse Code כבר שמות כינויים של למעלה מ-64 תווים ללא הגדרה. ערך חיבור מחליף את ברירת המחדל של Azure OpenAI / Azure AI Foundry (חיבור Azure מאחורי שער מחמיר יותר) ומגדיר את הגבול עבור צומת תואם מותאם אישית; OpenAI, Mistral, NVIDIA, OpenCode Zen/Go ו-Muse Code שומרים על מגבלת הרישום שלהם ומתעלמים ממנה.
+- `quotaEndpoint` — נקודת הקצה quota/credits של השער, קרא את רצועת המכסה של לוח המחוונים והניתוב המודע למכסה. עובד גם על חיבורים תואמי OpenAI וגם על Anthropic; הצורה המלאה מתועדת ב- `open-sse/services/usage/openaiCompatible.ts`.
+- `cache.cacheControlPassthrough`: הגדר אותו ל- `"openai-format"` כדי לשמור על סמני `cache_control` של לקוח בבקשות בפורמט OpenAI, עבור זרמים במעלה המקבלים אותם כמו LiteLLM או פרוקסי תואמי Anthropic. זה כבוי כברירת מחדל. לחיבורים תואמי OpenAI יש את זה גם בלוח המחוונים, כמו** העברת בקרת מטמון** בתיבת הדו-שיח הוסף וערוך חיבור. אפשרות זו אינה מספיקה בפני עצמה. עִם** בקרת מטמון לקוח** על אוטומטי (ברירת המחדל), סמנים נשמרים רק עבור בקשות קוד Claude, ורק כאשר החיבור גם מגדיר `cache.supportsPromptCaching` ל- `true`, כמו בדוגמה למטה. כדי לשמור אותם עבור כל לקוח, בחר** שמור תמיד** במקום זאת. `PUT` מחליף את כל אובייקט `cache`, אז שלח את שני המפתחות.
+
+```json
+{
+  "toolNameMaxLength": 64,
+  "cache": { "supportsPromptCaching": true, "cacheControlPassthrough": "openai-format" },
+  "quotaEndpoint": {
+    "url": "https://gateway.example.com/key/info",
+    "auth": "bearer",
+    "quotas": {
+      "budget": { "used": "$.info.spend", "total": "$.info.max_budget", "currency": "USD" }
+    }
+  }
+}
+```
+
+### שרשור OmniRoute עמיתים
+
+ניתן להוסיף שער OmniRoute נוסף בתור a** תואם OpenAI מותאם אישית** ספק. השתמש בבסיס `/v1` URL של עמית ובמפתח API ייעודי, לפחות הרשאות, שהונפקו על ידי אותו עמית.
+
+עבור שרשראות הדדיות או מרובות הופ, אפשר את מגן לולאת ההצטרפות בכל שער:
 
 ```bash
 # gateway-a
@@ -746,18 +804,13 @@ OMNIROUTE_PEER_URLS=http://gateway-a:20128/v1
 OMNIROUTE_PEER_MAX_HOPS=4
 ```
 
-רק בקשות שנשלחות לכתובת URL של עמית המופיעה במפורש ברשימת ההרשאות מקבלות את הכותרת
-`X-OmniRoute-Peer-Trace`. שער דוחה מזהה מופע חוזר או תקציב קפיצות שמוצה
-באמצעות HTTP `508 Loop Detected`; ספקים רגילים במעלה הזרם אינם מקבלים מטא-נתונים של עמיתים.
+רק בקשות שנשלחות ל- URL עמית רשום במפורש מקבלות את הכותרת `X-OmniRoute-Peer-Trace`. שער דוחה מופע חוזר ID או תקציב הופ מיצוי עם HTTP `508 Loop Detected`; ספקים רגילים במעלה הזרם לא מקבלים מטא נתונים של עמיתים.
 
-שרשור עמיתים אינו שכפול מסד נתונים או מעבר לגיבוי ברמת המארח. כל שער שומר באופן עצמאי
-מצב SQLite, מטמונים, מוני קצב והפעלות. השתמשו בפרוקסי הפוך עם בדיקות תקינות או במעבר לגיבוי
-בצד הלקוח לצורך זמינות אקטיבית/פסיבית או אקטיבית/אקטיבית, ולעולם אל תעגנו מסד נתונים אחד של SQLite
-אל מספר מופעי OmniRoute שפועלים במקביל.
+שרשרת עמיתים אינה שכפול מסד נתונים או כשל במארח. כל שער שומר על מצב SQLite עצמאי, מטמונים, מוני תעריפים והפעלות. השתמש בפרוקסי הפוך שנבדק תקינות או ב-failover של לקוח עבור זמינות active/passive או active/active, ולעולם אל תעלה מסד נתונים אחד SQLite למספר מופעי OmniRoute פועלים.
 
-### נתיבים ייעודיים לספקים
+### מסלולי ספקים ייעודיים
 
-נתבו בקשות ישירות לספק מסוים עם אימות מודל:
+נתב בקשות ישירות לספק ספציפי עם אימות מודל:
 
 ```bash
 POST http://localhost:20128/v1/providers/openai/chat/completions
@@ -765,140 +818,140 @@ POST http://localhost:20128/v1/providers/openai/embeddings
 POST http://localhost:20128/v1/providers/fireworks/images/generations
 ```
 
-קידומת הספק מתווספת אוטומטית אם היא חסרה. מודלים שאינם תואמים מחזירים `400`.
+קידומת הספק מתווספת אוטומטית אם חסרה. דגמים לא תואמים מחזירים `400`.
 
-### הגדרת פרוקסי רשת
+### תצורת פרוקסי רשת
 
 ```bash
-# הגדרת פרוקסי גלובלי
+# Set global proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"global": {"type":"http","host":"proxy.example.com","port":"8080"}}'
 
-# פרוקסי לפי ספק
+# Per-provider proxy
 curl -X PUT http://localhost:20128/api/settings/proxy \
   -d '{"providers": {"openai": {"type":"socks5","host":"proxy.example.com","port":"1080"}}}'
 
-# בדיקת הפרוקסי
+# Test proxy
 curl -X POST http://localhost:20128/api/settings/proxy/test \
   -d '{"proxy":{"type":"socks5","host":"proxy.example.com","port":"1080"}}'
 ```
 
-**סדר עדיפות:** ספציפי למפתח → ספציפי לשילוב → ספציפי לספק → גלובלי → סביבה.
+**עֲדִיפוּת:** → ספציפי למפתח Combo → ספציפי לספק → Global → סביבה.
 
-### API של קטלוג המודלים
+### קטלוג דגמים API
 
 ```bash
 curl http://localhost:20128/api/models/catalog
 ```
 
-מחזיר מודלים המקובצים לפי ספק, יחד עם הסוגים (`chat`, `embedding`, `image`).
+מחזירה מודלים מקובצים לפי ספק עם סוגים (`chat`, `embedding`, `image`).
 
-### סנכרון בענן
+### סנכרון ענן
 
 - סנכרון ספקים, שילובים והגדרות בין מכשירים
-- סנכרון אוטומטי ברקע עם פסק זמן וכשל מהיר
-- בסביבת ייצור, העדיפו את `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` בצד השרת
+- סנכרון רקע אוטומטי עם זמן קצוב + נכשל מהיר
+- העדיפו `NEXT_PUBLIC_BASE_URL`/`NEXT_PUBLIC_CLOUD_URL` בצד השרת בייצור
 
-### מנהרה מהירה של Cloudflare
+### Cloudflare המנהרה המהירה
 
-- זמין ב-**לוח הבקרה → נקודות קצה** עבור Docker ופריסות אחרות באירוח עצמי
-- יוצר כתובת URL זמנית מסוג `https://*.trycloudflare.com`, שמעבירה בקשות לנקודת הקצה הנוכחית שלך, התואמת ל-OpenAI, בנתיב `/v1`
-- בהפעלה הראשונה, `cloudflared` מותקן רק בעת הצורך; הפעלות מחדש בהמשך משתמשות שוב באותו קובץ בינארי מנוהל
-- מנהרות מהירות אינן משוחזרות אוטומטית לאחר הפעלה מחדש של OmniRoute או של הקונטיינר; יש להפעיל אותן מחדש מלוח הבקרה בעת הצורך
-- כתובות ה-URL של המנהרות הן זמניות ומשתנות בכל פעם שעוצרים או מפעילים את המנהרה
-- מנהרות מהירות מנוהלות משתמשות כברירת מחדל בתעבורת HTTP/2 כדי להימנע מאזהרות רועשות בנוגע למאגר UDP של QUIC בקונטיינרים מוגבלים
-- הגדירו את `CLOUDFLARED_PROTOCOL=quic` או `auto` אם ברצונכם לעקוף את בחירת התעבורה המנוהלת
-- הגדירו את `CLOUDFLARED_BIN` אם אתם מעדיפים להשתמש בקובץ בינארי מותקן מראש של `cloudflared` במקום בהורדה המנוהלת
-- ניתן להציג או להסתיר את הלוחות של Cloudflare Quick Tunnel, Tailscale Funnel ו-ngrok Tunnel דרך **הגדרות → מראה**. הסתרת לוח אינה עוצרת מנהרה פעילה.
+- זמין ב** לוח המחוונים → נקודות קצה** עבור Docker ופריסות אחרות באירוח עצמי
+- יוצר `https://*.trycloudflare.com` URL זמני שמעביר לנקודת הקצה הנוכחית שלך ב- `/v1` תואמת OpenAI
+- תחילה אפשר להתקין `cloudflared` רק בעת הצורך; מאוחר יותר מפעיל מחדש שימוש חוזר באותו בינארי מנוהל
+- מנהרות מהירות אינן משוחזרות אוטומטית לאחר הפעלה מחדש OmniRoute או מיכל; הפעל אותם מחדש מלוח המחוונים בעת הצורך
+- המנהרה URLs הן ארעיות ומשתנות בכל פעם שאתה stop/start למנהרה
+- מנהרות מהירות מנוהלות כברירת מחדל להעברת HTTP/2 כדי למנוע אזהרות מאגר QUIC UDP רועשות במכולות מוגבלות
+- הגדר `CLOUDFLARED_PROTOCOL=quic` או `auto` אם ברצונך לעקוף את בחירת התחבורה המנוהלת
+- הגדר `CLOUDFLARED_BIN` אם אתה מעדיף להשתמש ב- `cloudflared` בינארי מותקן מראש במקום בהורדה המנוהלת
+- ניתן להציג או להסתיר את החלוניות Cloudflare Quick Tunnel, Tailscale Funnel ו- ngrok Tunnel** הגדרות → מראה** . הסתרת פאנל אינה עוצרת מנהרה רצה.
 
-### בינת שער LLM (שלב 9)
+### LLM Gateway Intelligence (שלב 9)
 
-- **מטמון סמנטי** — שומר אוטומטית במטמון תגובות שאינן מוזרמות ושבהן temperature=0 (ניתן לעקוף באמצעות `X-OmniRoute-No-Cache: true`)
-- **אידמפוטנטיות של בקשות** — מסיר כפילויות של בקשות בטווח של 5 שניות באמצעות הכותרת `Idempotency-Key` או `X-Request-Id`
-- **מעקב התקדמות** — אירועי SSE מסוג `event: progress`, שניתן להפעיל לפי בחירה באמצעות הכותרת `X-OmniRoute-Progress: true`
+- **מטמון סמנטי** — מאחסן אוטומטית במטמון ללא סטרימינג, טמפרטורה = 0 תגובות (עקוף עם `X-OmniRoute-No-Cache: true`)
+- **בקש אידמפוטנציה** — מבטל בקשות תוך 5 שניות דרך `Idempotency-Key` או `X-Request-Id` header
+- **מעקב אחר התקדמות** — Opt-in SSE `event: progress` באמצעות כותרת `X-OmniRoute-Progress: true`
 
 ---
 
-### סביבת ניסוי למתרגם
+### מגרש משחקים של מתרגמים
 
-הגישה מתבצעת דרך **לוח הבקרה → מתרגם**. ניפוי שגיאות והמחשה חזותית של האופן שבו OmniRoute מתרגם בקשות API בין ספקים.
+גישה דרך** לוח מחוונים → מתרגם** . נפה באגים ודמיין כיצד OmniRoute מתרגם בקשות API בין ספקים.
 
-| מצב                | מטרה                                                                  |
-| ------------------ | --------------------------------------------------------------------- |
-| **סביבת ניסוי**    | בחירת תבניות מקור ויעד, הדבקת בקשה והצגת הפלט המתורגם באופן מיידי     |
-| **בודק צ'אט**      | שליחת הודעות צ'אט בזמן אמת דרך הפרוקסי ובחינת מחזור הבקשה/תגובה המלא  |
-| **ספסל בדיקות**    | הרצת בדיקות באצווה על פני כמה שילובי תבניות כדי לאמת את נכונות התרגום |
-| **ניטור בזמן אמת** | צפייה בתרגומים בזמן אמת כאשר בקשות זורמות דרך הפרוקסי                 |
+| מצב                     | מַטָרָה                                                                |
+| ----------------------- | ---------------------------------------------------------------------- |
+| **מִגרָשׁ מִשְׂחָקִים** | בחר פורמטים source/target, הדבק בקשה וראה את הפלט המתורגם באופן מיידי  |
+| **בודק צ'אט**           | שלח הודעות צ'אט חי דרך ה-proxy ובדוק את מחזור request/response המלא    |
+| **ספסל מבחן**           | הפעל בדיקות אצווה על פני מספר שילובי פורמטים כדי לאמת את נכונות התרגום |
+| **צג חי**               | צפה בתרגומים בזמן אמת כאשר בקשות זורמות דרך ה-proxy                    |
 
-**תרחישי שימוש:**
+**מקרי שימוש:**
 
-- ניפוי הסיבה לכשל בשילוב מסוים של לקוח וספק
-- אימות שתגיות חשיבה, קריאות לכלים והנחיות מערכת מתורגמים כראוי
-- השוואת הבדלי תבניות בין OpenAI, Claude, Gemini ותבניות Responses API
+- נפה באגים מדוע שילוב client/provider ספציפי נכשל
+- ודא שתגי חשיבה, קריאות לכלים והנחיות מערכת מתורגמות כהלכה
+- השווה הבדלי פורמטים בין הפורמטים OpenAI, Claude, Gemini ו-Responses API
 
 ---
 
 ### אסטרטגיות ניתוב
 
-ההגדרה מתבצעת דרך **לוח הבקרה → הגדרות → ניתוב**. לוח הבקרה מציג את שש האסטרטגיות הנפוצות ביותר; שילובים והנתב האוטומטי תומכים באופן פנימי במערך רחב יותר.
+הגדר באמצעות** לוח המחוונים → הגדרות → ניתוב** . לוח המחוונים חושף את שש האסטרטגיות הנפוצות ביותר; שילובים והנתב האוטומטי תומכים באופן פנימי בסט רחב יותר.
 
-**אסטרטגיות המוצגות בלוח הבקרה (ניתוב ברמת החשבון):**
+**אסטרטגיות גלויות ללוח המחוונים (ניתוב ברמת החשבון):**
 
-| אסטרטגיה                       | תיאור                                                                                        |
-| ------------------------------ | -------------------------------------------------------------------------------------------- |
-| **מילוי הראשון**               | משתמש בחשבונות לפי סדר עדיפות — החשבון הראשי מטפל בכל הבקשות עד שאינו זמין                   |
-| **סבב מחזורי**                 | עובר במחזוריות בין כל החשבונות עם מגבלת הצמדה הניתנת להגדרה (ברירת מחדל: 3 קריאות לכל חשבון) |
-| **P2C (כוחן של שתי אפשרויות)** | בוחר 2 חשבונות אקראיים ומנתב לחשבון התקין יותר — מאזן את העומס תוך התחשבות בתקינות           |
-| **אקראי**                      | בוחר חשבון באופן אקראי לכל בקשה באמצעות ערבוב Fisher-Yates                                   |
-| **הכי פחות בשימוש**            | מנתב לחשבון בעל חותמת הזמן `lastUsedAt` הישנה ביותר, וכך מפזר את התעבורה באופן אחיד          |
-| **ממוטב עלות**                 | מנתב לחשבון בעל ערך העדיפות הנמוך ביותר, כדי לבצע אופטימיזציה לספקים בעלי העלות הנמוכה ביותר |
+| אִסטרָטֶגִיָה                 | תֵאוּר                                                                            |
+| ----------------------------- | --------------------------------------------------------------------------------- |
+| **תמלא קודם**                 | משתמש בחשבונות בסדר עדיפות החשבון הראשי — מטפל בכל הבקשות עד לא זמין              |
+| **רובין עגול**                | עובר דרך כל החשבונות עם מגבלה דביקה הניתנת להגדרה (ברירת מחדל: 3 שיחות לכל חשבון) |
+| **P2C (כוח של שתי אפשרויות)** | בוחר 2 חשבונות אקראיים ומסלולים לאחד הבריא יותר — מאזנת עומס עם מודעות לבריאות    |
+| **אַקרַאִי**                  | בוחר באקראי חשבון עבור כל בקשה באמצעות ערבוב פישר-ייטס                            |
+| **הכי פחות בשימוש**           | מסלולים לחשבון עם חותמת הזמן הישנה ביותר `lastUsedAt`, חלוקת התנועה באופן שווה    |
+| **עלות אופטימלית**            | מנתב לחשבון עם ערך העדיפות הנמוך ביותר, אופטימיזציה לספקים בעלות הנמוכה ביותר     |
 
-**אסטרטגיות מתקדמות לשילובים ולניתוב אוטומטי** (ניתנות להגדרה לכל שילוב או באמצעות קידומות `auto/*` — ראו [AUTO-COMBO.md](../routing/AUTO-COMBO.md)):
+**אסטרטגיות משולבות ואוטומטיות מתקדמות** (ניתן להגדרה לכל שילוב או באמצעות קידומות `auto/*` — ראה [AUTO-COMBO.md](../routing/AUTO-COMBO.md) ):
 
-- `priority` — סדר קשיח, ללא סבב מחזורי
-- `weighted` — חלוקת תעבורה יחסית לפי משקלים לכל מודל
-- `fill-first` — ממצה את המודל הראשון עד להגעה למגבלות
+- `priority` — סדר קפדני, לעולם לא עגולים
+- תנועה פרופורציונלית `weighted` — מפוצלת לפי משקלים לכל דגם
+- `fill-first` — לנקז את הדגם הראשון עד שהגבול יגיע
 - `round-robin` / `strict-random` / `random`
-- `p2c` (כוחן של שתי אפשרויות)
-- `least-used` ו-`cost-optimized`
-- `auto` — מבוסס ניקוד בין כל המועמדים
-- `lkgp` (הספק התקין האחרון הידוע) — נצמד לספק האחרון שהצליח, ולאחר מכן עובר לכללי גיבוי
-- `context-optimized` — בוחר את המודל בעל חלון ההקשר הפנוי הגדול ביותר
-- `context-relay` — משרשר מודלים בעלי הקשר ארוך עבור סבבי המשך
+- `p2c` (כוח של שתי אפשרויות)
+- `least-used` `cost-optimized`
+- `auto` — מונע על פני כל המועמדים
+- `lkgp` (הספק האחרון הידוע הטוב) — מצמיד את הספק האחרון שהצליח, ואז חוזר לכללים
+- `context-optimized` — מנסה תחילה את המודל עם חלון ההקשר הידוע הגדול ביותר
+- סדר עדיפות `context-relay` — בתוספת סיכום מסירה כאשר השיחה עוברת לחשבון אחר
 
-#### כותרת חיצונית להפעלה מוצמדת
+#### כותרת הפעלה דביקה חיצונית
 
-לצורך שיוך חיצוני להפעלה (לדוגמה, סוכני Claude Code/Codex מאחורי שרתי פרוקסי הפוכים), שלחו:
+עבור זיקה להפעלה חיצונית (לדוגמה, סוכני Claude Code/Codex מאחורי פרוקסי הפוכים), שלח:
 
 ```http
 X-Session-Id: your-session-key
 ```
 
-OmniRoute מקבל גם את `x_session_id` ומחזיר את מפתח ההפעלה בפועל בתוך `X-OmniRoute-Session-Id`.
+OmniRoute גם מקבל `x_session_id` ומחזיר את מפתח ההפעלה האפקטיבי ב- `X-OmniRoute-Session-Id`.
 
-אם אתם משתמשים ב-Nginx ושולחים כותרות עם קווים תחתונים, הפעילו:
+אם אתה משתמש ב-Nginx ושולח כותרות בצורת קו תחתון, הפעל:
 
 ```nginx
 underscores_in_headers on;
 ```
 
-#### כינויים למודלים עם תווים כלליים
+#### כינויים של דגם Wildcard
 
-צרו תבניות עם תווים כלליים כדי למפות מחדש שמות של מודלים:
-
-```
-תבנית: claude-sonnet-*     →  יעד: cc/claude-sonnet-4-6
-תבנית: gpt-*               →  יעד: gh/gpt-5.3-codex
-```
-
-תווים כלליים תומכים ב-`*` (תווים כלשהם) וב-`?` (תו יחיד).
-
-#### שרשראות גיבוי
-
-הגדירו שרשראות גיבוי גלובליות שיחולו על כל הבקשות:
+צור דפוסי תווים כלליים למיפוי מחדש של שמות מודלים:
 
 ```
-שרשרת: production-fallback
+Pattern: claude-sonnet-*     →  Target: cc/claude-sonnet-4-6
+Pattern: gpt-*               →  Target: gh/gpt-5.3-codex
+```
+
+תווים כלליים תומכים `*` (כל תווים) וב- `?` (תו בודד).
+
+#### שרשראות Fallback
+
+הגדר שרשראות חילופין גלובליות החלות על כל הבקשות:
+
+```
+Chain: production-fallback
   1. cc/claude-opus-4-7
   2. gh/gpt-5.3-codex
   3. glm/glm-4.7
@@ -906,152 +959,209 @@ underscores_in_headers on;
 
 ---
 
-### עמידות ומנתקי מעגל
+### שילובי ספקים נפוצים ודפוסי ניתוב
 
-ההגדרה מתבצעת דרך **לוח הבקרה → הגדרות → עמידות**.
+להלן דפוסים לדוגמה לשילוב ספקים מרובים ולניתוב ביניהם ב- OmniRoute:
 
-OmniRoute מיישם עמידות ברמת הספק באמצעות חמישה רכיבים:
+#### 1. Coding Agent Combo: High-End Reasoning עם Cost/Speed Fallback
 
-1. **תור בקשות וקיצוב** — ויסות בקשות ברמת המערכת:
-   - **בקשות לדקה (RPM)** — מספר הבקשות המרבי לדקה לכל חשבון
-   - **זמן מינימלי בין בקשות** — המרווח המינימלי באלפיות שנייה בין בקשות
-   - **מספר מרבי של בקשות בו-זמניות** — מספר הבקשות המרבי שיכולות להתבצע בו-זמנית לכל חשבון
-2. **צינון חיבור** — תצורה לפי סוג אימות עבור חיבור יחיד לאחר כשלים שניתן לנסות שוב:
-   - **צינון בסיסי** — חלון הצינון המוגדר כברירת מחדל עבור כשלים אצל ספק במעלה הזרם שניתן לנסות שוב
-   - **שימוש ברמזי ניסיון חוזר מספק במעלה הזרם** — מכבד רמזי `Retry-After` או איפוס מוסמכים כאשר הם מסופקים
-   - **מספר מרבי של שלבי השהיה** — רמת ההשהיה המעריכית המרבית עבור כשלים חוזרים
+אידיאלי עבור סוכני קידוד (OpenCode, Claude Code, Cursor, Cline). מסלול תחילה למודלים של חשיבה גבולית, נופל חזרה למודלים של קידוד מהיר על מיצוי מכסות או שגיאות.
 
-3. **מפסק מעגל של ספק** — עוקב אחר כשלים מקצה לקצה של ספק, מסמן ספק כפגום בסף האזהרה שהוגדר ופותח את המפסק כאשר מגיעים לסף הכשלים שהוגדר:
-   - **סף פגיעה בביצועים** — מספר כשלי ספק רצופים לפני מעבר למצב `DEGRADED`
-   - **סף כשלים** — מספר כשלי ספק רצופים לפני מעבר למצב `OPEN`
-   - **זמן קצוב לאיפוס** — חלון הזמן לפני שהספק נבדק שוב
-   - **CLOSED** (תקין) — הבקשות זורמות כרגיל
-   - **DEGRADED** — הבקשות ממשיכות לזרום בזמן שמתבצע מעקב אחר רמת כשלים מוגברת
-   - **OPEN** — הספק נחסם זמנית לאחר כשלים חוזרים
-   - **HALF_OPEN** — בדיקה אם הספק התאושש
+- **לוּחַ מַחווָנִים** : Combos → חדש Combo → שם: `agent-coding` → אסטרטגיה: `Priority`
+- **דגמים** :
+  1. `claude/claude-sonnet-4-6` (סוכן קידוד ראשי)
+  2. `openai/gpt-4o` (ניצול משני בעל קיבולת גבוהה)
+  3. `deepseek/deepseek-v4-flash` (ניצול יעיל וחסכוני)
 
-   מגבלות קצב `429` ברמת החיבור נשארות תחת **צינון חיבור** ואינן נספרות עבור מפסק הספק.
+```bash
+# Example via API
+curl -X POST http://localhost:20128/api/combos \
+  -H "Authorization: Bearer $OMNIROUTE_MANAGE_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "agent-coding",
+    "strategy": "priority",
+    "models": [
+      { "model": "claude/claude-sonnet-4-6" },
+      { "model": "openai/gpt-4o" },
+      { "model": "deepseek/deepseek-v4-flash" }
+    ]
+  }'
+```
 
-   מצב זמן הריצה של מפסק הספק מוצג רק תחת **לוח הבקרה → תקינות**.
+#### 2. Combo Auto Failover משולב שכבה חופשית
 
-4. **המתנה לצינון** — אם כל החיבורים המועמדים כבר נמצאים בצינון, OmniRoute יכול להמתין לסיום הצינון המוקדם ביותר ולנסות שוב את אותה בקשת לקוח באופן אוטומטי.
+משרשרת מספר רב של ספקים ללא מפתח וללא מפתחות כדי למקסם את זמן הפעולה ללא עלויות API.
 
-5. **זיהוי אוטומטי של מגבלת קצב** — כאשר ספקים במעלה הזרם מחזירים חלונות המתנה מפורשים, רמזים אלה גוברים על צינון החיבור המקומי כאשר ההגדרה מופעלת.
+- **אִסטרָטֶגִיָה** : `Least Used` או `Round Robin` (מחלק עומס בין מכסות)
+- **דגמים** :
+  1. `groq/llama-3.3-70b-versatile`
+  2. `gemini/gemini-2.5-flash`
+  3. `cerebras/gpt-oss-120b`
 
-**טיפ מקצועי:** השתמשו בדף **תקינות** כדי לבדוק ולאפס מפסקי ספקים פעילים לאחר השבתה. הדף חוסן משנה רק את התצורה.
+```bash
+# Example via CLI
+omniroute combo create free-stack \
+  --models "groq/llama-3.3-70b-versatile,gemini/gemini-2.5-flash,cerebras/gpt-oss-120b" \
+  --strategy round-robin
+```
+
+#### 3. Multimodal / Vision & Text Pipeline
+
+שילוב מודלים מיוחדים של חזון עם יצירת טקסט במהירות גבוהה עבור תהליכי עבודה הכוללים הבנת תמונה ויצירת קוד.
+
+- **תַבְנִית** : שילוב של `Priority` שמפרט דגמים בעלי יכולת ראייה תחילה ודגם text/code בעל תפוקה גבוהה אחרון.
+- **דגמים** :
+  1. `gemini/gemini-2.5-pro` (הבנה חזקה image/multimodal )
+  2. `openai/gpt-4o` (ראייה מאוזנת ושימוש בכלים)
+  3. `deepseek/deepseek-v4-flash` (דור Text/code )
 
 ---
 
-### ייצוא / ייבוא מסד נתונים
+### חוסן ומפסקי חשמל
 
-נהלו גיבויים של מסד הנתונים תחת **לוח הבקרה → הגדרות → מערכת ואחסון**.
+הגדר באמצעות** לוח המחוונים → הגדרות → חוסן** .
 
-| פעולה                    | תיאור                                                                                                                          |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| **ייצוא מסד הנתונים**    | מוריד את מסד הנתונים הנוכחי של SQLite כקובץ `.sqlite`                                                                          |
-| **ייצוא הכול (.tar.gz)** | מוריד ארכיון גיבוי מלא הכולל: מסד נתונים, הגדרות, שילובים, חיבורי ספקים (ללא פרטי גישה), מטא-נתונים של מפתחות API              |
-| **ייבוא מסד נתונים**     | מעלה קובץ `.sqlite` כדי להחליף את מסד הנתונים הנוכחי. גיבוי טרום-ייבוא נוצר אוטומטית, אלא אם `DISABLE_SQLITE_AUTO_BACKUP=true` |
+OmniRoute מיישמת חוסן ברמת הספק עם חמישה מרכיבים:
+
+1. **בקש תור וקצב** — עיצוב בקשות ברמת המערכת:
+   - **בקשות לדקה (RPM)** — מקסימום בקשות לדקה לחשבון
+   - **זמן מינימלי בין בקשות** — פער מינימלי באלפיות שניות בין בקשות
+   - **מקסימום בקשות במקביל** — מקסימום בקשות בו זמנית לכל חשבון
+
+2. **קירור חיבור** — תצורה מסוג Per-auth עבור חיבור יחיד לאחר כשלים שניתנים לניסיון חוזר:
+   - **Cooldown בסיס** — חלון קירור ברירת מחדל עבור כשלים שניתנים לניסיון חוזר במעלה הזרם
+   - **השתמש ב-Upstream נסה שוב עצות** — מכבדת רמזים סמכותיים `Retry-After` או איפוס כאשר הם מסופקים
+   - **מקסימום שלבי גיבוי** — רמת גיבוי אקספוננציאלית מקסימלית עבור כשלים חוזרים ונשנים
+3. **מפסק חשמל של ספק** — עוקב אחר כשלים של ספקים מקצה לקצה, מסמן ספק פגום בסף האזהרה שהוגדר, ופותח את המפסק כאשר סף הכשל שהוגדר הושג:
+   - **סף השפלה** — תקלות ספק עוקבות לפני הכניסה `DEGRADED`
+   - **סף כשל** — תקלות ספק עוקבות לפני הכניסה `OPEN`
+   - **אפס פסק זמן** — חלון זמן לפני שהספק נבדק שוב
+   - **CLOSED** (בריא) — בקשות זורמות כרגיל
+   - **DEGRADED** בקשות — עדיין זורמות בזמן מעקב אחר כשלים מוגברים
+   - **OPEN** ספק — נחסם זמנית לאחר כשלים חוזרים ונשנים
+   - **HALF_OPEN** — בודק אם הספק התאושש
+
+   מגבלות תעריף `429` בהיקף חיבור נשארות** קירור חיבור** ואל תספרו כלפי מפסק הספק.
+
+   מצב זמן הריצה של מפסק הספק מוצג** לוח המחוונים → Health** רַק.
+
+4. **המתן להתקררות** — אם כל חיבור מועמד כבר מתקרר, OmniRoute יכול לחכות להתקררות המוקדמת ביותר ולנסות שוב את אותה בקשת לקוח באופן אוטומטי.
+
+5. **זיהוי אוטומטי של מגבלת שיעור** — כאשר ספקים במעלה הזרם מחזירים חלונות המתנה מפורשים, הרמזים הללו עוקפים את התקררות החיבור המקומי כאשר ההגדרה מופעלת.
+
+**טיפ מקצועי:** השתמש ב-** בְּרִיאוּת** דף כדי לבדוק ולאפס פורצי ספקים חיים לאחר הפסקה. דף החוסן משנה רק תצורה.
+
+---
+
+### ייצוא/ייבוא של מסדי נתונים
+
+נהל גיבויים של מסדי נתונים ב** לוח המחוונים → הגדרות → מערכת ואחסון** .
+
+| פְּעוּלָה              | תֵאוּר                                                                                                                          |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| **ייצוא מסד נתונים**   | מוריד את מסד הנתונים הנוכחי SQLite כקובץ `.sqlite`                                                                              |
+| **ייצא הכל (.tar.gz)** | מוריד ארכיון גיבוי מלא כולל: מסד נתונים, הגדרות, שילובים, חיבורי ספקים (ללא אישורים), מטא נתונים של מפתח API                    |
+| **ייבוא מסד נתונים**   | העלה קובץ `.sqlite` כדי להחליף את מסד הנתונים הנוכחי. גיבוי טרום יבוא נוצר אוטומטית אלא אם כן `DISABLE_SQLITE_AUTO_BACKUP=true` |
 
 ```bash
-# API: ייצוא מסד הנתונים
+# API: Export database
 curl -o backup.sqlite http://localhost:20128/api/db-backups/export
 
-# API: ייצוא הכול (ארכיון מלא)
+# API: Export all (full archive)
 curl -o backup.tar.gz http://localhost:20128/api/db-backups/exportAll
 
-# API: ייבוא מסד הנתונים
+# API: Import database
 curl -X POST http://localhost:20128/api/db-backups/import \
   -F "file=@backup.sqlite"
 ```
 
-**אימות הייבוא:** תקינות הקובץ המיובא נבדקת (בדיקת pragma של SQLite), וכן נבדקים הטבלאות הנדרשות (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) והגודל (לכל היותר 100MB).
+**אימות יבוא:** הקובץ המיובא מאומת עבור תקינות (SQLite pragma check), טבלאות נדרשות (`provider_connections`, `provider_nodes`, `combos`, `api_keys`) וגודל (מקסימום 100MB).
+
+**מפתחות API של המערכת:** שתי ההורדות משאירות את הסוד של מפתחות API בבעלות המערכת (מפתחות שתכונת שרת יוצרת ומשתמשת רק בתוך השרת). קובץ `.sqlite` והארכיון מכילים סמן לא סודי במקום זאת, כך שלאחר ייבוא קובץ שהורד לא ניתן עוד להשתמש במפתחות אלו (`required_api_key_unavailable`) והפיצ'ר שבבעלותם צריך לאגד מפתח חדש. שחזור גיבוי שרת על ידי id (`POST /api/db-backups`) שומר אותם. מפתחות API רגילים מיוצאים כמו קודם.
 
 **מקרי שימוש:**
 
-- העברת OmniRoute בין מחשבים
-- יצירת גיבויים חיצוניים לצורך התאוששות מאסון
-- שיתוף תצורות בין חברי צוות (ייצוא הכול → שיתוף הארכיון)
+- העבר OmniRoute בין מכונות
+- צור גיבויים חיצוניים להתאוששות מאסון
+- שתף תצורות בין חברי הצוות (ייצא את כל ארכיון השיתוף → )
 
 ---
 
-### לוח בקרה להגדרות
+### לוח המחוונים של הגדרות
 
-דף ההגדרות מאורגן ב-**7 כרטיסיות** לניווט קל:
+דף ההגדרות מאורגן ב** 7 כרטיסיות** לניווט קל:
 
-| כרטיסייה  | תוכן                                                                                                                                                                |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **כללי**  | כלי אחסון מערכת, התנהגות ברירת מחדל, נראות מנהרת נקודות קצה                                                                                                         |
-| **מראה**  | בקרי ערכת נושא (בהיר/כהה/מערכת), נראות סרגל הצד, מתגים ללוחות כרטיסי מנהרה של Cloudflare/Tailscale/ngrok                                                            |
-| **AI**    | תקציב חשיבה (העברה ללא שינוי / הסרה אוטומטית / מותאם אישית / מסתגל — ראו [THINKING_BUDGET.md](./THINKING_BUDGET.md)), הנחיית מערכת גלובלית, סטטיסטיקות מטמון הנחיות |
-| **אבטחה** | הגדרות כניסה/סיסמה, בקרת גישה לפי IP, אימות API עבור `/models`, חסימת ספקים, הגנה מפני הזרקת הנחיות                                                                 |
-| **ניתוב** | אסטרטגיית ניתוב גלובלית (מילוי ראשון / סבב / P2C / אקראי / הכי פחות בשימוש / מיטוב עלות), כינויי מודלים עם תווים כלליים, שרשראות חלופה, ברירות מחדל לשילובים        |
-| **חוסן**  | תור בקשות, צינון חיבורים, תצורת מפסק ספק והתנהגות המתנה לצינון                                                                                                      |
-| **מתקדם** | תצורת Proxy גלובלית (HTTP/SOCKS5), דריסות Proxy לפי ספק                                                                                                             |
+| כרטיסייה                    | תוֹכֶן                                                                                                                                                                         |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **כְּלָלִי**                | כלי אחסון מערכת, התנהגות ברירת מחדל, נראות מנהרת נקודת קצה                                                                                                                     |
+| **הוֹפָעָה**                | פקדי ערכת נושא (light/dark/system), נראות של סרגל צד, החלפת חלוניות עבור כרטיסי מנהרת Cloudflare/Tailscale/ngrok                                                               |
+| **AI**                      | תקציב חשיבה (מעבר / הסרה אוטומטית / מותאם אישית / אדפטיבי — see [THINKING_BUDGET.md](./THINKING_BUDGET.md) ), הנחיית מערכת גלובלית, סטטיסטיקות מטמון פקודות                    |
+| **בִּטָחוֹן**               | הגדרות Login/Password, בקרת גישה של IP, אישור API עבור `/models`, חסימת ספקים, שמירה על הזרקה מיידית                                                                           |
+| **ניתוב**                   | אסטרטגיית ניתוב גלובלית (Fill First / Round Robin / P2C / Random / Least Used / Cost Optimized), כינויים של מודלים עם תווים כלליים לחיפוש, שרשראות חוזרות, ברירות מחדל משולבות |
+| **כּוֹשֵׁר הִתאוֹשְׁשׁוּת** | תור בקשה, צינון חיבור, תצורת מפסק ספק והתנהגות המתנה לקירור                                                                                                                    |
+| **מִתקַדֵם**                | תצורת פרוקסי גלובלית (HTTP/SOCKS5), עקיפות פרוקסי לכל ספק                                                                                                                      |
 
-הכרטיסייה כללי אינה משכפלת עוד הערות לקריאה בלבד על רישום ומטמון. הגדרות שימור מסד הנתונים
-והמיטוב נשמרות דרך `/api/settings/database`; ניקוי ידני של המטמון משתמש ב-
-`DELETE /api/cache`. מגבלות השורות ביומני הבקשות וה-Proxy נשלטות על ידי
-`CALL_LOGS_TABLE_MAX_ROWS` ו-`PROXY_LOGS_TABLE_MAX_ROWS`.
+General כבר לא משכפל רישום והערות מטמון לקריאה בלבד. הגדרות שמירה ואופטימיזציה של מסדי נתונים נמשכות באמצעות `/api/settings/database`; ניקוי מטמון ידני משתמש `DELETE /api/cache`. מכסי שורות של בקשות ופרוקסי יומן פרוקסי נשלטות על ידי `CALL_LOGS_TABLE_MAX_ROWS` ו- `PROXY_LOGS_TABLE_MAX_ROWS`.
 
 ---
 
 ### ניהול עלויות ותקציב
 
-הגישה מתבצעת דרך **לוח הבקרה → עלויות**.
+גישה דרך** לוח המחוונים → עלויות** .
 
-| כרטיסייה  | מטרה                                                                              |
-| --------- | --------------------------------------------------------------------------------- |
-| **תקציב** | הגדרת מגבלות הוצאה לכל מפתח API, עם תקציבים יומיים/שבועיים/חודשיים ומעקב בזמן אמת |
-| **תמחור** | הצגה ועריכה של רשומות תמחור מודלים — עלות לכל 1K אסימוני קלט/פלט לכל ספק          |
+| כרטיסייה    | מַטָרָה                                                                      |
+| ----------- | ---------------------------------------------------------------------------- |
+| **תַקצִיב** | הגדר מגבלות הוצאה לכל מפתח API עם תקציבי daily/weekly/monthly ומעקב בזמן אמת |
+| **תמחור**   | הצג וערוך ערכי תמחור מודל עלות — לכל אסימונים של 1K input/output לכל ספק     |
 
 ```bash
-# API: הגדרת תקציב
+# API: Set a budget
 curl -X POST http://localhost:20128/api/usage/budget \
   -H "Content-Type: application/json" \
   -d '{"keyId": "key-123", "limit": 50.00, "period": "monthly"}'
 
-# API: קבלת מצב התקציב הנוכחי
+# API: Get current budget status
 curl http://localhost:20128/api/usage/budget
 ```
 
-**מעקב עלויות:** כל בקשה מתעדת את השימוש בטוקנים ומחשבת את העלות באמצעות טבלת התמחור. ניתן לצפות בפירוט לפי ספק, מודל ומפתח API דרך **לוח הבקרה → שימוש**.
+**מעקב אחר עלויות:** כל בקשה מתעדת את השימוש באסימונים ומחשבת עלות באמצעות טבלת התמחור. הצג פירוטים ב** לוח המחוונים → שימוש** לפי ספק, דגם ומפתח API.
 
 ---
 
 ### תמלול אודיו
 
-OmniRoute תומך בתמלול אודיו באמצעות נקודת קצה התואמת ל-OpenAI:
+OmniRoute תומך בתמלול אודיו דרך נקודת הקצה התואמת OpenAI:
 
 ```bash
 POST /v1/audio/transcriptions
 Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 
-# דוגמה עם curl
+# Example with curl
 curl -X POST http://localhost:20128/v1/audio/transcriptions \
   -H "Authorization: Bearer your-api-key" \
   -F "file=@audio.mp3" \
   -F "model=openai/whisper-1"
 ```
 
-`deepgram/nova-3` הוא הנתיב המקורי של Deepgram ודורש מפתח API של Deepgram.
-אם מוגדר רק OpenRouter, השתמשו ב-`openrouter/deepgram/nova-3`.
+`deepgram/nova-3` הוא המסלול המקורי של Deepgram וצריך מפתח Deepgram API. אם רק OpenRouter מוגדר, השתמש `openrouter/deepgram/nova-3`.
 
-ספקי **דיבור לטקסט (תמלול)**:
+**דיבור לטקסט (תמלול)** ספקים:
 
-- `openai/` (תואם Whisper)
+- `openai/` (תואם לחישה)
 - `groq/` (Groq Whisper Turbo)
-- `deepgram/` (משפחת Nova)
+- `deepgram/` (משפחת נובה)
 - `assemblyai/`
-- `nvidia/` (Parakeet, Canary)
-- `huggingface/` (גרסאות Whisper)
+- `nvidia/` (פרקט, קנרי)
+- `huggingface/` (גרסאות לחישה)
 - `qwen/`
 
-ספקי **טקסט לדיבור (`POST /v1/audio/speech`)**:
+**טקסט לדיבור (`POST /v1/audio/speech`)** ספקים:
 
-- `openai/` (tts-1, tts-1-hd)
+- `openai/` (OpenAI מכבה את דגמי הדיבור שלה ב-2027-01-06)
 - `hyperbolic/`
-- `deepgram/` (Aura)
+- `deepgram/` (הילה)
 - `nvidia/` (Magpie TTS)
 - `elevenlabs/`
 - `huggingface/`
@@ -1064,74 +1174,63 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 - `coqui/`, `tortoise/`
 - `qwen/`
 
-פורמטי האודיו הנתמכים לתמלול: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. פורמטי הפלט של TTS תלויים בספק (mp3, wav, opus, pcm, mulaw).
+פורמטי שמע נתמכים לתמלול: `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`. פורמטים של פלט TTS תלויים בספק (mp3, wav, opus, pcm, mulaw).
 
 ---
 
-### אסטרטגיות איזון לשילובים
+### אסטרטגיות איזון משולבת
 
-הגדירו איזון לכל שילוב דרך **לוח הבקרה → שילובים → יצירה/עריכה → אסטרטגיה**.
+הגדר איזון לכל שילוב** לוח מחוונים → Combos → Create/Edit → אסטרטגיית** .
 
-| אסטרטגיה            | תיאור                                                                 |
-| ------------------- | --------------------------------------------------------------------- |
-| **סבב מחזורי**      | עוברת בין המודלים ברצף                                                |
-| **עדיפות**          | מנסה תמיד את המודל הראשון; עוברת למודל חלופי רק במקרה של שגיאה        |
-| **אקראית**          | בוחרת מודל אקראי מהשילוב עבור כל בקשה                                 |
-| **משוקללת**         | מנתבת באופן יחסי לפי המשקלים שהוקצו לכל מודל                          |
-| **הכי פחות בשימוש** | מנתבת למודל עם מספר הבקשות האחרונות הנמוך ביותר (משתמשת במדדי השילוב) |
-| **ממוטבת עלות**     | מנתבת למודל הזמין הזול ביותר (משתמשת בטבלת התמחור)                    |
+| אִסטרָטֶגִיָה         | תֵאוּר                                                     |
+| --------------------- | ---------------------------------------------------------- |
+| **עגול-רובין**        | מסתובב בין דגמים ברצף                                      |
+| **עֲדִיפוּת**         | תמיד מנסה את הדגם הראשון; נופל רק על טעות                  |
+| **אַקרַאִי**          | בוחר דגם אקראי מהשילוב עבור כל בקשה                        |
+| **מְשׁוּקלָל**        | מסלולים באופן פרופורציונלי על בסיס משקלים שהוקצו לכל דגם   |
+| **הכי פחות בשימוש**   | מנתב למודל עם הכי מעט בקשות אחרונות (משתמש במדדים משולבים) |
+| **אופטימיזציית עלות** | מסלולים לדגם הזול ביותר הזמין (משתמש בטבלת תמחור)          |
 
-ניתן להגדיר ברירות מחדל גלובליות לשילובים דרך **לוח הבקרה → הגדרות → ניתוב → ברירות מחדל לשילובים**.
-כברירת מחדל, מגבלות הזמן של יעדי השילוב יורשות את מגבלת הזמן של הבקשה הנוכחית. השתמשו ב-**מגבלת זמן ליעד
-(שניות)** בברירות המחדל לשילובים או בשילוב מסוים רק כאשר מגבלה קצרה יותר לכל יעד אמורה
-להפעיל מעבר מהיר יותר ליעד חלופי.
+ניתן להגדיר ברירת מחדל משולבת גלובלית** לוח המחוונים → הגדרות → ניתוב → Combo ברירת מחדל** . תפוגת יעד משולבת יורשת את הזמן הקצוב של הבקשה הנוכחית כברירת מחדל. לְהִשְׁתַמֵשׁ** פסק זמן יעד (שניות)** ברירות מחדל משולבות או משולבות בודדות רק כאשר מגבלה קצרה יותר לכל יעד אמורה להפעיל ירידה מהירה יותר.
 
-מיטובי שילובים ללא השהיה הם אופציונליים. השאירו את **מיטובים ללא השהיה** מושבתים כדי
-למנוע מתכונות ההשהיה האלה להתחרות ביעדים חלופיים, לדלג על יעדים על סמך היסטוריית TTFT
-או לדחוס בקשות חלופיות; הפעלת האפשרות מאפשרת גידור מוגדר, דילוגים חזויים לפי TTFT
-ודחיסה יזומה של מעבר ליעדים חלופיים, תוך ויתור על דיוק הניתוב/הבקשה לטובת השהיית זנב
-נמוכה יותר.
+אופטימיזציות משולבות של אפס השהייה הן הסכמה. לַעֲזוֹב** אופטימיזציות של אפס השהייה** מושבתת כדי למנוע מתכונות האחזור הללו להתחרות במטרות חילופיות, לדלג על יעדים המבוססים על היסטוריית TTFT או לדחיסת בקשות חזרה; הפעלתו מאפשרת גידור מוגדר, דילוגים חזויים TTFT ודחיסת fallback פרואקטיבית כדי לסחור בנאמנות routing/request עבור חביון זנב נמוך יותר.
 
-השביתו את **מאגר טוקני החשיבה** כאשר ספקים במעלה הזרם דורשים מגבלות מחמירות של
-`max_tokens` / `maxOutputTokens`. כאשר האפשרות מופעלת, ניתוב שילובים מוסיף מרווח למודלי חשיבה
-רק עבור מודלים בעלי מגבלת פלט ידועה, ומשאיר את מגבלת הטוקנים של הלקוח ללא שינוי כאשר
-הערך הבטוח לאחר הוספת המאגר יחרוג ממגבלה זו. אם מגבלת הלקוח כבר גבוהה ממגבלה ידועה,
-OmniRoute מפחית אותה למגבלה זו לפני שליחת הבקשה לספק במעלה הזרם.
+השבת** חיץ אסימון נימוק** כאשר ספקים במעלה הזרם דורשים מגבלות מחמירות `max_tokens` / `maxOutputTokens`. כאשר מופעל, ניתוב משולב מוסיף רק מרווח ראש למודל חשיבה עבור דגמים עם מכסת פלט ידועה ומשאיר את מגבלת אסימון הלקוח ללא שינוי כאשר הערך המאוצר הבטוח יעלה על מכסה זו. אם מגבלת הלקוח כבר מעל מכסה ידוע, OmniRoute מצמיד אותו למכסה זה לפני שליחת הבקשה במעלה הזרם.
 
 ---
 
-### לוח בקרת תקינות
+### לוח מחוונים לבריאות
 
-ניתן לגשת דרך **לוח הבקרה → תקינות**. סקירה בזמן אמת של תקינות המערכת באמצעות 6 כרטיסים:
+גישה דרך** לוח המחוונים → Health** . סקירת תקינות מערכת בזמן אמת עם 6 כרטיסים:
 
-| כרטיס              | מה הוא מציג                                               |
-| ------------------ | --------------------------------------------------------- |
-| **מצב המערכת**     | זמן פעילות, גרסה, שימוש בזיכרון, ספריית נתונים            |
-| **תקינות הספקים**  | מצב זמן הריצה של מפסק הזרם הגלובלי של הספקים              |
-| **מגבלות קצב**     | תקופות צינון פעילות של חיבורים לכל חשבון, כולל הזמן הנותר |
-| **נעילות פעילות**  | נעילות פעילות ברמת המודל והחרגות זמניות                   |
-| **מטמון חתימות**   | נתוני מטמון למניעת כפילויות (מפתחות פעילים, שיעור פגיעות) |
-| **טלמטריית השהיה** | צבירת זמני השהיה p50/p95/p99 לכל ספק                      |
+| כַּרְטִיס          | מה זה מראה                                                             |
+| ------------------ | ---------------------------------------------------------------------- |
+| **מצב מערכת**      | זמן פעולה, גרסה, שימוש בזיכרון, ספריית נתונים                          |
+| **בריאות הספק**    | מצב זמן ריצה של מפסק זרם ספק עולמי                                     |
+| **מגבלות תעריף**   | צינון חיבור פעיל לכל חשבון עם הזמן שנותר                               |
+| **נעילה אקטיבית**  | נעילה פעילה בהיקף דגם והחרגות זמניות                                   |
+| **מטמון חתימה**    | נתונים סטטיסטיים של ביטול כפילויות של מטמון (מפתחות פעילים, קצב התאמה) |
+| **טלמטריית אחזור** | צבירה של חביון p50/p95/p99 לכל ספק                                     |
 
-**טיפ מקצועי:** דף התקינות מתרענן אוטומטית כל 10 שניות. השתמשו בכרטיס מפסק הזרם כדי לזהות אילו ספקים חווים בעיות.
+**טיפ מקצועי:** דף הבריאות מתרענן אוטומטית כל 10 שניות. השתמש בכרטיס המפסק כדי לזהות אילו ספקים נתקלים בבעיות.
 
 ---
 
-## 🤖 ניתוב אוטומטי (ללא הגדרות)
+## 🤖 ניתוב אוטומטי (אפס-תצורה)
 
-OmniRoute מגיע עם **נתב אוטומטי מבוסס-ניקוד** שבוחר את המודל הטוב ביותר לכל בקשה מכל הספקים המחוברים — ללא צורך בתחזוקת שילובים. פשוט שלחו את הבקשה עם אחת מהקידומות `auto/*`, ו-OmniRoute ירכיב שילוב וירטואלי באופן דינמי, תוך דירוג המועמדים לפי זמן השהיה, עלות, שיעור הצלחה, התאמה לחלון ההקשר, התאמת המודל למשימה, תקלות אחרונות, מכסה ומצב מפסק הזרם.
+OmniRoute ספינות עם א** נתב אוטומטי מונע ציונים** שבוחר את הדגם הטוב ביותר עבור כל בקשה בכל ספק מחובר — אין משולבת לתחזק. פשוט שלח את הבקשה עם אחת מקידומות `auto/*` ו- OmniRoute מרכיב משולבת וירטואלית תוך כדי תנועה, וציון מועמדים לפי חביון, עלות, שיעור הצלחה, התאמה להקשר, התאמה של המודל למשימה, כשלים אחרונים, מכסה ומצב מפסק.
 
-| קידומת         | מיטוב עבור                                                                            |
-| -------------- | ------------------------------------------------------------------------------------- |
-| `auto`         | ברירת מחדל מאוזנת (זמן השהיה × עלות × שיעור הצלחה)                                    |
-| `auto/coding`  | משימות תכנות: העדפה ל-Claude, GPT-5, GLM, Kimi, Qwen Coder ולמודלי התכנות של DeepSeek |
-| `auto/cheap`   | העלות הנמוכה ביותר לטוקן, עם נכונות לקבל זמן השהיה גבוה יותר                          |
-| `auto/fast`    | זמן ההשהיה הנמוך ביותר, ללא התחשבות בעלות                                             |
-| `auto/offline` | ספקים מקומיים בלבד (Ollama, vLLM, llama.cpp) — שימושי לסביבות מבודדות מהרשת           |
-| `auto/smart`   | איכות הסקת מסקנות בעדיפות ראשונה (Opus, GPT-5 xhigh, R1, הסקת המסקנות של GLM 5.1)     |
-| `auto/lkgp`    | "הספק התקין האחרון הידוע" — נצמד לספק האחרון שהצליח, ולאחר מכן חוזר לכללי ברירת המחדל |
+| קידומת         | מבצע אופטימיזציה עבור                                                                                              |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `auto`         | ברירת מחדל מאוזנת (שיעור ההצלחה × cost × )                                                                         |
+| `auto/coding`  | משימות קידוד: מעדיף Claude, GPT-5, GLM, Kimi, Qwen Coder, DeepSeek קודנים                                          |
+| `auto/cheap`   | $/אסימון הנמוך ביותר, מקבל זמן אחזור גבוה יותר                                                                     |
+| `auto/fast`    | זמן האחזור הנמוך ביותר, מתעלם מהעלות                                                                               |
+| `auto/offline` | מעדיף מכסה ומרווח הגבלת תעריפים (חבילת `offline-friendly` ). לא מקומי בלבד: בקשות עדיין מגיעות לספקים המחוברים שלך |
+| `auto/smart`   | איכות הנמקה תחילה (היגיון Opus, GPT-5 xhigh, R1, GLM 5.1)                                                          |
+| `auto/lkgp`    | "הספק הטוב האחרון הידוע" — את הספק האחרון שהצליח, ואז חוזר לכללים                                                  |
 
-דוגמה:
+דוּגמָה:
 
 ```bash
 curl -X POST http://localhost:20128/v1/chat/completions \
@@ -1144,7 +1243,7 @@ curl -X POST http://localhost:20128/v1/chat/completions \
   }'
 ```
 
-הנתב האוטומטי מתואר במלואו ב-[AUTO-COMBO.md](../routing/AUTO-COMBO.md) — כולל האופן שבו ניתן לכוונן את משקלי הניקוד, להוסיף ספקים לרשימה שחורה ולבחון החלטות ניתוב תחת **לוח הבקרה → שילוב אוטומטי**.
+הנתב האוטומטי מתואר במלואו ב- [AUTO-COMBO.md](../routing/AUTO-COMBO.md) — כולל איך לכוון משקלי ניקוד, ספקי רשימה שחורה ובדיקת החלטות ניתוב ב** לוח מחוונים → Auto Combo** .
 
 ---
 
@@ -1266,34 +1365,36 @@ curl -X POST http://localhost:20128/api/keys -H "Authorization: Bearer $OMNIROUT
 
 ---
 
-## 💻 CLI פנימי
+## 💻 פנימי CLI
 
-OmniRoute כולל CLI פנימי (`omniroute …`) להגדרה, לאבחון ולשליטה בזמן ריצה. הוא **נפרד מהעמוד "כלי CLI" בלוח הבקרה**, שמגדיר כלי CLI של צד שלישי (Claude Code, Cursor, Codex, Cline, …) כדי שיוכלו לתקשר עם OmniRoute.
+OmniRoute שולחת CLI פנימי (`omniroute …`) להגדרה, אבחון ובקרת זמן ריצה. זֶהוּ** נפרד מהדף "כלי CLI " בלוח המחוונים** , שמגדיר CLIs של צד שלישי (Claude Code, Cursor, Codex, Cline, ...) כך שהם יכולים לדבר עם OmniRoute.
 
 ```bash
-omniroute setup                    # אשף אינטראקטיבי (סיסמה, ספקים, שילובים)
-omniroute setup --non-interactive  # מתאים ל-CI
-omniroute doctor                   # אבחון תקינות (ספריית נתונים, מסד נתונים, ספקים, יציאות)
-omniroute providers available      # הצגת הספקים הנתמכים
-omniroute providers list           # הצגת החיבורים המוגדרים
-omniroute providers test <id>      # בדיקה חיה של חיבור לספק
-omniroute combos list              # הצגת שילובים
-omniroute combos switch <name>     # הגדרת שילוב ברירת המחדל
-omniroute models                   # הצגת המודלים הזמינים (--json, --search)
-omniroute keys add | list | remove # ניהול מפתחות API מהמסוף
-omniroute backup                   # יצירת תמונת מצב של התצורה ומסד הנתונים
-omniroute restore [<timestamp>]    # שחזור מתמונת מצב
-omniroute health                   # מצב תקינות מפורט (מנתקי מעגל, מטמון, זיכרון)
-omniroute quota                    # שימוש במכסת הספק
-omniroute mcp status               # מצב שרת MCP
-omniroute a2a status               # מצב שרת A2A
-omniroute tunnel list|create|stop  # מנהרות Cloudflare/Tailscale/ngrok
-omniroute reset-password           # איפוס סיסמת מנהל המערכת
-omniroute --mcp                    # הפעלת שרת MCP דרך stdio
-omniroute --port 3000              # הפעלת השרת ביציאה מותאמת אישית
+omniroute setup                    # Interactive wizard (password, providers, combos)
+omniroute setup --non-interactive  # CI-friendly
+omniroute doctor                   # Local diagnostics (config, DB, ports, Node runtime, native deps)
+omniroute chat "<prompt>"          # One-shot chat prompt (also --file / --stdin)
+omniroute repl                     # Interactive terminal chat (/model, /combo, /skill, /memory)
+omniroute providers available      # List supported providers
+omniroute providers list           # List configured connections
+omniroute providers test <id>      # Live test a provider connection
+omniroute combos list              # List combos
+omniroute combos switch <name>     # Set default combo
+omniroute models                   # List available models (--json, --search)
+omniroute keys add | list | remove # Manage API keys from the terminal
+omniroute backup                   # Snapshot config + DB
+omniroute restore [<timestamp>]    # Restore from a snapshot
+omniroute health                   # Detailed health (breakers, cache, memory)
+omniroute quota                    # Provider quota usage
+omniroute mcp status               # MCP server status
+omniroute a2a status               # A2A server status
+omniroute tunnel list|create|stop  # Cloudflare/Tailscale/ngrok tunnels
+omniroute reset-password           # Reset the admin password
+omniroute --mcp                    # Start MCP server over stdio
+omniroute --port 3000              # Start the server on a custom port
 ```
 
-טיפ: שלבו את `omniroute doctor --json` עם כלי הניטור שלכם כדי לקבל התראות על חיבורים לא תקינים לספקים.
+טיפ: חבר `omniroute doctor --json` לכלי הניטור שלך כדי להתריע על התקנה מקומית פגומה. `doctor` לא בודק חיבורי ספקים; השתמש `omniroute providers test <id>` בשביל זה.
 
 ---
 

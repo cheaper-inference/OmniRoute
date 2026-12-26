@@ -13,116 +13,108 @@ na usoro ime ka ihe kwekọọ.
 
 ---
 
-## Nhazi Maka Mmepe
+## Ntọala mmepe
 
-### Ihe Ndị A Chọrọ Tupu Amalite
+### Ihe achọrọ
 
-- **Node.js** `>=22.22.3 <23`, ma ọ bụ `>=24.0.0 <27` (nke akwadoro: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, ma ọ bụ `>=24.0.0 <27` ( akwadoro: 24 LTS)
+- **npm** 10 +
 
-> **Ndị ọrụ npm v11+ (Node 24+):** Mgbe `npm install` gasịrị, nyochaa na arụnyere native modules:
-> `node -e "require('better-sqlite3')"`. Ọ bụrụ na ọ daa site na `MODULE_NOT_FOUND`,
-> mee `npm approve-scripts better-sqlite3 && npm install`. Lee
-> [Nchọpụta na Ndozi Nsogbu](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Windows na Node 24:** jiri ntọhapụ 24 LTS dị ugbu a (opekata mpe 24.20.0). Mwepụta ndị mbụ nwere ike ibibi ka emechara ule gara nke ọma mgbe `--test-force-exit` mechiri usoro a. Node's [Windows libuv fix](https://github.com/nodejs/node/pull/61999) na-agwa okuku oge ojiri gaa; debe nkwuputa ule na nlele ọpụpụ onye na-agba ọsọ.
 
 - **Git**
 
-### Detuo Repository ma Wụnye
+### Clone & Wụnye
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### Environment Variables
+Jiri ndenye ọpụpụ nwere osisi ndabere nke ya maka nrụnye. Iji dakọọ ụdị npm nke CI, jiri pin na [config/ci/toolchain.json](../../../config/ci/toolchain.json).
+
+`setup:dev` na-akwadebe Bun akpọchiri akpọchi, na-enyocha oge ịgba ọsọ arụnyere arụnyere, mekọrịta `.env`, wee tinye nko Husky. Kwadebe OpenCode executable tupu ị na-agba ọsọ nke mwekota suite na mpaghara.
 
 ```bash
-# Mepụta .env gị site na template
-cp .env.example .env
-
-# Mepụta secrets ndị achọrọ
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-Variables ndị bụ isi maka mmepe:
+### Ngbanwe gburugburu
 
-| Variable               | Uru Ndabara Maka Mmepe   | Nkọwa                       |
-| ---------------------- | ------------------------ | --------------------------- |
-| `PORT`                 | `20128`                  | Port nke server             |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL maka frontend      |
-| `JWT_SECRET`           | (mepụta ya n'elu)        | Secret maka ịbịanye aka JWT |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | Password mbata mbụ          |
-| `APP_LOG_LEVEL`        | `info`                   | Ọkwa nkọwa nke log          |
+Gbaa `npm run env:sync` ka imepụta `.env` site na ndebiri ma ọ bụ tinye ndenye efu. Ọ na-emepụta igwe ID nnu maka gburugburu ebe ọhụrụ ma chekwaa ụkpụrụ dị adị. Ihe nkesa na-enye ihe nzuzo JWT na API na mbido mbụ.
 
-### Ntọala Dashboard
+Isi mgbanwe maka mmepe:
 
-Dashboard na-enye toggles UI maka atụmatụ ndị nwekwara ike ịhazi site na environment variables:
+| Na-agbanwe agbanwe     | Nkwalite mmepe           | Nkọwa                                                                                                                 |
+| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | ọdụ ụgbọ mmiri sava                                                                                                   |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | Base URL maka ihu ihu                                                                                                 |
+| `JWT_SECRET`           | (emebere na mmalite)     | JWT mbinye aka nzuzo                                                                                                  |
+| `INITIAL_PASSWORD`     | _(Edobeghi)_             | Okwuntughe mbido mbụ nke nhọrọ; hapụ onye na-ahụ maka ịbanye n'ụgbọelu (token bootstrap otu oge na logs off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                   | Debanye ọkwa n'okwu ọnụ                                                                                               |
 
-| Ebe Ntọala Dị       | Toggle             | Nkọwa                        |
-| ------------------- | ------------------ | ---------------------------- |
-| Settings → Advanced | Debug Mode         | Kwado logs arịrịọ debug (UI) |
-| Settings → General  | Sidebar Visibility | Gosi/zoo ngalaba sidebar     |
+### Ntọala dashboard
 
-A na-echekwa ntọala ndị a na database, ha na-adịgidekwa mgbe e bidoghachiri sistemụ, ma na-anọchi uru ndabara nke env var mgbe edobere ha.
+Dashboard ahụ na-enye toggles UI maka njirimara nwekwara ike ịhazi site na mgbanwe gburugburu ebe obibi:
 
-### Ịgba Ya na Kọmputa Gị
+| Ntọala ebe       | Tụgharịa                | Nkọwa                         |
+| ---------------- | ----------------------- | ----------------------------- |
+| Ntọala → Di elu  | Ụdị nkwụsị              | Kwado ndekọ arịrịọ ndozi (UI) |
+| Ntọala → General | Nhụta mmanya dị n'akụkụ | Show/hide sidebar             |
+
+A na-echekwa ntọala ndị a na nchekwa data wee na-aga n'ihu n'ofe mmalite, na-ewepụ ndabara env var mgbe edobere ya.
+
+### Na-agba ọsọ na mpaghara
 
 ```bash
-# Ọnọdụ mmepe (hot reload)
+# Development mode (hot reload)
 npm run dev
 
-# Build maka production
-npm run build    # next build → .build/next/ wee assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# Compile ngwa ngwa nke backend/API naanị maka mgbanwe ndị ndị ntinye aka mere
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# Build maka release (clean rebuild + HEAD sentinel — achọrọ maka deploy)
-npm run build:release   # rm -rf .build dist && build + na-ede dist/BUILD_SHA
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# Nhazi port a na-ejikarị
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-Build nke onye ntinye aka na-eme naanị nkwado compile: ọ naghị achịkọta standalone
-distribution ma ọ bụ wuo optional native packaging assets. Jiri build production nkịtị mgbe
-ịchọrọ ịnwale bundle a pụrụ ibuga.
+Onye ntinye aka na-arụ ọrụ nkwado naanị: ọ naghị achịkọta nkesa kwụ ọtọ ma ọ bụ wuo akụ nkwakọ ngwaahịa nhọrọ. Jiri nrụpụta mmepụta oge niile mgbe ịchọrọ ịkwado ngwugwu mbupu.
 
-### Nhazi Ebe Build Output Dị
+### Mee Nhazi mmepụta
 
-| Directory | Ihe Dị N'ime Ya                                                       | Git Na-eso Ya |
-| --------- | --------------------------------------------------------------------- | ------------- |
-| `src/`    | Source nke ngwa (TypeScript / TSX)                                    | Ee            |
-| `.build/` | Ihe etiti — output `next build` (gitignored, `distDir = .build/next`) | Mba           |
-| `dist/`   | Bundle a pụrụ ibuga — nke `assembleStandalone` chịkọtara (gitignored) | Mba           |
+| Akwụkwọ ndekọ aha | ọdịnaya                                                                       | Esochiri |
+| ----------------- | ----------------------------------------------------------------------------- | -------- |
+| `src/`            | Isi mmalite ngwa (TypeScript / TSX)                                           | Ee       |
+| `.build/`         | Mpụta — `next build` dị n'etiti (gtignored, `distDir = .build/next`)          | Mba      |
+| `dist/`           | Ngwungwu — nwere ike ibugharị nke `assembleStandalone` gbakọtara (gitignored) | Mba      |
 
-Build pipeline na-agafe naanị otu ugboro:
+Pipeline wuru bụ otu ngafe:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (output Next.js)
-  └─ assembleStandalone()                 (na-edetuo standalone + static + public + native assets)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
        └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` na-ehichapụkwa directories abụọ ahụ tupu oge eruo ma dee
-`dist/BUILD_SHA` (= `git rev-parse --short HEAD`) dịka deploy integrity sentinel.
+`npm run build:release` na-ehichapụ akwụkwọ ndekọ aha abụọ ahụ na mbụ wee dee `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) dị ka onye na-ebuga izi ezi sentinel.
 
-`npm run build:contributor` na-eji build profile nke backend naanị. Ọ na-etinye stubs nwa oge
-n'ọnọdụ faịlụ UI dashboard mgbe ọ na-ewu, na-edobe API route handlers, ma weghachite faịlụ mbụ
-mgbe build gwụsịrị. Jiri `npm run build` maka mgbanwe ndị na-emetụta UI dashboard ma ọ bụ maka
-nkwado release zuru ezu; contributor profile abụghị ihe ga-anọchi release build.
+`npm run build:contributor` na-eji profaịlụ nrụpụta naanị azụ azụ. Ọ na-egbochi faịlụ UI dashboard nwa oge ka ọ na-ewu ụlọ, na-edobe ndị na-ahụ maka ụzọ API, ma weghachi faịlụ mbụ mgbe arụchara ya. Jiri `npm run build` maka mgbanwe na-emetụta dashboard UI ma ọ bụ maka nkwado ntọhapụ zuru oke; profaịlụ onye nkwado abụghị nnọchi maka nrụpụta ntọhapụ.
 
-> **Ndetu deploy VPS:** remote image directory `/usr/lib/node_modules/omniroute/app/`
-> agbanwebeghị. Deploy skills na-eji rsync ebufe ihe dị n'ime `dist/` banye na ya.
-> Naanị build output path dị n'ime repository ka e bugharịrị (`app/` → `dist/`).
+> **VPS ndetu:** ndekọ ihe onyonyo dịpụrụ adịpụ `/usr/lib/node_modules/omniroute/app/` agbanwebeghị. Nkà na-ebunye rsync ọdịnaya nke `dist/` n'ime ya. Naanị ụzọ mmepụta in-repo wulitere (`app/` → `dist/`).
 
-URL ndabara:
+URLs mbụ:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **Dashboard** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,88 +164,88 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 
 ---
 
-## Ịgba Ule
+## Nnwale ịgba ọsọ
 
 ```bash
-# Ule niile (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# Otu faịlụ ule (Node.js native test runner — ọtụtụ ule na-eji nke a)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# Naanị ule unit mgbanwe gị metụtara (otu TIA selector ahụ dị ka CI gate, #8084)
-npm run test:scoped            # mgbanwe dị na commit ikpeazụ (ma ọ bụ working tree)
-npm run test:scoped:staged     # naanị mgbanwe e tinyere na stage — na-arụkọ ọrụ nke ọma na pre-commit run
-npm run test:scoped:full       # buru ụzọ wughachi import-graph map (mgbe ị gbakwụnyere/bugharịrị faịlụ)
-# Exit 1 + "run the full suite" pụtara na hub file (tsconfig, package.json, …) ma ọ bụ
-# source na-enweghị mapping gbanwere — selector na-adaba n'ụzọ nchekwa, ọ naghị ahapụ ihe n’ime nzuzo.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
 # Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# Ule E2E (Playwright dị mkpa)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
 # Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ule ndakọrịta ecosystem
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Nlele lint + format
+# Lint + format check
 npm run lint
 npm run check
 
-# Gated real-upstream combo smoke (VPS access + ezigbo provider credits dị mkpa)
-# Ọ na-akpọ EZIGBO providers — ọ na-eri obere ego. Ọ DỊGHỊ mgbe ọ na-agba na CI. Ọ na-awụfe nke ọma ma gate adịghị.
-# Ihe dị mkpa: ohere ssh root@192.168.0.15 (ọ na-eweta read-only DB snapshot site na VPS).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS live smoke — script Node ESM nkịtị, na-akpọ live .15 server ozugbo.
-# Ihe dị mkpa: ohere ssh root@192.168.0.15 (a na-emepụta/akwatu combos site na SSH sqlite).
-# Ọ na-akpọ EZIGBO providers (obere ego). Ọ na-emepụta/ehichapụ naanị __live_test__* combos. Ọ DỊGHỊ mgbe ọ na-agba na CI.
-# REQUIRE_API_KEY=false na .15 ya mere API key adịghị mkpa, mana ọ na-asọpụrụ COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY ma ọ bụrụ na edobere ha.
-npm run test:combo:live:vps              # ọnọdụ HTTP 7 (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # na-agbakwụnye ezigbo ọnọdụ cross-provider failover (8 n’ozuzu)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Nkọwa coverage:
+ndetu mkpuchi:
 
-- `npm run test:coverage` na-atụ coverage nke source maka unit test suite bụ isi, na-ewepụ `tests/**`, ma tinye `open-sse/**`
-- Pull requests ga-edobe coverage gate na **60%+** statements/lines/functions/branches
-- Ọ bụrụ na PR agbanwee production code dị na `src/`, `open-sse/`, `electron/`, ma ọ bụ `bin/`, ọ ga-agbakwunye ma ọ bụ melite automated tests n’otu PR ahụ
-- `npm run coverage:report` na-ebipụta akụkọ zuru ezu faịlụ-kwa-faịlụ sitere na coverage run kachasị ọhụrụ
+- `npm run test:coverage` na-ekpochapụ `coverage/` tupu ịgba ọsọ `c8`. Ọ na-atụ mkpuchi isi iyi maka ụlọ nyocha nke isi, ewepu `tests/**`, yana gụnyere `open-sse/**`.
+- Ọkọlọtọ `--check-coverage` ya na-amanye 60% statements/lines/functions/branches. Nke ahụ bụ ala zuru oke nke Iwu siri ike 9 na [`AGENTS.md`](../../../AGENTS.md), ọ bụghị mmanya na-ekpebi arịrịọ ịdọrọ.
+- Ogwe mgbochi bụ mkpuchi mkpuchi: metrik `coverage.*` na [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), nke CI kpere** Mkpuchi** lelee. Gụọ ụkpụrụ dị ugbu a site na faịlụ ahụ, ọ bụghị site na doc: ntọhapụ na-eji `npm run quality:ratchet -- --update` mee ka ha sie ike. Ọsọ na-agafe n'ala 60% ka nwere ike ịdaba na oke.
+- Na igwe mmepe a na-ahụkarị, monolithic `npm run test:coverage` nwere ike ọ gaghị emecha. Ụlọ niile ahụ na-ede iri iri gigabytes nke raw V8 mkpuchi, na `c8` na-apịaji ya niile na njedebe nke ọsọ ahụ. CI anaghị agba ya otu ahụ. Shard nke ọ bụla na-apịaji mkpuchi nke ya, na ọrụ mkpuchi na-ejikọta nsonaazụ shard n'ime otu akụkọ ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), ngalaba "Unit mkpuchi: merged per shard" na "Ratchet mkpuchi na-agba ọsọ na `test-coverage`").
+- Iji gụọ nsonaazụ na-ekpebi arịrịọ ndọpụta, mepee ya** Mkpuchi** lelee. Nchịkọta ọrụ na-ebu akụkọ mkpuchi na nsonaazụ ratchet, na ihe `coverage-report` na-ejide `coverage-summary.json` na `coverage-report.md`. A na-arụ ọrụ ahụ naanị mgbe akụkụ ọ bụla na-agba ọsọ ma gafere. Na arịrịọ dọkpụrụ, na arịrịọ ịdọrọ, CI na-ekewa dị ka enweghị mgbanwe koodu, ma ọ bụ mgbe shard na-acha uhie uhie gachara,** Mkpuchi** na-egosi dị ka amafere, na-enweghị nchịkọta ma ọ bụ artifact. Na arịrịọ ịdọrọ na-abụghị nke nke gbanwere koodu wee meghee ya site na ngalaba nke ebe nchekwa a, nke**PR Coverage Comment** ọrụ na-ebipụta akụkọ ahụ dị ka nkwupụta. Mgbe mkpuchi anaghị agba ọsọ, nkwupụta ahụ na-ekwu na ihe mkpuchi ahụ adịghị.
+- Ọ bụrụ na PR gbanwere koodu mmepụta na `src/`, `open-sse/`, `electron/`, ma ọ bụ `bin/`, ọ ga-agbakwunye ma ọ bụ melite ule akpaghị aka n'otu PR
+- `npm run coverage:report` na-ebipụta akụkọ faịlụ-site-faịlụ zuru ezu site na usoro mkpuchi kachasị ọhụrụ
 - `npm run test:coverage:legacy` na-echekwa metric ochie maka ntụnyere akụkọ ihe mere eme
-- Lee `docs/ops/COVERAGE_PLAN.md` maka roadmap e kewara n’usoro iji meziwanye coverage
+- Hụ `docs/ops/COVERAGE_PLAN.md` maka maapụ nkwalite mkpuchi agbaziri agbaziri
 
-### Ihe Pull Request Ga-Enwerịrị
+### Mkpa chọrọ ịdọrọ
 
-Tupu imepee PR, jiri
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) gbaa focused loop maka
-ihe ị gbanwere. Unit suite zuru ezu (CI shards 4), Vitest, coverage gate **60%+**, na
-production build bụ ọrụ CI — ịgba ha na kọmputa nke gị anaghị enye ozi ọzọ PR
-checks agaghị enye gị, ma na igwe ndị pere mpe ọ nwere ike imeju host (#8084):
+Tupu imepe PR, jiri [enyemaka Ọlaedo Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) iji mee akaghị anya maka ihe ị gbanwere. Ụlọ ọrụ zuru ezu (sharded na CI, lee [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, mkpuchi mkpuchi na ratchet (lee "Ihe mkpuchi mkpuchi" n'elu), na mmepụta mmepụta bụ ọrụ CI na- — ọsọ ha na mpaghara na-agbakwụnye ọ dịghị ihe mgbaàmà PR checks agaghị enye gị, na na obere ígwè ọrụ ọ nwere ike saturate onye ọbịa (#8084):
 
-- Gbaa faịlụ ule ndị na-ekpuchi mgbanwe gị: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- Gbaa faịlụ ule na-ekpuchi mgbanwe gị: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Gbaa `npm run lint`
-- Tinye ma ọ bụ melite automated tests n’otu PR ahụ mgbe ọ bụla production code gbanwere
-- Tinye faịlụ ule ndị gbanwere ma ọ bụ ndị agbakwunyere na nkọwa PR mgbe production code gbanwere
-- Lelee nsonaazụ SonarQube na PR mgbe ahaziri project secrets na CI
+- Tinye ma ọ bụ melite ule akpaghị aka n'otu PR mgbe ọ bụla koodu mmepụta agbanwe
+- Na faịlụ `node:test`, tinye `await` ọ bụla dị elu (dị ka `await import(...)`) tupu `test()` / `describe()` mbụ: n'okpuru `--test-force-exit`, ule edebanyere mgbe ọ pụghị ịgba ọsọ (#18045; nke `npm run check:test-tla-order` kwadoro)
+- Tinye faịlụ ule gbanwere ma ọ bụ gbakwunyere na nkọwa PR mgbe koodu mmepụta gbanwere
+- Lelee nsonaazụ SonarQube na PR mgbe ahaziri nzuzo ọrụ na CI
 
-Ọnọdụ ule ugbu a: **faịlụ unit test 122** na-ekpuchi:
+Ọkwa ule ugbu a:** 122 unit ule faịlụ** mkpuchi:
 
-- Provider translators na ntụgharị format
-- Rate limiting, circuit breaker, na resilience
-- Semantic cache, idempotency, na progress tracking
-- Database operations na schema (DB modules 21)
-- OAuth flows na authentication
-- Nkwado API endpoint (Zod v4)
-- Ngwaọrụ MCP server na mmanye scope
-- Sistemụ Memory na Skills
+- Ndị ntụgharị na ntụgharị usoro ihe
+- Mmachi ọnụego, ihe mgbaji sekit, na nkwụghachi
+- cache semantic, idempotency, nleba anya ọganihu
+- Ọrụ nchekwa data na schema (modul 21 DB )
+- OAuth na-asọ na nyocha
+- nkwado njedebe API (Zod v4)
+- ngwaọrụ ihe nkesa MCP na mmanye oke
+- Sistemụ nchekwa na nka
 
 ---
 
@@ -293,72 +285,72 @@ Lee `open-sse/utils/stream.ts` na `open-sse/utils/streamHandler.ts` maka ihe at�
 
 ---
 
-## Nhazi Ọrụ Ngo
+## Ọdịdị Project
 
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Ibe dashboard (ngalaba 23)
-│   ├── api/                # Ụzọ API (directory 51)
-│   └── login/              # Ibe authentication (.tsx)
-├── domain/                 # Injin policy (policyEngine, comboResolver, costRules, wdg.)
-├── lib/                    # Isi logic azụmahịa (.ts)
-│   ├── a2a/                # Server protokol Agent-to-Agent v0.3
-│   ├── acp/                # Registry Agent Communication Protocol
-│   ├── compliance/         # Injin policy compliance
-│   ├── db/                 # Modul domain SQLite + migration 130
-│   ├── memory/             # Ebe nchekwa mkparịta ụka na-adịgide adịgide
-│   ├── oauth/              # Provider, service, na utility OAuth
-│   ├── skills/             # Framework skill a pụrụ ịgbasawanye
-│   ├── usage/              # Nsochi ojiji na ngụkọta ọnụahịa
-│   └── localDb.ts          # Naanị layer re-export — etinyela logic ebe a
-├── middleware/              # Middleware request (promptInjectionGuard)
-├── mitm/                   # Proxy MITM (cert, DNS, routing target)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
+│   ├── a2a/                # Agent-to-Agent v0.3 protocol server
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
+├── middleware/              # Request middleware (promptInjectionGuard)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # Component React (.tsx)
-│   ├── constants/          # Nkọwa provider (329), scope MCP, atụmatụ routing 19
-│   ├── utils/              # Circuit breaker, sanitizer, ihe enyemaka authentication
-│   └── validation/         # Schema Zod v4
-└── sse/                    # Pipeline proxy SSE
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
+│   └── validation/         # Zod v4 schemas
+└── sse/                    # SSE proxy pipeline
 
-open-sse/                   # Workspace @omniroute/open-sse
-├── executors/              # Modul implementation executor 89
-├── handlers/               # Handler request 11 (chat, responses, embeddings, images, wdg.)
-├── mcp-server/             # Server MCP (ngwaọrụ pụrụ iche 110, transport 3, scope 33)
-├── services/               # Service ọkwa elu 178 (combo, autoCombo, rateLimitManager, wdg.)
-├── translator/             # Ndị ntụgharị format (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
-├── transformer/            # Transformer Responses API
-└── utils/                  # Modul utility 22 (stream, TLS, proxy, logging)
+open-sse/                   # @omniroute/open-sse workspace
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── transformer/            # Responses API transformer
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Ngwa desktop Electron (cross-platform)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Test runner Node.js (faịlụ test 1,574)
-├── integration/            # Test integration
-├── e2e/                    # Test Playwright
-├── security/               # Test nchekwa
-├── translator/             # Test ndị metụtara translator kpọmkwem
-└── load/                   # Test ibu ọrụ
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
+├── e2e/                    # Playwright tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # Ndekọ Mkpebi Architecture
-├── architecture/            # Architecture sistemụ na ikike ịnagide ọdịda
-├── comparison/              # OmniRoute megide nhọrọ ndị ọzọ
-├── compression/             # Ntuziaka na iwu compression
-├── dev/                     # Ntuziaka mmepe
-├── diagrams/                # Eserese architecture
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # Ntuziaka onye ọrụ, Docker, setup, idozi nsogbu
-├── i18n/                    # Ntụgharị README n’asụsụ mba dị iche iche
-├── marketing/               # Ihe ndị e ji eme marketing
-├── ops/                     # Deployment, proxy, coverage, release
-├── providers/               # Dokumenteshọn kpọmkwem maka provider
-├── reference/               # Ntụaka API, env vars, ngwa CLI, free tiers
-├── releases/                # Ihe edeturu gbasara release
-├── routing/                 # Injin auto-combo, reasoning replay
-├── screenshots/             # Screenshot dashboard
-├── security/                # Guardrails, compliance, stealth, token
-└── specs/                   # Nkọwapụta imewe
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
+├── routing/                 # Auto-combo engine, reasoning replay
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -399,6 +391,32 @@ Dee unit tests na `tests/unit/` nke ga-ekpuchi ma ọ dịkarịa ala:
 
 ---
 
+## Dezie atụmatụ efu n'ime nkeji iri
+
+1. Mepee ibe ọrụ nke onye na-eweta ya. Detuo ahịrịokwu ma ọ bụ ubi JSON nke na-egosi mgbanwe.
+2. Chọta ahịrị na `open-sse/config/freeModelCatalog.data.ts`. Melite `monthlyTokens`, `freeType`, ma ọ bụ IDs dị ka achọrọ. Melite nkọwa `// evidence:` site na URL, deeti na nhota okwu. Tọọ `FREE_CATALOG_CURATED_AT` na ụbọchị ị nyochara isi mmalite.
+3. Maka ahịrị ka na-enye ohere n'efu, jiri onye na-eweta ihe emelitere na ụdị IDs na isi mmalite URL rụọ ọrụ enyemaka.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   Tinye JSON na `evidence` n'usoro na `config/quality/free-catalog-evidence.json`, dochie ntinye ọ bụla maka ahịrị ahụ. Wejuo `TODO` ọ bụla na mpaghara isi mmalite ma ọ bụrụ na achọrọ ya, nchịkọta, oke, yana aha gị ma ọ bụ GitHub gị. Wepu igodo ochie na `debt` ma ọ dị. Wepu ndekọ ochie maka IDs ụdị ewepụrụ, kpọgharịrị aha ma ọ bụ akara `discontinued`.
+
+4. N'otu PR ahụ, melite nyocha onye na-eweta ya na `scripts/quality/catalog-drift/manifest.json`. Melite akpaokwu a na-atụ anya ya ma ọ bụ nkwuputa JSON, `excerpt.sha256_16`, na `backs` dịka ọdabara. Tinye nyocha ma ọ bụrụ na onye na-eweta ya enweghị nke ọ bụla. Jiri GET ọha gaa na ibe ma ọ bụ API na ngalaba nke onye na-eweta ya. Ọ bụrụ na isi mmalite nke taa megidere katalọgụ na ndozi ahụ ga-echere, agbanwela `backs` iji zoo ya. Kwuo ya na okwu na nkọwa PR. Ọ bụrụ na nyocha ahụ ka na-achọpụta otu mgbanwe ahụ ka emechiri okwu ka emechara, onye nchọpụta ahụ kwuru na nyocha ahụ ka na-ahụ ntọala ochie.
+5. Gbaa nyocha abụọ ahụ.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. Mepee PR wee tinye `Closes #<issue>` na nkọwa ya.
+
+[Kwuo mgbanwe na atụmatụ efu](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). Mgbe agbanyere mbipụta mbipụta, ihe nchọpụta kwa ụbọchị na-emepe okwu `catalog-drift` nke onye ọ bụla nwere ike iburu.
+
+---
+
 ## Ndepụta Nlele Pull Request
 
 - [ ] Nnwale gafere (`npm test`)
@@ -410,7 +428,7 @@ Dee unit tests na `tests/unit/` nke ga-ekpuchi ma ọ dịkarịa ala:
 - [ ] Nzaghachi njehie na-agafe na `buildErrorBody()` / `sanitizeErrorMessage()` — enweghị raw stack traces n'ime response bodies (lee [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Iwu shell (`exec` / `spawn`) na-ebufe runtime values site na `env`, ọ bụghị site na string interpolation
 - [ ] E jiri Zod schemas nyochaa inputs niile
-- [ ] Agbakwunyere **fragment** nke changelog n'okpuru `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` maka mgbanwe ndị ọrụ ga-ahụ (lee [`changelog.d/README.md`](./changelog.d/README.md)) — **edezila** `CHANGELOG.md` ozugbo; a na-achịkọta fragments n'oge release, ha anaghịkwa enwe esemokwu n'etiti PR dị iche iche
+- [ ] Agbakwunyere **fragment** nke changelog n'okpuru `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` maka mgbanwe ndị ọrụ ga-ahụ (lee [`changelog.d/README.md`](../../../changelog.d/README.md)) — **edezila** `CHANGELOG.md` ozugbo; a na-achịkọta fragments n'oge release, ha anaghịkwa enwe esemokwu n'etiti PR dị iche iche
 - [ ] Emelitere documentation (ma ọ bụrụ na ọ dị mkpa)
 - [ ] Enweghị alerts ọhụrụ nke CodeQL / Secret-Scanning e mepere, ma ọ bụ a kagburu nke ọ bụla site na technical justification nke na-arụtụ aka na doc kwesịrị ekwesị dị na `docs/security/`
 - [ ] E kọwara routes ndị na-amalite child processes (`/api/mcp/`, `/api/cli-tools/runtime/`) dị ka `isLocalOnlyPath()` n'ime `src/server/authz/routeGuard.ts` — lee [Iwu Siri Ike #15](docs/security/ROUTE_GUARD_TIERS.md)
@@ -430,8 +448,8 @@ Mgbe ahụ, jiri skills `/deploy-vps-*-cc` ndị na-eji rsync ebuga `dist/` na d
 
 ## Inweta Enyemaka
 
-- **Nhazi sistemụ**: Hụ [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
-- **Ntụaka API**: Hụ [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
-- **Akwụkwọ nchekwa**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **Akwụkwọ ọrụ sistemụ**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **Nsogbu**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **Nhazi** : Lee [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md)
+- **API** : hụ [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md)
+- **akwụkwọ nchekwa** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops doc** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **Okwu** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

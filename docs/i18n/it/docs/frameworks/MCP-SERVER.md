@@ -4,13 +4,13 @@
 
 ---
 
-> Server Model Context Protocol con 110 strumenti per operazioni di routing, cache, compressione, memoria, skill, proxy, pool, Radar e sorgenti di contesto.
+> Server Model Context Protocol con 129 strumenti per operazioni di routing, cache, compressione, memoria, skill, proxy, pool, Radar e sorgenti di contesto.
 >
-> Fonte ufficiale: `open-sse/mcp-server/server.ts` calcola **110 strumenti univoci** con `countUniqueMcpTools()`: 45 definizioni canoniche (inclusi i sei strumenti per il ciclo di vita CCR, il trio agent-skills, `omniroute_radar_catalog` e `omniroute_x_search`), più memoria (3), skill (4), skill GitHub (3), pool (6), gamification (8), plugin (8), Notion (6), Obsidian (22), corpus locale (3) e due strumenti di compressione esclusivi di RTK.
+> Fonte della verità: `open-sse/mcp-server/server.ts` conta nomi di strumenti distinti con `countUniqueMcpTools()`. Unisce le definizioni canoniche in `schemas/tools.ts` con i moduli memory, skills, agent skills, GitHub skills, pool, gamification, plugin, Notion, Obsidian, local corpus, compression e Rosebud. Uno strumento definito in più di un modulo conta una volta. Per il numero corrente, esegui `npm run facts -- --key=code.mcpTools` da un checkout di origine.
 
 ## Installazione
 
-OmniRoute MCP è integrato. Avvialo con:
+OmniRoute MCP è integrato. Inizia con:
 
 ```bash
 omniroute --mcp
@@ -19,48 +19,49 @@ omniroute --mcp
 Oppure tramite il trasporto open-sse:
 
 ```bash
-# Trasporto HTTP streamable (porta 20130)
-omniroute --dev  # MCP si avvia automaticamente sull'endpoint /mcp
+# Streamable HTTP transport (default port 20128, in-process on the dashboard server)
+omniroute                                          # start the dashboard server
+omniroute mcp enable --transport streamable-http   # from another shell; HTTP is off by default
+# Client endpoint: http://localhost:20128/api/mcp/stream
+# stdio: omniroute --mcp
 ```
 
-I trasporti HTTP (`sse` / `streamable-http`, serviti nello stesso processo dal server della dashboard) sono
-disattivati per impostazione predefinita e in precedenza potevano essere attivati o disattivati solo dalla pagina `/dashboard/mcp`. A partire dalla v3.8.51
-anche la CLI offre le stesse funzionalità:
+I trasporti HTTP (`sse` / `streamable-http`, serviti in-process dal server del dashboard) sono disattivati per impostazione predefinita e in precedenza erano attivabili solo dalla pagina `/dashboard/mcp`. A partire dalla v3.8.51 CLI ha parità:
 
 ```bash
-omniroute mcp status                                  # stato abilitato/online, trasporto, numero di strumenti
+omniroute mcp status                                  # enabled/online, transport, tool count
 omniroute mcp enable [--transport stdio|sse|streamable-http]
 omniroute mcp disable
-omniroute mcp restart                                 # reimposta le sessioni sse/streamable-http attive
+omniroute mcp restart                                 # resets active sse/streamable-http sessions
 ```
 
-`mcp enable`/`mcp disable` eseguono una richiesta PATCH sulla stessa impostazione `mcpEnabled` (e facoltativamente `mcpTransport`)
-che la dashboard attiva o disattiva tramite `/api/settings`. `mcp restart` chiama `POST /api/mcp/restart`: termina
-le sessioni `sse`/`streamable-http` attive affinché la richiesta successiva venga reinizializzata correttamente, restituisce
-`409` se MCP è disabilitato e `501` per il trasporto `stdio` (i client stdio gestiscono il proprio
-sottoprocesso, quindi non esiste alcun handle interno al processo da riavviare).
+`mcp enable`/`mcp disable` PATCH lo stesso `mcpEnabled` (e facoltativamente `mcpTransport`) impostando il dashboard si attiva/disattiva tramite `/api/settings`. `mcp restart` chiama `POST /api/mcp/restart`: interrompe le sessioni `sse`/`streamable-http` attive in modo che la richiesta successiva si reinizializzi in modo pulito, restituisca `409` se MCP è disabilitato e `501` per il trasporto `stdio` (i client stdio possiedono il proprio sottoprocesso — non esiste un handle in-process per riavviare).
 
 ## Trasporti
 
-Il server MCP espone tre trasporti, tutti basati sulla stessa factory `createMcpServer()`:
+Il server MCP espone tre trasporti, tutti supportati dalla stessa factory `createMcpServer()` :
 
-| Trasporto         | Dove                                            | Quando utilizzarlo                                           |
-| :---------------- | :---------------------------------------------- | :----------------------------------------------------------- |
-| `stdio`           | `open-sse/mcp-server/server.ts`                 | Integrazioni IDE (Claude Desktop, Cursor, ecc.)              |
-| `sse`             | `POST/GET /api/mcp/sse` tramite `httpTransport` | Client browser/agente che necessitano di un flusso di eventi |
-| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`               | Client HTTP multisessione (header `mcp-session-id`)          |
+| Trasporto         | Dove                                        | Quando usarlo                                               |
+| :---------------- | :------------------------------------------ | :---------------------------------------------------------- |
+| `stdio`           | `open-sse/mcp-server/server.ts`             | Integrazioni IDE (Claude Desktop, Cursor, ecc.)             |
+| `sse`             | `POST/GET /api/mcp/sse` via `httpTransport` | client Browser/agent che necessitano di un flusso di eventi |
+| `streamable-http` | `POST/GET/DELETE /api/mcp/stream`           | Client HTTP multisessione (intestazione `mcp-session-id` )  |
 
-Il trasporto HTTP attivo (`sse` o `streamable-http`) viene selezionato mediante l'impostazione `mcpTransport`. Il passaggio da un trasporto all'altro chiude le sessioni esistenti sull'altro trasporto.
+Il trasporto HTTP attivo (`sse` o `streamable-http`) viene selezionato dall'impostazione `mcpTransport`. Il cambio di trasporto chiude le sessioni esistenti sull'altro trasporto.
 
-### Accesso remoto (esclusione tramite scope manage)
+### Accesso remoto (bypass dell'ambito di gestione)
 
-`/api/mcp/*` appartiene al livello LOCAL_ONLY (`src/server/authz/routeGuard.ts`): per impostazione predefinita, è accessibile solo dagli host di loopback (`localhost`, `127.0.0.1`, `::1`). A partire dalla v3.8.2, i client non di loopback possono connettersi se presentano un'intestazione `Authorization: Bearer <api-key>` la cui chiave dispone dello scope `manage`. Questo è l'unico modo per accedere al server MCP remoto tramite un tunnel, un reverse proxy o un hostname pubblico.
+La [risorsa Rosebud e gli strumenti di gioco](../providers/ROSEBUD.md) richiedono credenziali di gestione e un chiamante locale o LAN. Si applicano anche restrizioni sulla connessione della chiave API.
+
+`/api/mcp/*` è nel livello LOCAL_ONLY (`src/server/authz/routeGuard.ts`). La protezione del percorso riconosce il loopback e i peer fidati della LAN privata. Altri client possono raggiungere i trasporti quando il bypass `/api/mcp/` configurato è abilitato e presentano uno `Authorization: Bearer <api-key>` con `mcp:connect`, `manage` o `admin`. Anche una sessione del dashboard autenticata può soddisfare questo bypass.
+
+Per un client remoto solo MCP, concedi `mcp:connect` più gli ambiti degli strumenti di cui ha bisogno; ad esempio, `mcp:connect` e `read:health` consentono la connessione e la chiamata `omniroute_get_health`. L'ambito della connessione da solo non autorizza le operazioni dello strumento. I controlli dell'ambito dello strumento sono obbligatori per le chiavi HTTP/SSE senza `manage` o `admin`, indipendentemente da `OMNIROUTE_MCP_ENFORCE_SCOPES`.
 
 ```bash
-# Concedi lo scope manage: apri la pagina API Keys della dashboard e attiva
-# "Management Access" per la chiave, oppure invia scopes:["manage"] tramite POST durante la creazione.
+# Create an OmniRoute key with mcp:connect and the required tool scopes.
+# A key with manage or admin also passes the remote route gate.
 
-# Quindi connettiti da un client MCP remoto:
+# Then connect from a remote MCP client:
 curl -i \
   -H "Host: your-public-host.example" \
   -H "Authorization: Bearer sk-…" \
@@ -70,7 +71,17 @@ curl -i \
   https://your-public-host.example/api/mcp/stream
 ```
 
-Una chiave senza lo scope manage (o l'assenza di un Bearer token) restituisce `403 LOCAL_ONLY`. Il prefisso correlato `/api/cli-tools/runtime/*` intenzionalmente NON consente questa esclusione: consulta [Livelli di Route Guard — eccezione per lo scope manage](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+Un client esterno che non riesce a soddisfare il bypass abilitato restituisce `403 LOCAL_ONLY`. La disabilitazione `localOnlyManageScopeBypassEnabled` o la rimozione del prefisso `/api/mcp/` disabilita l'accesso al percorso esterno anche per una chiave di gestione. Il prefisso fratello `/api/cli-tools/runtime/*` non è intenzionalmente bypassabile — vedere [Route Guard Tiers — Manage-scope carve-out](../security/ROUTE_GUARD_TIERS.md#manage-scope-carve-out).
+
+### Convalida dell'origine
+
+Dopo l'autenticazione, ogni richiesta a `/api/mcp/*` — i trasporti e le rotte di gestione come `status`, `tools`, `audit` e `restart` — ha la sua intestazione `Origin` convalidata, qualunque sia il chiamante (chiave API, token CLI, sessione dashboard o loopback anonimo con accesso disabilitato). Questa è la protezione di riassociazione DNS richiesta dalle specifiche MCP Streamable HTTP.
+
+- **Nessuna intestazione `Origin`** → consentito. I client OmniRoute CLI, SDK e IDE non ne inviano uno.
+- **Ammesso `Origin`** → `localhost`, `127.0.0.1` o `[::1]` su qualsiasi porta o l'origine pubblica di OmniRoute: `OMNIROUTE_PUBLIC_BASE_URL` / `NEXT_PUBLIC_BASE_URL` / `NEXT_PUBLIC_APP_URL`, l'origine inoltrata di un proxy inverso attendibile (`OMNIROUTE_TRUST_PROXY`, solo quando non è impostata alcuna base URL ) o un host loopback/LAN IP. L'intestazione `Host` da sola non rende mai attendibile un'origine.
+- **Qualsiasi altro `Origin`, incluso `null`** → `403` con un corpo dell'errore JSON-RPC: `id: null`, `error.code: -32000`, `error.data.code: "INVALID_ORIGIN"`. Una sessione della dashboard che presenta un token CSRF valido viene comunque accettata, come per le altre scritture della dashboard.
+
+Un client browser MCP servito dietro un proxy inverso necessita `OMNIROUTE_PUBLIC_BASE_URL`; non esiste un elenco consentito per altre origini. Il preflight CORS (`OPTIONS`) non è controllato dall'origine; la richiesta che segue è.
 
 ## Configurazione dell'IDE
 
@@ -123,53 +134,40 @@ Cursor, Cline e i client MCP compatibili.
 
 ## Strumenti di compressione (13)
 
-| Strumento                           | Ambiti              | Descrizione                                                                                                                                         |
-| :---------------------------------- | :------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `omniroute_compression_status`      | `read:compression`  | Impostazioni di compressione, riepilogo analitico e statistiche compatibili con la cache (include i metadati `analytics.mcpDescriptionCompression`) |
-| `omniroute_compression_configure`   | `write:compression` | Configura modalità di compressione, soglia, rapporto obiettivo, conservazione del prompt di sistema e opzione di compressione delle descrizioni MCP |
-| `omniroute_set_compression_engine`  | `write:compression` | Seleziona il motore attivo (off/caveman/rtk/stacked) e l'intensità di Caveman/RTK                                                                   |
-| `omniroute_list_compression_combos` | `read:compression`  | Elenca le combinazioni di compressione denominate e le relative pipeline di motori                                                                  |
-| `omniroute_compression_combo_stats` | `read:compression`  | Dati analitici raggruppati per combinazione di compressione e motore                                                                                |
-| `omniroute_ccr_store`               | `write:compression` | Archivia contenuti isolati per chiamante nell'archivio CCR limitato in memoria e restituisce un marcatore insieme a un riferimento `ccr://`         |
-| `omniroute_ccr_retrieve`            | `read:compression`  | Recupera il contenuto CCR per intero oppure nelle modalità intestazione, coda, righe, grep e statistiche                                            |
-| `omniroute_ccr_inspect`             | `read:compression`  | Esamina i metadati CCR di proprietà del chiamante senza restituire il contenuto                                                                     |
-| `omniroute_ccr_list`                | `read:compression`  | Elenca i metadati impaginati dei blocchi CCR di proprietà del chiamante                                                                             |
-| `omniroute_ccr_delete`              | `write:compression` | Elimina un blocco CCR di proprietà del chiamante                                                                                                    |
-| `omniroute_ccr_stats`               | `read:compression`  | Riporta l'utilizzo della memoria nell'ambito del chiamante, i contatori del ciclo di vita e i limiti dell'archivio                                  |
-| `omniroute_rtk_discover`            | `read:compression`  | Rileva il rumore ricorrente nei campioni di output RTK forniti volontariamente                                                                      |
-| `omniroute_rtk_learn`               | `read:compression`  | Genera una bozza revisionabile di filtro RTK a partire da campioni forniti volontariamente                                                          |
+| Attrezzo                            | Ambiti              | Descrizione                                                                                                                                                                         |
+| :---------------------------------- | :------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `omniroute_compression_status`      | `read:compression`  | Impostazioni di compressione, riepilogo delle analisi e statistiche di riconoscimento della cache (include metadati `analytics.mcpDescriptionCompression` )                         |
+| `omniroute_compression_configure`   | `write:compression` | Configura la modalità di compressione, la soglia, il rapporto target, la conservazione dei prompt di sistema, l'attivazione/disattivazione della compressione della descrizione MCP |
+| `omniroute_set_compression_engine`  | `write:compression` | Scegli il motore attivo (off/caveman/rtk/stacked) e l'intensità Caveman/RTK                                                                                                         |
+| `omniroute_list_compression_combos` | `read:compression`  | Elenca le combinazioni di compressione denominate e le relative pipeline del motore                                                                                                 |
+| `omniroute_compression_combo_stats` | `read:compression`  | Analisi raggruppate per combinazione di compressione e motore                                                                                                                       |
+| `omniroute_ccr_store`               | `write:compression` | Memorizza il contenuto isolato dal chiamante nell'archivio CCR in memoria limitato e restituisce un indicatore più un riferimento `ccr://`                                          |
+| `omniroute_ccr_retrieve`            | `read:compression`  | Recupera il contenuto CCR per intero o con le modalità testa, coda, linee, grep e statistiche                                                                                       |
+| `omniroute_ccr_inspect`             | `read:compression`  | Ispeziona i metadati CCR di proprietà del chiamante senza restituire contenuti                                                                                                      |
+| `omniroute_ccr_list`                | `read:compression`  | Elenca i metadati impaginati per i blocchi CCR di proprietà del chiamante                                                                                                           |
+| `omniroute_ccr_delete`              | `write:compression` | Elimina un blocco CCR di proprietà del chiamante                                                                                                                                    |
+| `omniroute_ccr_stats`               | `read:compression`  | Segnala l'utilizzo della memoria, i contatori del ciclo di vita e i limiti di archiviazione in base al chiamante                                                                    |
+| `omniroute_rtk_discover`            | `read:compression`  | Scopri il rumore ricorrente nei campioni di output RTK opt-in                                                                                                                       |
+| `omniroute_rtk_learn`               | `read:compression`  | Genera una bozza del filtro RTK rivedibile dagli esempi di partecipazione                                                                                                           |
 
-Le voci CCR risiedono esclusivamente in memoria e scompaiono al riavvio. Ogni blocco è limitato a 2 MiB, ogni
-principal a 16 MiB e l'archivio globale a 64 MiB. Per impostazione predefinita, le voci hanno un TTL di 24 ore (massimo
-sette giorni). Il recupero MCP completo è limitato a 256 KiB; i blocchi più grandi rimangono disponibili tramite le
-modalità per intervallo e grep. Archiviazione, recupero, elencazione, ispezione, eliminazione e statistiche sono isolati in base
-al principal autenticato della chiave API. I record di audit contengono hash e metadati sulle dimensioni, mai il contenuto.
+Le voci CCR utilizzano un archivio a due livelli: un livello in memoria attivo supportato, su runtime locali non cloud, da un livello SQLite durevole (`ccr_blocks`, attivo per impostazione predefinita) in modo che un blocco sopravviva all'eliminazione o al riavvio fino all'esaurimento del suo TTL — tranne i blocchi oltre 512 KB, runtime cloud e `COMPRESSION_CCR_DURABLE_STORE=false`, che rimangono solo in memoria. La scrittura durevole è il massimo sforzo: viene eliminata mentre sono già in sospeso 1.000 scritture e una scrittura SQLite non riuscita viene registrata, non ripetuta, in modo che il blocco venga perso al riavvio. Ogni blocco è limitato a 2 MiB, ciascun principale a 16 MiB e l'archivio globale a 64 MiB. Per impostazione predefinita, le voci sono TTL di 24 ore (massimo sette giorni). Il recupero completo MCP è limitato a 256 KiB; i blocchi più grandi rimangono disponibili attraverso le modalità ranged e grep. L'archiviazione, il recupero, l'elenco, l'ispezione, l'eliminazione e le statistiche sono isolati dall'entità della chiave API autenticata. I record di controllo contengono hash e metadati di dimensione, mai contenuto. I dettagli rivolti all'operatore (i due indicatori, i prerequisiti del client, `codemode:false`, gli ambiti per strumento, l'impaginazione e una matrice diagnostica) si trovano nei [motori di compressione → Prerequisiti/guida dell'operatore](../compression/COMPRESSION_ENGINES.md#prerequisites--operator-guide-ccr--session-dedup).
 
-`omniroute_compression_status` segnala separatamente la compressione delle descrizioni MCP in
-`analytics.mcpDescriptionCompression`. Questi valori sono stime delle dimensioni dei metadati per le
-descrizioni MCP elencabili (`tools`, `prompts`, `resources` e `resourceTemplates`); non sono ricevute
-di utilizzo del provider e sono contrassegnati con `source: "mcp_metadata_estimate"`.
+`omniroute_compression_status` riporta la compressione della descrizione MCP separatamente in `analytics.mcpDescriptionCompression`. Tali valori sono stime delle dimensioni dei metadati per le descrizioni elencabili MCP (`tools`, `prompts`, `resources` e `resourceTemplates`); non sono ricevute di utilizzo del fornitore e sono contrassegnate con `source: "mcp_metadata_estimate"`.
 
-### Filtro dell'albero di accessibilità MCP (v3.8.0)
+### Filtro albero di accessibilità MCP (v3.8.0)
 
-Separatamente dagli strumenti di compressione descritti sopra, OmniRoute include un filtro post-esecuzione che
-comprime i **risultati degli strumenti** MCP per browser/accessibilità prima che vengano restituiti
-all'agente. Questo filtro non è di per sé uno strumento: viene eseguito in modo trasparente su qualsiasi risultato
-di uno strumento che contenga testo dettagliato dell'albero di accessibilità o di snapshot del browser (≥2000 caratteri).
+Separato dagli strumenti di compressione di cui sopra, OmniRoute include un filtro post-esecuzione che comprime il file** risultati dello strumento** degli strumenti MCP browser/accessibility prima che vengano restituiti all'agente. Questo filtro non è di per sé uno strumento — ma viene eseguito in modo trasparente su qualsiasi risultato dello strumento che contenga testo dettagliato di albero di accessibilità o istantanea del browser (≥ 2000 caratteri).
 
-Comportamenti principali:
+Comportamenti chiave:
 
-- Comprime ≥30 righe consecutive e ripetute allo stesso livello in un riepilogo con parte iniziale + finale
-- Mantiene gli anchor `[ref=eXX]` richiesti da Playwright/computer-use
-- Tronca in modo netto il testo eccessivamente lungo (>50.000 caratteri), aggiungendo un suggerimento di navigazione
-- Risparmio previsto: **60–80%** sui payload degli snapshot del browser
+- Comprime ≥ 30 righe di pari livello ripetute consecutive nel riepilogo head + tail
+- Preserva gli ancoraggi `[ref=eXX]` richiesti da Playwright/computer-use
+- Tronca definitivamente il testo di grandi dimensioni (> 50.000 caratteri) con un suggerimento per la navigazione
+- Risparmio atteso:** 60–80%** sui payload degli snapshot del browser
 
-Configurazione: `compression.mcpAccessibility` nelle impostazioni globali (migrazione 056).
-Implementazione: `open-sse/services/compression/engines/mcpAccessibility/`.
-Documentazione completa: [Motori di compressione — Filtro dell'albero di accessibilità MCP](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
+Configurazione: `compression.mcpAccessibility` nelle impostazioni globali (migrazione 056). Implementazione: `open-sse/services/compression/engines/mcpAccessibility/`. Documenti completi: [Motori di compressione — MCP Filtro albero di accessibilità](../compression/COMPRESSION_ENGINES.md#mcp-accessibility-tree-filter).
 
-Consulta [Motori di compressione](../compression/COMPRESSION_ENGINES.md) e [Compressione RTK](../compression/RTK_COMPRESSION.md) per
-il modello di compressione a runtime alla base di questi strumenti.
+Consulta [Motori di compressione](../compression/COMPRESSION_ENGINES.md) e [compressione RTK](../compression/RTK_COMPRESSION.md) per il modello di compressione runtime dietro questi strumenti.
 
 ## Strumenti 1Proxy (3)
 
@@ -242,9 +240,7 @@ Consulta [AGENT-SKILLS.md](./AGENT-SKILLS.md) per il catalogo completo e per sap
 
 ## Framework correlati (v3.8.0)
 
-L'inventario degli strumenti MCP riportato sopra (110 strumenti univoci, calcolati da `countUniqueMcpTools()`) è intenzionalmente
-limitato alle operazioni di routing/cache/compressione/memoria/skill/proxy/origine del contesto in fase di esecuzione. Due framework
-adiacenti sono distribuiti insieme al server MCP nella v3.8.0 e sono documentati separatamente:
+L'inventario degli strumenti MCP riportato sopra (contato da `countUniqueMcpTools()`) è intenzionalmente limitato alle operazioni routing/cache/compression/memory/skills/proxy/context-source in fase di esecuzione. Due framework adiacenti vengono forniti insieme al server MCP nella v3.8.0 e sono documentati separatamente:
 
 ### Cloud Agents
 
@@ -289,73 +285,73 @@ Entrambi i trasporti SSE e HTTP in streaming sono bloccati finché il server MCP
 
 ---
 
-## Autenticazione e Scopi
+## Autenticazione e ambiti
 
-Lo strumento MCP legge le stringhe di ambito dal chiamante. Questo controllo è uno dei tre namespace indipendenti. Un superamento da parte di un verificatore non è un superamento da parte degli altri. Le regole sono [Tre namespace di ambito](#tre-namespace-di-ambito). Il catalogo degli strumenti è [Ambiti dello strumento MCP](#ambiti-dello-strumento-mcp).
+Lo strumento MCP chiama le stringhe dell'ambito di lettura dal chiamante. Questo controllo è uno dei tre spazi dei nomi indipendenti. Un passaggio di una pedina non è un passaggio delle altre. Le regole sono [Tre spazi dei nomi di ambito](#three-scope-namespaces). Il catalogo degli strumenti comprende [gli ambiti degli strumenti MCP](#mcp-tool-scopes).
 
-### Tre namespace di ambito
+### Tre spazi dei nomi di ambito
 
-`manage` su una chiave API, `read:compression` su uno strumento MCP e `read` su un token di accesso `oma_live_…` sono tre concessioni diverse. I chiamanti che inviano un token di accesso `read` a una route di gestione mutante ottengono HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Questo rango è `scopeSatisfies`. Non consulta la tabella MCP e il matcher MCP non lo consulta.
+`manage` su una chiave API, `read:compression` su uno strumento MCP e `read` su un token di accesso `oma_live_…` sono tre concessioni diverse. I chiamanti che inviano un token di accesso `read` a un percorso di gestione mutante ottengono HTTP 403 `Access token scope 'read' is insufficient; 'write' required.` Quel grado è `scopeSatisfies`. Non consulta la tabella MCP e il matcher MCP non la consulta.
 
-| Namespace            | Credenziale                                                             | Verificatore            | Un superamento consente                                             |
-| :------------------- | :---------------------------------------------------------------------- | :---------------------- | :------------------------------------------------------------------ |
-| Gestione chiave API  | `api_keys.scopes`                                                       | `hasManageScope`        | REST di gestione per quella chiave Bearer                           |
-| Additivo chiave API  | stesso array, una stringa esatta                                        | l'helper nominato sotto | Solo quella singola capacità                                        |
-| Ambiti strumento MCP | stesso array, altrimenti MCP `_meta`, altrimenti `OMNIROUTE_MCP_SCOPES` | `scopeMatches`          | Quello strumento, una volta che l'applicazione è attiva             |
-| Token di accesso     | `oma_live_…`                                                            | `scopeSatisfies`        | La route di gestione il cui metodo e percorso richiedono quel rango |
+| Spazio dei nomi            | Credenziali                                                                              | Controllore                    | Un passaggio consente                                                  |
+| :------------------------- | :--------------------------------------------------------------------------------------- | :----------------------------- | :--------------------------------------------------------------------- |
+| Gestione delle chiavi API  | `api_keys.scopes`                                                                        | `hasManageScope`               | Gestione REST per quella chiave di trasporto                           |
+| Additivo chiave API        | stesso array, una stringa esatta                                                         | l'aiutante indicato di seguito | Solo quella capacità                                                   |
+| ambiti dello strumento MCP | stesso array, altrimenti MCP `_meta` (solo HTTP/SSE ), altrimenti `OMNIROUTE_MCP_SCOPES` | `scopeMatches`                 | Questo strumento, una volta attivata l'applicazione delle norme        |
+| Token di accesso           | `oma_live_…`                                                                             | `scopeSatisfies`               | Il percorso di gestione il cui metodo e percorso richiedono quel rango |
 
-La creazione di ogni credenziale è trattata in [Autenticazione di gestione](../guides/MANAGEMENT-AUTH.md).
+Il conio di ciascuna credenziale è trattato in [Autenticazione di gestione](../guides/MANAGEMENT-AUTH.md).
 
-#### Ambiti chiave API
+#### Ambiti della chiave API
 
 Un array `api_keys.scopes` alimenta due lavori. Usano funzioni diverse.
 
-**REST di gestione.** `manage` e `admin` sono i membri di `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` è ciò che autorizza le route di gestione per quella chiave. `admin` è in grado di gestire quelle route. La parola `admin` qui non è il rango del token di accesso e non si espande negli ambiti dello strumento MCP.
+**Gestione REST.** `manage` e `admin` sono i membri di `MANAGEMENT_API_KEY_SCOPES` (`src/shared/constants/managementScopes.ts`). `hasManageScope` è ciò che autorizza i percorsi di gestione per quella chiave. `admin` è in grado di gestire tali percorsi. La parola `admin` qui non è il rango del token di accesso e non si espande negli ambiti dello strumento MCP.
 
-**Stringhe additive.** Ognuna è un test di appartenenza esatto, e ognuna rimane al di fuori di `MANAGEMENT_API_KEY_SCOPES`.
+**Stringhe aggiuntive.** Ognuno è un test di appartenenza esatto e ognuno rimane fuori `MANAGEMENT_API_KEY_SCOPES`.
 
-| Ambito                         | Un superamento consente                                                                                                                                                          |
+| Ambito                         | Un passaggio consente                                                                                                                                                            |
 | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `mcp:connect`                  | Solo il carve-out non-loopback `/api/mcp/` LOCAL_ONLY (`hasMcpConnectOrManageScope`). Una chiave con `manage` o `admin` supera comunque quel carve-out.                          |
+| `mcp:connect`                  | Solo il carve-out `/api/mcp/` LOCAL_ONLY non loopback (`hasMcpConnectOrManageScope`). Una chiave con `manage` o `admin` supera comunque quel ritaglio.                           |
 | `self:usage`                   | `GET /api/v1/me/status` per questa chiave (`src/app/api/v1/me/status/route.ts`). `POST /api/keys` aggiunge questo ambito alla creazione (`normalizeSelfServiceScopesForCreate`). |
-| `self:account-quota`           | Quote account upstream all'interno di quel payload di stato (`src/lib/usage/apiKeySelfService.ts`). La route di stato richiede comunque `self:usage`.                            |
-| `policy:bypass-provider-quota` | Le chiamate di inferenza di questa chiave saltano la policy di quota del provider (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                                 |
+| `self:account-quota`           | Quote dell'account upstream all'interno del payload dello stato (`src/lib/usage/apiKeySelfService.ts`). La route di stato richiede ancora `self:usage`.                          |
+| `policy:bypass-provider-quota` | Le chiamate di inferenza di questa chiave saltano la policy della quota del provider (`hasProviderQuotaBypassScope` in `src/sse/handlers/chat.ts`).                              |
 
 #### Corrispondenza
 
-Il catalogo è la tabella sotto [Ambiti dello strumento MCP](#ambiti-dello-strumento-mcp). Non trattare `MCP_SCOPE_LIST` in `src/shared/constants/mcpScopes.ts` come quel catalogo: è il sottoinsieme tipizzato originale. Strumenti successivi dichiarano ulteriori ambiti accanto ad esso (`read:notion`, `read:skills`, `read:local-corpus` e il resto della tabella).
+Il catalogo è la tabella sotto [gli ambiti degli strumenti MCP](#mcp-tool-scopes). Non trattare `MCP_SCOPE_LIST` in `src/shared/constants/mcpScopes.ts` come quel catalogo: è il sottoinsieme tipizzato originale. Gli strumenti successivi dichiarano ulteriori ambiti accanto ad esso (`read:notion`, `read:skills`, `read:local-corpus` e il resto della tabella).
 
-`evaluateToolScopes` in `open-sse/mcp-server/scopeEnforcement.ts` consente una chiamata quando ogni ambito richiesto corrisponde a qualche ambito concesso:
+`evaluateToolScopes` in `open-sse/mcp-server/scopeEnforcement.ts` consente una chiamata quando ogni ambito richiesto corrisponde a un ambito concesso:
 
-- `*` corrisponde a ogni ambito richiesto.
-- Un ambito concesso che termina con `*` corrisponde a un ambito richiesto che inizia con il prefisso prima dell'asterisco. `read:*` corrisponde a `read:compression`.
+- `*` soddisfa ogni ambito richiesto.
+- Un ambito concesso che termina con `*` corrisponde a un ambito richiesto che inizia con il prefisso prima dell'asterisco. `read:*` corrisponde `read:compression`.
 - Ogni altro ambito concesso corrisponde solo alla stringa richiesta identica.
 
-Una chiave i cui ambiti sono `["manage"]` fallisce `scopeMatches` per `read:compression`. La stessa chiamata fallisce per `admin`, `mcp:connect`, `read` e `write` quando queste sono le uniche stringhe concesse. Non esiste una gerarchia tra gli ambiti dello strumento MCP oltre all'asterisco finale.
+Una chiave i cui ambiti sono `["manage"]` fallisce `scopeMatches` per `read:compression`. La stessa chiamata fallisce per `admin`, `mcp:connect`, `read` e `write` quando queste sono le uniche stringhe concesse. Non esiste alcuna gerarchia tra gli ambiti degli strumenti MCP oltre il finale `*`.
 
-L'applicazione è disattivata a meno che `OMNIROUTE_MCP_ENFORCE_SCOPES=true` (predefinito `false`). Mentre è disattivata, `evaluateToolScopes` consente la chiamata e salta il catalogo. Mentre è attivata, HTTP usa `api_keys.scopes` della chiave Bearer come `authInfo` (vedi [Associazione ambito HTTP per chiave](#per-key-http-scope-binding-7895)). Quando nessun ambito chiave si risolve, il set concesso ricade su MCP `_meta`, quindi `OMNIROUTE_MCP_SCOPES`.
+`OMNIROUTE_MCP_ENFORCE_SCOPES=true` abilita l'applicazione a livello globale (impostazione predefinita `false`). L'applicazione è obbligatoria anche ogni volta che HTTP/SSE risolve gli ambiti di una chiave da `authInfo` e alla chiave manca `manage` o `admin`, comprese le richieste effettuate tramite loopback. Nei flussi rimanenti, il flag globale controlla se `evaluateToolScopes` controlla il catalogo. HTTP/SSE associa `api_keys.scopes` della chiave Bearer a `authInfo` indipendentemente da quel flag (vedere [Associazione dell'ambito HTTP per chiave](#per-key-http-scope-binding-7895) ). Quando non viene risolto alcun ambito chiave, il set concesso passa a MCP `_meta` (onorato solo per i chiamanti HTTP/SSE, all'interno di un contesto di autenticazione HTTP ; `_meta` di un chiamante stdio viene ignorato perché il client lo controlla e non porta identità per chiamante), quindi `OMNIROUTE_MCP_SCOPES`.
 
-#### Ambiti token di accesso
+#### Ambiti del token di accesso
 
-I token `oma_live_…` (`src/lib/accessTokens/scopes.ts`) portano `read`, `write` o `admin`. `scopeSatisfies` è un rango: `admin` copre `write` e `read`, e `write` copre `read`. Ambiti sconosciuti non coprono nulla.
+I token `oma_live_…` (`src/lib/accessTokens/scopes.ts`) trasportano `read`, `write` o `admin`. `scopeSatisfies` è un rango: `admin` copre `write` e `read` e `write` copre `read`. Gli ambiti sconosciuti non coprono nulla.
 
 `evaluateAccessTokenAuth` (`src/server/authz/accessTokenAuth.ts`) confronta quel rango con `inferRequiredScope` (`src/server/authz/accessScopes.ts`):
 
 - `GET`, `HEAD` e `OPTIONS` richiedono `read`.
 - Ogni altro metodo richiede `write`.
-- I percorsi in `ADMIN_SCOPE_PREFIXES` richiedono `admin` per ogni metodo. `/api/mcp` è in quella lista, quindi un token di accesso `write` non può comunque chiamare la superficie HTTP di MCP.
+- I percorsi in `ADMIN_SCOPE_PREFIXES` richiedono `admin` per ogni metodo. `/api/mcp` è in quell'elenco, quindi un token di accesso `write` non può ancora chiamare la superficie MCP HTTP.
 - I percorsi in `ADMIN_MUTATION_PREFIXES` richiedono `admin` solo per le mutazioni.
+- I percorsi in `ADMIN_MUTATION_EXACT_PATHS` (`/api/settings`, `/api/settings/require-login`) richiedono `admin` solo per le mutazioni e solo su quel percorso esatto — altri sottopercorsi `/api/settings/*` mantengono `write`.
 
-`PATCH /api/keys/{id}` è una mutazione e non è presente in quegli elenchi di amministratori, quindi un token `read` riceve 403 `Access token scope 'read' is insufficient; 'write' required.`
-Un token di accesso `write` o `admin` soddisfa quella rotta. Un JWT della dashboard, il token machine-id della CLI di loopback e una chiave API con `manage` o `admin` prendono altri rami e non sono ristretti da questo rango.
+`PATCH /api/keys/{id}` è una mutazione e non è presente negli elenchi di amministrazione, quindi un token `read` riceve 403 `Access token scope 'read' is insufficient; 'write' required.` Un token di accesso `write` o `admin` soddisfa quel percorso. Un dashboard JWT, il token loopback CLI machine-id e una chiave API con `manage` o `admin` prendono altri rami e non sono limitati da questo rango.
 
-Un token di accesso che supera `scopeSatisfies` per `/api/mcp` ha superato solo il gate di gestione. Le chiamate degli strumenti eseguono ancora `scopeMatches` rispetto agli scope delle chiavi API. Il rango del token di accesso non è un input per `scopeMatches`.
+Un token di accesso che passa `scopeSatisfies` per `/api/mcp` ha superato solo il gate di gestione. Le chiamate allo strumento continuano a eseguire `scopeMatches` rispetto agli ambiti della chiave API. Il rango del token di accesso non è un input per `scopeMatches`.
 
-### Scope degli strumenti MCP
+### ambiti dello strumento MCP
 
-L'applicazione degli scope è centralizzata in `open-sse/mcp-server/scopeEnforcement.ts`. Ogni strumento richiede scope specifici:
+L'applicazione dell'ambito è centralizzata in `open-sse/mcp-server/scopeEnforcement.ts`. Ciascuno strumento richiede ambiti specifici:
 
-| Ambito                | Strumenti                                                                                                                                                                              |
+| Ambito                | Utensili                                                                                                                                                                               |
 | :-------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `read:health`         | `get_health`, `get_provider_metrics`, `simulate_route`, `explain_route`, `best_combo_for_task`, `db_health_check`                                                                      |
 | `read:combos`         | `list_combos`, `get_combo_metrics`, `simulate_route`, `best_combo_for_task`, `test_combo`                                                                                              |
@@ -391,31 +387,35 @@ L'applicazione degli scope è centralizzata in `open-sse/mcp-server/scopeEnforce
 | `write:obsidian`      | 9 strumenti di scrittura — `obsidian_write_note`, `obsidian_append_note`, `obsidian_patch_note`, `obsidian_move_note`, `obsidian_delete_note`, `obsidian_sync_trigger`, …              |
 | `read:local-corpus`   | `local_corpus_search`, `local_corpus_read`, `local_corpus_status`                                                                                                                      |
 
-Sono supportati gli scope wildcard: `read:*` concede tutti gli scope di lettura, `*` concede accesso completo.
+Sono supportati gli ambiti con caratteri jolly: `read:*` garantisce tutti gli ambiti di lettura, `*` garantisce l'accesso completo.
 
-### `mcp:connect` — capacità di rotta ristretta (#7895)
+### `mcp:connect` — capacità di percorso stretto (#7895)
 
-Raggiungere il trasporto HTTP/SSE MCP (`/api/mcp/*`) da non-loopback richiede il ritaglio LOCAL_ONLY `/api/mcp/` (vedi `docs/security/ROUTE_GUARD_TIERS.md`). Storicamente, quel ritaglio accettava solo una chiave API con scope `manage`/`admin` completo — troppo ampio per un chiamante che ha bisogno solo di comunicare con MCP. `src/shared/constants/managementScopes.ts` ora esporta `MCP_CONNECT_SCOPE = "mcp:connect"`: uno scope additivo e ristretto (stesso precedente di `SELF_USAGE_SCOPE`) che autorizza SOLO il bypass `/api/mcp/` in `src/server/authz/policies/management.ts` — non concede nessun altro accesso a rotte di gestione ed è deliberatamente tenuto FUORI da `MANAGEMENT_API_KEY_SCOPES`. Una chiave che detiene `manage`/`admin` supera comunque il ritaglio senza modifiche; `mcp:connect` è un'alternativa a privilegio inferiore per chiamanti remoti solo MCP, verificata tramite `hasMcpConnectOrManageScope()`.
+Raggiungere il trasporto HTTP/SSE MCP (`/api/mcp/*`) dal loopback esterno o dallo LAN attendibile richiede il carve-out `/api/mcp/` LOCAL_ONLY (vedere `docs/security/ROUTE_GUARD_TIERS.md`). Storicamente tale esclusione accettava solo un tasto `manage`/`admin` -scope API completo — troppo ampio per un chiamante che deve solo parlare MCP. `src/shared/constants/managementScopes.ts` ora esporta `MCP_CONNECT_SCOPE = "mcp:connect"`: un ambito additivo e ristretto (stesso precedente di `SELF_USAGE_SCOPE`) che autorizza ONLY il bypass `/api/mcp/` in `src/server/authz/policies/management.ts` — non garantisce alcun altro accesso al percorso di gestione ed è deliberatamente mantenuto OUT di `MANAGEMENT_API_KEY_SCOPES`. Una chiave che tiene `manage`/`admin` supera comunque il carve-out invariato; `mcp:connect` è un'alternativa con privilegi inferiori per i chiamanti remoti solo MCP, verificata tramite `hasMcpConnectOrManageScope()`.
 
-### Associazione dello scope HTTP per chiave (#7895)
+### Associazione dell'ambito HTTP per tasto (#7895)
 
-Su HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` ora risolve gli `api_keys.scopes` reali del chiamante tramite `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) e lo passa a `transport.handleRequest(req, { authInfo })` dell'SDK MCP, così `extra.authInfo.scopes` che raggiunge ogni chiamata a strumento riflette gli scope della chiave Bearer stessa. `resolveCallerScopeContext()` di `scopeEnforcement.ts` dava già priorità a `authInfo` rispetto al fallback `_meta` e `OMNIROUTE_MCP_SCOPES` env — questo popola solo quella prima sorgente, con la massima priorità, che in precedenza non era alimentata tramite HTTP. Quando nessuna chiave API viene risolta (nessun header, chiave non valida), `authInfo` rimane `undefined` e la risoluzione ricade sulla catena `meta`/env esistente senza modifiche. Questo NON inverte il valore predefinito di `OMNIROUTE_MCP_ENFORCE_SCOPES` — l'applicazione deve ancora essere abilitata esplicitamente; questa modifica fa sì che il percorso per chiave abbia la precedenza solo una volta abilitato. stdio non ha un'identità per chiamante (vedi `mcpCallerIdentity.ts`) e non è influenzato — rimane sulla catena di fallback `_meta`/env.
+Su HTTP/SSE, `open-sse/mcp-server/httpTransport.ts` ora risolve il vero `api_keys.scopes` del chiamante tramite `resolveMcpCallerAuthInfo()` (`open-sse/mcp-server/httpAuthContext.ts`) e lo passa allo `transport.handleRequest(req, { authInfo })` di MCP SDK, quindi `extra.authInfo.scopes` che raggiunge ciascuna chiamata dello strumento riflette gli ambiti propri della chiave Bearer. `scopeEnforcement.ts` `resolveCallerScopeContext()` ha già dato la priorità `authInfo` rispetto al fallback `_meta` e `OMNIROUTE_MCP_SCOPES` env — questo popola solo la prima fonte con la priorità più alta, che in precedenza era stata unfed su HTTP. Quando nessuna chiave API viene risolta (nessuna intestazione, chiave non valida), `authInfo` rimane `undefined` e la risoluzione passa alla catena `meta`/env esistente invariata. stdio non ha identità per chiamante (vedi `mcpCallerIdentity.ts`) e non è influenzato dall'associazione per chiave — salta il passaggio `_meta` (`_meta` viene onorato solo all'interno di un contesto di autenticazione HTTP, #15159) e si risolve solo dalla chiave `OMNIROUTE_MCP_SCOPES` env.
 
-## Variabili di ambiente
+**L'applicazione è forzata per i chiamanti HTTP/SSE con ambito ristretto indipendentemente da `OMNIROUTE_MCP_ENFORCE_SCOPES`.** `open-sse/mcp-server/server.ts::withScopeEnforcement()` attiva incondizionatamente l'applicazione dell'ambito per strumento (`shouldForceScopeEnforcement()` in `scopeEnforcement.ts`) ogni volta che `resolveCallerScopeContext()` risolve `source === "authInfo"` (ovvero un'intestazione di autorizzazione HTTP reale per chiave, HTTP/SSE-only) AND quella chiave non contiene l'ambito `manage`/`admin` completo. Ciò colma il divario in cui una chiave che tiene ONLY lo `mcp:connect` ambito di bypass — documentato sopra come non autorizza altro che `/api/mcp/` LOCAL_ONLY carve-out — potrebbe altrimenti invocare ogni strumento MCP una volta che un operatore ha abilitato l'accesso remote/non-loopback MCP, semplicemente perché `OMNIROUTE_MCP_ENFORCE_SCOPES` spedisce `false` per impostazione predefinita. Una chiave `manage`/`admin` su HTTP, i chiamanti stdio e i flussi HTTP senza `authInfo` per chiave mantengono il comportamento del flag globale. Localhost non esenta un chiamante HTTP con ambiti chiave ristretti dal controllo obbligatorio.
 
-| Variabile                               | Valore predefinito                 | Scopo                                                                                                                                                                  |
-| :-------------------------------------- | :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`           | URL di base utilizzato dal server MCP per chiamare le API interne di OmniRoute                                                                                         |
-| `OMNIROUTE_API_KEY`                     | (vuoto)                            | Chiave API inoltrata come `Authorization: Bearer` alle chiamate API interne                                                                                            |
-| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (solo `"true"` lo abilita) | Quando è abilitato, gli ambiti mancanti impediscono le chiamate agli strumenti e registrano `scope_denied:<reason>` nel log di audit                                   |
-| `OMNIROUTE_MCP_SCOPES`                  | (vuoto)                            | Elenco di ambiti consentiti separati da virgole e considerati "disponibili" per impostazione predefinita (utilizzato quando il chiamante non fornisce i propri ambiti) |
-| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (non impostato = attivo)           | Se impostato su `0/false/off/no`, disabilita la compressione delle descrizioni MCP al momento della registrazione                                                      |
-| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (non impostato = attivo)           | Alias alternativo per la stessa opzione indicata sopra                                                                                                                 |
-| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                            | Tempo massimo prima dell'interruzione per le letture di gestione interne (stato, resilienza, combinazioni, quota, utilizzo)                                            |
-| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                            | Tempo massimo prima dell'interruzione per i passaggi che attendono un provider (`route_request`, `web_search`, `web_fetch`)                                            |
-| `MCP_TOOL_DENY`                         | (non impostato = nessun filtro)    | Nomi degli strumenti separati da virgole da escludere da `tools/list` (riduzione della cardinalità degli strumenti — vedere sotto)                                     |
-| `MCP_TOOL_ALLOW`                        | (non impostato = nessun filtro)    | Nomi degli strumenti separati da virgole da mantenere in modo esclusivo (modalità elenco consentiti — vedere sotto)                                                    |
-| `DATA_DIR`                              | `~/.omniroute`                     | Il file heartbeat viene scritto in `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                            |
+---
+
+## Variabili d'ambiente
+
+| Variabile                               | Predefinito                        | Scopo                                                                                                                                                                                                                                                                           |
+| :-------------------------------------- | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `OMNIROUTE_BASE_URL`                    | `http://localhost:20128`           | Base URL utilizzata dal server MCP quando chiama OmniRoute APIs interno                                                                                                                                                                                                         |
+| `OMNIROUTE_API_KEY`                     | (vuoto)                            | API inoltrata come `Authorization: Bearer` alle chiamate API interne                                                                                                                                                                                                            |
+| `OMNIROUTE_MCP_ENFORCE_SCOPES`          | `false` (solo `"true"` lo abilita) | Abilita controlli globali dell'ambito dello strumento; log dei rifiuti `scope_denied:<reason>`. I controlli vengono sempre applicati per i chiamanti HTTP/SSE con `authInfo` per chiave privo `manage`/`admin`, anche durante il loopback. Altri flussi utilizzano questo flag. |
+| `OMNIROUTE_MCP_SCOPES`                  | (vuoto)                            | Elenco consentito separato da virgole di ambiti considerati "disponibili" per impostazione predefinita (utilizzato quando il chiamante non fornisce i propri ambiti)                                                                                                            |
+| `OMNIROUTE_MCP_COMPRESS_DESCRIPTIONS`   | (disattiva = su)                   | Se impostato su `0/false/off/no`, disabilita la compressione della descrizione MCP al momento della registrazione                                                                                                                                                               |
+| `OMNIROUTE_MCP_DESCRIPTION_COMPRESSION` | (disattiva = su)                   | Alias alternativo per lo stesso interruttore di cui sopra                                                                                                                                                                                                                       |
+| `OMNIROUTE_MCP_FETCH_TIMEOUT_MS`        | `10000`                            | Interrompere il budget per le letture di gestione interna (integrità, resilienza, combo, quota, utilizzo)                                                                                                                                                                       |
+| `OMNIROUTE_MCP_UPSTREAM_TIMEOUT_MS`     | `60000`                            | Interrompe il budget per gli hop in attesa su un provider (`route_request`, `web_search`, `web_fetch`)                                                                                                                                                                          |
+| `MCP_TOOL_DENY`                         | (disimposta = senza filtro)        | Nomi degli strumenti separati da virgole da eliminare da `tools/list` (riduzione della cardinalità dello strumento — vedere di seguito)                                                                                                                                         |
+| `MCP_TOOL_ALLOW`                        | (disimposta = senza filtro)        | Nomi degli strumenti separati da virgole da conservare esclusivamente (modalità elenco consentito — vedere di seguito)                                                                                                                                                          |
+| `DATA_DIR`                              | `~/.omniroute`                     | Il file Heartbeat viene scritto in `${DATA_DIR}/runtime/mcp-heartbeat.json`                                                                                                                                                                                                     |
 
 ---
 
@@ -434,7 +434,7 @@ I registri degli strumenti, dei prompt e delle risorse MCP possono comprimere le
 
 La compressione delle descrizioni riduce i metadati di ogni strumento; la **riduzione della cardinalità degli strumenti** fa un ulteriore passo avanti riducendo il _numero_ di strumenti annunciati. Pubblicizzare meno strumenti nel manifest `tools/list` riduce il costo in token per richiesta che il modello del client sostiene per il catalogo degli strumenti (compressione di "livello 5"). L'implementazione è un filtro puro e senza stato in `open-sse/mcp-server/toolCardinality.ts` (`reduceToolManifest`), integrato nel ciclo di registrazione in `createMcpServer()` (`open-sse/mcp-server/server.ts`).
 
-**Facoltativo, disattivato per impostazione predefinita.** Il filtro viene eseguito solo quando è impostata almeno una delle due variabili di ambiente; se nessuna delle due è impostata, tutti i 110 strumenti vengono annunciati senza modifiche.
+**Facoltativo, disattivato per impostazione predefinita.** Il filtro viene eseguito solo quando è impostata almeno una delle due variabili di ambiente; se nessuna delle due è impostata, tutti i 129 strumenti vengono annunciati senza modifiche.
 
 | Variabile        | Modalità                                                                                                                           |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------------------------- |

@@ -33,17 +33,17 @@ Een `connection`-regel wordt alleen geëvalueerd wanneer geen vroege regel heeft
 
 ## Inspanning en budget
 
-`sourceEffort` accepteert `any`, `missing`, `none`, `low`, `medium`, `high`, `xhigh`, `max` en `ultra`. `missing` betekent dat de aanvraag noch een afzonderlijke inspanningswaarde, noch een thinking-schakelaar of thinking-budget bevat. Een signaal dat alleen uit een budget bestaat, wordt daarom uitsluitend door `any` gematcht.
+`sourceEffort` accepteert `any`, `missing`, `none`, `low`, `medium`, `high`, `xhigh`, `max` en `ultra`. `missing` betekent dat het verzoek noch een discrete inspanning, noch een denkschakelaar of denkbudget bevat. Een alleen-budget-signaal wordt daarom alleen geëvenaard door `any`.
 
-`effortMode` heeft drie varianten:
+`effortMode` kent drie varianten:
 
-- `inherit` behoudt de inspanning van de client, terwijl het model of de combo nog steeds mag worden gewijzigd.
-- `default` stelt `targetEffort` alleen in wanneer er geen expliciet reasoningsignaal aanwezig is.
-- `force` vervangt de afzonderlijke inspanningswaarde door `targetEffort`.
+- `inherit` behoudt de inspanning van de klant terwijl het model of de combo nog steeds kan veranderen.
+- `default` stelt `targetEffort` alleen in als er geen expliciet redeneersignaal aanwezig is.
+- `force` vervangt de discrete inspanning door `targetEffort`.
 
-Onafhankelijk daarvan kan `budgetAction` de waarde `preserve`, `remove` of `set` hebben. `force` met `none` verwijdert alle herkende inspannings- en budgetvelden. `none` in combinatie met `set` is ongeldig.
+Onafhankelijk daarvan kan `budgetAction` `preserve`, `remove` of `set` zijn. `force` met `none` verwijdert alle herkende inspannings- en budgetvelden en stelt vervolgens `reasoning_effort: "none"` in, omdat sommige providers het denken inschakelen als het veld afwezig is. Aanbieders die de letterlijke `none` afwijzen, worden bij verzending aangepast in `open-sse/executors/base/reasoningEffort.ts`. Command Code wijst het toe aan `off` op de modellen die het denken kunnen uitschakelen (`xiaomi/mimo-v2.6-flash`, `tencent/hy4-flash`) en aan `low` op de rest, behalve op Responses-vormige verzoeken (`input` zonder `messages`), waar het `none` behoudt. Op Cloudflare Workers AI (`cloudflare-ai`) krijgen de modellen die `none` afwijzen (gpt-oss, qwen3.8, nemotron-3, glm-4.7-flash) `low`; andere Workers AI modellen behouden `none`. Het veld laten vallen is daar geen optie, omdat een afwezige poging de standaardlaag van het model uitvoert. `none` samen met `set` is ongeldig.
 
-Aanvragen die zijn gericht op modellen waarvan bekend is dat ze incompatibel zijn, worden vóór de upstreamaanroep afgewezen. Voor combodoelen worden incompatibele vermeldingen verwijderd; als er geen overblijven, retourneert de aanvraag status `400`. Onbekende capaciteitsgegevens leiden tot een waarschuwing en laten de regel actief.
+Verzoeken die zich richten op bekende incompatibele modellen worden vóór de upstream-aanroep afgewezen. Voor combodoelen worden incompatibele vermeldingen verwijderd; als er geen overblijft, retourneert het verzoek de status `400`. Onbekende capaciteitsgegevens geven een waarschuwing en laten de regel actief.
 
 ## Beveiliging en transporten
 

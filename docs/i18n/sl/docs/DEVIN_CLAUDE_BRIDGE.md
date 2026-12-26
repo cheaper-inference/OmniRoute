@@ -4,70 +4,55 @@
 
 ---
 
-`devin-cli-agentic` omogoča, da dejansko izvajalno okolje Claude Code uporablja lokalno končno točko Anthropic
-Messages storitve OmniRoute, medtem ko uradni Devin CLI zagotavlja odzive modela prek ACP stdio. Ne
-spreminja obstoječih ponudnikov Anthropic, Claude OAuth, Claude Web ali `devin-cli`.
+`devin-cli-agentic` omogoča realnemu izvajalnemu okolju kode Claude uporabo lokalne končne točke sporočil OmniRouteAnthropic, medtem ko uradni Devin CLI zagotavlja odgovore modela prek ACP stdio. Ne spreminja obstoječih ponudnikov Anthropic, Claude OAuth, Claude Web ali `devin-cli`.
 
-> **Trenutno stanje: pripeta različica Claude Code `2.1.258`; preverjanje brez povezave in v živo je bilo nazadnje izvedeno
-> na različici `2.1.220`.** Pripeta različica `2.1.220` je uspešno izvedla tri izolirane scenarije prek Devin CLI
-> `3000.2.17` in modela `swe-1-7-lightning`; ta zadnji preizkus v živo je potrdil izvedbe `Read`,
-> `Edit` in `Bash` pod nadzorom odjemalca, uspešne rezultate `npm test`, odkrivanje projektnih ukazov in veščin,
-> usmerjanje izključno prek Devina ter ničelni odhodni promet do storitve Claude. Pripeta različica je bila nato povišana na `2.1.258`
-> (generacijo CLI-ja, ki jo posnema identiteta Claude v OmniRoute, in prvo linijo, ki
-> izvorno vključuje raven Fable 5.1). Pri novi pripeti različici sta bila namestitveni sloj in `claude --version`
-> preverjena na pripeti osnovni sliki, zbirka enotnih testov mostu, `compose config` in
-> statični dokaz izolacije pa so uspešni — vendar lažni scenarij brez povezave in zbirka treh scenarijev
-> v živo še nista bila ponovno izvedena. Pred uporabo mostu s to pripeto različico ju ponovno izvedite
-> (glejte »Posodabljanje pripetih orodij«).
+Za klice orodij, ki so v lasti odjemalca, usmerite prek `devin-cli-agentic` (alias `dva`), ponudnika, ki je zmožen orodja Claude-format. Podedovani izvajalec `devin-cli` (`dv`) ACP je samo besedilni: izvaja povzemalnik brez orodij Devin in ne more vrniti klicev orodij. Njegovi metapodatki modela so ustrezno označeni, tako da se jim bo izognilo kombinirano usmerjanje, ki ga zahteva orodje.
+
+> **Trenutno stanje: pripeta koda Claude `2.1.337` in Devin CLI `3000.16.16`; preverjanje brez povezave in v živo nazadnje posneto na `2.1.220`.** Zatič `2.1.220` je zaključil tri izolirane scenarije prek Devin CLI `3000.2.17` in modela `swe-1-7-lightning`; ta zadnji zagon v živo je dokazal obračanja `Read`, `Edit` in `Bash` v lasti odjemalca, uspešne rezultate `npm test`, odkrivanje projektnih ukazov in veščin, usmerjanje samo za Devin in nič izstopa Claude. Zatiči so bili nato dvignjeni na `2.1.258` in kasneje na `2.1.337` z Devin CLI `3000.16.16` in Node `26.15.1`. Prejšnja lokalna validacija na pripeti osnovni sliki (linux/arm64) je zajemala plasti za namestitev orodja, kontrolno vsoto arhiva Devin, `claude --version` / `devin --version` in `compose config`; potrditev na vozlišču `26.15.1` je še v teku. Lažni scenarij brez povezave in nabor treh scenarijev v živo nista bila ponovno zagnana od `2.1.220`. Znova jih zaženite (glejte "Posodobitev pripetih orodij"), preden se zanesete na most s temi zatiči.
 
 ## Arhitektura
 
 ```text
-Claude Code 2.1.258 (izoliran korenski Linuxov vsebnik brez korenskih pravic)
+Claude Code 2.1.337 (isolated non-root Linux container)
   -> http://omniroute:20128/v1/messages
-  -> devin-cli-agentic (oblika Claude, ponudnik brez preverjanja pristnosti)
-  -> devin acp --agent-type summarizer (uradni ACP stdio, brez orodij Devin)
-  -> račun Devin v namenskem nosilcu devin-auth
+  -> devin-cli-agentic (Claude-format, no-auth provider)
+  -> devin acp --agent-type summarizer (official ACP stdio, no Devin tools)
+  -> Devin account in the dedicated devin-auth volume
 ```
 
-Privzeti agent ACP uradnega CLI-ja lahko izvaja lastna orodja, zato ga ta most ne uporablja.
-Zažene nespremenljivi agent ACP `summarizer`, katerega uradni način CLI nima orodij, in
-serializirano zahtevo Anthropic uokviri kot sled izvajanja. Ko je potrebno drugo dejanje pod
-nadzorom Clauda, mora odziv vsebovati natanko eno ovojnico odjemalskega orodja. Vsak ACP
-`tool_call` ali `tool_call_update` je zavrnjen, preden je odziv mogoče označiti kot
-uspešen.
+Uradni privzeti agent CLIACP lahko izvaja lastna orodja, zato ga ta most ne uporablja. Zažene fiksni agent `summarizer` ACP, katerega uradni način CLI nima orodij, in uokvirja serializirano zahtevo Anthropic kot sled izvajanja. Ko je potrebno drugo dejanje v lasti Clauda, mora odgovor vsebovati natanko eno ovojnico odjemalskega orodja. Vsak ACP `tool_call` ali `tool_call_update` je zavrnjen, preden se odgovor lahko prijavi kot uspešen.
 
-Serializator v `open-sse/executors/devin-agentic/serializer.ts` ohrani `system`,
-`text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` in
-orodja, ki jih posreduje Claude Code. Slike in neznani bloki povzročijo izrecno napako. Veliki rezultati orodij
-uporabljajo vidno oznako skrajšanja.
+Serializator v `open-sse/executors/devin-agentic/serializer.ts` ohranja `system`, `text`, `tool_use`, `tool_result`, `thinking`, `redacted_thinking`, `tool_choice` in orodja, ki jih ponuja koda Claude. Slike in neznani bloki izrecno ne delujejo. Rezultati velikih orodij uporabljajo viden marker prirezovanja.
 
-Razčlenjevalnik sprejme eno samostojno ovojnico `<tool>{...}</tool>` na obrat modela. Ime
-preveri glede na seznam orodij zahteve, argumente preveri glede na JSON Schema tega orodja,
-zavrne mešanico pripovednega besedila in dejanj ter dovoli en omejen poskus popravka. Claude Code nato
-lokalno izvede nastali Anthropic `tool_use` in pošlje `tool_result` nazaj prek
-OmniRoute.
+Razčlenjevalnik sprejme eno samostojno ovojnico `<tool>{...}</tool>` na obrat modela. Preveri ime glede na seznam orodij zahteve, potrdi argumente proti shemi JSON tega orodja, zavrne mešani narrative/actions in dovoli eno omejeno popravilo. koda Claude nato lokalno izvede nastali Anthropic `tool_use` in pošlje `tool_result` nazaj prek OmniRoute.
+
+## Samodejno usmerjanje
+
+Ponudnik je upravičen do vključitve v nabore kandidatov `auto/*` storitve OmniRoute, kadar ni
+blokiran. Upravičenost kandidata ne zagotavlja izbire: strategija usmerjanja kombinacije (na
+primer zadnji znani uspešni ponudnik) lahko daje prednost drugemu ponudniku. Kadar mora vsaka
+zahteva potekati prek Devina, uporabite `dva/<model>` ali kombinacijo, ki daje prednost Devinu.
 
 ## Izolacija in model groženj
 
-Namestitev, račun in konfiguracija Clauda v gostitelju so zunaj obsega in se obravnavajo kot
-prepovedani. Storitve Compose:
+Namestitev, račun in konfiguracija Claude na gostitelju niso vključeni v obseg in se
+obravnavajo kot prepovedani. Storitve Compose:
 
 - se izvajajo kot UID/GID `10001:10001`, z datotečnim sistemom korena samo za branje, odstranjenimi zmogljivostmi in
   možnostjo `no-new-privileges`;
-- uporabljajo zasebni `/home/bridge`, namenski nosilec konfiguracije Claude, izolirane podatke OmniRoute
+- uporabljajo zasebni `/home/bridge`, namenski nosilec za konfiguracijo Claude, izolirane podatke OmniRoute
   in ločen nosilec `devin-auth`;
-- priklapljajo samo začasne delovne prostore/dokaze `.sandbox`;
-- ne priklapljajo domačega imenika gostitelja, storitve Keychain, SSH-ja, poverilnic za oblak ali vtičnice Docker;
-- sestavijo izrecna okolja in odstranijo spremenljivke za API Anthropic, OAuth ter usmerjanje;
-- usmerjajo sklepanje Claude Code samo na `http://omniroute:20128` z lokalnim ključem.
+- priklapljajo samo začasne delovne prostore/dokazila `.sandbox`;
+- ne priklapljajo domače mape gostitelja, Keychaina, poverilnic SSH, poverilnic za storitve v oblaku ali vtičnice Docker;
+- ustvarjajo eksplicitna okolja in odstranijo spremenljivke za API/OAuth/usmerjanje Anthropic;
+- usmerjajo sklepanje Claude Code izključno na `http://omniroute:20128` z lokalnim ključem.
 
-Profil brez povezave uporablja notranje omrežje. V profilu v živo OmniRoute dosega
-uradne končne točke Devin samo prek `network-guard`; nepovezani cilji so zavrnjeni.
-Claude Code ima ločeno zaščito odhodnega prometa, ki zavrne vse povezave, in lahko doseže samo lokalno storitev OmniRoute
-prek `NO_PROXY`. Datoteke revizije zaščite priklaplja samo njihov proces zaščite. Skripti
-preverijo lastništvo datotek, način, število povezav in vsako odločitev, preden izvozijo
-dokaze brez žetonov.
+Profil brez povezave uporablja notranje omrežje. V profilu v živo OmniRoute dostopa do
+uradnih končnih točk Devin samo prek `network-guard`; nepovezani cilji so zavrnjeni.
+Claude Code ima ločeno zaščito izhodnega prometa, ki zavrača ves promet, in lahko doseže samo lokalno storitev OmniRoute
+prek `NO_PROXY`. Datoteke revizije zaščit so priklopljene samo v njihov proces zaščite.
+Skripti preverijo lastništvo datotek, način, število povezav in vsako odločitev, preden izvozijo
+dokazila brez žetonov.
 
 Dokaz izolacije zaženite neodvisno:
 
@@ -75,10 +60,10 @@ Dokaz izolacije zaženite neodvisno:
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Preveri topologijo, poimenovane priklope, nastavitve brez korenskih pravic/samo za branje, izrecno lokalno usmerjanje,
+Preveri topologijo, imenovane priklope, nastavitve za nekorenskega uporabnika in samo za branje, eksplicitno lokalno usmerjanje,
 odsotnost občutljivih okoljskih spremenljivk, odsotnost vtičnice Docker, blokiran dostop do
-`api.anthropic.com` in `claude.ai`, izbiro ponudnika izključno Devin ter izrecno napako, ko
-zaledna storitev ACP ni na voljo.
+`api.anthropic.com` in `claude.ai`, izbiro ponudnika izključno Devin ter eksplicitno napako, ko
+zaledni sistem ACP ni na voljo.
 
 ## Prva nastavitev in običajna uporaba
 
@@ -94,7 +79,9 @@ Overite samo izolirani nosilec Devin:
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/login-devin
 ```
 
-Ukaz za prijavo uporablja uradni postopek z ročnim žetonom, namenjen oddaljenim okoljem oziroma okoljem vsebnikov. Vrednost se vnese neposredno v poziv CLI; ne posreduje se kot argument procesa, ne zapisuje se v Git in ne kopira se iz gostitelja.
+Ukaz za prijavo uporablja uradni postopek z ročnim žetonom, namenjen oddaljenim/vsebniškim
+okoljem. Vrednost se vnese neposredno v poziv CLI; ni posredovana kot
+argument procesa, zapisana v Git ali kopirana z gostitelja.
 
 Zaženite izolirano izvajalno okolje Claude Code:
 
@@ -102,11 +89,14 @@ Zaženite izolirano izvajalno okolje Claude Code:
 ./scripts/devin-bridge/launch
 ```
 
-`launch` pred zagonom Claude Code v vsebniku znova preveri izolacijo, overjanje Devin in odkrivanje modelov. Nikoli ne zažene gostiteljeve izvršljive datoteke Claude. Vzdevke modelov lahko nastavite v `.env.devin-bridge`; vsaka nastavljena vrednost mora ohraniti predpono `devin-cli-agentic/`.
+`launch` pred zagonom vsebniškega okolja Claude Code ponovno preveri izolacijo, overjanje Devin in odkrivanje modelov.
+Nikoli ne zažene izvršljive datoteke Claude na gostitelju. Vzdevke modelov je mogoče
+nastaviti v `.env.devin-bridge`; vsaka konfigurirana vrednost mora ohraniti
+predpono `devin-cli-agentic/`.
 
 ## Ukazi za preverjanje
 
-Ponovljiva pot brez povezave ne zahteva računa Devin in med izvajanjem nima dostopa do interneta:
+Ponovljiva pot brez povezave ne zahteva računa Devin in med izvajanjem ne uporablja interneta:
 
 ```bash
 ./scripts/devin-bridge/test-unit
@@ -115,48 +105,56 @@ Ponovljiva pot brez povezave ne zahteva računa Devin in med izvajanjem nima dos
 ./scripts/devin-bridge/verify-anthropic-isolation
 ```
 
-Overjena izbirna pot v živo je:
+Overjena pot v živo, ki zahteva izrecno vključitev, je:
 
 ```bash
 ENABLE_LIVE_DEVIN_TESTS=1 ./scripts/devin-bridge/test-live-devin
 ```
 
-Izvajalnik v živo med scenariji počaka, da prepreči sunkovito odpiranje sej ACP, in namesto zanašanja na besedilne trditve preverja strukturirane dogodke toka Claude. Njegovi trije scenariji dokazujejo:
+Izvajalnik v živo med scenariji počaka, da prepreči množično odpiranje sej ACP, in
+preverja strukturirane dogodke toka Claude, namesto da bi zaupal besedilnim trditvam. Njegovi trije
+scenariji dokazujejo:
 
 1. neposredno branje projekta in analizo napak;
 2. dejanski `Edit`, odjemalčevo izvajanje `Bash` `npm test` in končni rezultat;
-3. odkrivanje `/bridge-check` in `bridge-proof`, branje projekta, še eno uspešno odjemalčevo izvajanje `npm test` ter dokončanje brez čakajočega dela.
+3. odkrivanje `/bridge-check` in `bridge-proof`, branje projekta, še eno uspešno
+   odjemalčevo izvajanje `npm test` ter dokončanje brez čakajočega dela.
 
-Končna kontrolna točka preveri tudi revizijo omrežja Devin in zahteva, da revizija izhodnega prometa Claude ostane prazna.
+Končni prehod preveri tudi revizijo omrežja Devin in zahteva, da revizija izhodnega prometa Claude
+ostane prazna.
 
 ## Posodabljanje pripetih orodij
 
-Slika pripne Node, Claude Code in Devin CLI v datoteki `docker/devin-bridge/Dockerfile`. Za posodobitev:
+Slika pripne različice Node, Claude Code in Devin CLI v datoteki
+`docker/devin-bridge/Dockerfile`. Za posodobitev:
 
 1. spremenite izrecno navedene različice;
-2. zamenjajte kontrolni vsoti arhivov Devin za obe arhitekturi z vrednostma za uradni artefakt;
+2. zamenjajte kontrolni vsoti arhivov Devin za obe arhitekturi z vrednostma za uradni
+   artefakt;
 3. znova zgradite sliko in zaženite vse ukaze za preverjanje brez povezave;
-4. preverite različice znotraj slike;
-5. znova zaženite overjeni paket treh scenarijev v živo.
+4. potrdite različice znotraj slike;
+5. znova zaženite overjeno živo zbirko treh scenarijev.
 
-Nobenega od CLI-jev ne namestite globalno na gostitelja in preverjanja kontrolne vsote ne nadomestite z nepreverjenim prenosom.
+Nobenega od obeh orodij CLI ne nameščajte globalno v gostiteljskem sistemu in preverjanja
+kontrolne vsote ne nadomestite z nepreverjenim prenosom.
 
-## Diagnosticiranje in čiščenje
+## Diagnostika in čiščenje
 
 - `docker compose -f docker/devin-bridge/compose.yml --profile offline logs omniroute`
-  prikaže lokalno usmerjanje in prečiščene napake izvajalnika.
-- `.sandbox/evidence/mock-acp.jsonl` beleži deterministična lažna dejanja ACP.
+  prikazuje lokalno usmerjanje in prečiščene napake izvajalnika.
+- `.sandbox/evidence/mock-acp.jsonl` beleži deterministična simulirana dejanja ACP.
 - `.sandbox/evidence/claude-stream.jsonl` beleži dejanski zagon Claude Code brez povezave.
-- `.sandbox/evidence/live-*.jsonl` beleži tri preverjene tokove v živo.
-- `.sandbox/evidence/egress.jsonl` in `.sandbox/evidence/claude-egress.jsonl` sta preverjeni kopiji revizij varoval brez žetonov.
+- `.sandbox/evidence/live-*.jsonl` beleži tri preverjene žive tokove.
+- `.sandbox/evidence/egress.jsonl` in `.sandbox/evidence/claude-egress.jsonl` sta preverjeni
+  kopiji revizij varovala brez žetonov.
 
-Ustavite vsebnike in omrežja v lasti mostu, pri tem pa ohranite nosilce za prijavo in konfiguracijo:
+Ustavite pripadajoče vsebnike in omrežja, pri tem pa ohranite nosilce za prijavo in konfiguracijo:
 
 ```bash
 ./scripts/devin-bridge/clean
 ```
 
-Odstranite celotno okolje v lasti mostu, vključno z imenovanimi nosilci:
+Odstranite celotno okolje, ki pripada mostu, vključno z imenovanimi nosilci:
 
 ```bash
 ./scripts/devin-bridge/clean --all
@@ -164,9 +162,9 @@ Odstranite celotno okolje v lasti mostu, vključno z imenovanimi nosilci:
 
 ## Omejitve
 
-- Most uporablja fiksno vlogo `summarizer` brez orodij, ker Devin CLI `3000.2.17` ne ponuja nevtralnega agenta ACP brez orodij. Vmesnik kompenzira vmesne odgovore v obliki povzetkov, vendar lahko en omejen poskus popravka kljub temu izrecno spodleti.
-- Aktivni klici ACP lahko vrnejo prehodne odgovore `502`/`504`. Preskusno ogrodje časovno razporedi scenarije; trajna napaka ostane varno zaprta in nikoli ne izbere drugega ponudnika.
-- Kontekst ACP se znova sestavi iz vsake zahteve Anthropic; vezanosti na proces/sejo ni.
-- Podprt je en klic orodja na odgovor modela; vzporedni klici so zavrnjeni.
-- Slike izrecno niso podprte. Zmožnosti vida, izpis razmišljanja, nastavitve ravni truda in kontekstno okno velikosti 1M niso oglaševani.
-- SSE uporablja veljavne dogodke življenjskega cikla Anthropic, vendar se odda šele po tem, ko je zbran omejeni obrat ACP; deli ACP se ne posredujejo sproti.
+- Most se opira na fiksno vlogo `summarizer` brez orodij, ker Devin CLI (preverjeno na `3000.2.17`) ne izpostavi nevtralnega agenta ACP brez orodij. Adapter kompenzira vmesne odzive v obliki povzetka, vendar lahko eno omejeno popravilo še vedno izrecno ne uspe.
+- Klici ACP v živo lahko vrnejo prehodne odgovore `502`/`504`. Scenariji prostorov za pasove; trajna napaka ostane fail-closed in nikoli ne izbere drugega ponudnika.
+- kontekst ACP je rekonstruiran iz vsake zahteve Anthropic ; ni process/session afinitete.
+- En klic orodja je podprt na odziv modela; vzporedni klici so zavrnjeni.
+- Slike izrecno niso podprte. Vizija, rezultat razmišljanja, kontrole napora in kontekstno okno 1M se ne oglašujejo.
+- SSE uporablja veljavne dogodke življenjskega cikla Anthropic, vendar se odda po zbiranju omejenega obrata ACP ; kosi ACP se ne posredujejo postopoma.

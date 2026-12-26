@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_അവസാനം പുതുക്കിയത്: 2026-06-28_
+🌐 **ഭാഷകൾ:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## എക്സിക്യൂട്ടീവ് സംഗ്രഹം
 
-Next.js അടിസ്ഥാനമാക്കി നിർമ്മിച്ച ഒരു ലോക്കൽ AI റൂട്ടിംഗ് ഗേറ്റ്വേയും ഡാഷ്ബോർഡുമാണ് OmniRoute.
-ഇത് ഒരൊറ്റ OpenAI-അനുയോജ്യമായ എൻഡ്പോയിന്റ് (`/v1/*`) നൽകുകയും വിവർത്തനം, ഫാൾബാക്ക്, ടോക്കൺ പുതുക്കൽ, ഉപയോഗ ട്രാക്കിംഗ് എന്നിവയോടെ ഒന്നിലധികം അപ്സ്ട്രീം പ്രൊവൈഡറുകളിലുടനീളം ട്രാഫിക് റൂട്ട് ചെയ്യുകയും ചെയ്യുന്നു.
+Next.js അടിസ്ഥാനമാക്കി നിർമ്മിച്ച ലോക്കൽ AI റൂട്ടിംഗ് ഗേറ്റ്വേയും ഡാഷ്ബോർഡുമാണ് OmniRoute.
+ഇത് ഒരൊറ്റ OpenAI-അനുയോജ്യ എൻഡ്പോയിന്റ് (`/v1/*`) നൽകുകയും, വിവർത്തനം, ഫാൾബാക്ക്, ടോക്കൺ പുതുക്കൽ, ഉപയോഗ ട്രാക്കിംഗ് എന്നിവയോടെ നിരവധി അപ്സ്ട്രീം പ്രൊവൈഡർമാർക്കിടയിൽ ട്രാഫിക് റൂട്ട് ചെയ്യുകയും ചെയ്യുന്നു.
 
 പ്രധാന ശേഷികൾ:
 
-- CLI/ടൂളുകൾക്കായുള്ള OpenAI-അനുയോജ്യമായ API ഇന്റർഫേസ് (355 പ്രൊവൈഡറുകൾ, 108 എക്സിക്യൂട്ടറുകൾ)
+- CLI/ടൂളുകൾക്കായുള്ള OpenAI-അനുയോജ്യ API ഉപരിതലം (541 പ്രൊവൈഡർമാർ, 159 എക്സിക്യൂട്ടർ മോഡ്യൂളുകൾ)
 - പ്രൊവൈഡർ ഫോർമാറ്റുകൾക്കിടയിലെ അഭ്യർത്ഥന/പ്രതികരണ വിവർത്തനം
-- മോഡൽ കോംബോ ഫാൾബാക്ക് (ഒന്നിലധികം മോഡലുകളുടെ ക്രമം)
-- `compositeTiers` അനുസരിച്ചുള്ള റൺടൈം ക്രമീകരണത്തോടെ ഘടനാബദ്ധമായ കോംബോ ഘട്ടങ്ങൾ (`provider + model + connection`)
+- മോഡൽ കോംബോ ഫാൾബാക്ക് (മൾട്ടി-മോഡൽ സീക്വൻസ്)
+- ഘടനാപരമായ കോംബോ ഘട്ടങ്ങൾ (`provider + model + connection`), `compositeTiers` ഉപയോഗിച്ചുള്ള റൺടൈം ക്രമീകരണം
 - അക്കൗണ്ട്-തല ഫാൾബാക്ക് (ഓരോ പ്രൊവൈഡറിനും ഒന്നിലധികം അക്കൗണ്ടുകൾ)
-- പ്രധാന ചാറ്റ് പാതയിലെ ക്വോട്ട പ്രീഫ്ലൈറ്റും ക്വോട്ടയെ പരിഗണിക്കുന്ന P2C അക്കൗണ്ട് തിരഞ്ഞെടുപ്പും
-- OAuth + API-key പ്രൊവൈഡർ കണക്ഷൻ മാനേജ്മെന്റ് (22 OAuth പ്രൊവൈഡർ മൊഡ്യൂളുകൾ)
-- `/v1/embeddings` വഴിയുള്ള എംബെഡിംഗ് സൃഷ്ടിക്കൽ (18 പ്രൊവൈഡറുകൾ)
-- `/v1/images/generations` വഴിയുള്ള ഇമേജ് സൃഷ്ടിക്കൽ (10+ പ്രൊവൈഡറുകൾ, 20+ മോഡലുകൾ)
-- `/v1/audio/transcriptions` വഴിയുള്ള ഓഡിയോ ട്രാൻസ്ക്രിപ്ഷൻ (18 പ്രൊവൈഡറുകൾ)
-- `/v1/audio/speech` വഴിയുള്ള ടെക്സ്റ്റ്-ടു-സ്പീച്ച് (24 ബിൽറ്റ്-ഇൻ പ്രൊവൈഡറുകൾ)
-- `/v1/videos/generations` വഴിയുള്ള വീഡിയോ സൃഷ്ടിക്കൽ (ComfyUI + SD WebUI)
-- `/v1/music/generations` വഴിയുള്ള സംഗീത സൃഷ്ടിക്കൽ (ComfyUI)
-- `/v1/search` വഴിയുള്ള വെബ് തിരയൽ (20 പ്രൊവൈഡറുകൾ)
+- പ്രധാന ചാറ്റ് പാതയിലെ ക്വോട്ട പ്രീഫ്ലൈറ്റും ക്വോട്ടിനെ പരിഗണിക്കുന്ന P2C അക്കൗണ്ട് തിരഞ്ഞെടുപ്പും
+- OAuth + API-കീ പ്രൊവൈഡർ കണക്ഷൻ മാനേജ്മെന്റ് (27 OAuth പ്രൊവൈഡർ മോഡ്യൂളുകൾ)
+- `/v1/embeddings` വഴി എംബെഡിംഗ് ജനറേഷൻ (18 പ്രൊവൈഡർമാർ)
+- `/v1/images/generations` വഴി ഇമേജ് ജനറേഷൻ (10-ലധികം പ്രൊവൈഡർമാർ, 20-ലധികം മോഡലുകൾ)
+- `/v1/audio/transcriptions` വഴി ഓഡിയോ ട്രാൻസ്ക്രിപ്ഷൻ (18 പ്രൊവൈഡർമാർ)
+- `/v1/audio/speech` വഴി ടെക്സ്റ്റ്-ടു-സ്പീച്ച് (24 ബിൽറ്റ്-ഇൻ പ്രൊവൈഡർമാർ)
+- `/v1/videos/generations` വഴി വീഡിയോ ജനറേഷൻ (ComfyUI + SD WebUI)
+- `/v1/music/generations` വഴി സംഗീത ജനറേഷൻ (ComfyUI)
+- `/v1/search` വഴി വെബ് തിരയൽ (20 പ്രൊവൈഡർമാർ)
 - `/v1/moderations` വഴിയുള്ള മോഡറേഷനുകൾ
-- `/v1/rerank` വഴിയുള്ള പുനഃറാങ്കിംഗ്
-- റീസണിംഗ് മോഡലുകൾക്കായുള്ള തിങ്ക് ടാഗ് പാർസിംഗ് (`<think>...</think>`)
-- കർശനമായ OpenAI SDK അനുയോജ്യതയ്ക്കായുള്ള പ്രതികരണ ശുദ്ധീകരണം
-- വിവിധ പ്രൊവൈഡറുകൾ തമ്മിലുള്ള അനുയോജ്യതയ്ക്കായുള്ള റോൾ നോർമലൈസേഷൻ (developer→system, system→user)
-- ഘടനാബദ്ധമായ ഔട്ട്പുട്ട് പരിവർത്തനം (json_schema → Gemini responseSchema)
-- പ്രൊവൈഡറുകൾ, കീകൾ, അപരനാമങ്ങൾ, കോംബോകൾ, ക്രമീകരണങ്ങൾ, വിലനിർണ്ണയം എന്നിവയ്ക്കായുള്ള ലോക്കൽ പെർസിസ്റ്റൻസ് (122 DB മൊഡ്യൂളുകൾ)
+- `/v1/rerank` വഴിയുള്ള റീറാങ്കിംഗ്
+- റീസണിംഗ് മോഡലുകൾക്കായുള്ള Think ടാഗ് പാർസിംഗ് (`<think>...</think>`)
+- കർശനമായ OpenAI SDK അനുയോജ്യതയ്ക്കായുള്ള പ്രതികരണ സാനിറ്റൈസേഷൻ
+- ക്രോസ്-പ്രൊവൈഡർ അനുയോജ്യതയ്ക്കായുള്ള റോൾ നോർമലൈസേഷൻ (developer→system, system→user)
+- ഘടനാപരമായ ഔട്ട്പുട്ട് പരിവർത്തനം (json_schema → Gemini responseSchema)
+- പ്രൊവൈഡർമാർ, കീകൾ, അപരനാമങ്ങൾ, കോംബോകൾ, ക്രമീകരണങ്ങൾ, വിലനിർണ്ണയം എന്നിവയ്ക്കായുള്ള ലോക്കൽ പെർസിസ്റ്റൻസ് (122 DB മോഡ്യൂളുകൾ)
 - ഉപയോഗം/ചെലവ് ട്രാക്കിംഗും അഭ്യർത്ഥന ലോഗിംഗും
-- ഒന്നിലധികം ഉപകരണങ്ങൾ/സ്റ്റേറ്റ് സമന്വയിപ്പിക്കുന്നതിനുള്ള ഐച്ഛിക ക്ലൗഡ് സിങ്ക്
-- API ആക്സസ് നിയന്ത്രണത്തിനായുള്ള IP അനുവദനീയപട്ടിക/തടയൽപട്ടിക
-- തിങ്കിംഗ് ബജറ്റ് മാനേജ്മെന്റ് (പാസ്ത്രൂ/ഓട്ടോ/കസ്റ്റം/അഡാപ്റ്റീവ്)
+- മൾട്ടി-ഡിവൈസ്/സ്റ്റേറ്റ് സിങ്കിനായുള്ള ഐച്ഛിക ക്ലൗഡ് സിങ്ക്
+- API ആക്സസ് നിയന്ത്രണത്തിനായുള്ള IP അനുവദനാപട്ടിക/തടയൽപ്പട്ടിക
+- തിങ്കിംഗ് ബജറ്റ് മാനേജ്മെന്റ് (passthrough/auto/custom/adaptive)
 - ഗ്ലോബൽ സിസ്റ്റം പ്രോംപ്റ്റ് ഇൻജക്ഷൻ
 - സെഷൻ ട്രാക്കിംഗും ഫിംഗർപ്രിന്റിംഗും
 - പ്രൊവൈഡർ-നിർദ്ദിഷ്ട പ്രൊഫൈലുകളോടുകൂടിയ ഓരോ അക്കൗണ്ടിനുമുള്ള മെച്ചപ്പെടുത്തിയ റേറ്റ് ലിമിറ്റിംഗ്
-- പ്രൊവൈഡർ പ്രതിരോധശേഷിക്കായുള്ള സർക്യൂട്ട് ബ്രേക്കർ പാറ്റേൺ
+- പ്രൊവൈഡർ സ്ഥിരതയ്ക്കായുള്ള സർക്യൂട്ട് ബ്രേക്കർ പാറ്റേൺ
 - മ്യൂട്ടക്സ് ലോക്കിംഗോടുകൂടിയ ആന്റി-തണ്ടറിംഗ് ഹെർഡ് സംരക്ഷണം
-- സിഗ്നേച്ചർ അടിസ്ഥാനമാക്കിയുള്ള അഭ്യർത്ഥന ഡിഡ്യൂപ്ലിക്കേഷൻ കാഷെ
+- സിഗ്നേച്ചർ-അടിസ്ഥാനത്തിലുള്ള അഭ്യർത്ഥന ഡീഡ്യൂപ്ലിക്കേഷൻ കാഷെ
 - ഡൊമെയ്ൻ ലെയർ: ചെലവ് നിയമങ്ങൾ, ഫാൾബാക്ക് നയം, ലോക്കൗട്ട് നയം
-- കോൺടെക്സ്റ്റ് റിലേ: അക്കൗണ്ട് റൊട്ടേഷനിലുടനീളം തുടർച്ച നിലനിർത്തുന്നതിനുള്ള സെഷൻ കൈമാറ്റ സംഗ്രഹങ്ങൾ
-- ഡൊമെയ്ൻ സ്റ്റേറ്റ് പെർസിസ്റ്റൻസ് (ഫാൾബാക്കുകൾ, ബജറ്റുകൾ, ലോക്കൗട്ടുകൾ, സർക്യൂട്ട് ബ്രേക്കറുകൾ എന്നിവയ്ക്കുള്ള SQLite റൈറ്റ്-ത്രൂ കാഷെ)
-- കേന്ദ്രീകൃത അഭ്യർത്ഥന വിലയിരുത്തലിനുള്ള പോളിസി എൻജിൻ (ലോക്കൗട്ട് → ബജറ്റ് → ഫാൾബാക്ക്)
+- Context Relay: അക്കൗണ്ട് റൊട്ടേഷൻ തുടർച്ചയ്ക്കായുള്ള സെഷൻ കൈമാറ്റ സംഗ്രഹങ്ങൾ
+- ഡൊമെയ്ൻ സ്റ്റേറ്റ് പെർസിസ്റ്റൻസ് (ഫാൾബാക്കുകൾ, ബജറ്റുകൾ, ലോക്കൗട്ടുകൾ, സർക്യൂട്ട് ബ്രേക്കറുകൾക്കായുള്ള SQLite write-through കാഷെ)
+- കേന്ദ്രീകൃത അഭ്യർത്ഥന മൂല്യനിർണ്ണയത്തിനായുള്ള പോളിസി എഞ്ചിൻ (ലോക്കൗട്ട് → ബജറ്റ് → ഫാൾബാക്ക്)
 - p50/p95/p99 ലേറ്റൻസി അഗ്രിഗേഷനോടുകൂടിയ അഭ്യർത്ഥന ടെലിമെട്രി
 - `combo_execution_key` / `combo_step_id` വഴിയുള്ള കോംബോ ടാർഗറ്റ് ടെലിമെട്രിയും ചരിത്രപരമായ കോംബോ ടാർഗറ്റ് ആരോഗ്യനിലയും
-- എൻഡ്-ടു-എൻഡ് ട്രേസിംഗിനായുള്ള കോറിലേഷൻ ID (X-Request-Id)
-- ഓരോ API കീയ്ക്കും ഓപ്റ്റ്-ഔട്ട് സൗകര്യമുള്ള കംപ്ലയൻസ് ഓഡിറ്റ് ലോഗിംഗ്
-- LLM ഗുണനിലവാര ഉറപ്പിനായുള്ള ഇവാൽ ഫ്രെയിംവർക്ക്
-- തത്സമയ പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കർ നിലയോടുകൂടിയ ആരോഗ്യ ഡാഷ്ബോർഡ്
-- 3 ട്രാൻസ്പോർട്ടുകളോടുകൂടിയ MCP Server (110 ടൂളുകൾ) (stdio/SSE/Streamable HTTP)
-- സ്കില്ലുകളും ടാസ്ക് ലൈഫ്സൈക്കിളുമുള്ള A2A Server (JSON-RPC 2.0 + SSE)
+- എൻഡ്-ടു-എൻഡ് ട്രേസിംഗിനായുള്ള കോറലേഷൻ ID (X-Request-Id)
+- ഓരോ API കീയ്ക്കുമുള്ള ഒഴിവാക്കൽ സൗകര്യത്തോടുകൂടിയ കംപ്ലയൻസ് ഓഡിറ്റ് ലോഗിംഗ്
+- LLM ഗുണനിലവാര ഉറപ്പിനായുള്ള Eval ഫ്രെയിംവർക്ക്
+- റിയൽ-ടൈം പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കർ നിലയോടുകൂടിയ ഹെൽത്ത് ഡാഷ്ബോർഡ്
+- MCP Server (110 ടൂളുകൾ), 3 ട്രാൻസ്പോർട്ടുകളോടെ (stdio/SSE/Streamable HTTP)
+- കഴിവുകളും ടാസ്ക് ലൈഫ്സൈക്കിളും ഉള്ള A2A Server (JSON-RPC 2.0 + SSE)
 - മെമ്മറി സിസ്റ്റം (എക്സ്ട്രാക്ഷൻ, ഇൻജക്ഷൻ, റിട്രീവൽ, സംഗ്രഹിക്കൽ)
-- സ്കിൽസ് സിസ്റ്റം (രജിസ്ട്രി, എക്സിക്യൂട്ടർ, സാൻഡ്ബോക്സ്, ബിൽറ്റ്-ഇൻ സ്കില്ലുകൾ)
-- സർട്ടിഫിക്കറ്റ് മാനേജ്മെന്റും DNS കൈകാര്യം ചെയ്യലുമുള്ള MITM പ്രോക്സി
+- Skills സിസ്റ്റം (രജിസ്ട്രി, എക്സിക്യൂട്ടർ, സാൻഡ്ബോക്സ്, ബിൽറ്റ്-ഇൻ skills)
+- സർട്ടിഫിക്കറ്റ് മാനേജ്മെന്റും DNS കൈകാര്യം ചെയ്യലും ഉള്ള MITM പ്രോക്സി
 - പ്രോംപ്റ്റ് ഇൻജക്ഷൻ ഗാർഡ് മിഡിൽവെയർ
-- Caveman, RTK, സ്റ്റാക്ക്ഡ് പൈപ്പ്ലൈനുകൾ, കംപ്രഷൻ കോംബോകൾ, ഭാഷാ പാക്കുകൾ, അനലിറ്റിക്സ് എന്നിവയോടുകൂടിയ പ്രോംപ്റ്റ് കംപ്രഷൻ പൈപ്പ്ലൈൻ
+- Caveman, RTK, സ്റ്റാക്ക്ഡ് പൈപ്പ്ലൈനുകൾ, കംപ്രഷൻ കോംബോകൾ, ഭാഷാ പാക്കുകൾ, അനലിറ്റിക്സ് എന്നിവയുള്ള പ്രോംപ്റ്റ് കംപ്രഷൻ പൈപ്പ്ലൈൻ
 - ACP (Agent Communication Protocol) രജിസ്ട്രി
-- മൊഡ്യൂളാർ OAuth പ്രൊവൈഡറുകൾ (`src/lib/oauth/providers/`-ന് കീഴിലുള്ള 22 പ്രത്യേക മൊഡ്യൂളുകൾ)
+- മോഡുലാർ OAuth പ്രൊവൈഡർമാർ (`src/lib/oauth/providers/`-ന് കീഴിലുള്ള 22 വ്യക്തിഗത മോഡ്യൂളുകൾ)
 - അൺഇൻസ്റ്റാൾ/പൂർണ്ണ-അൺഇൻസ്റ്റാൾ സ്ക്രിപ്റ്റുകൾ
-- OAuth എൻവയോൺമെന്റ് റിപ്പയർ ആക്ഷൻ
-- OpenAI-അനുയോജ്യമായ WS ക്ലയന്റുകൾക്കായുള്ള WebSocket ബ്രിഡ്ജ് (`/v1/ws`)
-- സിങ്ക് ടോക്കൺ മാനേജ്മെന്റ് (ഇഷ്യൂ/റിവോക്ക്, ETag-പതിപ്പിട്ട കോൺഫിഗ് ബണ്ടിൽ ഡൗൺലോഡ്)
+- OAuth എൻവയോൺമെന്റ് റിപ്പയർ പ്രവർത്തനം
+- OpenAI-അനുയോജ്യ WS ക്ലയന്റുകൾക്കായുള്ള WebSocket ബ്രിഡ്ജ് (`/v1/ws`)
+- സിങ്ക് ടോക്കൺ മാനേജ്മെന്റ് (ഇഷ്യൂ/റിവോക്ക്, ETag-വേർഷൻ ചെയ്ത കോൺഫിഗറേഷൻ ബണ്ടിൽ ഡൗൺലോഡ്)
 - GLM Thinking (`glmt`) ഫസ്റ്റ്-ക്ലാസ് പ്രൊവൈഡർ പ്രീസെറ്റ്
 - ഹൈബ്രിഡ് ടോക്കൺ കൗണ്ടിംഗ് (എസ്റ്റിമേഷൻ ഫാൾബാക്കോടുകൂടിയ പ്രൊവൈഡർ-സൈഡ് `/messages/count_tokens`)
-- മോഡൽ അപരനാമ ഓട്ടോ-സീഡിംഗ് (സ്റ്റാർട്ടപ്പിൽ 30+ ക്രോസ്-പ്രോക്സി ഡയലക്റ്റ് നോർമലൈസേഷനുകൾ)
-- SSRF ഗാർഡ്, സ്വകാര്യ URL തടയൽ, കോൺഫിഗർ ചെയ്യാവുന്ന റീട്രൈ എന്നിവയോടുകൂടിയ സുരക്ഷിത ഔട്ട്ബൗണ്ട് ഫെച്ച്
-- കോൺഫിഗർ ചെയ്യാവുന്ന `requestRetry`, `maxRetryIntervalSec` എന്നിവയോടുകൂടിയ കൂൾഡൗൺ-അവബോധമുള്ള ചാറ്റ് റീട്രൈകൾ
-- സ്റ്റാർട്ടപ്പിൽ Zod ഉപയോഗിച്ചുള്ള റൺടൈം എൻവയോൺമെന്റ് സാധൂകരണം
-- പേജിനേഷൻ, പ്രൊവൈഡർ CRUD ഇവന്റുകൾ, SSRF-തടഞ്ഞ സാധൂകരണ ലോഗിംഗ് എന്നിവയോടുകൂടിയ കംപ്ലയൻസ് ഓഡിറ്റ് v2
+- മോഡൽ അപരനാമങ്ങളുടെ സ്വയമേവ സീഡിംഗ് (സ്റ്റാർട്ടപ്പിൽ 30-ലധികം ക്രോസ്-പ്രോക്സി ഡയലക്റ്റ് നോർമലൈസേഷനുകൾ)
+- SSRF ഗാർഡ്, സ്വകാര്യ URL തടയൽ, ക്രമീകരിക്കാവുന്ന റിട്രൈ എന്നിവയുള്ള സുരക്ഷിത ഔട്ട്ബൗണ്ട് fetch
+- ക്രമീകരിക്കാവുന്ന `requestRetry`, `maxRetryIntervalSec` എന്നിവയുള്ള കൂൾഡൗൺ-അവബോധമുള്ള ചാറ്റ് റിട്രൈകൾ
+- സ്റ്റാർട്ടപ്പിൽ Zod ഉപയോഗിച്ചുള്ള റൺടൈം എൻവയോൺമെന്റ് മൂല്യനിർണ്ണയം
+- പേജിനേഷൻ, പ്രൊവൈഡർ CRUD ഇവന്റുകൾ, SSRF-തടഞ്ഞ മൂല്യനിർണ്ണയ ലോഗിംഗ് എന്നിവയുള്ള കംപ്ലയൻസ് ഓഡിറ്റ് v2
 
 പ്രാഥമിക റൺടൈം മോഡൽ:
 
-- `src/app/api/*`-ന് കീഴിലുള്ള Next.js ആപ്പ് റൂട്ടുകൾ ഡാഷ്ബോർഡ് API-കളും അനുയോജ്യതാ API-കളും നടപ്പിലാക്കുന്നു
-- `src/sse/*` + `open-sse/*` എന്നിവയിലെ പങ്കിട്ട SSE/റൂട്ടിംഗ് കോർ പ്രൊവൈഡർ എക്സിക്യൂഷൻ, വിവർത്തനം, സ്ട്രീമിംഗ്, ഫാൾബാക്ക്, ഉപയോഗം എന്നിവ കൈകാര്യം ചെയ്യുന്നു
+- `src/app/api/*`-ന് കീഴിലുള്ള Next.js ആപ്പ് റൂട്ടുകൾ ഡാഷ്ബോർഡ് API-കളും അനുയോജ്യതാ API-കളും നടപ്പാക്കുന്നു
+- `src/sse/*` + `open-sse/*`-ലുള്ള പങ്കിട്ട SSE/റൂട്ടിംഗ് കോർ പ്രൊവൈഡർ എക്സിക്യൂഷൻ, വിവർത്തനം, സ്ട്രീമിംഗ്, ഫാൾബാക്ക്, ഉപയോഗം എന്നിവ കൈകാര്യം ചെയ്യുന്നു
 
 ## റഫറൻസ് ഡയഗ്രാമുകൾ
 
@@ -114,43 +112,51 @@ v3.8.0 പ്ലാറ്റ്ഫോമിനായുള്ള കാനോന
 - ലോക്കൽ പ്രോസസിന് പുറത്തുള്ള പ്രൊവൈഡർ SLA/കൺട്രോൾ പ്ലെയിൻ
 - ബാഹ്യ CLI ബൈനറികൾ തന്നെ (Claude CLI, Codex CLI മുതലായവ)
 
-## ഡാഷ്ബോർഡ് പ്രതലം (നിലവിലുള്ളത്)
+## ഡാഷ്ബോർഡ് ഉപരിതലം (നിലവിലുള്ളത്)
 
 `src/app/(dashboard)/dashboard/`-ന് കീഴിലുള്ള പ്രധാന പേജുകൾ:
 
-- `/dashboard` — ദ്രുതാരംഭം + പ്രൊവൈഡർ അവലോകനം
+- `/dashboard` — ദ്രുത ആരംഭം + പ്രൊവൈഡർ അവലോകനം
 - `/dashboard/endpoint` — എൻഡ്പോയിന്റ് പ്രോക്സി + MCP + A2A + API എൻഡ്പോയിന്റ് ടാബുകൾ
 - `/dashboard/providers` — പ്രൊവൈഡർ കണക്ഷനുകളും ക്രെഡൻഷ്യലുകളും
-- `/dashboard/combos` — കോംബോ തന്ത്രങ്ങൾ, ടെംപ്ലേറ്റുകൾ, ഘട്ടാധിഷ്ഠിത ബിൽഡർ, മോഡൽ റൂട്ടിംഗ് നിയമങ്ങൾ, മാനുവലായി പെർസിസ്റ്റ് ചെയ്ത ക്രമീകരണം
-- `/dashboard/auto-combo` — ഓട്ടോ കോംബോ എൻജിൻ: സ്കോറിംഗ് വെയ്റ്റുകൾ, മോഡ് പാക്കുകൾ, വെർച്വൽ ഫാക്ടറി പ്രീസെറ്റുകൾ, ടെലിമെട്രി
-- `/dashboard/costs` — ചെലവ് അഗ്രഗേഷനും വിലനിർണ്ണയ ദൃശ്യതയും
+- `/dashboard/combos` — കോംബോ തന്ത്രങ്ങൾ, ടെംപ്ലേറ്റുകൾ, ഘട്ടാധിഷ്ഠിത ബിൽഡർ, മോഡൽ റൂട്ടിംഗ് നിയമങ്ങൾ, മാനുവലായി നിലനിർത്തുന്ന ക്രമീകരണം
+- `/dashboard/auto-combo` — Auto Combo Engine: സ്കോറിംഗ് വെയ്റ്റുകൾ, മോഡ് പാക്കുകൾ, വെർച്വൽ ഫാക്ടറി പ്രീസെറ്റുകൾ, ടെലിമെട്രി
+- `/dashboard/costs` — ചെലവ് സമാഹരണവും വിലനിർണ്ണയ ദൃശ്യതയും
 - `/dashboard/analytics` — ഉപയോഗ അനലിറ്റിക്സ്, മൂല്യനിർണ്ണയങ്ങൾ, കോംബോ ടാർഗെറ്റ് ആരോഗ്യം
-- `/dashboard/limits` — ക്വോട്ട/നിരക്ക് നിയന്ത്രണങ്ങൾ
+- `/dashboard/limits` — ക്വോട്ട/റേറ്റ് നിയന്ത്രണങ്ങൾ
 - `/dashboard/cli-tools` — CLI ഓൺബോർഡിംഗ്, റൺടൈം കണ്ടെത്തൽ, കോൺഫിഗറേഷൻ സൃഷ്ടിക്കൽ
 - `/dashboard/agents` — കണ്ടെത്തിയ ACP ഏജന്റുകൾ + ഇഷ്ടാനുസൃത ഏജന്റ് രജിസ്ട്രേഷൻ
-- `/dashboard/cloud-agents` — ക്ലൗഡ്-ഹോസ്റ്റഡ് ഏജന്റ് ടാസ്കുകളും (Codex Cloud, Devin, Jules) ടാസ്ക് ലൈഫ്സൈക്കിളും
+- `/dashboard/cloud-agents` — ക്ലൗഡിൽ ഹോസ്റ്റ് ചെയ്ത ഏജന്റ് ടാസ്കുകളും (Codex Cloud, Devin, Jules) ടാസ്ക് ലൈഫ്സൈക്കിളും
 - `/dashboard/skills` — A2A സ്കിൽ രജിസ്ട്രി, സാൻഡ്ബോക്സ് എക്സിക്യൂഷൻ, ബിൽറ്റ്-ഇൻ സ്കിൽ കാറ്റലോഗ്
-- `/dashboard/memory` — സ്ഥിരമായ സംഭാഷണ മെമ്മറിയുടെ പരിശോധനയും വീണ്ടെടുക്കലും
+- `/dashboard/memory` — നിലനിർത്തുന്ന സംഭാഷണ മെമ്മറിയുടെ പരിശോധനയും വീണ്ടെടുക്കലും
 - `/dashboard/webhooks` — ഔട്ട്ബൗണ്ട് വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷനുകൾ, സീക്രട്ട് റൊട്ടേഷൻ, റീട്രൈ സ്ഥിതിവിവരക്കണക്കുകൾ
 - `/dashboard/batch` — ബാച്ച് ജോബ് സമർപ്പണവും പുരോഗതിയും
-- `/dashboard/cache` — റീഡ്-ത്രൂ, റീസണിംഗ് കാഷ് സ്ഥിതിവിവരക്കണക്കുകൾ, ഇവിക്ഷൻ നിയന്ത്രണങ്ങൾ
-- `/dashboard/playground` — കോൺഫിഗർ ചെയ്തിട്ടുള്ള ഏത് കോംബോ/മോഡലുമായും സംവദിക്കാവുന്ന ഇന്ററാക്ടീവ് ചാറ്റ് പ്ലേഗ്രൗണ്ട്
+- `/dashboard/cache` — റീഡ്-ത്രൂ, റീസണിംഗ് കാഷെ സ്ഥിതിവിവരക്കണക്കുകൾ, എവിക്ഷൻ നിയന്ത്രണങ്ങൾ
+- `/dashboard/playground` — കോൺഫിഗർ ചെയ്ത ഏതൊരു കോംബോ/മോഡലുമായും സംവദിക്കാനുള്ള ഇന്ററാക്ടീവ് ചാറ്റ് പ്ലേഗ്രൗണ്ട്
 - `/dashboard/changelog` — ആപ്പിനുള്ളിലെ ചേഞ്ച്ലോഗ് വ്യൂവർ (`CHANGELOG.md` റെൻഡർ ചെയ്യുന്നു)
-- `/dashboard/system` — റൺടൈം ഡയഗ്നോസ്റ്റിക്സ്, പതിപ്പ് വിവരങ്ങൾ, എൻവയോൺമെന്റ് വാലിഡേഷൻ പ്രതലം
-- `/dashboard/onboarding` — പുതിയ ഇൻസ്റ്റാളേഷനുകൾക്കായുള്ള ആദ്യ-റൺ സജ്ജീകരണ വിസാർഡ്
+- `/dashboard/system` — റൺടൈം ഡയഗ്നോസ്റ്റിക്സ്, പതിപ്പ് വിവരങ്ങൾ, എൻവയോൺമെന്റ് വാലിഡേഷൻ ഉപരിതലം
+- `/dashboard/onboarding` — പുതിയ ഇൻസ്റ്റലേഷനുകൾക്കുള്ള ആദ്യ-പ്രവർത്തന സജ്ജീകരണ വിസാർഡ്
 - `/dashboard/media` — ചിത്രം/വീഡിയോ/സംഗീത പ്ലേഗ്രൗണ്ട്
 - `/dashboard/search-tools` — സെർച്ച് പ്രൊവൈഡർ പരിശോധനയും ചരിത്രവും
-- `/dashboard/health` — പ്രവർത്തനസമയം, സർക്യൂട്ട് ബ്രേക്കറുകൾ, നിരക്ക് പരിധികൾ, ക്വോട്ട-നിരീക്ഷിത സെഷനുകൾ
-- `/dashboard/logs` — അഭ്യർത്ഥന/പ്രോക്സി/ഓഡിറ്റ്/കൺസോൾ ലോഗുകൾ
-- `/dashboard/settings` — സിസ്റ്റം ക്രമീകരണ ടാബുകൾ (പൊതുവായത്, റൂട്ടിംഗ്, കോംബോ ഡിഫോൾട്ടുകൾ മുതലായവ)
-- `/dashboard/context/caveman` — Caveman കംപ്രഷൻ നിയമങ്ങൾ, ഭാഷാ പാക്കുകൾ, പ്രിവ്യൂ, ഔട്ട്പുട്ട് മോഡ്
+- `/dashboard/health` — അപ്ടൈം, സർക്യൂട്ട് ബ്രേക്കറുകൾ, റേറ്റ് ലിമിറ്റുകൾ, ക്വോട്ട നിരീക്ഷിക്കുന്ന സെഷനുകൾ
+- `/dashboard/logs` — റിക്വസ്റ്റ്/പ്രോക്സി/ഓഡിറ്റ്/കൺസോൾ ലോഗുകൾ
+- `/dashboard/settings` — സിസ്റ്റം ക്രമീകരണ ടാബുകൾ (പൊതുവായവ, റൂട്ടിംഗ്, കോംബോ ഡിഫോൾട്ടുകൾ തുടങ്ങിയവ)
+- `/dashboard/context/caveman` — Caveman കംപ്രഷൻ നിയമങ്ങൾ, ലാംഗ്വേജ് പാക്കുകൾ, പ്രിവ്യൂ, ഔട്ട്പുട്ട് മോഡ്
 - `/dashboard/context/rtk` — RTK കമാൻഡ്-ഔട്ട്പുട്ട് ഫിൽട്ടറുകൾ, പ്രിവ്യൂ, റൺടൈം സുരക്ഷാ ക്രമീകരണങ്ങൾ
-- `/dashboard/context/combos` — റൂട്ടിംഗ് കോംബോകൾക്ക് അസൈൻ ചെയ്ത പേരുള്ള കംപ്രഷൻ പൈപ്പ്ലൈനുകൾ
-- `/dashboard/translator` — ട്രാൻസ്ലേറ്റർ പരിശോധനയും അഭ്യർത്ഥന ഫോർമാറ്റ് പരിവർത്തന പ്രിവ്യൂവും
-- `/dashboard/audit` — പേജിനേഷനും ഘടനാബദ്ധമായ മെറ്റാഡാറ്റയും ഉൾപ്പെടുന്ന കംപ്ലയൻസ് ഓഡിറ്റ് ലോഗ് ബ്രൗസർ
-- `/dashboard/usage` — `usage_history`-യുമായി ബന്ധിപ്പിച്ച ഓരോ അഭ്യർത്ഥനയുടെയും ഉപയോഗ ബ്രൗസർ
-- `/dashboard/compression` — കംപ്രഷൻ അനലിറ്റിക്സ്, സ്ഥിതിവിവരക്കണക്കുകൾ, പൈപ്പ്ലൈൻ അസൈൻമെന്റ്
+- `/dashboard/context/combos` — റൂട്ടിംഗ് കോംബോകൾക്ക് നിയോഗിച്ച പേരുള്ള കംപ്രഷൻ പൈപ്പ്ലൈനുകൾ
+- `/dashboard/translator` — ട്രാൻസ്ലേറ്റർ പരിശോധനയും റിക്വസ്റ്റ് ഫോർമാറ്റ് പരിവർത്തന പ്രിവ്യൂവും
+- `/dashboard/audit` — പേജിനേഷനും ഘടനാബദ്ധമായ മെറ്റാഡാറ്റയുമുള്ള കംപ്ലയൻസ് ഓഡിറ്റ് ലോഗ് ബ്രൗസർ
+- `/dashboard/usage` — `usage_history`-യുമായി ബന്ധിപ്പിച്ച ഓരോ റിക്വസ്റ്റിനുമുള്ള ഉപയോഗ ബ്രൗസർ
+- `/dashboard/compression` — കംപ്രഷൻ അനലിറ്റിക്സ്, സ്ഥിതിവിവരക്കണക്കുകൾ, പൈപ്പ്ലൈൻ നിയോഗം
 - `/dashboard/api-manager` — API കീ ലൈഫ്സൈക്കിളും മോഡൽ അനുമതികളും
+
+UI ലെയർ: ഓരോ പേജും ഒരൊറ്റ ഷെല്ലിനുള്ളിലാണ് റെൻഡർ ചെയ്യുന്നത് — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (കിറ്റിന്റെ
+`SidebarProvider`/`SidebarInset`, OmniRoute-ന്റെ `Sidebar.tsx`, `Header.tsx`). പേജുകൾ അവയുടെ
+ബിൽഡിംഗ് ബ്ലോക്കുകൾ `@/shared/components`-ൽ നിന്നോ (`packages/ui-kit`-ൽ ഉൾപ്പെടുത്തിയിരിക്കുന്ന Keak CI UI Kit-ന്റെ അഡാപ്റ്ററുകൾ)
+കിറ്റ് ഘടകങ്ങളുടെ ഉപപാതകളിൽ നിന്നോ (`@omniroute/ui-kit/table`, `…/page-header`) ഇമ്പോർട്ട് ചെയ്യുന്നു; ഐക്കണുകൾ
+`<Icon>` മുഖേനയാണ് (`ICON_MAP` → Lucide). തീമും (ഡിഫോൾട്ടായി `system`, ലൈറ്റ്/ഡാർക്ക്) ടോക്കണുകളും
+`src/app/globals.css`-ലെ ബ്രിഡ്ജ് മുഖേന കിറ്റിൽ നിന്നാണ് ലഭിക്കുന്നത്. വിശദാംശങ്ങൾ: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## ഉന്നത-തല സിസ്റ്റം സന്ദർഭം
 
@@ -265,65 +271,65 @@ flowchart LR
 - എൻട്രി: `src/sse/handlers/chat.ts`
 - കോർ ഓർക്കസ്ട്രേഷൻ: `open-sse/handlers/chatCore.ts`
 - പ്രൊവൈഡർ എക്സിക്യൂഷൻ അഡാപ്റ്ററുകൾ: `open-sse/executors/*`
-- ഫോർമാറ്റ് കണ്ടെത്തൽ/പ്രൊവൈഡർ കോൺഫിഗറേഷൻ: `open-sse/services/provider.ts`
-- മോഡൽ പാർസിംഗ്/റിസോൾവിംഗ്: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- അക്കൗണ്ട് ഫാൾബാക്ക് ലോജിക്: `open-sse/services/accountFallback.ts`
+- detection/provider കോൺഫിഗറേഷൻ ഫോർമാറ്റ് ചെയ്യുക: `open-sse/services/provider.ts`
+- മോഡൽ parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- അക്കൗണ്ട് ഫോൾബാക്ക് ലോജിക്: `open-sse/services/accountFallback.ts`
 - വിവർത്തന രജിസ്ട്രി: `open-sse/translator/index.ts`
-- സ്ട്രീം രൂപാന്തരങ്ങൾ: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- ഉപയോഗം വേർതിരിച്ചെടുക്കൽ/നോർമലൈസേഷൻ: `open-sse/utils/usageTracking.ts`
-- Think ടാഗ് പാർസർ: `open-sse/utils/thinkTagParser.ts`
-- എംബെഡ്ഡിംഗ് ഹാൻഡ്ലർ: `open-sse/handlers/embeddings.ts`
-- എംബെഡ്ഡിംഗ് പ്രൊവൈഡർ രജിസ്ട്രി: `open-sse/config/embeddingRegistry.ts`
+- സ്ട്രീം പരിവർത്തനങ്ങൾ: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- ഉപയോഗം extraction/normalization: `open-sse/utils/usageTracking.ts`
+- ടാഗ് പാഴ്സർ ചിന്തിക്കുക: `open-sse/utils/thinkTagParser.ts`
+- എംബെഡിംഗ് ഹാൻഡ്ലർ: `open-sse/handlers/embeddings.ts`
+- എംബഡിംഗ് പ്രൊവൈഡർ രജിസ്ട്രി: `open-sse/config/embeddingRegistry.ts`
 - ഇമേജ് ജനറേഷൻ ഹാൻഡ്ലർ: `open-sse/handlers/imageGeneration.ts`
 - ഇമേജ് പ്രൊവൈഡർ രജിസ്ട്രി: `open-sse/config/imageRegistry.ts`
-- റെസ്പോൺസ് സാനിറ്റൈസേഷൻ: `open-sse/handlers/responseSanitizer.ts`
+- പ്രതികരണ സാനിറ്റൈസേഷൻ: `open-sse/handlers/responseSanitizer.ts`
 - റോൾ നോർമലൈസേഷൻ: `open-sse/services/roleNormalizer.ts`
 
-സർവീസുകൾ (ബിസിനസ് ലോജിക്):
+സേവനങ്ങൾ (ബിസിനസ് ലോജിക്):
 
-- അക്കൗണ്ട് തിരഞ്ഞെടുക്കൽ/സ്കോറിംഗ്: `open-sse/services/accountSelector.ts`
-- കോൺടെക്സ്റ്റ് ലൈഫ്സൈക്കിൾ മാനേജ്മെന്റ്: `open-sse/services/contextManager.ts`
-- IP ഫിൽട്ടർ നടപ്പാക്കൽ: `open-sse/services/ipFilter.ts`
+- അക്കൗണ്ട് selection/scoring: `open-sse/services/accountSelector.ts`
+- സന്ദർഭ ലൈഫ് സൈക്കിൾ മാനേജ്മെൻ്റ്: `open-sse/services/contextManager.ts`
+- IP ഫിൽട്ടർ എൻഫോഴ്സ്മെൻ്റ്: `open-sse/services/ipFilter.ts`
 - സെഷൻ ട്രാക്കിംഗ്: `open-sse/services/sessionManager.ts`
-- റിക്വസ്റ്റ് ഡീഡ്യൂപ്ലിക്കേഷൻ: `open-sse/services/signatureCache.ts`
-- സിസ്റ്റം പ്രോംപ്റ്റ് ഇൻജക്ഷൻ: `open-sse/services/systemPrompt.ts`
-- തിങ്കിംഗ് ബജറ്റ് മാനേജ്മെന്റ്: `open-sse/services/thinkingBudget.ts`
+- ഡ്യൂപ്ലിക്കേഷൻ അഭ്യർത്ഥിക്കുക: `open-sse/services/signatureCache.ts`
+- സിസ്റ്റം പ്രോംപ്റ്റ് ഇഞ്ചക്ഷൻ: `open-sse/services/systemPrompt.ts`
+- ബജറ്റ് മാനേജ്മെൻ്റ് ചിന്തിക്കുന്നു: `open-sse/services/thinkingBudget.ts`
 - വൈൽഡ്കാർഡ് മോഡൽ റൂട്ടിംഗ്: `open-sse/services/wildcardRouter.ts`
-- റേറ്റ് ലിമിറ്റ് മാനേജ്മെന്റ്: `open-sse/services/rateLimitManager.ts`
+- നിരക്ക് പരിധി മാനേജ്മെൻ്റ്: `open-sse/services/rateLimitManager.ts`
 - സർക്യൂട്ട് ബ്രേക്കർ: `src/shared/utils/circuitBreaker.ts`
-- കോൺടെക്സ്റ്റ് കൈമാറ്റം: `open-sse/services/contextHandoff.ts` — കോൺടെക്സ്റ്റ്-റിലേ സ്ട്രാറ്റജിക്കായുള്ള കൈമാറ്റ സംഗ്രഹം സൃഷ്ടിക്കലും ഇൻജക്ഷനും
-- കംപ്രഷൻ: `open-sse/services/compression/*` — പ്രൊവൈഡർ വിവർത്തനത്തിന് മുമ്പുള്ള മുൻകരുതൽ കംപ്രഷൻ;
-  Caveman നിയമങ്ങൾ, RTK ഫിൽട്ടറുകൾ, സ്റ്റാക്ക് ചെയ്ത പൈപ്പ്ലൈനുകൾ, കംപ്രഷൻ കോമ്പോകൾ, സ്ഥിതിവിവരക്കണക്കുകൾ, സാധൂകരണം എന്നിവ ഉൾപ്പെടുന്നു
-- Codex ക്വോട്ട ഫെച്ചർ: `open-sse/services/codexQuotaFetcher.ts` — കോൺടെക്സ്റ്റ്-റിലേ കൈമാറ്റ തീരുമാനങ്ങൾക്കായി Codex ക്വോട്ട ലഭ്യമാക്കുന്നു
-- കൂൾഡൗൺ-അവബോധമുള്ള റീട്രൈ: `src/sse/services/cooldownAwareRetry.ts` — കോൺഫിഗർ ചെയ്യാവുന്ന `requestRetry` / `maxRetryIntervalSec` ഉപയോഗിച്ചുള്ള ഓരോ മോഡലിനുമുള്ള കൂൾഡൗൺ റീട്രൈകൾ
-- സുരക്ഷിത ഔട്ട്ബൗണ്ട് ഫെച്ച്: `src/shared/network/safeOutboundFetch.ts` — SSRF ഗാർഡ്, സ്വകാര്യ-URL തടയൽ, റീട്രൈ, ടൈംഔട്ട് എന്നിവയോടുകൂടിയ സംരക്ഷിത പ്രൊവൈഡർ/മോഡൽ ഫെച്ച്
-- ഔട്ട്ബൗണ്ട് URL ഗാർഡ്: `src/shared/network/outboundUrlGuard.ts` — സ്വകാര്യ/localhost CIDR പരിധികൾക്കെതിരെ പ്രൊവൈഡർ URL-കൾ സാധൂകരിക്കുന്നു
-- പ്രൊവൈഡർ റിക്വസ്റ്റ് ഡിഫോൾട്ടുകൾ: `open-sse/services/providerRequestDefaults.ts` — പ്രൊവൈഡർ-തലത്തിലുള്ള `maxTokens`, `temperature`, `thinkingBudgetTokens` ഡിഫോൾട്ടുകൾ
-- GLM പ്രൊവൈഡർ കോൺസ്റ്റന്റുകൾ: `open-sse/config/glmProvider.ts` — പങ്കിട്ട GLM മോഡലുകൾ, ക്വോട്ട URL-കൾ, GLMT ടൈംഔട്ട്/ഡിഫോൾട്ടുകൾ
-- Antigravity അപ്സ്ട്രീം: `open-sse/config/antigravityUpstream.ts` — ബേസ് URL, ഡിസ്കവറി പാത്ത് കോൺസ്റ്റന്റുകൾ
-- Codex ക്ലയന്റ് കോൺസ്റ്റന്റുകൾ: `open-sse/config/codexClient.ts` — പതിപ്പ് നൽകിയ യൂസർ-ഏജന്റ്, ക്ലയന്റ്-പതിപ്പ് മൂല്യങ്ങൾ
-- മോഡൽ അപരനാമ സീഡ്: `src/lib/modelAliasSeed.ts` — സ്റ്റാർട്ടപ്പിൽ 30+ ക്രോസ്-പ്രോക്സി ഡയലക്ട് അപരനാമങ്ങൾ സീഡ് ചെയ്യുന്നു
+- സന്ദർഭ കൈമാറ്റം: `open-sse/services/contextHandoff.ts` — ഹാൻഡ്ഓഫ് സംഗ്രഹം സൃഷ്ടിക്കലും സന്ദർഭ-റിലേ തന്ത്രത്തിനുള്ള കുത്തിവയ്പ്പും
+- കംപ്രഷൻ: ദാതാവിൻ്റെ വിവർത്തനത്തിന് മുമ്പായി `open-sse/services/compression/*` — പ്രോക്റ്റീവ് കംപ്രഷൻ; കേവ്മാൻ നിയമങ്ങൾ, RTK ഫിൽട്ടറുകൾ, അടുക്കിയിരിക്കുന്ന പൈപ്പ്ലൈനുകൾ, കംപ്രഷൻ കോമ്പോകൾ, സ്ഥിതിവിവരക്കണക്കുകൾ, മൂല്യനിർണ്ണയം എന്നിവ ഉൾപ്പെടുന്നു
+- Codex ക്വാട്ട ഫെച്ചർ: സന്ദർഭ-റിലേ ഹാൻഡ്ഓഫ് തീരുമാനങ്ങൾക്കായി `open-sse/services/codexQuotaFetcher.ts` — Codex ക്വാട്ട ലഭ്യമാക്കുന്നു
+- Cooldown-aware retry: `src/sse/services/cooldownAwareRetry.ts` — per-model cooldown, കോൺഫിഗർ ചെയ്യാവുന്ന `requestRetry` / `maxRetryIntervalSec` ഉപയോഗിച്ച് വീണ്ടും ശ്രമിക്കുന്നു
+- സുരക്ഷിതമായ ഔട്ട്ബൗണ്ട് ലഭ്യമാക്കൽ: `src/shared/network/safeOutboundFetch.ts` — ഗാർഡഡ് provider/model, SSRF ഗാർഡ്, പ്രൈവറ്റ്-URL തടയൽ, വീണ്ടും ശ്രമിക്കുക, സമയപരിധി
+- ഔട്ട്ബൗണ്ട് URL ഗാർഡ്: `src/shared/network/outboundUrlGuard.ts` — ഹോസ്റ്റ് ദാതാവിനെക്കുറിച്ചുള്ള പരിശോധനകൾ URLs; `src/shared/network/outboundUrlGuardPolicy.ts`, `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` എന്നിവയിൽ നിന്നും അവയുടെ ഡാഷ്ബോർഡ് ടോഗിളുകളിൽ നിന്നും മോഡ് തിരഞ്ഞെടുക്കുന്നു ( `docs/reference/ENVIRONMENT.md` കാണുക)
+- ദാതാവിൻ്റെ അഭ്യർത്ഥന ഡിഫോൾട്ടുകൾ: `open-sse/services/providerRequestDefaults.ts` — പ്രൊവൈഡർ-ലെവൽ `maxTokens`, `temperature`, `thinkingBudgetTokens` ഡിഫോൾട്ടുകൾ
+- GLM ദാതാവിൻ്റെ സ്ഥിരാങ്കങ്ങൾ: `open-sse/config/glmProvider.ts` — പങ്കിട്ട GLM മോഡലുകൾ, ക്വാട്ട URLs, GLMT timeout/defaults
+- Antigravity അപ്സ്ട്രീം: `open-sse/config/antigravityUpstream.ts` — ബേസ് URL, കണ്ടെത്തൽ പാത സ്ഥിരാങ്കങ്ങൾ
+- Codex ക്ലയൻ്റ് സ്ഥിരാങ്കങ്ങൾ: `open-sse/config/codexClient.ts` — പതിപ്പ് ഉപയോക്തൃ-ഏജൻ്റ്, ക്ലയൻ്റ് പതിപ്പ് മൂല്യങ്ങൾ
+- മോഡൽ അപരനാമ വിത്ത്: `src/lib/modelAliasSeed.ts` — വിത്തുകൾ 30 + ക്രോസ്-പ്രോക്സി ഡയലക്ട് അപരനാമങ്ങൾ സ്റ്റാർട്ടപ്പിൽ
 
 ഡൊമെയ്ൻ ലെയർ മൊഡ്യൂളുകൾ:
 
-- കോസ്റ്റ് നിയമങ്ങൾ/ബജറ്റുകൾ: `src/domain/costRules.ts`
-- ഫാൾബാക്ക് പോളിസി: `src/domain/fallbackPolicy.ts`
-- കോമ്പോ റിസോൾവർ: `src/domain/comboResolver.ts`
-- ലോക്ക്ഔട്ട് പോളിസി: `src/domain/lockoutPolicy.ts`
-- പോളിസി എൻജിൻ: `src/domain/policyEngine.ts` — കേന്ദ്രീകൃത ലോക്ക്ഔട്ട് → ബജറ്റ് → ഫാൾബാക്ക് വിലയിരുത്തൽ
-- എറർ കോഡ് കാറ്റലോഗ്: `src/shared/constants/errorCodes.ts`
-- റിക്വസ്റ്റ് ID: `src/shared/utils/requestId.ts`
-- ഫെച്ച് ടൈംഔട്ട്: `src/shared/utils/fetchTimeout.ts`
-- റിക്വസ്റ്റ് ടെലിമെട്രി: `src/shared/utils/requestTelemetry.ts`
-- കംപ്ലയൻസ്/ഓഡിറ്റ്: `src/lib/compliance/index.ts`
-- Eval റണ്ണർ: `src/lib/evals/evalRunner.ts`
-- ഡൊമെയ്ൻ സ്റ്റേറ്റ് പെർസിസ്റ്റൻസ്: `src/lib/db/domainState.ts` — ഫാൾബാക്ക് ചെയിനുകൾ, ബജറ്റുകൾ, കോസ്റ്റ് ഹിസ്റ്ററി, ലോക്ക്ഔട്ട് സ്റ്റേറ്റ്, സർക്യൂട്ട് ബ്രേക്കറുകൾ എന്നിവയ്ക്കുള്ള SQLite CRUD
+- വില rules/budgets: `src/domain/costRules.ts`
+- ഫാൾബാക്ക് നയം: `src/domain/fallbackPolicy.ts`
+- സംവരണം ചെയ്ത കോംബോ-റെസല്യൂഷൻ കരാർ: `src/domain/comboResolver.ts`; ലൈവ് റൂട്ടിംഗ് `open-sse/services/combo.ts` ഉപയോഗിക്കുന്നു
+- ലോക്കൗട്ട് നയം: `src/domain/lockoutPolicy.ts`
+- സംവരണം ചെയ്ത നയ-മൂല്യനിർണ്ണയ കരാർ: `src/domain/policyEngine.ts`; അഭ്യർത്ഥന പാത `src/shared/utils/apiKeyPolicy.ts` വഴി API-കീ നയവും `src/sse/handlers/chat/resolvedModelPolicy.ts` വഴി പരിഹരിക്കപ്പെട്ട ടാർഗെറ്റ് അംഗീകാരവും നടപ്പിലാക്കുന്നു
+- പിശക് കോഡുകൾ കാറ്റലോഗ്: `src/shared/constants/errorCodes.ts`
+- അഭ്യർത്ഥന ID: `src/shared/utils/requestId.ts`
+- സമയപരിധി നേടുക: `src/shared/utils/fetchTimeout.ts`
+- ടെലിമെട്രി അഭ്യർത്ഥിക്കുക: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- എവൽ റണ്ണർ: `src/lib/evals/evalRunner.ts`
+- ഡൊമെയ്ൻ സ്റ്റേറ്റ് പെർസിസ്റ്റൻസ്: ഫാൾബാക്ക് ശൃംഖലകൾ, ബജറ്റുകൾ, ചെലവ് ചരിത്രം, ലോക്കൗട്ട് അവസ്ഥ, സർക്യൂട്ട് ബ്രേക്കറുകൾ എന്നിവയ്ക്കായുള്ള `src/lib/db/domainState.ts` — SQLite CRUD
 
-OAuth പ്രൊവൈഡർ മൊഡ്യൂളുകൾ (`src/lib/oauth/providers/`-ന് കീഴിലുള്ള 22 പ്രത്യേക ഫയലുകൾ):
+OAuth പ്രൊവൈഡർ മൊഡ്യൂളുകൾ ( `src/lib/oauth/providers/` ന് കീഴിലുള്ള 27 വ്യക്തിഗത ഫയലുകൾ):
 
-- രജിസ്ട്രി ഇൻഡക്സ്: `src/lib/oauth/providers/index.ts`
-- പ്രത്യേക പ്രൊവൈഡറുകൾ: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- ലഘു റാപ്പർ: `src/lib/oauth/providers.ts` — പ്രത്യേക മൊഡ്യൂളുകളിൽ നിന്ന് വീണ്ടും എക്സ്പോർട്ട് ചെയ്യുന്നു
+- രജിസ്ട്രി സൂചിക: `src/lib/oauth/providers/index.ts`
+- വ്യക്തിഗത `workbuddy.ts`: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts` `gitlab-duo.ts` `github.ts`, `grok-cli-oauth.ts`, `grok-cli.ts` `zed.ts` `kilocode.ts`, `kimi-coding.ts` `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`
+- പങ്കിട്ട സഹായികൾ: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl ഉപകരണ പ്രവാഹം), `museCodeDeviceResponse.ts`
+- നേർത്ത റാപ്പർ: വ്യക്തിഗത മൊഡ്യൂളുകളിൽ നിന്ന് `src/lib/oauth/providers.ts` — വീണ്ടും കയറ്റുമതി ചെയ്യുന്നു
 
 ## 5) ഉൾച്ചേർത്ത സേവനങ്ങൾ (v3.8.4)
 
@@ -348,162 +354,126 @@ OAuth പ്രൊവൈഡർ മൊഡ്യൂളുകൾ (`src/lib/oauth/pr
 
 ## പ്രധാന ഉപസിസ്റ്റങ്ങൾ (v3.8.0)
 
-### A. ഓട്ടോ കോംബോ എൻജിൻ
+### A. ഓട്ടോ കോംബോ എഞ്ചിൻ
 
-സ്ഥിരമായ കോംബോ നിർവചനത്തെ ആശ്രയിക്കുന്നതിനുപകരം, അഭ്യർത്ഥന ലഭിക്കുന്ന സമയത്ത് Auto Combo റൂട്ടിംഗ് ലക്ഷ്യങ്ങൾക്ക് ഡൈനാമിക്കായി സ്കോർ നൽകി ഒന്ന് തിരഞ്ഞെടുക്കുന്നു. ഇത് `auto/*` മോഡൽ പ്രിഫിക്സ് കുടുംബത്തെ പ്രവർത്തിപ്പിക്കുന്നു.
+ഓട്ടോ കോംബോ ഒരു സ്റ്റാറ്റിക് കോംബോ നിർവചനത്തെ ആശ്രയിക്കുന്നതിനുപകരം, അഭ്യർത്ഥന സമയത്ത് റൂട്ടിംഗ് ടാർഗെറ്റുകൾ ചലനാത്മകമായി സ്കോർ ചെയ്യുകയും തിരഞ്ഞെടുക്കുകയും ചെയ്യുന്നു. ഇത് `auto/*` മോഡൽ പ്രിഫിക്സ് കുടുംബത്തെ ശക്തിപ്പെടുത്തുന്നു.
 
-- എൻജിൻ എൻട്രി: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- റിസോൾവർ: `src/domain/comboResolver.ts` (`auto/` പ്രിഫിക്സിന്റെ സ്വയമേവയുള്ള കണ്ടെത്തൽ)
+- എഞ്ചിൻ എൻട്രി: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- തത്സമയ കോംബോ എൻട്രി: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), വിളിക്കുന്നത് `src/sse/handlers/chat.ts`
 - ഡാഷ്ബോർഡ്: `/dashboard/auto-combo`
 - ടെലിമെട്രി: `auto_combo_decisions` SQLite പട്ടിക
 
-പ്രധാന ശേഷികൾ:
+പ്രധാന കഴിവുകൾ:
 
-- **19 റൂട്ടിംഗ് തന്ത്രങ്ങൾ** (മുൻഗണന, ഭാരിതം, ആദ്യം-നിറയ്ക്കൽ, റൗണ്ട്-റോബിൻ, P2C, റാൻഡം,
-  ഏറ്റവും-കുറച്ച്-ഉപയോഗിച്ചത്, ചെലവ്-ഒപ്റ്റിമൈസ്ഡ്, റീസെറ്റ്-അവെയർ, റീസെറ്റ്-വിൻഡോ, ഹെഡ്റൂം, സ്ട്രിക്റ്റ്-റാൻഡം,
-  **auto**, lkgp, കോൺടെക്സ്റ്റ്-ഒപ്റ്റിമൈസ്ഡ്, കോൺടെക്സ്റ്റ്-റിലേ, **fusion**, കൂടാതെ ഒരു ഫാൾബാക്ക് പാത) —
-  v3.8.0-ലെ പ്രധാന കൂട്ടിച്ചേർക്കലാണ് auto; `fusion` (പാനൽ ഫാൻ-ഔട്ട് + ജഡ്ജ് സിന്തസിസ്,
-  `open-sse/services/fusion.ts`) v3.8.36-ൽ പുതുതായി ചേർത്തതാണ്.
-- **16-ഘടക സ്കോറിംഗ്**: ക്വോട്ട, ആരോഗ്യം, വിപരീത ചെലവ്, വിപരീത ലേറ്റൻസി, ടാസ്ക് അനുയോജ്യത,
-  കൂടാതെ മറ്റ് പത്ത് ഘടകങ്ങൾ. ഘടകങ്ങളുടെയും അവയുടെ ഡിഫോൾട്ട് ഭാരങ്ങളുടെയും ആധികാരിക പട്ടിക
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md)-ലാണ് — അത് ഇവിടെ വീണ്ടും വിവരിക്കുന്നത്
-  കാലഹരണപ്പെടാൻ സാധ്യതയുള്ള രണ്ടാമത്തെ സ്ഥലം സൃഷ്ടിക്കും.
-- **വെർച്വൽ ഫാക്ടറി**, പൊരുത്തപ്പെടുന്ന നാമകരണം ചെയ്ത കോംബോ നിലവിലില്ലാത്തപ്പോൾ താൽക്കാലിക കോംബോകൾ സൃഷ്ടിക്കുന്നു;
-  ആരോഗ്യകരവും സജീവവുമായ പ്രൊവൈഡർ കണക്ഷനുകളിൽനിന്നാണ് കാൻഡിഡേറ്റുകളെ ശേഖരിക്കുന്നത്.
-- **ഓട്ടോ പ്രിഫിക്സുകൾ**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — ഓരോന്നിനും ട്യൂൺ ചെയ്ത വെയിറ്റ് പ്രൊഫൈൽ പിന്തുണ നൽകുന്നു.
-- **6 മോഡ് പാക്കുകൾ**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first`, `chaos-mode` — ഡാഷ്ബോർഡിൽനിന്ന് ഉപയോഗിക്കാവുന്ന മുൻകൂട്ടി ക്രമീകരിച്ച വെയിറ്റ് കോൺഫിഗറേഷനുകൾ.
-  (മുകളിൽ പറഞ്ഞിരിക്കുന്ന, അഭ്യർത്ഥനാ-സമയ വേരിയന്റുകളായ `auto/*` പ്രിഫിക്സുകളുമായി ഇവയെ ആശയക്കുഴപ്പത്തിലാക്കരുത്.)
+- **22 റൂട്ടിംഗ് തന്ത്രങ്ങൾ** (മുൻഗണന, വെയ്റ്റഡ്, ഫിൽ-ഫസ്റ്റ്, റൗണ്ട്-റോബിൻ, P2C, ക്രമരഹിതം, കുറഞ്ഞത് ഉപയോഗിച്ചത്, ചെലവ്-ഒപ്റ്റിമൈസ് ചെയ്തത്, റീസെറ്റ്-അവെയർ, റീസെറ്റ്-വിൻഡോ, കാലഹരണപ്പെടൽ-ആദ്യം, ഹെഡ്റൂം, ക്വാട്ട വെയ്റ്റഡ്, കർശനമായ ക്രമരഹിതം** ഓട്ടോ** , lkgp, സന്ദർഭം-ഒപ്റ്റിമൈസ് ചെയ്ത, കാഷെ-ഒപ്റ്റിമൈസ് ചെയ്ത, സന്ദർഭ-റിലേ,** സംയോജനം** , പൈപ്പ്ലൈൻ, jev) — ഓട്ടോ എന്നത് v3.8.0-ലെ തലക്കെട്ട് കൂട്ടിച്ചേർക്കലാണ്; `fusion` (പാനൽ ഫാൻ-ഔട്ട് + ജഡ്ജി സിന്തസിസ്, `open-sse/services/fusion.ts`) v3.8.36-ൽ പുതിയതാണ്.
+- **16-ഘടക സ്കോറിംഗ്** : ക്വാട്ട, ആരോഗ്യം, വിപരീത ചെലവ്, വിപരീത ലേറ്റൻസി, ടാസ്ക് ഫിറ്റ് എന്നിവയും മറ്റ് പത്ത്. ഘടകങ്ങളുടെ കാനോനിക്കൽ ടേബിളും അവയുടെ ഡിഫോൾട്ട് ഭാരവും [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — ൽ വസിക്കുന്നു, അത് ഇവിടെ പുനഃസ്ഥാപിക്കുന്നത് പഴയപടിയാക്കാൻ അതിന് രണ്ടാം സ്ഥാനം നൽകും.
+- **വെർച്വൽ ഫാക്ടറി** ആരോഗ്യകരമായ സജീവ ദാതാവിൻ്റെ കണക്ഷനുകളിൽ നിന്ന് ഉദ്യോഗാർത്ഥികളെ സോഴ്സ് ചെയ്യുന്ന, കോംബോ എന്ന പേരിലുള്ള പൊരുത്തമൊന്നും നിലവിലില്ലാത്തപ്പോൾ എഫെമെറൽ കോമ്പോകൾ യാഥാർത്ഥ്യമാക്കുന്നു.
+- **സ്വയമേവയുള്ള പ്രിഫിക്സുകൾ** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — ഓരോന്നും ട്യൂൺ ചെയ്ത വെയ്റ്റ് പ്രൊഫൈലിൻ്റെ പിന്തുണയോടെ.
+- **6 മോഡ് പായ്ക്കുകൾ** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first`, `chaos-mode` — പ്രീസെറ്റ് വെയ്റ്റ് കോൺഫിഗറേഷനുകൾ ഡാഷ്ബോർഡിൽ നിന്ന് വിളിക്കാം. (മുകളിലുള്ള `auto/*` പ്രിഫിക്സുകളുമായി തെറ്റിദ്ധരിക്കേണ്ടതില്ല, അവ അഭ്യർത്ഥന-സമയ വേരിയൻ്റുകളാണ്.)
 
-പൂർണ്ണമായ അൽഗോരിതമിക് വിശദാംശങ്ങൾക്ക് (ഫാക്ടർ ഫോർമുലകൾ, വെയിറ്റ് ട്യൂണിംഗ്),
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) കാണുക.
+പൂർണ്ണമായ അൽഗോരിതം വിശദാംശങ്ങൾക്ക് (ഫാക്ടർ ഫോർമുലകൾ, വെയ്റ്റ് ട്യൂണിംഗ്), [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) കാണുക.
 
-### B. ക്ലൗഡ് ഏജന്റുകൾ
+### ബി. ക്ലൗഡ് ഏജൻ്റ്സ്
 
-മൂന്നാം കക്ഷിയുടെ ഹോസ്റ്റുചെയ്ത കോഡ്-ഏജന്റ് പ്ലാറ്റ്ഫോമുകളെ (Codex Cloud, Devin,
-Jules) ഏകീകൃതവും DB പിന്തുണയുള്ളതുമായ ടാസ്ക് ലൈഫ്സൈക്കിളിന് പിന്നിൽ Cloud Agents റാപ്പ് ചെയ്യുന്നു. ടാസ്ക് സൃഷ്ടിക്കൽ/പരിശോധനാ
-എൻഡ്പോയിന്റുകൾക്കെല്ലാം മാനേജ്മെന്റ് ഓതന്റിക്കേഷൻ ആവശ്യമാണ്.
+ക്ലൗഡ് ഏജൻ്റ്സ് മൂന്നാം കക്ഷി ഹോസ്റ്റ് ചെയ്ത കോഡ്-ഏജൻ്റ് പ്ലാറ്റ്ഫോമുകളെ (Codex ക്ലൗഡ്, Devin, Jules) ഒരു യൂണിഫോം ഡിബി പിന്തുണയുള്ള ടാസ്ക് ലൈഫ് സൈക്കിളിന് പിന്നിൽ പൊതിയുന്നു. എല്ലാ ടാസ്ക് creation/inspection എൻഡ്പോയിൻ്റുകൾക്കും മാനേജ്മെൻ്റ് ആധികാരികത ആവശ്യമാണ്.
 
-- മൊഡ്യൂൾ റൂട്ട്: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, കൂടാതെ `agents/`-ന് കീഴിലുള്ള ഓരോ ഏജന്റിനുമുള്ള ഉപഡയറക്ടറികൾ)
-- ഓരോ ഏജന്റിനുമുള്ള ഇംപ്ലിമെന്റേഷനുകൾ: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- പൊതു എൻഡ്പോയിന്റുകൾ: `/api/v1/agents/tasks/*` (പട്ടികപ്പെടുത്തൽ/സൃഷ്ടിക്കൽ/ലഭ്യമാക്കൽ/റദ്ദാക്കൽ)
-- മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകൾ: `/api/cloud/*` (പ്രൊവിഷനിംഗ്, സ്റ്റാറ്റസ്, ബാച്ച്)
+- മൊഡ്യൂൾ റൂട്ട്: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, കൂടാതെ `agents/` ന് കീഴിലുള്ള ഓരോ ഏജൻ്റ് ഉപഡയറക്ടറികളും)
+- ഓരോ ഏജൻ്റുമാർക്കും നടപ്പിലാക്കലുകൾ: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- പൊതു അവസാന പോയിൻ്റുകൾ: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- മാനേജ്മെൻ്റ് അവസാന പോയിൻ്റുകൾ: `/api/cloud/*` (പ്രൊവിഷനിംഗ്, സ്റ്റാറ്റസ്, ബാച്ച്)
 - ഡാഷ്ബോർഡ്: `/dashboard/cloud-agents`
-- സ്റ്റോറേജ്: `cloud_agent_tasks` പട്ടിക
+- സംഭരണം: `cloud_agent_tasks` പട്ടിക
 
-ഓരോ ഏജന്റിനുമുള്ള പ്രൊവിഷനിംഗ്, OAuth വിശദാംശങ്ങൾ എന്നിവയ്ക്കായി
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) കാണുക.
+ഓരോ ഏജൻ്റ് പ്രൊവിഷനിംഗിനും OAuth പ്രത്യേകതകൾക്കും, [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) കാണുക.
 
-### C. ഗാർഡ്റെയിലുകൾ
+### സി. ഗാർഡ്രെയിൽസ്
 
-അഭ്യർത്ഥനകളിലും പ്രതികരണങ്ങളിലും PII, പ്രോംപ്റ്റ് ഇൻജക്ഷൻ, സുരക്ഷിതമല്ലാത്ത വിഷൻ ഉള്ളടക്കം എന്നിവ പരിശോധിക്കുന്ന,
-ഹോട്ട്-റീലോഡ് ചെയ്യാവുന്ന മിഡിൽവെയർ പാളിയാണ് ഗാർഡ്റെയിൽസ് മൊഡ്യൂൾ. നിയമലംഘനങ്ങൾ, ഘടനാബദ്ധമായ ഒരു പിശക് കോഡിനൊപ്പം HTTP **503** നൽകി
-അഭ്യർത്ഥനയെ ഉടൻ അവസാനിപ്പിക്കുന്നു; ഇതുവഴി ഡൗൺസ്ട്രീം കോളർമാർക്ക് വീണ്ടും ശ്രമിക്കാനോ മറ്റൊരു ശാഖയിലേക്ക് നീങ്ങാനോ കഴിയും.
+ഗാർഡ്റെയിൽസ് മൊഡ്യൂൾ ഒരു ഹോട്ട്-റീലോഡബിൾ മിഡിൽവെയർ ലെയറാണ്, അത് PII, പ്രോംപ്റ്റ് ഇഞ്ചക്ഷൻ, സുരക്ഷിതമല്ലാത്ത കാഴ്ച ഉള്ളടക്കം എന്നിവയ്ക്കുള്ള അഭ്യർത്ഥനകളും പ്രതികരണങ്ങളും പരിശോധിക്കുന്നു. ലംഘനങ്ങൾ HTTP ഉപയോഗിച്ച് അഭ്യർത്ഥനയെ ഷോർട്ട് സർക്യൂട്ട് ചെയ്യുന്നു** 503** ഡൗൺസ്ട്രീം കോളർമാരെ വീണ്ടും ശ്രമിക്കാനോ ബ്രാഞ്ച് ചെയ്യാനോ അനുവദിക്കുന്ന ഘടനാപരമായ പിശക് കോഡ്.
 
-- മൊഡ്യൂൾ റൂട്ട്: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- ഹോട്ട് റീലോഡ്: കോൺഫിഗറേഷൻ മാറ്റങ്ങൾക്കായി രജിസ്ട്രി നിരീക്ഷിക്കുകയും ചെയിൻ അതേ സ്ഥാനത്ത് പുനർനിർമിക്കുകയും ചെയ്യുന്നു
-- ബന്ധിപ്പിക്കൽ പോയിന്റുകൾ: ചാറ്റ് ഹാൻഡ്ലർ എൻട്രി, ഇമേജ് ജനറേഷൻ ഹാൻഡ്ലർ, റെസ്പോൺസ് സാനിറ്റൈസർ
-- HTTP കോൺട്രാക്ട്: നിയമലംഘനങ്ങൾ `error.code = "GUARDRAIL_VIOLATION"` സഹിതം `503` ആയി പ്രത്യക്ഷപ്പെടുന്നു
+- മൊഡ്യൂൾ റൂട്ട്: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- ഹോട്ട് റീലോഡ്: കോൺഫിഗറേഷൻ മാറ്റങ്ങൾക്കായി രജിസ്ട്രി നിരീക്ഷിക്കുകയും ചെയിൻ പുനർനിർമ്മിക്കുകയും ചെയ്യുന്നു
+- വയർ-ഇൻ പോയിൻ്റുകൾ: ചാറ്റ് ഹാൻഡ്ലർ എൻട്രി, ഇമേജ് ജനറേഷൻ ഹാൻഡ്ലർ, പ്രതികരണ സാനിറ്റൈസർ
+- HTTP കരാർ: ലംഘനങ്ങൾ `503` ആയി `error.code = "GUARDRAIL_VIOLATION"` ആയി കാണപ്പെടുന്നു
 
-റൂൾസെറ്റ് രചനയ്ക്കും ത്രെഷോൾഡ് ട്യൂണിംഗിനുമായി
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) കാണുക.
+റൂൾസെറ്റ് ഓട്ടറിംഗിനും ത്രെഷോൾഡ് ട്യൂണിംഗിനും, [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) കാണുക.
 
 ### D. ഡൊമെയ്ൻ പാളി
 
-റൂട്ട് ഹാൻഡ്ലറുകൾക്ക് ലോക്ക്ഔട്ട്/ബജറ്റ്/ഫാൾബാക്ക് ലോജിക് സ്വയം കൂട്ടിച്ചേർക്കേണ്ടതില്ലാത്തവിധം,
-`src/domain/` നേംസ്പേസ് നയപരമായ തീരുമാനങ്ങളെ കേന്ദ്രീകരിക്കുന്നു.
+`src/domain/` നെയിംസ്പേസിൽ ഡൊമെയ്ൻ സേവനങ്ങളും റിസർവ്ഡ് മൂല്യനിർണ്ണയ കരാറുകളും അടങ്ങിയിരിക്കുന്നു. എല്ലാ അഭ്യർത്ഥനകൾക്കും ഇത് ഒരു നിർബന്ധിത പോളിസി എൻട്രി പോയിൻ്റല്ല.
 
-- പോളിസി എൻജിൻ: `src/domain/policyEngine.ts` — എക്സിക്യൂഷന് മുമ്പുള്ള
-  വിലയിരുത്തലിനുള്ള ഏക എൻട്രി പോയിന്റ് (ലോക്ക്ഔട്ട് → ബജറ്റ് → ഫാൾബാക്ക് ക്രമം)
+തത്സമയ ചാറ്റ് പാത്ത് `src/shared/utils/apiKeyPolicy.ts` ൽ നിന്ന് `enforceApiKeyPolicy()` വിളിക്കുന്നു; പരിഹരിച്ച മോഡലുകളുടെയും കോംബോ അംഗങ്ങളുടെയും അംഗീകാരം `src/sse/handlers/chat/resolvedModelPolicy.ts` ൽ നടപ്പിലാക്കുന്നു. `src/app/api/v1/chat/completions/route.ts` ലെ സ്വയം-ഹോസ്റ്റ് ചെയ്ത എൻട്രിയും അയയ്ക്കുന്നതിന് മുമ്പ് API-കീ നയം നടപ്പിലാക്കുന്നു. കോംബോ റെസലൂഷൻ `open-sse/services/combo.ts` വഴി പ്രവർത്തിക്കുന്നു.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts`, `src/lib/container.ts` എന്നിവ പരീക്ഷിച്ച കരാറുകളായി തുടരുന്നു, ആ അഭ്യർത്ഥന പാതയുടെ വയറിംഗ് അല്ല. കണ്ടെയ്നർ പോളിസി എഞ്ചിൻ രജിസ്റ്റർ ചെയ്യുന്നു, പക്ഷേ പരിശോധിച്ച പ്രൊഡക്ഷൻ അഭ്യർത്ഥന പാത അത് പരിഹരിക്കുന്നില്ല. ആ കരാറുകൾ മാത്രം മാറ്റുന്നത് തത്സമയ ചാറ്റ് നയത്തെയോ കോംബോ റൂട്ടിംഗിനെയോ മാറ്റില്ല; അവയെ ബന്ധിപ്പിക്കുന്നതിനോ നീക്കം ചെയ്യുന്നതിനോ ഒരു പ്രത്യേക ഡിസൈൻ തീരുമാനം ആവശ്യമാണ്.
+
+- റിസർവ്ഡ് പോളിസി എഞ്ചിൻ: `src/domain/policyEngine.ts` — ലോക്കൗട്ട് → ബജറ്റ് → ഫാൾബാക്ക് മൂല്യനിർണ്ണയം
 - ചെലവ് നിയമങ്ങൾ: `src/domain/costRules.ts`
-- ഫാൾബാക്ക് പോളിസി: `src/domain/fallbackPolicy.ts`
-- ലോക്ക്ഔട്ട് പോളിസി: `src/domain/lockoutPolicy.ts`
-- ടാഗ്-അടിസ്ഥാന റൂട്ടിംഗ്: `src/domain/tagRouter.ts`
-- കോംബോ റിസോൾവർ: `src/domain/comboResolver.ts` — കോംബോ പേരുകൾ, auto/\*
-  പ്രിഫിക്സുകൾ, വൈൽഡ്കാർഡ് മോഡൽ ലക്ഷ്യങ്ങൾ എന്നിവയെ കൃത്യമായ എക്സിക്യൂഷൻ പ്ലാനുകളാക്കി റിസോൾവ് ചെയ്യുന്നു
-- കണക്ഷൻ/മോഡൽ റൂൾ ജോയിനർ: `src/domain/connectionModelRules.ts`
-- മോഡൽ ലഭ്യതാ സ്നാപ്പ്ഷോട്ടുകൾ: `src/domain/modelAvailability.ts`
-- പ്രൊവൈഡർ കാലഹരണപ്പെടൽ ട്രാക്കിംഗ്: `src/domain/providerExpiration.ts`
-- ക്വോട്ട കാഷ്: `src/domain/quotaCache.ts`
-- ഡിഗ്രഡേഷൻ നില: `src/domain/degradation.ts`
+- ഫാൾബാക്ക് നയം: `src/domain/fallbackPolicy.ts`
+- ലോക്കൗട്ട് നയം: `src/domain/lockoutPolicy.ts`
+- ടാഗ് അടിസ്ഥാനമാക്കിയുള്ള റൂട്ടിംഗ്: `src/domain/tagRouter.ts`
+- റിസർവ് ചെയ്ത കോംബോ റിസോൾവർ: `src/domain/comboResolver.ts` — ഒറ്റയ്ക്ക് തിരഞ്ഞെടുക്കൽ കരാർ; ലൈവ് കോംബോ റൂട്ടിംഗ് `open-sse/services/combo.ts` ൽ നടപ്പിലാക്കുന്നു
+- Connection/model റൂൾ ജോയിനർ: `src/domain/connectionModelRules.ts`
+- മോഡൽ ലഭ്യത സ്നാപ്പ്ഷോട്ടുകൾ: `src/domain/modelAvailability.ts`
+- ദാതാവിൻ്റെ കാലഹരണപ്പെടൽ ട്രാക്കിംഗ്: `src/domain/providerExpiration.ts`
+- ക്വാട്ട കാഷെ: `src/domain/quotaCache.ts`. ദാതാക്കൾ ക്വാട്ട വിൻഡോകൾ ചേർക്കുകയും നീക്കം ചെയ്യുകയും ചെയ്യുന്നു (ചില പ്ലാനുകൾക്കായിOpenAI 5-മണിക്കൂർ Codex വിൻഡോ ഉപേക്ഷിച്ചു), അതിനാൽ ദാതാവിൻ്റെ അഡാപ്റ്റർ പൂർണ്ണമായി സാക്ഷ്യപ്പെടുത്തുന്ന ഒരു ഉപയോഗം (`quotasComplete`, `src/lib/usage/usageReading.ts` കാണുക) എന്നത് അക്കൗണ്ടിൻ്റെ മുഴുവൻ വിൻഡോ സെറ്റാണ്: നേരത്തെ അറിയപ്പെട്ടിരുന്നതും അതിൽ ഇല്ലാത്തതുമായ ഒരു വിൻഡോ റിട്ടയർ ചെയ്തതാണ്, കാഷെയിൽ റിട്ടയർ ചെയ്ത റിട്ടയർഡ് ആർട്ട്സ്ക്ക് Codex ക്വാട്ട നിലയും `quota_snapshots` Claude സാച്ചുറേഷൻ ബക്കറ്റുകളിലും നിലനിൽക്കുന്നു. ഭാഗിക തെളിവുകൾ (പ്രതികരണ തലക്കെട്ടുകൾ, പഴകിയ പകർപ്പുകൾ) അത് വഹിക്കുന്ന വിൻഡോകൾ മാത്രം അപ്ഡേറ്റ് ചെയ്യുന്നു.
+- ഡീഗ്രഡേഷൻ അവസ്ഥ: `src/domain/degradation.ts`
 - കോൺഫിഗറേഷൻ ഓഡിറ്റ്: `src/domain/configAudit.ts`
 - OmniRoute പ്രതികരണ മെറ്റാഡാറ്റ ബിൽഡർ: `src/domain/omnirouteResponseMeta.ts`
-- അസസ്മെന്റ് ഉപസിസ്റ്റം: `src/domain/assessment/` — കാലാനുസൃത വിലയിരുത്തൽ ജോലികൾ
+- മൂല്യനിർണയ ഉപസിസ്റ്റം: `src/domain/assessment/` — ആനുകാലിക മൂല്യനിർണ്ണയ ജോലികൾ
 
-### E. ഓതറൈസേഷൻ പൈപ്പ്ലൈൻ
+### ഇ. ഓതറൈസേഷൻ പൈപ്പ്ലൈൻ
 
-ഓതറൈസേഷൻ പൈപ്പ്ലൈൻ ഇൻകമിംഗ് അഭ്യർത്ഥനകളെല്ലാം വർഗ്ഗീകരിക്കുകയും ഡിസ്പാച്ചിന് മുമ്പ്
-അനുയോജ്യമായ പോളിസി ചെയിൻ പ്രയോഗിക്കുകയും ചെയ്യുന്നു.
+ഓതറൈസേഷൻ പൈപ്പ്ലൈൻ എല്ലാ ഇൻകമിംഗ് അഭ്യർത്ഥനകളെയും തരംതിരിക്കുകയും അയയ്ക്കുന്നതിന് മുമ്പ് ഉചിതമായ പോളിസി ചെയിൻ പ്രയോഗിക്കുകയും ചെയ്യുന്നു.
 
-- പൈപ്പ്ലൈൻ എൻട്രി: `src/server/authz/pipeline.ts`
-- റിക്വസ്റ്റ് ക്ലാസിഫയർ: `src/server/authz/classify.ts` — പൊതു
-  കോംപാറ്റിബിലിറ്റി റൂട്ടുകളെയും മാനേജ്മെന്റ് റൂട്ടുകളെയും വേർതിരിക്കുന്നു
-- പൊതു റൂട്ട് ഇൻവെന്ററി: `src/shared/constants/publicApiRoutes.ts`
-- പോളിസികൾ: `src/server/authz/policies/` — സംയോജിപ്പിക്കാവുന്ന പ്രെഡിക്കേറ്റുകൾ
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` മുതലായവ)
+- പൈപ്പ്ലൈൻ പ്രവേശനം: `src/server/authz/pipeline.ts`
+- അഭ്യർത്ഥന ക്ലാസിഫയർ: `src/server/authz/classify.ts` — മാനേജുമെൻ്റ് റൂട്ടുകളിൽ നിന്ന് പൊതു അനുയോജ്യത റൂട്ടുകളെ വേർതിരിക്കുന്നു
+- പൊതു റൂട്ട് ഇൻവെൻ്ററി: `src/shared/constants/publicApiRoutes.ts`
+- നയങ്ങൾ: `src/server/authz/policies/` — കമ്പോസബിൾ പ്രവചനങ്ങൾ (`requireApiKey`, `requireManagement`, `requireFreshAuth`, മുതലായവ)
 - ഹെഡർ യൂട്ടിലിറ്റികൾ: `src/server/authz/headers.ts`
-- അസർഷൻ ഹെൽപ്പർ: `src/server/authz/assertAuth.ts`
-- റിക്വസ്റ്റ് കോൺടെക്സ്റ്റ്: `src/server/authz/context.ts`
+- അസെർഷൻ സഹായി: `src/server/authz/assertAuth.ts`
+- അഭ്യർത്ഥന സന്ദർഭം: `src/server/authz/context.ts`
 
-പൊതു റൂട്ടുകളും മാനേജ്മെന്റ് റൂട്ടുകളും തമ്മിൽ കർശനമായ അതിർത്തിയുണ്ട്: ഏജന്റ്/കൂൾഡൗൺ API-കൾക്കും
-പ്രൊവൈഡർ മ്യൂട്ടേഷനുകൾക്കും മാനേജ്മെന്റ് ഓതന്റിക്കേഷൻ ആവശ്യമാണ് (അത് ഇല്ലെങ്കിൽ HTTP 401).
+പബ്ലിക് vs മാനേജ്മെൻ്റ് റൂട്ടുകൾ ഒരു ഹാർഡ് ബൗണ്ടറിയാണ്: agent/cooldown APIs, പ്രൊവൈഡർ മ്യൂട്ടേഷനുകൾ എന്നിവയ്ക്ക് മാനേജ്മെൻ്റ് ഓത്ത് ആവശ്യമാണ് (HTTP 401 നഷ്ടപ്പെട്ടാൽ).
 
-പൂർണ്ണമായ റൂട്ട് വർഗ്ഗീകരണ നിയമങ്ങൾക്കായി
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) കാണുക.
+മുഴുവൻ റൂട്ട് വർഗ്ഗീകരണ നിയമങ്ങൾക്കായി, [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) കാണുക.
 
 ### F. വർക്ക്ഫ്ലോ FSM, ടാസ്ക്-അവെയർ റൂട്ടർ
 
-കണ്ടെത്തിയ വർക്ക്ഫ്ലോ ഘട്ടവും (പ്ലാനിംഗ്, എക്സിക്യൂഷൻ,
-റിവ്യൂ) പശ്ചാത്തല-ടാസ്ക് അഫിനിറ്റിയും അടിസ്ഥാനമാക്കി ട്രാഫിക് നയിക്കുന്നതിന് കോംബോ തിരഞ്ഞെടുപ്പിന് മുകളിൽ പാളിയാക്കിയ,
-ഫൈനൈറ്റ്-സ്റ്റേറ്റ്-മെഷീൻ അധിഷ്ഠിത റൂട്ടർ.
+കണ്ടെത്തിയ വർക്ക്ഫ്ലോ ഘട്ടം (ആസൂത്രണം, നിർവ്വഹണം, അവലോകനം), പശ്ചാത്തല-ടാസ്ക് അഫിനിറ്റി എന്നിവയെ അടിസ്ഥാനമാക്കി ട്രാഫിക്ക് ഡയറക്റ്റ് ചെയ്യുന്നതിനായി കോംബോ തിരഞ്ഞെടുപ്പിന് മുകളിൽ ലേയേർഡ് ചെയ്തിരിക്കുന്ന ഒരു ഫിനിറ്റ്-സ്റ്റേറ്റ്-മെഷീൻ ഡ്രൈവൺ റൂട്ടർ.
 
 - വർക്ക്ഫ്ലോ FSM: `open-sse/services/workflowFSM.ts`
-- ടാസ്ക്-അവെയർ റൂട്ടർ: `open-sse/services/taskAwareRouter.ts`
+- ടാസ്ക്-അവയർ റൂട്ടർ: `open-sse/services/taskAwareRouter.ts`
 - പശ്ചാത്തല ടാസ്ക് ഡിറ്റക്ടർ: `open-sse/services/backgroundTaskDetector.ts`
-- ഇന്റന്റ് ക്ലാസിഫയർ: `open-sse/services/intentClassifier.ts`
+- ഉദ്ദേശ വർഗ്ഗീകരണം: `open-sse/services/intentClassifier.ts`
 
-FSM ട്രാൻസിഷനുകൾ Auto Combo-യുടെ സ്കോറിംഗിലേക്ക് നൽകപ്പെടുന്നു; പശ്ചാത്തല/ഓട്ടോമേഷൻ ടാസ്കുകൾക്ക്
-ചെലവ് കുറഞ്ഞ മോഡലുകളിലേക്കും ഇന്ററാക്ടീവ് പ്ലാനിംഗ്/റിവ്യൂ ടേണുകൾക്ക് കൂടുതൽ ശക്തമായ മോഡലുകളിലേക്കും മുൻഗണന നൽകുന്നു.
+FSM സംക്രമണങ്ങൾ ഓട്ടോ കോംബോയുടെ സ്കോറിംഗിലേക്ക് ഫീഡ് ചെയ്യുന്നു, background/automation ടാസ്ക്കുകൾക്കായുള്ള വിലകുറഞ്ഞ മോഡലുകളിലേക്കും ഇൻ്ററാക്ടീവ് planning/review ടേണുകൾക്കായി ശക്തമായ മോഡലുകളിലേക്കും പക്ഷപാതം കാണിക്കുന്നു.
 
-### G. പ്രൊവൈഡർ-നിർദ്ദിഷ്ട റെസിലിയൻസ്
+### G. പ്രൊവൈഡർ-നിർദ്ദിഷ്ട പ്രതിരോധം
 
-ഗ്ലോബൽ സർക്യൂട്ട് ബ്രേക്കർ / കണക്ഷൻ കൂൾഡൗൺ / മോഡൽ ലോക്ക്ഔട്ട് പാളികളോട് ചേർന്ന് പ്രവർത്തിക്കുന്ന,
-സമർപ്പിത റെസിലിയൻസ്, സ്റ്റെൽത്ത് മൊഡ്യൂളുകൾ നിരവധി പ്രൊവൈഡർമാരോടൊപ്പം ലഭ്യമാണ്:
+ഗ്ലോബൽ സർക്യൂട്ട് ബ്രേക്കർ / കണക്ഷൻ കൂൾഡൗൺ / മോഡൽ ലോക്കൗട്ട് ലെയറുകളിൽ പിഗ്ഗി-ബാക്ക് ചെയ്യുന്ന സമർപ്പിത പ്രതിരോധശേഷിയും സ്റ്റെൽത്ത് മൊഡ്യൂളുകളും നിരവധി ദാതാക്കൾ അയയ്ക്കുന്നു:
 
-- Antigravity 429 എൻജിൻ: `open-sse/services/antigravity429Engine.ts` (ഐഡന്റിറ്റി
-  റൊട്ടേറ്റ് ചെയ്യുന്നു, റെസ്പോൺസ് ഹെഡറുകൾ നീക്കം ചെയ്യുന്നു, കൂടാതെ
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts` എന്നിവ വഴി ക്രെഡിറ്റ്/പതിപ്പ് ട്രാക്കിംഗ് നിയന്ത്രിക്കുന്നു)
-- ModelScope ക്വോട്ട പോളിസി: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (കോംപാറ്റിബിലിറ്റി ചാനൽ ഹാൻഡ്ഷേക്ക്): `open-sse/services/claudeCodeCCH.ts`,
-  കൂടാതെ `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Claude Code ഫിംഗർപ്രിന്റ് ഷേപ്പിംഗ്: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude Code ഒബ്ഫസ്കേഷൻ: `open-sse/services/claudeCodeObfuscation.ts`
+- Antigravity 429 engine: `open-sse/services/antigravity429Engine.ts` (rotates identity, scrubs response headers, drives credits/version tracking via `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 ഗാർഡ്: `open-sse/services/antigravity429Guard.ts` (എല്ലാ ഹോസ്റ്റുകളിലുടനീളമുള്ള അപ്സ്ട്രീം 429-ൻ്റെ ഓരോ അഭ്യർത്ഥന ബജറ്റ്, `ANTIGRAVITY_MAX_429_ATTEMPTS`; നിരസിച്ച ബോഡിയുടെ സമാനമായ റീ-അയയ്ക്കിന് പ്രാദേശികമായി ഉത്തരം നൽകും; കൂൾഡൗൺ-അവേർ റീട്രിയിലൂടെ `src/sse/handlers/chat.ts` അത്തരമൊരു അഭ്യർത്ഥന പുനരാരംഭിക്കുന്നില്ല)
+- ModelScope ക്വാട്ട നയം: `open-sse/services/modelscopePolicy.ts`
+- Claude കോഡ് CCH (അനുയോജ്യ ചാനൽ ഹാൻഡ്ഷേക്ക്): `open-sse/services/claudeCodeCCH.ts`, പ്ലസ് `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude കോഡ് ഫിംഗർപ്രിൻ്റ് രൂപപ്പെടുത്തൽ: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude കോഡ് അവ്യക്തത: `open-sse/services/claudeCodeObfuscation.ts`
 
-പൂർണ്ണമായ സ്റ്റെൽത്ത് പ്ലേബുക്കിനും പ്രവർത്തന മാർഗ്ഗനിർദ്ദേശങ്ങൾക്കുമായി
-[`docs/security/STEALTH_GUIDE.md`](../security/STEALTH_GUIDE.md) കാണുക.
+മുഴുവൻ സ്റ്റെൽത്ത് പ്ലേബുക്കിനും പ്രവർത്തന മാർഗ്ഗനിർദ്ദേശത്തിനും, `docs/security/STEALTH_GUIDE.md` (git; `/docs` ലേക്ക് സമാഹരിച്ചിട്ടില്ല) കാണുക.
 
-### H. വെബ്ഹുക്കുകൾ, റീസണിംഗ് കാഷ്, റീഡ് കാഷ്
+### H. Webhooks, Reasoning Cache, Read Cache
 
-- **വെബ്ഹുക്കുകൾ** — പ്രൊവൈഡർ/അക്കൗണ്ട്/ടാസ്ക് ഇവന്റുകൾക്കായുള്ള ഔട്ട്ബൗണ്ട് ഡിസ്പാച്ച്.
+- **വെബ്ബുക്കുകൾ** provider/account/task ഇവൻ്റുകൾക്കായി — ഔട്ട്ബൗണ്ട് ഡിസ്പാച്ച്.
   - ഡിസ്പാച്ചർ: `src/lib/webhookDispatcher.ts`
-  - സ്റ്റോറേജ്: `webhooks` SQLite പട്ടിക (`src/lib/db/webhooks.ts` വഴി)
-  - ഡാഷ്ബോർഡ്: `/dashboard/webhooks` (സബ്സ്ക്രിപ്ഷനുകൾ, സീക്രട്ടുകൾ, റീട്രൈ ചരിത്രം)
-  - ഇവന്റ് ടാക്സോണമിക്കും റീട്രൈ സെമാന്റിക്സിനുമായി [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) കാണുക.
-- **റീസണിംഗ് കാഷ്** — ചിന്താ ടോക്കണുകൾ പുറപ്പെടുവിക്കുന്ന പ്രൊവൈഡർമാർക്കായി (Claude, GLMT മുതലായവ)
-  വീണ്ടും പ്ലേ ചെയ്യാവുന്ന റീസണിംഗ് ബ്ലോക്കുകൾ; ഇതുവഴി തുടർച്ചയായ ടേണുകളിൽ വീണ്ടും ചിന്തിക്കുന്നത് ഒഴിവാക്കാം.
+  - സംഭരണം: `webhooks` SQLite പട്ടിക ( `src/lib/db/webhooks.ts` വഴി)
+  - ഡാഷ്ബോർഡ്: `/dashboard/webhooks` (സബ്സ്ക്രിപ്ഷനുകൾ, രഹസ്യങ്ങൾ, ചരിത്രം വീണ്ടും ശ്രമിക്കുക)
+  - ഇവൻ്റ് ടാക്സോണമിക്കും സെമാൻ്റിക്സ് വീണ്ടും ശ്രമിക്കുന്നതിനും, [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) കാണുക.
+- **ന്യായവാദ കാഷെ** ചിന്താ ടോക്കണുകൾ (Claude, GLMT, മുതലായവ) പുറപ്പെടുവിക്കുന്ന ദാതാക്കൾക്കായി — റീപ്ലേ ചെയ്യാവുന്ന ന്യായവാദ ബ്ലോക്കുകൾ, അതിനാൽ തുടർച്ചയായ തിരിവുകൾക്ക് പുനർചിന്ത ഒഴിവാക്കാനാകും.
   - DB പാളി: `src/lib/db/reasoningCache.ts`
-  - സർവീസ് പാളി: `open-sse/services/reasoningCache.ts`
-  - റീപ്ലേ സെമാന്റിക്സിനായി [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) കാണുക.
-- **റീഡ് കാഷ്** — സിഗ്നേച്ചർ പ്രകാരം കീ ചെയ്ത, തകരാറിലായ അപ്സ്ട്രീം SDK-കളിൽനിന്നുള്ള
-  സമാന റീട്രൈകളെ ഏകീകരിക്കാൻ ഉപയോഗിക്കുന്ന ഹ്രസ്വകാല റെസ്പോൺസ് കാഷ്.
+  - സേവന പാളി: `open-sse/services/reasoningCache.ts`
+  - റീപ്ലേ സെമാൻ്റിക്സിന്, [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) കാണുക.
+- **കാഷെ വായിക്കുക** — ഹ്രസ്വകാല പ്രതികരണ കാഷെ ഒപ്പ് ഉപയോഗിച്ച് കീ ചെയ്ത് തകർന്ന അപ്സ്ട്രീം SDKs നിന്നുള്ള സമാന ശ്രമങ്ങൾ ചുരുക്കാൻ ഉപയോഗിക്കുന്നു.
   - DB പാളി: `src/lib/db/readCache.ts`
-  - സ്റ്റാറ്റ്സ് എൻഡ്പോയിന്റ്: `GET /api/cache/stats`, ഡാഷ്ബോർഡ് `/dashboard/cache`-ൽ
+  - സ്ഥിതിവിവരക്കണക്കുകളുടെ അവസാന പോയിൻ്റ്: `GET /api/cache/stats`, ഡാഷ്ബോർഡ് `/dashboard/cache`
 
 ## 3) പെർസിസ്റ്റൻസ് ലെയർ
 
@@ -527,69 +497,71 @@ FSM ട്രാൻസിഷനുകൾ Auto Combo-യുടെ സ്കോറ
 - ടേബിളുകൾ (`src/lib/db/core.ts`-ൽ സൃഷ്ടിച്ചവ): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - റൈറ്റ്-ത്രൂ കാഷ് പാറ്റേൺ: റൺടൈമിൽ ഇൻ-മെമ്മറി Maps ആണ് ആധികാരികം; മാറ്റങ്ങൾ SQLite-ലേക്ക് സിൻക്രണസായി എഴുതപ്പെടുന്നു; കോൾഡ് സ്റ്റാർട്ടിൽ DB-യിൽനിന്ന് സ്റ്റേറ്റ് പുനഃസ്ഥാപിക്കുന്നു
 
-## 4) ഓതന്റിക്കേഷൻ + സുരക്ഷാ പ്രതലങ്ങൾ
+## 4) Auth + സുരക്ഷാ ഉപരിതലങ്ങൾ
 
-- ഡാഷ്ബോർഡ് കുക്കി ഓതന്റിക്കേഷൻ: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
-- API കീ സൃഷ്ടിക്കൽ/പരിശോധിക്കൽ: `src/shared/utils/apiKey.ts`
-- പ്രൊവൈഡർ രഹസ്യങ്ങൾ `providerConnections` എൻട്രികളിൽ പെർസിസ്റ്റ് ചെയ്യുന്നു
-- `open-sse/utils/proxyFetch.ts` (എൻവയോൺമെന്റ് വേരിയബിളുകൾ), `open-sse/utils/networkProxy.ts` (ഓരോ പ്രൊവൈഡറിനും പ്രത്യേകം അല്ലെങ്കിൽ ആഗോളമായി കോൺഫിഗർ ചെയ്യാവുന്നത്) എന്നിവ വഴിയുള്ള ഔട്ട്ബൗണ്ട് പ്രോക്സി പിന്തുണ
-- SSRF / ഔട്ട്ബൗണ്ട് URL ഗാർഡ്: `src/shared/network/outboundUrlGuard.ts` — എല്ലാ പ്രൊവൈഡർ കോളുകൾക്കുമായി പ്രൈവറ്റ്/ലൂപ്പ്ബാക്ക്/ലിങ്ക്-ലോക്കൽ റേഞ്ചുകൾ തടയുന്നു
-- റൺടൈം എൻവയോൺമെന്റ് പരിശോധന: `src/lib/env/runtimeEnv.ts` — എല്ലാ എൻവയോൺമെന്റ് വേരിയബിളുകൾക്കുമുള്ള Zod സ്കീമ; സ്റ്റാർട്ടപ്പ് പിശകുകളായോ മുന്നറിയിപ്പുകളായോ പ്രദർശിപ്പിക്കുന്നു
-- സിങ്ക് ടോക്കണുകൾ: `src/lib/db/syncTokens.ts` — കോൺഫിഗ് ബണ്ടിൽ ഡൗൺലോഡ് എൻഡ്പോയിന്റുകൾക്കായുള്ള നിയന്ത്രിത സ്കോപ്പുള്ള ടോക്കണുകൾ; `sync_tokens` SQLite ടേബിളിന്റെ പിന്തുണയോടുകൂടി (മൈഗ്രേഷൻ `024_create_sync_tokens.sql`)
-- WebSocket ഹാൻഡ്ഷേക്ക് ഓതന്റിക്കേഷൻ: `src/lib/ws/handshake.ts` — API കീ അല്ലെങ്കിൽ സെഷൻ കുക്കി ഉപയോഗിച്ച് WS അപ്ഗ്രേഡ് അഭ്യർത്ഥനകൾ പരിശോധിക്കുന്നു
+- ഡാഷ്ബോർഡ് cookie auth: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
+- API key സൃഷ്ടിക്കൽ/പരിശോധിക്കൽ: `src/shared/utils/apiKey.ts`
+- Provider രഹസ്യങ്ങൾ `providerConnections` എൻട്രികളിൽ സ്ഥിരമായി സംഭരിക്കുന്നു
+- `open-sse/utils/proxyFetch.ts` (env vars), `open-sse/utils/networkProxy.ts` (ഓരോ provider-നും പ്രത്യേകം അല്ലെങ്കിൽ ആഗോളമായി ക്രമീകരിക്കാവുന്നത്) എന്നിവ വഴിയുള്ള outbound proxy പിന്തുണ
+- SSRF / outbound URL guard: `src/shared/network/outboundUrlGuard.ts` — provider കോളുകളിലും webhook ലക്ഷ്യസ്ഥാനങ്ങളിലും host പരിശോധനകൾ നടത്തുന്നു; mode ലഭിക്കുന്നത് `src/shared/network/outboundUrlGuardPolicy.ts`-ൽ നിന്നാണ് (`docs/reference/ENVIRONMENT.md`-ലെ flags)
+- Runtime env സാധൂകരണം: `src/lib/env/runtimeEnv.ts` — എല്ലാ environment variables-നുമുള്ള Zod schema; startup errors/warnings ആയി പ്രദർശിപ്പിക്കുന്നു
+- Sync tokens: `src/lib/db/syncTokens.ts` — config bundle download endpoints-നുള്ള പരിധിനിർണ്ണയിച്ച tokens; `sync_tokens` SQLite table ആണ് പിന്തുണയ്ക്കുന്നത് (migration `024_create_sync_tokens.sql`)
+- WebSocket handshake auth: `src/lib/ws/handshake.ts` — API key അല്ലെങ്കിൽ session cookie ഉപയോഗിച്ച് WS upgrade requests സാധൂകരിക്കുന്നു
+- Live dashboard WebSocket auth: `src/server/ws/liveServer.ts` — sidecar (`LIVE_WS_PORT` port) ഒരു dashboard session cookie അല്ലെങ്കിൽ management scope (`manage`/`admin`) ഉള്ള Bearer API key സ്വീകരിക്കുന്നു; inference-മാത്രമുള്ള keys നിരസിക്കപ്പെടും. അതിന്റെ ആന്തരിക `POST /__omniroute_event` publisher endpoint-ൽ proxy-hop header (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) ഇല്ലെങ്കിൽ മാത്രമേ loopback peers സ്വീകരിക്കൂ
 
-## 5) ക്ലൗഡ് സിങ്ക്
+## 5) ക്ലൗഡ് സമന്വയം
 
-- ഷെഡ്യൂളർ ഇനിഷ്യലൈസേഷൻ: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
+- ഷെഡ്യൂളർ ആരംഭിക്കൽ: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - ആവർത്തന ടാസ്ക്: `src/shared/services/cloudSyncScheduler.ts`
 - ആവർത്തന ടാസ്ക്: `src/shared/services/modelSyncScheduler.ts`
+- ആവർത്തന ടാസ്ക് (ഓരോ കണക്ഷനും പ്രത്യേകം തിരഞ്ഞെടുക്കാവുന്നത്): `src/shared/services/modelHealthCheckScheduler.ts` — ഒരു കണക്ഷന്റെ മോഡലുകൾ പരിശോധിക്കുകയും, പരാജയപ്പെട്ടവ സ്വയമേവ മറയ്ക്കുകയും, അത് സ്വയം മറച്ചവ മാത്രം പുനഃസ്ഥാപിക്കുകയും ചെയ്യുന്നു (`src/lib/db/modelHealthAutoHidden.ts`)
 - നിയന്ത്രണ റൂട്ട്: `src/app/api/sync/cloud/route.ts`
 
-## അഭ്യർത്ഥനയുടെ ലൈഫ്സൈക്കിൾ (`/v1/chat/completions`)
+## അഭ്യർത്ഥനയുടെ ജീവിതചക്രം (`/v1/chat/completions`)
 
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as CLI/SDK Client
+    participant Client as CLI/SDK ക്ലയന്റ്
     participant Route as /api/v1/chat/completions
     participant Chat as src/sse/handlers/chat
     participant Core as open-sse/handlers/chatCore
-    participant Model as Model Resolver
-    participant Auth as Credential Selector
-    participant Exec as Provider Executor
-    participant Prov as Upstream Provider
-    participant Stream as Stream Translator
+    participant Model as മോഡൽ റിസോൾവർ
+    participant Auth as ക്രെഡൻഷ്യൽ സെലക്ടർ
+    participant Exec as പ്രൊവൈഡർ എക്സിക്യൂട്ടർ
+    participant Prov as അപ്സ്ട്രീം പ്രൊവൈഡർ
+    participant Stream as സ്ട്രീം ട്രാൻസ്ലേറ്റർ
     participant Usage as usageDb
 
     Client->>Route: POST /v1/chat/completions
     Route->>Chat: handleChat(request)
-    Chat->>Model: parse/resolve model or combo
+    Chat->>Model: മോഡൽ അല്ലെങ്കിൽ കോംബോ പാഴ്സ്/റിസോൾവ് ചെയ്യുക
 
-    alt Combo model
-        Chat->>Chat: iterate combo models (handleComboChat)
+    alt കോംബോ മോഡൽ
+        Chat->>Chat: കോംബോ മോഡലുകളിലൂടെ ആവർത്തിക്കുക (handleComboChat)
     end
 
     Chat->>Auth: getProviderCredentials(provider)
-    Auth-->>Chat: active account + tokens/api key
+    Auth-->>Chat: സജീവ അക്കൗണ്ട് + ടോക്കണുകൾ/api കീ
 
     Chat->>Core: handleChatCore(body, modelInfo, credentials)
-    Core->>Core: detect source format
-    Core->>Core: translate request to target format
+    Core->>Core: ഉറവിട ഫോർമാറ്റ് കണ്ടെത്തുക
+    Core->>Core: അഭ്യർത്ഥന ലക്ഷ്യ ഫോർമാറ്റിലേക്ക് വിവർത്തനം ചെയ്യുക
     Core->>Exec: execute(provider, transformedBody)
-    Exec->>Prov: upstream API call
-    Prov-->>Exec: SSE/JSON response
-    Exec-->>Core: response + metadata
+    Exec->>Prov: അപ്സ്ട്രീം API കോൾ
+    Prov-->>Exec: SSE/JSON പ്രതികരണം
+    Exec-->>Core: പ്രതികരണം + മെറ്റാഡാറ്റ
 
     alt 401/403
         Core->>Exec: refreshCredentials()
-        Exec-->>Core: updated tokens
-        Core->>Exec: retry request
+        Exec-->>Core: പുതുക്കിയ ടോക്കണുകൾ
+        Core->>Exec: അഭ്യർത്ഥന വീണ്ടും ശ്രമിക്കുക
     end
 
-    Core->>Stream: translate/normalize stream to client format
-    Stream-->>Client: SSE chunks / JSON response
+    Core->>Stream: സ്ട്രീം ക്ലയന്റ് ഫോർമാറ്റിലേക്ക് വിവർത്തനം/നോർമലൈസ് ചെയ്യുക
+    Stream-->>Client: SSE ചങ്കുകൾ / JSON പ്രതികരണം
 
-    Stream->>Usage: extract usage + persist history/log
+    Stream->>Usage: ഉപയോഗം എക്സ്ട്രാക്റ്റ് ചെയ്യുക + ചരിത്രം/ലോഗ് നിലനിർത്തുക
 ```
 
 ## കോംബോ + അക്കൗണ്ട് ഫാൾബാക്ക് പ്രവാഹം
@@ -802,21 +774,21 @@ erDiagram
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[ഡെവലപ്പർ ഹോസ്റ്റ്]
+        CLI[CLI ഉപകരണങ്ങൾ]
+        Browser[ഡാഷ്ബോർഡ് ബ്രൗസർ]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[OmniRoute റൺടൈം]
+        Next[Next.js സെർവർ\nPORT=20128]
+        Core[SSE കോർ + എക്സിക്യൂട്ടറുകൾ]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(ഉപയോഗ പട്ടികകൾ + ലോഗ് ആർട്ടിഫാക്റ്റുകൾ)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[ബാഹ്യ സേവനങ്ങൾ]
+        Providers[AI ദാതാക്കൾ]
+        SyncCloud[ക്ലൗഡ് സമന്വയ സേവനം]
     end
 
     CLI --> Next
@@ -889,39 +861,45 @@ flowchart LR
 
 ## പ്രൊവൈഡർ എക്സിക്യൂട്ടർ കവറേജ് (സ്ട്രാറ്റജി പാറ്റേൺ)
 
-ഓരോ പ്രൊവൈഡറിനും `BaseExecutor`-നെ വിപുലീകരിക്കുന്ന ഒരു പ്രത്യേക എക്സിക്യൂട്ടർ ഉണ്ട് (`open-sse/executors/base.ts`-ൽ). ഇത് URL നിർമ്മാണം, ഹെഡർ നിർമ്മാണം, എക്സ്പോണൻഷ്യൽ ബാക്ക്ഓഫോടുകൂടിയ പുനഃശ്രമം, ക്രെഡൻഷ്യൽ പുതുക്കൽ ഹുക്കുകൾ, `execute()` ഓർക്കസ്ട്രേഷൻ രീതി എന്നിവ നൽകുന്നു.
+ഓരോ ദാതാവിനും `BaseExecutor` ( `open-sse/executors/base.ts` ൽ) വിപുലീകരിക്കുന്ന ഒരു സ്പെഷ്യലൈസ്ഡ് എക്സിക്യൂട്ടർ ഉണ്ട്, അത് URL ബിൽഡിംഗ്, ഹെഡർ നിർമ്മാണം, എക്സ്പോണൻഷ്യൽ ബാക്ക്ഓഫ് ഉപയോഗിച്ച് വീണ്ടും ശ്രമിക്കുക, ക്രെഡൻഷ്യൽ റിഫ്രഷ് ഹുക്കുകൾ, `execute()` ഓർക്കസ്ട്രേഷൻ രീതി എന്നിവ നൽകുന്നു.
 
-| എക്സിക്യൂട്ടർ             | പ്രൊവൈഡർ(മാർ)                                                                                                                                                    | പ്രത്യേക കൈകാര്യം                                                                 |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA, തുടങ്ങിയവ | ഓരോ പ്രൊവൈഡറിനുമുള്ള ഡൈനാമിക് URL/ഹെഡർ കോൺഫിഗറേഷൻ                                 |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                               | ഇഷ്ടാനുസൃത പ്രോജക്റ്റ്/സെഷൻ ID-കൾ, Retry-After പാർസിങ്, 429 മറച്ചുവെക്കൽ          |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                     | ഡിപ്ലോയ്മെന്റ് അടിസ്ഥാനമാക്കിയുള്ള റൂട്ടിങ്, api-version ക്വറി നിർബന്ധമാക്കൽ      |
-| `BlackboxWebExecutor`     | Blackbox AI (വെബ്-മോഡ്)                                                                                                                                          | TLS ഫിംഗർപ്രിന്റ് അനുകരണത്തോടെയുള്ള വെബ്-സെഷൻ റിവേഴ്സ് എഞ്ചിനീയറിങ്               |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH പാത)                                                                                                                                              | കൺസ്ട്രെയിന്റ് + ടൂൾ-റീമാപ്പ് പൈപ്പ്ലൈനുകൾ, ഫിംഗർപ്രിന്റ് രൂപപ്പെടുത്തൽ           |
-| `CliProxyApiExecutor`     | CLIProxyAPI-അനുയോജ്യമായ പ്രൊവൈഡർമാർ                                                                                                                              | ഇഷ്ടാനുസൃത ഓതന്റിക്കേഷനും പ്രോട്ടോക്കോൾ കൈകാര്യം ചെയ്യലും                         |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                            | അക്കൗണ്ട് ID ഇൻജക്ഷൻ, Neurons അടിസ്ഥാനമാക്കിയുള്ള ഉപയോഗ ട്രാക്കിങ്                |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                     | സിസ്റ്റം നിർദ്ദേശങ്ങൾ ഇൻജക്റ്റ് ചെയ്യുന്നു, റീസണിങ് എഫർട്ട് നിർബന്ധമാക്കുന്നു     |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                              | ത്രെഡ്/ടേൺ പിന്നിങ്ങോടെയുള്ള ബ്രൗസർ-സെഷൻ Responses API ബ്രിഡ്ജ്                   |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                     | OAuth + ഓരോ സെഷനിലുമുള്ള ഹെഡർ റൊട്ടേഷൻ                                            |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                       | ConnectRPC പ്രോട്ടോക്കോൾ, Protobuf എൻകോഡിങ്, ചെക്ക്സം വഴിയുള്ള റിക്വസ്റ്റ് സൈനിങ് |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                        | ക്ലൗഡ് ഏജന്റ് മൊഡ്യൂൾ വഴിയുള്ള Devin ടാസ്ക് ലൈഫ്സൈക്കിൾ ബ്രിഡ്ജിങ്                |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                                   | Copilot ടോക്കൺ പുതുക്കൽ, VSCode-നെ അനുകരിക്കുന്ന ഹെഡറുകൾ                          |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                       | GitLab OAuth + പ്രോജക്റ്റ്-സ്കോപ്പ്ഡ് റൂട്ടിങ്                                    |
-| `GlmExecutor`             | Z.AI GLM (`glmt` പ്രീസെറ്റ് ഉൾപ്പെടെ)                                                                                                                            | തിങ്കിങ്-ബജറ്റ് പരിഗണിച്ചുള്ള പ്രവർത്തനം, GLMT പ്രീസെറ്റ് കോൺസ്റ്റന്റുകൾ          |
-| `GrokWebExecutor`         | xAI Grok വെബ്                                                                                                                                                    | വെബ്-സെഷൻ റിവേഴ്സ് എഞ്ചിനീയറിങ്, മോഡ് തിരഞ്ഞെടുക്കൽ (think/standard)              |
-| `KieExecutor`             | KIE                                                                                                                                                              | മാറിക്കൊണ്ടിരിക്കുന്ന സെഷൻ ആങ്കറുകളോടെയുള്ള ഇഷ്ടാനുസൃത ടോക്കൺ വിതരണം              |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                           | AWS EventStream ബൈനറി ഫോർമാറ്റ് → SSE പരിവർത്തനം                                  |
-| `MuseSparkWebExecutor`    | Muse Spark (വെബ്)                                                                                                                                                | ഇമേജ്-മെസേജ് ബ്രിഡ്ജിങ്ങോടെയുള്ള വെബ്-സെഷൻ റിവേഴ്സ് എഞ്ചിനീയറിങ്                  |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                        | പ്രൊവൈഡർ-നിർദ്ദിഷ്ട റിക്വസ്റ്റ് ബോഡി ഘടന                                          |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                         | AI SDK-അനുയോജ്യമായ പ്രൊവൈഡർ സജ്ജീകരണം                                             |
-| `PerplexityWebExecutor`   | Perplexity വെബ്                                                                                                                                                  | ചാറ്റ് തുടർച്ചയ്ക്കായുള്ള വെബ്-സെഷൻ റിവേഴ്സ് എഞ്ചിനീയറിങ്                         |
-| `PetalsExecutor`          | Petals ഡിസ്ട്രിബ്യൂട്ടഡ് ഇൻഫറൻസ്                                                                                                                                 | വികേന്ദ്രീകൃത സ്വാം റൂട്ടിങ്                                                      |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                                  | API കീ ആവശ്യമില്ല, നിരക്ക്-പരിമിതപ്പെടുത്തിയ റിക്വസ്റ്റുകൾ                        |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                         | PAT, OAuth പിന്തുണ, മൾട്ടി-മോഡൽ സൗജന്യ ടയർ                                        |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                                 | സർവീസ് അക്കൗണ്ട് ഓതന്റിക്കേഷൻ, മേഖല അടിസ്ഥാനമാക്കിയുള്ള എൻഡ്പോയിന്റുകൾ            |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                    | ഇംപോർട്ട് ചെയ്ത API കീ + Connect-protobuf ചാറ്റ് സ്ട്രീമിങ്                       |
+| നടത്തിപ്പുകാരൻ            | ദാതാവ്(കൾ)                                                                                                                                          | പ്രത്യേക കൈകാര്യം ചെയ്യൽ                                                          |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, Groq, xAI, Together, Mistral, Perplexity, Fireworks, Cerebras, Cohere, NVIDIADeepSeek | ഓരോ ദാതാവിനും ഡൈനാമിക് URL/header കോൺഫിഗറേഷൻ                                      |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                  | ഇഷ്ടാനുസൃത project/session IDs, വീണ്ടും ശ്രമിക്കുക-പാഴ്സിംഗിന് ശേഷം, 429 അവ്യക്തത |
+| `AzureOpenAIExecutor`     | അസൂർ OpenAI                                                                                                                                         | വിന്യാസത്തെ അടിസ്ഥാനമാക്കിയുള്ള റൂട്ടിംഗ്, എപിഐ പതിപ്പ് അന്വേഷണ നിർവ്വഹണം         |
+| `BlackboxWebExecutor`     | ബ്ലാക്ക്ബോക്സ് AI (വെബ്-മോഡ്)                                                                                                                       | TLS ഫിംഗർപ്രിൻ്റ് എമുലേഷനോടുകൂടിയ വെബ്-സെഷൻ റിവേഴ്സ്                              |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH പാത)                                                                                                                                 | കൺസ്ട്രൈൻ്റ് + ടൂൾ-റീമാപ്പ് പൈപ്പ് ലൈനുകൾ, ഫിംഗർപ്രിൻ്റ് രൂപപ്പെടുത്തൽ            |
+| `CliProxyApiExecutor`     | CLIProxyAPI-അനുയോജ്യ ദാതാക്കൾ                                                                                                                       | ഇഷ്ടാനുസൃത ഓത്ത്, പ്രോട്ടോക്കോൾ കൈകാര്യം ചെയ്യൽ                                   |
+| `CloudflareAiExecutor`    | Cloudflare തൊഴിലാളികൾ AI                                                                                                                            | അക്കൗണ്ട് ID ഇൻജക്ഷൻ, ന്യൂറോണുകൾ അടിസ്ഥാനമാക്കിയുള്ള ഉപയോഗ ട്രാക്കിംഗ്            |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                        | സിസ്റ്റം നിർദ്ദേശങ്ങൾ കുത്തിവയ്ക്കുന്നു, യുക്തിസഹമായ ശ്രമങ്ങളെ പ്രേരിപ്പിക്കുന്നു |
+| `ChatGptWebCodexExecutor` | ChatGPT വെബ് (Codex)                                                                                                                                | ബ്രൗസർ-സെഷൻ പ്രതികരണങ്ങൾ thread/turn പിൻ ചെയ്യൽ ഉള്ള API ബ്രിഡ്ജ്                 |
+| `CommandCodeExecutor`     | കമാൻഡ് കോഡ്                                                                                                                                         | OAuth + ഓരോ സെഷനിലും ഹെഡർ റൊട്ടേഷൻ                                                |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                          | ConnectRPC പ്രോട്ടോക്കോൾ, പ്രോട്ടോബഫ് എൻകോഡിംഗ്, ചെക്ക്സം വഴി സൈൻ അഭ്യർത്ഥിക്കുക  |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                           | ക്ലൗഡ് ഏജൻ്റ് മൊഡ്യൂൾ വഴിDevin ടാസ്ക് ലൈഫ് സൈക്കിൾ ബ്രിഡ്ജിംഗ്                    |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                      | Copilot ടോക്കൺ പുതുക്കൽ, VSC-അനുകരണ തലക്കെട്ടുകൾ                                  |
+| `GitlabExecutor`          | GitLab ഡ്യുവോ                                                                                                                                       | GitLab OAuth + പ്രോജക്റ്റ്-സ്കോപ്പ്ഡ് റൂട്ടിംഗ്                                   |
+| `GlmExecutor`             | Z.AI GLM ( `glmt` പ്രീസെറ്റ് ഉൾപ്പെടെ)                                                                                                              | തിങ്കിംഗ്-ബജറ്റ് അവേർ, GLMT പ്രീസെറ്റ് കോൺസ്റ്റൻ്റ്സ്                             |
+| `GrokWebExecutor`         | xAI Grok വെബ്                                                                                                                                       | വെബ്-സെഷൻ റിവേഴ്സ്, മോഡ് തിരഞ്ഞെടുക്കൽ (think/standard)                           |
+| `KieExecutor`             | KIE                                                                                                                                                 | കറങ്ങുന്ന സെഷൻ ആങ്കറുകൾ ഉപയോഗിച്ച് ഇഷ്ടാനുസൃത ടോക്കൺ ഇഷ്യു                        |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                              | AWS EventStream ബൈനറി ഫോർമാറ്റ് → SSE പരിവർത്തനം                                  |
+| `MuseSparkWebExecutor`    | മ്യൂസ് സ്പാർക്ക് (വെബ്)                                                                                                                             | ഇമേജ്-മെസേജ് ബ്രിഡ്ജിംഗിനൊപ്പം വെബ്-സെഷൻ റിവേഴ്സ്                                 |
+| `NlpCloudExecutor`        | NLP മേഘം                                                                                                                                            | ദാതാവ്-നിർദ്ദിഷ്ട അഭ്യർത്ഥന ശരീര ആകൃതി                                            |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                            | AI SDK അനുയോജ്യമായ ദാതാവിൻ്റെ സജ്ജീകരണം                                           |
+| `PerplexityWebExecutor`   | ആശയക്കുഴപ്പം വെബ്                                                                                                                                   | ചാറ്റ് തുടർച്ചയ്ക്കായി വെബ് സെഷൻ റിവേഴ്സ്                                         |
+| `PetalsExecutor`          | അനുമാനം വിതരണം ചെയ്തു                                                                                                                               | വികേന്ദ്രീകൃത സ്വർം റൂട്ടിംഗ്                                                     |
+| `PollinationsExecutor`    | പരാഗണങ്ങൾ AI                                                                                                                                        | API കീ ആവശ്യമില്ല, നിരക്ക്-പരിമിതമായ അഭ്യർത്ഥനകൾ                                  |
+| `QoderExecutor`           | Qoder AI                                                                                                                                            | PAT, OAuth പിന്തുണ, മൾട്ടി മോഡൽ ഫ്രീ ടയർ                                          |
+| `VertexExecutor`          | Google വെർട്ടക്സ് AI                                                                                                                                | സേവന അക്കൗണ്ട് ഓത്ത്, പ്രദേശം അടിസ്ഥാനമാക്കിയുള്ള എൻഡ്പോയിൻ്റുകൾ                  |
+| `DevinDesktopExecutor`    | Devin ഡെസ്ക്ടോപ്പ്                                                                                                                                  | ഇറക്കുമതി ചെയ്ത API കീ + Connect-protobuf ചാറ്റ് സ്ട്രീമിംഗ്                      |
 
-മറ്റെല്ലാ പ്രൊവൈഡർമാരും (ഇഷ്ടാനുസൃത അനുയോജ്യ നോഡുകൾ ഉൾപ്പെടെ) `DefaultExecutor` ഉപയോഗിക്കുന്നു.
+മറ്റ് എല്ലാ ദാതാക്കളും (ഇഷ്ടാനുസൃത അനുയോജ്യമായ നോഡുകൾ ഉൾപ്പെടെ) `DefaultExecutor` ഉപയോഗിക്കുന്നു.
+
+### ഓട്ടോമേറ്റഡ് പ്രോബുകളും വെബ് സെഷൻ അക്കൗണ്ടുകളും
+
+മോഡൽ ടെസ്റ്റുകൾ, ടെസ്റ്റ് എല്ലാം, കോംബോ ടെസ്റ്റുകൾ, വിലയിരുത്തലുകൾ എന്നിവ യഥാർത്ഥ ചാറ്റ് അഭ്യർത്ഥനകൾ അയയ്ക്കുന്നു. ഒരു വെബ്-സെഷൻ ദാതാവ് സൈൻ ഇൻ ചെയ്ത ഉപയോക്താവായി പ്രവർത്തിക്കുന്നു, അതിനാൽ ആ ഓരോ അഭ്യർത്ഥനകളും ആ അക്കൗണ്ടിൽ ഒരു സംഭാഷണമായി സംരക്ഷിക്കപ്പെടും; അത്തരം സംഭാഷണങ്ങൾ ഉപേക്ഷിച്ച ഓട്ടോമേറ്റഡ് പ്രോബുകൾക്ക് ഒരു അക്കൗണ്ട് താൽക്കാലികമായി നിർത്തിവച്ചു (#14780). അതിനാൽ, ടാർഗെറ്റിൻ്റെ ദാതാവിനെ പരിഹരിച്ചുകഴിഞ്ഞാൽ, ഒരു ക്രെഡൻഷ്യൽ തിരഞ്ഞെടുക്കുന്നതിന് മുമ്പായി, ദാതാവ് വെബ് സെഷൻ ക്രെഡൻഷ്യൽ എടുക്കുന്ന ഒരു ഓട്ടോമേറ്റഡ് അന്വേഷണം എത്തിച്ചേരുന്ന എല്ലാ ലക്ഷ്യങ്ങളും ചാറ്റ് പൈപ്പ്ലൈൻ നിരസിക്കുന്നു (`src/lib/providers/chatProbePolicy.ts`). നിരസിക്കുന്നത് `error.code` `chat_probe_not_isolated` യ്ക്കൊപ്പം `422` ആണ്, കൂടാതെ പ്രോബ് റണ്ണേഴ്സ് ഇത് ഒരു സ്കിപ്പായി റിപ്പോർട്ട് ചെയ്യുന്നു, പരാജയമല്ല.
+
+ദാതാവിൻ്റെ സ്വന്തം നോ-ഹിസ്റ്ററി മോഡിൽ എല്ലാ ചാറ്റും പ്രവർത്തിപ്പിക്കുന്ന ഒരു എക്സിക്യൂട്ടർ അത് `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`) ഉപയോഗിച്ച് പ്രഖ്യാപിക്കുന്നു; തുടർന്ന് ആ ദാതാവിനുള്ള അന്വേഷണങ്ങൾ അനുവദനീയമാണ്. ChatGPT വെബ് `temporary-chat` പ്രഖ്യാപിക്കുന്നു. ഒരു ടെസ്റ്റ് ഉപയോഗിച്ച് അതിൻ്റെ മെക്കാനിസത്തിലേക്ക് ഒരു ഡിക്ലറേഷൻ പിൻ ചെയ്യുക, അതിനാൽ ക്ലെയിമിന് അത് ശരിയാക്കുന്ന കോഡിനെ മറികടക്കാൻ കഴിയില്ല.
 
 ## പ്രൊവൈഡർ അനുയോജ്യതാ മാട്രിക്സ്
 
@@ -1086,9 +1064,9 @@ flowchart LR
 
 ## 6) SSRF / ഔട്ട്ബൗണ്ട് URL ഗാർഡ്
 
-- `src/shared/network/outboundUrlGuard.ts`, പ്രൊവൈഡർ എക്സിക്യൂട്ടറുകളിൽ എത്തുന്നതിന് മുമ്പ് എല്ലാ സ്വകാര്യ/ലൂപ്പ്ബാക്ക്/ലിങ്ക്-ലോക്കൽ ലക്ഷ്യ URL-കളെയും തടയുന്നു
-- പ്രൊവൈഡർ മോഡൽ കണ്ടെത്തലും വാലിഡേഷൻ റൂട്ടുകളും `src/shared/network/safeOutboundFetch.ts` ഉപയോഗിക്കുന്നു; ഇത് ഓരോ ഔട്ട്ബൗണ്ട് അഭ്യർത്ഥനയ്ക്കും മുമ്പ് ഗാർഡ് പ്രയോഗിക്കുന്നു
-- ഗാർഡ് പിശകുകൾ HTTP 422-നൊപ്പം `URL_GUARD_BLOCKED` ആയി റിപ്പോർട്ട് ചെയ്യപ്പെടുകയും `providerAudit.ts` വഴി കംപ്ലയൻസ് ഓഡിറ്റ് ട്രെയിലിലേക്ക് ലോഗ് ചെയ്യപ്പെടുകയും ചെയ്യുന്നു
+- `BaseExecutor.execute()` വഴി അയച്ച ചാറ്റ് അഭ്യർത്ഥനകൾക്ക്`BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) `src/shared/network/outboundUrlGuard.ts` പ്രയോഗിക്കുന്നു. പൊതു-മാത്രം മോഡിൽ (സ്വകാര്യ ഫ്ലാഗ് ഓഫ് ഉള്ള `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` ) ഇത് സ്വകാര്യ, ലൂപ്പ്ബാക്ക് ഹോസ്റ്റുകളെയും 169.254.0.0/16 തടയുന്നു; മറ്റെല്ലാ മോഡിലും ഇത് ക്ലൗഡ്-മെറ്റാഡാറ്റ ഹോസ്റ്റുകളെ തടയുന്നു. ഏതെങ്കിലും DNS ലുക്കപ്പിന് മുമ്പ് ഇത് ഹോസ്റ്റ്നാമം അല്ലെങ്കിൽ IP അക്ഷരാർത്ഥത്തിൽ എഴുതിയത് പരിശോധിക്കുന്നു. അന്തർനിർമ്മിത പ്രാദേശിക ദാതാക്കൾ ഇത് ഒഴിവാക്കുന്നു.
+- പ്രൊവൈഡർ മോഡൽ കണ്ടെത്തലും മൂല്യനിർണ്ണയ റൂട്ടുകളും `src/shared/network/safeOutboundFetch.ts` ഉപയോഗിക്കുന്നു, അത് ഓരോ ഔട്ട്ബൗണ്ട് അഭ്യർത്ഥനയ്ക്കും മുമ്പായി ഗാർഡിനെ പ്രയോഗിക്കുന്നു
+- ഗാർഡ് പിശകുകൾ HTTP 503 (`getSafeOutboundFetchErrorStatus`; മോഡൽ-ഡിസ്കവറി റൂട്ട് 400 റിട്ടേൺസ്) ഉപയോഗിച്ച് `URL_GUARD_BLOCKED` ആയി പ്രത്യക്ഷപ്പെടുന്നു, കൂടാതെ മൂല്യനിർണ്ണയ സമയത്ത് യഥാർത്ഥ SSRF ബ്ലോക്കുകൾ `provider.validation.ssrf_blocked` ഇവൻ്റുകളായി ഓഡിറ്റ് ട്രയലിലേക്ക് ലോഗ് ചെയ്യപ്പെടുന്നു.
 
 ## നിരീക്ഷണക്ഷമതയും പ്രവർത്തന സിഗ്നലുകളും
 

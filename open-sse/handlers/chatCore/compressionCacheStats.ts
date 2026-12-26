@@ -5,12 +5,28 @@
  * Extracted from handleChatCore's request-setup compression path: when a prompt was compressed,
  * record the caching-context cache-stats receipt (estimated cache hit + tokens saved). Best-effort,
  * fire-and-forget — the inner work is an un-awaited IIFE that swallows its own errors and never
- * affects the request. Behaviour is byte-identical to the previous inline block.
+ * affects the request.
  */
 
-import type { ConnectionCacheOverride } from "../../utils/cacheControlPolicy.ts";
+import {
+  destinationHonorsCacheControl,
+  type ConnectionCacheOverride,
+  type GeminiPromptCacheMode,
+} from "../../utils/cacheControlPolicy.ts";
 
 type LoggerLike = { debug?: (...args: unknown[]) => void } | null | undefined;
+
+export const COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE_FLAG =
+  "COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE";
+
+/** Default-off flag read at the decision point; any resolution error keeps the old behavior. */
+function automaticPrefixEstimateEnabled(reader?: (key: string) => boolean): boolean {
+  try {
+    return reader?.(COMPRESSION_CACHE_AUTOMATIC_PREFIX_ESTIMATE_FLAG) === true;
+  } catch {
+    return false;
+  }
+}
 
 export function recordCompressionCacheStats(args: {
   compressionInputBody: unknown;
@@ -19,7 +35,9 @@ export function recordCompressionCacheStats(args: {
   effectiveModel: string | null | undefined;
   mode: string;
   stats: { originalTokens: number; compressedTokens: number };
+  geminiPromptCacheMode?: GeminiPromptCacheMode | null;
   connectionCacheOverride?: ConnectionCacheOverride | null;
+  isFeatureFlagEnabled?: (key: string) => boolean;
   log?: LoggerLike;
 }): void {
   void (async () => {
@@ -30,18 +48,33 @@ export function recordCompressionCacheStats(args: {
         provider: args.provider,
         targetFormat: args.targetFormat,
         model: args.effectiveModel,
+        geminiPromptCacheMode: args.geminiPromptCacheMode,
         connectionCacheOverride: args.connectionCacheOverride ?? null,
       });
       const tokensSavedCompression = Math.max(
         0,
         args.stats.originalTokens - args.stats.compressedTokens
       );
+      // The input is pre-translation. Automatic-prefix routes can strip explicit markers.
+      const hasSupportedExplicitMarker =
+        cacheContext.hasCacheControl &&
+        cacheContext.isCachingProvider &&
+        destinationHonorsCacheControl(
+          cacheContext.provider,
+          cacheContext.targetFormat,
+          args.connectionCacheOverride,
+          args.effectiveModel
+        );
       recordCacheStats({
         provider: cacheContext.provider ?? args.provider ?? "unknown",
         model: args.effectiveModel ?? "",
         compressionMode: args.mode,
         cacheControlPresent: cacheContext.hasCacheControl,
-        estimatedCacheHit: cacheContext.hasCacheControl && cacheContext.isCachingProvider,
+        // The flag adds automatic-prefix eligibility independently of client markers.
+        estimatedCacheHit:
+          hasSupportedExplicitMarker ||
+          (cacheContext.usesAutomaticPrefixCaching &&
+            automaticPrefixEstimateEnabled(args.isFeatureFlagEnabled)),
         tokensSavedCompression,
         tokensSavedCaching: 0,
         netSavings: tokensSavedCompression,

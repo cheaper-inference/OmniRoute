@@ -1,3 +1,4 @@
+import { resolveLocalProviderBaseUrl } from "@/shared/utils/localProviderBaseUrl";
 import { handleEmbedding } from "@omniroute/open-sse/handlers/embeddings.ts";
 import {
   parseEmbeddingModel,
@@ -16,6 +17,13 @@ import {
   clearRecoveredProviderState,
   markAccountUnavailable,
 } from "@/sse/services/auth";
+import {
+  isKeyScopeBlockedCredentials,
+  keyScopeBlockedResponse,
+  keylessProviderRejection,
+  narrowConnectionScope,
+  withoutKeyScopeBlocked,
+} from "@/sse/services/keyConnectionScope";
 import { getCachedProviderNodes } from "@/lib/db/readCache";
 import { getComboByName, getCombos } from "@/lib/db/combos";
 import { getProviderConnections } from "@/lib/db/providers";
@@ -30,11 +38,16 @@ import {
   formatUnknownEmbeddingProviderError,
 } from "./errors";
 import { isPrivateHost, isCloudMetadataHost } from "@/shared/network/outboundUrlGuard";
-import { calculateCost } from "@/lib/usage/costCalculator";
-import { attachOmniRouteMetaHeaders } from "@/domain/omnirouteResponseMeta";
-import { generateRequestId } from "@/shared/utils/requestId";
+import { embeddingSuccessResponse } from "./billing";
 import { resolveLocalSyncedEndpointRoute } from "@/lib/providerModels/syncedEndpointRouting";
 import { resolveAlibabaProviderEmbeddingUrl } from "@/shared/constants/alibabaProviderRegions";
+import { ensureCopilotEmbeddingToken } from "./copilotToken";
+import {
+  forgetEmbeddingNotFound,
+  isLocalEmbeddingProvider,
+  noteEmbeddingNotFound,
+  selectEmbeddingAccount,
+} from "./accountNotFoundMemory";
 
 /**
  * A local server (llama.cpp, LM Studio, …) embeds with whatever model it loaded and
@@ -57,6 +70,23 @@ async function localConnectionsServingModel(
       : normalize(defaultModel) === normalize(model);
   });
   return eligible.length === connections.length ? null : eligible.map((c) => String(c.id));
+}
+
+/**
+ * Connections a synced-endpoint route may use: the ones that advertise the model, within the
+ * key's scope. The default-model rule above still applies; if it leaves none, they all stay.
+ */
+async function syncedRouteScope(
+  provider: string,
+  model: string | null,
+  keyConnections: string[] | null,
+  advertiserIds: string[]
+): Promise<string[] | null> {
+  const scope = narrowConnectionScope(keyConnections, advertiserIds);
+  if (!scope || !isLocalEmbeddingProvider(provider)) return scope;
+  const servingIds = await localConnectionsServingModel(provider, model);
+  const serving = servingIds ? scope.filter((id) => servingIds.includes(id)) : scope;
+  return serving.length > 0 ? serving : scope;
 }
 
 type ValidatedEmbeddingBody = Record<string, unknown> & { model: string };
@@ -84,6 +114,24 @@ export interface EmbeddingHandlerOptions {
   connectionId?: string | null;
   resolvedProvider?: EmbeddingProvider | null;
   resolvedModel?: string | null;
+  /**
+   * GHSA-3w2r: the caller API key's connection scope (null/undefined =
+   * unscoped). Every credential lookup below — and every combo target — is
+   * bounded by it, the same scope chat applies.
+   */
+  allowedConnections?: string[] | null;
+  /** GHSA-3w2r: combo per-target model gate for the caller key (undefined = none). */
+  isComboTargetAllowed?: (targetModelStr: string) => Promise<boolean>;
+  requestedModel?: string | null;
+  comboName?: string | null;
+}
+
+/**
+ * The key of a self-hosted server is optional, and a stored one is still sent. A result with no
+ * connection (all expired) keeps requiring one, so it fails instead of going out without a key.
+ */
+function optionalKeyAuthType(provider: string, credentials: object): "none" | "apikey" {
+  return provider === "docker-model-runner" || "connectionId" in credentials ? "none" : "apikey";
 }
 
 export async function createEmbeddingResponse(
@@ -91,12 +139,23 @@ export async function createEmbeddingResponse(
   options: EmbeddingHandlerOptions = {}
 ): Promise<Response> {
   const modelStr = body.model;
+  const requestedModel = options.requestedModel ?? modelStr;
   const startTime = Date.now();
 
-  if (!modelStr.includes("/")) {
+  if (!modelStr.includes("/") || modelStr.startsWith("combo/")) {
     try {
-      const combo = await getComboByName(modelStr);
+      let combo = await getComboByName(modelStr);
+      if (
+        (!combo || !Array.isArray(combo.models) || combo.models.length === 0) &&
+        modelStr.startsWith("combo/")
+      ) {
+        combo = await getComboByName(modelStr.slice("combo/".length));
+      }
       if (combo) {
+        const resolvedComboName =
+          typeof combo.name === "string" && combo.name.trim()
+            ? combo.name
+            : modelStr.replace(/^combo\//, "");
         let allCombos: Awaited<ReturnType<typeof getCombos>> = [];
         try {
           allCombos = await getCombos();
@@ -107,7 +166,16 @@ export async function createEmbeddingResponse(
         // different models are not comparable). The generic combo engine has no
         // notion of embedding families, so reject loudly here before dispatch.
         // See _tasks/features-v3.8.12/01-embeddings-combo-family-guard.plan.md.
-        const dimConflict = findEmbeddingComboDimensionConflict(combo as any, allCombos as any);
+        // A pinned `dimensions` (the client's, else the combo's) is what every target is asked
+        // for, so the guard compares that effective size instead of the registry default.
+        const pinnedDimensions = Number(
+          body.dimensions ?? (combo as Record<string, unknown>).dimensions
+        );
+        const dimConflict = findEmbeddingComboDimensionConflict(
+          combo as any,
+          allCombos as any,
+          Number.isFinite(pinnedDimensions) ? pinnedDimensions : undefined
+        );
         if (dimConflict.conflict) {
           return errorResponse(
             HTTP_STATUS.BAD_REQUEST,
@@ -137,6 +205,7 @@ export async function createEmbeddingResponse(
             : body;
 
         return handleComboChat({
+          endpointCapability: "embeddings",
           body: bodyWithDimensions,
           combo: combo as any,
           handleSingleModel: async (reqBody: any, targetModelStr: string, target?: any) => {
@@ -144,9 +213,11 @@ export async function createEmbeddingResponse(
             return createEmbeddingResponse(newBody, {
               ...options,
               connectionId: target?.connectionId || options.connectionId,
+              requestedModel,
+              comboName: options.comboName || resolvedComboName,
             });
           },
-          isModelAvailable: undefined,
+          isModelAvailable: options.isComboTargetAllowed,
           log,
           settings,
           allCombos: allCombos as any,
@@ -159,6 +230,9 @@ export async function createEmbeddingResponse(
     }
   }
   let dynamicProviders: ReturnType<typeof buildDynamicEmbeddingProvider>[] = [];
+  // Dynamic providers are keyed by node prefix, but connections and error classification
+  // use the node id (`openai-compatible-chat-…`). Keep the mapping for connectionProvider.
+  const dynamicNodeIdByPrefix = new Map<string, string>();
   try {
     const nodes = (await getCachedProviderNodes()) as unknown as EmbeddingProviderNodeRow[];
     dynamicProviders = (Array.isArray(nodes) ? nodes : [])
@@ -174,7 +248,13 @@ export async function createEmbeddingResponse(
       })
       .map((n) => {
         try {
-          return buildDynamicEmbeddingProvider(n);
+          const dynamicProvider = buildDynamicEmbeddingProvider(n);
+          // Prefixes are not unique. Keep the first node that builds, the same one
+          // `dynamicProviders.find` picks, so its config and connections stay paired.
+          if (n.id && n.prefix && !dynamicNodeIdByPrefix.has(n.prefix)) {
+            dynamicNodeIdByPrefix.set(n.prefix, n.id);
+          }
+          return dynamicProvider;
         } catch (err) {
           log.error("EMBED", `Skipping invalid provider_node ${n.prefix}: ${err}`);
           return null;
@@ -216,21 +296,46 @@ export async function createEmbeddingResponse(
     getEmbeddingProvider(provider) ||
     null;
   let credentialsProviderId = provider;
+  // A local custom node matched by prefix: classify its failures by node id, the way the
+  // remote-node fallback below does, so the per-model rules for compatible providers apply.
+  // A synced-endpoint route already chose a built-in provider, even if a node has its prefix.
+  if (
+    !options.resolvedProvider &&
+    !syncedEndpointRoute &&
+    providerConfig &&
+    providerConfig === dynamicProviders.find((dp) => dp.id === provider)
+  ) {
+    credentialsProviderId = dynamicNodeIdByPrefix.get(provider) ?? provider;
+  }
+  const keyConnections = options.allowedConnections ?? null;
 
   // #11088: synced-endpoint route — the connection advertising this endpoint
   // supplies credentials and its configured base URL directly.
   if (syncedEndpointRoute) {
-    credentials = await getProviderCredentials(
+    const routeScope = await syncedRouteScope(
       provider,
-      null,
-      syncedEndpointRoute.connectionIds,
-      syncedEndpointRoute.model
+      resolvedModel,
+      keyConnections,
+      syncedEndpointRoute.connectionIds
+    );
+    credentials = await selectEmbeddingAccount(
+      provider,
+      resolvedModel,
+      (excludeConnectionIds) =>
+        getProviderCredentials(provider, null, routeScope, syncedEndpointRoute.model, {
+          serviceKind: "embedding",
+          excludeConnectionIds,
+        }),
+      { keyOptional: true }
     );
     if (!credentials) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
         `No credentials for embedding provider: ${provider}`
       );
+    }
+    if (isKeyScopeBlockedCredentials(credentials)) {
+      return keyScopeBlockedResponse(provider, credentials);
     }
     if ("allRateLimited" in credentials && credentials.allRateLimited) {
       return unavailableResponse(
@@ -243,7 +348,7 @@ export async function createEmbeddingResponse(
 
     const providerSpecificData = (credentials as { providerSpecificData?: Record<string, unknown> })
       .providerSpecificData;
-    const configuredBaseUrl = providerSpecificData?.baseUrl;
+    const configuredBaseUrl = resolveLocalProviderBaseUrl(provider, providerSpecificData?.baseUrl);
     if (typeof configuredBaseUrl !== "string" || configuredBaseUrl.trim().length === 0) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
@@ -258,7 +363,7 @@ export async function createEmbeddingResponse(
     providerConfig = {
       id: provider,
       baseUrl: baseUrl.endsWith("/embeddings") ? baseUrl : `${baseUrl}/embeddings`,
-      authType: "apikey",
+      authType: optionalKeyAuthType(provider, credentials),
       authHeader: "bearer",
       models: [],
       structuredInputProtocol: registryConfig?.structuredInputProtocol,
@@ -346,7 +451,15 @@ export async function createEmbeddingResponse(
   }
 
   if (!credentials && providerConfig.authType !== "none") {
-    credentials = await getProviderCredentials(credentialsProviderId);
+    credentials = await selectEmbeddingAccount(
+      credentialsProviderId,
+      resolvedModel,
+      (excludeConnectionIds) =>
+        getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
+          serviceKind: "embedding",
+          excludeConnectionIds,
+        })
+    );
     if (!credentials) {
       return errorResponse(
         HTTP_STATUS.BAD_REQUEST,
@@ -373,33 +486,37 @@ export async function createEmbeddingResponse(
     // #13945: blockedByKeyPolicy is the third credential-diagnostic sentinel
     // (alongside allRateLimited/allExpired above) — without this check a
     // truthy sentinel would reach the embeddings executor below with no
-    // apiKey/accessToken. Defensive: this call site does not pass
-    // allowedConnections today, so the sentinel cannot fire yet, but it
-    // guards the same contract the moment that scope is wired in (mirrors
-    // #13832's blockedByKeyPolicy handling in the chat path).
-    if ("blockedByKeyPolicy" in credentials && credentials.blockedByKeyPolicy) {
-      return errorResponse(
-        HTTP_STATUS.BAD_REQUEST,
-        formatMissingEmbeddingCredentialsError(provider)
-      );
+    // apiKey/accessToken. It fires now that the key's connection scope is
+    // wired in (GHSA-3w2r) and answers the same 403 as chat (#13832).
+    if (isKeyScopeBlockedCredentials(credentials)) {
+      return keyScopeBlockedResponse(provider, credentials);
     }
-  } else if (
-    provider === "ollama-local" ||
-    provider === "lmstudio" ||
-    provider === "llama-cpp" ||
-    provider === "lemonade"
-  ) {
+  } else if (!syncedEndpointRoute && isLocalEmbeddingProvider(provider)) {
     // Local providers are key-optional, but a configured connection can provide
     // a custom host or API key (e.g. Lemonade bearer auth). Hydrate that optional
     // connection without imposing an authentication requirement, then keep the
-    // static localhost default when no connection exists.
+    // static localhost default when no connection exists. A synced-endpoint route
+    // already chose a connection that advertises the model, so it keeps that one.
     // An empty allowlist means "no filter" to getProviderCredentials, so a request
     // that no connection serves must skip connection selection entirely.
     const servingIds = await localConnectionsServingModel(credentialsProviderId, resolvedModel);
     const localCredentials =
       servingIds && servingIds.length === 0
         ? null
-        : await getProviderCredentials(credentialsProviderId, null, servingIds);
+        : withoutKeyScopeBlocked(
+            await selectEmbeddingAccount(
+              credentialsProviderId,
+              resolvedModel,
+              (excludeConnectionIds) =>
+                getProviderCredentials(
+                  credentialsProviderId,
+                  null,
+                  narrowConnectionScope(keyConnections, servingIds),
+                  null,
+                  { serviceKind: "embedding", excludeConnectionIds }
+                )
+            )
+          );
     if (
       localCredentials &&
       !("allRateLimited" in localCredentials) &&
@@ -411,7 +528,14 @@ export async function createEmbeddingResponse(
     // #13234: private-host nodes are classified no-auth so a keyless
     // LAN Ollama still works (#6925). A stored API key on that same
     // node must still ride outbound, matching dashboard Check.
-    const keyedCredentials = await getProviderCredentials(credentialsProviderId);
+    const keyedCredentials = withoutKeyScopeBlocked(
+      await selectEmbeddingAccount(credentialsProviderId, resolvedModel, (excludeConnectionIds) =>
+        getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
+          serviceKind: "embedding",
+          excludeConnectionIds,
+        })
+      )
+    );
     if (
       keyedCredentials &&
       !("allRateLimited" in keyedCredentials) &&
@@ -434,6 +558,19 @@ export async function createEmbeddingResponse(
     }
   }
 
+  // GHSA-3w2r: a run without any connection (local default, private-host node)
+  // is keyless. A connection-scoped key reaches it only when its allowlist
+  // admits keyless providers or an in-scope connection serves the provider —
+  // chat's #9057 rule. Unscoped callers are not affected.
+  if (!credentials && providerConfig.authType === "none") {
+    const keylessRejection = await keylessProviderRejection(provider, keyConnections, () =>
+      getProviderCredentials(credentialsProviderId, null, keyConnections, null, {
+        serviceKind: "embedding",
+      })
+    );
+    if (keylessRejection) return keylessRejection;
+  }
+
   // Alibaba's embedding endpoint is connection-scoped: workspace and region
   // live in providerSpecificData, so the static chat registry cannot select it.
   if (
@@ -451,6 +588,9 @@ export async function createEmbeddingResponse(
     );
     if (connectionBaseUrl) providerConfig = { ...providerConfig, baseUrl: connectionBaseUrl };
   }
+
+  // GitHub Copilot: renew or mint the exchanged copilotToken before dispatch.
+  credentials = await ensureCopilotEmbeddingToken(providerConfig, provider, credentials);
 
   // #474: when the request used a bare model name (no "/" — e.g. an alias that
   // resolved to "auto") and the selected connection declares a defaultModel,
@@ -481,6 +621,7 @@ export async function createEmbeddingResponse(
     }
   }
 
+  let reportedUsage: Record<string, unknown> | null = null;
   const runEmbedding = () =>
     handleEmbedding({
       body:
@@ -501,6 +642,11 @@ export async function createEmbeddingResponse(
       clientRawRequest: options.clientRawRequest || null,
       apiKeyId: options.apiKeyId || null,
       apiKeyName: options.apiKeyName || null,
+      requestedModel,
+      comboName: options.comboName || null,
+      onUsage: (usage) => {
+        reportedUsage = usage;
+      },
       // #10347 — thread the selected connection id so handleEmbedding can cool the
       // account on a hard upstream failure (previously always null on /v1/embeddings).
       connectionId:
@@ -508,6 +654,7 @@ export async function createEmbeddingResponse(
         options.connectionId ||
         connectionIdForProxy ||
         null,
+      connectionProvider: credentialsProviderId,
     });
 
   const result = connectionIdForProxy
@@ -518,41 +665,46 @@ export async function createEmbeddingResponse(
 
   if (result.success) {
     if (credentials) await clearRecoveredProviderState(credentials as Record<string, unknown>);
-    responseHeaders.set("Content-Type", "application/json");
-    const usage = (result.data as { usage?: Record<string, number> })?.usage ?? null;
-    const costUsd = usage ? await calculateCost(provider, effectiveModel ?? "", usage) : 0;
-    attachOmniRouteMetaHeaders(responseHeaders, {
+    forgetEmbeddingNotFound(credentialsProviderId, resolvedModel, connectionIdForProxy);
+    return embeddingSuccessResponse(result.data, responseHeaders, {
       provider,
-      model: effectiveModel,
-      usage,
-      costUsd,
-      latencyMs: Date.now() - startTime,
-      requestId: generateRequestId(),
-    });
-    return new Response(JSON.stringify(result.data), {
-      status: result.status,
-      headers: responseHeaders,
+      model: effectiveModel ?? "",
+      usage: reportedUsage,
+      apiKeyId: options.apiKeyId,
+      apiKeyName: options.apiKeyName,
+      connectionId: connectionIdForProxy || options.connectionId,
+      startTime,
     });
   }
 
   // #10347: cool down the account on hard errors (402 subscription expired,
-  // 401 revoked, 403 forbidden, 404 model gone, 429 rate limit, 5xx server
-  // errors) so the next embedding request skips this account. Mirrors chat.ts
-  // behavior.
+  // 401 revoked, 403 forbidden, 429 rate limit, 5xx server errors) so the next
+  // embedding request skips this account. Mirrors chat.ts behavior.
   // Skip for 400 (bad request) — the account is fine, the request was wrong.
+  // Skip for 404 too: the embeddings endpoint or model is not served here (e.g. a
+  // compatible chat provider with no /embeddings), and the model lockout key carries no
+  // endpoint, so recording it would also take this model (or the connection) out of chat.
+  // The embeddings-only memory below moves the next request to another account instead.
   // Best-effort: don't block the error response on the DB write.
-  const HARD_ERROR_STATUSES = new Set([401, 402, 403, 404, 429, 500, 502, 503, 504]);
+  const HARD_ERROR_STATUSES = new Set([401, 402, 403, 429, 500, 502, 503, 504]);
+  if (result.status === 404) {
+    noteEmbeddingNotFound(credentialsProviderId, resolvedModel, connectionIdForProxy);
+  }
   if (
     credentials &&
     "connectionId" in credentials &&
     typeof credentials.connectionId === "string" &&
     HARD_ERROR_STATUSES.has(result.status)
   ) {
+    // Classify against the connection's own provider id. For a custom node the
+    // request `provider` is the model prefix (e.g. "my-embed"), which is not a
+    // compatible-provider id, so a node's rate-limit 429 was judged by API-key wallet
+    // rules and parked as credits_exhausted instead of a model-scoped cooldown.
     markAccountUnavailable(
       credentials.connectionId,
       result.status,
       result.error || "Embedding provider error",
-      provider,
+      credentialsProviderId,
       resolvedModel || null
     ).catch((err) => {
       log.debug(

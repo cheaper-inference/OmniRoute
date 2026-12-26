@@ -4,72 +4,68 @@
 
 ---
 
-> Funzionalità opt-in, disattivata per impostazione predefinita (se `modelVisibilityAllowlist` e
-> `modelVisibilityDenylist` sono entrambe vuote, il catalogo `/v1/models` E ogni pool di candidati
-> `auto/*` rimangono identici byte per byte). Un'impostazione analoga a
-> `hidePaidModels`/`hideAutoCombos` (`src/lib/db/settings.ts`) per gli operatori che desiderano un
-> elenco curato di modelli per ragioni che non hanno nulla a che fare con il costo.
+> Opt-in, disattivato per impostazione predefinita (`modelVisibilityAllowlist`/`modelVisibilityDenylist` entrambi vuoti lasciano il catalogo `/v1/models` AND ogni pool di candidati `auto/*` identico in byte). Un fratello di `hidePaidModels`/`hideAutoCombos` (`src/lib/db/settings.ts`) per gli operatori che desiderano un elenco di modelli curato per ragioni che non hanno nulla a che fare con i costi.
 
-## Perché esiste
+## Perché questo esiste
 
-`hidePaidModels` risponde alla domanda "questo modello è gratuito?" e `hideAutoCombos` risponde
-a "gli id virtuali `auto/*` devono essere pubblicizzati?" — nessuna delle due consente a un
-operatore di selezionare un sottoinsieme arbitrario di modelli (ad es. presentando esattamente
-i modelli che uno specifico client Claude Code / OpenCode dovrebbe vedere, indipendentemente
-dal prezzo). #11481 aggiunge questa possibilità tramite due impostazioni indipendenti e opt-in
-di tipo array di stringhe.
+`hidePaidModels` risponde "questo modello è gratuito?" e `hideAutoCombos` risponde "gli ID virtuali `auto/*` dovrebbero essere pubblicizzati?" — non consente nemmeno a un operatore di curare un sottoinsieme arbitrario di modelli (ad esempio presentando esattamente i modelli che un determinato cliente Claude Code/ OpenCode dovrebbe vedere, indipendentemente dai prezzi). #11481 lo aggiunge come due impostazioni di array di stringhe indipendenti e attivabili.
 
 ## Impostazioni
 
-| Chiave                     | Tipo       | Valore predefinito | Significato                                                                            |
-| -------------------------- | ---------- | ------------------ | -------------------------------------------------------------------------------------- |
-| `modelVisibilityDenylist`  | `string[]` | `[]`               | Le voci che corrispondono a un candidato lo nascondono dal catalogo/pool di candidati. |
-| `modelVisibilityAllowlist` | `string[]` | `[]`               | Quando non è vuota, rimangono esposte SOLO le voci che corrispondono a un candidato.   |
+| Chiave                     | Tipo       | Predefinito | Senso                                                                                |
+| -------------------------- | ---------- | ----------- | ------------------------------------------------------------------------------------ |
+| `modelVisibilityDenylist`  | `string[]` | `[]`        | Le voci che corrispondono a un candidato lo nascondono dal pool catalog/candidate.   |
+| `modelVisibilityAllowlist` | `string[]` | `[]`        | Quando non sono vuote, le voci ONLY corrispondenti a un candidato rimangono esposte. |
 
-Entrambe accettano fino a 500 voci, ciascuna composta da un massimo di 200 caratteri
-(convalidate tramite Zod in `src/shared/validation/settingsSchemas.ts`). Una voce può essere:
+Entrambi accettano fino a 500 voci fino a 200 caratteri ciascuna (convalidate da Zod in `src/shared/validation/settingsSchemas.ts`). Una voce può essere:
 
-- un id esatto del catalogo — `"gpt-4o"` (id del modello senza prefisso) oppure
-  `"openai/gpt-4o"` (con prefisso del provider), oppure
-- un pattern glob che utilizza `*`/`?` — ad es. `"openai/gpt-4*"` o `"anthropic/*"` — risolto
-  tramite lo stesso matcher condiviso `globToRegex()` (`src/shared/utils/globPattern.ts`) già
-  utilizzato dalle mappature delle combinazioni per modello di `ModelRoutingSection` e da
-  `freeModels.ts::matchesOnlyPaidModels`.
+- un ID catalogo esatto — `"gpt-4o"` (ID modello semplice) o `"openai/gpt-4o"` (prefisso del fornitore), oppure
+- un modello glob che utilizza `*`/`?` — ad esempio `"openai/gpt-4*"` o `"anthropic/*"` — risolto tramite lo stesso `globToRegex()` matcher condiviso (`src/shared/utils/globPattern.ts`) già utilizzato dalle mappature combinate per modello di `ModelRoutingSection` e `freeModels.ts::matchesOnlyPaidModels`.
 
-Precedenza: la denylist viene controllata per prima (una voce negata è sempre nascosta, anche
-se corrisponde anche alla allowlist); quando la allowlist non è vuota, sopravvivono solo le
-voci che corrispondono a essa.
+Precedenza: viene controllata prima la lista negata (una voce negata è sempre nascosta, anche se corrisponde anche alla lista consentita); quando la lista consentita non è vuota, sopravvivono solo le voci corrispondenti.
 
-## Due punti di controllo, non uno
+## Due punti di strozzatura, non uno
 
-La lezione tratta da #6512 (un filtro del catalogo basato esclusivamente su `hidePaidModels`
-consentiva comunque ad `auto/*` di instradare verso un modello a pagamento, poiché il pool di
-candidati della combinazione veniva creato indipendentemente) si applica allo stesso modo anche
-qui. Il predicato di corrispondenza `isModelExposureAllowed()`
-(`src/shared/utils/modelExposureList.ts`) viene chiamato da ENTRAMBI:
+La lezione di #6512 (un filtro del catalogo `hidePaidModels` -only consente comunque `auto/*` di instradarsi verso un modello a pagamento, poiché il pool di candidati combinati è stato creato in modo indipendente) si applica in modo identico qui. Il predicato corrispondente `isModelExposureAllowed()` (`src/shared/utils/modelExposureList.ts`) viene chiamato da BOTH:
 
-- `src/app/api/v1/models/catalog.ts` — l'elenco `/v1/models` stesso, negli stessi 5 punti di
-  controllo per sorgente già gestiti da `shouldHidePaid()` (`PROVIDER_MODELS` statici, righe
-  sincronizzate dei provider, righe personalizzate, righe basate su alias, righe di fallback
-  gestite).
-- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` —
-  chiamato da `virtualFactory.ts::buildPreparedPool`, immediatamente dopo la chiamata
-  equivalente a `filterPaidOnlyCandidates()`, affinché un modello negato non possa mai essere
-  selezionato neppure in un pool di candidati `auto/*`.
+- `src/app/api/v1/models/catalog.ts` — l'elenco `/v1/models` stesso, negli stessi 5 chokepoint per sorgente `shouldHidePaid()` già gate ( `PROVIDER_MODELS` statico, righe del provider sincronizzate, righe personalizzate, righe supportate da alias, righe di fallback gestite), oltre al ciclo bare-id nativo del Codex (`CODEX_NATIVE_UNPREFIXED_MODELS`) e le righe della chat del catalogo live OpenRouter (#20970).
+- `open-sse/services/autoCombo/modelExposureFilter.ts::filterModelExposureCandidates()` — chiamato da `virtualFactory.ts::buildPreparedPool`, immediatamente dopo la chiamata `filterPaidOnlyCandidates()` equivalente, quindi un modello negato non potrà mai essere selezionato in un pool di candidati `auto/*`.
 
-## Cosa NON viene filtrato
+## Cosa viene filtrato NOT
 
-Rispecchia il comportamento esistente di `hideAutoCombos`: un id modello inviato
-**esplicitamente** (non tramite `auto/*` e non individuato attraverso l'elenco del catalogo) non
-viene mai bloccato in fase di dispatch — vengono filtrate solo la pubblicizzazione e
-l'appartenenza al pool di candidati. Ciò è indipendente da `hidePaidModels`; un operatore può
-desiderare un insieme curato per ragioni che non hanno nulla a che fare con il costo, pertanto
-entrambe le impostazioni si combinano come filtri indipendenti uniti mediante AND, analogamente
-alla composizione multiflag esistente in `catalog.ts`.
+Rispecchia il comportamento esistente di `hideAutoCombos`: un ID modello inviato** esplicitamente** (non tramite `auto/*` e non scoperto tramite l'elenco del catalogo) non viene mai bloccato all'invio — viene filtrata solo l'appartenenza advertisement/candidate-pool. Questo è indipendente da `hidePaidModels`; un operatore potrebbe desiderare un set curato per ragioni che non hanno nulla a che fare con il costo, quindi entrambe le impostazioni si compongono come filtri AND indipendenti, come la composizione multi-flag esistente in `catalog.ts`.
 
-L'esportazione delle impostazioni (`GET /api/settings/export-json`) include entrambi gli array
-testualmente, come qualsiasi altro campo delle impostazioni — a differenza del filtro di
-esportazione dei passaggi delle combinazioni di `hidePaidModels`, qui non vi è alcun rischio di
-ri-idratazione: un id negato incorporato in un passaggio di una combinazione esportata
-rappresenta una scelta esplicita di instradamento dell'operatore, non qualcosa che il confine di
-esportazione debba rimuovere.
+L'esportazione delle impostazioni (`GET /api/settings/export-json`) include entrambi gli array alla lettera, come qualsiasi altro campo delle impostazioni — a differenza del filtro di esportazione della fase combinata di `hidePaidModels`, qui non vi è alcun rischio di reidratazione: un ID negato incorporato in una fase combinata esportata è la scelta di instradamento esplicita dell'operatore, non qualcosa che il confine dell'esportazione deve eliminare.
+
+## Elenco solo combo (`exposeCombosOnly`)
+
+Un booleano separato, anch'esso opt-in e `false` per impostazione predefinita, per le distribuzioni in cui le combo sono la superficie del modello pubblico e i provider sono solo backend. Quando è `true`, l'elenco pubblico (`GET /v1/models`, `GET /v1` e gli altri percorsi di scoperta `/v1` costruiti su `getUnifiedModelsResponse()`) mantiene solo le righe con `owned_by: "combo"`: combo utente più le combo `auto/*` integrate (a meno che `hideAutoCombos` non le nasconda). Utilizza lo stesso test di riga di per-key `catalogScope: "combos"` e i filtri allow/deny/scope di una chiave si applicano ancora in alto.
+
+Attivalo** Impostazioni → Routing → Elenco API dei modelli** , o con `PATCH /api/settings {"exposeCombosOnly": true}`.
+
+Come gli elenchi sopra, cambia solo la pubblicità:
+
+- un ID `provider/model` esplicito viene comunque inviato e `GET /v1/models/{id}` lo risolve ancora;
+- il catalogo della dashboard (`GET /api/models/catalog`, utilizzato dai selezionatori di modelli) non è ristretto;
+- non viene rispecchiato nei pool di candidati `auto/*`, quindi le combo `auto/*` mantengono il loro pool completo.
+
+## Catalogo snello (`leanCatalog`)
+
+Un booleano opt-in, `false` per impostazione predefinita, per i client che soffocano con un lungo elenco `/v1/models` pieno di varianti sintetiche (#9418, #13562). Si applica un cambiamento, solo alla quotazione pubblica:
+
+- `hideAutoCombos` — le combo `auto/*` integrate non sono pubblicizzate;
+- `hideNoThinkVariants` — gli specchietti `no-think/*` non sono pubblicizzati;
+- nessuna variante del suffisso sforzo (`-low` / `-medium` / `-high`), lo stesso effetto di `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS`;
+- solo prefissi canonici — ogni modello è elencato una volta sotto il suo ID fornitore reale invece che due volte (alias + canonical). Una query `?prefix=alias|canonical|dual` esplicita vince comunque.
+
+Le tue combo rimangono nell'elenco. Attivalo** Impostazioni → Routing → Elenco API dei modelli** , o con `PATCH /api/settings {"leanCatalog": true}`.
+
+Come gli altri elenchi in questa pagina, cambia solo la pubblicità: ogni ID nascosto viene comunque instradato se inviato esplicitamente e il catalogo della dashboard (`GET /api/models/catalog`) non viene ristretto.
+
+## Fornitore nei nomi dei modelli (`catalogProviderInName`)
+
+Un valore booleano di attivazione, `false` per impostazione predefinita, per i client che mostrano solo `name` di un modello e quindi non possono indicare a quale provider viene indirizzata una riga (#20369, #4516). Quando è `true`, `name` di ogni riga del provider nell'elenco pubblico termina con ` · <Provider>`, ad esempio `Claude Haiku 5.5 · OpenRouter`. Questa etichetta necessita che il flag `MODEL_CATALOG_INCLUDE_NAMES` sia abilitato, che è l'impostazione predefinita. Quando il flag è disabilitato, l'elenco rimuove `name` da ogni riga, quindi il suffisso non appare anche quando `catalogProviderInName` è vero.
+
+Attivalo** Impostazioni → Routing → Elenco API dei modelli** , o con `PATCH /api/settings {"catalogProviderInName": true}`.
+
+L'impostazione modifica i nomi visualizzati preservando il modello IDs, il routing e i filtri del catalogo. Può essere abilitato indipendentemente da `leanCatalog`.

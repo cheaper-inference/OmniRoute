@@ -1,16 +1,36 @@
+import { canonicalKimiProvider } from "@omniroute/open-sse/config/kimiProvider.ts";
+import { requireRosebudAccess, requireRosebudLocalPeer } from "@/lib/rosebud/authorization";
+import { discoverRosebud, projectRosebudCatalog } from "@/lib/rosebud/provider";
+import { GPT_6_3_ASTRA, isAstraSlug } from "@omniroute/open-sse/config/gpt62Models.ts";
+import { isSyncedAtFresh } from "@/lib/db/models/syncedCatalogFreshness";
 import { NextResponse } from "next/server";
+import { isQwenworkProvider } from "@omniroute/open-sse/services/qwenwork.ts";
+import { getQwenworkCatalog } from "@omniroute/open-sse/services/qwenworkCatalog.ts";
+import { getByteplusBaseUrl } from "@omniroute/open-sse/config/byteplus.ts";
+import { FalClient } from "@omniroute/open-sse/handlers/fal/client";
+import { runWithProxyContext } from "@omniroute/open-sse/utils/proxyFetch";
+import { isFalNativeEnabled } from "@/shared/utils/featureFlags";
+import {
+  captureCodexConnectionFence,
+  runWithCodexConnectionFence,
+  isCodexConnectionFenceCurrent,
+  StaleCodexOperationError,
+} from "@/lib/db/codexConnectionFences";
 import {
   getProviderConnectionFamilyIds,
+  resolveProviderId,
   isClaudeCodeCompatibleProvider,
   isAnthropicCompatibleProvider,
   isOpenAICompatibleProvider,
-  NOAUTH_PROVIDERS,
 } from "@/shared/constants/providers";
 import { getRegistryEntry } from "@omniroute/open-sse/config/providerRegistry.ts";
 import { getModelsByProviderId } from "@/shared/constants/models";
 import { resolveAlibabaProviderModelsUrl } from "@/shared/constants/alibabaProviderRegions";
 import { getStaticModelsForProvider } from "@/lib/providers/staticModels";
-import { providerUsesCuratedModelsOnly } from "@/lib/providers/modelListingCapability";
+import {
+  isDiscoveryImportedCustomSource,
+  providerUsesCuratedModelsOnly,
+} from "@/lib/providers/modelListingCapability";
 import { mergeModelsWithCustomPrecedence } from "@/lib/providers/modelMetadataPrecedence";
 import { addModelsSuffix } from "@/lib/providers/validation/urlHelpers";
 import { getCachedProviderConnectionById } from "@/lib/db/readCache";
@@ -27,9 +47,21 @@ import {
   getProviderValidationGuard,
 } from "@/shared/network/outboundUrlGuardPolicy";
 import { errorResponse, sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
+import { parseInnerAiCredential } from "@omniroute/open-sse/utils/innerAiCredential.ts";
+import {
+  applyDiscoveryDegradation,
+  fromCopilotDiscoveryFailure,
+  toDiscoveryFailure,
+  type DiscoveryFailure,
+} from "@/shared/discovery/degradedCause";
 import { getStaticQoderModels } from "@omniroute/open-sse/services/qoderCli.ts";
 import { getCodexDiscoveryMode } from "@/shared/services/codexDiscoveryPolicy";
 import { deriveConfigFromRegistryModelsUrl } from "./discoveryConfig";
+import {
+  buildDotHooshConnectionModelsResponse,
+  buildDotHooshPublicModelsResponse,
+} from "./discovery/dothoosh";
+import { recordDiscoveryOutcome } from "./discovery/discoveryOutcome";
 import {
   buildTokenPlanCatalogRequest,
   isTokenPlanCatalogProvider,
@@ -93,12 +125,17 @@ import {
   getCachedDiscoveredModels,
   isAutoFetchModelsEnabled,
   persistDiscoveredModels,
+  persistNonEmptyDiscoveredModels,
+  prepareDiscoveredModels,
 } from "@/lib/providerModels/modelDiscovery";
+import { selectModelsForImport } from "@/shared/utils/freeModels";
 import { buildProviderModelsUrl, getDiscoveryClientVersionOptions } from "./discoveryClientVersion";
+import { shouldKeepStoredCodexCatalog } from "./codexDegradedGuard";
 import { getAdobeModels } from "./adobeFireflyDiscovery";
 import { getSyncedAvailableModels, getCustomModels, getModelIsHidden } from "@/lib/db/models";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { AUTHZ_HEADER_PEER_LOCALITY } from "@/server/authz/headers";
+import { isModelSyncLocalSpawnDenied } from "@/shared/services/modelSyncScheduler";
 import { fetchCursorAgentModels } from "@/lib/providerModels/cursorAgent";
 import { fetchCursorAvailableModels } from "@/lib/providerModels/cursorAvailableModels";
 import { ensureCursorAutoCatalogEntry } from "@/lib/providerModels/cursorAutoCatalog";
@@ -115,9 +152,10 @@ import {
   isLocalOpenAIStyleProvider,
   mergeLocalCatalogModels,
   mergeSpecialtyCatalogIntoLiveModels,
+  enrichLiveModelsWithDiscoveredCapabilities,
   buildOptionalBearerHeaders,
   buildNamedOpenAiStyleHeaders,
-  enrichOllamaLocalModels,
+  enrichOllamaModels,
 } from "./discovery/helpers";
 import {
   fetchAntigravityDiscoveryModelsCached,
@@ -127,6 +165,7 @@ import {
   normalizeAzureModelsResponse,
 } from "./discovery/normalizers";
 import { isNamedOpenAIStyleProvider } from "./discovery/providerSets";
+import { INFOMANIAK_HTTPS_REQUIRED_MESSAGE, isHttpsBaseUrl } from "@/shared/constants/infomaniak";
 import { buildStaleEncryptionKeyResponse } from "./staleEncryptionGuard";
 import {
   type ProviderModelsConfigEntry,
@@ -140,17 +179,56 @@ import {
   fetchCodexDiscoveryModels,
   fetchCodexGithubCatalogModels,
 } from "./discovery/codex";
-import { createCodexDiscoveryFetch, createCodexCatalogReconciler } from "./discovery/codexRoute";
+import {
+  createCodexDiscoveryFetch,
+  createCodexCatalogReconciler,
+  codexRetirementSuggestions,
+} from "./discovery/codexRoute";
+import {
+  getCodexClientVersion,
+  getCodexClientVersionSource,
+} from "@omniroute/open-sse/config/codexClient.ts";
 import { fetchClaudeDiscoveryModels } from "./discovery/claude";
 import { applyConnectionCustomHeaders } from "./discovery/connectionCustomHeaders";
 import { maybeHandleConolOrSyntxModelDiscovery } from "./webSessionDiscovery";
 import { maybeHandleTwinmindModelDiscovery } from "./twinmindDiscovery";
+import { maybeHandleDevinDesktopModelDiscovery } from "./devinDesktopDiscovery";
+import { maybeHandleMuseCodeModelDiscovery } from "./museCodeDiscovery";
 import { maybeHandleVertexModelDiscovery } from "./vertexDiscovery";
-import { buildNoAuthModelsResponse, filterModelsForRoute } from "./modelRouteProjection";
+import { maybeHandleCodeBuddyIntlModelDiscovery } from "./codebuddyIntlDiscovery";
+import { buildChatGptModelsResponse } from "./chatgptModels";
+import {
+  buildNoAuthModelsResponse,
+  filterModelsForRoute,
+  resolveNoAuthProviderId,
+} from "./modelRouteProjection";
+import { isCustomJsonProviderData } from "@omniroute/open-sse/utils/customJson.ts";
 
-/**
- * GET /api/providers/[id]/models - Get models list from provider
- */
+function supportsModelDiscoveryPreview(provider: string): boolean {
+  return (
+    isOpenAICompatibleProvider(provider) ||
+    (isAnthropicCompatibleProvider(provider) && !isClaudeCodeCompatibleProvider(provider))
+  );
+}
+
+function prepareModelDiscoveryPreview(provider: string, models: unknown, providerData: unknown) {
+  const candidates = Array.isArray(models)
+    ? models.map((model: unknown) => (typeof model === "string" ? { id: model } : asRecord(model)))
+    : [];
+  const { models: eligibleModels, freeFilterEmpty } = selectModelsForImport(
+    provider,
+    candidates,
+    Boolean(asRecord(providerData).importFreeModelsOnly)
+  );
+  return { models: prepareDiscoveredModels(provider, eligibleModels), freeFilterEmpty };
+}
+
+function getConfiguredModelsPath(providerData: unknown): string | null {
+  const path = toNonEmptyString(asRecord(providerData).modelsPath);
+  return path?.startsWith("/") ? path : null;
+}
+
+/** GET /api/providers/[id]/models — discover models from a provider. */
 export async function GET(
   request: Request,
   context: { params: Promise<{ id: string }> | { id: string } }
@@ -162,8 +240,9 @@ export async function GET(
     // Check if we should exclude hidden models (used by MCP tools to prevent hidden model leaks)
     const { searchParams } = new URL(request.url);
     const excludeHidden = searchParams.get("excludeHidden") === "true";
-    const excludeCustom = searchParams.get("excludeCustom") === "true";
-    const refresh = searchParams.get("refresh") === "true";
+    const preview = searchParams.get("preview") === "true";
+    const excludeCustom = preview || searchParams.get("excludeCustom") === "true";
+    const refresh = preview || searchParams.get("refresh") === "true";
     const includeCandidates = searchParams.get("includeCandidates") === "true";
     const chatOnly =
       searchParams.get("chatOnly") === "true" ||
@@ -172,16 +251,12 @@ export async function GET(
     const connection = await getCachedProviderConnectionById(id);
     const connectionProvider =
       typeof connection?.provider === "string" && connection.provider.trim().length > 0
-        ? connection.provider
+        ? canonicalKimiProvider(connection.provider)
         : null;
-    const noAuthProviderId =
-      (NOAUTH_PROVIDERS as Record<string, { noAuth?: boolean }>)[id]?.noAuth === true
-        ? id
-        : connectionProvider &&
-            (NOAUTH_PROVIDERS as Record<string, { noAuth?: boolean }>)[connectionProvider]
-              ?.noAuth === true
-          ? connectionProvider
-          : null;
+    const noAuthProviderId = resolveNoAuthProviderId(id, connectionProvider);
+    if (preview && !supportsModelDiscoveryPreview(connectionProvider ?? "")) {
+      return errorResponse(400, "Model discovery preview is available for compatible nodes only");
+    }
 
     // No-auth providers may persist a connection row solely for fingerprints
     // and account-proxy metadata. That row must not turn public model discovery
@@ -196,6 +271,9 @@ export async function GET(
     }
 
     if (!connection) {
+      if (resolveProviderId(id) === "dothoosh") {
+        return await buildDotHooshPublicModelsResponse(refresh, excludeHidden);
+      }
       return NextResponse.json({ error: "Connection not found" }, { status: 404 });
     }
 
@@ -209,11 +287,30 @@ export async function GET(
     const staleEncryptionResponse = buildStaleEncryptionKeyResponse(connection);
     if (staleEncryptionResponse) return staleEncryptionResponse;
 
-    const provider = connectionProvider;
+    // A connection imported under the Infomaniak alias (imk) keeps that id; discovery is keyed by
+    // the canonical one. Stored rows stay unchanged.
+    const provider =
+      connectionProvider && resolveProviderId(connectionProvider) === "infomaniak"
+        ? "infomaniak"
+        : connectionProvider;
+    const codexFence = provider === "codex" ? captureCodexConnectionFence(connection, id) : null;
     if (!provider) {
       return NextResponse.json({ error: "Invalid connection provider" }, { status: 400 });
     }
+    if (provider === "rosebud") {
+      const denied = await requireRosebudAccess(request, id);
+      if (denied) return denied;
+      const remote = requireRosebudLocalPeer(request);
+      if (remote) return remote;
+      return NextResponse.json(
+        projectRosebudCatalog(await discoverRosebud(id), { chatOnly, excludeHidden })
+      );
+    }
+    // A connection pointed at another server is not bound by the vendor's shutdown dates.
+    const ownBaseUrl = asRecord(connection.providerSpecificData).baseUrl;
     const usesCuratedModelsOnly = providerUsesCuratedModelsOnly(provider);
+    const isDotHoosh = provider === "dothoosh";
+    if (provider === "chatgpt") return buildChatGptModelsResponse(connection, excludeHidden);
 
     // Resolve proxy for this provider (provider-level → global → direct)
     const proxy = await resolveProxyForProvider(provider);
@@ -223,12 +320,22 @@ export async function GET(
     // over discovered metadata for the same id.
     let customModelsForProvider: Array<Record<string, unknown> & { id: string; name?: string }> =
       [];
-    if (!excludeCustom && !usesCuratedModelsOnly) {
+    if (!excludeCustom) {
       try {
         const custom = await getCustomModels(provider);
         if (Array.isArray(custom)) {
+          // #18018 keeps operator rows on curated providers; rows a discovery sync
+          // imported are stale there and stay out (#8451).
           customModelsForProvider = custom.flatMap((model) =>
-            model && typeof model === "object" && typeof model.id === "string" ? [model] : []
+            model &&
+            typeof model === "object" &&
+            typeof model.id === "string" &&
+            !(
+              (usesCuratedModelsOnly || isDotHoosh || provider === "qwenwork-enterprise") &&
+              isDiscoveryImportedCustomSource(model.source)
+            )
+              ? [model]
+              : []
           );
         }
       } catch {
@@ -253,17 +360,61 @@ export async function GET(
     const buildResponse = (payload: any, statusConfig?: ResponseInit) => {
       if (payload.models && Array.isArray(payload.models)) {
         payload.models = mergeCustomModels(payload.models);
-        payload.models = filterModelsForRoute(provider, payload.models, chatOnly);
+        payload.models = filterModelsForRoute(provider, payload.models, chatOnly, ownBaseUrl);
       }
       if (excludeHidden && payload.models && Array.isArray(payload.models)) {
-        payload.models = payload.models.filter((m: any) => !getModelIsHidden(provider, m.id));
+        payload.models = payload.models.filter(
+          (m: any) => m.visibility !== "hide" && !getModelIsHidden(provider, m.id)
+        );
       }
-      return NextResponse.json(payload, statusConfig);
+      // The single place where a discovery response gets its public shape: the
+      // internal reason is dropped and the response is flagged as degraded only
+      // when the payload really is a degraded discovery.
+      const publicPayload = applyDiscoveryDegradation(payload);
+      // Keep the outcome of this discovery: the response carrying it is gone on
+      // the next read. The outcome is read from the public payload, so it
+      // carries the same reason the caller sees.
+      if (!preview) recordDiscoveryOutcome(publicPayload);
+      return NextResponse.json(publicPayload, statusConfig);
     };
 
     const connectionId = typeof connection.id === "string" ? connection.id : id;
     const apiKey = typeof connection.apiKey === "string" ? connection.apiKey : "";
     const accessToken = typeof connection.accessToken === "string" ? connection.accessToken : "";
+    if (provider === "fal-ai" && isFalNativeEnabled()) {
+      const falProxy = await resolveProxyForConnection(connectionId, undefined, "fal-ai");
+      const client = new FalClient(apiKey || accessToken, (url, init) =>
+        runWithProxyContext(falProxy.proxy, () => fetch(url, init))
+      );
+      const query = new URLSearchParams();
+      for (const field of ["q", "category", "cursor", "limit"]) {
+        const value = searchParams.get(field);
+        if (value !== null) query.set(field, value);
+      }
+      const page = await client.discover(query, request.signal);
+      const models = (
+        page.models as Array<{
+          endpoint_id: string;
+          metadata?: { display_name?: string; category?: string };
+        }>
+      ).map((model) => ({
+        id: model.endpoint_id,
+        name: model.metadata?.display_name || model.endpoint_id,
+        category: model.metadata?.category ?? null,
+        execution_path: "/v1/fal/run",
+        verification: "discovered",
+        capabilitySource: "fal-catalog",
+      }));
+      // Do not label a catalog-only entry as chat-compatible or schema-validated.
+      return buildResponse({
+        provider,
+        connectionId,
+        models,
+        source: "api",
+        next_cursor: page.next_cursor,
+        has_more: page.has_more,
+      });
+    }
     const codexDiscoveryMode =
       provider === "codex" ? getCodexDiscoveryMode(connection.providerSpecificData) : "off";
     const autoFetchModels =
@@ -275,16 +426,21 @@ export async function GET(
       : filterModelsForRoute(
           provider,
           await getCachedDiscoveredModels(provider, connectionId),
-          chatOnly
+          chatOnly,
+          ownBaseUrl
         );
 
     // Check for synced models from ANY connection of this provider.
     // When sync has been performed (even on a different connection),
     // use the synced list as the authoritative source instead of static models.
+    // Arena has no remote list, so refreshing it means reading the registry again: the
+    // synced copy would only return the previous import.
+    const readsRegistry =
+      usesCuratedModelsOnly || isDotHoosh || (refresh && provider === "lmarena");
     let providerSyncedModels: ReturnType<typeof toDiscoveryCatalogModel>[] | null = null;
     try {
-      const allSynced = usesCuratedModelsOnly ? [] : await getSyncedAvailableModels(provider);
-      const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly);
+      const allSynced = readsRegistry ? [] : await getSyncedAvailableModels(provider);
+      const selectableSynced = filterModelsForRoute(provider, allSynced, chatOnly, ownBaseUrl);
       if (selectableSynced.length > 0) {
         providerSyncedModels = selectableSynced.map((model) => toDiscoveryCatalogModel(model));
       }
@@ -304,16 +460,24 @@ export async function GET(
       );
     };
 
-    const buildCachedDiscoveryResponse = (warning?: string) =>
+    const buildCachedDiscoveryResponse = (
+      warning?: string,
+      extraPayload: Record<string, unknown> = {}
+    ) =>
       buildResponse({
         provider,
         connectionId,
         models: cachedDiscoveryModels,
         source: "cache",
         ...(warning ? { warning } : {}),
+        ...extraPayload,
       });
 
-    const buildLocalCatalogResponse = (warning?: string, intentional = false) => {
+    const buildLocalCatalogResponse = (
+      warning?: string,
+      intentional = false,
+      extraPayload: Record<string, unknown> = {}
+    ) => {
       const localModels = toLocalCatalogModels();
       if (localModels.length === 0) return null;
       return buildResponse({
@@ -326,6 +490,7 @@ export async function GET(
         // of treating them as a degraded remote-fetch failure (502).
         ...(intentional ? { intentional: true } : {}),
         ...(warning ? { warning } : {}),
+        ...extraPayload,
       });
     };
 
@@ -333,15 +498,22 @@ export async function GET(
       cacheWarning = "API unavailable — using cached catalog",
       localWarning = "API unavailable — using local catalog",
       localIntentional = false,
+      failure,
+      extraPayload = {},
     }: {
       cacheWarning?: string;
       localWarning?: string;
       localIntentional?: boolean;
+      failure?: DiscoveryFailure;
+      extraPayload?: Record<string, unknown>;
     } = {}) => {
+      // The reason of the fallback (closed vocabulary) rides next to any
+      // diagnostics the caller already publishes.
+      const payload = { ...extraPayload, ...(failure ? { failure } : {}) };
       if (cachedDiscoveryModels.length > 0) {
-        return buildCachedDiscoveryResponse(cacheWarning);
+        return buildCachedDiscoveryResponse(cacheWarning, payload);
       }
-      return buildLocalCatalogResponse(localWarning, localIntentional);
+      return buildLocalCatalogResponse(localWarning, localIntentional, payload);
     };
 
     const buildDiscoveryErrorFallbackResponse = (
@@ -351,16 +523,19 @@ export async function GET(
         localWarning?: string;
       }
     ) => {
+      // The reason of the observed failure travels with the fallback, so every
+      // caller of this assistant reports why the catalog fell back.
+      const failure = toDiscoveryFailure(error);
       // #6267 — a models-endpoint redirect (307/308) is not a fixable-config
       // error. safeOutboundFetch throws REDIRECT_BLOCKED which
       // getSafeOutboundFetchErrorStatus maps to 503, but unlike the other 503
       // Redirect blocks degrade to the local/cached catalog; invalid URLs remain hard errors.
       if (error instanceof SafeOutboundFetchError && error.code === "REDIRECT_BLOCKED") {
-        return buildDiscoveryFallbackResponse(warnings);
+        return buildDiscoveryFallbackResponse({ ...warnings, failure });
       }
       const status = getSafeOutboundFetchErrorStatus(error);
-      if (status === 400 || status === 503 || status === 504) return null;
-      return buildDiscoveryFallbackResponse(warnings);
+      if (status === 503 || status === 504) return null;
+      return buildDiscoveryFallbackResponse({ ...warnings, failure });
     };
 
     if (provider === "adobe-firefly") {
@@ -380,6 +555,9 @@ export async function GET(
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: "Auto-fetch disabled — using cached catalog",
         localWarning: "Auto-fetch disabled — using local catalog",
+        // The operator turned the discovery off: the local catalog is the
+        // expected source here, so this is not a degraded discovery.
+        localIntentional: true,
       });
       if (fallback) return fallback;
       return buildResponse({
@@ -387,6 +565,7 @@ export async function GET(
         connectionId,
         models: [],
         source: "local_catalog",
+        intentional: true,
         warning: "Auto-fetch disabled — no cached models available",
       });
     };
@@ -396,13 +575,32 @@ export async function GET(
       warning?: string,
       extraPayload: Record<string, unknown> = {}
     ) => {
-      const discoveredModels = await persistDiscoveredModels(provider, connectionId, models);
+      if (preview) {
+        return buildResponse({
+          provider,
+          connectionId,
+          ...prepareModelDiscoveryPreview(provider, models, connection.providerSpecificData),
+          source: "api",
+        });
+      }
+      const discoveredModels = await persistNonEmptyDiscoveredModels(
+        provider,
+        connectionId,
+        models,
+        ownBaseUrl
+      );
       if (discoveredModels.length > 0) {
         // #6976 — merge curated embedding/rerank specialty entries (e.g.
         // OpenRouter's embeddingRegistry catalog) into the live-discovery
         // response; the live /v1/models endpoint only lists chat models, and
         // the specialty catalog otherwise only reached local_catalog fallback.
-        const mergedModels = mergeSpecialtyCatalogIntoLiveModels(models, provider);
+        // #19337 — keep the raw live cards (and every model the upstream listed)
+        // but carry the normalized capability fields so imports keep endpoints,
+        // provenance, vision and token limits.
+        const mergedModels = mergeSpecialtyCatalogIntoLiveModels(
+          enrichLiveModelsWithDiscoveredCapabilities(models, discoveredModels),
+          provider
+        );
         return buildResponse({
           provider,
           connectionId,
@@ -413,47 +611,64 @@ export async function GET(
         });
       }
 
-      // Empty discovery just cleared THIS connection's synced cache (via
-      // persistDiscoveredModels([])). `providerSyncedModels` was read at the top
-      // of the handler and is now stale, so it must not leak the just-cleared
-      // models back into the response (#3148 made synced authoritative for the
-      // normal path; here we re-read the current state instead). Re-derive the
-      // local catalog from the provider's remaining synced models (union across
-      // its other connections) or the static catalog when none remain.
-      let freshSynced: Awaited<ReturnType<typeof getSyncedAvailableModels>> = [];
-      try {
-        freshSynced = filterModelsForRoute(
-          provider,
-          await getSyncedAvailableModels(provider),
-          chatOnly
-        );
-      } catch {
-        /* DB unavailable — fall through to static catalog */
-      }
-      const freshRegistry = freshSynced.length
-        ? freshSynced.map((model) => toDiscoveryCatalogModel(model))
-        : getModelsByProviderId(provider) || [];
-      const freshSpecialty = freshSynced.length ? [] : getStaticModelsForProvider(provider) || [];
-      const freshLocal = mergeLocalCatalogModels(freshRegistry, freshSpecialty).map((model) =>
-        toDiscoveryCatalogModel(model, freshRegistry.length > 0 ? provider : undefined)
-      );
-      if (freshLocal.length > 0) {
-        return buildResponse({
+      // #19143: the upstream answered but offered no usable model. Nothing was written,
+      // and the degraded answer makes model-sync stop before it imports or cleans up.
+      const failure: DiscoveryFailure = { code: "EMPTY_CATALOG" };
+      return (
+        buildDiscoveryFallbackResponse({
+          cacheWarning: "No remote models discovered, using cached catalog",
+          localWarning: "No remote models discovered, using local catalog",
+          failure,
+        }) ??
+        buildResponse({
           provider,
           connectionId,
-          models: freshLocal,
+          models: [],
           source: "local_catalog",
-          warning: "No remote models discovered — using local catalog",
-        });
-      }
-
-      return buildResponse({
-        provider,
-        connectionId,
-        models: [],
-        source: "api",
-      });
+          warning: "No remote models discovered",
+          failure,
+        })
+      );
     };
+
+    if (isQwenworkProvider(provider)) {
+      const catalog = await getQwenworkCatalog(
+        provider,
+        {
+          accessToken,
+          connectionId,
+          email: typeof connection.email === "string" ? connection.email : undefined,
+          providerSpecificData: connection.providerSpecificData as Record<string, unknown>,
+        },
+        { signal: request.signal, force: refresh, proxy }
+      ).catch(() => null);
+      if (!catalog) return errorResponse(502, "QwenWork model discovery failed.");
+      const models = catalog.configs.map((model) => ({
+        id: model.key,
+        name: model.display_name || model.key,
+        context_length: model.max_input_tokens,
+        max_output_tokens: model.max_output_tokens,
+        supportsReasoning: model.is_reasoning,
+      }));
+      return catalog.source === "api" && models.length > 0
+        ? buildApiDiscoveryResponse(models)
+        : buildResponse({ provider, connectionId, models, source: catalog.source });
+    }
+
+    if (isDotHoosh) {
+      return (
+        maybeReturnCachedDiscovery() ??
+        maybeReturnAutoFetchDisabled() ??
+        (await buildDotHooshConnectionModelsResponse({
+          apiKey,
+          connectionId,
+          cached: cachedDiscoveryModels,
+          signal: request.signal,
+          respond: buildResponse,
+          persistAndRespond: buildApiDiscoveryResponse,
+        }))
+      );
+    }
 
     if (provider === "reka") {
       // reka has no remote model-discovery endpoint — the local catalog is the
@@ -486,6 +701,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "No JWT configured — using cached catalog",
           localWarning: "No JWT configured — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return buildResponse({
@@ -517,6 +733,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "PromptQL FetchLlmConfigs failed — using cached catalog",
           localWarning: "PromptQL FetchLlmConfigs failed — using seed catalog",
+          failure: toDiscoveryFailure(error),
         });
         if (fallback) return fallback;
         return buildResponse({
@@ -544,6 +761,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "No token configured — using cached catalog",
           localWarning: "No token configured — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return buildResponse({
@@ -576,6 +794,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Notion getAvailableModels failed — using cached catalog",
           localWarning: "Notion getAvailableModels failed — using seed catalog",
+          failure: toDiscoveryFailure(error),
         });
         if (fallback) return fallback;
         return buildResponse({
@@ -620,6 +839,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "MaxAI models/get_config failed — using cached catalog",
           localWarning: "MaxAI models/get_config failed — using curated catalog",
+          failure: toDiscoveryFailure(error),
         });
         if (fallback) return fallback;
         return buildResponse({
@@ -632,6 +852,21 @@ export async function GET(
         });
       }
     }
+
+    const codebuddyIntlResponse = await maybeHandleCodeBuddyIntlModelDiscovery({
+      provider,
+      connectionId,
+      apiKey,
+      accessToken,
+      proxy,
+      refresh,
+      maybeReturnCachedDiscovery,
+      maybeReturnAutoFetchDisabled,
+      buildDiscoveryFallbackResponse,
+      buildResponse,
+      buildApiDiscoveryResponse,
+    });
+    if (codebuddyIntlResponse) return codebuddyIntlResponse;
 
     const webDiscoveryArgs = {
       provider,
@@ -655,6 +890,12 @@ export async function GET(
     });
     if (twinmindResponse) return twinmindResponse;
 
+    const devinDesktopResponse = await maybeHandleDevinDesktopModelDiscovery(webDiscoveryArgs);
+    if (devinDesktopResponse) return devinDesktopResponse;
+
+    const museCodeResponse = await maybeHandleMuseCodeModelDiscovery(webDiscoveryArgs);
+    if (museCodeResponse) return museCodeResponse;
+
     if (provider === "bedrock") {
       const cachedResponse = maybeReturnCachedDiscovery();
       if (cachedResponse) return cachedResponse;
@@ -667,6 +908,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "No token configured — using cached catalog",
           localWarning: "No token configured — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -715,6 +957,7 @@ export async function GET(
           const fallback = buildDiscoveryFallbackResponse({
             cacheWarning: `Auth failed (${status}) — using cached catalog`,
             localWarning: `Auth failed (${status}) — using local catalog`,
+            failure: { status },
           });
           if (fallback) return fallback;
           return NextResponse.json({ error: `Auth failed: ${status}` }, { status });
@@ -728,6 +971,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Bedrock models API unavailable — using cached catalog",
           localWarning: "Bedrock models API unavailable — using local catalog",
+          failure: status ? { status } : {},
         });
         if (fallback) return fallback;
         if (status) {
@@ -742,6 +986,16 @@ export async function GET(
       isLocalOpenAIStyleProvider(provider) ||
       isNamedOpenAIStyleProvider(provider)
     ) {
+      // Custom JSON API nodes expose no /models catalog: model IDs are configured by hand.
+      if (isCustomJsonProviderData(connection.providerSpecificData)) {
+        return buildResponse({
+          provider,
+          connectionId,
+          models: [],
+          source: "local_catalog",
+          warning: "Custom JSON endpoints use manually configured model IDs",
+        });
+      }
       const cachedResponse = maybeReturnCachedDiscovery();
       if (cachedResponse) return cachedResponse;
 
@@ -752,14 +1006,20 @@ export async function GET(
         isLocalOpenAIStyleProvider(provider) || isNamedOpenAIStyleProvider(provider)
           ? getRegistryEntry(provider)
           : null;
-      const rawBaseUrl =
-        getProviderBaseUrl(connection.providerSpecificData) ||
+      const customBaseUrl = getProviderBaseUrl(connection.providerSpecificData, provider);
+      const byteplusBaseUrl =
+        provider === "byteplus" && !customBaseUrl
+          ? getByteplusBaseUrl(asRecord(connection.providerSpecificData).endpointMode)
+          : null;
+      const baseUrl =
+        customBaseUrl ||
+        byteplusBaseUrl ||
         (typeof registryEntry?.baseUrl === "string" ? registryEntry.baseUrl : null);
-      const baseUrl = rawBaseUrl;
       if (!baseUrl) {
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Base URL unavailable — using cached catalog",
           localWarning: "Base URL unavailable — using local catalog",
+          failure: { code: "NO_ENDPOINT" },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -770,6 +1030,14 @@ export async function GET(
                 ? "No base URL configured for local provider"
                 : "No base URL configured for provider",
           },
+          { status: 400 }
+        );
+      }
+
+      // The discovery request carries the connection's Bearer key; refuse plain http.
+      if (provider === "infomaniak" && !isHttpsBaseUrl(baseUrl)) {
+        return NextResponse.json(
+          { error: sanitizeErrorMessage(INFOMANIAK_HTTPS_REQUIRED_MESSAGE) },
           { status: 400 }
         );
       }
@@ -791,11 +1059,9 @@ export async function GET(
       }
 
       // T39: Try multiple endpoint formats
-      const endpoints = [
-        `${base}/v1/models`,
-        `${base}/models`,
-        `${baseUrl.replace(/\/$/, "")}/models`, // Original fallback
-      ];
+      const endpoints = byteplusBaseUrl
+        ? [`${byteplusBaseUrl}/models`]
+        : [`${base}/v1/models`, `${base}/models`, `${baseUrl.replace(/\/$/, "")}/models`];
 
       // #8347: opt-in `client_version` query param on the model-LIST request only (never on
       // any inference URL, and never on this path by default) — see discoveryClientVersion.ts.
@@ -803,8 +1069,13 @@ export async function GET(
         connection.providerSpecificData
       );
 
-      // Remove duplicates
-      const uniqueEndpoints = [...new Set(endpoints)].map((endpoint) =>
+      const modelsPath = isOpenAICompatibleProvider(provider)
+        ? getConfiguredModelsPath(connection.providerSpecificData)
+        : null;
+      const modelsEndpoints = modelsPath
+        ? [`${baseUrl.replace(/\/+$/, "")}${modelsPath}`]
+        : endpoints;
+      const uniqueEndpoints = [...new Set(modelsEndpoints)].map((endpoint) =>
         buildProviderModelsUrl(endpoint, discoveryClientVersionOptions)
       );
       let models = null;
@@ -833,7 +1104,7 @@ export async function GET(
               ? normalizeOpenAiLikeModelsResponse(data, provider)
               : data.data || data.models || [];
             if (provider === "ollama-local")
-              models = await enrichOllamaLocalModels(models, baseUrl, proxy, token);
+              models = await enrichOllamaModels(models, baseUrl, proxy, token);
             break; // Success!
           }
 
@@ -869,6 +1140,7 @@ export async function GET(
             lastErrorStatus === 401 || lastErrorStatus === 403
               ? `Auth failed (${lastErrorStatus}) — using local catalog`
               : "API unavailable — using local catalog",
+          failure: lastErrorStatus ? { status: lastErrorStatus } : {},
         });
         if (fallback) return fallback;
 
@@ -887,6 +1159,7 @@ export async function GET(
           models,
           source: "local_catalog",
           warning: "API unavailable — using local catalog",
+          failure: lastErrorStatus ? { status: lastErrorStatus } : {},
         });
       }
       return buildApiDiscoveryResponse(models);
@@ -904,6 +1177,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "No token configured — using cached catalog",
           localWarning: "No token configured — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -922,6 +1196,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Deployment URL does not expose catalog — using cached catalog",
           localWarning: "Deployment URL does not expose catalog — using local catalog",
+          failure: { code: "NO_ENDPOINT" },
         });
         if (fallback) return fallback;
         return buildResponse({
@@ -930,6 +1205,7 @@ export async function GET(
           models: toLocalCatalogModels(),
           source: "local_catalog",
           warning: "Deployment URL does not expose catalog — using local catalog",
+          failure: { code: "NO_ENDPOINT" },
         });
       }
 
@@ -938,6 +1214,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Invalid DataRobot base URL — using cached catalog",
           localWarning: "Invalid DataRobot base URL — using local catalog",
+          failure: { code: "NO_ENDPOINT" },
         });
         if (fallback) return fallback;
         return NextResponse.json({ error: "Invalid DataRobot base URL" }, { status: 400 });
@@ -965,6 +1242,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: `Catalog probe failed (${response.status}) — using cached catalog`,
           localWarning: `Catalog probe failed (${response.status}) — using local catalog`,
+          failure: { status: response.status },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -994,6 +1272,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "No token configured — using cached catalog",
           localWarning: "No token configured — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1056,6 +1335,10 @@ export async function GET(
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: `Azure AI models probe failed (${lastStatus || "empty"}) — using cached catalog`,
         localWarning: `Azure AI models probe failed (${lastStatus || "empty"}) — using local catalog`,
+        // A 200 probe that yielded no usable model is an empty catalog, not a
+        // transport failure.
+        failure:
+          lastStatus === 200 ? { code: "EMPTY_CATALOG" } : lastStatus ? { status: lastStatus } : {},
       });
       if (fallback) return fallback;
       return NextResponse.json(
@@ -1135,6 +1418,8 @@ export async function GET(
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: `Azure OpenAI models probe failed (${lastStatus}) — using cached catalog`,
         localWarning: `Azure OpenAI models probe failed (${lastStatus}) — using local catalog`,
+        failure:
+          lastStatus === 200 ? { code: "EMPTY_CATALOG" } : lastStatus ? { status: lastStatus } : {},
       });
       if (fallback) return fallback;
       return NextResponse.json(
@@ -1155,6 +1440,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "No token configured — using cached catalog",
           localWarning: "No token configured — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1191,6 +1477,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: `Models probe failed (${response.status}) — using cached catalog`,
           localWarning: `Models probe failed (${response.status}) — using local catalog`,
+          failure: { status: response.status },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1216,6 +1503,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "No token configured — using cached catalog",
           localWarning: "No token configured — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1257,6 +1545,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: `Models probe failed (${response.status}) — using cached catalog`,
           localWarning: `Models probe failed (${response.status}) — using local catalog`,
+          failure: { status: response.status },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1282,6 +1571,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "No token configured — using cached catalog",
           localWarning: "No token configured — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1322,6 +1612,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: `Models probe failed (${response.status}) — using cached catalog`,
           localWarning: `Models probe failed (${response.status}) — using local catalog`,
+          failure: { status: response.status },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1425,13 +1716,18 @@ export async function GET(
         // TCP peer (never the spoofable Host header), mirroring cursorAgentImage.ts. Fail closed:
         // an absent/unrecognized locality skips the spawn and serves the cached/local catalog, or an
         // explicit 403 when neither exists — it never falls through to executing a child process.
-        if (request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) !== "loopback") {
+        if (
+          request.headers.get(AUTHZ_HEADER_PEER_LOCALITY) !== "loopback" ||
+          isModelSyncLocalSpawnDenied(request)
+        ) {
           warnings.push(
             "cursor-agent model discovery requires a local request; using cached catalog"
           );
           const localFallback = buildDiscoveryFallbackResponse({
             cacheWarning: `${warnings.join("; ")} — using cached catalog`,
             localWarning: `${warnings.join("; ")} — using local catalog`,
+            // Local CLI discovery is not permitted for this request.
+            failure: { code: "LOCALITY_REFUSED" },
           });
           if (localFallback) return localFallback;
           return errorResponse(403, "cursor-agent model discovery requires a local request");
@@ -1451,6 +1747,9 @@ export async function GET(
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: `${detail} — using cached catalog`,
         localWarning: `${detail} — using local catalog`,
+        // Without a session token nothing was attempted; with one, the attempt
+        // failed for a reason the upstream did not spell out.
+        failure: token ? {} : { code: "NO_CREDENTIAL" },
       });
       if (fallback) return fallback;
       return NextResponse.json(
@@ -1467,20 +1766,7 @@ export async function GET(
       if (autoFetchDisabledResponse) return autoFetchDisabledResponse;
 
       try {
-        // Parse "TOKEN EMAIL" credential format
-        const raw = apiKey.trim();
-        const eqIdx = raw.indexOf("=");
-        const stripped = eqIdx > 0 && !raw.startsWith("eyJ") ? raw.slice(eqIdx + 1).trim() : raw;
-        const lastSpace = stripped.lastIndexOf(" ");
-        let innerAiToken = stripped;
-        let innerAiEmail = "";
-        if (lastSpace > 0) {
-          const possibleEmail = stripped.slice(lastSpace + 1).trim();
-          if (possibleEmail.includes("@")) {
-            innerAiToken = stripped.slice(0, lastSpace).trim();
-            innerAiEmail = possibleEmail;
-          }
-        }
+        const { token: innerAiToken, credEmail: innerAiEmail } = parseInnerAiCredential(apiKey);
 
         // Decode device_id from JWT payload
         let innerAiDeviceId = "";
@@ -1502,6 +1788,7 @@ export async function GET(
         }
 
         const innerAiHeaders: Record<string, string> = {
+          Cookie: `token=${innerAiToken}`,
           "USER-TOKEN": innerAiToken,
           "User-Agent":
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36",
@@ -1513,10 +1800,11 @@ export async function GET(
 
         const modelsResp = await safeOutboundFetch(
           "https://platformapi.innerai.com/api/v1/ai_models",
-          { headers: innerAiHeaders },
-          getProviderOutboundGuard(provider)
+          // The guard is an option, not a third positional argument; passing it
+          // separately left this request running under the default "none".
+          { headers: innerAiHeaders, guard: getProviderOutboundGuard() }
         );
-        if (!modelsResp.ok) {
+        if (modelsResp.ok === false) {
           throw new Error(`Inner.ai models API returned HTTP ${modelsResp.status}`);
         }
 
@@ -1553,10 +1841,11 @@ export async function GET(
 
         return buildApiDiscoveryResponse(models);
       } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
+        const message = sanitizeErrorMessage(err instanceof Error ? err.message : String(err));
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: `Inner.ai models unavailable (${message}) — using cached catalog`,
           localWarning: `Inner.ai models unavailable (${message}) — using local catalog`,
+          failure: toDiscoveryFailure(err),
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1628,7 +1917,9 @@ export async function GET(
             { status: response.status }
           );
         }
-        const fallback = buildDiscoveryFallbackResponse();
+        const fallback = buildDiscoveryFallbackResponse({
+          failure: response?.status ? { status: response.status } : {},
+        });
         if (fallback) return fallback;
         return NextResponse.json(
           { error: `Failed to fetch models: ${response?.status || 502}` },
@@ -1655,6 +1946,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "OAuth token unavailable — using cached catalog",
           localWarning: "OAuth token unavailable — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return buildResponse({
@@ -1663,21 +1955,24 @@ export async function GET(
           models: staticModels,
           source: "local_catalog",
           warning: "OAuth token unavailable — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
       }
 
-      const remoteModels = await fetchAntigravityDiscoveryModelsCached(
+      const antigravityDiscovery = await fetchAntigravityDiscoveryModelsCached(
         accessToken,
         connectionId,
         proxy,
         connection.providerSpecificData,
         provider
       );
-      if (remoteModels.length > 0) {
-        return buildApiDiscoveryResponse(remoteModels);
+      if (antigravityDiscovery.models.length > 0) {
+        return buildApiDiscoveryResponse(antigravityDiscovery.models);
       }
 
-      const fallback = buildDiscoveryFallbackResponse();
+      const fallback = buildDiscoveryFallbackResponse({
+        failure: antigravityDiscovery.failure,
+      });
       if (fallback) return fallback;
 
       return buildResponse({
@@ -1686,6 +1981,7 @@ export async function GET(
         models: staticModels,
         source: "local_catalog",
         ...(usesCuratedModelsOnly ? {} : { warning: "API unavailable — using local catalog" }),
+        ...(antigravityDiscovery.failure ? { failure: antigravityDiscovery.failure } : {}),
       });
     }
 
@@ -1739,6 +2035,14 @@ export async function GET(
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: "Copilot models API unavailable — using cached catalog",
         localWarning: "Copilot models API unavailable — using local catalog",
+        // One reason: the safe diagnostics stay published as `discoveryFailure`,
+        // and the closed-vocabulary cause is derived from them.
+        ...(discovery.failure
+          ? {
+              failure: fromCopilotDiscoveryFailure(discovery.failure),
+              extraPayload: { discoveryFailure: discovery.failure },
+            }
+          : {}),
       });
       if (fallback) return fallback;
       return buildResponse({
@@ -1747,6 +2051,12 @@ export async function GET(
         models: discovery.models,
         source: "local_catalog",
         warning: "Copilot models API unavailable — using local catalog",
+        ...(discovery.failure
+          ? {
+              failure: fromCopilotDiscoveryFailure(discovery.failure),
+              discoveryFailure: discovery.failure,
+            }
+          : {}),
       });
     }
 
@@ -1773,19 +2083,20 @@ export async function GET(
       const copilotApiUrl =
         toNonEmptyString(psd.copilotApiUrl) || toNonEmptyString(psd.copilotProxyUrl) || null;
 
-      const models = await fetchGheCopilotModels({
+      const gheDiscovery = await fetchGheCopilotModels({
         apiUrl: copilotApiUrl,
         token: copilotToken,
         fetchImpl: (url, init) => fetch(url as string, init as RequestInit),
       });
 
-      if (models.length > 0) {
-        return buildApiDiscoveryResponse(models);
+      if (gheDiscovery.models.length > 0) {
+        return buildApiDiscoveryResponse(gheDiscovery.models);
       }
 
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: "GHE Copilot models API unavailable — using cached catalog",
         localWarning: "GHE Copilot models API unavailable — using local catalog",
+        failure: gheDiscovery.failure,
       });
       if (fallback) return fallback;
       return buildResponse({
@@ -1794,6 +2105,7 @@ export async function GET(
         models: [],
         source: "local_catalog",
         warning: "GHE Copilot models API unavailable — using local catalog",
+        ...(gheDiscovery.failure ? { failure: gheDiscovery.failure } : {}),
       });
     }
 
@@ -1815,6 +2127,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "OAuth token unavailable — using cached catalog",
           localWarning: "OAuth token unavailable — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
         if (fallback) return fallback;
         return buildResponse({
@@ -1823,17 +2136,28 @@ export async function GET(
           models: toLocalCatalogModels(),
           source: "local_catalog",
           warning: "OAuth token unavailable — using local catalog",
+          failure: { code: "NO_CREDENTIAL" },
         });
       }
 
+      // Kiro filters the catalog by egress region, like inference. Resolve the proxy the
+      // same way inference does (connection → provider → global), so the list matches the
+      // models this connection can call. The provider-level `proxy` above skips a proxy set
+      // on the connection itself.
+      const kiroProxy = await resolveProxyForConnection(connectionId, undefined, provider);
       const discovery = await fetchKiroAvailableModels({
         accessToken,
+        connectionId,
+        // An explicit refresh (the model sync, the reactive resync) reads Kiro, not the cache.
+        forceRefresh: refresh,
+        // One cached catalog per egress: toggling the proxy must not serve the other list.
+        egressKey: JSON.stringify(kiroProxy.proxy ?? null),
         providerSpecificData: connection.providerSpecificData,
         fetchImpl: (url, init) =>
           safeOutboundFetch(url as string, {
             ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
             guard: getProviderOutboundGuard(),
-            proxyConfig: proxy,
+            proxyConfig: kiroProxy.proxy,
             ...(init as Record<string, unknown>),
           }),
         fallbackModels: toLocalCatalogModels(),
@@ -1846,6 +2170,7 @@ export async function GET(
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: "Kiro models API unavailable — using cached catalog",
         localWarning: "Kiro models API unavailable — using local catalog",
+        failure: discovery.failure,
       });
       if (fallback) return fallback;
       return buildResponse({
@@ -1854,6 +2179,7 @@ export async function GET(
         models: discovery.models,
         source: "local_catalog",
         warning: "Kiro models API unavailable — using local catalog",
+        ...(discovery.failure ? { failure: discovery.failure } : {}),
       });
     }
 
@@ -1896,6 +2222,7 @@ export async function GET(
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Base URL unavailable — using cached catalog",
           localWarning: "Base URL unavailable — using local catalog",
+          failure: { code: "NO_ENDPOINT" },
         });
         if (fallback) return fallback;
         return NextResponse.json(
@@ -1911,7 +2238,7 @@ export async function GET(
 
       // Use modelsPath from provider node if available, otherwise default to /models
       const psd = asRecord(connection.providerSpecificData);
-      const modelsPath = toNonEmptyString(psd.modelsPath) || "/models";
+      const modelsPath = getConfiguredModelsPath(psd) || "/models";
       const url = `${baseUrl}${modelsPath}`;
       const token = accessToken || apiKey;
       let response: Response;
@@ -1940,7 +2267,9 @@ export async function GET(
       if (!response.ok) {
         const errorText = await response.text();
         console.log("Error fetching models from provider", { provider, errorText });
-        const fallback = buildDiscoveryFallbackResponse();
+        const fallback = buildDiscoveryFallbackResponse({
+          failure: { status: response.status },
+        });
         if (fallback) return fallback;
         return NextResponse.json(
           { error: `Failed to fetch models: ${response.status}` },
@@ -1966,7 +2295,9 @@ export async function GET(
     if (provider === "zed-hosted") {
       const zedToken = accessToken || apiKey;
       if (!zedToken) {
-        const fallback = buildDiscoveryFallbackResponse();
+        const fallback = buildDiscoveryFallbackResponse({
+          failure: { code: "NO_CREDENTIAL" },
+        });
         if (fallback) return fallback;
         return NextResponse.json({ error: "Zed connection has no access token" }, { status: 400 });
       }
@@ -2001,7 +2332,9 @@ export async function GET(
           provider,
           errorText: error instanceof Error ? error.message : String(error),
         });
-        const fallback = buildDiscoveryFallbackResponse();
+        const fallback = buildDiscoveryFallbackResponse({
+          failure: toDiscoveryFailure(error),
+        });
         if (fallback) return fallback;
         return NextResponse.json(
           { error: `Failed to fetch models: ${sanitizeErrorMessage(error)}` },
@@ -2017,31 +2350,40 @@ export async function GET(
       const disabledResponse = maybeReturnAutoFetchDisabled();
       if (disabledResponse) return disabledResponse;
 
-      const catalogRequest = buildTokenPlanCatalogRequest(
-        provider,
-        connection.providerSpecificData
-      );
       let liveModels: Array<{ id: string; name: string }>;
+      let catalogScope: "connection" | "product";
       try {
+        const catalogRequest = buildTokenPlanCatalogRequest(
+          provider,
+          connection.providerSpecificData,
+          apiKey
+        );
+        catalogScope = catalogRequest.scope;
         const response = await safeOutboundFetch(catalogRequest.url, {
           ...SAFE_OUTBOUND_FETCH_PRESETS.modelsDiscovery,
           ...catalogRequest.init,
           guard: "public-only",
+          allowRedirect: false,
           proxyConfig: proxy,
         });
-        if (!response.ok) throw new Error("Token Plan catalog request failed");
-        liveModels = parseTokenPlanCatalog(await response.json());
-      } catch {
+        if (!response.ok) {
+          throw Object.assign(new Error("Token Plan catalog request failed"), {
+            status: response.status,
+          });
+        }
+        liveModels = parseTokenPlanCatalog(await response.json(), catalogScope);
+      } catch (error) {
         const fallback = buildDiscoveryFallbackResponse({
           cacheWarning: "Token Plan live catalog unavailable — using cached catalog",
           localWarning: "Token Plan live catalog unavailable — using local catalog",
+          failure: toDiscoveryFailure(error),
         });
         if (fallback) return fallback;
         return errorResponse(502, "Token Plan live catalog unavailable. Please try again later.");
       }
       return buildApiDiscoveryResponse(liveModels, undefined, {
         catalogMode: "live_token_plan_catalog",
-        catalogScope: "product",
+        catalogScope,
       });
     }
 
@@ -2057,19 +2399,37 @@ export async function GET(
       );
       const reconcileCodexCatalog = createCodexCatalogReconciler(
         staticCodexCatalog,
-        codexDiscoveryMode
+        codexDiscoveryMode,
+        connection.providerSpecificData
       );
+      const cachedAstra = cachedDiscoveryModels.some((model) => isAstraSlug(model.id));
+      const staleAstra =
+        cachedAstra &&
+        !isSyncedAtFresh(
+          typeof connection.syncedModelsAt === "string" ? connection.syncedModelsAt : null
+        );
+      const currentCache = staleAstra
+        ? cachedDiscoveryModels.filter((model) => !isAstraSlug(model.id))
+        : cachedDiscoveryModels;
       const persistFilteredCacheIfNeeded = async (models: readonly { id: string }[]) => {
+        // A cached read must not drop version-gated rows or renew stale Astra evidence.
+        if (
+          staleAstra ||
+          shouldKeepStoredCodexCatalog(getCodexClientVersionSource(), models, cachedDiscoveryModels)
+        )
+          return;
         if (
           cachedDiscoveryModels.length === models.length &&
           cachedDiscoveryModels.every((model, index) => model.id === models[index]?.id)
         )
           return;
-        await persistDiscoveredModels(provider, connectionId, models);
+        await runWithCodexConnectionFence(codexFence, () =>
+          persistDiscoveredModels(provider, connectionId, models)
+        );
       };
 
       if (!refresh && cachedDiscoveryModels.length > 0) {
-        const catalog = reconcileCodexCatalog(cachedDiscoveryModels);
+        const catalog = reconcileCodexCatalog(currentCache);
         await persistFilteredCacheIfNeeded(catalog.activeModels);
         return buildResponse({
           provider,
@@ -2077,8 +2437,13 @@ export async function GET(
           models: catalog.activeModels,
           source: "cache",
           warning: catalog.warning,
-          discovery: { mode: codexDiscoveryMode },
+          discovery: {
+            mode: codexDiscoveryMode,
+            ...(staleAstra ? { astra: { reason: "stale-discovery" } } : {}),
+          },
           ...(includeCandidates ? { candidateModels: catalog.candidateModels } : {}),
+          // The catalog is the provider's own; the client version filtered it.
+          failure: { code: "CLIENT_TOO_OLD" },
         });
       }
 
@@ -2086,44 +2451,162 @@ export async function GET(
         return buildResponse({
           provider,
           connectionId,
-          models: buildCodexLocalFallbackCatalog(staticCodexCatalog),
+          ...buildCodexLocalFallbackCatalog(staticCodexCatalog, includeCandidates),
           source: "local_catalog",
+          // The operator turned the discovery off: the local catalog is the
+          // expected source here, so this is not a degraded discovery.
+          intentional: true,
           warning: "Auto-fetch disabled — using local catalog",
         });
       }
 
-      const liveModels = await fetchCodexDiscoveryModels({
+      const liveDiscovery = await fetchCodexDiscoveryModels({
         accessToken: accessToken || null,
         providerSpecificData: connection.providerSpecificData,
         fetchImpl: createCodexDiscoveryFetch(proxy, getProviderOutboundGuard()),
       });
-      const githubCatalogModels = await fetchCodexGithubCatalogModels({
+      const githubCatalogDiscovery = await fetchCodexGithubCatalogModels({
         fetchImpl: createCodexDiscoveryFetch(proxy, "public-only"),
       });
+      if (codexFence && !isCodexConnectionFenceCurrent(codexFence)) {
+        return errorResponse(
+          409,
+          "Codex connection changed during model discovery; retry with current credentials."
+        );
+      }
+      const liveModels = liveDiscovery.models;
+      const githubCatalogModels = githubCatalogDiscovery.models;
       if (liveModels && liveModels.length > 0) {
         const enrichedLiveModels =
           githubCatalogModels && githubCatalogModels.length > 0
             ? enrichCodexModelsFromGithubCatalog(liveModels, githubCatalogModels)
             : liveModels;
-        const catalog = reconcileCodexCatalog(enrichedLiveModels);
-        await persistDiscoveredModels(provider, connectionId, catalog.activeModels);
+        const liveCatalog = reconcileCodexCatalog(enrichedLiveModels);
+        const clientVersionSource = getCodexClientVersionSource();
+        // #16714: a degraded (refresh-failed) discovery must not shrink the stored catalog.
+        const keepStored = shouldKeepStoredCodexCatalog(
+          clientVersionSource,
+          liveCatalog.activeModels,
+          cachedDiscoveryModels
+        );
+        // Preserve the degraded catalog guard for other models. A fresh answer for
+        // Astra invalidates any older capability snapshot, even on version lookup failure.
+        const offered = liveCatalog.activeModels.find((model) => model.id === GPT_6_3_ASTRA);
+        const preserved = keepStored
+          ? [
+              ...cachedDiscoveryModels.filter((model) => !isAstraSlug(model.id)),
+              ...liveCatalog.activeModels.filter((model) => isAstraSlug(model.id)),
+            ]
+          : liveCatalog.activeModels;
+        const catalog = keepStored ? reconcileCodexCatalog(preserved) : liveCatalog;
+        if (keepStored)
+          catalog.candidateModels.push(
+            ...liveCatalog.candidateModels.filter((model) => isAstraSlug(model.id))
+          );
+        const retired = keepStored
+          ? []
+          : codexRetirementSuggestions(
+              cachedDiscoveryModels,
+              catalog.activeModels,
+              liveModels,
+              connection.providerSpecificData,
+              connection.defaultModel
+            );
+        const reason =
+          liveCatalog.candidateModels.find((model) => model.id === GPT_6_3_ASTRA)
+            ?.compatibilityReason ??
+          (!offered && cachedAstra
+            ? "missing-model"
+            : !offered && githubCatalogModels.some((model) => model.id === GPT_6_3_ASTRA)
+              ? "rollout-unconfirmed"
+              : undefined);
+        if (
+          !keepStored ||
+          liveCatalog.activeModels.some((model) => isAstraSlug(model.id)) ||
+          cachedAstra
+        ) {
+          await runWithCodexConnectionFence(codexFence, () =>
+            persistDiscoveredModels(provider, connectionId, preserved)
+          );
+        }
         return buildResponse({
           provider,
           connectionId,
           models: catalog.activeModels,
           source: "api",
-          warning: catalog.warning,
-          discovery: { mode: codexDiscoveryMode },
+          warning:
+            [
+              catalog.warning,
+              ...retired.map(
+                ({ prior, replacement }) =>
+                  prior +
+                  " is no longer listed for this account." +
+                  (replacement ? " You can select " + replacement + "." : "")
+              ),
+            ]
+              .filter(Boolean)
+              .join(" ") || undefined,
+          discovery: {
+            mode: codexDiscoveryMode,
+            ...(retired.length ? { retired } : {}),
+            ...(reason ? { astra: { reason } } : {}),
+            clientVersion: {
+              version: getCodexClientVersion(),
+              source: clientVersionSource,
+              ...(clientVersionSource === "fallback"
+                ? {
+                    degraded:
+                      "the last version refresh failed, so models gated behind a newer client may be missing",
+                  }
+                : {}),
+            },
+          },
           ...(includeCandidates ? { candidateModels: catalog.candidateModels } : {}),
         });
       }
 
-      if (cachedDiscoveryModels.length > 0) {
-        const catalog = reconcileCodexCatalog(
-          cachedDiscoveryModels,
-          "live",
-          "Codex live catalog unavailable — using cached catalog"
-        );
+      // The fallback catalog stands in for the live one: the live failure is the
+      // reason, and the public catalog failure is the fallback reason.
+      const codexFallbackFailure = liveDiscovery.failure ?? githubCatalogDiscovery.failure;
+      // One fallback chain covers both an empty catalog and a failed call:
+      // cached account view, then the public manifest, then the local catalog.
+      // An empty answer may be transient, so it never clears the cached catalog;
+      // the warning says which situation it was and which fallback answered.
+      // The live helper tells them apart: a recognised empty list carries
+      // EMPTY_CATALOG, every other failure carries another (or no) code.
+      const liveEmpty = liveModels.length === 0 && liveDiscovery.failure?.code === "EMPTY_CATALOG";
+      const liveFailed = liveModels.length === 0 && !liveEmpty;
+      const hasGithubCatalog = Boolean(githubCatalogModels && githubCatalogModels.length > 0);
+      const fallbackSource: "github_catalog" | "cache" | "local_catalog" =
+        cachedDiscoveryModels.length > 0
+          ? "cache"
+          : hasGithubCatalog
+            ? "github_catalog"
+            : "local_catalog";
+      const liveFailureWarning: Record<typeof fallbackSource, string> = {
+        cache: "Codex live catalog unavailable — using cached catalog",
+        github_catalog: "Codex live catalog unavailable — using GitHub model catalog",
+        local_catalog: "Codex live and GitHub catalogs unavailable — using local catalog",
+      };
+      // An empty catalog still falls back, and still says so: model-sync's
+      // isDegraded* gates key off `source` plus a non-empty `warning`, so a
+      // silent fallback would let the public manifest persist as the account's
+      // synced catalog (spec 3.7). The wording separates two situations that
+      // used to share one string: "upstream did not answer" versus "upstream
+      // answered with nothing to discover".
+      const emptyCatalogWarning: Record<typeof fallbackSource, string> = {
+        cache: "Codex returned no models — using the cached catalog",
+        github_catalog: "Codex returned no models — using the public catalog",
+        local_catalog: "Codex returned no models — using the local catalog",
+      };
+      const fallbackWarning = liveFailed
+        ? liveFailureWarning[fallbackSource]
+        : liveEmpty
+          ? emptyCatalogWarning[fallbackSource]
+          : undefined;
+
+      if (fallbackSource === "cache") {
+        const catalog = reconcileCodexCatalog(currentCache, "live", fallbackWarning);
         await persistFilteredCacheIfNeeded(catalog.activeModels);
         return buildResponse({
           provider,
@@ -2131,14 +2614,13 @@ export async function GET(
           models: catalog.activeModels,
           source: "cache",
           warning: catalog.warning,
+          ...(staleAstra ? { discovery: { astra: { reason: "stale-discovery" } } } : {}),
+          ...(codexFallbackFailure ? { failure: codexFallbackFailure } : {}),
         });
       }
-      if (githubCatalogModels && githubCatalogModels.length > 0) {
-        const catalog = reconcileCodexCatalog(
-          githubCatalogModels,
-          "github",
-          "Codex live catalog unavailable — using GitHub model catalog"
-        );
+
+      if (fallbackSource === "github_catalog" && githubCatalogModels) {
+        const catalog = reconcileCodexCatalog(githubCatalogModels, "github", fallbackWarning);
         return buildResponse({
           provider,
           connectionId,
@@ -2147,31 +2629,49 @@ export async function GET(
           warning: catalog.warning,
           discovery: { mode: codexDiscoveryMode },
           ...(includeCandidates ? { candidateModels: catalog.candidateModels } : {}),
+          ...(codexFallbackFailure ? { failure: codexFallbackFailure } : {}),
         });
       }
 
       return buildResponse({
         provider,
         connectionId,
-        models: buildCodexLocalFallbackCatalog(staticCodexCatalog),
+        ...buildCodexLocalFallbackCatalog(staticCodexCatalog, includeCandidates),
         source: "local_catalog",
         intentional: true,
-        warning: "Codex live and GitHub catalogs unavailable — using local catalog",
+        warning: fallbackWarning,
       });
     }
 
     const localCatalog = mergeLocalCatalogModels(registryCatalogModels, specialtyCatalogModels);
-    if (!config && localCatalog.length > 0) {
+    // Providers with no discovery config (web-cookie providers such as gemini-web or
+    // claude-web) have no upstream model list: the registry is their only source of
+    // NEW models. Returning just the previously synced list made a sync re-import
+    // that same list forever, so models added to the registry later never reached
+    // the connection's catalog. Put the current registry first and keep any synced
+    // extras behind it.
+    const noDiscoveryCatalog =
+      !config && providerSyncedModels
+        ? mergeLocalCatalogModels(
+            (getModelsByProviderId(provider) || []).map((model) =>
+              toDiscoveryCatalogModel(model, provider)
+            ),
+            providerSyncedModels
+          )
+        : null;
+    if (!config && (noDiscoveryCatalog?.length || localCatalog.length > 0)) {
       return buildResponse({
         provider,
         connectionId,
-        models: toLocalCatalogModels(),
+        models: noDiscoveryCatalog?.length ? noDiscoveryCatalog : toLocalCatalogModels(),
         source: "local_catalog",
         // #5460/#5465 — providers with no discovery config (embedding/rerank/
         // web-cookie providers like voyage-ai, jina-ai, t3-web) are
         // intentionally local-catalog-only; model-sync imports rather than 502s.
-        intentional: true,
-        warning: "API unavailable — using local catalog",
+        // `google-ai-ultra-hermes` also has no list endpoint, but its catalog IS the
+        // import: reporting it as "no listing" told the dialog nothing landed.
+        ...(provider === "google-ai-ultra-hermes" ? {} : { intentional: true }),
+        warning: "Model discovery is not configured for this provider — using local catalog",
       });
     }
     if (!config) {
@@ -2190,6 +2690,7 @@ export async function GET(
       const fallback = buildDiscoveryFallbackResponse({
         cacheWarning: "No token configured — using cached catalog",
         localWarning: "No token configured — using local catalog",
+        failure: { code: "NO_CREDENTIAL" },
       });
       if (fallback) return fallback;
       return NextResponse.json(
@@ -2202,7 +2703,7 @@ export async function GET(
     }
 
     if (provider === "cline") {
-      const models = await resolveClineModels((input, init) =>
+      const clineDiscovery = await resolveClineModels((input, init) =>
         safeOutboundFetch(String(input), {
           ...SAFE_OUTBOUND_FETCH_PRESETS.modelsPagination,
           guard: getProviderOutboundGuard(),
@@ -2210,14 +2711,20 @@ export async function GET(
           ...init,
         })
       );
-      return models === null
-        ? buildDiscoveryFallbackResponse() || errorResponse(502, "Cline catalog unavailable")
-        : buildApiDiscoveryResponse(models);
+      return clineDiscovery.failure
+        ? buildDiscoveryFallbackResponse({ failure: clineDiscovery.failure }) ||
+            errorResponse(502, "Cline catalog unavailable")
+        : buildApiDiscoveryResponse(clineDiscovery.models);
     }
 
     // Build request URL
     let url = config.url;
-    if (provider === "alibaba" || provider === "alibaba-cn" || provider === "qwen-cloud") {
+    if (
+      provider === "alibaba" ||
+      provider === "alibaba-cn" ||
+      provider === "qwen-cloud" ||
+      provider === "qwen-cloud-token-plan"
+    ) {
       url = resolveAlibabaProviderModelsUrl(
         provider,
         connection.providerSpecificData,
@@ -2259,7 +2766,7 @@ export async function GET(
     // handling above (#5899). addModelsSuffix() reuses the shared normalization:
     // it drops a trailing chat/responses/messages path, appends /models, and
     // leaves an already-/models URL untouched.
-    if (provider === "openrouter") {
+    if (provider === "openrouter" || provider === "kimi" || provider === "moonshot") {
       const customBaseUrl = getProviderBaseUrl(connection.providerSpecificData);
       if (customBaseUrl) {
         url = addModelsSuffix(customBaseUrl) || url;
@@ -2302,6 +2809,7 @@ export async function GET(
     let pageCount = 0;
     const MAX_PAGES = 20; // Safety limit
     const seenTokens = new Set<string>();
+    const seenPageUrls = new Set<string>([url]);
 
     while (pageUrl && pageCount < MAX_PAGES) {
       pageCount++;
@@ -2324,7 +2832,9 @@ export async function GET(
       if (!response.ok) {
         const errorText = await response.text();
         console.log("Error fetching models from provider", { provider, errorText });
-        const fallback = buildDiscoveryFallbackResponse();
+        const fallback = buildDiscoveryFallbackResponse({
+          failure: { status: response.status },
+        });
         if (fallback) return fallback;
         return NextResponse.json(
           { error: `Failed to fetch models: ${response.status}` },
@@ -2344,6 +2854,14 @@ export async function GET(
       }
       allModels = allModels.concat(pageModels);
 
+      if (config.nextPageUrl) {
+        const nextUrl = config.nextPageUrl(data, pageUrl);
+        if (!nextUrl || seenPageUrls.has(nextUrl)) break;
+        seenPageUrls.add(nextUrl);
+        pageUrl = nextUrl;
+        continue;
+      }
+
       const nextPageToken = data.nextPageToken;
       if (!nextPageToken) break;
       if (seenTokens.has(nextPageToken)) {
@@ -2357,10 +2875,25 @@ export async function GET(
       }
     }
 
+    if (config.nextPageUrl && pageCount > 1) {
+      // Page-numbered listings can shift while being walked; keep the first row per id.
+      const seenIds = new Set<unknown>();
+      allModels = allModels.filter((model) => {
+        if (seenIds.has(model?.id)) return false;
+        seenIds.add(model?.id);
+        return true;
+      });
+    }
+
     if (pageCount > 1) {
       console.log(
         `[models] ${provider}: fetched ${allModels.length} models across ${pageCount} pages`
       );
+    }
+    if (provider === "ollama-cloud") {
+      // #22994: /api/tags carries no window; /api/show does (<arch>.context_length).
+      const showBase = paginationBaseUrl.replace(/\/api\/tags(?:\?.*)?$/, "");
+      allModels = await enrichOllamaModels(allModels, showBase, proxy, token, "cloud");
     }
 
     if (getProviderConnectionFamilyIds("alibaba").includes(provider)) {
@@ -2404,6 +2937,9 @@ export async function GET(
 
     return buildApiDiscoveryResponse(allModels);
   } catch (error) {
+    if (error instanceof StaleCodexOperationError) {
+      return errorResponse(409, error.message);
+    }
     if (error instanceof SafeOutboundFetchError && error.code === "URL_GUARD_BLOCKED") {
       return NextResponse.json({ error: sanitizeErrorMessage(error.message) }, { status: 400 });
     }
@@ -2411,7 +2947,19 @@ export async function GET(
     const status = getSafeOutboundFetchErrorStatus(error);
     if (status) {
       const message = error instanceof Error ? error.message : "Failed to fetch models";
-      return NextResponse.json({ error: message }, { status });
+      // Timeout messages embed the request URL, which can carry a `?key=` credential.
+      return NextResponse.json({ error: sanitizeErrorMessage(message) }, { status });
+    }
+    // #4843 — dead host / DNS / TLS failure with no cached or local catalog to
+    // degrade to is an upstream outage, not an OmniRoute bug: answer 502.
+    if (error instanceof SafeOutboundFetchError && error.code === "NETWORK_ERROR") {
+      return NextResponse.json(
+        {
+          error: `Failed to fetch models: ${sanitizeErrorMessage(error.message) || "upstream unreachable"}`,
+          code: "UPSTREAM_UNREACHABLE",
+        },
+        { status: 502 }
+      );
     }
     console.log("Error fetching provider models:", error);
     return NextResponse.json({ error: "Failed to fetch models" }, { status: 500 });

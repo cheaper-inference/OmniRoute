@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_Zuletzt aktualisiert: 2026-06-28_
+🌐 **Sprachen:** 🇺🇸 [English](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [Български](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српски](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)。
 
 ## Zusammenfassung
 
-OmniRoute ist ein lokales KI-Routing-Gateway mit Dashboard, das auf Next.js basiert.
-Es stellt einen einzelnen OpenAI-kompatiblen Endpunkt (`/v1/*`) bereit und leitet Anfragen mit Übersetzung, Fallback, Token-Aktualisierung und Nutzungsverfolgung an mehrere vorgelagerte Anbieter weiter.
+OmniRoute ist ein lokales KI-Routing-Gateway und Dashboard auf Basis von Next.js.  
+Es stellt einen einzelnen OpenAI-kompatiblen Endpunkt (`/v1/*`) bereit und leitet Datenverkehr über mehrere Upstream-Anbieter weiter, einschließlich Übersetzung, Fallback, Token-Aktualisierung und Nutzungsverfolgung.
 
-Kernfunktionen:
+Zentrale Funktionen:
 
-- OpenAI-kompatible API-Oberfläche für CLI/Tools (355 Anbieter, 108 Executoren)
+- OpenAI-kompatible API-Oberfläche für CLI/Tools (541 Anbieter, 159 Executor-Module)
 - Übersetzung von Anfragen und Antworten zwischen Anbieterformaten
-- Modellkombinations-Fallback (Sequenz mehrerer Modelle)
-- Strukturierte Kombinationsschritte (`provider + model + connection`) mit Laufzeitsortierung nach `compositeTiers`
+- Fallback für Modellkombinationen (Sequenz mehrerer Modelle)
+- Strukturierte Kombinationsschritte (`provider + model + connection`) mit Laufzeitreihenfolge über `compositeTiers`
 - Fallback auf Kontoebene (mehrere Konten pro Anbieter)
-- Vorabprüfung von Kontingenten und kontingentbewusste P2C-Kontoauswahl im primären Chat-Pfad
-- Verwaltung von Anbieterverbindungen über OAuth und API-Schlüssel (22 OAuth-Anbietermodule)
-- Generierung von Einbettungen über `/v1/embeddings` (18 Anbieter)
-- Bildgenerierung über `/v1/images/generations` (mehr als 10 Anbieter, mehr als 20 Modelle)
+- Quota-Vorprüfung und quota-bewusste P2C-Kontoauswahl im zentralen Chat-Pfad
+- Verwaltung von OAuth- und API-Schlüssel-Anbieterverbindungen (27 OAuth-Anbietermodule)
+- Erstellung von Embeddings über `/v1/embeddings` (18 Anbieter)
+- Bildgenerierung über `/v1/images/generations` (10+ Anbieter, 20+ Modelle)
 - Audiotranskription über `/v1/audio/transcriptions` (18 Anbieter)
-- Text-zu-Sprache über `/v1/audio/speech` (24 integrierte Anbieter)
+- Text-to-Speech über `/v1/audio/speech` (24 integrierte Anbieter)
 - Videogenerierung über `/v1/videos/generations` (ComfyUI + SD WebUI)
 - Musikgenerierung über `/v1/music/generations` (ComfyUI)
 - Websuche über `/v1/search` (20 Anbieter)
-- Moderation über `/v1/moderations`
-- Neusortierung über `/v1/rerank`
-- Analyse von Denk-Tags (`<think>...</think>`) für Schlussfolgerungsmodelle
+- Moderationen über `/v1/moderations`
+- Reranking über `/v1/rerank`
+- Parsing von Think-Tags (`<think>...</think>`) für Reasoning-Modelle
 - Bereinigung von Antworten für strikte Kompatibilität mit dem OpenAI SDK
-- Rollennormalisierung (developer→system, system→user) für anbieterübergreifende Kompatibilität
+- Normalisierung von Rollen (developer→system, system→user) für anbieterübergreifende Kompatibilität
 - Konvertierung strukturierter Ausgaben (json_schema → Gemini responseSchema)
-- Lokale Persistenz für Anbieter, Schlüssel, Aliasse, Kombinationen, Einstellungen und Preise (122 DB-Module)
-- Nutzungs- und Kostenverfolgung sowie Anfrageprotokollierung
-- Optionale Cloud-Synchronisierung für die geräteübergreifende Zustands- und Datensynchronisierung
-- IP-Zulassungs- und Sperrliste für die API-Zugriffskontrolle
-- Verwaltung des Denkbudgets (passthrough/auto/custom/adaptive)
-- Globale Einbindung von System-Prompts
+- Lokale Persistenz für Anbieter, Schlüssel, Aliase, Kombinationen, Einstellungen und Preise (122 Datenbankmodule)
+- Nutzungs-/Kostenverfolgung und Anforderungsprotokollierung
+- Optionale Cloud-Synchronisierung für die Synchronisierung mehrerer Geräte/Zustände
+- IP-Allowlist/Blocklist zur Zugriffskontrolle der API
+- Verwaltung des Denkbudgets (Durchreichen/automatisch/benutzerdefiniert/adaptiv)
+- Injizierung globaler System-Prompts
 - Sitzungsverfolgung und Fingerprinting
-- Erweiterte Ratenbegrenzung pro Konto mit anbieterspezifischen Profilen
+- Erweitertes Rate-Limiting pro Konto mit anbieterspezifischen Profilen
 - Circuit-Breaker-Muster für die Ausfallsicherheit von Anbietern
 - Schutz vor dem Thundering-Herd-Problem durch Mutex-Sperren
 - Signaturbasierter Cache zur Deduplizierung von Anfragen
 - Domänenschicht: Kostenregeln, Fallback-Richtlinie, Sperrrichtlinie
-- Context Relay: Sitzungsübergabe-Zusammenfassungen zur Wahrung der Kontinuität bei Kontowechseln
-- Persistenz des Domänenzustands (SQLite-Write-Through-Cache für Fallbacks, Budgets, Sperren und Circuit Breaker)
-- Richtlinien-Engine zur zentralisierten Auswertung von Anfragen (Sperre → Budget → Fallback)
-- Anfragetelemetrie mit Aggregation der Latenzen p50/p95/p99
-- Telemetrie für Kombinationsziele und historischer Zustand von Kombinationszielen über `combo_execution_key` / `combo_step_id`
-- Korrelations-ID (X-Request-Id) für End-to-End-Tracing
-- Compliance-Audit-Protokollierung mit Deaktivierungsoption pro API-Schlüssel
-- Evaluierungsframework zur Qualitätssicherung von LLMs
-- Zustands-Dashboard mit Echtzeitstatus der Circuit Breaker von Anbietern
-- MCP-Server (110 Tools) mit 3 Transportarten (stdio/SSE/Streamable HTTP)
-- A2A-Server (JSON-RPC 2.0 + SSE) mit Fähigkeiten und Aufgabenlebenszyklus
-- Speichersystem (Extraktion, Einbindung, Abruf, Zusammenfassung)
-- Fähigkeitensystem (Registry, Executor, Sandbox, integrierte Fähigkeiten)
+- Context Relay: Zusammenfassungen zur Sitzungsübergabe für Kontinuität bei Kontenrotation
+- Persistenz des Domänenzustands (SQLite-Write-through-Cache für Fallbacks, Budgets, Sperren und Circuit Breaker)
+- Policy-Engine zur zentralisierten Anforderungsbewertung (Sperre → Budget → Fallback)
+- Anfrage-Telemetrie mit Aggregation der Latenzen p50/p95/p99
+- Telemetrie der Kombinationsziele und historischer Zustand der Kombinationsziele über `combo_execution_key` / `combo_step_id`
+- Korrelations-ID (X-Request-Id) für End-to-End-Traceability
+- Compliance-Audit-Protokollierung mit Opt-out pro API-Schlüssel
+- Eval-Framework zur Qualitätssicherung von LLMs
+- Zustands-Dashboard mit Echtzeitstatus der Anbieter-Circuit-Breaker
+- MCP-Server (110 Tools) mit 3 Transporten (stdio/SSE/Streamable HTTP)
+- A2A-Server (JSON-RPC 2.0 + SSE) mit Skills und Aufgabenlebenszyklus
+- Speichersystem (Extraktion, Injektion, Abruf, Zusammenfassung)
+- Skills-System (Registry, Executor, Sandbox, integrierte Skills)
 - MITM-Proxy mit Zertifikatsverwaltung und DNS-Verarbeitung
 - Middleware zum Schutz vor Prompt-Injection
-- Pipeline zur Prompt-Komprimierung mit Caveman, RTK, gestapelten Pipelines, Komprimierungskombinationen, Sprachpaketen und Analysen
+- Prompt-Komprimierungspipeline mit Caveman, RTK, gestapelten Pipelines, Komprimierungskombinationen, Sprachpaketen und Analysen
 - ACP-Registry (Agent Communication Protocol)
 - Modulare OAuth-Anbieter (22 einzelne Module unter `src/lib/oauth/providers/`)
-- Skripte zur Deinstallation und vollständigen Deinstallation
+- Skripte zur Deinstallation/vollständigen Deinstallation
 - Aktion zur Reparatur der OAuth-Umgebung
 - WebSocket-Bridge für OpenAI-kompatible WS-Clients (`/v1/ws`)
-- Verwaltung von Synchronisierungstokens (Ausstellen/Widerrufen, Herunterladen von ETag-versionierten Konfigurationspaketen)
-- GLM Thinking (`glmt`) als vollwertige Anbietervoreinstellung
-- Hybride Token-Zählung (anbieterseitiges `/messages/count_tokens` mit ersatzweiser Schätzung)
-- Automatische Initialisierung von Modellaliasen (mehr als 30 Normalisierungen proxyübergreifender Dialekte beim Start)
+- Verwaltung von Synchronisierungstoken (Ausstellen/Widerrufen, Download eines ETag-versionierten Konfigurationspakets)
+- GLM Thinking (`glmt`) als erstklassige Anbieter-Voreinstellung
+- Hybride Tokenzählung (anbieterseitiges `/messages/count_tokens` mit Schätzungs-Fallback)
+- Automatisches Anlegen von Modell-Aliasen (30+ normalisierte Dialekte anbieterübergreifender Proxys beim Start)
 - Sicherer ausgehender Abruf mit SSRF-Schutz, Blockierung privater URLs und konfigurierbaren Wiederholungsversuchen
-- Cooldown-aware Chat-Wiederholungen mit konfigurierbarem `requestRetry` und `maxRetryIntervalSec`
+- Cooldown-bewusste Chat-Wiederholungsversuche mit konfigurierbarem `requestRetry` und `maxRetryIntervalSec`
 - Validierung der Laufzeitumgebung mit Zod beim Start
-- Compliance-Audit v2 mit Paginierung, CRUD-Ereignissen für Anbieter und Protokollierung von durch SSRF blockierten Validierungen
+- Compliance-Audit v2 mit Paginierung, CRUD-Ereignissen für Anbieter und Protokollierung der SSRF-blockierten Validierung
 
 Primäres Laufzeitmodell:
 
 - Next.js-App-Routen unter `src/app/api/*` implementieren sowohl Dashboard-APIs als auch Kompatibilitäts-APIs
-- Ein gemeinsam genutzter SSE-/Routing-Kern in `src/sse/*` + `open-sse/*` verarbeitet die Anbieterausführung, Übersetzung, das Streaming, Fallbacks und die Nutzung
+- Ein gemeinsamer SSE-/Routing-Kern in `src/sse/*` + `open-sse/*` verarbeitet Anbieterausführung, Übersetzung, Streaming, Fallback und Nutzung
 
 ## Referenzdiagramme
 
@@ -118,39 +116,47 @@ die übrigen sind in den jeweiligen domänenspezifischen Leitfäden verlinkt.
 
 Hauptseiten unter `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — Schnellstart und Provider-Übersicht
-- `/dashboard/endpoint` — Endpoint-Proxy sowie Registerkarten für MCP, A2A und API-Endpunkte
-- `/dashboard/providers` — Provider-Verbindungen und Anmeldedaten
-- `/dashboard/combos` — Combo-Strategien, Vorlagen, schrittbasierter Builder, Modell-Routing-Regeln und manuell gespeicherte Reihenfolge
-- `/dashboard/auto-combo` — Auto Combo Engine: Bewertungsgewichtungen, Moduspakete, virtuelle Werksvorgaben und Telemetrie
+- `/dashboard` — Schnellstart + Anbieterübersicht
+- `/dashboard/endpoint` — Endpunkt-Proxy + MCP + A2A + API-Endpunkt-Tabs
+- `/dashboard/providers` — Anbieterverbindungen und Zugangsdaten
+- `/dashboard/combos` — Combo-Strategien, Vorlagen, schrittbasierter Builder, Modell-Routing-Regeln, manuell persistierte Reihenfolge
+- `/dashboard/auto-combo` — Auto Combo Engine: Bewertungsgewichtungen, Moduspakete, Presets für virtuelle Factorys, Telemetrie
 - `/dashboard/costs` — Kostenaggregation und Preistransparenz
-- `/dashboard/analytics` — Nutzungsanalysen, Auswertungen und Zustandsübersicht der Combo-Ziele
-- `/dashboard/limits` — Kontingent- und Ratenbegrenzungen
-- `/dashboard/cli-tools` — CLI-Einrichtung, Laufzeiterkennung und Konfigurationsgenerierung
-- `/dashboard/agents` — erkannte ACP-Agenten und Registrierung benutzerdefinierter Agenten
+- `/dashboard/analytics` — Nutzungsanalysen, Evaluierungen, Zustand von Combo-Zielen
+- `/dashboard/limits` — Kontingent- und Ratensteuerung
+- `/dashboard/cli-tools` — CLI-Onboarding, Laufzeiterkennung, Konfigurationsgenerierung
+- `/dashboard/agents` — erkannte ACP-Agenten + Registrierung benutzerdefinierter Agenten
 - `/dashboard/cloud-agents` — Aufgaben cloudgehosteter Agenten (Codex Cloud, Devin, Jules) und Aufgabenlebenszyklus
-- `/dashboard/skills` — A2A-Skill-Registry, Sandbox-Ausführung und integrierter Skill-Katalog
-- `/dashboard/memory` — Inspektion und Abruf des persistenten Konversationsgedächtnisses
-- `/dashboard/webhooks` — ausgehende Webhook-Abonnements, Rotation geheimer Schlüssel und Wiederholungsstatistiken
-- `/dashboard/batch` — Übermittlung von Batch-Aufträgen und Fortschrittsanzeige
-- `/dashboard/cache` — Statistiken zu Read-Through- und Reasoning-Caches sowie Steuerung der Cache-Bereinigung
+- `/dashboard/skills` — A2A-Skill-Registry, Sandbox-Ausführung, integrierter Skill-Katalog
+- `/dashboard/memory` — Überprüfung und Abruf des persistenten Konversationsspeichers
+- `/dashboard/webhooks` — ausgehende Webhook-Abonnements, Secret-Rotation, Wiederholungsstatistiken
+- `/dashboard/batch` — Übermittlung von Batch-Aufträgen und Fortschritt
+- `/dashboard/cache` — Statistiken für Read-through- und Reasoning-Caches, Steuerung der Cache-Bereinigung
 - `/dashboard/playground` — interaktiver Chat-Playground für beliebige konfigurierte Combos/Modelle
-- `/dashboard/changelog` — integrierte Änderungsprotokoll-Ansicht (rendert `CHANGELOG.md`)
-- `/dashboard/system` — Laufzeitdiagnose, Versionsinformationen und Oberfläche zur Umgebungsvalidierung
-- `/dashboard/onboarding` — Assistent zur Ersteinrichtung für neue Installationen
+- `/dashboard/changelog` — anwendungsinterne Changelog-Ansicht (rendert `CHANGELOG.md`)
+- `/dashboard/system` — Laufzeitdiagnose, Versionsinformationen, Oberfläche zur Umgebungsvalidierung
+- `/dashboard/onboarding` — Assistent zur Ersteinrichtung neuer Installationen
 - `/dashboard/media` — Playground für Bilder, Videos und Musik
-- `/dashboard/search-tools` — Tests von Such-Providern und Suchverlauf
-- `/dashboard/health` — Verfügbarkeit, Leistungsschalter, Ratenbegrenzungen und kontingentüberwachte Sitzungen
+- `/dashboard/search-tools` — Tests und Verlauf von Suchanbietern
+- `/dashboard/health` — Verfügbarkeit, Leistungsschalter, Ratenbegrenzungen, Sitzungen mit Kontingentüberwachung
 - `/dashboard/logs` — Anfrage-, Proxy-, Audit- und Konsolenprotokolle
-- `/dashboard/settings` — Registerkarten für Systemeinstellungen (allgemein, Routing, Combo-Standardwerte usw.)
+- `/dashboard/settings` — Tabs für Systemeinstellungen (allgemein, Routing, Combo-Standardwerte usw.)
 - `/dashboard/context/caveman` — Caveman-Komprimierungsregeln, Sprachpakete, Vorschau und Ausgabemodus
-- `/dashboard/context/rtk` — RTK-Filter für Befehlsausgaben, Vorschau und Einstellungen zur Laufzeitsicherheit
-- `/dashboard/context/combos` — benannte Komprimierungs-Pipelines, die Routing-Combos zugewiesen sind
-- `/dashboard/translator` — Translator-Inspektion und Vorschau der Anfrageformatkonvertierung
-- `/dashboard/audit` — Browser für Compliance-Auditprotokolle mit Paginierung und strukturierten Metadaten
+- `/dashboard/context/rtk` — RTK-Filter für Befehlsausgaben, Vorschau und Laufzeitsicherheitseinstellungen
+- `/dashboard/context/combos` — benannte Komprimierungspipelines, die Routing-Combos zugewiesen sind
+- `/dashboard/translator` — Translator-Überprüfung und Vorschau der Anfrageformatkonvertierung
+- `/dashboard/audit` — Browser für Compliance-Audit-Protokolle mit Paginierung und strukturierten Metadaten
 - `/dashboard/usage` — Browser für die Nutzung pro Anfrage, verknüpft mit `usage_history`
 - `/dashboard/compression` — Komprimierungsanalysen, Statistiken und Pipeline-Zuweisung
 - `/dashboard/api-manager` — Lebenszyklus von API-Schlüsseln und Modellberechtigungen
+
+UI-Schicht: Jede Seite wird innerhalb einer einzigen Shell gerendert — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (die
+`SidebarProvider`/`SidebarInset` des Kits sowie `Sidebar.tsx` und `Header.tsx` von OmniRoute). Seiten importieren ihre
+Bausteine aus `@/shared/components` (Adapter für das eingebundene Keak CI UI Kit in
+`packages/ui-kit`) oder aus Komponenten-Unterpfaden des Kits (`@omniroute/ui-kit/table`, `…/page-header`) und
+Symbole über `<Icon>` (`ICON_MAP` → Lucide). Theme (`system` ist der Standard, hell/dunkel) und Tokens stammen
+über die Bridge in `src/app/globals.css` aus dem Kit. Details: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Übergeordneter Systemkontext
 
@@ -260,217 +266,206 @@ Verwaltungsbereiche:
 
 ## 2) SSE + Übersetzungskern
 
-Module des Hauptablaufs:
+Hauptflussmodule:
 
-- Einstiegspunkt: `src/sse/handlers/chat.ts`
+- Eintrag: `src/sse/handlers/chat.ts`
 - Kernorchestrierung: `open-sse/handlers/chatCore.ts`
-- Adapter für die Provider-Ausführung: `open-sse/executors/*`
-- Formaterkennung/Provider-Konfiguration: `open-sse/services/provider.ts`
-- Modell-Parsing/-Auflösung: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Logik für Account-Fallbacks: `open-sse/services/accountFallback.ts`
-- Übersetzungsregistrierung: `open-sse/translator/index.ts`
+- Anbieterausführungsadapter: `open-sse/executors/*`
+- Formatieren Sie detection/provider -Konfiguration: `open-sse/services/provider.ts`
+- Modell parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Konto-Fallback-Logik: `open-sse/services/accountFallback.ts`
+- Übersetzungsregister: `open-sse/translator/index.ts`
 - Stream-Transformationen: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Extraktion/Normalisierung der Nutzung: `open-sse/utils/usageTracking.ts`
-- Parser für Think-Tags: `open-sse/utils/thinkTagParser.ts`
-- Handler für Embeddings: `open-sse/handlers/embeddings.ts`
-- Provider-Registrierung für Embeddings: `open-sse/config/embeddingRegistry.ts`
-- Handler für die Bilderzeugung: `open-sse/handlers/imageGeneration.ts`
-- Provider-Registrierung für Bilder: `open-sse/config/imageRegistry.ts`
-- Bereinigung von Antworten: `open-sse/handlers/responseSanitizer.ts`
+- Verwendung extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Denken Sie an den Tag-Parser: `open-sse/utils/thinkTagParser.ts`
+- Einbettungshandler: `open-sse/handlers/embeddings.ts`
+- Einbettungsanbieter-Registrierung: `open-sse/config/embeddingRegistry.ts`
+- Bildgenerierungshandler: `open-sse/handlers/imageGeneration.ts`
+- Bildanbieter-Registrierung: `open-sse/config/imageRegistry.ts`
+- Antwortbereinigung: `open-sse/handlers/responseSanitizer.ts`
 - Rollennormalisierung: `open-sse/services/roleNormalizer.ts`
 
 Dienste (Geschäftslogik):
 
-- Account-Auswahl/-Bewertung: `open-sse/services/accountSelector.ts`
-- Verwaltung des Kontextlebenszyklus: `open-sse/services/contextManager.ts`
-- Durchsetzung des IP-Filters: `open-sse/services/ipFilter.ts`
+- Konto selection/scoring: `open-sse/services/accountSelector.ts`
+- Kontextlebenszyklusmanagement: `open-sse/services/contextManager.ts`
+- IP -Filterdurchsetzung: `open-sse/services/ipFilter.ts`
 - Sitzungsverfolgung: `open-sse/services/sessionManager.ts`
-- Deduplizierung von Anfragen: `open-sse/services/signatureCache.ts`
-- Einfügen des System-Prompts: `open-sse/services/systemPrompt.ts`
-- Verwaltung des Thinking-Budgets: `open-sse/services/thinkingBudget.ts`
-- Wildcard-Modellrouting: `open-sse/services/wildcardRouter.ts`
-- Verwaltung von Ratenbegrenzungen: `open-sse/services/rateLimitManager.ts`
-- Sicherungsautomat: `src/shared/utils/circuitBreaker.ts`
-- Kontextübergabe: `open-sse/services/contextHandoff.ts` — Generierung und Einfügung einer Übergabezusammenfassung für die Kontext-Relay-Strategie
-- Komprimierung: `open-sse/services/compression/*` — proaktive Komprimierung vor der Provider-Übersetzung;
-  umfasst Caveman-Regeln, RTK-Filter, gestapelte Pipelines, Komprimierungskombinationen, Statistiken und Validierung
-- Abruf von Codex-Kontingenten: `open-sse/services/codexQuotaFetcher.ts` — ruft das Codex-Kontingent für Entscheidungen zur Kontext-Relay-Übergabe ab
-- Cooldown-beachtende Wiederholungsversuche: `src/sse/services/cooldownAwareRetry.ts` — modellspezifische Wiederholungsversuche nach Cooldowns mit konfigurierbaren `requestRetry` / `maxRetryIntervalSec`
-- Sicherer ausgehender Abruf: `src/shared/network/safeOutboundFetch.ts` — abgesicherter Provider-/Modellabruf mit SSRF-Schutz, Blockierung privater URLs, Wiederholungsversuchen und Zeitüberschreitung
-- Schutz für ausgehende URLs: `src/shared/network/outboundUrlGuard.ts` — validiert Provider-URLs anhand privater/localhost-CIDR-Bereiche
-- Standardwerte für Provider-Anfragen: `open-sse/services/providerRequestDefaults.ts` — providerspezifische Standardwerte für `maxTokens`, `temperature`, `thinkingBudgetTokens`
-- GLM-Provider-Konstanten: `open-sse/config/glmProvider.ts` — gemeinsam genutzte GLM-Modelle, Kontingent-URLs, GLMT-Zeitüberschreitung/-Standardwerte
-- Antigravity-Upstream: `open-sse/config/antigravityUpstream.ts` — Konstanten für Basis-URL und Ermittlungspfad
-- Codex-Client-Konstanten: `open-sse/config/codexClient.ts` — versionierte Werte für User-Agent und Client-Version
-- Ausgangsdaten für Modellaliase: `src/lib/modelAliasSeed.ts` — initialisiert beim Start mehr als 30 dialektübergreifende Proxy-Aliase
+- Deduplizierung anfordern: `open-sse/services/signatureCache.ts`
+- System-Prompt-Injektion: `open-sse/services/systemPrompt.ts`
+- Budgetmanagement denken: `open-sse/services/thinkingBudget.ts`
+- Wildcard-Modell-Routing: `open-sse/services/wildcardRouter.ts`
+- Ratenlimitverwaltung: `open-sse/services/rateLimitManager.ts`
+- Leistungsschalter: `src/shared/utils/circuitBreaker.ts`
+- Kontextübergabe: Generierung und Injektion `open-sse/services/contextHandoff.ts` — Übergabezusammenfassung für die Kontext-Relay-Strategie
+- Komprimierung: proaktive `open-sse/services/compression/*` — -Komprimierung vor der Anbieterübersetzung; Enthält Caveman-Regeln, RTK Filter, gestapelte Pipelines, Komprimierungskombinationen, Statistiken und Validierung
+- Codex -Kontingentabrufer: `open-sse/services/codexQuotaFetcher.ts` — ruft Codex Kontingent für Kontext-Relay-Übergabeentscheidungen ab
+- Abklingzeitabhängiger Wiederholungsversuch: `src/sse/services/cooldownAwareRetry.ts` — Abklingzeitwiederholungen pro Modell mit konfigurierbarem `requestRetry` / `maxRetryIntervalSec`
+- Sicherer ausgehender Abruf: `src/shared/network/safeOutboundFetch.ts` — geschützter provider/model Abruf mit SSRF Schutz, Blockierung privater URLs, Wiederholung und Zeitüberschreitung
+- Ausgehender URL Guard: `src/shared/network/outboundUrlGuard.ts` — Host prüft den Anbieter URLs; `src/shared/network/outboundUrlGuardPolicy.ts` wählt den Modus aus `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` und ihrem Dashboard aus (siehe `docs/reference/ENVIRONMENT.md`)
+- Standardeinstellungen für Anbieteranfragen: `open-sse/services/providerRequestDefaults.ts` — Standardeinstellungen auf Anbieterebene `maxTokens`, `temperature`, `thinkingBudgetTokens`
+- Konstanten des GLM -Anbieters: `open-sse/config/glmProvider.ts` — Shared GLM Modelle, Quote URLs, GLMT timeout/defaults
+- Antigravity Upstream: `open-sse/config/antigravityUpstream.ts` — Basis- URL und Erkennungspfadkonstanten
+- Codex Client-Konstanten: `open-sse/config/codexClient.ts` — versionierte Benutzer-Agent- und Client-Versionswerte
+- Modell-Alias-Seed: `src/lib/modelAliasSeed.ts` — setzt beim Start 30 + Cross-Proxy-Dialekt-Aliase
 
 Module der Domänenschicht:
 
-- Kostenregeln/-budgets: `src/domain/costRules.ts`
+- Kosten rules/budgets: `src/domain/costRules.ts`
 - Fallback-Richtlinie: `src/domain/fallbackPolicy.ts`
-- Kombinationsauflösung: `src/domain/comboResolver.ts`
+- Reservierter Vertrag mit kombinierter Auflösung: `src/domain/comboResolver.ts`; Live-Routing verwendet `open-sse/services/combo.ts`
 - Sperrrichtlinie: `src/domain/lockoutPolicy.ts`
-- Richtlinien-Engine: `src/domain/policyEngine.ts` — zentralisierte Auswertung von Sperre → Budget → Fallback
-- Katalog der Fehlercodes: `src/shared/constants/errorCodes.ts`
-- Anfrage-ID: `src/shared/utils/requestId.ts`
-- Abruf-Zeitüberschreitung: `src/shared/utils/fetchTimeout.ts`
-- Anfragetelemetrie: `src/shared/utils/requestTelemetry.ts`
-- Compliance/Audit: `src/lib/compliance/index.ts`
-- Evaluierungsausführung: `src/lib/evals/evalRunner.ts`
-- Persistierung des Domänenzustands: `src/lib/db/domainState.ts` — SQLite-CRUD für Fallback-Ketten, Budgets, Kostenverlauf, Sperrzustand und Sicherungsautomaten
+- Reservierter Richtlinienbewertungsvertrag: `src/domain/policyEngine.ts`; Der Anforderungspfad erzwingt die API-Schlüsselrichtlinie über `src/shared/utils/apiKeyPolicy.ts` und die Autorisierung für aufgelöste Ziele über `src/sse/handlers/chat/resolvedModelPolicy.ts`
+- Fehlercodekatalog: `src/shared/constants/errorCodes.ts`
+- Fordern Sie ID: `src/shared/utils/requestId.ts`
+- Abrufzeitüberschreitung: `src/shared/utils/fetchTimeout.ts`
+- Telemetrie anfordern: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Evaluierungsläufer: `src/lib/evals/evalRunner.ts`
+- Persistenz des Domänenstatus: `src/lib/db/domainState.ts` — SQLite CRUD für Fallback-Ketten, Budgets, Kostenverlauf, Sperrstatus, Leistungsschalter
 
-OAuth-Provider-Module (22 einzelne Dateien unter `src/lib/oauth/providers/`):
+OAuth Provider-Module (27 einzelne Dateien unter `src/lib/oauth/providers/`):
 
 - Registrierungsindex: `src/lib/oauth/providers/index.ts`
-- Einzelne Provider: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Schlanker Wrapper: `src/lib/oauth/providers.ts` — re-exportiert aus den einzelnen Modulen
+- Einzelne Anbieter: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
+- Gemeinsame Helfer: `codebuddyDeviceAuth.ts` (CodeBuddy CN/intl Device Flow), `museCodeDeviceResponse.ts`
+- Thin Wrapper: `src/lib/oauth/providers.ts` — reexportiert aus einzelnen Modulen
 
 ## 5) Eingebettete Dienste (v3.8.4)
 
-OmniRoute kann lokal ausgeführte KI-Tool-Prozesse installieren, überwachen und Anfragen an sie weiterleiten. Diese werden als **eingebettete Dienste** bezeichnet. Fünf werden mitgeliefert: 9Router, CLIProxyAPI, Bifrost, Mux und Dario.
+OmniRoute kann lokal ausgeführte AI -Tool-Prozesse installieren, überwachen und an diese weiterleiten** eingebettete Dienste** . Fünf werden ausgeliefert: 9Router, CLIProxyAPI, Bifrost, Mux und Dario.
 
 Architekturschichten:
 
-- **UI** (`/dashboard/providers/services`) — Seite mit zwei Registerkarten, Lebenszyklussteuerung, Live-Log-Streaming, API-Schlüsselverwaltung und (für 9Router) eingebetteter nativer Benutzeroberfläche über einen internen Reverse-Proxy.
-- **API** (`/api/services/{name}/*`) — 11 Endpunkte für 9Router, 10 für CLIProxyAPI sowie jeweils 8 für Bifrost / Mux / Dario, alle als **LOCAL_ONLY** klassifiziert (strikte Regel Nr. 17). Ein gemeinsam genutzter SSE-Endpunkt `GET /api/services/[name]/logs` bedient beide Dienste.
-- **Supervisor** (`src/lib/services/`) — die generische Klasse `ServiceSupervisor` umschließt `child_process.spawn`, verwaltet einen 5-MB-Ringpuffer für das SSE-Log-Streaming, eine Schleife für Zustandsprüfungen, eine atomare Operationssperre und ein ordnungsgemäßes Herunterfahren mittels SIGTERM→SIGKILL. `bootstrap.ts` bindet beim Prozessstart alle konfigurierten Dienste ein.
-- **Provider/Executor** (`open-sse/executors/ninerouter.ts`) — 9Router wird als echter Provider bereitgestellt. Modelle erhalten das Präfix `9router/{sub}/{model}` und werden alle 5 Minuten über den Endpunkt `/v1/models` von 9Router synchronisiert.
+- **UI** (`/dashboard/providers/services`) — -Seite mit zwei Registerkarten mit Lebenszykluskontrollen, Live-Protokoll-Streaming, API -Schlüsselverwaltung und (für 9Router) eingebettetem nativem UI über einen internen Reverse-Proxy.
+- **API** (`/api/services/{name}/*`) — 11 Endpunkte für 9Router, 10 für CLIProxyAPI, jeweils 8 für Bifrost / Mux / Dario, alle klassifiziert**LOCAL_ONLY** (harte Regel #17). Ein gemeinsam genutzter `GET /api/services/[name]/logs` SSE Endpunkt bedient beide Dienste.
+- **Aufsicht** (`src/lib/services/`) Die generische `ServiceSupervisor` Klasse — umschließt `child_process.spawn`, enthält einen 5- MB -Ringpuffer für SSE Protokoll-Streaming, eine Integritätsprüfungsschleife, eine atomare Operationssperre und ein ordnungsgemäßes Herunterfahren SIGTERM→SIGKILL. `bootstrap.ts` verbindet alle konfigurierten Dienste beim Prozessstart.
+- **Provider/executor** (`open-sse/executors/ninerouter.ts`) — 9Router wird als echter Anbieter entlarvt. Den Modellen wird `9router/{sub}/{model}` vorangestellt und alle 5 Minuten vom `/v1/models` -Endpunkt des 9Routers synchronisiert.
 
-Ausführliche Beschreibung: `docs/frameworks/EMBEDDED-SERVICES.md`
+Tiefer Einblick: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 ## Wichtige Subsysteme (v3.8.0)
 
-### A. Auto-Combo-Engine
+### A. Auto-Combo-Motor
 
-Auto Combo bewertet und wählt Routing-Ziele dynamisch zum Zeitpunkt der Anfrage aus, anstatt sich auf eine statische Combo-Definition zu stützen. Sie bildet die Grundlage der Modellpräfix-Familie `auto/*`.
+Auto Combo bewertet und wählt Routing-Ziele dynamisch zum Zeitpunkt der Anfrage aus, anstatt sich auf eine statische Combo-Definition zu verlassen. Es unterstützt die `auto/*` -Modellpräfixfamilie.
 
-- Engine-Einstiegspunkt: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Resolver: `src/domain/comboResolver.ts` (automatische Erkennung des Präfixes `auto/`)
+- Engine-Eintrag: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Live-Combo-Eintrag: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), aufgerufen von `src/sse/handlers/chat.ts`
 - Dashboard: `/dashboard/auto-combo`
-- Telemetrie: SQLite-Tabelle `auto_combo_decisions`
+- Telemetrie: `auto_combo_decisions` SQLite Tabelle
 
-Zentrale Funktionen:
+Hauptfunktionen:
 
-- **19 Routing-Strategien** (Priorität, gewichtet, zuerst auffüllen, Round-Robin, P2C, zufällig, am wenigsten genutzt, kostenoptimiert, zurücksetzungsabhängig, Zurücksetzungsfenster, Reservekapazität, strikt zufällig, **automatisch**, lkgp, kontextoptimiert, Kontextweiterleitung, **Fusion** sowie ein Fallback-Pfad) — „automatisch“ ist die wichtigste Neuerung in v3.8.0; `fusion` (Panel-Fan-out + Synthese durch einen Judge, `open-sse/services/fusion.ts`) ist neu in v3.8.36.
-- **Bewertung anhand von 16 Faktoren**: Kontingent, Zustand, inverse Kosten, inverse Latenz, Aufgabeneignung und zehn weitere. Die kanonische Tabelle der Faktoren und ihrer Standardgewichtungen befindet sich in [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — sie hier erneut aufzuführen, würde eine zweite Stelle schaffen, an der sie veralten könnte.
-- Die **virtuelle Factory** materialisiert kurzlebige Combos, wenn keine passende benannte Combo vorhanden ist, und bezieht Kandidaten aus fehlerfreien aktiven Provider-Verbindungen.
-- **Auto-Präfixe**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — jedes basiert auf einem optimierten Gewichtungsprofil.
-- **6 Moduspakete**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` und `chaos-mode` — voreingestellte Gewichtungskonfigurationen, die über das Dashboard aufgerufen werden können. (Nicht zu verwechseln mit den oben genannten `auto/*`-Präfixen, bei denen es sich um Varianten zur Anfragezeit handelt.)
+- **22 Routing-Strategien** (Priorität, gewichtet, Fill-First, Round-Robin, P2C, zufällig, am wenigsten verwendet, kostenoptimiert, Reset-fähig, Reset-Fenster, Ablauf-First, Headroom, Quotengewichtet, strikt zufällig,** Auto** , lkgp, kontextoptimiert, Cache-optimiert, Kontextweiterleitung,** Fusion** , Pipeline, Jev) — auto ist die Headline-Ergänzung in v3.8.0; `fusion` (Panel Fan-Out + Judge Synthesis, `open-sse/services/fusion.ts`) ist neu in Version 3.8.36.
+- **16-Faktor-Bewertung** : Quote, Gesundheit, inverse Kosten, inverse Latenz, Aufgabenanpassung und zehn weitere. Die kanonische Tabelle der Faktoren und ihrer Standardgewichte befindet sich in [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — Eine Wiederholung hier würde ihr einen zweiten Platz verschaffen, um veraltet zu sein.
+- **Virtuelle Fabrik** Verwirklicht kurzlebige Kombinationen, wenn keine passende benannte Kombination vorhanden ist, und sucht Kandidaten aus gesunden, aktiven Anbieterverbindungen.
+- **Automatische Präfixe** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — jeweils unterstützt durch ein abgestimmtes Gewichtsprofil.
+- **6 Moduspakete** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` und `chaos-mode` — voreingestellte Gewichtskonfigurationen, die über das Dashboard aufgerufen werden können. (Nicht zu verwechseln mit den oben genannten `auto/*` Präfixen, bei denen es sich um Anforderungszeitvarianten handelt.)
 
-Vollständige algorithmische Details (Faktorformeln, Feinabstimmung der Gewichtungen) finden Sie unter [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+Ausführliche Informationen zum Algorithmus (Faktorformeln, Gewichtsoptimierung) finden Sie unter [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
 ### B. Cloud-Agenten
 
-Cloud Agents bündelt gehostete Code-Agent-Plattformen von Drittanbietern (Codex Cloud, Devin, Jules) hinter einem einheitlichen, datenbankgestützten Aufgabenlebenszyklus. Alle Endpunkte zum Erstellen und Prüfen von Aufgaben erfordern eine Management-Authentifizierung.
+Cloud Agents umschließt von Drittanbietern gehostete Code-Agent-Plattformen (Codex Cloud, Devin, Jules) hinter einem einheitlichen DB-gestützten Aufgabenlebenszyklus. Alle Task- creation/inspection Endpunkte erfordern eine Verwaltungsauthentifizierung.
 
-- Modulstamm: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts` sowie agentenspezifische Unterverzeichnisse unter `agents/`)
-- Agentenspezifische Implementierungen: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Öffentliche Endpunkte: `/api/v1/agents/tasks/*` (auflisten/erstellen/abrufen/abbrechen)
-- Management-Endpunkte: `/api/cloud/*` (Bereitstellung, Status, Stapelverarbeitung)
+- Modulstamm: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts`, plus Unterverzeichnisse pro Agent unter `agents/`)
+- Implementierungen pro Agent: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Öffentliche Endpunkte: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Verwaltungsendpunkte: `/api/cloud/*` (Bereitstellung, Status, Batch)
 - Dashboard: `/dashboard/cloud-agents`
-- Speicherung: Tabelle `cloud_agent_tasks`
+- Lagerung: `cloud_agent_tasks` Tisch
 
-Details zur agentenspezifischen Bereitstellung und zu OAuth finden Sie unter [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Informationen zur Bereitstellung pro Agent und zu OAuth Besonderheiten finden Sie unter [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. Schutzmechanismen
+### C. Leitplanken
 
-Das Schutzmechanismen-Modul ist eine im laufenden Betrieb neu ladbare Middleware-Schicht, die Anfragen und Antworten auf personenbezogene Daten, Prompt-Injection und unsichere visuelle Inhalte prüft. Verstöße brechen die Anfrage mit HTTP **503** und einem strukturierten Fehlercode vorzeitig ab, sodass nachgelagerte Aufrufer die Anfrage wiederholen oder eine alternative Verzweigung wählen können.
+Das Guardrails-Modul ist eine im laufenden Betrieb nachladbare Middleware-Schicht, die Anfragen und Antworten auf PII, Prompt-Injection und unsichere Vision-Inhalte überprüft. Bei Verstößen wird die Anfrage mit HTTP kurzgeschlossen** 503** plus einen strukturierten Fehlercode, der es nachgeschalteten Anrufern ermöglicht, es erneut zu versuchen oder zu verzweigen.
 
 - Modulstamm: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Neuladen im laufenden Betrieb: Die Registry überwacht Konfigurationsänderungen und erstellt die Kette direkt neu.
-- Einbindungspunkte: Einstiegspunkt des Chat-Handlers, Handler für die Bilderzeugung, Antwortbereinigung
-- HTTP-Vertrag: Verstöße werden als `503` mit `error.code = "GUARDRAIL_VIOLATION"` zurückgegeben.
+- Hot-Reload: Die Registrierung überwacht Konfigurationsänderungen und baut die Kette an Ort und Stelle neu auf
+- Einbindungspunkte: Chat-Handler-Eintrag, Bildgenerierungs-Handler, Antwortbereinigung
+- HTTP Vertrag: Verstöße werden als `503` mit `error.code = "GUARDRAIL_VIOLATION"` angezeigt
 
-Informationen zum Erstellen von Regelsätzen und zur Feinabstimmung von Schwellenwerten finden Sie unter [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Informationen zur Regelsatzerstellung und Schwellenwertoptimierung finden Sie unter [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
 ### D. Domänenschicht
 
-Der Namespace `src/domain/` zentralisiert Richtlinienentscheidungen, sodass Route-Handler die Logik für Sperren, Budgets und Fallbacks nicht selbst zusammensetzen müssen.
+Der `src/domain/` Namespace enthält Domänendienste und reservierte Evaluierungsverträge. Es handelt sich nicht um einen obligatorischen Richtlinieneinstiegspunkt für jede Anfrage.
 
-- Richtlinien-Engine: `src/domain/policyEngine.ts` — zentraler Einstiegspunkt für die Auswertung vor der Ausführung (Reihenfolge: Sperre → Budget → Fallback)
+Der Live-Chat-Pfad ruft `enforceApiKeyPolicy()` von `src/shared/utils/apiKeyPolicy.ts` auf; Die Autorisierung aufgelöster Modelle und Combo-Mitglieder ist in `src/sse/handlers/chat/resolvedModelPolicy.ts` implementiert. Der selbstgehostete Eintrag in `src/app/api/v1/chat/completions/route.ts` erzwingt auch die API-Schlüsselrichtlinie vor dem Versand. Die Combo-Auflösung läuft über `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` und `src/lib/container.ts` bleiben getestete Verträge, nicht die Verkabelung dieses Anforderungspfads. Der Container registriert die Richtlinien-Engine, aber der überprüfte Produktionsanforderungspfad löst sie nicht auf. Durch die alleinige Änderung dieser Verträge ändert sich weder die Live-Chat-Richtlinie noch das Combo-Routing; Ihre Verbindung oder Entfernung erfordert eine gesonderte Entwurfsentscheidung.
+
+- Reservierte Richtlinien-Engine: `src/domain/policyEngine.ts` — lockout → budget → Fallback-Bewertung
 - Kostenregeln: `src/domain/costRules.ts`
 - Fallback-Richtlinie: `src/domain/fallbackPolicy.ts`
 - Sperrrichtlinie: `src/domain/lockoutPolicy.ts`
 - Tag-basiertes Routing: `src/domain/tagRouter.ts`
-- Combo-Resolver: `src/domain/comboResolver.ts` — löst Combo-Namen, auto/\*-Präfixe und Modellziele mit Platzhaltern in konkrete Ausführungspläne auf
-- Verknüpfung von Verbindungs- und Modellregeln: `src/domain/connectionModelRules.ts`
-- Snapshots der Modellverfügbarkeit: `src/domain/modelAvailability.ts`
-- Nachverfolgung des Provider-Ablaufs: `src/domain/providerExpiration.ts`
-- Kontingent-Cache: `src/domain/quotaCache.ts`
-- Degradierungszustand: `src/domain/degradation.ts`
-- Konfigurationsaudit: `src/domain/configAudit.ts`
-- Builder für OmniRoute-Antwortmetadaten: `src/domain/omnirouteResponseMeta.ts`
-- Bewertungssubsystem: `src/domain/assessment/` — regelmäßige Auswertungsaufträge
+- Reservierter Combo-Resolver: `src/domain/comboResolver.ts` — eigenständiger Auswahlvertrag; Live-Combo-Routing ist in `open-sse/services/combo.ts` implementiert
+- Connection/model Regelverknüpfer: `src/domain/connectionModelRules.ts`
+- Schnappschüsse der Modellverfügbarkeit: `src/domain/modelAvailability.ts`
+- Ablaufverfolgung des Anbieters: `src/domain/providerExpiration.ts`
+- Kontingent-Cache: `src/domain/quotaCache.ts`. Anbieter fügen Kontingentfenster hinzu und entfernen sie (OpenAI hat das 5-Stunden Codex -Fenster für einige Pläne gelöscht), sodass eine Nutzung, die den Adapter des Anbieters als vollständig bestätigt (`quotasComplete`, siehe `src/lib/usage/usageReading.ts`) liest, der vollständige Fenstersatz des Kontos ist: ein Fenster, das früher bekannt war, aber nicht darin vorhanden ist, wird zurückgezogen, im Cache, im `quota_snapshots` wird ein Neustart rehydriert (ein angehängter Einstellungsdatensatz), im persistenten Codex Kontingentstatus und in den Sättigungs-Buckets von Claude. Teilbeweise (Antwortheader, veraltete Kopien) aktualisieren nur die darin enthaltenen Fenster.
+- Abbauzustand: `src/domain/degradation.ts`
+- Konfigurationsprüfung: `src/domain/configAudit.ts`
+- OmniRoute Antwortmetadaten-Builder: `src/domain/omnirouteResponseMeta.ts`
+- Bewertungssubsystem: regelmäßige Bewertungsjobs `src/domain/assessment/` —
 
 ### E. Autorisierungspipeline
 
-Die Autorisierungspipeline klassifiziert jede eingehende Anfrage und wendet vor der Weiterleitung die entsprechende Richtlinienkette an.
+Die Autorisierungspipeline klassifiziert jede eingehende Anfrage und wendet vor dem Versand die entsprechende Richtlinienkette an.
 
-- Pipeline-Einstiegspunkt: `src/server/authz/pipeline.ts`
-- Anfrageklassifikator: `src/server/authz/classify.ts` — unterscheidet öffentliche Kompatibilitätsrouten von Verwaltungsrouten
-- Verzeichnis öffentlicher Routen: `src/shared/constants/publicApiRoutes.ts`
-- Richtlinien: `src/server/authz/policies/` — kombinierbare Prädikate
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` usw.)
-- Header-Hilfsfunktionen: `src/server/authz/headers.ts`
-- Assertion-Hilfsfunktion: `src/server/authz/assertAuth.ts`
-- Anfragekontext: `src/server/authz/context.ts`
+- Pipeline-Eintrag: `src/server/authz/pipeline.ts`
+- Anforderungsklassifikator: `src/server/authz/classify.ts` — unterscheidet öffentliche Kompatibilitätsrouten von Verwaltungsrouten
+- Öffentlicher Routenbestand: `src/shared/constants/publicApiRoutes.ts`
+- Richtlinien: `src/server/authz/policies/` — zusammensetzbare Prädikate (`requireApiKey`, `requireManagement`, `requireFreshAuth` usw.)
+- Header-Dienstprogramme: `src/server/authz/headers.ts`
+- Assertion-Helfer: `src/server/authz/assertAuth.ts`
+- Anforderungskontext: `src/server/authz/context.ts`
 
-Öffentliche Routen und Verwaltungsrouten sind strikt voneinander abgegrenzt: Agent-/Cooldown-APIs und
-Provider-Mutationen erfordern eine Verwaltungsauthentifizierung (HTTP 401, falls sie fehlt).
+Öffentliche und Verwaltungsrouten stellen eine harte Grenze dar: agent/cooldown APIs und Provider-Mutationen erfordern eine Verwaltungsauthentifizierung (HTTP 401, wenn sie fehlt).
 
-Die vollständigen Regeln zur Routenklassifizierung finden Sie unter
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+Die vollständigen Routenklassifizierungsregeln finden Sie unter [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. Workflow-FSM und aufgabenorientierter Router
+### F. Workflow FSM und Task-Aware Router
 
-Ein durch einen endlichen Automaten gesteuerter Router, der oberhalb der Combo-Auswahl angesiedelt ist und
-Datenverkehr basierend auf der erkannten Workflow-Phase (Planung, Ausführung,
-Überprüfung) und der Affinität zu Hintergrundaufgaben weiterleitet.
+Ein durch eine Finite-State-Maschine gesteuerter Router, der über der Combo-Auswahl liegt, um den Datenverkehr basierend auf der erkannten Workflow-Phase (Planung, Ausführung, Überprüfung) und der Affinität zur Hintergrundaufgabe zu leiten.
 
-- Workflow-FSM: `open-sse/services/workflowFSM.ts`
-- Aufgabenorientierter Router: `open-sse/services/taskAwareRouter.ts`
-- Erkennung von Hintergrundaufgaben: `open-sse/services/backgroundTaskDetector.ts`
+- Workflow FSM: `open-sse/services/workflowFSM.ts`
+- Aufgabenbewusster Router: `open-sse/services/taskAwareRouter.ts`
+- Hintergrundaufgabendetektor: `open-sse/services/backgroundTaskDetector.ts`
 - Absichtsklassifikator: `open-sse/services/intentClassifier.ts`
 
-Die FSM-Übergänge fließen in die Bewertung von Auto Combo ein, wobei kostengünstigere Modelle
-für Hintergrund-/Automatisierungsaufgaben und leistungsfähigere Modelle für interaktive
-Planungs-/Überprüfungsdurchläufe bevorzugt werden.
+Die FSM Übergänge fließen in die Bewertung von Auto Combo ein und tendieren zu günstigeren Modellen für background/automation Aufgaben und zu stärkeren Modellen für interaktive planning/review -Runden.
 
-### G. Providerspezifische Ausfallsicherheit
+### G. Anbieterspezifische Resilienz
 
-Mehrere Provider verfügen über dedizierte Ausfallsicherheits- und Tarnungsmodule, die auf
-den globalen Schichten für Leistungsschalter, Verbindungs-Cooldown und Modellsperren aufbauen:
+Mehrere Anbieter bieten dedizierte Resilienz- und Stealth-Module an, die auf den globalen Leistungsschalter-/Verbindungsabklingzeit-/Modellsperrungsebenen aufbauen:
 
-- Antigravity-429-Engine: `open-sse/services/antigravity429Engine.ts` (rotiert
-  die Identität, bereinigt Antwort-Header und steuert die Nachverfolgung von Guthaben/Versionen über
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- ModelScope-Kontingentrichtlinie: `open-sse/services/modelscopePolicy.ts`
-- Claude Code CCH (Kompatibilitätskanal-Handshake): `open-sse/services/claudeCodeCCH.ts`,
-  sowie `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Gestaltung des Claude-Code-Fingerabdrucks: `open-sse/services/claudeCodeFingerprint.ts`
-- Claude-Code-Verschleierung: `open-sse/services/claudeCodeObfuscation.ts`
+- Antigravity 429-Engine: `open-sse/services/antigravity429Engine.ts` (rotiert die Identität, bereinigt Antwortheader, steuert credits/version -Verfolgung über `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 Guard: `open-sse/services/antigravity429Guard.ts` (Budget pro Anfrage von Upstream-429s auf allen Hosts, `ANTIGRAVITY_MAX_429_ATTEMPTS`; ein identisches erneutes Senden eines abgelehnten Körpers wird lokal beantwortet; `src/sse/handlers/chat.ts` startet eine solche Anfrage nicht durch den abklingzeitbewussten Wiederholungsversuch neu)
+- ModelScope -Kontingentrichtlinie: `open-sse/services/modelscopePolicy.ts`
+- Claude -Code CCH (Kompatibilitätskanal-Handshake): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Claude Code-Fingerabdruck-Formung: `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Code-Verschleierung: `open-sse/services/claudeCodeObfuscation.ts`
 
-Das vollständige Tarnungs-Playbook und betriebliche Anleitungen finden Sie unter
-`docs/security/STEALTH_GUIDE.md` (git; nicht in `/docs` kompiliert).
+Das vollständige Stealth-Playbook und die Betriebsanleitung finden Sie unter `docs/security/STEALTH_GUIDE.md` (git; nicht in `/docs` kompiliert).
 
-### H. Webhooks, Reasoning-Cache, Lese-Cache
+### H. Webhooks, Reasoning Cache, Read Cache
 
-- **Webhooks** — ausgehende Übermittlung von Provider-/Konto-/Aufgabenereignissen.
-  - Dispatcher: `src/lib/webhookDispatcher.ts`
-  - Speicherung: SQLite-Tabelle `webhooks` (über `src/lib/db/webhooks.ts`)
+- **Webhooks** — -Ausgangsversand für provider/account/task -Ereignisse.
+  - Disponent: `src/lib/webhookDispatcher.ts`
+  - Speicher: `webhooks` SQLite Tabelle (über `src/lib/db/webhooks.ts`)
   - Dashboard: `/dashboard/webhooks` (Abonnements, Geheimnisse, Wiederholungsverlauf)
-  - Ereignistaxonomie und Wiederholungssemantik finden Sie unter [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Reasoning-Cache** — wiederholbar abspielbare Reasoning-Blöcke für Provider, die
-  Denk-Tokens ausgeben (Claude, GLMT usw.), sodass aufeinanderfolgende Durchläufe erneutes Nachdenken überspringen können.
-  - DB-Schicht: `src/lib/db/reasoningCache.ts`
-  - Dienstschicht: `open-sse/services/reasoningCache.ts`
-  - Die Wiedergabesemantik finden Sie unter [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Lese-Cache** — kurzlebiger, nach Signatur indizierter Antwort-Cache, der verwendet wird, um
-  identische Wiederholungsversuche fehlerhafter vorgelagerter SDKs zusammenzufassen.
-  - DB-Schicht: `src/lib/db/readCache.ts`
-  - Statistik-Endpunkt: `GET /api/cache/stats`, Dashboard unter `/dashboard/cache`
+  - Informationen zur Ereignistaxonomie und Wiederholungssemantik finden Sie unter [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Argumentations-Cache** Wiederspielbare — -Argumentationsblöcke für Anbieter, die Denktoken (Claude, GLMT usw.) ausgeben, sodass aufeinanderfolgende Runden das Umdenken überspringen können.
+  - DB Schicht: `src/lib/db/reasoningCache.ts`
+  - Serviceschicht: `open-sse/services/reasoningCache.ts`
+  - Informationen zur Wiederholungssemantik finden Sie [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **Cache lesen** — ein kurzlebiger Antwort-Cache, der durch eine Signatur verschlüsselt ist und zum Reduzieren identischer Wiederholungsversuche von fehlerhaften Upstream- SDKs verwendet wird.
+  - DB Schicht: `src/lib/db/readCache.ts`
+  - Statistikendpunkt: `GET /api/cache/stats`, Dashboard bei `/dashboard/cache`
 
 ## 3) Persistenzschicht
 
@@ -498,18 +493,20 @@ Domänenzustandsdatenbank (SQLite):
 
 - Dashboard-Cookie-Authentifizierung: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Generierung/Überprüfung von API-Schlüsseln: `src/shared/utils/apiKey.ts`
-- Anbieter-Zugangsdaten werden in `providerConnections`-Einträgen persistiert
-- Unterstützung für ausgehende Proxys über `open-sse/utils/proxyFetch.ts` (Umgebungsvariablen) und `open-sse/utils/networkProxy.ts` (pro Anbieter oder global konfigurierbar)
-- SSRF-/URL-Schutz für ausgehende Verbindungen: `src/shared/network/outboundUrlGuard.ts` — blockiert private, Loopback- und Link-Local-Adressbereiche für alle Anbieteraufrufe
-- Validierung der Laufzeitumgebung: `src/lib/env/runtimeEnv.ts` — Zod-Schema für alle Umgebungsvariablen; Fehler und Warnungen werden beim Start ausgegeben
-- Synchronisierungstoken: `src/lib/db/syncTokens.ts` — bereichsgebundene Token für Endpunkte zum Herunterladen von Konfigurationspaketen; basieren auf der SQLite-Tabelle `sync_tokens` (Migration `024_create_sync_tokens.sql`)
+- Provider-Geheimnisse werden in `providerConnections`-Einträgen gespeichert
+- Unterstützung für ausgehende Proxys über `open-sse/utils/proxyFetch.ts` (Umgebungsvariablen) und `open-sse/utils/networkProxy.ts` (pro Provider oder global konfigurierbar)
+- SSRF-/URL-Schutz für ausgehende Verbindungen: `src/shared/network/outboundUrlGuard.ts` — Hostprüfungen bei Provider-Aufrufen und Webhook-Zielen; der Modus wird durch `src/shared/network/outboundUrlGuardPolicy.ts` festgelegt (Flags in `docs/reference/ENVIRONMENT.md`)
+- Validierung der Laufzeitumgebung: `src/lib/env/runtimeEnv.ts` — Zod-Schema für alle Umgebungsvariablen, das Fehler/Warnungen beim Start ausgibt
+- Synchronisierungstoken: `src/lib/db/syncTokens.ts` — bereichsgebundene Token für Endpunkte zum Herunterladen von Konfigurationspaketen; gestützt auf die SQLite-Tabelle `sync_tokens` (Migration `024_create_sync_tokens.sql`)
 - Authentifizierung beim WebSocket-Handshake: `src/lib/ws/handshake.ts` — validiert WS-Upgrade-Anfragen mittels API-Schlüssel oder Sitzungscookie
+- WebSocket-Authentifizierung für das Live-Dashboard: `src/server/ws/liveServer.ts` — der Sidecar (Port `LIVE_WS_PORT`) akzeptiert ein Dashboard-Sitzungscookie oder einen Bearer-API-Schlüssel mit Verwaltungsberechtigung (`manage`/`admin`); reine Inferenzschlüssel werden abgelehnt. Sein interner Publisher-Endpunkt `POST /__omniroute_event` akzeptiert Loopback-Peers nur, wenn kein Proxy-Hop-Header (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`) vorhanden ist
 
 ## 5) Cloud-Synchronisierung
 
 - Scheduler-Initialisierung: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Periodische Aufgabe: `src/shared/services/cloudSyncScheduler.ts`
 - Periodische Aufgabe: `src/shared/services/modelSyncScheduler.ts`
+- Periodische Aufgabe (pro Verbindung optional aktivierbar): `src/shared/services/modelHealthCheckScheduler.ts` — testet die Modelle einer Verbindung, blendet fehlerhafte Modelle automatisch aus und stellt nur die Modelle wieder her, die der Scheduler selbst ausgeblendet hat (`src/lib/db/modelHealthAutoHidden.ts`)
 - Steuerungsroute: `src/app/api/sync/cloud/route.ts`
 
 ## Anfragelebenszyklus (`/v1/chat/completions`)
@@ -769,21 +766,21 @@ Physische Speicherdateien:
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[Entwickler-Host]
+        CLI[CLI-Werkzeuge]
+        Browser[Dashboard-Browser]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[OmniRoute-Laufzeitumgebung]
+        Next[Next.js-Server\nPORT=20128]
+        Core[SSE-Kern + Ausführungsmodule]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(Nutzungstabellen + Protokollartefakte)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[Externe Dienste]
+        Providers[KI-Anbieter]
+        SyncCloud[Cloud-Synchronisierungsdienst]
     end
 
     CLI --> Next
@@ -854,41 +851,47 @@ flowchart LR
 - `src/lib/db/*`: spezifische Module direkt importieren — kein Barrel (die alte Re-Export-Schicht `localDb.ts` wurde entfernt)
 - `src/lib/usageDb.ts`: Fassade für Nutzungsverlauf/Aufrufprotokolle auf Basis von SQLite-Tabellen
 
-## Abdeckung der Provider-Executors (Strategiemuster)
+## Provider-Executor-Abdeckung (Strategiemuster)
 
-Jeder Provider verfügt über einen spezialisierten Executor, der `BaseExecutor` (in `open-sse/executors/base.ts`) erweitert. Dieser stellt die URL-Erstellung, die Header-Erstellung, Wiederholungsversuche mit exponentiellem Backoff, Hooks zur Aktualisierung von Zugangsdaten und die Orchestrierungsmethode `execute()` bereit.
+Jeder Anbieter verfügt über einen speziellen Executor, `BaseExecutor` erweitert (in `open-sse/executors/base.ts`), der URL Erstellung, Header-Konstruktion, Wiederholungsversuche mit exponentiellem Backoff, Hooks für die Aktualisierung von Anmeldeinformationen und die `execute()` Orchestrierungsmethode bereitstellt.
 
-| Executor                  | Anbieter                                                                                                                                                   | Besondere Handhabung                                                                 |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA usw. | Dynamische URL-/Header-Konfiguration je Anbieter                                     |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                         | Benutzerdefinierte Projekt-/Sitzungs-IDs, Retry-After-Auswertung, 429-Verschleierung |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                               | Bereitstellungsbasiertes Routing, Erzwingung der api-version-Abfrage                 |
-| `BlackboxWebExecutor`     | Blackbox AI (Webmodus)                                                                                                                                     | Umkehrung der Websitzung mit Emulation des TLS-Fingerabdrucks                        |
-| `ClaudeIdentityExecutor`  | Claude.ai (CCH-Pfad)                                                                                                                                       | Pipelines für Einschränkungen und Tool-Neuzuordnung, Fingerabdruck-Anpassung         |
-| `CliProxyApiExecutor`     | CLIProxyAPI-kompatible Anbieter                                                                                                                            | Benutzerdefinierte Authentifizierungs- und Protokollverarbeitung                     |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                      | Einbindung der Konto-ID, Neurons-basierte Nutzungsverfolgung                         |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                               | Fügt Systemanweisungen ein, erzwingt den Reasoning-Aufwand                           |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                        | Responses-API-Brücke für Browsersitzungen mit Thread-/Turn-Bindung                   |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                               | OAuth + sitzungsbezogene Header-Rotation                                             |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                 | ConnectRPC-Protokoll, Protobuf-Codierung, Anfragesignierung mittels Prüfsumme        |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                  | Überbrückung des Devin-Aufgabenlebenszyklus über das Cloud-Agent-Modul               |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                             | Copilot-Token-Aktualisierung, VSCode-nachahmende Header                              |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                 | GitLab OAuth + projektbezogenes Routing                                              |
-| `GlmExecutor`             | Z.AI GLM (einschl. `glmt`-Voreinstellung)                                                                                                                  | Berücksichtigung des Thinking-Budgets, Konstanten der GLMT-Voreinstellung            |
-| `GrokWebExecutor`         | xAI Grok Web                                                                                                                                               | Umkehrung der Websitzung, Modusauswahl (Denken/Standard)                             |
-| `KieExecutor`             | KIE                                                                                                                                                        | Benutzerdefinierte Token-Ausgabe mit rotierenden Sitzungsankern                      |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                     | Binärformat von AWS EventStream → SSE-Konvertierung                                  |
-| `MuseSparkWebExecutor`    | Muse Spark (Web)                                                                                                                                           | Umkehrung der Websitzung mit Überbrückung von Bildnachrichten                        |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                  | Anbieterspezifische Struktur des Anfragekörpers                                      |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                   | AI-SDK-kompatible Anbieterkonfiguration                                              |
-| `PerplexityWebExecutor`   | Perplexity Web                                                                                                                                             | Umkehrung der Websitzung zur Fortsetzung von Chats                                   |
-| `PetalsExecutor`          | Verteilte Inferenz mit Petals                                                                                                                              | Dezentrales Schwarm-Routing                                                          |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                            | Kein API-Schlüssel erforderlich, ratenbegrenzte Anfragen                             |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                   | PAT- und OAuth-Unterstützung, kostenlose Stufe mit mehreren Modellen                 |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                           | Dienstkontoauthentifizierung, regionsbasierte Endpunkte                              |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                              | Importierter API-Schlüssel + Connect-Protobuf-Chatstreaming                          |
+| Testamentsvollstrecker    | Anbieter                                                                                                                                                   | Besondere Handhabung                                                                     |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA usw. | Dynamische URL/header -Konfiguration pro Anbieter                                        |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                         | Benutzerdefiniertes project/session IDs, Wiederholen nach dem Parsen, 429-Verschleierung |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                               | Bereitstellungsbasiertes Routing, Durchsetzung von API-Versionsabfragen                  |
+| `BlackboxWebExecutor`     | Blackbox AI (Web-Modus)                                                                                                                                    | Web-Session-Reverse mit TLS Fingerabdruck-Emulation                                      |
+| `ClaudeIdentityExecutor`  | Claude.ai (CCH Pfad)                                                                                                                                       | + Tool-Remap-Pipelines einschränken, Fingerabdruck-Shaping                               |
+| `CliProxyApiExecutor`     | CLIProxyAPI-kompatible Anbieter                                                                                                                            | Benutzerdefinierte Authentifizierung und Protokollverarbeitung                           |
+| `CloudflareAiExecutor`    | Cloudflare Arbeiter AI                                                                                                                                     | Konto- ID Injektion, neuronenbasierte Nutzungsverfolgung                                 |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                               | Fügt Systemanweisungen ein und erzwingt Denkanstrengungen                                |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                        | Browser-Sitzungsantworten API Brücke mit thread/turn Pinning                             |
+| `CommandCodeExecutor`     | Befehlscode                                                                                                                                                | OAuth + Header-Rotation pro Sitzung                                                      |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                 | ConnectRPC Protokoll, Protobuf-Kodierung, Anforderungssignatur über Prüfsumme            |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                  | Überbrückung Devin Aufgabenlebenszyklus über das Cloud-Agent-Modul                       |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                             | Copilot Token-Aktualisierung, VSCode-imitierende Header                                  |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                 | GitLab OAuth + projektbezogenes Routing                                                  |
+| `GlmExecutor`             | Z.AI GLM (inkl. `glmt` Voreinstellung)                                                                                                                     | Budgetbewusst denken, GLMT voreingestellte Konstanten                                    |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                               | Web-Sitzung umkehren, Modusauswahl (think/standard)                                      |
+| `KieExecutor`             | KIE                                                                                                                                                        | Benutzerdefinierte Token-Ausgabe mit rotierenden Sitzungsankern                          |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                     | AWS EventStream Binärformat → SSE Konvertierung                                          |
+| `MuseSparkWebExecutor`    | Muse Spark (Web)                                                                                                                                           | Web-Session-Reverse mit Image-Message-Bridging                                           |
+| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                  | Anbieterspezifische Anfragekörperform                                                    |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                   | AI SDK kompatibles Anbieter-Setup                                                        |
+| `PerplexityWebExecutor`   | Ratlosigkeit im Netz                                                                                                                                       | Umkehrung der Websitzung zur Fortsetzung des Chats                                       |
+| `PetalsExecutor`          | Blütenblätter verteilt Inferenz                                                                                                                            | Dezentrales Schwarm-Routing                                                              |
+| `PollinationsExecutor`    | Bestäubung AI                                                                                                                                              | Kein API -Schlüssel erforderlich, ratenbegrenzte Anfragen                                |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                   | PAT und OAuth Unterstützung, kostenlose Stufe für mehrere Modelle                        |
+| `VertexExecutor`          | Google Vertex AI                                                                                                                                           | Dienstkontoauthentifizierung, regionalbasierte Endpunkte                                 |
+| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                              | Importierter API Schlüssel + Connect-Protobuf-Chat-Streaming                             |
 
-Alle anderen Anbieter (einschließlich benutzerdefinierter kompatibler Nodes) verwenden den `DefaultExecutor`.
+Alle anderen Anbieter (einschließlich benutzerdefinierter kompatibler Knoten) verwenden `DefaultExecutor`.
+
+### Automatisierte Tests und Websitzungskonten
+
+Modelltests, Test All, Combo-Tests und Assessments senden echte Chat-Anfragen. Ein Websitzungsanbieter fungiert als angemeldeter Benutzer, sodass jede dieser Anfragen als Konversation auf diesem Konto gespeichert wird. Automatisierte Sonden, die solche Gespräche verließen, führten zu einer Kontosperrung (#14780). Die Chat-Pipeline lehnt daher jedes Ziel ab, das eine automatisierte Untersuchung erreicht und dessen Anbieter Anmeldeinformationen für die Websitzung annimmt, sobald der Anbieter des Ziels aufgelöst ist und bevor Anmeldeinformationen ausgewählt werden (`src/lib/providers/chatProbePolicy.ts`). Die Ablehnung ist `422` mit `error.code` `chat_probe_not_isolated` und die Probe-Läufer melden sie als einen Sprung, nicht als einen Fehler.
+
+Ein Executor, der jeden Chat im eigenen No-History-Modus des Anbieters ausführt, deklariert ihn mit `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); Sondierungen an diesen Anbieter sind dann zulässig. ChatGPT Web deklariert `temporary-chat`. Hängen Sie eine Deklaration mit einem Test an ihren Mechanismus an, sodass die Behauptung den Code, der sie wahr macht, nicht überleben kann.
 
 ## Anbieterkompatibilitätsmatrix
 
@@ -1051,11 +1054,11 @@ Der ältere dateibasierte Anfrage-Logger (`open-sse/utils/requestLogger.ts`) wir
 - SQLite-Schemamigrationen und Hooks für automatische Upgrades beim Start
 - Kompatibilitätspfad für die Migration von Legacy-JSON zu SQLite
 
-## 6) SSRF-/Schutzmechanismus für ausgehende URLs
+## 6) SSRF / Outbound URL Guard
 
-- `src/shared/network/outboundUrlGuard.ts` blockiert alle privaten, Loopback- und Link-Local-Ziel-URLs, bevor sie die Anbieter-Executors erreichen
-- Routen zur Erkennung und Validierung von Anbietermodellen verwenden `src/shared/network/safeOutboundFetch.ts`, das den Schutzmechanismus vor jeder ausgehenden Anfrage anwendet
-- Fehler des Schutzmechanismus werden als `URL_GUARD_BLOCKED` mit HTTP 422 ausgegeben und über `providerAudit.ts` im Compliance-Audit-Trail protokolliert
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) wendet `src/shared/network/outboundUrlGuard.ts` auf Chat-Anfragen an, die über `BaseExecutor.execute()` gesendet werden. Im Nur-Öffentlichkeit-Modus (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` mit deaktiviertem Private-Flag) werden private Hosts, Loopback-Hosts und 169.254.0.0/16 blockiert. In jedem anderen Modus blockiert es Cloud-Metadaten-Hosts. Es überprüft den Hostnamen oder IP -Literal wie geschrieben, bevor eine DNS Suche durchgeführt wird. Integrierte lokale Anbieter überspringen es.
+- Erkennungs- und Validierungsrouten für Anbietermodelle verwenden `src/shared/network/safeOutboundFetch.ts`, das den Schutz vor jeder ausgehenden Anfrage anwendet
+- Guard-Fehler werden als `URL_GUARD_BLOCKED` mit HTTP 503 (`getSafeOutboundFetchErrorStatus`; die Modellerkennungsroute gibt 400 zurück) angezeigt, und echte SSRF Blöcke während der Validierung werden im Audit-Trail als `provider.validation.ssrf_blocked` -Ereignisse protokolliert
 
 ## Observability und Betriebssignale
 

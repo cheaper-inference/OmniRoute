@@ -4,9 +4,14 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../reference/API_REFERENCE.md) · 🇪🇹 [am](../../../am/docs/reference/API_REFERENCE.md) · 🇸🇦 [ar](../../../ar/docs/reference/API_REFERENCE.md) · 🇦🇿 [az](../../../az/docs/reference/API_REFERENCE.md) · 🇧🇬 [bg](../../../bg/docs/reference/API_REFERENCE.md) · 🇧🇩 [bn](../../../bn/docs/reference/API_REFERENCE.md) · 🇧🇦 [bs](../../../bs/docs/reference/API_REFERENCE.md) · 🇨🇿 [cs](../../../cs/docs/reference/API_REFERENCE.md) · 🇩🇰 [da](../../../da/docs/reference/API_REFERENCE.md) · 🇩🇪 [de](../../../de/docs/reference/API_REFERENCE.md) · 🇬🇷 [el](../../../el/docs/reference/API_REFERENCE.md) · 🇪🇸 [es](../../../es/docs/reference/API_REFERENCE.md) · 🇪🇪 [et](../../../et/docs/reference/API_REFERENCE.md) · 🇮🇷 [fa](../../../fa/docs/reference/API_REFERENCE.md) · 🇫🇮 [fi](../../../fi/docs/reference/API_REFERENCE.md) · 🇫🇷 [fr](../../../fr/docs/reference/API_REFERENCE.md) · 🇮🇪 [ga](../../../ga/docs/reference/API_REFERENCE.md) · 🇮🇳 [gu](../../../gu/docs/reference/API_REFERENCE.md) · 🇳🇬 [ha](../../../ha/docs/reference/API_REFERENCE.md) · 🇮🇱 [he](../../../he/docs/reference/API_REFERENCE.md) · 🇮🇳 [hi](../../../hi/docs/reference/API_REFERENCE.md) · 🇭🇷 [hr](../../../hr/docs/reference/API_REFERENCE.md) · 🇭🇺 [hu](../../../hu/docs/reference/API_REFERENCE.md) · 🇦🇲 [hy](../../../hy/docs/reference/API_REFERENCE.md) · 🇮🇩 [id](../../../id/docs/reference/API_REFERENCE.md) · 🇳🇬 [ig](../../../ig/docs/reference/API_REFERENCE.md) · 🇮🇹 [it](../../../it/docs/reference/API_REFERENCE.md) · 🇯🇵 [ja](../../../ja/docs/reference/API_REFERENCE.md) · 🇬🇪 [ka](../../../ka/docs/reference/API_REFERENCE.md) · 🇰🇭 [km](../../../km/docs/reference/API_REFERENCE.md) · 🇮🇳 [kn](../../../kn/docs/reference/API_REFERENCE.md) · 🇰🇷 [ko](../../../ko/docs/reference/API_REFERENCE.md) · 🇱🇹 [lt](../../../lt/docs/reference/API_REFERENCE.md) · 🇱🇻 [lv](../../../lv/docs/reference/API_REFERENCE.md) · 🇮🇳 [mr](../../../mr/docs/reference/API_REFERENCE.md) · 🇲🇾 [ms](../../../ms/docs/reference/API_REFERENCE.md) · 🇲🇹 [mt](../../../mt/docs/reference/API_REFERENCE.md) · 🇲🇲 [my](../../../my/docs/reference/API_REFERENCE.md) · 🇳🇵 [ne](../../../ne/docs/reference/API_REFERENCE.md) · 🇳🇱 [nl](../../../nl/docs/reference/API_REFERENCE.md) · 🇳🇴 [no](../../../no/docs/reference/API_REFERENCE.md) · 🇮🇳 [or](../../../or/docs/reference/API_REFERENCE.md) · 🇮🇳 [pa](../../../pa/docs/reference/API_REFERENCE.md) · 🇵🇭 [phi](../../../phi/docs/reference/API_REFERENCE.md) · 🇵🇱 [pl](../../../pl/docs/reference/API_REFERENCE.md) · 🇵🇹 [pt](../../../pt/docs/reference/API_REFERENCE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/reference/API_REFERENCE.md) · 🇷🇴 [ro](../../../ro/docs/reference/API_REFERENCE.md) · 🇷🇺 [ru](../../../ru/docs/reference/API_REFERENCE.md) · 🇱🇰 [si](../../../si/docs/reference/API_REFERENCE.md) · 🇸🇰 [sk](../../../sk/docs/reference/API_REFERENCE.md) · 🇸🇮 [sl](../../../sl/docs/reference/API_REFERENCE.md) · 🇷🇸 [sr](../../../sr/docs/reference/API_REFERENCE.md) · 🇸🇪 [sv](../../../sv/docs/reference/API_REFERENCE.md) · 🇰🇪 [sw](../../../sw/docs/reference/API_REFERENCE.md) · 🇮🇳 [ta](../../../ta/docs/reference/API_REFERENCE.md) · 🇮🇳 [te](../../../te/docs/reference/API_REFERENCE.md) · 🇹🇭 [th](../../../th/docs/reference/API_REFERENCE.md) · 🇹🇷 [tr](../../../tr/docs/reference/API_REFERENCE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/reference/API_REFERENCE.md) · 🇵🇰 [ur](../../../ur/docs/reference/API_REFERENCE.md) · 🇺🇿 [uz](../../../uz/docs/reference/API_REFERENCE.md) · 🇻🇳 [vi](../../../vi/docs/reference/API_REFERENCE.md) · 🇳🇬 [yo](../../../yo/docs/reference/API_REFERENCE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/reference/API_REFERENCE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/reference/API_REFERENCE.md)
+🌐 **ഭാഷകൾ:** 🇺🇸 [English](./API_REFERENCE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/reference/API_REFERENCE.md) | 🇸🇦 [العربية](../i18n/ar/docs/reference/API_REFERENCE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/reference/API_REFERENCE.md) | 🇧🇬 [Български](../i18n/bg/docs/reference/API_REFERENCE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/reference/API_REFERENCE.md) | 🇧🇦 [Bosanski](../i18n/bs/docs/reference/API_REFERENCE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/reference/API_REFERENCE.md) | 🇩🇰 [Dansk](../i18n/da/docs/reference/API_REFERENCE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/reference/API_REFERENCE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/reference/API_REFERENCE.md) | 🇪🇸 [Español](../i18n/es/docs/reference/API_REFERENCE.md) | 🇪🇪 [Eesti](../i18n/et/docs/reference/API_REFERENCE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/reference/API_REFERENCE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/reference/API_REFERENCE.md) | 🇫🇷 [Français](../i18n/fr/docs/reference/API_REFERENCE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/reference/API_REFERENCE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/reference/API_REFERENCE.md) | 🇳🇬 [Hausa](../i18n/ha/docs/reference/API_REFERENCE.md) | 🇮🇱 [עברית](../i18n/he/docs/reference/API_REFERENCE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/reference/API_REFERENCE.md) | 🇭🇷 [Hrvatski](../i18n/hr/docs/reference/API_REFERENCE.md) | 🇭🇺 [Magyar](../i18n/hu/docs/reference/API_REFERENCE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/reference/API_REFERENCE.md) | 🇮🇩 [Bahasa Indonesia](../i18n/id/docs/reference/API_REFERENCE.md) | 🇳🇬 [Igbo](../i18n/ig/docs/reference/API_REFERENCE.md) | 🇮🇹 [Italiano](../i18n/it/docs/reference/API_REFERENCE.md) | 🇯🇵 [日本語](../i18n/ja/docs/reference/API_REFERENCE.md) | 🇬🇪 [ქართული](../i18n/ka/docs/reference/API_REFERENCE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/reference/API_REFERENCE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/reference/API_REFERENCE.md) | 🇰🇷 [한국어](../i18n/ko/docs/reference/API_REFERENCE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/reference/API_REFERENCE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/reference/API_REFERENCE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/reference/API_REFERENCE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/reference/API_REFERENCE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/reference/API_REFERENCE.md) | 🇲🇹 [Malti](../i18n/mt/docs/reference/API_REFERENCE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/reference/API_REFERENCE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/reference/API_REFERENCE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/reference/API_REFERENCE.md) | 🇳🇴 [Norsk](../i18n/no/docs/reference/API_REFERENCE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/reference/API_REFERENCE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/reference/API_REFERENCE.md) | 🇵🇭 [Filipino](../i18n/phi/docs/reference/API_REFERENCE.md) | 🇵🇱 [Polski](../i18n/pl/docs/reference/API_REFERENCE.md) | 🇵🇹 [Português (Portugal)](../i18n/pt/docs/reference/API_REFERENCE.md) | 🇧🇷 [Português (Brasil)](../i18n/pt-BR/docs/reference/API_REFERENCE.md) | 🇷🇴 [Română](../i18n/ro/docs/reference/API_REFERENCE.md) | 🇷🇺 [Русский](../i18n/ru/docs/reference/API_REFERENCE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/reference/API_REFERENCE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/reference/API_REFERENCE.md) | 🇸🇮 [Slovenščina](../i18n/sl/docs/reference/API_REFERENCE.md) | 🇷🇸 [Српски](../i18n/sr/docs/reference/API_REFERENCE.md) | 🇸🇪 [Svenska](../i18n/sv/docs/reference/API_REFERENCE.md) | 🇰🇪 [Kiswahili](../i18n/sw/docs/reference/API_REFERENCE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/reference/API_REFERENCE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/reference/API_REFERENCE.md) | 🇹🇭 [ไทย](../i18n/th/docs/reference/API_REFERENCE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/reference/API_REFERENCE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/reference/API_REFERENCE.md) | 🇵🇰 [اردو](../i18n/ur/docs/reference/API_REFERENCE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/reference/API_REFERENCE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/reference/API_REFERENCE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/reference/API_REFERENCE.md) | 🇨🇳 [中文 (简体)](../i18n/zh-CN/docs/reference/API_REFERENCE.md) | 🇹🇼 [中文 (繁體)](../i18n/zh-TW/docs/reference/API_REFERENCE.md)
 
-OmniRoute API-യുടെ പ്രധാന റഫറൻസ്. ഇത് പൊതുവായ `/v1` ഇന്റർഫേസും ഏറ്റവും കൂടുതൽ ഉപയോഗിക്കുന്ന മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകളും ഉൾക്കൊള്ളുന്നു; മെഷീൻ വായനാസൗഹൃദമായ [`docs/openapi.yaml`](../openapi.yaml)-ഉം `src/app/api/`-ന് കീഴിലുള്ള റൂട്ട് ട്രീയും സമഗ്രമായ ഉറവിടങ്ങളാണ്.
+OmniRoute API-യുടെ പ്രധാന റഫറൻസാണിത്. പൊതുവായി ലഭ്യമായ `/v1` ഉപരിതലവും ഏറ്റവും കൂടുതലായി ഉപയോഗിക്കുന്ന മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകളും ഇതിൽ ഉൾപ്പെടുന്നു; മെഷീൻ-റീഡബിൾ ആയ [`docs/openapi.yaml`](../openapi.yaml)യും `src/app/api/`-ന് കീഴിലുള്ള റൂട്ട് ട്രീയും സമഗ്രമായ ഉറവിടങ്ങളാണ്.
+
+OpenAI-യുമായി പൊരുത്തപ്പെടുന്ന പ്രോട്ടോക്കോളിനെയും പ്രൊവൈഡർ ശേഷികളുടെ മാട്രിക്സിനെയും കുറിച്ചുള്ള കേന്ദ്രീകൃത വിവരങ്ങൾക്ക് കാണുക
+[`OPENAI_COMPATIBILITY.md`](./OPENAI_COMPATIBILITY.md).
+
+ഓരോ ഡിപ്ലോയ്മെന്റും ബിൽഡിനിടെ `docs/openapi.yaml`-ൽ നിന്ന് സൃഷ്ടിച്ച സ്പെക്കിന്റെ സ്വന്തം പകർപ്പ് `/openapi.yaml`-ൽ നൽകുന്നു. അതിൽ ബിൽഡിന്റെ പതിപ്പും ആപേക്ഷികമായ സെർവർ URL (`./`)ഉം ഉൾപ്പെടുന്നു; അതിനാൽ അഭ്യർത്ഥനകൾ ഡോക്യുമെന്റ് നൽകിയ ഹോസ്റ്റിൽ തന്നെ തുടരും. ഡൗൺലോഡ് ചെയ്ത ഫയൽ ഇംപോർട്ട് ചെയ്യുന്ന ഒരു ടൂളിന് അത്തരമൊരു ഹോസ്റ്റ് ലഭ്യമല്ല, അതിനാൽ അടിസ്ഥാന URL സ്വമേധയാ സജ്ജീകരിക്കണം.
 
 ---
 
@@ -14,36 +19,37 @@ OmniRoute API-യുടെ പ്രധാന റഫറൻസ്. ഇത് പ�
 
 - [ചാറ്റ് പൂർത്തീകരണങ്ങൾ](#chat-completions)
 - [എക്സ്ക്ലൂസീവ് മാനേജ്ഡ് സെഷൻ ലീസുകൾ](#exclusive-managed-session-leases)
-- [എംബെഡ്ഡിങ്ങുകൾ](#embeddings)
-- [ചിത്രം സൃഷ്ടിക്കൽ](#image-generation)
+- [എംബെഡ്ഡിംഗുകൾ](#embeddings)
+- [ചിത്ര ജനറേഷൻ](#image-generation)
 - [ഡോക്യുമെന്റ് OCR](#document-ocr)
-- [മോഡലുകളുടെ പട്ടിക](#list-models)
+- [മോഡലുകൾ പട്ടികപ്പെടുത്തുക](#list-models)
 - [പ്രൊവൈഡർ പ്ലഗിൻ മാനിഫെസ്റ്റ്](#provider-plugin-manifest)
-- [അനുയോജ്യതാ എൻഡ്പോയിന്റുകൾ](#compatibility-endpoints)
-- [ഫയലുകൾ API](#files-api)
-- [ബാച്ചുകൾ API](#batches-api)
-- [തിരയൽ API](#search-api)
-- [WebSocket സ്ട്രീമിംഗ്](#websocket-streaming)
-- [ക്വാട്ടകളും പ്രശ്നങ്ങൾ റിപ്പോർട്ട് ചെയ്യലും](#quotas--issues-reporting)
-- [സെമാന്റിക് കാഷ്](#semantic-cache)
+- [അനുയോജ്യത എൻഡ്പോയിന്റുകൾ](#compatibility-endpoints)
+- [Files API](#files-api)
+- [Batches API](#batches-api)
+- [Search API](#search-api)
+- [WebSocket Streaming](#websocket-streaming)
+- [ക്വോട്ടകളും പ്രശ്ന റിപ്പോർട്ടിംഗും](#quotas--issues-reporting)
+- [സെമാന്റിക് കാഷെ](#semantic-cache)
+- [CLIProxyAPI മാനേജ്മെന്റ് അനുയോജ്യത](#cliproxyapi-management-compatibility)
 - [ഡാഷ്ബോർഡും മാനേജ്മെന്റും](#dashboard--management)
 - [കോംബോ മാനേജ്മെന്റ്](#combo-management)
 - [വെബ്ഹുക്കുകൾ](#webhooks)
-- [രജിസ്റ്റർ ചെയ്ത കീകൾ (സ്വയമേവയുള്ള മാനേജ്മെന്റ്)](#registered-keys-auto-management)
-- [ഏജന്റ്സ് പ്രോട്ടോക്കോൾ](#agents-protocol)
+- [രജിസ്റ്റർ ചെയ്ത കീകൾ (ഓട്ടോ-മാനേജ്മെന്റ്)](#registered-keys-auto-management)
+- [Agents Protocol](#agents-protocol)
 - [മാനേജ്മെന്റ് പ്രോക്സികൾ](#management-proxies)
-- [പ്രതിരോധക്ഷമത (വിപുലീകരിച്ചത്)](#resilience-extended)
-- [സ്കില്ലുകൾ](#skills)
+- [റെസിലിയൻസ് (വിപുലീകരിച്ചത്)](#resilience-extended)
+- [കഴിവുകൾ](#skills)
 - [മെമ്മറി](#memory)
-- [MCP സെർവർ](#mcp-server)
-- [A2A സെർവർ](#a2a-server)
-- [ക്ലൗഡ്, ഇവാലുകൾ, അസസ്മെന്റ്](#cloud-evals--assess)
+- [MCP Server](#mcp-server)
+- [A2A Server](#a2a-server)
+- [ക്ലൗഡ്, Evals & Assess](#cloud-evals--assess)
 - [അഭ്യർത്ഥന പ്രോസസ്സിംഗ്](#request-processing)
-- [പ്രാമാണീകരണം](#authentication)
+- [ഓതന്റിക്കേഷൻ](#authentication)
 
 ---
 
-## ചാറ്റ് പൂർത്തീകരണങ്ങൾ
+## ചാറ്റ് പൂർത്തിയാക്കലുകൾ
 
 ```bash
 POST /v1/chat/completions
@@ -59,38 +65,95 @@ Content-Type: application/json
 }
 ```
 
-### ഇഷ്ടാനുസൃത ഹെഡറുകൾ
+മോഡൽ റെസലൂഷൻ ഒരു അജ്ഞാത മോഡൽ റിപ്പോർട്ടുചെയ്യുമ്പോൾ, ഒരു അപ്സ്ട്രീം ദാതാവിനെ ബന്ധപ്പെടുന്നതിന് മുമ്പ് OmniRoute `error.code` സജ്ജീകരിച്ച് HTTP `404` `model_not_found`. ഇത് `/v1/messages`, `/v1/responses` എന്നിവയ്ക്കും ബാധകമാണ്.
 
-| ഹെഡർ                     | ദിശ       | വിവരണം                                                                                                                                                                                                                               |
-| ------------------------ | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `X-OmniRoute-No-Cache`   | അഭ്യർത്ഥന | കാഷ് ഒഴിവാക്കാൻ `true` ആയി സജ്ജമാക്കുക                                                                                                                                                                                               |
-| `x-omniroute-no-memory`  | അഭ്യർത്ഥന | ഈ അഭ്യർത്ഥനയ്ക്കായി മെമ്മറി + സ്കിൽസ് ഇൻജക്ഷൻ ഒഴിവാക്കാൻ `true` ആയി സജ്ജമാക്കുക (no-cache-ന് സമാനമാണ്; ഓരോ കോളിലുമുള്ള ടോക്കൺ/ചെലവ് അധികഭാരം ഒഴിവാക്കുന്നു)                                                                          |
-| `X-OmniRoute-Progress`   | അഭ്യർത്ഥന | പുരോഗതി ഇവന്റുകൾക്കായി `true` ആയി സജ്ജമാക്കുക                                                                                                                                                                                        |
-| `X-Session-Id`           | അഭ്യർത്ഥന | ബാഹ്യ സെഷൻ അഫിനിറ്റിക്കുള്ള സ്റ്റിക്കി സെഷൻ കീ                                                                                                                                                                                       |
-| `x_session_id`           | അഭ്യർത്ഥന | അണ്ടർസ്കോർ വകഭേദവും സ്വീകരിക്കും (നേരിട്ടുള്ള HTTP)                                                                                                                                                                                  |
-| `X-OmniRoute-Session-Id` | അഭ്യർത്ഥന | കോളർ നൽകുന്ന സെഷൻ/സംഭാഷണ ടാഗ് (മെമ്മറിയിലേക്കും നൽകുന്നു). ഇത് നിലവിലുണ്ടെങ്കിൽ, ഓരോ സെഷനിലെയും ചെലവ് കണക്കാക്കുന്നതിനായി `call_logs.session_tag`-ലേക്ക് അതേപടി നിലനിർത്തുന്നു (#8249) — ഇല്ലാത്തപ്പോൾ ഒരിക്കലും സ്വയം സൃഷ്ടിക്കില്ല |
-| `Idempotency-Key`        | അഭ്യർത്ഥന | ഡിഡ്യൂപ്ലിക്കേഷൻ കീ (5s വിൻഡോ)                                                                                                                                                                                                       |
-| `X-Request-Id`           | അഭ്യർത്ഥന | പകരമായ ഡിഡ്യൂപ്ലിക്കേഷൻ കീ                                                                                                                                                                                                           |
-| `X-OmniRoute-Cache`      | പ്രതികരണം | `HIT` അല്ലെങ്കിൽ `MISS` (സ്ട്രീമിംഗ് അല്ലാത്തത്)                                                                                                                                                                                     |
-| `X-OmniRoute-Idempotent` | പ്രതികരണം | ഡിഡ്യൂപ്ലിക്കേറ്റ് ചെയ്തിട്ടുണ്ടെങ്കിൽ `true`                                                                                                                                                                                        |
-| `X-OmniRoute-Progress`   | പ്രതികരണം | പുരോഗതി ട്രാക്കിംഗ് ഓണാണെങ്കിൽ `enabled`                                                                                                                                                                                             |
-| `X-OmniRoute-Session-Id` | പ്രതികരണം | OmniRoute ഉപയോഗിച്ച പ്രാബല്യത്തിലുള്ള സെഷൻ ഐഡി                                                                                                                                                                                       |
-| `X-OmniRoute-Request-Id` | പ്രതികരണം | അഭ്യർത്ഥന കോറിലേഷൻ ഐഡി (അറിയാമെങ്കിൽ)                                                                                                                                                                                                |
-| `X-OmniRoute-Version`    | പ്രതികരണം | OmniRoute ബിൽഡ് പതിപ്പ് (എപ്പോഴും ലഭ്യമാണ്)                                                                                                                                                                                          |
-| `X-OmniRoute-Cost-Saved` | പ്രതികരണം | ഒരു HIT-ൽ കാഷ് ഒഴിവാക്കിയ USD ചെലവ് (കാഷ് ഹിറ്റുകൾക്ക് മാത്രം)                                                                                                                                                                       |
-| `X-OmniRoute-Decision`   | പ്രതികരണം | റൂട്ടിംഗ് ട്രേസ്: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` എന്നത് കോംബോ സ്ട്രാറ്റജിയാണ്, അല്ലെങ്കിൽ കോംബോ അല്ലാത്ത അഭ്യർത്ഥനയ്ക്ക് `single`) — പൂർത്തീകരണ പ്രതികരണങ്ങളിൽ എപ്പോഴും ലഭ്യമാണ്                      |
+### ഇഷ്ടാനുസൃത തലക്കെട്ടുകൾ
 
-> Nginx കുറിപ്പ്: നിങ്ങൾ അണ്ടർസ്കോർ ഹെഡറുകളെ ആശ്രയിക്കുന്നുവെങ്കിൽ (ഉദാഹരണത്തിന് `x_session_id`), `underscores_in_headers on;` പ്രവർത്തനക്ഷമമാക്കുക.
+| തലക്കെട്ട്               | ദിശ            | വിവരണം                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------ | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `X-OmniRoute-No-Cache`   | അഭ്യർത്ഥിക്കുക | കാഷെ മറികടക്കാൻ `true` ആയി സജ്ജമാക്കുക                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `x-omniroute-no-memory`  | അഭ്യർത്ഥിക്കുക | ഈ അഭ്യർത്ഥനയ്ക്കായി മെമ്മറി + സ്കിൽസ് ഇൻജക്ഷൻ ഒഴിവാക്കാൻ `true` ആയി സജ്ജീകരിക്കുക (മിറർ നോ-കാഷെ; ഓരോ കോളിനും token/cost ഓവർഹെഡ് ഒഴിവാക്കുന്നു)                                                                                                                                                                                                                                                                                                           |
+| `x-omniroute-no-log`     | അഭ്യർത്ഥിക്കുക | ഈ അനുമാന അഭ്യർത്ഥനയ്ക്കായി കോൾ ലോഗുകളിൽ നിന്ന് request/response പേലോഡുകൾ ഒഴിവാക്കുന്നതിന് `true` ആയി സജ്ജീകരിക്കുക (എല്ലാ ചാറ്റ്-ഫാമിലി റൂട്ടുകളും: ചാറ്റ് പൂർത്തിയാക്കലുകൾ, പ്രതികരണങ്ങൾ, സന്ദേശങ്ങൾ, പൂർത്തിയാക്കലുകൾ, Gemini). ടൈംസ്റ്റാമ്പ്, മോഡൽ, സ്റ്റാറ്റസ്, ദൈർഘ്യം, ടോക്കൺ എണ്ണം എന്നിവ ഇപ്പോഴും രേഖപ്പെടുത്തിയിട്ടുണ്ട്. ഒരു പൂർണ്ണമായ ഉള്ളടക്കം ഒഴിവാക്കുന്നതിന് `x-omniroute-no-memory`, `x-omniroute-no-cache` എന്നിവയുമായി സംയോജിപ്പിക്കുക |
+| `X-OmniRoute-Progress`   | അഭ്യർത്ഥിക്കുക | പുരോഗതി ഇവൻ്റുകൾക്കായി `true` ആയി സജ്ജീകരിക്കുക                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `X-Session-Id`           | അഭ്യർത്ഥിക്കുക | ബാഹ്യ സെഷൻ ബന്ധത്തിനുള്ള സ്റ്റിക്കി സെഷൻ കീ                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `x_session_id`           | അഭ്യർത്ഥിക്കുക | അടിവരയിട്ട വേരിയൻ്റും അംഗീകരിച്ചു (ഡയറക്ട് HTTP)                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Session-Id` | അഭ്യർത്ഥിക്കുക | Caller-supplied session/conversation tag (also feeds memory). When present, persisted verbatim to `call_logs.session_tag` for per-session cost attribution (#8249) — never synthesized when absent                                                                                                                                                                                                                                                       |
+| `Idempotency-Key`        | അഭ്യർത്ഥിക്കുക | ഡീഡപ്പ് കീ (5 സെ വിൻഡോ)                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `X-Request-Id`           | അഭ്യർത്ഥിക്കുക | ഇതര ഡീഡപ്പ് കീ                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `x-omniroute-connection` | അഭ്യർത്ഥിക്കുക | ഒരൊറ്റ മോഡൽ അഭ്യർത്ഥന ഒരു ദാതാവിൻ്റെ കണക്ഷനിലേക്ക് (അക്കൗണ്ട്) അതിൻ്റെ ഐഡി — ഉപയോഗിച്ച് പിൻ ചെയ്യുക [, ഓരോ അഭ്യർത്ഥനയിലും അക്കൗണ്ട് പിൻ ചെയ്യൽ](#account-pinning-per-request) കാണുക                                                                                                                                                                                                                                                                      |
+| `x-omniroute-priority`   | അഭ്യർത്ഥിക്കുക | പ്രാദേശിക റിസോഴ്സ് സമ്മർദ്ദത്തിൽ മാറ്റിവയ്ക്കാവുന്ന ജോലികൾക്കായി `background` (കേസ്-ഇൻസെൻസിറ്റീവ്) ആയി സജ്ജീകരിക്കുക. ഒഴിവാക്കിയ തലക്കെട്ടോ മറ്റേതെങ്കിലും മൂല്യമോ സംവേദനാത്മക മുൻഗണന ഉപയോഗിക്കുന്നു.                                                                                                                                                                                                                                                    |
+| `X-OmniRoute-Cache`      | പ്രതികരണം      | `HIT` അല്ലെങ്കിൽ `MISS` (സ്ട്രീമിംഗ് അല്ലാത്തത്)                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `X-OmniRoute-Idempotent` | പ്രതികരണം      | ഡീപ്ലിക്കേറ്റ് ചെയ്താൽ `true`                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `X-OmniRoute-Progress`   | പ്രതികരണം      | പുരോഗതി ട്രാക്കിംഗ് ഓണാണെങ്കിൽ `enabled`                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `X-OmniRoute-Session-Id` | പ്രതികരണം      | OmniRoute ഉപയോഗിക്കുന്ന ഫലപ്രദമായ സെഷൻ ID                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `X-OmniRoute-Request-Id` | പ്രതികരണം      | പരസ്പര ബന്ധ ഐഡി അഭ്യർത്ഥിക്കുക (അറിയുമ്പോൾ)                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `X-OmniRoute-Version`    | പ്രതികരണം      | OmniRoute ബിൽഡ് പതിപ്പ്, എല്ലാ ക്ലയൻ്റ് API അഭ്യർത്ഥനയുടെയും ഉത്തരത്തിൽ സാധുവായ ക്രെഡൻഷ്യൽ ഉപയോഗിച്ച് അംഗീകരിച്ചു, അല്ലെങ്കിൽ ഒരു API കീ ആവശ്യമില്ലാത്ത ഒരു സന്ദർഭത്തിൽ അംഗീകരിച്ചു. റൂട്ടിൽ എത്തുന്നതിന് മുമ്പ് നിരസിച്ച അഭ്യർത്ഥന അത് ലഭിക്കുന്നില്ല. CORS പ്രീഫ്ലൈറ്റുകളോ WebSocket കണക്ഷനുകളോ പിശകുകളോ API ബ്രിഡ്ജിൽ നിന്ന് തന്നെ ഉണ്ടാകില്ല                                                                                                         |
+| `X-OmniRoute-Cost-Saved` | പ്രതികരണം      | USD ഒരു HIT ൽ ഒഴിവാക്കിയ കാഷെ (കാഷെ ഹിറ്റുകൾ മാത്രം)                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `X-OmniRoute-Decision`   | പ്രതികരണം      | റൂട്ടിംഗ് ട്രെയ്സ്: `strategy=<name>; provider=<alias>; latency_ms=<n>` (`<name>` എന്നത് കോംബോ തന്ത്രമാണ്, അല്ലെങ്കിൽ ഒരു നോൺ-കോംബോ അഭ്യർത്ഥനയ്ക്കുള്ള `single` ). അപ്സ്ട്രീം ഉത്തരങ്ങൾക്ക് മുമ്പ് പ്രതികരണം തുറക്കുന്നില്ലെങ്കിൽ, പൂർത്തിയാക്കിയ പ്രതികരണങ്ങളിൽ അയച്ചു (ചുവടെയുള്ള കുറിപ്പ് കാണുക)                                                                                                                                                      |
 
-> **ചെലവ് ടെലിമെട്രി ഹെഡറുകൾ:** സ്ട്രീമിംഗ് അല്ലാത്ത വിജയകരമായ പ്രതികരണങ്ങളിൽ `X-OmniRoute-*` ചെലവ്-ടെലിമെട്രി സെറ്റും ഉൾപ്പെടുന്നു — `X-OmniRoute-Response-Cost` (USD, നിശ്ചിതമായി 10 ദശാംശ സ്ഥാനങ്ങൾ; സൗജന്യമായ/വില നിശ്ചയിച്ചിട്ടില്ലാത്തവയ്ക്ക് `0.0000000000`), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, കൂടാതെ `X-OmniRoute-Fallback-Attempts` (> 0 ആയിരിക്കുമ്പോൾ മാത്രം), അതോടൊപ്പം `X-OmniRoute-Request-Id`, `X-OmniRoute-Version` എന്നിവയും. ഇവ ചാറ്റ് പൂർത്തീകരണങ്ങൾ, `/v1/responses`, `/v1/messages`, **കൂടാതെ മീഡിയ എൻഡ്പോയിന്റുകൾ** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/moderations` (ചെലവ് എപ്പോഴും `0`) — എന്നിവ പുറപ്പെടുവിക്കുന്നു. വില ലഭ്യമാണെങ്കിൽ ഓരോ മോഡാലിറ്റിക്കും അനുസരിച്ച് (ഓരോ ചിത്രത്തിനും, ഓരോ സെക്കൻഡിനും, ഓരോ അക്ഷരത്തിനും, ഓരോ തിരയൽ യൂണിറ്റിനും) മീഡിയ ചെലവ് കണക്കാക്കുന്നു; അല്ലെങ്കിൽ `0` (fail-open).
+> **`X-OmniRoute-Decision` കാണാതാകുമ്പോൾ:** 1 സെക്കൻ്റിനുശേഷം ഉത്തരമില്ലാത്ത ഒരു സ്ട്രീമിംഗ് അഭ്യർത്ഥനയ്ക്ക് (ചില വേഗത കുറഞ്ഞ ദാതാക്കൾക്ക് 15 സെ, കൂടാതെ `/v1/messages` യിലെ Claude കോഡിനും) അപ്സ്ട്രീം ഉത്തരങ്ങൾക്ക് മുമ്പ് അതിൻ്റെ `200`, Keepalive ഫ്രെയിമുകൾ ലഭിക്കുന്നു, അതിനാൽ റൂട്ട് വിവരിക്കുന്ന തലക്കെട്ടുകൾ ഇനി അയയ്ക്കാനാവില്ല. സ്ഥിരസ്ഥിതിയായി ഓഫായ `OMNIROUTE_NONSTREAM_KEEPALIVE_MS` നേക്കാൾ കൂടുതൽ സമയം കാത്തിരിക്കുന്ന സ്ട്രീമിംഗ് ഇതര അഭ്യർത്ഥനയ്ക്കും ഇത് ബാധകമാണ്. രണ്ട് സാഹചര്യങ്ങളിലും `X-OmniRoute-Version` അയയ്ക്കുന്നു.
 
-> **കാഷ്-ഹിറ്റ് ചെലവ് സെമാന്റിക്സ്:** ഒരു സെമാന്റിക്-കാഷ് HIT-ൽ (`X-OmniRoute-Cache-Hit: true`) അപ്സ്ട്രീം കോൾ ഒന്നും നടത്താത്തതിനാൽ, `X-OmniRoute-Response-Cost` എന്നത് `0.0000000000` ആണ് (ഹിറ്റ് നൽകുന്നതിനുള്ള **അധിക** ചെലവ്). യഥാർത്ഥ/ഉണ്ടാകുമായിരുന്ന ചെലവ് `X-OmniRoute-Cost-Saved`-ൽ പ്രത്യേകം റിപ്പോർട്ട് ചെയ്യുന്നു. ബില്ലിംഗ് ഉപഭോക്താക്കൾ `X-OmniRoute-Response-Cost` കൂട്ടിച്ചേർക്കണം (ഹിറ്റുകൾക്ക് ചെലവില്ല); കാഷ് അനലിറ്റിക്സിന് `X-OmniRoute-Cost-Saved` സംഗ്രഹിക്കാം.
+> **ശ്രമം പുനഃപരിശോധിക്കുക:** ഒരു Claude ടാർഗെറ്റിനായി OmniRoute ഒരു `reasoning_effort` കുറയ്ക്കുമ്പോൾ (അതില്ലാത്ത ഒരു മോഡലിൽ `max` അല്ലെങ്കിൽ `xhigh` മുതൽ `high` വരെ, `minimal` മുതൽ `none` വരെ, ചിന്തയില്ല എന്നർത്ഥം), പ്രതികരണം `X-OmniRoute-Effort-Applied: requested=<effort>; effective=<effort>` വഹിക്കുന്നു. പ്രയത്നം ആവശ്യപ്പെട്ടത് പോലെ സൂക്ഷിക്കുമ്പോൾ തലക്കെട്ട് ഇല്ല.
+
+> Nginx കുറിപ്പ്: നിങ്ങൾ അടിവരയിടുന്ന തലക്കെട്ടുകളെ ആശ്രയിക്കുന്നുവെങ്കിൽ (ഉദാഹരണത്തിന് `x_session_id`), `underscores_in_headers on;` പ്രവർത്തനക്ഷമമാക്കുക.
+
+ഉയർന്ന വിഭവ സമ്മർദ്ദത്തിൽ, ഗേറ്റ്വേ പശ്ചാത്തല അഭ്യർത്ഥനകൾ ഒഴിവാക്കുകയും ഇൻ്ററാക്ടീവ് അഭ്യർത്ഥനകൾ സാധാരണ പ്രവേശന നിയമങ്ങൾ പാലിക്കുകയും ചെയ്യുന്നു. ഗുരുതരമായ സമ്മർദ്ദത്തിൽ, ശേഷിക്ക് കാത്തുനിൽക്കാതെ പശ്ചാത്തല അഭ്യർത്ഥനകൾ നിരസിക്കപ്പെടും. പശ്ചാത്തല മർദ്ദം പ്രതികരണങ്ങൾ HTTP `503` തിരികെ നൽകുന്നു `error.code` സജ്ജീകരിച്ച് `resource_pressure`, `error.reason` സെറ്റ് `background_shed`, ഒരു `Retry-After` തലക്കെട്ട്.
+
+#### Gemini വെബ് സന്ദേശങ്ങൾ സ്ട്രീം വീണ്ടും ശ്രമിക്കുന്നു
+
+Gemini വെബിലേക്ക് നേരിട്ട് റൂട്ട് ചെയ്യുന്ന ഒരു ആധികാരിക സ്ട്രീമിംഗ് `POST /v1/messages` അഭ്യർത്ഥനയ്ക്കായി, വ്യക്തമായ ഒരു `Idempotency-Key` ഉം സ്ഥിരതയുള്ള `x-claude-code-session-id` ഉം അയയ്ക്കുക. `metadata.user_id` ലെ സാധാരണ Claude കോഡ് സെഷൻ ID ഉം പ്രവർത്തിക്കുന്നു. രണ്ട് ഐഡൻ്റിഫയറുകളും ഒരേ അഭ്യർത്ഥന ബോഡിയും വീണ്ടും ശ്രമിക്കുന്നതിന് ഏതെങ്കിലും കംപ്രഷൻ നിർദ്ദേശവും ആവർത്തിക്കുക. ബോധപൂർവമായ പുതിയ ടേണിനായി ഒരു പുതിയ കീ അയയ്ക്കുക.
+
+OmniRoute അതിൻ്റെ Anthropic ഇവൻ്റ് ഫ്രെയിമുകൾ റിലീസ് ചെയ്യുന്നതിന് മുമ്പ് പൂർത്തിയാക്കിയ മറുപടി ബഫർ ചെയ്യുന്നു. കോൺഫിഗർ ചെയ്ത ഐഡംപോട്ടൻസി വിൻഡോയിൽ വീണ്ടും ശ്രമിച്ചാൽ, അതേ ഫ്രെയിമുകൾ, ടൂൾ IDs റീപ്ലേ ചെയ്യാനും മറ്റൊരു മോഡൽ ജനറേഷൻ ഇല്ലാതെ തന്നെ `X-OmniRoute-Idempotent: true` ഉപയോഗിച്ച് യുക്തി നിർത്താനും കഴിയും. ഇൻ-മെമ്മറി രസീത്, ആധികാരികതയുള്ള API കീ, സെഷൻ, മോഡൽ, അഭ്യർത്ഥന എന്നിവയിലേക്ക് സ്കോപ്പ് ചെയ്തിരിക്കുന്നു, ഡിഫോൾട്ടായി അഞ്ച് സെക്കൻഡ് (ഒരു മിനിറ്റ് വരെ) നീണ്ടുനിൽക്കും, കൂടാതെ ഓരോ മറുപടിക്കും 1 MiB പരിധിയുണ്ട്. ഓരോ പ്രക്രിയയും 64 സമീപകാല മറുപടികൾ വരെ കാഷെ ചെയ്യുന്നു. 8 MiB മൊത്തം ബജറ്റ്, വിൻഡോ കാലഹരണപ്പെട്ടതിന് ശേഷം നിലവിലുള്ള വെയിറ്റർമാരുടെ സജീവ റിസർവേഷനുകളും രസീതുകളും ഉൾക്കൊള്ളുന്നു. റദ്ദാക്കിയ അല്ലെങ്കിൽ അപൂർണ്ണമായ മറുപടി വീണ്ടും ശ്രമിക്കാവുന്നതാണ്. രസീത് ബജറ്റ് നിറയുമ്പോൾ, ടേൺ ഇപ്പോഴും പ്രവർത്തിക്കുകയും സ്ട്രീം ചെയ്യുകയും ചെയ്യുന്നു, എന്നാൽ OmniRoute അതിന് രസീത് സംഭരിക്കുന്നില്ല, അതിനാൽ വീണ്ടും ശ്രമിക്കുമ്പോൾ ഒരു പുതിയ മറുപടി ലഭിക്കുന്നു. ഏതെങ്കിലും ടൂൾ ഔട്ട്പുട്ട് അയയ്ക്കുന്നതിന് മുമ്പ് വലുപ്പ പരിധിക്ക് മുകളിലുള്ള ഒരു മറുപടി ഒരു പിശകോടെ അവസാനിക്കുന്നു. ഗതാഗതത്തിന് സ്വന്തം കീപ്പലൈവ് പിംഗുകൾ അയയ്ക്കാൻ കഴിയും.
+
+ഈ റീപ്ലേ യോഗ്യതയുള്ള നേരിട്ടുള്ള Gemini വെബ് സ്ട്രീമുകൾക്ക് ബാധകമാണ്. നോ-ലോഗ്, നോ-കാഷെ, നോ-സ്റ്റോർ, പ്രോഗ്രസ് ട്രാക്കിംഗ്, സെൻസിറ്റീവ്-റെസ്പോൺസ് മാസ്കിംഗ് അഭ്യർത്ഥനകൾ ഈ റീപ്ലേയെ മറികടക്കുന്നു. ഏത് ടൂൾ കോളുകൾ എക്സിക്യൂട്ട് ചെയ്യണമെന്ന് കോളിംഗ് ക്ലയൻ്റ് ഇപ്പോഴും തീരുമാനിക്കുന്നു.
+
+#### ഓരോ അഭ്യർത്ഥനയിലും അക്കൗണ്ട് പിൻ ചെയ്യുന്നു
+
+ഒരു ദാതാവിന് നിരവധി കണക്ഷനുകൾ (അക്കൗണ്ടുകൾ അല്ലെങ്കിൽ കീകൾ) ഉള്ളപ്പോൾ, OmniRoute സാധാരണയായി അതിൻ്റെ അക്കൗണ്ട്-സെലക്ഷൻ സ്ട്രാറ്റജിയിലൂടെ ഒന്ന് തിരഞ്ഞെടുക്കുന്നു. ഒരു അഭ്യർത്ഥനയ്ക്ക് പകരം `x-omniroute-connection` തലക്കെട്ടുമായി ഒരു നിർദ്ദിഷ്ട കണക്ഷൻ പിൻ ചെയ്യാൻ കഴിയും:
+
+```bash
+curl http://localhost:20128/v1/chat/completions \
+  -H "Authorization: Bearer <your OmniRoute API key>" \
+  -H "Content-Type: application/json" \
+  -H "x-omniroute-connection: <connection id>" \
+  -d '{"model": "codex/gpt-5.5", "messages": [{"role": "user", "content": "hi"}]}'
+```
+
+- **ഐഡി എവിടെ കണ്ടെത്തും.** ഡാഷ്ബോർഡിൽ ദാതാവിൻ്റെ പേജ് തുറക്കുക (** ഡാഷ്ബോർഡ് → ദാതാക്കൾ → <provider>** ) കൂടാതെ ഒരു കണക്ഷൻ വരിയിലെ `xxxxxxxx…` ഐഡി ചിപ്പിൽ ക്ലിക്ക് ചെയ്യുക — അത് മുഴുവൻ കണക്ഷൻ ഐഡിയും പകർത്തുന്നു.
+- **ഏത് അഭ്യർത്ഥനകൾ അതിനെ മാനിക്കുന്നു.** `/v1/chat/completions`, `/v1/messages`, `/v1/responses` എന്നിവയിലെ ഏക-മാതൃക അഭ്യർത്ഥനകൾ (`provider/model`). കോമ്പോകൾ തലക്കെട്ട് അവഗണിക്കുന്നു: പകരം ഓരോ കോംബോ ഘട്ടത്തിലും ഒരു അക്കൗണ്ട് പിൻ ചെയ്യുക.
+- **പിൻ കർശനമാണ്, മുൻഗണനയല്ല.** പിൻ ചെയ്ത കണക്ഷൻ പ്രത്യേകമായി ഉപയോഗിക്കുന്നു. അഭ്യർത്ഥനയ്ക്കുള്ളിലെ ഒരു പരാജയം അക്കൗണ്ടിൻ്റെ കൂൾഡൗൺ രേഖപ്പെടുത്തുന്നു, പക്ഷേ അത് ചെയ്യുന്നു** അല്ല** അതേ ദാതാവിൻ്റെ ഒരു സഹോദര അക്കൗണ്ടിലേക്ക് തിരിക്കുക.
+- **കൂൾഡൗണും ക്വാട്ടയും പിൻ റിലീസ് ചെയ്യുന്നു.** പിൻ ചെയ്ത കണക്ഷൻ തണുക്കുകയോ ക്വാട്ട തീരുകയോ അല്ലെങ്കിൽ ഒരു ക്വാട്ട നയം തടയുകയോ ചെയ്യുമ്പോൾ, പിന്നീടുള്ള അഭ്യർത്ഥനകൾ അൺപിൻ ചെയ്യാത്ത ട്രാഫിക് പോലെ തന്നെ ദാതാവിൻ്റെ മറ്റ് കണക്ഷനുകളിലേക്ക് തിരികെയെത്തും.
+- **അജ്ഞാത അല്ലെങ്കിൽ പ്രവർത്തനരഹിതമാക്കിയ ഐഡികൾ പരാജയപ്പെടുന്നു.** ദാതാവിൻ്റെ സജീവ പൂളിൽ ഇല്ലാത്ത ഒരു ഐഡി (ഇല്ലാതാക്കപ്പെട്ടതോ, നിർജ്ജീവമാക്കിയതോ അല്ലെങ്കിൽ മറ്റൊരു ദാതാവിൻ്റെ ഉടമസ്ഥതയിലുള്ളതോ ആയ) ഒരു യോഗ്യമായ അക്കൗണ്ട് ഉപേക്ഷിക്കുന്നില്ല, അതിനാൽ നിശ്ശബ്ദമായി മറ്റെവിടെയെങ്കിലും റൂട്ട് ചെയ്യുന്നതിനുപകരം അഭ്യർത്ഥന പരാജയപ്പെടുന്നു.
+
+Claude കോഡ് `ANTHROPIC_CUSTOM_HEADERS` വഴി ഇഷ്ടാനുസൃത തലക്കെട്ടുകൾ അയയ്ക്കുന്നു. `~/.claude/settings.json` ൻ്റെ `env` ബ്ലോക്കിലോ ഒരു പ്രോജക്റ്റ്-ലെവൽ `.claude/settings.json` ഓരോ പ്രോജക്റ്റിലും മറ്റൊരു അക്കൗണ്ട് പിൻ ചെയ്യാൻ ഇത് ഇടുക:
+
+```jsonc
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://<your OmniRoute>:20128",
+    "ANTHROPIC_AUTH_TOKEN": "<your OmniRoute API key>",
+    "ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>",
+  },
+}
+```
+
+ഉറവിടം: `src/sse/handlers/chat.ts` (ഹെഡർ റീഡ്), `src/sse/services/auth.ts`, `src/sse/services/sessionAffinityPin.ts` (പിൻ റിലീസും മിസ്സിംഗ് ഫ്രം പൂൾ ചെക്കും).
+
+> **ഉപേക്ഷിച്ച അഭ്യർത്ഥന ഫീൽഡുകൾ:** ഒരു അപ്സ്ട്രീം 400/422 അഭ്യർത്ഥന ഫീൽഡുകൾ നിരസിക്കുകയും അവ കൂടാതെ OmniRoute വീണ്ടും ശ്രമിക്കുകയും ചെയ്യുമ്പോൾ, പ്രതികരണത്തിൽ `X-OmniRoute-Dropped-Fields` ഡ്രോപ്പ് ചെയ്ത ഫീൽഡ് നാമങ്ങൾ, കോമ ഉപയോഗിച്ച് വേർതിരിച്ച് അടുക്കിയിരിക്കും (ഉദാഹരണത്തിന് `seed, service_tier`; ഓരോ സന്ദേശ ഫീൽഡുകളും `messages.*.<name>` എന്ന് വായിക്കുന്നു). ഇത് പേരുകൾ മാത്രം ലിസ്റ്റുചെയ്യുന്നു, ഒരിക്കലും മൂല്യങ്ങൾ നൽകുന്നില്ല, ഒന്നും ഡ്രോപ്പ് ചെയ്യപ്പെടാത്തപ്പോൾ അത് ഇല്ല. സ്ട്രീമിംഗ്, നോൺ-സ്ട്രീമിംഗ് പ്രതികരണങ്ങൾ രണ്ടും അത് വഹിക്കുന്നു.
+
+> **ചെലവ് ടെലിമെട്രി തലക്കെട്ടുകൾ:** നോൺ-സ്ട്രീമിംഗ് വിജയ പ്രതികരണങ്ങൾ `X-OmniRoute-*` കോസ്റ്റ്-ടെലിമെട്രി സെറ്റ് — `X-OmniRoute-Response-Cost` (USD, നിശ്ചിത 10 ദശാംശങ്ങൾ; `0.0000000000` ന് free/unpriced), `X-OmniRoute-Tokens-In` / `X-OmniRoute-Tokens-Out`, `X-OmniRoute-Model`, `X-OmniRoute-Provider`, `X-OmniRoute-Latency-Ms`, `X-OmniRoute-Cache-Hit`, കൂടാതെ `X-OmniRoute-Fallback-Attempts` > `X-OmniRoute-Version` `X-OmniRoute-Request-Id` ചാറ്റ് പൂർത്തീകരണങ്ങൾ, `/v1/responses`, `/v1/messages`, എന്നിവയിലൂടെ ഇവ പുറത്തുവിടുന്നു** മാധ്യമങ്ങളുടെ അവസാന പോയിൻ്റുകളും** — `/v1/embeddings`, `/v1/images/generations`, `/v1/audio/speech`, `/v1/audio/transcriptions`, `/v1/rerank`, `/v1/videos/generations`, `/v1/music/generations`, `/v1/moderations` (എല്ലായ്പ്പോഴും വില `0`). വിലനിർണ്ണയം ലഭ്യമാകുമ്പോൾ മീഡിയാ ചെലവ് ഒരു മോഡാലിറ്റിക്ക് (ഓരോ ഇമേജിനും, ഓരോ സെക്കൻഡിനും, ഓരോ പ്രതീകത്തിനും, ഓരോ തിരയൽ യൂണിറ്റിനും) കണക്കാക്കുന്നു, അല്ലാത്തപക്ഷം `0` (ഫെയ്ൽ-ഓപ്പൺ).
+
+> **കാഷെ-ഹിറ്റ് കോസ്റ്റ് സെമാൻ്റിക്സ്:** ഒരു സെമാൻ്റിക്-കാഷെ HIT (`X-OmniRoute-Cache-Hit: true`)-ൽ അപ്സ്ട്രീം കോൾ ചെയ്യപ്പെടുന്നില്ല, അതിനാൽ `X-OmniRoute-Response-Cost` എന്നത് `0.0000000000` (ദി** വർദ്ധിച്ചുവരുന്ന** ഹിറ്റ് വിളമ്പുന്നതിനുള്ള ചെലവ്). original/would-have-been വില `X-OmniRoute-Cost-Saved` ൽ പ്രത്യേകം റിപ്പോർട്ടുചെയ്തിരിക്കുന്നു. ബില്ലിംഗ് ഉപഭോക്താക്കൾ `X-OmniRoute-Response-Cost` തുക നൽകണം (ഹിറ്റുകൾക്ക് വിലയില്ല); കാഷെ അനലിറ്റിക്സിന് `X-OmniRoute-Cost-Saved` സമാഹരിക്കാൻ കഴിയും.
 
 ## എക്സ്ക്ലൂസീവ് മാനേജ്ഡ് സെഷൻ ലീസുകൾ
 
-എക്സ്ക്ലൂസീവ് മാനേജ്ഡ് സെഷൻ ലീസിംഗ് എന്നത് ഒരു ഓപ്റ്റ്-ഇൻ, ക്ലയിന്റ്-ന്യൂട്രൽ റൂട്ടിംഗ് കരാറാണ്: ഒരു സജീവ ഉടമ ഒരു യോഗ്യമായ ഓമ്നിറൂട്ട് കണക്ഷൻ കൈവശം വെക്കുന്നു. ഇത് ഒരു മോഡലിനെ ലീസിന് നൽകുകയോ, OAuth ആവശ്യപ്പെടുകയോ, ഒരു പ്രത്യേക ക്ലയിന്റിനെ തിരിച്ചറിയുകയോ, ഒരു പ്രത്യേക പ്രൊവൈഡറെ ആവശ്യപ്പെടുകയോ ചെയ്യുന്നില്ല.
+എക്സ്ക്ലൂസീവ് മാനേജ്ഡ് സെഷൻ ലീസിംഗ് ഒരു opt-in, client-neutral റൂട്ടിംഗ് കരാറാണ്: ഒരു സജീവ ഉടമ
+ഒരു യോഗ്യമായ OmniRoute കണക്ഷൻ കൈവശം വയ്ക്കുന്നു. ഇത് ഒരു മോഡൽ ലീസ് ചെയ്യുന്നില്ല, OAuth ആവശ്യപ്പെടുന്നില്ല,
+ഒരു പ്രത്യേക ക്ലയന്റിനെ തിരിച്ചറിയുന്നില്ല, ഒരു പ്രത്യേക പ്രൊവൈഡറിനെ ആവശ്യപ്പെടുന്നുമില്ല.
 
-ഓതന്റിക്കേറ്റിംഗ് API കീക്ക് `lease:exclusive` എന്ന സ്കോപ്പും വ്യക്തമായ ശൂന്യമല്ലാത്ത `allowedConnections` ലിസ്റ്റും ഉണ്ടായിരിക്കണം. കീ ഉണ്ടാക്കുമ്പോഴും ഭാഗികമായി അപ്ഡേറ്റ് ചെയ്യുമ്പോഴും ഡാറ്റാബേസ് മ്യൂട്ടേഷൻ ബൗണ്ടറി ഈ രണ്ട് ഫീൽഡുകളും ഒരുമിച്ച് നടപ്പിലാക്കുന്നു.
+ഓതന്റിക്കേറ്റ് ചെയ്യുന്ന API കീയ്ക്ക് `lease:exclusive` സ്കോപ്പും ശൂന്യമല്ലാത്ത വ്യക്തമായ
+`allowedConnections` ലിസ്റ്റും ഉണ്ടായിരിക്കണം. കീ സൃഷ്ടിക്കുമ്പോഴും ഭാഗിക അപ്ഡേറ്റുകൾ നടത്തുമ്പോഴും ഡാറ്റാബേസ്
+മ്യൂട്ടേഷൻ അതിർത്തി ഈ രണ്ട് ഫീൽഡുകളും ഒരുമിച്ച് നിർബന്ധമാക്കുന്നു.
 
 ```http
 POST /api/v1/session-leases
@@ -101,7 +164,9 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 {"action":"acquire","model":"glm/glm-4.6"}
 ```
 
-വിജയകരമായ അക്വയർ, റിന്യൂ, റിലീസ് പ്രതികരണങ്ങൾ ടൈംസ്റ്റാമ്പുകൾ, `state`, കൃത്യമായ പോസിറ്റീവ് `generation` എന്നിവ വെളിപ്പെടുത്തുന്നു, എന്നാൽ തിരഞ്ഞെടുത്ത കണക്ഷനോ ക്രെഡൻഷ്യലുകളോ ഒരിക്കലും വെളിപ്പെടുത്തുന്നില്ല. റിന്യൂവും റിലീസും JSON ബോഡിയിൽ ജനറേഷൻ നൽകുന്നു:
+വിജയകരമായ acquire, renew, release പ്രതികരണങ്ങൾ ടൈംസ്റ്റാമ്പുകൾ, `state`, കൃത്യമായ പോസിറ്റീവ്
+`generation` എന്നിവ പ്രദർശിപ്പിക്കും, എന്നാൽ തിരഞ്ഞെടുത്ത കണക്ഷനോ ക്രെഡൻഷ്യലുകളോ ഒരിക്കലും പ്രദർശിപ്പിക്കില്ല. Renew, release എന്നിവ
+JSON ബോഡിയിൽ generation നൽകുന്നു:
 
 ```json
 { "action": "renew", "generation": 1 }
@@ -111,7 +176,7 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 { "action": "release", "generation": 1, "reason": "OWNER_EXIT" }
 ```
 
-ഒരു സജീവ ലീസിംഗ് ഉടമയ്ക്ക് നിലവിലെ ബൈൻഡിംഗിനായുള്ള സ്വകാര്യത-സുരക്ഷിത ഡിസ്പ്ലേ മെറ്റാഡാറ്റ വ്യക്തമായി അഭ്യർത്ഥിക്കാം:
+ഒരു സജീവ ലീസ് ഉടമയ്ക്ക് അതിന്റെ നിലവിലെ ബൈൻഡിംഗിനായുള്ള സ്വകാര്യതാ സുരക്ഷിതമായ പ്രദർശന മെറ്റാഡാറ്റ വ്യക്തമായി അഭ്യർത്ഥിക്കാം:
 
 ```json
 { "action": "status", "generation": 1 }
@@ -131,22 +196,37 @@ X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 }
 ```
 
-ഈ ഓപ്റ്റ്-ഇൻ സ്റ്റാറ്റസ് പ്രവർത്തനം ഒപാക് ഉടമ, ഓതന്റിക്കേറ്റഡ് മാനേജ്ഡ് API കീ, ഒരു ഡാറ്റാബേസ് ട്രാൻസാക്ഷനിലെ കൃത്യമായ സജീവ ജനറേഷൻ എന്നിവയാൽ വേർതിരിച്ചിരിക്കുന്നു. `displayName` എന്നത് ട്രിം ചെയ്ത കോൺഫിഗർ ചെയ്ത കണക്ഷൻ പേര് മാത്രമാണ്; സുരക്ഷിതമായ കോൺഫിഗർ ചെയ്ത പേര് നിലവിലില്ലെങ്കിൽ അത് `null` ആയിരിക്കും. ഓമ്നിറൂട്ട് ഒരിക്കലും ഒരു ഇമെയിലോ ജനറേറ്റ് ചെയ്ത അക്കൗണ്ട് ഐഡന്റിറ്റിയോ ഉപയോഗിക്കുന്നില്ല. പ്രൊവൈഡർ മൂല്യം ഒരു സെൻസിറ്റീവ് അല്ലാത്ത ഡിസ്പ്ലേ ലേബലാണ്, ഒരിക്കലും ജനറേറ്റ് ചെയ്ത അനുയോജ്യമായ-പ്രൊവൈഡർ ഐഡന്റിഫയർ അല്ല. ക്രെഡൻഷ്യലുകൾ, ടോക്കണുകൾ, കുക്കികൾ, റോ കണക്ഷൻ അല്ലെങ്കിൽ API കീ ഐഡികൾ, ഉടമയുടെ ഹാഷുകൾ, ഫെൻസിംഗ് സീക്രട്ടുകൾ, ആന്തരിക റൂട്ടിംഗ് ഡാറ്റ എന്നിവ ഒഴിവാക്കിയിരിക്കുന്നു.
+ഈ opt-in status പ്രവർത്തനം അപാകമായ ഉടമ, ഓതന്റിക്കേറ്റ് ചെയ്ത മാനേജ്ഡ് API കീ, കൃത്യമായ
+സജീവ generation എന്നിവ ഉപയോഗിച്ച് ഒരു ഡാറ്റാബേസ് ട്രാൻസാക്ഷനിൽ സംരക്ഷിക്കപ്പെടുന്നു. `displayName` ക്രമീകരിച്ച
+കണക്ഷൻ പേരിന്റെ trim ചെയ്ത രൂപം മാത്രമാണ്; സുരക്ഷിതമായി ക്രമീകരിച്ച പേര് ലഭ്യമല്ലെങ്കിൽ ഇത് `null` ആയിരിക്കും. OmniRoute ഒരിക്കലും
+ഒരു ഇമെയിലിനെയോ സൃഷ്ടിച്ച അക്കൗണ്ട് ഐഡന്റിറ്റിയെയോ പകരം ഉപയോഗിക്കില്ല. പ്രൊവൈഡർ മൂല്യം സെൻസിറ്റീവ് അല്ലാത്ത ഒരു
+പ്രദർശന ലേബലാണ്; സൃഷ്ടിച്ച compatible-provider ഐഡന്റിഫയറായി ഇത് ഒരിക്കലും ഉപയോഗിക്കില്ല. ക്രെഡൻഷ്യലുകൾ, ടോക്കണുകൾ, കുക്കികൾ,
+raw connection അല്ലെങ്കിൽ API key ഐഡികൾ, ഉടമയുടെ ഹാഷുകൾ, ഫെൻസിംഗ് രഹസ്യങ്ങൾ, ആന്തരിക റൂട്ടിംഗ് ഡാറ്റ എന്നിവ ഒഴിവാക്കപ്പെട്ടിരിക്കുന്നു.
 
-തെറ്റായ കീ, തെറ്റായ ഉടമ, കാലഹരണപ്പെട്ട ജനറേഷൻ, കാണാതായ, കാലഹരണപ്പെട്ട, റിലീസ് ചെയ്ത, അസാധുവാക്കിയ ലുക്കപ്പുകൾ എല്ലാം കണക്ഷൻ മെറ്റാഡാറ്റ ഇല്ലാതെ ഒരേ `409 LEASE_FENCE_STALE` പിശക് നൽകുന്നു. കപ്പാസിറ്റി-വെയ്റ്റ് പ്രതികരണം ലഭിച്ച ഒരു ക്ലയിന്റിന് പരിശോധിക്കാൻ സജീവമായ ബൈൻഡിംഗ് ഇല്ല. റൂട്ടിംഗ് ഒരു സജീവ ലീസിനെ മാറ്റുമ്പോൾ, അതേ ജനറേഷൻ സാധുവായി തുടരുകയും സ്റ്റാറ്റസ് ആറ്റോമികമായി പുതിയ ബൈൻഡിംഗ് നൽകുകയും ചെയ്യുന്നു, പഴയത് ഒരിക്കലും നൽകുന്നില്ല. നിലവിലുള്ള ക്ലയിന്റുകൾ മാറ്റമില്ലാതെ തുടരുന്നു, കാരണം അക്വയർ, റിന്യൂ, റിലീസ്, കാത്തിരിക്കുന്ന പ്രതികരണങ്ങൾ എന്നിവ അവയുടെ മുൻ രൂപങ്ങൾ നിലനിർത്തുന്നു.
+തെറ്റായ കീ, തെറ്റായ ഉടമ, കാലഹരണപ്പെട്ട generation, നഷ്ടപ്പെട്ടത്, കാലാവധി കഴിഞ്ഞത്, റിലീസ് ചെയ്തത്, അസാധുവാക്കിയതുമായ എല്ലാ
+ലുക്കപ്പുകളും കണക്ഷൻ മെറ്റാഡാറ്റ ഇല്ലാതെ ഒരേ `409 LEASE_FENCE_STALE` പിശക് നൽകുന്നു. കപ്പാസിറ്റി കാത്തിരിപ്പ് പ്രതികരണം ലഭിച്ച
+ക്ലയന്റിന് പരിശോധിക്കാനുള്ള സജീവ ബൈൻഡിംഗ് ഉണ്ടായിരിക്കില്ല. റൂട്ടിംഗ് ഒരു സജീവ ലീസ് മാറ്റുമ്പോൾ,
+അതേ generation സാധുവായി തുടരുകയും status പുതിയ ബൈൻഡിംഗ് ആറ്റമിക്കായി തിരികെ നൽകുകയും ചെയ്യും; പഴയത് ഒരിക്കലും നൽകില്ല.
+acquire, renew, release, waiting പ്രതികരണങ്ങൾ അവയുടെ മുൻ രൂപങ്ങൾ നിലനിർത്തുന്നതിനാൽ നിലവിലുള്ള ക്ലയന്റുകൾക്ക് മാറ്റമുണ്ടാകില്ല.
 
-ഈ സെർവർ കരാർ സ്റ്റോക്ക് OpenAI Codex `/status` മാറ്റുന്നില്ല. സ്റ്റോക്ക് Codex നിലവിൽ അതിന്റെ മോഡൽ പ്രൊവൈഡറും ബിൽറ്റ്-ഇൻ ഓതന്റിക്കേഷൻ/അക്കൗണ്ട് സ്റ്റേറ്റും റിപ്പോർട്ട് ചെയ്യുന്നു, എന്നാൽ അനിയന്ത്രിതമായ കസ്റ്റം പ്രൊവൈഡർ അക്കൗണ്ട് മെറ്റാഡാറ്റ റെൻഡർ ചെയ്യുന്നില്ല; ഒരു പിന്നീടുള്ള ക്ലയിന്റ് ഇന്റഗ്രേഷൻ ഈ പ്രവർത്തനം വിളിച്ച് `connection.displayName` എങ്ങനെ പ്രദർശിപ്പിക്കണമെന്ന് തീരുമാനിക്കണം.
+ഈ സെർവർ കരാർ സ്റ്റോക്ക് OpenAI Codex `/status`-നെ മാറ്റുന്നില്ല. സ്റ്റോക്ക് Codex നിലവിൽ അതിന്റെ
+മോഡൽ പ്രൊവൈഡറും ബിൽറ്റ്-ഇൻ ഓതന്റിക്കേഷൻ/അക്കൗണ്ട് നിലയും റിപ്പോർട്ട് ചെയ്യുന്നു, എന്നാൽ ഇഷ്ടാനുസൃത
+പ്രൊവൈഡർ അക്കൗണ്ട് മെറ്റാഡാറ്റ പ്രദർശിപ്പിക്കുന്നില്ല; ഭാവിയിലെ ക്ലയന്റ് ഇന്റഗ്രേഷൻ ഈ പ്രവർത്തനം വിളിച്ച്
+`connection.displayName` എങ്ങനെ പ്രദർശിപ്പിക്കണമെന്ന് തീരുമാനിക്കണം.
 
-ഓരോ മാനേജ്ഡ് ഇൻഫറൻസ് അഭ്യർത്ഥനയും രണ്ട് കൺട്രോൾ ഹെഡറുകളും നൽകുന്നു:
+ഓരോ മാനേജ്ഡ് ഇൻഫറൻസ് അഭ്യർത്ഥനയും തുടർന്ന് രണ്ട് നിയന്ത്രണ ഹെഡറുകളും നൽകുന്നു:
 
 ```http
 X-OmniRoute-Lease-Owner: vlo_<43-base64url-characters>
 X-OmniRoute-Lease-Generation: 1
 ```
 
-കൃത്യമായ ഉടമ, ജനറേഷൻ, സജീവ കണക്ഷൻ, ഓതന്റിക്കേറ്റഡ് API കീ എന്നിവ ഓരോ പിന്തുണയ്ക്കുന്ന അപ്സ്ട്രീം ശ്രമത്തിനും തൊട്ടുമുമ്പ് വേർതിരിച്ചിരിക്കുന്നു. മറ്റൊരു കീ ഉപയോഗിച്ച് ഉടമയെയും ജനറേഷനെയും വീണ്ടും പ്ലേ ചെയ്യുന്നത് പരാജയപ്പെടും, ആ കീ അതേ കണക്ഷൻ അനുവദിച്ചാൽ പോലും. റോ ഉടമകളെ നിലനിർത്തുകയോ, ലോഗ് ചെയ്യുകയോ, അഭ്യർത്ഥന സ്നാപ്പ്ഷോട്ടിൽ നിലനിർത്തുകയോ, അപ്സ്ട്രീമിലേക്ക് ഫോർവേഡ് ചെയ്യുകയോ ചെയ്യുന്നില്ല.
+പിന്തുണയ്ക്കുന്ന ഓരോ അപ്സ്ട്രീം ശ്രമത്തിനും തൊട്ടുമുമ്പ് കൃത്യമായ ഉടമ, generation, സജീവ കണക്ഷൻ, ഓതന്റിക്കേറ്റ് ചെയ്ത
+API കീ എന്നിവ ഫെൻസ് ചെയ്യപ്പെടുന്നു. മറ്റൊരു കീ ഉപയോഗിച്ച് ഉടമയും generation-ഉം വീണ്ടും അയച്ചാൽ, ആ കീക്ക് അതേ കണക്ഷൻ
+അനുവദിച്ചിട്ടുണ്ടെങ്കിലും പരാജയപ്പെടും. Raw ഉടമകൾ സ്ഥിരമായി സൂക്ഷിക്കുകയോ, ലോഗ് ചെയ്യുകയോ, നിലനിർത്തുകയോ,
+റിക്വസ്റ്റ് സ്നാപ്ഷോട്ടിൽ ഉൾപ്പെടുത്തുകയോ, അപ്സ്ട്രീമിലേക്ക് ഫോർവേഡ് ചെയ്യുകയോ ഇല്ല.
 
-താൽക്കാലിക തടസ്സം HTTP `429` ഉം `Retry-After` ഉം നൽകുന്നു:
+താൽക്കാലിക മത്സരാവസ്ഥ `Retry-After` സഹിതം HTTP `429`യും ഇതും നൽകുന്നു:
 
 ```json
 {
@@ -157,29 +237,32 @@ X-OmniRoute-Lease-Generation: 1
 }
 ```
 
-ഈ പ്രതികരണം അർത്ഥമാക്കുന്നത് സാധാരണ യോഗ്യമായ സെറ്റ് ശൂന്യമല്ലാത്തതും ഓരോ സൗജന്യ കാൻഡിഡേറ്റും ഒരു വിദേശ സജീവ ലീസിനാൽ കൈവശം വെച്ചിരുന്നു എന്നുമാണ്. പിന്തുണയ്ക്കാത്ത മോഡലുകൾ/പ്രൊവൈഡർമാർ, പോളിസി പൊരുത്തക്കേട്, കൂൾഡൗൺ, ക്വാട്ട, ആരോഗ്യം, മറ്റ് സാധാരണ യോഗ്യതാ പരാജയങ്ങൾ എന്നിവ അവയുടെ നിലവിലുള്ള ഓമ്നിറൂട്ട് പ്രതികരണങ്ങൾ നിലനിർത്തുന്നു.
+സാധാരണ യോഗ്യമായ സെറ്റ് ശൂന്യമല്ലെന്നും ലഭ്യമായ എല്ലാ സ്വതന്ത്ര സ്ഥാനാർത്ഥികളും മറ്റൊരു സജീവ ലീസിന്റെ കൈവശമാണെന്നും മാത്രമാണ്
+ഈ പ്രതികരണം സൂചിപ്പിക്കുന്നത്. പിന്തുണയ്ക്കാത്ത മോഡലുകൾ/പ്രൊവൈഡർമാർ, നയ പൊരുത്തക്കേട്, കൂൾഡൗൺ, ക്വോട്ട,
+ഹെൽത്ത്, മറ്റ് സാധാരണ യോഗ്യതാ പരാജയങ്ങൾ എന്നിവ അവയുടെ നിലവിലുള്ള OmniRoute പ്രതികരണങ്ങൾ നിലനിർത്തും.
 
 ### `x-omniroute-compression`
 
-കംപ്രഷൻ പ്ലാനിന്റെ ഓരോ അഭ്യർത്ഥനയ്ക്കുമുള്ള ഓവർറൈഡ്. ഏറ്റവും ഉയർന്ന മുൻഗണന — റൂട്ടിംഗ്-കോംബോ ഓവർറൈഡ്, സജീവ പ്രൊഫൈൽ, ഓട്ടോ-ട്രിഗർ, പാനൽ ഡിഫോൾട്ട് എന്നിവയെ മറികടക്കുന്നു. മൂല്യങ്ങൾ:
+കംപ്രഷൻ പ്ലാനിനായുള്ള ഓരോ റിക്വസ്റ്റിനുമുള്ള ഓവർറൈഡ്. ഏറ്റവും ഉയർന്ന മുൻഗണന — റൂട്ടിംഗ്-കോമ്പോ
+ഓവർറൈഡ്, സജീവ പ്രൊഫൈൽ, auto-trigger, പാനൽ Default എന്നിവയെ മറികടക്കുന്നു. മൂല്യങ്ങൾ:
 
-| മൂല്യം        | പ്രഭാവം                                                                                                                      |
-| ------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `off`         | ഈ അഭ്യർത്ഥനയ്ക്ക് കംപ്രഷൻ ഇല്ല.                                                                                              |
-| `default`     | പാനലിൽ നിന്ന് ലഭിച്ച ഡിഫോൾട്ട് പ്രൊഫൈൽ (സജീവ പ്രൊഫൈൽ അവഗണിക്കുന്നു). ലോസി എഞ്ചിനുകൾ ഓഫ് ആയിരിക്കും.                          |
-| `safe`        | ഡെഡ്യൂപ്പും വൈറ്റ്സ്പേസ് ഫോൾഡിംഗും മാത്രം.                                                                                   |
-| `allow-lossy` | സംഗ്രഹങ്ങളും സ്റ്റൈൽ റീറൈറ്റുകളും ഉൾപ്പെടെ, ഈ അഭ്യർത്ഥനയ്ക്കുള്ള ഓപ്പറേറ്റർ പ്ലാൻ നിലനിർത്തുക.                               |
-| `engine:<id>` | പ്രവർത്തനക്ഷമമാക്കുമ്പോൾ ഒരു എഞ്ചിൻ മാത്രം, ഉദാഹരണത്തിന് `engine:rtk`. ആ എഞ്ചിനിനായുള്ള ഓരോ അഭ്യർത്ഥനയ്ക്കുമുള്ള ഓപ്റ്റ്-ഇൻ. |
-| `<combo>`     | പേര് (കേസ്-ഇൻസെൻസിറ്റീവ്) അനുസരിച്ച് ആദ്യം, പിന്നീട് ഐഡി അനുസരിച്ച് പൊരുത്തപ്പെടുന്ന ഒരു പേരുള്ള കോംബോ.                      |
+| Value         | Effect                                                                                                               |
+| ------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `off`         | ഈ റിക്വസ്റ്റിനായി കംപ്രഷൻ ഇല്ല.                                                                                      |
+| `default`     | പാനലിൽ നിന്ന് ലഭിച്ച Default പ്രൊഫൈൽ (സജീവ പ്രൊഫൈലിനെ അവഗണിക്കുന്നു). Lossy എഞ്ചിനുകൾ ഓഫ് ആയി തുടരും.                |
+| `safe`        | Dedup, whitespace folding എന്നിവ മാത്രം.                                                                             |
+| `allow-lossy` | summaries, style rewrites എന്നിവ ഉൾപ്പെടെ ഈ റിക്വസ്റ്റിനായി ഓപ്പറേറ്റർ പ്ലാൻ നിലനിർത്തുന്നു.                         |
+| `engine:<id>` | പ്രവർത്തനക്ഷമമാക്കിയിരിക്കുമ്പോൾ ഒരു എഞ്ചിൻ മാത്രം, ഉദാ. `engine:rtk`. ആ എഞ്ചിനായുള്ള ഓരോ റിക്വസ്റ്റിനുമുള്ള opt-in. |
+| `<combo>`     | പേരിനനുസരിച്ചുള്ള named combo; ആദ്യം പേരുമായി (case-insensitive) പൊരുത്തപ്പെടുത്തുന്നു, തുടർന്ന് id ഉപയോഗിച്ച്.      |
 
 കുറിപ്പുകൾ:
 
-- അറിയാത്ത മൂല്യങ്ങൾ അവഗണിക്കപ്പെടുന്നു (അഭ്യർത്ഥന ഒരിക്കലും നിരസിക്കപ്പെടുന്നില്ല); റെസല്യൂഷൻ സാധാരണ ഓപ്പറേറ്റർ മുൻഗണനയിലേക്ക് വരുന്നു.
-- ഒന്നിലധികം കോംബോകൾക്ക് ഒരേ പേരുണ്ടെങ്കിൽ, ഒരു നിർണ്ണായക പൊരുത്തത്തിനായി കോംബോ **id** നൽകുക.
-- `off` അല്ലെങ്കിൽ `default` എന്ന് പേരുള്ള ഒരു കോംബോ പേര് ഉപയോഗിച്ച് തിരഞ്ഞെടുക്കാൻ കഴിയില്ല (ആ കീവേഡുകൾ ആദ്യം വ്യാഖ്യാനിക്കപ്പെടുന്നു); അത്തരം ഒരു കോംബോയെ അതിന്റെ ഐഡി ഉപയോഗിച്ച് റഫർ ചെയ്യുക.
-- മാസ്റ്റർ കംപ്രഷൻ സ്വിച്ച് ഒരു ഹാർഡ് ഗേറ്റാണ്: കംപ്രഷൻ ആഗോളതലത്തിൽ പ്രവർത്തനരഹിതമാക്കുമ്പോൾ, ഈ ഹെഡറിന് അത് പ്രവർത്തനക്ഷമമാക്കാൻ കഴിയില്ല.
+- അറിയാത്ത മൂല്യങ്ങൾ അവഗണിക്കപ്പെടും (റിക്വസ്റ്റ് ഒരിക്കലും നിരസിക്കില്ല); പരിഹാരം സാധാരണ ഓപ്പറേറ്റർ മുൻഗണനാക്രമത്തിലൂടെ തുടരും.
+- ഒന്നിലധികം combos-ന് ഒരേ പേര് ഉണ്ടെങ്കിൽ, നിർണ്ണായകമായ പൊരുത്തത്തിനായി combo **id** നൽകുക.
+- `off` അല്ലെങ്കിൽ `default` എന്ന പേര് ഉള്ള combo പേര് ഉപയോഗിച്ച് തിരഞ്ഞെടുക്കാനാകില്ല (ഈ കീവേഡുകൾ ആദ്യം വ്യാഖ്യാനിക്കപ്പെടുന്നു); അത്തരത്തിലുള്ള combo-യെ അതിന്റെ id ഉപയോഗിച്ച് റഫർ ചെയ്യുക.
+- മാസ്റ്റർ കംപ്രഷൻ സ്വിച്ച് ഒരു ഹാർഡ് ഗേറ്റാണ്: കംപ്രഷൻ ആഗോളമായി പ്രവർത്തനരഹിതമാക്കിയിരിക്കുമ്പോൾ ഈ ഹെഡറിന് അത് പ്രവർത്തനക്ഷമമാക്കാനാകില്ല.
 
-പ്രയോഗിച്ച പ്ലാൻ പ്രതികരണ ഹെഡറിൽ തിരികെ ലഭിക്കുന്നു:
+പ്രയോഗിച്ച പ്ലാൻ പ്രതികരണ ഹെഡറിൽ തിരികെ നൽകുന്നു:
 
 ```
 X-OmniRoute-Compression: <mode>; source=<source>
@@ -189,7 +272,7 @@ X-OmniRoute-Compression: <mode>; source=<source>
 
 ---
 
-## എംബെഡ്ഡിങ്ങുകൾ
+## എംബെഡ്ഡിംഗുകൾ
 
 ```bash
 POST /v1/embeddings
@@ -204,16 +287,17 @@ Content-Type: application/json
 
 ലഭ്യമായ ദാതാക്കൾ: Nebius, OpenAI, Mistral, Together AI, Fireworks, NVIDIA, **OpenRouter**, Jina AI.
 
-കാറ്റലോഗ് ഐഡികൾ `provider/model` രൂപത്തിലാണ് (ഉദാഹരണം: `jina-ai/jina-embeddings-v5-omni-small`). രജിസ്ട്രിയിൽ ദൃശ്യമാകുന്ന ദാതാവിന്റെ പ്രിഫിക്സ് ഇല്ലാത്ത Jina മോഡൽ ഐഡികളും (ഉദാഹരണത്തിന് `jina-embeddings-v5-text-small`, `jina-reranker-v3.5`) പരിഹരിക്കപ്പെടും. Jina embed/rerank/classify/segment ആദ്യം ഡാഷ്ബോർഡിലെ `jina-ai` ക്രെഡൻഷ്യലുകൾ ഉപയോഗിക്കുന്നു; ഡാഷ്ബോർഡ് കീ ഇല്ലാത്തപ്പോൾ മാത്രം `JINA_AI_API_KEY` ഒരു പകരമാർഗമാണ്. `jina-reader` കാർഡ് Reader / `r.jina.ai`-യ്ക്ക് മാത്രമുള്ളതാണ് (`POST /v1/web/fetch`), അത് ഒരിക്കലും embeddings അല്ലെങ്കിൽ rerank നൽകില്ല.
+കാറ്റലോഗ് ഐഡികൾ `provider/model` ആണ് (ഉദാഹരണം: `jina-ai/jina-embeddings-v5-omni-small`). രജിസ്ട്രിയിൽ കാണുന്ന bare Jina model ids (ഉദാഹരണത്തിന്, `jina-embeddings-v5-text-small`, `jina-reranker-v3.5`) എന്നിവയും പരിഹരിക്കപ്പെടും. Jina embed/rerank/classify/segment സേവനങ്ങൾ ആദ്യം dashboard `jina-ai` credentials ഉപയോഗിക്കുന്നു; dashboard key ഇല്ലാത്തപ്പോൾ മാത്രം `JINA_AI_API_KEY` fallback ആയി ഉപയോഗിക്കുന്നു. `jina-reader` കാർഡ് Reader / `r.jina.ai`-ക്കായി മാത്രം ഉള്ളതാണ് (`POST /v1/web/fetch`), embeddings അല്ലെങ്കിൽ rerank ഒരിക്കലും നൽകുന്നില്ല.
 
-മൾട്ടിമോഡൽ പിന്തുണയുണ്ടെന്ന് അറിയിക്കുന്ന രജിസ്ട്രി മോഡലുകൾ, ദാതാവിനെ ആശ്രയിക്കാത്ത ഘടനാബദ്ധമായ പരമാവധി 32
-ഇനങ്ങളും സ്വീകരിക്കുന്നു. മീഡിയ ഇനങ്ങളുടെ തരങ്ങൾ `text`, `image`, `audio`, `video`, `document` എന്നിവയാണ്. അവയുടെ മീഡിയ `source`
-ഒന്നുകിൽ `{"type":"url","url":"https://..."}` അല്ലെങ്കിൽ
+Multimodal പിന്തുണ പരസ്യപ്പെടുത്തുന്ന registry models provider-neutral ആയ പരമാവധി 32 structured
+items സ്വീകരിക്കുന്നു. Media item തരങ്ങൾ `text`, `image`, `audio`, `video`, `document` എന്നിവയാണ്. അവയുടെ media `source`
+`{"type":"url","url":"https://..."}` അല്ലെങ്കിൽ
 `{"type":"base64","data":"...","media_type":"..."}` ആയിരിക്കും.
 
 Jina v5 Omni (`jina-ai/jina-embeddings-v5-omni-small`, `jina-ai/jina-embeddings-v5-omni-nano`,
-കൂടാതെ ഫാമിലി അപരനാമമായ `jina-ai/jina-embeddings-v5-omni` → omni-small) Jina-യുടെ നേറ്റീവ്
-EmbeddingsV5Request ഡോക്യുമെന്റുകളും സ്വീകരിക്കുകയും അവയെ **മാറ്റമില്ലാതെ ഫോർവേഡ് ചെയ്യുകയും** ചെയ്യുന്നു: `https://api.jina.ai/v1/embeddings`
+കൂടാതെ family alias `jina-ai/jina-embeddings-v5-omni` → omni-small) Jina-യുടെ native
+EmbeddingsV5Request docs-വും സ്വീകരിക്കുകയും അവയെ അതേപടി
+`https://api.jina.ai/v1/embeddings`-ലേക്ക് **forward** ചെയ്യുകയും ചെയ്യുന്നു:
 
 ```json
 {
@@ -223,34 +307,33 @@ EmbeddingsV5Request ഡോക്യുമെന്റുകളും സ്വ�
   "input": [
     { "text": "a red bicycle" },
     { "image": "https://example.com/bike.png" },
-    {
-      "content": [{ "text": "caption" }, { "image": "data:image/png;base64,..." }]
-    }
+    { "content": [{ "text": "caption" }, { "image": "data:image/png;base64,..." }] }
   ]
 }
 ```
 
-നേറ്റീവ് `{ image | audio | video | pdf }` മൂല്യങ്ങൾ ഒരു പൊതു HTTPS URL, ഒരു `data:` URI, അല്ലെങ്കിൽ അസംസ്കൃത
-base64 ആകാം. OmniRoute ആ ഒബ്ജക്റ്റുകളെ സ്ട്രിങ്ങാക്കി മാറ്റുകയോ നേറ്റീവ് ഇമേജ് URL-കൾ ഫെച്ച് ചെയ്യുകയോ ഇല്ല — പൊതു
-മീഡിയ Jina തന്നെ വീണ്ടെടുക്കുന്നു. അധിക Jina ഫീൽഡുകൾ (`task`, `normalized`, `truncate`, `embedding_type`)
-ഫോർവേഡ് ചെയ്യപ്പെടുന്നു. ടെക്സ്റ്റ് മാത്രമുള്ള Jina SKU-കൾ ടെക്സ്റ്റ് അല്ലാത്ത ഡോക്യുമെന്റുകൾ ഇപ്പോഴും നിരസിക്കും.
+Native `{ image | audio | video | pdf }` values ഒരു public HTTPS URL, `data:` URI, അല്ലെങ്കിൽ raw
+base64 ആയിരിക്കാം. OmniRoute ഈ objects-നെ string ആക്കി മാറ്റുകയോ native image URLs fetch ചെയ്യുകയോ ചെയ്യുന്നില്ല — Jina
+public media സ്വയം retrieve ചെയ്യുന്നു. അധിക Jina fields (`task`, `normalized`, `truncate`, `embedding_type`) forward ചെയ്യപ്പെടുന്നു. Text-only Jina SKUs ഇപ്പോഴും non-text docs നിരസിക്കുന്നു.
 
-സുരക്ഷാ, ട്രാൻസ്പോർട്ട് പരിധികൾ:
+സുരക്ഷയും ഗതാഗത പരിധികളും:
 
-- റിമോട്ട് മീഡിയ URL-കൾ പൊതു HTTPS ആയിരിക്കണം. കാനോനിക്കൽ `{type,source:url}` ഇനങ്ങൾ
-  സെർവർ ഭാഗത്ത് ഫെച്ച് ചെയ്യപ്പെടുകയും (റീഡയറക്ട് പുനഃസാധൂകരണം, സമയപരിധി, വലുപ്പപരിധികൾ, പൊതു DNS, കണക്ഷൻ പിന്നിങ്)
-  ദാതാവിലേക്കുള്ള കോളിനു മുമ്പ് ഇൻലൈൻ ചെയ്യപ്പെടുകയും ചെയ്യും. Jina-നേറ്റീവ് `{image:"https://..."}` ഇനങ്ങൾ
-  അതേ പൊതു-HTTPS പരിശോധനയ്ക്കുശേഷം അതേപടി ഫോർവേഡ് ചെയ്യപ്പെടും; Jina URL ഫെച്ച് ചെയ്യും.
-- ഇൻലൈൻ base64 മീഡിയ ഓരോ ഇനത്തിനും ഡീകോഡ് ചെയ്ത 8 MiB ആയും, അഭ്യർത്ഥനയിലാകെ ഡീകോഡ് ചെയ്ത 16 MiB ആയും പരിമിതപ്പെടുത്തിയിരിക്കുന്നു.
+- Remote media URLs public HTTPS ആയിരിക്കണം. Canonical `{type,source:url}` items server-side ആയി fetch ചെയ്യപ്പെടുന്നു
+  (redirect revalidation, timeout, size limits, public DNS, connection pinning), തുടർന്ന് provider call-ന് മുമ്പ്
+  inline ചെയ്യപ്പെടുന്നു. Jina-native `{image:"https://..."}` items അതേ public-HTTPS പരിശോധനയ്ക്ക് ശേഷം അതേപടി forward ചെയ്യപ്പെടുന്നു; URL Jina fetch ചെയ്യുന്നു.
+- Inline base64 media ഓരോ item-നും decoded ആയി 8 MiB വരെയും request മുഴുവൻ decoded ആയി 16 MiB വരെയും മാത്രമേ അനുവദിക്കൂ.
 
-ദാതാവിനായുള്ള പരിവർത്തനം (കാനോനിക്കൽ ഇനങ്ങൾ ഒരിക്കലും മാറ്റമില്ലാതെ ഫോർവേഡ് ചെയ്യില്ല):
+Provider translation (canonical items ഒരിക്കലും മാറ്റമില്ലാതെ forward ചെയ്യപ്പെടുന്നില്ല):
 
-- Jina മൾട്ടിമോഡൽ മോഡലുകൾ: ഓരോ ടോപ്പ്-ലെവൽ ഇനവും ഇൻലൈൻ മീഡിയയ്ക്ക് data URI-കൾ ഉപയോഗിച്ച്
-  ഒരു മോഡാലിറ്റി-കീഡ് ഒബ്ജക്റ്റായി (`text` / `image` / `audio` / `video` / `pdf`) മാറുന്നു; ഓരോ
-  ടോപ്പ്-ലെവൽ ഇനത്തിനും ഒരു വെക്റ്റർ.
-- Gemini Embedding 2 ഫാമിലി: ഒരു ടോപ്പ്-ലെവൽ അറേ, `content.parts` (`text` അല്ലെങ്കിൽ `inline_data`) ഉള്ള
-  ഒരൊറ്റ നേറ്റീവ് `models/{model}:embedContent` അഭ്യർത്ഥനയായി മാറുന്നു.
-- വ്യക്തമായ മോഡാലിറ്റി മെറ്റാഡാറ്റ ഇല്ലാത്ത അജ്ഞാത/ഡൈനാമിക് മോഡലുകൾ ഘടനാബദ്ധമായ ഇൻപുട്ട് HTTP 400 ഉപയോഗിച്ച് നിരസിക്കും.
+- Jina multimodal models: ഓരോ top-level item-വും data URIs ഉപയോഗിക്കുന്ന modality-keyed object
+  (`text` / `image` / `audio` / `video` / `pdf`) ആയി മാറുന്നു; ഓരോ top-level item-നും ഒരു vector.
+- Gemini Embedding 2 family: ഒരു top-level array ഒറ്റ native
+  `models/{model}:embedContent` request ആയി മാറുന്നു; അതിൽ `content.parts` (`text` അല്ലെങ്കിൽ `inline_data`) ഉണ്ടായിരിക്കും.
+- llama.cpp (`llama-cpp/<model>`, local server load ചെയ്തിട്ടുള്ള ഏതൊരു model-ഉം): canonical `text` items
+  plain strings ആകുന്നു, കൂടാതെ `image` / `audio` / `video` ഓരോന്നും ഒരു
+  `{"content": [part]}` object ആയി മാറുന്നു; llama-server-ന്റെ chat content parts (`image_url`,
+  `input_audio` with format `wav` / `mp3` / `flac`, `input_video`) inline data ഉപയോഗിക്കുന്നു; ഓരോ top-level item-നും ഒരു vector. `--embedding --mmproj …` ഉപയോഗിച്ച് server പ്രവർത്തിക്കണം; projector ഇല്ലെങ്കിൽ media server തന്നെ നിരസിക്കും. `document` പിന്തുണയ്ക്കുന്നില്ല.
+- വ്യക്തമായ modality metadata ഇല്ലാത്ത Unknown/dynamic models structured input നിരസിക്കുകയും HTTP 400 നൽകുകയും ചെയ്യും.
 
 ```json
 {
@@ -267,11 +350,11 @@ base64 ആകാം. OmniRoute ആ ഒബ്ജക്റ്റുകളെ സ�
 }
 ```
 
-പിന്തുണയ്ക്കാത്ത മോഡൽ/മോഡാലിറ്റി സംയോജനങ്ങൾ ഇനത്തെ നിർബന്ധിതമായി പരിവർത്തനം ചെയ്യുന്നതിനുപകരം HTTP 400 തിരികെ നൽകും. പഴയ string/token അഭ്യർത്ഥനകളിലെ ഇൻപുട്ടുമായി ബന്ധമില്ലാത്ത
-വിപുലീകരണ ഫീൽഡുകൾ മാറ്റമില്ലാതെ പാസ് ചെയ്യുന്നത് തുടരും.
+പിന്തുണയ്ക്കാത്ത model/modality combinations item coercing ചെയ്യുന്നതിനുപകരം HTTP 400 നൽകുന്നു. Legacy string/token requests-ലെ Non-input
+extension fields തുടർന്നും മാറ്റമില്ലാതെ pass through ചെയ്യപ്പെടും.
 
 ```bash
-# എല്ലാ embedding മോഡലുകളും പട്ടികപ്പെടുത്തുക
+# എല്ലാ embedding മോഡലുകളും ലിസ്റ്റ് ചെയ്യുക
 GET /v1/embeddings
 ```
 
@@ -291,16 +374,32 @@ Content-Type: application/json
 }
 ```
 
-ലഭ്യമായ പ്രൊവൈഡർമാർ: OpenAI (GPT Image 2), xAI (Grok Image), Together AI (FLUX), Fireworks AI, Nebius (FLUX), Hyperbolic, NanoBanana, **OpenRouter**, SD WebUI (ലോക്കൽ), ComfyUI (ലോക്കൽ).
+ലഭ്യമായ ദാതാക്കളിൽ OpenAI (GPT ഇമേജ് 2), xAI (Grok ഇമേജ്), Together AI (FLUX), Fireworks AI, Nebius (FLUX), ഹൈപ്പർബോളിക്, NanoBanana,**OpenRouter** ,**ZenMux** , SD WebUI (ലോക്കൽ), ComfyUI (ലോക്കൽ).
+
+`n` `data[]` ൽ `n` ഇമേജുകൾ നൽകുന്നു. ഓരോ കോളിനും ഒരു ചിത്രം നൽകുന്ന അപ്സ്ട്രീം API ദാതാക്കൾക്ക് (Black Forest Labs, Stability AI, Leonardo, Ideogram, Haiper, Hyperbolic, Magnific/Freepik, NVIDIA NIM, Cloudflare Workers AI) `n` പ്രത്യേക അപ്സ്ട്രീം കോളുകൾ ലഭിക്കും, പരമാവധി 4 ഫ്ലൈറ്റിൽ. ഒരു നിശ്ചിത `seed` കോൾ സൂചിക (`seed`, `seed + 1`, …) വഴി ഓഫ്സെറ്റ് ചെയ്യുന്നു, അതിനാൽ ചിത്രങ്ങൾ വ്യത്യസ്തമാണെങ്കിലും പുനർനിർമ്മിക്കാവുന്നതായിരിക്കും. `n` എന്നതിൻ്റെ പരിധി 10 ആണ്. ഏതെങ്കിലും കോൾ പരാജയപ്പെടുകയാണെങ്കിൽ അഭ്യർത്ഥന മൊത്തത്തിൽ പരാജയപ്പെടും. ഫാൻ ഔട്ട് ഫോർമാറ്റുകളുടെ ലിസ്റ്റ് `open-sse/handlers/imageGeneration/fanOut.ts` ൽ `SINGLE_IMAGE_FANOUT_FORMATS` ആണ്.
+
+Codex GPT ഇമേജ് മോഡലുകൾ (`codex/gpt-image-*`) PNG മാത്രം നൽകുന്നു: `jpeg` അല്ലെങ്കിൽ `webp` ആവശ്യപ്പെടുമ്പോൾ പോലും PNG ബൈറ്റുകൾ ഉപയോഗിച്ച് അപ്സ്ട്രീം `200` ഉത്തരം നൽകുന്നു. മറ്റേതെങ്കിലും `output_format` (`webp`, `jpeg`, ...) ഉള്ള ഒരു അഭ്യർത്ഥന നിശബ്ദമായി അവഗണിക്കുന്നതിന് പകരം HTTP 400 ഉപയോഗിച്ച് നിരസിക്കുന്നു; അത് ഒഴിവാക്കുക അല്ലെങ്കിൽ `png` അയയ്ക്കുക. `output_compression` ഫോർവേഡ് ചെയ്തിട്ടില്ല. ഇമേജ് ടൂളിനുള്ള (`tool_usage.image_gen`) ടോക്കൺ ഉപയോഗം അപ്സ്ട്രീം റിപ്പോർട്ട് ചെയ്യുമ്പോൾ, ഇൻപുട്ട്, ഔട്ട്പുട്ട് ടോക്കണുകൾ കോൾ ലോഗിൽ രേഖപ്പെടുത്തുന്നു. അവ ഇമേജ് പ്രതികരണത്തിലേക്കോ ഉപയോഗ അക്കൗണ്ടിംഗിലേക്കോ ചേർത്തിട്ടില്ല.
+
+ZenMux നിലവിലുള്ള API-കീ കണക്ഷൻ വീണ്ടും ഉപയോഗിക്കുകയും `zenmux/` അല്ലെങ്കിൽ `zm/` പ്രിഫിക്സുകൾ സ്വീകരിക്കുകയും ചെയ്യുന്നു:
+
+- `zenmux/openai/gpt-image-2` ZenMux ൻ്റെ OpenAI ഇമേജുകൾ API ഉപയോഗിക്കുന്നു. ഓപ്ഷനുകളിൽ `size`, `quality`, `n`, `output_format`, `output_compression`, `background`, `response_format` എന്നിവ ഉൾപ്പെടുന്നു.
+- `zm/meta/muse-image-1.0` പോലുള്ള മറ്റ് പ്രസാധകർ ZenMux ൻ്റെ Vertex AI `:predict` എൻഡ്പോയിൻ്റ് ഉപയോഗിക്കുന്നു. `n` മാപ്പുകൾ `sampleCount`, `aspect_ratio` മുതൽ `aspectRatio`, `image_size` (`1K`, `2K`, `4K`) `sampleImageSize`. ഒരു പിക്സൽ `size` ഒരു വീക്ഷണാനുപാതം മാത്രമേ നൽകുന്നുള്ളൂ, പിക്സൽ അളവുകൾ ഉറപ്പുനൽകുന്നില്ല. പിന്തുണയ്ക്കുന്ന അനുപാതങ്ങൾ, റെസല്യൂഷനുകൾ, എണ്ണങ്ങൾ എന്നിവ മോഡൽ അനുസരിച്ച് വ്യത്യാസപ്പെടുന്നു.
+- `zm/inclusionai/ming-image-0.1-design` അതിൻ്റേതായ അളവുകൾ തിരഞ്ഞെടുക്കുന്നു. `size`, `aspect_ratio`, `image_size` എന്നിവ ഒഴിവാക്കുക; വ്യക്തമായ മൂല്യങ്ങൾ HTTP 400 നൽകുന്നു. `output_format` ഉപയോഗിച്ച് PNG, JPEG, WebP എന്നിവ അഭ്യർത്ഥിക്കാം.
+
+ഈ സംയോജനം ടെക്സ്റ്റ്-ടു-ഇമേജ് ജനറേഷൻ പിന്തുണയ്ക്കുന്നു, റഫറൻസ്-ഇമേജ് എഡിറ്റിംഗ് അല്ല. വെർട്ടെക്സ് ഔട്ട്പുട്ട് `data[].b64_json` ആയി നോർമലൈസ് ചെയ്തു; ഇമേജ് ബൈറ്റുകൾ മാത്രം ലഭ്യമാകുമ്പോൾ `response_format: "url"` ഒരു അപ്സ്ട്രീം HTTPS URL അല്ലെങ്കിൽ a base64 ഡാറ്റ URL നൽകുന്നു. Empty/filtered ഔട്ട്പുട്ടുകൾ ശൂന്യമായ വിജയത്തിനു പകരം ഒരു പിശക് നൽകുന്നു. മോഡൽ ആക്സസ് ZenMux അക്കൗണ്ടിനെ ആശ്രയിച്ചിരിക്കുന്നു. [ZenMux ൻ്റെ വെർട്ടെക്സ് API](https://docs.zenmux.ai/api/vertexai/generate-images), [OpenAI ഇമേജുകൾ API എന്നിവ](https://docs.zenmux.ai/api/openai/generate-an-image) കാണുക.
+
+Copilot ൻ്റെ ബിൽറ്റ്-ഇൻ ഇമേജ് ടൂൾ വഴി ഒരു Microsoft 365 Copilot സൈൻ-ഇൻ കണക്ഷൻ `copilot-m365-web/m365-copilot-image` നൽകുന്നു: ഓരോ ചിത്രത്തിനും ഒരു Copilot ടേൺ (`n` 1–4), `size` സ്റ്റിയറിംഗ് ഓറിയൻ്റേഷൻ മാത്രം, കൂടാതെ ഇൻലൈനിൽ മടങ്ങിയ ചിത്രങ്ങൾ (`b64_json`, അല്ലെങ്കിൽ `response_format: "url"` ന് ഒരു ഡാറ്റ URL ). [Microsoft 365 Copilot](../providers/COPILOT-M365.md#image-generation) കാണുക.
+
+ഒരു Qoder PAT കണക്ഷൻ ഒരു Qoder ക്ലൗഡ് ഏജൻ്റ് വഴി `qoder/imagegen` (`if/imagegen`) നൽകുന്നു, 5 MiB വീതമുള്ള 3 റഫറൻസ് ചിത്രങ്ങൾ വരെ. കോളർ പ്രോംപ്റ്റ് അതിൻ്റെ നിർദ്ദേശമായി ആ ഏജൻ്റിന് കൈമാറുന്നു, കൂടാതെ ഏജൻ്റ് ഓപ്പറേറ്ററുടെ Qoder PAT ഉപയോഗിച്ച് പ്രവർത്തിക്കുന്നു. API കീ ഈ മോഡലിൽ എത്താൻ കഴിയുന്ന ആർക്കും, അതിനാൽ ഓപ്പറേറ്ററുടെ Qoder അക്കൗണ്ടിൽ ഒരു ഏജൻ്റിനെ നയിക്കാനാകും (പ്രോംപ്റ്റ് ഇഞ്ചക്ഷൻ). വിശ്വസനീയമായ കീകളിലേക്ക് മാത്രം ഇത് വെളിപ്പെടുത്തുക: മറ്റ് കീകൾ `allowedConnections` ഉപയോഗിച്ച് പരിമിതപ്പെടുത്തുക, അങ്ങനെ അവയ്ക്ക് Qoder കണക്ഷനിൽ എത്താൻ കഴിയില്ല.
 
 ```bash
-# എല്ലാ ഇമേജ് മോഡലുകളും പട്ടികപ്പെടുത്തുക
+# List all image models
 GET /v1/images/generations
 ```
 
 ---
 
-## ഡോക്യുമെന്റ് OCR
+## ഡോക്യുമെൻ്റ് OCR
 
 ```bash
 POST /v1/ocr
@@ -316,17 +415,22 @@ Content-Type: application/json
 }
 ```
 
-`model`, `provider/model` പ്രിഫിക്സ് വഴി OCR പ്രൊവൈഡറെ തിരഞ്ഞെടുക്കുന്നു; പ്രൊവൈഡർ ഇല്ലാത്ത ഒരു മോഡൽ id (ഉദാ.
-`mistral-ocr-latest`) അതിന്റെ രജിസ്റ്റർ ചെയ്ത പ്രൊവൈഡറിലേക്ക് പരിഹരിക്കപ്പെടുന്നു, കൂടാതെ `model` ഒഴിവാക്കിയാൽ ഡിഫോൾട്ടായി
-Mistral (`mistral-ocr-latest`) ഉപയോഗിക്കും. രജിസ്റ്റർ ചെയ്ത പ്രൊവൈഡർമാർ (`open-sse/config/ocrRegistry.ts`):
+`model` ഒരു `provider/model` പ്രിഫിക്സ് വഴി OCR ദാതാവിനെ തിരഞ്ഞെടുക്കുന്നു; ഒരു ബെയർ മോഡൽ ഐഡി (ഉദാ `mistral-ocr-latest`) അതിൻ്റെ രജിസ്റ്റർ ചെയ്ത ദാതാവിന് പരിഹരിക്കുന്നു, കൂടാതെ ഒഴിവാക്കിയ `model` സ്ഥിരസ്ഥിതിയായി Mistral (`mistral-ocr-latest`) ആയി മാറുന്നു. രജിസ്റ്റർ ചെയ്ത ദാതാക്കൾ (`open-sse/config/ocrRegistry.ts`):
 
-| പ്രൊവൈഡർ id                   | മോഡൽ id              | `model` മൂല്യം                                                                   | കുറിപ്പുകൾ                                                                                                                           |
-| ----------------------------- | -------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `mistral`                     | `mistral-ocr-latest` | `mistral/mistral-ocr-latest` (അല്ലെങ്കിൽ പ്രൊവൈഡർ ഇല്ലാത്ത `mistral-ocr-latest`) | സിൻക്രണസ് — ഒരൊറ്റ അപ്സ്ട്രീം കോളിൽനിന്നുള്ള പ്രതികരണം നേരിട്ട് തിരികെ നൽകുന്നു.                                                     |
-| `azure-document-intelligence` | `prebuilt-read`      | `azure-document-intelligence/prebuilt-read`                                      | അസിൻക്രണസ് അപ്സ്ട്രീം (`analyze` + പോളിംഗ്) — താഴെ കാണുക.                                                                            |
-| `vertex-deepseek-ocr`         | `deepseek-ocr-maas`  | `vertex-deepseek-ocr/deepseek-ocr-maas`                                          | സിൻക്രണസ്, Vertex AI-യുടെ `openapi/chat/completions` പാർട്ണർ എൻഡ്പോയിന്റ് വഴി — ഓതന്റിക്കേഷൻ/URL സംബന്ധിച്ച വിവരങ്ങൾക്ക് താഴെ കാണുക. |
+| ദാതാവിൻ്റെ ഐഡി                | മോഡൽ ഐഡി                                             | `model` മൂല്യം                                                       | കുറിപ്പുകൾ                                                                                                                                                                                                           |
+| ----------------------------- | ---------------------------------------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `mistral`                     | `mistral-ocr-latest`                                 | `mistral/mistral-ocr-latest` (അല്ലെങ്കിൽ വെറും `mistral-ocr-latest`) | സിൻക്രണസ് — ഒറ്റ അപ്സ്ട്രീം കോളിൽ നിന്ന് നേരിട്ട് പ്രതികരണം നൽകുന്നു.                                                                                                                                                |
+| `azure-document-intelligence` | `prebuilt-read`                                      | `azure-document-intelligence/prebuilt-read`                          | അസിൻക്രണസ് അപ്സ്ട്രീം (`analyze` + പോൾ) — താഴെ കാണുക.                                                                                                                                                                |
+| `nutrient`                    | `text`, `structure`, `understand`, `agentic`, `auto` | `nutrient/<model>`                                                   | സിൻക്രണസ്. `data:` URLs മാത്രം സ്വീകരിക്കുന്നു.                                                                                                                                                                      |
+| `unstructured`                | `balanced`, `best`                                   | `unstructured/<model>`                                               | സിൻക്രണസ്, അല്ലെങ്കിൽ അപ്സ്ട്രീം `202` ഉത്തരം നൽകുമ്പോൾ + വോട്ടെടുപ്പ് സമർപ്പിക്കുക. `data:` URLs മാത്രം സ്വീകരിക്കുന്നു.                                                                                            |
+| `llamaparse`                  | `fast`, `cost_effective`, `agentic`, `agentic_plus`  | `llamaparse/<model>`                                                 | അസിൻക്രണസ് അപ്സ്ട്രീം ( + വോട്ടെടുപ്പ് സമർപ്പിക്കുക). `data:` URLs മാത്രം സ്വീകരിക്കുന്നു.                                                                                                                           |
+| `datalab`                     | `lite`, `fast`, `balanced`, `accurate`               | `datalab/<model>`                                                    | അസിൻക്രണസ് അപ്സ്ട്രീം ( + വോട്ടെടുപ്പ് സമർപ്പിക്കുക). `data:` URLs മാത്രം സ്വീകരിക്കുന്നു.                                                                                                                           |
+| `ocr-space`                   | `1`, `2`, `3` (OCR എഞ്ചിൻ)                           | `ocr-space/<engine>`                                                 | സിൻക്രണസ്. `http(s)`, `data:` URLs സ്വീകരിക്കുന്നു.                                                                                                                                                                  |
+| `vertex-deepseek-ocr`         | സ്വയം വിന്യസിച്ചത് (ബിൽറ്റ്-ഇൻ മോഡൽ ഇല്ല)            | `vertex-deepseek-ocr/<your-deployed-model-id>`                       | സമന്വയം, നിങ്ങളുടെ സ്വന്തം Vertex AI മോഡൽ ഗാർഡൻ DeepSeek-OCR എൻഡ്പോയിൻ്റ് (`openapi/chat/completions` ആകൃതി) വഴി; Google 2026-10-21 (#20423) ന് മാനേജ് ചെയ്ത `deepseek-ocr-maas` വിരമിച്ചു, അങ്ങനെ ഐഡി 400 നൽകുന്നു. |
 
-മൂന്ന് പ്രൊവൈഡർമാരും ഒരേ Mistral-രൂപത്തിലുള്ള ബോഡിയിലാണ് പ്രതികരിക്കുന്നത്:
+ന്യൂട്രിയൻ്റ്, ഘടനയില്ലാത്തത്, LlamaParse, Datalab, OCR.space എന്നിവ ഓരോന്നും ഒരു API കീ കണക്ഷൻ ഉപയോഗിക്കുന്നു. ഏതെങ്കിലും അപ്സ്ട്രീം കോളിന് മുമ്പ് ദാതാവ് 400 റിട്ടേണുകൾ സ്വീകരിക്കാത്ത ഒരു ഡോക്യുമെൻ്റ് ഇൻപുട്ട്.
+
+എല്ലാ ദാതാക്കളും ഒരേ മിസ്ട്രൽ ആകൃതിയിലുള്ള ബോഡിയിൽ പ്രതികരിക്കുന്നു (`usage_info` അപ്സ്ട്രീം റിപ്പോർട്ടുചെയ്യുന്നതിനെ ആശ്രയിച്ചിരിക്കുന്നു):
 
 ```json
 {
@@ -336,182 +440,353 @@ Mistral (`mistral-ocr-latest`) ഉപയോഗിക്കും. രജിസ�
 }
 ```
 
-### Azure Document Intelligence പോൾ പ്രവാഹം
+### അസൂർ ഡോക്യുമെൻ്റ് ഇൻ്റലിജൻസ് വോട്ടെടുപ്പ് ഫ്ലോ
 
-Azure Document Intelligence-ന്റെ `analyze` API അസിൻക്രണസാണ്: പ്രാരംഭ അഭ്യർത്ഥന ഒരു ബോഡിക്ക് പകരം
-`Operation-Location` ഹെഡർ തിരികെ നൽകുന്നു, അതിനാൽ ഫലം ലഭിക്കാൻ പോളിംഗ് നടത്തണം. ഹാൻഡ്ലർ
-(`open-sse/handlers/ocr.ts`) ആ URL-ൽ ഓരോ സെക്കൻഡിലും പരമാവധി 30 തവണ വരെ പോളിംഗ് നടത്തുന്നു, `ok` അല്ലാത്ത പോൾ പ്രതികരണമോ `"failed"` സ്റ്റാറ്റസോ ലഭിച്ചാൽ ഉടൻ പരാജയപ്പെടുന്നു (പോളിംഗ്
-തുടരില്ല), കൂടാതെ അനുവദിച്ച ശ്രമങ്ങളുടെ പരിധി തീർന്നിട്ടും പ്രവർത്തനം തുടരുകയാണെങ്കിൽ `504` തിരികെ നൽകുന്നു. അന്തിമ Azure പ്രതികരണം,
-കോളറിലേക്ക് തിരികെ നൽകുന്നതിന് മുമ്പ് Mistral ഉപയോഗിക്കുന്ന അതേ `pages`/`markdown` രൂപത്തിലേക്ക്
-നോർമലൈസ് ചെയ്യുന്നു, അതിനാൽ ക്ലയന്റ് കോഡിന് പ്രൊവൈഡർക്കായി പ്രത്യേക കൈകാര്യം ചെയ്യൽ ആവശ്യമില്ല.
+അസൂർ ഡോക്യുമെൻ്റ് ഇൻ്റലിജൻസിൻ്റെ `analyze` API അസമന്വിതമാണ്: പ്രാരംഭ അഭ്യർത്ഥന ഒരു ബോഡിക്ക് പകരം ഒരു `Operation-Location` തലക്കെട്ട് നൽകുന്നു, ഫലം പോൾ ചെയ്യണം. 30 ശ്രമങ്ങൾ വരെ ഓരോ സെക്കൻഡിലും URL ചെയ്യുന്ന ഹാൻഡ്ലർ (`open-sse/handlers/ocr.ts`) വോട്ടെടുപ്പ്,`ok` ഇതര വോട്ടെടുപ്പ് പ്രതികരണത്തിലോ `"failed"` നിലയിലോ വേഗത്തിൽ പരാജയപ്പെടുന്നു (പോളിംഗ് നിലനിർത്തുന്നില്ല), കൂടാതെ ശ്രമ ബജറ്റ് തീർന്നതിന് ശേഷവും പ്രവർത്തനം നടക്കുന്നുണ്ടെങ്കിൽ `504` തിരികെ നൽകുന്നു. അവസാന അസുർ പ്രതികരണം വിളിക്കുന്നയാൾക്ക് തിരികെ നൽകുന്നതിന് മുമ്പ് Mistral ഉപയോഗിച്ച അതേ `pages`/`markdown` ആകൃതിയിലേക്ക് നോർമലൈസ് ചെയ്യുന്നു, അതിനാൽ ക്ലയൻ്റ് കോഡിന് ദാതാവിനെ പ്രത്യേകമായി പരിഗണിക്കേണ്ട ആവശ്യമില്ല.
 
-### Vertex AI DeepSeek OCR ഓതന്റിക്കേഷനും എൻഡ്പോയിന്റ് പരിഹാരവും
+### LlamaParse, Datalab പോൾ ഫ്ലോ
 
-ചാറ്റ്/ഇമേജ് ട്രാഫിക്കിനായി OmniRoute ഇതിനകം പിന്തുണയ്ക്കുന്ന അതേ Vertex AI ഓതന്റിക്കേഷൻ
-(`open-sse/executors/vertex.ts`) തന്നെയാണ് `vertex-deepseek-ocr` വീണ്ടും ഉപയോഗിക്കുന്നത്: കണക്ഷന്റെ API കീ ഒന്നുകിൽ
-Service Account JSON ക്രെഡൻഷ്യൽ (JWT-bearer പ്രവാഹം വഴി ഹ്രസ്വകാല OAuth ആക്സസ് ടോക്കണായി
-കൈമാറ്റം ചെയ്യുന്നത്) അല്ലെങ്കിൽ മാറ്റമില്ലാതെ ഉപയോഗിക്കുന്ന, നേരത്തേ സൃഷ്ടിച്ച OAuth ആക്സസ് ടോക്കൺ ആയിരിക്കും. അപ്സ്ട്രീം എൻഡ്പോയിന്റ് URL എന്നത് കണക്ഷന്റെ പ്രോജക്റ്റും
-റീജിയനും ഉപയോഗിച്ച് നിർമ്മിക്കുന്ന Vertex-ന്റെ പൊതുവായ `openapi/chat/completions` പാർട്ണർ എൻഡ്പോയിന്റാണ് — വ്യക്തമായി നൽകിയ `providerSpecificData.project`/`providerSpecificData.region`-ന് എപ്പോഴും മുൻഗണന ലഭിക്കും;
-അല്ലാത്തപക്ഷം, Service Account JSON-ലെ `project_id`-ൽനിന്ന് പ്രോജക്റ്റ് നിർണ്ണയിക്കുകയും റീജിയന്റെ
-ഡിഫോൾട്ടായി `us-central1` ഉപയോഗിക്കുകയും ചെയ്യുന്നു. രണ്ട് പരിഹാരങ്ങളും `open-sse/handlers/ocr.ts`-ലാണ് നടക്കുന്നത്
-(`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), തുടർന്ന് `handleOcr`-ലേക്ക് അയയ്ക്കുന്നതിന് മുമ്പ്
-`src/app/api/v1/ocr/route.ts` അവ ഉപയോഗിക്കുന്നു.
+LlamaParse, Datalab എന്നിവയും ഡോക്യുമെൻ്റുകൾ അസമന്വിതമായി പ്രോസസ്സ് ചെയ്യുന്നു, പക്ഷേ ഒരു തലക്കെട്ടിന് പകരം പ്രതികരണ ബോഡിയിൽ ജോലി തിരികെ നൽകുന്നു. ഹാൻഡ്ലർ 30 ശ്രമങ്ങൾ വരെ ഓരോ 2 സെക്കൻഡിലും LlamaParse യും 300 ശ്രമങ്ങൾ വരെ ഡാറ്റാലാബ് ഓരോ സെക്കൻഡിലും വോട്ടെടുപ്പ് നടത്തുന്നു. പരാജയപ്പെട്ട ജോലി `502` തിരികെ നൽകുന്നു, അവസാന ശ്രമത്തിന് ശേഷവും പ്രവർത്തിക്കുന്ന ജോലി `504` നൽകുന്നു. പോളിംഗ് ദാതാവിൻ്റെ കീ വഹിക്കുന്നതിനാൽ, ഡോക്യുമെൻ്റ് ലഭിച്ച അതേ ഉറവിടത്തിൽ OmniRoute വോട്ടെടുപ്പും ഫലമായ URLs മാത്രമേ പിന്തുടരുകയുള്ളൂ. മറ്റേതെങ്കിലും ഉത്ഭവം `502` നൽകുന്നു.
+
+### വെർട്ടെക്സ് AI DeepSeek OCR auth, endpoint Resolution
+
+chat/image ട്രാഫിക്കിനെ (`open-sse/executors/vertex.ts`) പിന്തുണയ്ക്കുന്ന അതേ Vertex AI പ്രാമാണീകരണം`vertex-deepseek-ocr` വീണ്ടും ഉപയോഗിക്കുന്നു: കണക്ഷൻ്റെ API കീ ഒന്നുകിൽ ഒരു സേവന അക്കൗണ്ട് JSON ക്രെഡൻഷ്യലാണ് (JWT-ബേറർ OmniRoute വഴിയുള്ള ഹ്രസ്വകാല OAuth ആക്സസ് ടോക്കണിനായി കൈമാറ്റം ചെയ്യപ്പെടുന്നു) അല്ലെങ്കിൽ ഇതിനകം ഉപയോഗിച്ചിട്ടുള്ള OAuth ലേക്കുള്ള ആക്സസ്സ്. അപ്സ്ട്രീം എൻഡ്പോയിൻ്റ് URL എന്നത് വെർട്ടെക്സിൻ്റെ ജനറിക് `openapi/chat/completions` പാർട്ണർ എൻഡ്പോയിൻ്റാണ്, കണക്ഷൻ്റെ പ്രോജക്റ്റിൽ നിന്നും — റീജിയണിൽ നിന്നും നിർമ്മിച്ചതാണ്, വ്യക്തമായ `providerSpecificData.project`/`providerSpecificData.region` എപ്പോഴും വിജയിക്കും; അല്ലാത്തപക്ഷം പ്രൊജക്റ്റ് JSON യുടെ `project_id` എന്ന സേവന അക്കൗണ്ടിൽ നിന്നും ഉരുത്തിരിഞ്ഞതാണ്, കൂടാതെ മേഖല സ്ഥിരസ്ഥിതിയായി `us-central1` ലേയ്ക്കും. രണ്ട് റെസല്യൂഷനുകളും `open-sse/handlers/ocr.ts` ൽ സംഭവിക്കുന്നു (`resolveVertexOcrAccessToken`, `resolveVertexOcrBaseUrl`), `handleOcr` ലേക്ക് അയയ്ക്കുന്നതിന് മുമ്പ് `src/app/api/v1/ocr/route.ts` ഉപയോഗിക്കുന്നു.
 
 ---
 
-## മോഡലുകൾ പട്ടികപ്പെടുത്തുക
+## ലിസ്റ്റ് മോഡലുകൾ
 
 ```bash
 GET /v1/models
 Authorization: Bearer your-api-key
 
-→ എല്ലാ ചാറ്റ്, എംബെഡ്ഡിംഗ്, ഇമേജ് മോഡലുകളും + കോംബോകളും OpenAI ഫോർമാറ്റിൽ തിരികെ നൽകുന്നു
+→ Returns all chat, embedding, and image models + combos in OpenAI format
 ```
 
-### മോഡൽ id പ്രിഫിക്സുകൾ (`?prefix=`)
+### മോഡൽ വിലകൾ (`pricing`)
 
-മിക്ക മോഡലുകളും ഒരു **പ്രൊവൈഡർ പ്രിഫിക്സിന്** കീഴിലാണ് പരസ്യപ്പെടുത്തുന്നത്. നിങ്ങൾക്ക് ലഭിക്കുന്ന പ്രിഫിക്സ്
-`MODELS_CATALOG_PREFIX_MODE` ഫീച്ചർ ഫ്ലാഗാണ് നിയന്ത്രിക്കുന്നത്; എല്ലാവർക്കുമായുള്ള സെർവർ-വ്യാപക
-ക്രമീകരണം മാറ്റാതെ വൃത്തിയുള്ള ഒരു പട്ടിക ആവശ്യമുള്ള ക്ലയന്റുകൾക്ക് ഉപകാരപ്രദമാകുന്ന വിധത്തിൽ, ഒരു
-ക്വറി പാരാമീറ്റർ ഉപയോഗിച്ച് ഇത് **ഓരോ അഭ്യർത്ഥനയ്ക്കും** ഓവർറൈഡ് ചെയ്യാം:
+OmniRoute മോഡലിൻ്റെ വില അറിയുമ്പോൾ ഒരു എൻട്രിയിൽ ഒരു `pricing` ഒബ്ജക്റ്റ് ഉണ്ടായിരിക്കും. ചെലവ് അക്കൌണ്ടിംഗ് ഉപയോഗിക്കുന്ന വിലനിർണ്ണയ പട്ടികയിൽ നിന്നാണ് വില വരുന്നത്: അന്തർനിർമ്മിത ഡിഫോൾട്ടുകൾ, സമന്വയിപ്പിച്ച വിലകൾ, `/api/pricing` വഴി സജ്ജമാക്കിയ ഓവർറൈഡുകൾ. ഇവ ലിസ്റ്റ് വിലകളാണ്, അതിനാൽ സബ്സ്ക്രിപ്ഷൻ ദാതാക്കളും ഓരോ ടോക്കൺ വിലയും കാണിക്കുന്നു.
+
+```json
+"pricing": {
+  "prompt": "0.000005",
+  "completion": "0.000025",
+  "input_cache_read": "0.0000005",
+  "input_cache_write": "0.00000625",
+  "input": 5,
+  "output": 25,
+  "cached": 0.5,
+  "cache_creation": 6.25
+}
+```
+
+| വയലുകൾ                                                          | യൂണിറ്റ്                           | കുറിപ്പുകൾ                                                                                                                                                               |
+| --------------------------------------------------------------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `prompt`, `completion`, `input_cache_read`, `input_cache_write` | ഓരോ ടോക്കണിലുംUSD, ദശാംശ സ്ട്രിംഗ് | OpenRouter-അനുയോജ്യമാണ്, ഒരിക്കലും എക്സ്പോണെഷനിൽ ഇല്ല. ഒരു കാഷെ വില ഉള്ളപ്പോൾ മാത്രമേ രണ്ട് കാഷെ ഫീൽഡുകൾ ദൃശ്യമാകൂ.                                                      |
+| `input`, `output`, `cached`, `cache_creation`                   | 1M ടോക്കണുകൾക്ക്USD, നമ്പർ         | മുമ്പത്തെ കാറ്റലോഗ് പതിപ്പുകളിൽ നിന്നുള്ള ഫീൽഡുകൾ, നിലവിലുള്ള ക്ലയൻ്റുകൾക്കായി സൂക്ഷിച്ചിരിക്കുന്നു. വിലനിർണ്ണയ നിരയിൽ `reasoning`, `long_context` എന്നിവയും ദൃശ്യമാകും. |
+
+- **കോമ്പോസ്** അവരുടെ ആദ്യത്തെ ദൃശ്യമായ ലക്ഷ്യത്തിൻ്റെ വില വഹിക്കുക. ബിൽറ്റ്-ഇൻ `auto/*` കോമ്പോകൾ അഭ്യർത്ഥന സമയത്ത് ഒരു ടാർഗെറ്റ് തിരഞ്ഞെടുക്കുന്നു, അതിനാൽ അവർക്ക് `pricing` ഇല്ല .
+- **സ്വതന്ത്ര മോഡലുകൾ** അവയുടെ വില പൂജ്യമാകുമ്പോൾ `"0"` (ഒപ്പം `0`) കാണിക്കുക. വിലനിർണ്ണയ നിരകളില്ലാത്ത ഒരു മോഡൽ കാറ്റലോഗ് സൗജന്യമായി (`free: true`) അടയാളപ്പെടുത്തുമ്പോഴോ ബിൽറ്റ്-ഇൻ ഫ്രീ മോഡൽ കാറ്റലോഗ് ലിസ്റ്റുചെയ്യുമ്പോഴോ `"0"` കാണിക്കുന്നു.
+- **അജ്ഞാത വില:** എൻട്രിയിൽ `pricing` കീ ഇല്ല.
+- **ക്രെഡിറ്റ് മീറ്ററുള്ള ദാതാക്കൾ** ( Kiro പോലുള്ളവ) ഒരു ടോക്കൺ എന്നതിലുപരി ഓരോ അഭ്യർത്ഥനയ്ക്കും ബിൽ. അവരുടെ എൻട്രികൾ അവർക്ക് മുമ്പ് ഉണ്ടായിരുന്ന സംഖ്യാ per-1M ഫീൽഡുകൾ സൂക്ഷിക്കുന്നു, കൂടാതെ ഓരോ ടോക്കൺ സ്ട്രിംഗ് ഫീൽഡുകളുമില്ല.
+- **വകഭേദങ്ങൾ** (reasoning-effort ids, no-thinking alises, Discovery and Gateway mirrors) അവർ പോകുന്ന മോഡലിൻ്റെ വില പകർത്തുക.
+- ഫീൽഡുകൾ അടിസ്ഥാന നിരക്കുകൾ മാത്രം വഹിക്കുന്നു. ദൈർഘ്യമേറിയ സന്ദർഭ ടയറുകളും (സംഖ്യാ `long_context` ഫീൽഡ്) സേവന-ടയർ മൾട്ടിപ്ലയറുകളും (ഉദാഹരണത്തിന് Codex ഫാസ്റ്റ് അല്ലെങ്കിൽ ഫ്ലെക്സ്) `prompt` അല്ലെങ്കിൽ `completion` മാറ്റില്ല.
+- `x-api-key`, `anthropic-version` (പ്രതികരണം `{ "object": "list", "data": [...] }`) ഉള്ള ഒരു ആന്ത്രോപിക് ശൈലിയിലുള്ള അഭ്യർത്ഥന ഉൾപ്പെടെ എല്ലാ പ്രാമാണീകരണ ശൈലികൾക്കും ഒബ്ജക്റ്റ് സമാനമാണ്. നടപ്പിലാക്കൽ: `src/app/api/v1/models/catalogPricing.ts`.
+
+### മോഡൽ ഐഡി പ്രിഫിക്സുകൾ (`?prefix=`)
+
+മിക്ക മോഡലുകളും a യുടെ കീഴിൽ പരസ്യം ചെയ്യുന്നു** ദാതാവിൻ്റെ പ്രിഫിക്സ്** . നിങ്ങൾക്ക് ലഭിക്കുന്ന പ്രിഫിക്സാണ് `MODELS_CATALOG_PREFIX_MODE` ഫീച്ചർ ഫ്ലാഗ് നിയന്ത്രിക്കുന്നത്, അസാധുവാക്കാനും കഴിയും** അഭ്യർത്ഥന പ്രകാരം** എല്ലാവർക്കുമായി സെർവർ-വൈഡ് ക്രമീകരണം മാറ്റാതെ തന്നെ ഒരു ക്ലീൻ ലിസ്റ്റ് ആഗ്രഹിക്കുന്ന ഒരു ക്ലയൻ്റിന് ഉപയോഗപ്രദമായ ഒരു ചോദ്യ പാരാമീറ്റർ — ഉപയോഗിച്ച്:
 
 ```bash
-GET /v1/models?prefix=alias        # ഓരോ മോഡലിനും ഒരു id — ഹ്രസ്വ അപരനാമ പ്രിഫിക്സ്
-GET /v1/models?prefix=dual         # രണ്ട് രൂപങ്ങളും (സെർവർ ഡിഫോൾട്ട്)
-GET /v1/models?prefix=canonical    # പൂർണ്ണമായ പ്രൊവൈഡർ-id പ്രിഫിക്സ് മാത്രം
+GET /v1/models?prefix=alias        # one id per model — the short alias prefix
+GET /v1/models?prefix=dual         # both forms (server default)
+GET /v1/models?prefix=canonical    # only the full provider-id prefix
 ```
 
-| മോഡ്        | പുറപ്പെടുവിക്കുന്നത്                                         | കുറിപ്പുകൾ                                                                                                                                                                                                                             |
-| ----------- | ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dual`      | `cc/claude-sonnet-4-6` **കൂടാതെ** `claude/claude-sonnet-4-6` | **ഡിഫോൾട്ട്.** രണ്ട് id-കളും ഒരേ മോഡലിലേക്കാണ് റൂട്ട് ചെയ്യുന്നത്; ഏതെങ്കിലും ഒരു രൂപം ഹാർഡ്കോഡ് ചെയ്ത ക്ലയന്റ് കോൺഫിഗുകൾ തുടർന്നും പ്രവർത്തിക്കുന്നതിനാണ് ഇത് നിലനിർത്തിയിരിക്കുന്നത്. കാറ്റലോഗിന്റെ വലുപ്പം ഏകദേശം ഇരട്ടിയാക്കുന്നു. |
-| `alias`     | `cc/claude-sonnet-4-6`                                       | ഓരോ മോഡലിനും ഒരു എൻട്രി. വ്യത്യസ്തമായ അപരനാമമില്ലാത്ത പ്രൊവൈഡർമാരും അവരുടെ എൻട്രി പുറപ്പെടുവിക്കുന്നതിനാൽ ഒന്നും നഷ്ടപ്പെടുന്നില്ല.                                                                                                    |
-| `canonical` | `claude/claude-sonnet-4-6`                                   | പൂർണ്ണമായ പ്രൊവൈഡർ-id പ്രിഫിക്സിന് കീഴിൽ ഓരോ മോഡലിനും ഒരു എൻട്രി. വ്യത്യസ്തമായ അപരനാമമില്ലാത്ത പ്രൊവൈഡർമാരും (ഉദാ. `antigravity/…`, `agy/…`) അവരുടെ ഏക id ഇവിടെയും പുറപ്പെടുവിക്കുന്നതിനാൽ ഒന്നും നഷ്ടപ്പെടുന്നില്ല.                   |
+| മോഡ്        | പുറപ്പെടുവിക്കുന്നു                                         | കുറിപ്പുകൾ                                                                                                                                                                                                          |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dual`      | `cc/claude-sonnet-4-6`** ഒപ്പം** `claude/claude-sonnet-4-6` | **സ്ഥിരസ്ഥിതി.** രണ്ട് ഐഡികളും ഒരേ മോഡലിലേക്ക് പോകുന്നു; ഒന്നുകിൽ ഹാർഡ്കോഡ് ചെയ്ത ക്ലയൻ്റ് കോൺഫിഗറേഷനുകൾ തുടർന്നും പ്രവർത്തിക്കുന്നു. കാറ്റലോഗ് ഏകദേശം ഇരട്ടിയാക്കുന്നു.                                            |
+| `alias`     | `cc/claude-sonnet-4-6`                                      | ഓരോ മോഡലിനും ഒരു എൻട്രി. ഒരു പ്രത്യേക അപരനാമമില്ലാത്ത ദാതാക്കൾ ഇപ്പോഴും അവരുടെ എൻട്രി പുറപ്പെടുവിക്കുന്നു, അതിനാൽ ഒന്നും നഷ്ടപ്പെടുന്നില്ല.                                                                         |
+| `canonical` | `claude/claude-sonnet-4-6`                                  | പൂർണ്ണ പ്രൊവൈഡർ-ഐഡി പ്രിഫിക്സിന് കീഴിൽ ഓരോ മോഡലിനും ഒരു എൻട്രി. ഒരു പ്രത്യേക അപരനാമമില്ലാത്ത (ഉദാ `antigravity/…`, `agy/…`) ദാതാക്കൾ അവരുടെ ഒറ്റ ഐഡി ഇവിടെയും പുറപ്പെടുവിക്കുന്നു, അതിനാൽ ഒന്നും നഷ്ടപ്പെടുന്നില്ല. |
 
-ക്വറി പാരാമീറ്റർ ഇല്ലാതെയും ഒരു `dual`-മോഡ് മിറർ തിരിച്ചറിയാം: അതിൽ പ്രാഥമിക id-യിലേക്ക്
-ചൂണ്ടിക്കാണിക്കുന്ന ഒരു `parent` ഫീൽഡ് ഉണ്ടായിരിക്കും.
+ഒരു `dual` -mode മിറർ ക്വറി പാരാമീറ്റർ ഇല്ലാതെയും തിരിച്ചറിയാൻ കഴിയും: ഇത് പ്രാഥമിക ഐഡിയിലേക്ക് പോയിൻ്റ് ചെയ്യുന്ന ഒരു `parent` ഫീൽഡ് വഹിക്കുന്നു. നിലവിലുള്ള ഒരു മോഡലിൽ ഓപ്പറേറ്റർ-നിർവചിച്ച മെറ്റാഡാറ്റ (ഉദാഹരണത്തിന്, അതിൻ്റെ ഡിസ്പ്ലേ നാമം അല്ലെങ്കിൽ ടോക്കൺ പരിധികൾ) രണ്ട് ഫോമുകളും പരസ്യപ്പെടുത്തുമ്പോൾ രണ്ട് വരികൾക്കും ബാധകമാണ്. ഇത് പ്രസിദ്ധീകരിച്ച ഐഡികളെയോ കാറ്റലോഗിൻ്റെ ദൃശ്യപരത നിയമങ്ങളെയോ മാറ്റില്ല. വരികൾ വേർതിരിക്കാൻ പ്രതികരണത്തിന് ഡ്യൂപ്ലിക്കേറ്റ് ഡിസ്പ്ലേ പേരുകൾ പ്രിഫിക്സ് ചെയ്യാൻ കഴിയും.
 
-മോഡൽ പിക്കർ റെൻഡർ ചെയ്യുന്ന ക്ലയന്റുകൾ `?prefix=alias` അഭ്യർത്ഥിക്കണം —
-[OmniCopilot VS Code എക്സ്റ്റൻഷൻ](../guides/VSCODE-COPILOT.md) ചെയ്യുന്നതും ഇതാണ്.
+ഒരു മോഡൽ പിക്കർ റെൻഡർ ചെയ്യുന്ന ക്ലയൻ്റുകൾ `?prefix=alias` — അഭ്യർത്ഥിക്കണം, [OmniCopilot VS കോഡ് വിപുലീകരണം](../guides/VSCODE-COPILOT.md) ഇതാണ് ചെയ്യുന്നത്.
 
-### ഓരോന്നായി മറച്ച ചാറ്റ് മോഡലുകൾ
+### ഡിസ്കവറി ഫിൽട്ടറുകൾ (`?capability=`, `?min_context=`, `?kind=`, `?q=`)
 
-ദാതാവിന്റെ പേജിൽ **മറച്ചത്** എന്ന് അടയാളപ്പെടുത്തിയ മോഡൽ കാറ്റലോഗിൽ നിന്ന് ഒഴിവാക്കപ്പെടും; അതിനെ വ്യക്തമായി അഭ്യർഥിച്ചാൽ HTTP `404` / `model_not_found` ഉപയോഗിച്ച് നിരസിക്കും. പരിശോധന ദാതാവിന്റെ അപരനാമങ്ങൾ, അനുയോജ്യമായ ദാതാക്കളുടെ നോഡ് പ്രിഫിക്സുകൾ, കണക്ഷന്റെ സ്ഥിരസ്ഥിതി മൂല്യങ്ങൾ എന്നിവ പരിഗണിച്ച് നിർണയിച്ച ദാതാവിനെയും മോഡലിനെയും ഉപയോഗിക്കുന്നു. Combo മറച്ച ലക്ഷ്യങ്ങളെ ഒഴിവാക്കി ദൃശ്യമാകുന്ന മറ്റൊരു ലക്ഷ്യം ഉപയോഗിക്കാം; പ്രവർത്തിപ്പിക്കാവുന്ന ലക്ഷ്യം ഒന്നും ശേഷിക്കുന്നില്ലെങ്കിൽ അതേ പിശക് കോഡ് തിരികെ നൽകും. മോഡൽ വീണ്ടും കാണിക്കുന്നത് അടുത്ത അഭ്യർഥന മുതൽ പ്രാബല്യത്തിൽ വരും. ചിത്രങ്ങൾക്ക് മാത്രം ബാധകമായ ദൃശ്യതാ ക്രമീകരണങ്ങളുടെ ഓവർറൈഡുകൾ അതേ ID ഉള്ള ചാറ്റ് മോഡലിനെ മറയ്ക്കില്ല.
+ഓപ്റ്റ്-ഇൻ ഡിസ്കവറി ഫിൽട്ടറുകൾ `GET /v1/models` സ്വീകരിക്കുന്നു. അവയൊന്നും കൂടാതെ പ്രതികരണത്തിന് മാറ്റമില്ല. കോളർ ഇതിനകം കാണുന്ന കാറ്റലോഗ് അവർ ചുരുക്കുന്നു (API-കീ അനുമതികൾ ആദ്യം ബാധകമാണ്), കൂടാതെ അവർ OpenAI-ശൈലി `limit` / `after` പേജിംഗിന് മുമ്പായി പ്രവർത്തിക്കുന്നു:
 
-ഓരോ മോഡലിനുമുള്ള ഈ ക്രമീകരണം [മോഡൽ പ്രദർശനത്തിന്റെ അനുവദനീയവും നിരോധിതവുമായ പട്ടികകളിൽ](../routing/MODEL_EXPOSURE_LIST.md) നിന്ന് വേറിട്ടതാണ്. ആ പട്ടികകൾ വ്യക്തമായ അഭ്യർഥന അയയ്ക്കുന്നത് നിലനിർത്തിക്കൊണ്ട് കാറ്റലോഗിലെ പ്രദർശനവും സ്വയമേവയുള്ള റൂട്ടിംഗിന്റെ സ്ഥാനാർഥികളും ഫിൽട്ടർ ചെയ്യുന്നു. API കീയുടെ മോഡൽ അനുമതികൾ സ്വതന്ത്രമായി തുടർന്നും ബാധകമാണ്. കാറ്റലോഗിന്റെ സ്ഥിരസ്ഥിതി പ്രിഫിക്സ് മോഡ് `dual` തന്നെയായിരിക്കും.
+```bash
+GET /v1/models?capability=vision&capability=tool_calling   # every listed capability must be true
+GET /v1/models?capability=vision,reasoning&min_context=200000
+GET /v1/models?kind=embedding                              # catalog `type`; rows without one are `chat`
+GET /v1/models?q=sonnet&limit=10                           # case-insensitive match on id or name
+```
+
+| പരം           | മൂല്യങ്ങൾ                                                                                           |
+| ------------- | --------------------------------------------------------------------------------------------------- |
+| `capability`  | `attachment`, `reasoning`, `structured_output`, `temperature`, `thinking`, `tool_calling`, `vision` |
+| `min_context` | `context_length` യുമായി താരതമ്യപ്പെടുത്തുമ്പോൾ നെഗറ്റീവ് അല്ലാത്ത പൂർണ്ണസംഖ്യ                       |
+| `kind`        | `chat`, `audio`, `embedding`, `image`, `moderation`, `music`, `rerank`, `video`                     |
+| `q`           | 1–200 പ്രതീകങ്ങൾ                                                                                    |
+
+ഒരു അജ്ഞാത മൂല്യം, അല്ലെങ്കിൽ ഒരു നോൺ-നെഗറ്റീവ് പൂർണ്ണസംഖ്യ അല്ലാത്ത ഒരു `min_context` (ഉദാഹരണത്തിന് `1.5`), HTTP `400` നൽകുന്നു, സന്ദേശം സാധുവായ മൂല്യങ്ങൾ പട്ടികപ്പെടുത്തുന്നു. നടപ്പിലാക്കൽ: `src/app/api/v1/models/catalogFilters.ts`.
+
+### മോഡൽ ഷോർട്ട്ലിസ്റ്റ് (`POST /v1/models/query`)
+
+`POST /v1/models/query` `GET /v1/models` അതേ ആധികാരികതയും ഓരോ കീ ദൃശ്യപരതയും ഉള്ള അതേ കാറ്റലോഗിൽ നിന്ന് ഒരു ഹ്രസ്വവും നിർണ്ണായകവുമായ ലിസ്റ്റ് നൽകുന്നു:
+
+```bash
+POST /v1/models/query
+Authorization: Bearer your-api-key
+Content-Type: application/json
+
+{ "capabilities": ["vision", "tool_calling"], "min_context": 128000, "max_output": 16000,
+  "kind": "chat", "q": "gpt", "owned_by": "openai", "exclude": ["openai/gpt-4o"], "limit": 5 }
+
+→ { "object": "list", "data": [ ...models ] }
+```
+
+ഓരോ ഫീൽഡും ഓപ്ഷണൽ ആണ്. `capabilities`, `exclude` ഒരു അറേ അല്ലെങ്കിൽ കോമയാൽ വേർതിരിച്ച സ്ട്രിംഗ് എടുക്കുക; `max_output` `max_output_tokens` മായി താരതമ്യം ചെയ്യുന്നു. ഫലങ്ങൾ `owned_by`, തുടർന്ന് `id` പ്രകാരം അടുക്കുന്നു. `limit` ഡിഫോൾട്ടുകൾ `20` ലേക്ക്, കൂടാതെ `100` ന് മുകളിലുള്ള മൂല്യങ്ങൾ `100` ൽ പരിമിതപ്പെടുത്തിയിരിക്കുന്നു. അസാധുവായ JSON, ഒരു അജ്ഞാത ഫീൽഡ് അല്ലെങ്കിൽ അസാധുവായ മൂല്യം HTTP `400` നൽകുന്നു.
+
+### വ്യക്തിഗതമായി മറച്ച ചാറ്റ് മോഡലുകൾ
+
+ഒരു മാതൃക അടയാളപ്പെടുത്തി** മറച്ചിരിക്കുന്നു** അതിൻ്റെ ദാതാവിൻ്റെ പേജിൽ കാറ്റലോഗിൽ നിന്ന് ഒഴിവാക്കുകയും വ്യക്തമായി ആവശ്യപ്പെടുമ്പോൾ HTTP `404` / `model_not_found` ഉപയോഗിച്ച് നിരസിക്കുകയും ചെയ്യുന്നു. പ്രൊവൈഡർ അപരനാമങ്ങൾ, അനുയോജ്യമായ-ദാതാവിൻ്റെ നോഡ് പ്രിഫിക്സുകൾ, കണക്ഷൻ ഡിഫോൾട്ടുകൾ എന്നിവ ഉൾപ്പെടെ, പരിഹരിച്ച ദാതാവിനെയും മോഡലിനെയും ചെക്ക് ഉപയോഗിക്കുന്നു. ഒരു കോംബോ മറഞ്ഞിരിക്കുന്ന ലക്ഷ്യങ്ങൾ ഒഴിവാക്കുകയും ദൃശ്യമായ ഒരു സഹോദരനെ ഉപയോഗിക്കുകയും ചെയ്യാം; എക്സിക്യൂട്ടബിൾ ടാർഗെറ്റ് അവശേഷിക്കുന്നില്ലെങ്കിൽ, അത് അതേ പിശക് കോഡ് നൽകുന്നു. മറച്ചത് മാറ്റുന്നത് അടുത്ത അഭ്യർത്ഥനയിൽ പ്രാബല്യത്തിൽ വരും. ഇമേജ്-ഒൺലി വിസിബിലിറ്റി ഓവർറൈഡുകൾ അതേ ID ഉപയോഗിച്ച് ചാറ്റ് മോഡൽ മറയ്ക്കില്ല.
+
+ഈ വ്യക്തിഗത മോഡൽ ക്രമീകരണം [മോഡൽ എക്സ്പോഷർ allow/deny ലിസ്റ്റുകളിൽ](../routing/MODEL_EXPOSURE_LIST.md) നിന്ന് വ്യത്യസ്തമാണ്, ഇത് വ്യക്തമായ ഡിസ്പാച്ച് നിലനിർത്തിക്കൊണ്ട് കാറ്റലോഗ് പരസ്യങ്ങളും യാന്ത്രിക-റൂട്ടിംഗ് കാൻഡിഡേറ്റുകളും ഫിൽട്ടർ ചെയ്യുന്നു. API-കീ മോഡൽ അനുമതികൾ സ്വതന്ത്രമായി പ്രയോഗിക്കുന്നത് തുടരുന്നു. സ്ഥിരസ്ഥിതി കാറ്റലോഗ് പ്രിഫിക്സ് മോഡ് `dual` ആയി തുടരുന്നു.
 
 ### ചിന്തിക്കാത്ത മോഡൽ വകഭേദങ്ങൾ
 
-ചിന്തിക്കാൻ ശേഷിയുള്ള Claude മോഡലുകൾക്കായി, `/v1/models` `claude-3-omniroute-no-thinking/` എന്ന പ്രിഫിക്സുള്ള id അടങ്ങിയ ഒരു **ചിന്തിക്കാത്ത** വകഭേദവും പരസ്യപ്പെടുത്തുന്നു:
+ചിന്തിക്കാൻ കഴിവുള്ള Claude മോഡലുകൾക്കായി, `/v1/models` പരസ്യവും a** ചിന്തിക്കുന്നില്ല** `no-think/` ഉപയോഗിച്ച് പ്രിഫിക്സ് ചെയ്തിരിക്കുന്ന ഐഡി വേരിയൻ്റ്:
 
 ```
-claude-3-omniroute-no-thinking/<provider>/<model>
+no-think/<provider>/<model>
 ```
 
-ഈ id തിരഞ്ഞെടുക്കുന്നത് (ഉദാ. എല്ലായ്പ്പോഴും ഒരു `thinking` ബ്ലോക്ക് ചേർക്കുന്ന Claude Code കോൺഫിഗിൽ) റീസണിംഗ് അടിച്ചമർത്തിക്കൊണ്ട് യഥാർഥ `<provider>/<model>`-ലേക്ക് തിരികെ റിസോൾവ് ചെയ്യുന്നു — `/v1/messages` പാതയിൽ `thinking:{type:"disabled"}`, അല്ലെങ്കിൽ `/v1/chat/completions` പാതയിൽ `reasoning`/`reasoning_effort` ഫീൽഡുകൾ ഒഴിവാക്കപ്പെടുന്നു. ചിന്തനത്തെ പിന്തുണയ്ക്കുകയും **അതോടൊപ്പം** `disabled` അംഗീകരിക്കുകയും ചെയ്യുന്ന Claude-ഫാമിലി മോഡലുകൾക്ക് മാത്രമാണ് ഈ വകഭേദം പട്ടികപ്പെടുത്തുന്നത് (അതിനാൽ, ഉദാ. `disabled` നിരസിക്കുന്ന അഡാപ്റ്റീവ്-ഒൺലി മോഡലുകൾ ഒഴിവാക്കപ്പെടുന്നു). `ModelSpec.noThinkingAlias` വഴി ഓപ്പറേറ്റർമാർക്ക് ഓരോ മോഡലിനും ഈ വകഭേദം നിർബന്ധമായി ഓൺ അല്ലെങ്കിൽ ഓഫ് ചെയ്യാം.
+ഈ ഐഡി തിരഞ്ഞെടുക്കുന്നത് (ഉദാഹരണത്തിന്, എല്ലായ്പ്പോഴും ഒരു `thinking` ബ്ലോക്ക് അറ്റാച്ചുചെയ്യുന്ന ഒരു Claude കോഡ് കോൺഫിഗറിൽ) `/v1/messages` പാതയിലെ യുക്തിസഹമായ — `thinking:{type:"disabled"}` അല്ലെങ്കിൽ `/v1/chat/completions` പാതയിൽ ഡ്രോപ്പ് ചെയ്ത `reasoning`/`reasoning_effort` ഫീൽഡുകൾ ഉപയോഗിച്ച് യഥാർത്ഥ `<provider>/<model>` യിലേക്ക് മടങ്ങുന്നു. ചിന്തയെ പിന്തുണയ്ക്കുന്ന ക്ലോഡ്-ഫാമിലി മോഡലുകൾക്ക് മാത്രമാണ് വേരിയൻ്റ് ലിസ്റ്റ് ചെയ്തിരിക്കുന്നത്** ഒപ്പം** ബഹുമാനം `disabled` (അതിനാൽ `disabled` നിരസിക്കുന്ന അഡാപ്റ്റീവ്-മാത്രം മോഡലുകൾ ഒഴിവാക്കിയിരിക്കുന്നു). ഓപ്പറേറ്റർമാർക്ക് `ModelSpec.noThinkingAlias` വഴി ഓരോ മോഡലിനും വേരിയൻ്റ് നിർബന്ധമാക്കാം അല്ലെങ്കിൽ ഓഫാക്കാനാകും.
 
 ---
 
-## പ്രൊവൈഡർ പ്ലഗിൻ മാനിഫെസ്റ്റ്
+## Provider പ്ലഗിൻ മാനിഫെസ്റ്റ്
 
 ```bash
 GET /api/v1/provider-plugin-manifest
 ```
 
-Bifrost, CLIProxyAPI, ഭാവിയിലെ sidecar റൗട്ടറുകൾ എന്നിവ ഉപയോഗിക്കുന്ന JSON-സുരക്ഷിതമായ പ്രൊവൈഡർ പ്ലഗിൻ മാനിഫെസ്റ്റ് തിരികെ നൽകുന്നു. TypeScript പ്രൊവൈഡർ രജിസ്ട്രിയിൽനിന്നാണ് പ്രതികരണം സൃഷ്ടിക്കുന്നത്; OAuth ക്ലയന്റ് രഹസ്യങ്ങൾ, റൺടൈം എൻവയോൺമെന്റ് റെസല്യൂഷൻ, എക്സിക്യൂട്ടർ ഫംഗ്ഷനുകൾ, അഭ്യർത്ഥനാ ഹെഡറുകൾ, അക്കൗണ്ട് ഡാറ്റ എന്നിവ മനഃപൂർവം ഒഴിവാക്കുന്നു.
+Bifrost, CLIProxyAPI, ഭാവിയിലെ sidecar റൂട്ടറുകൾ എന്നിവ ഉപയോഗിക്കുന്ന JSON-സുരക്ഷിതമായ provider പ്ലഗിൻ മാനിഫെസ്റ്റ് നൽകുന്നു. TypeScript provider രജിസ്ട്രിയിൽ നിന്നാണ് പ്രതികരണം സൃഷ്ടിക്കുന്നത്. OAuth client secrets, runtime environment resolution, executor functions, request headers, account data എന്നിവ ഉദ്ദേശപൂർവം ഒഴിവാക്കുന്നു.
 
-ഒരു sidecar പ്രോസസിന് പുറത്തായി പ്രവർത്തിക്കുകയും
-`open-sse/config/providerPluginManifestRegistry.ts` നേരിട്ട് ഇമ്പോർട്ട് ചെയ്യാൻ കഴിയാതിരിക്കുകയും ചെയ്യുമ്പോൾ ഈ എൻഡ്പോയിന്റ് ഉപയോഗിക്കുക.
+ഒരു sidecar out-of-process ആയി പ്രവർത്തിക്കുകയും
+`open-sse/config/providerPluginManifestRegistry.ts` നേരിട്ട് ഇറക്കുമതി ചെയ്യാൻ കഴിയാതിരിക്കുകയും ചെയ്യുമ്പോൾ ഈ endpoint ഉപയോഗിക്കുക.
 
 ---
 
-## അനുയോജ്യതാ എൻഡ്പോയിന്റുകൾ
+## ElevenLabs ഓഡിയോ ജനറേഷൻ
 
-| രീതി | പാത                                       | ഫോർമാറ്റ്                              |
-| ---- | ----------------------------------------- | -------------------------------------- |
-| POST | `/v1/chat/completions`                    | OpenAI                                 |
-| POST | `/v1/messages`                            | Anthropic                              |
-| POST | `/v1/responses`                           | OpenAI Responses                       |
-| POST | `/v1/embeddings`                          | OpenAI                                 |
-| POST | `/v1/images/generations`                  | OpenAI Images                          |
-| POST | `/v1/images/edits`                        | OpenAI Images (എഡിറ്റ്/ഇൻപെയിന്റ്)     |
-| POST | `/v1/videos/generations`                  | OpenAI-ശൈലിയിലുള്ള വീഡിയോ സൃഷ്ടിക്കൽ   |
-| POST | `/v1/music/generations`                   | OpenAI-ശൈലിയിലുള്ള സംഗീത സൃഷ്ടിക്കൽ    |
-| POST | `/v1/audio/transcriptions`                | OpenAI Audio (STT)                     |
-| POST | `/v1/audio/speech`                        | OpenAI TTS (ഓഡിയോ ബോഡി മടക്കിനൽകുന്നു) |
-| POST | `/v1/rerank`                              | Cohere/Voyage-ശൈലിയിലുള്ള റീറാങ്ക്     |
-| POST | `/v1/classify`                            | Jina ക്ലാസിഫൈ (`api.jina.ai`)          |
-| POST | `/v1/segment`                             | Jina സെഗ്മെന്റർ (`segment.jina.ai`)    |
-| POST | `/v1/moderations`                         | OpenAI Moderations                     |
-| GET  | `/v1/models`                              | OpenAI                                 |
-| POST | `/v1/messages/count_tokens`               | Anthropic                              |
-| GET  | `/v1beta/models`                          | Gemini                                 |
-| POST | `/v1beta/models/{...path}`                | Gemini generateContent                 |
-| POST | `/v1/api/chat`                            | Ollama                                 |
-| GET  | `/api/v1/vscode/{token}/`                 | OpenAI കാറ്റലോഗ് അപരനാമം               |
-| GET  | `/api/v1/vscode/{token}/models`           | OpenAI മോഡലുകളുടെ അപരനാമം              |
-| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI ടോക്കണൈസ്ഡ് അപരനാമം             |
-| POST | `/api/v1/vscode/{token}/responses`        | OpenAI Responses ടോക്കണൈസ്ഡ് അപരനാമം   |
-| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama ടോക്കണൈസ്ഡ് അപരനാമം             |
-| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama ടാഗുകളുടെ ടോക്കണൈസ്ഡ് അപരനാമം   |
+നിങ്ങളുടെ ElevenLabs API key ഉപയോഗിച്ച് OmniRoute-ൽ ഒരു `elevenlabs` provider connection കോൺഫിഗർ ചെയ്യുക. ക്ലയന്റുകൾ അവരുടെ **OmniRoute** key ഉപയോഗിച്ച് authenticate ചെയ്യുന്നു (`Authorization: Bearer $OMNIROUTE_API_KEY`); gateway സംഭരിച്ചിരിക്കുന്ന provider key-യെ `xi-api-key` ആയി നൽകുന്നു. ElevenLabs key ഒരിക്കലും gateway bearer token ആയി അയയ്ക്കരുത്.
 
-എല്ലാ POST റൂട്ടുകളും ഒരേ ഘടന പിന്തുടരുന്നു: `Bearer your-api-key` + Zod സാധൂകരിച്ച JSON ബോഡി (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema` മുതലായവ; `src/shared/validation/schemas.ts` കാണുക). സ്കീമ പരാജയപ്പെട്ടാൽ 4xx മടക്കിനൽകും.
+| രീതി | പാത                         | പ്രതികരണം                                     | API key endpoint വിഭാഗം |
+| ---- | --------------------------- | --------------------------------------------- | ----------------------- |
+| POST | `/v1/sound-generation`      | Native ഓഡിയോ ബൈറ്റുകൾ                         | `elevenlabs`            |
+| POST | `/v1/music`                 | Native ഓഡിയോ ബൈറ്റുകൾ                         | `music`                 |
+| POST | `/v1/music/stream`          | Streaming ഓഡിയോ ബൈറ്റുകൾ                      | `music`                 |
+| POST | `/v1/music/detailed`        | Native multipart ഓഡിയോയും composition plan-ഉം | `music`                 |
+| POST | `/v1/music/detailed/stream` | Native SSE metadata-യും ഓഡിയോ chunks-ഉം       | `music`                 |
+| POST | `/v1/music/plan`            | JSON composition plan                         | `music`                 |
 
-`Authorization: Bearer ...` ചേർക്കാൻ കഴിയാത്ത ക്ലയന്റുകൾക്കായി, ക്വറി-സ്ട്രിങ് അനുയോജ്യത (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) വഴിയോ താഴെ രേഖപ്പെടുത്തിയിരിക്കുന്ന സമർപ്പിത `/api/v1/vscode/{token}/...` എൻഡ്പോയിന്റുകൾ വഴിയോ URL-ൽ API കീകൾ OmniRoute സ്വീകരിക്കുന്നു.
+ഈ endpoints നിലവിലുള്ള `/v1/audio/speech`, `/v1/audio/transcriptions`,
+`/v1/voices`, `/v1/text-to-speech/{voiceId}`, `/v1/speech-to-text` റൂട്ടുകൾക്ക് പൂരകമാണ്. Native JSON fields-ഉം
+`output_format`, `enable_logging` പോലുള്ള query parameters-ഉം മാറ്റമില്ലാതെ സംരക്ഷിക്കുന്നു.
+`/v1/music/detailed` പ്രതികരണങ്ങളിലെ multipart boundaries നിലനിർത്തുന്നു; അവ multipart ആയി parse ചെയ്യുക.
+`/v1/music/detailed/stream` composition metadata-യും SSE events-ലെ
+base64 audio chunks-ഉം ഉൾക്കൊള്ളുന്ന `text/event-stream` നൽകുന്നു. എല്ലാ ആറ് റൂട്ടുകളും CORS preflight പിന്തുണയ്ക്കുന്നു.
 
 ```bash
-# റീറാങ്ക് (ക്ലൗഡ് രജിസ്ട്രി പ്രൊവൈഡർ, അല്ലെങ്കിൽ "<prefix>/<model>" എന്ന രൂപത്തിലുള്ള OpenAI-അനുയോജ്യമായ പ്രൊവൈഡർ നോഡ്)
+export OMNIROUTE_BASE_URL="http://localhost:20128"
+export OMNIROUTE_API_KEY="your-omniroute-api-key"
+
+# ഒരു ചെറിയ sound effect. ദൈർഘ്യം: 0.5 മുതൽ 30 സെക്കൻഡ് വരെ.
+curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/sound-generation?output_format=mp3_44100_128" \
+  -H "Authorization: Bearer $OMNIROUTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text":"A single soft bell chime","duration_seconds":1,"model_id":"eleven_text_to_sound_v2"}' \
+  --output effect.mp3
+
+# Music-ന്റെ ദൈർഘ്യം മില്ലിസെക്കൻഡിൽ രേഖപ്പെടുത്തുന്നു: 3000 മുതൽ 600000 വരെ.
+curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music?output_format=mp3_44100_128" \
+  -H "Authorization: Bearer $OMNIROUTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"prompt":"Gentle instrumental piano","music_length_ms":10000,"force_instrumental":true,"model_id":"music_v1"}' \
+  --output music.mp3
+```
+
+ക്രമാനുസൃതമായ ഓഡിയോ delivery-ക്കായി അതേ JSON body ഉപയോഗിച്ച് `/v1/music/stream` ഉപയോഗിക്കുക. Composition-ൽ
+`prompt` അല്ലെങ്കിൽ `composition_plan` ഇവയിൽ കൃത്യമായി ഒന്ന് മാത്രമേ സ്വീകരിക്കൂ; `/v1/music/plan`-ന് `prompt`
+ആവശ്യമാണ്, കൂടാതെ ഐച്ഛികമായി `source_composition_plan` സ്വീകരിക്കുന്നു. Native schemas അധിക
+provider fields സംരക്ഷിക്കുന്നതിനാൽ composition-plan versions-ഉം fine-tuning options-ഉം ElevenLabs-ലേക്ക് എത്തുന്നു.
+
+ഏകീകൃത `/v1/music/generations` endpoint `elevenlabs/music_v1`,
+`elevenlabs/music_v2`, `elevenlabs/music_v2_5` എന്നിവയും സ്വീകരിക്കുന്നു. സജീവമായ ElevenLabs connection ഉണ്ടെങ്കിൽ,
+ഈ models music catalog-ൽ ലഭ്യമാകും. ഈ endpoint
+`{"created":...,"data":[{"b64_json":"...","format":"mp3"}]}` നൽകുന്നു. ഇതിലെ `duration` field
+സെക്കൻഡുകളിലാണ്, അത് `music_length_ms`-ലേക്ക് map ചെയ്യുന്നു; വ്യക്തമായി നൽകിയ `music_length_ms`-ന് മുൻഗണനയുണ്ട്.
+`instrumental`, `force_instrumental`-ലേക്ക് map ചെയ്യുന്നു; native field-ന് മുൻഗണനയുണ്ട്.
+Streaming-നായി native streaming endpoints-ഉം composition plan മാത്രം അടിസ്ഥാനമാക്കിയുള്ള
+requests-നായി native composition endpoint-ഉം ഉപയോഗിക്കുക.
+
+```bash
+curl --fail-with-body "$OMNIROUTE_BASE_URL/v1/music/generations" \
+  -H "Authorization: Bearer $OMNIROUTE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"model":"elevenlabs/music_v1","prompt":"Gentle instrumental piano","duration":10,"instrumental":true}'
+```
+
+Upstream call നടത്തുന്നതിന് മുമ്പ് endpoint, model, budget, connection നിയന്ത്രണങ്ങൾ പ്രയോഗിക്കുന്നു. Native
+routes upstream status codes-ഉം error bodies-ഉം മാറ്റമില്ലാതെ തിരികെ നൽകുന്നു; plan restriction-നുള്ള `402`-ഉം
+quota limit-നുള്ള `429`-ഉം ഇതിൽ ഉൾപ്പെടുന്നു. ലഭ്യമെങ്കിൽ `character-cost`, `song-id`, `request-id`, `retry-after`
+headers സംരക്ഷിക്കുന്നു. സൗജന്യ credit balance ഉണ്ടായിരിക്കുന്നത് എല്ലാ music models-ലേക്കും,
+output formats-ലേക്കും API features-ലേക്കും പ്രവേശനം ഉറപ്പാക്കുന്നില്ല: ഓരോ request-ന്റെയും entitlement ElevenLabs ആണ് തീരുമാനിക്കുന്നത്.
+ഏകീകൃത endpoint error status codes-നെ OmniRoute-ന്റെ normalized error envelope-ൽ സംരക്ഷിക്കുന്നു.
+
+Upstream contracts: [sound effects](https://elevenlabs.io/docs/api-reference/text-to-sound-effects/convert),
+[music composition](https://elevenlabs.io/docs/api-reference/music/compose), [streaming music details](https://elevenlabs.io/docs/api-reference/music/compose-detailed-stream).
+
+---
+
+## അനുയോജ്യത അന്തിമ പോയിൻ്റുകൾ
+
+| രീതി | പാത                                       | ഫോർമാറ്റ്                               |
+| ---- | ----------------------------------------- | --------------------------------------- |
+| POST | `/v1/chat/completions`                    | OpenAI                                  |
+| POST | `/v1/messages`                            | Anthropic                               |
+| POST | `/v1/responses`                           | OpenAI പ്രതികരണങ്ങൾ                     |
+| GET  | `/v1/responses/{id}`                      | പശ്ചാത്തല പ്രതികരണ നില                  |
+| POST | `/v1/responses/{id}/cancel`               | ഒരു പശ്ചാത്തല പ്രതികരണം റദ്ദാക്കുക      |
+| POST | `/v1/responses/{id}/steer`                | ഒരു Codex ആപ്പ്-സെർവർ തിരിയുക           |
+| POST | `/v1/embeddings`                          | OpenAI                                  |
+| POST | `/v1/images/generations`                  | OpenAI ചിത്രങ്ങൾ                        |
+| POST | `/v1/images/edits`                        | OpenAI ചിത്രങ്ങൾ (edit/inpaint)         |
+| POST | `/v1/videos/generations`                  | OpenAI-രീതിയിലുള്ള വീഡിയോ ജനറേഷൻ        |
+| POST | `/v1/music/generations`                   | ഓപ്പൺഎഐ-സ്റ്റൈൽ മ്യൂസിക് ജനറേഷൻ         |
+| POST | `/v1/audio/transcriptions`                | OpenAI ഓഡിയോ (STT)                      |
+| POST | `/v1/audio/speech`                        | OpenAI TTS (ഓഡിയോ ബോഡി തിരികെ നൽകുന്നു) |
+| POST | `/v1/rerank`                              | Cohere/Voyage-style rerank              |
+| POST | `/v1/classify`                            | ജിന തരംതിരിക്കുക (`api.jina.ai`)        |
+| POST | `/v1/segment`                             | ജിന സെഗ്മെൻ്റർ (`segment.jina.ai`)      |
+| POST | `/v1/moderations`                         | OpenAI മോഡറേഷനുകൾ                       |
+| POST | `/v1/systemone`                           | സിസ്റ്റം വൺ ടൈപ്പ് ചെയ്ത തീരുമാനങ്ങൾ    |
+| POST | `/v1/decisions`                           | OpenAI തീരുമാനങ്ങൾ (നേറ്റീവ്)           |
+| GET  | `/v1/systemone/models`                    | തീരുമാന-മോഡൽ കാറ്റലോഗ്                  |
+| GET  | `/v1/models`                              | OpenAI                                  |
+| POST | `/v1/models/query`                        | ഫിൽട്ടർ ചെയ്ത മോഡൽ ഷോർട്ട്ലിസ്റ്റ്      |
+| POST | `/v1/messages/count_tokens`               | Anthropic                               |
+| GET  | `/v1beta/models`                          | Gemini                                  |
+| POST | `/v1beta/models/{...path}`                | Gemini generateContent                  |
+| POST | `/v1/api/chat`                            | Ollama                                  |
+| GET  | `/api/v1/vscode/{token}/`                 | OpenAI കാറ്റലോഗ് അപരനാമം                |
+| GET  | `/api/v1/vscode/{token}/models`           | OpenAI മോഡലുകൾ അപരനാമം                  |
+| POST | `/api/v1/vscode/{token}/chat/completions` | OpenAI ടോക്കണൈസ്ഡ് അപരനാമം              |
+| POST | `/api/v1/vscode/{token}/responses`        | OpenAI പ്രതികരണങ്ങൾ ടോക്കണൈസ്ഡ് അപരനാമം |
+| POST | `/api/v1/vscode/{token}/api/chat`         | Ollama ടോക്കണൈസ്ഡ് അപരനാമം              |
+| GET  | `/api/v1/vscode/{token}/api/tags`         | Ollama ടാഗുകൾ ടോക്കണൈസ്ഡ് അപരനാമം       |
+
+എല്ലാ POST റൂട്ടുകളും ഒരേ ആകൃതിയാണ് പിന്തുടരുന്നത്: `Bearer your-api-key` + Zod-സാധുതയുള്ള JSON ബോഡി (`v1RerankSchema`, `v1ModerationSchema`, `v1AudioSpeechSchema`, മുതലായവ, `src/shared/validation/schemas.ts` കാണുക). സ്കീമ പരാജയത്തിൽ 4xx തിരികെ നൽകുന്നു.
+
+`Authorization: Bearer ...` അറ്റാച്ചുചെയ്യാൻ കഴിയാത്ത ക്ലയൻ്റുകൾക്കായി, OmniRoute URL ൽ API കീകൾ സ്വീകരിക്കുന്നു, ഒന്നുകിൽ ക്വറി-സ്ട്രിംഗ് കോംപാറ്റിബിലിറ്റി (`?token=...`, `?apiKey=...`, `?api_key=...`, `?key=...`) അല്ലെങ്കിൽ താഴെ രേഖപ്പെടുത്തിയിട്ടുള്ള ഡെഡിക്കേറ്റഡ് `/api/v1/vscode/{token}/...` എൻഡ് പോയിൻ്റുകൾ വഴി.
+
+```bash
+# Rerank (cloud registry provider, or an OpenAI-compatible provider node as "<prefix>/<model>")
 POST /v1/rerank      { "model": "jina-ai/jina-reranker-v3.5", "query": "...", "documents": ["..."] }
 
-# Jina ക്ലാസിഫൈ (Foundation API ക്രെഡൻഷ്യലുകൾ)
+# Jina classify (Foundation API credentials)
 POST /v1/classify    { "model": "jina-embeddings-v5-text-small", "input": ["..."], "labels": ["a", "b"] }
 
-# Jina സെഗ്മെന്റർ
+# Jina segmenter
 POST /v1/segment     { "content": "...", "return_chunks": true }
 
-# Jina തിരയൽ (s.jina.ai; പ്രൊവൈഡർ അപരനാമങ്ങൾ: jina-search, jina-ai, jina)
+# Jina search (s.jina.ai; provider aliases: jina-search, jina-ai, jina)
 POST /v1/search      { "query": "...", "provider": "jina-search" }
 
-# മോഡറേഷനുകൾ
+# Moderations
 POST /v1/moderations { "model": "omni-moderation-latest", "input": "..." }
 
-# TTS — audio/mpeg (അല്ലെങ്കിൽ അഭ്യർത്ഥിച്ച ഫോർമാറ്റ്) ബോഡി മടക്കിനൽകുന്നു
-POST /v1/audio/speech { "model": "openai/tts-1", "input": "Hello", "voice": "alloy" }
+# TTS — returns audio/mpeg (or requested format) body
+POST /v1/audio/speech { "model": "<provider>/<tts-model>", "input": "Hello", "voice": "alloy" }
 
-# Soniox TTS-ന് ഒരു ഭാഷയും വോയിസും ആവശ്യമാണ്: `language`-ന്റെ ഡിഫോൾട്ട് "en" ആണ്; വോയിസ് നൽകിയിട്ടില്ലെങ്കിൽ
-# അല്ലെങ്കിൽ OpenAI-യുടെ സ്റ്റോക്ക് വോയിസ് നാമമാണെങ്കിൽ (alloy, nova, …), അത് "Adrian" ആയി മാറുന്നു
+# Soniox TTS requires a language and a voice: `language` defaults to "en"; a missing
+# voice or an OpenAI stock voice name (alloy, nova, …) becomes "Adrian"
 POST /v1/audio/speech { "model": "soniox/tts-rt-v1", "input": "Xin chào", "voice": "Adrian", "language": "vi" }
 
-# ചിത്രം എഡിറ്റ് ചെയ്യൽ (multipart)
+# Vercel AI Gateway TTS: "vercel-ai-gateway/<creator>/<model>" or "vag/<creator>/<model>", on the same
+# API key connection as chat; response_format is mp3 (default), wav, opus, aac, flac or pcm
+POST /v1/audio/speech { "model": "vag/spacexai/grok-tts", "input": "Hello" }
+
+# Local Ollama TTS (Ollama 0.40.9 or newer, no key). The address is fixed at localhost:11434, so
+# OmniRoute in a container needs host networking to reach an Ollama on the host. Returns wav by default;
+# response_format "pcm" returns raw audio/L16, and formats other than wav, pcm and mp3 return 400
+# ("mp3" is accepted, but the audio comes back as wav)
+POST /v1/audio/speech { "model": "ollama-local/phonon", "input": "Hello" }
+
+# Image edit (multipart)
 POST /v1/images/edits  -F image=@input.png -F prompt="..." -F mask=@mask.png
 
-# വീഡിയോ / സംഗീത സൃഷ്ടിക്കൽ (പ്രൊവൈഡർ-പ്രിഫിക്സ് ചെയ്ത മോഡൽ ഐഡി)
+# Video / music generation (provider-prefixed model id)
 POST /v1/videos/generations { "model": "runway/gen-3", "prompt": "..." }
 POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 ```
 
-> **റീറാങ്ക് പ്രൊവൈഡർ നോഡുകൾ:** `<node-prefix>/<model>` എന്ന രൂപത്തിൽ അഭിസംബോധന ചെയ്യുന്ന OpenAI-അനുയോജ്യമായ പ്രൊവൈഡർ നോഡുകളിലേക്കും
-> (oMLX, vLLM, Infinity, ഒരു ഗേറ്റ്വേയ്ക്ക് പിന്നിലുള്ള TEI, …) `POST /v1/rerank` റൂട്ട് ചെയ്യുന്നു. ലൂപ്പ്ബാക്ക്
-> നോഡുകൾക്ക് (`localhost`, `127.0.0.1`, `172.16.0.0/12`) എല്ലായ്പ്പോഴും യോഗ്യതയുണ്ട്. മറ്റേതെങ്കിലും
-> ഹോസ്റ്റിലുള്ള നോഡുകൾക്ക് — ഒരു LAN ബോക്സ് അല്ലെങ്കിൽ Tailscale പിയർ — ഓപ്പറേറ്റർ
-> `RERANK_REMOTE_PROVIDER_NODES` ഫീച്ചർ ഫ്ലാഗ് പ്രവർത്തനക്ഷമമാക്കുകയും നോഡിന്റെ അടിസ്ഥാന URL പ്രൊവൈഡർ
-> ഔട്ട്ബൗണ്ട് URL നയം (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) പാസാകുകയും ചെയ്താൽ മാത്രമേ യോഗ്യതയുള്ളൂ;
-> ക്ലൗഡ്-മെറ്റാഡാറ്റ ഹോസ്റ്റുകളിലേക്ക് ഒരിക്കലും റൂട്ട് ചെയ്യില്ല. മെമ്മറി എൻജിന്റെ റീറാങ്ക് ഘട്ടം ലൂപ്പ്ബാക്കിലൂടെ
-> ഈ റൂട്ട് വിളിക്കുന്നതിനാൽ, Memory ക്രമീകരണങ്ങളിലെ `rerankProviderModel`-നും ഇതേ നിയമം ബാധകമാണ്.
+> **റീറാങ്ക് പ്രൊവൈഡർ നോഡുകൾ:** `POST /v1/rerank` OpenAI-അനുയോജ്യമായ പ്രൊവൈഡർ നോഡുകളിലേക്കും (oMLX, vLLM, ഇൻഫിനിറ്റി, TEI ഒരു ഗേറ്റ്വേയ്ക്ക് പിന്നിൽ, …) `<node-prefix>/<model>` എന്ന് അഭിസംബോധന ചെയ്യപ്പെടുന്നു. ലൂപ്പ്ബാക്ക് നോഡുകൾ (`localhost`, `127.0.0.1`, `172.16.0.0/12`) എല്ലായ്പ്പോഴും യോഗ്യമാണ്, കൂടാതെ `OMNIROUTE_LOCAL_PROVIDER_NODE_HOSTS` ൽ ഓപ്പറേറ്റർ ലിസ്റ്റുചെയ്തിരിക്കുന്ന ഹോസ്റ്റ് നാമങ്ങളും (ഉദാ: `http://reranker:8080/v1` പോലുള്ള ഒരു Docker/Compose സേവന നാമം; ഇവ നേരിട്ട് വിളിക്കപ്പെടുന്നു, ഒരിക്കലും `HTTP(S)_PROXY` അല്ലെങ്കിൽ ഒരു കണക്ഷൻ്റെ പിൻ ചെയ്ത പ്രോക്സി വഴിയല്ല). ഓപ്പറേറ്റർ `RERANK_REMOTE_PROVIDER_NODES` ഫീച്ചർ ഫ്ലാഗ് പ്രവർത്തനക്ഷമമാക്കുമ്പോൾ മാത്രമേ മറ്റേതെങ്കിലും ഹോസ്റ്റ് — a LAN ബോക്സ് അല്ലെങ്കിൽ Tailscale പിയർ — നോഡുകൾ യോഗ്യമാകൂ.** ഒപ്പം** നോഡിൻ്റെ അടിസ്ഥാന URL ദാതാവിൻ്റെ ഔട്ട്ബൗണ്ട് URL നയം (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS` / `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`) കടന്നുപോകുന്നു. മെമ്മറി എഞ്ചിൻ്റെ റീറാങ്ക് ഘട്ടം ഈ റൂട്ടിനെ ലൂപ്പ്ബാക്ക് വഴി വിളിക്കുന്നു, അതിനാൽ മെമ്മറി ക്രമീകരണങ്ങളിൽ ഇതേ നിയമം `rerankProviderModel` നിയന്ത്രിക്കുന്നു.
 >
-> **ലോക്കൽ സെർവർ ഘടനകൾ:** നോഡിനെ `<base>/v1/rerank`-ൽ വിളിക്കുകയും, 404 ലഭിച്ചാൽ `<base>/rerank`-ൽ വിളിക്കുകയും ചെയ്യുന്നു
-> (Infinity, TEI). അപ്സ്ട്രീം ബോഡിയിൽ Cohere/OpenAI സ്പെല്ലിങ് (`documents`,
-> `return_documents`), TEI സ്പെല്ലിങ് (`texts`, `return_text`) എന്നിവ രണ്ടും ഉൾപ്പെടുന്നു; അപ്സ്ട്രീം പ്രതികരണം
-> Cohere എൻവലപ്പിലേക്ക് നോർമലൈസ് ചെയ്യുന്നു: TEI-യുടെ നേർക്കുനേരെയുള്ള `[{index, score, text}]`, ലഘു ഗേറ്റ്വേകളിൽ നിന്നുള്ള
-> `{results: [{index, score}]}`, Voyage-ശൈലിയിലുള്ള `{data: [...]}` എന്നിവയെല്ലാം ക്ലയന്റിന്
-> `{results: [{index, relevance_score, document?}]}` എന്ന രൂപത്തിൽ, സ്കോർ അനുസരിച്ച് ക്രമപ്പെടുത്തി `top_n`-ൽ പരിമിതപ്പെടുത്തി മടക്കിനൽകുന്നു.
+> **പ്രാദേശിക സെർവർ രൂപങ്ങൾ:** നോഡിനെ `<base>/v1/rerank` എന്നും 404-ൽ `<base>/rerank` (ഇൻഫിനിറ്റി, TEI) എന്നും വിളിക്കുന്നു. അപ്സ്ട്രീം ബോഡി Cohere/OpenAI അക്ഷരവിന്യാസവും (`documents`, `return_documents`) TEI സ്പെല്ലിംഗും (`texts`, `return_text`) വഹിക്കുന്നു, കൂടാതെ അപ്സ്ട്രീം പ്രതികരണം Cohere എൻവലപ്പിലേക്ക് നോർമലൈസ് ചെയ്തിരിക്കുന്നു: TEI ൻ്റെ വെറും `[{index, score, text}]`, `{results: [{index, score}]}` നേർത്ത ഗേറ്റ്വേകളിൽ നിന്ന് ക്ലയൻ്റിലേക്ക് തിരികെ വരുന്നു, ഒപ്പം `{results: [{index, relevance_score, document?}]}`, സ്കോർ പ്രകാരം അടുക്കി `{data: [...]}` `top_n` പരിമിതപ്പെടുത്തിയിരിക്കുന്നു.
 
-> **പ്രൊവൈഡർ-നോഡ് കണ്ടെത്തൽ:** OpenAI-അനുയോജ്യമായ ഒരു പ്രൊവൈഡർ നോഡിലെ മോഡലുകൾ `GET /v1/models`-ൽ
-> നോഡ് പ്രിഫിക്സിന് കീഴിൽ ദൃശ്യമാകും. എൻഡ്പോയിന്റ് മെറ്റാഡാറ്റ ഇല്ലാത്ത വരികൾ (ലോക്കൽ `/v1/models` ലിസ്റ്റിങ്ങുകളിൽ സാധാരണം)
-> നോഡിന്റെ `apiType` പാരമ്പര്യമായി സ്വീകരിക്കുന്നു; അതിനാൽ ഒരു `embeddings` നോഡിലെ മോഡലുകൾക്ക് ചാറ്റ് ഡിഫോൾട്ടാകുന്നതിന് പകരം `type: "embedding"` ആയിരിക്കും,
-> അതുപോലെ ഒരു `rerank` നോഡിലെ മോഡലുകൾക്ക് `type: "rerank"` ആയിരിക്കും; സമന്വയിപ്പിച്ചതോ മാനുവലായി ചേർത്തതോ ആയ ഒരു വരിയിലെ വ്യക്തമായ
-> `supportedEndpoints`-ന് തുടർന്നും മുൻഗണന ലഭിക്കും.
+> **പ്രൊവൈഡർ-നോഡ് കണ്ടെത്തൽ:** OpenAI-അനുയോജ്യമായ പ്രൊവൈഡർ നോഡിലെ മോഡലുകൾ നോഡ് പ്രിഫിക്സിന് കീഴിൽ `GET /v1/models` യിൽ ദൃശ്യമാകും. എൻഡ്പോയിൻ്റ് മെറ്റാഡാറ്റ ഇല്ലാത്ത വരികൾ (പ്രാദേശിക `/v1/models` ലിസ്റ്റിംഗുകൾക്ക് സാധാരണ) നോഡിൻ്റെ `apiType` പാരമ്പര്യമായി ലഭിക്കുന്നു, അതിനാൽ ഒരു `embeddings` നോഡിൻ്റെ മോഡലുകൾ `type: "embedding"` ആണ്, കൂടാതെ ഒരു `rerank` നോഡിൻ്റെ മോഡലുകൾ ചാറ്റിന് ഡിഫോൾട്ട് ചെയ്യുന്നതിന് പകരം `type: "rerank"` ആണ്; സമന്വയിപ്പിച്ചതോ സ്വമേധയാ ചേർത്തതോ ആയ വരിയിലെ വ്യക്തമായ `supportedEndpoints` ഇപ്പോഴും മുൻഗണന നൽകുന്നു.
 
-### സമർപ്പിത പ്രൊവൈഡർ റൂട്ടുകൾ
+### ടൈപ്പ് ചെയ്ത തീരുമാനങ്ങൾ
+
+ടൈപ്പ് ചെയ്ത ചോദ്യങ്ങൾക്ക് ടെക്സ്റ്റ് സൃഷ്ടിക്കുന്നതിന് പകരം കാലിബ്രേറ്റഡ് പ്രോബബിലിറ്റികളോടെയാണ് തീരുമാന മാതൃകകൾ ഉത്തരം നൽകുന്നത്. അവ ഒരിക്കലും ചാറ്റ് മോഡലുകളല്ല, രണ്ട് വയർ ഫോർമാറ്റുകളും ഒരിക്കലും പരസ്പരം വിവർത്തനം ചെയ്യപ്പെടുന്നില്ല:
+
+- `POST /v1/systemone` — സിസ്റ്റം One `{ model, state, questions: { <id>: … } }` (TypeSafe Jev, OpenRouter തീരുമാനങ്ങൾ, Cloudflare വർക്കേഴ്സ് AI, പ്രാദേശിക Ollama, Nace, Liquid AI, LunaRoute). Nace `nace/drex-max-v1.2`, `nace/drex-max-finance` എന്നിവ നൽകുന്നു. ലിക്വിഡ് AI തീരുമാന മോഡലുകൾ `liquid/` പ്രിഫിക്സ് ഉപയോഗിക്കുന്നു (ഉദാഹരണത്തിന് `liquid/d1.2`), കൂടാതെ LunaRoute `lunaroute/clef-flash`, `lunaroute/djev` സേവിക്കുന്നു (`lr/` ഉം പ്രവർത്തിക്കുന്നു). ഓരോന്നും സ്വന്തം കണക്ഷൻ്റെ API കീ ഉപയോഗിക്കുന്നു.
+- `POST /v1/decisions` — നേറ്റീവ് OpenAI തീരുമാനങ്ങൾ `{ model, input, questions: [...] }`, ഒരു `openai` കണക്ഷൻ നൽകുന്നു. മോഡൽ `openai/gpt-6-luna` ആണ് (ബെയർ `gpt-6-luna` യും പ്രവർത്തിക്കുന്നു). ഉത്തരങ്ങൾ ചോദ്യ ക്രമത്തിൽ തിരികെ വരുന്നു, തൊട്ടുകൂടാതെ.
+- `GET /v1/systemone/models` — രണ്ട് തരത്തിലുള്ള ഒരു കാറ്റലോഗ്; ഓരോ വരിയും അതിൻ്റെ `api_format` (`systemone` അല്ലെങ്കിൽ `decisions`) എന്ന് നാമകരണം ചെയ്യുന്നു. `limit` / `after` പേജ് അവസാന പട്ടിക. `X-OmniRoute-Catalog-Status` തലക്കെട്ട് `complete`, `partial` അല്ലെങ്കിൽ `unavailable` (503) എന്ന് വായിക്കുന്നു.
+
+```bash
+POST /v1/decisions {
+  "model": "openai/gpt-6-luna",
+  "input": "My order arrived broken, I want my money back",
+  "questions": [
+    { "type": "predicate", "name": "refund", "instructions": "Does the user ask for a refund?" },
+    { "type": "choice", "name": "team", "instructions": "Which team handles it?",
+      "choices": [{ "value": "billing" }, { "value": "shipping" }] }
+  ]
+}
+```
+
+`/v1/decisions` യിൽ, ഏതെങ്കിലും ക്രെഡൻഷ്യൽ വായിക്കുന്നതിന് മുമ്പ്, API കീയുടെ മോഡൽ അനുവദനീയ പട്ടിക, `decisions` എൻഡ്പോയിൻ്റ് വിഭാഗം, ബജറ്റ്, കണക്ഷൻ സ്കോപ്പ് എന്നിവ പരിശോധിക്കും. കീയുടെ പരിധിക്കുള്ളിൽ സംഭരിച്ചിരിക്കുന്ന `openai` കണക്ഷനാണ് ക്രെഡൻഷ്യൽ (ഒരിക്കലും പരിസ്ഥിതി കീ അല്ല); ഈ OmniRoute ൽ പോയിൻ്റ് ചെയ്യാത്ത ക്രെഡൻഷ്യലുകളോ അന്വേഷണമോ ശകലമോ ഇല്ലാത്ത ഒരു `http(s)` URL ആയിരിക്കുമ്പോൾ മാത്രമേ ഒരു കണക്ഷൻ ബേസ് URL ബഹുമാനിക്കപ്പെടുകയുള്ളൂ. `decision` ഓട്ടോ-റൗട്ടറിൻ്റെ ( [AUTO-COMBO](../routing/AUTO-COMBO.md) ) അതേ സംരക്ഷിത ഗതാഗതത്തിലൂടെയാണ് കോൾ പുറപ്പെടുന്നത്: പ്രൊവൈഡർ ഔട്ട്ബൗണ്ട് ഗാർഡ്, വീണ്ടും ശ്രമിക്കില്ല, റീഡയറക്ടുകളില്ല, 5 സെക്കൻഡ് സമയപരിധി കൂടാതെ 64 KB ഉത്തരം ക്യാപ് (502 ആണ് വലിയ ഉത്തരം). അഭ്യർത്ഥന ബോഡികൾ 4 MiB ആയി പരിമിതപ്പെടുത്തിയിരിക്കുന്നു. ഓരോ കോളും ഒരു പുതിയ `Idempotency-Key` അയയ്ക്കുന്നു. പിശകുകൾ അപ്സ്ട്രീം സ്റ്റാറ്റസ് മാത്രമേ വഹിക്കുന്നുള്ളൂ, ഒരിക്കലും അതിൻ്റെ ബോഡി, URL, കീ അല്ലെങ്കിൽ പ്രോംപ്റ്റ്.
+
+### പശ്ചാത്തലവും സ്ഥിരമായ പ്രതികരണങ്ങളും
+
+ഒരു പ്രതികരണ അഭ്യർത്ഥനയിൽ 24 മണിക്കൂർ വരെ ന്യായവാദം തുടരാൻ പെർസിസ്റ്റൻ്റ് മോഡ് പിന്തുണയ്ക്കുന്ന മോഡലിനെ അനുവദിക്കുന്നു. അഭ്യർത്ഥന ആവശ്യപ്പെടുന്നില്ലെങ്കിൽ അത് ഓഫാണ്, ഇതിന് ഉപയോഗം വർദ്ധിപ്പിക്കാം. ഇത് `openai` കണക്ഷനുകളിലും [Codex ആപ്പ്-സെർവർ പ്രൊവൈഡറിലും](../guides/CODEX-APP-SERVER-PROVIDER.md#persistent-mode) പ്രവർത്തിക്കുന്നു.
+
+```bash
+POST /v1/responses {
+  "model": "openai/<model>",
+  "input": "...",
+  "persistent_mode": true,
+  "background": true
+}
+```
+
+ഒരു OpenAI കണക്ഷനു വേണ്ടി, OmniRoute `persistent_mode: true` `reasoning.experimental.persistent.deadline: "24h"` ആക്കി മാറ്റുകയും അത് കാണാതാകുമ്പോൾ `clock` ടൂൾ ചേർക്കുകയും ചെയ്യുന്നു. നിങ്ങൾക്ക് സ്വയം `reasoning.experimental.persistent` അയയ്ക്കാനും കഴിയും. `"24h"` മാത്രമാണ് അംഗീകൃത സമയപരിധി. Codex ആപ്പ്-സെർവറിൽ മാത്രമേ `reasoning.effort: "persistent"` പ്രവർത്തിക്കൂ. ഒരേ അഭ്യർത്ഥനയിൽ ഒരു നിശ്ചിത `reasoning.effort`, `truncation` അല്ലെങ്കിൽ `conversation` 400 നൽകുന്നു, അതുപോലെ തന്നെ മോഡിനെ പിന്തുണയ്ക്കാത്ത ഒരു ദാതാവ് നൽകുന്നു.
+
+അതിൻ്റെ ഐഡി പ്രകാരം ഒരു പ്രതികരണം പിന്തുടരാൻ, സ്ട്രീമിംഗ് കൂടാതെ `background: true` ഉപയോഗിച്ച് അത് സൃഷ്ടിക്കുക. Codex ആപ്പ്-സെർവറിൽ ഇതിന് പെർസിസ്റ്റൻ്റ് മോഡും ആവശ്യമാണ്. സ്ട്രീം ചെയ്ത പ്രതികരണങ്ങൾ ട്രാക്ക് ചെയ്യപ്പെടുന്നില്ല, അതിനാൽ ഈ റൂട്ടുകൾ അവർക്ക് 404 നൽകുന്നു. OpenAI ൽ, ഡിഫോൾട്ട് ബേസ് URL യുമായി ഒരു കണക്ഷനും പ്രതികരണങ്ങൾ API പിന്തുണയ്ക്കുന്ന കാറ്റലോഗ് മോഡലും ഉപയോഗിക്കുക: OmniRoute ചാറ്റ് പൂർത്തിയാക്കലിലൂടെ അയയ്ക്കേണ്ട ഒരു അഭ്യർത്ഥന `background` നഷ്ടപ്പെടുകയും യഥാർത്ഥ കോളിൽ പൂർത്തിയാകുകയും ചെയ്യുന്നു.
+
+- `GET /v1/responses/{id}` അതിൻ്റെ നിലവിലെ നില നൽകുന്നു. ഒരു Codex ആപ്പ്-സെർവർ ടേണിൻ്റെ ഔട്ട്പുട്ട്, അത് ആരംഭിച്ച OmniRoute പ്രോസസ്സ് അവസാനിച്ചതിന് ശേഷവും 24 മണിക്കൂർ വരെ ടേൺ നിലനിർത്തുമ്പോൾ മാത്രമേ ലഭ്യമാകൂ; പുനരാരംഭിച്ചതിന് ശേഷം, ശൂന്യമായ ഔട്ട്പുട്ടോടെ സ്റ്റാറ്റസ് തിരികെ വരുന്നു. API കീയ്ക്കായി അഭ്യർത്ഥന ലോഗിംഗ് ഓഫാക്കിയിട്ടുണ്ടെങ്കിൽ, `output` എപ്പോഴും ശൂന്യമായിരിക്കും.
+- `POST /v1/responses/{id}/cancel` അത് റദ്ദാക്കുന്നു.
+- `{ "input": "..." }` ഉള്ള `POST /v1/responses/{id}/steer`, പ്രവർത്തിക്കുന്ന Codex ആപ്പ്-സെർവർ ടേണിലേക്ക് പുതിയ നിർദ്ദേശങ്ങൾ അയയ്ക്കുന്നു. OpenAI കണക്ഷനുകൾ 400 (`persistent_steering_unsupported`) നൽകുന്നു.
+
+ഒരു API കീക്ക് അത് സൃഷ്ടിച്ച പ്രതികരണങ്ങൾ വായിക്കാനോ റദ്ദാക്കാനോ നയിക്കാനോ മാത്രമേ കഴിയൂ; മറ്റേതെങ്കിലും ഐഡി 404 നൽകുന്നു. പ്രതികരണം സൃഷ്ടിച്ച കണക്ഷനിലേക്കാണ് കോളുകൾ പോകുന്നത്, മറ്റൊരു അക്കൗണ്ടിലേക്ക് ഒരിക്കലും വീഴില്ല. OmniRoute ഈ പ്രതികരണങ്ങൾക്കായുള്ള റൂട്ടിംഗ് മെറ്റാഡാറ്റ സംഭരിക്കുന്നു, പ്രോംപ്റ്റോ ഔട്ട്പുട്ടോ ക്രെഡൻഷ്യലുകളോ അല്ല.
+
+### ഡെഡിക്കേറ്റഡ് പ്രൊവൈഡർ റൂട്ടുകൾ
 
 ```bash
 POST /v1/providers/{provider}/chat/completions
@@ -519,28 +794,23 @@ POST /v1/providers/{provider}/embeddings
 POST /v1/providers/{provider}/images/generations
 ```
 
-പ്രൊവൈഡർ പ്രിഫിക്സ് ഇല്ലെങ്കിൽ അത് സ്വയമേവ ചേർക്കപ്പെടും. പൊരുത്തപ്പെടാത്ത മോഡലുകൾ `400` മടക്കിനൽകും.
+നഷ്ടപ്പെട്ടാൽ ദാതാവിൻ്റെ പ്രിഫിക്സ് സ്വയമേവ ചേർക്കും. പൊരുത്തമില്ലാത്ത മോഡലുകൾ `400` തിരികെ നൽകുന്നു.
 
 ---
 
 ## Files API
 
-ബാച്ച് ഇൻപുട്ട്/ഔട്ട്പുട്ടിനും ഫയൽ-ഉദ്ദേശ്യ അപ്ലോഡുകൾക്കുമുള്ള OpenAI-അനുയോജ്യമായ ഫയൽ എൻഡ്പോയിന്റ്.
+ബാച്ച് ഇൻപുട്ട്/ഔട്ട്പുട്ടിനും ഫയൽ-ഉദ്ദേശ്യ അപ്ലോഡുകൾക്കുമായുള്ള OpenAI-അനുയോജ്യമായ ഫയൽ എൻഡ്പോയിന്റ്.
 
-| രീതി   | പാത്ത്                   | വിവരണം                                                                                                                      |
+| Method | Path                     | Description                                                                                                                 |
 | ------ | ------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/v1/files`              | ഒരു ഫയൽ അപ്ലോഡ് ചെയ്യുക (multipart: `file`, `purpose`, `expires_after[anchor]`, `expires_after[seconds]`) — പരമാവധി 512 MiB |
-| GET    | `/v1/files`              | പ്രാമാണീകരിച്ച API കീയുടെ ഫയലുകൾ പട്ടികപ്പെടുത്തുക                                                                          |
+| GET    | `/v1/files`              | ഓതന്റിക്കേറ്റ് ചെയ്ത API കീയ്ക്കായുള്ള ഫയലുകളുടെ പട്ടിക കാണിക്കുക                                                           |
 | GET    | `/v1/files/[id]`         | ഒരു ഫയലിന്റെ മെറ്റാഡാറ്റ വീണ്ടെടുക്കുക                                                                                      |
 | DELETE | `/v1/files/[id]`         | ഒരു ഫയൽ ഇല്ലാതാക്കുക                                                                                                        |
-| GET    | `/v1/files/[id]/content` | അസംസ്കൃത ഫയൽ ബോഡി തിരികെ സ്ട്രീം ചെയ്യുക                                                                                    |
+| GET    | `/v1/files/[id]/content` | അസംസ്കൃത ഫയൽ ബോഡി സ്ട്രീം ചെയ്യുക                                                                                           |
 
-**പ്രാമാണീകരണം:** Bearer API കീ — `getApiKeyRequestScope` വഴി ഫയലുകൾ ഓരോ API കീയ്ക്കും പ്രത്യേകം സ്കോപ്പ് ചെയ്തിരിക്കുന്നു. ഒരു കീയ്ക്ക്
-സ്വന്തം ഫയലുകൾ മാത്രം കാണാനും ഡൗൺലോഡ് ചെയ്യാനും ഇല്ലാതാക്കാനും കഴിയും; കീയില്ലാത്ത ഒരു ഡാഷ്ബോർഡ് സെഷന് മുഴുവൻ
-ഇൻസ്റ്റൻസ് വായിക്കാനാകും; ഉടമയില്ലാത്ത ഒരു ഫയലിലേക്കുള്ള (അജ്ഞാത അല്ലെങ്കിൽ ഡാഷ്ബോർഡ്-സെഷൻ അപ്ലോഡ്) പ്രവേശനം എല്ലാ
-നോൺ-സെഷൻ കോളർമാർക്കും നിഷേധിക്കപ്പെടും. `GET /v1/files` ഒരു അജ്ഞാത കോളറെ — കൂടാതെ നൽകിയിട്ടുള്ളതെങ്കിലും
-പരിഹരിക്കാനാകാത്ത ഒരു കീയെയും — `REQUIRE_API_KEY=false` ആയിരിക്കുമ്പോൾ പോലും, എല്ലാ ടെനന്റുകളുടെയും
-ഫയലുകൾ പട്ടികപ്പെടുത്തുന്നതിനുപകരം `401` ഉപയോഗിച്ച് നിരസിക്കുന്നു (GHSA-m3hp-hq9g-fpmv, GHSA-2jm2-mpx8-6523).
+**ഓതന്റിക്കേഷൻ:** Bearer API കീ — `getApiKeyRequestScope` മുഖേന ഫയലുകൾ ഓരോ API കീയ്ക്കും പ്രത്യേകം പരിധിയിടുന്നു. ഒരു കീയ്ക്ക് അതിന്റെ സ്വന്തം ഫയലുകൾ മാത്രമേ കാണാനും ഡൗൺലോഡ് ചെയ്യാനും ഇല്ലാതാക്കാനും കഴിയൂ; കീ ഇല്ലാത്ത ഡാഷ്ബോർഡ് സെഷന് മുഴുവൻ ഇൻസ്റ്റൻസും വായിക്കാനാകും; ഉടമയില്ലാത്ത ഒരു ഫയൽ (അനാമികമായോ ഡാഷ്ബോർഡ്-സെഷൻ അപ്ലോഡായോ ഉള്ളത്) സെഷനല്ലാത്ത എല്ലാ കോallerമാർക്കും നിരസിക്കപ്പെടും. `GET /v1/files` ഒരു അനാമിക കോളറിനെയും — പരിഹരിക്കപ്പെടാത്ത കീ സമർപ്പിച്ച കോളറിനെയും — `REQUIRE_API_KEY=false` ആയിരിക്കുമ്പോഴും `401` പിശകോടെ നിരസിക്കുന്നു; പകരം എല്ലാ ടെനന്റുകളുടെയും ഫയലുകൾ പട്ടികപ്പെടുത്തുന്നില്ല (GHSA-m3hp-hq9g-fpmv, GHSA-2jm2-mpx8-6523).
 
 ---
 
@@ -548,168 +818,261 @@ POST /v1/providers/{provider}/images/generations
 
 OpenAI-അനുയോജ്യമായ ബാച്ച് പ്രോസസ്സിംഗ്.
 
-| രീതി   | പാത്ത്                    | വിവരണം                                                                                                                        |
+| Method | Path                      | Description                                                                                                                   |
 | ------ | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/v1/batches`             | ബാച്ച് സൃഷ്ടിക്കുക — ബോഡി `v1BatchCreateSchema` (`input_file_id`, `endpoint`, `completion_window`) ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു |
-| GET    | `/v1/batches`             | ബാച്ചുകൾ പട്ടികപ്പെടുത്തുക                                                                                                    |
-| GET    | `/v1/batches/[id]`        | ബാച്ച് നില + `request_counts` വീണ്ടെടുക്കുക                                                                                   |
+| GET    | `/v1/batches`             | ബാച്ചുകളുടെ പട്ടിക കാണിക്കുക                                                                                                  |
+| GET    | `/v1/batches/[id]`        | ബാച്ചിന്റെ നിലയും `request_counts` ഉം വീണ്ടെടുക്കുക                                                                           |
 | DELETE | `/v1/batches/[id]`        | പൂർത്തിയായ/പരാജയപ്പെട്ട ബാച്ച് ഇല്ലാതാക്കുക                                                                                   |
 | POST   | `/v1/batches/[id]/cancel` | പുരോഗതിയിലുള്ള ബാച്ച് റദ്ദാക്കുക                                                                                              |
 
-**പ്രാമാണീകരണം:** Bearer API കീ. ഫയലുകൾക്ക് ബാധകമായ അതേ ത്രിതല നിയമപ്രകാരം, ബാച്ചുകൾ ഓരോ API കീയ്ക്കും പ്രത്യേകം പരിമിതപ്പെടുത്തിയിരിക്കുന്നു: സ്വന്തം കീയ്ക്ക് മാത്രം, ഡാഷ്ബോർഡ് സെഷന് ഇൻസ്റ്റൻസ് മുഴുവനായും, കൂടാതെ ഉടമയില്ലാത്ത റെക്കോർഡുകളിലേക്കുള്ള പ്രവേശനം സെഷനില്ലാത്ത എല്ലാ കോളർമാർക്കും നിഷേധിക്കപ്പെടുന്നു (വീണ്ടെടുക്കൽ, ഇല്ലാതാക്കൽ, റദ്ദാക്കൽ, സൃഷ്ടിക്കുമ്പോഴുള്ള `input_file_id` പരിശോധന എന്നിവയ്ക്ക്).
-`REQUIRE_API_KEY=false` ആയിരിക്കുമ്പോൾ പോലും, അജ്ഞാത കോളറിൽ നിന്നുള്ള `GET /v1/batches` അഭ്യർത്ഥന `401` നൽകി നിരസിക്കുന്നു.
+**ഓതന്റിക്കേഷൻ:** Bearer API കീ. ഫയലുകൾക്കുള്ള അതേ മൂന്ന്-വഴി നിയമപ്രകാരം ബാച്ചുകൾ ഓരോ API കീയ്ക്കും പ്രത്യേകം പരിധിയിടുന്നു: സ്വന്തം കീയ്ക്ക് മാത്രം പ്രവേശനം, ഡാഷ്ബോർഡ് സെഷന് ഇൻസ്റ്റൻസ്-വ്യാപക പ്രവേശനം, ഉടമയില്ലാത്ത റെക്കോർഡുകൾ എല്ലാ സെഷനല്ലാത്ത കോളറുകൾക്കും നിരസിക്കൽ (വീണ്ടെടുക്കൽ, ഇല്ലാതാക്കൽ, റദ്ദാക്കൽ, സൃഷ്ടിക്കുമ്പോഴുള്ള `input_file_id` പരിശോധന എന്നിവയിൽ). `GET /v1/batches` `REQUIRE_API_KEY=false` ആയിരിക്കുമ്പോഴും അനാമിക കോളറിനെ `401` പിശകോടെ നിരസിക്കുന്നു.
 
 ---
 
-## Search API
+## API തിരയുക
 
-വെബ്/സെർച്ച് പ്രൊവൈഡർ അബ്സ്ട്രാക്ഷൻ (Tavily, Brave, Exa, Serper മുതലായവ).
+Web/search ദാതാവിൻ്റെ സംഗ്രഹം (തവിലി, ബ്രേവ്, എക്സാ, സെർപ്പർ മുതലായവ).
 
-| രീതി | പാത്ത്                 | വിവരണം                                                                                                                    |
-| ---- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| GET  | `/v1/search`           | കോൺഫിഗർ ചെയ്ത സെർച്ച് പ്രൊവൈഡറുകളും അവയുടെ ശേഷികളും ലിസ്റ്റ് ചെയ്യുക                                                      |
-| POST | `/v1/search`           | സെർച്ച് ക്വറി പ്രവർത്തിപ്പിക്കുക — `v1SearchSchema` ഉപയോഗിച്ച് ബോഡി സാധൂകരിക്കുന്നു, കാഷിംഗ്/കോഅലെസിംഗ് പിന്തുണയ്ക്കുന്നു |
-| GET  | `/v1/search/analytics` | ഓരോ പ്രൊവൈഡറിന്റെയും ഹിറ്റ്/ലേറ്റൻസി/കാഷ് സ്ഥിതിവിവരക്കണക്കുകൾ                                                            |
+| രീതി | പാത                    | വിവരണം                                                                                                         |
+| ---- | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| GET  | `/v1/search`           | ക്രമീകരിച്ച തിരയൽ ദാതാക്കളുടെ + കഴിവുകൾ ലിസ്റ്റ് ചെയ്യുക                                                       |
+| POST | `/v1/search`           | `v1SearchSchema` സാധൂകരിച്ച ഒരു തിരയൽ അന്വേഷണം — ബോഡി പ്രവർത്തിപ്പിക്കുക, caching/coalescing പിന്തുണയ്ക്കുന്നു |
+| GET  | `/v1/search/analytics` | ഓരോ ദാതാവിൻ്റെയും hit/latency/cache സ്ഥിതിവിവരക്കണക്കുകൾ                                                       |
 
-**പ്രാമാണീകരണം:** Bearer API കീ (`extractApiKey` + `isValidApiKey`). `enforceApiKeyPolicy` വഴി സെർച്ച് നയം നടപ്പിലാക്കുന്നു.
+**അംഗീകാരം:** ബെയറർ API കീ (`extractApiKey` + `isValidApiKey`). തിരയൽ നയം `enforceApiKeyPolicy` വഴി നടപ്പിലാക്കി.
+
+### search/fetch കോമ്പിനേഷനുകൾ എന്ന് പേരിട്ടു
+
+`POST /v1/search`, `POST /v1/web/fetch` എന്നിവയും സംരക്ഷിച്ച കോംബോ നാമമായി `model` സ്വീകരിക്കുന്നു. `model` അല്ലെങ്കിൽ വ്യക്തമായ `provider` ഉപയോഗിക്കുക; രണ്ട് റിട്ടേണുകളും അയയ്ക്കുന്നു `400`. ഒരു ഫീൽഡും കൂടാതെ, നിലവിലുള്ള ഓട്ടോമാറ്റിക് പ്രൊവൈഡർ തിരഞ്ഞെടുക്കൽ മാറ്റമില്ലാതെ തുടരുന്നു.
+
+കോംബോ ബിൽഡറും അതിൻ്റെ ആഡ് മോഡൽ കാറ്റലോഗും കണക്റ്റുചെയ്ത ദാതാക്കളുടെ നേറ്റീവ് വെബ്-ഓപ്പറേഷൻ എൻട്രികൾ തുറന്നുകാട്ടുന്നു, അവർക്ക് LLM മോഡൽ ലിസ്റ്റില്ലെങ്കിലും. സെർപ്പർ ഷോകൾ** വെബ് തിരയൽ** ; താവിലി കാണിക്കുന്നു** വെബ് തിരയൽ / പേജ് വേർതിരിച്ചെടുക്കൽ** , ഒപ്പം കൊണ്ടുവരാൻ മാത്രം ദാതാക്കൾ കാണിക്കുന്നു** പേജ് എക്സ്ട്രാക്ഷൻ** . സാധാരണ പോലെ എൻട്രിയും അക്കൗണ്ടും തിരഞ്ഞെടുക്കുക. ഒരൊറ്റ താവിലി എൻട്രി രണ്ട് വെബ് എൻഡ് പോയിൻ്റുകൾക്കും സേവനം നൽകുന്നു; ഈ ഓപ്പറേഷൻ എൻട്രികൾ ചാറ്റ്-ഒൺലി ക്ലയൻ്റ് സെലക്ടറുകളിലേക്കോ ചാറ്റ് മോഡൽ പ്രോബുകളിലേക്കോ ചേർത്തിട്ടില്ല.
+
+ഉദാഹരണത്തിന്, ഒരു സൃഷ്ടിക്കുക** മുൻഗണന** ഈ ഓർഡർ ടാർഗെറ്റുകൾക്കൊപ്പം `shared-free` എന്ന് പേരുള്ള കോംബോ:
+
+1. `openai/gpt-4o`
+2. `tavily-search/web`
+3. `serper-search/web`
+4. `jina-reader/fetch`
+
+തുടർന്ന് ഓരോ ഉപരിതലത്തിലും ഒരേ പേര് ഉപയോഗിക്കുക:
+
+```json
+{ "model": "shared-free", "query": "Open source speech recognition", "max_results": 5 }
+```
+
+```json
+{ "model": "shared-free", "url": "https://example.com", "format": "markdown" }
+```
+
+സെർച്ച് ടാവിലിയെ തുടർന്ന് സെർപ്പറിനെ പരിഗണിക്കുന്നു; ടെവിലിയെ തുടർന്ന് ജിന റീഡർ പരിഗണിക്കുന്നു; ചാറ്റ് സമർപ്പിത search/fetch ദാതാക്കളെ ഒഴിവാക്കി OpenAI പരിഗണിക്കുന്നു. search/fetch എക്സിക്യൂട്ടർ രജിസ്ട്രികളിൽ നിന്നാണ് അനുയോജ്യത വരുന്നത്, ഒരു മോഡൽ നാമത്തിലുള്ള വാക്കുകളിൽ നിന്നല്ല. ഫിൽട്ടറിംഗ് ക്രെഡൻഷ്യൽ തിരഞ്ഞെടുക്കലിനും അയയ്ക്കുന്നതിനും മുമ്പുള്ളതാണ്, സംരക്ഷിച്ച കോംബോ ഒരിക്കലും എഡിറ്റുചെയ്യില്ല.
+
+നോൺ-ചാറ്റ് ശേഷിയുള്ള റൂട്ടുകൾ `priority`, `fill-first`, `round-robin`, `weighted`, `random`, `strict-random`, `least-used`, `p2c` എന്നിവയെ പിന്തുണയ്ക്കുന്നു. `fusion`, `pipeline`, `context-relay` എന്നിവ പോലുള്ള ചാറ്റ്-ഒൺലി സിന്തസിസ് സ്ട്രാറ്റജികൾ സെർച്ച് അല്ലെങ്കിൽ ജനറേറ്റഡ് മീഡിയയിൽ നിശബ്ദമായി പ്രയോഗിക്കുന്നതിന് പകരം ചാറ്റ് ഇതര റൂട്ടുകളിൽ നിരസിക്കപ്പെടും. നിലവിലുള്ള കോംബോ എഞ്ചിൻ, അപ്സ്ട്രീം ക്വാട്ട പരാജയങ്ങൾ ഉൾപ്പെടെ, ക്രമീകരിച്ച ഫാൾബാക്ക് കൈകാര്യം ചെയ്യുന്നു, കൂടാതെ സ്റ്റെപ്പ് IDs, അക്കൗണ്ട് പിൻസ്, പെർ-സ്റ്റെപ്പ് അക്കൗണ്ട് അനുവദനീയ പട്ടികകൾ, നെസ്റ്റഡ് റഫറൻസുകൾ, കോളർ connection/quota സ്കോപ്പുകൾ, കോംബോ ആക്സസ് പോളിസി എന്നിവ നിലനിർത്തുന്നു. യഥാർത്ഥ ദാതാവ് ഉൾപ്പെടെ, ഫലങ്ങൾ അവരുടെ നേറ്റീവ് search/fetch സ്കീമ നിലനിർത്തുന്നു; `X-OmniRoute-Combo-Trace` റൂട്ടിംഗ് തീരുമാനം തിരിച്ചറിയുന്നു. അജ്ഞാത കോമ്പോകൾ തിരികെ `404`; നിർജ്ജീവമായ കോമ്പോസിഷനുകളും അനുയോജ്യമായ ലക്ഷ്യങ്ങളില്ലാത്ത കോമ്പിനേഷനുകളും `400` തിരികെ നൽകുന്നു.
+
+ഓരോ കോംബോ ശ്രമവും ഒരു വ്യക്തമായ ദാതാവിനെ ഉപയോഗിക്കുന്നു. ഇതിന് കോമ്പോയുടെ പുറകിലുള്ള നേറ്റീവ് ഓട്ടോമാറ്റിക് പ്രൊവൈഡർ പൂളിനെ വിളിക്കാൻ കഴിയില്ല. വ്യക്തമായ ദാതാവിൻ്റെ അഭ്യർത്ഥനകൾ അവരുടെ നിലവിലുള്ള സിംഗിൾ പ്രൊവൈഡർ സ്വഭാവം നിലനിർത്തുന്നു. സമർപ്പിത search/fetch ദാതാക്കളെ ടാർഗെറ്റുചെയ്യുന്ന നേരിട്ടുള്ള ചാറ്റ് അഭ്യർത്ഥനകൾ OpenAI-രീതിയിലുള്ള എക്സിക്യൂട്ടറിലേക്ക് വീഴുന്നതിന് പകരം ഒരു പ്രവർത്തനക്ഷമമായ JSON `400` തിരികെ നൽകുന്നു.
+
+### കഴിവ്-നിർദ്ദിഷ്ട കോംബോ റൂട്ടുകൾ
+
+സംരക്ഷിച്ച കോമ്പോകളിൽ ഒരു `routes` അടങ്ങിയിരിക്കാം, അതിൻ്റെ കീകൾ API കഴിവുകളാണ്. ഓരോ റൂട്ടിനും അതിൻ്റെ ടാർഗെറ്റ് ലിസ്റ്റ്, തന്ത്രം, റൺടൈം കോൺഫിഗറേഷൻ എന്നിവയുണ്ട്. ഉയർന്ന തലത്തിലുള്ള `models`, `strategy`, `config` എന്നിവ ലെഗസി-അനുയോജ്യമായ ചാറ്റ് പ്ലാൻ ആയി തുടരുന്നു; `routes` ഇല്ലാത്ത പഴയ കോമ്പോകൾ മാറ്റമില്ലാതെ പ്രവർത്തിക്കുന്നത് തുടരുന്നു.
+
+`chat`, `search`, `web-fetch`, `embeddings`, `rerank`, `images`, `image-edits`, `videos`, `music`, `ocr`, `audio-speech`, `audio-transcriptions`, `audio-translations`, `audio-generation` എന്നിവയാണ് പിന്തുണയ്ക്കുന്ന റൂട്ട് കീകൾ. ക്രെഡൻഷ്യൽ തിരഞ്ഞെടുക്കൽ, സ്കോറിംഗ് അല്ലെങ്കിൽ അയയ്ക്കുന്നതിന് മുമ്പ് എൻഡ്പോയിൻ്റ് പ്രൊജക്ഷൻ സംഭവിക്കുന്നു. നെസ്റ്റഡ് കോംബോ റഫറൻസുകൾ അതേ ശേഷിക്കായി ചൈൽഡ് കോംബോയുടെ റൂട്ട് തിരഞ്ഞെടുക്കുന്നു.
+
+`POST /v1/music/generations`, `POST /v1/ocr` `model` ൽ ഒരു കോംബോ നാമം സ്വീകരിക്കുന്നു. നേറ്റീവ് ElevenLabs-compatible `POST /v1/music` `model_id` ൽ ഒരു കോംബോ നാമവും സ്വീകരിക്കുന്നു, എന്നാൽ ആ നേറ്റീവ് എൻഡ്പോയിൻ്റിലെ എല്ലാ ഉപയോഗയോഗ്യമായ ടാർഗെറ്റും ഒരു ElevenLabs സംഗീത മോഡലായിരിക്കണം, അതിനാൽ അതിൻ്റെ ബൈനറി പ്രതികരണ കരാർ സംരക്ഷിക്കപ്പെടും. `POST /v1/sound-generation` ഒരേ നേറ്റീവ്-ബൈനറി നിയന്ത്രണത്തിന് കീഴിൽ `model_id` യിൽ ഒരു `audio-generation` കോംബോ സ്വീകരിക്കുന്നു. വൈവിധ്യമാർന്ന സംഗീത ദാതാക്കൾക്കായി `/v1/music/generations` ഉപയോഗിക്കുക.
+
+**സ്വയമേവ തിരഞ്ഞെടുക്കൂ:** `provider` ഇല്ലാതെ, കോൺഫിഗർ ചെയ്ത കണക്ഷനുള്ള ഏറ്റവും വിലകുറഞ്ഞ ദാതാവ് ആദ്യം പ്രവർത്തിക്കുന്നു, അടുത്ത വിലകുറഞ്ഞത് പരാജയമാണ്. മറ്റൊന്നും കോൺഫിഗർ ചെയ്യാത്തപ്പോൾ മാത്രമാണ് സൗജന്യ ലാസ്റ്റ് റിസോർട്ട് പ്രൊവൈഡർമാർ (`duckduckgo-free`) ഉപയോഗിക്കുന്നത്. ഒരു സ്വയം-ഹോസ്റ്റ് ചെയ്ത SearXNG അതിൻ്റെ കണക്ഷൻ ഒരു യഥാർത്ഥ `baseUrl` (കാറ്റലോഗ് ഡിഫോൾട്ട് `http://localhost:8888/search` അല്ല) സംഭരിച്ചുകഴിഞ്ഞാൽ കോൺഫിഗർ ചെയ്തതായി കണക്കാക്കുന്നു: അത് കീ ചെയ്തവയെക്കാൾ $0 ദാതാവായി റാങ്ക് ചെയ്യുന്നു, ഏറ്റവും വിലകുറഞ്ഞ കീ ചെയ്ത ദാതാവിനെ പരാജയമായി കണക്കാക്കുന്നു `http(s)` SearXNG 400, 401, 40403 Ahzq URL `baseUrl` ക്ലൗഡ്-മെറ്റാഡാറ്റ വിലാസത്തിലെ പോയിൻ്റുകൾ കണക്കാക്കില്ല. ഒരു ടോക്കൺ സംഭരിക്കുന്ന ഒരു SearXNG കണക്ഷൻ `https://` അല്ലെങ്കിൽ loopback `http://` ൽ മാത്രമേ ഈ രീതിയിൽ റാങ്ക് ചെയ്യുന്നുള്ളൂ. റിമോട്ട് പ്ലെയിൻ `http://` ൽ ഇത് ഒരിക്കലും പരാജയമല്ല, അവസാന ആശ്രയമായി തുടരുന്നു, മറ്റേതെങ്കിലും ദാതാവ് കോൺഫിഗർ ചെയ്യാത്തപ്പോഴോ പേര് ആവശ്യപ്പെടുമ്പോഴോ മാത്രം ഉപയോഗിക്കുന്നു, അതിനാൽ ആ രണ്ട് സന്ദർഭങ്ങളിലും ഇത് വ്യക്തമായ ടെക്സ്റ്റിൽ ടോക്കൺ അയയ്ക്കുന്നു.
+
+### എക്സാ, താവിലി `provider_options`
+
+Exa, Tavily ഒരു നെയിംസ്പെയ്സ്ഡ് ബാഗിൽ നിന്ന് പ്രൊവൈഡർ-നിർദ്ദിഷ്ട ഫീൽഡുകൾ വായിക്കുന്നു: `provider_options.exa` (അല്ലെങ്കിൽ `provider_options["exa-search"]`), `provider_options.tavily` (അല്ലെങ്കിൽ `provider_options["tavily-search"]`). താഴെയുള്ള കീകൾ മാത്രമാണ് ഫോർവേഡ് ചെയ്യുന്നത്. ഓരോന്നും അതിൻ്റെ സ്വന്തം Zod സ്കീമയ്ക്കെതിരെ `open-sse/handlers/search/providerOptionsPassthrough.ts` ൽ പരിശോധിക്കുന്നു, തെറ്റായ തരത്തിലുള്ള ഒരു കീ ഡ്രോപ്പ് ചെയ്യപ്പെടും. auth, ബേസ് URL, `stream`, `outputSchema` എന്നിവയുൾപ്പെടെ മറ്റേതെങ്കിലും കീ അവഗണിക്കപ്പെടും. മറ്റ് ദാതാക്കൾ ഉപയോഗിക്കുന്ന ഫ്ലാറ്റ് കീകൾ (`cx`, `depth`, ...) മുമ്പത്തെപ്പോലെ പ്രവർത്തിക്കുന്നു.
+
+| ദാതാവ് | ഉയർന്ന തലത്തിലുള്ള ഫീൽഡുകൾ                                                                                                                                                                                                                                                                                                                                                | നെസ്റ്റഡ്                                                                                                                              |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| എക്സാ  | `type`, `category`, `userLocation`, `moderation`, `additionalQueries`, `objective`, `systemPrompt`, `compliance` (ഫ്ലാറ്റ് പ്രിമിറ്റീവ്സ്), `startPublishedDate`, `endPublishedDate`                                                                                                                                                                                      | `contents.{text, highlights, summary, extras, livecrawlTimeout, maxAgeHours}` സ്ഥിരസ്ഥിതി `{ text: true, highlights: true }` ൽ ലയിച്ചു |
+| താവിലി | `search_depth`, `chunks_per_source`, `time_range`, `start_date`, `end_date`, `include_published_date`, `filter_by_published_date`, `include_answer`, `include_raw_content`, `include_images`, `include_image_descriptions`, `include_favicon`, `include_domains_mode`, `language`, `filter_by_language`, `auto_parameters`, `exact_match`, `include_usage`, `safe_search` | —                                                                                                                                      |
+
+പൊതുവായ ഫീൽഡുകൾ എല്ലായ്പ്പോഴും വിജയിക്കുന്നു: `query`, `max_results`, `filters` (ഡൊമെയ്നുകൾ), `country` കൂടാതെ `search_type` ൽ നിന്ന് ഉരുത്തിരിഞ്ഞ വിഷയവും. എക്സായിൽ, `search_type: "news"` `category: "news"` നിലനിർത്തുന്നു. താവിലിയും `search_type: "finance"` (`topic: "finance"`) സ്വീകരിക്കുന്നു.
+
+ഫയർക്രാൾ തിരയൽ നിരക്ക് 10 റിട്ടേൺ ചെയ്ത ഫലങ്ങളുടെ ഒരു ബ്ലോക്കിന് $0.002 (2 ക്രെഡിറ്റുകൾ) എന്ന നിരക്കിലും ഓരോ കോളിന് ഒരു ബ്ലോക്കിലും ( [ഫയർക്രാൾ ബില്ലിംഗ്](https://docs.firecrawl.dev/billing) ) രേഖപ്പെടുത്തുന്നു: 11 ഫലങ്ങൾക്ക് $0.004 ചിലവാകും.
+
+ജെനറിക് `time_range` ഇപ്പോൾ രണ്ട് ദാതാക്കളിലേക്കും എത്തുന്നു: Exa-യ്ക്ക് `startPublishedDate` (ISO ടൈംസ്റ്റാമ്പ്) ലഭിക്കുന്നു, Tavily-യ്ക്ക് `start_date` (`YYYY-MM-DD`) ലഭിക്കുന്നു. `provider_options` ൽ വ്യക്തമായ ഒരു തീയതി മാപ്പ് ചെയ്തതിനെ അസാധുവാക്കുന്നു.
+
+എക്സാ ഫലങ്ങൾ `id`, `highlights` (ഓരോ ഹൈലൈറ്റും, `snippet` ആയി ഉപയോഗിച്ച ആദ്യത്തേത് മാത്രമല്ല), `provider_raw` യിൽ `highlight_scores`, `summary`, `subpages`, `entities`, `extras` എന്നിവ നിലനിർത്തുന്നു. Tavily ഫലങ്ങൾ `images`, `favicon` എന്നിവ നിലനിർത്തുന്നു.
+
+`depth` `fast`, `standard` എന്നിവയ്ക്കായി ലിങ്ക് അപ്പ് തിരയൽ ചെലവ് $0.005 ഉം `deep` ന് $0.05 ഉം ( [ലിങ്കപ്പ് വിലനിർണ്ണയം](https://docs.linkup.so/pages/documentation/development/pricing) ) രേഖപ്പെടുത്തുന്നു, `depth` `provider_options` ൽ നിന്നോ കണക്ഷൻ്റെ ക്രമീകരണങ്ങളിൽ നിന്നോ വന്നാലും.
+
+Exa `type: "lite"` (Exa 3.0) ഒരു ചെറിയ സെറ്റ് ഫീൽഡുകൾ സ്വീകരിക്കുകയും മറ്റേതെങ്കിലും ഫീൽഡ് സജ്ജമാക്കുമ്പോൾ മുഴുവൻ അഭ്യർത്ഥനയും നിരസിക്കുകയും ചെയ്യുന്നു. ലൈറ്റിനായി, `additionalQueries`, `systemPrompt` കൂടാതെ `text`, `highlights` എന്നിവ ഒഴികെയുള്ള എല്ലാ `contents` കീകളും കോളിന് മുമ്പ് ഡ്രോപ്പ് ചെയ്യപ്പെടും. ഒഴിവാക്കിയ `subpages`, `subpageTarget`, `highlights.numSentences`, `highlights.highlightsPerUrl` എന്നിവ ഇനി ഫോർവേഡ് ചെയ്യപ്പെടില്ല.
+
+കീനബിൾ `provider_options.keenable` അല്ലെങ്കിൽ `provider_options["keenable-search"]` യിൽ നിന്നുള്ള ഒരു ഓപ്ഷണൽ ഫീൽഡ്, `objective` വായിക്കുന്നു. ഇത് ട്രിം ചെയ്യുകയും ശൂന്യമായിരിക്കുമ്പോഴോ 1,000 പ്രതീകങ്ങളിൽ കൂടുതൽ നീളത്തിലായിരിക്കുമ്പോഴോ ഉപേക്ഷിക്കുകയും ചെയ്യുന്നു; ഫീൽഡ് ഇല്ലെങ്കിൽ, അഭ്യർത്ഥന ബോഡിക്ക് മാറ്റമില്ല. ഇത് എങ്ങനെ എഴുതാം എന്നറിയാൻ [കീനബിൾ സെർച്ച് API ഡോക്സ്](https://docs.keenable.ai/api-reference/search) കാണുക.
+
+എക്സായുടെ സ്വന്തം വിലനിർണ്ണയം പിന്തുടരുന്ന എക്സാ ഒഴികെയുള്ള ഫ്ലാറ്റ് രജിസ്ട്രി `costPerQuery` ആണ് കോസ്റ്റ് അക്കൗണ്ടിംഗ്: `auto` (ഒപ്പം ലെഗസി `fast`) ഓരോ കോളിനും $0.007 അല്ലെങ്കിൽ 10 ഫലങ്ങൾ ഉൾക്കൊള്ളുന്ന `lite` (ഒപ്പം ലെഗസി `instant`) ന് $0.004; ഓരോ തുടർന്നുള്ള ഫലത്തിനും $0.001; കൂടാതെ `contents.summary` സജ്ജീകരിക്കുമ്പോൾ ലഭിക്കുന്ന ഓരോ ഫലത്തിനും $0.001. `search_depth` `basic`, `fast`, `ultra-fast` എന്നിവയ്ക്ക് 1 ക്രെഡിറ്റിലും ($0.008) `advanced` ന് 2 ക്രെഡിറ്റുകളിലും ($0.016) Tavily രേഖപ്പെടുത്തിയിരിക്കുന്നു ( [Tavily API ക്രെഡിറ്റുകൾ](https://docs.tavily.com/documentation/api-credits) ). Tavily അഡ്വാൻസ്ഡിലേക്ക് അപ്ഗ്രേഡ് ചെയ്യുന്ന `auto_parameters: true` ഉള്ള ഒരു കോൾ ഇപ്പോഴും 1 ക്രെഡിറ്റിൽ റെക്കോർഡ് ചെയ്തിരിക്കുന്നു.
 
 ---
 
-## Web Fetch API
+## വെബ് ഫെച്ച് API
 
-കോൺഫിഗർ ചെയ്ത web-fetch പ്രൊവൈഡർ (Firecrawl, Jina
-Reader, Tavily Extract, TinyFish Fetch, Nimble Extract) വഴി ഒരു URL-ൽനിന്ന് ഉള്ളടക്കം എക്സ്ട്രാക്റ്റ് ചെയ്യുക.
+ക്രമീകരിച്ച വെബ്-ഫെച്ച് ദാതാവ് (Firecrawl, Jina
+Reader, Tavily Extract, TinyFish Fetch, Nimble Extract, Parallel Extract, Keenable Fetch) ഉപയോഗിച്ച് ഒരു URL-ൽ നിന്ന് ഉള്ളടക്കം എക്സ്ട്രാക്റ്റ് ചെയ്യുക.
 
-| രീതി | പാത്ത്          | വിവരണം                                                                                    |
-| ---- | --------------- | ----------------------------------------------------------------------------------------- |
-| POST | `/v1/web/fetch` | ഒരു URL ഫെച്ച്/സ്ക്രേപ്പ് ചെയ്യുന്നു — ബോഡി `v1WebFetchSchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു |
+Parallel Extract (`parallel-search`, Parallel Search-ന്റെ അതേ API കീ) Markdown
+മാത്രമേ മടക്കിനൽകൂ — മറ്റേതെങ്കിലും `format` നൽകിയാൽ `400` ലഭിക്കും — കൂടാതെ ഉള്ളടക്കം
+100,000 അക്ഷരങ്ങളായി പരിമിതപ്പെടുത്തുന്നു. ലക്ഷ്യ പേജ് തന്നെ എക്സ്ട്രാക്റ്റ് ചെയ്യാൻ കഴിയാത്തപ്പോൾ,
+upstream അത് HTTP 200 പ്രതികരണത്തിനുള്ളിൽ റിപ്പോർട്ട് ചെയ്യുന്നു;
+OmniRoute അത് സ്ഥിരമായ സന്ദേശത്തോടുകൂടിയ `422` ആയി പുറത്തുവിടുന്നു.
 
-**ഓതന്റിക്കേഷൻ:** Bearer API കീ (`extractApiKey` + `isValidApiKey`). `enforceApiKeyPolicy` വഴി പോളിസി നടപ്പാക്കുന്നു.
+Keenable Fetch (`keenable-search`) ഉം Markdown മാത്രം മടക്കിനൽകുന്നു (മറ്റേതെങ്കിലും `format` നൽകിയാൽ
+`400`) കൂടാതെ ഉള്ളടക്കം 100,000 അക്ഷരങ്ങളായി പരിമിതപ്പെടുത്തുന്നു. ഇത് കീ ഇല്ലാതെയും പ്രവർത്തിക്കുന്നു:
+`provider: "keenable-search"` എന്നത് വ്യക്തമായി അഭ്യർത്ഥിക്കുകയും connection ഇല്ലാതിരിക്കുകയും ചെയ്താൽ
+Keenable-ന്റെ keyless endpoint ഉപയോഗിക്കുന്നു (ഓരോ IP-യ്ക്കുമുള്ള rate limits). ക്രമീകരിച്ച കീ ഈ
+പരിധികൾ മാത്രം നീക്കംചെയ്യുന്നു; ഒരു കീ ക്രമീകരിച്ചിട്ടുള്ളപ്പോൾ മാത്രമേ auto-select Keenable ഉപയോഗിക്കൂ.
 
-**ക്വോട്ട പരിഗണിക്കുന്ന ഫാൾബാക്ക് (#8297):** വ്യക്തമായ `provider` നൽകിയിട്ടില്ലെങ്കിൽ, പൂൾ
-(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search`) സ്ഥിരമായ
-മുൻഗണനാക്രമത്തിൽ (fill-first) പരിശോധിക്കുന്നു — റേറ്റ്-ലിമിറ്റ് ചെയ്യപ്പെട്ടെങ്കിലും കോൺഫിഗർ ചെയ്തിട്ടുള്ള ഒരു പ്രൊവൈഡർ,
-റിക്വസ്റ്റ് ഉടൻ അവസാനിപ്പിക്കുന്നതിനുപകരം ഒഴിവാക്കപ്പെടുന്നു; കൂടാതെ വീണ്ടും ശ്രമിക്കാവുന്ന/ക്വോട്ടയുമായി ബന്ധപ്പെട്ട അപ്സ്ട്രീം പരാജയം
-(HTTP 429 എല്ലായ്പ്പോഴും; Firecrawl/Tavily/TinyFish എന്നിവയുടെ ക്വോട്ട-ശൈലിയിലുള്ള സൗജന്യ ടയറുകൾക്ക് 402/403 —
-Jina Reader-ന് ബാധകമല്ല, കൂടാതെ സാധാരണ 400 മോശം റിക്വസ്റ്റിന് ഒരിക്കലും ബാധകമല്ല) റിക്വസ്റ്റ് സമയത്ത്
-ഇതുവരെ ശ്രമിച്ചിട്ടില്ലാത്ത അടുത്ത ക്രെഡൻഷ്യലുള്ള പ്രൊവൈഡറിലേക്ക് കടക്കുന്നു. പൂളിലെ എല്ലാ പ്രൊവൈഡറുകളും
-തീർന്നുകഴിഞ്ഞാൽ, മുമ്പുണ്ടായിരുന്ന പൊതുവായ `400`-ന് പകരം എൻഡ്പോയിന്റ് ഒറ്റ `429`
-(`Retry-After` ഹെഡറോടെ) നൽകുന്നു. വ്യക്തമായ `provider` അഭ്യർത്ഥിക്കുമ്പോൾ,
-നിശ്ശബ്ദമായ ഫാൾബാക്ക് **ഉണ്ടാകില്ല** — റേറ്റ്-ലിമിറ്റ് ചെയ്യപ്പെട്ടതോ പരാജയപ്പെട്ടതോ ആയ വ്യക്തമായ
-പ്രൊവൈഡർ അതിന്റെ സ്വന്തം പിശക് പുറത്തുകൊണ്ടുവരുന്നു (റേറ്റ്-ലിമിറ്റ് ചെയ്തിട്ടുണ്ടെങ്കിൽ `429`, അല്ലെങ്കിൽ അപ്സ്ട്രീം
-സ്റ്റാറ്റസ്).
+| Method | Path            | Description                                                                            |
+| ------ | --------------- | -------------------------------------------------------------------------------------- |
+| POST   | `/v1/web/fetch` | ഒരു URL ഫെച്ച്/സ്ക്രേപ്പ് ചെയ്യുക — ബോഡി `v1WebFetchSchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു |
+
+**Auth:** Bearer API കീ (`extractApiKey` + `isValidApiKey`). നയം `enforceApiKeyPolicy` വഴി നടപ്പാക്കുന്നു.
+
+പേരിട്ടുള്ള കോമ്പിനേഷനുകൾ, fetch-നുസരിച്ചുള്ള ഓപ്ഷനുകളും പ്രതികരണങ്ങളും നിലനിർത്തിക്കൊണ്ട്,
+[`model` റൂട്ടിംഗ് കരാർ](#named-searchfetch-combinations) പിന്തുടരുന്നു.
+
+**Quota-aware fallback (#8297):** `provider` അല്ലെങ്കിൽ `model` ഒന്നും നൽകിയിട്ടില്ലെങ്കിൽ, pool
+(`firecrawl` → `jina-reader` → `tavily-search` → `tinyfish` → `nimble-search` →
+`parallel-search` → `keenable-search`) നിശ്ചിത മുൻഗണനാക്രമത്തിൽ (fill-first) പരിശോധിക്കുന്നു —
+rate-limited ആയിട്ടും ക്രമീകരിച്ചിട്ടുള്ള ഒരു provider അഭ്യർത്ഥനയെ short-circuit ചെയ്യുന്നതിനുപകരം
+ഒഴിവാക്കുന്നു; കൂടാതെ retry ചെയ്യാവുന്ന/quota upstream പരാജയം (HTTP 429 എല്ലായ്പ്പോഴും; Firecrawl/Tavily/TinyFish
+quota-ശൈലിയിലുള്ള free tiers-ൽ 402/403 — Jina Reader-ന് അല്ല, കൂടാതെ സാധാരണ 400 bad request-ന് ഒരിക്കലുമല്ല)
+അഭ്യർത്ഥനാസമയത്ത് ഇതുവരെ പരീക്ഷിക്കാത്ത അടുത്ത credentialed provider-ലേക്ക് കൈമാറുന്നു. Pool-ലുള്ള
+എല്ലാ provider-ുകളും exhausted ആകുമ്പോൾ, മുമ്പത്തെ പൊതുവായ `400`-ന് പകരം endpoint
+`Retry-After` header ഉള്ള ഒറ്റ `429` മടക്കിനൽകുന്നു. വ്യക്തമായി `provider` അഭ്യർത്ഥിച്ചാൽ
+silent fallback ഉണ്ടാകില്ല — rate-limited ആയതോ പരാജയപ്പെടുന്നതോ ആയ explicit provider സ്വന്തം പിശക്
+പുറത്തുവിടുന്നു (rate-limited ആണെങ്കിൽ `429`, അല്ലാത്തപക്ഷം upstream status).
 
 ---
 
-## WebSocket സ്ട്രീമിംഗ്
+## WebSocket Streaming
 
 ```bash
 GET /v1/ws?handshake=1
 ```
 
-ഒരു WebSocket അപ്ഗ്രേഡ് ഹാൻഡ്ഷേക്ക് സാധൂകരിക്കുകയും വയർ പ്രോട്ടോക്കോൾ ഉദാഹരണ സന്ദേശങ്ങൾ (`request`, `cancel`) നൽകുകയും ചെയ്യുന്നു. യഥാർത്ഥ WS ഫ്രെയിമുകൾ Next.js റൂട്ട് ടേബിളിന് പുറത്തുള്ള ബണ്ടിൽ ചെയ്ത WS സെർവർ കൈകാര്യം ചെയ്യുന്നു.
+WebSocket upgrade handshake സാധൂകരിക്കുകയും wire protocol-ന്റെ ഉദാഹരണ സന്ദേശങ്ങൾ
+(`request`, `cancel`) മടക്കിനൽകുകയും ചെയ്യുന്നു. യഥാർത്ഥ WS frames Next.js route
+table-ന് പുറത്തുള്ള bundled WS server ആണ് കൈകാര്യം ചെയ്യുന്നത്.
 
-**ഓതന്റിക്കേഷൻ:** ഹാൻഡ്ഷേക്ക് സമയത്ത് Bearer API കീ.
+**Auth:** handshake സമയത്തെ Bearer API key.
 
-### WebSocket വഴിയുള്ള Responses API (codex മാത്രം)
+### Responses API over WebSocket (codex only)
 
 ```bash
-# HTTP API-യുടെ അതേ host:port (ഡിഫോൾട്ട് 20128); കണക്ഷൻ അപ്ഗ്രേഡ് ചെയ്യുക:
+# HTTP API-യുടെ അതേ host:port (default 20128); connection upgrade ചെയ്യുക:
 wscat -c "ws://localhost:20128/v1/responses?api_key=<OMNIROUTE_API_KEY>"
 # (അല്ലെങ്കിൽ: -H "Authorization: Bearer <OMNIROUTE_API_KEY>")
 
-# ആദ്യ ഫ്രെയിം response.create ആയിരിക്കണം:
+# ആദ്യ frame MUST be response.create:
 { "type": "response.create", "model": "gpt-5.5", "input": [ { "role": "user", "content": "hi" } ] }
 ```
 
-Responses-API-over-WebSocket പ്രോക്സി **`codex`-ലേക്ക് മാത്രമായി** ബന്ധിപ്പിച്ചിരിക്കുന്നു (ChatGPT
-ബാക്കെൻഡ്). API/ഡാഷ്ബോർഡിന്റെ അതേ പോർട്ടിൽ `/v1/responses`,
-`/responses`, `/api/v1/responses` എന്നീ പാത്തുകളിൽ ഇത് ലിസൻ ചെയ്യുന്നു. ആദ്യത്തെ `response.create` ഫ്രെയിമിൽ,
-ആന്തരിക `codex-responses-ws` ബ്രിഡ്ജ് വഴി ഇത് ഓതന്റിക്കേറ്റ് ചെയ്യുകയും തയ്യാറാക്കുകയും, ഒരു
-codex OAuth കണക്ഷൻ തിരഞ്ഞെടുക്കുകയും, `wreq-js` ട്രാൻസ്പോർട്ട് വഴി `wss://chatgpt.com/backend-api/codex/responses`
-എന്നതിലേക്ക് ടണൽ ചെയ്യുകയും ചെയ്യുന്നു. **codex അല്ലാത്ത മോഡലുകൾ നിരസിക്കപ്പെടും** (`codex_ws_provider_required`).
-ക്വോട്ട-ഷെയർ റൂട്ടിങ്ങിന് `model: "qtSd/<group>/codex/<model>"` ഉപയോഗിക്കുക. ഇത്
-`app/server-ws.mjs` + `scripts/dev/responses-ws-proxy.mjs` + `src/app/api/internal/codex-responses-ws/route.ts`
-എന്നിവയിൽ നടപ്പാക്കിയിരിക്കുന്നു.
+Responses-API-over-WebSocket proxy **`codex`-ലേക്ക് മാത്രം** (ChatGPT backend)
+പ്രത്യേകമായി ബന്ധിപ്പിച്ചിരിക്കുന്നു. ഇത് API/dashboard-ന്റെ അതേ port-ൽ
+`/v1/responses`, `/responses`, `/api/v1/responses` എന്നീ paths-ൽ കേൾക്കുന്നു. ആദ്യത്തെ
+`response.create` frame-ൽ ഇത് internal `codex-responses-ws` bridge ഉപയോഗിച്ച്
+authenticate + prepare ചെയ്യുകയും, ഒരു codex OAuth connection തിരഞ്ഞെടുക്കുകയും,
+`wreq-js` transport വഴി `wss://chatgpt.com/backend-api/codex/responses`-ലേക്ക്
+tunnel ചെയ്യുകയും ചെയ്യുന്നു. **Non-codex models നിരസിക്കപ്പെടുന്നു**
+(`codex_ws_provider_required`). Quota-share routing-നായി
+`model: "qtSd/<group>/codex/<model>"` ഉപയോഗിക്കുക. ഇത്
+`app/server-ws.mjs` + `scripts/dev/responses-ws-proxy.mjs` +
+`src/app/api/internal/codex-responses-ws/route.ts`-ൽ നടപ്പാക്കിയിരിക്കുന്നു.
 
-**ഓതന്റിക്കേഷൻ:** ഹാൻഡ്ഷേക്ക് സമയത്ത് Bearer API കീ. ബണ്ടിൽ ചെയ്ത HTTP സെർവർ (`server-ws.mjs`)
-സജീവ എൻട്രിപോയിന്റായിരിക്കണം (`app/server-ws.mjs` നിലവിലുണ്ടെങ്കിൽ ഡിഫോൾട്ടായി അങ്ങനെയാണ്).
+**Auth:** handshake സമയത്തെ Bearer API key. Bundled HTTP server (`server-ws.mjs`)
+active entrypoint ആയിരിക്കണം (`app/server-ws.mjs` നിലവിലുണ്ടെങ്കിൽ default ആയി അങ്ങനെ തന്നെയാണ്).
 
-#### മോഡൽ id: ലളിതമായ ChatGPT id ഉപയോഗിക്കുക (`codex/` പ്രിഫിക്സ് ഇല്ലാതെ)
+#### Model id: bare ChatGPT id ഉപയോഗിക്കുക (`codex/` prefix ഇല്ലാതെ)
 
-`supports_websockets = true` ആയിരിക്കുമ്പോൾ OpenAI **Codex CLI** ക്ലയന്റ്-സൈഡിൽ മോഡൽ നാമം
-സാധൂകരിക്കുകയും `codex/gpt-5.5` പോലുള്ള **പ്രൊവൈഡർ-പ്രിഫിക്സ് ചെയ്ത ids നിരസിക്കുകയും ചെയ്യുന്നു**
-(`The 'codex/gpt-5.5' model is not supported when using Codex with
-a ChatGPT account`). ലളിതമായ id അയയ്ക്കുക (ഉദാ. `gpt-5.5`). OmniRoute-ന്റെ ബ്രിഡ്ജ്
-codex-ന് മാത്രമുള്ളതിനാൽ, അപ്സ്ട്രീമിലേക്ക് ടണൽ ചെയ്യുന്നതിന് മുമ്പ് ലളിതമായ id-യെ codex മോഡലായി
-(`resolveCodexWsModelInfo`) വീണ്ടും റിസോൾവ് ചെയ്യുന്നു — ലളിതമായ
-`gpt-5.5` സാധാരണയായി HTTP വഴി മറ്റൊരു പ്രൊവൈഡറിലേക്ക് റൂട്ട് ചെയ്യുമെങ്കിലും.
+OpenAI **Codex CLI** client-side ആയി model name സാധൂകരിക്കുമ്പോൾ
+`supports_websockets = true` ആണെങ്കിൽ `codex/gpt-5.5` പോലുള്ള provider-prefixed ids
+നിരസിക്കുന്നു (`The 'codex/gpt-5.5' model is not supported when using Codex with
+a ChatGPT account`). **Bare** id അയയ്ക്കുക (ഉദാ. `gpt-5.5`). OmniRoute-ന്റെ bridge
+codex-only ആയതിനാൽ, upstream-ലേക്ക് tunnel ചെയ്യുന്നതിന് മുമ്പ് ഇത് bare id-നെ codex
+model ആയി വീണ്ടും resolve ചെയ്യുന്നു (`resolveCodexWsModelInfo`) — അല്ലാത്തപക്ഷം bare
+`gpt-5.5` HTTP വഴി മറ്റൊരു provider-ലേക്ക് route ചെയ്യപ്പെടുമെങ്കിലും.
 
-#### OpenAI Codex CLI കോൺഫിഗർ ചെയ്യൽ
+#### OpenAI Codex CLI ക്രമീകരിക്കൽ
 
-`~/.codex/config.toml`-ൽ WebSocket പിന്തുണയുള്ള ഒരു കസ്റ്റം പ്രൊവൈഡർ ചേർത്ത് Codex CLI-യെ
-OmniRoute-ലേക്ക് നയിക്കുക (നിലവിലുള്ള കോൺഫിഗിൽ മാറ്റം വരുത്താതിരിക്കാൻ വേറിട്ട `CODEX_HOME` ഉപയോഗിക്കുക):
+WebSocket support ഉള്ള ഒരു custom provider ചേർത്ത് OmniRoute-ലേക്ക് Codex CLI point
+ചെയ്യുക; ഇതിനായി `~/.codex/config.toml`-ലേക്ക് ചേർക്കുക (നിലവിലുള്ള config-നെ
+തൊടാതിരിക്കാൻ വേറിട്ട `CODEX_HOME` ഉപയോഗിക്കുക):
 
 ```toml
-model = "gpt-5.5"                 # ലളിതമായ id — "codex/gpt-5.5" അല്ല
+model = "gpt-5.5"                 # bare id — "codex/gpt-5.5" അല്ല
 model_provider = "omniroute"
 
 [model_providers.omniroute]
 name = "OmniRoute (WS)"
-base_url = "http://localhost:20128/v1"   # അവസാനത്തിൽ സ്ലാഷ് പാടില്ല; WS URL ഇതിൽനിന്ന് നിർണ്ണയിക്കുന്നു (പ്രൊഡക്ഷനിൽ https/wss ഉപയോഗിക്കുക)
-wire_api = "responses"                    # Feb 2026 മുതൽ പിന്തുണയ്ക്കുന്ന ഏക മൂല്യം
-supports_websockets = true                # Responses-over-WS ട്രാൻസ്പോർട്ട് സജ്ജമാക്കുന്നു
-env_key = "OMNIROUTE_API_KEY"             # OmniRoute API കീ (Bearer) സൂക്ഷിക്കുന്നു
+base_url = "http://localhost:20128/v1"   # trailing slash ഇല്ല; WS URL derive ചെയ്യപ്പെടുന്നു (production-ൽ https/wss ഉപയോഗിക്കുക)
+wire_api = "responses"                    # Feb 2026 മുതൽ supported ആയ ഏക value
+supports_websockets = true                # Responses-over-WS transport പ്രവർത്തനക്ഷമമാക്കുന്നു
+env_key = "OMNIROUTE_API_KEY"             # OmniRoute API key (Bearer) സൂക്ഷിക്കുന്നു
 ```
 
 ```bash
-export OMNIROUTE_API_KEY=sk-...           # ഒരു OmniRoute API കീ (REQUIRE_API_KEY=false ആണെങ്കിൽ ഏതെങ്കിലും കീ)
+export OMNIROUTE_API_KEY=sk-...           # ഒരു OmniRoute API key (REQUIRE_API_KEY=false ആണെങ്കിൽ ഏതെങ്കിലും key)
 codex exec "Responda apenas: PONG"
 ```
 
-CLI, `base_url + /responses` എന്നതിനെ WebSocket ആയി അപ്ഗ്രേഡ് ചെയ്യുകയും OmniRoute അതിനെ
-തിരഞ്ഞെടുത്ത codex OAuth കണക്ഷനിലേക്ക് ടണൽ ചെയ്യുകയും ചെയ്യുന്നു. ലോക്കൽ സെർവറിനെതിരെ എൻഡ്-ടു-എൻഡ്
-സാധൂകരിച്ചിട്ടുണ്ട്: ChatGPT `codex.rate_limits` + `response.created` നൽകുകയും
-കംപ്ലീഷൻ സ്ട്രീം ചെയ്യുകയും ചെയ്യുന്നു.
+CLI `base_url + /responses`-നെ WebSocket ആയി upgrade ചെയ്യുകയും OmniRoute അത്
+തിരഞ്ഞെടുത്ത codex OAuth connection-ലേക്ക് tunnel ചെയ്യുകയും ചെയ്യുന്നു. Local
+server-നെതിരെ end-to-end ആയി സാധൂകരിച്ചിരിക്കുന്നു: ChatGPT
+`codex.rate_limits` + `response.created` മടക്കിനൽകുകയും completion stream ചെയ്യുകയും
+ചെയ്യുന്നു.
 
 ---
 
-## ക്വോട്ടകളും പ്രശ്ന റിപ്പോർട്ടിംഗും
+## ക്വാട്ടകളും പ്രശ്ന റിപ്പോർട്ടിംഗും
 
-| രീതി | പാത                 | വിവരണം                                                                                                 |
-| ---- | ------------------- | ------------------------------------------------------------------------------------------------------ |
-| GET  | `/v1/quotas/check`  | രജിസ്റ്റർ ചെയ്ത കീ നൽകുന്നതിന് മുമ്പ് ഒരു `provider` + `accountId`-ന്റെ ക്വോട്ട മുൻകൂട്ടി സാധൂകരിക്കുക |
-| POST | `/v1/issues/report` | ക്വോട്ട/കീ നൽകൽ പരാജയം GitHub-ലേക്ക് റിപ്പോർട്ട് ചെയ്യുക (`GITHUB_ISSUES_REPO` + ടോക്കൺ ആവശ്യമാണ്)     |
+| രീതി | പാത                 | വിവരണം                                                                                                    |
+| ---- | ------------------- | --------------------------------------------------------------------------------------------------------- |
+| GET  | `/v1/quotas/check`  | രജിസ്റ്റർ ചെയ്ത കീ നൽകുന്നതിന് മുമ്പ് ഒരു `provider` + `accountId`-നുള്ള ക്വാട്ട മുൻകൂട്ടി പരിശോധിക്കുക   |
+| POST | `/v1/issues/report` | GitHub-ലേക്ക് ക്വാട്ട/കീ നൽകുന്നതിലെ പരാജയം റിപ്പോർട്ട് ചെയ്യുക (`GITHUB_ISSUES_REPO` + ടോക്കൺ ആവശ്യമാണ്) |
 
-**ഓതന്റിക്കേഷൻ:** Bearer API കീ (`isAuthenticated`).
+**ഓതന്റിക്കേഷൻ:** `/v1/quotas/check` ഒരു Bearer API കീ സ്വീകരിക്കുന്നു (`isAuthenticated`). `/v1/issues/report` മാനേജ്മെന്റിന് മാത്രമുള്ളതാണ് (`requireManagementAuth`), `/api/v1/registered-keys` പോലെയേ: ഒരു ഡാഷ്ബോർഡ് സെഷൻ,
+ലോക്കൽ CLI ടോക്കൺ, അല്ലെങ്കിൽ `manage`/`admin` സ്കോപ്പുള്ള API കീ; inference-only API കീകൾക്ക് `403` ലഭിക്കും.
+
+### ക്വാട്ട സെഷൻ വീണ്ടെടുക്കൽ (ഓപ്റ്റ്-ഇൻ)
+
+ഒരു നോൺ-സ്ട്രീമിംഗ് `POST /v1/chat/completions` അല്ലെങ്കിൽ `POST /v1/responses`, ക്വാട്ട അവസാനിച്ചതായി ബോഡി സൂചിപ്പിക്കുന്ന ഒരു ടെർമിനൽ ക്വാട്ട പിശകിൽ (`402`/`429`/`503`) പരാജയപ്പെടുമ്പോൾ, പിശക് തിരികെ നൽകുന്നതിനുപകരം അത് താൽക്കാലികമായി സൂക്ഷിച്ച് പിന്നീട് വീണ്ടും പ്ലേ ചെയ്യാം. ഓരോ അഭ്യർത്ഥനയിലും വിളിക്കുന്നയാൾ മൂന്ന് ഹെഡറുകൾ ഉപയോഗിച്ച് ഓപ്റ്റ് ഇൻ ചെയ്യുന്നു:
+
+| ഹെഡർ                         | മൂല്യം                                       |
+| ---------------------------- | -------------------------------------------- |
+| `x-omniroute-quota-recovery` | `auto`                                       |
+| `x-omniroute-session`        | സെഷൻ ഐഡി, `[A-Za-z0-9._:-]{1,128}`           |
+| `x-omniroute-recovery-turn`  | സെഷനിനുള്ളിൽ അദ്വിതീയമായ ടേൺ ഐഡി (അതേ നിയമം) |
+
+`stream: false` ഉള്ളതും ടൂളുകളോ ടൂൾ ചരിത്രമോ `previous_response_id`-യോ ഇല്ലാത്തതും `x-omniroute-connection` പിൻ ഇല്ലാത്തതുമായ ടേണുകൾക്ക് മാത്രമേ അർഹതയുള്ളൂ; കൂടാതെ `STORAGE_ENCRYPTION_KEY` സജ്ജീകരിച്ചിരിക്കണം (അഭ്യർത്ഥന പരമാവധി 24 മണിക്കൂർ വരെ എൻക്രിപ്റ്റ് ചെയ്ത് സൂക്ഷിക്കും). തുടർന്ന് പ്രതികരണം `202` ആയിരിക്കും, അതിൽ `recovery.poll` ഉണ്ടായിരിക്കും; പൂർത്തിയാകാത്തപ്പോൾ `202`-യും പൂർത്തിയായപ്പോൾ വീണ്ടെടുത്ത ബോഡിയോടുകൂടിയ `200`-യും നൽകുന്ന പോൾ `GET /v1/quota-recoveries/{id}` ഉപയോഗിക്കാം, അല്ലെങ്കിൽ `DELETE` ഉപയോഗിച്ച് റദ്ദാക്കാം. ടിക്കറ്റുകൾ സൃഷ്ടിച്ച API കീക്ക് മാത്രമേ കാണാൻ കഴിയൂ. ഫലം ഉറപ്പില്ലാത്ത ഒരു റീപ്ലേ രണ്ടുതവണ അയയ്ക്കുന്നതിനുപകരം `needs_confirmation` നിലയിൽ അവസാനിക്കും. ഉറവിടം: `src/lib/quota/quotaSessionRecovery.ts`.
 
 ---
 
 ## സ്വയം സേവന ഉപയോഗം (`/api/usage/om-usage`)
 
-ഏത് API കീയ്ക്കും **അതിന്റെ സ്വന്തം** ഉപയോഗവും ക്വോട്ടകളും വായിക്കാനാകും — മാനേജ്മെന്റ് ഓതന്റിക്കേഷൻ ആവശ്യമില്ല. ഒരു കീ ഉടമയുടെ ചെലവ് കാണിക്കാൻ
-ക്ലയന്റ് (CLI, OmniCopilot പാനൽ) ഉപയോഗിക്കുന്ന എൻഡ്പോയിന്റാണിത്.
+ഏത് API കീയും വായിക്കാൻ കഴിയും** സ്വന്തം** ഉപയോഗവും ക്വാട്ടകളും — മാനേജ്മെൻ്റ് ഓത്ത് ഇല്ല. ഒരു ക്ലയൻ്റ് (CLI, OmniCopilot പാനൽ) ഒരു കീ ഹോൾഡറെ അവരുടെ ചെലവ് കാണിക്കാൻ ഉപയോഗിക്കുന്ന അവസാന പോയിൻ്റാണിത്.
 
 ```bash
-# ടെക്സ്റ്റ് രൂപം (ചരിത്രപരമായ കരാർ — ടെർമിനലിനായുള്ള പ്ലെയിൻ ടെക്സ്റ്റ്)
+# Text form (the historical contract — plain text for a terminal)
 curl -H "Authorization: Bearer <your-api-key>" \
   http://localhost:20128/api/usage/om-usage
 
-# ഘടനാപരമായ രൂപം — ഒരു UI ഉപയോഗിക്കുന്നത്
+# Structured form — what a UI consumes
 curl -H "Authorization: Bearer <your-api-key>" \
   "http://localhost:20128/api/usage/om-usage?format=json"
 ```
 
-കീയിൽ **`allowUsageCommand`** പ്രവർത്തനക്ഷമമാക്കിയിരിക്കണം (ഡിഫോൾട്ടായി ഓഫാണ് — ഡാഷ്ബോർഡിലെ API-കീ
-മാനേജർ ഓരോ കീയ്ക്കും പ്രത്യേകം ഇത് മാറ്റുന്നു). ഇത് ഇല്ലെങ്കിൽ എൻഡ്പോയിന്റ് `403` നൽകും.
+താക്കോൽ ഉണ്ടായിരിക്കണം**`allowUsageCommand`** പ്രവർത്തനക്ഷമമാക്കി (ഡിഫോൾട്ടായി ഓഫ് — ഡാഷ്ബോർഡിൻ്റെ API-കീ മാനേജർ ഓരോ കീയിലും ഇത് ടോഗിൾ ചെയ്യുന്നു). അതില്ലാതെ എൻഡ്പോയിൻ്റ് `403` എന്ന് ഉത്തരം നൽകുന്നു.
 
-നിരസിക്കപ്പെട്ട സാഹചര്യത്തിൽ കോളർ ഒരു ഡാറ്റാ ഫീൽഡ് വായിക്കാതിരിക്കാനായി `?format=json` വ്യത്യാസം തിരിച്ചറിയാവുന്ന ഒരു ഘടന നൽകുന്നു.
-വിജയിക്കുമ്പോൾ:
+`?format=json` ഒരു വിവേചനപരമായ രൂപം നൽകുന്നു, അതിനാൽ ഒരു കോളർ ഒരിക്കലും നിരസിച്ചതിൻ്റെ ഒരു ഡാറ്റ ഫീൽഡ് വായിക്കില്ല. വിജയത്തെക്കുറിച്ച്:
 
 ```jsonc
 {
   "allowed": true,
-  // ഓരോ കീയ്ക്കുമുള്ള ഉപയോഗപരിധികൾ (പ്രതിദിന/പ്രതിവാര USD) കീ തിരഞ്ഞെടുക്കുമ്പോൾ മാത്രം ഉണ്ടായിരിക്കും:
+  // present only when the key opted into per-key usage limits (daily/weekly/5-hour USD):
   "personal": {
     "dailySpentUsd": 1.25,
     "dailyLimitUsd": 5,
@@ -718,14 +1081,9 @@ curl -H "Authorization: Bearer <your-api-key>" \
     "weeklyLimitUsd": 20,
     "weeklyResetAtIso": "…" /* … */,
   },
-  // തിരഞ്ഞെടുത്ത പ്രൊവൈഡറിന്റെ ക്വോട്ട സ്നാപ്പ്ഷോട്ട്, അല്ലെങ്കിൽ ഇതുവരെ ഒന്നും കാഷ് ചെയ്തിട്ടില്ലെങ്കിൽ null:
-  "provider": {
-    "connectionId": "…",
-    "provider": "claude",
-    "plan": "…",
-    "quotas": {/* … */},
-  },
-  // എല്ലാ കണക്ഷനുകളുടെയും സ്നാപ്പ്ഷോട്ട്, അതുവഴി ഒരു UI-ക്ക് നിരവധി പ്രൊവൈഡറുകളെ അടുത്തടുത്തായി റെൻഡർ ചെയ്യാനാകും:
+  // the selected provider quota snapshot, or null when nothing is cached yet:
+  "provider": { "connectionId": "…", "provider": "claude", "plan": "…", "quotas": {/* … */} },
+  // every connection's snapshot, so a UI can render several providers side by side:
   "providers": [
     { "connectionId": "…", "provider": "claude" /* … */ },
     { "provider": "codex" /* … */ },
@@ -733,20 +1091,56 @@ curl -H "Authorization: Bearer <your-api-key>" \
 }
 ```
 
-നിരസിക്കുമ്പോൾ (`401` അസാധുവായ കീ / `403` അനുവദനീയമല്ല) അതേ റൂട്ട്
-`{ "allowed": false, "error": { "message": "…" } }` നൽകുന്നു — നിലവിലുണ്ടെങ്കിലും ശൂന്യമായ `personal`/`provider`
-(കീ അനുവദനീയമാണ്, ഇതുവരെ വിവരമൊന്നും ലഭിച്ചിട്ടില്ല) നിരസിക്കലിൽനിന്ന് വ്യത്യസ്തമായ ഒരു അവസ്ഥയാണ്; JSON രൂപം മാത്രമാണ്
-അവയെ വേർതിരിച്ചറിയുന്നത്.
+നിരസിക്കുമ്പോൾ (`401` മോശം കീ / `403` അനുവദനീയമല്ല) അതേ റൂട്ട് `{ "allowed": false, "error": { "message": "…" } }` — നൽകുന്നു, നിലവിലുള്ളതും എന്നാൽ ശൂന്യവുമായ `personal`/`provider` (കീ അനുവദനീയമാണ്, ഇതുവരെ ഒന്നും പഠിച്ചിട്ടില്ല) നിരസിച്ചതിൽ നിന്ന് വ്യത്യസ്തമായ അവസ്ഥയാണ്, JSON ഫോം മാത്രമേ അവയെ വേർതിരിക്കുന്നുള്ളൂ.
 
-**ഓതന്റിക്കേഷൻ:** കോളറുടെ സ്വന്തം Bearer API കീ, `isValidApiKey` ഉപയോഗിച്ച് സാധൂകരിച്ചത് — ഇത്
-`requireManagementAuth`-ന്റെ പിന്നിൽ തുടരുന്ന മാനേജ്മെന്റ് ഇന്റർഫേസ് (`/api/keys/…`) _അല്ല_.
+**അംഗീകാരം:** വിളിക്കുന്നയാളുടെ സ്വന്തം ബെയറർ API കീ, `isValidApiKey` — ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു, ഇത് _not_ മാനേജുമെൻ്റ് ഉപരിതലമാണ് (`/api/keys/…`), ഇത് `requireManagementAuth` പിന്നിലാണ്.
+
+### റോ വേഴ്സസ് കട്ട്ഓഫ്-അഡ്ജസ്റ്റ് ചെയ്ത ക്വാട്ട ശതമാനം
+
+`/api/usage/om-usage` ഉപയോഗിക്കുമ്പോൾ, വിളിക്കുന്നവർ അവതരിപ്പിച്ച ശതമാനങ്ങൾ തമ്മിലുള്ള വ്യത്യാസം ശ്രദ്ധിക്കേണ്ടതാണ്** പ്ലെയിൻ-ടെക്സ്റ്റ് ഔട്ട്പുട്ട്** ഘടനാപരമായതും**JSON ഔട്ട്പുട്ട്** :
+
+| വശം                      | പ്ലെയിൻ-ടെക്സ്റ്റ് ഫോർമാറ്റ് (`/api/usage/om-usage` / `@@om-usage`)                                 | JSON ഫോർമാറ്റ് (`?format=json`)                                                           |
+| :----------------------- | :-------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------- |
+| **ഔട്ട്പുട്ട് ഫീൽഡ്**    | `NN% left` (ഉദാ, `20% left`)                                                                        | `provider.quotas` / `providers[].quotas`                                                  |
+| **അളക്കൽ**               | **കട്ട്ഓഫ്-അഡ്ജസ്റ്റ് ചെയ്ത ഉപയോഗിക്കാവുന്ന അലവൻസ്** : കട്ട്ഓഫ് ത്രെഷോൾഡിന് മുകളിൽ ശേഷിക്കുന്ന ശേഷി | **റോ അപ്സ്ട്രീം ക്വാട്ട** : ക്രമീകരിക്കാത്ത ദാതാവിൻ്റെ അളവ്                               |
+| **കട്ട്ഓഫ് സ്കെയിലിംഗ്** | `effectiveRemainingPercent()` വഴി സ്കെയിൽ ചെയ്തതിനാൽ സംരക്ഷിത റിസർവ് `0% left` ആയി വായിക്കുന്നു     | ഒന്നുമില്ല (ദാതാവ് റിപ്പോർട്ട് ചെയ്ത പ്രകാരം റോ സ്നാപ്പ്ഷോട്ട് മൂല്യങ്ങൾ)                 |
+| **ത്രെഷോൾഡ് ഡാറ്റ**      | പ്രദർശിപ്പിച്ച ശതമാനത്തിൽ ഉൾപ്പെടുത്തിയിട്ടുണ്ട്                                                    | ഓരോ കണക്ഷനും `quotaWindowThresholds` ൽ സംഭരിച്ചിരിക്കുന്നു (അല്ലെങ്കിൽ സെർവർ ഡിഫോൾട്ടുകൾ) |
+| **പ്രാഥമിക ഉപഭോക്താവ്**  | ഇൻ്ററാക്ടീവ് CLIs, ടെർമിനൽ പ്രോംപ്റ്റുകൾ, ഹ്യൂമൻ ഓപ്പറേറ്റർമാർ                                      | പ്രോഗ്രാമാറ്റിക് ഇൻ്റഗ്രേഷനുകൾ, ഡാഷ്ബോർഡുകൾ, അനലിറ്റിക്സ്, ബില്ലിംഗ് ട്രാക്കറുകൾ          |
+
+#### കട്ട്ഓഫ് അഡ്ജസ്റ്റ്മെൻ്റ് ഫോർമുല
+
+അപ്സ്ട്രീം ക്ഷീണം തടയാൻ OmniRoute പ്രോക്റ്റീവ് ക്വാട്ട കട്ട്ഓഫുകളെ പിന്തുണയ്ക്കുന്നു (കണക്ഷൻ `quotaWindowThresholds`, ദാതാവിൻ്റെ ഡിഫോൾട്ടുകൾ അല്ലെങ്കിൽ ആഗോള റെസിലൻസ് ക്രമീകരണങ്ങൾ വഴി കോൺഫിഗർ ചെയ്തിരിക്കുന്നു). ഒരു ക്വാട്ട വിൻഡോയിൽ ഒരു കട്ട്ഓഫ് ത്രെഷോൾഡ് (ഉദാ, `cutoff = 25%`) സജീവമാകുമ്പോൾ, ടെക്സ്റ്റ് റെൻഡറർ ശേഷിക്കുന്ന അലവൻസ് ഇപ്രകാരം കണക്കാക്കുന്നു:
+
+- `remaining <= cutoff` ആണെങ്കിൽ: `0%` നൽകുന്നു.
+- `remaining > cutoff` ആണെങ്കിൽ: `((remaining - cutoff) / (100 - cutoff)) * 100` നൽകുന്നു.
+
+ഫോർമാറ്റ് ചെയ്ത ടെക്സ്റ്റ് ഔട്ട്പുട്ട് ഇതിനെ അടുത്തുള്ള പൂർണ്ണസംഖ്യയിലേക്ക് (`Math.round(...)`) റൗണ്ട് ചെയ്യുന്നു.
+
+#### ചിത്രീകരണ ഉദാഹരണം
+
+ഒരു പ്രൊവൈഡർ വിൻഡോ പരിഗണിക്കുക** 60% അസംസ്കൃത ഉപയോഗം** (അതിനാൽ** 40% അസംസ്കൃത ക്വാട്ട** ) കൂടാതെ ക്രമീകരിച്ചത്** 25% ശേഷിക്കുന്ന ക്വാട്ട കട്ട്ഓഫ്** പരിധി:
+
+| പ്രാതിനിധ്യം                          | കണക്കുകൂട്ടൽ                                       | ശേഷിക്കുന്നത് |             സൂചിപ്പിച്ചത് ഉപയോഗിച്ചു              |
+| :------------------------------------ | :------------------------------------------------- | :-----------: | :-----------------------------------------------: |
+| **അസംസ്കൃത JSON (`?format=json`)**    | അപ്സ്ട്രീം സ്നാപ്പ്ഷോട്ട് (`quotas[window]`)       |    **40%**    |                      **60%**                      |
+| **ടെക്സ്റ്റ് ഫോർമാറ്റ് (`NN% left`)** | `((40 - 25) / (100 - 25)) * 100 = (15 / 75) * 100` |    **20%**    | **80%** ( `100 - remaining` കണക്കാക്കുകയാണെങ്കിൽ) |
+
+- **എന്തുകൊണ്ടാണ് ടെക്സ്റ്റ് 20% അവശേഷിക്കുന്നത് കാണിക്കുന്നത്:** അക്കൗണ്ടിൽ ശേഷിക്കുന്ന 40% ഫിസിക്കൽ ക്വാട്ടയിൽ, 25% കട്ട്ഓഫ് പോളിസിയിൽ നിക്ഷിപ്തമാണ്. റൂട്ടർ ഈ കണക്ഷനിലേക്കുള്ള റൂട്ടിംഗ് നിർത്തുന്നതിന് മുമ്പ് കോളർക്ക് ഉപയോഗിക്കാവുന്ന 75% ഹെഡ്റൂമിൽ 15% മാത്രമേ ശേഷിക്കുന്നുള്ളൂ. റൂട്ടിംഗ് നിർത്തുമ്പോൾ കൃത്യമായി കണക്ഷൻ സിഗ്നലുകൾ ക്ഷീണം (`0% left`) സ്കെയിലിംഗ് ഉറപ്പാക്കുന്നു.
+- **എന്തുകൊണ്ടാണ് JSON അസംസ്കൃത മൂല്യങ്ങൾ സംരക്ഷിക്കുന്നത്:** JSON പേലോഡ് കൃത്യമായ ദാതാവിൻ്റെ സ്നാപ്പ്ഷോട്ട് (`UsageSnapshot`) നൽകുന്നു, അതിനാൽ ബാഹ്യ ടൂളുകൾക്ക് ഗ്രൗണ്ട്-ട്രൂത്ത് അപ്സ്ട്രീം ഉപയോഗത്തിലേക്കും സെർവർ-സൈഡ് ലോസി സ്കെയിലിംഗ് ഇല്ലാതെ കണക്ഷൻ ലെവൽ `quotaWindowThresholds` യിലേക്കും ആക്സസ് ഉണ്ട്.
+
+#### ഉപഭോക്തൃ മൈഗ്രേഷൻ മാർഗ്ഗനിർദ്ദേശം
+
+ഒരു ബാഹ്യ സംയോജനം (എഡിറ്റർ പ്ലഗിൻ അല്ലെങ്കിൽ ഏജൻ്റ് എക്സ്റ്റൻഷൻ പോലുള്ളവ) മുമ്പ് ടെക്സ്റ്റ് എൻഡ് പോയിൻ്റ് (`NN% left`) സ്ക്രാപ്പ് ചെയ്യുകയും ഉപയോഗിച്ച ശതമാനം `100 - NN` ആയി കണക്കാക്കുകയും ചെയ്താൽ, `?format=json` ലേക്ക് മൈഗ്രേറ്റ് ചെയ്യുന്നത് അർത്ഥമാക്കുന്നത്:
+
+- അസംസ്കൃത JSON മൂല്യങ്ങൾ വായിക്കുന്നത് പ്രതിഫലിപ്പിക്കും** യഥാർത്ഥ അപ്സ്ട്രീം ഉപഭോഗം** (മുകളിലുള്ള ഉദാഹരണത്തിൽ 60% ഉപയോഗിച്ചു).
+- ടെക്സ്റ്റ് എൻഡ്പോയിൻ്റിൻ്റെ ഉപയോഗിക്കാവുന്ന-അലവൻസ് സെമാൻ്റിക്സ് സംരക്ഷിക്കാൻ ഇൻ്റഗ്രേഷൻ ആഗ്രഹിക്കുന്നുവെങ്കിൽ, കണക്ഷൻ-ലെവൽ ഓവർറൈഡുകൾക്കായി `quotaWindowThresholds` ഉപയോഗിച്ച് ഫലപ്രദമായ ശേഷിക്കുന്ന ഫോർമുല ക്ലയൻ്റ്-സൈഡ് വിലയിരുത്താൻ ഇതിന് കഴിയും.
 
 ---
 
-## സെമാന്റിക് കാഷ്
+## സെമാന്റിക് കാഷെ
 
 ```bash
-# കാഷ് സ്ഥിതിവിവരക്കണക്കുകൾ നേടുക
+# കാഷെ സ്ഥിതിവിവരക്കണക്കുകൾ നേടുക
 GET /api/cache/stats
 
 # എല്ലാ കാഷുകളും മായ്ക്കുക
@@ -770,29 +1164,30 @@ DELETE /api/cache/stats
 }
 ```
 
-### ലേറ്റൻസിയിലുള്ള സ്വാധീനം
+### ലേറ്റൻസിയിലെ സ്വാധീനം
 
-ഒരു സെമാന്റിക് കാഷ് HIT പ്രതികരണം **അപ്സ്ട്രീം കോൾ ഇല്ലാതെ**
-കാഷിൽനിന്ന് നൽകുന്നതിനാൽ, റിപ്പോർട്ട് ചെയ്യുന്ന `X-OmniRoute-Response-Latency` ഏതാണ്ട് പൂജ്യമായിരിക്കും
-(യഥാർത്ഥ അപ്സ്ട്രീം ലേറ്റൻസി പരിഗണിക്കാതെ). ലേറ്റൻസിയോട് സംവേദനക്ഷമമായ ക്ലയന്റുകൾ
-(ബെഞ്ച്മാർക്കിംഗ്, p50/p99 നിരീക്ഷണം) `X-OmniRoute-Cache-Latency`
-പ്രതികരണ ഹെഡർ പരിശോധിക്കണം:
+ഒരു സെമാന്റിക് കാഷെ HIT പ്രതികരണം **upstream
+വിളിയില്ലാതെ** കാഷിൽ നിന്ന് നൽകുന്നു. അതിനാൽ റിപ്പോർട്ട് ചെയ്യുന്ന
+`X-OmniRoute-Response-Latency` ഏകദേശം പൂജ്യമായിരിക്കും
+(യഥാർത്ഥ upstream ലേറ്റൻസി എന്തുതന്നെയായാലും). ലേറ്റൻസിയിൽ ശ്രദ്ധ കേന്ദ്രീകരിക്കുന്ന ക്ലയന്റുകൾ
+(ബെഞ്ച്മാർക്കിംഗ്, p50/p99 നിരീക്ഷണം) പ്രതികരണത്തിലെ
+`X-OmniRoute-Cache-Latency` ഹെഡർ പരിശോധിക്കണം:
 
-| മൂല്യം      | അർത്ഥം                                                          |
-| ----------- | --------------------------------------------------------------- |
-| `synthetic` | പ്രതികരണം കാഷിൽനിന്ന് നൽകി; ലേറ്റൻസി യഥാർത്ഥ അപ്സ്ട്രീം സമയമല്ല |
-| _(ഇല്ല)_    | യഥാർത്ഥ അപ്സ്ട്രീം കോളിൽനിന്നുള്ള പ്രതികരണം                     |
+| മൂല്യം         | അർത്ഥം                                                           |
+| -------------- | ---------------------------------------------------------------- |
+| `synthetic`    | പ്രതികരണം കാഷിൽ നിന്ന് നൽകി; ലേറ്റൻസി യഥാർത്ഥ upstream സമയം അല്ല |
+| _(ഇല്ലാത്തത്)_ | യഥാർത്ഥ upstream വിളിയിൽ നിന്നുള്ള പ്രതികരണം                     |
 
-### ഓരോ കീയ്ക്കുമുള്ള കാഷ് ബൈപാസ്
+### ഓരോ കീയ്ക്കുമുള്ള കാഷെ ബൈപാസ്
 
-`cacheDefaultMode` വഴി API കീകൾക്ക് സെമാന്റിക് കാഷ് റീഡുകൾ ഒഴിവാക്കാം:
+`cacheDefaultMode` വഴി API കീകൾക്ക് സെമാന്റിക് കാഷെ വായനയിൽ നിന്ന് ഒഴിവാകാം:
 
-| മൂല്യം   | പ്രവർത്തനം                                                                  |
-| -------- | --------------------------------------------------------------------------- |
-| `legacy` | സാധാരണ കാഷ് പ്രവർത്തനം (ഡിഫോൾട്ട്)                                          |
-| `bypass` | കാഷ് ലുക്കപ്പ് പൂർണ്ണമായി ഒഴിവാക്കുക; എല്ലായ്പ്പോഴും അപ്സ്ട്രീം ഉപയോഗിക്കുക |
+| മൂല്യം   | പെരുമാറ്റം                                                                 |
+| -------- | -------------------------------------------------------------------------- |
+| `legacy` | സാധാരണ കാഷെ പെരുമാറ്റം (ഡിഫോൾട്ട്)                                         |
+| `bypass` | കാഷെ തിരച്ചിൽ പൂർണ്ണമായും ഒഴിവാക്കുക; എല്ലായ്പ്പോഴും upstream-നെ വിളിക്കുക |
 
-കീ സൃഷ്ടിക്കുമ്പോൾ (`POST /api/keys`) സജ്ജമാക്കുക, അല്ലെങ്കിൽ (`PATCH /api/keys/[id]`) അപ്ഡേറ്റ് ചെയ്യുക:
+കീ സൃഷ്ടിക്കുമ്പോൾ (`POST /api/keys`) അല്ലെങ്കിൽ അപ്ഡേറ്റ് ചെയ്യുമ്പോൾ (`PATCH /api/keys/[id]`) സജ്ജമാക്കുക:
 
 ```json
 { "cacheDefaultMode": "bypass" }
@@ -800,7 +1195,7 @@ DELETE /api/cache/stats
 
 ### ഓരോ അഭ്യർത്ഥനയ്ക്കുമുള്ള ബൈപാസ്
 
-കീ ക്രമീകരണങ്ങൾ പരിഗണിക്കാതെ ഏത് അഭ്യർത്ഥനയ്ക്കും കാഷ് ബൈപാസ് ചെയ്യാനാകും:
+കീ ക്രമീകരണങ്ങൾ പരിഗണിക്കാതെ ഏത് അഭ്യർത്ഥനയ്ക്കും കാഷെ ബൈപാസ് ചെയ്യാം:
 
 ```
 X-OmniRoute-No-Cache: true
@@ -808,207 +1203,341 @@ X-OmniRoute-No-Cache: true
 
 ---
 
-## ഡാഷ്ബോർഡും മാനേജ്മെന്റും
+## CLIProxyAPI മാനേജ്മെന്റ് അനുയോജ്യത
 
-മാനേജ്മെന്റ് റൂട്ടുകൾക്ക് (പൊതു auth/login ഒഴികെയുള്ള `/api/*`) സാധാരണ inference API കീകൾ ഉപയോഗിച്ച് **അംഗീകാരം ലഭിക്കില്ല**. ക്രെഡൻഷ്യൽ വിഭാഗങ്ങൾ, സ്കോപ്പുകൾ, curl ഉദാഹരണങ്ങൾ എന്നിവയ്ക്ക്:
-[മാനേജ്മെന്റ് ഓതന്റിക്കേഷൻ](../guides/MANAGEMENT-AUTH.md).
+ഉപയോഗ ഡാഷ്ബോർഡുകൾ Claude, Codex സബ്സ്ക്രിപ്ഷൻ പരിധികൾ വായിക്കാൻ വിളിക്കുന്ന മൂന്ന് [CLIProxyAPI](https://github.com/router-for-me/CLIProxyAPI)
+മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകൾക്ക് OmniRoute മറുപടി നൽകുന്നു
+(ഉദാഹരണത്തിന്, T3 Code-ന്റെ `cliproxy` ഉപയോഗ-പരിധി ഉറവിടം). ക്ലയന്റിന്റെ അടിസ്ഥാന URL
+OmniRoute-ലേക്ക് ചൂണ്ടിക്കാണിക്കുകയും, അതിന്റെ മാനേജ്മെന്റ് കീ ആയി `manage` സ്കോപ്പുള്ള API കീ ഉപയോഗിക്കുകയും ചെയ്യുക. റൂട്ടുകൾ
+`/v0/management/*`, `/api/v0/management/*` എന്നിവയിൽ ലഭ്യമാണ്.
 
-### ഓതന്റിക്കേഷൻ
+| രീതി | പാത                          | വിവരണം                                                                                                                                              |
+| ---- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET  | `/v0/management/auth-files`  | `{ files: [{ id, auth_index, provider, email, disabled, id_token }] }` ആയി Claude, Codex OAuth കണക്ഷനുകൾ. ടോക്കണുകളില്ല                             |
+| POST | `/v0/management/api-call`    | ബോഡി `{ auth_index, method, url, header?, data? }`. അക്കൗണ്ടിന്റെ ടോക്കൺ ഉപയോഗിച്ച് ഒരു അനുവദിച്ച അഭ്യർത്ഥന അയച്ച് `{ status_code, body }` നൽകുന്നു |
+| POST | `/v0/management/reset-quota` | ബോഡി `{ auth_index }`. ഒരു അക്കൗണ്ടിന്റെ കണക്ഷൻ കൂൾഡൗൺ, മോഡൽ ലോക്ക്ഔട്ടുകൾ, Codex ഓരോ-സ്കോപ്പ് കൂൾഡൗണുകൾ എന്നിവ നീക്കം ചെയ്യുന്നു                   |
 
-| എൻഡ്പോയിന്റ്                  | രീതി    | വിവരണം                                 |
-| ----------------------------- | ------- | -------------------------------------- |
-| `/api/auth/login`             | POST    | ലോഗിൻ                                  |
-| `/api/auth/logout`            | POST    | ലോഗൗട്ട്                               |
-| `/api/settings/require-login` | GET/PUT | ലോഗിൻ നിർബന്ധമാക്കുന്നത് ടോഗിൾ ചെയ്യുക |
+- `auth_index` എന്നത് OmniRoute കണക്ഷൻ ഐഡിയാണ്. `provider` `claude` അല്ലെങ്കിൽ `codex` ആയിരിക്കും (OAuth
+  കണക്ഷനുകൾ മാത്രം; `anthropic` API-key പ്രൊവൈഡർ പട്ടികയിൽ ഉൾപ്പെടില്ല). Codex-നായി,
+  `id_token.chatgpt_account_id` സംഭരിച്ചിരിക്കുന്ന വർക്ക്സ്പേസ് ഐഡിയും `plan_type` സംഭരിച്ചിരിക്കുന്ന പ്ലാനുമാണ്.
+- `api-call` ഒരു പൊതുവായ പ്രോക്സിയല്ല. ഇത് Claude `GET
+https://api.anthropic.com/api/oauth/usage` മാത്രവും Codex `GET
+https://chatgpt.com/backend-api/wham/usage`, `GET .../wham/rate-limit-reset-credits`, `POST .../wham/rate-limit-reset-credits/consume` എന്നിവയും മാത്രമേ സ്വീകരിക്കൂ; ഓരോന്നും പൊരുത്തപ്പെടുന്ന പ്രൊവൈഡറുള്ള അക്കൗണ്ടിനായി മാത്രം. മറ്റെന്തും upstream-നെ ബന്ധപ്പെടാതെ `403` നൽകും. വിളിക്കുന്നയാളുടെ
+  `Authorization` ഹെഡർ (`$TOKEN$` പ്ലേസ്ഹോൾഡർ ഉൾപ്പെടെ) അവഗണിക്കപ്പെടുന്നു: OmniRoute കണക്ഷന്റെ ആക്സസ് ടോക്കൺ ചേർക്കുകയും, അത് കാലഹരണപ്പെടാൻ അടുത്തിരിക്കുമ്പോൾ ആദ്യം പുതുക്കുകയും, അനുവദിച്ച ഹെഡറുകൾ മാത്രം ഫോർവേഡ് ചെയ്യുകയും ചെയ്യുന്നു (`anthropic-beta`; `OpenAI-Beta`, `Originator`, `Chatgpt-Account-Id`;
+  `Accept`, `Content-Type`). `Chatgpt-Account-Id` ഇല്ലെങ്കിൽ സംഭരിച്ചിരിക്കുന്ന വർക്ക്സ്പേസ് ഐഡി ഡിഫോൾട്ടായി ഉപയോഗിക്കും.
+  അഭ്യർത്ഥനകൾക്ക് 15 സെക്കൻഡിന് ശേഷം ടൈംഔട്ട് സംഭവിക്കുകയും കണക്ഷന്റെ പ്രോക്സി ഉപയോഗിക്കുകയും ചെയ്യും.
+- `reset-quota` ടെർമിനൽ നിലകൾ (banned, expired, credits_exhausted) മാറ്റമില്ലാതെ നിലനിർത്തുന്നു. അറിയപ്പെടാത്ത
+  `auth_index` `404` നൽകുന്നു.
 
-### പ്രൊവൈഡർ മാനേജ്മെന്റ്
+**ഓത്ത്:** ലോഗിൻ പ്രവർത്തനരഹിതമാക്കിയിരിക്കുമ്പോഴും ഡാഷ്ബോർഡ് സെഷൻ അല്ലെങ്കിൽ `manage`-സ്കോപ്പുള്ള API കീ ആവശ്യമാണ്
+(പാതകൾ `ALWAYS_PROTECTED_API_PATHS`-ൽ ഉൾപ്പെട്ടിരിക്കുന്നു). ഇൻഫറൻസ്-മാത്രം കീകൾക്ക് `403` ലഭിക്കും. ഉറവിടം:
+`src/lib/cliproxyCompat/managementApi.ts`.
 
-| എൻഡ്പോയിന്റ്                            | രീതി                  | വിവരണം                                                                                                                                                        |
-| --------------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/providers`                        | GET/POST              | പ്രൊവൈഡർമാരെ പട്ടികപ്പെടുത്തുക / സൃഷ്ടിക്കുക                                                                                                                  |
-| `/api/providers/[id]`                   | GET/PUT/DELETE        | ഒരു പ്രൊവൈഡറെ മാനേജ് ചെയ്യുക                                                                                                                                  |
-| `/api/providers/[id]/test`              | POST                  | പ്രൊവൈഡർ കണക്ഷൻ പരിശോധിക്കുക                                                                                                                                  |
-| `/api/providers/[id]/models`            | GET                   | പ്രൊവൈഡർ മോഡലുകൾ പട്ടികപ്പെടുത്തുക                                                                                                                            |
-| `/api/providers/validate`               | POST                  | പ്രൊവൈഡർ കോൺഫിഗ് സാധൂകരിക്കുക                                                                                                                                 |
-| `/api/providers/bulk`                   | POST                  | ഒരൊറ്റ പ്രൊവൈഡറിനായി API കീകൾ ബൾക്കായി ചേർക്കുക                                                                                                               |
-| `/api/providers/import`                 | POST                  | പാർസ് ചെയ്ത CSV/JSON ഫയലിൽ നിന്ന് വൈവിധ്യമാർന്ന പ്രൊവൈഡർ പട്ടിക ഇമ്പോർട്ട് ചെയ്യുക (#6836); ഓരോ വരിയിലെയും ഭാഗിക-പരാജയ ഫലങ്ങൾ                                 |
-| `/api/provider-nodes*`                  | വിവിധ                 | പ്രൊവൈഡർ നോഡ് മാനേജ്മെന്റ്                                                                                                                                    |
-| `/api/provider-models`                  | GET/POST/PATCH/DELETE | ഇഷ്ടാനുസൃത മോഡലുകൾ (ചേർക്കുക, അപ്ഡേറ്റ് ചെയ്യുക, മറയ്ക്കുക/കാണിക്കുക, ഇല്ലാതാക്കുക)                                                                           |
-| `/api/provider-models/validate-and-add` | POST                  | മാനേജ്മെന്റ്-ഓതന്റിക്കേറ്റഡ്, ഓപ്റ്റ്-ഇൻ കർശന കണക്ഷൻ സാധൂകരണവും ആറ്റോമിക് ഇഷ്ടാനുസൃത-മോഡൽ രജിസ്ട്രേഷനും; [മോഡൽ സാധൂകരണം](../guides/MODEL-VALIDATION.md) കാണുക |
+---
 
-### OAuth ഫ്ലോകൾ
+## ഡാഷ്ബോർഡും മാനേജ്മെൻ്റും
 
-| എൻഡ്പോയിന്റ്                     | രീതി  | വിവരണം                    |
-| -------------------------------- | ----- | ------------------------- |
-| `/api/oauth/[provider]/[action]` | വിവിധ | പ്രൊവൈഡർ-നിർദ്ദിഷ്ട OAuth |
+മാനേജ്മെൻ്റ് റൂട്ടുകൾ (പൊതു auth/login ഒഴികെ`/api/*` ) ആകുന്നു** അല്ല** സാധാരണ അനുമാനം API കീകൾ വഴി അധികാരപ്പെടുത്തിയിരിക്കുന്നു. ക്രെഡൻഷ്യൽ ഫാമിലികൾ, സ്കോപ്പുകൾ, ചുരുളൻ ഉദാഹരണങ്ങൾ: [മാനേജ്മെൻ്റ് ആധികാരികത](../guides/MANAGEMENT-AUTH.md).
 
-### റൂട്ടിംഗും കോൺഫിഗും
+### പ്രാമാണീകരണം
 
-| എൻഡ്പോയിന്റ്          | രീതി     | വിവരണം                                         |
-| --------------------- | -------- | ---------------------------------------------- |
-| `/api/models/alias`   | GET/POST | മോഡൽ അപരനാമങ്ങൾ                                |
-| `/api/models/catalog` | GET      | പ്രൊവൈഡറും തരവും അനുസരിച്ചുള്ള എല്ലാ മോഡലുകളും |
-| `/api/combos*`        | വിവിധ    | കോംബോ മാനേജ്മെന്റ്                             |
-| `/api/keys*`          | വിവിധ    | API കീ മാനേജ്മെന്റ്                            |
-| `/api/pricing`        | GET      | മോഡൽ വിലനിർണ്ണയം                               |
+| അവസാന പോയിൻ്റ്                | രീതി     | വിവരണം                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/auth/login`             | POST     | ലോഗിൻ                                                                                                                                                                                                                                                                                                                       |
+| `/api/auth/logout`            | POST     | പുറത്തുകടക്കുക                                                                                                                                                                                                                                                                                                               |
+| `/api/settings/require-login` | GET/POST | ലോഗിൻ നില (GET, പൊതു). POST പാസ്വേഡ് സജ്ജമാക്കുന്നു / ലോഗിൻ ടോഗിൾ ചെയ്യുന്നു: ഓപ്പറേറ്റർ-ഒരു പാസ്വേഡ് നിലവിലുണ്ടെങ്കിൽ മാത്രം (ഡാഷ്ബോർഡ് സെഷൻ, ലോക്കൽ CLI, അല്ലെങ്കിൽ ലോഗിൻ ഡിസേബിൾഡ് — API കീകളും `oma_` ടോക്കണുകളും `403` ലഭിക്കും ); പാസ്വേഡ് മാറ്റിസ്ഥാപിക്കുന്നതിനായി ഒരു ഡാഷ്ബോർഡ് സെഷൻ `currentPassword` അയയ്ക്കുന്നു |
 
-### ഉപയോഗവും അനലിറ്റിക്സും
+### ദാതാവ് മാനേജ്മെൻ്റ്
 
-| എൻഡ്പോയിന്റ്                     | രീതി            | വിവരണം                                                                                                                                                                                                                                                                                                                                  |
-| -------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/usage/history`             | GET             | ഉപയോഗ ചരിത്രം                                                                                                                                                                                                                                                                                                                           |
-| `/api/usage/logs`                | GET             | ഉപയോഗ ലോഗുകൾ                                                                                                                                                                                                                                                                                                                            |
-| `/api/usage/request-logs`        | GET             | അഭ്യർത്ഥനാതല ലോഗുകൾ                                                                                                                                                                                                                                                                                                                     |
-| `/api/usage/[connectionId]`      | GET             | ഓരോ കണക്ഷന്റെയും ഉപയോഗം                                                                                                                                                                                                                                                                                                                 |
-| `/api/usage/token-limits`        | GET/POST/DELETE | ഓരോ API കീയുടെയും ടോക്കൺ-പരിധി ബജറ്റുകൾ                                                                                                                                                                                                                                                                                                 |
-| `/api/usage/model-latency-stats` | GET             | ഓരോ പ്രൊവൈഡർ/മോഡലിനുമുള്ള റോളിങ് ലേറ്റൻസി സംഗ്രഹം (ശരാശരി/p50/p95/p99, വിജയ നിരക്ക്); ഫിൽട്ടറുകൾ: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                                       |
-| `/api/usage/cache-health`        | GET             | `call_logs`-ലുടനീളമുള്ള പ്രോംപ്റ്റ്-കാഷ് ആരോഗ്യ സംഗ്രഹം — റൈറ്റ്/റീഡ് അനുപാതം, p50/p90/p99 റൈറ്റ്-വലുപ്പ വിതരണം, കനത്ത റൈറ്റുകളുടെ കേന്ദ്രീകരണം, ഓരോ മോഡലിന്റെയും വിഭജനം, കൂടാതെ `healthy`/`degraded`/`thrash`/`no-data` വിധി; ക്വറി പാരാമീറ്ററുകൾ `range` (`1h`\|`24h`\|`7d`\|`30d`, ഡിഫോൾട്ട് `24h`) കൂടാതെ ഐച്ഛികമായ `model` (#8827) |
+| അവസാന പോയിൻ്റ്                          | രീതി                      | വിവരണം                                                                                                                                                      |
+| --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/providers`                        | GET/POST                  | ദാതാക്കളെ ലിസ്റ്റുചെയ്യുക / സൃഷ്ടിക്കുക                                                                                                                     |
+| `/api/providers/[id]`                   | GET/PUT/DELETE            | ഒരു ദാതാവിനെ നിയന്ത്രിക്കുക                                                                                                                                 |
+| `/api/providers/[id]/test`              | POST                      | ടെസ്റ്റ് പ്രൊവൈഡർ കണക്ഷൻ                                                                                                                                    |
+| `/api/providers/[id]/models`            | GET                       | ദാതാവിൻ്റെ മോഡലുകൾ ലിസ്റ്റ് ചെയ്യുക                                                                                                                         |
+| `/api/providers/validate`               | POST                      | പ്രൊവൈഡർ കോൺഫിഗറേഷൻ സാധൂകരിക്കുക                                                                                                                            |
+| `/api/providers/bulk`                   | POST                      | ONE ദാതാവിനായി API കീകൾ ബൾക്ക് ആഡ് ചെയ്യുക                                                                                                                  |
+| `/api/providers/import`                 | POST                      | പാഴ്സ് ചെയ്ത CSV/JSON ഫയലിൽ നിന്ന് (#6836) ഒരു വൈവിധ്യമാർന്ന ദാതാവ് LIST ഇറക്കുമതി ചെയ്യുക; ഓരോ-വരി ഭാഗിക-പരാജയ ഫലങ്ങൾ                                      |
+| `/api/provider-nodes*`                  | വിവിധ                     | പ്രൊവൈഡർ നോഡ് മാനേജ്മെൻ്റ്                                                                                                                                  |
+| `/api/provider-models`                  | GET/POST/PUT/PATCH/DELETE | ഇഷ്ടാനുസൃത മോഡലുകളും ഓരോ മോഡൽ ഓവർറൈഡുകളും (ചേർക്കുക, അപ്ഡേറ്റ് ചെയ്യുക, hide/show, ഇല്ലാതാക്കുക)                                                            |
+| `/api/provider-models/validate-and-add` | POST                      | മാനേജ്മെൻ്റ്-ആധികാരികത, ഓപ്റ്റ്-ഇൻ കർശന-കണക്ഷൻ മൂല്യനിർണ്ണയം, ആറ്റോമിക് കസ്റ്റം-മോഡൽ രജിസ്ട്രേഷൻ; [മോഡൽ മൂല്യനിർണ്ണയം](../guides/MODEL-VALIDATION.md) കാണുക |
+
+Google AI സ്റ്റുഡിയോയ്ക്ക് (`gemini`), ഒരു മാനുവൽ ഇഷ്ടാനുസൃത മോഡൽ പേര്, സജീവമായ കണ്ടെത്തൽ കാറ്റലോഗ് ഇതിനകം പരസ്യം ചെയ്യുമ്പോൾ മാത്രമേ `GET /v1/models` ൽ പൊരുത്തപ്പെടുന്ന മോഡലിലെ ഡിസ്പ്ലേ ലേബൽ മാറ്റുകയുള്ളൂ. ഒരു ലേബൽ ചേർക്കുന്നത് നഷ്ടമായ ഒരു മോഡൽ പ്രസിദ്ധീകരിക്കുകയോ അതിൻ്റെ ലഭ്യമായ എൻഡ് പോയിൻ്റുകളോ ടോക്കൺ പരിധികളോ മാറ്റുകയോ ചെയ്യുന്നില്ല.
+
+synced/imported മോഡലുകൾക്കായി, `PUT /api/provider-models` `provider`, `modelId`, `maxOutputTokenOverride` എന്നിവ സ്വീകരിക്കുന്നു: ഒരു പോസിറ്റീവ് പൂർണ്ണസംഖ്യ മാനുവൽ ഔട്ട്പുട്ട്-ടോക്കൺ ക്യാപ് സജ്ജമാക്കുന്നു, സ്ഥിരസ്ഥിതി പുനഃസ്ഥാപിക്കുന്നതിന് `null` അത് മായ്ക്കുന്നു. ഇഷ്ടാനുസൃത-മോഡൽ വരിയില്ലാത്ത മോഡലുകൾ ഉൾപ്പെടെ, `GET /api/provider-models?provider=<provider>` ഈ മൂല്യങ്ങൾ `modelOutputOverrides` ൽ നൽകുന്നു. ഓവർറൈഡ് റൺടൈം `max_output_tokens` ശേഷി ഉപയോഗിക്കുകയും ഒരു മോഡൽ വീണ്ടും സമന്വയിപ്പിക്കുകയും ചെയ്യുന്നു. OpenAI-അനുയോജ്യമായ ദാതാവ് പേജ് അതേ edit/clear നിയന്ത്രണങ്ങൾ വാഗ്ദാനം ചെയ്യുന്നു, വ്യക്തമായ കാഴ്ച പിന്തുണയുള്ള മോഡലുകൾ അടയാളപ്പെടുത്തുന്നു.
+
+അനുയോജ്യമായ ഒരു പ്രൊവൈഡർ നോഡിൽ, റൈറ്റ് പാത്തുകൾ (`POST`, `PUT`, `PATCH`, `DELETE`, `/api/provider-models/validate-and-add`) മോഡൽ ഐഡിയെ വെറും അപ്സ്ട്രീം ഐഡിയായി സംഭരിക്കുന്നു: ഒരു പ്രിഫിക്സ് ലിസ്റ്റിംഗിൽ നിന്ന് ഒട്ടിച്ച ഒരു ഐഡിയിൽ നോഡിൻ്റെ സ്വന്തം പ്രിഫിക്സിൻ്റെ ഏതെങ്കിലും മുൻനിര സ്റ്റാക്ക് ഉണ്ട്, സംഭരിച്ച പ്രതികരണങ്ങൾ പ്രതിധ്വനിക്കുന്നു. കാനോനിക്കൽ ദാതാക്കളുടെ സ്ലാഷ്ഡ് ഐഡികൾ (ഉദാ `nvidia/nemotron-…`) പദാനുപദമായി സംഭരിച്ചിരിക്കുന്നു. `/v1/models` ഒരിക്കലും അടുക്കിയിരിക്കുന്ന `<prefix>/<prefix>/<model>` ഐഡി പുറപ്പെടുവിക്കുന്നില്ല.
+
+ഇഷ്ടാനുസൃത ചാറ്റ് പൂർത്തീകരണ നോഡുകൾ അപ്സ്ട്രീം ബാക്കെൻഡിലേക്ക് വ്യക്തമായ ന്യായവാദ ഓപ്റ്റ്-ഔട്ടുകൾ പൊരുത്തപ്പെടുത്തുന്നു. ഒരു വിജയകരമായ കണക്ഷൻ ടെസ്റ്റ്, `/models` എൻട്രി അംഗീകൃത `owned_by` മൂല്യം തെളിയിക്കുന്ന ഓരോ കൃത്യമായ മോഡൽ ID ചാറ്റ്-ടെംപ്ലേറ്റ് നിയന്ത്രണങ്ങൾ സ്വയമേവ തിരഞ്ഞെടുക്കുന്നു: `vllm`, `sglang`, അല്ലെങ്കിൽ `llamacpp`. സുതാര്യമായ OpenAI-അനുയോജ്യമായ റാപ്പറുകൾ ഒരു നെസ്റ്റഡ് `openai` ഒബ്ജക്റ്റിനുള്ളിൽ യഥാർത്ഥ മോഡൽ എൻട്രി സംരക്ഷിച്ചേക്കാം; കണ്ടെത്തൽ അത്തരം മൂന്ന് എൻവലപ്പുകൾ വരെ പിന്തുടരുന്നു. നഷ്ടമായതോ അറിയപ്പെടാത്തതോ വൈരുദ്ധ്യമുള്ളതോ ആയ ഉടമസ്ഥാവകാശമുള്ള മോഡലുകൾ സാധാരണ OpenAI സ്വഭാവം നിലനിർത്തുന്നു. കണ്ടെത്തൽ നിലവിലുള്ള കാറ്റലോഗ് അഭ്യർത്ഥന വീണ്ടും ഉപയോഗിക്കുന്നു, പൂർത്തീകരണ ടോക്കണുകളൊന്നും സൃഷ്ടിക്കുന്നില്ല, കൂടാതെ കണക്ഷൻ എൻഡ്പോയിൻ്റ് മാറുമ്പോൾ അസാധുവാകും.
+
+ആ മെറ്റാഡാറ്റ വെളിപ്പെടുത്താത്ത ഒരു ബാക്കെൻഡിനുള്ള പെരുമാറ്റം പിൻ ചെയ്യാൻ, നിലവിലുള്ള ഭാഗിക ദാതാവിൻ്റെ അപ്ഡേറ്റ് API ഉപയോഗിക്കുക:
+
+```json
+{
+  "providerSpecificData": {
+    "reasoningControl": "chat-template"
+  }
+}
+```
+
+ആ ശരീരം `PUT /api/providers/<connection-id>` ഉപയോഗിച്ച് അയയ്ക്കുക. ആ കണക്ഷനിൽ, `none` യുടെ വ്യക്തമായ ന്യായവാദം `chat_template_kwargs.thinking=false`, `chat_template_kwargs.enable_thinking=false` എന്നിങ്ങനെ അയയ്ക്കുന്നു. ഒരു സെർവർ സൈഡ് ന്യായവാദ നിയമം ഒരു ശ്രമത്തെ നിർബന്ധിക്കുന്നില്ലെങ്കിൽ വ്യക്തമായ നേറ്റീവ് ടെംപ്ലേറ്റ് മൂല്യങ്ങൾ ആധികാരികമായി നിലനിൽക്കും. ഒരു ഇഷ്ടാനുസൃത OpenAI-അനുയോജ്യമായ കണക്ഷൻ ഒരു ചാറ്റ് പൂർത്തീകരണ ബോഡി അയയ്ക്കുമ്പോൾ മാത്രമേ ക്രമീകരണം ബാധകമാകൂ; പ്രതികരണ അഭ്യർത്ഥനകളും സാധാരണ ദാതാക്കളും അവരുടെ നേറ്റീവ് അഭ്യർത്ഥനയുടെ ആകൃതി നിലനിർത്തുന്നു. സാധാരണ OpenAI `reasoning_effort` പാസ്ത്രൂ നിർബന്ധിതമാക്കാൻ `reasoningControl` `openai` ആയി സജ്ജീകരിക്കുക, അല്ലെങ്കിൽ സ്വയമേവയുള്ള കണ്ടെത്തൽ ഉപയോഗിക്കുന്നതിന് `null` ലേക്ക് it/set ഒഴിവാക്കുക.
+
+Claude കോഡ് യാന്ത്രിക-മോഡ് ക്ലാസിഫയർ വ്യക്തമായ ന്യായവാദ നിയന്ത്രണങ്ങൾ ഇല്ലാത്തപ്പോൾ ഡിഫോൾട്ട് നേറ്റീവ് ചിന്തയെ പ്രവർത്തനരഹിതമാക്കാൻ അഭ്യർത്ഥിക്കുന്നു. കണ്ടെത്തൽ ക്ലോഡ് ഫോർമാറ്റ് അഭ്യർത്ഥനകളിൽ ക്ലാസിഫയറിൻ്റെ സിസ്റ്റം മാർക്കർ ഉപയോഗിക്കുന്നു, മോഡലിൻ്റെ പേരുകളോ പൂർത്തീകരണ പരിധികളോ അല്ല. വ്യക്തമായ ബോഡി നിയന്ത്രണങ്ങൾ, പിന്തുണയ്ക്കുന്ന effort/thinking തലക്കെട്ടുകൾ, റൂട്ടിംഗ് നിയമങ്ങൾ, പരിഹരിച്ച മോഡൽ പരിശ്രമം എന്നിവ അവയുടെ നിലവിലുള്ള മുൻഗണന നിലനിർത്തുന്നു. രണ്ട് ക്ലാസിഫയർ ഘട്ടങ്ങളും അവയുടെ പ്രോംപ്റ്റുകൾ, പൂർത്തീകരണ പരിധികൾ, സ്റ്റോപ്പ് സീക്വൻസുകൾ, യഥാർത്ഥ അപ്സ്ട്രീം അനുമതി വിധികൾ എന്നിവ നിലനിർത്തുന്നു; രണ്ടാം ഘട്ടത്തിന് അപ്പോഴും അതിൻ്റെ അഭ്യർത്ഥിച്ച ദൃശ്യമായ ന്യായവാദം സാധാരണ ടെക്സ്റ്റായി നിർമ്മിക്കാനാകും.
+
+### OAuth ഒഴുകുന്നു
+
+| അവസാന പോയിൻ്റ്                   | രീതി  | വിവരണം                  |
+| -------------------------------- | ----- | ----------------------- |
+| `/api/oauth/[provider]/[action]` | വിവിധ | ദാതാവ്-നിർദ്ദിഷ്ട OAuth |
+
+### റൂട്ടിംഗും കോൺഫിഗറേഷനും
+
+| അവസാന പോയിൻ്റ്        | രീതി     | വിവരണം                                      |
+| --------------------- | -------- | ------------------------------------------- |
+| `/api/models`         | GET/PUT  | മോഡൽ ലിസ്റ്റ് / അപരനാമ അപ്ഡേറ്റ്            |
+| `/api/models/alias`   | GET/POST | മോഡൽ അപരനാമങ്ങൾ                             |
+| `/api/models/catalog` | GET      | ദാതാവിൻ്റെ + തരം അനുസരിച്ച് എല്ലാ മോഡലുകളും |
+| `/api/combos*`        | വിവിധ    | കോംബോ മാനേജ്മെൻ്റ്                          |
+| `/api/keys*`          | വിവിധ    | API കീ മാനേജ്മെൻ്റ്                         |
+| `/api/pricing`        | GET      | മോഡൽ വിലനിർണ്ണയം                            |
+
+#### മോഡൽ പരിധി പ്രൊവെനൻസ്
+
+`GET /api/models?withLimits=1` ( `true`; `0`/`false` അല്ലെങ്കിൽ അത് ഒഴിവാക്കുന്നത് സ്ഥിരസ്ഥിതി പേലോഡ് മാറ്റമില്ലാതെ നിലനിർത്തുന്നു) എല്ലാ മോഡൽ വരിയിലും `contextWindow`, `maxInputTokens`, `maxOutputTokens` കൂടാതെ ഒരു `capsSource` ഒബ്ജക്റ്റും ചേർക്കുന്നു. `capsSource` ഓരോ പരിധിയും നൽകിയ നിയമത്തിന് പേരിടുന്നു, അതിനാൽ അതിശയിപ്പിക്കുന്ന ഒരു പരിധി (ഉദാഹരണത്തിന് 1M മോഡലിൽ 128k) അതിൻ്റെ ഉത്ഭവം കണ്ടെത്താനാകും. പരിഹരിച്ച മൂല്യങ്ങൾ റൂട്ടിംഗ് ഉപയോഗങ്ങൾ തന്നെയാണ്; ഫ്ലാഗ് ഫീൽഡുകൾ ചേർക്കുന്നു, മൂല്യം മാറ്റില്ല. മറ്റേതെങ്കിലും `withLimits` മൂല്യം `400` ഉപയോഗിച്ച് നിരസിക്കപ്പെടും.
+
+| `capsSource` മൂല്യം                          | ഉത്ഭവം                                                             |
+| -------------------------------------------- | ------------------------------------------------------------------ |
+| `override:context`                           | സ്ഥിരമായ സന്ദർഭ-ജാലക അസാധുവാക്കൽ (`model_context_overrides`)       |
+| `override:max_input` / `override:max_output` | `max_input_tokens` / `max_output_tokens` ശേഷി അസാധുവാക്കുന്നു      |
+| `static-authoritative:<provider>/<model>`    | സ്റ്റാറ്റിക് ആധികാരിക സന്ദർഭ-ജാലക പട്ടിക                           |
+| `synced:<provider>/<model>`                  | models.dev സമന്വയിപ്പിച്ച ശേഷി വരി                                 |
+| `registry:<provider>/<model>`                | ദാതാവിൻ്റെ രജിസ്ട്രി എൻട്രി                                        |
+| `spec:<model>`                               | സ്റ്റാറ്റിക് മോഡൽ സ്പെസിഫിക്കേഷൻ                                   |
+| `effort-base:` പ്രിഫിക്സ്                    | പ്രയത്ന-പ്രത്യയ വേരിയൻ്റിൻ്റെ അടിസ്ഥാന മോഡലിൽ നിന്ന് കടമെടുത്ത വരി |
+| `none`                                       | ഒരു ഉറവിടവും പരിധി പ്രഖ്യാപിക്കുന്നില്ല (മൂല്യം `null` ആണ്)        |
+
+നടപ്പാക്കൽ: `src/lib/modelCapabilities.ts` ൽ `getResolvedModelCapabilitiesWithLimitSources()`, `src/lib/modelCapabilityLimits.ts` ൽ മുൻഗണന ശൃംഖലകൾ.
+
+### ഉപയോഗവും വിശകലനവും
+
+| അവസാന പോയിൻ്റ്                   | രീതി            | വിവരണം                                                                                                                                                                                                                                                                                                                    |
+| -------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/usage/history`             | GET             | ഉപയോഗ ചരിത്രം                                                                                                                                                                                                                                                                                                             |
+| `/api/usage/logs`                | GET             | ഉപയോഗ രേഖകൾ                                                                                                                                                                                                                                                                                                               |
+| `/api/usage/request-logs`        | GET             | അഭ്യർത്ഥന-ലെവൽ ലോഗുകൾ                                                                                                                                                                                                                                                                                                     |
+| `/api/usage/[connectionId]`      | GET             | ഓരോ കണക്ഷനും ഉപയോഗം                                                                                                                                                                                                                                                                                                       |
+| `/api/usage/token-limits`        | GET/POST/DELETE | ഓരോ API-കീ ടോക്കൺ-പരിധി ബജറ്റുകൾ                                                                                                                                                                                                                                                                                          |
+| `/api/usage/model-latency-stats` | GET             | റോളിംഗ് per-provider/model ലേറ്റൻസി അഗ്രഗേറ്റ് (avg/p50/p95/p99, വിജയ നിരക്ക്); ഫിൽട്ടറുകൾ: `windowHours`/`minSamples`/`maxRows`/`provider`/`model` (#6873)                                                                                                                                                               |
+| `/api/usage/cache-health`        | GET             | `call_logs` — write/read അനുപാതം, p50/p90/p99 റൈറ്റ്-സൈസ് ഡിസ്ട്രിബ്യൂഷൻ, ഹെവി-റൈറ്റ് കോൺസൺട്രേഷൻ, ഓരോ മോഡൽ വിഭജനം, ഒരു `healthy`/`degraded`/`thrash`/`no-data` വിധി എന്നിവയെക്കുറിച്ചുള്ള പ്രോംപ്റ്റ്-കാഷെ ആരോഗ്യ സംഗ്രഹം; ചോദ്യം `range` (`1h`\| `24h`\| `7d`\| `30d`, സ്ഥിരസ്ഥിതി `24h`) കൂടാതെ ഓപ്ഷണൽ `model` (#8827) |
+
+### API കീ അനുമതികൾ
+
+`PATCH /api/keys/{id}` നിലവിലുള്ള ഒരു കീയുടെ അനുമതികൾ അപ്ഡേറ്റ് ചെയ്യുന്നു. എല്ലാ `/api/keys*` റൂട്ടുകൾക്കും പോലെ ഇതിന് മാനേജ്മെൻ്റ് അംഗീകാരം ആവശ്യമാണ് ( [മാനേജ്മെൻ്റ് ആധികാരികത](../guides/MANAGEMENT-AUTH.md) കാണുക), ഒരു അനുമാന കീ അല്ല. നിങ്ങൾ മാറ്റാൻ ആഗ്രഹിക്കുന്ന ഫീൽഡുകൾ മാത്രം അയയ്ക്കുക; അവയിൽ ഒന്നുമില്ലാത്ത ഒരു അഭ്യർത്ഥന `No valid fields to update` ഉപയോഗിച്ച് നിരസിക്കപ്പെട്ടു. അംഗീകൃത ഫീൽഡുകൾ `src/shared/validation/schemas/keys.ts` ൽ `updateKeyPermissionsSchema` നിർവചിച്ചിരിക്കുന്നു.
+
+| ഫീൽഡ്                                       | ടൈപ്പ് ചെയ്യുക                                                           | കുറിപ്പുകൾ                                                                                                                                                                                                                                                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`                                      | സ്ട്രിംഗ്, 1-200 അക്ഷരങ്ങൾ                                               |                                                                                                                                                                                                                                                                                 |
+| `isActive`                                  | ബൂളിയൻ                                                                   |                                                                                                                                                                                                                                                                                 |
+| `isBanned`                                  | ബൂളിയൻ                                                                   |                                                                                                                                                                                                                                                                                 |
+| `expiresAt`                                 | ISO 8601 തീയതി സമയം അല്ലെങ്കിൽ `null`                                    | `null` കാലഹരണപ്പെടൽ മായ്ക്കുന്നു                                                                                                                                                                                                                                                |
+| `modelAccessMode`                           | `all` \| `restricted`                                                    | മോഡ് `all` ആയിരിക്കുമ്പോൾ `allowedModels` ശൂന്യമായിരിക്കണം                                                                                                                                                                                                                      |
+| `allowedModels`, `blockedModels`            | 1000 വരെ സ്ട്രിംഗുകളുടെ നിര                                              |                                                                                                                                                                                                                                                                                 |
+| `allowedCombos`                             | 500 വരെ സ്ട്രിംഗുകളുടെ നിര                                               | കീ കോമ്പോസ് ചെയ്യുന്ന ഗേറ്റുകൾ വിളിക്കാം; നേരിട്ടുള്ള മോഡലുകൾ നിയന്ത്രിക്കുന്നത് `modelAccessMode` / `allowedModels` ആണ്. ചാറ്റ് എൻഡ് പോയിൻ്റുകൾക്ക് പുറത്ത്, ഒരു മോഡൽ-ടു-കോംബോ മാപ്പിംഗ് ഒരു മോഡലിനെ `allowedModels` യിൽ നിന്ന് ഒഴിവാക്കില്ല                                   |
+| `connectionAccessMode`                      | `all` \| `restricted`                                                    | `restricted` ആകുമ്പോൾ `allowedConnections` ശൂന്യവും `all` ആകുമ്പോൾ ശൂന്യവുമാകണം                                                                                                                                                                                                 |
+| `allowedConnections`                        | UUIDs യുടെ നിര, 100 വരെ                                                  |                                                                                                                                                                                                                                                                                 |
+| `allowAutoCombos`                           | ബൂളിയൻ                                                                   | ഈ കീ ഉപയോഗിച്ച് `auto/*` മോഡലുകൾക്കായുള്ള അഭ്യർത്ഥനകൾ `false` നിരസിക്കുന്നു; ഒരിക്കലും സജ്ജീകരിക്കാത്ത കീകൾ അനുവദനീയമാണ്                                                                                                                                                        |
+| `catalogScope`                              | `all` \| `combos` \| `models`                                            | ഈ കീയ്ക്കായി `GET /v1/models` ലിസ്റ്റ് ചെയ്യുന്നവ (കോംബോസ് മാത്രം, മോഡലുകൾ മാത്രം, അല്ലെങ്കിൽ രണ്ടും); കീ വിളിക്കുന്നതിനെ ഇത് മാറ്റില്ല                                                                                                                                         |
+| `forcedModel`                               | 300 അക്ഷരങ്ങൾ വരെ സ്ട്രിംഗ്, അല്ലെങ്കിൽ `null`                           | `X-Route-Model`, `body.model` എന്നിവയിലൂടെ ഈ model/combo ലേക്കുള്ള ചാറ്റ് അഭ്യർത്ഥനകൾ റൂട്ടുകൾ; കീയുടെ പരിധികൾ ഇപ്പോഴും ബാധകമാണ്                                                                                                                                                |
+| `noLog`, `autoResolve`                      | ബൂളിയൻ                                                                   |                                                                                                                                                                                                                                                                                 |
+| `throttleDelayMs`                           | പൂർണ്ണസംഖ്യ, 0-300000                                                    |                                                                                                                                                                                                                                                                                 |
+| `maxSessions`                               | പൂർണ്ണസംഖ്യ, 0-10000                                                     |                                                                                                                                                                                                                                                                                 |
+| `rateLimits`                                | `{ limit, window }` (പോസിറ്റീവ് പൂർണ്ണസംഖ്യകൾ, 50 വരെ) അല്ലെങ്കിൽ `null` | `null` പരിധികൾ മായ്ക്കുന്നു                                                                                                                                                                                                                                                     |
+| `accessSchedule`                            | ഷെഡ്യൂൾ ഒബ്ജക്റ്റ് അല്ലെങ്കിൽ `null`                                     | `null` ഷെഡ്യൂൾ മായ്ക്കുന്നു                                                                                                                                                                                                                                                     |
+| `scopes`                                    | സ്ട്രിംഗുകളുടെ നിര, 32 വരെ                                               |                                                                                                                                                                                                                                                                                 |
+| `allowedEndpoints`                          | സ്ട്രിംഗുകളുടെ നിര, 20 വരെ                                               |                                                                                                                                                                                                                                                                                 |
+| `streamDefaultMode`                         | `legacy` \| `json`                                                       |                                                                                                                                                                                                                                                                                 |
+| `cacheDefaultMode`                          | `legacy` \| `bypass`                                                     | [ഓരോ കീ കാഷെ ബൈപാസ്](#per-key-cache-bypass) കാണുക                                                                                                                                                                                                                               |
+| `compressionEnabled`                        | ബൂളിയൻ                                                                   |                                                                                                                                                                                                                                                                                 |
+| `codexServiceMode`                          | Codex സേവന മോഡുകളിൽ ഒന്ന്                                                |                                                                                                                                                                                                                                                                                 |
+| `disableNonPublicModels`                    | ബൂളിയൻ                                                                   |                                                                                                                                                                                                                                                                                 |
+| `allowUsageCommand`                         | ബൂളിയൻ                                                                   |                                                                                                                                                                                                                                                                                 |
+| `usageLimitEnabled`                         | ബൂളിയൻ                                                                   |                                                                                                                                                                                                                                                                                 |
+| `dailyUsageLimitUsd`, `weeklyUsageLimitUsd` | നമ്പർ >= 0 അല്ലെങ്കിൽ `null`                                             |                                                                                                                                                                                                                                                                                 |
+| `fiveHourUsageLimitUsd`                     | നമ്പർ >= 0 അല്ലെങ്കിൽ `null`                                             | റോളിംഗ് 5 മണിക്കൂർ USD ബജറ്റ്, ദൈനംദിന, പ്രതിവാര പരിധികൾ (`usageLimitEnabled`, `UNPRICED_USAGE_BUDGET_POLICY`) പോലെ നടപ്പിലാക്കുന്നു. `retry-after` എന്നത് വിൻഡോയിലെ ഏറ്റവും പഴയ ചിലവുകൾക്ക് പ്രായമാകുമ്പോൾ, അതിൻ്റെ പരിധിക്കപ്പുറം ഒരു താക്കോൽ ഇപ്പോഴും ബ്ലോക്ക് ചെയ്യപ്പെടാം. |
+| `chaosModeEnabled`                          | ബൂളിയൻ                                                                   |                                                                                                                                                                                                                                                                                 |
+
+```bash
+curl -X PATCH "$OMNIROUTE_URL/api/keys/$KEY_ID" \
+  -H "Authorization: Bearer <management-credential>" \
+  -H "Content-Type: application/json" \
+  -d '{ "allowAutoCombos": false, "catalogScope": "combos" }'
+```
 
 ### ക്രമീകരണങ്ങൾ
 
-| എൻഡ്പോയിന്റ്                          | രീതി          | വിവരണം                                                                                                                                                                                        |
-| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/settings`                       | GET/PUT/PATCH | പൊതുവായ ക്രമീകരണങ്ങൾ                                                                                                                                                                          |
-| `/api/settings/proxy`                 | GET/PUT       | നെറ്റ്വർക്ക് പ്രോക്സി കോൺഫിഗറേഷൻ                                                                                                                                                              |
-| `/api/settings/proxy/test`            | POST          | പ്രോക്സി കണക്ഷൻ പരിശോധിക്കുക                                                                                                                                                                  |
-| `/api/settings/ip-filter`             | GET/PUT       | IP അനുവദനീയപട്ടിക/തടയൽപട്ടിക                                                                                                                                                                  |
-| `/api/settings/thinking-budget`       | GET/PUT       | ചിന്തിക്കൽ/യുക്തിചിന്താ **അഭ്യർത്ഥന** റീറൈറ്റ് മോഡ് (passthrough / auto-strip / custom / adaptive). കംപ്രഷനിൽ നിന്ന് സ്വതന്ത്രമാണ്. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) കാണുക. |
-| `/api/settings/system-prompt`         | GET/PUT       | ആഗോള സിസ്റ്റം പ്രോംപ്റ്റ്                                                                                                                                                                     |
-| `/api/settings/compression`           | GET/PUT       | ആഗോള കംപ്രഷൻ കോൺഫിഗറേഷൻ                                                                                                                                                                       |
-| `/api/settings/purge-request-history` | POST          | അഭ്യർത്ഥനാ ലോഗ് വരികളും ലോക്കൽ കോൾ-ലോഗ് ആർട്ടിഫാക്റ്റുകളും മായ്ക്കുക                                                                                                                          |
+| അവസാന പോയിൻ്റ്                        | രീതി          | വിവരണം                                                                                                                                                                                                                                                                                              |
+| ------------------------------------- | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/settings`                       | GET/PUT/PATCH | പൊതുവായ ക്രമീകരണങ്ങൾ. സുരക്ഷാ-നയ കീകൾക്ക് (`requireLogin`, `newPassword`, `oidc*`, `corsOrigins`, `bruteForceProtection`) `currentPassword` ആവശ്യമാണ്, കൂടാതെ ഒരു ഓപ്പറേറ്റർ ക്രെഡൻഷ്യൽ — API കീകളും `oma_` ടോക്കണുകളും `403` ലഭിക്കും; എല്ലാ മ്യൂട്ടേഷനും `admin` ആക്സസ്-ടോക്കൺ സ്കോപ്പ് ആവശ്യമാണ് |
+| `/api/settings/proxy`                 | GET/PUT       | നെറ്റ്വർക്ക് പ്രോക്സി കോൺഫിഗറേഷൻ                                                                                                                                                                                                                                                                    |
+| `/api/settings/proxy/test`            | POST          | പ്രോക്സി കണക്ഷൻ പരിശോധിക്കുക                                                                                                                                                                                                                                                                        |
+| `/api/settings/ip-filter`             | GET/PUT       | IP allowlist/blocklist                                                                                                                                                                                                                                                                              |
+| `/api/settings/thinking-budget`       | GET/PUT       | Thinking/reasoning** അഭ്യർത്ഥന** റീറൈറ്റ് മോഡ് (പാസ്ത്രൂ / ഓട്ടോ-സ്ട്രിപ്പ് / കസ്റ്റം / അഡാപ്റ്റീവ്). കംപ്രഷൻ സ്വതന്ത്രമായി. [THINKING_BUDGET.md](../guides/THINKING_BUDGET.md) കാണുക .                                                                                                             |
+| `/api/settings/system-prompt`         | GET/PUT       | ഗ്ലോബൽ സിസ്റ്റം പ്രോംപ്റ്റ്                                                                                                                                                                                                                                                                         |
+| `/api/settings/compression`           | GET/PUT       | ഗ്ലോബൽ കംപ്രഷൻ കോൺഫിഗറേഷൻ                                                                                                                                                                                                                                                                           |
+| `/api/settings/purge-request-history` | POST          | അഭ്യർത്ഥന ലോഗ് വരികളും പ്രാദേശിക കോൾ-ലോഗ് ആർട്ടിഫാക്റ്റുകളും മായ്ക്കുക                                                                                                                                                                                                                              |
 
-### കോൺടെക്സ്റ്റും കംപ്രഷനും
+### സന്ദർഭവും കംപ്രഷനും
 
-| എൻഡ്പോയിന്റ്                           | മെത്തഡ്        | വിവരണം                                                                                              |
-| -------------------------------------- | -------------- | --------------------------------------------------------------------------------------------------- |
-| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked കംപ്രഷന്റെ പ്രിവ്യൂ                                  |
-| `/api/compression/language-packs`      | GET            | ലഭ്യമായ Caveman ഭാഷാ പാക്കുകൾ പട്ടികപ്പെടുത്തുക                                                     |
-| `/api/compression/rules`               | GET            | Caveman റൂൾ മെറ്റാഡാറ്റ പട്ടികപ്പെടുത്തുക                                                           |
-| `/api/context/caveman/config`          | GET/PUT        | Caveman-നിർദ്ദിഷ്ട ക്രമീകരണങ്ങളുടെ അപരനാമം                                                          |
-| `/api/context/rtk/config`              | GET/PUT        | ഇഷ്ടാനുസൃത ഫിൽട്ടറുകളും അസംസ്കൃത ഔട്ട്പുട്ട് നിലനിർത്തലും ഉൾപ്പെടെയുള്ള RTK-നിർദ്ദിഷ്ട ക്രമീകരണങ്ങൾ |
-| `/api/context/rtk/filters`             | GET            | RTK ഫിൽട്ടർ കാറ്റലോഗും ഇഷ്ടാനുസൃത ഫിൽട്ടർ ഡയഗ്നോസ്റ്റിക്സും                                         |
-| `/api/context/rtk/test`                | POST           | ഒരു ടെക്സ്റ്റ് പേലോഡിനെതിരെ RTK പ്രിവ്യൂ/ടെസ്റ്റ് പ്രവർത്തിപ്പിക്കുക                                |
-| `/api/context/rtk/raw-output/[id]`     | GET            | പോയിന്റർ id ഉപയോഗിച്ച് നിലനിർത്തിയ തിരുത്തിയ അസംസ്കൃത ഔട്ട്പുട്ട് വായിക്കുക                         |
-| `/api/context/combos`                  | GET/POST       | കംപ്രഷൻ കോംബോ പട്ടികപ്പെടുത്തുക/സൃഷ്ടിക്കുക                                                         |
-| `/api/context/combos/[id]`             | GET/PUT/DELETE | കംപ്രഷൻ കോംബോയുടെ വിശദാംശങ്ങൾ/അപ്ഡേറ്റ്/ഇല്ലാതാക്കൽ                                                 |
-| `/api/context/combos/[id]/assignments` | GET/PUT        | റൂട്ടിംഗ് കോംബോകൾക്ക് കംപ്രഷൻ കോംബോകൾ നിയോഗിക്കുക                                                   |
-| `/api/context/analytics`               | GET            | കംപ്രഷൻ അനലിറ്റിക്സ് അപരനാമം                                                                        |
+| അവസാന പോയിൻ്റ്                         | രീതി           | വിവരണം                                                                                        |
+| -------------------------------------- | -------------- | --------------------------------------------------------------------------------------------- |
+| `/api/compression/preview`             | POST           | off/lite/standard/aggressive/ultra/RTK/stacked കംപ്രഷൻ പ്രിവ്യൂ ചെയ്യുക                       |
+| `/api/compression/language-packs`      | GET            | ലഭ്യമായ കേവ്മാൻ ഭാഷാ പായ്ക്കുകൾ ലിസ്റ്റ് ചെയ്യുക                                              |
+| `/api/compression/rules`               | GET            | കേവ്മാൻ റൂൾ മെറ്റാഡാറ്റ ലിസ്റ്റ് ചെയ്യുക                                                      |
+| `/api/context/caveman/config`          | GET/PUT        | കേവ്മാൻ-നിർദ്ദിഷ്ട ക്രമീകരണം അപരനാമം                                                          |
+| `/api/context/rtk/config`              | GET/PUT        | ഇഷ്ടാനുസൃത ഫിൽട്ടറുകളും റോ-ഔട്ട്പുട്ട് നിലനിർത്തലും ഉൾപ്പെടെയുള്ള RTK-നിർദ്ദിഷ്ട ക്രമീകരണങ്ങൾ |
+| `/api/context/rtk/filters`             | GET            | RTK ഫിൽട്ടർ കാറ്റലോഗും ഇഷ്ടാനുസൃത-ഫിൽട്ടർ ഡയഗ്നോസ്റ്റിക്സും                                   |
+| `/api/context/rtk/test`                | POST           | ഒരു ടെക്സ്റ്റ് പേലോഡിനെതിരെ RTK preview/test പ്രവർത്തിപ്പിക്കുക                               |
+| `/api/context/rtk/raw-output/[id]`     | GET            | പോയിൻ്റർ ഐഡി മുഖേന നിലനിർത്തിയ തിരുത്തിയ റോ ഔട്ട്പുട്ട് വായിക്കുക                             |
+| `/api/context/combos`                  | GET/POST       | കംപ്രഷൻ കോംബോ list/create                                                                     |
+| `/api/context/combos/[id]`             | GET/PUT/DELETE | കംപ്രഷൻ കോംബോ detail/update/delete                                                            |
+| `/api/context/combos/[id]/assignments` | GET/PUT        | റൂട്ടിംഗ് കോമ്പോകൾക്ക് കംപ്രഷൻ കോമ്പോകൾ നൽകുക                                                 |
+| `/api/context/analytics`               | GET            | കംപ്രഷൻ അനലിറ്റിക്സ് അപരനാമം                                                                  |
 
 ### നിരീക്ഷണം
 
-| എൻഡ്പോയിന്റ്                         | മെത്തഡ്    | വിവരണം                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ------------------------------------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/sessions`                      | GET        | സജീവ സെഷൻ ട്രാക്കിംഗ്                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/rate-limits`                   | GET        | ഓരോ അക്കൗണ്ടിനുമുള്ള നിരക്ക് പരിധികൾ                                                                                                                                                                                                                                                                                                                                                                                       |
-| `/api/monitoring/health`             | GET        | ആരോഗ്യ പരിശോധന + പ്രൊവൈഡർ സംഗ്രഹം (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). മാനേജ്മെന്റ് വ്യൂവിൽ `credentialHealth` ഉൾപ്പെടുന്നു: പ്രോബ്-കാഷെ സ്കെയിലറുകൾ, `failed>0` ആയിരിക്കുമ്പോൾ `failedConnections`, കൂടാതെ `staleDbNonOkCount` (SQLite സ്റ്റിക്കി `test_status`, ഗേജ് അല്ല). [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) കാണുക. |
-| `/api/cache/stats`                   | GET/DELETE | കാഷെ സ്ഥിതിവിവരക്കണക്കുകൾ / മായ്ക്കുക                                                                                                                                                                                                                                                                                                                                                                                      |
-| `/api/modality-bridge/stats`         | GET        | ഇൻ-മെമ്മറി `attempts`, വിജയങ്ങൾ/`bridged`, പരാജയങ്ങൾ, കാഷെ ഹിറ്റുകൾ, `totalLatencyMs`, `latencySamples`, സാമ്പിൾ-ഡിനോമിനേറ്റഡ് `averageLatencyMs`, അവസാന ഉപയോഗ സമയം (പുനരാരംഭിക്കുമ്പോൾ റീസെറ്റ് ചെയ്യും; മാനേജ്മെന്റ് ഓത്ത്)                                                                                                                                                                                              |
-| `/api/modality-bridge/video/runtime` | GET        | മാനേജ്മെന്റ് ഓത്ത്/പ്രോബിന് മുമ്പുള്ള കർശനമായ വിശ്വസനീയ-ലൂപ്പ്ബാക്ക് പരിശോധന; ശുദ്ധീകരിച്ച FFmpeg/ffprobe ലഭ്യതയും പതിപ്പുകളും (no-store)                                                                                                                                                                                                                                                                                  |
-| `/api/modality-bridge/video/extract` | POST       | ആന്തരികമായി പ്രാമാണീകരിച്ച വിശ്വസനീയ-ലൂപ്പ്ബാക്ക് ബൈറ്റ് ബ്രോക്കർ; 50 MiB ഇൻപുട്ട്, പരിധിയിട്ട ക്യൂ/32 MiB ഔട്ട്പുട്ട്, `503` ശേഷി, `499` വിച്ഛേദം, `504` സമയപരിധി; ഇതൊരു പൊതു അപ്ലോഡ് API അല്ല                                                                                                                                                                                                                            |
+| അവസാന പോയിൻ്റ്                       | രീതി       | വിവരണം                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------------------------ | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/sessions`                      | GET        | സജീവമായ സെഷൻ ട്രാക്കിംഗ്                                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/rate-limits`                   | GET        | ഓരോ അക്കൗണ്ടിനും നിരക്ക് പരിധി                                                                                                                                                                                                                                                                                                                                                                                      |
+| `/api/monitoring/health`             | GET        | ആരോഗ്യ പരിശോധന + ദാതാവിൻ്റെ സംഗ്രഹം (`catalogCount`, `configuredCount`, `activeCount`, `monitoredCount`). മാനേജ്മെൻ്റ് കാഴ്ചയിൽ `credentialHealth` ഉൾപ്പെടുന്നു: പ്രോബ്-കാഷെ സ്കെയിലറുകൾ, `failedConnections` ചെയ്യുമ്പോൾ `failed>0`, `staleDbNonOkCount` (SQLite സ്റ്റിക്കി `test_status`, ഗേജ് അല്ല). [MONITORING_GUIDE.md](../ops/MONITORING_GUIDE.md#credentialhealth-probe-cache-vs-sqlite-test_status) കാണുക. |
+| `/api/cache/stats`                   | GET/DELETE | കാഷെ സ്ഥിതിവിവരക്കണക്കുകൾ / വ്യക്തമായത്                                                                                                                                                                                                                                                                                                                                                                             |
+| `/api/modality-bridge/stats`         | GET        | ഇൻ-മെമ്മറി `attempts`, വിജയങ്ങൾ/`bridged`, പരാജയങ്ങൾ, കാഷെ ഹിറ്റുകൾ, `totalLatencyMs`, `latencySamples`, സാമ്പിൾ-ഡിനോമിനേറ്റഡ് `averageLatencyMs`, അവസാന ഉപയോഗ സമയം (പുനരാരംഭിക്കുമ്പോൾ പുനഃസജ്ജമാക്കുക; മാനേജ്മെൻ്റ് ഓത്ത്)                                                                                                                                                                                        |
+| `/api/modality-bridge/video/runtime` | GET        | മാനേജ്മെൻ്റ് auth/probe ന് മുമ്പായി കർശനമായ വിശ്വസനീയമായ-ലൂപ്പ്ബാക്ക് പരിശോധന; അണുവിമുക്തമാക്കിയ FFmpeg/ffprobe ലഭ്യതയും പതിപ്പുകളും (സ്റ്റോർ ഇല്ല)                                                                                                                                                                                                                                                                 |
+| `/api/modality-bridge/video/extract` | POST       | ആന്തരിക ആധികാരികതയുള്ള വിശ്വസനീയ-ലൂപ്പ്ബാക്ക് ബൈറ്റ് ബ്രോക്കർ; 50 MiB ഇൻപുട്ട്, ബൗണ്ടഡ് queue/32 MiB ഔട്ട്പുട്ട്, `503` ശേഷി, `499` വിച്ഛേദിക്കുക, `504` ഡെഡ്ലൈൻ; ഒരു പൊതു അപ്ലോഡ് API അല്ല                                                                                                                                                                                                                         |
 
-### ബാക്കപ്പും എക്സ്പോർട്ട്/ഇംപോർട്ടും
+മാനേജ്മെൻ്റ് ആരോഗ്യ പ്രതികരണത്തിൽ ഗാർഡിൻ്റെ തീവ്രതയും കാരണവും, ഏറ്റവും പുതിയ സാമ്പിൾ മെമ്മറി അനുപാതങ്ങളും PSI `avg10` മൂല്യങ്ങളും, സുസ്ഥിര-സാമ്പിൾ എണ്ണവും, ഫലപ്രദമായ പരിധികളും ഉള്ള `resourcePressure` ഉൾപ്പെടുന്നു.
 
-| എൻഡ്പോയിന്റ്                | മെത്തഡ് | വിവരണം                                                   |
-| --------------------------- | ------- | -------------------------------------------------------- |
-| `/api/db-backups`           | GET     | ലഭ്യമായ ബാക്കപ്പുകൾ പട്ടികപ്പെടുത്തുക                    |
-| `/api/db-backups`           | PUT     | മാനുവൽ ബാക്കപ്പ് സൃഷ്ടിക്കുക                             |
-| `/api/db-backups`           | POST    | നിർദ്ദിഷ്ട ബാക്കപ്പിൽ നിന്ന് പുനഃസ്ഥാപിക്കുക             |
-| `/api/db-backups/export`    | GET     | ഡാറ്റാബേസ് .sqlite ഫയലായി ഡൗൺലോഡ് ചെയ്യുക                |
-| `/api/db-backups/import`    | POST    | ഡാറ്റാബേസ് മാറ്റിസ്ഥാപിക്കാൻ .sqlite ഫയൽ അപ്ലോഡ് ചെയ്യുക |
-| `/api/db-backups/exportAll` | GET     | പൂർണ്ണ ബാക്കപ്പ് .tar.gz ആർക്കൈവായി ഡൗൺലോഡ് ചെയ്യുക      |
+### വീഡിയോ ഫ്രെയിം ഡ്രിൽ-ഡൗൺ
+
+വ്യക്തമായ സമ്മതമുള്ള വീഡിയോ ബ്രിഡ്ജ് അഭ്യർത്ഥനയ്ക്ക് ശേഷം `x-omniroute-video-drilldown` യിൽ തിരിച്ചെത്തിയ കുടിയാൻ ബന്ധിത അതാര്യമായ ഹാൻഡിൽ `GET /api/v1/video-bridge/drilldown` വായിക്കുന്നു. റീഡിനും `DELETE` എപ്പോഴും സാധുവായ ഒരു API കീയും ഓപ്പറേറ്ററുടെ സ്വതന്ത്ര `modalityBridgeVideoDrilldownRemoteEnabled` അനുമതിയും ആവശ്യമാണ്. ഉൽപ്പാദനം നിലനിർത്തുന്നതിന് `modalityBridgeVideoDrilldownEnabled` ഉം കർശനമായ ഓരോ ഭാഗവും `drilldown: true` ആവശ്യമാണ്. കീയ്ക്ക് ശൂന്യമല്ലാത്ത എൻഡ്പോയിൻ്റ് അനുവദിക്കൽ ലിസ്റ്റ് ഉണ്ടെങ്കിൽ, കോളർ `/v1` അല്ലെങ്കിൽ `/api/v1` ഉപയോഗിച്ചാലും GET, DELETE എന്നിവയ്ക്കായി അതിൽ `video` ഉൾപ്പെടുത്തണം.
+
+GET അന്വേഷണം: ആവശ്യമായ `handle`; ഓപ്ഷണൽ `variant` (`preview`, `standard`, `detail`), `limit` (1-8; ലെഗസി `frames` സ്വീകാര്യമാണ് എന്നാൽ `limit` യുമായി സംയോജിപ്പിക്കാൻ കഴിയില്ല), പൂജ്യം അടിസ്ഥാനമാക്കിയുള്ള `page`, `start`/`end` സെക്കൻഡ്. രണ്ട് ഫോക്കസ് ബൗണ്ടുകളും നൽകുമ്പോൾ, `end` `start` നേക്കാൾ വലുതായിരിക്കണം. Duplicate/unknown അന്വേഷണ കീകൾ നിരസിച്ചു. വിജയകരമായ പ്രതികരണങ്ങളിൽ `derivation`, `durationSeconds`, `frames`, `hasMore`, `page`, `variant`, ഓപ്ഷണൽ `focusWindow` എന്നിവ അടങ്ങിയിരിക്കുന്നു; നോ-സ്റ്റോർ JSON Base64 ഉൾപ്പെടെ 32 MiB ആണ്. ഓവർസൈസ്ഡ് ഔട്ട്പുട്ട് റിട്ടേൺസ് 413; കുറച്ച് ഫ്രെയിമുകൾ അഭ്യർത്ഥിക്കുക.
+
+`DELETE /api/v1/video-bridge/drilldown?handle=...` `{ "removed": 0|1 }` തിരികെ നൽകുന്നു. അജ്ഞാതവും കാലഹരണപ്പെട്ടതും ക്രോസ്-കീ GETs വേർതിരിച്ചറിയാൻ കഴിയാത്ത 404 പ്രതികരണങ്ങളാണ്; ക്രോസ്-കീ DELETE ഉടമയുടെ എൻട്രി നീക്കം ചെയ്യാൻ കഴിയില്ല. അപ്രാപ്തമാക്കിയ ആക്സസ്സ് 403, missing/invalid പ്രാമാണീകരണം 401, അസാധുവായ അന്വേഷണങ്ങൾ 400, റദ്ദാക്കൽ 499, താൽക്കാലിക പിശകുകൾ 503. ഹാൻഡിലുകൾ പ്രോസസ്-ലോക്കൽ ആണ്, പത്ത് മിനിറ്റിന് ശേഷം കാലഹരണപ്പെടും, പുനരാരംഭിച്ചാൽ അത് നിലനിൽക്കില്ല. പുതിയ ഹാൻഡിലുകൾ `v1.` കൂടാതെ 32-ബൈറ്റ് റാൻഡം Base64URL ടോക്കൺ ഉപയോഗിക്കുന്നു; ടോക്കൺ ഹാഷുകൾ മാത്രം നിലനിർത്തുന്നു. ലെഗസി 64-ഹെക്സ് ടോക്കണുകൾ അനുയോജ്യതയ്ക്കായി വാക്യഘടനാപരമായി വായിക്കാൻ കഴിയുന്നവയായി തുടരുന്നു. സമ്മതം, ക്വാട്ട, വേരിയൻറ് ഡെറിവേഷൻ വിശദാംശങ്ങൾ എന്നിവയ്ക്കായി [വീഡിയോ ബ്രിഡ്ജ് ഗാർഡ്റെയിലുകൾ](../security/GUARDRAILS.md#video-bridge-videobridgets-videobridgepipelinets) കാണുക.
+
+### ബാക്കപ്പ് & Export/Import
+
+| അവസാന പോയിൻ്റ്              | രീതി   | വിവരണം                                                                                                 |
+| --------------------------- | ------ | ------------------------------------------------------------------------------------------------------ |
+| `/api/db-backups`           | GET    | ലഭ്യമായ ബാക്കപ്പുകൾ ലിസ്റ്റ് ചെയ്യുക                                                                   |
+| `/api/db-backups`           | PUT    | ഒരു മാനുവൽ ബാക്കപ്പ് സൃഷ്ടിക്കുക                                                                       |
+| `/api/db-backups`           | POST   | ഒരു നിർദ്ദിഷ്ട ബാക്കപ്പിൽ നിന്ന് പുനഃസ്ഥാപിക്കുക                                                       |
+| `/api/db-backups`           | PATCH  | ബാക്കപ്പ് നിലനിർത്തൽ ക്രമീകരണങ്ങൾ സംരക്ഷിക്കുക (ഓപ്പറേറ്റർ-മാത്രം)                                     |
+| `/api/db-backups`           | DELETE | സംഭരിച്ച ബാക്കപ്പുകൾ നിലനിർത്തൽ ക്രമീകരണങ്ങളിലേക്ക് പ്രൂൺ ചെയ്യുക (ഓപ്പറേറ്റർ-മാത്രം)                  |
+| `/api/db-backups/export`    | GET    | ഡാറ്റാബേസ് .sqlite ഫയലായി ഡൗൺലോഡ് ചെയ്യുക                                                              |
+| `/api/db-backups/import`    | POST   | ഡാറ്റാബേസ് മാറ്റിസ്ഥാപിക്കുന്നതിന് .sqlite ഫയൽ അപ്ലോഡ് ചെയ്യുക (`?dryRun=true` സാധൂകരിക്കുന്നു മാത്രം) |
+| `/api/db-backups/exportAll` | GET    | മുഴുവൻ ബാക്കപ്പും .tar.gz ആർക്കൈവ് ആയി ഡൗൺലോഡ് ചെയ്യുക                                                 |
+
+`/api/db-backups/export`, `/api/db-backups/exportAll`, `/api/settings/export-json` എന്നിവ സംഭരിച്ചിരിക്കുന്ന എല്ലാ ക്രെഡൻഷ്യലുകളും കൈമാറുന്നു, അതിനാൽ അവർക്ക് ഡാഷ്ബോർഡ് സെഷനോ പ്രാദേശിക CLI (അല്ലെങ്കിൽ ലോഗിൻ പ്രവർത്തനരഹിതമാക്കിയിരിക്കുന്നു) ആവശ്യമാണ്. ഏത് സ്കോപ്പിൻ്റെയും API കീകൾക്കും `oma_` ആക്സസ് ടോക്കണുകൾക്കും `403` ലഭിക്കും. പുനഃസ്ഥാപിക്കലുകളും ഒരേ അതിർത്തി നിലനിർത്തുന്നു: `POST /api/db-backups/import` (`dryRun=true` ഉൾപ്പെടുത്തിയിട്ടുണ്ട്), `POST /api/db-backups` (ഐഡി ഉപയോഗിച്ച് പുനഃസ്ഥാപിക്കുക), `POST /api/settings/import-json` തത്സമയ ഡാറ്റാബേസ് അല്ലെങ്കിൽ ക്രമീകരണങ്ങൾ മാറ്റിസ്ഥാപിക്കുന്നു, അതിനാൽ ഒരു മെഷീൻ ക്രെഡൻഷ്യൽ അവിടെയും `403` ലഭിക്കും; `omniroute sync import` പ്രാദേശിക CLI ക്രെഡൻഷ്യൽ അയയ്ക്കുന്നു. അതിനാൽ, `DELETE /api/db-backups` (സംഭരിച്ച ബാക്കപ്പുകൾ വെട്ടിമാറ്റുക), `PATCH /api/db-backups` (നിലനിർത്തൽ ക്രമീകരണങ്ങൾ: ഓരോ ബാക്കപ്പിനു ശേഷവും സ്വയമേവയുള്ള പ്രൂണിംഗ് നിലനിർത്തുന്നത് സ്ഥിരമായ മൂല്യങ്ങൾ) ചെയ്യുക. ലിസ്റ്റുചെയ്യലും (`GET`) ഒരു മാനുവൽ ബാക്കപ്പ് സൃഷ്ടിക്കുന്നതും (`PUT`) സാധാരണ മാനേജ്മെൻ്റ് ഓത്ത് നിലനിർത്തുക.
+
+സെർവർ ഒരു സമയം ഒരു ഡാറ്റാബേസ് കയറ്റുമതി തയ്യാറാക്കുന്നു. `/api/db-backups/export` അല്ലെങ്കിൽ `/api/db-backups/exportAll` ഒരു പകർപ്പ് തയ്യാറാക്കിക്കൊണ്ടിരിക്കുമ്പോൾ, ഒന്നുകിൽ ഒരു അഭ്യർത്ഥനയ്ക്ക് `Retry-After: 60` ഉം ബോഡി `{ "error": "Another database export is already running" }` ഉം ഉള്ള `429` ലഭിക്കും. ഫയൽ അയയ്ക്കാൻ തയ്യാറാകുമ്പോൾ പരിധി അവസാനിക്കും, ഡൗൺലോഡ് പൂർത്തിയാകുമ്പോഴല്ല. `/api/settings/export-json` അത്തരം പരിധിയില്ല.
+
+"ഓരോ സ്റ്റോർഡ് ക്രെഡൻഷ്യലിനും" ഒരു അപവാദം സിസ്റ്റത്തിൻ്റെ ഉടമസ്ഥതയിലുള്ള API കീയുടെ (`source = "system"`) രഹസ്യമാണ്: രണ്ട് ഡാറ്റാബേസ് ഡൗൺലോഡുകൾ അതിനെ ഒരു നോൺ-സെക്രട്ട് മാർക്കർ ഉപയോഗിച്ച് മാറ്റിസ്ഥാപിക്കുന്നു, കൂടാതെ ക്രമീകരണങ്ങൾ JSON കയറ്റുമതി കീ ഒഴിവാക്കുന്നു. ഡൗൺലോഡ് ചെയ്ത ഫയൽ പുനഃസ്ഥാപിക്കുന്നതിനാൽ സിസ്റ്റം കീകൾ ഉപയോഗശൂന്യമാകും; ഐഡി (`POST /api/db-backups`) വഴി ഒരു സെർവർ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുന്നത് അവയെ നിലനിർത്തുന്നു.
 
 ### ക്ലൗഡ് സമന്വയം
 
-| എൻഡ്പോയിന്റ്           | മെത്തഡ്  | വിവരണം                      |
-| ---------------------- | -------- | --------------------------- |
-| `/api/sync/cloud`      | വിവിധതരം | ക്ലൗഡ് സമന്വയ പ്രവർത്തനങ്ങൾ |
-| `/api/sync/initialize` | POST     | സമന്വയം ആരംഭിക്കുക          |
-| `/api/cloud/*`         | വിവിധതരം | ക്ലൗഡ് മാനേജ്മെന്റ്         |
+| അവസാന പോയിൻ്റ്         | രീതി  | വിവരണം                      |
+| ---------------------- | ----- | --------------------------- |
+| `/api/sync/cloud`      | വിവിധ | ക്ലൗഡ് സമന്വയ പ്രവർത്തനങ്ങൾ |
+| `/api/sync/initialize` | POST  | സമന്വയം ആരംഭിക്കുക          |
+| `/api/cloud/*`         | വിവിധ | ക്ലൗഡ് മാനേജ്മെൻ്റ്         |
 
-### ടണലുകൾ
+### തുരങ്കങ്ങൾ
 
-| എൻഡ്പോയിന്റ്               | മെത്തഡ് | വിവരണം                                                                                                  |
-| -------------------------- | ------- | ------------------------------------------------------------------------------------------------------- |
-| `/api/tunnels/cloudflared` | GET     | ഡാഷ്ബോർഡിനായുള്ള Cloudflare Quick Tunnel ഇൻസ്റ്റാളേഷൻ/റൺടൈം നില വായിക്കുക                               |
-| `/api/tunnels/cloudflared` | POST    | Cloudflare Quick Tunnel പ്രവർത്തനക്ഷമമാക്കുകയോ പ്രവർത്തനരഹിതമാക്കുകയോ ചെയ്യുക (`action=enable/disable`) |
-| `/api/tunnels/ngrok`       | GET     | ഡാഷ്ബോർഡിനായുള്ള ngrok Tunnel റൺടൈം നില വായിക്കുക                                                       |
-| `/api/tunnels/ngrok`       | POST    | ngrok Tunnel പ്രവർത്തനക്ഷമമാക്കുകയോ പ്രവർത്തനരഹിതമാക്കുകയോ ചെയ്യുക (`action=enable/disable`)            |
+| അവസാന പോയിൻ്റ്             | രീതി | വിവരണം                                                                                                  |
+| -------------------------- | ---- | ------------------------------------------------------------------------------------------------------- |
+| `/api/tunnels/cloudflared` | GET  | ഡാഷ്ബോർഡിനായി Cloudflare ക്വിക്ക് ടണൽ install/runtime സ്റ്റാറ്റസ് വായിക്കുക                             |
+| `/api/tunnels/cloudflared` | POST | Cloudflare ദ്രുത തുരങ്കം (`action=enable/disable`) പ്രവർത്തനക്ഷമമാക്കുക അല്ലെങ്കിൽ പ്രവർത്തനരഹിതമാക്കുക |
+| `/api/tunnels/ngrok`       | GET  | ഡാഷ്ബോർഡിനായി ngrok ടണൽ റൺടൈം സ്റ്റാറ്റസ് വായിക്കുക                                                     |
+| `/api/tunnels/ngrok`       | POST | ngrok ടണൽ (`action=enable/disable`) പ്രവർത്തനക്ഷമമാക്കുക അല്ലെങ്കിൽ പ്രവർത്തനരഹിതമാക്കുക                |
 
-### CLI ഉപകരണങ്ങൾ
+### CLI ടൂളുകൾ
 
-| എൻഡ്പോയിന്റ്                       | മെത്തഡ് | വിവരണം            |
-| ---------------------------------- | ------- | ----------------- |
-| `/api/cli-tools/claude-settings`   | GET     | Claude CLI നില    |
-| `/api/cli-tools/codex-settings`    | GET     | Codex CLI നില     |
-| `/api/cli-tools/droid-settings`    | GET     | Droid CLI നില     |
-| `/api/cli-tools/openclaw-settings` | GET     | OpenClaw CLI നില  |
-| `/api/cli-tools/runtime/[toolId]`  | GET     | പൊതുവായ CLI റൺടൈം |
+| അവസാന പോയിൻ്റ്                     | രീതി | വിവരണം           |
+| ---------------------------------- | ---- | ---------------- |
+| `/api/cli-tools/claude-settings`   | GET  | Claude CLI നില   |
+| `/api/cli-tools/codex-settings`    | GET  | Codex CLI നില    |
+| `/api/cli-tools/droid-settings`    | GET  | Droid CLI നില    |
+| `/api/cli-tools/openclaw-settings` | GET  | OpenClaw CLI നില |
+| `/api/cli-tools/runtime/[toolId]`  | GET  | ജനറിക് CLI റൺടൈം |
 
-CLI പ്രതികരണങ്ങളിൽ ഇവ ഉൾപ്പെടുന്നു: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
+CLI പ്രതികരണങ്ങളിൽ ഉൾപ്പെടുന്നു: `installed`, `runnable`, `command`, `commandPath`, `runtimeMode`, `reason`.
 
-### ACP ഏജന്റുകൾ
+### ACP ഏജൻ്റുകൾ
 
-| എൻഡ്പോയിന്റ്      | മെത്തഡ് | വിവരണം                                                                             |
-| ----------------- | ------- | ---------------------------------------------------------------------------------- |
-| `/api/acp/agents` | GET     | കണ്ടെത്തിയ എല്ലാ ഏജന്റുകളെയും (ബിൽറ്റ്-ഇൻ + കസ്റ്റം) നിലയോടൊപ്പം പട്ടികപ്പെടുത്തുക |
-| `/api/acp/agents` | POST    | കസ്റ്റം ഏജന്റിനെ ചേർക്കുക അല്ലെങ്കിൽ കണ്ടെത്തൽ കാഷ് പുതുക്കുക                      |
-| `/api/acp/agents` | DELETE  | `id` ക്വറി പാരാമീറ്റർ ഉപയോഗിച്ച് കസ്റ്റം ഏജന്റിനെ നീക്കം ചെയ്യുക                   |
+| അവസാന പോയിൻ്റ്    | രീതി   | വിവരണം                                                                                       |
+| ----------------- | ------ | -------------------------------------------------------------------------------------------- |
+| `/api/acp/agents` | GET    | കണ്ടെത്തിയ എല്ലാ ഏജൻ്റുമാരെയും (ബിൽറ്റ്-ഇൻ + ഇഷ്ടാനുസൃതം) സ്റ്റാറ്റസിനൊപ്പം ലിസ്റ്റ് ചെയ്യുക |
+| `/api/acp/agents` | POST   | ഇഷ്ടാനുസൃത ഏജൻ്റ് ചേർക്കുക അല്ലെങ്കിൽ കണ്ടെത്തൽ കാഷെ പുതുക്കുക                               |
+| `/api/acp/agents` | DELETE | `id` അന്വേഷണ പാരാം വഴി ഒരു ഇഷ്ടാനുസൃത ഏജൻ്റ് നീക്കം ചെയ്യുക                                  |
 
-GET പ്രതികരണത്തിൽ `agents[]` (id, name, binary, version, installed, protocol, isCustom), `summary` (total, installed, notFound, builtIn, custom) എന്നിവ ഉൾപ്പെടുന്നു.
+GET പ്രതികരണത്തിൽ `agents[]` (ഐഡി, പേര്, ബൈനറി, പതിപ്പ്, ഇൻസ്റ്റാൾ ചെയ്തവ, പ്രോട്ടോക്കോൾ, isCustom) കൂടാതെ `summary` (ആകെ, ഇൻസ്റ്റാൾ ചെയ്തവ, notFound, builtIn, കസ്റ്റം) എന്നിവ ഉൾപ്പെടുന്നു.
 
-### പ്രതിരോധശേഷിയും നിരക്ക് പരിധികളും
+### പ്രതിരോധശേഷി & നിരക്ക് പരിധികൾ
 
-| എൻഡ്പോയിന്റ്                      | മെത്തഡ്   | വിവരണം                                                                                                                                |
-| --------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/resilience`                 | GET/PATCH | അഭ്യർത്ഥന ക്യൂ, കണക്ഷൻ കൂൾഡൗൺ, പ്രൊവൈഡർ ബ്രേക്കർ, കാത്തിരിപ്പ് ക്രമീകരണങ്ങൾ എന്നിവ നേടുക/പുതുക്കുക                                    |
-| `/api/resilience/reset`           | POST      | പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കറുകൾ റീസെറ്റ് ചെയ്യുക                                                                                      |
-| `/api/resilience/model-cooldowns` | GET       | ശേഷിക്കുന്ന സമയത്തിന്റെ അടിസ്ഥാനത്തിൽ ക്രമീകരിച്ച, ഓരോ (പ്രൊവൈഡർ, കണക്ഷൻ, മോഡൽ) അടിസ്ഥാനത്തിലുള്ള സജീവ ലോക്കൗട്ടുകൾ പട്ടികപ്പെടുത്തുക |
-| `/api/resilience/model-cooldowns` | DELETE    | ഒരു മോഡൽ ലോക്കൗട്ട് നീക്കുക — ബോഡി `{provider, model}` അല്ലെങ്കിൽ എല്ലാം മായ്ക്കാൻ `{all: true}`                                      |
-| `/api/rate-limits`                | GET       | ഓരോ അക്കൗണ്ടിന്റെയും നിരക്ക് പരിധി നില                                                                                                |
-| `/api/rate-limit`                 | GET       | ആഗോള നിരക്ക് പരിധി കോൺഫിഗറേഷൻ                                                                                                         |
+| അവസാന പോയിൻ്റ്                    | രീതി      | വിവരണം                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/resilience`                 | GET/PATCH | Get/update അഭ്യർത്ഥന ക്യൂ, കണക്ഷൻ കൂൾഡൗൺ, പ്രൊവൈഡർ ബ്രേക്കർ, കാത്തിരിപ്പ് ക്രമീകരണങ്ങൾ                                                                                                                                                                                                                                                                                                                                                                                        |
+| `/api/resilience/reset`           | POST      | പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കറുകൾ പുനഃസജ്ജമാക്കുക                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `/api/resilience/model-cooldowns` | GET       | ശേഷിക്കുന്ന സമയം അനുസരിച്ച് ക്രമീകരിച്ച, സജീവമായ ഓരോ (ദാതാവ്, കണക്ഷൻ, മോഡൽ) ലോക്കൗട്ടുകളുടെ ലിസ്റ്റ്                                                                                                                                                                                                                                                                                                                                                                          |
+| `/api/resilience/model-cooldowns` | DELETE    | എല്ലാം മായ്ക്കാൻ ഒരു മോഡൽ ലോക്കൗട്ട് — ബോഡി `{provider, model}` അല്ലെങ്കിൽ `{all: true}` മായ്ക്കുക                                                                                                                                                                                                                                                                                                                                                                            |
+| `/api/rate-limits`                | GET/POST  | ഓരോ അക്കൗണ്ടിനും നിരക്ക് പരിധി നില (GET) അല്ലെങ്കിൽ ഒരു കണക്ഷനുള്ള നിരക്ക് പരിധി പരിരക്ഷ ടോഗിൾ ചെയ്യുക (POST `{connectionId, enabled}`). `rateLimitProtection` നുള്ള പിന്തുണയുള്ള റൈറ്റ് പാത്ത് ( `PUT /api/providers/[id]` വഴി ഒരിക്കലും പരിഷ്കരിച്ചിട്ടില്ല). ശ്രദ്ധിക്കുക: `enabled: false` വ്യക്തമായ സംരക്ഷണം പ്രവർത്തനരഹിതമാക്കുന്നു, എന്നാൽ ആഗോള സ്വയമേവ പ്രവർത്തനക്ഷമമാക്കുന്ന സുരക്ഷാ വലയിൽ (`autoEnableApiKeyProviders`) സജീവമായ API-കീ കണക്ഷൻ തിരഞ്ഞെടുക്കുന്നില്ല. |
+| `/api/rate-limit`                 | GET       | ആഗോള നിരക്ക് പരിധി കോൺഫിഗറേഷൻ (ഒഴിവാക്കപ്പെട്ടു; `/api/rate-limits` എന്നതിൻ്റെ അപരനാമം)                                                                                                                                                                                                                                                                                                                                                                                       |
 
-> നാല് `/api/resilience/*` റൂട്ടുകൾക്കും **മാനേജ്മെന്റ് ഓത്ത്** (`requireManagementAuth`) ആവശ്യമാണ്. പ്രൊവൈഡർ ബ്രേക്കർ, കണക്ഷൻ കൂൾഡൗൺ, മോഡൽ ലോക്കൗട്ട് എന്നിവയുടെ പൂർണ്ണമായ വിശദീകരണത്തിന് [പ്രതിരോധശേഷി (വിപുലീകരിച്ചത്)](#resilience-extended) കാണുക.
+> നാല് `/api/resilience/*` റൂട്ടുകൾക്കും ആവശ്യമാണ്** മാനേജ്മെൻ്റ് ആധികാരികത** (`requireManagementAuth`). പ്രൊവൈഡർ ബ്രേക്കർ vs കണക്ഷൻ കൂൾഡൗൺ vs മോഡൽ ലോക്കൗട്ടിൻ്റെ പൂർണ്ണമായ തകർച്ചയ്ക്കായി [റെസിലിയൻസ് (വിപുലീകരിച്ചത്)](#resilience-extended) കാണുക.
 
-### മൂല്യനിർണ്ണയങ്ങൾ
+### എവൽസ്
 
-| എൻഡ്പോയിന്റ് | മെത്തഡ്  | വിവരണം                                                                       |
-| ------------ | -------- | ---------------------------------------------------------------------------- |
-| `/api/evals` | GET/POST | മൂല്യനിർണ്ണയ സ്യൂട്ടുകൾ പട്ടികപ്പെടുത്തുക / മൂല്യനിർണ്ണയം പ്രവർത്തിപ്പിക്കുക |
+| അവസാന പോയിൻ്റ് | രീതി     | വിവരണം                                     |
+| -------------- | -------- | ------------------------------------------ |
+| `/api/evals`   | GET/POST | ലിസ്റ്റ് എവൽ സ്യൂട്ടുകൾ / റൺ മൂല്യനിർണ്ണയം |
 
 ### നയങ്ങൾ
 
-| എൻഡ്പോയിന്റ്    | മെത്തഡ്         | വിവരണം                          |
+| അവസാന പോയിൻ്റ്  | രീതി            | വിവരണം                          |
 | --------------- | --------------- | ------------------------------- |
-| `/api/policies` | GET/POST/DELETE | റൂട്ടിംഗ് നയങ്ങൾ മാനേജ് ചെയ്യുക |
+| `/api/policies` | GET/POST/DELETE | റൂട്ടിംഗ് നയങ്ങൾ നിയന്ത്രിക്കുക |
 
-### അനുപാലനം
+### പാലിക്കൽ
 
-| എൻഡ്പോയിന്റ്                | മെത്തഡ് | വിവരണം                                   |
-| --------------------------- | ------- | ---------------------------------------- |
-| `/api/compliance/audit-log` | GET     | അനുപാലന ഓഡിറ്റ് ലോഗ് (അവസാനത്തെ N എണ്ണം) |
+| അവസാന പോയിൻ്റ്              | രീതി | വിവരണം                           |
+| --------------------------- | ---- | -------------------------------- |
+| `/api/compliance/audit-log` | GET  | കംപ്ലയൻസ് ഓഡിറ്റ് ലോഗ് (അവസാന N) |
 
-### v1beta (Gemini-അനുയോജ്യം)
+### v1beta (ജെമിനി-അനുയോജ്യമായത്)
 
-| എൻഡ്പോയിന്റ്               | മെത്തഡ് | വിവരണം                                      |
-| -------------------------- | ------- | ------------------------------------------- |
-| `/v1beta/models`           | GET     | Gemini ഫോർമാറ്റിൽ മോഡലുകൾ പട്ടികപ്പെടുത്തുക |
-| `/v1beta/models/{...path}` | POST    | Gemini `generateContent` എൻഡ്പോയിന്റ്       |
+| അവസാന പോയിൻ്റ്             | രീതി | വിവരണം                                     |
+| -------------------------- | ---- | ------------------------------------------ |
+| `/v1beta/models`           | GET  | Gemini ഫോർമാറ്റിൽ മോഡലുകൾ ലിസ്റ്റ് ചെയ്യുക |
+| `/v1beta/models/{...path}` | POST | Gemini `generateContent` അവസാന പോയിൻ്റ്    |
 
-നേറ്റീവ് Gemini SDK അനുയോജ്യത പ്രതീക്ഷിക്കുന്ന ക്ലയന്റുകൾക്കായി ഈ എൻഡ്പോയിന്റുകൾ Gemini-യുടെ API ഫോർമാറ്റ് പ്രതിഫലിപ്പിക്കുന്നു.
+നേറ്റീവ് Gemini SDK അനുയോജ്യത പ്രതീക്ഷിക്കുന്ന ക്ലയൻ്റുകൾക്ക് ഈ എൻഡ് പോയിൻ്റുകൾ Gemini യുടെ API ഫോർമാറ്റിനെ പ്രതിഫലിപ്പിക്കുന്നു.
 
-### ആന്തരിക / സിസ്റ്റം API-കൾ
+### ആന്തരിക / സിസ്റ്റം APIs
 
-| എൻഡ്പോയിന്റ്             | രീതി | വിവരണം                                                             |
-| ------------------------ | ---- | ------------------------------------------------------------------ |
-| `/api/init`              | GET  | ആപ്ലിക്കേഷൻ ആരംഭിക്കൽ പരിശോധന (ആദ്യ പ്രവർത്തനത്തിൽ ഉപയോഗിക്കുന്നു) |
-| `/api/tags`              | GET  | Ollama-അനുയോജ്യമായ മോഡൽ ടാഗുകൾ (Ollama ക്ലയന്റുകൾക്കായി)           |
-| `/api/restart`           | POST | ക്രമാനുസൃതമായ സെർവർ പുനരാരംഭം ട്രിഗർ ചെയ്യുക                       |
-| `/api/shutdown`          | POST | ക്രമാനുസൃതമായ സെർവർ ഷട്ട്ഡൗൺ ട്രിഗർ ചെയ്യുക                        |
-| `/api/system/env/repair` | POST | OAuth പ്രൊവൈഡർ എൻവയോൺമെന്റ് വേരിയബിളുകൾ നന്നാക്കുക                 |
+| അവസാന പോയിൻ്റ്           | രീതി | വിവരണം                                                              |
+| ------------------------ | ---- | ------------------------------------------------------------------- |
+| `/api/init`              | GET  | പശ്ചാത്തല സമന്വയ സേവനങ്ങൾ ആരംഭിക്കുക (മാനേജ്മെൻ്റ് ഓത്ത്)           |
+| `/api/tags`              | GET  | ലെഗസി ഫിക്സഡ് Ollama ടാഗുകളുടെ ലിസ്റ്റ്; `/v1/api/tags` ഉപയോഗിക്കുക |
+| `/api/restart`           | POST | മനോഹരമായ സെർവർ പുനരാരംഭിക്കുക                                       |
+| `/api/shutdown`          | POST | മനോഹരമായ സെർവർ ഷട്ട്ഡൗൺ ട്രിഗർ ചെയ്യുക                              |
+| `/api/system/env/repair` | POST | OAuth പ്രൊവൈഡർ എൻവയോൺമെൻ്റ് വേരിയബിളുകൾ നന്നാക്കുക                  |
+| `/api/system/version`    | GET  | Current/latest പതിപ്പ്, അപ്ഡേറ്റ് സ്റ്റാറ്റസ്, റിലീസ് ചാനൽ          |
+| `/api/system/version`    | POST | ഏറ്റവും പുതിയ പതിപ്പിലേക്ക് ഒരു വിന്യാസ-അറിയൽ അപ്ഡേറ്റ് ആരംഭിക്കുക  |
 
-> **കുറിപ്പ്:** ഈ എൻഡ്പോയിന്റുകൾ സിസ്റ്റം ആന്തരികമായി അല്ലെങ്കിൽ Ollama ക്ലയന്റ് അനുയോജ്യതയ്ക്കായി ഉപയോഗിക്കുന്നു. അന്തിമ ഉപയോക്താക്കൾ സാധാരണയായി ഇവ നേരിട്ട് വിളിക്കാറില്ല.
+> **കുറിപ്പ്:** ഈ എൻഡ് പോയിൻ്റുകൾ സിസ്റ്റം അല്ലെങ്കിൽ Ollama ക്ലയൻ്റ് അനുയോജ്യതയ്ക്കായി ആന്തരികമായി ഉപയോഗിക്കുന്നു. അന്തിമ ഉപയോക്താക്കൾ അവരെ സാധാരണയായി വിളിക്കാറില്ല.
 
-### OAuth എൻവയോൺമെന്റ് നന്നാക്കൽ _(v3.6.1+)_
+### OAuth പരിസ്ഥിതി നന്നാക്കൽ _(v3.6.1 +)_
 
 ```bash
 POST /api/system/env/repair
@@ -1019,7 +1548,7 @@ Content-Type: application/json
 }
 ```
 
-ഒരു നിർദ്ദിഷ്ട പ്രൊവൈഡറിനായി നഷ്ടപ്പെട്ടതോ കേടായതോ ആയ OAuth എൻവയോൺമെന്റ് വേരിയബിളുകൾ നന്നാക്കുന്നു. ലഭിക്കുന്ന പ്രതികരണം:
+ഒരു നിർദ്ദിഷ്ട ദാതാവിനായി നഷ്ടമായതോ കേടായതോ ആയ OAuth എൻവയോൺമെൻ്റ് വേരിയബിളുകൾ നന്നാക്കുന്നു. റിട്ടേണുകൾ:
 
 ```json
 {
@@ -1028,6 +1557,35 @@ Content-Type: application/json
   "backupPath": "/home/user/.omniroute/backups/env-repair-2026-04-11.bak"
 }
 ```
+
+### പതിപ്പും റിലീസ് ചാനലും
+
+```bash
+GET /api/system/version
+```
+
+ലൂപ്പ്ബാക്ക്-മാത്രം മാനേജ്മെൻ്റ് റൂട്ട് (അഡ്മിൻ ഓത്ത്). പ്രവർത്തിക്കുന്ന പതിപ്പും ഏറ്റവും പുതിയ പ്രസിദ്ധീകരിച്ച പതിപ്പും യാന്ത്രിക-അപ്ഡേറ്റ് നിലയും നൽകുന്നു. `releaseChannel`, `channels` എന്നിവ അഡിറ്റീവ് ഫീൽഡുകളാണ് (റെയിൽ 3.8.54); `channel` അതിൻ്റെ അർത്ഥം — ഡാഷ്ബോർഡ് അപ്ഡേറ്റർ ഉപയോഗിക്കുന്ന വിന്യാസ മോഡ് (`npm`, `source` അല്ലെങ്കിൽ `docker-compose`) നിലനിർത്തുന്നു.
+
+```json
+{
+  "current": "3.8.52",
+  "latest": "3.8.52",
+  "updateAvailable": false,
+  "channel": "npm",
+  "autoUpdateSupported": true,
+  "autoUpdateError": null,
+  "news": null,
+  "releaseChannel": "latest",
+  "channels": { "latest": "3.8.52", "next": "3.8.53-rc.1" }
+}
+```
+
+- പ്രവർത്തിപ്പിക്കുന്ന ബിൽഡിൻ്റെ`releaseChannel` — npm ചാനൽ: `-nightly.*` പതിപ്പുകൾക്കുള്ള `nightly`, മറ്റ് പ്രീ-റിലീസുകൾക്ക് `next` (`-rc.*`, `-beta.*`, `-alpha.*`), `channels.latest` നേക്കാൾ പഴയ മേജറിൻ്റെ സ്ഥിരതയുള്ള പതിപ്പിന് `lts`, അല്ലാത്തപക്ഷം `latest`. പ്രസിദ്ധീകരിക്കുന്ന സമയത്ത് npm dist-tag തിരഞ്ഞെടുക്കുന്ന `scripts/release/dist-tag.mjs` ൻ്റെ അതേ നിയമങ്ങൾ.
+- `channels` —, `npm view omniroute dist-tags` (രജിസ്ട്രി HTTP ഫാൾബാക്ക്) യിൽ നിന്ന് ഓരോ ഡിസ്റ്റ്-ടാഗിൻ്റെയും തലക്കെട്ട് പ്രസിദ്ധീകരിച്ചു, `latest` അതേ 10 മിനിറ്റ് TTL ഉപയോഗിച്ച് കാഷെ ചെയ്തു. `latest` എല്ലായ്പ്പോഴും നിലവിലുണ്ട് ( `latest` ഫീൽഡിലേക്ക് മടങ്ങുന്നു, തുടർന്ന് `"unavailable"`); `next`, `nightly`, `lts` എന്നിവ ഡിസ്റ്റ്-ടാഗ് നിലവിലുണ്ടെങ്കിൽ മാത്രമേ ദൃശ്യമാകൂ. ഒരു `Cache-Control: no-cache` അഭ്യർത്ഥന രണ്ട് ലുക്കപ്പുകളും പുതുക്കുന്നു.
+
+`MANAGED_UPDATE_ROLLBACK_ENABLED` ഓണായിരിക്കുമ്പോൾ, `GET /api/system/version?operationId=<uuid>` പകരം ഒരു നിയന്ത്രിത അപ്ഡേറ്റിൻ്റെ ദൈർഘ്യമേറിയ വിധി നൽകുന്നു (മാനേജ്മെൻ്റ് ഓത്ത്, `Cache-Control: no-store`; കേടായ ഒരു ഐഡിക്ക് 400, അജ്ഞാതമായതിന് 404). `status` എന്നത് `running`, `updated`, `rolled-back`, `manual-recovery` അല്ലെങ്കിൽ `unsupported`, `phase` ഉള്ള രണ്ട് പതിപ്പുകൾ, `runningVersion`, കൂടാതെ, `manual-recovery`, `snapshotPath`, `recovery.steps` എന്നിവയ്ക്ക്. ഹോസ്റ്റ് സ്കോപ്പിൽ ആയിരിക്കുമ്പോൾ പൊരുത്തപ്പെടുന്ന `POST` ആ `operationId` നൊപ്പം `202` ഉത്തരം നൽകുന്നു (CLI-നിയന്ത്രിത സേവനത്തിന് കീഴിലുള്ള Linux ൽ ഗ്ലോബൽ npm ഇൻസ്റ്റാൾ ചെയ്യുക); അല്ലാത്തപക്ഷം അത് പഴയതുപോലെ പെരുമാറും. ഒഴുക്കിനും അതിൻ്റെ പരിധികൾക്കും `docs/guides/CLI-INTEGRATIONS.md` കാണുക.
+
+ചാനൽ മോഡൽ (`latest` = v3 വരെ 4.0 GA, `next` = rc, `nightly` = `develop` ബിൽഡുകൾ, 4.0 GA ന് ശേഷമുള്ള `lts` = v3 പാച്ചുകൾ) `docs/ops/RELEASE_STRATEGY.md` ൽ വിവരിച്ചിരിക്കുന്നു.
 
 ---
 
@@ -1039,10 +1597,28 @@ Authorization: Bearer your-api-key
 Content-Type: multipart/form-data
 ```
 
-കോൺഫിഗർ ചെയ്തിട്ടുള്ള ഏതെങ്കിലും STT പ്രൊവൈഡർ ഉപയോഗിച്ച് ഓഡിയോ ഫയലുകൾ ട്രാൻസ്ക്രൈബ് ചെയ്യുക. പാതയിലെ ആദ്യത്തെ
-സെഗ്മെന്റ് നേറ്റീവ് പ്രൊവൈഡറെ തിരഞ്ഞെടുക്കുന്നു (`openai/…`, `deepgram/…`). മറ്റൊരു വെണ്ടറിന്റെ
-മോഡൽ വീണ്ടും എക്സ്പോർട്ട് ചെയ്യുന്ന ഗേറ്റ്വേകൾ യോഗ്യതയുള്ള ഒരു ഐഡി ഉപയോഗിക്കുന്നു
+ക്രമീകരിച്ചിട്ടുള്ള ഏതെങ്കിലും STT പ്രൊവൈഡർ ഉപയോഗിച്ച് ഓഡിയോ ഫയലുകൾ ട്രാൻസ്ക്രൈബ് ചെയ്യുക. ആദ്യത്തെ പാത്ത്
+സെഗ്മെന്റ് നേറ്റീവ് പ്രൊവൈഡറെ തിരഞ്ഞെടുക്കുന്നു (`openai/…`, `deepgram/…`). മറ്റൊരു വെൻഡറിന്റെ
+മോഡൽ വീണ്ടും എക്സ്പോർട്ട് ചെയ്യുന്ന ഗേറ്റ്വേകൾ യോഗ്യതപ്പെടുത്തിയ ഒരു ഐഡി ഉപയോഗിക്കുന്നു
 (`openrouter/deepgram/nova-3`).
+
+**Speech to Text** ടാബിൽ **Codex Transcribe (OAuth)** തിരഞ്ഞെടുക്കുക, അല്ലെങ്കിൽ
+`model=cx/transcribe` അയയ്ക്കുക (`codex/transcribe`-ഉം പ്രവർത്തിക്കും). OmniRoute നിലവിലുള്ള
+ഒരു Codex OAuth കണക്ഷൻ വീണ്ടും ഉപയോഗിക്കുകയും റെക്കോർഡിംഗ് ChatGPT-യുടെ ആന്തരിക ട്രാൻസ്ക്രിപ്ഷൻ
+എൻഡ്പോയിന്റിലേക്ക് അയയ്ക്കുകയും ചെയ്യുന്നു.
+
+> **ഔദ്യോഗികമല്ലാത്ത എൻഡ്പോയിന്റ്.** ഇത് OpenAI രേഖപ്പെടുത്തിയിട്ടുള്ള API അല്ല. ഓഡിയോ
+> OpenAI-ലേക്ക് Codex OAuth അക്കൗണ്ടിന് കീഴിൽ (കണക്ഷനിൽ ക്രമീകരിച്ചിട്ടുള്ള പ്രോക്സി വഴി) അയയ്ക്കുന്നു,
+> കൂടാതെ എൻഡ്പോയിന്റ് അറിയിപ്പില്ലാതെ മാറുകയോ പ്രവർത്തനം നിർത്തുകയോ ചെയ്യാം. ഇത് മോഡൽ മുഖേന മാത്രം
+> ഓപ്റ്റ്-ഇൻ ചെയ്യാവുന്നതാണ്: `cx/transcribe` ഒരിക്കലും സ്വയമേവ തിരഞ്ഞെടുക്കപ്പെടില്ല. OpenAI-ലേക്ക്
+> അയയ്ക്കാൻ നിങ്ങൾക്ക് അധികാരമുള്ള ഓഡിയോയ്ക്കായി മാത്രം ഇത് ഉപയോഗിക്കുക.
+
+ഈ മോഡൽ പരമാവധി 25 MiB വലുപ്പവും 120 സെക്കൻഡ് ദൈർഘ്യവുമുള്ള ഒരു multipart `file` സ്വീകരിക്കുന്നു. ഓപ്ഷണൽ
+`response_format` എന്നത് `json` (സ്ഥിരസ്ഥിതി, `text` ഫീൽഡോടുകൂടിയത്) അല്ലെങ്കിൽ `text` ആയിരിക്കാം. ഭാഷ,
+പ്രോംപ്റ്റുകൾ, ടൈംസ്റ്റാമ്പുകൾ, സബ്ടൈറ്റിൽ ഫോർമാറ്റുകൾ എന്നിവ പിന്തുണയ്ക്കുന്നില്ല. FFmpeg ഓഡിയോയെ പ്രാദേശികമായി
+മോണോ 16 kHz PCM16 WAV ആയി പരിവർത്തനം ചെയ്യുന്നു. FFmpeg `PATH`-ൽ ഉണ്ടായിരിക്കണം: സ്ഥിരസ്ഥിതി Docker
+ഇമേജിൽ ഇത് ഉൾപ്പെടുത്തിയിട്ടില്ല, അതിനാൽ `--build-arg OMNIROUTE_INSTALL_FFMPEG=1` ഉപയോഗിച്ച് ബിൽഡ് ചെയ്യുക.
+FFmpeg ഇല്ലെങ്കിൽ അഭ്യർത്ഥന 503 പിശകോടെ പരാജയപ്പെടും.
 
 **അഭ്യർത്ഥന:**
 
@@ -1066,41 +1642,58 @@ curl -X POST http://localhost:20128/v1/audio/transcriptions \
 
 **ഉദാഹരണ മോഡൽ ഐഡികൾ:** `openai/whisper-1` (ഒരു OpenAI കീ ആവശ്യമാണ്),
 `openrouter/deepgram/nova-3` (ഒരു OpenRouter കീ ആവശ്യമാണ്),
-`deepgram/nova-3` (ഒരു നേറ്റീവ് Deepgram കീ ആവശ്യമാണ്). യോഗ്യതാപ്രത്യയമില്ലാത്ത
-`deepgram/nova-3` അഭ്യർത്ഥന OpenRouter ഉപയോഗിക്കില്ല.
+`deepgram/nova-3` (ഒരു നേറ്റീവ് Deepgram കീ ആവശ്യമാണ്). വെറും
+`deepgram/nova-3` അഭ്യർത്ഥന OpenRouter ഉപയോഗിക്കുന്നില്ല.
 
 **പിന്തുണയ്ക്കുന്ന ഫോർമാറ്റുകൾ:** `mp3`, `wav`, `m4a`, `flac`, `ogg`, `webm`.
+
+**Gemini Live (`gemini/gemini-3.5-transcribe-live`):** Gemini Live
+WebSocket വഴിയുള്ള ഫയൽ-മോഡ് ട്രാൻസ്ക്രിപ്ഷൻ (ഒരു Gemini API കീ ആവശ്യമാണ്). അപ്ലോഡ് `ffmpeg`
+ഉപയോഗിച്ച് 16 kHz മോണോ PCM-ലേക്ക് പരിവർത്തനം ചെയ്യുന്നു
+(`PATH`-ൽ ഉണ്ടായിരിക്കണം, ഫയൽ ഇതിനകം 16 kHz മോണോ PCM WAV അല്ലെങ്കിൽ മാത്രം), സെഷനിലേക്ക്
+സ്ട്രീം ചെയ്യുകയും അന്തിമമാക്കിയ ടെക്സ്റ്റ് `{ "text": "..." }` ആയി തിരികെ നൽകുകയും ചെയ്യുന്നു. ഓപ്ഷണൽ
+`language`, `prompt` ഫോം ഫീൽഡുകൾ ഫോർവേഡ് ചെയ്യുന്നു. പരിധികൾ: 25 MiB-നു മുകളിലുള്ള അപ്ലോഡുകൾ അല്ലെങ്കിൽ
+10 മിനിറ്റിനേക്കാൾ ദൈർഘ്യമുള്ള ഡീകോഡ് ചെയ്ത ഓഡിയോ എന്നിവയ്ക്ക് `413` മറുപടി ലഭിക്കും; 60 സെക്കൻഡിനേക്കാൾ
+കൂടുതൽ സമയം എടുക്കുന്ന പരിവർത്തനം നിർത്തുകയും `504` മറുപടി നൽകുകയും ചെയ്യും. API കീ
+`x-goog-api-key` ഹെഡറിൽ മാത്രമാണ് അയയ്ക്കുന്നത്, WebSocket URL-ൽ ഒരിക്കലും അയയ്ക്കുന്നില്ല.
 
 ---
 
 ## Ollama അനുയോജ്യത
 
-Ollama-യുടെ API ഫോർമാറ്റ് ഉപയോഗിക്കുന്ന ക്ലയന്റുകൾക്കായി:
+Ollama ൻ്റെ API ഫോർമാറ്റ് ഉപയോഗിക്കുന്ന ക്ലയൻ്റുകൾക്ക്:
 
 ```bash
-# ചാറ്റ് എൻഡ്പോയിന്റ് (Ollama ഫോർമാറ്റ്)
+# Chat endpoint (Ollama format)
 POST /v1/api/chat
 
-# മോഡൽ ലിസ്റ്റിംഗ് (Ollama ഫോർമാറ്റ്)
+# Model listing for Ollama clients using an API key, including OmniRoute Cloud
+GET /v1/api/tags
+
+# Legacy model listing (Ollama format): deprecated, use /v1/api/tags
 GET /api/tags
 ```
 
-അഭ്യർത്ഥനകൾ Ollama ഫോർമാറ്റിനും ആന്തരിക ഫോർമാറ്റുകൾക്കും ഇടയിൽ സ്വയമേവ പരിവർത്തനം ചെയ്യപ്പെടുന്നു.
+റൂട്ടിലെ`GET /api/tags` പാരമ്പര്യമാണ്. ഇത് മോഡൽ കാറ്റലോഗ് അല്ല, ഒരു നിശ്ചിത സാമ്പിൾ ലിസ്റ്റ് (`open-sse/config/ollamaModels.ts`) നൽകുന്നു, അത് മാനേജ്മെൻ്റ് റൂട്ട് ടയറിൽ ഇരിക്കുന്നു, അതിനാൽ ഒരു അനുമാനം API കീ അതിനെ അംഗീകരിക്കുന്നില്ല. Ollama ക്ലയൻ്റുകൾ `/v1/api/tags` ഉപയോഗിക്കണം.
 
-## ടോക്കണൈസ് ചെയ്ത VS Code / ഹെഡറില്ലാത്ത അപരനാമങ്ങൾ
+Ollama ബേസ് URL `https://your-host.example/v1` ആയി സജ്ജീകരിക്കുകയും `/v1/models` യുടെ അതേ കാറ്റലോഗിൽ നിന്നുള്ള മോഡലുകൾ ലിസ്റ്റുചെയ്യാൻ `Authorization: Bearer YOUR_API_KEY` അയയ്ക്കുകയും ചെയ്യുക.
 
-ഒരു ഇന്റഗ്രേഷന് `Authorization` ഹെഡർ ചേർക്കാൻ കഴിയാതിരിക്കുകയും അടിസ്ഥാന URL-ൽ API കീ ഉൾപ്പെടുത്തേണ്ടിവരികയും ചെയ്യുമ്പോൾ ഈ അപരനാമങ്ങൾ ഉപയോഗിക്കുക.
+അഭ്യർത്ഥനകൾ Ollama, ആന്തരിക ഫോർമാറ്റുകൾക്കിടയിൽ സ്വയമേവ വിവർത്തനം ചെയ്യപ്പെടുന്നു.
+
+## ടോക്കണൈസ്ഡ് VS കോഡ് / തലക്കെട്ടില്ലാത്ത അപരനാമങ്ങൾ
+
+ഒരു സംയോജനത്തിന് ഒരു `Authorization` തലക്കെട്ട് കുത്തിവയ്ക്കാൻ കഴിയാത്തപ്പോൾ ഈ അപരനാമങ്ങൾ ഉപയോഗിക്കുക, കൂടാതെ അടിസ്ഥാന URL യിൽ ഉൾച്ചേർത്ത API കീ ആവശ്യമാണ്.
 
 ```bash
-# OpenAI-ശൈലിയിലുള്ള കാറ്റലോഗ് അപരനാമം
+# OpenAI-style catalog alias
 GET /api/v1/vscode/{token}/
 GET /api/v1/vscode/{token}/models
 
-# OpenAI-ശൈലിയിലുള്ള ചാറ്റ് അപരനാമങ്ങൾ
+# OpenAI-style chat aliases
 POST /api/v1/vscode/{token}/chat/completions
 POST /api/v1/vscode/{token}/responses
 
-# Ollama-ശൈലിയിലുള്ള അപരനാമങ്ങൾ
+# Ollama-style aliases
 POST /api/v1/vscode/{token}/api/chat
 GET /api/v1/vscode/{token}/api/tags
 ```
@@ -1116,16 +1709,16 @@ curl -X POST https://your-host.example/api/v1/vscode/YOUR_API_KEY/chat/completio
 
 കുറിപ്പുകൾ:
 
-- ടോക്കണൈസ് ചെയ്ത അപരനാമങ്ങൾ `/v1/*`, `/api/tags` എന്നിവയുടെ അതേ ഹാൻഡ്ലറുകൾ വീണ്ടും ഉപയോഗിക്കുന്നു; പ്രതികരണ ഘടനകൾ മാറ്റമില്ലാതെ തുടരും.
-- ക്ലയന്റ് ഇഷ്ടാനുസൃത ഹെഡറുകൾ പിന്തുണയ്ക്കുമ്പോഴെല്ലാം `Authorization: Bearer ...` ഉപയോഗിക്കുന്നതിന് മുൻഗണന നൽകുക.
-- URL അടിസ്ഥാനമാക്കിയുള്ള ടോക്കണുകൾ റിവേഴ്സ്-പ്രോക്സി ലോഗുകളിലും ബ്രൗസർ ചരിത്രത്തിലും OmniRoute-ന് പുറത്തുള്ള ടെലിമെട്രിയിലും പ്രത്യക്ഷപ്പെട്ടേക്കാം. അവയെ ഡിഫോൾട്ട് ഓതന്റിക്കേഷൻ രീതിയായല്ല, അനുയോജ്യതയ്ക്കുള്ള ഒരു ഓപ്ഷനായി പരിഗണിക്കുക.
+- ടോക്കണൈസ്ഡ് Ollama ടാഗുകൾ അപരനാമവും `/v1/api/tags` ഉം ഒരേ മോഡൽ കാറ്റലോഗ് ഉപയോഗിക്കുന്നു.
+- ക്ലയൻ്റ് ഇഷ്ടാനുസൃത തലക്കെട്ടുകളെ പിന്തുണയ്ക്കുമ്പോഴെല്ലാം `Authorization: Bearer ...` തിരഞ്ഞെടുക്കുക.
+- URL അടിസ്ഥാനമാക്കിയുള്ള ടോക്കണുകൾ റിവേഴ്സ്-പ്രോക്സി ലോഗുകൾ, ബ്രൗസർ ചരിത്രം, OmniRoute പുറത്തുള്ള ടെലിമെട്രി എന്നിവയിൽ ദൃശ്യമായേക്കാം. സ്ഥിരസ്ഥിതി പ്രാമാണീകരണ മോഡ് അല്ല, ഒരു അനുയോജ്യത ഓപ്ഷനായി അവയെ പരിഗണിക്കുക.
 
 ---
 
 ## ടെലിമെട്രി
 
 ```bash
-# ലേറ്റൻസി ടെലിമെട്രി സംഗ്രഹം നേടുക (ഓരോ പ്രൊവൈഡറിനും p50/p95/p99)
+# Latency telemetry summary നേടുക (provider-നുസരിച്ചുള്ള p50/p95/p99)
 GET /api/telemetry/summary
 ```
 
@@ -1145,10 +1738,10 @@ GET /api/telemetry/summary
 ## ബജറ്റ്
 
 ```bash
-# എല്ലാ API കീകളുടെയും ബജറ്റ് നില നേടുക
+# Get budget status for all API keys
 GET /api/usage/budget
 
-# ഒരു ബജറ്റ് സജ്ജമാക്കുക അല്ലെങ്കിൽ അപ്ഡേറ്റ് ചെയ്യുക
+# Set or update a budget
 POST /api/usage/budget
 Content-Type: application/json
 
@@ -1162,17 +1755,19 @@ Content-Type: application/json
 }
 ```
 
-> **സ്കീമ കുറിപ്പുകൾ** (`setBudgetSchema`): `apiKeyId` നിർബന്ധമാണ്; `dailyLimitUsd`, `weeklyLimitUsd`, അല്ലെങ്കിൽ `monthlyLimitUsd` എന്നിവയിൽ കുറഞ്ഞത് ഒരെണ്ണമെങ്കിലും പൂജ്യത്തേക്കാൾ കൂടുതലായിരിക്കണം. ഐച്ഛിക ഫീൽഡുകൾ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). പഴയ `{keyId, limit, period}` ഘടന `400 Bad Request` മടക്കി നൽകുന്നു.
+> **സ്കീമ കുറിപ്പുകൾ** (`setBudgetSchema`): `apiKeyId` ആവശ്യമാണ്; `dailyLimitUsd`, `weeklyLimitUsd`, അല്ലെങ്കിൽ `monthlyLimitUsd` എന്നിവയിലൊന്നെങ്കിലും പൂജ്യത്തേക്കാൾ വലുതായിരിക്കണം. ഓപ്ഷണൽ ഫീൽഡുകൾ: `warningThreshold` (0–1), `resetInterval` (`daily` | `weekly` | `monthly`), `resetTime` (`HH:MM`). ലെഗസി `{keyId, limit, period}` ആകൃതി `400 Bad Request` നൽകുന്നു.
+
+> പൂജ്യത്തിന് മുകളിലുള്ള ഓരോ പരിധിയും അതിൻ്റേതായ കാലയളവിൽ നടപ്പിലാക്കുന്നു (ദിവസം, തിങ്കൾ മുതൽ ആഴ്ച, കലണ്ടർ മാസം; UTC, `resetTime` മാറ്റി). `resetInterval` സംഗ്രഹവും മുന്നറിയിപ്പ് റിപ്പോർട്ടും ഉള്ള കാലയളവ് തിരഞ്ഞെടുക്കുന്നു. മുകളിൽ ഒരു പഴയ നിയമം ഇപ്പോഴും ബാധകമാണ്: `resetInterval` `weekly` അല്ലെങ്കിൽ `monthly` ആണെങ്കിൽ ആ കാലയളവിൻ്റെ പരിധി പൂജ്യമായിരിക്കുമ്പോൾ, `dailyLimitUsd` മുഴുവൻ കാലയളവിൻ്റെ ചെലവിൽ നിന്നും പരിശോധിക്കും. നിരസിച്ച അഭ്യർത്ഥനയുടെ `Retry-After` എന്നത് അത് നിരസിക്കുന്ന പരിധിയുടെ പുനഃസജ്ജീകരണമാണ്; പലരും ചെയ്യുമ്പോൾ, ഏറ്റവും പുതിയത്.
 
 ## ടോക്കൺ പരിധികൾ
 
-ഓരോ API കീയ്ക്കുമുള്ള **ടോക്കൺ** ബജറ്റുകൾ (മുകളിലുള്ള USD-അടിസ്ഥാന ബജറ്റിൽ നിന്ന് വ്യത്യസ്തമാണ്). അഭ്യർത്ഥനാ പാതയിൽത്തന്നെ ഇത് നടപ്പാക്കുന്നു: ഒരു കീയുടെ നിലവിലെ വിൻഡോയിലെ ഉപയോഗം അതിന്റെ പരിധിയിലെത്തുമ്പോൾ, അഭ്യർത്ഥനകൾ `429 Too Many Requests` ഉപയോഗിച്ച് നിരസിക്കപ്പെടും. പരിധികൾ ഒരു പ്രത്യേക `model`, ഒരു `provider` എന്നിവയിലേക്ക് പരിമിതപ്പെടുത്താം, അല്ലെങ്കിൽ കീയിൽ ഉടനീളം `global` ആയി പ്രയോഗിക്കാം; ഒരു അഭ്യർത്ഥനയുമായി നിരവധി പരിധികൾ പൊരുത്തപ്പെടുമ്പോൾ, ഏറ്റവും കർശനമായ പരിധിയാണ് പ്രാബല്യത്തിൽ വരുന്നത്.
+ഓരോ API കീയ്ക്കുമുള്ള **ടോക്കൺ** ബജറ്റുകൾ (മുകളിൽ പറഞ്ഞ USD അടിസ്ഥാനത്തിലുള്ള ബജറ്റിൽ നിന്ന് വ്യത്യസ്തം). അഭ്യർത്ഥനാ പാതയിൽ തന്നെ പ്രയോഗിക്കുന്നു: ഒരു കീയുടെ നിലവിലെ വിൻഡോ ഉപയോഗം പരിധിയിലെത്തുമ്പോൾ, `429 Too Many Requests` സഹിതം അഭ്യർത്ഥനകൾ നിരസിക്കപ്പെടും. പരിധികൾ ഒരു നിർദ്ദിഷ്ട `model`-ലേക്കോ, ഒരു `provider`-ലേക്കോ സ്കോപ്പ് ചെയ്യാം, അല്ലെങ്കിൽ കീ മുഴുവൻ ബാധകമായ `global` പരിധിയായി പ്രയോഗിക്കാം; ഒരു അഭ്യർത്ഥനയുമായി പൊരുത്തപ്പെടുന്ന നിരവധി പരിധികൾ ഉണ്ടായാൽ, ഏറ്റവും കർശനമായ പരിധിയാണ് പ്രാബല്യത്തിൽ വരുന്നത്.
 
 ```bash
-# ഒരു കീയുടെ ടോക്കൺ പരിധികൾ പട്ടികപ്പെടുത്തുക (തത്സമയ വിൻഡോ ഉപയോഗം ഉൾപ്പെടെ)
+# ഒരു കീയുടെ ടോക്കൺ പരിധികൾ പട്ടികപ്പെടുത്തുക (തത്സമയ വിൻഡോ ഉപയോഗവും ഉൾപ്പെടുന്നു)
 GET /api/usage/token-limits?apiKeyId=key-123
 
-# ഒരു ടോക്കൺ പരിധി സൃഷ്ടിക്കുകയോ അപ്ഡേറ്റ് ചെയ്യുകയോ ചെയ്യുക
+# ഒരു ടോക്കൺ പരിധി സൃഷ്ടിക്കുകയോ പുതുക്കുകയോ ചെയ്യുക
 POST /api/usage/token-limits
 Content-Type: application/json
 
@@ -1185,95 +1780,99 @@ Content-Type: application/json
   "enabled": true
 }
 
-# id ഉപയോഗിച്ച് ഒരു ടോക്കൺ പരിധി ഇല്ലാതാക്കുക
+# ഒരു id പ്രകാരം ടോക്കൺ പരിധി ഇല്ലാതാക്കുക
 DELETE /api/usage/token-limits?id=tl-abc
 ```
 
-> **സ്കീമ കുറിപ്പുകൾ** (`setTokenLimitSchema`): `apiKeyId`, `scopeType` (`model` | `provider` | `global`) എന്നിവ നിർബന്ധമാണ്. `scopeType` എന്നത് `global` അല്ലാത്തപക്ഷം `scopeValue` നിർബന്ധമാണ് (ഉദാ. `model` സ്കോപ്പിനായി ഒരു മോഡൽ id, `provider` സ്കോപ്പിനായി ഒരു പ്രൊവൈഡർ id). `tokenLimit` ഒരു പോസിറ്റീവ് ഇന്റിജർ ആയിരിക്കണം (സ്ട്രിങ്ങിൽ നിന്ന് കോഴ്സ് ചെയ്യപ്പെടുന്നു). ഐച്ഛികമായവ: `id` (സൃഷ്ടിക്കാൻ ഒഴിവാക്കുക, അപ്ഡേറ്റ് ചെയ്യാൻ നൽകുക), `resetInterval` (`daily` | `weekly` | `monthly`, ഡിഫോൾട്ട് `monthly`), `resetTime` (`HH:MM`), `enabled` (ഡിഫോൾട്ട് `true`). `GET` പ്രതികരണങ്ങൾ ഓരോ പരിധിയെയും `tokensUsed`, `remaining`, `windowStart`, `periodStartAt`, `nextResetAt` എന്നിവ ഉപയോഗിച്ച് സമ്പുഷ്ടമാക്കുന്നു. ഇത് ഒരു മാനേജ്മെന്റ്-ക്ലാസ് എൻഡ്പോയിന്റാണ് (authz പൈപ്പ്ലൈൻ വഴി ഓതന്റിക്കേഷൻ കേന്ദ്രീകൃതമായി നടപ്പാക്കുന്നു).
+> **സ്കീമ കുറിപ്പുകൾ** (`setTokenLimitSchema`): `apiKeyId`യും `scopeType` (`model` | `provider` | `global`)യും ആവശ്യമാണ്. `scopeType` `global` അല്ലെങ്കിൽ `scopeValue` ആവശ്യമാണ് (`model` സ്കോപ്പിന് ഒരു മോഡൽ id, `provider` സ്കോപ്പിന് ഒരു provider id എന്നിവ ഉദാഹരണങ്ങൾ). `tokenLimit` ഒരു പോസിറ്റീവ് പൂർണ്ണസംഖ്യയായിരിക്കണം (സ്ട്രിംഗിൽ നിന്ന് coercion ചെയ്യുന്നു). ഐച്ഛികം: `id` (സൃഷ്ടിക്കുമ്പോൾ ഒഴിവാക്കുക, പുതുക്കുമ്പോൾ നൽകുക), `resetInterval` (`daily` | `weekly` | `monthly`, ഡിഫോൾട്ട് `monthly`), `resetTime` (`HH:MM`), `enabled` (ഡിഫോൾട്ട് `true`). ഓരോ പരിധിയിലേക്കും `GET` പ്രതികരണങ്ങൾ `tokensUsed`, `remaining`, `windowStart`, `periodStartAt`, `nextResetAt` എന്നിവ ചേർക്കുന്നു. ഇത് ഒരു മാനേജ്മെന്റ്-ക്ലാസ് എൻഡ്പോയിന്റാണ് (authz പൈപ്പ്ലൈൻ വഴി പ്രാമാണീകരണം കേന്ദ്രീകൃതമായി പ്രയോഗിക്കുന്നു).
 
-## അഭ്യർത്ഥനാ പ്രോസസ്സിംഗ്
+## അഭ്യർത്ഥന പ്രോസസ്സിംഗ്
 
-1. ക്ലയന്റ് `/v1/*` എന്നതിലേക്ക് അഭ്യർത്ഥന അയയ്ക്കുന്നു
+1. ക്ലയന്റ് `/v1/*`-ലേക്ക് അഭ്യർത്ഥന അയയ്ക്കുന്നു
 2. റൂട്ട് ഹാൻഡ്ലർ `handleChat`, `handleEmbedding`, `handleAudioTranscription`, അല്ലെങ്കിൽ `handleImageGeneration` വിളിക്കുന്നു
-3. മോഡൽ പരിഹരിക്കപ്പെടുന്നു (നേരിട്ടുള്ള പ്രൊവൈഡർ/മോഡൽ അല്ലെങ്കിൽ അപരനാമം/കോംബോ)
-4. അക്കൗണ്ട് ലഭ്യതാ ഫിൽട്ടറിങ്ങോടെ ലോക്കൽ DB-യിൽ നിന്ന് ക്രെഡൻഷ്യലുകൾ തിരഞ്ഞെടുക്കുന്നു
-5. ചാറ്റിനായി: `handleChatCore` സെമാന്റിക്/സിഗ്നേച്ചർ കാഷ് പരിശോധിക്കുകയും കോംബോ കംപ്രഷൻ ക്രമീകരണങ്ങൾ പരിഹരിക്കുകയും ചെയ്യുന്നു
-6. പ്രവർത്തനക്ഷമമാക്കിയിരിക്കുമ്പോൾ പ്രൊവൈഡർ പരിഭാഷയ്ക്ക് മുമ്പായി പ്രോആക്റ്റീവ് കംപ്രഷൻ പ്രവർത്തിക്കുന്നു (`lite`, Caveman, RTK, അല്ലെങ്കിൽ സ്റ്റാക്ക് ചെയ്തത്)
-7. പ്രൊവൈഡർ എക്സിക്യൂട്ടർ അപ്സ്ട്രീം അഭ്യർത്ഥന അയയ്ക്കുന്നു
-8. പ്രതികരണം ക്ലയന്റ് ഫോർമാറ്റിലേക്ക് തിരികെ പരിഭാഷപ്പെടുത്തുന്നു (ചാറ്റ്) അല്ലെങ്കിൽ അതേപടി തിരികെ നൽകുന്നു (എംബെഡ്ഡിങ്ങുകൾ/ചിത്രങ്ങൾ/ഓഡിയോ)
+3. മോഡൽ പരിഹരിക്കപ്പെടുന്നു (നേരിട്ടുള്ള provider/model അല്ലെങ്കിൽ alias/combo)
+4. അക്കൗണ്ട് ലഭ്യത ഫിൽട്ടറിംഗ് ഉപയോഗിച്ച് പ്രാദേശിക DB-യിൽ നിന്ന് ക്രെഡൻഷ്യലുകൾ തിരഞ്ഞെടുക്കുന്നു
+5. ചാറ്റിനായി: `handleChatCore` സെമാന്റിക്/സിഗ്നേച്ചർ കാഷെ പരിശോധിക്കുകയും combo കംപ്രഷൻ ക്രമീകരണങ്ങൾ പരിഹരിക്കുകയും ചെയ്യുന്നു
+6. പ്രവർത്തനക്ഷമമാക്കിയിരിക്കുമ്പോൾ provider വിവർത്തനത്തിന് മുമ്പ് പ്രൊആക്റ്റീവ് കംപ്രഷൻ പ്രവർത്തിക്കുന്നു (`lite`, Caveman, RTK, അല്ലെങ്കിൽ stacked)
+7. Provider എക്സിക്യൂട്ടർ അപ്സ്ട്രീം അഭ്യർത്ഥന അയയ്ക്കുന്നു
+8. പ്രതികരണം ക്ലയന്റ് ഫോർമാറ്റിലേക്ക് (ചാറ്റ്) വിവർത്തനം ചെയ്യുകയോ അതേപടി തിരികെ നൽകുകയോ ചെയ്യുന്നു (embeddings/images/audio)
 9. ഉപയോഗം, കംപ്രഷൻ അനലിറ്റിക്സ്, അഭ്യർത്ഥനാ ലോഗുകൾ എന്നിവ രേഖപ്പെടുത്തുന്നു
-10. പിശകുകൾ സംഭവിക്കുമ്പോൾ കോംബോ നിയമങ്ങൾ അനുസരിച്ച് ഫാൾബാക്ക് പ്രയോഗിക്കുന്നു
+10. combo നിയമങ്ങൾ അനുസരിച്ച് പിശകുകൾ സംഭവിക്കുമ്പോൾ fallback പ്രയോഗിക്കുന്നു
 
-പൂർണ്ണമായ ആർക്കിടെക്ചർ റഫറൻസ്: [`ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
+പൂർണ്ണ ആർക്കിടെക്ചർ റഫറൻസ്: [`ARCHITECTURE.md`](../architecture/ARCHITECTURE.md)
 
 ---
 
-## കോംബോ മാനേജ്മെന്റ്
+## Combo മാനേജ്മെന്റ്
 
-ഉയർന്ന തലത്തിലുള്ള റൂട്ടിങ് കോംബോകൾ (`/api/combos*` എന്നതിന് കീഴിൽ ഇതിനകം സംഗ്രഹിച്ചിട്ടുള്ളവ) ഒരു മോഡൽ id പാറ്റേണിൽ നിന്ന് 1:1 ആയും മാപ്പ് ചെയ്യാം; ഇതിലൂടെ OpenAI-ശൈലിയിലുള്ള ഒരു മോഡൽ id സുതാര്യമായി ഒരു കോംബോയിലേക്ക് റീഡയറക്ട് ചെയ്യാൻ കഴിയും.
+ഉയർന്നതല റൂട്ടിംഗ് combos (`/api/combos*`-ന്റെ കീഴിൽ ഇതിനകം സംഗ്രഹിച്ചവ) ഒരു മോഡൽ id പാറ്റേണിൽ നിന്ന് 1:1 ആയി മാപ്പ് ചെയ്യാനും കഴിയും; ഇതിലൂടെ OpenAI-ശൈലിയിലുള്ള മോഡൽ id-യെ ഒരു combo-യിലേക്ക് സുതാര്യമായി തിരിച്ചുവിടാം.
 
-| രീതി   | പാത                              | വിവരണം                                                                               |
-| ------ | -------------------------------- | ------------------------------------------------------------------------------------ |
-| GET    | `/api/model-combo-mappings`      | എല്ലാ മോഡൽ→കോംബോ മാപ്പിങ്ങുകളും പട്ടികപ്പെടുത്തുക                                    |
-| POST   | `/api/model-combo-mappings`      | മാപ്പിങ് സൃഷ്ടിക്കുക — ബോഡി: `{pattern, comboId, priority?, enabled?, description?}` |
-| GET    | `/api/model-combo-mappings/[id]` | ഒരൊറ്റ മാപ്പിങ് വീണ്ടെടുക്കുക                                                        |
-| PUT    | `/api/model-combo-mappings/[id]` | നിലവിലുള്ള ഒരു മാപ്പിങ്ങിന്റെ ഫീൽഡുകൾ അപ്ഡേറ്റ് ചെയ്യുക                              |
-| DELETE | `/api/model-combo-mappings/[id]` | ഒരു മാപ്പിങ് നീക്കംചെയ്യുക                                                           |
+| രീതി   | പാത                              | വിവരണം                                                                                |
+| ------ | -------------------------------- | ------------------------------------------------------------------------------------- |
+| GET    | `/api/model-combo-mappings`      | എല്ലാ model→combo മാപ്പിംഗുകളും പട്ടികപ്പെടുത്തുക                                     |
+| POST   | `/api/model-combo-mappings`      | മാപ്പിംഗ് സൃഷ്ടിക്കുക — ബോഡി: `{pattern, comboId, priority?, enabled?, description?}` |
+| GET    | `/api/model-combo-mappings/[id]` | ഒരൊറ്റ മാപ്പിംഗ് വീണ്ടെടുക്കുക                                                        |
+| PUT    | `/api/model-combo-mappings/[id]` | നിലവിലുള്ള മാപ്പിംഗിന്റെ ഫീൽഡുകൾ പുതുക്കുക                                            |
+| DELETE | `/api/model-combo-mappings/[id]` | ഒരു മാപ്പിംഗ് നീക്കം ചെയ്യുക                                                          |
 
-**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ/API കീ (`requireManagementAuth`).
+**Auth:** മാനേജ്മെന്റ് സെഷൻ/API കീ (`requireManagementAuth`).
 
 ---
 
 ## വെബ്ഹുക്കുകൾ
 
-OmniRoute ഇവന്റുകൾക്കായുള്ള ഔട്ട്ബൗണ്ട് വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷനുകൾ (അഭ്യർത്ഥന പൂർത്തീകരണം, ക്വാട്ട തീരൽ, കീ റൊട്ടേഷൻ തുടങ്ങിയവ).
+OmniRoute ഇവന്റുകൾക്കായുള്ള ഔട്ട്ബൗണ്ട് വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷനുകൾ (അഭ്യർത്ഥന പൂർത്തീകരണം, ക്വോട്ട തീർന്നുപോകൽ, കീ റൊട്ടേഷൻ മുതലായവ).
 
-| രീതി   | പാത                       | വിവരണം                                                                        |
+| Method | Path                      | Description                                                                   |
 | ------ | ------------------------- | ----------------------------------------------------------------------------- |
-| GET    | `/api/webhooks`           | വെബ്ഹുക്കുകൾ പട്ടികപ്പെടുത്തുക (രഹസ്യങ്ങൾ `<prefix>...` ആയി മറച്ചിരിക്കും)    |
-| POST   | `/api/webhooks`           | വെബ്ഹുക്ക് സൃഷ്ടിക്കുക — ബോഡി: `{url, events?: ["*"], secret?, description?}` |
+| GET    | `/api/webhooks`           | വെബ്ഹുക്കുകളുടെ പട്ടിക (സീക്രട്ടുകൾ `<prefix>...` ആയി മറച്ചിരിക്കും)          |
+| POST   | `/api/webhooks`           | വെബ്ഹുക്ക് സൃഷ്ടിക്കുക — body: `{url, events?: ["*"], secret?, description?}` |
 | GET    | `/api/webhooks/[id]`      | ഒരു വെബ്ഹുക്ക് വീണ്ടെടുക്കുക                                                  |
 | PUT    | `/api/webhooks/[id]`      | url/events/secret/description അപ്ഡേറ്റ് ചെയ്യുക                               |
 | DELETE | `/api/webhooks/[id]`      | ഒരു വെബ്ഹുക്ക് നീക്കം ചെയ്യുക                                                 |
-| POST   | `/api/webhooks/[id]/test` | വെബ്ഹുക്ക് URL-ലേക്ക് ഒരു ടെസ്റ്റ് പേലോഡ് അയച്ച് ഡെലിവറി നില തിരികെ നൽകുക     |
+| POST   | `/api/webhooks/[id]/test` | വെബ്ഹുക്ക് URL-ലേക്ക് ഒരു ടെസ്റ്റ് payload അയച്ച് ഡെലിവറി നില തിരികെ നൽകുക    |
 
-**പ്രാമാണീകരണം:** മാനേജ്മെന്റ് സെഷൻ/API കീ (`requireManagementAuth`).
+**Auth:** മാനേജ്മെന്റ് സെഷൻ/API കീ (`requireManagementAuth`).
 
 ---
 
-## രജിസ്റ്റർ ചെയ്ത കീകൾ (സ്വയമേവയുള്ള മാനേജ്മെന്റ്)
+## രജിസ്റ്റർ ചെയ്ത കീകൾ (ഓട്ടോ-മാനേജ്മെന്റ്)
 
-ദൈനംദിന/മണിക്കൂർ ക്വാട്ടകളോടെ, അടിസ്ഥാന provider/account-നെതിരെ API കീകൾ നൽകുന്നതിനും റൊട്ടേറ്റ് ചെയ്യുന്നതിനും ഓട്ടോ-കീ മാനേജ്മെന്റ് സബ്സിസ്റ്റം ഉപയോഗിക്കുന്നു.
+ദൈനംദിന/മണിക്കൂർ ക്വാട്ടകളോടെ, പിന്തുണയ്ക്കുന്ന പ്രൊവൈഡർ/അക്കൗണ്ടിനെതിരെ API കീകൾ നൽകാനും പുതുക്കാനും ഓട്ടോ-കീ മാനേജ്മെന്റ് സബ്സിസ്റ്റം ഉപയോഗിക്കുന്നു.
 
-| രീതി   | പാത                                   | വിവരണം                                                                                                                                                                                                                             |
-| ------ | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/registered-keys`             | രജിസ്റ്റർ ചെയ്ത കീകൾ പട്ടികപ്പെടുത്തുക (മറച്ച പ്രിഫിക്സ് മാത്രം)                                                                                                                                                                   |
-| POST   | `/api/v1/registered-keys`             | പുതിയൊരു രജിസ്റ്റർ ചെയ്ത കീ നൽകുക — ബോഡി: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. അസംസ്കൃത കീ **ഒരിക്കൽ മാത്രം** തിരികെ നൽകുന്നു. ക്വാട്ട നിരസിക്കുമ്പോൾ `429` തിരികെ നൽകുന്നു. |
-| GET    | `/api/v1/registered-keys/[id]`        | രജിസ്റ്റർ ചെയ്ത ഒരു കീയുടെ മെറ്റാഡാറ്റ വീണ്ടെടുക്കുക (അസംസ്കൃത കീ ഉൾപ്പെടില്ല)                                                                                                                                                     |
-| DELETE | `/api/v1/registered-keys/[id]`        | രജിസ്റ്റർ ചെയ്ത ഒരു കീ അസാധുവാക്കുക                                                                                                                                                                                                |
-| POST   | `/api/v1/registered-keys/[id]/revoke` | വ്യക്തമായ അസാധുവാക്കൽ എൻഡ്പോയിന്റ് (DELETE-ന്റെ അതേ ഫലം)                                                                                                                                                                           |
+| Method | Path                                  | Description                                                                                                                                                                                                                         |
+| ------ | ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/registered-keys`             | രജിസ്റ്റർ ചെയ്ത കീകളുടെ പട്ടിക (മാസ്ക് ചെയ്ത പ്രിഫിക്സ് മാത്രം)                                                                                                                                                                     |
+| POST   | `/api/v1/registered-keys`             | ഒരു പുതിയ രജിസ്റ്റർ ചെയ്ത കീ നൽകുക — ബോഡി: `{name, provider?, accountId?, idempotencyKey?, expiresAt?, dailyBudget?, hourlyBudget?}`. അസംസ്കൃത കീ **ഒരിക്കൽ മാത്രം** തിരികെ നൽകുന്നു. ക്വാട്ട നിരസിക്കുമ്പോൾ `429` തിരികെ നൽകുന്നു. |
+| GET    | `/api/v1/registered-keys/[id]`        | രജിസ്റ്റർ ചെയ്ത കീയുടെ മെറ്റാഡാറ്റ നേടുക (അസംസ്കൃത മെറ്റീരിയൽ ഇല്ല)                                                                                                                                                                 |
+| DELETE | `/api/v1/registered-keys/[id]`        | രജിസ്റ്റർ ചെയ്ത കീ റദ്ദാക്കുക                                                                                                                                                                                                       |
+| POST   | `/api/v1/registered-keys/[id]/revoke` | വ്യക്തമായ റദ്ദാക്കൽ എൻഡ്പോയിന്റ് (`DELETE`-ന് സമാനമായ ഫലം)                                                                                                                                                                          |
+| GET    | `/api/v1/providers/[provider]/limits` | പ്രൊവൈഡറിന്റെ ഇഷ്യൂ ചെയ്യൽ പരിധികൾ വായിക്കുക                                                                                                                                                                                        |
+| PUT    | `/api/v1/providers/[provider]/limits` | പ്രൊവൈഡറിന്റെ ഇഷ്യൂ ചെയ്യൽ പരിധികൾ സജ്ജമാക്കുക — ബോഡി: `{maxActiveKeys?, dailyIssueLimit?, hourlyIssueLimit?}`                                                                                                                      |
+| GET    | `/api/v1/accounts/[id]/limits`        | അക്കൗണ്ടിന്റെ ഇഷ്യൂ ചെയ്യൽ പരിധികൾ വായിക്കുക                                                                                                                                                                                        |
+| PUT    | `/api/v1/accounts/[id]/limits`        | അക്കൗണ്ടിന്റെ ഇഷ്യൂ ചെയ്യൽ പരിധികൾ സജ്ജമാക്കുക — പ്രൊവൈഡർ റൂട്ടിലെ അതേ ബോഡി                                                                                                                                                         |
 
-**പ്രാമാണീകരണം:** Bearer API കീ (`isAuthenticated`). `/v1/quotas/check`, `/v1/issues/report` എന്നിവയും കാണുക.
+**പ്രാമാണീകരണം:** മാനേജ്മെന്റ് സെഷൻ/API കീ (`requireManagementAuth`) — `/api/keys`-ലെ അതേ ഗാർഡ്: ഡാഷ്ബോർഡ് സെഷൻ, ലോക്കൽ CLI ടോക്കൺ, അല്ലെങ്കിൽ `manage`/`admin` സ്കോപ്പുള്ള API കീ; ഇൻഫറൻസ്-മാത്രം API കീകൾക്ക് `403` ലഭിക്കും. `/v1/quotas/check`, `/v1/issues/report` എന്നിവയും കാണുക.
 
 ---
 
 ## ഏജന്റ്സ് പ്രോട്ടോക്കോൾ
 
-OmniRoute ഉപയോക്താക്കൾക്കുവേണ്ടി വിദൂരമായി നിർവഹിക്കുന്ന ക്ലൗഡ് ഏജന്റ് ടാസ്കുകൾ (Claude Code, Codex Cloud, OpenHands മുതലായവ).
+OmniRoute ഉപയോക്താക്കളുടെ പേരിൽ വിദൂരമായി നിർവഹിക്കുന്ന ക്ലൗഡ് ഏജന്റ് ടാസ്കുകൾ (Claude Code, Codex Cloud, OpenHands മുതലായവ).
 
-| രീതി   | പാത                           | വിവരണം                                                                                                                                                                       |
+| Method | Path                          | Description                                                                                                                                                                  |
 | ------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/agents/tasks`        | ടാസ്കുകൾ പട്ടികപ്പെടുത്തുക — ഐച്ഛികമായി `?provider=`, `?status=`, `?limit=` (1–500, ഡിഫോൾട്ട് 50)                                                                            |
-| POST   | `/api/v1/agents/tasks`        | ടാസ്ക് സൃഷ്ടിക്കുക — ബോഡി `CreateCloudAgentTaskSchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു (`providerId`, `prompt`, `source`, `options?`). ടാസ്ക് എൻവലപ്പിനൊപ്പം `201` മടക്കിനൽകുന്നു |
+| GET    | `/api/v1/agents/tasks`        | ടാസ്കുകൾ പട്ടികപ്പെടുത്തുക — ഐച്ഛികമായ `?provider=`, `?status=`, `?limit=` (1–500, ഡിഫോൾട്ട് 50)                                                                             |
+| POST   | `/api/v1/agents/tasks`        | ടാസ്ക് സൃഷ്ടിക്കുക — ബോഡി `CreateCloudAgentTaskSchema` (`providerId`, `prompt`, `source`, `options?`) ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു. ടാസ്ക് എൻവലപ്പ് സഹിതം `201` മടക്കിനൽകുന്നു |
 | DELETE | `/api/v1/agents/tasks?id=...` | ഒരു ടാസ്ക് ഇല്ലാതാക്കുക                                                                                                                                                      |
-| GET    | `/api/v1/agents/tasks/[id]`   | ടാസ്ക് വായിക്കുക — `external_id` സജ്ജീകരിച്ചിട്ടുണ്ടെങ്കിൽ അപ്സ്ട്രീം ക്ലൗഡ് ഏജന്റിൽനിന്ന് സ്റ്റാറ്റസ് സമകാലികമായി പുതുക്കുന്നു                                              |
-| POST   | `/api/v1/agents/tasks/[id]`   | വേർതിരിച്ചറിയാവുന്ന ആക്ഷൻ: `{action: "approve"}`, `{action: "message", message}`, അല്ലെങ്കിൽ `{action: "cancel"}`                                                            |
-| DELETE | `/api/v1/agents/tasks/[id]`   | id അനുസരിച്ച് ഒരു നിർദ്ദിഷ്ട ടാസ്ക് ഇല്ലാതാക്കുക                                                                                                                             |
+| GET    | `/api/v1/agents/tasks/[id]`   | ടാസ്ക് വായിക്കുക — `external_id` സജ്ജീകരിച്ചിട്ടുണ്ടെങ്കിൽ അപ്സ്ട്രീം ക്ലൗഡ് ഏജന്റിൽ നിന്ന് സ്റ്റാറ്റസ് സമകാലികമായി പുതുക്കുന്നു                                             |
+| POST   | `/api/v1/agents/tasks/[id]`   | വിഭജിച്ച ആക്ഷൻ: `{action: "approve"}`, `{action: "message", message}`, അല്ലെങ്കിൽ `{action: "cancel"}`                                                                       |
+| DELETE | `/api/v1/agents/tasks/[id]`   | `id` ഉപയോഗിച്ച് നിർദ്ദിഷ്ട ടാസ്ക് ഇല്ലാതാക്കുക                                                                                                                               |
 
-> **ഓതന്റിക്കേഷൻ:** എല്ലാ രീതികൾക്കും മാനേജ്മെന്റ് ഓതന്റിക്കേഷൻ ആവശ്യമാണ് (`requireCloudAgentManagementAuth`). v3.8.0-ന് മുമ്പ് ഇവയ്ക്ക് ഓതന്റിക്കേഷൻ ഉണ്ടായിരുന്നില്ല — ഈ ബ്രേക്കിംഗ് മാറ്റത്തിന് commit `588a0333` കാണുക.
+> **ഓതന്റിക്കേഷൻ:** എല്ലാ മെത്തഡുകൾക്കും മാനേജ്മെന്റ് ഓതന്റിക്കേഷൻ ആവശ്യമാണ് (`requireCloudAgentManagementAuth`). v3.8.0-ന് മുമ്പ് ഇവ ഓതന്റിക്കേഷൻ ഇല്ലാത്തവയായിരുന്നു — ബ്രേക്കിംഗ് മാറ്റത്തിനായി commit `588a0333` കാണുക.
 
 ```bash
-# ഒരു Claude Code ക്ലൗഡ് ടാസ്ക് സൃഷ്ടിക്കുക
+# Create a Claude Code cloud task
 curl -X POST http://localhost:20128/api/v1/agents/tasks \
   -H "Authorization: Bearer your-management-key" \
   -H "Content-Type: application/json" \
@@ -1284,122 +1883,128 @@ curl -X POST http://localhost:20128/api/v1/agents/tasks \
 
 ## മാനേജ്മെന്റ് പ്രോക്സികൾ
 
-പ്രൊവൈഡർമാർക്കോ അക്കൗണ്ടുകൾക്കോ ആഗോളമായോ അസൈൻ ചെയ്യാവുന്ന ഔട്ട്ബൗണ്ട് HTTP(S)/SOCKS പ്രോക്സികൾ.
+പ്രൊവൈഡർമാർക്കും അക്കൗണ്ടുകൾക്കും ആഗോളമായും നിയോഗിക്കാവുന്ന ഔട്ട്ബൗണ്ട് HTTP(S)/SOCKS പ്രോക്സികൾ.
 
-| രീതി   | പാത                                          | വിവരണം                                                                                                                                                                                 |
-| ------ | -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/v1/management/proxies`                 | പ്രോക്സികൾ പട്ടികപ്പെടുത്തുക (`?id=` ഉപയോഗിച്ച് ഒന്ന് മടക്കിനൽകുന്നു; `?id=&where_used=1` ഉപയോഗിച്ച് അസൈൻമെന്റ് ഗ്രാഫ് മടക്കിനൽകുന്നു)                                                 |
-| POST   | `/api/v1/management/proxies`                 | പ്രോക്സി സൃഷ്ടിക്കുക — ബോഡി `createProxyRegistrySchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു                                                                                                     |
-| PATCH  | `/api/v1/management/proxies`                 | പ്രോക്സി അപ്ഡേറ്റ് ചെയ്യുക — ബോഡി `updateProxyRegistrySchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു (`id` ആവശ്യമാണ്)                                                                              |
-| DELETE | `/api/v1/management/proxies?id=...&force=1`  | പ്രോക്സി ഇല്ലാതാക്കുക (അസൈൻമെന്റുകൾ വേർപെടുത്താൻ `force=1` ഉപയോഗിക്കുക)                                                                                                                |
-| GET    | `/api/v1/management/proxies/assignments`     | അസൈൻമെന്റുകൾ പട്ടികപ്പെടുത്തുക — `proxy_id`, `scope`, `scope_id` എന്നിവ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യാം; ഒരു കണക്ഷനുവേണ്ടിയുള്ള സജീവ പ്രോക്സി കണ്ടെത്താൻ `resolve_connection_id=<id>` നൽകുക |
-| PUT    | `/api/v1/management/proxies/assignments`     | അസൈൻ ചെയ്യുക — ബോഡി `proxyAssignmentSchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു (`{scope, scopeId?, proxyId?}`). ഡിസ്പാച്ചർ കാഷ് മായ്ക്കുന്നു                                                   |
-| PUT    | `/api/v1/management/proxies/bulk-assign`     | ബൾക്ക് അസൈൻ ചെയ്യുക — ബോഡി `bulkProxyAssignmentSchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു (`{scope, scopeIds[], proxyId?}`)                                                                    |
-| GET    | `/api/v1/management/proxies/health?hours=24` | ഒരു സമയപരിധിയിലുടനീളമുള്ള സംഗ്രഹിച്ച പ്രോക്സി ഹെൽത്ത് (വിജയ/പരാജയ എണ്ണങ്ങൾ, ലേറ്റൻസി)                                                                                                  |
+| Method | Path                                         | Description                                                                                                                                                                     |
+| ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/v1/management/proxies`                 | പ്രോക്സികൾ പട്ടികപ്പെടുത്തുക (`?id=` നൽകിയാൽ ഒന്ന് മാത്രം; `?id=&where_used=1` നൽകിയാൽ അസൈൻമെന്റ് ഗ്രാഫ് നൽകുന്നു)                                                              |
+| POST   | `/api/v1/management/proxies`                 | പ്രോക്സി സൃഷ്ടിക്കുക — ബോഡി `createProxyRegistrySchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു                                                                                              |
+| PATCH  | `/api/v1/management/proxies`                 | പ്രോക്സി അപ്ഡേറ്റ് ചെയ്യുക — ബോഡി `updateProxyRegistrySchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു (`id` ആവശ്യമാണ്)                                                                       |
+| DELETE | `/api/v1/management/proxies?id=...&force=1`  | പ്രോക്സി ഇല്ലാതാക്കുക (അസൈൻമെന്റുകൾ വേർപെടുത്താൻ `force=1` ഉപയോഗിക്കുക)                                                                                                         |
+| GET    | `/api/v1/management/proxies/assignments`     | അസൈൻമെന്റുകൾ പട്ടികപ്പെടുത്തുക — `proxy_id`, `scope`, `scope_id` എന്നിവ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യാം; ഒരു കണക്ഷനുള്ള സജീവ പ്രോക്സി പരിഹരിക്കാൻ `resolve_connection_id=<id>` നൽകുക |
+| PUT    | `/api/v1/management/proxies/assignments`     | അസൈൻ ചെയ്യുക — ബോഡി `proxyAssignmentSchema` (`{scope, scopeId?, proxyId?}`) ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു. ഡിസ്പാച്ചർ കാഷെ നീക്കം ചെയ്യുന്നു                                       |
+| PUT    | `/api/v1/management/proxies/bulk-assign`     | ബൾക്ക്-അസൈൻ ചെയ്യുക — ബോഡി `bulkProxyAssignmentSchema` (`{scope, scopeIds[], proxyId?}`) ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു                                                             |
+| GET    | `/api/v1/management/proxies/health?hours=24` | ഒരു കാലയളവിലെ സമാഹരിച്ച പ്രോക്സി ആരോഗ്യനില (വിജയം/പരാജയങ്ങളുടെ എണ്ണം, ലാറ്റൻസി)                                                                                                 |
 
-**ഓതന്റിക്കേഷൻ:** എല്ലാ റൂട്ടിലും മാനേജ്മെന്റ് സെഷൻ/API കീ ആവശ്യമാണ് (`requireManagementAuth`).
+**ഓതന്റിക്കേഷൻ:** എല്ലാ റൂട്ടുകളിലും മാനേജ്മെന്റ് സെഷൻ/API കീ ആവശ്യമാണ് (`requireManagementAuth`).
 
-> ടാസ്ക് വിവരണത്തിലെ `POST /api/v1/management/proxies/[id]/assignments`, `POST /api/v1/management/proxies/[id]/health` എന്നിവ മുകളിൽ കാണിച്ചിരിക്കുന്ന ഫ്ലാറ്റ് `/assignments`, `/health` റൂട്ടുകളാണ് നൽകുന്നത് — കോഡ്ബേസിൽ ഓരോ id-ക്കും പ്രത്യേക സബ്റൂട്ടുകളില്ല.
+> ടാസ്ക് വിവരണത്തിലെ `POST /api/v1/management/proxies/[id]/assignments`, `POST /api/v1/management/proxies/[id]/health` എന്നിവ മുകളിൽ കാണിച്ചിരിക്കുന്ന ഫ്ലാറ്റ് `/assignments`, `/health` റൂട്ടുകളാണ് നൽകുന്നത് — കോഡ്ബേസിൽ ഓരോ ഐഡിക്കുമുള്ള സബ്റൂട്ടുകൾ ഇല്ല.
 
 ---
 
 ## പ്രതിരോധശേഷി (വിപുലീകരിച്ചത്)
 
-OmniRoute മൂന്ന് സ്വതന്ത്ര താൽക്കാലിക-പരാജയ സംവിധാനങ്ങൾ ലഭ്യമാക്കുന്നു; താഴെയുള്ള മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകൾ ഉപയോഗിച്ച് ഓപ്പറേറ്റർമാർക്ക് അവയുടെ നില വായിക്കാനും അവയെ അസാധുവാക്കാനും കഴിയും:
+OmniRoute മൂന്ന് സ്വതന്ത്ര താൽക്കാലിക-പരാജയ സംവിധാനങ്ങൾ നൽകുന്നു; താഴെയുള്ള മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകൾ ഉപയോഗിച്ച് ഓപ്പറേറ്റർമാർക്ക് അവ വായിക്കാനും override ചെയ്യാനും കഴിയും:
 
-| പരിധി                        | നില സംഭരണം                               | വായിക്കുക                                 | റീസെറ്റ് / മായ്ക്കുക                                                  |
-| ---------------------------- | ---------------------------------------- | ----------------------------------------- | --------------------------------------------------------------------- |
-| പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കർ | `domain_circuit_breakers` + ഇൻ-മെമ്മറി   | `/api/monitoring/health`                  | `POST /api/resilience/reset`                                          |
-| കണക്ഷൻ കൂൾഡൗൺ                | പ്രൊവൈഡർ കണക്ഷനുകളിലെ `rateLimitedUntil` | `/api/rate-limits`, `/api/providers/[id]` | (ആവശ്യാനുസരണം വീണ്ടും പ്രവർത്തനക്ഷമമാകും; പ്രൊവൈഡർ PUT വഴി മായ്ക്കുക) |
-| മോഡൽ ലോക്കൗട്ട്              | ഇൻ-മെമ്മറി മോഡൽ-ലഭ്യതാ രജിസ്ട്രി         | `GET /api/resilience/model-cooldowns`     | `DELETE /api/resilience/model-cooldowns`                              |
+| പരിധി               | സ്റ്റേറ്റ് സംഭരണം                             | വായിക്കുക                                 | റീസെറ്റ് / മായ്ക്കുക                                                    |
+| ------------------- | --------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------- |
+| Provider breaker    | `domain_circuit_breakers` + in-memory         | `/api/monitoring/health`                  | `POST /api/resilience/reset`                                            |
+| Connection cooldown | Provider connections-ലുള്ള `rateLimitedUntil` | `/api/rate-limits`, `/api/providers/[id]` | (വീണ്ടും പ്രവർത്തനക്ഷമമാക്കുന്നത് lazy ആയി; provider PUT വഴി മായ്ക്കുക) |
+| Model lockout       | In-memory model-availability registry         | `GET /api/resilience/model-cooldowns`     | `DELETE /api/resilience/model-cooldowns`                                |
 
-`PATCH /api/resilience`, `providerBreaker.oauth`, `providerBreaker.apikey` എന്നിവയ്ക്ക് കീഴിലുള്ള പ്രൊവൈഡർ സർക്യൂട്ട് ബ്രേക്കർ ഓവർറൈഡുകൾ സ്വീകരിക്കുന്നു. ഓരോ പ്രൊഫൈലും `degradationThreshold`, `failureThreshold`, `resetTimeoutMs` എന്നിവ പിന്തുണയ്ക്കുന്നു; ഇതേ ഫീൽഡുകൾ Dashboard → Settings → Resilience എന്നതിലും ലഭ്യമാണ്.
+`PATCH /api/resilience` എന്നത് `providerBreaker.oauth`, `providerBreaker.apikey` എന്നിവയ്ക്ക് കീഴിലുള്ള provider breaker override-ുകൾ സ്വീകരിക്കുന്നു. ഓരോ profile-ും `degradationThreshold`, `failureThreshold`, `resetTimeoutMs` എന്നിവ പിന്തുണയ്ക്കുന്നു; ഇതേ ഫീൽഡുകൾ Dashboard → Settings → Resilience എന്നതിലും ലഭ്യമാണ്.
 
 ```bash
-# ഒരു മോഡൽ ലോക്കൗട്ട് മായ്ക്കുക
+# ഒരു മോഡൽ lockout മായ്ക്കുക
 curl -X DELETE http://localhost:20128/api/resilience/model-cooldowns \
   -H "Cookie: auth_token=..." \
   -H "Content-Type: application/json" \
   -d '{"provider":"openai","model":"gpt-4o-mini"}'
 
-# എല്ലാ ലോക്കൗട്ടുകളും മായ്ക്കുക
+# എല്ലാ lockout-ുകളും മായ്ക്കുക
 curl -X DELETE http://localhost:20128/api/resilience/model-cooldowns \
   -H "Cookie: auth_token=..." \
   -d '{"all":true}'
 ```
 
-പൂർണ്ണമായ ആശയപരമായ റഫറൻസിനും സർക്യൂട്ട് ബ്രേക്കറിന്റെ ഡിഫോൾട്ട് മൂല്യങ്ങൾക്കും: [`CLAUDE.md`](../../CLAUDE.md) → "പ്രതിരോധശേഷിയുടെ റൺടൈം നില" കാണുക.
+പൂർണ്ണമായ ആശയപരമായ റഫറൻസിനും breaker ഡിഫോൾട്ടുകൾക്കുമായി: [`CLAUDE.md`](../../CLAUDE.md) → "Resilience Runtime State", [`docs/architecture/RESILIENCE_GUIDE.md`](../architecture/RESILIENCE_GUIDE.md) എന്നിവ കാണുക.
+
+### Rate-Limit Queue & Auto-Enable Safety Net
+
+- **പിന്തുണയ്ക്കുന്ന write path**: `POST /api/rate-limits` എന്നതിലേക്ക് `{"connectionId": "<id>", "enabled": true|false}` body ആയി അയയ്ക്കുന്നത് ഒരു connection-ന്റെ rate-limit protection toggle ചെയ്യുന്നതിനുള്ള പിന്തുണയ്ക്കുന്ന management endpoint ആണ്. `PUT /api/providers/[id]` ഉദ്ദേശപൂർവ്വം `rateLimitProtection` പരിഷ്കരിക്കുകയോ മാറ്റുകയോ ചെയ്യുന്നില്ല (#11278).
+- **`enabled: false` എന്നതിന്റെ അർത്ഥം**: `enabled: false` സജ്ജമാക്കുന്നത് connection-നുള്ള explicit protection നീക്കംചെയ്യുന്നു, എന്നാൽ **സജീവമായ API-key connection-നെ ആഗോള auto-enable safety net-ൽ നിന്ന് ഒഴിവാക്കുന്നില്ല** (`autoEnableApiKeyProviders = true`). `reconcileEnabledConnections`-ൽ (`open-sse/services/rateLimitManager.ts`), `false`-യും `undefined`-യും ഒരുപോലെയാണ്; explicit protection ഇല്ലാത്ത സജീവ API-key connection-ുകൾ auto-enable safety net-ന്റെ കീഴിൽ protected ആയി തുടരും.
+- **Global disable**: rate-limit queue-കളില്ലാതെ API-key connection-ുകൾ പ്രവർത്തിപ്പിക്കാൻ, `RATE_LIMIT_AUTO_ENABLE=false` (env) അല്ലെങ്കിൽ `resilienceSettings.requestQueue.autoEnableApiKeyProviders = false` (Settings → Resilience / `PATCH /api/resilience`) ഉപയോഗിച്ച് safety net ആഗോളമായി disable ചെയ്യുക.
 
 ---
 
-## സ്കില്ലുകൾ
+## Skills
 
-ഇഷ്ടാനുസൃത എക്സിക്യൂട്ടബിൾ ഹാൻഡ്ലറുകളും മാർക്കറ്റ്പ്ലേസ് ഇന്റഗ്രേഷനുകളും ഉപയോഗിച്ച് OmniRoute വിപുലീകരിക്കുന്നതിനുള്ള സ്കിൽ ഫ്രെയിംവർക്ക്.
+Custom executable handler-ുകൾ ഉപയോഗിച്ച് OmniRoute വിപുലീകരിക്കുന്നതിനും marketplace integration-ുകൾക്കുമുള്ള skill framework.
 
-| രീതി   | പാത്ത്                            | വിവരണം                                                                                                                                                                         |
-| ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/skills`                     | ഇൻസ്റ്റാൾ ചെയ്ത സ്കില്ലുകൾ പട്ടികപ്പെടുത്തുക — `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local` എന്നിവ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യാം, പേജിനേഷൻ പിന്തുണയ്ക്കുന്നു |
-| GET    | `/api/skills/[id]`                | ഒരു സ്കിൽ ലഭ്യമാക്കുക                                                                                                                                                          |
-| PUT    | `/api/skills/[id]`                | സ്കിൽ അപ്ഡേറ്റ് ചെയ്യുക (പേര്, വിവരണം, മോഡ്, സ്കീമ, ഹാൻഡ്ലർ, ടാഗുകൾ)                                                                                                           |
-| DELETE | `/api/skills/[id]`                | ഒരു സ്കിൽ അൺഇൻസ്റ്റാൾ ചെയ്യുക                                                                                                                                                  |
-| POST   | `/api/skills/install`             | റോ മാനിഫെസ്റ്റിൽ നിന്ന് ഒരു സ്കിൽ ഇൻസ്റ്റാൾ ചെയ്യുക — ബോഡി: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`                                     |
-| GET    | `/api/skills/executions`          | സമീപകാല സ്കിൽ എക്സിക്യൂഷനുകൾ പട്ടികപ്പെടുത്തുക (ഇൻപുട്ടുകൾ/ഔട്ട്പുട്ടുകൾ/ദൈർഘ്യം ഉൾപ്പെടെയുള്ള ഓഡിറ്റ് ട്രെയിൽ)                                                                |
-| GET    | `/api/skills/marketplace?q=...`   | SkillsMP മാർക്കറ്റ്പ്ലേസിൽ നിന്നുള്ള തിരയൽ/ജനപ്രിയ പട്ടിക (`skillsmpApiKey` ക്രമീകരണം ആവശ്യമാണ്)                                                                               |
-| POST   | `/api/skills/marketplace/install` | SkillsMP-യിൽ നിന്ന് id ഉപയോഗിച്ച് ഒരു സ്കിൽ ഇൻസ്റ്റാൾ ചെയ്യുക                                                                                                                  |
-| GET    | `/api/skills/skillssh?q=&limit=`  | skills.sh രജിസ്ട്രിയിൽ തിരയുക                                                                                                                                                  |
-| POST   | `/api/skills/skillssh/install`    | skills.sh-ൽ നിന്ന് id ഉപയോഗിച്ച് ഒരു സ്കിൽ ഇൻസ്റ്റാൾ ചെയ്യുക                                                                                                                   |
+| Method | Path                              | Description                                                                                                                                                            |
+| ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/skills`                     | ഇൻസ്റ്റാൾ ചെയ്ത skill-ുകളുടെ പട്ടിക — `?q=`, `?mode=on\|off\|auto`, `?source=skillsmp\|skillssh\|local` എന്നിവ ഉപയോഗിച്ച് filter ചെയ്യാം, pagination പിന്തുണയ്ക്കുന്നു |
+| GET    | `/api/skills/[id]`                | ഒരു skill വീണ്ടെടുക്കുക                                                                                                                                                |
+| PUT    | `/api/skills/[id]`                | skill അപ്ഡേറ്റ് ചെയ്യുക (name, description, mode, schema, handler, tags)                                                                                               |
+| DELETE | `/api/skills/[id]`                | ഒരു skill uninstall ചെയ്യുക                                                                                                                                            |
+| POST   | `/api/skills/install`             | ഒരു raw manifest-ിൽ നിന്ന് skill ഇൻസ്റ്റാൾ ചെയ്യുക — body: `{name, version, description, schema:{input, output}, handlerCode, apiKeyId?}`                              |
+| GET    | `/api/skills/executions`          | അടുത്തിടെ നടന്ന skill execution-ുകളുടെ പട്ടിക (inputs/outputs/duration ഉൾപ്പെടുന്ന audit trail)                                                                        |
+| GET    | `/api/skills/marketplace?q=...`   | SkillsMP marketplace-ൽ നിന്ന് search/popular പട്ടിക ( `skillsmpApiKey` setting ആവശ്യമാണ്)                                                                              |
+| POST   | `/api/skills/marketplace/install` | SkillsMP-ൽ നിന്ന് id ഉപയോഗിച്ച് ഒരു skill ഇൻസ്റ്റാൾ ചെയ്യുക                                                                                                            |
+| GET    | `/api/skills/skillssh?q=&limit=`  | skills.sh registry-യിൽ തിരയുക                                                                                                                                          |
+| POST   | `/api/skills/skillssh/install`    | skills.sh-ൽ നിന്ന് id ഉപയോഗിച്ച് ഒരു skill ഇൻസ്റ്റാൾ ചെയ്യുക                                                                                                           |
 
-**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ/API കീ. മാർക്കറ്റ്പ്ലേസ് തിരയൽ റൂട്ടുകൾ മാനേജ്മെന്റ് ഓതന്റിക്കേഷനോ ഒരു Bearer API കീയോ (`isAuthenticated`) സ്വീകരിക്കുന്നു.
+**Auth:** management session/API key. Marketplace search route-ുകൾ management auth അല്ലെങ്കിൽ Bearer API key (`isAuthenticated`) സ്വീകരിക്കുന്നു.
 
 ---
 
 ## മെമ്മറി
 
-API കീ / സെഷൻ അടിസ്ഥാനത്തിൽ പരിധി നിശ്ചയിച്ചിട്ടുള്ള സ്ഥിരമായ സംഭാഷണ/വസ്തുതാപരമായ മെമ്മറി സംഭരണി.
+API കീ / സെഷൻ പരിധിയിൽ സ്ഥിരമായ സംഭാഷണാത്മക/വസ്തുതാപരമായ മെമ്മറി സ്റ്റോർ.
 
-| രീതി   | പാത                  | വിവരണം                                                                                                                             |
-| ------ | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/memory`        | മെമ്മറികൾ പട്ടികപ്പെടുത്തുക — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, കൂടാതെ `offset/limit` അല്ലെങ്കിൽ `page/limit` പേജിനേഷൻ |
-| POST   | `/api/memory`        | മെമ്മറി സൃഷ്ടിക്കുക — Zod സാധൂകരിക്കുന്ന ബോഡി: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}`               |
-| GET    | `/api/memory/[id]`   | ഒരു മെമ്മറി വീണ്ടെടുക്കുക                                                                                                          |
-| DELETE | `/api/memory/[id]`   | ഒരു മെമ്മറി ഇല്ലാതാക്കുക                                                                                                           |
-| GET    | `/api/memory/health` | മെമ്മറി ഉപസിസ്റ്റത്തിന്റെ നില (DB കണക്റ്റിവിറ്റി, എംബെഡ്ഡിങ്സ് ബാക്കെൻഡ്, വെക്റ്റർ ഇൻഡക്സ് നില)                                    |
+| രീതി   | പാത                  | വിവരണം                                                                                                                           |
+| ------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/memory`        | മെമ്മറികൾ ലിസ്റ്റ് ചെയ്യുക — `?apiKeyId=`, `?type=`, `?sessionId=`, `?q=`, `offset/limit` അല്ലെങ്കിൽ `page/limit` പേജിനേഷൻ സഹിതം |
+| POST   | `/api/memory`        | മെമ്മറി സൃഷ്ടിക്കുക — Zod ഉപയോഗിച്ച് സാധൂകരിച്ച ബോഡി: `{content, key, type?, sessionId?, apiKeyId?, metadata?, expiresAt?}`      |
+| GET    | `/api/memory/[id]`   | ഒരു മെമ്മറി വീണ്ടെടുക്കുക                                                                                                        |
+| DELETE | `/api/memory/[id]`   | ഒരു മെമ്മറി ഇല്ലാതാക്കുക                                                                                                         |
+| GET    | `/api/memory/health` | മെമ്മറി സബ്സിസ്റ്റത്തിന്റെ ആരോഗ്യം (DB കണക്റ്റിവിറ്റി, embeddings backend, vector index നില)                                     |
 
-**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ/API കീ (`requireManagementAuth`). `type` enum: `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (`src/lib/memory/types.ts`-ലെ `MemoryType` കാണുക).
+**പ്രാമാണീകരണം:** മാനേജ്മെന്റ് സെഷൻ/API കീ (`requireManagementAuth`). `type` enum: `FACTUAL`, `EPISODIC`, `SEMANTIC`, `PROCEDURAL` (`src/lib/memory/types.ts`-ലെ `MemoryType` കാണുക).
 
 ---
 
 ## MCP സെർവർ
 
-OmniRoute, 3 ട്രാൻസ്പോർട്ടുകളും (stdio, SSE, streamable-http) സ്കോപ്പ് ചെയ്ത ടൂളുകളുമുള്ള ഒരു എംബെഡഡ് Model Context Protocol സെർവറുമായി ലഭ്യമാകുന്നു. ചുവടെയുള്ള ഡാഷ്ബോർഡ് എൻഡ്പോയിന്റുകൾ നില/ഓഡിറ്റ് ഡാറ്റ വായിക്കുകയും HTTP ട്രാൻസ്പോർട്ടുകളെ പ്രോക്സി ചെയ്യുകയും ചെയ്യുന്നു.
+OmniRoute 3 ട്രാൻസ്പോർട്ടുകളും (stdio, SSE, streamable-http) പരിധിനിർണ്ണയിച്ച ടൂളുകളും ഉള്ള ഒരു എംബെഡഡ് Model Context Protocol സെർവർ നൽകുന്നു. താഴെയുള്ള ഡാഷ്ബോർഡ് എൻഡ്പോയിന്റുകൾ സ്റ്റാറ്റസ്/ഓഡിറ്റ് ഡാറ്റ വായിക്കുകയും HTTP ട്രാൻസ്പോർട്ടുകൾക്ക് പ്രോക്സിയായി പ്രവർത്തിക്കുകയും ചെയ്യുന്നു.
 
 | രീതി | പാത | വിവരണം |
 | ------ | ---------------------- | ------------------------------------------------------------------------------------------------ | -------------------- |
-| GET | `/api/mcp/status` | ഹാർട്ട്ബീറ്റ്, ട്രാൻസ്പോർട്ട്, ഓൺലൈൻ നില, അവസാന കോൾ, മുൻനിര ടൂളുകൾ, 24 മണിക്കൂർ വിജയനിരക്ക് |
+| GET | `/api/mcp/status` | ഹാർട്ട്ബീറ്റ്, ട്രാൻസ്പോർട്ട്, ഓൺലൈൻ നില, അവസാന കോൾ, മുൻനിര ടൂളുകൾ, 24 മണിക്കൂർ വിജയ നിരക്ക് |
 | GET | `/api/mcp/tools` | `name`, `description`, `scopes`, `phase`, `auditLevel`, `sourceEndpoints` എന്നിവയുള്ള MCP ടൂളുകളുടെ പട്ടിക |
-| GET | `/api/mcp/sse` | SSE ട്രാൻസ്പോർട്ടിനായി SSE സ്ട്രീം തുറക്കുക (MCP പ്രവർത്തനരഹിതമാണെങ്കിലോ ട്രാൻസ്പോർട്ട് പൊരുത്തക്കേടുണ്ടെങ്കിലോ `503` തിരികെ നൽകുന്നു) |
+| GET | `/api/mcp/sse` | SSE ട്രാൻസ്പോർട്ടിനായി SSE സ്ട്രീം തുറക്കുക (MCP പ്രവർത്തനരഹിതമാണെങ്കിൽ അല്ലെങ്കിൽ ട്രാൻസ്പോർട്ട് പൊരുത്തപ്പെടുന്നില്ലെങ്കിൽ `503` നൽകുന്നു) |
 | POST | `/api/mcp/sse` | SSE ട്രാൻസ്പോർട്ടിൽ JSON-RPC ഫ്രെയിം അയയ്ക്കുക |
-| GET | `/api/mcp/stream` | Streamable HTTP ട്രാൻസ്പോർട്ടിന്റെ SSE വശം തുറക്കുക (സെർവർ ആരംഭിക്കുന്ന സന്ദേശങ്ങൾ) |
+| GET | `/api/mcp/stream` | Streamable HTTP ട്രാൻസ്പോർട്ടിന്റെ SSE വശം തുറക്കുക (സെർവർ ആരംഭിച്ച സന്ദേശങ്ങൾ) |
 | POST | `/api/mcp/stream` | Streamable HTTP ട്രാൻസ്പോർട്ടിൽ JSON-RPC ഫ്രെയിം അയയ്ക്കുക |
 | DELETE | `/api/mcp/stream` | ഒരു Streamable HTTP സെഷൻ അവസാനിപ്പിക്കുക |
 | GET | `/api/mcp/audit` | ഓഡിറ്റ് ലോഗ് അന്വേഷിക്കുക — `?limit=`, `?offset=`, `?tool=`, `?success=true                                | false`, `?apiKeyId=` |
-| GET | `/api/mcp/audit/stats` | സമാഹരിച്ച ഓഡിറ്റ് സ്ഥിതിവിവരക്കണക്കുകൾ (ആകെ എണ്ണം, വിജയനിരക്ക്, ശരാശരി ദൈർഘ്യം, മുൻനിര ടൂളുകൾ) |
+| GET | `/api/mcp/audit/stats` | സംഗ്രഹിച്ച ഓഡിറ്റ് സ്ഥിതിവിവരക്കണക്കുകൾ (ആകെ എണ്ണം, വിജയ നിരക്ക്, ശരാശരി ദൈർഘ്യം, മുൻനിര ടൂളുകൾ) |
 
-**ഓതന്റിക്കേഷൻ:** `sse`/`stream` ട്രാൻസ്പോർട്ടുകൾ MCP-നിർദ്ദിഷ്ട ഓതന്റിക്കേഷൻ സംവിധാനം പാലിക്കുന്നു (`mcp` സ്കോപ്പുള്ള Bearer API കീ); `status`/`tools`/`audit*` റൂട്ടുകൾ ഡാഷ്ബോർഡിൽ നിന്ന് വായിക്കാനാകും (ഡാഷ്ബോർഡ് ഹോസ്റ്റിലേക്ക് എത്തുന്നതിനപ്പുറം അധിക ഓതന്റിക്കേഷൻ ആവശ്യമില്ല).
+**പ്രാമാണീകരണം:** `sse`/`stream` ട്രാൻസ്പോർട്ടുകൾ MCP-നിർദ്ദിഷ്ട പ്രാമാണീകരണ ഉപരിതലത്തെ ( `mcp` സ്കോപ്പുള്ള Bearer API കീ) മാനിക്കുന്നു; `status`/`tools`/`audit*` റൂട്ടുകൾ ഡാഷ്ബോർഡിൽ നിന്ന് വായിക്കാനാകും (ഡാഷ്ബോർഡ് ഹോസ്റ്റിൽ എത്തിച്ചേരുന്നതിന് പുറമെ അധിക പ്രാമാണീകരണം ആവശ്യമില്ല).
 
-> രണ്ട് HTTP ട്രാൻസ്പോർട്ടുകളും `settings.mcpEnabled`, `settings.mcpTransport` എന്നിവയാൽ നിയന്ത്രിക്കപ്പെടുന്നു — ട്രാൻസ്പോർട്ട് പൊരുത്തക്കേട് `400` തിരികെ നൽകും, MCP പ്രവർത്തനരഹിതമായ നില `503` തിരികെ നൽകും.
+> രണ്ട് HTTP ട്രാൻസ്പോർട്ടുകളും `settings.mcpEnabled`, `settings.mcpTransport` എന്നിവ ഉപയോഗിച്ച് നിയന്ത്രിക്കപ്പെടുന്നു — ട്രാൻസ്പോർട്ട് പൊരുത്തപ്പെടാത്തപ്പോൾ `400`, MCP പ്രവർത്തനരഹിതമായിരിക്കുമ്പോൾ `503` നൽകുന്നു.
 
 ---
 
 ## A2A സെർവർ
 
-പരിശോധനയ്ക്കും ഡാഷ്ബോർഡ് ഉപയോഗത്തിനുമുള്ള REST റാപ്പറിനൊപ്പം ഒരു A2A (Agent-to-Agent) JSON-RPC 2.0 എൻഡ്പോയിന്റ് OmniRoute ലഭ്യമാക്കുന്നു.
+OmniRoute ഒരു A2A (Agent-to-Agent) JSON-RPC 2.0 എൻഡ്പോയിന്റും പരിശോധനയ്ക്കും ഡാഷ്ബോർഡ് ഉപയോഗത്തിനുമായി ഒരു REST റാപ്പറും നൽകുന്നു.
 
 ### JSON-RPC
 
 ```bash
 POST /a2a
-Authorization: Bearer your-api-key   # OMNIROUTE_API_KEY സജ്ജമാക്കിയിട്ടില്ലെങ്കിൽ ഐച്ഛികം
+Authorization: Bearer your-api-key   # OMNIROUTE_API_KEY സജ്ജീകരിച്ചിട്ടില്ലെങ്കിൽ മാത്രം ഐച്ഛികം
 Content-Type: application/json
 
 {
@@ -1413,14 +2018,14 @@ Content-Type: application/json
 }
 ```
 
-പിന്തുണയ്ക്കുന്ന രീതികൾ (എല്ലാം `settings.a2aEnabled` എന്ന ക്രമീകരണത്തിന് വിധേയമാണ്):
+പിന്തുണയ്ക്കുന്ന രീതികൾ (`settings.a2aEnabled` സജ്ജീകരിച്ചിരിക്കുമ്പോൾ മാത്രം ലഭ്യം):
 
-| രീതി             | വിവരണം                                                               |
-| ---------------- | -------------------------------------------------------------------- |
-| `message/send`   | സമകാലിക സ്കിൽ നിർവഹണം; `{task, artifacts, metadata}` തിരികെ നൽകുന്നു |
-| `message/stream` | അതേ സ്കിൽ ഗണത്തിന്റെ സ്ട്രീമിംഗ് SSE നിർവഹണം                         |
-| `tasks/get`      | `taskId` ഉപയോഗിച്ച് ഒരു ടാസ്ക് ലഭ്യമാക്കുന്നു                        |
-| `tasks/cancel`   | `taskId` ഉപയോഗിച്ച് ഒരു ടാസ്ക് റദ്ദാക്കുന്നു                         |
+| രീതി             | വിവരണം                                                                  |
+| ---------------- | ----------------------------------------------------------------------- |
+| `message/send`   | സിങ്ക്രണസ് സ്കിൽ നിർവഹണം; `{task, artifacts, metadata}` തിരികെ നൽകുന്നു |
+| `message/stream` | അതേ സ്കിൽ സെറ്റിന്റെ SSE സ്ട്രീമിംഗ് നിർവഹണം                            |
+| `tasks/get`      | `taskId` ഉപയോഗിച്ച് ഒരു ടാസ്ക് ലഭ്യമാക്കുക                              |
+| `tasks/cancel`   | `taskId` ഉപയോഗിച്ച് ഒരു ടാസ്ക് റദ്ദാക്കുക                               |
 
 അന്തർനിർമ്മിത സ്കില്ലുകൾ: `smart-routing`, `quota-management`, `provider-discovery`, `cost-analysis`, `health-report`.
 
@@ -1430,51 +2035,51 @@ Content-Type: application/json
 GET /.well-known/agent.json
 ```
 
-പൊതുവായ A2A ഏജന്റ് കാർഡ് (പേര്, വിവരണം, ശേഷികൾ, സ്കിൽ കാറ്റലോഗ്, പ്രാമാണീകരണ സ്കീം) തിരികെ നൽകുന്നു — പൊതുവായി 1 മണിക്കൂർ കാഷ് ചെയ്യപ്പെടും. പ്രാമാണീകരണം ആവശ്യമില്ല.
+പൊതുവായി ലഭ്യമായ A2A ഏജന്റ് കാർഡ് (പേര്, വിവരണം, കഴിവുകൾ, സ്കിൽ കാറ്റലോഗ്, ഓത്ത് സ്കീം) തിരികെ നൽകുന്നു — 1 മണിക്കൂർ പൊതുവായി കാഷ് ചെയ്യപ്പെടുന്നു. ഓത്ത് ആവശ്യമില്ല.
 
-### REST സഹായികൾ
+### REST സഹായകങ്ങൾ
 
-| രീതി | പാത                          | വിവരണം                                                                                                                             |
-| ---- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| GET  | `/api/a2a/status`            | A2A പ്രവർത്തനക്ഷമമാണോ എന്ന നില + ടാസ്ക് സ്ഥിതിവിവരക്കണക്കുകൾ + കാഷ് ചെയ്ത ഏജന്റ് കാർഡിന്റെ സംഗ്രഹം                                 |
-| GET  | `/api/a2a/tasks`             | ടാസ്കുകൾ പട്ടികപ്പെടുത്തുന്നു — `?state=submitted\|working\|completed\|failed\|cancelled`, `?skill=`, `?limit=` (≤200), `?offset=` |
-| POST | `/api/a2a/tasks`             | (REST സഹായിയായി നടപ്പിലാക്കിയിട്ടില്ല — JSON-RPC `message/send` വഴി സൃഷ്ടിക്കുക)                                                   |
-| GET  | `/api/a2a/tasks/[id]`        | ഒരു ടാസ്ക് ലഭ്യമാക്കുന്നു                                                                                                          |
-| POST | `/api/a2a/tasks/[id]/cancel` | ഒരു ടാസ്ക് റദ്ദാക്കുന്നു                                                                                                           |
+| രീതി | പാത                          | വിവരണം                                                                                                                          |
+| ---- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| GET  | `/api/a2a/status`            | A2A പ്രവർത്തനക്ഷമമാണോ എന്നത് + ടാസ്ക് സ്ഥിതിവിവരങ്ങൾ + കാഷ് ചെയ്ത ഏജന്റ് കാർഡിന്റെ സംഗ്രഹം                                      |
+| GET  | `/api/a2a/tasks`             | ടാസ്കുകൾ പട്ടികപ്പെടുത്തുക — `?state=submitted\|working\|completed\|failed\|cancelled`, `?skill=`, `?limit=` (≤200), `?offset=` |
+| POST | `/api/a2a/tasks`             | (REST സഹായകമായി നടപ്പാക്കിയിട്ടില്ല — JSON-RPC `message/send` വഴി സൃഷ്ടിക്കുക)                                                  |
+| GET  | `/api/a2a/tasks/[id]`        | ഒരു ടാസ്ക് ലഭ്യമാക്കുക                                                                                                          |
+| POST | `/api/a2a/tasks/[id]/cancel` | ഒരു ടാസ്ക് റദ്ദാക്കുക                                                                                                           |
 
-**പ്രാമാണീകരണം:** REST സഹായികൾ മാനേജ്മെന്റ് പ്രാമാണീകരണമില്ലാതെ പ്രവർത്തിക്കുന്നു (ഡാഷ്ബോർഡിൽ വായിക്കാവുന്നത്); ക്രമീകരിച്ചിട്ടുണ്ടെങ്കിൽ JSON-RPC `/a2a` റൂട്ട് Bearer `OMNIROUTE_API_KEY` ഉപയോഗിക്കുന്നു.
+**ഓത്ത്:** REST സഹായകങ്ങൾ മാനേജ്മെന്റ് ഓത്ത് ഇല്ലാതെ പ്രവർത്തിക്കുന്നു (ഡാഷ്ബോർഡിൽ വായിക്കാനാകുന്നത്); കോൺഫിഗർ ചെയ്തിട്ടുണ്ടെങ്കിൽ JSON-RPC `/a2a` റൂട്ട് Bearer `OMNIROUTE_API_KEY` ഉപയോഗിക്കുന്നു.
 
 ---
 
-## ക്ലൗഡ്, മൂല്യനിർണ്ണയങ്ങൾ & വിലയിരുത്തൽ
+## ക്ലൗഡ്, Evals & Assess
 
 | രീതി | പാത | വിവരണം |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------------------------- |
-| POST | `/api/cloud/auth` | ഒരു Bearer കീ പരിശോധിച്ച് ക്ലൗഡ് സമന്വയ ക്ലയന്റുകൾക്കായി മറച്ചുവെച്ച പ്രൊവൈഡർ കണക്ഷനുകളും മോഡൽ അപരനാമങ്ങളും തിരികെ നൽകുക |
-| POST | `/api/cloud/credentials/update` | ക്ലൗഡുമായി സമന്വയിപ്പിച്ച ഒരു പ്രൊവൈഡറിന്റെ എൻക്രിപ്റ്റ് ചെയ്ത ക്രെഡൻഷ്യലുകൾ അപ്ഡേറ്റ് ചെയ്യുക |
-| POST | `/api/cloud/model/resolve` | ലോക്കൽ റൂട്ടിങ് പട്ടിക ഉപയോഗിച്ച് ഒരു ലോജിക്കൽ മോഡൽ ഐഡിയെ നിർദിഷ്ട പ്രൊവൈഡർ/മോഡലിലേക്ക് റെസോൾവ് ചെയ്യുക |
-| GET | `/api/cloud/models/alias` | ക്ലൗഡ് സമന്വയത്തിന് ലഭ്യമാക്കിയിരിക്കുന്ന മോഡൽ അപരനാമങ്ങൾ പട്ടികപ്പെടുത്തുക |
+| POST | `/api/cloud/auth` | ഒരു Bearer കീ പരിശോധിച്ച് ക്ലൗഡ് സിങ്ക് ക്ലയന്റുകൾക്കായി മാസ്ക് ചെയ്ത പ്രൊവൈഡർ കണക്ഷനുകളും മോഡൽ അപരനാമങ്ങളും തിരികെ നൽകുക |
+| POST | `/api/cloud/credentials/update` | ക്ലൗഡ്-സിങ്ക് ചെയ്ത പ്രൊവൈഡറിനായുള്ള എൻക്രിപ്റ്റ് ചെയ്ത ക്രെഡൻഷ്യലുകൾ പുതുക്കുക |
+| POST | `/api/cloud/model/resolve` | പ്രാദേശിക റൂട്ടിംഗ് പട്ടിക ഉപയോഗിച്ച് ഒരു ലോജിക്കൽ മോഡൽ ഐഡിയെ കൃത്യമായ പ്രൊവൈഡർ/മോഡലിലേക്ക് പരിഹരിക്കുക |
+| GET | `/api/cloud/models/alias` | ക്ലൗഡ് സിങ്കിലേക്ക് വെളിപ്പെടുത്തിയിരിക്കുന്ന മോഡൽ അപരനാമങ്ങൾ പട്ടികപ്പെടുത്തുക |
 | GET | `/api/assess` | ഏറ്റവും പുതിയ വിലയിരുത്തൽ വർഗ്ഗീകരണങ്ങൾ വായിക്കുക (ഓരോ പ്രൊവൈഡർ/മോഡലിനും) |
-| POST | `/api/assess` | ഒരു വിലയിരുത്തൽ പ്രവർത്തിപ്പിക്കുക — ബോഡി: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
-| GET | `/api/evals` | ബിൽറ്റ്-ഇൻ മൂല്യനിർണ്ണയ സ്യൂട്ടുകളും ഏറ്റവും പുതിയ റണ്ണുകളും പട്ടികപ്പെടുത്തുക |
-| POST | `/api/evals` | ഒരു മൂല്യനിർണ്ണയ റൺ ട്രിഗർ ചെയ്യുക |
-| POST | `/api/evals/suites` | ഒരു ഇഷ്ടാനുസൃത മൂല്യനിർണ്ണയ സ്യൂട്ട് സൃഷ്ടിക്കുക — ബോഡി `evalSuiteSaveSchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു |
-| GET | `/api/evals/suites/[id]` | ഒരു ഇഷ്ടാനുസൃത മൂല്യനിർണ്ണയ സ്യൂട്ട് ലഭ്യമാക്കുക |
+| POST | `/api/assess` | ഒരു വിലയിരുത്തൽ നടത്തുക — ബോഡി: `{scope: {type:"all"}                                                   | {type:"provider", providerId} | {type:"model", modelId}, trigger?}` |
+| GET | `/api/evals` | അന്തർനിർമ്മിത eval സ്യൂട്ടുകളും ഏറ്റവും പുതിയ റണ്ണുകളും പട്ടികപ്പെടുത്തുക |
+| POST | `/api/evals` | ഒരു eval റൺ ട്രിഗർ ചെയ്യുക |
+| POST | `/api/evals/suites` | ഒരു കസ്റ്റം eval സ്യൂട്ട് സൃഷ്ടിക്കുക — ബോഡി `evalSuiteSaveSchema` ഉപയോഗിച്ച് സാധൂകരിക്കുന്നു |
+| GET | `/api/evals/suites/[id]` | ഒരു കസ്റ്റം eval സ്യൂട്ട് ലഭ്യമാക്കുക |
 
-**പ്രാമാണീകരണം:** `/api/cloud/auth` ഒരു Bearer കീ നേരിട്ട് സാധൂകരിക്കുകയും `manage` / `admin` സ്കോപ്പുള്ള ഒരു കീയ്ക്ക് മാത്രമായി ഓരോ കണക്ഷന്റെയും മറച്ചുവെച്ച കീയും `projectId`-യും തിരികെ നൽകുകയും ചെയ്യുന്നു; മറ്റ് `/api/cloud/*`, `/api/evals/*`, `/api/assess` റൂട്ടുകൾക്ക് മാനേജ്മെന്റ് സെഷൻ/API കീ ആവശ്യമാണ്. `/api/assess` POST, ഡിസ്ക്രിമിനേറ്റഡ്-യൂണിയൻ സ്കോപ്പ് സ്കീമയ്ക്കൊപ്പം `validateBody` ഉപയോഗിക്കുന്നു.
+**ഓത്ത്:** `/api/cloud/auth` ഒരു Bearer കീ നേരിട്ട് സാധൂകരിക്കുകയും `manage` / `admin` സ്കോപ്പുള്ള ഒരു കീയ്ക്കായി മാത്രം ഓരോ കണക്ഷന്റെയും മാസ്ക് ചെയ്ത കീയും `projectId`യും തിരികെ നൽകുകയും ചെയ്യുന്നു; മറ്റ് `/api/cloud/*`, `/api/evals/*`, `/api/assess` റൂട്ടുകൾക്ക് മാനേജ്മെന്റ് സെഷൻ/API കീ ആവശ്യമാണ്. `/api/assess` POST വ്യത്യാസപ്പെടുത്തിയ-യൂണിയൻ സ്കീമയുള്ള `validateBody` ഉപയോഗിക്കുന്നു.
 
 ---
 
 ## ACP (Agent Client Protocol) മാനേജ്മെന്റ്
 
-ചൈൽഡ് പ്രോസസ്സുകളായി. ഈ എൻഡ്പോയിന്റുകൾ ACP ഏജന്റ് കണ്ടെത്തലും ഇഷ്ടാനുസൃത ഏജന്റ്
+ചൈൽഡ് പ്രോസസുകളായി. ഈ എൻഡ്പോയിന്റുകൾ ACP ഏജന്റ് കണ്ടെത്തലും കസ്റ്റം ഏജന്റ്
 രജിസ്ട്രേഷനും നിയന്ത്രിക്കുന്നു.
 
-| രീതി   | പാത               | വിവരണം                                                                                                                                                                                        |
-| ------ | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/acp/agents` | ഇൻസ്റ്റലേഷൻ നില, പതിപ്പ്, ബൈനറി എന്നിവയുൾപ്പെടെ അറിയപ്പെടുന്ന എല്ലാ CLI ഏജന്റുകളെയും (ബിൽറ്റ്-ഇൻ + ഇഷ്ടാനുസൃതം) പട്ടികപ്പെടുത്തുന്നു                                                          |
-| POST   | `/api/acp/agents` | ഒരു ഇഷ്ടാനുസൃത ACP ഏജന്റിനെ രജിസ്റ്റർ ചെയ്യുകയോ കാഷ് പുതുക്കുകയോ ചെയ്യുന്നു — ബോഡി: `{id, name, binary, versionCommand, providerAlias, spawnArgs, protocol}` അല്ലെങ്കിൽ `{action: "refresh"}` |
-| DELETE | `/api/acp/agents` | ഒരു ഇഷ്ടാനുസൃത ACP ഏജന്റിനെ നീക്കം ചെയ്യുന്നു — ക്വറി പാരാമീറ്റർ: `?id=<agentId>`                                                                                                             |
+| Method | Path              | Description                                                                                                                                                                          |
+| ------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/acp/agents` | ഇൻസ്റ്റാൾ ചെയ്ത നില, പതിപ്പ്, ബൈനറി എന്നിവയോടുകൂടിയ അറിയപ്പെടുന്ന എല്ലാ CLI ഏജന്റുകളും (ബിൽറ്റ്-ഇൻ + കസ്റ്റം) ലിസ്റ്റ് ചെയ്യുക                                                       |
+| POST   | `/api/acp/agents` | ഒരു കസ്റ്റം ACP ഏജന്റ് രജിസ്റ്റർ ചെയ്യുക അല്ലെങ്കിൽ കാഷെ പുതുക്കുക — body: `{id, name, binary, versionCommand, providerAlias, spawnArgs, protocol}` അല്ലെങ്കിൽ `{action: "refresh"}` |
+| DELETE | `/api/acp/agents` | ഒരു കസ്റ്റം ACP ഏജന്റിനെ നീക്കം ചെയ്യുക — query param: `?id=<agentId>`                                                                                                               |
 
 **പ്രതികരണ ഉദാഹരണം** (`GET /api/acp/agents`):
 
@@ -1506,23 +2111,24 @@ GET /.well-known/agent.json
 ```
 
 **ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ (ഡാഷ്ബോർഡ് `auth_token` കുക്കി) അല്ലെങ്കിൽ
-മാനേജ്മെന്റ് സ്കോപ്പുള്ള API കീ ആവശ്യമാണ്.
+മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീ ആവശ്യമാണ്.
 
-പൂർണ്ണ വിവരങ്ങൾക്ക് [ACP ഫ്രെയിംവർക്ക്](../frameworks/ACP.md) കാണുക.
+പൂർണ്ണ വിവരങ്ങൾക്ക് [ACP ചട്ടക്കൂട്](../frameworks/ACP.md) കാണുക.
 
 ---
 
 ## അനലിറ്റിക്സും നിരീക്ഷണക്ഷമതയും
 
-റൂട്ടിംഗ്, കംപ്രഷൻ, പ്രൊവൈഡർ വൈവിധ്യം എന്നിവ നിരീക്ഷിക്കുന്നതിനുള്ള തത്സമയ അനലിറ്റിക്സ്
-എൻഡ്പോയിന്റുകൾ. ഇവയാണ് `/dashboard/analytics/*` പേജുകൾക്ക് ശക്തി പകരുന്നത്.
+റൂട്ടിംഗ്, കംപ്രഷൻ, പ്രൊവൈഡർ വൈവിധ്യം എന്നിവ നിരീക്ഷിക്കുന്നതിനുള്ള തത്സമയ
+അനലിറ്റിക്സ് എൻഡ്പോയിന്റുകൾ. `/dashboard/analytics/*` പേജുകൾക്ക് ഇവയാണ്
+അടിസ്ഥാനം.
 
 ### ഓട്ടോ-റൂട്ടിംഗ് അനലിറ്റിക്സ്
 
-| രീതി | പാത                                  | വിവരണം                                                                                                             |
-| ---- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------ |
-| GET  | `/api/analytics/auto-routing`        | സമാഹരിച്ച ഓട്ടോ-റൂട്ടിംഗ് സ്ഥിതിവിവരക്കണക്കുകൾ: മൊത്തം കോളുകൾ, സ്ട്രാറ്റജി വിതരണം, ടിയർ വിതരണം, മുൻനിര പ്രൊവൈഡർമാർ |
-| GET  | `/api/analytics/auto-routing?days=7` | സമയപരിധി അടിസ്ഥാനമാക്കിയുള്ള സ്ഥിതിവിവരക്കണക്കുകൾ (സ്ഥിരസ്ഥിതി 24h)                                                |
+| Method | Path                                 | Description                                                                                                                  |
+| ------ | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/analytics/auto-routing`        | മൊത്തം കോളുകൾ, സ്ട്രാറ്റജി വിതരണം, ടിയർ വിതരണം, മുൻനിര പ്രൊവൈഡർമാർ എന്നിവയുടെ സമാഹരിച്ച ഓട്ടോ-റൂട്ടിംഗ് സ്ഥിതിവിവരക്കണക്കുകൾ |
+| GET    | `/api/analytics/auto-routing?days=7` | സമയപരിധി അടിസ്ഥാനമാക്കിയുള്ള സ്ഥിതിവിവരക്കണക്കുകൾ (ഡിഫോൾട്ട് 24h)                                                            |
 
 **പ്രതികരണ ഉദാഹരണം**:
 
@@ -1552,9 +2158,9 @@ GET /.well-known/agent.json
 
 ### കംപ്രഷൻ അനലിറ്റിക്സ്
 
-| രീതി | പാത                          | വിവരണം                                                                                          |
-| ---- | ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| GET  | `/api/analytics/compression` | സമാഹരിച്ച കംപ്രഷൻ സ്ഥിതിവിവരക്കണക്കുകൾ: ലാഭിച്ച ടോക്കണുകൾ, ലാഭശതമാനം, മോഡ് വിതരണം, എൻജിൻ ഉപയോഗം |
+| Method | Path                         | Description                                                                                                  |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| GET    | `/api/analytics/compression` | ടോക്കണുകൾ ലാഭിച്ചത്, ലാഭശതമാനം, മോഡ് വിതരണം, എഞ്ചിൻ ഉപയോഗം എന്നിവയുടെ സമാഹരിച്ച കംപ്രഷൻ സ്ഥിതിവിവരക്കണക്കുകൾ |
 
 **പ്രതികരണ ഉദാഹരണം**:
 
@@ -1581,9 +2187,9 @@ GET /.well-known/agent.json
 
 ### പ്രൊവൈഡർ വൈവിധ്യ ട്രാക്കിംഗ്
 
-| രീതി | പാത                        | വിവരണം                                                                                                                                       |
-| ---- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET  | `/api/analytics/diversity` | Shannon entropy അടിസ്ഥാനമാക്കിയുള്ള വൈവിധ്യ ട്രാക്കിംഗ്: പ്രൊവൈഡർമാർക്കിടയിലെ വ്യാപ്തി അളക്കുന്നതിലൂടെ ഒറ്റപ്പെട്ട പരാജയകേന്ദ്രങ്ങൾ തടയുന്നു |
+| Method | Path                       | Description                                                                                                           |
+| ------ | -------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/analytics/diversity` | ഷാനൺ എൻട്രോപ്പി അടിസ്ഥാനമാക്കിയുള്ള വൈവിധ്യ ട്രാക്കിംഗ്: പ്രൊവൈഡർമാരുടെ വ്യാപ്തി അളന്ന് ഒറ്റ പരാജയബിന്ദുക്കൾ തടയുന്നു |
 
 **പ്രതികരണ ഉദാഹരണം**:
 
@@ -1603,92 +2209,93 @@ GET /.well-known/agent.json
 }
 ```
 
-**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ അല്ലെങ്കിൽ മാനേജ്മെന്റ് സ്കോപ്പുള്ള API കീ ആവശ്യമാണ്.
+**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ അല്ലെങ്കിൽ മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീ
+ആവശ്യമാണ്.
 
 ---
 
 ## അഡ്മിൻ പ്രവർത്തനങ്ങൾ
 
-പ്രവർത്തനപരമായ മാനേജ്മെന്റിനായുള്ള അഡ്മിൻ-മാത്രം എൻഡ്പോയിന്റുകൾ.
+ഓപ്പറേഷണൽ മാനേജ്മെന്റിനായുള്ള അഡ്മിൻ-മാത്രം എൻഡ്പോയിന്റുകൾ.
 
-| രീതി | പാത                      | വിവരണം                                                                                              |
-| ---- | ------------------------ | --------------------------------------------------------------------------------------------------- |
-| GET  | `/api/admin/concurrency` | നിലവിലെ കൺകറൻസി പരിധികൾ വായിക്കുക (ആഗോളതലം + ഓരോ പ്രൊവൈഡറിനും)                                      |
-| POST | `/api/admin/concurrency` | കൺകറൻസി പരിധികൾ അപ്ഡേറ്റ് ചെയ്യുക — ബോഡി: `{global?: number, perProvider?: Record<string, number>}` |
+| രീതി | പാത്ത്                   | വിവരണം                                                                                               |
+| ---- | ------------------------ | ---------------------------------------------------------------------------------------------------- |
+| GET  | `/api/admin/concurrency` | നിലവിലെ കോൺകറൻസി പരിധികൾ വായിക്കുക (ഗ്ലോബൽ + ഓരോ പ്രൊവൈഡറിനും)                                       |
+| POST | `/api/admin/concurrency` | കോൺകറൻസി പരിധികൾ അപ്ഡേറ്റ് ചെയ്യുക — ബോഡി: `{global?: number, perProvider?: Record<string, number>}` |
 
-**ഓതന്റിക്കേഷൻ:** അഡ്മിൻ സ്കോപ്പുള്ള മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
+**ഓത്ത്:** അഡ്മിൻ സ്കോപ്പുള്ള മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
 
 ---
 
-## CLI ഉപകരണ മാനേജ്മെന്റ്
+## CLI ടൂളുകളുടെ മാനേജ്മെന്റ്
 
-OmniRoute-മായി സംയോജിപ്പിക്കുന്ന CLI ഉപകരണങ്ങൾ (antigravity, commandCode,
-devin-cli മുതലായവ) മാനേജ് ചെയ്യുക. പൂർണ്ണമായ പട്ടികയ്ക്കായി [പ്രൊവൈഡർ റഫറൻസ്](./PROVIDER_REFERENCE.md) കാണുക.
+OmniRoute-ുമായി സംയോജിപ്പിക്കുന്ന CLI ടൂളുകൾ മാനേജ് ചെയ്യുക (antigravity, commandCode,
+devin-cli മുതലായവ). പൂർണ്ണ പട്ടികയ്ക്കായി [പ്രൊവൈഡർ റഫറൻസ്](./PROVIDER_REFERENCE.md) കാണുക.
 
-| രീതി | പാത്ത്                                  | വിവരണം                                                                                                                                                                                           |
-| ---- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| GET  | `/api/cli-tools/all-statuses`           | എല്ലാ CLI ഉപകരണങ്ങളുടെയും നില (ഇൻസ്റ്റാൾ ചെയ്തിട്ടുണ്ടോ, പതിപ്പ്, അവസാനം കണ്ടത്)                                                                                                                 |
-| GET  | `/api/cli-tools/status`                 | ഒരു CLI ഉപകരണത്തിന്റെ വിശദമായ നില (`?tool=` ക്വറി)                                                                                                                                               |
-| POST | `/api/cli-tools/apply`                  | ഒരു ഉപകരണത്തിനായി സൃഷ്ടിച്ച കോൺഫിഗറേഷൻ എഴുതുക (`dryRun` പ്രിവ്യൂ നൽകുന്നു; കണ്ടെയ്നറൈസ് ചെയ്തിരിക്കുമ്പോൾ `422` + `containerEphemeralTarget`; `migration` ഒരു ലെഗസി Codex YAML സൂചിപ്പിക്കുന്നു) |
-| GET  | `/api/cli-tools/backups`                | CLI ഉപകരണ കോൺഫിഗറേഷൻ ബാക്കപ്പുകൾ പട്ടികപ്പെടുത്തുക                                                                                                                                               |
-| POST | `/api/cli-tools/backups`                | എല്ലാ CLI ഉപകരണ കോൺഫിഗറേഷനുകളുടെയും ബാക്കപ്പ് സൃഷ്ടിക്കുക                                                                                                                                        |
-| POST | `/api/cli-tools/backups`                | പുനഃസ്ഥാപിക്കൽ: ബോഡിയിൽ `{tool, backupId}` ഉൾപ്പെടുത്തി ഇതേ എൻഡ്പോയിന്റ് ഉപയോഗിക്കുന്നത് ആ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കുന്നു                                                                          |
-| GET  | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM പ്രോക്സിയുടെ നില ("antigravity-mitm" CLI ഉപകരണം)                                                                                                                                |
-| POST | `/api/cli-tools/antigravity-mitm/alias` | antigravity-mitm അപരനാമങ്ങൾ കോൺഫിഗർ ചെയ്യുക                                                                                                                                                      |
+| രീതി | പാത്ത്                                  | വിവരണം                                                                                                                                                                                               |
+| ---- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET  | `/api/cli-tools/all-statuses`           | എല്ലാ CLI ടൂളുകളുടെയും നില (ഇൻസ്റ്റാൾ ചെയ്തിട്ടുണ്ടോ, പതിപ്പ്, അവസാനം കണ്ട സമയം)                                                                                                                     |
+| GET  | `/api/cli-tools/status`                 | ഒരു CLI ടൂളിന്റെ നിലാ വിശദാംശങ്ങൾ (`?tool=` query)                                                                                                                                                   |
+| POST | `/api/cli-tools/apply`                  | ഒരു ടൂളിന്റെ ജനറേറ്റ് ചെയ്ത കോൺഫിഗ് എഴുതുക (`dryRun` പ്രിവ്യൂകൾ കാണിക്കുന്നു; കണ്ടെയ്നറൈസ് ചെയ്തിരിക്കുമ്പോൾ `422` + `containerEphemeralTarget`; `migration` ഒരു ലെഗസി Codex YAML രേഖപ്പെടുത്തുന്നു) |
+| GET  | `/api/cli-tools/backups`                | CLI ടൂൾ കോൺഫിഗറേഷൻ ബാക്കപ്പുകളുടെ പട്ടിക                                                                                                                                                             |
+| POST | `/api/cli-tools/backups`                | എല്ലാ CLI ടൂൾ കോൺഫിഗറേഷനുകളുടെയും ബാക്കപ്പ് സൃഷ്ടിക്കുക                                                                                                                                              |
+| POST | `/api/cli-tools/backups`                | പുനഃസ്ഥാപിക്കുക: ബോഡിയിൽ `{tool, backupId}` സഹിതം അതേ എൻഡ്പോയിന്റ് ഉപയോഗിച്ചാൽ ആ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കും                                                                                           |
+| GET  | `/api/cli-tools/antigravity-mitm`       | Antigravity MITM പ്രോക്സിയുടെ നില ("antigravity-mitm" CLI ടൂൾ)                                                                                                                                       |
+| POST | `/api/cli-tools/antigravity-mitm/alias` | antigravity-mitm അപരനാമങ്ങൾ കോൺഫിഗർ ചെയ്യുക                                                                                                                                                          |
 
-**പ്രാമാണീകരണം:** മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
+**ഓത്ത്:** മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
 
 ---
 
 ## ഏജന്റ് സ്കില്ലുകൾ
 
-AI ഏജന്റ് സ്കില്ലുകൾ മാനേജ് ചെയ്യുക (OpenAI-യുടെ ഇഷ്ടാനുസൃത GPT-കൾക്ക് സമാനമായവ, എന്നാൽ ഏജന്റുകൾക്കായി).
+AI ഏജന്റ് സ്കില്ലുകൾ മാനേജ് ചെയ്യുക (OpenAI-യുടെ കസ്റ്റം GPT-കൾക്ക് സമാനമായത്, എന്നാൽ ഏജന്റുകൾക്കായി).
 
-| രീതി   | പാത                          | വിവരണം                                                                                          |
-| ------ | ---------------------------- | ----------------------------------------------------------------------------------------------- |
-| GET    | `/api/agent-skills`          | എല്ലാ ഏജന്റ് സ്കില്ലുകളും ലിസ്റ്റ് ചെയ്യുക (ബിൽറ്റ്-ഇൻ + ഇഷ്ടാനുസൃതം)                           |
-| GET    | `/api/agent-skills/[id]`     | നിർദ്ദിഷ്ട ഏജന്റ് സ്കിൽ നേടുക                                                                   |
-| POST   | `/api/agent-skills`          | ഇഷ്ടാനുസൃത ഏജന്റ് സ്കിൽ സൃഷ്ടിക്കുക — ബോഡി: `{name, description, prompt, model?, temperature?}` |
-| PUT    | `/api/agent-skills/[id]`     | ഇഷ്ടാനുസൃത ഏജന്റ് സ്കിൽ അപ്ഡേറ്റ് ചെയ്യുക                                                       |
-| DELETE | `/api/agent-skills/[id]`     | ഇഷ്ടാനുസൃത ഏജന്റ് സ്കിൽ ഇല്ലാതാക്കുക                                                            |
-| GET    | `/api/agent-skills/[id]/raw` | അസംസ്കൃത പ്രോംപ്റ്റും മെറ്റാഡാറ്റയും നേടുക (നിർവഹണമില്ലാതെ)                                     |
-| POST   | `/api/agent-skills/generate` | സ്വാഭാവിക ഭാഷയിലുള്ള വിവരണത്തിൽനിന്ന് AI ഉപയോഗിച്ച് പുതിയൊരു സ്കിൽ ജനറേറ്റ് ചെയ്യുക             |
+| രീതി   | പാത്ത്                       | വിവരണം                                                                                           |
+| ------ | ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| GET    | `/api/agent-skills`          | എല്ലാ ഏജന്റ് സ്കില്ലുകളുടെയും പട്ടിക (ബിൽറ്റ്-ഇൻ + കസ്റ്റം)                                      |
+| GET    | `/api/agent-skills/[id]`     | നിർദ്ദിഷ്ട ഏജന്റ് സ്കിൽ നേടുക                                                                    |
+| POST   | `/api/agent-skills`          | ഒരു കസ്റ്റം ഏജന്റ് സ്കിൽ സൃഷ്ടിക്കുക — ബോഡി: `{name, description, prompt, model?, temperature?}` |
+| PUT    | `/api/agent-skills/[id]`     | ഒരു കസ്റ്റം ഏജന്റ് സ്കിൽ അപ്ഡേറ്റ് ചെയ്യുക                                                       |
+| DELETE | `/api/agent-skills/[id]`     | ഒരു കസ്റ്റം ഏജന്റ് സ്കിൽ ഇല്ലാതാക്കുക                                                            |
+| GET    | `/api/agent-skills/[id]/raw` | റോ പ്രോംപ്റ്റും മെറ്റാഡാറ്റയും നേടുക (എക്സിക്യൂഷൻ ഇല്ല)                                          |
+| POST   | `/api/agent-skills/generate` | സ്വാഭാവിക ഭാഷാ വിവരണത്തിൽ നിന്ന് ഒരു പുതിയ സ്കിൽ AI ഉപയോഗിച്ച് ജനറേറ്റ് ചെയ്യുക                  |
 
-**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ അല്ലെങ്കിൽ മാനേജ്മെന്റ് സ്കോപ്പുള്ള API കീ ആവശ്യമാണ്.
+**ഓത്ത്:** മാനേജ്മെന്റ് സെഷൻ അല്ലെങ്കിൽ മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീ ആവശ്യമാണ്.
 
 ---
 
-## കാഷ് മാനേജ്മെന്റ്
+## കാഷെ മാനേജ്മെന്റ്
 
-സെമാന്റിക് കാഷും റീസണിംഗ് കാഷും നിയന്ത്രിക്കുക.
+സെമാന്റിക് കാഷെയും റീസണിംഗ് കാഷെയും നിയന്ത്രിക്കുക.
 
-| രീതി   | പാത                    | വിവരണം                                                                                                                               |
-| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| GET    | `/api/cache`           | കാഷ് അവലോകനം: ആകെ എൻട്രികൾ, ഹിറ്റ് നിരക്ക്, ഡിസ്കിലെ വലുപ്പം                                                                         |
-| GET    | `/api/cache/entries`   | കാഷ് ചെയ്ത എൻട്രികളുടെ പട്ടിക (പേജിനേഷൻ സഹിതം)                                                                                       |
-| DELETE | `/api/cache/entries`   | കാഷ് എൻട്രികൾ ഇല്ലാതാക്കുക (ക്വറി പാരാമീറ്ററുകൾ പ്രകാരം ഫിൽട്ടർ ചെയ്യുക)                                                             |
-| GET    | `/api/cache/stats`     | വിശദമായ കാഷ് സ്ഥിതിവിവരക്കണക്കുകൾ (ഓരോ പ്രൊവൈഡറിനും ഓരോ മോഡലിനും)                                                                    |
-| GET    | `/api/cache/reasoning` | റീസണിംഗ് കാഷിന്റെ നില (റീസണിംഗ് റീപ്ലേയ്ക്കായി)                                                                                      |
-| DELETE | `/api/cache/reasoning` | റീസണിംഗ് കാഷ് മായ്ക്കുക — ക്വറി പാരാമീറ്ററുകൾ: `?toolCallId=<id>` (ഒന്ന്), `?provider=<p>`, അല്ലെങ്കിൽ പാരാമീറ്ററുകളില്ലാതെ (എല്ലാം) |
+| Method | Path                   | Description                                                                                                                                             |
+| ------ | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/cache`           | കാഷെ അവലോകനം: ആകെ എൻട്രികൾ, ഹിറ്റ് നിരക്ക്, ഡിസ്കിലെ വലുപ്പം                                                                                            |
+| GET    | `/api/cache/entries`   | കാഷ് ചെയ്ത എൻട്രികളുടെ പട്ടിക (പേജിനേഷനോടുകൂടെ)                                                                                                         |
+| DELETE | `/api/cache/entries`   | കാഷെ എൻട്രികൾ ഇല്ലാതാക്കുക (ക്വറി പാരാമീറ്ററുകൾ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക)                                                                             |
+| GET    | `/api/cache/stats`     | വിശദമായ കാഷെ സ്ഥിതിവിവരക്കണക്കുകൾ (ഓരോ പ്രൊവൈഡർ, ഓരോ മോഡൽ അടിസ്ഥാനത്തിൽ)                                                                                |
+| GET    | `/api/cache/reasoning` | റീസണിംഗ് കാഷെ നില (റീസണിംഗ് റീപ്ലേയ്ക്കായി)                                                                                                             |
+| DELETE | `/api/cache/reasoning` | റീസണിംഗ് കാഷെ മായ്ക്കുക — ക്വറി പാരാമീറ്ററുകൾ: `?toolCallId=<id>` (ഒറ്റത്തേക്ക്) അല്ലെങ്കിൽ `?provider=<p>` അല്ലെങ്കിൽ പാരാമീറ്ററുകളൊന്നുമില്ല (എല്ലാം) |
 
-**പ്രാമാണീകരണം:** മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
+**Auth:** മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
 
 ---
 
 ## മെമ്മറി സിസ്റ്റം
 
-സ്ഥിരമായ മെമ്മറി (FTS5 + വെക്റ്റർ എംബെഡ്ഡിങ്ങുകൾ) നിയന്ത്രിക്കുക.
+സ്ഥിരമായ മെമ്മറി നിയന്ത്രിക്കുക (FTS5 + വെക്റ്റർ എംബെഡ്ഡിംഗുകൾ).
 
-| രീതി   | പാത                | വിവരണം                                                                                                  |
-| ------ | ------------------ | ------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/memory`      | മെമ്മറി എൻട്രികളുടെ പട്ടിക (സ്കോപ്പ്, തരം, തിരയൽ ക്വറി എന്നിവ പ്രകാരം ഫിൽട്ടർ ചെയ്യുക)                  |
-| POST   | `/api/memory`      | പുതിയ മെമ്മറി എൻട്രി സൃഷ്ടിക്കുക — ബോഡി: `{scope, type, content, metadata?}`                            |
-| GET    | `/api/memory/[id]` | ഒരു നിർദ്ദിഷ്ട മെമ്മറി എൻട്രി നേടുക                                                                     |
-| PUT    | `/api/memory/[id]` | ഒരു മെമ്മറി എൻട്രി അപ്ഡേറ്റ് ചെയ്യുക                                                                    |
-| DELETE | `/api/memory/[id]` | ഒരു മെമ്മറി എൻട്രി ഇല്ലാതാക്കുക                                                                         |
-| GET    | `/api/memory?q=`   | മെമ്മറിയിൽ തിരയുക (FTS5 + വെക്റ്റർ) — അതേ പ്രതികരണത്തിൽ സ്ഥിതിവിവരക്കണക്കുകളും ഉൾപ്പെടുത്തിയിരിക്കുന്നു |
+| Method | Path               | Description                                                                                      |
+| ------ | ------------------ | ------------------------------------------------------------------------------------------------ |
+| GET    | `/api/memory`      | മെമ്മറി എൻട്രികളുടെ പട്ടിക (സ്കോപ്പ്, തരം, തിരയൽ ക്വറി എന്നിവ ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക)        |
+| POST   | `/api/memory`      | പുതിയ മെമ്മറി എൻട്രി സൃഷ്ടിക്കുക — ബോഡി: `{scope, type, content, metadata?}`                     |
+| GET    | `/api/memory/[id]` | നിർദ്ദിഷ്ട മെമ്മറി എൻട്രി നേടുക                                                                  |
+| PUT    | `/api/memory/[id]` | മെമ്മറി എൻട്രി അപ്ഡേറ്റ് ചെയ്യുക                                                                 |
+| DELETE | `/api/memory/[id]` | മെമ്മറി എൻട്രി ഇല്ലാതാക്കുക                                                                      |
+| GET    | `/api/memory?q=`   | മെമ്മറി തിരയുക (FTS5 + വെക്റ്റർ) — സ്ഥിതിവിവരക്കണക്കുകൾ അതേ പ്രതികരണത്തിൽ ഉൾപ്പെടുത്തിയിട്ടുണ്ട് |
 
-**പ്രാമാണീകരണം:** മാനേജ്മെന്റ് സെഷൻ അല്ലെങ്കിൽ മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീ ആവശ്യമാണ്.
+**Auth:** മാനേജ്മെന്റ് സെഷൻ അല്ലെങ്കിൽ മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീ ആവശ്യമാണ്.
 
 ---
 
@@ -1696,79 +2303,79 @@ AI ഏജന്റ് സ്കില്ലുകൾ മാനേജ് ചെ�
 
 ഇവന്റുകൾക്കായുള്ള വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷനുകൾ നിയന്ത്രിക്കുക.
 
-| രീതി   | പാത                             | വിവരണം                                                                               |
+| Method | Path                            | Description                                                                          |
 | ------ | ------------------------------- | ------------------------------------------------------------------------------------ |
 | GET    | `/api/webhooks`                 | എല്ലാ വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷനുകളുടെയും പട്ടിക                                       |
 | POST   | `/api/webhooks`                 | ഒരു വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷൻ സൃഷ്ടിക്കുക — ബോഡി: `{url, events[], secret?, active?}` |
-| GET    | `/api/webhooks/[id]`            | ഒരു നിർദ്ദിഷ്ട വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷൻ നേടുക                                        |
+| GET    | `/api/webhooks/[id]`            | നിർദ്ദിഷ്ട വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷൻ നേടുക                                            |
 | PUT    | `/api/webhooks/[id]`            | ഒരു വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷൻ അപ്ഡേറ്റ് ചെയ്യുക                                       |
 | DELETE | `/api/webhooks/[id]`            | ഒരു വെബ്ഹുക്ക് സബ്സ്ക്രിപ്ഷൻ ഇല്ലാതാക്കുക                                            |
-| GET    | `/api/webhooks/[id]/deliveries` | ഒരു വെബ്ഹുക്കിന്റെ ഡെലിവറി ചരിത്രം പട്ടികപ്പെടുത്തുക (വിജയ/പരാജയ ലോഗ്)               |
-| POST   | `/api/webhooks/[id]/test`       | ഒരു വെബ്ഹുക്കിലേക്ക് പരീക്ഷണ ഇവന്റ് അയയ്ക്കുക                                        |
+| GET    | `/api/webhooks/[id]/deliveries` | ഒരു വെബ്ഹുക്കിനായുള്ള ഡെലിവറി ചരിത്രത്തിന്റെ പട്ടിക (വിജയം/പരാജയം ലോഗ്)              |
+| POST   | `/api/webhooks/[id]/test`       | ഒരു വെബ്ഹുക്കിലേക്ക് ടെസ്റ്റ് ഇവന്റ് അയയ്ക്കുക                                       |
 
-**പ്രാമാണീകരണം:** മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
+**Auth:** മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
 
-എല്ലാ ഇവന്റ് തരങ്ങൾക്കും [വെബ്ഹുക്ക്സ് ഫ്രെയിംവർക്ക്](../frameworks/WEBHOOKS.md) കാണുക.
-
----
-
-## സ്കിൽസ് ഫ്രെയിംവർക്ക്
-
-സ്കിൽസ് (ഏജന്റിക് എക്സ്റ്റൻഷൻസ് ഫ്രെയിംവർക്ക്) മാനേജ് ചെയ്യുക.
-
-| മെത്തഡ് | പാത്ത്                   | വിവരണം                                                                                                    |
-| ------- | ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| GET     | `/api/skills`            | ഇൻസ്റ്റാൾ ചെയ്ത എല്ലാ സ്കിൽസും ലിസ്റ്റ് ചെയ്യുക (ബിൽറ്റ്-ഇൻ + കസ്റ്റം)                                    |
-| POST    | `/api/skills/install`    | ഒരു ലോക്കൽ പാത്തിൽ നിന്നോ URL-ൽ നിന്നോ ഒരു സ്കിൽ ഇൻസ്റ്റാൾ ചെയ്യുക                                        |
-| DELETE  | `/api/skills/[id]`       | ഒരു സ്കിൽ അൺഇൻസ്റ്റാൾ ചെയ്യുക                                                                             |
-| PUT     | `/api/skills/[id]`       | ഒരു സ്കിൽ എനേബിൾ അല്ലെങ്കിൽ ഡിസേബിൾ ചെയ്യുക — ബോഡി: `{enabled?: boolean, mode?: "on" \| "off" \| "auto"}` |
-| POST    | `/api/skills/executions` | ഒരു സ്കിൽ എക്സിക്യൂട്ട് ചെയ്യുക — ബോഡി: `{skillName, apiKeyId, input?, sessionId?}`                       |
-| GET     | `/api/skills/executions` | എല്ലാ സ്കിൽസിന്റെയും എക്സിക്യൂഷൻ ഹിസ്റ്ററി ലിസ്റ്റ് ചെയ്യുക (`?apiKeyId=` ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യുക)     |
-
-**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷനോ മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീയോ ആവശ്യമാണ്.
-
-പൂർണ്ണ വിവരങ്ങൾക്ക് [സ്കിൽസ് ഫ്രെയിംവർക്ക്](../frameworks/SKILLS.md) കാണുക.
+പൂർണ്ണമായ ഇവന്റ് തരങ്ങൾക്കായി [വെബ്ഹുക്കുകൾ ഫ്രെയിംവർക്ക്](../frameworks/WEBHOOKS.md) കാണുക.
 
 ---
 
-## പ്ലഗിനുകൾ
+## Skills Framework
 
-OmniRoute പ്ലഗിനുകൾ (മൂന്നാം കക്ഷി എക്സ്റ്റൻഷനുകൾ) മാനേജ് ചെയ്യുക.
+Skills (ഏജന്റിക് വിപുലീകരണ ഫ്രെയിംവർക്ക്) മാനേജ് ചെയ്യുക.
 
-| മെത്തഡ് | പാത്ത്                             | വിവരണം                                                |
-| ------- | ---------------------------------- | ----------------------------------------------------- |
-| GET     | `/api/plugins`                     | ഇൻസ്റ്റാൾ ചെയ്ത പ്ലഗിനുകൾ ലിസ്റ്റ് ചെയ്യുക            |
-| POST    | `/api/plugins/marketplace/install` | മാർക്കറ്റ്പ്ലേസിൽ നിന്ന് ഒരു പ്ലഗിൻ ഇൻസ്റ്റാൾ ചെയ്യുക |
-| DELETE  | `/api/plugins/[name]`              | ഒരു പ്ലഗിൻ അൺഇൻസ്റ്റാൾ ചെയ്യുക                        |
-| POST    | `/api/plugins/[name]/activate`     | ഒരു പ്ലഗിൻ ആക്റ്റിവേറ്റ് ചെയ്യുക                      |
-| POST    | `/api/plugins/[name]/deactivate`   | ഒരു പ്ലഗിൻ ഡീആക്റ്റിവേറ്റ് ചെയ്യുക                    |
-| GET     | `/api/plugins/[name]/config`       | പ്ലഗിൻ കോൺഫിഗറേഷൻ നേടുക                               |
-| PUT     | `/api/plugins/[name]/config`       | പ്ലഗിൻ കോൺഫിഗറേഷൻ അപ്ഡേറ്റ് ചെയ്യുക                   |
+| Method | Path                     | Description                                                                                                                   |
+| ------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/skills`            | ഇൻസ്റ്റാൾ ചെയ്ത എല്ലാ skills-ുകളും (built-in + custom) ലിസ്റ്റ് ചെയ്യുക                                                       |
+| POST   | `/api/skills/install`    | ഒരു പ്രാദേശിക പാതയിൽ നിന്നോ URL-ൽ നിന്നോ ഒരു skill ഇൻസ്റ്റാൾ ചെയ്യുക                                                          |
+| DELETE | `/api/skills/[id]`       | ഒരു skill അൺഇൻസ്റ്റാൾ ചെയ്യുക                                                                                                 |
+| PUT    | `/api/skills/[id]`       | ഒരു skill പ്രവർത്തനക്ഷമമാക്കുകയോ പ്രവർത്തനരഹിതമാക്കുകയോ ചെയ്യുക — body: `{enabled?: boolean, mode?: "on" \| "off" \| "auto"}` |
+| POST   | `/api/skills/executions` | ഒരു skill എക്സിക്യൂട്ട് ചെയ്യുക — body: `{skillName, apiKeyId, input?, sessionId?}`                                           |
+| GET    | `/api/skills/executions` | എല്ലാ skills-ുകളുടെയും എക്സിക്യൂഷൻ ചരിത്രം ലിസ്റ്റ് ചെയ്യുക (`?apiKeyId=` ഉപയോഗിച്ച് ഫിൽട്ടർ ചെയ്യാം)                         |
 
-**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
+**Auth:** management session അല്ലെങ്കിൽ management-scoped API key ആവശ്യമാണ്.
 
-പൂർണ്ണ വിവരങ്ങൾക്ക് [പ്ലഗിൻസ് ഫ്രെയിംവർക്ക്](../frameworks/PLUGIN_SDK.md) കാണുക.
-
----
-
-## ഷാഡോ റൂട്ടിംഗ്
-
-പ്രൊവൈഡർമാരുടെ ഷാഡോ / A-B താരതമ്യം **ഒരു സ്വതന്ത്ര REST സർഫേസ് അല്ല** — അത് കോംബോ റൂട്ടിംഗിലൂടെയാണ് കോൺഫിഗർ ചെയ്യുന്നത് ([ഓട്ടോ-കോംബോ](../routing/AUTO-COMBO.md) കാണുക). ഓരോ കോംബോയുടെയും താരതമ്യ മെട്രിക്സ് `GET /api/combos/metrics` വഴി ലഭ്യമാക്കുന്നു.
+പൂർണ്ണ വിവരങ്ങൾക്ക് [Skills Framework](../frameworks/SKILLS.md) കാണുക.
 
 ---
 
-## ഗാർഡ്റെയിലുകൾ
+## Plugins
 
-റൺടൈം ഗാർഡ്റെയിലുകൾ (PII ഡിറ്റക്ഷൻ, പ്രോംപ്റ്റ് ഇൻജക്ഷൻ ഡിറ്റക്ഷൻ, വിഷൻ ബ്രിഡ്ജിംഗ്) പരിശോധിക്കുക. എല്ലാ റിക്വസ്റ്റിലും ഗാർഡ്റെയിലുകൾ പ്രവർത്തിക്കുന്നു; ഓരോ കോളിലെയും ഒഴിവാക്കൽ `x-omniroute-disabled-guardrails` റിക്വസ്റ്റ് ഹെഡർ വഴിയാണ് — നിലനിൽക്കുന്ന എനേബിൾ/ഡിസേബിൾ സർഫേസ് ഇല്ല.
+OmniRoute plugins (മൂന്നാം കക്ഷി വിപുലീകരണങ്ങൾ) മാനേജ് ചെയ്യുക.
 
-| മെത്തഡ് | പാത്ത്                 | വിവരണം                                                                                          |
-| ------- | ---------------------- | ----------------------------------------------------------------------------------------------- |
-| GET     | `/api/guardrails`      | രജിസ്റ്റർ ചെയ്ത ഗാർഡ്റെയിലുകളും അവയുടെ സ്റ്റാറ്റസും ലിസ്റ്റ് ചെയ്യുക (പേര് / എനേബിൾഡ് / മുൻഗണന) |
-| POST    | `/api/guardrails/test` | ഒരു സാമ്പിൾ ഇൻപുട്ടിൽ പ്രീ-കോൾ പൈപ്പ്ലൈൻ ഡ്രൈ-റൺ ചെയ്യുക — ബോഡി: `{input, disabledGuardrails?}` |
+| Method | Path                               | Description                                       |
+| ------ | ---------------------------------- | ------------------------------------------------- |
+| GET    | `/api/plugins`                     | ഇൻസ്റ്റാൾ ചെയ്ത plugins ലിസ്റ്റ് ചെയ്യുക          |
+| POST   | `/api/plugins/marketplace/install` | marketplace-ൽ നിന്ന് ഒരു plugin ഇൻസ്റ്റാൾ ചെയ്യുക |
+| DELETE | `/api/plugins/[name]`              | ഒരു plugin അൺഇൻസ്റ്റാൾ ചെയ്യുക                    |
+| POST   | `/api/plugins/[name]/activate`     | ഒരു plugin സജീവമാക്കുക                            |
+| POST   | `/api/plugins/[name]/deactivate`   | ഒരു plugin നിർജ്ജീവമാക്കുക                        |
+| GET    | `/api/plugins/[name]/config`       | plugin കോൺഫിഗറേഷൻ നേടുക                           |
+| PUT    | `/api/plugins/[name]/config`       | plugin കോൺഫിഗറേഷൻ അപ്ഡേറ്റ് ചെയ്യുക               |
 
-**ഓതന്റിക്കേഷൻ:** മാനേജ്മെന്റ് സെഷൻ ആവശ്യമാണ്.
+**Auth:** management session ആവശ്യമാണ്.
 
-പൂർണ്ണ വിവരങ്ങൾക്ക് [സുരക്ഷ > ഗാർഡ്റെയിലുകൾ](../security/GUARDRAILS.md) കാണുക.
+പൂർണ്ണ വിവരങ്ങൾക്ക് [Plugins Framework](../frameworks/PLUGIN_SDK.md) കാണുക.
+
+---
+
+## Shadow Routing
+
+Providers-ന്റെ Shadow / A-B താരതമ്യം **സ്വതന്ത്ര REST surface അല്ല** — ഇത് combo routing വഴി കോൺഫിഗർ ചെയ്യുന്നു ([Auto-Combo](../routing/AUTO-COMBO.md) കാണുക). ഓരോ combo-യുടെയും താരതമ്യ മെട്രിക്കുകൾ `GET /api/combos/metrics` വഴി ലഭ്യമാക്കുന്നു.
+
+---
+
+## ഗാർഡ്രെയിലുകൾ
+
+റൺടൈം ഗാർഡ്റെയിലുകൾ പരിശോധിക്കുക (PII ഡിറ്റക്ഷൻ, പ്രോംപ്റ്റ് ഇഞ്ചക്ഷൻ ഡിറ്റക്ഷൻ, വിഷൻ ബ്രിഡ്ജിംഗ്). എല്ലാ അഭ്യർത്ഥനകളിലും ഗാർഡ്രെയിലുകൾ പ്രവർത്തിക്കുന്നു; ഓരോ കോളിനും ഒഴിവാക്കൽ `x-omniroute-disabled-guardrails` അഭ്യർത്ഥന തലക്കെട്ട് വഴിയാണ് (അത് `block` മോഡിൽ `prompt-injection` ഓഫ് ചെയ്യുന്നില്ല) — സ്ഥിരമായ enable/disable പ്രതലമില്ല.
+
+| രീതി | പാത                    | വിവരണം                                                                                                        |
+| ---- | ---------------------- | ------------------------------------------------------------------------------------------------------------- |
+| GET  | `/api/guardrails`      | രജിസ്റ്റർ ചെയ്ത ഗാർഡ്റെയിലുകളും അവയുടെ സ്റ്റാറ്റസും (പേര് / പ്രവർത്തനക്ഷമമാക്കിയത് / മുൻഗണന) ലിസ്റ്റ് ചെയ്യുക |
+| POST | `/api/guardrails/test` | ഒരു സാമ്പിൾ ഇൻപുട്ട് — ബോഡിയിൽ പ്രീ-കോൾ പൈപ്പ്ലൈൻ ഡ്രൈ-റൺ ചെയ്യുക: `{input, disabledGuardrails?}`             |
+
+**അംഗീകാരം:** മാനേജ്മെൻ്റ് സെഷൻ ആവശ്യമാണ്.
+
+പൂർണ്ണ വിവരങ്ങൾക്ക് [സെക്യൂരിറ്റി > Guardrails](../security/GUARDRAILS.md) കാണുക.
 
 ---
 
@@ -1776,13 +2383,12 @@ OmniRoute പ്ലഗിനുകൾ (മൂന്നാം കക്ഷി എ
 
 ## പ്രാമാണീകരണം
 
-നാല് ക്രെഡൻഷ്യൽ വിഭാഗങ്ങളെക്കുറിച്ചും (ഡാഷ്ബോർഡ് സെഷൻ, ലോക്കൽ CLI ടോക്കൺ, `oma_live_…` ആക്സസ്
-ടോക്കൺ, മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീ) അവ ഇൻഫറൻസ് കീകളിൽനിന്ന് എങ്ങനെ വ്യത്യാസപ്പെട്ടിരിക്കുന്നുവെന്നും അറിയാൻ [മാനേജ്മെന്റ് പ്രാമാണീകരണം](../guides/MANAGEMENT-AUTH.md) കാണുക.
+നാല് ക്രെഡൻഷ്യൽ കുടുംബങ്ങളെക്കുറിച്ചും (ഡാഷ്ബോർഡ് സെഷൻ, പ്രാദേശിക CLI ടോക്കൺ, `oma_live_…` ആക്സസ് ടോക്കൺ, മാനേജ്-സ്കോപ്പുള്ള API കീ) അവ inference കീകളിൽ നിന്ന് എങ്ങനെ വ്യത്യസ്തമാണെന്നും അറിയാൻ [Management Authentication](../guides/MANAGEMENT-AUTH.md) കാണുക.
 
 - ഡാഷ്ബോർഡ് റൂട്ടുകൾ (`/dashboard/*`) `auth_token` കുക്കി ഉപയോഗിക്കുന്നു
-- ലോഗിൻ സേവ് ചെയ്ത പാസ്വേഡ് ഹാഷ് ഉപയോഗിക്കുന്നു; ലഭ്യമല്ലെങ്കിൽ `INITIAL_PASSWORD` ഉപയോഗിക്കുന്നു
+- ലോഗിൻ സംരക്ഷിച്ച പാസ്വേഡ് ഹാഷ് ഉപയോഗിക്കുന്നു; fallback ആയി `INITIAL_PASSWORD` ഉപയോഗിക്കുന്നു
 - `/api/settings/require-login` വഴി `requireLogin` ടോഗിൾ ചെയ്യാം
-- `REQUIRE_API_KEY=true` ആയിരിക്കുമ്പോൾ `/v1/*` റൂട്ടുകൾക്ക് ഐച്ഛികമായി Bearer API കീ ആവശ്യമാണ്
-- ഈ റഫറൻസിലെ "മാനേജ്മെന്റ് ടോക്കൺ" / "മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീ" എന്നത് ആ ഗൈഡിലുള്ള വിഭാഗങ്ങളിലൊന്നിനെയാണ് സൂചിപ്പിക്കുന്നത് — നിർവചിക്കാത്ത മറ്റൊരു രഹസ്യ തരത്തെയല്ല
+- `REQUIRE_API_KEY=true` ആയിരിക്കുമ്പോൾ `/v1/*` റൂട്ടുകൾക്ക് ഓപ്ഷണലായി Bearer API കീ ആവശ്യമാണ്
+- ഈ റഫറൻസിലെ "management token" / "management-scoped API key" എന്നത് ആ ഗൈഡിലെ ഏതെങ്കിലും ഒരു കുടുംബത്തെയാണ് സൂചിപ്പിക്കുന്നത് — നിർവചിക്കാത്ത മറ്റൊരു രഹസ്യ തരത്തെയല്ല
 
-> **പിന്നോട്ടുള്ള അനുയോജ്യത തകർക്കുന്ന മാറ്റം (v3.8.0)** — `/api/v1/agents/tasks/*` റൂട്ടുകൾക്കും കൂൾഡൗൺ മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകൾക്കും ഇപ്പോൾ **മാനേജ്മെന്റ് പ്രാമാണീകരണം** (ഡാഷ്ബോർഡ് `auth_token` കുക്കി അല്ലെങ്കിൽ മാനേജ്മെന്റ്-സ്കോപ്പുള്ള API കീ) ആവശ്യമാണ്. മുമ്പ് പ്രാമാണീകരണമില്ലാതെ ഈ റൂട്ടുകൾ വിളിച്ചിരുന്ന ക്ലയന്റുകൾക്ക് `401 Unauthorized` ലഭിക്കും. commit `588a0333` (`fix(auth): require management auth for agent and cooldown APIs`) കാണുക.
+> **Breaking change (v3.8.0)** — `/api/v1/agents/tasks/*` ഉം cooldown മാനേജ്മെന്റ് എൻഡ്പോയിന്റുകളും ഇപ്പോൾ **management auth** (ഡാഷ്ബോർഡ് `auth_token` കുക്കി അല്ലെങ്കിൽ മാനേജ്-സ്കോപ്പുള്ള API കീ) ആവശ്യപ്പെടുന്നു. മുമ്പ് ഈ റൂട്ടുകൾ പ്രാമാണീകരണമില്ലാതെ വിളിച്ച ക്ലയന്റുകൾക്ക് `401 Unauthorized` ലഭിക്കും. `588a0333` (`fix(auth): require management auth for agent and cooldown APIs`) എന്ന commit കാണുക.

@@ -33,38 +33,38 @@ Search Tools Studio `/dashboard/search-tools` səhifəsini sadə axtarış sına
 
 ---
 
-## Tablar
+## Nişanlar
 
-### Axtarış Tabı
+### Axtarış Tab
 
-Mövcud `SearchForm` + `ResultsPanel` + `RerankPanel` komponentlərini taba çevirir:
+Mövcud `SearchForm` + `ResultsPanel` + `RerankPanel` -ni nişana çevirir:
 
-- Sorğu → nəticələr (başlıq, URL, fraqment, uyğunluq xalı).
-- Konfiqurasiya panelində provayder metadatası (xərc, kvota, status).
-- Yenidən sıralama bölməsi: yenidən sıralama modelini seçir, nəticələri yenidən sıralayır və `positionDelta` dəyərini göstərir.
-- Heç bir axtarış provayderi konfiqurasiya edilmədikdə fəaliyyətə çağırış düyməsi olan boş vəziyyət.
+- Sorğu → nəticələri (başlıq, URL, parça, uyğunluq hesabı).
+- Konfiqurasiya panelində provayder metadatası (qiymət, kvota, status).
+- Yenidən sıralama bölməsi: yenidən sıralama modeli seçin, nəticələri yenidən sıralayın, `positionDelta` göstərin.
+- Heç bir axtarış provayderi konfiqurasiya edilmədikdə CTA ilə boş vəziyyət.
 - `SearchHistory.tsx` vasitəsilə axtarış tarixçəsi.
 - `POST /v1/search` çağırır (mövcud son nöqtə, dəyişiklik yoxdur).
 
-### Məlumat Çıxarma Tabı
+### Scrape Tab
 
-`POST /v1/web/fetch` vasitəsilə URL-dən məzmun çıxarmaq üçün yeni tab (05-ci planda yaradılıb):
+`POST /v1/web/fetch` vasitəsilə URL dan məzmun çıxarmaq üçün yeni tab (plan 05-də yaradılmışdır):
 
-- Daxiletmə: URL + tam səhifə keçidi + format seçicisi (markdown / mətn / HTML).
-- Göndər → gətir → `ScrapeResult.tsx` komponentində göstər.
-- `ScrapeResult` markdown önizləməsini və xam görünüş keçidini göstərir.
-- Limit: cavab gövdəsi **256 KB**-dan böyükdürsə, istifadəçi interfeysi `(qısaldılıb, xam məzmuna bax)` göstərir və xam məzmunu Monaco modalında açır (D21).
-- Metadata paneli: provayder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search), gecikmə, xərc, cavab ölçüsü, keçidlərin sayı.
-- `useScrapeFetch.ts` hukundan istifadə edir.
+- Daxiletmə: URL + tam səhifəli keçid + format seçicisi (markdown / text / HTML).
+- → gətir → render `ScrapeResult.tsx` göndərin.
+- `ScrapeResult` markdown preview + raw keçidini göstərir.
+- Cap: cavab bədən > əgər** 256 KB** , UI `(truncated, view raw)` göstərir və Monako modalında xam (D21) açır.
+- Metadata paneli: provayder (firecrawl/jina-reader/tavily-search/tinyfish/nimble-search/anysearch-search/parallel-search/keenable-search), gecikmə, qiymət, cavab ölçüsü, keçidlərin sayı.
+- `useScrapeFetch.ts` çəngəlindən istifadə edir.
 
-### Müqayisə Tabı
+### Nişanı müqayisə edin
 
-Eyni sorğunu/URL-i paralel olaraq ən çoxu **4 provayderdə** icra edir (D22):
+qədər eyni query/URL çalışır** Paralel olaraq 4 provayder** (D22):
 
-- Hər provayder üçün yanaşı sütunlar.
-- Göstəricilər: gecikmə, xərc, nəticələrin sayı, cavab ölçüsü.
-- Axtarış üçün URL üst-üstə düşməsinin hesablanması (ilkin nəticə ilə ortaq URL-lərin sayı).
-- Hər provayder üçün `POST /v1/search` (axtarış) və ya `POST /v1/web/fetch` (məlumat çıxarma) çağırır.
+- Provayder üçün yan-yana sütunlar.
+- Metriklər: gecikmə, xərc, nəticə sayı, cavab ölçüsü.
+- axtarış üçün URL üst-üstə düşmə hesablaması (paylaşılan URLs sayı və ilkin nəticə).
+- Provayderə görə `POST /v1/search` (axtarış) və ya `POST /v1/web/fetch` (scrape) çağırır.
 
 ---
 
@@ -99,13 +99,27 @@ Eyni sorğunu/URL-i paralel olaraq ən çoxu **4 provayderdə** icra edir (D22):
 
 ## Provayder kataloqu
 
-`ProviderCatalog.tsx`, `GET /api/search/providers`-dən tam provayder siyahısını təqdim edir
-(F4-də fetch provayderlərini daxil etmək üçün genişləndirilib):
+### DeepSeek Axtarış və Alma
 
-| `kind` | `"search"` (20 provayder) və ya `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, nimble-search, anysearch-search) |
+The**DeepSeek Axtar** kart altındadır** Provayderləri axtarın** `/dashboard/providers` da, həm Axtarış, həm də Alma imkanları ilə. O, DeepSeek chat modelindən asılı olmayaraq müstəqil DeepSeek alətlərindən APIs istifadə edir. `deepseek-search`-a DeepSeek API açarı əlavə edin və ya axtarış və gətirmə marşrutlarının aktiv `deepseek` söhbət bağlantısını yenidən istifadə etməsinə icazə verin. API açarı ilə əlaqə məhdudiyyətləri hələ də həmin ehtiyat üçün tətbiq edilir.
 
-Status sorğu zamanı etimadnamələrin mövcud olub-olmadığı və bütün
-açarların hazırda gözləmə müddətində olub-olmadığı yoxlanılaraq **müəyyən edilir**.
+`POST /v1/search` yalnız sorğu onu adlandırdıqda DeepSeek Axtarışdan istifadə edir. `provider` olmayan sorğu, hətta DeepSeek bağlantısı aktiv olduqda belə, digər axtarış provayderləri arasında seçim etməyə davam edir.
+
+`provider: "deepseek-search"` `POST /v1/search` və ya `POST /v1/web/fetch` ilə istifadə edin (mövcud MCP veb alətləri vasitəsilə də mövcuddur). Axtarış əlavə olaraq `deepseek` ləqəbini qəbul edir. Axtarış veb nəticələrini, 1-50 nəticəni və filtrlər daxil olmaqla 1-128 Unicode simvoldan ibarət sorğuları dəstəkləyir. `domain_filter`, `language` və day/week/month/year `time_range` xəritəsi operatorları sorğulamaq üçün. Mövcud sorğu operatorları qorunur. `provider_options` `need_content`, `ori_question` və IP əsaslı `localization` dəstəkləyir; `content_options.full_page` həmçinin `need_content` imkan verir.
+
+Ölkə, səhifələmə ofseti, saatlıq diapazonlar və `content_options.max_characters` səssizcə nəzərə alınmaq əvəzinə rədd edilir. Fetch daxil edilmiş etimadnaməsi olmadan HTTP(S) URLs qəbul edir, yalnız Markdown qaytarır, qaytarılan məzmunu 100.000 simvolla əhatə edir və tarama dərinliyini və seçiciləri gözləməyi dəstəkləmir. Hər iki yuxarı axın nöqtəsi sabitdir və API açarını qorumaq üçün yönləndirmələr deaktiv edilib.
+
+Hər bir uğurlu, boş olmayan yuxarı axın sorğusu xərcləri** 0,00075 dollar** , nəticə sayından asılı olmayaraq. Boş axtarış nəticələri və uğursuzluqlar sıfıra başa gəlir; keşlənmiş axtarış cavabları başqa bir yuxarı zəng etmir. Bu, müstəqil API qiymətləridir: DeepSeek-nin server tərəfi alətləri vasitəsilə həyata keçirilən model axtarışları sorğuya görə hesablanmır (yalnız model nişanlarıdır). [Rəsmi Axtarış və Alma bələdçisinə](https://api-docs.deepseek.com/guides/search/) baxın.
+
+### Kataloq cavabı
+
+`ProviderCatalog.tsx` `GET /api/search/providers` -dən tam provayder siyahısını təqdim edir (gəlmə təminatçılarını daxil etmək üçün F4-də genişləndirilib):
+
+| `kind` | `"search"` (24 provayder) və ya `"fetch"` (firecrawl, jina-reader, tavily-search, tinyfish, çevik axtarış, anysearch-search, parallel-search, peenable-search) |
+
+Vəziyyət belədir** sorğu zamanı əldə edilir** etimadnamələrin olub-olmadığını və bütün açarların hazırda soyuma müddətində olub olmadığını yoxlayaraq.
+
+`codex-search` (Codex Web Search ) öz açarı yoxdur: o, bağlı Codex (ChatGPT) hesabını təkrar istifadə edir, ona görə də hər axtarış ChatGPT abunə kvotası sərf edir və təxminən 10-40 s çəkir. Sorğu onu adlandırdıqda işləyir; avtomatik seçim üçün `CODEX_SEARCH_AUTO_FALLBACK_ENABLED` xüsusiyyət bayrağı lazımdır (defolt olaraq söndürülür).
 
 ---
 
@@ -117,18 +131,18 @@ API açarı üçün yer tutucu həmişə `$OMNIROUTE_API_KEY`-dir (D11, Playgrou
 
 ---
 
-## Backend dəyişiklikləri
+## Backend Dəyişiklikləri
 
-Bu funksiya üçün yalnız bir backend dəyişikliyinə ehtiyac oldu:
+Bu xüsusiyyət üçün yalnız bir backend dəyişikliyi lazım idi:
 
 ### Genişləndirilmiş `GET /api/search/providers`
 
-`src/app/api/search/providers/route.ts` aşağıdakı məqsədlərlə genişləndirildi:
+`src/app/api/search/providers/route.ts` uzadıldı:
 
-- Bütün 6 fetch provayderini (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`) massiva daxil etmək.
-- Hər elementə `kind: "search" | "fetch"` əlavə etmək.
-- Cari etimadnamə vəziyyətindən müəyyən edilən `status: "configured" | "missing" | "rate_limited"` əlavə etmək.
-- Geriyə uyğunluğu qorumaq — mövcud sahələr (`id`, `name` və s.) dəyişdirilməyib.
+- Hər bir gətirmə provayderini (`firecrawl`, `jina-reader`, `tavily-search`, `tinyfish`, `nimble-search`, `anysearch-search`, `parallel-search`, `keenable-search`) massivə daxil edin.
+- Hər bir elementə `kind: "search" | "fetch"` əlavə edin.
+- Canlı etimadnamə vəziyyətindən əldə edilmiş `status: "configured" | "missing" | "rate_limited"` əlavə edin.
+- Mövcud sahələrin ( —, `name` və s `id`) geriyə uyğun uyğunluğunu dəyişməz olaraq qoruyun.
 
 ---
 

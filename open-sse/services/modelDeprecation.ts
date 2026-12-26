@@ -22,10 +22,10 @@ const BUILT_IN_ALIASES: Record<string, string> = {
   "gemini-2.0-flash": "gemini-2.5-flash",
   "gemini-2.0-flash-lite": "gemini-3.1-flash-lite",
   "gemini-3.1-flash-lite-preview": "gemini-3.1-flash-lite",
-  // #11503: the catalog spells this one with hyphens ("gemini-3-1-pro-high"); the
-  // dotted form is not a routable id, so the rewrite used to guarantee a 404.
+  // #11503: the catalog spells these with hyphens ("gemini-3-1-pro-high"); the dotted
+  // forms are not routable ids, so the rewrite used to guarantee a 404.
   "gemini-3-pro-high": "gemini-3-1-pro-high",
-  "gemini-3-pro-low": "gemini-3.1-pro-low",
+  "gemini-3-pro-low": "gemini-3-1-pro-low",
   // Retired free Gemma (was in the gemini-free pool) → current gemini-free model
   "gemma-4": "gemini-3.1-flash-lite",
 
@@ -55,6 +55,17 @@ const BUILT_IN_ALIASES: Record<string, string> = {
   // (alibaba, qwen-cloud, kilocode, clinepass, xkiro, opencode-go — #14181) are
   // exempted by the provider-aware check in resolveModelAlias.
   "qwen3.8-max": "qwen3.8-max-preview",
+
+  // OpenCode Zen rotated its free DeepSeek snapshot on 2026-10-18: the upstream
+  // catalog now serves `deepseek-v4.1-flash-free` and rejects the old id with
+  // `400 Model is unavailable`. Clients pinned to the old id keep working.
+  "deepseek-v4-flash-free": "deepseek-v4.1-flash-free",
+
+  // OpenCode Zen deprecated its free MiMo V2.5 snapshot on 2026-10-21: the
+  // upstream answers the old id with `410 Model mimo-v2.5-free has been
+  // deprecated. Use mimo-v2.6-flash-free instead.` Clients pinned to the old id
+  // keep working.
+  "mimo-v2.5-free": "mimo-v2.6-flash-free",
 
   // Mistral short aliases
   "mistral-large": "mistral-large-latest",

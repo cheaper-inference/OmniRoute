@@ -1,5 +1,9 @@
 "use client";
 
+import Icon from "@/shared/components/Icon";
+import { Spinner } from "@/shared/components/Loading";
+import { Button, Progress } from "@/shared/components";
+
 /**
  * ConnectionQuotaPanel — per-account usage/limits strip rendered under each
  * connection row on the provider detail page.
@@ -11,7 +15,7 @@
  * module follows the established pattern (home/ProviderQuotaWidget.tsx).
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   parseQuotaData,
@@ -30,6 +34,8 @@ export interface ConnectionQuotaPanelProps {
   cache?: ProviderQuotaCacheEntry | null;
   refreshing?: boolean;
   onRefresh?: () => void;
+  /** A provider can replace the default action to report per-account refresh outcomes. */
+  refreshAction?: ReactNode;
 }
 
 interface QuotaRowLike {
@@ -109,6 +115,7 @@ export default function ConnectionQuotaPanel({
   cache,
   refreshing,
   onRefresh,
+  refreshAction,
 }: ConnectionQuotaPanelProps) {
   const t = useTranslations("providers");
   const locale = useLocale();
@@ -128,11 +135,11 @@ export default function ConnectionQuotaPanel({
   }, [cache, providerKey]);
 
   const messageRow = rows.length === 1 && rows[0].message ? rows[0] : null;
-  // Failed fetches keep the previous cache but leave `message` set; show it
-  // whenever there is nothing else to render (claude folds it into an error
-  // row, other providers keep it next to stale/empty quotas).
-  const messageText =
-    messageRow?.message ?? (rows.length === 0 && cache?.message ? cache.message : null);
+  // Failed fetches keep the previous cache but leave `message` set; surface it
+  // whenever it exists, not only when no rows parsed (claude folds it into an
+  // error row, others — e.g. xiaomi-mimo's self-tracked fallback — keep it
+  // beside real quota rows, where hiding it makes local counters look live).
+  const messageText = messageRow?.message ?? (cache?.message ? cache.message : null);
   const creditRows = rows.filter((r) => r.isCredits || r.isResetCredits);
   const windowRows = rows.filter(
     (r) => !r.isCredits && !r.isResetCredits && quotaWindowRank(r.name) !== null && !r.message
@@ -176,25 +183,27 @@ export default function ConnectionQuotaPanel({
     return countdown ? `${label} — ${t("quotaResetIn", { time: countdown })}` : label;
   }
 
-  const refreshControl = onRefresh ? (
-    <button
-      type="button"
-      onClick={onRefresh}
-      disabled={refreshing}
-      className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-medium text-text-muted hover:text-primary disabled:opacity-50 disabled:cursor-not-allowed"
-      title={t("quotaRefresh")}
-    >
-      <span className={`material-symbols-outlined text-[13px] ${refreshing ? "animate-spin" : ""}`}>
-        refresh
-      </span>
-    </button>
-  ) : null;
+  const refreshControl =
+    refreshAction ??
+    (onRefresh ? (
+      <Button
+        variant="ghost"
+        size="icon-2xs"
+        tone="muted"
+        onClick={onRefresh}
+        disabled={refreshing}
+        title={t("quotaRefresh")}
+        aria-label={t("quotaRefresh")}
+      >
+        {refreshing ? <Spinner decorative size="xs" /> : <Icon name="refresh" size={13} />}
+      </Button>
+    ) : null);
 
   // No cached data at all — offer the first fetch inline instead of an empty strip.
   if (!cache) {
     return (
       <div className="mt-2 flex items-center gap-2 text-xs text-text-muted">
-        <span className="material-symbols-outlined text-[13px] opacity-60">data_usage</span>
+        <Icon name="data_usage" size={13} className="opacity-60" />
         <span>{t("quotaNoData")}</span>
         {refreshControl}
       </div>
@@ -205,7 +214,7 @@ export default function ConnectionQuotaPanel({
     <div className="mt-2">
       <div className="flex flex-wrap items-center gap-1.5 text-xs">
         {messageText ? (
-          <span className="text-amber-500" title={messageText}>
+          <span className="text-warning" title={messageText}>
             {messageText}
           </span>
         ) : (
@@ -246,7 +255,7 @@ export default function ConnectionQuotaPanel({
             className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-medium text-text-muted"
             style={{ background: "rgba(120,120,120,0.12)" }}
           >
-            <span className="material-symbols-outlined text-[13px]">toll</span>
+            <Icon name="toll" size={13} />
             {renderUsedText(row)}
           </span>
         ))}
@@ -276,20 +285,19 @@ export default function ConnectionQuotaPanel({
         )}
         {refreshControl}
         {updatedAgo && !refreshing ? (
-          <span className="text-[11px] text-text-muted/70">{updatedAgo}</span>
+          <span className="text-2xs text-text-muted/70">{updatedAgo}</span>
         ) : null}
         {hasDetails && (
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="icon-2xs"
+            tone="muted"
+            icon={expanded ? "expand_less" : "expand_more"}
             aria-expanded={expanded}
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex items-center px-1 py-0.5 rounded text-[11px] font-medium text-text-muted hover:text-primary"
             title={t("quotaDetails")}
-          >
-            <span className="material-symbols-outlined text-[14px]">
-              {expanded ? "expand_less" : "expand_more"}
-            </span>
-          </button>
+            aria-label={t("quotaDetails")}
+          />
         )}
       </div>
 
@@ -318,15 +326,15 @@ export default function ConnectionQuotaPanel({
                 {isCreditRow || remaining === null ? (
                   <span className="flex-1" />
                 ) : (
-                  <span className="h-1.5 flex-1 rounded-full overflow-hidden bg-black/[0.06] dark:bg-white/[0.06]">
-                    <span
-                      className="block h-full rounded-full"
-                      style={{
-                        width: `${Math.min(100, Math.max(0, remaining))}%`,
-                        background: colors?.bar,
-                      }}
-                    />
-                  </span>
+                  <Progress
+                    size="sm"
+                    semantics="meter"
+                    animate={false}
+                    aria-label={row.displayName || row.name}
+                    value={Math.min(100, Math.max(0, remaining))}
+                    color={colors?.bar}
+                    className="flex-1"
+                  />
                 )}
                 <span
                   className="w-44 shrink-0 text-right tabular-nums text-text-muted"
@@ -334,7 +342,7 @@ export default function ConnectionQuotaPanel({
                 >
                   {renderUsedText(row)}
                   {countdown ? (
-                    <span className="block text-[10px] opacity-70">
+                    <span className="block text-3xs opacity-70">
                       {t("quotaResetIn", { time: countdown })}
                     </span>
                   ) : null}

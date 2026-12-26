@@ -25,83 +25,114 @@ omniroute launch --profile glm52  # Claude Code ag úsáid glm/glm-5.2 trí Omni
 
 ---
 
-## Conas a nascann Claude Code le geata
+## Conas a nascann Cód Claude le geata
 
-Déanann Claude Code cumarsáid le **Anthropic Messages API** agus treoraítear é chuig
-críochphointe saincheaptha le hathróga timpeallachta (níl bratach `--base-url` aige):
+Claude Cód cainteanna an** Teachtaireachtaí Anthropic API** agus tá sé dírithe ar chríochphointe saincheaptha le hathróga timpeallachta (níl aon bhratach `--base-url` aige):
 
-| Athróg                                       | Cuspóir                                                                                                        |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `ANTHROPIC_BASE_URL`                         | Fréamh-URL an gheata (cuireann Claude Code `/v1/messages` leis). **Gan iarmhír `/v1`.**                        |
-| `ANTHROPIC_AUTH_TOKEN`                       | Seoltar mar `Authorization: Bearer …` é — úsáid do chomhartha rochtana / eochair API OmniRoute                 |
-| `ANTHROPIC_API_KEY`                          | Rogha eile: seoltar mar `x-api-key` é. Má tá an dá cheann socraithe, bíonn tosaíocht ag `ANTHROPIC_AUTH_TOKEN` |
-| `ANTHROPIC_MODEL`                            | Cuir samhail shonrach i bhfeidhm (sáraíonn sé réamhshocrú roghnóir `/model`)                                   |
-| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → liostaíonn an roghnóir dúchasach `/model` samhlacha `claude*`/`anthropic*` ó `/v1/models`                |
-| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | Cuir teorainn le comharthaí aschuir in aghaidh an fhreagra (m.sh. `65536`)                                     |
-| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Tairseach comharthaí don uath-chomhbhrú                                                                        |
+| Athróg                                       | Cuspóir                                                                                                |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `ANTHROPIC_BASE_URL`                         | Gheata root URL (Claude Cód ag gabháil leis `/v1/messages`).** Gan iarmhír `/v1`.**                    |
+| `ANTHROPIC_AUTH_TOKEN`                       | Seolta mar `Authorization: Bearer …` — bain úsáid as OmniRoute eochair chomhartha rochtana / API       |
+| `ANTHROPIC_API_KEY`                          | Rogha eile: seolta mar `x-api-key`. Má shocraíonn an dá cheann, bíonn an bua ag `ANTHROPIC_AUTH_TOKEN` |
+| `ANTHROPIC_MODEL`                            | Cuir iallach ar shamhail ar leith (sáraíonn sé an rogha réamhshocraithe `/model` )                     |
+| `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY` | `1` → liostaíonn an roghnóir `/model` dúchais samhlacha `claude*`/`anthropic*` ó `/v1/models`          |
+| `CLAUDE_CODE_MAX_OUTPUT_TOKENS`              | comharthaí aschuir caipín in aghaidh an fhreagra (m.sh. `65536`)                                       |
+| `CLAUDE_CODE_AUTO_COMPACT_WINDOW`            | Tairseach comhartha le haghaidh uath-dhlúthú                                                           |
 
-> Léitear athróga timpeallachta **uair amháin ag am tosaithe** — atosaigh Claude Code tar éis iad a athrú.
+> Léitear Env vars** uair amháin ag am tosaithe** — atosú Claude Cód tar éis iad a athrú.
 
-Socraíonn `omniroute launch` iad seo go léir duit: réitíonn sé an bun-URL + an comhartha
-ón gcomhthéacs gníomhach (mar sin oibríonn `omniroute connect <vps>` agus ansin
-`omniroute launch` gan aon chumraíocht eile), déanann sé seiceáil sláinte ar an
-bhfreastalaí, agus ritheann sé `claude` trí exec.
+Le haghaidh dintiúir a rothlaíonn in ionad teaghrán seasta, socraigh `apiKeyHelper` in `~/.claude/settings.json` chuig ordú a phriontálann an dintiúir reatha go stdout. Déanann Claude Code a aschur a thaisceadh ar feadh cúig nóiméad de réir réamhshocraithe (sáraíonn `CLAUDE_CODE_API_KEY_HELPER_TTL_MS` é sin) agus seolann sé an luach i `Authorization: Bearer` agus `x-api-key`. Ní mór don script an dintiúir a phriontáil agus ní theipeann ar aon rud eile — bratach taobh leis an cúntóir ar v2.1.227 +.
+
+Seo mar a oibríonn Entra ID SSO : priontaí `scripts/cli/omniroute-sso.mjs token` comhartha rochtana Entra gearrthéarmach a fhíoraíonn OmniRoute in ionad eochair API. Féach [`docs/security/ENTRA_SSO.md`](../security/ENTRA_SSO.md).
+
+Socraíonn `omniroute launch` iad seo go léir duit: réitíonn sé an bonn URL + chomhartha ón gcomhthéacs gníomhach (mar sin `omniroute connect <vps>` ansin oibríonn `omniroute launch` díreach), seiceálann sláinte an freastalaí, agus execs `claude`.
 
 ---
 
-## Ailiasanna fionnachtana — taispeáin samhlacha nach samhlacha Claude iad sa roghnóir `/model`
+## Sannadh úsáide: seisiúin agus tionscadail
 
-Ní liostaíonn fionnachtain samhlacha geata Claude Code ach aitheantais a thosaíonn le
-`claude` nó `anthropic`, mar sin le `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`
-ní thaispeánann an roghnóir dúchasach `/model` de ghnáth **ach** samhlacha
-Claude/Anthropic OmniRoute — ní bhíonn `kimi/kimi-k2.6` ná `glm/glm-5.2` le feiceáil
-riamh, cé go ndéantar iad a ródú gan stró.
+Déanann OmniRoute iarratais gach eochair API a ghrúpáil isteach** seisiúin gníomhaire** agus taifid a** tionscadal** oibríodh ar gach seisiún ( tábla `agent_sessions` ), ionas gur féidir úsáid agus costas a thuairisciú in aghaidh an bhaill foirne, in aghaidh an tionscadail agus in aghaidh an tseisiúin.
 
-Is féidir le OmniRoute aon samhail chumasaithe (agus teaglaim) a mhacasamhlú faoi
-aitheantas `claude/…` ionas go n-éiríonn léi dul tríd an scagaire sin agus go
-mbíonn sí le feiceáil sa roghnóir:
+Cad atá taifeadta gan aon socrú cliant:
+
+| Réimse     | Foinse                                                                                                                                                            |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Seisiún    | ceanntásc `x-claude-code-session-id` (luach céanna le `metadata.user_id.session_id`), cobhsaí in aghaidh an tseisiúin                                             |
+| Tionscadal | Cuireann an cód `Primary working directory:` líne Claude teachtaireacht ina timpeallacht; fillteáin worktree faoi `.claude/worktrees/` réiteach leis an ainm stór |
+| Brainse    | `Current branch:` ón stádas git cuireann Claude Code leis an gcéad teachtaireacht                                                                                 |
+| Cliant     | `user-agent` (`claude-cli/<version>`)                                                                                                                             |
+
+Aithnítear Codex (`<environment_context><cwd>`) agus OpenCode (`x-opencode-session`) ar an mbealach céanna. Eochracha le** gan logáil** cumasaithe gan ach aitheantas an tseisiúin agus réimsí an tionscadail a sholáthair ceanntásc; ní stóráiltear aon rud a léitear ón leid (cosán, brainse).
+
+### An tionscadal a ainmniú go sainráite (molta)
+
+Tá difríocht idir an t-eolaire oibre idir meaisíní, agus mar sin is féidir an stór céanna a thaispeáint faoi chosáin éagsúla. Seol an tionscadal go sainráite ina ionad sin: cuireann Claude Code aon cheanntásca atá liostaithe in `ANTHROPIC_CUSTOM_HEADERS` le gach iarratas samhail, agus léann OmniRoute dhá cheann acu:
+
+| Ceanntásc                  | Luach                                                                |
+| -------------------------- | -------------------------------------------------------------------- |
+| `x-omniroute-project`      | Ainm an tionscadail, m.sh. `omniroute`                               |
+| `x-omniroute-project-repo` | cianrialtán normalaithe, eg `github.com/cheaper-inference/OmniRoute` |
+
+Ní léitear an dá rud ach le haghaidh sannadh; ní chuirtear ar aghaidh chuig an soláthraí réamhtheachtacha iad choíche.
+
+Léitear `ANTHROPIC_CUSTOM_HEADERS` uair amháin ag am tosaithe, agus stórálann comhaid socruithe luachanna litriúla, mar sin ríomh é nuair a sheolann Cód Claude. Cuir é seo le `~/.zshrc` nó `~/.bashrc` agus coinnigh ag tosú `claude` ón bhfillteán tionscadail:
+
+```bash
+claude() {
+  local common name repo
+  if common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null); then
+    case $common in
+      */.git) name=$(basename "$(dirname "$common")") ;;  # repository name, also in worktrees
+      *) name=$(basename "$common" .git) ;;                # bare repository (/srv/foo.git)
+    esac
+    repo=$(git remote get-url origin 2>/dev/null \
+      | sed -E 's#^[a-zA-Z][a-zA-Z0-9+.-]*://([^@/]*@)?##; s#^[^@/]+@([^:]+):#\1/#; s|[?#].*$||; s#\.git$##')
+  else
+    name=$(basename "$PWD")                                # not a git repository: folder name
+  fi
+  ANTHROPIC_CUSTOM_HEADERS="${ANTHROPIC_CUSTOM_HEADERS:+${ANTHROPIC_CUSTOM_HEADERS}
+}x-omniroute-project: ${name}${repo:+
+x-omniroute-project-repo: ${repo}}" command claude "$@"
+}
+```
+
+Stiallaíonn slonn `sed` aon dintiúir, teaghrán fiosrúcháin agus blúire atá leabaithe sa chianrialtán URL, agus coimeádtar ceanntásca atá in `ANTHROPIC_CUSTOM_HEADERS` cheana féin. Seolann síntí IDE Cód Claude gan do bhlaosc, mar sin titeann a gcuid seisiúin ar ais chuig an eolaire oibre.
+
+---
+
+## Ailiasanna fionnachtana — nocht samhlacha neamh-Claude sa roghnóir `/model`
+
+Ní liostaíonn fionnachtain samhail gheata Claude Code ach aitheantais a thosaíonn le `claude` nó `anthropic`, mar sin le `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1` ní thaispeánann an roghnóir dúchais `/model` de ghnáth samhlacha Claude/Anthropic OmniRoute **amháin** — ní thagann `kimi/kimi-k2.6` ná `glm/glm-5.2` chun cinn riamh, cé go ródófar iad gan aon fhadhb.
+
+Is féidir le OmniRoute aon tsamhail (agus teaglaim) atá cumasaithe a scáthánú faoi aitheantas `claude/…` ionas go dtéann sí tríd an scagaire sin agus go dtaispeánfar í sa roghnóir:
 
 ```
 kimi/kimi-k2.6            →  claude/kimi/kimi-k2.6      "Kimi K2.6 (OmniRoute)"
 glm/glm-5.2              →  claude/glm/glm-5.2         "GLM 5.2 (OmniRoute)"
-<teaglaim "custo-otimizado"> →  claude/combo/custo-otimizado
+<combo "custo-otimizado"> →  claude/combo/custo-otimizado
 ```
 
-Nuair a roghnaíonn tú ceann díobh seo in Claude Code, baineann OmniRoute an fillteán
-`claude/` chun filleadh ar an bhfíoraitheantas roimh an ródú — fágtar aitheantas
-fíor `claude/<real-claude-model>` (soláthraí iarbhír Claude OAuth) gan athrú i gcónaí.
+Nuair a roghnaíonn tú ceann díobh seo in Claude Code, baineann OmniRoute an timfhilleadh `claude/` den aitheantas agus tugtar ar ais go dtí an fíoraitheantas é sula ródófar é — fágtar aitheantas fíor `claude/<real-claude-model>` (an soláthraí OAuth Claude féin) gan bhaint i gcónaí.
 
-**Tá sé seo múchta de réir réamhshocraithe** agus rialaítear é le geata trí leibhéal
-(bíonn an bua ag an gceann is sainiúla), ionas nach ndéanann gnáthshuiteáil OmniRoute
-a chatalóg a dhúbailt do chliaint nach n-úsáideann Claude Code:
+De réir réamhshocraithe, ní scáthánaítear ach bunaiteantais. Leis an mbratach gnéithe roghnacha `CATALOG_MIRROR_REFINEMENTS_ENABLED` ar siúl, scáthánaítear leaganacha dícheall-réasúnaíochta atá liostaithe ag an gcatalóg cheana féin (m.sh. `codex/gpt-6-sol-high`) mar aon le haon aitheantas eile, ionas gur féidir le Claude Code leibhéal dícheall sainráite a roghnú, agus ní scáthánaítear aitheantais ionsuite `auto/*` nach féidir le conair an iarratais a réadú. Is é `OMNIROUTE_DISABLE_THINKING_LEVEL_VARIANTS` a rialaíonn fós cé acu a liostaítear leaganacha dícheall ar chor ar bith — ní chuireann an scáthán leagan leis riamh nach bhfuil sa bhunchatalóg.
 
-| Leibhéal  | Cá háit                                                                                                     |
-| --------- | ----------------------------------------------------------------------------------------------------------- |
-| Samhail   | Leathanach sonraí an tsoláthraí → scorán "Taispeáin in Claude Code" de réir samhla                          |
-| Soláthraí | Leathanach sonraí an tsoláthraí → scorán ar leibhéal an tsoláthraí (clúdaíonn sé a chuid samhlacha go léir) |
-| Domhanda  | Socruithe → Bratacha Gné → `EXPOSE_CC_DISCOVERY_ALIASES` (múchta de réir réamhshocraithe)                   |
+**Tá sé seo múchta de réir réamhshocraithe** agus tá sé faoi rialú geata trí leibhéal (is é an leibhéal is sainiúla a bhuaileann), ionas nach ndúbálann OmniRoute simplí a chatalóg riamh do chliaint nach n-úsáideann Claude Code:
 
-Cuireann an athróg timpeallachta `EXPOSE_CC_DISCOVERY_ALIASES` an leibhéal domhanda
-i bhfeidhm agus bíonn tosaíocht aici ar an sárú ón deais (taispeánann an scáileán
-Bratacha Gné nóta "gníomhach trí athróg timpeallachta" nuair a tharlaíonn sé sin).
-Déanann na scoráin de réir soláthraí agus de réir samhla an roghnú a bheachtú as sin
-amach — m.sh. má tá an socrú domhanda múchta ach soláthraí Kimi casta air, ní
-thaispeántar ach samhlacha Kimi.
+| Leibhéal  | Cá háit                                                                                                  |
+| --------- | -------------------------------------------------------------------------------------------------------- |
+| Samhail   | Leathanach sonraí an tsoláthraí → lasc "Nocht in Claude Code" in aghaidh na samhla                       |
+| Soláthraí | Leathanach sonraí an tsoláthraí → lasc ar leibhéal an tsoláthraí (clúdaíonn sí a cuid samhlacha go léir) |
+| Domhanda  | Socruithe → Bratacha Gnéithe → `EXPOSE_CC_DISCOVERY_ALIASES` (múchta de réir réamhshocraithe)            |
 
-> ⚠️ **Neamhréir fuinneoige ar shamhlacha nach samhlacha Claude iad.** Glacann
-> Claude Code leis go bhfuil fuinneog chomhthéacs 200K ag aon aitheantas nach
-> n-aithníonn sé (ní féidir leis fíorfhuinneog a léamh ó `/v1/models`). I gcás
-> samhla a bhfuil fuinneog níos mó aici (m.sh. 256K Kimi K2), socraigh
-> `CLAUDE_CODE_AUTO_COMPACT_WINDOW` chuig luach atá faoi bhun fhíorfhuinneog na
-> samhla ionas nach dtosaíonn an t-uath-chomhbhrú róluath. Déanann na próifílí
-> ginte thuas é seo de réir samhla cheana féin.
+Cuirfidh an athróg chomhshaoil `EXPOSE_CC_DISCOVERY_ALIASES` an leibhéal domhanda ar siúl de ghnáth agus beidh tosach aici thar an sárú deise (taispeánann scáileán na mBratacha Gnéithe nóta "gníomhach trí athróg chomhshaoil" nuair is amhlaidh). Déanann na lasca in aghaidh an tsoláthraí agus in aghaidh na samhla an scagadh a mhionchoigeartú as sin amach — m.sh. leis an leibhéal domhanda múchta agus soláthraí Kimi ar siúl, ní nochtaítear ach samhlacha Kimi.
+
+> ⚠️ **Neamhréir fuinneoige ar shamhlacha neamh-Claude.** Glacann Claude Code le fuinneog comhthéacs 200K d'aon aitheantas nach n-aithníonn sé (ní féidir leis fíorfhuinneog a léamh ó `/v1/models`). I gcás samhail le fuinneog níos mó (m.sh. 256K ag Kimi K2), socraigh `CLAUDE_CODE_AUTO_COMPACT_WINDOW` go luach faoi bhun fíorfhuinneog na samhla ionas nach rachaidh an féin-dhlúthú i bhfeidhm roimh am. Déanann na próifílí ginte thuas é seo cheana féin in aghaidh gach samhla.
 
 ---
 
-## Bloc ionduchtaithe ar an deais
+## Bloc bordála ar an deais
 
-Taispeánann cárta uirlisí Claude (**Deais → Cód CLI**) an mhír bheacht `settings.json`
-don ásc seo, in aice leis an gcnaipe faisnéise faoin ailias fionnachtana, mar aon le cnaipe cóipeála:
+An cárta uirlisí Claude (** Cóid do phainéal → CLI** ) a dhéanann an blúire `settings.json` cruinn don chás seo, in aice leis an gcnaipe fionnachtana-ailias faisnéise, le cnaipe cóipe:
 
 ```jsonc
 {
@@ -113,30 +144,33 @@ don ásc seo, in aice leis an gcnaipe faisnéise faoin ailias fionnachtana, mar 
 }
 ```
 
-Is é an bun-URL an ceann a réitigh an cárta (lena n-áirítear sárú saincheaptha a chlóscríobh tú), agus é
-normalaithe cheana féin — gan iarmhír `/v1` ná slais deiridh. **Ní thaispeántar an eochair riamh**: cuirtear
-ionadchoinneálaí sa bhloc, mar sin ní féidir le gabháil scáileáin ná mír ghreamaithe í a sceitheadh. Greamaigh d'eochair ina háit.
+Is é an bonn URL an ceann a réitigh an cárta (lena n-áirítear sáraíocht shaincheaptha a chlóscríobh tú), — gan iarmhír `/v1` normalaithe cheana féin, gan aon slaise leantach.** Ní thugtar an eochair riamh** : cuireann an bloc sealbhóir áitribh, mar sin ní féidir le seat scáileáin nó le blúire greamaithe ceann a sceitheadh. Greamaigh d'eochair air.
 
-Cuir `CLAUDE_CODE_AUTO_COMPACT_WINDOW` faoin mbloc `env` céanna le haghaidh aon mhúnla nach ionann
-a fhíorfhuinneog chomhthéacs agus 200K — glacann Claude Code leis gur 200K atá ann do gach id nach n-aithníonn sé, mar sin
-tarlaíonn an dlúthú uathoibríoch ag an bpointe mícheart murach sin (féach an rabhadh sa rannán roimhe seo).
-Glacann tógálaí na míre leis an luach sin freisin, ionas gur féidir le glaoiteoir a bhfuil fuinneog an spriocmhúnla ar eolas aige
-é a aschur go díreach.
+Cuir `CLAUDE_CODE_AUTO_COMPACT_WINDOW` faoin mbloc céanna `env` le haghaidh aon mhúnla nach bhfuil a bhfuinneog comhthéacs fíor 200K — Claude Cód glactar leis 200K le haghaidh gach id nach n-aithníonn sé, mar sin tinte uath-dhlúthú ar shlí eile ag an bpointe mícheart (féach an rabhadh san alt roimhe seo). Chun an bloc a scríobh duit, líon isteach** Fuinneog uathdhlúite (tocráin, roghnach)** le slánuimhir os cionn 0; áirítear ansin an athróg sa bhlúire cóipeáilte. Tosaíonn an réimse folamh agus ní thógann sé ach digití; Tá 0 marcáilte agus fágtha amach as an mblúire.
 
-Foinse: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (tógálaí
-íon, tástáilte le tástálacha aonaid) arna thaispeáint ag `ClaudeGatewayOnboardingBlock`.
+Foinse: `src/shared/services/claudeCliConfig.ts::buildClaudeDiscoverySettingsSnippet` (tógálaí íon, aonad-thástáil) rindreáilte ag `ClaudeGatewayOnboardingBlock`.
+
+### PIN cuntas amháin (roghnach)
+
+Chun gach iarratas Cód Claude a sheoladh trí chuntas soláthraí ar leith amháin, cuir an ceanntásc `x-omniroute-connection` trí `ANTHROPIC_CUSTOM_HEADERS` sa bhloc `env` céanna:
+
+```jsonc
+"ANTHROPIC_CUSTOM_HEADERS": "x-omniroute-connection: <connection id>"
+```
+
+Cóipeáil an t-aitheantas ón sliseanna `xxxxxxxx…` ar an tsraith cheangail ar leathanach an tsoláthraí. Ní bhaineann an bioráin ach le haitheantais aon mhúnla (`provider/model`), ní le combos. Féach [feannadh cuntais in aghaidh an iarratais](../reference/API_REFERENCE.md#account-pinning-per-request) le haghaidh an iompair chúltaca chruinn.
 
 ---
 
 ## Próifílí (`CLAUDE_CONFIG_DIR`)
 
-Níl **aon chomhaid phróifíle dhúchasacha** ag Claude Code (murab ionann agus `~/.codex/<name>.config.toml` Codex).
-Is é `CLAUDE_CONFIG_DIR` an mheicníocht ghnáthúil — eolaire cumraíochta ar leith do gach
-próifíl, agus a `settings.json`, dintiúir, stair agus taisce féin ag gach ceann acu.
+Níl **aon chomhad próifíle dúchasach** ag Claude Code (murab ionann agus `~/.codex/<name>.config.toml` Codex).
+Is é `CLAUDE_CONFIG_DIR` an mheicníocht ghnásúil — comhadlann chumraíochta ar leith do gach
+próifíl, agus a `settings.json`, a dintiúir, a stair agus a taisce féin ag gach ceann acu.
 
 Faigheann `omniroute setup-claude` catalóg bheo `/v1/models` agus scríobhann sé
-próifíl amháin in aghaidh an mhúnla ag `~/.claude/profiles/<name>/settings.json`, agus athúsáideann sé
-**na hainmneacha céanna le `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
+próifíl amháin do gach samhail ag `~/.claude/profiles/<name>/settings.json`, ag athúsáid na
+**n-ainmneacha céanna le `setup-codex`** (`glm52`, `kimi-k27`, `deepseek-pro`, …):
 
 ```jsonc
 // ~/.claude/profiles/glm52/settings.json
@@ -153,20 +187,22 @@ próifíl amháin in aghaidh an mhúnla ag `~/.claude/profiles/<name>/settings.j
 }
 ```
 
-> **Ní scríobhtar an comhartha fíordheimhnithe sa phróifíl riamh.** Seol le
+> **Ní scríobhtar an ceadchomhartha fíordheimhnithe sa phróifíl riamh.** Seol é le
 > `omniroute launch --profile <name>` (insteallann sé `ANTHROPIC_AUTH_TOKEN` ón
 > gcomhthéacs gníomhach), nó easpórtáil `ANTHROPIC_AUTH_TOKEN` tú féin agus rith
 > `CLAUDE_CONFIG_DIR=~/.claude/profiles/<name> claude`.
 
-**Sioncronú uathoibríoch tar éis fionnachtain samhlacha (roghnach).** Is féidir le OmniRoute na comhaid chéanna
+**Uathshioncronú tar éis aimsiú samhlacha (roghnach).** Is féidir le OmniRoute na comhaid chéanna
 `~/.claude/profiles/<name>/settings.json` a athghiniúint go huathoibríoch aon uair a athraíonn
-sioncronú samhlacha soláthraí an chatalóg bheo — ionas go bhfaighidh samhlacha nua nó athainmnithe próifílí gan an
-t-ordú a rith arís. Tá sé **díchumasaithe de réir réamhshocraithe**: scoránaigh é ón **deais Chód CLI** ("Sioncronú
-uathoibríoch próifílí CLI" → Claude Code), nó socraigh `OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (cloíonn sé freisin le
-`CLI_ALLOW_CONFIG_WRITES`, atá cumasaithe de réir réamhshocraithe). Nuair a bhíonn sé cumasaithe, ní scríobhann sé ach comhaid phróifíle; ní athraíonn sé
-do chumraíocht ghníomhach/réamhshocraithe Claude, d'fhíordheimhniú ná `~/.claude/settings.json` riamh.
+sioncronú samhlacha soláthraí an chatalóg bheo — mar sin faigheann samhlacha nua nó athainmnithe
+próifílí gan an t-ordú a rith arís. Tá sé **múchta de réir réamhshocraithe**: scoránaigh é ón
+**deais CLI Code** ("Uathshioncronú próifílí CLI" → Claude Code), nó socraigh
+`OMNIROUTE_AUTO_SYNC_CLAUDE_PROFILES=true` (urramaíonn sé `CLI_ALLOW_CONFIG_WRITES` freisin,
+atá casta air de réir réamhshocraithe). Nuair atá sé cumasaithe, ní scríobhann sé ach comhaid
+phróifíle; ní athraíonn sé do chumraíocht ghníomhach/réamhshocraithe Claude, an fíordheimhniú,
+ná `~/.claude/settings.json` riamh.
 
-### Próifílí a ghiniúint agus a úsáid
+### Próifílí a ghiniúint + a úsáid
 
 ```bash
 # OmniRoute áitiúil
@@ -177,6 +213,10 @@ omniroute setup-claude --remote http://192.168.0.15:20128 --api-key oma_live_xxx
 
 # Roinnt soláthraithe amháin
 omniroute setup-claude --only glm,kimi
+
+# Scríobh próifílí freisin do sholáthraithe CLI áitiúla (zcode, auggie, devin-cli-agentic,
+# codex-app-server) nach mbraitear ar an óstríomhaire seo (fágtar ar lár iad de réir réamhshocraithe do sprioc áitiúil)
+omniroute setup-claude --include-local
 
 # Réamhamharc gan scríobh
 omniroute setup-claude --dry-run
@@ -213,28 +253,26 @@ bratacha breise. Sáraigh é do gach glao ar leith le `--remote` / `--api-key`.
 
 ## Fabhtcheartú
 
-**Déanann Claude Code neamhaird den gheata** — deimhnigh nach bhfuil **`/v1`**
-in `ANTHROPIC_BASE_URL` agus atosaigh `claude` (ní léitear env ach uair amháin ag an tosú). Láimhseálann `omniroute launch`
-é seo duit.
+### Sainmhínithe uirlisí iarchurtha diúltaithe ag Anthropic
 
-**Tá roghnóir `/model` folamh / tá samhlacha geata ar iarraidh** — teastaíonn Claude Code
-v2.1.219+ agus `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Ní bhíonn ach aitheantais samhlacha `claude*` /
-`anthropic*` le feiceáil sa roghnóir; cuir iallach ar aon samhail eile le
-`ANTHROPIC_MODEL=<id>` (seo a dhéanann próifílí).
+Teastaíonn Anthropic's `inline-tools-2026-09-15` beta le haghaidh `tool_addition` lár-chomhrá a bhfuil sainmhíniú uirlis iomlán air. Nuair a sheolann OmniRoute an bloc sin chuig críochphointe oifigiúil Teachtaireachtaí Anthropic, coinníonn sé an béite riachtanach ar an iarratas deiridh fiú nuair a chumraíonn oibreoir comharthaí béite eile. Baineann sé seo freisin le naisc chomhoiriúnacha a dhíríonn go díreach ar chríochphointe oifigiúil Anthropic. Is féidir tagairt d’uirlis atá dearbhaithe cheana féin san iarratas a choinneáil ina ionad sin ar an `mid-conversation-tool-changes-2026-07-01` beta idirbheartaithe ag an gcliant, a chuireann OmniRoute ar aghaidh go dtí críochphointe oifigiúil Teachtaireachtaí Anthropic amháin.
 
-**`400 Ambiguous model 'claude-…'`** — seolann Claude Code aitheantais samhlacha **gan réimír**
-i gcónaí (m.sh. `claude-opus-4-8`), mar sin nuair atá soláthraí Claude Code (`cc/…`) agus
-soláthraí Claude (`claude/…`) araon nasctha, meaitseálann an t-aitheantas lom dhá bhealach agus
-diúltaíonn OmniRoute tomhas a dhéanamh. Is féidir é a réiteach ar cheachtar bealach: pionnaigh aitheantas a bhfuil réimír air le
-`ANTHROPIC_MODEL=cc/claude-opus-4-8`, nó cumasaigh **Tabhair Tosaíocht do Claude Code le haghaidh
-samhlacha Claude gan réimír** — an scorán ar leathanach an tsoláthraí Claude, nó
-`OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (díchumasaithe de réir réamhshocraithe;
-féach [Timpeallacht](../reference/ENVIRONMENT.md)) — rud a threoraíonn aitheantais loma `claude-*`
-chuig Claude Code ina ionad sin. Bíonn an bua i gcónaí ag réimíreanna follasacha soláthraí.
+I gcás críochphointí tríú páirtí atá comhoiriúnach le hAntraipeach, cuireann OmniRoute betas arna n-idirbheartú le cliaint ar aghaidh ach amháin `mid-conversation-tool-changes-2026-07-01`, agus ní tátal a bhaint as tacaíocht uirlisí inlíne ón iarratas. Féach [treoir athruithe uirlisí lárchomhrá Anthropic](https://platform.claude.com/docs/en/build-with-claude/mid-conversation-system-messages) le haghaidh infhaighteachta agus formáidí tacaithe.
 
-**Earráidí fíordheimhnithe** — níl aon chomhartha sa phróifíl. Úsáid `omniroute launch --profile`
-(insteallann sé é) nó easpórtáil `ANTHROPIC_AUTH_TOKEN`.
+**Déanann Claude Cód neamhaird ar an geata** — deimhnigh go bhfuil `ANTHROPIC_BASE_URL`** níl `/v1`** agus atosú `claude` (léitear env uair amháin ag am tosaithe). Láimhseálann `omniroute launch` seo duit.
 
-**Ní dhéanann próifílí aonrú** — is `CLAUDE_CONFIG_DIR` ar leith é gach próifíl;
-deimhnigh go bhfuil `echo $CLAUDE_CONFIG_DIR` taobh istigh den seisiún dírithe ar
-`~/.claude/profiles/<name>`.
+**Tá `/model` roghnóir samhlacha geata folamh / in easnamh** Tá gá — Cód Claude v2.1.219 + agus `CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1`. Níl ach múnla `claude*` / `anthropic*` IDs le feiceáil sa roghnóir; bhfeidhm aon mhúnla eile le `ANTHROPIC_MODEL=<id>` (is é seo a dhéanann próifílí).
+
+**`400 Ambiguous model 'claude-…'`** cuireann — Claude Cód i gcónaí** gan réamhshocrú** samhail IDs (m.sh. `claude-opus-4-8`), mar sin nuair a bhíonn an dá an cód Claude (`cc/…`) agus Claude (`claude/…`) soláthraithe atá nasctha an id lom meaitseálann dhá bhealach agus OmniRoute dhiúltaíonn a buille faoi thuairim. Ceartaigh ceachtar den dá bhealach é: bioráin id réamhshocrú le `ANTHROPIC_MODEL=cc/claude-opus-4-8`, nó cuir ar siúl é** Cód réamhshocraithe Claude** — an scoránaigh ar leathanach soláthraí an Chóid Claude, nó `OMNIROUTE_PREFER_CLAUDE_CODE_FOR_UNPREFIXED_CLAUDE_MODELS=true` (réamhshocraithe; féach [Comhshaol](../reference/ENVIRONMENT.md) ) — a bhfuil na bealaí lom `claude-*` IDs go Cód Claude ina ionad sin. Bíonn bua i gcónaí ag réimíreanna soláthróra follasach. Gan ceachtar den dá cheann nasctha, meaitseálann aitheantas íipín cosúil le `claude-sonnet-4-6` leis an bhfoirm poncaithe liosta soláthraithe eile (`claude-sonnet-4.6`): faigheann soláthraí gníomhach amháin a fhreastalaíonn air an t-iarratas. Nuair a dhéanann roinnt daoine, faigheann Anthropic má tá sé ar cheann acu, agus ar shlí eile faigheann an soláthraí a bhfuil baint agat leis ar dtús é, agus na cinn eile mar spriocanna teipthe ( [mar a roghnaíonn samhail id lom a soláthraí](../OMNIROUTE_PROVIDER_FAILOVER.md#how-a-bare-model-id-picks-its-provider) ). Coinníonn naisc a chruthaítear sa milleasoicind céanna ord na catalóige.
+
+**"mód uathoibríoch ... níl an seisiún seo incháilithe" (iarrataí aicmitheora bille)** — in auto mode Iarrann Claude Code ar an bhfreastalaí athbhreithniú a dhéanamh ar ghníomhartha taobh istigh dá iarratais samhail féin ( [Anthropic docs](https://code.claude.com/docs/en/auto-mode-classifier-billing) ). Ní mór sin an luach `anthropic-beta` `dangerous-tool-use-2026-09-03` agus an réimse comhlacht `safeguards` chun Anthropic a bhaint amach mar phéire, agus `safeguard_results` móide an IDs úsáid uirlisí réamhtheachtacha chun teacht ar ais gan athrú. Déanann OmniRoute é seo nuair a chuirtear an t-iarratas chuig an soláthraí `claude` dúchais nó chuig nód `anthropic-compatible-*`, sruthaithe nó nach ea (garda aischéimnithí: `tests/integration/claude-auto-mode-classifier-e2e.test.ts`). Ní féidir le spriocanna eile an t-athbhreithniú a sheoladh ar ais, mar sin titeann Cód Claude siar ar a iarrataí aicmitheora féin agus taispeánann sé an fógra:
+
+- samhail ar sholáthraí neamh-Antraipeach, nó teaglama a thuirlingíonn ar cheann amháin;
+- nód sealaíochta atá comhoiriúnach le Cód Claude (`anthropic-compatible-cc-*`), a atógann an comhlacht iarratais agus nach n-iompraíonn `safeguards`;
+- OmniRoute níos sine a thagann roimh na béiteanna ceadaithe, nó leagan Cód Claude faoin gceann a liostaíonn an leathanach Anthropic do sheisiúin gheata.
+
+Rith `/status` i Claude Cód: an** Mod freastalaí uathoibríoch** Léann row `Enabled` agus léirmheas an fhreastalaí gníomhach. Is é Anthropic a chinnfidh cé acu an ngearrtar bille ar na hiarratais sin agus ní le OmniRoute.
+
+**Earráidí an údair** — níl aon chomhartha ag an bpróifíl. Úsáid `omniroute launch --profile` (instealladh é) nó easpórtáil `ANTHROPIC_AUTH_TOKEN`.
+
+**Ní leithlisítear próifílí** — is `CLAUDE_CONFIG_DIR` ar leith é gach próifíl; fíoraigh `echo $CLAUDE_CONFIG_DIR` taobh istigh de na pointí seisiúin ag `~/.claude/profiles/<name>`.

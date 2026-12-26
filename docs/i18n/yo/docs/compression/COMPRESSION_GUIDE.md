@@ -30,95 +30,92 @@ OmniRoute ń ṣe ìlànà ìfúnpọ̀ prompt onímodulu kan tí ń ṣiṣẹ�
 
 ---
 
-## Àwọn Ipò Ìfúnpọ̀
+## Àwọn Ìpo Ìdínkù
 
 ### Pípa
 
-Kò sí ìfúnpọ̀ tí a lò. Gbogbo àwọn ìfiránṣẹ́ máa ń kọjá láìyípadà.
+A kò lo ìdínkù kankan. Gbogbo àwọn ifiranṣẹ ń kọjá láìyípadà.
 
-### Ipò Fúyẹ́ (~15% fífi pamọ́, ìdádúró <1ms)
+### Ìpo Lite (~15% ìfipamọ́, <1ms ìdádúró)
 
-Ipò tó ní ààbò jù lọ — kò sí ìyípadà sí ìtumọ̀ rárá, ìmúṣẹ̀dá ìṣètò nìkan:
+Ìpo tó ní ààbò jù lọ — ìmótótó ìṣètò. Ìkúrú abajade ọ̀pa rẹ̀ máa ń pàdánù díẹ̀, nítorí náà ọ̀nà àiyipada
+(láìsí `allow-lossy`, `engine:lite` tàbí ìfẹ́sí àkópọ̀ tí a dárúkọ) máa ń ṣiṣẹ́ Lite pẹ̀lú
+`compressToolResults: false`: àwọn abajade ọ̀pa ìṣáájú dé ọ̀dọ̀ olùpèsè láìyípadà.
 
-| Ọ̀nà                      | Àpèjúwe                                                         |
-| ------------------------ | --------------------------------------------------------------- |
-| `collapseWhitespace`     | Dapọ̀ àwọn ìlà òfìfo tó tẹ̀lé ara wọn àti àwọn àyè tó wà ní ìparí |
-| `dedupSystemPrompt`      | Yọ àwọn ìfiránṣẹ́ system àdàkọ kúrò                              |
-| `compressToolResults`    | Fún àwọn àbájáde irinṣẹ́/function alálàyé pọ̀                     |
-| `removeRedundantContent` | Yọ àwọn ìtọ́nisọ́nà àtúnṣe kúrò                                   |
-| `replaceImageUrls`       | Kúrú data URI àwòrán base64                                     |
+| Ọ̀nà                      | Àlàyé                                                                                |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `collapseWhitespace`     | Darapọ̀ àwọn laini òfo tó tẹ̀lé ara wọn àti àwọn ààyè tó wà ní òpin                    |
+| `dedupSystemPrompt`      | Yọ àwọn ifiranṣẹ ètò tí ó tún ṣe lẹ́ẹ̀kan síi                                          |
+| `compressToolResults`    | Kúrú àwọn abajade ọ̀pa ìṣáájú sí ààlà Lite (ó máa ń pàdánù díẹ̀: kìkì pẹ̀lú ìbéèrè àṣẹ) |
+| `removeRedundantContent` | Yọ àwọn ìtọ́ni tí a tún ṣe lẹ́ẹ̀kan síi                                                 |
+| `replaceImageUrls`       | Kúrú àwọn URI data àwòrán base64                                                     |
 
-**Ó dára jù fún:** Ìlò tó máa ń wà ní títàn nígbà gbogbo, àwọn ìṣàn iṣẹ́ tí ààbò ṣe pàtàkì gidigidi.
+**Ó dára jù fún:** Ìlò tí ó máa ń ṣiṣẹ́ nígbà gbogbo, àti àwọn ìṣàn iṣẹ́ tó ṣe pàtàkì sí ààbò.
 
-### Ipò Déédéé (~30% fífi pamọ́)
+### Ìpo Standard (~30% ìfipamọ́)
 
-Ó gba ìmísí láti ọ̀dọ̀ [Caveman](https://github.com/JuliusBrussee/caveman) — ó ń yọ àwọn ọ̀rọ̀ àfikún àti gbólóhùn alálàyé kúrò nígbà tó ń pa ìtumọ̀ mọ́:
+A ṣe àpẹẹrẹ rẹ̀ lórí [Caveman](https://github.com/JuliusBrussee/caveman) — ó ń yọ àwọn ọ̀rọ̀ àfikún àti àwọn gbólóhùn tó gùn kúrò nígbà tí ó ń pa ìtumọ̀ mọ́:
 
-- Ó ń yọ àwọn ọ̀rọ̀ àfikún kúrò ("jọ̀wọ́", "mo rò pé", "ní pàtàkì", "ní ti gidi")
-- Ó ń dín àwọn gbólóhùn alálàyé kù ("láti lè" → "láti", "nítorí àbájáde" → "nítorí")
-- Ó ń yọ àwọn ọ̀rọ̀ ìbẹ̀bẹ̀ oníwà pẹ̀lẹ́ kúrò ("Ṣé o lè...", "Tí o bá lè ṣe é...")
-- Àwọn òfin regex tó ju 30 lọ tí a ṣàtúnṣe fún àwọn prompt ìkọ̀wé kóòdù
+- Ó ń yọ àwọn ọ̀rọ̀ àfikún kúrò ("please", "I think", "basically", "actually")
+- Ó ń kó àwọn gbólóhùn tó gùn jọ ("in order to" → "to", "as a result of" → "because")
+- Ó ń yọ ìṣọ́ra oníwà-bí-ìrẹ̀lẹ̀ kúrò ("Would you mind...", "If you could possibly...")
+- Ó ní àwọn òfin regex tó lé ní 30 tí a ṣàtúnṣe fún àwọn ìbéèrè kóòdù
 
-**Ó dára jù fún:** Àwọn ìṣàn iṣẹ́ ìkọ̀wé kóòdù ojoojúmọ́, àwọn ẹgbẹ́ tó ń ṣọ́ owó ná.
+**Ó dára jù fún:** Àwọn ìṣàn iṣẹ́ kóòdù ojoojúmọ́ àti àwọn ẹgbẹ́ tó ń fiyè sí iye owó.
 
-### Ipò Líle (~50% fífi pamọ́)
+### Ìpo Aggressive (~50% ìfipamọ́)
 
-Ìṣàkóso ìtàn ọlọ́gbọ́n fún àwọn session gígùn:
+Ìṣàkóso ìtàn ọlọ́gbọ́n fún àwọn ìpàdé tó gùn:
 
-- **Ìsọ̀rọ̀ Ìfiránṣẹ́ di Àtijọ́** — àwọn ìfiránṣẹ́ àtijọ́ máa ń di fífúnpọ̀ díẹ̀díẹ̀
-- **Ìfúnpọ̀ Àbájáde Irinṣẹ́** — a máa gé àwọn àbájáde irinṣẹ́ gígùn kúrú tàbí yọ apá kan sílẹ̀ (àwọn ìlà àkọ́kọ́/ìkẹyìn,
-  àlẹ̀mọ́ ìlà tó bá mu, ìdínkù àwọn key JSON)
-- **Àwọn Olùṣọ́ Ìdúróṣinṣin Ẹ̀yà** — ó ń rí i dájú pé àwọn méjì `tool_use` + `tool_result` wà ní ìbámu
-- **Ìmọ̀ nípa Fèrèsé Àyíká Ọ̀rọ̀** — ó ń bọ̀wọ̀ fún ààlà token model kọ̀ọ̀kan
+- **Mímú Àwọn Ifiranṣẹ Dàgbà** — àwọn ifiranṣẹ àgbà máa ń gba ìdínkù díẹ̀díẹ̀
+- **Ìdínkù Abajade Ọ̀pa** — àwọn àbájáde ọ̀pa tó gùn máa ń dínkù tàbí farasin (àwọn laini àkọ́kọ́/ìkẹyìn,
+  yíyan àwọn laini tó bá mu, ìkó àwọn kọ́kọ́rọ́ JSON jọ)
+- **Àwọn Ààbò Ìdúróṣinṣin Ìṣètò** — ó ń rí i dájú pé àwọn ìpá `tool_use` + `tool_result` máa ń bá ara wọn mu
+- **Ìmọ̀ Àyè Àyíká** — ó ń bọ̀wọ̀ fún àwọn ààlà àmì-ọrọ̀ fún àwòkọ́ṣe kọ̀ọ̀kan
 
-**Ó dára jù fún:** Àwọn session àtúnṣe àṣìṣe gígùn, àwọn codebase ńlá.
+**Ó dára jù fún:** Àwọn ìpàdé ìwádìí-àṣìṣe tó gùn àti àwọn ibi-kóòdù ńlá.
 
-### Ipò Gíga Jù (~75% fífi pamọ́)
+### Ìpo Ultra (~75% ìfipamọ́)
 
-Ìfúnpọ̀ tó pọ̀ jù fún àwọn ipò tí token ṣe pàtàkì gidigidi:
+Ìdínkù tó pọ̀ jù fún àwọn ipò tí àmì-ọrọ̀ ṣe pàtàkì:
 
-- **Ìyọkúrò Oníheuristic** — ìyọkúrò token láti inú ọ̀rọ̀ àlàyé tó dá lórí ìwọ̀n
-- **Ìtọ́jú Ẹ̀yà** — àwọn ìdípọ̀ kóòdù olódi, kóòdù inú ìlà, URL àti àwọn identifier ni a
-  máa ń fi àmì ìpamọ́ sí, tí a sì tún so pọ̀ gẹ́gẹ́ bí wọ́n ṣe rí; a kì í yọ wọ́n kúrò
-- **Ìpele SLM àṣàyàn** — model kékeré abẹ́lé kan lè mú ìyọkúrò náà péye sí i nígbà tí a bá ṣètò rẹ̀
-- Ó dá dúró lọ́tọ̀ sí ipò Líle: kò ṣiṣẹ́ ìsọ̀rọ̀ ìfiránṣẹ́ di àtijọ́, ìfúnpọ̀ àbájáde irinṣẹ́
-  tàbí olùkópọ̀ fallback (ìkùnà ìpele SLM nìkan ló lè darí ìṣiṣẹ́ fallback gba
-  aggressive kọjá)
+- **Pípá Àwọn Àkóónú Nipa Ìfojúsùn** — pípá àwọn àmì-ọrọ̀ nínú prose nípa lílo ìṣirò
+- **Pípa Ìṣètò Mọ́** — àwọn àkọsílẹ̀ kóòdù tó wà láàárín fences, kóòdù inú laini, URLs àti àwọn ìdánimọ̀
+  ni a máa fi sí àkójọ àkànṣe, a sì tún wọn ránṣẹ́ ní ti gidi; a kì í pípá wọn láé
+- **Àyẹ̀wò SLM Àṣàyàn** — àwòkọ́ṣe kékeré àdúgbò lè tún ìpá náà ṣe nígbà tí a bá ṣètò rẹ̀
+- Ó yàtọ̀ sí ìpo Aggressive: kò ṣiṣẹ́ pẹ̀lú dídàgbà àwọn ifiranṣẹ, ìdínkù abajade ọ̀pa
+  tàbí àkótán ìpadàbọ̀ (kìkì ìkùnà ipele SLM lè darí ìṣàn sí ìpá Aggressive)
 
-**Ó dára jù fún:** Nígbà tí o bá ń dé ààlà àyíká ọ̀rọ̀ léraléra.
+**Ó dára jù fún:** Nígbà tí o bá ń kọlu àwọn ààlà àyíká léraléra.
 
-### Ipò RTK (ìwọ̀n upstream 60-90%)
+### Ìpo RTK (ààlà òkè 60-90%)
 
-A ṣe àtúnṣe ipò RTK fún àwọn àbájáde irinṣẹ́ alálàyé tó máa ń hàn nínú àwọn session aṣojú ìkọ̀wé kóòdù:
+A ṣe àtúnṣe ìpo RTK fún àwọn abajade ọ̀pa tó gùn tí ó máa ń hàn nínú àwọn ìpàdé aṣojú kóòdù:
 
-- Ó ń ṣàwárí àwọn ẹ̀ka àṣẹ/àbájáde bíi `git status`, `git diff`, `git log`, àwọn olùṣiṣẹ́ ìdánwò,
-  ìkọ́ TypeScript/Vite/Webpack, ESLint/Biome/Prettier, audit/ìfikún npm, àwọn log Docker, àbájáde infra,
-  àti àbájáde shell gbogbogbòò
-- Ó ń lo àwọn àkójọpọ̀ àlẹ̀mọ́ JSON láti `open-sse/services/compression/engines/rtk/filters/`
-- Ó ń ṣàgbéwọlé àwọn àlẹ̀mọ́ RTK TOML schema v1 láti inú àwọn fáìlì `filters.toml` project tàbí àgbáyé, pẹ̀lú ìdánilójú
-  ìdánwò inline àti ìdènà tó dá lórí ìgbẹ́kẹ̀lé fún àwọn fáìlì project
-- Ó ní àwọn àlẹ̀mọ́ inú rẹ̀ 55 pẹ̀lú àwọn àpẹẹrẹ ìjẹ́rìísí inline
-- Ó ń yọ àwọn ìtẹ̀léra ìṣàkóso ANSI, àwọn àmì ìlọsíwájú, àwọn ìlà àtúnṣe, àti ariwo tí kò lè mú ìgbésẹ̀ wá kúrò
-- Ó ń pa àwọn ìkùnà, àṣìṣe, ìkìlọ̀, àwọn fáìlì tí a yí padà, àkópọ̀, àti ìrù àbájáde gígùn mọ́
-- Ó ń ṣètìlẹ́yìn fún àwọn àlẹ̀mọ́ project tó ní ìdènà ìgbẹ́kẹ̀lé, àwọn àlẹ̀mọ́ àgbáyé, àti ìmúpadàbọ̀ àbájáde raw tí a ti fi àṣírí bo gẹ́gẹ́ bí àṣàyàn
+- Ó ń dá àwọn kíláàsì àṣẹ/abajade mọ̀ bí `git status`, `git diff`, `git log`, àwọn olùṣàyẹ̀wò,
+  àwọn ìkọ́lé TypeScript/Vite/Webpack, ESLint/Biome/Prettier, npm audit/installs, àwọn log Docker, àbájáde infra,
+  àti àbájáde shell gbogbogbò
+- Ó ń lo àwọn àkójọpọ̀ àlẹ̀ JSON láti `open-sse/services/compression/engines/rtk/filters/`
+- Ó ń kó àwọn àlẹ̀ TOML RTK schema v1 wọlé láti inú àwọn fáìlì `filters.toml` iṣẹ́-ìṣe tàbí àgbáyé, pẹ̀lú ìmúdájú inline-test àti ìṣàkóso ìgbẹ́kẹ̀lé fún àwọn fáìlì iṣẹ́-ìṣe
+- Ó ní àwọn àlẹ̀ tí a kọ́ sínú rẹ̀ 56 pẹ̀lú àwọn àpẹẹrẹ ìmúdájú inline
+- Ó ń yọ àwọn ìlànà ìṣàkóso ANSI, àwọn pẹpẹ ìlọsíwájú, àwọn laini tí a tún ṣe, àti ariwo tí kò ṣeé ṣe
+- Ó ń pa àwọn ìkùnà, aṣìṣe, ìkìlọ̀, àwọn fáìlì tó yípadà, àwọn àkótán, àti ìrù abajade tó gùn mọ́
+- Ó ń ṣe àtìlẹ́yìn fún àwọn àlẹ̀ iṣẹ́-ìṣe tí a ṣàkóso nípa ìgbẹ́kẹ̀lé, àwọn àlẹ̀ àgbáyé, àti ìmúpadàbọ̀ abajade aise tí a lè yọ ìdánimọ̀ kúrò nínú rẹ̀
 
-**Ó dára jù fún:** Àwọn session aṣojú tó ní shell, ìkọ́, ìdánwò, git, grep, àti àwọn transcript àbájáde fáìlì.
+**Ó dára jù fún:** Àwọn ìpàdé aṣojú pẹ̀lú shell, ìkọ́lé, ìdánwò, git, grep, àti àwọn àkọsílẹ̀ àbájáde fáìlì.
 
-### Ipò Títòpọ̀ (ìwọ̀n tó yẹ 78-95%)
+### Ìpo Stacked (ààlà tó yẹ 78-95%)
 
-Ipò Títòpọ̀ ń ṣiṣẹ́ ọ̀pọ̀ engine ìfúnpọ̀ ní ìtòlẹ́sẹẹsẹ tó ṣeé pinnu. Ìlànà àìyípadà ni:
+Ìpo Stacked ń ṣiṣẹ́ pẹ̀lú ọ̀pọ̀ ẹ́ńjìnnì ìdínkù ní àṣẹ tí a pinnu. Pipeline àiyipada ni:
 
 ```txt
 RTK -> Caveman
 ```
 
-Ìtòlẹ́sẹẹsẹ yẹn kọ́kọ́ mú kí àbájáde terminal/irinṣẹ́ kúrú, lẹ́yìn náà ó lo ìdínkù ìtumọ̀ Caveman sí
-prompt èdè àdánidá tó kù. A lè ṣètò àwọn ìlànà Títòpọ̀ káàkiri àgbáyé tàbí nípasẹ̀
-àwọn combo ìfúnpọ̀ tí a yàn sí àwọn combo afisáàlà.
+Àṣẹ yẹn ń jẹ́ kí àbájáde ebute/ọ̀pa kéré ní àkọ́kọ́, lẹ́yìn náà ó ń lo ìkó ìtumọ̀ Caveman sí
+ìbéèrè èdè àdánidá tó kù. A lè ṣètò àwọn pipeline Stacked ní gbogbogbò tàbí nípasẹ̀ àwọn àkópọ̀ ìdínkù tí a yàn sí àwọn àkópọ̀ ìdarí.
 
-**Ó dára jù fún:** Àyíká ọ̀rọ̀ adalu tó ní àwọn log irinṣẹ́ ńlá, pẹ̀lú àwọn ìtọ́nisọ́nà ènìyàn tàbí àkópọ̀ olùrànlọ́wọ́.
-
----
+**Ó dára jù fún:** Àkóónú àdàpọ̀ pẹ̀lú àwọn log ọ̀pa tó gùn àti àwọn ìtọ́ni ènìyàn tàbí àwọn àkótán olùrànlọ́wọ́.
 
 ## Ìṣirò Ìfipamọ́ Láti Orísun Ìṣáájú
 
@@ -186,19 +183,19 @@ Pẹ̀lú Stacked:       10K-2.5K tóóki ni a fi ránṣẹ́     (ààlà RTK+
 
 ## Ìṣètò
 
-### Pánẹ́ẹ̀lì Ìṣàkóso
+### Pẹpẹ Iṣakoso
 
 Lọ sí `Dashboard → Context & Cache`:
 
-- **Caveman** — yíyan ìpo, àwọn àkójọpọ̀ èdè, àwòkọ́kọ́, àti àwọn àiyipada àgbáyé
-- **RTK** — àwòkọ́kọ́ àsẹ-àlẹ̀mọ́, àwọn ètò ààbò RTK, àti àkójọ àwọn àlẹ̀mọ́
-- **Àwọn Àpapọ̀ Ìfúnpọ̀** — àwọn ìlànà ẹ̀rọ tí a fún ní orúkọ, tí a yàn sí àwọn àpapọ̀ ìdarí
-- **Ààlà Ìmúṣiṣẹ́ Aifọwọ́yi** — mú ìfúnpọ̀ ṣiṣẹ́ láìfọwọ́yi nígbà tí iye token bá kọjá ààlà
+- **Caveman** — yíyan mode, àwọn akójọpọ̀ èdè, àyẹ̀wò ṣáájú, àti àwọn àiyípada àgbáyé
+- **RTK** — àyẹ̀wò àlẹ̀ àṣẹ, àwọn ìṣètò ààbò RTK, àti katalogi àlẹ̀
+- **Compression Combos** — àwọn pipeline engine tí a dárúkọ tí a yàn sí àwọn ìdàpọ̀ routing
+- **Auto-Trigger Threshold** — máa bẹ̀rẹ̀ ìfúnpọ̀ fúnra rẹ̀ nígbà tí iye token bá kọjá ààlà
 
-### Ìkọlù Àpapọ̀ Kọ̀ọ̀kan
+### Àyípadà fún Ìdàpọ̀ Kọọkan
 
-Nínú `Dashboard → Context & Cache → Compression Combos`, yan àpapọ̀ ìfúnpọ̀ kan fún àpapọ̀
-ìdarí kan:
+Ní `Dashboard → Context & Cache → Compression Combos`, yan ìdàpọ̀ ìfúnpọ̀ kan fún
+ìdàpọ̀ routing kan:
 
 ```txt
 Combo: "free-tier-fallback"
@@ -209,61 +206,64 @@ Combo: "free-tier-fallback"
     2. if/qwen3.8-max-preview
 ```
 
-Èyí jẹ́ kí o lè lo ìfúnpọ̀ alápele-lórí-ara fún àwọn olupèsè ọ̀fẹ́/ìkọ̀wé kóòdù, nígbà tí o ń pa ìpo lite mọ́ fún
-àwọn ìforúkọsílẹ̀ tí a sanwó fún.
+Èyí ń jẹ́ kí o lo ìfúnpọ̀ tí a kójọpọ̀ fún àwọn olupèsè ọ̀fẹ́/ìkọ́kọ́ kóòdù, nígbà tí o ń pa mode lite mọ́ lórí
+àwọn ìforúkọsílẹ̀ tí a ń sanwó.
 
-Ìyàn “Ìkọlù Àpapọ̀ Kọ̀ọ̀kan” yìí jẹ́ ìṣàkóso tó yàtọ̀ sí ìkọlù **ìpo ìfúnpọ̀ àpapọ̀-ìdarí**
-(Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schema ti pápá náà tún gba
-`rtk`, `stacked` àti `omniglyph`) — ìkọlù yẹn kì í yan ìlànà àpapọ̀-ìfúnpọ̀ tí a fún ní orúkọ;
-ó kàn ń ṣètò pápá `compressionMode` tí `resolveCompressionPlan` ń tọ́ka sí. A lè ṣètò rẹ̀ lórí káàdì àpapọ̀
-(`Dashboard → Combos`) tàbí, láti #6760, fún àpapọ̀ ìdarí kọ̀ọ̀kan nínú àkójọ “Assign to routing” ní
-`Dashboard → Context & Cache → Compression Combos`, lẹ́gbẹ̀ẹ́ àpótí ìṣàyẹ̀wò fún yíyan ìlànà
-tí a ṣàkọsílẹ̀ lókè. Àwọn ojú-ìṣàkóso méjèèjì ń tọ́jú ìyípadà nípasẹ̀ endpoint `PUT /api/combos/{id}` kan náà.
+Àyànfẹ́ “Per-Combo Override” yìí yàtọ̀ sí àyípadà **routing-combo compression
+mode** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — schema pápá náà tún gba
+`rtk`, `stacked` àti `omniglyph`) — àyípadà yẹn kì í yan pipeline compression-combo tí a dárúkọ; ó kan ń ṣètò pápá
+`compressionMode` tí `resolveCompressionPlan` máa ń lò. A lè ṣètò rẹ̀ bóyá lórí káàdì combo (`Dashboard → Combos`) tàbí, láti #6760,
+fún routing combo kọ̀ọ̀kan nínú àtòkọ “Assign to routing” ní
+`Dashboard → Context & Cache → Compression Combos`, lẹ́gbẹ̀ẹ́ àpótí àyẹ̀wò fífi pipeline sílẹ̀
+tí a ṣàlàyé lókè. Àwọn ojú-ìwé méjèèjì ń pamọ́ àwọn àyípadà wọn nípasẹ̀ endpoint `PUT /api/combos/{id}` kan náà.
 
-### Ìkọlù fún ìbéèrè kọ̀ọ̀kan
+### Àyípadà fún ìbéèrè kọ̀ọ̀kan
 
-Fi header ìbéèrè `x-omniroute-compression` ránṣẹ́ láti kọlu ètò ìfúnpọ̀ fún ìbéèrè kan ṣoṣo.
-Ó ní ipò àkọ́kọ́ tó ga jù lọ — ó borí ìkọlù àpapọ̀-ìdarí, prófáìlì tó ń ṣiṣẹ́, ìmúṣiṣẹ́
-aifọwọ́yi, àti Default pánẹ́ẹ̀lì. A máa kọbi ara sí àwọn iye tí a kò mọ̀ (a kì í kọ ìbéèrè náà sílẹ̀ láéláé), àti
-bọ́tìnì àgbáyé pàtàkì ṣì ń darí ohun gbogbo: nígbà tí ìfúnpọ̀ bá wà ní pípa káàkiri, header náà kò lè
-mú un ṣiṣẹ́. Àwọn iye:
+Rán akọsori ìbéèrè `x-omniroute-compression` kí o lè yí ètò ìfúnpọ̀ padà fún ìbéèrè kan ṣoṣo. Ó ní ààyè àṣẹ tó ga jù lọ — ó borí àyípadà routing-combo, profaili tó ń ṣiṣẹ́,
+auto-trigger, àti Default pánẹ́ẹ̀lì. Àwọn iye tí a kò mọ̀ ni a kọ̀ sílẹ̀ (a kì í kọ ìbéèrè náà) àti
+àyípadà àgbáyé ṣì ń ṣàkóso gbogbo rẹ̀: nígbà tí ìfúnpọ̀ bá wà ní pipa ní àgbáyé, akọsori náà kò lè
+tan-an. Àwọn iye:
 
-| Iye           | Ipa                                                                                                  |
-| ------------- | ---------------------------------------------------------------------------------------------------- |
-| `off`         | Kò sí ìfúnpọ̀ fún ìbéèrè yìí.                                                                         |
-| `default`     | Prófáìlì Default tí pánẹ́ẹ̀lì dá sílẹ̀ (kò ka prófáìlì tó ń ṣiṣẹ́ sí). A fi àwọn ẹ̀rọ lossy sí pípa.      |
-| `safe`        | Bákan náà bí fífi header sílẹ̀: dedup àti kíkó àlàfo pọ̀ nìkan.                                        |
-| `allow-lossy` | Pa ètò oníṣẹ́ ti ìbéèrè yìí mọ́, pẹ̀lú àwọn àkótán, àwọn àlẹ̀mọ́ ìbáramu, àti àwọn àtúnkọ ara.            |
-| `engine:<id>` | Ẹ̀rọ kan ṣoṣo nígbà tó bá ṣiṣẹ́, àpẹẹrẹ `engine:rtk`. Èyí ni yíyan wọlé fún ẹ̀rọ náà fún ìbéèrè kọ̀ọ̀kan. |
-| `<combo>`     | Àpapọ̀ tí a fún ní orúkọ, tí a kọ́kọ́ fi orúkọ bá mu (láìka lẹ́tà ńlá/kékeré), lẹ́yìn náà pẹ̀lú id.        |
+| Value         | Effect                                                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `off`         | Kò sí ìfúnpọ̀ fún ìbéèrè yìí.                                                                                              |
+| `default`     | Profaili Default tí a yọ jáde láti pánẹ́ẹ̀lì (ó kọ profaili tó ń ṣiṣẹ́ sílẹ̀). A máa fi àwọn engine tó máa ń fa ìpàdánù sílẹ̀. |
+| `safe`        | Kanna pẹ̀lú bí a kò bá fi akọsori náà ránṣẹ́.                                                                               |
+| `allow-lossy` | Pa ètò oniṣẹ́ ìbéèrè yìí mọ́, pẹ̀lú àwọn àkótán, àwọn àlẹ̀ ìbámu, àti àwọn àtúnkọ̀wé ara.                                      |
+| `engine:<id>` | Engine kan ṣoṣo nígbà tí a bá ti ṣiṣẹ́ ẹ́, bí `engine:rtk`. Èyí ni opt-in fún ìbéèrè yìí fún engine náà.                    |
+| `<combo>`     | Combo tí a dárúkọ, tí a bá orúkọ mu ní àkọ́kọ́ (laibikita lẹ́tà ńlá tàbí kékeré), lẹ́yìn náà nípasẹ̀ id.                       |
 
-Láìsí `allow-lossy`, `engine:<id>`, tàbí àpapọ̀ tí a fún ní orúkọ, a kì í lo àwọn ẹ̀rọ lossy.
-Ìbéèrè náà ṣì máa gba dedup session àti kíkó àlàfo pọ̀ nígbà tí ìfúnpọ̀ bá wà ní ṣíṣe.
+Láìsí `allow-lossy`, `engine:<id>`, tàbí combo tí a dárúkọ, a kì í lo àwọn engine tó máa ń fa
+ìpàdánù. Nígbà tí a bá dín Default, auto-trigger, tàbí àyípadà routing tí ó máa ń fa ìpàdánù kù, OmniRoute máa ń pa àwọn ìgbésẹ̀ tí a mọ̀ pé kò fa ìpàdánù láti pipeline tí a kójọpọ̀ tí a ṣètò mọ́, ní ìtòlẹ́sẹẹsẹ̀ tí a ṣètò. Ó máa padà sí
+`session-dedup → lite` nìkan nígbà tí kò bá sí ìgbésẹ̀ tí kò fa ìpàdánù kankan nínú àwọn ìgbésẹ̀ tí a ṣètò.
 
-A máa fi ètò tí a lò hàn padà nínú header ìdáhùn `X-OmniRoute-Compression: <mode>; source=<source>`,
-níbi tí `<source>` ti jẹ́ ọ̀kan lára `request-header`, `routing-override`, `active-profile`,
+Àyẹ̀wò **Effective pipeline** ti pánẹ́ẹ̀lì Settings ń fi ètò ìṣe-deede hàn. Nígbà tí auto-trigger bá lè ṣiṣẹ́, àyẹ̀wò kan náà tún máa ń fi pipeline ìṣe tó ní ààlà rẹ̀ hàn, kí ìpinnu runtime tí kò ní akọsori àti pánẹ́ẹ̀lì náà lè bá ara wọn mu.
+
+A máa dá ètò tí a lò padà nínú akọsori ìdáhùn
+`X-OmniRoute-Compression: <mode>; source=<source>`, níbi tí `<source>` ti jẹ́ ọ̀kan lára
+`request-header`, `routing-override`, `active-profile`,
 `auto-trigger`, `default`, tàbí `off`.
 
 ### API
 
 ```bash
-# Gba àwọn ètò ìfúnpọ̀
+# Gba àwọn ìṣètò ìfúnpọ̀
 curl http://localhost:20128/api/settings/compression
 
-# Ṣàfikún àwọn ètò ìfúnpọ̀
+# Ṣe àtúnṣe àwọn ìṣètò ìfúnpọ̀
 curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Ṣàwòkọ́kọ́ payload RTK/stacked kan pàtó
+# Ṣàyẹ̀wò payload RTK/stacked pàtó kan
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
 
-# Ṣàkójọ àwọn àkójọpọ̀ àlẹ̀mọ́ RTK
+# Ṣàkọsílẹ̀ àwọn akopọ̀ àlẹ̀ RTK
 curl http://localhost:20128/api/context/rtk/filters
 
-# Dán RTK wò ní tààrà pẹ̀lú metadata àsẹ tí kò pọn dandan
+# Ṣe àyẹ̀wò RTK taara pẹ̀lú metadata àṣẹ àṣàyàn
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -328,38 +328,26 @@ Ipò RTK gba ìmísí láti ọ̀dọ̀ **[RTK - Rust Token Killer](https://gith
 
 ---
 
-## Àwọn Ètò Ìfúnpọ̀ Onípele Gíga
+## To ti ni ilọsiwaju funmorawon Systems
 
-Lẹ́yìn àwọn ipò 7 tí a ṣàlàyé lókè (orisun náà tún gba àwọn ipò `codex-responses` àti
-`omniglyph`, èyí tí ìtọ́sọ́nà yìí kò sọ̀rọ̀ nípa wọn), àwọn abala tó wà nísàlẹ̀ ṣàlàyé àwọn ẹ̀ya
-tó ńṣiṣẹ́ nínú tàbí lẹ́gbẹ̀ẹ́ àwọn ipò wọ̀nyẹn: Ìfúnpọ̀ Àbájáde Irinṣẹ́ àti Ìdínkù Díẹ̀díẹ̀
-jẹ́ ìgbésẹ̀ 1 àti 2 ti ẹ́ńjìnnì aggressive (ipò Aggressive àti ìgbésẹ̀ `aggressive` nínú
-ọ̀nà ìṣiṣẹ́ tó ní àwọn ìpele), Ọ̀nà Ìṣiṣẹ́ Onípele ni bí ipò Stacked ṣe ńṣiṣẹ́, Ìfúnpọ̀
-Tó Mọ̀ Nípa Káṣe máa ńsọ `aggressive` àti `ultra` kalẹ̀ sí `standard` fún àwọn olùpèsè tó ńlo káṣe nígbà tí ìfúnpọ̀
-wà ní títàn, àti pé Ipò Àbájáde Caveman àti Àwọn Ọ̀nà Àbájáde jẹ́ àwọn ìtọ́ni ìtọ́ni-ètò tí a lè yàn láti lò,
-tí wọ́n wà ní pípa láìròtẹ́lẹ̀, tí wọ́n sì ńṣe àpẹẹrẹ àbájáde módẹ́ẹ̀lì dípò fífún ìbéèrè náà pọ̀.
+Ni ikọja awọn ipo 7 ti a ṣalaye loke (orisun naa tun gba awọn ipo `codex-responses` ati awọn ipo `omniglyph`, eyiti itọsọna yii ko bo), awọn apakan ti o wa ni isalẹ awọn ẹya ideri ti o ṣiṣẹ inu tabi lẹgbẹẹ awọn ipo wọnyẹn: Imudanu Abajade Ọpa ati Ilọsiwaju Aging jẹ awọn igbesẹ 1 ati 2 ti ẹrọ ibinu (Ipo ibinu ati igbesẹ `aggressive` kan ti opo gigun ti epo ti a tolera, ipo isakoṣo ti paipu ti a ti tolera), bi o ṣe jẹ Stacked-Compression. downgrades `aggressive` ati `ultra` to `standard` fun caching awọn olupese nigba ti funmorawon wa ni titan, ati Caveman o wu Ipo ati Output Styles ti wa ni ijade-ni eto-kia awọn ilana, pipa nipa aiyipada, ti o apẹrẹ awọn awoṣe ká o wu dipo ti compressing awọn ìbéèrè.
 
-### Ìfúnpọ̀ Tó Mọ̀ Nípa Káṣe
+### Kaṣe-mọ funmorawon
 
-Àwọn olùpèsè kan (bí Anthropic pẹ̀lú káṣe ìtọ́ni) ṣe àtìlẹ́yìn fún **káṣe ìtọ́ni**,
-èyí tó jẹ́ kí wọ́n lè fi àwọn apá kan ti ìtọ́ni sínú káṣe láti dín ìnáwó àti ìdádúró kù. Nígbà tí
-káṣe bá wà ní títàn, ìfúnpọ̀ aggressive lè **ba** iṣẹ́ jẹ́ ní ti tòótọ́
-nítorí pé ó máa ńyí àwọn tọ́kìn inú káṣe padà, tí yóò sì sọ káṣe náà di aláìlè-lò.
+Diẹ ninu awọn olupese (bii Anthropic pẹlu caching kiakia) atilẹyin** kiakia caching** , eyi ti o jẹ ki wọn kaṣe awọn ẹya ara ti kiakia lati dinku awọn idiyele ati lairi. Nigba ti caching ti wa ni sise, ibinu funmorawon le kosi** farapa** iṣẹ nitori pe o yipada awọn ami ti a fipamọ, ti o sọ kaṣe di alaimọ.
 
-Módù `cachingAware.ts` yanjú èyí nípa **ṣíṣe ìwárí àyíká káṣe** àti
-**ṣíṣe àtúnṣe ọgbọ́n ìfúnpọ̀** gẹ́gẹ́ bí ó ṣe yẹ.
+Module `cachingAware.ts` yanju eyi nipasẹ** wiwa ọrọ caching** ati** Siṣàtúnṣe iwọn nwon.Mirza funmorawon** ni ibamu.
 
-#### Bí ó ṣe ńṣiṣẹ́
+#### Bawo ni o ṣe n ṣiṣẹ
 
-1. **Ṣàwárí àyíká káṣe** — Ó ńṣàyẹ̀wò ara ìbéèrè fún àwọn àmì `cache_control`
-2. **Ṣe ìdánimọ̀ àwọn olùpèsè káṣe** — Ó ńṣàyẹ̀wò bóyá olùpèsè àfojúsùn ṣe àtìlẹ́yìn fún káṣe
-3. **Ṣàtúnṣe ọgbọ́n** — Ó ńsọ `aggressive`/`ultra` kalẹ̀ sí `standard` fún àwọn olùpèsè káṣe
-4. **Fò kọjá ìtọ́ni ètò** — A sábà máa ńfi àwọn ìtọ́ni ètò sínú káṣe, nítorí náà má ṣe fún wọn pọ̀
+1. **Ṣewadii ọrọ-ọrọ caching** — Ṣiṣayẹwo ara ibeere fun awọn ami `cache_control`
+2. **Ṣe idanimọ awọn olupese caching** — Ṣayẹwo ti olupese ibi-afẹde ba ṣe atilẹyin caching
+3. **Satunṣe nwon.Mirza** — Downgrades `aggressive`/`ultra` si `standard` fun awọn olupese caching
+4. **Rekọja ọna eto** — Awọn ilana eto nigbagbogbo jẹ cache, nitorinaa ma ṣe rọpọ wọn
 
-Olùrànlọ́wọ́ ọgbọ́n náà tún máa ńdá àsìá `deterministicOnly` padà, ṣùgbọ́n olùkọ́ ètò máa ńgba
-ọgbọ́n náà nìkan — kò sí ohun tó wà lẹ́yìn rẹ̀ tó ńka àsìá náà lọ́wọ́lọ́wọ́.
+Oluranlọwọ ilana naa tun da asia `deterministicOnly` pada, ṣugbọn olupilẹṣẹ ero n gba ilana — nikan ko si nkankan ti o ka asia loni.
 
-#### Àpẹẹrẹ kóòdù
+#### Apeere koodu
 
 ```ts
 import {
@@ -370,7 +358,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Àmì káṣe
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -380,30 +368,27 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### Ìgbà tí ó yẹ kí a lò ó
+#### Nigbati lati lo
 
-Ìfúnpọ̀ tó mọ̀ nípa káṣe **máa ńwà ní títàn ní gbogbo ìgbà** — kò nílò àtòpọ̀ kankan. Ó máa ńṣiṣẹ́ nígbàkigbà tí
-ìfúnpọ̀ bá wà ní títàn tí olùpèsè àfojúsùn sì ṣe àtìlẹ́yìn fún káṣe ìtọ́ni (Anthropic, OpenAI,
-àti bẹ́ẹ̀ bẹ́ẹ̀ lọ); a kò nílò àwọn àmì `cache_control` tó hàn gbangba — olùpèsè káṣe nìkan
-ti tó láti fa ìsọdásílẹ̀ náà, àwọn àmì nìkan kò sì lè ṣe bẹ́ẹ̀ láé (ìwárí àmì ńpèsè dátà àbójútó káṣe,
-kì í ṣe ìpinnu ọgbọ́n náà).
+Kaṣe-mọ funmorawon ni** nigbagbogbo lori** — ko si iṣeto ni ti nilo. O bẹrẹ ni nigbakugba ti funmorawon ba wa ni titan ati pe olupese ibi-afẹde ṣe atilẹyin caching kiakia (Anthropic, OpenAI, bbl); Awọn asami `cache_control` ti o fojuhan ko nilo — olupese caching nikan nfa idinku, ati awọn asami nikan ko ṣe (iṣawari awọn kikọ sii kaṣe telemetry, kii ṣe ipinnu ilana).
 
-### Ìdínkù Díẹ̀díẹ̀
+OpenRouter ka bi olupese caching nikan fun awọn awoṣe `anthropic/*` : Awọn ibeere koodu Claude tọju awọn aaye fifọ `cache_control` wọn (4 ni pupọ julọ) ati pe ẹṣọ ṣe aabo ìpele, lakoko ti gbogbo idile OpenRouter miiran (`openai/`, `google/`, `qwen/`,…) duro ni ṣi kuro ati aisi aabo.
 
-Àwọn ìjíròrò gígùn máa ńkó ọ̀pọ̀ ìyípadà ìfiránṣẹ́ jọ, ṣùgbọ́n àwọn ìyípadà àtijọ́ máa ńdín
-ní ìbámu. Módù `progressiveAging.ts` **ńdín ìpéye àwọn ìfiránṣẹ́ kù nípasẹ̀ jíjìnnà ìyípadà**
-(a ńwọ̀n jíjìnnà láti òpin ìjíròrò náà). Pẹ̀lú àwọn iye àìròtẹ́lẹ̀ tí a pèsè
-(`verbatim: 2, light: 2, moderate: 3`):
+#### Iduroṣinṣin iṣaaju (awọn aaye fifọ yiyi)
 
-- **Àwọn ìyípo 2 tó kẹ́yìn (ìjìnnà ≤ 2)**: A pa wọ́n mọ́ gẹ́gẹ́ bí wọ́n ṣe rí
-- **Ìjìnnà 3**: Ìfúnpọ̀ ọ̀nà caveman (yíyọ ọ̀rọ̀ àfikún kúrò)
-- **Ìjìnnà 4+**: A ṣe àkótán àwọn ìfiránṣẹ́ olùrànlọ́wọ́; a dín àwọn ìfiránṣẹ́ aṣàmúlò kù sí ìlà àkọ́kọ́ wọn,
-  pẹ̀lú ààlà ohun kikọ 120; àwọn ipa mìíràn kò yí padà. Àwọn ìtọ́ni ètò, àwọn
-  ìfiránṣẹ́ tí a ti sọ di ògbólógbòó tẹ́lẹ̀ àti ìfiránṣẹ́ aṣàmúlò tuntun jù lọ ni a máa ń pa mọ́ gẹ́gẹ́ bí wọ́n ṣe rí láìka ìjìnnà sí.
-  A kò pa ohunkóhun rẹ́ ráúráú, àti pé a kò lè dé ìpele `light`
-  pẹ̀lú àwọn àiyípadà àkọ́kọ́ tí a pèsè (`light` dọ́gba pẹ̀lú `verbatim`).
+Olupese kan baramu ìpele cache nipasẹ akoonu, kii ṣe nipasẹ ibi ti aaye fifọ joko — ṣugbọn aaye fifọ pinnu iru asọtẹlẹ wo ni ipamọ** rara** . Nigbati alabara kan ba gbe aaye fifọ rẹ ni gbogbo akoko ( koodu Claude ṣe aami ifiranṣẹ keji-si-kẹhin), iyipada ti o huwa oriṣiriṣi lori bulọki ti o samisi ṣe agbejade ara ti awọn ifiranṣẹ ibẹrẹ yoo yipada bi ami ti nlọsiwaju. Olupese lẹhinna ibaamu nikan titi di aaye isinmi ti o kẹhin ti o tun baamu — nigbagbogbo eto naa tọ — ati tun-owo ohun gbogbo lẹhin rẹ.
 
-#### Àpẹẹrẹ kóòdù
+Funmorawon nitorina ni o ni lati duro a** iṣẹ mimọ ti akoonu** : `cache_control` jẹ metadata ti a gbe nipasẹ aimọ, kii ṣe idi kan lati foju bulọki kan. Ofin yẹn so awọn ẹrọ ifiranse fun ọkọọkan; `session-dedup` (akoonu ti a ti firanṣẹ ni igba yii tẹlẹ), `read-lifecycle` (nikan lẹhin igbamiiran read/write fọwọkan ọna kanna) ati ilọsiwaju ti ogbologbo (ijinna titan) kii ṣe awọn iṣẹ ti ifiranṣẹ nikan, eyiti o jẹ idi ti awọn ids wọnyẹn wa ni ita iwe-aṣẹ funfun ti ipinnu ipinnu (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` ṣe compress `tool_result` ti o samisi gangan bi eyiti ko ni aami fun idi eyi (ipadasẹhin: `tests/unit/compression/rtk-cache-control-preserve.test.ts`), ati agbegbe ifiwe (`liveZone.ts`) fi agbara mu ofin kanna ni ipele kan nipa lilo atunlo tio tutunini, baiti-idurosinsin ìpele ati agbekọja nikan awọn asami ibeere lọwọlọwọ.
+
+### Onitẹsiwaju ti ogbo
+
+Awọn ibaraẹnisọrọ gigun ṣajọpọ ọpọlọpọ awọn iyipada ifiranṣẹ, ṣugbọn awọn iyipada ti ogbo di kere si ibaramu. module `progressiveAging.ts`** degrades awọn ifiranṣẹ nipa Tan ijinna** (ijinna wọn lati opin ibaraẹnisọrọ). Pẹlu awọn aiyipada gbigbe (`verbatim: 2, light: 2, moderate: 3`):
+
+- **Awọn iyipada 2 kẹhin (ijinna ≤ 2)** : Pa verbatim
+- **Ijinna 3** : Caveman funmorawon (yiyọ kikun)
+- **Ijinna 4 +** : Awọn ifiranṣẹ iranlọwọ ni ṣoki; awọn ifiranšẹ olumulo dinku si laini akọkọ wọn, ti o ni awọn ohun kikọ 120; miiran ipa untouched. Awọn ifilọlẹ eto, awọn ifiranṣẹ ti o ti dagba tẹlẹ ati ifiranṣẹ olumulo tuntun nigbagbogbo ni a tọju ni ọrọ-ọrọ laibikita ijinna. Ko si ohun ti o lọ silẹ taara, ati pe ẹgbẹ `light` ko le de ọdọ pẹlu awọn aṣiṣe ti a firanṣẹ (`light` dogba `verbatim`).
+
+#### Apeere koodu
 
 ```ts
 import { applyAging } from "@omniroute/open-sse/services/compression/progressiveAging";
@@ -412,67 +397,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... ìyípo 50 sí i ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // ìyípo 3 tó kẹ́yìn: gẹ́gẹ́ bí wọ́n ṣe rí
-  light: 8, // ìjìnnà <= 8: ìfúnpọ̀ díẹ̀
-  moderate: 20, // ìjìnnà <= 20: ìfúnpọ̀ ọ̀nà caveman
-  fullSummary: 5, // irú náà béèrè rẹ̀, ṣùgbọ́n kóòdù ìpínpele kò kà á
-  // ìjìnnà > 20: a ṣe àkótán (olùrànlọ́wọ́) / a pa ìlà àkọ́kọ́ mọ́ (aṣàmúlò)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = iye token tí a fipamọ́
+// saved = number of tokens saved
 ```
 
-#### Ìgbà láti lò ó
+#### Nigbati lati lo
 
-Ìsọdi-ògbólógbòó onítẹ̀síwájú máa ń ṣiṣẹ́ **nígbà gbogbo** fún ipò `aggressive` — ó jẹ́ ìgbésẹ̀ 2 nínú
-`compressAggressive()`. Ipò Ultra kì í ṣiṣẹ́ ẹ. Ó munadoko ní pàtàkì fún:
+Ilọsiwaju ti ogbo ni** nigbagbogbo lori** fun ipo `aggressive` — o jẹ igbesẹ 2 ti `compressAggressive()`. Ipo Ultra ko ṣiṣẹ. O wulo ni pataki fun:
 
-- Àwọn àkókò kíkọ kóòdù tí ó gùn
-- Àwọn ìbánisọ̀rọ̀ ọlọ́jọ́ púpọ̀
-- Àwọn ìṣàn-iṣẹ́ aṣojú pẹ̀lú ọ̀pọ̀ ìpè irinṣẹ́
+- Awọn akoko ifaminsi igba pipẹ
+- Olona-ọjọ awọn ibaraẹnisọrọ
+- Awọn ṣiṣan iṣẹ aṣoju pẹlu ọpọlọpọ awọn ipe irinṣẹ
 
-### Ipò Àbájáde Caveman
+### Caveman o wu Ipo
 
-Ipò àbájáde caveman ń ṣàfikún **àwọn ìtọ́ni ìbéèrè ètò** tí ó ní kí awoṣe fúnra rẹ̀
-ṣe àbájáde kúkúrú — ìpele `lite` ń béèrè fún àwọn ìdáhùn ṣókí tí ó pa àwọn gbólóhùn kíkún mọ́, `full`
-ní kí ó “dáhùn ní ṣókí bí caveman ọlọ́gbọ́n”, àti `ultra` ń béèrè fún àbájáde ọ̀nà tẹlifíráfù;
-àwọn ìtọ́ni kàn ń béèrè, wọn kò lè ṣe ìdánilójú rẹ̀. Àwọn ìbéèrè gba wọn nípasẹ̀
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`):
-`open-sse/handlers/chatCore.ts` kọ́kọ́ yanjú àṣàyàn náà pẹ̀lú back-compat shim
-(`resolveOutputStyleSelection()` nínú
-`open-sse/services/compression/outputStyles/backCompat.ts`), èyí tí, nígbà tí `outputStyles`
-ṣófo, ń yí `cavemanOutputMode` tí a ti mú ṣiṣẹ́ padà sí ara àbájáde `terse-prose` ní
-`cavemanOutputMode.intensity` (wo Back-compat ní ìsàlẹ̀); àṣàyàn `outputStyles`
-tí kò ṣófo ni a máa ń lò gẹ́gẹ́ bí ó ṣe rí, `cavemanOutputMode.enabled` àti `intensity` kò sì ní
-ipa mọ́, ṣùgbọ́n ìṣàkóso `autoClarity` rẹ̀ ṣì ń ṣiṣẹ́. `outputMode.ts` ní àwọn
-ọ̀rọ̀ ìtọ́ni (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), ìkọjá àkóónú àti
-olùrànlọ́wọ́ ìfipò tí ìfisí ń lò; abẹrẹ `applyCavemanOutputMode()` tirẹ̀ kò ní
-olùpè nínú ètò ìmújáde.
+Caveman o wu mode afikun** awọn ilana kiakia eto** ti o beere awọn awoṣe ara fun terse o wu — awọn `lite` ipele béèrè fun ṣoki ti idahun ti o pa ni kikun awọn gbolohun ọrọ, `full` béèrè o lati "dahun terse bi smart caveman", ati `ultra` béèrè fun telegraphic o wu; Awọn ilana nikan beere, wọn ko le ṣe ẹri. Awọn ibeere gba wọn nipasẹ `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`): `open-sse/handlers/chatCore.ts` akọkọ ṣe ipinnu yiyan pẹlu ẹhin-compat shim (`resolveOutputStyleSelection()` in `open-sse/services/compression/outputStyles/backCompat.ts`), eyiti, lakoko ti `outputStyles` ti ṣofo, maapu `cavemanOutputMode` ti o ṣiṣẹ si aṣa iṣelọpọ `terse-prose` ni `cavemanOutputMode.intensity` (wo Back-compat ni isalẹ); yiyan `outputStyles` ti ko ṣofo ni a lo bi o ti ri, ati `cavemanOutputMode.enabled` ati `intensity` ko ni ipa kankan, nigba ti yiyi `autoClarity` rẹ si tun wa. `outputMode.ts` di awọn ọrọ itọnisọna mu (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), ipadabọ akoonu ati oluranlọwọ ibi ti abẹrẹ nlo; injector `applyCavemanOutputMode()` tirẹ ko ni olupe iṣelọpọ.
 
-#### Bí ó ṣe ń ṣiṣẹ́
+#### Bawo ni o ṣe n ṣiṣẹ
 
-Ipò yìí kì í fún ìwọlé pọ̀. Ó ń ṣàfikún búlọ́ọ̀kù ìtọ́ni kan sí ìbéèrè ètò
-(wo Bí ìfisí ṣe ń ṣiṣẹ́ ní ìsàlẹ̀), àti pé ipò ìfúnpọ̀ ìwọlé èyíkéyìí tí a yàn fún ìbéèrè náà
-ṣì máa ń ṣiṣẹ́ lẹ́yìn náà, lórí ara tí ó ti ní búlọ́ọ̀kù náà báyìí. Ṣáájú gbólóhùn
-ààlà tí gbogbo ìpele fi ń parí, ìpele Gẹ̀ẹ́sì `full` sọ pé:
+Ipo yii ko fun titẹ sii. O ṣe afikun ohun amorindun itọnisọna si tọ eto (wo Bawo ni abẹrẹ ṣe n ṣiṣẹ ni isalẹ), ati eyikeyi ipo funmorawon titẹ sii ti a yan fun ibeere naa tun nṣiṣẹ lẹhinna, lori ara ti o gbe bulọọki bayi. Ṣaaju gbolohun awọn aala ti o pin ti gbogbo ipele pari pẹlu, ipele `full` Gẹẹsi ka:
 
-> “Dáhùn ní ṣókí bí caveman ọlọ́gbọ́n. Yọ àwọn article (a/an/the), àwọn ọ̀rọ̀ àfikún (just/really/basically/actually/simply), ọ̀rọ̀ ìwà rere, àti ọ̀rọ̀ àìdánilójú kúrò. Àwọn àjákù gbólóhùn dára. Lo àwọn ọ̀rọ̀ alájọṣe kúkúrú (big dípò extensive, fix dípò implement). Pa gbogbo kókó imọ̀-ẹ̀rọ, kóòdù, àṣìṣe, URL, àti identifier mọ́ gẹ́gẹ́ bí wọ́n ṣe rí.”
+> "Dahun terse bi smart caveman. Ju ìwé (a/an/the), filler (just/really/basically/actually/simply), pleasantries, hedging. Fragments OK. Kukuru synonyms (nla ko sanlalu, fix ko muse). Jeki gbogbo imọ nkan na, koodu, aṣiṣe, URLs, identifiers gangan. "
 
-Èyí ṣiṣẹ́ dáadáa ní pàtàkì fún:
+Eyi ṣiṣẹ daradara daradara fun:
 
-- Ṣíṣẹ̀dá kóòdù (àbájáde tó ṣókí sí i = token díẹ̀)
-- Ìbéèrè àti ìdáhùn kíákíá (kò nílò àlàyé gígùn)
-- Ṣíṣètò àkójọpọ̀ (mú iye iṣẹ́ tó lè kọjá pọ̀ sí i)
+- Iran koodu (jade terser awọn ami kekere = )
+- Q&A iyara (ko si iwulo fun awọn alaye asọye)
+- Ṣiṣẹda ipele (ṣe igbejade pọsi)
 
-#### Ìgbà láti lò ó
+#### Nigbati lati lo
 
-Ipò àbájáde caveman jẹ́ **ẹ̀yà tí a yàn láti mú ṣiṣẹ́**. Nígbà tí ìfúnpọ̀ bá wà ní títàn (`enabled: true`, ìṣàkóso àkọ́kọ́
-lórí ojú-ewé Compression Settings), tan án pẹ̀lú `cavemanOutputMode.enabled`; `intensity`
-ń yan `lite`, `full` tàbí `ultra`:
+Caveman o wu mode ni** jáde** . Pẹlu titẹkuro lori (`enabled: true`, titunto si yiyi lori oju-iwe Awọn eto Imudara), tan-an pẹlu `cavemanOutputMode.enabled`; `intensity` yan `lite`, `full` `ultra`:
 
 ```json
 {
@@ -484,94 +449,46 @@ lórí ojú-ewé Compression Settings), tan án pẹ̀lú `cavemanOutputMode.ena
 }
 ```
 
-Ìṣàkóso **Output Mode** ti àpapọ̀ ìfúnpọ̀ kan (`outputMode`, pẹ̀lú ìpele nínú `outputModeIntensity`)
-ń ṣètò ìṣàkóso kan náà fún àwọn ìbéèrè tí àpapọ̀ náà kan, irinṣẹ́ MCP
-`omniroute_set_compression_engine` sì ń kọ ọ́ nípasẹ̀ àríyànjiyàn boolean `outputMode`
-rẹ̀. Àṣàyàn `outputStyles` tí kò ṣófo ní àṣẹ ṣáájú ìṣàkóso yìí. Nínú
-dashboard, mímú ara àbájáde **Terse prose** ṣiṣẹ́ ń fi búlọ́ọ̀kù kan náà sí i (wo Output
-Styles ní ìsàlẹ̀).
+A funmorawon konbo's** Ipo Ijade** toggle (`outputMode`, ipele ni `outputModeIntensity`) ṣeto iyipada kanna fun awọn ibeere ti konbo kan si, ati `omniroute_set_compression_engine` MCP ọpa kọwe nipasẹ ariyanjiyan `outputMode` boolean rẹ. Aṣayan `outputStyles` ti ko ṣofo gba iṣaaju lori iyipada yii. Ni awọn Dasibodu, muu awọn** Ọrọ aṣiwadi** o wu ara injects kanna Àkọsílẹ (wo wu Styles ni isalẹ).
 
-### Àwọn Ara Àbájáde (àkójọ)
+### Awọn aṣa Ijade (katalogi)
 
-Ipò àbájáde caveman lókè ni **ọ̀nà ara ẹyọ kan àtijọ́**. Ìpele 4 sọ ọ́ di
-àkójọ àwọn ara àbájáde tí a lè papọ̀: `OUTPUT_STYLE_CATALOG` nínú
-`open-sse/services/compression/outputStyles/catalog.ts`. Ara kọ̀ọ̀kan jẹ́ ìtọ́ni ìbéèrè ètò
-tí ó ní kí awoṣe fúnra rẹ̀ ṣe àbájáde tó dín iye owó kù; a lè mú ọ̀pọ̀ ara ṣiṣẹ́
-papọ̀, a sì máa ń fi wọ́n sí i ní ìtòlẹ́sẹẹsẹ àkójọ.
+Caveman o wu mode loke ni awọn** julọ nikan-ara ona** . Ipele 4 ṣakopọ rẹ sinu katalogi kan ti awọn aza ti o wujade: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Ara kọọkan jẹ itọnisọna eto-kia ti o beere awoṣe funrararẹ fun iṣelọpọ ti o din owo; aza le wa ni sise papo ki o si ti wa ni itasi ni katalogi ibere.
 
-| Àṣà                             | `id`          | Ohun tí ó ń ṣe                                                                                                                                                                                                                              | Àwọn èdè ìtọ́nisọ́nà                            |
-| ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
-| Ọ̀rọ̀ ṣókí                        | `terse-prose` | Yọ ọ̀rọ̀ àfikún/àwọn article/iyèméjì kúrò; pa kókó imọ̀ ẹ̀rọ mọ́ láìyípadà. Ọ̀rọ̀ kan náà pẹ̀lú legacy caveman output mode (tọ́ka sí i, a kò tún tẹ̀ ẹ́).                                                                                              | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Kóòdù díẹ̀                       | `less-code`   | Àtẹ̀gùn YAGNI: ìyípadà tó kéré jù tó sì ń ṣiṣẹ́, kò sí abstraction tí a kò béèrè fún.                                                                                                                                                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Ponytail (olùgbéejáde àgbà ọ̀lẹ) | `ponytail`    | "Kóòdù tó dára jù ni kóòdù tí a kò kọ rárá": àtúnlò > àtúnkọ, gbòǹgbò ìṣòro > àmì ìṣòro, diff tó kéré jù tó sì ń ṣiṣẹ́.                                                                                                                      | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Mo ní ADHD (ìṣe-lákọ̀ọ́kọ́)        | `i-have-adhd` | Ìṣe kọ́kọ́ (àṣẹ/path/snippet ṣáájú ọ̀rọ̀), àwọn ìgbésẹ̀ oní-nọ́ńbà tó ní ààlà, ìgbésẹ̀ tó ṣe kedere KAN ṣoṣo lẹ́yìn náà, kò sí ọ̀rọ̀ ìṣáájú/àkótán/ọ̀rọ̀ ìparí. A mú un bá a mu láti [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| CJK ṣókí (文言)                 | `terse-cjk`   | Ìdáhùn `full`/`ultra` ní Ṣáínà Àtijọ́ (文言); `lite` kàn ń béèrè fún àwọn ìdáhùn ṣókí láìsí àwọn ọ̀rọ̀ iṣẹ́, ọ̀rọ̀ inú rere tàbí ohun ọ̀ṣọ́.                                                                                                        | zh (locale-gated, wo ìsàlẹ̀)                   |
+| Ara                                 | `id`            | Ohun ti o ṣe                                                                                                                                                                                                                              | Awọn ede itọnisọna                            |
+| ----------------------------------- | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Ọrọ aṣiwadi                         | `terse-prose`   | Ju silẹ filler/articles/hedging; pa imọ nkan na gangan. Ọrọ kanna gẹgẹbi ipo abajade caveman julọ (itọkasi, ko tun-tẹ).                                                                                                                   | yo, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Kekere koodu                        | `less-code`     | YAGNI akaba: iyipada iṣẹ ti o kere julọ, ko si awọn abstraction ti a ko beere.                                                                                                                                                            | yo, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (ọlẹ agba dev)             | `ponytail`      | "Koodu ti o dara julọ ni koodu ko kọ rara": tun lo > atunkọ, root fa aami aisan >, iyatọ iṣẹ ṣiṣe kukuru.                                                                                                                                 | yo, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Mo ni ADHD (igbese-akọkọ)           | `i-have-adhd`   | Iṣe akọkọ (command/path/snippet ṣaaju prose), awọn igbesẹ ti o ni nọmba, ONE nja ni igbesẹ ti nbọ, ko si preamble/recap/closers. Ti a farada lati [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                      | yo, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI àlẹmọ                   | `antislop-ui`   | Gbogbo ilana wiwo gbọdọ ṣe idanwo idi kan (logalomomoise, idanimọ, kika); ko si aiyipada gradients/glass/glow, paleti capped, ko si awọn ipilẹ awoṣe. Mejeeji awọn aza antislop ṣafikun awọn idari-aisi-ku / ko si-iṣelọpọ-aala awọn ẹtọ. | yo, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop daakọ ati eda eniyan àlẹmọ | `antislop-copy` | Ẹda kan pato (ko si em dash, jeneriki CTAs, buzzwords, chatbot closers, invented facts) pẹlu awọn ofin eniyan: WCAG AA itansan, idojukọ ti o han, arọwọto keyboard, awọn ipinlẹ empty/loading/error, atunsan alagbeka.                    | yo, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Terse CJK (文言)                    | `terse-cjk`     | idahun `full`/`ultra` ni Kannada Alailẹgbẹ (文言); `lite` nikan beere fun awọn idahun kukuru laisi awọn ọrọ iṣẹ, awọn adun tabi ohun ọṣọ.                                                                                                 | zh (agbegbe-gated, wo isalẹ)                  |
 
-Gbogbo àṣà ní ìpele agbára mẹ́ta — `lite`, `full`, `ultra` — gbogbo ìpele sì
-parí pẹ̀lú gbólóhùn ààlà àjọpín (`SHARED_BOUNDARIES` nínú `outputMode.ts`), èyí tí
-ń pa àwọn code block, file path, àṣẹ, àṣìṣe àti URL mọ́ láìyípadà. Àwọn ọ̀rọ̀ ìpele `terse-prose` àti
-`terse-cjk` tún fi identifier kún àtòkọ yẹn.
+Gbogbo ara ọkọ oju omi awọn ipele kikankikan mẹta — `lite`, `full`, `ultra` — ati gbogbo ipele dopin pẹlu gbolohun awọn aala ti o pin (`SHARED_BOUNDARIES` ni `outputMode.ts`), eyiti o tọju awọn bulọọki koodu, awọn ọna faili, awọn aṣẹ, awọn aṣiṣe ati deede URLs. Awọn ọrọ ipele `terse-prose` ati `terse-cjk` ṣafikun awọn idamọ si atokọ yẹn.
 
-`terse-cjk` jẹ́ locale-gated sí `zh` ní ibi méjì. Ojú-ìwé Compression Settings ń ṣàfihàn
-ìlà rẹ̀ nígbà tí èdè UI dashboard jẹ́ Ṣáínà (`zh-CN` tàbí `zh-TW`) nìkan, àti
-`applyOutputStyles()` máa ń fi í sínú rẹ̀ nígbà tí èdè tí a yanjú fún request náà (wo yíyan Èdè
-ní ìsàlẹ̀) jẹ́ `zh` nìkan. Fífi ìlà náà pamọ́ kì í pa yíyan `terse-cjk` tí a ti fipamọ́ rẹ́:
-API settings gba id àṣà èyíkéyìí, fífi àwọn àṣà mìíràn pamọ́ lórí ojú-ìwé náà sì ń pa á mọ́. Ní
-àsìkò request, àyẹ̀wò èdè `applyOutputStyles()` ni locale gate kan ṣoṣo.
+`terse-cjk` jẹ agbegbe-gated si `zh` ni awọn aaye meji. Oju-iwe Awọn Eto Imudaranu ṣe atokọ awọn ila rẹ nikan nigbati ede UI dashboard jẹ Kannada (`zh-CN` tabi `zh-TW`), ati pe `applyOutputStyles()` fi itọlẹ nikan nigbati ede ti o yanju ibeere naa (wo yiyan Ede ni isalẹ) jẹ `zh`. Fifipamọ ila naa ko ṣe imukuro yiyan `terse-cjk` ti o fipamọ: awọn eto API gba id ara eyikeyi, ati fifipamọ awọn aza miiran lori oju-iwe naa tọju rẹ. Ni akoko ibeere, ayẹwo ede `applyOutputStyles()` jẹ ẹnu-ọna agbegbe nikan.
 
-#### Bí injection ṣe ń ṣiṣẹ́
+#### Bawo ni abẹrẹ ṣiṣẹ
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) ń yanjú
-yíyan náà pẹ̀lú catalog (a máa yọ àwọn id àìmọ̀ àti àwọn àṣà tí locale wọn kò bá mu
-kúrò, kì í ṣe àṣìṣe láé; yíyan tí kò yanjú sí àṣà kankan fi body sílẹ̀
-láìyípadà, a sì fo ó gẹ́gẹ́ bí `no_styles`), ó so àwọn ìtọ́nisọ́nà tí a yàn pọ̀ ní ìtòlẹ́sẹẹsẹ catalog,
-ó fi gbólóhùn ààlà náà kún un **lẹ́ẹ̀kan ṣoṣo** (pẹ̀lú gbólóhùn ààbò, `SAFETY_BOUNDARIES` tàbí
-ìtumọ̀ rẹ̀, nígbà tí a bá yan `less-code` tàbí `ponytail`), ó sì bẹ̀rẹ̀ block náà pẹ̀lú
-idempotency marker kan ṣoṣo (`[OmniRoute Output Styles]`), nítorí náà lílò ó lẹ́ẹ̀kejì kì í ṣe nǹkan kan. Nígbà tí
-èdè tí a yanjú (wo yíyan Èdè ní ìsàlẹ̀) bá ní ìtumọ̀, a máa fi ìtọ́nisọ́nà
-èdè agbègbè náà sínú dípò Gẹ̀ẹ́sì.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) ṣe ipinnu yiyan lodi si katalogi naa (ids ti a ko mọ ati awọn aṣa ti ko baamu agbegbe ti lọ silẹ, kii ṣe aṣiṣe; yiyan ti o pinnu si ara ko fi ara silẹ ni iyipada, fo bi `no_styles`), ṣajọpọ awọn ilana ti o yan ni ilana katalogi, fikun gbolohun awọn aala.** lẹẹkan** (pẹlu gbolohun ọrọ ailewu, `SAFETY_BOUNDARIES` tabi itumọ rẹ, nigbati `less-code` tabi `ponytail` ti yan), ati bẹrẹ bulọki pẹlu ami-ami arapotency kan (`[OmniRoute Output Styles]`), nitorinaa atunbere jẹ ko si-op. Nigbati ede ti o yanju (wo yiyan Ede ni isalẹ) ni itumọ kan, itọnisọna ti agbegbe jẹ itasi dipo Gẹẹsi.
 
-Lórí body tí ó ní array `messages` tí kò ṣófo, àyẹ̀wò idempotency máa ń ṣiṣẹ́ ṣáájú
-content bypass: nígbà tí marker `[OmniRoute Output Styles]` bá ti wà nínú field
-`system` ìpele-òkè (string tàbí content-block array) tàbí nínú system message tí ó ní string
-content, a fi body náà sílẹ̀ láìyípadà gẹ́gẹ́ bí `already_applied`, kò sì sí àyẹ̀wò keyword.
-Bí bẹ́ẹ̀ kọ́, content bypass (`shouldBypassCavemanOutputMode()` nínú
-`open-sse/services/compression/outputMode.ts`) máa ń ṣàyẹ̀wò text àwọn message mẹ́ta
-tó gbẹ̀yìn, láìka role wọn sí, ó sì fo àwọn àṣà náà fún gbogbo turn nígbà tí text yẹn
-bá bá àwọn keyword ààbò, ìṣe tí kò ṣeé dá padà tàbí ìbéèrè fún àlàyé mu, tàbí
-sequence tí ìtòlẹ́sẹẹsẹ ṣe pàtàkì: `first`, `then`, `after that`, `before`, `rollback` tàbí
-`backup` tí `delete`, `drop`, `migrate`, `deploy` tàbí `release` tẹ̀ lé e láàárín
-character 240. Bypass náà máa ń ṣiṣẹ́ nígbà tí toggle **Auto-Clarity Bypass**
-(`cavemanOutputMode.autoClarity`, tí ó wà ní títàn nípa àtìlẹ́yìn) bá wà ní títàn; pípa toggle náà
-máa ń fo àyẹ̀wò keyword.
+Ayẹwo idempotency nṣiṣẹ ṣaaju ki akoonu akoonu. Ti ami ami `[OmniRoute Output Styles]` ba han tẹlẹ ni aaye `system` oke-oke, ifiranṣẹ eto pẹlu akoonu okun, tabi aaye Awọn idahun `instructions` fun ọna kika ibeere ti o baamu, ara ti wa ni iyipada ko yipada bi `already_applied`. Awọn** Ifi-isọye-laifọwọyi** toggle (`cavemanOutputMode.autoClarity`, titan nipasẹ aiyipada) sọwedowo ọrọ olumulo eniyan fun aabo, iṣẹ-aibikita, ṣiṣe alaye tabi awọn koko-ọrọ ti o ni oye. O fo awọn idahun oluranlọwọ, iṣelọpọ irinṣẹ, ati awọn abala `<system-reminder>` ijanu inu ọrọ olumulo. Ọrọ olurannileti atilẹba tun de awoṣe naa. Nipa aiyipada ọrọ eniyan tuntun pinnu lori gbogbo awọn iyipada. Pẹlu `cavemanOutputMode.cacheStableDecision` titan (ni pipa nipasẹ aiyipada; ṣeto nipasẹ `PUT /api/settings/compression`), ibeere ti ibi-afẹde rẹ ṣe atilẹyin caching kiakia tabi ti o gbe ami ami kaṣe jẹ ki itara eniyan akọkọ ṣeto yiyan fun ibaraẹnisọrọ naa. Awọn itọsi ọrọ nigbamii lẹhinna tọju ìpele eto kanna ati awọn aala aabo ti ara ti o wa tẹlẹ. Pipa Pipa-Mimọ Aifọwọyi fo ayẹwo Koko. Awọn ibeere gbigbe media ṣi foju abẹrẹ ara lati ṣe itọju ilẹ-ilẹ multimodal.
 
-Nígbà tí bypass bá jẹ́ kí turn náà kọjá, `placeSystemInstruction()` (file kan náà), èyí tí
-kò ṣẹ̀dá `messages[0]` tuntun láé, máa ń fi block náà sí èyí àkọ́kọ́ tí ó rí nínú àwọn wọ̀nyí:
+Nigbati ọna-ọna ba jẹ ki titan pẹlu awọn ifiranṣẹ nipasẹ, `placeSystemInstruction()` nlo ipo ibaamu akọkọ:
 
-1. System message ìbẹ̀rẹ̀ tí ó ní string content: a fi block náà kún un lẹ́yìn text rẹ̀.
-2. Field `system` ìpele-òkè: a fi block náà kún un lẹ́yìn text string, tàbí
-   a fi í kún content-block array gẹ́gẹ́ bí text block tuntun.
-3. System message àkọ́kọ́ tó wá lẹ́yìn tí ó ní string content: a fi block náà kún un lẹ́yìn
-   text rẹ̀.
-4. Kò sí èyíkéyìí nínú àwọn òkè: block náà wọ inú system message tuntun ní òpin `messages`.
+1. Ifiranṣẹ eto oludari pẹlu akoonu okun: bulọki ti wa ni afikun lẹhin ọrọ rẹ.
+2. Aaye `system` ti o ga julọ: bulọki naa ti wa ni ifikun lẹhin ọrọ ti okun kan, tabi ṣafikun bi idinaki ọrọ tuntun si ọna idina akoonu.
+3. Ifiranṣẹ eto igbamiiran akọkọ pẹlu akoonu okun: bulọki ti wa ni afikun lẹhin ọrọ rẹ.
+4. Ibere awọn ifiranṣẹ Claude cacheable laisi itọsi eto kan, pẹlu `cacheStableDecision` ṣiṣẹ: aaye `system` ipele oke tuntun n tọju idina naa ni iṣaaju.
+5. Ibeere Awọn Iwiregbe Iwiregbe cacheable laisi itọsi eto kan, pẹlu `cacheStableDecision` ṣiṣẹ: ifiranṣẹ eto oludari n tọju bulọki ni ipo kanna.
+6. Bibẹẹkọ ṣafikun ifiranṣẹ eto itọpa kan. itumọ Claude ṣe itọju rẹ ni ibamu si eto-iyipada ọna-ọna.
 
-Lórí body tí kò ní array `messages` (tàbí tí ó ní èyí tó ṣófo), content bypass kankan kì í ṣiṣẹ́,
-a kò sì ṣàyẹ̀wò field `system` ìpele-òkè. A fi block náà kún un lẹ́yìn text field
-`instructions` tí ó jẹ́ string, àyàfi tí field náà bá ti ní marker
-`[OmniRoute Output Styles]`, ní irú ọ̀ràn bẹ́ẹ̀ a fi body náà sílẹ̀ láìyípadà gẹ́gẹ́ bí
-`already_applied`. Nígbà tí body náà kò bá ní field `instructions` tí ó jẹ́ string ṣùgbọ́n ó ní `input`
-(string tàbí array), block náà di `instructions`, ó sì rọ́pò iye tí kì í ṣe string
-tí field náà ní tẹ́lẹ̀. Body tí kò ní field `instructions` tí ó jẹ́ string tàbí `input` tí ó jẹ́ string tàbí array
-ni a fi sílẹ̀ láìyípadà, a sì fo ó gẹ́gẹ́ bí `no_messages`.
+Fun ara Awọn idahun, Aifọwọyi-Clarity sọwedowo okun `input` tabi olumulo eniyan yipada ni ọna `input` kan. Bulọọki naa wa ni ifikun si okun `instructions`, tabi di `instructions` ti ara ba gbe `input` ti ko si ni okun `instructions`. Ara ti ko ni aaye `instructions` okun tabi okun tabi opo `input` ko yipada ati fo bi `no_messages`.
 
-#### Bí a ṣe lè mú un ṣiṣẹ́
+#### Bi o ṣe le mu ṣiṣẹ
 
-Nínú pánẹ́ẹ̀lì ìṣàkóso: **Compression Context → Compression Settings**
-(`/dashboard/context/settings`), abala Output styles: ìlà kan fún ọ̀kọ̀ọ̀kan style pẹ̀lú bọ́tìnì
-títàn/pípa àti olùṣàyàn level. Àwọn style máa ń ṣiṣẹ́ nígbà tí compression fúnra rẹ̀ bá wà ní títàn
-(bọ́tìnì àkọ́kọ́ ojú-ewé náà, `enabled`). Bọ́tìnì **Auto-Clarity Bypass** wà lórí ojú-ewé
-**Caveman** (`/dashboard/context/caveman`), nínú káàdì **Output Mode** rẹ̀. Nípa ètò,
-àtúnṣe compression ń fi àṣàyàn náà pamọ́ gẹ́gẹ́ bí:
+Ninu dasibodu naa:** Funmorawon Opo → funmorawon Eto** (`/dashboard/context/settings`), Abala awọn aza ti o wu jade: ọna kan fun ara pẹlu yiyi on/off ati yiyan ipele kan. Awọn ara abẹrẹ nigba ti funmorawon ara wa ni titan (olori oju-iwe, `enabled`). Awọn** Ifi-isọye-laifọwọyi** toggle jẹ lori awọn** Caveman** oju-iwe (`/dashboard/context/caveman`), ninu rẹ** Ipo Ijade** kaadi. Ni eto, atunto funmorawon duro yiyan bi:
 
 ```json
 {
@@ -582,135 +499,50 @@ títàn/pípa àti olùṣàyàn level. Àwọn style máa ń ṣiṣẹ́ nígb
 }
 ```
 
-Ìbámu-pẹ̀lú-ẹ̀yà-àtijọ́: nígbà tí `outputStyles` bá ṣófo, ètò àtijọ́
-`cavemanOutputMode.enabled` máa ń tọ́ka sí `terse-prose` ní
-`cavemanOutputMode.intensity`. Lẹ́yìn náà, búlọ́ọ̀kù náà máa ń bẹ̀rẹ̀ pẹ̀lú àmì
-`[OmniRoute Output Styles]`, níbi tí injector àtijọ́ `applyCavemanOutputMode()`
-ti máa ń fi `[OmniRoute Caveman Output Mode]` sí. Lábẹ́ àmì náà, ọ̀rọ̀ náà bá
-ìfikún àtijọ́ mu ní en, pt-BR, es, de, fr, it, ru, id àti vi; ní ja àti zh, ó ní
-ààyè àfikún kan ṣáájú gbólóhùn àwọn ààlà. `terse-prose` ní àwọn ìtumọ̀ sí pt-BR, es, de,
-fr, it, ru, zh, ja, id àti vi, nítorí náà ìbéèrè tí èdè tí a pinnu fún un jẹ́ `hu` máa gba
-ọ̀rọ̀ Gẹ̀ẹ́sì níbi tí injector àtijọ́ ti lo ọ̀rọ̀ Hungarian rẹ̀.
+Back-compat: nigba ti `outputStyles` ti ṣofo, ogún `cavemanOutputMode.enabled` eto awọn maapu si `terse-prose` ni `cavemanOutputMode.intensity`. Àkọsílẹ lẹhinna bẹrẹ pẹlu aami `[OmniRoute Output Styles]`, nibiti abẹrẹ `applyCavemanOutputMode()` julọ ti kọ `[OmniRoute Caveman Output Mode]`. Ni isalẹ aami, ọrọ baamu abẹrẹ julọ ni en, pt-BR, es, de, fr, it, ru, id ati vi; ni ja ati zh o gbe aaye afikun kan ṣaaju gbolohun awọn aala. `terse-prose` tumọ si pt-BR, es, de, fr, it, ru, zh, ja, id ati vi, nitorinaa ibeere ti ede ti o yanju jẹ `hu` gba ọrọ Gẹẹsi nibiti injector legacy ti lo ọkan Hungarian rẹ.
 
-Àṣàyàn èdè output-style (`resolveOutputStyleLanguage()` nínú
-`outputStyles/apply.ts`): bí `languageConfig.enabled` bá wà ní títàn, `autoDetect` máa ń
-ṣàyẹ̀wò ìfiranṣẹ́ olumulo tuntun jù lọ nínú array `messages` ti ìbéèrè náà tí ó ní ọ̀rọ̀
-(àkóónú string, tàbí `text` àwọn apá àkóónú rẹ̀), yóò sì ṣiṣẹ́ olùṣàwárí Caveman engine
-(`detectCompressionLanguage()`) lórí rẹ̀. Olùṣàwárí náà máa dá `zh` padà fún ọ̀rọ̀ tí ó ní
-àwọn àmì Han tí kò sì ní kana; bí bẹ́ẹ̀ kọ́, ó máa dá èyíkéyìí nínú `it`, `pt-BR`, `es`, `de`,
-`fr`, `ru`, `ja`, `hu` àti `id` tí ó ní àwọn ìbámu àmì-ìtọ́nisọ́nà tó pọ̀ jù lọ padà, àti `en`
-nígbà tí kò sí ìbámu kankan — ọ̀rọ̀ tí kò lè pín sí ẹ̀ka máa gba Gẹ̀ẹ́sì, kì í gba
-`defaultLanguage` láé, àti pé a kì í ṣàwárí `vi` bó tilẹ̀ jẹ́ pé àwọn style ní ọ̀rọ̀ `vi`.
-Ara ìbéèrè Responses API máa ń pa àwọn ìyípo ìjíròrò rẹ̀ mọ́ sínú `input`, èyí tí a kò
-ṣàyẹ̀wò, nítorí náà ó máa gba `defaultLanguage`, lẹ́yìn náà Gẹ̀ẹ́sì. Nígbà tí kò sí
-ìfiranṣẹ́ olumulo nínú `messages` tí ó ní ọ̀rọ̀, tàbí tí `autoDetect` bá wà ní pípa,
-`defaultLanguage` ni a lò, lẹ́yìn náà Gẹ̀ẹ́sì. Bí `languageConfig.enabled` bá wà ní pípa,
-èdè náà jẹ́ Gẹ̀ẹ́sì — àyàfi tí compression combo kan bá kan ìbéèrè náà (combo tí a yàn sí
-routing combo ìbéèrè náà, tàbí default compression combo tí chatCore máa ń padà sí fún
-built-in stacked pipeline): lílo combo máa ń tan `languageConfig.enabled` fún ìbéèrè náà,
-yóò sì ṣètò `defaultLanguage` láti inú language packs combo náà (iye tí a ti fi pamọ́ bí ó
-bá jẹ́ ọ̀kan lára àwọn pack combo náà, bí bẹ́ẹ̀ kọ́ pack àkọ́kọ́ combo náà, tí iye àkọ́kọ́
-rẹ̀ jẹ́ `en`), nígbà tí `autoDetect` tí a fi pamọ́ (tí ó wà ní títàn láti ìbẹ̀rẹ̀) ṣì ń
-ṣiṣẹ́. Caveman input engine máa ń yan èdè rule-pack rẹ̀ lọ́nà mìíràn — fún apá ọ̀rọ̀ kọ̀ọ̀kan
-àti, nígbà tí auto-detect bá wà ní pípa, gẹ́gẹ́ bí `enabledPacks` ṣe fàyè gba.
+Yiyan ede ara-jade (`resolveOutputStyleLanguage()` ni `outputStyles/apply.ts`): pẹlu `languageConfig.enabled` titan, `autoDetect` ṣe ayẹwo ọrọ olumulo eniyan lati `messages` tabi Awọn idahun `input` ati ṣiṣe aṣawari ede Caveman engine (`detectCompressionLanguage()`). O ka itọsi olumulo ti nso ọrọ tuntun, tabi akọkọ lori ibeere cacheable nigbati `cavemanOutputMode.cacheStableDecision` wa ni titan. Oluwari naa pada `zh` fun ọrọ pẹlu awọn ohun kikọ Han ko si si kana; bibẹkọ ti o pada eyikeyi ti `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` ati `id` ni o ni awọn julọ ofiri ibaamu, ati `en` nigbati kò baramu — ọrọ ti o ko ba le ṣe lẹtọ gba English, kò `defaultLanguage`, ati `vi` ti wa ni ko ri biotilejepe awọn aza ọrọ `vi`. Nigbati ibeere ko ba ni ọrọ olumulo eniyan, tabi pẹlu `autoDetect` pa, `defaultLanguage` kan, lẹhinna Gẹẹsi. Pẹlu `languageConfig.enabled` ni pipa, ede naa jẹ English — ayafi ti konbo funmorawon kan kan si ibeere naa (akopọ kan ti a yàn si konbo afisona ibeere naa, tabi konbo funmorawon aiyipada chatCore ṣubu pada si fun opo gigun ti epo ti a ṣe sinu): fifi konbo kan yipada `languageConfig.enabled` fun ibeere yẹn ati ṣeto `defaultLanguage` lati inu iye ede konbo ti o ba jẹ pe o jẹ ọkan ti o fipamọ (awọn idii ti konbo) idii akọkọ konbo, eyiti o ṣe aipe si `en`), lakoko ti `autoDetect` ti o fipamọ (lori nipasẹ aiyipada) ṣi kan. Ẹrọ titẹ sii Caveman n mu ede idii ofin rẹ yatọ si — fun apakan ọrọ ati, pẹlu wiwa-laifọwọyi ni pipa, gated lori `enabledPacks`.
 
-Àkójọpọ̀ style × language jẹ́ èyí tí
-`tests/unit/compression/output-styles-i18n-matrix.test.ts` ti fi múlẹ̀: gbogbo style inú
-catalog gbọ́dọ̀ ní entry kan nínú `BASELINE_LANGUAGES` ìdánwò náà; style tí locale kò
-dènà gbọ́dọ̀ ní ìtumọ̀ pt-BR (`terse-cjk` tí locale dènà ni a yọ kúrò nínú òfin yìí)
-àyàfi tí ó bá wà nínú `KNOWN_ENGLISH_ONLY`, èyí tí ó lè ní àwọn style tí kò ní ìtumọ̀
-kankan nìkan — style tí a ṣe àtòjọ rẹ̀ tí ó ní ìtumọ̀ èyíkéyìí máa kuna ìdánwò náà; style
-kan sì máa kuna ìdánwò náà bí ó bá pàdánù èdè kan tí entry rẹ̀ nínú `BASELINE_LANGUAGES`
-ṣe àtòjọ. Láti ṣàfikún style kan, wo
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
+Awọn ara × ede matrix ti wa ni pinned nipa `tests/unit/compression/output-styles-i18n-matrix.test.ts`: gbogbo katalogi ara nilo ohun titẹsi ni `BASELINE_LANGUAGES` igbeyewo; ara ti kii ṣe agbegbe-gated gbọdọ gbe itumọ pt-BR kan ( `terse-cjk` locale-gated jẹ alayokuro lati ofin yii) ayafi ti o ba wa ni akojọ `KNOWN_ENGLISH_ONLY`, eyiti o le di awọn aṣa nikan mu laisi awọn itumọ ni gbogbo — ara ti a ṣe akojọ ti o ni itumọ eyikeyi kuna idanwo naa; ati pe ara kan kuna idanwo naa nigbati o padanu ede kan ti awọn atokọ titẹsi `BASELINE_LANGUAGES` rẹ. Lati fi ara kan kun, wo [EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style).
 
-### Ìfúnpọ̀ Àbájáde Tool
+### Funmorawon Abajade Irinṣẹ
 
-`compressToolResult()` nínú `open-sse/services/compression/toolResultCompressor.ts`
-máa ń fún ọ̀rọ̀ àbájáde tool pọ̀ pẹ̀lú **ọgbọ́n 5**. Ó máa ń dán wọn wò ní ìtòlẹ́sẹẹsẹ yìí,
-ọgbọ́n àkọ́kọ́ tí ó wà ní títàn tí àyẹ̀wò rẹ̀ bá àkóónú mu sì ni yóò pinnu àbájáde náà:
+`compressToolResult()` ni `open-sse/services/compression/toolResultCompressor.ts` ṣe compress ọrọ abajade-irinṣẹ pẹlu** 5 ogbon** . O gbiyanju wọn ni aṣẹ yii, ati ilana imuṣiṣẹ akọkọ ti ayẹwo rẹ baamu akoonu pinnu abajade:
 
-1. **`fileContent`**: àkóónú tó ní ìlà 3 tàbí jù bẹ́ẹ̀ lọ, nínú èyí tí ó kéré tán ìlà kan, nígbà tí a bá foju kọ
-   ìfààyè síwájú, bẹ̀rẹ̀ pẹ̀lú `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` tàbí `return ` (ọ̀rọ̀ pàtàkì náà pẹ̀lú ààyè kan), tàbí pẹ̀lú `if`,
-   `for` tàbí `while` tí `(` tàbí ` (` tẹ̀ lé, yóò pa àwọn ìlà 20 àkọ́kọ́ àti àwọn ìlà 5 ìkẹyìn mọ́, pẹ̀lú
-   àmì pé a ti yọ apá àárín kúrò.
-2. **`grepSearch`**: àkóónú tó ní ó kéré tán ìlà kan ní fọ́ọ̀mù `<path>:<digits>:`,
-   níbi tí ọ̀rọ̀ tó wà ṣáájú àmì kọ́lọ́nù àkọ́kọ́ kò ti ní ààyè funfun, yóò pa àwọn ìlà wọ̀nyẹn nìkan mọ́, tó
-   pọ̀ jù ìlà 30, lẹ́yìn náà iye àwọn ìbámu mìíràn àti àtòjọ àwọn fáìlì tó bá mu;
-   gbogbo ìlà mìíràn ni a óò yọ kúrò. Ìlà irú bẹ́ẹ̀ kan ṣoṣo ti tó láti mú ìlànà náà ṣiṣẹ́, nítorí náà
-   ìlà àkọsílẹ̀ tó bẹ̀rẹ̀ pẹ̀lú àmì-àkókò bíi `12:30:45` náà wà lára wọn.
-3. **`shellOutput`**: àbájáde tó ní ìtẹ̀lé ANSI CSI (`ESC[` lẹ́yìn náà àwọn nọ́mbà tàbí
-   àwọn àmì semicolon, lẹ́yìn náà lẹ́tà kan, bíi nínú àwọn kóòdù àwọ̀) tàbí `$` tí ààyè funfun
-   tẹ̀ lé ní ibikíbi nínú ọ̀rọ̀ náà yóò pàdánù àwọn ìtẹ̀lé wọ̀nyẹn (àwọn escape mìíràn, bíi `ESC[?25l` tàbí
-   ìtẹ̀lé àkọlé-fèrèsé OSC, ni a óò pa mọ́), yóò sì pa àwọn ìlà 50 ìkẹyìn mọ́, pẹ̀lú fífi àwọn ìlà
-   tó tún ara wọn ṣe ní tẹ̀lé-tẹ̀lé pọ̀ sí ọ̀kan. Nítorí pé àyẹ̀wò yìí máa ń ṣiṣẹ́ ṣáájú `json` àti `errorMessage`,
-   àbájáde JSON tàbí àṣìṣe tó ní irú `$` bẹ́ẹ̀ kò ní dé ọ̀dọ̀ wọn nígbà tí
-   `shellOutput` bá wà ní títàn.
-4. **`json`**: payload JSON tó ju àwọn àmì-ọ̀rọ̀ 2,000 lọ, tó bẹ̀rẹ̀ pẹ̀lú `{` tàbí `[` (lẹ́yìn
-   ààyè funfun àṣàyàn) tí ó sì parse dáadáa ni a óò ṣókí rẹ̀: array tó ní ju ohun 7 lọ yóò pa
-   àwọn ohun 5 àkọ́kọ́ àti àwọn ohun 2 ìkẹyìn mọ́, pẹ̀lú iye rẹ̀ lápapọ̀, object kan yóò sì pa àwọn key 20
-   àkọ́kọ́ mọ́, níbi tí iye object tàbí array kọ̀ọ̀kan tó wà nínú rẹ̀ yóò fi placeholder `{…N keys}`
-   rọ́pò (fún array, N ni gígùn rẹ̀) àti àmì `_remaining_<N>_keys` tó ń ka àwọn key
-   tí a yọ kúrò lẹ́yìn 20 àkọ́kọ́. Àwọn iye scalar ni a máa daakọ lódindi, nítorí náà object tó ní key 20
-   tàbí díẹ̀ pẹ̀lú tí kò ní iye tó wà nínú ara rẹ̀ ni a óò kan tún ìfààyè rẹ̀ ṣe — èyí tí a minify yóò ní àwọn àmì-ọ̀rọ̀
-   púpọ̀ sí i, yóò sì dúró láìyípadà.
-5. **`errorMessage`**: àbájáde tó ní, ní ibikíbi àti láìka bí lẹ́tà ṣe tóbi tàbí kékeré, `error:`,
-   `error ` (ọ̀rọ̀ náà tí ààyè kan tẹ̀ lé, bíi nínú `no error found`), `[error]`,
-   `exception:`, `exception `, `[exception]` tàbí `traceback` yóò pa ìlà àkọ́kọ́ rẹ̀,
-   àwọn ìlà 10 tó tẹ̀ lé àti àwọn ìlà 3 ìkẹyìn mọ́, pẹ̀lú àmì `… [N frames elided] …` ní ipò àwọn
-   ìlà tó wà láàárín wọn. Àmì náà máa hàn nìkan nígbà tí àwọn ìlà tó ju 13 lọ bá tẹ̀ lé ìlà àkọ́kọ́,
-   nítorí náà àbájáde àṣìṣe tó ní ìlà 14 tàbí díẹ̀ kò ní kúrú (ní ìlà 12 tàbí 13, àwọn
-   ìlà 3 ìkẹyìn yóò tún àwọn ìlà tí a ti pa mọ́ ṣe).
+1. **`fileContent`** : akoonu ti 3 tabi diẹ ẹ sii awọn ila ninu eyiti o kere ju laini kan, ti o kọju ifọrọwerọ asiwaju, bẹrẹ pẹlu `import `, `export `, `function `, `class `, `const `, `let `, `var ` tabi `return ` (ọrọ koko pẹlu aaye kan), tabi pẹlu `if`, `for` tabi `while` ti o tẹle nipasẹ `(` tabi ` (` 2, ti o tẹle awọn ila 20s ti o kẹhin.
+2. **`grepSearch`** : akoonu pẹlu ni o kere kan ila ti awọn fọọmu `<path>:<digits>:`, ibi ti awọn ọrọ ṣaaju ki o to akọkọ oluṣafihan ni o ni ko si whitespace, ntọju nikan awon ila, ni julọ 30, atẹle nipa a kika eyikeyi siwaju sii ere-kere ati awọn akojọ ti awọn ti baamu awọn faili; gbogbo miiran ila ti wa ni silẹ. Laini iru kan to lati ṣe okunfa ilana naa, nitorinaa laini log kan ti o bẹrẹ pẹlu aami igba bii `12:30:45` tun ka.
+3. **`shellOutput`** : iṣẹjade ti o ni ọna ANSI CSI (`ESC[` lẹhinna awọn nọmba tabi awọn semicolons lẹhinna lẹta kan, gẹgẹbi ninu awọn koodu awọ) tabi `$` kan ti o tẹle nipasẹ aaye funfun nibikibi ninu ọrọ naa padanu awọn ilana wọnyẹn (awọn ona abayo miiran, gẹgẹbi `ESC[?25l` tabi eto akọle window OSC kan, ti wa ni ipamọ) ati tọju awọn laini 50 ti o kẹhin, pẹlu awọn laini ti o ṣubu leralera. Nitoripe ayẹwo yii nṣiṣẹ ṣaaju `json` ati `errorMessage`, JSON tabi aṣiṣe aṣiṣe ti o ni iru `$` kan ko de ọdọ wọn nigba ti `shellOutput` wa ni titan.
+4. **`json`** : ẹru isanwo JSON kan ju awọn ohun kikọ 2,000 ti o bẹrẹ pẹlu `{` tabi `[` (lẹhin aaye funfun ti o yan) ati pe a ṣe akopọ: opo ti o ju awọn ohun 7 lọ ntọju awọn ohun 5 akọkọ ati awọn ohun 2 kẹhin ati kika lapapọ rẹ, ati pe ohun kan tọju awọn bọtini 20 akọkọ rẹ, pẹlu ohun itẹ-ẹiyẹ kọọkan tabi oniduro titobi ti a rọpo pẹlu `{…N keys}` kan (fun qear iye). `_remaining_<N>_keys` asami kika awọn bọtini silẹ ti o ti kọja akọkọ 20. Scalar iye ti wa ni dakọ odidi, ki ohun kan ti 20 bọtini tabi díẹ pẹlu ko si iteeye iye ti wa ni nikan tun-indented — a miniified ọkan jèrè ohun kikọ ki o si duro ko yipada.
+5. **`errorMessage`** : o wu ti o ni, nibikibi ati ni eyikeyi lẹta nla, `error:`, `error ` (ọrọ ti o tẹle pẹlu aaye kan, bi ni `no error found`), `[error]`, `exception:`, `exception `, `[exception]` tabi `traceback` ntọju laini akọkọ rẹ, awọn ila 10 tókàn ati 3 ti o kẹhin, pẹlu ami `… [N frames elided] …` ni aaye awọn ila laarin wọn. Aami naa han nikan nigbati diẹ sii ju awọn ila 13 tẹle laini akọkọ, nitorinaa abajade aṣiṣe ti awọn ila 14 tabi diẹ ko kuru (ni awọn ila 12 tabi 13 awọn ila 3 ti o kẹhin tun ti pa tẹlẹ).
 
-Lẹ́yìn tí ìlànà kan bá mu, àní bí kò bá fi ohunkóhun pamọ́, a kò ní
-dán àwọn ìlànà tó tẹ̀ lé e wò. Nígbà tí ìlànà tó mu kò fi token tí a fojú díwọ̀n kankan pamọ́ (gígùn ÷ 4, tí a yí sókè) —
-fún àpẹẹrẹ fáìlì tó dà bí kóòdù tí ó ní ìlà 25 tàbí díẹ̀, tàbí array JSON tó ju
-àwọn àmì-ọ̀rọ̀ 2,000 lọ tí ó ní ohun 7 tàbí díẹ̀ — ẹ́ńjìnnì aggressive yóò pa àbájáde irinṣẹ́
-àtilẹ̀wá mọ́: àwọn olùpè méjèèjì (`compressAggressive()` àti `compressAnthropicToolResultBlock()`)
-yóò pa àtilẹ̀wá mọ́ nígbà tí `saved` bá jẹ́ 0 tàbí kéré sí i, nígbà tí `compressToolResult()` fúnra rẹ̀ ṣì
-ń dá àbájáde ìlànà náà padà. Ìgbésẹ̀ àbájáde-irinṣẹ́ kì í ṣe ìpinnu ìkẹyìn:
-olùṣókí fallback ẹ́ńjìnnì náà ṣì lè dín ìfiranṣẹ́ `tool` tàbí `function` tó gùn ju
-àwọn àmì-ọ̀rọ̀ 8,192 lọ kù (`maxTokensPerMessage`, 2,048, ní ìlọ́po 4).
+Lẹhin awọn ibaamu ilana kan, paapaa ọkan ti ko fi nkan pamọ, awọn ilana nigbamii ko gbiyanju. Nigbati ilana ti o baamu naa ko fipamọ awọn ami ifoju (ipari ÷ 4, ti yika) — fun apẹẹrẹ koodu-bii faili ti awọn laini 25 tabi diẹ, tabi JSON kan lori awọn ohun kikọ 2,000 pẹlu awọn nkan 7 tabi diẹ — ẹrọ ibinu ntọju abajade irinṣẹ atilẹba: awọn olupe mejeeji (`compressAggressive()` ati `compressAnthropicToolResultBlock()`) ti o tun pada wa ni isalẹ 0 nigba ti atilẹba `saved` `compressToolResult()` ká o wu. Igbesẹ esi-irinṣẹ kii ṣe ọrọ ti o kẹhin: akopọ ifẹhinti ti ẹrọ naa tun le kuru `tool` tabi ifiranṣẹ `function` kan gun ju awọn ohun kikọ 8,192 (`maxTokensPerMessage`, 2,048, awọn akoko 4).
 
-#### Ìgbà tí o yẹ kí a lò ó
+#### Nigbati lati lo
 
-Fúnpọ̀ àbájáde irinṣẹ́ jẹ́ ìgbésẹ̀ 1 ti ẹ́ńjìnnì aggressive (`compressAggressive()` nínú
-`open-sse/services/compression/aggressive.ts`), nítorí náà ó máa ń ṣiṣẹ́ ní ipo Aggressive àti nínú
-ìgbésẹ̀ `aggressive` ti pipeline tí a to pọ̀. Ó máa ń fún àwọn ìfiranṣẹ́ `tool` àti `function`
-tó ní ìrísí OpenAI pọ̀, àti ọ̀rọ̀ inú àwọn block `tool_result` Anthropic. Ìlànà kọ̀ọ̀kan ní
-switch tirẹ̀ lábẹ́ `aggressive.toolStrategies`, gbogbo wọn sì wà ní títàn ní àkọ́kọ́. Nínú dashboard,
-àwọn switch náà wà ní ìwò **Advanced** ti ojú ìwé Caveman nígbà tí compression bá wà ní títàn tí
-ipo àkọ́kọ́ sì jẹ́ Aggressive.
+Funmorawon abajade ọpa jẹ igbesẹ 1 ti ẹrọ ibinu (`compressAggressive()` ni `open-sse/services/compression/aggressive.ts`), nitorinaa o nṣiṣẹ ni ipo ibinu ati ni igbesẹ `aggressive` ti opo gigun ti epo tolera. O ṣe akojọpọ OpenAI-apẹrẹ `tool` ati awọn ifiranṣẹ `function` ati ọrọ inu awọn bulọọki Anthropic `tool_result`. Ilana kọọkan ni iyipada tirẹ labẹ `aggressive.toolStrategies`, gbogbo rẹ nipasẹ aiyipada. Ninu dasibodu, awọn iyipada wa ni oju-iwe Caveman** To ti ni ilọsiwaju** wo nigba ti funmorawon wa ni titan ati awọn aiyipada mode ti wa ni Ibinu.
 
-### Pipeline Tí A To Pọ̀
+### Pipeline tolera
 
-Ipo stacked máa ń ṣiṣẹ́ pẹ̀lú **ọ̀pọ̀ ẹ́ńjìnnì ní tẹ̀lé-tẹ̀lé** — ní ọ̀pọ̀ ìgbà RTK ni àkọ́kọ́
-(ìfipamọ́ 60-90% lórí àbájáde irinṣẹ́), lẹ́yìn náà Caveman lórí ọ̀rọ̀ tó ṣẹ́kù (~46% ìfipamọ́
-input). Nígbà tí a bá so wọ́n pọ̀, ìyẹn ni **àgbègbè tó yẹ 78-95%** (wo Ìṣírò Ìfipamọ́ Upstream
-lókè): `1 - (1 - 0.60..0.90) × (1 - 0.46)` ní àárín ≈89%.
+Awọn tolera mode nṣiṣẹ** ọpọ enjini ni ọkọọkan** — nigbagbogbo RTK akọkọ (60-90% awọn ifowopamọ lori iṣelọpọ irinṣẹ), lẹhinna Caveman lori ọrọ ti o ku (~ 46% awọn ifowopamọ titẹ sii). Ti a kọ, iyẹn ni** 78-95% yẹ ibiti** (wo Iṣiro Awọn ifowopamọ Igbesoke oke): awọn iwọn `1 - (1 - 0.60..0.90) × (1 - 0.46)` ≈ 89%.
 
-#### Bí ó ṣe ń ṣiṣẹ́
+#### Bawo ni o ṣe n ṣiṣẹ
 
 ```
 Input (1000 tokens)
-  → RTK (àsẹ̀ àlẹ́mọ́ tó mọ̀) → 200 tokens
-    → Caveman (yíyọ ọ̀rọ̀ àfikún kúrò) → 108 tokens
-  → Output (108 tokens, ~89% ìfipamọ́)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
-#### Ìgbà tí o yẹ kí a lò ó
+#### Nigbati lati lo
 
-Lo ipo stacked fún:
+Lo ipo tolera fun:
 
-- Àwọn workflow tó kún fún irinṣẹ́ (coding agentic, ìwádìí)
-- Ṣíṣe batch tó fiyè sí iye owó
-- Nígbà tí o bá nílò ìfipamọ́ token tó pọ̀ jù lọ
+- Awọn ṣiṣan iṣẹ ti o wuwo (iforukọsilẹ aṣoju, iwadii)
+- Iṣatunṣe ipele iye owo-kókó
+- Nigbati o ba nilo awọn ifowopamọ ami ti o pọju
 
-A máa ń ṣètò àwọn pipeline stacked nípasẹ̀ ètò compression `stackedPipeline`
-àgbáyé, tàbí nípasẹ̀ combo compression tó ní orúkọ tí a yàn sí combo routing kan (wo
-Per-Combo Override lókè) — kì í ṣe nípasẹ̀ `modePack` auto-combo (field yẹn kàn
-ń tún ìwọ̀n yíyan model auto-combo ṣe, `stacked` kì í sì í ṣe orúkọ pack tó bófin mu).
+Awọn opo gigun ti o tolera ni a tunto nipasẹ eto funmorawon `stackedPipeline` agbaye, tabi nipasẹ konbo funmorawon ti a npè ni ti a yàn si konbo ipa-ọna kan (wo Per-Combo Yipadanu loke) — kii ṣe nipasẹ `modePack` auto-combo (aaye yẹn nikan tun-aṣayan awoṣe konbo adaṣe, ati `stacked` kii ṣe orukọ idii to wulo).
 
 ---
 

@@ -10,6 +10,7 @@ import {
   findSpawnCapableRoutes,
   KNOWN_UNCLASSIFIED_SOURCE_SPAWN,
   SPAWN_CAPABLE_ROUTE_ROOTS,
+  TRANSITIVE_SPAWN_INFRA_MODULES,
 } from "../../scripts/check/check-route-guard-membership.ts";
 import { isLocalOnlyPath } from "../../src/server/authz/routeGuard.ts";
 
@@ -147,6 +148,17 @@ test("6A.8 P1 RESOLVED: spawn-capable system/db-backups routes are classified lo
   }
 });
 
+test("the db export worker is frozen per request-driven route, not as infra plumbing", () => {
+  assert.ok(
+    !("src/lib/db/exportCopyRunner.ts" in TRANSITIVE_SPAWN_INFRA_MODULES),
+    "the export worker runs once per request; it is not process plumbing"
+  );
+  assert.ok(
+    "src/app/api/db-backups/export/route.ts" in KNOWN_UNCLASSIFIED_SOURCE_SPAWN,
+    "the export route is frozen so a future scrub caller fails the gate"
+  );
+});
+
 test("every KNOWN_UNCLASSIFIED_SOURCE_SPAWN entry carries a non-empty justification", () => {
   // The freeze set is a security-debt ledger, so an entry with an empty/blank justification
   // would defeat it (and a stale entry is caught separately by the gate's stale-enforcement).
@@ -192,6 +204,7 @@ test("GHSA-35fw-cv32-2373: every cli-tools route that reaches getCliRuntimeStatu
     "/api/cli-tools/pi-settings",
     "/api/cli-tools/smelt-settings",
     "/api/cli-tools/status",
+    "/api/cli-tools/whycodes-settings",
   ];
   for (const r of routes) {
     assert.equal(isLocalOnlyPath(r), true, `${r} must be local-only`);

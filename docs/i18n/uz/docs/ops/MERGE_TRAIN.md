@@ -4,67 +4,63 @@
 
 ---
 
-v3.8.49 versiyasidan boshlab (sifat/tezlik rejasining WS3.2/WS3.4 bandlari), ko‘rib chiqilgan PRlarni `release/vX.Y.Z` ichiga birlashtirish uchun standart yo‘l — **Mergify birlashtirish navbati** (`.mergify.yml`);
-quyida hujjatlashtirilgan **qo‘lda boshqariladigan birlashtirish poyezdi** esa ZAXIRA USUL bo‘lib, nosozliklar, relizni muzlatish davrlari yoki Mergify Open Source rejasi o‘zgargan taqdirda ishlatiladi.
+## Bo'shatish shoxiga qo'nish
 
-## Standart yo‘l: Mergify navbati
+Omni navbat `release/vX.Y.Z` ga qo'nishlarni boshqaradi. PR qo'yishdan oldin standart bo'limda `config/merge-queue/config.json` da yuqori darajadagi `mode` o'qing. [Omni-Queue](OMNI_QUEUE.md) ga qarang.
 
-1. PR kampaniyalar tomonidan ko‘rib chiqiladi/yashil holatga keltiriladi va egasining birlashtirishdan oldingi ⭐
-   nazoratidan o‘tadi (hisobot + har bir band bo‘yicha qaror — `/merge-prs` dagi 0.75-qadamga qarang).
-2. Egasi (yoki egasining qarori asosida ish yuritayotgan sessiya) **`queue`**
-   yorlig‘ini qo‘llaydi. Yorliqning O‘ZI birlashtirishga ruxsatdir; Mergify uni faqat bajaradi.
-3. Mergify navbatdagi 10 tagacha PRni bir to‘plamga jamlaydi, to‘plamni tezkor nazoratlardan o‘tkazadi
-   va birlashtiradi (squash). Qizil to‘plam **avtomatik ravishda ikkiga bo‘linadi** — muammoli PR
-   taxminan log2(N) ta qayta tekshiruv orqali ajratib olinadi va navbatdan chiqariladi; qolganlari davom etadi.
-4. Birlashtirishdan keyin uzluksiz release-green ish jarayoni push paytida yangi uchni tekshiradi
-   va kombinatsiya regressiyaga olib kelgan bo‘lsa, sababni aniqlash masalasini ochadi (hech qachon avtomatik qaytarmaydi).
+- **`shadow`** tekshirishni amalga oshiradi va qo'lda birlashtirishga qo'yadi. Yakuniy boshida tasdiqlangan PR ga `omni-queue` qo'llang. `npm run queue -- why <PR>` bilan muvofiqlikni tekshiring. `npm run queue -- history --base <branch>` o'sha boshning hukmini kuting. `would-land` bo'yicha davom eting. `culprit-found` yoki `would-dequeue` da birlashtirishni ushlab turing va sababni tuzating.
+- **Soya istisnolari.** Joriy tayanch uchiga qarshi yashil rangli to'liq CI bo'lgan poezd alohida navbat hukmisiz davom etishi mumkin. Xuddi shu istisno PR boshi allaqachon joriy tayanch uchini o'z ichiga olgan bo'lsa qo'llaniladi.
+- **`live`** qo'nishni boshlash uchun `omni-queue` yorlig'idan foydalanadi. Navbatning o'zi PR tushiradi. Birlashtirish buyruqlarini va navbatga to'g'ridan-to'g'ri surishlarni qoldiring.
 
-Himoya qoidalari (`CLAUDE.md` dagi 21/22-sonli qat’iy qoidalarga mos):
+Har bir qo'nish egasining ruxsatini va tegishli tekshiruvlarni talab qiladi. `omni-queue` faqat egasi qo'nishga ruxsat berganidan keyin qo'llang. Himoyalangan yoʻllarga tegib turgan navbatda turgan PRs ham ushbu PR uchun egasining `protected-approved` qarorini talab qiladi.
 
-- **Reliz muzlatilgan** → muzlatilgan branchni nishonga olgan PRlarga yorliq qo‘ymang; avval ularni
-  faol `release/vX+1` ga qayta yo‘naltiring.
-- **Boshqa sessiyaning jarayondagi PRi** → unga hech qachon yorliq qo‘ymang; faqat egalik qiluvchi sessiya
-  o‘z ishini navbatga qo‘yadi.
-- Faqat testlardan iborat difflar va `hotfix` yorlig‘iga ega PRlar allaqachon qisqartirilgan CI jarayonidan o‘tadi
-  (`RELEASE_CHECKLIST.md` → Hotfix Fast-Lane bo‘limiga qarang); navbat shartlari amalda bajarilgan
-  istalgan tekshiruvlar to‘plamini qabul qiladi (`#check-failure=0` + `#check-pending=0`).
+"Faol versiyada yashil eshiklar talab qilinadi" qoidalar to'plamida yashil `Gate / CI` va `Gate / Quality` boshida bo'lishi kerak. Qizil darvozani chetlab o'tish uchun hech qachon `--admin` foydalanmang. Muzlatish bloklari muzlatilgan filialga birlashadi. [Qattiq qoida 21-ga](HARD_RULES_DETAIL.md) qarang. Hech qachon boshqa seans ishlayotganini belgilamang, birlashtirmang yoki tortish so'roviga surmang. [Qattiq qoida 22-ga](HARD_RULES_DETAIL.md) qarang.
 
-## Zaxira usul: qo‘lda boshqariladigan birlashtirish poyezdi
+## Poezdni tortib olish so'rovi
 
-Navbat mavjud bo‘lmaganda ishlatiladi. Bu v3.8.47 sikli davomida bir kunda 33 ta PRni
-yakunlash imkonini bergan amaliyotni rasmiylashtiradi:
+1. Joriy reliz bazasi uchida poezd filialini ishga tushiring. Birlashtirish majburiyatlari yordamida aniq tasdiqlangan a'zolar rahbarlarini birlashtiring. Squash va rebasedan qochib, ularning sodir etilgan tarixini saqlang.
+2. Poyezd filiali uchun bitta tortish so‘rovini oching. Ushbu PR joriy asosiy uchida o'zining to'liq CI bilan tasdiqlang. Qo'nishdan oldin taglik uchini va tasdiqlangan element boshlarini qayta tekshiring. Tasdiqlangan nomzod o'zgarganda poezdni va uning CI yangilang.
+3. Tegishli navbat rejimida birlashma majburiyati bilan PR qo‘shing. Jonli rejimda navbatning `merge-ff` qo'nish usuli birlashma majburiyatlarini saqlab qoladi. Asl a'zo boshlariga reliz bo'limidan kirish mumkin bo'ladi. GitHub PRs a'zosini birlashtirilgan deb belgilaydi va majburiyatlar o'z mualliflarini saqlab qoladi.
 
-1. **To‘plamni shakllantiring** (ko‘rib chiqilgan+tasdiqlangan taxminan 10–30 ta PR). `linked:` to‘qnashuvlarini
-   (bir xil `tap.testFiles`, CHANGELOG ichidagi bir xil qismlar) tekshiring va ularni ketma-ket bajaring.
-2. **BIR MARTA tekshiring**: reliz uchidan yaratilgan alohida worktree ichida barcha to‘plam
-   headlarini lokal ravishda birlashtiring, so‘ng relizga tenglashtirilgan testlar to‘plamini ishga tushiring
-   (`npm run check:release-green`, relizdan oldin `--with-build` qo‘shing).
-   `scripts/release/merge-train.sh <base> <PR#>…` 1–2-qadamlarni avtomatlashtiradi (to‘qnashuvchi
-   PRlar chiqarib yuboriladi, poyezd esa davom etadi). To‘liq rejim `npm run test:unit` ni — kompyuterga
-   moslangan runnerni (`--test-concurrency=20`) — ishga tushiradi; asosiy bosqichni 16 yadroli kompyuterning
-   taxminan 25% quvvatida ishlashga majbur qilgan ikkita ketma-ket 4 yadroli CI shardini **emas**
-   (2026-07-18 da tuzatilgan). `--fast` (kun davomida mega-poyezdlarni yakunlash uchun, egasi tomonidan
-   2026-07-18 da tasdiqlangan) barcha statik nazoratlar + vitestni saqlab qoladi, ammo faqat poyezdga qo‘shilgan
-   PRlar o‘zgartirgan node:test fayllarini ishga tushiradi; TO‘LIQ testlar to‘plami jamlangan uchda
-   kuniga kamida bir marta bajarilishi shart (`--fast` siz bitta poyezd).
-3. **Yashil** → PRlarni ketma-ket birlashtiring (har biridan oldin `state,headRefOid` ni qayta tekshiring —
-   headi o‘zgargan PR qayta ko‘rib chiqishga yuboriladi). Har bir birlashtirishning yakuniy diffi
-   PRning o‘z o‘zgarishigina ekanini isbotlang (avtomatik hal qilish orqali qaytarishlarga yo‘l qo‘ymang:
-   qamrovdan tashqari o‘chirishlarni aniqlash uchun `git diff --stat` ni tekshiring).
-4. **Qizil** → birma-bir qayta tekshirish o‘rniga to‘plamni teng ikkiga bo‘ling (har bir yarmini tekshiring);
-   muammoli PRni dalillar bilan birga qayta ko‘rib chiqish navbatiga qaytaring.
-5. **Hech qachon**: muzlatish davrida muzlatilgan branchga birlashtirmang; hech qayerda `git stash`
-   ishlatmang; qizil holat yo‘qolishiga umid qilib CI’ni yoppasiga qayta ishga tushirmang
-   (qoida: qizil holat — bu axborot).
+Ommaviy misol [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). U 18 a'zo PRs birlashtirdi va 2026-11-24 da birlashish majburiyati bilan qo'ndi.
 
-## Darajalash (nega faqat tezkor nazoratlar bilan navbat xavfsiz)
+`main` dan keyingi reliz filialiga sinxronlash ham birlashma majburiyati orqali amalga oshiriladi. Keyingi sinxronlashlar uchun `main` nasl-nasabini saqlab qolish talab qilinadi. [Ish daraxti izolyatsiyasiga](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash) qarang.
 
-- **Har bir PR uchun** (quality.yml tezkor nazoratlari): TIA ta’sir doirasidagi testlar + to‘liq 4-shardli unit testlar +
-  vitest + lint to‘plami + typecheck + hujjatlar/changelog yaxlitligi.
-- **Har bir to‘plam/uch uchun** (uzluksiz release-green): release branchga har bir pushda `--quick` QAT’IY nazoratlari;
-  to‘liq `--with-build --full-ci` tekshiruvlari kuniga 3 marta.
-- **Har bir reliz uchun** (reliz PRidagi ci.yml): E2E ×9, package-artifact + tarball boot-smoke,
-  coverage/ratchetsni o‘z ichiga olgan to‘liq matritsa.
+## Mahalliy birlashma-poezd validatori
 
-Hech narsa avvalgidan kamroq tekshirilmaydi — og‘ir qamrov shunchaki har bir PR uchun emas,
-har bir to‘plam/uch uchun bajariladi; aynan shu O(N) borib-kelishlarni bartaraf etadi.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Validator taglik va PR boshlarini oladi va ularni bir martalik ishchi daraxtda birlashtiradi. Olingan daraxtda bir marta paritet to'plamini boshqaradi. Muvaffaqiyatsiz bosh olib kelish yoki birlashtirish nizosi bu PR chiqaradi va skript qolgan PRs bilan davom etadi.
+
+- **`--plan`** tanlangan rejim qadamlarini chop etadi va ishchi daraxtini yaratmasdan yoki masofadan boshqarish pultiga murojaat qilmasdan chiqadi. Tez rejani tekshirish uchun uni `--fast` bilan birlashtiring.
+- **`--fast`** umumiy statik eshiklarni, `tests/unit/` va `npm run test:vitest` ostida tanlangan o'zgartirilgan `node:test` fayllarini ishga tushiradi. Tez rejimdan foydalanganda to'plangan uchida kuniga kamida bir marta to'liq mahalliy tekshirishni bajaring.
+- **To'liq rejim** faqat to'liq statik eshiklarni qo'shadi va `npm run test:unit` va `npm run test:vitest` ishga tushiradi.
+
+Agar asosiy zond mavjud bo'lsa, ishlamay qolgan statik eshik tegilmagan bazada qayta ishga tushiriladi. Skript meros qilib olingan nosozliklar haqida xabar beradi va har bir tan olingan qoidabuzarlik qatori bazada paydo bo'lganda va umumiy soni o'smaganda davom etadi.
+
+| Chiqish | Ma'nosi                                                                                                                                                                           |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `0`     | Rejani chop etdi yoki to'plamni yakunladi. To'plamning xulosasida meros qilib olingan statik nosozliklar va chiqarilgan PRs ro'yxati keltirilgan.                                 |
+| `1`     | Argumentlar noto‘g‘ri, Git hisobi yo‘q, parvozdan oldin bajarilmadi yoki PR bortga kirmadi.                                                                                       |
+| `2`     | To'plam tekshiruvi muvaffaqiyatsiz tugadi va meros sifatida qabul qilinmadi. Operator to'plamni ikkiga bo'lishi, buzuvchi PR chiqarib tashlashi va qayta ishga tushirishi mumkin. |
+
+Mahalliy ruxsatnoma faqat egasining ma'lumotlari uchun diagnostika dalillarini taqdim etadi. Har bir qo'nish uchun hali ham egasining ruxsati, o'zining zarur tekshiruvlari va tegishli bo'lsa, soya navbatining hukmi talab qilinadi.
+
+## Bog'lanish
+
+- **PR uchun.** CI va Sifat tanlovi o'zgartirilgan yo'llar asosida tekshiriladi. Kod PRs tez sifatli eshiklar va ta'sirli testlarni amalga oshiradi, CI ichida alohida birlik va Vitest ishlari bilan.
+- **Navbat bo'yicha nomzod.** CI va Sifat oʻz navbati boʻyicha tuzilgan nomzod uchun toʻliq profilni ishga tushiradi.
+- **Chiqarish uchun maslahat.** Release-Green o'zining yo'l filtrlariga mos keladigan surishlarda tezkor qattiq eshiklarni ishga tushiradi. Kuniga uchta rejalashtirilgan yugurish relizlar bo'limi uchun to'liq tekshirishdan foydalanadi.
+- **Chiqarish uchun.** To'liq CI matritsasi E2E shardlarini, paketlarni tekshirishni, tarball yuklash tutunini va qamrovni tekshirishni o'z ichiga oladi. [Chiqarish nazorat ro'yxatiga](RELEASE_CHECKLIST.md) qarang.
+
+## `merge-train.sh` uchun yangi hisob-kitob shartlari
+
+Preflight ishchi daraxtlarni yaratishdan oldin ishlaydi. `npm ci` bilan bog'liqliklarni o'rnating. `node_modules/.bin/tsc` bajariladigan va `node_modules/node_modules` mavjud emasligini tasdiqlang. `node_modules/.bin/bun --version` muvaffaqiyatli ekanligini tekshiring.
+
+Agar Bun keyingi o'rnatish o'tkazib yuborilgan bo'lsa, `(cd node_modules/bun && node install.js)` ishga tushiring. Provayderning muvofiqligi va ma'lum belgilar tekshiruvi Bun foydalanadi. Validator `npm run check:cycles:ratchet` blokirovka qiluvchi eshik sifatida ishlaydi. Mustaqil `npm run check:cycles` buyrug'i maslahatdir.
+
+## Tarix
+
+Birlashtirish navbati 2026-11-19 da tugatilgan.

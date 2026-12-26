@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import Icon from "@/shared/components/Icon";
+import Notice from "@/shared/components/Notice";
+import { Alert } from "@omniroute/ui-kit/alert";
 import { Card, Button, Input, Select } from "@/shared/components";
+import NumberInput from "@/shared/components/NumberInput";
 import RetrievePreview from "../RetrievePreview";
 import type { RetrievePreviewResult } from "@/shared/schemas/memory";
 
@@ -49,71 +53,54 @@ export default function PlaygroundTab() {
   return (
     <div className="space-y-6">
       {/* Info */}
-      <div className="flex items-start gap-3 px-4 py-3 rounded-lg bg-primary/5 border border-primary/10 text-sm text-text-muted">
-        <span className="material-symbols-outlined text-primary text-[20px] mt-0.5 shrink-0">
-          science
-        </span>
-        <div>
-          <p className="font-medium text-text-main mb-0.5">{t("playground.infoTitle")}</p>
-          <p>{t("playground.infoDesc")}</p>
-        </div>
-      </div>
+      <Alert
+        variant="info"
+        dismissible={false}
+        icon={<Icon name="science" size={18} />}
+        title={t("playground.infoTitle")}
+        description={t("playground.infoDesc")}
+      />
 
       {/* Controls */}
       <Card>
         <div className="p-4 space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1.5">
-              {t("playground.queryLabel")}
-            </label>
-            <Input
-              data-testid="playground-query-input"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("playground.queryPlaceholder")}
-              className="w-full"
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !loading) {
-                  void handleSubmit();
-                }
-              }}
-            />
-          </div>
+          <Input
+            label={t("playground.queryLabel")}
+            data-testid="playground-query-input"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("playground.queryPlaceholder")}
+            className="w-full"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !loading) {
+                void handleSubmit();
+              }
+            }}
+          />
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-1.5">
-                {t("playground.strategyLabel")}
-              </label>
-              <Select
-                data-testid="playground-strategy-select"
-                value={strategy}
-                onChange={(e) =>
-                  setStrategy(e.target.value as "exact" | "semantic" | "hybrid")
-                }
-                className="w-full"
-              >
-                <option value="exact">{t("playground.strategyExact")}</option>
-                <option value="semantic">{t("playground.strategySemantic")}</option>
-                <option value="hybrid">{t("playground.strategyHybrid")}</option>
-              </Select>
-            </div>
+            <Select
+              label={t("playground.strategyLabel")}
+              data-testid="playground-strategy-select"
+              value={strategy}
+              onChange={(e) => setStrategy(e.target.value as "exact" | "semantic" | "hybrid")}
+              className="w-full"
+            >
+              <option value="exact">{t("playground.strategyExact")}</option>
+              <option value="semantic">{t("playground.strategySemantic")}</option>
+              <option value="hybrid">{t("playground.strategyHybrid")}</option>
+            </Select>
 
-            <div>
-              <label className="block text-sm font-medium mb-1.5">
-                {t("playground.budgetLabel")}
-              </label>
-              <Input
-                data-testid="playground-budget-input"
-                value={budget}
-                onChange={(e) => setBudget(e.target.value)}
-                type="number"
-                min="100"
-                max="16000"
-                step="100"
-                className="w-full"
-              />
-            </div>
+            <NumberInput
+              label={t("playground.budgetLabel")}
+              data-testid="playground-budget-input"
+              value={budget === "" ? null : Number(budget)}
+              onValueChange={(tokens) => setBudget(tokens === null ? "" : String(tokens))}
+              min={100}
+              max={16000}
+              step={100}
+              className="w-full"
+            />
 
             <div className="flex items-end">
               <Button
@@ -131,17 +118,13 @@ export default function PlaygroundTab() {
       </Card>
 
       {/* Error */}
-      {error && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-400">
-          {error}
-        </div>
-      )}
+      {error && <Notice variant="critical">{error}</Notice>}
 
       {/* Results */}
       {result && (
         <Card>
           <div className="p-4">
-            <h3 className="text-sm font-semibold text-text-main mb-4">
+            <h3 className="ci-heading mb-4" data-size="sm">
               {t("playground.resultsTitle", { count: result.memories.length })}
             </h3>
             <RetrievePreview result={result} />

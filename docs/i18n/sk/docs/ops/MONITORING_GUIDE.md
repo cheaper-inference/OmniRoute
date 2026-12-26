@@ -99,37 +99,37 @@ Pre každú kombináciu:
 
 ---
 
-## API kontroly stavu
+## Kontrola zdravotného stavu API
 
-OmniRoute poskytuje **dve** HTTP rozhrania na kontrolu stavu. Pre orchestrátory nie sú vzájomne zameniteľné.
+OmniRoute vystavuje** dve** HTTP zdravotné povrchy. Pre orchestrátorov nie sú zameniteľné.
 
-| Cesta                        | Účel                                                                    | Náročnosť                                    | Použitie                                                               |
-| ---------------------------- | ----------------------------------------------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------- |
-| `GET /healthz`               | Živosť/pripravenosť životného cyklu (`ok` / `starting` / `stopping`)    | Triviálna (iba príznak fázy)                 | Kubernetes **readiness**; mierna **liveness**, ak musíte použiť HTTP   |
-| `GET /api/monitoring/health` | Hĺbkový súhrn systému a poskytovateľov (DB, halda, počty v katalógu, …) | Vysoká (synchrónna práca s DB/monitorovaním) | Dashboardy, hĺbkové blackbox kontroly, vstavaná kontrola stavu Dockeru |
+| Cesta                        | Účel                                                                   | Hmotnosť                                        | Použiť pre                                                             |
+| ---------------------------- | ---------------------------------------------------------------------- | ----------------------------------------------- | ---------------------------------------------------------------------- |
+| `GET /healthz`               | Životný cyklus liveness/readiness (`ok` / `starting` / `stopping`)     | Triviálne (iba fázový príznak)                  | Kubernetes** pripravenosť** ; mäkké** živosť** ak musíte použiť HTTP   |
+| `GET /api/monitoring/health` | Hlboký súhrn poskytovateľa + systému (DB, halda, počet katalógov, ...) | Ťažký (synchronizácia DB / monitorovacia práca) | Dashboardy, hĺbkové kontroly blackboxu, vstavaná kontrola stavu Docker |
 
-> **Poznámka:** Matice stavu poskytovateľov, problémy autopilota, monitory kvót, stav tokenov a podrobnosti o latencii nad rámec `/api/monitoring/health` sú dostupné prostredníctvom **nástroja MCP** `observability_snapshot` alebo stránok **dashboardu** — neexistujú pre ne žiadne vyhradené REST trasy.
+> **Poznámka:** Matice zdravia poskytovateľa, problémy s autopilotom, monitory kvót, zdravie tokenov a podrobnosti o latencii nad rámec `/api/monitoring/health` sú dostupné prostredníctvom** nástroj MCP** `observability_snapshot` alebo the** prístrojová doska** stránky — pre nich neexistujú žiadne vyhradené trasy REST.
 
-Obe trasy bežia v **rovnakej slučke udalostí Node** ako spracovanie požiadaviek. Cesta viazaná na CPU (veľké spracovanie katalógu `GET /v1/models`, kompresia dlhého kontextu/počítanie tokenov) môže oneskoriť **všetky** HTTP handlery vrátane `/healthz`. Zaneprázdnená slučka udalostí ≠ neaktívny proces. Uprednostnite odstránenie príčiny nadmerného zaťaženia; ladenie sond iba znižuje počet chybných ukončení.
+Obe trasy vedú po** rovnaká slučka udalostí uzla** ako vybavenie žiadosti. Cesta viazaná na CPU (veľká práca s katalógom `GET /v1/models`, kompresia dlhého kontextu / počítanie tokenov) môže oneskoriť** všetky** obslužné programy HTTP vrátane `/healthz`. Proces ≠ je zaneprázdnený slučkou udalostí. Uprednostňujte upevnenie prasa; ladenie sondy iba znižuje falošné zabitia.
 
-### Odľahčená sonda orchestrátora
+### Ľahká orchestračná sonda
 
 ```bash
 GET /healthz
-# alebo HEAD /healthz
+# or HEAD /healthz
 ```
 
-- **200** + telo `ok`, keď je fáza životného cyklu servera pripravená
-- **503** + `starting` / `stopping` počas spúšťania alebo vypínania
-- Implementácia: `src/app/healthz/route.ts` (bez kontroly DB)
+- **200** + body `ok` keď je fáza životného cyklu servera pripravená
+- **503** + `starting` / `stopping` počas zavádzania alebo vypínania
+- Implementácia: `src/app/healthz/route.ts` (žiadny DB ping)
 
-### Stav systému (hĺbkový)
+### Zdravie systému (hlboké)
 
 ```bash
 GET /api/monitoring/health
 ```
 
-Odpoveď:
+odpoveď:
 
 ```json
 {
@@ -153,44 +153,35 @@ Odpoveď:
 }
 ```
 
-#### `credentialHealth`: vyrovnávacia pamäť sond vs. `test_status` v SQLite
+#### `credentialHealth`: probe-cache vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` je **ukazovateľ vyrovnávacej pamäte sond v pamäti**,
-nie živý výpis `provider_connections.test_status`. Po #12532 cesta požiadavky
-číta iba `getCachedCredentialHealthSummary()`; sondy na pozadí obnovujú vyrovnávaciu
-pamäť mimo slučky udalostí.
+`GET /api/monitoring/health` → `credentialHealth` je** in-memory probe-cache gauge** , nie živý výpis `provider_connections.test_status`. Po #12532 cesta požiadavky číta iba `getCachedCredentialHealthSummary()` ; sondy pozadia obnovujú vyrovnávaciu pamäť mimo slučky udalostí.
 
-| Vrstva                              | Kde                                                                   | Čo to znamená                                                                                                                                                                                                                             |
-| ----------------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Ukazovateľ vyrovnávacej pamäte sond | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | Posledné výsledky sond stavu prihlasovacích údajov, ktoré sú stále uložené v pamäti procesu. `source` je vždy `probe-cache`.                                                                                                              |
-| Podrobnosti zlyhaného pripojenia    | `credentialHealth.failedConnections`                                  | Prítomné **iba vtedy, keď `failed > 0`**. Ohraničený zoznam riadkov vyrovnávacej pamäte so `status=error` (`connectionId`, `status`, sanitizované `lastError` / `lastErrorType`). `failedOmitted` je nastavené, keď bol zoznam obmedzený. |
-| Perzistentný stav SQLite            | `credentialHealth.staleDbNonOkCount`                                  | Počet **aktívnych** (`is_active=1`) riadkov pripojení, ktorých uložený `test_status` je známy stav odlišný od ok (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                       |
+| Vrstva                           | Kde                                                                   | Čo to znamená                                                                                                                                                                                                                        |
+| -------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Meradlo medzipamäte sondy        | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | V pamäti procesu sú stále uložené posledné výsledky sondy zdravia. `source` je vždy `probe-cache`.                                                                                                                                   |
+| Podrobnosti o zlyhaní pripojenia | `credentialHealth.failedConnections`                                  | Súčasnosť** len ked `failed > 0`** . Ohraničený zoznam riadkov vyrovnávacej pamäte so `status=error` (`connectionId`, `status`, sanitizované `lastError` / `lastErrorType`). `failedOmitted` je nastavené, keď bol zoznam obmedzený. |
+| SQLite lepkavý stav              | `credentialHealth.staleDbNonOkCount`                                  | Počet** aktívny** (`is_active=1`) spojovacie riadky, ktorých pretrvávajúce `test_status` je známe nesprávne (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                                       |
 
-Tieto dve vrstvy sa môžu zámerne nezhodovať:
+Tieto dve vrstvy sa môžu zámerne nezhodnúť:
 
-- Ukazovateľ `failed=0`, zatiaľ čo `staleDbNonOkCount>0` — SQLite stále obsahuje perzistentný
-  `test_status` (napríklad `expired` alebo `credits_exhausted`), ktorý najnovšia
-  snímka vyrovnávacej pamäte sond nepočíta ako `status=error`.
-- Ukazovateľ `failed>0`, zatiaľ čo SQLite vyzerá zdravo — nedávna sonda zlyhala a jej výsledok je
-  uložený vo vyrovnávacej pamäti; riadok DB nebol aktualizovaný alebo bol neskôr vymazaný.
+- Gauge `failed=0` zatiaľ čo `staleDbNonOkCount>0` — SQLite má stále lepkavé `test_status` (napríklad `expired` alebo `credits_exhausted`), ktoré sa najnovšia snímka medzipamäte sondy nepočíta ako `status=error`.
+- Meranie `failed>0` zatiaľ čo SQLite vyzerá zdravo — nedávna sonda zlyhala a je uložená vo vyrovnávacej pamäti; riadok DB nebol aktualizovaný alebo bol neskôr vymazaný.
 
-Pri získavaní údajov z tohto koncového bodu neupozorňujte iba na základe
-`provider_connections.test_status`. Pre aktuálne zlyhania sond používajte `failed` +
-`failedConnections` a `staleDbNonOkCount`, keď potrebujete počet uložených
-perzistentných stavov.
+Pri zoškrabovaní tohto koncového bodu neupozorňujte iba na `provider_connections.test_status`. Použite `failed` + `failedConnections` pre zlyhania aktívnej sondy a `staleDbNonOkCount` keď potrebujete počet trvalých nehybných stavov.
 
-### Odporúčania pre sondy Kubernetes
+### Odporúčania sondy Kubernetes
 
-OmniRoute je **jeden proces Node** (jedna slučka udalostí). Predvolený Docker `HEALTHCHECK` používa odľahčený koncový bod `/healthz`. `/api/monitoring/health` je na intervaly kontroly liveness kubeletu **príliš náročný**.
+OmniRoute je a** proces jedného uzla** (jedna slučka udalostí). Sklad Docker `HEALTHCHECK` ciele ľahké `/healthz`. `/api/monitoring/health` je** príliš ťažké** pre intervaly živosti kubelet.
 
-| Sonda                      | Odporúčaný cieľ                                                                               | Poznámky                                                                                                                                                                                                                                                                                                                                                                                       |
-| -------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Spustenie**              | HTTP `GET /healthz` s dlhou hodnotou `failureThreshold` (alebo veľkou hodnotou `startPeriod`) | Studený štart + migrácia SQLite môžu trvať dlhšie než niekoľko sekúnd                                                                                                                                                                                                                                                                                                                          |
-| **Pripravenosť**           | HTTP `GET /healthz`                                                                           | Životný cyklus `ok` / `starting` / `stopping` (200 oproti 503). Stav stále kolíše, ak je slučka blokovaná procesorom. **Odpoveď 200 po niekoľkých sekundách neznamená zdravý stav** (#10303) — znamená to, že slučka udalostí nemala dostatok prostriedkov pred spustením obslužnej rutiny s 3-bajtovou odpoveďou                                                                              |
-| **Životaschopnosť**        | HTTP `GET /livez`, **alebo TCP** na hlavnom porte služby (`PORT`, predvolene `20128`)         | `/livez` kontroluje iba to, či proces beží (ak sa obslužná rutina spustí, vždy vráti 200). Naďalej však zdieľa slučku udalostí — zaneprázdnený ≠ nefunkčný a vyčerpanie slučky udalostí (#10303) nezistí o nič lepšie než TCP. Ak HTTP sondy vypršia pri zaťažení katalógu/kompresie, uprednostnite **TCP**; v žiadnom prípade **neukončujte** pod pri krátkych pozastaveniach slučky udalostí |
-| **Hĺbková kontrola stavu** | `GET /api/monitoring/health` z externého kontrolného nástroja                                 | Nie je určená pre kubelet `livenessProbe` / prísnu `readinessProbe`                                                                                                                                                                                                                                                                                                                            |
+| Sonda              | Odporúčaný cieľ                                                                          | Poznámky                                                                                                                                                                                                                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Spustenie**      | HTTP `GET /healthz` s dlhým `failureThreshold` (alebo veľkým `startPeriod`)              | Studený štart migrácie + SQLite môže presiahnuť niekoľko sekúnd                                                                                                                                                                                                                                                                              |
+| **Pripravenosť**   | HTTP `GET /healthz`                                                                      | Životný cyklus `ok` / `starting` / `stopping` (200 vs 503). Stále klapky, ak je slučka zablokovaná CPU. A** 200 za niekoľko sekúnd nie je zdravé** (#10303) — znamená, že slučka udalostí bola vyhladovaná pred spustením 3-bajtovej obsluhy                                                                                                 |
+| **Živosť**         | HTTP `GET /livez`,** alebo TCP** na hlavnom servisnom porte (`PORT`, predvolený `20128`) | `/livez` je aktívny iba proces (vždy 200, ak je spustený handler). Stále zdieľa slučku udalostí — busy ≠ dead a nezisťuje hladovanie slučky udalostí (#10303) o nič lepšie ako TCP. Radšej**TCP** ak uplynie časový limit sond HTTP pri zaťažení catalog/compression ; robiť** nie** zabite modul na krátkej slučke udalostí v oboch smeroch |
+| **Hlboké zdravie** | `GET /api/monitoring/health` z externého kontrolóra                                      | Nie pre kubelet `livenessProbe` / tesné `readinessProbe`                                                                                                                                                                                                                                                                                     |
 
-Príklad konfigurácie (upravte prahové hodnoty podľa zaťaženia pri studenom štarte a kompresii):
+Príklad tvaru (prispôsobte prahové hodnoty svojmu studenému štartu a zaťaženiu kompresiou):
 
 ```yaml
 ports:
@@ -216,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # Pri zastavení slučky udalostí môže vypršať časový limit HTTP /livez.
-  # Konzervatívnou alternatívou je TCP:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-**Nenastavujte** kubelet **liveness** na `/api/monitoring/health`. Táto cesta vykonáva skutočné databázové/monitorovacie operácie a pri zaťažení bude hlásiť falošne pozitívne výsledky.
+**nie** bodový kubelet** živosť** pri `/api/monitoring/health`. Táto cesta skutočne funguje DB/monitoring a pri zaťažení bude falošne pozitívna.
 
-Súvisiace: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (sondy, keď je slučka udalostí zaneprázdnená), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (nadmerné zaťaženie pri oceňovaní katalógu), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (nadmerné zaťaženie pri počítaní tokenov kompresie).
+Súvisiace: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (sondy, kým je slučka udalostí zaneprázdnená), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (katalógové oceňovanie), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (svinstvo na počítanie kompresných tokenov).
 
-### Voliteľné operácie na ceste požiadavky (pamäť, zručnosti, obnovenie tokenu)
+### systemd watchdog (zamrznutá slučka udalostí)
 
-Extrakcia pamäte, vkladanie zručností a obnovenie tokenu OAuth zdieľajú **hlavnú slučku udalostí Node** s `/healthz`. Ide o funkcie prepínateľné v ovládacom paneli (`memoryEnabled`, `skillsEnabled`), nie o fond pracovných procesov. Pozrite si [Prostredie — náklady slučky udalostí](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+Na hostiteľovi systemd OmniRoute informuje manažéra služieb, keď je pripravený, a pokračuje v pingovaní, takže server, ktorého slučka udalostí je zaseknutá, sa zabije a reštartuje namiesto toho, aby zostal v tichosti. Pingy pochádzajú z vlastnej slučky udalostí servera: keď sa blokuje, zastavia sa a systemd reštartuje službu, keď `WatchdogSec` uplynie bez jedného.
 
-### Stav poskytovateľa
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) už s týmto píše užívateľskú jednotku. Jednotka, ktorú napíšete sami (predvolené `Type=simple`), nemá žiadneho strážneho psa, takže do jej sekcie `[Service]` pridajte tieto riadky:
 
-> **Žiadny koncový bod REST.** Údaje o stave poskytovateľa sú dostupné prostredníctvom nástroja MCP `observability_snapshot` alebo stránky ovládacieho panela `/dashboard/providers`.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
 
-### Podrobnosti o poskytovateľovi
+Vygenerovaná jednotka nastaví `Restart=on-failure`, takže pridajte aj tento riadok — bez toho strážny pes iba zabije zaseknutú službu namiesto toho, aby ju reštartoval.
 
-> **Žiadny koncový bod REST.** Podrobnosti o jednotlivých poskytovateľoch sú dostupné prostredníctvom stránky ovládacieho panela `/dashboard/providers`.
+- `Type=notify`: služba sa „spustí“, keď server odošle `READY=1`, nie keď sa proces rozdelí. `TimeoutStartSec` ohraničuje pomalý štart.
+- `NotifyAccess=all`: pingy odosiela serverový proces, ktorý je potomkom supervízora `omniroute serve`.
+- `WatchdogSec`: pingy odchádzajú každých 60 sekúnd, tak ich použite** 120 alebo viac** . Menšie hodnoty by reštartovali zdravý server.
+- Spustite `omniroute serve` v popredí. `--daemon` odpojí server od cgroup jednotky a oznamovanie handshake sa nikdy nedokončí.
+
+Skontrolujte, či je po reštarte aktívny:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` zobrazuje nakonfigurované oneskorenie a `WatchdogTimestamp` sa posúva dopredu každú minútu. Reštart spôsobený watchdogom sa zaznamená ako `Result=watchdog`. Ak chcete vypnúť pingy a ponechať jednotku tak, ako je, nastavte `OMNIROUTE_DISABLE_SD_NOTIFY=1`; bez `NOTIFY_SOCKET` (terminál, Docker, Electron, Windows) sa nič neodošle.
+
+Strážny pes iba kontroluje, či slučka udalostí stále beží. Server, ktorý je pomalý, ale stále sa otáča, sa nereštartuje.
+
+### Voliteľná práca na ceste žiadosti (pamäť, zručnosti, obnovenie tokenu)
+
+Extrakcia pamäte, injekcia zručností a obnovenie tokenov OAuth zdieľajú** slučka udalostí hlavného uzla** so `/healthz`. Sú to funkcie prepínania na dashboarde (`memoryEnabled`, `skillsEnabled`), nie sú to fond pracovníkov. Pozrite si [časť Náklady na slučku udalostí — prostredia](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349).
+
+### Zdravie poskytovateľa
+
+> **Žiadny koncový bod REST.** Údaje o stave poskytovateľa sú dostupné prostredníctvom nástroja MCP `observability_snapshot` alebo stránky `/dashboard/providers` dashboardu.
+
+### Podrobnosti poskytovateľa
+
+> **Žiadny koncový bod REST.** Podrobnosti o jednotlivých poskytovateľoch sú k dispozícii na stránke `/dashboard/providers` dashboardu.
 
 ---
 

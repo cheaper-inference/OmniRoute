@@ -94,11 +94,10 @@ function applyProfile(profile: AntigravityClientProfile): Record<string, string>
     "client-metadata": "legacy-metadata",
   };
 
-  applyAntigravityClientProfileHeaders(
-    headers,
-    { connectionId: `connection-${profile}`, providerSpecificData: { clientProfile: profile } },
-    { project: "project-1" }
-  );
+  applyAntigravityClientProfileHeaders(headers, {
+    connectionId: `connection-${profile}`,
+    providerSpecificData: { clientProfile: profile },
+  });
   return headers;
 }
 
@@ -109,16 +108,34 @@ test("content header application emits IDE and CLI identities and strips fake he
   const ideHeaders = applyProfile("ide");
   const cliHeaders = applyProfile("cli");
 
-  assert.match(ideHeaders["User-Agent"], /^antigravity\/ide\/2\.1\.1 /);
-  assert.match(ideHeaders["User-Agent"], / darwin\/arm64$| windows\/amd64$| linux\/[^ ]+$/);
+  assert.match(ideHeaders["User-Agent"], /^antigravity\/hub\/2\.1\.1 /);
+  assert.match(ideHeaders["User-Agent"], /\(aidev_client; os_type=darwin; arch=arm64\)$/);
+  // 1.1.1 has no recorded changelist, so `cl=` is omitted rather than borrowed from 1.4.4.
   assert.match(
     cliHeaders["User-Agent"],
     /^antigravity\/cli\/1\.1\.1 \(aidev_client; os_type=.+; arch=.+; auth_method=consumer\)$/
   );
   assertIdentityHeadersAbsent(ideHeaders);
   assertIdentityHeadersAbsent(cliHeaders);
-  assert.equal(ideHeaders["x-goog-user-project"], "project-1");
-  assert.equal(cliHeaders["x-goog-user-project"], "project-1");
+  // The native Go binary behind both profiles sends no quota-project header: the project
+  // travels in the request body.
+  assert.equal(ideHeaders["x-goog-user-project"], undefined);
+  assert.equal(cliHeaders["x-goog-user-project"], undefined);
+});
+
+test("content headers drop an inbound x-goog-user-project header", () => {
+  seedAntigravityIdeVersionCache("2.1.1");
+  const headers: Record<string, string> = {
+    Authorization: "Bearer token",
+    "x-goog-user-project": "stale-project",
+  };
+
+  applyAntigravityClientProfileHeaders(headers, {
+    connectionId: "connection-ide",
+    providerSpecificData: { clientProfile: "ide" },
+  });
+
+  assert.equal(headers["x-goog-user-project"], undefined);
 });
 
 test("public request envelopes never infer the internal jetski identity from email", () => {

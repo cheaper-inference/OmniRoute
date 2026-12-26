@@ -4,83 +4,80 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇮🇷 [fa](../../../fa/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
+🌐** мови:** 🇺🇸 [англійська](./ARCHITECTURE.md) | 🇪🇹 [አማርኛ](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [العربية](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [Azərbaycan dili](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [болгарський](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [বাংলা](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [Bosani](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [Čeština](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [Dansk](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [Deutsch](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [Ελληνικά](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [Español](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [Eesti](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [Suomi](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [Français](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [Gaeilge](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ગુજરાતી](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [хауса](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [עברית](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [हिन्दी](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [хорватська](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [угорська](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [Հայերեն](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [індонезія](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ігбо](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [Italiano](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵[日本語](../i18n/ja/docs/architecture/ARCHITECTURE.md)| 🇬🇪 [ქართული](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [ខ្មែរ](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ಕನ್ನಡ](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [한국어](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [Lietuvių](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [Latviešu](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [മലയാളം](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [मराठी](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [Bahasa Melayu](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [Malti](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [မြန်မာ](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [नेपाली](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [Nederlands](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [Norsk](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ଓଡ଼ିଆ](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [ਪੰਜਾਬੀ](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [Філіппінська](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [Polski](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [Português (Португалія)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [Português (Бразилія)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [Română](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [Русский](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [සිංහල](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [Slovenčina](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [Словенська](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [Српські](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [Свенська](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [Суахілі](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [தமிழ்](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [తెలుగు](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [ไทย](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [Türkçe](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [Українська](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [Oʻzbekcha](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [Tiếng Việt](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [Yorùbá](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳[中文 (简体)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼[中文 (繁體)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
-_Останнє оновлення: 2026-06-28_
+## Резюме
 
-## Короткий огляд
-
-OmniRoute — це локальний шлюз маршрутизації ШІ та інформаційна панель, створені на базі Next.js.
-Він надає єдину OpenAI-сумісну кінцеву точку (`/v1/*`) і маршрутизує трафік між кількома висхідними провайдерами з трансляцією, резервним перемиканням, оновленням токенів і відстеженням використання.
+OmniRoute — це локальний шлюз маршрутизації та інформаційна панель AI, створені на основі Next.js. Він надає єдину кінцеву точку, сумісну з OpenAI (`/v1/*`), і направляє трафік між декількома вихідними постачальниками з перекладом, резервним варіантом, оновленням маркерів і відстеженням використання.
 
 Основні можливості:
 
-- OpenAI-сумісна поверхня API для CLI/інструментів (355 провайдерів, 108 виконавців)
-- Трансляція запитів/відповідей між форматами провайдерів
-- Резервне перемикання комбінацій моделей (послідовність із кількох моделей)
-- Структуровані кроки комбінацій (`provider + model + connection`) із визначенням порядку під час виконання за допомогою `compositeTiers`
-- Резервне перемикання на рівні облікових записів (кілька облікових записів для кожного провайдера)
-- Попередня перевірка квоти та вибір облікового запису P2C з урахуванням квоти в основному потоці чату
-- Керування підключеннями до провайдерів через OAuth та API-ключі (22 модулі OAuth-провайдерів)
-- Створення вбудовувань через `/v1/embeddings` (18 провайдерів)
-- Генерування зображень через `/v1/images/generations` (понад 10 провайдерів, понад 20 моделей)
-- Транскрибування аудіо через `/v1/audio/transcriptions` (18 провайдерів)
-- Перетворення тексту на мовлення через `/v1/audio/speech` (24 вбудовані провайдери)
-- Генерування відео через `/v1/videos/generations` (ComfyUI + SD WebUI)
-- Генерування музики через `/v1/music/generations` (ComfyUI)
-- Вебпошук через `/v1/search` (20 провайдерів)
-- Модерація через `/v1/moderations`
-- Повторне ранжування через `/v1/rerank`
-- Розбір тегів міркувань (`<think>...</think>`) для моделей із логічним міркуванням
-- Очищення відповідей для суворої сумісності з OpenAI SDK
-- Нормалізація ролей (developer→system, system→user) для сумісності між провайдерами
-- Перетворення структурованого виводу (json_schema → Gemini responseSchema)
-- Локальне зберігання провайдерів, ключів, псевдонімів, комбінацій, налаштувань і цін (122 модулі БД)
-- Відстеження використання/вартості та журналювання запитів
-- Необов’язкова хмарна синхронізація для синхронізації стану між кількома пристроями
-- Список дозволених/заблокованих IP-адрес для контролю доступу до API
-- Керування бюджетом міркувань (наскрізний/автоматичний/власний/адаптивний)
-- Глобальне впровадження системного запиту
-- Відстеження сесій і створення цифрових відбитків
-- Розширене обмеження частоти запитів для кожного облікового запису з профілями, специфічними для провайдера
-- Шаблон автоматичного вимикача для забезпечення стійкості провайдерів
-- Захист від ефекту «стада, що мчить» за допомогою м’ютекс-блокування
-- Кеш дедуплікації запитів на основі сигнатур
-- Доменний рівень: правила вартості, політика резервного перемикання, політика блокування
-- Context Relay: зведення для передавання сеансу, що забезпечують безперервність під час ротації облікових записів
-- Збереження стану домену (кеш SQLite із наскрізним записом для резервних перемикань, бюджетів, блокувань і автоматичних вимикачів)
-- Рушій політик для централізованого оцінювання запитів (блокування → бюджет → резервне перемикання)
-- Телеметрія запитів з агрегацією затримок p50/p95/p99
-- Телеметрія цілей комбінацій та історичні дані про стан цілей комбінацій через `combo_execution_key` / `combo_step_id`
-- Ідентифікатор кореляції (X-Request-Id) для наскрізного трасування
-- Журналювання аудиту відповідності з можливістю відмови для кожного API-ключа
-- Фреймворк оцінювання для забезпечення якості LLM
-- Панель моніторингу стану зі статусом автоматичних вимикачів провайдерів у реальному часі
-- Сервер MCP (110 інструментів) із 3 транспортами (stdio/SSE/Streamable HTTP)
-- Сервер A2A (JSON-RPC 2.0 + SSE) із навичками та життєвим циклом завдань
-- Система пам’яті (видобування, впровадження, пошук, узагальнення)
+- OpenAI-сумісна поверхня API для CLI/tools (541 провайдерів, 159 модулів виконавців)
+- переклад Request/response між форматами постачальників
+- Резервний комбінований варіант моделі (послідовність кількох моделей)
+- Структуровані комбіновані кроки (`provider + model + connection`) з упорядкуванням часу виконання за `compositeTiers`
+- Запасний варіант на рівні облікового запису (кілька облікових записів на постачальника)
+- Вибір облікового запису P2C з урахуванням квот у головному шляху чату
+- OAuth + API-ключ управління підключенням провайдера (27 модулів провайдера OAuth )
+- Вбудована генерація через `/v1/embeddings` (18 провайдерів)
+- Генерація зображень через `/v1/images/generations` (10 провайдерів +, 20 моделей + )
+- Транскрипція аудіо через `/v1/audio/transcriptions` (18 провайдерів)
+- Синтез мовлення через `/v1/audio/speech` (24 вбудовані провайдери)
+- Генерація відео через `/v1/videos/generations` (ComfyUI + SD WebUI)
+- Генерація музики через `/v1/music/generations` (ComfyUI)
+- Веб-пошук через `/v1/search` (20 провайдерів)
+- Модерації через `/v1/moderations`
+- Реранжування через `/v1/rerank`
+- Розбір тегів мислення (`<think>...</think>`) для моделей міркування
+- Дезінфекція відповіді для суворої сумісності OpenAI SDK
+- Нормалізація ролі (розробник системи →, користувач системи →) для сумісності між постачальниками
+- Перетворення структурованого виведення (json_schema → Gemini responseSchema)
+- Локальна постійність для провайдерів, ключів, псевдонімів, комбо, налаштувань, ціноутворення (122 модулі DB )
+- відстеження Usage/cost та журналювання запитів
+- Додаткова хмарна синхронізація для синхронізації multi-device/state
+- IP allowlist/blocklist для контролю доступу API
+- Розумне управління бюджетом (passthrough/auto/custom/adaptive)
+- Оперативна ін'єкція глобальної системи
+- Відстеження сесії та відбитки пальців
+- Розширене обмеження швидкості для кожного облікового запису з профілями постачальника
+- Схема автоматичного вимикача для стійкості провайдера
+- Захист стада від грому з блокуванням м'ютексу
+- Кеш дедуплікації запитів на основі підписів
+- Рівень домену: правила вартості, резервна політика, політика блокування
+- Context Relay: підсумки передачі сеансу для безперервної ротації облікових записів
+- Постійність стану домену (скрізний кеш SQLite для резервних копій, бюджетів, блокувань, автоматичних вимикачів)
+- Механізм політики для централізованої оцінки запитів (блокування → budget → резервний)
+- Запит телеметрії з агрегацією затримок p50/p95/p99
+- Телеметрія комбінованої цілі та історичне здоров’я комбінованої цілі через `combo_execution_key` / `combo_step_id`
+- Кореляція ID (X-Request-Id) для наскрізного відстеження
+- Журнал аудиту відповідності з відмовою для ключа API
+- Структура Eval для забезпечення якості LLM
+- Інформаційна панель справності зі статусом автоматичного вимикача постачальника в реальному часі
+- сервер MCP (110 інструментів) з 3 транспортами (stdio/SSE/Streamable HTTP)
+- сервер A2A (JSON-RPC 2.0 + SSE) із навичками та життєвим циклом завдань
+- Система пам'яті (вилучення, ін'єкція, пошук, підсумовування)
 - Система навичок (реєстр, виконавець, пісочниця, вбудовані навички)
-- Проксі MITM із керуванням сертифікатами та обробкою DNS
-- Проміжне ПЗ захисту від ін’єкцій у запити
-- Конвеєр стиснення запитів із Caveman, RTK, стековими конвеєрами, комбінаціями стиснення, мовними пакетами й аналітикою
-- Реєстр ACP (Agent Communication Protocol)
-- Модульні OAuth-провайдери (22 окремі модулі в `src/lib/oauth/providers/`)
-- Сценарії видалення/повного видалення
-- Дія з відновлення середовища OAuth
-- Міст WebSocket для OpenAI-сумісних клієнтів WS (`/v1/ws`)
-- Керування токенами синхронізації (випуск/відкликання, завантаження пакета конфігурації з версіями ETag)
-- Першокласний профіль провайдера GLM Thinking (`glmt`)
-- Гібридний підрахунок токенів (на стороні провайдера через `/messages/count_tokens` із резервним оцінюванням)
-- Автоматичне початкове заповнення псевдонімів моделей (понад 30 нормалізацій діалектів між проксі під час запуску)
-- Безпечні вихідні запити з перевіркою SSRF, блокуванням приватних URL-адрес і налаштовуваними повторними спробами
-- Повторні спроби чату з урахуванням періоду очікування та налаштовуваними `requestRetry` і `maxRetryIntervalSec`
+- проксі MITM з керуванням сертифікатами та обробкою DNS
+- Проміжне ПЗ Prompt injection guard
+- Швидкий конвеєр стиснення з Caveman, RTK, складеними конвеєрами, комбінаціями стиснення, мовними пакетами та аналітикою
+- реєстр ACP (Agent Communication Protocol).
+- Модульні провайдери OAuth (22 окремі модулі під `src/lib/oauth/providers/`)
+- скрипти Uninstall/full-uninstall
+- дія відновлення середовища OAuth
+- міст WebSocket для клієнтів WS, сумісних з OpenAI (`/v1/ws`)
+- Керування маркерами синхронізації (issue/revoke, пакет конфігурації з версіями ETag)
+- GLM Thinking (`glmt`) першокласне налаштування провайдера
+- Гібридний підрахунок токенів ( `/messages/count_tokens` на стороні постачальника з резервною оцінкою)
+- Автоматичне заповнення псевдонімів моделі (30 нормалізацій діалектів крос-проксі + під час запуску)
+- Безпечне вихідне отримання з SSRF guard, приватним блокуванням URL і настроюваною повторною спробою
+- Повторні спроби чату з урахуванням перезарядки за допомогою настроюваних `requestRetry` та `maxRetryIntervalSec`
 - Перевірка середовища виконання за допомогою Zod під час запуску
-- Аудит відповідності v2 із пагінацією, подіями CRUD провайдерів і журналюванням перевірок, заблокованих через SSRF
+- Аудит відповідності версії 2 із розбиттям на сторінки, подіями CRUD постачальника та журналом перевірки, заблокованим SSRF
 
-Основна модель виконання:
+Основна модель середовища виконання:
 
-- Маршрути застосунку Next.js у `src/app/api/*` реалізують як API інформаційної панелі, так і API сумісності
-- Спільне ядро SSE/маршрутизації в `src/sse/*` + `open-sse/*` забезпечує виконання провайдерів, трансляцію, потокове передавання, резервне перемикання та облік використання
+- Маршрути додатків Next.js під `src/app/api/*` реалізують як dashboard APIs, так і сумісність APIs
+- Спільне ядро SSE/routing в `src/sse/*` + `open-sse/*` обробляє виконання провайдера, переклад, потокове передавання, резервний варіант і використання
 
 ## Довідкові діаграми
 
@@ -114,43 +111,51 @@ OmniRoute — це локальний шлюз маршрутизації ШІ �
 - SLA/площина керування постачальника за межами локального процесу
 - Власне зовнішні двійкові файли CLI (Claude CLI, Codex CLI тощо)
 
-## Можливості панелі (поточні)
+## Інтерфейс панелі керування (поточний)
 
 Основні сторінки в `src/app/(dashboard)/dashboard/`:
 
-- `/dashboard` — швидкий початок і огляд постачальників
-- `/dashboard/endpoint` — проксі кінцевих точок і вкладки MCP, A2A та кінцевих точок API
-- `/dashboard/providers` — підключення постачальників і облікові дані
-- `/dashboard/combos` — стратегії комбінацій, шаблони, покроковий конструктор, правила маршрутизації моделей, збережене ручне впорядкування
-- `/dashboard/auto-combo` — рушій Auto Combo: ваги оцінювання, пакети режимів, попередньо налаштовані віртуальні фабрики, телеметрія
-- `/dashboard/costs` — агрегування витрат і відображення цін
+- `/dashboard` — швидкий старт і огляд постачальників
+- `/dashboard/endpoint` — вкладки проксі кінцевих точок, MCP, A2A та кінцевих точок API
+- `/dashboard/providers` — підключення постачальників та облікові дані
+- `/dashboard/combos` — стратегії комбінацій, шаблони, покроковий конструктор, правила маршрутизації моделей і збережене ручне впорядкування
+- `/dashboard/auto-combo` — рушій Auto Combo: вагові коефіцієнти оцінювання, набори режимів, попередньо налаштовані конфігурації віртуальної фабрики, телеметрія
+- `/dashboard/costs` — агрегація витрат і прозорість ціноутворення
 - `/dashboard/analytics` — аналітика використання, оцінювання, стан цілей комбінацій
-- `/dashboard/limits` — керування квотами й обмеженнями частоти
+- `/dashboard/limits` — керування квотами та обмеженнями частоти запитів
 - `/dashboard/cli-tools` — початкове налаштування CLI, виявлення середовища виконання, генерування конфігурації
 - `/dashboard/agents` — виявлені агенти ACP і реєстрація власних агентів
 - `/dashboard/cloud-agents` — завдання хмарних агентів (Codex Cloud, Devin, Jules) і життєвий цикл завдань
-- `/dashboard/skills` — реєстр навичок A2A, виконання в ізольованому середовищі, каталог вбудованих навичок
-- `/dashboard/memory` — перевірка та отримання постійної пам’яті розмов
+- `/dashboard/skills` — реєстр навичок A2A, виконання в пісочниці, каталог вбудованих навичок
+- `/dashboard/memory` — перегляд і отримання постійної пам’яті розмов
 - `/dashboard/webhooks` — підписки на вихідні вебхуки, ротація секретів, статистика повторних спроб
-- `/dashboard/batch` — надсилання пакетних завдань і відстеження перебігу
-- `/dashboard/cache` — статистика наскрізного кешу й кешу міркувань, засоби керування витісненням
-- `/dashboard/playground` — інтерактивний чат для будь-якої налаштованої комбінації або моделі
-- `/dashboard/changelog` — вбудований переглядач журналу змін (відображає `CHANGELOG.md`)
+- `/dashboard/batch` — надсилання пакетних завдань і відстеження прогресу
+- `/dashboard/cache` — статистика наскрізного кешу та кешу міркувань, засоби керування витісненням
+- `/dashboard/playground` — інтерактивний чат-майданчик для будь-якої налаштованої комбінації або моделі
+- `/dashboard/changelog` — вбудований переглядач журналу змін (відтворює `CHANGELOG.md`)
 - `/dashboard/system` — діагностика середовища виконання, відомості про версію, інтерфейс перевірки середовища
 - `/dashboard/onboarding` — майстер першого налаштування для нових інсталяцій
-- `/dashboard/media` — середовище для роботи із зображеннями, відео та музикою
+- `/dashboard/media` — майданчик для зображень, відео та музики
 - `/dashboard/search-tools` — тестування постачальників пошуку та історія
-- `/dashboard/health` — час безперервної роботи, автоматичні вимикачі, обмеження частоти, сеанси з контролем квот
+- `/dashboard/health` — час безперервної роботи, автоматичні вимикачі, обмеження частоти запитів, сеанси з моніторингом квот
 - `/dashboard/logs` — журнали запитів, проксі, аудиту та консолі
 - `/dashboard/settings` — вкладки системних налаштувань (загальні, маршрутизація, типові параметри комбінацій тощо)
 - `/dashboard/context/caveman` — правила стиснення Caveman, мовні пакети, попередній перегляд і режим виведення
 - `/dashboard/context/rtk` — фільтри виведення команд RTK, попередній перегляд і налаштування безпеки середовища виконання
 - `/dashboard/context/combos` — іменовані конвеєри стиснення, призначені комбінаціям маршрутизації
-- `/dashboard/translator` — перевірка транслятора й попередній перегляд перетворення формату запиту
-- `/dashboard/audit` — переглядач журналу аудиту відповідності з пагінацією та структурованими метаданими
-- `/dashboard/usage` — переглядач використання за окремими запитами, пов’язаний із `usage_history`
-- `/dashboard/compression` — аналітика й статистика стиснення та призначення конвеєрів
+- `/dashboard/translator` — перевірка перекладача та попередній перегляд перетворення формату запиту
+- `/dashboard/audit` — браузер журналу аудиту відповідності вимогам із пагінацією та структурованими метаданими
+- `/dashboard/usage` — браузер використання за окремими запитами, пов’язаний із `usage_history`
+- `/dashboard/compression` — аналітика та статистика стиснення, призначення конвеєрів
 - `/dashboard/api-manager` — життєвий цикл ключів API та дозволи моделей
+
+Рівень інтерфейсу: кожна сторінка відтворюється в єдиній оболонці — `src/app/(dashboard)/layout.tsx` →
+`src/shared/components/layouts/DashboardLayout.tsx` → `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
+із набору компонентів, а також `Sidebar.tsx` і `Header.tsx` від OmniRoute). Сторінки імпортують свої
+будівельні блоки з `@/shared/components` (адаптери над вбудованим набором Keak CI UI Kit у
+`packages/ui-kit`) або з підшляхів компонентів набору (`@omniroute/ui-kit/table`, `…/page-header`), а
+піктограми — через `<Icon>` (`ICON_MAP` → Lucide). Тема (`system` за замовчуванням, світла/темна) і токени
+надходять із набору через міст у `src/app/globals.css`. Докладніше: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## Високорівневий контекст системи
 
@@ -258,234 +263,208 @@ flowchart LR
 - Пакет конфігурації: `src/app/api/sync/bundle` (GET, версіонований за допомогою ETag знімок налаштувань/постачальників/комбінацій/ключів)
 - WebSocket: `src/app/api/v1/ws/route.ts` — обробник Upgrade для сумісних з OpenAI клієнтів WS
 
-## 2) SSE + ядро трансляції
+## 2) ядро перекладу SSE +
 
 Основні модулі потоку:
 
-- Точка входу: `src/sse/handlers/chat.ts`
-- Основна оркестрація: `open-sse/handlers/chatCore.ts`
-- Адаптери виконання провайдерів: `open-sse/executors/*`
-- Визначення формату/конфігурація провайдера: `open-sse/services/provider.ts`
-- Розбір/визначення моделі: `src/sse/services/model.ts`, `open-sse/services/model.ts`
-- Логіка резервного вибору облікового запису: `open-sse/services/accountFallback.ts`
-- Реєстр трансляції: `open-sse/translator/index.ts`
-- Перетворення потоків: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
-- Вилучення/нормалізація даних про використання: `open-sse/utils/usageTracking.ts`
-- Парсер тегів міркування: `open-sse/utils/thinkTagParser.ts`
-- Обробник вбудовувань: `open-sse/handlers/embeddings.ts`
-- Реєстр провайдерів вбудовувань: `open-sse/config/embeddingRegistry.ts`
-- Обробник генерації зображень: `open-sse/handlers/imageGeneration.ts`
-- Реєстр провайдерів зображень: `open-sse/config/imageRegistry.ts`
-- Санітизація відповідей: `open-sse/handlers/responseSanitizer.ts`
-- Нормалізація ролей: `open-sse/services/roleNormalizer.ts`
+- Запис: `src/sse/handlers/chat.ts`
+- Основна оркестровка: `open-sse/handlers/chatCore.ts`
+- Адаптери виконання постачальника: `open-sse/executors/*`
+- Формат конфігурації detection/provider : `open-sse/services/provider.ts`
+- Модель parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- Резервна логіка облікового запису: `open-sse/services/accountFallback.ts`
+- Реєстр перекладів: `open-sse/translator/index.ts`
+- Перетворення потоку: `open-sse/utils/stream.ts`, `open-sse/utils/streamHandler.ts`
+- Використання extraction/normalization: `open-sse/utils/usageTracking.ts`
+- Синтаксичний аналізатор тегів Think: `open-sse/utils/thinkTagParser.ts`
+- Обробник вбудовування: `open-sse/handlers/embeddings.ts`
+- Реєстр постачальників вбудовування: `open-sse/config/embeddingRegistry.ts`
+- Обробник створення зображення: `open-sse/handlers/imageGeneration.ts`
+- Реєстр постачальників зображень: `open-sse/config/imageRegistry.ts`
+- Дезінфекція відповіді: `open-sse/handlers/responseSanitizer.ts`
+- Нормалізація ролі: `open-sse/services/roleNormalizer.ts`
 
-Сервіси (бізнес-логіка):
+Послуги (бізнес-логіка):
 
-- Вибір/оцінювання облікового запису: `open-sse/services/accountSelector.ts`
-- Керування життєвим циклом контексту: `open-sse/services/contextManager.ts`
-- Застосування IP-фільтра: `open-sse/services/ipFilter.ts`
-- Відстеження сеансів: `open-sse/services/sessionManager.ts`
-- Дедуплікація запитів: `open-sse/services/signatureCache.ts`
-- Впровадження системного промпту: `open-sse/services/systemPrompt.ts`
-- Керування бюджетом міркування: `open-sse/services/thinkingBudget.ts`
-- Маршрутизація моделей за шаблонами: `open-sse/services/wildcardRouter.ts`
-- Керування обмеженнями частоти запитів: `open-sse/services/rateLimitManager.ts`
+- Обліковий запис selection/scoring: `open-sse/services/accountSelector.ts`
+- Управління життєвим циклом контексту: `open-sse/services/contextManager.ts`
+- Застосування фільтра IP : `open-sse/services/ipFilter.ts`
+- Відстеження сесії: `open-sse/services/sessionManager.ts`
+- Дедуплікація запиту: `open-sse/services/signatureCache.ts`
+- Системна швидка ін'єкція: `open-sse/services/systemPrompt.ts`
+- Розумне управління бюджетом: `open-sse/services/thinkingBudget.ts`
+- Маршрутизація моделі підстановки: `open-sse/services/wildcardRouter.ts`
+- Управління обмеженнями швидкості: `open-sse/services/rateLimitManager.ts`
 - Автоматичний вимикач: `src/shared/utils/circuitBreaker.ts`
-- Передавання контексту: `open-sse/services/contextHandoff.ts` — генерування та впровадження зведення для стратегії ретрансляції контексту
-- Стиснення: `open-sse/services/compression/*` — проактивне стиснення перед трансляцією для провайдера;
-  включає правила Caveman, фільтри RTK, складені конвеєри, комбінації стиснення, статистику та валідацію
-- Отримувач квоти Codex: `open-sse/services/codexQuotaFetcher.ts` — отримує квоту Codex для ухвалення рішень щодо передавання контексту
-- Повторні спроби з урахуванням періоду очікування: `src/sse/services/cooldownAwareRetry.ts` — повторні спроби для кожної моделі з періодом очікування, що налаштовується через `requestRetry` / `maxRetryIntervalSec`
-- Безпечний вихідний запит: `src/shared/network/safeOutboundFetch.ts` — захищений запит до провайдера/моделі із захистом від SSRF, блокуванням приватних URL-адрес, повторними спробами та тайм-аутом
-- Захист вихідних URL-адрес: `src/shared/network/outboundUrlGuard.ts` — перевіряє URL-адреси провайдерів щодо приватних/локальних діапазонів CIDR
-- Типові параметри запитів до провайдера: `open-sse/services/providerRequestDefaults.ts` — типові для провайдера значення `maxTokens`, `temperature`, `thinkingBudgetTokens`
-- Константи провайдера GLM: `open-sse/config/glmProvider.ts` — спільні моделі GLM, URL-адреси квот, тайм-аут і типові значення GLMT
-- Висхідний сервіс Antigravity: `open-sse/config/antigravityUpstream.ts` — базова URL-адреса та константи шляхів виявлення
-- Константи клієнта Codex: `open-sse/config/codexClient.ts` — версіоновані значення агента користувача та версії клієнта
-- Початкові псевдоніми моделей: `src/lib/modelAliasSeed.ts` — ініціалізує понад 30 псевдонімів діалектів для різних проксі під час запуску
+- Контекстна передача: `open-sse/services/contextHandoff.ts` — генерація підсумку передачі обслуговування та впровадження для стратегії контекстної ретрансляції
+- Стиснення: проактивне стиснення `open-sse/services/compression/*` — перед перекладом провайдера; включає в себе правила Caveman, фільтри RTK, стекові конвеєри, комбінації стиснення, статистику та перевірку
+- Codex quota fetcher: `open-sse/services/codexQuotaFetcher.ts` — отримує Codex квоту для рішень передачі контексту
+- Повторна спроба з урахуванням перезарядки: `src/sse/services/cooldownAwareRetry.ts` — повторні спроби перезарядки для кожної моделі з настроюваними `requestRetry` / `maxRetryIntervalSec`
+- Безпечна вихідна вибірка: `src/shared/network/safeOutboundFetch.ts` — захищена вибірка provider/model із SSRF guard, блокування приватної URL-адреси, повторна спроба та час очікування
+- Вихідний URL guard: `src/shared/network/outboundUrlGuard.ts` — host перевіряє постачальника URLs; `src/shared/network/outboundUrlGuardPolicy.ts` вибирає режим з `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`, `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS` і перемикачів на їхній інформаційній панелі (див. `docs/reference/ENVIRONMENT.md`)
+- Стандартні параметри запиту постачальника: `open-sse/services/providerRequestDefaults.ts` — рівень постачальника `maxTokens`, `temperature`, `thinkingBudgetTokens` типові параметри
+- Константи провайдера GLM : `open-sse/config/glmProvider.ts` — спільні моделі GLM, квота URLs, GLMT timeout/defaults
+- Antigravity вгору: `open-sse/config/antigravityUpstream.ts` — базовий URL і константи шляху відкриття
+- Константи клієнта Codex : значення версії агента користувача та версії клієнта `open-sse/config/codexClient.ts` —
+- Початковий псевдонім моделі: `src/lib/modelAliasSeed.ts` — задає 30 діалектних псевдонімів + між проксі під час запуску
 
-Модулі доменного шару:
+Модулі рівня домену:
 
-- Правила вартості/бюджети: `src/domain/costRules.ts`
-- Політика резервного вибору: `src/domain/fallbackPolicy.ts`
-- Засіб визначення комбінацій: `src/domain/comboResolver.ts`
+- Вартість rules/budgets: `src/domain/costRules.ts`
+- Резервна політика: `src/domain/fallbackPolicy.ts`
+- Зарезервований контракт комбінованого вирішення: `src/domain/comboResolver.ts`; оперативна маршрутизація використовує `open-sse/services/combo.ts`
 - Політика блокування: `src/domain/lockoutPolicy.ts`
-- Рушій політик: `src/domain/policyEngine.ts` — централізована оцінка в порядку блокування → бюджет → резервний вибір
+- Зарезервований договір оцінки політики: `src/domain/policyEngine.ts`; шлях запиту застосовує політику ключа API через `src/shared/utils/apiKeyPolicy.ts` і авторизацію дозволеної цілі через `src/sse/handlers/chat/resolvedModelPolicy.ts`
 - Каталог кодів помилок: `src/shared/constants/errorCodes.ts`
-- Ідентифікатор запиту: `src/shared/utils/requestId.ts`
-- Тайм-аут запиту: `src/shared/utils/fetchTimeout.ts`
-- Телеметрія запитів: `src/shared/utils/requestTelemetry.ts`
-- Відповідність вимогам/аудит: `src/lib/compliance/index.ts`
-- Засіб запуску оцінювань: `src/lib/evals/evalRunner.ts`
-- Збереження стану домену: `src/lib/db/domainState.ts` — операції CRUD у SQLite для ланцюжків резервного вибору, бюджетів, історії вартості, стану блокування та автоматичних вимикачів
+- Запит ID: `src/shared/utils/requestId.ts`
+- Час очікування отримання: `src/shared/utils/fetchTimeout.ts`
+- Запит телеметрії: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- Eval runner: `src/lib/evals/evalRunner.ts`
+- Постійність стану домену: `src/lib/db/domainState.ts` — SQLite CRUD для резервних ланцюжків, бюджетів, історії витрат, стану блокування, автоматичних вимикачів
 
-Модулі OAuth-провайдерів (22 окремі файли в `src/lib/oauth/providers/`):
+модулі провайдера OAuth (27 окремих файлів у `src/lib/oauth/providers/`):
 
 - Індекс реєстру: `src/lib/oauth/providers/index.ts`
-- Окремі провайдери: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
-- Тонка обгортка: `src/lib/oauth/providers.ts` — повторно експортує з окремих модулів
+- Індивідуальні постачальники: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
+- Спільні помічники: `codebuddyDeviceAuth.ts` (потік пристрою CodeBuddy CN/intl ), `museCodeDeviceResponse.ts`
+- Тонка оболонка: `src/lib/oauth/providers.ts` — реекспортує з окремих модулів
 
-## 5) Вбудовані сервіси (v3.8.4)
+## 5) Вбудовані служби (v3.8.4)
 
-OmniRoute може встановлювати, контролювати та маршрутизувати запити до локально запущених процесів інструментів ШІ, які називаються **вбудованими сервісами**. Постачаються п’ять таких сервісів: 9Router, CLIProxyAPI, Bifrost, Mux і Dario.
+OmniRoute може встановлювати, контролювати та направляти до локально запущених процесів інструменту AI які викликаються** вбудовані служби** . Поставлено п’ять: 9Router, CLIProxyAPI, Bifrost, Mux і Dario.
 
-Архітектурні рівні:
+Архітектурні шари:
 
-- **Інтерфейс користувача** (`/dashboard/providers/services`) — сторінка з двома вкладками, елементами керування життєвим циклом, потоковою передачею журналів у реальному часі, керуванням ключами API та (для 9Router) вбудованим нативним інтерфейсом через внутрішній зворотний проксі.
-- **API** (`/api/services/{name}/*`) — 11 кінцевих точок для 9Router, 10 для CLIProxyAPI, по 8 для Bifrost / Mux / Dario; усі класифіковані як **LOCAL_ONLY** (жорстке правило №17). Спільна кінцева точка SSE `GET /api/services/[name]/logs` обслуговує обидва сервіси.
-- **Супервізор** (`src/lib/services/`) — універсальний клас `ServiceSupervisor` обгортає `child_process.spawn`, містить кільцевий буфер обсягом 5 МБ для потокової передачі журналів через SSE, цикл перевірки працездатності, блокування атомарних операцій і коректне завершення роботи SIGTERM→SIGKILL. `bootstrap.ts` підключає всі налаштовані сервіси під час запуску процесу.
-- **Провайдер/виконавець** (`open-sse/executors/ninerouter.ts`) — 9Router представлено як повноцінний провайдер. Моделі мають префікс `9router/{sub}/{model}` і синхронізуються кожні 5 хвилин із кінцевої точки `/v1/models` сервісу 9Router.
+- **UI** (`/dashboard/providers/services`) Сторінка з двома вкладками — із елементами керування життєвим циклом, потоковою трансляцією журналу, керуванням ключами API і (для 9Router) вбудованим власним UI через внутрішній зворотний проксі.
+- **API** (`/api/services/{name}/*`) — 11 кінцевих точок для 9Router, 10 для CLIProxyAPI, по 8 для Bifrost/Mux/Dario, усі засекречені**LOCAL_ONLY** (жорстке правило #17). Спільна кінцева точка `GET /api/services/[name]/logs` SSE обслуговує обидві служби.
+- **Керівник** (`src/lib/services/`) — загальний клас `ServiceSupervisor` обертає `child_process.spawn`, містить кільцевий буфер 5 MB для потокової передачі журналу SSE, цикл перевірки працездатності, блокування атомарної операції та плавне завершення роботи SIGTERM→SIGKILL. `bootstrap.ts` підключає всі налаштовані служби під час запуску процесу.
+- **Provider/executor** (`open-sse/executors/ninerouter.ts`) — 9Router виявляється справжнім провайдером. Моделі мають префікс `9router/{sub}/{model}` і кожні 5 хвилин синхронізуються з кінцевої точки `/v1/models` 9Router.
 
-Докладний опис: `docs/frameworks/EMBEDDED-SERVICES.md`
+Глибоке занурення: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 ## Основні підсистеми (v3.8.0)
 
-### A. Рушій Auto Combo
+### A. Двигун Auto Combo
 
-Auto Combo динамічно оцінює та вибирає цілі маршрутизації під час обробки запиту замість використання статичного визначення комбінації. Він забезпечує роботу сімейства префіксів моделей `auto/*`.
+Auto Combo динамічно оцінює та вибирає цілі маршрутизації під час запиту, а не покладається на визначення статичного комбо. Він підтримує сімейство префіксів моделі `auto/*`.
 
-- Точка входу рушія: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- Розпізнавач: `src/domain/comboResolver.ts` (автоматичне виявлення префікса `auto/`)
-- Панель керування: `/dashboard/auto-combo`
-- Телеметрія: таблиця SQLite `auto_combo_decisions`
+- Запис двигуна: `open-sse/services/autoCombo/` (`autoComboEngine.ts`, `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
+- Живий комбінований запис: `open-sse/services/combo.ts` (`handleComboChat`, `resolveComboTargets`), викликається `src/sse/handlers/chat.ts`
+- Приладова панель: `/dashboard/auto-combo`
+- Телеметрія: таблиця `auto_combo_decisions` SQLite
 
 Ключові можливості:
 
-- **19 стратегій маршрутизації** (пріоритетна, зважена, послідовного заповнення, циклічна, P2C, випадкова, найменш використовувана, оптимізована за вартістю, з урахуванням скидання, за вікном скидання, за резервом, строго випадкова, **auto**, lkgp, оптимізована за контекстом, ретрансляція контексту, **fusion**, а також резервний шлях) — auto є головним нововведенням у v3.8.0; `fusion` (паралельне розгалуження на панель + синтез оцінювачем, `open-sse/services/fusion.ts`) з’явився у v3.8.36.
-- **Оцінювання за 16 факторами**: квота, працездатність, обернена вартість, обернена затримка, відповідність завданню та ще десять. Канонічна таблиця факторів і їхніх стандартних ваг міститься в
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — її повторення тут створило б ще одне місце, де вона могла б застаріти.
-- **Віртуальна фабрика** створює тимчасові комбінації, коли відповідної іменованої комбінації не існує, добираючи кандидатів із працездатних активних підключень провайдерів.
-- **Автоматичні префікси**: `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`,
-  `auto/smart`, `auto/lkgp` — кожен із налаштованим профілем ваг.
-- **6 пакетів режимів**: `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`,
-  `reliability-first` і `chaos-mode` — попередньо налаштовані конфігурації ваг, які можна викликати з панелі керування. (Їх не слід плутати з наведеними вище префіксами `auto/*`, які є варіантами для вибору під час обробки запиту.)
+- **22 стратегії маршрутизації** (пріоритетний, зважений, спочатку заповнення, циклічний, P2C, випадковий, найменш використовуваний, оптимізований за витратами, з урахуванням скидання, вікно скидання, спочатку закінчення терміну дії, резерв, зважений за квотою, строго випадковий,** авто** , lkgp, оптимізований для контексту, оптимізований для кешу, реле контексту,** злиття** , pipeline, jev) — auto є доповненням заголовка у v3.8.0; `fusion` (panel fan-out + суддя синтез, `open-sse/services/fusion.ts`) є новим у v3.8.36.
+- **16-факторна оцінка** : квота, здоров’я, зворотна вартість, зворотна затримка, відповідність завданням і ще десять. Канонічна таблиця факторів і їх ваг за замовчуванням живе в [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) —, повторивши її тут, це дасть їй друге місце, щоб застаріти.
+- **Віртуальна фабрика** матеріалізує ефемерні комбінації, коли не існує відповідної іменованої комбінації, вибираючи кандидатів із здорових активних з’єднань постачальників.
+- **Автоматичні префікси** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — кожен із яких підтримується налаштованим профілем ваги.
+- **6 пакетів режимів** : `ship-fast`, `cost-saver`, `quality-first`, `offline-friendly`, `reliability-first` та `chaos-mode` — попередньо встановлені конфігурації ваги, які можна викликати з інформаційної панелі. (Не плутати з наведеними вище префіксами `auto/*`, які є варіантами часу запиту.)
 
-Повний опис алгоритмів (формули факторів, налаштування ваг) див. у
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
+Щоб отримати детальну інформацію про алгоритм (формули факторів, налаштування ваги), див. [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md).
 
-### B. Хмарні агенти
+### Б. Хмарні агенти
 
-Cloud Agents обгортає сторонні платформи розміщених у хмарі агентів для роботи з кодом (Codex Cloud, Devin, Jules) в уніфікований життєвий цикл завдань, що зберігається в базі даних. Усі кінцеві точки створення та перегляду завдань потребують автентифікації керування.
+Cloud Agents об’єднує сторонні платформи кодових агентів (Codex Cloud, Devin, Jules) за єдиний життєвий цикл завдань, що підтримується БД. Усі кінцеві точки creation/inspection завдання вимагають автентифікації керування.
 
-- Корінь модуля: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`,
-  `types.ts`, `db.ts`, а також підкаталоги окремих агентів у `agents/`)
-- Реалізації окремих агентів: `agents/codex/`, `agents/devin/`, `agents/jules/`
-- Публічні кінцеві точки: `/api/v1/agents/tasks/*` (перелік/створення/отримання/скасування)
-- Кінцеві точки керування: `/api/cloud/*` (підготовка, стан, пакетна обробка)
-- Панель керування: `/dashboard/cloud-agents`
-- Сховище: таблиця `cloud_agent_tasks`
+- Корінь модуля: `src/lib/cloudAgent/` (`baseAgent.ts`, `registry.ts`, `api.ts`, `types.ts`, `db.ts` плюс підкаталоги для кожного агента в `agents/`)
+- Реалізації для кожного агента: `agents/codex/`, `agents/devin/`, `agents/jules/`
+- Публічні кінцеві точки: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- Кінцеві точки керування: `/api/cloud/*` (ініціалізація, статус, пакет)
+- Приладова панель: `/dashboard/cloud-agents`
+- Зберігання: таблиця `cloud_agent_tasks`
 
-Докладні відомості про підготовку кожного агента та особливості OAuth див. у
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
+Щоб отримати відомості про забезпечення для кожного агента та особливості OAuth, див. [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md).
 
-### C. Захисні механізми
+### C. Огородження
 
-Модуль захисних механізмів — це рівень проміжного ПЗ з підтримкою гарячого перезавантаження, який перевіряє запити й відповіді на наявність персональних даних, ін’єкцій у промпти та небезпечного візуального вмісту. У разі порушення запит негайно завершується з HTTP **503** і структурованим кодом помилки, що дає змогу нижчестоящим викликачам повторити запит або вибрати іншу гілку виконання.
+Модуль guardrails — це рівень проміжного програмного забезпечення з можливістю гарячого перезавантаження, який перевіряє запити та відповіді на наявність PII, оперативного впровадження та небезпечного вмісту. Порушення замикають запит із HTTP** 503** а також структурований код помилки, що дозволяє абонентам, що дзвонять, повторювати спробу або розгалужуватися.
 
-- Корінь модуля: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`,
-  `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
-- Гаряче перезавантаження: реєстр відстежує зміни конфігурації та перебудовує ланцюжок на місці
-- Точки підключення: вхід обробника чату, обробник генерування зображень, санітизатор відповідей
-- Контракт HTTP: порушення повертаються як `503` з `error.code = "GUARDRAIL_VIOLATION"`
+- Корінь модуля: `src/lib/guardrails/` (`base.ts`, `registry.ts`, `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`)
+- Гаряче перезавантаження: реєстр стежить за змінами конфігурації та перебудовує ланцюжок на місці
+- Точки підключення: запис обробника чату, обробник створення зображень, дезінфекція відповідей
+- Контракт HTTP : порушення виникають як `503` із `error.code = "GUARDRAIL_VIOLATION"`
 
-Відомості про створення наборів правил і налаштування порогових значень див. у
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
+Відомості про створення набору правил і налаштування порогових значень дивіться [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md).
 
-### D. Доменний рівень
+### D. Рівень домену
 
-Простір імен `src/domain/` централізує рішення щодо політик, щоб обробникам маршрутів не доводилося самостійно компонувати логіку блокування, бюджету та резервного перемикання.
+Простір імен `src/domain/` містить служби домену та зарезервовані оціночні контракти. Це не одна обов’язкова точка входу в політику для кожного запиту.
 
-- Рушій політик: `src/domain/policyEngine.ts` — єдина точка входу для оцінювання перед виконанням (порядок: блокування → бюджет → резервне перемикання)
+Шлях живого чату викликає `enforceApiKeyPolicy()` з `src/shared/utils/apiKeyPolicy.ts`; авторизація дозволених моделей і комбінованих елементів реалізована в `src/sse/handlers/chat/resolvedModelPolicy.ts`. Самостійний запис у `src/app/api/v1/chat/completions/route.ts` також забезпечує дотримання політики ключа API перед надсиланням. Комбінована роздільна здатність виконується через `open-sse/services/combo.ts`.
+
+`src/domain/policyEngine.ts`, `src/domain/comboResolver.ts` і `src/lib/container.ts` залишаються перевіреними контрактами, а не проводкою цього шляху запиту. Контейнер реєструє механізм політики, але перевірений шлях робочого запиту не вирішує його. Сама по собі зміна цих контрактів не змінює політику живого чату чи комбіновану маршрутизацію; їх підключення або видалення вимагає окремого проектного рішення.
+
+- Зарезервований двигун політики: `src/domain/policyEngine.ts` — блокування → бюджет → резервна оцінка
 - Правила вартості: `src/domain/costRules.ts`
-- Політика резервного перемикання: `src/domain/fallbackPolicy.ts`
+- Резервна політика: `src/domain/fallbackPolicy.ts`
 - Політика блокування: `src/domain/lockoutPolicy.ts`
 - Маршрутизація на основі тегів: `src/domain/tagRouter.ts`
-- Розпізнавач комбінацій: `src/domain/comboResolver.ts` — перетворює назви комбінацій, префікси auto/\* і цілі моделей із символами підстановки на конкретні плани виконання
-- Об’єднувач правил підключень і моделей: `src/domain/connectionModelRules.ts`
-- Знімки доступності моделей: `src/domain/modelAvailability.ts`
-- Відстеження завершення терміну дії провайдерів: `src/domain/providerExpiration.ts`
-- Кеш квот: `src/domain/quotaCache.ts`
+- Зарезервований комбінований розв’язувач: `src/domain/comboResolver.ts` — автономний контракт вибору; Комбінована маршрутизація в реальному часі реалізована в `open-sse/services/combo.ts`
+- з'єднувач правил Connection/model : `src/domain/connectionModelRules.ts`
+- Знімки доступності моделі: `src/domain/modelAvailability.ts`
+- Відстеження терміну дії постачальника: `src/domain/providerExpiration.ts`
+- Кеш квот: `src/domain/quotaCache.ts`. Постачальники додають і видаляють вікна квот (OpenAI відмовився від 5-годинного вікна Codex для деяких планів), тому зчитування адаптера постачальника засвідчує як завершене (`quotasComplete`, див. `src/lib/usage/usageReading.ts`) — це повний набір вікон облікового запису: вікно, відоме раніше, але в ньому відсутнє, припиняється, у кеші, у `quota_snapshots` регідратується перезапуск (доданий запис про припинення), у збереженому стан квоти Codex і в сегментах насичення Claude. Часткові докази (заголовки відповідей, застарілі копії) лише оновлюють вікна, які вони містять.
 - Стан деградації: `src/domain/degradation.ts`
 - Аудит конфігурації: `src/domain/configAudit.ts`
-- Побудовник метаданих відповіді OmniRoute: `src/domain/omnirouteResponseMeta.ts`
-- Підсистема оцінювання: `src/domain/assessment/` — завдання періодичного оцінювання
+- Конструктор метаданих відповідей OmniRoute : `src/domain/omnirouteResponseMeta.ts`
+- Підсистема оцінювання: `src/domain/assessment/` — періодичне оцінювання завдань
 
 ### E. Конвеєр авторизації
 
-Конвеєр авторизації класифікує кожен вхідний запит і застосовує
-відповідний ланцюжок політик перед передаванням на обробку.
+Конвеєр авторизації класифікує кожен вхідний запит і застосовує відповідний ланцюжок правил перед відправленням.
 
-- Точка входу конвеєра: `src/server/authz/pipeline.ts`
-- Класифікатор запитів: `src/server/authz/classify.ts` — відрізняє публічні
-  маршрути сумісності від маршрутів керування
-- Перелік публічних маршрутів: `src/shared/constants/publicApiRoutes.ts`
-- Політики: `src/server/authz/policies/` — компоновані предикати
-  (`requireApiKey`, `requireManagement`, `requireFreshAuth` тощо)
-- Утиліти заголовків: `src/server/authz/headers.ts`
-- Допоміжна функція перевірки: `src/server/authz/assertAuth.ts`
+- Вхід до трубопроводу: `src/server/authz/pipeline.ts`
+- Класифікатор запитів: `src/server/authz/classify.ts` — відрізняє загальнодоступні маршрути сумісності від маршрутів керування
+- Інвентаризація громадських маршрутів: `src/shared/constants/publicApiRoutes.ts`
+- Правила: складні предикати `src/server/authz/policies/` — (`requireApiKey`, `requireManagement`, `requireFreshAuth` тощо)
+- Утиліти заголовка: `src/server/authz/headers.ts`
+- Помічник у твердженні: `src/server/authz/assertAuth.ts`
 - Контекст запиту: `src/server/authz/context.ts`
 
-Публічні маршрути й маршрути керування мають жорстку межу: API агентів/періодів
-очікування та операції зміни провайдерів потребують автентифікації керування
-(HTTP 401, якщо вона відсутня).
+Загальнодоступні та керовані маршрути є жорстким кордоном: agent/cooldown APIs і мутації провайдера вимагають автентифікації керування (HTTP 401, якщо його немає).
 
-Повні правила класифікації маршрутів наведено в
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
+Повні правила класифікації маршрутів див. [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md).
 
-### F. Кінцевий автомат робочого процесу та маршрутизатор з урахуванням завдань
+### F. Workflow FSM та Task-Aware Router
 
-Керований кінцевим автоматом маршрутизатор, розміщений над механізмом вибору
-комбінацій, спрямовує трафік залежно від виявленого етапу робочого процесу
-(планування, виконання, перевірка) і прив’язки до фонових завдань.
+Маршрутизатор, керований кінцевим автоматом, розташований над комбінованим вибором для спрямування трафіку на основі виявленого етапу робочого процесу (планування, виконання, перегляд) і спорідненості фонового завдання.
 
-- Кінцевий автомат робочого процесу: `open-sse/services/workflowFSM.ts`
+- Робочий процес FSM: `open-sse/services/workflowFSM.ts`
 - Маршрутизатор з урахуванням завдань: `open-sse/services/taskAwareRouter.ts`
 - Детектор фонових завдань: `open-sse/services/backgroundTaskDetector.ts`
 - Класифікатор намірів: `open-sse/services/intentClassifier.ts`
 
-Переходи кінцевого автомата враховуються під час оцінювання Auto Combo,
-віддаючи перевагу дешевшим моделям для фонових/автоматизованих завдань і
-потужнішим моделям для інтерактивних етапів планування та перевірки.
+Переходи FSM враховуються в балах Auto Combo, зміщуючи в бік дешевших моделей для завдань background/automation і до сильніших моделей для інтерактивних поворотів planning/review.
 
-### G. Відмовостійкість для окремих провайдерів
+### G. Стійкість конкретного постачальника
 
-Кілька провайдерів постачають спеціалізовані модулі відмовостійкості та
-маскування, що працюють поверх глобальних рівнів автоматичного вимикача,
-періоду очікування з’єднання та блокування моделей:
+Кілька постачальників постачають спеціальні модулі стійкості та стелс-модулі, які встановлюються на рівні глобального автоматичного вимикача/перезарядки з’єднання/блокування моделі:
 
-- Механізм Antigravity 429: `open-sse/services/antigravity429Engine.ts` (змінює
-  ідентичність, очищує заголовки відповіді, керує відстеженням кредитів/версій через
-  `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`,
-  `antigravityIdentity.ts`, `antigravityVersion.ts`)
-- Політика квот ModelScope: `open-sse/services/modelscopePolicy.ts`
-- CCH (рукостискання каналу сумісності) Claude Code: `open-sse/services/claudeCodeCCH.ts`,
-  а також `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`,
-  `claudeCodeToolRemapper.ts`
-- Формування відбитка Claude Code: `open-sse/services/claudeCodeFingerprint.ts`
-- Обфускація Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- Механізм Antigravity 429: `open-sse/services/antigravity429Engine.ts` (обертає ідентифікатор, очищає заголовки відповідей, керує відстеженням credits/version через `antigravityCredits.ts`, `antigravityHeaderScrub.ts`, `antigravityHeaders.ts`, `antigravityIdentity.ts`, `antigravityVersion.ts`)
+- Antigravity 429 guard: `open-sse/services/antigravity429Guard.ts` (бюджет висхідного потоку 429 на всі хости на запит, `ANTIGRAVITY_MAX_429_ATTEMPTS`; відповідь на ідентичне повторне надсилання відхиленого тіла надається локально; `src/sse/handlers/chat.ts` не перезапускає такий запит через повторну спробу з урахуванням часу відновлення)
+- політика квот ModelScope : `open-sse/services/modelscopePolicy.ts`
+- Код Claude CCH (рукостискання каналу сумісності): `open-sse/services/claudeCodeCCH.ts`, плюс `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- Формування відбитків коду Claude : `open-sse/services/claudeCodeFingerprint.ts`
+- Claude Обфускація коду: `open-sse/services/claudeCodeObfuscation.ts`
 
-Повний посібник із маскування та практичні рекомендації наведено в
-`docs/security/STEALTH_GUIDE.md` (git; не компілюється до `/docs`).
+Щоб отримати повну інструкцію зі скритності та експлуатаційні вказівки, перегляньте `docs/security/STEALTH_GUIDE.md` (git; не скомпільовано в `/docs`).
 
-### H. Вебхуки, кеш міркувань, кеш читання
+### H. Webhooks, Reasoning Cache, Read Cache
 
-- **Вебхуки** — вихідне надсилання подій провайдерів/облікових записів/завдань.
+- **Вебхуки** — вихідне відправлення для подій provider/account/task.
   - Диспетчер: `src/lib/webhookDispatcher.ts`
-  - Сховище: таблиця SQLite `webhooks` (через `src/lib/db/webhooks.ts`)
-  - Панель керування: `/dashboard/webhooks` (підписки, секрети, історія повторних спроб)
-  - Таксономію подій і семантику повторних спроб наведено в [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
-- **Кеш міркувань** — придатні до повторного відтворення блоки міркувань для
-  провайдерів, які генерують токени мислення (Claude, GLMT тощо), щоб у послідовних
-  ходах можна було уникати повторного обдумування.
-  - Рівень БД: `src/lib/db/reasoningCache.ts`
+  - Зберігання: таблиця `webhooks` SQLite (через `src/lib/db/webhooks.ts`)
+  - Інформаційна панель: `/dashboard/webhooks` (підписки, секрети, історія повторів)
+  - Щоб отримати інформацію про таксономію подій і семантику повторних спроб, див. [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md).
+- **Кеш міркувань** — відтворювані блоки міркувань для постачальників, які видають маркери мислення (Claude, GLMT тощо), тому послідовні ходи можуть пропускати повторне мислення.
+  - рівень DB : `src/lib/db/reasoningCache.ts`
   - Сервісний рівень: `open-sse/services/reasoningCache.ts`
-  - Семантику повторного відтворення наведено в [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
-- **Кеш читання** — короткочасний кеш відповідей із ключами на основі сигнатур,
-  який використовується для об’єднання однакових повторних спроб від несправних
-  SDK вищого рівня.
-  - Рівень БД: `src/lib/db/readCache.ts`
-  - Кінцева точка статистики: `GET /api/cache/stats`, панель керування — `/dashboard/cache`
+  - Для семантики повтору див. [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md).
+- **Читати Кеш** — короткочасний кеш відповідей, який використовується за допомогою підпису та використовується для згортання ідентичних повторних спроб від зламаного вихідного SDKs.
+  - рівень DB : `src/lib/db/readCache.ts`
+  - Кінцева точка статистики: `GET /api/cache/stats`, інформаційна панель у `/dashboard/cache`
 
 ## 3) Рівень персистентності
 
@@ -509,23 +488,25 @@ Cloud Agents обгортає сторонні платформи розміще
 - Таблиці (створюються в `src/lib/db/core.ts`): `domain_fallback_chains`, `domain_budgets`, `domain_cost_history`, `domain_lockout_state`, `domain_circuit_breakers`
 - Шаблон наскрізного запису в кеш: мапи в пам’яті є авторитетним джерелом під час виконання; зміни синхронно записуються до SQLite; стан відновлюється з БД після холодного запуску
 
-## 4) Поверхні автентифікації та безпеки
+## 4) Автентифікація та поверхні безпеки
 
 - Автентифікація панелі керування за допомогою cookie: `src/proxy.ts`, `src/app/api/auth/login/route.ts`
 - Генерування/перевірка ключів API: `src/shared/utils/apiKey.ts`
 - Секрети провайдерів зберігаються в записах `providerConnections`
-- Підтримка вихідного проксі через `open-sse/utils/proxyFetch.ts` (змінні середовища) і `open-sse/utils/networkProxy.ts` (налаштовується окремо для кожного провайдера або глобально)
-- Захист від SSRF / перевірка вихідних URL-адрес: `src/shared/network/outboundUrlGuard.ts` — блокує приватні, loopback- і link-local-діапазони для всіх викликів провайдерів
-- Перевірка середовища під час виконання: `src/lib/env/runtimeEnv.ts` — схема Zod для всіх змінних середовища, помилки/попередження якої відображаються під час запуску
-- Токени синхронізації: `src/lib/db/syncTokens.ts` — токени з обмеженою областю дії для кінцевих точок завантаження пакетів конфігурації; зберігаються в таблиці SQLite `sync_tokens` (міграція `024_create_sync_tokens.sql`)
-- Автентифікація рукостискання WebSocket: `src/lib/ws/handshake.ts` — перевіряє запити на оновлення з’єднання WS за допомогою ключа API або cookie сеансу
+- Підтримка вихідного проксі через `open-sse/utils/proxyFetch.ts` (змінні середовища) та `open-sse/utils/networkProxy.ts` (налаштовується окремо для кожного провайдера або глобально)
+- Захист від SSRF / перевірка вихідних URL-адрес: `src/shared/network/outboundUrlGuard.ts` — перевірки хостів під час викликів провайдерів і звернень до цільових адрес вебхуків; режим визначається в `src/shared/network/outboundUrlGuardPolicy.ts` (прапорці в `docs/reference/ENVIRONMENT.md`)
+- Перевірка змінних середовища під час виконання: `src/lib/env/runtimeEnv.ts` — схема Zod для всіх змінних середовища, помилки/попередження якої відображаються під час запуску
+- Токени синхронізації: `src/lib/db/syncTokens.ts` — токени з обмеженою областю дії для кінцевих точок завантаження пакета конфігурації; зберігаються в таблиці SQLite `sync_tokens` (міграція `024_create_sync_tokens.sql`)
+- Автентифікація під час встановлення з’єднання WebSocket: `src/lib/ws/handshake.ts` — перевіряє запити на оновлення з’єднання WS за допомогою ключа API або cookie сеансу
+- Автентифікація WebSocket для панелі керування в реальному часі: `src/server/ws/liveServer.ts` — допоміжний процес (порт `LIVE_WS_PORT`) приймає cookie сеансу панелі керування або Bearer-ключ API з областю керування (`manage`/`admin`); ключі лише для інференсу відхиляються. Його внутрішня кінцева точка публікації `POST /__omniroute_event` приймає однорангові вузли з локальним зворотним зв’язком лише за відсутності заголовка проходження через проксі (`x-forwarded-*`, `x-real-ip`, `forwarded`, `via`)
 
 ## 5) Хмарна синхронізація
 
 - Ініціалізація планувальника: `src/lib/initCloudSync.ts`, `src/shared/services/initializeCloudSync.ts`, `src/shared/services/modelSyncScheduler.ts`
 - Періодичне завдання: `src/shared/services/cloudSyncScheduler.ts`
 - Періодичне завдання: `src/shared/services/modelSyncScheduler.ts`
-- Маршрут керування: `src/app/api/sync/cloud/route.ts`
+- Періодичне завдання (згода для кожного з’єднання): `src/shared/services/modelHealthCheckScheduler.ts` — перевіряє моделі з’єднання, автоматично приховує помилки та відновлює лише те, що приховав сам (`src/lib/db/modelHealthAutoHidden.ts`)
+- Контрольний маршрут: `src/app/api/sync/cloud/route.ts`
 
 ## Життєвий цикл запиту (`/v1/chat/completions`)
 
@@ -869,41 +850,47 @@ flowchart LR
 - `src/lib/db/*`: імпортуйте конкретні модулі безпосередньо — без барельного файлу (старий шар реекспорту `localDb.ts` видалено)
 - `src/lib/usageDb.ts`: фасад історії використання/журналів викликів поверх таблиць SQLite
 
-## Покриття виконавців провайдерів (патерн «Стратегія»)
+## Постачальник Виконавець Покриття (шаблон стратегії)
 
-Кожен провайдер має спеціалізований виконавець, що розширює `BaseExecutor` (у `open-sse/executors/base.ts`), який забезпечує формування URL-адрес, створення заголовків, повторні спроби з експоненційною затримкою, хуки оновлення облікових даних і метод оркестрації `execute()`.
+Кожен постачальник має спеціалізований виконавець, що розширює `BaseExecutor` (у `open-sse/executors/base.ts`), який забезпечує побудову URL, побудову заголовка, повторну спробу з експоненціальним відстрочкою, хуки оновлення облікових даних і метод оркестровки `execute()`.
 
-| Виконавець                | Постачальник(и)                                                                                                                                            | Особлива обробка                                                                   |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA тощо | Динамічна конфігурація URL/заголовків для кожного постачальника                    |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                         | Власні ідентифікатори проєкту/сеансу, аналіз Retry-After, маскування 429           |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                               | Маршрутизація на основі розгортання, обов’язковий параметр запиту api-version      |
-| `BlackboxWebExecutor`     | Blackbox AI (вебрежим)                                                                                                                                     | Реверс вебсеансу з емуляцією відбитка TLS                                          |
-| `ClaudeIdentityExecutor`  | Claude.ai (шлях CCH)                                                                                                                                       | Конвеєри обмежень і перепризначення інструментів, формування відбитка              |
-| `CliProxyApiExecutor`     | Постачальники, сумісні з CLIProxyAPI                                                                                                                       | Власна обробка автентифікації та протоколу                                         |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                      | Додавання ідентифікатора облікового запису, відстеження використання через Neurons |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                               | Додає системні інструкції, примусово встановлює рівень зусиль для міркування       |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                        | Міст до Responses API через браузерний сеанс із закріпленням гілки/ходу            |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                               | OAuth + ротація заголовків для кожного сеансу                                      |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                 | Протокол ConnectRPC, кодування Protobuf, підписування запитів контрольною сумою    |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                  | Зв’язування життєвого циклу завдань Devin через модуль хмарного агента             |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                             | Оновлення токена Copilot, заголовки, що імітують VSCode                            |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                 | GitLab OAuth + маршрутизація в межах проєкту                                       |
-| `GlmExecutor`             | Z.AI GLM (включно з попередньо налаштованим профілем `glmt`)                                                                                               | Урахування бюджету міркувань, константи профілю GLMT                               |
-| `GrokWebExecutor`         | Вебверсія xAI Grok                                                                                                                                         | Реверс вебсеансу, вибір режиму (міркування/стандартний)                            |
-| `KieExecutor`             | KIE                                                                                                                                                        | Власна видача токенів із ротацією прив’язок сеансу                                 |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                     | Двійковий формат AWS EventStream → перетворення на SSE                             |
-| `MuseSparkWebExecutor`    | Muse Spark (вебверсія)                                                                                                                                     | Реверс вебсеансу з мостом для повідомлень із зображеннями                          |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                  | Специфічна для постачальника структура тіла запиту                                 |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                   | Налаштування постачальника, сумісне з AI SDK                                       |
-| `PerplexityWebExecutor`   | Вебверсія Perplexity                                                                                                                                       | Реверс вебсеансу для продовження чату                                              |
-| `PetalsExecutor`          | Розподілене виведення Petals                                                                                                                               | Децентралізована маршрутизація через рій                                           |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                            | Ключ API не потрібен, запити з обмеженням частоти                                  |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                   | Підтримка PAT та OAuth, безплатний рівень із кількома моделями                     |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                           | Автентифікація облікового запису служби, регіональні кінцеві точки                 |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                              | Імпортований ключ API + потокове передавання чату через Connect-protobuf           |
+| Виконавець                | Постачальник(и)                                                                                                                                             | Спеціальне поводження                                                                        |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI, Claude, Gemini, Qwen, OpenRouter, GLM, Kimi, MiniMax, DeepSeek, Groq, xAI, Mistral, Perplexity, Together, Fireworks, Cerebras, Cohere, NVIDIA тощо. | Динамічна конфігурація URL/header для кожного провайдера                                     |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                          | Спеціальний project/session IDs, повторна спроба після синтаксичного аналізу, обфускація 429 |
+| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                | Маршрутизація на основі розгортання, примусове виконання запитів версії API                  |
+| `BlackboxWebExecutor`     | Blackbox AI (веб-режим)                                                                                                                                     | Зворотний веб-сеанс із емуляцією відбитків пальців TLS                                       |
+| `ClaudeIdentityExecutor`  | Claude.ai (шлях CCH )                                                                                                                                       | Constraint + tool-remap pipelines, fingerprint shaping                                       |
+| `CliProxyApiExecutor`     | CLIProxyAPI-сумісні постачальники                                                                                                                           | Спеціальна авторизація та обробка протоколу                                                  |
+| `CloudflareAiExecutor`    | Cloudflare Працівники AI                                                                                                                                    | Введення ID в обліковий запис, відстеження використання на основі нейронів                   |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                                | Впроваджує системні інструкції, змушує міркувати                                             |
+| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                         | Відповіді сеансу браузера API bridge із закріпленням thread/turn                             |
+| `CommandCodeExecutor`     | Код команди                                                                                                                                                 | OAuth + ротація заголовка сеансу                                                             |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                  | протокол ConnectRPC, кодування Protobuf, підпис запиту через контрольну суму                 |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                   | Об’єднання життєвого циклу завдань Devin через модуль хмарного агента                        |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                              | оновлення маркера Copilot, заголовки, що імітують VSCode                                     |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                  | GitLab OAuth + маршрутизація в межах проекту                                                 |
+| `GlmExecutor`             | Z.AI GLM (включаючи попередні налаштування `glmt` )                                                                                                         | З урахуванням бюджету мислення, задані константи GLMT                                        |
+| `GrokWebExecutor`         | xAI Grok web                                                                                                                                                | Реверс веб-сесії, вибір режиму (think/standard)                                              |
+| `KieExecutor`             | KIE                                                                                                                                                         | Спеціальний випуск токенів із змінними якорями сеансу                                        |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                      | AWS EventStream двійковий формат → SSE перетворення                                          |
+| `MuseSparkWebExecutor`    | Muse Spark (веб)                                                                                                                                            | Зворотний веб-сеанс із перемиканням зображення-повідомлення                                  |
+| `NlpCloudExecutor`        | Хмара NLP                                                                                                                                                   | Спеціальна форма тіла запиту постачальника                                                   |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                    | AI SDK сумісне налаштування провайдера                                                       |
+| `PerplexityWebExecutor`   | Павутина здивування                                                                                                                                         | Зворот веб-сесії для продовження чату                                                        |
+| `PetalsExecutor`          | Розподілений висновок про пелюстки                                                                                                                          | Децентралізована ройна маршрутизація                                                         |
+| `PollinationsExecutor`    | Запилення AI                                                                                                                                                | Ключ API не потрібен, запити з обмеженою швидкістю                                           |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                    | підтримка PAT та OAuth, багатомодельний безкоштовний рівень                                  |
+| `VertexExecutor`          | Google Вершина AI                                                                                                                                           | Автентифікація облікового запису служби, кінцеві точки на основі регіону                     |
+| `DevinDesktopExecutor`    | Робочий стіл Devin                                                                                                                                          | Імпортований ключ API + Connect-protobuf потокове передавання чату                           |
 
-Усі інші провайдери (включно з власними сумісними вузлами) використовують `DefaultExecutor`.
+Усі інші постачальники (включно з настроюваними сумісними вузлами) використовують `DefaultExecutor`.
+
+### Автоматизовані зонди та облікові записи веб-сесій
+
+Модельні тести, перевірити все, комбіновані тести та оцінювання надсилають реальні запити в чат. Постачальник веб-сеансу діє як користувач, який увійшов у систему, тому кожен із цих запитів буде збережено як розмова в цьому обліковому записі; автоматичні зонди, які залишили такі розмови, призупинили обліковий запис (#14780). Тому конвеєр чату відхиляє кожну ціль, до якої досягає автоматичне тестування, провайдер якої отримує облікові дані веб-сеансу, щойно провайдер цільового постачальника визначено та до вибору облікових даних (`src/lib/providers/chatProbePolicy.ts`). Відмова — це `422` із `error.code` `chat_probe_not_isolated`, і дослідники звітують про це як про пропуск, а не про помилку.
+
+Виконавець, який запускає кожен чат у власному режимі без історії постачальника, оголошує його за допомогою `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`); зонди до цього постачальника тоді дозволені. ChatGPT Web оголошує `temporary-chat`. Прикріпіть оголошення до його механізму за допомогою тесту, щоб твердження не пережило код, який робить його істинним.
 
 ## Матриця сумісності провайдерів
 
@@ -1067,11 +1054,11 @@ flowchart LR
 - міграції схеми SQLite та обробники автоматичного оновлення під час запуску
 - шлях сумісності для міграції із застарілого JSON → SQLite
 
-## 6) Захист від SSRF / перевірка вихідних URL-адрес
+## 6) SSRF / Outbound URL Guard
 
-- `src/shared/network/outboundUrlGuard.ts` блокує всі приватні, loopback- та link-local-адреси призначення до того, як вони потраплять до виконавців провайдера
-- маршрути виявлення та перевірки моделей провайдера використовують `src/shared/network/safeOutboundFetch.ts`, який застосовує перевірку перед кожним вихідним запитом
-- помилки перевірки повертаються як `URL_GUARD_BLOCKED` з HTTP 422 і записуються до журналу аудиту відповідності через `providerAudit.ts`
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) застосовує `src/shared/network/outboundUrlGuard.ts` до запитів чату, надісланих через `BaseExecutor.execute()`. У загальнодоступному режимі (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` з вимкненим приватним прапорцем) він блокує приватні та петлеві хости та 169.254.0.0/16; у будь-якому іншому режимі він блокує хости хмарних метаданих. Він перевіряє ім’я хоста або літерал IP, як він написаний, перед будь-яким пошуком DNS. Вбудовані місцеві провайдери пропускають це.
+- Маршрути виявлення та перевірки моделі постачальника використовують `src/shared/network/safeOutboundFetch.ts`, який застосовує захист перед кожним вихідним запитом
+- Помилки Guard з’являються як `URL_GUARD_BLOCKED` з HTTP 503 (`getSafeOutboundFetchErrorStatus`; маршрут виявлення моделі повертає 400), а справжні блоки SSRF під час перевірки реєструються в контрольному журналі як події `provider.validation.ssrf_blocked`
 
 ## Спостережуваність і робочі сигнали
 

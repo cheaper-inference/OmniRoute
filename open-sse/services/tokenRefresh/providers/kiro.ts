@@ -2,8 +2,21 @@
 // Extracted from open-sse/services/tokenRefresh.ts — see ../shared.ts for
 // provenance notes (ported idea from KooshaPari's PR #7338, redone on tip).
 import { PROVIDERS } from "../../../config/constants.ts";
-import { runWithProxyContext } from "../../../utils/proxyFetch.ts";
+import { runCommittedWithProxyContext } from "../../../utils/proxyFetch.ts";
 import { buildExternalIdpRefreshParams, isExternalIdpAuthMethod } from "../../kiroExternalIdp.ts";
+import { safeAwsRegion } from "../../kiroRegion.ts";
+
+// Kiro's social token endpoint answers 401 `{"message":"Bad credentials"}` once the refresh
+// token itself is dead, typically because the first automatic refresh ran while the account's
+// proxies were unreachable, so the token never rotated and was later rejected. No retry can
+// recover that: only re-authentication can. Any 401 is terminal; a 400 or 403 only when the
+// body names the dead credential.
+const KIRO_SOCIAL_BAD_CREDENTIALS = /bad credentials|invalid[_ -]?grant|invalid[_ -]?token/i;
+
+function isKiroSocialRefreshRejected(status: number, body: string): boolean {
+  if (status === 401) return true;
+  return (status === 400 || status === 403) && KIRO_SOCIAL_BAD_CREDENTIALS.test(body);
+}
 
 /**
  * Specialized refresh for Kiro (AWS CodeWhisperer) tokens
@@ -37,7 +50,7 @@ export async function refreshKiroToken(
         return null;
       }
 
-      const response = await runWithProxyContext(proxyConfig, () =>
+      const response = await runCommittedWithProxyContext(proxyConfig, () =>
         fetch(refreshRequest.tokenEndpoint, {
           method: "POST",
           headers: {
@@ -90,9 +103,20 @@ export async function refreshKiroToken(
     // clientId/clientSecret but their refresh token is Kiro-social-issued — the isolated OIDC client
     // cannot refresh it, so they must fall through to the social auth path (#2467).
     if (clientId && clientSecret && authMethod !== "imported") {
-      const endpoint = `https://oidc.${region || "us-east-1"}.amazonaws.com/token`;
+      // `region` is interpolated into the OIDC host and the request carries clientId,
+      // clientSecret and the refresh token, so only a canonical AWS region may reach it
+      // (GHSA-6mwv-4mrm-5p3m). Fall back to us-east-1 instead of throwing so a tampered
+      // value cannot put the background refresh into a crash loop.
+      const oidcRegion = safeAwsRegion(region);
+      if (region && oidcRegion !== String(region).trim().toLowerCase()) {
+        log?.warn?.(
+          "TOKEN_REFRESH",
+          "Ignoring invalid Kiro region for OIDC refresh; using us-east-1"
+        );
+      }
+      const endpoint = `https://oidc.${oidcRegion}.amazonaws.com/token`;
 
-      const response = await runWithProxyContext(proxyConfig, () =>
+      const response = await runCommittedWithProxyContext(proxyConfig, () =>
         fetch(endpoint, {
           method: "POST",
           headers: {
@@ -143,9 +167,8 @@ export async function refreshKiroToken(
         );
 
         try {
-          const resolvedRegion = region || "us-east-1";
-          const regEndpoint = `https://oidc.${resolvedRegion}.amazonaws.com/client/register`;
-          const regRes = await runWithProxyContext(proxyConfig, () =>
+          const regEndpoint = `https://oidc.${oidcRegion}.amazonaws.com/client/register`;
+          const regRes = await runCommittedWithProxyContext(proxyConfig, () =>
             fetch(regEndpoint, {
               method: "POST",
               headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -165,7 +188,7 @@ export async function refreshKiroToken(
 
           if (regRes.ok) {
             const newClient = await regRes.json();
-            const retryRes = await runWithProxyContext(proxyConfig, () =>
+            const retryRes = await runCommittedWithProxyContext(proxyConfig, () =>
               fetch(endpoint, {
                 method: "POST",
                 headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -227,7 +250,7 @@ export async function refreshKiroToken(
       log?.error?.("TOKEN_REFRESH", "Missing Kiro token endpoint");
       return null;
     }
-    const response = await runWithProxyContext(proxyConfig, () =>
+    const response = await runCommittedWithProxyContext(proxyConfig, () =>
       fetch(tokenUrl, {
         method: "POST",
         headers: {
@@ -263,6 +286,21 @@ export async function refreshKiroToken(
         }
       } catch {
         // not JSON — fall through
+      }
+
+      // Report a dead social refresh token as unrecoverable so the health-check loop stops
+      // retrying it (and hammering the proxy pool) every cycle.
+      if (isKiroSocialRefreshRejected(response.status, errorText)) {
+        log?.error?.(
+          "TOKEN_REFRESH",
+          "Kiro social refresh token rejected. Re-authentication required.",
+          { status: response.status }
+        );
+        return {
+          error: "unrecoverable_refresh_error",
+          code: "bad_credentials",
+          status: response.status,
+        };
       }
 
       log?.error?.("TOKEN_REFRESH", "Failed to refresh Kiro social token", {

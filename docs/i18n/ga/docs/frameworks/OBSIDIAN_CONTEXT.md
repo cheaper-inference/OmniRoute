@@ -36,131 +36,128 @@ Cuimsíonn an cliant (`src/lib/obsidian/api.ts`) an Local REST API leis na gnéi
 
 ## Socrú
 
-Níl **aon athróg timpeallachta** ann don chomhartha Obsidian ná don bhun-URL — stóráiltear
-an dá cheann sa tábla SQLite `key_value` (ainmspás `obsidian`) trí
-`src/lib/db/obsidian.ts`. Tá an comhartha **criptithe agus é stóráilte** (AES-256-GCM,
-le cúl-taca comhoiriúnachta siar do ghnáth-théacs). Cumraigh é ón gcluaisín
-**Foinsí Comhthéacs** ar dheais an Chríochphointe (`ObsidianSourceCard`), nó trí REST API
-na socruithe.
+Níl **aon athróg timpeallachta** ann do cheadchomhartha Obsidian ná don bhun-URL — stóráiltear
+an dá cheann i dtábla SQLite `key_value` (ainmspás `obsidian`) trí
+`src/lib/db/obsidian.ts`. Tá an ceadchomhartha **criptithe agus é stóráilte** (AES-256-GCM, le
+cúltaca comhoiriúnachta siarghabhála i ngnáth-théacs). Cumraigh é ón gcluaisín **Foinsí Comhthéacs**
+ar phainéal Endpoint (`ObsidianSourceCard`), nó trí REST API na socruithe.
 
 > [!IMPORTANT]
-> Ní mór an breiseán **Obsidian Local REST API** a bheith suiteáilte agus ag rith.
-> Éisteann a chomhéadan REST ar **HTTP `127.0.0.1:27123`** (an bun-URL réamhshocraithe).
-> Is críochphointe MCP/HTTPS _ar leith_ é port `27124` agus diúltaíonn bealach na socruithe
-> dó go sainráite. Má táthar ag nascadh ó ghléas eile, úsáid
-> `http://<tailscale-ip>:27123`.
+> Ní mór an breiseán **Obsidian Local REST API** a bheith suiteáilte agus ag rith. Éisteann a chomhéadan
+> REST ar **HTTP `127.0.0.1:27123`** (an bun-URL réamhshocraithe). Is críochphointe
+> MCP/HTTPS _ar leith_ é port `27124`, agus diúltaíonn bealach na socruithe dó go sainráite.
+> Má táthar ag nascadh ó ghléas eile, úsáid `http://<tailscale-ip>:27123`.
 
 ### Eochracha cumraíochta (SQLite `key_value`, ainmspás `obsidian`)
 
-| Eochair           | Cuspóir                                                | Criptithe |
-| ----------------- | ------------------------------------------------------ | --------- |
-| `api_key`         | Comhartha iompróra Local REST API                      | tá        |
-| `base_url`        | Bun-URL REST (réamhshocrú `http://127.0.0.1:27123`)    | níl       |
-| `vault_path`      | Conair absalóideach chuig comhadlann na taisce (sionc) | níl       |
-| `webdav_username` | Ainm úsáideora WebDAV ginte (sioncronú taisce)         | níl       |
-| `webdav_password` | Focal faire WebDAV ginte (sioncronú taisce)            | tá        |
-| `webdav_enabled`  | An bhfuil sioncronú taisce WebDAV cumasaithe           | níl       |
+| Eochair           | Cuspóir                                                                      | Criptithe |
+| ----------------- | ---------------------------------------------------------------------------- | --------- |
+| `api_key`         | Ceadchomhartha iompróra don Local REST API                                   | tá        |
+| `base_url`        | Bun-URL REST (réamhshocrú `http://127.0.0.1:27123`)                          | níl       |
+| `vault_path`      | Conair absalóideach chuig eolaire an taisceadáin (le haghaidh sioncronaithe) | níl       |
+| `webdav_username` | Ainm úsáideora WebDAV ginte (sioncronú taisceadáin)                          | níl       |
+| `webdav_password` | Focal faire WebDAV ginte (sioncronú taisceadáin)                             | tá        |
+| `webdav_enabled`  | Cé acu atá sioncronú taisceadáin WebDAV cumasaithe                           | níl       |
 
 ### Cumrú trí REST
 
 ```bash
-# Sábháil + bailíochtaigh an comhartha Local REST API (bailíochtaíonn POST é trí sheiceáil stádais)
+# Sábháil + bailíochtaigh ceadchomhartha an Local REST API (bailíochtaíonn POST trí sheiceáil stádais)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
 
-# Seiceáil stádas an naisc (tugtar connected, hasToken, baseUrl, vaultPath ar ais)
+# Seiceáil stádas an naisc (seoltar connected, hasToken, baseUrl, vaultPath ar ais)
 curl http://localhost:20128/api/settings/obsidian
 
-# Dícheangail (glantar an comhartha stóráilte)
+# Dícheangail (glanann sé an ceadchomhartha stóráilte)
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-Teastaíonn fíordheimhniú na deaise ó gach modh. Diúltaíonn `POST` d'aon URL ar phort
-`27124` agus bailíochtaíonn sé an comhartha trí chríochphointe stádais Local REST API
-a ghlaoch sula ndéantar é a bhuanú.
+Éilíonn gach modh fíordheimhniú don phainéal. Diúltaíonn `POST` d'aon URL ar phort `27124`
+agus bailíochtaíonn sé an ceadchomhartha trí chríochphointe stádais an Local REST API a ghlaoch sula ndéantar é a bhuanú.
 
-### Sioncronú taisce WebDAV
+### Sioncronú taisceadáin WebDAV
 
-Bainistíonn `src/app/api/settings/obsidian/webdav/route.ts` sioncronú roghnach taisce
-le tacaíocht WebDAV (arna thiomáint ag `src/lib/obsidianSync.ts`). Nuair a chumasaítear
-é, dírítear OmniRoute ar chomhadlann áitiúil taisce agus gintear péire randamach
-ainm úsáideora/focal faire WebDAV:
+Bainistíonn `src/app/api/settings/obsidian/webdav/route.ts` sioncronú roghnach taisceadáin
+le tacaíocht WebDAV (arna thiomáint ag `src/lib/obsidianSync.ts`). Nuair a chumasaítear é, dírítear OmniRoute ar
+eolaire taisceadáin áitiúil agus gintear péire randamach ainm úsáideora/focal faire WebDAV:
 
 ```bash
-# Cumasaigh sioncronú WebDAV do chomhadlann taisce (gintear ainm úsáideora/focal faire)
+# Cumasaigh sioncronú WebDAV d'eolaire taisceadáin (gintear ainm úsáideora/focal faire)
 curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# Faigh stádas shioncronú WebDAV (ní thugtar dintiúir ar ais ach nuair atá sé cumasaithe)
+# Faigh stádas sioncronaithe WebDAV (ní sheoltar dintiúir ar ais ach nuair atá sé cumasaithe)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# Díchumasaigh sioncronú WebDAV (glantar dintiúir + .stignore bainistithe)
+# Díchumasaigh sioncronú WebDAV (glanann sé dintiúir + .stignore bainistithe)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### Foinse comhthéacs in aghaidh na heochrach API (roghnach)
+### Slándáil & Iompar
 
-Is féidir cumraíocht Obsidian a scópáil **in aghaidh na heochrach API** tríd an tábla
-`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`). Nuair a bhíonn
-aitheantas eochrach API fíordheimhnithe ag glao MCP, tugann
-`getObsidianConfigForApiKey()` tús áite do chomhartha/bhun-URL/chonair taisce na
-heochrach féin (`source: "api_key"`); murach sin, úsáidtear an chumraíocht dhomhanda
-mar chúltaca (`source: "global"`).
+forfheidhmíonn fíordheimhniú WebDAV rianú teip in aghaidh an IP agus frithdhúnadh (spreagann 10 n-iarracht theip laistigh d'fhuinneog 60 soicind frithdhúnadh 5 nóiméad le `429 Too Many Requests` agus `Retry-After`). Toisc go dtarchuireann WebDAV dintiúirí fíordheimhnithe Bunúsacha, moltar go láidir deireadh a chur le TLS (nó ródú thar thollán slán mar Tailscale nó Cloudflare Tunnel) agus rochtain á fháil ar an gcríochphointe WebDAV lasmuigh de loopback.
 
-## Uirlisí MCP (22)
+### Foinse chomhthéacs de réir eochair API (roghnach)
 
-Sainmhínítear iad in `open-sse/mcp-server/tools/obsidianTools.ts`. Réitítear an comhartha/an bun-URL
-do gach glao (de réir na heochrach API ar dtús, ansin go domhanda). Éilíonn uirlisí a dhéanann teagmháil le **freastalaí sioncronaithe**
-OmniRoute (na ceithre uirlis `obsidian_sync_*`) an comhartha fíordheimhnithe sioncronaithe atá cumraithe
-i socruithe OmniRoute freisin.
+Is féidir cumraíocht Obsidian a scóipeáil **de réir eochair API** tríd an tábla `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`). Nuair a bhíonn aitheantas eochrach API fíordheimhnithe ag glao MCP,
+tugann `getObsidianConfigForApiKey()` tús áite do cheadchomhartha/bhun-URL/conair-taisceadáin na heochrach sin féin
+(`source: "api_key"`) agus, murach sin, téann sé ar ais chuig an gcumraíocht dhomhanda (`source: "global"`).
 
-### Uirlisí léite (`read:obsidian`)
+Éilíonn uirlisí MCP nach mbaineann le sioncronú aitheantas glaoiteora réitithe sula léitear an chumraíocht seo.
+Faigheann glaoiteoir gan aitheantas `Obsidian API token not configured`, agus ní sheoltar aon iarratas chuig an taisceadán.
+Réitíonn glaoiteoirí HTTP trí dhintiúir a n-iarratais; is féidir le glaoiteoirí stdio réiteach trí
+`OMNIROUTE_API_KEY` nó `ROUTER_API_KEY`. Ní féidir le glaoiteoir HTTP neamhréitithe
+aitheantas timpeallachta an fhreastalaí a oidhreacht. Ní údaraíonn aitheantais ionadchoinneála amháin
+rochtain; tá tacaíocht fós ann do dhintiúr bailí timpeallachta a réitíonn go `env-key`.
+Coinníonn eochracha fíordheimhnithe nach bhfuil cumraíocht Obsidian in aghaidh na heochrach acu an cúltaca domhanda.
+Coinníonn na ceithre uirlis `obsidian_sync_*` a n-iompar ceadchomhartha sioncronaithe ar leith.
 
-| Uirlis                       | Cur síos                                                                                                           |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `obsidian_check_status`      | Seiceáil an bhfuil an Local REST API insroichte agus fíordheimhnithe.                                              |
-| `obsidian_search_simple`     | Cuardach lántéacs ar inneachar nótaí; tugtar blúirí le conairí comhad ar ais.                                      |
-| `obsidian_search_structured` | Cuardaigh le slonn JSON Logic (scagairí and/or/regex/path).                                                        |
-| `obsidian_read_note`         | Léigh nóta de réir conair atá coibhneasta leis an taisclann; ceannteideal/bloc/frontmatter ar leith de rogha.      |
-| `obsidian_list_vault`        | Liostaigh comhaid agus eolairí sa taisclann (crann iontrálacha).                                                   |
-| `obsidian_get_document_map`  | Faigh struchtúr ceannteideal an nóta mar mhapa de cheannteidil → uimhreacha línte.                                 |
-| `obsidian_get_note_metadata` | Faigh frontmatter, clibeanna, naisc, líon carachtar/focal gan an t-inneachar iomlán.                               |
-| `obsidian_get_active_file`   | Faigh conair + inneachar an chomhaid atá gníomhach in Obsidian faoi láthair.                                       |
-| `obsidian_get_periodic_note` | Faigh an nóta tréimhsiúil laethúil/seachtainiúil/míosúil do dháta (inniu má fhágtar ar lár é).                     |
-| `obsidian_get_tags`          | Liostaigh clibeanna uile na taisclainne lena minicíochtaí.                                                         |
-| `obsidian_list_commands`     | Liostaigh aitheantais orduithe Obsidian atá ar fáil (úsáid le `obsidian_execute_command`).                         |
-| `obsidian_sync_status`       | Stádas fhreastalaí sioncronaithe OmniRoute: ag rith, ainm na taisclainne, port, aga fónaimh, sioncronú deireanach. |
-| `obsidian_sync_conflicts`    | Liostaigh coinbhleachtaí sioncronaithe gan réiteach (conair, conair choinbhleachta, am braite).                    |
+## uirlisí MCP (22)
 
-### Uirlisí scríofa (`write:obsidian`)
+Sainithe in `open-sse/mcp-server/tools/obsidianTools.ts`. Réitítear na token/base-URL in aghaidh an ghlao (in aghaidh an API-eochair ar dtús, ansin domhanda). Uirlisí a bhuaileann an OmniRoute** freastalaí sioncronaithe** (na ceithre uirlis `obsidian_sync_*` ) chomh maith leis sin teastaíonn an comhartha sync auth atá cumraithe i socruithe OmniRoute.
 
-| Uirlis                           | Cur síos                                                                                           |
-| -------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | Cruthaigh nó forscríobh nóta leis an inneachar Markdown a thugtar.                                 |
-| `obsidian_append_note`           | Cuir inneachar le nóta; le ceannteideal/bloc ar leith de rogha.                                    |
-| `obsidian_patch_note`            | Cuir leis/cuir roimh/ionadaigh go beacht ag ceannteideal, bloc, nó réimse frontmatter.             |
-| `obsidian_delete_note`           | Scrios nóta go buan ón taisclann.                                                                  |
-| `obsidian_move_note`             | Bog nó athainmnigh nóta laistigh den taisclann.                                                    |
-| `obsidian_execute_command`       | Rith ordú Obsidian de réir a aitheantais ordaithe.                                                 |
-| `obsidian_open_file`             | Oscail comhad in Obsidian (cruthaítear é mura bhfuil sé ann).                                      |
-| `obsidian_sync_trigger`          | Spreag sioncronú déthreoch láithreach idir taisclann an deisce↔an fhóin phóca.                     |
-| `obsidian_sync_resolve_conflict` | Réitigh coinbhleacht sioncronaithe: coinnigh `local` (fón póca), `remote` (deasc), nó `keep-both`. |
+### Léigh uirlisí (`read:obsidian`)
+
+| Uirlis                       | Cur síos                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `obsidian_check_status`      | Seiceáil an bhfuil an logánta REST API insroichte agus fíordheimhnithe.                                      |
+| `obsidian_search_simple`     | Cuardach téacs iomlán ar ábhar nótaí; filleann sé blúirí le conairí comhaid.                                 |
+| `obsidian_search_structured` | Cuardaigh le slonn loighic JSON (scagairí and/or/regex/path ).                                               |
+| `obsidian_read_note`         | Léigh nóta de réir cosán a bhaineann le cruinneachán; go roghnach heading/block/frontmatter. ar leith        |
+| `obsidian_list_vault`        | Liostaigh comhaid agus eolairí sa cruinneachán (crann na n-iontrálacha).                                     |
+| `obsidian_get_document_map`  | Faigh struchtúr ceannteidil an nóta mar léarscáil de na ceannteidil → line numbers.                          |
+| `obsidian_get_note_metadata` | Faigh ábhar tosaigh, clibeanna, naisc, comhaireamh char/word gan an t-ábhar iomlán.                          |
+| `obsidian_get_active_file`   | Faigh inneachar + cosán an chomhaid atá gníomhach faoi láthair i Obsidian.                                   |
+| `obsidian_get_periodic_note` | Faigh an nóta tréimhsiúil daily/weekly/monthly le haghaidh dáta (inniu má fágtar ar lár é).                  |
+| `obsidian_get_tags`          | Déan liosta de na clibeanna cruinneachán go léir agus a gcuid minicíochtaí.                                  |
+| `obsidian_list_commands`     | Liostaigh ordú Obsidian IDs atá ar fáil (úsáid le `obsidian_execute_command`).                               |
+| `obsidian_sync_status`       | OmniRoute stádas freastalaí sioncronaithe: rith, ainm cruinneachán, port, Aga fónaimh, sioncrónú deireanach. |
+| `obsidian_sync_conflicts`    | Liostaigh coinbhleachtaí sioncronaithe gan réiteach (cosán, cosán coinbhleachta, braite-at).                 |
+
+### Scríobh uirlisí (`write:obsidian`)
+
+| Uirlis                           | Cur síos                                                                                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `obsidian_write_note`            | Cruthaigh nó scríobh nóta le hábhar Markdown tugtha.                                                   |
+| `obsidian_append_note`           | Cuir ábhar le nóta; go roghnach chuig heading/block. ar leith                                          |
+| `obsidian_patch_note`            | Máinliachta append/prepend/replace ag ceannteideal, bloc, nó réimse tosaigh.                           |
+| `obsidian_delete_note`           | Scrios nóta as an cruinneachán go buan.                                                                |
+| `obsidian_move_note`             | Bog nó athainmnigh nóta laistigh den chruinneachán.                                                    |
+| `obsidian_execute_command`       | Rith ordú Obsidian trína ordú ID.                                                                      |
+| `obsidian_open_file`             | Oscail comhad i Obsidian (cruthaítear é mura bhfuil sé ann).                                           |
+| `obsidian_sync_trigger`          | Spreag sioncronú cruinneachán soghluaiste déthreo láithreach ↔.                                        |
+| `obsidian_sync_resolve_conflict` | Réitigh coinbhleacht sioncronaithe: coinnigh `local` (soghluaiste), `remote` (deisce), nó `keep-both`. |
 
 > [!NOTE]
-> Glacann spriocanna `obsidian_patch_note` le `targetType` de `heading | block | frontmatter`
-> agus `operation` de `append | prepend | replace`, le
-> `createTargetIfMissing` roghnach. Déanann na ceithre uirlis `obsidian_sync_*` cumarsáid leis an bhfreastalaí sioncronaithe
-> logánta (`http://127.0.0.1:27781` de réir réamhshocraithe) agus éilíonn siad an comhartha sioncronaithe.
+> Glacann spriocanna `obsidian_patch_note` `targetType` de `heading | block | frontmatter` agus `operation` de `append | prepend | replace`, le `createTargetIfMissing` roghnach. Labhraíonn na ceithre uirlis `obsidian_sync_*` leis an bhfreastalaí sioncronaithe áitiúil (`http://127.0.0.1:27781` de réir réamhshocraithe) agus teastaíonn an comhartha sioncronaithe.
 
 ### Scóip
 
-Éilíonn uirlisí léite `read:obsidian`; éilíonn uirlisí scríofa `write:obsidian`. Is ionann an forfheidhmiú
-agus forfheidhmiú Notion — láimhseálann `withScopeEnforcement()` é in
-`open-sse/mcp-server/server.ts`, faoi rialú `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, agus
-faightear na scóip cheadaithe ó `OMNIROUTE_MCP_SCOPES` nó ó chomhthéacs scóipe na heochrach API. Féach
-[MCP-SERVER.md](./MCP-SERVER.md).
+Éilíonn uirlisí Léigh `read:obsidian`; scríobh uirlisí gá `write:obsidian`. Tá an forfheidhmiú comhionann le Notion — láimhsithe ag `withScopeEnforcement()` in `open-sse/mcp-server/server.ts`, gated ar `OMNIROUTE_MCP_ENFORCE_SCOPES=true` agus iachall ar do ghlaoiteoirí HTTP/SSE a bhfuil easpa `manage`/`admin` ar a n-eochair API, le scóipeanna ceadaithe arna bhfoinsiú ó `OMNIROUTE_MCP_SCOPES` nó ó chomhthéacs scóip na heochrach API. Féach [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## Críochphointí
 

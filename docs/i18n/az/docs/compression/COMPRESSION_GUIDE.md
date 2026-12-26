@@ -30,95 +30,93 @@ Müştəri sorğusu
 
 ---
 
-## Sıxılma rejimləri
+## Sıxışdırma Rejimləri
 
 ### Söndürülüb
 
-Heç bir sıxılma tətbiq edilmir. Bütün mesajlar dəyişdirilmədən ötürülür.
+Heç bir sıxışdırma tətbiq edilmir. Bütün mesajlar dəyişdirilmədən ötürülür.
 
-### Yüngül rejim (~15% qənaət, <1ms gecikmə)
+### Lite rejimi (~15% qənaət, <1ms gecikmə)
 
-Ən təhlükəsiz rejim — semantik dəyişiklik yoxdur, yalnız formatlama təmizlənir:
+Ən təhlükəsiz rejim — formatın təmizlənməsi. Onun alət nəticələrinin qısaldılması itkilidir, buna görə də standart
+marşrut (`allow-lossy`, `engine:lite` və ya adlandırılmış kombinasiyaya qoşulma olmadan) `compressToolResults: false` ilə lite rejimində işləyir:
+əvvəlki alət nəticələri provayderə dəyişdirilmədən çatdırılır.
 
-| Texnika                  | Təsvir                                                          |
-| ------------------------ | --------------------------------------------------------------- |
-| `collapseWhitespace`     | Ardıcıl boş sətirləri və sətir sonundakı boşluqları birləşdirir |
-| `dedupSystemPrompt`      | Dublikat sistem mesajlarını silir                               |
-| `compressToolResults`    | Ətraflı alət/funksiya çıxışlarını sıxır                         |
-| `removeRedundantContent` | Təkrarlanan təlimatları silir                                   |
-| `replaceImageUrls`       | base64 şəkil məlumatı URI-lərini qısaldır                       |
+| Texnika                  | Təsvir                                                                                         |
+| ------------------------ | ---------------------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Ardıcıl boş sətirləri və sətir sonundakı boşluqları birləşdirir                                |
+| `dedupSystemPrompt`      | Təkrarlanan sistem mesajlarını silir                                                           |
+| `compressToolResults`    | Əvvəlki alət nəticələrini lite həddinə qədər qısaldır (itkilidir: yalnız sorğu ilə qoşulduqda) |
+| `removeRedundantContent` | Təkrarlanan təlimatları çıxarır                                                                |
+| `replaceImageUrls`       | Base64 təsvir məlumatı URI-lərini qısaldır                                                     |
 
-**Ən uyğundur:** Daim aktiv istifadə, təhlükəsizliyin kritik olduğu iş prosesləri.
+**Ən uyğun olduğu hallar:** Daimi istifadə, təhlükəsizlik baxımından kritik iş axınları.
 
 ### Standart rejim (~30% qənaət)
 
-[Caveman](https://github.com/JuliusBrussee/caveman)-dən ilhamlanıb — mənanı qoruyaraq doldurucu sözləri və müfəssəl ifadələri silir:
+[Caveman](https://github.com/JuliusBrussee/caveman)-dan ilhamlanıb — mənanı qoruyaraq doldurucu sözləri və ətraflı ifadələri aradan qaldırır:
 
-- Doldurucu sözləri ("zəhmət olmasa", "məncə", "əsasən", "əslində") silir
-- Müfəssəl ifadələri yığcamlaşdırır ("etmək məqsədilə" → "etmək üçün", "nəticəsində" → "səbəbindən")
-- Nəzakətli tərəddüd ifadələrini silir ("Etməyinizə etiraz etməzsiniz ki...", "Əgər mümkündürsə...")
-- Kodlaşdırma promptları üçün optimallaşdırılmış 30-dan çox regex qaydası
+- Doldurucu sözləri silir ("please", "I think", "basically", "actually")
+- Ətraflı ifadələri yığcamlaşdırır ("in order to" → "to", "as a result of" → "because")
+- Nəzakətli tərəddüd ifadələrini çıxarır ("Would you mind...", "If you could possibly...")
+- Kodlaşdırma sorğuları üçün uyğunlaşdırılmış 30-dan çox regex qaydası
 
-**Ən uyğundur:** Gündəlik kodlaşdırma iş prosesləri, xərclərə diqqət yetirən komandalar.
+**Ən uyğun olduğu hallar:** Gündəlik kodlaşdırma iş axınları, xərclərə həssas komandalar.
 
 ### Aqressiv rejim (~50% qənaət)
 
 Uzun sessiyalar üçün ağıllı tarixçə idarəetməsi:
 
-- **Mesajların köhnəldilməsi** — daha köhnə mesajlar getdikcə daha çox sıxılır
-- **Alət nəticələrinin sıxılması** — uzun alət çıxışları qısaldılır və ya ixtisar edilir (ilk/son sətirlər,
-  uyğun sətirlərin filtrlənməsi, JSON açarlarının yığcamlaşdırılması)
+- **Mesajların köhnəlməsi** — daha köhnə mesajlar tədricən sıxışdırılır
+- **Alət nəticələrinin sıxışdırılması** — uzun alət çıxışları qısaldılır və ya ixtisar edilir (ilk/son sətirlər,
+  uyğunluq sətrinə görə filtrləmə, JSON açarlarının yığcamlaşdırılması)
 - **Struktur bütövlüyü qoruyucuları** — `tool_use` + `tool_result` cütlərinin uyğun qalmasını təmin edir
-- **Kontekst pəncərəsinin nəzərə alınması** — hər model üzrə token limitlərinə riayət edir
+- **Kontekst pəncərəsindən xəbərdarlıq** — hər model üçün token limitlərinə riayət edir
 
-**Ən uyğundur:** Uzunmüddətli sazlama sessiyaları, böyük kod bazaları.
+**Ən uyğun olduğu hallar:** Genişləndirilmiş sazlama sessiyaları, böyük kod bazaları.
 
-### Ultra rejim (~75% qənaət)
+### Ultra rejimi (~75% qənaət)
 
-Token baxımından kritik ssenarilər üçün maksimum sıxılma:
+Token baxımından kritik ssenarilər üçün maksimum sıxışdırma:
 
-- **Evristik seyrəltmə** — mətnin bal əsaslı token seyrəldilməsi
-- **Strukturun qorunması** — çəpərlənmiş kod blokları, sətirdaxili kod, URL-lər və identifikatorlar
-  müvəqqəti işarələnir və dəyişdirilmədən yenidən birləşdirilir, heç vaxt seyrəldilmir
-- **İstəyə bağlı SLM səviyyəsi** — konfiqurasiya edildikdə kiçik lokal model seyrəltməni təkmilləşdirə bilər
-- Aqressiv rejimdən asılı deyil: mesajların köhnəldilməsini, alət nəticələrinin sıxılmasını
-  və ya ehtiyat xülasələşdiricini işə salmır (yalnız SLM səviyyəsindəki nasazlıq ehtiyat keçidi
-  aqressiv rejim üzərindən yönləndirə bilər)
+- **Evristik budama** — nəsrin ballara əsaslanan token budaması
+- **Strukturun qorunması** — hasarlanmış kod blokları, daxili kod, URL-lər və identifikatorlar
+  toxunulmaz saxlanılır və yenidən olduğu kimi birləşdirilir, heç vaxt budanmır
+- **İstəyə bağlı SLM səviyyəsi** — konfiqurasiya edildikdə kiçik lokal model budamanı dəqiqləşdirə bilər
+- Aqressiv rejimdən müstəqildir: mesajların köhnəlməsini, alət nəticələrinin sıxışdırılmasını
+  və ehtiyat xülasəçini işə salmır (yalnız SLM səviyyəsinin uğursuzluğu ehtiyat keçidi aqressiv rejimə yönləndirə bilər)
 
-**Ən uyğundur:** Kontekst limitlərinə dəfələrlə çatdığınız hallar.
+**Ən uyğun olduğu hallar:** Kontekst limitləri ilə təkrarən qarşılaşdıqda.
 
-### RTK rejimi (yuxarı axında 60-90% diapazon)
+### RTK rejimi (upstream aralığında 60-90%)
 
 RTK rejimi kodlaşdırma agenti sessiyalarında görünən ətraflı alət çıxışları üçün optimallaşdırılıb:
 
-- `git status`, `git diff`, `git log`, test icraçıları,
-  TypeScript/Vite/Webpack yığımları, ESLint/Biome/Prettier, npm audit/quraşdırmaları, Docker jurnalları, infrastruktur
-  çıxışı və ümumi qabıq çıxışı kimi əmr/çıxış siniflərini aşkarlayır
-- `open-sse/services/compression/engines/rtk/filters/` daxilindəki JSON filtr paketlərini tətbiq edir
-- Layihə və ya qlobal `filters.toml` fayllarından RTK TOML schema v1 filtrlərini idxal edir,
-  sətirdaxili test yoxlaması və layihə faylları üçün etibar nəzarəti tətbiq edir
-- Sətirdaxili yoxlama nümunələri ilə birlikdə 55 daxili filtr təqdim edir
-- ANSI idarəetmə ardıcıllıqlarını, irəliləyiş zolaqlarını, təkrarlanan sətirləri və əməli fayda verməyən səs-küyü silir
+- `git status`, `git diff`, `git log`, test işə salıcıları,
+  TypeScript/Vite/Webpack build-ləri, ESLint/Biome/Prettier, npm audit/quraşdırmaları, Docker logları, infrastruktur
+  çıxışları və ümumi shell çıxışı kimi əmr/çıxış siniflərini aşkarlayır
+- `open-sse/services/compression/engines/rtk/filters/` qovluğundakı JSON filtr paketlərini tətbiq edir
+- Layihə və ya qlobal `filters.toml` fayllarından RTK TOML sxeması v1 filtrlərini idxal edir; layihə faylları üçün daxili test
+  yoxlaması və etibar nəzarəti tətbiq edir
+- Daxili yoxlama nümunələri ilə 56 daxili filtr təqdim edir
+- ANSI idarəetmə ardıcıllıqlarını, tərəqqi indikatorlarını, təkrarlanan sətirləri və əməli əhəmiyyəti olmayan səs-küyü silir
 - Uğursuzluqları, xətaları, xəbərdarlıqları, dəyişdirilmiş faylları, xülasələri və uzun çıxışın son hissəsini qoruyur
 - Etibar nəzarətli layihə filtrlərini, qlobal filtrləri və istəyə bağlı redaktə edilmiş xam çıxışın bərpasını dəstəkləyir
 
-**Ən uyğundur:** Qabıq, yığım, test, git, grep və fayl çıxışı transkriptləri olan agent sessiyaları.
+**Ən uyğun olduğu hallar:** Shell, build, test, git, grep və fayl çıxışı transkriptləri olan agent sessiyaları.
 
-### Yığılmış rejim (uyğun kontekstdə 78-95% diapazon)
+### Yığılmış rejim (uyğun diapazonda 78-95%)
 
-Yığılmış rejim bir neçə sıxılma mühərrikini deterministik ardıcıllıqla işə salır. Defolt konveyer belədir:
+Yığılmış rejim bir neçə sıxışdırma mühərrikini deterministik ardıcıllıqla işlədir. Standart boru xətti:
 
 ```txt
 RTK -> Caveman
 ```
 
-Bu ardıcıllıq əvvəlcə terminal/alət çıxışını yığcamlaşdırır, sonra qalan təbii dil promptuna Caveman semantik yığcamlaşdırmasını
-tətbiq edir. Yığılmış konveyerlər qlobal şəkildə və ya marşrutlaşdırma kombinasiyalarına təyin edilmiş
-sıxılma kombinasiyaları vasitəsilə konfiqurasiya edilə bilər.
+Bu ardıcıllıq əvvəlcə terminal/alət çıxışını yığcam saxlayır, sonra qalan təbii dilli sorğuya Caveman semantik yığcamlaşdırmasını tətbiq edir.
+Yığılmış boru xətləri qlobal şəkildə və ya marşrutlaşdırma kombinasiyalarına təyin edilmiş sıxışdırma kombinasiyaları vasitəsilə konfiqurasiya edilə bilər.
 
-**Ən uyğundur:** Böyük alət jurnalları ilə insan təlimatlarını və ya köməkçi xülasələrini birləşdirən qarışıq kontekst.
-
----
+**Ən uyğun olduğu hallar:** Böyük alət logları ilə insan təlimatlarının və ya köməkçi xülasələrinin qarışıq olduğu kontekst.
 
 ## Yuxarı Axın Qənaətlərinin Hesablanması
 
@@ -188,66 +186,74 @@ Stacked ilə:           10K-2.5K token göndərilir     (uyğun RTK+Caveman məz
 
 ## Konfiqurasiya
 
-### İdarəetmə paneli
+### İdarə paneli
 
 `Dashboard → Context & Cache` bölməsinə keçin:
 
-- **Caveman** — rejim seçimi, dil paketləri, önizləmə və qlobal standart parametrlər
-- **RTK** — əmr filtrinin önizləməsi, RTK təhlükəsizlik parametrləri və filtr kataloqu
-- **Compression Combos** — marşrutlaşdırma kombinasiyalarına təyin edilən adlandırılmış mühərrik konveyerləri
+- **Caveman** — rejim seçimi, dil paketləri, ilkin baxış və qlobal standartlar
+- **RTK** — əmrlər üzrə filtr ilkin baxışı, RTK təhlükəsizlik parametrləri və filtr kataloqu
+- **Compression Combos** — marşrutlaşdırma kombinasiyalarına təyin edilmiş adlı mühərrik konveyerləri
 - **Auto-Trigger Threshold** — token sayı həddi keçdikdə sıxılmanı avtomatik aktivləşdirir
 
 ### Kombinasiya üzrə əvəzləmə
 
-`Dashboard → Context & Cache → Compression Combos` bölməsində marşrutlaşdırma kombinasiyasına sıxılma
-kombinasiyası təyin edin:
+`Dashboard → Context & Cache → Compression Combos` bölməsində marşrutlaşdırma
+kombinasiyasına sıxılma kombinasiyası təyin edin:
 
 ```txt
-Kombinasiya: "free-tier-fallback"
-  Sıxılma kombinasiyası: "coding-agent-stack"
-  Konveyer: RTK -> Caveman
-  Hədəflər:
+Combo: "free-tier-fallback"
+  Compression Combo: "coding-agent-stack"
+  Pipeline: RTK -> Caveman
+  Targets:
     1. if/kimi-k2.7-code
     2. if/qwen3.8-max-preview
 ```
 
-Bu, ödənişli abunəliklərdə yüngül rejimi saxlayaraq pulsuz/kodlaşdırma provayderlərində mərhələli
-sıxılmadan istifadə etməyə imkan verir.
+Bu, ödənişli abunəliklərdə lite rejimini saxlayaraq pulsuz/kodlaşdırma provayderlərində
+ardıcıl sıxılmadan istifadə etməyə imkan verir.
 
-Bu "Kombinasiya üzrə əvəzləmə" təyinatı **marşrutlaşdırma kombinasiyasının sıxılma rejimi**
-əvəzləməsindən (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — sahənin
-sxemi həmçinin `rtk`, `stacked` və `omniglyph` dəyərlərini qəbul edir) fərqli idarəetmə elementidir —
-həmin əvəzləmə adlandırılmış sıxılma kombinasiyası konveyerini seçmir; o, sadəcə
-`resolveCompressionPlan` tərəfindən istifadə edilən `compressionMode` sahəsini təyin edir. Bu,
+Bu “Per-Combo Override” təyinatı **marşrutlaşdırma kombinasiyasının sıxılma rejimi
+əvəzləməsindən** (Default/Off/Lite/Standard/Aggressive/Ultra/Codex Responses — sahənin sxemi
+həmçinin `rtk`, `stacked` və `omniglyph` dəyərlərini qəbul edir) fərqli idarəetmə vasitəsidir —
+həmin əvəzləmə adlı sıxılma kombinasiyası konveyerini seçmir; sadəcə
+`resolveCompressionPlan` tərəfindən nəzərə alınan `compressionMode` sahəsini təyin edir. Bu,
 kombinasiya kartında (`Dashboard → Combos`) və ya #6760-dan etibarən
-`Dashboard → Context & Cache → Compression Combos` bölməsindəki "Assign to routing" siyahısında,
-yuxarıda sənədləşdirilmiş konveyer təyinatı seçiminin yanında hər marşrutlaşdırma kombinasiyası üçün
-təyin edilə bilər. Hər iki interfeys dəyişiklikləri eyni `PUT /api/combos/{id}` son nöqtəsi vasitəsilə saxlayır.
+`Dashboard → Context & Cache → Compression Combos` bölməsindəki “Assign to routing” siyahısında,
+yuxarıda sənədləşdirilmiş konveyer təyinatı onay qutusunun dərhal yanında, hər marşrutlaşdırma
+kombinasiyası üzrə təyin edilə bilər. Hər iki interfeys eyni `PUT /api/combos/{id}` endpoint-i
+vasitəsilə saxlanılır.
 
 ### Sorğu üzrə əvəzləmə
 
-Tək bir sorğu üçün sıxılma planını əvəzləmək məqsədilə `x-omniroute-compression` sorğu başlığını
-göndərin. O, ən yüksək prioritetə malikdir — marşrutlaşdırma kombinasiyası əvəzləməsindən, aktiv profildən,
-avtomatik aktivləşdirmədən və paneldəki Default seçimindən üstündür. Naməlum dəyərlər nəzərə alınmır
-(sorğu heç vaxt rədd edilmir) və qlobal əsas keçid yenə də hər şeyi idarə edir: sıxılma qlobal səviyyədə
-söndürülübsə, başlıq onu aktivləşdirə bilməz. Dəyərlər:
+Tək bir sorğu üçün sıxılma planını əvəzləmək məqsədilə `x-omniroute-compression` sorğu
+başlığını göndərin. Bu, ən yüksək üstünlüyə malikdir — marşrutlaşdırma kombinasiyasının
+əvəzləməsindən, aktiv profildən, avtomatik işə salmadan və paneldəki Default-dan üstündür.
+Naməlum dəyərlər nəzərə alınmır (sorğu heç vaxt rədd edilmir) və qlobal əsas keçid hər şeyi
+idarə etməyə davam edir: sıxılma qlobal olaraq söndürülübsə, başlıq onu aktivləşdirə bilməz.
+Dəyərlər:
 
 | Dəyər         | Təsir                                                                                                          |
 | ------------- | -------------------------------------------------------------------------------------------------------------- |
-| `off`         | Bu sorğu üçün sıxılma yoxdur.                                                                                  |
-| `default`     | Paneldən əldə edilən Default profili (aktiv profili nəzərə almır). İtkili mühərriklər söndürülmüş qalır.       |
-| `safe`        | Başlığın buraxılması ilə eynidir: yalnız dublikatların silinməsi və boşluqların yığcamlaşdırılması.            |
+| `off`         | Bu sorğu üçün sıxılma tətbiq edilmir.                                                                          |
+| `default`     | Paneldən törədilmiş Default profili (aktiv profil nəzərə alınmır). İtkili mühərriklər söndürülmüş qalır.       |
+| `safe`        | Başlığın buraxılması ilə eynidir.                                                                              |
 | `allow-lossy` | Xülasələr, uyğunluq filtrləri və üslub yenidən yazmaları daxil olmaqla, bu sorğunun operator planını saxlayır. |
-| `engine:<id>` | Aktiv olduqda tək mühərrik, məsələn, `engine:rtk`. Bu, həmin mühərrik üçün sorğu üzrə qoşulma seçimidir.       |
-| `<combo>`     | Əvvəlcə ada görə (registrdən asılı olmayaraq), sonra isə id-yə görə uyğunlaşdırılan adlandırılmış kombinasiya. |
+| `engine:<id>` | Aktiv olduqda tək mühərrik, məsələn, `engine:rtk`. Bu, həmin mühərrik üçün sorğu üzrə açıq seçimdir.           |
+| `<combo>`     | Adla (əvvəlcə böyük-kiçik hərf həssaslığı olmadan), sonra isə id ilə uyğunlaşdırılan adlı kombinasiya.         |
 
-`allow-lossy`, `engine:<id>` və ya adlandırılmış kombinasiya olmadan itkili mühərriklər tətbiq edilmir.
-Sıxılma aktiv olduqda sorğu yenə də sessiya dublikatlarının silinməsindən və boşluqların
-yığcamlaşdırılmasından keçir.
+`allow-lossy`, `engine:<id>` və ya adlı kombinasiya olmadan itkilə işləyən mühərriklər tətbiq
+edilmir. İtkili Default, avtomatik işə salma və ya marşrutlaşdırma əvəzləməsi aşağı salındıqda,
+OmniRoute konfiqurasiya edilmiş ardıcıl konveyerdən tanınmış itkisiz addımları konfiqurasiya
+edilmiş ardıcıllıqla saxlayır. Yalnız konfiqurasiya edilmiş heç bir itkisiz addım qalmadıqda
+`session-dedup → lite` variantına keçir.
 
-Tətbiq edilən plan `X-OmniRoute-Compression: <mode>; source=<source>` cavab başlığında geri qaytarılır;
-burada `<source>` `request-header`, `routing-override`, `active-profile`, `auto-trigger`, `default`
-və ya `off` dəyərlərindən biridir.
+Settings panelinin **Effective pipeline** ilkin baxışı adi, saxlanılan planı göstərir. Avtomatik
+işə salma işləyə bildikdə, eyni ilkin baxış şərti effektiv konveyeri də göstərir ki, panel və
+başlıqsız icra zamanı həlli uyğun olaraq qalsın.
+
+Tətbiq edilmiş plan `X-OmniRoute-Compression: <mode>; source=<source>` cavab başlığında geri
+qaytarılır; burada `<source>` aşağıdakılardan biridir: `request-header`, `routing-override`,
+`active-profile`, `auto-trigger`, `default` və ya `off`.
 
 ### API
 
@@ -260,7 +266,7 @@ curl -X PUT http://localhost:20128/api/settings/compression \
   -H "Content-Type: application/json" \
   -d '{"defaultMode":"stacked","autoTriggerMode":"stacked","autoTriggerTokens":32000}'
 
-# Müəyyən RTK/stacked faydalı yükünü önizləyin
+# Müəyyən RTK/stacked yükünü ilkin baxışdan keçirin
 curl -X POST http://localhost:20128/api/compression/preview \
   -H "Content-Type: application/json" \
   -d '{"mode":"rtk","messages":[{"role":"tool","content":"npm test output here"}]}'
@@ -268,7 +274,7 @@ curl -X POST http://localhost:20128/api/compression/preview \
 # RTK filtr paketlərini siyahıya alın
 curl http://localhost:20128/api/context/rtk/filters
 
-# Əlavə əmr metadatası ilə RTK-nı birbaşa sınaqdan keçirin
+# İxtiyari əmr metadatası ilə RTK-nı birbaşa sınaqdan keçirin
 curl -X POST http://localhost:20128/api/context/rtk/test \
   -H "Content-Type: application/json" \
   -d '{"command":"npm test","text":"FAIL tests/example.test.ts\nError: boom"}'
@@ -332,24 +338,24 @@ RTK rejimi **[RTK AI](https://github.com/rtk-ai)** tərəfindən hazırlanmış 
 
 ---
 
-## Təkmil Sıxılma Sistemləri
+## Qabaqcıl Sıxılma Sistemləri
 
-Yuxarıda təsvir edilən 7 rejimdən əlavə (mənbə həmçinin bu təlimatda əhatə olunmayan `codex-responses` və `omniglyph` rejimlərini qəbul edir), aşağıdakı bölmələr həmin rejimlərin daxilində və ya onlarla yanaşı işləyən funksiyaları əhatə edir: Alət Nəticəsinin Sıxılması və Proqressiv Köhnəlmə aggressive mühərrikinin 1-ci və 2-ci addımlarıdır (Aggressive rejimi və stacked konveyerinin `aggressive` addımı), Yığılmış Konveyer Stacked rejiminin işləmə üsuludur, Keşdən Xəbərdar Sıxılma sıxılma aktiv olduğu müddətdə keşləmə provayderləri üçün `aggressive` və `ultra` strategiyalarını `standard` strategiyasına endirir, Caveman Çıxış Rejimi və Çıxış Üslubları isə standart olaraq söndürülmüş, sorğunu sıxmaq əvəzinə modelin çıxışını formalaşdıran, seçim əsasında aktivləşdirilən sistem promptu təlimatlarıdır.
+Yuxarıda təsvir edilən 7 rejimdən başqa (mənbə bu təlimatda əhatə olunmayan `codex-responses` və `omniglyph` rejimlərini də qəbul edir), aşağıdakı bölmələr həmin rejimlərin daxilində və ya onların yanında işləyən funksiyaları əhatə edir: Alət Nəticələrinin Sıxılması və Proqressiv Yaşlanma aqressiv mühərrikin 1 və 2-ci addımlarıdır (Aqressiv rejim və yığılmış boru xəttinin `aggressive` addımı, yığılmış boru xəttinin necə işləndiyi), Keşdən xəbərdar olan sıxılma sıxılma aktiv olduğu halda keşləmə provayderləri üçün `aggressive` və `ultra` -ni `standard` səviyyəsinə endirir və Caveman Çıxış Rejimi və Çıxış Üslubları sorğunu sıxışdırmaq əvəzinə modelin çıxışını formalaşdıran, defolt olaraq deaktiv olan sistemə qoşulma təlimatlarıdır.
 
-### Keşdən Xəbərdar Sıxılma
+### Cache-aware sıxılma
 
-Bəzi provayderlər (məsələn, prompt keşləməsindən istifadə edən Anthropic) **prompt keşləməsini** dəstəkləyir; bu, xərcləri və gecikməni azaltmaq üçün promptun hissələrini keşləməyə imkan verir. Keşləmə aktiv olduqda, aqressiv sıxılma əslində məhsuldarlığa **zərər verə bilər**, çünki keşlənmiş tokenləri dəyişdirərək keşi etibarsız edir.
+Bəzi provayderlər (tez keşləmə ilə Anthropic kimi) dəstəkləyir** operativ keşləmə** , bu onlara xərcləri və gecikməni azaltmaq üçün sorğunun hissələrini önbelleğe almağa imkan verir. Keşləmə aktiv olduqda, aqressiv sıxılma əslində ola bilər** incitmək** performans, çünki o, keşlənmiş nişanları dəyişir, keşi etibarsız edir.
 
-`cachingAware.ts` modulu bunu **keşləmə kontekstini aşkarlamaq** və **sıxılma strategiyasını** müvafiq şəkildə tənzimləməklə həll edir.
+`cachingAware.ts` modulu bunu həll edir** keş kontekstinin aşkarlanması** və** sıxılma strategiyasının tənzimlənməsi** müvafiq olaraq.
 
 #### Necə işləyir
 
-1. **Keşləmə kontekstini aşkarlayır** — Sorğu gövdəsində `cache_control` markerlərini axtarır
-2. **Keşləmə provayderlərini müəyyənləşdirir** — Hədəf provayderin keşləməni dəstəkləyib-dəstəkləmədiyini yoxlayır
-3. **Strategiyanı tənzimləyir** — Keşləmə provayderləri üçün `aggressive`/`ultra` strategiyalarını `standard` strategiyasına endirir
-4. **Sistem promptunu ötürür** — Sistem promptları adətən keşlənir, buna görə onları sıxmır
+1. **Keşləmə kontekstini aşkar edin** — `cache_control` markerləri üçün sorğu orqanını skan edir
+2. **Keşləmə təminatçılarını müəyyənləşdirin** — provayderin keşləşdirməni dəstəklədiyini yoxlayır
+3. **Strategiyanı tənzimləyin** — Keşləmə provayderləri üçün `aggressive`/`ultra` ni `standard` a endirir
+4. **Sistem sorğusunu atlayın** — Sistem göstərişləri adətən keşlənir, ona görə də onları sıxmayın
 
-Strategiya köməkçisi həmçinin `deterministicOnly` bayrağını qaytarır, lakin plan qurucusu yalnız strategiyadan istifadə edir — hazırda aşağı axında heç nə bu bayrağı oxumur.
+Strategiya köməkçisi də `deterministicOnly` bayrağını qaytarır, lakin plan qurucusu yalnız strategiya — istifadə edir, aşağı axın heç bir şey bu gün bayrağı oxumur.
 
 #### Kod nümunəsi
 
@@ -362,7 +368,7 @@ import {
 const body = {
   model: "anthropic/claude-sonnet-4.5",
   messages: [{ role: "user", content: "Hello" }],
-  cache_control: { type: "ephemeral" }, // ← Keş markeri
+  cache_control: { type: "ephemeral" }, // ← Cache marker
 };
 
 const ctx = detectCachingContext(body, { provider: "anthropic" });
@@ -372,21 +378,25 @@ const strategy = getCacheAwareStrategy("aggressive", ctx);
 // → { strategy: "standard", skipSystemPrompt: true, deterministicOnly: true }
 ```
 
-#### Nə zaman istifadə edilməlidir
+#### Nə vaxt istifadə etməli
 
-Keşdən xəbərdar sıxılma **həmişə aktivdir** — heç bir konfiqurasiya tələb olunmur. Sıxılma aktiv olduqda və hədəf provayder prompt keşləməsini dəstəklədikdə (Anthropic, OpenAI və s.) işə düşür; açıq `cache_control` markerləri tələb olunmur — yalnız keşləmə provayderinin olması strategiyanın aşağı salınmasına səbəb olur, təkcə markerlər isə bunu heç vaxt etmir (marker aşkarlanması strategiya qərarına deyil, keş telemetriyasına məlumat verir).
+Keş məlumatlı sıxılmadır** həmişə açıq** — konfiqurasiyaya ehtiyac yoxdur. O, sıxılma aktiv olduqda işə başlayır və hədəf provayder operativ keşləşdirməni dəstəkləyir (Anthropic, OpenAI və s.); açıq `cache_control` markerləri tələb olunmur — keşləmə provayderi təkbaşına endirməyə təkan verir və yalnız markerlər heç vaxt bunu etmir (markerin aşkarlanması strategiya qərarını deyil, keş telemetriyasını verir).
 
-### Proqressiv Köhnəlmə
+OpenRouter yalnız `anthropic/*` modelləri üçün keşləmə provayderi kimi sayılır: Claude Kod sorğuları `cache_control` kəsilmə nöqtələrini (ən çoxu 4) saxlayır və qoruyucu prefiksi qoruyur, digər OpenRouter ailəsi (`openai/`, `google/`, `qwen/`, …) isə soyulmuş və qorunmamış qalır.
 
-Uzun söhbətlər çoxlu mesaj növbələri toplayır, lakin köhnə növbələr getdikcə daha az aktual olur. `progressiveAging.ts` modulu **mesajların keyfiyyətini növbə məsafəsinə görə azaldır** (məsafə söhbətin sonundan ölçülür). Təqdim edilən standart parametrlərlə (`verbatim: 2, light: 2, moderate: 3`):
+#### Prefiks sabitliyi (yaylanma nöqtələri)
 
-- **Son 2 gediş (məsafə ≤ 2)**: Olduğu kimi saxlanılır
-- **Məsafə 3**: Mağara adamı sıxışdırması (dolğu sözlərinin silinməsi)
-- **Məsafə 4+**: Assistent mesajları xülasələşdirilir; istifadəçi mesajları ilk
-  sətrə qədər qısaldılır və 120 simvolla məhdudlaşdırılır; digər rollara toxunulmur. Sistem promptları, artıq köhnəlmiş
-  mesajlar və ən son istifadəçi mesajı məsafədən asılı olmayaraq həmişə olduğu kimi saxlanılır.
-  Heç nə tamamilə silinmir və təqdim edilən standart parametrlərlə `light`
-  diapazonuna çatmaq mümkün deyil (`light`, `verbatim` ilə eynidir).
+Provayder keşlənmiş prefiksi məzmuna görə uyğunlaşdırır, kəsilmə nöqtəsinin — yerləşdiyi yerə görə deyil, kəsilmə nöqtəsi hansı prefiksin keşləndiyinə qərar verir** ümumiyyətlə** . Müştəri hər növbə ilə kəsilmə nöqtəsini hərəkət etdirdikdə (Claude Kodu ikincidən axırıncı mesajı qeyd edir), işarələnmiş blokda fərqli davranan transformasiya marker irəlilədikcə ilk mesajları dəyişən orqan yaradır. Provayder daha sonra yalnız — uyğun gələn son kəsilmə nöqtəsinə qədər uyğunlaşır, adətən sistem — əmri verir və ondan sonra hər şeyi yenidən hesablayır.
+
+Buna görə də sıxılma qalmalıdır** məzmunun təmiz funksiyası** : `cache_control` toxunulmamış vasitəsilə ötürülən metadatadır, heç vaxt bloku keçmək üçün səbəb deyil. Bu qayda mesaj başına mühərrikləri bağlayır; `session-dedup` (bu sessiya artıq göndərilmiş məzmun), `read-lifecycle` (yalnız sonrakı read/write eyni yola toxunduqdan sonra) və mütərəqqi yaşlanma (dönmə məsafəsi) tək mesajın funksiyaları deyil, buna görə də həmin idlər deterministik yaddaş siyahısından kənardadır (`open-sse/services/compression/resultMemo.ts:59`). `open-sse/services/compression/engines/rtk/index.ts` işarələnmiş `tool_result` məhz bu səbəbdən işarələnməmiş kimi sıxır (reqressiya: `tests/unit/compression/rtk-cache-control-preserve.test.ts`) və canlı zona (`liveZone.ts`) dondurulmuş, bayt-sabit prefiksi təkrar istifadə etməklə və yalnız cari sorğunun markerlərini üst-üstə qoymaqla eyni qaydanı bir səviyyə yuxarı tətbiq edir.
+
+### Proqressiv Yaşlanma
+
+Uzun söhbətlər çoxlu mesaj növbələrini toplayır, lakin köhnə növbələr daha az aktuallaşır. `progressiveAging.ts` modulu** mesajları növbə məsafəsinə görə pisləşdirir** (söhbətin sonundan ölçülən məsafə). Göndərilən defoltlarla (`verbatim: 2, light: 2, moderate: 3`):
+
+- **Son 2 döngə (məsafə ≤ 2)** : Sözlə saxlanılır
+- **Məsafə 3** : Mağara adamının sıxılması (doldurucunun çıxarılması)
+- **Məsafə 4 +** : Köməkçi mesajlarının xülasəsi; istifadəçi mesajları ilk sətirə endirilib, 120 simvolla məhdudlaşır; başqa rollar toxunulmaz. Sistem göstərişləri, artıq köhnə mesajlar və ən son istifadəçi mesajı məsafədən asılı olmayaraq həmişə sözlə saxlanılır. Heç bir şey birbaşa atılmır və `light` diapazonu göndərilən defoltlarla əlçatmazdır (`light` `verbatim` bərabərdir).
 
 #### Kod nümunəsi
 
@@ -397,68 +407,47 @@ const messages = [
   { role: "system", content: "You are a helpful assistant" },
   { role: "user", content: "What is 2+2?" },
   { role: "assistant", content: "4" },
-  // ... daha 50 gediş ...
+  // ... 50 more turns ...
 ];
 
 const { messages: aged, saved } = applyAging(messages, {
-  verbatim: 3, // son 3 gediş: olduğu kimi
-  light: 8, // məsafə <= 8: yüngül sıxışdırma
-  moderate: 20, // məsafə <= 20: mağara adamı sıxışdırması
-  fullSummary: 5, // tip tərəfindən tələb olunur, diapazonlaşdırma kodu tərəfindən oxunmur
-  // məsafə > 20: xülasələşdirilir (assistent) / ilk sətir saxlanılır (istifadəçi)
+  verbatim: 3, // last 3 turns: verbatim
+  light: 8, // distance <= 8: lite compression
+  moderate: 20, // distance <= 20: caveman compression
+  fullSummary: 5, // required by the type, not read by the banding code
+  // distance > 20: summarized (assistant) / first line kept (user)
 });
 
-// saved = qənaət edilən tokenlərin sayı
+// saved = number of tokens saved
 ```
 
 #### Nə vaxt istifadə etməli
 
-Proqressiv köhnəlmə `aggressive` rejimi üçün **həmişə aktivdir** — bu,
-`compressAggressive()` funksiyasının 2-ci addımıdır. Ultra rejim onu işə salmır. O,
-xüsusilə aşağıdakılar üçün effektivdir:
+Proqressiv yaşlanmadır** həmişə açıq** `aggressive` rejimi — üçün `compressAggressive()` nin 2-ci addımıdır. Ultra rejimi onu işlətmir. Xüsusilə aşağıdakılar üçün təsirlidir:
 
-- Uzunmüddətli kodlaşdırma sessiyaları
-- Bir neçə gün davam edən söhbətlər
-- Çoxlu alət çağırışı olan agent əsaslı iş axınları
+- Uzun müddət davam edən kodlaşdırma sessiyaları
+- Çox günlük söhbətlər
+- Çoxlu alət çağırışları ilə agent iş axınları
 
-### Mağara Adamı Çıxış Rejimi
+### Caveman Çıxış Rejimi
 
-Mağara adamı çıxış rejimi modelin özündən yığcam çıxış istəyən **sistem promptu təlimatları**
-əlavə edir — `lite` səviyyəsi tam cümlələri saxlayan qısa cavablar, `full`
-səviyyəsi ondan "ağıllı mağara adamı kimi yığcam cavab verməyi", `ultra` səviyyəsi isə teleqrafik çıxış
-istəyir; təlimatlar yalnız tələb edir, buna zəmanət verə bilməz. Sorğular onları
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) vasitəsilə alır:
-`open-sse/handlers/chatCore.ts` əvvəlcə seçimi geriyə uyğunluq vasitəçisi ilə həll edir
-(`open-sse/services/compression/outputStyles/backCompat.ts` daxilindəki
-`resolveOutputStyleSelection()`); `outputStyles` boş olduqda, bu vasitəçi aktiv
-`cavemanOutputMode` parametrini `cavemanOutputMode.intensity` intensivliyində
-`terse-prose` çıxış üslubuna uyğunlaşdırır (aşağıdakı Geriyə uyğunluq bölməsinə baxın); boş olmayan `outputStyles`
-seçimi olduğu kimi istifadə edilir və bundan sonra `cavemanOutputMode.enabled` və `intensity`
-heç bir təsir göstərmir, lakin onun `autoClarity` keçidi yenə də tətbiq olunur. `outputMode.ts`
-təlimat mətnlərini (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), məzmunun yan keçmə mexanizmini və
-yeritmə zamanı istifadə edilən yerləşdirmə köməkçisini ehtiva edir; onun öz
-`applyCavemanOutputMode()` yeridicisinin istehsalat mühitində çağırıcısı yoxdur.
+Caveman çıxış rejimi əlavə edir** sistem tez təlimatlar** modelin özündən qısa çıxış üçün xahiş edən — `lite` səviyyəsi tam cümlələri saxlayan qısa cavablar soruşur, `full` ondan "ağıllı mağara adamı kimi qısaca cavab verməyi" xahiş edir və `ultra` teleqraf çıxışını soruşur; təlimatlar yalnız soruşur, onlar buna zəmanət verə bilməzlər. Sorğular onları `applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) vasitəsilə qəbul edir: `open-sse/handlers/chatCore.ts` əvvəlcə seçimi arxa uyğunluq şim ilə həll edir (`resolveOutputStyleSelection()` -də `open-sse/services/compression/outputStyles/backCompat.ts`), bu, `outputStyles` boş olduğu halda, aktivləşdirilmiş `cavemanOutputMode` `cavemanOutputMode.intensity` -də `terse-prose` çıxış üslubuna uyğunlaşdırır (aşağıda Back-compat-a baxın); boş olmayan `outputStyles` seçimi olduğu kimi istifadə olunur və `cavemanOutputMode.enabled` və `intensity` heç bir təsir göstərmir, halbuki onun `autoClarity` keçidi hələ də tətbiq olunur. `outputMode.ts` inyeksiyanın istifadə etdiyi təlimat mətnlərini (`CAVEMAN_INSTRUCTION_BY_LANGUAGE`), məzmun keçidini və yerləşdirmə köməkçisini saxlayır; öz `applyCavemanOutputMode()` injector heç bir istehsal zəng var.
 
 #### Necə işləyir
 
-Bu rejim girişi sıxışdırmır. O, sistem promptuna təlimat bloku əlavə edir
-(aşağıdakı Yeritmənin necə işlədiyi bölməsinə baxın) və sorğu üçün seçilmiş istənilən giriş sıxışdırma rejimi
-daha sonra artıq həmin bloku ehtiva edən gövdə üzərində işləyir. Hər səviyyənin sonunda olan ortaq
-sərhədlər bəndindən əvvəl ingiliscə `full` səviyyəsi belədir:
+Bu rejim girişi sıxışdırmır. O, sistem sorğusuna təlimat bloku əlavə edir (aşağıda inyeksiyanın necə işlədiyinə baxın) və sorğu üçün seçilmiş hər hansı daxiletmə sıxılma rejimi hələ də bloku daşıyan bədəndə bundan sonra da işləyir. Hər səviyyənin bitdiyi paylaşılan sərhədlər müddəasından əvvəl İngilis `full` səviyyəsi oxuyur:
 
-> "Ağıllı mağara adamı kimi yığcam cavab ver. Artiklları (a/an/the), dolğu sözlərini (just/really/basically/actually/simply), nəzakət ifadələrini və tərəddüd bildirən ifadələri çıxar. Natamam cümlələr olar. Qısa sinonimlərdən istifadə et (extensive yox, big; implement yox, fix). Bütün texniki məzmunu, kodu, xətaları, URL-ləri və identifikatorları olduğu kimi saxla."
+> "Ağıllı mağara adamı kimi qısaca cavab verin. Məqalələri buraxın (a/an/the), doldurucu (just/really/basically/actually/simply), ləzzətlər, hedcinq. Fraqmentlər OK. Qısa sinonimlər (böyük geniş deyil, düzəldin həyata keçirilmir. Bütün texniki məzmunu, kodu, səhvləri, URLs, identifikatorları dəqiq saxlayın."
 
-Bu, xüsusilə aşağıdakılar üçün yaxşı işləyir:
+Bu xüsusilə yaxşı işləyir:
 
-- Kod generasiyası (daha yığcam çıxış = daha az token)
-- Sürətli sual-cavab (ətraflı izahlara ehtiyac yoxdur)
-- Toplu emal (ötürmə qabiliyyətini maksimuma çatdırır)
+- Kod istehsalı (terser çıxışı = daha az token)
+- Sürətli sual-cavab (ətraflı izahata ehtiyac yoxdur)
+- Toplu emal (keçirmə qabiliyyətini maksimuma çatdırmaq)
 
 #### Nə vaxt istifadə etməli
 
-Mağara adamı çıxış rejimi **istəyə bağlıdır**. Sıxışdırma aktiv olduqda (`enabled: true`,
-Sıxışdırma Parametrləri səhifəsindəki əsas keçid), onu `cavemanOutputMode.enabled` ilə aktiv edin;
-`intensity` isə `lite`, `full` və ya `ultra` seçir:
+Caveman çıxış rejimidir** daxil olun** . Sıxılma aktiv olduqda (`enabled: true`, Sıxılma Parametrləri səhifəsində master keçidi), onu `cavemanOutputMode.enabled` ilə yandırın; `intensity` `lite`, `full` və ya `ultra` seçir:
 
 ```json
 {
@@ -470,98 +459,46 @@ Sıxışdırma Parametrləri səhifəsindəki əsas keçid), onu `cavemanOutputM
 }
 ```
 
-Sıxışdırma kombinasiyasının **Çıxış Rejimi** keçidi (`outputMode`, səviyyə isə `outputModeIntensity`
-daxilindədir) həmin kombinasiyanın tətbiq olunduğu sorğular üçün eyni keçidi təyin edir və
-`omniroute_set_compression_engine` MCP aləti bunu özünün məntiqi `outputMode`
-arqumenti vasitəsilə yazır. Boş olmayan `outputStyles` seçimi bu keçiddən üstündür. İdarəetmə
-panelində **Yığcam nəsr** çıxış üslubunun aktivləşdirilməsi eyni bloku yeridir (aşağıdakı Çıxış
-Üslubları bölməsinə baxın).
+Kompressiya kombinatı** Çıxış rejimi** keçid (`outputMode`, səviyyə `outputModeIntensity`) kombinatın tətbiq olunduğu sorğular üçün eyni keçidi təyin edir və `omniroute_set_compression_engine` MCP aləti onu mantiqi `outputMode` arqumenti vasitəsilə yazır. Boş olmayan `outputStyles` seçimi bu keçiddən üstündür. İdarə panelində, imkan verir** Tərs nəsr** çıxış üslubu eyni bloku daxil edir (aşağıdakı Çıxış Üslublarına baxın).
 
 ### Çıxış Üslubları (kataloq)
 
-Yuxarıdakı mağara adamı çıxış rejimi **köhnə tək üslublu yoldur**. 4-cü mərhələ onu
-birləşdirilə bilən çıxış üslubları kataloquna ümumiləşdirdi:
-`open-sse/services/compression/outputStyles/catalog.ts` daxilindəki `OUTPUT_STYLE_CATALOG`.
-Hər üslub modelin özündən daha az xərc tələb edən çıxış istəyən sistem promptu təlimatıdır;
-üslublar birlikdə aktivləşdirilə bilər və kataloq sırası ilə yeridilir.
+Yuxarıdakı Caveman çıxış rejimidir** miras tək üslublu yol** . 4-cü mərhələ onu tərtib edilə bilən çıxış üslubları kataloqunda ümumiləşdirdi: `OUTPUT_STYLE_CATALOG` in `open-sse/services/compression/outputStyles/catalog.ts`. Hər bir üslub modelin özündən daha ucuz çıxış tələb edən bir sistem təlimatıdır; üslublar birlikdə aktivləşdirilə bilər və kataloq sırasına daxil edilir.
 
-| Üslub                               | `id`          | Nə edir                                                                                                                                                                                                                                | Təlimat dilləri                                  |
-| ----------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ |
-| Yığcam mətn                         | `terse-prose` | Doldurucu sözləri/artiklləri/tərəddüd ifadələrini çıxarır; texniki məzmunu dəqiq saxlayır. Köhnə mağara adamı çıxış rejimi ilə eyni mətndir (istinad edilir, yenidən yazılmır).                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi    |
-| Daha az kod                         | `less-code`   | YAGNI pillələri: işləyən ən kiçik dəyişiklik, tələb olunmayan abstraksiyalar yoxdur.                                                                                                                                                   | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi    |
-| Atquyruğu (tənbəl senior proqramçı) | `ponytail`    | "Ən yaxşı kod heç vaxt yazılmayan koddur": təkrar istifadə > yenidən yazma, əsas səbəb > simptom, işləyən ən qısa diff.                                                                                                                | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi    |
-| Məndə ADHD var (əvvəlcə əməl)       | `i-have-adhd` | Əvvəlcə əməl (mətndən əvvəl əmr/yol/snippet), nömrələnmiş məhdud addımlar, BİR konkret növbəti addım, giriş/xülasə/yekun ifadələri yoxdur. [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT) əsasında uyğunlaşdırılıb. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi    |
-| Yığcam CJK (文言)                   | `terse-cjk`   | `full`/`ultra` cavabı Klassik Çin dilindədir (文言); `lite` yalnız köməkçi sözlər, nəzakət ifadələri və ya bəzək olmadan qısa cavablar tələb edir.                                                                                     | zh (lokala görə məhdudlaşdırılıb, aşağıya baxın) |
+| Stil                                     | `id`            | Nə edir                                                                                                                                                                                                                                                             | Təlimat dilləri                               |
+| ---------------------------------------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Tərs nəsr                                | `terse-prose`   | filler/articles/hedging buraxın; texniki maddəni dəqiq saxlamaq. Köhnə mağara adamı çıxış rejimi ilə eyni mətn (istinad edilir, yenidən yazılmır).                                                                                                                  | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Daha az kod                              | `less-code`     | YAGNI nərdivanı: ən kiçik iş dəyişikliyi, tələb olunmayan abstraksiyalar yoxdur.                                                                                                                                                                                    | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| At quyruğu (tənbəl baş inkişaf etdirici) | `ponytail`      | "Ən yaxşı kod heç vaxt yazılmayan koddur": > yenidən yazmağı təkrar istifadə edin, kök səbəb > simptomu, ən qısa iş fərqi.                                                                                                                                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Məndə ADHD var (birinci hərəkət)         | `i-have-adhd`   | Əvvəlcə hərəkət ( nəsrdən əvvəl command/path/snippet ), nömrələnmiş məhdud addımlar, ONE konkret növbəti addım, preamble/recap/closers. yoxdur [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT) dən uyğunlaşdırılmışdır.                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI filtri                       | `antislop-ui`   | Hər bir vizual texnika məqsəd testindən keçməlidir (iyerarxiya, şəxsiyyət, oxunaqlılıq); heç bir standart gradients/glass/glow, qapaqlı palitrası, şablon tərtibatı yoxdur. Hər iki antislop üslubu heç bir ölü-nəzarət / heç bir uydurma iddia sərhədi əlavə edir. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop surəti və insan filtri          | `antislop-copy` | Xüsusi nüsxə (em tiresiz, ümumi CTAs, buzzwords, chatbot bağlayıcılar, icad edilmiş faktlar) üstəgəl insanlar qaydaları: WCAG AA kontrast, görünən fokus, klaviaturaya çatma, empty/loading/error dövlətləri, mobil reflow.                                         | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Terse CJK (文言)                         | `terse-cjk`     | Klassik Çin dilində `full`/`ultra` cavabı (文言); `lite` yalnız funksional sözlər, xoş sözlər və ya bəzəklər olmadan qısa cavablar soruşur.                                                                                                                         | zh (yerli qapalı, aşağıya baxın)              |
 
-Hər üslub üç intensivlik səviyyəsi ilə təqdim olunur — `lite`, `full`, `ultra` — və hər səviyyə
-kod bloklarını, fayl yollarını, əmrləri, xətaları və URL-ləri dəqiq saxlayan ortaq
-məhdudiyyətlər bəndi (`outputMode.ts` daxilində `SHARED_BOUNDARIES`) ilə bitir. `terse-prose` və
-`terse-cjk` səviyyə mətnləri həmin siyahıya identifikatorları da əlavə edir.
+Hər bir üslub üç intensivlik səviyyəsini göndərir — `lite`, `full`, `ultra` — və hər səviyyə kod bloklarını, fayl yollarını, əmrləri, səhvləri və URLs dəqiqliyini saxlayan paylaşılan sərhədlər bəndi ( `outputMode.ts`-də `SHARED_BOUNDARIES` ) ilə bitir. `terse-prose` və `terse-cjk` səviyyəli mətnlər həmin siyahıya identifikatorlar əlavə edir.
 
-`terse-cjk` iki yerdə `zh` lokalı ilə məhdudlaşdırılıb. Sıxılma Parametrləri səhifəsi
-onun sətrini yalnız idarəetmə panelinin UI dili Çin dili (`zh-CN` və ya `zh-TW`) olduqda göstərir və
-`applyOutputStyles()` onu yalnız sorğunun müəyyən edilmiş dili (aşağıdakı Dil
-seçimi bölməsinə baxın) `zh` olduqda əlavə edir. Sətrin gizlədilməsi saxlanılmış `terse-cjk` seçimini
-təmizləmir: parametrlər API-si istənilən üslub id-sini qəbul edir və səhifədə digər üslubların
-saxlanılması onu qoruyur. Sorğu zamanı `applyOutputStyles()` dil yoxlaması yeganə lokal
-məhdudiyyətidir.
+`terse-cjk` iki yerdə `zh` üçün yerli qapalıdır. Sıxılma Parametrləri səhifəsi onun cərgəsini yalnız tablosuna UI dili Çin dili (`zh-CN` və ya `zh-TW`) olduqda sadalayır və `applyOutputStyles()` onu yalnız sorğunun həll edilmiş dili (aşağıdakı Dil seçiminə baxın) `zh` olduqda daxil edir. Sətirin gizlədilməsi saxlanmış `terse-cjk` seçimini silmir: API parametrləri istənilən stil identifikatorunu qəbul edir və səhifədə digər üslubların saxlanması onu saxlayır. Sorğu zamanı `applyOutputStyles()` dil yoxlanışı yeganə yerli qapıdır.
 
-#### Əlavəetmə necə işləyir
+#### Enjeksiyon necə işləyir
 
-`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) seçimi
-kataloq üzrə müəyyən edir (naməlum id-lər və lokala uyğun gəlməyən üslublar
-silinir, heç vaxt xəta yaranmır; nəticədə heç bir üsluba uyğun gəlməyən seçim gövdəni
-dəyişmədən saxlayır və `no_styles` kimi ötürülür), seçilmiş təlimatları kataloq
-ardıcıllığı ilə birləşdirir,
-məhdudiyyətlər bəndini **bir dəfə** əlavə edir (üstəlik `less-code` və ya `ponytail`
-seçildikdə təhlükəsizlik bəndini, `SAFETY_BOUNDARIES` və ya onun tərcüməsini) və bloku
-vahid idempotentlik markeri (`[OmniRoute Output Styles]`) ilə başlayır; beləliklə, onun
-yenidən tətbiqi heç bir dəyişiklik etmir. Müəyyən edilmiş dil (aşağıdakı Dil seçimi
-bölməsinə baxın) üçün tərcümə olduqda, ingiliscə təlimat əvəzinə lokallaşdırılmış
-təlimat əlavə edilir.
+`applyOutputStyles()` (`open-sse/services/compression/outputStyles/apply.ts`) kataloqa qarşı seçimi həll edir (naməlum identifikatorlar və yerli dilə uyğun olmayan üslublar atılır, heç vaxt xəta baş vermir; heç bir üsluba uyğun olmayan seçim gövdəni dəyişməz qalır, `no_styles` kimi atlanır), seçilmiş təlimatları kataloq sırasına uyğunlaşdırır, sərhədlər bəndini əlavə edir** bir dəfə** (üstəlik təhlükəsizlik bəndi, `SAFETY_BOUNDARIES` və ya onun tərcüməsi, `less-code` və ya `ponytail` seçildikdə) və bloku tək identifikasiya markeri (`[OmniRoute Output Styles]`) ilə başlayır, ona görə də yenidən müraciət etmək qeyri-op edir. Həll edilmiş dildə (aşağıdakı Dil seçiminə baxın) tərcüməsi olduqda, ingilis dili əvəzinə lokallaşdırılmış təlimat yeridilir.
 
-Boş olmayan `messages` massivi olan gövdədə idempotentlik yoxlaması məzmunun
-ötürülməsi yoxlamasından əvvəl işləyir: `[OmniRoute Output Styles]` markeri artıq üst səviyyəli
-`system` sahəsində (sətir və ya məzmun blokları massivi) yaxud sətir məzmunlu sistem
-mesajında olduqda, gövdə `already_applied` kimi dəyişdirilmədən saxlanılır və heç bir
-açar söz yoxlaması aparılmır. Əks halda məzmunun ötürülməsi yoxlaması
-(`open-sse/services/compression/outputMode.ts` daxilində `shouldBypassCavemanOutputMode()`)
-rolundan asılı olmayaraq son üç mesajın mətnini yoxlayır və həmin mətn təhlükəsizlik,
-geri qaytarılması mümkün olmayan əməl və ya aydınlaşdırma açar sözlərinə, yaxud
-ardıcıllıqdan asılı bir kombinasiya ilə uyğun gəldikdə bütün gediş üçün üslubları
-ötürür: `first`, `then`, `after that`, `before`, `rollback` və ya
-`backup` sözündən sonra 240 simvol daxilində `delete`, `drop`, `migrate`, `deploy` və ya
-`release` gəlməsi. Ötürmə yoxlaması **Auto-Clarity Bypass** keçidi
-(`cavemanOutputMode.autoClarity`, standart olaraq aktivdir) aktiv olduğu müddətdə işləyir;
-keçidin söndürülməsi açar söz yoxlamasını ötürür.
+İdempotensiyanın yoxlanışı məzmunun keçməsindən əvvəl həyata keçirilir. Əgər `[OmniRoute Output Styles]` markeri artıq yuxarı səviyyəli `system` sahəsində, sətir məzmunlu sistem mesajında və ya müvafiq sorğu formatı üçün Cavablar `instructions` sahəsində görünürsə, gövdə `already_applied` kimi dəyişməz qalır. The** Auto-Clarity Bypass** keçid (`cavemanOutputMode.autoClarity`, default olaraq aktivdir) insan istifadəçi mətnini təhlükəsizlik, geri dönməz fəaliyyət, aydınlaşdırma və ya sifarişə həssas açar sözlər üçün yoxlayır. O, köməkçi cavablarını, alət çıxışını və istifadəçi mətni daxilində `<system-reminder>` seqmentlərini birləşdirməyə imkan vermir. Orijinal xatırlatma mətni hələ də modelə çatır. Varsayılan olaraq, ən son insan mətni hər növbəyə qərar verir. `cavemanOutputMode.cacheStableDecision` aktiv olduqda (defolt olaraq söndürülür; onu `PUT /api/settings/compression` vasitəsilə təyin edin), hədəfi operativ keşləşdirməni dəstəkləyən və ya keş markerini daşıyan sorğu ilk insan sorğusuna söhbət üçün seçim təyin etməyə imkan verir. Sonrakı mətn göstərişləri eyni sistem prefiksini və üslubun mövcud təhlükəsizlik sərhədlərini saxlayır. Avtomatik Aydınlığın söndürülməsi açar söz yoxlanışını keçir. Media daşıyan sorğular multimodal əsaslandırmanı qorumaq üçün stil inyeksiyasını hələ də atlayır.
 
-Ötürmə mexanizmi gedişə icazə verdikdə `placeSystemInstruction()` (eyni fayl)
-heç vaxt yeni `messages[0]` yaratmır və bloku tapdığı ilk uyğun yerə yerləşdirir:
+Bypass mesajlarla dönməyə imkan verdikdə, `placeSystemInstruction()` ilk uyğun gələn yeri istifadə edir:
 
-1. Sətir məzmunlu başlanğıc sistem mesajı: blok onun mətnindən sonra əlavə edilir.
-2. Üst səviyyəli `system` sahəsi: blok sətirin mətnindən sonra əlavə edilir və ya
-   məzmun blokları massivinə yeni mətn bloku kimi daxil edilir.
-3. Sətir məzmunlu ilk sonrakı sistem mesajı: blok onun mətnindən sonra əlavə edilir.
-4. Yuxarıdakılardan heç biri: blok `messages` massivinin sonunda yeni sistem mesajına yerləşdirilir.
+1. Simli məzmunlu aparıcı sistem mesajı: blok mətnindən sonra əlavə olunur.
+2. Üst səviyyəli `system` sahəsi: blok sətir mətnindən sonra əlavə olunur və ya məzmun bloku massivinə yeni mətn bloku kimi əlavə olunur.
+3. Simli məzmunlu ilk sonrakı sistem mesajı: blok mətnindən sonra əlavə olunur.
+4. Keşlənə bilən Claude Mesaj sorğusu, sistem sorğusu olmadan, `cacheStableDecision` aktivləşdirilib: yeni yüksək səviyyəli `system` sahəsi bloku prefiksdə saxlayır.
+5. Keşlənə bilən Çat Tamamlama sorğusu, sistem sorğusu olmadan, `cacheStableDecision` aktivləşdirilib: aparıcı sistem mesajı bloku eyni mövqedə saxlayır.
+6. Əks halda arxa sistem mesajı əlavə edin. Claude tərcüməsi onu marşrutun sistem-dönüş siyasətinə uyğun idarə edir.
 
-`messages` massivi olmayan (və ya boş massivli) gövdədə məzmunun ötürülməsi yoxlaması
-aparılmır və üst səviyyəli `system` sahəsi nəzərə alınmır. Blok sətir tipli
-`instructions` sahəsinin mətnindən sonra əlavə edilir; həmin sahə artıq
-`[OmniRoute Output Styles]` markerini ehtiva edirsə, gövdə `already_applied` kimi
-dəyişdirilmədən saxlanılır. Gövdədə sətir tipli `instructions` sahəsi olmadıqda, lakin
-`input` (sətir və ya massiv) olduqda, blok `instructions` olur və həmin sahədəki
-istənilən qeyri-sətir dəyəri əvəz edir. Nə sətir tipli `instructions` sahəsi, nə də
-sətir və ya massiv tipli `input` olan gövdə dəyişdirilmədən saxlanılır və `no_messages`
-kimi ötürülür.
+Cavablar orqanı üçün Auto-Clarity `input` sətirini yoxlayır və ya insan istifadəçisi `input` massivinə çevrilir. Blok `instructions` sətrinə əlavə olunur və ya gövdə `input` daşırsa və `instructions` sətri yoxdursa, `instructions` olur. Nə simli `instructions` sahəsi, nə də sətri və ya `input` massivi olmayan gövdə dəyişməz qalır və `no_messages` kimi atlanır.
 
 #### Necə aktivləşdirmək olar
 
-İdarəetmə panelində: **Compression Context → Compression Settings**
-(`/dashboard/context/settings`), Output styles bölməsində: hər üslub üçün aktiv/deaktiv
-keçidi və səviyyə seçicisi olan bir sətir mövcuddur. Sıxılmanın özü aktiv olduqda
-(səhifənin əsas keçidi, `enabled`) üslublar əlavə edilir. **Auto-Clarity Bypass** keçidi
-**Caveman** səhifəsində (`/dashboard/context/caveman`), onun **Output Mode** kartındadır.
-Proqram səviyyəsində sıxılma konfiqurasiyası seçimi belə yadda saxlayır:
+İdarə panelində:** Sıxılma Konteksti → Sıxılma Parametrləri** (`/dashboard/context/settings`), Çıxış üslubları bölməsi: on/off keçidi və səviyyə seçicisi ilə hər üslub üçün bir sıra. Stillər sıxılmanın özü aktiv olduqda yeridilir (səhifənin əsas keçidi, `enabled`). The** Auto-Clarity Bypass** keçid üzərindədir** Mağara adamı** səhifə (`/dashboard/context/caveman`), onun** Çıxış rejimi** kart. Proqramlı olaraq, sıxılma konfiqurasiyası seçimi aşağıdakı kimi davam etdirir:
 
 ```json
 {
@@ -572,150 +509,50 @@ Proqram səviyyəsində sıxılma konfiqurasiyası seçimi belə yadda saxlayır
 }
 ```
 
-Geriyə uyğunluq: `outputStyles` boş olduğu müddətdə köhnə
-`cavemanOutputMode.enabled` parametri `cavemanOutputMode.intensity` səviyyəsində
-`terse-prose` üslubuna uyğunlaşdırılır. Bundan sonra blok `[OmniRoute Output Styles]`
-markeri ilə başlayır; köhnə `applyCavemanOutputMode()` injektoru isə
-`[OmniRoute Caveman Output Mode]` yazısını əlavə edirdi. Marker altında mətn en, pt-BR,
-es, de, fr, it, ru, id və vi dillərində köhnə əlavə edilən mətnlə eynidir; ja və zh
-dillərində sərhədlər bəndindən əvvəl bir əlavə boşluq var. `terse-prose` pt-BR, es, de,
-fr, it, ru, zh, ja, id və vi dillərinə tərcümə olunur, buna görə müəyyən edilmiş dili
-`hu` olan sorğu, köhnə injektorun macar dilindəki mətndən istifadə etdiyi yerdə ingilis
-dilindəki mətni alır.
+Back-compat: `outputStyles` boş olarkən, köhnə `cavemanOutputMode.enabled` parametri `cavemanOutputMode.intensity`-də `terse-prose` ə xəritələr verir. Daha sonra blok `[OmniRoute Output Styles]` markerindən başlayır, burada köhnə `applyCavemanOutputMode()` injektoru `[OmniRoute Caveman Output Mode]` yazıb. Markerin altında mətn en, pt-BR, es, de, fr, it, ru, id və vi ilə köhnə inyeksiyaya uyğun gəlir; ja və zh-də sərhədlər bəndindən əvvəl bir əlavə boşluq daşıyır. `terse-prose` pt-BR, es, de, fr, it, ru, zh, ja, id və vi dillərinə tərcümə olunur, buna görə də həll olunan dili `hu` olan sorğu köhnə injektorun öz macar dilindən istifadə etdiyi ingilis mətnini alır.
 
-Çıxış üslubu dilinin seçilməsi (`outputStyles/apply.ts` daxilində
-`resolveOutputStyleLanguage()`): `languageConfig.enabled` aktiv olduqda, `autoDetect`
-sorğunun `messages` massivində mətni olan ən son istifadəçi mesajını (sətir məzmunu və
-ya məzmun hissələrinin `text` sahəsi) nümunə kimi götürür və Caveman mühərrikinin
-detektorunu (`detectCompressionLanguage()`) onun üzərində işlədir. Mətn kana işarələri
-olmadan Han simvolları ehtiva edirsə, detektor `zh` qaytarır; əks halda `it`, `pt-BR`,
-`es`, `de`, `fr`, `ru`, `ja`, `hu` və `id` arasında ən çox ipucu uyğunluğu olan dili,
-heç bir uyğunluq olmadıqda isə `en` qaytarır — təsnif edə bilmədiyi mətn üçün
-`defaultLanguage` deyil, ingilis dili seçilir və üslublar `vi` mətnini ehtiva etsə də,
-`vi` heç vaxt aşkarlanmır. Responses API gövdəsi dialoq növbələrini `input` daxilində
-saxlayır və bu hissə nümunə kimi götürülmür, buna görə əvvəlcə `defaultLanguage`, sonra
-isə ingilis dili seçilir. `messages` daxilində heç bir istifadəçi mesajında mətn
-olmadıqda və ya `autoDetect` deaktiv olduqda, əvvəlcə `defaultLanguage`, sonra isə
-ingilis dili tətbiq edilir. `languageConfig.enabled` deaktiv olduqda dil ingilis dili
-olur — sorğuya sıxılma kombinasiyası tətbiq edilmədiyi halda (sorğunun marşrutlaşdırma
-kombinasiyasına təyin edilmiş kombinasiya və ya daxili yığılmış konveyer üçün chatCore-un
-geri qayıtdığı standart sıxılma kombinasiyası): kombinasiyanın tətbiqi həmin sorğu üçün
-`languageConfig.enabled` parametrini aktivləşdirir və `defaultLanguage` parametrini
-kombinasiyanın dil paketlərinə əsasən təyin edir (saxlanmış dəyər kombinasiyanın
-paketlərindən biridirsə həmin dəyər, əks halda standart olaraq `en` olan kombinasiyanın
-ilk paketi), saxlanmış `autoDetect` parametri isə (standart olaraq aktivdir) yenə də
-tətbiq olunur. Caveman giriş mühərriki qayda paketi dilini fərqli şəkildə seçir — hər
-mətn hissəsi üçün ayrıca və avtomatik aşkarlama deaktiv olduqda `enabledPacks` ilə
-məhdudlaşdırılaraq.
+Çıxış üslubunda dil seçimi (`resolveOutputStyleLanguage()` in `outputStyles/apply.ts`): `languageConfig.enabled` açıq olduqda `autoDetect` `messages` və ya Responses `input` -dən insan istifadəçi mətnini seçir və Caveman mühərrikinin dil detektorunu (`detectCompressionLanguage()`) işlədir. O `cavemanOutputMode.cacheStableDecision` aktiv olduqda ən son mətn daşıyan istifadəçi sorğusunu və ya keşlənə bilən sorğuda birincisini oxuyur. Detektor Han simvolları olan və kana olmayan mətn üçün `zh` qaytarır; əks halda `it`, `pt-BR`, `es`, `de`, `fr`, `ru`, `ja`, `hu` və `id` ən çox işarə uyğunluğu olanı qaytarır və heç biri — mətninə uyğun gəlmədikdə `en` İngilis dilini alır, heç vaxt `defaultLanguage`, heç vaxt zq üslubu aşkar edilmir `vi` `vi` aşkar edilmir. Sorğuda insan istifadəçi mətni olmadıqda və ya `autoDetect` söndürüldükdə, `defaultLanguage`, sonra isə ingilis dili tətbiq edilir. `languageConfig.enabled` söndürüldükdə, sorğuya sıxılma kombinatı tətbiq edilmədiyi halda (sorğunun marşrutlaşdırma kombinasiyasına təyin edilmiş kombinasiya və ya defolt sıxılma kombinatı chatCore daxili yığılmış boru kəməri üçün geri düşərsə) dil ingiliscə — dır): kombinasiyanın tətbiqi həmin sorğu üçün `languageConfig.enabled` işə salır və `defaultLanguage` dən bir dilin dəyərini təyin edir. kombo paketləri, əks halda `en` üçün defolt olan kombinin ilk paketi, saxlanmış `autoDetect` isə (defolt olaraq aktivdir) hələ də tətbiq olunur. Caveman daxiletmə mühərriki hər mətn hissəsinə görə öz qayda paketinin dilini fərqli şəkildə — seçir və avtomatik aşkarlama söndürüldükdə, `enabledPacks`-də qapalıdır.
 
-Üslub × dil matrisi
-`tests/unit/compression/output-styles-i18n-matrix.test.ts` tərəfindən sabitlənir:
-kataloqdakı hər üslubun testin `BASELINE_LANGUAGES` siyahısında qeydi olmalıdır;
-lokalla məhdudlaşdırılmayan üslub pt-BR tərcüməsi ilə təqdim edilməlidir (lokalla
-məhdudlaşdırılan `terse-cjk` bu qaydadan azaddır), yalnız heç bir tərcüməsi olmayan
-üslubları saxlaya bilən `KNOWN_ENGLISH_ONLY` siyahısında olmadığı təqdirdə — siyahıya
-daxil edilmiş üslubun hər hansı tərcüməsi varsa, test uğursuz olur; həmçinin üslub
-`BASELINE_LANGUAGES` qeydində göstərilən dillərdən birini itirdikdə test uğursuz olur.
-Üslub əlavə etmək üçün
-[EXTENDING_COMPRESSION.md](./EXTENDING_COMPRESSION.md#adding-an-output-style) sənədinə
-baxın.
+Stil × dil matrisi `tests/unit/compression/output-styles-i18n-matrix.test.ts` tərəfindən bərkidilir: hər bir kataloq üslubu testin `BASELINE_LANGUAGES`-də qeyd tələb edir; `KNOWN_ENGLISH_ONLY` siyahısında qeyd edilmədiyi halda yerli-qapılı olmayan üslub pt-BR tərcüməsini göndərməlidir (yerli qapalı `terse-cjk` bu qaydadan azaddır), hansı ki, yalnız tərcüməsi olmayan üslubları saxlaya bilər — hər hansı tərcüməsi olan sadalanan üslub testdən keçmir; və stil öz `BASELINE_LANGUAGES` girişinin siyahısında olan dili itirdikdə testdən keçmir. Üslub əlavə etmək üçün [EXTENDING_COMPRESSION.md-ə](./EXTENDING_COMPRESSION.md#adding-an-output-style) baxın.
 
-### Alət Nəticəsinin Sıxılması
+### Alət Nəticələrinin Sıxılması
 
-`open-sse/services/compression/toolResultCompressor.ts` daxilindəki
-`compressToolResult()` alət nəticəsi mətnini **5 strategiya** ilə sıxır. O, strategiyaları
-bu ardıcıllıqla sınayır və yoxlaması məzmuna uyğun gələn ilk aktiv strategiya nəticəni
-müəyyən edir:
+`open-sse/services/compression/toolResultCompressor.ts` -də `compressToolResult()` alət-nəticə mətnini sıxışdırır** 5 strategiya** . Onları bu ardıcıllıqla sınayır və yoxlanışı məzmuna uyğun gələn ilk effektiv strategiya nəticəyə qərar verir:
 
-1. **`fileContent`**: 3 və ya daha çox sətirdən ibarət məzmun; bu sətirlərdən ən azı biri başlanğıcdakı
-   girintiyə məhəl qoymadan `import `, `export `, `function `, `class `,
-   `const `, `let `, `var ` və ya `return ` ilə (açar söz və ardınca boşluq), yaxud `(`
-   və ya ` (` ilə davam edən `if`, `for` və ya `while` ilə başlayırsa, ixtisar edilmiş
-   orta hissə işarələnməklə ilk 20 və son 5 sətir saxlanılır.
-2. **`grepSearch`**: `<path>:<digits>:` formasında ən azı bir sətri olan məzmunda,
-   ilk iki nöqtədən əvvəlki mətndə boşluq yoxdursa, yalnız həmin sətirlər, maksimum
-   30 sətir saxlanılır, ardınca əlavə uyğunluqların sayı və uyğunluq tapılan faylların
-   siyahısı verilir; bütün digər sətirlər silinir. Strategiyanı işə salmaq üçün belə
-   bir sətir kifayətdir, buna görə `12:30:45` kimi vaxt möhürü ilə başlayan jurnal
-   sətri də uyğun sayılır.
-3. **`shellOutput`**: ANSI CSI ardıcıllığı (`ESC[`, sonra rəqəmlər və ya nöqtəli
-   vergüllər, ardınca isə rəng kodlarında olduğu kimi hərf) və ya mətnin hər hansı
-   yerində ardınca boşluq gələn `$` ehtiva edən çıxışdan həmin ardıcıllıqlar silinir
-   (digər qaçış ardıcıllıqları, məsələn `ESC[?25l` və ya OSC pəncərə başlığı ardıcıllığı
-   saxlanılır) və ardıcıl təkrarlanan sətirlər birləşdirilməklə son 50 sətir saxlanılır.
-   Bu yoxlama `json` və `errorMessage` strategiyalarından əvvəl icra edildiyinə görə
-   belə bir `$` ehtiva edən JSON və ya xəta çıxışı `shellOutput` aktiv olduqda onlara
-   heç vaxt çatmır.
-4. **`json`**: isteğe bağlı boşluqdan sonra `{` və ya `[` ilə başlayan, sintaktik
-   təhlildən keçən və 2.000 simvoldan uzun JSON faydalı yükü xülasələşdirilir: 7-dən
-   çox elementi olan massivdə ilk 5 və son 2 element, eləcə də elementlərin ümumi sayı
-   saxlanılır; obyektdə isə ilk 20 açar saxlanılır, hər bir iç-içə obyekt və ya massiv
-   dəyəri `{…N keys}` yer tutucusu ilə əvəzlənir (massiv üçün N onun uzunluğudur) və
-   ilk 20 açardan sonra silinən açarların sayını göstərən `_remaining_<N>_keys`
-   işarələyicisi əlavə olunur. Skalyar dəyərlər bütövlükdə köçürülür, buna görə iç-içə
-   dəyərləri olmayan və 20 və ya daha az açarı olan obyekt sadəcə yenidən girintilənir —
-   minifikasiya edilmiş obyektin simvol sayı artır və o, dəyişməz saxlanılır.
-5. **`errorMessage`**: hər hansı yerində və hərf registrindən asılı olmayaraq `error:`,
-   `error ` (`no error found` nümunəsində olduğu kimi sözdən sonra boşluq), `[error]`,
-   `exception:`, `exception `, `[exception]` və ya `traceback` olan çıxışda ilk sətir,
-   sonrakı 10 sətir və son 3 sətir saxlanılır, onların arasındakı sətirlərin yerinə
-   `… [N frames elided] …` işarələyicisi qoyulur. İşarələyici yalnız ilk sətirdən sonra
-   13-dən çox sətir olduqda görünür, buna görə 14 və ya daha az sətirlik xəta çıxışı
-   qısaldılmır (12 və ya 13 sətir olduqda son 3 sətir artıq saxlanılmış sətirləri
-   təkrarlayır).
+1. **`fileContent`** : ən azı bir sətirin `import `, `export `, `function `, `class `, `const `, `let `, `var ` və ya `return ` (açar söz üstəgəl boşluq) ilə başlayan və ya `if`, `for` və ya `while` ilə başlayan, ən azı bir sətirdən ` (` `(`. və son 5 sətir, örtülmüş ortası işarələnmişdir.
+2. **`grepSearch`** : `<path>:<digits>:` formasının ən azı bir sətri ilə məzmun, burada birinci iki nöqtədən əvvəl mətndə boşluq yoxdur, yalnız bu sətirləri saxlayır, ən çoxu 30, ardınca hər hansı digər uyğunluqların sayı və uyğun gələn faylların siyahısı; hər bir digər xətt atılır. Belə bir xətt strategiyanı işə salmaq üçün kifayətdir, ona görə də `12:30:45` kimi vaxt damğası ilə başlayan jurnal xətti də sayılır.
+3. **`shellOutput`** : ANSI CSI ardıcıllığı (`ESC[` sonra rəqəmlər və ya nöqtəli vergüllər, sonra hərf, rəng kodlarında olduğu kimi) və ya mətnin hər hansı bir yerində boşluqdan sonra `$` olan çıxış həmin ardıcıllıqları itirir ( `ESC[?25l` və ya OSC pəncərə başlıq ardıcıllığı kimi digər qaçışlar, təkrarlanan sətirlər50 ilə saxlanılır) və ardıcıl 50 çökdü. Bu yoxlama `json` və `errorMessage` dən əvvəl işlədiyi üçün belə bir `$` ehtiva edən JSON və ya səhv çıxışı `shellOutput` aktiv olduqda onlara heç vaxt çatmır.
+4. **`json`** : `{` və ya `[` (isteğe bağlı boşluqdan sonra) ilə başlayan və təhlil edən 2000 simvoldan çox JSON faydalı yükü ümumiləşdirilir: 7-dən çox elementdən ibarət massiv ilk 5 və son 2 elementi və ümumi sayını saxlayır, obyekt isə ilk 20 açarını saxlayır, hər bir iç `{…N keys}` içə yerləşdirilmiş obyekt və ya aarr ilə əvəz olunur. massiv, N onun uzunluğudur) və ilk 20-dən sonra düşmüş düymələri sayan `_remaining_<N>_keys` markeri. Skalar dəyərlər bütöv surətdə kopyalanır, beləliklə, 20 və ya daha az açardan ibarət obyekt daxili dəyərləri olmayan yalnız yenidən girintilənir — kiçildilmiş bir simvol qazanır və dəyişməz qalır.
+5. **`errorMessage`** : istənilən yerdə və istənilən hərf halda, `error:`, `error ` ( `no error found` olduğu kimi boşluqdan sonra gələn söz), `[error]`, `exception:`, `exception `, `[exception]` və ya `traceback` olan çıxış, onların arasında `… [N frames elided] …` işarəsi olmaqla birinci sətri, sonrakı 10 sətri və sonuncu 3-ü saxlayır. Marker yalnız ilk sətirdən sonra 13-dən çox sətir olduqda görünür, beləliklə, 14 və ya daha az sətirdən ibarət olan xətanın çıxışı qısalmır (12 və ya 13 sətirdə son 3 təkrar sətir artıq saxlanılır).
 
-Strategiya uyğun gəldikdən sonra, heç bir qənaət təmin etməsə belə, sonrakı strategiyalar
-sınaqdan keçirilmir. Uyğun gələn strategiya təxmini tokenlərə (uzunluq ÷ 4, yuxarıya
-yuvarlaqlaşdırılır) qənaət etmədikdə — məsələn, 25 və ya daha az sətirlik koda bənzər
-fayl, yaxud 2.000 simvoldan uzun, 7 və ya daha az elementi olan JSON massivi —
-aqressiv mühərrik ilkin alət nəticəsini saxlayır: hər iki çağıran (`compressAggressive()`
-və `compressAnthropicToolResultBlock()`) `saved` 0 və ya daha az olduqda ilkin nəticəni
-saxlayır, `compressToolResult()` özü isə yenə də həmin strategiyanın çıxışını qaytarır.
-Alət nəticəsi mərhələsi son qərar deyil: mühərrikin ehtiyat xülasələşdiricisi 8.192
-simvoldan uzun `tool` və ya `function` mesajını (`maxTokensPerMessage`, 2.048, 4-ə
-vurulur) yenə də qısalda bilər.
+Heç bir şeyə qənaət etməyən bir strategiya uyğunlaşdıqdan sonra, sonrakı strategiyalar sınaqdan keçirilmir. Uyğun strategiya heç bir təxmin edilən işarələri (uzunluq ÷ 4, yuvarlaqlaşdırılmış) — məsələn, 25 və ya daha az sətirdən ibarət kod kimi faylı və ya 7 element və ya daha az — olan 2000 simvoldan çox JSON massivini yadda saxlamadıqda, aqressiv mühərrik orijinal alət nəticəsini saxlayır: həm zəng edənlər, həm də `compressAnthropicToolResultBlock()` `saved` (`compressAggressive()` ) 0 və ya aşağı, `compressToolResult()` isə hələ də həmin strategiyanın nəticəsini qaytarır. Alət-nəticə addımı son söz deyil: mühərrikin ehtiyat xülasəsi hələ də 8192 simvoldan (`maxTokensPerMessage`, 2048, dəfə 4) uzun `tool` və ya `function` mesajını qısalda bilər.
 
-#### Nə vaxt istifadə edilməlidir
+#### Nə vaxt istifadə etməli
 
-Alət nəticəsinin sıxılması aqressiv mühərrikin 1-ci mərhələsidir (`compressAggressive()`,
-`open-sse/services/compression/aggressive.ts`), buna görə o, Aqressiv rejimdə və
-yığılmış konveyerin `aggressive` mərhələsində işləyir. O, OpenAI formatlı `tool` və
-`function` mesajlarını, eləcə də Anthropic `tool_result` bloklarının daxilindəki mətni
-sıxır. Hər strategiyanın `aggressive.toolStrategies` altında ayrıca keçidi var və
-hamısı standart olaraq aktivdir. İdarə panelində sıxılma aktiv və standart rejim
-Aqressiv olduqda keçidlər Caveman səhifəsinin **Qabaqcıl** görünüşündə yerləşir.
+Alət nəticəsində sıxılma aqressiv mühərrikin 1-ci pilləsidir ( `open-sse/services/compression/aggressive.ts`-da `compressAggressive()` ), ona görə də o, Aqressiv rejimdə və yığılmış boru kəmərinin `aggressive` addımında işləyir. O, OpenAI formalı `tool` və `function` mesajlarını və Anthropic `tool_result` bloklarındakı mətni sıxışdırır. Hər bir strategiyanın `aggressive.toolStrategies` altında öz açarı var, hamısı standart olaraq aktivdir. İdarə panelində açarlar Caveman səhifəsindədir** Qabaqcıl** sıxılma aktiv olduqda və defolt rejim Aqressiv olduqda baxın.
 
-### Yığılmış konveyer
+### Yığılmış boru kəməri
 
-Yığılmış rejim **bir neçə mühərriki ardıcıllıqla** işlədir — adətən əvvəlcə RTK
-(alət çıxışında 60-90% qənaət), sonra isə qalan mətndə Caveman (girişdə təxminən 46%
-qənaət). Birləşdirildikdə bu, **78-95% uyğun diapazon** deməkdir (yuxarıdakı Yuxarı
-Axın Qənaətləri Riyaziyyatına baxın): `1 - (1 - 0.60..0.90) × (1 - 0.46)` orta hesabla
-≈89% təşkil edir.
+Yığılmış rejim işləyir** ardıcıl olaraq çoxlu mühərriklər** — adətən əvvəlcə RTK (alət çıxışında 60-90% qənaət), sonra qalan mətndə Caveman (~ 46% daxiletmə qənaəti). Bəstələnmiş, yəni** 78-95% uyğun diapazon** (yuxarıda Yuxarı Əmanət Riyaziyyatına baxın): `1 - (1 - 0.60..0.90) × (1 - 0.46)` orta hesabla ≈ 89%.
 
 #### Necə işləyir
 
 ```
-Giriş (1000 token)
-  → RTK (əmri nəzərə alan filtr) → 200 token
-    → Caveman (doldurucu mətnin silinməsi) → 108 token
-  → Çıxış (108 token, ~89% qənaət)
+Input (1000 tokens)
+  → RTK (command-aware filter) → 200 tokens
+    → Caveman (filler removal) → 108 tokens
+  → Output (108 tokens, ~89% savings)
 ```
 
-#### Nə vaxt istifadə edilməlidir
+#### Nə vaxt istifadə etməli
 
-Yığılmış rejimi aşağıdakı hallarda istifadə edin:
+Yığılmış rejimdən istifadə edin:
 
-- Alətlərdən intensiv istifadə edilən iş axınları (agent əsaslı kodlaşdırma, araşdırma)
+- Alət-ağır iş axınları (agent kodlaşdırma, araşdırma)
 - Xərclərə həssas toplu emal
-- Maksimum token qənaətinə ehtiyac olduqda
+- Maksimum token qənaətinə ehtiyacınız olduqda
 
-Yığılmış konveyerlər qlobal `stackedPipeline` sıxılma parametri vasitəsilə və ya
-marşrutlaşdırma kombinasiyasına təyin edilmiş adlandırılmış sıxılma kombinasiyası
-vasitəsilə konfiqurasiya edilir (yuxarıdakı Kombinasiya üzrə Yenidən Müəyyənləşdirməyə
-baxın) — avtomatik kombinasiya `modePack` sahəsi vasitəsilə deyil (həmin sahə yalnız
-avtomatik kombinasiya üçün model seçiminin çəkilərini dəyişir və `stacked` etibarlı
-paket adı deyil).
+Yığılmış boru kəmərləri qlobal `stackedPipeline` sıxılma parametrləri vasitəsilə və ya marşrutlaşdırma kombinasiyasına təyin edilmiş adlandırılmış sıxılma kombinasiyası vasitəsilə konfiqurasiya edilir (yuxarıda Kombo Başına Dəyişdirməyə baxın) — avtomatik kombinasiya `modePack` vasitəsilə deyil (bu sahə yalnız avtomatik kombinasiya modelinin seçimini yenidən çəkilər və `stacked` etibarlı paket adı deyil).
 
 ---
 

@@ -19,6 +19,7 @@ import {
   resolveWebSessionImportApiKey,
 } from "@/shared/providers/webSessionCredentials";
 import { rejectRetiredCommonChatGptWebProvider } from "@/lib/providers/chatgptWebRetirementResponse";
+import { normalizeChatGptWebStorageState } from "@omniroute/open-sse/utils/chatgptWebExecutorAdapter.ts";
 
 export async function POST(request: Request) {
   const authError = await requireManagementAuth(request);
@@ -66,7 +67,7 @@ export async function POST(request: Request) {
     try {
       const providerSpecificData = buildProviderSpecificData(requirement, entry.credential);
 
-      if (!hasUsableWebSessionCredential(provider, providerSpecificData)) {
+      if (!isUsableCredential(provider, providerSpecificData, entry.credential)) {
         throw new Error(
           `Credential does not match expected format for ${requirement.credentialName}`
         );
@@ -151,6 +152,22 @@ export async function POST(request: Request) {
     },
     { status: 200 }
   );
+}
+
+// The executor reads a chatgpt-web credential as Playwright storage-state JSON only, so a raw
+// Cookie header (or any text it cannot parse) would give a connection that answers 401 on every call.
+function isUsableCredential(
+  provider: string,
+  providerSpecificData: Record<string, unknown>,
+  credential: string
+): boolean {
+  if (!hasUsableWebSessionCredential(provider, providerSpecificData)) return false;
+  if (provider !== "chatgpt-web") return true;
+  try {
+    return normalizeChatGptWebStorageState(JSON.parse(credential)).cookies.length > 0;
+  } catch {
+    return false;
+  }
 }
 
 function buildProviderSpecificData(

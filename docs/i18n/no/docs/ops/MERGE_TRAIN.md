@@ -4,68 +4,63 @@
 
 ---
 
-Siden v3.8.49 (WS3.2/WS3.4 i kvalitets-/hastighetsplanen) er standardbanen for fletting av
-gjennomgåtte PR-er inn i `release/vX.Y.Z` **Mergify-flettekøen** (`.mergify.yml`);
-det **manuelle flettetoget** som er dokumentert nedenfor, er RESERVELØSNINGEN — brukt under hendelser,
-utgivelsesfrys eller hvis Mergifys Open Source-plan noen gang endres.
+## Lander på en slippgren
 
-## Standardbane: Mergify-køen
+Omni-køen styrer landinger i `release/vX.Y.Z`. Les `mode` på toppnivå i `config/merge-queue/config.json` på standardgrenen før du lander en PR. Se [Omni-Queue](OMNI_QUEUE.md).
 
-1. PR-en gjennomgås/får grønt lys av kampanjene og godkjennes gjennom eierens ⭐-port
-   før fletting (rapporten + avgjørelse per element — se `/merge-prs` trinn 0.75).
-2. Eieren (eller økten som handler på grunnlag av eierens avgjørelse) legger til **`queue`**-
-   etiketten. Etiketten ER flettegodkjenningen; Mergify utfører den bare.
-3. Mergify grupperer opptil 10 PR-er i kø, validerer gruppen mot hurtigportene
-   og fletter dem inn (squash). En rød gruppe **halveres automatisk** — den problematiske PR-en
-   isoleres etter ~log2(N) revalideringer og fjernes fra køen; resten fortsetter.
-4. Etter fletting validerer den kontinuerlige release-green-arbeidsflyten den nye spissen ved push
-   og oppretter en attribusjonssak hvis kombinasjonen førte til en regresjon (aldri automatisk tilbakestilling).
+- **`shadow`** kjører validering og overlater landing til en manuell sammenslåing. Påfør `omni-queue` på den godkjente PR på dens siste hode. Sjekk kvalifisering med `npm run queue -- why <PR>`. Vent på dommen for det hodet i `npm run queue -- history --base <branch>`. Fortsett på `would-land`. På `culprit-found` eller `would-dequeue`, hold sammenslåingen og fiks årsaken.
+- **Skyggeunntak.** Et tog med grønn full CI mot gjeldende basespiss kan fortsette uten egen kødom. Det samme unntaket gjelder når PR hodet allerede inneholder den gjeldende basespissen.
+- **`live`** bruker `omni-queue` etiketten for å utløse landing. Køen alene lander PR. La sammenslåingskommandoer og direkte push til køen.
 
-Sikkerhetsmekanismer (gjenspeiler `CLAUDE.md`’s absolutte regler nr. 21/22):
+Hver landing krever eierens autorisasjon og de gjeldende nødvendige sjekkene. Påfør `omni-queue` først etter at eieren har godkjent landing. PRs i kø som berører beskyttede stier krever også eierens `protected-approved` avgjørelse for den PR.
 
-- **Utgivelsesfrys aktiv** → IKKE merk PR-er som er rettet mot den fryste grenen; endre først målet til
-  den aktive `release/vX+1`.
-- **En annen økts pågående PR** → merk den aldri; bare eierøkten setter sitt eget arbeid
-  i kø.
-- Differ som bare inneholder tester, og PR-er med `hotfix`-etiketten kjører allerede redusert CI (se
-  `RELEASE_CHECKLIST.md` → Hotfix Fast-Lane); købetingelsene godtar sjekksettet som
-  faktisk ble kjørt (`#check-failure=0` + `#check-pending=0`).
+Regelsettet "Krev grønne porter på den aktive utgivelsen" krever grønne `Gate / CI` og `Gate / Quality` på hodet. Bruk aldri `--admin` for å omgå en rød port. En frigjøringsfryseblokk smelter sammen i den frosne grenen. Se [hard regel 21](HARD_RULES_DETAIL.md). Ikke merk, slå sammen eller trykk til en pull-forespørsel om at en annen økt fungerer. Se [hard regel 22](HARD_RULES_DETAIL.md).
 
-## Reserveløsning: det manuelle flettetoget
+## Forespørselen om togtrekk
 
-Brukes når køen er utilgjengelig. Dette formaliserer praksisen som behandlet 33 PR-er på
-én dag under v3.8.47-syklusen:
+1. Start en toggren ved den nåværende utløserbasespissen. Integrer de eksakte godkjente medlemshodene ved å bruke merge commits. Bevar deres forpliktelseshistorie ved å unngå squash og rebase.
+2. Åpne en trekkforespørsel for toggrenen. Bekreft at PR med sin egen fulle CI på den gjeldende basespissen. Kontroller basespissen og de godkjente medlemshodene på nytt før landing. Oppdater toget og dets CI når den validerte kandidaten endres.
+3. Land toget PR med en merge commit under gjeldende kømodus. I live-modus bevarer køens `merge-ff` landingsmetode sammenslåingsforpliktelsene. De originale medlemshodene blir tilgjengelige fra utgivelsesgrenen. GitHub merker medlemmet PRs som slått sammen og forpliktelsene beholder sine forfattere.
 
-1. **Sett sammen gruppen** (~10–30 gjennomgåtte+godkjente PR-er). Se etter `linked:`-kollisjoner
-   (samme `tap.testFiles`, samme CHANGELOG-bolker) og kjør disse sekvensielt.
-2. **Valider ÉN GANG**: I et isolert worktree basert på utgivelsesspissen flettes alle gruppens
-   head-er lokalt, og kjør deretter testpakken tilsvarende en utgivelse
-   (`npm run check:release-green`, legg til `--with-build` før en utgivelse).
-   `scripts/release/merge-train.sh <base> <PR#>…` automatiserer trinn 1–2 (PR-er med
-   konflikter støtes ut, toget fortsetter). Full modus kjører `npm run test:unit` — den
-   maskintilpassede kjøreren (`--test-concurrency=20`), **ikke** de to sekvensielle CI-delene
-   med 4 kjerner, som kjørte den dominerende fasen på ~25 % av en maskin med 16 kjerner (rettet
-   2026-07-18). `--fast` (tømming av svært store tog i løpet av dagen, eiergodkjent 2026-07-18)
-   beholder alle statiske porter + vitest, men kjører bare node:test-filene som er endret av
-   PR-ene om bord; HELE testpakken må fortsatt kjøres minst én gang per dag på den
-   akkumulerte spissen (ett tog uten `--fast`).
-3. **Grønt** → flett PR-ene i rekkefølge (kontroller `state,headRefOid` på nytt før hver —
-   en PR der head har flyttet seg, går tilbake til gjennomgang). Bevis at nettdiffen fra hver fletting er
-   PR-ens egen endring (ingen automatiske tilbakestillinger ved konfliktløsning: kontroller `git diff --stat` for
-   slettinger utenfor omfanget).
-4. **Rødt** → halver gruppen (valider hver halvdel) i stedet for å revalidere
-   én etter én; send den problematiske PR-en tilbake til gjennomgangskøen med dokumentasjonen.
-5. **Aldri**: flett inn i den fryste grenen under en utgivelsesfrys; bruk `git stash` noe sted;
-   kjør hele CI på nytt i håp om at en rød status forsvinner (regel: rødt er informasjon).
+Et offentlig eksempel er [PR #21071](https://github.com/cheaper-inference/OmniRoute/pull/21071). Den kombinerte 18 medlemmer PRs og landet med en fusjonsforpliktelse 2026-11-24.
 
-## Nivåinndeling (hvorfor køen er trygg med bare hurtigporter)
+En sync-back fra `main` til neste utgivelsesgren lander også gjennom en merge commit. Bevaring av `main` forfedre er nødvendig for senere sync-backs. Se [Worktree Isolering](WORKTREE_ISOLATION.md#sync-back-landings-are-merge-commits-never-squash).
 
-- **Per PR** (quality.yml-hurtigporter): TIA-berørte tester + full enhetstest med 4 deler +
-  vitest + lint-samling + typecheck + integritetskontroll av dokumentasjon/endringslogg.
-- **Per gruppe/spiss** (kontinuerlig release-green): `--quick`-HARD-porter ved hver push til
-  utgivelsesgrenen; fullstendige `--with-build --full-ci`-gjennomkjøringer 3×/dag.
-- **Per utgivelse** (ci.yml på utgivelses-PR-en): den komplette matrisen inkl. E2E ×9,
-  pakkeartefakt + oppstarts-røyktest av tarball, coverage/ratchets.
+## Den lokale sammenslåingstogvalidatoren
 
-Ingenting valideres mindre enn før — den tunge testflaten kjøres bare per gruppe/spiss
-i stedet for per PR, og det er dette som fjerner O(N)-rundturene.
+```bash
+scripts/release/merge-train.sh [--plan] [--fast] <base-branch> <PR#> [<PR#>...]
+```
+
+Validatoren henter base- og PR hodene og kombinerer dem i et engangsarbeidstre. Den kjører paritetssuiten sin én gang på det resulterende treet. En mislykket head-henting eller merge-konflikt løser ut den PR og skriptet fortsetter med den gjenværende PRs.
+
+- **`--plan`** skriver ut den valgte modusens trinn og avslutter uten å opprette et arbeidstre eller kontakte fjernkontrollen. Kombiner den med `--fast` for å inspisere den raske planen.
+- **`--fast`** kjører de vanlige statiske portene, de valgte endrede `node:test` filene under `tests/unit/`, og `npm run test:vitest`. Kjør en full lokal validering minst én gang om dagen på den akkumulerte spissen når du bruker hurtigmodus.
+- **Full modus** legger til de fullstendige statiske portene og kjører `npm run test:unit` og `npm run test:vitest`.
+
+En sviktende statisk port kjøres på nytt på den uberørte basen hvis basesonden er tilgjengelig. Skriptet rapporterer nedarvede feil og fortsetter når hver gjenkjent bruddlinje også vises på basen og det totale antallet ikke har vokst.
+
+| Gå  | Betydning                                                                                                                               |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `0` | Printet planen eller fullførte suiten. Suitesammendraget viser eventuelle nedarvede statiske feil og utkastede PRs.                     |
+| `1` | Ugyldige argumenter, ingen Git-utsjekking, mislykket forhåndskontroll eller ingen PR boarded.                                           |
+| `2` | En suite-sjekk mislyktes og kvalifiserte ikke som arvet. Operatøren kan dele opp partiet, kaste ut den fornærmende PR og kjøre på nytt. |
+
+Et lokalt pass gir kun diagnostisk bevis for eierens dokumentasjon. Hver landing krever fortsatt eierautorisasjon, egne nødvendige kontroller og skyggekødommen når det er aktuelt.
+
+## Tiering
+
+- **Per PR.** CI og kvalitetskontroller basert på de endrede banene. Code PRs kjører raske kvalitetsporter og påvirkede tester, med separate enhets- og Vitest -jobber i CI.
+- **Per køkandidat.** CI og Quality kjører hele profilen for den sammensatte kandidaten på sin køref.
+- **Per utløserspiss.** Release-Green kjører raske harde porter på dytt som matcher banefiltrene. Tre planlagte kjøringer per dag bruker full sveip for utgivelsesgrenen.
+- **Per utgivelse.** Den fullstendige CI matrisen inkluderer E2E skår, pakkevalidering, tarballstøvelrøyk og dekningssjekker. Se [utgivelsessjekklisten](RELEASE_CHECKLIST.md).
+
+## Forutsetninger for fersk utsjekking for `merge-train.sh`
+
+Preflighten kjører før du oppretter arbeidstrær. Installer avhengigheter med `npm ci`. Bekreft at `node_modules/.bin/tsc` er kjørbar og at `node_modules/node_modules` er fraværende. Sjekk at `node_modules/.bin/bun --version` lykkes.
+
+Hvis Bun etterinstallasjonen ble hoppet over, kjør `(cd node_modules/bun && node install.js)`. Leverandørens konsistens og kjente symbolkontroller bruker Bun. Validatoren kjører `npm run check:cycles:ratchet` som en blokkerende port. Den frittstående `npm run check:cycles` kommandoen er rådgivende.
+
+## Historie
+
+Mergify-flettingskøen ble trukket tilbake 2026-11-19.

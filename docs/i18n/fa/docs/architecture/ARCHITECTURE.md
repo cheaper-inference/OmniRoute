@@ -4,83 +4,81 @@
 
 ---
 
-🌐 **Languages:** 🇺🇸 [English](../../../../architecture/ARCHITECTURE.md) · 🇪🇹 [am](../../../am/docs/architecture/ARCHITECTURE.md) · 🇸🇦 [ar](../../../ar/docs/architecture/ARCHITECTURE.md) · 🇦🇿 [az](../../../az/docs/architecture/ARCHITECTURE.md) · 🇧🇬 [bg](../../../bg/docs/architecture/ARCHITECTURE.md) · 🇧🇩 [bn](../../../bn/docs/architecture/ARCHITECTURE.md) · 🇧🇦 [bs](../../../bs/docs/architecture/ARCHITECTURE.md) · 🇨🇿 [cs](../../../cs/docs/architecture/ARCHITECTURE.md) · 🇩🇰 [da](../../../da/docs/architecture/ARCHITECTURE.md) · 🇩🇪 [de](../../../de/docs/architecture/ARCHITECTURE.md) · 🇬🇷 [el](../../../el/docs/architecture/ARCHITECTURE.md) · 🇪🇸 [es](../../../es/docs/architecture/ARCHITECTURE.md) · 🇪🇪 [et](../../../et/docs/architecture/ARCHITECTURE.md) · 🇫🇮 [fi](../../../fi/docs/architecture/ARCHITECTURE.md) · 🇫🇷 [fr](../../../fr/docs/architecture/ARCHITECTURE.md) · 🇮🇪 [ga](../../../ga/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [gu](../../../gu/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ha](../../../ha/docs/architecture/ARCHITECTURE.md) · 🇮🇱 [he](../../../he/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [hi](../../../hi/docs/architecture/ARCHITECTURE.md) · 🇭🇷 [hr](../../../hr/docs/architecture/ARCHITECTURE.md) · 🇭🇺 [hu](../../../hu/docs/architecture/ARCHITECTURE.md) · 🇦🇲 [hy](../../../hy/docs/architecture/ARCHITECTURE.md) · 🇮🇩 [id](../../../id/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [ig](../../../ig/docs/architecture/ARCHITECTURE.md) · 🇮🇹 [it](../../../it/docs/architecture/ARCHITECTURE.md) · 🇯🇵 [ja](../../../ja/docs/architecture/ARCHITECTURE.md) · 🇬🇪 [ka](../../../ka/docs/architecture/ARCHITECTURE.md) · 🇰🇭 [km](../../../km/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [kn](../../../kn/docs/architecture/ARCHITECTURE.md) · 🇰🇷 [ko](../../../ko/docs/architecture/ARCHITECTURE.md) · 🇱🇹 [lt](../../../lt/docs/architecture/ARCHITECTURE.md) · 🇱🇻 [lv](../../../lv/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ml](../../../ml/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [mr](../../../mr/docs/architecture/ARCHITECTURE.md) · 🇲🇾 [ms](../../../ms/docs/architecture/ARCHITECTURE.md) · 🇲🇹 [mt](../../../mt/docs/architecture/ARCHITECTURE.md) · 🇲🇲 [my](../../../my/docs/architecture/ARCHITECTURE.md) · 🇳🇵 [ne](../../../ne/docs/architecture/ARCHITECTURE.md) · 🇳🇱 [nl](../../../nl/docs/architecture/ARCHITECTURE.md) · 🇳🇴 [no](../../../no/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [or](../../../or/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [pa](../../../pa/docs/architecture/ARCHITECTURE.md) · 🇵🇭 [phi](../../../phi/docs/architecture/ARCHITECTURE.md) · 🇵🇱 [pl](../../../pl/docs/architecture/ARCHITECTURE.md) · 🇵🇹 [pt](../../../pt/docs/architecture/ARCHITECTURE.md) · 🇧🇷 [pt-BR](../../../pt-BR/docs/architecture/ARCHITECTURE.md) · 🇷🇴 [ro](../../../ro/docs/architecture/ARCHITECTURE.md) · 🇷🇺 [ru](../../../ru/docs/architecture/ARCHITECTURE.md) · 🇱🇰 [si](../../../si/docs/architecture/ARCHITECTURE.md) · 🇸🇰 [sk](../../../sk/docs/architecture/ARCHITECTURE.md) · 🇸🇮 [sl](../../../sl/docs/architecture/ARCHITECTURE.md) · 🇷🇸 [sr](../../../sr/docs/architecture/ARCHITECTURE.md) · 🇸🇪 [sv](../../../sv/docs/architecture/ARCHITECTURE.md) · 🇰🇪 [sw](../../../sw/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [ta](../../../ta/docs/architecture/ARCHITECTURE.md) · 🇮🇳 [te](../../../te/docs/architecture/ARCHITECTURE.md) · 🇹🇭 [th](../../../th/docs/architecture/ARCHITECTURE.md) · 🇹🇷 [tr](../../../tr/docs/architecture/ARCHITECTURE.md) · 🇺🇦 [uk-UA](../../../uk-UA/docs/architecture/ARCHITECTURE.md) · 🇵🇰 [ur](../../../ur/docs/architecture/ARCHITECTURE.md) · 🇺🇿 [uz](../../../uz/docs/architecture/ARCHITECTURE.md) · 🇻🇳 [vi](../../../vi/docs/architecture/ARCHITECTURE.md) · 🇳🇬 [yo](../../../yo/docs/architecture/ARCHITECTURE.md) · 🇨🇳 [zh-CN](../../../zh-CN/docs/architecture/ARCHITECTURE.md) · 🇹🇼 [zh-TW](../../../zh-TW/docs/architecture/ARCHITECTURE.md)
-
-_آخرین بهروزرسانی: 2026-06-28_
+🌐 **زبانها:** 🇺🇸 [انگلیسی](./ARCHITECTURE.md) | 🇪🇹 [امهری](../i18n/am/docs/architecture/ARCHITECTURE.md) | 🇸🇦 [عربی](../i18n/ar/docs/architecture/ARCHITECTURE.md) | 🇦🇿 [آذربایجانی](../i18n/az/docs/architecture/ARCHITECTURE.md) | 🇧🇬 [بلغاری](../i18n/bg/docs/architecture/ARCHITECTURE.md) | 🇧🇩 [بنگالی](../i18n/bn/docs/architecture/ARCHITECTURE.md) | 🇧🇦 [بوسنیایی](../i18n/bs/docs/architecture/ARCHITECTURE.md) | 🇨🇿 [چکی](../i18n/cs/docs/architecture/ARCHITECTURE.md) | 🇩🇰 [دانمارکی](../i18n/da/docs/architecture/ARCHITECTURE.md) | 🇩🇪 [آلمانی](../i18n/de/docs/architecture/ARCHITECTURE.md) | 🇬🇷 [یونانی](../i18n/el/docs/architecture/ARCHITECTURE.md) | 🇪🇸 [اسپانیایی](../i18n/es/docs/architecture/ARCHITECTURE.md) | 🇪🇪 [استونیایی](../i18n/et/docs/architecture/ARCHITECTURE.md) | 🇮🇷 [فارسی](../i18n/fa/docs/architecture/ARCHITECTURE.md) | 🇫🇮 [فنلاندی](../i18n/fi/docs/architecture/ARCHITECTURE.md) | 🇫🇷 [فرانسوی](../i18n/fr/docs/architecture/ARCHITECTURE.md) | 🇮🇪 [ایرلندی](../i18n/ga/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [گجراتی](../i18n/gu/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [هوسایی](../i18n/ha/docs/architecture/ARCHITECTURE.md) | 🇮🇱 [عبری](../i18n/he/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [هندی](../i18n/hi/docs/architecture/ARCHITECTURE.md) | 🇭🇷 [کرواتی](../i18n/hr/docs/architecture/ARCHITECTURE.md) | 🇭🇺 [مجاری](../i18n/hu/docs/architecture/ARCHITECTURE.md) | 🇦🇲 [ارمنی](../i18n/hy/docs/architecture/ARCHITECTURE.md) | 🇮🇩 [اندونزیایی](../i18n/id/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [ایگبو](../i18n/ig/docs/architecture/ARCHITECTURE.md) | 🇮🇹 [ایتالیایی](../i18n/it/docs/architecture/ARCHITECTURE.md) | 🇯🇵 [ژاپنی](../i18n/ja/docs/architecture/ARCHITECTURE.md) | 🇬🇪 [گرجی](../i18n/ka/docs/architecture/ARCHITECTURE.md) | 🇰🇭 [خِمِری](../i18n/km/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [کانّادا](../i18n/kn/docs/architecture/ARCHITECTURE.md) | 🇰🇷 [کرهای](../i18n/ko/docs/architecture/ARCHITECTURE.md) | 🇱🇹 [لیتوانیایی](../i18n/lt/docs/architecture/ARCHITECTURE.md) | 🇱🇻 [لتونیایی](../i18n/lv/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [مالایالم](../i18n/ml/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [مراتی](../i18n/mr/docs/architecture/ARCHITECTURE.md) | 🇲🇾 [مالایی](../i18n/ms/docs/architecture/ARCHITECTURE.md) | 🇲🇹 [مالتی](../i18n/mt/docs/architecture/ARCHITECTURE.md) | 🇲🇲 [برمهای](../i18n/my/docs/architecture/ARCHITECTURE.md) | 🇳🇵 [نپالی](../i18n/ne/docs/architecture/ARCHITECTURE.md) | 🇳🇱 [هلندی](../i18n/nl/docs/architecture/ARCHITECTURE.md) | 🇳🇴 [نروژی](../i18n/no/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [اُدیا](../i18n/or/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [پنجابی](../i18n/pa/docs/architecture/ARCHITECTURE.md) | 🇵🇭 [فیلیپینی](../i18n/phi/docs/architecture/ARCHITECTURE.md) | 🇵🇱 [لهستانی](../i18n/pl/docs/architecture/ARCHITECTURE.md) | 🇵🇹 [پرتغالی (پرتغال)](../i18n/pt/docs/architecture/ARCHITECTURE.md) | 🇧🇷 [پرتغالی (برزیل)](../i18n/pt-BR/docs/architecture/ARCHITECTURE.md) | 🇷🇴 [رومانیایی](../i18n/ro/docs/architecture/ARCHITECTURE.md) | 🇷🇺 [روسی](../i18n/ru/docs/architecture/ARCHITECTURE.md) | 🇱🇰 [سینهالی](../i18n/si/docs/architecture/ARCHITECTURE.md) | 🇸🇰 [اسلواکی](../i18n/sk/docs/architecture/ARCHITECTURE.md) | 🇸🇮 [اسلوونیایی](../i18n/sl/docs/architecture/ARCHITECTURE.md) | 🇷🇸 [صربی](../i18n/sr/docs/architecture/ARCHITECTURE.md) | 🇸🇪 [سوئدی](../i18n/sv/docs/architecture/ARCHITECTURE.md) | 🇰🇪 [سواحیلی](../i18n/sw/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [تامیل](../i18n/ta/docs/architecture/ARCHITECTURE.md) | 🇮🇳 [تلوگو](../i18n/te/docs/architecture/ARCHITECTURE.md) | 🇹🇭 [تایلندی](../i18n/th/docs/architecture/ARCHITECTURE.md) | 🇹🇷 [ترکی](../i18n/tr/docs/architecture/ARCHITECTURE.md) | 🇺🇦 [اوکراینی](../i18n/uk-UA/docs/architecture/ARCHITECTURE.md) | 🇵🇰 [اردو](../i18n/ur/docs/architecture/ARCHITECTURE.md) | 🇺🇿 [ازبکی](../i18n/uz/docs/architecture/ARCHITECTURE.md) | 🇻🇳 [ویتنامی](../i18n/vi/docs/architecture/ARCHITECTURE.md) | 🇳🇬 [یوروبا](../i18n/yo/docs/architecture/ARCHITECTURE.md) | 🇨🇳 [چینی (سادهشده)](../i18n/zh-CN/docs/architecture/ARCHITECTURE.md) | 🇹🇼 [چینی (سنتی)](../i18n/zh-TW/docs/architecture/ARCHITECTURE.md)
 
 ## خلاصه اجرایی
 
-OmniRoute یک درگاه مسیریابی هوش مصنوعی محلی و داشبورد مبتنی بر Next.js است.
-این سامانه یک نقطه پایانی سازگار با OpenAI (`/v1/*`) ارائه میدهد و ترافیک را با قابلیتهای تبدیل، جایگزینی، نوسازی توکن و ردیابی مصرف، میان چندین ارائهدهنده بالادستی مسیریابی میکند.
+OmniRoute یک دروازه مسیریابی و داشبورد محلی هوش مصنوعی است که بر پایه Next.js ساخته شده است.
+این سامانه یک نقطه پایانی سازگار با OpenAI (`/v1/*`) ارائه میدهد و ترافیک را با قابلیتهای ترجمه، بازگشت خودکار، نوسازی توکن و ردیابی مصرف، میان چندین ارائهدهنده بالادستی مسیریابی میکند.
 
 قابلیتهای اصلی:
 
-- سطح API سازگار با OpenAI برای CLI/ابزارها (355 ارائهدهنده، 108 اجراکننده)
-- تبدیل درخواست/پاسخ میان قالبهای ارائهدهندگان
-- جایگزینی ترکیب مدلها (دنبالهای از چند مدل)
-- گامهای ساختاریافته ترکیب (`provider + model + connection`) با ترتیبدهی زمان اجرا بر اساس `compositeTiers`
-- جایگزینی در سطح حساب (چند حساب برای هر ارائهدهنده)
-- بررسی اولیه سهمیه و انتخاب حساب P2C آگاه از سهمیه در مسیر اصلی چت
-- مدیریت اتصال به ارائهدهندگان از طریق OAuth و کلید API (22 ماژول ارائهدهنده OAuth)
-- تولید embedding از طریق `/v1/embeddings` (18 ارائهدهنده)
-- تولید تصویر از طریق `/v1/images/generations` (بیش از 10 ارائهدهنده، بیش از 20 مدل)
-- رونویسی صوت از طریق `/v1/audio/transcriptions` (18 ارائهدهنده)
-- تبدیل متن به گفتار از طریق `/v1/audio/speech` (24 ارائهدهنده داخلی)
+- سطح API سازگار با OpenAI برای CLI/tools (541 ارائه دهنده، 159 ماژول اجرایی)
+- ترجمه درخواست/پاسخ میان قالبهای ارائهدهندگان
+- بازگشت ترکیبی مدلها (توالی چندمدلی)
+- گامهای ترکیبی ساختاریافته (`provider + model + connection`) با ترتیبدهی زمان اجرا بر اساس `compositeTiers`
+- بازگشت در سطح حساب (چند حساب برای هر ارائهدهنده)
+- پیشبررسی سهمیه و انتخاب حساب P2C آگاه از سهمیه در مسیر اصلی گفتوگو
+- مدیریت اتصال ارائهدهندگان OAuth و کلید API (۲۷ ماژول ارائهدهنده OAuth)
+- تولید embedding از طریق `/v1/embeddings` (۱۸ ارائهدهنده)
+- تولید تصویر از طریق `/v1/images/generations` (بیش از ۱۰ ارائهدهنده، بیش از ۲۰ مدل)
+- رونویسی صوت از طریق `/v1/audio/transcriptions` (۱۸ ارائهدهنده)
+- تبدیل متن به گفتار از طریق `/v1/audio/speech` (۲۴ ارائهدهنده داخلی)
 - تولید ویدئو از طریق `/v1/videos/generations` (ComfyUI + SD WebUI)
 - تولید موسیقی از طریق `/v1/music/generations` (ComfyUI)
-- جستوجوی وب از طریق `/v1/search` (20 ارائهدهنده)
+- جستوجوی وب از طریق `/v1/search` (۲۰ ارائهدهنده)
 - تعدیل محتوا از طریق `/v1/moderations`
 - رتبهبندی مجدد از طریق `/v1/rerank`
-- تجزیه برچسب تفکر (`<think>...</think>`) برای مدلهای استدلالی
-- پاکسازی پاسخ برای سازگاری دقیق با SDK مربوط به OpenAI
+- تجزیه برچسبهای تفکر (`<think>...</think>`) برای مدلهای استدلالی
+- پاکسازی پاسخ برای سازگاری سختگیرانه با SDKهای OpenAI
 - نرمالسازی نقشها (developer→system، system→user) برای سازگاری میان ارائهدهندگان
 - تبدیل خروجی ساختاریافته (json_schema → Gemini responseSchema)
-- ماندگاری محلی برای ارائهدهندگان، کلیدها، نامهای مستعار، ترکیبها، تنظیمات و قیمتگذاری (122 ماژول DB)
-- ردیابی مصرف/هزینه و ثبت درخواستها
-- همگامسازی ابری اختیاری برای همگامسازی وضعیت میان چند دستگاه
-- فهرست مجاز/مسدود IP برای کنترل دسترسی به API
-- مدیریت بودجه تفکر (عبور مستقیم/خودکار/سفارشی/تطبیقی)
-- تزریق سراسری پرامپت سیستمی
-- ردیابی نشست و انگشتنگاری
-- محدودسازی نرخ پیشرفته برای هر حساب، با پروفایلهای مختص هر ارائهدهنده
-- الگوی قطعکننده مدار برای تابآوری ارائهدهنده
-- محافظت در برابر ازدحام ناگهانی با قفلگذاری mutex
-- کش حذف درخواستهای تکراری مبتنی بر امضا
-- لایه دامنه: قواعد هزینه، سیاست جایگزینی، سیاست قفلکردن
-- Context Relay: خلاصههای تحویل نشست برای حفظ تداوم هنگام چرخش حسابها
-- ماندگاری وضعیت دامنه (کش نوشتن همزمان SQLite برای جایگزینیها، بودجهها، قفلها و قطعکنندههای مدار)
-- موتور سیاستگذاری برای ارزیابی متمرکز درخواستها (قفلکردن → بودجه → جایگزینی)
+- ماندگاری محلی ارائهدهندگان، کلیدها، نامهای مستعار، ترکیبها، تنظیمات و قیمتگذاری (۱۲۲ ماژول DB)
+- ردیابی مصرف/هزینه و ثبت گزارش درخواستها
+- همگامسازی ابری اختیاری برای همگامسازی چنددستگاهی/وضعیت
+- فهرست مجاز/مسدود IP برای کنترل دسترسی API
+- مدیریت بودجه تفکر (passthrough/auto/custom/adaptive)
+- تزریق سراسری اعلان سیستمی
+- ردیابی نشست و اثرانگشتگیری
+- محدودسازی نرخ پیشرفته برای هر حساب با پروفایلهای اختصاصی ارائهدهندگان
+- الگوی قطعکننده مدار برای تابآوری ارائهدهندگان
+- محافظت در برابر هجوم همزمان درخواستها با قفلگذاری mutex
+- کش حذف تکراری درخواستها بر اساس امضا
+- لایه دامنه: قوانین هزینه، سیاست بازگشت و سیاست قفلشدن
+- Context Relay: خلاصههای واگذاری نشست برای حفظ تداوم هنگام چرخش حساب
+- ماندگاری وضعیت دامنه (کش write-through مبتنی بر SQLite برای بازگشتها، بودجهها، قفلشدنها و قطعکنندههای مدار)
+- موتور سیاست برای ارزیابی متمرکز درخواستها (قفلشدن → بودجه → بازگشت)
 - تلهمتری درخواست با تجمیع تأخیر p50/p95/p99
-- تلهمتری مقصد ترکیب و سلامت تاریخی مقصدهای ترکیب از طریق `combo_execution_key` / `combo_step_id`
+- تلهمتری هدف ترکیب و سلامت تاریخی هدف ترکیب از طریق `combo_execution_key` / `combo_step_id`
 - شناسه همبستگی (X-Request-Id) برای ردیابی سرتاسری
-- ثبت ممیزی انطباق با امکان انصراف برای هر کلید API
+- ثبت گزارش ممیزی انطباق با امکان انصراف برای هر کلید API
 - چارچوب ارزیابی برای تضمین کیفیت LLM
-- داشبورد سلامت با وضعیت بلادرنگ قطعکننده مدار ارائهدهندگان
-- MCP Server (110 ابزار) با 3 روش انتقال (stdio/SSE/Streamable HTTP)
-- A2A Server (JSON-RPC 2.0 + SSE) با مهارتها و چرخه عمر وظایف
-- سامانه حافظه (استخراج، تزریق، بازیابی، خلاصهسازی)
-- سامانه مهارتها (رجیستری، اجراکننده، محیط ایزوله، مهارتهای داخلی)
-- پراکسی MITM با مدیریت گواهی و پردازش DNS
-- میانافزار محافظ در برابر تزریق پرامپت
-- خط لوله فشردهسازی پرامپت با Caveman، RTK، خط لولههای پشتهای، ترکیبهای فشردهسازی، بستههای زبانی و تحلیلها
-- رجیستری ACP (Agent Communication Protocol)
-- ارائهدهندگان ماژولار OAuth (22 ماژول مجزا در `src/lib/oauth/providers/`)
+- داشبورد سلامت با وضعیت لحظهای قطعکننده مدار ارائهدهندگان
+- سرور MCP (۱۱۰ ابزار) با ۳ انتقال (stdio/SSE/Streamable HTTP)
+- سرور A2A (JSON-RPC 2.0 + SSE) با مهارتها و چرخه عمر وظایف
+- سامانه حافظه (استخراج، تزریق، بازیابی و خلاصهسازی)
+- سامانه مهارتها (رجیستری، اجراکننده، sandbox و مهارتهای داخلی)
+- پراکسی MITM با مدیریت گواهی و مدیریت DNS
+- میانافزار محافظ در برابر تزریق اعلان
+- خط لوله فشردهسازی اعلان با Caveman، RTK، خط لولههای پشتهای، ترکیبهای فشردهسازی، بستههای زبانی و تحلیلها
+- رجیستری ACP (پروتکل ارتباطی عاملها)
+- ارائهدهندگان OAuth ماژولار (۲۲ ماژول مجزا در `src/lib/oauth/providers/`)
 - اسکریپتهای حذف نصب/حذف نصب کامل
-- عملیات ترمیم محیط OAuth
+- اقدام تعمیر محیط OAuth
 - پل WebSocket برای کلاینتهای WS سازگار با OpenAI (`/v1/ws`)
 - مدیریت توکن همگامسازی (صدور/لغو، دانلود بسته پیکربندی نسخهبندیشده با ETag)
-- پیشتنظیم ارائهدهنده درجهیک GLM Thinking (`glmt`)
-- شمارش ترکیبی توکن (استفاده از `/messages/count_tokens` سمت ارائهدهنده با برآورد بهعنوان جایگزین)
-- مقداردهی اولیه خودکار نامهای مستعار مدل (بیش از 30 نرمالسازی گویش میانپراکسی هنگام راهاندازی)
-- واکشی خروجی ایمن با محافظ SSRF، مسدودسازی URLهای خصوصی و تلاش مجدد قابل پیکربندی
-- تلاشهای مجدد چت آگاه از دوره انتظار، با `requestRetry` و `maxRetryIntervalSec` قابل پیکربندی
+- پیشتنظیم ارائهدهنده GLM Thinking (`glmt`) بهصورت درجهیک
+- شمارش ترکیبی توکن (با استفاده از `/messages/count_tokens` در سمت ارائهدهنده و بازگشت به تخمین)
+- مقداردهی اولیه خودکار نامهای مستعار مدل (بیش از ۳۰ نرمالسازی گویش میانپراکسی هنگام راهاندازی)
+- واکشی امن خروجی با محافظ SSRF، مسدودسازی URLهای خصوصی و تلاش مجدد قابل پیکربندی
+- تلاش مجدد گفتوگو با آگاهی از زمان خنکشدن، با `requestRetry` و `maxRetryIntervalSec` قابل پیکربندی
 - اعتبارسنجی محیط زمان اجرا با Zod هنگام راهاندازی
-- ممیزی انطباق v2 با صفحهبندی، رویدادهای CRUD ارائهدهنده و ثبت اعتبارسنجی مسدودشده توسط SSRF
+- ممیزی انطباق v2 با صفحهبندی، رویدادهای CRUD ارائهدهندگان و ثبت گزارش اعتبارسنجی مسدودشده توسط SSRF
 
 مدل اصلی زمان اجرا:
 
 - مسیرهای برنامه Next.js در `src/app/api/*` هم APIهای داشبورد و هم APIهای سازگاری را پیادهسازی میکنند
-- هسته مشترک SSE/مسیریابی در `src/sse/*` + `open-sse/*` اجرای ارائهدهنده، تبدیل، استریم، جایگزینی و مصرف را مدیریت میکند
+- هسته مشترک SSE/مسیریابی در `src/sse/*` + `open-sse/*` اجرای ارائهدهنده، ترجمه، پخش جریانی، بازگشت و مصرف را مدیریت میکند
 
 ## نمودارهای مرجع
 
@@ -114,43 +112,51 @@ OmniRoute یک درگاه مسیریابی هوش مصنوعی محلی و دا�
 - SLA/صفحهٔ کنترل ارائهدهنده در خارج از فرایند محلی
 - خود فایلهای اجرایی CLI خارجی (Claude CLI، Codex CLI و غیره)
 
-## بخشهای داشبورد (فعلی)
+## سطح داشبورد (فعلی)
 
 صفحههای اصلی در مسیر `src/app/(dashboard)/dashboard/`:
 
 - `/dashboard` — شروع سریع + نمای کلی ارائهدهندگان
-- `/dashboard/endpoint` — پراکسی نقطهٔ پایانی + زبانههای MCP‏ + A2A‏ + نقطهٔ پایانی API
-- `/dashboard/providers` — اتصالها و اعتبارنامههای ارائهدهندگان
-- `/dashboard/combos` — راهبردهای ترکیبی، قالبها، سازندهٔ گاممحور، قوانین مسیریابی مدل و ترتیب دستی ماندگار
-- `/dashboard/auto-combo` — موتور ترکیب خودکار: وزنهای امتیازدهی، بستههای حالت، پیشتنظیمهای کارخانهٔ مجازی و تلهمتری
+- `/dashboard/endpoint` — پروکسی نقطه پایانی + MCP + A2A + زبانههای نقطه پایانی API
+- `/dashboard/providers` — اتصالها و اطلاعات اعتبارسنجی ارائهدهندگان
+- `/dashboard/combos` — راهبردهای ترکیبی، قالبها، سازنده مرحلهمحور، قواعد مسیریابی مدل و ترتیبدهی دستی پایدار
+- `/dashboard/auto-combo` — موتور ترکیب خودکار: وزنهای امتیازدهی، بستههای حالت، تنظیمات ازپیشتعریفشده کارخانه مجازی و تلهمتری
 - `/dashboard/costs` — تجمیع هزینهها و مشاهدهپذیری قیمتگذاری
-- `/dashboard/analytics` — تحلیل مصرف، ارزیابیها و سلامت مقصدهای ترکیبی
-- `/dashboard/limits` — کنترلهای سهمیه/نرخ
-- `/dashboard/cli-tools` — راهاندازی CLI، تشخیص زمان اجرا و تولید پیکربندی
+- `/dashboard/analytics` — تحلیل استفاده، ارزیابیها و سلامت اهداف ترکیبی
+- `/dashboard/limits` — کنترلهای سهمیه و نرخ
+- `/dashboard/cli-tools` — راهاندازی اولیه CLI، تشخیص زمان اجرا و تولید پیکربندی
 - `/dashboard/agents` — عاملهای ACP شناساییشده + ثبت عامل سفارشی
-- `/dashboard/cloud-agents` — وظایف عاملهای میزبانیشده در ابر (Codex Cloud، Devin، Jules) و چرخهٔ عمر وظایف
+- `/dashboard/cloud-agents` — وظایف عاملهای میزبانیشده در فضای ابری (Codex Cloud، Devin، Jules) و چرخه عمر وظایف
 - `/dashboard/skills` — رجیستری مهارتهای A2A، اجرای سندباکس و کاتالوگ مهارتهای داخلی
-- `/dashboard/memory` — بازرسی و بازیابی حافظهٔ مکالمهای ماندگار
-- `/dashboard/webhooks` — اشتراکهای وبهوک خروجی، چرخش کلید محرمانه و آمار تلاش مجدد
+- `/dashboard/memory` — بازرسی و بازیابی حافظه پایدار مکالمه
+- `/dashboard/webhooks` — اشتراکهای وبهوک خروجی، چرخش اسرار و آمار تلاش مجدد
 - `/dashboard/batch` — ارسال کارهای دستهای و پیشرفت آنها
-- `/dashboard/cache` — آمار کش خواندنگذر و استدلال، کنترلهای تخلیه
-- `/dashboard/playground` — محیط آزمایشی گفتوگوی تعاملی با هر ترکیب/مدل پیکربندیشده
-- `/dashboard/changelog` — نمایشگر تغییرات درونبرنامهای (`CHANGELOG.md` را رندر میکند)
-- `/dashboard/system` — عیبیابی زمان اجرا، اطلاعات نسخه و بخش اعتبارسنجی محیط
-- `/dashboard/onboarding` — راهنمای گامبهگام راهاندازی اولیه برای نصبهای جدید
+- `/dashboard/cache` — آمار کش خواندنهمزمان و استدلال، و کنترلهای تخلیه
+- `/dashboard/playground` — محیط آزمایشی تعاملی چت برای هر ترکیب/مدل پیکربندیشده
+- `/dashboard/changelog` — نمایشگر گزارش تغییرات درونبرنامهای (`CHANGELOG.md` را رندر میکند)
+- `/dashboard/system` — عیبیابی زمان اجرا، اطلاعات نسخه و سطح اعتبارسنجی محیط
+- `/dashboard/onboarding` — راهنمای گامبهگام راهاندازی نخستین اجرا برای نصبهای جدید
 - `/dashboard/media` — محیط آزمایشی تصویر/ویدئو/موسیقی
-- `/dashboard/search-tools` — آزمایش ارائهدهندگان جستوجو و تاریخچه
-- `/dashboard/health` — زمان فعالیت، مدارشکنها، محدودیتهای نرخ و نشستهای تحت نظارت سهمیه
-- `/dashboard/logs` — گزارشهای درخواست/پراکسی/ممیزی/کنسول
+- `/dashboard/search-tools` — آزمایش ارائهدهنده جستوجو و تاریخچه
+- `/dashboard/health` — زمان کارکرد، قطعکنندههای مدار، محدودیتهای نرخ و نشستهای تحت نظارت سهمیه
+- `/dashboard/logs` — گزارشهای درخواست/پروکسی/ممیزی/کنسول
 - `/dashboard/settings` — زبانههای تنظیمات سیستم (عمومی، مسیریابی، پیشفرضهای ترکیب و غیره)
-- `/dashboard/context/caveman` — قوانین فشردهسازی Caveman، بستههای زبانی، پیشنمایش و حالت خروجی
+- `/dashboard/context/caveman` — قواعد فشردهسازی Caveman، بستههای زبان، پیشنمایش و حالت خروجی
 - `/dashboard/context/rtk` — فیلترهای خروجی فرمان RTK، پیشنمایش و تنظیمات ایمنی زمان اجرا
-- `/dashboard/context/combos` — خطوط لولهٔ فشردهسازی نامگذاریشده که به ترکیبهای مسیریابی اختصاص یافتهاند
+- `/dashboard/context/combos` — خط لولههای فشردهسازی نامگذاریشده که به ترکیبهای مسیریابی اختصاص یافتهاند
 - `/dashboard/translator` — بازرسی مترجم و پیشنمایش تبدیل قالب درخواست
-- `/dashboard/audit` — مرورگر گزارش ممیزی انطباق با صفحهبندی و فرادادهٔ ساختیافته
-- `/dashboard/usage` — مرورگر مصرف بهازای هر درخواست، متصل به `usage_history`
+- `/dashboard/audit` — مرورگر گزارش ممیزی انطباق با صفحهبندی و فراداده ساختاریافته
+- `/dashboard/usage` — مرورگر استفاده بهازای هر درخواست، مرتبط با `usage_history`
 - `/dashboard/compression` — تحلیلها و آمار فشردهسازی و تخصیص خط لوله
-- `/dashboard/api-manager` — چرخهٔ عمر کلید API و مجوزهای مدل
+- `/dashboard/api-manager` — چرخه عمر کلید API و مجوزهای مدل
+
+لایه رابط کاربری: هر صفحه درون یک پوسته واحد رندر میشود — `src/app/(dashboard)/layout.tsx` ←
+`src/shared/components/layouts/DashboardLayout.tsx` ← `DashboardShell.tsx` (`SidebarProvider`/`SidebarInset`
+کیت و `Sidebar.tsx` و `Header.tsx` متعلق به OmniRoute). صفحهها بلوکهای سازنده خود را از
+`@/shared/components` (آداپتورهایی روی Keak CI UI Kit موجود در
+`packages/ui-kit`) یا از زیرمسیرهای مؤلفه کیت (`@omniroute/ui-kit/table`، `…/page-header`) وارد میکنند و
+آیکونها را از طریق `<Icon>` (`ICON_MAP` ← Lucide) دریافت میکنند. تم (بهطور پیشفرض `system`، روشن/تیره) و توکنها
+از طریق پل موجود در `src/app/globals.css` از کیت میآیند. جزئیات: `docs/architecture/DESIGN_SYSTEM.md`.
 
 ## نمای کلی سطحبالای سیستم
 
@@ -258,72 +264,72 @@ flowchart LR
 - بسته پیکربندی: `src/app/api/sync/bundle` (GET، اسنپشات نسخهبندیشده با ETag از تنظیمات/ارائهدهندگان/ترکیبها/کلیدها)
 - WebSocket: `src/app/api/v1/ws/route.ts` — کنترلکننده Upgrade برای کلاینتهای WS سازگار با OpenAI
 
-## 2) SSE + هسته ترجمه
+## 2) هسته ترجمه SSE +
 
-ماژولهای جریان اصلی:
+ماژول های جریان اصلی:
 
-- نقطه ورود: `src/sse/handlers/chat.ts`
-- هماهنگسازی هسته: `open-sse/handlers/chatCore.ts`
-- آداپتورهای اجرای ارائهدهنده: `open-sse/executors/*`
-- تشخیص قالب/پیکربندی ارائهدهنده: `open-sse/services/provider.ts`
-- تجزیه/تفکیک مدل: `src/sse/services/model.ts`، `open-sse/services/model.ts`
-- منطق جایگزینی حساب: `open-sse/services/accountFallback.ts`
-- رجیستری ترجمه: `open-sse/translator/index.ts`
-- تبدیلهای جریان: `open-sse/utils/stream.ts`، `open-sse/utils/streamHandler.ts`
-- استخراج/نرمالسازی میزان استفاده: `open-sse/utils/usageTracking.ts`
-- تجزیهکننده تگ Think: `open-sse/utils/thinkTagParser.ts`
-- کنترلکننده تعبیهسازی: `open-sse/handlers/embeddings.ts`
-- رجیستری ارائهدهندگان تعبیهسازی: `open-sse/config/embeddingRegistry.ts`
-- کنترلکننده تولید تصویر: `open-sse/handlers/imageGeneration.ts`
-- رجیستری ارائهدهندگان تصویر: `open-sse/config/imageRegistry.ts`
+- مدخل: `src/sse/handlers/chat.ts`
+- ارکستراسیون اصلی: `open-sse/handlers/chatCore.ts`
+- آداپتورهای اجرایی ارائه دهنده: `open-sse/executors/*`
+- فرمت پیکربندی detection/provider : `open-sse/services/provider.ts`
+- مدل parse/resolve: `src/sse/services/model.ts`, `open-sse/services/model.ts`
+- منطق برگشتی حساب: `open-sse/services/accountFallback.ts`
+- دفتر ترجمه: `open-sse/translator/index.ts`
+- دگرگونی های جریان: `open-sse/utils/stream.ts`، `open-sse/utils/streamHandler.ts`
+- کاربرد extraction/normalization: `open-sse/utils/usageTracking.ts`
+- تجزیه کننده برچسب فکر کنید: `open-sse/utils/thinkTagParser.ts`
+- جاسازی کننده: `open-sse/handlers/embeddings.ts`
+- رجیستری ارائه دهنده جاسازی: `open-sse/config/embeddingRegistry.ts`
+- کنترل کننده تولید تصویر: `open-sse/handlers/imageGeneration.ts`
+- رجیستری ارائه دهنده تصویر: `open-sse/config/imageRegistry.ts`
 - پاکسازی پاسخ: `open-sse/handlers/responseSanitizer.ts`
-- نرمالسازی نقش: `open-sse/services/roleNormalizer.ts`
+- عادی سازی نقش: `open-sse/services/roleNormalizer.ts`
 
-سرویسها (منطق کسبوکار):
+خدمات (منطق تجاری):
 
-- انتخاب/امتیازدهی حساب: `open-sse/services/accountSelector.ts`
+- حساب selection/scoring: `open-sse/services/accountSelector.ts`
 - مدیریت چرخه حیات زمینه: `open-sse/services/contextManager.ts`
-- اعمال فیلتر IP: `open-sse/services/ipFilter.ts`
-- ردیابی نشست: `open-sse/services/sessionManager.ts`
-- حذف درخواستهای تکراری: `open-sse/services/signatureCache.ts`
-- تزریق پرامپت سیستم: `open-sse/services/systemPrompt.ts`
+- اجرای فیلتر IP : `open-sse/services/ipFilter.ts`
+- پیگیری جلسه: `open-sse/services/sessionManager.ts`
+- درخواست حذف مجدد: `open-sse/services/signatureCache.ts`
+- تزریق سریع سیستم: `open-sse/services/systemPrompt.ts`
 - مدیریت بودجه تفکر: `open-sse/services/thinkingBudget.ts`
-- مسیریابی مدل با نویسه عام: `open-sse/services/wildcardRouter.ts`
+- مسیریابی مدل Wildcard: `open-sse/services/wildcardRouter.ts`
 - مدیریت محدودیت نرخ: `open-sse/services/rateLimitManager.ts`
-- قطعکننده مدار: `src/shared/utils/circuitBreaker.ts`
-- تحویل زمینه: `open-sse/services/contextHandoff.ts` — تولید و تزریق خلاصه تحویل برای راهبرد انتقال زمینه
-- فشردهسازی: `open-sse/services/compression/*` — فشردهسازی پیشگیرانه پیش از ترجمه ارائهدهنده؛
-  شامل قواعد Caveman، فیلترهای RTK، خطلولههای انباشته، ترکیبهای فشردهسازی، آمار و اعتبارسنجی
-- واکشیکننده سهمیه Codex: `open-sse/services/codexQuotaFetcher.ts` — سهمیه Codex را برای تصمیمگیریهای تحویل در انتقال زمینه واکشی میکند
-- تلاش مجدد آگاه از زمان انتظار: `src/sse/services/cooldownAwareRetry.ts` — تلاشهای مجدد زمانانتظار بهازای هر مدل با `requestRetry` / `maxRetryIntervalSec` قابلپیکربندی
-- واکشی خروجی امن: `src/shared/network/safeOutboundFetch.ts` — واکشی محافظتشده ارائهدهنده/مدل با محافظ SSRF، مسدودسازی URL خصوصی، تلاش مجدد و مهلت زمانی
-- محافظ URL خروجی: `src/shared/network/outboundUrlGuard.ts` — URLهای ارائهدهنده را در برابر محدودههای CIDR خصوصی/localhost اعتبارسنجی میکند
-- مقادیر پیشفرض درخواست ارائهدهنده: `open-sse/services/providerRequestDefaults.ts` — مقادیر پیشفرض `maxTokens`، `temperature` و `thinkingBudgetTokens` در سطح ارائهدهنده
-- ثابتهای ارائهدهنده GLM: `open-sse/config/glmProvider.ts` — مدلهای مشترک GLM، URLهای سهمیه و مهلت زمانی/مقادیر پیشفرض GLMT
-- بالادستی Antigravity: `open-sse/config/antigravityUpstream.ts` — URL پایه و ثابتهای مسیر کشف
-- ثابتهای کلاینت Codex: `open-sse/config/codexClient.ts` — مقادیر نسخهبندیشده عامل کاربر و نسخه کلاینت
-- مقداردهی اولیه نام مستعار مدل: `src/lib/modelAliasSeed.ts` — بیش از 30 نام مستعار میانپراکسی را هنگام راهاندازی مقداردهی اولیه میکند
+- مدار شکن: `src/shared/utils/circuitBreaker.ts`
+- انتقال زمینه: تولید خلاصه و تزریق `open-sse/services/contextHandoff.ts` — handoff برای استراتژی رله زمینه
+- فشرده سازی: فشرده سازی فعال `open-sse/services/compression/*` — قبل از ترجمه ارائه دهنده. شامل قوانین Caveman، فیلترهای RTK ، خطوط لوله پشتهای، ترکیبهای فشردهسازی، آمار و اعتبارسنجی است.
+- واکشی سهمیه Codex : `open-sse/services/codexQuotaFetcher.ts` — سهمیه Codex را برای تصمیمگیریهای انتقال متن-ریله واکشی میکند
+- تلاش مجدد Cooldown-Aware: `src/sse/services/cooldownAwareRetry.ts` — برای هر مدل تلاش مجدد برای خنک کردن با `requestRetry` / `maxRetryIntervalSec` قابل تنظیم
+- واکشی ایمن خروجی: واکشی `src/shared/network/safeOutboundFetch.ts` — محافظت شده provider/model با گارد SSRF ، مسدود کردن URL خصوصی، امتحان مجدد، و مهلت زمانی
+- گارد خروجی URL : میزبان `src/shared/network/outboundUrlGuard.ts` — ارائهدهنده URLs را بررسی میکند. `src/shared/network/outboundUrlGuardPolicy.ts` حالت را از `OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS`، `OMNIROUTE_ALLOW_PRIVATE_PROVIDER_URLS`، و ضامن داشبورد آنها انتخاب می کند (به `docs/reference/ENVIRONMENT.md` مراجعه کنید)
+- پیشفرضهای درخواست ارائهدهنده: `open-sse/services/providerRequestDefaults.ts` — در سطح ارائهدهنده `maxTokens`، `temperature`، پیشفرض `thinkingBudgetTokens`
+- ثابتهای ارائهدهنده GLM : مدلهای GLM مشترک `open-sse/config/glmProvider.ts` — سهمیه URLs، GLMT timeout/defaults
+- Antigravity بالادست: `open-sse/config/antigravityUpstream.ts` — پایه URL و ثابت های مسیر کشف
+- ثابتهای مشتری Codex : `open-sse/config/codexClient.ts` — نسخهی عامل کاربر و مقادیر نسخه مشتری
+- مدل seed نام مستعار: `src/lib/modelAliasSeed.ts` — seeds 30 نام مستعار متقابل لهجه + در هنگام راه اندازی
 
-ماژولهای لایه دامنه:
+ماژول های لایه دامنه:
 
-- قواعد هزینه/بودجهها: `src/domain/costRules.ts`
-- سیاست جایگزینی: `src/domain/fallbackPolicy.ts`
-- حلکننده ترکیب: `src/domain/comboResolver.ts`
-- سیاست قفلکردن: `src/domain/lockoutPolicy.ts`
-- موتور سیاست: `src/domain/policyEngine.ts` — ارزیابی متمرکز قفلکردن ← بودجه ← جایگزینی
-- فهرست کدهای خطا: `src/shared/constants/errorCodes.ts`
-- شناسه درخواست: `src/shared/utils/requestId.ts`
-- مهلت زمانی واکشی: `src/shared/utils/fetchTimeout.ts`
-- تلهمتری درخواست: `src/shared/utils/requestTelemetry.ts`
-- انطباق/ممیزی: `src/lib/compliance/index.ts`
-- اجراکننده ارزیابی: `src/lib/evals/evalRunner.ts`
-- ماندگارسازی وضعیت دامنه: `src/lib/db/domainState.ts` — عملیات CRUD در SQLite برای زنجیرههای جایگزینی، بودجهها، تاریخچه هزینه، وضعیت قفلکردن و قطعکنندههای مدار
+- هزینه rules/budgets: `src/domain/costRules.ts`
+- سیاست بازگشتی: `src/domain/fallbackPolicy.ts`
+- قرارداد با وضوح ترکیبی رزرو شده: `src/domain/comboResolver.ts`; مسیریابی زنده از `open-sse/services/combo.ts` استفاده می کند
+- سیاست قفل: `src/domain/lockoutPolicy.ts`
+- قرارداد ارزیابی سیاست محفوظ: `src/domain/policyEngine.ts`; مسیر درخواست، سیاست کلید API را از طریق `src/shared/utils/apiKeyPolicy.ts` و مجوز هدف حلشده را از طریق `src/sse/handlers/chat/resolvedModelPolicy.ts` اعمال میکند
+- کاتالوگ کدهای خطا: `src/shared/constants/errorCodes.ts`
+- درخواست ID: `src/shared/utils/requestId.ts`
+- واکشی تایم اوت: `src/shared/utils/fetchTimeout.ts`
+- درخواست تله متری: `src/shared/utils/requestTelemetry.ts`
+- Compliance/audit: `src/lib/compliance/index.ts`
+- دونده اوال: `src/lib/evals/evalRunner.ts`
+- تداوم وضعیت دامنه: `src/lib/db/domainState.ts` — SQLite CRUD برای زنجیره های بازگشتی، بودجه، تاریخچه هزینه، حالت قفل، قطع کننده مدار
 
-ماژولهای ارائهدهنده OAuth (22 فایل مجزا در `src/lib/oauth/providers/`):
+ماژول های ارائه دهنده OAuth (27 فایل جداگانه تحت `src/lib/oauth/providers/`):
 
-- ایندکس رجیستری: `src/lib/oauth/providers/index.ts`
-- ارائهدهندگان مجزا: `agy.ts`، `antigravity.ts`، `claude.ts`، `cline.ts`، `codebuddy-cn.ts`، `codex.ts`، `cursor.ts`، `devin-desktop.ts`، `ghe-copilot.ts`، `github.ts`، `gitlab-duo.ts`، `grok-cli-oauth.ts`، `grok-cli.ts`، `kilocode.ts`، `kimi-coding.ts`، `kiro.ts`، `openference.ts`، `qoder.ts`، `trae.ts`، `xai-oauth.ts`، `zed-hosted.ts`، `zed.ts`
-- پوششدهنده سبک: `src/lib/oauth/providers.ts` — صادرات مجدد از ماژولهای مجزا
+- فهرست ثبت: `src/lib/oauth/providers/index.ts`
+- Individual providers: `agy.ts`, `antigravity.ts`, `claude.ts`, `cline.ts`, `codebuddy-cn.ts`, `codebuddy-intl.ts`, `codex.ts`, `cursor.ts`, `devin-desktop.ts`, `ghe-copilot.ts`, `github.ts`, `gitlab-duo.ts`, `grok-cli-oauth.ts`, `grok-cli.ts`, `kilocode.ts`, `kimi-coding.ts`, `kiro.ts`, `muse-code.ts`, `openference.ts`, `qoder.ts`, `trae.ts`, `workbuddy.ts`, `xai-oauth.ts`, `zed-hosted.ts`, `zed.ts`
+- یاران مشترک: `codebuddyDeviceAuth.ts` ( جریان دستگاه CodeBuddy CN/intl )، `museCodeDeviceResponse.ts`
+- لفاف نازک: `src/lib/oauth/providers.ts` — مجدداً از ماژول های جداگانه صادر می شود
 
 ## 5) سرویسهای تعبیهشده (v3.8.4)
 
@@ -348,166 +354,128 @@ OmniRoute میتواند فرایندهای ابزار هوش مصنوعیِ د�
 
 بررسی عمیق: `docs/frameworks/EMBEDDED-SERVICES.md`
 
-## زیرسامانههای اصلی (v3.8.0)
+## زیرسیستم های اصلی (نسخه 3.8.0)
 
-### A. موتور Auto Combo
+### A. Auto Combo Engine
 
-Auto Combo بهجای تکیه بر یک تعریف ترکیبی ایستا، اهداف مسیریابی را هنگام درخواست
-بهصورت پویا امتیازدهی و انتخاب میکند. این موتور خانوادهٔ پیشوند مدل `auto/*` را پشتیبانی میکند.
+Auto Combo بهجای تکیه بر تعریف ترکیبی استاتیک، بهصورت پویا اهداف مسیریابی را در زمان درخواست امتیاز میدهد و انتخاب میکند. این خانواده پیشوند مدل `auto/*` را نیرو می دهد.
 
-- ورودی موتور: `open-sse/services/autoCombo/` (`autoComboEngine.ts`,
-  `scoringEngine.ts`, `virtualFactory.ts`, `modePacks.ts`)
-- حلکننده: `src/domain/comboResolver.ts` (تشخیص خودکار پیشوند `auto/`)
+- ورودی موتور: `open-sse/services/autoCombo/` (`autoComboEngine.ts`، `scoringEngine.ts`، `virtualFactory.ts`، `modePacks.ts`)
+- ورودی ترکیبی زنده: `open-sse/services/combo.ts` (`handleComboChat`، `resolveComboTargets`)، نامیده شده توسط `src/sse/handlers/chat.ts`
 - داشبورد: `/dashboard/auto-combo`
-- تلهمتری: جدول SQLite با نام `auto_combo_decisions`
+- تله متری: جدول `auto_combo_decisions` SQLite
 
-قابلیتهای کلیدی:
+قابلیت های کلیدی:
 
-- **19 راهبرد مسیریابی** (اولویت، وزندار، ابتدا پُرکردن، نوبتگردشی، P2C، تصادفی،
-  کماستفادهترین، بهینهشده از نظر هزینه، آگاه از بازنشانی، پنجرهٔ بازنشانی، ظرفیت آزاد، تصادفی سختگیرانه،
-  **خودکار**، lkgp، بهینهشده برای زمینه، رلهٔ زمینه، **همجوشی**، بهعلاوه یک مسیر جایگزین) —
-  حالت خودکار افزودهٔ شاخص در v3.8.0 است؛ `fusion` (ارسال همزمان به پنل + ترکیب توسط داور،
-  `open-sse/services/fusion.ts`) در v3.8.36 جدید است.
-- **امتیازدهی 16عاملی**: سهمیه، سلامت، معکوس هزینه، معکوس تأخیر، تناسب با وظیفه و
-  ده عامل دیگر. جدول مرجع عوامل و وزنهای پیشفرض آنها در
-  [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) قرار دارد — بازگویی آن در اینجا
-  محل دومی ایجاد میکند که ممکن است اطلاعاتش منسوخ شود.
-- **کارخانهٔ مجازی** هنگامی که هیچ ترکیب نامگذاریشدهٔ منطبقی وجود نداشته باشد،
-  ترکیبهای موقتی ایجاد میکند و نامزدها را از اتصالهای سالم و فعال ارائهدهندگان میگیرد.
-- **پیشوندهای خودکار**: `auto/coding`، `auto/cheap`، `auto/fast`، `auto/offline`،
-  `auto/smart`، `auto/lkgp` — هر یک توسط یک پروفایل وزن تنظیمشده پشتیبانی میشوند.
-- **6 بستهٔ حالت**: `ship-fast`، `cost-saver`، `quality-first`، `offline-friendly`،
-  `reliability-first` و `chaos-mode` — پیکربندیهای وزن ازپیشتنظیمشدهای که از
-  داشبورد قابل فراخوانی هستند. (این موارد را نباید با پیشوندهای `auto/*` در بالا اشتباه گرفت که
-  گونههای زمان درخواست هستند.)
+- **22 استراتژی مسیریابی** (اولویت، وزندار، اول پر کردن، دور روبین، P2C، تصادفی، کم استفاده، بهینهسازی هزینه، آگاه از تنظیم مجدد، پنجره بازنشانی، اول انقضا، فضای سر، سهمیهبندی شده، دقیق تصادفی،** خودکار** lkgp، زمینه بهینه، حافظه پنهان، رله زمینه،** همجوشی** , pipeline, jev) — auto عنوان اضافه شده در نسخه 3.8.0 است. `fusion` (پانل پنل بیرونی + قاضی سنتز، `open-sse/services/fusion.ts`) در نسخه 3.8.36 جدید است.
+- **امتیاز دهی 16 عاملی** : سهمیه، سلامت، هزینه معکوس، تأخیر معکوس، تناسب وظیفه و ده مورد دیگر. جدول متعارف فاکتورها و وزنهای پیشفرض آنها در [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) — زندگی میکند که در اینجا مجدداً آن را در جایگاه دومی قرار میدهد تا بیات شود.
+- **کارخانه مجازی** ترکیبهای زودگذر را زمانی که هیچ ترکیبی با نام تطبیقی وجود نداشته باشد، تحقق میبخشد و نامزدها را از اتصالات ارائهدهنده فعال سالم تامین میکند.
+- **پیشوندهای خودکار** : `auto/coding`, `auto/cheap`, `auto/fast`, `auto/offline`, `auto/smart`, `auto/lkgp` — که هر کدام توسط یک نمایه وزن تنظیم شده پشتیبانی می شوند.
+- **6 بسته حالت** : `ship-fast`، `cost-saver`، `quality-first`، `offline-friendly`، `reliability-first` و `chaos-mode` — پیکربندی های وزن از پیش تعیین شده قابل فراخوانی از داشبورد. (با پیشوندهای `auto/*` در بالا که انواع زمان درخواست هستند اشتباه گرفته نشود.)
 
-برای جزئیات کامل الگوریتمی (فرمول عوامل و تنظیم وزنها)، به
-[`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) مراجعه کنید.
+برای جزئیات کامل الگوریتمی (فرمول های فاکتور، تنظیم وزن)، به [`docs/routing/AUTO-COMBO.md`](../routing/AUTO-COMBO.md) مراجعه کنید.
 
-### B. عاملهای ابری
+### ب. عوامل ابری
 
-Cloud Agents پلتفرمهای میزبانیشدهٔ عامل کدنویسیِ شخص ثالث (Codex Cloud، Devin،
-Jules) را پشت یک چرخهٔ عمر یکنواخت و مبتنی بر پایگاه داده برای وظایف قرار میدهد. همهٔ نقاط پایانی ایجاد/بازرسی
-وظایف به احراز هویت مدیریتی نیاز دارند.
+Cloud Agents پلتفرمهای عامل کد میزبان شخص ثالث (Codex Cloud، Devin، Jules) را در پشت یک چرخه حیات یکنواخت با پشتیبانی DB قرار میدهد. تمام نقاط پایانی task creation/inspection نیاز به احراز هویت مدیریت دارند.
 
-- ریشهٔ ماژول: `src/lib/cloudAgent/` (`baseAgent.ts`، `registry.ts`، `api.ts`،
-  `types.ts`، `db.ts`، بهعلاوهٔ زیرشاخههای مختص هر عامل در `agents/`)
-- پیادهسازیهای مختص هر عامل: `agents/codex/`، `agents/devin/`، `agents/jules/`
-- نقاط پایانی عمومی: `/api/v1/agents/tasks/*` (فهرستکردن/ایجاد/دریافت/لغو)
-- نقاط پایانی مدیریتی: `/api/cloud/*` (تأمین، وضعیت، پردازش دستهای)
+- ریشه ماژول: `src/lib/cloudAgent/` (`baseAgent.ts`، `registry.ts`، `api.ts`، `types.ts`، `db.ts`، به علاوه زیر شاخههای هر عامل تحت `agents/`)
+- اجرای هر عامل: `agents/codex/`، `agents/devin/`، `agents/jules/`
+- نقاط پایانی عمومی: `/api/v1/agents/tasks/*` (list/create/get/cancel)
+- نقاط پایانی مدیریت: `/api/cloud/*` (تامین، وضعیت، دسته)
 - داشبورد: `/dashboard/cloud-agents`
-- فضای ذخیرهسازی: جدول `cloud_agent_tasks`
+- ذخیره سازی: میز `cloud_agent_tasks`
 
-برای جزئیات تأمین و OAuth مختص هر عامل، به
-[`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) مراجعه کنید.
+برای تهیه هر عامل و مشخصات OAuth ، به [`docs/frameworks/CLOUD_AGENT.md`](../frameworks/CLOUD_AGENT.md) مراجعه کنید.
 
-### C. محافظها
+### ج. نرده های محافظ
 
-ماژول محافظها یک لایهٔ میانافزار با قابلیت بارگذاری مجدد آنی است که درخواستها
-و پاسخها را از نظر اطلاعات شناسایی شخصی (PII)، تزریق پرامپت و محتوای تصویری ناامن بررسی میکند. تخلفها
-درخواست را با HTTP **503** بههمراه یک کد خطای ساختاریافته فوراً متوقف میکنند و به
-فراخوانهای پاییندستی اجازه میدهند دوباره تلاش کنند یا مسیر دیگری را در پیش بگیرند.
+ماژول guardrails یک لایه میانافزار قابل شارژ مجدد است که درخواستها و پاسخها را برای PII، تزریق سریع و محتوای دید ناامن بررسی میکند. تخلفات درخواست را با HTTP اتصال کوتاه می کند** 503** به علاوه یک کد خطای ساختاریافته، به تماس گیرندگان پایین دستی اجازه می دهد دوباره تلاش کنند یا شعبه کنند.
 
-- ریشهٔ ماژول: `src/lib/guardrails/` (`base.ts`، `registry.ts`، `piiMasker.ts`،
-  `promptInjection.ts`، `visionBridge.ts`، `visionBridgeHelpers.ts`)
-- بارگذاری مجدد آنی: رجیستری تغییرات پیکربندی را زیر نظر میگیرد و زنجیره را درجا بازسازی میکند
-- نقاط اتصال: ورودی کنترلکنندهٔ گفتوگو، کنترلکنندهٔ تولید تصویر، پاکساز پاسخ
-- قرارداد HTTP: تخلفها بهصورت `503` همراه با `error.code = "GUARDRAIL_VIOLATION"` ظاهر میشوند
+- ریشه ماژول: `src/lib/guardrails/` (`base.ts`، `registry.ts`، `piiMasker.ts`، `promptInjection.ts`، `visionBridge.ts`، `visionBridgeHelpers.ts`)
+- بارگذاری مجدد داغ: رجیستری تغییرات پیکربندی را مشاهده می کند و زنجیره را در جای خود بازسازی می کند
+- نقاط اتصال سیمی: ورود کنترل کننده چت، کنترل کننده تولید تصویر، ضدعفونی کننده پاسخ
+- عقد HTTP : تخلفات به صورت `503` با `error.code = "GUARDRAIL_VIOLATION"` ظاهر می شود
 
-برای نگارش مجموعهقواعد و تنظیم آستانهها، به
-[`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) مراجعه کنید.
+برای نوشتن مجموعه قوانین و تنظیم آستانه، به [`docs/security/GUARDRAILS.md`](../security/GUARDRAILS.md) مراجعه کنید.
 
-### D. لایهٔ دامنه
+### د. لایه دامنه
 
-فضای نام `src/domain/` تصمیمهای سیاستی را متمرکز میکند تا کنترلکنندههای مسیر مجبور نباشند
-منطق قفلکردن/بودجه/مسیر جایگزین را خودشان سرهمبندی کنند.
+فضای نام `src/domain/` شامل خدمات دامنه و قراردادهای ارزیابی رزرو شده است. این یک نقطه ورود خط مشی اجباری برای هر درخواست نیست.
 
-- موتور سیاست: `src/domain/policyEngine.ts` — نقطهٔ ورود واحد برای
-  ارزیابی پیش از اجرا (ترتیب قفلکردن ← بودجه ← مسیر جایگزین)
-- قواعد هزینه: `src/domain/costRules.ts`
-- سیاست مسیر جایگزین: `src/domain/fallbackPolicy.ts`
-- سیاست قفلکردن: `src/domain/lockoutPolicy.ts`
+مسیر چت زنده `enforceApiKeyPolicy()` از `src/shared/utils/apiKeyPolicy.ts` فرا می خواند. مجوز مدل های حل شده و اعضای ترکیبی در `src/sse/handlers/chat/resolvedModelPolicy.ts` پیاده سازی شده است. ورودی خود میزبان در `src/app/api/v1/chat/completions/route.ts` همچنین سیاست کلید API را قبل از ارسال اعمال می کند. وضوح ترکیبی از طریق `open-sse/services/combo.ts` اجرا می شود.
+
+`src/domain/policyEngine.ts`، `src/domain/comboResolver.ts` و `src/lib/container.ts` قراردادهای آزمایش شده باقی می مانند، نه سیم کشی مسیر درخواست. کانتینر موتور سیاست را ثبت می کند، اما مسیر درخواست تولید بازرسی شده آن را حل نمی کند. تغییر آن قراردادها به تنهایی خط مشی چت زنده یا مسیریابی ترکیبی را تغییر نمی دهد. اتصال یا حذف آنها نیاز به یک تصمیم طراحی جداگانه دارد.
+
+- موتور سیاست رزرو شده: `src/domain/policyEngine.ts` — lockout → بودجه → ارزیابی بازگشتی
+- قوانین هزینه: `src/domain/costRules.ts`
+- سیاست بازگشتی: `src/domain/fallbackPolicy.ts`
+- سیاست قفل: `src/domain/lockoutPolicy.ts`
 - مسیریابی مبتنی بر برچسب: `src/domain/tagRouter.ts`
-- حلکنندهٔ ترکیب: `src/domain/comboResolver.ts` — نامهای ترکیب، پیشوندهای auto/\*
-  و اهداف مدل دارای نویسهٔ عام را به برنامههای اجرایی مشخص تبدیل میکند
-- پیونددهندهٔ قواعد اتصال/مدل: `src/domain/connectionModelRules.ts`
-- عکسهای فوری از دسترسپذیری مدل: `src/domain/modelAvailability.ts`
-- ردیابی انقضای ارائهدهنده: `src/domain/providerExpiration.ts`
-- کش سهمیه: `src/domain/quotaCache.ts`
-- وضعیت افت عملکرد: `src/domain/degradation.ts`
+- حلکننده ترکیبی رزرو شده: قرارداد انتخاب مستقل `src/domain/comboResolver.ts` —. مسیریابی ترکیبی زنده در `open-sse/services/combo.ts` پیاده سازی شده است
+- وصال قاعده Connection/model : `src/domain/connectionModelRules.ts`
+- عکسهای فوری در دسترس بودن مدل: `src/domain/modelAvailability.ts`
+- ردیابی انقضای ارائه دهنده: `src/domain/providerExpiration.ts`
+- حافظه نهان سهمیه: `src/domain/quotaCache.ts`. ارائهدهندگان پنجرههای سهمیه را اضافه و حذف میکنند (OpenAI پنجره Codex 5 ساعته را برای برخی از طرحها حذف کرد)، بنابراین استفاده از خواندن آداپتور ارائهدهنده بهعنوان کامل تأیید میکند (`quotasComplete`، به `src/lib/usage/usageReading.ts` مراجعه کنید) مجموعه پنجره کامل حساب است: پنجرهای که قبلاً شناخته شده بود اما وجود ندارد، بازنشسته شده است، در `quota_snapshots` پنهان، در rehydrates rehydrates a ثبت شده است. وضعیت سهمیه Codex و در سطل های اشباع Claude ادامه داشت. شواهد جزئی (سرصفحههای پاسخ، کپیهای قدیمی) فقط پنجرههایی را که دارند بهروزرسانی میکنند.
+- حالت تنزل: `src/domain/degradation.ts`
 - ممیزی پیکربندی: `src/domain/configAudit.ts`
-- سازندهٔ فرادادهٔ پاسخ OmniRoute: `src/domain/omnirouteResponseMeta.ts`
-- زیرسامانهٔ ارزیابی: `src/domain/assessment/` — کارهای ارزیابی دورهای
+- سازنده ابرداده پاسخ OmniRoute : `src/domain/omnirouteResponseMeta.ts`
+- زیر سیستم ارزیابی: مشاغل ارزیابی دوره ای `src/domain/assessment/` —
 
-### E. خط لولهٔ مجوزدهی
+### E. خط لوله مجوز
 
-کلاس خط لولهٔ مجوزدهی، هر درخواست ورودی را طبقهبندی میکند و پیش از ارسال، زنجیرهٔ سیاست مناسب را اعمال میکند.
+خط لوله مجوز هر درخواست دریافتی را طبقه بندی می کند و زنجیره خط مشی مناسب را قبل از ارسال اعمال می کند.
 
-- نقطهٔ ورود خط لوله: `src/server/authz/pipeline.ts`
-- طبقهبند درخواست: `src/server/authz/classify.ts` — مسیرهای عمومی سازگاری را از مسیرهای مدیریتی متمایز میکند
-- فهرست مسیرهای عمومی: `src/shared/constants/publicApiRoutes.ts`
-- سیاستها: `src/server/authz/policies/` — گزارههای قابلترکیب
-  (`requireApiKey`، `requireManagement`، `requireFreshAuth` و غیره)
-- ابزارهای کمکی هدر: `src/server/authz/headers.ts`
-- ابزار کمکی بررسی: `src/server/authz/assertAuth.ts`
-- زمینهٔ درخواست: `src/server/authz/context.ts`
+- ورودی خط لوله: `src/server/authz/pipeline.ts`
+- طبقه بندی کننده درخواست: `src/server/authz/classify.ts` — مسیرهای سازگاری عمومی را از مسیرهای مدیریتی متمایز می کند
+- موجودی مسیر عمومی: `src/shared/constants/publicApiRoutes.ts`
+- خطمشیها: محمولهای ترکیبپذیر `src/server/authz/policies/` — (`requireApiKey`، `requireManagement`، `requireFreshAuth`، و غیره)
+- ابزارهای هدر: `src/server/authz/headers.ts`
+- مددکار ادعا: `src/server/authz/assertAuth.ts`
+- متن درخواست: `src/server/authz/context.ts`
 
-مسیرهای عمومی و مدیریتی مرزی قطعی دارند: APIهای عامل/دورهٔ انتظار و
-تغییرات ارائهدهنده به احراز هویت مدیریتی نیاز دارند (در صورت فقدان، HTTP 401).
+مسیرهای عمومی در مقابل مدیریت یک مرز سخت هستند: agent/cooldown APIs و جهشهای ارائهدهنده به اعتبار مدیریت نیاز دارند (در صورت عدم وجود HTTP 401).
 
-برای مشاهدهٔ قوانین کامل طبقهبندی مسیر، به
-[`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) مراجعه کنید.
+برای قوانین طبقه بندی کامل مسیر، به [`docs/architecture/AUTHZ_GUIDE.md`](./AUTHZ_GUIDE.md) مراجعه کنید.
 
-### F. ماشین حالت متناهی گردش کار و مسیریاب آگاه از وظیفه
+### F. گردش کار FSM و روتر Task-Aware
 
-مسیریابی مبتنی بر ماشین حالت متناهی که در لایهای بالاتر از انتخاب ترکیب قرار دارد تا
-ترافیک را بر اساس مرحلهٔ تشخیصدادهشدهٔ گردش کار (برنامهریزی، اجرا،
-بازبینی) و وابستگی به وظیفهٔ پسزمینه هدایت کند.
+یک روتر حالت محدود با ماشین رانده لایهای بالای انتخاب ترکیبی برای هدایت ترافیک بر اساس مرحله گردش کار شناساییشده (برنامهریزی، اجرا، بررسی) و وابستگی پسزمینه کار.
 
-- ماشین حالت متناهی گردش کار: `open-sse/services/workflowFSM.ts`
-- مسیریاب آگاه از وظیفه: `open-sse/services/taskAwareRouter.ts`
-- تشخیصدهندهٔ وظیفهٔ پسزمینه: `open-sse/services/backgroundTaskDetector.ts`
-- طبقهبند قصد: `open-sse/services/intentClassifier.ts`
+- گردش کار FSM: `open-sse/services/workflowFSM.ts`
+- روتر آگاه از وظایف: `open-sse/services/taskAwareRouter.ts`
+- آشکارساز کار پس زمینه: `open-sse/services/backgroundTaskDetector.ts`
+- طبقه بندی قصد: `open-sse/services/intentClassifier.ts`
 
-گذارهای ماشین حالت متناهی در امتیازدهی Auto Combo وارد میشوند و برای وظایف
-پسزمینه/خودکارسازی به مدلهای ارزانتر و برای نوبتهای تعاملی برنامهریزی/بازبینی
-به مدلهای قدرتمندتر گرایش ایجاد میکنند.
+انتقالهای FSM به امتیازدهی Auto Combo میخورند، به سمت مدلهای ارزانتر برای کارهای background/automation و به سمت مدلهای قویتر برای چرخشهای تعاملی planning/review سوگیری میکنند.
 
-### G. تابآوری اختصاصی ارائهدهنده
+### G. انعطاف پذیری خاص ارائه دهنده
 
-چندین ارائهدهنده همراه با ماژولهای اختصاصی تابآوری و پنهانکاری عرضه میشوند که بر
-لایههای سراسری قطعکنندهٔ مدار / دورهٔ انتظار اتصال / قفل مدل سوار میشوند:
+چندین ارائهدهنده ماژولهای انعطافپذیری و مخفیکاری اختصاصی را ارسال میکنند که روی لایههای قفل مدار جهانی / خنککردن اتصال / مدلسازی لایههای قفل مدار سراسری بازمیگردند:
 
-- موتور 429 مربوط به Antigravity: `open-sse/services/antigravity429Engine.ts` (هویت را
-  بهصورت چرخشی تغییر میدهد، هدرهای پاسخ را پاکسازی میکند و ردیابی اعتبار/نسخه را از طریق
-  `antigravityCredits.ts`، `antigravityHeaderScrub.ts`، `antigravityHeaders.ts`،
-  `antigravityIdentity.ts`، `antigravityVersion.ts` هدایت میکند)
-- سیاست سهمیهٔ ModelScope: `open-sse/services/modelscopePolicy.ts`
-- CCH مربوط به Claude Code (دستدهی کانال سازگاری): `open-sse/services/claudeCodeCCH.ts`،
-  بههمراه `claudeCodeCompatible.ts`، `claudeCodeConstraints.ts`، `claudeCodeExtraRemap.ts`،
-  `claudeCodeToolRemapper.ts`
-- شکلدهی اثر انگشت Claude Code: `open-sse/services/claudeCodeFingerprint.ts`
-- مبهمسازی Claude Code: `open-sse/services/claudeCodeObfuscation.ts`
+- موتور Antigravity 429: `open-sse/services/antigravity429Engine.ts` (هویت را میچرخاند، هدرهای پاسخ را پاک میکند، ردیابی credits/version را از طریق `antigravityCredits.ts`، `antigravityHeaderScrub.ts`، `antigravityHeaders.ts`، `antigravityIdentity.ts`، `antigravityVersion.ts` هدایت میکند)
+- نگهبان Antigravity 429: `open-sse/services/antigravity429Guard.ts` (بودجه به ازای درخواست 429s بالادست در همه میزبانها، `ANTIGRAVITY_MAX_429_ATTEMPTS`؛ ارسال مجدد یکسانی از بدن رد شده به صورت محلی پاسخ داده میشود؛ `src/sse/handlers/chat.ts` چنین درخواستی را از طریق تلاش مجدد با آگاهی از سرد کردن مجدد راهاندازی نمیکند)
+- سیاست سهمیه ModelScope : `open-sse/services/modelscopePolicy.ts`
+- کد Claude CCH (کانال سازگاری Handshake): `open-sse/services/claudeCodeCCH.ts`, plus `claudeCodeCompatible.ts`, `claudeCodeConstraints.ts`, `claudeCodeExtraRemap.ts`, `claudeCodeToolRemapper.ts`
+- شکل دادن اثر انگشت کد Claude : `open-sse/services/claudeCodeFingerprint.ts`
+- کد Claude مبهم: `open-sse/services/claudeCodeObfuscation.ts`
 
-برای راهنمای کامل پنهانکاری و دستورالعملهای عملیاتی، به
-`docs/security/STEALTH_GUIDE.md` مراجعه کنید (git؛ در `/docs` کامپایل نمیشود).
+برای راهنمای کامل مخفی کاری و راهنمای عملیاتی، به `docs/security/STEALTH_GUIDE.md` (git؛ در `/docs` کامپایل نشده) مراجعه کنید.
 
-### H. وبهوکها، کش استدلال، کش خواندن
+### H. Webhooks، Reasoning Cache، Read Cache
 
-- **وبهوکها** — ارسال خروجی برای رویدادهای ارائهدهنده/حساب/وظیفه.
-  - ارسالکننده: `src/lib/webhookDispatcher.ts`
-  - ذخیرهسازی: جدول SQLite با نام `webhooks` (از طریق `src/lib/db/webhooks.ts`)
-  - داشبورد: `/dashboard/webhooks` (اشتراکها، اسرار، تاریخچهٔ تلاش مجدد)
-  - برای ردهبندی رویدادها و معناشناسی تلاش مجدد، به [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) مراجعه کنید.
-- **کش استدلال** — بلوکهای استدلال قابلبازپخش برای ارائهدهندگانی که
-  توکنهای تفکر تولید میکنند (Claude، GLMT و غیره)، تا نوبتهای متوالی بتوانند از تفکر مجدد صرفنظر کنند.
-  - لایهٔ پایگاه داده: `src/lib/db/reasoningCache.ts`
-  - لایهٔ سرویس: `open-sse/services/reasoningCache.ts`
+- **وب هوک ها** ارسال خروجی — برای رویدادهای provider/account/task.
+  - اعزام کننده: `src/lib/webhookDispatcher.ts`
+  - ذخیره سازی: جدول `webhooks` SQLite (از طریق `src/lib/db/webhooks.ts`)
+  - داشبورد: `/dashboard/webhooks` (اشتراکها، اسرار، سابقه امتحان مجدد)
+  - برای طبقه بندی رویدادها و معناشناسی مجدد، به [`docs/frameworks/WEBHOOKS.md`](../frameworks/WEBHOOKS.md) مراجعه کنید.
+- **کش استدلال** بلوکهای استدلال قابل پخش — برای ارائهدهندگانی که نشانههای تفکر (Claude، GLMT، و غیره) منتشر میکنند، بنابراین چرخشهای متوالی میتوانند از تفکر مجدد صرفنظر کنند.
+  - لایه DB : `src/lib/db/reasoningCache.ts`
+  - لایه سرویس: `open-sse/services/reasoningCache.ts`
   - برای معناشناسی بازپخش، به [`docs/routing/REASONING_REPLAY.md`](../routing/REASONING_REPLAY.md) مراجعه کنید.
-- **کش خواندن** — کش کوتاهمدت پاسخ که بر اساس امضا کلیدگذاری میشود و برای
-  ادغام تلاشهای مجدد یکسان از SDKهای بالادستی معیوب به کار میرود.
-  - لایهٔ پایگاه داده: `src/lib/db/readCache.ts`
-  - نقطهٔ پایانی آمار: `GET /api/cache/stats`، داشبورد در `/dashboard/cache`
+- **کش را بخوانید** حافظه پنهان پاسخ کوتاه مدت — با امضا کلید می خورد و برای جمع کردن تکرارهای مشابه از SDKs بالادست شکسته استفاده می شود.
+  - لایه DB : `src/lib/db/readCache.ts`
+  - نقطه پایانی آمار: `GET /api/cache/stats`، داشبورد در `/dashboard/cache`
 
 ## 3) لایهٔ ماندگاری
 
@@ -531,22 +499,24 @@ Jules) را پشت یک چرخهٔ عمر یکنواخت و مبتنی بر پا
 - جدولها (ایجادشده در `src/lib/db/core.ts`): `domain_fallback_chains`، `domain_budgets`، `domain_cost_history`، `domain_lockout_state`، `domain_circuit_breakers`
 - الگوی کش با نوشتن همزمان: Mapهای درونحافظهای در زمان اجرا مرجع اصلی هستند؛ تغییرات بهصورت همزمان در SQLite نوشته میشوند؛ وضعیت هنگام شروع سرد از پایگاه داده بازیابی میشود
 
-## 4) سطوح احراز هویت + امنیت
+## 4) سطوح احراز هویت و امنیت
 
 - احراز هویت داشبورد با کوکی: `src/proxy.ts`، `src/app/api/auth/login/route.ts`
 - تولید/اعتبارسنجی کلید API: `src/shared/utils/apiKey.ts`
-- اسرار ارائهدهنده در ورودیهای `providerConnections` نگهداری میشوند
-- پشتیبانی از پروکسی خروجی از طریق `open-sse/utils/proxyFetch.ts` (متغیرهای محیطی) و `open-sse/utils/networkProxy.ts` (قابل پیکربندی بهازای هر ارائهدهنده یا بهصورت سراسری)
-- محافظ SSRF / نشانی اینترنتی خروجی: `src/shared/network/outboundUrlGuard.ts` — محدودههای خصوصی/loopback/link-local را برای همهٔ فراخوانیهای ارائهدهندگان مسدود میکند
-- اعتبارسنجی محیط زمان اجرا: `src/lib/env/runtimeEnv.ts` — طرحوارهٔ Zod برای همهٔ متغیرهای محیطی که بهصورت خطاها/هشدارهای راهاندازی نمایش داده میشوند
-- توکنهای همگامسازی: `src/lib/db/syncTokens.ts` — توکنهای دارای دامنه برای نقاط پایانی دانلود بستهٔ پیکربندی؛ با پشتیبانی جدول SQLite به نام `sync_tokens` (مهاجرت `024_create_sync_tokens.sql`)
-- احراز هویت دستدهی WebSocket: `src/lib/ws/handshake.ts` — درخواستهای ارتقای WS را از طریق کلید API یا کوکی نشست اعتبارسنجی میکند
+- اسرار ارائهدهندگان در ورودیهای `providerConnections` ذخیره میشوند
+- پشتیبانی از پراکسی خروجی از طریق `open-sse/utils/proxyFetch.ts` (متغیرهای محیطی) و `open-sse/utils/networkProxy.ts` (قابل پیکربندی برای هر ارائهدهنده یا بهصورت سراسری)
+- محافظ SSRF / نشانی اینترنتی خروجی: `src/shared/network/outboundUrlGuard.ts` — بررسی میزبان در فراخوانیهای ارائهدهندگان و مقصدهای webhook؛ حالت از `src/shared/network/outboundUrlGuardPolicy.ts` دریافت میشود (پرچمها در `docs/reference/ENVIRONMENT.md`)
+- اعتبارسنجی محیط زمان اجرا: `src/lib/env/runtimeEnv.ts` — طرحواره Zod برای همه متغیرهای محیطی که خطاها/هشدارهای آن هنگام راهاندازی نمایش داده میشوند
+- توکنهای همگامسازی: `src/lib/db/syncTokens.ts` — توکنهای دارای دامنه برای نقاط پایانی دانلود بسته پیکربندی؛ با پشتیبانی جدول SQLite با نام `sync_tokens` (مهاجرت `024_create_sync_tokens.sql`)
+- احراز هویت دستدهی WebSocket: `src/lib/ws/handshake.ts` — درخواستهای ارتقای WS را با استفاده از کلید API یا کوکی نشست اعتبارسنجی میکند
+- احراز هویت WebSocket زنده داشبورد: `src/server/ws/liveServer.ts` — سرویس جانبی (درگاه `LIVE_WS_PORT`) یک کوکی نشست داشبورد یا کلید Bearer API دارای دامنه مدیریتی (`manage`/`admin`) را میپذیرد؛ کلیدهایی که فقط برای استنتاج هستند رد میشوند. نقطه پایانی انتشار داخلی `POST /__omniroute_event` تنها زمانی همتایان loopback را میپذیرد که هیچ سرآیند عبور از پراکسی (`x-forwarded-*`، `x-real-ip`، `forwarded`، `via`) وجود نداشته باشد
 
 ## 5) همگامسازی ابری
 
-- مقداردهی اولیهٔ زمانبند: `src/lib/initCloudSync.ts`، `src/shared/services/initializeCloudSync.ts`، `src/shared/services/modelSyncScheduler.ts`
+- راهاندازی زمانبندیکننده: `src/lib/initCloudSync.ts`، `src/shared/services/initializeCloudSync.ts`، `src/shared/services/modelSyncScheduler.ts`
 - وظیفهٔ دورهای: `src/shared/services/cloudSyncScheduler.ts`
 - وظیفهٔ دورهای: `src/shared/services/modelSyncScheduler.ts`
+- وظیفهٔ دورهای (اختیاری برای هر اتصال): `src/shared/services/modelHealthCheckScheduler.ts` — مدلهای یک اتصال را آزمایش میکند، موارد ناموفق را بهطور خودکار پنهان میکند و فقط مواردی را که خودش پنهان کرده است بازیابی میکند (`src/lib/db/modelHealthAutoHidden.ts`)
 - مسیر کنترل: `src/app/api/sync/cloud/route.ts`
 
 ## چرخهٔ حیات درخواست (`/v1/chat/completions`)
@@ -554,46 +524,46 @@ Jules) را پشت یک چرخهٔ عمر یکنواخت و مبتنی بر پا
 ```mermaid
 sequenceDiagram
     autonumber
-    participant Client as CLI/SDK Client
+    participant Client as کلاینت CLI/SDK
     participant Route as /api/v1/chat/completions
     participant Chat as src/sse/handlers/chat
     participant Core as open-sse/handlers/chatCore
-    participant Model as Model Resolver
-    participant Auth as Credential Selector
-    participant Exec as Provider Executor
-    participant Prov as Upstream Provider
-    participant Stream as Stream Translator
+    participant Model as حلکنندهٔ مدل
+    participant Auth as انتخابگر اعتبارنامه
+    participant Exec as اجراکنندهٔ ارائهدهنده
+    participant Prov as ارائهدهندهٔ بالادستی
+    participant Stream as مترجم جریان
     participant Usage as usageDb
 
     Client->>Route: POST /v1/chat/completions
     Route->>Chat: handleChat(request)
-    Chat->>Model: parse/resolve model or combo
+    Chat->>Model: تجزیه/حل مدل یا ترکیب
 
-    alt Combo model
-        Chat->>Chat: iterate combo models (handleComboChat)
+    alt مدل ترکیبی
+        Chat->>Chat: پیمایش مدلهای ترکیبی (handleComboChat)
     end
 
     Chat->>Auth: getProviderCredentials(provider)
-    Auth-->>Chat: active account + tokens/api key
+    Auth-->>Chat: حساب فعال + توکنها/کلید API
 
     Chat->>Core: handleChatCore(body, modelInfo, credentials)
-    Core->>Core: detect source format
-    Core->>Core: translate request to target format
+    Core->>Core: تشخیص قالب مبدأ
+    Core->>Core: ترجمهٔ درخواست به قالب مقصد
     Core->>Exec: execute(provider, transformedBody)
-    Exec->>Prov: upstream API call
-    Prov-->>Exec: SSE/JSON response
-    Exec-->>Core: response + metadata
+    Exec->>Prov: فراخوانی API بالادستی
+    Prov-->>Exec: پاسخ SSE/JSON
+    Exec-->>Core: پاسخ + فراداده
 
     alt 401/403
         Core->>Exec: refreshCredentials()
-        Exec-->>Core: updated tokens
-        Core->>Exec: retry request
+        Exec-->>Core: توکنهای بهروزشده
+        Core->>Exec: تلاش مجدد برای درخواست
     end
 
-    Core->>Stream: translate/normalize stream to client format
-    Stream-->>Client: SSE chunks / JSON response
+    Core->>Stream: ترجمه/نرمالسازی جریان به قالب کلاینت
+    Stream-->>Client: قطعههای SSE / پاسخ JSON
 
-    Stream->>Usage: extract usage + persist history/log
+    Stream->>Usage: استخراج میزان مصرف + ذخیرهٔ تاریخچه/گزارش
 ```
 
 ## جریان ترکیبی + بازگشت به حساب جایگزین
@@ -806,21 +776,21 @@ erDiagram
 
 ```mermaid
 flowchart LR
-    subgraph LocalHost[Developer Host]
-        CLI[CLI Tools]
-        Browser[Dashboard Browser]
+    subgraph LocalHost[میزبان توسعهدهنده]
+        CLI[ابزارهای CLI]
+        Browser[مرورگر داشبورد]
     end
 
-    subgraph ContainerOrProcess[OmniRoute Runtime]
-        Next[Next.js Server\nPORT=20128]
-        Core[SSE Core + Executors]
+    subgraph ContainerOrProcess[محیط اجرای OmniRoute]
+        Next[سرور Next.js\nPORT=20128]
+        Core[هسته SSE + اجراکنندهها]
         MainDB[(storage.sqlite)]
-        UsageDB[(usage tables + log artifacts)]
+        UsageDB[(جداول استفاده + مصنوعات گزارش)]
     end
 
-    subgraph External[External Services]
-        Providers[AI Providers]
-        SyncCloud[Cloud Sync Service]
+    subgraph External[سرویسهای خارجی]
+        Providers[ارائهدهندگان AI]
+        SyncCloud[سرویس همگامسازی ابری]
     end
 
     CLI --> Next
@@ -891,41 +861,47 @@ flowchart LR
 - `src/lib/db/*`: ماژولهای مشخص را مستقیماً وارد کنید — بدون barrel (لایه قدیمی بازصادرکننده `localDb.ts` حذف شده است)
 - `src/lib/usageDb.ts`: نمای تاریخچه استفاده/گزارش فراخوانیها روی جداول SQLite
 
-## پوشش اجراکنندهٔ ارائهدهنده (الگوی Strategy)
+## پوشش مجری ارائه دهنده (الگوی استراتژی)
 
-هر ارائهدهنده یک اجراکنندهٔ تخصصی دارد که `BaseExecutor` (در `open-sse/executors/base.ts`) را گسترش میدهد؛ این کلاس ساخت URL، ایجاد هدرها، تلاش مجدد با تأخیر تصاعدی، هوکهای نوسازی اطلاعات احراز هویت و متد هماهنگسازی `execute()` را فراهم میکند.
+هر ارائهدهنده یک مجری تخصصی دارد که `BaseExecutor` را گسترش میدهد (در `open-sse/executors/base.ts`)، که ساختمان URL ، ساخت هدر، تلاش مجدد با عقبنشینی نمایی، قلابهای تازهسازی اعتبار، و روش ارکستراسیون `execute()` را ارائه میدهد.
 
-| اجراکننده                 | ارائهدهنده(ها)                                                                                                                                               | مدیریت ویژه                                                    |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `DefaultExecutor`         | OpenAI، Claude، Gemini، Qwen، OpenRouter، GLM، Kimi، MiniMax، DeepSeek، Groq، xAI، Mistral، Perplexity، Together، Fireworks، Cerebras، Cohere، NVIDIA و غیره | پیکربندی پویای URL/هدر برای هر ارائهدهنده                      |
-| `AntigravityExecutor`     | Google Antigravity                                                                                                                                           | شناسههای سفارشی پروژه/نشست، تجزیهٔ Retry-After، مبهمسازی 429   |
-| `AzureOpenAIExecutor`     | Azure OpenAI                                                                                                                                                 | مسیریابی مبتنی بر استقرار، اعمال اجباری کوئری api-version      |
-| `BlackboxWebExecutor`     | Blackbox AI (حالت وب)                                                                                                                                        | مهندسی معکوس نشست وب با شبیهسازی اثرانگشت TLS                  |
-| `ClaudeIdentityExecutor`  | Claude.ai (مسیر CCH)                                                                                                                                         | خطوط لولهٔ محدودیت و نگاشت مجدد ابزار، شکلدهی اثرانگشت         |
-| `CliProxyApiExecutor`     | ارائهدهندگان سازگار با CLIProxyAPI                                                                                                                           | احراز هویت و مدیریت پروتکل سفارشی                              |
-| `CloudflareAiExecutor`    | Cloudflare Workers AI                                                                                                                                        | تزریق شناسهٔ حساب، ردیابی مصرف مبتنی بر Neurons                |
-| `CodexExecutor`           | OpenAI Codex                                                                                                                                                 | تزریق دستورالعملهای سیستمی، اجبار میزان تلاش استدلالی          |
-| `ChatGptWebCodexExecutor` | ChatGPT Web (Codex)                                                                                                                                          | پل Responses API مبتنی بر نشست مرورگر با سنجاقکردن رشته/نوبت   |
-| `CommandCodeExecutor`     | Command Code                                                                                                                                                 | OAuth و چرخش هدر در هر نشست                                    |
-| `CursorExecutor`          | Cursor IDE                                                                                                                                                   | پروتکل ConnectRPC، کدگذاری Protobuf، امضای درخواست با checksum |
-| `DevinCliExecutor`        | Devin CLI                                                                                                                                                    | پلزنی چرخهٔ عمر وظیفهٔ Devin از طریق ماژول عامل ابری           |
-| `GithubExecutor`          | GitHub Copilot                                                                                                                                               | نوسازی توکن Copilot، هدرهای مشابهساز VSCode                    |
-| `GitlabExecutor`          | GitLab Duo                                                                                                                                                   | GitLab OAuth و مسیریابی محدود به پروژه                         |
-| `GlmExecutor`             | Z.AI GLM (شامل پیشتنظیم `glmt`)                                                                                                                              | آگاه از بودجهٔ تفکر، ثابتهای پیشتنظیم GLMT                     |
-| `GrokWebExecutor`         | وب xAI Grok                                                                                                                                                  | مهندسی معکوس نشست وب، انتخاب حالت (تفکر/استاندارد)             |
-| `KieExecutor`             | KIE                                                                                                                                                          | صدور توکن سفارشی با لنگرهای نشست چرخشی                         |
-| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                       | تبدیل قالب دودویی AWS EventStream به SSE                       |
-| `MuseSparkWebExecutor`    | Muse Spark (وب)                                                                                                                                              | مهندسی معکوس نشست وب با پلزنی پیامهای تصویری                   |
-| `NlpCloudExecutor`        | NLP Cloud                                                                                                                                                    | ساختار بدنهٔ درخواست مختص ارائهدهنده                           |
-| `OpenCodeExecutor`        | OpenCode                                                                                                                                                     | راهاندازی ارائهدهندهٔ سازگار با AI SDK                         |
-| `PerplexityWebExecutor`   | وب Perplexity                                                                                                                                                | مهندسی معکوس نشست وب برای ادامهٔ گفتگو                         |
-| `PetalsExecutor`          | استنتاج توزیعشدهٔ Petals                                                                                                                                     | مسیریابی ازدحام غیرمتمرکز                                      |
-| `PollinationsExecutor`    | Pollinations AI                                                                                                                                              | بدون نیاز به کلید API، درخواستهای دارای محدودیت نرخ            |
-| `QoderExecutor`           | Qoder AI                                                                                                                                                     | پشتیبانی از PAT و OAuth، سطح رایگان چندمدلی                    |
-| `VertexExecutor`          | Google Vertex AI                                                                                                                                             | احراز هویت حساب سرویس، نقاط پایانی مبتنی بر منطقه              |
-| `DevinDesktopExecutor`    | Devin Desktop                                                                                                                                                | کلید API واردشده و استریم گفتگوی Connect-protobuf              |
+| مجری                      | ارائه دهنده(های)                                                                                                                                           | هندلینگ ویژه                                                          |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `DefaultExecutor`         | OpenAI، Claude، Gemini، Qwen، OpenRouter، GLM، Kimi، MiniMax، DeepSeek، Groq، xAI، Mistral، سرگشتگی، Together، Fireworks، زق، Cerebras، CohereNVIDIA غیره. | پیکربندی دینامیک URL/header برای هر ارائه دهنده                       |
+| `AntigravityExecutor`     | Google Antigravity                                                                                                                                         | سفارشی project/session IDs، سعی مجدد-پس از تجزیه، 429 مبهم سازی       |
+| `AzureOpenAIExecutor`     | لاجوردی OpenAI                                                                                                                                             | مسیریابی مبتنی بر استقرار، اجرای پرس و جو نسخه api                    |
+| `BlackboxWebExecutor`     | Blackbox AI (حالت وب)                                                                                                                                      | معکوس کردن جلسه وب با شبیه سازی اثر انگشت TLS                         |
+| `ClaudeIdentityExecutor`  | Claude.ai ( مسیر CCH )                                                                                                                                     | محدودیت خطوط لوله + tool-remap، شکل دهی اثر انگشت                     |
+| `CliProxyApiExecutor`     | ارائه دهندگان سازگار با CLIProxyAPI                                                                                                                        | کنترل سفارشی و پروتکل                                                 |
+| `CloudflareAiExecutor`    | Cloudflare کارگران AI                                                                                                                                      | تزریق ID حساب، ردیابی استفاده مبتنی بر نورون                          |
+| `CodexExecutor`           | OpenAI Codex                                                                                                                                               | دستورالعمل های سیستم را تزریق می کند، تلاش استدلال را مجبور می کند    |
+| `ChatGptWebCodexExecutor` | وب ChatGPT (Codex)                                                                                                                                         | جلسه مرورگر به پل API با پین کردن thread/turn پاسخ می دهد             |
+| `CommandCodeExecutor`     | کد دستوری                                                                                                                                                  | چرخش سرصفحه OAuth + در هر جلسه                                        |
+| `CursorExecutor`          | Cursor IDE                                                                                                                                                 | پروتکل ConnectRPC ، رمزگذاری Protobuf، امضای درخواست از طریق checksum |
+| `DevinCliExecutor`        | Devin CLI                                                                                                                                                  | پل زدن چرخه عمر وظیفه Devin از طریق ماژول عامل ابر                    |
+| `GithubExecutor`          | GitHub Copilot                                                                                                                                             | رفرش توکن Copilot ، هدرهای تقلید کننده VSCode                         |
+| `GitlabExecutor`          | GitLab Duo                                                                                                                                                 | مسیریابی با محدوده پروژه GitLab OAuth +                               |
+| `GlmExecutor`             | Z.AI GLM (از جمله `glmt` از پیش تعیین شده)                                                                                                                 | ثابتهای از پیش تعیینشده GLMT ، آگاه از بودجه فکری                     |
+| `GrokWebExecutor`         | xAI Grok                                                                                                                                                   | معکوس جلسه وب، انتخاب حالت (think/standard)                           |
+| `KieExecutor`             | KIE                                                                                                                                                        | صدور توکن سفارشی با لنگرهای جلسه چرخشی                                |
+| `KiroExecutor`            | AWS CodeWhisperer/Kiro                                                                                                                                     | تبدیل فرمت باینری AWS EventStream → SSE                               |
+| `MuseSparkWebExecutor`    | میوز اسپارک (وب)                                                                                                                                           | معکوس کردن جلسه وب با پل زدن تصویر-پیام                               |
+| `NlpCloudExecutor`        | NLP                                                                                                                                                        | شکل بدن درخواست خاص ارائه دهنده                                       |
+| `OpenCodeExecutor`        | OpenCode                                                                                                                                                   | راه اندازی ارائه دهنده سازگار AI SDK                                  |
+| `PerplexityWebExecutor`   | وب گیجی                                                                                                                                                    | برعکس جلسه وب برای ادامه چت                                           |
+| `PetalsExecutor`          | گلبرگ ها استنباط را توزیع کردند                                                                                                                            | مسیریابی ازدحام غیرمتمرکز                                             |
+| `PollinationsExecutor`    | گرده افشانی ها AI                                                                                                                                          | کلید API مورد نیاز نیست، درخواستهایی با نرخ محدود                     |
+| `QoderExecutor`           | Qoder AI                                                                                                                                                   | پشتیبانی PAT و OAuth ، ردیف رایگان چند مدل                            |
+| `VertexExecutor`          | Google AI                                                                                                                                                  | احراز هویت حساب سرویس، نقاط پایانی مبتنی بر منطقه                     |
+| `DevinDesktopExecutor`    | دسکتاپ Devin                                                                                                                                               | کلید API وارد شده + اتصال-protobuf جریان چت                           |
 
-تمام ارائهدهندگان دیگر (از جمله گرههای سازگار سفارشی) از `DefaultExecutor` استفاده میکنند.
+همه ارائه دهندگان دیگر (از جمله گره های سازگار سفارشی) از `DefaultExecutor` استفاده می کنند.
+
+### بررسی های خودکار و حساب های جلسه وب
+
+تستهای مدل، تست همه، تستهای ترکیبی و ارزیابی درخواستهای چت واقعی را ارسال میکنند. یک ارائه دهنده جلسه وب به عنوان کاربر وارد شده عمل می کند، بنابراین هر یک از این درخواست ها به عنوان یک مکالمه در آن حساب ذخیره می شود. کاوشگرهای خودکاری که چنین مکالماتی را ترک کردند، حساب کاربری را به حالت تعلیق درآوردند (#14780). بنابراین خط لوله چت از هر هدفی که یک کاوشگر خودکار به آن میرسد که ارائهدهنده آن اعتبار جلسه وب را میگیرد، پس از حلوفصل ارائهدهنده هدف و قبل از انتخاب اعتبار (`src/lib/providers/chatProbePolicy.ts`) خودداری میکند. امتناع `422` با `error.code` `chat_probe_not_isolated` است، و دوندگان کاوشگر آن را به عنوان یک پرش گزارش می دهند، نه یک شکست.
+
+اجرایی که هر چت را در حالت بدون سابقه خود ارائه دهنده اجرا می کند، آن را با `ChatProbeIsolatingExecutor` (`open-sse/executors/chatProbeIsolation.ts`) اعلام می کند. پس از آن بررسی به آن ارائه دهنده مجاز است. ChatGPT وب `temporary-chat` را اعلام می کند. یک اعلان را با یک آزمایش به مکانیسم آن پین کنید، بنابراین ادعا نمی تواند بیشتر از کدی که آن را درست می کند، باقی بماند.
 
 ## ماتریس سازگاری ارائهدهندگان
 
@@ -1027,24 +1003,24 @@ flowchart LR
 
 ## نقاط پایانی API پشتیبانیشده
 
-| نقطهٔ پایانی                                       | قالب                 | کنترلکننده                                                              |
-| -------------------------------------------------- | -------------------- | ----------------------------------------------------------------------- |
-| `POST /v1/chat/completions`                        | چت OpenAI            | `src/sse/handlers/chat.ts`                                              |
-| `POST /v1/messages`                                | پیامهای Claude       | همان کنترلکننده (شناسایی خودکار)                                        |
-| `POST /v1/responses`                               | Responses از OpenAI  | `open-sse/handlers/responsesHandler.ts`                                 |
-| `POST /v1/embeddings`                              | Embeddings از OpenAI | `open-sse/handlers/embeddings.ts`                                       |
-| `GET /v1/embeddings`                               | فهرست مدلها          | مسیر API                                                                |
-| `POST /v1/images/generations`                      | تصاویر OpenAI        | `open-sse/handlers/imageGeneration.ts`                                  |
-| `GET /v1/images/generations`                       | فهرست مدلها          | مسیر API                                                                |
-| `POST /v1/providers/{provider}/chat/completions`   | چت OpenAI            | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                              |
-| `POST /v1/providers/{provider}/embeddings`         | Embeddings از OpenAI | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                              |
-| `POST /v1/providers/{provider}/images/generations` | تصاویر OpenAI        | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                              |
-| `POST /v1/messages/count_tokens`                   | شمارش توکن Claude    | مسیر API                                                                |
-| `GET /v1/models`                                   | فهرست مدلهای OpenAI  | مسیر API (مدلهای چت + embedding + تصویر + سفارشی)                       |
-| `GET /api/models/catalog`                          | کاتالوگ              | همهٔ مدلها، گروهبندیشده براساس ارائهدهنده + نوع                         |
-| `POST /v1beta/models/*:streamGenerateContent`      | Gemini بومی          | مسیر API                                                                |
-| `GET/PUT/DELETE /api/settings/proxy`               | پیکربندی پروکسی      | پیکربندی پروکسی شبکه                                                    |
-| `POST /api/settings/proxy/test`                    | اتصال پروکسی         | نقطهٔ پایانی آزمون سلامت/اتصال پروکسی                                   |
+| نقطهٔ پایانی                                        | قالب                 | کنترلکننده                                                            |
+| -------------------------------------------------- | -------------------- | --------------------------------------------------------------------- |
+| `POST /v1/chat/completions`                        | چت OpenAI            | `src/sse/handlers/chat.ts`                                            |
+| `POST /v1/messages`                                | پیامهای Claude       | همان کنترلکننده (شناسایی خودکار)                                      |
+| `POST /v1/responses`                               | Responses از OpenAI  | `open-sse/handlers/responsesHandler.ts`                               |
+| `POST /v1/embeddings`                              | Embeddings از OpenAI | `open-sse/handlers/embeddings.ts`                                     |
+| `GET /v1/embeddings`                               | فهرست مدلها          | مسیر API                                                              |
+| `POST /v1/images/generations`                      | تصاویر OpenAI        | `open-sse/handlers/imageGeneration.ts`                                |
+| `GET /v1/images/generations`                       | فهرست مدلها          | مسیر API                                                              |
+| `POST /v1/providers/{provider}/chat/completions`   | چت OpenAI            | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                            |
+| `POST /v1/providers/{provider}/embeddings`         | Embeddings از OpenAI | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                            |
+| `POST /v1/providers/{provider}/images/generations` | تصاویر OpenAI        | مختص هر ارائهدهنده همراه با اعتبارسنجی مدل                            |
+| `POST /v1/messages/count_tokens`                   | شمارش توکن Claude    | مسیر API                                                              |
+| `GET /v1/models`                                   | فهرست مدلهای OpenAI  | مسیر API (مدلهای چت + embedding + تصویر + سفارشی)                     |
+| `GET /api/models/catalog`                          | کاتالوگ              | همهٔ مدلها، گروهبندیشده براساس ارائهدهنده + نوع                        |
+| `POST /v1beta/models/*:streamGenerateContent`      | Gemini بومی          | مسیر API                                                              |
+| `GET/PUT/DELETE /api/settings/proxy`               | پیکربندی پروکسی      | پیکربندی پروکسی شبکه                                                  |
+| `POST /api/settings/proxy/test`                    | اتصال پروکسی         | نقطهٔ پایانی آزمون سلامت/اتصال پروکسی                                  |
 | `GET/POST/DELETE /api/provider-models`             | مدلهای ارائهدهنده    | فرادادهٔ مدل ارائهدهنده که زیربنای مدلهای سفارشی و مدیریتشدهٔ موجود است |
 
 ## کنترلکنندهٔ دور زدن
@@ -1089,11 +1065,11 @@ flowchart LR
 - مهاجرتهای طرحوارهٔ SQLite و قلابهای ارتقای خودکار هنگام راهاندازی
 - مسیر سازگاری مهاجرت از JSON قدیمی به SQLite
 
-## 6) محافظ SSRF / نشانی وب خروجی
+## 6) SSRF / بیرون URL گارد
 
-- `src/shared/network/outboundUrlGuard.ts` تمام نشانیهای وب مقصد خصوصی/بازگشتی/پیوند-محلی را پیش از رسیدن به اجراکنندههای ارائهدهنده مسدود میکند
-- مسیرهای کشف و اعتبارسنجی مدل ارائهدهنده از `src/shared/network/safeOutboundFetch.ts` استفاده میکنند که پیش از هر درخواست خروجی، محافظ را اعمال میکند
-- خطاهای محافظ بهصورت `URL_GUARD_BLOCKED` همراه با HTTP 422 نمایش داده میشوند و از طریق `providerAudit.ts` در سابقهٔ ممیزی انطباق ثبت میشوند
+- `BaseExecutor.assertOutboundUrlAllowed` (`open-sse/executors/base.ts`) `src/shared/network/outboundUrlGuard.ts` را برای درخواست های چت ارسال شده از طریق `BaseExecutor.execute()` اعمال می کند. در حالت فقط عمومی (`OMNIROUTE_ALLOW_LOCAL_PROVIDER_URLS=false` با پرچم خصوصی خاموش) میزبان های خصوصی و حلقه بک و 169.254.0.0/16 را مسدود می کند. در هر حالت دیگری میزبان های ابرداده را مسدود می کند. قبل از هر جستجوی DNS نام میزبان یا IP تحت اللفظی نوشته شده را بررسی می کند. ارائه دهندگان داخلی داخلی آن را نادیده می گیرند.
+- مسیرهای کشف و اعتبارسنجی مدل ارائه دهنده از `src/shared/network/safeOutboundFetch.ts` استفاده می کنند که قبل از هر درخواست خروجی، محافظ را اعمال می کند
+- خطاهای محافظ به صورت `URL_GUARD_BLOCKED` با HTTP 503 ظاهر میشوند (`getSafeOutboundFetchErrorStatus`؛ مسیر کشف مدل 400 را برمیگرداند)، و بلوکهای SSRF واقعی در طول اعتبارسنجی بهعنوان رویدادهای `provider.validation.ssrf_blocked` در مسیر حسابرسی ثبت میشوند.
 
 ## مشاهدهپذیری و سیگنالهای عملیاتی
 

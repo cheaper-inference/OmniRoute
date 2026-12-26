@@ -4,113 +4,109 @@
 
 ---
 
-> **Sigar:** v3.8.51
-> **Sabuntawa na ƙarshe:** 2026-06-28
-> **Masu karatu:** Injiniyoyin da ke ba da gudummawa ga OmniRoute ko suke gina haɗe-haɗe a samansa.
+> **Siga:** v3.8.51** Masu sauraro:** Injiniyoyin da ke ba da gudummawa ga OmniRoute ko gina haɗin kai a kai.
 >
-> Don zane-zanen tsarin gine-gine na gaba ɗaya da dalilan da suka sa aka tsara kowane ƙaramin tsari, karanta
-> [ARCHITECTURE.md](./ARCHITECTURE.md). Don cikakken bayani kan kowane ƙaramin tsari
-> (Auto Combo, MCP server, A2A server, Skills, Memory, Cloud Agents, Resilience,
-> Compression, da sauransu), duba fayilolinsu na musamman a cikin wannan kundin `docs/`.
+> Don zane-zanen gine-gine masu girma da kuma dalili a bayan kowane tsarin ƙasa, karanta [ARCHITECTURE.md](./ARCHITECTURE.md). Don nutsewa mai zurfi a kan ƙananan tsarin guda ɗaya (Auto Combo, uwar garken MCP, uwar garken A2A, Skills, Memory, Agents Cloud, Resilience, Compression, da dai sauransu) duba fayilolin sadaukar da kai a cikin wannan kundin adireshin `docs/`.
 
-Wannan fayil yana bayyana **abin da yake cikin ma'ajiyar a yau** domin sabon injiniya
-ya iya kewaya tsarin kundin, ya fahimci matakan lokacin aiki, kuma ya san inda zai ƙara lamba
-ba tare da ƙirƙiro sabbin modules ba.
+Wannan fayil ya bayyana** abin da ke cikin ma'ajiyar a yau** ta yadda sabon injiniya zai iya kewaya bishiyar, ya fahimci tsarin aikin lokaci, kuma ya san inda zai ƙara code ba tare da ƙirƙira sababbin kayayyaki ba.
 
 ---
 
 ## 1. Tarin Fasahohi
 
-| Abin da ya shafa  | Zaɓi                                                                                                                     |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Tsarin yanar gizo | **Next.js 16** (App Router, standalone output, babu global middleware)                                                   |
-| Harshe            | **TypeScript 6.0+** — target `ES2022`, `module: esnext`, `moduleResolution: bundler`, `strict: false`                    |
-| Muhallin aiki     | **Node.js** `>=22.22.2 <23` ko `>=24.0.0 <27` (ana tilasta shi ta `engines` + `SUPPORTED_NODE_RANGE`)                    |
-| Ma'ajiyar bayanai | **SQLite** ta hanyar `better-sqlite3` (singleton, WAL journaling)                                                        |
-| Manhajar tebur    | **Electron 41** + `electron-builder` 26.10 (wurin aiki na daban a `electron/`)                                           |
-| Gwaje-gwaje       | **Node native test runner** (unit/integration), **Vitest** (MCP, autoCombo, cache), **Playwright** (e2e + protocols-e2e) |
-| Ginawa            | Next.js standalone ta hanyar `scripts/build/build-next-isolated.mjs`                                                     |
-| Lint/tsarawa      | ESLint flat config + Prettier (`lint-staged` ta hanyar Husky pre-commit)                                                 |
-| Tsarin module     | ESM a ko'ina (`"type": "module"`)                                                                                        |
-| Wuraren aiki      | npm workspace — `open-sse` ne kaɗai ƙaramin wurin aiki                                                                   |
+| Fanni             | Zaɓi                                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Tsarin yanar gizo | **Next.js 16** (App Router, fitowar standalone, babu middleware na gama-gari)                                                                |
+| Harshe            | **TypeScript 6.0+** — manufa `ES2022`, `module: esnext`, `moduleResolution: bundler`, `strict: false`                                        |
+| Muhallin aiki     | **Node.js** `>=22.22.2 <23` ko `>=24.0.0 <27` (ana tilasta shi ta hanyar `engines` + `SUPPORTED_NODE_RANGE`)                                 |
+| Ma’ajiyar bayanai | **SQLite** ta hanyar `better-sqlite3` (singleton, rubutun mujallar WAL)                                                                      |
+| Manhajar tebur    | **Electron 41** + `electron-builder` 26.10 (workspace na daban a `electron/`)                                                                |
+| Gwaje-gwaje       | **Mai gudanar da gwaje-gwaje na asali na Node** (unit/integration), **Vitest** (MCP, autoCombo, cache), **Playwright** (e2e + protocols-e2e) |
+| Gina              | Next.js standalone ta hanyar `scripts/build/build-next-isolated.mjs`                                                                         |
+| Lint/tsarawa      | ESLint flat config + Prettier (`lint-staged` ta hanyar Husky pre-commit)                                                                     |
+| Tsarin module     | ESM a ko’ina (`"type": "module"`)                                                                                                            |
+| UI na dashboard   | **Tailwind CSS 4** + **Keak CI UI Kit** da aka haɗa cikin manhajar (`packages/ui-kit`), alamomin Lucide — duba `DESIGN_SYSTEM.md`            |
+| Workspaces        | npm workspaces — `open-sse`, `packages/browser-pool`, `packages/ui-kit`                                                                      |
 
-Laƙaban hanyoyi (`tsconfig.json`):
+Laƙabban hanyoyi (`tsconfig.json`):
 
 - `@/*` → `src/*`
 - `@omniroute/open-sse` → `open-sse/index.ts`
 - `@omniroute/open-sse/*` → `open-sse/*`
+- `@omniroute/ui-kit` → `packages/ui-kit/src`, `@omniroute/ui-kit/*` → `packages/ui-kit/src/*`
 
-Tsohuwar tashar HTTP: **`20128`** (API da dashboard suna amfani da process ɗaya). Kundin
-bayanai shi ne env var `DATA_DIR`, kuma tsohuwar ƙimarsa ita ce `~/.omniroute/`.
+Tsohuwar tashar HTTP: **`20128`** (API da dashboard suna amfani da tsari guda). Kundin
+bayanai shi ne env var na `DATA_DIR`, wanda tsohuwar ƙimarsa ita ce `~/.omniroute/`.
 
 ---
 
-## 2. Tsarin Ma'ajiya
+## 2. Tsarin Ma'ajiyar Lamba
 
 ```
 OmniRoute/
-├── src/                  Manhajar Next.js (App Router, libs, domain, server, shared)
-├── open-sse/             Wurin aikin injin streaming (@omniroute/open-sse)
+├── src/                  Manhajar Next.js (App Router, dakunan karatu, yanki, sabar, abubuwan gama-gari)
+├── open-sse/             Wurin aikin injin watsa bayanai (@omniroute/open-sse)
+├── packages/             Wuraren aiki: ui-kit (Keak CI UI Kit da aka haɗa), browser-pool
 ├── electron/             Marufin manhajar tebur (Electron 41 main + preload)
 ├── bin/                  Wuraren shigar CLI (omniroute, reset-password)
-├── tests/                Unit, integration, e2e, protocols-e2e, translator, security, fixtures
-├── scripts/              Rubutun taimako na build, sync, check, migration, da runtime
-├── docs/                 Takardun jama'a (wannan kundin)
-├── public/               Static assets, PWA manifest, service worker
-├── config/               Samfuran runtime config
-├── images/               Kadarorin tallace-tallace/hotunan allo
-├── _ideia/, _references/, _mono_repo/, _tasks/   Rubuce-rubucen wucin-gadi / tsare-tsaren ciki (ba a haɗa su cikin abin da ake fitarwa)
-├── CLAUDE.md             Dokokin ma'ajiya na Claude Code
-├── AGENTS.md             Cikakken bayani kan tsarin gine-gine ga agents
-├── package.json          v3.8.51, tushen workspace
-└── tsconfig.json         Laƙaban hanyoyi + manyan zaɓuɓɓukan compiler
+├── tests/                Gwaje-gwajen ɓangare, haɗaka, e2e, protocols-e2e, fassara, tsaro, da bayanan gwaji
+├── scripts/              Rubutun taimako na ginawa, aiki tare, dubawa, ƙaura, da lokacin gudana
+├── docs/                 Takardun bayani na jama'a (wannan kundin adireshi)
+├── public/               Kadarorin tsaye, PWA manifest, service worker
+├── config/               Samfuran saitunan lokacin gudana
+├── images/               Kadarorin talla/hotunan allo
+├── _ideia/, _references/, _mono_repo/, _tasks/   Rubuce-rubucen wucin gadi / tsare-tsare na ciki (ba a rarraba su)
+├── CLAUDE.md             Dokokin ma'ajiyar lamba don Claude Code
+├── AGENTS.md             Cikakken bayani kan tsarin gine-gine don wakilai
+├── package.json          v3.8.51, tushen wurin aiki
+└── tsconfig.json         Laƙaban hanyoyi + muhimman zaɓuɓɓukan compiler
 ```
 
 ---
 
-## 3. `src/` — Manhajar Next.js
+## 3. `src/` — Aikace-aikacen Next.js
 
 ```
 src/
 ├── app/                  Shafukan App Router + hanyoyin API
-├── lib/                  Muhimman ɗakunan karatu (DB, auth, OAuth, skills, memory, …)
-├── domain/               Tsantsar matakin domain (policy, fallback, cost, lockout, …)
-├── server/               Modules na uwar garke kawai (authz, cors, auth)
-├── shared/               Nau'ikan bayanai, constants, validation, contracts, utils (amintattu don ketare iyakoki)
-├── mitm/                 Mataimakan proxy na man-in-the-middle don haɗawa da CLI
-├── models/               Metadata / aliasing na model na gida
-├── sse/                  Tsofaffin handlers na SSE waɗanda har yanzu suke ƙarƙashin src/ (ba open-sse/ ba)
-├── store/                Ma'ajiyoyin state na ɓangaren client
-├── middleware/           Kayan aikin middleware na matakin hanya (ba global middleware na Next.js ba)
-├── scripts/              Scripts na cikin bishiyar da lambar app za ta iya import
-├── types/                Nau'ikan TS na ambient da na gama-gari
-├── i18n/                 Tarin harsunan locale
-├── instrumentation.ts    Hook na instrumentation na Next.js
+├── lib/                  Manyan dakunan karatu (DB, auth, OAuth, skills, memory, …)
+├── domain/               Tsantsar rukunin domain (policy, fallback, cost, lockout, …)
+├── server/               Modulan uwar garke kawai (authz, cors, auth)
+├── shared/               Nau’o’i, constants, validation, contracts, utils (amintattu a iyakokin tsarin)
+├── mitm/                 Mataimakan wakilin Man-in-the-middle don haɗin CLI
+├── models/               Bayanan samfuran gida / sanya musu alias
+├── sse/                  Masu kula da SSE na gado da har yanzu suke ƙarƙashin src/ (ba open-sse/ ba)
+├── store/                Ma’ajiyar yanayin gefen abokin ciniki
+├── middleware/           Kayan amfanin middleware na matakin hanya (ba Next.js global middleware ba)
+├── scripts/              Rubutun cikin bishiyar da lambar app za ta iya shigo da su
+├── types/                Nau’o’in TS na ambient da shared
+├── i18n/                 Kunshin harsuna
+├── instrumentation.ts    Ƙugiyar instrumentation ta Next.js
 ├── instrumentation-node.ts
-└── proxy.ts              Babban mataimakin fara proxy
+└── proxy.ts              Mataimakin fara proxy na matakin sama
 ```
 
 ### 3.1 `src/app/` — App Router
 
-App Router yana samar da dashboard UI da kuma HTTP API na jama'a/gudanarwa.
-**Babu global middleware** — ana yin interception ne ga kowace hanya.
+App Router yana fallasa duka UI na dashboard da kuma HTTP API na jama’a/ gudanarwa.
+**Babu middleware na duniya** — ana yin katsalandan a kowane route.
 
-Manyan sassan da ke ƙarƙashin `src/app/`:
+Sassan matakin sama ƙarƙashin `src/app/`:
 
-| Hanya                                                                         | Manufa                                        |
-| ----------------------------------------------------------------------------- | --------------------------------------------- |
-| `api/`                                                                        | Duk hanyoyin HTTP API (duba rarrabuwar ƙasa)  |
-| `a2a/`                                                                        | Endpoint na A2A JSON-RPC 2.0 (`POST /a2a`)    |
-| `.well-known/agent.json/`                                                     | Takardar gano A2A Agent Card                  |
-| `(dashboard)/`                                                                | Dashboard UI (rukunin hanya, babu URL prefix) |
-| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Matakan auth                                  |
-| `landing/`                                                                    | Shafin talla/farawa                           |
-| `docs/`                                                                       | Mai duba takardun API da aka saka ciki        |
-| `status/`, `maintenance/`, `offline/`                                         | Shafukan gudanar da aiki                      |
-| `privacy/`, `terms/`                                                          | Shafukan doka                                 |
-| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Shafukan kuskure na static                    |
-| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Iyakokin kuskure/loading na framework         |
-| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Babban tsarin tushe                           |
+| Hanya                                                                         | Manufa                                              |
+| ----------------------------------------------------------------------------- | --------------------------------------------------- |
+| `api/`                                                                        | Dukkan hanyoyin HTTP API (duba bayanin ƙasa)        |
+| `a2a/`                                                                        | Ƙarshen A2A JSON-RPC 2.0 (`POST /a2a`)              |
+| `.well-known/agent.json/`                                                     | Takardar gano A2A Agent Card                        |
+| `(dashboard)/`                                                                | UI na dashboard (rukunin route, babu prefix na URL) |
+| `auth/`, `login/`, `forgot-password/`, `callback/`                            | Hanyoyin tantancewa                                 |
+| `landing/`                                                                    | Shafin talla/zuwa shafi                             |
+| `docs/`                                                                       | Mai duba takardun API da aka saka a ciki            |
+| `status/`, `maintenance/`, `offline/`                                         | Shafukan ayyuka                                     |
+| `privacy/`, `terms/`                                                          | Shafukan doka                                       |
+| `400/`, `401/`, `403/`, `408/`, `429/`, `500/`, `502/`, `503/`                | Tsayayyun shafukan kuskure                          |
+| `error.tsx`, `global-error.tsx`, `not-found.tsx`, `forbidden/`, `loading.tsx` | Iyakokin kuskure/lod­ing na tsarin                  |
+| `layout.tsx`, `page.tsx`, `globals.css`, `manifest.ts`                        | Babban harsashi                                     |
 
 #### 3.1.1 `src/app/(dashboard)/dashboard/` — Shafukan UI
 
@@ -118,10 +114,10 @@ Manyan sassan da ke ƙarƙashin `src/app/`:
 `changelog`, `cli-tools`, `cloud-agents`, `combos`, `compression`, `context`,
 `costs`, `endpoint`, `health`, `limits`, `logs`, `memory`, `onboarding`,
 `playground`, `providers`, `search-tools`, `settings`, `skills`, `system`,
-`translator`, `usage`, `webhooks`, tare da `page.tsx`, `HomePageClient.tsx`,
-`BootstrapBanner.tsx` na tushe.
+`translator`, `usage`, `webhooks`, tare da tushen `page.tsx`, `HomePageClient.tsx`,
+`BootstrapBanner.tsx`.
 
-#### 3.1.2 `src/app/api/` — Manyan rukunin API
+#### 3.1.2 `src/app/api/` — Rukunin API na matakin sama
 
 ```
 src/app/api/
@@ -174,144 +170,143 @@ src/app/api/
 ├── token-health/
 ├── translator/
 ├── tunnels/
-├── services/   Gudanar da ayyukan da aka saka ciki (9router, cliproxy) — LOCAL_ONLY
+├── services/   Gudanar da ayyukan da aka saka (9router, cliproxy) — LOCAL_ONLY
 ├── upstream-proxy/
 ├── usage/
-├── v1/         API na jama'a mai dacewa da OpenAI
-├── v1beta/     Daidaituwa irin ta Gemini
+├── v1/         API na jama’a mai dacewa da OpenAI
+├── v1beta/     Dacewa irin ta Gemini
 ├── version-manager/
 └── webhooks/
 ```
 
-#### 3.1.2a `src/app/api/services/` — Gudanar da Ayyukan da Aka Saka Ciki
+#### 3.1.2a `src/app/api/services/` — Gudanar da Ayyukan da aka Saka
 
-Hanyoyin shigarwa, farawa, tsayarwa, da sa ido kan 9Router da CLIProxyAPI.
-An ware duk hanyoyin a matsayin **LOCAL_ONLY** (loopback kawai, ƙa'ida mai tsauri #17) saboda za su
-iya kiran `npm install` da ƙaddamar da child processes.
+Hanyoyi don girkawa, farawa, dakatarwa, da sa ido kan 9Router da CLIProxyAPI.
+An ware dukkan hanyoyin a matsayin **LOCAL_ONLY** (loopback kawai, ƙa’ida mai tsauri #17) saboda suna
+iya kiran `npm install` da kuma ƙaddamar da mat प्रक्रessin yara.
 
 ```
 src/app/api/services/
 ├── 9router/
-│   ├── _lib.ts             mataimakin getOrInitSupervisor()
+│   ├── _lib.ts             getOrInitSupervisor() mai taimakawa
 │   ├── install/route.ts    POST — npm install ta hanyar execFile
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — npm install na sabon sigar
+│   ├── update/route.ts     POST — npm install sabon sigar
 │   ├── rotate-key/route.ts POST — samar da sabon API key + sake farawa
-│   ├── status/route.ts     GET  — matsayin kai-tsaye + DB + metadata na siga
-│   └── auto-start/route.ts POST — sauya tutar auto_start
+│   ├── status/route.ts     GET  — halin aiki na ainihi + halin DB + bayanan sigar
+│   └── auto-start/route.ts POST — kunna ko kashe alamar auto_start
 ├── cliproxy/
-│   ├── _lib.ts             mataimakin getOrInitSupervisor()
+│   ├── _lib.ts             getOrInitSupervisor() mai taimakawa
 │   ├── install/route.ts    POST — npm install
 │   ├── start/route.ts      POST — supervisor.start()
 │   ├── stop/route.ts       POST — supervisor.stop()
 │   ├── restart/route.ts    POST — supervisor.restart()
-│   ├── update/route.ts     POST — npm install na sabon siga
-│   ├── status/route.ts     GET  — matsayin kai-tsaye + DB + metadata na siga
-│   └── auto-start/route.ts POST — sauya tutar auto_start
+│   ├── update/route.ts     POST — npm install sabon sigar
+│   ├── status/route.ts     GET  — halin aiki na ainihi + halin DB + bayanan sigar
+│   └── auto-start/route.ts POST — kunna ko kashe alamar auto_start
 └── [name]/
-    └── logs/route.ts       GET  — ƙarshen log na SSE (duk ayyuka suna amfani da shi)
+    └── logs/route.ts       GET  — bin diddigin log ta SSE (dukkan ayyuka suna rabawa)
 ```
 
-UI na dashboard mai dacewa:
-`src/app/(dashboard)/dashboard/providers/services/` — shafi mai tabs biyu (CLIProxyAPI + 9Router).
-Reverse proxy don UI na 9Router da aka saka:
+UI ɗin dashboard mai dacewa:
+`src/app/(dashboard)/dashboard/providers/services/` — shafi mai shafuka biyu (CLIProxyAPI + 9Router).
+Reverse proxy na UI ɗin 9Router da aka saka:
 `src/app/(dashboard)/dashboard/providers/services/[name]/embed/[[...path]]/route.ts`
 
-Bayani mai zurfi: `docs/frameworks/EMBEDDED-SERVICES.md`
+Cikakken bayani: `docs/frameworks/EMBEDDED-SERVICES.md`
 
 #### 3.1.3 `src/app/api/v1/` — API na jama'a mai dacewa da OpenAI
 
 ```
 v1/
-├── accounts/[id]/                       nemo account
-├── agents/tasks/[id]/, agents/tasks/    endpoints na task masu salon A2A
+├── accounts/[id]/                       duba asusu
+├── agents/tasks/[id]/, agents/tasks/    wuraren ƙarshe na ayyuka masu salo na A2A
 ├── api/                                 mataimakan API na ciki da aka fallasa ƙarƙashin v1/api
 ├── audio/{speech, transcriptions}/      TTS + STT
-├── batches/[id]/{cancel}, batches/      API na OpenAI Batches
-├── chat/completions/                    Chat Completions (babban endpoint)
-├── completions/                         tsoffin text completions
+├── batches/[id]/{cancel}, batches/      OpenAI Batches API
+├── chat/completions/                    Kammalawar Tattaunawa (babban wurin ƙarshe)
+├── completions/                         tsoffin kammalawar rubutu
 ├── embeddings/                          Embeddings
-├── files/[id]/, files/                  API na Files
-├── _helpers/                            mataimakan route da ake rabawa (babu URL na jama'a)
-├── images/{edits, generations}/         samarwa + gyaran hoto
-├── issues/                              endpoints na mataimakin tantancewa
-├── management/{proxies}/                routes masu iyakar management a cikin v1
-├── messages/{count_tokens}/             dacewar messages mai salon Anthropic
-├── models/                              jerin model (`route.ts`, `catalog.ts`)
-├── moderations/                         Tantance abun ciki
+├── files/[id]/, files/                  Files API
+├── _helpers/                            mataimakan wuraren ƙarshe da ake rabawa (babu URL na jama'a)
+├── images/{edits, generations}/         samar da hoto + gyara
+├── issues/                              wuraren ƙarshe na mataimakan warware matsaloli
+├── management/{proxies}/                hanyoyin da ke da ikon gudanarwa a cikin v1
+├── messages/{count_tokens}/             dacewar saƙonni irin na Anthropic
+├── models/                              jera samfurori (`route.ts`, `catalog.ts`)
+├── moderations/                         daidaita abun ciki
 ├── music/                               samar da kiɗa
-├── providers/[provider]/                ayyuka na kowane provider
-├── quotas/{check}                       binciken quota
-├── registered-keys/                     gudanar da key da aka yi wa rajista
-├── rerank/                              Sake jeri
-├── responses/[...path]/                 API na OpenAI Responses (mai kama duk hanyoyi)
-├── search/                              Binciken yanar gizo
+├── providers/[provider]/                ayyukan kowane mai samarwa
+├── quotas/{check}                       binciken iyaka
+├── registered-keys/                     gudanar da maɓallan da aka yi rajista
+├── rerank/                              sake jera sakamako
+├── responses/[...path]/                 OpenAI Responses API (mai kama duk hanyoyi)
+├── search/                              binciken yanar gizo
 ├── videos/                              samar da bidiyo
 ├── ws/                                  gadar WebSocket
-└── route.ts                             mai sarrafa index
+└── route.ts                             mai sarrafa fihirisa
 ```
 
-Kowane fayil na route yana bin tsari iri ɗaya:
+Kowane fayil na wurin ƙarshe yana bin tsari iri ɗaya:
 
 ```
-Route → preflight na CORS → tabbatar da ingancin body ta Zod → auth na zaɓi
-      → tilasta manufofin API key → miƙa aikin sarrafawa (open-sse)
+Route → CORS preflight → Zod body validation → optional auth
+      → API key policy enforcement → handler delegation (open-sse)
 ```
 
-`v1beta/` shi ne shimfiɗar dacewa mai salon Gemini (siririn wrapper da ke fassara zuwa
-pipeline ɗin `open-sse/handlers/` iri ɗaya).
+`v1beta/` ita ce fuskar dacewar Gemini (wani siririn wrapper da ke juya buƙatu zuwa bututun
+`open-sse/handlers/` iri ɗaya).
 
-### 3.2 `src/lib/` — Muhimman libraries
+### 3.2 `src/lib/` — Manyan ɗakunan karatu
 
-Koyaushe shigo da data, sync, OAuth, skill, memory, da sauransu ta waɗannan modules. Wannan
-teburin yana haɗa ainihin directories da muhimman fayilolin matakin sama.
+A koyaushe a shigo da bayanai, aiki tare, OAuth, ƙwarewa, ƙwaƙwalwa, da sauransu ta waɗannan kayayyaki. Teburin yana haɗa ainihin manyan fayiloli da fitattun fayilolin matakin farko.
 
-| Module            | Manufa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `a2a/`            | Sabar protokol ta A2A: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (ƙwarewa 6: nazarin kuɗi, rahoton lafiyar tsarin, gano mai samarwa, sarrafa ƙayyadaddun amfani, zaɓin hanya mai wayo, jera iyawa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `acp/`            | Protokol na Sarrafa Wakili: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `api/`            | Kayan taimako na API na ciki: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `auth/`           | `managementPassword.ts` (sake saita kalmar sirri / hashing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `batches/`        | Sabis na OpenAI Batches API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `catalog/`        | Daidaita kundin OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `cloudAgent/`     | Rajistar wakilan cloud: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `combos/`         | Mataimakan warware haɗaka                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `compliance/`     | Binciken bin ƙa'ida + binciken mai bayarwa: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `config/`         | Manne-haɗin saitunan lokacin aiki                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `db/`             | Modulolin fannin SQLite (duba §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `display/`        | Mataimakan UI/nuni da martanin API ke amfani da su                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `embeddings/`     | Rajistar sabis na embedding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `env/`            | Loda Env + binciken ciki                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `evals/`          | Muhallin gudanar da Eval                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `jobs/`           | Ayyukan bango (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `memory/`         | Ma’adanar dindindin: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `oauth/`          | Modulolin masu samar da OAuth/shigo da bayanai (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, tare da `services/`, `utils/`, da `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                          |
-| `plugins/`        | Mai loda plugin (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `providerModels/` | Gudanar da zagayowar rayuwar model: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `providers/`      | Mataimakan provider: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `resilience/`     | `settings.ts` — saituna don circuit breaker, cooldown, lockout                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
-| `runtime/`        | Gano fasalolin runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `services/`       | Tsarin ayyukan da aka haɗa: `ServiceSupervisor.ts` (mai sa ido kan child-process na gama-gari tare da operation lock, ring buffer, da health checker), `bootstrap.ts` (rajista da farawa ta atomatik a matakin process), `registry.ts` (taswirar tool → supervisor), `apiKey.ts` (ma'ajiyar maɓalli ta AES-256-GCM), `modelSync.ts` (aiki tare na model lokaci-lokaci), `ringBuffer.ts` (ma'ajiyar log mai zagayawa ta 5 MB), `healthCheck.ts` (binciken lafiyar HTTP), `types.ts`, `embedWsProxy.ts` (wakilin WebSocket), `installers/{ninerouter,cliproxy}.ts`. Duba `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                               |
-| `agentSkills/`    | Kasidar Agent Skills + janareta: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → yana rubutawa zuwa `skills/{id}/SKILL.md`), `openapiParser.ts` (yana ciro REST endpoints daga ƙayyadaddun OpenAPI), `cliRegistryParser.ts` (yana ciro CLI subcommands daga bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). REST routes (`/api/agent-skills/*`), MCP tools (`omniroute_agent_skills_*`), da A2A skill `list-capabilities` suna amfani da shi. Duba [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
-| `skills/`         | Tsarin skill: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, tare da `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `spend/`          | `batchWriter.ts` (ma'ajiyar rubutu mai jinkirta aiwatarwa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| `sync/`           | `bundle.ts`, `tokens.ts` (Cloud Sync)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `system/`         | Mataimaka na matakin tsarin kwamfuta                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `translator/`     | Manne-mahaɗin mai fassara na babban mataki (yana miƙa aikin zuwa `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `usage/`          | Lissafin amfani: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `versionManager/` | Sabuntawa ta atomatik + kundin sigar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| `ws/`             | Gadar WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| `zed-oauth/`      | Tsarin OAuth na editan Zed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| Module            | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `a2a/`            | Sabar uwar garken yarjejeniyar A2A: `taskManager.ts`, `streaming.ts`, `taskExecution.ts`, `routingLogger.ts`, `skills/` (ƙwarewa 6: nazarin kuɗi, rahoton lafiya, gano masu samar da sabis, sarrafa kaso, tsara hanyar aiki mai basira, jera iyawa)                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `acp/`            | Agent-Control-Protocol: `index.ts`, `manager.ts`, `registry.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `api/`            | Masu taimakon API na ciki: `requireManagementAuth.ts`, `requireCliToolsAuth.ts`, `errorResponse.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `auth/`           | `managementPassword.ts` (sake saita kalmar sirri / hashing)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `batches/`        | Sabis na OpenAI Batches API (`service.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `catalog/`        | Daidaita kasidar OpenRouter (`openrouterCatalog.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `cloudAgent/`     | Rijistar wakilin gajimare: `api.ts`, `baseAgent.ts`, `db.ts`, `index.ts`, `registry.ts`, `types.ts`, `agents/{codex, devin, jules}.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `combos/`         | Mataimakan warware haɗaɗɗun zaɓuɓɓuka                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `compliance/`     | Binciken duba + binciken mai bayarwa: `index.ts`, `providerAudit.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `config/`         | Haɗaɗɗen daidaitawar lokacin aiki                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `db/`             | Modulolin yanki na SQLite (duba §3.2.1)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `display/`        | Mataimakan UI/nuni da amsoshin API ke amfani da su                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `embeddings/`     | Rijistar sabis ɗin embeddings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| `env/`            | Loda muhalli + bincike na ciki                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `evals/`          | Lokacin aiwatar da Eval                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `guardrails/`     | `piiMasker.ts`, `promptInjection.ts`, `visionBridge.ts`, `visionBridgeHelpers.ts`, `registry.ts`, `base.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `jobs/`           | Ayyukan baya (`autoUpdate.ts`, …)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `memory/`         | Ƙwaƙwalwar ajiya mai ɗorewa: `store.ts`, `cache.ts`, `retrieval.ts`, `summarization.ts`, `extraction.ts`, `injection.ts`, `qdrant.ts`, `settings.ts`, `verify.ts`, `schemas.ts`, `types.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `monitoring/`     | `observability.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `oauth/`          | Rukunonin masu samar da OAuth/shigo da bayanai (22): `agy`, `antigravity`, `claude`, `cline`, `codebuddy-cn`, `codex`, `cursor`, `devin-desktop`, `ghe-copilot`, `github`, `gitlab-duo`, `grok-cli-oauth`, `grok-cli`, `kilocode`, `kimi-coding`, `kiro`, `openference`, `qoder`, `trae`, `xai-oauth`, `zed-hosted`, `zed`, da kuma `services/`, `utils/`, da `constants/oauth.ts`                                                                                                                                                                                                                                                                                                                                        |
+| `plugins/`        | Mai ɗaukar plugins (`index.ts`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `promptCache/`    | `prefixAnalyzer.ts`, `index.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `providerModels/` | Gudanar da tsarin rayuwar model: `modelDiscovery.ts`, `managedModelImport.ts`, `managedAvailableModels.ts`, `cursorAgent.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| `providers/`      | Mataimakan provider: `catalog.ts`, `validation.ts`, `imageValidation.ts`, `claudeExtraUsage.ts`, `codexConnectionDefaults.ts`, `codexFastTier.ts`, `webCookieAuth.ts`, `managedAvailableModels.ts`, `requestDefaults.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `resilience/`     | `settings.ts` — saituna na mai karya kewaye, lokacin jira, da kullewa                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `runtime/`        | Gano fasalolin lokacin aiki                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `search/`         | `executeWebSearch.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `services/`       | Tsarin ayyuka da aka saka: `ServiceSupervisor.ts` (mai kula da matakan ƙananan tsari na gama-gari tare da makullin aiki, ma’ajiyar ring, da mai duba lafiya), `bootstrap.ts` (rajistar matakin tsari da farawa ta atomatik), `registry.ts` (taswirar kayan aiki zuwa mai kula), `apiKey.ts` (ma’ajiyar maɓallan AES-256-GCM), `modelSync.ts` (daidaita model lokaci-lokaci), `ringBuffer.ts` (ma’ajiyar zagaye ta log mai girman 5 MB), `healthCheck.ts` (binciken lafiyar HTTP), `types.ts`, `embedWsProxy.ts` (wakilin WebSocket), `installers/{ninerouter,cliproxy}.ts`. Duba `docs/frameworks/EMBEDDED-SERVICES.md`                                                                                                   |
+| `agentSkills/`    | Kundin Agent Skills da janareta: `catalog.ts` (getCatalog/getSkillById/filterCatalog/computeCoverage), `generator.ts` (generateAgentSkills → yana rubuta `skills/{id}/SKILL.md`), `openapiParser.ts` (yana fitar da ƙarshen REST daga ƙayyadaddun OpenAPI), `cliRegistryParser.ts` (yana fitar da ƙananan umarnin CLI daga bin/cli-registry), `schemas.ts` (Zod: AgentSkillSchema, SkillCoverageSchema, ListQuerySchema, GenerateBodySchema), `types.ts` (AgentSkill, SkillCoverage, SkillMarkdown, GeneratorReport). Hanyoyin REST (`/api/agent-skills/*`), kayan aikin MCP (`omniroute_agent_skills_*`), da ƙwarewar A2A `list-capabilities` suna amfani da shi. Duba [AGENT-SKILLS.md](../frameworks/AGENT-SKILLS.md). |
+| `skills/`         | Tsarin ƙwarewa: `registry.ts`, `executor.ts`, `interception.ts`, `injection.ts`, `sandbox.ts`, `custom.ts`, `hybrid.ts`, `builtins.ts`, `a2a.ts`, `providerSettings.ts`, `schemas.ts`, `skillssh.ts`, `types.ts`, da `builtin/browser.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `spend/`          | `batchWriter.ts` (ma’ajiyar rubutu ta baya)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `sync/`           | `bundle.ts`, `tokens.ts` (Aiki tare ta gajimare)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `system/`         | Mataimakan matakin tsarin                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `translator/`     | Haɗin mai fassara na matakin sama (yana miƙa aiki zuwa `open-sse/translator/`)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `usage/`          | Lissafin amfani: `costCalculator.ts`, `tokenAccounting.ts`, `usageHistory.ts`, `aggregateHistory.ts`, `usageStats.ts`, `callLogs.ts`, `callLogArtifacts.ts`, `fetcher.ts`, `providerLimits.ts`, `migrations.ts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `versionManager/` | Sabuntawa ta atomatik + bayanin sigar                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `ws/`             | Gadar WebSocket                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `zed-oauth/`      | Tsarin OAuth na editan Zed                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
-Fayilolin babban mataki a cikin `src/lib/`:
+Fayilolin matakin sama a cikin `src/lib/`:
 
-- An cire tsohon fayil ɗin tara fitarwa na `localDb.ts` — masu amfani suna shigo da takamaiman kayayyaki daga `src/lib/db/*` kai tsaye.
+- An cire tsohon `localDb.ts` barrel — masu amfani suna shigo da takamaiman modules na `src/lib/db/*` kai tsaye.
 - `proxyHealth.ts`, `proxyLogger.ts`, `tokenHealthCheck.ts`, `localHealthCheck.ts`
 - `apiBridgeServer.ts`, `cacheLayer.ts`, `semanticCache.ts`, `settingsCache.ts`
 - `cloudSync.ts`, `initCloudSync.ts`
@@ -325,14 +320,14 @@ Fayilolin babban mataki a cikin `src/lib/`:
 
 #### 3.2.1 `src/lib/db/`
 
-Rumbun bayanan SQLite guda ɗaya (`getDbInstance()` a cikin `core.ts`, tare da rubutun mujallar WAL).
-**Kada a taɓa rubuta ɗanyen SQL a cikin routes ko handlers** — sai an bi ta waɗannan kayayyaki.
+Rumbun bayanan SQLite guda ɗaya (`getDbInstance()` a cikin `core.ts`, tare da rubutun WAL).
+**Kada a taɓa rubuta raw SQL a cikin routes ko handlers** — a bi ta waɗannan modules.
 
-![Bayanin tsarin rumbun bayanai (zaɓaɓɓun muhimman teburori)](../diagrams/exported/db-schema-overview.svg)
+![Bayanin tsarin rumbun bayanai (zaɓaɓɓun manyan tebura)](../diagrams/exported/db-schema-overview.svg)
 
 > Tushe: [diagrams/db-schema-overview.mmd](../diagrams/db-schema-overview.mmd)
 
-Kayayyakin fanni (kowannensu yana kula da tebur ɗaya ko fiye): `apiKeys.ts`, `backup.ts`,
+Modules na yankuna (kowanne yana mallakar tebur ɗaya ko fiye): `apiKeys.ts`, `backup.ts`,
 `batches.ts`, `cleanup.ts`, `cliToolState.ts`, `combos.ts`,
 `commandCodeAuth.ts`, `compression.ts`, `compressionAnalytics.ts`,
 `compressionCacheStats.ts`, `compressionCombos.ts`, `compressionScheduler.ts`,
@@ -346,10 +341,10 @@ Kayayyakin fanni (kowannensu yana kula da tebur ɗaya ko fiye): `apiKeys.ts`, `b
 `syncTokens.ts`, `tierConfig.ts`, `upstreamProxy.ts`, `versionManager.ts`,
 `webhooks.ts`.
 
-`migrations/` yana ɗauke da fayilolin `.sql` guda 168 masu lamba bisa sigar (masu aminci ga maimaitawa, kuma masu gudana cikin transaction), kuma
-`migrationRunner.ts` ne ke aiwatar da su lokacin farawa.
+`migrations/` yana ƙunshe da fayilolin `.sql` guda 168 masu sigar (masu aminci idan aka maimaita su, kuma na transactional), kuma
+`migrationRunner.ts` ne ke aiwatar da su yayin farawa.
 
-Teburorin da aka ƙirƙira a duk migrations ɗin (gaba ɗaya 123):
+Teburan da aka ƙirƙira a cikin migrations ɗin (jimilla 123):
 
 `a`, `account_key_limits`, `api_keys`, `batches`, `call_logs`,
 `combo_adaptation_state`, `combos`, `command_code_auth_sessions`,
@@ -365,213 +360,189 @@ Teburorin da aka ƙirƙira a duk migrations ɗin (gaba ɗaya 123):
 `routing_decisions`, `semantic_cache`, `session_account_affinity`,
 `skill_executions`, `skills`, `sync_tokens`, `tier_assignments`,
 `tier_config`, `upstream_proxy_config`, `usage_history`, `version_manager`,
-`webhooks` (tare da teburorin kama-da-wane na FTS5 don binciken ƙwaƙwalwa).
+`webhooks` (ƙari da teburan kama-da-wane na FTS5 don binciken memories).
 
-### 3.3 `src/domain/` — Matakin fanni
+### 3.3 `src/domain/` — Layer na yankuna
 
-Tsantsar dabarun kasuwanci, ba tare da I/O ba. Routes da handlers ne ke shigo da su.
+Ayyukan yankuna da kwangilolin tantancewa. Wasu modules ana kiran su daga hanyar
+buƙatar kai tsaye; wasu kuma sun kasance kwangiloli masu zaman kansu. Kada a ɗauka cewa dukkan wannan kundin
+ba shi da I/O ko kuma cewa canza kowane module zai shafi routing na production.
 
-| Fayil                                      | Manufa                                                |
-| ------------------------------------------ | ----------------------------------------------------- |
-| `policyEngine.ts`                          | Babban mai warware manufofi                           |
-| `fallbackPolicy.ts`                        | Bishiyar yanke shawarar komawa madadin                |
-| `costRules.ts`                             | Dokokin ƙididdige kuɗi                                |
-| `lockoutPolicy.ts`                         | Shawarwarin kulle model                               |
-| `tagRouter.ts`                             | Tsara hanyar zirga-zirga bisa tag                     |
-| `comboResolver.ts`                         | Warware combo daga request → jerin wuraren nufi       |
-| `connectionModelRules.ts`                  | Matatun model na kowane connection                    |
-| `modelAvailability.ts`                     | Duba samuwar model                                    |
-| `degradation.ts`                           | Sauye-sauyen yanayin raguwar aiki                     |
-| `providerExpiration.ts`                    | Gano account/key da wa'adinsu ya ƙare                 |
-| `quotaCache.ts`                            | Shawarwarin quota da aka adana a cache                |
-| `responses.ts`, `omnirouteResponseMeta.ts` | Mataimakan tsarin response                            |
-| `configAudit.ts`                           | Binciken sauye-sauyen config                          |
-| `assessment/`                              | Tantance model (bisa RFC, an aiwatar da wani ɓangare) |
-| `types.ts`                                 | Nau'ikan fanni da ake rabawa                          |
+Filayen manufofin da ke aiki su ne `src/shared/utils/apiKeyPolicy.ts` da
+`src/sse/handlers/chat/resolvedModelPolicy.ts`. Gudanar da combos da warware target
+da ke aiki suna amfani da `open-sse/services/combo.ts`. Kwangilolin `policyEngine.ts` da
+`comboResolver.ts` da aka gwada, tare da `src/lib/container.ts`, ba su ne wiring na hanyar buƙatar chat da aka bincika ba. A ware su
+daga waɗannan filayen da ke aiki yayin tsara canjin routing.
 
-### 3.4 `src/server/` — Na server kaɗai
+| Fayil                                      | Manufa                                                   |
+| ------------------------------------------ | -------------------------------------------------------- |
+| `policyEngine.ts`                          | Kwangilar tantance manufofi da aka tanada                |
+| `fallbackPolicy.ts`                        | Itacen yanke shawarar fallback                           |
+| `costRules.ts`                             | Dokokin lissafin kuɗi                                    |
+| `lockoutPolicy.ts`                         | Shawarwarin kulle model                                  |
+| `tagRouter.ts`                             | Routing bisa tag                                         |
+| `comboResolver.ts`                         | Kwangilar zaɓen combo da aka tanada                      |
+| `connectionModelRules.ts`                  | Matatun model na kowace haɗi                             |
+| `modelAvailability.ts`                     | Binciken samuwar model                                   |
+| `degradation.ts`                           | Sauye-sauyen yanayin raguwa                              |
+| `providerExpiration.ts`                    | Gano asusun/maɓallan da suka ƙare                        |
+| `quotaCache.ts`                            | Shawarwarin quota da aka adana                           |
+| `responses.ts`, `omnirouteResponseMeta.ts` | Mataimakan tsarin amsa                                   |
+| `configAudit.ts`                           | Binciken canjin tsari                                    |
+| `assessment/`                              | Tantancewar model (bisa RFC, an aiwatar da wani ɓangare) |
+| `types.ts`                                 | Nau’ikan yankuna da aka raba                             |
 
-Ba za a iya shigo da su daga client components ba.
+### 3.4 `src/server/` — Na uwar garke kaɗai
+
+Ba za a iya shigo da shi daga components na client ba.
 
 ```
 server/
 ├── auth/loginGuard.ts
 ├── authz/
-│   ├── classify.ts        Yana rarraba routes zuwa na jama'a ko na gudanarwa
+│   ├── classify.ts        Yana rarraba hanyoyi zuwa na jama'a da na gudanarwa
 │   ├── assertAuth.ts      Mataimakin tabbatarwa
-│   ├── context.ts         Authz context na kowane request
+│   ├── context.ts         Mahallin authz na kowace buƙata
 │   ├── headers.ts
-│   ├── pipeline.ts        Tsarin matakai na authz
-│   ├── policies/          Takamaiman manufofi
+│   ├── pipeline.ts        Bututun authz
+│   ├── policies/          Manufofi na zahiri
 │   └── types.ts
-└── cors/origins.ts        Jerin CORS origins da aka yarda da su
+└── cors/origins.ts        Jerin asalin CORS da aka yarda
 ```
 
-### 3.5 `src/shared/` — Amintacce don rabawa
+### 3.5 `src/shared/` — Mai aminci don rabawa
 
-An raba shi zuwa ƙananan kundin adireshi masu takamaiman ayyuka:
+Raba shi zuwa ƙananan kundin adireshi masu takamaiman aiki:
 
-- `constants/` — `providers.ts` (kundin masu samarwa da aka inganta ta Zod), `models.ts`,
+- `constants/` — `providers.ts` (kundin masu samarwa da Zod ya tabbatar), `models.ts`,
   `modelSpecs.ts`, `modelCompat.ts`, `pricing.ts`, `cliTools.ts`,
   `cliCompatProviders.ts`, `routingStrategies.ts`, `comboConfigMode.ts`,
-  `headers.ts`, `upstreamHeaders.ts` (jerin hanawa), `mcpScopes.ts`,
+  `headers.ts`, `upstreamHeaders.ts` (jerin abubuwan da aka hana), `mcpScopes.ts`,
   `errorCodes.ts`, `publicApiRoutes.ts`, `batch.ts`, `batchEndpoints.ts`,
   `bodySize.ts`, `colors.ts`, `appConfig.ts`, `config.ts`,
   `sidebarVisibility.ts`, `visionBridgeDefaults.ts`.
-- `validation/` — `schemas.ts` (kimanin tsare-tsaren Zod 80), `compressionConfigSchemas.ts`,
+- `validation/` — `schemas.ts` (kimanin tsare-tsare 80 na Zod), `compressionConfigSchemas.ts`,
   `providerSchema.ts`, `settingsSchemas.ts`, `helpers.ts`.
-- `contracts/` — yarjejeniyoyin API na jama'a da ake wallafawa zuwa npm.
-- `types/` — nau'ikan TS da ake amfani da su tare.
+- `contracts/` — kwangilolin API na jama'a da ake rarrabawa zuwa npm.
+- `types/` — nau'ikan TS da aka raba.
 - `utils/` — `circuitBreaker.ts`, `apiAuth.ts`, `apiKey.ts`, `apiKeyPolicy.ts`,
   `api.ts`, `classify429.ts`, `cliCompat.ts`, `clipboard.ts`, `cloud.ts`, `cn.ts`,
-  `cors.ts`, `featureFlags.ts`,
-  `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`, `logger.ts`,
-  `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
+  `cors.ts`, `featureFlags.ts`, `fetchTimeout.ts`, `formatting.ts`, `inputSanitizer.ts`,
+  `logger.ts`, `machine.ts`, `machineId.ts`, `maskEmail.ts`, `modelCatalogSearch.ts`,
   `nodeRuntimeSupport.ts`, `parseApiKeys.ts`, `providerHints.ts`,
   `providerModelAliases.ts`, `rateLimiter.ts`, `releaseNotes.ts`,
-  `a11yAudit.ts`, tare da hooks/ɓangarorin dashboard da ke ƙarƙashin `services/`, `network/`,
-  `middleware/`, `schemas/`, `hooks/`, `components/`.
+  `a11yAudit.ts`, da hooks/components na dashboard a ƙarƙashin
+  `services/`, `network/`, `middleware/`, `schemas/`, `hooks/`, `components/`.
+- `components/` — API na abubuwan dashboard (`index.tsx` barrel: `Button`, `Input`,
+  `Select`, `Modal`, `Card`, `DataTable`, …). Abubuwan farko su ne adafta a kan
+  kit ɗin da aka haɗa (`packages/ui-kit`, ana shigo da shi ta hanyar subpath na
+  component kamar `@omniroute/ui-kit/button`), don haka screens suna ci gaba da amfani
+  da imports ɗinsu yayin da markup ɗin yake na kit ɗin. Tsarin harsashin shi ne
+  `layouts/DashboardLayout.tsx` → `layouts/DashboardShell.tsx`
+  (`SidebarProvider`/`SidebarInset` na kit) tare da `Sidebar.tsx` da `Header.tsx`;
+  ana amfani da `Icon.tsx` da `constants/iconMap.ts` wajen gumaka. Duba
+  `docs/architecture/DESIGN_SYSTEM.md`.
 
 ---
 
-## 4. `open-sse/` — Wurin aikin injin yawo
+## 4. `open-sse/` — Yawo engine sarari aiki
 
-Wurin aikin npm ne na daban da aka wallafa a matsayin `@omniroute/open-sse`. Yana kula da sarrafa buƙatu,
-masu aiwatarwa, masu fassara, ayyuka, mai sauya tsari, da uwar garken MCP.
+Wurin aiki daban da aka buga a matsayin `@omniroute/open-sse`. Ya mallaki sarrafa buƙatun, masu zartarwa, masu fassara, ayyuka, taswira, da sabar MCP.
 
 ```
 open-sse/
-├── index.ts                Fitarwa ga jama'a
-├── package.json            Bayanin wurin aiki
+├── index.ts                Public exports
+├── package.json            Workspace manifest
 ├── tsconfig.json
 ├── types.d.ts
-├── config/                 Rajistocin masu samarwa, bayanan martabar kanun bayanai, ainihi, …
-├── handlers/               Masu sarrafa buƙatu (taɗi, embeddings, sauti, hoto, …)
-├── executors/              Masu aiwatar da HTTP na musamman ga masu samarwa guda 108
-├── translator/             Sauya tsari (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
-├── transformer/            Mai sauya Responses API ↔ rafin Chat Completions
-├── services/               Modulolin ayyuka sama da 80 (haɗe-haɗe, madadin, ƙa’idojin amfani, ainihi, …)
-├── utils/                  Mataimakan yawo, abokin cinikin TLS, AWS SigV4, proxy fetch, …
-└── mcp-server/             Uwar garken MCP (hanyoyin sufuri 3, iyakoki 33, kayan aiki 110)
+├── config/                 Provider registries, header profiles, identity, …
+├── handlers/               Request handlers (chat, embeddings, audio, image, …)
+├── executors/              170 provider executor modules (executor classes + per-provider helpers)
+├── translator/             Format conversion (OpenAI ↔ Claude ↔ Gemini ↔ Cursor ↔ Kiro)
+├── transformer/            Responses API ↔ Chat Completions stream transformer
+├── services/               80+ service modules (combos, fallback, quotas, identity, …)
+├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
+└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
 ```
 
 ### 4.1 `open-sse/handlers/`
 
-| Mai sarrafawa           | Manufa                                                                             |
-| ----------------------- | ---------------------------------------------------------------------------------- |
-| `chatCore.ts`           | Babban bututun taɗi (ma’aji, iyakar ƙima, tura haɗe-haɗe, aika zuwa mai aiwatarwa) |
-| `responsesHandler.ts`   | Mashigar OpenAI Responses API                                                      |
-| `embeddings.ts`         | Embeddings                                                                         |
-| `imageGeneration.ts`    | Samar da hoto                                                                      |
-| `audioSpeech.ts`        | Rubutu-zuwa-magana                                                                 |
-| `audioTranscription.ts` | Magana-zuwa-rubutu                                                                 |
-| `videoGeneration.ts`    | Samar da bidiyo                                                                    |
-| `musicGeneration.ts`    | Samar da kiɗa                                                                      |
-| `rerank.ts`             | Sake jeri                                                                          |
-| `moderations.ts`        | Tacewa                                                                             |
-| `search.ts`             | Binciken yanar gizo                                                                |
-| `sseParser.ts`          | Mai rarraba al’amuran SSE                                                          |
-| `usageExtractor.ts`     | Ciro ƙididdigar token daga rafukan sama                                            |
-| `responseSanitizer.ts`  | Cire surutun da ya keɓanta ga mai samarwa                                          |
-| `responseTranslator.ts` | Mahaɗi tsakanin amsar mai samarwa da matakin mai fassara                           |
+| Mai kulawa              | Manufar                                                                          |
+| ----------------------- | -------------------------------------------------------------------------------- |
+| `chatCore.ts`           | Babban bututun taɗi (cache, iyakataccen ƙima, haɗa haɗin kai, aika mai zartarwa) |
+| `responsesHandler.ts`   | OpenAI Martani API wurin shiga                                                   |
+| `embeddings.ts`         | Abun ciki                                                                        |
+| `imageGeneration.ts`    | Ƙarfin hoto                                                                      |
+| `audioSpeech.ts`        | Rubutu-zuwa-magana                                                               |
+| `audioTranscription.ts` | Magana-zuwa-rubutu                                                               |
+| `videoGeneration.ts`    | Ƙarfin bidiyo                                                                    |
+| `musicGeneration.ts`    | Ƙarfin kiɗa                                                                      |
+| `rerank.ts`             | Maimaitawa                                                                       |
+| `moderations.ts`        | Matsakaici                                                                       |
+| `search.ts`             | Binciken yanar gizo                                                              |
+| `sseParser.ts`          | SSE parser                                                                       |
+| `usageExtractor.ts`     | Cire ƙidayar alama daga rafukan da ke sama                                       |
+| `responseSanitizer.ts`  | Takamaiman hayaniya mai bada sabis                                               |
+| `responseTranslator.ts` | Manna tsakanin amsawar mai ba da labari da Layer mai fassara                     |
 
 ### 4.2 `open-sse/executors/`
 
-Masu aiwatarwa na masu samarwa guda 108, kowannensu yana faɗaɗa `BaseExecutor` (`base.ts`):
+170 babban matakin zartarwa modules (`*.ts` debe `base.ts`, `index.ts` da gwajin — ƙidaya `npm run check:docs-counts` matakan). Kowane aji na zartarwa yana ƙara `BaseExecutor` (`base.ts`), kai tsaye ko ta hanyar `DefaultExecutor` ko wani mai zartarwa; ragowar kayayyaki sune mataimakan mai bayarwa (tsarin tsara kayan aiki, adaftar fetch/TTS, masu sarrafa quirk). Masu zartar da hukuncin sun hada da:
 
-`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`,
-`chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`,
-`muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`,
-`pollinations`, `qoder`, `vertex`, `devin-desktop`, tare da `claudeIdentity.ts`
-(mataimakin ainihi na gama-gari) da `index.ts` (rajista).
+`antigravity`, `azure-openai`, `blackbox-web`, `cliproxyapi`, `chatgpt-web-codex`, `cloudflare-ai`, `codex`, `commandCode`, `cursor`, `default`, `devin-cli`, `muse-spark-web`, `nlpcloud`, `opencode`, `perplexity-web`, `petals`, `pollinations`, `qoder`, `vertex`, `devin-desktop`, plus `claudeIdentity.ts` (shared identity helper) and `index.ts` (registry).
 
-> Lura: masu samarwar da ba a jera a nan ba `default.ts` ne ke yi musu hidima ta amfani da mai aiwatarwa na gama-gari
-> mai dacewa da OpenAI. Cikakken kundin masu samarwa (masu samarwa 355) yana cikin
-> `src/shared/constants/providers.ts`.
+> Lura: Masu samar da ba a jera su anan ana yin su ta hanyar `default.ts` ta amfani da babban mai aiwatarwa na OpenAI mai jituwa. Cikakken kundin mai bada (masu samarwa 541) yana zaune a cikin `src/shared/constants/providers.ts`.
 
 ### 4.3 `open-sse/translator/`
 
-Fassarar cibiya-da-rassa (OpenAI ne cibiya).
+Fassarar Hub-da-magana (OpenAI ita ce cibiya).
 
-- **Masu fassara buƙatu guda 9** (`translator/request/`):
-  `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`,
-  `gemini-to-openai`, `openai-responses`, `openai-to-claude`,
-  `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
-- **Masu fassara amsoshi guda 9** (`translator/response/`):
-  `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`,
-  `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`,
-  `openai-to-claude`.
-- **Mataimaka guda 9** (`translator/helpers/`):
-  `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`,
-  `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, da
-  gwaje-gwajen mataimaka.
-- **Mataimakan hoto** (`translator/image/sizeMapper.ts`).
-- Matakin sama: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
+- **9 neman masu fassara** (`translator/request/`): `antigravity-to-openai`, `claude-to-gemini`, `claude-to-openai`, `gemini-to-openai`, `openai-responses`, `openai-to-claude`, `openai-to-cursor`, `openai-to-gemini`, `openai-to-kiro`.
+- **9 masu fassarar amsawa** (`translator/response/`): `claude-to-openai`, `cursor-to-openai`, `gemini-to-claude`, `gemini-to-openai`, `kiro-to-openai`, `openai-responses`, `openai-to-antigravity`, `openai-to-claude`.
+- **9 mataimaka** (`translator/helpers/`): `claudeHelper`, `geminiHelper`, `geminiToolsSanitizer`, `maxTokensHelper`, `openaiHelper`, `responsesApiHelper`, `schemaCoercion`, `toolCallHelper`, da gwajin taimako.
+- **Masu taimakon hoto** (`translator/image/sizeMapper.ts`).
+- Babban matakin: `bootstrap.ts`, `formats.ts`, `registry.ts`, `index.ts`.
 
 ### 4.4 `open-sse/transformer/`
 
-- `responsesTransformer.ts` — Mai sauya Responses API ↔ Chat Completions wanda ya dogara da `TransformStream`
-  (hanyar kama-duk ta `responses/` ke amfani da shi).
+- `responsesTransformer.ts` — `TransformStream` -based Amsoshi API ↔ Chat Kammala musanya (ana amfani da hanyar `responses/` kama-duk).
 
 ### 4.5 `open-sse/services/`
 
-Muhimman abubuwa (cikakken jeri yana ƙarƙashin `open-sse/services/`):
+Babban mahimman bayanai (cikakken jeri a ƙarƙashin `open-sse/services/`):
 
-| Batun damuwa        | Fayiloli                                                                                                                                                                                                                                                 |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jagorancin Combo    | `combo.ts` (dabaru 19), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                        |
-| Injin Auto Combo    | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
-| Juriya              | `accountFallback.ts` (lokacin jira + kullewa), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                     |
-| Ƙa’idojin amfani    | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
-| Adana wucin gadi    | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
-| Basirar jagoranci   | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
-| Sarrafa samfuri     | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
-| Matse bayanai       | `compression/` — cikakken haɗin injin matse bayanai                                                                                                                                                                                                      |
-| Token + zaman aiki  | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
-| Mataki / manifest   | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
-| IP / hanyar sadarwa | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
-| Rukunai             | `batchProcessor.ts`                                                                                                                                                                                                                                      |
-| Amfani              | `usage.ts`                                                                                                                                                                                                                                               |
+| Damuwa            | Fayiloli                                                                                                                                                                                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Haɗin kai         | `combo.ts` (22 dabaru), `comboConfig.ts`, `comboMetrics.ts`, `comboManifestMetrics.ts`, `comboAgentMiddleware.ts`                                                                                                                                        |
+| Injin Combo       | `autoCombo/` — `engine.ts`, `scoring.ts`, `taskFitness.ts`, `virtualFactory.ts`, `modePacks.ts`, `autoPrefix.ts`, `persistence.ts`, `providerDiversity.ts`, `providerRegistryAccessor.ts`, `routerStrategy.ts`, `selfHealing.ts`, `index.ts`             |
+| Juriya            | `accountFallback.ts` (cooldown + lockout), `errorClassifier.ts`, `requestRejectedStreak.ts`, `emergencyFallback.ts`, `rateLimitManager.ts`, `rateLimitSemaphore.ts`, `accountSemaphore.ts`, `accountSelector.ts`                                         |
+| Ƙidaya            | `quotaMonitor.ts`, `quotaPreflight.ts`, `bailianQuotaFetcher.ts`, `codexQuotaFetcher.ts`, `deepseekQuotaFetcher.ts`, `openrouterQuotaFetcher.ts`, `openrouterFreeWindow.ts`, `llmgatewayQuotaFetcher.ts`, `crofUsageFetcher.ts`, `antigravityCredits.ts` |
+| Caching           | `reasoningCache.ts`, `searchCache.ts`, `signatureCache.ts`, `requestDedup.ts`                                                                                                                                                                            |
+| Hanyar hankali    | `intentClassifier.ts`, `taskAwareRouter.ts`, `backgroundTaskDetector.ts`, `volumeDetector.ts`, `wildcardRouter.ts`, `workflowFSM.ts`, `specificityDetector.ts`, `specificityRules.ts`, `specificityTypes.ts`                                             |
+| Gudanar da samfur | `modelCapabilities.ts`, `modelDeprecation.ts`, `modelFamilyFallback.ts`, `modelStrip.ts`, `model.ts`, `provider.ts`, `providerRequestDefaults.ts`, `providerCostData.ts`, `payloadRules.ts`                                                              |
+| Matsi             | `compression/` — cikakken matsewar injin wayoyi                                                                                                                                                                                                          |
+| Token + zaman     | `tokenRefresh.ts`, `sessionManager.ts`, `apiKeyRotator.ts`, `contextManager.ts`, `contextHandoff.ts`, `systemPrompt.ts`, `roleNormalizer.ts`, `responsesInputSanitizer.ts`, `toolSchemaSanitizer.ts`, `toolLimitDetector.ts`, `thinkingBudget.ts`        |
+| Tier / bayyananne | `tierResolver.ts`, `tierConfig.ts`, `tierDefaults.json`, `tierTypes.ts`, `manifestAdapter.ts`                                                                                                                                                            |
+| IP / network      | `ipFilter.ts`, `webSearchFallback.ts`                                                                                                                                                                                                                    |
+| Batches           | `batchProcessor.ts`                                                                                                                                                                                                                                      |
+| Amfani            | `usage.ts`                                                                                                                                                                                                                                               |
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **Kayan aiki na musamman 110** da aka haɗa a cikin `server.ts` (na asali 45 a cikin `schemas/tools.ts` +
-  tsarin ƙwaƙwalwa, ƙwarewa, ƙwarewar GitHub, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus da matse bayanai — an ƙirga haɗakar su ta `countUniqueMcpTools`).
-- **Hanyoyin jigilar bayanai 3**: stdio, HTTP Streamable, SSE.
-- **Scopes 33** da ake tilastawa yayin aiki — jerin tushe yana cikin `src/shared/constants/mcpScopes.ts`, cikakken saitin shi ne haɗakar scopes da kowane tsarin kayan aiki ya ayyana.
-- Teburin dubawa: `mcp_tool_audit` (wanda `audit.ts` ke cika).
-- Fayiloli: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
-  `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
-  `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`,
-  tare da gwaje-gwaje a ƙarƙashin `__tests__/`.
+- **110 na musamman kayan aiki** waya a cikin `server.ts` (canonical 45 a cikin ƙwaƙwalwar `schemas/tools.ts` +, ƙwarewa, GitHub-skills, pool, gamification, plugin, Notion, Obsidian, gida-corpus da matsawa modules — ƙungiyar ƙidaya ta `countUniqueMcpTools`).
+- **3 abin hawa** : stdio, HTTP Streamable, SSE.
+- **33 zazzagewa** An tilasta shi a jeri na tushen lokaci — a cikin `src/shared/constants/mcpScopes.ts`, cikakken saiti shine haɗin kan iyakokin da kowane tsarin kayan aiki ya bayyana.
+- Teburin dubawa: `mcp_tool_audit` (wanda `audit.ts` ya cika).
+- Fayiloli: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`, `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`, `tools/{advancedTools, compressionTools, memoryTools, skillTools}.ts`, da gwaje-gwaje karkashin `__tests__/`.
 - Duba [MCP-SERVER.md](../frameworks/MCP-SERVER.md) don cikakken kundin kayan aiki.
 
 ### 4.7 `open-sse/config/`
 
-Rajistocin masu samarwa (`providerRegistry.ts`, `providerModels.ts`,
-`providerHeaderProfiles.ts`), rajistocin samfura na kowane tsari (`audioRegistry.ts`,
-`embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`,
-`musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`),
-mataimakan shaidar ainihi (`codexIdentity.ts`, `codexInstructions.ts`,
-`anthropicHeaders.ts`, `antigravityUpstream.ts`, `antigravityModelAliases.ts`,
-`cliFingerprints.ts`, `toolCloaking.ts`, `defaultThinkingSignature.ts`),
-mataimakan bayanan shaidar shiga (`credentialLoader.ts`, `codexClient.ts`), da
-adaftocin cloud (`azureAi.ts`, `bedrock.ts`, `datarobot.ts`, `glmProvider.ts`,
-`maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`,
-`ollamaModels.ts`, `errorConfig.ts`, `constants.ts`, `registryUtils.ts`).
+Rijistar masu bayarwa (`providerRegistry.ts`, `providerModels.ts`, `providerHeaderProfiles.ts`), kowane tsarin rajista na ƙirar ƙira (`audioRegistry.ts`, `embeddingRegistry.ts`, `imageRegistry.ts`, `moderationRegistry.ts`, `musicRegistry.ts`, `rerankRegistry.ts`, `searchRegistry.ts`, `videoRegistry.ts`), mataimakan ainihi (`codexIdentity.ts`, `codexInstructions.ts`, `anthropicHeaders.ts`, `antigravityUpstream.ts`, `cliFingerprints.ts` `antigravityModelAliases.ts`, `toolCloaking.ts` mataimaka ( `defaultThinkingSignature.ts`, `codexClient.ts`), da masu adaftar girgije (`credentialLoader.ts`,`azureAi.ts`, `bedrock.ts` `registryUtils.ts` `datarobot.ts`, `glmProvider.ts`, `maritalk.ts`, `oci.ts`, `petals.ts`, `runway.ts`, `sap.ts`, `watsonx.ts`, `ollamaModels.ts`, `errorConfig.ts`, `constants.ts`).
 
 ### 4.8 `open-sse/utils/`
 
-Abubuwan asali na streaming da mataimakan masu samarwa: `stream.ts`, `streamHandler.ts`,
-`streamHelpers.ts`, `streamPayloadCollector.ts`, `streamReadiness.ts`,
-`sseHeartbeat.ts`, `proxyFetch.ts`, `proxyDispatcher.ts`, `tlsClient.ts`,
-`networkProxy.ts`, `awsSigV4.ts`, `cacheControlPolicy.ts`,
-`cursorChecksum.ts`, `cursorAgentProtobuf.ts`, `cursorVersionDetector.ts`,
-`comfyuiClient.ts`, `kieTask.ts`, `bypassHandler.ts`, `aiSdkCompat.ts`,
-`thinkTagParser.ts`, `urlSanitize.ts`, `usageTracking.ts`, `requestLogger.ts`,
-`progressTracker.ts`, `cors.ts`, `error.ts`, `logger.ts`, `sleep.ts`,
-`ollamaTransform.ts`.
+`proxyFetch.ts` `urlSanitize.ts` `aiSdkCompat.ts` `cacheControlPolicy.ts` masu taimako: `stream.ts`, `streamHandler.ts` `sseHeartbeat.ts` `streamHelpers.ts` `error.ts` `streamPayloadCollector.ts` `sleep.ts` `streamReadiness.ts` `ollamaTransform.ts` `proxyDispatcher.ts` `tlsClient.ts` `networkProxy.ts` `awsSigV4.ts` `cursorVersionDetector.ts` `cursorAgentProtobuf.ts` `kieTask.ts` `comfyuiClient.ts` `progressTracker.ts` `bypassHandler.ts` `cors.ts` `thinkTagParser.ts` `logger.ts` `usageTracking.ts` `requestLogger.ts`
 
 ---
 
@@ -656,112 +627,97 @@ Umarni na gama-gari:
 
 ## 8. `scripts/`
 
-An tsara su cikin ƙananan manyan fayiloli 6 bisa ga manufarsu.
+An tsara shi zuwa manyan manyan fayiloli 6 da manufa.
 
-- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`,
-  `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`,
-  `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`,
-  `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`,
-  `native-binary-compat.mjs`.
-- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`,
-  `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`,
-  `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`,
-  `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`,
-  `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`,
-  `system-info.mjs`.
-- **`scripts/check/`** — `check-cycles.mjs`, `check-docs-sync.mjs`,
-  `check-docs-counts-sync.mjs`, `check-env-doc-sync.mjs`,
-  `check-deprecated-versions.mjs`, `check-route-validation.mjs`,
-  `check-t11-any-budget.mjs`, `check-pr-test-policy.mjs`,
-  `check-supported-node-runtime.ts`, `test-report-summary.mjs`.
+- **`scripts/build/`** — `build-next-isolated.mjs`, `prepublish.ts`, `prepare-electron-standalone.mjs`, `pack-artifact-policy.ts`, `validate-pack-artifact.ts`, `postinstall.mjs`, `postinstallSupport.mjs`, `uninstall.mjs`, `bootstrap-env.mjs`, `runtime-env.mjs`, `native-binary-compat.mjs`.
+- **`scripts/dev/`** — `run-next.mjs`, `run-next-playwright.mjs`, `run-standalone.mjs`, `standalone-server-ws.mjs`, `responses-ws-proxy.mjs`, `v1-ws-bridge.mjs`, `smoke-electron-packaged.mjs`, `run-playwright-tests.mjs`, `run-ecosystem-tests.mjs`, `run-protocol-clients-tests.mjs`, `sync-env.mjs`, `healthcheck.mjs`, `system-info.mjs`, da mataimaki PR masu kula da jarirai `ci-discriminate.sh` kawai (nau'in gazawar PR a kan abin da ba a sani ba) Batun PR mai tushe) da `audit-worktree.sh` (fayil masu datti, filaye masu kariya, abubuwan da aka cire, ƙididdige ƙididdigewa, ragowar tmp tsconfigs, shugaban PR vs HEAD na gida — kafin a karɓi PR na ma'aikaci).
+- **`scripts/check/`** — `check-cycles.mjs` `test-report-summary.mjs` `check-docs-sync.mjs` `check-route-validation.mjs` `check-docs-counts-sync.mjs` `check-deprecated-versions.mjs` `check-env-doc-sync.mjs` `check-t11-any-budget.mjs` `check-pr-test-policy.mjs` `check-supported-node-runtime.ts` `check-deprecated-versions.mjs` tutocin da aka dangana ga OmniRoute (3.6.x da baya). Duban yayi watsi da kwanakin.
 - **`scripts/docs/`** — `generate-docs-index.mjs`, `gen-provider-reference.ts`.
-- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`,
-  `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`,
-  `validate_translation.py`, `check_translations.py`, `i18n_autotranslate.py`,
-  `untranslatable-keys.json`.
-- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`,
-  `migrate-env.mjs`, `dbsetup.js`.
+- **`scripts/i18n/`** — `generate-multilang.mjs`, `run-visual-qa.mjs`, `generate-qa-checklist.mjs`, `apply-priority-overrides.mjs`, `validate_translation.py`, `check_translations.py`, `untranslatable-keys.json`.
+- **`scripts/ad-hoc/`** — `cursor-tap.cjs`, `sync-cursor-models.mjs`, `dbsetup.js`.
 
 ---
 
-## 9. Bututun Aiwatar da Buƙata (Taƙaitawa)
+## 9. Bututun Buƙata (Taƙaice)
 
-![Bututun aiwatar da buƙata (/v1/chat/completions)](../diagrams/exported/request-pipeline.svg)
+![Bututun buƙata (/v1/chat/completions)](../diagrams/exported/request-pipeline.svg)
 
-> Tushe: [diagrams/request-pipeline.mmd](../diagrams/request-pipeline.mmd)
+> Madogara: [diagrams/request-pipeline.mmd](../diagrams/request-pipeline.mmd)
 
 ```
 Buƙatar abokin ciniki
   → /v1/chat/completions (route.ts)
-     Binciken share fage na CORS
-     Tabbatarwar Zod (chatCompletionsSchema a cikin shared/validation/schemas.ts)
-     Tantancewa (extractApiKey + isValidApiKey KO requireManagementAuth)
-     Injin manufofi (src/server/authz/pipeline.ts)
-     Matakan kariya (mai ɓoye PII, shigar da umarnin yaudara, gadar hangen nesa)
+     Binciken preflight na CORS
+     Tabbatarwar Zod (chatCompletionsSchema in shared/validation/schemas.ts)
+     Tantancewa (extractApiKey + isValidApiKey OR requireManagementAuth)
+     Izinin hanya (src/server/authz/pipeline.ts)
+     Manufar API-key (src/shared/utils/apiKeyPolicy.ts; ana tilasta ta a hanyar da aka zaɓa)
+     Matakan kariya (PII masker, prompt injection, vision bridge)
   → handleChatCore() (open-sse/handlers/chatCore.ts)
-     Binciken ma’ajiyar wucin gadi (ma’ana + ma’ajiyar karantawa)
-     Ƙayyade ƙimar amfani (rateLimitManager, accountSemaphore)
-     Rarrabawa ta haɗaka (idan samfurin ya warware zuwa haɗaka)
-       comboResolver → maimaitawa ga kowace manufa → handleSingleModel()
+     Binciken ma'ajiyar bayanai (semantic + read cache)
+     Iyakar ƙima (rateLimitManager, accountSemaphore)
+     Kewayawa ta Combo (idan model ya warware zuwa combo)
+       resolveComboTargets (open-sse/services/combo.ts) → rarrabawa ga kowace manufa
      translateRequest()  (open-sse/translator/request/*)
      getExecutor(providerId).execute()  (open-sse/executors/*)
-       ɗauko daga uwar-garken sama → sake gwadawa/jinkirin ƙaruwa ta hanyar accountFallback
+       samo daga upstream → sake gwadawa/jinkirtawa ta hanyar accountFallback
      translateResponse() (open-sse/translator/response/*)
-     Kwararar SSE KO amsar JSON
-     Idan Responses API ne: TransformStream ta hanyar open-sse/transformer/responsesTransformer.ts
-  → Binciken bin ƙa’ida (src/lib/compliance/)
+     Rafinar SSE KO amsar JSON
+     Idan Responses API: TransformStream ta hanyar open-sse/transformer/responsesTransformer.ts
+  → Binciken bin ƙa'ida (src/lib/compliance/)
   → Amsa ga abokin ciniki
 ```
 
-### Halin lokacin gudanarwa na juriya (hanyoyi uku)
+### Yanayin aiki na juriya (hanyoyi uku)
 
-| Hanya                         | Iyaka                        | Wuri                                                                                                                   |
-| ----------------------------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Mai katse da’irar mai samarwa | Dukan mai samarwa            | `src/shared/utils/circuitBreaker.ts`, an adana shi a cikin `domain_circuit_breakers`                                   |
-| Lokacin hucewar haɗi          | Asusun/maɓalli guda ɗaya     | `markAccountUnavailable()` a cikin `src/sse/services/auth.ts`; `accountFallback.checkFallbackError()` ke amfani da shi |
-| Hana amfani da samfuri        | Mai samarwa + haɗi + samfuri | `open-sse/services/accountFallback.ts`, an adana shi a cikin `domain_lockout_state`                                    |
+| Hanya                         | Faɗin aiki                    | Inda                                                                                                                |
+| ----------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Mai katse da'irar mai samarwa | Dukan mai samarwa             | `src/shared/utils/circuitBreaker.ts`, ana adanawa a `domain_circuit_breakers`                                       |
+| Lokacin sanyaya haɗi          | Asusun/maɓalli guda ɗaya      | `markAccountUnavailable()` a `src/sse/services/auth.ts`; `accountFallback.checkFallbackError()` ne ke amfani da shi |
+| Kulle samfurin                | Mai samarwa + haɗi + samfurin | `open-sse/services/accountFallback.ts`, ana adanawa a `domain_lockout_state`                                        |
 
-Duba [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) da kuma sashen da aka keɓe a cikin
+Duba [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) da sashe na musamman a
 [CLAUDE.md](../../CLAUDE.md).
 
 ---
 
 ## 10. Yadda Ake Ba da Gudummawa
 
-### Ƙara sabon provider
+### Ƙara sabon mai samarwa
 
-1. Yi rajista a `src/shared/constants/providers.ts` (ana tabbatar da shi da Zod lokacin lodawa).
+1. Yi rajista a `src/shared/constants/providers.ts` (ana inganta shi da Zod lokacin lodawa).
 2. Ƙara executor a `open-sse/executors/` idan ana buƙatar dabaru na musamman
-   (a faɗaɗa `BaseExecutor`).
-3. Ƙara translator a `open-sse/translator/` idan ba ya amfani da tsarin OpenAI.
-4. Idan yana amfani da OAuth, ƙara config a ƙarƙashin `src/lib/oauth/providers/` da
+   (ya tsawaita `BaseExecutor`).
+3. Ƙara translator a `open-sse/translator/` idan ba ya magana da tsarin OpenAI.
+4. Idan yana amfani da OAuth, ƙara saitin a ƙarƙashin `src/lib/oauth/providers/` da
    `src/lib/oauth/services/`.
-5. Yi rajistar models a `open-sse/config/providerRegistry.ts` (ko registry na takamaiman
+5. Yi rajistar models a `open-sse/config/providerRegistry.ts` (ko rajistar da ta dace da
    tsari a ƙarƙashin `open-sse/config/`).
 6. Rubuta gwaje-gwaje a ƙarƙashin `tests/unit/`.
 
-### Ƙara sabuwar hanyar API
+### Ƙara sabon hanyar API
 
 1. Ƙirƙiri `src/app/api/your-route/route.ts`.
-2. Bi tsarin: CORS → tabbatar da body ta Zod → auth → miƙa aiki ga handler.
-3. Idan tsarin request sabo ne: ƙara Zod schema a `src/shared/validation/schemas.ts`.
-4. Idan na gudanarwa kawai ne: ƙara path ɗin zuwa `src/shared/constants/publicApiRoutes.ts`
-   (denylist na ɓangaren API na jama'a).
+2. Bi tsarin: CORS → inganta bayanan jikin Zod → tantancewa → miƙa aiki ga handler.
+3. Idan akwai sabon tsarin request: ƙara tsarin Zod a `src/shared/validation/schemas.ts`.
+4. Idan na gudanarwa kawai ne: ƙara hanyar zuwa `src/shared/constants/publicApiRoutes.ts`
+   (denylist na saman API na jama'a).
 5. Ƙara gwaje-gwaje a ƙarƙashin `tests/unit/`.
 6. Sabunta `docs/reference/API_REFERENCE.md` da `docs/openapi.yaml`.
 
-### Ƙara sabon module na DB
+### Ƙara sabon tsarin DB
 
-1. Ƙirƙiri `src/lib/db/yourModule.ts` sannan ka shigo da `getDbInstance()` daga `./core.ts`.
-2. Fitar da ayyukan CRUD na domain ɗinka.
-3. Idan akwai sababbin tables: ƙara migration a ƙarƙashin `src/lib/db/migrations/`, mai lamba
-   a jere, idempotent, kuma transactional.
-4. Masu shigo da abubuwa su yi amfani da direct imports daga `@/lib/db/yourModule` (babu barrel — an cire tsohon re-export layer na `localDb.ts`).
+1. Ƙirƙiri `src/lib/db/yourModule.ts` kuma shigo da `getDbInstance()` daga `./core.ts`.
+2. Fitar da ayyukan CRUD na yankinka.
+3. Idan akwai sababbin tebura: ƙara migration da `npm run db:new-migration -- <description>` (yana rubutawa
+   `src/lib/db/migrations/YYYYMMDDHHMMSS_<description>.sql`, UTC; duba
+   `docs/ops/DATABASE_GUIDE.md`), wanda ba ya maimaita aiki idan an sake gudanar da shi kuma mai bin tsarin ma'amala.
+4. Masu shigo da bayanai su yi amfani da imports kai tsaye daga `@/lib/db/yourModule` (ba barrel ba — an cire tsohon layin sake-fitarwa na `localDb.ts`).
 5. Ƙara gwaje-gwaje a ƙarƙashin `tests/unit/`.
 
 ### Ƙara sabon kayan aikin MCP
 
-1. Ƙara ma'anar kayan aikin a ƙarƙashin `open-sse/mcp-server/tools/` (ko a faɗaɗa
+1. Ƙara bayanin kayan aikin a ƙarƙashin `open-sse/mcp-server/tools/` (ko tsawaita
    `open-sse/mcp-server/schemas/tools.ts`).
 2. Sanya scope(s) da suka dace a `src/shared/constants/mcpScopes.ts`.
 3. Yi rajistar kayan aikin a `open-sse/mcp-server/server.ts`.
@@ -771,7 +727,7 @@ Duba [RESILIENCE_GUIDE.md](./RESILIENCE_GUIDE.md) da kuma sashen da aka keɓe a 
 ### Ƙara sabuwar ƙwarewar A2A
 
 Duba [A2A-SERVER.md § Ƙara Sabuwar Ƙwarewa](../frameworks/A2A-SERVER.md). Ƙwarewa suna cikin
-`src/lib/a2a/skills/` kuma ana yi musu rajista ta hanyar mai sarrafa ayyukan A2A.
+`src/lib/a2a/skills/` kuma ana yi musu rajista ta manajan ayyukan A2A.
 
 ---
 

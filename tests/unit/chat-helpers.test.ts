@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import net from "node:net";
+import { seedDataDirFromTemplate } from "../_setup/dbTemplate.ts";
 
 const TEST_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "omniroute-chat-helpers-"));
 process.env.DATA_DIR = TEST_DATA_DIR;
@@ -43,6 +44,7 @@ async function resetStorage() {
   core.resetDbInstance();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
+  seedDataDirFromTemplate(core, TEST_DATA_DIR);
 }
 
 async function seedConnection(provider, overrides = {}) {
@@ -91,7 +93,7 @@ test("resolveModelOrError rejects unknown built-in auto catalog ids", async () =
   await seedConnection("openai", { defaultModel: "gpt-4o-mini" });
 
   const result = await resolveModelOrError(
-    "auto/not-a-real-template",
+    "auto/inexistente",
     { messages: [{ role: "user", content: "echo hi" }] },
     "/v1/chat/completions"
   );
@@ -102,27 +104,40 @@ test("resolveModelOrError rejects unknown built-in auto catalog ids", async () =
   assert.match(json.error.message, /Unknown built-in auto combo/i);
 });
 
-test("resolveModelOrError preserves persisted fuzzy auto combos before virtual catalog ids", async () => {
-  await combosDb.createCombo({
-    id: "persisted-auto-best-legacy",
-    name: "auto/best-legacy",
-    strategy: "priority",
-    models: [{ providerId: "openai", model: "gpt-4o-mini" }],
+for (const [requested, savedName, suffix] of [
+  ["auto/legado-x", "auto/Legado-X", "legado-x"],
+  ["auto/foo", "auto/best-foo", "foo"],
+]) {
+  test(`resolveModelOrError serves "${requested}" through saved "${savedName}"`, async () => {
+    await combosDb.createCombo({
+      id: "persisted-auto-combo",
+      name: savedName,
+      strategy: "priority",
+      models: [{ providerId: "openai", model: "gpt-4o-mini" }],
+    });
+    if (requested === "auto/legado-x") {
+      await combosDb.createCombo({
+        id: "persisted-auto-fuzzy",
+        name: "auto/best-legado-x",
+        strategy: "priority",
+        models: [{ providerId: "openai", model: "gpt-4o-mini" }],
+      });
+    }
+
+    const result = await resolveModelOrError(
+      requested,
+      { messages: [{ role: "user", content: "echo hi" }] },
+      "/v1/chat/completions"
+    );
+
+    assert.equal(result.error, undefined);
+    assert.ok(result.combo);
+    assert.equal(result.combo?.id, "persisted-auto-combo");
+    assert.equal(result.combo?.name, savedName);
+    assert.equal(result.provider, "auto");
+    assert.equal(result.model, suffix);
   });
-
-  const result = await resolveModelOrError(
-    "auto/legacy",
-    { messages: [{ role: "user", content: "echo hi" }] },
-    "/v1/chat/completions"
-  );
-
-  assert.equal(result.error, undefined);
-  assert.ok(result.combo);
-  assert.equal(result.combo.id, "persisted-auto-best-legacy");
-  assert.equal(result.combo.name, "auto/best-legacy");
-  assert.equal(result.provider, "auto");
-  assert.equal(result.model, "legacy");
-});
+}
 
 test("resolveModelOrError rejects ambiguous aliases without a provider prefix", async () => {
   const result = await resolveModelOrError(
@@ -463,6 +478,58 @@ test("handleNoCredentials still leaks 404 (combo fall-through) only when combo",
   assert.notEqual(single.status, 404);
 });
 
+test("handleNoCredentials tags a provider with no connected account as provider_not_configured", async () => {
+  // A provider that has no connected account is an operator/dashboard problem, not
+  // an invalid OmniRoute API key (single-model 401) nor an unknown model (combo
+  // 404). The status stays the fall-through/auth signal; only the body code changes.
+  const single = handleNoCredentials(
+    null,
+    null,
+    "openai",
+    "gpt-4o-mini",
+    null,
+    null,
+    [],
+    /* isCombo */ false
+  );
+  assert.equal(single.status, 401);
+  const singleJson = (await single.json()) as ApiErrorJson;
+  assert.equal(singleJson.error?.code, "provider_not_configured");
+  assert.equal(singleJson.error?.type, "authentication_error");
+  assert.match(singleJson.error?.message ?? "", /No active credentials for provider: openai/);
+
+  const combo = handleNoCredentials(
+    null,
+    null,
+    "openai",
+    "gpt-4o-mini",
+    null,
+    null,
+    [],
+    /* isCombo */ true
+  );
+  assert.equal(combo.status, 404);
+  const comboJson = (await combo.json()) as ApiErrorJson;
+  assert.equal(comboJson.error?.code, "provider_not_configured");
+  assert.equal(comboJson.error?.type, "invalid_request_error");
+
+  // An empty provider is not "not configured" — it keeps the 503 status defaults.
+  const unknown = handleNoCredentials(null, null, "", "gpt-4o-mini", null, null, [], false);
+  assert.equal(unknown.status, 503);
+  const unknownJson = (await unknown.json()) as ApiErrorJson;
+  assert.notEqual(unknownJson.error?.code, "provider_not_configured");
+});
+
+test("buildErrorBody keeps provider_not_configured and leaves the 404 default alone", async () => {
+  const { buildErrorBody } = await import("../../open-sse/utils/error.ts");
+  assert.equal(
+    buildErrorBody(404, "x", undefined, { code: "provider_not_configured" }).error.code,
+    "provider_not_configured"
+  );
+  assert.equal(buildErrorBody(404, "x").error.code, "model_not_found");
+  assert.equal(buildErrorBody(401, "x").error.code, "invalid_api_key");
+});
+
 test("handleNoCredentials returns Retry-After when every account is rate limited", async () => {
   const retryAfter = new Date(Date.now() + 45_000).toISOString();
   const response = handleNoCredentials(
@@ -765,7 +832,7 @@ test("withSessionHeader adds headers to mutable and immutable responses", async 
   assert.equal(await immutable.text(), "");
 });
 
-test("resolveModelOrError returns model_not_found error for unrecognised bare model names", async () => {
+test("resolveModelOrError returns 404 model_not_found for unrecognised bare model names", async () => {
   const result = await resolveModelOrError(
     "completely-unknown-model-xyz",
     { messages: [{ role: "user", content: "hello" }] },
@@ -773,8 +840,9 @@ test("resolveModelOrError returns model_not_found error for unrecognised bare mo
   );
 
   assert.ok(result.error);
-  assert.equal(result.error.status, 400);
+  assert.equal(result.error.status, 404);
   const json = (await result.error.json()) as ApiErrorJson;
+  assert.equal(json.error?.code, "model_not_found");
   assert.match(json.error.message, /Unable to determine provider/i);
   assert.match(json.error.message, /completely-unknown-model-xyz/i);
 });
@@ -786,7 +854,11 @@ test("handleNoCredentials names the API key's connection allowlist as the reason
   // is indistinguishable from "never configured" — the reporter had a key that
   // passed /test and synced 82 models, and no message ever mentioned the allowlist.
   const blocked = handleNoCredentials(
-    { blockedByKeyPolicy: true, blockedCount: 2 },
+    {
+      blockedByKeyPolicy: true,
+      blockedCount: 2,
+      connectionRestrictionSources: ["api_key_allowlist"],
+    },
     null,
     "nvidia",
     "nvidia/nemotron",

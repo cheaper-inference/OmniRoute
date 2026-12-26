@@ -40,15 +40,17 @@ No compression applied. All messages pass through unchanged.
 
 ### Lite Mode (~15% savings, <1ms latency)
 
-The safest mode — zero semantic change, only formatting cleanup:
+The safest mode — formatting cleanup. Its tool-result truncation is lossy, so the default
+path (no `allow-lossy`, `engine:lite` or named-combo opt-in) runs lite with
+`compressToolResults: false`: earlier tool results reach the provider unchanged.
 
-| Technique                | Description                                       |
-| ------------------------ | ------------------------------------------------- |
-| `collapseWhitespace`     | Merge consecutive blank lines and trailing spaces |
-| `dedupSystemPrompt`      | Remove duplicate system messages                  |
-| `compressToolResults`    | Compress verbose tool/function outputs            |
-| `removeRedundantContent` | Strip repeated instructions                       |
-| `replaceImageUrls`       | Shorten base64 image data URIs                    |
+| Technique                | Description                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `collapseWhitespace`     | Merge consecutive blank lines and trailing spaces                                 |
+| `dedupSystemPrompt`      | Remove duplicate system messages                                                  |
+| `compressToolResults`    | Truncate earlier tool results to the lite cap (lossy: only with a request opt-in) |
+| `removeRedundantContent` | Strip repeated instructions                                                       |
+| `replaceImageUrls`       | Shorten base64 image data URIs                                                    |
 
 **Best for:** Always-on usage, safety-critical workflows.
 
@@ -99,7 +101,7 @@ RTK mode is optimized for verbose tool outputs that appear in coding-agent sessi
 - Applies JSON filter packs from `open-sse/services/compression/engines/rtk/filters/`
 - Imports RTK TOML schema v1 filters from project or global `filters.toml` files, with inline-test
   validation and trust-gating for project files
-- Ships 55 built-in filters with inline verify samples
+- Ships 56 built-in filters with inline verify samples
 - Removes ANSI control sequences, progress bars, repeated lines, and non-actionable noise
 - Preserves failures, errors, warnings, changed files, summaries, and the tail of long output
 - Supports trust-gated project filters, global filters, and optional redacted raw-output recovery
@@ -235,13 +237,19 @@ turn it on. Values:
 | ------------- | ------------------------------------------------------------------------------------------------ |
 | `off`         | No compression for this request.                                                                 |
 | `default`     | The panel-derived Default profile (ignores the active profile). Lossy engines are left off.      |
-| `safe`        | Same as omitting the header: dedup and whitespace folding only.                                  |
+| `safe`        | Same as omitting the header.                                                                     |
 | `allow-lossy` | Keep this request's operator plan, including summaries, relevance filters, and style rewrites.   |
 | `engine:<id>` | A single engine when enabled, e.g. `engine:rtk`. This is the per-request opt-in for that engine. |
 | `<combo>`     | A named combo, matched by name (case-insensitive) first, then by id.                             |
 
-Without `allow-lossy`, `engine:<id>`, or a named combo, lossy engines are not applied. The
-request still gets session dedup and whitespace folding when compression is on.
+Without `allow-lossy`, `engine:<id>`, or a named combo, lossy engines are not applied. When a
+lossy Default, auto-trigger, or routing override is downgraded, OmniRoute keeps the recognized
+lossless steps from the configured stacked pipeline in configured order. It falls back to
+`session-dedup → lite` only when no configured lossless step survives.
+
+The Settings panel's **Effective pipeline** preview shows the ordinary at-rest plan. When an
+auto-trigger can run, the same preview also shows its conditional effective pipeline so the panel
+and header-less runtime resolution stay aligned.
 
 The applied plan is echoed back in the `X-OmniRoute-Compression: <mode>; source=<source>` response
 header, where `<source>` is one of `request-header`, `routing-override`, `active-profile`,
@@ -391,6 +399,29 @@ etc.); explicit `cache_control` markers are not required — a caching provider 
 triggers the downgrade, and markers alone never do (marker detection feeds cache
 telemetry, not the strategy decision).
 
+OpenRouter counts as a caching provider only for `anthropic/*` models: Claude Code requests keep their `cache_control` breakpoints (4 at most) and the guard protects the prefix, while every other OpenRouter family (`openai/`, `google/`, `qwen/`, …) stays stripped and unguarded.
+
+#### Prefix stability (rolling breakpoints)
+
+A provider matches a cached prefix by content, not by where the breakpoint sits — but the
+breakpoint decides which prefix is cached **at all**. When a client moves its breakpoint every
+turn (Claude Code marks the second-to-last message), a transform that behaves differently on a
+marked block produces a body whose early messages change as the marker advances. The provider
+then matches only up to the last breakpoint that still matches — usually the system prompt — and
+re-bills everything after it.
+
+Compression therefore has to stay a **pure function of the content**: `cache_control` is
+metadata that is carried through untouched, never a reason to skip a block. That rule binds the
+per-message engines; `session-dedup` (content already sent this session), `read-lifecycle` (only
+after a later read/write touches the same path) and progressive aging (turn distance) are not
+functions of the message alone, which is why those ids are outside the deterministic memo
+whitelist (`open-sse/services/compression/resultMemo.ts:59`).
+`open-sse/services/compression/engines/rtk/index.ts` compresses a marked `tool_result` exactly
+like an unmarked one for this reason (regression:
+`tests/unit/compression/rtk-cache-control-preserve.test.ts`), and the live zone
+(`liveZone.ts`) enforces the same rule one level up by reusing a frozen, byte-stable prefix and
+overlaying only the current request's markers.
+
 ### Progressive Aging
 
 Long conversations accumulate many message turns, but older turns become less
@@ -503,13 +534,15 @@ into a catalog of composable output styles: `OUTPUT_STYLE_CATALOG` in
 instruction that asks the model itself for cheaper output; styles can be enabled
 together and are injected in catalog order.
 
-| Style                      | `id`          | What it does                                                                                                                                                                                                 | Instruction languages                         |
-| -------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------- |
-| Terse prose                | `terse-prose` | Drop filler/articles/hedging; keep technical substance exact. Same text as the legacy caveman output mode (referenced, not re-typed).                                                                        | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Less code                  | `less-code`   | YAGNI ladder: smallest working change, no unrequested abstractions.                                                                                                                                          | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Ponytail (lazy senior dev) | `ponytail`    | "The best code is the code never written": reuse > rewrite, root cause > symptom, shortest working diff.                                                                                                     | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| I have ADHD (action-first) | `i-have-adhd` | Action first (command/path/snippet before prose), numbered bounded steps, ONE concrete next step, no preamble/recap/closers. Adapted from [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT). | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
-| Terse CJK (文言)           | `terse-cjk`   | `full`/`ultra` answer in Classical Chinese (文言); `lite` only asks for brief answers without function words, pleasantries or embellishment.                                                                 | zh (locale-gated, see below)                  |
+| Style                          | `id`            | What it does                                                                                                                                                                                                                           | Instruction languages                         |
+| ------------------------------ | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Terse prose                    | `terse-prose`   | Drop filler/articles/hedging; keep technical substance exact. Same text as the legacy caveman output mode (referenced, not re-typed).                                                                                                  | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Less code                      | `less-code`     | YAGNI ladder: smallest working change, no unrequested abstractions.                                                                                                                                                                    | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Ponytail (lazy senior dev)     | `ponytail`      | "The best code is the code never written": reuse > rewrite, root cause > symptom, shortest working diff.                                                                                                                               | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| I have ADHD (action-first)     | `i-have-adhd`   | Action first (command/path/snippet before prose), numbered bounded steps, ONE concrete next step, no preamble/recap/closers. Adapted from [ayghri/i-have-adhd](https://github.com/ayghri/i-have-adhd) (MIT).                           | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop UI filter             | `antislop-ui`   | Every visual technique must pass a purpose test (hierarchy, identity, readability); no default gradients/glass/glow, capped palette, no template layouts. Both antislop styles add a no-dead-controls / no-fabricated-claims boundary. | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Antislop copy and human filter | `antislop-copy` | Specific copy (no em dash, generic CTAs, buzzwords, chatbot closers, invented facts) plus people rules: WCAG AA contrast, visible focus, keyboard reach, empty/loading/error states, mobile reflow.                                    | en, pt-BR, es, de, fr, it, ru, zh, ja, id, vi |
+| Terse CJK (文言)               | `terse-cjk`     | `full`/`ultra` answer in Classical Chinese (文言); `lite` only asks for brief answers without function words, pleasantries or embellishment.                                                                                           | zh (locale-gated, see below)                  |
 
 Every style ships three intensity levels — `lite`, `full`, `ultra` — and every level
 ends with the shared boundaries clause (`SHARED_BOUNDARIES` in `outputMode.ts`), which
@@ -536,38 +569,40 @@ single idempotency marker (`[OmniRoute Output Styles]`), so re-applying is a no-
 the resolved language (see Language selection below) has a translation, the localized
 instruction is injected instead of English.
 
-On a body with a non-empty `messages` array, the idempotency check runs before the
-content bypass: when the `[OmniRoute Output Styles]` marker is already in the top-level
-`system` field (a string or a content-block array) or in a system message with string
-content, the body is left unchanged as `already_applied` and no keyword check runs.
-Otherwise a content bypass (`shouldBypassCavemanOutputMode()` in
-`open-sse/services/compression/outputMode.ts`) checks the text of the last three
-messages, whatever their role, and skips the styles for the whole turn when that text
-matches its security, irreversible-action or clarification keywords, or an
-order-sensitive sequence: `first`, `then`, `after that`, `before`, `rollback` or
-`backup` followed within 240 characters by `delete`, `drop`, `migrate`, `deploy` or
-`release`. The bypass runs while the **Auto-Clarity Bypass** toggle
-(`cavemanOutputMode.autoClarity`, on by default) is on; turning the toggle off skips the
-keyword check.
+The idempotency check runs before the content bypass. If the `[OmniRoute Output Styles]`
+marker already appears in the top-level `system` field, a system message with string
+content, or the Responses `instructions` field for the corresponding request format,
+the body is left unchanged as `already_applied`.
+The **Auto-Clarity Bypass** toggle (`cavemanOutputMode.autoClarity`, on by default)
+checks human user text for security, irreversible-action, clarification or order-sensitive
+keywords. It skips assistant replies, tool output, and harness `<system-reminder>` segments
+inside user text. The original reminder text still reaches the model. By default the
+latest human text decides on every turn.
+With `cavemanOutputMode.cacheStableDecision` on (off by default; set it through
+`PUT /api/settings/compression`), a request whose target supports prompt caching or that
+carries a cache marker lets the first human prompt set the choice for the conversation.
+Later text prompts then keep the same system prefix and the style's existing safety
+boundaries. Turning off Auto-Clarity skips the keyword check. Requests carrying media still skip style injection to preserve multimodal grounding.
 
-When the bypass lets the turn through, `placeSystemInstruction()` (same file), which
-never creates a new `messages[0]`, places the block in the first of these it finds:
+When the bypass lets a turn with messages through, `placeSystemInstruction()` uses the
+first matching location:
 
 1. A leading system message with string content: the block is appended after its text.
 2. The top-level `system` field: the block is appended after the text of a string, or
    added as a new text block to a content-block array.
 3. The first later system message with string content: the block is appended after its
    text.
-4. None of the above: the block goes into a new system message at the end of `messages`.
+4. A cacheable Claude Messages request without a system prompt, with
+   `cacheStableDecision` enabled: the new top-level `system` field keeps the block in the prefix.
+5. A cacheable Chat Completions request without a system prompt, with
+   `cacheStableDecision` enabled: a leading system message keeps the block at the same position.
+6. Otherwise append a trailing system message. Claude translation handles it according
+   to the route's system-turn policy.
 
-On a body without a `messages` array (or with an empty one), no content bypass runs and
-a top-level `system` field is not consulted. The block is appended after the text of a
-string `instructions` field, unless that field already contains the
-`[OmniRoute Output Styles]` marker, in which case the body is left unchanged as
-`already_applied`. When the body has no string `instructions` field but carries `input`
-(a string or an array), the block becomes `instructions`, replacing any non-string value
-that field held. A body with neither a string `instructions` field nor a string or array
-`input` is left unchanged and skipped as `no_messages`.
+For a Responses body, Auto-Clarity checks the `input` string or the human user turns in an
+`input` array. The block is appended to the `instructions` string, or becomes `instructions`
+if the body carries `input` and has no `instructions` string. A body with neither a string
+`instructions` field nor a string or array `input` is left unchanged and skipped as `no_messages`.
 
 #### How to enable
 
@@ -597,16 +632,15 @@ fr, it, ru, zh, ja, id and vi, so a request whose resolved language is `hu` gets
 English text where the legacy injector used its Hungarian one.
 
 Output-style language selection (`resolveOutputStyleLanguage()` in
-`outputStyles/apply.ts`): with `languageConfig.enabled` on, `autoDetect` samples the
-latest user message in the request's `messages` array that has text (string content, or
-the `text` of its content parts) and runs the Caveman engine's detector
-(`detectCompressionLanguage()`) on it. The detector returns `zh` for text with Han
+`outputStyles/apply.ts`): with `languageConfig.enabled` on, `autoDetect` samples human
+user text from `messages` or Responses `input` and runs the Caveman engine's language detector
+(`detectCompressionLanguage()`). It reads the latest text-bearing user prompt, or the
+first one on a cacheable request when `cavemanOutputMode.cacheStableDecision` is on. The detector returns `zh` for text with Han
 characters and no kana; otherwise it returns whichever of `it`, `pt-BR`, `es`, `de`,
 `fr`, `ru`, `ja`, `hu` and `id` has the most hint matches, and `en` when none match —
 text it cannot classify gets English, never `defaultLanguage`, and `vi` is never
-detected although the styles ship `vi` text. A Responses API body keeps its turns in
-`input`, which is not sampled, so it gets `defaultLanguage`, then English. When no user
-message in `messages` has text, or with `autoDetect` off, `defaultLanguage` applies,
+detected although the styles ship `vi` text. When the request has no human user text,
+or with `autoDetect` off, `defaultLanguage` applies,
 then English. With `languageConfig.enabled` off, the language is English — unless a
 compression combo applies to the request (a combo assigned to the request's routing
 combo, or the default compression combo chatCore falls back to for the built-in stacked

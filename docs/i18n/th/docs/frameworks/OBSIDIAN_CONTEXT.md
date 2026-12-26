@@ -31,33 +31,33 @@ OmniRoute เชื่อมต่อกับ vault ของ **Obsidian** ใ�
 
 ## การตั้งค่า
 
-ไม่มี **environment variable** สำหรับโทเค็นหรือ base URL ของ Obsidian — ทั้งสองค่าถูก
-จัดเก็บไว้ในตาราง `key_value` ของ SQLite (namespace `obsidian`) ผ่าน
-`src/lib/db/obsidian.ts` โทเค็นถูก **เข้ารหัสขณะจัดเก็บ** (AES-256-GCM พร้อมกลไกสำรองเพื่อความเข้ากันได้ย้อนหลัง
-กับข้อความธรรมดา) กำหนดค่าได้จากแท็บ **Context Sources** ของแดชบอร์ด
-Endpoint (`ObsidianSourceCard`) หรือผ่าน REST API สำหรับการตั้งค่า
+ไม่มี **ตัวแปรสภาพแวดล้อม** สำหรับโทเค็น Obsidian หรือ URL ฐาน — ทั้งสองค่าจะถูก
+จัดเก็บไว้ในตาราง SQLite `key_value` (เนมสเปซ `obsidian`) ผ่าน
+`src/lib/db/obsidian.ts` โทเค็นจะถูก **เข้ารหัสขณะจัดเก็บ** (AES-256-GCM พร้อม
+กลไกสำรองที่รองรับข้อความธรรมดาเพื่อความเข้ากันได้ย้อนหลัง) กำหนดค่าได้จากแท็บ **แหล่งที่มาของบริบท** ใน
+แดชบอร์ด Endpoint (`ObsidianSourceCard`) หรือผ่าน REST API สำหรับการตั้งค่า
 
 > [!IMPORTANT]
 > ต้องติดตั้งและเปิดใช้งานปลั๊กอิน **Obsidian Local REST API** อินเทอร์เฟซ REST
-> ของปลั๊กอินรับฟังอยู่ที่ **HTTP `127.0.0.1:27123`** (base URL เริ่มต้น) พอร์ต `27124`
-> เป็น endpoint MCP/HTTPS ที่_แยกต่างหาก_ และ route การตั้งค่าจะปฏิเสธพอร์ตนี้โดยชัดแจ้ง
+> ของปลั๊กอินจะรับฟังที่ **HTTP `127.0.0.1:27123`** (URL ฐานเริ่มต้น) ส่วนพอร์ต `27124`
+> เป็นปลายทาง MCP/HTTPS ที่_แยกต่างหาก_ และจะถูกปฏิเสธอย่างชัดเจนโดยเส้นทางการตั้งค่า
 > หากเชื่อมต่อจากอุปกรณ์อื่น ให้ใช้ `http://<tailscale-ip>:27123`
 
-### คีย์การกำหนดค่า (SQLite `key_value`, namespace `obsidian`)
+### คีย์การกำหนดค่า (SQLite `key_value`, เนมสเปซ `obsidian`)
 
-| คีย์              | วัตถุประสงค์                                         | เข้ารหัส |
-| ----------------- | ---------------------------------------------------- | -------- |
-| `api_key`         | bearer token ของ Local REST API                      | ใช่      |
-| `base_url`        | REST base URL (ค่าเริ่มต้น `http://127.0.0.1:27123`) | ไม่      |
-| `vault_path`      | พาธแบบสัมบูรณ์ไปยังไดเรกทอรี vault (สำหรับการซิงค์)  | ไม่      |
-| `webdav_username` | ชื่อผู้ใช้ WebDAV ที่สร้างขึ้น (การซิงค์ vault)      | ไม่      |
-| `webdav_password` | รหัสผ่าน WebDAV ที่สร้างขึ้น (การซิงค์ vault)        | ใช่      |
-| `webdav_enabled`  | ระบุว่าเปิดใช้งานการซิงค์ vault ผ่าน WebDAV หรือไม่  | ไม่      |
+| คีย์              | วัตถุประสงค์                                           | เข้ารหัส |
+| ----------------- | ------------------------------------------------------ | -------- |
+| `api_key`         | โทเค็น bearer ของ Local REST API                       | ใช่      |
+| `base_url`        | URL ฐานของ REST (ค่าเริ่มต้น `http://127.0.0.1:27123`) | ไม่      |
+| `vault_path`      | พาธสัมบูรณ์ไปยังไดเรกทอรี vault (สำหรับการซิงค์)       | ไม่      |
+| `webdav_username` | ชื่อผู้ใช้ WebDAV ที่สร้างขึ้น (การซิงค์ vault)        | ไม่      |
+| `webdav_password` | รหัสผ่าน WebDAV ที่สร้างขึ้น (การซิงค์ vault)          | ใช่      |
+| `webdav_enabled`  | ระบุว่าเปิดใช้งานการซิงค์ vault ผ่าน WebDAV หรือไม่    | ไม่      |
 
 ### กำหนดค่าผ่าน REST
 
 ```bash
-# บันทึก + ตรวจสอบโทเค็น Local REST API (POST ตรวจสอบผ่านการเช็กสถานะ)
+# บันทึกและตรวจสอบโทเค็น Local REST API (POST ตรวจสอบผ่านการเช็กสถานะ)
 curl -X POST http://localhost:20128/api/settings/obsidian \
   -H "Content-Type: application/json" \
   -d '{"token":"<obsidian-rest-api-key>","baseUrl":"http://127.0.0.1:27123"}'
@@ -69,14 +69,14 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-ทุกเมธอดต้องมีการยืนยันตัวตนกับแดชบอร์ด `POST` จะปฏิเสธ URL ใดก็ตามที่ใช้พอร์ต `27124`
-และตรวจสอบโทเค็นโดยเรียก endpoint สถานะของ Local REST API ก่อนจัดเก็บ
+ทุกเมธอดต้องผ่านการตรวจสอบสิทธิ์ของแดชบอร์ด `POST` จะปฏิเสธ URL ใดๆ ที่ใช้พอร์ต `27124`
+และตรวจสอบโทเค็นโดยเรียกปลายทางสถานะของ Local REST API ก่อนจัดเก็บ
 
 ### การซิงค์ vault ผ่าน WebDAV
 
-`src/app/api/settings/obsidian/webdav/route.ts` จัดการการซิงค์ vault ที่มี WebDAV
-เป็นแบ็กเอนด์แบบเลือกเปิดใช้ได้ (ขับเคลื่อนโดย `src/lib/obsidianSync.ts`) การเปิดใช้งานจะกำหนดให้ OmniRoute ใช้
-ไดเรกทอรี vault ภายในเครื่อง และสร้างคู่ชื่อผู้ใช้/รหัสผ่าน WebDAV แบบสุ่ม:
+`src/app/api/settings/obsidian/webdav/route.ts` จัดการการซิงค์ vault ที่รองรับโดย WebDAV
+ซึ่งเป็นทางเลือก (ขับเคลื่อนโดย `src/lib/obsidianSync.ts`) การเปิดใช้งานจะกำหนดให้ OmniRoute ใช้
+ไดเรกทอรี vault ในเครื่อง และสร้างคู่ชื่อผู้ใช้/รหัสผ่าน WebDAV แบบสุ่ม:
 
 ```bash
 # เปิดใช้งานการซิงค์ WebDAV สำหรับไดเรกทอรี vault (สร้างชื่อผู้ใช้/รหัสผ่าน)
@@ -84,72 +84,75 @@ curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# รับสถานะการซิงค์ WebDAV (ส่งคืนข้อมูลรับรองเฉพาะขณะที่เปิดใช้งานอยู่)
+# รับสถานะการซิงค์ WebDAV (ส่งคืนข้อมูลประจำตัวเฉพาะขณะที่เปิดใช้งาน)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
-# ปิดใช้งานการซิงค์ WebDAV (ล้างข้อมูลรับรอง + .stignore ที่มีการจัดการ)
+# ปิดใช้งานการซิงค์ WebDAV (ล้างข้อมูลประจำตัวและ .stignore ที่จัดการไว้)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
-### แหล่งบริบทต่อ API key (เลือกใช้ได้)
+### การรักษาความปลอดภัยและการขนส่ง
 
-การกำหนดค่า Obsidian สามารถจำกัดขอบเขต **แยกตาม API key** ผ่านตาราง `api_key_context_sources`
-(`src/lib/db/apiKeyContextSources.ts`) เมื่อการเรียก MCP มี id ของ API key ที่ผ่านการยืนยันตัวตนแล้ว
-`getObsidianConfigForApiKey()` จะให้ความสำคัญกับโทเค็น/base-URL/vault-path ของคีย์นั้นเอง
-(`source: "api_key"`) และหากไม่มีจึงใช้การกำหนดค่าส่วนกลางแทน (`source: "global"`)
+การรับรองความถูกต้อง WebDAV บังคับใช้การติดตามและการล็อกความล้มเหลวต่อ IP (ความพยายามที่ล้มเหลว 10 ครั้งภายในหน้าต่าง 60 วินาทีจะทริกเกอร์การล็อก 5 นาทีด้วย `429 Too Many Requests` และ `Retry-After`) เนื่องจาก WebDAV ส่งข้อมูลประจำตัวการตรวจสอบสิทธิ์พื้นฐาน ขอแนะนำอย่างยิ่งให้ยุติ TLS (หรือการกำหนดเส้นทางบนอุโมงค์ที่ปลอดภัย เช่น Tailscale หรือ Cloudflare Tunnel) เมื่อเข้าถึงจุดสิ้นสุด WebDAV ภายนอกลูปแบ็ค
+
+### แหล่งที่มาของบริบทต่อคีย์ API (ไม่บังคับ)
+
+สามารถกำหนดขอบเขตการตั้งค่า Obsidian **ต่อคีย์ API** ผ่านตาราง `api_key_context_sources`
+(`src/lib/db/apiKeyContextSources.ts`) เมื่อการเรียก MCP มี id ของคีย์ API ที่ผ่านการตรวจสอบสิทธิ์
+`getObsidianConfigForApiKey()` จะเลือกใช้โทเค็น/URL ฐาน/พาธ vault ของคีย์นั้นก่อน
+(`source: "api_key"`) มิฉะนั้นจะย้อนกลับไปใช้การตั้งค่าส่วนกลาง (`source: "global"`)
+
+เครื่องมือ MCP ที่ไม่ใช่การซิงค์ต้องระบุตัวตนของผู้เรียกได้ก่อนอ่านการกำหนดค่านี้
+ผู้เรียกที่ไม่มีข้อมูลระบุตัวตนจะได้รับ `Obsidian API token not configured` และจะไม่มีการส่งคำขอ
+ไปยัง vault ผู้เรียกผ่าน HTTP จะได้รับการระบุตัวตนผ่านข้อมูลประจำตัวในคำขอ ส่วนผู้เรียกผ่าน stdio
+สามารถระบุตัวตนผ่าน `OMNIROUTE_API_KEY` หรือ `ROUTER_API_KEY` ได้ ผู้เรียกผ่าน HTTP ที่ไม่สามารถระบุตัวตนได้
+จะไม่สามารถสืบทอดข้อมูลระบุตัวตนจากสภาพแวดล้อมของเซิร์ฟเวอร์ได้ ID ตัวยึดตำแหน่งเพียงอย่างเดียวไม่อนุญาต
+ให้เข้าถึง โดยยังคงรองรับข้อมูลประจำตัวจากสภาพแวดล้อมที่ถูกต้องซึ่งระบุเป็น `env-key`
+คีย์ที่ผ่านการตรวจสอบสิทธิ์แต่ไม่มีการกำหนดค่า Obsidian รายคีย์จะยังคงย้อนกลับไปใช้การตั้งค่าส่วนกลาง
+เครื่องมือ `obsidian_sync_*` ทั้งสี่ยังคงใช้ลักษณะการทำงานของโทเค็นการซิงค์ที่แยกต่างหาก
 
 ## เครื่องมือ MCP (22)
 
-กำหนดไว้ใน `open-sse/mcp-server/tools/obsidianTools.ts` โดย token/base-URL จะถูกกำหนด
-แยกสำหรับแต่ละการเรียก (ใช้ค่าของ API key ก่อน แล้วจึงใช้ค่าส่วนกลาง) เครื่องมือที่เรียกใช้ **sync server**
-ของ OmniRoute (เครื่องมือ `obsidian_sync_*` ทั้งสี่รายการ) จำเป็นต้องใช้ sync auth token ที่กำหนดค่าไว้
-ในการตั้งค่า OmniRoute เพิ่มเติมด้วย
+กำหนดไว้ใน `open-sse/mcp-server/tools/obsidianTools.ts` token/base-URL ได้รับการแก้ไขต่อการโทร (ต่อคีย์ API ก่อน จากนั้นจึงทั่วโลก) เครื่องมือที่โดน OmniRoute** เซิร์ฟเวอร์การซิงค์** (เครื่องมือ `obsidian_sync_*` ทั้งสี่) ต้องใช้โทเค็นการตรวจสอบสิทธิ์การซิงค์ที่กำหนดค่าในการตั้งค่า OmniRoute เพิ่มเติม
 
-### เครื่องมืออ่าน (`read:obsidian`)
+### อ่านเครื่องมือ (`read:obsidian`)
 
-| เครื่องมือ                   | คำอธิบาย                                                                              |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| `obsidian_check_status`      | ตรวจสอบว่าสามารถเข้าถึง Local REST API และผ่านการยืนยันตัวตนได้หรือไม่                |
-| `obsidian_search_simple`     | ค้นหาข้อความแบบเต็มในเนื้อหาโน้ต โดยส่งคืนส่วนย่อยพร้อมพาธไฟล์                        |
-| `obsidian_search_structured` | ค้นหาโดยใช้นิพจน์ JSON Logic (ตัวกรอง and/or/regex/path)                              |
-| `obsidian_read_note`         | อ่านโน้ตตามพาธที่สัมพันธ์กับ vault โดยเลือกเฉพาะ heading/block/frontmatter ได้        |
-| `obsidian_list_vault`        | แสดงรายการไฟล์และไดเรกทอรีใน vault (โครงสร้างแบบต้นไม้ของรายการ)                      |
-| `obsidian_get_document_map`  | รับโครงสร้าง heading ของโน้ตในรูปแบบแผนที่ heading → หมายเลขบรรทัด                    |
-| `obsidian_get_note_metadata` | รับ frontmatter, แท็ก, ลิงก์ และจำนวนอักขระ/คำโดยไม่ต้องดึงเนื้อหาทั้งหมด             |
-| `obsidian_get_active_file`   | รับพาธและเนื้อหาของไฟล์ที่กำลังใช้งานอยู่ใน Obsidian                                  |
-| `obsidian_get_periodic_note` | รับโน้ตรายวัน/รายสัปดาห์/รายเดือนสำหรับวันที่ระบุ (ใช้วันนี้หากไม่ระบุ)               |
-| `obsidian_get_tags`          | แสดงแท็กทั้งหมดใน vault พร้อมความถี่ในการปรากฏ                                        |
-| `obsidian_list_commands`     | แสดง ID คำสั่ง Obsidian ที่พร้อมใช้งาน (ใช้กับ `obsidian_execute_command`)            |
-| `obsidian_sync_status`       | สถานะ sync server ของ OmniRoute: การทำงาน, ชื่อ vault, พอร์ต, uptime, การ sync ล่าสุด |
-| `obsidian_sync_conflicts`    | แสดงข้อขัดแย้งในการ sync ที่ยังไม่ได้แก้ไข (พาธ, พาธข้อขัดแย้ง, เวลาที่ตรวจพบ)        |
+| เครื่องมือ                   | คำอธิบาย                                                                                         |
+| ---------------------------- | ------------------------------------------------------------------------------------------------ |
+| `obsidian_check_status`      | ตรวจสอบว่า Local REST API สามารถเข้าถึงได้และรับรองความถูกต้องหรือไม่                            |
+| `obsidian_search_simple`     | การค้นหาข้อความแบบเต็มของเนื้อหาบันทึกย่อ ส่งคืนตัวอย่างพร้อมเส้นทางไฟล์                         |
+| `obsidian_search_structured` | ค้นหาโดยใช้นิพจน์ JSON Logic (ตัวกรอง and/or/regex/path )                                        |
+| `obsidian_read_note`         | อ่านบันทึกตามเส้นทางที่สัมพันธ์กับห้องนิรภัย เป็นทางเลือก heading/block/frontmatter. เฉพาะ       |
+| `obsidian_list_vault`        | แสดงรายการไฟล์และไดเร็กทอรีในห้องนิรภัย (แผนผังรายการ)                                           |
+| `obsidian_get_document_map`  | รับโครงสร้างส่วนหัวของบันทึกย่อเป็นแผนผังของหมายเลขบรรทัด → ของส่วนหัว                           |
+| `obsidian_get_note_metadata` | รับ frontmatter แท็ก ลิงก์ จำนวน char/word โดยไม่ต้องมีเนื้อหาทั้งหมด                            |
+| `obsidian_get_active_file`   | รับเส้นทางเนื้อหา + ของไฟล์ที่ใช้งานอยู่ใน Obsidian                                              |
+| `obsidian_get_periodic_note` | รับบันทึก daily/weekly/monthly เป็นระยะสำหรับวันที่ (วันนี้หากละเว้น)                            |
+| `obsidian_get_tags`          | แสดงรายการแท็กห้องนิรภัยทั้งหมดพร้อมความถี่                                                      |
+| `obsidian_list_commands`     | รายการคำสั่ง Obsidian ที่มีอยู่ IDs (ใช้กับ `obsidian_execute_command`)                          |
+| `obsidian_sync_status`       | สถานะเซิร์ฟเวอร์การซิงค์OmniRoute : ทำงานอยู่ ชื่อห้องนิรภัย พอร์ต เวลาทำงาน การซิงค์ครั้งล่าสุด |
+| `obsidian_sync_conflicts`    | แสดงรายการข้อขัดแย้งในการซิงค์ที่ยังไม่ได้แก้ไข (เส้นทาง, เส้นทางข้อขัดแย้ง, ตรวจพบที่)          |
 
 ### เครื่องมือเขียน (`write:obsidian`)
 
 | เครื่องมือ                       | คำอธิบาย                                                                                |
 | -------------------------------- | --------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | สร้างหรือเขียนทับโน้ตด้วยเนื้อหา Markdown ที่กำหนด                                      |
-| `obsidian_append_note`           | เพิ่มเนื้อหาต่อท้ายโน้ต โดยเลือกเพิ่มที่ heading/block ที่ระบุได้                       |
-| `obsidian_patch_note`            | เพิ่มต่อท้าย/เพิ่มไว้ข้างหน้า/แทนที่อย่างเจาะจงที่ heading, block หรือฟิลด์ frontmatter |
-| `obsidian_delete_note`           | ลบโน้ตออกจาก vault อย่างถาวร                                                            |
-| `obsidian_move_note`             | ย้ายหรือเปลี่ยนชื่อโน้ตภายใน vault                                                      |
-| `obsidian_execute_command`       | เรียกใช้คำสั่ง Obsidian ตาม command ID                                                  |
-| `obsidian_open_file`             | เปิดไฟล์ใน Obsidian (สร้างไฟล์หากยังไม่มี)                                              |
-| `obsidian_sync_trigger`          | เรียกใช้การ sync vault แบบสองทิศทางระหว่างเดสก์ท็อป↔มือถือทันที                         |
-| `obsidian_sync_resolve_conflict` | แก้ไขข้อขัดแย้งในการ sync: เก็บ `local` (มือถือ), `remote` (เดสก์ท็อป) หรือ `keep-both` |
+| `obsidian_write_note`            | สร้างหรือเขียนทับบันทึกด้วยเนื้อหา Markdown ที่กำหนด                                    |
+| `obsidian_append_note`           | เพิ่มเนื้อหาต่อท้ายบันทึก เป็นทางเลือกให้กับ heading/block. ที่เฉพาะเจาะจง              |
+| `obsidian_patch_note`            | การผ่าตัด append/prepend/replace ที่ส่วนหัว บล็อก หรือฟิลด์ frontmatter                 |
+| `obsidian_delete_note`           | ลบบันทึกออกจากห้องนิรภัยอย่างถาวร                                                       |
+| `obsidian_move_note`             | ย้ายหรือเปลี่ยนชื่อบันทึกภายในห้องนิรภัย                                                |
+| `obsidian_execute_command`       | ดำเนินการคำสั่ง Obsidian ด้วยคำสั่ง ID                                                  |
+| `obsidian_open_file`             | เปิดไฟล์ใน Obsidian (สร้างขึ้นหากไม่มีอยู่)                                             |
+| `obsidian_sync_trigger`          | ทริกเกอร์การซิงค์↔ mobile vault บนเดสก์ท็อปแบบสองทิศทางทันที                            |
+| `obsidian_sync_resolve_conflict` | แก้ไขข้อขัดแย้งในการซิงค์: เก็บ `local` (มือถือ), `remote` (เดสก์ท็อป) หรือ `keep-both` |
 
 > [!NOTE]
-> เป้าหมายของ `obsidian_patch_note` รองรับ `targetType` เป็น `heading | block | frontmatter`
-> และ `operation` เป็น `append | prepend | replace` พร้อมตัวเลือก
-> `createTargetIfMissing` เครื่องมือ `obsidian_sync_*` ทั้งสี่รายการสื่อสารกับ sync
-> server ภายในเครื่อง (`http://127.0.0.1:27781` โดยค่าเริ่มต้น) และจำเป็นต้องใช้ sync token
+> เป้าหมาย `obsidian_patch_note` ยอมรับ `targetType` ของ `heading | block | frontmatter` และ `operation` ของ `append | prepend | replace` โดยมีตัวเลือก `createTargetIfMissing` เครื่องมือ `obsidian_sync_*` สี่เครื่องมือพูดคุยกับเซิร์ฟเวอร์การซิงค์ในเครื่อง (`http://127.0.0.1:27781` ตามค่าเริ่มต้น) และต้องใช้โทเค็นการซิงค์
 
-### Scope
+### ขอบเขต
 
-เครื่องมืออ่านจำเป็นต้องมี `read:obsidian` ส่วนเครื่องมือเขียนจำเป็นต้องมี `write:obsidian` การบังคับใช้
-เหมือนกับ Notion โดยจัดการผ่าน `withScopeEnforcement()` ใน
-`open-sse/mcp-server/server.ts` ซึ่งควบคุมด้วย `OMNIROUTE_MCP_ENFORCE_SCOPES=true` และ
-scope ที่อนุญาตมาจาก `OMNIROUTE_MCP_SCOPES` หรือบริบท scope ของ API key ดู
-[MCP-SERVER.md](./MCP-SERVER.md)
+เครื่องมืออ่านต้องใช้ `read:obsidian`; เครื่องมือการเขียนต้องใช้ `write:obsidian` การบังคับใช้จะเหมือนกับ Notion — ที่จัดการโดย `withScopeEnforcement()` ใน `open-sse/mcp-server/server.ts` มีรั้วรอบขอบชิดบน `OMNIROUTE_MCP_ENFORCE_SCOPES=true` และบังคับใช้สำหรับผู้เรียก HTTP/SSE ซึ่งคีย์ API ขาด `manage`/`admin` โดยมีขอบเขตที่อนุญาตที่มาจาก `OMNIROUTE_MCP_SCOPES` หรือบริบทขอบเขตของคีย์ API ดู [MCP-SERVER.md](./MCP-SERVER.md).
 
 ## เอนด์พอยต์
 

@@ -16,34 +16,34 @@ AgentBridge የOmniRoute MITM (Man-in-the-Middle) ፕሮክሲ ሲሆን፣ ከI
 
 ### AgentBridge ምንድን ነው?
 
-አንድ IDE ወኪል (ለምሳሌ፣ GitHub Copilot፣ Cursor፣ Claude Code) የAPI ጥሪ ሲያደርግ፣ በቀጥታ ከላይኛው AI አቅራቢ (OpenAI፣ Anthropic፣ ወዘተ) ጋር ይገናኛል። AgentBridge ምንም የወኪል ውቅረት ለውጥ ሳያስፈልግ ይህን ግንኙነት በTLS ደረጃ በግልጽ ሁኔታ በመጥለፍ ጥያቄውን በOmniRoute በኩል እንደገና ይጽፈዋል።
+IDE ወኪል (ለምሳሌ፣ GitHub Copilot፣ Cursor፣ Claude Code) የ API ጥሪ ሲያደርግ፣ በቀጥታ ወደ ላይኛው AI አቅራቢ (OpenAI፣ Anthropic፣ ወዘተ) ይገናኛል። AgentBridge ያንን ግንኙነት በ TLS ደረጃ — ምንም አይነት የወኪል ውቅር መቀየር ሳያስፈልገው — ጠልፎ በ OmniRoute በኩል ጥያቄውን እንደገና ይጽፋል።
 
-ይህም የሚከተሉትን እንድታደርጉ ያስችላችኋል፦
+ይህ ማለት የሚከተሉትን ማድረግ ይችላሉ:
 
-- **ማንኛውንም ወኪል ወደ ማንኛውም አቅራቢ እንደገና ማዘዋወር**: Copilot ከOpenAI ጋር እየተገናኘ ነው? ወደ Anthropic Claude፣ Gemini ወይም ከOmniRoute 352 አቅራቢዎች ወደ ማንኛውም አቅራቢ ያዙሩት።
-- **የሞዴል ማመሳሰያዎችን መተግበር**: `gemini-3-flash` → `claude-sonnet-4.7` በአስተናጋጅ ደረጃ በግልጽ ሁኔታ።
-- **ሁሉንም የወኪል ትራፊክ መመልከት**: እያንዳንዱ የተጠለፈ ጥያቄ ወደ [ትራፊክ መርማሪ](./TRAFFIC_INSPECTOR.md) ይታተማል።
-- **የOmniRoute የመቋቋም ችሎታን መተግበር**: ጥምር ማዘዋወር፣ የወረዳ መቆራረጫዎች፣ ተተኪዎች እና የወጪ ክትትል ለIDE ወኪል ትራፊክም ይሰራሉ።
+- **ማንኛውንም ወኪል ወደ ማንኛውም አገልግሎት አቅራቢ ያዙሩ** Copilot ማውራት OpenAI? ወደ Anthropic Claude, Gemini, ወይም ወደ ማንኛውም የ OmniRoute 541 አቅራቢዎች አዙረው።
+- **የሞዴል ካርታዎችን ተግብር** : `gemini-3-flash` → `claude-sonnet-4.7` በግልፅ በተቆጣጣሪው ደረጃ።
+- **ሁሉንም የወኪል ትራፊክ ይከታተሉ** እያንዳንዱ የተጠለፈ ጥያቄ [ለትራፊክ ተቆጣጣሪው](./TRAFFIC_INSPECTOR.md) ታትሟል።
+- **OmniRoute የመቋቋም ችሎታን ይተግብሩ** ለ IDE ወኪል ትራፊክም የኮምቦ ማዘዋወር፣ ወረዳ መግቻ፣ ውድቀት እና የወጪ መከታተያ ስራ።
 
-### ከገበያው አንጻር ያለው አቀማመጥ
+### አቀማመጥ ከገበያ ጋር
 
-| ባህሪ                | 9router | anti-api | llm-interceptor | **OmniRoute AgentBridge** |
-| ------------------ | :-----: | :------: | :-------------: | :-----------------------: |
-| Antigravity        |    ✓    |    ✓     |        —        |             ✓             |
-| GitHub Copilot     |    ✓    |    ✓     |        —        |             ✓             |
-| Kiro (AWS)         |    ✓    |    ✓     |        —        |             ✓             |
-| OpenAI Codex       |    —    |    ✓     |        —        |             ✓             |
-| Cursor IDE         |    ✓    |    ✓     |        —        |             ✓             |
-| Zed Industries     |    —    |    ✓     |        —        |             ✓             |
-| Claude Code        |    —    |    —     |        ✓        |             ✓             |
-| Open Code          |    —    |    —     |        ✓        |             ✓             |
-| Trae               |    —    |    —     |        —        |        🔍 በምርመራ ላይ        |
-| የዳሽቦርድ UI          |    ✓    |    ✗     |        ✗        |             ✓             |
-| ትራፊክ መርማሪ          |    ✗    |    ✗     |        ✓        |             ✓             |
-| OmniRoute ማዘዋወር    |    ✗    |    ✗     |        ✗        |             ✓             |
-| የሞዴል ማመሳሰያ UI      |    ✗    |    ✗     |        ✗        |             ✓             |
-| የማለፊያ ዝርዝር         |    ✗    |    ✗     |        ✓        |             ✓             |
-| የላይኛው CA ምስክር ወረቀት |    ✗    |    ✗     |        ✓        |             ✓             |
+| ባህሪ            | 9 ራውተር | ፀረ-ኤፒ | LM-ጠላቂ | **OmniRoute AgentBridge** |
+| -------------- | :----: | :---: | :----: | :-----------------------: |
+| Antigravity    |   ✓    |   ✓   |   —    |             ✓             |
+| GitHub Copilot |   ✓    |   ✓   |   —    |             ✓             |
+| Kiro (AWS)     |   ✓    |   ✓   |   —    |             ✓             |
+| OpenAI Codex   |   —    |   ✓   |   —    |             ✓             |
+| Cursor IDE     |   ✓    |   ✓   |   —    |             ✓             |
+| Zed ኢንዱስትሪዎች   |   —    |   ✓   |   —    |             ✓             |
+| Claude ኮድ      |   —    |   —   |   ✓    |             ✓             |
+| ኮድ ክፈት         |   —    |   —   |   ✓    |             ✓             |
+| ትሪ             |   —    |   —   |   —    |         🔍 መመርመር          |
+| ዳሽቦርድ UI       |   ✓    |   ✗   |   ✗    |             ✓             |
+| የትራፊክ መርማሪ     |   ✗    |   ✗   |   ✓    |             ✓             |
+| OmniRoute ማዞሪያ |   ✗    |   ✗   |   ✗    |             ✓             |
+| የሞዴል ካርታ ስራ UI |   ✗    |   ✗   |   ✗    |             ✓             |
+| የማለፍ ዝርዝር      |   ✗    |   ✗   |   ✓    |             ✓             |
+| ወደላይ CA ማረጋገጫ  |   ✗    |   ✗   |   ✓    |             ✓             |
 
 ---
 
@@ -185,148 +185,123 @@ AGENTBRIDGE_UPSTREAM_CA_CERT=/path/to/corporate-ca.pem
 
 ## §3 ማዋቀር
 
-### 3.1 የMITM አገልጋዩን ማስጀመር/ማቆም
+### 3.1 Start/stop የ MITM አገልጋይ
 
-በ`/dashboard/tools/agent-bridge` ላይ ያለውን AgentBridge አገልጋይ ካርድ ይጠቀሙ፦
+የ AgentBridge አገልጋይ ካርድ በ `/dashboard/tools/agent-bridge` ይጠቀሙ፡-
 
-| ድርጊት              | መግለጫ                                                   |
-| ----------------- | ------------------------------------------------------ |
-| አገልጋዩን አስጀምር      | `src/mitm/server.cjs`ን በወደብ 443 ላይ ያስነሳል               |
-| አገልጋዩን አቁም        | የልጅ ሂደቱን በአግባቡ ያቋርጣል                                   |
-| አገልጋዩን ዳግም አስጀምር  | ማቆም + ማስጀመር (የዒላማ ለውጦችን ተግባራዊ ያደርጋል)                   |
-| ሰርተፊኬቱን እመን       | `DATA_DIR/mitm/ca.crt`ን በOS የታመኑ ሰርተፊኬቶች ማከማቻ ውስጥ ይጭናል |
-| ሰርተፊኬቱን አውርድ      | በእጅ ለመጫን `ca.crt`ን ያወርዳል                               |
-| ሰርተፊኬቱን እንደገና ፍጠር | አዲስ የCA ቁልፍ ጥንድ ይፈጥራል (ሁሉም ነባር የየወኪሉ ሰርተፊኬቶች ውድቅ ይሆናሉ) |
+| ድርጊት              | መግለጫ                                                                                                                                                                                                                                                                      |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| አገልጋይ አስጀምር       | በፖርት 443 ላይ `src/mitm/server.cjs` ያስወጣል. በ root-CA ሞዴል መጀመሪያ ጅምር ላይ `ca.crt` ይፈጥራል እና የሱዶ ፓስወርድ ሲገኝ ንቁውን ሰርተፍኬት ያምናል                                                                                                                                                      |
+| አገልጋይ አቁም         | በጸጋ የልጁን ሂደት ይዘጋል                                                                                                                                                                                                                                                         |
+| አገልጋይ እንደገና ያስጀምሩ | + ጅምርን አቁም (የዒላማ ለውጦችን እና የታደሰ ሰርተፍኬትን ይወስዳል)                                                                                                                                                                                                                             |
+| እምነት የምስክር ወረቀት   | ገቢር ሰርተፍኬትን ወደ OS እምነት ማከማቻ ይጭናል `DATA_DIR/mitm/ca.crt` በስር-CA ሞዴል፣ `DATA_DIR/mitm/server.crt` በቅርስ-ቅጠል መጫኛ ላይ                                                                                                                                                            |
+| ሰርተፍኬት አውርድ       | በእጅ ለመጫን የሚሰራውን ሰርተፍኬት ያወርዳል (`omniroute-mitm-ca.crt` = `ca.crt`፣ ወይም `omniroute-mitm.crt` = `server.crt` በሌጋሲ-ቅጠል መጫኛ ላይ)                                                                                                                                                |
+| ሰርተፍኬትን እንደገና ፍጠር | የማረጋገጫ ሞዴሉን በጭራሽ አይለውጡ። Legacy-leaf install: mints አዲስ `server.crt`/`server.key` (ለማገልገል አገልጋዩን እንደገና ያስጀምሩት)። Root-CA ሞዴል `ca.crt`/`ca.key` ይሽከረከራል፣ አገልጋዩ በሚሰራበት ጊዜ እምቢ አለ። የታመነ አሮጌ CA መጀመሪያ የማይታመን ነው (የሱዶ ይለፍ ቃል ያስፈልገዋል) ወይም ማዞሩ ተቋርጧል። ደንበኞች በኋላ አዲሱን CA ማመን አለባቸው |
 
-### 3.2 ሰርተፊኬቱን ማመን
+### 3.2 የምስክር ወረቀቱን እመኑ
 
-IDEs የMITM ግንኙነቱን ከመቀበላቸው በፊት የAgentBridge CA ሰርተፊኬት በOS የታመነ መሆን አለበት።
+IDEs የ MITM ግንኙነትን ከመቀበሉ በፊት የ AgentBridge CA ሰርተፍኬት በ OS መታመን አለበት።
 
-**Linux (NSS — Chrome/Firefox)፦**
+**Linux (NSS — Chrome/Firefox):**
 
 ```bash
 certutil -A -d sql:$HOME/.pki/nssdb -n "OmniRoute AgentBridge" -t CT,, -i ~/.omniroute/mitm/ca.crt
 ```
 
-**macOS (Keychain)፦**
+**macOS (ቁልፍ ሰንሰለት)፦**
 
 ```bash
 sudo security add-trusted-cert -d -r trustRoot \
   -k /Library/Keychains/System.keychain ~/.omniroute/mitm/ca.crt
 ```
 
-**Windows (certmgr)፦**
+**Windows (certmgr):**
 
 ```powershell
 certutil -addstore -f Root $env:USERPROFILE\.omniroute\mitm\ca.crt
 ```
 
-ወይም በዳሽቦርዱ ውስጥ ያለውን "ሰርተፊኬቱን እመን" አዝራር ይጠቀሙ (ለOSዎ ተገቢውን ትዕዛዝ ያስኬዳል፤ አስፈላጊ ከሆነም የsudo ጥያቄ ያሳያል)።
+ወይም በዳሽቦርዱ ውስጥ ያለውን "የእምነት ማረጋገጫ" ቁልፍን ተጠቀም (ለእርስዎ OS ተገቢውን ትዕዛዝ ያስኬዳል፣ ካስፈለገም ከሱዶ መጠየቂያ ጋር)።
 
-#### በElectron ላይ የተመሠረቱ IDEs የOS የታመኑ ሰርተፊኬቶች ማከማቻን ችላ ይላሉ (`NODE_EXTRA_CA_CERTS`)
+#### በኤሌክትሮን ላይ የተመሰረተ IDEs የ OS እምነት ማከማቻን ችላ በል (`NODE_EXTRA_CA_CERTS`)
 
-አንዳንድ IDEs — በተለይ **Antigravity IDE** እና ሌሎች ከElectron / VS Code የተወረሱ መተግበሪያዎች —
-ለወጪ `fetch`/HTTPS **የOS የታመኑ ሰርተፊኬቶች ማከማቻን የማያማክር** የራሳቸውን Node.js runtime
-ያካትታሉ። CAውን በOS/NSS ደረጃ ማመን ለIDEው ቤተኛ **backend**
-(ለምሳሌ፣ የOS CA bundleን የሚጠቀም Go language server) በቂ ነው፤ ነገር ግን **Electron frontend** ላይ
-TLS አሁንም ይከሽፋል — ይህም MITM log የbackend bootstrap ጥሪዎች `200` እየመለሱ መሆኑን ቢያሳይም፣
-መተግበሪያው _ከመለያ እንደወጣ_ ወይም _"የግንኙነት ስህተት"_ እንደሚያሳይ
-ሆኖ ይታያል። ሁለት ደረጃዎች ያስፈልጋሉ፣ ሁለቱም አስፈላጊ ናቸው፦
+አንዳንድ IDEs — በተለይ**Antigravity IDE** , እና ሌሎች Electron / VS በኮድ የተገኙ መተግበሪያዎች — የራሳቸውን Node.js አሂድ ጊዜ ያጠቃልላሉ** የ OS እምነት ማከማቻን አያማክርም።** ለወጪ `fetch`/HTTPS. CA OS/NSS ደረጃ ማመን ለዝቅን IDE በቂ ነው።** ጀርባ** (ለምሳሌ የ OS CA ጥቅልን የሚጠቀም የGo ቋንቋ አገልጋይ። በ Antigravity 2.25.0 ላይ ያለው macOS ላይ ያለው በስርዓተ ክወና የታመነ CA ውድቅ እንዳደረገ ሪፖርት ተደርጓል፣ የታወቁ ገደቦችን በ§5 ይመልከቱ)፣ ነገር ግን**Electron የፊት ለፊት** ምንም እንኳን የ MITM ምዝግብ ማስታወሻ የጀርባውን ቡትስትራፕ ጥሪዎች ወደ `200` ሲመለሱ አሁንም ይወድቃል TLS — ወደላይ ይወጣል። ሁለት ደረጃዎች ያስፈልጋሉ, እና ሁለቱም አስፈላጊ ናቸው:
 
-1. runtimeን በቀጥታ ወደ CAው ያመልክቱ፦
+1. የሩጫ ሰዓቱን በ CA ላይ በግልፅ ያመልክቱ፡-
    ```bash
    export NODE_EXTRA_CA_CERTS=/path/to/omniroute-agentbridge-ca.crt
    ```
-2. **IDEውን ከዚያ shell ያስጀምሩ።** ከdesktop icon / Dock / Start menu ማስጀመር
-   የshell exportsን **አይወርስም**፣ እና `~/.config/environment.d/*.conf` ተግባራዊ የሚሆነው
-   አዲስ ግራፊክ መግቢያ ከተደረገ በኋላ ብቻ ነው። በመጀመሪያ IDEውን ሙሉ በሙሉ ዝጉ — የElectron singleton lock ማለት ሁለተኛ
-   ማስጀመር ነባሩን ሂደት ብቻ ትኩረት እንዲያገኝ ያደርጋል፣ አዲሱ environmentም ችላ ይባላል።
+2. **ከዛ ቅርፊት IDE ያስጀምሩ።** ከዴስክቶፕ አዶው ጀምሮ / Dock / Start Menu ይሠራል** አይደለም** የሼል ኤክስፖርትን ይወርሳሉ፣ እና `~/.config/environment.d/*.conf` የሚተገበረው ከአዲስ ስዕላዊ መግለጫ በኋላ ነው። ሙሉ በሙሉ የ IDE መጀመሪያ የ — Electron ነጠላቶን መቆለፊያ ማለት ሁለተኛ ጅምር አሁን ያለውን ሂደት ብቻ ያተኩራል እና አዲሱ አካባቢ ችላ ይባላል።
 
-ከላይ ያለው የOS እምነት + NSS ደረጃ አሁንም አስፈላጊ ነው (በአንዳንድ የማረጋገጫ
-ፍሰቶች የሚጠቀመው የChromium አውታረ መረብ stack የየተጠቃሚውን NSS store ያነባል፣ እንዲሁም
-በአካባቢው የታመነ CA የሚሽራቸው ለ`*.googleapis.com` የራሱ static pins አሉት)። `NODE_EXTRA_CA_CERTS` በተጨማሪ የNode `fetch` መንገድን ይሸፍናል።
+ከላይ ያለው የስርዓተ ክወና ትረስት + NSS ደረጃ አስፈላጊ ሆኖ ይቆያል (በአንዳንድ የ auth ፍሰቶች ጥቅም ላይ የሚውለው የChromium አውታረ መረብ ቁልል የተጠቃሚውን NSS ማከማቻ ያነባል፣ እና ለ `*.googleapis.com` በአካባቢው የሚታመን CA የሚሽረው የራሱ ቋሚ ፒን አለው። `NODE_EXTRA_CA_CERTS` በላዩ ላይ የኖድ `fetch` መንገድን ይሸፍናል።
 
-### 3.3 የDNS ማዘዋወር
+### 3.3 DNS መሄጃ
 
-ለመጥለፍ ለሚፈልጉት ለእያንዳንዱ ወኪል፣ የAPI host(ዎቹ) ወደ `127.0.0.1` መፈታት አለባቸው። በSetup Wizard ውስጥ ለአንድ ወኪል DNSን ሲቀያይሩ AgentBridge የ`/etc/hosts` ግቤቶችን በራስ-ሰር ያስተዳድራል።
+ለመጥለፍ ለምትፈልጉት እያንዳንዱ ወኪል API አስተናጋጁ(ዎች) ለ `127.0.0.1` መፍታት አለባቸው። በማዋቀር ዊዛርድ ውስጥ ለወኪል DNS ሲቀይሩ AgentBridge `/etc/hosts` ግቤቶችን በራስ ሰር ያስተዳድራል።
 
-ለGitHub Copilot የ`/etc/hosts` ግቤቶች ምሳሌ፦
+ምሳሌ `/etc/hosts` ለ GitHub Copilot ግቤቶች፡-
 
 ```
 127.0.0.1 api.githubcopilot.com
 127.0.0.1 copilot-proxy.githubusercontent.com
 ```
 
-### 3.4 የሞዴል ማዛመድ
+### 3.4 የሞዴል ካርታ
 
-የምንጭ → ዒላማ ማዛመጃዎችን ለመወሰን በእያንዳንዱ የወኪል ካርድ ውስጥ ያለውን የሞዴል ማዛመጃ ሰንጠረዥ ይጠቀሙ፦
+የምንጭ → ኢላማ ካርታዎችን ለመወሰን በእያንዳንዱ ወኪል ካርድ ውስጥ የሞዴል ካርታ ሠንጠረዥን ይጠቀሙ፡-
 
-| የምንጭ ሞዴል (የወኪሉ ቤተኛ) | የዒላማ ሞዴል (OmniRoute) |
+| የምንጭ ሞዴል (ወኪል ተወላጅ) | የዒላማ ሞዴል (OmniRoute) |
 | ------------------- | -------------------- |
 | `gpt-4o`            | `claude-sonnet-4.7`  |
-| `*` (ሁሉን አቀፍ)       | `claude-haiku-4.7`   |
+| `*` (የዱር ካርድ)       | `claude-haiku-4.7`   |
 
-ሁሉን አቀፍ `*` ማንኛውንም ያልታወቀ ሞዴል ወደተገለጸው ዒላማ ያዛምዳል። በ`agent_bridge_mappings` ሰንጠረዥ ውስጥ በቋሚነት ይቀመጣል።
+Wildcard `*` ማንኛውንም ያልታወቀ ሞዴል ወደተገለጸው ዒላማ ያዘጋጃል። በ `agent_bridge_mappings` ሠንጠረዥ ውስጥ ጸንቷል።
 
-> **ጠቃሚ ምክር — የወኪሉን እውነተኛ የሞዴል IDዎች ያግኙ።** IDE ከUI መለያዎቹ የሚለዩ እና
-> በዋና ስሪቶች መካከል የሚለወጡ የሞዴል ስሞችን ሊልክ ይችላል። ለምሳሌ **Antigravity 2** በግንኙነት ላይ
-> `gemini-3.1-pro-low`፣ `gemini-pro-agent` እና `gemini-3.1-flash-lite` ይልካል — በቆዩ
-> ሰነዶች ውስጥ የሚታየውን `gemini-2.5-pro` አይደለም። ምንም ተዛማጅ ማዛመጃ ሳይኖር አንድ chat ይላኩ፦ MITM
-> ትክክለኛውን ገቢ `model:` log ያደርጋል፣ ጥያቄውንም እንዳለ ያሳልፋል። ያንን ቃል በቃል እሴት ያዛምዱ፤ ከዚያ
-> ቀጣዩ ጥያቄ ተጠልፎ ወደ ዒላማዎ ይዘዋወራል።
+> **ጠቃሚ ምክር — የወኪሉን እውነተኛ ሞዴል IDs ያግኙ።** አንድ IDE ከ UI መለያዎቹ የሚለያዩ እና በዋና ስሪቶች መካከል የሚለዋወጡ የሞዴል ስሞችን ሊልክ ይችላል። ለምሳሌ**Antigravity 2** `gemini-3.1-pro-low`, `gemini-pro-agent`, እና `gemini-3.1-flash-lite` ን በሽቦ ላይ ይልካል — በአሮጌ ሰነዶች ላይ የሚታየውን `gemini-2.5-pro` አይደለም። በቦታው ላይ ምንም ተዛማጅ ካርታ ሳይኖር አንድ ውይይት ይላኩ MITM ትክክለኛውን ገቢ `model:` ይመዘግባል እና ጥያቄውን ያስተላልፋል። ያንን ትክክለኛ እሴት ካርታ፣ ከዚያ የሚቀጥለው ጥያቄ ተጠልፎ ወደ ዒላማዎ ይመራዋል።
 
 ### 3.5 የአደጋ ማስታወቂያ
 
-AgentBridge IDEው ከupstream providers ጋር ለማረጋገጥ የሚጠቀምባቸውን ማረጋገጫዎች (OAuth tokens፣ API keys) ይጠልፋል። እነዚህ **log ከመደረጋቸው በፊት ይሸፈናሉ** (§2.7ን ይመልከቱ)፣ ነገር ግን ለOmniRoute MITM layer የሚታዩ ናቸው። እያንዳንዱ ወኪል ለመጀመሪያ ጊዜ ሲነቃ ሊዘጋ የሚችል የአደጋ ማስታወቂያ modal ያሳያል።
+AgentBridge ከላይኞቹ አቅራቢዎች ጋር ለማረጋገጥ IDE የሚጠቀምባቸውን ምስክርነቶች (OAuth tokens፣ API keys) ያጠለፈል። እነዚህ ናቸው።** ከመግባቱ በፊት ጭምብል ያድርጉ** (§2.7 ይመልከቱ) ግን ለ OmniRoute's MITM ንብርብር ይታያሉ። የእያንዳንዱ ወኪል መጀመሪያ ማንቃት ሊወገድ የሚችል የአደጋ ማስታወቂያ ሞዳልን ያሳያል።
 
 ### 3.6 ጥገና እና ምርመራ
 
-ዳሽቦርዱ ቀደም ሲል UI ያልነበራቸውን የክወና MITM routes የሚያቀርብ **ጥገና እና ምርመራ** ካርድ (`AgentBridgeMaintenanceCard`፣ በ`src/app/(dashboard)/dashboard/tools/agent-bridge/components/` ውስጥ) ያቀርባል። ንዑስ ርዕሱ፦ _"የcapture pipelineን በራስ-ሙከራ ይፈትሹ፣ የቀረውን የsystem state ይቀልብሱ፣ እና setupዎን በማሽኖች መካከል ያንቀሳቅሱ።"_ የካርዱ client helpers በ`src/lib/inspector/agentBridgeMaintenanceApi.ts` ውስጥ ይገኛሉ።
+ዳሽቦርዱ ሀ** ጥገና እና ምርመራ** ካርድ (`AgentBridgeMaintenanceCard`፣ በ `src/app/(dashboard)/dashboard/tools/agent-bridge/components/`) ከዚህ ቀደም ምንም UI ያልነበራቸውን ተግባራዊ MITM መስመሮችን የሚዘረጋ። የትርጉም ጽሁፉ፡ _"የቀረጻውን ቧንቧ በራስ ፈትኑ፣ የተረፈውን የስርዓት ሁኔታ ይቀልብስ እና ማዋቀርዎን በማሽኖች መካከል ያንቀሳቅሱት።"_ የካርድ ደንበኛ አጋዥዎች በ `src/lib/inspector/agentBridgeMaintenanceApi.ts` ውስጥ ይኖራሉ።
 
-| አዝራር          | መስመር                                   | የሚያደርገው                                                                                                                                                        |
-| ------------- | -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ምርመራ**      | `GET /api/tools/agent-bridge/diagnose` | የመያዣ ሂደቱን ራስ-ሙከራ ያስኬዳል፣ እንዲሁም ለእያንዳንዱ ፍተሻ ሪፖርት ያሳያል (✓/✗ + የማስተካከያ ፍንጭ)።                                                                                       |
-| **ጥገና**       | `POST /api/tools/agent-bridge/repair`  | በብልሽት ወይም SIGKILL ምክንያት የቀረውን ባለቤት-አልባ የMITM ስርዓት ሁኔታ (የDNS ማስመሰል ግቤቶች፣ root CA፣ የስርዓት proxy) ይቀለብሳል። ኢድምፖተንት ነው — ሁኔታው ንጹሕ ሲሆን "የሚጠገን ነገር የለም" ብሎ ሪፖርት ያደርጋል። |
-| **CAን አስወግድ** | `DELETE /api/tools/agent-bridge/cert`  | የMITM root CAን ከOS የታመኑ ማከማቻ ያላምነዋል እና ያስወግደዋል (ግልጽ፣ ኢድምፖተንት)። CAው በአሁኑ ጊዜ የታመነ ሲሆን ብቻ ይታያል፤ በቦታው ላይ "CAን ያስወግድ?" የሚል ማረጋገጫ ይፈልጋል።                             |
-| **ውቅር ላክ**    | `GET /api/tools/agent-bridge/config`   | ተንቀሳቃሽ የውቅር JSONን ያወርዳል (§3.7ን ይመልከቱ)።                                                                                                                         |
-| **ውቅር አስገባ**  | `POST /api/tools/agent-bridge/config`  | ከዚህ በፊት ወደ ውጭ የተላከ የውቅር JSONን ይሰቅላል (§3.7ን ይመልከቱ)።                                                                                                             |
+| አዝራር              | መንገድ                                   | ምን ያደርጋል                                                                                                                                                        |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **መርምር**          | `GET /api/tools/agent-bridge/diagnose` | የቀረጻ-ቧንቧ ራስን መሞከርን ያካሂዳል እና በእያንዳንዱ ቼክ ሪፖርት (✓/✗ + remediation ፍንጭ) ያሳያል።                                                                                       |
+| **መጠገን**          | `POST /api/tools/agent-bridge/repair`  | ወላጅ አልባ MITM ስርዓት ሁኔታን (DNS spoof entries, root CA, system proxy) በአደጋ ወይም SIGKILL ወደ ኋላ የቀረውን ያስወግዳል። Idempotent — ግዛቱ ንጹህ ሲሆን "የሚጠግነው ነገር የለም" ሲል ሪፖርት ያደርጋል። |
+| **CA አስወግድ**      | `DELETE /api/tools/agent-bridge/cert`  | የማይታመን እና MITM root CA ከ OS እምነት ማከማቻ ያስወግደዋል (ግልጽ፣ ገላጭ)። የሚታየው CA በአሁኑ ጊዜ ሲታመን ብቻ ነው; መስመር ውስጥ ይጠይቃል " CA አስወግድ?" ማረጋገጫ.                                       |
+| **ውቅረት ወደ ውጪ ላክ** | `GET /api/tools/agent-bridge/config`   | ተንቀሳቃሽ ውቅረት JSON ን ያወርዳል (§3.7 ይመልከቱ)።                                                                                                                          |
+| **ውቅር አስመጣ**      | `POST /api/tools/agent-bridge/config`  | ከዚህ ቀደም ወደ ውጭ የተላከ ውቅረት JSON ይሰቀላል (§3.7 ይመልከቱ)።                                                                                                                |
 
-እያንዳንዱ የኤጀንት ካርድ የራሱ **ነባሪውን መልስ** አዝራርም አለው (`POST
-/api/tools/agent-bridge/agents/{id}/reset`) — በአንድ ጠቅታ ለእያንዳንዱ ኤጀንት ብቻ የሚሰራ መቀልበሻ ሲሆን የዚያን
-ኤጀንት hosts ብቻ ማስመሰላቸውን ያቆማል፣ የተቀመጡ የሞዴል ማዛመጃዎቹን ያጸዳል፣ እንዲሁም የ`dns_enabled`/`setup_completed`
-ሁኔታውን ዳግም ያስጀምራል፤ በዚህም IDEው ሙሉ በሙሉ እንደገና ከተጀመረ በኋላ ከእውነተኛው upstream ጋር እንደገና ይገናኛል። የጋራውን
-MITM server ወይም root CA **አይነካም** (ሌሎች ኤጀንቶች አሁንም በእነሱ ላይ ጥገኛ ሊሆኑ ይችላሉ) — እነዚህ በServer Card እና ከላይ ባለው **CAን አስወግድ** ድርጊት
-በኩል ተደራሽ ሆነው ይቆያሉ። በWindows ላይ በተጨማሪ `ipconfig /flushdns`ን
-ለማስኬድ የተቻለውን ሁሉ ይሞክራል፤ ምክንያቱም የWindows DNS Client የhosts-file ግቤቶችን በመሸጎጫ ስለሚያከማች እና አለበለዚያ አሁን የተወገደውን
-የማስመሰል ግቤት አይጥልም።
+እያንዳንዱ ወኪል ካርድም የራሱ አለው።** ነባሪ ወደነበረበት መልስ** button (`POST /api/tools/agent-bridge/agents/{id}/reset`) — አንድ ጊዜ ጠቅ በማድረግ የወኪሉን መቀልበስ የዚያ ወኪል አስተናጋጆችን ብቻ ከማስወገድ፣ የተቀመጡትን የሞዴል ካርታዎች አጽድቶ `dns_enabled`/`setup_completed` ሁኔታውን ዳግም ያስጀምራል፣ ስለዚህ IDE እንደገና ሙሉ በሙሉ እንደገና ከጀመረ እውነተኛውን ወደላይ ያነጋግራል። ያደርጋል** አይደለም** የተጋራውን MITM አገልጋይ ወይም root CA ንካ (ሌሎች ወኪሎች አሁንም በእነሱ ላይ ሊመሰረቱ ይችላሉ) — በአገልጋይ ካርድ በኩል ሊደረስባቸው የሚችሉ እና** CA አስወግድ** እርምጃ ከላይ. Windows ላይ ደግሞ ምርጥ-ጥረት `ipconfig /flushdns` ይሰራል ምክንያቱም Windows DNS ደንበኛ የፋይል ግቤቶችን ስለሚያስተናግድ እና አሁን የተወገደ ማንኪያ አይጥልም።
 
-**የምርመራ ፍተሻዎች** (`summarizeDiagnostics()` በ`src/mitm/inspector/diagnostics.ts` ውስጥ)። መስመሩ ለእያንዳንዱ ተጽዕኖ ያለውን መመርመሪያ ያስኬዳል፣ ከዚያም የቡሊያን እሴቶቹን ወደ ንጹሕ ማጠቃለያ ሰጪው ያስገባል፤ አንድ `healthy` ፍርድ ከእያንዳንዱ ውድቀት ፍንጭ ጋር ይመለሳል፦
+**የምርመራ ምርመራዎች** (`summarizeDiagnostics()` በ `src/mitm/inspector/diagnostics.ts`)። መንገዱ ለእያንዳንዱ ውጤታማ ምርመራ ያካሂዳል እና ቡሊያኖችን ወደ ንጹህ ማጠቃለያ ይመገባል; አንድ ነጠላ `healthy` ፍርድ ሲደመር የአንድ ውድቀት ፍንጭ ተመልሷል፡-
 
-| የፍተሻ ስም            | የሚያረጋግጠው                                          | በውድቀት ጊዜ የሚሰጥ ፍንጭ                                                                                          |
-| ------------------ | ------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `server-running`   | የMITM server ሂደት ንቁ መሆኑን                          | "MITM server እየሰራ አይደለም። ከAgentBridge ትር ያስጀምሩት።"                                                          |
-| `server-reachable` | MITM server በportው ላይ ግንኙነቶችን መቀበሉን (የTCP መመርመሪያ) | "MITM server በportው ላይ ግንኙነቶችን እየተቀበለ አይደለም። portው ነጻ መሆኑን እና እሱን bind ለማድረግ መብት እንዳለዎት ያረጋግጡ።"            |
-| `cert-exists`      | የMITM ሰርተፊኬት በዲስክ ላይ መፈጠሩን                        | "እስካሁን ምንም የMITM ሰርተፊኬት አልተፈጠረም። ከAgentBridge ትር አንድ ይፍጠሩ።"                                                |
-| `cert-trusted`     | የMITM root CA በOS የታመኑ ማከማቻ ውስጥ መኖሩን              | "የMITM root CA በOS ማከማቻ የታመነ አይደለም፣ ስለዚህ የTLS መጥለፍ ይከሽፋል። ሰርተፊኬቱን ከAgentBridge ትር ያመኑት።"                   |
-| `dns-configured`   | የታለሙ hostnames በ`/etc/hosts` ውስጥ የተመሰሉ መሆናቸውን     | "የታለሙ hostnames በ/etc/hosts ውስጥ አልተመሰሉም፣ ስለዚህ ትራፊኩ ወደ proxyው በፍጹም አይደርስም። ለመያዝ ለሚፈልጓቸው ኤጀንት(ዎች) DNSን ያንቁ።" |
+| ስም አረጋግጥ           | የሚያረጋግጠው                                 | ውድቀት ላይ ፍንጭ                                                                                          |
+| ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `server-running`   | የ MITM አገልጋይ ሂደት ንቁ ነው።                  | " MITM አገልጋይ እየሰራ አይደለም። ከ AgentBridge ትር ጀምር።"                                                      |
+| `server-reachable` | MITM አገልጋይ ወደቡ (TCP probe) ግንኙነቶችን ይቀበላል | " MITM አገልጋዩ በወደቡ ላይ ግንኙነቶችን እየተቀበለ አይደለም። ወደቡ ነፃ መሆኑን እና እሱን ለማሰር ልዩ መብቶች እንዳሎት ያረጋግጡ።"             |
+| `cert-exists`      | የ MITM የምስክር ወረቀት በዲስክ ላይ ተፈጥሯል።         | "እስካሁን ምንም MITM ሰርተፍኬት አልተፈጠረም። ከ AgentBridge ትር አንድ ፍጠር።"                                           |
+| `cert-trusted`     | የ MITM ስርወ CA በ OS እምነት መደብር ውስጥ ነው።     | " MITM ስርወ CA በ OS ማከማቻ የታመነ አይደለም፣ ስለዚህ TLS መጥለፍ ይከሽፋል። የምስክር ወረቀቱን ከ AgentBridge ትር እመኑ።"          |
+| `dns-configured`   | የዒላማ አስተናጋጅ ስሞች በ `/etc/hosts` ተበላሽተዋል።  | "የዒላማ አስተናጋጅ ስሞች በ/etc/hosts ውስጥ አልተሰረዙም፣ ስለዚህ ትራፊክ መቼም ወደ ተኪው አይደርስም። ለመያዝ ለሚፈልጉት ወኪል(ዎች) DNS ያንቁ።" |
 
-**የባለቤት-አልባ ሁኔታ ባነር፦** ገጹ በብልሽት ምክንያት የቀረ ሁኔታን (የDNS ማስመሰል / CA / የስርዓት proxy) ሲያገኝ፣ ካርዱ አምበር ቀለም ያለው ባነር ያሳያል — _"ከዚህ በፊት የነበረ ክፍለ ጊዜ የስርዓት ሁኔታን ትቶ ሄዷል (የDNS ማስመሰል፣ CA፣ ወይም የስርዓት proxy)። ለማጽዳት ጥገናን ያስኪዱ።"_ — እንዲሁም **ጥገና** አዝራሩን ጎላ አድርጎ ያሳያል። `Repair` በመተግበሪያ ንብርብር የProxyBridge `--cleanup` flag አቻ ነው (ስራውን በ`src/mitm/manager.ts` ውስጥ ላለው `repairMitm()` ይሰጣል)።
+**ወላጅ አልባ-ግዛት ባነር፡-** ገጹ በአደጋ የተተወ ሁኔታን ሲያገኝ (DNS DNS / CA CA system proxy) ካርዱ አምበር — — ያሳያል** መጠገን** አዝራር። `Repair` የ ProxyBridge `--cleanup` ባንዲራ የመተግበሪያ-ንብርብር አናሎግ ነው (በ `src/mitm/manager.ts` ወደ `repairMitm()` ይወክላል)።
 
-> ተደጋጋሚ የsudo ጥያቄዎችን ለማስቀረት የMITM root CA በማቆም/በማስጀመር መካከል እንደተጫነ
-> ይቆያል (ከmitmproxy/Charles ጋር ተመሳሳይ ባህሪ)፤ ስለዚህ እሱን ማስወገድ ሲቆም በራስ-ሰር
-> የሚከናወን ነገር ሳይሆን ግልጽ **CAን አስወግድ** ድርጊት ነው።
+> ተደጋጋሚ የሱዶ መጠየቂያዎችን ለማስወገድ (እንደ mitmproxy/Charles ተመሳሳይ ባህሪ) ለማስቀረት MITM root CA በ stop/start ላይ ተጭኖ ይቆያል፣ ስለዚህ እሱን ማስወገድ ግልጽ ነው።** CA ያስወግዱ** በማቆም ላይ በራስ-ሰር ከሚከሰት ነገር ይልቅ እርምጃ።
 
-### 3.7 ተንቀሳቃሽ የውቅር ማስገባት/መላክ
+### 3.7 ተንቀሳቃሽ ማዋቀር import/export
 
-AgentBridge አንድ ቅንብር በተለያዩ ማሽኖች ላይ መድገም እንዲቻል **በኦፕሬተር ሊስተካከል የሚችለውን** ሁኔታ ወደ ስሪት ያለው JSON blob ሊቀይር ይችላል። serializerው `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`) ነው፣ እና በ`AgentBridgeConfigSchema` ይረጋገጣል።
+AgentBridge ተከታታይ ማድረግ ይችላል።** ከዋኝ-ተስተካክለው** ማዋቀር በማሽኖች ላይ እንዲደገም ወደ እትም JSON blob ያስገቡ። ተከታታዩ `src/lib/inspector/configPortability.ts` (`exportConfig()` / `importConfig()`) ነው፣ በ `AgentBridgeConfigSchema` የተረጋገጠ ነው።
 
-ወደ ውጭ የሚላከው በትክክል ሦስት ክፍሎችን ያካትታል (አብሮገነብ ነባሪዎች ሆን ተብለው **ወደ ውጭ አይላኩም**፤ ስለዚህ ማስገባት በፍጹም አያባዛቸውም ወይም ከእነሱ ጋር አይጋጭም)፦
+ወደ ውጭ መላክ በትክክል ሶስት ቁርጥራጮችን ያካትታል (አብሮገነብ ነባሪዎች ሆን ተብሎ ነው**NOT** ወደ ውጭ ተልኳል፣ ስለዚህም ከውጭ ማስመጣት ፈጽሞ አይባዛም ወይም አይዋጋቸውም):
 
-| መስክ              | ምንጭ                                                      | ማስታወሻዎች                                                      |
-| ---------------- | -------------------------------------------------------- | ------------------------------------------------------------ |
-| `bypassPatterns` | በተጠቃሚ የተወሰኑ የማለፊያ ቅጦች (`agent_bridge_bypass`)            | ነባሪ የባንክ/gov/okta ቅጦች አይካተቱም                                 |
-| `customHosts`    | የTraffic Inspector ብጁ አስተናጋጆች (`inspector_custom_hosts`) | እያንዳንዱ፦ `{ host, kind: "llm"\|"app"\|"custom", label? }`     |
-| `agentMappings`  | የእያንዳንዱ ወኪል ሞዴል ማዛመጃዎች (`agent_bridge_mappings`)         | ማዛመጃዎች ላሉት ለእያንዳንዱ ወኪል `{ [agentId]: [{ source, target }] }` |
+| መስክ              | ምንጭ                                              | ማስታወሻዎች                                                     |
+| ---------------- | ------------------------------------------------ | ----------------------------------------------------------- |
+| `bypassPatterns` | በተጠቃሚ የተገለጹ የማለፊያ ቅጦች (`agent_bridge_bypass`)    | ነባሪ bank/gov/okta ቅጦች አልተካተቱም።                              |
+| `customHosts`    | የትራፊክ መርማሪ ብጁ አስተናጋጆች (`inspector_custom_hosts`) | እያንዳንዱ `{ host, kind: "llm"\|"app"\|"custom", label? }`     |
+| `agentMappings`  | የወኪል ሞዴል ካርታዎች (`agent_bridge_mappings`)         | `{ [agentId]: [{ source, target }] }` ካርታዎች ላለው ለእያንዳንዱ ወኪል |
 
 ```jsonc
 // GET /api/tools/agent-bridge/config
@@ -334,19 +309,17 @@ AgentBridge አንድ ቅንብር በተለያዩ ማሽኖች ላይ መድገ
   "version": 1,
   "bypassPatterns": ["*.internal.example.com"],
   "customHosts": [{ "host": "api.example.com", "kind": "llm", "label": null }],
-  "agentMappings": {
-    "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }],
-  },
+  "agentMappings": { "copilot": [{ "source": "gpt-4o", "target": "claude-sonnet-4.7" }] },
 }
 ```
 
-**የማስመጣት ባህሪ** (`POST /api/tools/agent-bridge/config`)፦ የማለፊያ ቅጦች እና የእያንዳንዱ ወኪል ማዛመጃዎች **ሙሉ በሙሉ ይተካሉ**፤ ብጁ አስተናጋጆች **በኢድምፖተንት ሁኔታ** (`INSERT OR IGNORE`) ይታከላሉ። ምላሹ ከእያንዳንዱ ምን ያህሉ እንደተተገበሩ ያሳያል፦
+**የማስመጣት ባህሪ** (`POST /api/tools/agent-bridge/config`): ቅጦችን ማለፍ እና የወኪል ካርታዎች** በጅምላ መተካት** ; ብጁ አስተናጋጆች ታክለዋል** በብቃት** (`INSERT OR IGNORE`) ምላሹ ከእያንዳንዳቸው ውስጥ ምን ያህሉ እንደተተገበሩ ሪፖርት ያደርጋል፡-
 
 ```jsonc
 { "ok": true, "bypassPatterns": 1, "customHosts": 1, "agents": 1 }
 ```
 
-በውቅሩ ውስጥ **የማይካተቱት**፦ የአገልጋይ አሂድ ሁኔታ፣ የምስክር ወረቀት ዱካዎች፣ የእያንዳንዱ ወኪል DNS ሁኔታ፣ የወደላይ CA ዱካ እና የTPROXY ቅንብሮች — እነዚህ ተንቀሳቃሽ ምርጫዎች ሳይሆኑ የአስተናጋጅ/የአሂድ ጊዜ ሁኔታዎች ናቸው።
+ምንድነው**NOT** በማዋቀር ውስጥ፡ የአገልጋይ ማስኬጃ ሁኔታ፣ የምስክር ወረቀት መንገዶች፣ በተወካይ DNS ሁኔታ፣ ወደላይ CA መንገድ እና TPROXY መቼቶች — እነዚያ host/runtime ሁኔታ እንጂ ተንቀሳቃሽ ምርጫዎች አይደሉም።
 
 ---
 
@@ -387,96 +360,91 @@ export async function detectAgent(agentId: AgentId): Promise<DetectionResult>;
 
 ## §5 ደህንነት
 
-### የተተገበሩ ጥብቅ ደንቦች
+### ከባድ ህጎች ተተግብረዋል።
 
-| ደንብ                               | አተገባበር                                                                               |
-| --------------------------------- | ------------------------------------------------------------------------------------ |
-| **#12** `sanitizeErrorMessage`    | ሁሉም የተቆጣጣሪ ስህተቶች ምላሽ ከመሰጠታቸው ወይም ወደ ቋት ከመግባታቸው በፊት ይጸዳሉ                              |
-| **#13** የShell env ማስተላለፍ         | የ`/etc/hosts` አርትዖቶች የ`env` አማራጭን ይጠቀማሉ — የዱካዎች የሕብረቁምፊ ማስገባት የለም                    |
-| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` LOCAL_ONLY + SPAWN_CAPABLE ነው — ከማረጋገጫ በፊት loopback ይገደዳል |
+| ደንብ                               | መተግበሪያ                                                                             |
+| --------------------------------- | ---------------------------------------------------------------------------------- |
+| **#12** `sanitizeErrorMessage`    | ሁሉም የተቆጣጣሪ ስህተቶች ከምላሽ ወይም ከመግባት በፊት ይጸዳሉ።                                          |
+| **#13** ሼል env-ማለፊያ               | `/etc/hosts` አርትዖቶች `env` አማራጭን ይጠቀማሉ — ምንም የሕብረቁምፊ ግንኙነት የለም                      |
+| **#15 + #17** `isLocalOnlyPath()` | `/api/tools/agent-bridge/` LOCAL_ONLY + SPAWN_CAPABLE — loopback ከuth በፊት ተፈጻሚ ነው። |
 
-### ለስሱ አስተናጋጆች የማለፊያ ዝርዝር
+### ስሜታዊ ለሆኑ አስተናጋጆች ማለፊያ ዝርዝር
 
-የማለፊያ ዝርዝሩ የፋይናንስ ተቋማት፣ OAuth/SSO አቅራቢዎች እና ሌሎች ለስሱ አስተናጋጆች **ፈጽሞ ዲክሪፕት እንዳይደረጉ** ያረጋግጣል። የእነሱ TLS ትራፊክ እንደ ግልጽ TCP ቦይ ያልፋል — OmniRoute የተፈታውን ጽሑፍ ፈጽሞ አያይም።
+ማለፊያ ዝርዝሩ የፋይናንስ ተቋማት፣ OAuth/SSO አቅራቢዎች እና ሌሎች ሚስጥራዊነት ያላቸው አስተናጋጆች መሆናቸውን ያረጋግጣል** መቼም ዲክሪፕት አልተደረገም።** . የእነሱ TLS ትራፊክ እንደ ግልፅ TCP መሿለኪያ ያልፋል — OmniRoute ግልጽ ጽሑፉን በጭራሽ አይመለከትም።
 
-ነባሪ የማለፊያ ንድፎች የሚከተሉትን ያካትታሉ፦
+ነባሪ ማለፊያ ቅጦች የሚከተሉትን ያካትታሉ:
 
-- `*.bank.*`, `*.gov.*` (ፋይናንስ/መንግሥት)
-- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/ማንነት)
-- `*.apple.com`, `*.icloud.com` (የApple ስርዓት አገልግሎቶች)
+- `*.bank.*`, `*.gov.*` (financial/government)
+- `*.okta.com`, `*.auth0.com`, `*.microsoft.com` (SSO/identity)
+- `*.apple.com`፣ `*.icloud.com` (የአፕል ሲስተም አገልግሎቶች)
 
-በተጠቃሚ የተጨመሩ የማለፊያ ንድፎች በ`agent_bridge_bypass` ሰንጠረዥ ውስጥ ይከማቻሉ እና ከሁሉም ነገር ቅድሚያ ያገኛሉ።
+በተጠቃሚ የተጨመሩ የማለፊያ ቅጦች በ `agent_bridge_bypass` ሠንጠረዥ ውስጥ ይቀመጣሉ እና ከሁሉም ነገር በፊት ይቀድማሉ።
 
-### ሚስጥርን መሸፈን
+### ሚስጥራዊ ጭንብል
 
-ከ`src/mitm/maskSecrets.ts` የሚገኘው `maskSecrets()` ይተገበራል፦
+`maskSecrets()` ከ `src/mitm/maskSecrets.ts` ይተገበራል፡-
 
-- ከ`TrafficBuffer.push()` በፊት በእያንዳንዱ የጥያቄ አካል ላይ
-- ከመመዝገብ ወይም ከማሰራጨት በፊት በእያንዳንዱ ራስጌ ላይ
+- `TrafficBuffer.push()` በፊት በእያንዳንዱ የጥያቄ አካል ላይ
+- ከመግባትዎ ወይም ከማሰራጨትዎ በፊት በእያንዳንዱ ራስጌ ላይ
 
-ንድፎች፦ `sk-`/`ak-`/`pk-` ቅድመ ቅጥያ ያላቸው ቶከኖች፣ `Bearer` ቶከኖች፣ እና 40 ወይም ከዚያ በላይ ቁምፊዎች ያሏቸው አጠቃላይ ቶከኖች።
+ቅጦች `sk-`/`ak-`/`pk-` ቅድመ ቅጥያ ቶከኖች፣ `Bearer` ቶከኖች እና አጠቃላይ ቶከኖች ≥ 40 ቁምፊዎች።
 
-### የUpstream CA ሰርተፍኬት
+### ወደላይ CA ማረጋገጫ
 
-`AGENTBRIDGE_UPSTREAM_CA_CERT` ሲዘጋጅ፣ ፋይሉ ሲጀመር ይነበባል። ዱካው ካለ ነገር ግን ፋይሉ ሊነበብ የማይችል ከሆነ፣ AgentBridge ግልጽ ስህተት ይመዘግባል እና መጀመርን ይከለክላል (በድርጅታዊ አካባቢዎች ውስጥ ዝም ያሉ የTLS አለመሳካቶችን ይከላከላል)።
+`AGENTBRIDGE_UPSTREAM_CA_CERT` ሲዋቀር ፋይሉ በሚነሳበት ጊዜ ይነበባል። መንገዱ ካለ ነገር ግን ፋይሉ የማይነበብ ከሆነ፣ AgentBridge ግልጽ የሆነ ስህተት ይመዘግባል እና ለመጀመር ፈቃደኛ አይሆንም (በድርጅት አከባቢዎች ጸጥ ያለ TLS ውድቀቶችን ይከላከላል)።
 
-### የሚታወቁ ገደቦች
+### የታወቁ ገደቦች
 
-- **Port 443 ልዩ ፈቃድ ያስፈልገዋል**፦ በLinux ላይ፣ AgentBridge በNode ሁለትዮሽ ፋይል ላይ `setcap 'cap_net_bind_service=+ep'` ያስፈልገዋል፣ ወይም በ`authbind` በኩል መስራት አለበት። የማዋቀሪያ አዋቂው ለOS የተለዩ መመሪያዎችን ያሳያል።
-- **IDEን እንደገና ማስጀመር ያስፈልጋል**፦ ከDNS ማዞሪያ በኋላ፣ አዲሱ የአስተናጋጅ መፍትሔ ተግባራዊ እንዲሆን IDEው እንደገና መጀመር አለበት።
-- **በቋሚነት የተቀመጡ OAuth ቶከኖች**፦ አንዳንድ ኤጀንቶች (Kiro፣ Antigravity) የOAuth ማደሻ ቶከኖችን በአካባቢው ያከማቻሉ። እነዚህ ለAgentBridge ግልጽ ናቸው — በእያንዳንዱ ጥያቄ ውስጥ ያለውን Bearer ቶከን ያያል፣ ይህም ከመመዝገቡ በፊት ይሸፈናል።
-- **የElectron የፊት ገጽ `NODE_EXTRA_CA_CERTS` ያስፈልገዋል**፦ የፊት ገጻቸው በአብሮ በተጠቃለለ Node/Electron runtime ላይ የሚሰራ IDEዎች የOS/NSS የእምነት ማከማቻን ችላ ይላሉ እና `NODE_EXTRA_CA_CERTS` ተዘጋጅቶ ከshell መጀመር አለባቸው (§3.2ን ይመልከቱ)። ሲጎድል የሚታየው ምልክት፦ የIDE backend ማረጋገጫውን ያልፋል (MITM `200`ዎችን ያሳያል) ነገር ግን UIው እንደወጣ ይቆያል።
-- **የአንድ IDE ብዙ ጭነቶች እርስ በርሳቸው ነጻ ናቸው**፦ የስርዓት ጭነት (ለምሳሌ፣ `/usr/share/antigravity/antigravity`) እና በተጠቃሚ አካባቢ ያለ "Full" ጭነት (ለምሳሌ፣ `~/AntigravityIDE_Full/antigravity-ide`) የራሳቸው runtimes ያላቸው የተለያዩ ሂደቶች ናቸው — እያንዳንዳቸው CAው ተጨምሮባቸው እንደገና መጀመር አለባቸው። እንደገና ከማስጀመርዎ በፊት የትኛው እየሰራ እንደሆነ በሁለትዮሽ ፋይሉ ዱካ ይለዩ።
-- **ማንነት የሚወሰነው በኤጀንቱ የስርዓት ጥያቄ እንጂ በተዛወረው ሞዴል አይደለም**፦ የኤጀንትን ሞዴል ወደ ሌላ አቅራቢ ሲያዛምዱ፣ IDEው ያንን ወደ ስርዓት ጥያቄው ስለሚያስገባ ምላሹ አሁንም የኤጀንቱን ቤተኛ ማንነት ይገልጻል (ለምሳሌ፣ Antigravity "የሚያንቀሳቅሰኝ Gemini ነው" ብሎ ይመልሳል)። ሞዴሉን ማን እንደሆነ በመጠየቅ ሳይሆን ትክክለኛውን backend በ`call_logs` / `proxy_logs` (`provider`, `model`, `target_format`) ውስጥ ያረጋግጡ።
+- **ወደብ 443 ልዩ መብትን ይፈልጋል** : Linux ላይ፣ AgentBridge በመስቀለኛ መንገድ ሁለትዮሽ ላይ `setcap 'cap_net_bind_service=+ep'` ያስፈልገዋል፣ ወይም በ `authbind` አሂድ። የማዋቀር ዊዛርድ ስርዓተ ክወና-ተኮር መመሪያዎችን ያሳያል።
+- **IDE እንደገና ማስጀመር ያስፈልጋል** ከ DNS አቅጣጫ ማዘዋወር በኋላ አዲሱ የአስተናጋጅ ጥራት ስራ ላይ እንዲውል IDE እንደገና መጀመር አለበት።
+- **ሃርድኮድ OAuth ቶከኖች** አንዳንድ ወኪሎች (Kiro፣ Antigravity) OAuth ማደስ ምልክቶችን በአገር ውስጥ ያከማቻሉ። እነዚህ ለ AgentBridge — ግልጽ ናቸው በእያንዳንዱ ጥያቄ ውስጥ የ Bearer tokenን ያያል፣ ይህም ከመግባቱ በፊት ጭምብል ነው።
+- **Electron frontends `NODE_EXTRA_CA_CERTS` ያስፈልጋቸዋል** : IDEs የፊት ከፊሉ በተጠቀለለ Node/Electron አሂድ ጊዜ ላይ የሚሄደው OS/NSS እምነት ማከማቻን ችላ ይበሉ እና `NODE_EXTRA_CA_CERTS` ካለው ሼል መነሳት አለበት (§3.2 ይመልከቱ)። በሚጎድልበት ጊዜ ምልክቱ፡- IDE የጀርባ አፅንኦት ያረጋግጣል (MITM `200` s ያሳያል) ግን UI እንደ ወጣ ይቆያል።
+- **Antigravity 2.25.0 በ macOS ላይ፡ የቋንቋ አገልጋዩ ድልድዩን CA አይቀበልም።** በ Antigravity 2.25.0 (#18016) ላይ በቀረበ ሪፖርት Go `language_server` በ `x509: certificate signed by unknown authority` ሲወድቅ `security verify-cert` እና `curl` የድልድዩን ሰርተፍኬት በተመሳሳይ ማሽን ይቀበላሉ። ሁለትዮሽ የተካተተ Google ስርወ ዝርዝር ይይዛል እና ለብጁ ስር ምንም ባንዲራ የለውም። የእሱ ሕብረቁምፊዎች `ca_cert_path` መስክ ብለው ይጠሩታል, ነገር ግን ምንም የሚያዘጋጀው አልተገኘም. ያንን ግንባታ ድልድዩን CA እንዲቀበል ለማድረግ ምንም የሚደገፍ መንገድ አይታወቅም፣ ስለዚህ AgentBridge ሊጠለፍ አይችልም። ሌሎች Antigravity ስሪቶች እና ሌሎች መድረኮች አልተረጋገጡም።
+- **ብዙ ተመሳሳይ IDE ጭነቶች ገለልተኛ ናቸው።** የስርዓት ጭነት (ለምሳሌ `/usr/share/antigravity/antigravity`) እና ተጠቃሚ-አካባቢያዊ "ሙሉ" መጫኛ (ለምሳሌ `~/AntigravityIDE_Full/antigravity-ide`) የየራሳቸው የሩጫ ጊዜ ያላቸው — እያንዳንዳቸው በ CA በመርፌ መጀመር አለባቸው። ዳግም ከመጀመርዎ በፊት የትኛው በሁለትዮሽ መንገዱ እየሄደ እንዳለ ይለዩ።
+- **ማንነት የሚዘጋጀው በወኪሉ የስርዓት መጠየቂያ እንጂ በተዘዋዋሪ ሞዴል አይደለም።** የወኪሉን ሞዴል ለሌላ አገልግሎት አቅራቢ ሲቀይሩ ምላሹ አሁንም የወኪሉን ተወላጅ ማንነት (ለምሳሌ Antigravity መልሶች "በ Gemini ነው የተጎናጸፈኝ") ምክንያቱም IDE ያንን በስርዓቱ መጠየቂያ ውስጥ ያስገባል። ሞዴሉን ማን እንደሆነ በመጠየቅ ሳይሆን በ `call_logs` / `proxy_logs` (`provider`፣ `model`፣ `target_format`) ውስጥ ያለውን እውነተኛውን ጀርባ ያረጋግጡ።
 
 ---
 
-## §6 ችግር አፈታት
+## §6 መላ መፈለግ
 
-### የፖርት 443 ግጭት
+### ወደብ 443 ግጭት
 
-ሌላ ሂደት አስቀድሞ ፖርት 443 ላይ እያዳመጠ ከሆነ (የድር አገልጋይ፣ VPN፣ ወዘተ)፦
+ሌላ ሂደት ቀድሞውኑ በፖርት 443 (የድር አገልጋይ ፣ VPN፣ ወዘተ) ላይ እየሰማ ከሆነ።
 
 ```bash
-lsof -i :443          # ሂደቱን ያግኙ
-sudo fuser -k 443/tcp  # በግድ ያቋርጡ (በጥንቃቄ ይጠቀሙ)
+lsof -i :443          # find the process
+sudo fuser -k 443/tcp  # force-kill (use with care)
 ```
 
-እንደ አማራጭ፣ በAgentBridge ቅንብሮች ውስጥ ልዩ ፈቃድ የማይፈልግ ፖርት ያዋቅሩ እና የ`iptables` / `pf` ማዘዋወሪያ ደንቦችን ያዘጋጁ።
+በአማራጭ፣ ልዩ መብት የሌለውን ወደብ በ AgentBridge መቼቶች ያዋቅሩ እና `iptables` / `pf` የማዘዋወር ህጎችን ያዋቅሩ።
 
-### ሰርተፍኬቱ የታመነ አይደለም
+### የምስክር ወረቀት የታመነ አይደለም
 
-AgentBridgeን ካስጀመሩ በኋላ IDEው የTLS ስህተቶችን ካሳየ፦
+IDE AgentBridge ከጀመረ በኋላ TLS ስህተቶችን ካሳየ፡-
 
-1. ሰርተፍኬቱ መጫኑን ያረጋግጡ፦ `security find-certificate -c "OmniRoute AgentBridge"` (macOS) ወይም `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
-2. አንዳንድ መተግበሪያዎች የራሳቸውን የታመኑ ሰርተፍኬቶች ማከማቻ ይይዛሉ (Firefox፣ Chrome በLinux ላይ)። "Trust Cert"ን እንደገና ያስኪዱ እና ለNSS/Firefox የተለየውን የሰርተፍኬት ማከማቻ ያረጋግጡ።
-3. እምነት ከሰጡ በኋላ IDEውን እንደገና ያስጀምሩ — በሂደት ላይ ያሉ የTLS ክፍለ ጊዜዎች የድሮውን የእምነት ሁኔታ ይጠቀማሉ።
+1. የምስክር ወረቀቱ መጫኑን ያረጋግጡ `security find-certificate -c "OmniRoute AgentBridge"` (macOS) ወይም `certutil -L -d sql:$HOME/.pki/nssdb` (Linux/NSS)
+2. አንዳንድ መተግበሪያዎች የራሳቸውን የእምነት ማከማቻ (Firefox፣ Chrome on Linux) ያቆያሉ። እንደገና "Trust Cert" ን ያሂዱ እና የ NSS/Firefox-specific ሰርተፍኬት ማከማቻን ያረጋግጡ።
+3. IDE — በኋላ በበረራ ላይ TLS ክፍለ-ጊዜዎች የድሮውን የታማኝነት ሁኔታ ይጠቀሙ።
 
-### የታመነ CA ቢኖርም IDEው ከመለያ ወጥቷል / "connection error"
+### IDE ወጥቷል / "የግንኙነት ስህተት" የታመነ CA ቢሆንም
 
-ምልክት፦ DNSን ካዘዋወሩ እና ለCAው እምነት ከሰጡ በኋላ፣ Electronን መሠረት ያደረገ IDE (ለምሳሌ Antigravity)
-**ከመለያ የወጣ** ሆኖ ይከፈታል ወይም የማረጋገጫ/ግንኙነት ስህተት ያሳያል፤ ሆኖም የMITM ምዝግብ
-የማስነሻ ጥሪዎቹ (`loadCodeAssist`፣ `fetchAvailableModels`፣ …) `200` እየመለሱ መሆናቸውን ያሳያል።
+ምልክቱ DNS ካዘዋወሩ እና CA ካመኑ በኋላ በኤሌክትሮን ላይ የተመሰረተ IDE (ለምሳሌ Antigravity) ይከፈታል።** ወጥቷል** ወይም የ authentication/connection ስህተት ያሳያል፣ ነገር ግን የ MITM ምዝግብ ማስታወሻ የቡት ስታራፕ ጥሪዎችን (`loadCodeAssist`፣ `fetchAvailableModels`፣ …) መመለስ `200` ያሳያል።
 
-ምክንያት፦ ከIDEው ጋር የታሸገው **የNode/Electron አሂድ አካባቢ የስርዓተ ክወናውን የታመኑ ሰርተፍኬቶች ማከማቻ ችላ ይላል**። ነባሪው
-የጀርባ ክፍል (የGo ቋንቋ አገልጋይ) የስርዓተ ክወናውን CA ያምናል እና ማረጋገጫ ያከናውናል፣ ነገር ግን የElectron የፊት ክፍል
-አያምነውም — ስለዚህ UIው ከመስመር ውጭ እንደሆነ ያስባል።
+ምክንያት IDE** የተጠቀለለ Node/Electron አሂድ ጊዜ የ OS እምነት ማከማቻን ችላ ይላል።** . የቤተኛ ጀርባ (የጎ ቋንቋ አገልጋይ) OS CA ን ያምናል እና ያረጋግጣል፣ ነገር ግን የ Electron frontend — አይደለም ስለዚህ UI ከመስመር ውጭ እንደሆነ ያምናል።
 
-መፍትሔ (ሁለቱም ደረጃዎች)፦ `NODE_EXTRA_CA_CERTS=<ca.crt>`ን export ያድርጉ **እና IDEውን ከዚያ
-shell እንደገና ያስጀምሩት**፤ ከዴስክቶፕ አዶው አይደለም። በመጀመሪያ IDEውን ሙሉ በሙሉ ይዝጉ — የElectron singleton lock
-ማለት ሁለተኛው ማስጀመር ነባሩን ሂደት ብቻ ወደ ትኩረት ያመጣል፣ አዲሱ አካባቢም ችላ ይባላል። §3.2ን ይመልከቱ።
-ይህ ራሱን የቻለ ኤጀንት በMITM በኩል የሚሠራ ሲሆን የIDEው ልዩነት ግን
-በተመሳሳይ ውቅር ላይ እንደማይሠራ ከሚገልጽ ክፍት የዋና ምንጭ ሪፖርት ጋር ይመሳሰላል።
+የቋንቋ አገልጋይ ምዝግብ ማስታወሻ (`~/Library/Logs/Antigravity/language_server.log` on macOS) `x509: certificate signed by unknown authority` ካሳየ የጀርባው ክፍል ራሱ CA አይቀበልም እና ከታች ያለው ማስተካከያ አይተገበርም። የታወቁ ገደቦችን በ§5 ይመልከቱ።
 
-### DNS አልተሰራጨም
+አስተካክል (ሁለቱም ደረጃዎች) `NODE_EXTRA_CA_CERTS=<ca.crt>` ወደ ውጪ መላክ** እና ከዚያ ዛጎል IDE እንደገና ያስጀምሩ** , ከዴስክቶፕ አዶ አይደለም. ሙሉ በሙሉ የ IDE መጀመሪያ የ — Electron ነጠላቶን መቆለፊያ ማለት ሁለተኛ ጅምር አሁን ያለውን ሂደት ብቻ ያተኩራል እና አዲሱ አካባቢ ችላ ይባላል። §3.2 ይመልከቱ. ይህ ራሱን የቻለ ወኪል በ MITM በኩል የሚሠራበትን ክፍት የወራጅ ሪፖርት ያንጸባርቃል ነገርግን የ IDE ተለዋጭ በተመሳሳይ ማዋቀር አልተሳካም።
 
-`/etc/hosts` መዘመኑን ያረጋግጡ፦
+### DNS አልተስፋፋም።
+
+`/etc/hosts` መዘመኑን ያረጋግጡ፡-
 
 ```bash
 grep "omniroute\|127.0.0.1.*github\|127.0.0.1.*cursor" /etc/hosts
 ```
 
-የDNS መሸጎጫውን ያጽዱ፦
+DNS መሸጎጫ ያጥቡ
 
 ```bash
 # macOS
@@ -487,82 +455,82 @@ sudo systemctl restart systemd-resolved
 ipconfig /flushdns
 ```
 
-### IDEው አልተገኘም
+### IDE አልተገኘም።
 
-ራስ-ሰር ማግኘቱ የተለመዱ የመጫኛ ዱካዎችን ይጠቀማል። IDEው ተጭኖ እያለ ማግኘቱ ካልተሳካ፦
+ራስ-ማወቂያ የተለመዱ የመጫኛ መንገዶችን ይጠቀማል. ማወቂያው ካልተሳካ ግን IDE ከተጫነ፡-
 
-- የIDEው binary መደበኛ ባልሆነ ቦታ ውስጥ መኖሩን ያረጋግጡ
-- Setup Wizard አሁንም ይሠራል — የማግኘት አለመሳካት ማለት badgeው የመጫኛ ዱካውን አያሳይም ማለት ብቻ ነው
+- የ IDE ሁለትዮሽ መደበኛ ባልሆነ ቦታ ላይ መሆኑን ያረጋግጡ
+- የማዋቀር ዊዛርድ አሁንም — ፈልጎ ማግኘት አለመቻል ይሰራል ማለት ባጁ የመጫኛ መንገዱን አያሳይም።
 
-### የhandler ስህተቶች (የupstream ሰርስሮ ማምጣት አይሳካም)
+### ተቆጣጣሪ ስህተቶች (በላይኛው በኩል ማምጣት አልተሳካም)
 
-AgentBridge ጥያቄዎቹን ቢያቋርጥም ሁሉም ጥያቄዎች ካልተሳኩ፦
+AgentBridge ከተቋረጠ ግን ሁሉም ጥያቄዎች ካልተሳኩ፡-
 
-1. ቢያንስ አንድ provider በ`/dashboard/providers` ላይ መገናኘቱን ያረጋግጡ
-2. የOmniRoute አገልጋይ ምዝግቦችን ያረጋግጡ፦ `APP_LOG_LEVEL=debug` በ`.env` ውስጥ
-3. `OMNIROUTE_BASE_URL` ወደ ትክክለኛው የrouter መጨረሻ ነጥብ ማመልከቱን ያረጋግጡ (ነባሪ፦ `http://127.0.0.1:20128`)
+1. ቢያንስ አንድ አቅራቢ በ `/dashboard/providers` መገናኘቱን ያረጋግጡ
+2. OmniRoute አገልጋይ ምዝግብ ማስታወሻዎችን ይመልከቱ `APP_LOG_LEVEL=debug` በ `.env` ውስጥ
+3. `OMNIROUTE_BASE_URL` ነጥቦችን ወደ ትክክለኛው የራውተር መጨረሻ ነጥብ ያረጋግጡ (ነባሪ `http://127.0.0.1:20128`)
 
 ---
 
-## §7 የAPI ማጣቀሻ
+## §7 API ማጣቀሻ
 
 ሁሉም መንገዶች `LOCAL_ONLY` (ለloopback ብቻ፣ ከማረጋገጫ በፊት የሚተገበር) እና `SPAWN_CAPABLE` ናቸው። `src/server/authz/routeGuard.ts`ን ይመልከቱ።
 
 መሠረታዊ ዱካ፦ `/api/tools/agent-bridge/`
 
-| ዘዴ                  | ዱካ                                             | መግለጫ                                                                                                 |
-| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| GET                 | `/api/tools/agent-bridge/state`                | የአገልጋዩ አጠቃላይ ሁኔታ + የእያንዳንዱ agent ማግኘት/ሁኔታ                                                            |
-| GET                 | `/api/tools/agent-bridge/agents`               | የተመዘገቡ agents ዝርዝር (id፣ ስም፣ hosts፣ ብቁነት፣ ሁኔታ)                                                        |
-| GET                 | `/api/tools/agent-bridge/agents/{id}`          | የአንድ agent ሁኔታ (የዒላማ ውቅር + ማግኘት + የተከማቸ ሁኔታ)                                                         |
-| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | ለagent `setup_completed`ን ያዘምኑ                                                                       |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | ለagent የማግኘት ምርመራን ያሂዱ (`installed`፣ `version?`፣ `path?`)                                            |
-| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | ለagent DNSን ያንቁ/ያሰናክሉ (`{enabled: boolean}`)                                                         |
-| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | የagent ሞዴል ማዛመጃዎች                                                                                    |
-| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | የሞዴል ማዛመጃዎችን ይተኩ                                                                                     |
-| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ነባሪውን ይመልሱ፦ የዚህን agent DNS ማስመሰል ይሻሩ፣ ማዛመጃዎቹን ያጽዱ፣ ሁኔታውን ዳግም ያስጀምሩ (§3.6ን ይመልከቱ)                     |
-| POST                | `/api/tools/agent-bridge/server`               | አገልጋዩን ያስጀምሩ/ያቁሙ/ዳግም ያስጀምሩ (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)   |
-| GET                 | `/api/tools/agent-bridge/cert`                 | የምስክር ወረቀት ሁኔታ (`exists`፣ `trusted`፣ `path`)                                                         |
-| POST                | `/api/tools/agent-bridge/cert`                 | የMITM root CAን ያመኑ (ይጫኑ)                                                                             |
-| DELETE              | `/api/tools/agent-bridge/cert`                 | የMITM root CAን ከታማኝነት ያስወግዱ (ያስወግዱት) — idempotent (§3.6ን ይመልከቱ)                                      |
-| POST                | `/api/tools/agent-bridge/cert/regenerate`      | በራሱ የተፈረመውን MITM ምስክር ወረቀት ዳግም ያመንጩ                                                                  |
-| GET                 | `/api/tools/agent-bridge/cert/download`        | የPEM ምስክር ወረቀትን ለማውረድ በዥረት ይላኩ                                                                       |
-| GET                 | `/api/tools/agent-bridge/bypass`               | የማለፊያ ጥለቶችን ይዘርዝሩ (`default` + `user`)                                                               |
-| POST                | `/api/tools/agent-bridge/bypass`               | በተጠቃሚ የተወሰኑ የማለፊያ ጥለቶችን በሙሉ ይተኩ                                                                      |
-| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | አንድ በተጠቃሚ የተወሰነ የማለፊያ ጥለትን ያስወግዱ                                                                     |
-| GET                 | `/api/tools/agent-bridge/diagnose`             | የcapture-pipeline ራስ-ሙከራ (§3.6ን ይመልከቱ)                                                               |
-| POST                | `/api/tools/agent-bridge/repair`               | ወላጅ አልባ የMITM ስርዓት ሁኔታን ይቀልብሱ (§3.6ን ይመልከቱ)                                                          |
-| GET                 | `/api/tools/agent-bridge/config`               | ተንቀሳቃሽ የውቅር JSONን ወደ ውጭ ይላኩ (§3.7ን ይመልከቱ)                                                            |
-| POST                | `/api/tools/agent-bridge/config`               | ተንቀሳቃሽ የውቅር JSONን ያስመጡ (§3.7ን ይመልከቱ)                                                                 |
-| GET                 | `/api/tools/agent-bridge/upstream-ca`          | የተዋቀረውን upstream CA ዱካ ያግኙ                                                                           |
-| POST                | `/api/tools/agent-bridge/upstream-ca`          | የupstream CA ዱካን ያረጋግጡ + በቋሚነት ያስቀምጡ                                                                 |
-| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | የupstream CA ዱካን ማረጋገጥ ብቻ (dry-run) — በቋሚነት አያስቀምጥም                                                  |
-| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | የTPROXY ግልጽ-ዲክሪፕት ቀረጻ ሁነታ — `docs/security/MITM-TPROXY-DECRYPT.md`ን ይመልከቱ (git፤ ወደ `/docs` አልተጠናቀረም) |
+| ዘዴ                  | ዱካ                                             | መግለጫ                                                                                                      |
+| ------------------- | ---------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| GET                 | `/api/tools/agent-bridge/state`                | የአገልጋዩ አጠቃላይ ሁኔታ + የእያንዳንዱ agent ማወቂያ/ሁኔታ                                                                 |
+| GET                 | `/api/tools/agent-bridge/agents`               | የተመዘገቡ agentsን ይዘረዝራል (id፣ ስም፣ hosts፣ ተግባራዊነት፣ ሁኔታ)                                                       |
+| GET                 | `/api/tools/agent-bridge/agents/{id}`          | የአንድ agent ሁኔታ (የዒላማ ውቅር + ማወቂያ + የተከማቸ ሁኔታ)                                                              |
+| PATCH               | `/api/tools/agent-bridge/agents/{id}`          | ለagent `setup_completed`ን ያዘምናል                                                                           |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/detect`   | ለagent የማወቂያ ምርመራ ያከናውናል (`installed`፣ `version?`፣ `path?`)                                               |
+| POST                | `/api/tools/agent-bridge/agents/{id}/dns`      | ለagent DNSን ያነቃል/ያሰናክላል (`{enabled: boolean}`)                                                            |
+| GET                 | `/api/tools/agent-bridge/agents/{id}/mappings` | ለagent የሞዴል mappings                                                                                      |
+| PUT                 | `/api/tools/agent-bridge/agents/{id}/mappings` | የሞዴል mappingsን ይተካል                                                                                       |
+| POST                | `/api/tools/agent-bridge/agents/{id}/reset`    | ነባሪውን ይመልሳል፦ የዚህን agent DNS spoofing ይቀለብሳል፣ mappingsን ያጸዳል፣ ሁኔታውን ዳግም ያስጀምራል (§3.6ን ይመልከቱ)               |
+| POST                | `/api/tools/agent-bridge/server`               | አገልጋዩን ያስጀምራል/ያቆማል/ዳግም ያስጀምራል (`action: "start"\|"stop"\|"restart"\|"trust-cert"\|"regenerate-cert"`)     |
+| GET                 | `/api/tools/agent-bridge/cert`                 | የcert ሁኔታ (`exists`፣ `trusted`፣ `path`)                                                                   |
+| POST                | `/api/tools/agent-bridge/cert`                 | MITM root CAን እምነት ያጎናጽፋል (ይጭናል)                                                                          |
+| DELETE              | `/api/tools/agent-bridge/cert`                 | ከMITM root CA እምነትን ያነሳል (ያስወግዳል) — idempotent (§3.6ን ይመልከቱ)                                              |
+| POST                | `/api/tools/agent-bridge/cert/regenerate`      | የcert ሞዴሉን ሳይቀይር ንቁውን cert እንደገና ያመነጫል (legacy leaf፣ ወይም root-CA rotation — §3.1ን ይመልከቱ)                  |
+| GET                 | `/api/tools/agent-bridge/cert/download`        | ንቁውን PEM cert ለማውረድ በstream ይልካል (በroot-CA ሞዴል ሥር `ca.crt`፣ በlegacy-leaf ጭነት ላይ `server.crt`)             |
+| GET                 | `/api/tools/agent-bridge/bypass`               | የbypass ቅጦችን ይዘረዝራል (`default` + `user`)                                                                  |
+| POST                | `/api/tools/agent-bridge/bypass`               | በተጠቃሚ የተገለጹ የbypass ቅጦችን ሙሉ በሙሉ ይተካል                                                                      |
+| DELETE              | `/api/tools/agent-bridge/bypass?pattern=...`   | አንድ በተጠቃሚ የተገለጸ የbypass ቅጥ ያስወግዳል                                                                         |
+| GET                 | `/api/tools/agent-bridge/diagnose`             | የcapture-pipeline ራስ-ምርመራ (§3.6ን ይመልከቱ)                                                                   |
+| POST                | `/api/tools/agent-bridge/repair`               | ያለባለቤት የቀረውን የMITM ስርዓት ሁኔታ ይቀለብሳል (§3.6ን ይመልከቱ)                                                          |
+| GET                 | `/api/tools/agent-bridge/config`               | ተንቀሳቃሽ የconfig JSON ወደ ውጭ ይልካል (§3.7ን ይመልከቱ)                                                              |
+| POST                | `/api/tools/agent-bridge/config`               | ተንቀሳቃሽ የconfig JSON ያስገባል (§3.7ን ይመልከቱ)                                                                   |
+| GET                 | `/api/tools/agent-bridge/upstream-ca`          | የተዋቀረውን upstream CA ዱካ ያገኛል                                                                               |
+| POST                | `/api/tools/agent-bridge/upstream-ca`          | upstream CA ዱካን ያረጋግጣል + በቋሚነት ያስቀምጣል                                                                     |
+| POST                | `/api/tools/agent-bridge/upstream-ca/test`     | upstream CA ዱካን ማረጋገጥ ብቻ (dry-run) ያደርጋል — በቋሚነት አያስቀምጥም                                                  |
+| GET / POST / DELETE | `/api/tools/agent-bridge/tproxy`               | TPROXY ግልጽ-decrypt capture ሁነታ — `docs/security/MITM-TPROXY-DECRYPT.md`ን ይመልከቱ (git፤ ወደ `/docs` አልተቀናበረም) |
 
-ሙሉ የOpenAPI መርሐግብሮች፦ `docs/openapi.yaml` → tag `AgentBridge`።
+ሙሉ የOpenAPI schemas፦ `docs/openapi.yaml` → tag `AgentBridge`።
 
 ---
 
-## §8 የወደፊት ዕቅድ
+## §8 የመንገድ ካርታ
 
-### የTrae ምርመራ
+### የትራክ ምርመራ
 
-Trae በአንጻራዊነት አዲስ የAI ኮድ ማጎልበቻ ረዳት ነው። ማስተናገጃ ከመተግበርዎ በፊት፦
+ትሬ በአንፃራዊነት አዲስ AI ኮድ ረዳት ነው። ተቆጣጣሪን ከመተግበሩ በፊት;
 
-1. በVS Code / JetBrains የመተግበሪያ ገበያዎች ውስጥ ወይም ራሱን የቻለ መተግበሪያ ከሆነ ባይነሪውን/ቅጥያውን ይለዩ
-2. የAPI አስተናጋጆችን እና የመግቢያ ነጥቦችን ቅርጽ ለማወቅ ትራፊኩን በmitmproxy ይቅረጹ
-3. የማረጋገጫ ዘዴውን ይወስኑ
-4. በTOS እና በAPI ተገኝነት ላይ በመመርኮዝ ለመቀጠል/ላለመቀጠል ይገምግሙ
+1. binary/extension በ VS ኮድ / JetBrains የገበያ ቦታዎች ወይም እንደ ገለልተኛ መተግበሪያ ይለዩ
+2. API አስተናጋጆችን እና የመጨረሻ ነጥብ ቅርጾችን ለማግኘት ትራፊክን በmitmproxy ይያዙ
+3. የማረጋገጫ ዘዴን ይወስኑ
+4. በ TOS እና API መገኘት ላይ በመመስረት go/no-go ይገምግሙ
 
-ምርመራው እስኪጠናቀቅ ድረስ፣ በዳሽቦርዱ ውስጥ ያለው የTrae ካርድ የ"በምርመራ ላይ" ባጅ ከ"የአዋጭነት ሪፖርት ያድርጉ" አገናኝ ጋር ያሳያል። `src/mitm/handlers/trae.ts` ላይ ያለው የማስተናገጃ አጽም የተዋቀረ `ገና አልተተገበረም` ስህተት ይጥላል።
+ምርመራው እስኪጠናቀቅ ድረስ፣ በዳሽቦርዱ ውስጥ ያለው ትሬይ ካርዱ "የሪፖርት አዋጭነት" አገናኝ ያለው "የምርመራ" ባጅ ያሳያል። `src/mitm/handlers/trae.ts` ላይ ያለው ተቆጣጣሪው የተዋቀረ `Not yet implemented` ስህተትን ይጥላል።
 
-### በወረፋ ላይ ያሉ ወኪሎች (MITM ያስፈልጋል — ብጁ base URL ድጋፍ የለም)
+### የኋላ ሎግ ወኪሎች (MITM ያስፈልጋል — ምንም ብጁ መሠረት URL ድጋፍ የለም)
 
-የሚከተሉት መሳሪያዎች አሁን ባሉት ስሪቶቻቸው ብጁ base URL አይደግፉም፤ ይህም MITMን ብቸኛው የመጥለፍ መንገድ ያደርገዋል። የአዋጭነት ግምገማ በመጠባበቅ ላይ ነው፦
+የሚከተሉት መሳሪያዎች ብጁ ቤዝ URLs አሁን ባለው ሥሪታቸው አይደግፉም ፣ ይህም MITM ብቸኛው የመጥለፍ መንገድ ያደርገዋል። የአዋጭነት ግምገማ በመጠባበቅ ላይ ነው፡-
 
 - **Windsurf** (Codeium/Cognition)
-- **Amp** (Sourcegraph)
-- **Amazon Q / Kiro CLI** (AWS Bedrock — ከKiro IDE የተለየ)
-- **Cowork** (Anthropic desktop)
+- **አምፕ** (ምንጭ)
+- **Amazon ጥ / Kiro CLI** (AWS Bedrock — ከ Kiro IDE የተለየ)
+- **አብሮ መስራት** (Anthropic ዴስክቶፕ)
 
-ማስታወሻ፦ GitHub Copilot CLI ≥v1.0.19 `COPILOT_PROVIDER_BASE_URL`ን ይደግፋል — ለዚያ መሳሪያ MITMን ከመጠቀም ይልቅ ቀጥተኛ ውቅረትን ይጠቀሙ።
+ማስታወሻ GitHub Copilot CLI ≥ v1.0.19 ለዚያ መሳሪያ MITM ከማለት ይልቅ `COPILOT_PROVIDER_BASE_URL` — ን ይደግፋል።

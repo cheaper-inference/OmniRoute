@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { getModelAliases, setModelAlias, deleteModelAlias, isCloudEnabled } from "@/models";
+import { setModelAlias, deleteModelAlias, isCloudEnabled } from "@/models";
+import { getSelectableModelAliases } from "@/lib/db/models";
 import { getConsistentMachineId } from "@/shared/utils/machineId";
 import { syncToCloud } from "@/lib/cloudSync";
 import { cloudModelAliasUpdateSchema } from "@/shared/validation/schemas";
@@ -26,7 +27,7 @@ export async function GET(request) {
 
     if (alias) {
       const resolved = await resolveModelAliasLookup(alias);
-      if (!resolved.ok) {
+      if (resolved.ok === false) {
         return NextResponse.json(
           {
             error: {
@@ -65,7 +66,7 @@ export async function GET(request) {
       );
     }
 
-    const aliases = await getModelAliases();
+    const aliases = await getSelectableModelAliases();
     return NextResponse.json(
       {
         aliases,

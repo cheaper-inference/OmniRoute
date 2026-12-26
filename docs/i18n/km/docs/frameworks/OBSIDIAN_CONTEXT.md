@@ -31,28 +31,28 @@ Markdown មូលដ្ឋាន ដែល agent អាន និងសរស�
 
 ## ការដំឡើង
 
-មិនមាន **environment variable** សម្រាប់ token ឬ base URL របស់ Obsidian ទេ — ទាំងពីរត្រូវបាន
+មិនមាន **អថេរបរិស្ថាន** សម្រាប់ token ឬ base URL របស់ Obsidian ទេ — ទាំងពីរត្រូវបាន
 រក្សាទុកក្នុងតារាង SQLite `key_value` (namespace `obsidian`) តាមរយៈ
 `src/lib/db/obsidian.ts`។ token ត្រូវបាន **អ៊ិនគ្រីបនៅពេលរក្សាទុក** (AES-256-GCM ជាមួយ
-ជម្រើសបម្រុងដែលត្រូវគ្នានឹង plaintext ជំនាន់ចាស់)។ កំណត់រចនាសម្ព័ន្ធពីផ្ទាំង **ប្រភពបរិបទ** នៃ
-dashboard របស់ Endpoint (`ObsidianSourceCard`) ឬតាមរយៈ REST API សម្រាប់ការកំណត់។
+ការបម្រុងទុកភាពឆបគ្នាថយក្រោយជាអត្ថបទធម្មតា)។ កំណត់រចនាសម្ព័ន្ធពីផ្ទាំង **ប្រភពបរិបទ** នៃ
+ផ្ទាំងគ្រប់គ្រង Endpoint (`ObsidianSourceCard`) ឬតាមរយៈ REST API នៃការកំណត់។
 
 > [!IMPORTANT]
-> plugin **Obsidian Local REST API** ត្រូវតែបានដំឡើង និងកំពុងដំណើរការ។ ចំណុចប្រទាក់ REST
+> កម្មវិធីជំនួយ **Obsidian Local REST API** ត្រូវតែបានដំឡើង និងកំពុងដំណើរការ។ ចំណុចប្រទាក់ REST
 > របស់វាស្តាប់នៅលើ **HTTP `127.0.0.1:27123`** (base URL លំនាំដើម)។ Port `27124`
-> គឺជា endpoint MCP/HTTPS _ដាច់ដោយឡែក_ ហើយត្រូវបានបដិសេធយ៉ាងជាក់លាក់ដោយ route នៃការកំណត់។
+> គឺជា endpoint MCP/HTTPS _ដាច់ដោយឡែក_ ហើយត្រូវបានបដិសេធយ៉ាងច្បាស់ដោយ route នៃការកំណត់។
 > ប្រសិនបើភ្ជាប់ពីឧបករណ៍ផ្សេង សូមប្រើ `http://<tailscale-ip>:27123`។
 
-### key កំណត់រចនាសម្ព័ន្ធ (SQLite `key_value`, namespace `obsidian`)
+### Key នៃការកំណត់រចនាសម្ព័ន្ធ (SQLite `key_value`, namespace `obsidian`)
 
-| Key               | គោលបំណង                                               | បានអ៊ិនគ្រីប |
-| ----------------- | ----------------------------------------------------- | ------------ |
-| `api_key`         | bearer token របស់ Local REST API                      | បាទ/ចាស      |
-| `base_url`        | REST base URL (លំនាំដើម `http://127.0.0.1:27123`)     | ទេ           |
-| `vault_path`      | path ដាច់ខាតទៅកាន់ថត vault (សម្រាប់សមកាលកម្ម)         | ទេ           |
-| `webdav_username` | ឈ្មោះអ្នកប្រើ WebDAV ដែលបានបង្កើត (សមកាលកម្ម vault)   | ទេ           |
-| `webdav_password` | ពាក្យសម្ងាត់ WebDAV ដែលបានបង្កើត (សមកាលកម្ម vault)    | បាទ/ចាស      |
-| `webdav_enabled`  | ថាតើការធ្វើសមកាលកម្ម vault តាម WebDAV ត្រូវបានបើកឬអត់ | ទេ           |
+| Key               | គោលបំណង                                                    | បានអ៊ិនគ្រីប |
+| ----------------- | ---------------------------------------------------------- | ------------ |
+| `api_key`         | bearer token របស់ Local REST API                           | បាទ/ចាស      |
+| `base_url`        | REST base URL (លំនាំដើម `http://127.0.0.1:27123`)          | ទេ           |
+| `vault_path`      | path ដាច់ខាតទៅកាន់ថត vault (សម្រាប់ការធ្វើសមកាលកម្ម)       | ទេ           |
+| `webdav_username` | ឈ្មោះអ្នកប្រើ WebDAV ដែលបានបង្កើត (ការធ្វើសមកាលកម្ម vault) | ទេ           |
+| `webdav_password` | ពាក្យសម្ងាត់ WebDAV ដែលបានបង្កើត (ការធ្វើសមកាលកម្ម vault)  | បាទ/ចាស      |
+| `webdav_enabled`  | ថាតើការធ្វើសមកាលកម្ម WebDAV vault ត្រូវបានបើកឬអត់          | ទេ           |
 
 ### កំណត់រចនាសម្ព័ន្ធតាមរយៈ REST
 
@@ -69,14 +69,14 @@ curl http://localhost:20128/api/settings/obsidian
 curl -X DELETE http://localhost:20128/api/settings/obsidian
 ```
 
-method ទាំងអស់តម្រូវឱ្យមានការផ្ទៀងផ្ទាត់អត្តសញ្ញាណ dashboard។ `POST` បដិសេធ URL ណាមួយនៅលើ port `27124`
+គ្រប់ method ទាំងអស់ទាមទារការផ្ទៀងផ្ទាត់អត្តសញ្ញាណរបស់ផ្ទាំងគ្រប់គ្រង។ `POST` បដិសេធ URL ណាមួយនៅលើ port `27124`
 ហើយផ្ទៀងផ្ទាត់ token ដោយហៅ endpoint ស្ថានភាពរបស់ Local REST API មុនពេលរក្សាទុក។
 
-### ការធ្វើសមកាលកម្ម vault តាម WebDAV
+### ការធ្វើសមកាលកម្ម WebDAV vault
 
-`src/app/api/settings/obsidian/webdav/route.ts` គ្រប់គ្រងការធ្វើសមកាលកម្ម vault ដែលគាំទ្រដោយ WebDAV
-ជាជម្រើស (ដំណើរការដោយ `src/lib/obsidianSync.ts`)។ ការបើកវានឹងកំណត់ឱ្យ OmniRoute ប្រើ
-ថត vault មូលដ្ឋាន និងបង្កើតគូឈ្មោះអ្នកប្រើ/ពាក្យសម្ងាត់ WebDAV ចៃដន្យ៖
+`src/app/api/settings/obsidian/webdav/route.ts` គ្រប់គ្រងការធ្វើសមកាលកម្ម vault ដែលប្រើ
+WebDAV ជាជម្រើស (ដំណើរការដោយ `src/lib/obsidianSync.ts`)។ ការបើកវានឹងចង្អុល OmniRoute ទៅកាន់
+ថត vault មូលដ្ឋាន ហើយបង្កើតគូឈ្មោះអ្នកប្រើ/ពាក្យសម្ងាត់ WebDAV ចៃដន្យ៖
 
 ```bash
 # បើកការធ្វើសមកាលកម្ម WebDAV សម្រាប់ថត vault (បង្កើតឈ្មោះអ្នកប្រើ/ពាក្យសម្ងាត់)
@@ -84,72 +84,75 @@ curl -X POST http://localhost:20128/api/settings/obsidian/webdav \
   -H "Content-Type: application/json" \
   -d '{"vaultPath":"/home/me/MyVault"}'
 
-# ទទួលស្ថានភាពសមកាលកម្ម WebDAV (ព័ត៌មានសម្ងាត់ត្រូវបានត្រឡប់តែនៅពេលបានបើកប៉ុណ្ណោះ)
+# ទទួលស្ថានភាពការធ្វើសមកាលកម្ម WebDAV (ព័ត៌មានសម្ងាត់ត្រូវបានត្រឡប់មកវិញតែនៅពេលបានបើក)
 curl http://localhost:20128/api/settings/obsidian/webdav
 
 # បិទការធ្វើសមកាលកម្ម WebDAV (សម្អាតព័ត៌មានសម្ងាត់ + .stignore ដែលបានគ្រប់គ្រង)
 curl -X DELETE http://localhost:20128/api/settings/obsidian/webdav
 ```
 
+### សុវត្ថិភាព និងដឹកជញ្ជូន
+
+ការផ្ទៀងផ្ទាត់WebDAV អនុវត្តការតាមដានការបរាជ័យក្នុងមួយ IP និងការចាក់សោរ (ការប៉ុនប៉ងបរាជ័យ 10 ដងក្នុងចន្លោះពេល 60 វិនាទីបង្កឱ្យមានការចាក់សោររយៈពេល 5 នាទីជាមួយនឹង `429 Too Many Requests` និង `Retry-After`) ។ ដោយសារតែ WebDAV បញ្ជូនព័ត៌មានផ្ទៀងផ្ទាត់មូលដ្ឋាន ការបញ្ចប់ TLS (ឬបញ្ជូនតាមផ្លូវរូងក្រោមដីដែលមានសុវត្ថិភាពដូចជា Tailscale ឬ Cloudflare Tunnel) ត្រូវបានណែនាំយ៉ាងខ្លាំងនៅពេលចូលទៅកាន់ចំណុចបញ្ចប់ WebDAV នៅខាងក្រៅរង្វិលជុំ។
+
 ### ប្រភពបរិបទតាម API key នីមួយៗ (ជាជម្រើស)
 
-ការកំណត់រចនាសម្ព័ន្ធ Obsidian អាចកំណត់វិសាលភាព **តាម API key នីមួយៗ** តាមរយៈតារាង `api_key_context_sources`
-(`src/lib/db/apiKeyContextSources.ts`)។ នៅពេលការហៅ MCP ផ្ទុក id របស់ API key ដែលបានផ្ទៀងផ្ទាត់អត្តសញ្ញាណ
-`getObsidianConfigForApiKey()` នឹងផ្តល់អាទិភាពដល់ token/base-URL/vault-path ផ្ទាល់ខ្លួនរបស់ key នោះ
-(`source: "api_key"`) ហើយបើមិនមានទេ វានឹងប្រើការកំណត់រចនាសម្ព័ន្ធសកលជំនួស (`source: "global"`)។
+ការកំណត់រចនាសម្ព័ន្ធ Obsidian អាចត្រូវបានកំណត់វិសាលភាព **តាម API key នីមួយៗ** តាមរយៈតារាង
+`api_key_context_sources` (`src/lib/db/apiKeyContextSources.ts`)។ នៅពេលការហៅ MCP មាន API
+key id ដែលបានផ្ទៀងផ្ទាត់អត្តសញ្ញាណ `getObsidianConfigForApiKey()` ផ្តល់អាទិភាពដល់ token/base-URL/vault-path
+ផ្ទាល់ខ្លួនរបស់ key នោះ (`source: "api_key"`) ហើយបើមិនមាន នឹងត្រឡប់ទៅប្រើការកំណត់រចនាសម្ព័ន្ធសកល (`source: "global"`)។
 
-## ឧបករណ៍ MCP (22)
+ឧបករណ៍ MCP ដែលមិនមែនសម្រាប់ធ្វើសមកាលកម្ម ទាមទារអត្តសញ្ញាណអ្នកហៅដែលបានកំណត់រួច មុនពេលអានការកំណត់រចនាសម្ព័ន្ធនេះ។
+អ្នកហៅដែលគ្មានអត្តសញ្ញាណនឹងទទួលបាន `Obsidian API token not configured` ហើយគ្មានសំណើ vault
+ណាមួយត្រូវបានផ្ញើទេ។ អ្នកហៅតាម HTTP ត្រូវបានកំណត់អត្តសញ្ញាណតាមរយៈព័ត៌មានសម្ងាត់នៃសំណើរបស់ពួកគេ ចំណែកអ្នកហៅតាម stdio
+អាចត្រូវបានកំណត់អត្តសញ្ញាណតាមរយៈ `OMNIROUTE_API_KEY` ឬ `ROUTER_API_KEY`។ អ្នកហៅតាម HTTP ដែលមិនអាចកំណត់អត្តសញ្ញាណបាន
+មិនអាចទទួលមរតកអត្តសញ្ញាណបរិស្ថានរបស់ម៉ាស៊ីនមេបានទេ។ placeholder ID តែមួយមុខមិនផ្តល់សិទ្ធិ
+ចូលប្រើទេ; ព័ត៌មានសម្ងាត់បរិស្ថានដែលមានសុពលភាព និងអាចកំណត់ទៅជា `env-key` នៅតែត្រូវបានគាំទ្រ។
+key ដែលបានផ្ទៀងផ្ទាត់អត្តសញ្ញាណ ប៉ុន្តែគ្មានការកំណត់រចនាសម្ព័ន្ធ Obsidian តាម key នឹងនៅតែប្រើការកំណត់សកលជំនួស។
+ឧបករណ៍ `obsidian_sync_*` ទាំងបួនរក្សាឥរិយាបថ sync-token ដាច់ដោយឡែករបស់ពួកវា។
 
-កំណត់នៅក្នុង `open-sse/mcp-server/tools/obsidianTools.ts`។ Token/base-URL ត្រូវបានកំណត់
-សម្រាប់ការហៅនីមួយៗ (តាម API key ជាមុនសិន បន្ទាប់មកតាមការកំណត់សកល)។ ឧបករណ៍ដែលភ្ជាប់ទៅកាន់ **ម៉ាស៊ីនមេសមកាលកម្ម** OmniRoute
-(ឧបករណ៍ `obsidian_sync_*` ទាំងបួន) តម្រូវបន្ថែមឱ្យមាន token ផ្ទៀងផ្ទាត់សមកាលកម្មដែលបានកំណត់រចនាសម្ព័ន្ធ
-នៅក្នុងការកំណត់ OmniRoute។
+## ឧបករណ៍MCP (22)
+
+កំណត់ក្នុង `open-sse/mcp-server/tools/obsidianTools.ts`។ token/base-URL ត្រូវបានដោះស្រាយក្នុងមួយការហៅ (per-API-key ដំបូង បន្ទាប់មកជាសកល)។ ឧបករណ៍ដែលបុក OmniRoute** ម៉ាស៊ីនមេធ្វើសមកាលកម្ម** (ឧបករណ៍ `obsidian_sync_*` ទាំងបួន) លើសពីនេះទៀតតម្រូវឱ្យធ្វើសមកាលកម្មការផ្ទៀងផ្ទាត់សញ្ញាសម្ងាត់ដែលបានកំណត់រចនាសម្ព័ន្ធនៅក្នុងការកំណត់ OmniRoute ។
 
 ### ឧបករណ៍អាន (`read:obsidian`)
 
-| ឧបករណ៍                       | សេចក្ដីពិពណ៌នា                                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `obsidian_check_status`      | ពិនិត្យថាតើ Local REST API អាចចូលប្រើបាន និងបានផ្ទៀងផ្ទាត់អត្តសញ្ញាណឬអត់។                                          |
-| `obsidian_search_simple`     | ស្វែងរកអត្ថបទពេញលេញក្នុងខ្លឹមសារកំណត់ត្រា; ត្រឡប់បំណែកអត្ថបទជាមួយផ្លូវឯកសារ។                                       |
-| `obsidian_search_structured` | ស្វែងរកដោយប្រើកន្សោម JSON Logic (តម្រង and/or/regex/path)។                                                         |
-| `obsidian_read_note`         | អានកំណត់ត្រាតាមផ្លូវដែលទាក់ទងនឹង vault; អាចកំណត់ចំណងជើង/ប្លុក/frontmatter ជាក់លាក់បាន។                             |
-| `obsidian_list_vault`        | រាយបញ្ជីឯកសារ និងថតនៅក្នុង vault (ជាមែកធាងនៃធាតុ)។                                                                 |
-| `obsidian_get_document_map`  | ទទួលបានរចនាសម្ព័ន្ធចំណងជើងរបស់កំណត់ត្រាជាផែនទីនៃចំណងជើង → លេខបន្ទាត់។                                              |
-| `obsidian_get_note_metadata` | ទទួលបាន frontmatter, ស្លាក, តំណ និងចំនួនតួអក្សរ/ពាក្យ ដោយមិនមានខ្លឹមសារពេញលេញ។                                     |
-| `obsidian_get_active_file`   | ទទួលបានផ្លូវ + ខ្លឹមសាររបស់ឯកសារដែលកំពុងសកម្មនៅក្នុង Obsidian។                                                     |
-| `obsidian_get_periodic_note` | ទទួលបានកំណត់ត្រាតាមកាលកំណត់ប្រចាំថ្ងៃ/ប្រចាំសប្ដាហ៍/ប្រចាំខែសម្រាប់កាលបរិច្ឆេទមួយ (ថ្ងៃនេះ ប្រសិនបើមិនបានបញ្ជាក់)។ |
-| `obsidian_get_tags`          | រាយបញ្ជីស្លាកទាំងអស់ក្នុង vault ជាមួយប្រេកង់របស់វា។                                                                |
-| `obsidian_list_commands`     | រាយបញ្ជី ID ពាក្យបញ្ជា Obsidian ដែលអាចប្រើបាន (ប្រើជាមួយ `obsidian_execute_command`)។                              |
-| `obsidian_sync_status`       | ស្ថានភាពម៉ាស៊ីនមេសមកាលកម្ម OmniRoute៖ កំពុងដំណើរការ ឈ្មោះ vault ច្រក រយៈពេលដំណើរការ និងការធ្វើសមកាលកម្មចុងក្រោយ។   |
-| `obsidian_sync_conflicts`    | រាយបញ្ជីការប៉ះទង្គិចសមកាលកម្មដែលមិនទាន់បានដោះស្រាយ (ផ្លូវ ផ្លូវប៉ះទង្គិច ពេលវេលាដែលបានរកឃើញ)។                      |
+| ឧបករណ៍                       | ការពិពណ៌នា                                                                                                        |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `obsidian_check_status`      | ពិនិត្យមើលថាតើ Local REST API អាចទៅដល់ និងផ្ទៀងផ្ទាត់បានដែរឬទេ។                                                   |
+| `obsidian_search_simple`     | ការស្វែងរកអត្ថបទពេញលេញនៃមាតិកាចំណាំ; ត្រឡប់ផ្នែកតូចៗជាមួយផ្លូវឯកសារ។                                              |
+| `obsidian_search_structured` | ស្វែងរកដោយប្រើកន្សោមតក្កវិជ្ជា JSON (តម្រង and/or/regex/path ) ។                                                  |
+| `obsidian_read_note`         | អានកំណត់ចំណាំដោយផ្លូវទាក់ទងតុដេក; ជាជម្រើស heading/block/frontmatter. ជាក់លាក់                                    |
+| `obsidian_list_vault`        | រាយបញ្ជីឯកសារ និងថតឯកសារនៅក្នុងតុដេក (មែកធាងនៃធាតុ)។                                                              |
+| `obsidian_get_document_map`  | ទទួលបានរចនាសម្ព័ន្ធក្បាលរបស់ចំណាំជាផែនទីនៃក្បាលលេខ → បន្ទាត់។                                                     |
+| `obsidian_get_note_metadata` | ទទួលបាន frontmatter, tags, links, char/word រាប់ដោយគ្មានមាតិកាពេញលេញ។                                             |
+| `obsidian_get_active_file`   | ទទួលបានមាតិកា + ផ្លូវនៃឯកសារសកម្មបច្ចុប្បន្ននៅក្នុង Obsidian។                                                     |
+| `obsidian_get_periodic_note` | ទទួលបានកំណត់ចំណាំតាមកាលកំណត់ daily/weekly/monthly សម្រាប់កាលបរិច្ឆេទមួយ (ថ្ងៃនេះប្រសិនបើលុបចោល) ។                 |
+| `obsidian_get_tags`          | រាយស្លាកតុដេកទាំងអស់ជាមួយនឹងប្រេកង់របស់វា។                                                                        |
+| `obsidian_list_commands`     | រាយពាក្យបញ្ជា Obsidian ដែលអាចប្រើបាន IDs (ប្រើជាមួយ `obsidian_execute_command`) ។                                 |
+| `obsidian_sync_status`       | ស្ថានភាពម៉ាស៊ីនមេOmniRoute ធ្វើសមកាលកម្ម៖ កំពុងដំណើរការ ឈ្មោះតុដេក ច្រក ពេលវេលាដំណើរការ ការធ្វើសមកាលកម្មចុងក្រោយ។ |
+| `obsidian_sync_conflicts`    | រាយបញ្ជីជម្លោះសមកាលកម្មដែលមិនបានដោះស្រាយ (ផ្លូវ ផ្លូវជម្លោះ បានរកឃើញ-នៅ)។                                         |
 
 ### ឧបករណ៍សរសេរ (`write:obsidian`)
 
-| ឧបករណ៍                           | សេចក្ដីពិពណ៌នា                                                                              |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| `obsidian_write_note`            | បង្កើត ឬសរសេរជាន់លើកំណត់ត្រាមួយដោយប្រើខ្លឹមសារ Markdown ដែលបានផ្ដល់។                        |
-| `obsidian_append_note`           | បន្ថែមខ្លឹមសារទៅកំណត់ត្រា; អាចបន្ថែមទៅចំណងជើង/ប្លុកជាក់លាក់មួយ។                             |
-| `obsidian_patch_note`            | បន្ថែមនៅខាងចុង/ខាងដើម ឬជំនួសដោយចំគោលដៅនៅចំណងជើង ប្លុក ឬវាល frontmatter។                     |
-| `obsidian_delete_note`           | លុបកំណត់ត្រាចេញពី vault ជាអចិន្ត្រៃយ៍។                                                      |
-| `obsidian_move_note`             | ផ្លាស់ទី ឬប្ដូរឈ្មោះកំណត់ត្រានៅក្នុង vault។                                                 |
-| `obsidian_execute_command`       | ប្រតិបត្តិពាក្យបញ្ជា Obsidian តាម ID ពាក្យបញ្ជារបស់វា។                                      |
-| `obsidian_open_file`             | បើកឯកសារមួយក្នុង Obsidian (បង្កើតឯកសារនោះ ប្រសិនបើវាមិនមាន)។                                |
-| `obsidian_sync_trigger`          | ចាប់ផ្ដើមការធ្វើសមកាលកម្ម vault ទ្វេទិសរវាង desktop↔mobile ភ្លាមៗ។                          |
-| `obsidian_sync_resolve_conflict` | ដោះស្រាយការប៉ះទង្គិចសមកាលកម្ម៖ រក្សាទុក `local` (mobile), `remote` (desktop) ឬ `keep-both`។ |
+| ឧបករណ៍                           | ការពិពណ៌នា                                                                          |
+| -------------------------------- | ----------------------------------------------------------------------------------- |
+| `obsidian_write_note`            | បង្កើត ឬសរសេរជាន់លើកំណត់ចំណាំជាមួយនឹងខ្លឹមសារ Markdown ដែលបានផ្តល់ឱ្យ។              |
+| `obsidian_append_note`           | បន្ថែមមាតិកាទៅចំណាំ; ជាជម្រើសទៅ heading/block. ជាក់លាក់មួយ។                         |
+| `obsidian_patch_note`            | វះកាត់ append/prepend/replace នៅផ្នែកក្បាល ប្លុក ឬផ្នែកខាងមុខ។                      |
+| `obsidian_delete_note`           | លុបចំណាំជាអចិន្ត្រៃយ៍ពីតុដេក។                                                       |
+| `obsidian_move_note`             | ផ្លាស់ទី ឬប្តូរឈ្មោះចំណាំនៅក្នុងតុដេក។                                              |
+| `obsidian_execute_command`       | ប្រតិបត្តិពាក្យបញ្ជា Obsidian ដោយពាក្យបញ្ជារបស់វា ID។                               |
+| `obsidian_open_file`             | បើកឯកសារនៅក្នុង Obsidian (បង្កើតវាប្រសិនបើវាមិនមាន) ។                               |
+| `obsidian_sync_trigger`          | ចាប់ផ្តើមការធ្វើសមកាលកម្មតុដេកចល័ត ↔ ផ្ទៃតុទ្វេទិសភ្លាមៗ។                           |
+| `obsidian_sync_resolve_conflict` | ដោះស្រាយជម្លោះសមកាលកម្ម៖ រក្សា `local` (ទូរស័ព្ទ), `remote` (ផ្ទៃតុ) ឬ `keep-both`។ |
 
 > [!NOTE]
-> គោលដៅរបស់ `obsidian_patch_note` ទទួលយក `targetType` ជា `heading | block | frontmatter`
-> និង `operation` ជា `append | prepend | replace` ដោយមាន `createTargetIfMissing`
-> ជាជម្រើស។ ឧបករណ៍ `obsidian_sync_*` ទាំងបួនទាក់ទងទៅកាន់ម៉ាស៊ីនមេសមកាលកម្មមូលដ្ឋាន
-> (`http://127.0.0.1:27781` តាមលំនាំដើម) និងតម្រូវឱ្យមាន sync token។
+> `obsidian_patch_note` គោលដៅទទួលយក `targetType` នៃ `heading | block | frontmatter` និង `operation` នៃ `append | prepend | replace` ជាមួយនឹង `createTargetIfMissing` ស្រេចចិត្ត។ ឧបករណ៍ `obsidian_sync_*` ទាំងបួននិយាយទៅកាន់ម៉ាស៊ីនមេធ្វើសមកាលកម្មមូលដ្ឋាន (`http://127.0.0.1:27781` តាមលំនាំដើម) ហើយទាមទារនិមិត្តសញ្ញាសមកាលកម្ម។
 
 ### វិសាលភាព
 
-ឧបករណ៍អានតម្រូវឱ្យមាន `read:obsidian`; ឧបករណ៍សរសេរតម្រូវឱ្យមាន `write:obsidian`។ ការអនុវត្ត
-គឺដូចគ្នានឹង Notion — គ្រប់គ្រងដោយ `withScopeEnforcement()` នៅក្នុង
-`open-sse/mcp-server/server.ts`, ដោយដំណើរការនៅពេល `OMNIROUTE_MCP_ENFORCE_SCOPES=true`, ជាមួយ
-វិសាលភាពដែលអនុញ្ញាតបានមកពី `OMNIROUTE_MCP_SCOPES` ឬបរិបទវិសាលភាពរបស់ API key។ សូមមើល
-[MCP-SERVER.md](./MCP-SERVER.md)។
+ឧបករណ៍អានត្រូវការ `read:obsidian`; ឧបករណ៍សរសេរត្រូវការ `write:obsidian`។ ការអនុវត្តន៍គឺដូចគ្នាបេះបិទទៅនឹង Notion — ដែលគ្រប់គ្រងដោយ `withScopeEnforcement()` ក្នុង `open-sse/mcp-server/server.ts` បិទភ្ជាប់នៅលើ `OMNIROUTE_MCP_ENFORCE_SCOPES=true` និងបង្ខំឱ្យបើកសម្រាប់អ្នកហៅ HTTP/SSE ដែល API key ខ្វះ `manage`/`admin` ជាមួយនឹងវិសាលភាពអនុញ្ញាតដែលបានមកពី `OMNIROUTE_MCP_SCOPES` ឬបរិបទវិសាលភាពរបស់ API ។ សូមមើល [MCP-SERVER.md](./MCP-SERVER.md) ។
 
 ## ចំណុចបញ្ចប់
 

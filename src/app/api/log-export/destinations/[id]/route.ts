@@ -5,7 +5,6 @@
  * DELETE — Remove it
  */
 
-import { z } from "zod";
 import { NextResponse } from "next/server";
 import { sanitizeErrorMessage } from "@omniroute/open-sse/utils/error";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
@@ -16,25 +15,17 @@ import {
   updateLogExportDestination,
 } from "@/lib/db/logExportDestinations";
 import { getLogExportDestinationType } from "@/lib/logExport/registry";
+import { updateDestinationSchema } from "@/lib/logExport/destinationSchemas";
 import {
   encryptDestinationConfig,
+  decryptDestinationConfig,
   mergeDestinationConfig,
   requiresEncryptionKey,
 } from "@/lib/logExport/secrets";
 import { toDestinationView } from "@/lib/logExport/presenter";
 
-const updateDestinationSchema = z.object({
-  name: z.string().min(1).max(200).optional(),
-  enabled: z.boolean().optional(),
-  config: z.record(z.string(), z.unknown()).optional(),
-  batchSize: z.number().int().min(1).max(10_000).optional(),
-  includeBodies: z.boolean().optional(),
-  maxBodyBytes: z.number().int().min(1024).max(5_000_000).optional(),
-  maxRowsPerRun: z.number().int().min(1).max(1_000_000).optional(),
-});
-
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
 
   try {
@@ -53,7 +44,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
 
   try {
@@ -78,10 +69,14 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
           { status: 400 }
         );
       }
-      // The UI sends back a placeholder for secrets it did not retype — keep the
-      // stored ciphertext for those instead of overwriting it with the placeholder.
-      // Ciphertext is a non-empty string, so presence checks in the schema still hold.
-      const merged = mergeDestinationConfig(existing.type, existing.config, data.config);
+      // The UI sends a placeholder for secrets it did not retype; retain those values.
+      // Validate secret syntax on plaintext, not ciphertext. Only the parsed, re-encrypted
+      // result is persisted or projected; omitted secrets and placeholders retain their value.
+      const merged = mergeDestinationConfig(
+        existing.type,
+        decryptDestinationConfig(existing.type, existing.config),
+        data.config
+      );
       const parsedConfig = destinationType.configSchema.safeParse(merged);
       if (!parsedConfig.success) {
         return NextResponse.json(
@@ -136,7 +131,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 }
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  const authError = await requireManagementAuth(request);
+  const authError = await requireManagementAuth(request, { alwaysRequireAuth: true });
   if (authError) return authError;
 
   try {

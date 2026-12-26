@@ -94,6 +94,45 @@ test("no opt-in leaves the body untouched (same reference)", () => {
   assert.equal(out.reasoning_effort, undefined);
 });
 
+test("header-selected Chat effort is stable through real tool calls and results", () => {
+  const body = { model: "fixture", reasoning: { exclude: true } };
+  const continuation = [
+    ...trivialMsgs,
+    {
+      role: "assistant",
+      content: null,
+      tool_calls: [
+        { id: "call_fixture", type: "function", function: { name: "lookup", arguments: "{}" } },
+      ],
+    },
+    { role: "tool", tool_call_id: "call_fixture", content: "x".repeat(20000) },
+  ];
+  for (const messages of [trivialMsgs, continuation]) {
+    const out = wireAdaptiveEffort(body, {
+      rawBody: { messages },
+      headerEffort: "auto",
+      targetFormat: FORMATS.OPENAI,
+    });
+    assert.deepEqual(out.reasoning, { exclude: true, effort: "low" });
+  }
+});
+
+test("Responses auto effort is stable after a function call and its result", () => {
+  const initial = [{ role: "user", content: "list the files" }];
+  const followup = [
+    ...initial,
+    { type: "function_call", call_id: "call_fixture", name: "lookup", arguments: "{}" },
+    { type: "function_call_output", call_id: "call_fixture", output: "x".repeat(20000) },
+  ];
+  for (const input of [initial, followup]) {
+    const out = wireAdaptiveEffort(
+      { model: "fixture", input, reasoning: { effort: "auto" } },
+      { rawBody: undefined, targetFormat: FORMATS.OPENAI_RESPONSES }
+    );
+    assert.deepEqual(out.reasoning, { effort: "low" });
+  }
+});
+
 test("missing rawBody does not throw", () => {
   const body = { model: "m", reasoning_effort: "auto" };
   const out = wireAdaptiveEffort(body, {
@@ -222,4 +261,34 @@ test("targetFormat undefined (e.g. an uncovered call site) also no-ops -- fail c
     targetFormat: undefined,
   });
   assert.equal(out, body);
+});
+
+test("K3.1 literal auto remains an invalid client effort instead of adaptive mapping", () => {
+  for (const model of [
+    "kimi-k3.1-pro",
+    "kimi-k3.1-pro-highspeed",
+    "k3.1-pro",
+    "k3.1-pro-highspeed",
+  ]) {
+    const body = { model, reasoning_effort: "auto" };
+    const out = wireAdaptiveEffort(body, {
+      rawBody: { messages: trivialMsgs },
+      headerEffort: null,
+      targetFormat: FORMATS.OPENAI,
+      model,
+    });
+    assert.equal(out, body, model);
+    assert.equal(out.reasoning_effort, "auto", model);
+  }
+
+  const headerOnly = wireAdaptiveEffort(
+    { model: "k3.1-pro" },
+    {
+      rawBody: { messages: heavyMsgs },
+      headerEffort: "auto",
+      targetFormat: FORMATS.OPENAI,
+      model: "k3.1-pro",
+    }
+  );
+  assert.equal(headerOnly.reasoning_effort, "high");
 });

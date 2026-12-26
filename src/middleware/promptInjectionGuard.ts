@@ -10,8 +10,13 @@ import {
   evaluatePromptInjection,
   type PromptInjectionGuardrailOptions,
 } from "@/lib/guardrails/promptInjection";
-import { resolveDisabledGuardrails } from "@/lib/guardrails/registry";
 import { CORS_HEADERS } from "@/shared/utils/cors";
+import {
+  RequestBodyTooLargeError,
+  bodyTooLargeResponse,
+  parseJsonBytes,
+  readRouteBodyBytes,
+} from "@/shared/middleware/bodySizeGuard";
 
 /**
  * Create a prompt injection guard middleware.
@@ -32,7 +37,9 @@ export function createInjectionGuard(options: PromptInjectionGuardrailOptions = 
     }
 
     const decision = evaluatePromptInjection(body, options, {
-      disabledGuardrails: resolveDisabledGuardrails({ body }),
+      // Mandatory injection block mode intentionally ignores all caller-
+      // controlled disabledGuardrails. Registry-managed guardrails use those
+      // channels independently; never pass them into this middleware.
       // Omitted logger → console fallback: for middleware-only routes (embeddings,
       // images, audio, moderations, …) this guard is the ONLY injection evaluation,
       // so a silent guard would leave blocked requests with zero server-side trace.
@@ -69,7 +76,13 @@ export function withInjectionGuard(handler: any, options: any = {}) {
     try {
       // Clone request so body can still be read by handler
       const cloned = request.clone();
-      parsedBody = await cloned.json().catch(() => null);
+      try {
+        // Count the bytes read: a chunked body has no Content-Length to check.
+        parsedBody = parseJsonBytes(await readRouteBodyBytes(cloned));
+      } catch (error) {
+        if (error instanceof RequestBodyTooLargeError) return bodyTooLargeResponse(error.limit);
+        parsedBody = null;
+      }
 
       if (parsedBody) {
         const { blocked, result }: any = guard(parsedBody);
@@ -94,10 +107,7 @@ export function withInjectionGuard(handler: any, options: any = {}) {
         if (result.flagged) {
           try {
             request.headers.set("X-Injection-Flagged", "true");
-            request.headers.set(
-              "X-Injection-Detections",
-              String(result.detections.length)
-            );
+            request.headers.set("X-Injection-Detections", String(result.detections.length));
           } catch {
             // immutable headers: detection still applied; metadata is best-effort
           }

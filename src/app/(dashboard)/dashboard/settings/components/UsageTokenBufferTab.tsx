@@ -2,7 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Card } from "@/shared/components";
+import { Button, Card, NumberInput } from "@/shared/components";
+import { fieldNumber, fieldText } from "./numberFieldText";
+import Icon from "@/shared/components/Icon";
+import IconChip from "@/shared/components/IconChip";
 
 export default function UsageTokenBufferTab() {
   const t = useTranslations("settings");
@@ -65,28 +68,28 @@ export default function UsageTokenBufferTab() {
   return (
     <Card>
       <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 rounded-lg bg-sky-500/10 text-sky-500">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            pin
-          </span>
-        </div>
+        <IconChip>
+          <Icon name="pin" size={20} />
+        </IconChip>
         <div>
-          <h3 className="text-lg font-semibold">{t("storageUsageTokenBuffer")}</h3>
+          <h3 className="ci-heading" data-size="lg">
+            {t("storageUsageTokenBuffer")}
+          </h3>
           <p className="text-sm text-text-muted">{t("storageUsageTokenBufferDesc")}</p>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <input
-          type="number"
+        <NumberInput
+          aria-label={t("storageUsageTokenBuffer")}
           min={0}
           max={50000}
-          value={bufferInput}
-          onChange={(e) => setBufferInput(e.target.value)}
+          value={fieldNumber(bufferInput)}
+          onValueChange={(value) => setBufferInput(fieldText(value))}
           onKeyDown={(e) => {
             if (e.key === "Enter") void updateUsageTokenBuffer();
           }}
-          className="h-10 w-36 rounded-lg border border-border bg-surface px-3 text-sm text-text-main focus:outline-none focus:border-primary"
+          className="w-36 shrink-0"
           disabled={loading}
         />
         <Button

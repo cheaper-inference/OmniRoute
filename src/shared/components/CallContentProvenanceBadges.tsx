@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Badge from "./Badge";
 
 type UsageProvenance = "reported" | "estimated" | "absent" | null | undefined;
 
@@ -33,18 +34,20 @@ export function CallContentProvenanceBadges({
   if (keys.length === 0) return null;
   return (
     <div>
-      <div className="text-[10px] text-text-muted uppercase tracking-wider mb-1">
+      <div className="text-3xs text-text-muted uppercase tracking-wider mb-1">
         {t("contentProvenance")}
       </div>
       <div className="flex flex-wrap gap-1">
         {keys.map((key) => (
-          <span
+          <Badge
             key={key}
             data-testid={`content-provenance-${key}`}
-            className="inline-block px-2.5 py-1 rounded text-[10px] font-bold border bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
+            variant="warning"
+            size="sm"
+            className="font-semibold"
           >
             {t(key)}
-          </span>
+          </Badge>
         ))}
       </div>
     </div>

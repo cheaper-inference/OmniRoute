@@ -1,4 +1,6 @@
+import path from "node:path";
 import { getMachineId } from "@/shared/utils/machine";
+import { resolveDataDir } from "@/lib/dataPaths";
 import { loadHomeSettings } from "./loadHomeSettings";
 import HomePageClient from "../dashboard/HomePageClient";
 import BootstrapBanner from "../dashboard/BootstrapBanner";
@@ -7,6 +9,9 @@ import CheaperInferenceSponsorBanner from "../dashboard/CheaperInferenceSponsorB
 import VscodeCopilotBanner from "../dashboard/VscodeCopilotBanner";
 import NewsBanner from "../dashboard/NewsBanner";
 import FirstRunReadinessCard from "../dashboard/FirstRunReadinessCard";
+import HomePageHeader from "./HomePageHeader";
+import HomeSystemMetricsCards from "./HomeSystemMetricsCards";
+import UnpricedUsageBanner from "../dashboard/UnpricedUsageBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +21,19 @@ export default async function HomePage() {
   const isBootstrapped = process.env.OMNIROUTE_BOOTSTRAPPED === "true";
   return (
     <>
-      {isBootstrapped && <BootstrapBanner />}
+      <HomePageHeader />
+      {isBootstrapped && (
+        <BootstrapBanner serverEnvPath={path.join(resolveDataDir(), "server.env")} />
+      )}
       <FirstRunReadinessCard setupComplete={Boolean(settings.setupComplete)} />
+      <UnpricedUsageBanner />
       <KimiSponsorBanner />
       <CheaperInferenceSponsorBanner />
       <VscodeCopilotBanner />
       <NewsBanner />
+      <div className="mb-4">
+        <HomeSystemMetricsCards />
+      </div>
       <HomePageClient machineId={machineId} />
     </>
   );

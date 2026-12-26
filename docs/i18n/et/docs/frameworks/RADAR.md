@@ -4,754 +4,558 @@
 
 ---
 
-> **Tõeallikas:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`
-> **Viimati uuendatud:** 2026-09-01 — v3.8.51
-> **Majutatud teenuse tõenduspiir:** siin kirjeldatud serveripoolsed reeglid kontrolliti
-> 2026-09-01 tahtlikult privaatse Radari serveri täpse revisjoni
-> `main@dce70f004364912f3f144cdb69f4cbcde16093ed` põhjal. Seda teostust selles OSS-i
-> repositooriumis ei levitata; majutatud teenuse kättesaadavus jääb eraldiseisvaks tööolekuks.
+> **Tõe allikas:** `src/lib/radar/`, `src/lib/db/radar.ts`, `src/app/api/radar/`** Hostitud teenuse tõendite piir:** Siin kirjeldatud serveripoolsed reeglid kontrolliti 2026-12-18 tahtlikult privaatse Radari serveri vastu täpse versiooni `main@13c768c1649439566a4979a67dc0b388df09d224`. Seda teostust selles OSS hoidlas ei levitata; hostitud saadavus jääb eraldi tööolekuks.
+>
+> **Avalik leht:** [radar.omniroute.online](https://radar.omniroute.online/) näitab ingliskeelset reaalajas kataloogi koos täieliku tabeliga aadressil [radar.omniroute.online/catalogo](https://radar.omniroute.online/catalogo). Portugali leht on [radar.omniroute.online/pt-br/](https://radar.omniroute.online/pt-br/).
 
-Radar on **valikuline lisamoodul**, mis lisab väljalaske baaskataloogile (`FREE_MODEL_BUDGETS` failis
-`open-sse/config/freeModelCatalog.data.ts`) allkirjastatud ja värskelt kureeritud tasuta mudelite
-kataloogi. See on vajalik, sest tasuta tasemete olukord muutub väljalasketsüklist
-kiiremini — teenusepakkujad lisavad, vähendavad või lõpetavad tasuta kvoote väljalasete vahel
-ning baaskataloogi saab värskendada ainult uue versiooni avaldamisel.
+Radar on an** valikuline lisand** mis katab allkirjastatud värskelt kureeritud tasuta mudelikataloogi väljalaske algtasemel (`FREE_MODEL_BUDGETS` in `open-sse/config/freeModelCatalog.data.ts`). See on olemas, kuna vaba taseme maastik liigub kiiremini, kui väljalaske kadentsi — pakkujad lisavad, vähendavad või katkestavad tasuta kvoote väljaannete vahel, ja baaskataloogi saab värskendada ainult uue versiooni tarnimisel.
 
-**Miski, mis on täna tasuta, ei muutu kaugvoo tõttu tasuliseks.** Radar ei muuda kunagi
-baaskataloogi kirjet tasuliseks; see ainult värskendab lugemise ajal limiitide ja oleku välju ning saab
-väljalasete vahel lisada uusi avastatud tasuta mudeleid. Operaator saab mudeli endiselt
-kohalikult peita ja samal töölaual taastada. Baaskataloogi ennast kettal
-kunagi ei muudeta — vt allpool jaotist
-[Lugemisaegse ülekatte ühendamise reeglid](#read-time-overlay-merge-rules).
+Väljalaskekataloog on saadaval ilma GitHub täheta. Radar värskendab lugemise ajal piiranguid ja olekut ning võib väljaannete vahel lisada äsja avastatud mudeleid. Operaatorid saavad mudeleid kohapeal peita ja taastada. Vaadake [lugemisaja ülekatte liitmise reegleid](#read-time-overlay-merge-rules).
 
 ---
 
-## Tarneolek versioonis v3.8.51
+## Tarne olek
 
-Järgmine olek eristab selle OSS-i väljalaske funktsionaalsust Radari
-hilisematest töösuundadest. See on kooditaseme olek, mitte lubadus, et konkreetne majutatud juurutus
-või väline integratsioon on praegu saadaval.
-
-| Valdkond                                | Olek selles väljalaskes                                                                                                                                                                                                                                    |
-| --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Allkirjastatud kataloogi klient         | Teostatud `RADAR_ENABLED` taga koos eraldi osalemisnõusoleku, Ed25519-kontrolli, kohalike krüpteeritud seadete ja vahemälu, püsivate kuvamis- ja lubamisalaste alistuste, tagasipööratavate hauakivikirjete, ajastaja ning töölauaga.                      |
-| Kaastöötaja aktiveerimine               | Töölaud viitab serveris majutatud GitHubi taotlusvoole ja aktsepteerib olemasolevat `omr_…` võtit. Kaastöötaja sobivuse määrab privaatne teenus; OSS-i klient ei sisalda GitHubi pääsmikku ega väljastamisloogikat.                                        |
-| Toetajavõtmega aktiveerimine            | Teostatud. Toorvõti valideeritakse, krüpteeritakse salvestamisel, maskeeritakse lugemisel ja saadetakse ainult serveripoolse sünkroonimise kaudu. Võtme muutmine või kustutamine muudab kõik neli õigustundlikku voovahemälu kehtetuks.                    |
-| Viitamislingid                          | Teostatud eraldi allkirjastatud ja iga tunni järel värskendatava voona. Püsilingid on kogukonnatasemele kohe saadaval; piiratud kampaaniad jäävad reaalajas taseme andmeteks.                                                                              |
-| Toetajapakkumised                       | Teostatud eraldi allkirjastatud, ainult reaalajas voona ja töölaualehena. Klient valideerib suletud hüveskeemi uuesti, säilitab viimase korrektse vahemälu, filtreerib aegunud kirjed ja märgistab partneripakkumised selgelt.                             |
-| Analüüsiteave ja toetajate tunnustamine | Teostatud range allkirjastatud, ainult reaalajas voona koos Radari hallatava ELO, faktilise kataloogi värskuse ja trendi, kontrollitud kohaliku toetajamärgi, töölaualehe ning ainult kohalike CLI oleku- ja sünkroonimiskäskudega.                        |
-| Maksed ja tehingulised e-kirjad         | OSS-i kliendis teostamata. Ostu, annetuse, kviitungi kontrollimise, taastamise ja e-kirjade saatmise eest vastutab privaatne teenus; majutatud teenuse kättesaadavus sõltub endiselt selle järelevalvega juurutusest ja teenusepakkuja konfiguratsioonist. |
-| Uurimisagendi töösuund                  | Ei kuulu selle kliendiväljalaske koosseisu. Kureeritud voo sisu jääb serveripoolseteks andmeteks; OmniRoute'i paigaldises ei tööta autonoomset uurimisagenti.                                                                                              |
+| Valdkond                | Kliendi käitumine                                                                                                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Allkirjastatud kataloog | `RADAR_ENABLED` teeb Radari kättesaadavaks. Lubamise korral käivituvad serveripoolsed allalaadimised Ed25519 verifitseerimise, kohaliku vahemällu salvestamise ja lugemise ajal rakendatavate mudeli alistamistega. |
+| Suunamislingid          | Eraldi allkirjastatud voog edastab fikseeritud lingid ja kampaaniad oma värskendustsükli alusel.                                                                                                                    |
+| Kampaaniad              | Allkirjastatud voog edastab kampaaniate lehe. Kaardid näitavad summat, tingimusi, kuupäevi ja verifitseerimise olekut.                                                                                              |
+| Intel                   | Eraldi allkirjastatud voog edastab paremusjärjestused, kataloogi värskuse ja kataloogi muutused. Radari leht lingib Intelile, kui vahemälu on saadaval.                                                             |
+| CLI                     | Käsud `omniroute radar status` ja `omniroute radar sync` kasutavad kohalikku API-t.                                                                                                                                 |
 
 ---
 
-## Avalike teadaannete lugeja
+## Avalike teadete lugeja
 
-Üldine teadaannete lugeja on Radari funktsioonilipust eraldiseisev. Töölaua avaleht ja
-muudatuste logi vaatur hangivad hoidla avaliku faili `news.json` tavalise `GET`-päringuga aadressilt
-`NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Nad ei saada ühtegi Radari seadistust, viipa, teenusepakkuja
-konfiguratsiooni, kasutuskirjet ega kohalikku peitmisolekut.
+Üldine teadete lugeja on Radar-funktsioonilipust eraldi. Töölaua avaleht ja muudatuste logi vaade hangivad hoidla avaliku `news.json`-i tavalise
+`GET`-päringuga aadressilt `NEWS_JSON_URL` (`src/shared/utils/releaseNotes.ts`). Nad ei saada Radari sätet, viipa, teenusepakkuja
+konfiguratsiooni, kasutuskirjet ega kohalikku sulgemisolekut.
 
-`news.json` kasutab suletud v2 skeemi, mille rakendab `parseNewsPayload()`:
+`news.json` kasutab `parseNewsPayload()`-is rakendatud suletud v2-skeemi:
 
-- `schemaVersion: 2` ja piiratud mahuga `items[]` kogum;
-- teadaannete stabiilsed ja kordumatud `id` väärtused;
-- selgesõnalised väljad `active` ja ISO-vormingus `publishedAt`;
-- kohustuslik ingliskeelne tekst koos valikuliste lokaliseeritud tekstidega;
-- valikulised autentimisandmeid mittevajavad HTTPS-lingid ja lubatud loendisse kuuluv ikoon;
-- uusima aktiivse teadaande valimine, lokaadi korral inglise keelele taandumine ja ID-põhine kohalik peitmine.
+- `schemaVersion: 2` ja piiratud suurusega `items[]`-kogu;
+- stabiilsed ja kordumatud teadete `id`-väärtused;
+- selgesõnalised `active`- ja ISO-vormingus `publishedAt`-väljad;
+- nõutav ingliskeelne tekst koos valikulise lokaliseeritud tekstiga;
+- valikulised autentimisandmeteta HTTPS-lingid ja lubatud loendis olev ikoon;
+- aktiivsete teadete valimine uusimast vanimani, keele varuvariandina inglise keel ning ID-põhine kohalik sulgemine.
 
-Parser aktsepteerib ajutiselt varasemat ainsuslikku kuju `{ active, title, message, ... }`, et
-vanemad harud saaksid migreeruda ilma muudatuste logi vaadet rikkumata. Vigased vood on passiivsed. Radari käivitamise
-kirje tarnitakse väärtusega `active: false`; selle muutmine väärtuseks `true` on eraldiseisev ühendamis- ja juurutamisjärgne
-väljalasketoiming ning see ei muuda muutujat `RADAR_ENABLED` ega sõltumatut voosünkroonimise nõusolekut.
+Parser aktsepteerib ajutiselt ka varasemat üksiku objekti kuju `{ active, title, message, ... }`, et vanemad harud saaksid üle minna ilma katkise muudatuste logi vaateta. Vigased kanalid ei avalda mõju. Radari käivituskirje tarnitakse väärtusega `active: false`; selle muutmine väärtuseks `true` on eraldi ühendamisjärgne ja juurutamisjärgne väljalasketoiming ning see ei muuda `RADAR_ENABLED`-i ega sõltumatut voo sünkroonimise lubamist.
 
----
+### Raskusaste ja aegumine (v3, valikuline)
 
-## Lipp: `RADAR_ENABLED` (vaikimisi väljas)
+Kui funktsioonilipp `ANNOUNCEMENT_SEVERITY_ENABLED` on sisse lülitatud (vaikimisi välja lülitatud), mõistab lugeja ka sama kanali v3-esitust, mis asub aadressil `public/announcements/v3.json` (`NEWS_V3_JSON_URL` failis `src/shared/utils/releaseNotes.ts`). Kui lipp on välja lülitatud, loeb töölaud ainult `news.json`-i, täpselt nagu eespool kirjeldatud, ega küsi kunagi v3-faili.
 
-Radar on läbivalt piiratud funktsioonilipuga `RADAR_ENABLED`
-(`src/shared/constants/featureFlagDefinitions.ts`, kategooria `policies`,
-`defaultValue: "false"`).
+`parseSeverityNewsPayload()` valideerib suletud v3-skeemi:
 
-**Kui lipp on väljas, siis seda funktsionaalsust ei eksisteeri:**
+- `schemaVersion: 3`, v2-ga samad elemendiväljad ning lisaks nõutav `severity` väärtusega `info`, `warning` või `critical` ja valikuline `expiresAt` (ISO-kuupäev ja -kellaaeg, mis on hilisem kui `publishedAt`);
+- kirjel `critical` peab olema `expiresAt`; blokeerivat modaaldialoogi ei ole, kriitiline kirje on esiletõstetud ja suletav riba;
+- samad piirangud mis v2-l: kordumatud ID-d, autentimisandmeteta HTTPS-lingid, lubatud loendis olev ikoon ja nõutav ingliskeelne tekst.
 
-- Kõik `/api/radar/*` lõpp-punktid, sealhulgas kohaliku mudeli oleku lugemised ja kirjutamised,
-  tagastavad `404` enne mis tahes Radari mooduli puudutamist.
-- Töölaua vaated (`/dashboard/radar`, `/dashboard/radar/setup`,
-  `/dashboard/radar/combos`, `/dashboard/radar/offers`, `/dashboard/radar/intel`) renderdavad
-  `notFound()`.
-- `getRadarCatalog()` (`src/lib/radar/index.ts`) tagastab muutmata lähtebaasi —
-  sama kirjete arvu, samad väärtused ja iga kirje märgendiga `origin: "baseline"` — ega loe kunagi
-  voopuhvrit.
-- Ühtegi Radari võrgupäringut ei tehta; iga sünkroonimismoodul tagastab enne `fetch`-i puudutamist
-  `{ status: "disabled" }`.
+Lugemisreeglid (`fetchNewsPayload()`, `listVisibleNews()`, `selectVisibleNews()`):
 
-See on range ülemhulga-pääs: lipu sisselülitamine avab ainult _vaated_ ja ei midagi
-enamat. See ei laadi andmeid üles, ei käivita taustsünkroonimist ega muuda
-marsruutimist või mudeli valikut — vt allpool kirjeldatud eraldiseisvat nõusolekut.
+- v3-päring on autentimisandmeteta `GET` koos baitide ülempiiri (64 KiB) ja ajalise piiranguga (5 s);
+- kehtiv v3-kanal on autoriteetne, ka tühja kanali korral, seega v3-s avaldatud tagasivõtmine ei too v2-kirjet tagasi; kättesaamatu, liiga suur või vigane v3-fail kasutab varuvariandina `news.json`-i;
+- v2 ja varasem üksiku objekti kuju säilitavad oma käitumise ning loetakse väärtuseks `info`;
+- kirje on nähtav ajavahemikus `publishedAt <= now < expiresAt`; töölaud hindab olukorra uuesti järgmisel avaldamis- või aegumishetkel (`nextNewsTransitionMs()`), mistõttu ajalise piiranguga teade kaob avatud lehelt ilma uuesti laadimata või uut päringut tegemata;
+- Avaleht näitab üht teadet, mis järjestatakse esmalt raskusastme ja seejärel kuupäeva järgi, jättes suletud ID-d vahele (sulgemine jääb ID-põhiseks); muudatuste logi uudiste vahekaart säilitab kronoloogilise järjestuse ja nimetab iga kirje raskusastme.
+
+V3-fail peab säilitama samad ID-d ja aktiveerimisoleku mis `news.json`-is (Radari kirjed jäävad väärtusele `active: false`); seda kontrollib `tests/unit/news-feed-contract.test.ts`.
 
 ---
 
-## Andmete sünkroonimine on ERALDI nõusolekut nõudev — privaatsuslubadus
+<a id="flag-radar_enabled-default-off"></a>
 
-Muutuja `RADAR_ENABLED` sisselülitamine avab ainult kasutajaliidese. Voo sünkroonimiseks on vaja teist,
-sõltumatut nõusolekut, mis salvestatakse väljal `radar_settings.opt_in` (`src/lib/db/radar.ts`,
-migratsioon `136_radar_cache_settings.sql`). `syncRadar()` kontrollib enne mis tahes võrgupäringu tegemist nii lippu _kui ka_
-nõusolekut:
+## Funktsioonilipp: `RADAR_ENABLED` (ekraanid vaikimisi sisse lülitatud; sünkroonimine tuleb eraldi lubada)
+
+Funktsioonilipp `RADAR_ENABLED` näitab Radari ekraane vaikimisi
+(`src/shared/constants/featureFlags/RADAR_ENABLED.ts`, kategooria `policies`,
+`defaultValue: "true"`). Voo allalaadimiseks on vaja eraldi nõusolekut.
+
+**Kui lipp on sõnaselgelt välja lülitatud:**
+
+- Radari API lugemis- ja kirjutamistoimingud tagastavad enne autentimist
+  `404`, sealhulgas kohalikud mudelioleku lõpp-punktid.
+- Radari kataloog, kombinatsioonid, pakkumised ja Inteli lehed renderdavad
+  `notFound()`. Juhendatud seadistus kuvab lipu keelamise teate, kui see
+  proovib teenusepakkujat laadida.
+- `getRadarCatalog()` (`src/lib/radar/index.ts`) tagastab muutmata baasolemi —
+  sama kirjete arvu, samad väärtused, iga kirje on märgendatud väärtusega
+  `origin: "baseline"` — ega loe kunagi voo vahemälu.
+- Iga sünkroonimismoodul tagastab `{ status: "disabled" }` enne voo teenusega
+  ühenduse võtmist.
+
+---
+
+## Andmete sünkroonimine on ERALDI lubatav — privaatsuslubadus
+
+Sünkroonimise lubamise olek salvestatakse asukohta `radar_settings.opt_in` (`src/lib/db/radar.ts`,
+migratsioon `136_radar_cache_settings.sql`). `syncRadar()` kontrollib lippu ja nõusolekut enne
+vooteenusega ühenduse loomist:
 
 ```
-Lipp väljas      → { status: "disabled" }   — võrgupäringut ei tehta
-Nõusolek puudub  → { status: "opt_out" }    — võrgupäringut ei tehta
+Lipp väljas      → { status: "disabled" }   — võrgukõnet ei tehta
+Nõusolek puudub  → { status: "opt_out" }    — võrgukõnet ei tehta
 ```
 
-Kui mõlemad on sisse lülitatud, on sünkroonimise käik järgmine:
+Enne lubamist jääb ajastaja jõudeolekusse, kataloog pakub väljalaske baasolekut
+ning voo-lugejad ei avalda vahemällu salvestatud andmeid ega metaandmeid.
 
-1. `GET <voo baas-URL>/v1/catalog/latest` päisega `x-omniroute-radar-schema: 2` ja valikulise
-   päisega `Authorization: Bearer <toetaja võti>` (vt allpool). Kui skeemipäis puudub, kasutavad serverid vaikimisi eraldi
-   allkirjastatud v1 üleminekuartefakti, et vanemad installitud kliendid saaksid jätkuvalt
-   värskendusi.
-2. See on ainult allalaadimiseks mõeldud rakendusvoog, kuid siiski HTTPS-päring. Majutatud
-   taristu saab tavapäraseid ühenduse metaandmeid, näiteks lähte-IP-aadressi. Kui toetaja
-   võti on seadistatud, saadab sünkroonimine ka selle võtme Bearer-päises, et teenus saaks
-   kasutusõiguse tuvastada. Eespool toodud tõenduspiiris määratletud privaatserveri täpses redaktsioonis
-   kasutab voopäringute arvestus võtmeräse, koondkasutust ja IP-aadressi iga päev vahetuvat kärbitud HMAC-i
-   käsitsi tehtavaks väärkasutuse kontrolliks; need tabelid ei talleta võtit ega IP-aadressi töötlemata kujul.
-   Taristu juurdepääsulogid ja krüpteeritud väljastuse väljundkast on eraldiseisvad käituspiirid.
-3. OmniRoute ei saada Radari teenusele kunagi viipu, vastuseid, vestlusi, teenusepakkuja autentimisandmeid, mudeliliiklust,
-   tööaega, latentsust ega kohaliku teenusepakkuja konfiguratsiooni.
-4. Vastus kontrollitakse, valideeritakse ja puhverdatakse kohapeal (vt
-   [Turbemudel](#security-model)). Radaril on täpselt neli serveripoolset võrguteed:
-   kataloogi jaoks `syncRadar()`, soovituste jaoks `syncRadarReferrals()` ning
-   ainult toetajatele mõeldud pakkumiste ja Inteli jaoks `syncRadarOffers()` / `syncRadarIntel()`.
+Kui lipp ja lubamine on sisse lülitatud, laadib serveripoolne sünkroonimine avaldatud Radari
+vood HTTPS-i kaudu alla. Kataloogipäring kasutab päist `x-omniroute-radar-schema: 2`.
+Ise majutajad saavad avaldada eraldi allkirjastatud v1 artefakti klientidele, kes skeemi päise
+välja jätavad.
 
-**Toetaja võti** on valikuline Bearer-tõend (`radar_settings.supporter_key`),
-mis võimaldab vooteenusel otsustada, millist taset pakkuda (vt
-[Tasemed](#tiers-community-and-live)). See:
+Voo-teenus näeb lähte-IP-aadressi. Kui annate loa [Stari avamiseks](#star-unlock),
+saadab OmniRoute GitHubi loa Radarile ainult tähe kontrollimiseks. See saadab iga kataloogi-,
+kampaania-, pakkumise- või Inteli sünkroonimisega salvestatud pääsme, mis sisaldab teie
+GitHubi kasutaja ID-d ja kasutajanime. Tervise- ja soovituspäringud pääset ei sisalda.
 
-- Salvestatakse **puhkeolekus krüpteeritult** samade AES-256-GCM-i `encrypt()`/`decrypt()`
-  abifunktsioonidega (`src/lib/db/encryption.ts`), mida kasutatakse teenusepakkuja autentimisandmete jaoks.
-- Määratakse päringuga `POST /api/radar/settings` (`{ supporterKey: "omr_" + 40 hex chars }`) ja seda
-  **ei tagastata kunagi** — vastus sisaldab maskitud kuju (`omr_****abcd`).
-- Selle muutmine või eemaldamine tühistab atomaarselt kataloogi, soovituste, pakkumiste ja Inteli puhvrid. Järgmine
-  sünkroonimine või lugemine tuvastab uue kasutusõiguse serveri poolel; võtme salvestamine ei tee iseenesest
-  võrgupäringut ega kasuta ära ühekordset aktiveerimisvõtit.
-- See saadetakse sünkroonimise GET-päringus vooteenusele Bearer-tõendina — võtme kohta ei välju kliendist
-  midagi muud.
+Radari sünkroonimine ei saada kunagi viipasid, vastuseid, vestlusi, teenusepakkuja mandaate,
+mudeliliiklust, tööaega, latentsust ega kohaliku teenusepakkuja konfiguratsiooni. OmniRoute
+kontrollib iga voo vastust enne selle sisu vahemällu salvestamist. Vt [Turvamudel](#security-model).
+
+Ajastaja kontrollib kataloogi, pärandpakkumisi ja Inteli umbes kord päevas. Nende
+voogude puhul võib sobiva versiooni leidmine uuendada välja `fetchedAt`, asendamata
+vahemällu salvestatud sisu. Soovituste ja kampaaniate värskusaken on kuus tundi.
+Soovitusi saab värskendada ka lugemisel. Sünkroonimise väljalülitamine kustutab allkirjastatud
+voogude vahemälud, Stari pääsme ja GitHubi loa. Kohaliku mudeli ülekirjutused säilitatakse.
 
 ---
 
-## Enne nõusoleku andmist kuvatavad juurdepääsu- ja ohutusreeglid
+## Enne lubamist kuvatavad juurdepääsu- ja ohutusreeglid
 
-Mitteaktiivne juhtpaneel kuvab need reeglid failist
-`src/app/(dashboard)/dashboard/radar/RadarAccessExplainer.tsx` **enne** kummagi aktiveerimistoimingu tegemist.
-Kanooniline juurdepääsuskaala on järgmine:
-
-| Tase                             | Nõuetele vastavus                                                                              | Juurdepääs                                                       | Kordamise/aegumise reegel                                                       |
-| -------------------------------- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Kogukond                         | Kõik; võtit pole                                                                               | Täielik kataloog umbes 30-päevase viivitusega                    | Alati saadaval; võtit ei väljastata                                             |
-| Täht + jälgimine                 | GitHub OAuth kinnitab nii repositooriumile tähe andmist kui ka omaniku jälgimist               | Üks reaalajas kataloogi lugemine, seejärel Kogukond              | Üks väljastamine sisselogimise kohta; uuesti ei väljastata                      |
-| Panustajate Top 10               | Kohad 1–10 viimases täielikus nädala edetabelis                                                | 365 päeva reaalajas juurdepääsu                                  | Lunastatakse nõudmisel; edetabelist väljalangemine ei lühenda määratud perioodi |
-| Panustajate Top 100              | Kohad 11–100 selles edetabelis                                                                 | 90 päeva reaalajas juurdepääsu                                   | Sama nõudmisel rakendatav/idempotentne lunastamisreegel                         |
-| Toetaja ost                      | Ühekordne 6-kuuline, 1-aastane või eluaegne ost                                                | Reaalajas kataloog, allkirjastatud reaalajas pakkumised ja Intel | Automaatset uuendamist ei toimu                                                 |
-| Annetus/käsitsi antud juurdepääs | Omaniku üle vaadatud annetus või omaniku antud juurdepääs kindlaks päevade arvuks / kogu eluks | Sama reaalajas juurdepääsuõigus määratud perioodiks              | Auditeeritud, idempotentne juurdepääsu andmine                                  |
-
-Ühendatud PR-id, commit'id ja muudetud read on **ainult edetabeli sisendid**. Väljaspool Top 100
-asuv sisselogija ei saa panustaja juurdepääsu olenemata PR-ide arvust. Tähtajalised ostud, annetused,
-panustajaperioodid ja käsitsi antud juurdepääsud liidetakse praegusele aegumiskuupäevale; eluaegne
-juurdepääs on ülimuslik. Edetabelikoha muutus ei tühista ega lühenda tagasiulatuvalt juba määratud aega.
-
-Majutatud litsents on isiklik ja kasutajale kuvatava reegli järgi võib korraga olla üks aktiivne
-installatsioon. See väljalase **ei** väida, et kasutusel on riistvaralukk: OSS-i sünkroonimine ei võta
-riistvara sõrmejälge ega halda krüptograafilist seadmerenti. Eespool nimetatud kontrollitud
-privaatserveri redaktsioonis hõlmab rakendatud jõustamine juurdepääsuõiguse valideerimist ja käsitsi
-ülevaatamise signaali, kui sama aktiivset võtit nähakse 24 tunni jooksul neljandalt erinevalt IP-aadressilt.
-See signaal ei blokeeri ega tühista võtit kunagi automaatselt. Taastamine tühistab ja asendab kadunud
-võtme, säilitades olemasoleva aegumiskuupäeva; see ei taaskäivita ostetud ega määratud perioodi.
-
-Reaalajas pakkumisi kureeritakse käsitsi ning need võivad muutuda või aeguda. Nõusolekukuva nimetab
-täpselt ka privaatsuspiiri: allkirjastatud kataloogi-/soovitusmetaandmed laaditakse alla; kehtiv võti
-avab lisaks allkirjastatud pakkumised ja Inteli; Bearer-võti ning tavapärased ühenduse metaandmed
-jõuavad majutatud teenusesse; viibad, vastused, vestlused, teenusepakkuja identimisteave, mudeliliiklus,
-tööaeg, latentsus ja kohaliku teenusepakkuja konfiguratsioon sinna ei jõua.
+Mitteaktiivne juhtpaneel kuvab sünkroonimise juurdepääsu- ja privaatsusreeglid enne lubamisnuppu. Voo serveri juurdepääsureegleid vaadake lehelt [Tähe avamine](#star-unlock).
+Lõppkuupäevaga kampaaniad aeguvad voos sisalduval ajal.
 
 ---
 
-## Toetajavõtme hankimine
+## Täielik aktiveerimine ja juhendatud seadistamine
 
-Aktiveerimiskuva (`/dashboard/radar`) sisaldab linke kahele viisile, kuidas **hankida**
-toetajavõti. OSS-i repositoorium ise ei väljasta kunagi võtmeid, ei käita maksekoodi ega
-**avalda kunagi hinda** — hinnakujundus otsustatakse ja kuvatakse täielikult
-sihtlehtedel, mitte selles repositooriumis (spetsifikatsiooni otsus D14).
+1. Avage `/dashboard/radar` ja valige **Hoia kataloog ajakohasena** või nõustuge
+   reaalajas uuendustega lehel `/dashboard/free-tiers`. Mõlemad toimingud salvestavad nõusoleku väärtusega
+   `POST /api/radar/settings` ja `{ optIn: true }`.
+2. Laske lehel kataloog sünkroonida või valige **Sünkrooni kohe**, seejärel kontrollige kuvatavat
+   versiooni ja toomise aega. Autenditud `GET /api/radar/status` kuvab iga voo puhul nõusoleku oleku
+   ja vahemälu oleku. `POST /api/radar/sync-all` saab kõiki vooge värskendada.
+3. Avage `/dashboard/radar/setup?provider=<provider>` ja järgige teenusepakkuja seadistusjuhendit. Salvestage ühendus teenusepakkujate juhtpaneeli kaudu, naaske Radari juurde ja valige **Testi ühendust**.
+4. Avage `/dashboard/radar/combos`, kui ühilduvad teenusepakkujate ühendused on aktiivsed.
+   Vaadake soovitatud perekond üle ja looge kombinatsioon.
+5. Laadige Radar ja seadistusleht uuesti, et kinnitada nõusoleku, vahemällu salvestatud kataloogi ja
+   teenusepakkuja ühenduse säilimine.
 
-- **„Olen panustaja“** — avab `RADAR_CONTRIBUTOR_CLAIM_URL` (vaikimisi
-  `https://radar.omniroute.online/auth/github`), privaatses Radari serveris majutatud
-  GitHub OAuthi taotlusvoo. See kontrollib viimast täielikku nädala edetabelit: 10 parimat saavad 365 päeva
-  ning kohad 11–100 saavad 90 päeva. Esisajast väljaspool ei anna PR-ide arv kunagi juurdepääsu; selle asemel
-  kontrollib voog eraldiseisvat tärniga märkimise + jälgimise ühekordset taset.
-- **„Toeta projekti“** — avab `RADAR_SUPPORTER_PLANS_URL` (vaikimisi
-  `https://radar.omniroute.online/planos`), majutatud lehe ühekordsete 6 kuu, 1 aasta ja
-  eluaegsete valikutega. OSS-i lehel ei kuvata endiselt ühtegi rahalist väärtust.
+## Privaatne halduspaneeli link
 
-Mõlemad URL-id lahendatakse serveri poolel (`src/lib/radar/links.ts`, sama keskkonnamuutujaga
-alista­mise muster nagu `RADAR_FEED_URL`-i puhul) ja edastatakse töölauale olemasoleva
-`GET /api/radar/settings` vastuse kaudu (`contributorClaimUrl`, `supporterPlansUrl`) —
-kliendikomponent ise ei loe kunagi `process.env`-i.
+`RADAR_ADMIN_URL` lisab valikuliselt **Radari haldus ↗** kohe kasutajale kuvatava
+Radari üksuse järele külgriba jaotises Kulud. Sellel ei ole sihilikult vaikeväärtust: kui muutuja on
+määramata või kehtetu, ei sisalda staatiline külgriba, käsupalett ega külgriba kohandamise ekraan
+haldusüksust ega privaatset URL-i.
 
-| Muutuja                       | Otstarve                                                                                     |
-| ----------------------------- | -------------------------------------------------------------------------------------------- |
-| `RADAR_CONTRIBUTOR_CLAIM_URL` | Alistab panustaja taotlusvoo URL-i (vaikimisi `https://radar.omniroute.online/auth/github`). |
-| `RADAR_SUPPORTER_PLANS_URL`   | Alistab toetajapakettide URL-i (vaikimisi `https://radar.omniroute.online/planos`).          |
+Väärtus lahendatakse serveris ja edastatakse haldusautentimisega
+`GET /api/settings` vastuses ainult autentitud armatuurlaua seansile või usaldusväärsele
+loopback-omanikule kohaliku sisselogimiseta alglaadimise ajal. CLI, siseteenuse ja haldusskoobiga API-võtme
+autentimine seda ei saa. Brauser valideerib vastuse enne välise lingi loomist uuesti ning link avaneb atribuudiga
+`noopener noreferrer`.
 
-### Kaotatud toetajavõtme taastamine
-
-Majutatud teenuse taastamise alguspunkt on `https://radar.omniroute.online/recover`; sellele viidatakse ka
-pakettide lehelt. Taastamine jääb täielikult OSS-kliendist väljapoole, sest kohalik
-installatsioon ei saa kunagi ostja/panustaja e-posti aadressi ega suuda krüptitud sätetest
-toorvõtit taastada.
-
-1. Sisestage võtmega seotud e-posti aadress. Teenus tagastab sama kinnitusega lehe olenemata sellest, kas
-   taastatav litsents on olemas või mitte, mistõttu vorm ei avalda kontode olemasolu.
-2. Sobivuse korral saadab edastustöötleja lühiajalise ühekordselt kasutatava lingi. Selle avamisel
-   teisaldatakse pääsmik kohe ajutisse krüptitud `HttpOnly`/`Secure` küpsisesse ja suunatakse puhtale
-   `/recover` URL-ile; leht ei sisalda pääsmikku, e-posti aadressi, vana võtit ega asendusvõtit.
-3. Kinnitage tühistamine. Privaatne teenus tühistab eelmise võtme, loob sama paketi/aegumistähtajaga
-   asendusvõtme ja lisab selle ühe tehingu käigus e-postiga saatmise järjekorda. Asendusvõtit ei
-   tagastata kunagi brauserile.
-4. Kleepige asendusvõti asukohta `/dashboard/radar`. Vana võti peab nüüd langema olekusse `community`;
-   asendusvõti peab andma kinnitatud `live` sünkroonimise. Sama taastamislingi uuesti avamine peab
-   ebaõnnestuma üldise kehtetu/aegunud lingi vastusega.
-
-Majutatud taastamismarsruut ja meilide edastustöötleja võivad olla koodis olemas, kuid konkreetses
-juurutuses siiski kättesaamatud. Ärge nimetage voogu tootmisvalmiks enne, kui server on juurutatud,
-edastusteenuse pakkuja on seadistatud kontrollitud adressaadiga ning kogu ühekordse lingi voog on testitud.
-
-Kui külastajal on võti (`omr_` + 40 kuueteistkümnendsüsteemi märki), on aktiveerimiskuval
-(`src/app/(dashboard)/dashboard/radar/page.tsx`) peamise toiminguna võtme kleepimise sisestusväli:
-võtme kleepimine ja vormi saatmine saadab ühe päringuga `POST /api/radar/settings`
-(`{ optIn: true, supporterKey }`) — võtme kleepimine ühtaegu määrab selle ja lubab osalemise,
-avades kuva. Vormingut (`omr_` + 40 kuueteistkümnendsüsteemi märki) kontrollitakse esmalt kliendi poolel
-jagatud abifunktsiooniga `isValidSupporterKeyFormat()` (`src/lib/radar/supporterKey.ts`)
-kasutuskogemuse parandamiseks; serveri Zodi skeem on mõlemal juhul lõplik kontroll. Kui
-võti on määratud, kuvab aktiveerimiskuva tühja sisestusvälja asemel maskitud kuju (`supporterKeyMasked`
-päringust `GET /api/radar/settings`) koos juhtelemendiga „muuda võtit“, mille abil saab
-uue võtme kleepida — toorvõtit ei kuvata enam kunagi. Kaks ülaltoodud taotlus-/paketinuppu
-jäävad võimaluseks, kuidas võti esmalt _hankida_; selle sisestusvälja kaudu aktiveerib selle
-operaator, kellel võti juba olemas on.
-
-### Täielik aktiveerimine ja juhendatud seadistamine
-
-Privaatse voo teenuse ja selle OSS-kliendi vahel on teadlikult kitsas piir: teenus
-väljastab ja valideerib toetajavõtme, samal ajal kui kohalik OmniRoute'i installatsioon krüptib võtme,
-sünkroonib allkirjastatud artefaktid serveri poolel ning juhendab pakkuja seadistamist. Abistatud valideerimise järjekord on:
-
-1. Hankige äsja väljastatud või taastatud võti toetaja taotlusest, paketi/ostu vormist, taastamisprotsessist või volitatud privaatserveri operaatorilt. Ärge kleepige töötlemata võtit logidesse, kuvatõmmistele, probleemide kommentaaridesse ega käsurea argumentidesse.
-2. Lubage kohalikus OmniRoute’i installis funktsioonilipp `RADAR_ENABLED`. See muudab kasutajaliidese nähtavaks, kuid võrguühendusi ei looda enne, kui eraldi nõusolek on salvestatud.
-3. Avage `/dashboard/radar`, kleepige võti ja aktiveerige. Brauser saadab ühe kohaliku päringu `POST /api/radar/settings` sisuga `{ optIn: true, supporterKey }`; võti krüptitakse kohapeal ja vastus sisaldab ainult väärtust `omr_****<last4>`.
-4. Laske aktiveerimiskuval kataloog sünkroonida või valige **Sünkrooni kohe**. Veenduge, et lehel kuvatakse `live`, voo versioon ja toomise aeg. Autenditud kohalikuks diagnostikaks väljastab `GET /api/radar/status` nõusoleku/võtme olemasolu ning nelja vahemälu olekud, kuid ei tagasta võtit. Päringuga `POST /api/radar/sync-all` saab kataloogi, soovitused, pakkumised ja Inteli andmed selgesõnaliselt värskendada.
-5. Avage `/dashboard/radar/setup?provider=<provider>`. Minge teenusepakkuja hallatavale identimisteabe URL-ile, valige **Lisa API-võti**, salvestage tegeliku teenusepakkuja vormi kaudu, naaske juhendisse ja käivitage **Testi ühendust**. Juhend kasutab tavapäraseid marsruute `/api/providers` ja `/api/providers/<connection-id>/test`; see ei loo eraldi Radari identimisteavet.
-6. Kui vähemalt kaks ühilduvat teenusepakkuja ühendust on aktiivsed, avage `/dashboard/radar/combos`. Vaadake soovitatud perekond üle ja looge kombinatsioon olemasoleva kombinatsioonide API kaudu. Pakkumised ja Intel jäävad eraldiseisvateks, ainult reaalajas kasutatavateks allkirjastatud vahemäludeks ning neid saab kontrollida neile pühendatud Radari lehtedel.
-7. Laadige `/dashboard/radar` ja seadistusleht uuesti. Nõusolek, maskitud võtme olek, verifitseeritud vahemälu, salvestatud teenusepakkuja ühendus ja testimistoiming peavad pärast uuesti laadimist säilima. Jäädvustage tõendid alles pärast seda, kui töötlemata võti ja teenusepakkuja identimisteave pole enam nähtavad.
-
-Võtme salvestamine ei tõenda iseenesest reaalajas kasutamise õigust. Tõendiks on privaatteenuse päringu `GET /v1/license/check` tulemus, OSS-i kataloogi pakutav `live`-tasand, verifitseeritud allkirjastatud vahemälu ning tegelik teenusepakkuja ühenduse ja testimise voog. Kehtetu, aegunud või tühistatud võtme korral taandub kataloog turvaliselt tasemele `community`; seda ei tohi esitada reaalajas võtme eduka valideerimisena.
-
-### Privaatse halduspaneeli link
-
-`RADAR_ADMIN_URL` lisab soovi korral külgriba jaotisesse Costs kohe kasutajale suunatud Radari kirje järele kirje **Radar Admin ↗**. Sellel puudub teadlikult vaikeväärtus: kui muutuja on määramata või kehtetu, ei sisalda staatiline külgriba, käsupalett ega külgriba kohandamise kuva halduskirjet ega privaatset URL-i.
-
-Väärtus lahendatakse serveri poolel ja edastatakse halduse jaoks autenditud `GET /api/settings` vastuse kaudu ainult autenditud töölauaseansile või kohaliku sisselogimiseta algkäivituse ajal usaldatud tagasisideahela omanikule. CLI, siseteenuse ja manage-ulatusega API-võtme autentimine seda ei saa. Brauser valideerib vastuse enne välise lingi kuvamist uuesti ning link avatakse atribuutidega `noopener noreferrer`.
-
-Kasutage identimisteabeta HTTPS-tunneli või tailnet’i URL-i. Lihttekstiline HTTP on lubatud ainult tagasisideahela SSH-edastuse korral, näiteks `http://127.0.0.1:9351`; muud skeemid, manustatud identimisteave, vigased URL-id ja kaug-HTTP-sihtkohad blokeeritakse turvaliselt ning navigeerimine jääb passiivseks.
+Kasutage mandaadivaba HTTPS-tunneli/tailneti URL-i. Lihtne HTTP on lubatud ainult loopbacki SSH
+edastuse korral, näiteks `http://127.0.0.1:9351`; muud skeemid, manustatud mandaadid, vigased URL-id ja
+kaugasuvate HTTP-sihtkohtade kasutamine ebaõnnestuvad turvaliselt ning jätavad navigeerimise passiivseks.
 
 ---
 
 ## Turvamudel
 
-### Ed25519-allkiri täpsete baitide alusel
+### Ed25519 allkiri täpsete baitide kohal
 
-Voo laadung allkirjastatakse Ed25519 abil. `verifyFeedBytes()`
-(`src/lib/radar/verify.ts`) kontrollib allkirja võrgust saadud **täpsete vastusebaitide**
-alusel — laadungit ei serialiseerita enne kontrollimist kunagi uuesti, mistõttu ei saa
-baithaaval ümberkodeerimine allkirjakontrolli märkamatult nurjata ega sellest mööda
-hiilida. Kontrollimise nurjumine (`invalid_signature`) katkestab sünkroonimise enne
-laadungi parsimist või vahemällu salvestamist.
+Sööda kasulik koormus on allkirjastatud Ed25519-ga. `verifyFeedBytes()` (`src/lib/radar/verify.ts`) kontrollib allkirja üle** täpsed vastusebaidid** traadi — kaudu vastu võetud kasulikku koormust ei serialiseerita kunagi enne kontrollimist uuesti, seega ei saa bait-bait-kodeering vaikselt kehtetuks muuta ega allkirjakontrollist mööda minna. Kinnitustõrge (`invalid_signature`) katkestab sünkroonimise enne, kui kasulik koormus sõelutakse või vahemällu salvestatakse.
 
-### Kinnistatud avalik võti + võtme vahetamine
+### Kinnitatud avaliku võtme + pööramine
 
-Kontrollimiseks kasutatav avalik võti on kinnistatud failis
-`src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). See on massiiv, et uue
-võtme saaks enne võtme vahetamist lisada esimeseks, samal ajal kui eelmise võtmega
-allkirjastatud vanad vahemällu salvestatud vood jäävad kehtivaks kuni järgmise
-sünkroonimiseni.
+Kontrollivad avalikud võtmed on kinnitatud kausta `src/lib/radar/pinnedKeys.ts` (`PINNED_FEED_PUBLIC_KEYS`). Võti, mis täna allkirjastab, on esimene ja võrguühenduseta reservvõti on juba selle järel kinnitatud, nii et pööramine ei oota kliendi vabastamist. Voog kontrollib, kas kinnitatud võti aktsepteerib oma allkirja. Pööramisel liigub uus allkirjastamisvõti ette ja vana jääb alles, kuni iga vahemällu salvestatud voog on uuesti allkirjastatud. `RADAR_FEED_PUBKEY` asendab kogu massiivi, nii et kahvel ei päri reservvõtit.
 
-### Harusid toetavad keskkonnamuutujate alistused
+### Kahvlisõbralik env alistab
 
-Kaks keskkonnamuutujat võimaldavad harudel ja ise majutatud installidel suunata
-kliendi OmniRoute'i vaiketeenuse asemel oma voole — vt allpool
-[Omamajutatud voo seadistamine](#how-to-self-host-a-feed):
+Kaks env-varianti võimaldavad kahvlitel ja isehostijatel suunata kliendi OmniRoute vaiketeenuse — asemel nende enda voo poole, vaadake allolevat [artiklit Kuidas voogu ise hostida](#how-to-self-host-a-feed).
 
-| Muutuja             | Otstarve                                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `RADAR_FEED_URL`    | Alistab voo baas-URL-i (vaikimisi `https://radar.omniroute.online`).                                             |
-| `RADAR_FEED_PUBKEY` | Alistab kinnistatud avaliku võtme (base64-DER SPKI või PEM), asendades sisseehitatud massiivi selle ühe võtmega. |
+| Var                 | Eesmärk                                                                                                         |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `RADAR_FEED_URL`    | Alistab söödabaasi URL (vaikimisi `https://radar.omniroute.online`).                                            |
+| `RADAR_FEED_PUBKEY` | Alistab kinnitatud avaliku võtme (base64-DER SPKI või PEM), asendades sisseehitatud massiivi selle ühe võtmega. |
 
-### Versiooni alampiir
+### Versiooni põrand
 
-`syncRadar()` lükkab tagasi allalaaditud voo, mille `version` ei ole hetkel vahemällu
-salvestatud versioonist rangelt uuem (`compareVersions()`, punktidega eraldatud
-`YYYY.MM.DD.n` võrdlus) — `{ status: "stale" }`. See takistab ohustatud või valesti
-seadistatud voo lõpp-punktil klienti vanemale, teistsuguse allkirjaga laadungile tagasi
-viia.
+`syncRadar()` võrdleb allalaaditud kataloogi allkirjastatud `version` d vahemällu salvestatud versiooniga. `compareVersions()` loeb `YYYY.MM.DD.n` ühe numbrilise komponendi korraga. Kõrgem versioon asendab vahemälu. Vanem või võrdne versioon tagastab `{ status: "stale" }` ja vahemällu salvestatud kasulik koormus jääb alles. See hoiab ära ohustatud või valesti konfigureeritud voo lõpp-punkti suunamast klienti tagasi vanemale kasulikule koormusele. Sama tasemega võrdne versioon uuendab endiselt `fetchedAt`.
 
-### Kaks kuupäeva ja miks mõlemad säilitatakse
+Kaks ühilduvusjuhtumit asendavad vahemälu põrandal või selle all:
 
-Vahemällu salvestatud vool on kaks eraldiseisvat kuupäeva ning nende segiajamise
-vältimine ongi mõlema säilitamise eesmärk:
+- `community` kasutatav kataloog asendab vahemällu salvestatud `live` kataloogi, isegi kui selle versioon on vanem.
+- Skeemi v2 kataloog asendab vahemällu salvestatud skeemi v1 kataloogi sama versiooni ja serveerimistasemega.
 
-| Väli          | Päritolu                | Millele vastab                          |
-| ------------- | ----------------------- | --------------------------------------- |
-| `generatedAt` | allkirjastatud voo sisu | kui vanad **andmed** on                 |
-| `fetchedAt`   | selle installi kell     | millal see install need **alla laadis** |
+### Kaks kuupäeva ja miks mõlemat peetakse
 
-Mõni minut tagasi hangitud voog võib sisaldada nädalaid vanu näitajaid, mistõttu ei
-saa `fetchedAt` üksi operaatorile öelda, kas ülekate on selle aluseks olevast
-lähteandmestikust värskem. Mõlemad salvestatakse tabelisse `radar_feed_cache`,
-tagastatakse `getRadarCatalog().meta` kaudu ning esitatakse eraldi päringuga
-`GET /api/radar/status`. Enne veeru `generated_at` lisamist (migratsioon 163)
-vahemällu salvestatud rea väärtuseks loetakse `null` — tundmatu jääb tundmatuks,
-selle asemel et kasutada allalaadimise aega. `radar_referrals_cache` on säilitanud oma
-`generated_at` väärtust alates migratsioonist 142.
+Vahemällu salvestatud voog kannab kahte erinevat kuupäeva ja nende segi ajamine on mõlema säilitamise mõte:
 
-Ülal kirjeldatud versiooni alampiir võrdleb välja `version`, mitte kumbagi kuupäeva.
+| Väli          | Pärineb                   | Vastused                                          |
+| ------------- | ------------------------- | ------------------------------------------------- |
+| `generatedAt` | allkirjastatud sööda keha | kui vana on** andmeid** on                        |
+| `fetchedAt`   | selle installi kell       | millal see installimine viimati vahemälu kinnitas |
 
-Alles jääb kaks lünka, mõlemad teadlikud: juhtpaneel kuvab endiselt ainult välja
-`Last fetched`, mistõttu vajab koostamiskuupäeva kuvamine seal uut silti (ja selle 41
-lokaliseeritud vastet); pakkumiste ja luureandmete vahemälud ei säilita
-koostamiskuupäeva üldse, kuigi nende vooskeemid sisaldavad seda — seetõttu jätab
-`GET /api/radar/status` nende kahe puhul välja esitamata, selle asemel et tagastada
-`null`, mida tõlgendataks kui „tundmatu“.
+Mõni minut tagasi toodud voog võib sisaldada nädalaid vanu numbreid, nii et `fetchedAt` üksi ei saa operaatorile öelda, kas ülekate on värskem kui lähtejoon, millel see istub. Mõlemad säilivad `radar_feed_cache`, `getRadarCatalog().meta` tagastab ja `GET /api/radar/status` esitab eraldi. Vahemällu salvestatud rida enne `generated_at` veeru olemasolu (migratsioon 163) loetakse tagasi nii, et `null` — unknown jääb tundmatuks, mitte ei laena laadimisaega. `radar_referrals_cache` on säilitanud oma `generated_at` alates migratsioonist 142.
+
+Ülaltoodud versiooni korrusel võrreldakse `version`, mitte kumbagi kuupäeva.
+
+Armatuurlaual on `Last fetched`. Pakkumised ja Inteli vahemälud salvestavad ainult `fetchedAt`, nii et nende kirjed `GET /api/radar/status` jätavad `generatedAt` välja.
 
 ### Skeemi valideerimine
 
-Allalaaditud baidid parsitakse ja valideeritakse `RadarFeedSchema` alusel
-(`src/lib/radar/feedSchema.ts`, Zodi skeem) **pärast** allkirja kontrollimist. Skeemi
-mittevastavuse korral tagastatakse `{ status: "invalid_schema" }` ja vahemälu jääb
-puutumata. Vahemällu salvestatud laadung valideeritakse ennetavalt uuesti igal
-lugemisel (`getRadarCatalog()`) — rikutud või käsitsi muudetud vahemälurida põhjustab
-lähteandmestikule taandumise, mitte selle väljastamise.
+Allalaaditud baidid sõelutakse ja kontrollitakse `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`, Zod skeem) suhtes** pärast** allkirja kontrollimine. Skeemi mittevastavus tagastab `{ status: "invalid_schema" }` ja vahemälu jääb puutumata. Vahemällu salvestatud kasulikku koormust kontrollitakse uuesti kaitsvalt igal lugemisel (`getRadarCatalog()`) — rikutud või käsitsi redigeeritud vahemälurida langeb serveerimise asemel tagasi algtasemele.
 
-### Vastuse mahupiirang (10 MB)
+### Vastuse suuruse piirang (10 MB)
 
-`syncRadar()` rakendab voo vastuse sisule **10 MB ranget piirangut** — allkirjastatud
-voog on kilobaitides mõõdetav JSON-dokument, seega viitab sellest suurem maht valesti
-seadistatud või pahatahtlikule `RADAR_FEED_URL`-ile (või rämpsu väljastavale
-ülesvooluteenusele), mitte õiguspärasele kataloogile. Piirangut jõustatakse kahel
-tasandil:
+`syncRadar()` jõustab a** 10 MB kõva kork** voo vastuse kehas — on allkirjastatud voog KB-skaala JSON dokument, nii et kõik, mis on sellest möödas, viitab valesti konfigureeritud või vaenulikule `RADAR_FEED_URL` (või ülesvoolu teenindavale prügile), mitte seaduslikule kataloogile. Jõustamine on kahekihiline:
 
-1. `Content-Length`-i eelkontroll jätab sisu täielikult lugemata, kui päis deklareerib
-   juba piirangust suurema väärtuse.
-2. Sisu lugemise ajal tehtav jooksva kogumahu kontroll jõustab piirangu isegi siis,
-   kui `Content-Length` puudub või näitab tegelikust väiksemat mahtu — ainult päist
-   ei usaldata kunagi. Kogutud osade ühendamine säilitab täpsed baidid, mida on
-   seejärel vaja Ed25519-allkirja kontrollimiseks.
+1. `Content-Length` lennueelne kontroll jätab põhiosa lugemise täielikult vahele, kui päis juba deklareerib üle piiri väärtuse.
+2. Jooksev kogukontroll keha lugemise ajal jõustab ülemmäära isegi siis, kui `Content-Length` puudub või kui tegelik suurus — alahinnatakse, päist üksinda ei usaldata kunagi. Kogunenud tükkide ühendamine säilitab Ed25519 allkirja kontrollimiseks vajalikud täpsed baidid.
 
-Piirangu ületamisel tagastatakse `{ status: "too_large" }` ja vahemälu jäetakse
-puutumata, järgides sama mittepurustavat mustrit nagu kõigi teiste sünkroonimistõrgete
-korral (`invalid_signature`, `invalid_schema`, `stale`).
+Korgi ületamine tagastab `{ status: "too_large" }` ja jätab vahemälu puutumata, järgides sama mittepurustavat mustrit nagu iga teine sünkroonimistõrge (`invalid_signature`, `invalid_schema`, `stale`).
+
+---
+
+## Majutus- ja söödaleping
+
+Ametlik Radari host on staatiline sait. See avaldab allkirjastatud JSON failid ega tee nende sisu kohta päringupõhiseid otsuseid. OmniRoute kontrollib Ed25519 signatuuri täpsete vastusebaitide kaudu enne voo analüüsimist või vahemällu salvestamist. Vaadake [Turvamudel](#security-model).
+
+Voo host vastab neile päringutele. Vaja on ainult kataloogi.
+
+| Taotlus                     | Mida OmniRoute loeb                                              |
+| --------------------------- | ---------------------------------------------------------------- |
+| `GET /v1/catalog/latest`    | Allkirjastatud tasuta näidiskataloog.                            |
+| `GET /v1/referrals/latest`  | Allkirjastatud viitelinkide voog.                                |
+| `GET /v1/promotions/latest` | Allkirjastatud reklaamide voog.                                  |
+| `GET /v1/offers/latest`     | Allkirjastatud pärand pakub voogu.                               |
+| `GET /v1/intel/latest`      | Signeeritud Inteli voog.                                         |
+| `GET /health`               | Tähevärava staatus `starGate`. See vastus ei ole allkirjastatud. |
+
+Lepingul on kolm päist.
+
+| Päis                         | Suund             | Leping                                                                                   |
+| ---------------------------- | ----------------- | ---------------------------------------------------------------------------------------- |
+| `x-omniroute-feed-signature` | Vastus            | Base64 Ed25519 signatuur täpsete kehabaitide kohta igas allkirjastatud voos.             |
+| `x-omniroute-feed-tier`      | Vastus            | Ühilduvusmärgis. Vaadake [Tiers](#tiers-community-and-live).                             |
+| `x-omniroute-radar-schema`   | Kataloogi taotlus | OmniRoute saadab `2`. Ametlik host teenindab sama skeemi v2 faili koos sellega või ilma. |
+
+### Versioonid ja avaldamissagedus
+
+Ametlik väljaandja tuletab kataloogi `version` avaldamise UTC minutist. Vorming on `YYYY.MM.DD.n`, kus `n` on 100 pluss keskööst UTC möödunud minutid. Hilisem minut annab kõrgema versiooni, nii et iga väljaanne läbib [versioonipõhja](#version-floor) isegi siis, kui kataloogiandmed ei muutunud. Ametlik võõrustaja avaldab vähemalt kord päevas.
+
+Pärast lubamist kontrollib OmniRoute oma vahemälu vanust iga tund. See laadib 24 tunni pärast uuesti alla kataloogi, pärandpakkumised ja Inteli. Soovitustel ja reklaamidel on kuuetunnine aken.
+
+### Kataloogi lisaväljad
+
+`totals.rowSum`, `totals.socialGatedTokensPerMonth` ja `priceReference` on kataloogi valikulised täiendused. Kui üks neist valideerimine ebaõnnestub, käsitleb klient seda puuduvana ja aktsepteerib siiski voogu. `priceReference` on objekt, millel on kaks positiivset numbrit `yearlyUsd` ja `lifetimeUsd` ning `checkedAt` kuupäev `YYYY-MM-DD` -vormingus.
+
+### Väravatega read
+
+Ametlik väljaandja annab kataloogirea, mis loetleb `gates` ja `budget.kind` `rate_only`, mis ei hõlma igakuist jaotust. Kui piiratud kvoot on teada, kannab rida seda eraldi `gatedTokensPerMonth` koos valikulise `gatedPoolId`. OmniRoute kasutab seda summat ainult siis, kui real on värav peale `new-accounts-only`.
 
 ---
 
 ## Tasemed: `community` ja `live`
 
-Voo skeem sisaldab välja `tier: "community" | "live"`, mille määrab **serveripoolselt**
-vooteenus päringu alusel (toetajavõtme olemasolu ja kehtivus) — klient ei määra kunagi
-ise oma taset.
+Staatiline host avaldab ühe allkirjastatud faili voo kohta. Iga klient, kes saab voogu tuua, saab sama sisu. Tase on ühilduvusmärgis. Host saadab `community` koos kataloogi ja soovitustega ning `live` kampaaniate, pärandpakkumiste ja Inteliga. Kataloogiskeem aktsepteerib endiselt mõlemat väärtust.
 
-- **`community`** — tasuta kataloog, mis jääb värskeimatest andmetest ligikaudu 30 päeva
-  maha. Selle saab autentimata või kehtetu võtmega päring.
-- **`live`** — värskeim kataloog, mida pakutakse kehtivat toetajavõtit sisaldavatele
-  päringutele.
+Kui tärnide jõustamine on aktiivne, vajab tärniga piiratud voo taotlus kehtivat pääset. Kui teenus lükkab taotluse tagasi kehtiva pääsme puudumise tõttu, võib sünkroonimine tagastada `star_required` ja säilitada olemasoleva vahemälu.
 
-**Kehtetu või aegunud toetajavõtme korral kasutatakse `community` taset — see ei ole
-kunagi viga.** Sünkroonimistee eristab ainult signatuuri-, skeemi- ja versioonitõrkeid (kõik
-taastatavad ning ükski neist ei ole puhverdatud olekule fataalne) edukast tulemusest `{ status:
-"updated", version, tier }`. Kliendil ei ole vaja käsitleda tasemepõhist veateed.
+### Kuidas OmniRoute serveerimistaset loeb
 
-### Pakutav tase pärineb vastuse päisest, mitte allkirjastatud kehast
+Esitatud tase pärineb `x-omniroute-feed-tier` vastuse päisest. Ametlikus hostis on allkirjastatud kataloogi kehas kirjas `live` ja päises `community`. OmniRoute usaldab päist.
 
-Allkirjastatud voo **keha** väli `tier` on alati `"live"` — vooteenus väljastab
-**iga versiooni kohta kaks allkirjastatud artefakti**: live sisaldab praeguseid kampaaniaid ja community
-jätab need välja. Iga artefakt allkirjastatakse selle täpsete baitide põhjal. Keha ei ole endiselt
-kasutusõiguse otsuse allikas; päringu jaoks tegelikult valitud tase edastatakse
-**vastuse päises `x-omniroute-feed-tier`**, mille server määrab päringu
-`Authorization` võtme põhjal.
+Kataloogi ja viidete puhul aktsepteerib `parseServedTierHeader()` `community` või `live`. Kui päis puudub või on kehtetu, kasutab kataloogilugeja allkirjastatud keha `tier` välja ja viitelugeja `community`. OmniRoute salvestab lahendatud väärtuse vahemällu ja näitab seda armatuurlaual.
 
-`syncRadar()` (`src/lib/radar/sync.ts::parseServedTierHeader()`) on ainus koht,
-kus määratakse tase, mida klient peaks usaldama:
-
-1. Sõelu `x-omniroute-feed-tier` skeemiga `RadarTierSchema` (Zod) — puuduvat päist või
-   väärtust, mis ei ole täpselt `"community"` ega `"live"`, käsitletakse kui **puuduvat**
-   (seda ei usaldata kunagi muutmata kujul puhvrisse ega kasutajaliidesesse; see hõlmab ka vanemaid
-   vooservereid, mis on päisest varasemad).
-2. Kasuta allkirjastatud keha välja `tier` (alati `"live"`) ainult siis, kui 1. samm
-   ei anna tulemust.
-3. Lahendatud tase puhverdatakse ja tagastatakse kujul `{ status: "updated",
-version, tier }` — juhtpaneel kuvab just seda väärtust, mitte kunagi keha töötlemata
-   välja.
+Pakkumiste puhul on päises nõutav `live` ja mis tahes muu väärtuse puhul tagastatakse `wrong_tier`. Pärandpakkumised ja Intel ei loe päist. Nad salvestavad `live` kui nõustuvad allkirjastatud vooga.
 
 ---
 
-## Lugemisaegse ülekihi liitmise reeglid
+## Star avamine
 
-`applyFeed()` (`src/lib/radar/applyFeed.ts`) liidab puhverdatud voo **staatilise alusandmestiku
-peale** **lugemise ajal** funktsioonis `getRadarCatalog()`. Alusandmestiku massiivi
-(`FREE_MODEL_BUDGETS`) ei muudeta kunagi — igal väljakutsel arvutatakse värske
-`MergedEntry[]`.
+Voo `GET /health` teatab `starGate` koos `mode` (`off` või `enforce`) ja `enforceAfter` (ajatempel või `null`). Juurdepääs muutub ainult siis, kui kanaliserver määrab `mode` väärtuseks `enforce` ja mis tahes `enforceAfter` ajatempel on saavutatud. Kui `enforceAfter` on seatud väärtusele `null`, algab jõustamine kohe.
+
+Kui jõustamine algab, nõuavad reaalajas kataloogi värskendused, tutvustused, pakkumised ja Intel [OmniRoute GitHub hoidlas](https://github.com/cheaper-inference/OmniRoute) tärni. Avalikud lehed, kataloogi kokkuvõtted ja metoodika, viited ja sööda tervis on avatud ilma tärnita. Väljaannete kataloog jääb samuti kättesaadavaks. Marsruutimine, `/v1/models` ja `auto` kasutavad väljalaskekataloogi.
+
+### Volitage ja kinnitage
+
+1. Valige** Avage GitHub abil** avamiskaardi ilmumisel Radari või Free Tiersi armatuurlaual. Käivitage terminalis `omniroute radar star`.
+2. Sisestage [github.com/login/device](https://github.com/login/device) kuvatav kood ja autoriseerige seade. GitHub seadme voog ei taotle OAuth ulatuse kasutamist.
+3. OmniRoute saadab märgi Radari toiteserverisse. Radar kontrollib teie tähte ja tagastab allkirjastatud passi. Armatuurlaud proovib uuesti sünkroonida, kui kontroll õnnestub ja sünkroonimine on lubatud. Kui radar ei leia tähte, märkige hoidla tärniga ja valige** Kontrollige uuesti** või kasutage salvestatud märgi taaskasutamiseks `--recheck`.
+
+OmniRoute kutsub `POST https://github.com/login/device/code` koodi küsimiseks ja `POST https://github.com/login/oauth/access_token` märgi küsimiseks. Radar tegeleb hoidla-tähekontrolliga oma vooserveris. Sünkroonimise ajal proovib OmniRoute uuendada pääsme aegumise ajal või pärast seda, kui voog teatab, et see aegus.
+
+### Ladustamine ja eemaldamine
+
+OmniRoute salvestab loa, GitHub loa, sisselogimise ja loa aegumise kohalikus SQLite `radar_settings` tabelis. See krüpteerib passi ja loa puhkeolekus, kui `STORAGE_ENCRYPTION_KEY` on konfigureeritud. Ilma selle võtmeta salvestab see need lihttekstina. Vooserver ei säilita luba ega passi.
+
+Volituse eemaldamiseks käivitage `omniroute radar star --forget` või saatke armatuurlauale autentitud `DELETE /api/radar/star`. Mõlemad kustutavad salvestatud pääsme ja loa koos sisselogimise ja passi aegumisega. Radari sünkroonimise väljalülitamine kustutab ka need.
+
+### CLI valikud
+
+| Võimalus    | Käitumine                                                           |
+| ----------- | ------------------------------------------------------------------- |
+| `--status`  | Näita praegust avamisolekut.                                        |
+| `--forget`  | Tühjendage kohalik volitus.                                         |
+| `--recheck` | Kinnitage täht uuesti salvestatud märgiga.                          |
+| `--json`    | Kirjutage tulemus kujul JSON. Saatke seadme viip aadressile stderr. |
+
+Kasutage kutsumise kohta ühte järgmistest: `--status`, `--forget` või `--recheck`. `--json` saab kombineerida ükskõik millisega neist.
+
+### Kohalikud armatuurlaua marsruudid
+
+Need marsruudid nõuavad autentimist ja lubatud `RADAR_ENABLED` lippu.
+
+| meetod   | Marsruut                  | Käitumine                                                   |
+| -------- | ------------------------- | ----------------------------------------------------------- |
+| `POST`   | `/api/radar/star/start`   | Käivitage seadme autoriseerimine ja tagastage kasutajakood. |
+| `POST`   | `/api/radar/star/poll`    | Küsitlus volituse saamiseks ja tärni kinnitamine.           |
+| `POST`   | `/api/radar/star/recheck` | Kinnitage tärn salvestatud märgi abil.                      |
+| `DELETE` | `/api/radar/star`         | Tühjendage salvestatud volitus.                             |
+
+---
+
+## Lugemise ajal toimuva ülekatte ühendamise reeglid
+
+`applyFeed()` (`src/lib/radar/applyFeed.ts`) ühendab vahemällu salvestatud voo **lugemise ajal** staatilise baasiga funktsioonis `getRadarCatalog()`. Baasmassiivi (`FREE_MODEL_BUDGETS`) ei muudeta kunagi — iga väljakutse korral arvutatakse värskelt `MergedEntry[]`.
 
 Neli reeglit tähtsuse järjekorras:
 
-1. **Voog ei kirjuta kunagi kohalikku ülekirjutust üle.** Väljade kaupa: kui operaator on
-   kirje välja kohandanud (`localOverrides` kaart, mille võti on `provider:modelId`),
-   jäetakse voo vastava välja väärtus vahele — operaatori väärtus jääb peale.
-2. **`enabled: false` keelab kirje ja säilitab päritolu.** Kirje välja lülitav
-   vookirje määrab liidetud tulemuses `enabled: false` ja `disabledBy: "radar"`,
-   et kasutajaliides saaks selgitada, _miks_ kirje muutus saadaval olevast keelatuks.
-3. **Kasutaja lisatud kirje, mida voos ei ole, jääb puutumatult alles.** Kirjed, mis
-   eksisteerivad ainult alusandmestikus (või lisati kohalikult) ja millele ei vasta ükski vookirje,
-   edastatakse muutmata kujul.
-4. **Hauakiviga tähistatud kirjet ei taastata kunagi.** Kui operaator kustutas kirje
-   sõnaselgelt (`tombstones` kogum), ei too voo hilisemas versioonis uuesti lisatud
-   `provider:modelId` seda tagasi.
+1. **Voog ei kirjuta kohalikku alistust üle.** Väljapõhiselt: kui operaator on kirje välja kohandanud (`localOverrides` map, võtmega `provider:modelId`), jäetakse voo väärtus selle konkreetse välja puhul vahele — kehtima jääb operaatori väärtus.
+2. **`enabled: false` keelab kirje koos päritoluandmetega.** Kirje välja lülitav voo-kirje määrab ühendatud tulemuses `enabled: false` ja `disabledBy: "radar"`, et kasutajaliides saaks selgitada, _miks_ muutus kirje saadaolevast keelatuks.
+3. **Kasutaja lisatud kirje, mida voos ei ole, säilib muutmata.** Kirjed, mis eksisteerivad ainult baasis (või lisati kohalikult) ja millel puudub vastav voo-kirje, läbivad muutmata kujul.
+4. **Tombstoned-kirjet ei taasaktiveerita kunagi.** Kui operaator kustutas kirje sõnaselgelt (`tombstones` set), ei too voog seda hilisemas versioonis `provider:modelId` uuesti lisamisel tagasi.
 
-Muudetavad väljad ja hauakivid talletatakse tabelis
-`radar_local_model_state` (migratsioon `153_radar_local_model_state.sql`). Avalik andmebaasiadapter
-(`src/lib/db/radar.ts`) teisendab need read `localOverrides` kaardiks ja
-`tombstones` kogumiks, mida kasutab `applyFeed()`; tootmiskeskkonna `getRadarCatalog()` laadib selle oleku
-pärast funktsioonilipu, puhvri ja skeemi kontrollide läbimist. Operaator saab muuta ainult välju `displayName` ja
-`enabled`. Teenusepakkuja/mudeli identiteeti, voo päritolu, kvooti, võimekusi, kasutustingimusi
-ega seadistusandmeid ei saa selle liidese kaudu muuta.
+Muudetavad väljad ja tombstone'id salvestatakse
+`radar_local_model_state` (migratsioon `153_radar_local_model_state.sql`). Avalik DB-adapter (`src/lib/db/radar.ts`) teisendab need read `localOverrides` map'iks ja `tombstones` hulgaks, mida `applyFeed()` kasutab; tootmiskeskkonna `getRadarCatalog()` laadib selle oleku pärast lipu-, vahemälu- ja skeemikontrollide läbimist. Operaator saab muuta ainult välju `displayName` ja `enabled`. Teenusepakkuja/mudeli identiteeti, voo päritoluandmeid, kvooti, võimalusi, teenusetingimusi ja seadistusandmeid ei saa selle liidese kaudu kirjutada.
 
-Juhtpaneel pakub nelja kohalikku toimingut:
+Töölaud pakub nelja kohalikku toimingut:
 
 - **Muuda** muudab kohalikku kuvatavat nime ja lubatud olekut.
-- **Lähtesta kohalikud muudatused** tühjendab mõlemad muudetavad väljad hauakivi muutmata.
-- **Peida** loob hauakivi, et hilisemad voovärskendused ei saaks rida uuesti luua.
-- **Taasta** eemaldab hauakivi; eraldi salvestatud ülekirjutus jääb kehtima.
+- **Lähtesta kohalikud muudatused** eemaldab mõlemad muudetavad väljad, muutmata tombstone'i.
+- **Peida** loob tombstone'i, nii et hilisemad voo värskendused ei saa rida uuesti luua.
+- **Taasta** eemaldab tombstone'i; eraldi salvestatud alistus jääb kehtima.
 
-Voo `enabled: false` jääb ohutuserandiks: see on aegunud kohaliku
-`enabled: true` suhtes ülimuslik, hoiab liidetud kirje keelatuna ja salvestab `disabledBy: "radar"`.
+Voo `enabled: false` jääb turvaerandiks: see on vananenud kohaliku `enabled: true` väärtuse suhtes ülimuslik, jätab ühendatud kirje keelatuks ja salvestab `disabledBy: "radar"`.
 
-Kataloogi väljaanded kasutavad `schemaVersion: 2`. `contextWindow` ning väljad `tools`, `vision` ja
-`thinking` on üksteisest sõltumatult `number | null` / `boolean | null`: `null` tähendab teadmata väärtust,
-samas kui `false` tähendab, et D16-kinnitatud ametlik teenusepakkuja allikas ütleb sõnaselgelt, et võimekus puudub.
-OmniRoute'i sisemise registri või mudelispetsifikatsiooni lippe ei muudeta kunagi otse voo faktideks. Klient
-aktsepteerib endiselt v1 hetktõmmiseid; kuna vana koostaja kasutas puudumise kohatäitena väärtust `false`, normaliseeritakse
-v1 `false` teadmata väärtuseks, samas kui v1 `true` jääb faktiks. Tundmatute skeemiversioonide korral tõrjutakse andmed
-turvaliselt ja viimane kehtiv puhver jääb kättesaadavaks. Igal v2 mudelil, millel on nullist erinev konteksti- või
-võimekuseväärtus, peab olema autentimisandmeid mittenõudev HTTPS-i `metadataEvidenceUrls[]`; vastasel juhul skeemi valideerimine
-nurjub ja puhvrit ei asendata. Kataloogitabel kuvab kõiki kolme olekut kujul `✓`, `✕` ja `?`.
+Kataloogi publikatsioonid kasutavad `schemaVersion: 2`. `contextWindow` ning iga `tools`, `vision` ja
+`thinking` puhul on väärtus sõltumatult `number | null` / `boolean | null`: `null` tähendab, et väärtus on teadmata, samas kui
+`false` tähendab, et D16-ga kinnitatud ametlik teenusepakkuja allikas ütleb sõnaselgelt, et võimalus puudub.
+Sisemisi OmniRoute'i registri-/mudelispetsifikatsiooni lippe ei edastata otse voo faktidena. Klient aktsepteerib endiselt v1 hetktõmmiseid; kuna vana koostaja kasutas puudumise kohatäitena väärtust `false`, normaliseeritakse v1 `false` tundmatuks, samal ajal kui v1 `true` jääb faktiliseks väärtuseks. Tundmatud skeemiversioonid suletakse tõrkekindlalt ning viimane kehtiv vahemälu jääb kättesaadavaks. Iga v2 mudel, mille konteksti- või võimaluseväli ei ole null, peab sisaldama mandaadivabu HTTPS-i `metadataEvidenceUrls[]`; vastasel juhul skeemi valideerimine ebaõnnestub ja vahemälu ei asendata. Kataloogitabel kuvab kõiki kolme olekut märkidega `✓`, `✕` ja `?`.
 
 ### Juhendatud kombinatsioonid ja MCP-juurdepääs
 
-Kinnitatud `familyId` väärtused säilivad lugemisaegses ülekihis ja juhivad puhast
-moodulit `buildRadarComboSuggestions()` (`src/lib/radar/comboSuggestions.ts`). Mudeliperekonda soovitatakse
-ainult siis, kui vähemalt kahel erineval teenusepakkujal on aktiivsed ühendused ja nad pakuvad täpselt kureeritud mudeli
-ID-d. Keelatud mudelid, mitteaktiivsed teenusepakkujad, puuduvad mudeli ID-d, ühe liikmega perekonnad ja mitmetähenduslikud
-aliase või prefiksi vasted tõrjutakse turvaliselt. Soovitused kasutavad olemasolevat `priority` strateegiat, järjestades
-suurima korduva kuueelarve esimeseks; kasutajaliides loob need ainult päringu `POST /api/combos` kaudu.
+Kinnitatud `familyId` väärtused säilivad lugemise ajal rakendatava ülekatte järel ja juhivad puhast
+`buildRadarComboSuggestions()` moodulit (`src/lib/radar/comboSuggestions.ts`). Perekonda soovitatakse
+ainult siis, kui vähemalt kahel erineval teenusepakkujal on aktiivsed ühendused ja nad pakuvad täpselt kureeritud mudeli ID-d.
+Keelatud mudelid, mitteaktiivsed teenusepakkujad, puuduvad mudeli ID-d, üksikliikmega perekonnad ning mitmetähenduslikud aliase-/prefiksivasted suletakse tõrkekindlalt. Soovitused kasutavad olemasolevat
+`priority` strateegiat, järjestades esmalt suurima korduva kuueelarvega kirje; kasutajaliides loob need ainult
+`POST /api/combos` kaudu.
 
 Juhendatud kasutajaliides asub aadressil `/dashboard/radar/combos`. See loeb ainult kohalikke
-lõpp-punkte `GET /api/radar/catalog` ja `GET /api/combos/builder/options`. See ei käivita kunagi Radari sünkroonimist,
-ei loe teenusepakkuja identimisteavet ega kirjuta otse kombinatsioonide andmebaasi.
+`GET /api/radar/catalog` ja `GET /api/combos/builder/options` lõpp-punkte. See ei käivita kunagi Radari sünkroonimist,
+ei loe teenusepakkuja mandaate ega kirjuta otse kombinatsioonide andmebaasi.
 
-MCP kliendid saavad sama kohalikku projektsiooni lugeda tööriistaga `omniroute_radar_catalog` (`read:radar`). Valikulisi
-filtreid `provider`, `familyId` ja `enabledOnly` rakendatakse pärast ühte kohalikku
-`GET /api/radar/catalog` päringut. Selle piiratud väljund sisaldab kataloogi metaandmeid ning teenusepakkujat/mudelit,
-kuvatavat nime, `familyId` väärtust, kvooti, võimekusi, lubatud olekut, päritolu ja `disabledBy` väärtust; seadistus-URL-e,
-samme, ühendusi, e-posti aadresse, võtmeid ega soovitusandmeid ei tagastata kunagi. See tööriist on
-kirjutuskaitstud ega kutsu kunagi välja `/api/radar/sync`.
+MCP-kliendid saavad lugeda sama kohalikku projektsiooni tööriistaga `omniroute_radar_catalog` (`read:radar`). Valikulisi
+`provider`, `familyId` ja `enabledOnly` filtreid hinnatakse pärast üht kohalikku
+`GET /api/radar/catalog` lugemist. Selle suletud väljund sisaldab kataloogi metaandmeid ning teenusepakkujat/mudelit,
+kuvatavat nime, `familyId` väärtust, kvooti, võimalusi, lubatud olekut, päritolu ja `disabledBy` väärtust; seadistamise URL-e,
+samme, ühendusi, e-posti aadresse, võtmeid ja soovitusandmeid ei tagastata kunagi. See tööriist on
+ainult lugemiseks ega kutsu kunagi välja `/api/radar/sync`.
+Kui vahemällu salvestatud voog on paigaldatud kataloogist vanem, on `meta.olderThanRelease` väärtus `true` ja
+tööriist tagastab paigaldatud kataloogi mudelid, rakendades kohalikke alistusi ja tombstone'e.
 
-### Päritolutähised
+### Päritolumarkerid
 
-Iga ühendatud kirje sisaldab välja `origin`, mida kasutajaliides kuvab märgina:
+Iga ühendatud kirje sisaldab välja `origin`, mida kasutajaliides kuvab märgisena:
 
-- `"baseline"` — staatilise väljalaskekataloogiga võrreldes muutmata.
+- `"baseline"` — muutmata staatilisest väljalaske kataloogist.
 - `"radar"` — voog värskendas üht või mitut välja.
-- `"local"` — operaator on sellele kirjele määranud vähemalt ühe kohaliku alistuse (kohalikud
-  alistused on reegli 1 kohaselt alati voo suhtes ülimuslikud, olenemata sellest, mida voog ütleb).
+- `"local"` — operaatoril on selle kirje jaoks vähemalt üks kohalik alistus (kohalikud
+  alistused on 1. reegli kohaselt voo suhtes alati ülimuslikud, olenemata sellest, mida voog ütleb).
 
 ---
 
-## Kohalikud liidesed — ei ole kunagi voo puhverserver
+## Kohalikud pinnad — ei ole kunagi sööda puhverserver
 
-Allolevad kohalikud Radari marsruudipered toetavad kasutajaliidest kataloogis `src/app/api/radar/`:
+Allpool olevad kohalikud radari marsruudi perekonnad tagavad UI `src/app/api/radar/` all:
 
-| Marsruut                       | Meetod | Otstarve                                                                                                                         |
-| ------------------------------ | ------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `/api/radar/catalog`           | GET    | Tagastab kohalikust vahemälust ühendatud kataloogi (`getRadarCatalog()`).                                                        |
-| `/api/radar/sync`              | POST   | Käivitab serveri poolel `syncRadar()`; tagastab saadud oleku.                                                                    |
-| `/api/radar/settings`          | GET    | Tagastab `{ optIn, hasSupporterKey, supporterKeyMasked }` — mitte kunagi töötlemata võtit.                                       |
-| `/api/radar/settings`          | POST   | Määrab osalemise valiku ja/või (krüpteeritud) toetajavõtme.                                                                      |
-| `/api/radar/referrals`         | GET    | Tagastab kohalikust vahemälust `{ fixed, campaigns, tier }` — vt allpool jaotist [Soovituslingid](#referral-links-free-credits). |
-| `/api/radar/offers`            | GET    | Tagastab kontrollitud kohalikust reaalaja vahemälust aktiivsed pakkumised; toetajavõtit ei tagastata kunagi.                     |
-| `/api/radar/offers/sync`       | POST   | Käivitab serveripoolse, ainult reaalajavõtit kasutava `syncRadarOffers()` konveieri.                                             |
-| `/api/radar/intel`             | GET    | Tagastab kontrollitud kohaliku reaalaja Inteli koos toetaja tuvastamise tõeväärtusega; mitte kunagi identiteeti ega võtit.       |
-| `/api/radar/intel/sync`        | POST   | Käivitab serveripoolse, ainult reaalajavõtit kasutava `syncRadarIntel()` konveieri.                                              |
-| `/api/radar/status`            | GET    | Tagastab kataloogi, soovituste, pakkumiste ja Inteli kohalike sätete/vahemälu kirjutuskaitstud oleku ilma saladusteta.           |
-| `/api/radar/sync-all`          | POST   | Käivitab kõik neli serveripoolset sünkroonimismoodulit ja tagastab iga voo kohta eraldi oleku.                                   |
-| `/api/radar/local-model-state` | GET    | Loetleb redigeerimis- ja taastamisjuhtelementide jaoks püsivad alistused ja hauakivid.                                           |
-| `/api/radar/local-model-state` | PATCH  | Määrab või eemaldab valideeritud `displayName`/`enabled` alistusväljad.                                                          |
-| `/api/radar/local-model-state` | PUT    | Loob või eemaldab hauakivi väärtusega `{ provider, modelId, tombstoned }`.                                                       |
-| `/api/radar/local-model-state` | DELETE | Eemaldab redigeeritavad alistusväljad, säilitades kõik hauakivid.                                                                |
+| Marsruut                              | meetod | Eesmärk                                                                                                                          |
+| ------------------------------------- | ------ | -------------------------------------------------------------------------------------------------------------------------------- |
+| `/api/radar/catalog`                  | GET    | Tagastab ühendatud kataloogi (`getRadarCatalog()`) kohalikust vahemälust.                                                        |
+| `/api/radar/sync`                     | POST   | Käivitab `syncRadar()` serveripoolse; tagastab saadud oleku.                                                                     |
+| `/api/radar/settings`                 | GET    | Tagastab `{ optIn }`.                                                                                                            |
+| `/api/radar/settings`                 | POST   | Määrab `{ optIn: boolean }` lubamise.                                                                                            |
+| `/api/radar/referrals`                | GET    | Tagastab `{ fixed, campaigns, tier }` kohalikust vahemälust — vt allpool [viitelinke](#referral-links-free-credits).             |
+| `/api/radar/promotions`               | GET    | Tagastab `{ promotions, meta }` kohalikust reklaamide vahemälust.                                                                |
+| `/api/radar/promotions/sync`          | POST   | Käitab `syncRadarPromotions()` serveripoolt, kui see on lubatud.                                                                 |
+| `/api/radar/promotions/{id}/feedback` | POST   | Kui Radari sünkroonimine on lubatud, esitab anonüümse `works` või `ended` hääle.                                                 |
+| `/api/radar/offers`                   | GET    | Tagastab aktiivsed kirjed pärandpakkumiste vahemälust.                                                                           |
+| `/api/radar/offers/sync`              | POST   | Käitab `syncRadarOffers()` serveripoolt, kui see on lubatud.                                                                     |
+| `/api/radar/intel`                    | GET    | Tagastab kontrollitud kohaliku Inteli ja selle vahemälu metaandmed.                                                              |
+| `/api/radar/intel/sync`               | POST   | Kui see on lubatud, käivitab `syncRadarIntel()` serveripoolne funktsioon.                                                        |
+| `/api/radar/status`                   | GET    | Tagastab kataloogi, viidete, pakkumiste ja Inteli jaoks kirjutuskaitstud kohaliku settings/cache oleku ilma saladusteta.         |
+| `/api/radar/sync-all`                 | POST   | Käitab serveripoolset sünkroonimist kataloogide, viidete, pärandpakkumiste, tutvustuste ja Inteli jaoks. Tagastab iga voo oleku. |
+| `/api/radar/local-model-state`        | GET    | Loendid säilisid edit/restore juhtelementide alistamise ja hauakivide kohta.                                                     |
+| `/api/radar/local-model-state`        | PATCH  | Määrab või tühjendab kinnitatud `displayName`/`enabled` alistamise väljad.                                                       |
+| `/api/radar/local-model-state`        | PUT    | Loob või eemaldab `{ provider, modelId, tombstoned }` abil hauakivi.                                                             |
+| `/api/radar/local-model-state`        | DELETE | Kustutab redigeeritavad alistamise väljad, säilitades samal ajal kõik hauakivid.                                                 |
 
-**Range reegel: need marsruudid ei vahenda kunagi vooteenust puhverserverina.** Brauser suhtleb ainult
-kohaliku OmniRoute'i serveriga. Neli Radari teenusega suhtlevat moodulit on
-`src/lib/radar/sync.ts` (kataloog), `src/lib/radar/referralsSync.ts` (soovitused) ja
-`src/lib/radar/offersSync.ts` (pakkumised) ning `src/lib/radar/intelSync.ts` (Intel); need kõik töötavad
-serveri poolel, mitte kunagi kliendi poolel. See hoiab
-voo URL-i ja kõik toetajavõtmed täielikult kliendile nähtavast võrguliiklusest eemal.
+Brauser suhtleb kohaliku OmniRoute serveriga. Voo allalaadimine toimub serveripoolses vormingus `src/lib/radar/sync.ts`, `referralsSync.ts`, `offersSync.ts`, `promotionsSync.ts` ja `intelSync.ts`.
 
-Kõik Radari lõpp-punktid tagastavad `404`, kui `RADAR_ENABLED` on välja lülitatud (vt
-eespool jaotist [Lipp](#flag-radar_enabled-default-off), ning marsruudi veavastused läbivad
-`buildErrorBody()`/`sanitizeErrorMessage()` vastavalt kogu hoidlat hõlmavale vigade sanitiseerimise reeglile
-(`docs/security/ERROR_SANITIZATION.md`).
+Kõik Radari lõpp-punktid tagastavad `404` kui `RADAR_ENABLED` on välja lülitatud (vt [lipp](#flag-radar_enabled-default-off) ülal), ja suunavad vea vastused `buildErrorBody()`/`sanitizeErrorMessage()` kaudu repoülese veapuhastusreegli (`docs/security/ERROR_SANITIZATION.md`) alusel.
 
 ### Autentimine
 
-Kõik Radari lõpp-punktid nõuavad autentimist funktsiooni `isAuthenticated()`
-(`src/shared/utils/apiAuth.ts`) kaudu — juhtpaneeli seansiküpsise või haldusalasse piiratud
-API-võtmega; sama kontroll kaitseb ülejäänud `/api/settings/*` marsruute. Väljalülitatud lipu
-`404` kontroll käivitatakse alati **enne** autentimiskontrolli, nii et installatsioon, milles `RADAR_ENABLED`
-on välja lülitatud, jääb bait-baidi haaval identseks (autentimisviipa ei kuvata pelgalt selleks, et teada saada, et liidest pole olemas);
-kui lipp on sisse lülitatud, saab autentimata päring enne mis tahes andmebaasist lugemist või sinna
-kirjutamist vastuseks `401`. `GET /api/radar/settings` ei tagasta autentimisolekust olenemata
-kunagi töötlemata toetajavõtit — ainult selle maskitud kuju ja tõeväärtuse `hasSupporterKey`.
+Kõik Radari lõpp-punktid nõuavad autentimist `isAuthenticated()` (`src/shared/utils/apiAuth.ts`) — kaudu armatuurlaua seansiküpsisega või haldusulatusega API võtmega, mis on sama värav, mis kaitseb ülejäänud `/api/settings/*`. Lipuga välja lülitatud `404` kontroll töötab alati** enne** autentimiskontroll, nii et installimine väljalülitatud `RADAR_ENABLED` -ga jääb baitide identseks (pole autentimisviipa, et teada saada, et pinda ei eksisteeri); kui lipp on sisse lülitatud, saab autentimata päring `401` enne DB lugemist või kirjutamist.
+
+`GET /api/free-tier/summary` teenindab armatuurlaual kasutatavat vabatasemelist kataloogi. Praegune Radari ülekate on saadaval igale helistajale. Väljalaskekataloog toimib tagavarana, kui praegune ülekate pole saadaval. Olemasolevad kogusummad ja `perModel` au `?excludeTosAvoid=1`. Eksemplari kasutus ja ülejäänud märgid on saadaval ainult autentimisega.
+
+- `source` annab kataloogi `kind` (`release` või `radar`), `version`, `generatedAt` ja `servedAt` UTC. Väljalaske puhul on `version` `null` ja `generatedAt` on väljalaskekataloogi kureerimiskuupäev.
+- `realTokens` loendab sobilikud korduvad märgid, kusjuures iga jagatud kvoot loetakse üks kord, välja arvatud ToS-`avoid` kirjed. `socialGatedTokens` teatab sotsiaalsete väravate taga olevast eraldi kogusummast. Mõlemad kasutavad esitatavat kataloogi ja rakendavad avaliku pealkirja reegleid sõltumata päringufiltrist.
+- `rowSum` sisaldab `row-sum-v1` meetodit `liveTokens`, `retiredTokens`, `totalTokens` ja `retiredShare`. See lisab ridade kaupa korduvad kvoodid, sealhulgas sobivad lõppenud pakkumised. `rowSumSource` identifitseerib sööda või väljalaske arvutuse. Puuduv või toetamata voomeetod kasutab väljalaskearvutust. Kliendid peaksid kuvama rea summa koos `realTokens` ainult siis, kui `rowSumSource` vastab `source.kind`.
+- `priceReference` on `{ yearlyUsd, lifetimeUsd, checkedAt }`, kui esitatav Radari voog sisaldab kehtivat viidet. See on `null` muidu. `checkedAt` kasutab `YYYY-MM-DD`.
+- Iga `perModel` rida sisaldab `inRelease` tarnitava tasuta mudelikataloogi liikmesuse jaoks ja `routable` teenusepakkuja liikmesuse jaoks kohalikus registris.
+- `activePromotions` teatab `{ tokens, count, nextExpiry, asOf }` kohalikust reklaamide vahemälust. See on `null`, kui radar on keelatud või vahemälu pole saadaval. Sobivuse reeglid on loetletud jaotises [Kampaaniad](#promotions).
+
+### Kuidas saata müügivihjet
+
+Kasutage [GitHub Radari müügivihje vormi,](https://github.com/cheaper-inference/OmniRoute/issues/new?template=promotion_lead.yml) et teavitada meid teenusepakkuja pakkumisest. Sisestage teenusepakkuja nimi, pakkumise link selle saidil ja pakkumise sisu. Kui teenusepakkujal pakkumise lehte pole, linkige tema kodulehele ja selgitage üksikasjades, kus pakkumist nägite.
+
+Lisage lõppkuupäev, kui see on teile teada, kus te pakkumist nägite, ja eraldi allika link, kui see on olemas. Täitke mõlemad kinnitused. Preemia märkeruut on valikuline. Viitamislingi ja soovitusprogrammi tingimuste väljad on nii valikulised kui ka avalikud.
+
+Isik kontrollib iga müügivihjet enne pakkumise avaldamist.
+
+### Pakub klubi poliitikat
+
+1. Postitus on juht, mitte tõend. Kontrollime iga pakkumist enne nimekirja kandmist. Kui leiame selle teenusepakkuja saidilt, saab see märgi "Kinnitatud" ja kontrollimise kuupäeva. Kui me seda sealt ei leia, võib see siiski lisada loendisse, märgituna kinnitamata.
+2. Mis saab sisse: registreerumiskrediidid, korduvad krediidid, ajaliselt piiratud pakkumised, piiratud aja tasuta mudelid, teenusepakkuja ametliku soovitusprogrammi boonused ja pakkumised, mille üle me ise kokku leppisime.
+3. Mis ei satu kunagi sisse: kolmanda osapoole koodid, jagatud võtmed, lühendatud lingid, lingid väljaspool teenusepakkuja domeeni, mitme konto nipid, arvelduse lüngad, rahakoti ühendamise pakkumised ja kõik, mis vajab kolmanda osapoole tarkvara. Ainult reaalsed pakkumised. Ei mingeid trikke.
+4. Mõned lingid on viitelingid. Enamik on meie omad. Kui soovitate pakkumist, mille me heaks kiidame, ja saadate sellega koos oma soovituslingi, näitame teie linki sellel pakkumisel 7 päeva, kuni programmi tingimused lubavad avalikku postitamist. Pärast seda läheb pakkumine tagasi meie lingile või ametlikule lehele. Igal viitelingil on nupu kõrval kirjas "Viitelink" ja selle kõrval on ametlik link. Loetleme ainult need suunamisprogrammid, mille tingimused lubavad avalikku postitamist.
+5. Pakkumised ei muuda meie tasuta märgiga numbreid. Kui pakkumine on aktiivne, kuvatakse see märgistatud lisana ametliku numbri kohal ja see kaob pärast pakkumise lõppemist. Selle lisa hulka lähevad arvesse ainult pakkumised, mille pakkuja märgib. Dollarikrediidid jäävad dollarites.
+6. Botid leiavad ainult pakkumisi. Inimene kiidab igaüks ükshaaval heaks. Bot võtab pakkumise maha ainult siis, kui see aegub või kui meie kontrollitud leht on kaks korda järjest maas.
+7. Vaikimisi ei säilita me müügivihje saatja nime, käepidet ega teksti. Tahad tasu? Märkige müügivihje vormis ruut, lisage oma viitelink või mõlemad. Esimene inimene, kes saadab kehtivaks osutunud pakkumise, saab pärast pakkumise avaldamist preemia. Teie saadetud viitelink jääb pakkumisele 7 päevaks (vt punkt 4) ja kõik, mida programm selle kaudu registreerumise eest maksab, läheb teile. Mõlemad suunamisväljad on avalikud, nagu ka ülejäänud probleem.
+8. Igaüks saab pakkumise märkida "Töötab" või "Lõppenud". Loendurid kuvatakse kaardil ja lähtestatakse, kui pakkumine muutub või meeskonnaliige selle uuesti heaks kiidab. Kolm või enam häält "Lõpetatud", mis on rohkem kui "Töötab", teisaldage pakkumine meie tšekkide esiossa ja lisage märge "Kontrollime". Hääled ei võta kunagi pakkumist maha. Me ei salvesta, kes hääletas. Hääl säilitab ainult segatud ID ja väärkasutusevastane limiit hoiab teie IP aadressi šifreeritud kujul 10 minutit.
 
 ---
 
-## Toetajate pakkumised
+## Kampaaniad
 
-Pakkumised kasutavad oma allkirjastatud artefakti `GET /v1/offers/latest` ega jaga kunagi kataloogi või
-soovituste vahemälu. Serveri lõpp-punkt nõuab kehtivat aktiivse toetaja Bearer-võtit; kogukonnavarianti
-pole. Seetõttu peatub `syncRadarOffers()` enne võrgupäringut, kui funktsioonilipp on
-välja lülitatud, operaator pole osalemiseks nõusolekut andnud või toetaja võtit pole seadistatud.
+Avatud** Kampaaniad** Radaris, et näha allkirjastatud `GET /v1/promotions/latest` voo pakkumisi. Armatuurlaua leht on `/dashboard/radar/offers`. See peidab kirjed nende lõpuajal ja näitab algus- ja lõppkuupäevi, kui voog need esitab.
 
-Pärast edukat GET-päringut kontrollib klient Ed25519-allkirja vastuse täpsete baitide põhjal,
-valideerib `RadarOffersFeedSchema`, nõuab, et nii allkirjastatud keha kui ka
-`x-omniroute-feed-tier` päis sisaldaksid väärtust `live`, jõustab rangelt uuema punktidega eraldatud versiooni ja alles seejärel
-asendab atomaarselt `radar_offers_cache` vahemälu (migratsioon `144_radar_offers_cache.sql`). Kehtib sama 10 MB
-päise ja voo kogumahupiirang, mida kasutavad teisedki vood. Allkirja-, skeemi-, taseme-, taasesitus-, mahu-, HTTP-
-ja võrgutõrked säilitavad kõik viimase kontrollitud vahemälu.
+Igal kaardil on loetletud tingimused, sealhulgas väravad, näiteks nõutav kaart või telefoninumber. Pakkumised, mis on saadaval ainult teenusepakkuja tööriistas, sisaldavad** Ainult tööriista sees** märk. Kaardid näitavad** Kinnitatud teenusepakkuja lehel** või** Pole kinnitatud** põhineb `verified`. Kontrolli kuupäev kuvatakse eraldi pärast** Kontrollitud teenusepakkuja lehelt** või** Kontrollitud käsitsi** , olenevalt kontrollimeetodist. Krediidid dollarites kuvatakse dollarites. Kui kaardil on viitelink,** Viitamise link** ilmub kõrvale** Registreeruge** . The** Ametlik leht (ei suunata)** link asub selle kõrval.
 
-Suletud pakkumisvorming toetab kolme võrreldavat hüvetüüpi: protsent baaspunktides, krediit
-valuuta väikseimates ühikutes või proovipäevad. Partneripakkumine peab sisaldama sama tüüpi avalikku võrdlusalust ja
-selle hüve peab olema rangelt suurem; ametlikel pakkumistel partneri võrdlusalust pole. URL-id peavad olema
-autentimisandmeteta HTTPS-aadressid. `getRadarOffers()` valideerib kaitsemeetmena vahemällu salvestatud lasti uuesti ja filtreerib
-aegunud kirjed iga kohaliku lugemise ajal; `/dashboard/radar/offers` filtreerib aegumise enne renderdamist uuesti,
-kasutab võimaluse korral portugalikeelset teksti ja varuvariandina inglise keelt ning märgistab partneripakkumised selgelt.
+Brauser loeb kohaliku vahemälu laadimiseks `GET /api/radar/promotions`. See võib taotleda värskendust `POST /api/radar/promotions/sync` kaudu. `syncRadarPromotions()` laadib voo alla pärast lubamist ja kontrollib allkirja enne kasuliku koormuse sõelumist ja vahemällu salvestamist. Tunniplaanija värskendab reklaamide vahemälu, kui see on vähemalt kuus tundi vana. Võrdse voo versioon värskendab toomise aega. Ebaõnnestunud värskendamine jätab vahemälu kättesaadavaks.
 
-Brauser kutsub ainult kohalikke marsruute: see loeb maskitud seadistuste hetktõmmist, palub marsruudil
-`POST /api/radar/offers/sync` serveripoolel andmeid värskendada ja loeb seejärel marsruuti `GET /api/radar/offers`. Võtme puudumisel
-kuvab see voopäringu proovimise asemel olemasolevad panustamise/toetamise lingid. Välised
-pakkumislingid avanevad uuel vahelehel atribuutidega `noopener noreferrer`. Selles väljalaskes ei avaldata
-MCP-tööriista `radar_offers`.
+`GET /api/free-tier/summary` loeb aktiivsed reklaamid `activePromotions` s eraldi. Pakkumine kvalifitseerub, kui see on alanud, sellel on tulevane lõppkuupäev, see sisaldab API -märke ja sellel pole väravaid. Summa aktsepteeritakse päeva-, kuu- ja ühekordseid sümboolseid summasid. Päevased kogused kasutage 30 päeva. Iga teenusepakkuja puhul võetakse summaks suurim abikõlblik summa. Mõlemad kinnitusolekud võivad kvalifitseeruda. Korduvad näitajad `rowSum` ja `socialGatedTokens` arvutatakse vabataseme kataloogist.
+
+Pakkumised kasutavad oma allkirjastatud artefakti `GET /v1/offers/latest` ja eraldi vahemälu. `syncRadarOffers()` laadib voo alla, kui funktsiooni lipp on lubatud ja operaator on selle lubanud. Pärast katkestust nõuab voog ka kehtivat radaripääsu.
 
 ---
 
 ## Radar Intel, toetaja märk ja CLI
 
-Intel on allkirjastatud artefakt asukohas `GET /v1/intel/latest`. Suletud `RadarIntelFeedSchema` aktsepteerib
-ainult Radarile kuuluvaid ELO-järjestusi, mille privaatne kuraator on tuletanud kinnitatud võrdlustest, ja faktilisi
-kataloogi vanuse/arvu erinevusi, mis on tuletatud allkirjastatud kataloogi hetktõmmistest. Metoodika fikseeritud
-algreiting on 1000 ja K=32. Tühi järjestus on kehtiv, kui ühtegi võrdlust pole kinnitatud; klient
-ei sünteesi seda kunagi ise.
+Intel on `GET /v1/intel/latest` allkirjastatud artefakt. Suletud `RadarIntelFeedSchema` aktsepteerib ainult Radarile kuuluvaid ELO edetabeleid, mille on tuletanud erakuraator kinnitatud võrdlustest ja faktilisi kataloogi age/count deltasid, mis on tuletatud allkirjastatud kataloogi hetktõmmistest. Metoodika on fikseeritud alghinnangule 1000 ja K = 32-le. Tühi pingerida kehtib, kui võrdlust pole kinnitatud; klient ei sünteesi seda kunagi.
 
-`syncRadarIntel()` rakendab sama serveripoolset Bearer-autentimist, 30-sekundilist ajalõppu, 10 MiB voogedastuse mahupiirangut,
-täpsete baitide Ed25519-kontrolli, ranget skeemi, keha/päise väärtuse `live` nõuet, versiooni alampiiri ja
-viimase toimiva vahemälu säilitamist nagu pakkumiste puhul. Pärast kontrollitud aktiivse hetktõmmise püsimällu salvestamist tuletab klient
-`radar:<sha256(supporter key)>`, salvestab ainult selle ühesuunalise identiteedi ja väljastab spetsiaalse
-tunnustussündmuse `radar_supporter`. Selle märk `radar-supporter` on idempotentne ja annab null XP-d;
-see ei uuenda kunagi edetabeleid ega taaskasuta `token_share` sündmust. `/dashboard/radar/intel` renderdab märgi
-ainult kontrollitud kohaliku vahemälu metaandmete põhjal.
+`syncRadarIntel()` laadib voo alla pärast lubamist ja kontrollib täpseid vastusebaite rakendusega Ed25519 enne skeemi valideerimist. Pärast katkestust nõuab sööt ka kehtivat Radari passi. Uuem versioon asendab kohaliku hetktõmmise ja samaväärne versioon värskendab ainult selle toomise aega. Ülesvoolu `404` tagastab `{ status: "unpublished" }` ja tühjendab Inteli vahemälu. Muud HTTP vead säilitavad vahemälu. Radari põhilehel kuvatakse Inteli link, kui kohalik olek teatab saadaolevast vahemälust. `/dashboard/radar/intel` avamine näitab otse tühja olekut, kui hetktõmmis pole saadaval.
 
-CLI pakub käske `omniroute radar status` ja `omniroute radar sync`. Mõlemad suhtlevad ainult
-kohaliku OmniRoute API-ga. `status` teeb kirjutuskaitstud päringu `GET /api/radar/status`; `sync` saadab ühe
-`POST /api/radar/sync-all` päringu ja väljastab iga voo kohta tulemuse. Kumbki käsk ei loe, aktsepteeri ega väljasta
-toetaja võtit ning kumbki ei võta Radari teenusega otse ühendust.
+`radar-supporter` märk tunnustab varasemaid Radari toetajaid. Olemasolevad auhinnad jäävad salvestatud. Radari sünkroonimine ei anna enam märki välja.
+
+CLI paljastab `omniroute radar status` ja `omniroute radar sync`. Mõlemad suhtlevad kohaliku OmniRoute API. `status` loeb `GET /api/radar/status`. `sync` saadab ühe `POST /api/radar/sync-all` ja prindib tulemuse iga voo kohta.
 
 ---
 
-## Soovituslingid (tasuta krediit)
+## Viitelingid (tasuta krediiti)
 
-Soovituslinke pakutakse **eraldiseisvast, alati ajakohasest** voost —
-`GET /v1/referrals/latest` — kataloogivoost eraldi. See on taotluslik: kogukonnataseme
-kataloogivoog on hetktõmmis, mis võib olla kuni 30 päeva vana, mistõttu jäi sellest
-hangitud soovituslink serveri tegelikust linkide loendist sama palju maha
-(hiljuti lisatud soovitus ei jõudnud tasuta/kogukonna kasutajani kuni kuu aega).
-Soovitusvoog kõrvaldab selle viivituse, sünkroonides eraldi ja palju lühema intervalliga.
+Radar sünkroonib eraldiseisva `GET /v1/referrals/latest` voo viitelingid oma ajakava järgi. Sööt on avatud ilma GitHub täheta.
 
 ```ts
-// GET /v1/referrals/latest vastuse sisu (Ed25519-allkirjastatud, sama kinnitatud võti mis
-// kataloogivool):
+// GET /v1/referrals/latest response body (Ed25519-signed, same pinned key as
+// the catalog feed):
 {
   feed: "omniroute-radar-referrals",
   schemaVersion: 1,
-  generatedAt: string,           // ISO — deterministlik: max(updatedAt) kõigi soovituslinkide
-                                  // lõikes, mistõttu kaks identset päringut annavad täpselt
-                                  // samad allkirjastatud baidid/allkirja
+  generatedAt: string,           // ISO — the time of the publication that wrote this file
   referrals: {
-    fixed: RadarReferral[],      // olemas IGAL tasemel, sealhulgas autentimiseta/kogukonna tasemel
-    campaigns: RadarReferral[],  // täidetakse ainult kehtiva aktiivse (toetaja) Bearer-võtme
-                                  // korral; autentimiseta/aegunud võtmega päringud saavad []
+    fixed: RadarReferralWithDisclosure[],
+    campaigns: RadarReferralWithDisclosure[],
   },
 }
-// RadarReferral = { provider, url, kind: "fixo" | "campanha", validUntil,
-//                    requiredAction, isDefault }
+// RadarReferralWithDisclosure extends RadarReferral with optional disclosure fields.
 ```
 
-Erinevalt kataloogivoost ei sisalda see vastus üldse välja `tier` — server otsustab
-iga päringu puhul `Authorization`-võtme põhjal, mida kaasata, seega on vastuse päis
-`x-omniroute-feed-tier` pakutava taseme AINUS allikas
-(`referralsSync.ts::syncRadarReferrals`); puuduv või tundmatu päis taandatakse
-väärtuseks `"community"`, mis on vähimate õigustega eeldus. `RadarReferralsFeedSchema`
-(`src/lib/radar/referralsFeedSchema.ts`) valideerib kogu vastuse, taaskasutades sama
-iga soovituse jaoks mõeldud skeemi `RadarReferralSchema`, mis eksporditakse failist
-`feedSchema.ts`, et mõlemad vood valideeriksid üksikuid soovitusi identselt. Iga
-`RadarReferral.url` peab algama `https://` — `http://` URL ei läbi skeemi valideerimist.
+Keha ei kanna `tier` välja. `x-omniroute-feed-tier` vastuse päis on teenindatava tasandi (`referralsSync.ts::syncRadarReferrals`) allikas; absent/unrecognized päis taandub `"community"`, mis on kõige vähem privilegeeritud eeldus. `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) kinnitab kogu keha. Mõlemad loendid kasutavad `RadarReferralWithDisclosureSchema`, mis laiendab `RadarReferralSchema` valikuliste väljadega `officialUrl`, `userBenefit`, `projectBenefit` ja `termsUrl`. Parser ignoreerib valesti vormindatud valikulist välja ja jätab ülejäänud kirje alles. Iga viide URL peab kasutama HTTPS.
 
-VANA kataloogi sisse põimitud väli `referrals` skeemis `RadarFeedSchema`
-(`feedSchema.ts`) säilitatakse tagasiühilduvuse jaoks juba vahemällu salvestatud
-kataloogivoogudega, kuid `getRadarReferrals()` seda enam ei loe — vt allpool jaotist
-[Lugemisliides](#accessor).
+OLD kataloogi manustatud `referrals` väli `RadarFeedSchema` -l (`feedSchema.ts`) säilitatakse tagasiühildumiseks juba vahemällu salvestatud kataloogi voogudega, kuid `getRadarReferrals()` ei loe seda enam — vt [aksessuaari](#accessor) allpool.
 
 ### Sünkroonimine
 
-`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) on AINUS moodul, mis
-soovituste jaoks võrku kasutab, järgides täpselt funktsiooni `syncRadar()` lepingut:
-lipp väljas → `disabled`; nõusolek false → `opt_out`; laadib alla
-`${RADAR_FEED_URL}/v1/referrals/latest` (samad `RADAR_FEED_URL`/`RADAR_FEED_PUBKEY`
-haru alistused nagu kataloogil), kontrollib Ed25519-allkirja täpselt vastuse baitide
-põhjal (`verifyFeedBytes`), valideerib skeemiga `RadarReferralsFeedSchema` ja salvestab
-vahemällu tabelisse `radar_referrals_cache` (migratsioon
-`142_radar_referrals_cache.sql`) — see tabel on kataloogi tabelist `radar_feed_cache`
-täielikult eraldatud. Vastuse 10 MB piirang ja `generatedAt` alampiir lükkavad tagasi
-sissetuleva voo, mis on vahemällu salvestatust vanem, kaitstes vanema allkirjastatud
-artefakti taasesituse eest. Võrdne ajatempel aktsepteeritakse: server annab kogukonna-
-ja aktiivsele soovitusvariandile tahtlikult sama deterministliku `generatedAt` väärtuse,
-et allkirjastatud kasulik koormus ja pakutav tase saaksid pärast toetajavõtme muutmist
-muutuda ilma aluseks oleva lingikomplekti muutumiseta. Ei viska kunagi erindit — tagastab
-alati olekuobjekti; väljal `reason` olevad vead ei sisalda kunagi pinujälge.
+`syncRadarReferrals()` (`src/lib/radar/referralsSync.ts`) käsitleb suunamiste võrgupäringuid. Tagastab `disabled` kui lipp on välja lülitatud, ja `opt_out` kui sünkroonimine on välja lülitatud. See laadib `${RADAR_FEED_URL}/v1/referrals/latest` alla, kasutades samu `RADAR_FEED_URL` ja `RADAR_FEED_PUBKEY` kahvli alistamisi nagu kataloog. Viitamise voog jääb avatuks ilma Radari passita. Klient kontrollib Ed25519 signatuuri täpsete vastusebaitide (`verifyFeedBytes`) kaudu, kontrollib voogu `RadarReferralsFeedSchema` suhtes ja salvestab selle vahemällu `radar_referrals_cache` tabelisse (migratsioon `142_radar_referrals_cache.sql`), eraldi `radar_feed_cache`. 10 MB vastusekübar ja `generatedAt` põrand lükkavad tagasi sissetuleva voo, mis on vanem kui vahemällu salvestatud voog, kaitstes vanema allkirjastatud artefakti taasesitamise eest. Aktsepteeritakse võrdset ajatemplit: ametlik host avaldab iga väljaande kohta ühe viitefaili, esitatakse `community` tasemega ja tembeldatakse selle väljaande `generatedAt`, nii et sama väljaande uuesti toomisel tagastatakse sama ajatempel. Ei viska kunagi — tagastab alati olekuobjekti; vead ei kanna `reason` kunagi pinu jälge.
 
-Soovituste vahemälu hoiavad soojana kaks päästikut, mis mõlemad on kataloogi enda
-24-tunnisest intervallist sõltumatud:
+Kaks päästikut hoiavad viidete vahemälu soojana, mõlemad ei sõltu kataloogi enda 24-tunnisest rütmist:
 
-- **Sünkroonimine lugemisel** — `GET /api/radar/referrals` kutsub ise funktsiooni
-  `syncRadarReferrals()` välja samas täitmisvoos alati, kui vahemälu puudub või on vanem
-  kui `REFERRALS_STALE_MS` (1 h, `shouldSyncReferralsOnRead()`), enne vastuse väljastamist.
-  Just see muudab fikseeritud lingid kohe järgmiseks juhtpaneeli laadimiseks „alati
-  ajakohaseks”, ilma et peaks ootama taustataimerit.
-- **Ajasti kõrval-sünkroonimine** — `radarSchedulerTick()` (`scheduler.ts`) hindab
-  soovituste aegumist sõltumatult samal tunnipõhisel tikil, mida kasutatakse kataloogi
-  jaoks, kutsudes vajaduse korral välja `syncRadarReferrals()`. See käivitub sõltumata
-  sellest, kas kataloogi enda sünkroonimine oli sellel tikil vajalik, ega mõjuta kunagi
-  `RadarTickResult` kuju (ainult parima pingutuse põhimõttel kõrvalmõju, mille vead
-  neelatakse alla).
+- **Sünkroonimine lugemisel** — pärast lubamist kutsub `GET /api/radar/referrals` enne vastuse edastamist välja `syncRadarReferrals()` inline alati, kui vahemälu puudub või on vähemalt `REFERRALS_STALE_MS` vana (6h, `shouldSyncReferralsOnRead()`). See muudab fikseeritud lingid "alati ajakohaseks" juba järgmise armatuurlaua laadimise jaoks, ilma et peaksite taustataimerit ootama.
+- **Planeerija külgsünkroonimine** — `radarSchedulerTick()` (`scheduler.ts`) hindab sõltumatult viidete vananemist sama tunni linnukesega, mida kasutati kataloogi jaoks, kutsudes tähtajal välja `syncRadarReferrals()`. See toimib olenemata sellest, kas kataloog ise oli selle linnukese tõttu, ega mõjuta kunagi `RadarTickResult` kuju (ainult parima pingutuse kõrvalmõju, vea korral alla neelatud).
 
-### Lugemisliides
+### Lisaseade
 
-`src/lib/radar/index.ts` ekspordib kaks kirjutuskaitstud lugemisfunktsiooni, millest
-kumbki ei viska kunagi erindit (sama kaitsev leping mis funktsioonil
-`getRadarCatalog()` — väljalülitatud lipp, puuduv vahemälu või rikutud vahemällu
-salvestatud kasulik koormus annavad vea asemel alati tühja struktuuri):
+`src/lib/radar/index.ts` ekspordib kahte kirjutuskaitstud lisaseadet. Nad tagastavad tühjad tulemused, kui lipp on välja lülitatud, sünkroonimisel pole nõusolekut või vahemälu puudub või on kehtetu.
 
-- `getRadarReferrals()` → `{ fixed: RadarReferral[], campaigns: RadarReferral[] }`,
-  loeb tabelist `radar_referrals_cache` (funktsiooni `getRadarReferralsCache()` kaudu)
-  ja valideerib skeemiga `RadarReferralsFeedSchema` — **mitte** kataloogi vahemälust.
-- `getDefaultReferralFor(provider)` → selle pakkuja `fixed`-soovitus, millel on
-  `isDefault: true`, või `null`. Vaatab ainult massiivi `fixed` — kampaaniat ei kasutata
-  kunagi pakkuja „vaikelingina”.
+- `getRadarReferrals()` loeb fikseeritud linke ja kampaaniaid `radar_referrals_cache` st ning kinnitab need `RadarReferralsFeedSchema`. `filterLiveCampaigns()` säilitab kampaaniad ilma lõppkuupäeva ja need, mille `validUntil` on tulevikus. Kampaania lõpetab vastusest.
+- `getDefaultReferralFor(provider)` → `fixed` viide koos `isDefault: true` selle teenusepakkuja jaoks või `null`. Ainult `fixed` — vaatamisel ei kasutata kampaaniat kunagi pakkuja vaikelingina.
 
-Tegelik reegel, mis määrab, milline soovitus on pakkuja vaikeväärtus, asub funktsioonis
-`findDefaultReferral()` (`src/lib/radar/referrals.ts`), mis on väike puhas funktsioon
-**ilma DB impordita** — selle võib turvaliselt importida `"use client"` komponenti.
-`getRadarReferrals`/`getDefaultReferralFor` (failis `index.ts`) impordivad
-`@/lib/db/radar` ja jäävad seetõttu ainult serveris kasutatavaks; pakkujate juhtpaneel
-impordib `index.ts` asemel otse faili `referrals.ts` (vt allpool), et vältida
-`better-sqlite3` kaasamist brauseri paketti.
+Tegelik reegel "milline viide on pakkuja jaoks vaikimisi" kehtib `findDefaultReferral()` (`src/lib/radar/referrals.ts`), väikeses puhtas funktsioonis** DB import puudub** — on ohutu importida `"use client"` komponenti. `getRadarReferrals`/ `getDefaultReferralFor` (in `index.ts`) tõmbab sisse `@/lib/db/radar` ja jääb seetõttu ainult serverile; pakkujate armatuurlaud impordib `referrals.ts` otse `index.ts` asemel (vt allpool), et vältida `better-sqlite3` komplekteerimist brauserisse.
 
 ### `GET /api/radar/referrals`
 
-Järgib täpselt sama kontrollide järjekorda nagu kõik teised Radari marsruudid: `RADAR_ENABLED` on välja lülitatud →
-`404` (kontrollitakse esimesena, bait-baidi haaval identne inerts); autentimata kasutaja → `401`; muul juhul
-käivitab aegunud andmete korral lugemisel sünkroonimise (vt eespool) ning tagastab seejärel `200` koos
-`{ fixed, campaigns, tier }`-iga — `tier` pärineb otse (võimalik, et äsja värskendatud)
-vahemälurealt ja on puhtalt informatiivne (juhib allpool olevat kasutajaliidese pehmet ülesmüügiteksti). Ei
-vahenda kunagi vooserverit otse — marsruudi enda lähtekood ei sisalda ühtegi `fetch(`-kutset;
-võrgupäring toimub alati ainult funktsioonis `syncRadarReferrals()`, järgides sama ainult kohaliku vahemälu
-põhimõtet nagu `/api/radar/catalog`.
+Järgib täpselt sama väravate järjekorda nagu iga teine Radari marsruut: `RADAR_ENABLED` off → `404` (kontrollitakse kõigepealt, baididentse inertsiga); autentimata → `401`; muidu käivitab aegunud sünkroonimise lugemisel (vt ülal), siis `200` koos `{ fixed, campaigns, tier }` — `tier` pärineb otse (võimalik, et just värskendatud) vahemälurealt ja on puhtalt informatiivne. Ei puhver kunagi otse söödaserverit — marsruudi enda allikas ei sisalda `fetch(` -kutset; võrk toimub alati ainult `syncRadarReferrals()`, sama ainult kohaliku vahemälu põhimõttel nagu `/api/radar/catalog`.
 
-### Töölaua kasutajaliides — vahekaart „Tasuta krediidid“ lehel `/dashboard/radar`
+### Armatuurlaud UI — `/dashboard/radar`"Tasuta krediit".
 
-Kasutab olemasolevat Radari lehte (`src/app/(dashboard)/dashboard/radar/page.tsx`) uue
-marsruudi asemel teise vahekaardina — vähem marsruutimise/i18n-i pinda funktsiooni jaoks, mis on
-variatsioon andmetest, mida leht juba hangib. Pärast liitumist pakub vahekaardiriba valikuid
-**Kataloog** (olemasolev tabel) ja **Tasuta krediidid**:
+Taaskasutab olemasolevat Radari lehte (`src/app/(dashboard)/dashboard/radar/page.tsx`) teise vahekaardina uue marsruudi — vähem routing/i18n pinna asemel funktsiooni jaoks, mis on lehe poolt juba hangitud andmete variatsioon. Kui olete lubanud, pakub vahekaardiriba** Kataloog** (olemasolev tabel) ja** Tasuta krediiti** :
 
-- Püsilingid on rühmitatud teenusepakkuja järgi; igaühe juures kuvatakse `requiredAction` (kui see on olemas)
-  ja `target="_blank" rel="noopener noreferrer"`-iga nupp soovituslingi URL-ile.
-- Kampaaniate puhul kuvatakse sama ning lisaks `validUntil`, kui see on olemas.
-- Kui `campaigns` on tühi **ja** pakutud tasand on `community`, kuvab kasutajaliides
-  lühikese ülesmüügimärkuse („piiratud ajaga kampaaniad on toetajatele mõeldud lisa“) — see **ei**
-  peida ega piira kunagi püsilinkide loendit, mis jääb igal tasandil täielikult täidetuks.
-  Ülesmüük on ainult pehme sõnum, mitte kunagi tõke.
+- Näidatakse kaarte, mille `requiredAction` algab tähega `Referral link · Prefer no referral?`** Viitamise link** kõrval** Registreeruge** , koos** Ametlik leht (ei suunata)** selle kõrval. Ametlik link on esmane, kui `userBenefit` puudub või `null`. Programmitingimustel on oma link, kui need on saadaval.
+- Kaardid, mille tegevus algab tähega `No referral ·` näitavad ainult ametlikku linki. Pärandkaardid näitavad olemasolevaid juhiseid ja a** Nõudke krediiti** link.
+- Kampaaniad näitavad lõppkuupäeva, kui see on olemas. Lingid avanevad uuel vahelehel `noopener noreferrer`.
 
-### Soovituslink teenusepakkuja nimel (teenusepakkujate töölaud)
+### Pakkuja päis
 
-`ProviderPageHeader` (`src/app/(dashboard)/dashboard/providers/[id]/components/`)
-linkis teenusepakkuja nime juba väärtusele `providerInfo.website`, kui see oli olemas, ning sisaldas üht
-varasemat rahaks tehtud lingi näidet: Kimi (Moonshot AI) partnerlingi märkus
-(`providers.kimiPartnerLinkNote` i18n-võti). D28 kasutab Radari vaikimisi soovituslinkide jaoks täpselt
-sama tagasihoidliku märkuse mustrit, selle asemel et võtta kasutusele uus võti.
+Pakkuja nimi viitab ametlikule veebisaidile. Kui suunamine on saadaval, kuvatakse `ReferralDisclosure`** Viitamise link** kõrval** Registreeruge** . Ametlik leht on esmane tegevus. Programmitingimustel on oma link, kui need on saadaval.
 
-Nõrk sidusus on taotluslik:
+`ProviderDetailPageClient` loeb fikseeritud loendi `GET /api/radar/referrals` st. Radari kirje annab päise lingid, kui selle tüüp on `fixo`, `isDefault` on tõene, `referralDisclosureOf(requiredAction)` tagastab `"referral"` ja `officialUrl` on olemas. Selle ametlik URL ja viide on kataloogilinkide suhtes ülimuslikud.
 
-- `resolveProviderHeaderLink()` (`src/app/(dashboard)/dashboard/providers/providerPageUtils.ts`)
-  on **puhas** funktsioon — `(staticWebsite, referralUrl) => { website, isReferralLink }`
-  — millel puudub sõltuvus moodulitest `@/lib/radar` või `@/lib/db/*`. `providerPageUtils.ts` tervikuna
-  jääb neist importidest vabaks (seda kontrollib
-  `tests/unit/provider-header-referral-link.test.ts`).
-- `ProviderDetailPageClient.tsx` (`"use client"`-komponent) on ainus koht, kus on lubatud
-  Radari andmeid hankida — `fetch("/api/radar/referrals")` kaudu, kasutades sama kohaliku marsruudi
-  mustrit nagu Radari töölaualeht ise — ning see arvutab vaikimisi soovituslingi kliendi poolel,
-  kasutades DB-st sõltumatust failist `src/lib/radar/referrals.ts` pärinevat funktsiooni `findDefaultReferral()`.
-- Kui `RADAR_ENABLED` on välja lülitatud, tagastab päring `404`, `referralUrl` jääb väärtusele `null` ja
-  `resolveProviderHeaderLink()` tagastab staatilise kataloogi väärtuse `website` muutmata kujul —
-  teenusepakkuja leht on bait-baidi haaval identne selle funktsiooni eelse versiooniga. Sama tulemus
-  kehtib juhul, kui vahemälu veel puudub või selle konkreetse teenusepakkuja jaoks pole vaikimisi soovituslinki.
-- Kui vaikimisi soovituslink rakendub, saab `ProviderPageHeader` väärtuse `isReferralLink`
-  ja kuvab sama tagasihoidliku märkuse/kohtspikri nagu Kimi partnerlingi puhul (kasutades uuesti
-  võtit `providers.kimiPartnerLinkNote`) — mitte kunagi uut, eraldiseisvat visuaalset lahendust.
+Kui ükski Radari kirje ei vasta, kasutab `resolveProviderHeaderLinks()` kataloogi `website` ja valikulist `referral`. See hõlmab keelatud radarit, nõusolekuta sünkroonimist, tühja vahemälu ja ilma vaikeviiteta pakkujat. Sponsorite pärandlingid kasutavad kataloogi URL.
+
+`ProviderSchema` kinnitab pakkuja konstantide valikulise `referral` välja:
+
+- `url` on HTTPS suunamine URL.
+- `userBenefitKey` on ingliskeelsete UI sõnumite või `null` võti.
+- `termsUrl` on programmitingimuste jaoks vajalik HTTPS URL.
 
 ---
 
-## Kuidas voogu ise majutada
+## Kuidas ise voogu hostida
 
-Harundus või isemajutaja, kes soovib kataloogi üle täielikku kontrolli, saab käitada oma vooteenust ilma kliendikoodi muutmata:
+Kataloogi üle täielikku kontrolli sooviv kahvel või isehostija saab avaldada oma voo ilma kliendikoodi puudutamata. Seda saab teenindada iga staatiline host, mis määrab vastuse päised tee kohta.
 
-1. Paku `GET /v1/catalog/latest` lõpp-punkti, mis tagastab JSON-keha, mis vastab skeemile `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) — tipptaseme väljad `feed:
-"omniroute-radar"`, `schemaVersion: 2`, `version`, `tier`, `providers`, `models`, `quirks` ja `totals`. Arvesta päisega `x-omniroute-radar-schema: 2`; üleminekuühilduv server peaks ilma selleta tehtud päringute puhul vaikimisi tagastama eraldi allkirjastatud v1 artefakti.
-2. Allkirjasta vastuse täpsed baidid Ed25519 võtmepaariga ja tagasta base64-vormingus allkiri vastuse päises `x-omniroute-feed-signature`.
-3. Määra `RADAR_FEED_URL` väärtuseks uus baas-URL ja `RADAR_FEED_PUBKEY` väärtuseks vastav avalik võti (base64-DER SPKI või PEM) — vaata [keskkonnamuutujate viidet](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
-4. Luba `RADAR_ENABLED` ja anna nõusolek päringuga `POST /api/radar/settings`
-   (`{ optIn: true }`).
+1. Koostage JSON kataloog, mis rahuldab `RadarFeedSchema` (`src/lib/radar/feedSchema.ts`) ja `schemaVersion: 2`. Andke igale uuele pildile suurem `version` kui eelmisel. Vt [versiooni korrus](#version-floor).
+2. Allkirjastage täpsed failibaidid võtmepaariga Ed25519. Esitage fail aadressil `GET /v1/catalog/latest` base64 signatuuriga `x-omniroute-feed-signature` vastuse päises. Avaldage fail ja selle allkiri koos, sest OmniRoute lükkab tagasi keha, mis ei vasta selle allkirjale. Määra `x-omniroute-feed-tier` ka `community`. Ilma selle päiseta kasutab OmniRoute allkirjastatud keha `tier` välja. OmniRoute saadab `x-omniroute-radar-schema: 2` koos kataloogipäringuga ja staatiline host võib seda ignoreerida.
+3. Määrake `RADAR_FEED_URL` uueks baasiks URL ja `RADAR_FEED_PUBKEY` vastavaks avalikuks võtmeks (base64-DER SPKI või PEM) — vt [env var viidet](../reference/ENVIRONMENT.md#27-radar-feed-self-hosting).
+4. Kui radariekraanid on lubatud, lubage `POST /api/radar/settings` (`{ optIn: true }`) kaudu.
 
-Muid koodimuudatusi pole vaja — `verifyFeedBytes()` võtab ülekirjutuse automaatselt kasutusele (`getFeedPublicKeys()` failis `src/lib/radar/pinnedKeys.ts`) ning versioonide võrdlemine, skeemi valideerimine ja liitmisreeglid rakenduvad isemajutatud voole samamoodi.
+Muid koodi muudatusi pole vaja. — `verifyFeedBytes()` valib alistamise automaatselt (`getFeedPublicKeys()` in `src/lib/radar/pinnedKeys.ts`) ning versioonide võrdlus, skeemi valideerimine ja liitmise reeglid kehtivad identselt isehostitud voogudele.
 
-Soovituslingid (vaata eespool jaotist [Soovituslingid (tasuta krediit)](#referral-links-free-credits)) on eraldiseisev valikuline artefakt: harundus, mis pakub ainult `/v1/catalog/latest`, töötab endiselt täielikult — `syncRadarReferrals()` taandub vastusele `{ status: "error" }`, kui `/v1/referrals/latest` tagastab `404`, ning vahemälu jääb lihtsalt tühjaks, mistõttu `GET /api/radar/referrals` jätkab vastuse `{ fixed: [], campaigns: [], tier: null }` tagastamist ega põhjusta ülejäänud lehe tõrget. Soovituslinkide pakkumiseks paku ka `GET /v1/referrals/latest`, mis vastab skeemile `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`), ning allkirjasta see sama Ed25519 võtmepaariga nagu kataloogivoog.
+Referral links (see [Referral links (free credits)](#referral-links-free-credits) above) are a separate, optional artifact: a fork that only serves `/v1/catalog/latest` still works fully — `syncRadarReferrals()` degrades to `{ status: "error" }` on a `404` from `/v1/referrals/latest` and the cache simply stays empty, so `GET /api/radar/referrals` keeps returning `{ fixed: [], campaigns: [], tier: null }` instead of failing the rest of the page. To also offer referral links, serve `GET /v1/referrals/latest` satisfying `RadarReferralsFeedSchema` (`src/lib/radar/referralsFeedSchema.ts`) and sign it with the same Ed25519 key pair as the catalog feed.
 
-Toetajate pakkumised on veel üks valikuline artefakt. Nende pakkumiseks implementeeri `GET /v1/offers/latest` suletud skeemiga `RadarOffersFeedSchema` (`src/lib/radar/offersFeedSchema.ts`), nõua aktiivset õigust, tagasta `x-omniroute-feed-tier: live` ja allkirjasta täpsed baidid sama võtmega. Harunduse puhul, mis selle lõpp-punkti välja jätab, jääb kataloogi ja soovituslinkide käitumine muutumatuks; pakkumiste värskendamine nurjub olemasolevaid andmeid rikkumata ning viimane kontrollitud kohalik pakkumiste vahemälu jääb kättesaadavaks.
+Reklaamid kasutavad valikulist `GET /v1/promotions/latest` artefakti. Serveeri `parseRadarPromotionsFeed()` poolt aktsepteeritud kujund `src/lib/radar/promotionsSchema.ts`. Määrake `x-omniroute-feed-tier` vastuse päis `live` ja allkirjastage täpselt sama võtmega baidid.
 
-Intel on samal viisil valikuline. Isemajutaja saab pakkuda `GET /v1/intel/latest`, kasutades skeemi `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`), nõuda aktiivset õigust, tagastada `x-omniroute-feed-tier: live` ja allkirjastada täpsed baidid jagatud Ed25519 võtmega. Lõpp-punkti väljajätmisel jäävad kataloog, soovituslingid ja pakkumised muutumatuks; Inteli värskendamine säilitab viimase kontrollitud kohaliku hetktõmmise, kui see on olemas.
+Intel on samamoodi valikuline. Iseseisev hostija saab `GET /v1/intel/latest` teenindada `RadarIntelFeedSchema` (`src/lib/radar/intelFeedSchema.ts`) abil ja allkirjastada täpsed baidid jagatud võtmega Ed25519. Selle lõpp-punkti `404` tühjendab kohaliku Inteli vahemälu.
 
 ---
 

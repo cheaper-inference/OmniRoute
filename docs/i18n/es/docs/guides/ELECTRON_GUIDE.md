@@ -4,96 +4,99 @@
 
 ---
 
-> **Fuente de referencia:** espacio de trabajo `electron/`
-> **Última actualización:** 2026-06-28 — v3.8.40
+> **Fuente de la verdad:** espacio de trabajo `electron/`
 
-OmniRoute incluye una aplicación de escritorio multiplataforma (Windows / macOS / Linux) creada con
-**Electron 41** + **electron-builder 26.10**. La aplicación de escritorio inicia el servidor
-independiente de Next.js como proceso secundario, dirige una `BrowserWindow` hacia él y añade una
-bandeja del sistema, un actualizador automático, un puente IPC y una inicialización de secretos sin configuración.
+OmniRoute incluye una aplicación de escritorio multiplataforma (Windows / macOS / Linux) integrada en**Electron 45** +** constructor de electrones 26.18** . La aplicación de escritorio genera el servidor independiente Next.js como un proceso secundario, le apunta con un `BrowserWindow` y agrega una bandeja del sistema, un actualizador automático, un puente IPC y un arranque secreto de configuración cero.
 
 ## Arquitectura
 
 ```
-┌─────────────────────────────────────────────────────┐
-│ Proceso principal de Electron (electron/main.js)    │
-│ ├─ Bloqueo de instancia única                       │
-│ ├─ Proceso secundario: servidor independiente de    │
-│ │   Next.js (iniciado con el entorno Node de        │
-│ │   Electron)                                       │
-│ ├─ BrowserWindow → http://localhost:PORT            │
-│ ├─ Bandeja del sistema + menú contextual            │
-│ ├─ Actualización automática mediante                │
-│ │  electron-updater                                 │
-│ ├─ Política de seguridad de contenido               │
-│ │  (cabeceras de sesión)                            │
-│ └─ Inicialización de secretos                       │
-│    (JWT / API_KEY_SECRET)                           │
-└─────────────────────────────────────────────────────┘
-            ↕ Puente IPC (electron/preload.js)
-┌─────────────────────────────────────────────────────┐
-│ Renderizador (panel de Next.js)                     │
-│   window.electronAPI.* (contextIsolation)           │
-└─────────────────────────────────────────────────────┘
+┌──────────────────────────────────────────────┐
+│ Electron main process (electron/main.js)     │
+│ ├─ Single-instance lock                       │
+│ ├─ Child process: Next.js standalone server  │
+│ │   (spawned with Electron's Node runtime)   │
+│ ├─ BrowserWindow → http://localhost:PORT     │
+│ ├─ System tray + context menu                │
+│ ├─ Auto-update via electron-updater          │
+│ ├─ Content Security Policy (session headers) │
+│ └─ Secret bootstrap (JWT / API_KEY_SECRET)   │
+└──────────────────────────────────────────────┘
+            ↕ IPC bridge (electron/preload.js)
+┌──────────────────────────────────────────────┐
+│ Renderer (Next.js dashboard)                  │
+│   window.electronAPI.* (contextIsolation)     │
+└──────────────────────────────────────────────┘
 ```
 
 ## Versiones
 
-Confirmadas en `electron/package.json`:
+Confirmado de `electron/package.json`:
 
-| Paquete                  | Versión                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------- |
-| `electron`               | `^43.4.1`                                                                       |
-| `electron-builder`       | `^26.15.3`                                                                      |
-| `electron-updater`       | `^6.8.9`                                                                        |
-| `better-sqlite3`         | raíz `^13.0.2` (binarios de Node-API — no requiere recompilación para Electron) |
-| Versión de la aplicación | `3.8.0`                                                                         |
-| ID de la aplicación      | `online.omniroute.desktop`                                                      |
-| Nombre del producto      | `OmniRoute`                                                                     |
+| Paquete                         | Versión                                                                      |
+| ------------------------------- | ---------------------------------------------------------------------------- |
+| `electron`                      | `^45.8.2`                                                                    |
+| `electron-builder`              | `^26.18.0`                                                                   |
+| `electron-updater`              | `^6.8.11`                                                                    |
+| `better-sqlite3`                | root `^13.0.3` (precompilaciones de Node-API — sin reconstrucción Electron ) |
+| Versión de la aplicación        | `3.8.56`                                                                     |
+| Identificación de la aplicación | `online.omniroute.desktop`                                                   |
+| Nombre del producto             | `OmniRoute`                                                                  |
 
-## Scripts (`package.json` raíz)
+## Scripts (raíz `package.json`)
 
-| Script                            | Propósito                                                                                   |
-| --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run electron:dev`            | Inicia `npm run dev`, espera a que `localhost:20128` esté disponible e inicia Electron      |
-| `npm run electron:build`          | Compila Next.js y después ejecuta `electron-builder` para el sistema operativo actual       |
-| `npm run electron:build:win`      | Crea el instalador NSIS de Windows y la versión portátil (x64)                              |
-| `npm run electron:build:mac`      | Crea el DMG de macOS (Intel + Apple Silicon)                                                |
-| `npm run electron:build:linux`    | Crea AppImage + DEB para Linux (x64 + arm64)                                                |
-| `npm run electron:smoke:packaged` | Inicia el binario empaquetado, comprueba que `/login` devuelva HTTP 200 y después lo cierra |
+| Guion                             | Objetivo                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run electron:dev`            | Inicia `npm run dev` + espera `localhost:20128` + lanza Electron                     |
+| `npm run electron:build`          | Construye Next.js y luego ejecuta `electron-builder` para el OS actual.              |
+| `npm run electron:build:win`      | Construye el instalador Windows NSIS + portable (x64)                                |
+| `npm run electron:build:mac`      | Construye macOS DMG (Intel + Apple Silicon)                                          |
+| `npm run electron:build:linux`    | Construye Linux AppImage + DEB (x64 + arm64)                                         |
+| `npm run electron:smoke:packaged` | Inicia el binario empaquetado y prueba `/login` en busca de HTTP 200, luego se apaga |
 
-El espacio de trabajo `electron/` también incluye:
+El espacio de trabajo `electron/` también expone:
 
 - `npm run prepare:bundle` — ejecuta `scripts/build/prepare-electron-standalone.mjs`
-- `npm run build:mac-x64` / `build:mac-arm64` — compilaciones de macOS para una sola arquitectura
-- `npm run pack` — compilación únicamente en directorio para pruebas locales (sin instalador)
+- `npm run build:mac-x64` / `build:mac-arm64` — compilaciones macOS un solo arco
+- `npm run pack` — compilación de solo directorio para pruebas locales (sin instalador)
 
-## Estructura de directorios
+## Paquetes de tiempo de ejecución opcionales
+
+Las compilaciones de escritorio pueden publicar archivos de tiempo de ejecución opcionales junto con sus instaladores. La carga útil del servidor instalado contiene `optional-packs.index.json` (bajo `resources/app` en Windows y Linux). Para la entrada `browser-runtime`, lea `packs[].tarball` y descargue** ese nombre de archivo exacto de la misma versión** . Los nombres de los archivos incluyen un resumen SHA-256 ; diferentes compilaciones pueden requerir diferentes archivos. Mantenga el nombre del archivo descargado sin cambios.
+
+Copie el índice de la aplicación instalada y el archivo seleccionado en un directorio, luego use CLI de la misma versión:
+
+```bash
+omniroute packs list --source /path/to/packs
+omniroute packs install browser-runtime --source /path/to/packs
+```
+
+`packs list` muestra el estado de instalación y verificación, no el nombre del archivo comprimido. El índice incluido selecciona el archivo. La instalación verifica la suma de verificación del archivo antes de la extracción y la suma de verificación del paquete antes de reemplazar un paquete instalado. Lee archivos locales; no descarga archivos faltantes. Reinicie la aplicación después de la instalación. Si la versión no tiene ningún activo coincidente, el paquete opcional no está disponible a través de los activos de esa versión.
+
+## Diseño del directorio
 
 ```
 electron/
-├── package.json              # Dependencias de Electron + configuración de electron-builder
-├── main.js                   # Proceso principal (24 KB — consulta las anotaciones a continuación)
-├── preload.js                # Puente IPC de contextBridge
-├── types.d.ts                # Tipos AppInfo / ServerStatus / ElectronAPI
-├── README.md                 # Notas dentro del espacio de trabajo
+├── package.json              # Electron deps + electron-builder config
+├── main.js                   # Main process (24 KB — see annotations below)
+├── preload.js                # contextBridge IPC bridge
+├── types.d.ts                # AppInfo / ServerStatus / ElectronAPI types
+├── README.md                 # In-workspace notes
 ├── assets/                   # icon.png, icon.ico, icon.icns, tray-icon.png
-└── dist-electron/            # Salida de electron-builder (ignorada por git)
+└── dist-electron/            # electron-builder output (gitignored)
 
 scripts/
 ├── build/
-│   └── prepare-electron-standalone.mjs   # Prepara el paquete .next/electron-standalone
+│   └── prepare-electron-standalone.mjs   # Stages .next/electron-standalone bundle
 └── dev/
-    └── smoke-electron-packaged.mjs       # Prueba de humo posterior a la compilación
+    └── smoke-electron-packaged.mjs       # Post-build smoke test
 ```
 
-Tanto `main.js` como `preload.js` son **archivos `.js` CommonJS**, no TypeScript. Los
-tipos del lado del renderizador se encuentran en `electron/types.d.ts`.
+Tanto `main.js` como `preload.js` son** archivos CommonJS `.js`** , no TypeScript. Las tipificaciones del lado del renderizador se encuentran en `electron/types.d.ts`.
 
 ## Puente IPC (`preload.js`)
 
-El script de precarga expone una API incluida en una lista blanca en `window.electronAPI` mediante `contextBridge`,
-con `contextIsolation: true` y `nodeIntegration: false`.
+La precarga expone un API incluido en la lista blanca en `window.electronAPI` usando `contextBridge` con `contextIsolation: true` y `nodeIntegration: false`.
 
 ```javascript
 const VALID_CHANNELS = {
@@ -114,129 +117,165 @@ const VALID_CHANNELS = {
 
 Métodos expuestos:
 
-| Llamada del renderizador                                          | Tipo                                       |
-| ----------------------------------------------------------------- | ------------------------------------------ |
-| `getAppInfo()` → `{ name, version, platform, isDev, port }`       | invoke                                     |
-| `openExternal(url)`                                               | invoke                                     |
-| `getDataDir()`                                                    | invoke                                     |
-| `restartServer()`                                                 | invoke                                     |
-| `getAppVersion()`                                                 | invoke                                     |
-| `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | invoke                                     |
-| `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | send                                       |
-| `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | receive (devuelve una función de limpieza) |
+| Llamada al renderizador                                           | Tipo                             |
+| ----------------------------------------------------------------- | -------------------------------- |
+| `getAppInfo()` → `{ name, version, platform, isDev, port }`       | invocar                          |
+| `openExternal(url)`                                               | invocar                          |
+| `getDataDir()`                                                    | invocar                          |
+| `restartServer()`                                                 | invocar                          |
+| `getAppVersion()`                                                 | invocar                          |
+| `checkForUpdates()` / `downloadUpdate()` / `installUpdate()`      | invocar                          |
+| `minimizeWindow()` / `maximizeWindow()` / `closeWindow()`         | enviar                           |
+| `onServerStatus(cb)` / `onPortChanged(cb)` / `onUpdateStatus(cb)` | recibir (devuelve el eliminador) |
 
-Los auxiliares de recepción devuelven una **función de limpieza** en lugar de depender de
-`removeAllListeners`; esto evita la acumulación de listeners cuando los componentes de React
-se vuelven a montar.
+Los ayudantes de recepción devuelven un** función de triturador** en lugar de depender de `removeAllListeners` — esto evita la acumulación de escuchas cuando se vuelven a montar los componentes React.
 
 ## Ciclo de vida del servidor
 
-`main.js` inicia el paquete independiente de Next.js directamente con el entorno de ejecución
-Node de Electron para evitar incompatibilidades de ABI en módulos nativos con el Node del sistema:
+`main.js` genera el paquete independiente Next.js directamente con el tiempo de ejecución del nodo Electron para evitar que el módulo nativo ABI no coincida con el nodo del sistema:
 
 ```js
 spawn(process.execPath, [serverScript], {
   cwd: NEXT_SERVER_PATH,
-  env: {
-    ...serverEnv,
-    PORT,
-    NODE_ENV: "production",
-    ELECTRON_RUN_AS_NODE: "1",
-    NODE_PATH,
-  },
+  env: { ...serverEnv, PORT, NODE_ENV: "production", ELECTRON_RUN_AS_NODE: "1", NODE_PATH },
   stdio: "pipe",
 });
 ```
 
-Aspectos destacados:
+Reflejos:
 
-- `waitForServer()` consulta periódicamente la URL durante un máximo de 30 s antes de mostrar la ventana (sin pantalla en blanco durante un inicio en frío).
-- `stdio: "pipe"` captura stdout/stderr; las frases que indican que está listo (`Ready` / `listening`) emiten `server-status: running` mediante IPC.
-- `before-quit` espera hasta 5 s para una SIGTERM ordenada (punto de control de WAL) y luego envía SIGKILL.
-- El selector de puertos de la bandeja (`20128`, `3000`, `8080`) detiene y reinicia el servidor y, a continuación, vuelve a cargar BrowserWindow.
+- `waitForServer()` sondea el URL hasta 30 s antes de mostrar la ventana (no hay pantalla en blanco en el arranque en frío).
+- `stdio: "pipe"` captura stdout/stderr; Las frases listas (`Ready` / `listening`) emiten `server-status: running` sobre IPC.
+- `before-quit` espera hasta 5 s para SIGTERM elegante (punto de control WAL ) y luego envía SIGKILL.
+- El conmutador de puertos en la bandeja (`20128`, `3000`, `8080`) detiene y reinicia el servidor, luego recarga el BrowserWindow.
 
-## Inicialización de secretos sin configuración
+### Próximo puerto libre (optar por participar)
 
-En el primer inicio, el proceso principal genera automáticamente y guarda los secretos que falten:
+De forma predeterminada, el servidor integrado solicita el puerto `20128` y se detiene allí. Con `ELECTRON_LOCAL_PORT_FALLBACK_ENABLED=true` (un indicador de función que requiere reinicio, desactivado de forma predeterminada), un `20128` ocupado hace que la aplicación intente `20129` con `20133`, uno a la vez, y use el primero que pueda vincular.
 
-| Secreto                  | Origen                                                                                              |
-| ------------------------ | --------------------------------------------------------------------------------------------------- |
-| `JWT_SECRET`             | `crypto.randomBytes(64).toString("hex")`                                                            |
-| `STORAGE_ENCRYPTION_KEY` | `crypto.randomBytes(32).toString("hex")` (se niega a continuar si ya existen credenciales cifradas) |
-| `API_KEY_SECRET`         | `crypto.randomBytes(32).toString("hex")`                                                            |
+- **Donde se lee la bandera.** El proceso principal Electron es CommonJS e inicia el servidor antes de que exista cualquier base de datos o panel, por lo que lee la bandera de su entorno: el entorno del proceso, `<DATA_DIR>/.env` o `<DATA_DIR>/server.env`. El proceso principal no lee una anulación del indicador en el panel de control; configure la variable de entorno y reinicie la aplicación. La aplicación empaquetada no depende de zod, por lo que el valor del indicador y los eventos IPC se validan manualmente en `electron/lib/localServerStartup.js` (tipo estricto, rango de puertos, código limitado, token coincidente).
+- **Sólo cuenta un enlace confirmado.** El contenedor del servidor (`server-ws.mjs`) informa `listening` o el error de escucha al shell a través de un canal IPC privado, etiquetado con un token por intento que el shell pasa a través del entorno (`OMNIROUTE_EMBEDDED_BIND_TOKEN`). El shell se mueve al siguiente puerto solo después de que el niño activo informa un `EADDRINUSE` y la salida de ese niño. Otro programa que responde `200` en `20128` nunca autoriza nada: la ventana URL, tray, `port-changed`, `server-status`, `get-app-info` y el `PORT`/`OMNIROUTE_PORT` del servidor siguen el puerto que el niño activo confirmó (y pasó su verificación de estado).
+- **Alcance.** Modo gráfico local solo con el puerto predeterminado. Un `PORT` o `OMNIROUTE_PORT` explícito, un `API_PORT`/`DASHBOARD_PORT` dividido, un servidor remoto, el modo de desarrollo y el modo sin cabeza mantienen el inicio en un solo puerto. Se reinicia y el conmutador de puertos de la bandeja sigue usando el puerto confirmado y nunca vuelve a buscar. No hay respaldo de puerto aleatorio.
+- **Cuando todos los puertos están ocupados** (o el enlace falla por otro motivo, como `EACCES`), la aplicación muestra un cuadro de error y se cierra en lugar de abrir una ventana.
+- **Paquetes heredados.** Un paquete cuyo `server-ws.mjs` no informa su enlace (compilaciones más antiguas o un `server.js` simple) no puede confirmar un puerto, por lo que la búsqueda permanece desactivada y el inicio es el heredado.
 
-Se guardan en `<DATA_DIR>/server.env`. `DATA_DIR` se resuelve como:
+## Bootstrap secreto de configuración cero
+
+En el primer lanzamiento, el proceso principal genera automáticamente y persiste los secretos faltantes:
+
+| Secreto                  | Fuente                                                                              |
+| ------------------------ | ----------------------------------------------------------------------------------- |
+| `JWT_SECRET`             | `crypto.randomBytes(64).toString("hex")`                                            |
+| `STORAGE_ENCRYPTION_KEY` | `crypto.randomBytes(32).toString("hex")` (se niega si ya existen créditos cifrados) |
+| `API_KEY_SECRET`         | `crypto.randomBytes(32).toString("hex")`                                            |
+
+Persistió hasta `<DATA_DIR>/server.env`. `DATA_DIR` resuelve:
 
 - Windows: `%APPDATA%\omniroute`
 - Linux: `$XDG_CONFIG_HOME/omniroute` o `~/.omniroute`
 - macOS: `~/.omniroute`
 
-## Búsqueda del archivo de entorno
+## Búsqueda de archivos de entorno
 
-Antes de iniciar el servidor, el proceso principal (`getPreferredEnvFilePath()` en
-`electron/main.js`) selecciona **un** archivo `.env`: el primero de los siguientes que exista.
+Antes de generar el servidor, el proceso principal (`getPreferredEnvFilePath()` en `electron/main.js`) selecciona** uno** Archivo `.env` : el primero de estos que existe.
 
-1. `$DATA_DIR/.env`, cuando `DATA_DIR` está definido en el entorno con el que se inició la aplicación.
-2. `<resolved DATA_DIR>/.env`, utilizando los mismos valores predeterminados anteriores: `%APPDATA%\omniroute\.env` en
-   Windows, `$XDG_CONFIG_HOME/omniroute/.env` o `~/.omniroute/.env` en Linux y macOS.
+1. `$DATA_DIR/.env`, cuando `DATA_DIR` está configurado en el entorno con el que se inició la aplicación.
+2. `<resolved DATA_DIR>/.env`, usando los mismos valores predeterminados que arriba: `%APPDATA%\omniroute\.env` en Windows, `$XDG_CONFIG_HOME/omniroute/.env` o `~/.omniroute/.env` en Linux y macOS.
 3. `.env` en el directorio de trabajo del proceso.
 
-El proceso principal solo lee ese archivo; los candidatos posteriores no se combinan. A continuación, el entorno
-del servidor se crea con esta precedencia (de mayor a menor):
+El proceso principal lee sólo ese archivo; Los candidatos posteriores no se fusionan. Luego, el entorno del servidor se construye con esta prioridad (la más alta primero):
 
-1. El entorno del proceso de Electron (variables heredadas de aquello que inició la aplicación).
+1. El entorno del proceso Electron (variables heredadas de lo que inició la aplicación).
 2. El archivo `.env` seleccionado.
-3. `<DATA_DIR>/server.env` (los secretos de inicialización anteriores).
+3. `<DATA_DIR>/server.env` (los secretos de arranque anteriores).
 
-El entorno del proceso se captura cuando se inicia la aplicación, por lo que una variable de entorno
-del sistema o del usuario definida mientras la aplicación está en ejecución (incluso mientras permanece en la bandeja después de cerrar su ventana)
-no llega al servidor hasta que la aplicación se cierra por completo y se vuelve a iniciar. Para opciones de configuración en tiempo de ejecución
-como `CONTEXT_LENGTH_<PROVIDER>` (consulte
-[Variables de entorno: longitud de contexto por proveedor](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider)),
-es preferible usar el archivo `.env`; después, cierre la aplicación por completo (bandeja, **Salir**) y vuelva a iniciarla.
+El entorno del proceso se captura cuando se inicia la aplicación, por lo que una variable de entorno del sistema o del usuario configurada mientras la aplicación se está ejecutando (incluso mientras permanece en la bandeja después de cerrar la ventana) no llega al servidor hasta que la aplicación se cierra por completo y se reinicia. Para controles de tiempo de ejecución como `CONTEXT_LENGTH_<PROVIDER>` (consulte [Variables de entorno: longitud de contexto por proveedor](../reference/ENVIRONMENT.md#per-provider-context-length-context_length_provider) ), prefiera el archivo `.env` y luego salga por completo (bandeja,** Abandonar** ) y relanzar.
 
 ## Ventana y bandeja
 
-- `BrowserWindow`: 1400×900 (mín. 1024×700), `backgroundColor: "#0a0a0a"`.
-- macOS: `titleBarStyle: "hiddenInset"`, controles de ventana en `{ x: 16, y: 16 }`.
+- `BrowserWindow`: 1400 × 900 (mínimo 1024 × 700), `backgroundColor: "#0a0a0a"`.
+- macOS: `titleBarStyle: "hiddenInset"`, semáforo en `{ x: 16, y: 16 }`.
 - Windows/Linux: barra de título nativa.
-- El botón de cierre minimiza la aplicación a la bandeja; el menú de la bandeja incluye **Abrir OmniRoute**, **Abrir panel** (navegador externo), submenú **Puerto del servidor**, **Buscar actualizaciones** y **Salir**.
+- El botón Cerrar se minimiza en la bandeja; el menú de la bandeja tiene** abrir OmniRoute** ,** Abrir panel** (navegador externo),** Puerto del servidor** submenú,** Buscar actualizaciones** ,** Abandonar** .
 
 ## Política de seguridad de contenido
 
-Se establece mediante `session.defaultSession.webRequest.onHeadersReceived`. Directivas destacadas:
+Establecido a través de `session.defaultSession.webRequest.onHeadersReceived`. Directivas notables:
 
 - `frame-ancestors 'none'`, `object-src 'none'`, `child-src 'none'`
 - `connect-src 'self' http://localhost:* http://127.0.0.1:* ws://localhost:* ws://127.0.0.1:* https://*.omniroute.online https://*.omniroute.dev`
-- El modo de desarrollo añade `'unsafe-eval'` a `script-src` únicamente
+- El modo de desarrollo agrega `'unsafe-eval'` solo a `script-src`
 
 ## Actualización automática
 
-Utiliza `electron-updater` con el proveedor de GitHub (`diegosouzapw/OmniRoute`).
+Utiliza `electron-updater` con el proveedor GitHub (`cheaper-inference/OmniRoute`).
 
 - `autoDownload = false`, `autoInstallOnAppQuit = true`
-- Eventos reenviados al proceso de renderizado mediante IPC `update-status`:
-  `checking`, `available`, `not-available`, `downloading` (con `percent`), `downloaded`, `error`
-- `installUpdate()` detiene el servidor y, a continuación, llama a `autoUpdater.quitAndInstall()`
-- Se omite en el modo de desarrollo (`!app.isPackaged`)
+- Eventos reenviados al renderizador a través de `update-status` IPC: `checking`, `available`, `not-available`, `downloading` (con `percent`), `downloaded`, `error`
+- `installUpdate()` mata el servidor y luego llama a `autoUpdater.quitAndInstall()`
+- Omitido en modo de desarrollo (`!app.isPackaged`)
 
-## Canalización de compilación
+## Construir canalización
 
-1. `npm run build` → versión independiente de Next.js en `.next/standalone`.
-2. `prepare-electron-standalone.mjs` → vuelve a preparar los archivos en `.next/electron-standalone` y reescribe las rutas absolutas dentro de `server.js` + `required-server-files.json` para que el paquete se pueda reubicar.
-3. `electron-builder` empaqueta `main.js`, `preload.js`, `node_modules` y `extraResources: { ../.next/electron-standalone → app }`.
+1. `npm run build` → Next.js independiente en `.next/standalone`.
+2. `prepare-electron-standalone.mjs` → vuelve a pasar a `.next/electron-standalone` y reescribe rutas absolutas dentro de `server.js` + `required-server-files.json` para que el paquete sea reubicable.
+3. Paquetes `electron-builder` `main.js`, `preload.js`, `node_modules` y `extraResources: { ../.next/electron-standalone → app }`.
 
-### Destinos de compilación
+### Instalar con los scripts del ciclo de vida deshabilitados
 
-| SO      | Destinos                                      |
+Ejecute `npm ci --ignore-scripts` en `electron/`. El archivo de bloqueo del escritorio no tiene ganchos de instalación aprobados. El flujo de trabajo de lanzamiento utiliza la misma instalación raíz sin secuencias de comandos para el respaldo compartido independiente y por ejecutor, luego hidrata las opciones de la plataforma antes del empaquetado.
+
+`prepare:bundle` requiere el paquete `better-sqlite3` preparado y la compilación previa de Node-API para el host. Para empaquetado cruzado, configure `ELECTRON_TARGET_PLATFORM` y `ELECTRON_TARGET_ARCHS` para que coincidan con los destinos del instalador. La versión Linux usa `linux` y `x64,arm64` para verificar ambas precompilaciones de glibc.
+
+### Construir objetivos
+
+| OS      | Objetivos                                     |
 | ------- | --------------------------------------------- |
-| Windows | Instalador NSIS + versión portátil (x64)      |
+| Windows | instalador NSIS + portátil (x64)              |
 | macOS   | DMG (Intel + arm64, arrastrar a Aplicaciones) |
 | Linux   | AppImage + DEB (x64 + arm64)                  |
 
-Configuración de NSIS: `oneClick: false`, permite al usuario elegir el directorio de instalación y crea accesos directos en el escritorio y en el menú Inicio.
+Configuración NSIS : `oneClick: false`, permite al usuario elegir el directorio de instalación, crea accesos directos al escritorio y al menú Inicio.
 
-## Prueba rápida de la compilación empaquetada
+### edición de la tienda Microsoft
+
+Construya el MSIX x64 en Windows. Después de reservar la aplicación en el Centro de partners, copie el nombre de identidad del paquete, el nombre distinguido del editor y el nombre para mostrar del editor de los detalles de identidad de la aplicación. Con las dependencias root y Electron instaladas, ejecute estos comandos desde la raíz del repositorio en PowerShell.
+
+```powershell
+$env:MSSTORE_IDENTITY_NAME = "<package identity name>"
+$env:MSSTORE_PUBLISHER = "<publisher distinguished name>"
+$env:MSSTORE_PUBLISHER_DISPLAY_NAME = "<publisher display name>"
+npm run build
+npm --prefix electron run build:win-store
+```
+
+La compilación de la Tienda prepara el paquete independiente y escribe `.msix` en `.build/electron-store/`. La Tienda firma el paquete enviado cuando no se proporcionó ningún certificado de firma. Regenere las imágenes de los mosaicos después de cambiar el ícono de la aplicación con `node scripts/build/generate-appx-tiles.mjs`.
+
+Los paquetes de la tienda habilitan esta edición automáticamente. Para ejercer las restricciones de almacenamiento en una compilación de escritorio normal, configure `OMNIROUTE_STORE_EDITION=1` o `true` en el entorno del proceso principal Electron antes del lanzamiento. El proceso principal establece la edición de su servidor integrado. Utilice `.env` o `server.env` para este indicador sólo cuando ejecute el servidor por sí solo.
+
+La edición Store deshabilita el inicio automático del escritorio, MITM y los controles de intercepción de tráfico, el túnel administrado en la nube (descarga e inicio binario) y el instalador Tailscale. ngrok y un cliente Tailscale que ya está instalado permanecen disponibles. Bloquea todas las solicitudes a los controladores de servicios integrados en `/api/services`, omite el inicio automático del servicio integrado y marca sus modelos almacenados como no disponibles. También bloquea mutaciones en `/api/local` (lanzadores de servicios locales), `/api/vnc-session` y `/api/system/version`.
+
+La edición Store bloquea las instalaciones del mercado de complementos a través de `POST /api/plugins/marketplace/install` y bloquea la búsqueda de actualizaciones CLIProxyAPI en `/api/version-manager/check-update` para cada método HTTP manejado por la política de administración, incluido `GET`. Los complementos instalados y los complementos de las carpetas locales permanecen disponibles. Las lecturas de estado local para cloudflared y AgentBridge siguen estando disponibles. Las habilidades integradas `eval_code` y `execute_command` rechazan solicitudes antes de iniciar un contenedor sandbox.
+
+Cuando un control está deshabilitado, el panel muestra "No disponible en la edición Microsoft Store". en lugar de dejar que la acción fracase. El aviso aparece en la tarjeta Antigravity MITM, en las acciones de instalación del túnel Cloudflare y Tailscale, en las páginas Agent Bridge, Traffic Inspector y servicios integrados, y en el sandbox de habilidades.
+
+La tienda Microsoft ofrece actualizaciones de aplicaciones. El panel omite las búsquedas de versiones y oculta el banner de actualización y el enlace de descarga. [Políticas de la tienda Microsoft](https://learn.microsoft.com/en-us/windows/apps/publish/store-policies-and-code-of-conduct)
+
+El panel también oculta las tarjetas de socios en la página de inicio (Kimi, Cheaper Inference y OmniCopilot) y el ajuste preestablecido de codificación Kimi en la página Combos.
+
+En la edición Store, las búsquedas automáticas de versiones de Claude Code, GitHub Copilot CLI y Codex CLI requieren una conexión activa para el proveedor correspondiente. Las estadísticas del proveedor de OpenRouter se actualizan a pedido y el calentamiento del catálogo de modelos de inicio omite la actualización en vivo AI Horde. Los selectores de idioma del panel y de la documentación utilizan indicadores empaquetados, y la detección de prefijo global de npm deshabilita el notificador de actualizaciones de npm.
+
+#### Construyendo el .msix
+
+Una vez que el flujo de trabajo esté en la rama predeterminada del repositorio, abra** Acciones → Construir Microsoft Almacenar MSIX → Ejecutar flujo de trabajo** . Copie los valores de su aplicación.** Gestión de productos → Identidad del producto** página en el Centro de socios.
+
+- `msstore_identity_name` — `Package/Identity/Name`
+- `msstore_publisher` — `Package/Identity/Publisher`
+- `msstore_publisher_display_name` — `Package/Properties/PublisherDisplayName`
+
+Después de que la ejecución sea exitosa, descargue `omniroute-store-msix` desde** Artefactos** . Contiene el `.msix` x64 sin firmar y se conserva durante tres días.
+
+## Construcción empaquetada de prueba de humo
 
 ```bash
 npm run electron:smoke:packaged
@@ -244,18 +283,18 @@ npm run electron:smoke:packaged
 
 `scripts/dev/smoke-electron-packaged.mjs`:
 
-- Detecta automáticamente el binario empaquetado en `electron/dist-electron/` para la plataforma actual.
-- Se inicia con directorios `HOME`/`APPDATA`/`XDG_*` aislados para no modificar los datos del desarrollador.
-- Consulta periódicamente `http://127.0.0.1:20128/login` hasta recibir HTTP 200 en un plazo de 45 s.
-- Supervisa stderr/stdout en busca de patrones de errores graves (`Cannot find module`, `MODULE_NOT_FOUND`, `ERR_DLOPEN_FAILED`, `Failed to start server`, etc.).
-- Espera 2 s de ejecución estable después de que el servicio esté listo, envía SIGTERM y espera a que el puerto quede libre.
+- Descubre automáticamente el binario empaquetado en `electron/dist-electron/` para la plataforma actual.
+- Se inicia con directorios `HOME`/`APPDATA`/`XDG_*` aislados para que no toque los datos del desarrollador.
+- Encuesta `http://127.0.0.1:20128/login` por 200 HTTP en 45 s.
+- Observa stderr/stdout en busca de patrones fatales (`Cannot find module`, `MODULE_NOT_FOUND`, `ERR_DLOPEN_FAILED`, `Failed to start server`, etc.).
+- Espera 2 s de tiempo de ejecución estable después de estar listo, luego emite SIGTERM y espera a que se libere el puerto.
 - En CI, pasa automáticamente `--no-sandbox --disable-gpu` (y `--disable-dev-shm-usage` en Linux).
 
-Variables de entorno de sobrescritura: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON_SMOKE_TIMEOUT_MS`, `ELECTRON_SMOKE_SETTLE_MS`, `ELECTRON_SMOKE_DATA_DIR`, `ELECTRON_SMOKE_KEEP_DATA`, `ELECTRON_SMOKE_STREAM_LOGS`.
+Anulaciones de entorno: `ELECTRON_SMOKE_APP_EXECUTABLE`, `ELECTRON_SMOKE_URL`, `ELECTRON_SMOKE_TIMEOUT_MS`, `ELECTRON_SMOKE_SETTLE_MS`, `ELECTRON_SMOKE_DATA_DIR`, `ELECTRON_SMOKE_KEEP_DATA`, `ELECTRON_SMOKE_STREAM_LOGS`.
 
 ## Firma de código
 
-`electron/package.json` **no** configura directamente las credenciales de firma. Páselas a `electron-builder` mediante variables de entorno:
+`electron/package.json` lo hace** no** transfiera las credenciales de firma directamente. Páselos a través de env vars a `electron-builder`:
 
 ### macOS
 
@@ -278,32 +317,32 @@ npm run electron:build:win
 
 ### Linux
 
-La firma de AppImage es opcional; establezca `LINUX_GPG_KEY` si desea firmarlo.
+La firma AppImage es opcional. — establece `LINUX_GPG_KEY` si se firma.
 
 ## Distribución
 
-Los artefactos se generan en `electron/dist-electron/`:
+Los artefactos aterrizan en `electron/dist-electron/`:
 
 - `OmniRoute.Setup.X.Y.Z.exe`, `OmniRoute X.Y.Z.exe` (Windows)
 - `OmniRoute-X.Y.Z-mac.dmg`, `OmniRoute-X.Y.Z-arm64-mac.dmg` (macOS)
 - `OmniRoute-X.Y.Z.AppImage`, `omniroute-desktop_X.Y.Z_amd64.deb` (Linux)
 
-Las versiones se publican en GitHub Releases (`diegosouzapw/OmniRoute`), que también es donde `electron-updater` comprueba si hay nuevas versiones.
+Las versiones se publican en GitHub Releases (`cheaper-inference/OmniRoute`), que también es donde `electron-updater` busca nuevas versiones.
 
 ## Solución de problemas
 
-| Síntoma                                                                                  | Solución                                                                                                                                                                                       |
-| ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Cannot find module 'better-sqlite3'` después de una actualización principal de Electron | better-sqlite3 v13 incluye binarios precompilados de Node-API; vuelva a ejecutar `npm install` en la raíz y `prepare:bundle` (este verifica el binario precompilado para la plataforma actual) |
-| `ERR_DLOPEN_FAILED` para un módulo nativo                                                | Vuelva a ejecutar `prepare:bundle`; este falla de inmediato cuando falta el binario precompilado de Node-API para la plataforma actual                                                         |
-| La ventana aparece en blanco en Linux                                                    | Confirme que el servidor Next.js realmente se haya vinculado a PORT (revise los registros de `[Server]`)                                                                                       |
-| La notarización de macOS se bloquea                                                      | Asegúrese de que las variables `APPLE_*` estén exportadas, no solo definidas en `.env`                                                                                                         |
-| Advertencia de Windows SmartScreen                                                       | Firme con un certificado EV o indique a los usuarios que hagan clic con el botón derecho → "Ejecutar de todas formas"                                                                          |
-| La prueba rápida falla porque el puerto está en uso                                      | Detenga cualquier servidor de desarrollo local que use el puerto 20128 antes de ejecutar `electron:smoke:packaged`                                                                             |
+| Síntoma                                                                     | Arreglar                                                                                                                                                                                |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Cannot find module 'better-sqlite3'` después del golpe importante Electron | better-sqlite3 v13 incluye compilaciones previas de Node-API — vuelve a ejecutar `npm install` en la raíz y `prepare:bundle` (verifica la compilación previa para la plataforma actual) |
+| `ERR_DLOPEN_FAILED` para módulo nativo                                      | Vuelva a ejecutar `prepare:bundle` — falla rápidamente cuando falta la compilación previa de Node-API para la plataforma actual                                                         |
+| La ventana aparece en blanco en Linux                                       | Confirme que el servidor Next.js realmente está vinculado a PORT (verifique los registros `[Server]` )                                                                                  |
+| puestos de notariación macOS                                                | Asegúrese de que se exporten `APPLE_*` vars, no solo en `.env`                                                                                                                          |
+| advertencia Windows SmartScreen                                             | Firme con el certificado EV o los usuarios hagan clic derecho en → "Ejecutar de todos modos"                                                                                            |
+| La prueba de humo falla con el puerto en uso                                | Detenga cualquier servidor de desarrollo local en 20128 antes de ejecutar `electron:smoke:packaged`                                                                                     |
 
-## Véase también
+## Ver también
 
-- [SETUP_GUIDE.md](./SETUP_GUIDE.md)
-- [RELEASE_CHECKLIST.md](../ops/RELEASE_CHECKLIST.md)
-- Código fuente: `electron/main.js`, `electron/preload.js`, `electron/package.json`
-- Herramientas auxiliares: `scripts/build/prepare-electron-standalone.mjs`, `scripts/dev/smoke-electron-packaged.mjs`
+- [SETUP_GUIDE](./SETUP_GUIDE.md)
+- [RELEASE_CHECKLIST](../ops/RELEASE_CHECKLIST.md)
+- Fuente: `electron/main.js`, `electron/preload.js`, `electron/package.json`
+- Ayudantes: `scripts/build/prepare-electron-standalone.mjs`, `scripts/dev/smoke-electron-packaged.mjs`

@@ -31,6 +31,7 @@ const RESET_AWARE_DEFAULTS = {
   weeklyWeight: 0.65,
   tieBandPercent: 5,
   exhaustionGuardPercent: 10,
+  noQuotaFloor: 0.5,
 };
 const RESET_WINDOW_DEFAULT_TIE_BAND_MS = 60_000;
 
@@ -50,6 +51,15 @@ function getPercentConfig(value: unknown, fallback: number): number {
   const numericValue = finiteNumberOrNull(value);
   if (numericValue === null) return fallback;
   return Math.max(0, Math.min(100, numericValue));
+}
+
+function getUnitConfig(value: unknown, fallback: number): number {
+  // null means "unset" here, matching resolveComboConfig(), which strips null
+  // before the cascade merge — Number(null) would otherwise turn it into 0.
+  if (value === null || value === undefined) return fallback;
+  const numericValue = finiteNumberOrNull(value);
+  if (numericValue === null) return fallback;
+  return Math.max(0, Math.min(1, numericValue));
 }
 
 function getWeightConfig(value: unknown, fallback: number): number {
@@ -89,6 +99,7 @@ export function resolveResetAwareConfig(config: Record<string, unknown> | null |
       ) / 100,
     quotaCacheTtlMs: getDurationConfig(config?.resetAwareQuotaCacheTtlMs, 0, 300_000),
     quotaCacheMaxStaleMs: getDurationConfig(config?.resetAwareQuotaCacheMaxStaleMs, 0, 3_600_000),
+    noQuotaFloor: getUnitConfig(config?.resetAwareNoQuotaFloor, RESET_AWARE_DEFAULTS.noQuotaFloor),
   };
 }
 
@@ -156,7 +167,7 @@ function normalizeResetAt(value: unknown): string | null {
   return null;
 }
 
-function parseResetTimeMs(resetAt: string | null | undefined): number {
+export function parseResetTimeMs(resetAt: string | null | undefined): number {
   if (!resetAt) return NaN;
   const resetTime = Date.parse(resetAt);
   if (Number.isFinite(resetTime)) return resetTime;
@@ -186,7 +197,11 @@ function normalizeWindowPercentUsed(value: unknown): number | null {
   return clamp01(numericValue);
 }
 
-type QuotaWindowSnapshot = { percentUsed: number | null; resetAt: string | null };
+type QuotaWindowSnapshot = {
+  percentUsed: number | null;
+  resetAt: string | null;
+  fractionReported?: false;
+};
 
 /**
  * Pick the first candidate that actually carries a reset instant, falling back
@@ -222,8 +237,10 @@ function getNamedQuotaWindow(
 function toWindowSnapshot(window: unknown): QuotaWindowSnapshot | null {
   if (!isRecord(window)) return null;
   return {
-    percentUsed: normalizeWindowPercentUsed(window.percentUsed),
+    percentUsed:
+      window.fractionReported === false ? null : normalizeWindowPercentUsed(window.percentUsed),
     resetAt: normalizeResetAt(window.resetAt),
+    ...(window.fractionReported === false ? { fractionReported: false as const } : {}),
   };
 }
 
@@ -235,7 +252,7 @@ function toWindowSnapshot(window: unknown): QuotaWindowSnapshot | null {
  * purpose, and pulling the normal-scope entries back in would rank a request
  * against a window it cannot spend.
  */
-function getQuotaWindowEntries(
+export function getQuotaWindowEntries(
   quota: unknown
 ): Array<{ key: string; window: QuotaWindowSnapshot }> {
   if (!quota || !isRecord(quota) || !isRecord(quota.windows)) return [];
@@ -247,12 +264,19 @@ function getQuotaWindowEntries(
   return entries;
 }
 
+function matchesResetWindowKey(key: string, windowName: ResetWindowName): boolean {
+  if (key === windowName || key.startsWith(`${windowName} `)) return true;
+  if (windowName === "session" && /^code_5h(?:_|$)/.test(key)) return true;
+  if (windowName === "weekly" && /^code_(?:7d|168h|1w)(?:_|$)/.test(key)) return true;
+  return false;
+}
+
 function getWindowsMapQuotaWindow(
   quota: unknown,
   windowName: ResetWindowName
 ): QuotaWindowSnapshot | null {
-  const candidates = getQuotaWindowEntries(quota).filter(
-    ({ key }) => key === windowName || key.startsWith(`${windowName} `)
+  const candidates = getQuotaWindowEntries(quota).filter(({ key }) =>
+    matchesResetWindowKey(key, windowName)
   );
 
   if (candidates.length === 0) return null;
@@ -346,7 +370,7 @@ export function scoreResetAwareQuota(
   quota: unknown,
   config: ReturnType<typeof resolveResetAwareConfig>
 ) {
-  if (!quota || !isRecord(quota)) return { score: 0.5 };
+  if (!quota || !isRecord(quota)) return { score: config.noQuotaFloor };
   if (quota.limitReached === true) return { score: -Infinity };
 
   const {
@@ -394,10 +418,24 @@ const EXPIRY_FIRST_DEFAULTS = {
   tieBandPercent: 5,
   minHours: 0.25,
   exhaustedFloorPercent: 1,
+  deadlineTieMinutes: 60,
 };
 
+/**
+ * How `expiry-first` orders accounts that still hold quota:
+ *  - `rate` (default): by how much each account must spend per hour before its
+ *    deadline (`scoreExpiryFirstQuota`).
+ *  - `deadline`: strictly by the nearest deadline — the account whose quota is
+ *    lost first is spent first, as long as it has quota left. Exhausted accounts
+ *    (including a spent 5h session) are skipped until they refill.
+ */
+export const EXPIRY_FIRST_ORDERS = ["rate", "deadline"] as const;
+export type ExpiryFirstOrder = (typeof EXPIRY_FIRST_ORDERS)[number];
+
+/** Reads the expiry-first settings (global or a provider override) with their defaults and bounds. */
 export function resolveExpiryFirstConfig(config: Record<string, unknown> | null | undefined) {
   const minHours = finiteNumberOrNull(config?.expiryFirstMinHours);
+  const deadlineTieMinutes = finiteNumberOrNull(config?.expiryFirstDeadlineTieMinutes);
   return {
     tieBand:
       getPercentConfig(config?.expiryFirstTieBandPercent, EXPIRY_FIRST_DEFAULTS.tieBandPercent) /
@@ -408,19 +446,217 @@ export function resolveExpiryFirstConfig(config: Record<string, unknown> | null 
         config?.expiryFirstExhaustedFloorPercent,
         EXPIRY_FIRST_DEFAULTS.exhaustedFloorPercent
       ) / 100,
+    order: (config?.expiryFirstOrder === "deadline" ? "deadline" : "rate") as ExpiryFirstOrder,
+    deadlineTieMs:
+      Math.min(
+        24 * 60,
+        Math.max(
+          0,
+          deadlineTieMinutes !== null
+            ? deadlineTieMinutes
+            : EXPIRY_FIRST_DEFAULTS.deadlineTieMinutes
+        )
+      ) *
+      60 *
+      1000,
   };
+}
+
+type ExpiryWindow = { key: string; window: QuotaWindowSnapshot; session: boolean };
+type ExpiryConfig = ReturnType<typeof resolveExpiryFirstConfig>;
+type ExpiryMetrics = {
+  capacityWeight?: number;
+  burnFractionPerHourByWindow?: Record<string, number>;
+};
+
+function isSessionExpiryKey(key: string): boolean {
+  return key === "session" || key.startsWith("session ") || /^code_5h(?:_|$)/.test(key);
+}
+
+function collectRawExpiryWindows(quota: Record<string, unknown>): ExpiryWindow[] {
+  return getQuotaWindowEntries(quota).map(({ key, window }) => ({
+    key,
+    window,
+    session: isSessionExpiryKey(key),
+  }));
+}
+
+function collectExpiryWindows(quota: Record<string, unknown>): ExpiryWindow[] {
+  const windows: ExpiryWindow[] = [];
+  for (const windowName of RESET_WINDOW_NAMES) {
+    const window = resolveQuotaWindowByName(quota, windowName);
+    if (window) windows.push({ key: windowName, window, session: windowName === "session" });
+  }
+  if (windows.length === 0 || windows.some(({ window }) => window.fractionReported === false)) {
+    // A canonical placeholder must not hide a reported scoped window such as
+    // "weekly sonnet (7d)" or a provider-specific limit (#18552).
+    return collectRawExpiryWindows(quota);
+  }
+  if (!windows.some(({ session }) => !session)) {
+    // Preserve non-canonical longer windows (e.g. code_14d, code_24h) when only
+    // session/code_5h matched a canonical window name.
+    windows.push(...collectRawExpiryWindows(quota).filter(({ session }) => !session));
+  }
+  return windows;
+}
+
+/** True when a non-session window with a parseable reset has (or lacks) a reported fraction. */
+function hasLongerReset(windows: ExpiryWindow[], fractionReported: boolean): boolean {
+  return windows.some(
+    ({ window, session }) =>
+      !session &&
+      (window.fractionReported !== false) === fractionReported &&
+      Number.isFinite(parseResetTimeMs(window.resetAt))
+  );
+}
+
+function msUntilWindowReset(window: QuotaWindowSnapshot, nowMs: number): number {
+  const resetMs = parseResetTimeMs(window.resetAt);
+  return Number.isFinite(resetMs) ? resetMs - nowMs : Number.POSITIVE_INFINITY;
+}
+
+/** Nominal length of a longer (non-session) window, read from its name; null when unknown. */
+function nominalLongerWindowMs(key: string): number | null {
+  const name = key.toLowerCase();
+  if (
+    name.startsWith("weekly") ||
+    name.includes("(7d)") ||
+    /^code_(?:7d|168h|1w)(?:_|$)/.test(name)
+  ) {
+    return RESET_AWARE_WEEKLY_WINDOW_MS;
+  }
+  if (name.startsWith("monthly") || name.includes("(30d)")) return RESET_AWARE_MONTHLY_WINDOW_MS;
+  return null;
+}
+
+/**
+ * Time left until a window's reset, and whether that reset already lapsed.
+ *
+ * A window whose reset is in the past comes from a stale quota read: the window
+ * has refilled since, so its old fraction no longer applies and its real next
+ * reset is one nominal period later (5h session, 7d weekly, 30d monthly).
+ * Treating the lapsed reset as "expires now" made a stale account look like the
+ * most urgent one and drained it first (two Claude accounts, 2026-11-06/07). A
+ * lapsed window of unknown length keeps no deadline.
+ */
+function resolveWindowReset(
+  entry: ExpiryWindow,
+  nowMs: number
+): { msLeft: number; lapsed: boolean } {
+  const msLeft = msUntilWindowReset(entry.window, nowMs);
+  if (!Number.isFinite(msLeft) || msLeft > 0) return { msLeft, lapsed: false };
+  const periodMs = entry.session ? RESET_AWARE_SESSION_WINDOW_MS : nominalLongerWindowMs(entry.key);
+  if (periodMs === null) return { msLeft: Number.POSITIVE_INFINITY, lapsed: true };
+  return { msLeft: msLeft + periodMs * (Math.floor(-msLeft / periodMs) + 1), lapsed: true };
+}
+
+/**
+ * How much of a window can still be spent. An unreported fraction caps nothing, and
+ * neither does a lapsed window: it has refilled, so its stale fraction no longer applies.
+ */
+function windowUsableCap(window: QuotaWindowSnapshot, lapsed: boolean): number {
+  if (window.fractionReported === false || lapsed) return 1;
+  return clamp01(1 - (window.percentUsed ?? 0.5));
+}
+
+function resolveUsableAndReset(
+  windows: ExpiryWindow[],
+  nowMs: number,
+  skipUnreported: boolean
+): { usable: number; msUntilReset: number; sessionIsCapOnly: boolean } {
+  const hasLongerWindow = windows.some((entry) => !entry.session);
+  let usable = 1;
+  let msUntilReset = Number.POSITIVE_INFINITY;
+  let msUntilSessionReset = Number.POSITIVE_INFINITY;
+  for (const entry of windows) {
+    const { window, session } = entry;
+    if (window.fractionReported === false && skipUnreported) continue;
+    const { msLeft, lapsed } = resolveWindowReset(entry, nowMs);
+    const capOnly = session && hasLongerWindow;
+    // A lapsed session has refilled: inside a longer window it caps nothing.
+    if (capOnly && lapsed) continue;
+    usable = Math.min(usable, windowUsableCap(window, lapsed));
+    if (capOnly) msUntilSessionReset = Math.min(msUntilSessionReset, msLeft);
+    else msUntilReset = Math.min(msUntilReset, msLeft);
+  }
+  return {
+    usable,
+    msUntilReset: Number.isFinite(msUntilReset) ? msUntilReset : msUntilSessionReset,
+    // Only when no longer window reports a reset may the session set the deadline (#18541).
+    sessionIsCapOnly: hasLongerWindow && Number.isFinite(msUntilReset),
+  };
+}
+
+function resolveCapacityWeight(configuredWeight: number | undefined): number {
+  return typeof configuredWeight === "number" &&
+    Number.isFinite(configuredWeight) &&
+    configuredWeight > 0
+    ? Math.min(100, configuredWeight)
+    : 1;
+}
+
+function projectExpiryScore(
+  windows: ExpiryWindow[],
+  ctx: {
+    config: ExpiryConfig;
+    nowMs: number;
+    usable: number;
+    capacityWeight: number;
+    burnRates: Record<string, number>;
+    skipUnreported: boolean;
+    skipSession: boolean;
+  }
+): { score: number; hasReset: boolean } {
+  let score = 0;
+  let hasReset = false;
+  for (const entry of windows) {
+    const { key, window, session } = entry;
+    if (window.fractionReported === false && ctx.skipUnreported) continue;
+    // A session refills many times before a longer window resets, so its reset is not
+    // where quota is lost (#18541); it already caps `usable`. This also covers an
+    // unreported longer reset, a conservative deadline fallback that is not evidence
+    // that the session's entire balance must be spent in a few hours (#18552).
+    if (session && ctx.skipSession) continue;
+    const { msLeft, lapsed } = resolveWindowReset(entry, ctx.nowMs);
+    if (!Number.isFinite(msLeft)) continue;
+    hasReset = true;
+    const hours = Math.max(ctx.config.minHours, msLeft / (60 * 60 * 1000));
+    const remaining =
+      window.fractionReported === false || lapsed
+        ? ctx.usable
+        : clamp01(1 - (window.percentUsed ?? 0.5));
+    const burnRate = Math.max(0, ctx.burnRates[key] ?? 0);
+    const projectedRemaining = Math.max(0, remaining - burnRate * hours);
+    const predictedWaste = Math.min(ctx.usable, projectedRemaining);
+    score = Math.max(score, (predictedWaste * ctx.capacityWeight) / hours);
+  }
+  return { score, hasReset };
 }
 
 /**
  * Scores an account for `expiry-first`: how much quota it must spend PER HOUR to
- * avoid losing it at the next reset. Higher score = more urgent to spend here.
+ * avoid losing it at its deadline. Higher score = more urgent to spend here.
  *
- *   score = usable / hoursUntilNearestReset
+ *   legacy score = usable / hoursUntilDeadline
+ *   metric-aware score = max(0, usable - observedBurn * hours) * planCapacityWeight / hours
  *
  * `usable` is the tightest window's remaining fraction, because nested windows
  * (a 5h session inside a weekly cap) all decrement together and an account can
- * never spend more than its most constrained window allows. The deadline is the
- * NEAREST reset for the same reason: that is when the first tranche is lost.
+ * never spend more than its most constrained window allows.
+ *
+ * The deadline is the nearest reset of a window longer than the session (weekly,
+ * monthly) when the account has one. A 5h session refills many times before a
+ * weekly cap resets, so what an account loses is what its longer window still
+ * holds at that reset; the session only caps what can be spent right now. Taking
+ * the session reset as the deadline made two subscription accounts trade places
+ * every few hours and ignore weekly resets two days apart. A session whose reset
+ * has already passed has refilled and caps nothing. The session reset is still
+ * the deadline when it is the only window, or when no longer window reports one.
+ *
+ * With burn telemetry, each deadline window's expiring tranche is projected to
+ * its own reset, while the tightest-window bound on `usable` is preserved. The
+ * session follows the deadline rule above: it is scored on its own reset only
+ * when no longer window reports one (#18541).
  *
  * Deliberately different from `scoreResetAwareQuota`, which ranks mostly on
  * leftover and adds `resetUrgency * (1 - remaining)` — a RECOVERY signal that
@@ -430,46 +666,77 @@ export function resolveExpiryFirstConfig(config: Record<string, unknown> | null 
  * term also saturates to zero outside the nominal window length, so it cannot
  * separate a reset 69h away from one 145h away at all.
  *
- * Returns 0 for an exhausted account so it is never preferred, and falls back to
- * plain leftover when no window reports a reset time.
+ * Returns 0 for an exhausted account so it is never preferred. Optional metrics
+ * subtract observed same-window burn projected through the reset and scale by an
+ * estimated plan-capacity weight. Without metrics the legacy score is unchanged.
+ * When no window reports a reset, it falls back to weighted leftover.
  */
 export function scoreExpiryFirstQuota(
   quota: unknown,
-  config: ReturnType<typeof resolveExpiryFirstConfig>,
-  nowMs: number = Date.now()
+  config: ExpiryConfig,
+  nowMs: number = Date.now(),
+  metrics?: ExpiryMetrics
 ): { score: number } {
   if (!quota || !isRecord(quota)) return { score: 0 };
   if (quota.limitReached === true) return { score: 0 };
 
-  const windows: QuotaWindowSnapshot[] = [];
-  for (const windowName of RESET_WINDOW_NAMES) {
-    const window = resolveQuotaWindowByName(quota, windowName);
-    if (window) windows.push(window);
-  }
-  if (windows.length === 0) {
-    for (const { window } of getQuotaWindowEntries(quota)) windows.push(window);
-  }
+  const windows = collectExpiryWindows(quota);
   if (windows.length === 0) return { score: 0 };
+  if (windows.every(({ window }) => window.fractionReported === false)) return { score: 0 };
+  const hasReportedLongerReset = hasLongerReset(windows, true);
 
-  let usable = 1;
-  let msUntilReset = Number.POSITIVE_INFINITY;
-  for (const window of windows) {
-    usable = Math.min(usable, clamp01(1 - (window.percentUsed ?? 0.5)));
-    const resetMs = parseResetTimeMs(window.resetAt);
-    if (Number.isFinite(resetMs)) msUntilReset = Math.min(msUntilReset, resetMs - nowMs);
-  }
+  const { usable, msUntilReset, sessionIsCapOnly } = resolveUsableAndReset(
+    windows,
+    nowMs,
+    hasReportedLongerReset
+  );
 
   if (usable <= config.exhaustedFloor) return { score: 0 };
-  // No reset telemetry at all: the deadline half is unknowable, so rank on
-  // leftover rather than inventing a deadline. Still ordered below any account
-  // that does report one and is under pressure.
-  if (!Number.isFinite(msUntilReset)) return { score: usable };
+  if (!metrics) {
+    if (!Number.isFinite(msUntilReset)) return { score: usable };
+    const legacyHours = Math.max(config.minHours, msUntilReset / (60 * 60 * 1000));
+    return { score: usable / legacyHours };
+  }
+  const capacityWeight = resolveCapacityWeight(metrics.capacityWeight);
+  if (!Number.isFinite(msUntilReset)) return { score: usable * capacityWeight };
 
-  // A non-positive delta means the snapshot predates the reset it describes.
-  // Clamping to minHours treats it as maximally urgent, which is the safe side:
-  // a freshly reset window is full, and re-reading it costs nothing.
-  const hours = Math.max(config.minHours, msUntilReset / (60 * 60 * 1000));
-  return { score: usable / hours };
+  const { score, hasReset } = projectExpiryScore(windows, {
+    config,
+    nowMs,
+    usable,
+    capacityWeight,
+    burnRates: metrics.burnFractionPerHourByWindow || {},
+    skipUnreported: hasReportedLongerReset,
+    skipSession: sessionIsCapOnly,
+  });
+  if (!hasReset) return { score: usable * capacityWeight };
+  return { score };
+}
+
+/**
+ * The deadline view `expiry-first` uses in `deadline` order: how much an account
+ * can spend right now (`usable`, the tightest window, a spent session included)
+ * and how long until its quota is lost (the nearest longer-window reset, rolled
+ * forward when it already lapsed; the session reset only when no longer window
+ * reports one). Null when there is no telemetry or nothing left to spend.
+ */
+export function resolveExpiryFirstDeadline(
+  quota: unknown,
+  config: ExpiryConfig,
+  nowMs: number = Date.now()
+): { usable: number; msUntilDeadline: number } | null {
+  if (!quota || !isRecord(quota)) return null;
+  if (quota.limitReached === true) return null;
+  const windows = collectExpiryWindows(quota);
+  if (windows.length === 0) return null;
+  if (windows.every(({ window }) => window.fractionReported === false)) return null;
+  const { usable, msUntilReset } = resolveUsableAndReset(
+    windows,
+    nowMs,
+    hasLongerReset(windows, true)
+  );
+  if (usable <= config.exhaustedFloor) return null;
+  return { usable, msUntilDeadline: msUntilReset };
 }
 
 export function getResetAwareRemainingPercent(quota: unknown): number {

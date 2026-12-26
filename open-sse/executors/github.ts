@@ -7,13 +7,28 @@ import {
   type ProviderCredentials,
 } from "./base.ts";
 import { PROVIDERS, OAUTH_ENDPOINTS } from "../config/constants.ts";
-import { getModelTargetFormat } from "../config/providerModels.ts";
+import { COPILOT_RESPONSES_ONLY_MODEL_ID, getModelTargetFormat } from "../config/providerModels.ts";
+import { containsMediaKind } from "../utils/mediaParts.ts";
 import {
   getGitHubCopilotChatHeaders,
   getGitHubCopilotRefreshHeaders,
 } from "../config/providerHeaderProfiles.ts";
 import { sanitizeResponsesInputItems } from "../services/responsesInputSanitizer.ts";
-import { stripUnsupportedParams } from "../translator/paramSupport.ts";
+import {
+  isGithubTemperatureUnsupportedModel,
+  stripUnsupportedParams,
+} from "../translator/paramSupport.ts";
+import {
+  COPILOT_AUTO_API_VERSION,
+  COPILOT_AUTO_TIMEOUT_MS,
+  buildAutoSessionKey,
+  copilotAutoSessions,
+  extractAutoPrompt,
+  hasAutoImageInput,
+  parseAutoDecision,
+  type CopilotAutoDecision,
+} from "./github/autoModel.ts";
+import { applyCopilotRequestClamps } from "./github/requestClamps.ts";
 
 /** Correlation-id fallback for runtimes without crypto.randomUUID — still CSPRNG-backed. */
 function randomIdFallback(): string {
@@ -41,6 +56,11 @@ export interface RefreshedCopilotCredentials {
 }
 
 type GithubExecutorConfig = ProviderConfig & Record<string, unknown>;
+
+/** Outcome of a Copilot `/auto` model selection (see ./github/autoModel.ts). */
+export type CopilotAutoResolution =
+  | { ok: true; decision: CopilotAutoDecision; cached: boolean }
+  | { ok: false; status: number; message: string };
 
 export class GithubExecutor extends BaseExecutor {
   constructor(provider = "github", config?: GithubExecutorConfig) {
@@ -107,10 +127,12 @@ export class GithubExecutor extends BaseExecutor {
     // 9router#102: Copilot Codex models advertise supported_endpoints: ["/responses"]
     // and 400 on /chat/completions. Route any *-codex id to /responses even when it
     // isn't in the curated registry, so newly-shipped Codex models work out of the box.
+    // #18825: the MAI Code family (mai-code-*) too: /chat/completions answers 400
+    // no_available_model_endpoints even when /models lists that endpoint.
     // 9router#1536: but never route Gemini/Claude variants to /responses (they 400) —
     // gate the whole decision on supportsResponsesEndpoint().
     if (
-      (targetFormat === "openai-responses" || /codex/i.test(model)) &&
+      (targetFormat === "openai-responses" || COPILOT_RESPONSES_ONLY_MODEL_ID.test(model)) &&
       this.supportsResponsesEndpoint(model)
     ) {
       return (
@@ -174,10 +196,25 @@ export class GithubExecutor extends BaseExecutor {
         if (!msg || typeof msg !== "object") return msg;
         const role = typeof msg.role === "string" ? msg.role.toLowerCase() : "";
         if (role !== "assistant") return msg;
-        if (msg.reasoning_text === undefined && msg.reasoning_content === undefined) return msg;
+        if (
+          msg.reasoning_text === undefined &&
+          msg.reasoning_content === undefined &&
+          msg.reasoning_opaque === undefined
+        ) {
+          return msg;
+        }
         const next = { ...msg };
         delete next.reasoning_text;
         delete next.reasoning_content;
+        delete next.reasoning_opaque;
+        // Copilot chat models return reasoning_opaque next to reasoning_text and expect both back
+        // on the next turn (opencode, Kilo). Text without the opaque value is still dropped.
+        const opaque = msg.reasoning_opaque;
+        if (!isClaudeNative && typeof opaque === "string" && opaque !== "") {
+          next.reasoning_opaque = opaque;
+          const text = msg.reasoning_text ?? msg.reasoning_content;
+          if (typeof text === "string" && text !== "") next.reasoning_text = text;
+        }
         return next;
       });
     }
@@ -186,17 +223,14 @@ export class GithubExecutor extends BaseExecutor {
       modifiedBody.tools = modifiedBody.tools.slice(0, 128);
     }
 
-    // GitHub Copilot's gpt-5.4 family rejects requests carrying `temperature` with HTTP 400:
-    //   "Unsupported parameter: 'temperature' is not supported with this model."
+    // GitHub Copilot's GPT-5.4+ and GPT-6.x models reject requests carrying `temperature`
+    // with HTTP 400: "Unsupported parameter: 'temperature' is not supported with this model."
     // OmniRoute's existing `stripGpt5SamplingWhenReasoning` guard only fires for
     // provider==="openai" (raw api.openai.com Chat Completions), so GitHub Copilot routes
-    // never hit it. Strip temperature here unconditionally for gpt-5.4 so the 400 cannot
-    // reach the user. Port from 9router#612 (closes upstream #536).
-    if (
-      typeof model === "string" &&
-      /gpt-5\.4/i.test(model) &&
-      modifiedBody.temperature !== undefined
-    ) {
+    // never hit it. Strip temperature here unconditionally (chat and Responses bodies) so the
+    // 400 cannot reach the user. Same predicate as the "github" rule in paramSupport.ts so
+    // the two can't drift. Port from 9router#612 (closes upstream #536) and 9router#4706.
+    if (isGithubTemperatureUnsupportedModel(model) && modifiedBody.temperature !== undefined) {
       delete modifiedBody.temperature;
     }
 
@@ -207,6 +241,8 @@ export class GithubExecutor extends BaseExecutor {
     // decolua/9router#2608 (author: yidecode) — see class doc comment above.
     if (!isClaudeNative) {
       this.applyChatCompletionsOnlyQuirks(model, modifiedBody);
+      // Copilot 400s on image detail "original" and on service_tier (chat and Responses bodies).
+      applyCopilotRequestClamps(modifiedBody);
     }
 
     // Config-driven strip of params unsupported by the target provider/model.
@@ -327,7 +363,9 @@ export class GithubExecutor extends BaseExecutor {
     credentials: ProviderCredentials,
     stream = true,
     clientHeaders?: Record<string, string> | null,
-    model?: string
+    model?: string,
+    _health?: unknown,
+    body?: unknown
   ): Record<string, string> {
     const token = this.getCopilotToken(credentials) || credentials.accessToken;
     const initiator = this.resolveInitiatorHeader(clientHeaders);
@@ -380,14 +418,116 @@ export class GithubExecutor extends BaseExecutor {
     // /v1/messages proxy returns an empty content block for image turns unless
     // copilot-vision-request:true is present; a Copilot-aware harness that sends
     // it should have it honored rather than stripped.
+    // Also set it ourselves when the turn carries an image (chat
+    // `messages` or Responses `input`), so plain OpenAI-SDK clients get vision too.
+    const turns = (body as { messages?: unknown; input?: unknown } | null | undefined) || {};
+    const bodyHasImage =
+      containsMediaKind(turns.messages as Parameters<typeof containsMediaKind>[0], "image") ||
+      containsMediaKind(turns.input as Parameters<typeof containsMediaKind>[0], "image");
     if (
+      bodyHasImage ||
       (this.readClientHeader(clientHeaders, "copilot-vision-request") || "").toLowerCase() ===
-      "true"
+        "true"
     ) {
       headers["copilot-vision-request"] = "true";
     }
 
+    // Copilot "auto": a request whose model was picked by /auto must carry the
+    // session token that decision returned, on the API version that issued it.
+    const sessionToken = (credentials as { copilotSessionToken?: unknown }).copilotSessionToken;
+    if (typeof sessionToken === "string" && sessionToken) {
+      headers["Copilot-Session-Token"] = sessionToken;
+      headers["x-github-api-version"] = COPILOT_AUTO_API_VERSION;
+    }
+
     return headers;
+  }
+
+  /** Copilot's `/auto` endpoint lives next to /chat/completions on the same host. */
+  getAutoUrl(): string {
+    const base = this.config.baseUrl || "https://api.githubcopilot.com/chat/completions";
+    return base.replace(/\/chat\/completions\/?$/, "/auto");
+  }
+
+  /**
+   * Ask Copilot which concrete model should serve an `auto` request. Decisions are
+   * cached per (account, conversation) until shortly before their session token
+   * expires, and re-resolved when an image turn arrives on a non-vision pick.
+   */
+  async resolveAutoModel({
+    body,
+    credentials,
+    sessionKey,
+    signal,
+    log,
+  }: {
+    body: unknown;
+    credentials: ProviderCredentials;
+    sessionKey?: string | null;
+    signal?: AbortSignal | null;
+    log?: { info?: (tag: string, message: string) => void } | null;
+  }): Promise<CopilotAutoResolution> {
+    const cacheKey = buildAutoSessionKey(credentials as Record<string, unknown>, sessionKey);
+    const hasImage = hasAutoImageInput(body);
+    const cached = copilotAutoSessions.getUsable(cacheKey, hasImage);
+    if (cached) return { ok: true, decision: cached, cached: true };
+
+    const prompt = extractAutoPrompt(body);
+    if (!prompt) {
+      return { ok: false, status: 400, message: "GitHub Copilot auto requires a user text prompt" };
+    }
+    const url = this.getAutoUrl();
+    this.assertOutboundUrlAllowed(url);
+    const headers = this.buildHeaders(credentials, false);
+    headers["x-github-api-version"] = COPILOT_AUTO_API_VERSION;
+    const timeout = AbortSignal.timeout(COPILOT_AUTO_TIMEOUT_MS);
+    const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
+
+    let response: Response;
+    try {
+      response = await this.dispatchRequest(
+        url,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify(hasImage ? { prompt, has_image: true } : { prompt }),
+          signal: requestSignal,
+        },
+        credentials
+      );
+    } catch (error) {
+      const timedOut = timeout.aborted && !signal?.aborted;
+      return {
+        ok: false,
+        status: timedOut ? 504 : 502,
+        message: `GitHub Copilot auto model selection failed: ${
+          error instanceof Error ? error.message : String(error)
+        }`,
+      };
+    }
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      return {
+        ok: false,
+        status: response.status,
+        message: `GitHub Copilot auto model selection failed (${response.status})${
+          detail ? `: ${detail}` : ""
+        }`,
+      };
+    }
+
+    const decision = parseAutoDecision(await response.json().catch(() => null));
+    if (!decision) {
+      return {
+        ok: false,
+        status: 502,
+        message: "GitHub Copilot auto returned no selected model or session token",
+      };
+    }
+    copilotAutoSessions.set(cacheKey, decision);
+    log?.info?.("GITHUB", `Copilot auto selected ${decision.model}`);
+    return { ok: true, decision, cached: false };
   }
 
   // Case-insensitive read of a single client header value. Client header maps

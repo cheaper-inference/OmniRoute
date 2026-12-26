@@ -15,114 +15,106 @@ UI/UX, i18n, CLI, database, සහ build/deploy වෙනස්කම් ඒව�
 
 ## සංවර්ධන සැකසුම
 
-### පූර්ව අවශ්යතා
+### පූර්වාවශ්යතාවයන්
 
-- **Node.js** `>=22.22.3 <23`, හෝ `>=24.0.0 <27` (නිර්දේශිත: 24 LTS)
-- **npm** 10+
+- **Node.js** `>=22.22.2 <23`, හෝ `>=24.0.0 <27` (නිර්දේශිත: 24 LTS)
+- **npm** 10 +
 
-> **npm v11+ පරිශීලකයන් (Node 24+):** `npm install` ධාවනය කිරීමෙන් පසු, native modules ස්ථාපනය වී ඇති බව තහවුරු කරන්න:
-> `node -e "require('better-sqlite3')"`. එය `MODULE_NOT_FOUND` සමඟ අසාර්ථක වුවහොත්,
-> `npm approve-scripts better-sqlite3 && npm install` ධාවනය කරන්න. බලන්න
-> [දෝෂ නිරාකරණය](docs/guides/TROUBLESHOOTING.md#npm-v11-better-sqlite3-not-installed-cannot-find-module).
+> **Node 24 සමඟ Windows :** වත්මන් 24 LTS පැච් නිකුතුව භාවිතා කරන්න (අවම වශයෙන් 24.20.0). `--test-force-exit` ක්‍රියාවලිය වසා දැමූ විට සාර්ථක පරීක්‍ෂණවලින් පසු පෙර නිකුත් කිරීම් නවතා දැමිය හැක. Node හි [Windows libuv නිවැරදි කිරීම](https://github.com/nodejs/node/pull/61999) මෙම ධාවන කාල බිඳවැටීම ආමන්ත්‍රණය කරයි; පරීක්ෂණ ප්‍රකාශයන් සහ ධාවන පිටවීමේ චෙක්පත් සක්‍රීය කර තබා ගන්න.
 
 - **Git**
 
-### Clone කිරීම සහ ස්ථාපනය
+### ක්ලෝන කර ස්ථාපනය කරන්න
 
 ```bash
-git clone https://github.com/diegosouzapw/OmniRoute.git
+git clone https://github.com/cheaper-inference/OmniRoute.git
 cd OmniRoute
-npm install
+npm ci --ignore-scripts
+npm run setup:dev
 ```
 
-### පරිසර විචල්ය
+ස්ථාපනය සඳහා එහිම පරායත්ත ගසක් සහිත පිටවීමක් භාවිතා කරන්න. CI හි npm අනුවාදයට ගැළපීමට, [config/ci/toolchain.json](../../../config/ci/toolchain.json) හි පින් එක භාවිතා කරන්න.
+
+`setup:dev` අගුලු දැමූ Bun ක්‍රියාත්මක කළ හැකි, ස්ථාපිත ස්වදේශීය ධාවන කාල සත්‍යාපනය කරයි, `.env` සමමුහුර්ත කරයි, සහ Husky කොකු ස්ථාපනය කරයි. ඒකාබද්ධතා කට්ටලය දේශීයව ධාවනය කිරීමට පෙර OpenCode ක්‍රියාත්මක කළ හැකි එක සකස් කරන්න.
 
 ```bash
-# අච්චුවෙන් ඔබගේ .env ගොනුව සාදන්න
-cp .env.example .env
-
-# අවශ්ය රහස් ජනනය කරන්න
-echo "JWT_SECRET=$(openssl rand -base64 48)" >> .env
-echo "API_KEY_SECRET=$(openssl rand -hex 32)" >> .env
+node scripts/ci/prepare-install-scripts.mjs --profile opencode-integration
+npm run test:integration
 ```
 
-සංවර්ධනය සඳහා ප්රධාන විචල්ය:
+### පාරිසරික විචල්යයන්
 
-| විචල්යය                | සංවර්ධන පෙරනිමිය         | විස්තරය                    |
-| ---------------------- | ------------------------ | -------------------------- |
-| `PORT`                 | `20128`                  | සේවාදායක port එක           |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | frontend සඳහා මූලික URL එක |
-| `JWT_SECRET`           | (ඉහත ජනනය කරන්න)         | JWT අත්සන් කිරීමේ රහස      |
-| `INITIAL_PASSWORD`     | `CHANGEME`               | පළමු පිවිසුම් මුරපදය       |
-| `APP_LOG_LEVEL`        | `info`                   | log විස්තරාත්මක මට්ටම      |
+අච්චුවෙන් `.env` සෑදීමට හෝ නැතිවූ ඇතුළත් කිරීම් එක් කිරීමට `npm run env:sync` ධාවනය කරන්න. එය නව පරිසරයක් සඳහා යන්ත්‍රය ID ලුණු ජනනය කරන අතර පවතින අගයන් ආරක්ෂා කරයි. සේවාදායකය පළමු ආරම්භයේදීම JWT සහ API ප්‍රධාන රහස් සපයයි.
 
-### Dashboard සැකසුම්
+සංවර්ධනය සඳහා ප්රධාන විචල්යයන්:
 
-පරිසර විචල්ය හරහා ද වින්යාස කළ හැකි විශේෂාංග සඳහා dashboard එක UI toggles සපයයි:
+| විචල්ය                 | සංවර්ධන පෙරනිමිය         | විස්තරය                                                                                                               |
+| ---------------------- | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                 | `20128`                  | සේවාදායක වරාය                                                                                                         |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128` | ඉදිරිපස සඳහා URL පදනම                                                                                                 |
+| `JWT_SECRET`           | (ආරම්භයේදී ජනනය කරන ලදී) | JWT අත්සන් කිරීමේ රහස                                                                                                 |
+| `INITIAL_PASSWORD`     | _(නොසකසා ඇත)_            | විකල්ප පළමු ඇරඹුම් මුරපදය; ඇතුල් වීමේ විශාරදයා සඳහා නොසකසා තබන්න (ලොග් ඕෆ්-ලූප්බැක් තුළ එක්-වරක් බූට්ස්ට්‍රැප් ටෝකනය) |
+| `APP_LOG_LEVEL`        | `info`                   | ලොග් වාචික මට්ටම                                                                                                      |
 
-| සැකසුම පිහිටි ස්ථානය | Toggle එක          | විස්තරය                              |
-| -------------------- | ------------------ | ------------------------------------ |
-| Settings → Advanced  | Debug Mode         | debug ඉල්ලීම් logs සක්රිය කරන්න (UI) |
-| Settings → General   | Sidebar Visibility | sidebar කොටස් පෙන්වන්න/සඟවන්න        |
+### උපකරණ පුවරු සැකසීම්
 
-මෙම සැකසුම් database එකේ ගබඩා වන අතර නැවත ආරම්භ කිරීම් අතරතුර ද පවතිමින්, සකසා ඇති විට env var පෙරනිමි අගයන් අභිබවා යයි.
+පරිසර විචල්‍යයන් හරහා වින්‍යාසගත කළ හැකි විශේෂාංග සඳහා උපකරණ පුවරුව UI ටොගල් සපයයි:
 
-### දේශීයව ධාවනය කිරීම
+| ස්ථානය සැකසීම     | ටොගල් කරන්න           | විස්තරය                                |
+| ----------------- | --------------------- | -------------------------------------- |
+| සැකසීම් → උසස්    | නිදොස් කිරීමේ මාදිලිය | දෝශ නිරාකරණ ඉල්ලීම් ලොග සබල කරන්න (UI) |
+| සැකසුම් → සාමාන්ය | පැති තීරු දෘශ්‍යතාව   | Show/hide පැති තීරු කොටස්              |
+
+මෙම සිටුවම් දත්ත සමුදායේ ගබඩා කර ඇති අතර නැවත ආරම්භ කිරීම් හරහා පවතිනු ඇත, සැකසූ විට env var පෙරනිමිය ඉක්මවා යයි.
+
+### දේශීයව ධාවනය
 
 ```bash
-# සංවර්ධන ප්රකාරය (hot reload)
+# Development mode (hot reload)
 npm run dev
 
-# නිෂ්පාදන build එක
-npm run build    # next build → .build/next/ ඉන්පසු assembleStandalone → dist/
+# Production build
+npm run build    # next build → .build/next/ then assembleStandalone → dist/
 npm run start
 
-# දායක වෙනස්කම් සඳහා වේගවත් backend/API-පමණක් compile කිරීම
+# Fast backend/API-only compile for contributor changes
 npm run build:contributor
 
-# නිකුතු build එක (පිරිසිදු නැවත build කිරීම + HEAD sentinel — deploy සඳහා අවශ්යයි)
-npm run build:release   # rm -rf .build dist && build + dist/BUILD_SHA ලියයි
+# Release build (clean rebuild + HEAD sentinel — required for deploy)
+npm run build:release   # rm -rf .build dist && build + writes dist/BUILD_SHA
 
-# පොදු port වින්යාසය
+# Common port configuration
 PORT=20128 NEXT_PUBLIC_BASE_URL=http://localhost:20128 npm run dev
 ```
 
-දායක build එක compile-පමණක් වලංගුකරණය සිදු කරයි: එය standalone
-බෙදාහැරීම එකලස් කිරීම හෝ විකල්ප native packaging assets build කිරීම සිදු නොකරයි. බෙදාහැරිය හැකි bundle එක
-වලංගු කිරීමට අවශ්ය විට සාමාන්ය නිෂ්පාදන build එක භාවිත කරන්න.
+දායක ගොඩ නැගීම සම්පාදනය-පමණක් වලංගු කිරීම සිදු කරයි: එය ස්වාධීන බෙදාහැරීම එකලස් නොකරයි හෝ විකල්ප දේශීය ඇසුරුම් වත්කම් ගොඩනඟන්නේ නැත. ඔබට නැව්ගත කළ හැකි බණ්ඩලය වලංගු කිරීමට අවශ්‍ය විට නිත්‍ය නිෂ්පාදන ගොඩනැගීම භාවිතා කරන්න.
 
-### Build ප්රතිදාන සැලැස්ම
+### නිමැවුම් පිරිසැලසුම සාදන්න
 
-| නාමාවලිය  | අන්තර්ගතය                                                                     | නිරීක්ෂණය කෙරේද |
-| --------- | ----------------------------------------------------------------------------- | --------------- |
-| `src/`    | යෙදුම් source එක (TypeScript / TSX)                                           | ඔව්             |
-| `.build/` | අතරමැදි ගොනු — `next build` ප්රතිදානය (gitignored, `distDir = .build/next`)   | නැත             |
-| `dist/`   | බෙදාහැරිය හැකි bundle එක — `assembleStandalone` මඟින් එකලස් කෙරේ (gitignored) | නැත             |
+| නාමාවලිය  | අන්තර්ගතය                                                                     | ලුහුබැඳ ගියේය |
+| --------- | ----------------------------------------------------------------------------- | ------------- |
+| `src/`    | යෙදුම් මූලාශ්රය (TypeScript / TSX)                                            | ඔව්           |
+| `.build/` | අතරමැදි — `next build` ප්‍රතිදානය (gitignored, `distDir = .build/next`)       | නැත           |
+| `dist/`   | `assembleStandalone` මගින් එකලස් කරන ලද නැව්ගත කළ හැකි — මිටියක් (ගිටිනොර්ඩ්) | නැත           |
 
-Build pipeline එක එක් වටයකි:
+ගොඩනැගීමේ නල මාර්ගය තනි පාස් එකකි:
 
 ```
 npm run build
-  └─ next build → .build/next/standalone  (Next.js ප්රතිදානය)
-  └─ assembleStandalone()                 (standalone + static + public + native assets පිටපත් කරයි)
-       └─ ප්රතිදානය: dist/                   (server.js, .next/static/, public/, node_modules/)
+  └─ next build → .build/next/standalone  (Next.js output)
+  └─ assembleStandalone()                 (copies standalone + static + public + native assets)
+       └─ output: dist/                   (server.js, .next/static/, public/, node_modules/)
 ```
 
-`npm run build:release` අමතරව පළමුව නාමාවලි දෙකම පිරිසිදු කර,
-deploy අඛණ්ඩතා sentinel එකක් ලෙස `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) ලියයි.
+`npm run build:release` අතිරේකව මුලින්ම නාමාවලි දෙකම පිරිසිදු කරන අතර `dist/BUILD_SHA` (= `git rev-parse --short HEAD`) යෙදවුම් අඛණ්ඩතා සෙන්ටිනල් ලෙස ලියයි.
 
-`npm run build:contributor` backend-පමණක් build profile එක භාවිත කරයි. එය build කරන අතරතුර
-dashboard UI ගොනු තාවකාලිකව stub කර, API route handlers තබාගෙන, build එකෙන් පසු මුල් ගොනු
-ප්රතිසාධනය කරයි. dashboard UI එකට බලපාන වෙනස්කම් සඳහා හෝ සම්පූර්ණ
-නිකුතු වලංගුකරණය සඳහා `npm run build` භාවිත කරන්න; දායක profile එක නිකුතු build එක වෙනුවට භාවිත කළ නොහැක.
+`npm run build:contributor` පසුබිම්-පමණක් ගොඩනැගීමේ පැතිකඩ භාවිතා කරයි. එය තනන අතරතුර උපකරණ පුවරුව UI ගොනු තාවකාලිකව stubs කරයි, API මාර්ග හසුරුවන්නා තබා ගනී, සහ ගොඩනැගීමෙන් පසු මුල් ගොනු ප්‍රතිසාධනය කරයි. උපකරණ පුවරුව UI බලපාන වෙනස්කම් සඳහා හෝ සම්පූර්ණ නිකුතුව වලංගු කිරීම සඳහා `npm run build` භාවිතා කරන්න; දායක පැතිකඩ නිකුතු ගොඩනැගීම සඳහා ආදේශකයක් නොවේ.
 
-> **VPS deploy සටහන:** දුරස්ථ image නාමාවලිය `/usr/lib/node_modules/omniroute/app/`
-> වෙනස් වී නොමැත. deploy skills මඟින් `dist/` හි අන්තර්ගතය එයට rsync කරයි.
-> repository එක තුළ ඇති build ප්රතිදාන path එක පමණක් වෙනස් විය (`app/` → `dist/`).
+> **VPS යෙදවීමේ සටහන:** දුරස්ථ රූප නාමාවලිය `/usr/lib/node_modules/omniroute/app/` නොවෙනස්ව ඇත. යෙදවීමේ කුසලතා `dist/` හි අන්තර්ගතය එයට සමමුහුර්ත කරයි. ඉන්-රෙපෝ ගොඩනැගීමේ ප්‍රතිදාන මාර්ගය පමණක් ගෙන යන ලදී (`app/` → `dist/`).
 
 පෙරනිමි URLs:
 
-- **Dashboard**: `http://localhost:20128/dashboard`
+- **උපකරණ පුවරුව** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
 
 ---
@@ -172,88 +164,88 @@ Scopes (v3.8): `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, 
 
 ---
 
-## පරීක්ෂණ ධාවනය කිරීම
+## ධාවන පරීක්ෂණ
 
 ```bash
-# සියලුම පරීක්ෂණ (unit + vitest + ecosystem + e2e)
+# All tests (unit + vitest + ecosystem + e2e)
 npm run test:all
 
-# තනි පරීක්ෂණ ගොනුවක් (Node.js ස්වදේශීය test runner — බොහෝ පරීක්ෂණ මෙය භාවිත කරයි)
+# Single test file (Node.js native test runner — most tests use this)
 node --import tsx/esm --test tests/unit/your-file.test.ts
 
-# ඔබේ වෙනසෙන් බලපෑමට ලක්වූ unit tests පමණක් (CI gate එකේ ඇති TIA selector එකමයි, #8084)
-npm run test:scoped            # අවසන් commit එකේ (හෝ working tree එකේ) වෙනස්කම්
-npm run test:scoped:staged     # staged වෙනස්කම් පමණයි — pre-commit ධාවනයක් සමඟ හොඳින් ගැළපේ
-npm run test:scoped:full       # පළමුව import-graph සිතියම නැවත ගොඩනඟන්න (ගොනු එක් කිරීමෙන්/ගෙනයාමෙන් පසු)
-# Exit 1 + "run the full suite" යන්නෙන් අදහස් වන්නේ hub ගොනුවක් (tsconfig, package.json, …) හෝ
-# සිතියම්ගත නොකළ source එකක් වෙනස් වී ඇති බවයි — selector එක ආරක්ෂිතව අසාර්ථක වන අතර කිසිවිටෙක නිහඬව මඟ නොහරියි.
+# Only the unit tests impacted by your change (same TIA selector as the CI gate, #8084)
+npm run test:scoped            # changes in the last commit (or the working tree)
+npm run test:scoped:staged     # staged changes only — pairs well with a pre-commit run
+npm run test:scoped:full       # rebuild the import-graph map first (after adding/moving files)
+# Exit 1 + "run the full suite" means a hub file (tsconfig, package.json, …) or an
+# unmapped source changed — the selector fails safe, it never silently skips.
 
 # Vitest (MCP server, autoCombo, cache)
 npm run test:vitest
 
-# E2E පරීක්ෂණ (Playwright අවශ්යයි)
+# E2E tests (requires Playwright)
 npm run test:e2e
 
 # Protocol clients E2E (MCP transports, A2A)
 npm run test:protocols:e2e
 
-# Ecosystem අනුකූලතා පරීක්ෂණ
+# Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: statements/lines/functions/branches 60%
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
-# Lint + format පරීක්ෂාව
+# Lint + format check
 npm run lint
 npm run check
 
-# Gate කළ සැබෑ-upstream combo smoke පරීක්ෂණය (VPS ප්රවේශය + සැබෑ provider credits අවශ්යයි)
-# සැබෑ providers වෙත පිවිසේ — සුළු පිරිවැයක් ඇත. කිසිවිටෙක CI තුළ ධාවනය නොවේ. Gate එක නොමැති විට නිසි ලෙස මඟ හරියි.
-# අවශ්ය දේ: ssh root@192.168.0.15 ප්රවේශය (VPS වෙතින් read-only DB snapshot එකක් source කරයි).
+# Gated real-upstream combo smoke (requires VPS access + real provider credits)
+# Hits REAL providers — costs a little. NEVER runs in CI. Skips cleanly without the gate.
+# Needs: ssh root@192.168.0.15 access (sources a read-only DB snapshot from the VPS).
 RUN_COMBO_LIVE=1 npm run test:combo:live
 
-# Phase-3 VPS සජීවී smoke පරීක්ෂණය — සරල Node ESM scripts, සජීවී .15 server එකට සෘජුව පිවිසේ.
-# අවශ්ය දේ: ssh root@192.168.0.15 ප්රවේශය (SSH sqlite හරහා combos සාදා/ඉවත් කරයි).
-# සැබෑ providers වෙත පිවිසේ (සුළු පිරිවැයක්). __live_test__* combos පමණක් සාදයි/මකයි. කිසිවිටෙක CI තුළ ධාවනය නොවේ.
-# .15 මත REQUIRE_API_KEY=false නිසා API key එකක් අවශ්ය නැත, නමුත් සකසා ඇත්නම් COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY අනුගමනය කරයි.
-npm run test:combo:live:vps              # HTTP අවස්ථා 7ක් (priority/round-robin/weighted/cost/fusion/auto + health)
-npm run test:combo:live:vps:failover     # සැබෑ cross-provider failover අවස්ථාවක් එක් කරයි (මුළු ගණන 8යි)
+# Phase-3 VPS live smoke — plain Node ESM scripts, hit the live .15 server directly.
+# Requires: ssh root@192.168.0.15 access (combos created/torn down via SSH sqlite).
+# Hits REAL providers (small cost). Creates/deletes only __live_test__* combos. NEVER runs in CI.
+# REQUIRE_API_KEY=false on .15 so no API key needed, but honors COMBO_LIVE_BASE_URL / COMBO_LIVE_API_KEY if set.
+npm run test:combo:live:vps              # 7 HTTP scenarios (priority/round-robin/weighted/cost/fusion/auto + health)
+npm run test:combo:live:vps:failover     # adds a real cross-provider failover scenario (8 total)
 ```
 
-Coverage සටහන්:
+ආවරණ සටහන්:
 
-- `npm run test:coverage` ප්රධාන unit test suite එක සඳහා source coverage මනින අතර, `tests/**` බැහැර කර `open-sse/**` ඇතුළත් කරයි
-- Pull requests විසින් statements/lines/functions/branches සඳහා coverage gate එක **60%+** ලෙස පවත්වා ගත යුතුය
-- PR එකක් `src/`, `open-sse/`, `electron/`, හෝ `bin/` තුළ production code වෙනස් කරන්නේ නම්, එම PR එක තුළම automated tests එක් කිරීම හෝ යාවත්කාලීන කිරීම අවශ්යයි
-- `npm run coverage:report` මඟින් නවතම coverage ධාවනයේ සවිස්තරාත්මක ගොනුවෙන්-ගොනුවට වාර්තාව මුද්රණය කරයි
-- `npm run test:coverage:legacy` ඓතිහාසික සැසඳීම සඳහා පැරණි metric එක සුරකියි
-- අදියරගත coverage වැඩිදියුණු කිරීමේ මාර්ග සිතියම සඳහා `docs/ops/COVERAGE_PLAN.md` බලන්න
+- `npm run test:coverage` `c8` ධාවනය කිරීමට පෙර `coverage/` ඉවත් කරයි. එය ප්‍රධාන ඒකක පරීක්ෂණ කට්ටලය සඳහා මූලාශ්‍ර ආවරණය මනින අතර, `tests/**` බැහැර කරයි, සහ `open-sse/**` ඇතුළත් වේ.
+- එහි `--check-coverage` කොඩි 60% statements/lines/functions/branches. බලාත්මක කරයි, එය [`AGENTS.md`](../../../AGENTS.md) හි දෘඪ රීති 9 හි පරම තට්ටුව මිස ඇදීමේ ඉල්ලීමක් තීරණය කරන තීරුව නොවේ.
+- අවහිර කිරීමේ තීරුව යනු ආවරණ රැට්ටුවයි: [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json) හි `coverage.*` මෙට්‍රික්ස්, CI මගින් විනිශ්චය කරනු ලැබේ** ආවරණය** පරීක්ෂා කරන්න. එම ගොනුවෙන් වත්මන් අගයන් කියවන්න, ලේඛනයකින් නොවේ: නිකුතුව ඒවා `npm run quality:ratchet -- --update` සමඟ තද කරයි. 60% තට්ටුව පසු කරන ධාවන තරඟයක් තවමත් අසාර්ථක විය හැක.
+- සාමාන්‍ය සංවර්ධන යන්ත්‍රයක මොනොලිතික් `npm run test:coverage` අවසන් නොවිය හැක. සම්පූර්ණ කට්ටලය ගිගාබයිට් දස දහස් ගණනක් අමු V8 ආවරණයක් ලියන අතර, `c8` ධාවනය අවසානයේ ඒ සියල්ල නැමෙයි. CI ඒක එහෙම දුවන්නේ නෑ. සෑම ඒකක ෂර්ඩ් එකක්ම තමන්ගේම ආවරණය නවන අතර, ආවරණ කාර්යය ෂර්ඩ් ප්‍රතිඵල එක් වාර්තාවකට ඒකාබද්ධ කරයි ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), කොටස් "ඒකක ආවරණය: එක් කොටසකට ඒකාබද්ධ" සහ "ආවරණ රැට්චෙට් `test-coverage` හි ධාවනය වේ").
+- ඇදීමේ ඉල්ලීමක් තීරණය කරන ප්‍රතිඵලය කියවීමට, එය විවෘත කරන්න** ආවරණය** පරීක්ෂා කරන්න. රැකියා සාරාංශය ආවරණ වාර්තාව සහ රැට්චෙට් ප්‍රතිඵලය දරයි, සහ `coverage-report` පුරාවස්තු `coverage-summary.json` සහ `coverage-report.md` දරයි. ජොබ් එක දුවන්නේ හැම Unit shard එකක්ම දුවලා පාස් උනාම විතරයි. කෙටුම්පත් අදින්න ඉල්ලීමක් මත, ඇදීමේ ඉල්ලීමක් මත CI කේත වෙනස්වීම් නොමැති ලෙස වර්ගීකරණය කරයි, නැතහොත් රතු කැබැල්ලකට පසුව,** ආවරණය** සාරාංශයක් හෝ කෞතුක භාණ්ඩයක් නොමැතිව මඟ හැරුණු ලෙස පෙන්වයි. කේතය වෙනස් කරන කෙටුම්පතක් නොවන ඇදීමේ ඉල්ලීමක් මත මෙම ගබඩාවේ ශාඛාවකින් විවෘත කරන ලදී**PR ආවරණ අදහස** job වාර්තාව comment එකක් ලෙස පළ කරයි. ආවරණය ක්‍රියාත්මක නොවූ විට, එම කමෙන්ටුව පවසන්නේ ආවරණ පුරාවස්තුව නොතිබූ බවයි.
+- PR `src/`, `open-sse/`, `electron/`, හෝ `bin/` හි නිෂ්පාදන කේතය වෙනස් කරන්නේ නම්, එය එම PR තුළම ස්වයංක්‍රීය පරීක්ෂණ එකතු කිරීම හෝ යාවත්කාලීන කිරීම කළ යුතුය.
+- `npm run coverage:report` නවතම ආවරණ ධාවනයෙන් සවිස්තරාත්මක ගොනුවෙන් ගොනු වාර්තාව මුද්‍රණය කරයි
+- `npm run test:coverage:legacy` ඓතිහාසික සංසන්දනය සඳහා පැරණි මෙට්රික් සංරක්ෂණය කරයි
+- අදියර ආවරණය වැඩිදියුණු කිරීමේ මාර්ග සිතියම සඳහා `docs/ops/COVERAGE_PLAN.md` බලන්න
 
-### Pull Request අවශ්යතා
+### අදින්න ඉල්ලීම් අවශ්‍යතා
 
-PR එකක් විවෘත කිරීමට පෙර, ඔබ වෙනස් කළ දේ සඳහා අවධානය යොමු කළ චක්රය ධාවනය කිරීමට
-[Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) භාවිත කරන්න.
-සම්පූර්ණ unit suite එක (CI shards 4ක්), Vitest, **60%+** coverage gate එක සහ production build එක
-CI හි වගකීමයි — ඒවා දේශීයව ධාවනය කිරීමෙන් PR පරීක්ෂණ දැනටමත් ලබා නොදෙන අමතර සංඥාවක් නොලැබෙන අතර,
-කුඩා යන්ත්රවලදී එය host එකේ සම්පත් උපරිමයෙන් භාවිත කළ හැක (#8084):
+PR එකක් විවෘත කිරීමට පෙර, ඔබ වෙනස් කළ දේ සඳහා නාභිගත ලූපය ධාවනය කිරීමට [දායක ස්වර්ණමය මාර්ගය](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) භාවිතා කරන්න. සම්පූර්ණ ඒකක කට්ටලය ( CI, බලන්න [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, ආවරණ තට්ටුව සහ රැට්චෙට් (ඉහත "ආවරණ සටහන්" බලන්න), සහ නිෂ්පාදන ගොඩනැගීම CI ගේ වගකීම වේ — ඒවා දේශීයව ධාවනය කිරීම PR චෙක්පත් ඔබට දැනටමත් ලබා#8084 සංඥාවක් එකතු නොකරයි, සහ කුඩා යන්ත්‍ර මත එය සංතෘප්ත කළ හැක:
 
-- ඔබේ වෙනස ආවරණය කරන test files ධාවනය කරන්න: `node --import tsx/esm --test tests/unit/<file>.test.ts`
+- ඔබගේ වෙනස් කිරීම ආවරණය කරන පරීක්ෂණ ගොනු ධාවනය කරන්න: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - `npm run lint` ධාවනය කරන්න
-- production code වෙනස් වන සෑමවිටම එම PR එක තුළම automated tests ඇතුළත් කරන්න හෝ යාවත්කාලීන කරන්න
-- production code වෙනස් වූ විට වෙනස් කළ හෝ එක් කළ test files PR විස්තරයට ඇතුළත් කරන්න
-- project secrets CI තුළ සකසා ඇති විට PR එකේ SonarQube ප්රතිඵලය පරීක්ෂා කරන්න
+- නිෂ්පාදන කේතය වෙනස් වන විට එකම PR තුළ ස්වයංක්‍රීය පරීක්ෂණ ඇතුළත් කරන්න හෝ යාවත්කාලීන කරන්න
+- `node:test` ගොනු වල, සෑම ඉහළ මට්ටමේ `await` ( `await import(...)` වැනි) පළමු `test()` / `describe()` ට පෙර දමන්න: `--test-force-exit` යටතේ, පසුව ලියාපදිංචි කළ පරීක්ෂණ කිසිදා නිහඬව ධාවනය කළ නොහැක (#18045; `npm run check:test-tla-order` මගින් බලාත්මක කර ඇත)
+- නිෂ්පාදන කේතය වෙනස් වූ විට PR විස්තරය තුළ වෙනස් කරන ලද හෝ එකතු කරන ලද පරීක්ෂණ ගොනු ඇතුළත් කරන්න
+- ව්‍යාපෘති රහස් CI හි වින්‍යාස කර ඇති විට PR මත SonarQube ප්‍රතිඵලය පරීක්ෂා කරන්න
 
-වත්මන් පරීක්ෂණ තත්ත්වය: පහත දේ ආවරණය කරන **unit test files 122ක්**:
+වත්මන් පරීක්ෂණ තත්ත්වය:** ඒකක 122 පරීක්ෂණ ගොනු** ආවරණය:
 
-- Provider translators සහ format conversion
-- Rate limiting, circuit breaker සහ resilience
-- Semantic cache, idempotency සහ progress tracking
-- Database මෙහෙයුම් සහ schema (DB modules 21ක්)
-- OAuth flows සහ authentication
-- API endpoint සත්යාපනය (Zod v4)
-- MCP server tools සහ scope enforcement
-- Memory සහ Skills systems
+- සැපයුම්කරු පරිවර්තකයන් සහ ආකෘති පරිවර්තනය
+- අනුපාත සීමා කිරීම, පරිපථ කඩනය සහ ඔරොත්තු දීමේ හැකියාව
+- අර්ථකථන හැඹිලිය, idempotency, ප්‍රගති ලුහුබැඳීම
+- දත්ත සමුදා මෙහෙයුම් සහ යෝජනා ක්‍රමය ( DB මොඩියුල 21)
+- OAuth ප්‍රවාහ සහ සත්‍යාපනය
+- API අන්ත ලක්ෂ්‍යය වලංගුකරණය (Zod v4)
+- MCP සේවාදායක මෙවලම් සහ විෂය පථය බලාත්මක කිරීම
+- මතකය සහ කුසලතා පද්ධති
 
 ---
 
@@ -298,67 +290,67 @@ CI හි වගකීමයි — ඒවා දේශීයව ධාවනය
 ```
 src/                        # TypeScript (.ts / .tsx)
 ├── app/                    # Next.js 16 App Router
-│   ├── (dashboard)/        # Dashboard පිටු (කොටස් 23ක්)
-│   ├── api/                # API routes (නාමාවලි 51ක්)
-│   └── login/              # සත්යාපන පිටු (.tsx)
-├── domain/                 # ප්රතිපත්ති යන්ත්රය (policyEngine, comboResolver, costRules, ආදිය)
-├── lib/                    # මූලික ව්යාපාරික තර්කනය (.ts)
+│   ├── (dashboard)/        # Dashboard pages (23 sections)
+│   ├── api/                # API routes (51 directories)
+│   └── login/              # Auth pages (.tsx)
+├── domain/                 # Policy engine (policyEngine, comboResolver, costRules, etc.)
+├── lib/                    # Core business logic (.ts)
 │   ├── a2a/                # Agent-to-Agent v0.3 protocol server
-│   ├── acp/                # Agent Communication Protocol ලේඛනාගාරය
-│   ├── compliance/         # අනුකූලතා ප්රතිපත්ති යන්ත්රය
-│   ├── db/                 # SQLite domain modules + migrations 130ක්
-│   ├── memory/             # ස්ථිර සංවාද මතකය
-│   ├── oauth/              # OAuth providers, services සහ utilities
-│   ├── skills/             # පුළුල් කළ හැකි skill framework එක
-│   ├── usage/              # භාවිතය නිරීක්ෂණය සහ පිරිවැය ගණනය කිරීම
-│   └── localDb.ts          # නැවත export කරන ස්තරයක් පමණි — මෙහි කිසිවිටෙකත් තර්කනය එක් නොකරන්න
+│   ├── acp/                # Agent Communication Protocol registry
+│   ├── compliance/         # Compliance policy engine
+│   ├── db/                 # SQLite domain modules + 130 migrations
+│   ├── memory/             # Persistent conversational memory
+│   ├── oauth/              # OAuth providers, services, and utilities
+│   ├── skills/             # Extensible skill framework
+│   ├── usage/              # Usage tracking and cost calculation
+│   └── localDb.ts          # Re-export layer only — never add logic here
 ├── middleware/              # Request middleware (promptInjectionGuard)
-├── mitm/                   # MITM proxy (සහතික, DNS, ඉලක්ක routing)
+├── mitm/                   # MITM proxy (cert, DNS, target routing)
 ├── shared/
-│   ├── components/         # React සංරචක (.tsx)
-│   ├── constants/          # Provider නිර්වචන (329), MCP scopes, routing උපායමාර්ග 19ක්
-│   ├── utils/              # Circuit breaker, sanitizer, සත්යාපන helpers
+│   ├── components/         # React components (.tsx)
+│   ├── constants/          # Provider definitions (329), MCP scopes, 22 routing strategies
+│   ├── utils/              # Circuit breaker, sanitizer, auth helpers
 │   └── validation/         # Zod v4 schemas
 └── sse/                    # SSE proxy pipeline
 
 open-sse/                   # @omniroute/open-sse workspace
-├── executors/              # executor ක්රියාත්මක කිරීමේ modules 89ක්
-├── handlers/               # request handlers 11ක් (chat, responses, embeddings, images, ආදිය)
-├── mcp-server/             # MCP server (අනන්ය tools 110ක්, transports 3ක්, scopes 33ක්)
-├── services/               # ඉහළ මට්ටමේ services 178ක් (combo, autoCombo, rateLimitManager, ආදිය)
-├── translator/             # ආකෘති පරිවර්තක (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
+├── executors/              # 150 executor modules (executor classes + per-provider helpers)
+├── handlers/               # 11 request handlers (chat, responses, embeddings, images, etc.)
+├── mcp-server/             # MCP server (110 unique tools, 3 transports, 33 scopes)
+├── services/               # 178 top-level services (combo, autoCombo, rateLimitManager, etc.)
+├── translator/             # Format translators (OpenAI ↔ Claude ↔ Gemini ↔ Responses ↔ Ollama)
 ├── transformer/            # Responses API transformer
-└── utils/                  # utility modules 22ක් (stream, TLS, proxy, logging)
+└── utils/                  # 22 utility modules (stream, TLS, proxy, logging)
 
-electron/                   # Electron desktop app (බහු-වේදිකා)
+electron/                   # Electron desktop app (cross-platform)
 
 tests/
-├── unit/                   # Node.js test runner (test ගොනු 1,574ක්)
-├── integration/            # ඒකාබද්ධතා tests
+├── unit/                   # Node.js test runner (1,574 test files)
+├── integration/            # Integration tests
 ├── e2e/                    # Playwright tests
-├── security/               # ආරක්ෂක tests
-├── translator/             # පරිවර්තකයට විශේෂිත tests
-└── load/                   # බර tests
+├── security/               # Security tests
+├── translator/             # Translator-specific tests
+└── load/                   # Load tests
 
 docs/
-├── adr/                     # වාස්තු විද්යාත්මක තීරණ වාර්තා
-├── architecture/            # පද්ධති වාස්තු විද්යාව සහ ප්රත්යස්ථතාව
-├── comparison/              # OmniRoute සහ විකල්ප අතර සැසඳීම
-├── compression/             # සම්පීඩන මාර්ගෝපදේශ සහ රීති
-├── dev/                     # සංවර්ධන මාර්ගෝපදේශ
-├── diagrams/                # වාස්තු විද්යා රූප සටහන්
+├── adr/                     # Architecture Decision Records
+├── architecture/            # System architecture & resilience
+├── comparison/              # OmniRoute vs alternatives
+├── compression/             # Compression guides & rules
+├── dev/                     # Development guides
+├── diagrams/                # Architecture diagrams
 ├── frameworks/              # MCP, A2A, OpenCode, Memory, Skills
-├── guides/                  # පරිශීලක මාර්ගෝපදේශය, Docker, පිහිටුවීම, දෝෂ නිරාකරණය
-├── i18n/                    # ජාත්යන්තරකරණය කළ README පරිවර්තන
-├── marketing/               # අලෙවිකරණ ද්රව්ය
-├── ops/                     # යෙදවීම, proxy, coverage, releases
-├── providers/               # Provider-විශේෂිත ලේඛන
-├── reference/               # API යොමුව, env vars, CLI tools, නොමිලේ භාවිත මට්ටම්
-├── releases/                # නිකුතු සටහන්
+├── guides/                  # User guide, Docker, setup, troubleshooting
+├── i18n/                    # Internationalized README translations
+├── marketing/               # Marketing materials
+├── ops/                     # Deployment, proxy, coverage, releases
+├── providers/               # Provider-specific docs
+├── reference/               # API reference, env vars, CLI tools, free tiers
+├── releases/                # Release notes
 ├── routing/                 # Auto-combo engine, reasoning replay
-├── screenshots/             # Dashboard තිර රූ
-├── security/                # Guardrails, අනුකූලතාව, stealth, tokens
-└── specs/                   # සැලසුම් පිරිවිතර
+├── screenshots/             # Dashboard screenshots
+├── security/                # Guardrails, compliance, stealth, tokens
+└── specs/                   # Design specs
 ```
 
 ---
@@ -399,6 +391,32 @@ docs/
 
 ---
 
+## මිනිත්තු 10 කින් නොමිලේ සැලැස්මක් සකස් කරන්න
+
+1. සපයන්නාගේ නිල පිටුව විවෘත කරන්න. වෙනස පෙන්වන වාක්‍ය හෝ JSON ක්ෂේත්‍රය පිටපත් කරන්න.
+2. `open-sse/config/freeModelCatalog.data.ts` හි පේළිය සොයන්න. අවශ්‍ය පරිදි `monthlyTokens`, `freeType`, හෝ IDs යාවත්කාලීන කරන්න. `// evidence:` අදහස URL, දිනය සහ උපුටා දැක්වීම සමඟ යාවත්කාලීන කරන්න. ඔබ මූලාශ්‍රය පරීක්ෂා කළ දිනයට `FREE_CATALOG_CURATED_AT` සකසන්න.
+3. තවමත් නොමිලේ ප්‍රවේශය ලබා දෙන පේළියක් සඳහා, යාවත්කාලීන කරන ලද සැපයුම්කරු සහ මාදිලිය IDs සහ නිල මූලාශ්‍රය URL සමඟ සහායකයා ධාවනය කරන්න.
+
+   ```bash
+   npm run quality:evidence-stub -- --provider '<id>' --model '<id>' --url '<url>' --source-type public-page
+   ```
+
+   එම පේළිය සඳහා ඕනෑම ප්‍රවේශයක් ප්‍රතිස්ථාපනය කරමින් `config/quality/free-catalog-evidence.json` හි `evidence` අරාවට JSON එක් කරන්න. සෑම `TODO` එකක්ම ඉල්ලන්නේ නම් මූලාශ්‍ර උපුටා ගැනීම, සාරාංශයක්, සීමාවන් සහ ඔබේ නම හෝ GitHub හසුරුව පුරවන්න. පේළියේ පැරණි යතුර තිබේ නම් `debt` වෙතින් ඉවත් කරන්න. ආකෘති IDs සඳහා ඉවත් කරන ලද, නැවත නම් කරන ලද හෝ `discontinued` ලෙස සලකුණු කරන ලද පරණ වාර්තා ඉවත් කරන්න.
+
+4. එම PR තුළම, සපයන්නාගේ පරීක්ෂණය `scripts/quality/catalog-drift/manifest.json` හි යාවත්කාලීන කරන්න. අපේක්ෂිත වාක්‍ය ඛණ්ඩය හෝ JSON ප්‍රකාශය, `excerpt.sha256_16`, සහ `backs` අදාළ වන පරිදි යාවත්කාලීන කරන්න. සපයන්නාට කිසිවක් නොමැති නම් පරීක්ෂණයක් එක් කරන්න. පොදු GET පිටුවකට හෝ සැපයුම්කරුගේම වසමෙහි API භාවිතා කරන්න. අද මූලාශ්‍රය නාමාවලියට පටහැනි නම් සහ නිවැරදි කිරීම සඳහා රැඳී සිටිය යුතු නම්, එය සැඟවීමට `backs` වෙනස් නොකරන්න. ගැටලුවේ සහ PR විස්තරයේ එසේ කියන්න. ගැටලුවක් සම්පූර්ණ කර අවසන් වූ පසුවත් පරීක්ෂණය එකම වෙනස හඳුනා ගන්නේ නම්, අනාවරකය ප්‍රකාශ කරන්නේ පරීක්ෂණය තවමත් පැරණි මූලික රේඛාව දකින බවයි.
+5. චෙක්පත් දෙකම ක්රියාත්මක කරන්න.
+
+   ```bash
+   npm run check:free-catalog-evidence
+   node --import tsx/esm --test tests/unit/catalog-drift-live-manifest.test.ts
+   ```
+
+6. PR විවෘත කර එහි විස්තරයට `Closes #<issue>` එක් කරන්න.
+
+[නොමිලේ සැලසුමකට වෙනසක් වාර්තා කරන්න](https://github.com/cheaper-inference/OmniRoute/issues/new?template=free_tier_change.yml). ගැටළු ලිවීම සක්‍රීය කළ විට, දෛනික අනාවරකය ඕනෑම කෙනෙකුට ලබා ගත හැකි `catalog-drift` ගැටළු විවෘත කරයි.
+
+---
+
 ## Pull Request පිරික්සුම් ලැයිස්තුව
 
 - [ ] පරීක්ෂණ සමත් වේ (`npm test`)
@@ -410,7 +428,7 @@ docs/
 - [ ] Error responses, `buildErrorBody()` / `sanitizeErrorMessage()` හරහා යොමු වේ — response bodies තුළ raw stack traces නොමැත ([`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md) බලන්න)
 - [ ] Shell commands (`exec` / `spawn`), string interpolation හරහා නොව `env` හරහා runtime values ලබා දෙයි
 - [ ] සියලු inputs, Zod schemas සමඟ validate කර ඇත
-- [ ] පරිශීලකයාට පෙනෙන වෙනස්කම් සඳහා `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` යටතේ Changelog **fragment** එකක් එක් කර ඇත ([`changelog.d/README.md`](./changelog.d/README.md) බලන්න) — `CHANGELOG.md` සෘජුව සංස්කරණය **නොකරන්න**; release අවස්ථාවේදී fragments එකතු කෙරෙන අතර PR අතර කිසිවිටෙක ගැටුම් ඇති නොවේ
+- [ ] පරිශීලකයාට පෙනෙන වෙනස්කම් සඳහා `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` යටතේ Changelog **fragment** එකක් එක් කර ඇත ([`changelog.d/README.md`](../../../changelog.d/README.md) බලන්න) — `CHANGELOG.md` සෘජුව සංස්කරණය **නොකරන්න**; release අවස්ථාවේදී fragments එකතු කෙරෙන අතර PR අතර කිසිවිටෙක ගැටුම් ඇති නොවේ
 - [ ] Documentation යාවත්කාලීන කර ඇත (අදාළ නම්)
 - [ ] නව CodeQL / Secret-Scanning alerts කිසිවක් විවෘත කර නැත, නැතහොත් අදාළ `docs/security/` ලේඛනය සඳහන් කරන තාක්ෂණික සාධාරණීකරණයක් සමඟ ඒ සෑම එකක්ම ඉවත දමා ඇත
 - [ ] Child processes ආරම්භ කරන routes (`/api/mcp/`, `/api/cli-tools/runtime/`), `src/server/authz/routeGuard.ts` තුළ `isLocalOnlyPath()` ලෙස වර්ගීකරණය කර ඇත — [දැඩි රීතිය #15](docs/security/ROUTE_GUARD_TIERS.md) බලන්න
@@ -430,8 +448,8 @@ VPS යෙදවීම් සඳහා, `npm run build` වෙනුවට `npm 
 
 ## උපකාර ලබා ගැනීම
 
-- **ගෘහ නිර්මාණ ශිල්පය**: [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) බලන්න
-- **API යොමුව**: [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) බලන්න
-- **ආරක්ෂක ලේඛන**: [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
-- **මෙහෙයුම් ලේඛන**: [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
-- **ගැටලු**: [github.com/diegosouzapw/OmniRoute/issues](https://github.com/diegosouzapw/OmniRoute/issues)
+- **ගෘහ නිර්මාණ ශිල්පය** : [`docs/architecture/ARCHITECTURE.md`](docs/architecture/ARCHITECTURE.md) බලන්න
+- **API යොමුව** : [`docs/reference/API_REFERENCE.md`](docs/reference/API_REFERENCE.md) බලන්න
+- **ආරක්ෂක ලේඛන** : [`docs/security/CLI_TOKEN.md`](docs/security/CLI_TOKEN.md), [`docs/security/ROUTE_GUARD_TIERS.md`](docs/security/ROUTE_GUARD_TIERS.md), [`docs/security/ERROR_SANITIZATION.md`](docs/security/ERROR_SANITIZATION.md), [`docs/security/PUBLIC_CREDS.md`](docs/security/PUBLIC_CREDS.md)
+- **Ops ලේඛන** : [`docs/ops/SQLITE_RUNTIME.md`](docs/ops/SQLITE_RUNTIME.md)
+- **ගැටළු** : [github.com/cheaper-inference/OmniRoute/issues](https://github.com/cheaper-inference/OmniRoute/issues)

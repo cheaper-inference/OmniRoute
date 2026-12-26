@@ -2,6 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { Progress } from "@omniroute/ui-kit/progress";
+import { RadialMeter } from "@omniroute/ui-kit/radial-meter";
+
+import Icon from "@/shared/components/Icon";
+import Badge from "@/shared/components/Badge";
 import { Card } from "@/shared/components";
 
 interface DiversityProviderStat {
@@ -60,17 +65,17 @@ export default function DiversityScoreCard() {
 
   const scorePercentage = Math.round((data.score || 0) * 100);
 
-  let riskColor = "text-green-500";
-  let gaugeColor = "bg-green-500";
+  let riskColor = "text-success";
+  let riskTone: "success" | "warning" | "danger" = "success";
   let riskLabel = t("diversityHealthy");
 
   if (scorePercentage < 40) {
-    riskColor = "text-red-500";
-    gaugeColor = "bg-red-500";
+    riskColor = "text-error";
+    riskTone = "danger";
     riskLabel = t("diversityRiskHigh");
   } else if (scorePercentage < 70) {
-    riskColor = "text-amber-500";
-    gaugeColor = "bg-amber-500";
+    riskColor = "text-warning";
+    riskTone = "warning";
     riskLabel = t("diversityRiskModerate");
   }
 
@@ -83,8 +88,8 @@ export default function DiversityScoreCard() {
       {/* Header */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-[20px] text-primary">pie_chart</span>
-          <h3 className="font-semibold text-text-main">{t("diversityScoreTitle")}</h3>
+          <Icon name="pie_chart" size={20} className="text-primary" />
+          <h3 className="text-text-main">{t("diversityScoreTitle")}</h3>
           <span className="text-xs text-text-muted hidden sm:inline">
             — {t("diversityScoreDesc")}
           </span>
@@ -96,51 +101,24 @@ export default function DiversityScoreCard() {
               mins: Math.round(data.ttlMs / 60000),
             })}
           </span>
-          <span
-            className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-medium ${
-              scorePercentage < 40
-                ? "bg-red-500/10 text-red-500"
-                : scorePercentage < 70
-                  ? "bg-amber-500/10 text-amber-500"
-                  : "bg-green-500/10 text-green-500"
-            }`}
+          <Badge
+            variant={scorePercentage < 40 ? "error" : scorePercentage < 70 ? "warning" : "success"}
+            className="shrink-0"
           >
             {t("diversityShannonEntropy")}
-          </span>
+          </Badge>
         </div>
       </div>
 
       {/* Horizontal layout: gauge + risk label + provider bars */}
       <div className="flex flex-col sm:flex-row items-center gap-5">
         {/* Gauge */}
-        <div className="relative shrink-0 h-20 w-20">
-          <svg className="h-full w-full -rotate-90" viewBox="0 0 36 36">
-            <path
-              className="text-border/70"
-              strokeWidth="3.5"
-              stroke="currentColor"
-              fill="none"
-              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-            />
-            <path
-              className={riskColor}
-              strokeWidth="3.5"
-              strokeDasharray={`${scorePercentage}, 100`}
-              stroke="currentColor"
-              fill="none"
-              strokeLinecap="round"
-              d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className={`text-lg font-semibold tabular-nums ${riskColor}`}>
-              {scorePercentage}%
-            </span>
-            <span className="text-[9px] uppercase tracking-[0.15em] text-text-muted">
-              {t("diversityScoreLabel")}
-            </span>
-          </div>
-        </div>
+        <RadialMeter
+          value={scorePercentage}
+          tone={riskTone}
+          label={t("diversityScoreLabel")}
+          className="shrink-0"
+        />
 
         {/* Risk label */}
         <div className="shrink-0 text-center sm:text-left">
@@ -169,12 +147,13 @@ export default function DiversityScoreCard() {
                       {Math.round(stat.share * 100)}%
                     </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-surface/50 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full ${gaugeColor}`}
-                      style={{ width: `${Math.round(stat.share * 100)}%` }}
-                    />
-                  </div>
+                  <Progress
+                    value={stat.share * 100}
+                    size="sm"
+                    tone={riskTone}
+                    animate={false}
+                    aria-label={provider}
+                  />
                 </div>
               ))}
             </div>

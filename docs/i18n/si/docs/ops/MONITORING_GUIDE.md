@@ -99,31 +99,31 @@ OmniRoute සතුව **නිරීක්ෂණ ස්තර 3ක්** ඇත:
 
 ---
 
-## සෞඛ්ය පරීක්ෂණ API
+## සෞඛ්ය පරීක්ෂාව API
 
-OmniRoute විසින් HTTP සෞඛ්ය අතුරුමුහුණත් **දෙකක්** සපයයි. Orchestrator සඳහා ඒවා එකිනෙක හුවමාරු කර භාවිත කළ නොහැක.
+OmniRoute නිරාවරණය කරයි** දෙකක්** HTTP සෞඛ්ය මතුපිට. වාදකයින් සඳහා ඒවා එකිනෙකට හුවමාරු කළ නොහැක.
 
-| මාර්ගය                       | අරමුණ                                                                | බර                                   | භාවිත කළ යුත්තේ                                                         |
-| ---------------------------- | -------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------- |
-| `GET /healthz`               | ජීවනචක්ර සජීවීභාවය/සූදානම්භාවය (`ok` / `starting` / `stopping`)      | ඉතා සුළු (අදියර ධජය පමණි)            | Kubernetes **සූදානම්භාවය**; HTTP භාවිතය අත්යවශ්ය නම් මෘදු **සජීවීභාවය** |
-| `GET /api/monitoring/health` | පද්ධතිය + provider පිළිබඳ ගැඹුරු සාරාංශය (DB, heap, catalog ගණන්, …) | අධික (සමමුහුර්ත DB / අධීක්ෂණ කාර්යය) | Dashboard, blackbox ගැඹුරු පරීක්ෂණ, Docker හි අන්තර්ගත healthcheck      |
+| මාර්ගය                       | අරමුණ                                                           | බර                                 | සඳහා භාවිතා කරන්න                                                          |
+| ---------------------------- | --------------------------------------------------------------- | ---------------------------------- | -------------------------------------------------------------------------- |
+| `GET /healthz`               | ජීවන චක්‍රය liveness/readiness (`ok` / `starting` / `stopping`) | සුළු (අදියර ධජය පමණි)              | කුබර්නෙටස්** සූදානම** ; මෘදු** සජීවී බව** ඔබ HTTP භාවිතා කළ යුතු නම්       |
+| `GET /api/monitoring/health` | ගැඹුරු පද්ධති + සපයන්නාගේ සාරාංශය (DB, ගොඩ, නාමාවලි ගණන්, ...)  | බර (සමමුහුර්ත DB / අධීක්ෂණ කාර්යය) | උපකරණ පුවරු, බ්ලැක්බොක්ස් ගැඹුරු චෙක්පත්, Docker හි බිල්ට් සෞඛ්‍ය පරීක්ෂාව |
 
-> **සටහන:** Provider සෞඛ්ය න්යාස, autopilot ගැටලු, quota අධීක්ෂක, token සෞඛ්යය සහ `/api/monitoring/health` ඉක්මවා යන latency විස්තර **MCP මෙවලම** `observability_snapshot` හෝ **dashboard** පිටු හරහා ලබා ගත හැක — ඒවා සඳහා වෙනම REST මාර්ග නොමැත.
+> **සටහන:** සපයන්නාගේ සෞඛ්‍ය න්‍යාස, ස්වයංක්‍රීය නියමු ගැටළු, කෝටා නිරීක්ෂකයින්, ටෝකන් සෞඛ්‍යය සහ `/api/monitoring/health` ඉක්මවා ඇති ප්‍රමාද විස්තර**MCP මෙවලම** `observability_snapshot` හෝ** උපකරණ පුවරුව** පිටු — ඒවා සඳහා කැප වූ REST මාර්ග නොමැත.
 
-මාර්ග දෙකම ඉල්ලීම් හැසිරවීමට භාවිත කරන **එකම Node event loop එක** මත ක්රියාත්මක වේ. CPU-මූලික මාර්ගයක් (විශාල `GET /v1/models` catalog කාර්යයක්, දිගු-context සම්පීඩනය / token ගණනය) `/healthz` ඇතුළුව **සියලුම** HTTP handler ප්රමාද කළ හැක. Event-loop එක කාර්යබහුල වීම ≠ process එක මිය යාම. සම්පත් අධිකව භාවිත කරන කාර්යය නිවැරදි කිරීමට ප්රමුඛතාව දෙන්න; probe සුසර කිරීමෙන් සිදුවන්නේ වැරදි kill කිරීම් අඩු කිරීම පමණි.
+මාර්ග දෙකම ධාවනය වේ** එකම නෝඩ් සිදුවීම් ලූපය** ඉල්ලීම හැසිරවීම ලෙස. CPU-බැඳි මාර්ගයක් (විශාල `GET /v1/models` නාමාවලිය වැඩ, දිගු සන්දර්භය සම්පීඩනය / ටෝකන් ගණන් කිරීම) ප්‍රමාද විය හැක** සියල්ල** `/healthz` ඇතුළුව HTTP හසුරුවන්නන්. Event-loop කාර්යබහුල ≠ ක්‍රියාවලිය මිය ගියේය. ඌරා සවි කිරීමට කැමති; පරීක්ෂණ සුසර කිරීම ව්‍යාජ ඝාතනයන් අඩු කරයි.
 
-### සැහැල්ලු orchestrator probe එක
+### සැහැල්ලු වාදක පරීක්ෂණය
 
 ```bash
 GET /healthz
-# හෝ HEAD /healthz
+# or HEAD /healthz
 ```
 
-- server ජීවනචක්ර අදියර සූදානම් වූ විට **200** + body එක `ok`
-- ආරම්භ කිරීමේදී හෝ වසා දැමීමේදී **503** + `starting` / `stopping`
-- ක්රියාත්මක කිරීම: `src/app/healthz/route.ts` (DB ping එකක් නොමැත)
+- **200** + body `ok` සේවාදායක ජීවන චක්‍ර අදියර සූදානම් වූ විට
+- **503** ආරම්භයේදී හෝ වසා දැමීමේදී + `starting` / `stopping`
+- ක්‍රියාත්මක කිරීම: `src/app/healthz/route.ts` ( DB ping නැත)
 
-### පද්ධති සෞඛ්යය (ගැඹුරු)
+### පද්ධති සෞඛ්‍යය (ගැඹුරු)
 
 ```bash
 GET /api/monitoring/health
@@ -153,42 +153,35 @@ GET /api/monitoring/health
 }
 ```
 
-#### `credentialHealth`: probe-cache එදිරිව SQLite `test_status`
+#### `credentialHealth`: probe-cache vs SQLite `test_status`
 
-`GET /api/monitoring/health` → `credentialHealth` යනු `provider_connections.test_status` හි සජීවී dump එකක් නොව, **මතකයේ පවතින probe-cache
-මාපකයයි**. #12532 පසු ඉල්ලීම් මාර්ගය කියවන්නේ `getCachedCredentialHealthSummary()` පමණි; පසුබිම් probe මඟින් event loop එකෙන් පිටත cache එක
-නැවුම් කරයි.
+`GET /api/monitoring/health` → `credentialHealth` යනු** in-memory probe-cache gage** `provider_connections.test_status` හි සජීවී ඩම්ප් එකක් නොවේ. #12532 ට පසු ඉල්ලීම් මාර්ගය කියවෙන්නේ `getCachedCredentialHealthSummary()` පමණි; පසුබිම් පරීක්ෂණ මගින් සිදුවීම් ලූපයෙන් හැඹිලිය නැවුම් කරයි.
 
-| ස්තරය                     | තිබෙන ස්ථානය                                                          | එයින් අදහස් වන්නේ                                                                                                                                                                                                 |
-| ------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Probe-cache මාපකය         | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | process මතකයේ තවමත් රඳවා ඇති අවසන් credential-health probe ප්රතිඵල. `source` සැමවිටම `probe-cache` වේ.                                                                                                            |
-| අසාර්ථක connection විස්තර | `credentialHealth.failedConnections`                                  | **`failed > 0` වන විට පමණක්** පවතී. `status=error` සහිත cache row වල සීමා කළ ලැයිස්තුවකි (`connectionId`, `status`, පිරිසිදු කළ `lastError` / `lastErrorType`). ලැයිස්තුව සීමා කළ විට `failedOmitted` සකසනු ලැබේ. |
-| SQLite ස්ථිර තත්ත්වය      | `credentialHealth.staleDbNonOkCount`                                  | සුරැකි `test_status` අගය දන්නා non-ok අගයක් (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`) වන **සක්රිය** (`is_active=1`) connection row ගණන.                                   |
+| ස්ථරය                     | කොහෙද                                                                 | එහි තේරුම කුමක්ද                                                                                                                                                                                                |
+| ------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| පරීක්ෂණ-හැඹිලි මානය       | `credentialHealth.total` / `healthy` / `failed` / `unknown` / `stale` | අවසන් අක්තපත්‍ර-සෞඛ්‍ය පරීක්ෂණ ප්‍රතිඵල තවමත් ක්‍රියාවලි මතකයේ රඳවා ඇත. `source` සෑම විටම `probe-cache` වේ.                                                                                                     |
+| අසාර්ථක සම්බන්ධතා විස්තරය | `credentialHealth.failedConnections`                                  | ඉදිරිපත් කරන්න** `failed > 0` විට පමණි** . `status=error` (`connectionId`, `status`, sanitized `lastError` / `lastErrorType`) සමඟ සීමා වූ හැඹිලි පේළි ලැයිස්තුව. ලැයිස්තුව සීමා කළ විට `failedOmitted` සකසා ඇත. |
+| SQLite ඇලෙන සුළු තත්ත්වය  | `credentialHealth.staleDbNonOkCount`                                  | ගණන්** ක්රියාකාරී** (`is_active=1`) සම්බන්ධතා පේළි එහි දිගටම පවතින `test_status` දන්නා ok නොවන (`error`, `expired`, `credits_exhausted`, `banned`, `deactivated`, `unavailable`).                               |
 
-මෙම ස්තර දෙක සැලසුම් කළ පරිදි එකඟ නොවිය හැක:
+ස්ථර දෙක අරමුණ මත එකඟ නොවිය හැක:
 
-- මාපකයේ `failed=0` නමුත් `staleDbNonOkCount>0` — නවතම
-  probe-cache snapshot එක `status=error` ලෙස ගණන් නොගන්නා ස්ථිර
-  `test_status` අගයක් (උදාහරණයක් ලෙස `expired` හෝ `credits_exhausted`) තවමත් SQLite තුළ ඇත.
-- මාපකයේ `failed>0` නමුත් SQLite සෞඛ්ය සම්පන්න ලෙස පෙනේ — මෑත probe එකක් අසාර්ථක වී
-  cache කර ඇත; DB row එක යාවත්කාලීන කර නොමැති හෝ පසුව ඉවත් කර ඇත.
+- `staleDbNonOkCount>0` — SQLite තවමත් ඇලෙන සුළු `test_status` (උදාහරණයක් ලෙස `expired` හෝ `credits_exhausted`) ඇති අතර `failed=0` මැනීම, නවතම පරීක්ෂණ-හැඹිලි ස්නැප්ෂොට් `status=error` ලෙස ගණන් නොගනී.
+- `failed>0` මැනීම SQLite සෞඛ්‍ය සම්පන්න ලෙස පෙනෙන අතර — මෑත පරීක්ෂණයක් අසාර්ථක වූ අතර හැඹිලිගත කර ඇත; DB පේළිය යාවත්කාලීන කර නැත, නැතහොත් පසුව ඉවත් කර ඇත.
 
-මෙම endpoint එක scrape කරන විට `provider_connections.test_status` මත පමණක් පදනම්ව අනතුරු ඇඟවීම් නොයවන්න.
-සජීවී probe අසාර්ථකතා සඳහා `failed` + `failedConnections` භාවිත කරන්න, සහ
-සුරැකි ස්ථිර-තත්ත්ව ගණන අවශ්ය විට `staleDbNonOkCount` භාවිත කරන්න.
+මෙම අන්ත ලක්ෂ්‍යය සීරීමට ලක් කිරීමේදී `provider_connections.test_status` මත පමණක් අනතුරු අඟවන්න එපා. සජීවී පරීක්ෂණ අසාර්ථක වීම් සඳහා `failed` + `failedConnections` භාවිතා කරන්න, සහ ඔබට දිගටම පවතින ඇලෙන සුළු-තත්ත්ව ගණන අවශ්‍ය විට `staleDbNonOkCount` භාවිතා කරන්න.
 
-### Kubernetes probe නිර්දේශ
+### Kubernetes නිර්දේශ විමර්ශනය කරයි
 
-OmniRoute යනු **තනි Node process එකකි** (එක් event loop එකකි). සම්මත Docker `HEALTHCHECK` එක සැහැල්ලු `/healthz` ඉලක්ක කරයි. kubelet සජීවීභාව පරතර සඳහා `/api/monitoring/health` **අධික බරක් සහිතය**.
+OmniRoute යනු a** තනි Node ක්රියාවලිය** (එක් සිදුවීම් ලූපයක්). කොටස් Docker `HEALTHCHECK` සැහැල්ලු `/healthz` ඉලක්ක කරයි. `/api/monitoring/health` වේ** බර වැඩියි** kubelet liveness intervals සඳහා.
 
-| පරීක්ෂණය                  | නිර්දේශිත ඉලක්කය                                                                    | සටහන්                                                                                                                                                                                                                                                                                                                                                                                          |
-| ------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ආරම්භය**                | දිගු `failureThreshold` එකක් (හෝ විශාල `startPeriod` එකක්) සහිත HTTP `GET /healthz` | ශීත ආරම්භය + SQLite සංක්රමණය තත්පර කිහිපයක් ඉක්මවිය හැක                                                                                                                                                                                                                                                                                                                                        |
-| **සූදානම**                | HTTP `GET /healthz`                                                                 | ජීවන චක්රය `ok` / `starting` / `stopping` (200 එදිරිව 503). ලූපය CPU මඟින් අවහිර වී ඇත්නම් තවමත් තත්ත්වය වෙනස් වේ. **තත්පර කිහිපයකට පසු ලැබෙන 200 ප්රතිචාරයක් සෞඛ්ය සම්පන්න බවක් නොපෙන්වයි** (#10303) — එයින් අදහස් වන්නේ බයිට් 3ක හසුරුවනය ක්රියාත්මක වීමට පෙර event loop එකට සම්පත් නොලැබුණු බවයි                                                                                            |
-| **සජීවී බව**              | HTTP `GET /livez`, **හෝ ප්රධාන සේවා port එකෙහි TCP** (`PORT`, පෙරනිමිය `20128`)     | `/livez` මඟින් පෙන්වන්නේ process එක සජීවී බව පමණි (හසුරුවනය ක්රියාත්මක වුවහොත් සැමවිටම 200). එයද එකම event loop එක බෙදා ගනී — කාර්යබහුල ≠ අක්රිය, එමෙන්ම TCP වලට වඩා හොඳින් event-loop සම්පත් හිඟය (#10303) හඳුනා නොගනී. catalog/compression භාරය යටතේ HTTP පරීක්ෂණ කල් ඉකුත් වන්නේ නම් **TCP** වඩාත් යෝග්යය; කුමන ක්රමය භාවිත කළත් කෙටි event-loop ඇණහිටීම් හේතුවෙන් pod එක අවසන් **නොකරන්න** |
-| **ගැඹුරු සෞඛ්ය පරීක්ෂාව** | බාහිර පරීක්ෂකයකුගෙන් `GET /api/monitoring/health`                                   | kubelet `livenessProbe` / දැඩි `readinessProbe` සඳහා නොවේ                                                                                                                                                                                                                                                                                                                                      |
+| විමර්ශනය කරන්න    | නිර්දේශිත ඉලක්කය                                                           | සටහන්                                                                                                                                                                                                                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **පණ ගන්වන්න**    | දිගු `failureThreshold` (හෝ විශාල `startPeriod`) සහිත `GET /healthz` HTTP  | සීතල ආරම්භය + SQLite සංක්‍රමණය තත්පර කිහිපයක් ඉක්මවිය හැක                                                                                                                                                                                                                                                                     |
+| **සූදානම**        | HTTP `GET /healthz`                                                        | ජීවන චක්‍රය `ok` / `starting` / `stopping` (200 vs 503). ලූපය CPU-අවහිර කර ඇත්නම් තවමත් ෆ්ලැප් වේ. ඒ** තත්පර කිහිපයකින් 200 සෞඛ්ය සම්පන්න නොවේ** (#10303) — එයින් අදහස් වන්නේ 3-බයිට් හසුරුවන්නා ධාවනය වීමට පෙර සිදුවීම් ලූපය කුසගින්නේ සිටි බවයි.                                                                            |
+| **සජීවී බව**      | HTTP `GET /livez`,** හෝ TCP** ප්‍රධාන සේවා වරායේ (`PORT`, default `20128`) | `/livez` යනු ක්‍රියාවලි-සජීවී පමණි (හැසිරුම්කරු ධාවනය කරන්නේ නම් සෑම විටම 200). එය තවමත් Event loop — කාර්යබහුල ≠ මිය ගොස් ඇති අතර, එය TCP වලට වඩා සිදුවීම්-ලූප් සාගින්න (#10303) හඳුනා නොගනී. කැමති**TCP** HTTP පරීක්ෂණ catalog/compression භාරය යටතේ කාලය අවසන් නම්; කරන්න** නැත** කෙටි ඉවෙන්ට්-ලූප් කුටි මත පොඩ් මරා දමන්න |
+| **ගැඹුරු සෞඛ්යය** | බාහිර පරීක්ෂකයෙකුගෙන්`GET /api/monitoring/health`                          | kubelet `livenessProbe` / tight `readinessProbe` සඳහා නොවේ                                                                                                                                                                                                                                                                    |
 
-උදාහරණ ව්යුහය (ඔබගේ ශීත ආරම්භයට සහ compression භාරයට ගැළපෙන පරිදි සීමාවන් සකසන්න):
+උදාහරණ හැඩය (ඔබේ සීතල-ආරම්භක සහ සම්පීඩන භාරයට සීමාවන් සකසන්න):
 
 ```yaml
 ports:
@@ -214,27 +207,58 @@ livenessProbe:
   periodSeconds: 10
   timeoutSeconds: 3
   failureThreshold: 6
-  # event-loop ඇණහිටීමක් යටතේ HTTP /livez තවමත් කල් ඉකුත් විය හැක. TCP යනු
-  # ආරක්ෂාකාරී විකල්පයයි:
+  # Under event-loop stall HTTP /livez can still time out. TCP is the
+  # conservative alternative:
   # tcpSocket:
   #   port: http
 ```
 
-kubelet **liveness** පරීක්ෂණය `/api/monitoring/health` වෙත යොමු **නොකරන්න**. එම path එක සැබෑ DB/monitoring කාර්යයන් සිදු කරන අතර භාරය යටතේ වැරදි ධනාත්මක ප්රතිඵල ලබා දෙනු ඇත.
+**නෑ** ලක්ෂ්යය kubelet** සජීවී බව** `/api/monitoring/health`. එම මාර්ගය සැබෑ DB/monitoring ක්‍රියා කරන අතර බර යටතේ ව්‍යාජ-ධනාත්මක වනු ඇත.
 
-අදාළ: [#10052](https://github.com/diegosouzapw/OmniRoute/issues/10052) (event loop එක කාර්යබහුලව තිබියදී සිදු කරන පරීක්ෂණ), [#9685](https://github.com/diegosouzapw/OmniRoute/issues/9685) / [#10055](https://github.com/diegosouzapw/OmniRoute/pull/10055) (catalog මිල ගණනය සම්පත් අධික ලෙස භාවිත කිරීම), [#10117](https://github.com/diegosouzapw/OmniRoute/issues/10117) (compression token ගණනය සම්පත් අධික ලෙස භාවිත කිරීම).
+ආශ්රිත: [#10052](https://github.com/cheaper-inference/OmniRoute/issues/10052) (සිදුවීම් ලූපය කාර්යබහුල වන විට පරීක්ෂණ), [#9685](https://github.com/cheaper-inference/OmniRoute/issues/9685) / [#10055](https://github.com/cheaper-inference/OmniRoute/pull/10055) (නාමාවලි මිල හොග්), [#10117](https://github.com/cheaper-inference/OmniRoute/issues/10117) (සම්පීඩන ටෝකන-ගණන හොග්).
 
-### විකල්ප request-path කාර්යයන් (memory, skills, token refresh)
+### systemd මුරකරු (ශීත කළ සිදුවීම් ලූපය)
 
-Memory extraction, skills injection සහ OAuth token refresh, `/healthz` සමඟ **ප්රධාන Node event loop** එක බෙදා ගනී. ඒවා worker pool එකක් නොව dashboard එකෙන් මාරු කළ හැකි විශේෂාංග (`memoryEnabled`, `skillsEnabled`) වේ. [Environment — event-loop පිරිවැය](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349) බලන්න.
+systemd ධාරකයක, OmniRoute එය සුදානම් වූ විට සේවා කළමනාකරුට පවසන අතර එය දිගටම ping කරයි, එබැවින් සිදුවීම් ලූපය සිරවී ඇති සේවාදායකයක් මිය ගොස් නිහඬව සිටීම වෙනුවට නැවත ආරම්භ වේ. පිං පැමිණෙන්නේ සේවාදායකයාගේම සිදුවීම් ලූපයෙන්: එය අවහිර වූ විට, ඒවා නතර වන අතර, `WatchdogSec` එකක් නොමැතිව පසු වූ පසු systemd නැවත ආරම්භ කරයි.
 
-### Provider සෞඛ්යය
+[`omniroute autostart enable`](../../bin/cli/tray/autostart.mjs) දැනටමත් මෙය සමඟ පරිශීලක ඒකකයක් ලියයි. ඔබ විසින්ම ලියන ඒකකයකට (පෙරනිමි `Type=simple`) මුර බල්ලා නොලැබේ, එබැවින් මෙම රේඛා එහි `[Service]` කොටසට එක් කරන්න:
 
-> **REST endpoint එකක් නොමැත.** Provider සෞඛ්ය දත්ත MCP tool එක වන `observability_snapshot` හරහා හෝ dashboard හි `/dashboard/providers` පිටුව හරහා ලබාගත හැක.
+```ini
+[Service]
+Type=notify
+NotifyAccess=all
+WatchdogSec=180
+TimeoutStartSec=300
+```
 
-### Provider විස්තර
+උත්පාදනය කරන ලද ඒකකය `Restart=on-failure` සකසයි, එබැවින් එය නොමැතිව එම රේඛාව මෙන්ම — එකතු කරන්න මුරකරු එය නැවත ආරම්භ කිරීම වෙනුවට සිරවී ඇති සේවාව විනාශ කරයි.
 
-> **REST endpoint එකක් නොමැත.** එක් එක් provider සඳහා වන විස්තර dashboard හි `/dashboard/providers` පිටුව හරහා ලබාගත හැක.
+- `Type=notify`: සේවාව "ආරම්භ වන්නේ" සේවාදායකය `READY=1` යවන විට මිස ක්‍රියාවලිය දෙබල වන විට නොවේ. `TimeoutStartSec` මන්දගාමී ආරම්භයක් සීමා කරයි.
+- `NotifyAccess=all`: පිං යවනු ලබන්නේ `omniroute serve` අධීක්ෂකගේ දරුවෙකු වන සේවාදායක ක්‍රියාවලිය මගිනි.
+- `WatchdogSec`: සෑම තත්පර 60 කට වරක් පිං පිටතට යයි, එබැවින් භාවිතා කරන්න** 120 හෝ ඊට වැඩි** . කුඩා අගයන් නිරෝගී සේවාදායකයක් නැවත ආරම්භ කරනු ඇත.
+- පෙරබිමෙහි `omniroute serve` ධාවනය කරන්න. `--daemon` මඟින් සේවාදායකය ඒකකයේ cgroup වෙතින් වෙන් කරන අතර දැනුම්දීම අතට අත දීම කිසිදා සම්පූර්ණ නොවේ.
+
+නැවත ආරම්භ කිරීමෙන් පසු එය සක්‍රිය දැයි පරීක්ෂා කරන්න:
+
+```bash
+systemctl --user show omniroute -p WatchdogUSec -p WatchdogTimestamp
+```
+
+`WatchdogUSec` වින්‍යාසගත ප්‍රමාදය පෙන්වන අතර `WatchdogTimestamp` සෑම මිනිත්තුවකම ඉදිරියට යයි. මුරකරු විසින් නැවත ආරම්භ කිරීම `Result=watchdog` ලෙස සටහන් වේ. ඒකකය එලෙසම තබා ගනිමින් පිං අක්‍රිය කිරීමට, `OMNIROUTE_DISABLE_SD_NOTIFY=1` සකසන්න; `NOTIFY_SOCKET` නොමැතිව (පර්යන්තය, Docker, Electron, Windows) කිසිවක් යවන්නේ නැත.
+
+මුර බල්ලා පරීක්‍ෂා කරන්නේ සිදුවීම් ලූපය දිගටම ක්‍රියාත්මක වේද යන්න පමණි. මන්දගාමී නමුත් තවමත් හැරෙමින් පවතින සේවාදායකයක් නැවත ආරම්භ නොවේ.
+
+### විකල්ප ඉල්ලීම්-මාර්ග වැඩ (මතකය, කුසලතා, සංකේත නැවුම් කිරීම)
+
+මතකය නිස්සාරණය, කුසලතා එන්නත් කිරීම සහ OAuth ටෝකන් නැවුම් කිරීම බෙදා ගනී** ප්‍රධාන නෝඩ් සිදුවීම් පුඩුව** `/healthz` සමඟ. ඒවා උපකරණ පුවරුව-ටොගල් විශේෂාංග (`memoryEnabled`, `skillsEnabled`), සේවක සංචිතයක් නොවේ. [පරිසරය — Event-loop පිරිවැය](../reference/ENVIRONMENT.md#event-loop-cost-of-memory-skills-and-token-refresh-10349) බලන්න.
+
+### සැපයුම්කරු සෞඛ්යය
+
+> **REST අවසන් ලක්ෂ්‍ය නැත.** සැපයුම්කරුගේ සෞඛ්‍ය දත්ත MCP මෙවලම `observability_snapshot` හෝ උපකරණ පුවරුව `/dashboard/providers` පිටුව හරහා ලබා ගත හැකිය.
+
+### සපයන්නාගේ විස්තර
+
+> **REST අවසන් ලක්ෂ්‍ය නැත.** එක් සපයන්නෙකුගේ විස්තර උපකරණ පුවරුව `/dashboard/providers` පිටුව හරහා ලබා ගත හැක.
 
 ---
 

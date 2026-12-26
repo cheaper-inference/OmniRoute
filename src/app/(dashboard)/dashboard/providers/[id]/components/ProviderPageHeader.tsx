@@ -1,8 +1,15 @@
 "use client";
 
+import Icon from "@/shared/components/Icon";
+
 // Phase 1t.1 extraction — Issue #3501
 import Link from "next/link";
+import type { ComponentProps } from "react";
+import { PageHeader } from "@omniroute/ui-kit/page-header";
+import { Button } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import { flowColorAlpha } from "@/shared/components/flow/edgeStyles";
+import { ReferralDisclosure } from "@/shared/components/referral/ReferralDisclosure";
 import { getHeaderIconProviderId, providerText } from "../providerPageHelpers";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
 import type { ProviderNotice } from "@/lib/providers/catalog";
@@ -30,14 +37,7 @@ interface ProviderPageHeaderProps {
   isAnthropicProtocolCompatible: boolean;
   onOpenTutorial: () => void;
   t: ProviderMessageTranslator;
-  /**
-   * True when `providerInfo.website` was overridden with a Radar default
-   * referral link (D28 — referral links / free credits), rather than the
-   * static catalog `website`. Reuses the same discreet "Partner link" note
-   * as the pre-existing Kimi partnership link — both are the same kind of
-   * "this link supports OmniRoute" disclosure.
-   */
-  isReferralLink?: boolean;
+  referral?: ComponentProps<typeof ReferralDisclosure>["referral"];
 }
 
 export default function ProviderPageHeader({
@@ -48,23 +48,16 @@ export default function ProviderPageHeader({
   isAnthropicProtocolCompatible,
   onOpenTutorial,
   t,
-  isReferralLink = false,
+  referral,
 }: ProviderPageHeaderProps) {
-  // Kimi (Moonshot AI) official-partnership aff links (2026-07): the header
-  // website link doubles as the CTA for kimi-coding/kimi-web/moonshot's
-  // tracking links (see website field in oauth.ts / web-cookie.ts /
-  // apikey/regional.ts) — flag it with a discreet "Partner link" note so it
-  // reads as a monetized link, not just "visit provider website" like every
-  // other card. UI-only — never affects routing/fallback (featuredProviders.ts).
-  const isKimiPartnerLink = isKimiPartnerProviderId(providerInfo.id);
-  // D28: any Radar-driven default referral gets the exact same discreet
-  // disclosure treatment as the Kimi partner link.
-  const showPartnerNote = isKimiPartnerLink || isReferralLink;
-  const kimiPartnerLinkNote = providerText(
-    t,
-    "kimiPartnerLinkNote",
-    "Partner link — supports OmniRoute at no extra cost to you"
-  );
+  const { website } = providerInfo;
+  const partnerNote = isKimiPartnerProviderId(providerInfo.id)
+    ? providerText(
+        t,
+        "kimiPartnerLinkNote",
+        "Partner link — supports OmniRoute at no extra cost to you"
+      )
+    : undefined;
 
   // Resolve the API-key registration link: prefer apiKeyUrl, fall back to
   // signupUrl, hide when neither is set (#9270).
@@ -74,84 +67,115 @@ export default function ProviderPageHeader({
       href={noticeUrl}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-sm font-medium underline underline-offset-2 opacity-70 hover:opacity-100 transition-opacity inline-flex items-center gap-1"
-      style={{ color: providerInfo.color }}
+      className="text-sm font-medium text-primary underline underline-offset-2 hover:text-text-main transition-colors inline-flex items-center gap-1"
     >
-      <span className="material-symbols-outlined text-base">open_in_new</span>
+      <Icon name="open_in_new" size={16} />
       {t("getApiKey")}
     </a>
   ) : null;
 
   return (
-    <div>
-      <Link
-        href="/dashboard/providers"
-        className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary transition-colors mb-4"
-      >
-        <span className="material-symbols-outlined text-lg">arrow_back</span>
-        {t("backToProviders")}
-      </Link>
-      <div className="flex items-center gap-4">
-        <div
-          className="rounded-lg flex items-center justify-center"
-          style={{ backgroundColor: `${providerInfo.color}15` }}
+    <PageHeader
+      compact
+      breadcrumbs={
+        <Link
+          href="/dashboard/providers"
+          className="inline-flex items-center gap-1 text-sm text-text-muted hover:text-primary transition-colors"
         >
-          <ProviderIcon
-            providerId={getHeaderIconProviderId(
-              isOpenAICompatible,
-              isAnthropicProtocolCompatible,
-              providerInfo.id,
-              providerInfo.apiType
-            )}
-            size={48}
-            type="color"
-            src={providerInfo.iconUrl}
-            alt={providerInfo.name}
-            fallbackText={providerInfo.textIcon}
-            fallbackColor={providerInfo.color}
-          />
-        </div>
-        <div>
-          {providerInfo.website ? (
-            <a
-              href={providerInfo.website}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-3xl font-semibold tracking-tight hover:underline inline-flex items-center gap-2"
-              style={{ color: providerInfo.color }}
-              title={showPartnerNote ? kimiPartnerLinkNote : undefined}
-              aria-label={
-                showPartnerNote ? `${providerInfo.name} — ${kimiPartnerLinkNote}` : undefined
-              }
-            >
-              {providerInfo.name}
-              <span className="material-symbols-outlined text-lg opacity-60">open_in_new</span>
-            </a>
-          ) : (
-            <h1 className="text-3xl font-semibold tracking-tight">{providerInfo.name}</h1>
+          <Icon name="arrow_back" size={18} />
+          {t("backToProviders")}
+        </Link>
+      }
+      title={
+        <ProviderHeaderTitle
+          providerInfo={providerInfo}
+          isOpenAICompatible={isOpenAICompatible}
+          isAnthropicProtocolCompatible={isAnthropicProtocolCompatible}
+          partnerNote={partnerNote}
+        />
+      }
+      description={
+        <span className="flex flex-wrap items-center gap-2">
+          <span>{t("connectionCountLabel", { count: connectionsCount })}</span>
+          {partnerNote !== undefined && website && (
+            <span className="ci-eyebrow" data-size="3xs" data-weight="medium">
+              {partnerNote}
+            </span>
           )}
-          <div className="flex items-center gap-2">
-            <p className="text-text-muted">
-              {t("connectionCountLabel", { count: connectionsCount })}
-            </p>
-            {showPartnerNote && providerInfo.website && (
-              <span className="text-[10px] font-medium uppercase tracking-wide text-text-muted/70">
-                {kimiPartnerLinkNote}
-              </span>
-            )}
-            {apiKeyLink}
-            {providerId === "adapta-web" && (
-              <button
-                onClick={onOpenTutorial}
-                className="text-sm font-medium underline underline-offset-2 opacity-70 hover:opacity-100 transition-opacity"
-                style={{ color: providerInfo.color }}
-              >
-                Tutorial
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
+          {apiKeyLink}
+          {providerId === "adapta-web" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={onOpenTutorial}
+              className="h-auto min-h-0 px-0 text-sm text-primary underline underline-offset-2 hover:bg-transparent hover:text-text-main"
+            >
+              Tutorial
+            </Button>
+          )}
+        </span>
+      }
+      actions={
+        website && referral ? (
+          <ReferralDisclosure officialUrl={website} referral={referral} primary="official" />
+        ) : undefined
+      }
+    />
+  );
+}
+
+type ProviderHeaderTitleProps = Pick<
+  ProviderPageHeaderProps,
+  "providerInfo" | "isOpenAICompatible" | "isAnthropicProtocolCompatible"
+> & { partnerNote?: string };
+
+function ProviderHeaderTitle({
+  providerInfo,
+  isOpenAICompatible,
+  isAnthropicProtocolCompatible,
+  partnerNote,
+}: ProviderHeaderTitleProps) {
+  const brandTint = providerInfo.color ? flowColorAlpha(providerInfo.color, 8) : undefined;
+
+  return (
+    <span className="inline-flex items-center gap-4">
+      {/* The brand colour is only a tint behind the icon; text uses neutral/primary tokens. */}
+      <span
+        className="inline-flex items-center justify-center rounded-lg"
+        style={{ backgroundColor: brandTint }}
+      >
+        <ProviderIcon
+          providerId={getHeaderIconProviderId(
+            isOpenAICompatible,
+            isAnthropicProtocolCompatible,
+            providerInfo.id,
+            providerInfo.apiType
+          )}
+          size={48}
+          type="color"
+          src={providerInfo.iconUrl}
+          alt={providerInfo.name}
+          fallbackText={providerInfo.textIcon}
+          fallbackColor={providerInfo.color}
+        />
+      </span>
+      {providerInfo.website ? (
+        <a
+          href={providerInfo.website}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hover:underline hover:text-primary inline-flex items-center gap-2"
+          title={partnerNote}
+          aria-label={
+            partnerNote !== undefined ? `${providerInfo.name} — ${partnerNote}` : undefined
+          }
+        >
+          {providerInfo.name}
+          <Icon name="open_in_new" size={18} className="opacity-60" />
+        </a>
+      ) : (
+        providerInfo.name
+      )}
+    </span>
   );
 }

@@ -71,52 +71,69 @@
 
 ## 選項
 
-| 鍵                               | 預設值                                   | 備註                                                                                  |
-| -------------------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| `providerId`                     | `"omniroute"`                            | 提供者 ID、整合 ID，以及模型顯示時使用的前綴                                          |
-| `baseURL`                        | 必填                                     | 閘道根網址，僅支援 `http(s)`；系統會在需要時加上 `/v1` 後綴                           |
-| `apiKey`                         | 已連線的認證，接著是 `OMNIROUTE_API_KEY` | 用於 `/v1/*` 的聊天金鑰                                                               |
-| `managementReadToken`            | 回退至 `apiKey`                          | 用於 `/api/*` 的金鑰——通常與前者**不同**                                              |
-| `displayName`                    | `"OmniRoute"`                            | 選擇器中的提供者名稱                                                                  |
-| `timeoutMs`                      | `10000`                                  | 各端點的擷取逾時時間（自動組合使用 5 秒）                                             |
-| `modelCacheTtlMs`                | `300000`                                 | 目錄快取 TTL；磁碟快照可加速冷啟動                                                    |
-| `timeouts`                       | 回退至 `timeoutMs`                       | 各端點的時間預算（毫秒）：`models`、`combos`、`autoCombos`、`enrichment`              |
-| `enrichment`                     | `true`                                   | 擷取名稱、定價和免費方案額度                                                          |
-| `providerTag`                    | `true`                                   | 在顯示名稱前加上其路由目標的上游提供者                                                |
-| `usableOnly`                     | `false`                                  | 僅保留閘道回報為已佈建的提供者                                                        |
-| `showcasePerOwner`               | `10`                                     | 預設檢視中每個提供者保留的項目數                                                      |
-| `freshPerOwner`                  | `10`                                     | 預設檢視的新項目分支中，每個提供者保留的項目數                                        |
-| `freshWindowDays`                | `90`                                     | 新項目分支的新鮮度期間（天）                                                          |
-| `usageMemory`                    | `true`                                   | 根據 30 天用量分析，還原被靜態移除的具名項目（需要管理權杖）                          |
-| `visibleModels` / `hiddenModels` | `[]`                                     | 完整或後綴比對的允許清單；拒絕規則優先                                                |
-| `geminiSanitization`             | `true`                                   | 從工具結構描述中移除 Gemini 不接受的 JSON-Schema 關鍵字（含 `$ref` 的工具會原樣轉送） |
-| `apiFormat.allowAnthropic`       | `false`                                  | 透過 Anthropic API 區塊路由允許清單中的 ID                                            |
-| `apiFormat.anthropicModels`      | `[]`                                     | 路由至 Anthropic 的完整模型 ID                                                        |
-| `logLevel` / `startupDebug`      | `warn` / `false`                         | 記錄器詳細程度                                                                        |
+| 金鑰                             | 預設值                                         | 備註                                                                                                                                                                                                                                                                                        |
+| -------------------------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `providerId`                     | `"omniroute"`                                  | 提供者 ID、整合 ID，以及模型顯示時所使用的前綴                                                                                                                                                                                                                                              |
+| `baseURL`                        | required                                       | 閘道根 URL；僅限 `http(s)`；必要時會加入 `/v1` 後綴                                                                                                                                                                                                                                         |
+| `apiKey`                         | connected credential, then `OMNIROUTE_API_KEY` | `/v1/*` 的聊天金鑰                                                                                                                                                                                                                                                                          |
+| `managementReadToken`            | falls back to `apiKey`                         | `/api/*` 的金鑰 — 通常**不是**同一個金鑰                                                                                                                                                                                                                                                    |
+| `displayName`                    | `"OmniRoute"`                                  | 選擇器中的提供者名稱                                                                                                                                                                                                                                                                        |
+| `timeoutMs`                      | `10000`                                        | 每個端點的擷取逾時時間（自動組合使用 5 秒）                                                                                                                                                                                                                                                 |
+| `modelCacheTtlMs`                | `300000`                                       | 目錄快取 TTL；磁碟快照會為冷啟動預熱                                                                                                                                                                                                                                                        |
+| `timeouts`                       | falls back to `timeoutMs`                      | 各端點以毫秒為單位的預算：`models`、`combos`、`autoCombos`、`enrichment`                                                                                                                                                                                                                    |
+| `enrichment`                     | `true`                                         | 擷取名稱、定價和免費層級額度                                                                                                                                                                                                                                                                |
+| `providerTag`                    | `true`                                         | 控制結尾的編輯器括號：`Provider - Model (Editor)`。提供者（提供模型的路由）一律會顯示；編輯器（製作模型的對象）只會顯示在括號中。範例：`Openrouter - MoonshotAI: Kimi K 3.1 Pro` -> `Openrouter - Kimi K 3.1 Pro (MoonshotAI)`。當編輯器與提供者名稱相同時省略。設為 `false` 可移除該標籤。 |
+| `usableOnly`                     | `false`                                        | 僅保留閘道回報為已佈建的提供者                                                                                                                                                                                                                                                              |
+| `combosSource`                   | `"api"`                                        | `"models"` 會跳過 `/api/combos` 並發布 `/v1/models` 組合列；成員層級篩選器會保留 `"api"`                                                                                                                                                                                                    |
+| `showcasePerOwner`               | `10`                                           | 每個提供者保留的預設檢視項目數                                                                                                                                                                                                                                                              |
+| `freshPerOwner`                  | `10`                                           | 每個提供者保留的預設檢視最新項目數                                                                                                                                                                                                                                                          |
+| `freshWindowDays`                | `90`                                           | 最新分支的最新性視窗天數                                                                                                                                                                                                                                                                    |
+| `usageMemory`                    | `true`                                         | 還原由 30 天使用量分析所標記、靜態移除的項目（需要管理權杖）                                                                                                                                                                                                                                |
+| `visibleModels` / `hiddenModels` | `[]`                                           | 完全相符或字尾相符的允許清單；拒絕優先；`*` 會發布完整目錄（其他篩選器仍會套用）                                                                                                                                                                                                            |
+| `geminiSanitization`             | `true`                                         | 從 Gemini 拒絕的工具結構描述中移除 JSON Schema 關鍵字（`$ref` 工具會原封不動地轉送）                                                                                                                                                                                                        |
+| `apiFormat.allowAnthropic`       | `false`                                        | 透過 Anthropic API 區塊路由允許清單中的識別碼                                                                                                                                                                                                                                               |
+| `apiFormat.anthropicModels`      | `[]`                                           | 路由至 Anthropic 的完整模型識別碼                                                                                                                                                                                                                                                           |
+| `logLevel` / `startupDebug`      | `warn` / `false`                               | 記錄器詳細程度                                                                                                                                                                                                                                                                              |
 
-用量記憶預設為啟用。若沒有管理權杖，此功能將保持閒置
-（啟動時會記錄通知），且不會還原任何項目。
+使用量記憶體預設為開啟。若沒有管理權杖，則會維持停用狀態
+（系統會記錄啟動通知），且不會還原任何項目。
 
 ## 目錄如何保持最新
 
-目錄會以延遲方式擷取，並快取 `modelCacheTtlMs` 所指定的時間；磁碟快照則會在閘道無法連線時，讓最後已知的目錄仍可供使用——服務中斷只會影響資料的新鮮度，不會造成其他損失。模型與組合一抵達便會立即發布；自動組合、提供者清單及擴充覆疊資料則會在抵達後併入，因此單一反應緩慢的端點無法拖住整個選擇器。
+目錄會針對 `modelCacheTtlMs` 延遲擷取並快取，而磁碟快照會在閘道無法連線時保留
+上次已知的目錄，讓中斷只會讓資料不夠新，而不會造成其他損失。模型和組合一到達就會立即發佈；
+自動組合、提供者清單和增強覆蓋層會在載入後整合，因此單一緩慢的端點無法拖住整個選取器。
 
-名稱會包含閘道所知的資訊：模型所路由至的上游提供者、`[Free]` 標記，以及其隨附的預算——因此，銷售相同模型的兩個連線仍可區分。若要關閉前綴，請設定 `"providerTag": false`。
+名稱遵循 `Provider - Model[ (Editor)][ · budget][ (route)]` 格式：只要 ID 帶有提供者，就會顯示提供者
+（不含斜線的 ID 會不帶前綴呈現）；開頭的 `🆓` 表示免費項目，而其免費方案額度會保留為
+`· 1M tokens/month` 後綴；明確的 `Editor: Model` 名稱會將編輯器移至結尾的括號中（不會從其他名稱
+推測編輯器）；組合則會呈現為 `combo - <slug>`，不帶免費圖示。名稱相同的兩個項目會加上路由
+後綴 — `(no-think)` — 以保持可區分。`providerTag`（預設為 `true`）可切換結尾的編輯器括號。
 
-目前沒有手動重新整理命令：OpenCode v2 命令是提示詞範本，而非回呼，因此外掛程式無法公開此類命令。重新整理會依 TTL 執行；只有在目錄或覆疊資料實際變更時，才會要求主程式重新載入，而不會每次重新整理都要求載入。
+沒有手動重新整理指令：OpenCode v2 指令是提示範本，而不是回呼，因此外掛無法提供此功能。
+重新整理會遵循 TTL；只有在目錄或覆蓋層實際變更時才會要求主機重新載入，不會在每次重新整理時都要求。
 
 ## Gemini 上的工具呼叫
 
 如果工具宣告包含 `$schema` 或 `additionalProperties`，Gemini 會拒絕整個請求，並回覆 `400 INVALID_ARGUMENT`。此外掛程式會從傳送至此提供者之 Gemini 模型的工具結構描述中移除這些關鍵字，其他所有請求則維持不變。若工具包含 `$ref`，則會原樣轉送而不移除任何內容，因為移除參照會將結構描述放寬為「接受任何內容」。
 設定 `"geminiSanitization": false` 即可停用此功能。
 
-## 疑難排解
+## 故障排除
 
-| 症狀                             | 原因                                                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------------------- |
-| 選擇器未顯示任何 OmniRoute 模型  | 未解析出金鑰（請檢查啟動警告），或閘道無法連線                                              |
-| 顯示原始模型 ID，沒有組合或定價  | 管理端點拒絕了權杖——請設定 `managementReadToken`                                            |
-| 工作階段固定至 `opencode-<id>/…` | v1 外掛程式發布的是 `opencode-<id>`；v2 則直接發布 `<id>`，因此請在 `<id>/…` 下重新選取模型 |
+| 症狀                          | 原因                                                                         |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| 選擇器顯示沒有OmniRoute模型   | 未解析金鑰（檢查啟動警告），或網關無法存取                                   |
+| 原始模型 ID，無組合，無定價   | 管理端點拒絕令牌—設定`managementReadToken`                                   |
+| `freeOnly`目錄短或空          | 沒有管理令牌或拒絕令牌—讀取主機日誌中的刷新摘要行（`unmatched-free`計數）    |
+| 固定在`opencode-<id>/...`會話 | v1插件發布了`opencode-<id>`； v2發布`<id>`裸，所以重新選擇`<id>/...`下的模型 |
+
+環境變數必須到達opencode伺服器進程：當主機作為服務運行時，運行`opencode models` shell和伺服器環境不同，所以導出伺服器讀取的密鑰。
+
+### Codex OAuth型號上的PDF配件
+
+OpenCode v2 使用OmniRoute閘道所公佈的輸入模式。直接的OpenAI連接有自己的目錄，因此相同的模型名稱可以顯示不同的功能。 `cx/`前綴選擇OmniRoute的Codex OAuth提供程序，而不是直接的OpenAI API。
+
+如果網關的`GET /v1/models`中的`cx/`條目僅列出`input_modalities`中的`text`和`image` ，則該外掛程式不會通告該條目的PDF輸入。圖像附件標誌並不意味著PDF支援。如果網關已列出`pdf`但OpenCode未列出，則允許外掛程式刷新其快取目錄，然後在選擇器仍然過時時重新啟動OpenCode 。僅對輸入模式進行變更即可更新快取的目錄，而不會觸發正在執行的主機中的重新載入。如果網關未列出`pdf`，則刷新或重新啟動都不會新增它。當您需要PDF附件時，請使用明確通告PDF輸入的路由。
 
 ## 另請參閱
 

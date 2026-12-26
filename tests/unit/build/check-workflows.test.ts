@@ -46,7 +46,9 @@ const scheduledGuard = findScheduledJobsWithoutGuard as (
 // ─────────────────────────────────────────────────────────────────────────────
 
 const EXPECTED_SCHEDULED_WORKFLOWS = [
+  "catalog-drift.yml",
   "docker-publish.yml",
+  "nightly-basepath-build.yml",
   "nightly-compat.yml",
   "nightly-llm-security.yml",
   "nightly-mutation.yml",
@@ -55,6 +57,7 @@ const EXPECTED_SCHEDULED_WORKFLOWS = [
   "nightly-resilience.yml",
   "nightly-schemathesis.yml",
   "radar-export.yml",
+  "radar-monitor.yml",
   "scorecard.yml",
   "test-quarantine.yml",
 ];
@@ -109,10 +112,10 @@ test("invalid yaml and workflows without jobs are reported, never silently accep
 
 test("the guard lets manual and push runs through anywhere, schedule only upstream", () => {
   const evaluate = (eventName: string, repository: string) =>
-    eventName !== "schedule" || repository === "diegosouzapw/OmniRoute";
+    eventName !== "schedule" || repository === "cheaper-inference/OmniRoute";
   assert.equal(evaluate("workflow_dispatch", "someone/else"), true);
   assert.equal(evaluate("push", "someone/else"), true);
-  assert.equal(evaluate("schedule", "diegosouzapw/OmniRoute"), true);
+  assert.equal(evaluate("schedule", "cheaper-inference/OmniRoute"), true);
   assert.equal(evaluate("schedule", "someone/else"), false);
 });
 

@@ -1,4 +1,7 @@
+import { logicalCallSql, logicalCallWhere } from "./logicalCallSql";
 import { getDbInstance } from "./core";
+import { LIVE_PROVIDER_FILTER_SQL } from "./readQueries";
+import { runReadQuery } from "./readQueryOffThread";
 import { ERROR_TYPE_CONTRACT } from "@omniroute/open-sse/services/errorClassifier.ts";
 import {
   SEARCH_CREDENTIAL_FALLBACKS,
@@ -67,64 +70,17 @@ export interface SearchAggregateStats {
 export interface SearchProviderCountRow {
   provider: string;
   cnt: number;
+  recorded_cost_usd: number;
+  legacy_billable_count: number;
 }
 
 // ---------------------------------------------------------------------------
 // /api/provider-metrics — aggregate per-provider stats
 // ---------------------------------------------------------------------------
 
-/**
- * Returns one row per provider with call-level aggregates plus last-status
- * subselects. Excludes rows where provider is NULL or '-', and excludes
- * providers with no live row in `provider_connections` — a deleted provider
- * connection must not keep surfacing as a ghost topology node forever from
- * its retained historical call_logs rows. See #10714.
- *
- * Rows stay per raw provider (one per topology node, index-backed subqueries);
- * family totals are folded in JS by `foldMetricRowsByFamily` (#15005).
- */
-export const PROVIDER_METRICS_SQL = `SELECT
-      c.provider,
-      COUNT(*) as totalRequests,
-      SUM(CASE WHEN status >= 200 AND status < 400 THEN 1 ELSE 0 END) as totalSuccesses,
-      ROUND(AVG(duration)) as avgLatencyMs,
-      COUNT(duration) as latencySamples,
-      MAX(timestamp) as lastRequestAt,
-      MAX(
-        CASE
-          WHEN (status IS NOT NULL AND (status < 200 OR status >= 400))
-            OR error_summary IS NOT NULL
-          THEN timestamp
-          ELSE NULL
-        END
-      ) as lastErrorAt,
-      (
-        SELECT c2.status
-        FROM call_logs c2
-        WHERE c2.provider = c.provider
-        ORDER BY c2.timestamp DESC, c2.id DESC
-        LIMIT 1
-      ) as lastStatus,
-      (
-        SELECT c3.status
-        FROM call_logs c3
-        WHERE c3.provider = c.provider
-          AND (
-            (c3.status IS NOT NULL AND (c3.status < 200 OR c3.status >= 400))
-            OR c3.error_summary IS NOT NULL
-          )
-        ORDER BY c3.timestamp DESC, c3.id DESC
-        LIMIT 1
-      ) as lastErrorStatus
-    FROM call_logs c
-    WHERE c.provider IS NOT NULL AND c.provider != '-'
-      AND EXISTS (
-        SELECT 1 FROM provider_connections pc WHERE pc.provider = c.provider
-      )
-    GROUP BY c.provider`;
-
-export function getProviderMetrics(): ProviderMetricRow[] {
-  return getDbInstance().prepare(PROVIDER_METRICS_SQL).all() as ProviderMetricRow[];
+/** One row per provider (see `providerMetrics` in readQueries.ts), run off the event loop (#17944). */
+export function getProviderMetrics(): Promise<ProviderMetricRow[]> {
+  return runReadQuery<ProviderMetricRow>("providerMetrics");
 }
 
 // ---------------------------------------------------------------------------
@@ -154,11 +110,9 @@ export function getProviderUsageSince(since: string): ProviderUsageRow[] {
           COUNT(c.duration) as latencySamples,
           MAX(c.timestamp) as lastRequestAt
         FROM call_logs c
-        WHERE c.provider IS NOT NULL AND c.provider != '-'
+        WHERE ${logicalCallSql("c")} AND c.provider IS NOT NULL AND c.provider != '-'
           AND c.timestamp >= @since
-          AND EXISTS (
-            SELECT 1 FROM provider_connections pc WHERE pc.provider = c.provider
-          )
+          AND ${LIVE_PROVIDER_FILTER_SQL}
         GROUP BY c.provider`
     )
     .all({ since }) as ProviderUsageRow[];
@@ -302,14 +256,18 @@ export function getSearchAggregateStats(todayIso: string): SearchAggregateStats 
 }
 
 /**
- * Per-provider request count for search entries, ordered by count descending.
+ * Per-provider counts and costs for search entries, ordered by count descending.
  * Rows pass the search live-provider guard (see getSearchLiveProviderGuardSql).
  */
 export function getSearchProviderCounts(): SearchProviderCountRow[] {
   const db = getDbInstance();
+  const billable = `c.status >= 200 AND c.status < 300
+          AND c.error_summary IS NULL AND c.cache_source IS NOT 'semantic'`;
   return db
     .prepare(
-      `SELECT c.provider, COUNT(*) as cnt
+      `SELECT c.provider, COUNT(*) as cnt,
+          TOTAL(CASE WHEN ${billable} THEN c.cost_usd END) as recorded_cost_usd,
+          COUNT(CASE WHEN c.cost_usd IS NULL AND ${billable} THEN 1 END) as legacy_billable_count
          FROM call_logs c WHERE c.request_type = 'search'
           AND ${getSearchLiveProviderGuardSql()}
          GROUP BY c.provider ORDER BY cnt DESC`
@@ -364,7 +322,7 @@ export function getFallbackStats(
           THEN 1 ELSE 0 END
         ), 0) as fallbacks
       FROM call_logs
-      ${whereClause}
+      ${logicalCallWhere(whereClause)}
     `
     )
     .get(params) as FallbackStatsRow | undefined;
@@ -419,7 +377,7 @@ export function getErrorTypeBreakdown(
         END AS errorType,
         COUNT(*) AS count
       FROM call_logs
-      ${whereClause} ${whereClause ? "AND" : "WHERE"} (status >= 400 OR error_summary IS NOT NULL)
+      ${logicalCallWhere(whereClause)} AND (status >= 400 OR error_summary IS NOT NULL)
       GROUP BY 1
       ORDER BY count DESC, errorType ASC
       `

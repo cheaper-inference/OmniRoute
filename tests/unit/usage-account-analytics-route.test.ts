@@ -15,6 +15,7 @@ const providersDb = await import("../../src/lib/db/providers.ts");
 const usageHistory = await import("../../src/lib/usage/usageHistory.ts");
 const { resolveUsageAccountIdentity } = await import("../../src/lib/usage/accountIdentity.ts");
 const analyticsRoute = await import("../../src/app/api/usage/analytics/route.ts");
+const analyticsCache = await import("../../src/lib/usage/analyticsResponseCache.ts");
 
 function makeRequest() {
   return new Request("http://localhost/api/usage/analytics?startDate=2026-01-01T00:00:00.000Z");
@@ -35,6 +36,8 @@ async function readAccounts() {
 
 test.beforeEach(() => {
   core.resetDbInstance();
+  // A slow runner can keep a report for the cache TTL; every test here seeds new data.
+  analyticsCache.clearAnalyticsResponseCache();
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   fs.mkdirSync(TEST_DATA_DIR, { recursive: true });
   usageHistory.clearPendingRequests();
@@ -388,4 +391,48 @@ test("the newest label wins for one account at equal priority", async () => {
   assert.equal(analytics.byAccount.length, 1);
   assert.equal(analytics.byAccount[0].account, "Alpha after rename");
   assert.equal(analytics.byAccount[0].requests, 2);
+});
+
+test("short account reports use indexed historical labels without losing precedence or filter scope", async () => {
+  const { getAccountUsageRows, materializeAnalyticsRollup } =
+    await import("../../src/lib/db/usageAnalytics.ts");
+  const db = core.getDbInstance();
+  const insert = db.prepare(`INSERT INTO usage_history
+    (provider, model, connection_id, account_key, account_label, account_label_priority,
+     tokens_input, tokens_output, success, timestamp, api_key_id)
+    VALUES ('codex', 'gpt-5.5', 'fixture-connection', 'fixture-account', ?, ?, 10, 5, 1, ?, ?)`);
+  insert.run("old high priority", 4, "2025-01-01T00:00:00.000Z", "other-key");
+  insert.run("winning historical label", 4, "2025-01-02T00:00:00.000Z", "other-key");
+  insert.run("winning tie", 4, "2025-01-02T00:00:00.000Z", "other-key");
+  insert.run("   ", 5, "2026-01-01T00:00:00.000Z", "fixture-key");
+  insert.run("low priority", 2, "2026-01-01T01:00:00.000Z", "fixture-key");
+  // #22904 reads the window from the rollup's raw rows instead of a WHERE clause.
+  const rollup = materializeAnalyticsRollup({
+    sinceIso: "2026-01-01T00:00:00.000Z",
+    untilIso: null,
+    rawCutoffDate: "2026-01-01",
+    apiKeyWhere: "(api_key_name IN (@apiKey0) OR api_key_id IN (@apiKey0))",
+    apiKeyParams: { apiKey0: "fixture-key" },
+  });
+  let rows: ReturnType<typeof getAccountUsageRows>;
+  try {
+    rows = getAccountUsageRows(rollup.rawSource, rollup.unifiedParams);
+  } finally {
+    rollup.dispose();
+  }
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].account, "winning tie");
+  assert.equal(rows[0].requests, 2);
+  assert.equal(rows[0].totalTokens, 30);
+  const plan = db
+    .prepare(
+      `EXPLAIN QUERY PLAN
+    SELECT TRIM(account_label) FROM usage_history
+    WHERE account_key = ? AND NULLIF(TRIM(account_label), '') IS NOT NULL
+    ORDER BY COALESCE(account_label_priority, 0) DESC, timestamp DESC, id DESC LIMIT 1`
+    )
+    .all("fixture-account") as Array<{ detail: string }>;
+  const details = plan.map(({ detail }) => detail).join("\n");
+  assert.match(details, /idx_uh_account_label_latest/);
+  assert.doesNotMatch(details, /TEMP B-TREE FOR ORDER BY/);
 });

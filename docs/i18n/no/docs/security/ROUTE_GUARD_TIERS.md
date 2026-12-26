@@ -6,196 +6,156 @@
 
 ## Oversikt
 
-Alle ruter i OmniRoutes administrasjons-API er klassifisert i ett av tre beskyttelsesnivåer. Klassifiseringen er statisk, definert i `src/server/authz/routeGuard.ts`, og evalueres før noen annen autentiseringsgren kjøres.
+Alle OmniRoute management API -ruter er klassifisert i ett av tre beskyttelsesnivåer. Klassifisering er statisk, definert i `src/server/authz/routeGuard.ts` og evaluert før noen annen godkjenningsgren kjøres.
+
+I Microsoft Store-utgaven gjelder administrasjonspolicyen først `LOCAL_ONLY`, og returnerer deretter `403 STORE_EDITION_DISABLED` for begrensede ruter. Den blokkerer hver metode hos innebygde tjenestebehandlere under `/api/services`, inkludert status- og modelllesninger, og ved CLIProxyAPI -oppdateringsoppslag under `/api/version-manager/check-update`. Den blokkerer også mutasjoner under `/api/local` (lokale tjenestestartere), `/api/vnc-session`, `/api/system/version` (dashboardoppdateringer) og `/api/plugins/marketplace/install`, sammen med begrenset MITM, trafikkinspeksjon, tunnelbinær og versjonsbehandlingsoperasjoner. Autorisasjonspipelinen svarer direkte på CORS -preflights. De innebygde ferdighetene `eval_code` og `execute_command` håndhever utgavebegrensningen før du påkaller sandkasseløperen.
 
 ## Nivåer
 
 ### Nivå 1 — LOCAL_ONLY
 
-**Håndheves av:** `isLocalOnlyPath(path)` → kontroll av loopback-vert
-**Omgåelse:** Ingen som standard. Et snevert unntak for stier i
-`LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` når forespørselen inneholder en gyldig
-API-nøkkel med `manage`-omfanget (se [Unntak for manage-omfang](#manage-scope-carve-out)).
+**Håndheves av:** `isLocalOnlyPath(path)` → loopback vertssjekk** Omgå:** Ingen som standard. Begrens utskjæring for stier i `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES` når forespørselen har en gyldig API nøkkel med `manage` omfanget (se [Administrer-omfang-utskillelse](#manage-scope-carve-out) ).
 
-Disse rutene starter underprosesser eller kjører kode under kjøring. Hvis de
-eksponeres for trafikk som ikke går via loopback, kan en angriper som har fått tak i en gyldig JWT (f.eks.
-via en Cloudflared-/Ngrok-tunnel), utløse oppstart av prosesser — en kjent CVE-klasse
-([GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj)).
+Disse rutene skaper underordnede prosesser eller kjører kjøretidskode. Å utsette dem for ikke-loopback-trafikk vil tillate en angriper som har oppnådd en gyldig JWT (f.eks. via en Cloudflared/Ngrok tunnel) å utløse prosess-spawning — en kjent CVE klasse ( [GHSA-fhh6-4qxv-rpqj](https://github.com/advisories/GHSA-fhh6-4qxv-rpqj) ).
 
-**Hva GHSA-fhh6-4qxv-rpqj er (angrepsklassen):** En administrasjons-/agentserver
-eksponerer et endepunkt som starter en underprosess (`npm install`, `node`, en nettleser,
-en proxy, `git`, `tar`, …). Hvis dette endepunktet kan nås utenfra vertsmaskinen — fordi
-operatøren plasserte OmniRoute bak en nginx-/Cloudflare-/Tailscale-tunnel og en JWT
-ble lekket, eller autentiseringen var feilkonfigurert — gjør angriperen «kall et API» om til «kjør en
-kommando på vertsmaskinen» (ekstern kjøring av kode). OmniRoute forhindrer dette ved ubetinget å håndheve en
-**kontroll av loopback-verten før enhver autentiseringskontroll** på alle
-ruter som kan starte prosesser: Et lekket token via en tunnel kan fortsatt ikke nå prosessoppstarten.
+**Hva er GHSA-fhh6-4qxv-rpqj (angrepsklassen):** en management/agent server avslører et endepunkt som starter en underprosess (`npm install`, `node`, en nettleser, en proxy, `git`, `tar`, …). Hvis det endepunktet er tilgjengelig fra off-host — fordi operatøren satte OmniRoute bak en nginx/Cloudflare/Tailscale tunnel og en JWT lekket, eller auth ble feilkonfigurert — gjør angriperen "call an API" til "kjør en kommando på verten" (ekstern kjøring av kode). OmniRoute lukker dette ved å håndheve en** loopback vertssjekk ubetinget, før en eventuell godkjenningssjekk** , på hver spawn-kompatible rute: et lekket token over en tunnel kan fortsatt ikke nå spawnen.
 
-**Hele LOCAL_ONLY-settet.** Den autoritative kilden er
-`LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` i
-`src/server/authz/routeGuard.ts`; tabellen nedenfor gjenspeiler gjeldende tilstand.
-`check-route-guard-membership`-kontrollen går gjennom hver `route.ts` under
-prefiksene som kan starte prosesser, og lar CI feile hvis noen av dem ikke er klassifisert som kun lokale.
+**Hele LOCAL_ONLY settet.** Den autoritative kilden er `LOCAL_ONLY_API_PREFIXES` / `LOCAL_ONLY_API_PATTERNS` i `src/server/authz/routeGuard.ts`; tabellen nedenfor gjenspeiler gjeldende tilstand. `check-route-guard-membership` porten oppregner hver `route.ts` under de spawn-kompatible prefiksene og feiler CI hvis noen ikke er klassifisert kun lokalt.
 
-| Prefiks / mønster                                                                                        | Hvorfor det bare er lokalt                                                                                                 |
-| -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `/api/mcp/`                                                                                              | MCP-server — starter stdio-broer + SSE-håndterere                                                                          |
-| `/api/cli-tools/runtime/`                                                                                | Kjøretidsmiljø for CLI-verktøy — kjører vilkårlig programtilleggskode                                                      |
-| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Innstillingsskrivere per verktøy som kan endre verktøybinærfiler/-konfigurasjon på verten                                  |
-| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Samme `getCliRuntimeStatus()`-oppstart som de seks beslektede verktøyene ovenfor (GHSA-35fw-cv32-2373)                     |
-| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI-inventarkontroller — starter `command -v` / `--version` per verktøy (GHSA-35fw-cv32-2373)                              |
-| `/api/cli-tools/antigravity-mitm`                                                                        | Styring av Antigravity MITM-proxy (starter/angir systemproxy)                                                              |
-| `/api/modality-bridge/video/`                                                                            | Strengt kontrollert kjøretidssjekk for Video Bridge via klarert loopback, samt intern utpakkingsbro                        |
-| `/api/services/`                                                                                         | Innebygde tjenester (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + oppstart                                |
-| `/dashboard/providers/services/`                                                                         | Reversproxy til brukergrensesnittene for innebygde tjenester                                                               |
-| `/api/tunnels/cloudflared`                                                                               | Installerer/starter cloudflared-binærfilen                                                                                 |
-| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installerer/styrer tailscaled på verten                                                                                    |
-| `/api/copilot/`                                                                                          | Uautentisert LLM-driver — som standard bare tilgjengelig via CLI                                                           |
-| `/api/tools/agent-bridge/`                                                                               | AgentBridge — starter MITM-server + DNS-endringer                                                                          |
-| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy-lytter + systemproxy                                                                        |
-| `/api/settings/mitm`                                                                                     | Aktiverer MITM-avskjæring (proxytilstand på systemnivå)                                                                    |
-| `/api/issue-agent/`                                                                                      | Saksagent — starter lokale verktøy mot repoet                                                                              |
-| `/api/plugins/`, `/api/plugins`                                                                          | Programtillegg — lastes inn/kjøres via `worker_threads` + `child_process`                                                  |
-| `/api/middleware/`                                                                                       | Brukermellomvare — laster inn/kjører operatørkode i samme prosess                                                          |
-| `/api/system/version`                                                                                    | Automatisk oppdatering (kun POST; GET/HEAD/OPTIONS er unntatt) — starter `git checkout` + `npm install`                    |
-| `/api/db-backups/exportAll`                                                                              | Starter `tar` for eksportarkivet                                                                                           |
-| `/api/local/`                                                                                            | Lokale ettklikksstartere (Redis per i dag) — starter podman/docker                                                         |
-| `/api/headroom/start`, `/api/headroom/stop`                                                              | Livssyklus for Headroom-proxy — starter Python-CLI / sender signaler til PID                                               |
-| `/api/jobs`, `/api/jobs/`                                                                                | Styring av jobbkjøring — utfører planlagt arbeid på verten                                                                 |
-| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` før import av legitimasjon                                                                 |
-| `/api/oauth/kiro/auto-import`                                                                            | Leser legitimasjonsfiler for Kiro CLI fra verten                                                                           |
-| `/api/skills/collect/`                                                                                   | Ferdighetsinnsamling — oppdager/installerer lokale verktøy                                                                 |
-| `/api/skills/install`, `/api/skills/executions`                                                          | Registrering + kjøring av ferdighetshåndterere — når oppstart av sandkassebeholderen (GHSA-jx89)                           |
-| `/api/discovery/`                                                                                        | Oppdagelseskontroller for lokale nettverk/leverandører                                                                     |
-| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Starter en nettleser med brukergrensesnitt + VNC-økt for interaktive pålogginger                                           |
-| `/api/acp/agents`                                                                                        | ACP — oppdager og starter lokale binærfiler for CLI-agenter                                                                |
-| `/api/resilience/connections`                                                                            | Robusthets-JSON per konto (nedkjøling, sikring, sperring). HTML-kontrollpanelet er ikke begrenset til lokale forespørsler. |
-| `/api/providers/cursor/agent-availability`                                                               | Kontrollpanelets kontroll av installasjonsbehov — starter `cursor-agent status --format json`                              |
-| `/api/providers/{id}/login` (regex)                                                                      | Starter Playwright Chromium med brukergrensesnitt for pålogging med nettinformasjonskapsler                                |
-| `/api/providers/volcengine-plan/connect` (regex)                                                         | Manuell flyt med brukergrensesnitt + øktbasert automatisk pålogging med telefon/SMS (starter Playwright)                   |
-| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Manuell fornyelse av Cursor-økt — aktiverer `cursor-agent`                                                                 |
-| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnostiserer den lokale Codex CLI-installasjonen (starter binærfilen)                                                    |
+| Prefiks / mønster                                                                                        | Hvorfor det bare er lokalt                                                                            |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `/api/mcp/`                                                                                              | MCP serveren — skaper stdio-broer + SSE handlere                                                      |
+| `/api/cli-tools/runtime/`                                                                                | CLI tool runtime — kjører vilkårlig plugin-kode                                                       |
+| `/api/cli-tools/{omp,letta,grok-build,forge,jcode,qwen}-settings`                                        | Per-verktøy innstillinger forfattere som kan berøre verktøyet binaries/config på verten               |
+| `/api/cli-tools/{claude,cline,codewhale,codex,crush,deepseek-tui,droid,kilo,openclaw,pi,smelt}-settings` | Samme `getCliRuntimeStatus()` spawn som de seks søsknene ovenfor (GHSA-35fw-cv32-2373)                |
+| `/api/cli-tools/{all-statuses,status,detect}`                                                            | CLI inventarprober — spawn `command -v` / `--version` per verktøy (GHSA-35fw-cv32-2373)               |
+| `/api/cli-tools/antigravity-mitm`                                                                        | Antigravity MITM proxy kontroll (spawns/points system proxy)                                          |
+| `/api/modality-bridge/video/`                                                                            | Strengt pålitelig loopback Video Bridge kjøretidsprobe og intern utvinningsbro                        |
+| `/api/services/`                                                                                         | Innebygde tjenester (9Router / CLIProxy / Bifrost / Mux / Dario) — `npm install` + spawn              |
+| `/dashboard/providers/services/`                                                                         | Omvendt proxy til embedded-service UIs                                                                |
+| `/api/tunnels/cloudflared`                                                                               | Installs/spawns den cloudflared binære                                                                |
+| `/api/tunnels/tailscale/{install,enable,disable,login,start-daemon}`                                     | Installs/controls haleskalert på verten                                                               |
+| `/api/copilot/`                                                                                          | Uautentisert LLM driver — CLI-bare som standard                                                       |
+| `/api/tools/agent-bridge/`                                                                               | AgentBridge — skaper MITM server + DNS redigeringer                                                   |
+| `/api/tools/traffic-inspector/`                                                                          | Traffic Inspector — http-proxy lytter + system proxy                                                  |
+| `/api/settings/mitm`                                                                                     | Aktiverer MITM avskjæring (proxy-status på systemnivå)                                                |
+| `/api/issue-agent/`                                                                                      | Utstedelsesagenten — skaper lokal verktøy mot repoen                                                  |
+| `/api/plugins/`, `/api/plugins`                                                                          | Plugins — load/execute via `worker_threads` + `child_process`                                         |
+| `/api/middleware/`                                                                                       | Brukermellomvare — loads/executes operatørkode under prosess                                          |
+| `/api/system/version`                                                                                    | Automatisk oppdatering (bare POST ; GET/HEAD/OPTIONS unntatt) — skaper `git checkout` + `npm install` |
+| `/api/db-backups/exportAll`                                                                              | Skaper `tar` for eksportarkivet                                                                       |
+| `/api/local/`                                                                                            | 1-klikk lokale lanseringer (Redis i dag) — skaper podman/docker                                       |
+| `/api/headroom/start`, `/api/headroom/stop`                                                              | Headroom proxy livssyklus — skaper python CLI / signaler PID                                          |
+| `/api/jobs`, `/api/jobs/`                                                                                | Jobbløperkontroll — utfører planlagt arbeid på vertssiden                                             |
+| `/api/oauth/cursor/auto-import`                                                                          | `execFile("which", ["cursor"])` før du importerer creds                                               |
+| `/api/oauth/kiro/auto-import`                                                                            | Leser Kiro CLI legitimasjonsfiler fra verten                                                          |
+| `/api/oauth/cliproxy-import`                                                                             | Leser CLIProxyAPI auth-filer fra verten og importerer dem som tilkoblinger                            |
+| `/api/skills/collect/`                                                                                   | Ferdighetssamling — detects/installs lokalt verktøy                                                   |
+| `/api/skills/install`, `/api/skills/executions`                                                          | Registrering av ferdighetsbehandler + execution — nå sandkassebeholderen spawn (GHSA-jx89)            |
+| `/api/discovery/`                                                                                        | Lokale network/provider -funnsonder                                                                   |
+| `/api/vnc-session` (`VNC_ROUTE_PREFIX`)                                                                  | Skaper en hodefull nettleser + VNC -økt for interaktive pålogginger                                   |
+| `/api/acp/agents`                                                                                        | ACP — oppdager og skaper lokale binære filer for CLI agenter                                          |
+| `/api/resilience/connections`                                                                            | Resiliens per konto JSON (nedkjøling, breaker, lockout). Dashbordet HTML er ikke kun lokalt.          |
+| `/api/providers/cursor/agent-availability`                                                               | Dashboard install-nudge check — skaper `cursor-agent status --format json`                            |
+| `/api/providers/{id}/login` (regex)                                                                      | Lanserer en hodefull Playwright Chromium for innlogging på nettinformasjonskapsler                    |
+| `/api/providers/volcengine-plan/connect` (regex)                                                         | Manuell headful flow + øktbasert phone/SMS auto-pålogging (skaper Playwright)                         |
+| `/api/providers/{id}/refresh-cursor` (regex)                                                             | Manuell Cursor -øktfornyelse — nudges `cursor-agent`                                                  |
+| `/api/providers/{id}/chatgpt-web-codex-doctor` (regex)                                                   | Diagnostiserer den lokale Codex CLI -installasjonen (skaper binæren)                                  |
 
-**Respons ved brudd:** `403 LOCAL_ONLY`
+**Svar på brudd:** `403 LOCAL_ONLY`
 
-#### Unntak for administrasjonsomfang
+#### Administrer utskillelse av omfang
 
-Et delsett av LOCAL_ONLY-baner KAN også åpnes fra adresser som ikke er loopback, hvis og
-bare hvis forespørselen inneholder en `Authorization: Bearer <api-key>` der
-metadataene inkluderer omfanget `manage` (eller `admin`). Unntaket aktiveres
-uttrykkelig per bane via `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, slik at
-standarden for enhver ny LOCAL_ONLY-bane fortsatt er streng loopback. Uautentiserte
-forespørsler og forespørsler med nøkler uten administrasjonsomfang avvises fortsatt med
-`403 LOCAL_ONLY`.
+Et undersett av LOCAL_ONLY -baner MAY kan også aksesseres fra ikke-loopback hvis og bare hvis forespørselen har en `Authorization: Bearer <api-key>` hvis metadata inkluderer `manage` omfanget (eller `admin`). Utskjæringen er eksplisitt portet per bane via `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`, slik at standarden for enhver ny LOCAL_ONLY bane forblir streng tilbakekobling. Uautentiserte forespørsler og forespørsler med ikke-administrerte nøkler blir fortsatt avvist med `403 LOCAL_ONLY`.
 
-For øyeblikket er `/api/mcp/` det eneste prefikset som kan unntas. `/api/cli-tools/runtime/` og
-`/api/services/` er med hensikt utelatt fordi de kan starte vilkårlige
-underprosesser (`npm install`, `node`), som er nøyaktig den CVE-klassen
-LOCAL_ONLY-nivået skal forhindre.
+Standard omgåbare prefikser er `/api/mcp/` og `/api/resilience/connections`. Den andre er skrivebeskyttet JSON som ikke skaper noe; den er på listen slik at Resilience > Connections laster inn på et eksternt dashbord (administrert forekomst, tunnel, omvendt proxy) for en autentisert dashbordøkt eller en `manage` nøkkel, mens en anonym ekstern oppringer fortsatt får `403 LOCAL_ONLY` — også når `requireLogin=false`. En installasjon som lagret sin egen liste beholder denne listen. `/api/cli-tools/runtime/` og `/api/services/` er med vilje ekskludert fordi de kan skape vilkårlige underprosesser (`npm install`, `node`), som er den nøyaktige CVE klassen LOCAL_ONLY -laget eksisterer for å forhindre.
 
-**#7895 — snevert `mcp:connect`-omfang:** Unntaket for `/api/mcp/` godtar OGSÅ
-en Bearer-nøkkel med det snevre omfanget `mcp:connect`
-(`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), kontrollert via
-`hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`.
-Dette er begrenset til KUN `/api/mcp/` — `mcp:connect` gir ingen rettigheter på noen annen
-administrasjonsrute (inkludert alle andre LOCAL_ONLY-unntaksprefikser, dersom noen
-noensinne skulle bli lagt til), og det er bevisst utelatt fra
-`MANAGEMENT_API_KEY_SCOPES`. En nøkkel med `manage`/`admin` passerer fortsatt
-unntaket akkurat som før; `mcp:connect` er et alternativ med lavere privilegier
-for eksterne klienter som kun bruker MCP, og som ikke bør trenge omfattende administrasjonstilgang.
+#### Lesemetode-unntak
 
-| Forespørsel                                       | Bane                       | Resultat                     |
-| ------------------------------------------------- | -------------------------- | ---------------------------- |
-| Ikke-loopback, ingen Bearer                       | `/api/mcp/*`               | 403 LOCAL_ONLY               |
-| Ikke-loopback, Bearer med `manage`-omfang         | `/api/mcp/*`               | Tillat                       |
-| Ikke-loopback, Bearer med `mcp:connect`-omfang    | `/api/mcp/*`               | Tillat                       |
-| Ikke-loopback, Bearer uten `manage`/`mcp:connect` | `/api/mcp/*`               | 403 LOCAL_ONLY               |
-| Ikke-loopback, Bearer med `mcp:connect`-omfang    | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY               |
-| Ikke-loopback, Bearer med `manage`-omfang         | `/api/cli-tools/runtime/*` | 403 LOCAL_ONLY               |
-| Loopback, med eller uten Bearer                   | enhver LOCAL_ONLY          | Tillat (kontrollen passeres) |
+Noen få LOCAL_ONLY -baner er unntatt kun for `GET`/`HEAD`/`OPTIONS`, etter nøyaktig bane (`LOCAL_ONLY_API_GET_EXEMPTIONS`): lesingen utfører ingen spawn, det gjør skrivemetodene. `GET /api/skills/executions` er en av dem — den viser lagrede utførelsesrader (to SQLite lesninger) så Skills > Executions lastes på et eksternt dashbord, mens `POST /api/skills/executions`, som kjører en ferdighet og når sandkassebeholderens spawn, forblir loopback-bare. En unntatt lesning faller til MANAGEMENT nivået.
 
-#### Veiledning for operatører og revisjon
+**#7895 — `mcp:connect` smalt omfang:** `/api/mcp/` carve-out ALSO aksepterer en bærernøkkel som holder det smale `mcp:connect` omfanget (`src/shared/constants/managementScopes.ts::MCP_CONNECT_SCOPE`), sjekket via `hasMcpConnectOrManageScope()` i `src/server/authz/policies/management.ts`. Dette gjelder for MCP -transportrutene ONLY (`/api/mcp/stream`, `/api/mcp/sse`, `/api/mcp/status`, `/api/mcp/tools`; `MCP_CONNECT_PATHS` i policyen) — annenhver `/api/mcp/*` rute, `/api/mcp/restart` inkludert, trenger `manage`/`admin`. `mcp:connect` gir ingenting på noen annen administrasjonsrute (inkludert alle andre LOCAL_ONLY -bypass-prefikser, hvis en noen gang skulle bli lagt til), og den er bevisst ekskludert fra `MANAGEMENT_API_KEY_SCOPES`. En nøkkel som holder `manage`/`admin` passerer fortsatt carve-out nøyaktig som før; `mcp:connect` er et alternativ med lavere privilegier for eksterne MCP-anropere som ikke skal trenge bred administrasjonstilgang.
 
-Hvis du kjører OmniRoute bak en omvendt proxy eller tunnel (nginx, Caddy, Cloudflare
-Tunnel, Tailscale, Ngrok), beskytter loopback-kontrollen fortsatt rutene ovenfor
-som kan starte prosesser — en forespørsel der klientadressen ikke er loopback, avvises med
-`403 LOCAL_ONLY` **før autentisering kjøres**, slik at en lekket JWT ikke kan starte en prosess. To
-operatøransvar gjenstår:
+| Forespørsel                                     | Sti                                   | Resultat                 |
+| ----------------------------------------------- | ------------------------------------- | ------------------------ |
+| Non-loopback, ingen bærer                       | `/api/mcp/*`                          | 403 LOCAL_ONLY           |
+| Non-loopback, bærer med `manage` scope          | `/api/mcp/*`                          | Tillate                  |
+| Non-loopback, bærer med `mcp:connect` scope     | `/api/mcp/{stream,sse,status,tools}`  | Tillate                  |
+| Non-loopback, bærer med `mcp:connect` scope     | andre `/api/mcp/*` (f.eks. `restart`) | 403 LOCAL_ONLY           |
+| Non-loopback, bærer uten `manage`/`mcp:connect` | `/api/mcp/*`                          | 403 LOCAL_ONLY           |
+| Non-loopback, bærer med `mcp:connect` scope     | `/api/cli-tools/runtime/*`            | 403 LOCAL_ONLY           |
+| Non-loopback, bærer med `manage` scope          | `/api/cli-tools/runtime/*`            | 403 LOCAL_ONLY           |
+| Loopback, any/no Bearer                         | noen LOCAL_ONLY                       | Tillat (porten passerer) |
 
-- **Ikke «fiks» en 403 ved å forfalske klient-IP-en som loopback.** Å angi
-  `X-Forwarded-For: 127.0.0.1`, eller bruke en proxy som omskriver kildeadressen til
-  loopback, gjenåpner nøyaktig den RCE-klassen dette nivået stenger. Eksponer
-  kontrollpanelet/API-et gjennom proxyen — aldri rutene som kan starte prosesser.
-- **Hold unntaket for administrasjonsomfang minimalt.** Bare `/api/mcp/` kan unntas, og
-  kun med en API-nøkkel med `manage`-omfang. `SPAWN_CAPABLE_PREFIXES` kan aldri
-  legges til i unntakslisten — zod-skjemaet avviser dem, og
-  `isLocalOnlyBypassableByManageScope` avviser dem under kjøring (lagdelt sikkerhet),
-  som er det kontrollpanelet mener med «kan ikke gjøres unntakbart». Ruter med dynamiske segmenter
-  og statiske baner under `/api/providers/` som kan starte prosesser (f.eks. `/login`,
-  `/refresh-cursor`), dekkes av det regex-baserte motstykket `SPAWN_CAPABLE_PATTERNS` /
-  `SPAWN_CAPABLE_PATTERN_ANCESTORS` i
-  `src/shared/constants/spawnCapablePrefixes.ts`, ikke av den flate
-  `SPAWN_CAPABLE_PREFIXES`-matrisen — den flate matrisen måtte ha dekket
-  hele prefikset `/api/providers/` for å fange dem, noe som ville gjort et rutetre
-  som eksterne kontrollpaneler legitimt bruker til CRUD-operasjoner for leverandører, for bredt.
+#### Operatørveiledning og revisjon
 
-**Revisjon av tilgang** — slik bekrefter du at ingenting utenfor verten når disse rutene:
+Hvis du kjører OmniRoute bak en omvendt proxy eller tunnel (nginx, Caddy, Cloudflare Tunnel, Tailscale, Ngrok), beskytter loopback-sjekken fortsatt de spawn-kompatible rutene over — en forespørsel hvis klientadresse er ikke-loopback, blir avvist med `403 LOCAL_ONLY`** før autorisasjonen kjøres** , så en lekket JWT kan ikke nå en spawn. To operatøransvar gjenstår:
 
-- Åpne **Autorisasjonsoversikten** på `/dashboard/settings/security`: Den viser den
-  aktive LOCAL_ONLY-prefikslisten, hvilke prefikser som kan omgås, og det kompileringstidsbestemte
-  kjøringskapable settet («kan ikke gjøres omgåelig»).
-- Søk i loggene for omvendt proxy / tilgang etter prefiksene ovenfor kombinert med en
-  klientadresse som ikke er loopback. Ethvert slikt treff som returnerte `200` i stedet for
-  `403 LOCAL_ONLY`, betyr at proxyen skjuler klientens virkelige IP-adresse — rett opp proxyen.
-- En `403 LOCAL_ONLY` i OmniRoute-loggene for en av disse banene betyr at sperren
-  fungerer som tiltenkt, og er ikke en feil som skal undertrykkes.
+- **Ikke "fiks" en 403 ved å forfalske klientens IP som loopback.** Ved å sette `X-Forwarded-For: 127.0.0.1`, eller en proxy som omskriver kildeadressen til loopback, åpnes nøyaktig den RCE klassen som denne nivået lukker på nytt. Utsett dashboard/API gjennom proxy — aldri de spawn-kompatible rutene.
+- **Hold administrasjonsomfanget minimalt.** Som standard kan bare `/api/mcp/` og skrivebeskyttet `/api/resilience/connections` omgås, og kun med en `manage` -scoped API nøkkel eller en autentisert dashbordøkt. `SPAWN_CAPABLE_PREFIXES` kan aldri legges til bypass-listen — zod-skjemaet avviser dem og `isLocalOnlyBypassableByManageScope` nekter dem under kjøring (defence-in-depth), som er hva dashbordet mener med "kan ikke gjøres omgåbar". Den samme avvisningslisten inneholder også noen få LOCAL_ONLY ruter som ikke gyter, men som aldri må kunne nås eksternt, verken — `/api/oauth/kiro/auto-import` (leser vertslokale Kiro legitimasjonsfiler), `/api/oauth/cliproxy-import` (leser CLIProxyAPI auth-katalogen på verten), `/api/discovery/` og `/api/issue-agent/`. Runtime snapshot-lasteren slipper også slike oppføringer fra en lagret innstillingsrad, og den eldre JSON importen (`/api/settings/import-json`) skriver aldri bypass-nøklene. Hver `LOCAL_ONLY_API_PREFIXES` oppføring må enten være på avvisningslisten eller vurderes som omgåingskvalifisert (`tests/unit/authz/local-only-bypass-spawn-denylist.test.ts`). Dynamisk segment og statisk bane spawn-kompatible ruter under `/api/providers/` (f.eks. `/login`, `/refresh-cursor`) dekkes av den regex-baserte `SPAWN_CAPABLE_PATTERNS` / `SPAWN_CAPABLE_PATTERN_ANCESTORS` kompanjonen i `src/shared/constants/spawnCapablePrefixes.ts`, ikke av den flate `SPAWN_CAPABLE_PREFIXES` matrisen — den flate matrisen må dekke hele `/api/providers/` prefikset for å fange dem, over-utvide en ekstern rute for å bruke en CRUD rute.
 
-### Nivå 2 — ALWAYS_PROTECTED
+**Revisjonstilgang** — for å bekrefte at ingenting utenfor verten når disse rutene:
 
-**Håndheves av:** `isAlwaysProtectedPath(path)` → hopp over omgåelse med `requireLogin=false`
-**Omgåelse:** Ingen når `requireLogin=false`; JWT kreves alltid
+- Åpne** Autorisasjonsbeholdning** på `/dashboard/settings/security`: den gjengir den aktive LOCAL_ONLY -prefikslisten, hvilke prefikser kan omgås, og settet som kan gyte kompileringstid ("kan ikke gjøres omgåbar").
+- Grep omvendt proxy-/tilgangslogger for prefiksene ovenfor sammenkoblet med en klientadresse uten loopback. Ethvert slikt treff som returnerte `200` i stedet for `403 LOCAL_ONLY` betyr at proxyen maskerer den virkelige klienten IP — fikser proxyen.
+- En `403 LOCAL_ONLY` i OmniRoute logger for en av disse banene er vakt som fungerer etter hensikten, ikke en feil å undertrykke.
 
-Disse rutene er destruktive eller irreversible. Hvis de ble tillatt i en installasjon
-«uten passord», ville hvem som helst på samme LAN kunne tømme databasen eller avslutte
-serverprosessen.
+#### Fjerntilgjengelige ruter med en anropsstedsondeport
 
-| Bane                                      | Årsak                                                              |
-| ----------------------------------------- | ------------------------------------------------------------------ |
-| `/api/shutdown`                           | Avslutter serverprosessen                                          |
-| `/api/settings/database`                  | Eksport, import og tømming av databasen                            |
-| `/api/db-backups`                         | Tilgang til fullstendige databasearkiver                           |
-| `/api/settings/export-json`               | Eksporterer hele innstillingsobjektet (inkl. hemmeligheter)        |
-| `/api/settings/import-json`               | Erstatter hele innstillingsobjektet                                |
-| `/api/providers/health-autopilot/actions` | Utfører utbedringshandlinger for autopiloten                       |
-| `/api/settings/obsidian`                  | Utsteder gjenbrukbar WebDAV-legitimasjon for en vilkårlig hvelvrot |
+Noen ruter må være tilgjengelige fra et eksternt dashbord, men kjøre en sonde på vertssiden (`which <binary>`, `<binary> --version`, `tailscale status --json`) for lokale oppringere. De er ikke LOCAL_ONLY for `GET`; i stedet leser behandleren den pålitelige peer-dommen med `getRequestPeerLocality()` (`src/shared/utils/apiAuth.ts`) og kjører kun sonden for `loopback` / `lan` oppringere. En `remote` anroper får den samme responsformen bygget fra kilder som ikke gyter (vedvarende tilstand, innstillinger, fs-sjekker), flagget `probed: false`.
 
-**Svar ved brudd:** `401 Authentication required`
+| Rute                                                             | Probe hoppet over for eksterne oppringere                           |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `POST /api/providers/{id}/test`, `/api/providers/test-batch`     | CLI runtime probe (`allowLocalRuntimeProbe`) og CLI-fallback spawn  |
+| `POST /api/providers/{id}/sync-models`, `GET .../models`         | Rosebud CLI katalog oppdagelse; en ekstern oppringer får 403        |
+| `POST /api/v1/images/generations`                                | Rosebud CLI generasjon; en ekstern oppringer får 403 før noe arbeid |
+| `GET /api/headroom/status`                                       | `which headroom` og python `--version` -probene                     |
+| `GET /api/tunnels/tailscale`, `GET /api/tunnels/tailscale/check` | `which tailscale`, `tailscale status/funnel --json`, `which brew`   |
+| `GET /api/tunnels/cloudflared` (GET-unntatt fra LOCAL_ONLY)      | `which cloudflared` PATH oppslag                                    |
 
-`/api/settings/obsidian` dekker underbanen `/webdav`: `POST` peker WebDAV-filtjenesten —
-som betjenes av det egendefinerte Node-laget før Next.js, utenfor denne prosesskjeden — mot en rot
-valgt av kalleren, og returnerer nyutstedt Basic-legitimasjon, `DELETE` roterer den, og den overordnede
-`POST`-forespørselen lagrer REST API-tokenet for Obsidian. GHSA-62vw skjulte bare avsløringen av
-passordet via `GET`; utstedelsen befant seg fortsatt på nivået som feiler åpent
-(GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` avviser i tillegg et hvelv som er datakatalogen,
-befinner seg i den eller inneholder den.
+En ny leserute som sonderer verten følger samme mønster, eller er klassifisert LOCAL_ONLY direkte.
 
-### Oppstart av en ny installasjon er begrenset til loopback — basert på faktisk motpart, ikke `Host`
+### Tier 2 — ALWAYS_PROTECTED
 
-Når det ikke er konfigurert noe administrasjonspassord (og ingen `INITIAL_PASSWORD`), holder
-`isAuthRequired()` i `src/shared/utils/apiAuth.ts` den anonyme oppstarten åpen **bare for loopback-motparter**.
-Loopback avgjøres ut fra de klarerte motpartssignalene, i denne rekkefølgen: den tokenstemplede, virkelige
-TCP-motparten (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, som policyen ser), prosesskjedens egen
-`AUTHZ_HEADER_PEER_LOCALITY`-avgjørelse (som rutebehandlerne ser, og som bare er klarert mens
-`OMNIROUTE_PEER_STAMP_TOKEN` er angitt), eller en virkelig socket-motpart for direkte kallere. `Host` /
-`nextUrl.hostname` brukes aldri, og den første passordskrivingen
-(`POST /api/settings/require-login`) er underlagt den samme begrensningen i stedet for å være åpen for alle
-nettverksmotparter (GHSA-7pq4-8pvv-rx7r). `managementPolicy` sender sin egen `peerContext`-avgjørelse
-eksplisitt videre, slik at overskriftene i den OPPRINNELIGE forespørselen (før fjerning) aldri avgjør dette.
+**Håndheves av:** `isAlwaysProtectedPath(path)` → hoppe over `requireLogin=false` bypass** Omgå:** Ingen når `requireLogin=false`; JWT alltid nødvendig
+
+Disse rutene er destruktive eller irreversible. Å tillate dem i en "ikke-passord"-installasjon vil bety at alle på samme LAN kan slette databasen eller drepe serverprosessen.
+
+| Sti                                       | Grunn                                                      |
+| ----------------------------------------- | ---------------------------------------------------------- |
+| `/api/shutdown`                           | Avslutter serverprosessen                                  |
+| `/api/settings/database`                  | Databaseeksport, import og tørking                         |
+| `/api/db-backups`                         | Full tilgang til sikkerhetskopiering av databaser          |
+| `/api/settings/export-json`               | Eksporterer hele innstillingsblokken (inkl. hemmeligheter) |
+| `/api/settings/import-json`               | Erstatter hele innstillingsblokken                         |
+| `/api/providers/health-autopilot/actions` | Utfører utbedringshandlinger for autopiloten               |
+| `/api/settings/obsidian`                  | Mints gjenbrukbare WebDAV creds for enhver hvelvrot        |
+| `/api/relay/tokens`                       | Mints, lister, redigerer og tilbakekaller relé tokens      |
+| `/api/agent-skills/generate`              | Skriver og beskjærer ferdighetsmapper på verten            |
+| `/api/skills/marketplace/install`         | Installerer en global ferdighet for hver nøkkel            |
+| `/api/skills/skillssh/install`            | Installerer en global ferdighet for hver nøkkel            |
+| `/api/cli-tools/apply`                    | Omskriver operatørens vert CLI config                      |
+| `/api/cli-tools/guide-settings`           | Skriver guidedrevne CLI -konfigurasjonsfiler               |
+| `/api/cli-tools/hermes-agent-settings`    | Skriver Hermes-agentkonfigurasjonen                        |
+| `/api/cli-tools/backups`                  | Gjenoppretter og sletter CLI config-sikkerhetskopier       |
+| `/api/log-export`                         | Sender anropslogger til en konfigurert destinasjon         |
+| `/api/restart`                            | Starter serverprosessen på nytt                            |
+
+**Svar på brudd:** `401 Authentication required`
+
+`/api/settings/obsidian` dekker `/webdav` barnet sitt: `POST` peker WebDAV -filtjenesten — servert av det tilpassede nodelaget før Next.js, utenfor denne pipelinen — ved en anropsvalgt rot og ekko nypreget grunnleggende legitimasjon, `DELETE` roterer dem, og overordnet `POST` lagrer Obsidian REST API tokenet. GHSA-62vw maskerte bare `GET` -passordet; utstedelsen var fortsatt på fail-open-nivået (GHSA-7pq4-8pvv-rx7r). `enableObsidianVaultSync()` nekter i tillegg et hvelv som er, sitter inne i eller inneholder datakatalogen.
+
+#### Eksport og gjenoppretting av legitimasjon er kun for operatør
+
+Nivået ovenfor avgjør bare om _noen_ legitimasjon er nødvendig. Rutene som laster ned lagret legitimasjon, legger til en ekstra kontroll i behandleren: `GET /api/settings/export-json` (dekrypterte leverandørforbindelser og rå API nøkler), `GET /api/db-backups/export` ( SQLite filen) og `GET /api/db-backups/exportAll` (hele arkivet) kaller `requireOperatorCredential()` (`src/lib/api/operatorCredential.ts`). Den aksepterer en dashbordøkt, det lokale CLI emnet eller en instans med pålogging deaktivert, og svarer `403` til API nøkler av ethvert omfang (inkludert `manage` og `admin`) og til `oma_` tilgangstokener. De destruktive motpartene har samme grense: `POST /api/db-backups/import` (opplastet `.sqlite`, `dryRun=true` inkludert), `POST /api/db-backups` (gjenopprett en lagret sikkerhetskopi etter id) og `POST /api/settings/import-json` (legacy JSON restore) erstatter den levende databasen eller hele settings/connections/API-key settet, så en maskinlegitimasjon kan heller ikke utløse dem. Å ødelegge gjenopprettingspunkter har samme grense: `DELETE /api/db-backups` (opprydding — hold siste N / dråpe eldre enn D dager) og `PATCH /api/db-backups` (oppbevaringsinnstillinger), fordi den vedvarende oppbevaringen er nøyaktig hva `cleanupDbBackups()` gjelder etter hver automatisk sikkerhetskopiering (`src/lib/db/backup.ts`), så en maskinlegitimasjon som kan lagre `keepLatest: 1` ville beskjære alt på neste øyeblikksbilde. Oppføring og oppretting av sikkerhetskopier (`GET`/`PUT /api/db-backups`) holder vanlig administrasjonsautoritet. Utstedelse av synkroniseringstoken (`POST /api/sync/tokens`) bruker den samme hjelperen, pluss det pålitelige tilbakekoblings-tokenet for intern tjeneste.
+
+### Fresh-install bootstrap er loopback-only — av ekte peer, ikke `Host`
+
+Uten konfigurert administrasjonspassord (og ingen `INITIAL_PASSWORD`), holder `isAuthRequired()` i `src/shared/utils/apiAuth.ts` den anonyme oppstartsstroppen åpen** bare for jevnaldrende med loopback** . Loopback avgjøres fra de pålitelige peer-signalene, i rekkefølge: den token-stemplede ekte TCP peeren (`PEER_IP_HEADER` + `VIA_PROXY_HEADER`, hva policyen ser), rørledningens egen `AUTHZ_HEADER_PEER_LOCALITY` beslutning (hva rutebehandlere ser, klarert kun mens `OMNIROUTE_PEER_STAMP_TOKEN` er satt), eller en ekte socket-peer for direkte oppringere. `Host` / `nextUrl.hostname` blir aldri konsultert, og skrivingen av det første passordet (`POST /api/settings/require-login`) er under den samme begrensningen i stedet for åpen for alle nettverkskolleger (GHSA-7pq4-8pvv-rx7r). `managementPolicy` gir sin egen `peerContext` beslutning eksplisitt, så ORIGINAL (pre-strip)-forespørselens overskrifter bestemmer aldri det.
 
 ### Nivå 3 — MANAGEMENT (standard)
 
-Alle andre administrasjonsruter. Autentisering kreves med mindre `requireLogin=false` er
-konfigurert. CLI-tokener kan autentisere disse rutene (loopback + gyldig HMAC).
+Alle andre forvaltningsveier. Auth kreves med mindre `requireLogin=false` er konfigurert. CLI tokens kan autentisere disse rutene (loopback + gyldig HMAC).
 
 ## Evalueringsrekkefølge
 
@@ -224,16 +184,12 @@ Manage-scope-grenen i trinn 1 er den eneste autentiserte banen som kan oppfylle 
 LOCAL_ONLY-rute. Feilmodusen for autentiseringsserverdelen returnerer 503 (ikke 403), slik at en
 utløpt database ikke ubemerket nedgraderes til «avvis».
 
-## Legge til en ny rute som kan starte prosesser
+## Legger til en ny spawn-kompatibel rute
 
-1. Legg til baneprefikset i `LOCAL_ONLY_API_PREFIXES` i
-   `src/server/authz/routeGuard.ts`
-2. Legg til en test i `tests/unit/authz/routeGuard.test.ts` som bekrefter at
-   `isLocalOnlyPath()` returnerer true for det nye prefikset
-3. **Hopp aldri over dette trinnet** — se hard regel nr. 15 i `CLAUDE.md`
-4. Avgjør: hører denne ruten OGSÅ hjemme i `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`?
-   Standardsvaret er **nei**. Aktiver dette bare når ruten trygt kan eksponeres for en
-   innehaver av manage-scope (dvs. at den IKKE starter vilkårlig brukerstyrt kode).
+1. Legg til baneprefikset til `LOCAL_ONLY_API_PREFIXES` i `src/server/authz/routeGuard.ts`
+2. Legg til en test i `tests/unit/authz/routeGuard.test.ts` som hevder at `isLocalOnlyPath()` returnerer sant for det nye prefikset
+3. **Hopp aldri over dette trinnet** — se Hard Rule #15 i `CLAUDE.md`
+4. Bestem deg: hører denne ruten ALSO hjemme i `LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES`? Standard svar er** ingen** . Meld deg bare på når ruten er trygg å eksponere for en administrator-scope-holder (dvs. genererer NOT vilkårlig brukerkontrollert kode).
 
 ## Legge til en bane som kan omgås med manage-scope
 
@@ -257,32 +213,30 @@ utløpt database ikke ubemerket nedgraderes til «avvis».
 
 ## Dokumentere sikkerhetsnivåer i OpenAPI
 
-Når du legger til en ny rute i `docs/openapi.yaml`, bruker du den tilsvarende
-leverandørutvidelsen hvis ruten er klassifisert av `routeGuard.ts`:
+Når du legger til en ny rute til `docs/openapi.yaml`, bruk den tilsvarende leverandørutvidelsen hvis ruten er klassifisert av `routeGuard.ts`:
 
-| routeGuard.ts-klassifisering              | YAML-annotasjon              | Håndheving                                         |
-| ----------------------------------------- | ---------------------------- | -------------------------------------------------- |
-| `LOCAL_ONLY_API_PREFIXES`                 | `x-loopback-only: true`      | Blokkeres ubetinget fra ikke-loopback              |
-| `ALWAYS_PROTECTED_API_PATHS`              | `x-always-protected: true`   | Autentisering kreves selv med `requireLogin=false` |
-| Intern admin-/feilsøkingsrute             | `x-internal: true`           | Skjules som standard fra /dashboard/api-endpoints  |
-| Ingen (offentlig / standardautentisering) | (ingen annotasjon nødvendig) | Standardtilgang styrt av `requireLogin`            |
+| routeGuard.ts klassifisering               | YAML -kommentar                   | Håndhevelse                                                            |
+| ------------------------------------------ | --------------------------------- | ---------------------------------------------------------------------- |
+| `LOCAL_ONLY_API_PREFIXES`                  | `x-loopback-only: true`           | Lokalitetsnivå gjelder med mindre det er unntatt                       |
+| `LOCAL_ONLY_API_GET_EXEMPTIONS`            | ingen på den unntatte operasjonen | Sikre metoder (GET/HEAD/OPTIONS) forblir tilgjengelige på disse stiene |
+| `ALWAYS_PROTECTED_API_PATHS`               | `x-always-protected: true`        | Auth kreves selv med `requireLogin=false`                              |
+| Intern admin/debug rute                    | `x-internal: true`                | Skjult fra /dashboard/api-endepunkter som standard                     |
+| Ingen (offentlig / standard autentisering) | (ingen merknad nødvendig)         | Standard `requireLogin` -controlled tilgang                            |
 
 ### Validering
 
-To skript håndhever samsvar mellom YAML-annotasjoner og `routeGuard.ts`:
+To skript fremtvinger konsistens mellom YAML -kommentarer og `routeGuard.ts`:
 
-- `scripts/check/check-openapi-coverage.mjs` — mislykkes hvis dekningen er < 99%
-- `scripts/check/check-openapi-security-tiers.mjs` — mislykkes hvis annotasjonene `x-loopback-only` eller
-  `x-always-protected` avviker fra konstantene ved kompileringstid
+- `scripts/check/check-openapi-coverage.mjs` — mislykkes hvis dekning < 99 %
+- `scripts/check/check-openapi-security-tiers.mjs` — mislykkes hvis `x-loopback-only` eller `x-always-protected` kommentarene avviker fra kompileringstidskonstantene
 
-Begge skriptene kjøres i pre-commit-hooken og i CI.
+Begge skriptene kjører i pre-commit-kroken og i CI.
 
-### Regel for falske positiver
+### Falsk positiv regel
 
-Hvis `x-always-protected` eller `x-loopback-only` er annotert på en rute som IKKE finnes i
-konstanten i `routeGuard.ts`, mislykkes dekningsskriptet. Løsningen er alltid å justere
-YAML-en etter det `routeGuard.ts` faktisk håndhever — ikke å legge til ruter i `routeGuard.ts`
-uten også å implementere håndhevingslogikken.
+En bane som er oppført i `LOCAL_ONLY_API_GET_EXEMPTIONS` må ikke bære `x-loopback-only` på sine sikkermetodeoperasjoner: kjøretiden holder dem tilgjengelige med vilje (et tunnelbetjent dashbord spørre dem), så merknaden vil overheve. Kontrolløren håndhever også denne retningen.
+
+Hvis `x-always-protected` eller `x-loopback-only` er annotert på en rute som er NOT i `routeGuard.ts` konstanten, mislykkes dekningsskriptet. Løsningen er alltid å justere YAML til det `routeGuard.ts` faktisk håndhever — for ikke å legge til ruter til `routeGuard.ts` uten også å implementere håndhevingslogikken.
 
 ---
 

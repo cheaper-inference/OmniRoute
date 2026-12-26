@@ -1,5 +1,6 @@
 import path from "path";
-import { resolveDataDir } from "@/lib/dataPaths";
+import { resolveDataDir } from "./dataPaths.ts";
+import { toStrictBooleanSetting } from "./db/booleanSetting.ts";
 
 const DEFAULT_APP_LOG_RETENTION_DAYS = 7;
 const DEFAULT_CALL_LOG_RETENTION_DAYS = 7;
@@ -9,6 +10,11 @@ const DEFAULT_CALL_LOG_MAX_ENTRIES = 10000;
 const DEFAULT_CALL_LOGS_TABLE_MAX_ROWS = 100000;
 const DEFAULT_CALL_LOG_PIPELINE_MAX_SIZE_KB = 512;
 const DEFAULT_PROXY_LOGS_TABLE_MAX_ROWS = 100000;
+const DEFAULT_CALL_LOG_MIN_FREE_DISK_MB = 512;
+const BYTES_PER_MEBIBYTE = 1024 * 1024;
+const DEFAULT_CALL_LOG_MAX_TOTAL_MB = 0;
+const DEFAULT_CALL_LOG_MAX_TOTAL_BYTES = DEFAULT_CALL_LOG_MAX_TOTAL_MB * BYTES_PER_MEBIBYTE;
+const WHOLE_DIGIT_PATTERN = /^\d+$/;
 /**
  * Default app log path, anchored to DATA_DIR (never `process.cwd()`).
  *
@@ -111,12 +117,43 @@ export function getCallLogMaxEntries(): number {
   return parsePositiveInt(process.env.CALL_LOG_MAX_ENTRIES, DEFAULT_CALL_LOG_MAX_ENTRIES);
 }
 
+export function getCallLogMaxTotalBytes(): number {
+  const rawValue = process.env.CALL_LOG_MAX_TOTAL_MB?.trim();
+  if (rawValue === undefined || !WHOLE_DIGIT_PATTERN.test(rawValue)) {
+    return DEFAULT_CALL_LOG_MAX_TOTAL_BYTES;
+  }
+  const totalBytes = Number(rawValue) * BYTES_PER_MEBIBYTE;
+  if (!Number.isFinite(totalBytes) || !Number.isSafeInteger(totalBytes) || totalBytes < 0) {
+    return DEFAULT_CALL_LOG_MAX_TOTAL_BYTES;
+  }
+  return totalBytes;
+}
+
 export function getCallLogsTableMaxRows(): number {
   return parsePositiveInt(process.env.CALL_LOGS_TABLE_MAX_ROWS, DEFAULT_CALL_LOGS_TABLE_MAX_ROWS);
 }
 
 export function getCallLogPipelineCaptureStreamChunks(): boolean {
   return parseBoolean(process.env.CALL_LOG_PIPELINE_CAPTURE_STREAM_CHUNKS, false);
+}
+
+/**
+ * Single source of truth for whether call-log pipeline capture is on. Used by
+ * isDetailedLoggingEnabled() and by the chatCore request path.
+ *
+ * `ENABLE_REQUEST_LOGS` wins when set (documented as overriding the dashboard
+ * setting). Otherwise the stored `call_log_pipeline_enabled` value is read with
+ * the same strict parser the panel uses, so the panel and the request path
+ * agree and a non-canonical stored value does not start capture on its own.
+ */
+export function resolveCallLogPipelineEnabled(settings: Record<string, unknown>): boolean {
+  const envOverride = process.env.ENABLE_REQUEST_LOGS;
+  if (envOverride !== undefined) {
+    // Same parser as the stored value, so "1"/"true" mean the same thing
+    // whichever side of the switch the operator used.
+    return toStrictBooleanSetting(envOverride) === true;
+  }
+  return toStrictBooleanSetting(settings.call_log_pipeline_enabled) === true;
 }
 
 export function getCallLogPipelineMaxSizeBytes(): number {
@@ -126,6 +163,14 @@ export function getCallLogPipelineMaxSizeBytes(): number {
       DEFAULT_CALL_LOG_PIPELINE_MAX_SIZE_KB
     ) * 1024
   );
+}
+
+/** Free bytes on the call_logs volume under which artifact writes are skipped. 0 disables the check. */
+export function getCallLogMinFreeDiskBytes(): number {
+  // Whole digits only: "0.5" must not parse to 0 and turn the check off.
+  const raw = process.env.CALL_LOG_MIN_FREE_DISK_MB?.trim();
+  const mb = raw && /^\d+$/.test(raw) ? Number(raw) : DEFAULT_CALL_LOG_MIN_FREE_DISK_MB;
+  return mb * 1024 * 1024;
 }
 
 export function getProxyLogsTableMaxRows(): number {

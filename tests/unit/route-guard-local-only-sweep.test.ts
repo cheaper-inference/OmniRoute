@@ -47,7 +47,11 @@ const EMBED_PARENT = "src/app/(dashboard)/dashboard/providers/services";
  * (LOCAL_ONLY_API_GET_EXEMPTIONS, #13941). Pinned so a new exemption under a
  * spawn-capable root is a deliberate, reviewed change.
  */
-const EXPECTED_GET_EXEMPT = ["/api/mcp/audit", "/api/mcp/audit/stats"];
+const EXPECTED_GET_EXEMPT = [
+  "/api/mcp/audit",
+  "/api/mcp/audit/stats",
+  "/api/services/cliproxy/status",
+];
 
 const WRITE_METHODS = ["POST", "PUT", "PATCH", "DELETE"];
 const READ_METHODS = ["GET", "HEAD"];
@@ -156,7 +160,7 @@ test("every mcp / cli-tools runtime / services / embed route is LOCAL_ONLY for e
   );
 });
 
-test("read-method exemptions inside these roots are only the pinned read-only MCP audit routes", () => {
+test("read-method exemptions inside these roots are only the pinned read-only MCP audit and cliproxy status routes", () => {
   const exempt = IN_SCOPE_PATHS.filter((p) =>
     READ_METHODS.some((method) => !isLocalOnlyPath(p, method))
   ).sort();
@@ -201,10 +205,21 @@ test("every in-scope route is classified MANAGEMENT, the route class whose polic
 });
 
 test("the manage-scope carve-out can never cover the subprocess-spawning roots", () => {
-  // Only /api/mcp/ is bypassable by default; /api/services/ and
-  // /api/cli-tools/runtime/ are in the compile-time spawn-capable deny-list, which
-  // the settings schema and isLocalOnlyBypassableByManageScope() both enforce.
-  assert.deepEqual([...LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES], ["/api/mcp/"]);
+  // Only /api/mcp/ and the read-only /api/resilience/connections (KEA-9357, spawns
+  // nothing) are bypassable by default; /api/services/ and /api/cli-tools/runtime/
+  // are in the compile-time spawn-capable deny-list, which the settings schema and
+  // isLocalOnlyBypassableByManageScope() both enforce.
+  assert.deepEqual(
+    [...LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES],
+    ["/api/mcp/", "/api/resilience/connections"]
+  );
+  for (const prefix of LOCAL_ONLY_MANAGE_SCOPE_BYPASS_PREFIXES) {
+    assert.equal(
+      SPAWN_CAPABLE_PREFIXES.some((spawn) => prefix === spawn || prefix.startsWith(spawn)),
+      false,
+      `${prefix} is spawn-capable and must not be bypassable by default`
+    );
+  }
   for (const prefix of ["/api/services/", "/api/cli-tools/runtime/"]) {
     assert.ok(SPAWN_CAPABLE_PREFIXES.includes(prefix), `${prefix} missing from deny-list`);
   }

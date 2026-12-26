@@ -4,409 +4,459 @@
 
 ---
 
-> **Ìmúdójúìwọ̀n tó ṣẹ̀yìn:** 2026-08-28 — v3.8.51
-> Ìṣàn ìtújáde tí a mú rọrùn, tó ń lo àwọn òye Claude Code fún àìfọwọ́ṣe.
+> Ṣiṣan itusilẹ ṣiṣan ti o mu awọn ọgbọn koodu Claude ṣiṣẹ fun adaṣe.
 >
-> **Jẹ́ kí queue/branch wà ní green láàárín àwọn ìtújáde:** wo [RELEASE_GREEN.md](./RELEASE_GREEN.md)
-> (`/green-prs` family + `npm run check:release-green` + `/babysit` + nightly). Ṣíṣe èyí
-> lẹ́ẹ̀kọ̀ọ̀kan — àti ní pàtàkì **ṣáájú** àtòjọ àyẹ̀wò yìí — máa ń jẹ́ kí PR ìtújáde bẹ̀rẹ̀ ní green.
+> **Jeki queue/branch alawọ ewe laarin awọn idasilẹ:** wo [RELEASE_GREEN.md](./RELEASE_GREEN.md) ( idile `/green-prs` + `npm run check:release-green` + `/babysit` + li oru). Nṣiṣẹ yi lorekore — ati paapa** ṣaaju ki o to** akojọ ayẹwo yii — jẹ ki idasilẹ PR bẹrẹ alawọ ewe.
 
-## TL;DR
+## Ní ṣókí
 
 ```bash
-# 1. Gbé ẹ̀yà sókè + ṣe àgbéjáde CHANGELOG (òye)
+# 1. Gbé ẹ̀yà sókè + ṣe ìpilẹ̀ṣẹ̀ CHANGELOG (ọgbọ́n)
 /version-bump-cc patch    # tàbí minor/major
 
-# 2. Ṣiṣẹ́ ẹnu-ọ̀nà ìdánilójú dídára ní àdúgbò
+# 2. Ṣàyẹ̀wò ẹnu-ọ̀nà dídára lórí ẹ̀rọ agbègbè
 npm run check              # lint + àwọn ìdánwò
-npm run test:coverage      # ẹnu-ọ̀nà ààbò ìdánwò kíkún (60/60/60/60)
+npm run test:coverage      # ẹnu-ọ̀nà coverage kíkún (60/60/60/60)
 
-# 3. Kọ́ & ṣe ìdánwò èéfín
+# 3. Kọ́ ọ & ṣe smoke test
 npm run build
 npm run test:e2e           # àṣàyàn ni, ṣùgbọ́n a dábàá rẹ̀
 
-# 4. Ṣe àgbéjáde ìtújáde (òye)
+# 4. Ṣe ìpilẹ̀ṣẹ̀ ìtújáde (ọgbọ́n)
 /generate-release-cc
 
-# 5. Ṣàgbékalẹ̀ (òye)
+# 5. Gbé lọ sí production (ọgbọ́n)
 /deploy-vps-both-cc        # tàbí akamai-cc / local-cc
 
-# 6. Ṣàkọsílẹ̀ àwọn ẹ̀rí ìtújáde (òye)
+# 6. Ṣàkọsílẹ̀ àwọn ẹ̀rí ìtújáde (ọgbọ́n)
 /capture-release-evidences-cc
 ```
 
-## Ìtẹ̀jáde npm Tí A Fọkàn Tán (àìyípadà láti v3.8.51) — títẹ̀jáde sí ìpele nígbà tí a bá béèrè, tààrà gẹ́gẹ́ bí ọ̀nà àfirọ́pò
+## npm Igbẹkẹle Atẹjade (aiyipada lati v3.8.51) — ti ṣeto lori ibeere, taara bi ipadasẹhin
 
-`npm-publish.yml` ń tẹ̀jáde nípasẹ̀ **npm Trusted Publishing (OIDC)** gẹ́gẹ́ bí àìyípadà:
-iṣẹ́ `stage-npm` (tí GitHub gbàlejò) ń pààrọ̀ id-token GitHub fún ẹ̀rí ìdánimọ̀ npm
-alákòókò-kúkúrú fún ìṣiṣẹ́ yẹn — kò sí token npm alákòókò-gígùn nínú àwọn àṣírí ibi ìpamọ́, kò sí ìbéèrè 2FA, a sì so ẹ̀rí orísun mọ́ ọn.
-Èyí ni ọ̀nà àkọjá tí npm fọwọ́ sí nísinsìnyí tí wọ́n ti ń fòpin sí àwọn token tí ń foju kọ 2FA;
-ó mú ìṣàn aládàáṣiṣẹ́ pátápátá tí iṣẹ́ náà ní títí dé v3.8.48 padà, nígbà tí ó ń pa
-ìdánilójú WS1.3 mọ́ (token tí ó ti tú jáde kò lè tẹ̀jáde ní òun nìkan — kò sí token).
+`npm-publish.yml` nkede nipasẹ** npm Titẹ Igbẹkẹle (OIDC)** nipa aiyipada: iṣẹ `stage-npm` (github-hosted) ṣe paṣipaarọ GitHub's id-token fun iwe-ẹri igba diẹ ti npm fun ṣiṣe yẹn — ko si ami npm ti o gun ni awọn aṣiri ibi ipamọ, ko si 2FA kiakia, ti o somọ. Iyẹn ni awọn ijẹniniya npm fori ni bayi pe awọn ami ti o fo 2FA ti wa ni ifẹhinti lẹnu iṣẹ; o restores ni kikun laifọwọyi sisan ise agbese ní soke si v3.8.48 nigba ti o pa WS1.3 lopolopo (a ti jo àmi ko le jade nikan — nibẹ ni ko si àmi).
 
-**Ètò ẹ̀ẹ̀kan ṣoṣo (onílé):** npmjs.com → package `omniroute` → Settings → _Trusted
-Publisher_ → GitHub: owner `diegosouzapw`, repo `OmniRoute`, workflow `npm-publish.yml`
-(environment: none). Títí tí èyí yóò fi wà, ìgbésẹ̀ aládàáṣiṣẹ́ náà yóò kùnà pẹ̀lú `ENEEDAUTH`:
-tún firánṣẹ́ pẹ̀lú `publish_mode=staged` (ní ìsàlẹ̀) tàbí `direct`.
+**Iṣeto akoko-ọkan (ẹni):** npmjs.com → package `omniroute` → Eto → _Trusted Publisher_ → GitHub: eni `diegosouzapw`, repo `OmniRoute`, bisesenlo `npm-publish.yml` (agbegbe: ko si). Titi ti iyẹn yoo fi wa, igbesẹ adaṣe yoo kuna pẹlu `ENEEDAUTH`: tun-firanṣẹ pẹlu `publish_mode=staged` (isalẹ) tabi `direct`.
 
-### Títẹ̀jáde sí ìpele (nígbà tí a bá béèrè — `publish_mode=staged`)
+Firanṣẹ `npm-publish.yml` sori oludije ref pẹlu `dry_run=true` lati fọwọsi tarball rẹ ki o fi matrix sori ẹrọ laisi titẹjade. Akopọ ṣiṣe n ṣe igbasilẹ SHA-256 naa.
 
-Workflow npm-publish kò tẹ̀jáde tààrà mọ́: ó ń tan tarball tí a ti dì
-(`check:pack-boot`) lẹ́yìn náà ó ń ṣiṣẹ́ `npm stage publish` — àwọn byte kan náà ni a fi pamọ́ sórí
-registry, **a kò lè fi wọlé** títí onílé yóò fi fọwọ́ sí i. Ẹnu-ọ̀nà 2FA ti ènìyàn
-ti kúrò ní ṢÁÁJÚ ẹ̀rí sí LẸ́YÌN rẹ̀.
+### Titẹjade ti o ṣeto (lori ibeere — `publish_mode=staged`)
 
-**Ìṣàn onílé lẹ́yìn tí workflow bá di àwọ̀ ewé:**
+Ṣiṣan iṣẹ atẹjade npm ko ṣe atẹjade taara: o bata bọọlu tarball (`check:pack-boot`) ati lẹhinna nṣiṣẹ `npm stage publish` — awọn baiti gangan ti wa ni gbesile lori iforukọsilẹ,** ko fi sori ẹrọ** titi eni to fi gba. Ẹnu-ọna 2FA eniyan gbe si AFTER ẹri, kii ṣe niwaju rẹ.
 
-1. `npm stage list omniroute` — wá stage id náà (a tún tẹ̀ ẹ́ jáde nínú àkótán workflow).
-2. Ṣàyẹ̀wò àwọn byte tí a fi sí ìpele (a dábàá rẹ̀): `npm stage download <id>`, lẹ́yìn náà fi
-   tarball tí a gba sílẹ̀ wọ inú prefix ìgbà díẹ̀ kí o sì tan án (`npm run check:pack-boot` ń ṣe
-   ìdájọ́ pack→install→boot kan náà ní CI ní aládàáṣiṣẹ́).
-3. `npm stage approve <id>` — ìbéèrè 2FA náà GAN-AN ni ìtẹ̀jáde. `npm stage reject <id>` ń sọ ọ́ nù.
-4. Àwọ̀n ààbò lẹ́yìn ìtẹ̀jáde: olùṣàyẹ̀wò lẹ́yìn ìtẹ̀jáde (WS1.4 ti ètò v3.8.49) ń fi
-   ẹ̀yà tí a tẹ̀jáde láti inú registry gbogbo ènìyàn wọ inú container mímọ́, ó sì ń tan án.
+**Ṣiṣan oniwun lẹhin ṣiṣan iṣẹ n lọ alawọ ewe:**
 
-**Ọ̀nà àfirọ́pò pàjáwìrì:** `workflow_dispatch` pẹ̀lú `publish_mode=direct` ń mú
-`npm publish` lẹ́sẹ̀kẹsẹ̀ ti àtijọ́ padà (lò ó nìkan bí fífi sí ìpele fúnra rẹ̀ kò bá ṣiṣẹ́ dáadáa; ṣàkọsílẹ̀ ìdí).
+1. `npm stage list omniroute` — wa id ipele (tun tẹ sita ninu akopọ iṣan-iṣẹ).
+2. Daju awọn baiti ti a ṣeto (a ṣe iṣeduro): `npm stage download <id>`, lẹhinna fi tarball ti a gba lati ayelujara sinu asọtẹlẹ igba otutu kan ki o si bata (`npm run check:pack-boot` automates pack → kanna fi sori ẹrọ idajọ bata → ni CI).
+3. `npm stage approve <id>` — awọn 2FA tọ IS awọn jade. `npm stage reject <id>` danu.
+4. Nẹtiwọọki ti atẹjade: oluṣayẹwo ti atẹjade lẹhinjade (WS1.4 ti ero v3.8.49) fi ẹya ti a tẹjade sori ẹrọ lati iforukọsilẹ ti gbogbo eniyan ni apoti mimọ ati bata bata.
 
-**Ìmúle ẹ̀ẹ̀kan ṣoṣo (onílé, npmjs.com):** ṣètò Trusted Publisher fún
-`omniroute` ní ipo stage-only kí token alákòókò-gígùn tí ó tú jáde má baà lè ṣe `npm publish`
-tààrà láti ibikíbi — CI lè fi sí ìpele nìkan; 2FA onílé nìkan ló lè tú u jáde.
+**Ipadabọ pajawiri:** `workflow_dispatch` pẹlu `publish_mode=direct` mu pada sipo `npm publish` lẹsẹkẹsẹ (lo nikan ti o ba ṣeto awọn iwa aiṣedeede; ṣe igbasilẹ idi).
 
-**Ìtọ́sọ́nà fún artifact tó bàjẹ́ (kò yípadà):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"`
-gẹ́gẹ́ bí ìgbésẹ̀ àkọ́kọ́ àìyípadà (ìṣẹ́jú díẹ̀, a lè yí i padà); `npm unpublish` nìkan láàárín àkókò 72h/no-dependents
-kì í sì í ṣe ìgbésẹ̀ àkọ́kọ́ láé. Docker: má ṣe tún tag ẹ̀yà kọ láé — rollback ni
-títọ́ka `latest` padà sí digest tó dára kẹ́yìn.
+**Lile akoko kan (oluni, npmjs.com):** tunto Olutẹwe Gbẹkẹle fun `omniroute` ni ipo ipele-nikan nitoribẹẹ ami ti o ti pẹ to ti jo ko le `npm publish` taara lati ibikibi — CI le ṣe ipele nikan; awọn idasilẹ 2FA ti eni nikan.
 
-**Docker Hub `latest` (ó pọndandan fún gbogbo ìtẹ̀jáde SemVer tó dúró ṣinṣin):**
-workflow `docker-publish` gbọ́dọ̀ fi tag sí **méjèèjì** `X.Y.Z` àti, nígbà tí
-`should-promote-latest.sh` bá fohùn ṣọ̀kan pé èyí ni SemVer tó dúró ṣinṣin tó ga jù lọ, `:latest`
-pẹ̀lú **digest kan náà**. Lẹ́yìn iṣẹ́ náà: digest Hub `latest` dọ́gba pẹ̀lú digest SemVer tuntun,
-`last_updated` sì ti yí. Má fi `:latest` sí build àgbà nígbà tí àwọn àkọsílẹ̀ ìtújáde
-ń sọ nípa àwọn àtúnṣe tí ó wà lórí git nìkan. Àwọn ìbẹ̀rẹ̀-kíákíá Compose ń lo `:latest`;
-GitOps gbọ́dọ̀ máa tẹ̀síwájú láti ṣàmúlẹ̀ `X.Y.Z`. Wo
-[Àwọn ikanni ìtújáde Docker](../guides/DOCKER_GUIDE.md#release-channels) àti #10317.
+**Iwe-iṣere ti o bajẹ (ko yipada):** `npm deprecate omniroute@<bad> "<reason> — use <fixed>"` gẹgẹbi ifasilẹ aiyipada (awọn iṣẹju, iyipada); `npm unpublish` nikan inu awọn window 72h/no-dependents ati ki o ko bi akọkọ Gbe. Docker: maṣe tunkọ ẹya kan tag tag — rollback n ṣe atunto `latest` si arosọ ti o dara to kẹhin.
 
-## Ọ̀nà-Yíyára fún Àtúnṣe-Pàjáwìrì (àmì `hotfix`)
+**Docker Hub `latest` (beere lori gbogbo atẹjade SemVer iduroṣinṣin):** iṣan-iṣẹ `docker-publish` gbọdọ tag** mejeeji** `X.Y.Z` ati, nigbati `should-promote-latest.sh` gba eyi ni iduroṣinṣin SemVer ti o ga julọ, `:latest` pẹlu awọn** kanna Daijesti** . Lẹhin iṣẹ naa: Hub `latest` daijesti dọgbadọgba SemVer daijesti tuntun ati gbigbe `last_updated`. Maṣe fi `:latest` silẹ lori kikọ agbalagba lakoko awọn akọsilẹ itusilẹ sọrọ nipa awọn atunṣe ti o wa lori git nikan. Kọ quickstarts lo `:latest`; GitOps yẹ ki o tọju pinning `X.Y.Z`. Wo [awọn ikanni itusilẹ Docker](../guides/DOCKER_GUIDE.md#release-channels) ati #10317.
 
-PR tí a fi àmì `hotfix` sí máa fo matrix CI tó wuwo (E2E aláṣọ́-mẹ́sàn-án, ratchet ìborí,
-quality-gate, quality-extended), yóò sì pa àwọn ibodè tó yára, tó sì ń fúnni ní àmì tó ṣe kedere mọ́: ìkọ́lé,
-àwọn ṣọ́ọ̀ṣì unit, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
-àti ìdánwò ìbẹ̀rẹ̀ tarball (`check:pack-boot`). Àfojúsùn: kí gbogbo rẹ̀ jẹ́ aláwọ̀-ewé láàárín ≤15min dípò ~33min.
+**ibi ipamọ agbari Docker Hub (`cheaperinference/omniroute`):** Docker Hub ko le gbe ibi ipamọ kan laarin awọn aaye orukọ, nitorinaa `diegosouzapw/omniroute` tọju itan-akọọlẹ fifa rẹ ati gbogbo itusilẹ, ati iṣẹ `mirror-org-dockerhub` ti awọn ẹda `docker-publish` ẹya kọọkan ti o tu silẹ (ati `:latest` nigbati igbega) lati `ghcr.io/cheaper-inference/omniroute` si ibi ipamọ agbari. O nilo awọn asiri `DOCKERHUB_ORG_USERNAME` / `DOCKERHUB_ORG_TOKEN` ; laisi wọn iṣẹ naa duro alawọ ewe pẹlu ikilọ "Docker Hub org" ikilọ ati pe awọn iforukọsilẹ miiran ṣe atẹjade ni deede. Lati ṣe atẹjade ẹya ti o tu silẹ nibẹ nigbamii, ṣiṣe** Awọn iṣe → Digi Docker aworan si Docker Hub org → Ṣiṣe bisesenlo** pẹlu `version=X.Y.Z` (ati `promote_latest` fun ẹya iduroṣinṣin to ga julọ): o daakọ awọn aworan ti o wa, ko si atunṣe. Akopọ Docker Hub ti ibi ipamọ yẹn ti ṣeto nipasẹ ọwọ: awọn API ti o ṣatunkọ o kọ Awọn ami Wiwọle Wiwọle Ẹgbẹ. Lẹẹmọ awọn akoonu ti `deploy/dockerhub/README.md`, faili kanna ti atẹjade iṣan-iṣẹ nfi ranṣẹ si `diegosouzapw/omniroute`.
 
-**Ìlànà ìwọlé — gbogbo mẹ́rin ni a nílò (tí a ṣe àwòkọ́ṣe rẹ̀ láti ọ̀nà pàjáwìrì Chromium/VS Code/Node):**
+Ṣiṣan iṣẹ-ṣiṣe kanna tun ṣe idaako gbogbo itusilẹ si jogun GHCR package `ghcr.io/diegosouzapw/omniroute` titi di ọdun 2027-06-30, nitorinaa awọn fifi sori ẹrọ tun pin si rẹ tọju imudojuiwọn; atọka rẹ gbejade "yi lọ si `ghcr.io/cheaper-inference/omniroute`" apejuwe. O nilo aṣiri `GHCR_LEGACY_TOKEN` (àmi iwọle ti ara ẹni Ayebaye ti `diegosouzapw` pẹlu `write:packages`); laisi rẹ pe iṣẹ fo pẹlu ikilọ “Legacy GHCR digi ti o fo”.
 
-1. **Ìpele ewu**: production ti bàjẹ́ — artifact tí a tẹ̀ jáde ń ṣubú nígbà ìbẹ̀rẹ̀ / àtúnṣe ààbò /
-   gbogbo olùlò release náà ni ìṣòro náà kan. “Ó ṣe pàtàkì” kò túmọ̀ sí “ó bàjẹ́”.
-2. **Àṣẹ**: olówó repository nìkan ló lè fi àmì `hotfix` sí. Àmì náà GAN-AN
-   ni ìfọwọ́sí — kò gbọdọ̀ jẹ́ ohun tí ẹni fúnra rẹ̀ ṣe lórí PR campaign kan.
-3. **Ẹ̀rí**: ara PR náà ní ìjápọ̀ sí heavy run tó kẹ́yìn tí gbogbo rẹ̀ jẹ́ aláwọ̀-ewé (suite tí
-   àwọn job tí a fo yóò tún fìdí rẹ̀ múlẹ̀), pẹ̀lú ìdánwò àtúnṣe náà fúnra rẹ̀ tó kọ́kọ́ kùnà, tó sì wá kọjá.
-4. **Ààlà iṣẹ́**: cherry-pick nìkan — àtúnṣe tó kéré jù lọ, kò sí refactor, kò sì sí iṣẹ́ mìíràn tí a bá a kó wọlé.
+### Aworan oludije fun itusilẹ tutunini
 
-Next full run lórí ẹ̀ka release (release-green tó ń lọ láìdáwọ́dúró) yóò tún fìdí
-coverage/ratchet surface tí a fo múlẹ̀ — ọ̀nà náà ń fo ÌDÚRÓ nìkan, kì í fo ìfọwọ́sí.
-Àwọn diff tí ó jẹ́ ti ìdánwò nìkan (gbogbo fáìlì lábẹ́ `tests/`, kò sí èyíkéyìí lábẹ́ `tests/e2e/`) máa fo matrix E2E
-láìfọwọ́yí, láìsí àmì kankan.
+`docker-publish` skips titari si ẹka itusilẹ ni kete ti o dawọ jijẹ ẹka aiyipada. Ṣaaju fifi aami si, ṣiṣe pẹlu ọwọ** aworan oludije Docker** pẹlu `ref` ti ṣeto si ẹka idasilẹ tio tutunini tabi ṣiṣe ni kikun SHA. Sisan-iṣẹ naa kọ aworan naa, iwọle-awọn idanwo ẹfin ati awọn bọtini iwọle, ati nipa aiyipada tọju aworan naa bi iṣẹ-ṣiṣe ọjọ-3 kan laisi titẹjade.
 
-## Àtòjọ Àyẹ̀wò Alálàyé
+### DigitalOcean Oja aworan
 
-### Ṣáájú release
+Ni kete ti iṣan-iṣẹ ba de ẹka aiyipada, [ṣiṣiṣẹ aworan ibi ọja DigitalOcean](../../.github/workflows/digitalocean-marketplace.yml) le tẹle aṣeyọri kan** Ṣe atẹjade si ibudo Docker** ṣiṣe fun aami iduro. Oniyipada ibi ipamọ `DO_MARKETPLACE_AUTO` ṣe aifọwọyi si fifiranṣẹ afọwọṣe nikan nigbati aito tabi `off`. Lo `build` fun fọtoyiya aworan ati idanwo ẹfin HTTPS tabi `submit` lati tun fi fọto ti a ti ni idanwo ranṣẹ fun atunyẹwo. Laifọwọyi nṣiṣẹ awọn ẹya foo pẹlu aworan ti o wa tẹlẹ.
 
-- [ ] Gbogbo PR tí a darí sí release yìí ti darapọ̀ mọ́ `release/vX.Y.0`
-- [ ] Gbogbo ohun Linear/issue tó ṣì ṣí fún version yìí ti di títì tàbí a ti sún wọn sí milestone tó tẹ̀ lé
-- [ ] CI jẹ́ aláwọ̀-ewé lórí ẹ̀ka `release/vX.Y.0`
-- [ ] Kò sí àmì `TODO(release)` nínú code: `grep -r "TODO(release)" src/ open-sse/`
-- [ ] Docker base image jẹ́ ti ìgbàlódé (lọ́wọ́lọ́wọ́ `node:24.15.0-trixie-slim`)
+Firanṣẹ pẹlu ọwọ pẹlu ẹya itusilẹ lati tunkọ. Awọn aiyipada `submit=false` kọ ati ẹfin-idanwo; `submit=true` tun fi silẹ. Awọn okunfa mejeeji nilo awọn idawọle ti o baamu fun aami itusilẹ ati `cheaperinference/omniroute:latest`. Wo [ohun elo aworan](../../deploy/digitalocean/README.md) fun awọn iwe-ẹri ati ijẹrisi atokọ.
 
-### Version àti Changelog
+## Ọ̀nà-Yíyára Hotfix (àmì `hotfix`)
 
-- [ ] Ṣiṣe `/version-bump-cc <patch|minor|major>` (ọgbọ́n Claude Code)
-  - Ó ń gbé version `package.json`, `electron/package.json` sókè
-  - Ó ń tún `CHANGELOG.md` ṣe láti inú àwọn git commit láti tag tó kẹ́yìn
-  - Ó ń ṣe àfikún ìgbàlódé sí àwọn badge README.md
-- [ ] Ṣàyẹ̀wò CHANGELOG.md pẹ̀lú ọwọ́, kí o sì tún àwọn commit message ṣe bí ó bá yẹ
-- [ ] Rí i dájú pé abala semver tuntun jù lọ nínú `CHANGELOG.md` bá version `package.json` mu
-- [ ] Jẹ́ kí `## [Unreleased]` wà gẹ́gẹ́ bí abala changelog àkọ́kọ́ fún iṣẹ́ tó ń bọ̀
-- [ ] Ṣe àfikún ìgbàlódé sí `docs/openapi.yaml` → `info.version` gbọ́dọ̀ bá version `package.json` mu
+PR tí a fi àmì `hotfix` sí máa ré matrix CI tó wuwo (E2E shard-9, ratchet coverage,
+quality-gate, quality-extended) kọjá, yóò sì pa àwọn gate tó yára, tí àmì wọn sì lágbára mọ́: build,
+àwọn shard unit, integration, vitest, lint/typecheck, docs-sync, `check:pack-artifact`
+àti boot-smoke tarball (`check:pack-boot`). Àfojúsùn: kí gbogbo rẹ̀ jẹ́ green ní ≤15min dípò ~33min.
 
-### Didára Code
+**Ìlànà ìwọlé — gbogbo mẹ́rẹ̀ẹ̀rin ni a nílò (tí a ṣe àwòṣe rẹ̀ lórí àwọn ọ̀nà pàjáwìrì Chromium/VS Code/Node):**
 
-- [ ] `npm run lint` — àṣìṣe 0 (àwọn ìkìlọ̀ ti wà tẹ́lẹ̀)
-- [ ] `npm run typecheck:core` — mọ́
-- [ ] `npm run typecheck:noimplicit:core` — mọ́ (tó muna)
-- [ ] `npm run check:cycles` — kò sí dependency tó ń yípo
-- [ ] `npm run check:any-budget:t11` — ó wà láàárín budget
-- [ ] `npm run check:route-validation:t06` — mọ́
-- [ ] `npm run check:node-runtime` — ó bá ìwọ̀n runtime tó kéré jù lọ tí a ṣe àtìlẹ́yìn fún mu (`>=22.22.2 <23`, `>=24.0.0 <27`, gẹ́gẹ́ bí `SUPPORTED_NODE_RANGE` nínú `src/shared/utils/nodeRuntimeSupport.ts`; ó bá `package.json` `engines` mu)
+1. **Ìpele ewu**: production ti bàjẹ́ — artifact tí a ti tẹ̀jáde ń crash nígbà boot / àtúnṣe
+   ààbò / gbogbo olùlò release náà ni ọ̀ràn náà kan. “Pàtàkì” kò túmọ̀ sí “bàjẹ́”.
+2. **Àṣẹ**: owner repository nìkan ló lè fi àmì `hotfix` sí. Àmì náà GAN-AN ni
+   ìfọwọ́sí — má ṣe lo fún ara rẹ lórí PR campaign.
+3. **Ẹ̀rí**: ara PR náà ní link sí heavy run tó green pátápátá tẹ́lẹ̀ (suite tí
+   àwọn job tí a ré kọjá yóò tún validate) àti test àtúnṣe náà fúnra rẹ̀ tó kọ́kọ́ fail, tó sì wá pass.
+4. **Ìwọ̀n iṣẹ́**: cherry-pick-only — àtúnṣe tó kéré jù, kò sí refactor, kò sì sí iṣẹ́ mìíràn tí a fi tọ́ ọ̀.
 
-### Ìdánwò
+Full run tó tẹ̀lé lórí branch release yóò tún validate coverage/ratchet surface tí a ré kọjá
+(continuous release-green) — ọ̀nà náà ń ré ÌDÚRÓ nìkan kọjá, kì í ré validation kọjá.
+Àwọn diff test-only (gbogbo file lábẹ́ `tests/`, kò sí èyíkéyìí lábẹ́ `tests/e2e/`) máa ré matrix E2E
+kọjá laifọwọ́yi, láìsí àmì kankan.
 
-- [ ] `npm run test:unit` — kọjá
-- [ ] `npm run test:vitest` — kọjá (MCP server, autoCombo, cache)
-- [ ] `npm run test:coverage` — ibodè 60/60/60/60 ti pé (statements/lines/functions/branches)
-- [ ] `npm run test:integration` — kọjá (bí àwọn ìyípadà bá kan DB / handlers)
-- [ ] `npm run test:combo:matrix` — kọjá (matrix ọgbọ́n combo: ó ń fìdí àwọn ìpinnu yíyan ti gbogbo ọgbọ́n routing 19 tó jẹ́ ti gbogbo ènìyàn múlẹ̀ lọ́nà tí àbájáde rẹ̀ dúró ṣinṣin; ṣiṣẹ́ rẹ̀ nígbà tí o bá kan combo routing, strategy resolution, tàbí fallback logic)
-- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` — **àṣàyàn/pẹ̀lú ọwọ́** (ìdánwò smoke real-upstream tí ibodè ń ṣàkóso; ó ń mú snapshot DB kíkà-nìkan láti VPS `root@192.168.0.15`; ó ń kan àwọn provider gidi, ó ń ná credit; kò ṣiṣẹ́ nínú CI láé; ó máa fo ní mímọ́ láìsí ibodè náà)
-- [ ] `npm run test:combo:live:vps` — **àṣàyàn/pẹ̀lú ọwọ́** (ìdánwò smoke VPS laaye Ìpele-3: scenario HTTP 7 sí server `.15` tó wà láàyè nípasẹ̀ Node ESM lásán; ó nílò `ssh root@192.168.0.15`; ó ṣẹ̀dá/pa combo `__live_test__*` nìkan; ó ń kan àwọn provider gidi; kò ṣiṣẹ́ nínú CI láé)
-- [ ] `npm run test:e2e` — kọjá (àwọn ìyípadà UI)
-- [ ] `npm run test:protocols:e2e` — kọjá (àwọn ìyípadà MCP/A2A)
-- [ ] `npm run test:ecosystem` — kọjá
+## Akojọ Ayẹwo
 
-### Àwọn Hook (Husky ti fìdí wọn múlẹ̀)
+### Tu silẹ tẹlẹ
 
-Àwọn hook Husky wà nínú `.husky/`, wọ́n sì máa ń ṣiṣẹ́ láìfọwọ́yí lórí àwọn iṣẹ́ git.
+- [ ] Gbogbo PRs ti a fojusi si itusilẹ yii ni a dapọ si `release/vX.Y.0`
+- [ ] Gbogbo awọn ohun Linear/issue ti o ṣi silẹ fun ẹya yii ti wa ni pipade tabi titari si ibi-iṣẹlẹ atẹle
+- [ ] CI alawọ ewe lori ẹka `release/vX.Y.0`
+- [ ] Ko si awọn ami `TODO(release)` ninu koodu: `grep -r "TODO(release)" src/ open-sse/`
+- [ ] aworan ipilẹ Docker `runtime-os` titi di oni ( `cgr.dev/chainguard/wolfi-base:latest@sha256:cc7d4006ee760d035bbfb8475cabbed324d2ee400bfce8972742a318608d31fd` lọwọlọwọ)
 
-- **pre-commit:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
-- **pre-push:** àwọn ibodè tó yára tí àbájáde wọn dúró ṣinṣin — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (a mú un ṣiṣẹ́ ní 2026-06-13). A mọ̀ọ́mọ̀ yọ `test:unit` kúrò (ó lọ́ra; job CI `test-unit` ló ń bójú tó o).
-  - Ṣiṣe `npm run test:unit` pẹ̀lú ọwọ́ ṣáájú pípa ẹ̀ka release ránṣẹ́.
+### Ẹya & Changelog
 
-Bí hook kan bá kùnà: tún ìṣòro tó fà á ṣe, má ṣe forí rẹ̀ kọjá pẹ̀lú `--no-verify`.
+- [ ] Ṣiṣe `/version-bump-cc <patch|minor|major>` ( olorijori koodu Claude )
+  - Bumps `package.json`, `electron/package.json`
+  - Atunse `CHANGELOG.md` lati awọn iṣẹ git lati tag to kẹhin
+  - Awọn imudojuiwọn README.md baaji
+- [ ] Ṣe atunyẹwo CHANGELOG.md pẹlu ọwọ ki o sọ di mimọ awọn ifiranṣẹ ti o ba nilo
+- [ ] Rii daju pe apakan semver tuntun ni `CHANGELOG.md` dọgba ẹya `package.json`
+- [ ] Jeki `## [Unreleased]` bi apakan iyipada akọkọ fun iṣẹ ti n bọ
+- [ ] Imudojuiwọn `docs/openapi.yaml` → `info.version` gbọdọ dọgba ẹya `package.json`
 
-### Àwọn Conventional Commit
+### Didara koodu
 
-Gbogbo commit tí yóò wọ release gbọ́dọ̀ tẹ̀lé fọ́ọ̀mù `type(scope): subject`.
+- [ ] awọn aṣiṣe `npm run lint` — 0 (awọn ikilọ ti wa tẹlẹ)
+- [ ] `npm run typecheck:core` — mọ
+- [ ] `npm run typecheck:noimplicit:core` — mọ (muna)
+- [ ] `npm run check:cycles:ratchet` — laarin aja `metrics.cycles` tio tutunini ( `check:cycles` jade kuro ni 1 lori eyikeyi iyipo, #15281)
+- [ ] `npm run check:any-budget:t11` — laarin isuna
+- [ ] `npm run check:route-validation:t06` — mọ
+- [ ] `npm run check:node-runtime` — ṣe atilẹyin ipade asiko asiko (`>=22.22.2 <23`, `>=24.0.0 <27`, fun `SUPPORTED_NODE_RANGE` ni `src/shared/utils/nodeRuntimeSupport.ts`; ni ibamu pẹlu `package.json` `engines`)
 
-**Àwọn type tó bófin mu:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+### Idanwo
 
-**Àwọn scope tó bófin mu:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker`, `ci`, `mcp`, `a2a`, `memory`, `skills`, `cloud-agent`, `guardrails`, `compression`, `auto-combo`, `resilience`, `providers`, `executors`, `translator`, `domain`, `authz`
+- [ ] `npm run test:unit` — kọja
+- [ ] `npm run test:vitest` — kọja (olupin MCP, autoCombo, kaṣe)
+- [ ] `npm run test:coverage` — ibode 60/60/60/60 inu didun (statements/lines/functions/branches)
+- [ ] `npm run test:integration` — kọja (ti o ba yipada ifọwọkan DB / awọn olutọju)
+- [ ] `npm run test:combo:matrix` — kọja (matrix ilana ilana konbo: ṣe afihan gbogbo awọn ilana ipa-ọna gbogbo eniyan 22' awọn ipinnu yiyan ni ipinnu; ṣiṣe nigbati o ba fọwọkan ipa-ọna konbo, ipinnu ilana, tabi ọgbọn-ipadabọ)
+- [ ] `RUN_COMBO_LIVE=1 npm run test:combo:live` —**optional/manual** (ẹfin ti o ga soke gidi; awọn orisun aworan aworan DB kika-nikan lati VPS `root@192.168.0.15`; deba awọn olupese gidi, awọn idiyele idiyele; ko ṣiṣẹ ni CI; fo ni mimọ laisi ẹnu-bode)
+- [ ] `npm run test:combo:live:vps` —**optional/manual** (Phase-3 VPS ẹfin laaye: awọn oju iṣẹlẹ 7 HTTP lodi si olupin `.15` laaye nipasẹ Node ESM lasan; nbeere `ssh root@192.168.0.15`; creates/deletes nikan awọn combos `__live_test__*` ; kọlu awọn olupese gidi; ko ṣiṣẹ ni CI)
+- [ ] `npm run test:e2e` — kọja (awọn ayipada UI )
+- [ ] `npm run test:protocols:e2e` — kọja (awọn ayipada MCP/A2A )
+- [ ] `npm run test:ecosystem` — kọja
 
-Àwọn ìyípadà tó ń fọ́ ìbámu: fi footer `BREAKING CHANGE:` kún un tàbí `!` lẹ́yìn scope (fún àpẹẹrẹ `feat(api)!: drop /v0`).
+### Hooks (Husky ti fọwọsi)
 
-### Ìwé Àlàyé
+Awọn kio Husky n gbe ni `.husky/` ati ṣiṣe laifọwọyi lori awọn iṣẹ git.
 
-- [ ] `npm run check:docs-sync` kọjá (pre-commit máa ń ṣiṣẹ́ rẹ̀ láìfọwọ́ṣe)
-- [ ] `npm run check:docs-all` kọjá (àkójọpọ̀: docs-sync + docs-counts + env-doc-sync + deprecated-versions + doc-links)
-- [ ] `npm run check:env-doc-sync` jáde pẹ̀lú 0 — àdéhùn env láàárín kóòdù ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` ṣì péye
-- [ ] `npm run check:doc-links` jáde pẹ̀lú 0 — kò sí ìtọ́kasí markdown inú tí ó bàjẹ́ lẹ́yìn àtúnṣètò
-- [ ] A ti ṣàyẹ̀wò `docs/architecture/ARCHITECTURE.md` fún ìyapa ibi ìpamọ́/àsìkò-ṣiṣẹ́
-- [ ] A ti ṣàyẹ̀wò `docs/guides/TROUBLESHOOTING.md` fún ìyapa env var àti ìṣiṣẹ́
-- [ ] Bí `.env.example` bá yí padà: ṣe ìmúdójúìwọ̀n `docs/reference/ENVIRONMENT.md`
-- [ ] Bí ẹ̀ya tuntun bá ní UI: `docs/guides/USER_GUIDE.md` mẹ́nuba rẹ̀
-- [ ] Bí ẹ̀ya tuntun bá ní API: ṣe ìmúdójúìwọ̀n `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`
-- [ ] Bí ẹ̀ya tuntun bá jẹ́ module: `docs/<MODULE>.md` tí a yà sọ́tọ̀ wà
-- [ ] Bí ó bá jẹ́ àyípadà tí ń fọ́ ìbámu: `docs/guides/TROUBLESHOOTING.md` ní àkọsílẹ̀ ìṣíkiri
+- **ṣaaju ṣiṣe:** `npx lint-staged + node scripts/check/check-docs-sync.mjs + npm run check:any-budget:t11`
+- **titari tẹlẹ:** fast deterministic ibode — `npm run check:any-budget:t11 && npm run check:tracked-artifacts` (mu ṣiṣẹ 2026-06-13). Mọọmọ yọkuro `test:unit` (lọra; bo nipasẹ iṣẹ CI `test-unit` ).
+  - Ṣiṣe `npm run test:unit` pẹlu ọwọ ṣaaju titari awọn ẹka itusilẹ.
+
+Ti kio kan ba kuna: ṣatunṣe ọran ti o wa labẹ, maṣe fori pẹlu `--no-verify`.
+
+### Awọn adehun ti aṣa
+
+Gbogbo awọn adehun ti o ni idasilẹ gbọdọ tẹle ọna kika `type(scope): subject`.
+
+**Awọn iru to wulo:** `feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `style`, `ci`
+
+**Awọn aaye to wulo:** `db`, `sse`, `oauth`, `dashboard`, `api`, `cli`, `docker` `authz` `mcp` `a2a` `memory` `guardrails` `skills`, `cloud-agent` `translator` `compression`, `auto-combo` `providers` `resilience`, `executors`, `domain` `ci`
+
+Awọn iyipada fifọ: ṣafikun ẹsẹ `BREAKING CHANGE:` tabi `!` lẹhin iwọn (fun apẹẹrẹ `feat(api)!: drop /v0`).
+
+### Awọn iwe aṣẹ
+
+- [ ] `npm run check:docs-sync` kọja (ṣiṣe-laifọwọyi nipasẹ ifaramọ iṣaaju)
+- [ ] `npm run check:docs-all` koja. Imọran rẹ `check:deprecated-versions` awọn ẹya asia ti a sọ ni gbangba si OmniRoute (3.6.x ati ṣaaju) ati foju kọ awọn ọjọ.
+- [ ] `npm run check:env-doc-sync` jade 0 — koodu ↔ `.env.example` ↔ `docs/reference/ENVIRONMENT.md` env adehun ti wa ni mule
+- [ ] `npm run check:doc-links` jade kuro ni 0 — ko si awọn itọkasi isamisi inu ti bajẹ lẹhin atunto
+- [ ] `docs/architecture/ARCHITECTURE.md` àyẹwò fun storage/runtime fiseete
+- [ ] `docs/guides/TROUBLESHOOTING.md` ṣe atunyẹwo fun env var ati fiseete iṣẹ
+- [ ] Ti `.env.example` yipada: imudojuiwọn `docs/reference/ENVIRONMENT.md`
+- [ ] Ti ẹya tuntun ba ni UI: `docs/guides/USER_GUIDE.md` mẹnuba rẹ
+- [ ] Ti ẹya tuntun ba ni imudojuiwọn API: `docs/reference/API_REFERENCE.md` + `docs/openapi.yaml`
+- [ ] Ti ẹya tuntun ba jẹ module: igbẹhin `docs/<MODULE>.md` wa
+- [ ] Ti o ba yipada: `docs/guides/TROUBLESHOOTING.md` ni akọsilẹ ijira
 
 ### i18n
 
-- [ ] `npm run i18n:check` jáde pẹ̀lú 0 — ipò ìtumọ̀ (`.i18n-state.json`) bá àwọn docs orísun mu (kò sí àwọn orísun tí ó yapa ní strict mode; ìkìlọ̀ warn-mode ṣeé gbà fún àwọn àtúnṣe docs ìṣẹ́jú tó gbẹ̀yìn, ṣùgbọ́n ó yẹ kí ó jẹ́ 0 kí a tó fi tag sí i)
-- [ ] `npm run i18n:check-ui-coverage` jáde pẹ̀lú 0 — gbogbo locale UI wà ní tàbí lókè ìwọ̀n ìborí 80%
-- [ ] `npm run i18n:sync-ui:dry` jàbọ̀ pé kò sí key tí ó sọnù kọjá gbogbo locale 42
-- [ ] Bí docs Gẹ̀ẹ́sì orísun bá yí padà, ṣiṣẹ́ `npm run i18n:run` (ó nílò `OMNIROUTE_TRANSLATION_API_KEY` nínú `.env`) kí a tó fi tag sí i
-- [ ] A lè sún àwọn àfikún ìtumọ̀ sí ìtújáde tó kàn bí wọ́n bá kéré (tọ́pinpin nínú CHANGELOG)
+- [ ] `npm run i18n:check` jade kuro ni ipo itumọ — 0 (`.i18n-state.json`) ni imuṣiṣẹpọ pẹlu awọn iwe aṣẹ orisun (ko si awọn orisun ti o fa ni ipo ti o muna; imọran ipo ikilọ jẹ itẹwọgba fun awọn ifọwọkan doc iṣẹju-aaya, ṣugbọn o yẹ ki o jẹ 0 ṣaaju fifi aami sii)
+- [ ] `npm run i18n:check-ui-coverage` jade kuro ni 0 — gbogbo agbegbe UI ni tabi loke ilẹ agbegbe 80%.
+- [ ] `npm run i18n:sync-ui:dry` ṣe ijabọ awọn bọtini 0 ti o padanu kọja gbogbo awọn agbegbe ibi-afẹde 66 (gbogbo agbegbe ayafi orisun `en` )
+- [ ] Ti orisun awọn iwe aṣẹ Gẹẹsi ba yipada, ṣiṣe `npm run i18n:run` (beere `OMNIROUTE_TRANSLATION_API_KEY` ni `.env`) ṣaaju fifi aami si
+- [ ] Awọn ifunni itumọ le jẹ sun siwaju si itusilẹ atẹle ti o ba jẹ kekere (orin ni CHANGELOG)
 
-### Àwọn Ìṣíkiri Database
+### Data Migrations
 
-- [ ] Bí `src/lib/db/migrations/` bá ní àwọn fáìlì tuntun:
-  - [ ] Ìṣíkiri kọ̀ọ̀kan jẹ́ idempotent (`CREATE TABLE IF NOT EXISTS`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ.)
-  - [ ] A fi transactions yí àwọn ìṣíkiri ká
-  - [ ] A to nọ́ńbà wọn lọ́nà tó tọ́ (kò sí àlàfo nínú ọ̀wọ́ọ̀wọ́)
-- [ ] Dán an wò lórí ìfìsí tuntun: pa `~/.omniroute/omniroute.db` rẹ́, kí o sì ṣiṣẹ́ `npm run dev`
-- [ ] Dán an wò lórí ìfìsí tó ti wà: ṣe àfipamọ́ DB, ṣiṣẹ́ ìṣíkiri, kí o sì jẹ́rìí schema
-- [ ] Ṣàbójútó àwọn fáìlì WAL (`-wal`, `-shm`) lọ́nà tó tọ́ bí ìṣíkiri bá tún àwọn table kọ
+- [ ] Ti `src/lib/db/migrations/` ba ni awọn faili titun:
+  - [ ] Iṣilọ kọọkan jẹ agbara (`CREATE TABLE IF NOT EXISTS`, ati bẹbẹ lọ)
+  - [ ] Migrations we ni lẹkọ
+  - [ ] Ti ṣe nọmba ni deede (ko si awọn ela ni ọkọọkan)
+- [ ] Idanwo lori fifi sori ẹrọ titun: paarẹ `~/.omniroute/omniroute.db` ati ṣiṣe `npm run dev`
+- [ ] Idanwo lori fifi sori ẹrọ ti o wa tẹlẹ: afẹyinti DB, ṣiṣe ijira, rii daju ero
+- [ ] awọn faili WAL (`-wal`, `-shm`) ti a mu ni deede ti iṣiwa ba tun awọn tabili kọ
 
-### Àkójọ Provider (Tí Zod Fìdí Rẹ̀ Múlẹ̀)
+### Katalogi Olupese (Zod-fọwọsi)
 
-- [ ] Zod schema `src/shared/constants/providers.ts` péye ní àkókò ìkójọpọ̀
-  - [ ] Gbogbo provider ní àwọn field tí a nílò (`id`, `label`, `kind`, àti bẹ́ẹ̀ bẹ́ẹ̀ lọ.)
-  - [ ] A pèsè `freeNote` fún àwọn provider ọ̀fẹ́ tuntun
-  - [ ] Àwọn provider OAuth ní `oauthConfig` tí a forúkọsílẹ̀ nínú `src/lib/oauth/constants/oauth.ts`
-- [ ] Bí a bá fi provider tuntun kún un: executor tó bá a mu wà nínú `open-sse/executors/`
-- [ ] Bí format náà kò bá jẹ́ ti OpenAI: translator wà nínú `open-sse/translator/`
-- [ ] A forúkọsílẹ̀ àwọn model nínú `open-sse/config/providerRegistry.ts`
-- [ ] Àwọn unit test nínú `tests/unit/` bo ìpínsọ̀rí àti routing provider
+- [ ] `src/shared/constants/providers.ts` Zod wulo ni akoko fifuye
+  - [ ] Gbogbo awọn olupese ni awọn aaye ti a beere (`id`, `label`, `kind`, ati bẹbẹ lọ)
+  - [ ] `freeNote` pese fun titun free olupese
+  - [ ] awọn olupese OAuth ti forukọsilẹ `oauthConfig` ni `src/lib/oauth/constants/oauth.ts`
+- [ ] Ti olupese tuntun ba ṣafikun: alaṣẹ ti o baamu ni `open-sse/executors/`
+- [ ] Ti kii ṣe ọna kika OpenAI: onitumọ ni `open-sse/translator/`
+- [ ] Awọn awoṣe ti forukọsilẹ ni `open-sse/config/providerRegistry.ts`
+- [ ] Awọn idanwo ẹyọkan ni iyasọtọ ti olupese ideri `tests/unit/` ati ipa ọna
 
-### Desktop (Electron)
+### Tabili (Electron)
 
-Bí `electron/` bá yí padà:
+Ti `electron/` ba yipada:
 
-- [ ] `npm run electron:smoke:packaged` kọjá
-- [ ] A dán àwọn build wò fún ó kéré tán ọ̀kan lára `:win`, `:mac`, `:linux`
-- [ ] Àwọn cert fífi ìbuwọ́lu sí kóòdù kò tíì parí (bí a bá ń fi ìbuwọ́lu sí i)
-- [ ] Version `electron/package.json` bá ti root `package.json` mu
-- [ ] A ṣe ìmúdójúìwọ̀n atọ́ka channel ìmúdójúìwọ̀n aládàáṣe bí a bá ń tú sí `stable`
+- [ ] `npm run electron:smoke:packaged`
+- [ ] Awọn itumọ ti idanwo fun o kere ju ọkan ninu `:win`, `:mac`, `:linux`
+- [ ] Awọn iwe-ẹri iforukọsilẹ koodu ko pari (ti o ba forukọsilẹ)
+- [ ] `electron/package.json` version ibaamu root `package.json`
+- [ ] Itọkasi ikanni imudojuiwọn-imudojuiwọn imudojuiwọn ti o ba tu silẹ si `stable`
 
-### Ìṣètò Build
+### Kọ Ìfilélẹ
 
-Repository náà ń lo directory àbájáde mẹ́ta ọ̀tọ̀ọ̀tọ̀ — má ṣe dà wọ́n pọ̀ láéláé:
+Ibi-ipamọ naa nlo awọn ilana iṣelọpọ pato mẹta — ko da wọn pọ mọ:
 
-| Directory | Ète                                                         | A ń tọ́pinpin?     |
-| --------- | ----------------------------------------------------------- | ----------------- |
-| `src/`    | Orísun application (TypeScript / TSX)                       | Bẹ́ẹ̀ ni            |
-| `.build/` | Àwọn ohun àárín build — àbájáde `next build` (`distDir`)    | Rárá (gitignored) |
-| `dist/`   | Bundle npm tí a lè fi ránṣẹ́ — tí `assembleStandalone` kó jọ | Rárá (gitignored) |
+| Itọsọna   | Idi                                                     | Tọpinpin?           |
+| --------- | ------------------------------------------------------- | ------------------- |
+| `src/`    | Orisun ohun elo (TypeScript / TSX)                      | Bẹẹni               |
+| `.build/` | Kọ agbedemeji — `next build` igbejade (`distDir`)       | Rara (ti a kọ silẹ) |
+| `dist/`   | Shippable npm lapapo — pejọ nipasẹ `assembleStandalone` | Rara (ti a kọ silẹ) |
 
-> **Àkọsílẹ̀ fún olùdarí:** directory image VPS jíjìn ṣì jẹ́ `/usr/lib/node_modules/omniroute/app/`.
-> Àbájáde build **inú repo** nìkan ló ṣí (`app/` → `dist/`). Àwọn skill deploy máa ń fi rsync gbe
-> àwọn àkóónú `dist/` sínú dir `app/` jíjìn — kò sí ìyípadà path VPS tí a nílò.
+> **Akọsilẹ oniṣẹ:** ilana aworan VPS latọna jijin ku `/usr/lib/node_modules/omniroute/app/`. Nikan ni** ni-repo** kọ iṣẹjade gbe (`app/` → `dist/`). Awọn imuṣiṣẹ awọn ọgbọn rsync `dist/` akoonu sinu `app/` dir — latọna jijin ko si awọn ayipada ọna VPS nilo.
 
-**Ìṣàn build-ẹyọkan:**
+**Sisan-itumọ kan:**
 
 ```
 npm run build:release
-  └─ rm -rf .build dist          (fọ́ ọ mọ́)
-  └─ next build → .build/next/   (àwọn ohun àárín)
-  └─ assembleStandalone          (ń da standalone + static + public + natives kọ sínú dist/)
-  └─ writes dist/BUILD_SHA       (àmì ìṣọ́ HEAD)
+  └─ rm -rf .build dist          (clean)
+  └─ next build → .build/next/   (intermediates)
+  └─ assembleStandalone          (copies standalone + static + public + natives → dist/)
+  └─ writes dist/BUILD_SHA       (HEAD sentinel)
 ```
 
-MÁ ṢE ṣiṣẹ́ `npm run build` tí o sì tẹ̀lé e pẹ̀lú `npm run build:cli` lọ́tọ̀ fún deploy — lo
-`npm run build:release` tí ó ṣe àtúnkọ́ mímọ́ + àmì ìṣọ́ nínú command kan.
+Ṣe NOT ṣiṣe `npm run build` atẹle nipasẹ `npm run build:cli` lọtọ fun imuṣiṣẹ — lo `npm run build:release` eyiti o ṣe atunṣe + sentinel mimọ ni aṣẹ kan.
 
-### Ìfìdí Artifact Múlẹ̀
+### Ifọwọsi Artifact
 
-- [ ] `npm run build:release` ṣàṣeyọrí, `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] `npm run check:pack-artifact` mọ́ — kò sí `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, tàbí ìyókù local mìíràn
-- [ ] `dist/server.js` wà lẹ́yìn build
+- [ ] `npm run build:release` se aseyori ati `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] `npm run check:pack-artifact` clean — no `app.__qa_backup`, `scripts/scratch`, `package-lock.json`, tabi aloku agbegbe miiran
+- [ ] `dist/server.js` wa lẹhin kikọ
+- [ ] Iyan ẹfin akoko-isinmi ti agbegbe: `npm run dev:candidate -- validate` lẹhin bata bata `npm run dev:candidate -- build` bọọlu tarball ti o wa lori `DATA_DIR` ti o ya sọtọ ati sọwedowo `/api/health` + `/v1/models` (wo [Ipapa Golden Path](CONTRIBUTION_GOLDEN_PATH.md#local-candidate-loop) )
 
-### Fífi Tag Sí & Ìtújáde
+### Ifi aami & Tu silẹ
 
-- [ ] Ṣiṣẹ́ `/generate-release-cc` (skill Claude Code):
-  - Ṣẹ̀dá tag `vX.Y.Z`
-  - Push tag àti branch
-  - Ṣí GitHub Release pẹ̀lú àkóónú changelog
-  - So àwọn installer Electron mọ́ ọn (bí a bá kọ́ wọn)
-- [ ] Tàbí ṣe é lọ́wọ́:
+- [ ] Ṣiṣe `/generate-release-cc` ( olorijori koodu Claude ):
+  - Ṣẹda aami `vX.Y.Z`
+  - Titari tag ati ẹka
+  - Ṣiisilẹ GitHub pẹlu ara changelog
+  - So awọn fifi sori ẹrọ Electron (ti o ba kọ)
+- [ ] Tabi pẹlu ọwọ:
   ```bash
-  git tag -a vX.Y.Z -m "Ìtújáde vX.Y.Z"
+  git tag -a vX.Y.Z -m "Release vX.Y.Z"
   git push origin vX.Y.Z
   gh release create vX.Y.Z --notes-from-tag
   ```
 
-### Deploy
+### Ranṣẹ
 
-Àwọn skill deploy ń lo ìṣàn rsync fẹ́ẹrẹ́ — kò sí `npm pack`, kò sí `npm i -g`:
+Ṣiṣe awọn ọgbọn lo ṣiṣan rsync ina — ko si `npm pack`, ko si `npm i -g`:
 
-- [ ] Lo skill deploy tí ó bá ibi àfojúsùn mu:
-  - `/deploy-vps-local-cc` — VPS local (192.168.0.15)
+- [ ] Lo ọgbọn imuṣiṣẹ ti o baamu ibi-afẹde:
+  - `/deploy-vps-local-cc` — agbegbe VPS (192.168.0.15)
   - `/deploy-vps-akamai-cc` — Akamai VPS (69.164.221.35)
-  - `/deploy-vps-both-cc` — méjèèjì
-- [ ] Kí o tó deploy, jẹ́rìí pé `dist/BUILD_SHA` == `git rev-parse --short HEAD`
-- [ ] Build gbọ́dọ̀ ṣiṣẹ́ níbi tí `node_modules` ti jẹ́ ojúlówó (checkout àkọ́kọ́ tàbí worktree tí a ti ṣe `npm ci` sí — KÌ Í ṢE worktree tí a fi symlink ṣe)
-- [ ] Ṣe smoke test fún instance tí a deploy:
-  - Ṣí `/dashboard/health` → ṣàyẹ̀wò pé string version bá ìtújáde mu
-  - Ṣiṣẹ́ request `/v1/chat/completions` sí provider tí a mọ̀
-  - Jẹ́rìí pé `/api/monitoring/health` dá àwọn circuit breaker `CLOSED` padà
-  - Jẹ́rìí pé àwọn transport MCP ń dáhùn (`/mcp` HTTP, `/mcp-sse` SSE)
+  - `/deploy-vps-both-cc` — mejeeji
+- [ ] Ṣaaju ki o to fi ranṣẹ, jẹrisi `dist/BUILD_SHA` == `git rev-parse --short HEAD`
+- [ ] Kọ gbọdọ ṣiṣẹ nibiti `node_modules` jẹ gidi (ibi isanwo akọkọ tabi `npm ci`'d worktree — NOT iṣẹ iṣẹ ti o ni ibatan)
+- [ ] Idanwo ẹfin ti a gbe lọ si apẹẹrẹ:
+  - Ṣii `/dashboard/health` → ṣayẹwo ẹyà okun ti o baamu itusilẹ
+  - Ṣiṣe ibeere `/v1/chat/completions` kan lodi si olupese ti a mọ
+  - Daju `/api/monitoring/health` pada `CLOSED` Circuit breakers
+  - Jẹrisi idahun awọn gbigbe MCP (`/mcp` HTTP, `/mcp-sse` SSE)
 
-### Lẹ́yìn ìtújáde
+### Ifiweranṣẹ lẹhin
 
-- [ ] Ṣiṣe `/capture-release-evidences-cc` (ọgbọ́n Claude Code)
-  - Yíya àwọn àwòrán ojú-iboju/àwọn àkọsílẹ̀ WebP ti àwọn ẹ̀yà tuntun
-  - So wọ́n mọ́ àwọn àkọsílẹ̀ ìtújáde / àpilẹ̀kọ búlọọ́gì
-- [ ] Ṣe ìmúdójúìwọ̀n GitHub Discussions / Discord pẹ̀lú ìkéde ìtújáde
-- [ ] Ṣí àmì-ìpele fún ẹ̀yà tó kàn
-- [ ] Tí ó bá ṣe pàtàkì: lẹ ìjíròrò mọ́ òkè tàbí fi ránṣẹ́ sínú `news.json` fún báńnà inú-ìṣàfilọ́lẹ̀
+- [ ] Ṣiṣe `/capture-release-evidences-cc` ( olorijori koodu Claude )
+  - Mu WebP screenshots/recordings ti awọn ẹya tuntun
+  - Sopọ lati tu awọn akọsilẹ silẹ / ifiweranṣẹ bulọọgi
+- [ ] Ṣe imudojuiwọn awọn ijiroro GitHub / Discord pẹlu ikede itusilẹ
+- [ ] Ṣii iṣẹlẹ pataki fun ẹya atẹle
+- [ ] Ti o ba ṣe pataki: pin ijiroro tabi firanṣẹ ni `news.json` fun asia in-app
 
-### Ẹnu-ọ̀nà ìfilọ́lẹ̀ Radar fún gbogbo ènìyàn
+### ẹnu-ọna ifilọlẹ gbangba Reda
 
-A mọ̀ọ́mọ̀ ṣe ìfipamọ́ ìkéde Radar pẹ̀lú `active: false`. Ṣíṣe é jẹ́ alágbára jẹ́ ìyípadà ọ̀tọ̀
-lẹ́yìn tí ẹ̀rí bá wà fún gbogbo ohun tó wà nísàlẹ̀:
+Ikede Radar naa jẹ ifaramọ pẹlumọmọ pẹlu `active: false`. Muu ṣiṣẹ jẹ iyipada lọtọ lẹhin gbogbo ohun ti o wa ni isalẹ ti jẹri:
 
-- [ ] Gbogbo àwọn Radar PR tí a tò léra ni a ti darapọ̀, CI release-tip sì jẹ́ àwọ̀ ewé
-- [ ] Ṣàgbékalẹ̀ kí o sì ṣe ìdánwò smoke lórí àwọn ipa-ọ̀nà OSS Radar, pẹ̀lú `RADAR_ENABLED` tí ó ṣì wà ní pípa gẹ́gẹ́ bí àtìlẹ́yìn
-- [ ] Ṣe ìdánwò smoke fún `GET /planos`, `/termos`, `/privacidade`, àti `/reembolso` lórí olùgbàlejò Radar tí a dárúkọ
-- [ ] Ṣàkọsílẹ̀ ìdánimọ̀/alátagbà/àdírẹ́sì olùṣiṣẹ́ àti àyẹ̀wò òfin tí olówó fọwọ́ sí nínú iṣẹ́ aládàáni
-- [ ] Dán Stripe Checkout àti webhook tí a fọwọ́ sí wò ní ipò ìdánwò nìkan
-- [ ] Dán ìfiránṣẹ́ ímeèlì ìbánisọ̀rọ̀ oníṣírò kan wò pẹ̀lú olùfiránṣẹ́/agbegbe tí a fọwọ́ sí
-- [ ] Ṣe ẹ̀rí ìmúpadàbọ̀sípò afẹ́yìntì àti ìṣiṣẹ́ ìwádìí kan tí a ń ṣọ́, tí a sì fi òpin ìnáwó sí
-- [ ] Fọwọ́ sí ìlànà àyẹ̀wò BRL/PIX kí a tó gba ẹ̀rí ọrẹ
-- [ ] Jẹ́ kí Checkout gbogbogbò ṣiṣẹ́ lẹ́yìn àwọn ẹnu-ọ̀nà tó ṣáájú nìkan, lẹ́yìn náà sì mú ID tuntun `news.json` ṣiṣẹ́
-- [ ] Ṣàyẹ̀wò pé báńnà Home ń lo ẹ̀dà tí a ṣe sí èdè agbègbè àti pé ID tuntun máa ń tún farahàn lẹ́yìn tí a bá ti pa ID àgbà kan tì
+- [ ] Gbogbo Radar PRs tolera ti wa ni idapọ ati pe CI itusilẹ jẹ alawọ ewe
+- [ ] Ran lọ ki o jẹrisi pe awọn iboju Radar han nipasẹ aiyipada ati imuṣiṣẹpọ ifunni duro laišišẹ titi ti ijade wọle
+- [ ] Ẹfin `GET /planos`, `/termos`, `/privacidade`, ati `/reembolso` lori agbalejo Radar ti a npè ni
+- [ ] Oṣiṣẹ igbasilẹ identity/contact/address ati atunyẹwo ofin ti o ni ifọwọsi oniwun ni iṣẹ aladani
+- [ ] Ṣiṣayẹwo adikala adaṣe adaṣe ati oju opo wẹẹbu ti o fowo si ni ipo idanwo nikan
+- [ ] Ṣe adaṣe ifijiṣẹ i-meeli ti paroko ọkan pẹlu sender/domain ti a fọwọsi
+- [ ] Ṣe afihan imupadabọ afẹyinti ati iṣakoso ọkan, ṣiṣe iwadi ti o ni iṣuna-inọnwo
+- [ ] Fọwọsi eto imulo atunyẹwo BRL/PIX ṣaaju gbigba ẹri ẹbun
+- [ ] Mu ibi isanwo gbogbo eniyan ṣiṣẹ lẹhin awọn ẹnu-ọna ti o ti kọja, lẹhinna mu `news.json` ID tuntun ṣiṣẹ
+- [ ] Jẹrisi asia Ile naa nlo ẹda ti agbegbe ati ID tuntun tun han lẹhin ti o ti yọ ID agbalagba kuro
 
-## Ìdánwò smoke fún Àwọn Iṣẹ́ Àfikún (v3.8.4+)
+## Ìdánwò smoke fún Àwọn Iṣẹ́ Tí A Fi Sínú Ètò (v3.8.4+)
 
-Ṣáájú fífi ìtújáde èyíkéyìí tí ó ní àwọn àyípadà sí àwọn iṣẹ́ àfikún jáde, ṣàyẹ̀wò pé:
+Ṣáájú fífi ìtújáde èyíkéyìí tó ní àwọn àyípadà sí àwọn iṣẹ́ tí a fi sínú ètò jáde, ṣàyẹ̀wò pé:
 
 ### Ìbẹ̀rẹ̀ Fresh-DB (ń ṣàwárí ìkọlù migration — a ṣàfikún rẹ̀ lẹ́yìn hotfix v3.8.4)
 
-- [ ] `DATA_DIR=$(mktemp -d) npm start &` — dúró fún 10 s kí ó lè bẹ̀rẹ̀
-- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` dá `"9router"` padà (KÌ Í ṢE 404, KÌ Í ṢE 500). Èyí fìdí rẹ̀ múlẹ̀ pé migration `071_services.sql` ti ṣiṣẹ́ àti pé a ti fi row ìbẹ̀rẹ̀ kún un.
+- [ ] `DATA_DIR=$(mktemp -d) npm start &` — dúró fún 10 s kí ó bẹ̀rẹ̀
+- [ ] `curl -s http://127.0.0.1:20128/api/services/9router/status | jq '.tool'` dá `"9router"` padà (KÌ Í ṢE 404, KÌ Í ṢE 500). Èyí fìdí rẹ̀ múlẹ̀ pé a lo migration `071_services.sql` àti pé a fi row àkọ́kọ́ sí i.
 - [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(version_manager);" | grep -E "provider_expose|logs_buffer_path|last_sync_at"` dá rows 3 padà.
-- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` dá rows 2 padà (ó fìdí rẹ̀ múlẹ̀ pé `070_webhooks_kind_metadata.sql` ti ṣiṣẹ́).
-- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` kọjá — ó ń dáàbò bo lòdì sí àwọn ìkọlù ọjọ́ iwájú.
+- [ ] `sqlite3 $DATA_DIR/storage.sqlite "PRAGMA table_info(webhooks);" | grep -E "kind|metadata_encrypted"` dá rows 2 padà (ń fìdí rẹ̀ múlẹ̀ pé a lo `070_webhooks_kind_metadata.sql`).
+- [ ] `node --import tsx/esm --test tests/unit/db/no-migration-collisions.test.ts` kọjá — ó ń dáàbò bo lódì sí ìkọlù lọ́jọ́ iwájú.
 
 ### 9Router
 
-- [ ] `POST /api/services/9router/install` dá 200 padà pẹ̀lú `installedVersion` láàárín àkókò tí kò ju 2 min lọ
-- [ ] `POST /api/services/9router/start` dá 200 àti `state: "running"` padà láàárín àkókò tí kò ju 30 s lọ
-- [ ] `GET /api/services/9router/status` jùmọ̀ọ́ pé `health: "healthy"`
-- [ ] `POST /v1/chat/completions` pẹ̀lú `"model": "9router/auto/..."` dá 200 padà (routing láti ìbẹ̀rẹ̀ dé òpin nípasẹ̀ 9Router)
-- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` ṣe àfihàn UI abinibi 9Router nínú proxy (láìlo iframe `127.0.0.1:port` tààrà)
+- [ ] `POST /api/services/9router/install` dá 200 padà pẹ̀lú `installedVersion` láàárín àkókò tó kéré sí 2 min
+- [ ] `POST /api/services/9router/start` dá 200 àti `state: "running"` padà láàárín àkókò tó kéré sí 30 s
+- [ ] `GET /api/services/9router/status` jabo `health: "healthy"`
+- [ ] `POST /v1/chat/completions` pẹ̀lú `"model": "9router/auto/..."` dá 200 padà (ìdarí láti ìbẹ̀rẹ̀ dé òpin nípasẹ̀ 9Router)
+- [ ] `GET /dashboard/providers/services/9router/embed/dashboard` ṣe àfihàn UI abinibi 9Router nínú proxy (kò sí iframe `127.0.0.1:port` tààrà)
 - [ ] `POST /api/services/9router/rotate-key` dá `{ keyRotated: true }` padà, iṣẹ́ náà sì tún bẹ̀rẹ̀ láìsí ìṣòro
 - [ ] `POST /api/services/9router/stop` dá 200 àti `state: "stopped"` padà
-- [ ] `GET /api/services/9router/logs?tail=50` dá ṣiṣan SSE padà pẹ̀lú event `snapshot` tí ó ní àwọn lines àìpẹ́
-- [ ] Fífi sílẹ̀ nínú environment tí kò ní `npm` nínú PATH dá 500 padà pẹ̀lú ìfiránṣẹ́ àṣìṣe tó rọrùn láti lóye (tí kì í ṣe stack trace)
+- [ ] `GET /api/services/9router/logs?tail=50` dá stream SSE padà pẹ̀lú event `snapshot` tó ní àwọn lines tuntun
+- [ ] Fífì sínú environment tí kò ní `npm` nínú PATH dá 500 padà pẹ̀lú ìfiránṣẹ́ àṣìṣe tó ṣe kedere (tí kì í ṣe stack-trace)
 
 ### CLIProxyAPI
 
-- [ ] `POST /api/services/cliproxy/install` dá 200 padà láàárín àkókò tí kò ju 2 min lọ
-- [ ] `POST /api/services/cliproxy/start` dá 200 àti `state: "running"` padà láàárín àkókò tí kò ju 30 s lọ
-- [ ] `GET /api/services/cliproxy/status` jùmọ̀ọ́ pé `health: "healthy"`
+- [ ] `POST /api/services/cliproxy/install` dá 200 padà láàárín àkókò tó kéré sí 2 min
+- [ ] `POST /api/services/cliproxy/start` dá 200 àti `state: "running"` padà láàárín àkókò tó kéré sí 30 s
+- [ ] `GET /api/services/cliproxy/status` jabo `health: "healthy"`
 - [ ] `POST /api/services/cliproxy/stop` dá 200 àti `state: "stopped"` padà
-- [ ] `GET /api/services/cliproxy/logs?tail=50` dá ṣiṣan SSE padà
+- [ ] `GET /api/services/cliproxy/logs?tail=50` dá stream SSE padà
 
-### Ìdánwò ìpadàsẹ́yìn ààbò
+### Ìpadàsẹ́yìn ààbò
 
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/9router/start` dá `403 LOCAL_ONLY` padà
 - [ ] `curl -H "X-Forwarded-For: 1.2.3.4" http://localhost:20128/api/services/cliproxy/start` dá `403 LOCAL_ONLY` padà
-- [ ] Àwọn response àṣìṣe láti `/api/services/*` kò ní `err.stack` tàbí àwọn file paths pípé
+- [ ] Àwọn ìdáhùn àṣìṣe láti `/api/services/*` kò ní `err.stack` tàbí àwọn file paths pípé
 
 ## Àwọn àyẹ̀wò v3.8.0+
 
-Ṣáájú fífi ìtújáde v3.8.x èyíkéyìí jáde, ṣàyẹ̀wò àwọn nǹkan àfikún wọ̀nyí:
+Ṣáájú fífi ìtújáde v3.8.x èyíkéyìí jáde, ṣàyẹ̀wò àwọn ohun àfikún wọ̀nyí:
 
-- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí macOS (a fi systray2 sí inú `~/.omniroute/runtime/`)
-- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí Linux (ó nílò DISPLAY; àṣìṣe tó bójú mu tí a kò bá ṣètò rẹ̀)
-- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí Windows (PowerShell NotifyIcon, kò sí binaries àfikún)
+- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí macOS (a fi systray2 sínú `~/.omniroute/runtime/`)
+- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí Linux (ó nílò DISPLAY; àṣìṣe tó bójú mu bí a kò bá ṣètò rẹ̀)
+- [ ] `omniroute --tray` bẹ̀rẹ̀ lórí Windows (PowerShell NotifyIcon, kò sí àwọn binaries àfikún)
 - [ ] `omniroute config tray enable` ṣẹ̀dá entry autostart; disable yọ ọ́ kúrò
-- [ ] `npm install -g omniroute@<this-version>` ṣiṣẹ́ postinstall láìjáde nítorí àṣìṣe tó burú
-- [ ] Ọ̀nà update pa àwọn deps àṣàyàn mọ́: `omniroute update --apply` àti auto-updater
+- [ ] `npm install -g omniroute@<this-version>` ṣiṣẹ́ postinstall láìjáde nítorí àṣìṣe tó le koko
+- [ ] Ọ̀nà ìmúdójúìwọ̀n pa àwọn deps àṣàyàn mọ́: `omniroute update --apply` àti auto-updater
       ń ṣiṣẹ́ `npm install -g … --include=optional` kí `optionalDependencies` (better-sqlite3,
-      keytar, tls-client, àti stack SLM llmlingua: `@atjsh/llmlingua-2@2.0.5`,
-      `js-tiktoken`) lè yè lẹ́yìn update. Tier SLM ultra `modelPath` tún nílò model
-      tinybert, tí a máa ń download láìfọwọ́ṣe sí `${DATA_DIR}/models/llmlingua` ní ìlò àkọ́kọ́. Postinstall
-      (`scripts/build/colocateOptionals.mjs`) lẹ́yìn náà máa ń kó closure àṣàyàn SLM sí ibi kan nínú
-      `dist/node_modules` kí worker lè resolve instance `@huggingface/transformers` ^4.2.0
-      KAN ṢOṢO — trace adádúró náà máa ń bundle transformers nìkan, kì í bundle àwọn optionals
-      tí a import ní ìgbà ìṣiṣẹ́, nítorí náà láìsí èyí worker yóò load llmlingua-2 pẹ̀lú transformers
-      ti root, tier SLM yóò sì fail-open ní ìdákẹ́jẹ́.
+      keytar, tls-client, àti stack llmlingua SLM: `@atjsh/llmlingua-2@2.0.5`,
+      `js-tiktoken`) lè wà lẹ́yìn ìmúdójúìwọ̀n. Tier SLM ultra `modelPath` tún nílò
+      model tinybert, tí a máa ń gba sílẹ̀ láìfọwọ́yí sí `${DATA_DIR}/models/llmlingua` ní ìlò àkọ́kọ́. Lẹ́yìn náà, postinstall
+      (`scripts/build/colocateOptionals.mjs`) máa ń kó closure àṣàyàn SLM jọ sínú
+      `dist/node_modules` kí worker lè resolve instance `@huggingface/transformers` ^4.2.0 KAN ṢOṢO
+      — trace olómìnira náà kó transformers nìkan sínú bundle, kì í ṣe àwọn optionals tí a ń import lọ́nà dynamic,
+      nítorí náà, láìsí èyí, worker yóò load llmlingua-2 pẹ̀lú transformers ti root,
+      tier SLM yóò sì silently fail-open.
 - [ ] `omniroute status` ṣiṣẹ́ láìsí `.env` (ọ̀nà token CLI, loopback nìkan)
-- [ ] `curl http://localhost:20128/api/shutdown` dá 401 padà (route tí a máa ń dáàbò bo nígbà gbogbo)
+- [ ] `curl http://localhost:20128/api/shutdown` dá 401 padà (route tí a ń dáàbò bo nígbà gbogbo)
 - [ ] `curl -H "host: evil.com" http://localhost:20128/api/mcp/sse` dá 401 padà (loopback guard)
-- [ ] Runtime SQLite resolve sí `bundled` ní ìṣiṣẹ́ àkọ́kọ́ (binary bundled wúlò fún platform náà)
+- [ ] Runtime SQLite resolve sí `bundled` ní ìṣiṣẹ́ àkọ́kọ́ (binary bundled wúlò fún platform)
 - [ ] Runtime SQLite padà sí `runtime` nígbà tí a bá pa `node_modules/better-sqlite3` rẹ́
 - [ ] Filter Smart MCP compress output gidi `playwright-mcp browser_snapshot` (ìdínkù ≥50%)
-- [ ] Gbogbo files `skills/omniroute*/SKILL.md` mẹ́wàá ṣeé fetch fún gbogbo ènìyàn nípasẹ̀ raw GitHub URL
-- [ ] Wizard onboarding fi ìgbésẹ̀ ìrìnàjò tier "Bí Ó Ṣe Ń Ṣiṣẹ́" hàn lórí setup tuntun
-- [ ] Widget tier coverage lórí dashboard Home fi iye tí a ti configure àti iye active hàn
+- [ ] Gbogbo files `skills/omniroute*/SKILL.md` mẹ́wàá jẹ́ èyí tí gbogbo ènìyàn lè fetch nípasẹ̀ raw GitHub URL
+- [ ] Wizard onboarding fi ìgbésẹ̀ ìrìnàjò tier "Bí Ó Ṣe Ń Ṣiṣẹ́" hàn nígbà setup tuntun
+- [ ] Widget ìborí tier lórí dashboard ilé fi iye tí a ti configure àti iye tó active hàn
 
 ---
 
-## Ìpadà-sẹ́yìn
+## 3.9.0 LTS ge (atunṣe ni 3.8.58)
+
+Lẹhin v3.8.59 ti ikede ti o tẹle jẹ 3.9.0, ati imọran rẹ di awọn ẹka igba pipẹ meji: `stable/v3` (laini v3 LTS, npm `latest`) ati `develop` (v4, bumped to 4.0.0, npm `nightly`). Awoṣe branch/channel, ibudo-iwaju ati awọn akole wa ni [RELEASE_STRATEGY.md](./RELEASE_STRATEGY.md) ; Ilana naa wa ninu [ROADMAP](../../ROADMAP.md) (Ipele 3). Awọn ge nṣiṣẹ lẹẹkan; 3.8.58 tun ṣe lati pari lati pari lori orita, ati 3.8.59 tilekun pẹlu [akojọ ayẹwo GO/NO-GO](./LTS_GO_NO_GO.md).
+
+### Ṣiṣe-gbẹ (ka-nikan, ailewu nigbakugba)
+
+```bash
+npm run release:dry-run-lts-cut                       # the real cut: 3.9.0 from HEAD, previous tag v3.8.59
+npm run release:dry-run-lts-cut -- --from <3.9.0-tip> # pin the source commit
+```
+
+`scripts/release/dry-run-lts-cut.mjs` executes nothing: it reads git and `gh` and prints the whole sequence — preconditions (source resolves, the source repository has full history — a shallow clone cannot push `stable/v3`, the receiving side rejects the pack at the first grafted parent, so cut from a full clone or `git fetch --unshallow origin` first — previous tag exists, `package.json` is the target version, a `release-freeze` issue is open, no open `Release branch not green` issue on an existing release branch — a branch that does not exist reports `?` unknown, never green — omni-queue lands the release PRs (G11: `config/merge-queue/config.json` valid, its `bases` manage the release branch, `mode` `live`, its label exists), the `release/*` ruleset still blocks deletion and force-push, and `stable/v3` and `develop` do not exist yet), the two branch steps, which dormant-workflow triggers and `if:` conditions turn true (and which stay gated by a repository variable or pinned to the canonical repository), the expected dist-tags (`latest` → 3.9.0, `next` and `nightly` empty) and the rollback. Exit `0` = `RESULT: READY`, `1` = a blocking precondition failed (`✗`), `2` = usage error. `--advisory <id,...>` downgrades a check to a warning (`!`) without hiding it.
+
+Ṣiṣe awọn gidi gige ti gbẹ-ṣiṣe nigba ti 3.9.0 itusilẹ didi ṣi ṣi — awọn ẹka ti ṣẹda lẹhin tag ati ṣaaju ki Alakoso 12c gbe didi naa soke.
+
+### 3.8.58 atunwi (orita nikan)
+
+```bash
+# 1. Dry-run on the current tip with rehearsal parameters
+npm run release:dry-run-lts-cut -- --target-version 3.8.58 --previous-tag v3.8.57 \
+  --advisory freeze,base-green
+
+# 2. Execute against a FORK remote (origin, or any remote whose URL is the canonical
+#    repository, is refused; every step asks for confirmation on the terminal)
+git remote add rehearsal https://github.com/<you>/OmniRoute.git
+node scripts/release/dry-run-lts-cut.mjs --execute --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+
+# 3. Exercise the dormant workflows in the fork (workflow_dispatch where the dry-run
+#    reports a canonical-repository pin), then roll back
+node scripts/release/dry-run-lts-cut.mjs --execute --rollback --remote rehearsal \
+  --target-version 3.8.58 --previous-tag v3.8.57 --advisory freeze,base-green
+```
+
+Iṣe idagbasoke ijalu jẹ itumọ pẹlu git Plumbing (ko si igi ti n ṣiṣẹ ti a fi ọwọ kan) ati bumps awọn faili marun kanna bi iṣẹ-iṣisi iyipo: `package.json`, `open-sse/package.json`, `electron/package.json`, `package-lock.json` ati `docs/openapi.yaml`. Abala `[4.0.0]` CHANGELOG ati awọn digi i18n rẹ wa ni ṣiṣi lori `develop` lẹhinna, ṣaaju ki akọkọ PR rẹ. Iwe afọwọkọ ko yipada npm dist-tags — tun ṣe awọn ti o wa lori package ibere kan.
+
+### artifact awotẹlẹ PR (kọ lẹẹkan, ṣe igbega awọn baiti kanna)
+
+`.github/workflows/preview-artifact.yml` ṣe agbejade tarball iṣelọpọ kan lati ori PR kan ati pe o ṣe ifọwọsi itumọ gangan (bibẹ #8084 (a)). Ibi ipamọ-kanna PRs nikan; ohunkohun ti wa ni atejade.
+
+```bash
+gh workflow run preview-artifact.yml -f pr_number=<N>   # or add the `preview-artifact` label
+gh run download <run-id> --name preview-artifact-pr<N>-<sha7> --dir preview
+cd preview && sha256sum -c SHA256SUMS
+gh attestation verify omniroute-*.tgz --repo cheaper-inference/OmniRoute
+npm install -g ./omniroute-*.tgz                          # preview install
+```
+
+Ṣiṣe naa n ṣe `npm ci`, `npm run build:release`, `npm run check:pack-artifact`, ṣajọpọ tarball, nṣiṣẹ `npm run check:pack-boot` (awọn asiri iro, ephemeral data dir), tun-pack ati kuna ayafi ti ijẹẹjẹ ba jẹ aami, lẹhinna ṣe igbasilẹ `artifact-identity.json` (ori SHA, ipilẹ SHA, lockfile hash, platform, arch, node ABI, bundler ni iṣẹ-ṣiṣe —, kọ `scripts/release/artifact-identity.mjs` ni eto imulo ) Igbega awotẹlẹ tumọ si fifi tarball yẹn sori ẹrọ: ko tun kọ lati orisun.
+
+### Ge (3.9.0, lẹhin GO)
+
+1. GO ti a gbasilẹ ni [LTS_GO_NO_GO.md](./LTS_GO_NO_GO.md).
+2. `npm run release:dry-run-lts-cut -- --from v3.9.0` tẹ jade `RESULT: READY`.
+3. Ṣẹda awọn ẹka lori `origin` pẹlu ọwọ pẹlu awọn aṣẹ awọn atẹjade ti o gbẹ-gbẹ — iwe afọwọkọ kọ lati Titari si `origin`. Lati tun lo idagbasoke idagbasoke ti a ṣe atunyẹwo, ṣiṣe atunwi `--execute` lori imọran 3.9.0 lodi si orita rẹ akọkọ; o ṣe atẹjade mejeeji SHAs, ati pe awọn iṣe kanna ni a le titari:
+
+   ```bash
+   git push origin <stable-sha>:refs/heads/stable/v3 <develop-sha>:refs/heads/develop
+   ```
+
+4. Dabobo `stable/v3` ati `develop` (awọn ofin ti ila ilapọ + ) ṣaaju awọn ilẹ PR akọkọ.
+5. Awọn iṣan-iṣẹ iṣẹ ti o wa ni isinmi yipada nipasẹ aye ti ẹka: `forward-port.yml` (titari si `stable/v3`), `validate-stable-pr.yml` (PRs si `stable/v3`) ati `nightly-v4-build.yml` (kọ `develop`). Ṣaaju ki o to lọ-ifiwe, ṣeto aṣiri ibi ipamọ `secrets.FORWARD_PORT_TOKEN` (nitorina CI nṣiṣẹ lori ibudo-iwaju PRs); Titẹjade alẹ alẹ duro ni pipa titi oniwun yoo ṣeto oniyipada ibi ipamọ `vars.NIGHTLY_PUBLISH` si `true` ati npm Titẹ Igbẹkẹle gba `nightly-v4-build.yml`. Ipinnu ikanni jẹ `scripts/release/dist-tag.mjs`, ipinnu kanna `npm-publish.yml` nlo.
+6. Daju awọn ikanni: `npm view omniroute dist-tags --json` fihan `latest` = 3.9.0 ko si si `next` / `nightly` titi v4 ṣe atẹjade.
+7. Yipada, ti o ba nilo: `git push origin --delete refs/heads/stable/v3 refs/heads/develop` ati `npm dist-tag add omniroute@3.8.59 latest`.
+
+---
+
+## Ìpadàsẹ́yìn
 
 Tí ìtújáde bá ní ìṣòro tó ṣe pàtàkì:
 
-1. `gh release edit vX.Y.Z --prerelease` (èyí máa samì sí i pé kì í ṣe èyí tuntun jù lọ)
+1. `gh release edit vX.Y.Z --prerelease` (èyí ń sàmì sí i pé kì í ṣe èyí tuntun jù lọ)
 2. `git tag -d vX.Y.Z && git push --delete origin vX.Y.Z` (kìkì tí àwọn aṣàmúlò kò bá tíì bẹ̀rẹ̀ sí í lò ó)
-3. Tàbí: ṣe àtúnṣe-kíákíá lórí `release/vX.Y.0` → ìtújáde àtúnṣe `vX.Y.(Z+1)`
-4. Fi ìròyìn náà ránṣẹ́ lẹ́sẹ̀kẹsẹ̀ nínú GitHub Discussions àti Discord
+3. Tàbí: ṣe àtúnṣe kánkán lórí `release/vX.Y.0` → ìtújáde àtúnṣe `vX.Y.(Z+1)`
+4. Ṣe ìfitónilétí lẹ́sẹ̀kẹsẹ̀ nínú GitHub Discussions àti Discord
 
-## Àwọn Òfin Tí Kò Gbọ́dọ̀ Yí Padà
+## Àwọn Òfin Tí Kò Ṣe É Yí Padà
 
 - Má ṣe commit tààrà sí `main`
 - Má ṣe lo `git push --force` sí `main` tàbí àwọn ẹ̀ka `release/*`
-- Má ṣe fo àwọn Husky hooks (`--no-verify`)
+- Má ṣe fo àwọn hook Husky (`--no-verify`) láé
 - Má ṣe commit àwọn àṣírí, ẹ̀rí ìdánimọ̀, tàbí àwọn fáìlì `.env`
-- Ìbora ìdánwò gbọ́dọ̀ wà ní ≥60/60/60/60 (àwọn gbólóhùn/àwọn ìlà/àwọn iṣẹ́/àwọn ẹ̀ka)
-- Fi àwọn ìdánwò kún un tàbí ṣe àfikún sí wọn nígbà gbogbo tí o bá ń yí kóòdù iṣẹ́ gidi padà nínú `src/`, `open-sse/`, `electron/`, tàbí `bin/`
+- Coverage gbọ́dọ̀ wà ní ≥60/60/60/60 (àwọn gbólóhùn/àwọn ìlà/àwọn iṣẹ́/àwọn ẹ̀ka)
+- Fi àwọn àyẹ̀wò kún un tàbí ṣe ìmúdójúìwọ̀n wọn nígbà gbogbo tí o bá ń yí kóòdù ìṣelọpọ padà nínú `src/`, `open-sse/`, `electron/`, tàbí `bin/`
 
-## Àyẹ̀wò Ìmúdójúìwọ̀n Aládàáṣiṣẹ́
+## Àyẹ̀wò Ìbámu Aládàáṣiṣẹ́
 
-Ṣe olùṣọ́ ìmúdójúìwọ̀n àkọsílẹ̀ ní abẹ́lẹ̀ kọ̀ǹpútà rẹ kí o tó ṣí PR kan:
+Ṣe ìdènà àyẹ̀wò ìbámu docs ní ẹ̀rọ rẹ kí o tó ṣí PR kan:
 
 ```bash
 npm run check:docs-sync
 ```
 
-CI tún máa ń ṣe àyẹ̀wò yìí nínú `.github/workflows/ci.yml` (iṣẹ́ lint).
+CI náà ń ṣe àyẹ̀wò yìí nínú `.github/workflows/ci.yml` (iṣẹ́ lint).
