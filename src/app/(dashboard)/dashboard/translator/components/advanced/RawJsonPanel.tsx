@@ -521,21 +521,7 @@ export default function RawJsonPanel({
                       </IconButton>
                     </div>
                     <div className="border border-border rounded-lg overflow-hidden">
-                      <Editor
-                        height="400px"
-                        defaultLanguage="json"
-                        value={intermediateContent}
-                        theme="vs-dark"
-                        options={{
-                          minimap: { enabled: false },
-                          fontSize: 12,
-                          lineNumbers: "on",
-                          scrollBeyondLastLine: false,
-                          wordWrap: "on",
-                          automaticLayout: true,
-                          readOnly: true,
-                        }}
-                      />
+                      <ReadOnlyJsonEditor value={intermediateContent} />
                     </div>
                   </div>
                 </Card>
@@ -567,21 +553,7 @@ export default function RawJsonPanel({
                     </IconButton>
                   </div>
                   <div className="border border-border rounded-lg overflow-hidden">
-                    <Editor
-                      height="400px"
-                      defaultLanguage="json"
-                      value={outputContent}
-                      theme="vs-dark"
-                      options={{
-                        minimap: { enabled: false },
-                        fontSize: 12,
-                        lineNumbers: "on",
-                        scrollBeyondLastLine: false,
-                        wordWrap: "on",
-                        automaticLayout: true,
-                        readOnly: true,
-                      }}
-                    />
+                    <ReadOnlyJsonEditor value={outputContent} />
                   </div>
                 </div>
               </Card>
@@ -656,4 +628,24 @@ function sanitizeError(msg: string | undefined | null): string {
     .join("\n")
     .trim()
     .slice(0, 500);
+}
+
+function ReadOnlyJsonEditor({ value }: { value: string }) {
+  return (
+    <Editor
+      height="400px"
+      defaultLanguage="json"
+      value={value}
+      theme="vs-dark"
+      options={{
+        minimap: { enabled: false },
+        fontSize: 12,
+        lineNumbers: "on",
+        scrollBeyondLastLine: false,
+        wordWrap: "on",
+        automaticLayout: true,
+        readOnly: true,
+      }}
+    />
+  );
 }
