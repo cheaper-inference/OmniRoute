@@ -59,7 +59,8 @@ export function getBaseUrl(opts = {}) {
 }
 
 function stripTrailingSlash(value) {
-  const s = String(value);
+  // On Windows, `set PORT=3000 && omniroute ...` leaves a space after the port.
+  const s = String(value).trim();
   let end = s.length;
   while (end > 0 && s.charCodeAt(end - 1) === 47) end--;
   return end === s.length ? s : s.slice(0, end);
@@ -68,6 +69,75 @@ function stripTrailingSlash(value) {
 function resolveUrl(path, opts) {
   if (/^https?:\/\//i.test(path)) return path;
   return `${getBaseUrl(opts)}${path.startsWith("/") ? path : `/${path}`}`;
+}
+
+function parsePort(value, fallback) {
+  const port = parseInt(value, 10);
+  return port > 0 && port <= 65535 ? String(port) : fallback;
+}
+
+/** The ports this machine's server can be on, from the same variables as `omniroute serve`. */
+export function localServerPorts() {
+  const { PORT, DASHBOARD_PORT, API_PORT } = process.env;
+  const port = parsePort(PORT, "20128");
+  return [...new Set([port, parsePort(DASHBOARD_PORT, port), parsePort(API_PORT, port)])];
+}
+
+/** This machine's server, even when the environment or the current context names another one. */
+export function localServerUrl() {
+  try {
+    if (isLocalServer()) return serverAddress();
+  } catch {
+    // A target that cannot be read does not change where this machine's server is.
+  }
+  return `http://localhost:${localServerPorts()[0]}`;
+}
+
+/** Takes out the credentials that a URL in the text can carry. A password can have any character. */
+function withoutCredentials(text) {
+  const [scheme] = /^.*?https?:\/\//i.exec(text) ?? [""];
+  return scheme + text.slice(Math.max(scheme.length, text.lastIndexOf("@") + 1));
+}
+
+/** The target's address, for messages. */
+export function serverAddress(opts = {}) {
+  return withoutCredentials(getBaseUrl(opts));
+}
+
+/**
+ * False only when nothing accepts the connection: a server that fails, takes too long or breaks the
+ * connection is on. Even an old Windows, which takes about 2 seconds, refuses before the timeout.
+ * It sends no key, because a key that a request cannot carry says nothing about the server.
+ */
+export async function isServerRunning(opts = {}) {
+  // The origin leaves out a password, which fetch() does not accept in a URL.
+  const { origin } = new URL(getBaseUrl(opts));
+  const signal = AbortSignal.timeout(3000);
+  try {
+    await fetch(`${origin}/api/health`, { signal, redirect: "manual" });
+    return true;
+  } catch ({ code, cause }) {
+    // A name such as localhost has one error for each of its addresses. ECONNRESET comes from a
+    // program that accepted the connection and broke it.
+    const errors = cause?.errors ?? [cause];
+    const refused = errors.every((e) => e?.syscall === "connect" && e.code !== "ECONNRESET");
+    // Bun gives no cause, only a code. In older versions it was ConnectionRefused.
+    const refusedInBun = code === "ECONNREFUSED" || code === "ConnectionRefused";
+    // fetch() never calls a "bad port", such as 6000.
+    return !refused && !refusedInBun && cause?.message !== "bad port";
+  }
+}
+
+/**
+ * True when the command targets the server of this machine. Only then may it continue on this
+ * machine's database. A loopback address on any other port can be a tunnel to another server, so
+ * it is not local.
+ */
+export function isLocalServer(opts = {}) {
+  const baseUrl = getBaseUrl(opts);
+  if (!isLoopbackUrl(baseUrl)) return false;
+  const { port, protocol } = new URL(baseUrl);
+  return localServerPorts().includes(port || (protocol === "https:" ? "443" : "80"));
 }
 
 /** The machine-derived token is valid only for the local loopback server. */
@@ -131,7 +201,7 @@ export async function buildHeaders(opts) {
   }
   if (!auth) auth = opts.apiKey || ambientKey || null;
   if (auth && !headers.has("authorization")) {
-    headers.set("authorization", `Bearer ${auth}`);
+    setCredential(headers, "authorization", `Bearer ${auth}`, "the API key");
   }
   // Inject the machine-derived credential only for an explicit local loopback
   // destination. Remote contexts and absolute remote URLs use scoped access
@@ -141,13 +211,22 @@ export async function buildHeaders(opts) {
   } else {
     const cliToken = opts.cliToken ?? process.env.OMNIROUTE_CLI_TOKEN ?? (await getCliToken());
     if (cliToken && !headers.has(CLI_TOKEN_HEADER)) {
-      headers.set(CLI_TOKEN_HEADER, cliToken);
+      setCredential(headers, CLI_TOKEN_HEADER, cliToken, "OMNIROUTE_CLI_TOKEN");
     }
   }
   if (opts.idempotencyKey && !headers.has("idempotency-key")) {
     headers.set("idempotency-key", opts.idempotencyKey);
   }
   return headers;
+}
+
+/** The error of Headers.set() shows the value, so a credential needs one of its own. */
+function setCredential(headers, header, value, name) {
+  try {
+    headers.set(header, value);
+  } catch {
+    throw new Error(`${name} has a line break or another character that cannot be sent`);
+  }
 }
 
 function serializeBody(body, headers) {
@@ -238,12 +317,18 @@ async function readResponseBody(res) {
   }
 }
 
+/** Its code tells a timeout from a request that the caller stopped, which has the same name. */
+function timeoutReason() {
+  const error = new Error("This operation was aborted");
+  return Object.assign(error, { name: "AbortError", code: "ETIMEDOUT" });
+}
+
 // `signal` (opts.signal) lets a caller cancel the request; it combines with the
 // per-attempt timeout when both are set.
 function fetchOnce(url, init, timeoutMs, signal) {
   if (!timeoutMs) return fetch(url, signal ? { ...init, signal } : init);
   const ac = new AbortController();
-  const t = setTimeout(() => ac.abort(), timeoutMs);
+  const t = setTimeout(() => ac.abort(timeoutReason()), timeoutMs);
   const merged = { ...init, signal: signal ? AbortSignal.any([signal, ac.signal]) : ac.signal };
   return fetch(url, merged).finally(() => clearTimeout(t));
 }
@@ -325,9 +410,13 @@ function extractErrorMessage(payload, status) {
 
 function normalizeNetworkError(err) {
   if (err instanceof ApiError) return err;
-  const code = err?.code || (err?.name === "AbortError" ? "ETIMEDOUT" : undefined);
+  const code = err?.code;
   const exitCode = code === "ETIMEDOUT" ? 124 : 1;
-  return new ApiError(err?.message || "network error", { code, exitCode });
+  // fetch() only says "fetch failed". The reason is in the cause, which has one error for each
+  // address of a name such as localhost.
+  const cause = err?.cause?.errors?.at(-1) ?? err?.cause;
+  const message = [err?.message || "network error", cause?.message].filter(Boolean).join(": ");
+  return new ApiError(withoutCredentials(message), { code, exitCode });
 }
 
 /** Parse a `--body` CLI arg: `@path` reads JSON from disk, else literal JSON. */
