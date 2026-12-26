@@ -1037,7 +1037,6 @@ export function createSSEStream(options: StreamOptions = {}) {
     onFailure = null,
     dropResponsesCommentary,
     customToolNames = new Set<string>(),
-    toolSearchToolNames,
     requestToolIdentityMap = null,
     streamBufferBytes = DEFAULT_STREAM_BUFFER_BYTES,
     pendingRequestId = null,
@@ -1214,7 +1213,7 @@ export function createSSEStream(options: StreamOptions = {}) {
           toolChoiceToolNames: collectClientToolChoiceToolNames(clientToolChoice, body),
           clientTools,
           customToolNames,
-          toolSearchToolNames: resolveStreamToolSearchToolNames(body, toolSearchToolNames),
+          toolSearchToolNames: resolveStreamToolSearchToolNames(body, options.toolSearchToolNames),
           requestToolIdentityMap,
         }
       : null;
