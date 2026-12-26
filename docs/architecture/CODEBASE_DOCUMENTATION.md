@@ -472,7 +472,7 @@ open-sse/
 ├── transformer/            Responses API ↔ Chat Completions stream transformer
 ├── services/               80+ service modules (combos, fallback, quotas, identity, …)
 ├── utils/                  Streaming helpers, TLS client, AWS SigV4, proxy fetch, …
-└── mcp-server/             MCP server (3 transports, 33 scopes, 110 tools)
+└── mcp-server/             MCP server (3 transports)
 ```
 
 ### 4.1 `open-sse/handlers/`
@@ -558,11 +558,12 @@ Highlights (full list under `open-sse/services/`):
 
 ### 4.6 `open-sse/mcp-server/`
 
-- **110 unique tools** wired in `server.ts` (45 canonical in `schemas/tools.ts` +
-  memory, skills, GitHub-skills, pool, gamification, plugin, Notion, Obsidian,
-  local-corpus and compression modules — union counted by `countUniqueMcpTools`).
+- **Tools** wired in `server.ts`: the canonical set in `schemas/tools.ts` plus the
+  memory, skills, agent-skills, GitHub-skills, pool, gamification, plugin, Notion,
+  Obsidian, local-corpus, compression and Rosebud modules. `countUniqueMcpTools`
+  counts each tool name once.
 - **3 transports**: stdio, HTTP Streamable, SSE.
-- **33 scopes** enforced at runtime — base list in `src/shared/constants/mcpScopes.ts`, full set is the union of the scopes declared by each tool module.
+- **Scopes** enforced at runtime: the base list is in `src/shared/constants/mcpScopes.ts`, and the full set is the union of the scopes declared by each tool module.
 - Audit table: `mcp_tool_audit` (populated by `audit.ts`).
 - Files: `server.ts`, `index.ts`, `httpTransport.ts`, `audit.ts`, `scopeEnforcement.ts`,
   `runtimeHeartbeat.ts`, `descriptionCompressor.ts`, `schemas/{tools, a2a, audit, index}.ts`,
@@ -666,14 +667,14 @@ Two binaries are exposed in `package.json` → `bin`:
 
 Common commands:
 
-| Command                                                  | What it runs                                                     |
-| -------------------------------------------------------- | ---------------------------------------------------------------- |
-| `npm run test:unit`                                      | All `tests/unit/*.test.ts` via Node test runner (concurrency 10) |
-| `npm run test:vitest`                                    | Vitest suite (MCP, autoCombo, cache)                             |
-| `npm run test:e2e`                                       | Playwright UI suite                                              |
-| `npm run test:protocols:e2e`                             | MCP + A2A protocol e2e                                           |
-| `npm run test:coverage`                                  | Coverage gate (≥60% lines/statements/functions/branches)         |
-| `node --import tsx/esm --test tests/unit/<file>.test.ts` | Single file run                                                  |
+| Command                                                                                                                                       | What it runs                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `npm run test:unit`                                                                                                                           | All `tests/unit/*.test.ts` via Node test runner (concurrency 10) |
+| `npm run test:vitest`                                                                                                                         | Vitest suite (MCP, autoCombo, cache)                             |
+| `npm run test:e2e`                                                                                                                            | Playwright UI suite                                              |
+| `npm run test:protocols:e2e`                                                                                                                  | MCP + A2A protocol e2e                                           |
+| `npm run test:coverage`                                                                                                                       | Coverage gate (≥60% lines/statements/functions/branches)         |
+| `node --import tsx/esm --import ./open-sse/utils/setupPolyfill.ts --import ./tests/_setup/isolateDataDir.ts --test tests/unit/<file>.test.ts` | Single file run                                                  |
 
 ---
 

@@ -2,6 +2,10 @@
 import { SEARCH_PROVIDERS } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { WEB_FETCH_PROVIDERS } from "@omniroute/open-sse/config/webFetchProviders.ts";
 import { getImageModelEntry, isImageOnlyModel } from "@omniroute/open-sse/config/imageRegistry.ts";
+import {
+  isDecisionsOnlyModel,
+  isDecisionsOnlyProvider,
+} from "@omniroute/open-sse/config/decisionsProviders.ts";
 import { getModelsByProviderId } from "@omniroute/open-sse/config/providerModels.ts";
 import { getVideoProvider } from "@omniroute/open-sse/config/videoRegistry.ts";
 import { getMusicProvider } from "@omniroute/open-sse/config/musicRegistry.ts";
@@ -116,7 +120,10 @@ export function targetSupportsEndpoint(
   const mediaCatalog = MEDIA_ENDPOINT_CATALOGS[endpoint];
   if (mediaCatalog) return catalogHasModel(mediaCatalog(provider), modelId, modelStr) ?? true;
   if (endpoint === "audio-generation") return provider === "elevenlabs";
-  if (endpoint === "chat") return !isMediaOnlyTarget(provider, modelStr, modelId);
+  if (endpoint === "chat") {
+    if (isDecisionsOnlyProvider(provider) || isDecisionsOnlyModel(modelStr)) return false;
+    return !isMediaOnlyTarget(provider, modelStr, modelId);
+  }
   // Keep existing non-web endpoint guards and opt-in modality bridges authoritative.
   // Unknown/custom models cannot be rejected solely because a static catalog lacks them.
   return true;

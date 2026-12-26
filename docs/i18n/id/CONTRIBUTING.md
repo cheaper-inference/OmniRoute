@@ -33,7 +33,7 @@ npm ci --ignore-scripts
 npm run setup:dev
 ```
 
-Gunakan checkout dengan pohon ketergantungannya sendiri untuk instalasi. Untuk mencocokkan versi npm CI, gunakan pin di [config/ci/toolchain.json](config/ci/toolchain.json).
+Gunakan checkout dengan pohon ketergantungannya sendiri untuk instalasi. Untuk mencocokkan versi npm CI, gunakan pin di [config/ci/toolchain.json](../../../config/ci/toolchain.json).
 
 `setup:dev` menyiapkan Bun yang dapat dieksekusi yang terkunci, memverifikasi runtime asli yang diinstal, menyinkronkan `.env`, dan menginstal kait Husky. Siapkan OpenCode yang dapat dieksekusi sebelum menjalankan rangkaian integrasi secara lokal.
 
@@ -48,13 +48,13 @@ Jalankan `npm run env:sync` untuk membuat `.env` dari templat atau menambahkan e
 
 Variabel kunci untuk pengembangan:
 
-| Variabel               | Default Pengembangan      | Keterangan                  |
-| ---------------------- | ------------------------- | --------------------------- |
-| `PORT`                 | `20128`                   | Pelabuhan server            |
-| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Basis URL untuk frontend    |
-| `JWT_SECRET`           | (dihasilkan saat startup) | rahasia penandatanganan JWT |
-| `INITIAL_PASSWORD`     | `CHANGEME`                | Kata sandi masuk pertama    |
-| `APP_LOG_LEVEL`        | `info`                    | Catat tingkat verbositas    |
+| Variabel               | Default Pengembangan      | Keterangan                                                                                                                     |
+| ---------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                 | `20128`                   | Pelabuhan server                                                                                                               |
+| `NEXT_PUBLIC_BASE_URL` | `http://localhost:20128`  | Basis URL untuk frontend                                                                                                       |
+| `JWT_SECRET`           | (dihasilkan saat startup) | rahasia penandatanganan JWT                                                                                                    |
+| `INITIAL_PASSWORD`     | _(tidak disetel)_         | Kata sandi boot pertama opsional; biarkan tidak disetel untuk wizard orientasi (token bootstrap satu kali di log off-loopback) |
+| `APP_LOG_LEVEL`        | `info`                    | Catat tingkat verbositas                                                                                                       |
 
 ### Pengaturan Dasbor
 
@@ -112,7 +112,7 @@ npm run build
 
 > **catatan penerapan VPS :** direktori gambar jarak jauh `/usr/lib/node_modules/omniroute/app/` tidak berubah. Keterampilan penyebaran menyinkronkan konten `dist/` ke dalamnya. Hanya jalur keluaran build dalam repo yang dipindahkan (`app/` → `dist/`).
 
-URLs bawaan:
+URLs bawaan :
 
 - **Dasbor** : `http://localhost:20128/dashboard`
 - **API**: `http://localhost:20128/v1`
@@ -192,7 +192,7 @@ npm run test:protocols:e2e
 # Ecosystem compatibility tests
 npm run test:ecosystem
 
-# Coverage gate: 60% statements/lines/functions/branches
+# Full-suite coverage with the 60% floor (the blocking bar is the CI ratchet, see "Coverage notes")
 npm run test:coverage
 npm run coverage:report
 
@@ -216,7 +216,10 @@ npm run test:combo:live:vps:failover     # adds a real cross-provider failover s
 Catatan cakupan:
 
 - `npm run test:coverage` menghapus `coverage/` sebelum menjalankan `c8`. Ini mengukur cakupan sumber untuk rangkaian pengujian unit utama, tidak termasuk `tests/**`, dan mencakup `open-sse/**`.
-- Permintaan tarik harus menjaga gerbang jangkauan tetap** 60%+** statements/lines/functions/branches
+- Bendera `--check-coverage` -nya menerapkan 60% statements/lines/functions/branches. Itu adalah batas mutlak Aturan Keras 9 di [`AGENTS.md`](../../../AGENTS.md), bukan bilah yang memutuskan permintaan penarikan.
+- Bilah pemblokiran adalah ratchet cakupan: metrik `coverage.*` dalam [`config/quality/quality-baseline.json`](../../../config/quality/quality-baseline.json), dinilai berdasarkan CI** Cakupan** memeriksa. Baca nilai saat ini dari file itu, bukan dari dokumen: rilis akan memperketatnya dengan `npm run quality:ratchet -- --update`. Lari yang melewati lantai 60% masih bisa gagal dalam ratchet.
+- Pada mesin pengembangan biasa, `npm run test:coverage` monolitik mungkin tidak selesai. Seluruh rangkaian menulis puluhan gigabyte cakupan V8 mentah, dan `c8` melipat semuanya di akhir proses. CI tidak menjalankannya seperti itu. Setiap unit shard melipatgandakan cakupannya sendiri, dan tugas Cakupan menggabungkan hasil shard menjadi satu laporan ( [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md), bagian "Cakupan unit: digabungkan per shard" dan "Ratchet cakupan berjalan di `test-coverage`").
+- Untuk membaca hasil yang menentukan permintaan tarik, buka** Cakupan** memeriksa. Ringkasan pekerjaan berisi laporan cakupan dan hasil ratchet, dan artefak `coverage-report` berisi `coverage-summary.json` dan `coverage-report.md`. Pekerjaan hanya berjalan ketika setiap unit pecahan berlari dan lolos. Pada permintaan penarikan draf, pada permintaan penarikan, CI diklasifikasikan sebagai tidak memiliki perubahan kode, atau setelah pecahan merah,** Cakupan** ditampilkan sebagai dilewati, tanpa ringkasan atau artefak. Pada permintaan tarik non-draf yang mengubah kode dan dibuka dari cabang repositori ini, file**PR Komentar Liputan** pekerjaan memposting laporan sebagai komentar. Ketika Cakupan tidak berjalan, komentar tersebut mengatakan artefak cakupan tidak tersedia.
 - If a PR changes production code in `src/`, `open-sse/`, `electron/`, or `bin/`, it must add or update automated tests in the same PR
 - `npm run coverage:report` mencetak laporan rinci file demi file dari cakupan terbaru
 - `npm run test:coverage:legacy` mempertahankan metrik lama untuk perbandingan historis
@@ -224,7 +227,7 @@ Catatan cakupan:
 
 ### Persyaratan Permintaan Tarik
 
-Sebelum membuka PR, gunakan [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) untuk menjalankan loop terfokus untuk apa yang Anda ubah. Rangkaian unit lengkap (4 pecahan CI ), Vitest, the** 60%+** gerbang cakupan, dan pembangunan produksi adalah tanggung jawab CI— menjalankannya secara lokal tidak menambahkan sinyal yang belum diberikan oleh pemeriksaan PR kepada Anda, dan pada mesin yang lebih kecil hal ini dapat memenuhi host (#8084):
+Sebelum membuka PR, gunakan [Contribution Golden Path](docs/ops/CONTRIBUTION_GOLDEN_PATH.md) untuk menjalankan loop terfokus untuk apa yang Anda ubah. Rangkaian unit lengkap (dipecah dalam CI, lihat [`docs/architecture/QUALITY_GATES.md`](docs/architecture/QUALITY_GATES.md) ), Vitest, cakupan lantai dan ratchet (lihat "Catatan Cakupan" di atas), dan pembuatan produksi adalah tanggung jawab CI— menjalankannya secara lokal tidak menambahkan sinyal yang belum diberikan oleh pemeriksaan PR kepada Anda, dan pada mesin yang lebih kecil hal ini dapat memenuhi host (#8084):
 
 - Jalankan file pengujian yang mencakup perubahan Anda: `node --import tsx/esm --test tests/unit/<file>.test.ts`
 - Jalankan `npm run lint`
@@ -425,7 +428,7 @@ Tulis pengujian unit di `tests/unit/` yang sekurang-kurangnya mencakup:
 - [ ] Respons kesalahan diproses melalui `buildErrorBody()` / `sanitizeErrorMessage()` — tidak ada stack trace mentah dalam isi respons (lihat [`docs/security/ERROR_SANITIZATION.md`](./docs/security/ERROR_SANITIZATION.md))
 - [ ] Perintah shell (`exec` / `spawn`) meneruskan nilai runtime melalui `env`, bukan melalui interpolasi string
 - [ ] Semua input divalidasi dengan skema Zod
-- [ ] **Fragmen** changelog ditambahkan di bawah `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` untuk perubahan yang terlihat oleh pengguna (lihat [`changelog.d/README.md`](./changelog.d/README.md)) — **jangan** mengedit `CHANGELOG.md` secara langsung; fragmen diagregasikan saat rilis dan tidak pernah berkonflik antar-PR
+- [ ] **Fragmen** changelog ditambahkan di bawah `changelog.d/{features|fixes|maintenance}/<PR>-<slug>.md` untuk perubahan yang terlihat oleh pengguna (lihat [`changelog.d/README.md`](../../../changelog.d/README.md)) — **jangan** mengedit `CHANGELOG.md` secara langsung; fragmen diagregasikan saat rilis dan tidak pernah berkonflik antar-PR
 - [ ] Dokumentasi diperbarui (jika berlaku)
 - [ ] Tidak ada peringatan CodeQL / Secret-Scanning baru yang dibuka, atau setiap peringatan ditolak dengan justifikasi teknis yang merujuk pada dokumen `docs/security/` yang relevan
 - [ ] Rute yang menjalankan proses turunan (`/api/mcp/`, `/api/cli-tools/runtime/`) diklasifikasikan sebagai `isLocalOnlyPath()` dalam `src/server/authz/routeGuard.ts` — lihat [Aturan Ketat #15](docs/security/ROUTE_GUARD_TIERS.md)

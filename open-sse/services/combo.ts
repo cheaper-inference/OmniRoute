@@ -55,7 +55,7 @@ import { projectAccountTier, type ProviderCandidate } from "./autoCombo/scoring.
 
 import { getSessionConnection } from "./sessionManager.ts";
 import { getOAuthSessionAvailability } from "./oauthSessionOccupancy.ts";
-import { clearStickyBinding, peekStickyConnectionId } from "./combo/sessionStickiness.ts";
+import { releaseStickyPinOnFailure } from "./combo/sessionStickiness.ts";
 
 import { lookupPositiveCap } from "./combo/concurrencyCaps.ts";
 import { acquireQuotaShareConcurrencySlot } from "./combo/quotaShareConcurrency.ts";
@@ -225,25 +225,9 @@ export {
 // The lock check is `until > now`; waking exactly at `until` can still read locked.
 const PINNED_LOCK_WAIT_SLACK_MS = 50;
 
-/**
- * #6692: release a session-stickiness pin the moment its bound connection is
- * the one that just failed. applySessionStickiness() only re-checks health on
- * the NEXT turn (lazily) — without this, a terminal/quality-rejected
- * connection stays pinned until that lazy recheck fires, and a masked
- * daily-cap 200-body rejection never trips the lazy recheck's DB-backed
- * testStatus gate at all (the connection row itself isn't marked unhealthy).
- * Exported for the two failure branches in handleComboChat + handleRoundRobinCombo.
- * peekStickyConnectionId guards against clearing an unrelated pin when the
- * failing target isn't actually the currently sticky-bound connection.
- */
-export function releaseStickyPinOnFailure(
-  messageHash: string | null | undefined,
-  failedConnectionId: string | null | undefined
-): void {
-  if (!messageHash || !failedConnectionId) return;
-  if (peekStickyConnectionId(messageHash) !== failedConnectionId) return;
-  clearStickyBinding(messageHash);
-}
+// releaseStickyPinOnFailure lives in ./combo/sessionStickiness.ts (with the
+// sticky store it guards). Re-exported here so existing importers keep working.
+export { releaseStickyPinOnFailure } from "./combo/sessionStickiness.ts";
 
 // #11911 #919: non-blocking stale-pin clear whose failures log with combo context.
 export { clearStaleLKGP };

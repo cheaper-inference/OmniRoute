@@ -10,9 +10,12 @@ import {
 } from "@/lib/db/settings";
 import { countRemotePasskeys } from "@/lib/db/passkeys";
 import { PASSKEY_ONLY_REQUIRES_REMOTE } from "@/lib/auth/passkeyMode";
+import { isOidcPasswordLoginDisabled } from "@/lib/auth/oidcPasswordGate";
 import { getRuntimePorts } from "@/lib/runtime/ports";
 import { updateSettingsSchema } from "@/shared/validation/settingsSchemas";
 import { oidcAdmissionClaimSchema } from "@/shared/utils/oidcAdmissionClaim";
+import { OIDC_SESSION_CLAIM, oidcRevalidationIntervalMs } from "@/shared/utils/oidcSession";
+import { isEncryptionEnabled } from "@/lib/db/encryption";
 import {
   DASHBOARD_SESSION_STATE_SETTINGS_KEYS,
   SECURITY_IMPACTING_SETTINGS_KEYS,
@@ -44,6 +47,7 @@ import { deriveSettingsAuditActor, emitSettingsFailureAudit } from "@/lib/api/se
 import { isAuthRequired } from "@/shared/utils/apiAuth";
 import {
   DASHBOARD_SESSION_COOKIE,
+  OIDC_SESSIONS_VALID_AFTER_SETTING,
   REVOKED_SESSIONS_SETTING,
   SESSIONS_VALID_AFTER_SETTING,
   dashboardSessionMaxAgeSeconds,
@@ -202,6 +206,7 @@ export async function GET(request: Request) {
     const {
       password,
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
+      [OIDC_SESSIONS_VALID_AFTER_SETTING]: _oidcSessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
       ...safeSettings
     } = settings;
@@ -267,22 +272,30 @@ function readCookie(request: Request, name: string): string | null {
 
 type OidcPolicyError = { code: string; message: string };
 
-/**
- * Cross-field OIDC admission rules for a settings PATCH: when OIDC is (or becomes) enabled the
- * admission claim policy must be well-formed, and at least one admission rule (an allowed
- * subject/email or a claim policy) must exist. Returns the error body, or null when valid.
- */
-async function validateOidcPolicyPatch(
-  body: Record<string, unknown>
-): Promise<OidcPolicyError | null> {
-  if (
-    body.oidcEnabled === undefined &&
-    body.oidcAllowedSubjects === undefined &&
-    body.oidcAdmissionClaim === undefined
-  ) {
-    return null;
-  }
-  const current = await getSettings();
+function validateOidcRevalidationLockout(
+  body: Record<string, unknown>,
+  current: Record<string, unknown>
+): OidcPolicyError | null {
+  const merged = { ...current, ...body };
+  if (oidcRevalidationIntervalMs(merged) === 0 || !isOidcPasswordLoginDisabled(merged)) return null;
+  // Turning revalidation on (or enabling OIDC with revalidation already on) while password sign-in
+  // is disabled can lock every operator out: existing OIDC sessions end at once, and a provider
+  // that returns no refresh token stops the next sign-in. Passkeys cannot bypass the IdP.
+  const turnsOnRevalidation =
+    (oidcRevalidationIntervalMs(body) > 0 && oidcRevalidationIntervalMs(current) === 0) ||
+    (current.oidcEnabled !== true && body.oidcEnabled === true);
+  if (!turnsOnRevalidation) return null;
+  return {
+    code: "OIDC_REVALIDATION_REQUIRES_PASSWORD_LOGIN",
+    message:
+      "OIDC session revalidation needs password sign-in as a fallback; enable password sign-in before turning it on",
+  };
+}
+
+function validateOidcAdmissionPolicy(
+  body: Record<string, unknown>,
+  current: Record<string, unknown>
+): OidcPolicyError | null {
   const enabled = (body.oidcEnabled as boolean | undefined) ?? current.oidcEnabled === true;
   if (!enabled) return null;
   const subjects = Array.isArray(body.oidcAllowedSubjects)
@@ -304,6 +317,32 @@ async function validateOidcPolicyPatch(
     };
   }
   return null;
+}
+
+/**
+ * Cross-field OIDC admission rules for a settings PATCH: when OIDC is (or becomes) enabled the
+ * admission claim policy must be well-formed, and at least one admission rule (an allowed
+ * subject/email or a claim policy) must exist. Returns the error body, or null when valid.
+ */
+async function validateOidcPolicyPatch(
+  body: Record<string, unknown>
+): Promise<OidcPolicyError | null> {
+  const revalidationEnabled = oidcRevalidationIntervalMs(body) > 0;
+  if (revalidationEnabled && !isEncryptionEnabled()) {
+    return {
+      code: "OIDC_REVALIDATION_ENCRYPTION_REQUIRED",
+      message: "OIDC session revalidation stores refresh tokens and needs STORAGE_ENCRYPTION_KEY",
+    };
+  }
+  const touchesOidcPolicy =
+    body.oidcEnabled !== undefined ||
+    body.oidcAllowedSubjects !== undefined ||
+    body.oidcAdmissionClaim !== undefined;
+  if (!revalidationEnabled && !touchesOidcPolicy) return null;
+  const current = (await getSettings()) as Record<string, unknown>;
+  const lockoutError = validateOidcRevalidationLockout(body, current);
+  if (lockoutError) return lockoutError;
+  return touchesOidcPolicy ? validateOidcAdmissionPolicy(body, current) : null;
 }
 
 /** The key-group ids an Entra SSO config points at (mapping targets + the default group). */
@@ -761,6 +800,7 @@ export async function PATCH(request: Request) {
     const {
       password,
       [SESSIONS_VALID_AFTER_SETTING]: _sessionsValidAfter,
+      [OIDC_SESSIONS_VALID_AFTER_SETTING]: _oidcSessionsValidAfter,
       [REVOKED_SESSIONS_SETTING]: _revokedSessions,
       // A JSON import can store an unknown setting named `ignoredKeys`. Only this request's
       // dropped keys may fill the response field.
@@ -779,24 +819,32 @@ export async function PATCH(request: Request) {
     );
     // The browser that changed the password keeps its own session: swap its cookie for one issued
     // after the cutoff instead of signing the operator out of the page they are on.
+    // An OIDC session under revalidation is the exception: the change deleted its refresh token, so
+    // a new cookie could not be checked and this browser signs in through the provider again.
     const secret = getDashboardJwtSecret();
-    if (callerSession && secret) {
+    const oidc = callerSession?.[OIDC_SESSION_CLAIM];
+    const needsProviderSignIn = oidc === true && oidcRevalidationIntervalMs(settings) > 0;
+    if (callerSession && secret && !needsProviderSignIn) {
       const forwardedProto = (request.headers.get("x-forwarded-proto") || "")
         .split(",")[0]
         .trim()
         .toLowerCase();
-      response.cookies.set(DASHBOARD_SESSION_COOKIE, await mintDashboardSessionToken(secret), {
-        httpOnly: true,
-        secure:
-          process.env.AUTH_COOKIE_SECURE === "true" ||
-          forwardedProto === "https" ||
-          new URL(request.url).protocol === "https:",
-        sameSite: "lax",
-        path: "/",
-        // Same lifetime as the minted JWT: 30 d unless
-        // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
-        maxAge: dashboardSessionMaxAgeSeconds(),
-      });
+      response.cookies.set(
+        DASHBOARD_SESSION_COOKIE,
+        await mintDashboardSessionToken(secret, { oidc }),
+        {
+          httpOnly: true,
+          secure:
+            process.env.AUTH_COOKIE_SECURE === "true" ||
+            forwardedProto === "https" ||
+            new URL(request.url).protocol === "https:",
+          sameSite: "lax",
+          path: "/",
+          // Same lifetime as the minted JWT: 30 d unless
+          // DASHBOARD_SESSION_MAX_AGE_HOURS shortens the session.
+          maxAge: dashboardSessionMaxAgeSeconds(),
+        }
+      );
     }
     return response;
   } catch (error) {

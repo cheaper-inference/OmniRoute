@@ -365,6 +365,11 @@
       "configSource": "glmt",
       "provider": "glmt"
     },
+    "google-ai-ultra-hermes": {
+      "className": "GoogleAiUltraExecutor",
+      "configSource": "<custom-config>",
+      "provider": "google-ai-ultra-hermes"
+    },
     "grok-cli": {
       "className": "GrokCliExecutor",
       "configSource": "grok-cli",
@@ -625,26 +630,6 @@
       "configSource": "<custom-config>",
       "provider": "t3-web"
     },
-    "tasw": {
-      "className": "TencentAIStudioWebExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tencent-aistudio-web"
-    },
-    "tcw": {
-      "className": "TinyCmsExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tinycms-web"
-    },
-    "tencent-aistudio-web": {
-      "className": "TencentAIStudioWebExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tencent-aistudio-web"
-    },
-    "tinycms-web": {
-      "className": "TinyCmsExecutor",
-      "configSource": "<custom-config>",
-      "provider": "tinycms-web"
-    },
     "tm": {
       "className": "TwinmindExecutor",
       "configSource": "<custom-config>",
@@ -766,6 +751,6 @@
       "provider": "zai-web"
     }
   },
-  "keyCount": 153,
+  "keyCount": 150,
   "sharedInstances": []
 }

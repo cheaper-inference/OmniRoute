@@ -15,7 +15,12 @@ import {
 
 import { markAccountUnavailable } from "@/sse/services/auth.ts";
 
-import { getImageProvider, parseImageModel } from "../config/imageRegistry.ts";
+import {
+  getImageModelEntry,
+  getImageProvider,
+  modalitiesRequireImageInput,
+  parseImageModel,
+} from "../config/imageRegistry.ts";
 import { handleGrokImageGeneration } from "./grokMedia.ts";
 import { saveCallLog, saveImageSuccessResult, saveImageErrorResult } from "./imageResult.ts";
 export { saveImageSuccessResult, saveImageErrorResult } from "./imageResult.ts";
@@ -51,7 +56,7 @@ import {
   fetchWithTimeout,
   getConfiguredTimeout,
 } from "@/shared/utils/fetchTimeout";
-import { sanitizeErrorMessage, sanitizeUpstreamDetails } from "../utils/error.ts";
+import { sanitizeErrorMessage } from "../utils/error.ts";
 import { isCodexImagesApiModel } from "../config/codexQuotaScopes.ts";
 
 import { hasRequestedOutputFormat, normalizeImageOutput } from "./imageGeneration/outputFormat.ts";
@@ -75,10 +80,15 @@ import { buildXaiImageRequest } from "./imageGeneration/providers/xaiImage.ts";
 import { handleMaxaiImageGeneration } from "./imageGeneration/providers/maxaiImage.ts";
 import { handleAdobeFireflyImageGeneration } from "./imageGeneration/providers/adobeFirefly.ts";
 import { handleSyntxImageGeneration } from "./imageGeneration/providers/syntx.ts";
+import {
+  handleLunaRouteImageEdit,
+  LUNAROUTE_MAX_EDIT_REFERENCES,
+} from "./imageGeneration/providers/lunaroute.ts";
 import * as geminiInline from "./imageGeneration/providers/geminiInline.ts";
 import { handleAlibabaImageGeneration } from "./imageGeneration/providers/alibabaImage.ts";
 import { handleAiHordeImageGeneration } from "./imageGeneration/providers/aihorde.ts";
 import { handleCodexImagesApi } from "./imageGeneration/providers/codexImages.ts";
+import { MAX_CODEX_IMAGES_PER_REQUEST } from "./imageGeneration/providers/codexImagesTransport.ts";
 import { handleZenmuxImageGeneration } from "./imageGeneration/providers/zenmux.ts";
 import { handleMuseImageGeneration } from "./imageGeneration/providers/museImage.ts";
 import { handleM365ImageGeneration } from "./imageGeneration/providers/m365Image.ts";
@@ -105,11 +115,40 @@ import {
 } from "./imageGeneration/openAIEditMultipart.ts";
 import { prepareImageGenerationOptions } from "./imageGeneration/generationOptions.ts";
 import type { ImageEditControls } from "./imageGeneration/editControls.ts";
+import {
+  extractImageInputs,
+  mapFalImageSize,
+  mapLegacyImageQualityToImageTool,
+  normalizeProviderImagePayload,
+  normalizeRequestedImageFormat,
+  parseSizeToDimensions,
+  resolveImageSource,
+} from "./imageGeneration/imagePayload.ts";
+import {
+  isCodexChatGptModelAccessError,
+  sanitizeImageProviderError,
+} from "./imageGeneration/imageErrors.ts";
+
+// Re-exported so existing importers of this dispatcher keep working; the
+// definitions live in leaf modules so providers don't import back here.
+export {
+  extractImageInputs,
+  isHttpUrl,
+  mapFalImageSize,
+  mapLegacyImageQualityToImageTool,
+  normalizeProviderImagePayload,
+  normalizeRequestedImageFormat,
+  parseSizeToDimensions,
+  resolveImageSource,
+} from "./imageGeneration/imagePayload.ts";
+export {
+  isCodexChatGptModelAccessError,
+  sanitizeImageProviderError,
+} from "./imageGeneration/imageErrors.ts";
 
 // Re-export so /v1/images/edits can dispatch Firefly reference-image edits.
 export { handleAdobeFireflyImageGeneration };
 export { handleSyntxImageGeneration };
-export { isCodexChatGptModelAccessError };
 
 interface KieImageOptions {
   model: string;
@@ -310,47 +349,6 @@ function normalizeImageGenerationSize(value: unknown): {
   return { value: "1K", clamped: true };
 }
 
-function parseJsonOrNull(value: string): unknown | null {
-  try {
-    return JSON.parse(value);
-  } catch {
-    return null;
-  }
-}
-
-export function sanitizeImageProviderError(errorText: string): unknown {
-  const parsed = parseJsonOrNull(errorText);
-  if (parsed !== null) {
-    return sanitizeUpstreamDetails(parsed) || sanitizeErrorMessage(errorText);
-  }
-  return sanitizeErrorMessage(errorText);
-}
-
-// #8307 — some ChatGPT accounts can run Codex but lack entitlement for the specific
-// requested image model. Upstream signals this as a 400 with an exact, stable message
-// (not a generic "invalid request"). Classify it so the caller can mark the failure
-// `retryable: true`, which routes it through the same sibling-account fallback that
-// already handles 401s (executeImageWithCredentialFallback, src/sse/services/imageCredentialRetry.ts).
-function isCodexChatGptModelAccessError(status: number, errorText: string, model: string): boolean {
-  if (status !== 400) return false;
-  const parsed = parseJsonOrNull(errorText);
-  let detail: string | null = null;
-  if (typeof parsed === "string") {
-    detail = parsed;
-  } else if (parsed && typeof parsed === "object") {
-    const obj = parsed as Record<string, unknown>;
-    if (typeof obj.detail === "string") detail = obj.detail;
-    else if (typeof obj.message === "string") detail = obj.message;
-    else if (obj.error && typeof obj.error === "object") {
-      const nested = (obj.error as Record<string, unknown>).message;
-      if (typeof nested === "string") detail = nested;
-    }
-  }
-  return (
-    detail === `The '${model}' model is not supported when using Codex with a ChatGPT account.`
-  );
-}
-
 const STABILITY_GENERATION_ENDPOINTS = {
   "sd3.5-large": "/v2beta/stable-image/generate/sd3",
   "sd3.5-large-turbo": "/v2beta/stable-image/generate/sd3",
@@ -393,19 +391,6 @@ function appendImageFormValue(formData, key, source, filename) {
     filename
   );
 }
-
-const FAL_PRESET_SIZES = {
-  "1024x1024": "square_hd",
-  "512x512": "square",
-  "1792x1024": "landscape_16_9",
-  "1024x1792": "portrait_16_9",
-  "1024x768": "landscape_4_3",
-  "768x1024": "portrait_4_3",
-  "1536x1024": "landscape_3_2",
-  "1024x1536": "portrait_3_2",
-  "576x1024": "portrait_16_9",
-  "1024x576": "landscape_16_9",
-};
 
 const UNVALIDATED_N_FORMATS: ReadonlySet<string> = new Set(["segmind", "sdwebui", "comfyui"]);
 
@@ -553,6 +538,14 @@ export async function handleImageGeneration({
     });
   }
 
+  // #19800: LunaRoute edit models need the upload -> image id -> edit workflow on every path
+  // (direct requests and image combos), never a plain /images/generations call.
+  if (provider === "lunaroute") {
+    const entry = getImageModelEntry(`${provider}/${model}`);
+    if (entry?.imageRequired || modalitiesRequireImageInput(entry?.inputModalities)) {
+      return handleLunaRouteGenerationEdit({ model, body, credentials, signal });
+    }
+  }
   if (providerConfig.format === "qoder-image") {
     return handleQoderImageGeneration({ model, body, credentials, signal, log });
   }
@@ -1542,12 +1535,12 @@ async function handleOpenAIImageGeneration({
   if (providerConfig.format === "xai-image") {
     const request = buildXaiImageRequest(model, body);
     if ("error" in request) return { success: false, status: 400, error: request.error };
-    Object.assign(upstreamBody, request.body);
+    for (const [k, v] of Object.entries(request.body)) upstreamBody[k] = v;
   } else if (providerConfig.format !== "agnes-image") {
     // Pass optional parameters for ordinary OpenAI-compatible providers.
     const output = prepareImageGenerationOptions(provider, body);
     if ("error" in output) return { success: false, status: 400, error: output.error };
-    Object.assign(upstreamBody, output.options);
+    for (const [k, v] of Object.entries(output.options)) upstreamBody[k] = v;
     if (provider !== "digitalocean") {
       if (body.n !== undefined) upstreamBody.n = body.n;
       if (body.size !== undefined) upstreamBody.size = body.size;
@@ -1936,7 +1929,8 @@ async function handleFalAIImageGeneration({
 }) {
   const startTime = Date.now();
   const token = credentials.apiKey || credentials.accessToken;
-  let falModel = /^(?:fal-ai|openai)\//.test(model) ? model : `fal-ai/${model}`;
+  // `meta/` (Muse Image, #18727) is published at fal's root namespace, like `fal-ai/` apps.
+  let falModel = /^(?:fal-ai|openai|meta)\//.test(model) ? model : `fal-ai/${model}`;
   const { imageUrl, imageUrls } = extractImageInputs(body);
   let upstreamBody: Record<string, unknown> = {
     prompt: body.prompt,
@@ -2422,127 +2416,37 @@ async function handleTopazImageGeneration({
   }
 }
 
-export function extractImageInputs(body) {
-  const imageUrls = [];
-  const seen = new Set();
-
-  const pushCandidate = (candidate) => {
-    if (typeof candidate !== "string") return;
-    const trimmed = candidate.trim();
-    if (!trimmed || seen.has(trimmed)) return;
-    seen.add(trimmed);
-    imageUrls.push(trimmed);
-  };
-
-  pushCandidate(body?.image_url);
-  pushCandidate(body?.image);
-
-  if (Array.isArray(body?.imageUrls)) {
-    for (const candidate of body.imageUrls) pushCandidate(candidate);
-  }
-
-  if (Array.isArray(body?.image_urls)) {
-    for (const candidate of body.image_urls) pushCandidate(candidate);
-  }
-
-  if (Array.isArray(body?.messages)) {
-    for (const msg of body.messages) {
-      if (!Array.isArray(msg?.content)) continue;
-      for (const part of msg.content) {
-        if (part?.type === "image_url") {
-          pushCandidate(part?.image_url?.url);
-        }
-      }
-    }
-  }
-
-  return {
-    imageUrl: imageUrls[0] || null,
-    imageUrls,
-    maskUrl:
-      typeof body?.mask_url === "string"
-        ? body.mask_url
-        : typeof body?.mask === "string"
-          ? body.mask
-          : null,
-  };
-}
-
-export async function resolveImageSource(source) {
-  if (typeof source !== "string" || source.trim().length === 0) {
-    throw new Error("Invalid image source");
-  }
-
-  const trimmed = source.trim();
-  const dataUriMatch = /^data:([^;]+);base64,(.+)$/i.exec(trimmed);
-  if (dataUriMatch) {
-    const [, contentType, base64] = dataUriMatch;
+/** Resolve the request's reference images, then run LunaRoute's upload/edit contract. */
+async function handleLunaRouteGenerationEdit({ model, body, credentials, signal }) {
+  const { imageUrls } = extractImageInputs(body);
+  if (imageUrls.length > LUNAROUTE_MAX_EDIT_REFERENCES) {
     return {
-      buffer: Buffer.from(base64, "base64"),
-      base64,
-      contentType,
+      success: false,
+      status: HTTP_STATUS.BAD_REQUEST,
+      error: `LunaRoute image edit supports at most ${LUNAROUTE_MAX_EDIT_REFERENCES} reference images`,
     };
   }
-
-  if (isHttpUrl(trimmed)) {
-    // Caller-input URL — public-only + DNS-pinned policy lives in fetchUntrustedRemoteImage.
-    const remoteImage = await fetchUntrustedRemoteImage(trimmed);
-    return {
-      buffer: remoteImage.buffer,
-      base64: remoteImage.buffer.toString("base64"),
-      contentType: remoteImage.contentType,
-    };
+  let images;
+  try {
+    images = await Promise.all(
+      imageUrls.map(async (source) => {
+        const resolved = await resolveImageSource(source, signal);
+        return { bytes: resolved.buffer, mime: resolved.contentType };
+      })
+    );
+  } catch {
+    return { success: false, status: 400, error: "Invalid LunaRoute image edit input" };
   }
-
-  return {
-    buffer: Buffer.from(trimmed, "base64"),
-    base64: trimmed,
-    contentType: "application/octet-stream",
-  };
-}
-
-export function parseSizeToDimensions(size, fallback = 1024) {
-  if (typeof size !== "string" || !size.includes("x")) {
-    return { width: fallback, height: fallback };
-  }
-
-  const [widthRaw, heightRaw] = size.split("x");
-  const width = Number(widthRaw);
-  const height = Number(heightRaw);
-  return {
-    width: Number.isFinite(width) && width > 0 ? width : fallback,
-    height: Number.isFinite(height) && height > 0 ? height : fallback,
-  };
-}
-
-export function normalizeRequestedImageFormat(
-  body,
-  fallback = "png",
-  allowedFormats = ["jpeg", "png", "webp"]
-) {
-  const formatCandidate =
-    typeof body?.output_format === "string"
-      ? body.output_format.toLowerCase()
-      : typeof body?.response_format === "string" &&
-          !["url", "b64_json"].includes(body.response_format.toLowerCase())
-        ? body.response_format.toLowerCase()
-        : fallback;
-
-  if (allowedFormats.includes(formatCandidate)) {
-    return formatCandidate;
-  }
-
-  return fallback;
-}
-
-export function mapFalImageSize(size, fallback = "square_hd") {
-  if (typeof size !== "string") return fallback;
-  if (FAL_PRESET_SIZES[size]) return FAL_PRESET_SIZES[size];
-  if (size.includes("x")) {
-    const { width, height } = parseSizeToDimensions(size, 1024);
-    return { width, height };
-  }
-  return fallback;
+  return handleLunaRouteImageEdit({
+    model,
+    prompt: String(body.prompt ?? ""),
+    images,
+    credentials,
+    size: typeof body.size === "string" ? body.size : null,
+    responseFormat: typeof body.response_format === "string" ? body.response_format : null,
+    options: body,
+    signal,
+  });
 }
 
 function mapFalAspectRatio(size, fallback = "1:1") {
@@ -2564,97 +2468,6 @@ function shouldIncludeStabilityMask(model) {
     "search-and-recolor",
     "replace-background-and-relight",
   ]).has(model);
-}
-
-export async function normalizeProviderImagePayload(payload, body, log, defaultFormat) {
-  const candidates = [];
-
-  const pushCandidate = (value) => {
-    if (value === undefined || value === null) return;
-    candidates.push(value);
-  };
-
-  if (Array.isArray(payload?.data)) {
-    for (const item of payload.data) pushCandidate(item);
-  }
-
-  if (Array.isArray(payload?.images)) {
-    for (const item of payload.images) pushCandidate(item);
-  }
-
-  if (payload?.image) pushCandidate({ b64_json: payload.image });
-  if (payload?.url) pushCandidate({ url: payload.url });
-  if (payload?.sample) pushCandidate({ url: payload.sample });
-  if (payload?.result?.sample) pushCandidate({ url: payload.result.sample });
-  if (Array.isArray(payload?.result?.images)) {
-    for (const item of payload.result.images) pushCandidate(item);
-  }
-
-  const normalized = [];
-  for (const candidate of candidates) {
-    const item = await normalizeProviderImageCandidate(candidate, body, defaultFormat);
-    if (item) normalized.push(item);
-  }
-
-  if (normalized.length === 0 && log) {
-    log.warn(
-      "IMAGE",
-      `Provider returned no recognizable image payload: ${JSON.stringify(payload).slice(0, 240)}`
-    );
-  }
-
-  return normalized;
-}
-
-async function normalizeProviderImageCandidate(candidate, body, defaultFormat) {
-  const wantsBase64 = body?.response_format === "b64_json" || defaultFormat === "b64_json";
-  let url = null;
-  let b64 = null;
-
-  if (typeof candidate === "string") {
-    const dataUriMatch = /^data:[^;]+;base64,(.+)$/i.exec(candidate);
-    if (dataUriMatch) {
-      b64 = dataUriMatch[1];
-    } else if (isHttpUrl(candidate)) {
-      url = candidate;
-    } else {
-      b64 = candidate;
-    }
-  } else if (candidate && typeof candidate === "object") {
-    url =
-      firstString(candidate.url, candidate.image_url, candidate.sample, candidate.file_url) || null;
-    b64 =
-      firstString(candidate.b64_json, candidate.image, candidate.base64, candidate.data) || null;
-  }
-
-  if (wantsBase64 && !b64 && url) {
-    b64 = (await resolveImageSource(url)).base64;
-  }
-
-  if (url && !wantsBase64) {
-    return { url, revised_prompt: body?.prompt };
-  }
-
-  if (b64) {
-    return { b64_json: b64, revised_prompt: body?.prompt };
-  }
-
-  if (url) {
-    return { url, revised_prompt: body?.prompt };
-  }
-
-  return null;
-}
-
-function firstString(...values) {
-  for (const value of values) {
-    if (typeof value === "string" && value.length > 0) return value;
-  }
-  return null;
-}
-
-export function isHttpUrl(value) {
-  return typeof value === "string" && /^https?:\/\//i.test(value);
 }
 
 /**
@@ -2724,16 +2537,6 @@ export function extractImageGenToolUsage(sseText: string): Record<string, unknow
   return null;
 }
 
-// The image_generation hosted tool accepts { "auto" | "low" | "medium" | "high" }
-// for `quality`. Legacy image clients often send "standard" / "hd". Map those values
-// so OpenWebUI's quality dropdown doesn't silently get rejected upstream.
-export function mapLegacyImageQualityToImageTool(value: string): string {
-  const normalized = value.toLowerCase();
-  if (normalized === "standard") return "medium";
-  if (normalized === "hd") return "high";
-  return normalized;
-}
-
 async function handleCodexImageGeneration({
   model,
   provider,
@@ -2760,6 +2563,17 @@ async function handleCodexImageGeneration({
 
   const requestedCount =
     Number.isInteger(body.n) && (body.n as number) > 0 ? (body.n as number) : 1;
+  // Same limit and answer as the dedicated Codex Images path: each image is one upstream call.
+  if (requestedCount > MAX_CODEX_IMAGES_PER_REQUEST) {
+    return saveImageErrorResult({
+      provider,
+      model,
+      status: 400,
+      startTime,
+      error: `n must be between 1 and ${MAX_CODEX_IMAGES_PER_REQUEST} for Codex image generation`,
+      path: logPath,
+    });
+  }
   if (log && requestedCount > 1) {
     log.warn(
       "IMAGE",
@@ -2873,8 +2687,16 @@ async function handleCodexImageGeneration({
     log.info("IMAGE", `${provider}/${model} (codex-responses) | prompt: ${promptSummary}`);
   }
 
-  const fetchOneImage = async () => {
+  type HostedImageOutcome =
+    | { ok: false; error: Parameters<typeof saveImageErrorResult>[0] }
+    | {
+        ok: true;
+        items: ReturnType<typeof extractImageGenerationCalls>;
+        toolUsage: ReturnType<typeof extractImageGenToolUsage>;
+      };
+  const fetchOneImage = async (): Promise<HostedImageOutcome> => {
     let response: Response;
+    let rawSSE: string;
     try {
       response = await fetch(providerConfig.baseUrl, {
         method: "POST",
@@ -2882,6 +2704,7 @@ async function handleCodexImageGeneration({
         body: JSON.stringify(upstreamBody),
         signal,
       });
+      rawSSE = await response.text();
     } catch (err) {
       const message = sanitizeErrorMessage(err);
       if (log) log.error("IMAGE", `${provider} fetch error: ${message}`);
@@ -2893,6 +2716,7 @@ async function handleCodexImageGeneration({
           status: 502,
           startTime,
           error: `Image provider error: ${message}`,
+          submissionState: "ambiguous",
           requestBody: requestBodyForLog,
           path: logPath,
         },
@@ -2900,7 +2724,7 @@ async function handleCodexImageGeneration({
     }
 
     if (!response.ok) {
-      const errorText = await response.text();
+      const errorText = rawSSE;
       const safeError = sanitizeImageProviderError(errorText);
       const safeErrorLog =
         typeof safeError === "string" ? safeError : JSON.stringify(safeError ?? {});
@@ -2917,11 +2741,11 @@ async function handleCodexImageGeneration({
           requestBody: requestBodyForLog,
           path: logPath,
           ...(retryable ? { retryable: true } : {}),
+          ...(response.status >= 500 ? { submissionState: "ambiguous" as const } : {}),
         },
       };
     }
 
-    const rawSSE = await response.text();
     const items = extractImageGenerationCalls(rawSSE);
     const toolUsage = extractImageGenToolUsage(rawSSE);
     if (items.length === 0) {
@@ -2934,6 +2758,7 @@ async function handleCodexImageGeneration({
           startTime,
           error:
             "Codex completed without producing an image_generation_call — the model may have declined the tool",
+          submissionState: "ambiguous",
           requestBody: requestBodyForLog,
           path: logPath,
         },
@@ -2947,11 +2772,14 @@ async function handleCodexImageGeneration({
     Array.from({ length: requestedCount }, () => fetchOneImage())
   );
 
+  const failure = selectHostedImageBatchFailure(imageResults);
+  if (failure) return saveImageErrorResult(failure);
+
   const collected: Array<{ b64_json: string; revised_prompt?: string }> = [];
   const usageTotals = { input_tokens: 0, output_tokens: 0 };
   let sawToolUsage = false;
   for (const imageResult of imageResults) {
-    if (!imageResult.ok) return saveImageErrorResult(imageResult.error);
+    if (!imageResult.ok) continue;
     if (imageResult.toolUsage) {
       sawToolUsage = true;
       usageTotals.input_tokens += Number(imageResult.toolUsage.input_tokens) || 0;
@@ -2993,9 +2821,34 @@ async function handleCodexImageGeneration({
   });
 }
 
+type HostedImageFailure = Parameters<typeof saveImageErrorResult>[0];
+
+/** A paid fan-out can rotate accounts only when every child was rejected. */
+function selectHostedImageBatchFailure(
+  results: ReadonlyArray<{ ok: true } | { ok: false; error: HostedImageFailure }>
+): HostedImageFailure | undefined {
+  const failures = results.filter((result) => result.ok === false);
+  if (failures.length === 0) return undefined;
+  const ambiguous =
+    failures.length !== results.length ||
+    failures.some((result) => result.error.submissionState === "ambiguous");
+  const failure =
+    failures.find((result) => result.error.submissionState === "ambiguous") ||
+    failures.find((result) => result.error.status !== 401 && !result.error.retryable) ||
+    failures[0];
+  return ambiguous
+    ? { ...failure.error, retryable: false, submissionState: "ambiguous" }
+    : failure.error;
+}
+
 type CodexImageEditResult =
   | { success: true; data: { created: number; data: Array<Record<string, unknown>> } }
-  | { success: false; status: number; error: unknown };
+  | {
+      success: false;
+      status: number;
+      error: unknown;
+      submissionState?: "ambiguous" | "definitive-failure";
+    };
 
 /**
  * Run a stateless Codex reference-image edit through the native Responses hosted tool.
@@ -3032,7 +2885,11 @@ export async function handleCodexImageEdit({
     model,
     provider,
     providerConfig,
-    body: { ...body, ...controls, n: 1 },
+    body: {
+      ...body,
+      ...controls,
+      n: isCodexImagesApiModel(model) ? resolveRequestedImageCount(body.n) : 1,
+    },
     credentials,
     log,
     referenceImages,

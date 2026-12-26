@@ -10,6 +10,12 @@ import {
 } from "../../utils/cacheWriteUsage.ts";
 import { FORMATS } from "../formats.ts";
 import { appendToolCallArgumentDelta } from "../../utils/toolCallArguments.ts";
+import {
+  findToolCallSchema,
+  findToolCallSchemaFor,
+  hasToolCallSchemaRepair,
+  repairToolCallJson,
+} from "../helpers/toolCallShim.ts";
 import { chargeRetained } from "../../utils/streamRetainedBudget.ts";
 import { translatorToolCallLifecycle } from "./openai-responses/toolCallLifecycle.ts";
 import { projectCompletedStreamError } from "../../utils/streamErrorFormat.ts";
@@ -49,8 +55,14 @@ import {
 import { logger } from "../../utils/logger.ts";
 import { plaintextCollaborationFields } from "./openai-responses/collaborationPlaintextMarker.ts";
 import { resolveLocalToolCallIndex } from "./openai-responses/toolCallLocalIndex.ts";
+import {
+  extractTextualToolCalls,
+  planTextualToolCalls,
+  takeHeldTextualToolCallText,
+} from "./openai-responses/textualToolCalls.ts";
 import { isTerminalReasoningRecoveryEnabled } from "./terminalReasoningRecovery.ts";
-import { firstReportedCounter, positiveReportedTotal } from "../../utils/reportedCounter.ts";
+import { readCacheReadCounter } from "../../utils/usageEvidence.ts";
+import { positiveReportedTotal } from "../../utils/reportedCounter.ts";
 import {
   drainOpenToolCallArgs,
   synthesizeCompletedToolItem,
@@ -407,6 +419,12 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
         }
       }
 
+      // #23658: textual tool-call markup becomes function_call items at finish, not text.
+      // Without declared tools, or with tool_choice "none", nothing can be promoted, so the
+      // text passes through unchanged and an inline example keeps its place and its markup.
+      if (content && mayPromoteTextualToolCalls(state)) {
+        content = extractTextualToolCalls(state, content);
+      }
       if (content) {
         const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
         emitTextContent(state, emit, msgIdx, content);
@@ -436,7 +454,12 @@ export function openaiToOpenAIResponsesResponse(chunk, state) {
 
   // Handle finish_reason
   if (choice.finish_reason) {
-    state.finishReason = choice.finish_reason; // read by sendCompleted() → finalizeResponsesTerminalStatus
+    const normalEnd = choice.finish_reason === "stop" || choice.finish_reason === "tool_calls";
+    const textualCalls = flushTextualToolCalls(state, emit, idx, normalEnd);
+    // A turn that ends in textual tool calls is a tool-call turn, as on the Claude lanes.
+    const finishReason =
+      textualCalls && choice.finish_reason === "stop" ? "tool_calls" : choice.finish_reason;
+    state.finishReason = finishReason; // read by sendCompleted() → finalizeResponsesTerminalStatus
     failAbortedTurn(state, choice.finish_reason);
     for (const i in state.msgItemAdded) closeMessage(state, emit, i);
     closeReasoning(state, emit);
@@ -768,6 +791,42 @@ function canonicalizeEmittedToolName(state, name) {
   return result.name;
 }
 
+// A shimmed call buffers its arguments and emits them once, already repaired, when it
+// closes; its raw deltas are withheld so the client never sees the malformed text.
+function appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, delta) {
+  if (!delta) return;
+  const selection = translatorToolCallLifecycle(state).get(tcIdx);
+  const name = selection?.name || canonicalizeEmittedToolName(state, state.funcNames[tcIdx] || "");
+  const toolSchema = selection
+    ? findToolCallSchemaFor(selection, state.toolSchemas)
+    : findToolCallSchema(name, state.toolSchemas);
+  if (hasToolCallSchemaRepair(toolSchema)) return;
+  emit("response.function_call_arguments.delta", {
+    type: "response.function_call_arguments.delta",
+    item_id: `fc_${state.funcCallIds[tcIdx]}`,
+    output_index: outputIndex,
+    delta,
+  });
+}
+
+// A shimmed call buffered its arguments; repair them and release the single delta the
+// client never received, so the delta stream and the completed item carry the same text.
+function emitShimmedToolArguments(state, emit, idx, rawArgs, selection): string {
+  if (selection.custom) return rawArgs;
+  const toolSchema = findToolCallSchemaFor(selection, state.toolSchemas);
+  // The Responses path applies the schema repair only: registered Claude Code shims
+  // (`Read` clamps, `submit_pr_review` arrays) are keyed by leaf name and stay Claude-only.
+  if (!hasToolCallSchemaRepair(toolSchema)) return rawArgs;
+  const args = repairToolCallJson(rawArgs, toolSchema);
+  emit("response.function_call_arguments.delta", {
+    type: "response.function_call_arguments.delta",
+    item_id: `fc_${state.funcCallIds[idx]}`,
+    output_index: announcedToolOutputIndex(state, idx),
+    delta: args,
+  });
+  return args;
+}
+
 function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   if (state.funcItemAdded[idx] || !state.funcCallIds[idx]) return;
   // Publish the canonical spelling (#16645) without overwriting the raw
@@ -790,12 +849,7 @@ function emitToolCallAdded(state, emit, idx, outputIndex, terminal = false) {
   state.funcItemAdded[idx] = true;
   const bufferedArgs = state.funcArgsBuf[idx] || "";
   if (bufferedArgs && !selection.custom) {
-    emit("response.function_call_arguments.delta", {
-      type: "response.function_call_arguments.delta",
-      item_id: `fc_${callId}`,
-      output_index: outputIndex,
-      delta: bufferedArgs,
-    });
+    appendToolCallArgumentsDelta(state, emit, idx, outputIndex, bufferedArgs);
   }
 }
 
@@ -855,6 +909,70 @@ function toolArgsText(value: unknown): string {
   return typeof value === "string" ? value : JSON.stringify(value);
 }
 
+/**
+ * Whether any textual tool call of this turn could become a function_call: the request
+ * declared tools and its tool_choice is not "none".
+ *
+ * @param state - The Responses translator stream state.
+ * @returns False when every textual call must stay text.
+ */
+function mayPromoteTextualToolCalls(state): boolean {
+  if (!getDeclaredToolNames(state)) return false;
+  const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
+  return !choice || choice.size > 0;
+}
+
+/**
+ * Whether a tool name from textual markup may become a function_call: it is one of the
+ * request's tools (after the same identity mapping and canonicalization emitted names get),
+ * and the request's tool_choice permits it ("none" permits nothing, a forced function only
+ * that function, `allowed_tools` only the listed names). Without declared tools nothing is.
+ *
+ * @param state - The Responses translator stream state.
+ * @param name - The tool name written in the markup.
+ * @returns True when the name may become a function_call.
+ */
+function isDeclaredTextualToolName(state, name: string): boolean {
+  const declared = getDeclaredToolNames(state);
+  const canonical = canonicalizeDeclaredToolName(name, declared).name;
+  const choice: ReadonlySet<string> | null | undefined = state.toolChoiceToolNames;
+  if (choice && !choice.has(name) && !choice.has(canonical)) return false;
+  // The request's own tools[] is the current turn's tool list (an allowed_tools choice from
+  // a Responses client is already narrowed into it); the identity ledger also carries tools
+  // that are not offered this turn, so it cannot admit a name on its own.
+  const requestTools: ReadonlySet<string> | null | undefined = state.declaredToolNames;
+  if (requestTools && !requestTools.has(name) && !requestTools.has(canonical)) return false;
+  if (resolveRequestToolIdentity(state.requestToolIdentityMap, name)) return true;
+  if (!declared) return false;
+  return declared.has(canonical);
+}
+
+/**
+ * End-of-turn half of #23658: deliver the text that stays text (markup held for a
+ * possibly-cut tag, and calls that are not promoted), then emit the promoted textual tool
+ * calls through the same path as structured tool_calls deltas.
+ *
+ * @param state - The Responses translator stream state.
+ * @param emit - The event emitter for this chunk.
+ * @param idx - The Chat choice index of the turn.
+ * @param completed - True when the upstream ended the turn normally (stop or tool_calls).
+ * @returns True when at least one textual tool call was emitted.
+ */
+function flushTextualToolCalls(state, emit, idx, completed: boolean): boolean {
+  const msgIdx = state.reasoningId ? state.reasoningIndex + 1 : idx;
+  const plan = planTextualToolCalls(state, completed, (name) =>
+    isDeclaredTextualToolName(state, name)
+  );
+  const text = plan.releaseText + takeHeldTextualToolCallText(state);
+  if (text) emitTextContent(state, emit, msgIdx, text);
+  const calls = plan.promote;
+  if (calls.length === 0) return false;
+  if (state.reasoningId && !state.reasoningDone) closeReasoning(state, emit);
+  closeMessage(state, emit, aliasedMessageIndex(state, msgIdx));
+  for (const tc of calls) emitToolCall(state, emit, tc);
+  return true;
+}
+
 function emitToolCall(state, emit, tc) {
   const tcIdx = tc.index ?? 0;
   const lifecycle = translatorToolCallLifecycle(state);
@@ -911,12 +1029,7 @@ function emitToolCall(state, emit, tc) {
     state.funcArgsBuf[tcIdx] = nextArgs;
 
     if (refCallId && emittedDelta && !isCustomTool && state.funcItemAdded[tcIdx]) {
-      emit("response.function_call_arguments.delta", {
-        type: "response.function_call_arguments.delta",
-        item_id: `fc_${refCallId}`,
-        output_index: outputIndex,
-        delta: emittedDelta,
-      });
+      appendToolCallArgumentsDelta(state, emit, tcIdx, outputIndex, emittedDelta);
     }
   }
 }
@@ -929,6 +1042,19 @@ function finalToolCallArgs(state, idx): string {
   return state.funcArgsBuf[idx] || "{}";
 }
 
+// Mirror the completed call into the shared state.toolCalls map (populated by the other
+// response translators) so stream.ts's completion-log summary reports finish_reason
+// "tool_calls" and message.tool_calls instead of "stop" with no tool calls.
+function recordToolCallSummary(state, index, callId, isCustomTool, funcItem, args) {
+  if (!(state.toolCalls instanceof Map)) return;
+  state.toolCalls.set(index, {
+    id: callId,
+    index,
+    type: isCustomTool ? "custom_tool_call" : "function",
+    function: { name: funcItem.name, arguments: args },
+  });
+}
+
 function closeToolCall(state, emit, idx) {
   // Wait until close to generate a missing id: an upstream may send its real id late.
   if (!state.funcCallIds[idx] && state.funcNames[idx])
@@ -936,10 +1062,11 @@ function closeToolCall(state, emit, idx) {
   const callId = state.funcCallIds[idx];
   if (callId && !state.funcItemDone[idx]) {
     const normalizedIndex = announcedToolOutputIndex(state, idx);
-    const args = finalToolCallArgs(state, idx);
+    const rawArgs = finalToolCallArgs(state, idx);
     emitToolCallAdded(state, emit, idx, normalizedIndex, true);
     const selection = translatorToolCallLifecycle(state).get(idx)!;
     const isCustomTool = selection.custom;
+    const args = emitShimmedToolArguments(state, emit, idx, rawArgs, selection);
 
     let funcItem;
     if (isCustomTool) {
@@ -1010,17 +1137,7 @@ function closeToolCall(state, emit, idx) {
     }
 
     recordCompletedItem(state, normalizedIndex, funcItem);
-    // Mirror into the shared state.toolCalls map (populated by the other response
-    // translators) so stream.ts's completion-log summary reports finish_reason
-    // "tool_calls" and message.tool_calls instead of "stop" with no tool calls.
-    if (state.toolCalls instanceof Map) {
-      state.toolCalls.set(normalizedIndex, {
-        id: callId,
-        index: normalizedIndex,
-        type: isCustomTool ? "custom_tool_call" : "function",
-        function: { name: funcItem.name, arguments: args },
-      });
-    }
+    recordToolCallSummary(state, normalizedIndex, callId, isCustomTool, funcItem, args);
 
     state.funcItemDone[idx] = true;
     state.funcArgsDone[idx] = true;
@@ -1090,6 +1207,8 @@ function flushEvents(state) {
     };
   }
 
+  // An early EOF never promotes a textual call: it reaches the client as text.
+  flushTextualToolCalls(state, emit, 0, false);
   for (const i in state.msgItemAdded) closeMessage(state, emit, i);
   closeReasoning(state, emit);
   for (const i in state.funcNames) closeToolCall(state, emit, i);
@@ -1824,12 +1943,8 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
     if (responseUsage && typeof responseUsage === "object") {
       const inputTokens = responseUsage.input_tokens || responseUsage.prompt_tokens || 0;
       const outputTokens = responseUsage.output_tokens || responseUsage.completion_tokens || 0;
-      const cacheReadTokens =
-        responseUsage.cache_read_input_tokens ||
-        responseUsage.input_tokens_details?.cached_tokens ||
-        responseUsage.prompt_tokens_details?.cached_tokens ||
-        0;
-      const reportedCacheRead = firstReportedCounter(
+      const cacheReadTokens = readCacheReadCounter(
+        responseUsage,
         responseUsage.cache_read_input_tokens,
         responseUsage.input_tokens_details?.cached_tokens,
         responseUsage.prompt_tokens_details?.cached_tokens
@@ -1848,7 +1963,7 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
       const promptTokens =
         inputTokens +
         (anthropicKeys
-          ? cacheReadTokens + (sourceWriteInPrompt === true ? 0 : (cacheCreationTokens ?? 0))
+          ? (cacheReadTokens ?? 0) + (sourceWriteInPrompt === true ? 0 : (cacheCreationTokens ?? 0))
           : 0);
 
       state.usage = {
@@ -1869,9 +1984,9 @@ function openaiResponsesToOpenAIResponseStream(chunk, state) {
       };
 
       // Add prompt_tokens_details if cache tokens exist
-      if (reportedCacheRead !== undefined || cacheReadTokens > 0 || cacheCreationTokens !== null) {
+      if (cacheReadTokens !== null || cacheCreationTokens !== null) {
         state.usage.prompt_tokens_details = { ...cacheCreationFields(state.usage) };
-        if (cacheReadTokens > 0 || reportedCacheRead !== undefined) {
+        if (cacheReadTokens !== null) {
           state.usage.prompt_tokens_details.cached_tokens = cacheReadTokens;
         }
         if (cacheCreationTokens !== null) {

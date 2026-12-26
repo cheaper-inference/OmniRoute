@@ -45,6 +45,7 @@ const ENDPOINT_ROUTE: Record<string, string> = {
   "audio-speech": "/v1/audio/speech",
   "audio-transcriptions": "/v1/audio/transcriptions",
   ocr: "/v1/ocr",
+  decisions: "/v1/systemone",
 };
 
 function supportsRequestedEndpoint(supported: string[], requested: RequestedEndpoint): boolean {

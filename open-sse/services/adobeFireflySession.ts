@@ -16,20 +16,17 @@ import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ensureSecureDir, writeSecureFile } from "../utils/secureFileWrite.ts";
+import { buildAdobeArpSessionId, extractAdobeArpSessionId } from "./adobeFireflyArp.ts";
 import {
   AdobeFireflyError,
-  buildAdobeArpSessionId,
-  extractAdobeArpSessionId,
   extractAdobeCookieHeader,
   extractAdobeCredentialToken,
   isAdobeUserAccessToken,
   looksLikeAdobeCookieBlob,
   looksLikeAdobeJwt,
-  decodeAdobeJwtPayload,
-  resolveAdobeAccessToken,
-  exchangeAdobeCookieForAccessToken,
-} from "./adobeFireflyClient.ts";
-import { matchAdobeForterTimestamp } from "./adobeFireflySecurity.ts";
+} from "./adobeFireflyCredentials.ts";
+import { exchangeAdobeCookieForAccessToken, resolveAdobeAccessToken } from "./adobeFireflyIms.ts";
+import { decodeAdobeJwtPayload, matchAdobeForterTimestamp } from "./adobeFireflySecurity.ts";
 
 export interface AdobeFireflySession {
   accessToken: string;

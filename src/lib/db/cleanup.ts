@@ -10,8 +10,11 @@ import { isBackgroundServicesDisabled } from "@/lib/env/backgroundServices";
 import { getEffectiveUsageHistoryRetentionDays } from "@/lib/usage/usageHistoryRetention";
 
 import { DATA_DIR, DB_BACKUPS_DIR, getDbInstance } from "./core";
+import { invalidateConnectionSpeedCache } from "./cacheInvalidation";
+import { bumpAvailabilityCacheVersion } from "./stateReset";
+import { pruneExpiredDashboardSessions } from "./dashboardSessions";
 import { deleteAgentSessionMessagesBefore } from "./agentSessionMessages";
-import { removeStaleSnapshotTemps } from "./backupRetention";
+import { removeStaleBackupTemps, removeStaleSnapshotTemps } from "./backupRetention";
 import { getUserDatabaseSettings } from "./databaseSettings";
 import { maintainSqlitePlannerStats } from "./sqlitePlannerStats";
 import {
@@ -34,6 +37,7 @@ import {
   type DeleteByPeriodTarget,
 } from "./cleanup/usagePurge";
 import { archiveAndDeleteUsageHistoryBefore } from "./cleanup/usageArchive";
+import { runRetentionPassExclusive } from "./cleanup/retentionPassGate";
 import { ensureCompressionRunTelemetryTable } from "./compressionRunTelemetry";
 import { WINDOW_MS } from "@/lib/quota/dimensions";
 import { isFeatureFlagEnabled } from "@/shared/utils/featureFlags";
@@ -81,6 +85,10 @@ export async function cleanupQuotaSnapshots(): Promise<CleanupResult> {
   } catch (err: unknown) {
     console.error("[Cleanup] Error cleaning quota_snapshots:", err);
     result.errors++;
+  } finally {
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 
   return result;
@@ -786,7 +794,7 @@ export async function cleanupAgenticConversations(): Promise<CleanupResult> {
 /**
  * Run all cleanup functions if auto-cleanup is enabled.
  */
-export async function runAutoCleanup(): Promise<{
+async function runAutoCleanupUnlocked(): Promise<{
   totalDeleted: number;
   totalErrors: number;
   results: Record<string, CleanupResult>;
@@ -835,6 +843,14 @@ export async function runAutoCleanup(): Promise<{
   return { totalDeleted, totalErrors, results };
 }
 
+export async function runAutoCleanup(): Promise<{
+  totalDeleted: number;
+  totalErrors: number;
+  results: Record<string, CleanupResult>;
+}> {
+  return runRetentionPassExclusive(runAutoCleanupUnlocked);
+}
+
 /**
  * Purge ALL quota_snapshots immediately (no retention check).
  */
@@ -848,6 +864,10 @@ export async function purgeQuotaSnapshots(): Promise<CleanupResult> {
   } catch (err: unknown) {
     console.error("[Cleanup] Error purging quota_snapshots:", err);
     result.errors++;
+  } finally {
+    if (result.deleted > 0) {
+      bumpAvailabilityCacheVersion();
+    }
   }
 
   return result;
@@ -1169,6 +1189,7 @@ export async function resetUsageHistory(period: string): Promise<ResetUsageHisto
     });
 
     runReset();
+    invalidateConnectionSpeedCache();
   } catch (err: unknown) {
     // SQLite rolled back every target; do not report attempted deletions or touch their files.
     for (const target of RESET_TARGETS) (result[target.resultKey] as number) = 0;
@@ -1289,13 +1310,22 @@ let _cleanupSchedulerTimer: ReturnType<typeof setInterval> | null = null;
  */
 export async function runScheduledCleanupPass(phase: "startup" | "periodic"): Promise<void> {
   const label = phase === "startup" ? "Startup" : "Periodic";
+  // Not a retention choice, so it runs with auto-cleanup off too.
+  try {
+    pruneExpiredDashboardSessions();
+  } catch (pruneErr) {
+    console.error(`[Cleanup] ${label} removal of expired dashboard sessions failed:`, pruneErr);
+  }
   const result = await runAutoCleanup();
   if (result.totalDeleted > 0) {
     console.log(`[Cleanup] ${label} cleanup freed ${result.totalDeleted} rows.`);
   }
 
   // The prune pauses while a snapshot temp directory exists; drop the ones a killed upgrade left.
-  removeStaleSnapshotTemps(DB_BACKUPS_DIR ?? path.join(DATA_DIR, "db_backups"));
+  const backupDir = DB_BACKUPS_DIR ?? path.join(DATA_DIR, "db_backups");
+  removeStaleSnapshotTemps(backupDir);
+  // A copy killed mid-write leaves `db_*.sqlite.tmp` behind; nothing else removes it.
+  removeStaleBackupTemps(backupDir);
   await pruneDbBackupsOutsideMigrationWindow();
 
   // Always run: it also drains pages left over from a previous capped pass or

@@ -604,7 +604,7 @@ mv recovered.db ~/.omniroute/storage.sqlite
 Restore from backup:
 
 ```bash
-omniroute backup restore <backup-id>
+omniroute restore <backup-id>
 ```
 
 `omniroute sync pull [outPath]` only downloads a full `.tar.gz` archive from a running server

@@ -29,6 +29,10 @@ import {
 import { looksLikeQuotaExhausted } from "@/shared/utils/classify429";
 import { getTrustedLocalRateLimitError } from "@omniroute/open-sse/services/rateLimitManager/errors";
 import { runAsProbe } from "@/shared/utils/probeOrigin";
+import {
+  INTERNAL_REQUEST_TYPE_MODEL_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 import { isConnectionUnavailableToAuxiliaryActivity } from "@/lib/exclusiveLeaseIsolation";
 import { resolveSelfLoopBearer } from "@/shared/middleware/chatAdmissionIdentity";
 import { ownListenerSelfHopToken, SELF_HOP_HEADER } from "@omniroute/open-sse/utils/selfHop";
@@ -556,8 +560,10 @@ export function classifyTestErrorQuota(errorText: string): {
     return { isQuota: true, isTransient: true };
   }
 
-  // Credits-exhausted is terminal — isQuota but NOT isTransient.
-  if (isCreditsExhausted(trimmed)) {
+  // Credits-exhausted is terminal — isQuota but NOT isTransient. "Payment required"
+  // is the 402 wording: the routing signal list no longer carries it (there the 402
+  // status counts on its own), but a test result here only has the message.
+  if (isCreditsExhausted(trimmed) || /\bpayment required\b/i.test(trimmed)) {
     return { isQuota: true };
   }
 
@@ -588,7 +594,17 @@ function skippedProbe(modelId: string): SingleModelTestResult {
   };
 }
 
-export async function runSingleModelTest(
+export function runSingleModelTest(
+  options: RunSingleModelTestOptions
+): Promise<SingleModelTestResult> {
+  // Tag every call log / pending row emitted by this test as internal "model-test" so the
+  // /dashboard/logs "Hide internal" filter drops it (in-process, nothing to spoof).
+  return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_MODEL_TEST, () =>
+    runSingleModelTestUntagged(options)
+  );
+}
+
+async function runSingleModelTestUntagged(
   options: RunSingleModelTestOptions
 ): Promise<SingleModelTestResult> {
   const {
@@ -768,11 +784,17 @@ export async function runSingleModelTest(
         // T-PROBE: wrap the scheduled fn, not the withRateLimit call — a
         // queued Bottleneck job executes from its own async resource and
         // would otherwise run outside the probe context below.
-        (signal) => runAsProbe(() => runInner(signal), probeOptions),
+        // The internal request-type tag is re-entered for the same reason.
+        (signal) =>
+          runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_MODEL_TEST, () =>
+            runAsProbe(() => runInner(signal), probeOptions)
+          ),
         controller.signal
       );
     } else {
-      res = await runAsProbe(() => runInner(controller.signal), probeOptions);
+      res = await runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_MODEL_TEST, () =>
+        runAsProbe(() => runInner(controller.signal), probeOptions)
+      );
     }
   } catch (error: unknown) {
     clearTimeout(timeoutHandle);

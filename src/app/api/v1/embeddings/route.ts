@@ -15,6 +15,12 @@ import { createEmbeddingResponse, type EmbeddingHandlerOptions } from "@/lib/emb
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
 import { withInjectionGuard } from "@/middleware/promptInjectionGuard";
 import { getSpecialtyModelsResponse } from "@/app/api/v1/_shared/specialtyCatalog";
+import { trustedInternalTestMark } from "@omniroute/open-sse/utils/selfHop";
+import {
+  getCallLogRequestTypeContext,
+  INTERNAL_REQUEST_TYPE_COMBO_TEST,
+  runWithCallLogRequestType,
+} from "@/lib/usage/callLogRequestTypeContext";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +71,10 @@ async function postHandler(request, _context) {
   if (authError) return authError;
 
   // Enforce API key policies (model restrictions + budget limits)
-  const policy = await enforceApiKeyPolicy(request, body.model);
+  // createEmbeddingResponse runs a combo for a bare stored name or `combo/<name>`.
+  const policy = await enforceApiKeyPolicy(request, body.model, {
+    comboRouting: "exact-or-prefixed",
+  });
   if (policy.rejection) return policy.rejection;
   // GHSA-3w2r: credential selection (direct and per combo target) stays inside
   // the key's connection scope, the same scope chat applies.
@@ -95,4 +104,14 @@ async function postHandler(request, _context) {
   });
 }
 
-export const POST = withInjectionGuard(postHandler);
+const guardedPostHandler = withInjectionGuard(postHandler);
+
+export function POST(request, context?) {
+  const internalMark = trustedInternalTestMark(request.headers);
+  if (internalMark === "combo-health-check" && !getCallLogRequestTypeContext()) {
+    return runWithCallLogRequestType(INTERNAL_REQUEST_TYPE_COMBO_TEST, () =>
+      guardedPostHandler(request, context)
+    );
+  }
+  return guardedPostHandler(request, context);
+}

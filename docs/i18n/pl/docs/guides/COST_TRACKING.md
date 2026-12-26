@@ -239,6 +239,7 @@ Kolumny: grupa, żądania, tokeny in/out, koszt (USD) i % sumy. Na końcu drukow
 omniroute usage analytics --period 30d [--provider <id>]   # per-provider cost summary
 omniroute usage logs [--limit 100] [--follow] [--api-key <k>] [--search <q>]
 omniroute usage quota [--provider <id>] [--check]
+omniroute usage agy [--json]
 omniroute usage utilization [--api-key <k>]
 omniroute usage history [--limit 100]
 omniroute usage proxy-logs [--limit 100]
@@ -249,6 +250,8 @@ omniroute usage budget get [scope]
 omniroute usage budget set <amount> [--scope global] [--period monthly]
 omniroute usage budget reset [scope]
 ```
+
+Uruchom `omniroute usage agy` na komputerze, na którym logujesz się do Antigravity CLI. Przesyła [natywny raport o przydziałach](https://github.com/google-antigravity/antigravity-cli/releases/tag/1.5.22) z `agy usage`. Zarówno `--json` jak i `--output json` zwracają natywną odpowiedź JSON. Raport należy do konta zalogowanego do tego lokalnego CLI. W przypadku zakupionych sald kredytowych otwórz natywny [panel `/credits`](https://antigravity.google/docs/cli/commands/credits/). Wykorzystanie kredytu jest dobrowolne. Włącz [`useG1Credits`](https://antigravity.google/docs/cli/credits/#settings-configuration) w ustawieniach Antigravity CLI dla kwalifikującego się konta osobistego, aby wydawać kredyty po wyczerpaniu się limitu planu.
 
 ### `omniroute pricing`
 

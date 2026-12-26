@@ -68,6 +68,23 @@ export function shouldArmEmptyStreamContentProbe(
   );
 }
 
+export const CLAUDE_EMPTY_STREAM_PREFLIGHT_FLAG = "CLAUDE_EMPTY_STREAM_PREFLIGHT_ENABLED";
+
+/**
+ * Opt-in. Claude streams are held until the first usable output (or a legitimate empty
+ * terminal such as `max_tokens`) after `message_start`, for at most 1 s / 64 KiB. A stream
+ * that opens and then ends with no content block becomes a real HTTP error BEFORE any byte
+ * reaches the client, instead of a 200 stream that carries `message_start` and then an
+ * `error` event, which Claude Code reads as a malformed response and does not retry. A read
+ * failure after `message_start` is handed on as ready, not failed. Off by default; `true`,
+ * `1`, `yes` or `on` turns it on. The opt-in `EMPTY_STREAM_SIBLING_RECOVERY_ENABLED` still
+ * controls the sibling retry.
+ */
+export function isClaudeEmptyStreamPreflightEnabled(): boolean {
+  const raw = process.env[CLAUDE_EMPTY_STREAM_PREFLIGHT_FLAG]?.trim().toLowerCase();
+  return raw === "true" || raw === "1" || raw === "yes" || raw === "on";
+}
+
 /** Raised internally when an upstream stream ends without a terminal SSE marker. */
 export class TruncatedStreamError extends Error {
   constructor(message = "Provider stream ended without a terminal marker") {
@@ -251,7 +268,6 @@ function hasGeminiTerminalEvent(text: string): boolean {
   });
 }
 
-
 /**
  * Heuristic check for a terminal SSE marker in the buffered opening window. Used to
  * distinguish a clean short stream from a graceful-but-truncated one (server closed
@@ -304,7 +320,8 @@ export interface OpenAiSseScan {
    *  separately so a clean stop with reasoning-only output can still be recognized as
    *  "nothing usable was delivered" instead of "a normal empty turn". */
   reasoningText: string;
-  /** True if any `choices[].delta.tool_calls` appeared — NEVER continue those. */
+  /** True if any `choices[].delta.tool_calls` or legacy `choices[].delta.function_call`
+   *  appeared — NEVER continue those. */
   sawToolCall: boolean;
   /**
    * True only when `tool_calls` appeared in this scan AND its own
@@ -471,6 +488,14 @@ function scanChatChoice(choice: unknown, fold: SseScanFold): void {
     if (typeof reasoning === "string") fold.reasoningText += reasoning;
     const toolCalls = (delta as { tool_calls?: unknown }).tool_calls;
     if (Array.isArray(toolCalls) && toolCalls.length > 0) fold.sawToolCall = true;
+    // Legacy (pre-`tool_calls`) function calling streams the call under
+    // `choices[].delta.function_call`. `streamLengthContinuation` already treats it as a
+    // tool signal, so a continuation or re-send must never mistake it for plain text:
+    // appending answer text after the call would corrupt the turn and drop the call the
+    // client already received (#23614). A non-null shell (`function_call: {}`) counts too,
+    // matching that rule.
+    const functionCall = (delta as { function_call?: unknown }).function_call;
+    if (functionCall !== undefined && functionCall !== null) fold.sawToolCall = true;
   }
   scanChatFinishReason((choice as { finish_reason?: unknown })?.finish_reason, fold);
 }
@@ -772,6 +797,9 @@ export function createRecoverableStream(
   const trackDecoder = new TextDecoder();
   let continuations = 0;
   let emittedTail = ""; // raw SSE not yet scanned (awaiting an event boundary)
+  // Set at a graceful end when that tail was not blank: those bytes already reached the
+  // client, and the tail itself is cleared there before the continuation decision.
+  let endedMidFrame = false;
   let emittedText = ""; // assistant text already delivered to the client
   let emittedReasoningText = ""; // reasoning trace already delivered (never shown to the client,
   // tracked only to distinguish "a real empty turn" from "the whole
@@ -913,19 +941,31 @@ export function createRecoverableStream(
     );
   };
 
+  // #21283: on the chat format, reasoning alone does not block the re-send. It is not a
+  // side effect, and finishContinuation() stitches only the answer text of the re-send.
+  // Only when the cut fell on a frame boundary: a partial frame already on the client
+  // would glue to the re-sent answer. The Responses format keeps counting rendered
+  // reasoning as content (#16377).
+  const reasoningBlocksResend = (): boolean =>
+    emittedReasoningText.length > 0 &&
+    (!(emittedParsedOpenAi && !emittedParsedResponses) ||
+      emittedTail.trim().length > 0 ||
+      endedMidFrame);
+
   // A cut after engagement that rendered nothing usable is safe to re-send: no side
-  // effect was shown (no text, no reasoning, no tool call) and the continuation body
-  // on an empty prefill replays the turns unchanged (see makeContinuationBody). Kept
-  // disjoint from canContinue(): this covers exactly the empty-prefix case it refuses.
-  // Never on a nominal end (cut=false would replay a finished turn), and only once
-  // (continuations===0) so a silent resend cannot burn the whole budget on repeats.
+  // effect was shown (no text, no tool call, and no reasoning outside the chat format)
+  // and the continuation body on an empty prefill replays the turns unchanged (see
+  // makeContinuationBody). Kept disjoint from canContinue(): this covers exactly the
+  // empty-prefix case it refuses. Never on a nominal end (cut=false would replay a
+  // finished turn), and only once (continuations===0) so a silent resend cannot burn
+  // the whole budget on repeats.
   const canResendUnrendered = (cut: boolean): boolean =>
     cut &&
     continuations === 0 &&
     continueEnabled &&
     (emittedParsedOpenAi || emittedParsedResponses) &&
     emittedText.length === 0 &&
-    emittedReasoningText.length === 0 &&
+    !reasoningBlocksResend() &&
     !emittedSawToolCall &&
     !emittedToolCallFinish &&
     !emittedTerminal &&
@@ -1055,8 +1095,25 @@ export function createRecoverableStream(
       report({ attempt: continuations, outcome: "no-stream" });
       return false;
     }
+    // #21283: after rendered reasoning, take the re-send only as one whole, plain answer.
+    // The stitch keeps only its answer text and closes with "stop", so a tool call, a
+    // "length" or "content_filter" finish, or a second cut after partial text would reach
+    // the client changed. Those keep the original cut, as before the re-send was allowed.
+    if (emittedReasoningText.length > 0 && !resendIsPlainAnswer(scan)) {
+      report({
+        attempt: continuations,
+        outcome: "refused",
+        reason: scan.sawToolCall ? "tool-call" : "not-continuable",
+      });
+      return false;
+    }
     return finishContinuation(controller, scan, report);
   };
+
+  const resendIsPlainAnswer = (scan: OpenAiSseScan): boolean =>
+    scan.terminal &&
+    !scan.sawToolCall &&
+    (scan.finishReason === null || scan.finishReason === "stop");
 
   // Stitch a drained continuation into the client stream. Shared by the resend success
   // path and the normal continuation path.
@@ -1168,6 +1225,7 @@ export function createRecoverableStream(
             // never scanned, so fold it through the shared parser before judging —
             // the end of the stream is the last implicit emit.
             const tail = emittedTail + trackDecoder.decode();
+            endedMidFrame = tail.trim().length > 0;
             emittedTail = "";
             const tailScan = scanOpenAiSseText(tail);
             emittedText += tailScan.text;

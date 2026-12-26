@@ -63,11 +63,17 @@ import {
 } from "./requestLoggerSignature";
 import { getResilienceBadges } from "./requestLoggerResilience";
 import {
+  DEFAULT_LOG_FILTER_PREFERENCES,
   DEFAULT_REFRESH_INTERVAL_SEC,
   clampRefreshIntervalSec,
+  hasActiveLogFilters,
+  readSavedLogFilterPreferences,
   readSavedRefreshIntervalSec,
+  writeSavedLogFilterPreferences,
   writeSavedRefreshIntervalSec,
+  type LogFilterPreferences,
 } from "./requestLoggerPreferences";
+import RequestLoggerFilterLayer from "./RequestLoggerFilterLayer";
 
 // Number of call-log rows fetched per page. The viewer grows its window by this
 // amount on "Load more" / infinite scroll so users can browse past the first
@@ -189,6 +195,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       signature: string;
       totals: CallLogTotals;
     } | null>(null);
+    const [hiddenCount, setHiddenCount] = useState(0);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
     const [recording, setRecording] = useState(true);
@@ -223,6 +230,21 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
     const [limit, setLimit] = useState(PAGE_SIZE);
     const [hasMore, setHasMore] = useState(false);
     const [refreshIntervalSec, setRefreshIntervalSec] = useState(DEFAULT_REFRESH_INTERVAL_SEC);
+    // Persistent visibility filters. Start from defaults on the server AND first client
+    // render (no hydration mismatch); fetching waits for the localStorage read below so
+    // the first /api/usage/call-logs request never flashes rows the user has hidden.
+    const [filterPrefs, setFilterPrefs] = useState<LogFilterPreferences>(
+      DEFAULT_LOG_FILTER_PREFERENCES
+    );
+    const [filterPrefsHydrated, setFilterPrefsHydrated] = useState(false);
+    useEffect(() => {
+      setFilterPrefs(readSavedLogFilterPreferences());
+      setFilterPrefsHydrated(true);
+    }, []);
+    const updateFilterPrefs = useCallback((next: LogFilterPreferences) => {
+      writeSavedLogFilterPreferences(next);
+      setFilterPrefs(next);
+    }, []);
     const intervalRef = useRef(null);
     const refreshIntervalSecRef = useRef(DEFAULT_REFRESH_INTERVAL_SEC);
     const detailRequestRef = useRef("");
@@ -309,6 +331,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       if (selectedAccount.startsWith("name:")) params.set("account", selectedAccount.slice(5));
       if (selectedApiKey) params.set("apiKey", selectedApiKey);
       if (correlationIdFilter) params.set("correlationId", correlationIdFilter);
+      if (filterPrefs.hideInternal) params.set("hideInternal", "1");
+      if (filterPrefs.excludedCategories.length > 0) {
+        params.set("excludeCategories", filterPrefs.excludedCategories.join(","));
+      }
       return params.toString();
     }, [
       search,
@@ -318,10 +344,13 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       selectedProvider,
       selectedApiKey,
       correlationIdFilter,
+      filterPrefs,
     ]);
 
     const fetchLogs = useCallback(
       async (showLoading = false) => {
+        // Never issue an unfiltered request before the saved filter prefs are loaded.
+        if (!filterPrefsHydrated) return;
         const requestId = ++listRequestRef.current;
         if (showLoading) setLoading(true);
         try {
@@ -343,6 +372,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               ? previous
               : { query: filterQuery, signature, totals: data.totals };
           });
+          setHiddenCount(data.hiddenCount ?? 0);
           setHasMore(rows.length >= limit);
           const sig = computeLogsSignature(rows);
           if (sig !== logsSignatureRef.current) {
@@ -358,14 +388,15 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
           if (requestId === listRequestRef.current) setLoading(false);
         }
       },
-      [filterQuery, limit]
+      [filterQuery, limit, filterPrefsHydrated]
     );
 
     useEffect(() => {
+      if (!filterPrefsHydrated) return;
       const showLoading = !hasLoadedRef.current;
       hasLoadedRef.current = true;
       fetchLogs(showLoading);
-    }, [fetchLogs]);
+    }, [fetchLogs, filterPrefsHydrated]);
 
     // Fetch provider nodes for display labels
     useEffect(() => {
@@ -466,6 +497,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       selectedProvider,
       selectedApiKey,
       correlationIdFilter,
+      filterPrefs,
     ]);
 
     const loadMore = useCallback(() => {
@@ -968,6 +1000,8 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
       [logs, uniqueApiKeys]
     );
 
+    const visibilityFiltersActive = hasActiveLogFilters(filterPrefs);
+
     const sortDirection = (column: string): "asc" | "desc" | undefined => {
       const mapping = COLUMN_SORT_MAP[column as keyof typeof COLUMN_SORT_MAP];
       if (!mapping) return undefined;
@@ -1068,6 +1102,16 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
             {apiKeyCount > 0 && (
               <Badge size="sm" variant="primary">
                 {apiKeyCount} {t("keys")}
+              </Badge>
+            )}
+            {visibilityFiltersActive && hiddenCount > 0 && (
+              <Badge
+                size="sm"
+                variant="warning"
+                icon="visibility_off"
+                data-testid="log-hidden-count"
+              >
+                {t("hiddenRows", { count: hiddenCount })}
               </Badge>
             )}
           </div>
@@ -1294,6 +1338,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               </Button>
             ))}
 
+            {/* Persistent visibility filters (Hide internal / Hide embeddings / Categories) */}
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+            <RequestLoggerFilterLayer prefs={filterPrefs} onChange={updateFilterPrefs} />
+
             {/* Divider */}
             {loadedProviders.length > 0 && (
               <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
@@ -1351,7 +1399,7 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, RequestLoggerV2Initial
               retryLabel={tCommon("retry")}
               onRetry={() => fetchLogs(true)}
             />
-          ) : logs.length === 0 ? (
+          ) : logs.length === 0 && (!visibilityFiltersActive || hiddenCount === 0) ? (
             <EmptyState icon="receipt_long" title={t("noLogs")} className="min-h-[460px]" />
           ) : sortedLogs.length === 0 ? (
             <EmptyState icon="search_off" title={t("noMatchingLogs")} className="min-h-[460px]" />

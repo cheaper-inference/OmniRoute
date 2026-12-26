@@ -4,7 +4,7 @@
  * Chat completions stay on SyntxExecutor. This handler only serves
  * /v1/images/generations and /v1/images/edits.
  */
-import { saveImageErrorResult, saveImageSuccessResult } from "../../imageGeneration.ts";
+import { saveImageErrorResult, saveImageSuccessResult } from "../../imageResult.ts";
 import {
   SyntxMediaError,
   decodeDataUrlBounded,

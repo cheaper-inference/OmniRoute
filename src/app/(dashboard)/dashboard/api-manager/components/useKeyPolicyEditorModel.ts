@@ -3,7 +3,8 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { getProviderDisplayName } from "@/lib/display/names";
-import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
+import { createModelSearch } from "@/shared/utils/modelCatalogSearch";
+import { compareTr } from "@/shared/utils/turkishText";
 import { restoreProviderScopeSelection } from "../apiManagerPageUtils";
 import {
   withClaudeCodeDefaultModel,
@@ -266,15 +267,11 @@ function useModelSelection(
 
   const filteredModelsByProvider = useMemo((): ProviderGroup[] => {
     if (!searchModel.trim()) return modelsByProvider;
+    const matchesQuery = createModelSearch(searchModel);
     return modelsByProvider
       .map(([provider, models]): ProviderGroup => [
         provider,
-        models.filter(
-          (m) =>
-            matchesSearch(m.id, searchModel) ||
-            matchesSearch(m.name || "", searchModel) ||
-            matchesSearch(provider, searchModel)
-        ),
+        models.filter((m) => matchesQuery([m.id, m.name, provider])),
       ])
       .filter(([, models]) => models.length > 0);
   }, [modelsByProvider, searchModel]);

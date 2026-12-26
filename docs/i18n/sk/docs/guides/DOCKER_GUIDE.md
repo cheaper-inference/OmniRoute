@@ -229,34 +229,34 @@ Súvisiace premenné prostredia:
 docker compose up -d --scale redis=0
 ```
 
-## Produkčný Compose
+## Production Compose
 
-Ak chcete spustiť izolovanú produkčnú zostavu súbežne s vývojovou zostavou, použite `docker-compose.prod.yml`.
+Pre izolovanú produkčnú snímku spustenú spolu s vývojom použite `docker-compose.prod.yml`.
 
-| Detail                     | Hodnota                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------ |
-| Súbor                      | `docker-compose.prod.yml`                                                                        |
-| Predvolený port dashboardu | `PROD_DASHBOARD_PORT=20130` (mapovaný na interný `${DASHBOARD_PORT:-20128}`)                     |
-| Predvolený port API        | `PROD_API_PORT=20131`                                                                            |
-| Obraz                      | `omniroute:prod` (zostavený z cieľa `runner-cli`)                                                |
-| Kontajner Redis            | `omniroute-redis-prod` (`redis:8.6.2`, vyhradený zväzok `redis-prod-data`)                       |
-| Dátový zväzok              | `omniroute-prod-data` (pomenovaný, zachovaný medzi opätovnými zostaveniami)                      |
-| Kontroly stavu             | `node healthcheck.mjs` + `redis-cli ping`, pričom `depends_on` je podmienené stavom služby Redis |
+| Detail                         | Hodnota                                                                                      |
+| ------------------------------ | -------------------------------------------------------------------------------------------- |
+| Súbor                          | `docker-compose.prod.yml`                                                                    |
+| Predvolený port palubnej dosky | `PROD_DASHBOARD_PORT=20130` (mapované na interné `${DASHBOARD_PORT:-20128}`)                 |
+| Predvolený port API            | `PROD_API_PORT=20131`                                                                        |
+| Obrázok                        | `omniroute:prod` (postavené z cieľa `runner-cli` )                                           |
+| Redis kontajner                | `omniroute-redis-prod` (`redis:8.8.5`, vyhradený objem `redis-prod-data` )                   |
+| Objem dát                      | `omniroute-prod-data` (pomenovaný, pretrvávajúci počas prestavieb)                           |
+| Zdravotné kontroly             | `node healthcheck.mjs` + `redis-cli ping`, pričom `depends_on` je hradlované na zdraví Redis |
 
-Použitie:
+Ako používať:
 
 ```bash
-# Zostavenie a spustenie produkčného stacku
+# Build & start the production stack
 docker compose -f docker-compose.prod.yml up -d --build
 
-# Priebežné sledovanie protokolov
+# Stream logs
 docker compose -f docker-compose.prod.yml logs -f
 
-# Zastavenie a odstránenie stacku (zväzky sa zachovajú)
+# Tear down (keep volumes)
 docker compose -f docker-compose.prod.yml down
 ```
 
-Produkčný stack beží paralelne s vývojovou zostavou compose (používa odlišné názvy kontajnerov, porty a zväzky), takže môžete pokračovať v lokálnom vývoji, zatiaľ čo produkčná zostava zostáva spustená.
+Zásobník produktov beží paralelne s prípravou dev (rôzne názvy kontajnerov, porty a zväzky), takže môžete pokračovať v lokálnej iterácii, zatiaľ čo produkcia zostáva v prevádzke.
 
 ## Dockerfile Stages
 
@@ -459,10 +459,10 @@ Panely tunelov koncových bodov (Cloudflare, Tailscale, ngrok) je možné zobraz
 
 ## Značky obrázkov
 
-| Obrázok                      | Tag      | Veľkosť  | Popis                                                     |
-| ---------------------------- | -------- | -------- | --------------------------------------------------------- |
-| `cheaperinference/omniroute` | `latest` | ~ 250 MB | Najvyššie** zverejnené** stabilný SemVer (nie git `main`) |
-| `cheaperinference/omniroute` | `3.8.54` | ~ 250 MB | Pripnite túto triedu značky pre GitOps                    |
+| Obrázok                      | Tag      | Veľkosť               | Popis                                                     |
+| ---------------------------- | -------- | --------------------- | --------------------------------------------------------- |
+| `cheaperinference/omniroute` | `latest` | ~ 530 MB komprimovaný | Najvyššie** zverejnené** stabilný SemVer (nie git `main`) |
+| `cheaperinference/omniroute` | `3.8.54` | ~ 530 MB komprimovaný | Pripnite túto triedu značky pre GitOps                    |
 
 Rovnaké obrázky sú publikované v troch úložiskách s rovnakými súhrnmi podľa architektúry: `cheaperinference/omniroute` (Docker Hub, organizácia Cheaper Inference, od 3.8.53), `ghcr.io/cheaper-inference/omniroute` a staršia verzia `diegosouzapw/omniroute`, ktorá uchováva svoju históriu sťahovania a stále prijíma každé vydanie. Existujúce nasadenia `diegosouzapw/omniroute` sa neustále aktualizujú; prepnutie názvu obrázka je voliteľné. Kanál `:next` / `:next-web` pred vydaním nižšie je zverejnený len pre `diegosouzapw/omniroute` a GHCR.
 

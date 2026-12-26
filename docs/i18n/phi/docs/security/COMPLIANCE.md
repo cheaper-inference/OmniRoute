@@ -101,29 +101,22 @@ Ginagawa ang mga index sa `timestamp`, `action`, `actor`, `resource_type`,
 `status`, at `request_id`. Ang mga nawawalang column sa mga legacy DB ay idinaragdag sa pamamagitan ng
 `ALTER TABLE` kapag kinakailangan.
 
-## Retention at Cleanup
+## Pagpapanatili at Paglilinis
 
-Dalawang magkahiwalay na panahon ng retention ang sinusunod:
+Dalawang magkahiwalay na retention window ang pinarangalan:
 
 | Env var                     | Default  | Nalalapat sa                                                      |
 | --------------------------- | -------- | ----------------------------------------------------------------- |
 | `APP_LOG_RETENTION_DAYS`    | `7`      | `audit_log`, `mcp_tool_audit`                                     |
 | `CALL_LOG_RETENTION_DAYS`   | `7`      | `usage_history`, `call_logs`, `proxy_logs`, `request_detail_logs` |
-| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Pag-trim ayon sa limitasyon ng row para sa `call_logs`            |
-| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Pag-trim ayon sa limitasyon ng row para sa `proxy_logs`           |
+| `CALL_LOGS_TABLE_MAX_ROWS`  | `100000` | Row-cap trim para sa `call_logs`                                  |
+| `PROXY_LOGS_TABLE_MAX_ROWS` | `100000` | Row-cap trim para sa `proxy_logs`                                 |
 
-Pinapatakbo ng `cleanupExpiredLogs()` ang proseso ng retention. Tinatawag ito sa pagsisimula ng server
-mula sa `src/instrumentation-node.ts`. Ang bawat pagtakbo ay nagla-log ng
-`compliance.cleanup` audit event kasama ang bilang ng mga naburang entry sa bawat table. Ang pag-trim ng proxy/call
-log ay ginagawa nang batch (`BATCH_SIZE = 5000`) upang maiwasan ang matagal na write lock.
+pinapatakbo `cleanupExpiredLogs()` ang retention pass. Ito ay naka-iskedyul pagkatapos ng pagsisimula ng server mula sa `src/instrumentation-node.ts` nang hindi hinihintay, kaya ang startup ay hindi naghihintay para sa isang malaking expired `usage_history` backlog na ma-roll up at matanggal. Ang pass ay tumatakbo sa background ng isang UTC araw bawat statement at magbubunga sa pagitan ng mga araw (ang bawat araw na rollup at delete ay gumaganap pa rin nang sabay-sabay sa SQLite), at ang naka-iskedyul na retention pass ay nagse-serialize sa likod nito sa halip na mag-overlap. Ang bawat pagtakbo ay nagla-log ng isang `compliance.cleanup` audit event na may per-table delete counts, at ang usage-history pass ay nag-log ng isang progress line bawat natanggal na araw. Ang proxy log trimming ay batched (`BATCH_SIZE = 5000`) upang maiwasan ang mahabang write lock. Ang mga nag-expire na `call_logs` na row at row sa ibabaw ng `call_logs` cap ay tinatanggal nang 500 sa bawat pagkakataon. Ang pass ay magbubunga sa loop ng kaganapan pagkatapos ng bawat isa sa mga batch na ito, kaya ang mga kahilingan ay inihahatid sa pagitan.
 
-Ang manu-manong cleanup ng history ng request ay hiwalay sa retention. Tinatawag ng pahina ng Request Logs
-ang `POST /api/settings/purge-request-history`, na nagbubura sa `call_logs`,
-legacy na `request_detail_logs`, at mga lokal na artifact ng request sa ilalim ng
-`${DATA_DIR}/call_logs/`.
+Ang manu-manong kahilingan-paglilinis ng kasaysayan ay hiwalay sa pagpapanatili. Ang pahina ng Mga Log ng Kahilingan ay tumatawag ng `POST /api/settings/purge-request-history`, na nagtatanggal ng `call_logs`, legacy `request_detail_logs`, at mga artifact ng lokal na kahilingan sa ilalim ng `${DATA_DIR}/call_logs/`.
 
-Ang mga default ay tinukoy sa `src/lib/logEnv.ts`
-(`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
+Ang mga default ay tinukoy sa `src/lib/logEnv.ts` (`DEFAULT_APP_LOG_RETENTION_DAYS = 7`, `DEFAULT_CALL_LOG_RETENTION_DAYS = 7`).
 
 ## `noLog` Opt-Out (bawat API key)
 

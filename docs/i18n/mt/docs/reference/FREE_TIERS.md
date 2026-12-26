@@ -16,13 +16,13 @@ Dawn iċ-ċifri jiddeskrivu kontijiet separati ta’ partijiet terzi u kundizzjo
 
 | Metriku                                                 | Tokens / xahar        | Tifsira                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Għotja rikorrenti dokumentata (stabbli)**             | **~ 111M**            | Saff ħieles** pools** (katalgu għal kull mudell), kull ġabra kondiviża magħduda** darba** . Is-sors dirett wara `/api/free-tier/summary` u l-paġna Free-Tier Budget tad-dashboard.** Uża dan in-numru.**                                                                         |
-| **+ l-ewwel xahar b'krediti ta' signup**                | **~ 111M**            | Krediti ta' reġistrazzjoni ta' darba + stabbli, imnaqqsa għal kull kont.** L-ewwel xahar biss** — ma jirripetix.** Illum hija daqs iċ-ċifra kostanti:** l-ebda kreditu ta' reġistrazzjoni fil-katalgu m'għandu ammont ta' token pubbliku, għalhekk l-ebda wieħed ma huwa miżjud. |
+| **Għotja rikorrenti dokumentata (stabbli)**             | **~ 135M**            | Saff ħieles** pixxini** (katalgu għal kull mudell), kull ġabra kondiviża magħduda** darba** . Is-sors dirett wara `/api/free-tier/summary` u l-paġna Free-Tier Budget tad-dashboard.** Uża dan in-numru.**                                                                       |
+| **+ l-ewwel xahar b'krediti ta' signup**                | **~ 266M**            | Krediti ta' reġistrazzjoni ta' darba + stabbli, imnaqqsa għal kull kont.** L-ewwel xahar biss** — ma jirripetix.** Illum hija daqs iċ-ċifra kostanti:** l-ebda kreditu ta' reġistrazzjoni fil-katalgu m'għandu ammont ta' token pubbliku, għalhekk l-ebda wieħed ma huwa miżjud. |
 | **+ b'xejn b'mod permanenti, l-ebda limitu ppubblikat** | _mhux kwantifikabbli_ | `glm-cn` (GLM-4-Flash), `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini` — reali rikorrenti access, rate/concurrency-limited,** ebda token cap biex jgħodd** . Elenkat, qatt magħqud (li jingħadduhom `RPM×24/7` hija l-inflazzjoni li nirrifjutaw).                 |
 | **+ depożitu-unlock boost**                             | **+~ 24M**            | A darba** $10** OpenRouter top-up jgħolli l-pool ħieles tiegħu minn 50 → 1000 req/day. Irrapurtat separatament sabiex qatt ma jintefaħ in-numru stabbli.                                                                                                                         |
-| **+ wara kontroll tal-identità re;jonali**              | **+~ 7M**             | `modelscope` (Alibaba Cloud vinkolanti + kontinentali-Ċina verifika tal-isem reali). Kwota rikorrenti reali, esposta bħala `gatedRecurringTokens` / `gatedProviders` u fuq id-dashboard. Qatt mqassra fit-titlu: +~ 7M wara l-verifika tal-identità reġjonali.                   |
+| **+ wara kontroll tal-identità re;jonali**              | **+~ 12M**            | `modelscope` (Alibaba Cloud vinkolanti + kontinentali-Ċina verifika tal-isem reali). Kwota rikorrenti reali, esposta bħala `gatedRecurringTokens` / `gatedProviders` u fuq id-dashboard. Qatt mqassra fit-titlu: +~ 12M wara l-verifika tal-identità reġjonali.                  |
 
-**Titlu onest:** _Katalgi OmniRoute**~ 111M tokens b'xejn** xahar li tista' fil-fatt tuża, minn 26 pool b'kwota ppubblikata, flimkien ma' denb twil ta' fornituri bla limitu permanenti mingħajr limitu. RTK + Il-kompressjoni ta' Caveman (15–95% iffrankar ta' tokens) tinfirex aktar._
+**Titlu onest:** _Katalgi OmniRoute**~ 135M tokens b'xejn** xahar li tista' fil-fatt tuża, minn 34 pool bi kwota ppubblikata, flimkien ma' denb twil ta' fornituri bla limitu permanenti mingħajr limitu. RTK + Il-kompressjoni ta' Caveman (15–95% iffrankar ta' tokens) tinfirex aktar._
 
 > _Noti storiċi. Iċ-ċifri hawn taħt jiddeskrivu l-katalgu f'dak iż-żmien; mhumiex in-numri tal-lum._
 >
@@ -36,7 +36,7 @@ Dawn iċ-ċifri jiddeskrivu kontijiet separati ta’ partijiet terzi u kundizzjo
 >
 > **Aġġornata fil-2026-11-09 (#19334):** `ollama-cloud` tneħħa mill-katalgu b'xejn wara Ollama temm il-livell ħieles tiegħu u biddel il-mudelli kollha tas-sħab għal pay-as-you-go.
 >
-> **Ikkoreġut fl-2026-09-03 (#11773):** `cerebras` ġie kklassifikat mill-ġdid minn għotja rikorrenti 30M/mo (prova tokens/day 1M bla karta l-antika) għal kreditu ta’ reġistrazzjoni ta’ $5 ta’ darba li jeħtieġ metodu ta’ ħlas. L-istess regola ta onestà bhal LongCat.
+> **Ikkoreġut fl-2026-09-03 (#11773):** `cerebras` ġie kklassifikat mill-ġdid minn għotja rikorrenti 30M/mo (prova tokens/day 1M bla karta l-antika) għal kreditu ta’ reġistrazzjoni ta’ $5 ta’ darba li jeħtieġ metodu ta’ ħlas. L-istess regola ta' onestà bhal LongCat.
 >
 > **Plus xKiro (2026-09-03):** il-ġabra `xkiro-free` ġdida (150M/mo) żżid il-35 ċavetta tal-grupp rikorrenti. Felo Web jibqa' eskluż filwaqt li provenance/licensing tiegħu derivat mill-GPL jibqa' fuq HOLD. Dak iż-żmien is-sors irrapporta 34 ċwievet tal-pool u 1.62 biljun tokens fix-xahar (stable).
 
@@ -44,7 +44,7 @@ L-akbar** dokumentat** kontributuri għaċ-ċifra reali llum: `groq` 24M (4 tapp
 
 ## Korrezzjoni, Novembru 2026
 
-Sa dan ir-rilaxx, din il-paġna u ż- README qalu 1.62 biljun tokens b'xejn fix-xahar. Dak kien ħażin. Erba 'pools iġorru 93% minnha, u l-erba' kienu nbidlu fil-fornitur filwaqt li l-katalgu tagħna baqa' l-istess. Iċ-ċifra reali llum hija ~ 111M tokens b'xejn fix-xahar. It-tabella tpoġġi dak li nbidel f'kull fornitur ħdejn dak li aħna ħażinna.
+Sa dan ir-rilaxx, din il-paġna u ż- README qalu 1.62 biljun tokens b'xejn fix-xahar. Dak kien ħażin. Erba 'pools iġorru 93% minnha, u l-erba' kienu nbidlu fil-fornitur filwaqt li l-katalgu tagħna baqa' l-istess. Iċ-ċifra reali llum hija ~ 135M tokens b'xejn fix-xahar. It-tabella tpoġġi dak li nbidel f'kull fornitur ħdejn dak li aħna ħażinna.
 
 | Dak li nbidel fil-fornitur (data, sors)                                                                                                       | Dak li konna ħażin (x'inhu, minn meta)                                                                 |
 | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -73,7 +73,7 @@ Ringiela tgħodd għall-figuri ħielsa meta dan kollu jgħodd:
 
 Xi jfisser kull għadd pubbliku:
 
-- **Fornituri b'aċċess b'xejn** (50 illum: 47 b'ċavetta API, 2 mingħajr ċavetta, 1 permezz ta' kont ta' għodda): fornituri b'mill-inqas ringiela ta' katalogu waħda li tagħti aċċess b'xejn, skond kif tasal għaliha.
+- **Fornituri b'aċċess b'xejn** (78 illum: 75 b'ċavetta API, 1 mingħajr ċavetta, 2 permezz ta' kont ta' għodda): fornituri b'mill-inqas ringiela ta' katalogu waħda li tagħti aċċess b'xejn, skond kif tasal għaliha.
 - **Ringieli tal-katalogu b'aċċess ħieles** (214 illum): ringiela waħda għal kull fornitur u mudell.
 - **Pools bi kwota ppubblikata** (12 illum): il-kwoti kondiviżi wara ċ-ċifra reali, kull waħda magħduda darba.
 - **Mudelli distinti b'xejn** (185 illum): ir-ringieli miġbura skond il-mudell ID.
@@ -85,9 +85,9 @@ Kull għadd huwa katalogat, mhux ittestjat għal kull sejħa: jgħid dak li jele
 
 Tliet ċifri ġejjin mill-istess katalgu, verifikati fl-2026-11-23:
 
-- **Il-figura reali, ~ 111M tokens b'xejn fix-xahar.** Kull kwota kondiviża tingħadd darba, għalhekk ħames mudelli wara allowance waħda ta' kuljum huma allowance waħda. Dan huwa dak li kont wieħed f'kull fornitur jista 'attwalment juża. Il-krediti ta' reġistrazzjoni ma jżidu xejn magħha llum.
-- **Il-figura l-kbira, ~ 11.7B magħquda ringiela b'ringiela** , ntemmet offerti inklużi. Dan huwa l-mod kif jgħoddu katalgi oħra. Kważi kollha hija storja: 94.2% minn offerti li m'għadhomx jeżistu. Iż README jimmarka din il-figura b'asterisk. In-nota ta' qiegħ il-paġna tagħha tagħti t-tikketta tas-somma ta' ringiela, iċ-ċifra reali u link għal din it-taqsima.
-- **Il-katalgu ħaj, ~ 650M miġbura għal kull ringiela ħaj** : l-istess somma ringiela b'ringiela mingħajr l-offerti mitmuma.
+- **Il-figura reali, ~ 135M tokens b'xejn fix-xahar.** Kull kwota kondiviża tingħadd darba, għalhekk ħames mudelli wara allowance waħda ta' kuljum huma allowance waħda. Dan huwa dak li kont wieħed f'kull fornitur jista 'attwalment juża. Il-krediti ta' reġistrazzjoni ma jżidu xejn magħha llum.
+- **Il-figura l-kbira, ~ 11.8B magħquda ringiela b'ringiela** , ntemmet offerti inklużi. Dan huwa l-mod kif jgħoddu katalgi oħra. Kważi kollha hija storja: 94.2% minn offerti li m'għadhomx jeżistu. Iż README jimmarka din il-figura b'asterisk. In-nota ta' qiegħ il-paġna tagħha tagħti t-tikketta tas-somma ta' ringiela, iċ-ċifra reali u link għal din it-taqsima.
+- **Il-katalgu ħaj, ~ 680M miġbura għal kull ringiela ħaj** : l-istess somma ringiela b'ringiela mingħajr l-offerti mitmuma.
 
 Il-metodu filliera b'ringiela (`row-sum-v1`) isegwi erba' regoli:
 
@@ -104,6 +104,7 @@ Fornituri li l-offerta bla ħlas tagħhom spiċċat jew ma setgħetx tiġi kkonf
 
 | Fornitur                 | Peress li  | Għaliex                                                                                                    | Sors                                                   |
 | ------------------------ | ---------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| `logfare`                | 2026-12-17 | Kumpannija mitfija (sit u API dlam); fornitur jitneħħa għal kollox                                         | logfare.ai                                             |
 | `mistral`                | 2026-11-23 | Il-mod liberu m'għadux jinkludi aċċess API                                                                 | docs.mistral.ai (limiti ta' użu)                       |
 | `nara`                   | 2026-11-23 | Il-pjan b'xejn ma jelenka l-ebda mudelli                                                                   | `router.bynara.id/api/plans`                           |
 | `llm7`                   | 2026-11-23 | L-ebda paġna uffiċjali ma tippubblika kwota b'xejn                                                         | sit tal-fornitur                                       |
@@ -127,7 +128,7 @@ Fornituri li l-offerta bla ħlas tagħhom spiċċat jew ma setgħetx tiġi kkonf
 | `gitlawb`, `gitlawb-gmi` | 2026-05-24 | MiMo ħielsa revokata; Il-promozzjoni ta' Nemotron intemmet fl-2026-06 (verifikata mill-ġdid fl-2026-06-18) | paġna tal-fornitur                                     |
 | `aimlapi`                | 2026-06-18 | Saff b'xejn waqaf                                                                                          | paġna tal-fornitur                                     |
 | `yi`                     | 2026-06-18 | Yi-Light irtirat, pay-as-you-go                                                                            | paġna tal-fornitur                                     |
-| `featherless-ai`         | 2026-06    | L-ebda livell ħieles kurrenti                                                                              | paġna tal-fornitur                                     |
+| `featherless-ai`         | 2026-06    | L-ebda livell ħieles attwali                                                                               | paġna tal-fornitur                                     |
 | `chipotle`               | 2026-09-15 | Il-widget taċ-chat warajh iwieġeb 404 fuq kull rotta (#13131, #4037)                                       | amelia.chipotle.com                                    |
 
 `iflytek` / `sparkdesk` jibqgħu elenkati b'nota ta' kawtela ToS: Spark Lite huwa b'xejn, iżda ż- ToS jirrestrinġi l-użu ta' proxy u relay.
@@ -189,7 +190,7 @@ apposta.
 ## Metodoloġija u twissijiet
 
 - In-numri huma** upper-bound stimi** mil-limiti dokumentati ta' kull fornitur ta' saff ħieles, ikkontrollati l-aħħar** 2026-11-23** għal kull ringiela bi kwota. Il-livelli b'xejn jinbidlu kontinwament — jerġgħu jivverifikaw qabel ma sserraħ fuq figura.
-- **Għal xiex dħul tabilħaqq.** L-ebda dħul ma jġorr klassifikazzjoni ta' kunfidenza għal kull ringiela, u ż- API ma sservi xejn — tittratta kull figura hawn fuq bħala stima tal-istess kwalità mhux iddikjarata. Żewġ fatti huma differenti, minħabba li huma kkurati bl-idejn aktar milli dedotti: 89 daħla jġorru hard stop dokumentat b'mod indipendenti (39 minnhom ir-ringieli xKiro, li kollha jaqsmu konċessjoni waħda ta 'kuljum), u 41 daħla jġorru żvelar ta' taħriġ fil-pront. `hardStopGuaranteed` huwa ssettjat biss meta t-termini tal-fornitur stess jgħidu li l-qbiż tal-allowance b'xejn jirrifjuta t-talba aktar milli siekta jibda jħallak, bis-sors f'kumment ħdejn id-dħul; qatt ma hija default għal `true`, u dħul li ħadd ma vverifika ma jibqax issettjat. Allura bandiera hard-stop nieqsa tfisser "mhux stabbilit", mhux "magħruf li jkollok kont".** mod STRICT** (l-opt-in `freeAccessPolicy=strict` routing guard) jafda biss entrati li jġorru l-bandiera; kull saff ħieles ieħor huwa eskluż bħala `no-hard-stop` (ara `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Meta l-gwardja tiffiltra pool, ir-reġistru viżibbli mill-operatur jirrapporta kemm l-għadd tal-esklużjoni kif ukoll is-sehem `no-hard-stop` tiegħu.
+- **Għal xiex dħul tabilħaqq.** L-ebda dħul ma jġorr klassifikazzjoni ta' kunfidenza għal kull ringiela, u ż- API ma sservi xejn — tittratta kull figura hawn fuq bħala stima tal-istess kwalità mhux iddikjarata. Żewġ fatti huma differenti, minħabba li huma kkurati bl-idejn aktar milli dedotti: 89 daħla jġorru hard stop dokumentat b'mod indipendenti (39 minnhom ir-ringieli xKiro, li kollha jaqsmu konċessjoni waħda ta 'kuljum), u 67 daħla jġorru żvelar ta' taħriġ fil-pront. `hardStopGuaranteed` huwa ssettjat biss meta t-termini tal-fornitur stess jgħidu li l-qbiż tal-allowance b'xejn jirrifjuta t-talba aktar milli siekta jibda jħallak, bis-sors f'kumment ħdejn id-dħul; qatt ma hija default għal `true`, u dħul li ħadd ma vverifika ma jibqax issettjat. Allura bandiera hard-stop nieqsa tfisser "mhux stabbilit", mhux "magħruf li jkollok kont".** mod STRICT** (l-opt-in `freeAccessPolicy=strict` routing guard) jafda biss entrati li jġorru l-bandiera; kull saff ħieles ieħor huwa eskluż bħala `no-hard-stop` (ara `open-sse/services/autoCombo/strictZeroCostFilter.ts`). Meta l-gwardja tiffiltra pool, ir-reġistru viżibbli mill-operatur jirrapporta kemm l-għadd tal-esklużjoni kif ukoll is-sehem `no-hard-stop` tiegħu.
 - `estMonthlyFreeTokens` = tokens rikorrenti kull xahar biss.** Krediti ta' reġistrazzjoni ta' darba ma jerġgħux iseħħu** u jgħodd bħala 0. Il-livelli maqtugħin huma wkoll 0.
 - Daily token cap → `monthly = daily × 30`. RPD biss iddokumentat → `RPD × ~800 output tokens × 30`. Biss RPM/TPM (l-ebda limitu ta’ kuljum) →** bla limitu** (ara hawn taħt).
 - **Aċċess b'xejn, iżda l-ebda token cap ippubblikat** (`glm-cn`, `tencent`, `baidu`, `kilo-gateway`, `opencode-zen`, `gemini`, `nvidia`): dawn huma rate/concurrency-limited. Aħna nikklassifikawhom `recurring-uncapped` u** qatt somma minnhom** — multiplikazzjoni `RPM × 24/7 × 30d` tipproduċi limitu fantasija (l-inflazzjoni aħna nirrifjutaw). NVIDIA's API huwa użu ta' prova biss; ara ToS caveat taghha hawn taht.
@@ -205,9 +206,9 @@ Il-biċċa l-kbira taċ-ċifri ta '"tokens b'xejn fix-xahar" f'dan l-ispazju hum
 
 - **Kull pool kondiviż jingħadd darba.** Ħames mudelli wara allowance waħda huma allowance waħda, mhux ħamsa. Il-qari ringiela b'ringiela tal-istess katalogu, u għaliex nipprintjawh, jinsab fuq [Kif ngħoddu](#how-we-count).
 - **Il-limiti ta 'kuljum huma konvertiti, ir-rati mhumiex.** Kap tokens/day dokumentat isir `× 30`; limitu requests/day dokumentat isir `RPD × ~800 tokens × 30`; fornitur li jippubblika biss talbiet għal kull minuta għandu** le** ċifra ta' kull xahar u hija elenkata bħala _uncapped_, qatt magħquda. Il-multiplikazzjoni ta' limitu ta' rata 24/7 hija l-inflazzjoni li nirrifjutaw.
-- **Il-kwoti wara kontroll tal-identità reġjonali huma murija apparti** (`+~7M behind regional identity verification`), għax ħafna mill-qarrejja ma jistgħux jużawhom.
+- **Il-kwoti wara kontroll tal-identità reġjonali huma murija apparti** (+~ 12M wara l-verifika tal-identità reġjonali), għax il-biċċa l-kbira tal-qarrejja ma jistgħux jużawhom.
 - **Il-krediti ta' reġistrazzjoni huma ta' l-ewwel xahar biss** u rrappurtati bħala t-tieni figura, qatt mħallta fin-numru stabbli.
-- **X'jagħmel il-kontroll tad-dokumenti.** `npm run check:docs-counts` (mod ta’ rilaxx) jerġa’ jikkalkula ċ-ċifra reali, iċ-ċifra tal-ewwel xahar u ż-żewġ somom ringiela b’ringiela mill-katalgu, u tfalli meta README, din il-paġna jew il-Gwida tal-Livelli Ħieles jistampaw valur differenti jew jistampaw iċ-ċifra kbira mingħajr it-tikketta tagħha u dik reali. Il-karta tal-baġit hija miġbuda mill-ġdid mill-istess fatti fil-ħruġ.
+- **X'jagħmel il-kontroll tad-dokumenti.** `npm run check:docs-counts` (mod ta’ rilaxx) jerġa’ jikkalkula ċ-ċifra reali, iċ-ċifra tal-ewwel xahar u ż-żewġ somom ringiela b’ringiela mill-katalgu, u tfalli meta README, din il-paġna jew il-Gwida tal-Livelli Ħieles jistampaw valur differenti jew jistampaw iċ-ċifra kbira mingħajr it-tikketta tagħha u dik reali. Il-karta tal-baġit tinġibed mill-ġdid mill-istess fatti mal-ħruġ.
 
 ---
 
@@ -316,148 +317,179 @@ Il-biċċa l-kbira taċ-ċifri ta '"tokens b'xejn fix-xahar" f'dan l-ispazju hum
 
 ---
 
-## Saff ħieles għal kull fornitur (katalogu awditjat 2026-12-04)
+## Saff ħieles għal kull fornitur (katalogu awditjat 2026-12-16)
 
 > Ġenerat mill-katalgu għal kull mudell (`open-sse/config/freeModelCatalog.data.ts`) mill-aġġornament derivat. Biex tbiddel ringiela, ibdel il-katalgu; edits hawn huma miktuba fuqhom. Ringieli b'total ta' tokens pubbliku kull xahar jiġu l-ewwel, l-ogħla total l-ewwel. Imbagħad jiġu offerti mhux limitati bl-ogħla kreditu tal-ewwel xahar, offerti rikorrenti mingħajr total pubbliku ta' kull xahar mill-fornitur ID, offerti ta' kreditu rikorrenti mill-fornitur ID, krediti ta' reġistrazzjoni bl-ogħla kreditu tal-ewwel xahar, u offerti mingħajr ċavetta mill-fornitur ID. Ammonti ugwali huma ordnati mill-fornitur ID, bil-krediti neqsin l-aħħar. `uncapped*` tfisser aċċess bla ħlas rikorrenti mingħajr limitu ta’ token ippubblikat u ma jikkontribwixxi l-ebda tokens ta’ kull xahar għat-total pubbliku. `not counted` tfisser offerta rikorrenti m'għandha l-ebda kwota pubblika ta' kull xahar pożittiva fil-katalgu. `not counted` segwit minn (`avoid`) jimmarka kwoti rikorrenti esklużi mill-verdett tagħhom ToS. `behind a … check` tfisser kull rekord b'xejn għall-fornitur huwa gated, bl-ewwel gate applikabbli murija. `—` ifisser li l-katalgu m'għandu l-ebda ammont ta' token pubbliku għal dik iċ-ċellula. Fornituri li l-offerta tagħhom intemmet huma fil- [livell Imneħħi/mhux b'xejn](#removed--no-free-tier).
 
-| Fornitur         | Tip liberu                | Real tokens/mo                       | Kreditu tal-ewwel xahar | ToS          | Mudelli |
-| ---------------- | ------------------------- | ------------------------------------ | ----------------------- | ------------ | ------- |
-| `groq`           | rikorrenti                | ~ 24M (4 tappijiet għal kull mudell) | —                       | kawtela      | 4       |
-| `cloudflare-ai`  | rikorrenti                | ~ 23M                                | —                       | kawtela      | 6       |
-| `xkiro`          | rikorrenti                | ~ 15M                                | —                       | kawtela      | 38      |
-| `plugsky`        | rikorrenti                | ~ 7.5M                               | —                       | kawtela      | 2       |
-| `zylo-api`       | rikorrenti                | ~ 6M                                 | —                       | kawtela      | 10      |
-| `requesty`       | rikorrenti                | ~ 4.8M                               | —                       | kawtela      | 5       |
-| `routeway`       | rikorrenti                | ~ 4.8M                               | —                       | kawtela      | 7       |
-| `gitlawb`        | rikorrenti                | ~ 3.6M                               | —                       | ok           | 1       |
-| `onomeo`         | rikorrenti                | ~ 3.5M                               | —                       | kawtela      | 6       |
-| `meldport`       | rikorrenti                | ~ 3M                                 | —                       | kawtela      | 6       |
-| `dgrid`          | rikorrenti                | ~ 2.4M                               | —                       | kawtela      | 1       |
-| `naga-ac`        | rikorrenti                | ~ 2.4M                               | —                       | kawtela      | 13      |
-| `lucidity`       | rikorrenti                | ~ 1.9M                               | —                       | kawtela      | 8       |
-| `bazaarlink`     | rikorrenti                | ~ 1.4M                               | —                       | kawtela      | 1       |
-| `kenari`         | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 15      |
-| `kiosapi`        | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 3       |
-| `meganova-ai`    | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 8       |
-| `openrouter`     | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 10      |
-| `septor`         | rikorrenti                | ~ 1.2M                               | —                       | kawtela      | 47      |
-| `cohere`         | rikorrenti                | ~ 800K                               | —                       | kawtela      | 6       |
-| `free-ai`        | rikorrenti                | ~ 800K                               | —                       | ok           | 10      |
-| `sambanova`      | rikorrenti                | ~ 480K                               | —                       | kawtela      | 2       |
-| `morph`          | rikorrenti                | ~ 160K                               | —                       | ok           | 2       |
-| `gemini`         | bla limitu                | bla limitu\*                         | —                       | kawtela      | 4       |
-| `gizmo`          | bla limitu                | wara kontroll tar-reġjun             | —                       | kawtela      | 6       |
-| `glm`            | bla limitu                | bla limitu\*                         | —                       | ok           | 2       |
-| `iflytek`        | bla limitu                | bla limitu\*                         | —                       | evita        | 1       |
-| `kilo-gateway`   | bla limitu                | bla limitu\*                         | —                       | kawtela      | 4       |
-| `nlpcloud`       | bla limitu                | bla limitu\*                         | —                       | evita        | 1       |
-| `nvidia`         | bla limitu                | bla limitu\*                         | —                       | kawtela      | 1       |
-| `sealion`        | bla limitu                | bla limitu\*                         | —                       | ok           | 5       |
-| `sparkdesk`      | bla limitu                | bla limitu\*                         | —                       | kawtela      | 1       |
-| `tokenharbor`    | bla limitu                | bla limitu\*                         | —                       | kawtela      | 2       |
-| `aion`           | rikorrenti                | wara karta check                     | —                       | ok           | 6       |
-| `kiro`           | rikorrenti                | mhux maghdud (`avoid`)               | —                       | evita        | 7       |
-| `modelscope`     | rikorrenti                | wara kontroll tal-identità reġjonali | —                       | kawtela      | 2       |
-| `nara`           | rikorrenti                | wara Telegram check                  | —                       | kawtela      | 1       |
-| `navy`           | rikorrenti                | wara Discord check                   | —                       | kawtela      | 5       |
-| `t3-web`         | rikorrenti                | mhux maghdud (`avoid`)               | —                       | evita        | 23      |
-| `bytez`          | kreditu (rec.)            | —                                    | —                       | ambigwa      | 1       |
-| `agentrouter`    | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 1       |
-| `ai21`           | kreditu għall-iskrizzjoni | —                                    | —                       | evita        | 2       |
-| `baichuan`       | kreditu għall-iskrizzjoni | —                                    | —                       | ambigwa      | 1       |
-| `byteplus`       | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 14      |
-| `cerebras`       | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 1       |
-| `doubao`         | kreditu għall-iskrizzjoni | —                                    | —                       | ambigwa      | 3       |
-| `freemodel-dev`  | kreditu għall-iskrizzjoni | —                                    | —                       | mhux magħruf | 4       |
-| `monsterapi`     | kreditu għall-iskrizzjoni | —                                    | —                       | ambigwa      | 1       |
-| `publicai`       | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 2       |
-| `qoder`          | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 1       |
-| `scaleway`       | kreditu għall-iskrizzjoni | —                                    | —                       | ok           | 3       |
-| `sensenova`      | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 1       |
-| `vertex`         | kreditu għall-iskrizzjoni | —                                    | —                       | kawtela      | 5       |
-| `agy`            | bla ċavetta               | —                                    | —                       | evita        | 3       |
-| `aihorde`        | bla ċavetta               | —                                    | —                       | ok           | 3       |
-| `duckduckgo-web` | bla ċavetta               | —                                    | —                       | evita        | 6       |
-| `muse-spark-web` | bla ċavetta               | —                                    | —                       | evita        | 3       |
-| `ovhcloud`       | bla ċavetta               | —                                    | —                       | ok           | 5       |
+| Fornitur         | Tip liberu                 | Real tokens/mo                       | Kreditu tal-ewwel xahar | ToS          | Mudelli |
+| ---------------- | -------------------------- | ------------------------------------ | ----------------------- | ------------ | ------- |
+| `groq`           | rikorrenti                 | ~ 24M (4 tappijiet għal kull mudell) | —                       | kawtela      | 4       |
+| `cloudflare-ai`  | rikorrenti                 | ~ 23M                                | —                       | kawtela      | 6       |
+| `dreamprompting` | rikorrenti                 | ~ 15M                                | —                       | kawtela      | 1       |
+| `xkiro`          | rikorrenti                 | ~ 15M                                | —                       | kawtela      | 38      |
+| `plugsky`        | rikorrenti                 | ~ 7.5M                               | —                       | kawtela      | 2       |
+| `zylo-api`       | rikorrenti                 | ~ 6M                                 | —                       | kawtela      | 10      |
+| `requesty`       | rikorrenti                 | ~ 4.8M                               | —                       | kawtela      | 5       |
+| `routeway`       | rikorrenti                 | ~ 4.8M                               | —                       | kawtela      | 7       |
+| `gitlawb`        | rikorrenti                 | ~ 3.6M                               | —                       | ok           | 1       |
+| `onomeo`         | rikorrenti                 | ~ 3.5M                               | —                       | kawtela      | 6       |
+| `jamaibase`      | rikorrenti                 | ~ 3M                                 | —                       | ambigwa      | 1       |
+| `meldport`       | rikorrenti                 | ~ 3M                                 | —                       | kawtela      | 6       |
+| `dgrid`          | rikorrenti                 | ~ 2.4M                               | —                       | kawtela      | 1       |
+| `naga-ac`        | rikorrenti                 | ~ 2.4M                               | —                       | kawtela      | 13      |
+| `bee-heossi`     | rikorrenti                 | ~ 2M                                 | —                       | kawtela      | 1       |
+| `lucidity`       | rikorrenti                 | ~ 1.9M                               | —                       | kawtela      | 8       |
+| `synap`          | rikorrenti                 | ~ 1.5M                               | —                       | kawtela      | 1       |
+| `bazaarlink`     | rikorrenti                 | ~ 1.4M                               | —                       | kawtela      | 1       |
+| `hanzo`          | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 1       |
+| `inferbase`      | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 1       |
+| `kenari`         | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 15      |
+| `kiosapi`        | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 3       |
+| `meganova-ai`    | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 8       |
+| `openrouter`     | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 10      |
+| `septor`         | rikorrenti                 | ~ 1.2M                               | —                       | kawtela      | 47      |
+| `cohere`         | rikorrenti                 | ~ 800K                               | —                       | kawtela      | 6       |
+| `free-ai`        | rikorrenti                 | ~ 800K                               | —                       | ok           | 10      |
+| `sambanova`      | rikorrenti                 | ~ 480K                               | —                       | kawtela      | 2       |
+| `morph`          | rikorrenti                 | ~ 160K                               | —                       | ok           | 2       |
+| `rewind`         | rikorrenti                 | ~ 150K                               | —                       | kawtela      | 1       |
+| `miapi`          | rikorrenti                 | ~ 80K                                | —                       | kawtela      | 1       |
+| `agy`            | bla limitu                 | bla limitu\*                         | —                       | evita        | 4       |
+| `aihubmix`       | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `anyapi`         | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 3       |
+| `bigmodel`       | bla limitu                 | wara verifika tat-telefon            | —                       | kawtela      | 6       |
+| `empiriolabs`    | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 3       |
+| `gemini`         | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 7       |
+| `gizmo`          | bla limitu                 | wara kontroll tar-reġjun             | —                       | kawtela      | 6       |
+| `iflytek`        | bla limitu                 | bla limitu\*                         | —                       | evita        | 1       |
+| `infron`         | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `kilo-gateway`   | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 4       |
+| `kilocode`       | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 12      |
+| `llm-kiwi`       | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `merkium`        | bla limitu                 | bla limitu\*                         | —                       | ok           | 7       |
+| `mixlayer`       | bla limitu                 | bla limitu\*                         | —                       | ok           | 1       |
+| `nlpcloud`       | bla limitu                 | bla limitu\*                         | —                       | evita        | 1       |
+| `nvidia`         | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 7       |
+| `opper`          | bla limitu                 | bla limitu\*                         | —                       | ok           | 4       |
+| `sealion`        | bla limitu                 | bla limitu\*                         | —                       | ok           | 5       |
+| `siliconflow-cn` | bla limitu                 | wara KYC check                       | —                       | kawtela      | 2       |
+| `sparkdesk`      | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `tokenharbor`    | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 2       |
+| `typhoon`        | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 1       |
+| `zai`            | bla limitu                 | bla limitu\*                         | —                       | kawtela      | 3       |
+| `zro`            | bla limitu                 | bla limitu\*                         | —                       | ok           | 1       |
+| `aion`           | rikorrenti                 | wara karta check                     | —                       | ok           | 6       |
+| `gigachat`       | rikorrenti                 | wara verifika tat-telefon            | —                       | kawtela      | 2       |
+| `gonka-broker`   | rikorrenti                 | wara verifika tat-telefon            | —                       | ok           | 3       |
+| `kiro`           | rikorrenti                 | mhux maghdud (`avoid`)               | —                       | evita        | 7       |
+| `modelscope`     | rikorrenti                 | wara kontroll tal-identità reġjonali | —                       | kawtela      | 2       |
+| `nabh-cloud`     | rikorrenti                 | mhux magħduda                        | —                       | kawtela      | 1       |
+| `nara`           | rikorrenti                 | wara Telegram check                  | —                       | kawtela      | 1       |
+| `navy`           | rikorrenti                 | wara Discord check                   | —                       | kawtela      | 5       |
+| `t3-web`         | rikorrenti                 | mhux maghdud (`avoid`)               | —                       | evita        | 23      |
+| `bytez`          | kreditu (rec.)             | —                                    | —                       | ambigwa      | 1       |
+| `dahl`           | kreditu ta' reġistrazzjoni | —                                    | 100M                    | kawtela      | 3       |
+| `regolo`         | kreditu ta' reġistrazzjoni | —                                    | 30M                     | ok           | 1       |
+| `gonkarouter`    | kreditu ta' reġistrazzjoni | —                                    | 1M                      | kawtela      | 3       |
+| `agentrouter`    | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `ai21`           | kreditu ta' reġistrazzjoni | —                                    | —                       | evita        | 2       |
+| `alibaba`        | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 2       |
+| `alibaba-cn`     | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 3       |
+| `byteplus`       | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 14      |
+| `cerebras`       | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `crazyrouter`    | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `doubao`         | kreditu ta' reġistrazzjoni | —                                    | —                       | ambigwa      | 3       |
+| `freemodel-dev`  | kreditu ta' reġistrazzjoni | —                                    | —                       | mhux magħruf | 4       |
+| `monsterapi`     | kreditu ta' reġistrazzjoni | —                                    | —                       | ambigwa      | 1       |
+| `publicai`       | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 2       |
+| `qoder`          | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `scaleway`       | kreditu ta' reġistrazzjoni | —                                    | —                       | ok           | 3       |
+| `sensenova`      | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 1       |
+| `vertex`         | kreditu ta' reġistrazzjoni | —                                    | —                       | kawtela      | 5       |
+| `aihorde`        | bla ċavetta                | —                                    | —                       | ok           | 2       |
+| `duckduckgo-web` | bla ċavetta                | —                                    | —                       | evita        | 6       |
+| `muse-spark-web` | bla ċavetta                | —                                    | —                       | evita        | 3       |
 
 ---
 
-## X’inbidel mill-katalgu mibgħut (`freeNote`)
+## X'inbidel mill-katalgu mibgħut (`freeNote`)
 
-> Is-sekwenzi `freeNote` mill-era ta’ v3.8.0 m’għadhomx aġġornati. Il-korrezzjonijiet misjuba minn din ir-riċerka (dawn imexxu l-aġġornament tal-katalgu f’`_tasks/features-v3.8.12`):
+> Il-kordi `freeNote` ta 'era v3.8.0 huma skaduti. Korrezzjonijiet misjuba minn din ir-riċerka (dawn imexxu l-aġġornament tal-katalgu `_tasks/features-v3.8.12`):
 
-- **`360ai`** — In-Note b’xejn mibgħuta "Mudelli tal-moħħ 360 AI b’xejn" tidher skaduta. L-aċċess attwali huwa kkontrollat mill-applikazzjoni u bi ħlas. It-tokens promozzjonali tal-perjodu tat-tnedija fl-2023 (100M–250M darba waħda) setgħu kienu l-bażi għal…
-- **`agentrouter`** — In-Note b’xejn mibgħuta tgħid "$200 kreditu b’xejn mar-reġistrazzjoni." Ir-realtà attwali turi li r-reġistrazzjonijiet standard (mingħajr referenza) jirċievu biss $100; ir-reġistrazzjonijiet permezz ta’ referenza jistgħu jiksbu $200, iżda kumment mill-komunità ta’ April 2026…
-- **`agy`** — In-Note b’xejn mibgħuta tgħid "(xejn)", li timplika li m’hemmx livell b’xejn, iżda Antigravity għandu livell b’xejn protett minn OAuth. Madankollu, it-Termini tas-Servizz jipprojbixxu espliċitament l-użu ta’ dan il-livell b’xejn permezz ta’ proxy bħal OmniRoute …
-- **`ai21`** — Issikkat: it-tieqa tal-prova naqset minn "3 xhur" għal 7 ijiem. L-ammont ta’ kreditu ta’ $10 għadu l-istess, iżda l-validità naqset drastikament minn madwar 90 jum għal 7 ijiem.
-- **`aimlapi`** — Inbidel b’mod sinifikanti. In-Note b’xejn mibgħuta kienet tħabbar "$0.025 kreditu b’xejn kuljum — aktar minn 200 mudell", iżda l-livell b’xejn issa huwa sospiż/mwaqqaf. L-allokazzjoni ta’ $0.025 kuljum (50,000 kreditu kuljum, 10 talbiet/d…
-- **`amazon-q`** — In-Note b’xejn mibgħuta tgħid "(xejn)" — ir-realtà hija agħar: il-prodott issa twaqqaf għal reġistrazzjonijiet ġodda (15 ta’ Mejju 2026). Qabel, il-livell b’xejn kien joffri 50 talba aġentika fix-xahar + inlin…
-- **`api-airforce`** — Il-katalgu jibgħat In-Note b’xejn "(xejn)", iżda jeżisti livell b’xejn dokumentat: 1 RPM / 1,000 RPD rikorrenti, meħtieġa r-reġistrazzjoni tal-kont, u limitat għal mudelli bażiċi.
-- **`arcee-ai`** — In-Note b’xejn mibgħuta ("Mudell Trinity Large Thinking b’xejn (kuntest ta’ 262K)") hija parzjalment preċiża — Trinity Large Thinking huwa tassew b’xejn permezz ta’ OpenRouter b’kuntest ta’ 262K — iżda n-nota tħalli barra li dan…
-- **`baichuan`** — In-Note b’xejn mibgħuta tgħid "Mudelli Baichuan b’xejn", li timplika aċċess kontinwu b’xejn, iżda r-realtà attwali hija biss kreditu ta’ prova ta’ darba ta’ 80 CNY għal utenti ġodda (validu għal 3 xhur). M’hemm l-ebda…
-- **`baidu`** — Il-katalgu jgħid "Mudelli ERNIE Speed/Lite b’xejn", li huwa ġeneralment preċiż, iżda jissottovaluta l-ambitu: ERNIE-Tiny u diversi varjanti tat-tieqa tal-kuntest (8K u 128K) huma wkoll b’xejn. Il-livell b’xejn jidher…
-- **`bazaarlink`** — Ġeneralment jaqbel — In-Note b’xejn mibgħuta tiddeskrivi b’mod preċiż ir-routing `auto:free` għal inferenza mingħajr spiża. Madankollu, ir-realtà attwali tinkludi limiti espliċiti tar-rata (10–20 RPM, madwar 150 RPD) li mhumiex imsemmija…
-- **`blackbox`** — In-Note b’xejn mibgħuta ssostni "chat bażiku bla limitu flimkien ma’ Minimax-M2.5." Fir-realtà, it-talbiet aġentiċi illimitati ta’ Minimax-M2.5 huma karatteristika ta’ pjan imħallas (Pro+), mhux parti mil-livell b’xejn. Il-livell b’xejn għandu…
-- **`bluesminds`** — In-Note b’xejn mibgħuta tagħna kienet "(xejn)" — iżda BluesMinds għandu livell b’xejn dokumentat: 500 kreditu pi, 20 RPM, 300 RPD, u pjan b’xejn permanenti. Il-katalgu jissottovaluta b’mod sinifikanti dak li huwa offrut.
-- **`brave-search`** — Il-katalgu jinnota "(xejn)", u jissuġġerixxi li ma ġiex irreġistrat livell b’xejn, iżda fir-realtà kien hemm livell b’xejn ta’ 5,000 tfittxija fix-xahar (mingħajr karta) sal-12 ta’ Frar 2026, li minn dak iż-żmien ġie sostitwit b’$5 fix-xahar…
-- **`byteplus`** — Il-katalgu tagħna kien jibgħat "(xejn)", iżda BytePlus ModelArk għandu livell b’xejn: kreditu ta’ prova ta’ darba ta’ 500k tokens għal kull mudell LLM għal kontijiet ġodda. Il-katalgu jissottorapporta dan.
-- **`cerebras`** — Il-prova ta’ 1M tokens kuljum mingħajr karta spiċċat. Il-paġna attiva cerebras.ai/pricing (2026-09-03) turi kreditu ta’ reġistrazzjoni ta’ darba ta’ $5, meħtież metodu ta’ ħlas, validu għal 30 jum. Ġie kklassifikat mill-ġdid bħala `one-time-initial` (simili għal LongCat); tneħħa minn `LEGACY_FREE_PROVIDERS` u mill-baġit rikorrenti.
-- **`chutes`** — In-Note b’xejn mibgħuta tgħid "Livell b’xejn disponibbli", iżda mis-15 ta’ Marzu 2026, il-livell b’xejn twaqqaf uffiċjalment. In-nota tal-katalgu hija skaduta u għandha tiġi aġġornata biex tirrifletti li m’hemmx…
-- **`coze`** — In-nota mibgħuta "Pjattaforma ta’ aġenti ByteDance b’xejn" hija korretta fid-direzzjoni, iżda tħalli barra li l-livell b’xejn issa huwa ristrett b’mod strett minn limitu ta’ kreditu (10 kreditu kuljum ≈ 5–100 messaġġ skont il-mudell), restrizzjoni…
-- **`deepinfra`** — In-Note b’xejn mibgħuta tagħna tgħid "Krediti b’xejn mar-reġistrazzjoni għall-ittestjar tal-API" — dan jidher skadut. Il-paġna uffiċjali tal-prezzijiet issa teħtieġ karta/preħlas mingħajr kreditu ġenerali dokumentat b’xejn mar-reġistrazzjoni. Il-livell b’xejn…
-- **`deepseek`** — In-nota mibgħuta tagħna tgħid "5M tokens b’xejn mar-reġistrazzjoni - l-ebda karta ta’ kreditu meħtieġa" — dan għadu preċiż għall-għotja ta’ darba, iżda importanti li l-krediti jiskadu wara 30 jum (mhux imsemmi fin-nota mibgħuta…
-- **`dify`** — In-Note b’xejn mibgħuta ("Bennej ta’ applikazzjonijiet AI b’xejn, open-source + RAG") hija korretta fid-direzzjoni iżda mhux kompluta. Il-livell b’xejn fil-cloud huwa aktar ristrett milli jimplika: jidher li 200 kreditu tal-messaġġi huma ta’ darba…
-- **`doubao`** — In-Note b’xejn mibgħuta "Mudelli Doubao b’xejn (ByteDance)" hija korretta fid-direzzjoni iżda mhux speċifikata biżżejjed. Ir-realtà attwali hija aktar strutturata: hemm livell b’xejn rikorrenti kwantifikat ta’ kuljum (2M tokens kuljum v…
-- **`duckduckgo-web`** — Id-deskrizzjoni ewlenija ta’ "aċċess anonimu b’xejn" għadha tgħodd, iżda s-servizz kiber b’mod sinifikanti: issa għandu livelli mħallsa espliċiti (Plus/Pro) b’limiti ogħla, li jimplikaw li l-livell b’xejn huwa ristrett mir-rata…
-- **`exa-search`** — Il-katalgu jibgħat In-Note b’xejn "(xejn)", iżda Exa għandu livell b’xejn rikorrenti dokumentat ta’ 1,000 talba fix-xahar. Dan huwa nuqqas sinifikanti — il-livell b’xejn jeżisti u huwa permanenti.
-- **`featherless-ai`** — In-Note b’xejn mibgħuta tagħna tgħid "Livell b’xejn disponibbli", iżda m’hemm l-ebda livell b’xejn ġenerali. L-uniku aċċess b’xejn huwa permezz ta’ programm Builder Series ibbażat fuq stedina/applikazzjoni, li mhuwiex b’xejn standard…
-- **`firecrawl`** — Il-katalgu tagħna kien jibgħat In-Note b’xejn "(xejn)", u dan jimplika li m’hemmx livell b’xejn. Fir-realtà Firecrawl għandu pjan b’xejn rikorrenti dokumentat b’1,000 kreditu fix-xahar — l-entrata tal-katalgu mhijiex korretta.
-- **`freemodel-dev`** — In-Note b’xejn mibgħuta tagħna hija "(xejn)" — dan x’aktarx kien placeholder li jfisser li l-fornitur kien għadu mhux katalogat. Fir-realtà, il-fornitur għandu offerta ta’ kreditu ta’ prova ta’ darba ta’ $300. Madankollu, din hija o…
-- **`friendliai`** — Il-`freeNote` mibgħut ("Free tier for serverless inference") huwa parzjalment preċiż iżda qarrieqi. Hemm aċċess b’xejn permezz ta’ Tier 0 u mudelli magħżula bħala b’xejn, iżda l-limiti tar-rata mhumiex definiti u ada…
-- **`gemini`** — L-`freeNote` mibgħut jgħid "1,500 req/day for Gemini 2.5 Flash" — dan kien preċiż qabel Diċembru 2025. Google naqqas il-limiti tal-free tier b’50-80% f’Diċembru 2025, u naqqas `Gemini 2.5 Flash` minn 1,500 R…
-- **`gitlawb`** — L-`freeNote` mibgħut "Free tier available" fil-prattika sar antikwat. L-aċċess oriġinali b’xejn għal MiMo tneħħa f’Mejju 2026; l-unika għażla li għadha "b’xejn" hija mudell promozzjonali temporanju (Nemotron 3 U…
-- **`gitlawb-gmi`** — Għadu parzjalment preċiż — jeżisti free tier, iżda issa huwa limitat għal mudell wieħed biss (Nemotron 3 Ultra) wara li l-aċċess b’xejn għal MiMo ġie revokat lejn l-aħħar ta’ Mejju 2026. In-nota mibgħuta "Free tier available" ma…
-- **`groq`** — L-`freeNote` mibgħut "30 RPM / 14.4K RPD" huwa preċiż biss għal `llama-3.1-8b-instant`. Il-biċċa l-kbira tal-mudelli l-oħra (inkluż `llama-3.3-70b-versatile`) għandhom limitu ferm aktar baxx ta’ 1K RPD. In-nota tħalli barra … **Resolved 2026-09-02:** l-`freeNote` issa jaqra "Free plan: per-model caps (200K tokens/day per chat model; see console.groq.com/docs/rate-limits for RPM/RPD) — no payment method on file." u l-katalgu għandu ħames limiti ta’ 6M għal kull mudell (`llama-3.3-70b-versatile` tneħħa mill-free tier fis-16 ta’ Awwissu 2026) — ara n-[nota ta’ awditjar mill-ġdid tal-2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
-- **`huggingchat`** — L-`freeNote` mibgħut ("Free LLM chat — no subscription required. Rate limits apply.") huwa parzjalment preċiż iżda jnaqqas b’mod sinifikanti r-restrizzjonijiet. Il-free tier issa jopera b’limitu fiss ta’ $0.10/…
-- **`huggingface`** — Issikkat b’mod sinifikanti. L-`freeNote` mibgħut ("Free Inference API for thousands of models") kien jimplika aċċess b’xejn illimitat jew ġeneruż, iżda minn nofs l-2025 il-free tier huwa limitat għal $0.10/xahar f’krediti rikorr…
-- **`hyperbolic`** — L-`freeNote` tagħna mibgħut jgħid "$1-5 trial credits on signup" — il-parti tal-kreditu ta’ prova ta’ $1 hija preċiża, iżda ċ-ċifra "$5" tirreferi għad-depożitu minimu meħtieġ biex jinfetaħ il-kiri tal-GPU (mhux krediti b’xejn g…
-- **`iflytek`** — Il-katalgu jgħid "Free Spark Lite models" — dan huwa ġeneralment preċiż. Madankollu, ir-realtà attwali hija aktar sfumata: Spark Lite biss huwa b’xejn (l-offerta ta’ 100M token għal Max kienet promozzjoni ta’ darba, mhux rikorrenti); …
-- **`inference-net`** — L-`freeNote` mibgħut jgħid "$25 free credits on signup plus research grants." Il-paġna attwali tal-prezzijiet turi biss krediti rikorrenti ta’ $1 fix-xahar, mingħajr ebda referenza għal bonus ta’ $25 mar-reġistrazzjoni jew għotja għar-riċerka…
-- **`jina-reader`** — L-`freeNote` tagħna mibgħut kien "(none)", li mhuwiex korrett. Jina Reader kellu free tier dokumentat pubblikament sa mit-tnedija: aċċess mingħajr ċavetta b’20 RPM flimkien ma’ għotja ta’ darba ta’ 10M token b’ċavetta API b’xejn. …
-- **`kiro`** — L-`freeNote` mibgħut fil-katalgu kien "(none)" — iżda Kiro għandu free tier dokumentat u perpetwu ta’ 50 kreditu fix-xahar. Il-free tier kien jeżisti sa mit-tnedija pubblika ta’ Kiro (il-prezzijiet ġew formalizzati madwar Ottubru 2025). Din hija …
-- **`llm7`** — Il-limiti tar-rata żdiedu meta mqabbla mal-`freeNote` mibgħut (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). L-istqarrija "no signup required" issa hija antikwata — issa huwa meħtieġ token b’xejn minn token.llm7.io (għalkemm…
-- **`longcat`** — Il-preview/beta pubbliku ntemm u l-mudelli Flash tneħħew; jibqa’ biss il-`LongCat-2.0` GA. Il-free tier huwa **għotja ta’ darba ta’ 10M token** li tinfetaħ wara r-reġistrazzjoni tal-kont + **verifika KYC** — ma terġax tiġi ssettjata kuljum jew kull xahar. Lil hinn mill-għotja, il-ħlas isir skont l-użu.
-- **`mistral`** — L-`freeNote` mibgħut ("Free Experiment tier: rate-limited access to all models") huwa korrett fid-direzzjoni tiegħu iżda ma jagħtix biżżejjed dettalji. Ir-realtà attwali żżid limiti dokumentati speċifiċi: 2 RPM, 500K TPM, 1B token/…
-- **`monsterapi`** — L-`freeNote` mibgħut jgħid "Free credits for decentralized GPU inference", li huwa parzjalment preċiż — hemm krediti ta’ prova ta’ darba mar-reġistrazzjoni. Madankollu, il-free tier rikorrenti għandu 0 kreditu fix-xahar…
-- **`morph`** — L-`freeNote` mibgħut isemmi "250K credits/month", li jaqbel mal-allokazzjoni attwali tal-krediti; madankollu, ir-restrizzjoni aktar sinifikanti hija ta’ 200 talba fix-xahar, li ma kinitx inkluża fil-k…
-- **`muse-spark-web`** — L-`freeNote` mibgħut ("Free with login — Meta AI platform with Llama models") huwa ġeneralment preċiż fir-rigward tar-rekwiżit tal-login u tal-aċċess għall-mudelli Llama. Ma nstab l-ebda tnaqqis fil-free tier; dan j…
-- **`nlpcloud`** — L-`freeNote` mibgħut jgħid "Trial credits for new accounts", li jimplika prova ta’ darba. Fir-realtà, il-free tier ta’ NLP Cloud huwa free plan rikorrenti ta’ kull xahar (10,000 talba fix-xahar), mhux krediti ta’ prova…
-- **`nomic`** — L-`freeNote` tagħna mibgħut jgħid "Free Nomic Embed API" mingħajr kwalifika, u b’hekk jimplika aċċess b’xejn kontinwu. Ir-realtà hija kreditu ta’ prova ta’ darba ta’ 1M token biss — wara li jintuża l-baġit tat-token, is-sottoskrizzjonijiet imħallsa…
-- **`nous-research`** — Iċċekkjat mill-ġdid fil-15 ta’ Ottubru 2026: il-[Nous Portal Free plan](https://portal.nousresearch.com/) joffri mudelli b’xejn bi krediti ta’ $0 fix-xahar, iżda ma jistabbilixxix aċċess b’xejn għal Hermes-4-405B jew Hermes-4-70B. Iż-żewġ entrati mhux verifikati huma esklużi mill-katalgu mibgħut. Dan ma jistabbilixxix li Nous m’għandux mudelli b’xejn.
-- **`nvidia`** — Iż-żewġ endpoints attivi tal-katalgu b’xejn (Gemma 4 31B u Nemotron 3.5 Super VL) huma kklassifikati bħala `recurring-uncapped`: [il-FAQ ta’ NVIDIA](https://docs.api.nvidia.com/nim/docs/product) tagħti lill-membri tal-Programm għall-Iżviluppaturi aċċess b’xejn għall-API għall-prototipar, u l-paġni tal-mudelli tagħhom jirreklamaw endpoints b’xejn. Huwa meħtieġ kont u ċavetta tal-API. [L-avviż dwar il-limiti tar-rata tal-katalgu](https://build.nvidia.com/search) jippubblika sa 40 RPM u 10,000 talba kuljum, soġġetti għat-tnaqqis skont il-mudell u t-traffiku; ma jippubblika l-ebda allowance numeriku għat-tokens. Ammonti żero ta’ tokens/krediti jfissru aċċess mhux kwantifikat, mhux throughput illimitat jew garanzija ta’ fatturazzjoni. Ir-restrizzjonijiet tal-użu ta’ prova jibqgħu fis-seħħ (`tos: caution`); it-termini tal-prova jistgħu jippermettu krediti. Ir-ringiela rtirata ta’ `openai/gpt-oss-120b` tintuża separatament f’[#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) u hija eskluża miż-żewġ mudelli attivi ta’ hawn fuq.
-- **`ollama-cloud`** — Ġiet ivverifikata mill-ġdid fid-2026-11-09 (#19334): Ollama temmet il-livell b’xejn tagħha u ttrasformat il-mudelli kollha tagħha fil-cloud għal ħlas skont l-użu għal kull token (https://ollama.com/pricing). Tneħħiet mill-katalgu tal-livell b’xejn.
-- **`openrouter`** — L-RPD tnaqqas minn 200 għal 50 għall-kontijiet bi kreditu żero (l-RPM jibqa’ 20). In-nota tal-katalgu kienet preċiża dwar l-RPM iżda esaġerat l-RPD b’4 darbiet għal-livell bażi mingħajr krediti. **Traċċar waqt ir-runtime (#6842)**: dan m’għadux sempliċement nota statika — `open-sse/services/openrouterQuotaFetcher.ts` jagħmel polling ta’ `/api/v1/key` + `/api/v1/credits` għal-limitu, il-bilanċ u r-reset tal-kreditu għal kull ċavetta, kif ukoll l-infiq ta’ kuljum/ġimgħa/xahar f’USD, u `open-sse/services/openrouterFreeWindow.ts` isegwi lokalment it-twieqi ta’ 50 jew 1000 talba kuljum + 20 RPM għall-mudelli `:free` deskritti hawn fuq (ikkoreġuti mill-headers tat-tweġibiet `X-RateLimit-*` fuq 429s), u dawn jintwerew f’Dashboard → Provider Quota.
-- **`phind`** — Phind waqqfet is-servizz tagħha fis-16 ta’ Jannar 2026. Il-provider issa tneħħa kompletament mill-katalgu (ir-reġistru, l-eżekutur, u kemm l-entrati tal-katalgu għall-cookies tal-web kif ukoll dawk għaċ-ċavetta tal-API) — skont il-preċedent tat-tneħħija ta’ servizzi mejta (#5246 Gemini CLI).
-- **`pollinations`** — Taqbel parzjalment — il-pretensjoni li “mhi meħtieġa l-ebda ċavetta tal-API” għadha vera għall-aċċess anonimu, iżda l-freeNote tal-katalgu tħalli barra li: (1) japplikaw limiti tar-rata (throttle ta’ intervall ta’ madwar talba waħda kull 6–15-il sekonda għall-utenti anonimi …
-- **`predibase`** — Il-freeNote mibgħuta ($25 f’krediti ta’ prova b’xejn, validi għal 30 jum) għadha taqbel mad-dokumentazzjoni attwali. Madankollu, il-katalgu jħalli barra l-limitu konkorrenti ta’ 20,000 token kuljum għar-rata serverless li japplika matul…
-- **`publicai`** — Il-freeNote mibgħuta (“Free community inference tier”) hija ġeneralment preċiża iżda ma tispeċifikax biżżejjed: il-limitu ta’ 20 RPM issa huwa dokumentat. Ma nstab l-ebda strettament maġġuri; is-servizz jibqa’ b’xejn…
-- **`puter`** — Tneħħa kompletament mill-katalgu (ir-reġistru, l-eżekutur, il-katalgu tal-mudelli b’xejn u l-entrata taċ-ċavetta tal-API) fuq talba tas-sid ta’ Puter (Nariman Jelveh) — ara l-preċedent tat-tneħħija ta’ servizzi mejta hawn fuq (`phind`).
-- **`qoder`** — Il-katalgu tagħna jibgħat il-freeNote “(none)”, iżda Qoder għandu livell b’xejn: Community Edition b’kompletamenti illimitati tal-mudelli bażiċi (b’limitu kuljum, mingħajr limitu speċifikat) flimkien ma’ Pr…
-- **`sambanova`** — In-nota mibgħuta tagħna kienet tiddeskrivi biss il-kreditu ta’ darba ta’ $5 (validu għal 30 jum). Ir-realtà attwali tinkludi livell b’xejn permanenti u rikorrenti b’limiti dokumentati tar-rata (20 RPM, 20 RPD, 200k TPD) li pers…
-- **`sensenova`** — Il-freeNote mibgħuta tagħna tgħid “Free SenseTime models”, li hija vaga iżda korretta fid-direzzjoni ġenerali — jeżisti aċċess b’xejn. Madankollu, ir-realtà hija aktar kumplessa: l-aċċess b’xejn huwa beta pubblika limitata fiż-żmien (Token…
-- **`serper-search`** — Il-freeNote mibgħuta tgħid “(none)”, li hija parzjalment preċiża — m’hemm l-ebda pjan b’xejn rikorrenti — iżda Serper toffri 2,500 kreditu ta’ prova ta’ darba mar-reġistrazzjoni. In-nota tal-katalgu tista’ tkun aktar preċiża…
-- **`siliconflow`** — Aġġornat fid-2026-10-18 (#17028): il-kreditu tar-reġistrazzjoni huwa prova ta’ darba, mhux pjan b’xejn rikorrenti. Għaxar IDs ewlenin fatturabbli tneħħew mill-katalgu statiku b’xejn. Xi mudelli jistgħu xorta jiġu mmarkati b’xejn mill-katalgu ħaj ta’ kull mudell ta’ SiliconFlow; l-importazzjoni u l-badge Free jeħtieġu dik l-evidenza (bi kwalunkwe prezz pożittiv li jneħħi din il-possibbiltà). Ma hija ddikjarata l-ebda kwota statika b’xejn u mingħajr limitu.
-- **`sparkdesk`** — Taqbel parzjalment — il-freeNote mibgħuta “Free iFlytek Spark models” hija preċiża fis-sens li Spark Lite huwa b’xejn b’mod permanenti, iżda ma tenfasizzax biżżejjed ir-restrizzjoni (2 QPS għal kull App ID) u tesaġera l-ambitu (Spark Lite biss…
-- **`stepfun`** — Il-freeNote mibgħuta “Free Step-2 models” hija skaduta. L-aċċess b’xejn għal Step-2 LLM m’għadux offrut; il-pjattaforma għaddiet għal mudelli Step 3.x fuq bażi ta’ ħlas għal kull token mingħajr livell LLM b’xejn. Biss…
-- **`t3-web`** — Il-freeNote mibgħuta hija ġeneralment preċiża (aċċess limitat għall-mudelli, Pro jiftaħ aktar minn 50 mudell għal $8 fix-xahar), iżda titlef żewġ aġġornamenti ewlenin: (1) il-livell b’xejn issa jiġġedded kuljum minflok kull xahar (inbidel madwar…
-- **`tavily-search`** — Il-katalgu jibgħat il-freeNote “(none)”, li jimplika li m’hemm l-ebda livell b’xejn, iżda Tavily fil-fatt toffri livell b’xejn rikorrenti dokumentat ta’ 1,000 kreditu fix-xahar mingħajr ma tkun meħtieġa karta ta’ kreditu. Din hija diskrepanza sinifikanti…
-- **`tencent`** — Taqbel fil-biċċa l-kbira — il-freeNote mibgħuta “Free Hunyuan Lite models” hija preċiża. Hunyuan-lite ilu b’xejn b’mod permanenti minn Mejju 2024 u għadu hekk fl-2026. In-nota tal-katalgu ma tagħtix biżżejjed dettalji…
-- **`together`** — In-nota mibgħuta tgħid “$25 signup credits + 3 permanently free models”, iżda Together issa teħtieġ xiri minimu ta’ kreditu ta’ $5 u ma toffri l-ebda prova b’xejn. Il-kreditu ta’ $25 mar-reġistrazzjoni tneħħa mill-katalgu (#12526). Il-provider għadu jospita madwar 80 mudell b’xejn b’mod permanenti, iżda t-ToS (Taqsima 4.3(d)) tipprojbixxi b’mod espliċitu t-trasferiment, id-distribuzzjoni, il-bejgħ mill-ġdid jew l-offerta tas-Servizzi.
-- **`uncloseai`** — Taqbel fil-biċċa l-kbira — għadu b’xejn għal dejjem mingħajr reġistrazzjoni. Madankollu, it-ToS (terms-of-use.html) jiċċara li jeżisti throttling ibbażat fuq l-IP għal użu eċċessiv u jipprojbixxi l-bini ta’ servizzi ML kompetituri mingħajr…
-- **`veoaifree-web`** — Il-`freeNote` mibgħut jgħid "6 requests/hour", iżda bħalissa mkien fuq veoaifree.com ma huwa dokumentat limitu espliċitu bħal dan. Is-sit jgħid li l-ġenerazzjoni bla ħlas hija bla limitu u ma teħtieġx login. Il-mudelli elenkati …
-- **`voyage-ai`** — L-`freeNote` mibgħut "200M free tokens for embeddings and reranking" huwa korrett fid-direzzjoni tiegħu dwar l-għadd ta’ tokens iżda qarrieqi — ma jsemmix li din hija allokazzjoni ta’ darba għal kull kont, mhux waħda rikorr…
-- **`yi`** — L-`freeNote` mibgħut "Free Yi-Light models" jirreferi għal isem ta’ mudell ("Yi-Light") li ma jidher fl-ebda dokumentazzjoni jew katalgu attwali ta’ 01.AI — l-ebda mudell bħal dan ma huwa elenkat fuq platform.01.ai, …
+- **`360ai`** — Iż- freeNote "Free 360 AI Brain models" mibgħuta tidher antikwata. Aċċess kurrenti huwa applikazzjoni-gated u mħallsa. It-tokens promozzjonali tal-era tat-tnedija tal-2023 (100M–250M ta' darba) setgħu kienu l-bażi għal...
+- **`agentrouter`** — freeNote mibgħut tagħna jgħid "$200 krediti b'xejn fuq l-iskrizzjoni." Ir-realtà attwali turi s-signups standard (mhux riferiment) jirċievu biss $ 100; is-reġistrazzjonijiet ta' riferiment jistgħu jiksbu $ 200 iżda kumment tal-komunità minn April 2026...
+- **`agy`** — freeNote mibgħut tagħna jgħid "(ebda)" li jimplika l-ebda saff b'xejn, iżda Antigravity għandu saff b'xejn b'mod OAuth. Madankollu, iż- ToS jipprojbixxi b'mod espliċitu l-użu ta' dan il-livell ħieles permezz ta' prokura bħal OmniRoute...
+- **`ai21`** — Issikkat: it-tieqa tal-prova naqset minn "3 xhur" għal 7 ijiem. L-ammont ta 'kreditu ta' $10 jibqa 'l-istess, iżda l-validità naqset drastikament minn ~ 90 jum għal 7 ijiem.
+- **`aimlapi`** — Mibdul b'mod sinifikanti. Mibgħut freeNote irreklamat "$0.025/day krediti b'xejn — 200 + mudelli" iżda l-livell b'xejn issa huwa paused/discontinued. L-allokazzjoni tal-kreditu $0.025/day (50,000 credits/day, 10 req/d...
+- **`amazon-q`** — freeNote mibgħut tagħna jgħid "(ebda)" — ir-realtà hija agħar: il-prodott issa ma jitkompliex għal signups ġodda (15 ta' Mejju, 2026). Preċedentement il-livell ħieles offra 50 aġent requests/month + inlin illimitat...
+- **`api-airforce`** Il-katalgu — jibgħat freeNote "(ebda)" iżda jeżisti livell b'xejn dokumentat: 1 RPM / 1,000 RPD rikorrenti, reġistrazzjoni tal-kont meħtieġa, limitata għal mudelli bażiċi.
+- **`arcee-ai`** — L freeNote mibgħut ("Mudell ta' Ħsieb Kbir Trinity Ħieles (kuntest 262K)") huwa parzjalment preċiż — Ħsieb Kbir Trinity huwa tabilħaqq b'xejn permezz OpenRouter b'kuntest 262K — iżda n-nota tħalli barra li dan...
+- **`baichuan`** — freeNote konsenjat tagħna jgħid "Mudelli Baichuan Ħieles" li jimplika aċċess bla ħlas kontinwu, iżda r-realtà attwali hija biss kreditu ta 'prova ta' 80 CNY ta 'darba għal utenti ġodda (validu 3 xhur). M'hemm l-ebda permanenti...
+- **`baidu`** — Il-katalgu jgħid "Mudelli Speed/Lite ERNIE ħielsa" li huwa ġeneralment preċiż, iżda jissottovaluta l-ambitu: ERNIE-Tiny u varjanti multipli tat-tieqa tal-kuntest (8K u 128K) huma wkoll ħielsa. Il-livell ħieles jidher...
+- **`bazaarlink`** — B'mod ġenerali jaqbel — l freeNote mibgħut jiddeskrivi b'mod preċiż auto:routing b'xejn għal inferenza ta' spiża żero. Madankollu, ir-realtà attwali tinkludi limiti espliċiti tar-rata (10-20 RPM, ~ 150 RPD) mhux imsemmija i...
+- **`blackbox`** — freeNote mibgħuta tagħna ssostni "chat bażiku illimitat flimkien ma Minimax-M2.5." Fir-realtà, talbiet ta 'aġent Minimax-M2.5 illimitat huma karatteristika ta' pjan imħallas (Pro +), mhux parti mill-livell ħieles. Il-livell ħieles għandu li...
+- **`bluesminds`** — freeNote mibgħut tagħna kien "(ebda)" — iżda BluesMinds għandu livell ħieles dokumentat: 500 pi krediti, 20 RPM, 300 RPD, pjan b'xejn permanenti. Il-katalgu jissottovaluta b'mod sinifikanti l-offerta.
+- **`brave-search`** — Il-katalgu jinnota "(xejn)" li jissuġġerixxi li l-ebda saff b'xejn ma ġie ssorveljat, iżda fir-realtà kien hemm saff b'xejn ta' 5,000 queries/month (l-ebda karta) sat-12 ta' Frar, 2026, li minn dakinhar ġie sostitwit b'$5/month...
+- **`byteplus`** — Il-katalgu tagħna ntbagħat "(ebda)" iżda BytePlus ModelArk għandu saff b'xejn: kreditu ta' prova ta' darba ta' 500k tokens għal kull mudell LLM għal kontijiet ġodda. Il-katalgu ma jirrapporta biżżejjed dan.
+- **`cerebras`** — Il-prova bla karta 1M tokens/day spiċċat. Live cerebras.ai/pricing (2026-09-03) huwa kreditu ta' reġistrazzjoni ta' $5 ta' darba, metodu ta' ħlas meħtieġ, validità ta' 30 jum. Ikklassifikat mill-ġdid bħala `one-time-initial` (forma ta' LongCat); niżel minn `LEGACY_FREE_PROVIDERS` u l-baġit rikorrenti.
+- **`chutes`** — L- freeNote mibgħut jgħid "Livell liberu disponibbli" iżda mill-15 ta' Marzu 2026, il-livell b'xejn twaqqaf uffiċjalment. In-nota tal-katalgu hija skaduta u għandha tiġi aġġornata biex tirrifletti li m'hemm l-ebda r...
+- **`coze`** — In-nota mibgħuta "Pjattaforma ta' aġent ByteDance b'xejn" hija preċiża fid-direzzjoni iżda tħalli barra li l-livell ħieles issa huwa limitu ta' kreditu (10 credits/day ≈ 5–100 messaġġ skont il-mudell), restrizzjoni...
+- **`deepinfra`** — freeNote mibgħut tagħna jgħid "Krediti ta' reġistrazzjoni b'xejn għall-ittestjar API " — dan jidher skadut. Il-paġna uffiċjali tal-prezzijiet issa teħtieġ card/prepayment mingħajr ebda kreditu għall-iskrizzjoni b'xejn ġenerali dokumentat. It-ti b'xejn...
+- **`deepseek`** — In-nota mibgħuta tagħna tgħid "5M tokens b'xejn meta tirreġistra - m'hemmx bżonn ta' karta ta' kreditu" — dan għadu preċiż għall-għotja ta' darba, iżda importanti li l-krediti jiskadu wara 30 jum (mhux imsemmija fil-vapur...
+- **`dify`** — L- freeNote mibgħut ("Bnienej tal-app AI b'sors miftuħ b'xejn + RAG") huwa preċiż fid-direzzjoni iżda mhux komplut. Il-livell bla sħab huwa aktar ristrett milli impliċitu: 200 kreditu tal-messaġġ jidhru li huma wieħed-t...
+- **`doubao`** — Iż freeNote mibgħuta "Mudelli Free Doubao (ByteDance)" hija direzzjonali korretta iżda speċifikata biżżejjed. Ir-realtà attwali hija aktar strutturata: hemm saff b'xejn ta' kuljum rikorrenti kwantifikat (2M tokens/day v...
+- **`duckduckgo-web`** — Id-deskrizzjoni ewlenija ta' "aċċess anonimu b'xejn" għadha tgħodd, iżda s-servizz immatura b'mod sinifikanti: issa għandu livelli mħallsa espliċiti (Plus/Pro) b'limiti ogħla li jimplikaw li l-livell ħieles huwa kostruzzjoni tar-rata...
+- **`exa-search`** — Catalog vapuri freeNote "(ebda)" iżda Exa għandha saff liberu rikurrenti dokumentat ta '1,000 requests/month. Dan huwa vojt sinifikanti — il-livell ħieles jeżisti u huwa permanenti.
+- **`featherless-ai`** — freeNote mibgħut tagħna jgħid "Livell liberu disponibbli" iżda m'hemm l-ebda livell ħieles ġenerali. L-uniku aċċess b'xejn huwa permezz ta 'programm invitation/application-based Builder Series, li mhuwiex standard b'xejn ...
+- **`firecrawl`** — Il-katalgu tagħna bagħat freeNote "(xejn)", li jimplika l-ebda saff b'xejn. Fir-realtà Firecrawl għandu pjan b'xejn rikurrenti dokumentat b'1,000 credits/month — id-dħul fil-katalgu huwa żbaljat.
+- **`freemodel-dev`** — freeNote mibgħut tagħna huwa "(xejn)" — dan x'aktarx kien placeholder li jfisser li l-fornitur kien għadu ma kienx ikkatalogat. Fir-realtà l-fornitur għandu offerta ta’ kreditu ta’ prova ta’ $300 ta’ darba. Madankollu, dan huwa ao...
+- **`friendliai`** — L- freeNote mibgħuta ("Livell liberu għal inferenza mingħajr server") huwa parzjalment preċiż iżda qarrieqi. Hemm aċċess b'xejn permezz tal-Livell 0 u mudelli nominati b'xejn, iżda l-limiti tar-rata mhumiex definiti u adattati...
+- **`gemini`** — L- freeNote mibgħut jgħid "1,500 req/day għal Gemini 2.5 Flash" — dan kien preċiż qabel Diċembru 2025. Google naqqas il-limiti tal-livelli ħielsa b'50-80% f'Diċembru 2025, u naqqas Gemini 2.5 Flash minn 1,500 R...
+- **`gitlawb`** — Il- freeNote mibgħut "Free tier disponibbli" huwa effettivament reġa. L-aċċess MiMo b'xejn oriġinali tneħħa f'Mejju 2026; l-unika għażla "b'xejn" li fadal hija mudell promozzjonali temporanju (Nemotron 3 U...
+- **`gitlawb-gmi`** — Saff b'xejn — parzjalment preċiż jeżisti iżda issa huwa mnaqqas għal mudell wieħed (Nemotron 3 Ultra) wara li l-aċċess b'xejn MiMo ġie revokat lejn l-aħħar ta' Mejju 2026. In-nota mibgħuta "Livell liberu disponibbli" taħt...
+- **`groq`** — L freeNote mibgħut "30 RPM / 14.4K RPD" huwa preċiż biss għal llama-3.1-8b-instant. Il-biċċa l-kbira tal-mudelli l-oħra (inkluż llama-3.3-70b-versatile) għandhom limitu ta '1K RPD ħafna aktar baxx. In-nota tħalli barra speċifika għall-mudell...** Riżolt 2026-09-02:** iż `freeNote` issa jaqra "Pjan liberu: tappijiet għal kull mudell (200K tokens/day għal kull mudell ta 'chat; ara console.groq.com/docs/rate-limits għal RPM/RPD) — ebda metodu ta' ħlas fil-fajl." u l-katalgu jġorr ħames tappijiet 6M għal kull mudell (llama-3.3-70b-versatile rtirat mill-livell liberu fuq 2026-08-16) — ara [n-nota ta 'verifika mill-ġdid 2026-09-02](#tldr--how-much-free-inference-does-omniroute-actually-aggregate).
+- **`huggingchat`** — L- freeNote mibgħuta ("Free LLM chat — ebda abbonament meħtieġ. Japplikaw limiti tar-rata.") huwa parzjalment preċiż iżda jissottovaluta b'mod sinifikanti r-restrizzjonijiet. Il-livell b'xejn issa jopera fuq $0.10/...
+- **`huggingface`** — Issikkat b'mod sinifikanti. L- freeNote mibgħuta ("Free Inference API for eluf ta' mudelli") implika unlimited/generous aċċess b'xejn, iżda minn mid-2025 il-livell ħieles huwa limitat għal $0.10/month f'repetizzjoni...
+- **`hyperbolic`** — freeNote mibgħut tagħna jgħid "$1-5 krediti ta' prova meta tirreġistra" — il-porzjon ta' $1 ta' kreditu ta' prova hija preċiża, iżda l-figura ta' "$5" tirreferi għad-depożitu minimu meħtieġ biex jinfetaħ kiri GPU (mhux krediti b'xejn g...
+- **`iflytek`** — Catalog jgħid "Free Spark Lite mudelli" — dan huwa ġeneralment preċiż. Madankollu r-realtà attwali hija aktar sfumata: Spark Lite biss hija b'xejn (l-offerta ta 'token Max 100M kienet promo ta' darba, mhux rikorrenti); …
+- **`inference-net`** — L- freeNote mibgħut jgħid "$25 krediti b'xejn fuq signup flimkien ma 'għotjiet ta' riċerka." Il-paġna tal-prezzijiet attwali turi krediti rikorrenti fix-xahar ta’ $1 biss mingħajr ma jissemmew bonus ta’ reġistrazzjoni ta’ $25 jew għotja ta’ riċerka...
+- **`jina-reader`** — freeNote mibgħut tagħna kien "(xejn)", li mhuwiex korrett. Jina Reader kellu saff b'xejn dokumentat pubblikament mit-tnedija: aċċess bla ċavetta f'20 RPM flimkien ma 'għotja ta' token ta 'darba ta' 10M b'ċavetta API b'xejn. …
+- **`kiro`** Il-katalgu — mibgħut freeNote "(ebda)" — iżda Kiro għandu livell ħieles perpetwu dokumentat ta' 50 credits/month. Il-livell ħieles kien jeżisti mit-tnedija pubblika ta' Kiro(prezz formalizzat ~ Ottubru 2025). Din hija…
+- **`llm7`** — Il-limiti tar-rata żdiedu mill freeNote mibgħuta (20 RPM / 100 req/hr → 40 RPM / 200 req/hr). It-talba "l-ebda reġistrazzjoni meħtieġa" issa hija skaduta — issa huwa meħtieġ token b'xejn minn token.llm7.io (għalkemm...
+- **`logfare`** — Logfare mitfija fis-17 ta' Diċembru 2026: il-paġna ewlenija tagħha tgħid "Logfare għalaq" u li "fis-17 ta' Diċembru 2026 is-sit u API daħlu fid-dlam", u `GET /v1/models` issa jirritorna mudell wieħed ta' lapida `logfare/shut-down`. Il-fornitur kien** jitneħħa għal kollox** mill-katalgu (reġistru, dħul API-key, sett ta 'skoperta u katalgu ta' mudell b'xejn); il-prefiss tiegħu jibqa' `RUNTIME_RETIRED_PROVIDER_IDS` bħala lapida sabiex il-pinnijiet friski jonqsu jingħalqu minflok ma jaqgħu lura għal combo b'suffiss jew għal node personalizzat ta' sostituzzjoni — li jaqbel mal-preċedent ta' tneħħija tas-servizz mejjet (`phind`). Dan mhuwiex takedown operatur, għalhekk m'hemm l-ebda dħul `REMOVED_PROVIDERS.md`.
+- **`longcat`** — Intemm preview/beta pubbliku u l-mudelli Flash kienu rtirati; jibqa biss GA `LongCat-2.0`. Il-livell ħieles huwa a** għotja ta' darba ta' 10M tokens** jinfetaħ wara l-firma tal-kont +** verifika KYC** — jaghmel** le** reset kuljum jew kull xahar. Lil hinn mill-għotja hija pay-as-you-go.
+- **`mistral`** — L- freeNote mibgħuta ("Livell ta' Esperiment Ħieles: aċċess limitat b'rata għall-mudelli kollha") huwa direzzjonali korrett iżda sottovalutat. Ir-realtà attwali żżid limiti speċifiċi dokumentati: 2 RPM, 500K TPM, 1B tokens/...
+- **`monsterapi`** — L- freeNote mibgħut jgħid "Kreti b'xejn għall-inferenza GPU deċentralizzata" li hija parzjalment preċiża — hemm krediti ta 'prova ta' darba fuq l-iskrizzjoni. Madankollu, il-livell ħieles rikorrenti għandu 0 credits/month...
+- **`morph`** — L- freeNote mibgħut isemmi "250K credits/month" li jaqbel mal-allokazzjoni tal-kreditu attwali; madankollu, ir-restrizzjoni l-aktar sinifikanti hija 200 requests/month li ma nqabadx fiċ-ċ oriġinali...
+- **`muse-spark-web`** — L- freeNote mibgħuta ("Free with login — Meta AI platform with Llama models") huwa ġeneralment preċiż fir-rigward tar-rekwiżit tal-login u l-aċċess għall-mudell Llama. Ma nstab l-ebda issikkar tal-livell ħieles; huwa r...
+- **`nlpcloud`** — L- freeNote mibgħut jgħid "Kreti ta' prova għal kontijiet ġodda," li jimplika prova ta' darba. Fir-realtà, il-livell b'xejn ta' NLP Cloud huwa pjan rikurrenti b'xejn ta' kull xahar (10,000 requests/month), mhux kreditu ta' prova...
+- **`nomic`** — freeNote mibgħut tagħna jgħid "Free Nomic Embed API" mingħajr kwalifika, li jimplika aċċess ħieles kontinwu. Ir-realtà hija kreditu ta' prova ta' 1M token ta' darba biss — wara li dak il-baġit tat-token jiġi kkunsmat, sottomessi mħallsa...
+- **`nous-research`** — Iċċekkjat mill-ġdid 2026-10-15: il- [pjan Nous Portal Free](https://portal.nousresearch.com/) joffri mudelli b'xejn b'krediti ta' $0 fix-xahar, iżda ma jistabbilixxix aċċess b'xejn għal Hermes-4-405B jew Hermes-4-70B. Iż-żewġ entrati mhux verifikati huma esklużi mill-katalgu b'xejn mibgħut. Dan ma jistabbilixxix li Nous m'għandux mudelli ħielsa. Peress li #19562 l-importazzjoni b'xejn biss taqra l-lista tal-mudelli ħajjin ta' Nous bl-istess mod bħal SiliconFlow's (#17028): mudell li l-id ħaj tiegħu tispiċċa `:free` huwa importat bħala ħieles, u bandiera mħallsa espliċita jew prezz pożittiv fl-istess dħul jivvetah. Hermes-4 huwa b'xejn biss jekk il-lista tal-mudelli ta' Nous stess timmarkaha hekk.
+- **`nvidia`** — Iż-żewġ endpoints attivi b'katalogu ħieles (Gemma 4 31B u Nemotron 3.5 Super VL) huma kklassifikati bħala `recurring-uncapped`: [NVIDIA's FAQ](https://docs.api.nvidia.com/nim/docs/product) tagħti lill-membri tal-Programm tal-Iżviluppaturi aċċess API b'xejn għall-prototyping, u l-paġni tal-mudell tagħhom jirreklamaw endpoints b'xejn. Kont u ċavetta API huma meħtieġa. L [-avviż tal-limitu tar-rata tal-katalgu](https://build.nvidia.com/search) jippubblika sa 40 RPM u 10,000 requests/day, soġġett għal mudell u throttling tat-traffiku; ma tippubblika l-ebda allowance ta' token numeriku. Ammonti żero token/credit ifissru aċċess mhux kwantifikat, mhux throughput illimitat jew garanzija tal-kontijiet. Jibqgħu restrizzjonijiet fuq l-użu tal-prova (`tos: caution`); it-termini ta' prova jistgħu jippermettu krediti. Ir-ringiela tal-legat `openai/gpt-oss-120b` irtirata hija ttrattata separatament [#18443](https://github.com/cheaper-inference/OmniRoute/pull/18443) u hija eskluża miż-żewġ mudelli attivi hawn fuq.
+- **`ollama-cloud`** — Awditjat mill-ġdid 2026-11-09 (#19334): Ollama temm il-livell liberu tiegħu u għamel transizzjoni tal-mudelli kollha tas-sħab għal pay-as-you-go per token (https://ollama.com/pricing). Imneħħija mill-katalgu tal-livell ħieles.
+- **`openrouter`** — RPD issikkat minn 200 għal 50 għal kontijiet ta' kreditu żero (RPM mhux mibdul f'20). In-nota tal-katalogu kienet preċiża fuq RPM iżda żżejjed iż- RPD b'4x għal-livell ta' bażi bla krediti.** Traċċar ta' runtime (#6842)** : din m'għadhiex biss nota statika — `open-sse/services/openrouterQuotaFetcher.ts` polls `/api/v1/key` + `/api/v1/credits` għall-kreditu għal kull ċavetta cap/remaining/reset u daily/weekly/monthly USD jonfqu, u `open-sse/services/openrouterFreeWindow.ts` lokalment isegwi l- `:free` -model 50-jew 1000 kuljum + 20 RPM twieqi deskritti hawn fuq (headers ikkoreġuti fuq `X-RateLimit-*` rispons), Dashboard → Provider Quota.
+- **`phind`** — Phind mitfija fis-16 ta’ Jannar, 2026. Il-fornitur issa kien** jitneħħa għal kollox** mill-katalgu (reġistru, eżekutur, u kemm il-web-cookie kif ukoll l-entrati tal-katalgu API-key) — li jaqbel mal-preċedent tat-tneħħija tas-servizz mejjet (#5246 Gemini CLI).
+- **`pollinations`** — Taqbel parzjalment — it-talba "l-ebda ċavetta API meħtieġa" għadha vera għal aċċess anonimu, iżda l-katalgu freeNote iħalli barra li: (1) il-limiti tar-rata japplikaw (intervall ta' throttle ta' ~ 1 req/6-15s għal anonimu...
+- **`predibase`** — L- freeNote mibgħuta ($25 krediti ta 'prova b'xejn, validità ta' 30 jum) xorta jaqbel mad-dokumentazzjoni attwali. Madankollu, il-katalgu iħalli barra l-limitu tar-rata konkorrenti ta' 20,000 tokens/day mingħajr server li japplika matul...
+- **`publicai`** — L- freeNote mibgħuta ("Livell ta' inferenza tal-komunità ħielsa") huwa ġeneralment preċiż iżda jissottovaluta l-ispeċifiċità: il-limitu tar-rata ta' 20 RPM issa huwa dokumentat. Ma nstab l-ebda issikkar kbir; is-servizz jibqa’ b’xejn…
+- **`puter`** —** Imneħħi għal kollox** mill-katalgu (reġistru, eżekutur, katalgu b'xejn tal-mudell u dħul API-key) fuq talba tas-sid ta 'Puter (Nariman Jelveh) — ara l-preċedent tat-tneħħija tas-servizz mejjet hawn fuq (`phind`).
+- **`qoder`** — Il-katalgu tagħna jibgħat freeNote "(xejn)", iżda Qoder għandu saff b'xejn: Edizzjoni tal-Komunità b'tlestijiet illimitati tal-mudell bażiku (limitu massimu ta' kuljum, mhux speċifikat) flimkien ma' 14-day/300-credit Pr ta' darba...
+- **`sambanova`** — In-nota mibgħuta tagħna ddeskriviet biss il-kreditu ta' $5 ta' darba (validità ta' 30 jum). Ir-realtà attwali tinkludi livell ħieles permanenti rikorrenti b'limiti ta' rata dokumentati (20 RPM, 20 RPD, 200k TPD) li pers...
+- **`sensenova`** — freeNote mibgħut tagħna jgħid "Mudelli SenseTime b'xejn" li huwa vag iżda b'mod dirett — aċċess b'xejn jeżisti. Madankollu, ir-realtà hija aktar sfumata: l-aċċess bla ħlas huwa beta pubblika limitata fiż-żmien (Token...
+- **`serper-search`** — L- freeNote mibgħut jgħid "(ebda)" li huwa parzjalment preċiż — m'hemm l-ebda pjan rikurrenti b'xejn — iżda Serper joffri 2,500 kreditu ta 'prova ta' darba fuq signup. In-nota tal-katalogu tista' tkun aktar preċiża...
+- **`siliconflow`** — Aġġornat 2026-10-18 (#17028): il-kreditu ta' reġistrazzjoni huwa prova ta' darba, mhux pjan rikurrenti b'xejn. Għaxar ids ewlenin fatturati tneħħew mill-katalgu b'xejn statiku. Xi mudelli xorta jistgħu jiġu mmarkati b'xejn mill-katalgu live għal kull mudell ta' SiliconFlow; l-importazzjoni u l-badge Ħieles jeħtieġu dik l-evidenza (b'kwalunkwe prezz pożittiv jivvotaha). L-ebda kwota ħielsa statika mingħajr limitu hija mitluba.
+- **`sparkdesk`** — Parzjalment jaqbel — l- freeNote mibgħuta "Free iFlytek Spark mudelli" hija preċiża peress li Spark Lite huwa b'xejn b'mod permanenti, iżda jissottovaluta r-restrizzjoni (2 QPS għal kull App ID) u jeċċedi l-ambitu (S... biss
+- **`stepfun`** — L freeNote "Free Step-2 models" mibgħuta bil-baħar huwa skadut. Step-2 LLM aċċess b'xejn m'għadux offrut; il-pjattaforma għaddiet għal mudelli ta 'Pass 3.x fuq bażi ta' mħallsa għal kull token mingħajr ebda livell LLM b'xejn. Biss…
+- **`t3-web`** — L- freeNote mibgħut huwa preċiż b'mod ġenerali (aċċess limitat għall-mudell, Pro jiftaħ 50 mudell + għal $8/month), iżda jitlef żewġ aġġornamenti ewlenin: (1) il-livell b'xejn issa jerġa 'jiġi reset kuljum minflok kull xahar (mibdul madwar...
+- **`tavily-search`** — Catalog vapuri freeNote "(xejn)" li jimplika l-ebda saff b'xejn, iżda Tavily fil-fatt joffri livell rikurrenti dokumentat b'xejn ta '1,000 credits/month mingħajr l-ebda karta ta' kreditu meħtieġa. Din hija diskrezzjoni sinifikanti...
+- **`tencent`** — Fil-biċċa l-kbira — freeNote mibgħuta ("Mudelli Hunyuan Lite Ħieles") hija preċiża. Hunyuan-lite ilu b'mod permanenti ħieles minn Mejju 2024 u jibqa' hekk mill-2026. In-nota tal-katalgu tbigħ taħt id-dettall...
+- **`together`** — In-nota mibgħuta tgħid "$25 signup credits + 3 permanentement free models" iżda Together issa teħtieġ xiri ta' kreditu minimu ta' $5 u ma toffri l-ebda prova b'xejn. Il-kreditu ta' reġistrazzjoni ta' $25 tneħħa mill-katalgu (#12526). Il-fornitur għadu jospita ~ 80 mudelli b'xejn b'mod permanenti iżda ż- ToS (Taqsima 4.3(d)) jipprojbixxi espliċitament it-trasferiment, id-distribuzzjoni, il-bejgħ mill-ġdid jew l-offerta tas-Servizzi.
+- **`uncloseai`** — Il-biċċa l-kbira jaqbel ma — għadu b'xejn għal dejjem mingħajr ebda reġistrazzjoni. Madankollu, l- ToS (terms-of-use.html) jiċċara li jeżisti throttling ibbażat fuq l-IP għal użu eċċessiv u jipprojbixxi l-bini ta' servizzi ML kompetituri mingħajr...
+- **`veoaifree-web`** — L- freeNote mibgħut jgħid "6 requests/hour" iżda l-ebda limitu espliċitu bħal dan bħalissa mhu dokumentat imkien fuq veoaifree.com. Is-sit jippretendi ġenerazzjoni bla limitu mingħajr login. Il-mudelli elenkati...
+- **`voyage-ai`** — L- freeNote mibgħuta "200M tokens b'xejn għall-inkorporazzjoni u l-klassifikazzjoni mill-ġdid" hija direzzjonali korretta fuq l-għadd tat-tokens iżda qarrieqa — tħalli barra li din hija allokazzjoni ta' darba għal kull kont, mhux rikorrenti...
+- **`yi`** — Iż freeNote "Mudelli Free Yi-Light" mibgħuta jirreferu għal isem ta' mudell ("Yi-Light") li ma jidhirx fl-ebda dokumentazzjoni 01.AI jew katalgu tal-mudelli attwali — ebda mudell bħal dan mhu elenkat fuq platform.01.ai, ...
+
+---
 
 ## Glossarju
 

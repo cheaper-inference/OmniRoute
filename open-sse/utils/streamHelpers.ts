@@ -42,6 +42,8 @@ type SSEDataLineNormalizer = {
   normalize: (lines: string[], final?: boolean) => string[];
   invalid: () => boolean;
   stopped: () => boolean;
+  /** A Claude `message_stop` frame is held back until a clean EOF releases it. */
+  hasHeldStop: () => boolean;
 };
 
 type SSEEventPrefixBuffer = {
@@ -141,16 +143,28 @@ function extractSseDataLine(line: string): string | null {
 
 const MAX_FRAME_BYTES = 64 * 1024 * 1024;
 
-type ClaudeFrameVerdict = { kind: "invalid" } | { kind: "stop"; payload: SSEJsonPayload } | null;
+type ClaudeFrameVerdict =
+  { kind: "invalid" } | { kind: "ignore" } | { kind: "stop"; payload: SSEJsonPayload } | null;
 
 /**
  * Validate one native Claude frame against the shared SSE framing rules.
  * A named `event:` must agree with the payload `type`; an event with no data is
- * only legal when it is not a phantom `message_stop`.
+ * only legal when it is not a phantom `message_stop`. A lone `[DONE]` is the OpenAI
+ * sentinel some gateways append: ignored after a valid `message_stop` (#24005),
+ * invalid before one so a cut stream cannot pass as complete. A frame that also
+ * carries an `event:` or a loose line (a bare error, #23768) is not a lone sentinel.
  */
-function claudeFrameVerdict(passthroughLines: string[], dataLines: string[]): ClaudeFrameVerdict {
+function claudeFrameVerdict(
+  passthroughLines: string[],
+  dataLines: string[],
+  stopped: boolean
+): ClaudeFrameVerdict {
   const named = passthroughLines.filter((line) => line.startsWith("event:"));
   const event = named.length ? named[named.length - 1].slice(6).trim() : "";
+  const onlyControlLines = passthroughLines.every((line) => SSE_ID_RETRY_RE.test(line));
+  if (stopped && onlyControlLines && dataLines.join("\n").trim() === "[DONE]") {
+    return { kind: "ignore" };
+  }
   const parsed = dataLines.length ? parseSSEDataLines(dataLines, { logWarning: false }) : null;
   const badPayload =
     dataLines.length > 0 &&
@@ -252,9 +266,9 @@ export function createSSEDataLineNormalizer(
     const { dataLines, passthroughLines } = partitionEventLines(eventLines);
 
     if (options.guardClaude) {
-      const verdict = claudeFrameVerdict(passthroughLines, dataLines);
-      if (verdict?.kind === "invalid") {
-        invalid = true;
+      const verdict = claudeFrameVerdict(passthroughLines, dataLines, stopped);
+      if (verdict?.kind === "invalid" || verdict?.kind === "ignore") {
+        invalid ||= verdict.kind === "invalid";
         resetPending();
         return;
       }
@@ -280,6 +294,7 @@ export function createSSEDataLineNormalizer(
   return {
     invalid: () => invalid,
     stopped: () => stopped,
+    hasHeldStop: () => heldStop !== null,
     hasPending() {
       return pendingEventLines.length > 0;
     },
@@ -467,6 +482,38 @@ export function isKnownNonClaudeStreamPayload(
   return isRecord(response) && Array.isArray(response.candidates)
     ? hasGeminiCandidateStreamValue(parsed)
     : false;
+}
+
+/** True when a content part holds a non-empty string besides its `type`, at any depth. */
+function hasPartValue(value: unknown): boolean {
+  if (typeof value !== "object" || value === null) return typeof value === "string" && value !== "";
+  return Object.entries(value).some(([key, entry]) => key !== "type" && hasPartValue(entry));
+}
+
+/**
+ * True when a parsed payload delivers more of the answer: text, reasoning, a refusal, a tool
+ * call or an image (#23768). Narrower than `isKnownNonClaudeStreamPayload`: Responses item,
+ * part and `.done` events frame or repeat content that was already sent, except a generated
+ * image, which only its own events carry. Claude text and thinking blocks open empty; any other
+ * block starts with its content. An audio part of a chat chunk is not recognized: the
+ * passthrough does not relay it.
+ */
+export function carriesStreamContent(payload: unknown): boolean {
+  if (!isRecord(payload)) return false;
+  const type = typeof payload.type === "string" ? payload.type : "";
+  if (type === "content_block_delta") return hasValuableContent(payload, FORMATS.CLAUDE);
+  if (type === "content_block_start") {
+    const block = isRecord(payload.content_block) ? payload.content_block.type : "text";
+    return block !== "text" && block !== "thinking";
+  }
+  if (type.startsWith("response.")) {
+    const item = isRecord(payload.item) ? payload.item : {};
+    const image = item.type === "image_generation_call" ? item.result : payload.partial_image_b64;
+    return hasPartValue(type.endsWith(".delta") ? payload.delta : image);
+  }
+  const choices = Array.isArray(payload.choices) ? payload.choices : [];
+  const parts = choices.map((choice) => [choice?.delta?.images, choice?.delta?.content]);
+  return isKnownNonClaudeStreamPayload(payload) || hasPartValue(parts);
 }
 
 // Check if chunk has valuable content (not empty)

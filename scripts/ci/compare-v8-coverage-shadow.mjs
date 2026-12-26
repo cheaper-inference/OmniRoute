@@ -10,9 +10,10 @@
 // every offset of every function; statements, lines and functions follow from it. The branch
 // total follows the nesting, and is compared against the noise that reordering the inputs of
 // the reference alone was measured to cause.
+import { realpathSync } from "node:fs";
 import { appendFile, readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { fileURLToPath } from "node:url";
 import { isDeepStrictEqual } from "node:util";
 
 const POLICY = "v8-coverage-shadow-compare-v1";
@@ -388,7 +389,7 @@ async function main(argv) {
   );
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === import.meta.filename) {
   main(process.argv.slice(2)).catch((error) => {
     console.error("[coverage-shadow] " + error.message);
     process.exitCode = 1;

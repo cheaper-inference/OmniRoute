@@ -4,16 +4,14 @@
  * Mirrors imageCombo for /v1/videos/generations: expands combo targets via
  * resolveComboTargets(), filters to video-capable targets (built-in registry
  * models plus custom OpenAI-compatible provider nodes tagged with the
- * "videos" endpoint — same coverage as the direct route), runs each through
- * handleVideoGeneration() in priority order, and returns the first success or
- * the last failure.
+ * "videos" endpoint — same coverage as the direct route), runs them through
+ * handleVideoGeneration() one at a time in strategy order, and returns the
+ * first success.
  *
- * Terminal-vs-retryable classification matches the image strategy: 400/401/403
- * stop the walk (a bad model or a banned key will not get better on the next
- * target), everything else advances. A missing prompt against a
- * prompt-required target is an exception to that rule: it is per-target (some
- * combo targets may be prompt-optional I2V models), so it is treated as a
- * retryable skip rather than a terminal failure.
+ * Every failure advances to the next target, a missing prompt included: some
+ * combo targets may be prompt-optional I2V models. When none succeeds, the
+ * first 400/401/403 is reported ahead of the last failure because it names a
+ * misconfiguration the operator can fix.
  */
 import type { PrepareFalInput } from "../handlers/fal/compatibility.ts";
 import { getComboByName, getCombos } from "@/lib/db/combos";
@@ -128,29 +126,17 @@ export async function executeVideoCombo(
     );
   }
 
-  // 3. Run every video-capable target concurrently; first healthy success wins.
+  // 3. Run one target at a time; the next one starts only after the previous
+  //    one failed.
   //
-  //    Sequential priority execution means a slow first target (a provider
-  //    that only fails after its full timeout, a queue that cannot fit the
-  //    request budget) blocks every sibling behind it, so a starved-but-first
-  //    provider turns a perfectly healthy combo into a long failure. Fanning
-  //    out removes that serialization: whoever answers first wins, and a
-  //    target that would have taken the full budget to fail no longer
-  //    pre-empts a sibling that could have succeeded in seconds.
-  //
-  //    We race the first success against "all settled" instead of await-ing
-  //    every target: once a success lands, the response returns immediately
-  //    while any still-running siblings unwind on their own. Promises that
-  //    reject are caught below, so a late sibling failure cannot become an
-  //    unhandled rejection after the caller already got a 200.
+  //    A video submission is a paid job that keeps running upstream even when
+  //    nobody reads the result. Starting several targets together bills all of
+  //    them while only the winner reaches the caller and the key's budget. The
+  //    price of this order is latency: a slow first target delays the next one
+  //    until it fails or times out.
   let lastError: { status: number; error: string } | null = null;
   let terminalError: { status: number; error: string } | null = null;
   let fallbackCount = 0;
-
-  let resolveFirstSuccess: (() => void) | null = null;
-  const firstSuccess = new Promise<void>((resolve) => {
-    resolveFirstSuccess = resolve;
-  });
 
   const runTarget = async (modelStr: string, resolved: VideoModelTarget): Promise<void> => {
     try {
@@ -287,12 +273,11 @@ export async function executeVideoCombo(
       if (!isMediaGenerationFailure(result)) {
         await clearRecoveredProviderState(credentials);
         // Attach the selected provider/model to a shared closure so the
-        // success path after the race can construct the response.
+        // success path after the loop can construct the response.
         selectedProvider = targetProvider;
         selectedModel = modelStr;
         selectedResult = result;
         selectedFallbackCount = fallbackCount;
-        resolveFirstSuccess?.();
         return;
       }
 
@@ -312,9 +297,8 @@ export async function executeVideoCombo(
       }
       fallbackCount += 1;
     } catch (err) {
-      // A late sibling may fail after the caller already got a 200 — record
-      // it so it can still surface if nothing else succeeds, and never leak
-      // the rejection after an early return.
+      // Record a thrown failure so it can still surface if nothing else
+      // succeeds, and let the loop try the next target.
       const message =
         err instanceof Error
           ? err.message
@@ -339,14 +323,9 @@ export async function executeVideoCombo(
     strategy,
     targets: videoTargets,
   });
-  if (strategy === "priority") {
-    const tasks = orderedTargets.map(({ modelStr, resolved }) => runTarget(modelStr, resolved));
-    await Promise.race([firstSuccess, Promise.allSettled(tasks)]);
-  } else {
-    for (const { modelStr, resolved } of orderedTargets) {
-      await runTarget(modelStr, resolved);
-      if (selectedResult) break;
-    }
+  for (const { modelStr, resolved } of orderedTargets) {
+    await runTarget(modelStr, resolved);
+    if (selectedResult) break;
   }
 
   if (selectedResult) {

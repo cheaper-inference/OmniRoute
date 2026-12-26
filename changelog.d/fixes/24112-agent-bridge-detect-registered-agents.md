@@ -1,0 +1,1 @@
+- **fix(api):** the Agent Bridge setup wizard shows the detected models for GitHub Enterprise Copilot. The `detect` and `detected-models` routes answered 404 for that agent; they now accept every registered agent and refuse any other id.
