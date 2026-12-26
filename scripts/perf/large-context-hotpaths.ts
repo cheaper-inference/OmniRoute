@@ -33,7 +33,6 @@ const { estimateTokens } = await import("../../open-sse/services/contextManager.
 const { estimateCompressionTokens } = await import("../../open-sse/services/compression/stats.ts");
 
 const AS_JSON = process.argv.includes("--json");
-const MIB = 1024 * 1024;
 const gc = globalThis.gc as (() => void) | undefined;
 
 function settle(): void {
