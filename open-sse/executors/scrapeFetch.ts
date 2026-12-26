@@ -40,11 +40,39 @@ const text = (value: unknown): string | null =>
 const toImageUrl = (image: string): string =>
   image.startsWith("data:") ? image : `data:image/png;base64,${image}`;
 
+function toResult(
+  { provider, name, readPage }: ScrapeApi,
+  { url, format, includeMetadata }: ScrapeFetchOptions,
+  answer: JsonObject
+): WebFetchResult {
+  const page = readPage(answer);
+  if (typeof page === "string") return fail(502, page);
+  const links = Array.isArray(page.links) ? page.links.map(String) : null;
+  const content = format === "links" ? links && JSON.stringify(links) : text(page[format]);
+  if (!content) return fail(502, `${name} returned no ${format} content`);
+  const metadata = isJsonObject(page.metadata) ? page.metadata : {};
+  return {
+    success: true,
+    data: {
+      provider,
+      url,
+      content: format === "screenshot" ? "" : content,
+      links: links ?? [],
+      metadata: includeMetadata
+        ? { title: text(metadata.title), description: text(metadata.description) }
+        : null,
+      screenshot_url: format === "screenshot" ? toImageUrl(content) : null,
+    },
+  };
+}
+
 /** Reads one page through a scrape API that takes { url, formats } and a bearer key. */
 export async function scrapeFetch(
-  { provider, name, endpoint, errorField, readPage }: ScrapeApi,
-  { url, format, includeMetadata, credentials }: ScrapeFetchOptions
+  api: ScrapeApi,
+  options: ScrapeFetchOptions
 ): Promise<WebFetchResult> {
+  const { name, endpoint, errorField } = api;
+  const { url, format, credentials } = options;
   if (!credentials.apiKey) return fail(401, `${name} API key required`);
 
   try {
@@ -64,28 +92,10 @@ export async function scrapeFetch(
       const summary = `${name} could not read the page (HTTP ${response.status})`;
       return fail(response.status, detail ? `${summary}: ${detail}` : summary);
     }
-
-    const page = readPage(answer);
-    if (typeof page === "string") return fail(502, page);
-    const links = Array.isArray(page.links) ? page.links.map(String) : null;
-    const content = format === "links" ? links && JSON.stringify(links) : text(page[format]);
-    if (!content) return fail(502, `${name} returned no ${format} content`);
-    const metadata = isJsonObject(page.metadata) ? page.metadata : {};
-    return {
-      success: true,
-      data: {
-        provider,
-        url,
-        content: format === "screenshot" ? "" : content,
-        links: links ?? [],
-        metadata: includeMetadata
-          ? { title: text(metadata.title), description: text(metadata.description) }
-          : null,
-        screenshot_url: format === "screenshot" ? toImageUrl(content) : null,
-      },
-    };
+    return toResult(api, options, answer);
   } catch (error) {
-    if (error instanceof Error && error.name === "TimeoutError") {
+    // The TLS client route reports a timeout as an AbortError.
+    if (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name)) {
       return fail(504, `${name} request timed out`);
     }
     return fail(502, `${name} request failed: ${sanitizeErrorMessage(error)}`);
