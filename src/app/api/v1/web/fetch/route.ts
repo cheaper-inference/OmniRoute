@@ -29,7 +29,10 @@ import * as log from "@/sse/utils/logger";
 import { getSearchCredentialFallbacks } from "@omniroute/open-sse/config/searchRegistry.ts";
 import { getProviderCredentialsWithQuotaPreflight } from "@/sse/services/auth";
 import { enforceClientApiRouteAuth } from "@/shared/utils/clientApiRouteAuth";
-import { enforceApiKeyPolicyWithScope } from "@/app/api/v1/_shared/keyScopedRoute";
+import {
+  enforceApiKeyPolicyWithScope,
+  pinConnectionScope,
+} from "@/app/api/v1/_shared/keyScopedRoute";
 import {
   keyAdmitsKeylessProviders,
   withoutKeyScopeBlocked,
@@ -345,6 +348,8 @@ export async function POST(request: Request) {
   });
   if (scope.rejection) return scope.rejection;
 
+  const allowedConnections = pinConnectionScope(request, scope.allowedConnections);
+
   if (body.model) {
     return runWebEndpointCombo({
       name: body.model,
@@ -352,7 +357,7 @@ export async function POST(request: Request) {
       request,
       body,
       policy: scope.policy,
-      allowedConnections: scope.allowedConnections,
+      allowedConnections,
       settings: await getSettings(),
       dispatch: (provider, allowedConnections) =>
         executeWebFetchBody(
@@ -362,7 +367,7 @@ export async function POST(request: Request) {
         ),
     });
   }
-  return executeWebFetchBody(body, scope.allowedConnections, scope.policy.apiKeyInfo);
+  return executeWebFetchBody(body, allowedConnections, scope.policy.apiKeyInfo);
 }
 
 /** Execute a validated page-fetch body through a direct provider or named combo. */
