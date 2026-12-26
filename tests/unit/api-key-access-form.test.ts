@@ -177,6 +177,7 @@ const unrestrictedState: ApiKeyAccessFormState = {
   manageEnabled: true,
   mcpConnectEnabled: false,
   compressionReadEnabled: false,
+  mcpToolScopes: [],
   selfUsageEnabled: true,
   selfAccountQuotaEnabled: false,
   bypassProviderQuotaPolicyEnabled: false,
