@@ -250,3 +250,30 @@ test(
     assert.equal(deltas.length, 2);
   }
 );
+
+test("cancellation before the first read forwards the reason without counting bytes", async () => {
+  const reason = { kind: "consumer stopped" };
+  let received: unknown;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(Uint8Array.of(42));
+    },
+    cancel(value: unknown) {
+      received = value;
+    },
+  });
+  const deltas: Array<Record<string, number>> = [];
+  const response = await meterPayloadAttempt(
+    async () => new Response(body),
+    "fixture",
+    {},
+    (delta) => deltas.push(delta)
+  );
+  assert.ok(response.body);
+  await response.body.cancel(reason);
+  assert.equal(received, reason);
+  assert.deepEqual(deltas, [
+    { attempts: 1, uploadBytes: 0, knownUploadAttempts: 1 },
+    { cancelledDownloads: 1 },
+  ]);
+});
