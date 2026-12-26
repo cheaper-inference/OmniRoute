@@ -20,6 +20,8 @@ const {
   GROK_BUILD_ADDITIONAL_CREDITS_URL,
   sanitizeGrokBillingStatus,
 } = await import("../../src/shared/utils/grokBilling.ts");
+const { isKimiBillingStatus, sanitizeProviderBillingStatus } =
+  await import("../../src/shared/utils/providerBilling.ts");
 type GrokBillingTranslator =
   typeof import("../../src/shared/utils/grokBilling.ts").GrokBillingTranslator;
 
@@ -28,6 +30,13 @@ const baseBilling = {
   autoTopUp: { available: false },
   additionalCreditsUrl: GROK_BUILD_ADDITIONAL_CREDITS_URL,
 };
+
+test("shared billing dispatch preserves Grok data on the non-Kimi path", () => {
+  const billing = sanitizeProviderBillingStatus(baseBilling);
+  assert.ok(billing);
+  assert.equal(isKimiBillingStatus(billing), false);
+  assert.deepEqual(billing, baseBilling);
+});
 
 test.after(() => {
   fs.rmSync(TEST_DATA_DIR, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });

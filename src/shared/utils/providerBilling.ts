@@ -1,8 +1,4 @@
-import {
-  GROK_BUILD_ADDITIONAL_CREDITS_URL,
-  sanitizeGrokBillingStatus,
-  type GrokBillingStatus,
-} from "./grokBilling";
+import { sanitizeGrokBillingStatus, type GrokBillingStatus } from "./grokBilling";
 import {
   KIMI_CODE_ADDITIONAL_CREDITS_URL,
   sanitizeKimiBillingStatus,
@@ -25,10 +21,6 @@ export function isProviderBillingProvider(provider: string | undefined): boolean
 
 export function sanitizeProviderBillingStatus(value: unknown): ProviderBillingStatus | undefined {
   return sanitizeGrokBillingStatus(value) ?? sanitizeKimiBillingStatus(value);
-}
-
-export function isGrokBillingStatus(billing: ProviderBillingStatus): billing is GrokBillingStatus {
-  return billing.additionalCreditsUrl === GROK_BUILD_ADDITIONAL_CREDITS_URL;
 }
 
 export function isKimiBillingStatus(billing: ProviderBillingStatus): billing is KimiBillingStatus {
