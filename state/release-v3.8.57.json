@@ -3,13 +3,27 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b67",
+    "batchId": "b68",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b67-8445a09aef6e",
-    "candidateSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
-    "baseSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-    "treeSha": "962aa7391e3b9d81a2c770cb937a63a6e6e5f790",
+    "candidateRef": "omni-queue/release-v3.8.57/b68-75b783057b19",
+    "candidateSha": "75b783057b191e34fcd7590524240e3f5e40f53b",
+    "baseSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
+    "treeSha": "f4b9268e4a5f44010b2ae59dbca02ea125f0e4fc",
     "prs": [
+      {
+        "n": 24125,
+        "head": "05345100b5e64e4cbcf73bbd70f8657df0e3158f",
+        "title": "fix(translator): emit native tool_search_call for Chat-downgraded providers",
+        "author": "Gauravchaudhary76",
+        "labeledAt": "2026-12-26T19:45:02Z"
+      }
+    ],
+    "stage": "testing",
+    "startedAt": "2026-12-26T19:51:45.903Z",
+    "attempts": 0,
+    "bisect": null,
+    "stackBase": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
+    "chainPrs": [
       {
         "n": 24236,
         "head": "92291652d39e68dc0f9e8704d7101c5bd361e5f0",
@@ -45,14 +59,16 @@
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T19:26:52Z"
       }
-    ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T19:34:59.563Z",
-    "attempts": 0,
-    "bisect": null,
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
+      "ref": "omni-queue/release-v3.8.57/b67-8445a09aef6e",
+      "status": "green",
+      "startedAt": "2026-12-26T19:34:59.563Z",
+      "signatures": []
+    },
     {
       "baseSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
       "ref": "omni-queue/release-v3.8.57/b64-e004fe5326f5",
@@ -115,13 +131,6 @@
       "status": "green",
       "startedAt": "2026-12-26T13:34:31.076Z",
       "signatures": []
-    },
-    {
-      "baseSha": "321ade0064c9915fda220b892aef42b4ffb71e57",
-      "ref": "omni-queue/release-v3.8.57/b55-321ade0064c9",
-      "status": "green",
-      "startedAt": "2026-12-26T12:59:05.970Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -130,37 +139,13 @@
   "counters": {
     "batchSeq": 68,
     "ciRuns": 69,
-    "landedPrs": 198,
-    "landedBatches": 58,
+    "landedPrs": 203,
+    "landedBatches": 59,
     "redBatches": 10,
     "bisections": 1,
     "culprits": 2
   },
   "history": [
-    {
-      "at": "2026-12-24T23:40:23.911Z",
-      "type": "landed",
-      "batchId": "b17",
-      "prs": [
-        23924,
-        23926,
-        24008
-      ],
-      "sha": "e00ac011a134956462632b44e2abe919ff9f4dc6",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51687823310"
-    },
-    {
-      "at": "2026-12-24T23:44:15.970Z",
-      "type": "checks-green",
-      "batchId": "b18",
-      "prs": [
-        24038,
-        24036,
-        24052
-      ],
-      "sha": "ef178ebfd8d2e9c270ac8de9149d0621aea2234c",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51688384961"
-    },
     {
       "at": "2026-12-24T23:44:52.165Z",
       "type": "land-blessed",
@@ -3399,71 +3384,38 @@
       ],
       "sha": "8445a09aef6eb94525c2ed7e56d070495967e971",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52001041423"
-    }
-  ],
-  "updatedAt": "2026-12-26T20:02:37.147Z",
-  "batchWindow": 11,
-  "lastFullReadAt": "2026-12-26T19:51:05.208Z",
-  "stack": [
+    },
     {
-      "batchId": "b68",
-      "candidateRef": "omni-queue/release-v3.8.57/b68-75b783057b19",
-      "candidateSha": "75b783057b191e34fcd7590524240e3f5e40f53b",
-      "baseSha": "8445a09aef6eb94525c2ed7e56d070495967e971",
-      "compareSha": "e004fe5326f57b9169226208bcd6dfbd97918ad1",
-      "treeSha": "f4b9268e4a5f44010b2ae59dbca02ea125f0e4fc",
+      "at": "2026-12-26T20:02:39.249Z",
+      "type": "land-blessed",
+      "batchId": "b67",
       "prs": [
-        {
-          "n": 24125,
-          "head": "05345100b5e64e4cbcf73bbd70f8657df0e3158f",
-          "title": "fix(translator): emit native tool_search_call for Chat-downgraded providers",
-          "author": "Gauravchaudhary76",
-          "labeledAt": "2026-12-26T19:45:02Z"
-        }
+        24236,
+        24145,
+        24225,
+        24228,
+        24168
       ],
-      "chainPrs": [
-        {
-          "n": 24236,
-          "head": "92291652d39e68dc0f9e8704d7101c5bd361e5f0",
-          "title": "fix(providers): check the key at the address saved in the connection",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T18:07:09Z"
-        },
-        {
-          "n": 24145,
-          "head": "025e48d83ef3c701ea0b4fc1cf16efe172aa7153",
-          "title": "fix(dashboard): surface key_value model aliases and sweep node-prefix aliases on delete",
-          "author": "tadatrolai",
-          "labeledAt": "2026-12-26T18:43:45Z"
-        },
-        {
-          "n": 24225,
-          "head": "d103187f9ec19332753ff125463e2e9f11622052",
-          "title": "feat(providers): add BharatCode provider logo",
-          "author": "thenabbu",
-          "labeledAt": "2026-12-26T18:45:36Z"
-        },
-        {
-          "n": 24228,
-          "head": "417582d6c251abc57857f55ff69c97719f341d43",
-          "title": "fix(sse): strip rejected top-level maxRetries on 422 recovery",
-          "author": "kiqicc",
-          "labeledAt": "2026-12-26T18:56:21Z"
-        },
-        {
-          "n": 24168,
-          "head": "ad2532c6262f54c5a01b9fcc53912527387f3fb5",
-          "title": "chore(docs): refresh generated agent-instruction files on release/v3.8.57",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T19:26:52Z"
-        }
+      "sha": "8445a09aef6eb94525c2ed7e56d070495967e971",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52001041423"
+    },
+    {
+      "at": "2026-12-26T20:02:42.887Z",
+      "type": "landed",
+      "batchId": "b67",
+      "prs": [
+        24236,
+        24145,
+        24225,
+        24228,
+        24168
       ],
-      "startedAt": "2026-12-26T19:51:45.903Z",
-      "status": "testing"
+      "sha": "8445a09aef6eb94525c2ed7e56d070495967e971",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/52001041423"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T20:02:37.147Z"
-  }
+  "updatedAt": "2026-12-26T20:03:03.271Z",
+  "batchWindow": 11,
+  "lastFullReadAt": "2026-12-26T20:02:58.862Z"
 }
