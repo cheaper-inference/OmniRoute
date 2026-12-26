@@ -885,7 +885,9 @@ POST /v1/music/generations  { "model": "kie/suno-v4.0",   "prompt": "..." }
 > loopback, so the same rule governs `rerankProviderModel` in the Memory settings.
 >
 > **Local server shapes:** the node is called at `<base>/v1/rerank` and, on 404, at `<base>/rerank`
-> (Infinity, TEI). The upstream body carries both the Cohere/OpenAI spelling (`documents`,
+> (Infinity, TEI). A base URL whose path already ends in `/rerank` or `/reranks` is called as-is —
+> appending `/v1/rerank` there would produce a doubled path (`…/v1/reranks/v1/rerank`) that 404s.
+> The upstream body carries both the Cohere/OpenAI spelling (`documents`,
 > `return_documents`) and the TEI spelling (`texts`, `return_text`), and the upstream response is
 > normalized to the Cohere envelope: TEI's bare `[{index, score, text}]`, `{results: [{index, score}]}`
 > from thin gateways, and Voyage-style `{data: [...]}` all come back to the client as
