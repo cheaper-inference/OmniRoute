@@ -143,3 +143,30 @@ test("#11108 applyReasoningInputPolicy preserves a valid string id on a kept opa
   const input = body.input as Record<string, unknown>[];
   assert.equal(input[0].id, "rs_example");
 });
+
+test("mixed Responses input keeps replay order without mutating source items", () => {
+  const reasoning = Object.freeze({
+    type: "reasoning",
+    id: "rs_example",
+    encrypted_content: "opaque-blob",
+  });
+  const message = Object.freeze({
+    type: "message",
+    role: "user",
+    id: "msg_example",
+    content: "next",
+  });
+  const body: Record<string, unknown> = {
+    input: [reasoning, { type: "item_reference", id: "ref" }, message],
+  };
+
+  applyReasoningInputPolicy(body, "responses", {
+    provider: "opencode",
+    preserveEncryptedReasoning: true,
+  });
+
+  assert.deepEqual(body.input, [
+    { ...reasoning, summary: [] },
+    { type: "message", role: "user", content: "next" },
+  ]);
+});
