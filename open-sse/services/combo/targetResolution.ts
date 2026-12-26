@@ -1,3 +1,4 @@
+import { needsCodexPolicyCheck } from "./nativeCodexContext.ts";
 /**
  * resolveComboTargetPipeline — the target-resolution phase of handleComboChat (combo.ts).
  *
@@ -1084,10 +1085,15 @@ export async function resolveComboTargetPipeline(
 
   logTargetPoolSize(strategy, allCombos, orderedTargets, stickyWeightedKey, log);
 
-  const pipelineResponse = await dispatchSmartPipeline(
-    deps,
-    orderedTargets.map((target) => target.modelStr)
-  );
+  // Smart stages dispatch model strings and cannot distinguish a child policy
+  // path from its siblings. Keep resolved-target routing for native admission.
+  const pipelineResponse =
+    needsCodexPolicyCheck() && orderedTargets.some((target) => target.contextComboNames?.length)
+      ? null
+      : await dispatchSmartPipeline(
+          deps,
+          orderedTargets.map((target) => target.modelStr)
+        );
   if (pipelineResponse) return { earlyResponse: pipelineResponse };
 
   const ordering = await orderByStrategy(deps, orderedTargets, expansionExclusions);

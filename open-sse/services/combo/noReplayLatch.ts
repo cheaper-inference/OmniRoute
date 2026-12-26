@@ -1,3 +1,4 @@
+import { isDiscardedFusionPanelCall } from "../../utils/fusionPanelContext.ts";
 import { errorResponse } from "../../utils/error.ts";
 import { isLocalPolicyFailure, isNoReplayResponse } from "../../utils/noReplayResponse.ts";
 import { COMBO_HEDGE_CANCELLED_REASON } from "./comboAbortReasons.ts";
@@ -55,7 +56,8 @@ export async function runComboWithNoReplayLatch(
       if (target && "trafficType" in target && target.trafficType === "shadow") return result;
       // Canceled hedge losers can complete an asynchronous policy read after the
       // winning stream was selected. They have no authority to stop that stream.
-      if (settled || target?.modelAbortSignal?.aborted) return stopStrategy(result);
+      if (settled || target?.modelAbortSignal?.aborted || isDiscardedFusionPanelCall())
+        return stopStrategy(result);
     }
     if (!latched) {
       latched = result.ok ? result.clone() : result;

@@ -786,3 +786,74 @@ for (const timing of ["before-return", "after-return"]) {
     assert.equal(observed[0].aborted, false);
   });
 }
+
+test("a dropped fusion panel's late context failure cannot replace the survivor", async () => {
+  const { runComboWithNoReplayLatch } =
+    await import("../../open-sse/services/combo/noReplayLatch.ts");
+  const { handleFusionChat } = await import("../../open-sse/services/fusion.ts");
+  const { contextPolicyUnavailable } =
+    await import("../../open-sse/handlers/chatCore/nativeCodexContext.ts");
+  const late = Promise.withResolvers<Response>();
+  const survivor = "openai/gpt-4o-mini";
+  const straggler = "codex/gpt-6.2-astra";
+  const models = [survivor, straggler];
+  const body = { input: "hello", stream: true };
+  const log = { debug() {}, info() {}, warn() {}, error() {} };
+  let survivorCalls = 0;
+  const response = await runComboWithNoReplayLatch(
+    {
+      body,
+      combo: { name: "late-fusion-panel", models },
+      log,
+      handleSingleModel: async (_body, model) => {
+        if (model === straggler) return late.promise;
+        if (++survivorCalls === 2) {
+          late.resolve(contextPolicyUnavailable().response);
+          await new Promise((resolve) => setImmediate(resolve));
+        }
+        return harness.buildOpenAIResponse();
+      },
+    },
+    (options) =>
+      handleFusionChat({
+        body,
+        models,
+        handleSingleModel: options.handleSingleModel,
+        log,
+        tuning: { minPanel: 1, stragglerGraceMs: 0, panelHardTimeoutMs: 1000 },
+      })
+  );
+  assert.equal(response.status, 200, await response.text());
+  assert.equal(survivorCalls, 2);
+});
+
+test("smart pipeline cannot discard a flattened Codex child's context path", async () => {
+  await harness.resetStorage();
+  await harness.seedConnection("codex");
+  const name = "context-policy-smart-pipeline";
+  const child = "context-policy-smart-child";
+  await harness.combosDb.createCombo({
+    name: child,
+    strategy: "priority",
+    context_length: 4000,
+    models: ["codex/gpt-6.2-astra"],
+  });
+  await harness.combosDb.createCombo({
+    name,
+    strategy: "auto",
+    models: [{ kind: "combo-ref", comboName: child }],
+    config: {
+      nestedComboMode: "flatten",
+      pipeline_enabled: true,
+      skip_pipeline_for_tokens_under: 0,
+      maxRetries: 0,
+      retryDelayMs: 0,
+    },
+  });
+  const models = recordDispatches();
+  const response = await sendTurn(name, 32_000);
+  const text = await response.text();
+  assert.equal(response.status, 400, text.slice(0, 300));
+  assert.match(text, /context_length_exceeded/);
+  assert.deepEqual(models, []);
+});
