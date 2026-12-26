@@ -1422,6 +1422,8 @@
     "auditLog": "Audit Log",
     "shutdown": "Shutdown",
     "restart": "Restart",
+    "showAllFeatures": "Show all features",
+    "showEssentialsOnly": "Show essentials only",
     "shutdownConfirm": "Shut down OmniRoute?",
     "restartConfirm": "Restart OmniRoute?",
     "version": "v{version}",
