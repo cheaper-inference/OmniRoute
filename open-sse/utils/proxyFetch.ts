@@ -1,6 +1,7 @@
 // @ts-nocheck
 import "./setupPolyfill.ts";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { installPatchedFetch } from "./installPatchedFetch.ts";
 import { sanitizeHeaderValues } from "./headerSanitize.ts";
 import { proxyConfigToUrl, proxyUrlForLogs, isRelayType } from "./proxyDispatcher.ts";
 import { isProxyReachable } from "@/lib/proxyHealth";
@@ -336,8 +337,7 @@ export async function proxyFetch(
 }
 
 if (!isCloud && !patchState.isPatched) {
-  globalThis.fetch = patchedFetch;
-  patchState.isPatched = true;
+  patchState.isPatched = installPatchedFetch(patchedFetch, originalFetch);
 }
 
 export type TlsTrackingIdentity = {

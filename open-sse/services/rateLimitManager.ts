@@ -21,11 +21,13 @@ import {
 } from "./rateLimitManager/requestCap.ts";
 import { getAntigravityQuotaFamily } from "./antigravityQuotaFamily.ts";
 import { getCodexRateLimitKey } from "../executors/codex.ts";
+import { getProviderCategory } from "../config/providerRegistry.ts";
 import { awaitProviderDefaultSlot, setProviderQuotaOverrides } from "./providerDefaultRateLimit.ts";
 import {
   DEFAULT_RESILIENCE_SETTINGS,
   resolveResilienceSettings,
   type RequestQueueSettings,
+  type ResilienceSettings,
 } from "../../src/lib/resilience/settings";
 import {
   STANDARD_HEADERS,
@@ -111,6 +113,7 @@ const PERSIST_DEBOUNCE_MS = 60_000; // Debounce persistence to every 60s max
 let initialized = false;
 
 let currentRequestQueueSettings: RequestQueueSettings = DEFAULT_RESILIENCE_SETTINGS.requestQueue;
+let currentConnectionCooldownSettings = DEFAULT_RESILIENCE_SETTINGS.connectionCooldown;
 export const ZAI_WEB_REQUEST_QUEUE_MAX_WAIT_MS = 60_000;
 // MaxAI proxies reasoning models (deepseek-r1, gpt-5.6-thinking, grok-4.5,
 // gemini-3.1-pro-preview, grok-4-1-fast-reasoning) whose single upstream turn
@@ -434,6 +437,7 @@ export async function initializeRateLimits() {
     ]);
     const resilience = resolveResilienceSettings(settings);
     currentRequestQueueSettings = { ...resilience.requestQueue };
+    setRetryHintPolicy(resilience.connectionCooldown);
     // #6846 Phase 1: operator overrides for header-less providers' static RPM
     // budget + concurrency cap (nvidia today). No-op for every provider without
     // an entry in either providerQuotaOverrides or PROVIDER_DEFAULT_RATE_LIMITS.
@@ -461,6 +465,11 @@ export async function initializeRateLimits() {
   } catch (err) {
     errorRateLimit("[RATE-LIMIT] Failed to load settings:", err.message);
   }
+}
+
+/** Keep the limiter on the same `useUpstreamRetryHints` policy as the connection cooldown. */
+export function setRetryHintPolicy(settings: ResilienceSettings["connectionCooldown"]) {
+  currentConnectionCooldownSettings = settings;
 }
 
 export async function applyRequestQueueSettings(nextSettings: RequestQueueSettings) {
@@ -1176,6 +1185,7 @@ export async function __resetRateLimitManagerForTests() {
   limiters.clear();
   enabledConnections.clear();
   initialized = false;
+  setRetryHintPolicy(DEFAULT_RESILIENCE_SETTINGS.connectionCooldown);
   limiterLastUsed.clear();
   preservedReplacementSettings.clear();
   limiterFactory = defaultLimiterFactory;
@@ -1285,6 +1295,35 @@ async function loadPersistedLimits() {
 }
 
 /**
+ * Empty the limiter's reservoir until a body-stated retry is due. With upstream hints off, the
+ * local cooldown alone decides when to retry: draining the reservoir would hold that retry in
+ * the queue until the ignored hint expires.
+ */
+function pauseLimiterForBodyRetry(
+  provider: string,
+  connectionId: string,
+  model: string | null,
+  retryAfterMs: number,
+  reason: string
+) {
+  const category = getProviderCategory(provider);
+  if (!currentConnectionCooldownSettings[category].useUpstreamRetryHints) return;
+
+  const fresh = !limiters.has(getLimiterKey(provider, connectionId, model));
+  const pausedAt = Date.now(); // Bottleneck's refresh clock starts when the limiter is built
+  const limiter = getLimiter(provider, connectionId, model);
+  logRateLimit(
+    `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — body-parsed retry: ${Math.ceil(retryAfterMs / 1000)}s (${reason})`
+  );
+  updateLimiterSettings(limiter, {
+    reservoir: 0,
+    reservoirRefreshAmount: 60,
+    reservoirRefreshInterval: retryAfterMs,
+  });
+  if (fresh) bodyRetryPause.rememberLimiterPause(limiter, pausedAt + retryAfterMs);
+}
+
+/**
  * Update rate limiter based on API response body (JSON error responses).
  * Providers embed retry info in JSON payloads in different formats.
  * Should be called alongside updateFromHeaders for 4xx/5xx responses.
@@ -1314,18 +1353,7 @@ export function updateFromResponseBody(
     const budgetMs = resolveRequestQueueMaxWaitMs(provider, undefined, connectionId);
     const retry = { provider, connectionId, scopedModel, requestedModel, status, reason };
     if (!bodyRetryPause.lockModelForLongBodyRetry(retry, budgetMs, responseBody)) {
-      const fresh = !limiters.has(key);
-      const pausedAt = Date.now(); // Bottleneck's refresh clock starts when the limiter is built
-      const limiter = getLimiter(provider, connectionId, model);
-      logRateLimit(
-        `🚫 [RATE-LIMIT] ${provider}:${connectionId.slice(0, 8)} — body-parsed retry: ${Math.ceil(retryAfterMs / 1000)}s (${reason})`
-      );
-      updateLimiterSettings(limiter, {
-        reservoir: 0,
-        reservoirRefreshAmount: 60,
-        reservoirRefreshInterval: retryAfterMs,
-      });
-      if (fresh) bodyRetryPause.rememberLimiterPause(limiter, pausedAt + retryAfterMs);
+      pauseLimiterForBodyRetry(provider, connectionId, model, retryAfterMs, reason);
     }
   }
 
