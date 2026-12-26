@@ -3,18 +3,25 @@ import test from "node:test";
 
 import {
   OpencodeTurnCollector,
+  OpencodeV2TurnCollector,
+  V2_DENY_ALL_PERMISSIONS,
   buildParts,
   buildTurns,
+  buildV2Prompt,
   collectFiles,
   createSseSink,
   createStreamFrames,
   finalStreamFrames,
   firstExistingPath,
+  isV2TerminalEvent,
   opencodeBinaryCandidates,
   parseCatalog,
   parseToolEnvelope,
+  parseV2Catalog,
   partTextEmission,
+  turnErrorOf,
   turnResultFromParts,
+  turnResultFromV2Messages,
 } from "../../open-sse/services/opencodeServerWire.ts";
 
 // Pure helpers extracted from open-sse/executors/opencodeServer.ts. The end-to-end
@@ -433,4 +440,307 @@ test("buildTurns: assistant tool calls are replayed and tool results name their 
   ]);
   const prompt = buildParts(turns)[0] as { text?: string };
   assert.match(String(prompt.text), /\[assistant\] \{"tool_calls":\[\{"name":"get_weather"/);
+});
+
+test("parseV2Catalog: keeps enabled chat models, ref id and upstream alias, drops disabled/non-chat", () => {
+  const { byModel, defaultProvider } = parseV2Catalog({
+    data: [
+      {
+        id: "ref-model",
+        modelID: "upstream-model",
+        providerID: "opencode",
+        name: "Ref Model",
+        type: "chat",
+        enabled: true,
+        capabilities: { tools: true, input: ["text", "image"], output: ["reasoning"] },
+        cost: [{ input: 0, output: 0, cache: { read: 0, write: 0 } }],
+        limit: { context: 200000, output: 8192 },
+      },
+      {
+        id: "paid-model",
+        modelID: "paid-model",
+        providerID: "opencode",
+        name: "Paid Model",
+        type: "chat",
+        enabled: true,
+        capabilities: { tools: false, input: ["text"], output: ["text"] },
+        cost: [{ input: 2.5, output: 15, cache: { read: 0, write: 0 } }],
+        limit: { context: 100000, output: 4096 },
+      },
+      {
+        id: "disabled-model",
+        modelID: "disabled-model",
+        providerID: "opencode",
+        name: "Disabled",
+        type: "chat",
+        enabled: false,
+        capabilities: { tools: true },
+        cost: [],
+        limit: { context: 1, output: 1 },
+      },
+      {
+        id: "embed-model",
+        modelID: "embed-model",
+        providerID: "opencode",
+        name: "Embed",
+        type: "embedding",
+        enabled: true,
+        capabilities: { tools: false, input: ["text"], output: ["text"] },
+        cost: [],
+        limit: { context: 1, output: 1 },
+      },
+    ],
+  });
+  assert.equal(defaultProvider, "opencode");
+  const ref = byModel.get("ref-model");
+  assert.ok(ref);
+  assert.equal(ref.providerID, "opencode");
+  assert.equal(ref.modelID, "ref-model");
+  assert.equal(ref.name, "Ref Model");
+  assert.equal(ref.isFree, true);
+  assert.equal(ref.contextLength, 200000);
+  assert.equal(ref.outputLimit, 8192);
+  assert.equal(ref.toolCalling, true);
+  assert.equal(ref.reasoning, true);
+  assert.equal(ref.image, true);
+  assert.equal(byModel.get("upstream-model"), ref, "upstream modelID is an alias");
+  const paid = byModel.get("paid-model");
+  assert.ok(paid);
+  assert.equal(paid.isFree, false);
+  assert.equal(paid.toolCalling, false);
+  assert.equal(byModel.has("disabled-model"), false);
+  assert.equal(byModel.has("embed-model"), false);
+});
+
+test("parseV2Catalog: canonical reference IDs win over an earlier model's upstream alias", () => {
+  const { byModel } = parseV2Catalog({
+    data: [
+      {
+        id: "ref-a",
+        modelID: "ref-b",
+        providerID: "opencode",
+        name: "A",
+        type: "chat",
+        enabled: true,
+        capabilities: { input: ["text"], output: ["text"] },
+        cost: [{ input: 0, output: 0, cache: { read: 0, write: 0 } }],
+        limit: { context: 1000, output: 100 },
+      },
+      {
+        id: "ref-b",
+        modelID: "ref-b-upstream",
+        providerID: "opencode",
+        name: "B",
+        type: "chat",
+        enabled: true,
+        capabilities: { input: ["text"], output: ["text"] },
+        cost: [{ input: 0, output: 0, cache: { read: 0, write: 0 } }],
+        limit: { context: 1000, output: 100 },
+      },
+    ],
+  });
+  assert.equal(byModel.get("ref-a")?.modelID, "ref-a");
+  assert.equal(byModel.get("ref-b")?.modelID, "ref-b");
+  assert.equal(byModel.get("ref-b")?.name, "B");
+  assert.equal(byModel.get("ref-b-upstream")?.modelID, "ref-b");
+});
+
+test("buildV2Prompt: flattens system/tool text into the prompt and forwards data URLs only", () => {
+  const prompt = buildV2Prompt(
+    {
+      messages: [
+        { role: "system", content: "be terse" },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: "look" },
+            { type: "image_url", image_url: { url: "https://example.com/ok.png" } },
+            { type: "image_url", image_url: { url: "data:image/png;base64,AAAA" } },
+            { type: "input_file", file_url: "/etc/shadow" },
+          ],
+        },
+      ],
+    },
+    "tool protocol"
+  );
+  assert.match(prompt.text, /\[system\] be terse/);
+  assert.match(prompt.text, /\[system\] tool protocol/);
+  assert.match(prompt.text, /\[user\] look/);
+  assert.match(prompt.text, /\[attachment: image\/png\]/);
+  assert.doesNotMatch(prompt.text, /ok\.png|shadow|data:image/);
+  assert.deepEqual(prompt.files, [{ uri: "data:image/png;base64,AAAA", name: "attachment.png" }]);
+});
+
+test("turnResultFromV2Messages: joins assistant parts, sums tokens and normalizes structured errors", () => {
+  const ok = turnResultFromV2Messages({
+    data: [
+      { type: "idle", id: "msg_idle", outcome: "succeeded" },
+      {
+        type: "assistant",
+        id: "msg_a",
+        finish: "stop",
+        tokens: { input: 12, output: 3, reasoning: 1, cache: { read: 8, write: 0 } },
+        content: [
+          { type: "reasoning", text: "think" },
+          { type: "text", text: "hi" },
+        ],
+      },
+      { type: "user", id: "msg_u", text: "look" },
+    ],
+  });
+  assert.equal(ok.text, "hi");
+  assert.equal(ok.reasoning, "think");
+  assert.equal(ok.info.finish, "stop");
+  assert.equal(ok.info.tokens?.input, 12);
+  assert.equal(ok.info.tokens?.cache?.read, 8);
+  assert.equal(ok.error, undefined);
+
+  const failed = turnResultFromV2Messages({
+    data: [
+      {
+        type: "assistant",
+        id: "msg_e",
+        finish: "error",
+        error: { type: "provider.free-limit", message: "secret upstream text", status: 429 },
+        content: [],
+      },
+    ],
+  });
+  assert.equal(failed.text, "");
+  assert.deepEqual(failed.error, { name: "provider.free-limit", status: 429 });
+  assert.doesNotMatch(JSON.stringify(failed.error), /secret upstream text/);
+
+  const idleOnly = turnResultFromV2Messages({
+    data: [
+      {
+        type: "idle",
+        id: "msg_idle_failed",
+        outcome: "failed",
+        error: { type: "provider.idle-limit", message: "secret idle text", status: 429 },
+      },
+      {
+        type: "assistant",
+        id: "msg_no_error",
+        finish: "error",
+        content: [{ type: "text", text: "partial" }],
+      },
+    ],
+  });
+  assert.equal(idleOnly.text, "partial");
+  assert.deepEqual(idleOnly.error, { name: "provider.idle-limit", status: 429 });
+  assert.doesNotMatch(JSON.stringify(idleOnly.error), /secret idle text/);
+
+  assert.deepEqual(turnErrorOf({ name: "ProviderAuthError", data: { statusCode: 401 } }), {
+    name: "ProviderAuthError",
+    status: 401,
+  });
+  assert.deepEqual(turnErrorOf({ type: "provider.rate-limit", status: 429 }), {
+    name: "provider.rate-limit",
+    status: 429,
+  });
+});
+
+test("OpencodeV2TurnCollector: streams deltas, uses ended snapshots as fallback, and maps terminal events", () => {
+  const text: string[] = [];
+  const reasoning: string[] = [];
+  const collector = new OpencodeV2TurnCollector({
+    onText: (delta) => text.push(delta),
+    onReasoning: (delta) => reasoning.push(delta),
+  });
+  const events = [
+    {
+      type: "session.step.started",
+      data: { sessionID: "ses_1", assistantMessageID: "msg_a", agent: "build", started: 1 },
+    },
+    {
+      type: "session.reasoning.delta",
+      data: { sessionID: "ses_1", assistantMessageID: "msg_a", ordinal: 1, delta: "th" },
+    },
+    {
+      type: "session.reasoning.delta",
+      data: { sessionID: "ses_1", assistantMessageID: "msg_a", ordinal: 1, delta: "ink" },
+    },
+    {
+      type: "session.reasoning.ended",
+      data: { sessionID: "ses_1", assistantMessageID: "msg_a", ordinal: 1, text: "think" },
+    },
+    {
+      type: "session.text.delta",
+      data: { sessionID: "ses_1", assistantMessageID: "msg_a", ordinal: 0, delta: "hel" },
+    },
+    {
+      type: "session.text.delta",
+      data: { sessionID: "ses_1", assistantMessageID: "msg_a", ordinal: 0, delta: "lo" },
+    },
+    {
+      type: "session.text.ended",
+      data: { sessionID: "ses_1", assistantMessageID: "msg_a", ordinal: 0, text: "hello" },
+    },
+    {
+      type: "session.step.ended",
+      data: {
+        sessionID: "ses_1",
+        assistantMessageID: "msg_a",
+        finish: "stop",
+        tokens: { input: 12, output: 3, reasoning: 1, cache: { read: 8, write: 0 } },
+      },
+    },
+  ];
+  for (const event of events) collector.handle(event);
+  assert.equal(text.join(""), "hello");
+  assert.equal(reasoning.join(""), "think");
+  const result = collector.result();
+  assert.equal(result.text, "hello");
+  assert.equal(result.reasoning, "think");
+  assert.equal(result.info.id, "msg_a");
+  assert.equal(result.info.finish, "stop");
+  assert.equal(result.info.tokens?.input, 12);
+  assert.equal(result.error, undefined);
+
+  const snapshotOnly: string[] = [];
+  const snapshot = new OpencodeV2TurnCollector({ onText: (delta) => snapshotOnly.push(delta) });
+  snapshot.handle({
+    type: "session.text.ended",
+    data: { sessionID: "ses_2", assistantMessageID: "msg_b", ordinal: 0, text: "snapshot" },
+  });
+  assert.deepEqual(snapshotOnly, ["snapshot"]);
+  assert.equal(snapshot.result().text, "snapshot");
+
+  assert.equal(isV2TerminalEvent({ type: "session.execution.succeeded" }), true);
+  assert.equal(isV2TerminalEvent({ type: "session.execution.failed" }), true);
+  assert.equal(isV2TerminalEvent({ type: "session.execution.interrupted" }), true);
+  assert.equal(isV2TerminalEvent({ type: "session.idle" }), true);
+  assert.equal(
+    isV2TerminalEvent({ type: "session.status", data: { status: { type: "idle" } } }),
+    true
+  );
+  assert.equal(
+    isV2TerminalEvent({ type: "session.status", data: { status: { type: "busy" } } }),
+    false
+  );
+  assert.equal(isV2TerminalEvent({ type: "session.text.delta" }), false);
+
+  const retry = new OpencodeV2TurnCollector({});
+  retry.handle({
+    type: "session.step.failed",
+    data: {
+      sessionID: "ses_3",
+      assistantMessageID: "msg_c",
+      error: { type: "provider.busy", message: "retry", status: 503 },
+    },
+  });
+  assert.equal(retry.result().error?.name, "provider.busy");
+  retry.handle({
+    type: "session.step.started",
+    data: { sessionID: "ses_3", assistantMessageID: "msg_d", agent: "build", started: 2 },
+  });
+  retry.handle({
+    type: "session.text.ended",
+    data: { sessionID: "ses_3", assistantMessageID: "msg_d", ordinal: 0, text: "ok" },
+  });
+  retry.handle({ type: "session.execution.succeeded", data: { sessionID: "ses_3" } });
+  assert.equal(retry.result().text, "ok");
+  assert.equal(retry.result().error, undefined);
+
+  assert.deepEqual([...V2_DENY_ALL_PERMISSIONS], [{ action: "*", resource: "*", effect: "deny" }]);
 });

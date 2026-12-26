@@ -7,6 +7,10 @@ import {
   type OpencodePart,
 } from "../services/opencodeServerEventBus.ts";
 import {
+  DEFAULT_OPENCODE_SERVER_URL,
+  OpencodeServerCredentialDestinationError,
+  assertOpencodeServerV2CredentialDestination,
+  opencodeServerV2AuthHeadersFor,
   probeOpencodeServerHealth,
   resolveOpencodeServerUrl,
   type OpencodeServerHealth,
@@ -14,30 +18,36 @@ import {
 import {
   clearOpencodeServerSettingsCache,
   readOpencodeServerSettings,
-  type OpencodeServerSettings,
 } from "../services/opencodeServerSettings.ts";
 import {
   OpencodeTurnCollector,
+  OpencodeV2TurnCollector,
+  V2_DENY_ALL_PERMISSIONS,
   buildChatCompletion,
   buildParts,
   buildResponsesPayload,
   buildTurns,
+  buildV2Prompt,
   createSseSink,
   createStreamFrames,
   detectWireFormat,
   finalStreamFrames,
+  isV2TerminalEvent,
   newId,
   normalizeTools,
   parseCatalog,
   parseToolEnvelope,
+  parseV2Catalog,
   toolInstruction,
   turnResultFromParts,
+  turnResultFromV2Messages,
   type CatalogPayload,
   type NormalizedTools,
   type OpencodeServerModel,
   type StreamFrames,
   type TurnResult,
   type TurnSinks,
+  type V2CatalogPayload,
   type WireFormat,
 } from "../services/opencodeServerWire.ts";
 
@@ -67,6 +77,15 @@ import {
 //   - `POST /session/:id/prompt_async` (204) plus `GET /event` gives real token
 //     streaming via `message.part.delta` events, terminated by `session.idle`.
 //
+// Both server API generations are supported. v2 (`opencode serve` 2.x) moved
+// every route under `/api/` behind Basic auth (username `opencode`, password
+// from OPENCODE_PASSWORD / OPENCODE_SERVER_PASSWORD), sources models from
+// `GET /api/model`, runs sessions through `/api/session/:id/prompt` +
+// `POST /api/experimental/session/:id/wait` + `GET /api/session/:id/message`
+// (or `/api/event` for streaming), and has no per-request system/tools override:
+// system prompt and tool protocol go into the prompt text and the session is
+// created with a deny-all permission ruleset so tools are never executed.
+//
 // The executor never starts the server. Spawning a process from the request path
 // would make every inference route a process-spawn surface (Hard Rules #15/#17,
 // check:route-guard-membership), so `opencode serve` is started by the operator:
@@ -85,13 +104,16 @@ const EVENT_READY_TIMEOUT_MS = 5_000;
 // services/opencodeServerSettings.ts at boot and on every settings save.
 export { clearOpencodeServerSettingsCache };
 
-// Refreshed on every requireOpencodeServer() (i.e. before each request) so the
-// synchronous helpers below can read it without becoming async themselves.
-let resolvedSettings: OpencodeServerSettings = {};
+/** Origin + API generation pinned for the lifetime of one turn. */
+type OpencodeServerTarget = { baseUrl: string; apiMajor: 1 | 2 };
 
-function serverBaseUrl(): string {
-  return resolveOpencodeServerUrl(resolvedSettings);
-}
+// Last probed target, read only by the synchronous buildUrl() surface. A turn
+// never re-reads it: execute() captures its own target once and threads it
+// through every request, event stream and cleanup of that turn.
+let lastServerTarget: OpencodeServerTarget = {
+  baseUrl: DEFAULT_OPENCODE_SERVER_URL,
+  apiMajor: 1,
+};
 
 function requestTimeoutMs(): number {
   const parsed = Number(process.env.OPENCODE_SERVER_TIMEOUT_MS);
@@ -109,48 +131,42 @@ export class OpencodeServerUnavailableError extends Error {
   }
 }
 
-/**
- * An opencode 2.x server answers on the configured URL. Its API (`/api/*`, Basic
- * auth, a per-session model) is not the v1 one this executor speaks, so requests
- * fail clearly instead of hitting the web app's HTML or a 405 on `/session`.
- */
-export class OpencodeServerUnsupportedVersionError extends Error {
-  readonly status = 501;
-  constructor(url: string, version?: string) {
-    super(
-      `unsupported opencode server version on ${url}${version ? ` (${version})` : ""}: ` +
-        "this provider speaks the opencode v1 server API, and v2 servers are not supported yet"
-    );
-    this.name = "OpencodeServerUnsupportedVersionError";
-  }
+async function probeCurrentServer(): Promise<{
+  health: OpencodeServerHealth;
+  target: OpencodeServerTarget;
+}> {
+  const settings = await readOpencodeServerSettings();
+  const baseUrl = resolveOpencodeServerUrl(settings);
+  const health = await probeOpencodeServerHealth(baseUrl);
+  if (!health) throw new OpencodeServerUnavailableError(baseUrl);
+  const apiMajor = health.apiMajor === 2 ? 2 : 1;
+  if (apiMajor === 2) assertOpencodeServerV2CredentialDestination(baseUrl);
+  const target: OpencodeServerTarget = { baseUrl, apiMajor };
+  lastServerTarget = target;
+  return { health, target };
 }
 
-/** Health of the configured v1 server, or a typed unavailable/unsupported error. Never spawns. */
+/** Health of the configured server (v1 or v2), or a typed unavailable error. Never spawns. */
 export async function requireOpencodeServer(): Promise<OpencodeServerHealth> {
-  resolvedSettings = await readOpencodeServerSettings();
-  const health = await probeOpencodeServerHealth(serverBaseUrl());
-  if (!health) throw new OpencodeServerUnavailableError(serverBaseUrl());
-  if (health.apiMajor === 2) {
-    throw new OpencodeServerUnsupportedVersionError(serverBaseUrl(), health.version);
-  }
-  return health;
+  return (await probeCurrentServer()).health;
 }
 
 // Probed on every request (a local GET), so a server that went away gives the
-// same clean 503 whether or not the model catalog is still cached. Same envelope
-// every other route uses (Hard Rule 12): sanitized message, no stack.
-async function unavailableResponse(): Promise<Response | null> {
+// same clean 503 whether or not the model catalog is still cached.
+async function currentServerOrResponse(): Promise<
+  { target: OpencodeServerTarget } | { response: Response }
+> {
   try {
-    await requireOpencodeServer();
-    return null;
+    const { target } = await probeCurrentServer();
+    return { target };
   } catch (error) {
     if (
       !(error instanceof OpencodeServerUnavailableError) &&
-      !(error instanceof OpencodeServerUnsupportedVersionError)
+      !(error instanceof OpencodeServerCredentialDestinationError)
     ) {
       throw error;
     }
-    return errorResponse(error.status, error.message);
+    return { response: errorResponse(error.status, error.message) };
   }
 }
 
@@ -163,12 +179,14 @@ function errorResponse(status: number, message: string): Response {
 
 /**
  * A turn that failed upstream (an `error` on the assistant message, or a
- * `session.error` event) and produced no answer is an error, never an empty
- * successful completion; the status lets combo routing fall back. Only the error
- * name is reported, never opencode's message text (Hard Rule 12).
+ * `session.error` event) is an error, never a completion; the status lets combo
+ * routing fall back. v2 failure is terminal even after partial text; v1 keeps
+ * the text-over-error rule. Only the error name is reported, never opencode's
+ * message text (Hard Rule 12).
  */
-function failedTurn(result: TurnResult): (Error & { status: number }) | null {
-  if (!result.error || result.text.trim()) return null;
+function failedTurn(result: TurnResult, apiMajor: 1 | 2): (Error & { status: number }) | null {
+  if (!result.error) return null;
+  if (apiMajor === 1 && result.text.trim()) return null;
   return Object.assign(new Error(`[opencode-server] turn failed (${result.error.name})`), {
     status: result.error.status,
   });
@@ -179,14 +197,23 @@ type ServerJsonOptions = {
   body?: unknown;
   signal?: AbortSignal | null;
   timeoutMs?: number;
+  /** Attach the v2 server's Basic-auth header (no-op when no password is configured). */
+  auth?: boolean;
 };
 
-async function serverJson<T>(path: string, options: ServerJsonOptions = {}): Promise<T> {
+async function serverJson<T>(
+  target: OpencodeServerTarget,
+  path: string,
+  options: ServerJsonOptions = {}
+): Promise<T> {
   const timeout = AbortSignal.timeout(options.timeoutMs ?? requestTimeoutMs());
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
-  const response = await fetch(serverBaseUrl() + path, {
+  const headers: Record<string, string> = {};
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+  if (options.auth) Object.assign(headers, opencodeServerV2AuthHeadersFor(target.baseUrl));
+  const response = await fetch(target.baseUrl + path, {
     method: options.method || "GET",
-    headers: { "content-type": "application/json" },
+    headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     signal,
   });
@@ -212,22 +239,32 @@ async function serverJson<T>(path: string, options: ServerJsonOptions = {}): Pro
 
 const catalog = {
   at: 0,
+  baseUrl: "",
+  apiMajor: 0 as 0 | 1 | 2,
   byModel: new Map<string, OpencodeServerModel>(),
   defaultProvider: "opencode",
 };
 
-function catalogIsFresh(): boolean {
-  return Date.now() - catalog.at < CATALOG_TTL_MS && catalog.byModel.size > 0;
+function catalogIsFresh(target: OpencodeServerTarget): boolean {
+  return (
+    catalog.baseUrl === target.baseUrl &&
+    catalog.apiMajor === target.apiMajor &&
+    Date.now() - catalog.at < CATALOG_TTL_MS &&
+    catalog.byModel.size > 0
+  );
 }
 
-async function loadCatalog(force = false): Promise<typeof catalog> {
-  if (!force && catalogIsFresh()) return catalog;
-  const { byModel, defaultProvider } = parseCatalog(
-    await serverJson<CatalogPayload>("/config/providers")
-  );
-  catalog.byModel = byModel;
-  catalog.defaultProvider = defaultProvider;
+async function loadCatalog(target: OpencodeServerTarget, force = false): Promise<typeof catalog> {
+  if (!force && catalogIsFresh(target)) return catalog;
+  const loaded =
+    target.apiMajor === 2
+      ? parseV2Catalog(await serverJson<V2CatalogPayload>(target, "/api/model", { auth: true }))
+      : parseCatalog(await serverJson<CatalogPayload>(target, "/config/providers"));
+  catalog.byModel = loaded.byModel;
+  catalog.defaultProvider = loaded.defaultProvider;
   catalog.at = Date.now();
+  catalog.apiMajor = target.apiMajor;
+  catalog.baseUrl = target.baseUrl;
   return catalog;
 }
 
@@ -254,15 +291,53 @@ function resolveModel(model: string): OpencodeServerModel {
   );
 }
 
-const eventBus = new OpencodeEventBus(serverBaseUrl);
+// One shared /event connection per pinned origin + API generation. A turn keeps
+// its target for its whole lifetime, so a live URL/generation change opens a
+// separate connection instead of reusing or reconnecting an existing turn's.
+const eventBuses = new Map<string, OpencodeEventBus>();
 
-/** Closes the shared /event stream and stops its reconnect loop (tests, shutdown). */
-export function closeOpencodeServerEventBus(): void {
-  eventBus.close();
+function eventBusFor(target: OpencodeServerTarget): OpencodeEventBus {
+  const key = `${target.apiMajor}\n${target.baseUrl}`;
+  const existing = eventBuses.get(key);
+  if (existing) return existing;
+  const bus = new OpencodeEventBus(() => target.baseUrl, {
+    path: target.apiMajor === 2 ? "/api/event" : "/event",
+    headers: () => (target.apiMajor === 2 ? opencodeServerV2AuthHeadersFor(target.baseUrl) : {}),
+  });
+  eventBuses.set(key, bus);
+  return bus;
 }
 
-async function createSession(title: string): Promise<string> {
-  const session = await serverJson<{ id?: string }>("/session", {
+/** Closes the shared /event streams and stops their reconnect loops (tests, shutdown). */
+export function closeOpencodeServerEventBus(): void {
+  for (const bus of eventBuses.values()) bus.close();
+  eventBuses.clear();
+}
+
+async function createSession(
+  target: OpencodeServerTarget,
+  title: string,
+  model: OpencodeServerModel
+): Promise<string> {
+  if (target.apiMajor === 2) {
+    const session = await serverJson<{ data?: { id?: string }; id?: string }>(
+      target,
+      "/api/session",
+      {
+        method: "POST",
+        auth: true,
+        body: {
+          title,
+          model: { id: model.modelID, providerID: model.providerID },
+          permissions: V2_DENY_ALL_PERMISSIONS,
+        },
+      }
+    );
+    const id = session?.data?.id || session?.id;
+    if (!id) throw new Error("[opencode-server] session creation returned no id");
+    return id;
+  }
+  const session = await serverJson<{ id?: string }>(target, "/session", {
     method: "POST",
     body: { title },
   });
@@ -271,17 +346,34 @@ async function createSession(title: string): Promise<string> {
   return id;
 }
 
-async function destroySession(sessionID: string): Promise<void> {
+async function destroySession(target: OpencodeServerTarget, sessionID: string): Promise<void> {
   try {
-    await serverJson(`/session/${sessionID}`, { method: "DELETE", timeoutMs: 5000 });
+    await serverJson(
+      target,
+      target.apiMajor === 2 ? `/api/session/${sessionID}` : `/session/${sessionID}`,
+      {
+        method: "DELETE",
+        auth: target.apiMajor === 2,
+        timeoutMs: 5000,
+      }
+    );
   } catch {
     /* best effort */
   }
 }
 
-async function abortSession(sessionID: string): Promise<void> {
+async function abortSession(target: OpencodeServerTarget, sessionID: string): Promise<void> {
   try {
-    await serverJson(`/session/${sessionID}/abort`, { method: "POST", body: {}, timeoutMs: 5000 });
+    await serverJson(
+      target,
+      target.apiMajor === 2 ? `/api/session/${sessionID}/interrupt` : `/session/${sessionID}/abort`,
+      {
+        method: "POST",
+        body: target.apiMajor === 2 ? undefined : {},
+        auth: target.apiMajor === 2,
+        timeoutMs: 5000,
+      }
+    );
   } catch {
     /* best effort */
   }
@@ -289,43 +381,80 @@ async function abortSession(sessionID: string): Promise<void> {
 
 type RunOptions = TurnSinks & {
   sessionID: string;
-  payload: Record<string, unknown>;
+  payload: unknown;
+  target: OpencodeServerTarget;
   signal?: AbortSignal | null;
   wait: boolean;
 };
 
 // Blocking turn: one POST that returns the finished { info, parts }.
-async function runBlockingTurn({ sessionID, payload, signal }: RunOptions): Promise<TurnResult> {
+async function runBlockingTurn({
+  sessionID,
+  payload,
+  target,
+  signal,
+}: RunOptions): Promise<TurnResult> {
+  if (target.apiMajor === 2) {
+    await serverJson(target, `/api/session/${sessionID}/prompt`, {
+      method: "POST",
+      body: payload,
+      auth: true,
+      signal,
+    });
+    await serverJson(target, `/api/experimental/session/${sessionID}/wait`, {
+      method: "POST",
+      auth: true,
+      signal,
+    });
+    const messages = await serverJson<unknown>(target, `/api/session/${sessionID}/message`, {
+      auth: true,
+      signal,
+    });
+    return turnResultFromV2Messages(messages);
+  }
   const result = await serverJson<{ info?: OpencodeMessageInfo; parts?: OpencodePart[] }>(
+    target,
     `/session/${sessionID}/message`,
     { method: "POST", body: payload, signal }
   );
   return turnResultFromParts(result?.info, result?.parts);
 }
 
-// Streaming turn: prompt_async (204) and follow the shared /event stream until the
-// session goes idle, forwarding deltas to the sinks as they arrive.
+// Streaming turn: prompt (v1 prompt_async, v2 prompt) and follow the shared
+// event stream until the session goes idle, forwarding deltas to the sinks.
 async function runStreamingTurn({
   sessionID,
   payload,
+  target,
   signal,
   onText,
   onReasoning,
 }: RunOptions): Promise<TurnResult> {
-  const collector = new OpencodeTurnCollector({ onText, onReasoning });
+  const v2 = target.apiMajor === 2;
+  const bus = eventBusFor(target);
+  const collector = v2
+    ? new OpencodeV2TurnCollector({ onText, onReasoning })
+    : new OpencodeTurnCollector({ onText, onReasoning });
   let unsubscribe = () => {};
   let rejectRun: ((error: Error) => void) | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
   const finished = new Promise<void>((resolve, reject) => {
     rejectRun = reject;
-    unsubscribe = eventBus.subscribe(sessionID, (event) => {
-      collector.handle(event);
-      if (event.type === "session.idle" || event.type === "session.error") resolve();
-    });
-    setTimeout(
+    timer = setTimeout(
       () => reject(new Error("[opencode-server] streaming timeout")),
       requestTimeoutMs()
-    ).unref?.();
+    );
+    timer.unref?.();
+    unsubscribe = bus.subscribe(sessionID, (event) => {
+      collector.handle(event);
+      const terminal = v2
+        ? isV2TerminalEvent(event)
+        : event.type === "session.idle" || event.type === "session.error";
+      if (terminal) resolve();
+    });
   });
+  // Rejections before the await below must not be unhandled; the await still rethrows.
+  finished.catch(() => {});
 
   const onAbort = () => rejectRun?.(new Error("[opencode-server] request aborted"));
   if (signal) {
@@ -334,14 +463,27 @@ async function runStreamingTurn({
   }
 
   try {
-    // The turn's frames are only seen once /event is live (no replay upstream).
-    await eventBus.ready(EVENT_READY_TIMEOUT_MS, signal);
-    await serverJson(`/session/${sessionID}/prompt_async`, { method: "POST", body: payload });
+    // The turn's frames are only seen once the event stream is live (no replay upstream).
+    await bus.ready(EVENT_READY_TIMEOUT_MS, signal);
+    if (v2) {
+      await serverJson(target, `/api/session/${sessionID}/prompt`, {
+        method: "POST",
+        body: payload,
+        auth: true,
+        signal,
+      });
+    } else {
+      await serverJson(target, `/session/${sessionID}/prompt_async`, {
+        method: "POST",
+        body: payload,
+      });
+    }
     await finished;
   } catch (error) {
-    await abortSession(sessionID);
+    await abortSession(target, sessionID);
     throw error;
   } finally {
+    if (timer) clearTimeout(timer);
     unsubscribe();
     signal?.removeEventListener?.("abort", onAbort);
   }
@@ -354,7 +496,8 @@ function runTurn(options: RunOptions): Promise<TurnResult> {
 
 type StreamArgs = {
   sessionID: string;
-  payload: Record<string, unknown>;
+  payload: unknown;
+  target: OpencodeServerTarget;
   signal?: AbortSignal | null;
   wireFormat: WireFormat;
   id: string;
@@ -383,12 +526,13 @@ async function pumpStreamTurn(
     const result = await runTurn({
       sessionID: args.sessionID,
       payload: args.payload,
+      target: args.target,
       signal: args.signal,
       onText: forward(frames.text),
       onReasoning: forward(frames.reasoning),
       wait: true,
     });
-    const failure = failedTurn(result);
+    const failure = failedTurn(result, args.target.apiMajor);
     if (failure) throw failure;
     for (const frame of finalStreamFrames(frames, result, args.tools, args.toolMode)) {
       sink.emit(frame);
@@ -397,7 +541,7 @@ async function pumpStreamTurn(
     const message = error instanceof Error ? error.message : String(error);
     sink.emit(frames.error(buildErrorBody(502, message).error));
   } finally {
-    await destroySession(args.sessionID);
+    await destroySession(args.target, args.sessionID);
     sink.close();
   }
 }
@@ -409,13 +553,110 @@ function jsonResponse(payload: unknown): Response {
   });
 }
 
+function requestBodyOf(input: ExecuteInput): Record<string, unknown> {
+  return input.body && typeof input.body === "object" && !Array.isArray(input.body)
+    ? (input.body as Record<string, unknown>)
+    : {};
+}
+
+function unknownModelError(model: string, target: OpencodeServerTarget): Error {
+  return Object.assign(
+    new Error(
+      `[opencode-server] unknown model "${model}" (not in ${target.baseUrl}${
+        target.apiMajor === 2 ? "/api/model" : "/config/providers"
+      })`
+    ),
+    { status: 404 }
+  );
+}
+
+function joinSystemChunks(chunks: string[]): string {
+  return chunks.filter((chunk) => chunk && chunk.trim()).join("\n\n");
+}
+
+/**
+ * The turn body for the probed server generation. v1 accepts per-request
+ * system/tools overrides; v2 applies them at session creation/prompt time
+ * instead: deny-all permissions stop tool execution and the system/tool
+ * protocol is part of the prompt text.
+ */
+function buildTurnPayload(
+  apiMajor: 1 | 2,
+  body: Record<string, unknown>,
+  target: OpencodeServerModel,
+  normalized: NormalizedTools
+): unknown {
+  const { systemChunks, turns } = buildTurns(body);
+  const extraSystem = joinSystemChunks([
+    toolInstruction(normalized),
+    String(body.instructions || ""),
+  ]);
+  if (apiMajor === 2) return buildV2Prompt(body, extraSystem);
+  return {
+    model: { providerID: target.providerID, modelID: target.modelID },
+    system: joinSystemChunks([...systemChunks, extraSystem]) || null,
+    tools: {},
+    parts: buildParts(turns),
+  };
+}
+
+type BlockingTurnArgs = {
+  sessionID: string;
+  payload: unknown;
+  target: OpencodeServerTarget;
+  signal?: AbortSignal | null;
+  wireFormat: WireFormat;
+  id: string;
+  created: number;
+  model: string;
+  normalized: NormalizedTools;
+  toolMode: boolean;
+};
+
+// Blocking request: one turn, then either wire-format payload; the session is
+// always destroyed, even when the turn or the translation throws.
+async function blockingResponse(args: BlockingTurnArgs): Promise<Response> {
+  try {
+    const result = await runTurn({
+      sessionID: args.sessionID,
+      payload: args.payload,
+      target: args.target,
+      signal: args.signal,
+      wait: false,
+    });
+    const failure = failedTurn(result, args.target.apiMajor);
+    if (failure) return errorResponse(failure.status, failure.message);
+    const toolCalls = args.toolMode ? parseToolEnvelope(result.text, args.normalized.tools) : null;
+    const text = toolCalls ? "" : result.text;
+    const identity = { id: args.id, created: args.created, model: args.model };
+    if (args.wireFormat === "responses") {
+      return jsonResponse(
+        buildResponsesPayload({ ...identity, text, toolCalls, info: result.info })
+      );
+    }
+    return jsonResponse(
+      buildChatCompletion({
+        ...identity,
+        text,
+        reasoning: result.reasoning,
+        toolCalls,
+        info: result.info,
+      })
+    );
+  } finally {
+    await destroySession(args.target, args.sessionID);
+  }
+}
+
 export class OpencodeServerExecutor extends BaseExecutor {
   constructor() {
     super("opencode-server", PROVIDERS["opencode-server"] || { format: "openai" });
   }
 
   override buildUrl(): string {
-    return `${serverBaseUrl()}/session`;
+    return `${lastServerTarget.baseUrl}${
+      lastServerTarget.apiMajor === 2 ? "/api/session" : "/session"
+    }`;
   }
 
   /**
@@ -424,80 +665,46 @@ export class OpencodeServerExecutor extends BaseExecutor {
    * @executorRecoveryTest tests/unit/opencode-server-executor.test.ts
    */
   override async execute(input: ExecuteInput): Promise<{ response: Response }> {
-    const body =
-      input.body && typeof input.body === "object" && !Array.isArray(input.body)
-        ? (input.body as Record<string, unknown>)
-        : {};
+    const body = requestBodyOf(input);
     const wantsStream = input.stream === true || body.stream === true;
     const wireFormat = detectWireFormat(body, input.clientHeaders);
 
-    const unavailable = await unavailableResponse();
-    if (unavailable) return { response: unavailable };
-    await loadCatalog();
-    const target = resolveModel(input.model);
-    if (target.synthetic) {
-      throw Object.assign(
-        new Error(
-          `[opencode-server] unknown model "${input.model}" (not in ${serverBaseUrl()}/config/providers)`
-        ),
-        { status: 404 }
-      );
-    }
+    const probe = await currentServerOrResponse();
+    if ("response" in probe) return { response: probe.response };
+    const { target } = probe;
+    await loadCatalog(target);
+    const resolved = resolveModel(input.model);
+    if (resolved.synthetic) throw unknownModelError(input.model, target);
 
-    const model = `opencode-server/${target.modelID}`;
+    const model = `opencode-server/${resolved.modelID}`;
     const created = Math.floor(Date.now() / 1000);
     const id = newId("chatcmpl-");
-    const { systemChunks, turns } = buildTurns(body);
     const normalized = normalizeTools(body);
-    const system = [...systemChunks, toolInstruction(normalized), String(body.instructions || "")]
-      .filter((chunk) => chunk && chunk.trim())
-      .join("\n\n");
-
-    const payload = {
-      model: { providerID: target.providerID, modelID: target.modelID },
-      system: system || null,
-      tools: {},
-      parts: buildParts(turns),
-    };
-
-    const sessionID = await createSession(model);
+    const payload = buildTurnPayload(target.apiMajor, body, resolved, normalized);
+    const sessionID = await createSession(target, model, resolved);
     const toolMode = normalized.tools.length > 0 && normalized.choice !== "none";
 
     if (!wantsStream) {
-      try {
-        const result = await runTurn({ sessionID, payload, signal: input.signal, wait: false });
-        const failure = failedTurn(result);
-        if (failure) return { response: errorResponse(failure.status, failure.message) };
-        const toolCalls = toolMode ? parseToolEnvelope(result.text, normalized.tools) : null;
-        const text = toolCalls ? "" : result.text;
-        if (wireFormat === "responses") {
-          return {
-            response: jsonResponse(
-              buildResponsesPayload({ id, created, model, text, toolCalls, info: result.info })
-            ),
-          };
-        }
-        return {
-          response: jsonResponse(
-            buildChatCompletion({
-              id,
-              created,
-              model,
-              text,
-              reasoning: result.reasoning,
-              toolCalls,
-              info: result.info,
-            })
-          ),
-        };
-      } finally {
-        await destroySession(sessionID);
-      }
+      return {
+        response: await blockingResponse({
+          sessionID,
+          payload,
+          target,
+          signal: input.signal,
+          wireFormat,
+          id,
+          created,
+          model,
+          normalized,
+          toolMode,
+        }),
+      };
     }
 
     return this.streamResponse({
       sessionID,
       payload,
+      target,
       signal: input.signal,
       wireFormat,
       id,
