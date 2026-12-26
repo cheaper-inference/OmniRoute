@@ -3,30 +3,23 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b53",
+    "batchId": "b54",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b53-873112e3e2ba",
-    "candidateSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
-    "baseSha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
-    "treeSha": "c33f1fa0af4755c4c344193a05f06a3bba9323db",
+    "candidateRef": "omni-queue/release-v3.8.57/b54-76190002badd",
+    "candidateSha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
+    "baseSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
+    "treeSha": "1a7142402c2496ca347be5f1e7350a75b4112565",
     "prs": [
       {
-        "n": 24176,
-        "head": "404bdcece70d0a9ecd86526852dbb38f6d6ff597",
-        "title": "fix(dashboard): show the refusal reason on eight more screens",
+        "n": 24173,
+        "head": "c8c31bfc5bd12035d86f5d35ca2b0a987fc2a33d",
+        "title": "fix(combo): keep a conversation in progress out of the auto combo draws",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T12:13:48Z"
-      },
-      {
-        "n": 24212,
-        "head": "14d48460d871cdbf3e8bd275472996d2a7eebf17",
-        "title": "fix(routing): deliver a finished combo video when a later write fails",
-        "author": "diegosouzapw",
-        "labeledAt": "2026-12-26T12:24:04Z"
+        "labeledAt": "2026-12-26T12:25:42Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T12:25:15.194Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T12:29:18.570Z",
     "attempts": 0,
     "bisect": null,
     "stackBase": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
@@ -93,11 +86,31 @@
         "title": "fix(models): move defaults off the OpenAI models that retire in January",
         "author": "diegosouzapw",
         "labeledAt": "2026-12-26T11:53:08Z"
+      },
+      {
+        "n": 24176,
+        "head": "404bdcece70d0a9ecd86526852dbb38f6d6ff597",
+        "title": "fix(dashboard): show the refusal reason on eight more screens",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T12:13:48Z"
+      },
+      {
+        "n": 24212,
+        "head": "14d48460d871cdbf3e8bd275472996d2a7eebf17",
+        "title": "fix(routing): deliver a finished combo video when a later write fails",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T12:24:04Z"
       }
-    ],
-    "landAttempts": 1
+    ]
   },
   "baseChecks": [
+    {
+      "baseSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
+      "ref": "omni-queue/release-v3.8.57/b53-873112e3e2ba",
+      "status": "green",
+      "startedAt": "2026-12-26T12:25:15.194Z",
+      "signatures": []
+    },
     {
       "baseSha": "6d9bd9f45a399ed3ef13a70079ee052a1dbb2e8a",
       "ref": "omni-queue/release-v3.8.57/b52-6d9bd9f45a39",
@@ -160,13 +173,6 @@
       "status": "green",
       "startedAt": "2026-12-26T04:14:07.675Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b65452e6bc36099de301ea2d5c7f3f174e430f08",
-      "ref": "omni-queue/release-v3.8.57/b43-b65452e6bc36",
-      "status": "green",
-      "startedAt": "2026-12-26T03:56:56.431Z",
-      "signatures": []
     }
   ],
   "shadow": {
@@ -175,34 +181,13 @@
   "counters": {
     "batchSeq": 54,
     "ciRuns": 54,
-    "landedPrs": 179,
-    "landedBatches": 46,
+    "landedPrs": 181,
+    "landedBatches": 47,
     "redBatches": 5,
     "bisections": 1,
     "culprits": 1
   },
   "history": [
-    {
-      "at": "2026-12-24T16:34:30.406Z",
-      "type": "checks-green",
-      "batchId": "b3",
-      "prs": [
-        23997
-      ],
-      "sha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51625832024"
-    },
-    {
-      "at": "2026-12-24T16:34:54.069Z",
-      "type": "land-blessed",
-      "batchId": "b3",
-      "prs": [
-        23997
-      ],
-      "sha": "c3d6c9417d741b0d2fedeb7c3a23ae3c4397c3ef",
-      "detail": "omni-queue/land success on 1 commit(s)",
-      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51625832024"
-    },
     {
       "at": "2026-12-24T16:34:56.922Z",
       "type": "landed",
@@ -3428,113 +3413,32 @@
       ],
       "sha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51950461822"
-    }
-  ],
-  "updatedAt": "2026-12-26T12:53:37.469Z",
-  "batchWindow": 12,
-  "lastFullReadAt": "2026-12-26T12:28:27.721Z",
-  "stack": [
+    },
     {
-      "batchId": "b54",
-      "candidateRef": "omni-queue/release-v3.8.57/b54-76190002badd",
-      "candidateSha": "76190002badd2ed93dcfbe990313d0e85514a2d8",
-      "baseSha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
-      "compareSha": "9954be33a7af7ca0b139fca4044253a8ab86e3a3",
-      "treeSha": "1a7142402c2496ca347be5f1e7350a75b4112565",
+      "at": "2026-12-26T12:53:39.533Z",
+      "type": "land-blessed",
+      "batchId": "b53",
       "prs": [
-        {
-          "n": 24173,
-          "head": "c8c31bfc5bd12035d86f5d35ca2b0a987fc2a33d",
-          "title": "fix(combo): keep a conversation in progress out of the auto combo draws",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:25:42Z"
-        }
+        24176,
+        24212
       ],
-      "chainPrs": [
-        {
-          "n": 24131,
-          "head": "c4e6903b496987c3cad472959ee1ec5056e9e979",
-          "title": "test: keep fake upstream events in order and measure only the requested wait",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:29:50Z"
-        },
-        {
-          "n": 24174,
-          "head": "cbe4e7f1ef868f5bbbc644945ab4d5eb9bc2f2f1",
-          "title": "fix(bifrost): use the normal request path for keys with limits",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:31:14Z"
-        },
-        {
-          "n": 24186,
-          "head": "48fb0305a7ba3d3fe1a35c908e78cc061c420b55",
-          "title": "fix(docker): ship the password reset command in the published image",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:35:06Z"
-        },
-        {
-          "n": 24189,
-          "head": "4fbd1f107bf48a0fac10c3ab94e6f597fcef2561",
-          "title": "fix(logging): redact the acl-token header in call-log artifacts like authorization",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-26T11:35:17Z"
-        },
-        {
-          "n": 24185,
-          "head": "22619c9713fa4d95c3eed4e74fd1632e3ffd61a4",
-          "title": "feat(pii): fit the stream window to the operator's patterns",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:37:38Z"
-        },
-        {
-          "n": 19980,
-          "head": "f1d21313c36be69547679ddc345dc4cfe5120128",
-          "title": "fix(sse): fail over on Claude \"out of extra usage\" 400 when a usage reading confirms it",
-          "author": "krzemienski",
-          "labeledAt": "2026-12-26T11:38:58Z"
-        },
-        {
-          "n": 24162,
-          "head": "aff7d353dcba6f9f2f607bc4c38ec377a153c83d",
-          "title": "fix(resilience): classify the key-scope-emptied 403 as request-scoped",
-          "author": "jjxyxsjr",
-          "labeledAt": "2026-12-26T11:39:12Z"
-        },
-        {
-          "n": 24195,
-          "head": "47a9c54c83a0376df9144f33b45907bcd631e1a9",
-          "title": "chore(check): translate the license and vulnerability gates into English",
-          "author": "drdixit",
-          "labeledAt": "2026-12-26T11:44:09Z"
-        },
-        {
-          "n": 24182,
-          "head": "d56a130960635d18a2e435fdcb714712a1dedc3e",
-          "title": "fix(models): move defaults off the OpenAI models that retire in January",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T11:53:08Z"
-        },
-        {
-          "n": 24176,
-          "head": "404bdcece70d0a9ecd86526852dbb38f6d6ff597",
-          "title": "fix(dashboard): show the refusal reason on eight more screens",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:13:48Z"
-        },
-        {
-          "n": 24212,
-          "head": "14d48460d871cdbf3e8bd275472996d2a7eebf17",
-          "title": "fix(routing): deliver a finished combo video when a later write fails",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-26T12:24:04Z"
-        }
+      "sha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51950461822"
+    },
+    {
+      "at": "2026-12-26T12:53:43.002Z",
+      "type": "landed",
+      "batchId": "b53",
+      "prs": [
+        24176,
+        24212
       ],
-      "startedAt": "2026-12-26T12:29:18.570Z",
-      "status": "red"
+      "sha": "873112e3e2ba71356a486ea9b7c47b454914aa67",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51950461822"
     }
   ],
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T12:53:37.468Z"
-  }
+  "updatedAt": "2026-12-26T12:53:54.880Z",
+  "batchWindow": 12,
+  "lastFullReadAt": "2026-12-26T12:28:27.721Z"
 }
