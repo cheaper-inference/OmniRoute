@@ -3,171 +3,104 @@
   "base": "release/v3.8.57",
   "paused": null,
   "inFlight": {
-    "batchId": "b36",
+    "batchId": "b37",
     "kind": "batch",
-    "candidateRef": "omni-queue/release-v3.8.57/b36-8420ff4fa6d1",
-    "candidateSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
-    "baseSha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
-    "treeSha": "392d2703253c0b72ff076fc4ce516983f1cfa821",
+    "candidateRef": "omni-queue/release-v3.8.57/b37-d176f9e289c5",
+    "candidateSha": "d176f9e289c55784c2803944d3304a201e3fea55",
+    "baseSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
+    "treeSha": "92258e056ee7e8636e718f2098a4ae7edff8ce90",
     "prs": [
       {
-        "n": 24101,
-        "head": "c9dfe06874eb1adaa68f7a50288f4318e18df0fc",
-        "title": "fix(ci): stop Vitest workers from looking up client versions online",
+        "n": 24142,
+        "head": "e908b22770a4fa818804fd11ae4f1d18b25e29ad",
+        "title": "fix(release): count people, not package names, in the changelog totals",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T23:00:48Z"
+        "labeledAt": "2026-12-25T23:48:06Z"
       },
       {
-        "n": 24139,
-        "head": "c6d9a6614c6fab5ef66f92705aca013ce904c7f8",
-        "title": "fix(api): align the key check of the editor chat routes",
+        "n": 24159,
+        "head": "3bb50050dc0e225f37c218d33e41413d073366b5",
+        "title": "fix(routing): run priority video combo targets one at a time",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T23:14:20Z"
+        "labeledAt": "2026-12-25T23:50:09Z"
       },
       {
-        "n": 24009,
-        "head": "639815697d957387a0b1d0c8158fd585ced67d40",
-        "title": "fix(cli): show the webhooks in the output of webhooks list, get, add and update",
-        "author": "pacocartones",
-        "labeledAt": "2026-12-25T23:30:04Z"
-      },
-      {
-        "n": 23740,
-        "head": "fa81f70e50216b1faa1bbabe0c5fbc6836fd3383",
-        "title": "feat(dashboard): persistent log visibility filters",
-        "author": "b3nw",
-        "labeledAt": "2026-12-25T23:30:15Z"
-      },
-      {
-        "n": 24155,
-        "head": "bd1c23a53ea82a1a9c64f17d4c915be002b327c8",
-        "title": "fix(antigravity): keep saved model mappings when its models sync",
+        "n": 24148,
+        "head": "a291e4c8697acae718d067c48932968420f96c43",
+        "title": "fix(usage): wait the documented 5 seconds before the quota refresh that follows a request",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T23:39:32Z"
+        "labeledAt": "2026-12-25T23:55:49Z"
       },
       {
-        "n": 24113,
-        "head": "9fc2d91aa896ed389f5e6c19383dce6b9f318b3c",
-        "title": "fix(dashboard): show the server message when the CLIProxyAPI import is refused",
+        "n": 24149,
+        "head": "cdc4aa2490c7012de9bac91e9192e903ba9cb1da",
+        "title": "fix(audio): offer OpenAI's gpt-transcribe before whisper-1 retires",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T23:43:44Z"
+        "labeledAt": "2026-12-25T23:56:02Z"
       },
       {
-        "n": 24114,
-        "head": "f42295c962072ecbebc824bb4c15d6dd46f08b31",
-        "title": "fix(dashboard): correct the notice about exported prompts and responses",
+        "n": 24150,
+        "head": "53aac14850b5f61bc91a4fab6aed73527775d6b8",
+        "title": "fix(quality): refuse a lockfile address that belongs to another package",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T23:43:55Z"
+        "labeledAt": "2026-12-25T23:56:14Z"
       },
       {
-        "n": 24134,
-        "head": "d26f578b469c88107f7f2b7d2e8d4cfdc27eca6e",
-        "title": "fix(dashboard): show the refusal reason on eight screens instead of crashing",
+        "n": 24153,
+        "head": "83422e1ee075ceadc50de142746272118041733f",
+        "title": "test: wait for the signal instead of a fixed time in two tests",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T23:44:05Z"
+        "labeledAt": "2026-12-25T23:56:26Z"
       },
       {
-        "n": 24110,
-        "head": "e7e1997728db21ae4960ed0e4ec6889d1aab513a",
-        "title": "fix(usage): price six OpenAI models at the published rates",
+        "n": 24158,
+        "head": "a0c636457c6e0ceaeeb02dc311dbe2fc795a18ba",
+        "title": "fix(skills): name the commands as the CLI does in the generated skills",
         "author": "diegosouzapw",
-        "labeledAt": "2026-12-25T23:47:55Z"
+        "labeledAt": "2026-12-25T23:56:47Z"
+      },
+      {
+        "n": 24154,
+        "head": "989786026c3182ba83c8835f7dc07823b5e44091",
+        "title": "fix(ci): leave the npm publish to the release event",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T23:56:59Z"
+      },
+      {
+        "n": 24156,
+        "head": "6efb936858dd11b9bd02d6e0cdca5ddaee9ace33",
+        "title": "docs(testing): load the shared test setup in the single-file command",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-25T23:57:12Z"
+      },
+      {
+        "n": 24135,
+        "head": "76f36077fd7871eafd6d2d951e006e846f6ac573",
+        "title": "fix(auth): refuse a new management password longer than the login accepts",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T00:12:47Z"
+      },
+      {
+        "n": 24136,
+        "head": "43b50be46dfa166eb53421fcc415ce48028600e3",
+        "title": "fix(dashboard): show the refusal reason on five more screens",
+        "author": "diegosouzapw",
+        "labeledAt": "2026-12-26T00:13:14Z"
       }
     ],
-    "stage": "landing",
-    "startedAt": "2026-12-26T01:59:23.976Z",
+    "stage": "testing",
+    "startedAt": "2026-12-26T02:29:26.592Z",
     "attempts": 0,
-    "bisect": {
-      "rootBatchId": "b29",
-      "segments": [
-        [
-          {
-            "n": 24101,
-            "head": "c9dfe06874eb1adaa68f7a50288f4318e18df0fc",
-            "title": "fix(ci): stop Vitest workers from looking up client versions online",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T23:00:48Z"
-          },
-          {
-            "n": 24139,
-            "head": "c6d9a6614c6fab5ef66f92705aca013ce904c7f8",
-            "title": "fix(api): align the key check of the editor chat routes",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T23:14:20Z"
-          },
-          {
-            "n": 24009,
-            "head": "639815697d957387a0b1d0c8158fd585ced67d40",
-            "title": "fix(cli): show the webhooks in the output of webhooks list, get, add and update",
-            "author": "pacocartones",
-            "labeledAt": "2026-12-25T23:30:04Z"
-          },
-          {
-            "n": 23740,
-            "head": "fa81f70e50216b1faa1bbabe0c5fbc6836fd3383",
-            "title": "feat(dashboard): persistent log visibility filters",
-            "author": "b3nw",
-            "labeledAt": "2026-12-25T23:30:15Z"
-          },
-          {
-            "n": 24155,
-            "head": "bd1c23a53ea82a1a9c64f17d4c915be002b327c8",
-            "title": "fix(antigravity): keep saved model mappings when its models sync",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T23:39:32Z"
-          },
-          {
-            "n": 24113,
-            "head": "9fc2d91aa896ed389f5e6c19383dce6b9f318b3c",
-            "title": "fix(dashboard): show the server message when the CLIProxyAPI import is refused",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T23:43:44Z"
-          },
-          {
-            "n": 24114,
-            "head": "f42295c962072ecbebc824bb4c15d6dd46f08b31",
-            "title": "fix(dashboard): correct the notice about exported prompts and responses",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T23:43:55Z"
-          },
-          {
-            "n": 24134,
-            "head": "d26f578b469c88107f7f2b7d2e8d4cfdc27eca6e",
-            "title": "fix(dashboard): show the refusal reason on eight screens instead of crashing",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T23:44:05Z"
-          },
-          {
-            "n": 24110,
-            "head": "e7e1997728db21ae4960ed0e4ec6889d1aab513a",
-            "title": "fix(usage): price six OpenAI models at the published rates",
-            "author": "diegosouzapw",
-            "labeledAt": "2026-12-25T23:47:55Z"
-          }
-        ]
-      ],
-      "culprits": [
-        {
-          "n": 24123,
-          "head": "25171d14d71c8c0d4dfd939f7e8f4f1d28bd6762",
-          "title": "fix(auto-combo): answer 503 with the reason when nobody can serve an auto route",
-          "author": "diegosouzapw",
-          "labeledAt": "2026-12-25T22:58:57Z"
-        }
-      ],
-      "landed": [
-        23927,
-        24100
-      ],
-      "steps": 5,
-      "hang": false,
-      "rootRedChecks": [
-        "Unit Tests (8/16)"
-      ]
-    },
-    "landAttempts": 1
+    "bisect": null
   },
   "baseChecks": [
+    {
+      "baseSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
+      "ref": "omni-queue/release-v3.8.57/b36-8420ff4fa6d1",
+      "status": "green",
+      "startedAt": "2026-12-26T01:59:23.976Z",
+      "signatures": []
+    },
     {
       "baseSha": "ac5bdb9f46dc2ef76825bd6eacb01d7069ae24b9",
       "ref": "omni-queue/release-v3.8.57/b34-ac5bdb9f46dc",
@@ -230,23 +163,16 @@
       "status": "green",
       "startedAt": "2026-12-25T01:21:54.923Z",
       "signatures": []
-    },
-    {
-      "baseSha": "b517f8318fc78404356ced092592c570c908c1fb",
-      "ref": "omni-queue/release-v3.8.57/b20-b517f8318fc7",
-      "status": "green",
-      "startedAt": "2026-12-25T00:29:27.890Z",
-      "signatures": []
     }
   ],
   "shadow": {
     "processed": {}
   },
   "counters": {
-    "batchSeq": 36,
-    "ciRuns": 36,
-    "landedPrs": 101,
-    "landedBatches": 29,
+    "batchSeq": 38,
+    "ciRuns": 38,
+    "landedPrs": 110,
+    "landedBatches": 30,
     "redBatches": 4,
     "bisections": 1,
     "culprits": 1
@@ -2477,12 +2403,287 @@
       ],
       "sha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
       "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
+    },
+    {
+      "at": "2026-12-26T02:28:18.844Z",
+      "type": "land-blessed",
+      "batchId": "b36",
+      "prs": [
+        24101,
+        24139,
+        24009,
+        23740,
+        24155,
+        24113,
+        24114,
+        24134,
+        24110
+      ],
+      "sha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
+      "detail": "omni-queue/land success on 1 commit(s)",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
+    },
+    {
+      "at": "2026-12-26T02:28:22.989Z",
+      "type": "landed",
+      "batchId": "b36",
+      "prs": [
+        24101,
+        24139,
+        24009,
+        23740,
+        24155,
+        24113,
+        24114,
+        24134,
+        24110
+      ],
+      "sha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
+    },
+    {
+      "at": "2026-12-26T02:29:31.096Z",
+      "type": "batch-started",
+      "batchId": "b37",
+      "prs": [
+        24142,
+        24159,
+        24148,
+        24149,
+        24150,
+        24153,
+        24158,
+        24154,
+        24156,
+        24135,
+        24136
+      ],
+      "sha": "d176f9e289c55784c2803944d3304a201e3fea55",
+      "detail": "11 PR(s) on 8420ff4fa6d1; window 11",
+      "labeledAt": {
+        "24135": "2026-12-26T00:12:47Z",
+        "24136": "2026-12-26T00:13:14Z",
+        "24142": "2026-12-25T23:48:06Z",
+        "24148": "2026-12-25T23:55:49Z",
+        "24149": "2026-12-25T23:56:02Z",
+        "24150": "2026-12-25T23:56:14Z",
+        "24153": "2026-12-25T23:56:26Z",
+        "24154": "2026-12-25T23:56:59Z",
+        "24156": "2026-12-25T23:57:12Z",
+        "24158": "2026-12-25T23:56:47Z",
+        "24159": "2026-12-25T23:50:09Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
+    },
+    {
+      "at": "2026-12-26T02:29:41.838Z",
+      "type": "batch-started",
+      "batchId": "b38",
+      "prs": [
+        24146,
+        24137,
+        23947,
+        24140,
+        24115,
+        24107,
+        24105,
+        24164,
+        24151,
+        24157,
+        24161
+      ],
+      "sha": "eff170428d78d7151a821777c0866581d9dd1c13",
+      "detail": "11 PR(s) on d176f9e289c5; window 11; stacked on b37, compared with 8420ff4fa6d1",
+      "labeledAt": {
+        "23947": "2026-12-26T00:13:41Z",
+        "24105": "2026-12-26T00:44:29Z",
+        "24107": "2026-12-26T00:44:14Z",
+        "24115": "2026-12-26T00:17:39Z",
+        "24137": "2026-12-26T00:13:32Z",
+        "24140": "2026-12-26T00:13:55Z",
+        "24146": "2026-12-26T00:13:25Z",
+        "24151": "2026-12-26T01:40:45Z",
+        "24157": "2026-12-26T01:52:21Z",
+        "24161": "2026-12-26T01:52:31Z",
+        "24164": "2026-12-26T01:26:42Z"
+      },
+      "kind": "root",
+      "window": 11,
+      "url": "https://github.com/cheaper-inference/OmniRoute/actions/runs/51883912512"
     }
   ],
-  "updatedAt": "2026-12-26T02:28:16.964Z",
+  "updatedAt": "2026-12-26T02:29:43.249Z",
   "batchWindow": 11,
-  "landingsWithoutVerdict": {
-    "count": 1,
-    "since": "2026-12-26T02:28:16.964Z"
-  }
+  "stack": [
+    {
+      "batchId": "b38",
+      "candidateRef": "omni-queue/release-v3.8.57/b38-eff170428d78",
+      "candidateSha": "eff170428d78d7151a821777c0866581d9dd1c13",
+      "baseSha": "d176f9e289c55784c2803944d3304a201e3fea55",
+      "compareSha": "8420ff4fa6d12549b0130eaefdab09636f84bd29",
+      "treeSha": "7f15df31a7d862d7babf58c652ce409ad0db84ca",
+      "prs": [
+        {
+          "n": 24146,
+          "head": "9ebd4e7191e1268acabcf8a6f6ef4bcf5ba10ff8",
+          "title": "fix(sse): keep a Kimi Coding login when the 403 is a plan notice",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T00:13:25Z"
+        },
+        {
+          "n": 24137,
+          "head": "d58de21c5122c17e17d137b2cdd9e4eb758d3b02",
+          "title": "fix(dashboard): show the refusal reason on fifteen more screens",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T00:13:32Z"
+        },
+        {
+          "n": 23947,
+          "head": "362728d7bd446b9c5f61d0e8d4ecac3f079c38a1",
+          "title": "fix(providers): recognize current Gemini Web model menu labels",
+          "author": "CavoruBot",
+          "labeledAt": "2026-12-26T00:13:41Z"
+        },
+        {
+          "n": 24140,
+          "head": "a7934d48bb7af047b60f00b11d4a226b362f0f03",
+          "title": "fix(combo): keep a jev combo's order when there is no user text",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T00:13:55Z"
+        },
+        {
+          "n": 24115,
+          "head": "739ae82eef8e37b8c0e28d1b5346a95b6aa93dad",
+          "title": "fix(auth): let the local CLI use the routes behind isAuthenticated",
+          "author": "adityabrabb",
+          "labeledAt": "2026-12-26T00:17:39Z"
+        },
+        {
+          "n": 24107,
+          "head": "95ee36fa7271ae0211d22bb6691f1e4468d3447e",
+          "title": "fix(cli): list commands print their entries as table and csv instead of one empty row",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T00:44:14Z"
+        },
+        {
+          "n": 24105,
+          "head": "bb354a5ce0c64ba2673f1d0b566419217f232921",
+          "title": "fix(ci): re-home a PR only when GitHub will rebuild its test merge",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T00:44:29Z"
+        },
+        {
+          "n": 24164,
+          "head": "5e1100b9e2ecb5617bdc05c735ebde24d6e22075",
+          "title": "fix(cli): show the tokens, the eval suites and the export count that the server answers",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T01:26:42Z"
+        },
+        {
+          "n": 24151,
+          "head": "0bd27d6b390a7779dd4283d9b6d186e871d53b76",
+          "title": "fix(cli): commands for another server no longer change this machine",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T01:40:45Z"
+        },
+        {
+          "n": 24157,
+          "head": "0d55bb26147fe41fedf3d6460051dd0532cce35e",
+          "title": "docs: point to dashboard pages that exist and to the current self-host files",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T01:52:21Z"
+        },
+        {
+          "n": 24161,
+          "head": "0c8d5249a5616455322ba1fb4c35c935cea51b95",
+          "title": "fix(providers): list the models Hetzner currently serves",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T01:52:31Z"
+        }
+      ],
+      "chainPrs": [
+        {
+          "n": 24142,
+          "head": "e908b22770a4fa818804fd11ae4f1d18b25e29ad",
+          "title": "fix(release): count people, not package names, in the changelog totals",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:48:06Z"
+        },
+        {
+          "n": 24159,
+          "head": "3bb50050dc0e225f37c218d33e41413d073366b5",
+          "title": "fix(routing): run priority video combo targets one at a time",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:50:09Z"
+        },
+        {
+          "n": 24148,
+          "head": "a291e4c8697acae718d067c48932968420f96c43",
+          "title": "fix(usage): wait the documented 5 seconds before the quota refresh that follows a request",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:55:49Z"
+        },
+        {
+          "n": 24149,
+          "head": "cdc4aa2490c7012de9bac91e9192e903ba9cb1da",
+          "title": "fix(audio): offer OpenAI's gpt-transcribe before whisper-1 retires",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:56:02Z"
+        },
+        {
+          "n": 24150,
+          "head": "53aac14850b5f61bc91a4fab6aed73527775d6b8",
+          "title": "fix(quality): refuse a lockfile address that belongs to another package",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:56:14Z"
+        },
+        {
+          "n": 24153,
+          "head": "83422e1ee075ceadc50de142746272118041733f",
+          "title": "test: wait for the signal instead of a fixed time in two tests",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:56:26Z"
+        },
+        {
+          "n": 24158,
+          "head": "a0c636457c6e0ceaeeb02dc311dbe2fc795a18ba",
+          "title": "fix(skills): name the commands as the CLI does in the generated skills",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:56:47Z"
+        },
+        {
+          "n": 24154,
+          "head": "989786026c3182ba83c8835f7dc07823b5e44091",
+          "title": "fix(ci): leave the npm publish to the release event",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:56:59Z"
+        },
+        {
+          "n": 24156,
+          "head": "6efb936858dd11b9bd02d6e0cdca5ddaee9ace33",
+          "title": "docs(testing): load the shared test setup in the single-file command",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-25T23:57:12Z"
+        },
+        {
+          "n": 24135,
+          "head": "76f36077fd7871eafd6d2d951e006e846f6ac573",
+          "title": "fix(auth): refuse a new management password longer than the login accepts",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T00:12:47Z"
+        },
+        {
+          "n": 24136,
+          "head": "43b50be46dfa166eb53421fcc415ce48028600e3",
+          "title": "fix(dashboard): show the refusal reason on five more screens",
+          "author": "diegosouzapw",
+          "labeledAt": "2026-12-26T00:13:14Z"
+        }
+      ],
+      "startedAt": "2026-12-26T02:29:37.138Z",
+      "status": "testing"
+    }
+  ]
 }
