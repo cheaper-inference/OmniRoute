@@ -52,7 +52,7 @@ export function parseArgs(args) {
   return options;
 }
 
-export function decideVerdict(
+function decideVerdict(
   { queuedRuns, inProgressRuns, candidateCount, candidateRuns, truncatedStatus, unread },
   limit
 ) {
