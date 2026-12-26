@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { getRegistryEntry } from "../../open-sse/config/providerRegistry.ts";
 import { getExecutor } from "../../open-sse/executors/index.ts";
+import { getModelInfoCore } from "../../open-sse/services/model.ts";
 import { GET as discoverModels } from "../../src/app/api/providers/[id]/models/route.ts";
 import { resetDbInstance } from "../../src/lib/db/core.ts";
 import { createProviderConnection } from "../../src/lib/db/providers.ts";
@@ -24,6 +25,25 @@ test("Atlara is available in the dashboard as a native API-key provider", () => 
   assert.equal(entry.name, "Atlara");
   assert.equal(entry.alias, "atl");
   assert.ok(AGGREGATOR_PROVIDER_IDS.has("atlara"));
+});
+
+// Runs before the test below adds an Atlara connection: the bare name must not reach Atlara for a
+// user who never set it up.
+test("a bare seed model name does not route to Atlara", async () => {
+  const seeds = getRegistryEntry("atlara")?.models ?? [];
+  assert.equal(seeds.length, 6);
+  for (const model of seeds) assert.equal(model.requiresProviderPrefix, true, model.id);
+
+  for (const id of ["claude-haiku-5.5", "sonnet-5.5", "gpt-sol-6.2"]) {
+    const bare = await getModelInfoCore(id, null);
+    assert.notEqual(bare.provider, "atlara", id);
+    assert.ok(!("candidateProviders" in bare) || !bare.candidateProviders?.includes("atlara"), id);
+    for (const prefix of ["atlara", "atl"]) {
+      const explicit = await getModelInfoCore(`${prefix}/${id}`, null);
+      assert.equal(explicit.provider, "atlara");
+      assert.equal(explicit.model, id);
+    }
+  }
 });
 
 test("Atlara discovers models with Bearer auth and dispatches a discovered ID verbatim", async (t) => {
