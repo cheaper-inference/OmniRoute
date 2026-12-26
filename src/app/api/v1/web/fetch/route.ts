@@ -88,8 +88,7 @@ export async function OPTIONS() {
  */
 async function resolveCredentials(
   providerId: WebFetchProviderId,
-  allowedConnections: string[] | null,
-  explicit = false
+  allowedConnections: string[] | null
 ): Promise<CredentialsLookup> {
   try {
     const providerIds =
@@ -103,10 +102,8 @@ async function resolveCredentials(
           serviceKind: "webFetch",
         })
       );
-      if (!creds) continue;
-      // Explicit requests honor the dedicated key's cooldown; auto-selection may try the chat key.
-      if (explicit || !isAllRateLimitedCredentials(creds)) return creds as CredentialsLookup;
-      limited = creds;
+      if (creds && !isAllRateLimitedCredentials(creds)) return creds as WebFetchCredentials;
+      if (isAllRateLimitedCredentials(creds)) limited = creds;
     }
     return limited;
   } catch {
@@ -214,7 +211,7 @@ async function resolveExplicitTarget(
   providerId: WebFetchProviderId,
   allowedConnections: string[] | null
 ): Promise<ResolvedWebFetchTarget> {
-  const creds = await resolveCredentials(providerId, allowedConnections, true);
+  const creds = await resolveCredentials(providerId, allowedConnections);
   // Anonymous-capable providers never hard-fail on credential problems: the
   // anonymous tier does not consume key quota, so a rate-limited (or absent)
   // key degrades to an anonymous attempt instead of a 429/400.

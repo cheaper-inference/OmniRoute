@@ -274,9 +274,24 @@ test("explicit DeepSeek Fetch accepts the opt-in environment key without a store
   assert.equal(upstream.mock.callCount(), 1);
 });
 
-test("explicit DeepSeek Fetch preserves dedicated-key rate limits instead of using the chat key", async (t) => {
+test("explicit DeepSeek Fetch uses the chat key while its own key is rate limited, as Search does", async (t) => {
   await seedConnection("deepseek-search", { rateLimitedUntil: FUTURE_ISO });
   await seedConnection("deepseek", { apiKey: "deepseek-chat-key" });
+  const upstream = t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ content: "DeepSeek content" })
+  );
+
+  const response = await postWebFetch({ provider: "deepseek-search" });
+  assert.equal(response.status, 200);
+  assert.equal((await readJson(response)).content, "DeepSeek content");
+  assert.equal(upstream.mock.callCount(), 1);
+  const [, init] = upstream.mock.calls[0].arguments as [string, RequestInit];
+  assert.equal(new Headers(init.headers).get("Authorization"), "Bearer deepseek-chat-key");
+});
+
+test("explicit DeepSeek Fetch returns 429 when its own key and the chat key are rate limited", async (t) => {
+  await seedConnection("deepseek-search", { rateLimitedUntil: FUTURE_ISO });
+  await seedConnection("deepseek", { rateLimitedUntil: FUTURE_ISO });
   const upstream = t.mock.method(globalThis, "fetch", async () =>
     Response.json({ content: "should not be fetched" })
   );
