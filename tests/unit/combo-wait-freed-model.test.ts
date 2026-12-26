@@ -15,7 +15,10 @@ process.env.API_KEY_SECRET = "test-combo-freed-model-secret";
 
 const core = await import("../../src/lib/db/core.ts");
 const { handleComboChat } = await import("../../open-sse/services/combo.ts");
-const { clearAllModelLockouts } = await import("../../open-sse/services/accountFallback.ts");
+const { clearAllModelLockouts, lockModel } =
+  await import("../../open-sse/services/accountFallback.ts");
+const { markNoSameConnectionReplayResponse } =
+  await import("../../open-sse/utils/noReplayResponse.ts");
 const { findFreedModels, hasTimeForExtraRound, noteModelLock, resolveWaitWithFreedModels } =
   await import("../../open-sse/services/combo/observedModelLocks.ts");
 const { COMBO_COOLDOWN_WAIT_MARGIN_MS, resolveComboCooldownWaitDecision } =
@@ -177,6 +180,22 @@ test("the final error never carries a retry time that already passed", async () 
   assert.equal(response.status, 429);
   const retryAfter = Number(response.headers.get("retry-after"));
   assert.ok(retryAfter > 60, `retry-after: ${retryAfter}`);
+});
+
+test("the combo does not wait for a model that it will not try again", async () => {
+  const { response, calls } = await runCombo({
+    // SLOW asks for more than the combo may wait, so the lock of FAST is the only one in range.
+    maxWaitMs: 1000,
+    fastAgain: () => {
+      lockModel("gemini", "", FAST.split("/")[1], "server_error", 800);
+      return markNoSameConnectionReplayResponse(new Response(null, { status: 503 }));
+    },
+  });
+  assert.deepEqual(calls, [FAST, SLOW, FAST]);
+  // Waiting for FAST led to a round with nobody to call, and its error was replaced by a
+  // generic "all targets were skipped".
+  const body = await response.text();
+  assert.ok(body.includes(`${FAST}: `), body);
 });
 
 test("a user who allows no wait gets no extra try either", async () => {

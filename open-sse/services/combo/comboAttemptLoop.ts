@@ -155,6 +155,11 @@ async function computeEarliestSkippedRateLimitedUntil(
   }
 }
 
+/** Targets a later round may still try: the lock of any other target is not worth a wait. */
+function targetsStillInPlay({ orderedTargets, failoverOnlyTargets }: AttemptLoopState) {
+  return orderedTargets.filter((target) => !failoverOnlyTargets?.has(target.executionKey));
+}
+
 /** Pinned lookups stay exact. An empty connection id scans every account. */
 function lookupComboModelLockout(provider: string, connectionId: string, rawModel: string) {
   if (!connectionId) return scanTransientModelLock(provider, rawModel);
@@ -490,7 +495,13 @@ export async function dispatchWithCooldownRetry(opts: {
           );
           continue;
         }
-        if (state.failoverOnlyTargets?.has(state.orderedTargets[i].executionKey)) continue;
+        if (state.failoverOnlyTargets?.has(state.orderedTargets[i].executionKey)) {
+          deps.log.info(
+            "COMBO",
+            `Skipping ${state.orderedTargets[i].modelStr} — failed without a usable answer earlier in this request`
+          );
+          continue;
+        }
 
         const abortController = new AbortController();
         state.abortControllers.set(i, abortController);
@@ -820,7 +831,7 @@ export async function dispatchWithCooldownRetry(opts: {
         // target's own lock and rejects quota/auth/not-found reasons — and
         // re-dispatch when a SHORT transient lock is about to clear.
         const modelLockWait = resolveComboCooldownWaitDecision({
-          targets: state.orderedTargets,
+          targets: targetsStillInPlay(state),
           earliestRetryAfter: null,
           attempt: extra.comboCooldownAttempt.current,
           budgetLeftMs: resolveCooldownWaitBudgetMs(extra),
@@ -1019,7 +1030,7 @@ export async function dispatchWithCooldownRetry(opts: {
         (state.earliestRetryAfter || state.freedModelsTried)
       ) {
         const decision = resolveWaitWithFreedModels(state, lookupComboModelLockout, {
-          targets: state.orderedTargets,
+          targets: targetsStillInPlay(state),
           earliestRetryAfter: state.earliestRetryAfter,
           attempt: extra.comboCooldownAttempt.current,
           budgetLeftMs: resolveCooldownWaitBudgetMs(extra),
